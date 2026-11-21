@@ -1,0 +1,63 @@
+<script lang="ts">
+	// A small label pill: status, job, service. Always has words; the dot is extra.
+	import type { Snippet } from 'svelte';
+
+	type Tone =
+		| 'neutral'
+		| 'info'
+		| 'ok'
+		| 'warn'
+		| 'bad'
+		| 'sound'
+		| 'pp'
+		| 'stream'
+		| 'cam'
+		| 'svcC'
+		| 'svcT';
+
+	let {
+		tone = 'neutral',
+		dot = false,
+		children
+	}: { tone?: Tone; dot?: boolean; children: Snippet } = $props();
+
+	const map: Record<Tone, [string, string]> = {
+		neutral: ['var(--ink2)', 'var(--sf2)'],
+		info: ['var(--acc)', 'var(--accbg)'],
+		ok: ['var(--ok)', 'var(--okbg)'],
+		warn: ['var(--warn)', 'var(--warnbg)'],
+		bad: ['var(--badink)', 'var(--badbg)'],
+		sound: ['var(--sound)', 'var(--soundbg)'],
+		pp: ['var(--pp)', 'var(--ppbg)'],
+		stream: ['var(--stream)', 'var(--streambg)'],
+		cam: ['var(--cam)', 'var(--cambg)'],
+		svcC: ['var(--svcC)', 'var(--svcCbg)'],
+		svcT: ['var(--svcT)', 'var(--svcTbg)']
+	};
+</script>
+
+<span class="badge" style:color={map[tone][0]} style:background={map[tone][1]}>
+	{#if dot}<span class="dot" aria-hidden="true"></span>{/if}{@render children()}
+</span>
+
+<style>
+	.badge {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 30px;
+		padding: 2px 12px;
+		border-radius: var(--r-pill);
+		font-size: var(--t-sm);
+		font-weight: 600;
+		line-height: 1.3;
+		white-space: nowrap;
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+	}
+	.dot {
+		width: 8px;
+		height: 8px;
+		border-radius: var(--r-pill);
+		background: currentColor;
+	}
+</style>

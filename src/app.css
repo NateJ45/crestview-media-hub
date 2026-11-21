@@ -1,91 +1,178 @@
-/* Crestview Media hub tokens. Light is the default; dark is deep navy, not black,
-   and follows the phone's setting. Job and service colours always sit next to
-   their names. Values match the Design canvas "Media Team app mockup". */
+/* Crestview Media hub design tokens. docs/DESIGN.md is the spec; change both together.
+   Light is the default; dark follows the phone's setting. The frame is a navy "chrome"
+   (sidebar, phone header) holding a lighter page panel. Job and service colours always
+   sit next to their names. Older token names (--btn, --card, --team...) are kept so
+   existing pages keep working; new work uses the semantic names in the first block. */
 
 :root {
 	color-scheme: light;
-	--bg: #f6f5f2;
-	--bar: #ffffff;
-	--sf: #ffffff;
-	--ln: #e6e2dc;
-	--ink: #2b2724;
-	--ink2: #4a4340;
-	--ink3: #5e5853;
-	--acc: #032868;
-	--accbg: #e6ecf6;
-	--avatar: #f1eee9;
-	--shadow: 0 0 0 1px #e6e2dc, 0 1px 2px rgba(43, 39, 36, 0.08), 0 4px 6px rgba(43, 39, 36, 0.04);
 
-	--band: #032868;
-	--sound: #0b6e5a;
-	--soundbg: #dff2ec;
-	--pp: #1a5e9c;
-	--ppbg: #e2eef9;
-	--stream: #9c4d1c;
-	--streambg: #fbeadd;
-	--cam: #5b42a3;
-	--cambg: #ece7f8;
-	--svcC: #0b6390;
-	--svcT: #032868;
-	--soundsolid: #127a64;
-	--ppsolid: #1f6cb0;
-	--streamsolid: #b0561f;
-	--camsolid: #6248b5;
+	/* Frame and surfaces */
+	--chrome: #032868; /* sidebar, phone header, the frame around the page panel */
+	--bg: #f7f6f3; /* page panel */
+	--sf: #ffffff; /* cards */
+	--sf2: #f2f0ec; /* inset areas, table heads, quiet fills */
+	--ln: #e5e1da; /* hairlines */
+	--ln2: #d6d0c7; /* stronger lines, input borders at rest */
 
-	--card: #fffdf8;
-	--cardink: #2b2724;
-	--when: #032868;
-	--route: #f6f5f2;
-	--ph: #ece7de;
-	--phln: #ddd5c8;
-	--btn: #032868;
-	--btnink: #ffffff;
-	--team: #032868;
-	--teambg: #e6ecf6;
-	--teamink: #032868;
+	/* Text: every pair passes WCAG AA on --bg and --sf; --ink and --ink2 pass AAA */
+	--ink: #1d1a18;
+	--ink2: #3f3935;
+	--ink3: #57514c; /* the lightest text allowed; never lighter */
 
-	/* Team area (phase 4): second surface, stronger line, done green, service bands, "you" row. */
-	--sf2: #f4f2ee;
-	--ln2: #d9d3cb;
-	--ok: #1f7a45;
+	/* Brand and state */
+	--acc: #032868; /* Crestview navy: links, primary buttons, focus */
+	--accbg: #e7edf7;
+	--sky: #2c7cc4; /* the lift colour: progress, the active nav marker, "next up" */
+	--skybg: #e3f0fb;
+	--ok: #1a6b3c;
 	--okbg: #e5f3ea;
 	--warn: #8a5200;
 	--warnbg: #fbf3e4;
-	--svcCbg: #e1f1fa;
-	--svcTbg: #e6ecf6;
-	--youbg: #f2f7fc;
-	--scrim: rgba(2, 16, 40, 0.42);
+	--bad: #b3261e;
+	--badbg: #fdecea;
+	--badink: #7a1712;
 
-	/* Layout: pages use the full width (dashboard style), capped only on very
-	   wide screens. Inner pages wrap content in .page-wrap. */
-	--page-max: 118rem;
-	--gutter: clamp(14px, 3vw, 40px);
+	/* Sidebar (sits on --chrome) */
+	--side-ink: #c5d2e8;
+	--side-ink-strong: #ffffff;
+	--side-label: #9fb3d4;
+	--side-hover: rgba(255, 255, 255, 0.08);
+	--side-on: rgba(255, 255, 255, 0.14);
+	--side-line: rgba(255, 255, 255, 0.12);
+	--side-mark: #8ccbf5;
 
-	--serif: Merriweather, Georgia, serif;
+	/* Type: Figtree for everything you read and press, Newsreader for page titles and
+	   story headings only. 18px body is the floor for reading text; 16px only for meta. */
 	--sans: Figtree, system-ui, sans-serif;
+	--serif: Newsreader, Georgia, serif;
+	--t-sm: 16px;
+	--t-base: 18px;
+	--t-md: 20px;
+	--t-lg: 24px;
+	--t-xl: 30px;
+	--t-2xl: clamp(32px, 2.6vw, 40px);
+	--t-display: clamp(38px, 4vw, 56px);
+
+	/* Spacing (4px base) */
+	--s-1: 4px;
+	--s-2: 8px;
+	--s-3: 12px;
+	--s-4: 16px;
+	--s-5: 20px;
+	--s-6: 24px;
+	--s-8: 32px;
+	--s-10: 40px;
+	--s-12: 48px;
+	--s-16: 64px;
+
+	/* Radius */
+	--r-sm: 10px;
+	--r-md: 14px;
+	--r-lg: 20px;
+	--r-xl: 28px;
+	--r-pill: 999px;
+
+	/* Elevation: a hairline ring plus soft shadow, never a heavy drop */
+	--e-1: 0 0 0 1px var(--ln), 0 1px 2px rgba(29, 26, 24, 0.06);
+	--e-2:
+		0 0 0 1px var(--ln), 0 2px 4px rgba(29, 26, 24, 0.06), 0 12px 24px -12px rgba(29, 26, 24, 0.18);
+	--e-3: 0 0 0 1px var(--ln), 0 24px 48px -16px rgba(2, 16, 40, 0.35);
+
+	/* Targets */
+	--tap: 44px;
+	--btn-h: 52px;
+	--btn-h-lg: 56px;
+
+	/* Motion: one moment per screen plus press feedback; all of it off when reduced */
+	--dur-1: 120ms;
+	--dur-2: 200ms;
+	--dur-3: 320ms;
 	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 	--press: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+	/* Layout */
+	--side-w: 272px;
+	--page-max: 118rem;
+	--gutter: clamp(16px, 3vw, 40px);
+	--frame: 10px; /* gap between chrome and the page panel from 1024px */
+
+	/* Job and service colours (meaning, always beside a label) */
+	--sound: #0b6e5a;
+	--soundbg: #dff2ec;
+	--soundsolid: #127a64;
+	--pp: #1a5e9c;
+	--ppbg: #e2eef9;
+	--ppsolid: #1f6cb0;
+	--stream: #9c4d1c;
+	--streambg: #fbeadd;
+	--streamsolid: #b0561f;
+	--cam: #5b42a3;
+	--cambg: #ece7f8;
+	--camsolid: #6248b5;
+	--svcC: #0b6390;
+	--svcCbg: #e1f1fa;
+	--svcT: #032868;
+	--svcTbg: #e6ecf6;
+
+	/* Older names, mapped onto the tokens above */
+	--band: var(--chrome);
+	--bar: #ffffff;
+	--avatar: #f1eee9;
+	--shadow: var(--e-1);
+	--card: #fffdf8;
+	--cardink: var(--ink);
+	--when: var(--acc);
+	--route: var(--bg);
+	--ph: #ece7de;
+	--phln: #ddd5c8;
+	--btn: var(--acc);
+	--btnink: #ffffff;
+	--team: var(--acc);
+	--teambg: var(--accbg);
+	--teamink: var(--acc);
+	--youbg: #f2f7fc;
+	--scrim: rgba(2, 16, 40, 0.42);
 }
 
 @media (prefers-color-scheme: dark) {
 	:root {
-		/* Darker and sleeker (Nathan, 2026-11-21): near-black navy ground,
-		   surfaces lifted by a hairline instead of heavy shadow, the Crestview
-		   blues kept for the band and the sky-blue accent. */
+		/* Deep navy, not black. The chrome is darkest; the panel and cards lift by a
+		   hairline rather than shadow. Sky blue takes over as the accent. */
 		color-scheme: dark;
-		--bg: #010b20;
-		--bar: #020f2b;
-		--sf: #061733;
-		--ln: #132a52;
+		--chrome: #000816;
+		--bg: #020e26;
+		--sf: #071a3a;
+		--sf2: #0b2147;
+		--ln: #15305c;
+		--ln2: #24427a;
+
 		--ink: #f4f6fa;
 		--ink2: #d2dceb;
 		--ink3: #a9bad3;
+
 		--acc: #8ccbf5;
 		--accbg: rgba(140, 203, 245, 0.14);
-		--avatar: #0f2650;
-		--shadow: 0 0 0 1px #13294f, 0 12px 28px -16px rgba(0, 0, 0, 0.7);
+		--sky: #8ccbf5;
+		--skybg: rgba(140, 203, 245, 0.14);
+		--ok: #86dda8;
+		--okbg: rgba(134, 221, 168, 0.16);
+		--warn: #f6cd7e;
+		--warnbg: rgba(246, 205, 126, 0.14);
+		--bad: #ff8a80;
+		--badbg: rgba(255, 138, 128, 0.16);
+		--badink: #ffb4ab;
 
-		--band: #04194a;
+		--side-ink: #b6c4dc;
+		--side-label: #8fa3c4;
+		--side-hover: rgba(255, 255, 255, 0.06);
+		--side-on: rgba(140, 203, 245, 0.14);
+		--side-line: rgba(255, 255, 255, 0.08);
+
+		--e-1: 0 0 0 1px var(--ln);
+		--e-2: 0 0 0 1px var(--ln2), 0 16px 32px -16px rgba(0, 0, 0, 0.7);
+		--e-3: 0 0 0 1px var(--ln2), 0 24px 48px -16px rgba(0, 0, 0, 0.8);
+
 		--sound: #7fe0c8;
 		--soundbg: rgba(127, 224, 200, 0.16);
 		--pp: #9fd3f7;
@@ -95,32 +182,26 @@
 		--cam: #cdbdf7;
 		--cambg: rgba(205, 189, 247, 0.16);
 		--svcC: #9fd3f7;
+		--svcCbg: rgba(159, 211, 247, 0.12);
 		--svcT: #f4f6fa;
+		--svcTbg: rgba(255, 255, 255, 0.07);
 
+		--bar: #031230;
+		--avatar: #0f2650;
 		--card: #0a1f45;
-		--cardink: #f4f6fa;
-		--when: #8ccbf5;
 		--route: #8ccbf5;
 		--ph: #0a1f45;
 		--phln: #1a3566;
-		--btn: #8ccbf5;
 		--btnink: #010b20;
 		--team: #3a6fc4;
 		--teambg: rgba(140, 203, 245, 0.16);
 		--teamink: #9fd3f7;
-
-		--sf2: #0b2147;
-		--ln2: #24427a;
-		--ok: #86dda8;
-		--okbg: rgba(134, 221, 168, 0.16);
-		--warn: #f6cd7e;
-		--warnbg: rgba(246, 205, 126, 0.14);
-		--svcCbg: rgba(159, 211, 247, 0.12);
-		--svcTbg: rgba(255, 255, 255, 0.07);
 		--youbg: rgba(159, 211, 247, 0.1);
 		--scrim: rgba(1, 6, 20, 0.66);
 	}
 }
+
+/* ---------- Base ---------- */
 
 *,
 *::before,
@@ -129,25 +210,37 @@
 }
 
 html {
-	background: var(--bg);
+	background: var(--chrome);
 	-webkit-text-size-adjust: 100%;
 }
 
 body {
 	margin: 0;
-	background: var(--bg);
+	background: var(--chrome);
 	color: var(--ink);
 	font-family: var(--sans);
-	font-size: 18px;
+	font-size: var(--t-base);
 	line-height: 1.5;
 	font-variant-numeric: tabular-nums;
+	-webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
 h3,
+h4,
 p {
 	margin: 0;
+}
+
+h1,
+h2,
+h3 {
+	text-wrap: balance;
+}
+
+p {
+	text-wrap: pretty;
 }
 
 a {
@@ -160,24 +253,17 @@ a {
 	color: var(--ink);
 }
 
-a:focus-visible,
-button:focus-visible {
+:focus-visible {
 	outline: 3px solid var(--acc);
 	outline-offset: 3px;
 }
 
 .tap {
-	transition: transform 160ms var(--press);
+	transition: transform var(--dur-1) var(--press);
 }
 
 .tap:active {
-	transform: scale(0.96);
-}
-
-.page-wrap {
-	max-width: var(--page-max);
-	margin: 0 auto;
-	padding: 20px var(--gutter) 32px;
+	transform: scale(0.97);
 }
 
 .visually-hidden {
@@ -198,36 +284,143 @@ button:focus-visible {
 	}
 }
 
-/* Account pages (sign-in, welcome, sign out, team home): cards on a 2-column grid from 1024px. */
+/* ---------- Layout helpers ---------- */
+
+.page-wrap {
+	max-width: var(--page-max);
+	margin: 0 auto;
+	padding: var(--s-5) var(--gutter) var(--s-8);
+}
+
+.stack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-4);
+	min-width: 0;
+}
+
+/* Dashboard grids: one column on phones, more from 1024px. */
+.grid-2,
+.grid-3,
+.grid-main,
+.grid-auto {
+	display: grid;
+	gap: var(--s-4);
+	align-items: start;
+	min-width: 0;
+}
+.grid-auto {
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+}
+.grid-stats {
+	display: grid;
+	gap: var(--s-3);
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 1024px) {
+	.grid-2,
+	.grid-3,
+	.grid-main,
+	.grid-auto {
+		gap: var(--s-6);
+	}
+	.grid-2 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.grid-3 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.grid-main {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+	}
+	.grid-stats {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-5);
+	}
+}
+@media (min-width: 1440px) {
+	.grid-3 {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+/* Lists of ListRow items */
+.ui-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+}
+.ui-list > li + li {
+	border-top: 1px solid var(--ln);
+}
+
+/* Plain inputs for pages that do not use Field */
+.input,
+.field-input {
+	width: 100%;
+	min-height: var(--btn-h-lg);
+	padding: 0 var(--s-4);
+	border: 2px solid var(--ln2);
+	border-radius: var(--r-md);
+	background: var(--sf);
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--t-md);
+	transition: border-color var(--dur-1) var(--press);
+}
+.input:hover,
+.field-input:hover {
+	border-color: var(--ink3);
+}
+.input:focus-visible,
+.field-input:focus-visible {
+	outline: 3px solid var(--acc);
+	outline-offset: 2px;
+	border-color: var(--acc);
+}
+.input[aria-invalid='true'],
+.field-input[aria-invalid='true'] {
+	border-color: var(--bad);
+}
+textarea.input {
+	min-height: 8rem;
+	padding: var(--s-3) var(--s-4);
+	line-height: 1.5;
+}
+
+/* ---------- Account pages (sign-in, welcome, sign out, team home) ---------- */
+
 .acct-grid {
 	display: grid;
-	gap: 20px;
+	gap: var(--s-5);
 	align-items: start;
 }
 @media (min-width: 1024px) {
 	.acct-grid {
 		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-		gap: 28px;
+		gap: var(--s-8);
 	}
 }
 .acct-card {
 	background: var(--sf);
-	border-radius: 18px;
-	box-shadow: var(--shadow);
-	padding: 22px 20px;
+	border-radius: var(--r-lg);
+	box-shadow: var(--e-1);
+	padding: var(--s-6) var(--s-5);
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
+	gap: var(--s-4);
 	min-width: 0;
 }
 @media (min-width: 1024px) {
 	.acct-card {
-		padding: 32px;
+		padding: var(--s-8);
 	}
 }
 .acct-card h2 {
-	font-family: var(--serif);
-	font-size: 22px;
+	font-size: var(--t-lg);
+	font-weight: 700;
 	line-height: 1.3;
 }
 .acct-card ol,
@@ -236,38 +429,20 @@ button:focus-visible {
 	padding-left: 1.3em;
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: var(--s-2);
 }
 .field-label {
-	font-size: 18px;
+	font-size: var(--t-base);
 	font-weight: 700;
-}
-.field-input {
-	width: 100%;
-	min-height: 56px;
-	padding: 0 16px;
-	border: 2px solid var(--ink3);
-	border-radius: 12px;
-	background: var(--bg);
-	color: var(--ink);
-	font: inherit;
-	font-size: 20px;
-}
-.field-input:focus-visible {
-	outline: 3px solid var(--acc);
-	outline-offset: 2px;
-}
-.field-input[aria-invalid='true'] {
-	border-color: #b3261e;
 }
 .btn-main,
 .btn-quiet {
-	min-height: 56px;
+	min-height: var(--btn-h-lg);
 	width: 100%;
-	padding: 10px 24px;
-	border-radius: 999px;
+	padding: 10px var(--s-6);
+	border-radius: var(--r-pill);
 	font: inherit;
-	font-size: 18px;
+	font-size: var(--t-base);
 	font-weight: 700;
 	line-height: 1.3;
 	display: flex;
@@ -277,6 +452,13 @@ button:focus-visible {
 	text-align: center;
 	text-decoration: none;
 	cursor: pointer;
+	transition:
+		transform var(--dur-1) var(--press),
+		background-color var(--dur-1) var(--press);
+}
+.btn-main:active,
+.btn-quiet:active {
+	transform: scale(0.97);
 }
 .btn-main {
 	border: 0;
@@ -284,31 +466,28 @@ button:focus-visible {
 	color: var(--btnink);
 }
 .btn-quiet {
-	border: 2px solid var(--ln);
+	border: 2px solid var(--ln2);
 	background: transparent;
 	color: var(--acc);
+}
+.btn-quiet:hover {
+	background: var(--sf2);
 }
 .btn-main:disabled {
 	opacity: 0.6;
 	cursor: wait;
 }
-.note-bad {
-	border-radius: 12px;
-	padding: 14px 16px;
-	background: #fdecea;
-	color: #7a1712;
+.note-bad,
+.note-good {
+	border-radius: var(--r-md);
+	padding: 14px var(--s-4);
 	font-weight: 600;
+}
+.note-bad {
+	background: var(--badbg);
+	color: var(--badink);
 }
 .note-good {
-	border-radius: 12px;
-	padding: 14px 16px;
-	background: var(--soundbg);
-	color: var(--sound);
-	font-weight: 600;
-}
-@media (prefers-color-scheme: dark) {
-	.note-bad {
-		background: rgba(255, 138, 128, 0.16);
-		color: #ffb4ab;
-	}
+	background: var(--okbg);
+	color: var(--ok);
 }

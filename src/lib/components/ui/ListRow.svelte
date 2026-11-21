@@ -1,0 +1,97 @@
+<script lang="ts">
+	// One row in a list (Sundays, people, lessons, logs). Put rows in <ul class="ui-list">.
+	// `href` makes the row one link with a chevron. `leading` is a date block, number or
+	// avatar; `trailing` holds badges or a button (not with `href`: one target per row).
+	import type { Snippet } from 'svelte';
+	import Icon from '../Icon.svelte';
+
+	let {
+		title,
+		meta,
+		href,
+		current = false,
+		leading,
+		trailing
+	}: {
+		title: string;
+		meta?: string;
+		href?: string;
+		/** Highlights the row (the signed-in person, the next Sunday). */
+		current?: boolean;
+		leading?: Snippet;
+		trailing?: Snippet;
+	} = $props();
+</script>
+
+<li class="li" class:current>
+	<svelte:element this={href ? 'a' : 'div'} {href} class="row" class:link={!!href}>
+		{#if leading}<span class="lead">{@render leading()}</span>{/if}
+		<span class="text">
+			<span class="title">{title}</span>
+			{#if meta}<span class="meta">{meta}</span>{/if}
+		</span>
+		{#if trailing}<span class="trail">{@render trailing()}</span>{/if}
+		{#if href}<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>{/if}
+	</svelte:element>
+</li>
+
+<style>
+	.row {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		min-height: 64px;
+		padding: var(--s-3) var(--s-5);
+		color: var(--ink);
+		text-decoration: none;
+	}
+	.link {
+		transition: background-color var(--dur-1) var(--press);
+	}
+	.link:hover {
+		background: var(--sf2);
+	}
+	.current .row {
+		background: var(--youbg);
+		box-shadow: inset 4px 0 0 var(--sky);
+	}
+	.lead {
+		flex-shrink: 0;
+		display: flex;
+	}
+	.text {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.title {
+		font-weight: 700;
+		line-height: 1.3;
+	}
+	.meta {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	.trail {
+		flex-shrink: 0;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: var(--s-2);
+	}
+	.chev {
+		flex-shrink: 0;
+		color: var(--ink3);
+		display: flex;
+	}
+	@media (max-width: 479px) {
+		.row:has(.trail) {
+			flex-wrap: wrap;
+		}
+		.row:has(.trail) .trail {
+			width: 100%;
+			justify-content: flex-start;
+		}
+	}
+</style>

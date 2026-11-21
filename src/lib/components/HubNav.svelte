@@ -34,9 +34,11 @@
 
 <style>
 	.bar {
-		background: var(--bar);
+		background: color-mix(in srgb, var(--bar) 92%, transparent);
+		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(12px);
 		border-top: 1px solid var(--ln);
-		padding: 8px 6px max(20px, env(safe-area-inset-bottom));
+		padding: 8px 6px max(16px, env(safe-area-inset-bottom));
 	}
 	.inner {
 		display: grid;
@@ -67,10 +69,14 @@
 		justify-content: center;
 		width: 60px;
 		height: 32px;
-		border-radius: 999px;
+		border-radius: var(--r-pill);
+		transition: background-color var(--dur-2) var(--ease-out);
 	}
 	.on .icon {
 		background: var(--accbg);
+		color: var(--acc);
+	}
+	.item.on {
 		color: var(--acc);
 	}
 </style>

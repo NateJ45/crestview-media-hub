@@ -1,0 +1,102 @@
+<script lang="ts">
+	// A styled table. Write normal <thead>/<tbody> inside. `stack` turns each row into a
+	// small card under 640px: give every <td> a data-label="Column name".
+	// Wide tables without `stack` scroll sideways inside their own box, never the page.
+	import type { Snippet } from 'svelte';
+
+	let {
+		caption,
+		captionHidden = false,
+		stack = false,
+		children
+	}: { caption: string; captionHidden?: boolean; stack?: boolean; children: Snippet } = $props();
+</script>
+
+<div class="wrap" class:stack>
+	<table>
+		<caption class:visually-hidden={captionHidden}>{caption}</caption>
+		{@render children()}
+	</table>
+</div>
+
+<style>
+	.wrap {
+		overflow-x: auto;
+		border-radius: var(--r-lg);
+		box-shadow: var(--e-1);
+		background: var(--sf);
+	}
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: var(--t-base);
+	}
+	caption {
+		text-align: left;
+		padding: var(--s-4) var(--s-5) var(--s-2);
+		font-size: var(--t-md);
+		font-weight: 700;
+	}
+	.wrap :global(th) {
+		text-align: left;
+		font-size: var(--t-sm);
+		font-weight: 700;
+		color: var(--ink2);
+		background: var(--sf2);
+		padding: var(--s-3) var(--s-5);
+		border-bottom: 1px solid var(--ln);
+		white-space: nowrap;
+	}
+	.wrap :global(td) {
+		padding: var(--s-4) var(--s-5);
+		border-bottom: 1px solid var(--ln);
+		vertical-align: middle;
+	}
+	.wrap :global(tbody tr:last-child td) {
+		border-bottom: 0;
+	}
+	.wrap :global(tbody tr:hover td) {
+		background: color-mix(in srgb, var(--sf2) 50%, transparent);
+	}
+	@media (max-width: 639px) {
+		.stack {
+			background: transparent;
+			box-shadow: none;
+		}
+		.stack :global(thead) {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		.stack :global(tbody) {
+			display: flex;
+			flex-direction: column;
+			gap: var(--s-3);
+		}
+		.stack :global(tr) {
+			display: block;
+			background: var(--sf);
+			border-radius: var(--r-lg);
+			box-shadow: var(--e-1);
+			padding: var(--s-2) 0;
+		}
+		.stack :global(td) {
+			display: flex;
+			justify-content: space-between;
+			gap: var(--s-4);
+			border-bottom: 0;
+			padding: var(--s-2) var(--s-4);
+		}
+		.stack :global(td[data-label])::before {
+			content: attr(data-label);
+			font-size: var(--t-sm);
+			font-weight: 600;
+			color: var(--ink2);
+		}
+		.stack caption {
+			padding-inline: 0;
+		}
+	}
+</style>

@@ -31,12 +31,18 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - **Readers are 60 to 80.** 18px body, 52px+ buttons, 44px+ tap targets, no
   eyebrow labels, no swipe-only controls, reduced motion respected, one
   animation moment per screen plus press feedback.
-- **Dashboard feel, full width** (Nathan, 2026-11-21): it should feel like a
-  SaaS dashboard, modelled on `internal/studio-status`. From 1024px there is a
-  navy sidebar (`Sidebar.svelte`) and pages use the whole width up to
-  `--page-max` (118rem) with `--gutter` padding, laid out in 2 to 3 column
-  grids. Below 1024px it is the phone layout: header band plus bottom tab bar.
-  Never wrap a page in a narrow fixed column; use `.page-wrap` or a grid.
+- **Design system: `docs/DESIGN.md`** (tokens, frame, components, page
+  templates, do and don't). Read it before any UI work. Build pages from
+  `src/lib/components/ui/` (`PageHeader`, `Card`, `Button`, `Field`...) and the
+  tokens in `src/app.css`; change DESIGN.md in the same commit.
+- **Dashboard feel, full width** (Nathan, 2026-11-21): a SaaS dashboard,
+  modelled on `internal/studio-status`. From 1024px a navy sidebar and the page
+  as an inset rounded panel using the whole width up to `--page-max` with
+  `--gutter` padding, in 2 to 3 column grids. Below 1024px: navy header,
+  bottom tab bar. Never a narrow fixed column; use `.page-wrap` or a grid.
+- **Two audiences** (Nathan, 2026-11-21): today's 60 to 80 team and the 20 to
+  40 year olds we are recruiting. Big and clear for the first is what makes it
+  feel premium to the second.
 - **Photos**: only ones Jess has approved with releases in hand go in `static/photos` (web copies, 1200 and 2400 px, never originals or anything over a few MB) and `src/lib/content/photos.ts`. The job photos show worship, not the booth: never caption them as the team at work. Lazy loading does not fire inside the get-involved accordion, so photos there use `loading="eager"`.
 - **Colour carries meaning, always beside a label**: job colours and service
   colours come from the tokens in `src/app.css`; never hard-code new hues.
