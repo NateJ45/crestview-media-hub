@@ -8,6 +8,7 @@
 	// children then sit in the body below it, padded by `pad`. In a `.dash` grid the card
 	// stretches to its row and the body takes the spare height.
 	import type { Snippet } from 'svelte';
+	import Icon from '../Icon.svelte';
 
 	type Job = 'sound' | 'pp' | 'stream' | 'cam';
 	type FigureTone = 'default' | 'ok' | 'warn' | 'bad' | 'sky';
@@ -81,7 +82,9 @@
 				{/if}
 			</svelte:element>
 			{#if link}
-				<a class="ch-link" href={link.href}>{link.label}</a>
+				<a class="ch-link" href={link.href}>
+					{link.label}<span class="ch-chev"><Icon name="chevron" size={18} /></span>
+				</a>
 			{:else if action}
 				<div class="ch-action">{@render action()}</div>
 			{/if}
@@ -142,7 +145,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		flex-wrap: wrap;
+		/* The link or control stays on the title's row, on phones too (Asana, Monarch);
+		   the title wraps inside its own box instead. */
 		gap: var(--s-2) var(--s-4);
 		min-height: 64px;
 		padding: var(--s-3) var(--s-5);
@@ -153,6 +157,7 @@
 		align-items: baseline;
 		flex-wrap: wrap;
 		gap: 0 var(--s-3);
+		flex: 1 1 auto;
 		min-width: 0;
 		font-size: var(--t-md);
 		font-weight: 700;
@@ -182,14 +187,35 @@
 		font-weight: 700;
 	}
 	.ch-link {
+		flex-shrink: 0;
 		display: inline-flex;
 		align-items: center;
+		gap: 2px;
 		min-height: var(--tap);
+		margin-right: calc(-1 * var(--s-2));
+		padding: 0 var(--s-2) 0 var(--s-3);
+		border-radius: var(--r-pill);
 		font-size: var(--t-sm);
 		font-weight: 700;
 		white-space: nowrap;
+		text-decoration: none;
+		transition: background-color var(--dur-2) var(--press);
+	}
+	@media (hover: hover) {
+		.ch-link:hover {
+			background: var(--sf2);
+			text-decoration: underline;
+		}
+		.ch-link:hover .ch-chev {
+			transform: translateX(2px);
+		}
+	}
+	.ch-chev {
+		display: flex;
+		transition: transform var(--dur-2) var(--ease-out);
 	}
 	.ch-action {
+		flex-shrink: 0;
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);

@@ -191,7 +191,13 @@
 				figureTone={count === steps.length ? 'ok' : 'default'}
 			>
 				<div class="ring">
-					<Meter value={count} max={steps.length} label="Steps done for Sunday" unit="ready" />
+					<Meter
+						value={count}
+						max={steps.length}
+						label="Steps done for Sunday"
+						unit="ready"
+						size={124}
+					/>
 					<p class="ring-text">
 						{#if nextStep}
 							<span class="quiet">Next</span>
@@ -230,7 +236,11 @@
 			<Card class="s-5 m-12" title="Step by step" pad="flush">
 				<ul class="ui-list">
 					{#each steps as step, i (step.key)}
-						<ListRow title={step.title} meta={step.sub}>
+						<ListRow
+							title={step.title}
+							meta={step.key === nextStep?.key ? `Up next. ${step.sub}` : step.sub}
+							current={step.key === nextStep?.key}
+						>
 							{#snippet leading()}<StepMark done={step.done} n={i + 1} />{/snippet}
 							{#snippet trailing()}
 								<span class="visually-hidden">{step.done ? 'Done' : 'To do'}</span>
@@ -446,11 +456,32 @@
 		gap: var(--s-2);
 	}
 	/* Three big facts: when to arrive, when it starts, where. */
+	/* The job box decides: one column when tiny, arrive and service side by side with
+	   where under them on phones, all three in a row when there is room. */
+	.job {
+		container-type: inline-size;
+	}
 	.facts {
 		margin: 0;
 		display: grid;
 		gap: var(--s-3) var(--s-5);
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+		grid-template-columns: minmax(0, 1fr);
+	}
+	@container (min-width: 15rem) {
+		.facts {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.facts > div:last-child {
+			grid-column: 1 / -1;
+		}
+	}
+	@container (min-width: 30rem) {
+		.facts {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.facts > div:last-child {
+			grid-column: auto;
+		}
 	}
 	.facts > div {
 		display: flex;
@@ -508,6 +539,9 @@
 		.done-word {
 			display: none;
 		}
+	}
+	@media (max-width: 359px) {
+		/* The ring sits beside its words (Monarch's getting-started card) until 360px. */
 		.ring {
 			flex-direction: column;
 			align-items: flex-start;

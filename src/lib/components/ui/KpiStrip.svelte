@@ -1,0 +1,114 @@
+<script lang="ts">
+	// The headline numbers of a dashboard as one band: a single card split by hairlines,
+	// each figure with its label, an optional hint and a link (Monarch's summary band, see
+	// DESIGN.md "KPI strip"). Two across on phones, all in one row from 900px. `tone` adds a
+	// dot beside the label; the label carries the meaning, not the colour.
+	type Tone = 'neutral' | 'ok' | 'warn' | 'bad' | 'sky';
+	type Item = { label: string; value: string | number; hint?: string; tone?: Tone; href?: string };
+
+	let {
+		items,
+		label,
+		class: extra = ''
+	}: { items: Item[]; label: string; class?: string } = $props();
+
+	const dot: Record<Tone, string | null> = {
+		neutral: null,
+		ok: 'var(--ok)',
+		warn: 'var(--warn)',
+		bad: 'var(--bad)',
+		sky: 'var(--sky)'
+	};
+</script>
+
+<section class="kpis {extra}" aria-label={label} style:--n={items.length}>
+	<ul>
+		{#each items as k (k.label)}
+			{@const d = dot[k.tone ?? 'neutral']}
+			<li>
+				<svelte:element this={k.href ? 'a' : 'div'} href={k.href} class="kpi" class:link={!!k.href}>
+					<span class="value">{k.value}</span>
+					<span class="label">
+						{#if d}<span class="dot" style:background={d} aria-hidden="true"></span>{/if}
+						{k.label}
+					</span>
+					{#if k.hint}<span class="hint">{k.hint}</span>{/if}
+				</svelte:element>
+			</li>
+		{/each}
+	</ul>
+</section>
+
+<style>
+	.kpis {
+		min-width: 0;
+		border-radius: var(--r-lg);
+		box-shadow: var(--e-1);
+		background: var(--sf);
+		overflow: hidden;
+	}
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		/* The hairlines are the 1px gaps showing the line colour behind the cells. */
+		gap: 1px;
+		background: var(--ln);
+	}
+	@media (min-width: 900px) {
+		ul {
+			grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+		}
+	}
+	li {
+		display: flex;
+		background: var(--sf);
+	}
+	.kpi {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+		padding: var(--s-4) var(--s-5) var(--s-5);
+		color: var(--ink);
+		text-decoration: none;
+	}
+	.link {
+		transition: background-color var(--dur-2) var(--press);
+	}
+	@media (hover: hover) {
+		.link:hover {
+			background: var(--sf2);
+		}
+	}
+	.link:active {
+		background: var(--sf2);
+	}
+	.value {
+		font-size: clamp(30px, 2.4vw, 40px);
+		font-weight: 700;
+		line-height: 1.15;
+		letter-spacing: -0.01em;
+		font-variant-numeric: tabular-nums;
+	}
+	.label {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--t-base);
+		font-weight: 700;
+	}
+	.dot {
+		width: 10px;
+		height: 10px;
+		border-radius: var(--r-pill);
+		flex-shrink: 0;
+	}
+	.hint {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+</style>
