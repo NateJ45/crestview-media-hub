@@ -28,6 +28,8 @@
 		const out: SearchHit[] = [];
 		for (const e of searchState.entries) {
 			if (e.area !== 'troubleshooting' || e.heading || seen.has(e.slug)) continue;
+			// The section's own front page is not a fix.
+			if (searchState.entries.some((o) => o.slug.startsWith(e.slug + '/'))) continue;
 			seen.add(e.slug);
 			out.push({
 				slug: e.slug,
@@ -90,7 +92,11 @@
 	const links = () => Array.from(results?.querySelectorAll<HTMLAnchorElement>('a.row') ?? []);
 
 	function onInputKey(e: KeyboardEvent) {
-		if (e.key === 'ArrowDown') {
+		if (e.key === 'Escape') {
+			// A search field clears itself on the first Esc and swallows the key; Esc should close.
+			e.preventDefault();
+			closeSearch();
+		} else if (e.key === 'ArrowDown') {
 			e.preventDefault();
 			links()[0]?.focus();
 		} else if (e.key === 'Enter') {

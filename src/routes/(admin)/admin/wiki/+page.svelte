@@ -240,6 +240,11 @@
 		text-decoration: none;
 		overflow-wrap: anywhere;
 	}
+	a.title {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+	}
 	a.title:hover {
 		text-decoration: underline;
 	}

@@ -74,8 +74,8 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Contract: `docs/sheet-contract.md` (copy in `AV Rota/SHEET-CONTRACT.md`;
   change both and bump `contract`). README "Rota sync" has the flow.
 - D1 is a mirror: each sync replaces it from the Sheet. Only `checklist_ticks`,
-  `audit` and `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`;
-  real contact details, shown only inside `/admin`) are app-owned. Rota data reaches D1 only via `upsertSnapshot`;
+  `audit`, `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`;
+  real contact details, shown only inside `/admin`) and the `wiki_*` tables (Guides, below) are app-owned. Rota data reaches D1 only via `upsertSnapshot`;
   changes go to the Sheet with `callAction`.
 - Bindings: `import { env, waitUntil } from 'cloudflare:workers'` (SvelteKit 3
   has no `platform`). Secret types live in `src/app.d.ts`.
@@ -96,6 +96,14 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - A local `.dev.vars` adds its keys to `wrangler types` output: move it aside before `npm run gen` or `types:check`.
 - Test sign-in emails go to Nathan's own Roster email only, never to volunteers.
 - `vite.config.ts` keeps `@sveltejs/kit` out of the SSR dep optimizer (otherwise `fail()` 500s in dev).
+
+## Guides (built 2026-11-21)
+
+- The team wiki: pages live in D1 (`wiki_pages`, `wiki_revisions`, `wiki_assets`), never in the repo. Never commit real guide text; tests and fixtures use placeholder content. README "Guides" has routes, Markdown shape, search and the seed command.
+- Archive, never delete. Every write action re-checks the coordinator role (layout guards do not cover form actions or `upload`).
+- Render guide content from the parsed AST with Svelte elements (`WikiBody`), never `{@html}`. `marked` is used for its lexer only.
+- Slugs are permanent (emails link to them): rename and move leave them alone.
+- Seeding: `node scripts/wiki-seed.mjs` (README); it only overwrites pages last edited by `Import`.
 
 ## Not built yet
 

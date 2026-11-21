@@ -64,6 +64,13 @@ type, calm space and clear hierarchy read as quality to everyone.
 | [Details: Microsoft AI team page](https://www.details.so/inspo/microsoft-uuzy2t)                                                                 | Warm editorial story cards: portrait photo, serif headline with the person's name, small tags, and a single "join us" prompt to finish.                                                                                                                                                                                 |
 | [Pixlpin: dashboard screens](https://pixlpin.com/screens/dashboard)                                                                              | Airbnb Insights (large title, tabs, resource cards with a photo) for phone layouts; Shopify admin (setup card, light sidebar) for density.                                                                                                                                                                              |
 
+Guides (the team wiki, 2026-11-21), patterns only:
+
+- Notion web (Mobbin): a left tree beside one reading column. Notion iOS: search rows with a small "in <section>" line under the title.
+- Mintlify and other docs sites (Details, Pixlpin): three zones (tree, article, "On this page" rail with the current heading marked), a search field with a shortcut badge, a Preview tab pair above the editor body, and a revision list with the current row marked by a bar.
+- Roboto Studio (Details): a one-line breadcrumb under the top bar. Ours is 16px and underlined, not pale grey.
+- What we left out: hover-only controls (the revision list showed Restore on hover), tiny rail text, icon-only buttons, Cmd+K as the only way to search.
+
 Research behind the access rules: [W3C: older users and web accessibility](https://www.w3.org/WAI/older-users/),
 [NN/g on older adults](https://www.nngroup.com/alertbox/seniors.html),
 [Smashing: online environments for older users](https://smashingmagazine.com/2019/11/online-environments-older-users).
@@ -305,6 +312,16 @@ under the text whenever the row itself is narrower than 26rem (a container query
 side column behaves like a phone. One wording per action across the app: "I can't make it"
 wherever it appears, never a shorter variant.
 
+### Guide components (`src/lib/components/wiki/`)
+
+| Component    | Props                                                          | Use it for                                                                                                                                                                                                                                                                                                              |
+| ------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WikiBody`   | `doc: WikiDoc`, `pageKey?`, `interactive?` (true)              | Draws a parsed guide with Svelte elements (never `{@html}`): headings, callouts, tickable steps, expanders, zoomable pictures, the YouTube facade, tables, code. The reader and the editor preview both use it. `pageKey` names where ticks are saved on the device; `interactive={false}` (the preview) saves nothing. |
+| `WikiSearch` | none (state in `search-state.svelte.ts`)                       | The search palette, mounted once in `AppShell` for the team area. Open it with `openSearch(initialQuery?)`.                                                                                                                                                                                                             |
+| `GuideTree`  | `tree: WikiTreeNode[]`, `currentId?`                           | The guide tree: chevron plus words, the current guide filled and bold, the branches above it open. In the sidebar column from 1024px and in the "All guides" `Sheet` below.                                                                                                                                             |
+| `OnThisPage` | `headings: WikiHeading[]`, `onpick?`                           | The h2 and h3 list; the current heading gets a bar and bold. A rail from 1280px, a disclosure below.                                                                                                                                                                                                                    |
+| `WikiEditor` | `value` (bindable Markdown), `guides: GuideChoice[]`, `error?` | The toolbar, Write and Preview tabs and the textarea (`editor/WikiEditor.svelte`). Wraps or inserts at the cursor, so native undo still works.                                                                                                                                                                          |
+
 ## Dashboard grid and card header
 
 `.dash` is a 12-column grid with `--gutter` gaps and rows that stretch, so cards side by side
@@ -436,6 +453,36 @@ card, with Earlier and Later buttons (52px) and a jump list of every Sunday with
 count; the extras sit behind the same button. A link to `#week-<date>` opens that Sunday in
 both layouts.
 
+**Guides** (`/wiki`, `/wiki/<slug>`, `/admin/wiki`): the signed-in rule is edge to edge, and
+long-form reading is the one place text keeps a measure (about 70ch, 18px, 19px from the
+wide breakpoint, line height 1.6) while the page itself still fills the panel. Images and
+tables may use the whole column.
+
+- _Home_: `PageHeader` "Guides", then a 56px search button ("Search the guides", Ctrl K
+  hint on wide screens, max 44rem) as the one lead element; "Something's wrong?" (the
+  `troubleshooting` guides as large link rows); one `Card` per top-level guide (title,
+  summary, count, job edge when the area maps to a job); "Recently updated" (5 rows).
+  Empty: `EmptyState` "No guides yet", and coordinators get "Write the first guide".
+- _Article_, three zones from 1280px: guide tree 272px (sticky, own scroll), article
+  column, "On this page" rail 220px (sticky, h2 and h3, current heading marked with a bar
+  and bold). 1024 to 1279px: tree and article; "On this page" becomes a labelled
+  disclosure under the title. Under 1024px: article only, with a row of two 52px buttons
+  under the title, "All guides" (the tree in a `Sheet`) and "On this page". Above the body:
+  breadcrumb, serif h1, summary as the lede, badges, "Last edited <when> by <name>" (16px,
+  `--ink2`), and "Copy link", "Print", "Edit this page" (coordinators). Below it: "Who to
+  ask", child guides as cards, Previous and Next as two large link cards.
+- _Search palette_: one native `<dialog>`, full screen under 640px, a 640px panel above.
+  56px input with 20px text, results grouped "Fix it now" then "Guides", rows 60px or
+  taller (bold title, "in <guide> · <heading>", two-line snippet with `<mark>`), arrows,
+  Enter and Esc. Always reachable from a visible Search button; Ctrl/Cmd+K and "/" are extras.
+- _Editor_: fields with `Field`, then the body. Write and Preview tabs under 1280px, side
+  by side from 1280px (preview follows after 150ms). Toolbar buttons are at least 44px,
+  icon plus word; the textarea is 20px with a 60vh minimum. A sticky bottom bar holds Save,
+  Discard changes, "What did you change?" and the state in words.
+- _History_: newest first; relative time with the exact date beside it, who, the note;
+  "Current" marked with a word and a bar; "View" and "Restore this version" always visible.
+  The diff marks lines with + and - as well as colour.
+
 ## Do and don't
 
 Do:
@@ -446,6 +493,10 @@ Do:
   button.
 - Check every screen at 320px (no sideways scroll), 1024px and 1440px, in light and dark.
 - Keep one primary button per view.
+- Give every guide callout a label word (Tip, Good to know, Careful, If this goes wrong)
+  beside its icon and colour.
+- Write editor toolbar buttons as an icon plus a word, and keep Restore this version
+  always visible.
 
 Don't:
 
@@ -460,3 +511,4 @@ Don't:
 - Rely on hover, swipe or colour alone.
 - Hard-code a new hue: add a token here first.
 - Use em-dashes in user-facing copy.
+- Render guide content with `{@html}`, or show Restore or Edit only on hover.

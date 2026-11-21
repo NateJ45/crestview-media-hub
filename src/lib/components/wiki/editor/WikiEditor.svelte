@@ -72,6 +72,13 @@
 		el.setSelectionRange(after.start, after.end);
 	}
 
+	// A sheet is a modal dialog: the textarea cannot take focus (so no native undo, and the
+	// caret is lost) until it has closed. Let it close first, then put the text in.
+	async function applyAfterSheet(next: (s: TextState) => TextState) {
+		await tick();
+		apply(next, true);
+	}
+
 	function history(cmd: 'undo' | 'redo') {
 		ta?.focus();
 		try {
@@ -137,7 +144,7 @@
 		}
 		linkOpen = false;
 		linkUrl = '';
-		apply((s) => linkAt(s, u), true);
+		applyAfterSheet((s) => linkAt(s, u));
 	}
 
 	// Link to a guide
@@ -149,7 +156,7 @@
 	);
 	function addGuideLink(g: GuideChoice) {
 		guideOpen = false;
-		apply((s) => linkAt(s, `/wiki/${g.slug}`, g.title), true);
+		applyAfterSheet((s) => linkAt(s, `/wiki/${g.slug}`, g.title));
 	}
 
 	// Picture
@@ -192,7 +199,7 @@
 			picFile = null;
 			picAlt = '';
 			picMsg = '';
-			apply((s) => insertBlock(s, md), true);
+			applyAfterSheet((s) => insertBlock(s, md));
 		} catch (e) {
 			picErr = e instanceof Error ? e.message : 'The picture did not upload. Try again.';
 			picMsg = '';
@@ -212,7 +219,7 @@
 		}
 		videoOpen = false;
 		videoUrl = '';
-		apply((s) => insertBlock(s, u), true);
+		applyAfterSheet((s) => insertBlock(s, u));
 	}
 
 	const enter = (fn: () => void) => (e: KeyboardEvent) => {
@@ -363,9 +370,14 @@
 			aria-labelledby="ed-tab-preview"
 		>
 			<p class="plabel" aria-hidden="true">Preview</p>
-			<div class="preview">
+			<!-- One stop for the keyboard (it scrolls); the copy inside is for looking at, so its
+			     links, ticks and picture buttons stay out of the tab order. -->
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div class="preview" tabindex="0" role="region" aria-label="Preview of the page">
 				{#if doc.blocks.length}
-					<WikiBody {doc} interactive={false} />
+					<div inert>
+						<WikiBody {doc} interactive={false} />
+					</div>
 				{:else}
 					<p class="empty">Nothing to show yet. Start writing and it appears here.</p>
 				{/if}
@@ -616,6 +628,10 @@
 		border-radius: var(--r-md);
 		background: var(--sf);
 		overflow-wrap: anywhere;
+	}
+	.preview:focus-visible {
+		outline: 3px solid var(--sky);
+		outline-offset: 2px;
 	}
 	.empty {
 		color: var(--ink2);

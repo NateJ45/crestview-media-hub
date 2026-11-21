@@ -14,7 +14,7 @@
 	let { data }: PageProps = $props();
 	const p = $derived(data.page);
 	const areaTone = $derived(AREAS.find((a) => a.id === p.area)?.tone ?? 'neutral');
-	const jobs = $derived(JOBS.filter((j) => p.jobs.includes(j.id)));
+	const jobs = $derived(JOBS.filter((j) => p.jobs.includes(j.id) && j.label !== areaLabel(p.area)));
 	const headings = $derived(data.doc.headings.filter((h) => h.level <= 3));
 
 	let tocOpen = $state(false);
@@ -70,16 +70,17 @@
 			{#if p.area}<Badge tone={areaTone}>{areaLabel(p.area)}</Badge>{/if}
 			{#each jobs as j (j.id)}<Badge tone={j.tone}>{j.label}</Badge>{/each}
 		{/snippet}
-		{#snippet actions()}
-			<Button variant="secondary" icon="link" onclick={copyLink}>
-				{copied ? 'Link copied' : 'Copy link'}
-			</Button>
-			<Button variant="secondary" icon="print" onclick={() => window.print()}>Print</Button>
-			{#if data.canEdit}
-				<Button href="/admin/wiki/{p.id}" icon="edit">Edit this page</Button>
-			{/if}
-		{/snippet}
 	</PageHeader>
+
+	<div class="acts">
+		<Button variant="secondary" icon="link" onclick={copyLink}>
+			{copied ? 'Link copied' : 'Copy link'}
+		</Button>
+		<Button variant="secondary" icon="print" onclick={() => window.print()}>Print</Button>
+		{#if data.canEdit}
+			<Button href="/admin/wiki/{p.id}" icon="edit">Edit this page</Button>
+		{/if}
+	</div>
 
 	<p class="edited">{editedLine(p.updatedAt, p.updatedBy)}</p>
 
@@ -195,6 +196,11 @@
 		background: var(--warnbg);
 		box-shadow: inset 4px 0 0 var(--warn);
 		color: var(--ink);
+	}
+	.acts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
 	}
 	.edited {
 		margin: 0;
@@ -336,7 +342,7 @@
 		.toc,
 		.pn,
 		.kids,
-		.top :global(.actions) {
+		.acts {
 			display: none;
 		}
 	}

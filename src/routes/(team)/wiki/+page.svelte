@@ -18,7 +18,10 @@
 	let { data }: PageProps = $props();
 
 	const all = $derived(flattenTree(data.tree));
-	const fixes = $derived(all.filter((p) => p.area === 'troubleshooting'));
+	// The section's own front page is not a fix, so it stays out of the list.
+	const fixes = $derived(
+		all.filter((p) => p.area === 'troubleshooting' && !all.some((q) => q.parentId === p.id))
+	);
 	const recent = $derived(recentlyUpdated(all, 5));
 	const canEdit = $derived(data.role === 'coordinator' || data.role === 'admin');
 	const toneOf = (area: string) => {

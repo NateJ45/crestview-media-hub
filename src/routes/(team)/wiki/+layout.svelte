@@ -112,6 +112,8 @@
 		}
 		.tree-col {
 			display: block;
+			/* Full height of the row, so the sticky box inside has room to travel. */
+			align-self: stretch;
 		}
 		.tree-box,
 		.rail-box {
@@ -148,6 +150,7 @@
 		}
 		.rail-col {
 			display: block;
+			align-self: stretch;
 		}
 		.rail-h {
 			padding: 0 var(--s-4) var(--s-2);

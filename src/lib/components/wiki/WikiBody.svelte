@@ -668,6 +668,9 @@
 		outline-offset: 3px;
 	}
 	.zoom-tag {
+		white-space: nowrap;
+		max-width: calc(100% - 2 * var(--s-3));
+		overflow: hidden;
 		position: absolute;
 		right: var(--s-3);
 		bottom: var(--s-3);
