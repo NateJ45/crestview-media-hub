@@ -77,7 +77,7 @@
 	.cell-label {
 		display: none;
 	}
-	@media (max-width: 1023px) {
+	@media (max-width: 1279px) {
 		.adm-scroll {
 			overflow: visible;
 		}

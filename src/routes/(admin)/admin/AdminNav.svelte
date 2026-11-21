@@ -15,7 +15,12 @@
 	};
 </script>
 
-<svelte:head><title>{current.title} · Coordinators · Crestview Media Team</title></svelte:head>
+<svelte:head>
+	<title
+		>{current.href === '/admin' ? current.title : `${current.title} · Coordinators`} · Crestview Media
+		Team</title
+	>
+</svelte:head>
 
 <section class="intro">
 	<div class="inner">

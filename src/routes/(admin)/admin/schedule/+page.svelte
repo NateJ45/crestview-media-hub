@@ -53,8 +53,6 @@
 									<span class="job {SLOT_INFO[k].tone}">{SLOT_INFO[k].job}</span>
 								</th>
 							{/each}
-							<th scope="col">Standby</th>
-							<th scope="col">Learning</th>
 						</tr>
 					</thead>
 					{#each data.services as s (s.id)}
@@ -85,34 +83,34 @@
 										/>
 									</td>
 								{/each}
-								<td>
-									<span class="cell-label">Standby</span>
-									<EditCell
-										{edits}
-										key={cellKey.standby(s.id)}
-										server={s.standby}
-										action="?/standby"
-										label="Standby, {day}"
-										fields={{ id: s.id }}
-										options={personOptions}
-									/>
-								</td>
-								<td>
-									<span class="cell-label">Learning</span>
-									<EditCell
-										{edits}
-										key={cellKey.learning(s.id)}
-										server={s.learning}
-										action="?/learning"
-										label="Learning, {day}"
-										fields={{ id: s.id }}
-										options={personOptions}
-									/>
-								</td>
 							</tr>
 							<tr class="extra">
-								<td colspan={SLOT_KEYS.length + 3}>
+								<td colspan={SLOT_KEYS.length + 1}>
 									<div class="extra-in">
+										<div class="person">
+											<span class="extra-label">Standby</span>
+											<EditCell
+												{edits}
+												key={cellKey.standby(s.id)}
+												server={s.standby}
+												action="?/standby"
+												label="Standby, {day}"
+												fields={{ id: s.id }}
+												options={personOptions}
+											/>
+										</div>
+										<div class="person">
+											<span class="extra-label">Learning</span>
+											<EditCell
+												{edits}
+												key={cellKey.learning(s.id)}
+												server={s.learning}
+												action="?/learning"
+												label="Learning, {day}"
+												fields={{ id: s.id }}
+												options={personOptions}
+											/>
+										</div>
 										<div class="away">
 											<span class="extra-label">Away</span>
 											<ul class="adm-tags">
@@ -196,8 +194,15 @@
 		font-weight: 600;
 		color: var(--ink3);
 	}
+	.grid tr:first-child td {
+		min-width: 7rem;
+	}
+	.grid th,
 	.grid td {
-		min-width: 9.5rem;
+		padding: 8px 5px;
+	}
+	.person :global(.cell) {
+		min-width: 10rem;
 	}
 	.extra td {
 		border-top: 0;
@@ -211,7 +216,8 @@
 		padding-bottom: 8px;
 	}
 	.away,
-	.note {
+	.note,
+	.person {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -246,8 +252,8 @@
 		display: none;
 	}
 
-	/* Phones and tablets: each Sunday is a card listing its jobs, no grid. */
-	@media (max-width: 1023px) {
+	/* Below 1280px: each Sunday is a card listing its jobs, no grid. */
+	@media (max-width: 1279px) {
 		.adm-scroll {
 			overflow: visible;
 		}
@@ -288,12 +294,38 @@
 		.extra-in,
 		.away,
 		.note,
+		.person,
 		.add {
 			flex-direction: column;
 			align-items: stretch;
 		}
 		.add .adm-select {
 			width: 100%;
+		}
+		.grid tr:first-child td,
+		.person :global(.cell) {
+			min-width: 0;
+		}
+	}
+	@media (min-width: 640px) and (max-width: 1279px) {
+		.grid tr:first-child {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+			gap: 0 16px;
+		}
+		.grid th.when {
+			grid-column: 1 / -1;
+		}
+		.extra-in,
+		.away,
+		.note,
+		.person,
+		.add {
+			flex-direction: row;
+			align-items: center;
+		}
+		.add .adm-select {
+			width: auto;
 		}
 	}
 </style>
