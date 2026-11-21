@@ -272,7 +272,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `AreaChart`     | `data`, `caption`, `max?` (100), `format?` (percent), `height?`, `color?`, `current?`                                                                                                    | One share over time. Not on a page that already has a bar chart of the same weeks.                                                                                                                                                                                    |
 | `Meter`         | `value`, `max`, `label`, `unit?`, `size?`, `color?`                                                                                                                                      | A ring for one "x of y" (steps ready). The words sit in the middle.                                                                                                                                                                                                   |
 | `Sheet`         | `bind:open`, `title`, children, `footer?` snippet                                                                                                                                        | Short tasks in a bottom sheet (phones) or a dialog (wide). See Motion.                                                                                                                                                                                                |
-| `ListRow`       | `title`, `meta?`, `href?`, `current?`, `leading?` snippet, `trailing?` snippet                                                                                                           | Rows inside `<ul class="ui-list">` (often in a `flush` Card). `href` gives one link per row with a chevron; `trailing` for badges or a button when there is no `href`.                                                                                                |
+| `ListRow`       | `title`, `meta?`, `href?`, `current?`, `leading?` snippet, `trailing?` snippet, `status?` snippet (a `Badge` under the detail)                                                           | Rows inside `<ul class="ui-list">` (often in a `flush` Card). `href` gives one link per row with a chevron; `trailing` for badges or a button when there is no `href`.                                                                                                |
 
 Global helpers in `app.css`: `.page-wrap`, `.dash` (the 12-column dashboard grid, below),
 `.dash-col`, `.stack`, `.grid-2`, `.grid-3`, `.grid-main` (2fr/1fr), `.grid-auto` (cards that
@@ -350,6 +350,9 @@ answer the same question. With no gaps the chart takes the lead span.
 
 **People rows**: when a card lists people (who signed in, new enquiries), use rows with a
 round initial, the name in bold and the detail under it, with the one action on the right.
+A state that belongs to the row (an enquiry's "Coordinators emailed" in `ok`, "Email not
+sent" in `warn`) is a `Badge` under the detail (`ListRow status`), never more words in the
+detail line and never a second thing beside the action.
 
 **Up next**: in a list of steps the first one not done is highlighted (`ListRow current`)
 and its line starts "Up next."; done steps keep their green tick and stay quiet.

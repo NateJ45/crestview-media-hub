@@ -1,7 +1,7 @@
 // Live rota updates in the browser. Connects to the realtime Worker's room and, when the
 // rota changes, re-runs every load that called depends('rota:data').
 //
-//   const live = new LiveRota({ version: data.version });
+//   const live = new LiveRota({ version: data.version, url: data.realtimeUrl });
 //   onMount(() => live.start());   // start() returns the stop function
 //
 // Reconnects with capped, jittered backoff, sends a heartbeat so dead sockets are
@@ -29,7 +29,7 @@ export class LiveRota {
 	/** The rota version on screen. */
 	version = $state<string | null>(null);
 
-	#url: string;
+	#url: string | null;
 	#ws: WebSocket | null = null;
 	#attempt = 0;
 	#retry: ReturnType<typeof setTimeout> | undefined;
@@ -39,12 +39,13 @@ export class LiveRota {
 
 	constructor(opts: { version?: string | null; url?: string; refresh?: () => Promise<void> } = {}) {
 		this.version = opts.version ?? null;
-		this.#url = opts.url ?? REALTIME_URL;
+		this.#url = opts.url || null;
 		this.#refresh = opts.refresh ?? (() => invalidate(ROTA_DEP));
 	}
 
 	start = (): (() => void) => {
-		if (!browser || !this.#stopped) return this.stop;
+		// No address (REALTIME_URL unset): stay idle, the pages just do not update live.
+		if (!browser || !this.#stopped || !this.#url) return this.stop;
 		this.#stopped = false;
 		document.addEventListener('visibilitychange', this.#onVisible);
 		window.addEventListener('online', this.#onVisible);
@@ -66,7 +67,7 @@ export class LiveRota {
 	};
 
 	#connect() {
-		if (this.#stopped) return;
+		if (this.#stopped || !this.#url) return;
 		clearTimeout(this.#retry);
 		this.status = 'connecting';
 		let ws: WebSocket;

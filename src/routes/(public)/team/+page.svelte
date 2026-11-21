@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import JoinPrompt from '#lib/components/public/JoinPrompt.svelte';
 	import { Button, Card, PageHeader } from '#lib/components/ui/index.js';
@@ -10,7 +11,10 @@
 	] as const;
 </script>
 
-<svelte:head><title>For the team · Crestview Media Team</title></svelte:head>
+<Seo
+	title="For the team"
+	description="For people already on the Crestview Media Team: sign in to see your Sundays and your checklist."
+/>
 
 <div class="page-wrap">
 	<PageHeader

@@ -350,10 +350,15 @@
 				{#each data.enquiries as e (e.id)}
 					<ListRow
 						title={e.name}
-						meta="{e.job}. {e.contact}{e.when ? `. ${fmtAgo(e.when, now)}` : ''}{e.emailed
-							? `. ${e.emailed}`
-							: ''}"
+						meta="{e.job}. {e.contact}{e.when ? `. ${fmtAgo(e.when, now)}` : ''}"
 					>
+						{#snippet status()}
+							{#if e.emailed === 'sent'}
+								<Badge tone="ok" dot>Coordinators emailed</Badge>
+							{:else if e.emailed === 'failed'}
+								<Badge tone="warn" dot>Email not sent</Badge>
+							{/if}
+						{/snippet}
 						{#snippet leading()}
 							<span class="adm-avatar" aria-hidden="true">{e.name.slice(0, 1).toUpperCase()}</span>
 						{/snippet}

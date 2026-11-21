@@ -25,10 +25,11 @@
 	});
 </script>
 
-<!-- Same icon as crestviewchurch.com (static/favicon.png, 50x50). -->
+<!-- favicon.png is the icon from crestviewchurch.com (50x50); the home-screen icons and the
+     manifest are in static/ (rendered by scripts/render-brand-assets.mjs). -->
 <svelte:head>
 	<link rel="icon" type="image/png" href="/favicon.png" />
-	<link rel="apple-touch-icon" href="/favicon.png" />
+	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 </svelte:head>
 
 {@render children()}
