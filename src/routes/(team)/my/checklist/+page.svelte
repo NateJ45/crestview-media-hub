@@ -166,8 +166,9 @@
 									{n} of {l.steps.length} done
 								</span>
 							</div>
-							{#if l.minutes}<p class="quiet">
-									Arrive {l.minutes} minutes before the service.
+							{#if l.minutes}<p class="callout">
+									<Icon name="clock" size={20} />
+									<span>Arrive {l.minutes} minutes before the service.</span>
 								</p>{/if}
 						</div>
 						<ul class="steps">
@@ -291,6 +292,23 @@
 </div>
 
 <style>
+	/* A Notion-style callout: a tinted box with an icon for the one thing to remember. */
+	.callout {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-3);
+		margin: var(--s-2) 0 0;
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sf2);
+		color: var(--ink);
+		font-weight: 600;
+	}
+	.callout :global(svg) {
+		flex-shrink: 0;
+		margin-top: 3px;
+		color: var(--ink2);
+	}
 	.progress-strip {
 		display: flex;
 		flex-direction: column;

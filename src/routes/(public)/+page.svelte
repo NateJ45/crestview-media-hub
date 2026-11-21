@@ -178,6 +178,12 @@
 							label={r.job}
 							unit="Sundays still need someone"
 							tone={r.key}
+							status={r.sundays === 0
+								? 'Covered'
+								: r.sundays === Math.max(...roles.map((x) => x.sundays))
+									? 'Most needed'
+									: 'Needed'}
+							statusTone={r.sundays === 0 ? 'ok' : 'warn'}
 						/>
 					{/each}
 				</div>

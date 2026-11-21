@@ -1,12 +1,16 @@
 <script lang="ts">
 	// A labelled progress bar (checklists, training, "2 of 4 jobs filled"). The words
-	// "3 of 8 done" always show beside the bar.
+	// "3 of 8 done" always show beside the bar. `status` adds a word chip on the right
+	// ("Full", "1 open"), coloured by `statusTone` (Asana's status column).
+	import Badge from './Badge.svelte';
 	let {
 		value,
 		max,
 		label,
 		unit = 'done',
-		tone
+		tone,
+		status,
+		statusTone = 'neutral'
 	}: {
 		value: number;
 		max: number;
@@ -14,6 +18,8 @@
 		unit?: string;
 		/** A job colour for the fill (the label must name the job). */
 		tone?: 'sound' | 'pp' | 'stream' | 'cam';
+		status?: string;
+		statusTone?: 'neutral' | 'ok' | 'warn' | 'bad';
 	} = $props();
 
 	const pct = $derived(max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0);
@@ -22,7 +28,10 @@
 <div class="pb">
 	<div class="top">
 		<span class="label">{label}</span>
-		<span class="count">{value} of {max} {unit}</span>
+		<span class="right">
+			{#if status}<Badge tone={statusTone} dot>{status}</Badge>{/if}
+			<span class="count">{value} of {max} {unit}</span>
+		</span>
 	</div>
 	<div
 		class="track"
@@ -48,8 +57,16 @@
 		flex-direction: column;
 		gap: var(--s-2);
 	}
+	.right {
+		display: inline-flex;
+		align-items: center;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: var(--s-2) var(--s-3);
+	}
 	.top {
 		display: flex;
+		align-items: center;
 		justify-content: space-between;
 		gap: var(--s-3);
 		font-size: var(--t-sm);

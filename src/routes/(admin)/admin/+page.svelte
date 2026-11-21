@@ -13,8 +13,8 @@
 		Card,
 		EmptyState,
 		ListRow,
-		ProgressBar,
-		StatTile
+		KpiStrip,
+		ProgressBar
 	} from '#lib/components/ui/index.js';
 	import AdminHeader from './AdminHeader.svelte';
 	import { dateParts, fmtAgo, fmtDay } from './format.js';
@@ -70,43 +70,41 @@
 </AdminHeader>
 
 <div class="dash">
-	<!-- KPI strip -->
-	<div class="p-6 m-6 s-3">
-		<StatTile
-			label="Open slots"
-			value={data.openCount}
-			tone={data.openCount > 0 ? 'warn' : 'ok'}
-			hint={data.openCount > 0
-				? `Next 8 weeks, on ${data.weeks.length} ${data.weeks.length === 1 ? 'Sunday' : 'Sundays'}`
-				: 'All filled for 8 weeks'}
-			href="/admin/schedule"
-		/>
-	</div>
-	<div class="p-6 m-6 s-3">
-		<StatTile
-			label="People on the rota"
-			value={data.onRotaCount}
-			tone="sky"
-			hint="From the Roster tab"
-			href="/admin/roster"
-		/>
-	</div>
-	<div class="p-6 m-6 s-3">
-		<StatTile
-			label="Signed in this month"
-			value={data.signedInThisMonth}
-			tone="ok"
-			hint="{data.signedIn} {data.signedIn === 1 ? 'person has' : 'people have'} ever signed in"
-		/>
-	</div>
-	<div class="p-6 m-6 s-3">
-		<StatTile
-			label="Trained on a job"
-			value={data.trainedCount}
-			hint={trainedHint}
-			href="/admin/training"
-		/>
-	</div>
+	<!-- KPI strip: one band of headline numbers -->
+	<KpiStrip
+		label="This rota at a glance"
+		items={[
+			{
+				label: 'Open slots',
+				value: data.openCount,
+				tone: data.openCount > 0 ? 'warn' : 'ok',
+				hint:
+					data.openCount > 0
+						? `Next 8 weeks, on ${data.weeks.length} ${data.weeks.length === 1 ? 'Sunday' : 'Sundays'}`
+						: 'All filled for 8 weeks',
+				href: '/admin/schedule'
+			},
+			{
+				label: 'People on the rota',
+				value: data.onRotaCount,
+				tone: 'sky',
+				hint: 'From the Roster tab',
+				href: '/admin/roster'
+			},
+			{
+				label: 'Signed in this month',
+				value: data.signedInThisMonth,
+				tone: 'ok',
+				hint: `${data.signedIn} ${data.signedIn === 1 ? 'person has' : 'people have'} ever signed in`
+			},
+			{
+				label: 'Trained on a job',
+				value: data.trainedCount,
+				hint: trainedHint,
+				href: '/admin/training'
+			}
+		]}
+	/>
 
 	<!-- Row: open slots by week, and the next gap -->
 	<Card
@@ -164,20 +162,22 @@
 						{#if s.candidates.length === 0}
 							<span class="none">Nobody free and trained. Ask around, or train someone.</span>
 						{:else}
-							<span class="who">
+							<ul class="people">
 								{#each s.candidates.slice(0, 4) as c (c.name)}
-									<span class="cand" class:first={c.standby}>
-										{c.name}{#if c.standby}<span class="tag">standby</span>{:else if c.backup}<span
-												class="tag"
-											>
-												backup
-											</span>{/if}
-									</span>
+									<li class="person">
+										<span class="av" class:first={c.standby} aria-hidden="true">
+											{c.name.slice(0, 1)}
+										</span>
+										<span class="p-name">{c.name}</span>
+										<span class="p-why">
+											{c.standby ? 'Standby, ask first' : c.backup ? 'Backup' : 'Trained and free'}
+										</span>
+									</li>
 								{/each}
-								{#if s.candidates.length > 4}<span class="more">
-										and {s.candidates.length - 4} more
-									</span>{/if}
-							</span>
+							</ul>
+							{#if s.candidates.length > 4}<span class="more">
+									and {s.candidates.length - 4} more in the Schedule
+								</span>{/if}
 						{/if}
 					</li>
 				{/each}
@@ -205,7 +205,15 @@
 	>
 		<div class="bars">
 			{#each data.jobStats as j (j.job)}
-				<ProgressBar value={j.filled} max={j.needed} label={j.job} unit="filled" tone={j.tone} />
+				<ProgressBar
+					value={j.filled}
+					max={j.needed}
+					label={j.job}
+					unit="filled"
+					tone={j.tone}
+					status={j.filled >= j.needed ? 'Full' : `${j.needed - j.filled} open`}
+					statusTone={j.filled >= j.needed ? 'ok' : 'warn'}
+				/>
 			{/each}
 		</div>
 		<p class="note">Every job needed in the next eight weeks, both services together.</p>
@@ -413,18 +421,59 @@
 		display: flex;
 		flex-direction: column;
 	}
-	.next-list li {
+	.next-list > li {
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-2);
 		padding: var(--s-4) var(--s-5);
 	}
-	.next-list li + li {
+	.next-list > li + li {
 		border-top: 1px solid var(--ln);
 	}
 	.more {
 		font-size: var(--t-sm);
 		color: var(--ink3);
+	}
+	/* Candidates as people rows: initial, name, why them (Asana's assignee rows). */
+	.people {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+	}
+	.next-list .person {
+		display: grid;
+		grid-template-columns: 40px minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--s-3);
+		padding: 0;
+		min-height: 44px;
+	}
+	.av {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+		color: var(--ink);
+		font-weight: 700;
+	}
+	.av.first {
+		background: var(--skybg);
+		color: var(--acc);
+	}
+	.p-name {
+		font-weight: 700;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.p-why {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+		text-align: right;
 	}
 	.foot {
 		display: flex;
