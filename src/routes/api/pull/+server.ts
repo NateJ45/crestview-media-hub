@@ -1,8 +1,10 @@
 // The pull itself, called only by the realtime Worker's RotaRoom alarm (workers/realtime)
 // with the shared NOTIFY_SECRET: after a Sheet hook, and every 5 minutes from the cron.
-// Body {force?, who?}. Writes D1 only if the Sheet's data hash moved, or force.
-import { env } from 'cloudflare:workers';
+// Body {force?, who?}. Writes D1 only if the Sheet's data hash moved, or force. Also records
+// the day's counts for /admin/report (at most once an hour, see stats.ts).
+import { env, waitUntil } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
+import { maybeRecordDailyStats } from '#lib/server/stats.js';
 import { bearerMatches, syncFromSheet } from '#lib/server/sync.js';
 import type { RequestHandler } from './$types';
 
@@ -12,11 +14,18 @@ export const POST: RequestHandler = async ({ request }) => {
 	if (!(await bearerMatches(request.headers.get('authorization'), env.NOTIFY_SECRET))) {
 		return new Response('Unauthorized', { status: 401 });
 	}
+	// The caller is verified, so the daily counts for /admin/report can be kept here. Every pull
+	// asks, but maybeRecordDailyStats writes at most once an hour and never throws.
+	const record = () => waitUntil(maybeRecordDailyStats(env.DB));
 	try {
 		const body = (await request.json().catch(() => ({}))) as { force?: unknown; who?: unknown };
 		const who = typeof body.who === 'string' ? body.who.slice(0, 40) : 'cron';
-		return json(await syncFromSheet(env, { force: body.force === true, who }));
+		const result = await syncFromSheet(env, { force: body.force === true, who });
+		record();
+		return json(result);
 	} catch (e) {
+		record(); // the rota copy in D1 is still the last good one
+
 		console.error('cron pull failed', e);
 		return json({ error: (e as Error).name, message: (e as Error).message }, { status: 502 });
 	}
