@@ -13,7 +13,7 @@
 		ProgressBar
 	} from '#lib/components/ui/index.js';
 	import { vtName } from '#lib/motion.js';
-	import { PROBLEM_FORM_URL, longDate, withAmPm } from '#lib/team.js';
+	import { PROBLEM_FORM_URL, longDate, shortDate, withAmPm } from '#lib/team.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 	import CantMakeItSheet from './CantMakeItSheet.svelte';
 	import DateTile from './DateTile.svelte';
@@ -87,11 +87,12 @@
 		return 'On the rota';
 	}
 	function rowSub(c: SundayCard) {
-		const day = longDate(c.date);
+		// The date tile beside it is decorative, so the short date stays in the words.
+		const day = shortDate(c.date);
 		if (c.special && c.note) return `${day}, ${c.note}`;
 		const j = c.jobs[0];
 		if (j) return `${day}, ${j.service}${j.time ? ` ${withAmPm(j.time)}` : ''}`;
-		if (c.away) return `${day}, you told us you're away`;
+		if (c.away) return `${day}, you told us`;
 		if (c.standby) return `${day}, ready to step in`;
 		return `${day}, alongside the team`;
 	}
@@ -171,7 +172,7 @@
 				<Card pad="flush" label="Get ready for Sunday">
 					<div class="ready-head">
 						<h2 class="card-h">Get ready for Sunday</h2>
-						<ProgressBar value={count} max={steps.length} label="Ready for Sunday" />
+						<ProgressBar value={count} max={steps.length} label="Steps done" />
 					</div>
 					<ul class="ui-list">
 						{#each steps as step, i (step.key)}
@@ -239,8 +240,6 @@
 										>
 											Can't go
 										</Button>
-									{:else if c.away}
-										<Badge tone="warn">Away</Badge>
 									{/if}
 								{/snippet}
 							</ListRow>
@@ -393,6 +392,15 @@
 	.done-word {
 		color: var(--ok);
 		font-weight: 600;
+	}
+	@media (max-width: 479px) {
+		/* On narrow phones the green tick says it; the hidden "Done" still reads aloud. */
+		.done-word {
+			display: none;
+		}
+		.next-date {
+			font-size: var(--t-lg);
+		}
 	}
 	.side-head {
 		display: flex;
