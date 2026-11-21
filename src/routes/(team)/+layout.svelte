@@ -5,7 +5,6 @@
 	import AppShell from '#lib/components/AppShell.svelte';
 	import { LiveRota } from '#lib/live.svelte.js';
 	import type { LayoutProps } from './$types';
-	import './team.css';
 
 	let { data, children }: LayoutProps = $props();
 

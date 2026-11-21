@@ -25,6 +25,8 @@
 		icon?: IconName;
 		iconEnd?: IconName;
 		children: Snippet;
+		/** With `href`: save the link's file instead of opening it (a calendar file). */
+		download?: HTMLAnchorAttributes['download'];
 	} & HTMLButtonAttributes = $props();
 
 	const external = $derived(!!href && /^https?:\/\//.test(href));

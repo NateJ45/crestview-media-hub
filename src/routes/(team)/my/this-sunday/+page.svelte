@@ -1,226 +1,355 @@
 <script lang="ts">
-	// This Sunday (canvas artboard "This Sunday"): both services, job colours beside the job
-	// names, who is learning and who is on standby. The avatars popping in is the one animation.
-	import { longDate } from '#lib/team.js';
+	// This Sunday (Detail template): who is on each service, job colours beside the job
+	// names, then the day's details, who is learning and who is on standby at the side.
+	import Icon from '#lib/components/Icon.svelte';
+	import {
+		Badge,
+		Button,
+		Card,
+		EmptyState,
+		ListRow,
+		PageHeader
+	} from '#lib/components/ui/index.js';
+	import { vtName } from '#lib/motion.js';
+	import { longDate, withAmPm } from '#lib/team.js';
+	import type { JobTone } from '#lib/team.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const t = $derived(data.team);
 	const serving = $derived(t.people.length);
+	const youServe = $derived(t.people.some((p) => p.you));
+	const groups = $derived(t.rows.flatMap((r) => r.groups));
+	const gaps = $derived(groups.reduce((n, g) => n + g.members.filter((m) => m.needed).length, 0));
+
+	const label = (name: string) => (name === data.rota ? `You (${name})` : name);
+	const time = (v: string | null) => (v ? withAmPm(v) : 'Time in the note');
 </script>
 
 <svelte:head><title>This Sunday · Crestview Media Team</title></svelte:head>
 
-<section class="t-band">
-	<div class="t-band-in">
-		<h1>{t.date ? "This Sunday's team" : 'No services coming up'}</h1>
-		{#if t.date}
-			<p>
-				{longDate(t.date)}{t.rows[0]?.note && !t.rows[0].special ? `, ${t.rows[0].note}` : ''}
-			</p>
-			{#if serving}
-				<div class="stack-row">
-					<div class="stack" aria-hidden="true">
-						{#each t.people.slice(0, 9) as p, i (p.name)}
-							<span
-								class="dot tone-{p.tone}"
-								class:you={p.you}
-								style="z-index: {20 - i}; animation-delay: {120 + i * 70}ms"
-							>
-								{p.name.slice(0, 1)}
-							</span>
-						{/each}
-					</div>
-					<span class="count">{serving} {serving === 1 ? 'person' : 'people'} serving</span>
-				</div>
-			{/if}
-		{:else}
-			<p>The rota has nothing in the next few weeks.</p>
-		{/if}
-	</div>
-</section>
+{#snippet avatar(name: string, tone: JobTone | 'none', you: boolean, needed = false)}
+	<span class="av tone-{needed ? 'none' : tone}" class:you class:needed aria-hidden="true">
+		{needed ? '?' : name.slice(0, 1)}
+	</span>
+{/snippet}
 
 <div class="page-wrap">
-	{#each t.rows as row (row.id)}
-		{#if row.special && t.rows.length > 1}
-			<h2 class="row-h">{row.note || 'Special service'}</h2>
-		{/if}
-		<div class="t-grid three">
-			{#each row.groups as g (g.title)}
-				<section class="t-card" aria-label="{g.title} team">
-					<div class="band-h {g.kind}">
-						<h2>{g.title}</h2>
-						<span>{g.time ? `${g.time} · ` : ''}{g.room}</span>
-					</div>
-					<ul class="t-list">
-						{#each g.members as m (m.role)}
-							<li class:me={m.you}>
-								<span
-									class="avatar tone-{m.needed ? 'none' : m.tone}"
-									class:you-av={m.you}
-									aria-hidden="true"
-								>
-									{m.needed ? '?' : m.name.slice(0, 1)}
-								</span>
-								<span class="t-grow">
-									<span class="t-title">
-										{m.needed ? 'Someone needed' : m.you ? `You (${m.name})` : m.name}
+	<div style:view-transition-name={t.date ? vtName('sunday', t.date) : undefined}>
+		<PageHeader
+			title={t.date ? "This Sunday's team" : 'No services coming up'}
+			lede={t.date ? undefined : 'The rota has nothing in the next few weeks.'}
+			back={{ href: '/my', label: 'My Sundays' }}
+		>
+			{#snippet meta()}
+				{#if t.date}
+					<Badge>{longDate(t.date)}</Badge>
+					{#if serving}
+						<span class="people">
+							<span class="stack" aria-hidden="true">
+								{#each t.people.slice(0, 7) as p, i (p.name)}
+									<span
+										class="dot tone-{p.tone}"
+										class:you={p.you}
+										style:z-index={20 - i}
+										style:animation-delay="{80 + i * 40}ms"
+									>
+										{p.name.slice(0, 1)}
 									</span>
-								</span>
-								<span class="chip tone-{m.tone}" class:needed={m.needed}>{m.role}</span>
-							</li>
+								{/each}
+							</span>
+							<span class="count">{serving} {serving === 1 ? 'person' : 'people'} serving</span>
+						</span>
+					{/if}
+					{#if gaps}<Badge tone="warn" dot>
+							{gaps}
+							{gaps === 1 ? 'job' : 'jobs'} still needed
+						</Badge>{/if}
+				{/if}
+			{/snippet}
+		</PageHeader>
+	</div>
+
+	{#if !t.date}
+		<Card pad="lg" label="No services">
+			<EmptyState title="Nothing on the rota yet" icon="calendar">
+				When the coordinators add the next Sundays, the team shows here.
+				{#snippet action()}
+					<Button variant="secondary" href="/my">Back to My Sundays</Button>
+				{/snippet}
+			</EmptyState>
+		</Card>
+	{:else}
+		<div class="grid-main">
+			<div class="stack-col">
+				{#each t.rows as row (row.id)}
+					{#if row.special && t.rows.length > 1}
+						<h2 class="row-h">{row.note || 'Special service'}</h2>
+					{/if}
+					<div class="services">
+						{#each row.groups as g (g.title)}
+							<Card pad="flush" label="{g.title} team">
+								<div class="svc-head {g.kind}">
+									<h2 class="h2">
+										<Badge tone={g.kind}>{g.title}</Badge>
+									</h2>
+									<p class="svc-meta">
+										<span><Icon name="clock" size={20} /> {time(g.time)}</span>
+										<span><Icon name="route" size={20} /> {g.room}</span>
+									</p>
+								</div>
+								<ul class="ui-list">
+									{#each g.members as m (m.role)}
+										<ListRow title={m.needed ? 'Someone needed' : label(m.name)} current={m.you}>
+											{#snippet leading()}{@render avatar(
+													m.name,
+													m.tone,
+													m.you,
+													m.needed
+												)}{/snippet}
+											{#snippet trailing()}
+												<Badge tone={m.needed ? 'warn' : m.tone}>{m.role}</Badge>
+											{/snippet}
+										</ListRow>
+									{/each}
+								</ul>
+							</Card>
 						{/each}
-					</ul>
-				</section>
-			{/each}
+					</div>
+				{/each}
+			</div>
 
-			{#if row.learning || row.standby || row.away.length}
-				<section class="t-card" aria-label="Also this week">
-					<ul class="t-list">
-						{#if row.learning}
-							<li>
-								<span class="avatar tone-none" aria-hidden="true">{row.learning.slice(0, 1)}</span>
-								<span class="t-grow">
-									<span class="t-title">
-										{row.learning === data.rota ? `You (${row.learning})` : row.learning}
-									</span>
-									<span class="t-quiet">Learning alongside the team</span>
-								</span>
-								<span class="chip tone-none">Learning</span>
-							</li>
-						{/if}
-						{#if row.standby}
-							<li>
-								<span class="avatar tone-none" aria-hidden="true">{row.standby.slice(0, 1)}</span>
-								<span class="t-grow">
-									<span class="t-title">
-										{row.standby === data.rota ? `You (${row.standby})` : row.standby}
-									</span>
-									<span class="t-quiet">Ready to step in</span>
-								</span>
-								<span class="chip tone-none">On standby</span>
-							</li>
-						{/if}
-						{#if row.away.length}
-							<li>
-								<span class="t-grow">
-									<span class="t-title">Away this week</span>
-									<span class="t-quiet">{row.away.join(', ')}</span>
-								</span>
-							</li>
-						{/if}
-					</ul>
-				</section>
-			{/if}
+			<div class="stack">
+				<Card pad="lg" tone="tint" label="The day">
+					<h2 class="h2">The day</h2>
+					<dl class="facts">
+						<div>
+							<dt>Date</dt>
+							<dd>{longDate(t.date)}</dd>
+						</div>
+						{#each groups as g (g.title)}
+							<div>
+								<dt>{g.title}</dt>
+								<dd>{time(g.time)}, {g.room}</dd>
+							</div>
+						{/each}
+					</dl>
+					{#if youServe}
+						<div class="side-btn">
+							<Button variant="secondary" full href="/my" iconEnd="arrow-right">
+								My time and checklist
+							</Button>
+						</div>
+					{/if}
+				</Card>
+
+				{#each t.rows as row (row.id)}
+					{#if row.learning || row.standby || row.away.length}
+						<Card pad="flush" label="Also this week">
+							<div class="side-head"><h2 class="h2">Also this week</h2></div>
+							<ul class="ui-list">
+								{#if row.learning}
+									<ListRow title={label(row.learning)} meta="Learning alongside the team">
+										{#snippet leading()}{@render avatar(
+												row.learning,
+												'none',
+												row.learning === data.rota
+											)}{/snippet}
+										{#snippet trailing()}<Badge tone="info">Learning</Badge>{/snippet}
+									</ListRow>
+								{/if}
+								{#if row.standby}
+									<ListRow title={label(row.standby)} meta="Ready to step in">
+										{#snippet leading()}{@render avatar(
+												row.standby,
+												'none',
+												row.standby === data.rota
+											)}{/snippet}
+										{#snippet trailing()}<Badge>On standby</Badge>{/snippet}
+									</ListRow>
+								{/if}
+								{#if row.away.length}
+									<ListRow title="Away this week" meta={row.away.join(', ')} />
+								{/if}
+							</ul>
+						</Card>
+					{/if}
+				{/each}
+
+				<p class="foot">
+					Someone can't come? The coordinators sort it out, and you'll get an email if anything
+					changes for you.
+				</p>
+			</div>
 		</div>
-	{/each}
-
-	<p class="t-foot foot">
-		Someone can't come? The coordinators sort it out, and you'll get an email if anything changes
-		for you.
-	</p>
+	{/if}
 </div>
 
 <style>
-	.stack-row {
-		display: flex;
+	.people {
+		display: inline-flex;
 		align-items: center;
-		gap: 14px;
-		margin-top: 6px;
-		flex-wrap: wrap;
+		gap: var(--s-3);
 	}
 	.stack {
 		display: flex;
-		padding-right: 10px;
+		flex-direction: column;
+		gap: var(--s-6);
+	}
+	.people .stack {
+		flex-direction: row;
+		gap: 0;
+	}
+	.stack-col {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-6);
 	}
 	.dot {
-		position: relative;
-		width: 40px;
-		height: 40px;
-		margin-right: -10px;
-		border-radius: 999px;
+		width: 34px;
+		height: 34px;
+		margin-left: -8px;
+		border-radius: var(--r-pill);
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		font-size: 15px;
 		font-weight: 700;
-		background: var(--csolid);
-		color: #ffffff;
-		box-shadow: 0 0 0 3px var(--band);
-		animation: pop 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+		box-shadow: 0 0 0 3px var(--sf);
+		animation: dot var(--dur-3) var(--ease-spring) both;
 	}
-	.dot.tone-none {
-		background: #2a4a85;
-		color: #e4ebf6;
-	}
-	.dot.you {
-		background: #ffffff;
-		color: #032868;
-	}
-	@keyframes pop {
-		0% {
-			transform: scale(0.4) translateY(6px);
-			opacity: 0;
-		}
-		65% {
-			transform: scale(1.05);
-			opacity: 1;
-		}
-		100% {
-			transform: scale(1);
-		}
+	.dot:first-child {
+		margin-left: 0;
 	}
 	.count {
-		font-size: 17px;
-		color: #e4ebf6;
+		font-weight: 600;
+		color: var(--ink2);
 	}
 	.row-h {
 		font-family: var(--serif);
-		font-size: 22px;
-		margin: 8px 4px 14px;
+		font-size: var(--t-lg);
 	}
-	.t-grid + .row-h {
-		margin-top: 28px;
+	.services {
+		display: grid;
+		gap: var(--s-5);
 	}
-	.band-h {
-		padding: 14px 18px;
+	@media (min-width: 1280px) {
+		.services:has(> :nth-child(2)) {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	.svc-head {
+		padding: var(--s-5) var(--s-5) var(--s-4);
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		flex-wrap: wrap;
-	}
-	.band-h h2 {
-		font-size: 18px;
-		font-weight: 700;
-	}
-	.band-h span {
-		font-size: 15px;
-		font-weight: 600;
+		flex-direction: column;
+		gap: var(--s-2);
+		border-bottom: 1px solid var(--ln);
+		border-top: 5px solid var(--sc);
+		border-radius: var(--r-lg) var(--r-lg) 0 0;
 	}
 	.svcC {
-		background: var(--svcCbg);
-		color: var(--svcC);
+		--sc: var(--svcC);
 	}
 	.svcT {
-		background: var(--svcTbg);
-		color: var(--svcT);
+		--sc: var(--svcT);
 	}
-	.me {
-		background: var(--youbg);
-		margin: 0 -18px;
-		padding-left: 18px !important;
-		padding-right: 18px !important;
+	.svc-meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-5);
+		color: var(--ink2);
 	}
-	.me .t-title {
+	.svc-meta span {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.h2 {
+		font-size: var(--t-md);
 		font-weight: 700;
 	}
-	.you-av {
-		background: var(--band);
-		color: #ffffff;
-		box-shadow: 0 0 0 2px var(--c);
+	.av {
+		flex-shrink: 0;
+		width: 44px;
+		height: 44px;
+		border-radius: var(--r-pill);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-weight: 700;
+		font-size: var(--t-base);
+	}
+	.tone-none {
+		background: var(--sf2);
+		color: var(--ink2);
+	}
+	.tone-sound {
+		background: var(--soundbg);
+		color: var(--sound);
+	}
+	.tone-pp {
+		background: var(--ppbg);
+		color: var(--pp);
+	}
+	.tone-stream {
+		background: var(--streambg);
+		color: var(--stream);
+	}
+	.tone-cam {
+		background: var(--cambg);
+		color: var(--cam);
+	}
+	.av.needed {
+		background: var(--warnbg);
+		color: var(--warn);
+		box-shadow: inset 0 0 0 2px var(--warn);
+	}
+	.you {
+		box-shadow:
+			0 0 0 3px var(--sf),
+			0 0 0 5px var(--sky);
+	}
+	.facts {
+		margin: var(--s-3) 0 0;
+	}
+	.facts > div {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: var(--s-3) 0;
+	}
+	.facts > div + div {
+		border-top: 1px solid var(--ln);
+	}
+	.facts dt {
+		color: var(--ink2);
+	}
+	.facts dd {
+		margin: 0;
+		font-weight: 600;
+	}
+	.side-btn {
+		margin-top: var(--s-4);
+	}
+	.side-head {
+		padding: var(--s-5) var(--s-5) var(--s-2);
 	}
 	.foot {
-		margin-top: 20px;
+		color: var(--ink2);
+	}
+	@keyframes dot {
+		from {
+			transform: scale(0.5);
+			opacity: 0;
+		}
+		to {
+			transform: scale(1);
+			opacity: 1;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.dot {
+			animation: none;
+		}
 	}
 </style>

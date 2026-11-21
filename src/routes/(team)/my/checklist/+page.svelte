@@ -1,10 +1,23 @@
 <script lang="ts">
-	// My checklist (canvas artboard "My checklist"): each of my jobs' steps from the Sheet's
-	// Checklists tab, ticks saved in D1. Works offline: the service worker keeps this page,
-	// ticks wait in a queue on the phone and are sent when it is back online.
+	// My checklist: each of my jobs' steps from the Sheet's Checklists tab, ticks saved in
+	// D1. Works offline: the service worker keeps this page, ticks wait in a queue on the
+	// phone and are sent when it is back online. Built for a dim booth on a Sunday morning:
+	// whole-row tap targets, a tick that pops, and the count always in view.
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
-	import { PROBLEM_FORM_URL, longDate, shortDate, withAmPm } from '#lib/team.js';
+	import Icon from '#lib/components/Icon.svelte';
+	import {
+		Badge,
+		Button,
+		Card,
+		EmptyState,
+		ListRow,
+		PageHeader,
+		ProgressBar
+	} from '#lib/components/ui/index.js';
+	import { brushUpFor } from '#lib/content/brush-up.js';
+	import { rise } from '#lib/motion.js';
+	import { PROBLEM_FORM_URL, longDate, withAmPm } from '#lib/team.js';
 	import {
 		enqueue,
 		loadQueue,
@@ -79,8 +92,10 @@
 	const total = $derived(lists.reduce((n, l) => n + l.steps.length, 0));
 	const done = $derived(lists.reduce((n, l) => n + l.steps.filter((s) => s.done).length, 0));
 	const allDone = $derived(total > 0 && done === total);
-	const roles = $derived(lists.map((l) => l.role).join(' and '));
+	const roles = $derived([...new Set(lists.map((l) => l.role))].join(' and '));
 	const arrive = $derived(c.card?.jobs.find((j) => j.arrive)?.arrive ?? null);
+	const brush = $derived(brushUpFor(c.card?.jobs.map((j) => j.role) ?? []));
+	const job = $derived(c.card?.jobs[0]);
 
 	function clearAll() {
 		if (!c.card) return;
@@ -97,45 +112,61 @@
 
 <svelte:head><title>My checklist · Crestview Media Team</title></svelte:head>
 
-<section class="t-band">
-	<div class="t-band-in">
-		<h1>{c.card ? `${roles || 'Your'} checklist` : 'My checklist'}</h1>
-		{#if c.card}
-			<p>
-				{longDate(c.card.date)}{c.card.jobs[0]
-					? `, ${c.card.special && c.card.note ? c.card.note : c.card.jobs[0].service}${c.card.jobs[0].time ? ` ${withAmPm(c.card.jobs[0].time)}` : ''}, ${c.card.jobs[0].room}`
-					: ''}
-			</p>
-		{:else}
-			<p>Your job's steps for Sunday show here when you're on the rota.</p>
-		{/if}
-	</div>
-</section>
-
 <div class="page-wrap">
+	<PageHeader
+		title={c.card ? `${roles || 'Your'} checklist` : 'My checklist'}
+		lede={c.card ? undefined : "Your job's steps for Sunday show here when you're on the rota."}
+		back={{ href: '/my', label: 'My Sundays' }}
+	>
+		{#snippet meta()}
+			{#if c.card}
+				<Badge>{longDate(c.card.date)}</Badge>
+				{#if job}
+					<Badge tone={job.service === 'Contemporary' ? 'svcC' : 'svcT'}>
+						{c.card.special && c.card.note ? c.card.note : job.service}{job.time
+							? ` ${withAmPm(job.time)}`
+							: ''}
+					</Badge>
+					<Badge>{job.room}</Badge>
+				{/if}
+			{/if}
+		{/snippet}
+	</PageHeader>
+
 	{#if !c.card}
-		<section class="t-card">
-			<p class="t-empty">
-				You're not on a job in the coming weeks, so there is no checklist to tick yet.
-				<a href="/my">Back to My Sundays</a>
-			</p>
-		</section>
+		<Card pad="lg" label="No checklist yet">
+			<EmptyState title="No checklist to tick yet" icon="list">
+				You're not on a job in the coming weeks. When you are, its steps show here.
+				{#snippet action()}
+					<Button variant="secondary" href="/my">Back to My Sundays</Button>
+				{/snippet}
+			</EmptyState>
+		</Card>
 	{:else}
-		<div class="t-grid">
-			<div class="t-col">
+		<div class="grid-main">
+			<div class="stack">
+				<div class="progress-strip">
+					<ProgressBar value={done} max={total} label="Steps done" />
+					<p class="save s-{status}" aria-live="polite">
+						{#if status === 'saved'}<Icon name="check" size={20} stroke={2.6} />{/if}
+						{statusWords[status]}
+					</p>
+				</div>
+
 				{#each lists as l (l.role + l.service)}
-					<section class="t-card" aria-labelledby="h-{l.service}-{l.role}">
-						<div class="list-top">
-							<div class="list-row">
-								<h2 id="h-{l.service}-{l.role}">
-									<span class="chip tone-{l.tone}">{l.role}</span>
+					{@const n = l.steps.filter((s) => s.done).length}
+					<Card pad="flush" job={l.tone} label="{l.role} checklist, {l.service}">
+						<div class="list-head">
+							<div class="list-title">
+								<h2 class="h2">
+									<Badge tone={l.tone}>{l.role}</Badge>
 									<span class="svc">{l.service}</span>
 								</h2>
-								<span class="t-quiet strong">
-									{l.steps.filter((s) => s.done).length} of {l.steps.length} done
+								<span class="count" class:all={n === l.steps.length && n > 0}>
+									{n} of {l.steps.length} done
 								</span>
 							</div>
-							{#if l.minutes}<p class="t-quiet">
+							{#if l.minutes}<p class="quiet">
 									Arrive {l.minutes} minutes before the service.
 								</p>{/if}
 						</div>
@@ -156,18 +187,7 @@
 										<button class="step" type="submit" aria-pressed={s.done}>
 											<span class="box" class:on={s.done} aria-hidden="true">
 												{#if s.done}
-													<svg
-														width="22"
-														height="22"
-														viewBox="0 0 24 24"
-														fill="none"
-														stroke="currentColor"
-														stroke-width="2.8"
-														stroke-linecap="round"
-														stroke-linejoin="round"
-													>
-														<path d="M6 12.5l4 4L18 8.5" />
-													</svg>
+													<span class="pop"><Icon name="check" size={24} stroke={3} /></span>
 												{/if}
 											</span>
 											<span class="txt" class:struck={s.done}>{s.text}</span>
@@ -177,280 +197,330 @@
 							{/each}
 						</ul>
 						{#if l.link}
-							<p class="more">
-								<a href={l.link} target="_blank" rel="noopener">The full guide for {l.role}</a>
-							</p>
+							<div class="list-foot">
+								<Button variant="quiet" href={l.link} iconEnd="arrow-right">
+									The full guide for {l.role}
+								</Button>
+							</div>
 						{/if}
-					</section>
+					</Card>
+				{:else}
+					<Card pad="lg" label="No checklist">
+						<EmptyState title="No checklist for this job yet" icon="list">
+							The coordinators haven't added steps for it in the Sheet. Ask them if you're not sure
+							what to do.
+						</EmptyState>
+					</Card>
 				{/each}
+
 				{#if allDone}
-					<section class="t-card ready" role="status">
-						<span class="burst" aria-hidden="true">
-							{#each Array(12) as _, i (i)}
-								<span class="bit" style="--a: {i * 30}deg; animation-delay: {i * 14}ms"></span>
-							{/each}
-						</span>
+					<div class="ready" role="status" transition:rise>
 						<span class="big-tick" aria-hidden="true">
-							<svg
-								width="30"
-								height="30"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2.6"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							>
-								<path d="M5.5 12.5l4 4L18.5 7.5" />
-							</svg>
+							<span class="ring"></span>
+							<Icon name="check" size={34} stroke={2.8} />
 						</span>
-						<span class="t-grow">
-							<span class="t-title">You're ready for Sunday</span>
-							<span class="t-quiet">
+						<span>
+							<span class="ready-h">You're ready for Sunday</span>
+							<span class="quiet">
 								Thanks, {data.rota}.{arrive ? ` See you at ${arrive}.` : ''}
 							</span>
 						</span>
-					</section>
+					</div>
 				{/if}
-
-				{#if !lists.length}
-					<section class="t-card">
-						<p class="t-empty">There is no checklist for this job in the Sheet yet.</p>
-					</section>
-				{/if}
-
-				<p class="t-foot save" aria-live="polite">{statusWords[status]}</p>
 			</div>
 
-			<div class="t-col">
-				<section class="t-card" aria-labelledby="sum-h">
-					<div class="t-head">
-						<h2 id="sum-h">Progress</h2>
-						<span class="t-pill">{done} of {total}</span>
-					</div>
-					<div class="t-body">
-						<div
-							class="bar"
-							role="progressbar"
-							aria-label="Steps done"
-							aria-valuemin="0"
-							aria-valuemax={total}
-							aria-valuenow={done}
-						>
-							<div class="fill" style="transform: scaleX({total ? done / total : 0})"></div>
+			<div class="stack">
+				{#if brush.length}
+					<Card pad="flush" label="Brush up before Sunday">
+						<div class="side-head">
+							<h2 class="h2">Brush up before Sunday</h2>
+							<p class="quiet">Short, free training from Churchfront.</p>
 						</div>
-						<button type="button" class="tap btn-sec" onclick={clearAll} disabled={!done}>
-							Clear all ticks
-						</button>
-						<p class="t-quiet">
-							The steps come from the Checklists tab of the rota Sheet, so a change there shows here
-							and in the Friday email.
-						</p>
-					</div>
-				</section>
-				{#if c.others.length}
-					<section class="t-card" aria-labelledby="oth-h">
-						<div class="t-head"><h2 id="oth-h">Other Sundays</h2></div>
-						<ul class="t-list">
-							{#each c.others as o (o.id)}
-								<li>
-									<a class="other" href="/my/checklist?id={encodeURIComponent(o.id)}">
-										{shortDate(o.date)}<span class="visually-hidden">, {longDate(o.date)}</span>
-									</a>
-								</li>
+						<ul class="ui-list">
+							{#each brush as b (b.role)}
+								{#each b.links as link (link.href)}
+									<ListRow
+										title={link.title}
+										meta="{link.minutes} min, {link.kind === 'video'
+											? 'free video'
+											: 'free Churchfront account'}"
+										href={link.href}
+									>
+										{#snippet leading()}
+											<span class="lead-ic" aria-hidden="true">
+												<Icon name={link.kind === 'video' ? 'play' : 'book'} size={22} />
+											</span>
+										{/snippet}
+									</ListRow>
+								{/each}
 							{/each}
 						</ul>
-					</section>
+					</Card>
 				{/if}
-				<p class="t-foot">
-					<a href={PROBLEM_FORM_URL} target="_blank" rel="noopener">Report a problem from Sunday</a>
-				</p>
+
+				<Card pad="lg" label="Your progress">
+					<div class="side-stack">
+						<h2 class="h2">Start again</h2>
+						<p class="quiet">
+							Clear every tick if you want to go through it fresh. The steps come from the
+							Checklists tab of the rota Sheet, so a change there shows here and in the Friday
+							email.
+						</p>
+						<Button variant="secondary" full onclick={clearAll} disabled={!done}>
+							Clear all ticks
+						</Button>
+					</div>
+				</Card>
+
+				{#if c.others.length}
+					<Card pad="flush" label="Other Sundays">
+						<div class="side-head"><h2 class="h2">Other Sundays</h2></div>
+						<ul class="ui-list">
+							{#each c.others as o (o.id)}
+								<ListRow
+									title={longDate(o.date)}
+									href="/my/checklist?id={encodeURIComponent(o.id)}"
+								/>
+							{/each}
+						</ul>
+					</Card>
+				{/if}
+
+				<Button variant="quiet" href={PROBLEM_FORM_URL} iconEnd="arrow-right">
+					Report a problem from Sunday
+				</Button>
 			</div>
 		</div>
 	{/if}
 </div>
 
 <style>
-	.list-top {
-		padding: 16px 18px 8px;
+	.progress-strip {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: var(--s-2);
+	}
+	.save {
+		min-height: 1.6em;
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		color: var(--ink2);
+		font-weight: 600;
+	}
+	.s-saved {
+		color: var(--ok);
+	}
+	.s-queued {
+		color: var(--warn);
+	}
+	.list-head {
+		padding: var(--s-5) var(--s-5) var(--s-3);
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
 		border-bottom: 1px solid var(--ln);
 	}
-	.list-row {
+	.list-title {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 12px;
+		gap: var(--s-3);
 		flex-wrap: wrap;
 	}
-	.list-row h2 {
+	.h2 {
 		display: flex;
 		align-items: center;
-		gap: 10px;
-		font-size: 19px;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		font-size: var(--t-md);
+		font-weight: 700;
 	}
 	.svc {
+		color: var(--ink2);
+		font-weight: 600;
+	}
+	.count {
 		font-weight: 600;
 		color: var(--ink2);
+		font-variant-numeric: tabular-nums;
+		transition: color var(--dur-2) var(--ease-out);
 	}
-	.strong {
-		font-weight: 600;
+	.count.all {
+		color: var(--ok);
+	}
+	.quiet {
+		color: var(--ink2);
 	}
 	.steps {
 		list-style: none;
 		margin: 0;
-		padding: 0 10px;
+		padding: 0;
 	}
 	.steps li + li {
 		border-top: 1px solid var(--ln);
 	}
 	.step {
-		display: flex;
-		align-items: flex-start;
-		gap: 14px;
 		width: 100%;
-		min-height: 60px;
-		padding: 14px 8px;
+		min-height: 68px;
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		padding: var(--s-3) var(--s-5);
 		border: 0;
 		background: none;
 		color: var(--ink);
 		font: inherit;
-		font-size: 18px;
+		font-size: var(--t-base);
 		line-height: 1.4;
 		text-align: left;
 		cursor: pointer;
-		border-radius: 12px;
+		-webkit-tap-highlight-color: transparent;
+		transition: background-color var(--dur-1) var(--press);
 	}
-	.step:hover {
+	.step:active {
 		background: var(--sf2);
 	}
+	@media (hover: hover) {
+		.step:hover {
+			background: var(--sf2);
+		}
+	}
+	.step:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
+	}
 	.box {
-		width: 32px;
-		height: 32px;
 		flex-shrink: 0;
-		border-radius: 10px;
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		width: 36px;
+		height: 36px;
+		border-radius: var(--r-sm);
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		color: #ffffff;
+		box-shadow: inset 0 0 0 2.5px var(--ink3);
+		background: var(--sf);
+		color: var(--sf);
 		transition:
-			background-color 200ms,
-			box-shadow 200ms,
-			transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+			background-color var(--dur-2) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out),
+			transform var(--dur-1) var(--press);
+	}
+	.step:active .box {
+		transform: scale(0.9);
 	}
 	.box.on {
 		background: var(--ok);
 		box-shadow: none;
-		color: var(--sf);
 	}
-	.step:active .box {
-		transform: scale(0.88);
+	.pop {
+		display: flex;
+		animation: pop var(--dur-3) var(--ease-spring) both;
 	}
 	.txt {
-		padding-top: 3px;
+		transition: color var(--dur-2) var(--ease-out);
 	}
 	.struck {
-		color: var(--ink3);
+		color: var(--ink2);
 		text-decoration: line-through;
-		text-decoration-thickness: 1.5px;
+		text-decoration-thickness: 2px;
+		text-decoration-color: var(--ink3);
 	}
-	.more {
-		padding: 12px 18px 16px;
+	.list-foot {
+		padding: var(--s-2) var(--s-3);
 		border-top: 1px solid var(--ln);
 	}
-	.bar {
-		height: 8px;
-		border-radius: 999px;
-		background: var(--sf2);
-		overflow: hidden;
-	}
-	.fill {
-		height: 8px;
-		background: var(--ok);
-		transform-origin: left;
-		transition: transform 600ms var(--ease-out);
-	}
-	.btn-sec:disabled {
-		opacity: 0.55;
-		cursor: default;
-	}
 	.ready {
-		position: relative;
 		display: flex;
 		align-items: center;
-		gap: 16px;
-		padding: 18px;
-		overflow: visible;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
 		background: var(--okbg);
-		box-shadow: none;
+		box-shadow: inset 0 0 0 1px var(--ln);
+	}
+	.ready > span:last-child {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.ready-h {
+		font-family: var(--serif);
+		font-size: var(--t-lg);
+		font-weight: 600;
 	}
 	.big-tick {
-		width: 52px;
-		height: 52px;
+		position: relative;
 		flex-shrink: 0;
-		border-radius: 999px;
+		width: 64px;
+		height: 64px;
+		border-radius: var(--r-pill);
 		background: var(--ok);
 		color: var(--sf);
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		animation: pop 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+		animation: pop var(--dur-3) var(--ease-spring) both;
 	}
-	.burst {
+	.ring {
 		position: absolute;
-		left: 44px;
-		top: 44px;
-		pointer-events: none;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow: 0 0 0 3px var(--ok);
+		animation: ring var(--dur-3) var(--ease-out) 120ms both;
 	}
-	.bit {
-		position: absolute;
-		width: 7px;
-		height: 7px;
-		border-radius: 2px;
-		background: var(--ok);
-		opacity: 0;
-		animation: burst 900ms var(--ease-out) both;
+	.side-head {
+		padding: var(--s-5) var(--s-5) var(--s-2);
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-1);
 	}
-	.bit:nth-child(3n) {
-		background: var(--acc);
+	.side-stack {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
 	}
-	.bit:nth-child(3n + 1) {
-		background: var(--warn);
-	}
-	@keyframes burst {
-		0% {
-			opacity: 1;
-			transform: rotate(var(--a)) translateX(0);
-		}
-		100% {
-			opacity: 0;
-			transform: rotate(var(--a)) translateX(64px);
-		}
-	}
-	@keyframes pop {
-		0% {
-			transform: scale(0.5);
-			opacity: 0;
-		}
-		60% {
-			transform: scale(1.05);
-			opacity: 1;
-		}
-		100% {
-			transform: scale(1);
-		}
-	}
-	.save {
-		min-height: 24px;
-	}
-	.other {
+	.lead-ic {
+		width: 44px;
+		height: 44px;
+		border-radius: var(--r-md);
 		display: flex;
 		align-items: center;
-		min-height: 44px;
-		font-size: 18px;
-		font-weight: 600;
+		justify-content: center;
+		background: var(--skybg);
+		color: var(--sky);
+	}
+	@keyframes pop {
+		from {
+			transform: scale(0.4);
+			opacity: 0;
+		}
+		to {
+			transform: scale(1);
+			opacity: 1;
+		}
+	}
+	@keyframes ring {
+		from {
+			transform: scale(1);
+			opacity: 0.7;
+		}
+		to {
+			transform: scale(1.6);
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pop,
+		.big-tick,
+		.ring {
+			animation: none;
+		}
+		.ring {
+			display: none;
+		}
+		.step:active .box {
+			transform: none;
+		}
 	}
 </style>
