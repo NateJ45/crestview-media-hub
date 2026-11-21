@@ -11,6 +11,7 @@
 		coordinators,
 		result = null,
 		headingId,
+		headingLevel = 2,
 		onclose
 	}: {
 		card: SundayCard;
@@ -18,6 +19,8 @@
 		/** The action's answer when the page was posted without scripts. */
 		result?: { sent?: boolean; message?: string; current?: string | null; note?: string } | null;
 		headingId: string;
+		/** 1 on its own page (the page's main heading), 2 inside the sheet on My Sundays. */
+		headingLevel?: 1 | 2;
 		/** Close the sheet; on the page this is a link back instead. */
 		onclose?: () => void;
 	} = $props();
@@ -61,7 +64,9 @@
 				<path d="M5.5 12.5l4 4L18.5 7.5" />
 			</svg>
 		</span>
-		<h2 id={headingId} class="h">Thanks for telling us</h2>
+		<svelte:element this={`h${headingLevel}`} id={headingId} class="h">
+			Thanks for telling us
+		</svelte:element>
 		<p class="p">
 			{coordinators || 'The coordinators'}
 			{coordinators.includes(' and ') ? 'have' : 'has'} it, with a list of who could cover. Your job that
@@ -98,7 +103,9 @@
 	>
 		<div class="top">
 			<div class="intro">
-				<h2 id={headingId} class="h">Can't make it?</h2>
+				<svelte:element this={`h${headingLevel}`} id={headingId} class="h">
+					Can't make it?
+				</svelte:element>
 				<p class="p">That's fine. We'll find someone to cover.</p>
 			</div>
 			{#if onclose}

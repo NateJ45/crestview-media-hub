@@ -1,7 +1,7 @@
 # Crestview Media hub
 
-**What:** the Crestview Media Team's phone app and public hub. Anyone can look around (this Sunday, the jobs, how a Sunday comes together, how to get involved); team members will sign in to see their own Sundays, checklists and swaps.
-**Status:** active, early build. The public hub (home, the jobs, a Sunday, get involved) is live with real photos in six slots and labelled placeholders in the rest (camera, team, gear); the team area (My Sundays, This Sunday, checklist, my details) is built; the admin area is next.
+**What:** the Crestview Media Team's phone app and public hub. Anyone can look around (this Sunday, the jobs, how a Sunday comes together, how to get involved); team members sign in to see their own Sundays, checklists and swaps, and coordinators run the rota from `/admin`.
+**Status:** active, all six plan phases live (2026-11-21, end-to-end check passed). The public hub (home, the jobs, a Sunday, get involved) has real photos in six slots and labelled placeholders in the rest (camera, team, gear); the team area (`/my`) and the coordinator area (`/admin`) read the live rota and write back to the Sheet.
 **Record:** roadmap in `crestview-church/AV Rota/TEAM-SITE-PLAN.md`; decisions in the vault note `crestview-church`.
 
 ## Stack

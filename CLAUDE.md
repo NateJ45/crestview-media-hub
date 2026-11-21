@@ -77,4 +77,10 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 ## Not built yet
 
-The team area (`/my` is a placeholder) and the admin area (`/admin` is a placeholder) are next (plan phases 4 and 5).
+Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; README has the routes). Still to do:
+
+- Photos for the camera, team and gear slots (labelled placeholders now).
+- The public "This Sunday" card is hand-kept in `src/lib/content/hub.ts` (`thisSunday`), not read from D1.
+- Phones reach `/admin` from My Sundays, "Open the coordinator area"; the tab bar has no Admin tab.
+- Not yet run live on purpose (they email the coordinators): "I can't make it" and "Mark away". The first real use proves them.
+- Offline checklist ticks are tested in Playwright only (the Chrome extension cannot go offline).

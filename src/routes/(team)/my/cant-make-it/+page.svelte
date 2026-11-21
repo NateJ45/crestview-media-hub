@@ -18,6 +18,7 @@
 					coordinators={data.coordinators}
 					result={form}
 					headingId="cmi-page-h"
+					headingLevel={1}
 				/>
 			{:else}
 				<h1 id="cmi-page-h" class="h">Nothing to swap</h1>
