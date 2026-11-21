@@ -8,6 +8,10 @@
 		/** Second line under it: "Nov". */
 		sub?: string;
 		value: number;
+		/** A second amount stacked on top (open slots over filled ones), drawn hatched. */
+		over?: number;
+		/** Words above the bar instead of the value: "5/6". */
+		text?: string;
 		/** Full words for the table: "Sunday, November 22". */
 		long?: string;
 	};
@@ -19,6 +23,9 @@
 		max,
 		height = 200,
 		color = 'var(--sky)',
+		overColor = 'var(--warn)',
+		overUnit,
+		solid = false,
 		current = -1
 	}: {
 		data: Item[];
@@ -28,6 +35,11 @@
 		max?: number;
 		height?: number;
 		color?: string;
+		/** Colour and words for the stacked amount. */
+		overColor?: string;
+		overUnit?: [string, string];
+		/** Every bar in the full colour (no lighter tint for the bars that are not current). */
+		solid?: boolean;
 		current?: number;
 	} = $props();
 
@@ -37,12 +49,12 @@
 		const step = v <= 10 ? 2 : v <= 20 ? 5 : 10;
 		return Math.ceil(v / step) * step;
 	}
-	const top = $derived(max ?? niceMax(Math.max(0, ...data.map((d) => d.value))));
+	const top = $derived(max ?? niceMax(Math.max(0, ...data.map((d) => d.value + (d.over ?? 0)))));
 	const ticks = $derived([top, top / 2, 0]);
-	const words = (n: number) => `${n} ${n === 1 ? unit[0] : unit[1]}`;
+	const words = (n: number, u = unit) => `${n} ${n === 1 ? u[0] : u[1]}`;
 </script>
 
-<figure class="bc" style:--h="{height}px" style:--c={color}>
+<figure class="bc" class:solid style:--h="{height}px" style:--c={color} style:--c2={overColor}>
 	<div class="plot" aria-hidden="true">
 		<div class="grid">
 			{#each ticks as t (t)}
@@ -54,8 +66,14 @@
 		<div class="cols" style:--n={data.length}>
 			{#each data as d, i (i)}
 				<div class="col" class:current={i === current} style:--i={i}>
-					<span class="val" class:zero={d.value === 0}>{d.value}</span>
-					<span class="bar" style:height="{top > 0 ? (d.value / top) * 100 : 0}%"></span>
+					<span class="val" class:zero={d.value === 0 && !d.text}>{d.text ?? d.value}</span>
+					<!-- Nothing to draw at zero: the number above says it, with no stray line. -->
+					{#if d.over}
+						<span class="bar over" style:height="{(d.over / top) * 100}%"></span>
+					{/if}
+					{#if d.value > 0}
+						<span class="bar" class:under={!!d.over} style:height="{(d.value / top) * 100}%"></span>
+					{/if}
 				</div>
 			{/each}
 		</div>
@@ -74,7 +92,9 @@
 		<tbody>
 			{#each data as d, i (i)}
 				<tr>
-					<th scope="row">{d.long ?? `${d.label} ${d.sub ?? ''}`}</th><td>{words(d.value)}</td>
+					<th scope="row">{d.long ?? `${d.label} ${d.sub ?? ''}`}</th><td>
+						{words(d.value)}{#if overUnit}, {words(d.over ?? 0, overUnit)}{/if}
+					</td>
 				</tr>
 			{/each}
 		</tbody>
@@ -141,15 +161,29 @@
 	.bar {
 		display: block;
 		width: min(100%, 56px);
-		min-height: 3px;
 		border-radius: 6px 6px 2px 2px;
 		background: color-mix(in srgb, var(--c) 55%, var(--sf));
 		transform-origin: bottom;
 		animation: grow var(--dur-3) var(--ease-out) both;
 		animation-delay: calc(var(--i) * 30ms);
 	}
-	.current .bar {
+	.current .bar,
+	.solid .bar {
 		background: var(--c);
+	}
+	.bar.under {
+		border-radius: 2px;
+	}
+	/* The stacked amount: hatched, so it reads as "missing" without leaning on colour alone. */
+	.bar.over,
+	.solid .bar.over,
+	.current .bar.over {
+		margin-bottom: 2px;
+		background: repeating-linear-gradient(
+			135deg,
+			var(--c2) 0 4px,
+			color-mix(in srgb, var(--c2) 30%, var(--sf)) 4px 8px
+		);
 	}
 	.val {
 		font-size: var(--t-sm);

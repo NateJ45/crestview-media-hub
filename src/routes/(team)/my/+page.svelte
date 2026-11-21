@@ -36,7 +36,6 @@
 	);
 
 	let hello = $state('Hello');
-	let today = $state('');
 	let calDone = $state(false);
 	let sheetFor = $state<SundayCard | null>(null);
 
@@ -61,7 +60,6 @@
 		const now = new Date();
 		const h = now.getHours();
 		hello = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-		today = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 	});
 	$effect(() => {
 		calDone = next ? readCal(next.id) : false;
@@ -76,8 +74,8 @@
 		!next
 			? 'Your Sundays, your checklist and swaps, all in one place.'
 			: nextStep
-				? `${count} of ${steps.length} things done for ${longDate(next.date)}. Next: ${nextStep.title.toLowerCase()}.`
-				: `You're ready for ${longDate(next.date)}. Thank you.`
+				? `${count} of ${steps.length} things done for your next Sunday. Next: ${nextStep.title.toLowerCase()}.`
+				: `You're ready for your next Sunday. Thank you.`
 	);
 
 	function open(card: SundayCard, e: MouseEvent) {
@@ -111,12 +109,8 @@
 <svelte:head><title>My Sundays · Crestview Media Team</title></svelte:head>
 
 <div class="page-wrap">
-	<PageHeader title="{hello}, {data.rota}" {lede}>
-		{#snippet meta()}
-			{#if today}<Badge>{today}</Badge>{/if}
-			{#if next}<Badge tone="info" dot>Next Sunday {next.when.toLowerCase()}</Badge>{/if}
-		{/snippet}
-	</PageHeader>
+	<!-- The date is said once, in the card below: no date chips up here. -->
+	<PageHeader title="{hello}, {data.rota}" {lede} />
 
 	<div class="dash">
 		{#if next}
@@ -138,6 +132,19 @@
 								<strong class="word">{daysTo === 0 ? 'Today' : 'Tomorrow'}</strong>
 							{/if}
 						</p>
+					</div>
+
+					<div class="next-actions">
+						<Button variant="secondary" href="/my/this-sunday" iconEnd="arrow-right">
+							Who's on with me
+						</Button>
+						<Button
+							variant="quiet"
+							href="/my/cant-make-it?id={encodeURIComponent(next.id)}"
+							onclick={(e: MouseEvent) => open(next, e)}
+						>
+							I can't make it
+						</Button>
 					</div>
 
 					<ul class="jobs">
@@ -169,18 +176,6 @@
 				{#if next.learning}
 					<p class="quiet">Someone is learning alongside you this week.</p>
 				{/if}
-				<div class="next-actions">
-					<Button variant="secondary" href="/my/this-sunday" iconEnd="arrow-right">
-						Who's on with me
-					</Button>
-					<Button
-						variant="quiet"
-						href="/my/cant-make-it?id={encodeURIComponent(next.id)}"
-						onclick={(e: MouseEvent) => open(next, e)}
-					>
-						I can't make it
-					</Button>
-				</div>
 			</Card>
 
 			<!-- Getting ready at a glance: the ring and the one thing to do next. -->
@@ -390,9 +385,22 @@
 		gap: var(--s-5);
 		align-items: start;
 	}
+	/* Phones: the date, then the two actions, then the detail, so "I can't make it" is on
+	   the first screen. Wider: the countdown on the left, jobs and actions on the right. */
 	@media (min-width: 640px) {
 		.hero {
 			grid-template-columns: auto minmax(0, 1fr);
+		}
+		.count {
+			grid-row: 1 / span 2;
+		}
+		.jobs {
+			grid-column: 2;
+			grid-row: 1;
+		}
+		.next-actions {
+			grid-column: 2;
+			grid-row: 2;
 		}
 	}
 	.count {
@@ -508,7 +516,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-3);
-		margin-top: auto;
 	}
 
 	/* Getting ready */
