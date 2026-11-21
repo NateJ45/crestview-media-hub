@@ -6,7 +6,15 @@ declare global {
 		// interface Locals {}
 		// interface PageData {}
 		// interface PageState {}
-		// interface Platform {}
+	}
+	namespace Cloudflare {
+		// Secrets set with `wrangler secret put`, so `wrangler types` cannot see them.
+		interface Env {
+			SHEET_SECRET: string;
+			NOTIFY_SECRET: string;
+			/** Apps Script web app /exec URL; unset means fixtures/snapshot.json. */
+			SHEET_URL?: string;
+		}
 	}
 }
 

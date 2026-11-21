@@ -15,7 +15,10 @@ npm test
 npm run build
 ```
 
-Deploy: `npx wrangler deploy`, then open the live URL and check it yourself.
+Sidecar: `npm run check:realtime` and `npm run types:check:realtime`.
+
+Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
+`npx wrangler deploy`, then open the live URL and check it yourself.
 
 ## Hard rules
 
@@ -40,12 +43,28 @@ Deploy: `npx wrangler deploy`, then open the live URL and check it yourself.
 - **Imports** use the `#lib/...` alias (SvelteKit 3 dropped `$lib`); a `.ts`
   module is imported as `#lib/.../name.js`.
 - After `wrangler.jsonc` changes, delete `.svelte-kit`, run `npm run gen` and
-  commit `worker-configuration.d.ts`. CI runs `npm run types:check` before
+  commit `worker-configuration.d.ts` (sidecar: `npm run gen:realtime`). CI runs `npm run types:check` before
   building; the file comes out different if build output already exists.
 - Check UI changes at 320px wide (no horizontal scroll) and in dark mode.
 - No em-dashes in user-facing copy.
 
+## Rota sync (built 2026-11-21)
+
+- Contract: `docs/sheet-contract.md` (copy in `AV Rota/SHEET-CONTRACT.md`;
+  change both and bump `contract`). README "Rota sync" has the flow.
+- D1 is a mirror: each sync replaces it from the Sheet. Only `checklist_ticks`
+  and `audit` are app-owned. Rota data reaches D1 only via `upsertSnapshot`;
+  changes go to the Sheet with `callAction`.
+- Bindings: `import { env, waitUntil } from 'cloudflare:workers'` (SvelteKit 3
+  has no `platform`). Secret types live in `src/app.d.ts`.
+- POSTs from other machines must be `application/json`: SvelteKit forbids
+  cross-site text/plain or untyped POSTs. `trustedOrigins: ['*']` is not the fix.
+- Public endpoints never write to D1 before the caller is verified.
+- `SHEET_URL` unset = fixture mode (`fixtures/snapshot.json`, placeholder names).
+- Tests use `src/lib/server/d1-sqlite.testutil.ts` (node:sqlite running the
+  real migrations), not a Workers test pool.
+
 ## Not built yet
 
-The team page is a placeholder. Accounts (Better Auth on D1: emailed link, then passkey), the rota
-sync and the sidecar Worker are planned in TEAM-SITE-PLAN.md "Stack".
+The team page is a placeholder. Accounts (Better Auth on D1: emailed link, then
+passkey), the team area and the admin area are next (plan phases 3 to 5).

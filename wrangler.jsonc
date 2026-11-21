@@ -9,5 +9,19 @@
 		"directory": ".svelte-kit/cloudflare"
 	},
 	"workers_dev": true,
-	"preview_urls": true
+	"preview_urls": true,
+	// The synced copy of the rota Sheet (docs/sheet-contract.md). Schema in migrations/.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "crestview-media-hub",
+			"database_id": "077b6853-0cef-4f35-8036-91300d1b1835",
+			"migrations_dir": "migrations"
+		}
+	],
+	// The sidecar Worker in workers/realtime: live "rota changed" broadcasts and the 5-minute cron.
+	"services": [{ "binding": "REALTIME", "service": "crestview-hub-realtime" }]
+	// Secrets (wrangler secret put, never committed): SHEET_SECRET, NOTIFY_SECRET, and
+	// SHEET_URL once the Apps Script web app is deployed. Without SHEET_URL the app
+	// reads fixtures/snapshot.json instead of the Sheet.
 }

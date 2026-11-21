@@ -1,0 +1,562 @@
+// D1 mirror of the rota Sheet. Schema: migrations/0001_rota.sql.
+//
+// upsertSnapshot replaces every mirrored table in one D1 batch (a single transaction),
+// so readers never see half a sync. checklist_ticks and audit are app-owned and kept.
+
+import {
+	LOG_KINDS,
+	SLOT_COLUMNS,
+	SLOT_KEYS,
+	type Checklist,
+	type Choices,
+	type Person,
+	type Service,
+	type Setup,
+	type SlotKey,
+	type Snapshot,
+	type Training
+} from '#lib/rota-types.js';
+
+const SLOT_COLS = SLOT_KEYS.map((k) => SLOT_COLUMNS[k]);
+const SERVICE_COLS = ['id', 'date', 'special', 'note', ...SLOT_COLS, 'standby', 'learning', 'sort'];
+const DRAFT_COLS = [...SERVICE_COLS.slice(0, -1), 'away', 'sort'];
+const PEOPLE_COLS = [
+	'rota',
+	'full',
+	'status',
+	'email',
+	'services',
+	'max_per_month',
+	'best',
+	'pref_never',
+	'pref_not_running',
+	'pref_with',
+	'pref_not_with',
+	'pref_fav',
+	'until',
+	'colour',
+	'sort'
+];
+
+function insert(db: D1Database, table: string, cols: string[], values: unknown[]) {
+	const qs = cols.map(() => '?').join(', ');
+	return db.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${qs})`).bind(...values);
+}
+
+function serviceValues(s: Service, sort: number): unknown[] {
+	return [
+		s.id,
+		s.date,
+		s.special ? 1 : 0,
+		s.note ?? '',
+		...SLOT_KEYS.map((k) => s.slots?.[k] ?? ''),
+		s.standby ?? '',
+		s.learning ?? '',
+		sort
+	];
+}
+
+export interface UpsertCounts {
+	people: number;
+	services: number;
+	away: number;
+	draft: number;
+	training: number;
+	checklists: number;
+	logs: number;
+	statements: number;
+}
+
+/** Replace the mirrored tables with the snapshot, in one batch. Ticks and audit are kept. */
+export async function upsertSnapshot(db: D1Database, snap: Snapshot): Promise<UpsertCounts> {
+	const st: D1PreparedStatement[] = [];
+	for (const t of [
+		'people',
+		'services',
+		'away',
+		'draft',
+		'training',
+		'checklists',
+		'logs',
+		'meta'
+	]) {
+		st.push(db.prepare(`DELETE FROM ${t}`));
+	}
+
+	snap.people.forEach((p, i) =>
+		st.push(
+			insert(db, 'people', PEOPLE_COLS, [
+				p.rota,
+				p.full ?? '',
+				p.status ?? '',
+				p.email ?? '',
+				p.services ?? '',
+				p.maxPerMonth ?? '',
+				p.best ?? '',
+				p.prefs?.never ?? '',
+				p.prefs?.notRunning ?? '',
+				p.prefs?.with ?? '',
+				p.prefs?.notWith ?? '',
+				p.prefs?.fav ?? '',
+				p.until ?? null,
+				p.colour ?? '',
+				i
+			])
+		)
+	);
+
+	let away = 0;
+	snap.services.forEach((s, i) => {
+		st.push(insert(db, 'services', SERVICE_COLS, serviceValues(s, i)));
+		for (const person of new Set((s.away ?? []).filter(Boolean))) {
+			st.push(insert(db, 'away', ['service_id', 'person'], [s.id, person]));
+			away++;
+		}
+	});
+
+	(snap.draft ?? []).forEach((s, i) => {
+		const v = serviceValues(s, i);
+		st.push(insert(db, 'draft', DRAFT_COLS, [...v.slice(0, -1), JSON.stringify(s.away ?? []), i]));
+	});
+
+	(snap.training ?? []).forEach((t, i) =>
+		st.push(
+			insert(
+				db,
+				'training',
+				['name', 'camera', 'sound', 'pro', 'stream', 'note', 'sort'],
+				[t.name, t.camera ?? '', t.sound ?? '', t.pro ?? '', t.stream ?? '', t.note ?? '', i]
+			)
+		)
+	);
+
+	(snap.checklists ?? []).forEach((c, i) =>
+		st.push(
+			insert(
+				db,
+				'checklists',
+				['service', 'role', 'minutes', 'steps', 'link', 'sort'],
+				[c.service, c.role, c.minutes ?? null, JSON.stringify(c.steps ?? []), c.link ?? '', i]
+			)
+		)
+	);
+
+	let logs = 0;
+	for (const kind of LOG_KINDS) {
+		(snap.logs?.[kind] ?? []).forEach((entry, pos) => {
+			st.push(insert(db, 'logs', ['kind', 'pos', 'data'], [kind, pos, JSON.stringify(entry)]));
+			logs++;
+		});
+	}
+
+	const meta: [string, string][] = [
+		['contract', String(snap.contract)],
+		['version', snap.version],
+		['pulledAt', snap.pulledAt],
+		['syncedAt', new Date().toISOString()],
+		['setup', JSON.stringify(snap.setup ?? null)],
+		['choices', JSON.stringify(snap.choices ?? null)]
+	];
+	for (const [k, v] of meta) st.push(insert(db, 'meta', ['key', 'value'], [k, v]));
+
+	await db.batch(st);
+	return {
+		people: snap.people.length,
+		services: snap.services.length,
+		away,
+		draft: snap.draft?.length ?? 0,
+		training: snap.training?.length ?? 0,
+		checklists: snap.checklists?.length ?? 0,
+		logs,
+		statements: st.length
+	};
+}
+
+// ---------- diff ----------
+
+export interface SnapshotDiff {
+	/** Service ids added, removed, or with any field changed. */
+	services: { added: string[]; removed: string[]; changed: string[] };
+	people: { added: string[]; removed: string[]; changed: string[] };
+	/** Individual slot changes, for the audit trail and later "what changed" toasts. */
+	slots: { id: string; slot: SlotKey; was: string; now: string }[];
+	empty: boolean;
+}
+
+function keyed<T>(rows: T[], key: (r: T) => string) {
+	return new Map(rows.map((r) => [key(r), r]));
+}
+
+function sameService(a: Service, b: Service): boolean {
+	return (
+		a.date === b.date &&
+		!!a.special === !!b.special &&
+		(a.note ?? '') === (b.note ?? '') &&
+		(a.standby ?? '') === (b.standby ?? '') &&
+		(a.learning ?? '') === (b.learning ?? '') &&
+		SLOT_KEYS.every((k) => (a.slots[k] ?? '') === (b.slots[k] ?? '')) &&
+		[...(a.away ?? [])].sort().join(',') === [...(b.away ?? [])].sort().join(',')
+	);
+}
+
+/** What changed between the copy in D1 and a new snapshot. Pure. */
+export function diffSnapshot(
+	prev: { services: Service[]; people: Person[] },
+	next: Snapshot
+): SnapshotDiff {
+	const a = keyed(prev.services, (s) => s.id);
+	const b = keyed(next.services, (s) => s.id);
+	const services = { added: [] as string[], removed: [] as string[], changed: [] as string[] };
+	const slots: SnapshotDiff['slots'] = [];
+	for (const [id, s] of b) {
+		const old = a.get(id);
+		if (!old) services.added.push(id);
+		else if (!sameService(old, s)) {
+			services.changed.push(id);
+			for (const k of SLOT_KEYS) {
+				const was = old.slots[k] ?? '';
+				const now = s.slots[k] ?? '';
+				if (was !== now) slots.push({ id, slot: k, was, now });
+			}
+		}
+	}
+	for (const id of a.keys()) if (!b.has(id)) services.removed.push(id);
+
+	const pa = keyed(prev.people, (p) => p.rota);
+	const pb = keyed(next.people, (p) => p.rota);
+	const people = { added: [] as string[], removed: [] as string[], changed: [] as string[] };
+	for (const [rota, p] of pb) {
+		const old = pa.get(rota);
+		if (!old) people.added.push(rota);
+		else if (JSON.stringify(normPerson(old)) !== JSON.stringify(normPerson(p))) {
+			people.changed.push(rota);
+		}
+	}
+	for (const rota of pa.keys()) if (!pb.has(rota)) people.removed.push(rota);
+
+	const empty =
+		!services.added.length &&
+		!services.removed.length &&
+		!services.changed.length &&
+		!people.added.length &&
+		!people.removed.length &&
+		!people.changed.length;
+	return { services, people, slots, empty };
+}
+
+function normPerson(p: Person) {
+	return [
+		p.full,
+		p.status,
+		p.email,
+		p.services,
+		p.maxPerMonth,
+		p.best,
+		p.prefs?.never ?? '',
+		p.prefs?.notRunning ?? '',
+		p.prefs?.with ?? '',
+		p.prefs?.notWith ?? '',
+		p.prefs?.fav ?? '',
+		p.until ?? null,
+		p.colour
+	].map((v) => v ?? '');
+}
+
+// ---------- reads ----------
+
+interface ServiceRow {
+	id: string;
+	date: string;
+	special: number;
+	note: string;
+	standby: string;
+	learning: string;
+	[col: string]: unknown;
+}
+
+function rowToService(r: ServiceRow, away: string[]): Service {
+	const slots = {} as Record<SlotKey, string>;
+	for (const k of SLOT_KEYS) slots[k] = String(r[SLOT_COLUMNS[k]] ?? '');
+	return {
+		id: r.id,
+		date: r.date,
+		special: !!r.special,
+		note: r.note,
+		slots,
+		away,
+		standby: r.standby,
+		learning: r.learning
+	};
+}
+
+async function withAway(db: D1Database, rows: ServiceRow[]): Promise<Service[]> {
+	if (!rows.length) return [];
+	const ids = rows.map((r) => r.id);
+	const { results } = await db
+		.prepare(
+			`SELECT service_id, person FROM away WHERE service_id IN (SELECT value FROM json_each(?))`
+		)
+		.bind(JSON.stringify(ids))
+		.all<{ service_id: string; person: string }>();
+	const by = new Map<string, string[]>();
+	for (const a of results) by.set(a.service_id, [...(by.get(a.service_id) ?? []), a.person]);
+	return rows.map((r) => rowToService(r, by.get(r.id) ?? []));
+}
+
+/** Services with from <= date <= to (yyyy-MM-dd), in Sheet order. */
+export async function servicesInRange(db: D1Database, from: string, to: string) {
+	const { results } = await db
+		.prepare(`SELECT * FROM services WHERE date >= ? AND date <= ? ORDER BY date, sort`)
+		.bind(from, to)
+		.all<ServiceRow>();
+	return withAway(db, results);
+}
+
+export async function getService(db: D1Database, id: string): Promise<Service | null> {
+	const row = await db.prepare(`SELECT * FROM services WHERE id = ?`).bind(id).first<ServiceRow>();
+	return row ? (await withAway(db, [row]))[0] : null;
+}
+
+export interface MySunday {
+	service: Service;
+	/** The job slots this person holds on that row. */
+	jobs: SlotKey[];
+	standby: boolean;
+	learning: boolean;
+	away: boolean;
+}
+
+/** A person's upcoming rows: anything they are on, standing by, learning or away for. */
+export async function sundaysFor(
+	db: D1Database,
+	rota: string,
+	from: string,
+	limit = 12
+): Promise<MySunday[]> {
+	const slotMatch = SLOT_COLS.map((c) => `${c} = ?1`).join(' OR ');
+	const { results } = await db
+		.prepare(
+			`SELECT * FROM services WHERE date >= ?2 AND (${slotMatch} OR standby = ?1 OR learning = ?1
+				OR id IN (SELECT service_id FROM away WHERE person = ?1))
+			 ORDER BY date, sort LIMIT ?3`
+		)
+		.bind(rota, from, limit)
+		.all<ServiceRow>();
+	const services = await withAway(db, results);
+	return services.map((service) => ({
+		service,
+		jobs: SLOT_KEYS.filter((k) => service.slots[k] === rota),
+		standby: service.standby === rota,
+		learning: service.learning === rota,
+		away: service.away.includes(rota)
+	}));
+}
+
+export interface OpenSlot {
+	id: string;
+	date: string;
+	special: boolean;
+	slot: SlotKey;
+}
+
+/** Slots still needed ('' in the Sheet) from `from` for `weeks` weeks. */
+export async function openSlots(db: D1Database, from: string, weeks = 8): Promise<OpenSlot[]> {
+	const to = addDays(from, weeks * 7 - 1);
+	const { results } = await db
+		.prepare(`SELECT * FROM services WHERE date >= ? AND date <= ? ORDER BY date, sort`)
+		.bind(from, to)
+		.all<ServiceRow>();
+	const out: OpenSlot[] = [];
+	for (const r of results) {
+		for (const k of SLOT_KEYS) {
+			const v = String(r[SLOT_COLUMNS[k]] ?? '');
+			if (v === '') out.push({ id: r.id, date: r.date, special: !!r.special, slot: k });
+		}
+	}
+	return out;
+}
+
+interface PersonRow {
+	rota: string;
+	full: string;
+	status: string;
+	email: string;
+	services: string;
+	max_per_month: string;
+	best: string;
+	pref_never: string;
+	pref_not_running: string;
+	pref_with: string;
+	pref_not_with: string;
+	pref_fav: string;
+	until: string | null;
+	colour: string;
+}
+
+function rowToPerson(r: PersonRow): Person {
+	return {
+		rota: r.rota,
+		full: r.full,
+		status: r.status,
+		email: r.email,
+		services: r.services,
+		maxPerMonth: r.max_per_month,
+		best: r.best,
+		prefs: {
+			never: r.pref_never,
+			notRunning: r.pref_not_running,
+			with: r.pref_with,
+			notWith: r.pref_not_with,
+			fav: r.pref_fav
+		},
+		until: r.until,
+		colour: r.colour
+	};
+}
+
+export async function listPeople(db: D1Database): Promise<Person[]> {
+	const { results } = await db.prepare(`SELECT * FROM people ORDER BY sort`).all<PersonRow>();
+	return results.map(rowToPerson);
+}
+
+/** Roster person by email (case-insensitive), for sign-in. */
+export async function personByEmail(db: D1Database, email: string): Promise<Person | null> {
+	const r = await db
+		.prepare(`SELECT * FROM people WHERE lower(email) = lower(?)`)
+		.bind(email.trim())
+		.first<PersonRow>();
+	return r ? rowToPerson(r) : null;
+}
+
+export async function listTraining(db: D1Database): Promise<Training[]> {
+	const { results } = await db
+		.prepare(`SELECT name, camera, sound, pro, stream, note FROM training ORDER BY sort`)
+		.all<Training>();
+	return results;
+}
+
+export async function listChecklists(db: D1Database): Promise<Checklist[]> {
+	const { results } = await db
+		.prepare(`SELECT service, role, minutes, steps, link FROM checklists ORDER BY sort`)
+		.all<Omit<Checklist, 'steps'> & { steps: string }>();
+	return results.map((c) => ({ ...c, steps: JSON.parse(c.steps) as string[] }));
+}
+
+export interface Meta {
+	contract: number;
+	version: string;
+	pulledAt: string;
+	syncedAt: string;
+	setup: Setup | null;
+	choices: Choices | null;
+}
+
+/** Sync state and the Setup / choices blobs; null before the first sync. */
+export async function getMeta(db: D1Database): Promise<Meta | null> {
+	const { results } = await db
+		.prepare(`SELECT key, value FROM meta`)
+		.all<{ key: string; value: string }>();
+	if (!results.length) return null;
+	const m = Object.fromEntries(results.map((r) => [r.key, r.value]));
+	return {
+		contract: Number(m.contract),
+		version: m.version ?? '',
+		pulledAt: m.pulledAt ?? '',
+		syncedAt: m.syncedAt ?? '',
+		setup: m.setup ? (JSON.parse(m.setup) as Setup) : null,
+		choices: m.choices ? (JSON.parse(m.choices) as Choices) : null
+	};
+}
+
+/** Every service and person currently in D1, for diffing against a new snapshot. */
+export async function currentCopy(
+	db: D1Database
+): Promise<{ services: Service[]; people: Person[] }> {
+	const [s, a, p] = await db.batch([
+		db.prepare(`SELECT * FROM services ORDER BY date, sort`),
+		db.prepare(`SELECT service_id, person FROM away`),
+		db.prepare(`SELECT * FROM people ORDER BY sort`)
+	]);
+	const by = new Map<string, string[]>();
+	for (const r of a.results as { service_id: string; person: string }[]) {
+		by.set(r.service_id, [...(by.get(r.service_id) ?? []), r.person]);
+	}
+	return {
+		services: (s.results as ServiceRow[]).map((r) => rowToService(r, by.get(r.id) ?? [])),
+		people: (p.results as PersonRow[]).map(rowToPerson)
+	};
+}
+
+// ---------- checklist ticks (app-owned) ----------
+
+export function stepKey(service: string, role: string, index: number): string {
+	return `${service}|${role}|${index}`;
+}
+
+export async function ticksFor(
+	db: D1Database,
+	person: string,
+	serviceId: string
+): Promise<string[]> {
+	const { results } = await db
+		.prepare(`SELECT step FROM checklist_ticks WHERE person = ? AND service_id = ?`)
+		.bind(person, serviceId)
+		.all<{ step: string }>();
+	return results.map((r) => r.step);
+}
+
+export async function setTick(
+	db: D1Database,
+	person: string,
+	serviceId: string,
+	step: string,
+	ticked: boolean
+): Promise<void> {
+	if (ticked) {
+		await db
+			.prepare(
+				`INSERT INTO checklist_ticks (person, service_id, step, ticked_at) VALUES (?, ?, ?, ?)
+				 ON CONFLICT (person, service_id, step) DO NOTHING`
+			)
+			.bind(person, serviceId, step, new Date().toISOString())
+			.run();
+	} else {
+		await db
+			.prepare(`DELETE FROM checklist_ticks WHERE person = ? AND service_id = ? AND step = ?`)
+			.bind(person, serviceId, step)
+			.run();
+	}
+}
+
+// ---------- audit ----------
+
+export async function audit(
+	db: D1Database,
+	who: string,
+	action: string,
+	detail: unknown = {}
+): Promise<void> {
+	await db
+		.prepare(`INSERT INTO audit (at, who, action, detail) VALUES (?, ?, ?, ?)`)
+		.bind(new Date().toISOString(), who, action, JSON.stringify(detail))
+		.run();
+}
+
+// ---------- dates ----------
+
+/** yyyy-MM-dd plus n days (UTC arithmetic on a calendar date). */
+export function addDays(iso: string, n: number): string {
+	const d = new Date(`${iso}T00:00:00Z`);
+	d.setUTCDate(d.getUTCDate() + n);
+	return d.toISOString().slice(0, 10);
+}
+
+/** Today's date in the church's time zone, yyyy-MM-dd. */
+export function todayIso(now = new Date(), timeZone = 'America/New_York'): string {
+	return new Intl.DateTimeFormat('en-CA', {
+		timeZone,
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit'
+	}).format(now);
+}

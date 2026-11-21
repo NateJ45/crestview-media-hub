@@ -31,8 +31,12 @@ jobs:
       # .svelte-kit/cloudflare is there, so regenerate it from a clean tree.
       - name: Cloudflare types up to date
         run: npm run types:check
+      - name: Realtime Worker types up to date
+        run: npm run types:check:realtime
       - name: Type check
         run: npm run check
+      - name: Type check the realtime Worker
+        run: npm run check:realtime
       - name: Build (prerenders the public hub)
         run: npm run build
 

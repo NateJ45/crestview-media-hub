@@ -1,0 +1,758 @@
+{
+	"contract": 1,
+	"version": "2026-11-21T14:05:12.345Z#a1b2c3",
+	"pulledAt": "2026-11-21T14:05:12.345Z",
+	"setup": {
+		"services": [
+			{
+				"name": "Traditional",
+				"short": "Trad",
+				"before": "9:30",
+				"after": "11:00"
+			},
+			{
+				"name": "Contemporary",
+				"short": "Contemp",
+				"before": "11:00",
+				"after": "9:00"
+			}
+		],
+		"swapDate": "2026-11-29",
+		"coordinators": "Nathan, Josh and Jess",
+		"specials": [
+			{
+				"service": "Christmas Eve",
+				"when": "Dec 24",
+				"times": "5:00 pm and 11:00 pm"
+			}
+		]
+	},
+	"people": [
+		{
+			"rota": "Sam",
+			"full": "Sam Example",
+			"status": "On rota",
+			"email": "sam@example.com",
+			"services": "Both",
+			"maxPerMonth": "2",
+			"best": "Email",
+			"prefs": {
+				"never": "",
+				"notRunning": "",
+				"with": "",
+				"notWith": "",
+				"fav": ""
+			},
+			"until": null,
+			"colour": "#DCEBF7"
+		},
+		{
+			"rota": "Pat",
+			"full": "Pat Example",
+			"status": "On rota",
+			"email": "pat@example.com",
+			"services": "Traditional",
+			"maxPerMonth": "3",
+			"best": "Text message",
+			"prefs": {
+				"never": "",
+				"notRunning": "",
+				"with": "Lee",
+				"notWith": "",
+				"fav": ""
+			},
+			"until": null,
+			"colour": "#E3F1E1"
+		},
+		{
+			"rota": "Jordan",
+			"full": "Jordan Example",
+			"status": "On rota",
+			"email": "jordan@example.com",
+			"services": "Contemporary",
+			"maxPerMonth": "4",
+			"best": "Phone call",
+			"prefs": {
+				"never": "",
+				"notRunning": "",
+				"with": "",
+				"notWith": "",
+				"fav": "Sound"
+			},
+			"until": null,
+			"colour": "#FBE8D9"
+		},
+		{
+			"rota": "Morgan",
+			"full": "Morgan Example",
+			"status": "On rota",
+			"email": "morgan@example.com",
+			"services": "Traditional, Contemporary backup",
+			"maxPerMonth": "2",
+			"best": "Email",
+			"prefs": {
+				"never": "Camera",
+				"notRunning": "",
+				"with": "",
+				"notWith": "",
+				"fav": ""
+			},
+			"until": null,
+			"colour": "#EDE4F6"
+		},
+		{
+			"rota": "Lee",
+			"full": "Lee Example",
+			"status": "On rota",
+			"email": "lee@example.com",
+			"services": "Contemporary, Traditional backup",
+			"maxPerMonth": "3",
+			"best": "Text message",
+			"prefs": {
+				"never": "",
+				"notRunning": "",
+				"with": "",
+				"notWith": "",
+				"fav": ""
+			},
+			"until": null,
+			"colour": "#FFF3C7"
+		},
+		{
+			"rota": "Robin",
+			"full": "Robin Example",
+			"status": "On rota",
+			"email": "robin@example.com",
+			"services": "Both",
+			"maxPerMonth": "4",
+			"best": "Phone call",
+			"prefs": {
+				"never": "",
+				"notRunning": "",
+				"with": "",
+				"notWith": "",
+				"fav": ""
+			},
+			"until": null,
+			"colour": "#E0F2F1"
+		},
+		{
+			"rota": "Alex",
+			"full": "Alex Example",
+			"status": "On rota",
+			"email": "alex@example.com",
+			"services": "Traditional",
+			"maxPerMonth": "2",
+			"best": "Email",
+			"prefs": {
+				"never": "",
+				"notRunning": "",
+				"with": "",
+				"notWith": "",
+				"fav": ""
+			},
+			"until": null,
+			"colour": "#F8E1E7"
+		},
+		{
+			"rota": "Casey",
+			"full": "Casey Example",
+			"status": "On rota",
+			"email": "casey@example.com",
+			"services": "Contemporary",
+			"maxPerMonth": "3",
+			"best": "Text message",
+			"prefs": {
+				"never": "",
+				"notRunning": "",
+				"with": "",
+				"notWith": "",
+				"fav": ""
+			},
+			"until": null,
+			"colour": "#E8EAF6"
+		},
+		{
+			"rota": "Taylor",
+			"full": "Taylor Example",
+			"status": "On rota",
+			"email": "taylor@example.com",
+			"services": "Traditional, Contemporary backup",
+			"maxPerMonth": "4",
+			"best": "Phone call",
+			"prefs": {
+				"never": "",
+				"notRunning": "",
+				"with": "",
+				"notWith": "",
+				"fav": ""
+			},
+			"until": null,
+			"colour": "#F1F8E9"
+		},
+		{
+			"rota": "Riley",
+			"full": "Riley Example",
+			"status": "On rota",
+			"email": "riley@example.com",
+			"services": "Contemporary, Traditional backup",
+			"maxPerMonth": "2",
+			"best": "Email",
+			"prefs": {
+				"never": "",
+				"notRunning": "",
+				"with": "",
+				"notWith": "",
+				"fav": ""
+			},
+			"until": null,
+			"colour": "#FFF8E1"
+		},
+		{
+			"rota": "Jamie",
+			"full": "Jamie Example",
+			"status": "On rota",
+			"email": "jamie@example.com",
+			"services": "Both",
+			"maxPerMonth": "3",
+			"best": "Text message",
+			"prefs": {
+				"never": "",
+				"notRunning": "",
+				"with": "",
+				"notWith": "",
+				"fav": ""
+			},
+			"until": null,
+			"colour": "#E1F5FE"
+		},
+		{
+			"rota": "Drew",
+			"full": "Drew Example",
+			"status": "Paused",
+			"email": "drew@example.com",
+			"services": "Traditional",
+			"maxPerMonth": "4",
+			"best": "Phone call",
+			"prefs": {
+				"never": "",
+				"notRunning": "",
+				"with": "",
+				"notWith": "",
+				"fav": ""
+			},
+			"until": "2027-01-31",
+			"colour": "#FCE4EC"
+		}
+	],
+	"services": [
+		{
+			"id": "2026-11-22",
+			"date": "2026-11-22",
+			"special": false,
+			"note": "",
+			"slots": {
+				"tradStream": "Morgan",
+				"tradSound": "Pat",
+				"tradPro": "Robin",
+				"tradCamera": "—",
+				"contSound": "Jordan",
+				"contPro": "Lee"
+			},
+			"away": ["Riley"],
+			"standby": "",
+			"learning": ""
+		},
+		{
+			"id": "2026-11-29",
+			"date": "2026-11-29",
+			"special": false,
+			"note": "Communion",
+			"slots": {
+				"tradStream": "Lee",
+				"tradSound": "Jordan",
+				"tradPro": "Alex",
+				"tradCamera": "",
+				"contSound": "Morgan",
+				"contPro": "Robin"
+			},
+			"away": [],
+			"standby": "Riley",
+			"learning": ""
+		},
+		{
+			"id": "2026-12-06",
+			"date": "2026-12-06",
+			"special": false,
+			"note": "",
+			"slots": {
+				"tradStream": "Robin",
+				"tradSound": "Morgan",
+				"tradPro": "",
+				"tradCamera": "Riley",
+				"contSound": "Lee",
+				"contPro": "Alex"
+			},
+			"away": ["Sam"],
+			"standby": "",
+			"learning": "Alex"
+		},
+		{
+			"id": "2026-12-13",
+			"date": "2026-12-13",
+			"special": false,
+			"note": "",
+			"slots": {
+				"tradStream": "Alex",
+				"tradSound": "Lee",
+				"tradPro": "Taylor",
+				"tradCamera": "—",
+				"contSound": "Robin",
+				"contPro": "Casey"
+			},
+			"away": [],
+			"standby": "",
+			"learning": ""
+		},
+		{
+			"id": "2026-12-20",
+			"date": "2026-12-20",
+			"special": false,
+			"note": "",
+			"slots": {
+				"tradStream": "Casey",
+				"tradSound": "Robin",
+				"tradPro": "Riley",
+				"tradCamera": "Sam",
+				"contSound": "Alex",
+				"contPro": ""
+			},
+			"away": ["Jordan"],
+			"standby": "Pat",
+			"learning": ""
+		},
+		{
+			"id": "2026-12-24",
+			"date": "2026-12-24",
+			"special": true,
+			"note": "Christmas Eve, one service at 5:00 pm",
+			"slots": {
+				"tradStream": "Morgan",
+				"tradSound": "Pat",
+				"tradPro": "",
+				"tradCamera": "Lee",
+				"contSound": "—",
+				"contPro": "—"
+			},
+			"away": [],
+			"standby": "",
+			"learning": ""
+		},
+		{
+			"id": "2026-12-24#2",
+			"date": "2026-12-24",
+			"special": true,
+			"note": "Christmas Eve, late service at 11:00 pm",
+			"slots": {
+				"tradStream": "Jordan",
+				"tradSound": "Robin",
+				"tradPro": "Casey",
+				"tradCamera": "—",
+				"contSound": "—",
+				"contPro": "—"
+			},
+			"away": [],
+			"standby": "",
+			"learning": ""
+		},
+		{
+			"id": "2026-12-27",
+			"date": "2026-12-27",
+			"special": false,
+			"note": "",
+			"slots": {
+				"tradStream": "Riley",
+				"tradSound": "Casey",
+				"tradPro": "",
+				"tradCamera": "—",
+				"contSound": "Taylor",
+				"contPro": "Jamie"
+			},
+			"away": ["Lee"],
+			"standby": "",
+			"learning": "Alex"
+		},
+		{
+			"id": "2027-01-03",
+			"date": "2027-01-03",
+			"special": false,
+			"note": "",
+			"slots": {
+				"tradStream": "Jamie",
+				"tradSound": "Taylor",
+				"tradPro": "Pat",
+				"tradCamera": "Morgan",
+				"contSound": "",
+				"contPro": "Sam"
+			},
+			"away": [],
+			"standby": "Lee",
+			"learning": ""
+		},
+		{
+			"id": "2027-01-10",
+			"date": "2027-01-10",
+			"special": false,
+			"note": "",
+			"slots": {
+				"tradStream": "Sam",
+				"tradSound": "Riley",
+				"tradPro": "Jordan",
+				"tradCamera": "Lee",
+				"contSound": "Jamie",
+				"contPro": "Pat"
+			},
+			"away": ["Alex"],
+			"standby": "",
+			"learning": ""
+		},
+		{
+			"id": "2027-01-17",
+			"date": "2027-01-17",
+			"special": false,
+			"note": "",
+			"slots": {
+				"tradStream": "Pat",
+				"tradSound": "Jamie",
+				"tradPro": "Morgan",
+				"tradCamera": "—",
+				"contSound": "Sam",
+				"contPro": "Jordan"
+			},
+			"away": [],
+			"standby": "",
+			"learning": ""
+		}
+	],
+	"training": [
+		{
+			"name": "Sam Example",
+			"camera": "Not trained",
+			"sound": "Trained",
+			"pro": "Training",
+			"stream": "Trained",
+			"note": ""
+		},
+		{
+			"name": "Pat Example",
+			"camera": "Trained",
+			"sound": "Training",
+			"pro": "Not trained",
+			"stream": "Not trained",
+			"note": ""
+		},
+		{
+			"name": "Jordan Example",
+			"camera": "Training",
+			"sound": "Not trained",
+			"pro": "Trained",
+			"stream": "Training",
+			"note": ""
+		},
+		{
+			"name": "Morgan Example",
+			"camera": "Not trained",
+			"sound": "Trained",
+			"pro": "Training",
+			"stream": "Trained",
+			"note": ""
+		},
+		{
+			"name": "Lee Example",
+			"camera": "Trained",
+			"sound": "Training",
+			"pro": "Not trained",
+			"stream": "Not trained",
+			"note": ""
+		},
+		{
+			"name": "Robin Example",
+			"camera": "Training",
+			"sound": "Not trained",
+			"pro": "Trained",
+			"stream": "Training",
+			"note": ""
+		},
+		{
+			"name": "Alex Example",
+			"camera": "Not trained",
+			"sound": "Trained",
+			"pro": "Training",
+			"stream": "Trained",
+			"note": "Shadowing Pat on sound"
+		},
+		{
+			"name": "Casey Example",
+			"camera": "Trained",
+			"sound": "Training",
+			"pro": "Not trained",
+			"stream": "Not trained",
+			"note": ""
+		},
+		{
+			"name": "Taylor Example",
+			"camera": "Training",
+			"sound": "Not trained",
+			"pro": "Trained",
+			"stream": "Training",
+			"note": ""
+		},
+		{
+			"name": "Riley Example",
+			"camera": "Not trained",
+			"sound": "Trained",
+			"pro": "Training",
+			"stream": "Trained",
+			"note": ""
+		},
+		{
+			"name": "Jamie Example",
+			"camera": "Trained",
+			"sound": "Training",
+			"pro": "Not trained",
+			"stream": "Not trained",
+			"note": ""
+		}
+	],
+	"checklists": [
+		{
+			"service": "Traditional",
+			"role": "Sound",
+			"minutes": 45,
+			"steps": [
+				"Turn on the desk and the amp rack",
+				"Check the pulpit and lapel mics",
+				"Set the choir mics",
+				"Start the recording"
+			],
+			"link": ""
+		},
+		{
+			"service": "Traditional",
+			"role": "ProPresenter",
+			"minutes": 30,
+			"steps": [
+				"Open this week's playlist",
+				"Check the hymn numbers against the bulletin",
+				"Put up the welcome slide"
+			],
+			"link": ""
+		},
+		{
+			"service": "Traditional",
+			"role": "Stream",
+			"minutes": 30,
+			"steps": [
+				"Start the stream computer",
+				"Check the stream title and date",
+				"Go live five minutes before"
+			],
+			"link": ""
+		},
+		{
+			"service": "Traditional",
+			"role": "Camera",
+			"minutes": 20,
+			"steps": ["Power on the cameras", "Frame the pulpit and the table"],
+			"link": ""
+		},
+		{
+			"service": "Contemporary",
+			"role": "Sound",
+			"minutes": 60,
+			"steps": ["Turn on the desk", "Line check with the band", "Set monitor mixes"],
+			"link": ""
+		},
+		{
+			"service": "Contemporary",
+			"role": "ProPresenter",
+			"minutes": 30,
+			"steps": ["Open the band's set", "Check lyrics with the worship leader"],
+			"link": ""
+		}
+	],
+	"draft": [
+		{
+			"id": "2027-01-24",
+			"date": "2027-01-24",
+			"special": false,
+			"note": "",
+			"slots": {
+				"tradStream": "Sam",
+				"tradSound": "Jordan",
+				"tradPro": "Lee",
+				"tradCamera": "—",
+				"contSound": "Alex",
+				"contPro": "Taylor"
+			},
+			"away": [],
+			"standby": "",
+			"learning": ""
+		},
+		{
+			"id": "2027-01-31",
+			"date": "2027-01-31",
+			"special": false,
+			"note": "",
+			"slots": {
+				"tradStream": "Pat",
+				"tradSound": "Morgan",
+				"tradPro": "Robin",
+				"tradCamera": "—",
+				"contSound": "Casey",
+				"contPro": "Riley"
+			},
+			"away": [],
+			"standby": "",
+			"learning": ""
+		}
+	],
+	"logs": {
+		"problems": [
+			{
+				"submitted": "2026-11-15T12:10:00.000Z",
+				"day": "2026-11-15",
+				"service": "Contemporary",
+				"what": "Stream audio dropped for a minute in the second song",
+				"livestream": "Yes",
+				"name": "Jordan"
+			}
+		],
+		"joins": [
+			{
+				"submitted": "2026-11-10T18:00:00.000Z",
+				"name": "Drew Example",
+				"rota": "Drew",
+				"services": "Traditional",
+				"note": "Happy to learn camera"
+			}
+		],
+		"swaps": [
+			{
+				"submitted": "2026-11-18T20:30:00.000Z",
+				"name": "Sam",
+				"date": "2026-11-22",
+				"freed": "Contemporary Sound",
+				"note": "Away for the weekend"
+			}
+		],
+		"changes": [
+			{
+				"when": "2026-11-18T20:31:00.000Z",
+				"date": "2026-11-22",
+				"job": "Contemporary Sound",
+				"was": "Sam",
+				"now": "",
+				"by": "Swap form"
+			}
+		]
+	},
+	"choices": {
+		"services": [
+			"Both",
+			"Traditional",
+			"Contemporary",
+			"Traditional, Contemporary backup",
+			"Contemporary, Traditional backup"
+		],
+		"maxPerMonth": ["1", "2", "3", "4", "5"],
+		"contact": ["Phone call", "Text message", "Email"],
+		"training": ["Trained", "Training", "Not trained"],
+		"slots": {
+			"tradStream": [
+				"—",
+				"Sam",
+				"Pat",
+				"Jordan",
+				"Morgan",
+				"Lee",
+				"Robin",
+				"Alex",
+				"Casey",
+				"Taylor",
+				"Riley",
+				"Jamie"
+			],
+			"tradSound": [
+				"—",
+				"Sam",
+				"Pat",
+				"Jordan",
+				"Morgan",
+				"Lee",
+				"Robin",
+				"Alex",
+				"Casey",
+				"Taylor",
+				"Riley",
+				"Jamie"
+			],
+			"tradPro": [
+				"—",
+				"Sam",
+				"Pat",
+				"Jordan",
+				"Morgan",
+				"Lee",
+				"Robin",
+				"Alex",
+				"Casey",
+				"Taylor",
+				"Riley",
+				"Jamie"
+			],
+			"tradCamera": [
+				"—",
+				"Sam",
+				"Pat",
+				"Jordan",
+				"Morgan",
+				"Lee",
+				"Robin",
+				"Alex",
+				"Casey",
+				"Taylor",
+				"Riley",
+				"Jamie"
+			],
+			"contSound": [
+				"—",
+				"Sam",
+				"Pat",
+				"Jordan",
+				"Morgan",
+				"Lee",
+				"Robin",
+				"Alex",
+				"Casey",
+				"Taylor",
+				"Riley",
+				"Jamie"
+			],
+			"contPro": [
+				"—",
+				"Sam",
+				"Pat",
+				"Jordan",
+				"Morgan",
+				"Lee",
+				"Robin",
+				"Alex",
+				"Casey",
+				"Taylor",
+				"Riley",
+				"Jamie"
+			]
+		}
+	}
+}

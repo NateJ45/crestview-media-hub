@@ -14,12 +14,17 @@
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"check:realtime": "tsc -p workers/realtime",
 		"gen": "wrangler types",
+		"gen:realtime": "wrangler types --config workers/realtime/wrangler.jsonc workers/realtime/worker-configuration.d.ts",
 		"lint": "prettier --check .",
 		"format": "prettier --write .",
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run",
-		"types:check": "wrangler types --check"
+		"types:check": "wrangler types --check",
+		"types:check:realtime": "wrangler types --check --config workers/realtime/wrangler.jsonc workers/realtime/worker-configuration.d.ts",
+		"deploy:realtime": "wrangler deploy --config workers/realtime/wrangler.jsonc",
+		"db:migrate": "wrangler d1 migrations apply crestview-media-hub --remote"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-cloudflare": "^8.0.2",

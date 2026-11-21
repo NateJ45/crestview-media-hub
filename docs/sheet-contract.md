@@ -6,11 +6,12 @@ The rota Google Sheet is the master. The Apps Script project "Rota Emails" (`cre
 
 Apps Script web apps cannot read request headers, so the signature travels in the body or query.
 
+- HMAC key: the secret string itself as UTF-8 bytes (do not hex-decode it), which is what `computeHmacSha256Signature(value, key)` does with a string key.
 - Shared secret: Script property `SITE_SECRET` = Wrangler secret `SHEET_SECRET` (32+ random bytes, hex). Never in a repo.
 - `sig = hex(HMAC_SHA256(secret, ts + "." + payload))`, where `ts` is Unix milliseconds as a string and `payload` is the exact JSON string sent. Reject when `|now - ts| > 300000` or the signature does not match (constant-time compare). Apps Script: `Utilities.computeHmacSha256Signature(ts + '.' + payload, secret)`, bytes to lowercase hex.
 - **Read (app to Sheet):** `GET <webapp>/exec?ts=<ts>&payload=<urlencoded {"op":"snapshot"}>&sig=<sig>` returns the snapshot JSON.
 - **Write (app to Sheet):** `POST <webapp>/exec`, body `{"ts":"...","payload":"<action JSON string>","sig":"..."}`, content type `text/plain` (avoids a CORS-style preflight path in Apps Script). Returns a result JSON.
-- **Changed (Sheet to app):** `POST https://<hub>/api/hook`, same body shape, payload `{"event":"changed","reason":"onEdit|form|action|manual","version":"<v>"}`. The app answers 204 and pulls a fresh snapshot.
+- **Changed (Sheet to app):** `POST https://<hub>/api/hook`, same body shape, **content type `application/json`** (the app refuses text/plain or a missing type: SvelteKit treats those as cross-site form posts; in Apps Script use `UrlFetchApp.fetch(url, {method: "post", contentType: "application/json", payload: body, muteHttpExceptions: true})`), payload `{"event":"changed","reason":"onEdit|form|action|manual","version":"<v>"}`. The app answers 204 and pulls a fresh snapshot.
 - Apps Script answers through a 302 to `script.googleusercontent.com`; fetch with `redirect: "follow"`. A POST still runs once.
 - Errors come back as `{"ok":false,"reason":"<code>","message":"..."}` with HTTP 200 (Apps Script cannot set status codes). Reasons: `bad_signature`, `expired`, `unknown_action`, `invalid`, `stale`, `not_found`, `locked`, `forbidden`.
 
