@@ -152,6 +152,16 @@ export function checkContract(snap: unknown): Snapshot {
 	return s as Snapshot;
 }
 
+/**
+ * True when two snapshot versions hold the same data. A version is "<pulledAt>#<hash>" and
+ * pulledAt changes on every read, so only the hash after the last "#" is compared.
+ */
+export function sameData(a: string | null | undefined, b: string | null | undefined): boolean {
+	if (!a || !b) return false;
+	const hash = (v: string) => (v.includes('#') ? v.slice(v.lastIndexOf('#') + 1) : v);
+	return hash(a) === hash(b);
+}
+
 /** True when no Apps Script URL is set and the app runs on fixtures/snapshot.json. */
 export function isFake(env: SheetEnv): boolean {
 	return !env.SHEET_URL;

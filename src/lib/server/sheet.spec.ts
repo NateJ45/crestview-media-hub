@@ -8,6 +8,7 @@ import {
 	checkContract,
 	hmacHex,
 	pullSnapshot,
+	sameData,
 	sign,
 	verify,
 	verifyHook
@@ -99,6 +100,19 @@ describe('verifyHook', () => {
 
 	it('refuses a body that is not JSON', async () => {
 		expect(await verifyHook(SECRET, 'nope', NOW)).toEqual({ ok: false, reason: 'malformed' });
+	});
+});
+
+describe('sameData', () => {
+	it('compares only the hash, since pulledAt changes on every read', () => {
+		expect(sameData('2026-11-21T14:50:58.994Z#4ea5df', '2026-11-21T14:51:07.387Z#4ea5df')).toBe(
+			true
+		);
+		expect(sameData('2026-11-21T14:50:58.994Z#4ea5df', '2026-11-21T14:50:58.994Z#8b5e3e')).toBe(
+			false
+		);
+		expect(sameData('v1', 'v1')).toBe(true);
+		expect(sameData(null, 'v1')).toBe(false);
 	});
 });
 
