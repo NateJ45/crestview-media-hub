@@ -142,7 +142,18 @@ export type Action =
 			value: string;
 			expected?: string;
 	  }
-	| { action: 'sendSignIn'; by: 'app'; email: string; url: string };
+	| { action: 'sendSignIn'; by: 'app'; email: string; url: string }
+	| {
+			/** A "Try a Sunday" enquiry: the script emails the coordinators. Writes no cell. */
+			action: 'notifyEnquiry';
+			by: 'app';
+			name: string;
+			contact: string;
+			/** The form's words: Not sure yet, Sound, ProPresenter, Stream, Camera. */
+			job: string;
+			when?: string;
+			note?: string;
+	  };
 
 export type ActionReason =
 	| 'bad_signature'
@@ -153,6 +164,8 @@ export type ActionReason =
 	| 'not_found'
 	| 'locked'
 	| 'forbidden'
+	| 'limited'
+	| 'error'
 	| 'unreachable';
 
 export type ActionResult =

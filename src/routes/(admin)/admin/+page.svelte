@@ -280,7 +280,9 @@
 				{#each data.enquiries as e (e.id)}
 					<ListRow
 						title={e.name}
-						meta="{e.job}. {e.contact}{e.when ? `. ${fmtAgo(e.when, now)}` : ''}"
+						meta="{e.job}. {e.contact}{e.when ? `. ${fmtAgo(e.when, now)}` : ''}{e.emailed
+							? `. ${e.emailed}`
+							: ''}"
 					>
 						{#snippet leading()}
 							<span class="adm-avatar" aria-hidden="true">{e.name.slice(0, 1).toUpperCase()}</span>
@@ -311,7 +313,10 @@
 				{/each}
 			</ul>
 			<div class="foot-note">
-				<p>Get in touch yourself, and send them the join form. The hub does not email anyone.</p>
+				<p>
+					Get in touch yourself, and send them the join form after their trial Sunday. The hub
+					emails the three coordinators about each new enquiry, never the person who asked.
+				</p>
 				<button type="button" class="adm-btn" onclick={copyJoin}>
 					{copied ? 'Link copied' : 'Copy the join form link'}
 				</button>

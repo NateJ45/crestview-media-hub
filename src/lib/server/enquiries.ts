@@ -1,6 +1,7 @@
 // "Try a Sunday" enquiries: the public sign-up form writes them, /admin reads them.
-// App-owned D1 table (migrations/0004_enquiries.sql). Nothing here emails anyone and
-// nothing goes to the Sheet.
+// App-owned D1 table (migrations/0004_enquiries.sql, 0005 adds the email columns). Nothing
+// here sends email and nothing is written to the Sheet: enquiry-notify.ts asks the Sheet's
+// script to email the coordinators, and records here whether that worked.
 
 export const ENQUIRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam'] as const;
 export type EnquiryJob = (typeof ENQUIRY_JOBS)[number];
@@ -16,6 +17,10 @@ export const ENQUIRY_JOB_WORDS: Record<EnquiryJob, string> = {
 	cam: 'Camera'
 };
 
+/** Did the email to the coordinators go? null = never tried (fixture mode, or an older row). */
+export const ENQUIRY_NOTIFY = ['sent', 'failed'] as const;
+export type EnquiryNotify = (typeof ENQUIRY_NOTIFY)[number];
+
 export interface Enquiry {
 	id: number;
 	createdAt: string;
@@ -25,6 +30,8 @@ export interface Enquiry {
 	status: EnquiryStatus;
 	handledBy: string | null;
 	handledAt: string | null;
+	notify: EnquiryNotify | null;
+	notifyAt: string | null;
 }
 
 export interface EnquiryInput {
@@ -84,16 +91,36 @@ export async function hashSender(ip: string, salt: string): Promise<string> {
 
 export type AddResult = 'saved' | 'duplicate' | 'limited';
 
-/**
- * Save an enquiry. The same contact asking again within a day is not stored twice
- * ('duplicate': the form still says thank you). Over the limits nothing is stored ('limited').
- */
+/** A row that was just stored: what the email to the coordinators needs. */
+export interface SavedEnquiry {
+	id: number;
+	createdAt: string;
+	name: string;
+	contact: string;
+	job: EnquiryJob;
+}
+
+/** As saveEnquiry, for callers that only need to know what happened. */
 export async function addEnquiry(
 	db: D1Database,
 	value: { name: string; contact: string; job: EnquiryJob },
 	ipHash: string,
 	now = new Date()
 ): Promise<AddResult> {
+	return (await saveEnquiry(db, value, ipHash, now)).result;
+}
+
+/**
+ * Save an enquiry. The same contact asking again within a day is not stored twice
+ * ('duplicate': the form still says thank you). Over the limits nothing is stored ('limited').
+ * `saved` is set only when a new row went in, so only a real new enquiry can lead to an email.
+ */
+export async function saveEnquiry(
+	db: D1Database,
+	value: { name: string; contact: string; job: EnquiryJob },
+	ipHash: string,
+	now = new Date()
+): Promise<{ result: AddResult; saved?: SavedEnquiry }> {
 	const hourAgo = new Date(now.getTime() - 3_600_000).toISOString();
 	const dayAgo = new Date(now.getTime() - 86_400_000).toISOString();
 	const counts = await db
@@ -105,15 +132,31 @@ export async function addEnquiry(
 		)
 		.bind(ipHash, hourAgo, dayAgo, value.contact)
 		.first<{ sender: number; day: number; same: number }>();
-	if (counts && counts.same > 0) return 'duplicate';
-	if (counts && (counts.sender >= PER_SENDER_PER_HOUR || counts.day >= PER_DAY)) return 'limited';
-	await db
+	if (counts && counts.same > 0) return { result: 'duplicate' };
+	if (counts && (counts.sender >= PER_SENDER_PER_HOUR || counts.day >= PER_DAY))
+		return { result: 'limited' };
+	const createdAt = now.toISOString();
+	const row = await db
 		.prepare(
-			`INSERT INTO enquiries (created_at, name, contact, job, ip_hash) VALUES (?, ?, ?, ?, ?)`
+			`INSERT INTO enquiries (created_at, name, contact, job, ip_hash) VALUES (?, ?, ?, ?, ?) RETURNING id`
 		)
-		.bind(now.toISOString(), value.name, value.contact, value.job, ipHash)
+		.bind(createdAt, value.name, value.contact, value.job, ipHash)
+		.first<{ id: number }>();
+	if (!row) return { result: 'saved' };
+	return { result: 'saved', saved: { id: row.id, createdAt, ...value } };
+}
+
+/** Record whether the email to the coordinators went. */
+export async function setEnquiryNotify(
+	db: D1Database,
+	id: number,
+	notify: EnquiryNotify,
+	now = new Date()
+): Promise<void> {
+	await db
+		.prepare(`UPDATE enquiries SET notify = ?, notify_at = ? WHERE id = ?`)
+		.bind(notify, now.toISOString(), id)
 		.run();
-	return 'saved';
 }
 
 interface Row {
@@ -125,6 +168,8 @@ interface Row {
 	status: string;
 	handled_by: string | null;
 	handled_at: string | null;
+	notify: string | null;
+	notify_at: string | null;
 }
 
 const toEnquiry = (r: Row): Enquiry => ({
@@ -135,7 +180,11 @@ const toEnquiry = (r: Row): Enquiry => ({
 	job: r.job as EnquiryJob,
 	status: r.status as EnquiryStatus,
 	handledBy: r.handled_by,
-	handledAt: r.handled_at
+	handledAt: r.handled_at,
+	notify: (ENQUIRY_NOTIFY as readonly string[]).includes(r.notify ?? '')
+		? (r.notify as EnquiryNotify)
+		: null,
+	notifyAt: r.notify_at
 });
 
 /** Newest first. For coordinator pages only: these are real people's contact details. */
@@ -144,7 +193,7 @@ export async function listEnquiries(
 	opts: { status?: EnquiryStatus; limit?: number } = {}
 ): Promise<Enquiry[]> {
 	const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
-	const cols = `id, created_at, name, contact, job, status, handled_by, handled_at`;
+	const cols = `id, created_at, name, contact, job, status, handled_by, handled_at, notify, notify_at`;
 	const stmt = opts.status
 		? db
 				.prepare(
