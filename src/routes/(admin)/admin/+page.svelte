@@ -6,6 +6,7 @@
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { SLOT_INFO } from '#lib/admin-info.js';
+	import { joinFormUrl } from '#lib/content/involved.js';
 	import { reveal, vtName } from '#lib/motion.js';
 	import {
 		Badge,
@@ -68,6 +69,18 @@
 	const logDay = (d: string) => fmtDay(/^\d{4}-\d{2}-\d{2}T/.test(d) ? d.slice(0, 10) : d);
 
 	let busy = $state<Record<string, boolean>>({});
+	// The real joining step is the Google Form; coordinators paste its link into their own
+	// email or text. Nothing is sent from here.
+	let copied = $state(false);
+	async function copyJoin() {
+		try {
+			await navigator.clipboard.writeText(joinFormUrl);
+			copied = true;
+			setTimeout(() => (copied = false), 4000);
+		} catch {
+			window.prompt('Copy the join form link', joinFormUrl);
+		}
+	}
 </script>
 
 {#snippet chartCard(cls: string, tall: boolean)}
@@ -297,7 +310,13 @@
 					</ListRow>
 				{/each}
 			</ul>
-			<p class="foot-note">Get in touch yourself; the hub does not email them.</p>
+			<div class="foot-note">
+				<p>Get in touch yourself, and send them the join form. The hub does not email anyone.</p>
+				<button type="button" class="adm-btn" onclick={copyJoin}>
+					{copied ? 'Link copied' : 'Copy the join form link'}
+				</button>
+				<span class="visually-hidden" role="status">{copied ? 'Join form link copied' : ''}</span>
+			</div>
 		{/if}
 	</Card>
 
@@ -417,6 +436,11 @@
 		padding: var(--s-4) var(--s-5) var(--s-2);
 	}
 	.foot-note {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
 		padding: var(--s-3) var(--s-5) var(--s-4);
 		border-top: 1px solid var(--ln);
 		color: var(--ink2);
