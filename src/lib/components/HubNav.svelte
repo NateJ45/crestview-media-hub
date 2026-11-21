@@ -38,8 +38,10 @@
 <style>
 	.bar {
 		background: color-mix(in srgb, var(--bar) 92%, transparent);
-		backdrop-filter: blur(12px);
+		/* Prefixed line first: the build's CSS minifier keeps only the last of the pair,
+		   and Chrome ignores the -webkit- one. */
 		-webkit-backdrop-filter: blur(12px);
+		backdrop-filter: blur(12px);
 		border-top: 1px solid var(--ln);
 		padding: 8px 6px max(16px, env(safe-area-inset-bottom));
 		/* Named on the blurred element itself, never a wrapper (vault gotcha: a named
