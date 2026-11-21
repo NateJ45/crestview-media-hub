@@ -33,6 +33,8 @@ declare global {
 			ADMIN_EMAILS?: string;
 			/** Signs the one-tap /go email links (go-links.ts). Unset = the links are switched off. */
 			LINK_SECRET?: string;
+			/** "on" switches the in-app check-in, training and problem pages on (forms.ts). Unset = off. */
+			FORMS_IN_APP?: string;
 		}
 	}
 }

@@ -56,7 +56,7 @@ A hook with reason `manual` always syncs and broadcasts, even when the data is t
 | Realtime Worker                        | `workers/realtime/` (own `wrangler.jsonc`, types and tsconfig)                      |
 | Browser side                           | `src/lib/live.svelte.ts` (`LiveRota`)                                               |
 
-Secrets (set with `wrangler secret put`, never in the repo): `SHEET_SECRET` (same value as the Script property `SITE_SECRET`), `NOTIFY_SECRET` (on both Workers), `SHEET_URL` (the web app's /exec URL), plus `BETTER_AUTH_SECRET` and `ADMIN_EMAILS` for accounts (below) and `LINK_SECRET` for the one-tap email links (below; unset = off). Values live in 1Password (Church vault, "Crestview Media hub" items). For local dev put dummy values in `.dev.vars` (gitignored). Deploy the realtime Worker first (`npm run deploy:realtime`), then the app.
+Secrets (set with `wrangler secret put`, never in the repo): `SHEET_SECRET` (same value as the Script property `SITE_SECRET`), `NOTIFY_SECRET` (on both Workers), `SHEET_URL` (the web app's /exec URL), plus `BETTER_AUTH_SECRET` and `ADMIN_EMAILS` for accounts (below) `LINK_SECRET` for the one-tap email links (below; unset = off) and `FORMS_IN_APP` for the in-app forms (below; unset = off). Values live in 1Password (Church vault, "Crestview Media hub" items). For local dev put dummy values in `.dev.vars` (gitignored). Deploy the realtime Worker first (`npm run deploy:realtime`), then the app.
 
 ## Accounts (sign-in)
 
@@ -97,6 +97,16 @@ npm run dev:session -- sam@example.com --url http://127.0.0.1:4391            # 
 ```
 
 It needs a `.dev.vars` with `SHEET_SECRET`, `NOTIFY_SECRET` and `BETTER_AUTH_SECRET` (random local values, no `SHEET_URL`) and prints the `better-auth.session_token` cookie to set in the browser. Writes only to the local D1. Use `127.0.0.1` and a port nobody else uses: another session's server on `localhost:4173` answers instead, without your routes or session.
+
+## In-app forms (`/my/check-in`, `/my/training`, `/my/problem`; dormant)
+
+Three screens that replace three Google Forms by calling the Sheet actions `checkIn`, `trainingUpdate` and `reportProblem` (`docs/sheet-contract.md`, "Form actions"). They are **off** until two switches are on: the Worker secret `FORMS_IN_APP` = `on` (`wrangler secret put FORMS_IN_APP`; not in `wrangler.jsonc`; anything but exactly `on` is off) and the Sheet's Script property `SITE_FORMS` = `on` (until then it answers `forbidden` / `off` and the page says "This isn't switched on yet" with the Google Form link).
+
+- Off: the three routes answer 404, no link to them appears, and every Google Form link stays as it was.
+- On: the routes exist, "Report a problem" on `/my` and the checklist opens `/my/problem` instead of the Google Form (which stays as a quiet link on that page), and `/my` gains "Check in" and "My training" rows. The check-in and training Google Form addresses are not in this repo, so those two pages have no form link.
+- `by` is always the signed-in rota name; the app never sends `name` or `silent`. Values are checked here first (`src/lib/server/forms.ts`: lengths, allowed lists, dates), then the Sheet checks again. A refusal keeps what was typed.
+- Check-in away dates: every Sunday from today to `CHECK_IN_LAST_DAY` (2027-03-31, the Sheet's `CI_FORM_LAST_DAY_`; change both together) plus special services on other weekdays from D1. Problem days: rows from 5 weeks back to 6 days ahead, or "Another day".
+- Tests: `src/lib/server/forms.spec.ts`.
 
 ## One-tap email links (`/go`, dormant)
 
