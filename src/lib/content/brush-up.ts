@@ -1,8 +1,7 @@
-// "Brush up" links beside each role's checklist: one to three short, free trainings from
-// Churchfront, shortest first, each with its time so it fits in before Sunday. Links only:
-// their terms allow linking to public content, never re-hosting it. Portal courses need a
-// free Churchfront account (each volunteer signs in with their own).
-// Source: the Churchfront research note (2026-11-21).
+// "Brush up" links beside each role's checklist: one to three short, free trainings,
+// shortest first, each with its time so it fits in before Sunday. Links only, never
+// re-hosted. Portal courses need a free Churchfront account (each volunteer signs in with
+// their own). Source: the Churchfront research note (2026-11-21); X32 videos from YouTube.
 
 export interface BrushUp {
 	title: string;
@@ -27,7 +26,21 @@ export const BRUSH_UP: Record<string, BrushUp[]> = {
 			kind: 'video'
 		}
 	],
+	// Our desk is a Behringer X32 (Nathan, 2026-11-21): two short X32 videos made by a
+	// church for its own sound team, then the general basics.
 	Sound: [
+		{
+			title: 'Behringer X32: start-up and scenes',
+			href: 'https://www.youtube.com/watch?v=zoygc9aAbqw',
+			minutes: 4,
+			kind: 'video'
+		},
+		{
+			title: 'Behringer X32: gain and EQ',
+			href: 'https://www.youtube.com/watch?v=Op5Zkg4i87M',
+			minutes: 9,
+			kind: 'video'
+		},
 		{
 			title: 'Audio 101: the basics of sound and mixing',
 			href: 'https://app.churchfront.com/learn/audio-101',
