@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { navItems, thisSunday } from '#lib/content/hub.js';
 	import Icon from './Icon.svelte';
+	import logo from '#lib/assets/crestview-logo-ondark.svg';
 
 	const isCurrent = (href: string) =>
 		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
@@ -11,7 +12,7 @@
 
 <aside class="side">
 	<a href="/" class="brand">
-		<span class="name">Crestview</span>
+		<img src={logo} alt="Crestview Presbyterian Church" width="200" height="48" />
 		<span class="team">Media Team</span>
 	</a>
 
@@ -79,18 +80,22 @@
 	.brand {
 		display: flex;
 		flex-direction: column;
+		gap: 6px;
 		padding: 6px 12px;
 		color: #ffffff;
 		text-decoration: none;
 	}
-	.name {
-		font-family: var(--serif);
-		font-size: 20px;
-		font-weight: 700;
+	.brand img {
+		display: block;
+		width: 100%;
+		max-width: 200px;
+		height: auto;
 	}
 	.team {
 		font-size: 16px;
+		font-weight: 600;
 		color: #c7d4ea;
+		padding-left: 2px;
 	}
 	.groups {
 		display: flex;

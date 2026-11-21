@@ -1,6 +1,10 @@
+<script lang="ts">
+	import logo from '#lib/assets/crestview-logo-ondark.svg';
+</script>
+
 <header class="head">
 	<a href="/" class="brand">
-		<span class="name">Crestview</span>
+		<img src={logo} alt="Crestview Presbyterian Church" width="133" height="32" />
 		<span class="team">Media Team</span>
 	</a>
 	<a href="/team" class="tap pill">For the team</a>
@@ -17,23 +21,24 @@
 	}
 	.brand {
 		display: flex;
-		align-items: baseline;
-		gap: 8px;
+		flex-direction: column;
+		justify-content: center;
+		gap: 2px;
 		color: #ffffff;
 		text-decoration: none;
 		min-height: 44px;
-		align-content: center;
-		flex-wrap: wrap;
 	}
-	.name {
-		font-family: var(--serif);
-		font-size: 18px;
-		font-weight: 700;
+	.brand img {
+		display: block;
+		height: 30px;
+		width: auto;
 	}
 	.team {
-		font-size: 16px;
-		font-weight: 500;
+		font-size: 15px;
+		font-weight: 600;
+		line-height: 1.1;
 		color: #c7d4ea;
+		padding-left: 2px;
 	}
 	.pill {
 		min-height: 44px;
