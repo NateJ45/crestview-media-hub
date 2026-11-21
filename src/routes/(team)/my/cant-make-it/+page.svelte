@@ -1,76 +1,59 @@
 <script lang="ts">
 	// The same form as the sheet on My Sundays, as a page: where it posts, and what a phone
-	// without scripts (or a shared link) sees.
+	// without scripts (or a shared link) sees. Form template: form card, then what happens next.
+	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import CantMakeItForm from '../CantMakeItForm.svelte';
+	import StepMark from '../StepMark.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const canSwap = $derived(!!data.card && (data.card.jobs.length > 0 || !!form));
+	const steps = [
+		'Your job that day is marked as needed, and you are marked away.',
+		'The coordinators get an email with who could cover.',
+		'When someone takes it, the rota and this app show the change.'
+	];
 </script>
 
 <svelte:head><title>Can't make it · Crestview Media Team</title></svelte:head>
 
 <div class="page-wrap">
-	<div class="t-grid">
-		<section class="t-card pad" aria-labelledby="cmi-page-h">
-			{#if data.card && (data.card.jobs.length || form)}
-				<CantMakeItForm
-					card={data.card}
-					coordinators={data.coordinators}
-					result={form}
-					headingId="cmi-page-h"
-					headingLevel={1}
-				/>
+	<PageHeader
+		title={canSwap ? "Can't make it?" : 'Nothing to swap'}
+		back={{ href: '/my', label: 'My Sundays' }}
+	/>
+	<div class="grid-main">
+		<Card pad="lg" label={canSwap ? 'Tell the coordinators' : undefined}>
+			{#if data.card && canSwap}
+				<CantMakeItForm card={data.card} coordinators={data.coordinators} result={form} />
 			{:else}
-				<h1 id="cmi-page-h" class="h">Nothing to swap</h1>
-				<p class="p">
+				<EmptyState title="There's nothing to tell the coordinators" icon="calendar">
 					{data.card
-						? "You're not on a job that day any more, so there is nothing to tell the coordinators."
+						? "You're not on a job that day any more."
 						: 'That Sunday is not on the rota, or it has already happened.'}
-				</p>
-				<a class="tap btn-sec" href="/my">Back to My Sundays</a>
+					{#snippet action()}
+						<Button variant="secondary" href="/my">Back to My Sundays</Button>
+					{/snippet}
+				</EmptyState>
 			{/if}
-		</section>
-		<aside class="t-card pad" aria-labelledby="cmi-how">
-			<h2 id="cmi-how" class="h2">What happens next</h2>
-			<ol class="how">
-				<li>Your job that day is marked as needed, and you are marked away.</li>
-				<li>The coordinators get an email with who could cover.</li>
-				<li>When someone takes it, the rota and this app show the change.</li>
-			</ol>
-		</aside>
+		</Card>
+		<Card pad="flush" tone="tint">
+			<h2 class="side-h">What happens next</h2>
+			<ul class="ui-list">
+				{#each steps as step, i (step)}
+					<ListRow title={step}>
+						{#snippet leading()}<StepMark done={false} n={i + 1} />{/snippet}
+					</ListRow>
+				{/each}
+			</ul>
+		</Card>
 	</div>
 </div>
 
 <style>
-	.pad {
-		padding: 24px 20px;
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-	}
-	@media (min-width: 1024px) {
-		.pad {
-			padding: 32px;
-		}
-	}
-	.h {
-		font-family: var(--serif);
-		font-size: 26px;
-	}
-	.h2 {
-		font-family: var(--serif);
-		font-size: 22px;
-	}
-	.p {
-		font-size: 18px;
-		color: var(--ink2);
-	}
-	.how {
-		margin: 0;
-		padding-left: 1.3em;
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-		color: var(--ink2);
+	.side-h {
+		padding: var(--s-5) var(--s-5) var(--s-2);
+		font-size: var(--t-md);
+		font-weight: 700;
 	}
 </style>

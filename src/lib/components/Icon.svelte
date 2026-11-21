@@ -21,7 +21,10 @@
 		| 'live'
 		| 'calendar'
 		| 'list'
-		| 'user';
+		| 'user'
+		| 'check'
+		| 'close'
+		| 'book';
 	let { name, size = 22, stroke = 2 }: { name: Name; size?: number; stroke?: number } = $props();
 </script>
 
@@ -88,5 +91,11 @@
 		<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" />
 	{:else if name === 'user'}
 		<circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
+	{:else if name === 'check'}
+		<path d="M5.5 12.5l4 4L18.5 7.5" />
+	{:else if name === 'close'}
+		<path d="M6 6l12 12M18 6L6 18" />
+	{:else if name === 'book'}
+		<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 19V5M8 7h7" />
 	{/if}
 </svg>
