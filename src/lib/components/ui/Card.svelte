@@ -103,10 +103,13 @@
 			box-shadow var(--dur-2) var(--press),
 			transform var(--dur-1) var(--press);
 	}
-	.link:hover {
-		box-shadow: var(--e-2);
+	@media (hover: hover) {
+		.link:hover {
+			box-shadow: var(--e-2);
+			transform: translateY(var(--lift));
+		}
 	}
 	.link:active {
-		transform: scale(0.99);
+		transform: scale(0.985);
 	}
 </style>

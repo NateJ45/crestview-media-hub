@@ -25,7 +25,10 @@
 				class:on={isCurrent(item.href)}
 				aria-current={isCurrent(item.href) ? 'page' : undefined}
 			>
-				<span class="icon"><Icon name={item.icon} /></span>
+				<span class="icon">
+					{#if isCurrent(item.href)}<span class="pill" aria-hidden="true"></span>{/if}
+					<Icon name={item.icon} />
+				</span>
 				{item.label}
 			</a>
 		{/each}
@@ -39,6 +42,9 @@
 		-webkit-backdrop-filter: blur(12px);
 		border-top: 1px solid var(--ln);
 		padding: 8px 6px max(16px, env(safe-area-inset-bottom));
+		/* Named on the blurred element itself, never a wrapper (vault gotcha: a named
+		   ancestor stops backdrop-filter from seeing the page). */
+		view-transition-name: tabbar;
 	}
 	.inner {
 		display: grid;
@@ -64,17 +70,32 @@
 		font-weight: 700;
 	}
 	.icon {
+		position: relative;
+		isolation: isolate;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		width: 60px;
 		height: 32px;
 		border-radius: var(--r-pill);
-		transition: background-color var(--dur-2) var(--ease-out);
+	}
+	/* The active pill is one named element, so it glides to the new tab on page change. */
+	.pill {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border-radius: inherit;
+		background: var(--accbg);
+		view-transition-name: tab-indicator;
 	}
 	.on .icon {
-		background: var(--accbg);
 		color: var(--acc);
+	}
+	.item:active .icon {
+		transform: scale(0.92);
+	}
+	.icon {
+		transition: transform var(--dur-1) var(--press);
 	}
 	.item.on {
 		color: var(--acc);

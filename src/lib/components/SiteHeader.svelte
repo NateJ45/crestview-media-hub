@@ -38,6 +38,7 @@
 		justify-content: space-between;
 		gap: var(--s-3);
 		background: var(--chrome);
+		view-transition-name: site-header;
 	}
 	.brand {
 		display: flex;

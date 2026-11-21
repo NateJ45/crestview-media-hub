@@ -84,12 +84,17 @@
 	--btn-h: 52px;
 	--btn-h-lg: 56px;
 
-	/* Motion: one moment per screen plus press feedback; all of it off when reduced */
-	--dur-1: 120ms;
-	--dur-2: 200ms;
-	--dur-3: 320ms;
-	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	/* Motion (DESIGN.md "Motion"): fast, under 300ms for UI; fades or nothing when reduced */
+	--dur-1: 120ms; /* press, colour */
+	--dur-2: 200ms; /* hover lift, nav indicator, small reveals */
+	--dur-3: 280ms; /* sheets, section reveals, progress */
+	--dur-page: 260ms; /* page transitions */
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* things arriving */
+	--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); /* things moving across */
+	--ease-exit: cubic-bezier(0.4, 0, 1, 1); /* things leaving */
+	--ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1); /* indicators and sheets, a small overshoot */
 	--press: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--lift: -2px; /* hover lift for link cards */
 
 	/* Layout */
 	--side-w: 272px;
@@ -258,12 +263,95 @@ a {
 	outline-offset: 3px;
 }
 
-.tap {
-	transition: transform var(--dur-1) var(--press);
+/* ---------- Motion ---------- */
+
+/* Press feedback on everything you press. Inline text links only change colour. */
+.tap,
+button,
+summary,
+[role='button'],
+[role='tab'] {
+	transition:
+		transform var(--dur-1) var(--press),
+		background-color var(--dur-1) var(--press),
+		color var(--dur-1) var(--press),
+		box-shadow var(--dur-2) var(--press);
+	-webkit-tap-highlight-color: transparent;
+}
+.tap:active,
+button:not(:disabled):active,
+summary:active,
+[role='button']:active,
+[role='tab']:active {
+	transform: scale(0.97);
+}
+a {
+	transition: color var(--dur-1) var(--press);
 }
 
-.tap:active {
-	transform: scale(0.97);
+/* Scroll reveal (use:reveal from #lib/motion.ts): set only on elements below the fold. */
+[data-reveal] {
+	transition:
+		opacity var(--dur-3) var(--ease-out) var(--reveal-delay, 0ms),
+		transform var(--dur-3) var(--ease-out) var(--reveal-delay, 0ms);
+}
+[data-reveal='pending'] {
+	opacity: 0;
+	transform: translateY(14px);
+}
+
+/* Page transitions. The page (root snapshot) slides a short way and fades; the chrome is
+   named in its components and holds still. data-nav="back" reverses the slide. */
+@keyframes vt-out-forward {
+	to {
+		opacity: 0;
+		transform: translateX(-16px);
+	}
+}
+@keyframes vt-in-forward {
+	from {
+		opacity: 0;
+		transform: translateX(16px);
+	}
+}
+@keyframes vt-out-back {
+	to {
+		opacity: 0;
+		transform: translateX(16px);
+	}
+}
+@keyframes vt-in-back {
+	from {
+		opacity: 0;
+		transform: translateX(-16px);
+	}
+}
+::view-transition-old(root) {
+	animation: vt-out-forward calc(var(--dur-page) * 0.6) var(--ease-exit) both;
+}
+::view-transition-new(root) {
+	animation: vt-in-forward var(--dur-page) var(--ease-out) both;
+}
+:root[data-nav='back']::view-transition-old(root) {
+	animation-name: vt-out-back;
+}
+:root[data-nav='back']::view-transition-new(root) {
+	animation-name: vt-in-back;
+}
+/* Chrome holds still; indicators and shared elements morph. */
+::view-transition-group(sidebar),
+::view-transition-group(site-header),
+::view-transition-group(tabbar) {
+	animation: none;
+}
+::view-transition-group(*) {
+	animation-duration: var(--dur-page);
+	animation-timing-function: var(--ease-in-out);
+}
+::view-transition-group(tab-indicator),
+::view-transition-group(side-indicator) {
+	animation-duration: var(--dur-3);
+	animation-timing-function: var(--ease-spring);
 }
 
 .visually-hidden {
@@ -275,12 +363,23 @@ a {
 	white-space: nowrap;
 }
 
+/* Reduced motion: nothing moves. Page changes skip the transition in the root layout;
+   this also stops any that start (for example a browser-driven one). */
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,
 	*::after {
 		animation: none !important;
 		transition: none !important;
+	}
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
+	}
+	[data-reveal='pending'] {
+		opacity: 1;
+		transform: none;
 	}
 }
 
