@@ -1,0 +1,163 @@
+// Write side of the coordinator area. Every change goes to the Sheet as a contract
+// action (docs/sheet-contract.md) with `expected` where the contract has it; D1 is
+// only refreshed afterwards from the Sheet, never written directly.
+import { SLOT_KEYS, type Action, type SlotKey } from '#lib/rota-types.js';
+import { TRAINING_JOBS, cellKey, shown, type TrainingJob } from '#lib/admin-info.js';
+import { audit } from './db.js';
+import { callAction, type SheetEnv } from './sheet.js';
+
+export const EDIT_KINDS = ['slot', 'note', 'standby', 'learning', 'away', 'training'] as const;
+export type EditKind = (typeof EDIT_KINDS)[number];
+
+export interface EditDeps {
+	env: SheetEnv;
+	db: D1Database;
+	fetcher?: typeof fetch;
+	/** Pull the Sheet into D1 after a write, so the reloaded page shows it at once. */
+	refresh?: () => Promise<unknown>;
+}
+
+export type EditOutcome =
+	| { ok: true; key: string; value: string }
+	| {
+			ok: false;
+			status: number;
+			key: string;
+			/** The value the coordinator chose; the page keeps showing it. */
+			value: string;
+			message: string;
+			/** What the Sheet holds now, when it refused because someone else changed it. */
+			current?: string;
+	  };
+
+function asText(v: unknown): string | undefined {
+	if (v === undefined || v === null) return undefined;
+	if (Array.isArray(v)) return v.join(', ');
+	if (typeof v === 'object') return JSON.stringify(v);
+	return String(v);
+}
+
+function refusal(
+	reason: string,
+	current: string | undefined,
+	fallback: string | undefined,
+	kind: EditKind
+): string {
+	const now = kind === 'slot' ? shown(current ?? '') : current || 'blank';
+	switch (reason) {
+		case 'stale':
+			return `Someone changed this while you were choosing. It now says "${now}". Your choice is still showing: save it again to replace theirs, or use theirs.`;
+		case 'invalid':
+			return 'The Sheet does not allow that value here. Pick one from the list.';
+		case 'forbidden':
+			return fallback?.includes('fixture')
+				? 'No rota Sheet is connected here, so nothing can be saved.'
+				: 'The rota Sheet says you cannot change this. Only coordinators named in Setup can.';
+		case 'not_found':
+			return 'That row is no longer in the Sheet. The page now shows the latest copy.';
+		case 'locked':
+			return 'The Sheet is busy with another change. Please try again in a moment.';
+		default:
+			return 'Could not reach the rota Sheet, so nothing was changed. Please try again.';
+	}
+}
+
+const STATUS: Record<string, number> = {
+	stale: 409,
+	invalid: 400,
+	forbidden: 403,
+	not_found: 404
+};
+
+const MAX_TEXT = 500;
+
+const text = (f: FormData, k: string) => String(f.get(k) ?? '');
+
+/** Turn a submitted cell form into a contract action, or say what is wrong with it. */
+export function parseEdit(
+	kind: EditKind,
+	f: FormData,
+	by: string
+): { action: Action; key: string; value: string } | { error: string; key: string; value: string } {
+	const id = text(f, 'id');
+	const value = text(f, 'value');
+	const expected = f.has('expected') ? text(f, 'expected') : undefined;
+	const bad = (error: string, key: string) => ({ error, key, value });
+	if (value.length > MAX_TEXT) return bad('That is too long for one cell.', kind);
+
+	if (kind === 'training') {
+		const name = text(f, 'name');
+		const job = text(f, 'job');
+		const key = cellKey.training(name, job);
+		if (!name || !(TRAINING_JOBS as readonly string[]).includes(job)) {
+			return bad('That training cell is not one the Sheet has.', key);
+		}
+		return {
+			action: { action: 'setTraining', by, name, job: job as TrainingJob, value, expected },
+			key,
+			value
+		};
+	}
+
+	if (!id) return bad('That row is missing its date.', kind);
+	if (kind === 'slot') {
+		const slot = text(f, 'slot');
+		const key = cellKey.slot(id, slot);
+		if (!(SLOT_KEYS as readonly string[]).includes(slot)) {
+			return bad('That job is not one the Schedule has.', key);
+		}
+		return {
+			action: { action: 'setSlot', by, id, slot: slot as SlotKey, value, expected },
+			key,
+			value
+		};
+	}
+	if (kind === 'away') {
+		const person = text(f, 'person');
+		const key = cellKey.away(id, person);
+		if (!person) return bad('Pick a name first.', key);
+		const away = text(f, 'away') !== 'false';
+		return { action: { action: 'setAway', by, id, person, away }, key, value: String(away) };
+	}
+	const name = { note: 'setNote', standby: 'setStandby', learning: 'setLearning' } as const;
+	return {
+		action: { action: name[kind], by, id, value, expected },
+		key: cellKey[kind](id),
+		value
+	};
+}
+
+/** Parse, send to the Sheet, refresh D1 on success, and describe the result for the page. */
+export async function runEdit(
+	kind: EditKind,
+	form: FormData,
+	by: string,
+	deps: EditDeps
+): Promise<EditOutcome> {
+	const parsed = parseEdit(kind, form, by);
+	if ('error' in parsed) {
+		return { ok: false, status: 400, key: parsed.key, value: parsed.value, message: parsed.error };
+	}
+	const { action, key, value } = parsed;
+	const res = await callAction(deps.env, action, deps.fetcher);
+	if (res.ok) {
+		await audit(deps.db, by, action.action, { key, value });
+		try {
+			await deps.refresh?.();
+		} catch (e) {
+			// The Sheet's own "changed" ping will bring D1 up to date shortly anyway.
+			console.error('[admin] refresh after write failed', (e as Error).message);
+		}
+		return { ok: true, key, value };
+	}
+	const current = asText(res.current);
+	await audit(deps.db, by, `${action.action}:refused`, { key, value, reason: res.reason });
+	return {
+		ok: false,
+		status: STATUS[res.reason] ?? 503,
+		key,
+		value,
+		message: refusal(res.reason, current, res.message, kind),
+		current
+	};
+}
