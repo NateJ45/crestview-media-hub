@@ -124,9 +124,11 @@
 															<button
 																class="adm-btn tap"
 																aria-label="{p} is away {day}. Remove"
-																disabled={!!edits.pending[k]}
+																disabled={!!edits.pending[k] || !!edits.saved[k]}
 															>
-																{p}<span aria-hidden="true">, remove</span>
+																{p}<span aria-hidden="true">
+																	{edits.saved[k] ? ', removed, updating' : ', remove'}
+																</span>
 															</button>
 														</form>
 														{#if edits.problems[k]}<p class="adm-problem" role="alert">
@@ -157,6 +159,9 @@
 												</select>
 												<button class="adm-btn tap" disabled={!!edits.pending[addKey]}>Add</button>
 											</form>
+											{#if edits.saved[addKey]}<p class="adm-saved" role="status">
+													Saved. It shows here in a few seconds.
+												</p>{/if}
 											{#if edits.problems[addKey]}<p class="adm-problem" role="alert">
 													{edits.problems[addKey].message}
 												</p>{/if}

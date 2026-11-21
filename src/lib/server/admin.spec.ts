@@ -420,6 +420,24 @@ describe('CellEdits (page state)', () => {
 		expect(e.value(k, 'Pat')).toBe('Pat');
 	});
 
+	it('after a save the new value shows until the rota copy catches up, then the copy wins', () => {
+		const e = new CellEdits();
+		e.focus(k, 'Jordan');
+		e.choose(k, 'Pat');
+		e.settle(k, { type: 'success', data: { ok: true, value: 'Pat' } });
+		// The reload right after the save still has the old copy.
+		expect(e.value(k, 'Jordan')).toBe('Pat');
+		// Focusing again starts from what is on screen, so `expected` matches the Sheet.
+		e.focus(k, 'Jordan');
+		expect(e.expected(k, 'Jordan')).toBe('Pat');
+		e.blur(k);
+		// The copy catches up, or someone changes it again: show the copy.
+		expect(e.value(k, 'Pat')).toBe('Pat');
+		expect(e.value(k, 'Morgan')).toBe('Morgan');
+		// Never forever: after two minutes the copy wins even if it never moved.
+		expect(e.value(k, 'Jordan', Date.now() + 121_000)).toBe('Jordan');
+	});
+
 	it('an error without a message still says something useful', () => {
 		const e = new CellEdits();
 		e.settle(k, { type: 'error' });

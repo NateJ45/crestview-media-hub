@@ -13,7 +13,7 @@ export interface EditDeps {
 	env: SheetEnv;
 	db: D1Database;
 	fetcher?: typeof fetch;
-	/** Pull the Sheet into D1 after a write, so the reloaded page shows it at once. */
+	/** Ask for a fresh copy of the Sheet after a write (queued in the realtime room). */
 	refresh?: () => Promise<unknown>;
 }
 
@@ -127,7 +127,7 @@ export function parseEdit(
 	};
 }
 
-/** Parse, send to the Sheet, refresh D1 on success, and describe the result for the page. */
+/** Parse, send to the Sheet, ask for a fresh copy on success, and describe the result. */
 export async function runEdit(
 	kind: EditKind,
 	form: FormData,
