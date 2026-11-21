@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import GuideCard from '#lib/components/public/GuideCard.svelte';
 	import JoinPrompt from '#lib/components/public/JoinPrompt.svelte';
@@ -20,13 +21,10 @@
 	const general = guidesFor('general');
 </script>
 
-<svelte:head>
-	<title>Learn the jobs · Crestview Media Team</title>
-	<meta
-		name="description"
-		content="Free videos and courses for sound, slides, camera and the live stream. Watch one before you try a Sunday."
-	/>
-</svelte:head>
+<Seo
+	title="Learn the jobs"
+	description="Free videos and courses for sound, slides, camera and the live stream. Watch one before you try a Sunday."
+/>
 
 <div class="page-wrap">
 	<PageHeader

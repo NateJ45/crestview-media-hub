@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, Card, Field, PageHeader } from '#lib/components/ui/index.js';
@@ -37,7 +38,7 @@
 	];
 </script>
 
-<svelte:head><title>Sign in · Crestview Media Team</title></svelte:head>
+<Seo title="Sign in" noindex />
 
 <div class="page-wrap">
 	<PageHeader title="Sign in" lede="For people on the Media Team rota. No password to remember." />

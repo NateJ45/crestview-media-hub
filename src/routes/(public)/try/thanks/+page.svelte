@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import JoinFormLink from '#lib/components/public/JoinFormLink.svelte';
 	import { Button } from '#lib/components/ui/index.js';
@@ -7,10 +8,7 @@
 	const who = coordinatorList();
 </script>
 
-<svelte:head>
-	<title>Thank you · Crestview Media Team</title>
-	<meta name="robots" content="noindex" />
-</svelte:head>
+<Seo title="Thank you" noindex />
 
 <div class="page-wrap">
 	<section class="done" aria-labelledby="thanks-h">

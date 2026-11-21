@@ -69,6 +69,10 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Check UI changes at 320px wide (no horizontal scroll) and in dark mode.
 - No em-dashes in user-facing copy.
 
+## Address
+
+- One setting, `PUBLIC_ORIGIN` (wrangler `vars`, plus `EXTRA_ORIGINS`, `REALTIME_URL`), via `src/lib/server/origin.ts`. Never hard-code the `workers.dev` address in code; move steps are in `docs/DOMAIN.md`. Page titles and share tags go through `Seo.svelte`.
+
 ## Rota sync (built 2026-11-21)
 
 - Contract: `docs/sheet-contract.md` (copy in `AV Rota/SHEET-CONTRACT.md`;

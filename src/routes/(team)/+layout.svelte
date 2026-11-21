@@ -8,11 +8,16 @@
 
 	let { data, children }: LayoutProps = $props();
 
-	const live = new LiveRota();
+	// The address never changes while the app is open, so the first value is enough.
+	// svelte-ignore state_referenced_locally
+	const live = new LiveRota({ url: data.realtimeUrl });
 	$effect(() => {
 		live.version = data.version;
 	});
 	onMount(() => live.start());
 </script>
+
+<!-- Signed-in pages never go in search results. -->
+<svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
 <AppShell area="team" who={{ rota: data.rota, role: data.role }}>{@render children()}</AppShell>

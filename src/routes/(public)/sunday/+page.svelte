@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import JoinPrompt from '#lib/components/public/JoinPrompt.svelte';
@@ -21,7 +22,10 @@
 	const toneOf = (name: string) => (name === 'Traditional' ? 'svcT' : 'svcC');
 </script>
 
-<svelte:head><title>How a Sunday comes together · Crestview Media Team</title></svelte:head>
+<Seo
+	title="How a Sunday comes together"
+	description="Follow a Sunday from setup to the last song: who does what, and when."
+/>
 
 <div class="page-wrap">
 	<PageHeader

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
 	import { Badge, Button, Card, PageHeader } from '#lib/components/ui/index.js';
@@ -31,7 +32,10 @@
 	const isForm = (href: string) => href === joinFormUrl || href === tryHref;
 </script>
 
-<svelte:head><title>Get involved · Crestview Media Team</title></svelte:head>
+<Seo
+	title="Get involved"
+	description="Four jobs, no experience needed. See what each one involves, then try a Sunday beside someone who knows it."
+/>
 
 <div class="page-wrap">
 	<PageHeader

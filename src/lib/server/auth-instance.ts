@@ -1,10 +1,13 @@
-// The live Better Auth instance for this Worker: one per origin (the workers.dev host,
-// a preview URL or localhost), because passkeys are bound to the host name.
+// The live Better Auth instance for this Worker: one per request origin (the public address,
+// a preview URL or localhost), because passkeys and sign-in links are bound to the host name.
+// The request's own origin stays trusted as it always was; PUBLIC_ORIGIN and EXTRA_ORIGINS
+// (src/lib/server/origin.ts) are trusted as well, so the old and new address both sign in.
 import { env, waitUntil } from 'cloudflare:workers';
 import { dev } from '$app/env';
 import { getRequestEvent } from '$app/server';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { buildAuth, type Auth } from './auth.js';
+import { allowedOrigins } from './origin.js';
 import { callAction, isFake } from './sheet.js';
 
 const cache = new Map<string, Auth>();
@@ -31,6 +34,7 @@ export function getAuth(origin: string): Auth {
 			rotaDb: env.DB,
 			secret: env.BETTER_AUTH_SECRET || 'dev-only-secret-not-for-production-use-000',
 			origin,
+			otherOrigins: allowedOrigins(env),
 			send: sendLink,
 			background: waitUntil,
 			cookiePlugin: sveltekitCookies(getRequestEvent)
