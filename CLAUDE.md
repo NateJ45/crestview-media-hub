@@ -61,6 +61,8 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - **Photos**: only ones Jess has approved with releases in hand go in `static/photos` (web copies, 1200 and 2400 px, never originals or anything over a few MB) and `src/lib/content/photos.ts`. The job photos show worship, not the booth: never caption them as the team at work. Lazy loading does not fire inside the get-involved accordion, so photos there use `loading="eager"`.
 - **Colour carries meaning, always beside a label**: job colours and service
   colours come from the tokens in `src/app.css`; never hard-code new hues.
+  Red and green are status only (`StatusLamp`: Live, Next), driven by the clock in
+  `src/lib/service-status.ts`; jobs keep to teal, blue, violet and plum.
 - **Imports** use the `#lib/...` alias (SvelteKit 3 dropped `$lib`); a `.ts`
   module is imported as `#lib/.../name.js`.
 - After `wrangler.jsonc` changes, delete `.svelte-kit`, run `npm run gen` and

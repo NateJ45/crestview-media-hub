@@ -17,3 +17,4 @@ export { default as AreaChart } from './AreaChart.svelte';
 export { default as Meter } from './Meter.svelte';
 export { default as KpiStrip } from './KpiStrip.svelte';
 export { default as StatusMark } from './StatusMark.svelte';
+export { default as StatusLamp } from './StatusLamp.svelte';
