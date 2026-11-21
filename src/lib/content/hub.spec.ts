@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jobs, navItems, news, streamedService, sundayCalendar, thisSunday } from './hub';
+import { jobs, navItems, news, streamedService, sundayCalendar, thisSunday, verse } from './hub';
 
 describe('hub content', () => {
 	it('lists the four jobs once each', () => {
@@ -32,6 +32,11 @@ describe('hub content', () => {
 		expect(ics).toContain('DTSTART;TZID=America/New_York:20261129T090000');
 		expect(ics).toContain('DTEND;TZID=America/New_York:20261129T120000');
 		expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
+	});
+
+	it('quotes the verse with its translation and copyright notice', () => {
+		expect(verse.reference).toMatch(/NRSV|NIV/);
+		expect(verse.notice).toMatch(/Used by permission/);
 	});
 
 	it('keeps nav labels short enough for a four-column phone bar', () => {

@@ -33,9 +33,14 @@ export const thisSunday = {
 	sermonPassage: null as string | null
 };
 
+// Translation: NRSV (Nathan, 2026-11-21; NIV is the alternative). The NRSV may be
+// quoted up to 500 verses without asking, as long as this notice appears with
+// the quotation. Keep the notice if the verse source changes.
 export const verse = {
-	text: 'This is the day which the LORD hath made; we will rejoice and be glad in it.',
-	reference: 'Psalm 118:24, King James Version'
+	text: 'This is the day that the LORD has made; let us rejoice and be glad in it.',
+	reference: 'Psalm 118:24, NRSV',
+	notice:
+		'Scripture quotations are from the New Revised Standard Version Bible, copyright © 1989 National Council of the Churches of Christ in the United States of America. Used by permission. All rights reserved worldwide.'
 };
 
 export type NewsItem = {

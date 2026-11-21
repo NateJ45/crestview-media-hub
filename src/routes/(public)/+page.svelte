@@ -72,6 +72,7 @@
 			<p>{verse.text}</p>
 			<footer>{verse.reference}</footer>
 		</blockquote>
+		<p class="notice">{verse.notice}</p>
 	</section>
 
 	<section class="card news" aria-labelledby="up-h">
@@ -298,6 +299,13 @@
 		line-height: 1.45;
 		font-weight: 500;
 		text-wrap: pretty;
+	}
+	.notice {
+		font-size: 14px;
+		line-height: 1.45;
+		color: var(--ink3);
+		padding-top: 10px;
+		border-top: 1px solid var(--ln);
 	}
 	blockquote footer {
 		font-size: 16px;
