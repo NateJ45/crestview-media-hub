@@ -234,7 +234,7 @@
 					<Card pad="flush" label="Brush up before Sunday">
 						<div class="side-head">
 							<h2 class="h2">Brush up before Sunday</h2>
-							<p class="quiet">Short, free training from Churchfront.</p>
+							<p class="quiet">Short, free videos and courses for your job.</p>
 						</div>
 						<ul class="ui-list">
 							{#each brush as b (b.role)}
