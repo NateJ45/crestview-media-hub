@@ -88,7 +88,9 @@
 	--dur-1: 120ms; /* press, colour */
 	--dur-2: 200ms; /* hover lift, nav indicator, small reveals */
 	--dur-3: 280ms; /* sheets, section reveals, progress */
-	--dur-page: 260ms; /* page transitions */
+	--dur-page-out: 100ms; /* page change: the old page leaves first... */
+	--dur-page-in: 180ms; /* ...then the new one arrives */
+	--dur-page: 280ms; /* the whole page change (shared elements morph across it) */
 	--ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* things arriving */
 	--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); /* things moving across */
 	--ease-exit: cubic-bezier(0.4, 0, 1, 1); /* things leaving */
@@ -101,6 +103,11 @@
 	/* Full bleed (2026-11-21): no max width, one small even gutter at every width. */
 	--gutter: clamp(16px, 1.25vw, 24px);
 	--frame: 10px; /* gap between chrome and the page panel from 1024px */
+	/* Public pages (top bar, no sidebar): reading content keeps to this width in the
+	   middle of the screen; heroes and bands run edge to edge. */
+	--top-h: 76px;
+	--public-max: 1320px;
+	--public-pad: clamp(16px, 4vw, 56px);
 
 	/* Job and service colours (meaning, always beside a label) */
 	--sound: #0b6e5a;
@@ -300,37 +307,58 @@ a {
 	transform: translateY(14px);
 }
 
-/* Page transitions. The page (root snapshot) slides a short way and fades; the chrome is
-   named in its components and holds still. data-nav="back" reverses the slide. */
+/* Page transitions. The old page fades out first and the new one comes in after it, so
+   the two are never on screen together (no ghosting). The chrome is named in its
+   components and holds still. data-nav="back" reverses the short slide. While the old
+   page is gone the page surface shows, not the navy behind it. */
+::view-transition {
+	background: var(--bg);
+}
+@media (min-width: 1024px) {
+	/* Signed-in areas: keep the navy frame around the panel while the page changes. */
+	:root:has(.app.team)::view-transition {
+		background:
+			linear-gradient(var(--bg), var(--bg)) var(--side-w) var(--frame) /
+				calc(100% - var(--side-w) - var(--frame)) calc(100% - 2 * var(--frame)) no-repeat,
+			var(--chrome);
+	}
+}
 @keyframes vt-out-forward {
 	to {
 		opacity: 0;
-		transform: translateX(-16px);
+		transform: translateX(-8px);
 	}
 }
 @keyframes vt-in-forward {
 	from {
 		opacity: 0;
-		transform: translateX(16px);
+		transform: translateX(12px);
 	}
 }
 @keyframes vt-out-back {
 	to {
 		opacity: 0;
-		transform: translateX(16px);
+		transform: translateX(8px);
 	}
 }
 @keyframes vt-in-back {
 	from {
 		opacity: 0;
-		transform: translateX(-16px);
+		transform: translateX(-12px);
 	}
 }
+::view-transition-image-pair(root) {
+	isolation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+	mix-blend-mode: normal;
+}
 ::view-transition-old(root) {
-	animation: vt-out-forward calc(var(--dur-page) * 0.6) var(--ease-exit) both;
+	animation: vt-out-forward var(--dur-page-out) var(--ease-exit) both;
 }
 ::view-transition-new(root) {
-	animation: vt-in-forward var(--dur-page) var(--ease-out) both;
+	animation: vt-in-forward var(--dur-page-in) var(--ease-out) var(--dur-page-out) both;
 }
 :root[data-nav='back']::view-transition-old(root) {
 	animation-name: vt-out-back;
@@ -340,6 +368,7 @@ a {
 }
 /* Chrome holds still; indicators and shared elements morph. */
 ::view-transition-group(sidebar),
+::view-transition-group(topnav),
 ::view-transition-group(site-header),
 ::view-transition-group(tabbar) {
 	animation: none;
@@ -349,6 +378,7 @@ a {
 	animation-timing-function: var(--ease-in-out);
 }
 ::view-transition-group(tab-indicator),
+::view-transition-group(top-indicator),
 ::view-transition-group(side-indicator) {
 	animation-duration: var(--dur-3);
 	animation-timing-function: var(--ease-spring);

@@ -91,7 +91,7 @@ describe('learn guides', () => {
 describe('joining, on every public page', () => {
 	it('answers what it is, the time it asks and how to start', () => {
 		expect(joinFacts.map((f) => f.label)).toEqual(['What it is', 'Time it asks', 'How to start']);
-		expect(tryHref).toBe('/get-involved#step-2');
+		expect(tryHref).toBe('/try');
 	});
 
 	it('gives every job a time line and an icon', () => {

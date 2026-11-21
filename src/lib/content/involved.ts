@@ -1,10 +1,11 @@
 // "Get involved": five steps from small to big. A step with no link yet tells
 // people who to find on a Sunday instead (coordinators' first names only).
 
+import { JOIN_FORM_URL } from '../team';
 import { photos, type Photo } from './photos';
 
-export const joinFormUrl =
-	'https://docs.google.com/forms/d/e/1FAIpQLScMHiyVu-OyNbys5sxDsAswj_ACEikxiqMwUmmteliNpeOBrA/viewform';
+/** The join form's one home is JOIN_FORM_URL in team.ts. */
+export const joinFormUrl = JOIN_FORM_URL;
 
 export const coordinators = ['Nathan', 'Josh', 'Jess'];
 
@@ -24,21 +25,21 @@ export const involvedSteps: InvolvedStep[] = [
 		photo: photos.visitor,
 		text: 'Sit with the team for one service and see how it all fits together. No job and no pressure: just come and watch.',
 		meta: 'One service, any Sunday you like',
-		link: null
+		link: { href: '/try', label: 'Ask to watch a Sunday' }
 	},
 	{
 		title: 'Try one job with someone beside you',
 		photoLabel: 'Photo: two people at the sound desk',
 		text: 'Pick Sound, ProPresenter, Stream or Camera and do it for real, with someone who knows it sitting right next to you.',
 		meta: 'One Sunday, then you decide',
-		link: { href: '/jobs', label: 'Choose a job to try' }
+		link: { href: '/try', label: 'Try a Sunday' }
 	},
 	{
 		title: 'Join the rota',
 		photoLabel: 'Photo: the team after a service',
-		text: 'Serve a few Sundays a quarter. You tell us the days you’re away, and an email reminds you before each of your Sundays.',
+		text: 'Serve a few Sundays a quarter. You tell us the days you’re away, and an email reminds you before each of your Sundays. The join form takes about 3 minutes and adds you to the rota.',
 		meta: 'A few Sundays a quarter, your choice',
-		link: { href: joinFormUrl, label: 'Join the team' }
+		link: { href: joinFormUrl, label: 'Fill in the join form' }
 	},
 	{
 		title: 'Help with a one-off',
@@ -84,5 +85,5 @@ export const joinFacts: { label: string; text: string }[] = [
 	}
 ];
 
-/** Where "Try a Sunday" goes: the shadowing step on the get involved page. */
-export const tryHref = '/get-involved#step-2';
+/** Where "Try a Sunday" goes: the sign-up form (three fields, stored for the coordinators). */
+export const tryHref = '/try';

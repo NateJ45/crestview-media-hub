@@ -39,7 +39,13 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
   templates, do and don't). Read it before any UI work. Build pages from
   `src/lib/components/ui/` (`PageHeader`, `Card`, `Button`, `Field`...) and the
   tokens in `src/app.css`; change DESIGN.md in the same commit.
-- **Dashboard feel, edge to edge** (Nathan, 2026-11-21, benchmark Monarch
+- **Public pages are a site, not a dashboard** (Nathan, 2026-11-21, after the
+  fresh-eyes review): from 1024px a navy top bar (`TopNav`), a full-bleed hero,
+  reading content centred at `--public-max`, a footer. No sidebar there. One
+  lead element per screen, cards of different weight. Signed-in people see
+  "My Sundays" in the bar.
+- **Dashboard feel, edge to edge, in the signed-in areas** (`/my`, `/admin`;
+  Nathan, 2026-11-21, benchmark Monarch
   Money): from 1024px a navy sidebar and the page as an inset rounded panel
   whose cards fill the whole width with one `--gutter` (16 to 24px); no max
   width, no centring. Dashboards use the 12-column `.dash` grid of headed
@@ -49,6 +55,8 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - **Two audiences** (Nathan, 2026-11-21): today's 60 to 80 team and the 20 to
   40 year olds we are recruiting. Big and clear for the first is what makes it
   feel premium to the second.
+- **No placeholders live**: a slot with no approved photo gets `PhotoPlaceholder`'s drawn panel (job colour, icon, no text). Never "photo to come" wording.
+- **Sign-up form** (`/try`, `TryForm`): stores an enquiry in D1 (`enquiries`), limited per sender and per day, with a trap field. It emails nobody; coordinators read it on `/admin`. Never put real enquiries in fixtures or tests.
 - **Photos**: only ones Jess has approved with releases in hand go in `static/photos` (web copies, 1200 and 2400 px, never originals or anything over a few MB) and `src/lib/content/photos.ts`. The job photos show worship, not the booth: never caption them as the team at work. Lazy loading does not fire inside the get-involved accordion, so photos there use `loading="eager"`.
 - **Colour carries meaning, always beside a label**: job colours and service
   colours come from the tokens in `src/app.css`; never hard-code new hues.
@@ -92,7 +100,8 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; README has the routes). Still to do:
 
-- Photos for the camera, team and gear slots (labelled placeholders now).
+- Photos for the camera, team and gear slots (drawn panels stand in for now).
+- Nobody is told when someone fills in `/try`: the enquiry waits on `/admin` until Nathan decides on notifications.
 - The public "This Sunday" card reads the next Sunday from D1 (`src/lib/server/public-sunday.ts`, root `+layout.server.ts`; times from Setup and the swap date). `thisSunday` in `hub.ts` is only the fallback when the mirror is empty.
 - Phones reach `/admin` from My Sundays, "Open the coordinator area"; the tab bar has no Admin tab.
 - Not yet run live on purpose (they email the coordinators): "I can't make it" and "Mark away". The first real use proves them.

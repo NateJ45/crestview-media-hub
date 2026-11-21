@@ -5,7 +5,11 @@ import { todayIso } from '#lib/server/db.js';
 import { loadPublicSunday } from '#lib/server/public-sunday.js';
 import type { LayoutServerLoad } from './$types';
 
-export const load: LayoutServerLoad = async ({ depends }) => {
+export const load: LayoutServerLoad = async ({ depends, locals }) => {
 	depends('rota:data');
-	return { sunday: await loadPublicSunday(env.DB, todayIso()) };
+	return {
+		sunday: await loadPublicSunday(env.DB, todayIso()),
+		/** Someone on the team is signed in: public pages show their way back to /my. */
+		signedIn: Boolean(locals.user && locals.rota)
+	};
 };

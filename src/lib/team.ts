@@ -47,6 +47,14 @@ export const ROOMS: Record<ServiceName, string> = {
 	Contemporary: 'Middle Sanctuary'
 };
 
+/**
+ * The church's "Crestview Media: Join the team" form (AV Rota join.gs): the real joining
+ * step. One answer adds the person to the Roster and emails the coordinators, so the hub
+ * only ever links to it. Never submit it from code or as a test.
+ */
+export const JOIN_FORM_URL =
+	'https://docs.google.com/forms/d/e/1FAIpQLScMHiyVu-OyNbys5sxDsAswj_ACEikxiqMwUmmteliNpeOBrA/viewform';
+
 /** The church's public "something went wrong on Sunday" form (AV Rota problems.gs). */
 export const PROBLEM_FORM_URL =
 	'https://docs.google.com/forms/d/e/1FAIpQLSda2oKkBsMDFUuNm9OzpBrVrB6YPiQ7b1I4AqiuDGnl6ub9wg/viewform';

@@ -75,7 +75,7 @@
 					style:view-transition-name={i === tab ? vtName('job', j.key) : undefined}
 				>
 					<PhotoPlaceholder
-						label={j.photoLabel}
+						icon={jobIcon[j.key]}
 						tone={j.key}
 						photo={j.photo}
 						sizes="(min-width: 1024px) 55vw, 100vw"
@@ -124,7 +124,9 @@
 							</div>
 						</dl>
 						<div class="p-act">
-							<Button href={tryHref} size="lg" iconEnd="arrow-right" full>{j.cta}</Button>
+							<Button href="{tryHref}?job={j.key}" size="lg" iconEnd="arrow-right" full>
+								{j.cta}
+							</Button>
 						</div>
 					</Card>
 				</div>
