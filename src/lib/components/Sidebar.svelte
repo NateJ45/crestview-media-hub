@@ -99,7 +99,7 @@
 							>
 								{#if isCurrent('/admin')}<span class="mark" aria-hidden="true"></span>{/if}<Icon
 									name="jobs"
-								/>Admin
+								/>Coordinators
 							</a>
 						</li>
 					{/if}

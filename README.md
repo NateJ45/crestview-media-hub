@@ -96,7 +96,7 @@ It needs a `.dev.vars` with `SHEET_SECRET`, `NOTIFY_SECRET` and `BETTER_AUTH_SEC
 
 ## Coordinator area (`/admin`)
 
-Coordinators and admins only (the `(admin)` layout guard, and every form action checks the role again in `src/lib/server/admin-route.ts`). The sidebar shows an "Admin" link to them. Every page follows the Sheet live (`LiveRota` in the admin layout).
+Coordinators and admins only (the `(admin)` layout guard, and every form action checks the role again in `src/lib/server/admin-route.ts`). The sidebar shows them a "Coordinators" link. Every page follows the Sheet live (`LiveRota` in the admin layout).
 
 | Route               | What it shows                                                                      | Writes (contract action)                                     |
 | ------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------ |

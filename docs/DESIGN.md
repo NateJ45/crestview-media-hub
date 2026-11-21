@@ -111,7 +111,9 @@ Line height 1.5 for body, 1.15 to 1.3 for headings. Tabular numerals everywhere.
 ## Frame
 
 `AppShell` wraps every area (`area="hub"` public, `area="team"` with `who` for the team
-area; the admin layout uses the hub shell plus `AdminNav`).
+area and the coordinator area, which adds `AdminNav`; signed-in people keep their own
+links and Sign out everywhere they work). The coordinator area is called "Coordinators" in
+the sidebar, the same as its page title.
 
 - **From 1024px:** navy `Sidebar` (272px, sticky) with brand, grouped links (sentence-case
   group names), an active item marked by a lighter fill plus a sky bar on the left, and a
@@ -202,7 +204,9 @@ width over `--dur-3`.
 - `Sheet` (in `ui/`): a native dialog that slides up as a bottom sheet on phones (drag the
   handle down to close; the Close button and Esc always work) and rises as a centred
   dialog from 1024px, over a fading backdrop. Use it for short tasks that keep context (I
-  can't make it, mark away, edit a cell), not whole pages.
+  can't make it, mark away), not whole pages. Schedule cells on phones stay inline 48px
+  selects in each Sunday's card (decided in the 2026-11-21 review: one tap to the native
+  picker beats opening a sheet to reach the same picker).
 - Taps never show the grey highlight box; press feedback replaces it.
 
 ## Components (`src/lib/components/ui/`)
@@ -236,9 +240,13 @@ Other shared pieces: `Icon` (inline stroke icons, decorative, a label always bes
 Public pages only (`src/lib/components/public/`): `JoinPrompt` (`title?`, `lede?`, `primary?`)
 ends every public page with what it is, the time it asks, how to start and one "Try a Sunday"
 button (pass `primary={false}` when the page's own primary sits in the same view);
-`GuideCard` (`guide`, `showJobs?`) is one free guide as a link-out card. Side columns on
-public pages start at 1280px, not 1024px: with the sidebar, a 1024px panel is too narrow
-for a 2:1 split.
+`GuideCard` (`guide`, `showJobs?`) is one free guide as a link-out card.
+
+`.grid-main` side columns start at 1280px on every page, not 1024px: with the sidebar, a
+1024px panel leaves a side column about 220px wide. `ListRow` wraps its trailing control
+under the text whenever the row itself is narrower than 26rem (a container query), so a
+side column behaves like a phone. One wording per action across the app: "I can't make it"
+wherever it appears, never a shorter variant.
 
 ## Page templates
 

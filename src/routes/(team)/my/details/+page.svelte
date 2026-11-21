@@ -16,7 +16,7 @@
 		Sheet
 	} from '#lib/components/ui/index.js';
 	import { rise } from '#lib/motion.js';
-	import { longDate } from '#lib/team.js';
+	import { dayDate, longDate } from '#lib/team.js';
 	import DateTile from '../DateTile.svelte';
 	import type { PageProps } from './$types';
 
@@ -237,8 +237,8 @@
 				<div class="side-head">
 					<h2 class="h2">Sundays I'm away</h2>
 					<p class="quiet">
-						Mark the days you can't serve. On a day you already have a job, use "Can't go" so the
-						coordinators find cover.
+						Mark the days you can't serve. On a day you already have a job, use "I can't make it" so
+						the coordinators find cover.
 					</p>
 				</div>
 				{#if awayMsg}<div class="msg">{@render note(awayMsg)}</div>{/if}
@@ -246,7 +246,7 @@
 					<ul class="ui-list">
 						{#each awayRows as a (a.id)}
 							<ListRow
-								title={longDate(a.date)}
+								title={dayDate(a.date)}
 								meta={a.note || (a.jobs ? `You're on ${a.jobs}` : a.away ? "You're away" : 'Free')}
 							>
 								{#snippet leading()}<DateTile date={a.date} />{/snippet}
@@ -257,7 +257,7 @@
 											href="/my/cant-make-it?id={encodeURIComponent(a.id)}"
 											aria-label="I can't make it on {longDate(a.date)}"
 										>
-											Can't go
+											I can't make it
 										</Button>
 									{:else}
 										<form method="POST" action="?/away" use:enhance={awayEnhance(a, !a.away)}>

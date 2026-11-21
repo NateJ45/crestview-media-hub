@@ -20,6 +20,8 @@ export type Guide = {
 	jobs: GuideJob[];
 	/** What you get from it, in our own words. */
 	blurb: string;
+	/** About our own gear (the X32 desk): listed first after the start-here video. */
+	ours?: boolean;
 };
 
 const yt = (id: string) => `https://www.youtube.com/watch?v=${id}`;
@@ -86,7 +88,8 @@ export const guides: Guide[] = [
 		account: false,
 		level: 'next',
 		jobs: ['sound'],
-		blurb: 'A walk round the X32, the same desk we use, made with church volunteers in mind.'
+		blurb: 'A walk round the X32, the same desk we use, made with church volunteers in mind.',
+		ours: true
 	},
 	{
 		title: 'Audio 101: the basics of sound and mixing',
@@ -214,7 +217,7 @@ export const guides: Guide[] = [
 
 /** Guides for one job (or the general ones), start-here first, shortest first. */
 export function guidesFor(job: GuideJob, list: Guide[] = guides): Guide[] {
-	const rank = (g: Guide) => (g.level === 'start' ? 0 : 1);
+	const rank = (g: Guide) => (g.level === 'start' ? 0 : g.ours ? 1 : 2);
 	return list
 		.filter((g) => g.jobs.includes(job))
 		.sort((a, b) => rank(a) - rank(b) || (a.minutes ?? 999) - (b.minutes ?? 999));

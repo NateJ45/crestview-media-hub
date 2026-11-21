@@ -105,13 +105,26 @@
 		color: var(--ink3);
 		display: flex;
 	}
-	@media (max-width: 479px) {
+	/* The row's own width decides, so a narrow side column wraps the same as a phone. */
+	li {
+		container-type: inline-size;
+	}
+	@container (max-width: 26rem) {
 		.row:has(.trail) {
 			flex-wrap: wrap;
 		}
 		.row:has(.trail) .trail {
-			width: 100%;
+			flex-basis: 100%;
 			justify-content: flex-start;
+		}
+		/* With a leading tile, the control lines up under the text, not under the tile. */
+		.row:has(.lead):has(.trail):not(:has(.chev)) {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			row-gap: var(--s-2);
+		}
+		.row:has(.lead):has(.trail):not(:has(.chev)) .trail {
+			grid-column: 2;
 		}
 	}
 </style>
