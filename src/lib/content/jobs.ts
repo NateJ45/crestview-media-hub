@@ -81,3 +81,25 @@ export function nextTab(current: number, key: string, count: number): number | n
 			return null;
 	}
 }
+
+/** The time a job asks, in one line, for the job cards. */
+export const jobTime: Record<JobKey, string> = {
+	sound: 'One service, arriving early for the sound check',
+	pp: 'One service, plus a little time in the week for slides',
+	stream: 'The 11:00 service, ready from 10:45',
+	cam: 'The 11:00 service, ready from 10:45'
+};
+
+/** An icon for each job (decorative; the job name always sits beside it). */
+export const jobIcon: Record<JobKey, 'mic' | 'slides' | 'live' | 'video'> = {
+	sound: 'mic',
+	pp: 'slides',
+	stream: 'live',
+	cam: 'video'
+};
+
+/** Which job tab a link like /jobs#tab-stream opens, or null for no or unknown hash. */
+export function tabFromHash(hash: string, keys: string[]): number | null {
+	const i = keys.indexOf(hash.replace(/^#(tab-)?/, ''));
+	return i === -1 ? null : i;
+}

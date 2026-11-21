@@ -1,128 +1,184 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import PageIntro from '#lib/components/PageIntro.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
-	import PillLink from '#lib/components/PillLink.svelte';
-	import { coordinatorList, involvedSteps, toggleOpen } from '#lib/content/involved.js';
+	import { Badge, Button, Card, PageHeader } from '#lib/components/ui/index.js';
+	import {
+		coordinatorList,
+		involvedSteps,
+		joinFacts,
+		joinFormUrl,
+		toggleOpen
+	} from '#lib/content/involved.js';
 
 	let open = $state(0);
 	const who = coordinatorList();
 
-	// A link to #step-2 (from the jobs page) opens that row instead of the first.
+	// A link to #step-2 (from the jobs page and every "Try a Sunday") opens that row.
 	$effect(() => {
-		const n = Number(/^#step-(\d+)$/.exec(location.hash)?.[1]);
-		if (n >= 1 && n <= involvedSteps.length) open = n - 1;
+		const pick = () => {
+			const n = Number(/^#step-(\d+)$/.exec(location.hash)?.[1]);
+			if (n >= 1 && n <= involvedSteps.length) open = n - 1;
+		};
+		pick();
+		addEventListener('hashchange', pick);
+		return () => removeEventListener('hashchange', pick);
 	});
+	const shown = $derived(involvedSteps[open === -1 ? 0 : open]);
 </script>
 
 <svelte:head><title>Get involved · Crestview Media Team</title></svelte:head>
 
-<PageIntro title="Get involved" lede="From small to big. Every step is a fine place to stop." />
+<div class="page-wrap">
+	<PageHeader
+		title="Get involved"
+		lede="From small to big. Every step is a fine place to stop, and nobody signs you up for more than you want."
+	>
+		{#snippet meta()}
+			<Badge tone="ok">No experience needed</Badge>
+			<Badge>A few Sundays a quarter, your choice</Badge>
+		{/snippet}
+	</PageHeader>
 
-<div class="page-wrap main">
-	<div class="col">
-		<div class="list">
-			{#each involvedSteps as step, i (step.title)}
-				{@const on = i === open}
-				<div class="row" class:on class:last={i === involvedSteps.length - 1}>
-					<h2>
-						<button
-							type="button"
-							class="head"
-							id="step-{i + 1}"
-							aria-expanded={on}
-							aria-controls="step-{i + 1}-panel"
-							onclick={() => (open = toggleOpen(open, i))}
-						>
-							<span class="num" aria-hidden="true">{i + 1}</span>
-							<span class="ttl">{step.title}</span>
-							<span class="arrows" aria-hidden="true">
-								<span class="arrow up"><Icon name="arrow-up" stroke={2.2} /></span>
-								<span class="arrow down"><Icon name="arrow-down" stroke={2.2} /></span>
-							</span>
-						</button>
-					</h2>
-					<div class="panel" id="step-{i + 1}-panel" role="region" aria-labelledby="step-{i + 1}">
-						<div class="clip">
-							<div class="body">
-								<div class="inline-ph">
-									<PhotoPlaceholder
-										label={step.photoLabel}
-										height="190px"
-										photo={step.photo}
-										sizes="(min-width: 1024px) 1px, 100vw"
-										loading="eager"
-									/>
+	<dl class="facts">
+		{#each joinFacts as f (f.label)}
+			<div class="fact">
+				<dt>{f.label}</dt>
+				<dd>{f.text}</dd>
+			</div>
+		{/each}
+	</dl>
+
+	<div class="main">
+		<div class="col">
+			<Card pad="flush" label="Five ways to get involved">
+				<div class="list">
+					{#each involvedSteps as step, i (step.title)}
+						{@const on = i === open}
+						<div class="row" class:on>
+							<h2>
+								<button
+									type="button"
+									class="head"
+									id="step-{i + 1}"
+									aria-expanded={on}
+									aria-controls="step-{i + 1}-panel"
+									onclick={() => (open = toggleOpen(open, i))}
+								>
+									<span class="num" aria-hidden="true">{i + 1}</span>
+									<span class="ttl">
+										{step.title}
+										<span class="when">{step.meta}</span>
+									</span>
+									<span class="arrows" aria-hidden="true">
+										<span class="arrow up"><Icon name="arrow-up" stroke={2.2} /></span>
+										<span class="arrow down"><Icon name="arrow-down" stroke={2.2} /></span>
+									</span>
+								</button>
+							</h2>
+							<div
+								class="panel"
+								id="step-{i + 1}-panel"
+								role="region"
+								aria-labelledby="step-{i + 1}"
+							>
+								<div class="clip">
+									<div class="body">
+										<div class="inline-ph">
+											<PhotoPlaceholder
+												label={step.photoLabel}
+												height="200px"
+												photo={step.photo}
+												sizes="(min-width: 1024px) 1px, 100vw"
+												loading="eager"
+											/>
+										</div>
+										<p>{step.text}</p>
+										{#if step.link}
+											<div>
+												<Button
+													href={step.link.href}
+													variant={step.link.href === joinFormUrl ? 'primary' : 'secondary'}
+													iconEnd="arrow-right"
+												>
+													{step.link.label}
+												</Button>
+											</div>
+										{:else}
+											<p class="ask">
+												<Icon name="user" size={20} />
+												Find {who} after any service and say you'd like to.
+											</p>
+										{/if}
+									</div>
 								</div>
-								<p>{step.text}</p>
-								<p class="meta"><Icon name="clock" size={18} />{step.meta}</p>
-								{#if step.link}
-									<PillLink href={step.link.href}>{step.link.label}</PillLink>
-								{:else}
-									<p class="ask">Find {who} after any service and say you'd like to.</p>
-								{/if}
 							</div>
 						</div>
-					</div>
-					<span class="fill" aria-hidden="true"></span>
+					{/each}
 				</div>
-			{/each}
+			</Card>
+
+			<Card tone="tint">
+				<p class="aside">
+					<strong>Questions first?</strong> Find {who} after any service, or watch a short video on the
+					<a href="/learn">Learn page</a> to see what each job is like.
+				</p>
+			</Card>
 		</div>
 
-		<p class="aside">
-			Questions first? Find {who} after any service. Nobody will sign you up for more than you want.
-		</p>
-	</div>
-
-	<!-- Wide screens: the open step's photo sits beside the list and stays in view. -->
-	<div class="side" aria-hidden="true">
-		<PhotoPlaceholder
-			label={involvedSteps[open === -1 ? 0 : open].photoLabel}
-			photo={involvedSteps[open === -1 ? 0 : open].photo}
-			sizes="40vw"
-			loading="eager"
-		/>
+		<!-- Wide screens: the open step's photo sits beside the list and stays in view. -->
+		<div class="side" aria-hidden="true">
+			{#key shown.title}
+				<div class="side-ph">
+					<PhotoPlaceholder
+						label={shown.photoLabel}
+						photo={shown.photo}
+						sizes="40vw"
+						loading="eager"
+					/>
+				</div>
+			{/key}
+		</div>
 	</div>
 </div>
 
 <style>
+	.facts {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0 0 var(--s-8);
+	}
+	.fact {
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-md);
+		background: var(--skybg);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sky) 25%, transparent);
+	}
+	dt {
+		font-weight: 700;
+		color: var(--ink);
+	}
+	dd {
+		margin: var(--s-1) 0 0;
+		line-height: 1.5;
+		color: var(--ink2);
+	}
+
 	.col {
-		display: flex;
-		flex-direction: column;
-		gap: 18px;
+		display: grid;
+		gap: var(--s-4);
 		min-width: 0;
 	}
 	.side {
 		display: none;
 	}
-	@media (min-width: 1024px) {
-		.main {
-			display: grid;
-			grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-			column-gap: clamp(32px, 4vw, 64px);
-			align-items: start;
-		}
-		.side {
-			display: block;
-			position: sticky;
-			top: 24px;
-			height: clamp(380px, 60vh, 620px);
-		}
-		.inline-ph {
-			display: none;
-		}
-	}
 	.list {
-		background: var(--sf);
-		border-radius: 18px;
-		box-shadow: var(--shadow);
-		padding: 4px 18px;
+		padding: 0 var(--s-5);
 	}
 	.row {
 		position: relative;
 		border-bottom: 1px solid var(--ln);
 	}
-	.row.last {
+	.row:last-child {
 		border-bottom: 0;
 	}
 	h2 {
@@ -130,8 +186,8 @@
 	}
 	.head {
 		width: 100%;
-		min-height: 72px;
-		padding: 12px 0;
+		min-height: 80px;
+		padding: var(--s-4) 0;
 		border: 0;
 		background: none;
 		cursor: pointer;
@@ -139,53 +195,68 @@
 		color: var(--ink);
 		display: flex;
 		align-items: center;
-		gap: 14px;
+		gap: var(--s-4);
 		text-align: left;
 	}
 	.head:focus-visible {
 		outline-offset: -3px;
 	}
 	.num {
-		width: 34px;
-		height: 34px;
-		border-radius: 999px;
+		width: 40px;
+		height: 40px;
+		border-radius: var(--r-pill);
 		flex-shrink: 0;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-size: 16px;
+		display: grid;
+		place-items: center;
+		font-size: var(--t-base);
 		font-weight: 700;
-		background: var(--avatar);
+		font-variant-numeric: tabular-nums;
+		background: var(--sf2);
 		color: var(--ink2);
+		box-shadow: inset 0 0 0 1px var(--ln2);
+		transition:
+			background-color var(--dur-2) var(--press),
+			color var(--dur-2) var(--press);
 	}
 	.on .num {
-		background: var(--band);
-		color: #ffffff;
+		background: var(--acc);
+		color: var(--sf);
+		box-shadow: none;
 	}
 	.ttl {
 		flex: 1;
 		min-width: 0;
-		font-size: 20px;
+		display: grid;
+		gap: 2px;
+		font-size: var(--t-md);
 		line-height: 1.3;
-		font-weight: 600;
-		transition: transform 160ms var(--press);
-	}
-	.on .ttl {
 		font-weight: 700;
+		transition: transform var(--dur-1) var(--press);
+	}
+	.when {
+		font-size: var(--t-sm);
+		font-weight: 600;
+		color: var(--ink3);
+	}
+	@media (hover: hover) {
+		.head:hover .ttl {
+			transform: translateX(3px);
+		}
 	}
 	.head:active .ttl {
-		transform: translateX(3px);
+		transform: translateX(5px);
 	}
 
 	/* Arrow swap: the down arrow drops out and the up arrow rises in. */
 	.arrows {
 		position: relative;
-		width: 40px;
-		height: 40px;
+		width: var(--tap);
+		height: var(--tap);
 		flex-shrink: 0;
 		overflow: hidden;
-		border-radius: 999px;
+		border-radius: var(--r-pill);
 		color: var(--ink3);
+		transition: background-color var(--dur-2) var(--press);
 	}
 	.on .arrows {
 		background: var(--accbg);
@@ -193,16 +264,13 @@
 	}
 	.arrow {
 		position: absolute;
-		left: 9px;
-		top: 9px;
+		left: 11px;
+		top: 11px;
 		display: flex;
-		transition: transform 500ms cubic-bezier(0.24, 0.43, 0.15, 0.97);
+		transition: transform var(--dur-3) var(--ease-out);
 	}
 	.up {
 		transform: translateY(120%) rotate(180deg);
-	}
-	.down {
-		transform: translateY(0);
 	}
 	.on .up {
 		transform: translateY(0);
@@ -217,14 +285,14 @@
 		grid-template-rows: 0fr;
 		visibility: hidden;
 		transition:
-			grid-template-rows 1000ms cubic-bezier(0.24, 0.43, 0.15, 0.97),
-			visibility 0s linear 1000ms;
+			grid-template-rows var(--dur-3) var(--ease-in-out),
+			visibility 0s linear var(--dur-3);
 	}
 	.on .panel {
 		grid-template-rows: 1fr;
 		visibility: visible;
 		transition:
-			grid-template-rows 1000ms cubic-bezier(0.24, 0.43, 0.15, 0.97),
+			grid-template-rows var(--dur-3) var(--ease-in-out),
 			visibility 0s;
 	}
 	.clip {
@@ -232,39 +300,42 @@
 		min-height: 0;
 	}
 	.body {
-		display: flex;
-		flex-direction: column;
-		gap: 14px;
-		padding: 2px 0 22px;
-		transform: translateY(-16px);
-		transition: transform 1000ms cubic-bezier(0.24, 0.43, 0.15, 0.97);
+		display: grid;
+		gap: var(--s-4);
+		padding: 0 0 var(--s-6) 56px;
+		opacity: 0;
+		transform: translateY(-8px);
+		transition:
+			opacity var(--dur-3) var(--ease-out),
+			transform var(--dur-3) var(--ease-out);
 	}
 	.on .body {
-		transform: translateY(0);
+		opacity: 1;
+		transform: none;
 	}
 	.body p {
-		font-size: 18px;
 		line-height: 1.5;
 		text-wrap: pretty;
 	}
-	.body .meta {
+	.inline-ph :global(.photo),
+	.inline-ph :global(.ph) {
+		border-radius: var(--r-md);
+	}
+	.ask {
 		display: flex;
 		align-items: center;
-		gap: 8px;
-		font-size: 16px;
-		font-weight: 600;
-		color: var(--ink3);
-	}
-	.meta :global(svg) {
-		flex-shrink: 0;
-	}
-	.body .ask {
+		gap: var(--s-2);
 		font-weight: 600;
 		color: var(--ink2);
 	}
+	.ask :global(svg) {
+		flex: none;
+		color: var(--ink3);
+	}
 
-	/* Border fill: the open row's rule fills in from the left. */
-	.fill {
+	/* The open row's rule fills in from the left. */
+	.row::after {
+		content: '';
 		position: absolute;
 		left: 0;
 		right: 0;
@@ -272,21 +343,78 @@
 		height: 2px;
 		background: var(--acc);
 		transform: scaleX(0);
-		transform-origin: 100% 50%;
-		transition: transform 800ms cubic-bezier(0.24, 0.43, 0.15, 0.97);
+		transform-origin: 0 50%;
+		transition: transform var(--dur-3) var(--ease-out);
 	}
-	.on .fill {
+	.row.on::after {
 		transform: scaleX(1);
-		transform-origin: 0% 50%;
 	}
-	.last .fill {
+	.row:last-child::after {
 		display: none;
 	}
 
 	.aside {
-		margin: 2px 4px 0;
-		font-size: 17px;
-		line-height: 1.5;
-		color: var(--ink3);
+		line-height: 1.55;
+		color: var(--ink2);
+	}
+	.aside strong {
+		color: var(--ink);
+	}
+	.aside a {
+		color: var(--acc);
+		font-weight: 700;
+	}
+
+	@media (max-width: 479px) {
+		.body {
+			padding-left: 0;
+		}
+	}
+	@media (min-width: 1280px) {
+		.facts {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--s-4);
+		}
+		.main {
+			display: grid;
+			grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+			gap: var(--s-8);
+			align-items: start;
+		}
+		.side {
+			display: block;
+			position: sticky;
+			top: var(--s-6);
+			height: clamp(380px, 62vh, 640px);
+		}
+		.side-ph {
+			height: 100%;
+			animation: side-in var(--dur-3) var(--ease-out);
+		}
+		.side-ph :global(.photo),
+		.side-ph :global(.ph) {
+			border-radius: var(--r-xl);
+		}
+		.inline-ph {
+			display: none;
+		}
+		.list {
+			padding: 0 var(--s-6);
+		}
+	}
+	@keyframes side-in {
+		from {
+			opacity: 0;
+			transform: scale(0.98);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.side-ph,
+		.body,
+		.arrow,
+		.row::after {
+			animation: none;
+			transition: none;
+		}
 	}
 </style>

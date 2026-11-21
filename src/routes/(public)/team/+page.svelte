@@ -1,23 +1,87 @@
 <script lang="ts">
-	import PageIntro from '#lib/components/PageIntro.svelte';
-	import PillLink from '#lib/components/PillLink.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import JoinPrompt from '#lib/components/public/JoinPrompt.svelte';
+	import { Button, Card, PageHeader } from '#lib/components/ui/index.js';
+
+	const perks = [
+		{ icon: 'calendar', text: 'Your Sundays, with the time and room' },
+		{ icon: 'list', text: 'Your checklist, ticked off as you go' },
+		{ icon: 'user', text: "Tell the coordinators if you can't make it" }
+	] as const;
 </script>
 
 <svelte:head><title>For the team · Crestview Media Team</title></svelte:head>
 
-<PageIntro title="For the team" lede="Your Sundays, your checklist and swaps, all in one place." />
-
 <div class="page-wrap">
-	<div class="acct-grid">
-		<section class="acct-card" aria-labelledby="in">
-			<h2 id="in">On the rota?</h2>
-			<p>Sign in with the email the rota emails go to. No password needed.</p>
-			<PillLink href="/sign-in">Sign in</PillLink>
-		</section>
-		<aside class="acct-card" aria-labelledby="new">
-			<h2 id="new">Not on the team yet?</h2>
-			<p>Have a look at the jobs and how to join. Nobody is thrown in at the deep end.</p>
-			<a class="tap btn-quiet" href="/get-involved">How to get involved</a>
-		</aside>
+	<PageHeader
+		title="For the team"
+		lede="Your Sundays, your checklist and swaps, all in one place."
+	/>
+
+	<div class="grid-main layout">
+		<Card pad="lg" label="On the rota?">
+			<h2 class="card-h">On the rota?</h2>
+			<p class="help">Sign in with the email the rota emails go to. No password needed.</p>
+			<ul class="perks">
+				{#each perks as p (p.text)}
+					<li>
+						<span class="ic" aria-hidden="true"><Icon name={p.icon} size={22} /></span>{p.text}
+					</li>
+				{/each}
+			</ul>
+			<div><Button href="/sign-in" size="lg" icon="mail">Sign in</Button></div>
+		</Card>
+		<Card tone="tint" label="Not on the team yet?">
+			<h2 class="card-h small">Not on the team yet?</h2>
+			<p class="help">
+				Have a look at the jobs and how to join. Nobody is thrown in at the deep end.
+			</p>
+			<div><Button href="/jobs" variant="secondary">Meet the jobs</Button></div>
+		</Card>
 	</div>
+
+	<JoinPrompt primary={false} />
 </div>
+
+<style>
+	.layout {
+		margin-bottom: var(--s-12);
+	}
+	.card-h {
+		font-family: var(--serif);
+		font-weight: 600;
+		font-size: var(--t-lg);
+	}
+	.card-h.small {
+		font-family: var(--sans);
+		font-weight: 700;
+		font-size: var(--t-md);
+	}
+	.help {
+		line-height: 1.5;
+		color: var(--ink2);
+	}
+	.perks {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-3);
+	}
+	.perks li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		color: var(--ink);
+	}
+	.ic {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		flex: none;
+		border-radius: var(--r-sm);
+		background: var(--accbg);
+		color: var(--acc);
+	}
+</style>

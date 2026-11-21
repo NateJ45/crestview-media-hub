@@ -233,6 +233,13 @@ tokens; page sessions replace them with the components above.
 Other shared pieces: `Icon` (inline stroke icons, decorative, a label always beside),
 `PhotoPlaceholder`, `PillLink` (older call-to-action link; new code uses `Button href`).
 
+Public pages only (`src/lib/components/public/`): `JoinPrompt` (`title?`, `lede?`, `primary?`)
+ends every public page with what it is, the time it asks, how to start and one "Try a Sunday"
+button (pass `primary={false}` when the page's own primary sits in the same view);
+`GuideCard` (`guide`, `showJobs?`) is one free guide as a link-out card. Side columns on
+public pages start at 1280px, not 1024px: with the sidebar, a 1024px panel is too narrow
+for a 2:1 split.
+
 ## Page templates
 
 **Dashboard** (`/my`, `/admin`): `PageHeader` with a greeting or area name and the date in

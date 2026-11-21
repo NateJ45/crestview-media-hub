@@ -1,4 +1,4 @@
-// "How a Sunday comes together": the week as six steps along a route.
+// "How a Sunday comes together": the week as six steps on a timeline.
 // `tags` name the jobs (or the whole team) involved; colours come from tokens.
 import type { JobKey } from './hub';
 
@@ -66,7 +66,3 @@ export const sundaySteps: SundayStep[] = [
 		tags: ['stream', 'cam']
 	}
 ];
-
-/** The route the dashed line follows behind the cards, in a 390 by 1960 box. */
-export const routePath =
-	'M200 0 C 10 120, 10 230, 40 300 S 385 470, 350 600 S 5 790, 40 900 S 385 1090, 350 1200 S 5 1390, 40 1500 S 385 1690, 300 1800 S 200 1900, 195 1960';

@@ -1,11 +1,31 @@
 <script lang="ts">
-	import PageIntro from '#lib/components/PageIntro.svelte';
+	import { onMount } from 'svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
-	import PillLink from '#lib/components/PillLink.svelte';
-	import { jobDetails, nextTab } from '#lib/content/jobs.js';
+	import GuideCard from '#lib/components/public/GuideCard.svelte';
+	import JoinPrompt from '#lib/components/public/JoinPrompt.svelte';
+	import { Badge, Button, Card, PageHeader, SectionHeader } from '#lib/components/ui/index.js';
+	import { tryHref } from '#lib/content/involved.js';
+	import { jobDetails, jobIcon, jobTime, nextTab, tabFromHash } from '#lib/content/jobs.js';
+	import { guidesFor } from '#lib/content/learn.js';
+	import { vtName } from '#lib/motion.js';
 
 	let tab = $state(0);
 	const buttons: HTMLButtonElement[] = [];
+	const keys = jobDetails.map((j) => j.key);
+	const job = $derived(jobDetails[tab]);
+	const learn = $derived(guidesFor(job.key).slice(0, 3));
+
+	// A link like /jobs#tab-stream (from a home card) opens that job.
+	onMount(() => {
+		const pick = () => {
+			const n = tabFromHash(location.hash, keys);
+			if (n !== null) tab = n;
+		};
+		pick();
+		addEventListener('hashchange', pick);
+		return () => removeEventListener('hashchange', pick);
+	});
 
 	function onKeydown(event: KeyboardEvent) {
 		const next = nextTab(tab, event.key, jobDetails.length);
@@ -18,228 +38,288 @@
 
 <svelte:head><title>Meet the jobs · Crestview Media Team</title></svelte:head>
 
-<PageIntro
-	title="Meet the jobs"
-	lede="Four jobs keep a Sunday on the screens and on the stream. You can start any of them knowing nothing."
-/>
+<div class="page-wrap">
+	<PageHeader
+		title="Meet the jobs"
+		lede="Four jobs keep a Sunday on the screens and on the stream. You can start any of them knowing nothing."
+	/>
 
-<div class="page-wrap main">
 	<div role="tablist" aria-label="Jobs" class="tabs">
-		{#each jobDetails as job, i (job.key)}
+		{#each jobDetails as j, i (j.key)}
 			<button
 				bind:this={buttons[i]}
 				type="button"
 				role="tab"
-				id="tab-{job.key}"
+				id="tab-{j.key}"
 				aria-selected={i === tab}
-				aria-controls="panel-{job.key}"
+				aria-controls="panel-{j.key}"
 				tabindex={i === tab ? 0 : -1}
 				class="tab"
 				class:on={i === tab}
-				style:--dot="var(--{job.key}solid)"
-				style:--halo="var(--{job.key}bg)"
+				style:--dot="var(--{j.key}solid)"
 				onclick={() => (tab = i)}
 				onkeydown={onKeydown}
 			>
-				<span class="dot" aria-hidden="true"></span>{job.name}
+				<span class="dot" aria-hidden="true"></span>{j.name}
 			</button>
 		{/each}
 	</div>
 
-	<div class="stage">
-		{#each jobDetails as job, i (job.key)}
-			<div class="swap" class:on={i === tab} aria-hidden={i !== tab}>
-				<PhotoPlaceholder label={job.photoLabel} tone={job.key} photo={job.photo} />
-			</div>
-		{/each}
+	<div class="layout">
+		<div class="stage">
+			{#each jobDetails as j, i (j.key)}
+				<div
+					class="swap"
+					class:on={i === tab}
+					aria-hidden={i !== tab}
+					style:view-transition-name={i === tab ? vtName('job', j.key) : undefined}
+				>
+					<PhotoPlaceholder
+						label={j.photoLabel}
+						tone={j.key}
+						photo={j.photo}
+						sizes="(min-width: 1024px) 55vw, 100vw"
+						loading="eager"
+					/>
+				</div>
+			{/each}
+		</div>
+
+		<div class="panels">
+			{#each jobDetails as j, i (j.key)}
+				<div
+					role="tabpanel"
+					id="panel-{j.key}"
+					aria-labelledby="tab-{j.key}"
+					class="swap panel"
+					class:on={i === tab}
+					inert={i !== tab}
+				>
+					<Card job={j.key} pad="lg" label={j.name}>
+						<div class="p-head">
+							<span
+								class="p-ic"
+								style:color="var(--{j.key})"
+								style:background="var(--{j.key}bg)"
+								aria-hidden="true"
+							>
+								<Icon name={jobIcon[j.key]} size={26} />
+							</span>
+							<h2 class="p-name">{j.name}</h2>
+							<Badge tone={j.key} dot>{j.name}</Badge>
+						</div>
+						<p class="text">{j.text}</p>
+						<dl>
+							<div>
+								<dt><Icon name="clock" size={20} />Time it asks</dt>
+								<dd>{jobTime[j.key]}. A few Sundays a quarter, your choice.</dd>
+							</div>
+							<div>
+								<dt><Icon name="calendar" size={20} />On a Sunday</dt>
+								<dd>{j.when}</dd>
+							</div>
+							<div>
+								<dt><Icon name="heart" size={20} />What you need to know</dt>
+								<dd>{j.need}</dd>
+							</div>
+						</dl>
+						<div class="p-act">
+							<Button href={tryHref} size="lg" iconEnd="arrow-right" full>{j.cta}</Button>
+						</div>
+					</Card>
+				</div>
+			{/each}
+		</div>
 	</div>
 
-	<div class="panels">
-		{#each jobDetails as job, i (job.key)}
-			<div
-				role="tabpanel"
-				id="panel-{job.key}"
-				aria-labelledby="tab-{job.key}"
-				class="swap panel"
-				class:on={i === tab}
-				inert={i !== tab}
-			>
-				<p class="text">{job.text}</p>
-				<dl>
-					<div>
-						<dt style:color="var(--{job.key})">On a Sunday</dt>
-						<dd>{job.when}</dd>
-					</div>
-					<div>
-						<dt style:color="var(--{job.key})">What you need to know</dt>
-						<dd>{job.need}</dd>
-					</div>
-				</dl>
-				<PillLink href="/get-involved#step-2" bg="var(--{job.key}solid)" ink="#ffffff">
-					{job.cta}
-				</PillLink>
-			</div>
-		{/each}
-	</div>
+	<section class="learn" aria-labelledby="learn-h">
+		<SectionHeader
+			id="learn-h"
+			title="Learn {job.name} at home first"
+			lede="Free videos and courses, if you like to know a bit before you sit down. Not needed to start."
+			link={{ href: '/learn', label: 'All the guides' }}
+		/>
+		<div class="grid-auto">
+			{#each learn as g (g.href)}
+				<GuideCard guide={g} showJobs={false} />
+			{/each}
+		</div>
+	</section>
 
-	<p class="aside">
-		Not sure which one suits you? <a href="/get-involved">Watch a Sunday from the booth first.</a>
-	</p>
+	<JoinPrompt
+		primary={false}
+		title="Not sure which one suits you?"
+		lede="Watch a Sunday from the booth first, or try one job for a single service. Either way, you decide after."
+	/>
 </div>
 
 <style>
-	.main {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 18px;
-		padding-top: 22px;
-	}
-	/* Wide screens: tabs and words on the left, the photo stage on the right. */
-	@media (min-width: 1024px) {
-		.main {
-			grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-			grid-template-areas:
-				'tabs stage'
-				'panels stage'
-				'aside stage';
-			grid-template-rows: auto auto 1fr;
-			column-gap: clamp(32px, 4vw, 64px);
-			align-items: start;
-		}
-		.tabs {
-			grid-area: tabs;
-		}
-		.main .stage {
-			grid-area: stage;
-			position: sticky;
-			top: 24px;
-			height: clamp(420px, 62vh, 640px);
-		}
-		.panels {
-			grid-area: panels;
-		}
-		.aside {
-			grid-area: aside;
-		}
-	}
 	.tabs {
-		display: flex;
-		flex-wrap: wrap;
-		column-gap: 22px;
-		row-gap: 2px;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-2);
+		padding: var(--s-1);
+		margin-bottom: var(--s-6);
+		border-radius: var(--r-lg);
+		background: var(--sf2);
 	}
 	.tab {
-		min-height: 52px;
-		padding: 0;
-		border: 0;
-		background: none;
-		cursor: pointer;
-		font-family: inherit;
-		font-size: 28px;
-		font-weight: 500;
-		letter-spacing: -0.01em;
-		color: var(--ink3);
-		display: flex;
+		display: inline-flex;
 		align-items: center;
-		gap: 10px;
+		justify-content: center;
+		gap: var(--s-2);
+		min-height: var(--btn-h);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-md);
+		background: transparent;
+		color: var(--ink2);
+		font: inherit;
+		font-size: var(--t-base);
+		font-weight: 700;
+		cursor: pointer;
 		transition:
-			color 400ms cubic-bezier(0.19, 1, 0.22, 1),
-			transform 160ms var(--press);
+			background-color var(--dur-2) var(--press),
+			color var(--dur-1) var(--press),
+			box-shadow var(--dur-2) var(--press),
+			transform var(--dur-1) var(--press);
+	}
+	@media (hover: hover) {
+		.tab:not(.on):hover {
+			background: color-mix(in srgb, var(--sf) 60%, transparent);
+			color: var(--ink);
+		}
 	}
 	.tab:active {
-		transform: scale(0.96);
+		transform: scale(0.97);
 	}
 	.tab.on {
+		background: var(--sf);
 		color: var(--ink);
-		font-weight: 600;
+		box-shadow: var(--e-1);
 	}
 	.dot {
 		width: 12px;
 		height: 12px;
-		border-radius: 999px;
-		flex-shrink: 0;
+		border-radius: var(--r-pill);
 		background: var(--dot);
-	}
-	.tab.on .dot {
-		box-shadow: 0 0 0 4px var(--halo);
+		flex: none;
 	}
 
-	/* The fold: the outgoing job folds up into the top edge while the new one
-	   unfolds from the bottom. Visibility flips after the fold so hidden copies
-	   cannot be reached. */
-	.swap {
-		transform: scaleY(0);
-		transform-origin: 50% 0%;
-		visibility: hidden;
-		transition:
-			transform 900ms cubic-bezier(0.645, 0.045, 0.355, 1),
-			visibility 0s linear 900ms;
+	.layout {
+		display: grid;
+		gap: var(--s-4);
+		margin-bottom: var(--s-12);
 	}
-	.swap.on {
-		transform: scaleY(1);
-		transform-origin: 50% 100%;
-		visibility: visible;
-		transition:
-			transform 900ms cubic-bezier(0.645, 0.045, 0.355, 1),
-			visibility 0s;
-	}
-
-	.stage {
-		position: relative;
-		height: 320px;
-		border-radius: 18px;
-		overflow: hidden;
-		background: var(--ph);
-	}
-	.stage .swap {
-		position: absolute;
-		inset: 0;
-	}
-
+	/* Photos and panels stack in one grid cell and cross-fade. */
+	.stage,
 	.panels {
 		display: grid;
 	}
-	.panel {
+	.swap {
 		grid-area: 1 / 1;
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(6px);
+		transition:
+			opacity var(--dur-3) var(--ease-out),
+			transform var(--dur-3) var(--ease-out),
+			visibility 0s linear var(--dur-3);
+	}
+	.swap.on {
+		opacity: 1;
+		visibility: visible;
+		transform: none;
+		transition:
+			opacity var(--dur-3) var(--ease-out),
+			transform var(--dur-3) var(--ease-out);
+	}
+	.stage {
+		aspect-ratio: 3 / 2;
+		border-radius: var(--r-xl);
+		overflow: hidden;
+	}
+	.stage :global(.photo),
+	.stage :global(.ph) {
+		border-radius: var(--r-xl);
+	}
+	.p-head {
 		display: flex;
-		flex-direction: column;
-		gap: 18px;
+		align-items: center;
+		gap: var(--s-3);
+		flex-wrap: wrap;
+		padding-top: var(--s-1);
+	}
+	.p-ic {
+		display: inline-grid;
+		place-items: center;
+		width: 52px;
+		height: 52px;
+		border-radius: var(--r-md);
+	}
+	.p-name {
+		font-family: var(--serif);
+		font-weight: 600;
+		font-size: var(--t-2xl);
+		line-height: 1.1;
+		margin-right: auto;
 	}
 	.text {
-		font-size: 22px;
-		line-height: 1.4;
-		font-weight: 500;
-		text-wrap: pretty;
+		font-size: var(--t-md);
+		line-height: 1.5;
+		color: var(--ink);
 	}
 	dl {
+		display: grid;
+		gap: var(--s-4);
 		margin: 0;
-		display: flex;
-		flex-direction: column;
+		padding: var(--s-4) 0;
 		border-top: 1px solid var(--ln);
-	}
-	dl div {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		padding: 12px 0;
 		border-bottom: 1px solid var(--ln);
 	}
 	dt {
-		font-size: 16px;
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
 		font-weight: 700;
+		color: var(--ink);
 	}
-	dd {
-		margin: 0;
-		font-size: 18px;
-		line-height: 1.45;
-	}
-	.aside {
-		margin: 6px 4px 0;
-		font-size: 17px;
-		line-height: 1.5;
+	dt :global(svg) {
 		color: var(--ink3);
 	}
-	.aside a {
-		font-weight: 700;
+	dd {
+		margin: var(--s-1) 0 0 28px;
+		line-height: 1.5;
+		color: var(--ink2);
+	}
+	.learn {
+		display: grid;
+		gap: var(--s-5);
+		margin-bottom: var(--s-12);
+	}
+
+	@media (min-width: 640px) {
+		.tabs {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1280px) {
+		.layout {
+			grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+			gap: var(--s-6);
+			align-items: start;
+		}
+		.stage {
+			aspect-ratio: 4 / 3;
+			position: sticky;
+			top: var(--s-6);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.swap,
+		.swap.on {
+			transition: none;
+			transform: none;
+		}
 	}
 </style>

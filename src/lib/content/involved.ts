@@ -67,3 +67,22 @@ export function coordinatorList(names: string[] = coordinators): string {
 export function toggleOpen(open: number, tapped: number): number {
 	return open === tapped ? -1 : tapped;
 }
+
+/** The three things everyone wants to know before saying yes, on every public page. */
+export const joinFacts: { label: string; text: string }[] = [
+	{
+		label: 'What it is',
+		text: 'Four jobs behind the screens and the live stream, with friendly people beside you.'
+	},
+	{
+		label: 'Time it asks',
+		text: 'A few Sundays a quarter, one service each time. You pick the Sundays.'
+	},
+	{
+		label: 'How to start',
+		text: 'Try one Sunday shadowing someone. Nothing to sign, and no pressure to come back.'
+	}
+];
+
+/** Where "Try a Sunday" goes: the shadowing step on the get involved page. */
+export const tryHref = '/get-involved#step-2';

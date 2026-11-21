@@ -1,13 +1,13 @@
 <script lang="ts">
 	// Phone tab bar. The public hub's four places, or the team area's four.
 	import { page } from '$app/state';
-	import { navItems } from '#lib/content/hub.js';
+	import { tabItems } from '#lib/content/hub.js';
 	import { teamCurrent, teamNav } from '#lib/team.js';
 	import Icon from './Icon.svelte';
 
 	let { area = 'hub' }: { area?: 'hub' | 'team' } = $props();
 
-	const items = $derived(area === 'team' ? teamNav : navItems);
+	const items = $derived(area === 'team' ? teamNav : tabItems);
 	const isCurrent = (href: string) =>
 		area === 'team'
 			? teamCurrent(page.url.pathname, href)

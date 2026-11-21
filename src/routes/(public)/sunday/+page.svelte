@@ -1,250 +1,241 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import PageIntro from '#lib/components/PageIntro.svelte';
-	import PillLink from '#lib/components/PillLink.svelte';
-	import { jobs, streamedService, thisSunday } from '#lib/content/hub.js';
-	import { routePath, sundaySteps, type Crew } from '#lib/content/sunday.js';
+	import JoinPrompt from '#lib/components/public/JoinPrompt.svelte';
+	import { Badge, Button, Card, PageHeader } from '#lib/components/ui/index.js';
+	import { jobs, livestreamUrl, streamedService, thisSunday } from '#lib/content/hub.js';
+	import { sundaySteps, type Crew } from '#lib/content/sunday.js';
+	import { reveal } from '#lib/motion.js';
 
-	const liveAt = streamedService(thisSunday.services)?.time;
+	const live = streamedService(thisSunday.services);
 	const crewName = (c: Crew) =>
 		c === 'team' ? 'Whole team' : (jobs.find((j) => j.key === c)?.name ?? c);
-	const badgeColour = (c: Crew) => (c === 'team' ? 'var(--team)' : `var(--${c}solid)`);
-	const tagInk = (c: Crew) => (c === 'team' ? 'var(--teamink)' : `var(--${c})`);
-	const tagBg = (c: Crew) => (c === 'team' ? 'var(--teambg)' : `var(--${c}bg)`);
+	const solid = (c: Crew) => (c === 'team' ? 'var(--acc)' : `var(--${c}solid)`);
+	const tone = (c: Crew) => (c === 'team' ? 'info' : c);
+	const toneOf = (name: string) => (name === 'Traditional' ? 'svcT' : 'svcC');
 </script>
 
 <svelte:head><title>How a Sunday comes together · Crestview Media Team</title></svelte:head>
 
-<PageIntro
-	title="How a Sunday comes together"
-	lede="Most of a Sunday happens before you sit down. Here's the week, from the first slide to the livestream."
-/>
+<div class="page-wrap">
+	<PageHeader
+		title="How a Sunday comes together"
+		lede="Most of a Sunday happens before you sit down. Here's the week, from the first slide to the live stream."
+	/>
 
-<section class="week" aria-label="The week, step by step">
-	<div class="inner">
-		<div class="route-box">
-			<svg class="route" aria-hidden="true" viewBox="0 0 390 1960" preserveAspectRatio="none">
-				<g class="rings" fill="none" stroke-width="2" vector-effect="non-scaling-stroke">
-					<ellipse cx="360" cy="260" rx="150" ry="90" />
-					<ellipse cx="360" cy="260" rx="110" ry="62" />
-					<ellipse cx="360" cy="260" rx="70" ry="36" />
-					<ellipse cx="20" cy="1180" rx="170" ry="110" />
-					<ellipse cx="20" cy="1180" rx="125" ry="78" />
-					<ellipse cx="20" cy="1180" rx="80" ry="46" />
-				</g>
-				<defs>
-					<mask id="route-reveal" maskUnits="userSpaceOnUse" x="0" y="0" width="390" height="1960">
-						<path
-							class="draw"
-							pathLength="1"
-							d={routePath}
-							fill="none"
-							stroke="#ffffff"
-							stroke-width="16"
-							vector-effect="non-scaling-stroke"
-						/>
-					</mask>
-				</defs>
-				<path
-					mask="url(#route-reveal)"
-					d={routePath}
-					fill="none"
-					stroke="var(--route)"
-					stroke-width="5"
-					stroke-linecap="round"
-					stroke-dasharray="14 17"
-					vector-effect="non-scaling-stroke"
-				/>
-			</svg>
-
-			<ol class="steps">
-				{#each sundaySteps as step, i (step.title)}
-					<li class="card" class:right={i % 2 === 1}>
-						<span class="badge" aria-hidden="true" style:background={badgeColour(step.badge)}>
-							<Icon name={step.icon} size={26} />
-						</span>
+	<div class="layout">
+		<ol class="timeline" aria-label="The week, step by step">
+			{#each sundaySteps as step, i (step.title)}
+				<li class="step" style:--c={solid(step.badge)} use:reveal={{ index: i }}>
+					<span class="node" aria-hidden="true"><Icon name={step.icon} size={24} /></span>
+					<Card as="div">
 						<p class="when">{step.when}</p>
-						<h2>{step.title}</h2>
+						<h2 class="title">{step.title}</h2>
 						<p class="text">{step.text}</p>
 						<p class="tags">
 							{#each step.tags as tag (tag)}
-								<span class="tag" style:color={tagInk(tag)} style:background={tagBg(tag)}>
-									{crewName(tag)}
-								</span>
+								<Badge tone={tone(tag)} dot={tag !== 'team'}>{crewName(tag)}</Badge>
 							{/each}
 						</p>
-					</li>
-				{/each}
-			</ol>
+					</Card>
+				</li>
+			{/each}
+			{#if live}
+				<li class="step end" style:--c="var(--streamsolid)">
+					<span class="node" aria-hidden="true"><Icon name="live" size={24} /></span>
+					<p class="end-text">Live at {live.time}. Every step has a seat for someone new.</p>
+				</li>
+			{/if}
+		</ol>
 
-			<div class="end">
-				{#if liveAt}
-					<span class="live"><Icon name="live" />Live at {liveAt}</span>
+		<aside class="side">
+			<Card pad="lg" label="Sunday at a glance">
+				<h2 class="side-h">Sunday at a glance</h2>
+				<ul class="svc">
+					{#each thisSunday.services as s (s.name)}
+						<li>
+							<span class="svc-time">{s.time}</span>
+							<span class="svc-text">
+								<Badge tone={toneOf(s.name)} dot>{s.name}</Badge>
+								<span>{s.room}</span>
+							</span>
+						</li>
+					{/each}
+				</ul>
+				<p class="side-text">
+					You come for one service. The checklist tells you what to do and when, and someone who
+					knows the job is there with you.
+				</p>
+				{#if live && livestreamUrl}
+					<Button href={livestreamUrl} variant="secondary" icon="play" full>Watch live</Button>
 				{/if}
-				<p>Every step has a seat for someone new.</p>
-				<PillLink href="/get-involved" bg="#ffffff" ink="#032868">
-					Find your place on the team
-				</PillLink>
-			</div>
-		</div>
+			</Card>
+		</aside>
 	</div>
-</section>
+
+	<JoinPrompt
+		title="Find your place in the week"
+		lede="Pick the step that sounds like you and try it once, beside someone who already knows it."
+	/>
+</div>
 
 <style>
-	.week {
-		background: var(--band);
-		color: #ffffff;
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s-6);
+		align-items: start;
+		margin-bottom: var(--s-12);
 	}
-	/* Lines up with the page intro; the route stretches to the full width, so on
-	   wide screens the cards zig-zag from edge to edge. */
-	.week > .inner {
-		max-width: var(--page-max);
-		margin: 0 auto;
-		padding: 0 var(--gutter);
-	}
-	.route-box {
-		position: relative;
-		overflow: hidden;
-		padding: 40px 2px 32px;
-	}
-	@media (min-width: 1024px) {
-		.route-box {
-			padding: 56px clamp(16px, 4vw, 72px) 48px;
-		}
-		.route-box .card {
-			width: min(440px, 40%);
-		}
-		.route-box .steps {
-			gap: 8px;
+	@media (min-width: 1280px) {
+		.layout {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 		}
 	}
-	.route {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-	}
-	.rings {
-		stroke: rgba(255, 255, 255, 0.06);
-	}
-	/* The one animation on this page: the route draws itself down the week. */
-	.draw {
-		stroke-dasharray: 1;
-		animation: draw 2600ms var(--ease-out) 300ms both;
-	}
-	@keyframes draw {
-		from {
-			stroke-dashoffset: 1;
-		}
-	}
-
-	.steps {
+	.timeline {
 		position: relative;
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 52px;
+		display: grid;
+		gap: var(--s-5);
 	}
-	.card {
-		position: relative;
-		width: min(318px, calc(100% - 12px));
-		align-self: flex-start;
-		transform: rotate(2deg);
-		background: var(--card);
-		color: var(--cardink);
-		border-radius: 22px;
-		/* Room under the badge so it never sits on the day line. */
-		padding: 42px 22px 22px;
-		box-shadow:
-			0 2px 4px rgba(0, 10, 40, 0.18),
-			0 18px 32px -14px rgba(0, 10, 40, 0.55);
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-	}
-	.card.right {
-		align-self: flex-end;
-		transform: rotate(-2deg);
-	}
-	.badge {
+	/* The rail that joins the steps. */
+	.timeline::before {
+		content: '';
 		position: absolute;
-		top: -22px;
-		right: 18px;
-		width: 56px;
-		height: 56px;
-		border-radius: 999px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		color: #ffffff;
-		transform: rotate(8deg);
-		box-shadow:
-			0 0 0 4px var(--card),
-			0 6px 14px -4px rgba(0, 10, 40, 0.5);
+		top: 24px;
+		bottom: 24px;
+		left: 23px;
+		width: 2px;
+		background: var(--ln2);
 	}
-	.right .badge {
-		right: auto;
-		left: 18px;
-		transform: rotate(-8deg);
+	.step {
+		position: relative;
+		display: grid;
+		grid-template-columns: 48px minmax(0, 1fr);
+		gap: var(--s-3);
+		align-items: start;
+	}
+	.node {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		margin-top: var(--s-4);
+		border-radius: var(--r-pill);
+		background: var(--c);
+		color: var(--sf);
+		box-shadow: 0 0 0 4px var(--bg);
+		transition: transform var(--dur-2) var(--ease-spring);
+	}
+	@media (hover: hover) {
+		.step:hover .node {
+			transform: scale(1.06);
+		}
 	}
 	.when {
-		font-family: var(--serif);
-		font-size: 16px;
 		font-weight: 700;
-		color: var(--when);
+		color: var(--ink2);
 	}
-	h2 {
+	.title {
 		font-family: var(--serif);
-		font-size: 23px;
-		line-height: 1.25;
+		font-weight: 600;
+		font-size: var(--t-lg);
+		line-height: 1.2;
+		margin-top: calc(-1 * var(--s-3));
 	}
 	.text {
-		font-size: 18px;
-		line-height: 1.5;
+		line-height: 1.55;
+		color: var(--ink2);
 		text-wrap: pretty;
 	}
 	.tags {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
-		padding-top: 4px;
+		gap: var(--s-2);
 	}
-	.tag {
-		font-size: 15px;
+	.end .node {
+		margin-top: 0;
+	}
+	.end-text {
+		align-self: center;
+		font-size: var(--t-md);
 		font-weight: 700;
-		padding: 4px 12px;
-		border-radius: 999px;
+		color: var(--ink);
 	}
 
-	.end {
-		position: relative;
-		margin-top: 48px;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 18px;
-		text-align: center;
+	.side-h {
+		font-family: var(--serif);
+		font-weight: 600;
+		font-size: var(--t-lg);
 	}
-	.live {
+	.svc {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-3);
+	}
+	.svc li {
+		min-width: 0;
+		flex-wrap: wrap;
 		display: flex;
 		align-items: center;
-		gap: 10px;
-		padding: 10px 18px;
-		border-radius: 999px;
-		background: var(--streamsolid);
-		color: #ffffff;
-		font-size: 18px;
+		gap: var(--s-4);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sf2);
+	}
+	.svc-time {
+		font-size: var(--t-xl);
 		font-weight: 700;
-		box-shadow:
-			0 0 0 4px var(--band),
-			0 0 0 6px rgba(255, 255, 255, 0.35);
+		font-variant-numeric: tabular-nums;
+		min-width: 4.2ch;
 	}
-	.end p {
-		max-width: 300px;
-		font-size: 18px;
-		line-height: 1.45;
-		color: #e4ebf6;
+	.svc-text {
+		display: grid;
+		gap: var(--s-1);
+		justify-items: start;
+		color: var(--ink2);
+	}
+	.side-text {
+		line-height: 1.55;
+		color: var(--ink2);
+	}
+
+	@media (min-width: 1280px) {
+		.side {
+			position: sticky;
+			top: var(--s-6);
+		}
+		.timeline {
+			gap: var(--s-6);
+		}
+		.step {
+			gap: var(--s-5);
+		}
+	}
+	@media (max-width: 479px) {
+		.step {
+			grid-template-columns: 36px minmax(0, 1fr);
+			gap: var(--s-2);
+		}
+		.node {
+			width: 36px;
+			height: 36px;
+		}
+		.node :global(svg) {
+			width: 20px;
+			height: 20px;
+		}
+		.timeline::before {
+			left: 17px;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.node {
+			transition: none;
+		}
 	}
 </style>

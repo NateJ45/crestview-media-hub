@@ -84,12 +84,17 @@ export const news: NewsItem[] = [
 	}
 ];
 
+/** The public places. `tab: false` shows in the sidebar only (the phone bar holds four). */
 export const navItems = [
-	{ href: '/', label: 'Home', icon: 'home' },
-	{ href: '/jobs', label: 'The jobs', icon: 'jobs' },
-	{ href: '/sunday', label: 'A Sunday', icon: 'route' },
-	{ href: '/get-involved', label: 'Get involved', icon: 'plus' }
+	{ href: '/', label: 'Home', icon: 'home', tab: true },
+	{ href: '/jobs', label: 'The jobs', icon: 'jobs', tab: true },
+	{ href: '/sunday', label: 'A Sunday', icon: 'route', tab: true },
+	{ href: '/learn', label: 'Learn', icon: 'book', tab: false },
+	{ href: '/get-involved', label: 'Get involved', icon: 'plus', tab: true }
 ] as const;
+
+/** The phone tab bar's four. */
+export const tabItems = navItems.filter((n) => n.tab);
 
 /**
  * A calendar file with one event per service. Times are local to the church
