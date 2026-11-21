@@ -49,7 +49,7 @@
 	<div class="stage">
 		{#each jobDetails as job, i (job.key)}
 			<div class="swap" class:on={i === tab} aria-hidden={i !== tab}>
-				<PhotoPlaceholder label={job.photoLabel} tone={job.key} />
+				<PhotoPlaceholder label={job.photoLabel} tone={job.key} photo={job.photo} />
 			</div>
 		{/each}
 	</div>

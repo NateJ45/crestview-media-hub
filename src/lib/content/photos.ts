@@ -1,0 +1,33 @@
+// Real photos for the hub. Approved by Jess with releases in hand (2026-11-21).
+// Web copies live in static/photos as <stem>-1200.jpg and <stem>-2400.jpg; the
+// originals stay on G: (04 Exports/Crestview/2026/2026-11-21 Media hub photos).
+// The job photos show the worship each job serves, not the booth, so captions
+// must never say "our team at work". Slots with no photo yet keep placeholders.
+
+export type Photo = { stem: string; alt: string; width: number; height: number };
+
+const photo = (stem: string, alt: string, wide = false): Photo => ({
+	stem,
+	alt,
+	width: 1200,
+	height: wide ? 676 : 800
+});
+
+export const photos = {
+	hero: photo(
+		'1-home-hero-sanctuary',
+		"Crestview's sanctuary from the back, cross and stained glass above the choir"
+	),
+	sound: photo('2-sound-desk-worship-leader', 'A worship leader singing into a handheld mic', true),
+	pp: photo('3-propresenter-call-to-worship', '"Call to Worship" on the big screen above the band'),
+	stream: photo('4-livestream-communion', 'The pastor leading communion at the table'),
+	visitor: photo('6-visitor-welcome', 'People chatting in their seats before a service'),
+	christmasEve: photo(
+		'8-christmas-eve-balcony',
+		'A packed, candle-dim sanctuary on Christmas Eve',
+		true
+	)
+} satisfies Record<string, Photo>;
+
+export const photoSrc = (p: Photo, size: 1200 | 2400 = 1200) => `/photos/${p.stem}-${size}.jpg`;
+export const photoSrcset = (p: Photo) => `${photoSrc(p, 1200)} 1200w, ${photoSrc(p, 2400)} 2400w`;

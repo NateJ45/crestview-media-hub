@@ -46,7 +46,13 @@
 						<div class="clip">
 							<div class="body">
 								<div class="inline-ph">
-									<PhotoPlaceholder label={step.photoLabel} height="190px" />
+									<PhotoPlaceholder
+										label={step.photoLabel}
+										height="190px"
+										photo={step.photo}
+										sizes="(min-width: 1024px) 1px, 100vw"
+										loading="eager"
+									/>
 								</div>
 								<p>{step.text}</p>
 								<p class="meta"><Icon name="clock" size={18} />{step.meta}</p>
@@ -70,7 +76,12 @@
 
 	<!-- Wide screens: the open step's photo sits beside the list and stays in view. -->
 	<div class="side" aria-hidden="true">
-		<PhotoPlaceholder label={involvedSteps[open === -1 ? 0 : open].photoLabel} />
+		<PhotoPlaceholder
+			label={involvedSteps[open === -1 ? 0 : open].photoLabel}
+			photo={involvedSteps[open === -1 ? 0 : open].photo}
+			sizes="40vw"
+			loading="eager"
+		/>
 	</div>
 </div>
 

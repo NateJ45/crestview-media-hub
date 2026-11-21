@@ -1,6 +1,8 @@
 // "Get involved": five steps from small to big. A step with no link yet tells
 // people who to find on a Sunday instead (coordinators' first names only).
 
+import { photos, type Photo } from './photos';
+
 export const joinFormUrl =
 	'https://docs.google.com/forms/d/e/1FAIpQLScMHiyVu-OyNbys5sxDsAswj_ACEikxiqMwUmmteliNpeOBrA/viewform';
 
@@ -9,6 +11,7 @@ export const coordinators = ['Nathan', 'Josh', 'Jess'];
 export type InvolvedStep = {
 	title: string;
 	photoLabel: string;
+	photo?: Photo;
 	text: string;
 	meta: string;
 	link: { href: string; label: string } | null;
@@ -18,6 +21,7 @@ export const involvedSteps: InvolvedStep[] = [
 	{
 		title: 'Watch a Sunday from the booth',
 		photoLabel: 'Photo: a visitor sitting in on the booth',
+		photo: photos.visitor,
 		text: 'Sit with the team for one service and see how it all fits together. No job and no pressure: just come and watch.',
 		meta: 'One service, any Sunday you like',
 		link: null
@@ -39,6 +43,7 @@ export const involvedSteps: InvolvedStep[] = [
 	{
 		title: 'Help with a one-off',
 		photoLabel: 'Photo: Christmas Eve from the balcony',
+		photo: photos.christmasEve,
 		text: 'Christmas Eve, Fall Fest and other big days need an extra pair of hands. Say yes to one and see how you like it.',
 		meta: 'A single evening or event',
 		link: null

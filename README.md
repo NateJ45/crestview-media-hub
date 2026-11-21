@@ -1,7 +1,7 @@
 # Crestview Media hub
 
 **What:** the Crestview Media Team's phone app and public hub. Anyone can look around (this Sunday, the jobs, how a Sunday comes together, how to get involved); team members will sign in to see their own Sundays, checklists and swaps.
-**Status:** active, early build. The public hub (home, the jobs, a Sunday, get involved) is live with labelled photo placeholders; the team app is next.
+**Status:** active, early build. The public hub (home, the jobs, a Sunday, get involved) is live with real photos in six slots and labelled placeholders in the rest (camera, team, gear); the team app is next.
 **Record:** roadmap in `crestview-church/AV Rota/TEAM-SITE-PLAN.md`; decisions in the vault note `crestview-church`.
 
 ## Stack
@@ -24,7 +24,7 @@ npx wrangler deploy  # deploy to Cloudflare Workers
 
 - `src/app.css`: design tokens (light default, deep navy dark mode) matching the Design canvas "Media Team app mockup".
 - `src/lib/content/hub.ts`: public hub content and small helpers (calendar file, streamed service). Static for now; moves to the synced rota and the Sheet's Hub tab later.
-- `src/lib/content/jobs.ts`, `sunday.ts`, `involved.ts`: copy for the three inner hub pages (tested in `pages.spec.ts`). Photos are labelled placeholders until real ones are chosen.
+- `src/lib/content/jobs.ts`, `sunday.ts`, `involved.ts`: copy for the three inner hub pages (tested in `pages.spec.ts`). Photos come from `photos.ts` (web copies in `static/photos`, 1200 and 2400 px); slots without one show a labelled placeholder.
 - `src/lib/components/`: phone header and bottom tab bar, wide-screen sidebar (dashboard layout from 1024px), page intro, photo placeholder, call-to-action pill, icons.
 - `src/routes/(public)/`: home, jobs, a Sunday, get involved, team (placeholder), `this-sunday.ics`.
 

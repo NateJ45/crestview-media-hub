@@ -34,6 +34,7 @@ Deploy: `npx wrangler deploy`, then open the live URL and check it yourself.
   `--page-max` (118rem) with `--gutter` padding, laid out in 2 to 3 column
   grids. Below 1024px it is the phone layout: header band plus bottom tab bar.
   Never wrap a page in a narrow fixed column; use `.page-wrap` or a grid.
+- **Photos**: only ones Jess has approved with releases in hand go in `static/photos` (web copies, 1200 and 2400 px, never originals or anything over a few MB) and `src/lib/content/photos.ts`. The job photos show worship, not the booth: never caption them as the team at work. Lazy loading does not fire inside the get-involved accordion, so photos there use `loading="eager"`.
 - **Colour carries meaning, always beside a label**: job colours and service
   colours come from the tokens in `src/app.css`; never hard-code new hues.
 - **Imports** use the `#lib/...` alias (SvelteKit 3 dropped `$lib`); a `.ts`

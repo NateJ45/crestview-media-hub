@@ -1,11 +1,13 @@
 // "Meet the jobs" copy, one entry per job in the same order as `jobs` in hub.ts.
-// Photos are labelled placeholders until real ones are chosen.
+// Real photos where approved (see photos.ts); Camera is still a placeholder.
 import type { JobKey } from './hub';
+import { photos, type Photo } from './photos';
 
 export type JobDetail = {
 	key: JobKey;
 	name: string;
 	photoLabel: string;
+	photo?: Photo;
 	text: string;
 	when: string;
 	need: string;
@@ -17,6 +19,7 @@ export const jobDetails: JobDetail[] = [
 		key: 'sound',
 		name: 'Sound',
 		photoLabel: 'Photo: the sound desk mid-service',
+		photo: photos.sound,
 		text: 'You look after what everyone hears: the pastor’s mic, the singers and the band. You keep it clear and steady, and you’re the one who sorts out a mic that dies.',
 		when: 'Arrive early for a sound check, then stay at the desk until the last song.',
 		need: 'Nothing to start. You sit beside someone who knows the desk for a few Sundays first.',
@@ -26,6 +29,7 @@ export const jobDetails: JobDetail[] = [
 		key: 'pp',
 		name: 'ProPresenter',
 		photoLabel: 'Photo: the ProPresenter screen in the booth',
+		photo: photos.pp,
 		text: 'You put the words on the screens: songs, readings and sermon slides, each one at the moment it’s needed. If you can follow along in a hymn book, you can do this.',
 		when: 'The slides are built during the week. On Sunday you follow the service and click through them.',
 		need: 'Nothing to start. The checklist and a friendly hand get you through your first Sundays.',
@@ -35,6 +39,7 @@ export const jobDetails: JobDetail[] = [
 		key: 'stream',
 		name: 'Stream',
 		photoLabel: 'Photo: the livestream laptop and mixer',
+		photo: photos.stream,
 		text: 'You send the 11:00 service out to everyone watching from home, and keep an eye on how it looks and sounds for them.',
 		when: 'The Traditional service at 11:00, from the booth in the Main Sanctuary.',
 		need: 'Nothing to start. The checklist walks you through going live and finishing.',

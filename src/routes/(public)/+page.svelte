@@ -2,6 +2,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { livestreamUrl, news, streamedService, thisSunday, verse } from '#lib/content/hub.js';
 
+	import { photoSrc, photoSrcset, photos } from '#lib/content/photos.js';
+
 	const live = streamedService(thisSunday.services);
 </script>
 
@@ -18,11 +20,16 @@
      section tiles in a row below). -->
 <div class="dash">
 	<section class="hero" aria-labelledby="sun-h">
-		<div class="photo" role="img" aria-label="Photo placeholder: the sanctuary seen from the booth">
-			<span class="ph-label">
-				<Icon name="camera" size={18} />Photo: the sanctuary from the booth
-			</span>
-		</div>
+		<img
+			class="photo"
+			src={photoSrc(photos.hero, 1200)}
+			srcset={photoSrcset(photos.hero)}
+			sizes="(min-width: 1024px) 60vw, 100vw"
+			alt={photos.hero.alt}
+			width={photos.hero.width}
+			height={photos.hero.height}
+			fetchpriority="high"
+		/>
 		<div class="fade" aria-hidden="true"></div>
 		<div class="hero-body">
 			<div class="titles">
@@ -144,23 +151,11 @@
 	}
 	.photo {
 		position: absolute;
-		inset: 10px;
-		border: 2px dashed rgba(255, 255, 255, 0.22);
-		border-radius: 14px;
-	}
-	.ph-label {
-		position: absolute;
-		top: 16px;
-		left: 16px;
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		padding: 6px 12px;
-		border-radius: 999px;
-		background: rgba(2, 20, 56, 0.55);
-		color: #e4ebf6;
-		font-size: 15px;
-		font-weight: 600;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: 50% 35%;
 	}
 	.fade {
 		position: absolute;
