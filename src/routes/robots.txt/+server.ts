@@ -12,6 +12,7 @@ export const GET: RequestHandler = ({ url }) => {
 		'Disallow: /my/',
 		'Disallow: /admin/',
 		'Disallow: /api/',
+		'Disallow: /go/',
 		'Disallow: /welcome',
 		'Allow: /',
 		'',
