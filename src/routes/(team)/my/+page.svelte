@@ -125,7 +125,7 @@
 </section>
 
 <div class="page-wrap">
-	<div class="t-grid">
+	<div class="t-grid my-grid">
 		<div class="t-col">
 			{#if next}
 				<section class="t-card" aria-labelledby="ready-h">
@@ -404,5 +404,15 @@
 	.ask {
 		padding: 14px 0 16px;
 		line-height: 1.45;
+	}
+	/* 1024 to 1439px: the 3:2 grid left "Coming up" too narrow, so every "Can't go" button
+	   dropped under its text. Equal columns keep date, text and button on one line. */
+	@media (min-width: 1024px) and (max-width: 1439px) {
+		.my-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.my-grid .t-grow {
+			min-width: 7rem;
+		}
 	}
 </style>
