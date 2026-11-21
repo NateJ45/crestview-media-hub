@@ -56,7 +56,7 @@ A hook with reason `manual` always syncs and broadcasts, even when the data is t
 | Realtime Worker                        | `workers/realtime/` (own `wrangler.jsonc`, types and tsconfig)                      |
 | Browser side                           | `src/lib/live.svelte.ts` (`LiveRota`)                                               |
 
-Secrets (set with `wrangler secret put`, never in the repo): `SHEET_SECRET` (same value as the Script property `SITE_SECRET`), `NOTIFY_SECRET` (on both Workers), `SHEET_URL` (the web app's /exec URL), plus `BETTER_AUTH_SECRET` and `ADMIN_EMAILS` for accounts (below). Values live in 1Password (Church vault, "Crestview Media hub" items). For local dev put dummy values in `.dev.vars` (gitignored). Deploy the realtime Worker first (`npm run deploy:realtime`), then the app.
+Secrets (set with `wrangler secret put`, never in the repo): `SHEET_SECRET` (same value as the Script property `SITE_SECRET`), `NOTIFY_SECRET` (on both Workers), `SHEET_URL` (the web app's /exec URL), plus `BETTER_AUTH_SECRET` and `ADMIN_EMAILS` for accounts (below) and `LINK_SECRET` for the one-tap email links (below; unset = off). Values live in 1Password (Church vault, "Crestview Media hub" items). For local dev put dummy values in `.dev.vars` (gitignored). Deploy the realtime Worker first (`npm run deploy:realtime`), then the app.
 
 ## Accounts (sign-in)
 
@@ -97,6 +97,16 @@ npm run dev:session -- sam@example.com --url http://127.0.0.1:4391            # 
 ```
 
 It needs a `.dev.vars` with `SHEET_SECRET`, `NOTIFY_SECRET` and `BETTER_AUTH_SECRET` (random local values, no `SHEET_URL`) and prints the `better-auth.session_token` cookie to set in the browser. Writes only to the local D1. Use `127.0.0.1` and a port nobody else uses: another session's server on `localhost:4173` answers instead, without your routes or session.
+
+## One-tap email links (`/go`, dormant)
+
+Built for future emails; nobody is sent these links yet. A signed, expiring link does exactly one thing without signing in, then offers sign-in. It never creates a session.
+
+- Routes: `/go/confirm/<token>` ("I'll be there"), `/go/cant/<token>` (shows the Sunday; only the POST button acts), `/go/checklist/<token>` (tick steps), `/go/sunday/<token>` (who is on, read-only). Pages are `noindex`, `no-store`, `Referrer-Policy: no-referrer`, and `/robots.txt` disallows `/go/`.
+- Token: `base64url(payload) + "." + base64url(HMAC-SHA256(LINK_SECRET, "go1." + base64url(payload)))`, payload `[1, kind, person, serviceRowId, expiryUnixSeconds]`. The kind in the path must equal the kind in the payload. Expiry is the end of the day after the service (church time), at most 21 days from issue. `confirm`, `cant` and `checklist` work only while the person still holds a job on that row and the row is not in the past; otherwise the page says what the rota says now. An expired or tampered link shows "This link has run out".
+- Scanners: email scanners and previewers fetch links. `isAutomatic` (`go-links.ts`) treats HEAD and any non-GET, `Purpose`/`Sec-Purpose` prefetch, `X-Purpose: preview`, a `Sec-Fetch-Dest` other than `document`, an empty user agent and a short list of scanner user agents as automatic. They get the confirm page with a big "Yes, I'll be there" button and nothing is recorded.
+- `LINK_SECRET` (Worker secret, 1Password "Crestview Media hub"): unset means every `/go` route answers a plain 404 "This link is not switched on yet" (`hooks.server.ts`) and `/api/links` builds nothing.
+- `POST /api/links` builds links for the Apps Script, signed like `/api/hook` (see `docs/sheet-contract.md`, "links"). Code: `src/lib/server/go-links.ts`, `go-pages.ts`, `go-api.ts`; audit actions `go:confirm`, `go:unconfirm`, `go:cant`, `go:ticks`.
 
 ## Coordinator area (`/admin`)
 
