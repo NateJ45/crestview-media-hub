@@ -13,49 +13,52 @@
 	/>
 </svelte:head>
 
-<section class="hero" aria-labelledby="sun-h">
-	<div class="photo" role="img" aria-label="Photo placeholder: the sanctuary seen from the booth">
-		<span class="ph-label">
-			<Icon name="camera" size={18} />Photo: the sanctuary from the booth
-		</span>
-	</div>
-	<div class="fade" aria-hidden="true"></div>
-	<div class="hero-body">
-		<div class="titles">
-			<h1 id="sun-h">{thisSunday.title}</h1>
-			<p class="date">{thisSunday.date}</p>
+<!-- Phones: one column, hero full-bleed. From 1024px: a dashboard grid that
+     uses the whole width (hero big on the left, verse and news beside it,
+     section tiles in a row below). -->
+<div class="dash">
+	<section class="hero" aria-labelledby="sun-h">
+		<div class="photo" role="img" aria-label="Photo placeholder: the sanctuary seen from the booth">
+			<span class="ph-label">
+				<Icon name="camera" size={18} />Photo: the sanctuary from the booth
+			</span>
 		</div>
-		<ul class="services">
-			{#each thisSunday.services as s (s.name)}
-				<li>
-					<span class="dot" class:trad={s.name === 'Traditional'} aria-hidden="true"></span>
-					<span class="svc">{s.name}</span>
-					<span class="when">{s.time} · {s.room}</span>
-				</li>
-			{/each}
-		</ul>
-		<p class="passage">
-			Sermon passage: {thisSunday.sermonPassage ?? 'shared by the office during the week'}
-		</p>
-		<div class="actions">
-			{#if live && livestreamUrl}
-				<a href={livestreamUrl} class="tap btn primary">
-					<Icon name="play" size={20} />Watch at {live.time}
+		<div class="fade" aria-hidden="true"></div>
+		<div class="hero-body">
+			<div class="titles">
+				<h1 id="sun-h">{thisSunday.title}</h1>
+				<p class="date">{thisSunday.date}</p>
+			</div>
+			<ul class="services">
+				{#each thisSunday.services as s (s.name)}
+					<li>
+						<span class="dot" class:trad={s.name === 'Traditional'} aria-hidden="true"></span>
+						<span class="svc">{s.name}</span>
+						<span class="when">{s.time} · {s.room}</span>
+					</li>
+				{/each}
+			</ul>
+			<p class="passage">
+				Sermon passage: {thisSunday.sermonPassage ?? 'shared by the office during the week'}
+			</p>
+			<div class="actions">
+				{#if live && livestreamUrl}
+					<a href={livestreamUrl} class="tap btn primary">
+						<Icon name="play" size={20} />Watch at {live.time}
+					</a>
+				{/if}
+				<a
+					href="/this-sunday.ics"
+					class="tap btn"
+					class:primary={!livestreamUrl}
+					class:ghost={livestreamUrl}
+				>
+					Add to calendar
 				</a>
-			{/if}
-			<a
-				href="/this-sunday.ics"
-				class="tap btn"
-				class:primary={!livestreamUrl}
-				class:ghost={livestreamUrl}
-			>
-				Add to calendar
-			</a>
+			</div>
 		</div>
-	</div>
-</section>
+	</section>
 
-<div class="main">
 	<section class="card verse" aria-labelledby="v-h">
 		<h2 id="v-h">Verse of the day</h2>
 		<blockquote>
@@ -83,37 +86,52 @@
 
 	<section class="more" aria-labelledby="ex-h">
 		<h2 id="ex-h">Find out more</h2>
-		<a href="/jobs" class="tap row card">
-			<span class="row-text">
-				<span class="row-title">Meet the jobs</span>
-				<span class="swatches" aria-hidden="true">
-					<span style:background="var(--soundsolid)"></span>
-					<span style:background="var(--ppsolid)"></span>
-					<span style:background="var(--streamsolid)"></span>
-					<span style:background="var(--camsolid)"></span>
+		<div class="tiles">
+			<a href="/jobs" class="tap row card">
+				<span class="row-text">
+					<span class="row-title">Meet the jobs</span>
+					<span class="swatches" aria-hidden="true">
+						<span style:background="var(--soundsolid)"></span>
+						<span style:background="var(--ppsolid)"></span>
+						<span style:background="var(--streamsolid)"></span>
+						<span style:background="var(--camsolid)"></span>
+					</span>
+					<span class="row-sub">Sound, ProPresenter, Stream and Camera</span>
 				</span>
-				<span class="row-sub">Sound, ProPresenter, Stream and Camera</span>
-			</span>
-			<Icon name="chevron" />
-		</a>
-		<a href="/sunday" class="tap row card">
-			<span class="row-text">
-				<span class="row-title">How a Sunday comes together</span>
-				<span class="row-sub">From Tuesday's slides to the livestream</span>
-			</span>
-			<Icon name="chevron" />
-		</a>
-		<a href="/get-involved" class="tap row navy">
-			<span class="row-text">
-				<span class="row-title">Get involved</span>
-				<span class="row-sub">Start with one Sunday in the booth</span>
-			</span>
-			<Icon name="chevron" />
-		</a>
+				<Icon name="chevron" />
+			</a>
+			<a href="/sunday" class="tap row card">
+				<span class="row-text">
+					<span class="row-title">How a Sunday comes together</span>
+					<span class="row-sub">From Tuesday's slides to the livestream</span>
+				</span>
+				<Icon name="chevron" />
+			</a>
+			<a href="/get-involved" class="tap row navy">
+				<span class="row-text">
+					<span class="row-title">Get involved</span>
+					<span class="row-sub">Start with one Sunday in the booth</span>
+				</span>
+				<Icon name="chevron" />
+			</a>
+		</div>
 	</section>
 </div>
 
 <style>
+	.dash {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		padding-bottom: 28px;
+	}
+	.dash > :not(.hero) {
+		margin: 0 14px;
+	}
+	.dash > .verse {
+		margin-top: 4px;
+	}
+
 	.hero {
 		position: relative;
 		min-height: 580px;
@@ -157,8 +175,6 @@
 	.hero-body {
 		position: relative;
 		width: 100%;
-		max-width: 640px;
-		margin: 0 auto;
 		padding: 0 20px 24px;
 		display: flex;
 		flex-direction: column;
@@ -179,7 +195,7 @@
 	}
 	h1 {
 		font-family: var(--serif);
-		font-size: 36px;
+		font-size: clamp(36px, 3.4vw, 52px);
 		line-height: 1.15;
 		letter-spacing: -0.01em;
 	}
@@ -193,6 +209,7 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
+		max-width: 640px;
 	}
 	.services li {
 		display: flex;
@@ -232,6 +249,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 10px;
+		max-width: 640px;
 	}
 	.btn {
 		flex: 1 1 150px;
@@ -258,14 +276,6 @@
 		outline-color: #ffffff;
 	}
 
-	.main {
-		max-width: 640px;
-		margin: 0 auto;
-		padding: 20px 14px 28px;
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-	}
 	.card {
 		background: var(--sf);
 		border-radius: 18px;
@@ -346,6 +356,11 @@
 	.more h2 {
 		margin: 0 6px;
 	}
+	.tiles {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
 	.row {
 		min-height: 76px;
 		padding: 14px 16px 14px 20px;
@@ -390,5 +405,65 @@
 		width: 26px;
 		height: 6px;
 		border-radius: 999px;
+	}
+
+	/* Dashboard from 1024px: the page fills the width beside the sidebar. */
+	@media (min-width: 1024px) {
+		.dash {
+			display: grid;
+			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+			grid-template-areas:
+				'hero verse'
+				'hero news'
+				'more more';
+			grid-template-rows: auto 1fr auto;
+			gap: 20px;
+			max-width: var(--page-max);
+			margin: 0 auto;
+			padding: 24px var(--gutter) 40px;
+		}
+		.dash > :not(.hero),
+		.dash > .verse {
+			margin: 0;
+		}
+		.hero {
+			grid-area: hero;
+			border-radius: 22px;
+			min-height: 640px;
+		}
+		.hero-body {
+			padding: 0 36px 32px;
+		}
+		.verse {
+			grid-area: verse;
+		}
+		.news {
+			grid-area: news;
+		}
+		.more {
+			grid-area: more;
+			padding-top: 4px;
+		}
+		.tiles {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 20px;
+		}
+		.row {
+			min-height: 96px;
+		}
+	}
+	/* Very wide: news gets its own column. */
+	@media (min-width: 1700px) {
+		.dash {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+			grid-template-areas:
+				'hero verse news'
+				'more more more';
+			grid-template-rows: auto auto;
+		}
+		.verse {
+			align-self: start;
+		}
 	}
 </style>

@@ -24,7 +24,7 @@ npx wrangler deploy  # deploy to Cloudflare Workers
 
 - `src/app.css`: design tokens (light default, deep navy dark mode) matching the Design canvas "Media Team app mockup".
 - `src/lib/content/hub.ts`: public hub content and small helpers (calendar file, streamed service). Static for now; moves to the synced rota and the Sheet's Hub tab later.
-- `src/lib/components/`: header, bottom tab bar, page intro, icons.
+- `src/lib/components/`: phone header and bottom tab bar, wide-screen sidebar (dashboard layout from 1024px), page intro, icons.
 - `src/routes/(public)/`: home, jobs, a Sunday, get involved, team (placeholder), `this-sunday.ics`.
 
 ## Design rules

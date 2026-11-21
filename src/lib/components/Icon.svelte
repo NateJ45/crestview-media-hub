@@ -1,7 +1,25 @@
 <script lang="ts">
 	// Inline stroke icons, one weight, decorative (labels always sit beside them).
-	type Name = 'home' | 'jobs' | 'route' | 'plus' | 'chevron' | 'camera' | 'play';
-	let { name, size = 22 }: { name: Name; size?: number } = $props();
+	type Name =
+		| 'home'
+		| 'jobs'
+		| 'route'
+		| 'plus'
+		| 'chevron'
+		| 'camera'
+		| 'team'
+		| 'play'
+		| 'arrow-right'
+		| 'arrow-up'
+		| 'arrow-down'
+		| 'clock'
+		| 'slides'
+		| 'mail'
+		| 'heart'
+		| 'mic'
+		| 'video'
+		| 'live';
+	let { name, size = 22, stroke = 2 }: { name: Name; size?: number; stroke?: number } = $props();
 </script>
 
 <svg
@@ -10,7 +28,7 @@
 	viewBox="0 0 24 24"
 	fill="none"
 	stroke="currentColor"
-	stroke-width="2"
+	stroke-width={stroke}
 	stroke-linecap="round"
 	stroke-linejoin="round"
 	aria-hidden="true"
@@ -31,7 +49,35 @@
 		<path d="M9 6l6 6-6 6" />
 	{:else if name === 'camera'}
 		<path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" />
+	{:else if name === 'team'}
+		<circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path
+			d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5.5"
+		/>
 	{:else if name === 'play'}
 		<rect x="3" y="5" width="18" height="14" rx="2" /><path d="M10 9.5v5l4-2.5z" />
+	{:else if name === 'arrow-right'}
+		<path d="M5 12h14M13 6l6 6-6 6" />
+	{:else if name === 'arrow-up'}
+		<path d="M12 19V5M6 11l6-6 6 6" />
+	{:else if name === 'arrow-down'}
+		<path d="M12 5v14M6 13l6 6 6-6" />
+	{:else if name === 'clock'}
+		<circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
+	{:else if name === 'slides'}
+		<path d="M3 5h18v11H3zM8 20h8M12 16v4" />
+	{:else if name === 'mail'}
+		<path d="M3 6h18v12H3zM3 7l9 7 9-7" />
+	{:else if name === 'heart'}
+		<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
+	{:else if name === 'mic'}
+		<path
+			d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"
+		/>
+	{:else if name === 'video'}
+		<path d="M3 7h12v10H3zM15 10l6-3v10l-6-3" />
+	{:else if name === 'live'}
+		<circle cx="12" cy="12" r="2" /><path
+			d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"
+		/>
 	{/if}
 </svg>

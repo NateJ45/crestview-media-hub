@@ -14,8 +14,6 @@
 		align-items: center;
 		justify-content: space-between;
 		border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-		max-width: 640px;
-		margin: 0 auto;
 	}
 	.brand {
 		display: flex;

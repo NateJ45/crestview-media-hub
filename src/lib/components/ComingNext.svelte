@@ -3,7 +3,7 @@
 	let { children }: { children: import('svelte').Snippet } = $props();
 </script>
 
-<div class="main">
+<div class="page-wrap">
 	<div class="card">
 		{@render children()}
 		<a href="/" class="tap back">Back to the hub home</a>
@@ -11,12 +11,8 @@
 </div>
 
 <style>
-	.main {
-		max-width: 640px;
-		margin: 0 auto;
-		padding: 20px 14px 28px;
-	}
 	.card {
+		max-width: 720px;
 		background: var(--sf);
 		border-radius: 18px;
 		box-shadow: var(--shadow);

@@ -44,6 +44,11 @@
 	--teambg: #e6ecf6;
 	--teamink: #032868;
 
+	/* Layout: pages use the full width (dashboard style), capped only on very
+	   wide screens. Inner pages wrap content in .page-wrap. */
+	--page-max: 118rem;
+	--gutter: clamp(14px, 3vw, 40px);
+
 	--serif: Merriweather, Georgia, serif;
 	--sans: Figtree, system-ui, sans-serif;
 	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -141,6 +146,12 @@ button:focus-visible {
 
 .tap:active {
 	transform: scale(0.96);
+}
+
+.page-wrap {
+	max-width: var(--page-max);
+	margin: 0 auto;
+	padding: 20px var(--gutter) 32px;
 }
 
 .visually-hidden {

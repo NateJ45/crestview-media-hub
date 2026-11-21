@@ -28,6 +28,12 @@ Deploy: `npx wrangler deploy`, then open the live URL and check it yourself.
 - **Readers are 60 to 80.** 18px body, 52px+ buttons, 44px+ tap targets, no
   eyebrow labels, no swipe-only controls, reduced motion respected, one
   animation moment per screen plus press feedback.
+- **Dashboard feel, full width** (Nathan, 2026-11-21): it should feel like a
+  SaaS dashboard, modelled on `internal/studio-status`. From 1024px there is a
+  navy sidebar (`Sidebar.svelte`) and pages use the whole width up to
+  `--page-max` (118rem) with `--gutter` padding, laid out in 2 to 3 column
+  grids. Below 1024px it is the phone layout: header band plus bottom tab bar.
+  Never wrap a page in a narrow fixed column; use `.page-wrap` or a grid.
 - **Colour carries meaning, always beside a label**: job colours and service
   colours come from the tokens in `src/app.css`; never hard-code new hues.
 - **Imports** use the `#lib/...` alias (SvelteKit 3 dropped `$lib`); a `.ts`
