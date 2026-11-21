@@ -140,8 +140,9 @@
 			</a>
 			and their
 			<a href={churchfrontCourses} target="_blank" rel="noopener">free courses for church teams</a>,
-			with help pages from Renewed Vision (ProPresenter) and Subsplash (our live stream). We link to
-			them; we don't copy them. Every link opens on their site.
+			with an X32 desk guide from Plugged-in AV and help pages from Renewed Vision (ProPresenter)
+			and Subsplash (our live stream). We link to them; we don't copy them. Every link opens on
+			their site.
 		</p>
 	</Card>
 

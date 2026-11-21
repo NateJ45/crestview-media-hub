@@ -32,6 +32,11 @@ describe('learn guides', () => {
 		}
 	});
 
+	it('only names our own desk (Behringer X32), never another console', () => {
+		for (const g of guides) expect(`${g.title} ${g.blurb}`).not.toMatch(/Avantis|Allen|\bSQ\b/i);
+		expect(guidesFor('sound').some((g) => g.title.includes('X32'))).toBe(true);
+	});
+
 	it('has a free, no-account video to start with for every job', () => {
 		for (const key of keys) {
 			const g = startHere(key);

@@ -10,7 +10,7 @@ export type GuideJob = JobKey | 'general';
 export type Guide = {
 	title: string;
 	href: string;
-	source: 'Churchfront' | 'Renewed Vision' | 'Subsplash';
+	source: 'Churchfront' | 'Renewed Vision' | 'Subsplash' | 'Plugged-in AV';
 	kind: 'Video' | 'Course' | 'Article' | 'Help pages';
 	/** Rough length in minutes; null when the source does not say. */
 	minutes: number | null;
@@ -76,6 +76,18 @@ export const guides: Guide[] = [
 		blurb: 'Framing, slow steady moves and following the service without drawing attention.'
 	},
 	// Next steps.
+	{
+		// Our desk is a Behringer X32 (Nathan, 2026-11-21), so desk-specific guides are X32 only.
+		title: 'How to use a Behringer X32',
+		href: yt('_iCH9aL5S98'),
+		source: 'Plugged-in AV',
+		kind: 'Video',
+		minutes: 48,
+		account: false,
+		level: 'next',
+		jobs: ['sound'],
+		blurb: 'A walk round the X32, the same desk we use, made with church volunteers in mind.'
+	},
 	{
 		title: 'Audio 101: the basics of sound and mixing',
 		href: cf('audio-101'),
