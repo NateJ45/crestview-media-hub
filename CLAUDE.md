@@ -35,6 +35,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
   and element transitions, phone as rich as desktop, per the motion system in
   `docs/DESIGN.md`. Fast (UI under about 300ms), no layout shift, and
   `prefers-reduced-motion` gets fades or nothing.
+- **Design references before designing anything** (Nathan, 2026-11-21): look at Mobbin (mobbin.com, signed in on a free account in Nathan's Chrome: browse only, never upgrade), Details (details.so/inspo, the Details MCP), pixlpin.com and anything else useful in his Chrome. Take patterns from several sources, never a clone of one product, and record the picks in the PR or the session note.
 - **Design system: `docs/DESIGN.md`** (tokens, frame, components, page
   templates, do and don't). Read it before any UI work. Build pages from
   `src/lib/components/ui/` (`PageHeader`, `Card`, `Button`, `Field`...) and the
