@@ -94,28 +94,29 @@
 		gap: 18px;
 		padding-top: 22px;
 	}
-	/* Wide screens: tabs across the top, photo on the left, words on the right. */
+	/* Wide screens: tabs and words on the left, the photo stage on the right. */
 	@media (min-width: 1024px) {
 		.main {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
 			grid-template-areas:
-				'tabs tabs'
-				'stage panels'
-				'stage aside';
+				'tabs stage'
+				'panels stage'
+				'aside stage';
 			grid-template-rows: auto auto 1fr;
-			column-gap: 40px;
+			column-gap: clamp(32px, 4vw, 64px);
+			align-items: start;
 		}
 		.tabs {
 			grid-area: tabs;
 		}
 		.stage {
 			grid-area: stage;
-			height: auto;
-			min-height: 420px;
+			position: sticky;
+			top: 24px;
+			height: clamp(420px, 62vh, 640px);
 		}
 		.panels {
 			grid-area: panels;
-			max-width: 640px;
 		}
 		.aside {
 			grid-area: aside;

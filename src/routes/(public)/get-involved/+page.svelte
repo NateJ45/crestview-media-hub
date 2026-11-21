@@ -20,60 +20,86 @@
 <PageIntro title="Get involved" lede="From small to big. Every step is a fine place to stop." />
 
 <div class="page-wrap main">
-	<div class="list">
-		{#each involvedSteps as step, i (step.title)}
-			{@const on = i === open}
-			<div class="row" class:on class:last={i === involvedSteps.length - 1}>
-				<h2>
-					<button
-						type="button"
-						class="head"
-						id="step-{i + 1}"
-						aria-expanded={on}
-						aria-controls="step-{i + 1}-panel"
-						onclick={() => (open = toggleOpen(open, i))}
-					>
-						<span class="num" aria-hidden="true">{i + 1}</span>
-						<span class="ttl">{step.title}</span>
-						<span class="arrows" aria-hidden="true">
-							<span class="arrow up"><Icon name="arrow-up" stroke={2.2} /></span>
-							<span class="arrow down"><Icon name="arrow-down" stroke={2.2} /></span>
-						</span>
-					</button>
-				</h2>
-				<div class="panel" id="step-{i + 1}-panel" role="region" aria-labelledby="step-{i + 1}">
-					<div class="clip">
-						<div class="body">
-							<PhotoPlaceholder label={step.photoLabel} height="190px" />
-							<p>{step.text}</p>
-							<p class="meta"><Icon name="clock" size={18} />{step.meta}</p>
-							{#if step.link}
-								<PillLink href={step.link.href}>{step.link.label}</PillLink>
-							{:else}
-								<p class="ask">Find {who} after any service and say you'd like to.</p>
-							{/if}
+	<div class="col">
+		<div class="list">
+			{#each involvedSteps as step, i (step.title)}
+				{@const on = i === open}
+				<div class="row" class:on class:last={i === involvedSteps.length - 1}>
+					<h2>
+						<button
+							type="button"
+							class="head"
+							id="step-{i + 1}"
+							aria-expanded={on}
+							aria-controls="step-{i + 1}-panel"
+							onclick={() => (open = toggleOpen(open, i))}
+						>
+							<span class="num" aria-hidden="true">{i + 1}</span>
+							<span class="ttl">{step.title}</span>
+							<span class="arrows" aria-hidden="true">
+								<span class="arrow up"><Icon name="arrow-up" stroke={2.2} /></span>
+								<span class="arrow down"><Icon name="arrow-down" stroke={2.2} /></span>
+							</span>
+						</button>
+					</h2>
+					<div class="panel" id="step-{i + 1}-panel" role="region" aria-labelledby="step-{i + 1}">
+						<div class="clip">
+							<div class="body">
+								<div class="inline-ph">
+									<PhotoPlaceholder label={step.photoLabel} height="190px" />
+								</div>
+								<p>{step.text}</p>
+								<p class="meta"><Icon name="clock" size={18} />{step.meta}</p>
+								{#if step.link}
+									<PillLink href={step.link.href}>{step.link.label}</PillLink>
+								{:else}
+									<p class="ask">Find {who} after any service and say you'd like to.</p>
+								{/if}
+							</div>
 						</div>
 					</div>
+					<span class="fill" aria-hidden="true"></span>
 				</div>
-				<span class="fill" aria-hidden="true"></span>
-			</div>
-		{/each}
+			{/each}
+		</div>
+
+		<p class="aside">
+			Questions first? Find {who} after any service. Nobody will sign you up for more than you want.
+		</p>
 	</div>
 
-	<p class="aside">
-		Questions first? Find {who} after any service. Nobody will sign you up for more than you want.
-	</p>
+	<!-- Wide screens: the open step's photo sits beside the list and stays in view. -->
+	<div class="side" aria-hidden="true">
+		<PhotoPlaceholder label={involvedSteps[open === -1 ? 0 : open].photoLabel} />
+	</div>
 </div>
 
 <style>
-	.main {
+	.col {
 		display: flex;
 		flex-direction: column;
 		gap: 18px;
+		min-width: 0;
 	}
-	.list,
-	.aside {
-		max-width: 760px;
+	.side {
+		display: none;
+	}
+	@media (min-width: 1024px) {
+		.main {
+			display: grid;
+			grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+			column-gap: clamp(32px, 4vw, 64px);
+			align-items: start;
+		}
+		.side {
+			display: block;
+			position: sticky;
+			top: 24px;
+			height: clamp(380px, 60vh, 620px);
+		}
+		.inline-ph {
+			display: none;
+		}
 	}
 	.list {
 		background: var(--sf);

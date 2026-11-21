@@ -95,7 +95,8 @@
 		background: var(--band);
 		color: #ffffff;
 	}
-	/* Lines up with the page intro; the route itself stays phone-shaped. */
+	/* Lines up with the page intro; the route stretches to the full width, so on
+	   wide screens the cards zig-zag from edge to edge. */
 	.week > .inner {
 		max-width: var(--page-max);
 		margin: 0 auto;
@@ -103,9 +104,19 @@
 	}
 	.route-box {
 		position: relative;
-		max-width: 720px;
 		overflow: hidden;
 		padding: 40px 2px 32px;
+	}
+	@media (min-width: 1024px) {
+		.route-box {
+			padding: 56px clamp(16px, 4vw, 72px) 48px;
+		}
+		.route-box .card {
+			width: min(440px, 40%);
+		}
+		.route-box .steps {
+			gap: 8px;
+		}
 	}
 	.route {
 		position: absolute;
