@@ -133,19 +133,52 @@ export interface SwapEntry {
 	note?: string;
 }
 
-/** The mirrored Swap Log, newest first. */
-export async function swapEntries(db: D1Database, limit = 50): Promise<SwapEntry[]> {
-	const kind: LogKind = 'swaps';
+/** A mirrored Change Log row. The live Swap Log's "Slots freed" column is only a count, so
+ *  the Change Log is what says WHICH job someone freed: was = them, now = '', by = "<them> (app)". */
+export interface ChangeEntry {
+	when?: string;
+	date?: string;
+	job?: string;
+	was?: string;
+	now?: string;
+	by?: string;
+}
+
+async function logEntries<T>(db: D1Database, kind: LogKind, limit: number): Promise<T[]> {
 	const { results } = await db
 		.prepare(`SELECT data FROM logs WHERE kind = ? ORDER BY pos LIMIT ?`)
 		.bind(kind, limit)
 		.all<{ data: string }>();
 	return results.flatMap((r) => {
 		try {
-			return [JSON.parse(r.data) as SwapEntry];
+			return [JSON.parse(r.data) as T];
 		} catch {
 			return [];
 		}
+	});
+}
+
+/**
+ * The mirrored Swap Log, newest first, with the Change Log rows where someone freed their own
+ * job folded in as entries that name the job (the two logs describe the same event).
+ */
+export async function swapEntries(db: D1Database, limit = 50): Promise<SwapEntry[]> {
+	const [swaps, changes] = await Promise.all([
+		logEntries<SwapEntry>(db, 'swaps', limit),
+		logEntries<ChangeEntry>(db, 'changes', limit)
+	]);
+	return [...selfFreed(changes), ...swaps];
+}
+
+/** Change Log rows where a person emptied their own job, as swap entries naming that job. */
+export function selfFreed(changes: ChangeEntry[]): SwapEntry[] {
+	return changes.flatMap((c) => {
+		const was = String(c.was ?? '').trim();
+		const by = String(c.by ?? '')
+			.replace(/\s*\(app\)\s*$/i, '')
+			.trim();
+		if (!was || String(c.now ?? '').trim() !== '' || by !== was) return [];
+		return [{ submitted: c.when, name: was, date: c.date, freed: c.job }];
 	});
 }
 
@@ -223,6 +256,7 @@ export function slotStates(
 		confirmations.filter((c) => c.serviceId === service.id).map((c) => [c.person, c])
 	);
 	const out: Partial<Record<SlotKey, SlotState>> = {};
+	const open: SlotKey[] = [];
 	for (const k of SLOT_KEYS) {
 		const v = service.slots[k];
 		if (v === NOT_NEEDED) continue;
@@ -235,6 +269,20 @@ export function slotStates(
 			(s) => swapDateMatches(s.date, service.date) && freedSlots(s.freed).includes(k)
 		);
 		if (e?.name) out[k] = { status: 'cant', who: e.name };
+		else open.push(k);
+	}
+	// The swap form's own rows only count the jobs freed. When exactly one person on this row
+	// is away and in the Swap Log for the day, the open jobs nobody else explains are theirs.
+	if (open.length) {
+		const away = [
+			...new Set(
+				swaps
+					.filter((s) => swapDateMatches(s.date, service.date) && !freedSlots(s.freed).length)
+					.map((s) => String(s.name ?? '').trim())
+					.filter((n) => n && service.away.includes(n))
+			)
+		];
+		if (away.length === 1) for (const k of open) out[k] = { status: 'cant', who: away[0] };
 	}
 	return out;
 }

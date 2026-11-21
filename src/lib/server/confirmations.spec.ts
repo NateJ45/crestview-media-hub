@@ -13,6 +13,7 @@ import {
 	freedSlots,
 	heldSlots,
 	isConfirmed,
+	selfFreed,
 	slotStates,
 	swapDateMatches,
 	unconfirm
@@ -177,6 +178,44 @@ describe('slotStates', () => {
 	it('does not show someone who cannot make it once the slot is filled again', () => {
 		const filled = row({ contSound: 'Taylor' });
 		expect(slotStates(filled, [], swaps).contSound).toEqual({ status: 'not-yet', who: 'Taylor' });
+	});
+});
+
+describe('what the live Sheet sends', () => {
+	// Live, the Swap Log's "Slots freed" is a count; the Change Log names the job for the app.
+	const svc = row({ tradStream: 'Pat', contSound: '', contPro: '' }, { away: ['Sam'] });
+
+	it('reads the job from a Change Log row where someone freed their own job', () => {
+		const own = selfFreed([
+			{ date: '2026-12-20', job: 'Contemporary Sound', was: 'Sam', now: '', by: 'Sam (app)' },
+			// A coordinator emptying a cell is not "can't make it".
+			{ date: '2026-12-20', job: 'Contemporary ProPresenter', was: 'Lee', now: '', by: 'Jo (app)' },
+			// A swap to someone else is not either.
+			{ date: '2026-12-20', job: 'Traditional Stream', was: 'Pat', now: 'Kit', by: 'Pat (app)' }
+		]);
+		expect(own).toEqual([
+			{ submitted: undefined, name: 'Sam', date: '2026-12-20', freed: 'Contemporary Sound' }
+		]);
+		const st = slotStates(svc, [], own);
+		expect(st.contSound).toEqual({ status: 'cant', who: 'Sam' });
+		expect(st.contPro).toBeUndefined();
+	});
+
+	it('gives the open jobs to the one person who is away and in the Swap Log', () => {
+		const st = slotStates(svc, [], [{ name: 'Sam', date: '2026-12-20', freed: '1' }]);
+		expect(st.contSound).toEqual({ status: 'cant', who: 'Sam' });
+		expect(st.contPro).toEqual({ status: 'cant', who: 'Sam' });
+	});
+
+	it('does not guess when two people are away, or when they are not marked away', () => {
+		const two = row({ contSound: '', contPro: '' }, { away: ['Sam', 'Lee'] });
+		const swaps = [
+			{ name: 'Sam', date: '2026-12-20', freed: '1' },
+			{ name: 'Lee', date: '2026-12-20', freed: '1' }
+		];
+		expect(slotStates(two, [], swaps)).toEqual({});
+		const back = row({ contSound: '' });
+		expect(slotStates(back, [], [swaps[0]])).toEqual({});
 	});
 });
 
