@@ -1,0 +1,162 @@
+/* Crestview Media hub tokens. Light is the default; dark is deep navy, not black,
+   and follows the phone's setting. Job and service colours always sit next to
+   their names. Values match the Design canvas "Media Team app mockup". */
+
+:root {
+	color-scheme: light;
+	--bg: #f6f5f2;
+	--bar: #ffffff;
+	--sf: #ffffff;
+	--ln: #e6e2dc;
+	--ink: #2b2724;
+	--ink2: #4a4340;
+	--ink3: #5e5853;
+	--acc: #032868;
+	--accbg: #e6ecf6;
+	--avatar: #f1eee9;
+	--shadow: 0 0 0 1px #e6e2dc, 0 1px 2px rgba(43, 39, 36, 0.08), 0 4px 6px rgba(43, 39, 36, 0.04);
+
+	--band: #032868;
+	--sound: #0b6e5a;
+	--soundbg: #dff2ec;
+	--pp: #1a5e9c;
+	--ppbg: #e2eef9;
+	--stream: #9c4d1c;
+	--streambg: #fbeadd;
+	--cam: #5b42a3;
+	--cambg: #ece7f8;
+	--svcC: #0b6390;
+	--svcT: #032868;
+	--soundsolid: #127a64;
+	--ppsolid: #1f6cb0;
+	--streamsolid: #b0561f;
+	--camsolid: #6248b5;
+
+	--card: #fffdf8;
+	--cardink: #2b2724;
+	--when: #032868;
+	--route: #f6f5f2;
+	--ph: #ece7de;
+	--phln: #ddd5c8;
+	--btn: #032868;
+	--btnink: #ffffff;
+	--team: #032868;
+	--teambg: #e6ecf6;
+	--teamink: #032868;
+
+	--serif: Merriweather, Georgia, serif;
+	--sans: Figtree, system-ui, sans-serif;
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--press: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		color-scheme: dark;
+		--bg: #021a45;
+		--bar: #03204f;
+		--sf: #072b63;
+		--ln: #16407d;
+		--ink: #f4f6fa;
+		--ink2: #d2dceb;
+		--ink3: #a9bad3;
+		--acc: #8ccbf5;
+		--accbg: rgba(140, 203, 245, 0.16);
+		--avatar: #12387a;
+		--shadow: 0 0 0 1px #11397a, 0 10px 24px -12px rgba(0, 8, 30, 0.6);
+
+		--band: #0a3478;
+		--sound: #7fe0c8;
+		--soundbg: rgba(127, 224, 200, 0.16);
+		--pp: #9fd3f7;
+		--ppbg: rgba(159, 211, 247, 0.16);
+		--stream: #f5b58a;
+		--streambg: rgba(245, 181, 138, 0.16);
+		--cam: #cdbdf7;
+		--cambg: rgba(205, 189, 247, 0.16);
+		--svcC: #9fd3f7;
+		--svcT: #f4f6fa;
+
+		--card: #0c3572;
+		--cardink: #f4f6fa;
+		--when: #8ccbf5;
+		--route: #8ccbf5;
+		--ph: #0c3572;
+		--phln: #16407d;
+		--btn: #8ccbf5;
+		--btnink: #021a45;
+		--team: #3a6fc4;
+		--teambg: rgba(140, 203, 245, 0.16);
+		--teamink: #9fd3f7;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	background: var(--bg);
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--ink);
+	font-family: var(--sans);
+	font-size: 18px;
+	line-height: 1.5;
+	font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3,
+p {
+	margin: 0;
+}
+
+a {
+	color: var(--acc);
+	text-underline-offset: 3px;
+}
+
+::selection {
+	background: var(--accbg);
+	color: var(--ink);
+}
+
+a:focus-visible,
+button:focus-visible {
+	outline: 3px solid var(--acc);
+	outline-offset: 3px;
+}
+
+.tap {
+	transition: transform 160ms var(--press);
+}
+
+.tap:active {
+	transform: scale(0.96);
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}

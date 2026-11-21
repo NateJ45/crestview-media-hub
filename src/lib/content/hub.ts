@@ -1,0 +1,109 @@
+// Public hub content. Static for now; "this Sunday" and the news items move to
+// the synced rota and the Sheet's Hub tab later (see TEAM-SITE-PLAN.md).
+// Placeholder names (Pat and so on) stand in for real volunteers.
+
+export type JobKey = 'sound' | 'pp' | 'stream' | 'cam';
+
+export const jobs: { key: JobKey; name: string }[] = [
+	{ key: 'sound', name: 'Sound' },
+	{ key: 'pp', name: 'ProPresenter' },
+	{ key: 'stream', name: 'Stream' },
+	{ key: 'cam', name: 'Camera' }
+];
+
+export type Service = {
+	name: 'Contemporary' | 'Traditional';
+	time: string;
+	room: string;
+	streamed: boolean;
+};
+
+/** Where people watch the stream. Unknown yet (YouTube, Facebook or Subsplash). */
+export const livestreamUrl: string | null = null;
+
+export const thisSunday = {
+	title: 'This Sunday',
+	date: 'November 29, First Sunday of Advent',
+	isoDate: '2026-11-29',
+	// From Nov 29, 2026 the earlier service (Contemporary) comes first.
+	services: [
+		{ name: 'Contemporary', time: '9:00', room: 'Middle Sanctuary', streamed: false },
+		{ name: 'Traditional', time: '11:00', room: 'Main Sanctuary', streamed: true }
+	] satisfies Service[],
+	sermonPassage: null as string | null
+};
+
+export const verse = {
+	text: 'This is the day which the LORD hath made; we will rejoice and be glad in it.',
+	reference: 'Psalm 118:24, King James Version'
+};
+
+export type NewsItem = {
+	when: string;
+	tone: 'svcC' | JobKey;
+	text: string;
+	link?: { href: string; label: string };
+};
+
+export const news: NewsItem[] = [
+	{
+		when: 'From November 29',
+		tone: 'svcC',
+		text: 'New Sunday times. Contemporary moves to 9:00 and comes first; Traditional is at 11:00.'
+	},
+	{
+		when: 'Christmas Eve, 5:00 pm',
+		tone: 'stream',
+		text: 'The team for the Christmas Eve service is set. Thank you to everyone who said yes.'
+	},
+	{
+		when: 'December 27',
+		tone: 'sound',
+		text: "Pat's last Sunday on Sound. We'd love someone to learn the desk with Pat before then.",
+		link: { href: '/jobs', label: 'What does Sound involve?' }
+	}
+];
+
+export const navItems = [
+	{ href: '/', label: 'Home', icon: 'home' },
+	{ href: '/jobs', label: 'The jobs', icon: 'jobs' },
+	{ href: '/sunday', label: 'A Sunday', icon: 'route' },
+	{ href: '/get-involved', label: 'Get involved', icon: 'plus' }
+] as const;
+
+/**
+ * A calendar file with one event per service. Times are local to the church
+ * (America/New_York); each event is blocked out for an hour.
+ */
+export function sundayCalendar(day: { isoDate: string; services: Service[] }): string {
+	const ymd = day.isoDate.replaceAll('-', '');
+	const stamp = (time: string, addHours = 0) => {
+		const [h, m] = time.split(':').map(Number);
+		return `${ymd}T${String(h + addHours).padStart(2, '0')}${String(m).padStart(2, '0')}00`;
+	};
+	const events = day.services.map((s) =>
+		[
+			'BEGIN:VEVENT',
+			`UID:${ymd}-${s.name.toLowerCase()}@crestview-media-hub`,
+			`DTSTAMP:${ymd}T000000Z`,
+			`DTSTART;TZID=America/New_York:${stamp(s.time)}`,
+			`DTEND;TZID=America/New_York:${stamp(s.time, 1)}`,
+			`SUMMARY:Crestview ${s.name} service`,
+			`LOCATION:${s.room}, Crestview Presbyterian Church`,
+			'END:VEVENT'
+		].join('\r\n')
+	);
+	return [
+		'BEGIN:VCALENDAR',
+		'VERSION:2.0',
+		'PRODID:-//Crestview Media Team//Hub//EN',
+		...events,
+		'END:VCALENDAR',
+		''
+	].join('\r\n');
+}
+
+/** The service people at home can watch, if any. */
+export function streamedService(services: Service[]): Service | undefined {
+	return services.find((s) => s.streamed);
+}

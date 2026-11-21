@@ -1,0 +1,44 @@
+# Crestview Media hub: rules for Claude
+
+Volunteer work for Crestview Presbyterian Church (Nathan runs its Media Team).
+Session guide and business context: `_vault/clients/crestview-church.md` at the
+Projects root (read `## Current state` only). Roadmap:
+`../crestview-church/AV Rota/TEAM-SITE-PLAN.md`. Rota rules (the Sheet, the Apps
+Script, what may never be written): `../crestview-church/AV Rota/CLAUDE.md`.
+
+## Gates (run each as its own command, read the output, then push)
+
+```sh
+npm run lint
+npm run check
+npm test
+npm run build
+```
+
+Deploy: `npx wrangler deploy`, then open the live URL and check it yourself.
+
+## Hard rules
+
+- **Public-safe repo.** Placeholder names (Sam, Pat, Jordan...) instead of
+  real volunteers. No emails, phone numbers, away dates or full names of
+  volunteers in code, fixtures or commits. Coordinators' first names are fine.
+- **The Google Sheet is the master** for the rota. This app reads a synced
+  copy; any write-back goes through the existing forms (v1) or an Apps Script
+  `doPost` (v2), never straight into Sheet cells a feature owns.
+- **Readers are 60 to 80.** 18px body, 52px+ buttons, 44px+ tap targets, no
+  eyebrow labels, no swipe-only controls, reduced motion respected, one
+  animation moment per screen plus press feedback.
+- **Colour carries meaning, always beside a label**: job colours and service
+  colours come from the tokens in `src/app.css`; never hard-code new hues.
+- **Imports** use the `#lib/...` alias (SvelteKit 3 dropped `$lib`); a `.ts`
+  module is imported as `#lib/.../name.js`.
+- After `wrangler.jsonc` changes run `npm run gen` and commit
+  `worker-configuration.d.ts` (the build runs `wrangler types --check`).
+- Check UI changes at 320px wide (no horizontal scroll) and in dark mode.
+- No em-dashes in user-facing copy.
+
+## Not built yet
+
+The jobs, Sunday and get-involved pages are placeholders (designs are on the
+canvas). Accounts (Better Auth on D1: emailed link, then passkey), the rota
+sync and the sidecar Worker are planned in TEAM-SITE-PLAN.md "Stack".

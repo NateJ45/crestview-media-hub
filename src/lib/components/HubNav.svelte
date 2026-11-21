@@ -1,0 +1,69 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import { navItems } from '#lib/content/hub.js';
+	import Icon from './Icon.svelte';
+
+	const isCurrent = (href: string) =>
+		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
+</script>
+
+<nav aria-label="Hub" class="bar">
+	<div class="inner">
+		{#each navItems as item (item.href)}
+			<a
+				href={item.href}
+				class="tap item"
+				class:on={isCurrent(item.href)}
+				aria-current={isCurrent(item.href) ? 'page' : undefined}
+			>
+				<span class="icon"><Icon name={item.icon} /></span>
+				{item.label}
+			</a>
+		{/each}
+	</div>
+</nav>
+
+<style>
+	.bar {
+		position: sticky;
+		bottom: 0;
+		z-index: 10;
+		background: var(--bar);
+		border-top: 1px solid var(--ln);
+		padding: 8px 6px max(20px, env(safe-area-inset-bottom));
+	}
+	.inner {
+		max-width: 640px;
+		margin: 0 auto;
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+	.item {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 4px;
+		min-height: 56px;
+		text-decoration: none;
+		color: var(--ink3);
+		font-size: 14px;
+		font-weight: 600;
+	}
+	.item.on {
+		color: var(--ink);
+		font-weight: 700;
+	}
+	.icon {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 60px;
+		height: 32px;
+		border-radius: 999px;
+	}
+	.on .icon {
+		background: var(--accbg);
+		color: var(--acc);
+	}
+</style>
