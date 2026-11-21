@@ -1,15 +1,18 @@
 // "Try a Sunday": the public sign-up form. It stores an enquiry in D1 for the
-// coordinators to read on /admin. It never emails anyone and never touches the Sheet.
-// A filled trap field, the per-sender limit and the daily cap keep bots out.
+// coordinators to read on /admin, then asks the Sheet's script, in the background, to email
+// the three coordinators. The visitor never waits on that and never sees it fail.
+// A filled trap field, the per-sender limit and the daily cap keep bots out: none of those
+// stores a row, so none of them can cause an email.
 import { fail, redirect } from '@sveltejs/kit';
-import { env } from 'cloudflare:workers';
+import { env, waitUntil } from 'cloudflare:workers';
 import {
 	ENQUIRY_JOBS,
-	addEnquiry,
 	hashSender,
+	saveEnquiry,
 	validateEnquiry,
 	type EnquiryJob
 } from '#lib/server/enquiries.js';
+import { notifyCoordinators } from '#lib/server/enquiry-notify.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const prerender = false;
@@ -37,7 +40,9 @@ export const actions: Actions = {
 			// No address (a local preview): everyone shares one bucket.
 		}
 		const sender = await hashSender(ip, env.BETTER_AUTH_SECRET ?? 'local');
-		const result = await addEnquiry(env.DB, checked.value, sender);
+		const { result, saved } = await saveEnquiry(env.DB, checked.value, sender);
+		// Only a row that was really stored: a repeat of the same contact sends nothing.
+		if (saved) waitUntil(notifyCoordinators(env.DB, env, saved));
 		if (result === 'limited') {
 			return fail(429, {
 				values,
