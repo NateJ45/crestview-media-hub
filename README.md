@@ -6,7 +6,7 @@
 
 ## Stack
 
-SvelteKit 3 (Svelte 5) on Cloudflare Workers via `@sveltejs/adapter-cloudflare`. The public pages under `src/routes/(public)` are prerendered. D1 (`crestview-media-hub`, binding `DB`) holds a synced copy of the rota; the sidecar Worker `crestview-hub-realtime` (`workers/realtime/`) pushes "rota changed" to every open screen and runs a 5-minute fallback pull. Volunteers sign in with an emailed link, then a passkey if they like (Better Auth on the same D1). The Google Sheet stays the master for the rota, and the Apps Script keeps sending the emails, so Sundays still run if this site is down.
+SvelteKit 3 (Svelte 5) on Cloudflare Workers via `@sveltejs/adapter-cloudflare`. The public pages under `src/routes/(public)` render on each request, so This Sunday comes from the rota copy (`src/lib/server/public-sunday.ts`). D1 (`crestview-media-hub`, binding `DB`) holds a synced copy of the rota; the sidecar Worker `crestview-hub-realtime` (`workers/realtime/`) pushes "rota changed" to every open screen and runs a 5-minute fallback pull. Volunteers sign in with an emailed link, then a passkey if they like (Better Auth on the same D1). The Google Sheet stays the master for the rota, and the Apps Script keeps sending the emails, so Sundays still run if this site is down.
 
 ## Commands
 
@@ -26,7 +26,7 @@ npm run db:migrate       # apply D1 migrations (remote)
 ## Layout
 
 - `src/app.css`: design tokens (light default, deep navy dark mode); `src/lib/components/ui/`: the shared component kit. Both are specified in `docs/DESIGN.md`.
-- `src/lib/content/hub.ts`: public hub content and small helpers (calendar file, streamed service). Static for now; moves to the synced rota and the Sheet's Hub tab later.
+- `src/lib/content/hub.ts`: public hub content and small helpers (calendar file, streamed service). `thisSunday` there is only the fallback; the live card comes from D1. News and the verse are still static.
 - `src/lib/content/jobs.ts`, `sunday.ts`, `involved.ts`: copy for the inner hub pages (tested in `pages.spec.ts`); `involved.ts` also holds `joinFacts` and `tryHref`, the join prompt every public page ends with (`src/lib/components/public/JoinPrompt.svelte`). `learn.ts`: the free guides on `/learn` and the jobs page, link-out only (never re-host Churchfront content; their Premium videos stay out until checked on a free account), tested in `learn.spec.ts`. Photos come from `photos.ts` (web copies in `static/photos`, 1200 and 2400 px); slots without one show a labelled placeholder.
 - `src/lib/components/`: phone header and bottom tab bar, wide-screen sidebar (dashboard layout from 1024px), page intro, photo placeholder, call-to-action pill, icons.
 - `src/routes/(public)/`: home, jobs (`/jobs#tab-sound` opens a job), a Sunday, learn (sidebar only; the phone tab bar keeps four tabs), get involved (`#step-2` opens the shadowing step), watch, team (sign-in prompt), `this-sunday.ics`, and the dynamic `sign-in`, `sign-in/check-email` and `sign-out` pages.
@@ -61,7 +61,7 @@ Better Auth 1.7 on the D1 binding `DB` (tables in `migrations/0002_auth.sql`, re
 1. `/sign-in` takes an email (plain form post, works without scripts). Better Auth makes a one-time link (20 minutes, token stored hashed) and `sendMagicLink` asks the Sheet to email it with the contract action `sendSignIn`, from Nathan's Gmail. With `SHEET_URL` unset, the link is printed in the dev server log only.
 2. Only a Roster person with status "On rota" gets a link, an account or a session (checked in `sendMagicLink`, the user-create hook and the session-create hook). Everyone sees the same "check your email" page, so nobody learns whether an email is on the rota; refusals go in `audit` as `sign-in refused`.
 3. The link lands on `/welcome`, which offers "Use face or fingerprint next time" (passkey, bound to the host name) and can be skipped. Next time the sign-in page offers "Sign in with face or fingerprint".
-4. Sessions last 180 days and slide forward daily. `src/hooks.server.ts` serves `/api/auth/*`, then puts `user`, `rota` and `role` on `locals`, checking the Roster again on every request (pausing someone signs them out). It also keeps a readable `cv_team=1` cookie, so the prerendered header pill and sidebar link go to `/my` when signed in.
+4. Sessions last 180 days and slide forward daily. `src/hooks.server.ts` serves `/api/auth/*`, then puts `user`, `rota` and `role` on `locals`, checking the Roster again on every request (pausing someone signs them out). It also keeps a readable `cv_team=1` cookie, so the public header pill and sidebar link go to `/my` when signed in.
 5. Roles come from data (`src/lib/server/access.ts`): `admin` = email in the `ADMIN_EMAILS` secret, `coordinator` = rota name listed in Setup C10, else `volunteer`. `(team)` needs any role; `(admin)` needs coordinator or admin, others get the 403 page.
 
 Tests: `access.spec.ts` (eligibility, roles, guards) and `auth.spec.ts` (real Better Auth over node:sqlite and the real migrations: link flow, refusals, roles, sessions).

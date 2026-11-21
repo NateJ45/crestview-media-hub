@@ -36,9 +36,18 @@ export const liveEmbedUrl: string | null =
 	'https://subsplash.com/u/crestviewpresbyterianchu/media/embed/d/*next-live';
 export const livestreamUrl: string | null = '/watch';
 
-export const thisSunday = {
+/** The This Sunday card. Live pages read it from the rota (root +layout.server.ts); this copy is the fallback. */
+export type SundayCard = {
+	title: string;
+	date: string;
+	isoDate: string;
+	services: Service[];
+	sermonPassage: string | null;
+};
+
+export const thisSunday: SundayCard = {
 	title: 'This Sunday',
-	date: 'November 29, First Sunday of Advent',
+	date: 'November 29',
 	isoDate: '2026-11-29',
 	// From Nov 29, 2026 the earlier service (Contemporary) comes first.
 	services: [

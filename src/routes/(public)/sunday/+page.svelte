@@ -1,12 +1,19 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import JoinPrompt from '#lib/components/public/JoinPrompt.svelte';
 	import { Badge, Button, Card, PageHeader } from '#lib/components/ui/index.js';
-	import { jobs, livestreamUrl, streamedService, thisSunday } from '#lib/content/hub.js';
+	import {
+		jobs,
+		livestreamUrl,
+		streamedService,
+		thisSunday as fallbackSunday
+	} from '#lib/content/hub.js';
+	const thisSunday = $derived(page.data.sunday ?? fallbackSunday);
 	import { sundaySteps, type Crew } from '#lib/content/sunday.js';
 	import { reveal } from '#lib/motion.js';
 
-	const live = streamedService(thisSunday.services);
+	const live = $derived(streamedService(thisSunday.services));
 	const crewName = (c: Crew) =>
 		c === 'team' ? 'Whole team' : (jobs.find((j) => j.key === c)?.name ?? c);
 	const solid = (c: Crew) => (c === 'team' ? 'var(--acc)' : `var(--${c}solid)`);

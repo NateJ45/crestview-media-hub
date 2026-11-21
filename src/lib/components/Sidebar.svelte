@@ -4,7 +4,8 @@
 	// Wide-screen navigation, dashboard style (modelled on the studio-status
 	// app): brand, grouped links, and a "this Sunday" status card at the foot.
 	import { page } from '$app/state';
-	import { navItems, thisSunday } from '#lib/content/hub.js';
+	import { navItems, thisSunday as fallbackSunday } from '#lib/content/hub.js';
+	const thisSunday = $derived(page.data.sunday ?? fallbackSunday);
 	import Icon from './Icon.svelte';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
 	import { teamCurrent, teamNav } from '#lib/team.js';
