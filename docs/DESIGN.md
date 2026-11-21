@@ -171,7 +171,8 @@ Two traps (vault gotchas): never put a `view-transition-name` on `<main>` or any
 that holds fixed or sticky children (it becomes a stacking context and caps them), and
 never on an ancestor of a `backdrop-filter` (the frosted tab bar is named on itself for
 that reason). Dialogs (`Sheet`, `showModal`) live in the top layer, so names never hide
-them.
+them. Write `-webkit-backdrop-filter` before `backdrop-filter`: the build's CSS minifier
+keeps only the last of the pair, and Chrome ignores the prefixed one.
 
 ### Shared elements (card to detail)
 
