@@ -1,0 +1,111 @@
+// "Who could fill it": for each open slot, the people on rota who are trained on that
+// job, free that Sunday and happy with that service. A pure function over the mirror's
+// rows, so the overview stays a thin load and the rules are tested on their own.
+import {
+	SLOT_KEYS,
+	type Person,
+	type Service,
+	type SlotKey,
+	type Training
+} from '#lib/rota-types.js';
+import { SLOT_INFO, type TrainingJob } from '#lib/admin-info.js';
+
+/** Which Training column covers each Schedule slot. */
+export const SLOT_TRAINING: Record<SlotKey, TrainingJob> = {
+	tradStream: 'stream',
+	tradSound: 'sound',
+	tradPro: 'pro',
+	tradCamera: 'camera',
+	contSound: 'sound',
+	contPro: 'pro'
+};
+
+export interface Candidate {
+	/** Rota name, as the Schedule uses it. */
+	name: string;
+	/** Already the standby that Sunday: the first person to ask. */
+	standby: boolean;
+	/** Only offers this service as a backup. */
+	backup: boolean;
+	/** Jobs they already have in the window, so the load is shared. */
+	load: number;
+}
+
+export interface FillSlot {
+	id: string;
+	date: string;
+	special: boolean;
+	slot: SlotKey;
+	candidates: Candidate[];
+}
+
+/** How a person's "Services" answer fits a service: 'yes', 'backup' or 'no'. */
+export function serviceFit(
+	answer: string,
+	service: 'Traditional' | 'Contemporary'
+): 'yes' | 'backup' | 'no' {
+	const a = answer.toLowerCase();
+	if (a === '' || a.includes('both')) return 'yes';
+	const s = service.toLowerCase();
+	for (const part of a.split(',')) {
+		if (!part.includes(s)) continue;
+		return part.includes('backup') ? 'backup' : 'yes';
+	}
+	return 'no';
+}
+
+/** The people who could take each open slot, best first, at most `max` per slot. */
+export function fillCandidates(
+	services: Service[],
+	people: Person[],
+	training: Training[],
+	max = 4
+): FillSlot[] {
+	const onRota = people.filter((p) => p.status === 'On rota');
+	const trainingFor = (p: Person) =>
+		training.find((t) => t.name === p.full) ?? training.find((t) => t.name === p.rota);
+	const load = new Map<string, number>();
+	for (const s of services)
+		for (const k of SLOT_KEYS) {
+			const v = s.slots[k];
+			if (v) load.set(v, (load.get(v) ?? 0) + 1);
+		}
+
+	const out: FillSlot[] = [];
+	for (const s of services) {
+		const busy = new Set(SLOT_KEYS.map((k) => s.slots[k]).filter(Boolean));
+		for (const k of SLOT_KEYS) {
+			if (s.slots[k] !== '') continue;
+			const info = SLOT_INFO[k];
+			const job = info.job.toLowerCase();
+			const candidates: Candidate[] = [];
+			for (const p of onRota) {
+				if (busy.has(p.rota) || s.away.includes(p.rota)) continue;
+				if (trainingFor(p)?.[SLOT_TRAINING[k]] !== 'Trained') continue;
+				if (p.prefs.never.toLowerCase().includes(job)) continue;
+				const fit = serviceFit(p.services, info.service);
+				if (fit === 'no') continue;
+				candidates.push({
+					name: p.rota,
+					standby: s.standby === p.rota,
+					backup: fit === 'backup',
+					load: load.get(p.rota) ?? 0
+				});
+			}
+			candidates.sort(
+				(a, b) =>
+					Number(b.standby) - Number(a.standby) ||
+					Number(a.backup) - Number(b.backup) ||
+					a.load - b.load
+			);
+			out.push({
+				id: s.id,
+				date: s.date,
+				special: s.special,
+				slot: k,
+				candidates: candidates.slice(0, max)
+			});
+		}
+	}
+	return out;
+}

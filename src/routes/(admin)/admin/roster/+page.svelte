@@ -1,130 +1,195 @@
 <script lang="ts">
+	import { Badge, Card, EmptyState, Table } from '#lib/components/ui/index.js';
+	import AdminHeader from '../AdminHeader.svelte';
 	import { fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	const prefLabels: [keyof (typeof data.people)[number]['prefs'], string][] = [
+	type Person = (typeof data.people)[number];
+	const prefLabels: [keyof Person['prefs'], string][] = [
 		['fav', 'Likes'],
 		['never', 'Never'],
 		['notRunning', 'Not running'],
 		['with', 'Pair with'],
 		['notWith', 'Not with']
 	];
-	const onRota = $derived(data.people.filter((p) => p.status === 'On rota').length);
+
+	let show = $state<'all' | 'on' | 'off'>('all');
+	let q = $state('');
+	const onRota = $derived(data.people.filter((p) => p.status === 'On rota'));
+	const list = $derived(
+		data.people.filter((p) => {
+			if (show === 'on' && p.status !== 'On rota') return false;
+			if (show === 'off' && p.status === 'On rota') return false;
+			const needle = q.trim().toLowerCase();
+			return !needle || `${p.rota} ${p.full}`.toLowerCase().includes(needle);
+		})
+	);
+	const notes = (p: Person) =>
+		prefLabels.filter(([k]) => p.prefs[k]).map(([k, label]) => `${label}: ${p.prefs[k]}`);
 </script>
 
-<div class="page-wrap">
-	<p class="adm-muted count">
-		{data.people.length} people on the Roster, {onRota} on rota. Phone numbers stay in the Sheet.
-	</p>
-	<ul class="cards">
-		{#each data.people as p (p.rota)}
-			<li class="adm-card person">
-				<div class="top">
-					<span class="swatch" style:background={p.colour || 'var(--ln)'} aria-hidden="true"></span>
-					<h2>{p.rota}</h2>
-					<span class="status" class:paused={p.status !== 'On rota'}>{p.status}</span>
-				</div>
-				<dl>
-					<div>
-						<dt>Full name</dt>
-						<dd>{p.full}</dd>
-					</div>
-					{#if p.email}<div>
-							<dt>Email</dt>
-							<dd><a href="mailto:{p.email}">{p.email}</a></dd>
-						</div>{/if}
-					<div>
-						<dt>Best way to reach</dt>
-						<dd>{p.best || 'Not set'}</dd>
-					</div>
-					<div>
-						<dt>Services</dt>
-						<dd>{p.services || 'Not set'}</dd>
-					</div>
-					<div>
-						<dt>Most a month</dt>
-						<dd>{p.maxPerMonth || 'Not set'}</dd>
-					</div>
-					{#if p.until}<div>
-							<dt>Paused until</dt>
-							<dd>{fmtDay(p.until)}</dd>
-						</div>{/if}
-					{#each prefLabels as [k, label] (k)}
-						{#if p.prefs[k]}<div>
-								<dt>{label}</dt>
-								<dd>{p.prefs[k]}</dd>
-							</div>{/if}
-					{/each}
-				</dl>
-			</li>
-		{/each}
-	</ul>
-</div>
+<AdminHeader>
+	{#snippet meta()}
+		<span class="adm-meta">Phone numbers stay in the Sheet.</span>
+	{/snippet}
+</AdminHeader>
+
+{#if data.people.length === 0}
+	<Card>
+		<EmptyState title="The Roster tab is empty in the rota copy" icon="team">
+			People added to the Roster tab show up here a few seconds later.
+		</EmptyState>
+	</Card>
+{:else}
+	<div class="adm-toolbar">
+		<div class="adm-toggle" role="group" aria-label="Who to show">
+			<button type="button" aria-pressed={show === 'all'} onclick={() => (show = 'all')}>
+				Everyone ({data.people.length})
+			</button>
+			<button type="button" aria-pressed={show === 'on'} onclick={() => (show = 'on')}>
+				On rota ({onRota.length})
+			</button>
+			<button type="button" aria-pressed={show === 'off'} onclick={() => (show = 'off')}>
+				Paused or off ({data.people.length - onRota.length})
+			</button>
+		</div>
+		<input
+			class="input adm-search"
+			type="search"
+			placeholder="Find a name"
+			aria-label="Find a name"
+			bind:value={q}
+		/>
+		<span class="adm-count" role="status">{list.length} shown</span>
+	</div>
+
+	{#if list.length === 0}
+		<Card>
+			<EmptyState title="Nobody matches that" icon="user">
+				Try part of a first name, or show everyone.
+			</EmptyState>
+		</Card>
+	{:else}
+		<Table caption="People on the Roster" captionHidden stack>
+			<thead>
+				<tr>
+					<th scope="col">Person</th>
+					<th scope="col">Status</th>
+					<th scope="col">Best way to reach</th>
+					<th scope="col">Services</th>
+					<th scope="col">Most a month</th>
+					<th scope="col">Preferences</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each list as p (p.rota)}
+					<tr>
+						<td>
+							<span class="who">
+								<span
+									class="adm-avatar ring"
+									style:--pc={p.colour || 'var(--ln2)'}
+									aria-hidden="true"
+								>
+									{p.rota.slice(0, 1)}
+								</span>
+								<span class="names">
+									<strong>{p.rota}</strong>
+									<span class="adm-meta">{p.full}</span>
+								</span>
+							</span>
+						</td>
+						<td data-label="Status">
+							<span class="cellwrap">
+								<Badge tone={p.status === 'On rota' ? 'ok' : 'neutral'} dot>{p.status}</Badge>
+								{#if p.until}<span class="adm-meta">until {fmtDay(p.until)}</span>{/if}
+							</span>
+						</td>
+						<td data-label="Best way to reach">
+							<span class="stacked">
+								<span>{p.best || 'Not set'}</span>
+								{#if p.email}<a class="mail" href="mailto:{p.email}">{p.email}</a>{/if}
+							</span>
+						</td>
+						<td data-label="Services">{p.services || 'Not set'}</td>
+						<td data-label="Most a month" class="num">{p.maxPerMonth || 'Not set'}</td>
+						<td data-label="Preferences">
+							{#if notes(p).length}
+								<ul class="prefs">
+									{#each notes(p) as n (n)}<li>{n}</li>{/each}
+								</ul>
+							{:else}<span class="adm-meta">None</span>{/if}
+						</td>
+					</tr>
+				{/each}
+			</tbody>
+		</Table>
+	{/if}
+{/if}
 
 <style>
-	.count {
-		margin-bottom: 16px;
+	.who {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-width: 13rem;
 	}
-	.cards {
+	/* The Roster colour as a ring, so the initial stays readable in light and dark. */
+	.ring {
+		box-shadow:
+			inset 0 0 0 3px var(--pc),
+			inset 0 0 0 4px var(--ln);
+	}
+	.names {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.cellwrap,
+	.stacked {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+	}
+	.stacked {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+	.mail {
+		white-space: nowrap;
+		font-size: var(--t-sm);
+	}
+	.num {
+		font-variant-numeric: tabular-nums;
+	}
+	.prefs {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: grid;
-		gap: 16px;
-	}
-	@media (min-width: 1024px) {
-		.cards {
-			grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
-			gap: 20px;
-		}
-	}
-	.top {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		flex-wrap: wrap;
-	}
-	.swatch {
-		width: 18px;
-		height: 18px;
-		border-radius: 6px;
-		border: 1px solid var(--ln);
-	}
-	.person h2 {
-		flex: 1;
-	}
-	.status {
-		font-size: 15px;
-		font-weight: 700;
-		color: var(--sound);
-		background: var(--soundbg);
-		padding: 2px 10px;
-		border-radius: 999px;
-	}
-	.status.paused {
-		color: var(--ink3);
-		background: var(--avatar);
-	}
-	dl {
-		margin: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: 2px;
+		font-size: var(--t-sm);
+		color: var(--ink2);
 	}
-	dl div {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0 12px;
-	}
-	dt {
-		color: var(--ink3);
-		min-width: 9rem;
-	}
-	dd {
-		margin: 0;
-		overflow-wrap: anywhere;
-		min-width: 0;
+	@media (max-width: 639px) {
+		.mail {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+		.who {
+			min-width: 0;
+			padding-bottom: var(--s-3);
+		}
+		.stacked {
+			align-items: flex-end;
+			text-align: right;
+		}
+		.prefs {
+			text-align: right;
+		}
 	}
 </style>

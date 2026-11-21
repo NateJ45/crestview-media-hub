@@ -4,53 +4,66 @@ export interface AdminPage {
 	label: string;
 	title: string;
 	lede: string;
+	/** Icon beside the label in the sub-navigation. */
+	icon: AdminIcon;
 }
+
+export type AdminIcon =
+	'home' | 'calendar' | 'team' | 'route' | 'list' | 'clock' | 'slides' | 'mail';
 
 export const adminPages: AdminPage[] = [
 	{
 		href: '/admin',
+		icon: 'home',
 		label: 'Overview',
 		title: 'Coordinators',
-		lede: 'Open slots for the next eight weeks, and who has been using the hub.'
+		lede: 'Where the gaps are in the next eight weeks, who could fill them, and who is using the hub.'
 	},
 	{
 		href: '/admin/schedule',
+		icon: 'calendar',
 		label: 'Schedule',
 		title: 'Schedule',
-		lede: 'Pick a name for any job. It goes straight into the rota Sheet.'
+		lede: 'Pick a name for any job and press Save. It goes straight into the rota Sheet.'
 	},
 	{
 		href: '/admin/roster',
+		icon: 'team',
 		label: 'Roster',
 		title: 'Roster',
 		lede: 'Everyone on the Roster tab, with how they like to be reached.'
 	},
 	{
 		href: '/admin/training',
+		icon: 'route',
 		label: 'Training',
 		title: 'Training',
 		lede: 'Who can do each job. Changes go to the Training tab.'
 	},
 	{
 		href: '/admin/checklists',
+		icon: 'list',
 		label: 'Checklists',
 		title: 'Checklists',
 		lede: 'The steps for each job, as the Checklists tab has them.'
 	},
 	{
 		href: '/admin/setup',
+		icon: 'clock',
 		label: 'Setup',
 		title: 'Setup',
 		lede: 'Service times, the next swap date and special services, from the Setup tab.'
 	},
 	{
 		href: '/admin/draft',
+		icon: 'slides',
 		label: 'Draft rota',
 		title: 'Draft rota',
 		lede: 'The draft the Sheet has made. Apply it from the Sheet when it looks right.'
 	},
 	{
 		href: '/admin/logs',
+		icon: 'mail',
 		label: 'Logs',
 		title: 'Logs',
 		lede: 'The latest problem reports, join requests, swaps and Schedule changes.'

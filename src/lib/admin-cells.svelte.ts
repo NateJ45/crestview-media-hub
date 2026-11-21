@@ -34,6 +34,11 @@ export class CellEdits {
 		return this.frozen[key] ?? server;
 	}
 
+	/** Cells with a pick that is not saved yet (different from what was there). */
+	get unsaved(): number {
+		return Object.keys(this.drafts).filter((k) => this.drafts[k] !== this.frozen[k]).length;
+	}
+
 	editing(key: string): boolean {
 		return key in this.frozen || key in this.drafts;
 	}

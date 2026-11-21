@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, setContext } from 'svelte';
 	import AppShell from '#lib/components/AppShell.svelte';
-	import AdminNav from './admin/AdminNav.svelte';
 	import { LiveRota } from '#lib/live.svelte.js';
+	import { ADMIN_LIVE } from './admin/live-context.js';
 	import type { LayoutProps } from './$types';
 	import './admin/admin.css';
 
@@ -12,10 +12,12 @@
 	// Only the first version matters: after that the live connection keeps its own.
 	// svelte-ignore state_referenced_locally
 	const live = new LiveRota({ version: data.version });
+	setContext(ADMIN_LIVE, live);
 	onMount(() => live.start());
 </script>
 
 <AppShell>
-	<AdminNav status={live.status} />
-	{@render children()}
+	<div class="page-wrap adm-page">
+		{@render children()}
+	</div>
 </AppShell>

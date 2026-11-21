@@ -15,10 +15,9 @@ import {
 	listChecklists,
 	listPeople,
 	listTraining,
-	openSlots,
-	servicesInRange,
-	type OpenSlot
+	servicesInRange
 } from './db.js';
+import { fillCandidates, type FillSlot } from './admin-fill.js';
 export { SLOT_INFO, TRAINING_JOBS, type TrainingJob } from '#lib/admin-info.js';
 
 export const ADMIN_WEEKS = 8;
@@ -30,10 +29,11 @@ export function onRota(people: Person[]): string[] {
 
 export interface WeekGroup {
 	date: string;
-	slots: OpenSlot[];
+	/** The open slots that Sunday, each with the people who could fill it. */
+	slots: FillSlot[];
 }
 
-function byDate(slots: OpenSlot[]): WeekGroup[] {
+function byDate(slots: FillSlot[]): WeekGroup[] {
 	const out: WeekGroup[] = [];
 	for (const s of slots) {
 		const last = out.at(-1);
@@ -76,12 +76,14 @@ export async function recentSignIns(db: D1Database, limit = 12): Promise<SignInR
 }
 
 export async function overviewData(db: D1Database, today: string) {
-	const [open, people, signIns, meta] = await Promise.all([
-		openSlots(db, today, ADMIN_WEEKS),
+	const [services, people, training, signIns, meta] = await Promise.all([
+		servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)),
 		listPeople(db),
+		listTraining(db),
 		recentSignIns(db),
 		getMeta(db)
 	]);
+	const open = fillCandidates(services, people, training);
 	return {
 		today,
 		weeks: byDate(open),

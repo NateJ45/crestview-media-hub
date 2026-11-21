@@ -1,0 +1,141 @@
+// "Who could fill it" on the coordinator overview: trained, on rota, free that Sunday,
+// happy with the service; standby first, backups last, lightest load first.
+import { describe, expect, it } from 'vitest';
+import type { Person, Service, Training } from '#lib/rota-types.js';
+import { fillCandidates, serviceFit } from './admin-fill';
+
+function person(rota: string, over: Partial<Person> = {}): Person {
+	return {
+		rota,
+		full: `${rota} Example`,
+		status: 'On rota',
+		email: '',
+		services: 'Both',
+		maxPerMonth: '',
+		best: '',
+		prefs: { never: '', notRunning: '', with: '', notWith: '', fav: '' },
+		until: null,
+		colour: '',
+		...over
+	};
+}
+function trained(rota: string, over: Partial<Training> = {}): Training {
+	return {
+		name: `${rota} Example`,
+		camera: 'Trained',
+		sound: 'Trained',
+		pro: 'Trained',
+		stream: 'Trained',
+		note: '',
+		...over
+	};
+}
+function service(
+	id: string,
+	date: string,
+	over: Partial<Service['slots']> = {},
+	more: Partial<Service> = {}
+): Service {
+	return {
+		id,
+		date,
+		special: false,
+		note: '',
+		slots: {
+			tradStream: 'Zed',
+			tradSound: 'Zed',
+			tradPro: 'Zed',
+			tradCamera: 'Zed',
+			contSound: 'Zed',
+			contPro: 'Zed',
+			...over
+		},
+		away: [],
+		standby: '',
+		learning: '',
+		...more
+	};
+}
+
+describe('serviceFit', () => {
+	it('reads the Roster services answers', () => {
+		expect(serviceFit('Both', 'Traditional')).toBe('yes');
+		expect(serviceFit('', 'Contemporary')).toBe('yes');
+		expect(serviceFit('Traditional', 'Traditional')).toBe('yes');
+		expect(serviceFit('Traditional', 'Contemporary')).toBe('no');
+		expect(serviceFit('Traditional, Contemporary backup', 'Contemporary')).toBe('backup');
+		expect(serviceFit('Traditional, Contemporary backup', 'Traditional')).toBe('yes');
+	});
+});
+
+describe('fillCandidates', () => {
+	it('lists only open slots, in Schedule order', () => {
+		const out = fillCandidates(
+			[service('a', '2026-11-29', { tradSound: '', contPro: '' }), service('b', '2026-12-06')],
+			[person('Sam')],
+			[trained('Sam')]
+		);
+		expect(out.map((o) => `${o.id}:${o.slot}`)).toEqual(['a:tradSound', 'a:contPro']);
+	});
+
+	it('leaves out the untrained, the away, the already busy, the paused and the unwilling', () => {
+		const out = fillCandidates(
+			[service('a', '2026-11-29', { contSound: '', tradPro: 'Busy' }, { away: ['Away'] })],
+			[
+				person('Sam'),
+				person('Learner'),
+				person('Away'),
+				person('Busy'),
+				person('Paused', { status: 'Paused' }),
+				person('Trad', { services: 'Traditional' }),
+				person('NoSound', {
+					prefs: { never: 'Sound', notRunning: '', with: '', notWith: '', fav: '' }
+				})
+			],
+			[
+				trained('Sam'),
+				trained('Learner', { sound: 'Training' }),
+				trained('Away'),
+				trained('Busy'),
+				trained('Paused'),
+				trained('Trad'),
+				trained('NoSound')
+			]
+		);
+		expect(out[0].candidates.map((c) => c.name)).toEqual(['Sam']);
+	});
+
+	it('puts the standby first, backups last, and the lightest load first', () => {
+		const out = fillCandidates(
+			[
+				service('a', '2026-11-29', { contSound: '' }, { standby: 'Standby' }),
+				service('b', '2026-12-06', { tradSound: 'Busy', tradPro: 'Busy' })
+			],
+			[
+				person('Busy'),
+				person('Free'),
+				person('Backup', { services: 'Traditional, Contemporary backup' }),
+				person('Standby')
+			],
+			[trained('Busy'), trained('Free'), trained('Backup'), trained('Standby')]
+		);
+		expect(out[0].candidates).toEqual([
+			{ name: 'Standby', standby: true, backup: false, load: 0 },
+			{ name: 'Free', standby: false, backup: false, load: 0 },
+			{ name: 'Busy', standby: false, backup: false, load: 2 },
+			{ name: 'Backup', standby: false, backup: true, load: 0 }
+		]);
+	});
+
+	it('matches Training rows by full name or rota name, and caps the list', () => {
+		const people = ['A', 'B', 'C', 'D', 'E'].map((n) => person(n));
+		const training = people.map((p, i) => ({ ...trained(p.rota), name: i % 2 ? p.rota : p.full }));
+		const out = fillCandidates(
+			[service('a', '2026-11-29', { tradCamera: '' })],
+			people,
+			training,
+			3
+		);
+		expect(out[0].candidates.map((c) => c.name)).toEqual(['A', 'B', 'C']);
+	});
+});
