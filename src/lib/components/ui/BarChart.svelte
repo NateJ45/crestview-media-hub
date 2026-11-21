@@ -14,6 +14,13 @@
 		text?: string;
 		/** Full words for the table: "Sunday, November 22". */
 		long?: string;
+		/** This bar's own colour (trained per job uses the job colours). */
+		color?: string;
+		/**
+		 * Stacked segments, bottom first, instead of value and over: each is named for the
+		 * table and the key, and drawn hatched when `hatch`. The number above is the total.
+		 */
+		parts?: { name: string; value: number; color: string; hatch?: boolean }[];
 	};
 
 	let {
@@ -49,7 +56,9 @@
 		const step = v <= 10 ? 2 : v <= 20 ? 5 : 10;
 		return Math.ceil(v / step) * step;
 	}
-	const top = $derived(max ?? niceMax(Math.max(0, ...data.map((d) => d.value + (d.over ?? 0)))));
+	const total = (d: Item) =>
+		d.parts ? d.parts.reduce((n, p) => n + p.value, 0) : d.value + (d.over ?? 0);
+	const top = $derived(max ?? niceMax(Math.max(0, ...data.map(total))));
 	const ticks = $derived([top, top / 2, 0]);
 	const words = (n: number, u = unit) => `${n} ${n === 1 ? u[0] : u[1]}`;
 </script>
@@ -65,10 +74,23 @@
 		</div>
 		<div class="cols" style:--n={data.length}>
 			{#each data as d, i (i)}
-				<div class="col" class:current={i === current} style:--i={i}>
-					<span class="val" class:zero={d.value === 0 && !d.text}>{d.text ?? d.value}</span>
+				<div class="col" class:current={i === current} style:--i={i} style:--c={d.color}>
+					<span class="val" class:zero={total(d) === 0 && !d.text}>{d.text ?? total(d)}</span>
 					<!-- Nothing to draw at zero: the number above says it, with no stray line. -->
-					{#if d.over}
+					{#if d.parts}
+						{#each [...d.parts].reverse() as p (p.name)}
+							{#if p.value > 0}
+								<span
+									class="bar seg"
+									class:hatch={p.hatch}
+									style:height="{(p.value / top) * 100}%"
+									style:--c={p.color}
+								>
+									{#if p.value / top >= 0.16}<span class="segval">{p.value}</span>{/if}
+								</span>
+							{/if}
+						{/each}
+					{:else if d.over}
 						<span class="bar over" style:height="{(d.over / top) * 100}%"></span>
 					{/if}
 					{#if d.value > 0}
@@ -93,7 +115,9 @@
 			{#each data as d, i (i)}
 				<tr>
 					<th scope="row">{d.long ?? `${d.label} ${d.sub ?? ''}`}</th><td>
-						{words(d.value)}{#if overUnit}, {words(d.over ?? 0, overUnit)}{/if}
+						{#if d.parts}{d.parts.map((p) => `${p.name} ${p.value}`).join(', ')}{:else}{words(
+								d.value
+							)}{#if overUnit}, {words(d.over ?? 0, overUnit)}{/if}{/if}
 					</td>
 				</tr>
 			{/each}
@@ -170,6 +194,34 @@
 	.current .bar,
 	.solid .bar {
 		background: var(--c);
+	}
+	/* Stacked segments: a small chip carries each number, so it reads on any fill. */
+	.bar.seg,
+	.solid .bar.seg {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border-radius: 2px;
+		background: var(--c);
+		margin-bottom: 1px;
+	}
+	.bar.seg.hatch,
+	.solid .bar.seg.hatch {
+		background: repeating-linear-gradient(
+			135deg,
+			var(--c) 0 4px,
+			color-mix(in srgb, var(--c) 30%, var(--sf)) 4px 8px
+		);
+	}
+	.segval {
+		padding: 0 4px;
+		border-radius: 4px;
+		background: var(--sf);
+		color: var(--ink);
+		font-size: var(--t-sm);
+		font-weight: 700;
+		line-height: 1.4;
+		font-variant-numeric: tabular-nums;
 	}
 	.bar.under {
 		border-radius: 2px;

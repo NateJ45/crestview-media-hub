@@ -380,7 +380,26 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`). T
 - **Motion:** bars grow and points fade in over `--dur-3` with a 30ms stagger; nothing moves
   under reduced motion.
 
+- **Stacked parts and own colours** (`/admin/report`): a `BarChart` item may carry `parts`
+  (named segments, bottom first, hatched with `hatch`; the number above is the total, each
+  segment's number sits in a small chip) and its own `color`. Used for confirmed / not yet /
+  can't make it, and trained / learning in each job's colour. A key under the chart names
+  each colour.
+
 ## Page templates
+
+**Report** (`/admin/report`, patterns from Monarch's summary band, Mercury Insights, Stripe
+reports, Plausible): a `KpiStrip` of five numbers, each with the change since the period
+start in words ("up 3 since October 21"); a 30 days / 90 days / 1 year switch; one chart per
+question in a headed `Card` with one sentence under the title; a plain data table last. Time
+is a line or area, categories are bars, no pies. With fewer than two days of data it shows
+the five numbers and "Trends appear here as the days add up. Counting since <date>." and
+never invents history. **Print**: the "Print this report" button shows a separate
+`.print-only` article (church name, "Media Team report", the period, the five numbers, three
+or four plain sentences from `reportSentences`, and the numbers as tables instead of charts),
+US Letter portrait, one page, black on white, no sidebar, nav or buttons. Sentences are only
+written when the numbers support them and never name a person. Charts have text
+alternatives; the table counts too.
 
 **Dashboard** (`/my`, `/admin`): a slim `PageHeader` with a greeting (no
 date chips: the date is said once, in the card that owns it), then one `.dash` grid of
