@@ -1,28 +1,30 @@
 <script lang="ts">
-	// The "Can't make it?" form, used in the sheet / dialog on My Sundays and on its own page.
+	// The "Can't make it?" form, used in the Sheet on My Sundays and on its own page.
 	// It posts to /my/cant-make-it (works without scripts); with scripts it stays in place.
+	// In the Sheet the Sheet owns the heading and Close; on the page the page owns the h1.
 	import { enhance } from '$app/forms';
 	import { invalidate } from '$app/navigation';
-	import { longDate } from '#lib/team.js';
+	import Icon from '#lib/components/Icon.svelte';
+	import { Badge, Button, Field } from '#lib/components/ui/index.js';
+	import { rise } from '#lib/motion.js';
+	import { longDate, withAmPm } from '#lib/team.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 
 	let {
 		card,
 		coordinators,
 		result = null,
-		headingId,
-		headingLevel = 2,
-		onclose
+		onclose,
+		onsent
 	}: {
 		card: SundayCard;
 		coordinators: string;
 		/** The action's answer when the page was posted without scripts. */
 		result?: { sent?: boolean; message?: string; current?: string | null; note?: string } | null;
-		headingId: string;
-		/** 1 on its own page (the page's main heading), 2 inside the sheet on My Sundays. */
-		headingLevel?: 1 | 2;
 		/** Close the sheet; on the page this is a link back instead. */
 		onclose?: () => void;
+		/** Told once the coordinators have it, so the Sheet can change its title. */
+		onsent?: () => void;
 	} = $props();
 
 	let note = $state('');
@@ -38,44 +40,31 @@
 		if (result?.note) note = result.note;
 	});
 
-	const job = $derived(card.jobs[0]);
 	const serviceLine = $derived(
 		card.special && card.note
 			? card.note
-			: job
-				? `${job.service}${job.time ? `, ${job.time}` : ''}`
-				: ''
+			: card.jobs
+					.map((j) => `${j.service}${j.time ? `, ${withAmPm(j.time)}` : ''}`)
+					.filter((v, i, a) => a.indexOf(v) === i)
+					.join('; ')
 	);
+	const who = $derived(coordinators || 'The coordinators');
+	const has = $derived(coordinators.includes(' and ') ? 'have' : 'has');
 </script>
 
 {#if sent}
-	<div class="done" role="status">
-		<span class="tick" aria-hidden="true">
-			<svg
-				width="48"
-				height="48"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2.4"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-			>
-				<path d="M5.5 12.5l4 4L18.5 7.5" />
-			</svg>
-		</span>
-		<svelte:element this={`h${headingLevel}`} id={headingId} class="h">
-			Thanks for telling us
-		</svelte:element>
+	<div class="done" role="status" in:rise>
+		<span class="tick" aria-hidden="true"><Icon name="check" size={44} stroke={2.6} /></span>
+		{#if !onclose}<h2 class="lead">Thanks for telling us</h2>{/if}
 		<p class="p">
-			{coordinators || 'The coordinators'}
-			{coordinators.includes(' and ') ? 'have' : 'has'} it, with a list of who could cover. Your job that
-			day now shows as needed, and the rota will show who takes it.
+			{who}
+			{has} it, with a list of who could cover. Your job that day now shows as needed, and the rota will
+			show who takes it.
 		</p>
 		{#if onclose}
-			<button type="button" class="tap btn-sec wide" onclick={onclose}>Back to My Sundays</button>
+			<Button variant="secondary" full onclick={onclose}>Back to My Sundays</Button>
 		{:else}
-			<a class="tap btn-sec wide" href="/my">Back to My Sundays</a>
+			<Button variant="secondary" full href="/my">Back to My Sundays</Button>
 		{/if}
 	</div>
 {:else}
@@ -91,6 +80,7 @@
 				busy = false;
 				if (r.type === 'success') {
 					sent = true;
+					onsent?.();
 					await invalidate('rota:data');
 				} else if (r.type === 'failure') {
 					problem = String(r.data?.message ?? 'Something went wrong. Nothing was changed.');
@@ -101,76 +91,55 @@
 			};
 		}}
 	>
-		<div class="top">
-			<div class="intro">
-				<svelte:element this={`h${headingLevel}`} id={headingId} class="h">
-					Can't make it?
-				</svelte:element>
-				<p class="p">That's fine. We'll find someone to cover.</p>
-			</div>
-			{#if onclose}
-				<button type="button" class="tap x" aria-label="Close" onclick={onclose}>
-					<svg
-						width="20"
-						height="20"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2.2"
-						stroke-linecap="round"
-						aria-hidden="true"
-					>
-						<path d="M6 6l12 12M18 6L6 18" />
-					</svg>
-				</button>
-			{/if}
-		</div>
+		<p class="p">That's fine. We'll find someone to cover.</p>
 
-		<div class="box">
-			<dl class="t-rows">
-				<div>
-					<dt>Date</dt>
-					<dd>{longDate(card.date)}</dd>
-				</div>
-				<div>
-					<dt>Service</dt>
-					<dd>{serviceLine}</dd>
-				</div>
-				<div>
-					<dt>Your job</dt>
-					<dd class="job">{card.jobs.map((j) => j.role).join(' and ') || 'None'}</dd>
-				</div>
-			</dl>
-		</div>
+		<dl class="box">
+			<div>
+				<dt>Date</dt>
+				<dd>{longDate(card.date)}</dd>
+			</div>
+			<div>
+				<dt>Service</dt>
+				<dd>{serviceLine}</dd>
+			</div>
+			<div>
+				<dt>Your job</dt>
+				<dd class="jobs">
+					{#each card.jobs as j (j.slot)}
+						<Badge tone={j.tone}>{j.role}</Badge>
+					{:else}
+						None
+					{/each}
+				</dd>
+			</div>
+		</dl>
 
 		{#if problem}
-			<div class="note-bad" role="alert">
+			<div class="note-bad" role="alert" transition:rise>
 				<p>{problem}</p>
 				{#if current}<p class="now">{current}</p>{/if}
 			</div>
 		{/if}
 
 		<input type="hidden" name="id" value={card.id} />
-		<div class="field">
-			<label for="cmi-note-{card.id}" class="lab">
-				Anything we should know? <span class="opt">Optional</span>
-			</label>
-			<textarea
-				id="cmi-note-{card.id}"
-				name="note"
-				rows="3"
-				maxlength="500"
-				bind:value={note}
-				placeholder="For example: I could do the 9:00 instead"></textarea>
-		</div>
+		<Field
+			label="Anything we should know? (optional)"
+			id="cmi-note-{card.id}"
+			hint="For example: I could do the 9:00 instead"
+		>
+			{#snippet children(a)}
+				<textarea class="input" name="note" rows="3" maxlength="500" bind:value={note} {...a}
+				></textarea>
+			{/snippet}
+		</Field>
 
-		<button class="tap btn-main send" type="submit" disabled={busy || !card.jobs.length}>
+		<Button type="submit" size="lg" full disabled={busy || !card.jobs.length}>
 			{busy ? 'Sending...' : 'Tell the coordinators'}
-		</button>
+		</Button>
 		{#if onclose}
-			<button type="button" class="after" onclick={onclose}>I can make it after all</button>
+			<Button variant="quiet" full onclick={onclose}>I can make it after all</Button>
 		{:else}
-			<a class="after" href="/my">I can make it after all</a>
+			<Button variant="quiet" full href="/my">I can make it after all</Button>
 		{/if}
 	</form>
 {/if}
@@ -180,104 +149,46 @@
 	.done {
 		display: flex;
 		flex-direction: column;
-		gap: 18px;
-	}
-	.top {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: 12px;
-	}
-	.intro {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-	}
-	.h {
-		font-family: var(--serif);
-		font-size: 26px;
-		line-height: 1.25;
+		gap: var(--s-5);
 	}
 	.p {
-		font-size: 18px;
-		line-height: 1.45;
+		font-size: var(--t-base);
+		line-height: 1.5;
 		color: var(--ink2);
-	}
-	.x {
-		flex-shrink: 0;
-		width: 48px;
-		height: 48px;
-		border: 0;
-		border-radius: 999px;
-		background: var(--sf2);
-		color: var(--ink2);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		cursor: pointer;
 	}
 	.box {
-		border-radius: 16px;
+		margin: 0;
+		border-radius: var(--r-md);
 		background: var(--sf2);
-		padding: 4px 16px;
+		padding: var(--s-2) var(--s-4);
 	}
-	.job {
-		color: var(--acc);
-		font-weight: 700;
-	}
-	.field {
+	.box > div {
 		display: flex;
-		flex-direction: column;
-		gap: 10px;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--s-1) var(--s-4);
+		padding: var(--s-3) 0;
 	}
-	.lab {
-		font-size: 17px;
+	.box > div + div {
+		border-top: 1px solid var(--ln);
+	}
+	dt {
+		color: var(--ink2);
+	}
+	dd {
+		margin: 0;
 		font-weight: 600;
+		text-align: right;
 	}
-	.opt {
-		font-weight: 400;
-		color: var(--ink3);
+	.jobs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		justify-content: flex-end;
 	}
 	textarea {
-		width: 100%;
-		border-radius: 12px;
-		border: 0;
-		padding: 14px;
-		font: inherit;
-		font-size: 18px;
-		line-height: 1.4;
-		color: var(--ink);
-		background: var(--bg);
 		resize: vertical;
-		box-shadow: inset 0 0 0 2px var(--ln2);
-	}
-	textarea::placeholder {
-		color: var(--ink3);
-	}
-	textarea:focus-visible {
-		outline: 3px solid var(--acc);
-		outline-offset: 2px;
-	}
-	.send {
-		min-height: 58px;
-		border-radius: 14px;
-		font-size: 19px;
-	}
-	.after {
-		align-self: center;
-		display: flex;
-		align-items: center;
-		min-height: 48px;
-		padding: 0 12px;
-		border: 0;
-		background: none;
-		color: var(--acc);
-		font: inherit;
-		font-size: 17px;
-		font-weight: 600;
-		text-decoration: underline;
-		text-underline-offset: 3px;
-		cursor: pointer;
+		min-height: 110px;
 	}
 	.now {
 		margin-top: 6px;
@@ -286,19 +197,37 @@
 	.done {
 		align-items: center;
 		text-align: center;
-		padding: 12px 8px 8px;
+		padding: var(--s-2) 0;
+	}
+	.lead {
+		font-family: var(--serif);
+		font-size: var(--t-xl);
+		font-weight: 600;
 	}
 	.tick {
-		width: 96px;
-		height: 96px;
-		border-radius: 999px;
+		width: 88px;
+		height: 88px;
+		border-radius: var(--r-pill);
 		background: var(--okbg);
 		color: var(--ok);
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		animation: pop var(--dur-3) var(--ease-spring) both;
 	}
-	.wide {
-		width: 100%;
+	@keyframes pop {
+		from {
+			transform: scale(0.5);
+			opacity: 0;
+		}
+		to {
+			transform: scale(1);
+			opacity: 1;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.tick {
+			animation: none;
+		}
 	}
 </style>

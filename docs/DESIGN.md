@@ -227,7 +227,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 Global helpers in `app.css`: `.page-wrap`, `.stack`, `.grid-2`, `.grid-3`, `.grid-main`
 (2fr/1fr), `.grid-auto` (cards that wrap at 19rem), `.grid-stats`, `.ui-list`, `.input`,
 `.tap`, `.visually-hidden`. Older page classes (`.acct-*`, `.btn-main`, `.btn-quiet`,
-`.field-input`, `.note-*`, `team.css`, `admin.css`) still work and are restyled to the
+`.field-input`, `.note-*`, `admin.css`) still work and are restyled to the
 tokens; page sessions replace them with the components above.
 
 Other shared pieces: `Icon` (inline stroke icons, decorative, a label always beside),

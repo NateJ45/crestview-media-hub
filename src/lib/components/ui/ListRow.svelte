@@ -21,10 +21,19 @@
 		leading?: Snippet;
 		trailing?: Snippet;
 	} = $props();
+
+	const external = $derived(!!href && /^https?:\/\//.test(href));
 </script>
 
 <li class="li" class:current>
-	<svelte:element this={href ? 'a' : 'div'} {href} class="row" class:link={!!href}>
+	<svelte:element
+		this={href ? 'a' : 'div'}
+		{href}
+		target={external ? '_blank' : undefined}
+		rel={external ? 'noopener' : undefined}
+		class="row"
+		class:link={!!href}
+	>
 		{#if leading}<span class="lead">{@render leading()}</span>{/if}
 		<span class="text">
 			<span class="title">{title}</span>
