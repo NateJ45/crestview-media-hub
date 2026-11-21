@@ -2,6 +2,8 @@
 	// One row in a list (Sundays, people, lessons, logs). Put rows in <ul class="ui-list">.
 	// `href` makes the row one link with a chevron. `leading` is a date block, number or
 	// avatar; `trailing` holds badges or a button (not with `href`: one target per row).
+	// `status` is a chip under the detail, for a state that belongs to the row itself
+	// (sent, failed) when the right-hand side already holds the row's one action.
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
 
@@ -11,7 +13,8 @@
 		href,
 		current = false,
 		leading,
-		trailing
+		trailing,
+		status
 	}: {
 		title: string;
 		meta?: string;
@@ -20,6 +23,7 @@
 		current?: boolean;
 		leading?: Snippet;
 		trailing?: Snippet;
+		status?: Snippet;
 	} = $props();
 
 	const external = $derived(!!href && /^https?:\/\//.test(href));
@@ -38,6 +42,7 @@
 		<span class="text">
 			<span class="title">{title}</span>
 			{#if meta}<span class="meta">{meta}</span>{/if}
+			{#if status}<span class="status">{@render status()}</span>{/if}
 		</span>
 		{#if trailing}<span class="trail">{@render trailing()}</span>{/if}
 		{#if href}<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>{/if}
@@ -92,6 +97,20 @@
 	.meta {
 		font-size: var(--t-sm);
 		color: var(--ink2);
+	}
+	.status {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: var(--s-1);
+	}
+	/* A status snippet that rendered nothing takes no room. */
+	.status:not(:has(*)) {
+		display: none;
+	}
+	/* On a 320px phone the text column is narrower than a long chip: let it wrap. */
+	.status :global(.badge) {
+		white-space: normal;
 	}
 	.trail {
 		flex-shrink: 0;
