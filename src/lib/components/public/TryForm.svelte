@@ -249,12 +249,4 @@
 		line-height: 1.5;
 		color: var(--ink2);
 	}
-	@media (min-width: 560px) {
-		.opts {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-		.any {
-			grid-column: 1 / -1;
-		}
-	}
 </style>

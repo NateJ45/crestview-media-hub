@@ -1,4 +1,5 @@
 <script lang="ts">
+	import JoinFormLink from '#lib/components/public/JoinFormLink.svelte';
 	import TryForm from '#lib/components/public/TryForm.svelte';
 	import { photoSrc, photoSrcset, photos } from '#lib/content/photos.js';
 	import { coordinatorList } from '#lib/content/involved.js';
@@ -69,6 +70,7 @@
 			/>
 		</section>
 	</div>
+	<JoinFormLink />
 </div>
 
 <style>

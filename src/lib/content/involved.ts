@@ -1,10 +1,11 @@
 // "Get involved": five steps from small to big. A step with no link yet tells
 // people who to find on a Sunday instead (coordinators' first names only).
 
+import { JOIN_FORM_URL } from '../team';
 import { photos, type Photo } from './photos';
 
-export const joinFormUrl =
-	'https://docs.google.com/forms/d/e/1FAIpQLScMHiyVu-OyNbys5sxDsAswj_ACEikxiqMwUmmteliNpeOBrA/viewform';
+/** The join form's one home is JOIN_FORM_URL in team.ts. */
+export const joinFormUrl = JOIN_FORM_URL;
 
 export const coordinators = ['Nathan', 'Josh', 'Jess'];
 
@@ -36,9 +37,9 @@ export const involvedSteps: InvolvedStep[] = [
 	{
 		title: 'Join the rota',
 		photoLabel: 'Photo: the team after a service',
-		text: 'Serve a few Sundays a quarter. You tell us the days you’re away, and an email reminds you before each of your Sundays.',
+		text: 'Serve a few Sundays a quarter. You tell us the days you’re away, and an email reminds you before each of your Sundays. The join form takes about 3 minutes and adds you to the rota.',
 		meta: 'A few Sundays a quarter, your choice',
-		link: { href: joinFormUrl, label: 'Join the team' }
+		link: { href: joinFormUrl, label: 'Fill in the join form' }
 	},
 	{
 		title: 'Help with a one-off',

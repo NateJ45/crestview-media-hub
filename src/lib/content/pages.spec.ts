@@ -4,7 +4,8 @@ import { jobDetails, nextTab, placeholderAlt } from './jobs';
 import { sundaySteps } from './sunday';
 import { coordinatorList, involvedSteps, joinFormUrl, toggleOpen } from './involved';
 
-const routes = new Set<string>(navItems.map((n) => n.href));
+// The public places plus the sign-up form (reached from "Try a Sunday", not the nav).
+const routes = new Set<string>([...navItems.map((n) => n.href), '/try']);
 const allCopy = [
 	...jobDetails.flatMap((j) => [j.text, j.when, j.need, j.cta, j.photoLabel]),
 	...sundaySteps.flatMap((s) => [s.when, s.title, s.text]),

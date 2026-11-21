@@ -34,12 +34,20 @@ type, calm space and clear hierarchy read as quality to everyone.
    and the phone gets the same polish as the desktop, never a cut-down version. Motion
    shows where you are and what changed; it is never decoration, and it is gone when the
    reader asks for reduced motion.
-8. **Dashboard on wide screens, app on phones.** From 1024px a navy sidebar and the page
-   edge to edge beside it: cards fill the whole panel in a 12-column grid with one small
-   gutter, never a centred column. Below that a header, a stacked page and a bottom tab bar.
-9. **Dense, not small.** Density comes from layout and hierarchy (card header rows, side by
-   side cards of equal height, charts with their numbers written on them), never from
-   shrinking text below the type scale.
+8. **A site outside, a dashboard inside, an app on phones.** Public pages (2026-11-21,
+   after the fresh-eyes review): a navy top bar, a full-bleed photo hero, reading content
+   in the middle of the screen and a footer, so it reads as something to join, not a back
+   office. Signed-in areas (`/my`, `/admin`) from 1024px: a navy sidebar and the page edge
+   to edge beside it, cards filling the whole panel in a 12-column grid with one small
+   gutter, never a centred column. Below 1024px both are a header, a stacked page and a
+   bottom tab bar.
+9. **One lead per screen.** Every screen has one element that is plainly the biggest and
+   first (the hero, the sign-up form, the next Sunday). Cards around it differ in weight:
+   a photo card, a quiet list, a navy verse. If every block is the same white card at the
+   same size, nothing leads the eye.
+10. **Dense, not small.** Density comes from layout and hierarchy (card header rows, side by
+    side cards of equal height, charts with their numbers written on them), never from
+    shrinking text below the type scale.
 
 ## References (patterns taken, never branding, text or assets)
 
@@ -122,22 +130,34 @@ Line height 1.5 for body, 1.15 to 1.3 for headings. Tabular numerals everywhere.
 
 ## Frame
 
-`AppShell` wraps every area (`area="hub"` public, `area="team"` with `who` for the team
-area and the coordinator area, which adds `AdminNav`; signed-in people keep their own
-links and Sign out everywhere they work). The coordinator area is called "Coordinators" in
-the sidebar, the same as its page title.
+`AppShell` wraps every area. `area="hub"` is the public site; `area="team"` (with `who`)
+is the team area and the coordinator area, which adds `AdminNav`. The coordinator area is
+called "Coordinators" in the sidebar, the same as its page title.
 
-- **From 1024px:** navy `Sidebar` (272px, sticky) with brand, grouped links (sentence-case
-  group names), an active item marked by a lighter fill plus a sky bar on the left, and a
-  foot card: "This Sunday" for visitors, the signed-in person with avatar and Sign out in
-  the team area. The page is an inset panel (`--bg`, 20px radius, 10px from the edges).
-- **Below 1024px:** `SiteHeader` on the chrome (brand, plus "For the team" or the person's
-  initial), the page panel with rounded top corners, and the `HubNav` tab bar (frosted,
-  four places, active icon in a pill, label always shown).
+- **Public pages from 1024px:** `TopNav`, a sticky navy bar `--top-h` (76px) tall: brand,
+  the public places (the active one has a sky bar under it; "Home" appears from 1240px,
+  the brand is the way home before that), then "For the team" and a white "Try a Sunday"
+  button. Someone signed in sees "My Sundays" there instead (root layout data
+  `signedIn`), their way back to `/my`. No sidebar and no inset panel: the page runs edge
+  to edge under the bar. Heroes and bands are full bleed; `.page-wrap` keeps reading
+  content to `--public-max` (1320px) in the middle with `--public-pad` at the sides.
+  `SiteFooter` ends every public page.
+- **Signed-in areas from 1024px:** navy `Sidebar` (272px, sticky) with brand, grouped
+  links (sentence-case group names), an active item marked by a lighter fill plus a sky bar
+  on the left, and a foot card with the person's avatar and a 52px Sign out. The links
+  scroll if the window is short, so the foot is always in view; below 960px of height the
+  rows tighten to 44px. The page is an inset panel (`--bg`, 20px radius, 10px from the
+  edges).
+- **Below 1024px:** `SiteHeader` on the chrome (brand, plus "For the team", "My Sundays"
+  for someone signed in on a public page, or the person's initial in the team area), the page panel with rounded top corners, and the `HubNav` tab bar (frosted,
+  four places, active icon in a pill, label always shown). Inside `/admin` the bar is the
+  coordinators' own: Overview, Schedule, Roster and My Sundays (Overview stays lit on the
+  pages with no tab).
 - A "Skip to the page" link is the first focusable element; `main#main` takes focus.
-- Pages put their content in `.page-wrap`: the full width of the panel at every size, a
-  `--gutter` all round and between its children. No max width, no centring, never a narrow
-  fixed column. Measure (line length) is kept by the text blocks themselves (`PageHeader`
+- Pages put their content in `.page-wrap`. In the signed-in areas it is the full width
+  of the panel at every size, a `--gutter` all round and between its children: no max
+  width, no centring, never a narrow fixed column. On public pages from 1024px it is the
+  centred reading width described above. Measure (line length) is kept by the text blocks themselves (`PageHeader`
   ledes stop at 62ch), not by narrowing the page.
 
 ## Motion
@@ -171,13 +191,20 @@ Full motion, kept fast and quiet (Nathan, 2026-11-21). The rules:
 ### Page transitions (View Transitions)
 
 The root layout calls `document.startViewTransition` from SvelteKit's `onNavigate`. The
-page (the `root` snapshot) fades out while sliding 16px and the new one slides in; going
-back in history reverses the direction (`data-nav="back"` on `<html>`). Same-path changes
+two pages are never on screen together: the old one (the `root` snapshot) fades out in
+`--dur-page-out` (100ms) with an 8px slide, and only then the new one fades in over
+`--dur-page-in` (180ms) from 12px away. A cross-fade let the old page show through the new
+one (ghosting), so do not go back to one. While the old page is gone, `::view-transition`
+paints the page surface (`--bg`, with the navy frame in the signed-in areas) so the navy
+behind never flashes. Going back in history reverses the direction (`data-nav="back"` on
+`<html>`). Same-path changes
 (query strings, form re-renders, live rota refreshes) get no transition.
 
 | Name             | Element                      | Behaviour                       |
 | ---------------- | ---------------------------- | ------------------------------- |
 | `sidebar`        | `Sidebar` `aside`            | Holds still                     |
+| `topnav`         | `TopNav` `header`            | Holds still (public, wide)      |
+| `top-indicator`  | active top bar item's bar    | Glides to the new item (spring) |
 | `site-header`    | `SiteHeader` `header`        | Holds still (phones)            |
 | `tabbar`         | `HubNav` `nav.bar`           | Holds still (phones)            |
 | `side-indicator` | active sidebar item's marker | Glides to the new item (spring) |
@@ -253,7 +280,19 @@ wrap at 19rem), `.grid-stats`, `.ui-list`, `.input`, `.tap`, `.visually-hidden`.
 tokens; page sessions replace them with the components above.
 
 Other shared pieces: `Icon` (inline stroke icons, decorative, a label always beside),
-`PhotoPlaceholder`, `PillLink` (older call-to-action link; new code uses `Button href`).
+`PillLink` (older call-to-action link; new code uses `Button href`), and
+`PhotoPlaceholder` (`photo?`, `tone?`, `icon?`): with an approved photo it shows it; without
+one it draws a finished panel in the job's colour, a viewfinder frame around the job's
+icon, with no text. A live page never says a photo is to come.
+
+Frame pieces (`src/lib/components/`): `AppShell`, `TopNav`, `SiteFooter`, `Sidebar`,
+`SiteHeader`, `HubNav`.
+
+`TryForm` (`public/`, props `values?`, `errors?`, `problem?`, `job?`, `idPrefix?`) is the
+"Try a Sunday" sign-up: name, email or phone, and the job as five big radio cards (job
+colour and icon beside each name, a tick on the chosen one). It posts to `/try` from any
+page and works without scripts. It is the lead element wherever it sits: the one lifted
+(`--e-2`) surface.
 
 Public pages only (`src/lib/components/public/`): `JoinPrompt` (`title?`, `lede?`, `primary?`)
 ends every public page with what it is, the time it asks, how to start and one "Try a Sunday"
@@ -329,7 +368,7 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`). T
 
 ## Page templates
 
-**Dashboard** (`/my`, `/admin`, the public home): a slim `PageHeader` with a greeting and
+**Dashboard** (`/my`, `/admin`): a slim `PageHeader` with a greeting and
 the date in `meta`, then one `.dash` grid of headed cards. Coordinators: a `KpiStrip` of four
 numbers (full width), open slots by week (`BarChart`, `s-8`) beside who could fill the next
 gap (people rows, `s-4`), coverage by job (with status chips), filled Sunday by Sunday (`AreaChart`) and training by job
@@ -338,9 +377,19 @@ the next Sunday hero (countdown, arrive, service, where; `s-8`; on phones arrive
 service sit side by side with where under them) beside a `Meter` with the one next action
 (`s-4`; the ring stays beside its words down to 360px), then the steps with "Up next"
 (`s-5`) beside your next Sundays (`s-7`), the team
-this Sunday and help full width. Public home: the photo hero (`s-8`) beside This Sunday,
-the four jobs, then where we need people (status chips), news and the verse, the coordinators' story and
-"Learn it at home first".
+this Sunday and help full width.
+
+**Public home**: a full-bleed photo hero (headline up to 84px, one white button, and This
+Sunday as a solid card on the photo, bottom right; stacked under the words on phones), the
+four job cards, then a `.dash` row of three different weights: where we need people
+(bars only for jobs with gaps, green ticks for covered ones, one positive line when all
+are covered), news, and the verse as a navy serif card with the NRSV notice as its
+footnote. Then the coordinators' story beside "Learn it at home first", and the sign-up
+form itself in a tinted band to finish.
+
+**Sign-up** (`/try`, `/try/thanks`): a serif title, what happens next in three numbered
+lines and a photo on the left, `TryForm` in a lifted card on the right (sticky from
+1024px). The thank-you page says who gets in touch and offers the jobs and the guides.
 
 **List** (`/admin/roster`, `/admin/logs`, Coming up): `PageHeader` with the primary action
 in `actions`; filters as secondary Buttons; a `flush` Card holding `ul.ui-list` of
@@ -374,8 +423,13 @@ Do:
 
 Don't:
 
-- Use text smaller than 16px, or 16px for anything people need to read.
-- Put navy banners inside the page panel; the chrome is already navy. Use `PageHeader`.
+- Use text smaller than 16px, or 16px for anything people need to read. The one
+  exception is a legal footnote that has to sit with its quotation (the NRSV notice, 13px).
+- Put navy banners inside the page panel in the signed-in areas; the chrome is already
+  navy. Use `PageHeader`. (Public pages have no navy frame, so the hero and the verse may
+  be navy.)
+- Show a placeholder, a dashed box or "photo to come" on a live page.
+- Show a chart of zeros. When nothing is open, say so in one line.
 - Use emoji as icons, sparkles, glows, gradients-for-show, shimmer or a centred SaaS hero.
 - Rely on hover, swipe or colour alone.
 - Hard-code a new hue: add a token here first.
