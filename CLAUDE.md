@@ -46,6 +46,5 @@ Deploy: `npx wrangler deploy`, then open the live URL and check it yourself.
 
 ## Not built yet
 
-The jobs, Sunday and get-involved pages are placeholders (designs are on the
-canvas). Accounts (Better Auth on D1: emailed link, then passkey), the rota
+The team page is a placeholder. Accounts (Better Auth on D1: emailed link, then passkey), the rota
 sync and the sidecar Worker are planned in TEAM-SITE-PLAN.md "Stack".

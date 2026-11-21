@@ -1,0 +1,78 @@
+// "Meet the jobs" copy, one entry per job in the same order as `jobs` in hub.ts.
+// Photos are labelled placeholders until real ones are chosen.
+import type { JobKey } from './hub';
+
+export type JobDetail = {
+	key: JobKey;
+	name: string;
+	photoLabel: string;
+	text: string;
+	when: string;
+	need: string;
+	cta: string;
+};
+
+export const jobDetails: JobDetail[] = [
+	{
+		key: 'sound',
+		name: 'Sound',
+		photoLabel: 'Photo: the sound desk mid-service',
+		text: 'You look after what everyone hears: the pastor’s mic, the singers and the band. You keep it clear and steady, and you’re the one who sorts out a mic that dies.',
+		when: 'Arrive early for a sound check, then stay at the desk until the last song.',
+		need: 'Nothing to start. You sit beside someone who knows the desk for a few Sundays first.',
+		cta: 'Try Sound with someone beside you'
+	},
+	{
+		key: 'pp',
+		name: 'ProPresenter',
+		photoLabel: 'Photo: the ProPresenter screen in the booth',
+		text: 'You put the words on the screens: songs, readings and sermon slides, each one at the moment it’s needed. If you can follow along in a hymn book, you can do this.',
+		when: 'The slides are built during the week. On Sunday you follow the service and click through them.',
+		need: 'Nothing to start. The checklist and a friendly hand get you through your first Sundays.',
+		cta: 'Try ProPresenter with someone beside you'
+	},
+	{
+		key: 'stream',
+		name: 'Stream',
+		photoLabel: 'Photo: the livestream laptop and mixer',
+		text: 'You send the 11:00 service out to everyone watching from home, and keep an eye on how it looks and sounds for them.',
+		when: 'The Traditional service at 11:00, from the booth in the Main Sanctuary.',
+		need: 'Nothing to start. The checklist walks you through going live and finishing.',
+		cta: 'Try Stream with someone beside you'
+	},
+	{
+		key: 'cam',
+		name: 'Camera',
+		photoLabel: 'Photo: the camera at the back of the sanctuary',
+		text: 'You choose what people at home see: the pulpit, the choir, the font at a baptism. Slow, steady moves are the whole skill.',
+		when: 'The Traditional service at 11:00, working with whoever is on Stream.',
+		need: 'Nothing to start. A steady hand and a good eye help more than any experience.',
+		cta: 'Try Camera with someone beside you'
+	}
+];
+
+/** Alt text for a labelled photo placeholder. */
+export function placeholderAlt(photoLabel: string): string {
+	return 'Photo placeholder: ' + photoLabel.replace(/^Photo: /, '');
+}
+
+/**
+ * Which tab an arrow, Home or End key moves to in a row of `count` tabs,
+ * wrapping at the ends. Returns null for keys the tab list ignores.
+ */
+export function nextTab(current: number, key: string, count: number): number | null {
+	switch (key) {
+		case 'ArrowRight':
+		case 'ArrowDown':
+			return (current + 1) % count;
+		case 'ArrowLeft':
+		case 'ArrowUp':
+			return (current - 1 + count) % count;
+		case 'Home':
+			return 0;
+		case 'End':
+			return count - 1;
+		default:
+			return null;
+	}
+}
