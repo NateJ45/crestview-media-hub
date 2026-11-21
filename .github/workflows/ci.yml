@@ -27,6 +27,10 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Format check
         run: npm run lint
+      # Runs before any build output exists: the generated file differs once
+      # .svelte-kit/cloudflare is there, so regenerate it from a clean tree.
+      - name: Cloudflare types up to date
+        run: npm run types:check
       - name: Type check
         run: npm run check
       - name: Build (prerenders the public hub)

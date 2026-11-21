@@ -42,10 +42,13 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		justify-content: center;
+		justify-content: flex-start;
 		gap: 4px;
 		min-height: 56px;
+		padding-top: 2px;
 		text-decoration: none;
+		text-align: center;
+		line-height: 1.2;
 		color: var(--ink3);
 		font-size: 14px;
 		font-weight: 600;

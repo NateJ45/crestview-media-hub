@@ -32,8 +32,9 @@ Deploy: `npx wrangler deploy`, then open the live URL and check it yourself.
   colours come from the tokens in `src/app.css`; never hard-code new hues.
 - **Imports** use the `#lib/...` alias (SvelteKit 3 dropped `$lib`); a `.ts`
   module is imported as `#lib/.../name.js`.
-- After `wrangler.jsonc` changes run `npm run gen` and commit
-  `worker-configuration.d.ts` (the build runs `wrangler types --check`).
+- After `wrangler.jsonc` changes, delete `.svelte-kit`, run `npm run gen` and
+  commit `worker-configuration.d.ts`. CI runs `npm run types:check` before
+  building; the file comes out different if build output already exists.
 - Check UI changes at 320px wide (no horizontal scroll) and in dark mode.
 - No em-dashes in user-facing copy.
 

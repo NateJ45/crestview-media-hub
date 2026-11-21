@@ -48,6 +48,8 @@
 		display: flex;
 		align-items: center;
 		text-decoration: none;
+		white-space: nowrap;
+		flex-shrink: 0;
 	}
 	a:focus-visible {
 		outline-color: #ffffff;
