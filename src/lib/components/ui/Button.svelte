@@ -33,7 +33,7 @@
 {#snippet inner()}
 	{#if icon}<Icon name={icon} size={20} stroke={2.2} />{/if}
 	<span>{@render children()}</span>
-	{#if iconEnd}<Icon name={iconEnd} size={20} stroke={2.2} />{/if}
+	{#if iconEnd}<span class="end"><Icon name={iconEnd} size={20} stroke={2.2} /></span>{/if}
 {/snippet}
 
 {#if href}
@@ -80,6 +80,15 @@
 	}
 	.btn :global(svg) {
 		flex-shrink: 0;
+	}
+	.end {
+		display: inline-flex;
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	@media (hover: hover) {
+		.btn:hover .end {
+			transform: translateX(2px);
+		}
 	}
 	.lg {
 		min-height: var(--btn-h-lg);

@@ -43,7 +43,9 @@
 						{@const on = teamCurrent(page.url.pathname, item.href)}
 						<li>
 							<a href={item.href} class="link" class:on aria-current={on ? 'page' : undefined}>
-								<Icon name={item.icon} />{item.label}
+								{#if on}<span class="mark" aria-hidden="true"></span>{/if}<Icon
+									name={item.icon}
+								/>{item.label}
 							</a>
 						</li>
 					{/each}
@@ -61,7 +63,9 @@
 							class:on={isCurrent(item.href)}
 							aria-current={isCurrent(item.href) ? 'page' : undefined}
 						>
-							<Icon name={item.icon} />{item.label}
+							{#if isCurrent(item.href)}<span class="mark" aria-hidden="true"></span>{/if}<Icon
+								name={item.icon}
+							/>{item.label}
 						</a>
 					</li>
 				{/each}
@@ -79,7 +83,9 @@
 								class:on={isCurrent(team)}
 								aria-current={isCurrent(team) ? 'page' : undefined}
 							>
-								<Icon name="team" />For the team
+								{#if isCurrent(team)}<span class="mark" aria-hidden="true"></span>{/if}<Icon
+									name="team"
+								/>For the team
 							</a>
 						</li>
 					{/if}
@@ -91,7 +97,9 @@
 								class:on={isCurrent('/admin')}
 								aria-current={isCurrent('/admin') ? 'page' : undefined}
 							>
-								<Icon name="jobs" />Admin
+								{#if isCurrent('/admin')}<span class="mark" aria-hidden="true"></span>{/if}<Icon
+									name="jobs"
+								/>Admin
 							</a>
 						</li>
 					{/if}
@@ -140,6 +148,7 @@
 		flex-direction: column;
 		padding: var(--s-5) var(--s-3) var(--s-4);
 		gap: clamp(12px, 3vh, 32px);
+		view-transition-name: sidebar;
 	}
 	.brand {
 		display: flex;
@@ -182,6 +191,7 @@
 	}
 	.link {
 		position: relative;
+		isolation: isolate;
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
@@ -201,12 +211,21 @@
 		color: var(--side-ink-strong);
 	}
 	.link.on {
-		background: var(--side-on);
 		color: var(--side-ink-strong);
 		font-weight: 700;
 	}
-	/* The active marker: a short sky bar at the left edge (shape, not only colour). */
-	.link.on::before {
+	/* The active marker: a lighter fill with a short sky bar at the left edge (shape, not
+	   only colour). It is one named element, so it glides to the new item on page change. */
+	.mark {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border-radius: inherit;
+		background: var(--side-on);
+		view-transition-name: side-indicator;
+		pointer-events: none;
+	}
+	.mark::before {
 		content: '';
 		position: absolute;
 		left: 0;

@@ -11,3 +11,4 @@ export { default as ProgressBar } from './ProgressBar.svelte';
 export { default as SectionHeader } from './SectionHeader.svelte';
 export { default as StatTile } from './StatTile.svelte';
 export { default as Table } from './Table.svelte';
+export { default as Sheet } from './Sheet.svelte';

@@ -51,6 +51,17 @@
 	.link:hover {
 		background: var(--sf2);
 	}
+	.link:active {
+		background: var(--sf2);
+	}
+	.chev {
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	@media (hover: hover) {
+		.link:hover .chev {
+			transform: translateX(3px);
+		}
+	}
 	.current .row {
 		background: var(--youbg);
 		box-shadow: inset 4px 0 0 var(--sky);

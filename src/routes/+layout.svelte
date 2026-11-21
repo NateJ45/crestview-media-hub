@@ -1,8 +1,28 @@
 <script lang="ts">
 	import '../app.css';
+	import { onNavigate } from '$app/navigation';
+	import { navDirection, prefersReducedMotion } from '#lib/motion.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// Page changes: a View Transition (DESIGN.md "Motion"). The sidebar, phone header and tab
+	// bar are named in their components so they hold still while the page slides and fades.
+	// Same-page changes (query strings, form re-renders) and reduced motion get no transition.
+	onNavigate((navigation) => {
+		if (!document.startViewTransition || prefersReducedMotion()) return;
+		if (navigation.from?.url.pathname === navigation.to?.url.pathname) return;
+		document.documentElement.dataset.nav = navDirection(
+			navigation.type,
+			'delta' in navigation ? (navigation.delta as number) : undefined
+		);
+		return new Promise((resolve) => {
+			document.startViewTransition(async () => {
+				resolve();
+				await navigation.complete;
+			});
+		});
+	});
 </script>
 
 <!-- Same icon as crestviewchurch.com (static/favicon.png, 50x50). -->

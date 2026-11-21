@@ -30,7 +30,11 @@ type, calm space and clear hierarchy read as quality to everyone.
    pages lead with people and what the job feels like.
 6. **Big enough for everyone.** 18px body, 52px buttons, 44px targets, AA contrast minimum
    (most text passes AAA), reduced motion respected.
-7. **Dashboard on wide screens, app on phones.** From 1024px a navy sidebar and the full
+7. **Alive, quick and calm.** Everything you press answers, pages glide rather than jump,
+   and the phone gets the same polish as the desktop, never a cut-down version. Motion
+   shows where you are and what changed; it is never decoration, and it is gone when the
+   reader asks for reduced motion.
+8. **Dashboard on wide screens, app on phones.** From 1024px a navy sidebar and the full
    width in grids; below that a header, a stacked page and a bottom tab bar.
 
 ## References (patterns taken, never branding, text or assets)
@@ -93,7 +97,7 @@ headlines only, which gives warmth without slowing reading.
 
 Line height 1.5 for body, 1.15 to 1.3 for headings. Tabular numerals everywhere.
 
-### Spacing, radius, elevation, motion
+### Spacing, radius, elevation
 
 - Spacing on a 4px base: `--s-1` 4 ... `--s-16` 64. Card padding 20px on phones, 24px from
   1024px; grid gaps 16px and 24px.
@@ -102,9 +106,7 @@ Line height 1.5 for body, 1.15 to 1.3 for headings. Tabular numerals everywhere.
 - Elevation: `--e-1` hairline ring plus a 2px shadow (cards), `--e-2` lifted (hover on link
   cards), `--e-3` overlays and sheets. Dark mode uses rings only.
 - Targets: `--tap` 44px, `--btn-h` 52px, `--btn-h-lg` 56px.
-- Motion: `--dur-1` 120ms (press), `--dur-2` 200ms (hover, nav), `--dur-3` 320ms (progress,
-  sheets), easing `--ease-out`. Press feedback is `scale(0.97)`. One entrance moment per
-  screen at most. Everything is off under `prefers-reduced-motion`.
+- Motion tokens: see "Motion" below.
 
 ## Frame
 
@@ -122,6 +124,86 @@ area; the admin layout uses the hub shell plus `AdminNav`).
 - Pages put their content in `.page-wrap` (full width up to `--page-max`, `--gutter`
   padding). Never a narrow fixed column.
 
+## Motion
+
+Full motion, kept fast and quiet (Nathan, 2026-11-21). The rules:
+
+- **Fast.** UI motion stays under 300ms. Only `transform` and `opacity` animate (no layout
+  properties, so no jank and no layout shift). Measured in headless Chromium: page
+  transitions are ready within 60ms and finish in about 330ms at 60fps.
+- **Reduced motion means nothing moves.** Page changes skip the View Transition, reveals
+  never hide anything, sheets appear without sliding, presses do not scale. No exceptions.
+- **Every interactive thing answers.** Press: `scale(0.97)` on buttons, tabs, summaries and
+  `.tap` (global in `app.css`); link cards and tiles `scale(0.985)`. Hover (only on devices
+  that hover, `@media (hover: hover)`): link cards and tiles lift `--lift` (2px) with
+  `--e-2`; list rows tint and their chevron nudges 3px; a Button's `iconEnd` nudges 2px.
+  Inline text links change colour only.
+- **Never swipe-only.** Anything you can drag or swipe also has a button.
+
+| Token           | Value                | Use                                      |
+| --------------- | -------------------- | ---------------------------------------- |
+| `--dur-1`       | 120ms                | Press, colour                            |
+| `--dur-2`       | 200ms                | Hover lift, chevrons, small reveals      |
+| `--dur-3`       | 280ms                | Sheets, section reveals, progress, pills |
+| `--dur-page`    | 260ms                | Page transitions                         |
+| `--ease-out`    | (0.16, 1, 0.3, 1)    | Things arriving                          |
+| `--ease-in-out` | (0.65, 0, 0.35, 1)   | Things moving across (shared elements)   |
+| `--ease-exit`   | (0.4, 0, 1, 1)       | Things leaving                           |
+| `--ease-spring` | (0.34, 1.4, 0.64, 1) | Nav indicators, a small overshoot        |
+| `--press`       | (0.2, 0.8, 0.2, 1)   | Press feedback                           |
+
+### Page transitions (View Transitions)
+
+The root layout calls `document.startViewTransition` from SvelteKit's `onNavigate`. The
+page (the `root` snapshot) fades out while sliding 16px and the new one slides in; going
+back in history reverses the direction (`data-nav="back"` on `<html>`). Same-path changes
+(query strings, form re-renders, live rota refreshes) get no transition.
+
+| Name             | Element                      | Behaviour                       |
+| ---------------- | ---------------------------- | ------------------------------- |
+| `sidebar`        | `Sidebar` `aside`            | Holds still                     |
+| `site-header`    | `SiteHeader` `header`        | Holds still (phones)            |
+| `tabbar`         | `HubNav` `nav.bar`           | Holds still (phones)            |
+| `side-indicator` | active sidebar item's marker | Glides to the new item (spring) |
+| `tab-indicator`  | active tab's pill            | Glides to the new tab (spring)  |
+
+Two traps (vault gotchas): never put a `view-transition-name` on `<main>` or any wrapper
+that holds fixed or sticky children (it becomes a stacking context and caps them), and
+never on an ancestor of a `backdrop-filter` (the frosted tab bar is named on itself for
+that reason). Dialogs (`Sheet`, `showModal`) live in the top layer, so names never hide
+them.
+
+### Shared elements (card to detail)
+
+Where a card opens a detail page, give the card's key part and the detail page's header
+the same name so it morphs across: `style:view-transition-name={vtName('sunday', card.id)}`
+on both (`vtName` from `#lib/motion.js`). Names must be unique on a page: key them by id.
+Use it for a Sunday card to This Sunday, a job card to the job, an admin Sunday row to its
+detail. Not for long lists (each named element costs a snapshot).
+
+### Section reveal on scroll
+
+`use:reveal` (or `use:reveal={{ index: i }}` for a 50ms stagger, capped at 6) from
+`#lib/motion.js`. It only hides elements that start below the fold, so nothing on the first
+screen flashes; they rise 14px and fade over `--dur-3`. Use it on section blocks and card
+grids on long pages (public story pages, the admin overview), not on every row of a list,
+never on the page header, and never on anything someone must act on straight away.
+
+### Things appearing in place
+
+`transition:rise` from `#lib/motion.js` for `{#if}` blocks (a saved note, an error, an
+expanded row): 220ms, 8px rise, nothing under reduced motion. Progress fills animate their
+width over `--dur-3`.
+
+### Phone-native touches
+
+- The tab bar's active pill glides between tabs; icons dip slightly on press.
+- `Sheet` (in `ui/`): a native dialog that slides up as a bottom sheet on phones (drag the
+  handle down to close; the Close button and Esc always work) and rises as a centred
+  dialog from 1024px, over a fading backdrop. Use it for short tasks that keep context (I
+  can't make it, mark away, edit a cell), not whole pages.
+- Taps never show the grey highlight box; press feedback replaces it.
+
 ## Components (`src/lib/components/ui/`)
 
 Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.js';`
@@ -138,6 +220,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `EmptyState`    | `title`, `icon?`, body as children, `action?` snippet                                                                       | Nothing yet: a plain sentence and at most one action.                                                                                                                  |
 | `Table`         | `caption`, `captionHidden?`, `stack?`                                                                                       | Data tables. With `stack`, rows become cards under 640px; give each `td` a `data-label`. Otherwise it scrolls inside its own box.                                      |
 | `ProgressBar`   | `value`, `max`, `label`, `unit?`                                                                                            | Checklists, training, slots filled. Shows "3 of 8 done" in words.                                                                                                      |
+| `Sheet`         | `bind:open`, `title`, children, `footer?` snippet                                                                           | Short tasks in a bottom sheet (phones) or a dialog (wide). See Motion.                                                                                                 |
 | `ListRow`       | `title`, `meta?`, `href?`, `current?`, `leading?` snippet, `trailing?` snippet                                              | Rows inside `<ul class="ui-list">` (often in a `flush` Card). `href` gives one link per row with a chevron; `trailing` for badges or a button when there is no `href`. |
 
 Global helpers in `app.css`: `.page-wrap`, `.stack`, `.grid-2`, `.grid-3`, `.grid-main`

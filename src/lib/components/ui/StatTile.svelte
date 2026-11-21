@@ -53,10 +53,18 @@
 		text-decoration: none;
 	}
 	.link {
-		transition: box-shadow var(--dur-2) var(--press);
+		transition:
+			box-shadow var(--dur-2) var(--press),
+			transform var(--dur-2) var(--press);
 	}
-	.link:hover {
-		box-shadow: var(--e-2);
+	@media (hover: hover) {
+		.link:hover {
+			box-shadow: var(--e-2);
+			transform: translateY(var(--lift));
+		}
+	}
+	.link:active {
+		transform: scale(0.98);
 	}
 	.label {
 		display: flex;
