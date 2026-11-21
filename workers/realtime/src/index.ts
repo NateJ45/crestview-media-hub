@@ -5,7 +5,12 @@
 //                 without waking the Durable Object.
 //   POST /notify  {version}, Bearer NOTIFY_SECRET. Called by the hub app (service binding)
 //                 after it writes a new snapshot to D1.
-//   cron */5      Calls the hub app's /api/pull, in case a Sheet hook was missed.
+//   POST /pull    {force?, who?}, Bearer NOTIFY_SECRET. The hub app's hook asks for a pull.
+//   cron */5      Asks for a pull too, in case a Sheet hook was missed.
+//
+// Pulls run in the RotaRoom alarm, not in waitUntil: the Apps Script snapshot takes 10 to
+// 20 s, an alarm has minutes of wall time and is retried if it throws, and requests that
+// arrive while one is waiting fold into it.
 
 import { DurableObject } from 'cloudflare:workers';
 
@@ -47,6 +52,37 @@ export class RotaRoom extends DurableObject<Env> {
 			}
 		}
 		return sent;
+	}
+
+	/** RPC: queue a pull of the Sheet into the hub app's D1. Folds into any pending one. */
+	async requestPull(force: boolean, who: string): Promise<void> {
+		const pending = await this.ctx.storage.get<{ force: boolean; who: string }>('pull');
+		await this.ctx.storage.put('pull', {
+			force: force || !!pending?.force,
+			who: pending && !force ? pending.who : who
+		});
+		if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now());
+	}
+
+	async alarm(): Promise<void> {
+		const pending = await this.ctx.storage.get<{ force: boolean; who: string }>('pull');
+		if (!pending) return;
+		await this.ctx.storage.delete('pull');
+		const res = await this.env.APP.fetch('https://hub/api/pull', {
+			method: 'POST',
+			// application/json: SvelteKit refuses cross-site POSTs with no or a form content type.
+			headers: {
+				authorization: `Bearer ${this.env.NOTIFY_SECRET}`,
+				'content-type': 'application/json'
+			},
+			body: JSON.stringify(pending)
+		});
+		if (!res.ok) {
+			// Put it back and throw, so the runtime retries the alarm with backoff.
+			const again = await this.ctx.storage.get('pull');
+			if (!again) await this.ctx.storage.put('pull', pending);
+			throw new Error(`pull failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
+		}
 	}
 
 	async webSocketMessage(): Promise<void> {
@@ -95,23 +131,20 @@ export default {
 			const sent = await room(env).broadcast(body.version);
 			return Response.json({ sent });
 		}
+		if (url.pathname === '/pull' && request.method === 'POST') {
+			if (!(await bearerMatches(request.headers.get('authorization'), env.NOTIFY_SECRET))) {
+				return new Response('Unauthorized', { status: 401 });
+			}
+			const body = (await request.json().catch(() => ({}))) as { force?: unknown; who?: unknown };
+			const who = typeof body.who === 'string' ? body.who.slice(0, 40) : 'app';
+			await room(env).requestPull(body.force === true, who);
+			return new Response(null, { status: 202 });
+		}
 		if (url.pathname === '/') return new Response('crestview-hub-realtime', { status: 200 });
 		return new Response('Not found', { status: 404 });
 	},
 
-	async scheduled(_controller, env, ctx): Promise<void> {
-		ctx.waitUntil(
-			env.APP.fetch('https://hub/api/pull', {
-				method: 'POST',
-				// application/json: SvelteKit refuses cross-site POSTs with no or a form content type.
-				headers: {
-					authorization: `Bearer ${env.NOTIFY_SECRET}`,
-					'content-type': 'application/json'
-				},
-				body: '{}'
-			}).then(async (res) => {
-				if (!res.ok) console.error('fallback pull failed', res.status, await res.text());
-			})
-		);
+	async scheduled(_controller, env): Promise<void> {
+		await room(env).requestPull(false, 'cron');
 	}
 } satisfies ExportedHandler<Env>;

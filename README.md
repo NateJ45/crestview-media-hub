@@ -37,11 +37,11 @@ npm run db:migrate       # apply D1 migrations (remote)
 The Sheet and the app talk through `docs/sheet-contract.md` (contract v1, HMAC-signed both ways).
 
 1. Someone edits the Sheet, a form lands, or the app sends an action. The Apps Script posts a signed `changed` hook to `/api/hook` (content type `application/json`).
-2. The app checks the signature (5-minute window), answers 204, then pulls the snapshot, replaces the mirrored D1 tables in one batch (checklist ticks and audit are kept) and writes a `sync` audit row with what changed.
+2. The app checks the signature (5-minute window), answers 204 and asks the realtime room to pull (`/pull`). The `RotaRoom` alarm calls `/api/pull`, which fetches the snapshot (10 to 20 s from Apps Script), replaces the mirrored D1 tables in one batch (checklist ticks and audit are kept) and writes a `sync` audit row with what changed. Alarms, not `waitUntil`, because `waitUntil` only has about 30 s and a burst of hooks should become one pull.
 3. It tells `crestview-hub-realtime` through the `REALTIME` service binding (`/notify`, Bearer `NOTIFY_SECRET`). The `RotaRoom` Durable Object sends `{"type":"changed","version"}` to every WebSocket on `/ws`, and `src/lib/live.svelte.ts` re-runs loads that depend on `rota:data`.
-4. Every 5 minutes the realtime Worker's cron calls `/api/pull` (same Bearer), which syncs only if the Sheet's version moved.
+4. Every 5 minutes the realtime Worker's cron queues the same pull, in case a hook was missed. A pull writes D1 only if the data hash (the part of `version` after `#`) moved.
 
-A hook with reason `manual` always syncs and broadcasts, even when the version is the same. Until the Apps Script web app is deployed, `SHEET_URL` is unset and the app reads `fixtures/snapshot.json` (placeholder names only); actions then answer `forbidden`.
+A hook with reason `manual` always syncs and broadcasts, even when the data is the same. `SHEET_URL` is set (Apps Script web app live 2026-11-21); without it the app reads `fixtures/snapshot.json` (placeholder names only) and actions answer `forbidden`.
 
 | Piece                                  | Where                                                                               |
 | -------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -80,7 +80,7 @@ Ported from the Design canvas artboards. Phones get the team tab bar (My Sundays
 | `/my/details`          | Wishes (`setMyWishes`: service, how often, contact, Sundays of the month, not two in a row, with and not with, favourite job) and away dates (`setAway`; a day with a job sends you to "I can't make it").                                                            |
 | `/my/calendar.ics?id=` | A calendar file for one of my Sundays, arrival to after the service.                                                                                                                                                                                                  |
 
-Logic lives in `src/lib/server/team-sundays.ts`, `team-ticks.ts` and `team-actions.ts` (tested in `team.spec.ts` with a fake Apps Script); shared words and times in `src/lib/team.ts`. Writes always go through `callAction`; after a yes the app pulls the Sheet straight away (`team-env.ts`).
+Logic lives in `src/lib/server/team-sundays.ts`, `team-ticks.ts` and `team-actions.ts` (tested in `team.spec.ts` with a fake Apps Script); shared words and times in `src/lib/team.ts`. Writes always go through `callAction`; after a yes the app asks the realtime room for a fresh pull (`team-env.ts`), and a just-saved away date stays on screen until it lands.
 
 **Offline checklist:** `src/service-worker/` keeps the built files (cache first) and pages under `/my` (network first, last good copy offline), and empties the saved pages on sign-in or sign-out. Ticks made offline wait in `localStorage` (`src/lib/tick-queue.ts`) and are sent when the phone is back online.
 
@@ -93,6 +93,27 @@ npm run dev:session -- sam@example.com --url http://127.0.0.1:4391            # 
 ```
 
 It needs a `.dev.vars` with `SHEET_SECRET`, `NOTIFY_SECRET` and `BETTER_AUTH_SECRET` (random local values, no `SHEET_URL`) and prints the `better-auth.session_token` cookie to set in the browser. Writes only to the local D1. Use `127.0.0.1` and a port nobody else uses: another session's server on `localhost:4173` answers instead, without your routes or session.
+
+## Coordinator area (`/admin`)
+
+Coordinators and admins only (the `(admin)` layout guard, and every form action checks the role again in `src/lib/server/admin-route.ts`). The sidebar shows an "Admin" link to them. Every page follows the Sheet live (`LiveRota` in the admin layout).
+
+| Route               | What it shows                                                                    | Writes (contract action)                                     |
+| ------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `/admin`            | Open slots for the next 8 weeks by Sunday, who has signed in lately              |                                                              |
+| `/admin/schedule`   | Grid of Sundays by jobs (week cards below 1280px), standby, learning, away, note | `setSlot`, `setStandby`, `setLearning`, `setNote`, `setAway` |
+| `/admin/roster`     | Everyone on the Roster with email and wishes (no phone numbers)                  |                                                              |
+| `/admin/training`   | Training matrix                                                                  | `setTraining`                                                |
+| `/admin/checklists` | Checklists tab by service and job                                                |                                                              |
+| `/admin/setup`      | Service times, swap date, coordinators, special services                         |                                                              |
+| `/admin/draft`      | Draft Rota tab, read-only                                                        |                                                              |
+| `/admin/logs`       | Problem, Join, Swap and Change logs, last 50 each                                |                                                              |
+
+Editing: a cell shows a Save button once changed, so the keyboard never writes by accident. Each write sends `by` (the coordinator's rota name) and `expected` (what they saw when they started) through `callAction`, then asks the realtime room for a fresh pull (`requestPull`); the cell keeps showing the saved value until the copy catches up (a real snapshot takes 10 to 20 s). A live update never wipes a cell being edited (`src/lib/admin-cells.svelte.ts`); if the Sheet refuses (`stale`), the cell keeps the coordinator's choice, says what the Sheet has now, and offers "Save mine again" or "Use theirs". Code: `src/lib/server/admin-data.ts` (loads), `admin-actions.ts` (actions), tests in `admin.spec.ts`.
+
+Local sign-in as a coordinator (fixture mode, no bypass): put `ADMIN_EMAILS=sam@example.com`, `NOTIFY_SECRET=local-dev-notify` and any `BETTER_AUTH_SECRET` in `.dev.vars`, run `npx wrangler d1 migrations apply crestview-media-hub --local` and `npm run dev`, load the fixture with `curl -X POST -H "authorization: Bearer local-dev-notify" -H "content-type: application/json" http://localhost:5173/api/pull`, then sign in at `/sign-in` with `sam@example.com` and open the link the dev server prints. Saving shows "No rota Sheet is connected" in fixture mode, which exercises the refusal path. Move `.dev.vars` aside before `npm run gen` or `types:check`.
+
+> > > > > > > origin/main
 
 ## Design rules
 

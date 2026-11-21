@@ -67,20 +67,34 @@
 				{/each}
 			</ul>
 		</div>
-		{#if area !== 'team'}
+		{#if area !== 'team' || page.data.role === 'coordinator' || page.data.role === 'admin'}
 			<div class="group">
 				<p class="group-label" id="g-team">Team</p>
 				<ul aria-labelledby="g-team">
-					<li>
-						<a
-							href={team}
-							class="link"
-							class:on={isCurrent(team)}
-							aria-current={isCurrent(team) ? 'page' : undefined}
-						>
-							<Icon name="team" />For the team
-						</a>
-					</li>
+					{#if area !== 'team'}
+						<li>
+							<a
+								href={team}
+								class="link"
+								class:on={isCurrent(team)}
+								aria-current={isCurrent(team) ? 'page' : undefined}
+							>
+								<Icon name="team" />For the team
+							</a>
+						</li>
+					{/if}
+					{#if page.data.role === 'coordinator' || page.data.role === 'admin'}
+						<li>
+							<a
+								href="/admin"
+								class="link"
+								class:on={isCurrent('/admin')}
+								aria-current={isCurrent('/admin') ? 'page' : undefined}
+							>
+								<Icon name="jobs" />Admin
+							</a>
+						</li>
+					{/if}
 				</ul>
 			</div>
 		{/if}

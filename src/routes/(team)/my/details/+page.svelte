@@ -34,6 +34,18 @@
 
 	let saving = $state(false);
 	let awayBusy = $state<string | null>(null);
+	// A saved change shows at once; the rota copy catches up a few seconds later.
+	let pendingAway = $state<Record<string, boolean>>({});
+	$effect(() => {
+		// Once the copy agrees, let later changes (from the Sheet too) show again.
+		const caught = data.away.filter((a) => pendingAway[a.id] === a.away).map((a) => a.id);
+		if (caught.length) {
+			const next = { ...pendingAway };
+			for (const id of caught) delete next[id];
+			pendingAway = next;
+		}
+	});
+	const awayRows = $derived(data.away.map((a) => ({ ...a, away: pendingAway[a.id] ?? a.away })));
 
 	const wishMsg = $derived(form?.form === 'wishes' ? form : null);
 	const awayMsg = $derived(form?.form === 'away' ? form : null);
@@ -183,7 +195,7 @@
 				</div>
 			{/if}
 			<ul class="t-list">
-				{#each data.away as a (a.id)}
+				{#each awayRows as a (a.id)}
 					<li>
 						<span class="t-grow">
 							<span class="t-title">{longDate(a.date)}</span>
@@ -201,7 +213,9 @@
 								action="?/away"
 								use:enhance={() => {
 									awayBusy = a.id;
-									return async ({ update }) => {
+									const want = !a.away;
+									return async ({ result, update }) => {
+										if (result.type === 'success') pendingAway = { ...pendingAway, [a.id]: want };
 										await update({ reset: false });
 										awayBusy = null;
 									};
