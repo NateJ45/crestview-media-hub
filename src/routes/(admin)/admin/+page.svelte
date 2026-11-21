@@ -56,7 +56,11 @@
 		Math.max(data.onRotaCount, ...data.trainStats.map((t) => t.trained + t.learning))
 	);
 	const trainedHint = $derived(data.trainStats.map((t) => `${t.job} ${t.trained}`).join(', '));
-	const blank = (v: string) => (v ? v : 'Needed');
+	// The changes log: an empty job cell means someone is needed; an empty note is just empty.
+	const isNote = (job: string) => /note|standby|learning|away/i.test(job);
+	const shownValue = (v: string, job: string) => (v ? v : isNote(job) ? 'blank' : 'Needed');
+	// Live rows carry the Sunday as a timestamp ("2027-01-10T12:00:00.000Z").
+	const logDay = (d: string) => fmtDay(/^\d{4}-\d{2}-\d{2}T/.test(d) ? d.slice(0, 10) : d);
 </script>
 
 <AdminHeader title="{hello}, {data.rota}">
@@ -333,10 +337,10 @@
 				<ul class="ui-list">
 					{#each data.changes as c, i (i)}
 						<ListRow
-							title="{c.job || 'A job'}, {fmtDay(c.date ?? '')}"
-							meta="{blank(c.was)} to {blank(c.now)}{c.by ? `, by ${c.by}` : ''}{c.when
-								? `. ${fmtAgo(c.when, now)}`
-								: ''}"
+							title="{c.job || 'A job'}, {logDay(c.date ?? '')}"
+							meta="{shownValue(c.was, c.job ?? '')} to {shownValue(c.now, c.job ?? '')}{c.by
+								? `, by ${c.by}`
+								: ''}{c.when ? `. ${fmtAgo(c.when, now)}` : ''}"
 						/>
 					{/each}
 				</ul>

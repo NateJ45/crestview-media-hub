@@ -157,7 +157,13 @@
 			figure="next {OPEN_WEEKS} Sundays"
 			link={{ href: '/get-involved', label: 'How to start' }}
 		>
-			{#if roles.length && openTotal > 0}
+			{#if openTotal === 0}
+				<p class="roles-lede">
+					Every job is covered for the next few weeks. New people are still welcome: more hands
+					means fewer Sundays each.
+				</p>
+			{/if}
+			{#if roles.length}
 				{#if busiest}
 					<p class="roles-lede">
 						We need the most help on <strong>{busiest.job}</strong>. One Sunday a month makes a real
@@ -175,11 +181,6 @@
 						/>
 					{/each}
 				</div>
-			{:else}
-				<p class="roles-lede">
-					Every job is covered for the next few weeks. New people are still welcome: more hands
-					means fewer Sundays each.
-				</p>
 			{/if}
 			<div class="roles-act">
 				<Button href={tryHref} variant="secondary" iconEnd="arrow-right">Try a Sunday</Button>
