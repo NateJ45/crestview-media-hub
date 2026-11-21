@@ -96,6 +96,16 @@ export function longDate(iso: string): string {
 }
 
 /** "Nov 29" */
+/** "Sun, Nov 29": for rows that already show a date tile. */
+export function dayDate(iso: string): string {
+	return DATE_UTC(iso).toLocaleDateString('en-US', {
+		weekday: 'short',
+		month: 'short',
+		day: 'numeric',
+		timeZone: 'UTC'
+	});
+}
+
 export function shortDate(iso: string): string {
 	return DATE_UTC(iso).toLocaleDateString('en-US', {
 		month: 'short',

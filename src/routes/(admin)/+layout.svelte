@@ -16,7 +16,7 @@
 	onMount(() => live.start());
 </script>
 
-<AppShell>
+<AppShell area="team" who={{ rota: data.rota, role: data.role }}>
 	<div class="page-wrap adm-page">
 		{@render children()}
 	</div>

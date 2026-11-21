@@ -424,10 +424,13 @@
 			min-width: 66rem;
 		}
 		.grid thead th:first-child {
-			width: 12.5rem;
+			width: 12rem;
 		}
 		.grid tr.main td {
-			padding-inline: var(--s-2);
+			padding-inline: var(--s-1);
+		}
+		.grid tr.main td :global(.adm-select) {
+			padding-left: var(--s-2);
 		}
 	}
 

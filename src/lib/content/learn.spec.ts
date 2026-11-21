@@ -37,6 +37,14 @@ describe('learn guides', () => {
 		expect(guidesFor('sound').some((g) => g.title.includes('X32'))).toBe(true);
 	});
 
+	it('puts the X32 guide in the first three for Sound (the Jobs page shows three)', () => {
+		expect(
+			guidesFor('sound')
+				.slice(0, 3)
+				.some((g) => g.title.includes('X32'))
+		).toBe(true);
+	});
+
 	it('has a free, no-account video to start with for every job', () => {
 		for (const key of keys) {
 			const g = startHere(key);

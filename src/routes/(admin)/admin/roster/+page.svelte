@@ -159,6 +159,9 @@
 		align-items: flex-start;
 	}
 	.mail {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
 		white-space: nowrap;
 		font-size: var(--t-sm);
 	}

@@ -124,7 +124,7 @@
 
 						<ul class="jobs">
 							{#each next.jobs as j (j.slot)}
-								<li class="job tone-{j.tone}">
+								<li class="job">
 									<div class="job-head">
 										<Badge tone={j.tone}>{j.role}</Badge>
 										<Badge tone={j.service === 'Contemporary' ? 'svcC' : 'svcT'}>{j.service}</Badge>
@@ -238,7 +238,7 @@
 											onclick={(e: MouseEvent) => open(c, e)}
 											aria-label="I can't make it on {longDate(c.date)}"
 										>
-											Can't go
+											I can't make it
 										</Button>
 									{/if}
 								{/snippet}
@@ -323,24 +323,10 @@
 	.job {
 		background: var(--sf);
 		border-radius: var(--r-md);
-		box-shadow: inset 0 0 0 1px var(--ln);
 		padding: var(--s-4);
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-3);
-		border-left: 5px solid var(--jc, var(--ln2));
-	}
-	.tone-sound {
-		--jc: var(--soundsolid, var(--sound));
-	}
-	.tone-pp {
-		--jc: var(--ppsolid, var(--pp));
-	}
-	.tone-stream {
-		--jc: var(--streamsolid, var(--stream));
-	}
-	.tone-cam {
-		--jc: var(--camsolid, var(--cam));
 	}
 	.job-head {
 		display: flex;
