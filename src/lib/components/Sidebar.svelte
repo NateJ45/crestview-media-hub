@@ -7,6 +7,18 @@
 	import { navItems, thisSunday } from '#lib/content/hub.js';
 	import Icon from './Icon.svelte';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
+	import { teamCurrent, teamNav } from '#lib/team.js';
+
+	// In the team area the first group is the team's own pages and the foot shows who is signed in.
+	let {
+		area = 'hub',
+		who = null
+	}: { area?: 'hub' | 'team'; who?: { rota: string; role: string } | null } = $props();
+	const roleWords: Record<string, string> = {
+		volunteer: 'Media Team',
+		coordinator: 'Coordinator',
+		admin: 'Admin'
+	};
 
 	const isCurrent = (href: string) =>
 		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
@@ -23,6 +35,21 @@
 	</a>
 
 	<nav aria-label="Hub" class="groups">
+		{#if area === 'team'}
+			<div class="group">
+				<p class="group-label" id="g-mine">Your Sundays</p>
+				<ul aria-labelledby="g-mine">
+					{#each teamNav as item (item.href)}
+						{@const on = teamCurrent(page.url.pathname, item.href)}
+						<li>
+							<a href={item.href} class="link" class:on aria-current={on ? 'page' : undefined}>
+								<Icon name={item.icon} />{item.label}
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
 		<div class="group">
 			<p class="group-label" id="g-explore">Explore</p>
 			<ul aria-labelledby="g-explore">
@@ -40,46 +67,61 @@
 				{/each}
 			</ul>
 		</div>
-		<div class="group">
-			<p class="group-label" id="g-team">Team</p>
-			<ul aria-labelledby="g-team">
-				<li>
-					<a
-						href={team}
-						class="link"
-						class:on={isCurrent(team)}
-						aria-current={isCurrent(team) ? 'page' : undefined}
-					>
-						<Icon name="team" />For the team
-					</a>
-				</li>
-				{#if page.data.role === 'coordinator' || page.data.role === 'admin'}
-					<li>
-						<a
-							href="/admin"
-							class="link"
-							class:on={isCurrent('/admin')}
-							aria-current={isCurrent('/admin') ? 'page' : undefined}
-						>
-							<Icon name="jobs" />Admin
-						</a>
-					</li>
-				{/if}
-			</ul>
-		</div>
+		{#if area !== 'team' || page.data.role === 'coordinator' || page.data.role === 'admin'}
+			<div class="group">
+				<p class="group-label" id="g-team">Team</p>
+				<ul aria-labelledby="g-team">
+					{#if area !== 'team'}
+						<li>
+							<a
+								href={team}
+								class="link"
+								class:on={isCurrent(team)}
+								aria-current={isCurrent(team) ? 'page' : undefined}
+							>
+								<Icon name="team" />For the team
+							</a>
+						</li>
+					{/if}
+					{#if page.data.role === 'coordinator' || page.data.role === 'admin'}
+						<li>
+							<a
+								href="/admin"
+								class="link"
+								class:on={isCurrent('/admin')}
+								aria-current={isCurrent('/admin') ? 'page' : undefined}
+							>
+								<Icon name="jobs" />Admin
+							</a>
+						</li>
+					{/if}
+				</ul>
+			</div>
+		{/if}
 	</nav>
 
-	<a href="/" class="status">
-		<span class="status-title">This Sunday</span>
-		<span class="status-date">{thisSunday.date.split(',')[0]}</span>
-		{#each thisSunday.services as s (s.name)}
-			<span class="status-row">
-				<span class="dot" class:trad={s.name === 'Traditional'} aria-hidden="true"></span>
-				{s.name}
-				<span class="status-time">{s.time}</span>
-			</span>
-		{/each}
-	</a>
+	{#if area === 'team' && who}
+		<div class="status">
+			<span class="status-title">Signed in</span>
+			<span class="status-date">{who.rota}</span>
+			<span class="status-row">{roleWords[who.role] ?? 'Media Team'}</span>
+			<form method="POST" action="/sign-out">
+				<button class="out" type="submit">Sign out</button>
+			</form>
+		</div>
+	{:else}
+		<a href="/" class="status">
+			<span class="status-title">This Sunday</span>
+			<span class="status-date">{thisSunday.date.split(',')[0]}</span>
+			{#each thisSunday.services as s (s.name)}
+				<span class="status-row">
+					<span class="dot" class:trad={s.name === 'Traditional'} aria-hidden="true"></span>
+					{s.name}
+					<span class="status-time">{s.time}</span>
+				</span>
+			{/each}
+		</a>
+	{/if}
 </aside>
 
 <style>
@@ -195,6 +237,26 @@
 	.dot.trad {
 		background: #ffffff;
 		box-shadow: 0 0 0 2px #6e8bc0;
+	}
+	.out {
+		margin-top: 6px;
+		min-height: 44px;
+		width: 100%;
+		border: 1px solid rgba(255, 255, 255, 0.3);
+		border-radius: 999px;
+		background: transparent;
+		color: #ffffff;
+		font: inherit;
+		font-size: 16px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.out:hover {
+		background: rgba(255, 255, 255, 0.1);
+	}
+	.out:focus-visible {
+		outline: 3px solid #ffffff;
+		outline-offset: 3px;
 	}
 	a:focus-visible {
 		outline-color: #ffffff;

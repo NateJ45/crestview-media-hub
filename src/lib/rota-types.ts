@@ -124,7 +124,7 @@ export type Action =
 	| { action: 'setStandby'; by: string; id: string; value: string; expected?: string }
 	| { action: 'setLearning'; by: string; id: string; value: string; expected?: string }
 	| { action: 'setAway'; by: string; id: string; person: string; away: boolean }
-	| { action: 'cantMakeIt'; by: string; id: string; note?: string }
+	| { action: 'cantMakeIt'; by: string; id: string; note?: string; expected?: string }
 	| {
 			action: 'setMyWishes';
 			by: string;

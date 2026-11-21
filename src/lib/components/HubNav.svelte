@@ -1,15 +1,24 @@
 <script lang="ts">
+	// Phone tab bar. The public hub's four places, or the team area's four.
 	import { page } from '$app/state';
 	import { navItems } from '#lib/content/hub.js';
+	import { teamCurrent, teamNav } from '#lib/team.js';
 	import Icon from './Icon.svelte';
 
+	let { area = 'hub' }: { area?: 'hub' | 'team' } = $props();
+
+	const items = $derived(area === 'team' ? teamNav : navItems);
 	const isCurrent = (href: string) =>
-		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
+		area === 'team'
+			? teamCurrent(page.url.pathname, href)
+			: href === '/'
+				? page.url.pathname === '/'
+				: page.url.pathname.startsWith(href);
 </script>
 
-<nav aria-label="Hub" class="bar">
+<nav aria-label={area === 'team' ? 'Team' : 'Hub'} class="bar">
 	<div class="inner">
-		{#each navItems as item (item.href)}
+		{#each items as item (item.href)}
 			<a
 				href={item.href}
 				class="tap item"

@@ -1,0 +1,245 @@
+// Writes from the team area. Each one goes to the Sheet through callAction (the Sheet is the
+// master); D1 only changes when the Sheet's "changed" ping brings the new copy back.
+// Every function answers with a plain result the page can show, never throws.
+import type { ActionResult, Choices, Person, Prefs } from '#lib/rota-types.js';
+import { jobWords, jobsOf, longDate } from '#lib/team.js';
+import { callAction, type SheetEnv } from './sheet.js';
+import { audit, getMeta, getService, listPeople } from './db.js';
+
+export type Outcome =
+	{ ok: true; message: string } | { ok: false; message: string; current?: string };
+
+/** Plain words for a refusal from the Sheet. */
+export function refusalWords(r: Extract<ActionResult, { ok: false }>): string {
+	switch (r.reason) {
+		case 'stale':
+			return 'Someone changed this, here is what it says now.';
+		case 'not_found':
+			return 'That is no longer on the rota.';
+		case 'locked':
+			return 'The rota Sheet is busy for a moment. Please try again.';
+		case 'unreachable':
+			return "We couldn't reach the rota Sheet. Please try again in a minute.";
+		case 'invalid':
+			return `The rota Sheet did not accept that${r.message ? `: ${r.message}` : '.'}`;
+		case 'forbidden':
+			return r.message?.includes('fixture')
+				? 'The rota Sheet is not connected here, so nothing was changed.'
+				: 'The rota Sheet did not allow that change.';
+		default:
+			return 'Something went wrong. Nothing was changed.';
+	}
+}
+
+/** What a row says about `rota` now, in words, for "here is what it says now". */
+async function rowNow(db: D1Database, id: string, rota: string): Promise<string> {
+	const s = await getService(db, id);
+	if (!s) return 'That Sunday is no longer on the rota.';
+	const jobs = jobsOf(s, rota);
+	const day = longDate(s.date);
+	if (jobs.length) return `${day}: you are on ${jobWords(jobs)}.`;
+	if (s.away.includes(rota)) return `${day}: you are marked away.`;
+	return `${day}: you are not on a job.`;
+}
+
+export interface Deps {
+	db: D1Database;
+	sheet: SheetEnv;
+	fetcher?: typeof fetch;
+	/** Called after the Sheet said yes, to pull the new copy (best effort). */
+	refresh?: () => Promise<unknown>;
+}
+
+async function afterOk(d: Deps) {
+	try {
+		await d.refresh?.();
+	} catch (e) {
+		console.error('refresh after action failed', e);
+	}
+}
+
+const NOTE_MAX = 500;
+
+/** "I can't make it": frees the person's jobs on that row (the swap form's logic in the Sheet). */
+export async function cantMakeIt(
+	d: Deps,
+	rota: string,
+	id: string,
+	note: string,
+	today: string
+): Promise<Outcome> {
+	const s = await getService(d.db, id);
+	if (!s) return { ok: false, message: 'That Sunday is no longer on the rota.' };
+	if (s.date < today) return { ok: false, message: 'That Sunday has already happened.' };
+	const jobs = jobsOf(s, rota);
+	if (!jobs.length) {
+		return {
+			ok: false,
+			message: 'Someone changed this, here is what it says now.',
+			current: await rowNow(d.db, id, rota)
+		};
+	}
+	const trimmed = note.trim().slice(0, NOTE_MAX);
+	const r = await callAction(
+		d.sheet,
+		{
+			action: 'cantMakeIt',
+			by: rota,
+			id,
+			expected: jobs.map((j) => j.slot).join(','),
+			...(trimmed ? { note: trimmed } : {})
+		},
+		d.fetcher
+	);
+	await audit(d.db, rota, 'cantMakeIt', { id, ok: r.ok, reason: r.ok ? null : r.reason });
+	if (!r.ok) {
+		const current = ['stale', 'not_found', 'invalid'].includes(r.reason)
+			? await rowNow(d.db, id, rota)
+			: undefined;
+		return { ok: false, message: refusalWords(r), current };
+	}
+	await afterOk(d);
+	return { ok: true, message: 'Thanks for telling us.' };
+}
+
+/** Mark or unmark "away" on one row. Someone with a job that day uses "can't make it". */
+export async function setAway(
+	d: Deps,
+	rota: string,
+	id: string,
+	away: boolean,
+	today: string
+): Promise<Outcome> {
+	const s = await getService(d.db, id);
+	if (!s) return { ok: false, message: 'That Sunday is no longer on the rota.' };
+	if (s.date < today) return { ok: false, message: 'That Sunday has already happened.' };
+	if (away && jobsOf(s, rota).length) {
+		return {
+			ok: false,
+			message: `You are on ${jobWords(jobsOf(s, rota))} that day. Use "I can't make it" instead, so the coordinators know to find cover.`
+		};
+	}
+	if (s.away.includes(rota) === away) return { ok: true, message: 'Already saved.' };
+	const r = await callAction(
+		d.sheet,
+		{ action: 'setAway', by: rota, id, person: rota, away },
+		d.fetcher
+	);
+	await audit(d.db, rota, 'setAway', { id, away, ok: r.ok, reason: r.ok ? null : r.reason });
+	if (!r.ok) return { ok: false, message: refusalWords(r), current: await rowNow(d.db, id, rota) };
+	await afterOk(d);
+	return {
+		ok: true,
+		message: away ? `Saved: away on ${longDate(s.date)}.` : `Saved: back on ${longDate(s.date)}.`
+	};
+}
+
+export const NEVER_WEEKS = ['1st', '2nd', '3rd', '4th', '5th'] as const;
+export const FAV_JOBS = ['Stream', 'Sound', 'ProPresenter', 'Camera'] as const;
+
+/** Read "1st, 3rd Sundays" -> ['1st', '3rd']. */
+export function parseNever(v: string): string[] {
+	return NEVER_WEEKS.filter((w) => new RegExp(`\\b${w}\\b`, 'i').test(v));
+}
+
+export interface WishesForm {
+	services: string;
+	maxPerMonth: string;
+	best: string;
+	never: string[];
+	notRunning: boolean;
+	with: string;
+	notWith: string;
+	fav: string;
+}
+
+/** Turn the form into a setMyWishes payload, checking against the Sheet's own lists. */
+export function wishesPayload(
+	f: WishesForm,
+	choices: Choices | null,
+	rotaNames: string[]
+):
+	| { ok: true; fields: { services: string; maxPerMonth: string; best: string; prefs: Prefs } }
+	| { ok: false; message: string } {
+	const inList = (v: string, list: string[] | undefined) => v === '' || !list || list.includes(v);
+	if (!inList(f.services, choices?.services))
+		return { ok: false, message: 'Pick a service from the list.' };
+	if (!inList(f.maxPerMonth, choices?.maxPerMonth))
+		return { ok: false, message: 'Pick how often from the list.' };
+	if (!inList(f.best, choices?.contact))
+		return { ok: false, message: 'Pick how to reach you from the list.' };
+	if (f.fav && !(FAV_JOBS as readonly string[]).includes(f.fav))
+		return { ok: false, message: 'Pick a favourite job from the list.' };
+	const names = (v: string) =>
+		v
+			.split(/,|\band\b/)
+			.map((s) => s.trim())
+			.filter(Boolean);
+	for (const [label, v] of [
+		['Serve with', f.with],
+		['Not with', f.notWith]
+	] as const) {
+		const unknown = names(v).filter((n) => !rotaNames.includes(n));
+		if (unknown.length)
+			return { ok: false, message: `${label}: ${unknown.join(', ')} is not a rota name.` };
+	}
+	const never = NEVER_WEEKS.filter((w) => f.never.includes(w));
+	return {
+		ok: true,
+		fields: {
+			services: f.services,
+			maxPerMonth: f.maxPerMonth,
+			best: f.best,
+			prefs: {
+				never: never.join(', '),
+				notRunning: f.notRunning ? 'Yes' : '',
+				with: names(f.with).join(', '),
+				notWith: names(f.notWith).join(', '),
+				fav: f.fav
+			}
+		}
+	};
+}
+
+/** Wishes as stored now, for the form and for "here is what it says now". */
+export function wishesOf(p: Person): WishesForm {
+	return {
+		services: p.services,
+		maxPerMonth: p.maxPerMonth,
+		best: p.best,
+		never: parseNever(p.prefs.never),
+		notRunning: p.prefs.notRunning === 'Yes',
+		with: p.prefs.with,
+		notWith: p.prefs.notWith,
+		fav: p.prefs.fav
+	};
+}
+
+export async function saveWishes(d: Deps, rota: string, f: WishesForm): Promise<Outcome> {
+	const [meta, people] = await Promise.all([getMeta(d.db), listPeople(d.db)]);
+	const check = wishesPayload(
+		f,
+		meta?.choices ?? null,
+		people.map((p) => p.rota)
+	);
+	if (!check.ok) return check;
+	const r = await callAction(
+		d.sheet,
+		{ action: 'setMyWishes', by: rota, ...check.fields },
+		d.fetcher
+	);
+	await audit(d.db, rota, 'setMyWishes', { ok: r.ok, reason: r.ok ? null : r.reason });
+	if (!r.ok) {
+		const me = people.find((p) => p.rota === rota);
+		const now = me ? wishesOf(me) : null;
+		return {
+			ok: false,
+			message: refusalWords(r),
+			current: now
+				? `Services: ${now.services || 'not set'}. Up to ${now.maxPerMonth || '?'} a month. Best way to reach you: ${now.best || 'not set'}.`
+				: undefined
+		};
+	}
+	await afterOk(d);
+	return { ok: true, message: 'Saved. The coordinators will see it on the Roster.' };
+}

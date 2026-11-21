@@ -1,0 +1,241 @@
+// Reads for the team area: a volunteer's Sundays (with the get-ready card) and the whole
+// team for the next service day. Everything comes from the D1 mirror of the Sheet.
+import type { Checklist, Service, Setup, SlotKey } from '#lib/rota-types.js';
+import { NOT_NEEDED } from '#lib/rota-types.js';
+import {
+	JOBS,
+	ROOMS,
+	inDays,
+	jobsOf,
+	minusMinutes,
+	serviceTime,
+	type JobTone,
+	type ServiceName
+} from '#lib/team.js';
+import {
+	addDays,
+	getMeta,
+	listChecklists,
+	servicesInRange,
+	stepKey,
+	sundaysFor,
+	ticksFor
+} from './db.js';
+
+export interface MyJob {
+	slot: SlotKey;
+	role: string;
+	service: ServiceName;
+	tone: JobTone;
+	/** "11:00", or null on a special service (its note has the time). */
+	time: string | null;
+	/** When to arrive, from the role's checklist minutes; null if unknown. */
+	arrive: string | null;
+	room: string;
+}
+
+export interface SundayCard {
+	id: string;
+	date: string;
+	special: boolean;
+	note: string;
+	jobs: MyJob[];
+	standby: boolean;
+	learning: boolean;
+	away: boolean;
+	/** "In 8 days" */
+	when: string;
+}
+
+function checklistFor(lists: Checklist[], service: string, role: string) {
+	return lists.find((c) => c.service === service && c.role === role) ?? null;
+}
+
+/** A row as one volunteer sees it. */
+export function toCard(
+	s: Service,
+	rota: string,
+	setup: Setup | null,
+	lists: Checklist[],
+	today: string
+): SundayCard {
+	const jobs = jobsOf(s, rota).map((j): MyJob => {
+		const time = serviceTime(setup, j.service, s.date, s.special);
+		const minutes = checklistFor(lists, j.service, j.role)?.minutes ?? null;
+		return {
+			slot: j.slot,
+			role: j.role,
+			service: j.service,
+			tone: j.tone,
+			time,
+			arrive: time && minutes ? minusMinutes(time, minutes) : null,
+			room: ROOMS[j.service]
+		};
+	});
+	return {
+		id: s.id,
+		date: s.date,
+		special: s.special,
+		note: s.note,
+		jobs,
+		standby: s.standby === rota,
+		learning: s.learning === rota,
+		away: s.away.includes(rota),
+		when: inDays(today, s.date)
+	};
+}
+
+export interface ReadyCard {
+	/** Total checklist steps for the next Sunday's jobs, and how many are ticked. */
+	checklistSteps: number;
+	checklistDone: number;
+}
+
+export interface MySundaysData {
+	/** The next row with a job for this person (not away), or null. */
+	next: SundayCard | null;
+	ready: ReadyCard | null;
+	/** Every upcoming row they are on, standing by, learning or away for, after `next`. */
+	upcoming: SundayCard[];
+	coordinators: string;
+	version: string;
+}
+
+export async function loadMySundays(
+	db: D1Database,
+	rota: string,
+	today: string
+): Promise<MySundaysData> {
+	const [meta, lists, rows] = await Promise.all([
+		getMeta(db),
+		listChecklists(db),
+		sundaysFor(db, rota, today, 16)
+	]);
+	const setup = meta?.setup ?? null;
+	const cards = rows.map((r) => toCard(r.service, rota, setup, lists, today));
+	const next = cards.find((c) => c.jobs.length > 0 && !c.away) ?? null;
+	let ready: ReadyCard | null = null;
+	if (next) {
+		const steps = next.jobs.reduce(
+			(n, j) => n + (checklistFor(lists, j.service, j.role)?.steps.length ?? 0),
+			0
+		);
+		const ticked = new Set(await ticksFor(db, rota, next.id));
+		const done = next.jobs.reduce((n, j) => {
+			const c = checklistFor(lists, j.service, j.role);
+			return n + (c?.steps.filter((_, i) => ticked.has(stepKey(j.service, j.role, i))).length ?? 0);
+		}, 0);
+		ready = { checklistSteps: steps, checklistDone: done };
+	}
+	return {
+		next,
+		ready,
+		upcoming: cards.filter((c) => c !== next),
+		coordinators: setup?.coordinators ?? '',
+		version: meta?.version ?? ''
+	};
+}
+
+// ---------- This Sunday: the whole team ----------
+
+export interface TeamMember {
+	name: string;
+	role: string;
+	tone: JobTone;
+	/** '' (someone is needed) shows as "Needed". */
+	needed: boolean;
+	you: boolean;
+}
+
+export interface TeamGroup {
+	/** "Contemporary", "Traditional", or the special service's note. */
+	title: string;
+	kind: 'svcC' | 'svcT';
+	time: string | null;
+	room: string;
+	members: TeamMember[];
+}
+
+export interface TeamRow {
+	id: string;
+	special: boolean;
+	note: string;
+	groups: TeamGroup[];
+	standby: string;
+	learning: string;
+	away: string[];
+}
+
+export interface ThisSundayData {
+	date: string | null;
+	rows: TeamRow[];
+	/** Everyone serving that day (jobs, standby, learning), first appearance order. */
+	people: { name: string; tone: JobTone | 'none'; you: boolean }[];
+	version: string;
+}
+
+function group(
+	s: Service,
+	service: ServiceName,
+	rota: string,
+	setup: Setup | null,
+	title: string = service
+): TeamGroup {
+	const members: TeamMember[] = [];
+	for (const j of Object.values(JOBS)) {
+		if (j.service !== service) continue;
+		const v = s.slots[j.slot];
+		if (v === NOT_NEEDED) continue;
+		members.push({ name: v, role: j.role, tone: j.tone, needed: v === '', you: v === rota });
+	}
+	return {
+		title,
+		kind: service === 'Contemporary' ? 'svcC' : 'svcT',
+		time: serviceTime(setup, service, s.date, s.special),
+		room: ROOMS[service],
+		members
+	};
+}
+
+/** The team for the next service day on or after `today` (every row that day). */
+export async function loadThisSunday(
+	db: D1Database,
+	rota: string,
+	today: string
+): Promise<ThisSundayData> {
+	const meta = await getMeta(db);
+	const setup = meta?.setup ?? null;
+	const soon = await servicesInRange(db, today, addDays(today, 62));
+	const date = soon[0]?.date ?? null;
+	const day = soon.filter((s) => s.date === date);
+	const rows: TeamRow[] = day.map((s) => {
+		const groups = s.special
+			? [
+					group(s, 'Traditional', rota, setup, s.note || 'Special service'),
+					group(s, 'Contemporary', rota, setup)
+				]
+			: [group(s, 'Contemporary', rota, setup), group(s, 'Traditional', rota, setup)];
+		return {
+			id: s.id,
+			special: s.special,
+			note: s.note,
+			groups: groups.filter((g) => g.members.length > 0),
+			standby: s.standby,
+			learning: s.learning,
+			away: s.away
+		};
+	});
+	const seen = new Map<string, { name: string; tone: JobTone | 'none'; you: boolean }>();
+	for (const r of rows) {
+		for (const g of r.groups) {
+			for (const m of g.members) {
+				if (!m.needed && !seen.has(m.name))
+					seen.set(m.name, { name: m.name, tone: m.tone, you: m.you });
+			}
+		}
+		for (const n of [r.learning, r.standby]) {
+			if (n && !seen.has(n)) seen.set(n, { name: n, tone: 'none', you: n === rota });
+		}
+	}
+	return { date, rows, people: [...seen.values()], version: meta?.version ?? '' };
+}

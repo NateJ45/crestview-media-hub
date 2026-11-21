@@ -499,7 +499,7 @@ export async function ticksFor(
 	serviceId: string
 ): Promise<string[]> {
 	const { results } = await db
-		.prepare(`SELECT step FROM checklist_ticks WHERE person = ? AND service_id = ?`)
+		.prepare(`SELECT step FROM checklist_ticks WHERE person = ? AND service_id = ? AND ticked = 1`)
 		.bind(person, serviceId)
 		.all<{ step: string }>();
 	return results.map((r) => r.step);
@@ -516,7 +516,8 @@ export async function setTick(
 		await db
 			.prepare(
 				`INSERT INTO checklist_ticks (person, service_id, step, ticked_at) VALUES (?, ?, ?, ?)
-				 ON CONFLICT (person, service_id, step) DO NOTHING`
+				 ON CONFLICT (person, service_id, step) DO UPDATE SET ticked = 1, ticked_at = excluded.ticked_at
+				 WHERE ticked = 0`
 			)
 			.bind(person, serviceId, step, new Date().toISOString())
 			.run();

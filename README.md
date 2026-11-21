@@ -1,7 +1,7 @@
 # Crestview Media hub
 
 **What:** the Crestview Media Team's phone app and public hub. Anyone can look around (this Sunday, the jobs, how a Sunday comes together, how to get involved); team members will sign in to see their own Sundays, checklists and swaps.
-**Status:** active, early build. The public hub (home, the jobs, a Sunday, get involved) is live with real photos in six slots and labelled placeholders in the rest (camera, team, gear); the team app is next.
+**Status:** active, early build. The public hub (home, the jobs, a Sunday, get involved) is live with real photos in six slots and labelled placeholders in the rest (camera, team, gear); the team area (My Sundays, This Sunday, checklist, my details) is built; the admin area is next.
 **Record:** roadmap in `crestview-church/AV Rota/TEAM-SITE-PLAN.md`; decisions in the vault note `crestview-church`.
 
 ## Stack
@@ -13,7 +13,7 @@ SvelteKit 3 (Svelte 5) on Cloudflare Workers via `@sveltejs/adapter-cloudflare`.
 ```sh
 npm install
 npm run dev        # local dev server
-npm run check      # wrangler types + svelte-check
+npm run check      # svelte-check, then the service worker's own tsc
 npm test           # unit tests (Vitest)
 npm run lint       # Prettier check
 npm run build      # production build into .svelte-kit/cloudflare
@@ -30,7 +30,7 @@ npm run db:migrate       # apply D1 migrations (remote)
 - `src/lib/content/jobs.ts`, `sunday.ts`, `involved.ts`: copy for the three inner hub pages (tested in `pages.spec.ts`). Photos come from `photos.ts` (web copies in `static/photos`, 1200 and 2400 px); slots without one show a labelled placeholder.
 - `src/lib/components/`: phone header and bottom tab bar, wide-screen sidebar (dashboard layout from 1024px), page intro, photo placeholder, call-to-action pill, icons.
 - `src/routes/(public)/`: home, jobs, a Sunday, get involved, team (sign-in prompt), `this-sunday.ics`, and the dynamic `sign-in`, `sign-in/check-email` and `sign-out` pages.
-- `src/routes/(team)/` (`/my`, `/welcome`) and `src/routes/(admin)/` (`/admin`): signed-in areas behind server guards, both in `AppShell.svelte`. `src/routes/+error.svelte` is the hub-style error and 403 page.
+- `src/routes/(team)/` (the team area, below, plus `/welcome`) and `src/routes/(admin)/` (`/admin`): signed-in areas behind server guards, both in `AppShell.svelte`. `src/routes/+error.svelte` is the hub-style error and 403 page.
 
 ## Rota sync (live)
 
@@ -66,6 +66,34 @@ Better Auth 1.7 on the D1 binding `DB` (tables in `migrations/0002_auth.sql`, re
 
 Tests: `access.spec.ts` (eligibility, roles, guards) and `auth.spec.ts` (real Better Auth over node:sqlite and the real migrations: link flow, refusals, roles, sessions).
 
+## Team area (signed in)
+
+Ported from the Design canvas artboards. Phones get the team tab bar (My Sundays, This Sunday, Checklist, My details); from 1024px the sidebar's first group holds the same four, with "Signed in" and Sign out at its foot. Every page loads from D1 with `depends('rota:data')`, so a Sheet edit shows on an open page within seconds.
+
+| Route                  | What it does                                                                                                                                                                                                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/my`                  | My Sundays: get-ready card for the next Sunday with a job (on the rota, time and arrival from the role's checklist minutes, calendar, checklist progress), its details, everything coming up, and "I can't make it" (a bottom sheet on phones, a dialog from 1024px). |
+| `/my/this-sunday`      | The whole team for the next service day: both services (or each special service), job colours beside job names, "Someone needed" for empty jobs, learning, standby and away.                                                                                          |
+| `/my/cant-make-it?id=` | Where the sheet posts (`cantMakeIt` with `by` = the signed-in rota name), and the same form without scripts. A refusal shows what the rota says now.                                                                                                                  |
+| `/my/checklist?id=`    | My checklist: each job's steps from the Checklists tab, ticks in D1 `checklist_ticks` (app-owned). Works offline (below).                                                                                                                                             |
+| `/my/checklist/ticks`  | JSON `POST {ops:[{serviceId, step, ticked, at}]}`: saves tick changes for the signed-in person's own jobs only; the newest change per step wins (`0003_checklist_tick_state.sql` keeps unticks).                                                                      |
+| `/my/details`          | Wishes (`setMyWishes`: service, how often, contact, Sundays of the month, not two in a row, with and not with, favourite job) and away dates (`setAway`; a day with a job sends you to "I can't make it").                                                            |
+| `/my/calendar.ics?id=` | A calendar file for one of my Sundays, arrival to after the service.                                                                                                                                                                                                  |
+
+Logic lives in `src/lib/server/team-sundays.ts`, `team-ticks.ts` and `team-actions.ts` (tested in `team.spec.ts` with a fake Apps Script); shared words and times in `src/lib/team.ts`. Writes always go through `callAction`; after a yes the app asks the realtime room for a fresh pull (`team-env.ts`), and a just-saved away date stays on screen until it lands.
+
+**Offline checklist:** `src/service-worker/` keeps the built files (cache first) and pages under `/my` (network first, last good copy offline), and empties the saved pages on sign-in or sign-out. Ticks made offline wait in `localStorage` (`src/lib/tick-queue.ts`) and are sent when the phone is back online.
+
+**Signed-in local dev (never production):** fixture mode, a local session for a placeholder volunteer.
+
+```sh
+npm run build
+npx wrangler dev .svelte-kit/cloudflare/_worker.js --port 4391 --ip 127.0.0.1   # a port of its own
+npm run dev:session -- sam@example.com --url http://127.0.0.1:4391            # migrations, fixture sync, session
+```
+
+It needs a `.dev.vars` with `SHEET_SECRET`, `NOTIFY_SECRET` and `BETTER_AUTH_SECRET` (random local values, no `SHEET_URL`) and prints the `better-auth.session_token` cookie to set in the browser. Writes only to the local D1. Use `127.0.0.1` and a port nobody else uses: another session's server on `localhost:4173` answers instead, without your routes or session.
+
 ## Coordinator area (`/admin`)
 
 Coordinators and admins only (the `(admin)` layout guard, and every form action checks the role again in `src/lib/server/admin-route.ts`). The sidebar shows an "Admin" link to them. Every page follows the Sheet live (`LiveRota` in the admin layout).
@@ -84,6 +112,8 @@ Coordinators and admins only (the `(admin)` layout guard, and every form action 
 Editing: a cell shows a Save button once changed, so the keyboard never writes by accident. Each write sends `by` (the coordinator's rota name) and `expected` (what they saw when they started) through `callAction`, then asks the realtime room for a fresh pull (`requestPull`); the cell keeps showing the saved value until the copy catches up (a real snapshot takes 10 to 20 s). A live update never wipes a cell being edited (`src/lib/admin-cells.svelte.ts`); if the Sheet refuses (`stale`), the cell keeps the coordinator's choice, says what the Sheet has now, and offers "Save mine again" or "Use theirs". Code: `src/lib/server/admin-data.ts` (loads), `admin-actions.ts` (actions), tests in `admin.spec.ts`.
 
 Local sign-in as a coordinator (fixture mode, no bypass): put `ADMIN_EMAILS=sam@example.com`, `NOTIFY_SECRET=local-dev-notify` and any `BETTER_AUTH_SECRET` in `.dev.vars`, run `npx wrangler d1 migrations apply crestview-media-hub --local` and `npm run dev`, load the fixture with `curl -X POST -H "authorization: Bearer local-dev-notify" -H "content-type: application/json" http://localhost:5173/api/pull`, then sign in at `/sign-in` with `sam@example.com` and open the link the dev server prints. Saving shows "No rota Sheet is connected" in fixture mode, which exercises the refusal path. Move `.dev.vars` aside before `npm run gen` or `types:check`.
+
+> > > > > > > origin/main
 
 ## Design rules
 
