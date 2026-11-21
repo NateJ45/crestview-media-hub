@@ -101,6 +101,26 @@
 		font-size: var(--t-base);
 		font-weight: 700;
 	}
+	/* Narrow phones: one figure per row, the number on the left of its words. */
+	@media (max-width: 479px) {
+		ul {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.kpi {
+			display: grid;
+			grid-template-columns: 3.5rem minmax(0, 1fr);
+			column-gap: var(--s-4);
+			align-items: center;
+			padding: var(--s-3) var(--s-5);
+		}
+		.value {
+			grid-row: 1 / span 2;
+		}
+		.label,
+		.hint {
+			grid-column: 2;
+		}
+	}
 	.dot {
 		width: 10px;
 		height: 10px;
