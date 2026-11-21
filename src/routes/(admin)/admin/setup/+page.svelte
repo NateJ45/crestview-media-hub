@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Badge, Card, EmptyState, ListRow, SectionHeader } from '#lib/components/ui/index.js';
+	import { Badge, Card, EmptyState, ListRow } from '#lib/components/ui/index.js';
 	import AdminHeader from '../AdminHeader.svelte';
 	import { dateParts, fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
@@ -27,9 +27,8 @@
 		</EmptyState>
 	</Card>
 {:else}
-	<div class="grid-2">
-		<Card pad="flush" label="Services">
-			<div class="head"><SectionHeader title="Services" level={3} id="svc" /></div>
+	<div class="dash">
+		<Card class="s-6 m-6" title="Services" level={3} titleId="svc" pad="flush">
 			<ul class="ui-list" aria-labelledby="svc">
 				{#each data.setup.services as s (s.name)}
 					<ListRow title={s.name} meta="Before the swap {s.before}, after it {s.after}" />
@@ -37,8 +36,7 @@
 			</ul>
 		</Card>
 
-		<Card>
-			<SectionHeader title="Next swap date" level={3} />
+		<Card class="s-6 m-6" title="Next swap date" level={3}>
 			{#if data.setup.swapDate}
 				{@const d = dateParts(data.setup.swapDate)}
 				<div class="swap">
@@ -56,8 +54,7 @@
 			{/if}
 		</Card>
 
-		<Card>
-			<SectionHeader title="Coordinators" level={3} count={coordinators.length} />
+		<Card class="s-6 m-6" title="Coordinators" level={3} figure={coordinators.length}>
 			{#if coordinators.length}
 				<ul class="adm-tags names">
 					{#each coordinators as c (c)}<li><Badge tone="info">{c}</Badge></li>{/each}
@@ -70,15 +67,14 @@
 			</p>
 		</Card>
 
-		<Card pad="flush" label="Special services">
-			<div class="head">
-				<SectionHeader
-					title="Special services"
-					level={3}
-					count={data.setup.specials.length}
-					id="sp"
-				/>
-			</div>
+		<Card
+			class="s-6 m-6"
+			title="Special services"
+			level={3}
+			titleId="sp"
+			figure={data.setup.specials.length}
+			pad="flush"
+		>
 			{#if data.setup.specials.length === 0}
 				<div class="empty">
 					<EmptyState title="None listed" icon="calendar">
@@ -97,11 +93,8 @@
 {/if}
 
 <style>
-	.head {
-		padding: var(--s-5) var(--s-5) var(--s-2);
-	}
 	.empty {
-		padding: 0 var(--s-5) var(--s-5);
+		padding: var(--s-5);
 	}
 	.swap {
 		display: flex;

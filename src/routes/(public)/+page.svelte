@@ -3,7 +3,14 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
 	import JoinPrompt from '#lib/components/public/JoinPrompt.svelte';
-	import { Badge, Button, Card, ListRow, SectionHeader } from '#lib/components/ui/index.js';
+	import {
+		Badge,
+		Button,
+		Card,
+		ListRow,
+		ProgressBar,
+		SectionHeader
+	} from '#lib/components/ui/index.js';
 	import {
 		livestreamUrl,
 		news,
@@ -15,7 +22,24 @@
 	import { coordinators, tryHref } from '#lib/content/involved.js';
 	import { jobDetails, jobIcon, jobTime } from '#lib/content/jobs.js';
 	import { photoSrc, photoSrcset, photos } from '#lib/content/photos.js';
+	import { guideMeta, startHere } from '#lib/content/learn.js';
 	import { reveal, vtName } from '#lib/motion.js';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	const OPEN_WEEKS = 8;
+	const roles = $derived(data.roles ?? []);
+	const openTotal = $derived(roles.reduce((n, r) => n + r.sundays, 0));
+	const busiest = $derived(
+		roles.reduce<(typeof roles)[number] | null>(
+			(a, r) => (r.sundays > (a?.sundays ?? 0) ? r : a),
+			null
+		)
+	);
+	const starters = jobDetails.flatMap((j) => {
+		const guide = startHere(j.key);
+		return guide ? [{ key: j.key, name: j.name, guide }] : [];
+	});
 
 	const live = $derived(streamedService(thisSunday.services));
 	const firstSentence = (t: string) => t.split(/(?<=\.)\s/)[0];
@@ -31,15 +55,15 @@
 	/>
 </svelte:head>
 
-<div class="page-wrap home">
-	<!-- The first screen: the story and one action on the left, this Sunday beside it. -->
-	<div class="top">
-		<section class="hero" aria-labelledby="hero-h">
+<div class="page-wrap">
+	<div class="dash">
+		<!-- The first screen: the story and one action, this Sunday beside it. -->
+		<section class="hero s-8 m-12" aria-labelledby="hero-h">
 			<img
 				class="hero-img"
 				src={photoSrc(photos.hero, 1200)}
 				srcset={photoSrcset(photos.hero)}
-				sizes="(min-width: 1024px) 60vw, 100vw"
+				sizes="(min-width: 1280px) 60vw, 100vw"
 				alt={photos.hero.alt}
 				width={photos.hero.width}
 				height={photos.hero.height}
@@ -59,14 +83,7 @@
 			</div>
 		</section>
 
-		<Card as="section" pad="lg" label="This Sunday">
-			<div class="sun-head">
-				<span class="sun-ic" aria-hidden="true"><Icon name="calendar" size={24} /></span>
-				<div>
-					<h2 class="sun-h">{thisSunday.title}</h2>
-					<p class="sun-date">{thisSunday.date}</p>
-				</div>
-			</div>
+		<Card class="s-4 m-12" title={thisSunday.title} figure={thisSunday.date} figureTone="sky">
 			<ul class="services">
 				{#each thisSunday.services as s (s.name)}
 					<li>
@@ -89,55 +106,87 @@
 				<Button href="/this-sunday.ics" variant="quiet" icon="calendar">Add to calendar</Button>
 			</div>
 		</Card>
-	</div>
 
-	<section class="block" aria-labelledby="jobs-h">
-		<SectionHeader
-			id="jobs-h"
-			title="Four jobs, and you can start any of them"
-			lede="Each one keeps a part of Sunday going. Pick the one that sounds like you."
-			link={{ href: '/jobs', label: 'All about the jobs' }}
-		/>
-		<ul class="jobs" role="list">
-			{#each jobDetails as job, i (job.key)}
-				<li use:reveal={{ index: i }}>
-					<Card href="/jobs#tab-{job.key}" pad="flush" job={job.key}>
-						<div class="media" style:view-transition-name={vtName('job', job.key)}>
-							<PhotoPlaceholder
-								label={job.photoLabel}
-								tone={job.key}
-								photo={job.photo}
-								sizes="(min-width: 1440px) 22vw, (min-width: 640px) 45vw, 100vw"
-							/>
-						</div>
-						<div class="job-body">
-							<h3 class="job-name">
-								<span
-									class="job-ic"
-									style:color="var(--{job.key})"
-									style:background="var(--{job.key}bg)"
-									aria-hidden="true"
-								>
-									<Icon name={jobIcon[job.key]} size={22} />
-								</span>{job.name}
-							</h3>
-							<p class="job-text">{firstSentence(job.text)}</p>
-							<p class="job-meta"><Icon name="clock" size={18} />{jobTime[job.key]}</p>
-							<p class="job-meta">
-								<Icon name="heart" size={18} />Nothing to know before you start
-							</p>
-						</div>
-					</Card>
-				</li>
-			{/each}
-		</ul>
-	</section>
+		<!-- The four jobs, edge to edge -->
+		<section class="s-12 jobs-block" aria-labelledby="jobs-h">
+			<SectionHeader
+				id="jobs-h"
+				title="Four jobs, and you can start any of them"
+				lede="Each one keeps a part of Sunday going. Pick the one that sounds like you."
+				link={{ href: '/jobs', label: 'All about the jobs' }}
+			/>
+			<ul class="jobs" role="list">
+				{#each jobDetails as job, i (job.key)}
+					<li use:reveal={{ index: i }}>
+						<Card href="/jobs#tab-{job.key}" pad="flush" job={job.key}>
+							<div class="media" style:view-transition-name={vtName('job', job.key)}>
+								<PhotoPlaceholder
+									label={job.photoLabel}
+									tone={job.key}
+									photo={job.photo}
+									sizes="(min-width: 1280px) 22vw, (min-width: 640px) 45vw, 100vw"
+								/>
+							</div>
+							<div class="job-body">
+								<h3 class="job-name">
+									<span
+										class="job-ic"
+										style:color="var(--{job.key})"
+										style:background="var(--{job.key}bg)"
+										aria-hidden="true"
+									>
+										<Icon name={jobIcon[job.key]} size={22} />
+									</span>{job.name}
+								</h3>
+								<p class="job-text">{firstSentence(job.text)}</p>
+								<p class="job-meta"><Icon name="clock" size={18} />{jobTime[job.key]}</p>
+								<p class="job-meta">
+									<Icon name="heart" size={18} />Nothing to know before you start
+								</p>
+							</div>
+						</Card>
+					</li>
+				{/each}
+			</ul>
+		</section>
 
-	<div class="block pair">
-		<Card as="section" pad="flush" label="What the team is up to">
-			<div class="card-head">
-				<SectionHeader title="What the team is up to" level={3} />
+		<!-- Where we need people, what the team is up to, the verse -->
+		<Card
+			class="s-5 m-12"
+			title="Where we need people"
+			figure="next {OPEN_WEEKS} Sundays"
+			link={{ href: '/get-involved', label: 'How to start' }}
+		>
+			{#if roles.length && openTotal > 0}
+				{#if busiest}
+					<p class="roles-lede">
+						We need the most help on <strong>{busiest.job}</strong>. One Sunday a month makes a real
+						difference, and you would never be on your own.
+					</p>
+				{/if}
+				<div class="roles">
+					{#each roles as r (r.key)}
+						<ProgressBar
+							value={r.sundays}
+							max={OPEN_WEEKS}
+							label={r.job}
+							unit="Sundays still need someone"
+							tone={r.key}
+						/>
+					{/each}
+				</div>
+			{:else}
+				<p class="roles-lede">
+					Every job is covered for the next few weeks. New people are still welcome: more hands
+					means fewer Sundays each.
+				</p>
+			{/if}
+			<div class="roles-act">
+				<Button href={tryHref} variant="secondary" iconEnd="arrow-right">Try a Sunday</Button>
 			</div>
+		</Card>
+
+		<Card class="s-4 m-6" title="What the team is up to" pad="flush">
 			<ul class="ui-list">
 				{#each news as item (item.when)}
 					<li>
@@ -155,77 +204,87 @@
 			</ul>
 		</Card>
 
-		<Card as="section" tone="tint" label="Verse of the day">
-			<h3 class="verse-h">Verse of the day</h3>
+		<Card class="s-3 m-6" tone="tint" title="Verse of the day">
 			<blockquote class="verse">
 				<p>{verse.text}</p>
 				<footer>{verse.reference}</footer>
 			</blockquote>
 			<p class="notice">{verse.notice}</p>
 		</Card>
-	</div>
 
-	<section class="block story" aria-labelledby="story-h" use:reveal>
-		<div class="story-photo">
-			<PhotoPlaceholder
-				label="Photo: people chatting before a service"
-				photo={photos.visitor}
-				sizes="(min-width: 1024px) 40vw, 100vw"
-			/>
-		</div>
-		<div class="story-body">
-			<p class="story-tags">
-				<Badge tone="info">Coordinators</Badge>
-				<Badge>Sound</Badge>
-				<Badge>Screens</Badge>
-				<Badge>Live stream</Badge>
-			</p>
-			<h2 id="story-h" class="story-h">{team} will show you the ropes</h2>
-			<p class="story-text">
-				They look after the rota and help everyone who joins. Your first Sunday, one of them, or
-				someone they trust, sits right beside you. Ask anything, before, during or after the
-				service.
-			</p>
-			<ul class="ui-list story-rows">
-				<ListRow
-					title="How a Sunday comes together"
-					meta="From Tuesday's slides to the live stream"
-					href="/sunday"
+		<!-- The people, and something to watch at home -->
+		<section class="story s-7 m-12" aria-labelledby="story-h" use:reveal>
+			<div class="story-photo">
+				<PhotoPlaceholder
+					label="Photo: people chatting before a service"
+					photo={photos.visitor}
+					sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 40vw, 100vw"
 				/>
-				<ListRow title="Learn the jobs" meta="Free videos to watch at home first" href="/learn" />
-			</ul>
-		</div>
-	</section>
+			</div>
+			<div class="story-body">
+				<p class="story-tags">
+					<Badge tone="info">Coordinators</Badge>
+					<Badge>Sound</Badge>
+					<Badge>Screens</Badge>
+					<Badge>Live stream</Badge>
+				</p>
+				<h2 id="story-h" class="story-h">{team} will show you the ropes</h2>
+				<p class="story-text">
+					They look after the rota and help everyone who joins. Your first Sunday, one of them, or
+					someone they trust, sits right beside you. Ask anything, before, during or after the
+					service.
+				</p>
+				<ul class="ui-list story-rows">
+					<ListRow
+						title="How a Sunday comes together"
+						meta="From Tuesday's slides to the live stream"
+						href="/sunday"
+					/>
+				</ul>
+			</div>
+		</section>
 
-	<JoinPrompt />
+		<Card
+			class="s-5 m-12"
+			title="Learn it at home first"
+			figure="free"
+			figureTone="ok"
+			link={{ href: '/learn', label: 'All the guides' }}
+			pad="flush"
+		>
+			<ul class="ui-list">
+				{#each starters as s (s.key)}
+					<ListRow title={s.guide.title} meta="{s.name}. {guideMeta(s.guide)}" href={s.guide.href}>
+						{#snippet leading()}
+							<span
+								class="job-ic"
+								style:color="var(--{s.key})"
+								style:background="var(--{s.key}bg)"
+								aria-hidden="true"
+							>
+								<Icon name={jobIcon[s.key]} size={22} />
+							</span>
+						{/snippet}
+					</ListRow>
+				{/each}
+			</ul>
+		</Card>
+
+		<div class="s-12">
+			<JoinPrompt />
+		</div>
+	</div>
 </div>
 
 <style>
-	.home {
-		display: grid;
-		gap: var(--s-12);
-	}
-	.block {
-		display: grid;
-		gap: var(--s-5);
-	}
-
 	/* ---------- First screen ---------- */
-	.top {
-		display: grid;
-		gap: var(--s-4);
-	}
-	.top,
-	.pair {
-		grid-template-columns: minmax(0, 1fr);
-	}
 	.hero {
 		position: relative;
 		display: flex;
 		flex-direction: column;
 		justify-content: flex-end;
-		min-height: 520px;
-		border-radius: var(--r-xl);
+		min-height: 480px;
+		border-radius: var(--r-lg);
 		overflow: hidden;
 		background: var(--chrome);
 		color: var(--side-ink-strong);
@@ -297,29 +356,6 @@
 		outline-color: var(--side-ink-strong);
 	}
 
-	.sun-head {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-	}
-	.sun-ic {
-		display: inline-grid;
-		place-items: center;
-		width: 48px;
-		height: 48px;
-		border-radius: var(--r-md);
-		background: var(--skybg);
-		color: var(--sky);
-	}
-	.sun-h {
-		font-family: var(--serif);
-		font-weight: 600;
-		font-size: var(--t-lg);
-		line-height: 1.2;
-	}
-	.sun-date {
-		color: var(--ink2);
-	}
 	.services {
 		list-style: none;
 		margin: 0;
@@ -366,12 +402,17 @@
 	}
 
 	/* ---------- Jobs ---------- */
+	.jobs-block {
+		display: grid;
+		gap: var(--s-5);
+		margin-top: var(--s-4);
+	}
 	.jobs {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: var(--s-4);
+		gap: var(--gutter);
 	}
 	.jobs li {
 		display: grid;
@@ -427,10 +468,26 @@
 		color: var(--ink3);
 	}
 
-	/* ---------- News and verse ---------- */
-	.card-head {
-		padding: var(--s-5) var(--s-5) var(--s-2);
+	/* ---------- Where we need people ---------- */
+	.roles {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
 	}
+	.roles-lede {
+		font-size: var(--t-md);
+		line-height: 1.45;
+		color: var(--ink2);
+	}
+	.roles-lede strong {
+		color: var(--ink);
+	}
+	.roles-act {
+		margin-top: auto;
+		padding-top: var(--s-2);
+	}
+
+	/* ---------- News and verse ---------- */
 	.news {
 		display: grid;
 		gap: var(--s-2);
@@ -456,10 +513,6 @@
 			transform: translateX(3px);
 		}
 	}
-	.verse-h {
-		font-size: var(--t-md);
-		font-weight: 700;
-	}
 	.verse {
 		margin: 0;
 		display: grid;
@@ -483,6 +536,7 @@
 
 	/* ---------- Story ---------- */
 	.story {
+		display: grid;
 		gap: 0;
 		border-radius: var(--r-lg);
 		overflow: hidden;
@@ -533,15 +587,8 @@
 		}
 	}
 	@media (min-width: 1024px) {
-		.top,
-		.pair {
-			gap: var(--s-6);
-		}
 		.hero {
-			min-height: 560px;
-		}
-		.jobs {
-			gap: var(--s-6);
+			min-height: 520px;
 		}
 		.story {
 			grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
@@ -554,18 +601,7 @@
 			padding: var(--s-10) var(--s-8);
 		}
 	}
-	/* Side columns only once the panel is wide enough to give them room. */
 	@media (min-width: 1280px) {
-		.top,
-		.pair {
-			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-			align-items: stretch;
-		}
-		.pair {
-			align-items: start;
-		}
-	}
-	@media (min-width: 1440px) {
 		.jobs {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}

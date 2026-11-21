@@ -1,13 +1,19 @@
 <script lang="ts">
+	// Coordinator overview (Dashboard template): greeting, a KPI strip, then a 12-column
+	// grid of cards: open slots by week, who could fill the next gap, coverage and training
+	// by job, the full list of gaps, recent changes and who has signed in.
+	import { onMount } from 'svelte';
 	import { SLOT_INFO } from '#lib/admin-info.js';
 	import { reveal, vtName } from '#lib/motion.js';
 	import {
+		AreaChart,
 		Badge,
+		BarChart,
 		Button,
 		Card,
 		EmptyState,
 		ListRow,
-		SectionHeader,
+		ProgressBar,
 		StatTile
 	} from '#lib/components/ui/index.js';
 	import AdminHeader from './AdminHeader.svelte';
@@ -18,162 +24,415 @@
 
 	let { data }: PageProps = $props();
 
-	const unfillable = $derived(
-		data.weeks.reduce((n, w) => n + w.slots.filter((s) => s.candidates.length === 0).length, 0)
-	);
+	let hello = $state('Hello');
+	onMount(() => {
+		const h = new Date().getHours();
+		hello = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+	});
 	const now = Date.now();
+
+	const point = (date: string) => {
+		const p = dateParts(date);
+		return { label: p.day, sub: p.month, long: fmtDay(date) };
+	};
+	const openBars = $derived(data.weekStats.map((w) => ({ ...point(w.date), value: w.open })));
+	const filledLine = $derived(
+		data.weekStats.map((w) => ({
+			...point(w.date),
+			value: w.needed ? Math.round((w.filled / w.needed) * 100) : 100
+		}))
+	);
+	const needed = $derived(data.jobStats.reduce((n, j) => n + j.needed, 0));
+	const filled = $derived(data.jobStats.reduce((n, j) => n + j.filled, 0));
+	const filledPct = $derived(needed ? Math.round((filled / needed) * 100) : 100);
+	const worst = $derived(
+		data.weekStats.reduce<(typeof data.weekStats)[number] | null>(
+			(a, w) => (w.open > (a?.open ?? 0) ? w : a),
+			null
+		)
+	);
+	const nextGap = $derived(data.weeks[0] ?? null);
+	const trainMax = $derived(
+		Math.max(data.onRotaCount, ...data.trainStats.map((t) => t.trained + t.learning))
+	);
+	const trainedHint = $derived(data.trainStats.map((t) => `${t.job} ${t.trained}`).join(', '));
+	const blank = (v: string) => (v ? v : 'Needed');
 </script>
 
-<AdminHeader>
+<AdminHeader title="{hello}, {data.rota}">
 	{#snippet actions()}
 		<Button href="/admin/schedule" icon="calendar">Open the Schedule</Button>
 	{/snippet}
 </AdminHeader>
 
-<div class="adm-gap">
-	<div class="grid-stats">
+<div class="dash">
+	<!-- KPI strip -->
+	<div class="p-6 m-6 s-3">
 		<StatTile
 			label="Open slots"
 			value={data.openCount}
 			tone={data.openCount > 0 ? 'warn' : 'ok'}
-			hint={data.openCount > 0 ? 'In the next 8 weeks' : 'All filled for 8 weeks'}
+			hint={data.openCount > 0
+				? `Next 8 weeks, on ${data.weeks.length} ${data.weeks.length === 1 ? 'Sunday' : 'Sundays'}`
+				: 'All filled for 8 weeks'}
 			href="/admin/schedule"
 		/>
+	</div>
+	<div class="p-6 m-6 s-3">
 		<StatTile
-			label="Sundays with a gap"
-			value={data.weeks.length}
-			tone={data.weeks.length > 0 ? 'warn' : 'ok'}
-			hint={unfillable > 0 ? `${unfillable} with nobody free` : 'Someone could fill each'}
-		/>
-		<StatTile
-			label="On the rota"
+			label="People on the rota"
 			value={data.onRotaCount}
 			tone="sky"
 			hint="From the Roster tab"
 			href="/admin/roster"
 		/>
-		<StatTile label="Using the hub" value={data.signIns.length} hint="Signed in at least once" />
+	</div>
+	<div class="p-6 m-6 s-3">
+		<StatTile
+			label="Signed in this month"
+			value={data.signedInThisMonth}
+			tone="ok"
+			hint="{data.signedIn} {data.signedIn === 1 ? 'person has' : 'people have'} ever signed in"
+		/>
+	</div>
+	<div class="p-6 m-6 s-3">
+		<StatTile
+			label="Trained on a job"
+			value={data.trainedCount}
+			hint={trainedHint}
+			href="/admin/training"
+		/>
 	</div>
 
-	<div class="grid-main">
-		<Card pad="flush" label="Open slots">
-			<div class="head">
-				<SectionHeader
-					title="Where the gaps are"
-					count={data.openCount}
-					lede="The next eight weeks. Names are people trained on that job, free that Sunday and happy with that service, the standby first."
-					id="gaps"
-				/>
+	<!-- Row: open slots by week, and the next gap -->
+	<Card
+		class="s-8 m-12"
+		title="Open slots by week"
+		figure="{data.openCount} open"
+		figureTone={data.openCount > 0 ? 'warn' : 'ok'}
+		link={{ href: '/admin/schedule', label: 'Open the Schedule' }}
+	>
+		{#if openBars.length === 0}
+			<EmptyState title="No Sundays in the rota copy yet" icon="calendar">
+				They show up here after the next sync from the Sheet.
+			</EmptyState>
+		{:else}
+			<BarChart
+				data={openBars}
+				caption="Open slots on each Sunday in the next eight weeks"
+				unit={['open slot', 'open slots']}
+				color="var(--warn)"
+				current={0}
+				height={220}
+			/>
+			<p class="note">
+				{#if worst}
+					Most gaps on {worst.date ? fmtDay(worst.date) : ''}: {worst.open} of {worst.needed} jobs still
+					need someone.
+				{:else}
+					Every job is filled for the next eight weeks.
+				{/if}
+			</p>
+		{/if}
+	</Card>
+
+	<Card
+		class="s-4 m-12"
+		title="Who could fill the next gap"
+		figure={nextGap ? fmtDay(nextGap.date) : undefined}
+		pad="flush"
+	>
+		{#if !nextGap}
+			<div class="pad">
+				<EmptyState title="No gaps to fill" icon="check">
+					New gaps show up here the moment someone says they can't make it.
+				</EmptyState>
 			</div>
-			{#if data.weeks.length === 0}
-				<div class="empty">
-					<EmptyState title="Every job is filled for the next eight weeks" icon="calendar">
-						New gaps show up here the moment someone says they can't make it.
-					</EmptyState>
-				</div>
-			{:else}
-				<ol class="weeks" aria-labelledby="gaps">
-					{#each data.weeks as w, i (w.date)}
-						{@const d = dateParts(w.date)}
-						<li class="week" use:reveal={{ index: i }}>
-							<span
-								class="adm-date warn"
-								style:view-transition-name={vtName('week', w.date)}
-								aria-hidden="true"
-							>
-								<small>{d.month}</small><strong>{d.day}</strong>
-							</span>
-							<div class="week-body">
-								<div class="week-head">
-									<h3>{fmtDay(w.date)}</h3>
-									{#if w.slots.some((s) => s.special)}<Badge tone="info">
-											Special service
-										</Badge>{/if}
-									<span class="adm-meta">
-										{w.slots.length}
-										{w.slots.length === 1 ? 'gap' : 'gaps'}
+		{:else}
+			<ul class="next-list">
+				{#each nextGap.slots as s (`${s.id}:${s.slot}`)}
+					{@const info = SLOT_INFO[s.slot]}
+					<li>
+						<span class="what">
+							<Badge tone={info.tone as Tone} dot>{info.job}</Badge>
+							<Badge tone={info.service === 'Traditional' ? 'svcT' : 'svcC'}>{info.service}</Badge>
+						</span>
+						{#if s.candidates.length === 0}
+							<span class="none">Nobody free and trained. Ask around, or train someone.</span>
+						{:else}
+							<span class="who">
+								{#each s.candidates.slice(0, 4) as c (c.name)}
+									<span class="cand" class:first={c.standby}>
+										{c.name}{#if c.standby}<span class="tag">standby</span>{:else if c.backup}<span
+												class="tag"
+											>
+												backup
+											</span>{/if}
 									</span>
-								</div>
-								<ul class="gaps">
-									{#each w.slots as s (`${s.id}:${s.slot}`)}
-										{@const info = SLOT_INFO[s.slot]}
-										<li class="gap">
-											<span class="what">
-												<Badge tone={info.tone as Tone} dot>{info.job}</Badge>
-												<Badge tone={info.service === 'Traditional' ? 'svcT' : 'svcC'}>
-													{info.service}
-												</Badge>
-											</span>
-											{#if s.candidates.length === 0}
-												<span class="none">
-													Nobody free and trained. Ask around, or train someone.
-												</span>
-											{:else}
-												<span class="who">
-													<span class="could">Could fill</span>
-													{#each s.candidates as c (c.name)}
-														<span class="cand" class:first={c.standby}>
-															{c.name}{#if c.standby}<span class="tag">
-																	standby
-																</span>{:else if c.backup}<span class="tag">backup</span>{/if}
-														</span>
-													{/each}
-												</span>
-											{/if}
-										</li>
-									{/each}
-								</ul>
+								{/each}
+								{#if s.candidates.length > 4}<span class="more">
+										and {s.candidates.length - 4} more
+									</span>{/if}
+							</span>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+			<div class="foot">
+				<p class="note">Ask them first, then pick their name in the Schedule and press Save.</p>
+				<Button
+					variant="secondary"
+					href="/admin/schedule#week-{nextGap.date}"
+					iconEnd="arrow-right"
+					full
+				>
+					Fill {fmtDay(nextGap.date)}
+				</Button>
+			</div>
+		{/if}
+	</Card>
+
+	<!-- Row: coverage by job, filled week by week, training by job -->
+	<Card
+		class="s-4 m-6"
+		title="Coverage by job"
+		figure="{filledPct}% filled"
+		figureTone={filledPct === 100 ? 'ok' : 'default'}
+	>
+		<div class="bars">
+			{#each data.jobStats as j (j.job)}
+				<ProgressBar value={j.filled} max={j.needed} label={j.job} unit="filled" tone={j.tone} />
+			{/each}
+		</div>
+		<p class="note">Every job needed in the next eight weeks, both services together.</p>
+	</Card>
+
+	<Card class="s-4 m-6" title="Filled, Sunday by Sunday" figure="next 8 weeks">
+		{#if filledLine.length === 0}
+			<EmptyState title="No Sundays yet" icon="calendar" />
+		{:else}
+			<AreaChart
+				data={filledLine}
+				caption="Share of jobs filled on each Sunday in the next eight weeks"
+				current={0}
+				height={170}
+			/>
+		{/if}
+	</Card>
+
+	<Card
+		class="s-4 m-12"
+		title="Training by job"
+		figure="{data.trainedCount} trained"
+		link={{ href: '/admin/training', label: 'Training' }}
+	>
+		<div class="bars">
+			{#each data.trainStats as t (t.job)}
+				<div class="train">
+					<ProgressBar
+						value={t.trained}
+						max={trainMax}
+						label={t.job}
+						unit="trained"
+						tone={t.tone}
+					/>
+					{#if t.learning > 0}<span class="sub">and {t.learning} learning</span>{/if}
+				</div>
+			{/each}
+		</div>
+	</Card>
+
+	<!-- Row: every gap, then recent changes and sign-ins -->
+	<Card
+		class="s-8 m-12"
+		title="Where the gaps are"
+		titleId="gaps"
+		figure={data.openCount}
+		pad="flush"
+	>
+		{#if data.weeks.length === 0}
+			<div class="pad">
+				<EmptyState title="Every job is filled for the next eight weeks" icon="calendar">
+					New gaps show up here the moment someone says they can't make it.
+				</EmptyState>
+			</div>
+		{:else}
+			<p class="lede">
+				Names are people trained on that job, free that Sunday and happy with that service, the
+				standby first.
+			</p>
+			<ol class="weeks" aria-labelledby="gaps">
+				{#each data.weeks as w, i (w.date)}
+					{@const d = dateParts(w.date)}
+					<li class="week" use:reveal={{ index: i }}>
+						<span
+							class="adm-date warn"
+							style:view-transition-name={vtName('week', w.date)}
+							aria-hidden="true"
+						>
+							<small>{d.month}</small><strong>{d.day}</strong>
+						</span>
+						<div class="week-body">
+							<div class="week-head">
+								<h3>{fmtDay(w.date)}</h3>
+								{#if w.slots.some((s) => s.special)}<Badge tone="info">Special service</Badge>{/if}
+								<span class="adm-meta">
+									{w.slots.length}
+									{w.slots.length === 1 ? 'gap' : 'gaps'}
+								</span>
 							</div>
-							<a class="fill" href="/admin/schedule#week-{w.date}">
-								Fill<span class="visually-hidden"> {fmtDay(w.date)} in the Schedule</span>
-							</a>
-						</li>
+							<ul class="gaps">
+								{#each w.slots as s (`${s.id}:${s.slot}`)}
+									{@const info = SLOT_INFO[s.slot]}
+									<li class="gap">
+										<span class="what">
+											<Badge tone={info.tone as Tone} dot>{info.job}</Badge>
+											<Badge tone={info.service === 'Traditional' ? 'svcT' : 'svcC'}>
+												{info.service}
+											</Badge>
+										</span>
+										{#if s.candidates.length === 0}
+											<span class="none">
+												Nobody free and trained. Ask around, or train someone.
+											</span>
+										{:else}
+											<span class="who">
+												<span class="could">Could fill</span>
+												{#each s.candidates as c (c.name)}
+													<span class="cand" class:first={c.standby}>
+														{c.name}{#if c.standby}<span class="tag">
+																standby
+															</span>{:else if c.backup}<span class="tag">backup</span>{/if}
+													</span>
+												{/each}
+											</span>
+										{/if}
+									</li>
+								{/each}
+							</ul>
+						</div>
+						<a class="fill" href="/admin/schedule#week-{w.date}">
+							Fill<span class="visually-hidden"> {fmtDay(w.date)} in the Schedule</span>
+						</a>
+					</li>
+				{/each}
+			</ol>
+		{/if}
+	</Card>
+
+	<div class="dash-col s-4 m-12">
+		<Card
+			title="Recent changes"
+			figure={data.changes.length ? undefined : 'none yet'}
+			link={{ href: '/admin/logs', label: 'All logs' }}
+			pad="flush"
+		>
+			{#if data.changes.length === 0}
+				<p class="pad quiet">Changes to the Schedule show up here as they happen.</p>
+			{:else}
+				<ul class="ui-list">
+					{#each data.changes as c, i (i)}
+						<ListRow
+							title="{c.job || 'A job'}, {fmtDay(c.date ?? '')}"
+							meta="{blank(c.was)} to {blank(c.now)}{c.by ? `, by ${c.by}` : ''}{c.when
+								? `. ${fmtAgo(c.when, now)}`
+								: ''}"
+						/>
 					{/each}
-				</ol>
+				</ul>
 			{/if}
 		</Card>
 
-		<div class="stack side">
-			<Card pad="flush" label="Who has signed in">
-				<div class="head">
-					<SectionHeader title="Who has signed in" level={3} count={data.signIns.length} id="who" />
+		<Card
+			title="Who has signed in"
+			titleId="who"
+			figure="{data.signedInThisMonth} this month"
+			pad="flush"
+		>
+			{#if data.signIns.length === 0}
+				<div class="pad">
+					<EmptyState title="Nobody has signed in yet" icon="user">
+						People sign in with the email on their Roster row.
+					</EmptyState>
 				</div>
-				{#if data.signIns.length === 0}
-					<div class="empty">
-						<EmptyState title="Nobody has signed in yet" icon="user">
-							People sign in with the email on their Roster row.
-						</EmptyState>
-					</div>
-				{:else}
-					<ul class="ui-list" aria-labelledby="who">
-						{#each data.signIns as s (s.rota)}
-							<ListRow title={s.rota} meta={fmtAgo(s.lastSeen, now)}>
-								{#snippet leading()}
-									<span class="adm-avatar" aria-hidden="true">{s.rota.slice(0, 1)}</span>
-								{/snippet}
-							</ListRow>
-						{/each}
-					</ul>
-				{/if}
-			</Card>
-			<Card tone="tint">
-				<h3 class="tip-title">Filling a gap</h3>
-				<p class="tip">
-					Ask the person first, then pick their name in the Schedule and press Save. It goes
-					straight into the rota Sheet and they see it on their My Sundays page.
-				</p>
-			</Card>
-		</div>
+			{:else}
+				<ul class="ui-list" aria-labelledby="who">
+					{#each data.signIns as s (s.rota)}
+						<ListRow title={s.rota} meta={fmtAgo(s.lastSeen, now)}>
+							{#snippet leading()}
+								<span class="adm-avatar" aria-hidden="true">{s.rota.slice(0, 1)}</span>
+							{/snippet}
+						</ListRow>
+					{/each}
+				</ul>
+			{/if}
+		</Card>
 	</div>
 </div>
 
 <style>
-	.head {
-		padding: var(--s-5) var(--s-5) var(--s-3);
+	.pad {
+		padding: var(--s-5);
 	}
-	.empty {
-		padding: 0 var(--s-5) var(--s-5);
+	.quiet,
+	.note {
+		color: var(--ink2);
 	}
+	.note {
+		font-size: var(--t-base);
+		margin-top: auto;
+	}
+	.lede {
+		color: var(--ink2);
+		padding: var(--s-4) var(--s-5) var(--s-2);
+	}
+	.bars {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+	}
+	.train {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.sub {
+		font-size: var(--t-sm);
+		color: var(--ink3);
+	}
+
+	/* The next gap */
+	.next-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.next-list li {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		padding: var(--s-4) var(--s-5);
+	}
+	.next-list li + li {
+		border-top: 1px solid var(--ln);
+	}
+	.more {
+		font-size: var(--t-sm);
+		color: var(--ink3);
+	}
+	.foot {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+		margin-top: auto;
+		padding: var(--s-4) var(--s-5) var(--s-5);
+		border-top: 1px solid var(--ln);
+		background: var(--sf2);
+	}
+
+	/* Every gap */
 	.weeks {
 		list-style: none;
 		margin: 0;
@@ -295,16 +554,6 @@
 			grid-row: 1;
 			align-self: center;
 		}
-	}
-	.side {
-		gap: var(--s-4);
-	}
-	.tip-title {
-		font-size: var(--t-md);
-		margin-bottom: var(--s-2);
-	}
-	.tip {
-		color: var(--ink2);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.fill {

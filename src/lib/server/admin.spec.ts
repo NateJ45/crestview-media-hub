@@ -90,6 +90,28 @@ describe('loads', () => {
 		]);
 	});
 
+	it('overview charts: per-week and per-job counts add up, training by job, recent changes', async () => {
+		addSession('pat@example.com', '2026-11-20T15:00:00.000Z');
+		addSession('jordan@example.com', '2026-10-30T12:00:00.000Z');
+		const d = await overviewData(db, TODAY);
+
+		expect(d.weekStats.length).toBeGreaterThan(0);
+		expect(d.weekStats.map((w) => w.date)).toEqual([...new Set(d.weekStats.map((w) => w.date))]);
+		for (const w of d.weekStats) expect(w.filled + w.open).toBe(w.needed);
+		expect(d.weekStats.reduce((n, w) => n + w.open, 0)).toBe(d.openCount);
+		expect(d.jobStats.map((j) => j.job)).toEqual(['Sound', 'ProPresenter', 'Stream', 'Camera']);
+		expect(d.jobStats.reduce((n, j) => n + j.needed, 0)).toBe(
+			d.weekStats.reduce((n, w) => n + w.needed, 0)
+		);
+		const soundTrained = snap.training.filter((t) => t.sound === 'Trained').length;
+		expect(d.trainStats.find((t) => t.job === 'Sound')?.trained).toBe(soundTrained);
+		expect(d.trainedCount).toBeGreaterThan(0);
+		// Pat signed in this month, Jordan last month.
+		expect(d.signedIn).toBe(2);
+		expect(d.signedInThisMonth).toBe(1);
+		expect(d.changes).toEqual(snap.logs.changes.slice(0, 6));
+	});
+
 	it('sign-ins accept epoch seconds too', async () => {
 		addSession('sam@example.com', Date.parse('2026-11-18T08:00:00Z') / 1000);
 		expect(await recentSignIns(db)).toEqual([

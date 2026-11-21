@@ -12,9 +12,18 @@
 
 	let {
 		syncedAt = '',
+		title,
+		lede,
 		meta: metaExtra,
 		actions
-	}: { syncedAt?: string; meta?: Snippet; actions?: Snippet } = $props();
+	}: {
+		syncedAt?: string;
+		/** Overrides the title from nav.ts on screen (the overview's greeting). */
+		title?: string;
+		lede?: string;
+		meta?: Snippet;
+		actions?: Snippet;
+	} = $props();
 
 	const live = adminLive();
 	// The layout load carries when the rota copy was last updated.
@@ -37,7 +46,7 @@
 	>
 </svelte:head>
 
-<PageHeader title={current.title} lede={current.lede} {actions}>
+<PageHeader title={title ?? current.title} lede={lede ?? current.lede} {actions}>
 	{#snippet meta()}
 		<span role="status" class="adm-live" title="Changes in the Sheet show up here at once">
 			<Badge {tone} dot>{words[status]}</Badge>

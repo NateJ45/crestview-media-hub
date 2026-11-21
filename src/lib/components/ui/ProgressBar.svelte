@@ -5,8 +5,16 @@
 		value,
 		max,
 		label,
-		unit = 'done'
-	}: { value: number; max: number; label: string; unit?: string } = $props();
+		unit = 'done',
+		tone
+	}: {
+		value: number;
+		max: number;
+		label: string;
+		unit?: string;
+		/** A job colour for the fill (the label must name the job). */
+		tone?: 'sound' | 'pp' | 'stream' | 'cam';
+	} = $props();
 
 	const pct = $derived(max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0);
 </script>
@@ -25,7 +33,12 @@
 		aria-valuenow={value}
 		aria-valuetext="{value} of {max} {unit}"
 	>
-		<div class="fill" class:full={pct === 100} style:width="{pct}%"></div>
+		<div
+			class="fill"
+			class:full={pct === 100 && !tone}
+			style:width="{pct}%"
+			style:background={tone ? `var(--${tone}solid)` : undefined}
+		></div>
 	</div>
 </div>
 

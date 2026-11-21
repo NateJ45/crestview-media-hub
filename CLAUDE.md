@@ -39,11 +39,13 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
   templates, do and don't). Read it before any UI work. Build pages from
   `src/lib/components/ui/` (`PageHeader`, `Card`, `Button`, `Field`...) and the
   tokens in `src/app.css`; change DESIGN.md in the same commit.
-- **Dashboard feel, full width** (Nathan, 2026-11-21): a SaaS dashboard,
-  modelled on `internal/studio-status`. From 1024px a navy sidebar and the page
-  as an inset rounded panel using the whole width up to `--page-max` with
-  `--gutter` padding, in 2 to 3 column grids. Below 1024px: navy header,
-  bottom tab bar. Never a narrow fixed column; use `.page-wrap` or a grid.
+- **Dashboard feel, edge to edge** (Nathan, 2026-11-21, benchmark Monarch
+  Money): from 1024px a navy sidebar and the page as an inset rounded panel
+  whose cards fill the whole width with one `--gutter` (16 to 24px); no max
+  width, no centring. Dashboards use the 12-column `.dash` grid of headed
+  `Card`s (title, inline figure, link or control) and the chart components;
+  dense through layout, never through small text. Below 1024px: navy header,
+  bottom tab bar. Never a narrow fixed column; use `.page-wrap` and `.dash`.
 - **Two audiences** (Nathan, 2026-11-21): today's 60 to 80 team and the 20 to
   40 year olds we are recruiting. Big and clear for the first is what makes it
   feel premium to the second.

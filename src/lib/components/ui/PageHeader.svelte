@@ -40,7 +40,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-3);
-		padding-bottom: var(--s-6);
+		padding-bottom: var(--s-2);
 	}
 	.back {
 		align-self: flex-start;

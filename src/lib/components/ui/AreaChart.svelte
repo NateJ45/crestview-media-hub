@@ -1,0 +1,206 @@
+<script lang="ts">
+	// A line with a soft area under it, for one value over time (how full each Sunday is).
+	// The SVG stretches to the card; dots, labels and the axis are HTML so text stays crisp.
+	// Points sit in columns like BarChart's, so the two line up when stacked. Screen
+	// readers get the numbers as a table.
+	type Point = { label: string; sub?: string; value: number; long?: string };
+
+	let {
+		data,
+		caption,
+		max = 100,
+		format = (v: number) => `${v}%`,
+		height = 180,
+		color = 'var(--sky)',
+		current = -1
+	}: {
+		data: Point[];
+		caption: string;
+		max?: number;
+		format?: (v: number) => string;
+		height?: number;
+		color?: string;
+		current?: number;
+	} = $props();
+
+	const n = $derived(Math.max(1, data.length));
+	const xs = $derived(data.map((_, i) => ((i + 0.5) / n) * 100));
+	const ys = $derived(data.map((d) => 100 - (Math.min(max, Math.max(0, d.value)) / max) * 100));
+	const line = $derived(
+		xs.map((x, i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${ys[i].toFixed(2)}`).join('')
+	);
+	const area = $derived(
+		data.length ? `${line}L${xs.at(-1)!.toFixed(2)},100L${xs[0].toFixed(2)},100Z` : ''
+	);
+	const ticks = $derived([max, max / 2, 0]);
+	// Values are written on the current point and the lowest one; the axis reads the rest.
+	const low = $derived(data.reduce((m, d, i) => (m < 0 || d.value < data[m].value ? i : m), -1));
+</script>
+
+<figure class="ac" style:--h="{height}px" style:--c={color}>
+	<div class="plot" aria-hidden="true">
+		{#each ticks as t (t)}
+			<div class="tick" style:bottom="{(t / max) * 100}%"><span>{format(t)}</span></div>
+		{/each}
+		<div class="draw">
+			<svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+				<path class="area" d={area} />
+				<path class="line" d={line} />
+			</svg>
+			{#each data as d, i (i)}
+				<span
+					class="dot"
+					class:current={i === current}
+					class:low={i === low}
+					style:left="{xs[i]}%"
+					style:top="{ys[i]}%"
+					style:--i={i}
+				>
+					<span class="val">{format(d.value)}</span>
+				</span>
+			{/each}
+		</div>
+	</div>
+	<div class="xs" aria-hidden="true" style:--n={data.length}>
+		{#each data as d, i (i)}
+			<span class="x" class:current={i === current}>
+				<strong>{d.label}</strong>{#if d.sub && (i === 0 || d.sub !== data[i - 1].sub)}<small>
+						{d.sub}
+					</small>{:else if d.sub}<small aria-hidden="true">&nbsp;</small>{/if}
+			</span>
+		{/each}
+	</div>
+	<table class="visually-hidden">
+		<caption>{caption}</caption>
+		<tbody>
+			{#each data as d, i (i)}
+				<tr>
+					<th scope="row">{d.long ?? `${d.label} ${d.sub ?? ''}`}</th><td>{format(d.value)}</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+</figure>
+
+<style>
+	.ac {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		min-width: 0;
+		container-type: inline-size;
+		--axis: 3rem;
+	}
+	.plot {
+		position: relative;
+		height: var(--h);
+		margin-top: var(--s-6);
+	}
+	.tick {
+		position: absolute;
+		left: 0;
+		right: 0;
+		border-top: 1px solid var(--ln);
+	}
+	.tick span {
+		position: absolute;
+		left: 0;
+		top: -0.75em;
+		width: calc(var(--axis) - 8px);
+		font-size: var(--t-sm);
+		line-height: 1.5;
+		color: var(--ink3);
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+		background: var(--sf);
+	}
+	.draw {
+		position: absolute;
+		inset: 0 0 0 var(--axis);
+	}
+	svg {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+	.area {
+		fill: color-mix(in srgb, var(--c) 18%, transparent);
+		animation: fade var(--dur-3) var(--ease-out) both;
+	}
+	.line {
+		fill: none;
+		stroke: var(--c);
+		stroke-width: 2.5;
+		stroke-linejoin: round;
+		stroke-linecap: round;
+		vector-effect: non-scaling-stroke;
+	}
+	.dot {
+		position: absolute;
+		width: 10px;
+		height: 10px;
+		margin: -5px 0 0 -5px;
+		border-radius: 50%;
+		background: var(--sf);
+		box-shadow: 0 0 0 2.5px var(--c);
+		animation: fade var(--dur-3) var(--ease-out) both;
+		animation-delay: calc(var(--i) * 30ms);
+	}
+	.dot.current {
+		background: var(--c);
+	}
+	.val {
+		position: absolute;
+		bottom: 12px;
+		left: 50%;
+		transform: translateX(-50%);
+		font-size: var(--t-sm);
+		font-weight: 700;
+		line-height: 1.4;
+		color: var(--ink);
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+	.xs {
+		display: grid;
+		grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+		margin-left: var(--axis);
+	}
+	.x {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		min-width: 0;
+		line-height: 1.25;
+		font-variant-numeric: tabular-nums;
+	}
+	.x strong {
+		font-size: var(--t-sm);
+		font-weight: 700;
+		color: var(--ink);
+	}
+	.x small {
+		font-size: var(--t-sm);
+		color: var(--ink3);
+	}
+	.x.current strong {
+		color: var(--acc);
+	}
+	@keyframes fade {
+		from {
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.area,
+		.dot {
+			animation: none;
+		}
+	}
+	.dot:not(.current):not(.low) .val {
+		display: none;
+	}
+</style>

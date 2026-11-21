@@ -2,13 +2,16 @@
 // (admin) load stays a thin wrapper and the tests run them against node:sqlite.
 import {
 	LOG_KINDS,
+	NOT_NEEDED,
 	SLOT_COLUMNS,
 	SLOT_KEYS,
 	type Choices,
 	type LogKind,
 	type Person,
-	type Service
+	type Service,
+	type Training
 } from '#lib/rota-types.js';
+import { SLOT_INFO, TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 import {
 	addDays,
 	getMeta,
@@ -75,21 +78,123 @@ export async function recentSignIns(db: D1Database, limit = 12): Promise<SignInR
 		.sort((a, b) => b.lastSeen.localeCompare(a.lastSeen));
 }
 
+/** One service day in the overview charts: jobs needed, filled and still open. */
+export interface WeekStat {
+	date: string;
+	needed: number;
+	filled: number;
+	open: number;
+}
+
+/** Needed, filled and open jobs for each date (all rows that day together), in date order. */
+export function weekStats(services: Service[]): WeekStat[] {
+	const out: WeekStat[] = [];
+	for (const s of services) {
+		let w = out.at(-1);
+		if (!w || w.date !== s.date) {
+			w = { date: s.date, needed: 0, filled: 0, open: 0 };
+			out.push(w);
+		}
+		for (const k of SLOT_KEYS) {
+			const v = s.slots[k];
+			if (v === NOT_NEEDED) continue;
+			w.needed++;
+			if (v === '') w.open++;
+			else w.filled++;
+		}
+	}
+	return out;
+}
+
+export interface JobStat {
+	job: string;
+	tone: 'sound' | 'pp' | 'stream' | 'cam';
+	needed: number;
+	filled: number;
+}
+
+const JOB_ORDER = ['Sound', 'ProPresenter', 'Stream', 'Camera'];
+
+/** How full each job is across the range (both services added together). */
+export function jobStats(services: Service[]): JobStat[] {
+	const by = new Map<string, JobStat>();
+	for (const name of JOB_ORDER) {
+		const tone = Object.values(SLOT_INFO).find((i) => i.job === name)!.tone as JobStat['tone'];
+		by.set(name, { job: name, tone, needed: 0, filled: 0 });
+	}
+	for (const s of services) {
+		for (const k of SLOT_KEYS) {
+			const v = s.slots[k];
+			if (v === NOT_NEEDED) continue;
+			const st = by.get(SLOT_INFO[k].job)!;
+			st.needed++;
+			if (v !== '') st.filled++;
+		}
+	}
+	return [...by.values()];
+}
+
+export interface TrainStat {
+	job: string;
+	tone: 'sound' | 'pp' | 'stream' | 'cam';
+	trained: number;
+	learning: number;
+}
+
+/** People trained (and still learning) on each job, from the Training tab. */
+export function trainStats(training: Training[]): TrainStat[] {
+	return TRAINING_JOBS.map((key) => {
+		const vals = training.map((t) =>
+			String(t[key] ?? '')
+				.trim()
+				.toLowerCase()
+		);
+		return {
+			job: TRAINING_INFO[key].job,
+			tone: TRAINING_INFO[key].tone as TrainStat['tone'],
+			trained: vals.filter((v) => v === 'trained').length,
+			learning: vals.filter((v) => v.startsWith('training') || v.startsWith('learning')).length
+		};
+	});
+}
+
+/** Anyone trained on at least one job. */
+export function trainedPeople(training: Training[]): number {
+	return training.filter((t) =>
+		TRAINING_JOBS.some(
+			(k) =>
+				String(t[k] ?? '')
+					.trim()
+					.toLowerCase() === 'trained'
+		)
+	).length;
+}
+
 export async function overviewData(db: D1Database, today: string) {
-	const [services, people, training, signIns, meta] = await Promise.all([
+	const [services, people, training, signIns, meta, changes] = await Promise.all([
 		servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)),
 		listPeople(db),
 		listTraining(db),
-		recentSignIns(db),
-		getMeta(db)
+		recentSignIns(db, 500),
+		getMeta(db),
+		listLog(db, 'changes', 6)
 	]);
 	const open = fillCandidates(services, people, training);
+	// Sessions are stored in UTC; the month starts at midnight UTC on the 1st, close enough.
+	const monthStart = `${today.slice(0, 7)}-01T00:00:00.000Z`;
 	return {
 		today,
 		weeks: byDate(open),
 		openCount: open.length,
 		onRotaCount: onRota(people).length,
-		signIns,
+		signIns: signIns.slice(0, 8),
+		signedIn: signIns.length,
+		signedInThisMonth: signIns.filter((s) => s.lastSeen >= monthStart).length,
+		weekStats: weekStats(services),
+		jobStats: jobStats(services),
+		trainStats: trainStats(training),
+		trainedCount: trainedPeople(training),
+		changes,
 		syncedAt: meta?.syncedAt ?? ''
 	};
 }
