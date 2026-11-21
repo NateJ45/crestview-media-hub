@@ -1,0 +1,234 @@
+// Free training for the four jobs, picked from Churchfront and the makers of the
+// software we use (research note 2026-11-21). Every guide is a link out: never
+// re-host or copy their videos, lesson text or notes (Churchfront's terms allow
+// links and short credited quotes only). Churchfront's "Premium" training videos
+// are left out until someone confirms they play on a free account.
+import type { JobKey } from './hub';
+
+export type GuideJob = JobKey | 'general';
+
+export type Guide = {
+	title: string;
+	href: string;
+	source: 'Churchfront' | 'Renewed Vision' | 'Subsplash';
+	kind: 'Video' | 'Course' | 'Article' | 'Help pages';
+	/** Rough length in minutes; null when the source does not say. */
+	minutes: number | null;
+	/** Needs a free account with the source (Churchfront courses). */
+	account: boolean;
+	level: 'start' | 'next';
+	jobs: GuideJob[];
+	/** What you get from it, in our own words. */
+	blurb: string;
+};
+
+const yt = (id: string) => `https://www.youtube.com/watch?v=${id}`;
+const cf = (slug: string) => `https://app.churchfront.com/learn/${slug}`;
+
+export const churchfrontChannel = 'https://www.youtube.com/@Churchfront';
+export const churchfrontCourses = 'https://churchfront.com/free-courses';
+
+export const guides: Guide[] = [
+	// Start here: one free video per job, no account.
+	{
+		title: 'Take church sound volunteers from amateur to pro',
+		href: yt('kn3KDjZmgVA'),
+		source: 'Churchfront',
+		kind: 'Video',
+		minutes: 52,
+		account: false,
+		level: 'start',
+		jobs: ['sound'],
+		blurb:
+			'A talk about what a sound volunteer actually does and how good teams help new people learn.'
+	},
+	{
+		title: 'ProPresenter tutorial for churches: full crash course',
+		href: yt('0qNOuSN31jQ'),
+		source: 'Churchfront',
+		kind: 'Video',
+		minutes: 32,
+		account: false,
+		level: 'start',
+		jobs: ['pp'],
+		blurb: 'Songs, readings and slides from the very start: what each part of the screen is for.'
+	},
+	{
+		title: 'A beginner’s guide to church live streaming',
+		href: yt('pv_szC8oSTU'),
+		source: 'Churchfront',
+		kind: 'Video',
+		minutes: 36,
+		account: false,
+		level: 'start',
+		jobs: ['stream'],
+		blurb: 'How a service gets from the room to someone watching at home, in plain steps.'
+	},
+	{
+		title: 'Camera operator and video director training for churches',
+		href: yt('Ee0dPih39fw'),
+		source: 'Churchfront',
+		kind: 'Video',
+		minutes: 40,
+		account: false,
+		level: 'start',
+		jobs: ['cam'],
+		blurb: 'Framing, slow steady moves and following the service without drawing attention.'
+	},
+	// Next steps.
+	{
+		title: 'Audio 101: the basics of sound and mixing',
+		href: cf('audio-101'),
+		source: 'Churchfront',
+		kind: 'Course',
+		minutes: 25,
+		account: true,
+		level: 'next',
+		jobs: ['sound'],
+		blurb: 'Eight short lessons: microphones, levels and what the desk is doing.'
+	},
+	{
+		title: 'Your church sound problem probably isn’t the gear',
+		href: yt('uzTO4t01lH8'),
+		source: 'Churchfront',
+		kind: 'Video',
+		minutes: 45,
+		account: false,
+		level: 'next',
+		jobs: ['sound'],
+		blurb: 'Why a clear, steady mix is mostly habits, not equipment.'
+	},
+	{
+		title: 'ProPresenter deep dive for church volunteers',
+		href: yt('brqsYAlBgqA'),
+		source: 'Churchfront',
+		kind: 'Video',
+		minutes: 33,
+		account: false,
+		level: 'next',
+		jobs: ['pp'],
+		blurb: 'The next layer: building a service, timing each slide and fixing slips calmly.'
+	},
+	{
+		title: 'ProPresenter Essentials',
+		href: cf('propresenter-essentials'),
+		source: 'Churchfront',
+		kind: 'Course',
+		minutes: 243,
+		account: true,
+		level: 'next',
+		jobs: ['pp'],
+		blurb: 'A full course in short lessons, for when you want to know the whole program.'
+	},
+	{
+		title: 'ProPresenter tutorials',
+		href: 'https://renewedvision.com/propresenter/tutorials',
+		source: 'Renewed Vision',
+		kind: 'Video',
+		minutes: null,
+		account: false,
+		level: 'next',
+		jobs: ['pp'],
+		blurb: 'Short how-to videos from the people who make ProPresenter.'
+	},
+	{
+		title: '4 simple steps to live streaming for churches',
+		href: yt('XUV42UEiP38'),
+		source: 'Churchfront',
+		kind: 'Video',
+		minutes: 26,
+		account: false,
+		level: 'next',
+		jobs: ['stream'],
+		blurb: 'The four things every stream needs, and how they fit together.'
+	},
+	{
+		title: 'Subsplash Live help',
+		href: 'https://support.subsplash.com/en/collections/6584725-live',
+		source: 'Subsplash',
+		kind: 'Help pages',
+		minutes: null,
+		account: false,
+		level: 'next',
+		jobs: ['stream'],
+		blurb: 'Help from Subsplash, the service our stream goes out on.'
+	},
+	{
+		title: 'Video 101: video fundamentals',
+		href: cf('video-101'),
+		source: 'Churchfront',
+		kind: 'Course',
+		minutes: 15,
+		account: true,
+		level: 'next',
+		jobs: ['cam'],
+		blurb: 'Ten bite-size lessons on shots, framing and light, with a short quiz.'
+	},
+	{
+		title: 'Video 102: video mixing',
+		href: cf('video-102'),
+		source: 'Churchfront',
+		kind: 'Course',
+		minutes: 14,
+		account: true,
+		level: 'next',
+		jobs: ['cam', 'stream'],
+		blurb: 'How shots are chosen and switched during a live service.'
+	},
+	// How the room fits together.
+	{
+		title: 'AV Technician 101',
+		href: cf('av-technician-trainings'),
+		source: 'Churchfront',
+		kind: 'Course',
+		minutes: 37,
+		account: true,
+		level: 'start',
+		jobs: ['general'],
+		blurb: 'Cables, connections and the gear you will see in any booth.'
+	},
+	{
+		title: 'Projects 101: inside a church AV system',
+		href: cf('projects-101'),
+		source: 'Churchfront',
+		kind: 'Course',
+		minutes: 16,
+		account: true,
+		level: 'start',
+		jobs: ['general'],
+		blurb: 'How sound, screens, cameras and the stream connect in one room.'
+	}
+];
+
+/** Guides for one job (or the general ones), start-here first, shortest first. */
+export function guidesFor(job: GuideJob, list: Guide[] = guides): Guide[] {
+	const rank = (g: Guide) => (g.level === 'start' ? 0 : 1);
+	return list
+		.filter((g) => g.jobs.includes(job))
+		.sort((a, b) => rank(a) - rank(b) || (a.minutes ?? 999) - (b.minutes ?? 999));
+}
+
+/** The one free, no-account video to start with for a job. */
+export function startHere(job: JobKey, list: Guide[] = guides): Guide | undefined {
+	return list.find((g) => g.level === 'start' && !g.account && g.jobs.includes(job));
+}
+
+/** "32 min", "4 hr 3 min", or null when the length is unknown. */
+export function guideLength(minutes: number | null): string | null {
+	if (minutes === null) return null;
+	if (minutes < 60) return `${minutes} min`;
+	const h = Math.floor(minutes / 60);
+	const m = minutes % 60;
+	return m ? `${h} hr ${m} min` : `${h} hr`;
+}
+
+/** One line under a guide's title: "Video · 32 min · Free" */
+export function guideMeta(g: Guide): string {
+	return [
+		g.kind,
+		guideLength(g.minutes),
+		g.account ? `Free ${g.source} account` : 'Free, no account'
+	]
+		.filter(Boolean)
+		.join(' · ');
+}

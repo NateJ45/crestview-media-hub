@@ -1,5 +1,5 @@
 <script lang="ts">
-	import PageIntro from '#lib/components/PageIntro.svelte';
+	import { Button, Card, PageHeader } from '#lib/components/ui/index.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -7,27 +7,50 @@
 
 <svelte:head><title>Sign out · Crestview Media Team</title></svelte:head>
 
-<PageIntro
-	title={data.signedIn ? 'Sign out' : "You're signed out"}
-	lede={data.signedIn ? 'Sign out of the Media hub on this device.' : 'See you on Sunday.'}
-/>
-
 <div class="page-wrap">
-	<div class="acct-grid">
-		<section class="acct-card" aria-labelledby="out">
+	<PageHeader
+		title={data.signedIn ? 'Sign out' : "You're signed out"}
+		lede={data.signedIn ? 'Sign out of the Media hub on this device.' : 'See you on Sunday.'}
+	/>
+
+	<div class="grid-main">
+		<Card pad="lg" label={data.signedIn ? 'Sign out now?' : 'Signed out'}>
 			{#if data.signedIn}
-				<h2 id="out">Sign out now?</h2>
-				<p>You can sign in again any time with the email link.</p>
-				<form method="POST">
-					<button class="tap btn-main" type="submit">Sign out</button>
+				<h2 class="card-h">Sign out now?</h2>
+				<p class="help">You can sign in again any time with the email link.</p>
+				<form method="POST" class="acts">
+					<Button type="submit" size="lg" full>Sign out</Button>
+					<Button href="/my" variant="secondary" size="lg" full>Stay signed in</Button>
 				</form>
-				<a class="tap btn-quiet" href="/my">Stay signed in</a>
 			{:else}
-				<h2 id="out">{data.done ? 'Done' : 'Not signed in'}</h2>
-				<p>This device is no longer signed in to the Media hub.</p>
-				<a class="tap btn-main" href="/">Back to the hub home</a>
-				<a class="tap btn-quiet" href="/sign-in">Sign in again</a>
+				<h2 class="card-h">{data.done ? 'Done' : 'Not signed in'}</h2>
+				<p class="help">This device is no longer signed in to the Media hub.</p>
+				<div class="acts">
+					<Button href="/" size="lg" full>Back to the hub home</Button>
+					<Button href="/sign-in" variant="secondary" size="lg" full>Sign in again</Button>
+				</div>
 			{/if}
-		</section>
+		</Card>
 	</div>
 </div>
+
+<style>
+	.card-h {
+		font-family: var(--serif);
+		font-weight: 600;
+		font-size: var(--t-lg);
+	}
+	.help {
+		line-height: 1.5;
+		color: var(--ink2);
+	}
+	.acts {
+		display: grid;
+		gap: var(--s-3);
+	}
+	@media (min-width: 640px) {
+		.acts {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+</style>

@@ -1,17 +1,25 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import PageIntro from '#lib/components/PageIntro.svelte';
+	import JoinPrompt from '#lib/components/public/JoinPrompt.svelte';
+	import { Badge, Button, Card, PageHeader } from '#lib/components/ui/index.js';
 	import { liveEmbedUrl, subsplash, thisSunday, youtubeChannelUrl } from '#lib/content/hub.js';
 
 	const times = thisSunday.services.map((s) => `${s.name} at ${s.time}`).join(' and ');
+	const toneOf = (name: string) => (name === 'Traditional' ? 'svcT' : 'svcC');
 </script>
 
 <svelte:head><title>Watch live · Crestview Media Team</title></svelte:head>
 
-<PageIntro title="Watch live" lede={`Both Sunday services stream live: ${times}.`} />
-
 <div class="page-wrap">
-	<div class="grid">
+	<PageHeader title="Watch live" lede={`Both Sunday services stream live: ${times}.`}>
+		{#snippet meta()}
+			{#each thisSunday.services as s (s.name)}
+				<Badge tone={toneOf(s.name)} dot>{s.name} {s.time}</Badge>
+			{/each}
+		{/snippet}
+	</PageHeader>
+
+	<div class="grid-main layout">
 		{#if liveEmbedUrl}
 			<div class="player">
 				<iframe
@@ -32,31 +40,43 @@
 				</span>
 			</a>
 		{/if}
-		<aside class="card">
-			<h2>Can't see the stream?</h2>
-			<p>Open it on Subsplash, or in the Crestview app on your phone or TV.</p>
-			<a href={subsplash.liveUrl} class="tap btn primary">Open the live stream</a>
-			<a href={subsplash.mediaUrl} class="tap btn ghost">Past services and sermons</a>
-			<a href={youtubeChannelUrl} class="link">Crestview on YouTube</a>
+
+		<Card as="section" pad="lg" label="Can't see the stream?">
+			<h2 class="side-h">Can't see the stream?</h2>
+			<p class="side-text">Open it on Subsplash, or in the Crestview app on your phone or TV.</p>
+			<div class="side-act">
+				<Button href={subsplash.liveUrl} icon="live" full>Open the live stream</Button>
+				<Button href={subsplash.mediaUrl} variant="secondary" full>
+					Past services and sermons
+				</Button>
+				<Button href={youtubeChannelUrl} variant="quiet" iconEnd="external" full>
+					Crestview on YouTube
+				</Button>
+			</div>
 			<p class="small">
-				No sound? Check the volume on the player itself, then your phone or computer.
+				No sound? Check the volume on the player itself, then on your phone or computer.
 			</p>
-		</aside>
+		</Card>
 	</div>
+
+	<JoinPrompt
+		primary={false}
+		title="Someone like you makes this stream"
+		lede="Every Sunday a few volunteers run the cameras and send the service out. You could be one of them."
+	/>
 </div>
 
 <style>
-	.grid {
-		display: grid;
-		gap: 20px;
+	.layout {
+		margin-bottom: var(--s-12);
 	}
 	.player {
 		position: relative;
 		aspect-ratio: 16 / 9;
-		border-radius: 18px;
+		border-radius: var(--r-xl);
 		overflow: hidden;
-		background: var(--sf);
-		box-shadow: var(--shadow);
+		background: var(--chrome);
+		box-shadow: var(--e-2);
 	}
 	iframe {
 		position: absolute;
@@ -66,94 +86,59 @@
 		border: 0;
 	}
 	.stage {
-		min-height: 360px;
-		border-radius: 18px;
-		background: var(--band);
-		color: #ffffff;
-		text-decoration: none;
+		aspect-ratio: 16 / 9;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 12px;
-		padding: 32px 24px;
+		gap: var(--s-3);
+		padding: var(--s-6);
+		border-radius: var(--r-xl);
+		background: var(--chrome);
+		color: var(--side-ink-strong);
 		text-align: center;
-		box-shadow: var(--shadow);
+		text-decoration: none;
 	}
 	.play {
-		width: 84px;
-		height: 84px;
-		border-radius: 999px;
-		background: #ffffff;
-		color: #032868;
-		display: flex;
-		align-items: center;
-		justify-content: center;
+		display: grid;
+		place-items: center;
+		width: 80px;
+		height: 80px;
+		border-radius: var(--r-pill);
+		background: var(--side-ink-strong);
+		color: var(--chrome);
+		transition: transform var(--dur-2) var(--ease-spring);
+	}
+	@media (hover: hover) {
+		.stage:hover .play {
+			transform: scale(1.06);
+		}
 	}
 	.stage-title {
 		font-family: var(--serif);
-		font-size: 26px;
-		font-weight: 700;
+		font-weight: 600;
+		font-size: var(--t-2xl);
 	}
 	.stage-sub {
-		max-width: 36ch;
-		color: #e4ebf6;
-		line-height: 1.45;
+		max-width: 28rem;
+		color: var(--side-ink);
 	}
-	.stage:focus-visible {
-		outline-color: #ffffff;
-	}
-	.card {
-		background: var(--sf);
-		border-radius: 18px;
-		box-shadow: var(--shadow);
-		padding: 20px;
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-		align-self: start;
-	}
-	h2 {
+	.side-h {
 		font-family: var(--serif);
-		font-size: 22px;
-		line-height: 1.3;
+		font-weight: 600;
+		font-size: var(--t-lg);
 	}
-	p {
+	.side-text {
 		line-height: 1.5;
+		color: var(--ink2);
+	}
+	.side-act {
+		display: grid;
+		gap: var(--s-3);
 	}
 	.small {
-		font-size: 16px;
+		font-size: var(--t-base);
+		line-height: 1.5;
 		color: var(--ink3);
-	}
-	.btn {
-		min-height: 54px;
-		border-radius: 999px;
-		font-size: 17px;
-		font-weight: 700;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		text-decoration: none;
-	}
-	.primary {
-		background: var(--btn);
-		color: var(--btnink);
-	}
-	.ghost {
-		border: 2px solid var(--ln);
-		color: var(--ink);
-	}
-	.link {
-		min-height: 44px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-weight: 700;
-	}
-	@media (min-width: 1024px) {
-		.grid {
-			grid-template-columns: minmax(0, 3fr) minmax(280px, 1fr);
-			align-items: start;
-		}
 	}
 </style>

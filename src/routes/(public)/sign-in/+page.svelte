@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import PageIntro from '#lib/components/PageIntro.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { Button, Card, Field, PageHeader } from '#lib/components/ui/index.js';
 	import { coordinatorList } from '#lib/content/involved.js';
 	import { authClient, passkeysWork } from '#lib/auth-client.js';
+	import { rise } from '#lib/motion.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -27,26 +29,34 @@
 		}
 		location.href = data.next;
 	}
+
+	const steps = [
+		'Type your email and press the button.',
+		'Open the email from the Media Team and tap the link. It works for 20 minutes.',
+		'You stay signed in on this device for months.'
+	];
 </script>
 
 <svelte:head><title>Sign in · Crestview Media Team</title></svelte:head>
 
-<PageIntro title="Sign in" lede="For people on the Media Team rota." />
-
 <div class="page-wrap">
-	<div class="acct-grid">
-		<section class="acct-card" aria-labelledby="by-email">
-			<h2 id="by-email">We'll email you a link</h2>
+	<PageHeader title="Sign in" lede="For people on the Media Team rota. No password to remember." />
+
+	<div class="grid-main">
+		<Card pad="lg" label="Sign in by email">
+			<h2 class="card-h">We'll email you a link</h2>
 			{#if data.linkProblem}
-				<p class="note-bad" role="alert">
+				<p class="note-bad" role="alert" transition:rise>
 					That sign-in link has expired or was already used. Type your email again for a new one.
 				</p>
 			{/if}
-			<form method="POST" onsubmit={() => (sending = true)} class="stack">
+			{#if form?.problem}
+				<p class="note-bad" role="alert" transition:rise>{form.problem}</p>
+			{/if}
+			<form method="POST" onsubmit={() => (sending = true)} class="form">
 				<input type="hidden" name="next" value={data.next} />
-				<label class="field-label" for="email">Your email address</label>
-				<input
-					class="field-input"
+				<Field
+					label="Your email address"
 					id="email"
 					name="email"
 					type="email"
@@ -55,65 +65,128 @@
 					autocapitalize="off"
 					spellcheck="false"
 					required
+					hint="Use the email the rota emails go to."
+					error={form?.problem}
 					bind:value={email}
-					aria-invalid={form?.problem ? 'true' : undefined}
-					aria-describedby={form?.problem ? 'email-problem' : 'email-help'}
 				/>
-				{#if form?.problem}
-					<p class="note-bad" id="email-problem" role="alert">{form.problem}</p>
-				{:else}
-					<p class="help" id="email-help">Use the email the rota emails go to.</p>
-				{/if}
-				<button class="tap btn-main" type="submit" disabled={sending}>
+				<Button type="submit" size="lg" full icon="mail" disabled={sending}>
 					{sending ? 'Sending…' : 'Email me a sign-in link'}
-				</button>
+				</Button>
 			</form>
 
 			{#if canPasskey}
 				<div class="or" aria-hidden="true"><span>or</span></div>
-				<button class="tap btn-quiet" type="button" onclick={withPasskey}>
+				<Button variant="secondary" size="lg" full icon="user" onclick={withPasskey}>
 					Sign in with face or fingerprint
-				</button>
-				{#if passkeyProblem}<p class="note-bad" role="alert">{passkeyProblem}</p>{/if}
+				</Button>
+				{#if passkeyProblem}
+					<p class="note-bad" role="alert" transition:rise>{passkeyProblem}</p>
+				{/if}
 			{/if}
-		</section>
+		</Card>
 
-		<aside class="acct-card" aria-labelledby="how">
-			<h2 id="how">How it works</h2>
-			<ol>
-				<li>Type your email and press the button.</li>
-				<li>Open the email from the Media Team and tap the link. It works for 20 minutes.</li>
-				<li>You stay signed in on this device for months.</li>
-			</ol>
-			<p>
-				No password to remember. Not on the rota yet, or the email never comes? Ask a coordinator:
-				{coordinatorList()}.
-			</p>
-		</aside>
+		<div class="side">
+			<Card tone="tint" label="How it works">
+				<h2 class="card-h small">How it works</h2>
+				<ol class="steps">
+					{#each steps as s, i (s)}
+						<li><span class="n" aria-hidden="true">{i + 1}</span><span>{s}</span></li>
+					{/each}
+				</ol>
+				<p class="help">
+					The email never comes? Ask a coordinator: {coordinatorList()}.
+				</p>
+			</Card>
+			<Card href="/get-involved">
+				<p class="new-h">Not on the team yet?</p>
+				<p class="help">See what the jobs are and how to try a Sunday.</p>
+				<span class="new-link">How to get involved<Icon name="arrow-right" size={20} /></span>
+			</Card>
+		</div>
 	</div>
 </div>
 
 <style>
-	.stack {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
+	.card-h {
+		font-family: var(--serif);
+		font-weight: 600;
+		font-size: var(--t-lg);
+		line-height: 1.2;
 	}
-	.help {
-		color: var(--ink3);
-		font-size: 17px;
+	.card-h.small {
+		font-family: var(--sans);
+		font-weight: 700;
+		font-size: var(--t-md);
+	}
+	.form {
+		display: grid;
+		gap: var(--s-5);
 	}
 	.or {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: var(--s-3);
 		color: var(--ink3);
-		font-size: 16px;
+		font-size: var(--t-sm);
 	}
 	.or::before,
 	.or::after {
 		content: '';
 		flex: 1;
-		border-top: 1px solid var(--ln);
+		height: 1px;
+		background: var(--ln);
+	}
+	.side {
+		display: grid;
+		gap: var(--s-4);
+	}
+	.steps {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-3);
+	}
+	.steps li {
+		display: grid;
+		grid-template-columns: 32px minmax(0, 1fr);
+		gap: var(--s-3);
+		align-items: start;
+		line-height: 1.5;
+	}
+	.n {
+		display: grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		border-radius: var(--r-pill);
+		background: var(--acc);
+		color: var(--sf);
+		font-size: var(--t-sm);
+		font-weight: 700;
+	}
+	.help {
+		line-height: 1.5;
+		color: var(--ink2);
+	}
+	.new-h {
+		font-weight: 700;
+		font-size: var(--t-md);
+		color: var(--ink);
+	}
+	.new-link {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 700;
+		color: var(--acc);
+	}
+	.new-link :global(svg) {
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	@media (hover: hover) {
+		.side :global(a:hover .new-link svg) {
+			transform: translateX(3px);
+		}
 	}
 </style>
