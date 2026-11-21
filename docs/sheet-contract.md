@@ -1,0 +1,149 @@
+# Sheet contract v1: the rota Sheet and the Media hub app
+
+The rota Google Sheet is the master. The Apps Script project "Rota Emails" (`crestview-church/AV Rota/modules/site.gs`) serves it to this app; the app mirrors it in D1 and writes back only through the actions below. A copy of this file lives in `AV Rota/SHEET-CONTRACT.md`; change both together and bump `contract`.
+
+## Transport and signing
+
+Apps Script web apps cannot read request headers, so the signature travels in the body or query.
+
+- Shared secret: Script property `SITE_SECRET` = Wrangler secret `SHEET_SECRET` (32+ random bytes, hex). Never in a repo.
+- `sig = hex(HMAC_SHA256(secret, ts + "." + payload))`, where `ts` is Unix milliseconds as a string and `payload` is the exact JSON string sent. Reject when `|now - ts| > 300000` or the signature does not match (constant-time compare). Apps Script: `Utilities.computeHmacSha256Signature(ts + '.' + payload, secret)`, bytes to lowercase hex.
+- **Read (app to Sheet):** `GET <webapp>/exec?ts=<ts>&payload=<urlencoded {"op":"snapshot"}>&sig=<sig>` returns the snapshot JSON.
+- **Write (app to Sheet):** `POST <webapp>/exec`, body `{"ts":"...","payload":"<action JSON string>","sig":"..."}`, content type `text/plain` (avoids a CORS-style preflight path in Apps Script). Returns a result JSON.
+- **Changed (Sheet to app):** `POST https://<hub>/api/hook`, same body shape, payload `{"event":"changed","reason":"onEdit|form|action|manual","version":"<v>"}`. The app answers 204 and pulls a fresh snapshot.
+- Apps Script answers through a 302 to `script.googleusercontent.com`; fetch with `redirect: "follow"`. A POST still runs once.
+- Errors come back as `{"ok":false,"reason":"<code>","message":"..."}` with HTTP 200 (Apps Script cannot set status codes). Reasons: `bad_signature`, `expired`, `unknown_action`, `invalid`, `stale`, `not_found`, `locked`, `forbidden`.
+
+## Snapshot (`op: "snapshot"`)
+
+```jsonc
+{
+	"contract": 1,
+	"version": "2026-11-21T14:05:12.345Z#a1b2c3", // pulledAt + short hash of the data; changes when anything changes
+	"pulledAt": "2026-11-21T14:05:12.345Z",
+	"setup": {
+		"services": [
+			{ "name": "Traditional", "short": "Trad", "before": "9:30", "after": "11:00" },
+			{ "name": "Contemporary", "short": "Contemp", "before": "11:00", "after": "9:00" }
+		],
+		"swapDate": "2026-11-29", // Setup C7, or null
+		"coordinators": "Nathan, Josh and Jess", // Setup C10 text
+		"specials": [{ "service": "Christmas Eve", "when": "Dec 24", "times": "5:00 pm" }] // Setup H4:J12
+	},
+	"people": [
+		{
+			"rota": "Pat", // Roster A, unique key
+			"full": "Pat Example", // Roster B
+			"status": "On rota", // Roster C
+			"email": "pat@example.com", // Roster H (app shows it to coordinators only)
+			"services": "Both", // Roster K, one of choices.services
+			"maxPerMonth": "3", // Roster L, one of choices.maxPerMonth
+			"best": "Email", // Roster M, one of choices.contact
+			"prefs": { "never": "", "notRunning": "", "with": "", "notWith": "", "fav": "" }, // Roster N:R
+			"until": null, // Roster J as yyyy-MM-dd, or null
+			"colour": "#DCEBF7" // PERSON colour by Roster order
+		}
+	],
+	"services": [
+		{
+			"id": "2026-11-29", // rowIds_: plain date for the first row that day, then "2026-12-24#2"
+			"date": "2026-11-29",
+			"special": false, // isSpecial_
+			"note": "", // Schedule I
+			"slots": {
+				"tradStream": "Morgan",
+				"tradSound": "Pat",
+				"tradPro": "",
+				"tradCamera": "Lee",
+				"contSound": "Jordan",
+				"contPro": "—"
+			}, // B..G; "" = NEEDED, "—" = not needed
+			"away": ["Sam"], // Schedule H split on commas
+			"standby": "Robin", // Schedule J
+			"learning": "Alex" // Schedule K
+		}
+	],
+	"training": [
+		{
+			"name": "Pat Example",
+			"camera": "Not trained",
+			"sound": "Trained",
+			"pro": "Training",
+			"stream": "Not trained",
+			"note": ""
+		}
+	], // Training A:F
+	"checklists": [
+		{
+			"service": "Traditional",
+			"role": "Sound",
+			"minutes": 45,
+			"steps": ["Turn on the desk", "..."],
+			"link": ""
+		}
+	], // Checklists rows 4+
+	"draft": [/* same shape as services, from Draft Rota; read-only in the app */],
+	"logs": {
+		// newest first, at most 50 each
+		"problems": [
+			{
+				"submitted": "...",
+				"day": "...",
+				"service": "...",
+				"what": "...",
+				"livestream": "...",
+				"name": "..."
+			}
+		],
+		"joins": [
+			{ "submitted": "...", "name": "...", "rota": "...", "services": "...", "note": "..." }
+		],
+		"swaps": [{ "submitted": "...", "name": "...", "date": "...", "freed": "...", "note": "..." }],
+		"changes": [
+			{ "when": "...", "date": "...", "job": "...", "was": "...", "now": "...", "by": "..." }
+		]
+	},
+	"choices": {
+		// the Sheet's own dropdown lists, so the app offers exactly the same values
+		"services": [
+			"Both",
+			"Traditional",
+			"Contemporary",
+			"Traditional, Contemporary backup",
+			"Contemporary, Traditional backup"
+		],
+		"maxPerMonth": ["1", "2", "3", "4", "5"],
+		"contact": ["Phone call", "Text message", "Email"],
+		"training": ["Trained", "Training", "Not trained"],
+		"slots": { "tradStream": ["—", "Morgan", "..."], "...": [] } // per job: rota names allowed by the Schedule dropdown
+	}
+}
+```
+
+Phone numbers (Roster E:G) and Roster I notes are never sent.
+
+## Actions (POST payloads)
+
+Every action carries `"by"`: the signed-in person's rota name (or `"app"` for sign-in mail). The script checks permissions again: coordinators are the names in Setup C10; everyone else may only change their own things.
+
+| action                       | fields                                                                          | who                                           | writes                                                                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `setSlot`                    | `id`, `slot` (one of the six keys), `value` (a name, `""` or `"—"`), `expected` | coordinator                                   | Schedule B..G of row `id`                                                                                                                              |
+| `setNote`                    | `id`, `value`, `expected`                                                       | coordinator                                   | Schedule I                                                                                                                                             |
+| `setStandby` / `setLearning` | `id`, `value`, `expected`                                                       | coordinator                                   | Schedule J / K                                                                                                                                         |
+| `setAway`                    | `id`, `person`, `away: true/false`                                              | coordinator, or `person == by`                | Schedule H (adds or removes one name)                                                                                                                  |
+| `cantMakeIt`                 | `id`, `note?`                                                                   | `by` (themself)                               | same as the swap form: clears `by`'s job cells on that row, adds them to Away, appends a Swap Log row, emails cover suggestions as `onSwapSubmit` does |
+| `setMyWishes`                | `services?`, `maxPerMonth?`, `best?`, `prefs?`                                  | `by` (themself), or coordinator with `person` | Roster K:M and N:R of that person, values from `choices`                                                                                               |
+| `setTraining`                | `name`, `job` (`camera`, `sound`, `pro`, `stream`), `value`, `expected`         | coordinator                                   | Training B:E                                                                                                                                           |
+| `sendSignIn`                 | `email`, `url`                                                                  | `"app"`                                       | nothing in the Sheet; MailApp sends the sign-in link to `email` only if it is a Roster email with status On rota                                       |
+
+Rules for every write:
+
+- Runs inside `withLock_`; reads the current value first; if `expected` is given and differs, returns `{ok:false, reason:"stale", current}`.
+- Values must be in `choices`; anything else is `invalid`. Never writes Draft Rota, formula tabs, logs other than the Change Log and Swap Log, Setup, or Checklists.
+- Each cell change appends a Change Log row (`by` + " (app)") the way `onEdit` does, then calls `site_notify_("action")`.
+- Success: `{ok:true, version}`.
+
+## Versioning
+
+Additive fields do not change `contract`. Renaming or removing a field, or changing an action's meaning, bumps it to 2; the app refuses a snapshot whose `contract` it does not know and shows the last good copy.
