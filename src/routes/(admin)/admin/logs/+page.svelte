@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { LogKind } from '#lib/rota-types.js';
 	import { rise } from '#lib/motion.js';
-	import { Card, EmptyState, SectionHeader } from '#lib/components/ui/index.js';
+	import { Card, EmptyState } from '#lib/components/ui/index.js';
 	import AdminHeader from '../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
@@ -80,10 +80,7 @@
 	</div>
 </div>
 
-<Card pad="flush" label={current.title}>
-	<div class="head">
-		<SectionHeader title={current.title} count={rows.length} id="log-title" />
-	</div>
+<Card title={current.title} titleId="log-title" figure={rows.length} pad="flush">
 	{#key open}
 		{#if rows.length === 0}
 			<div class="empty" in:rise>
@@ -113,11 +110,8 @@
 </Card>
 
 <style>
-	.head {
-		padding: var(--s-5) var(--s-5) var(--s-3);
-	}
 	.empty {
-		padding: 0 var(--s-5) var(--s-5);
+		padding: var(--s-5);
 	}
 	.entries {
 		list-style: none;

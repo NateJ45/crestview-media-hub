@@ -98,8 +98,8 @@
 
 	/* Layout */
 	--side-w: 272px;
-	--page-max: 118rem;
-	--gutter: clamp(16px, 3vw, 40px);
+	/* Full bleed (2026-11-21): no max width, one small even gutter at every width. */
+	--gutter: clamp(16px, 1.25vw, 24px);
 	--frame: 10px; /* gap between chrome and the page panel from 1024px */
 
 	/* Job and service colours (meaning, always beside a label) */
@@ -385,10 +385,81 @@ a {
 
 /* ---------- Layout helpers ---------- */
 
+/* Every page: the full width of the panel, one gutter all round. Never a centred column. */
 .page-wrap {
-	max-width: var(--page-max);
-	margin: 0 auto;
-	padding: var(--s-5) var(--gutter) var(--s-8);
+	display: flex;
+	flex-direction: column;
+	gap: var(--gutter);
+	min-width: 0;
+	padding: var(--gutter) var(--gutter) var(--s-8);
+}
+
+/* The dashboard grid: 12 columns from 1280px, cards span 3 to 12 of them (s-*).
+   Rows stretch, so cards side by side are the same height. From 640 to 1279px spans come
+   from the m-* classes; phones are one column (p-6 puts two tiles side by side). */
+.dash {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: var(--gutter);
+	align-items: stretch;
+	min-width: 0;
+}
+.dash > * {
+	grid-column: span 12;
+	min-width: 0;
+}
+.dash > .p-6 {
+	grid-column: span 6;
+}
+@media (min-width: 640px) and (max-width: 1279px) {
+	.dash > .m-3 {
+		grid-column: span 3;
+	}
+	.dash > .m-4 {
+		grid-column: span 4;
+	}
+	.dash > .m-6 {
+		grid-column: span 6;
+	}
+	.dash > .m-8 {
+		grid-column: span 8;
+	}
+	.dash > .m-12 {
+		grid-column: span 12;
+	}
+}
+@media (min-width: 1280px) {
+	.dash > .s-3 {
+		grid-column: span 3;
+	}
+	.dash > .s-4 {
+		grid-column: span 4;
+	}
+	.dash > .s-5 {
+		grid-column: span 5;
+	}
+	.dash > .s-6 {
+		grid-column: span 6;
+	}
+	.dash > .s-7 {
+		grid-column: span 7;
+	}
+	.dash > .s-8 {
+		grid-column: span 8;
+	}
+	.dash > .s-9 {
+		grid-column: span 9;
+	}
+	.dash > .s-12 {
+		grid-column: span 12;
+	}
+}
+/* A column of cards inside one grid cell (they share its height). */
+.dash-col {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gutter);
+	min-width: 0;
 }
 
 .stack {
@@ -398,13 +469,13 @@ a {
 	min-width: 0;
 }
 
-/* Dashboard grids: one column on phones, more from 1024px. */
+/* Simple grids: one column on phones, more from 1024px. New dashboards use .dash. */
 .grid-2,
 .grid-3,
 .grid-main,
 .grid-auto {
 	display: grid;
-	gap: var(--s-4);
+	gap: var(--gutter);
 	align-items: start;
 	min-width: 0;
 }
@@ -413,16 +484,10 @@ a {
 }
 .grid-stats {
 	display: grid;
-	gap: var(--s-3);
+	gap: var(--gutter);
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 @media (min-width: 1024px) {
-	.grid-2,
-	.grid-3,
-	.grid-main,
-	.grid-auto {
-		gap: var(--s-6);
-	}
 	.grid-2 {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
@@ -431,7 +496,6 @@ a {
 	}
 	.grid-stats {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: var(--s-5);
 	}
 }
 /* The 2:1 split waits for 1280px: with the sidebar, a 1024px panel is too narrow. */

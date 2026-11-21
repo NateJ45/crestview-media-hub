@@ -2,9 +2,15 @@
 	// The basic surface. `href` makes the whole card one link (keep only one link
 	// inside). `job` adds a coloured top edge for that job; the job's name must still
 	// appear in the card. `flush` drops the padding for cards holding lists or tables.
+	//
+	// Dashboard cards: pass `title` for the card header row (title, an inline `figure`
+	// such as "12 open", and a `link` or `action` on the right, over a hairline). The
+	// children then sit in the body below it, padded by `pad`. In a `.dash` grid the card
+	// stretches to its row and the body takes the spare height.
 	import type { Snippet } from 'svelte';
 
 	type Job = 'sound' | 'pp' | 'stream' | 'cam';
+	type FigureTone = 'default' | 'ok' | 'warn' | 'bad' | 'sky';
 
 	let {
 		as = 'section',
@@ -13,6 +19,14 @@
 		tone = 'default',
 		job,
 		label,
+		title,
+		level = 2,
+		titleId,
+		figure,
+		figureTone = 'default',
+		link,
+		action,
+		class: extra = '',
 		children
 	}: {
 		as?: 'section' | 'article' | 'div' | 'li';
@@ -22,23 +36,64 @@
 		job?: Job;
 		/** Accessible name for a section card without its own heading. */
 		label?: string;
+		/** Card header title (a heading at `level`). */
+		title?: string;
+		level?: 2 | 3;
+		titleId?: string;
+		/** A short figure beside the title: "12 open", "this month". */
+		figure?: string | number;
+		figureTone?: FigureTone;
+		/** A link on the right of the header ("View all"). */
+		link?: { href: string; label: string };
+		/** Or a control on the right of the header (a select, a button). */
+		action?: Snippet;
+		/** Extra classes, for grid spans: "s-8 m-12". */
+		class?: string;
 		children: Snippet;
 	} = $props();
+
+	const uid = $props.id();
+	const hid = $derived(titleId ?? `card-${uid}`);
 </script>
 
 {#if href}
 	<a
 		{href}
-		class="card link pad-{pad} tone-{tone}"
+		class="card link pad-{pad} tone-{tone} {extra}"
 		class:job={!!job}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 	>
 		{@render children()}
 	</a>
+{:else if title}
+	<svelte:element
+		this={as}
+		class="card headed tone-{tone} {extra}"
+		class:job={!!job}
+		style:--jobc={job ? `var(--${job}solid)` : undefined}
+		aria-labelledby={hid}
+	>
+		<header class="ch">
+			<svelte:element this={`h${level}`} class="ch-title" id={hid}>
+				{title}
+				{#if figure !== undefined && figure !== ''}
+					<span class="ch-fig fig-{figureTone}">{figure}</span>
+				{/if}
+			</svelte:element>
+			{#if link}
+				<a class="ch-link" href={link.href}>{link.label}</a>
+			{:else if action}
+				<div class="ch-action">{@render action()}</div>
+			{/if}
+		</header>
+		<div class="body pad-{pad}">
+			{@render children()}
+		</div>
+	</svelte:element>
 {:else}
 	<svelte:element
 		this={as}
-		class="card pad-{pad} tone-{tone}"
+		class="card pad-{pad} tone-{tone} {extra}"
 		class:job={!!job}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 		aria-label={label}
@@ -78,6 +133,84 @@
 			padding: var(--s-8);
 		}
 	}
+
+	/* Header row: title, inline figure, a control on the right, a hairline under. */
+	.headed {
+		gap: 0;
+	}
+	.ch {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-4);
+		min-height: 64px;
+		padding: var(--s-3) var(--s-5);
+		border-bottom: 1px solid var(--ln);
+	}
+	.ch-title {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0 var(--s-3);
+		min-width: 0;
+		font-size: var(--t-md);
+		font-weight: 700;
+		line-height: 1.3;
+		color: var(--ink);
+	}
+	.ch-fig {
+		font-size: var(--t-base);
+		font-weight: 500;
+		color: var(--ink2);
+		font-variant-numeric: tabular-nums;
+	}
+	.fig-ok {
+		color: var(--ok);
+		font-weight: 700;
+	}
+	.fig-warn {
+		color: var(--warn);
+		font-weight: 700;
+	}
+	.fig-bad {
+		color: var(--bad);
+		font-weight: 700;
+	}
+	.fig-sky {
+		color: var(--acc);
+		font-weight: 700;
+	}
+	.ch-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		font-size: var(--t-sm);
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	.ch-action {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.body {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+		min-width: 0;
+	}
+	.body.pad-md,
+	.body.pad-lg {
+		padding: var(--s-5);
+	}
+	@media (min-width: 1024px) {
+		.body.pad-lg {
+			padding: var(--s-6);
+		}
+	}
+
 	.tone-tint {
 		background: var(--sf2);
 		box-shadow: none;
@@ -85,6 +218,9 @@
 	.tone-sky {
 		background: var(--skybg);
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sky) 30%, transparent);
+	}
+	.tone-sky .ch {
+		border-color: color-mix(in srgb, var(--sky) 25%, transparent);
 	}
 	.tone-warn {
 		background: var(--warnbg);

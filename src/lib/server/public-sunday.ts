@@ -4,7 +4,8 @@
 // is empty or Setup has no times, so the public pages always render.
 import { thisSunday as fallback, type Service, type SundayCard } from '#lib/content/hub.js';
 import { ROOMS, serviceTime, type ServiceName } from '#lib/team.js';
-import { getMeta, servicesInRange } from './db';
+import { SLOT_INFO } from '#lib/admin-info.js';
+import { getMeta, openSlots, servicesInRange } from './db';
 
 export type PublicSunday = SundayCard;
 
@@ -26,6 +27,41 @@ function monthDay(iso: string): string {
 		day: 'numeric',
 		timeZone: 'UTC'
 	});
+}
+
+export interface OpenRole {
+	key: 'sound' | 'pp' | 'stream' | 'cam';
+	job: string;
+	/** Sundays in the window where this job still needs someone. */
+	sundays: number;
+}
+
+export const OPEN_ROLE_WEEKS = 8;
+
+/**
+ * Where the team needs people, for the public home: for each job, how many of the next
+ * eight Sundays still have it open. Counts only, never names. Empty if the mirror fails.
+ */
+export async function loadOpenRoles(db: D1Database, today: string): Promise<OpenRole[]> {
+	const order: OpenRole['key'][] = ['sound', 'pp', 'stream', 'cam'];
+	const names: Record<OpenRole['key'], string> = {
+		sound: 'Sound',
+		pp: 'ProPresenter',
+		stream: 'Stream',
+		cam: 'Camera'
+	};
+	try {
+		const open = await openSlots(db, today, OPEN_ROLE_WEEKS);
+		const dates = new Map<string, Set<string>>();
+		for (const s of open) {
+			const key = SLOT_INFO[s.slot].tone;
+			if (!dates.has(key)) dates.set(key, new Set());
+			dates.get(key)!.add(s.date);
+		}
+		return order.map((key) => ({ key, job: names[key], sundays: dates.get(key)?.size ?? 0 }));
+	} catch {
+		return [];
+	}
 }
 
 export function fallbackSunday(): PublicSunday {

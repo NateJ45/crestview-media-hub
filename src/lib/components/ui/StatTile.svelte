@@ -44,6 +44,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
+		height: 100%;
 		min-width: 0;
 		padding: var(--s-4) var(--s-5);
 		background: var(--sf);

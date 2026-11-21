@@ -233,14 +233,11 @@
 		</Card>
 
 		<div id="away" class="away-col">
-			<Card pad="flush" label="Sundays I'm away">
-				<div class="side-head">
-					<h2 class="h2">Sundays I'm away</h2>
-					<p class="quiet">
-						Mark the days you can't serve. On a day you already have a job, use "I can't make it" so
-						the coordinators find cover.
-					</p>
-				</div>
+			<Card title="Sundays I'm away" pad="flush">
+				<p class="quiet card-lede">
+					Mark the days you can't serve. On a day you already have a job, use "I can't make it" so
+					the coordinators find cover.
+				</p>
 				{#if awayMsg}<div class="msg">{@render note(awayMsg)}</div>{/if}
 				{#if awayRows.length}
 					<ul class="ui-list">
@@ -438,11 +435,8 @@
 	.away-col {
 		scroll-margin-top: var(--s-6);
 	}
-	.side-head {
-		padding: var(--s-5) var(--s-5) var(--s-3);
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-2);
+	.card-lede {
+		padding: var(--s-4) var(--s-5) var(--s-3);
 	}
 	.msg {
 		padding: 0 var(--s-5) var(--s-3);

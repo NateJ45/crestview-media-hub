@@ -145,8 +145,7 @@
 
 				{#each t.rows as row (row.id)}
 					{#if row.learning || row.standby || row.away.length}
-						<Card pad="flush" label="Also this week">
-							<div class="side-head"><h2 class="h2">Also this week</h2></div>
+						<Card title="Also this week" pad="flush">
 							<ul class="ui-list">
 								{#if row.learning}
 									<ListRow title={label(row.learning)} meta="Learning alongside the team">
@@ -330,9 +329,6 @@
 	}
 	.side-btn {
 		margin-top: var(--s-4);
-	}
-	.side-head {
-		padding: var(--s-5) var(--s-5) var(--s-2);
 	}
 	.foot {
 		color: var(--ink2);

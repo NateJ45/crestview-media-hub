@@ -231,11 +231,8 @@
 
 			<div class="stack">
 				{#if brush.length}
-					<Card pad="flush" label="Brush up before Sunday">
-						<div class="side-head">
-							<h2 class="h2">Brush up before Sunday</h2>
-							<p class="quiet">Short, free videos and courses for your job.</p>
-						</div>
+					<Card title="Brush up before Sunday" figure="free" figureTone="ok" pad="flush">
+						<p class="quiet card-lede">Short, free videos and courses for your job.</p>
 						<ul class="ui-list">
 							{#each brush as b (b.role)}
 								{#each b.links as link (link.href)}
@@ -273,8 +270,7 @@
 				</Card>
 
 				{#if c.others.length}
-					<Card pad="flush" label="Other Sundays">
-						<div class="side-head"><h2 class="h2">Other Sundays</h2></div>
+					<Card title="Other Sundays" figure={c.others.length} pad="flush">
 						<ul class="ui-list">
 							{#each c.others as o (o.id)}
 								<ListRow
@@ -469,11 +465,8 @@
 		box-shadow: 0 0 0 3px var(--ok);
 		animation: ring var(--dur-3) var(--ease-out) 120ms both;
 	}
-	.side-head {
-		padding: var(--s-5) var(--s-5) var(--s-2);
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-1);
+	.card-lede {
+		padding: var(--s-4) var(--s-5) var(--s-2);
 	}
 	.side-stack {
 		display: flex;

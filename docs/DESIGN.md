@@ -34,18 +34,23 @@ type, calm space and clear hierarchy read as quality to everyone.
    and the phone gets the same polish as the desktop, never a cut-down version. Motion
    shows where you are and what changed; it is never decoration, and it is gone when the
    reader asks for reduced motion.
-8. **Dashboard on wide screens, app on phones.** From 1024px a navy sidebar and the full
-   width in grids; below that a header, a stacked page and a bottom tab bar.
+8. **Dashboard on wide screens, app on phones.** From 1024px a navy sidebar and the page
+   edge to edge beside it: cards fill the whole panel in a 12-column grid with one small
+   gutter, never a centred column. Below that a header, a stacked page and a bottom tab bar.
+9. **Dense, not small.** Density comes from layout and hierarchy (card header rows, side by
+   side cards of equal height, charts with their numbers written on them), never from
+   shrinking text below the type scale.
 
 ## References (patterns taken, never branding, text or assets)
 
-| Reference                                                                        | What we took                                                                                                                                                                       |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Churchfront app](https://app.churchfront.com/app)                               | Dark chrome with an inset rounded page panel; greeting plus a setup checklist with a progress bar; course pages with a hero, meta pills and a numbered lesson list with "Up next". |
-| [studio-status](https://studio-status.nathanjnixon86.workers.dev/)               | Nathan's house dashboard: big page title plus date, a sentence summary with coloured counts, panels with a title, count pill and right-hand link, rows with tags and one button.   |
-| [Details: Playground](https://www.details.so/inspo/tryplayground-ee8c4c)         | Friendly SaaS app shell for a care-giving audience: light content, quiet sidebar, breadcrumb and title, detail view with an activity timeline and a details side panel.            |
-| [Details: Microsoft AI team page](https://www.details.so/inspo/microsoft-uuzy2t) | Warm editorial story cards: portrait photo, serif headline with the person's name, small tags, and a single "join us" prompt to finish.                                            |
-| [Pixlpin: dashboard screens](https://pixlpin.com/screens/dashboard)              | Airbnb Insights (large title, tabs, resource cards with a photo) for phone layouts; Shopify admin (setup card, light sidebar) for density.                                         |
+| Reference                                                                        | What we took                                                                                                                                                                                                                                                                                                            |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Monarch Money dashboard](https://www.monarchmoney.com/)                         | Nathan's benchmark for the dashboards (2026-11-21): cards fill the whole area beside the sidebar with one small even gutter, a slim greeting header, a dense 2 to 3 column grid of data cards, each with a header row (title, an inline figure, a control on the right), charts, KPIs and lists inside, quiet surfaces. |
+| [Churchfront app](https://app.churchfront.com/app)                               | Dark chrome with an inset rounded page panel; greeting plus a setup checklist with a progress bar; course pages with a hero, meta pills and a numbered lesson list with "Up next".                                                                                                                                      |
+| [studio-status](https://studio-status.nathanjnixon86.workers.dev/)               | Nathan's house dashboard: big page title plus date, a sentence summary with coloured counts, panels with a title, count pill and right-hand link, rows with tags and one button.                                                                                                                                        |
+| [Details: Playground](https://www.details.so/inspo/tryplayground-ee8c4c)         | Friendly SaaS app shell for a care-giving audience: light content, quiet sidebar, breadcrumb and title, detail view with an activity timeline and a details side panel.                                                                                                                                                 |
+| [Details: Microsoft AI team page](https://www.details.so/inspo/microsoft-uuzy2t) | Warm editorial story cards: portrait photo, serif headline with the person's name, small tags, and a single "join us" prompt to finish.                                                                                                                                                                                 |
+| [Pixlpin: dashboard screens](https://pixlpin.com/screens/dashboard)              | Airbnb Insights (large title, tabs, resource cards with a photo) for phone layouts; Shopify admin (setup card, light sidebar) for density.                                                                                                                                                                              |
 
 Research behind the access rules: [W3C: older users and web accessibility](https://www.w3.org/WAI/older-users/),
 [NN/g on older adults](https://www.nngroup.com/alertbox/seniors.html),
@@ -100,7 +105,10 @@ Line height 1.5 for body, 1.15 to 1.3 for headings. Tabular numerals everywhere.
 ### Spacing, radius, elevation
 
 - Spacing on a 4px base: `--s-1` 4 ... `--s-16` 64. Card padding 20px on phones, 24px from
-  1024px; grid gaps 16px and 24px.
+  1024px (a headed card's body is 20px everywhere).
+- `--gutter` (16 to 24px, `clamp(16px, 1.25vw, 24px)`) is the one gap: around the page
+  inside the panel, between cards, between grid rows. There is no page max width (the old
+  `--page-max` 118rem cap and its centring are gone, 2026-11-21).
 - Radius: `--r-sm` 10 (small controls), `--r-md` 14 (inputs, nav items), `--r-lg` 20 (cards,
   the page panel), `--r-xl` 28 (hero media), `--r-pill` (buttons, badges).
 - Elevation: `--e-1` hairline ring plus a 2px shadow (cards), `--e-2` lifted (hover on link
@@ -123,8 +131,10 @@ the sidebar, the same as its page title.
   initial), the page panel with rounded top corners, and the `HubNav` tab bar (frosted,
   four places, active icon in a pill, label always shown).
 - A "Skip to the page" link is the first focusable element; `main#main` takes focus.
-- Pages put their content in `.page-wrap` (full width up to `--page-max`, `--gutter`
-  padding). Never a narrow fixed column.
+- Pages put their content in `.page-wrap`: the full width of the panel at every size, a
+  `--gutter` all round and between its children. No max width, no centring, never a narrow
+  fixed column. Measure (line length) is kept by the text blocks themselves (`PageHeader`
+  ledes stop at 62ch), not by narrowing the page.
 
 ## Motion
 
@@ -213,24 +223,27 @@ width over `--dur-3`.
 
 Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.js';`
 
-| Component       | Props                                                                                                                       | Use it for                                                                                                                                                             |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PageHeader`    | `title`, `lede?`, `back?: {href,label}`, `meta?` snippet, `actions?` snippet                                                | The top of every page. Serif h1, one per page. Put badges or the date in `meta`, the page's main button in `actions`.                                                  |
-| `SectionHeader` | `title`, `level? 2\|3`, `count?`, `lede?`, `link?: {href,label}`, `action?` snippet, `id?`                                  | Above a group of cards, or as a card's own head (`level={3}`).                                                                                                         |
-| `Card`          | `as?`, `href?`, `pad? md\|lg\|flush`, `tone? default\|tint\|sky\|warn`, `job?`, `label?`                                    | Every surface. `href` makes the whole card one link. `job` adds that job's colour edge (still name the job). `flush` for lists and tables inside.                      |
-| `StatTile`      | `label`, `value`, `hint?`, `tone?`, `href?`                                                                                 | Dashboard numbers. Four in `.grid-stats`.                                                                                                                              |
-| `Button`        | `variant? primary\|secondary\|quiet\|danger`, `size? md\|lg`, `full?`, `href?`, `icon?`, `iconEnd?`, plus button attributes | Every button and button-styled link. One `primary` per view. External `href` opens a new tab.                                                                          |
-| `Field`         | `label`, `id`, `hint?`, `error?`, `bind:value`, input attributes, or a `children(attrs)` snippet for your own control       | Every form input. Label above, hint under it, error under the control, all wired with `aria-describedby`. Use `class="input"` on custom controls.                      |
-| `Badge`         | `tone?` (neutral, info, ok, warn, bad, sound, pp, stream, cam, svcC, svcT), `dot?`                                          | Status and job/service labels. Always words inside.                                                                                                                    |
-| `EmptyState`    | `title`, `icon?`, body as children, `action?` snippet                                                                       | Nothing yet: a plain sentence and at most one action.                                                                                                                  |
-| `Table`         | `caption`, `captionHidden?`, `stack?`                                                                                       | Data tables. With `stack`, rows become cards under 640px; give each `td` a `data-label`. Otherwise it scrolls inside its own box.                                      |
-| `ProgressBar`   | `value`, `max`, `label`, `unit?`                                                                                            | Checklists, training, slots filled. Shows "3 of 8 done" in words.                                                                                                      |
-| `Sheet`         | `bind:open`, `title`, children, `footer?` snippet                                                                           | Short tasks in a bottom sheet (phones) or a dialog (wide). See Motion.                                                                                                 |
-| `ListRow`       | `title`, `meta?`, `href?`, `current?`, `leading?` snippet, `trailing?` snippet                                              | Rows inside `<ul class="ui-list">` (often in a `flush` Card). `href` gives one link per row with a chevron; `trailing` for badges or a button when there is no `href`. |
+| Component       | Props                                                                                                                                                                                    | Use it for                                                                                                                                                                                                                                                            |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PageHeader`    | `title`, `lede?`, `back?: {href,label}`, `meta?` snippet, `actions?` snippet                                                                                                             | The top of every page. Serif h1, one per page. Put badges or the date in `meta`, the page's main button in `actions`.                                                                                                                                                 |
+| `SectionHeader` | `title`, `level? 2\|3`, `count?`, `lede?`, `link?: {href,label}`, `action?` snippet, `id?`                                                                                               | Above a group of cards, or as a card's own head (`level={3}`).                                                                                                                                                                                                        |
+| `Card`          | `as?`, `href?`, `pad? md\|lg\|flush`, `tone? default\|tint\|sky\|warn`, `job?`, `label?`, `title?`, `level?`, `titleId?`, `figure?`, `figureTone?`, `link?`, `action?` snippet, `class?` | Every surface. `href` makes the whole card one link. `job` adds that job's colour edge (still name the job). `flush` for lists and tables inside. With `title` it is a dashboard card: see "Dashboard grid and card header". `class` takes grid spans (`"s-8 m-12"`). |
+| `StatTile`      | `label`, `value`, `hint?`, `tone?`, `href?`                                                                                                                                              | Dashboard numbers. Four in `.grid-stats`.                                                                                                                                                                                                                             |
+| `Button`        | `variant? primary\|secondary\|quiet\|danger`, `size? md\|lg`, `full?`, `href?`, `icon?`, `iconEnd?`, plus button attributes                                                              | Every button and button-styled link. One `primary` per view. External `href` opens a new tab.                                                                                                                                                                         |
+| `Field`         | `label`, `id`, `hint?`, `error?`, `bind:value`, input attributes, or a `children(attrs)` snippet for your own control                                                                    | Every form input. Label above, hint under it, error under the control, all wired with `aria-describedby`. Use `class="input"` on custom controls.                                                                                                                     |
+| `Badge`         | `tone?` (neutral, info, ok, warn, bad, sound, pp, stream, cam, svcC, svcT), `dot?`                                                                                                       | Status and job/service labels. Always words inside.                                                                                                                                                                                                                   |
+| `EmptyState`    | `title`, `icon?`, body as children, `action?` snippet                                                                                                                                    | Nothing yet: a plain sentence and at most one action.                                                                                                                                                                                                                 |
+| `Table`         | `caption`, `captionHidden?`, `stack?`                                                                                                                                                    | Data tables. With `stack`, rows become cards under 640px; give each `td` a `data-label`. Otherwise it scrolls inside its own box.                                                                                                                                     |
+| `ProgressBar`   | `value`, `max`, `label`, `unit?`, `tone?` (a job)                                                                                                                                        | Checklists, training, slots filled, coverage by job. Shows "3 of 8 done" in words; `tone` fills it with the job colour (the label names the job).                                                                                                                     |
+| `BarChart`      | `data: {label, sub?, value, long?}[]`, `caption`, `unit?`, `max?`, `height?`, `color?`, `current?`                                                                                       | One count per item over time (open slots per Sunday). Values written on every bar. See "Charts".                                                                                                                                                                      |
+| `AreaChart`     | `data`, `caption`, `max?` (100), `format?` (percent), `height?`, `color?`, `current?`                                                                                                    | One share over time (how full each Sunday is). See "Charts".                                                                                                                                                                                                          |
+| `Meter`         | `value`, `max`, `label`, `unit?`, `size?`, `color?`                                                                                                                                      | A ring for one "x of y" (steps ready). The words sit in the middle.                                                                                                                                                                                                   |
+| `Sheet`         | `bind:open`, `title`, children, `footer?` snippet                                                                                                                                        | Short tasks in a bottom sheet (phones) or a dialog (wide). See Motion.                                                                                                                                                                                                |
+| `ListRow`       | `title`, `meta?`, `href?`, `current?`, `leading?` snippet, `trailing?` snippet                                                                                                           | Rows inside `<ul class="ui-list">` (often in a `flush` Card). `href` gives one link per row with a chevron; `trailing` for badges or a button when there is no `href`.                                                                                                |
 
-Global helpers in `app.css`: `.page-wrap`, `.stack`, `.grid-2`, `.grid-3`, `.grid-main`
-(2fr/1fr), `.grid-auto` (cards that wrap at 19rem), `.grid-stats`, `.ui-list`, `.input`,
-`.tap`, `.visually-hidden`. Older page classes (`.acct-*`, `.btn-main`, `.btn-quiet`,
+Global helpers in `app.css`: `.page-wrap`, `.dash` (the 12-column dashboard grid, below),
+`.dash-col`, `.stack`, `.grid-2`, `.grid-3`, `.grid-main` (2fr/1fr), `.grid-auto` (cards that
+wrap at 19rem), `.grid-stats`, `.ui-list`, `.input`, `.tap`, `.visually-hidden`. Older page classes (`.acct-*`, `.btn-main`, `.btn-quiet`,
 `.field-input`, `.note-*`, `admin.css`) still work and are restyled to the
 tokens; page sessions replace them with the components above.
 
@@ -248,11 +261,54 @@ under the text whenever the row itself is narrower than 26rem (a container query
 side column behaves like a phone. One wording per action across the app: "I can't make it"
 wherever it appears, never a shorter variant.
 
+## Dashboard grid and card header
+
+`.dash` is a 12-column grid with `--gutter` gaps and rows that stretch, so cards side by side
+are the same height (a headed card's body takes the spare height; push a footer down with
+`margin-top: auto`). Each child says how many columns it spans:
+
+| Class    | Applies              | Use                                                                 |
+| -------- | -------------------- | ------------------------------------------------------------------- |
+| `s-3`... | from 1280px          | `s-3` KPI tiles, `s-4`/`s-5` side cards, `s-7`/`s-8` charts, `s-12` |
+| `m-*`    | 640 to 1279px        | Usually `m-6` (two up) or `m-12`; a 1024px panel is only ~730px     |
+| `p-6`    | phones (below 640px) | Two KPI tiles side by side; everything else is full width           |
+
+With no class a child spans all 12. `.dash-col` stacks two cards in one cell.
+
+**Card header** (`Card title=...`): one row over a hairline, 64px tall at least. The title
+(20px, bold), then an inline figure in 18px secondary text ("6 open", "88% filled", a date;
+`figureTone` colours it for state, the words still say it), then on the right a `link`
+("View all", "Open the Schedule") or an `action` snippet (a select, a button). The children
+sit in the body below: `pad="md"` for charts and text, `pad="flush"` for lists.
+
+## Charts
+
+Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`). The rules:
+
+- **Write the numbers on the chart.** Every bar carries its value; the area chart writes the
+  current and the lowest point and the axis reads the rest. Nobody should hunt along an axis.
+- **One colour per meaning, always labelled.** Open slots use `--warn`, filled shares
+  `--sky`, jobs their job colour, and the card header or row label names it.
+- **The current point is darker** (this Sunday), its x label in `--acc`.
+- **Text stays HTML.** Bars are HTML; the area chart's SVG stretches to the card and its dots,
+  labels and axis sit over it, so text is crisp and 16px at any width. Month labels show only
+  where the month changes, so eight Sundays fit at 320px.
+- **Screen readers get a table** (`caption` plus one row per item) and the drawing is hidden.
+- **Motion:** bars grow and points fade in over `--dur-3` with a 30ms stagger; nothing moves
+  under reduced motion.
+
 ## Page templates
 
-**Dashboard** (`/my`, `/admin`): `PageHeader` with a greeting or area name and the date in
-`meta`; then `.grid-stats` (admin) or the "next Sunday" hero card (team); then `.grid-main`
-with the main column (what to do) and a side column (coming up, help).
+**Dashboard** (`/my`, `/admin`, the public home): a slim `PageHeader` with a greeting and
+the date in `meta`, then one `.dash` grid of headed cards. Coordinators: a KPI strip (four
+`StatTile`s, `s-3`), open slots by week (`BarChart`, `s-8`) beside who could fill the next
+gap (`s-4`), coverage by job, filled Sunday by Sunday (`AreaChart`) and training by job
+(`s-4` each), then every gap (`s-8`) beside recent changes and sign-ins (`.dash-col`). Team:
+the next Sunday hero (countdown, arrive, service, where; `s-8`) beside a `Meter` with the
+one next action (`s-4`), then the steps (`s-5`) beside your next Sundays (`s-7`), the team
+this Sunday and help full width. Public home: the photo hero (`s-8`) beside This Sunday,
+the four jobs, then where we need people, news and the verse, the coordinators' story and
+"Learn it at home first".
 
 **List** (`/admin/roster`, `/admin/logs`, Coming up): `PageHeader` with the primary action
 in `actions`; filters as secondary Buttons; a `flush` Card holding `ul.ui-list` of

@@ -1,6 +1,7 @@
 <script lang="ts">
-	// My Sundays (Dashboard template): greeting, then the next Sunday and getting ready for
-	// it in the main column, and everything coming up plus help at the side.
+	// My Sundays (Dashboard template): greeting, then a 12-column grid: the next Sunday
+	// (countdown, jobs) beside getting ready (a ring and the steps), your next Sundays beside
+	// the team for this Sunday, and help in one slim row.
 	import { onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
@@ -9,8 +10,8 @@
 		Card,
 		EmptyState,
 		ListRow,
-		PageHeader,
-		ProgressBar
+		Meter,
+		PageHeader
 	} from '#lib/components/ui/index.js';
 	import { vtName } from '#lib/motion.js';
 	import { PROBLEM_FORM_URL, longDate, shortDate, withAmPm } from '#lib/team.js';
@@ -24,6 +25,15 @@
 	let { data }: PageProps = $props();
 	const s = $derived(data.sundays);
 	const next = $derived(s.next);
+	const t = $derived(data.team);
+	const teamGroups = $derived(t.rows.flatMap((r) => r.groups));
+	const daysTo = $derived(
+		next
+			? Math.round(
+					(Date.parse(`${next.date}T12:00:00Z`) - Date.parse(`${data.today}T12:00:00Z`)) / 864e5
+				)
+			: null
+	);
 
 	let hello = $state('Hello');
 	let today = $state('');
@@ -108,205 +118,307 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="grid-main">
-		<div class="stack">
-			{#if next}
-				<Card tone="sky" pad="lg" label="Your next Sunday">
-					<div class="next">
-						<div class="next-top" style:view-transition-name={vtName('sunday', next.date)}>
-							<DateTile date={next.date} size="lg" />
-							<div class="next-when">
-								<h2 class="next-h">Your next Sunday</h2>
-								<p class="next-date">{longDate(next.date)}</p>
-								{#if next.note}<p class="quiet">{next.note}</p>{/if}
-							</div>
-						</div>
+	<div class="dash">
+		{#if next}
+			<!-- The next Sunday: countdown, your jobs, the two things you might do. -->
+			<Card
+				class="s-8 m-12"
+				tone="sky"
+				title="Your next Sunday"
+				figure={longDate(next.date)}
+				figureTone="sky"
+			>
+				<div class="hero" style:view-transition-name={vtName('sunday', next.date)}>
+					<div class="count">
+						<DateTile date={next.date} size="lg" />
+						<p class="count-text">
+							{#if daysTo !== null && daysTo > 1}
+								<strong>{daysTo}</strong><span>days to go</span>
+							{:else}
+								<strong class="word">{daysTo === 0 ? 'Today' : 'Tomorrow'}</strong>
+							{/if}
+						</p>
+					</div>
 
-						<ul class="jobs">
-							{#each next.jobs as j (j.slot)}
-								<li class="job">
-									<div class="job-head">
-										<Badge tone={j.tone}>{j.role}</Badge>
-										<Badge tone={j.service === 'Contemporary' ? 'svcC' : 'svcT'}>{j.service}</Badge>
+					<ul class="jobs">
+						{#each next.jobs as j (j.slot)}
+							<li class="job">
+								<div class="job-head">
+									<Badge tone={j.tone}>{j.role}</Badge>
+									<Badge tone={j.service === 'Contemporary' ? 'svcC' : 'svcT'}>{j.service}</Badge>
+								</div>
+								<dl class="facts">
+									<div>
+										<dt><Icon name="clock" size={20} /> Arrive</dt>
+										<dd>{j.arrive ?? (j.time ? withAmPm(j.time) : 'See the note')}</dd>
 									</div>
-									<dl class="facts">
-										<div>
-											<dt><Icon name="clock" size={20} /> Time</dt>
-											<dd>
-												{#if j.time}
-													{withAmPm(j.time)}{#if j.arrive}<span class="quiet">
-															, arrive {j.arrive}
-														</span>{/if}
-												{:else}
-													See the note above
-												{/if}
-											</dd>
-										</div>
-										<div>
-											<dt><Icon name="route" size={20} /> Where</dt>
-											<dd>{j.room}</dd>
-										</div>
-									</dl>
-								</li>
-							{/each}
-						</ul>
-						{#if next.learning}
-							<p class="quiet">Someone is learning alongside you this week.</p>
-						{/if}
-
-						<div class="next-actions">
-							<Button variant="secondary" href="/my/this-sunday" iconEnd="arrow-right">
-								Who's on with me
-							</Button>
-							<Button
-								variant="quiet"
-								href="/my/cant-make-it?id={encodeURIComponent(next.id)}"
-								onclick={(e: MouseEvent) => open(next, e)}
-							>
-								I can't make it
-							</Button>
-						</div>
-					</div>
-				</Card>
-
-				<Card pad="flush" label="Get ready for Sunday">
-					<div class="ready-head">
-						<h2 class="card-h">Get ready for Sunday</h2>
-						<ProgressBar value={count} max={steps.length} label="Steps done" />
-					</div>
-					<ul class="ui-list">
-						{#each steps as step, i (step.key)}
-							<ListRow title={step.title} meta={step.sub}>
-								{#snippet leading()}<StepMark done={step.done} n={i + 1} />{/snippet}
-								{#snippet trailing()}
-									<span class="visually-hidden">{step.done ? 'Done' : 'To do'}</span>
-									{#if step.key === 'calendar' && !step.done}
-										<Button
-											variant={nextStep?.key === 'calendar' ? 'primary' : 'secondary'}
-											href="/my/calendar.ics?id={encodeURIComponent(next.id)}"
-											download
-											icon="calendar"
-											onclick={markCal}
-										>
-											Add
-										</Button>
-									{:else if step.key === 'checklist'}
-										<Button
-											variant={nextStep?.key === 'checklist' ? 'primary' : 'secondary'}
-											href={checklistHref}
-										>
-											Open
-										</Button>
-									{:else}
-										<span class="done-word" aria-hidden="true">Done</span>
-									{/if}
-								{/snippet}
-							</ListRow>
+									<div>
+										<dt><Icon name="play" size={20} /> Service</dt>
+										<dd>{j.time ? withAmPm(j.time) : 'See the note'}</dd>
+									</div>
+									<div>
+										<dt><Icon name="route" size={20} /> Where</dt>
+										<dd>{j.room}</dd>
+									</div>
+								</dl>
+							</li>
 						{/each}
 					</ul>
-				</Card>
-			{:else}
-				<Card pad="lg" label="Your next Sunday">
-					<EmptyState title="No Sundays for you just yet" icon="calendar">
-						When the coordinators put you on the rota, it shows here straight away.
-						{#snippet action()}
-							<Button variant="secondary" href="/my/this-sunday">See who's on this Sunday</Button>
-						{/snippet}
-					</EmptyState>
-				</Card>
-			{/if}
-		</div>
-
-		<div class="stack">
-			<Card pad="flush" label="Coming up">
-				<div class="side-head">
-					<h2 class="card-h">Coming up</h2>
-					<a href="/my/details#away" class="head-link">Away dates</a>
 				</div>
-				{#if s.upcoming.length}
-					<ul class="ui-list">
-						{#each s.upcoming as c (c.id)}
-							<ListRow title={rowTitle(c)} meta={rowSub(c)} current={c.id === next?.id}>
-								{#snippet leading()}
-									<DateTile date={c.date} tone={c.away ? 'none' : (c.jobs[0]?.tone ?? 'none')} />
-								{/snippet}
-								{#snippet trailing()}
-									{#if c.jobs.length && !c.away}
-										<Button
-											variant="quiet"
-											href="/my/cant-make-it?id={encodeURIComponent(c.id)}"
-											onclick={(e: MouseEvent) => open(c, e)}
-											aria-label="I can't make it on {longDate(c.date)}"
-										>
-											I can't make it
-										</Button>
-									{/if}
-								{/snippet}
-							</ListRow>
-						{/each}
-					</ul>
-				{:else}
-					<p class="side-empty">Nothing else on the rota for you yet.</p>
+				{#if next.note}<p class="quiet">{next.note}</p>{/if}
+				{#if next.learning}
+					<p class="quiet">Someone is learning alongside you this week.</p>
 				{/if}
+				<div class="next-actions">
+					<Button variant="secondary" href="/my/this-sunday" iconEnd="arrow-right">
+						Who's on with me
+					</Button>
+					<Button
+						variant="quiet"
+						href="/my/cant-make-it?id={encodeURIComponent(next.id)}"
+						onclick={(e: MouseEvent) => open(next, e)}
+					>
+						I can't make it
+					</Button>
+				</div>
 			</Card>
 
-			<Card pad="flush" label="Need something?">
-				<div class="side-head"><h2 class="card-h">Need something?</h2></div>
-				<ul class="ui-list">
-					<ListRow
-						title="Report a problem from Sunday"
-						meta="A short form, opens in a new tab"
-						href={PROBLEM_FORM_URL}
-					/>
-					<ListRow
-						title="Tell us days you'll be away"
-						meta="So nobody puts you on"
-						href="/my/details#away"
-					/>
-					{#if data.role !== 'volunteer'}
-						<ListRow
-							title="Open the coordinator area"
-							meta="Schedule, roster and setup"
-							href="/admin"
-						/>
+			<!-- Getting ready at a glance: the ring and the one thing to do next. -->
+			<Card
+				class="s-4 m-12"
+				title="Get ready for Sunday"
+				figure="{count} of {steps.length}"
+				figureTone={count === steps.length ? 'ok' : 'default'}
+			>
+				<div class="ring">
+					<Meter value={count} max={steps.length} label="Steps done for Sunday" unit="ready" />
+					<p class="ring-text">
+						{#if nextStep}
+							<span class="quiet">Next</span>
+							<strong>{nextStep.title}</strong>
+							<span class="quiet">{nextStep.sub}</span>
+						{:else}
+							<strong>All set. Thank you.</strong>
+						{/if}
+					</p>
+				</div>
+				<div class="ring-act">
+					{#if nextStep?.key === 'calendar'}
+						<Button
+							href="/my/calendar.ics?id={encodeURIComponent(next.id)}"
+							download
+							icon="calendar"
+							onclick={markCal}
+							full
+						>
+							Add to my calendar
+						</Button>
+					{:else if nextStep?.key === 'checklist' || (s.ready && s.ready.checklistSteps > 0)}
+						<Button
+							variant={nextStep?.key === 'checklist' ? 'primary' : 'secondary'}
+							href={checklistHref}
+							iconEnd="arrow-right"
+							full
+						>
+							Open my checklist
+						</Button>
 					{/if}
-				</ul>
-				<p class="ask">Questions? Ask {s.coordinators || 'the coordinators'}.</p>
+				</div>
 			</Card>
-		</div>
+
+			<!-- Each step, with its action -->
+			<Card class="s-5 m-12" title="Step by step" pad="flush">
+				<ul class="ui-list">
+					{#each steps as step, i (step.key)}
+						<ListRow title={step.title} meta={step.sub}>
+							{#snippet leading()}<StepMark done={step.done} n={i + 1} />{/snippet}
+							{#snippet trailing()}
+								<span class="visually-hidden">{step.done ? 'Done' : 'To do'}</span>
+								{#if step.key === 'calendar' && !step.done}
+									<Button
+										variant="secondary"
+										href="/my/calendar.ics?id={encodeURIComponent(next.id)}"
+										download
+										icon="calendar"
+										onclick={markCal}
+									>
+										Add
+									</Button>
+								{:else if step.key === 'checklist'}
+									<Button variant="secondary" href={checklistHref}>Open</Button>
+								{:else}
+									<span class="done-word" aria-hidden="true">Done</span>
+								{/if}
+							{/snippet}
+						</ListRow>
+					{/each}
+				</ul>
+			</Card>
+		{:else}
+			<Card class="s-12" title="Your next Sunday">
+				<EmptyState title="No Sundays for you just yet" icon="calendar">
+					When the coordinators put you on the rota, it shows here straight away.
+					{#snippet action()}
+						<Button variant="secondary" href="/my/this-sunday">See who's on this Sunday</Button>
+					{/snippet}
+				</EmptyState>
+			</Card>
+		{/if}
+
+		<!-- Everything coming up for you -->
+		<Card
+			class={next ? 's-7 m-12' : 's-6 m-12'}
+			title="Your next Sundays"
+			figure={s.upcoming.length ? `${s.upcoming.length} more` : undefined}
+			link={{ href: '/my/details#away', label: 'Away dates' }}
+			pad="flush"
+		>
+			{#if s.upcoming.length}
+				<ul class="ui-list">
+					{#each s.upcoming as c (c.id)}
+						<ListRow title={rowTitle(c)} meta={rowSub(c)} current={c.id === next?.id}>
+							{#snippet leading()}
+								<DateTile date={c.date} tone={c.away ? 'none' : (c.jobs[0]?.tone ?? 'none')} />
+							{/snippet}
+							{#snippet trailing()}
+								{#if c.jobs.length && !c.away}
+									<Button
+										variant="quiet"
+										href="/my/cant-make-it?id={encodeURIComponent(c.id)}"
+										onclick={(e: MouseEvent) => open(c, e)}
+										aria-label="I can't make it on {longDate(c.date)}"
+									>
+										I can't make it
+									</Button>
+								{/if}
+							{/snippet}
+						</ListRow>
+					{/each}
+				</ul>
+			{:else}
+				<p class="side-empty">Nothing else on the rota for you yet.</p>
+			{/if}
+		</Card>
+
+		<!-- The team for the next service day -->
+		<Card
+			class={next ? 's-12' : 's-6 m-12'}
+			title={t.date && next && t.date === next.date
+				? 'Your team this Sunday'
+				: 'The team this Sunday'}
+			figure={t.date ? shortDate(t.date) : undefined}
+			link={{ href: '/my/this-sunday', label: 'See it all' }}
+			pad="flush"
+		>
+			{#if teamGroups.length === 0}
+				<p class="side-empty">The rota for this Sunday isn't out yet.</p>
+			{:else}
+				<div class="team">
+					{#each teamGroups as g, gi (gi)}
+						<div class="tg">
+							<p class="tg-head">
+								<Badge tone={g.kind}>{g.title}</Badge>
+								{#if g.time}<span class="quiet">{withAmPm(g.time)}, {g.room}</span>{/if}
+							</p>
+							<ul class="tm">
+								{#each g.members as m (m.role)}
+									<li class:you={m.you} class:needed={m.needed}>
+										<span class="av tone-{m.needed ? 'none' : m.tone}" aria-hidden="true">
+											{m.needed ? '?' : m.name.slice(0, 1)}
+										</span>
+										<span class="tm-name">
+											{m.needed ? 'Someone needed' : m.you ? `${m.name} (you)` : m.name}
+										</span>
+										<Badge tone={m.needed ? 'warn' : m.tone}>{m.role}</Badge>
+									</li>
+								{/each}
+							</ul>
+						</div>
+					{/each}
+				</div>
+			{/if}
+		</Card>
+
+		<!-- Help, in one slim row -->
+		<Card class="s-12" title="Need something?" pad="flush">
+			<ul class="ui-list help">
+				<ListRow
+					title="Report a problem from Sunday"
+					meta="A short form, opens in a new tab"
+					href={PROBLEM_FORM_URL}
+				/>
+				<ListRow
+					title="Tell us days you'll be away"
+					meta="So nobody puts you on"
+					href="/my/details#away"
+				/>
+				{#if data.role !== 'volunteer'}
+					<ListRow
+						title="Open the coordinator area"
+						meta="Schedule, roster and setup"
+						href="/admin"
+					/>
+				{:else}
+					<ListRow title="Learn the jobs" meta="Free videos to watch at home" href="/learn" />
+				{/if}
+			</ul>
+			<p class="ask">Questions? Ask {s.coordinators || 'the coordinators'}.</p>
+		</Card>
 	</div>
 </div>
 
 <CantMakeItSheet bind:card={sheetFor} coordinators={s.coordinators} />
 
 <style>
-	.next {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-5);
+	.quiet {
+		color: var(--ink2);
 	}
-	.next-top {
+
+	/* Next Sunday hero */
+	.hero {
+		display: grid;
+		gap: var(--s-5);
+		align-items: start;
+	}
+	@media (min-width: 640px) {
+		.hero {
+			grid-template-columns: auto minmax(0, 1fr);
+		}
+	}
+	.count {
 		display: flex;
 		align-items: center;
 		gap: var(--s-4);
 	}
-	.next-when {
-		min-width: 0;
+	.count-text {
+		display: flex;
+		flex-direction: column;
+		line-height: 1.05;
 	}
-	.next-h {
+	.count-text strong {
+		font-family: var(--serif);
+		font-size: clamp(44px, 4vw, 64px);
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		color: var(--acc);
+		font-variant-numeric: tabular-nums;
+	}
+	.count-text strong.word {
+		font-size: var(--t-2xl);
+	}
+	.count-text span {
 		font-size: var(--t-base);
 		font-weight: 600;
 		color: var(--ink2);
 	}
-	.next-date {
-		font-family: var(--serif);
-		font-size: var(--t-xl);
-		font-weight: 600;
-		line-height: 1.15;
-		margin-top: 2px;
-	}
-	.quiet {
-		color: var(--ink2);
+	@media (min-width: 640px) {
+		.count {
+			flex-direction: column;
+			align-items: flex-start;
+			padding-right: var(--s-5);
+			border-right: 1px solid color-mix(in srgb, var(--sky) 25%, transparent);
+			min-height: 100%;
+		}
 	}
 	.jobs {
 		list-style: none;
@@ -315,7 +427,7 @@
 		display: grid;
 		gap: var(--s-3);
 	}
-	@media (min-width: 640px) {
+	@media (min-width: 900px) {
 		.jobs:has(> li + li) {
 			grid-template-columns: 1fr 1fr;
 		}
@@ -323,7 +435,7 @@
 	.job {
 		background: var(--sf);
 		border-radius: var(--r-md);
-		padding: var(--s-4);
+		padding: var(--s-5);
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-3);
@@ -333,47 +445,59 @@
 		flex-wrap: wrap;
 		gap: var(--s-2);
 	}
+	/* Three big facts: when to arrive, when it starts, where. */
 	.facts {
 		margin: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-2);
+		display: grid;
+		gap: var(--s-3) var(--s-5);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
 	}
 	.facts > div {
 		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-1) var(--s-3);
-		align-items: baseline;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
 	}
 	.facts dt {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-2);
-		min-width: 6.5rem;
+		font-size: var(--t-sm);
+		font-weight: 600;
 		color: var(--ink2);
-	}
-	.facts dt :global(svg) {
-		align-self: center;
 	}
 	.facts dd {
 		margin: 0;
-		font-weight: 600;
+		font-size: var(--t-lg);
+		font-weight: 700;
+		line-height: 1.25;
+		font-variant-numeric: tabular-nums;
 	}
 	.next-actions {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-3);
+		margin-top: auto;
 	}
-	.ready-head {
-		padding: var(--s-5) var(--s-5) var(--s-4);
+
+	/* Getting ready */
+	.ring {
+		display: flex;
+		align-items: center;
+		gap: var(--s-5);
+	}
+	.ring-text {
 		display: flex;
 		flex-direction: column;
-		gap: var(--s-4);
-		border-bottom: 1px solid var(--ln);
+		gap: 2px;
+		min-width: 0;
 	}
-	.card-h {
+	.ring-text strong {
 		font-size: var(--t-md);
-		font-weight: 700;
+		line-height: 1.3;
+	}
+	.ring-act {
+		margin-top: auto;
 	}
 	.done-word {
 		color: var(--ok);
@@ -384,27 +508,103 @@
 		.done-word {
 			display: none;
 		}
-		.next-date {
-			font-size: var(--t-lg);
+		.ring {
+			flex-direction: column;
+			align-items: flex-start;
 		}
 	}
-	.side-head {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: var(--s-3);
-		padding: var(--s-5) var(--s-5) var(--s-2);
+
+	/* The team this Sunday */
+	.team {
+		display: grid;
+		gap: 0;
 	}
-	.head-link {
-		display: inline-flex;
+	.tg {
+		padding: var(--s-4) var(--s-5);
+	}
+	.tg + .tg {
+		border-top: 1px solid var(--ln);
+	}
+	.tg-head {
+		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
+		gap: var(--s-2) var(--s-3);
+		margin-bottom: var(--s-3);
+	}
+	.tm {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-2) var(--s-4);
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+	}
+	.tm li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
 		min-height: var(--tap);
+		min-width: 0;
+	}
+	.tm-name {
+		flex: 0 1 auto;
+		min-width: 0;
 		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+	.tm li.you .tm-name {
 		color: var(--acc);
+	}
+	.tm li.needed .tm-name {
+		color: var(--warn);
+	}
+	.av {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		flex: none;
+		border-radius: 50%;
+		font-weight: 700;
+		background: var(--sf2);
+		color: var(--ink);
+		box-shadow: inset 0 0 0 1px var(--ln);
+	}
+	.av.tone-sound {
+		background: var(--soundbg);
+		color: var(--sound);
+	}
+	.av.tone-pp {
+		background: var(--ppbg);
+		color: var(--pp);
+	}
+	.av.tone-stream {
+		background: var(--streambg);
+		color: var(--stream);
+	}
+	.av.tone-cam {
+		background: var(--cambg);
+		color: var(--cam);
+	}
+
+	/* Help row */
+	@media (min-width: 1024px) {
+		.help {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.ui-list.help > :global(li + li) {
+			border-top: 0;
+			border-left: 1px solid var(--ln);
+		}
 	}
 	.side-empty,
 	.ask {
 		padding: var(--s-4) var(--s-5) var(--s-5);
 		color: var(--ink2);
+	}
+	.ask {
+		border-top: 1px solid var(--ln);
 	}
 </style>
