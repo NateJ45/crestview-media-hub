@@ -31,6 +31,8 @@ declare global {
 			BETTER_AUTH_SECRET: string;
 			/** Emails that get the admin role (comma separated). A secret: emails stay out of the repo. */
 			ADMIN_EMAILS?: string;
+			/** Signs the one-tap /go email links (go-links.ts). Unset = the links are switched off. */
+			LINK_SECRET?: string;
 		}
 	}
 }

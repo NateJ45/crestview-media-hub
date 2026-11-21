@@ -459,6 +459,13 @@ card, with Earlier and Later buttons (52px) and a jump list of every Sunday with
 count; the extras sit behind the same button. A link to `#week-<date>` opens that Sunday in
 both layouts.
 
+**One-tap email link** (`/go/<kind>/<token>`, `GoPage`, `GoNotice`): a simple centred
+column (max 40rem) on the public site frame. One lead card (the thanks, the Sunday, the
+checklist or the team) with one primary action at most, then one calm secondary prompt: "Sign
+in to see all your Sundays", or "Open My Sundays" when the visitor is already signed in as that
+person. A link that has run out or no longer matches the rota is a `GoNotice` in words with a
+sign-in button, never an error page.
+
 ## Do and don't
 
 Do:

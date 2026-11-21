@@ -107,6 +107,11 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Test sign-in emails go to Nathan's own Roster email only, never to volunteers.
 - `vite.config.ts` keeps `@sveltejs/kit` out of the SSR dep optimizer (otherwise `fail()` 500s in dev).
 
+## One-tap email links (built 2026-11-21, dormant)
+
+- `/go/<confirm|cant|checklist|sunday>/<token>` (`src/routes/(public)/go`, `go-links.ts`, `go-pages.ts`): signed with the Worker secret `LINK_SECRET`, expiring, one action, no sign-in, never a session. Unset secret = plain 404 "not switched on" from `hooks.server.ts`. README "One-tap email links" has the token format.
+- `confirm` records only for a GET that does not look automatic (`isAutomatic`); `cant` never acts on GET. Keep both rules when touching these pages. Nobody is emailed these links yet; `POST /api/links` (signed like `/api/hook`) is the builder the Apps Script will use.
+
 ## Not built yet
 
 Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; README has the routes). Still to do:

@@ -2,7 +2,7 @@
 
 The rota Google Sheet is the master. The Apps Script project "Rota Emails" (`crestview-church/AV Rota/modules/site.gs`) serves it to this app; the app mirrors it in D1 and writes back only through the actions below. A copy of this file lives in `AV Rota/SHEET-CONTRACT.md`; change both together and bump `contract`.
 
-Revisions: **1.1 (2026-11-21)** adds the action `notifyEnquiry` and the reason `limited`. Both are additive, so the snapshot still says `"contract": 1` (see Versioning).
+Revisions: **1.1 (2026-11-21)** adds the action `notifyEnquiry` and the reason `limited`. Both are additive, so the snapshot still says `"contract": 1` (see Versioning). **1.2 (2026-11-21)** adds the hub's link builder `POST /api/links` (section "Links"), also additive and not called by the Sheet today.
 
 ## Transport and signing
 
@@ -149,6 +149,38 @@ Rules for every write:
 - Success: `{ok:true, version}`.
 
 `sendSignIn` and `notifyEnquiry` write no cell, so they append no Change Log row and send no "changed" event. `notifyEnquiry` runs under the lock (its hourly count is a Script property) and can answer `locked`; a failed send answers `error`. The app treats any refusal as "email not sent" and keeps the enquiry on `/admin`.
+
+## Links (built by the hub for future emails, not called by the Sheet today)
+
+The hub can mint one-tap links (`/go/<kind>/<token>`) so a future email can say "I'll be there" in one tap. The Apps Script would ask the hub for them; the Sheet never signs them itself. Additive: it changes no snapshot field or action, so `contract` stays `1`.
+
+`POST https://<hub>/api/links`, content type `application/json` only, signed exactly like the hook (`{ts, payload, sig}`, HMAC with the same `SHEET_SECRET`, 5-minute window). `payload` is the JSON string of:
+
+```json
+{
+	"links": [{ "person": "<rota name>", "service": "<row id>" }],
+	"kinds": ["confirm", "cant", "checklist", "sunday"]
+}
+```
+
+At most 100 entries. Answer (HTTP status carries the failure here, unlike Apps Script actions):
+
+```json
+{
+	"ok": true,
+	"links": [
+		{
+			"person": "Sam",
+			"service": "2026-12-20",
+			"urls": { "confirm": "https://<hub>/go/confirm/<token>" }
+		}
+	]
+}
+```
+
+- A person with a job on an upcoming row gets every kind asked for. A person only standing by or learning that day gets `sunday` alone. An unknown person or row, a row in the past, or a person with nothing on it gets `urls: {}`.
+- Links expire at the end of the day after the service (church time), at most 21 days after they are built. `confirm`, `cant` and `checklist` stop working if the person no longer holds a job on that row.
+- Refusals: `401` bad signature or stale `ts`, `415` not `application/json`, `413` too many entries, `400` malformed or unknown kind, `404` links not switched on (the hub has no `LINK_SECRET`). The hub reads D1 only after the signature checks out, and never writes.
 
 ## Versioning
 

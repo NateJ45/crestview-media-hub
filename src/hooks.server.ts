@@ -6,6 +6,7 @@ import { env } from 'cloudflare:workers';
 import { isAuthPath } from 'better-auth/svelte-kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { getAuth } from '#lib/server/auth-instance.js';
+import { goHeaders, notSwitchedOn } from '#lib/server/go-links.js';
 import { resolveViewer } from '#lib/server/viewer.js';
 
 import { HINT_COOKIE } from '#lib/team-hint.js';
@@ -15,6 +16,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.rota = null;
 	event.locals.role = null;
 	if (building) return resolve(event);
+
+	// One-tap email links (go-links.ts): off without LINK_SECRET, and never cached or indexed.
+	const isGo = event.url.pathname.startsWith('/go/');
+	if (isGo && !env.LINK_SECRET) return notSwitchedOn();
 
 	const auth = getAuth(event.url.origin);
 	if (isAuthPath(event.url.toString(), auth.options)) return auth.handler(event.request);
@@ -36,5 +41,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	} else if (!viewer && hint) {
 		event.cookies.delete(HINT_COOKIE, { path: '/' });
 	}
-	return resolve(event);
+	const res = await resolve(event);
+	if (isGo) goHeaders(res.headers);
+	return res;
 };
