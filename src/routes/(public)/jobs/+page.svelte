@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
@@ -36,7 +37,10 @@
 	}
 </script>
 
-<svelte:head><title>Meet the jobs · Crestview Media Team</title></svelte:head>
+<Seo
+	title="Meet the jobs"
+	description="Sound, slides, camera and the live stream: what each job on the Crestview Media Team involves."
+/>
 
 <div class="page-wrap">
 	<PageHeader

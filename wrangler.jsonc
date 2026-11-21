@@ -10,6 +10,14 @@
 	},
 	"workers_dev": true,
 	"preview_urls": true,
+	// The hub's address (docs/DOMAIN.md). PUBLIC_ORIGIN feeds links, canonical and Open Graph
+	// tags and trusted sign-in origins; EXTRA_ORIGINS (comma list) keeps an old address working
+	// during a change-over. REALTIME_URL is the sidecar's WebSocket address, read by the browser.
+	"vars": {
+		"PUBLIC_ORIGIN": "https://crestview-media-hub.nathanjnixon86.workers.dev",
+		"EXTRA_ORIGINS": "",
+		"REALTIME_URL": "wss://crestview-hub-realtime.nathanjnixon86.workers.dev/ws"
+	},
 	// The synced copy of the rota Sheet (docs/sheet-contract.md). Schema in migrations/.
 	"d1_databases": [
 		{

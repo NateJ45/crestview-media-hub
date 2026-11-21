@@ -8,6 +8,10 @@
 
 SvelteKit 3 (Svelte 5) on Cloudflare Workers via `@sveltejs/adapter-cloudflare`. The public pages under `src/routes/(public)` render on each request, so This Sunday comes from the rota copy (`src/lib/server/public-sunday.ts`). D1 (`crestview-media-hub`, binding `DB`) holds a synced copy of the rota; the sidecar Worker `crestview-hub-realtime` (`workers/realtime/`) pushes "rota changed" to every open screen and runs a 5-minute fallback pull. Volunteers sign in with an emailed link, then a passkey if they like (Better Auth on the same D1). The Google Sheet stays the master for the rota, and the Apps Script keeps sending the emails, so Sundays still run if this site is down.
 
+## Address
+
+The hub's address is one setting, `PUBLIC_ORIGIN` in `wrangler.jsonc` `vars` (with `EXTRA_ORIGINS` for an old address kept alive and `REALTIME_URL` for the sidecar). Links, canonical and Open Graph tags (`Seo.svelte`), `/robots.txt`, `/sitemap.xml` and trusted sign-in origins all read it (`src/lib/server/origin.ts`). `docs/DOMAIN.md` has the steps to move to a church subdomain. Home-screen icons, the share image and `manifest.webmanifest` are in `static/`; `node scripts/render-brand-assets.mjs` redraws the images.
+
 ## Commands
 
 ```sh

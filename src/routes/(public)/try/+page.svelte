@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import JoinFormLink from '#lib/components/public/JoinFormLink.svelte';
 	import TryForm from '#lib/components/public/TryForm.svelte';
 	import { photoSrc, photoSrcset, photos } from '#lib/content/photos.js';
@@ -23,13 +24,10 @@
 	];
 </script>
 
-<svelte:head>
-	<title>Try a Sunday · Crestview Media Team</title>
-	<meta
-		name="description"
-		content="Sit beside someone on the Crestview Media Team for one service. No experience needed, nothing to sign."
-	/>
-</svelte:head>
+<Seo
+	title="Try a Sunday"
+	description="Sit beside someone on the Crestview Media Team for one service. No experience needed, nothing to sign."
+/>
 
 <div class="page-wrap">
 	<div class="try">

@@ -25,6 +25,8 @@ export interface AuthDeps {
 	secret: string;
 	/** https://host of this request; passkeys are bound to its host name. */
 	origin: string;
+	/** Other addresses the hub answers on (EXTRA_ORIGINS, PUBLIC_ORIGIN); trusted besides `origin`. */
+	otherOrigins?: string[];
 	send: SendLink;
 	background?: (p: Promise<unknown>) => void;
 	/** sveltekitCookies(getRequestEvent) in the app, so server-side calls can set cookies. */
@@ -45,7 +47,7 @@ export function buildAuth(deps: AuthDeps) {
 		baseURL: deps.origin,
 		secret: deps.secret,
 		database: deps.database,
-		trustedOrigins: [deps.origin],
+		trustedOrigins: [...new Set([deps.origin, ...(deps.otherOrigins ?? [])])],
 		telemetry: { enabled: false },
 		session: {
 			expiresIn: SESSION_SECONDS,
