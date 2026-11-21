@@ -28,9 +28,13 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - **The Google Sheet is the master** for the rota. This app reads a synced
   copy; any write-back goes through the existing forms (v1) or an Apps Script
   `doPost` (v2), never straight into Sheet cells a feature owns.
-- **Readers are 60 to 80.** 18px body, 52px+ buttons, 44px+ tap targets, no
-  eyebrow labels, no swipe-only controls, reduced motion respected, one
-  animation moment per screen plus press feedback.
+- **Readers are 60 to 80, and the hub recruits 20 to 40 year olds.** 18px
+  body, 52px+ buttons, 44px+ tap targets, no eyebrow labels, no swipe-only
+  controls.
+- **Full motion** (Nathan, 2026-11-21): hover and press states, page, section
+  and element transitions, phone as rich as desktop, per the motion system in
+  `docs/DESIGN.md`. Fast (UI under about 300ms), no layout shift, and
+  `prefers-reduced-motion` gets fades or nothing.
 - **Design system: `docs/DESIGN.md`** (tokens, frame, components, page
   templates, do and don't). Read it before any UI work. Build pages from
   `src/lib/components/ui/` (`PageHeader`, `Card`, `Button`, `Field`...) and the
