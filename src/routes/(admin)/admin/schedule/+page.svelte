@@ -10,7 +10,7 @@
 	import { CellEdits } from '#lib/admin-cells.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { rise, vtName } from '#lib/motion.js';
-	import { Badge, Card, EmptyState } from '#lib/components/ui/index.js';
+	import { Badge, Card, EmptyState, StatusMark } from '#lib/components/ui/index.js';
 	import AdminHeader from '../AdminHeader.svelte';
 	import EditCell from '../EditCell.svelte';
 	import { dateParts, fmtDay } from '../format.js';
@@ -245,6 +245,18 @@
 											needed
 											shownValue={shown}
 										/>
+										{#if data.states[s.id]?.[k]}
+											{@const st = data.states[s.id][k]!}
+											<span class="conf-state">
+												{#if st.status === 'confirmed'}
+													<StatusMark>Confirmed</StatusMark>
+												{:else if st.status === 'not-yet'}
+													<StatusMark tone="neutral">Not yet</StatusMark>
+												{:else}
+													<StatusMark tone="bad">{st.who} can't make it</StatusMark>
+												{/if}
+											</span>
+										{/if}
 									</td>
 								{/each}
 								<td class="more-cell">
@@ -452,6 +464,11 @@
 	}
 	.cell-label {
 		display: none;
+	}
+	/* The "I'll be there" word under a job's name. Read-only; nothing here sends anything. */
+	.conf-state {
+		display: block;
+		padding: 2px var(--s-2) 0;
 	}
 
 	/* The drawer toggle: says what is inside, so most weeks never need opening. */

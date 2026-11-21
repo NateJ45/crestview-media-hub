@@ -1,0 +1,324 @@
+// "I'll be there": a volunteer's own yes for a Sunday they have a job on. App-owned in D1
+// (table confirmations, migrations/0006); nothing goes to the Sheet and nobody is emailed.
+//
+// A yes only COUNTS while the slots stored with it equal the slots the person holds on that
+// row now: if a coordinator moves them to another job they are "not yet" again.
+import {
+	NOT_NEEDED,
+	SLOT_KEYS,
+	type LogKind,
+	type Service,
+	type SlotKey
+} from '#lib/rota-types.js';
+import { JOBS, jobsOf, longDate, shortDate } from '#lib/team.js';
+import { audit, getService } from './db.js';
+
+export type ConfirmVia = 'app' | 'link';
+
+export interface ConfirmationRow {
+	person: string;
+	serviceId: string;
+	/** Comma list of slot keys, sorted. */
+	slots: string;
+	at: string;
+	via: ConfirmVia;
+}
+
+export type Outcome = { ok: true; message: string } | { ok: false; message: string };
+
+/** The slot keys a person holds on a row, sorted, as stored with a confirmation. */
+export function heldSlots(service: Pick<Service, 'slots'>, person: string): string {
+	return jobsOf(service, person)
+		.map((j) => j.slot)
+		.sort()
+		.join(',');
+}
+
+/** The one rule: a stored yes counts only while the person still holds exactly those jobs. */
+export function isConfirmed(
+	service: Pick<Service, 'slots'>,
+	person: string,
+	row: Pick<ConfirmationRow, 'slots'> | null | undefined
+): boolean {
+	if (!row || !person) return false;
+	const held = heldSlots(service, person);
+	return held !== '' && row.slots === held;
+}
+
+// ---------- reads and writes ----------
+
+interface Raw {
+	person: string;
+	service_id: string;
+	slots: string;
+	at: string;
+	via: string;
+}
+
+const toRow = (r: Raw): ConfirmationRow => ({
+	person: r.person,
+	serviceId: r.service_id,
+	slots: r.slots,
+	at: r.at,
+	via: r.via === 'link' ? 'link' : 'app'
+});
+
+/** Every stored confirmation for these service rows (counting or not: use isConfirmed). */
+export async function confirmationsFor(
+	db: D1Database,
+	serviceIds: string[]
+): Promise<ConfirmationRow[]> {
+	if (!serviceIds.length) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT person, service_id, slots, at, via FROM confirmations
+			 WHERE service_id IN (SELECT value FROM json_each(?)) ORDER BY at`
+		)
+		.bind(JSON.stringify(serviceIds))
+		.all<Raw>();
+	return results.map(toRow);
+}
+
+/** Say "I'll be there". Only for an upcoming row where the person holds a job and is not away. */
+export async function confirm(
+	db: D1Database,
+	person: string,
+	serviceId: string,
+	today: string,
+	via: ConfirmVia = 'app'
+): Promise<Outcome> {
+	const s = await getService(db, serviceId);
+	if (!s) return { ok: false, message: 'That Sunday is no longer on the rota.' };
+	if (s.date < today) return { ok: false, message: 'That Sunday has already happened.' };
+	if (s.away.includes(person)) {
+		return { ok: false, message: `You are marked away on ${longDate(s.date)}.` };
+	}
+	const slots = heldSlots(s, person);
+	if (!slots) {
+		return { ok: false, message: `You are not on a job on ${longDate(s.date)}.` };
+	}
+	await db
+		.prepare(
+			`INSERT INTO confirmations (person, service_id, slots, at, via) VALUES (?, ?, ?, ?, ?)
+			 ON CONFLICT (person, service_id) DO UPDATE
+			 SET slots = excluded.slots, at = excluded.at, via = excluded.via`
+		)
+		.bind(person, serviceId, slots, new Date().toISOString(), via)
+		.run();
+	await audit(db, person, 'confirm', { id: serviceId, slots, via });
+	return { ok: true, message: `Thanks. You've said you'll be there on ${longDate(s.date)}.` };
+}
+
+/** Take the yes back. Fine to call when there is nothing to remove. */
+export async function unconfirm(
+	db: D1Database,
+	person: string,
+	serviceId: string
+): Promise<Outcome> {
+	await db
+		.prepare(`DELETE FROM confirmations WHERE person = ? AND service_id = ?`)
+		.bind(person, serviceId)
+		.run();
+	await audit(db, person, 'unconfirm', { id: serviceId });
+	return { ok: true, message: 'Undone. Say it again whenever you know.' };
+}
+
+// ---------- who cannot make it (the mirrored swap log) ----------
+
+export interface SwapEntry {
+	submitted?: string;
+	name?: string;
+	date?: string;
+	freed?: string;
+	note?: string;
+}
+
+/** A mirrored Change Log row. The live Swap Log's "Slots freed" column is only a count, so
+ *  the Change Log is what says WHICH job someone freed: was = them, now = '', by = "<them> (app)". */
+export interface ChangeEntry {
+	when?: string;
+	date?: string;
+	job?: string;
+	was?: string;
+	now?: string;
+	by?: string;
+}
+
+async function logEntries<T>(db: D1Database, kind: LogKind, limit: number): Promise<T[]> {
+	const { results } = await db
+		.prepare(`SELECT data FROM logs WHERE kind = ? ORDER BY pos LIMIT ?`)
+		.bind(kind, limit)
+		.all<{ data: string }>();
+	return results.flatMap((r) => {
+		try {
+			return [JSON.parse(r.data) as T];
+		} catch {
+			return [];
+		}
+	});
+}
+
+/**
+ * The mirrored Swap Log, newest first, with the Change Log rows where someone freed their own
+ * job folded in as entries that name the job (the two logs describe the same event).
+ */
+export async function swapEntries(db: D1Database, limit = 50): Promise<SwapEntry[]> {
+	const [swaps, changes] = await Promise.all([
+		logEntries<SwapEntry>(db, 'swaps', limit),
+		logEntries<ChangeEntry>(db, 'changes', limit)
+	]);
+	return [...selfFreed(changes), ...swaps];
+}
+
+/** Change Log rows where a person emptied their own job, as swap entries naming that job. */
+export function selfFreed(changes: ChangeEntry[]): SwapEntry[] {
+	return changes.flatMap((c) => {
+		const was = String(c.was ?? '').trim();
+		const by = String(c.by ?? '')
+			.replace(/\s*\(app\)\s*$/i, '')
+			.trim();
+		if (!was || String(c.now ?? '').trim() !== '' || by !== was) return [];
+		return [{ submitted: c.when, name: was, date: c.date, freed: c.job }];
+	});
+}
+
+const norm = (v: unknown) =>
+	String(v ?? '')
+		.toLowerCase()
+		.replace(/\s+/g, ' ')
+		.trim();
+
+/** Does a swap entry's date mean this service date? Accepts yyyy-MM-dd (or an ISO stamp), or
+ *  the Sheet's own words ("Sunday, November 29" / "Nov 29"). */
+export function swapDateMatches(entryDate: unknown, serviceDate: string): boolean {
+	const raw = String(entryDate ?? '').trim();
+	if (!raw) return false;
+	if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10) === serviceDate;
+	const d = norm(raw);
+	const words = [norm(longDate(serviceDate)), norm(shortDate(serviceDate))];
+	const year = serviceDate.slice(0, 4);
+	return words.some((w) => d === w || d.includes(w)) && (!/\b\d{4}\b/.test(d) || d.includes(year));
+}
+
+/**
+ * Which slots a swap entry's `freed` text names. The fixture and the form write it as job
+ * words ("Contemporary Sound", several joined by commas or "and"); the Sheet can also hold a
+ * bare count. A part with both a service word and a job word names that one slot; a job word
+ * alone names that job in both services. Anything else names nothing (the slot just stays
+ * "needed").
+ */
+export function freedSlots(freed: unknown): SlotKey[] {
+	const text = norm(freed);
+	if (!text || /^\d+$/.test(text)) return [];
+	const out = new Set<SlotKey>();
+	for (const part of text.split(/,|;|\band\b|&|\+|\//)) {
+		const p = part.trim();
+		if (!p) continue;
+		const svc = /\btrad(itional)?\b/.test(p)
+			? 'Traditional'
+			: /\bcont(emp(orary)?)?\b/.test(p)
+				? 'Contemporary'
+				: null;
+		for (const k of SLOT_KEYS) {
+			const j = JOBS[k];
+			const role = j.role === 'ProPresenter' ? /\b(pro ?presenter|pp|pro)\b/ : null;
+			const hit = role
+				? role.test(p)
+				: new RegExp(`\\b${j.role.toLowerCase()}\\b`).test(p) ||
+					(j.role === 'Stream' && /\blive ?stream\b/.test(p));
+			if (hit && (!svc || svc === j.service)) out.add(k);
+		}
+	}
+	return [...out];
+}
+
+// ---------- per-slot status ----------
+
+export type SlotStatus = 'confirmed' | 'not-yet' | 'cant';
+
+export interface SlotState {
+	status: SlotStatus;
+	/** Who: the person holding the job, or who cannot make it for an open slot. */
+	who: string;
+}
+
+/**
+ * Status of every job slot on a row that needs one. Filled: confirmed or not yet. Open ('')
+ * and freed by a swap entry for this date: cant (who cannot make it). Open otherwise, not
+ * needed, standby and learning: no entry.
+ */
+export function slotStates(
+	service: Service,
+	confirmations: Pick<ConfirmationRow, 'person' | 'serviceId' | 'slots'>[],
+	swaps: SwapEntry[]
+): Partial<Record<SlotKey, SlotState>> {
+	const mine = new Map(
+		confirmations.filter((c) => c.serviceId === service.id).map((c) => [c.person, c])
+	);
+	const out: Partial<Record<SlotKey, SlotState>> = {};
+	const open: SlotKey[] = [];
+	for (const k of SLOT_KEYS) {
+		const v = service.slots[k];
+		if (v === NOT_NEEDED) continue;
+		if (v !== '') {
+			out[k] = { status: isConfirmed(service, v, mine.get(v)) ? 'confirmed' : 'not-yet', who: v };
+			continue;
+		}
+		// Open: the newest matching entry that freed this slot (the log is newest first).
+		const e = swaps.find(
+			(s) => swapDateMatches(s.date, service.date) && freedSlots(s.freed).includes(k)
+		);
+		if (e?.name) out[k] = { status: 'cant', who: e.name };
+		else open.push(k);
+	}
+	// The swap form's own rows only count the jobs freed. When exactly one person on this row
+	// is away and in the Swap Log for the day, the open jobs nobody else explains are theirs.
+	if (open.length) {
+		const away = [
+			...new Set(
+				swaps
+					.filter((s) => swapDateMatches(s.date, service.date) && !freedSlots(s.freed).length)
+					.map((s) => String(s.name ?? '').trim())
+					.filter((n) => n && service.away.includes(n))
+			)
+		];
+		if (away.length === 1) for (const k of open) out[k] = { status: 'cant', who: away[0] };
+	}
+	return out;
+}
+
+// ---------- the coordinator's "who has confirmed" figures ----------
+
+/** For one service day (all its rows): people by status, once each, with their job slots. */
+export interface DayConfirmation {
+	confirmed: { person: string; slots: SlotKey[] }[];
+	notYet: { person: string; slots: SlotKey[] }[];
+	cant: { person: string; slot: SlotKey }[];
+}
+
+export function dayConfirmation(
+	rows: Service[],
+	confirmations: Pick<ConfirmationRow, 'person' | 'serviceId' | 'slots'>[],
+	swaps: SwapEntry[]
+): DayConfirmation {
+	const out: DayConfirmation = { confirmed: [], notYet: [], cant: [] };
+	for (const s of rows) {
+		const states = slotStates(s, confirmations, swaps);
+		const people = new Map<string, { slots: SlotKey[]; status: SlotStatus }>();
+		for (const k of SLOT_KEYS) {
+			const st = states[k];
+			if (!st) continue;
+			if (st.status === 'cant') {
+				out.cant.push({ person: st.who, slot: k });
+				continue;
+			}
+			const cur = people.get(st.who) ?? { slots: [], status: st.status };
+			cur.slots.push(k);
+			people.set(st.who, cur);
+		}
+		for (const [person, { slots, status }] of people) {
+			(status === 'confirmed' ? out.confirmed : out.notYet).push({ person, slots });
+		}
+	}
+	return out;
+}

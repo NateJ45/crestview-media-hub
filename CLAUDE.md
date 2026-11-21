@@ -77,7 +77,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 - Contract: `docs/sheet-contract.md` (copy in `AV Rota/SHEET-CONTRACT.md`;
   change both and bump `contract`). README "Rota sync" has the flow.
-- D1 is a mirror: each sync replaces it from the Sheet. Only `checklist_ticks`,
+- D1 is a mirror: each sync replaces it from the Sheet. Only `checklist_ticks`, `confirmations`,
   `audit` and `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`;
   real contact details, shown only inside `/admin`) are app-owned. Rota data reaches D1 only via `upsertSnapshot`;
   changes go to the Sheet with `callAction`.
@@ -89,6 +89,11 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - `SHEET_URL` unset = fixture mode (`fixtures/snapshot.json`, placeholder names).
 - Tests use `src/lib/server/d1-sqlite.testutil.ts` (node:sqlite running the
   real migrations), not a Workers test pool.
+
+## "I'll be there" (built 2026-11-21)
+
+- A volunteer confirms a Sunday they have a job on (`/my`, "Your next Sunday") and can take it back ("Change my mind"). D1 only (`confirmations`, `src/lib/server/confirmations.ts`): nothing goes to the Sheet and no email is sent; coordinators see it on `/admin` and `/admin/schedule`.
+- A yes counts only while the stored slots equal the person's slots on that row (`isConfirmed`); the person is always `locals.rota`, never a form field. "Not yet" is a calm neutral state, never red: a blank answer is not a no.
 
 ## Accounts (built 2026-11-21)
 

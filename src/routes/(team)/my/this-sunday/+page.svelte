@@ -4,6 +4,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import {
 		Badge,
+		StatusMark,
 		Button,
 		Card,
 		EmptyState,
@@ -108,6 +109,7 @@
 													m.needed
 												)}{/snippet}
 											{#snippet trailing()}
+												{#if m.confirmed}<StatusMark>Confirmed</StatusMark>{/if}
 												<Badge tone={m.needed ? 'warn' : m.tone}>{m.role}</Badge>
 											{/snippet}
 										</ListRow>
