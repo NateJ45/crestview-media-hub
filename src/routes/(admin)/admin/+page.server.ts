@@ -18,7 +18,10 @@ export const load: PageServerLoad = async ({ depends }) => {
 		name: e.name,
 		contact: e.contact,
 		job: ENQUIRY_JOB_WORDS[e.job] ?? e.job,
-		when: e.createdAt
+		when: e.createdAt,
+		// Did the email to the three coordinators go? '' = it was never tried.
+		emailed:
+			e.notify === 'sent' ? 'Coordinators emailed' : e.notify === 'failed' ? 'Email not sent' : ''
 	}));
 	return { ...overview, enquiries };
 };

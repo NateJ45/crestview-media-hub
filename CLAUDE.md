@@ -35,6 +35,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
   and element transitions, phone as rich as desktop, per the motion system in
   `docs/DESIGN.md`. Fast (UI under about 300ms), no layout shift, and
   `prefers-reduced-motion` gets fades or nothing.
+- **Design references before designing anything** (Nathan, 2026-11-21): look at Mobbin (mobbin.com, signed in on a free account in Nathan's Chrome: browse only, never upgrade), Details (details.so/inspo, the Details MCP), pixlpin.com and anything else useful in his Chrome. Take patterns from several sources, never a clone of one product, and record the picks in the PR or the session note.
 - **Design system: `docs/DESIGN.md`** (tokens, frame, components, page
   templates, do and don't). Read it before any UI work. Build pages from
   `src/lib/components/ui/` (`PageHeader`, `Card`, `Button`, `Field`...) and the
@@ -56,7 +57,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
   40 year olds we are recruiting. Big and clear for the first is what makes it
   feel premium to the second.
 - **No placeholders live**: a slot with no approved photo gets `PhotoPlaceholder`'s drawn panel (job colour, icon, no text). Never "photo to come" wording.
-- **Sign-up form** (`/try`, `TryForm`): stores an enquiry in D1 (`enquiries`), limited per sender and per day, with a trap field. It emails nobody; coordinators read it on `/admin`. Never put real enquiries in fixtures or tests.
+- **Sign-up form** (`/try`, `TryForm`): stores an enquiry in D1 (`enquiries`), limited per sender and per day, with a trap field; coordinators read it on `/admin`. Then, in the background (`waitUntil`, `src/lib/server/enquiry-notify.ts`), the Sheet's script emails the three coordinators (contract action `notifyEnquiry`); the row records `sent` or `failed` and `/admin` says "Coordinators emailed" or "Email not sent". The visitor never waits on it, and only a newly stored row can cause an email. Never put real enquiries in fixtures or tests. To test the email live, set the Script property `SITE_ENQUIRY_TEST` = `yes` first (it then goes to Nathan only) and delete it after: never send Josh or Jess a test.
 - **Photos**: only ones Jess has approved with releases in hand go in `static/photos` (web copies, 1200 and 2400 px, never originals or anything over a few MB) and `src/lib/content/photos.ts`. The job photos show worship, not the booth: never caption them as the team at work. Lazy loading does not fire inside the get-involved accordion, so photos there use `loading="eager"`.
 - **Colour carries meaning, always beside a label**: job colours and service
   colours come from the tokens in `src/app.css`; never hard-code new hues.
@@ -101,7 +102,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; README has the routes). Still to do:
 
 - Photos for the camera, team and gear slots (drawn panels stand in for now).
-- Nobody is told when someone fills in `/try`: the enquiry waits on `/admin` until Nathan decides on notifications.
+- A failed enquiry email is not retried: the row says "Email not sent" on `/admin` and a coordinator picks it up from there.
 - The public "This Sunday" card reads the next Sunday from D1 (`src/lib/server/public-sunday.ts`, root `+layout.server.ts`; times from Setup and the swap date). `thisSunday` in `hub.ts` is only the fallback when the mirror is empty.
 - Phones reach `/admin` from My Sundays, "Open the coordinator area"; the tab bar has no Admin tab.
 - Not yet run live on purpose (they email the coordinators): "I can't make it" and "Mark away". The first real use proves them.
