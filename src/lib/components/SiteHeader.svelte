@@ -1,7 +1,14 @@
 <script lang="ts">
+	// Phone header on the navy chrome. Public pages: brand plus "For the team".
+	// Team area: brand plus the signed-in person's initial, linking to My details.
 	import { onMount } from 'svelte';
 	import { teamHref } from '#lib/team-hint.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
+
+	let {
+		area = 'hub',
+		who = null
+	}: { area?: 'hub' | 'team'; who?: { rota: string; role: string } | null } = $props();
 
 	// Signed in: straight to the team area. Read after load, since public pages are prerendered.
 	let team = $state('/team');
@@ -13,17 +20,24 @@
 		<img src={logo} alt="Crestview Presbyterian Church" width="133" height="32" />
 		<span class="team">Media Team</span>
 	</a>
-	<a href={team} class="tap pill">For the team</a>
+	{#if area === 'team' && who}
+		<a href="/my/details" class="tap me" aria-label="My details, signed in as {who.rota}">
+			{who.rota.slice(0, 1)}
+		</a>
+	{:else}
+		<a href={team} class="tap pill">For the team</a>
+	{/if}
 </header>
 
 <style>
 	.head {
-		height: 64px;
-		padding: 0 12px 0 18px;
+		min-height: 68px;
+		padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4);
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+		gap: var(--s-3);
+		background: var(--chrome);
 	}
 	.brand {
 		display: flex;
@@ -32,7 +46,8 @@
 		gap: 2px;
 		color: #ffffff;
 		text-decoration: none;
-		min-height: 44px;
+		min-height: var(--tap);
+		min-width: 0;
 	}
 	.brand img {
 		display: block;
@@ -43,22 +58,37 @@
 		font-size: 15px;
 		font-weight: 600;
 		line-height: 1.1;
-		color: #c7d4ea;
+		color: var(--side-ink);
 		padding-left: 2px;
 	}
 	.pill {
-		min-height: 44px;
-		padding: 0 16px;
-		border-radius: 999px;
-		background: rgba(255, 255, 255, 0.16);
+		min-height: var(--tap);
+		padding: 0 var(--s-4);
+		border-radius: var(--r-pill);
+		background: rgba(255, 255, 255, 0.14);
 		color: #ffffff;
-		font-size: 16px;
+		font-size: var(--t-sm);
 		font-weight: 600;
 		display: flex;
 		align-items: center;
 		text-decoration: none;
 		white-space: nowrap;
 		flex-shrink: 0;
+	}
+	.me {
+		width: 48px;
+		height: 48px;
+		flex-shrink: 0;
+		border-radius: var(--r-pill);
+		background: rgba(255, 255, 255, 0.16);
+		box-shadow: inset 0 0 0 2px var(--side-mark);
+		color: #ffffff;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: var(--t-base);
+		font-weight: 700;
+		text-decoration: none;
 	}
 	a:focus-visible {
 		outline-color: #ffffff;

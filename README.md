@@ -25,7 +25,7 @@ npm run db:migrate       # apply D1 migrations (remote)
 
 ## Layout
 
-- `src/app.css`: design tokens (light default, deep navy dark mode) matching the Design canvas "Media Team app mockup".
+- `src/app.css`: design tokens (light default, deep navy dark mode); `src/lib/components/ui/`: the shared component kit. Both are specified in `docs/DESIGN.md`.
 - `src/lib/content/hub.ts`: public hub content and small helpers (calendar file, streamed service). Static for now; moves to the synced rota and the Sheet's Hub tab later.
 - `src/lib/content/jobs.ts`, `sunday.ts`, `involved.ts`: copy for the three inner hub pages (tested in `pages.spec.ts`). Photos come from `photos.ts` (web copies in `static/photos`, 1200 and 2400 px); slots without one show a labelled placeholder.
 - `src/lib/components/`: phone header and bottom tab bar, wide-screen sidebar (dashboard layout from 1024px), page intro, photo placeholder, call-to-action pill, icons.
@@ -68,7 +68,7 @@ Tests: `access.spec.ts` (eligibility, roles, guards) and `auth.spec.ts` (real Be
 
 ## Team area (signed in)
 
-Ported from the Design canvas artboards. Phones get the team tab bar (My Sundays, This Sunday, Checklist, My details); from 1024px the sidebar's first group holds the same four, with "Signed in" and Sign out at its foot. Every page loads from D1 with `depends('rota:data')`, so a Sheet edit shows on an open page within seconds.
+Ported from the Design canvas artboards. Phones get the team tab bar (My Sundays, This Sunday, Checklist, My details); from 1024px the sidebar's first group holds the same four, with the signed-in person and Sign out at its foot. Every page loads from D1 with `depends('rota:data')`, so a Sheet edit shows on an open page within seconds.
 
 | Route                  | What it does                                                                                                                                                                                                                                                          |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -117,4 +117,4 @@ Local sign-in as a coordinator (fixture mode, no bypass): put `ADMIN_EMAILS=sam@
 
 ## Design rules
 
-Readers are mostly 60 to 80: 18px body text, buttons at least 52px tall, plain words, no eyebrow labels, nothing that only works by swiping, motion stops when the phone asks for reduced motion. Each job has a colour (Sound green, ProPresenter blue, Stream clay, Camera violet) and each service has one (Contemporary sky, Traditional navy), always next to the name. Merriweather for titles and dates only; Figtree for everything else.
+Readers are mostly 60 to 80: 18px body text, buttons at least 52px tall, plain words, no eyebrow labels, nothing that only works by swiping, motion stops when the phone asks for reduced motion. Each job has a colour (Sound green, ProPresenter blue, Stream clay, Camera violet) and each service has one (Contemporary sky, Traditional navy), always next to the name. Newsreader for page titles and story headlines only; Figtree for everything else. The full system (tokens, frame, components, page templates) is in `docs/DESIGN.md`.

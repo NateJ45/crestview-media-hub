@@ -1,0 +1,195 @@
+# Media hub design system
+
+The spec for how the hub looks and behaves. Tokens live in `src/app.css`; components in
+`src/lib/components/ui/`. Change this file in the same commit as either.
+
+## Who it is for
+
+Two groups at once, and neither gets a lesser version:
+
+- **Today's team, mostly 60 to 80.** They need big type, strong contrast, obvious buttons,
+  words beside every icon and colour, nothing that only works on hover or swipe.
+- **The people we want to recruit, 20 to 40.** They judge in seconds whether something feels
+  current and cared for. They want to know exactly what a job involves, how much time it
+  asks, and that they would be part of a team, not a gap-filler.
+
+Meeting the first group's needs is what makes it feel premium to the second. Generous
+type, calm space and clear hierarchy read as quality to everyone.
+
+## Principles
+
+1. **Sunday first.** Every signed-in screen answers "what do I need to do, and when?" before
+   anything else. The next Sunday, your job and your time sit at the top.
+2. **Say it plainly.** Sentence-case labels, real words ("I can't make it"), no jargon, no
+   eyebrow labels in capitals. Numbers come with what they count ("6 open slots").
+3. **Colour means something, and always has a label.** Job and service colours carry
+   meaning; the name sits beside them every time.
+4. **Calm surfaces, one strong action.** One primary button per view. Cards are white on a
+   warm page with a hairline, not heavy shadows.
+5. **Real people, real place.** Approved photos of Crestview worship, never stock. Story
+   pages lead with people and what the job feels like.
+6. **Big enough for everyone.** 18px body, 52px buttons, 44px targets, AA contrast minimum
+   (most text passes AAA), reduced motion respected.
+7. **Dashboard on wide screens, app on phones.** From 1024px a navy sidebar and the full
+   width in grids; below that a header, a stacked page and a bottom tab bar.
+
+## References (patterns taken, never branding, text or assets)
+
+| Reference                                                                        | What we took                                                                                                                                                                       |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Churchfront app](https://app.churchfront.com/app)                               | Dark chrome with an inset rounded page panel; greeting plus a setup checklist with a progress bar; course pages with a hero, meta pills and a numbered lesson list with "Up next". |
+| [studio-status](https://studio-status.nathanjnixon86.workers.dev/)               | Nathan's house dashboard: big page title plus date, a sentence summary with coloured counts, panels with a title, count pill and right-hand link, rows with tags and one button.   |
+| [Details: Playground](https://www.details.so/inspo/tryplayground-ee8c4c)         | Friendly SaaS app shell for a care-giving audience: light content, quiet sidebar, breadcrumb and title, detail view with an activity timeline and a details side panel.            |
+| [Details: Microsoft AI team page](https://www.details.so/inspo/microsoft-uuzy2t) | Warm editorial story cards: portrait photo, serif headline with the person's name, small tags, and a single "join us" prompt to finish.                                            |
+| [Pixlpin: dashboard screens](https://pixlpin.com/screens/dashboard)              | Airbnb Insights (large title, tabs, resource cards with a photo) for phone layouts; Shopify admin (setup card, light sidebar) for density.                                         |
+
+Research behind the access rules: [W3C: older users and web accessibility](https://www.w3.org/WAI/older-users/),
+[NN/g on older adults](https://www.nngroup.com/alertbox/seniors.html),
+[Smashing: online environments for older users](https://smashingmagazine.com/2019/11/online-environments-older-users).
+On younger volunteers: clear roles and time asks, visible impact, serving with others, using
+their skills ([Red Cross: Gen Z volunteer blueprint](https://www.redcross.org/red-cross-youth/news/2025/the-gen-z-volunteer-blueprint--how-nonprofits-can-recruit-and-in.html),
+[VolunteerHub: recruiting young adults](https://volunteerhub.com/blog/recruit-young-adults)).
+
+## Tokens
+
+### Colour
+
+| Token                   | Light                     | Dark                      | Use                                          |
+| ----------------------- | ------------------------- | ------------------------- | -------------------------------------------- |
+| `--chrome`              | #032868                   | #000816                   | Sidebar, phone header, frame around the page |
+| `--bg`                  | #f7f6f3                   | #020e26                   | Page panel                                   |
+| `--sf`                  | #ffffff                   | #071a3a                   | Cards                                        |
+| `--sf2`                 | #f2f0ec                   | #0b2147                   | Inset areas, table heads, quiet fills        |
+| `--ln` / `--ln2`        | #e5e1da / #d6d0c7         | #15305c / #24427a         | Hairlines / input borders                    |
+| `--ink`                 | #1d1a18                   | #f4f6fa                   | Main text (16:1)                             |
+| `--ink2`                | #3f3935                   | #d2dceb                   | Secondary text                               |
+| `--ink3`                | #57514c                   | #a9bad3                   | Lightest text allowed (7.2:1 on `--bg`)      |
+| `--acc` / `--accbg`     | #032868 / #e7edf7         | #8ccbf5 / sky 14%         | Links, primary button, focus ring            |
+| `--sky` / `--skybg`     | #2c7cc4 / #e3f0fb         | #8ccbf5                   | Progress, active marker, "next up"           |
+| `--ok` `--warn` `--bad` | #1a6b3c, #8a5200, #b3261e | #86dda8, #f6cd7e, #ff8a80 | State, each with a `bg` pair                 |
+
+Job colours, unchanged in meaning: Sound green `--sound`, ProPresenter blue `--pp`, Stream
+orange `--stream`, Camera violet `--cam`. Each has `--{job}` (text), `--{job}bg` (tint) and
+`--{job}solid` (dots, bars). Services: Contemporary `--svcC`, Traditional `--svcT`, each with
+a `bg`. All text/tint pairs pass AA (checked with the Made Good Designs contrast checker).
+
+Older names (`--band`, `--btn`, `--card`, `--team`, `--shadow`...) still work and map onto
+these. New code uses the names above.
+
+### Type
+
+Figtree for everything you read and press. Newsreader (600) for page titles and story
+headlines only, which gives warmth without slowing reading.
+
+| Token         | Size       | Use                                            |
+| ------------- | ---------- | ---------------------------------------------- |
+| `--t-display` | 38 to 56px | Public story hero only                         |
+| `--t-2xl`     | 32 to 40px | Page title (`PageHeader`, serif)               |
+| `--t-xl`      | 30px       | Big numbers in hero cards                      |
+| `--t-lg`      | 24px       | Section titles (`SectionHeader`)               |
+| `--t-md`      | 20px       | Card titles, ledes, inputs                     |
+| `--t-base`    | 18px       | Body. The floor for anything people read       |
+| `--t-sm`      | 16px       | Meta only: labels on tiles, badges, timestamps |
+
+Line height 1.5 for body, 1.15 to 1.3 for headings. Tabular numerals everywhere.
+
+### Spacing, radius, elevation, motion
+
+- Spacing on a 4px base: `--s-1` 4 ... `--s-16` 64. Card padding 20px on phones, 24px from
+  1024px; grid gaps 16px and 24px.
+- Radius: `--r-sm` 10 (small controls), `--r-md` 14 (inputs, nav items), `--r-lg` 20 (cards,
+  the page panel), `--r-xl` 28 (hero media), `--r-pill` (buttons, badges).
+- Elevation: `--e-1` hairline ring plus a 2px shadow (cards), `--e-2` lifted (hover on link
+  cards), `--e-3` overlays and sheets. Dark mode uses rings only.
+- Targets: `--tap` 44px, `--btn-h` 52px, `--btn-h-lg` 56px.
+- Motion: `--dur-1` 120ms (press), `--dur-2` 200ms (hover, nav), `--dur-3` 320ms (progress,
+  sheets), easing `--ease-out`. Press feedback is `scale(0.97)`. One entrance moment per
+  screen at most. Everything is off under `prefers-reduced-motion`.
+
+## Frame
+
+`AppShell` wraps every area (`area="hub"` public, `area="team"` with `who` for the team
+area; the admin layout uses the hub shell plus `AdminNav`).
+
+- **From 1024px:** navy `Sidebar` (272px, sticky) with brand, grouped links (sentence-case
+  group names), an active item marked by a lighter fill plus a sky bar on the left, and a
+  foot card: "This Sunday" for visitors, the signed-in person with avatar and Sign out in
+  the team area. The page is an inset panel (`--bg`, 20px radius, 10px from the edges).
+- **Below 1024px:** `SiteHeader` on the chrome (brand, plus "For the team" or the person's
+  initial), the page panel with rounded top corners, and the `HubNav` tab bar (frosted,
+  four places, active icon in a pill, label always shown).
+- A "Skip to the page" link is the first focusable element; `main#main` takes focus.
+- Pages put their content in `.page-wrap` (full width up to `--page-max`, `--gutter`
+  padding). Never a narrow fixed column.
+
+## Components (`src/lib/components/ui/`)
+
+Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.js';`
+
+| Component       | Props                                                                                                                       | Use it for                                                                                                                                                             |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PageHeader`    | `title`, `lede?`, `back?: {href,label}`, `meta?` snippet, `actions?` snippet                                                | The top of every page. Serif h1, one per page. Put badges or the date in `meta`, the page's main button in `actions`.                                                  |
+| `SectionHeader` | `title`, `level? 2\|3`, `count?`, `lede?`, `link?: {href,label}`, `action?` snippet, `id?`                                  | Above a group of cards, or as a card's own head (`level={3}`).                                                                                                         |
+| `Card`          | `as?`, `href?`, `pad? md\|lg\|flush`, `tone? default\|tint\|sky\|warn`, `job?`, `label?`                                    | Every surface. `href` makes the whole card one link. `job` adds that job's colour edge (still name the job). `flush` for lists and tables inside.                      |
+| `StatTile`      | `label`, `value`, `hint?`, `tone?`, `href?`                                                                                 | Dashboard numbers. Four in `.grid-stats`.                                                                                                                              |
+| `Button`        | `variant? primary\|secondary\|quiet\|danger`, `size? md\|lg`, `full?`, `href?`, `icon?`, `iconEnd?`, plus button attributes | Every button and button-styled link. One `primary` per view. External `href` opens a new tab.                                                                          |
+| `Field`         | `label`, `id`, `hint?`, `error?`, `bind:value`, input attributes, or a `children(attrs)` snippet for your own control       | Every form input. Label above, hint under it, error under the control, all wired with `aria-describedby`. Use `class="input"` on custom controls.                      |
+| `Badge`         | `tone?` (neutral, info, ok, warn, bad, sound, pp, stream, cam, svcC, svcT), `dot?`                                          | Status and job/service labels. Always words inside.                                                                                                                    |
+| `EmptyState`    | `title`, `icon?`, body as children, `action?` snippet                                                                       | Nothing yet: a plain sentence and at most one action.                                                                                                                  |
+| `Table`         | `caption`, `captionHidden?`, `stack?`                                                                                       | Data tables. With `stack`, rows become cards under 640px; give each `td` a `data-label`. Otherwise it scrolls inside its own box.                                      |
+| `ProgressBar`   | `value`, `max`, `label`, `unit?`                                                                                            | Checklists, training, slots filled. Shows "3 of 8 done" in words.                                                                                                      |
+| `ListRow`       | `title`, `meta?`, `href?`, `current?`, `leading?` snippet, `trailing?` snippet                                              | Rows inside `<ul class="ui-list">` (often in a `flush` Card). `href` gives one link per row with a chevron; `trailing` for badges or a button when there is no `href`. |
+
+Global helpers in `app.css`: `.page-wrap`, `.stack`, `.grid-2`, `.grid-3`, `.grid-main`
+(2fr/1fr), `.grid-auto` (cards that wrap at 19rem), `.grid-stats`, `.ui-list`, `.input`,
+`.tap`, `.visually-hidden`. Older page classes (`.acct-*`, `.btn-main`, `.btn-quiet`,
+`.field-input`, `.note-*`, `team.css`, `admin.css`) still work and are restyled to the
+tokens; page sessions replace them with the components above.
+
+Other shared pieces: `Icon` (inline stroke icons, decorative, a label always beside),
+`PhotoPlaceholder`, `PillLink` (older call-to-action link; new code uses `Button href`).
+
+## Page templates
+
+**Dashboard** (`/my`, `/admin`): `PageHeader` with a greeting or area name and the date in
+`meta`; then `.grid-stats` (admin) or the "next Sunday" hero card (team); then `.grid-main`
+with the main column (what to do) and a side column (coming up, help).
+
+**List** (`/admin/roster`, `/admin/logs`, Coming up): `PageHeader` with the primary action
+in `actions`; filters as secondary Buttons; a `flush` Card holding `ul.ui-list` of
+`ListRow`, or a `Table stack`. `EmptyState` when the list is empty.
+
+**Detail** (`/my/this-sunday`, a Sunday in admin): `PageHeader` with `back` and badges in
+`meta`; `.grid-main`: the main column holds the timeline or team per service, the side
+column a details Card (time, room, who to ask) like a profile panel.
+
+**Form** (`/my/cant-make-it`, `/my/details`, sign-in): one `Card pad="lg"` in the main
+column with `Field`s stacked 20px apart and one full-width primary `Button` at the end;
+the side column explains what happens next. Errors in the field and in a `note-bad` at the
+top. Never more than one form per card.
+
+**Public story page** (home, jobs, get involved): an approved photo with a serif display
+headline and one primary action ("Try a Sunday"); then the four jobs as cards with a job
+edge, a photo, the time it asks and "what you need to know"; then a short story from a real
+team member (name, photo, one quote); then one "join us" prompt to finish. Copy speaks to
+someone who has never done it.
+
+## Do and don't
+
+Do:
+
+- Put the job or service name beside every colour.
+- Write buttons as what happens: "Email me a sign-in link", "I can't make it".
+- Use `PageHeader` at the top of every page, `Card` for every surface, `Button` for every
+  button.
+- Check every screen at 320px (no sideways scroll), 1024px and 1440px, in light and dark.
+- Keep one primary button per view.
+
+Don't:
+
+- Use text smaller than 16px, or 16px for anything people need to read.
+- Put navy banners inside the page panel; the chrome is already navy. Use `PageHeader`.
+- Use emoji as icons, sparkles, glows, gradients-for-show, shimmer or a centred SaaS hero.
+- Rely on hover, swipe or colour alone.
+- Hard-code a new hue: add a token here first.
+- Use em-dashes in user-facing copy.

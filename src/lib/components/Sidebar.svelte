@@ -102,9 +102,13 @@
 
 	{#if area === 'team' && who}
 		<div class="status">
-			<span class="status-title">Signed in</span>
-			<span class="status-date">{who.rota}</span>
-			<span class="status-row">{roleWords[who.role] ?? 'Media Team'}</span>
+			<a href="/my/details" class="who">
+				<span class="avatar" aria-hidden="true">{who.rota.slice(0, 1)}</span>
+				<span class="who-text">
+					<span class="status-date">{who.rota}</span>
+					<span class="status-row">{roleWords[who.role] ?? 'Media Team'}</span>
+				</span>
+			</a>
 			<form method="POST" action="/sign-out">
 				<button class="out" type="submit">Sign out</button>
 			</form>
@@ -130,43 +134,43 @@
 		top: 0;
 		height: 100dvh;
 		overflow-y: auto;
-		background: var(--band);
+		background: var(--chrome);
 		color: #ffffff;
 		display: flex;
 		flex-direction: column;
-		padding: 18px 12px 16px;
+		padding: var(--s-5) var(--s-3) var(--s-4);
 		gap: clamp(12px, 3vh, 32px);
 	}
 	.brand {
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
-		padding: 6px 12px;
+		padding: 4px var(--s-3);
 		color: #ffffff;
 		text-decoration: none;
 	}
 	.brand img {
 		display: block;
 		width: 100%;
-		max-width: 200px;
+		max-width: 196px;
 		height: auto;
 	}
 	.team {
-		font-size: 16px;
+		font-size: var(--t-sm);
 		font-weight: 600;
-		color: #c7d4ea;
+		color: var(--side-ink);
 		padding-left: 2px;
 	}
 	.groups {
 		display: flex;
 		flex-direction: column;
-		gap: clamp(8px, 2.6vh, 28px);
+		gap: clamp(8px, 2.6vh, 24px);
 	}
 	.group-label {
-		padding: 0 12px 6px;
+		padding: 0 var(--s-3) 6px;
 		font-size: 15px;
 		font-weight: 600;
-		color: #a9bad3;
+		color: var(--side-label);
 	}
 	ul {
 		list-style: none;
@@ -177,88 +181,132 @@
 		gap: 2px;
 	}
 	.link {
+		position: relative;
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: var(--s-3);
 		min-height: 48px;
-		padding: 0 12px;
-		border-radius: 12px;
-		color: #e4ebf6;
+		padding: 0 var(--s-3);
+		border-radius: var(--r-md);
+		color: var(--side-ink);
 		font-size: 17px;
 		font-weight: 600;
 		text-decoration: none;
-		transition: background-color 160ms var(--press);
+		transition:
+			background-color var(--dur-1) var(--press),
+			color var(--dur-1) var(--press);
 	}
 	.link:hover {
-		background: rgba(255, 255, 255, 0.08);
+		background: var(--side-hover);
+		color: var(--side-ink-strong);
 	}
 	.link.on {
-		background: rgba(255, 255, 255, 0.16);
-		color: #ffffff;
+		background: var(--side-on);
+		color: var(--side-ink-strong);
 		font-weight: 700;
+	}
+	/* The active marker: a short sky bar at the left edge (shape, not only colour). */
+	.link.on::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 12px;
+		bottom: 12px;
+		width: 4px;
+		border-radius: 0 4px 4px 0;
+		background: var(--side-mark);
 	}
 	.status {
 		margin-top: auto;
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
-		padding: 14px;
-		border-radius: 14px;
-		background: rgba(255, 255, 255, 0.08);
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: rgba(255, 255, 255, 0.07);
+		box-shadow: inset 0 0 0 1px var(--side-line);
 		color: #ffffff;
 		text-decoration: none;
+	}
+	a.status:hover {
+		background: rgba(255, 255, 255, 0.1);
 	}
 	.status-title {
 		font-size: 15px;
 		font-weight: 600;
-		color: #a9bad3;
+		color: var(--side-label);
 	}
 	.status-date {
-		font-family: var(--serif);
 		font-size: 17px;
 		font-weight: 700;
 	}
 	.status-row {
 		display: flex;
 		align-items: center;
-		gap: 8px;
-		font-size: 16px;
+		gap: var(--s-2);
+		font-size: var(--t-sm);
+		color: var(--side-ink);
 	}
 	.status-time {
 		margin-left: auto;
-		color: #c7d4ea;
+		color: var(--side-ink-strong);
+		font-weight: 600;
 	}
 	.dot {
 		width: 10px;
 		height: 10px;
-		border-radius: 999px;
-		background: #9fd3f7;
+		border-radius: var(--r-pill);
+		background: var(--side-mark);
 	}
 	.dot.trad {
 		background: #ffffff;
 		box-shadow: 0 0 0 2px #6e8bc0;
 	}
+	.who {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		color: #ffffff;
+		text-decoration: none;
+		min-height: var(--tap);
+		border-radius: var(--r-sm);
+	}
+	.who-text {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.avatar {
+		width: 44px;
+		height: 44px;
+		flex-shrink: 0;
+		border-radius: var(--r-pill);
+		background: rgba(255, 255, 255, 0.14);
+		box-shadow: inset 0 0 0 2px var(--side-mark);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-weight: 700;
+	}
 	.out {
 		margin-top: 6px;
-		min-height: 44px;
+		min-height: var(--tap);
 		width: 100%;
-		border: 1px solid rgba(255, 255, 255, 0.3);
-		border-radius: 999px;
+		border: 1px solid rgba(255, 255, 255, 0.28);
+		border-radius: var(--r-pill);
 		background: transparent;
 		color: #ffffff;
 		font: inherit;
-		font-size: 16px;
+		font-size: var(--t-sm);
 		font-weight: 700;
 		cursor: pointer;
 	}
 	.out:hover {
 		background: rgba(255, 255, 255, 0.1);
 	}
-	.out:focus-visible {
+	.out:focus-visible,
+	a:focus-visible {
 		outline: 3px solid #ffffff;
 		outline-offset: 3px;
-	}
-	a:focus-visible {
-		outline-color: #ffffff;
 	}
 </style>

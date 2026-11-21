@@ -1,9 +1,8 @@
 <script lang="ts">
-	// The page frame for every area (public hub, team, admin).
+	// The page frame for every area (public hub, team, admin). See docs/DESIGN.md "Frame".
 	import SiteHeader from './SiteHeader.svelte';
 	import HubNav from './HubNav.svelte';
 	import Sidebar from './Sidebar.svelte';
-	import logo from '#lib/assets/crestview-logo-ondark.svg';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -18,34 +17,38 @@
 	} = $props();
 </script>
 
-<!-- Phones: navy header band on top, tab bar at the bottom.
-     From 1024px: a dashboard with a navy sidebar and the page using the full width. -->
+<!-- Phones: navy header on top, the page as a panel with rounded top corners, tab bar
+     at the bottom. From 1024px: navy sidebar, and the page as an inset rounded panel
+     using the full width. -->
+<a href="#main" class="skip">Skip to the page</a>
 <div class="app">
 	<div class="side-slot"><Sidebar {area} {who} /></div>
 	<div class="col">
-		<div class="band">
-			{#if area === 'team' && who}
-				<header class="team-head">
-					<a href="/" class="brand">
-						<img src={logo} alt="Crestview Presbyterian Church" width="133" height="32" />
-						<span class="brand-team">Media Team</span>
-					</a>
-					<a href="/my/details" class="tap me" aria-label="My details, signed in as {who.rota}">
-						{who.rota.slice(0, 1)}
-					</a>
-				</header>
-			{:else}
-				<SiteHeader />
-			{/if}
-		</div>
-		<main class="page">{@render children()}</main>
+		<div class="head-slot"><SiteHeader {area} {who} /></div>
+		<main id="main" class="panel" tabindex="-1">{@render children()}</main>
 		<div class="tabs"><HubNav {area} /></div>
 	</div>
 </div>
 
 <style>
+	.skip {
+		position: absolute;
+		left: 12px;
+		top: -100px;
+		z-index: 50;
+		padding: 12px 18px;
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		color: var(--acc);
+		font-weight: 700;
+		box-shadow: var(--e-3);
+	}
+	.skip:focus {
+		top: 12px;
+	}
 	.app {
 		min-height: 100dvh;
+		background: var(--chrome);
 	}
 	.side-slot {
 		display: none;
@@ -56,52 +59,14 @@
 		flex-direction: column;
 		min-width: 0;
 	}
-	.band {
-		background: var(--band);
-	}
-	.team-head {
-		height: 64px;
-		padding: 0 12px 0 18px;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-	}
-	.brand {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		text-decoration: none;
-	}
-	.brand img {
-		display: block;
-		height: 32px;
-		width: auto;
-	}
-	.brand-team {
-		font-size: 14px;
-		font-weight: 600;
-		color: #c7d4ea;
-	}
-	.me {
-		width: 48px;
-		height: 48px;
-		border-radius: 999px;
-		background: rgba(255, 255, 255, 0.16);
-		color: #ffffff;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-size: 18px;
-		font-weight: 700;
-		text-decoration: none;
-	}
-	.me:focus-visible,
-	.brand:focus-visible {
-		outline-color: #ffffff;
-	}
-	.page {
+	.panel {
 		flex: 1;
+		background: var(--bg);
+		border-radius: var(--r-lg) var(--r-lg) 0 0;
+		min-width: 0;
+		outline: none;
+		/* Page banners follow the rounded corners; clip (not hidden) keeps sticky working. */
+		overflow: clip;
 	}
 	.tabs {
 		position: sticky;
@@ -111,14 +76,21 @@
 	@media (min-width: 1024px) {
 		.app {
 			display: grid;
-			grid-template-columns: 264px minmax(0, 1fr);
+			grid-template-columns: var(--side-w) minmax(0, 1fr);
 		}
 		.side-slot {
 			display: block;
 		}
-		.band,
+		.head-slot,
 		.tabs {
 			display: none;
+		}
+		.col {
+			padding: var(--frame) var(--frame) var(--frame) 0;
+		}
+		.panel {
+			border-radius: var(--r-lg);
+			box-shadow: 0 0 0 1px var(--side-line);
 		}
 	}
 </style>

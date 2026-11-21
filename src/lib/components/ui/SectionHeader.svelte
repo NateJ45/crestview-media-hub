@@ -1,0 +1,86 @@
+<script lang="ts">
+	// A heading for a block of cards or a card's own head: title, optional count pill,
+	// optional lede, and a link or action on the right.
+	import type { Snippet } from 'svelte';
+
+	let {
+		title,
+		level = 2,
+		count,
+		lede,
+		link,
+		action,
+		id
+	}: {
+		title: string;
+		level?: 2 | 3;
+		count?: number | string;
+		lede?: string;
+		link?: { href: string; label: string };
+		action?: Snippet;
+		id?: string;
+	} = $props();
+</script>
+
+<div class="sh">
+	<div class="text">
+		<svelte:element this={`h${level}`} class="title" class:small={level === 3} {id}>
+			{title}
+			{#if count !== undefined}<span class="count">{count}</span>{/if}
+		</svelte:element>
+		{#if lede}<p class="lede">{lede}</p>{/if}
+	</div>
+	{#if link}
+		<a class="link" href={link.href}>{link.label}</a>
+	{:else if action}
+		<div class="action">{@render action()}</div>
+	{/if}
+</div>
+
+<style>
+	.sh {
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: var(--s-3);
+		flex-wrap: wrap;
+	}
+	.text {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-1);
+		min-width: 0;
+	}
+	.title {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--t-lg);
+		font-weight: 700;
+		line-height: 1.25;
+		color: var(--ink);
+	}
+	.title.small {
+		font-size: var(--t-md);
+	}
+	.count {
+		font-size: var(--t-sm);
+		font-weight: 600;
+		color: var(--ink2);
+		background: var(--sf2);
+		box-shadow: inset 0 0 0 1px var(--ln);
+		border-radius: var(--r-pill);
+		padding: 2px 10px;
+	}
+	.lede {
+		color: var(--ink2);
+		max-width: 62ch;
+	}
+	.link {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		font-weight: 700;
+		font-size: var(--t-sm);
+	}
+</style>
