@@ -7,6 +7,7 @@ import {
 	news,
 	streamedService,
 	sundayCalendar,
+	tabItems,
 	thisSunday,
 	verse
 } from './hub';
@@ -56,5 +57,10 @@ describe('hub content', () => {
 
 	it('keeps nav labels short enough for a four-column phone bar', () => {
 		for (const item of navItems) expect(item.label.length).toBeLessThanOrEqual(12);
+	});
+
+	it('gives the phone bar four tabs and keeps Learn in the sidebar', () => {
+		expect(tabItems).toHaveLength(4);
+		expect(navItems.some((n) => n.href === '/learn' && !n.tab)).toBe(true);
 	});
 });
