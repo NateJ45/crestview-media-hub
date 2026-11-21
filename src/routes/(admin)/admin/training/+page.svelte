@@ -144,7 +144,7 @@
 		color: var(--acc);
 	}
 	.matrix td {
-		min-width: 11rem;
+		min-width: 9.5rem;
 	}
 	.name {
 		white-space: nowrap;

@@ -86,17 +86,19 @@
 			<tbody>
 				{#each list as p (p.rota)}
 					<tr>
-						<td class="who">
-							<span
-								class="adm-avatar ring"
-								style:--pc={p.colour || 'var(--ln2)'}
-								aria-hidden="true"
-							>
-								{p.rota.slice(0, 1)}
-							</span>
-							<span class="names">
-								<strong>{p.rota}</strong>
-								<span class="adm-meta">{p.full}</span>
+						<td>
+							<span class="who">
+								<span
+									class="adm-avatar ring"
+									style:--pc={p.colour || 'var(--ln2)'}
+									aria-hidden="true"
+								>
+									{p.rota.slice(0, 1)}
+								</span>
+								<span class="names">
+									<strong>{p.rota}</strong>
+									<span class="adm-meta">{p.full}</span>
+								</span>
 							</span>
 						</td>
 						<td data-label="Status">
@@ -157,7 +159,7 @@
 		align-items: flex-start;
 	}
 	.mail {
-		overflow-wrap: anywhere;
+		white-space: nowrap;
 		font-size: var(--t-sm);
 	}
 	.num {
@@ -174,6 +176,10 @@
 		color: var(--ink2);
 	}
 	@media (max-width: 639px) {
+		.mail {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
 		.who {
 			min-width: 0;
 			padding-bottom: var(--s-3);

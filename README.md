@@ -98,22 +98,20 @@ It needs a `.dev.vars` with `SHEET_SECRET`, `NOTIFY_SECRET` and `BETTER_AUTH_SEC
 
 Coordinators and admins only (the `(admin)` layout guard, and every form action checks the role again in `src/lib/server/admin-route.ts`). The sidebar shows an "Admin" link to them. Every page follows the Sheet live (`LiveRota` in the admin layout).
 
-| Route               | What it shows                                                                    | Writes (contract action)                                     |
-| ------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `/admin`            | Open slots for the next 8 weeks by Sunday, who has signed in lately              |                                                              |
-| `/admin/schedule`   | Grid of Sundays by jobs (week cards below 1280px), standby, learning, away, note | `setSlot`, `setStandby`, `setLearning`, `setNote`, `setAway` |
-| `/admin/roster`     | Everyone on the Roster with email and wishes (no phone numbers)                  |                                                              |
-| `/admin/training`   | Training matrix                                                                  | `setTraining`                                                |
-| `/admin/checklists` | Checklists tab by service and job                                                |                                                              |
-| `/admin/setup`      | Service times, swap date, coordinators, special services                         |                                                              |
-| `/admin/draft`      | Draft Rota tab, read-only                                                        |                                                              |
-| `/admin/logs`       | Problem, Join, Swap and Change logs, last 50 each                                |                                                              |
+| Route               | What it shows                                                                      | Writes (contract action)                                     |
+| ------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `/admin`            | Gaps in the next 8 weeks with who could fill each (`admin-fill.ts`), who signed in |                                                              |
+| `/admin/schedule`   | Sticky grid of jobs, standby, learning, away, note; week cards below 1280px        | `setSlot`, `setStandby`, `setLearning`, `setNote`, `setAway` |
+| `/admin/roster`     | Roster table with filter and search, email and wishes (no phone numbers)           |                                                              |
+| `/admin/training`   | Training matrix                                                                    | `setTraining`                                                |
+| `/admin/checklists` | Checklists tab by service and job                                                  |                                                              |
+| `/admin/setup`      | Service times, swap date, coordinators, special services                           |                                                              |
+| `/admin/draft`      | Draft Rota tab, read-only                                                          |                                                              |
+| `/admin/logs`       | Problem, Join, Swap and Change logs, last 50 each                                  |                                                              |
 
-Editing: a cell shows a Save button once changed, so the keyboard never writes by accident. Each write sends `by` (the coordinator's rota name) and `expected` (what they saw when they started) through `callAction`, then asks the realtime room for a fresh pull (`requestPull`); the cell keeps showing the saved value until the copy catches up (a real snapshot takes 10 to 20 s). A live update never wipes a cell being edited (`src/lib/admin-cells.svelte.ts`); if the Sheet refuses (`stale`), the cell keeps the coordinator's choice, says what the Sheet has now, and offers "Save mine again" or "Use theirs". Code: `src/lib/server/admin-data.ts` (loads), `admin-actions.ts` (actions), tests in `admin.spec.ts`.
+Editing: a cell shows a Save button once changed, so the keyboard never writes by accident; Enter saves a changed cell, Esc puts it back, and the page header counts picks not saved yet. Each write sends `by` (the coordinator's rota name) and `expected` (what they saw when they started) through `callAction`, then asks the realtime room for a fresh pull (`requestPull`); the cell keeps showing the saved value until the copy catches up (a real snapshot takes 10 to 20 s). A live update never wipes a cell being edited (`src/lib/admin-cells.svelte.ts`); if the Sheet refuses (`stale`), the cell keeps the coordinator's choice, says what the Sheet has now, and offers "Save mine again" or "Use theirs". Code: `src/lib/server/admin-data.ts` (loads), `admin-fill.ts` (who could fill a gap: on rota, trained, free that Sunday, happy with the service; standby first, backups last, lightest load first), `admin-actions.ts` (actions), tests in `admin.spec.ts` and `admin-fill.spec.ts`. Each page starts with `AdminHeader` (title, live badge, sub-nav).
 
 Local sign-in as a coordinator (fixture mode, no bypass): put `ADMIN_EMAILS=sam@example.com`, `NOTIFY_SECRET=local-dev-notify` and any `BETTER_AUTH_SECRET` in `.dev.vars`, run `npx wrangler d1 migrations apply crestview-media-hub --local` and `npm run dev`, load the fixture with `curl -X POST -H "authorization: Bearer local-dev-notify" -H "content-type: application/json" http://localhost:5173/api/pull`, then sign in at `/sign-in` with `sam@example.com` and open the link the dev server prints. Saving shows "No rota Sheet is connected" in fixture mode, which exercises the refusal path. Move `.dev.vars` aside before `npm run gen` or `types:check`.
-
-> > > > > > > origin/main
 
 ## Design rules
 
