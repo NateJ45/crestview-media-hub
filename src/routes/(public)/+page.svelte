@@ -51,7 +51,7 @@
 			<div class="actions">
 				{#if live && livestreamUrl}
 					<a href={livestreamUrl} class="tap btn primary">
-						<Icon name="play" size={20} />Watch at {live.time}
+						<Icon name="play" size={20} />Watch live
 					</a>
 				{/if}
 				<a

@@ -62,7 +62,7 @@ export const sundaySteps: SundayStep[] = [
 		title: 'On air',
 		icon: 'live',
 		badge: 'stream',
-		text: 'The Traditional service goes out to everyone at home. Afterwards the team works down the checklist and shuts everything off.',
+		text: 'The Traditional service goes out to everyone at home on the church live stream (the 9:00 Contemporary streams too). Afterwards the team works down the checklist and shuts everything off.',
 		tags: ['stream', 'cam']
 	}
 ];

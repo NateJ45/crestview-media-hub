@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { jobs, navItems, news, streamedService, sundayCalendar, thisSunday, verse } from './hub';
+import {
+	jobs,
+	liveEmbedUrl,
+	livestreamUrl,
+	navItems,
+	news,
+	streamedService,
+	sundayCalendar,
+	thisSunday,
+	verse
+} from './hub';
 
 describe('hub content', () => {
 	it('lists the four jobs once each', () => {
@@ -37,6 +47,11 @@ describe('hub content', () => {
 	it('quotes the verse with its translation and copyright notice', () => {
 		expect(verse.reference).toMatch(/NRSV|NIV/);
 		expect(verse.notice).toMatch(/Used by permission/);
+	});
+
+	it('sends the Watch button to the watch page, with a Subsplash player only from a real embed', () => {
+		expect(livestreamUrl).toBe('/watch');
+		expect(liveEmbedUrl === null || liveEmbedUrl.startsWith('https://subsplash.com/')).toBe(true);
 	});
 
 	it('keeps nav labels short enough for a four-column phone bar', () => {
