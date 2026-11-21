@@ -1,11 +1,24 @@
 <script lang="ts">
-	// My Sundays (canvas artboard "My Sundays"): get ready for the next one, its details,
-	// then everything coming up. The one animation moment is the progress bar filling.
+	// My Sundays (Dashboard template): greeting, then the next Sunday and getting ready for
+	// it in the main column, and everything coming up plus help at the side.
 	import { onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { PROBLEM_FORM_URL, dateTile, jobWords, longDate, withAmPm } from '#lib/team.js';
+	import {
+		Badge,
+		Button,
+		Card,
+		EmptyState,
+		ListRow,
+		PageHeader,
+		ProgressBar
+	} from '#lib/components/ui/index.js';
+	import { vtName } from '#lib/motion.js';
+	import { PROBLEM_FORM_URL, longDate, withAmPm } from '#lib/team.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 	import CantMakeItSheet from './CantMakeItSheet.svelte';
+	import DateTile from './DateTile.svelte';
+	import StepMark from './StepMark.svelte';
+	import { readySteps } from '#lib/team-ready.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -13,6 +26,7 @@
 	const next = $derived(s.next);
 
 	let hello = $state('Hello');
+	let today = $state('');
 	let calDone = $state(false);
 	let sheetFor = $state<SundayCard | null>(null);
 
@@ -34,45 +48,27 @@
 	}
 
 	onMount(() => {
-		const h = new Date().getHours();
+		const now = new Date();
+		const h = now.getHours();
 		hello = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+		today = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 	});
 	$effect(() => {
 		calDone = next ? readCal(next.id) : false;
 	});
 
-	function timeLine(j: SundayCard['jobs'][number]) {
-		if (!j.time) return 'See the note above';
-		return `${withAmPm(j.time)}${j.arrive ? `, arrive ${j.arrive}` : ''}`;
-	}
-
-	const steps = $derived.by(() => {
-		if (!next) return [];
-		const r = s.ready;
-		const total = r?.checklistSteps ?? 0;
-		const ticked = r?.checklistDone ?? 0;
-		const roles = [...new Set(next.jobs.map((j) => j.role))].join(' and ');
-		return [
-			{ title: "You're on the rota", sub: jobWords(next.jobs), done: true },
-			{
-				title: 'Know your time',
-				sub: next.jobs
-					.map((j) =>
-						`${j.service} ${j.time ?? ''}${j.arrive ? `, arrive ${j.arrive}` : ''}`.trim()
-					)
-					.join('; '),
-				done: true
-			},
-			{ title: 'Add it to your calendar', sub: 'So your phone reminds you', done: calDone },
-			{
-				title: 'Look over your checklist',
-				sub: total ? `${ticked} of ${total} steps for ${roles}` : `No checklist for ${roles} yet`,
-				done: total > 0 && ticked >= total
-			}
-		];
-	});
+	const steps = $derived(next ? readySteps(next, s.ready, calDone) : []);
 	const count = $derived(steps.filter((x) => x.done).length);
 	const nextStep = $derived(steps.find((x) => !x.done));
+	const checklistHref = $derived(next ? `/my/checklist?id=${encodeURIComponent(next.id)}` : '');
+
+	const lede = $derived(
+		!next
+			? 'Your Sundays, your checklist and swaps, all in one place.'
+			: nextStep
+				? `${count} of ${steps.length} things done for ${longDate(next.date)}. Next: ${nextStep.title.toLowerCase()}.`
+				: `You're ready for ${longDate(next.date)}. Thank you.`
+	);
 
 	function open(card: SundayCard, e: MouseEvent) {
 		if (e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -91,220 +87,193 @@
 		return 'On the rota';
 	}
 	function rowSub(c: SundayCard) {
-		if (c.special && c.note) return `${dateTile(c.date).weekday}, ${c.note}`;
+		const day = longDate(c.date);
+		if (c.special && c.note) return `${day}, ${c.note}`;
 		const j = c.jobs[0];
-		if (j) return `${j.service}${j.time ? `, ${withAmPm(j.time)}` : ''}`;
-		if (c.away) return "You told us you're away";
-		if (c.standby) return 'Ready to step in if someone is ill';
-		return 'Alongside the team';
+		if (j) return `${day}, ${j.service}${j.time ? ` ${withAmPm(j.time)}` : ''}`;
+		if (c.away) return `${day}, you told us you're away`;
+		if (c.standby) return `${day}, ready to step in`;
+		return `${day}, alongside the team`;
 	}
 </script>
 
 <svelte:head><title>My Sundays · Crestview Media Team</title></svelte:head>
 
-<section class="t-band">
-	<div class="t-band-in">
-		<h1>{hello}, {data.rota}</h1>
-		{#if next && nextStep}
-			<p>
-				Next step
-				<a
-					href={nextStep.title.startsWith('Look')
-						? `/my/checklist?id=${encodeURIComponent(next.id)}`
-						: '#ready-h'}
-				>
-					{nextStep.title} ›
-				</a>
-			</p>
-		{:else if next}
-			<p>You're ready for {longDate(next.date)}.</p>
-		{:else}
-			<p>Your Sundays, your checklist and swaps, all in one place.</p>
-		{/if}
-	</div>
-</section>
-
 <div class="page-wrap">
-	<div class="t-grid my-grid">
-		<div class="t-col">
-			{#if next}
-				<section class="t-card" aria-labelledby="ready-h">
-					<div class="ready-top">
-						<div class="ready-row">
-							<h2 id="ready-h">Get ready for Sunday</h2>
-							<span class="t-quiet strong">{count} of {steps.length} done</span>
-						</div>
-						<div
-							class="bar"
-							role="progressbar"
-							aria-label="Ready for Sunday"
-							aria-valuemin="0"
-							aria-valuemax={steps.length}
-							aria-valuenow={count}
-						>
-							<div class="fill" style="transform: scaleX({count / steps.length})"></div>
-						</div>
-					</div>
-					<ol class="t-list">
-						{#each steps as step, i (step.title)}
-							<li>
-								{#if step.done}
-									<span class="num done" aria-hidden="true">
-										<svg
-											width="20"
-											height="20"
-											viewBox="0 0 24 24"
-											fill="none"
-											stroke="currentColor"
-											stroke-width="2.6"
-											stroke-linecap="round"
-											stroke-linejoin="round"
-										>
-											<path d="M6.5 12.5l3.5 3.5L17.5 8.5" />
-										</svg>
-									</span>
-								{:else}
-									<span class="num" aria-hidden="true">{i + 1}</span>
-								{/if}
-								<span class="t-grow">
-									<span class="t-title" class:soft={step.done}>{step.title}</span>
-									<span class="t-quiet">{step.sub}</span>
-									<span class="visually-hidden">{step.done ? 'Done' : 'To do'}</span>
-								</span>
-								{#if i === 2 && !step.done}
-									<a
-										class="tap btn-small"
-										href="/my/calendar.ics?id={encodeURIComponent(next.id)}"
-										download
-										onclick={markCal}
-									>
-										Add
-									</a>
-								{:else if i === 3}
-									<a
-										class="tap btn-small sec"
-										href="/my/checklist?id={encodeURIComponent(next.id)}"
-									>
-										Open
-									</a>
-								{:else}
-									<span class="t-quiet" aria-hidden="true">Done</span>
-								{/if}
-							</li>
-						{/each}
-					</ol>
-				</section>
+	<PageHeader title="{hello}, {data.rota}" {lede}>
+		{#snippet meta()}
+			{#if today}<Badge>{today}</Badge>{/if}
+			{#if next}<Badge tone="info" dot>Next Sunday {next.when.toLowerCase()}</Badge>{/if}
+		{/snippet}
+	</PageHeader>
 
-				<section class="t-card" aria-labelledby="next-h">
-					<div class="t-head">
-						<h2 id="next-h">Your next Sunday</h2>
-						<span class="t-pill">{next.when}</span>
-					</div>
-					<div class="t-body">
-						<div>
-							<p class="t-big">{longDate(next.date)}</p>
-							{#if next.note}<p class="t-sub">{next.note}</p>{/if}
+	<div class="grid-main">
+		<div class="stack">
+			{#if next}
+				<Card tone="sky" pad="lg" label="Your next Sunday">
+					<div class="next">
+						<div class="next-top" style:view-transition-name={vtName('sunday', next.date)}>
+							<DateTile date={next.date} size="lg" />
+							<div class="next-when">
+								<h2 class="next-h">Your next Sunday</h2>
+								<p class="next-date">{longDate(next.date)}</p>
+								{#if next.note}<p class="quiet">{next.note}</p>{/if}
+							</div>
 						</div>
-						{#each next.jobs as j (j.slot)}
-							<dl class="t-rows">
-								<div>
-									<dt>Service</dt>
-									<dd>{j.service}</dd>
-								</div>
-								<div>
-									<dt>Time</dt>
-									<dd>{timeLine(j)}</dd>
-								</div>
-								<div>
-									<dt>Where</dt>
-									<dd>{j.room}</dd>
-								</div>
-								<div>
-									<dt>Your job</dt>
-									<dd><span class="chip tone-{j.tone}">{j.role}</span></dd>
-								</div>
-							</dl>
-						{/each}
+
+						<ul class="jobs">
+							{#each next.jobs as j (j.slot)}
+								<li class="job tone-{j.tone}">
+									<div class="job-head">
+										<Badge tone={j.tone}>{j.role}</Badge>
+										<Badge tone={j.service === 'Contemporary' ? 'svcC' : 'svcT'}>{j.service}</Badge>
+									</div>
+									<dl class="facts">
+										<div>
+											<dt><Icon name="clock" size={20} /> Time</dt>
+											<dd>
+												{#if j.time}
+													{withAmPm(j.time)}{#if j.arrive}<span class="quiet">
+															, arrive {j.arrive}
+														</span>{/if}
+												{:else}
+													See the note above
+												{/if}
+											</dd>
+										</div>
+										<div>
+											<dt><Icon name="route" size={20} /> Where</dt>
+											<dd>{j.room}</dd>
+										</div>
+									</dl>
+								</li>
+							{/each}
+						</ul>
 						{#if next.learning}
-							<p class="t-quiet">Someone is learning alongside you this week.</p>
+							<p class="quiet">Someone is learning alongside you this week.</p>
 						{/if}
-						<a
-							class="tap btn-sec"
-							href="/my/cant-make-it?id={encodeURIComponent(next.id)}"
-							onclick={(e) => open(next, e)}
-						>
-							I can't make it
-						</a>
+
+						<div class="next-actions">
+							<Button variant="secondary" href="/my/this-sunday" iconEnd="arrow-right">
+								Who's on with me
+							</Button>
+							<Button
+								variant="quiet"
+								href="/my/cant-make-it?id={encodeURIComponent(next.id)}"
+								onclick={(e: MouseEvent) => open(next, e)}
+							>
+								I can't make it
+							</Button>
+						</div>
 					</div>
-				</section>
+				</Card>
+
+				<Card pad="flush" label="Get ready for Sunday">
+					<div class="ready-head">
+						<h2 class="card-h">Get ready for Sunday</h2>
+						<ProgressBar value={count} max={steps.length} label="Ready for Sunday" />
+					</div>
+					<ul class="ui-list">
+						{#each steps as step, i (step.key)}
+							<ListRow title={step.title} meta={step.sub}>
+								{#snippet leading()}<StepMark done={step.done} n={i + 1} />{/snippet}
+								{#snippet trailing()}
+									<span class="visually-hidden">{step.done ? 'Done' : 'To do'}</span>
+									{#if step.key === 'calendar' && !step.done}
+										<Button
+											variant={nextStep?.key === 'calendar' ? 'primary' : 'secondary'}
+											href="/my/calendar.ics?id={encodeURIComponent(next.id)}"
+											download
+											icon="calendar"
+											onclick={markCal}
+										>
+											Add
+										</Button>
+									{:else if step.key === 'checklist'}
+										<Button
+											variant={nextStep?.key === 'checklist' ? 'primary' : 'secondary'}
+											href={checklistHref}
+										>
+											Open
+										</Button>
+									{:else}
+										<span class="done-word" aria-hidden="true">Done</span>
+									{/if}
+								{/snippet}
+							</ListRow>
+						{/each}
+					</ul>
+				</Card>
 			{:else}
-				<section class="t-card" aria-labelledby="none-h">
-					<div class="t-head"><h2 id="none-h">Your next Sunday</h2></div>
-					<p class="t-empty">
-						You're not on a job in the coming weeks. When the coordinators put you on the rota, it
-						shows here straight away.
-					</p>
-				</section>
+				<Card pad="lg" label="Your next Sunday">
+					<EmptyState title="No Sundays for you just yet" icon="calendar">
+						When the coordinators put you on the rota, it shows here straight away.
+						{#snippet action()}
+							<Button variant="secondary" href="/my/this-sunday">See who's on this Sunday</Button>
+						{/snippet}
+					</EmptyState>
+				</Card>
 			{/if}
 		</div>
 
-		<div class="t-col">
-			<section class="t-card" aria-labelledby="dates-h">
-				<div class="t-head">
-					<h2 id="dates-h">Coming up</h2>
+		<div class="stack">
+			<Card pad="flush" label="Coming up">
+				<div class="side-head">
+					<h2 class="card-h">Coming up</h2>
 					<a href="/my/details#away" class="head-link">Away dates</a>
 				</div>
 				{#if s.upcoming.length}
-					<ul class="t-list">
+					<ul class="ui-list">
 						{#each s.upcoming as c (c.id)}
-							{@const t = dateTile(c.date)}
-							<li>
-								<span
-									class="tile tone-{c.away ? 'none' : (c.jobs[0]?.tone ?? 'none')}"
-									aria-hidden="true"
-								>
-									<span class="tile-m">{t.month}</span><span class="tile-d">{t.day}</span>
-								</span>
-								<span class="t-grow">
-									<span class="visually-hidden">{longDate(c.date)}:</span>
-									<span class="t-title">{rowTitle(c)}</span>
-									<span class="t-quiet">{rowSub(c)}</span>
-								</span>
-								{#if c.jobs.length && !c.away}
-									<a
-										class="tap btn-small sec"
-										href="/my/cant-make-it?id={encodeURIComponent(c.id)}"
-										onclick={(e) => open(c, e)}
-										aria-label="I can't make it on {longDate(c.date)}"
-									>
-										Can't go
-									</a>
-								{/if}
-							</li>
+							<ListRow title={rowTitle(c)} meta={rowSub(c)} current={c.id === next?.id}>
+								{#snippet leading()}
+									<DateTile date={c.date} tone={c.away ? 'none' : (c.jobs[0]?.tone ?? 'none')} />
+								{/snippet}
+								{#snippet trailing()}
+									{#if c.jobs.length && !c.away}
+										<Button
+											variant="quiet"
+											href="/my/cant-make-it?id={encodeURIComponent(c.id)}"
+											onclick={(e: MouseEvent) => open(c, e)}
+											aria-label="I can't make it on {longDate(c.date)}"
+										>
+											Can't go
+										</Button>
+									{:else if c.away}
+										<Badge tone="warn">Away</Badge>
+									{/if}
+								{/snippet}
+							</ListRow>
 						{/each}
 					</ul>
 				{:else}
-					<p class="t-empty">Nothing else on the rota for you yet.</p>
+					<p class="side-empty">Nothing else on the rota for you yet.</p>
 				{/if}
-			</section>
+			</Card>
 
-			<section class="t-card" aria-labelledby="help-h">
-				<div class="t-head"><h2 id="help-h">Need something?</h2></div>
-				<div class="help">
-					<a class="tap help-link" href={PROBLEM_FORM_URL} target="_blank" rel="noopener">
-						Report a problem from Sunday<Icon name="chevron" size={20} />
-					</a>
-					<a class="tap help-link" href="/my/details#away">
-						Tell us days you'll be away<Icon name="chevron" size={20} />
-					</a>
+			<Card pad="flush" label="Need something?">
+				<div class="side-head"><h2 class="card-h">Need something?</h2></div>
+				<ul class="ui-list">
+					<ListRow
+						title="Report a problem from Sunday"
+						meta="A short form, opens in a new tab"
+						href={PROBLEM_FORM_URL}
+					/>
+					<ListRow
+						title="Tell us days you'll be away"
+						meta="So nobody puts you on"
+						href="/my/details#away"
+					/>
 					{#if data.role !== 'volunteer'}
-						<a class="tap help-link" href="/admin">
-							Open the coordinator area<Icon name="chevron" size={20} />
-						</a>
+						<ListRow
+							title="Open the coordinator area"
+							meta="Schedule, roster and setup"
+							href="/admin"
+						/>
 					{/if}
-					<p class="t-quiet ask">Questions? Ask {s.coordinators || 'the coordinators'}.</p>
-				</div>
-			</section>
+				</ul>
+				<p class="ask">Questions? Ask {s.coordinators || 'the coordinators'}.</p>
+			</Card>
 		</div>
 	</div>
 </div>
@@ -312,107 +281,136 @@
 <CantMakeItSheet bind:card={sheetFor} coordinators={s.coordinators} />
 
 <style>
-	.ready-top {
-		padding: 18px 18px 4px;
+	.next {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
+		gap: var(--s-5);
 	}
-	.ready-row {
+	.next-top {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+	}
+	.next-when {
+		min-width: 0;
+	}
+	.next-h {
+		font-size: var(--t-base);
+		font-weight: 600;
+		color: var(--ink2);
+	}
+	.next-date {
+		font-family: var(--serif);
+		font-size: var(--t-xl);
+		font-weight: 600;
+		line-height: 1.15;
+		margin-top: 2px;
+	}
+	.quiet {
+		color: var(--ink2);
+	}
+	.jobs {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-3);
+	}
+	@media (min-width: 640px) {
+		.jobs:has(> li + li) {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	.job {
+		background: var(--sf);
+		border-radius: var(--r-md);
+		box-shadow: inset 0 0 0 1px var(--ln);
+		padding: var(--s-4);
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+		border-left: 5px solid var(--jc, var(--ln2));
+	}
+	.tone-sound {
+		--jc: var(--soundsolid, var(--sound));
+	}
+	.tone-pp {
+		--jc: var(--ppsolid, var(--pp));
+	}
+	.tone-stream {
+		--jc: var(--streamsolid, var(--stream));
+	}
+	.tone-cam {
+		--jc: var(--camsolid, var(--cam));
+	}
+	.job-head {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+	.facts {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+	}
+	.facts > div {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-3);
+		align-items: baseline;
+	}
+	.facts dt {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-width: 6.5rem;
+		color: var(--ink2);
+	}
+	.facts dt :global(svg) {
+		align-self: center;
+	}
+	.facts dd {
+		margin: 0;
+		font-weight: 600;
+	}
+	.next-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+	.ready-head {
+		padding: var(--s-5) var(--s-5) var(--s-4);
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+		border-bottom: 1px solid var(--ln);
+	}
+	.card-h {
+		font-size: var(--t-md);
+		font-weight: 700;
+	}
+	.done-word {
+		color: var(--ok);
+		font-weight: 600;
+	}
+	.side-head {
 		display: flex;
 		align-items: baseline;
 		justify-content: space-between;
-		gap: 12px;
-	}
-	.ready-row h2 {
-		font-size: 19px;
-		font-weight: 700;
-	}
-	.strong {
-		font-weight: 600;
-		white-space: nowrap;
-	}
-	.bar {
-		height: 8px;
-		border-radius: 999px;
-		background: var(--sf2);
-		overflow: hidden;
-	}
-	.fill {
-		height: 8px;
-		border-radius: 999px;
-		background: var(--acc);
-		transform-origin: left;
-		animation: fill 1100ms var(--ease-out) 150ms both;
-		transition: transform 700ms var(--ease-out);
-	}
-	@keyframes fill {
-		from {
-			transform: scaleX(0);
-		}
-	}
-	.num {
-		width: 36px;
-		height: 36px;
-		flex-shrink: 0;
-		border-radius: 999px;
-		box-shadow: inset 0 0 0 2px var(--ln2);
-		color: var(--ink3);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-size: 16px;
-		font-weight: 700;
-	}
-	.num.done {
-		box-shadow: none;
-		background: var(--okbg);
-		color: var(--ok);
-	}
-	.soft {
-		color: var(--ink2);
+		gap: var(--s-3);
+		padding: var(--s-5) var(--s-5) var(--s-2);
 	}
 	.head-link {
-		font-size: 16px;
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
 		font-weight: 600;
-		min-height: 44px;
-		display: flex;
-		align-items: center;
+		color: var(--acc);
 	}
-	.help {
-		padding: 0 18px;
-		display: flex;
-		flex-direction: column;
-	}
-	.help-link {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		min-height: 56px;
-		padding: 8px 0;
-		border-bottom: 1px solid var(--ln);
-		font-size: 18px;
-		font-weight: 500;
-		color: var(--ink);
-		text-decoration: none;
-	}
-	.help-link :global(svg) {
-		color: var(--ink3);
-		flex-shrink: 0;
-	}
+	.side-empty,
 	.ask {
-		padding: 14px 0 16px;
-		line-height: 1.45;
-	}
-	/* 1024 to 1439px: the 3:2 grid left "Coming up" too narrow, so every "Can't go" button
-	   dropped under its text. Equal columns keep date, text and button on one line. */
-	@media (min-width: 1024px) and (max-width: 1439px) {
-		.my-grid {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-		.my-grid .t-grow {
-			min-width: 7rem;
-		}
+		padding: var(--s-4) var(--s-5) var(--s-5);
+		color: var(--ink2);
 	}
 </style>
