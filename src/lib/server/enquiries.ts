@@ -1,0 +1,186 @@
+// "Try a Sunday" enquiries: the public sign-up form writes them, /admin reads them.
+// App-owned D1 table (migrations/0004_enquiries.sql). Nothing here emails anyone and
+// nothing goes to the Sheet.
+
+export const ENQUIRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam'] as const;
+export type EnquiryJob = (typeof ENQUIRY_JOBS)[number];
+export const ENQUIRY_STATUSES = ['new', 'contacted', 'closed'] as const;
+export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number];
+
+/** What the form and /admin call each choice. */
+export const ENQUIRY_JOB_WORDS: Record<EnquiryJob, string> = {
+	any: 'Not sure yet',
+	sound: 'Sound',
+	pp: 'ProPresenter',
+	stream: 'Stream',
+	cam: 'Camera'
+};
+
+export interface Enquiry {
+	id: number;
+	createdAt: string;
+	name: string;
+	contact: string;
+	job: EnquiryJob;
+	status: EnquiryStatus;
+	handledBy: string | null;
+	handledAt: string | null;
+}
+
+export interface EnquiryInput {
+	name: string;
+	contact: string;
+	job: string;
+}
+
+export type EnquiryErrors = Partial<Record<'name' | 'contact' | 'job', string>>;
+
+/** One sender may post this many times an hour; the whole form this many times a day. */
+export const PER_SENDER_PER_HOUR = 3;
+export const PER_DAY = 40;
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** Is `contact` an email address or a phone number (seven or more digits)? */
+export function contactKind(contact: string): 'email' | 'phone' | null {
+	const c = contact.trim();
+	if (EMAIL.test(c)) return 'email';
+	if (/^[\d\s().+-]+$/.test(c) && c.replace(/\D/g, '').length >= 7) return 'phone';
+	return null;
+}
+
+/** Trim and check the three fields. Errors are in the words the form shows. */
+export function validateEnquiry(
+	input: EnquiryInput
+):
+	| { ok: true; value: { name: string; contact: string; job: EnquiryJob } }
+	| { ok: false; errors: EnquiryErrors } {
+	const name = input.name.replace(/\s+/g, ' ').trim();
+	const contact = input.contact.trim();
+	const errors: EnquiryErrors = {};
+	if (name.length < 2) errors.name = 'Please tell us your name.';
+	else if (name.length > 80) errors.name = 'That name is too long. A first name is fine.';
+	if (!contact) errors.contact = 'Please add an email address or a phone number.';
+	else if (contact.length > 120 || !contactKind(contact))
+		errors.contact = 'That does not look like an email address or a phone number.';
+	const job = (ENQUIRY_JOBS as readonly string[]).includes(input.job)
+		? (input.job as EnquiryJob)
+		: null;
+	if (!job) errors.job = 'Please pick a job, or "Not sure yet".';
+	if (Object.keys(errors).length || !job) return { ok: false, errors };
+	return { ok: true, value: { name, contact, job } };
+}
+
+/** A salted hash of the sender's address: enough to rate limit, not enough to identify. */
+export async function hashSender(ip: string, salt: string): Promise<string> {
+	const bytes = await crypto.subtle.digest(
+		'SHA-256',
+		new TextEncoder().encode(`enquiry:${salt}:${ip}`)
+	);
+	return [...new Uint8Array(bytes).slice(0, 12)]
+		.map((b) => b.toString(16).padStart(2, '0'))
+		.join('');
+}
+
+export type AddResult = 'saved' | 'duplicate' | 'limited';
+
+/**
+ * Save an enquiry. The same contact asking again within a day is not stored twice
+ * ('duplicate': the form still says thank you). Over the limits nothing is stored ('limited').
+ */
+export async function addEnquiry(
+	db: D1Database,
+	value: { name: string; contact: string; job: EnquiryJob },
+	ipHash: string,
+	now = new Date()
+): Promise<AddResult> {
+	const hourAgo = new Date(now.getTime() - 3_600_000).toISOString();
+	const dayAgo = new Date(now.getTime() - 86_400_000).toISOString();
+	const counts = await db
+		.prepare(
+			`SELECT
+				(SELECT COUNT(*) FROM enquiries WHERE ip_hash = ?1 AND created_at > ?2) AS sender,
+				(SELECT COUNT(*) FROM enquiries WHERE created_at > ?3) AS day,
+				(SELECT COUNT(*) FROM enquiries WHERE lower(contact) = lower(?4) AND created_at > ?3) AS same`
+		)
+		.bind(ipHash, hourAgo, dayAgo, value.contact)
+		.first<{ sender: number; day: number; same: number }>();
+	if (counts && counts.same > 0) return 'duplicate';
+	if (counts && (counts.sender >= PER_SENDER_PER_HOUR || counts.day >= PER_DAY)) return 'limited';
+	await db
+		.prepare(
+			`INSERT INTO enquiries (created_at, name, contact, job, ip_hash) VALUES (?, ?, ?, ?, ?)`
+		)
+		.bind(now.toISOString(), value.name, value.contact, value.job, ipHash)
+		.run();
+	return 'saved';
+}
+
+interface Row {
+	id: number;
+	created_at: string;
+	name: string;
+	contact: string;
+	job: string;
+	status: string;
+	handled_by: string | null;
+	handled_at: string | null;
+}
+
+const toEnquiry = (r: Row): Enquiry => ({
+	id: r.id,
+	createdAt: r.created_at,
+	name: r.name,
+	contact: r.contact,
+	job: r.job as EnquiryJob,
+	status: r.status as EnquiryStatus,
+	handledBy: r.handled_by,
+	handledAt: r.handled_at
+});
+
+/** Newest first. For coordinator pages only: these are real people's contact details. */
+export async function listEnquiries(
+	db: D1Database,
+	opts: { status?: EnquiryStatus; limit?: number } = {}
+): Promise<Enquiry[]> {
+	const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
+	const cols = `id, created_at, name, contact, job, status, handled_by, handled_at`;
+	const stmt = opts.status
+		? db
+				.prepare(
+					`SELECT ${cols} FROM enquiries WHERE status = ? ORDER BY created_at DESC, id DESC LIMIT ?`
+				)
+				.bind(opts.status, limit)
+		: db
+				.prepare(`SELECT ${cols} FROM enquiries ORDER BY created_at DESC, id DESC LIMIT ?`)
+				.bind(limit);
+	const { results } = await stmt.all<Row>();
+	return results.map(toEnquiry);
+}
+
+export async function countNewEnquiries(db: D1Database): Promise<number> {
+	const row = await db
+		.prepare(`SELECT COUNT(*) AS n FROM enquiries WHERE status = 'new'`)
+		.first<{ n: number }>();
+	return row?.n ?? 0;
+}
+
+/** Mark an enquiry new, contacted or closed. `who` is the coordinator's rota name. */
+export async function setEnquiryStatus(
+	db: D1Database,
+	id: number,
+	status: EnquiryStatus,
+	who: string,
+	now = new Date()
+): Promise<boolean> {
+	if (!(ENQUIRY_STATUSES as readonly string[]).includes(status)) return false;
+	const handled = status === 'new' ? null : who;
+	const at = status === 'new' ? null : now.toISOString();
+	const found = await db.prepare(`SELECT id FROM enquiries WHERE id = ?`).bind(id).first();
+	if (!found) return false;
+	await db
+		.prepare(`UPDATE enquiries SET status = ?, handled_by = ?, handled_at = ? WHERE id = ?`)
+		.bind(status, handled, at, id)
+		.run();
+	return true;
+}
