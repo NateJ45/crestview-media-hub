@@ -109,7 +109,7 @@
 		.tabs {
 			grid-area: tabs;
 		}
-		.stage {
+		.main .stage {
 			grid-area: stage;
 			position: sticky;
 			top: 24px;
