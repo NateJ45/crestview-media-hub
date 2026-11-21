@@ -1,232 +1,358 @@
-/* Shared pieces for the coordinator pages (imported once by the (admin) layout). */
-.adm-grid {
-	display: grid;
-	gap: 20px;
-	align-items: start;
+/* Shared pieces for the coordinator pages (imported once by the (admin) layout).
+   Surfaces, headers, buttons and badges come from #lib/components/ui; this file holds the
+   editor controls (EditCell), the dense tables and the few admin-only helpers. */
+
+/* The sub-nav marker glides like the sidebar marker. */
+::view-transition-group(admin-tab) {
+	animation-duration: var(--dur-3);
+	animation-timing-function: var(--ease-spring);
 }
-@media (min-width: 1024px) {
-	.adm-grid {
-		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-		gap: 28px;
-	}
-	.adm-grid.three {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-	}
-	.adm-grid.two {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-}
-.adm-stats {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 12px;
-	margin-bottom: 20px;
-}
-@media (min-width: 1024px) {
-	.adm-stats {
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 20px;
-		margin-bottom: 28px;
-	}
-}
-.adm-stat {
-	background: var(--sf);
-	border-radius: 16px;
-	box-shadow: var(--shadow);
-	padding: 16px 18px;
+
+.adm-page {
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
 	min-width: 0;
 }
-.adm-stat strong {
-	font-size: 32px;
-	line-height: 1.2;
-	color: var(--acc);
-}
-.adm-stat span {
+.adm-meta {
 	color: var(--ink3);
-	font-size: 16px;
+	font-size: var(--t-sm);
+	font-variant-numeric: tabular-nums;
 }
-.adm-card {
-	background: var(--sf);
-	border-radius: 18px;
-	box-shadow: var(--shadow);
-	padding: 20px 18px;
-	display: flex;
-	flex-direction: column;
-	gap: 14px;
-	min-width: 0;
-}
-@media (min-width: 1024px) {
-	.adm-card {
-		padding: 26px 28px;
-	}
-}
-.adm-card h2 {
-	font-family: var(--serif);
-	font-size: 22px;
-	line-height: 1.3;
-}
-.adm-card h3 {
-	font-size: 18px;
+.adm-live {
+	display: inline-flex;
 }
 .adm-muted {
 	color: var(--ink3);
 }
-.adm-list {
-	list-style: none;
-	margin: 0;
-	padding: 0;
+.adm-gap {
 	display: flex;
 	flex-direction: column;
-}
-.adm-list > li {
-	padding: 12px 0;
-	border-top: 1px solid var(--ln);
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px 14px;
-	align-items: baseline;
-	justify-content: space-between;
+	gap: var(--s-6);
 	min-width: 0;
-}
-.adm-list > li:first-child {
-	border-top: 0;
-}
-/* Job label with its colour (colour never alone). */
-.job {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	padding: 3px 10px;
-	border-radius: 999px;
-	font-size: 16px;
-	font-weight: 600;
-	white-space: nowrap;
-}
-.job.sound {
-	background: var(--soundbg);
-	color: var(--sound);
-}
-.job.pp {
-	background: var(--ppbg);
-	color: var(--pp);
-}
-.job.stream {
-	background: var(--streambg);
-	color: var(--stream);
-}
-.job.cam {
-	background: var(--cambg);
-	color: var(--cam);
-}
-.svc {
-	font-size: 15px;
-	font-weight: 700;
-}
-.svc.trad {
-	color: var(--svcT);
-}
-.svc.cont {
-	color: var(--svcC);
 }
 .adm-tags {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
+	gap: var(--s-2);
+	list-style: none;
+	margin: 0;
+	padding: 0;
 }
-/* Wide tables scroll inside their card, never the page. */
+
+/* Toolbars: filters as a row of toggle buttons, a search box, a count. */
+.adm-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--s-3);
+	margin-bottom: var(--s-4);
+}
+.adm-toggle {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: var(--s-1);
+	padding: var(--s-1);
+	background: var(--sf2);
+	border: 1px solid var(--ln);
+	border-radius: calc(var(--r-md) + var(--s-1));
+}
+@media (max-width: 639px) {
+	.adm-toggle {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+		width: 100%;
+	}
+	.adm-toggle button {
+		padding: 0 var(--s-2);
+		line-height: 1.2;
+	}
+}
+.adm-toggle button {
+	min-height: 44px;
+	padding: 0 var(--s-4);
+	border: 0;
+	border-radius: var(--r-md);
+	background: transparent;
+	color: var(--ink2);
+	font: inherit;
+	font-size: var(--t-sm);
+	font-weight: 600;
+	cursor: pointer;
+	font-variant-numeric: tabular-nums;
+	transition:
+		background-color var(--dur-1) var(--press),
+		color var(--dur-1) var(--press),
+		transform var(--dur-1) var(--press);
+}
+.adm-toggle button[aria-pressed='true'] {
+	background: var(--sf);
+	color: var(--acc);
+	font-weight: 700;
+	box-shadow: var(--e-1);
+}
+@media (hover: hover) {
+	.adm-toggle button:hover:not([aria-pressed='true']) {
+		color: var(--ink);
+		background: color-mix(in srgb, var(--sf) 60%, transparent);
+	}
+}
+.adm-toggle button:active {
+	transform: scale(0.97);
+}
+.adm-toggle button:focus-visible {
+	outline: 3px solid var(--acc);
+	outline-offset: 2px;
+}
+.adm-search {
+	flex: 1 1 16rem;
+	max-width: 26rem;
+	min-height: 48px;
+	font-size: var(--t-base);
+}
+.adm-count {
+	color: var(--ink3);
+	font-size: var(--t-sm);
+	font-variant-numeric: tabular-nums;
+}
+
+/* Dense data tables. They scroll inside their own box, never the page, with the header
+   row and the first column sticky so you always know which Sunday and which job. */
 .adm-scroll {
-	overflow-x: auto;
+	overflow: auto;
 	max-width: 100%;
+	border-radius: var(--r-lg);
+	overscroll-behavior-x: contain;
+}
+.adm-scroll:focus-visible {
+	outline: 3px solid var(--acc);
+	outline-offset: 2px;
 }
 .adm-table {
 	width: 100%;
-	border-collapse: collapse;
-	font-size: 17px;
+	border-collapse: separate;
+	border-spacing: 0;
+	font-size: var(--t-base);
+	font-variant-numeric: tabular-nums;
 }
 .adm-table th,
 .adm-table td {
 	text-align: left;
 	vertical-align: top;
-	padding: 10px 12px;
+	padding: var(--s-3);
 	border-top: 1px solid var(--ln);
+	background: var(--sf);
 }
 .adm-table thead th {
+	position: sticky;
+	top: 0;
+	z-index: 2;
 	border-top: 0;
-	font-size: 15px;
-	color: var(--ink3);
+	border-bottom: 1px solid var(--ln2);
+	background: var(--sf2);
+	font-size: var(--t-sm);
+	color: var(--ink2);
 	font-weight: 700;
 	white-space: nowrap;
+	vertical-align: bottom;
 }
+.adm-table tbody tr:first-child > * {
+	border-top: 0;
+}
+.adm-table .pin {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+	box-shadow: inset -1px 0 0 var(--ln);
+}
+.adm-table thead .pin {
+	z-index: 3;
+}
+@media (hover: hover) {
+	.adm-table tbody tr:hover > td,
+	.adm-table tbody tr:hover > th {
+		background: color-mix(in srgb, var(--sf2) 55%, var(--sf));
+	}
+}
+
+/* Editor controls (EditCell and the away list). */
 .adm-select {
 	width: 100%;
 	min-height: 48px;
-	padding: 0 4px 0 8px;
-	border: 2px solid var(--ln);
-	border-radius: 10px;
-	background: var(--bg);
+	padding: 0 var(--s-2) 0 var(--s-3);
+	border: 2px solid var(--ln2);
+	border-radius: var(--r-md);
+	background: var(--sf);
 	color: var(--ink);
 	font: inherit;
-	font-size: 17px;
+	font-size: var(--t-base);
+	transition:
+		border-color var(--dur-1) var(--press),
+		background-color var(--dur-2) var(--press);
+}
+@media (hover: hover) {
+	.adm-select:hover {
+		border-color: var(--ink3);
+	}
 }
 .adm-select:focus-visible {
 	outline: 3px solid var(--acc);
 	outline-offset: 2px;
-}
-.adm-select.needed {
-	border-color: #b3261e;
-	border-style: dashed;
-}
-.adm-select.changed {
 	border-color: var(--acc);
 }
+/* Training levels read at a glance; the words are in the dropdown too. */
+.adm-select.lvl-trained {
+	background: var(--okbg);
+	border-color: color-mix(in srgb, var(--ok) 45%, var(--ln2));
+	color: var(--ok);
+	font-weight: 700;
+}
+.adm-select.lvl-training {
+	background: var(--skybg);
+	border-color: color-mix(in srgb, var(--sky) 45%, var(--ln2));
+	color: var(--acc);
+	font-weight: 600;
+}
+/* Still needed: dashed warm border and a tint. The dropdown also says "Needed". */
+.adm-select.needed {
+	border-style: dashed;
+	border-color: var(--warn);
+	background: var(--warnbg);
+	color: var(--warn);
+	font-weight: 700;
+}
+/* Changed, not saved yet. */
+.adm-select.changed {
+	border-color: var(--sky);
+	background: var(--skybg);
+	color: var(--ink);
+	font-weight: 600;
+}
+.is-saved .adm-select {
+	border-color: var(--ok);
+}
+.is-problem .adm-select {
+	border-color: var(--bad);
+}
+.is-pending .adm-select {
+	opacity: 0.7;
+}
 .adm-btn {
-	min-height: 48px;
-	padding: 0 16px;
-	border-radius: 999px;
-	border: 2px solid var(--ln);
-	background: transparent;
+	min-height: 44px;
+	padding: 0 var(--s-4);
+	border-radius: var(--r-pill);
+	border: 2px solid var(--ln2);
+	background: var(--sf);
 	color: var(--acc);
 	font: inherit;
-	font-size: 16px;
+	font-size: var(--t-sm);
 	font-weight: 700;
 	cursor: pointer;
+	transition:
+		transform var(--dur-1) var(--press),
+		background-color var(--dur-1) var(--press),
+		border-color var(--dur-1) var(--press);
+}
+@media (hover: hover) {
+	.adm-btn:hover:not(:disabled) {
+		border-color: var(--acc);
+	}
+	.adm-btn.main:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--acc) 88%, var(--ink));
+	}
+}
+.adm-btn:active:not(:disabled) {
+	transform: scale(0.97);
+}
+.adm-btn:focus-visible {
+	outline: 3px solid var(--acc);
+	outline-offset: 2px;
+}
+.adm-btn:disabled {
+	cursor: progress;
+	opacity: 0.7;
 }
 .adm-btn.main {
-	border: 0;
-	background: var(--btn);
-	color: var(--btnink);
+	border-color: var(--acc);
+	background: var(--acc);
+	color: var(--sf);
 }
 .adm-problem {
-	margin-top: 6px;
-	border-radius: 10px;
-	padding: 10px 12px;
-	background: #fdecea;
-	color: #7a1712;
-	font-size: 16px;
+	margin: 0;
+	border-radius: var(--r-sm);
+	padding: var(--s-2) var(--s-3);
+	background: var(--badbg);
+	color: var(--badink);
+	font-size: var(--t-sm);
 	font-weight: 600;
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-}
-.adm-problem .row {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
+	line-height: 1.4;
 }
 .adm-saved {
-	color: var(--sound);
-	font-size: 15px;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--s-2);
+	color: var(--ok);
+	font-size: var(--t-sm);
+	font-weight: 700;
+}
+.adm-saved::before {
+	content: '';
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--ok);
+}
+
+/* A small date block for list rows: "Nov" over "29". */
+.adm-date {
+	display: grid;
+	place-items: center;
+	width: 56px;
+	height: 56px;
+	border-radius: var(--r-md);
+	background: var(--sf2);
+	color: var(--ink);
+	line-height: 1.05;
+	font-variant-numeric: tabular-nums;
+}
+.adm-date small {
+	font-size: var(--t-sm);
+	color: var(--ink3);
 	font-weight: 600;
 }
-@media (prefers-color-scheme: dark) {
-	.adm-problem {
-		background: rgba(255, 138, 128, 0.16);
-		color: #ffb4ab;
+.adm-date strong {
+	font-size: var(--t-md);
+}
+.adm-date.warn {
+	background: var(--warnbg);
+}
+.adm-date.warn small,
+.adm-date.warn strong {
+	color: var(--warn);
+}
+
+/* An avatar circle with an initial (colour from the Roster, initial always shown). */
+.adm-avatar {
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	flex: none;
+	border-radius: 50%;
+	background: var(--sf2);
+	color: var(--ink);
+	font-weight: 700;
+	box-shadow: inset 0 0 0 1px var(--ln);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.adm-toggle button,
+	.adm-select,
+	.adm-btn {
+		transition: none;
 	}
-	.adm-select.needed {
-		border-color: #ffb4ab;
+	.adm-toggle button:active,
+	.adm-btn:active:not(:disabled) {
+		transform: none;
 	}
 }

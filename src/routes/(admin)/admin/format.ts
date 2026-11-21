@@ -25,3 +25,25 @@ export function fmtStamp(iso: string): string {
 	const d = new Date(iso);
 	return iso && !Number.isNaN(d.getTime()) ? stamp.format(d) : '';
 }
+
+/** The pieces of a yyyy-MM-dd date for a date block: { weekday: 'Sun', month: 'Nov', day: '29' }. */
+export function dateParts(iso: string): { weekday: string; month: string; day: string } {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return { weekday: '', month: '', day: iso };
+	const p = Object.fromEntries(
+		day.formatToParts(new Date(`${iso}T00:00:00Z`)).map((x) => [x.type, x.value])
+	);
+	return { weekday: p.weekday ?? '', month: p.month ?? '', day: p.day ?? '' };
+}
+
+/** "Just now", "5 minutes ago", "3 hours ago", "Yesterday", then the date and time. */
+export function fmtAgo(iso: string, now = Date.now()): string {
+	const t = new Date(iso).getTime();
+	if (!iso || Number.isNaN(t)) return '';
+	const min = Math.round((now - t) / 60_000);
+	if (min < 2) return 'Just now';
+	if (min < 60) return `${min} minutes ago`;
+	const h = Math.round(min / 60);
+	if (h < 24) return h === 1 ? 'An hour ago' : `${h} hours ago`;
+	if (h < 48) return 'Yesterday';
+	return fmtStamp(iso);
+}

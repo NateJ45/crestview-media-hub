@@ -6,7 +6,7 @@ import { SLOT_KEYS, type Snapshot } from '#lib/rota-types.js';
 import { CellEdits } from '#lib/admin-cells.svelte.js';
 import { cellKey, shown } from '#lib/admin-info.js';
 import { currentAdminPage } from '../../routes/(admin)/admin/nav.js';
-import { fmtDay } from '../../routes/(admin)/admin/format.js';
+import { dateParts, fmtAgo, fmtDay } from '../../routes/(admin)/admin/format.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
 import {
@@ -438,6 +438,18 @@ describe('CellEdits (page state)', () => {
 		expect(e.value(k, 'Jordan', Date.now() + 121_000)).toBe('Jordan');
 	});
 
+	it('counts unsaved picks, not picks put back to what was there', () => {
+		const e = new CellEdits();
+		const k2 = 'slot:2026-11-29:contPro';
+		e.focus(k, 'Jordan');
+		e.choose(k, 'Pat');
+		e.focus(k2, 'Sam');
+		e.choose(k2, 'Sam');
+		expect(e.unsaved).toBe(1);
+		e.settle(k, { type: 'success', data: { ok: true } });
+		expect(e.unsaved).toBe(0);
+	});
+
 	it('an error without a message still says something useful', () => {
 		const e = new CellEdits();
 		e.settle(k, { type: 'error' });
@@ -454,5 +466,18 @@ describe('labels', () => {
 		expect(shown('')).toBe('Needed');
 		expect(shown('—')).toBe('Not needed');
 		expect(shown('Pat')).toBe('Pat');
+	});
+
+	it('splits a date for the date block and says how long ago someone was here', () => {
+		expect(dateParts('2026-11-29')).toEqual({ weekday: 'Sun', month: 'Nov', day: '29' });
+		expect(dateParts('soon')).toEqual({ weekday: '', month: '', day: 'soon' });
+		const now = Date.parse('2026-11-21T15:00:00Z');
+		expect(fmtAgo('2026-11-21T14:59:30Z', now)).toBe('Just now');
+		expect(fmtAgo('2026-11-21T14:40:00Z', now)).toBe('20 minutes ago');
+		expect(fmtAgo('2026-11-21T14:00:00Z', now)).toBe('An hour ago');
+		expect(fmtAgo('2026-11-21T09:00:00Z', now)).toBe('6 hours ago');
+		expect(fmtAgo('2026-11-20T09:00:00Z', now)).toBe('Yesterday');
+		expect(fmtAgo('2026-11-10T14:00:00Z', now)).toBe('Nov 10, 9:00 AM');
+		expect(fmtAgo('', now)).toBe('');
 	});
 });
