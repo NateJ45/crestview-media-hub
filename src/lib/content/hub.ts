@@ -21,18 +21,19 @@ export type Service = {
 
 /**
  * Both services go out on Subsplash Live, one live media item per service each
- * Sunday. The public live page (subsplash.liveUrl) is blank between streams and
- * each stream's own page changes weekly, so the Watch page embeds a player only
- * when liveEmbedUrl is set: paste the src of the embed Subsplash generates under
- * Media > Embeds (Subsplash allows framing: frame-ancestors *). Until then it
- * shows an "Open the live stream" panel. The church website also links YouTube.
+ * Sunday. liveEmbedUrl is the src of Subsplash's "Upcoming Live Stream" web
+ * embed (Media > Embeds): `*next-live` always plays the current stream or shows
+ * a countdown to the next one, so it never needs changing week to week. Set it
+ * to null to show the "Open the live stream" panel instead. The church website
+ * also links YouTube.
  */
 export const subsplash = {
 	liveUrl: 'https://subsplash.com/u/crestviewpresbyterianchu/live',
 	mediaUrl: 'https://subsplash.com/u/crestviewpresbyterianchu/media'
 };
 export const youtubeChannelUrl = 'https://www.youtube.com/@CPCWestchester';
-export const liveEmbedUrl: string | null = null;
+export const liveEmbedUrl: string | null =
+	'https://subsplash.com/u/crestviewpresbyterianchu/media/embed/d/*next-live';
 export const livestreamUrl: string | null = '/watch';
 
 export const thisSunday = {

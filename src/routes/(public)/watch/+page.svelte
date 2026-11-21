@@ -18,7 +18,7 @@
 					src={liveEmbedUrl}
 					title="Crestview live stream on Subsplash"
 					loading="lazy"
-					allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+					allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-read; clipboard-write"
 					referrerpolicy="strict-origin-when-cross-origin"
 					allowfullscreen
 				></iframe>
@@ -52,7 +52,7 @@
 	}
 	.player {
 		position: relative;
-		min-height: 420px;
+		aspect-ratio: 16 / 9;
 		border-radius: 18px;
 		overflow: hidden;
 		background: var(--sf);
@@ -154,10 +154,6 @@
 		.grid {
 			grid-template-columns: minmax(0, 3fr) minmax(280px, 1fr);
 			align-items: start;
-		}
-		.player {
-			min-height: 0;
-			aspect-ratio: 16 / 10;
 		}
 	}
 </style>
