@@ -3,6 +3,7 @@
 	// (countdown, jobs) beside getting ready (a ring and the steps), your next Sundays beside
 	// the team for this Sunday, and help in one slim row.
 	import { onMount } from 'svelte';
+	import { enhance } from '$app/forms';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
 		Badge,
@@ -11,7 +12,8 @@
 		EmptyState,
 		ListRow,
 		Meter,
-		PageHeader
+		PageHeader,
+		StatusMark
 	} from '#lib/components/ui/index.js';
 	import { vtName } from '#lib/motion.js';
 	import { PROBLEM_FORM_URL, longDate, shortDate, withAmPm } from '#lib/team.js';
@@ -22,7 +24,7 @@
 	import { readySteps } from '#lib/team-ready.js';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 	const s = $derived(data.sundays);
 	const next = $derived(s.next);
 	const t = $derived(data.team);
@@ -65,7 +67,17 @@
 		calDone = next ? readCal(next.id) : false;
 	});
 
-	const steps = $derived(next ? readySteps(next, s.ready, calDone) : []);
+	const steps = $derived(next ? readySteps(next, s.ready, calDone, next.confirmed) : []);
+	// A refused confirm (the row changed under them) says why, under the button.
+	const confirmProblem = $derived(form && !form.confirmed && form.message ? form.message : '');
+	let saying = $state(false);
+	function sayIt() {
+		saying = true;
+		return async ({ update }: { update: () => Promise<void> }) => {
+			await update();
+			saying = false;
+		};
+	}
 	const count = $derived(steps.filter((x) => x.done).length);
 	const nextStep = $derived(steps.find((x) => !x.done));
 	const checklistHref = $derived(next ? `/my/checklist?id=${encodeURIComponent(next.id)}` : '');
@@ -135,6 +147,23 @@
 					</div>
 
 					<div class="next-actions">
+						<!-- Both states take the same row height, so nothing moves when it flips. -->
+						<div class="say">
+							{#if next.confirmed}
+								<div class="said">
+									<StatusMark>You've said you'll be there</StatusMark>
+									<form method="POST" action="?/unconfirm" use:enhance={sayIt}>
+										<input type="hidden" name="id" value={next.id} />
+										<Button variant="quiet" type="submit" disabled={saying}>Change my mind</Button>
+									</form>
+								</div>
+							{:else}
+								<form class="say-form" method="POST" action="?/confirm" use:enhance={sayIt}>
+									<input type="hidden" name="id" value={next.id} />
+									<Button type="submit" icon="check" disabled={saying}>I'll be there</Button>
+								</form>
+							{/if}
+						</div>
 						<Button variant="secondary" href="/my/this-sunday" iconEnd="arrow-right">
 							Who's on with me
 						</Button>
@@ -145,6 +174,9 @@
 						>
 							I can't make it
 						</Button>
+						{#if confirmProblem}
+							<p class="problem" role="alert">{confirmProblem}</p>
+						{/if}
 					</div>
 
 					<ul class="jobs">
@@ -204,7 +236,14 @@
 					</p>
 				</div>
 				<div class="ring-act">
-					{#if nextStep?.key === 'calendar'}
+					{#if nextStep?.key === 'confirm'}
+						<form method="POST" action="?/confirm" use:enhance={sayIt}>
+							<input type="hidden" name="id" value={next.id} />
+							<Button variant="secondary" type="submit" icon="check" full disabled={saying}>
+								I'll be there
+							</Button>
+						</form>
+					{:else if nextStep?.key === 'calendar'}
 						<Button
 							href="/my/calendar.ics?id={encodeURIComponent(next.id)}"
 							download
@@ -239,7 +278,14 @@
 							{#snippet leading()}<StepMark done={step.done} n={i + 1} />{/snippet}
 							{#snippet trailing()}
 								<span class="visually-hidden">{step.done ? 'Done' : 'To do'}</span>
-								{#if step.key === 'calendar' && !step.done}
+								{#if step.key === 'confirm' && !step.done}
+									<form method="POST" action="?/confirm" use:enhance={sayIt}>
+										<input type="hidden" name="id" value={next.id} />
+										<Button variant="secondary" type="submit" icon="check" disabled={saying}>
+											Yes
+										</Button>
+									</form>
+								{:else if step.key === 'calendar' && !step.done}
 									<Button
 										variant="secondary"
 										href="/my/calendar.ics?id={encodeURIComponent(next.id)}"
@@ -286,6 +332,7 @@
 								<DateTile date={c.date} tone={c.away ? 'none' : (c.jobs[0]?.tone ?? 'none')} />
 							{/snippet}
 							{#snippet trailing()}
+								{#if c.confirmed}<Badge tone="ok">Confirmed</Badge>{/if}
 								{#if c.jobs.length && !c.away}
 									<Button
 										variant="quiet"
@@ -334,6 +381,7 @@
 										<span class="tm-name">
 											{m.needed ? 'Someone needed' : m.you ? `${m.name} (you)` : m.name}
 										</span>
+										{#if m.confirmed}<StatusMark>Confirmed</StatusMark>{/if}
 										<Badge tone={m.needed ? 'warn' : m.tone}>{m.role}</Badge>
 									</li>
 								{/each}
@@ -515,7 +563,54 @@
 	.next-actions {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: var(--s-3);
+	}
+	/* "I'll be there" and its confirmed state share one box, so the row never changes height.
+	   The state fades in; reduced motion gets no movement at all. */
+	.say {
+		display: flex;
+		align-items: center;
+		min-height: var(--btn-h);
+	}
+	.say-form,
+	.said {
+		animation: said-in var(--dur-2) var(--ease-out) both;
+	}
+	.said {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-3);
+		min-height: var(--btn-h);
+		padding-left: var(--s-4);
+		border-radius: var(--r-pill);
+		background: var(--okbg);
+	}
+	.said :global(.mark) {
+		font-size: var(--t-base);
+	}
+	.problem {
+		flex-basis: 100%;
+		color: var(--badink);
+		font-weight: 600;
+	}
+	@keyframes said-in {
+		from {
+			opacity: 0;
+			transform: translateY(4px);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.say-form,
+		.said {
+			animation-name: said-fade;
+		}
+		@keyframes said-fade {
+			from {
+				opacity: 0;
+			}
+		}
 	}
 
 	/* Getting ready */

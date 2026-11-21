@@ -21,6 +21,7 @@ import {
 	sundaysFor,
 	ticksFor
 } from './db.js';
+import { confirmationsFor, isConfirmed, type ConfirmationRow } from './confirmations.js';
 
 export interface MyJob {
 	slot: SlotKey;
@@ -45,6 +46,8 @@ export interface SundayCard {
 	away: boolean;
 	/** "In 8 days" */
 	when: string;
+	/** They said "I'll be there" and still hold the jobs they said it for. */
+	confirmed: boolean;
 }
 
 function checklistFor(lists: Checklist[], service: string, role: string) {
@@ -57,7 +60,8 @@ export function toCard(
 	rota: string,
 	setup: Setup | null,
 	lists: Checklist[],
-	today: string
+	today: string,
+	confirmed = false
 ): SundayCard {
 	const jobs = jobsOf(s, rota).map((j): MyJob => {
 		const time = serviceTime(setup, j.service, s.date, s.special);
@@ -81,7 +85,8 @@ export function toCard(
 		standby: s.standby === rota,
 		learning: s.learning === rota,
 		away: s.away.includes(rota),
-		when: inDays(today, s.date)
+		when: inDays(today, s.date),
+		confirmed
 	};
 }
 
@@ -112,7 +117,27 @@ export async function loadMySundays(
 		sundaysFor(db, rota, today, 16)
 	]);
 	const setup = meta?.setup ?? null;
-	const cards = rows.map((r) => toCard(r.service, rota, setup, lists, today));
+	const mine = (
+		await confirmationsFor(
+			db,
+			rows.map((r) => r.service.id)
+		)
+	).filter((c) => c.person === rota);
+	const cards = rows.map((r) =>
+		toCard(
+			r.service,
+			rota,
+			setup,
+			lists,
+			today,
+			!r.away &&
+				isConfirmed(
+					r.service,
+					rota,
+					mine.find((c) => c.serviceId === r.service.id)
+				)
+		)
+	);
 	const next = cards.find((c) => c.jobs.length > 0 && !c.away) ?? null;
 	let ready: ReadyCard | null = null;
 	if (next) {
@@ -145,6 +170,8 @@ export interface TeamMember {
 	/** '' (someone is needed) shows as "Needed". */
 	needed: boolean;
 	you: boolean;
+	/** Said "I'll be there" (and still holds that job). */
+	confirmed: boolean;
 }
 
 export interface TeamGroup {
@@ -176,6 +203,7 @@ export interface ThisSundayData {
 
 function group(
 	s: Service,
+	confirms: ConfirmationRow[],
 	service: ServiceName,
 	rota: string,
 	setup: Setup | null,
@@ -186,7 +214,20 @@ function group(
 		if (j.service !== service) continue;
 		const v = s.slots[j.slot];
 		if (v === NOT_NEEDED) continue;
-		members.push({ name: v, role: j.role, tone: j.tone, needed: v === '', you: v === rota });
+		members.push({
+			name: v,
+			role: j.role,
+			tone: j.tone,
+			needed: v === '',
+			you: v === rota,
+			confirmed:
+				v !== '' &&
+				isConfirmed(
+					s,
+					v,
+					confirms.find((c) => c.person === v)
+				)
+		});
 	}
 	return {
 		title,
@@ -208,13 +249,21 @@ export async function loadThisSunday(
 	const soon = await servicesInRange(db, today, addDays(today, 62));
 	const date = soon[0]?.date ?? null;
 	const day = soon.filter((s) => s.date === date);
+	const confirms = await confirmationsFor(
+		db,
+		day.map((s) => s.id)
+	);
+	const mine = (s: Service) => confirms.filter((c) => c.serviceId === s.id);
 	const rows: TeamRow[] = day.map((s) => {
 		const groups = s.special
 			? [
-					group(s, 'Traditional', rota, setup, s.note || 'Special service'),
-					group(s, 'Contemporary', rota, setup)
+					group(s, mine(s), 'Traditional', rota, setup, s.note || 'Special service'),
+					group(s, mine(s), 'Contemporary', rota, setup)
 				]
-			: [group(s, 'Contemporary', rota, setup), group(s, 'Traditional', rota, setup)];
+			: [
+					group(s, mine(s), 'Contemporary', rota, setup),
+					group(s, mine(s), 'Traditional', rota, setup)
+				];
 		return {
 			id: s.id,
 			special: s.special,

@@ -17,7 +17,8 @@
 		ListRow,
 		KpiStrip,
 		Meter,
-		ProgressBar
+		ProgressBar,
+		StatusMark
 	} from '#lib/components/ui/index.js';
 	import AdminHeader from './AdminHeader.svelte';
 	import { dateParts, fmtAgo, fmtDay } from './format.js';
@@ -262,6 +263,75 @@
 		{@render coverageCard('s-4 m-12')}
 	{/if}
 
+	<!-- Who has said "I'll be there" for the next service day. Read-only: nothing is sent. -->
+	<Card
+		class="s-12"
+		title="Who has confirmed"
+		titleId="conf"
+		figure={data.confirmCard.date
+			? `${data.confirmCard.confirmed.length} of ${data.confirmCard.total} confirmed`
+			: undefined}
+		figureTone={data.confirmCard.total > 0 && data.confirmCard.notYet.length === 0
+			? 'ok'
+			: 'default'}
+		link={{ href: '/admin/schedule', label: 'Schedule' }}
+	>
+		{#if !data.confirmCard.date}
+			<p class="quiet">No Sundays in the rota copy yet.</p>
+		{:else}
+			<p class="quiet conf-date">
+				{fmtDay(data.confirmCard.date)}. People say "I'll be there" on My Sundays.
+			</p>
+			<div class="conf-cols" aria-labelledby="conf">
+				<section class="conf-col lead-col" aria-labelledby="conf-not">
+					<h3 id="conf-not">
+						Not yet <span class="adm-meta">{data.confirmCard.notYet.length}</span>
+					</h3>
+					{#each data.confirmCard.notYet as p (p.person)}
+						<p class="conf-row">
+							<StatusMark tone="neutral">{p.person}</StatusMark>
+							{#each p.slots as k (k)}
+								<Badge tone={SLOT_INFO[k].tone as Tone}>{SLOT_INFO[k].job}</Badge>
+							{/each}
+						</p>
+					{:else}
+						<p class="quiet">
+							{data.confirmCard.total ? 'Everyone has answered.' : 'Nobody has a job that day yet.'}
+						</p>
+					{/each}
+				</section>
+				<section class="conf-col" aria-labelledby="conf-yes">
+					<h3 id="conf-yes">
+						Confirmed <span class="adm-meta">{data.confirmCard.confirmed.length}</span>
+					</h3>
+					{#each data.confirmCard.confirmed as p (p.person)}
+						<p class="conf-row">
+							<StatusMark>{p.person}</StatusMark>
+							{#each p.slots as k (k)}
+								<Badge tone={SLOT_INFO[k].tone as Tone}>{SLOT_INFO[k].job}</Badge>
+							{/each}
+						</p>
+					{:else}
+						<p class="quiet">Nobody yet.</p>
+					{/each}
+				</section>
+				<section class="conf-col" aria-labelledby="conf-cant">
+					<h3 id="conf-cant">
+						Can't make it <span class="adm-meta">{data.confirmCard.cant.length}</span>
+					</h3>
+					{#each data.confirmCard.cant as p (p.person + p.slot)}
+						<p class="conf-row">
+							<StatusMark tone="bad">{p.person}</StatusMark>
+							<Badge tone={SLOT_INFO[p.slot].tone as Tone}>{SLOT_INFO[p.slot].job}</Badge>
+						</p>
+					{:else}
+						<p class="quiet">Nobody has said so.</p>
+					{/each}
+				</section>
+			</div>
+		{/if}
+	</Card>
+
 	<!-- Row: people who asked to try a Sunday, and what changed lately -->
 	<Card
 		class="s-6 m-12"
@@ -409,6 +479,32 @@
 </div>
 
 <style>
+	.conf-date {
+		margin: 0 0 var(--s-4);
+	}
+	.conf-cols {
+		display: grid;
+		gap: var(--s-5) var(--s-6);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+	}
+	.conf-col h3 {
+		margin: 0 0 var(--s-2);
+		font-size: var(--t-md);
+	}
+	.lead-col h3 {
+		font-size: var(--t-lg);
+	}
+	.conf-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-3);
+		min-height: var(--tap);
+		margin: 0;
+	}
+	.conf-row :global(.mark) {
+		font-size: var(--t-base);
+	}
 	.pad {
 		padding: var(--s-5);
 	}

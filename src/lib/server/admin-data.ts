@@ -9,6 +9,7 @@ import {
 	type LogKind,
 	type Person,
 	type Service,
+	type SlotKey,
 	type Training
 } from '#lib/rota-types.js';
 import { SLOT_INFO, TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
@@ -21,6 +22,14 @@ import {
 	servicesInRange
 } from './db.js';
 import { fillCandidates, type FillSlot } from './admin-fill.js';
+import {
+	confirmationsFor,
+	dayConfirmation,
+	slotStates,
+	swapEntries,
+	type DayConfirmation,
+	type SlotState
+} from './confirmations.js';
 export { SLOT_INFO, TRAINING_JOBS, type TrainingJob } from '#lib/admin-info.js';
 
 export const ADMIN_WEEKS = 8;
@@ -170,6 +179,14 @@ export function trainedPeople(training: Training[]): number {
 	).length;
 }
 
+/** Who has said "I'll be there" for the next service day (all its rows), for the overview. */
+export interface ConfirmCard extends DayConfirmation {
+	/** The next service day, or null when the rota copy has none. */
+	date: string | null;
+	/** People with a job that day: confirmed plus not yet. */
+	total: number;
+}
+
 export async function overviewData(db: D1Database, today: string) {
 	const [services, people, training, signIns, meta, changes] = await Promise.all([
 		servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)),
@@ -180,11 +197,26 @@ export async function overviewData(db: D1Database, today: string) {
 		listLog(db, 'changes', 6)
 	]);
 	const open = fillCandidates(services, people, training);
+	const day = services.filter((s) => s.date === services[0]?.date);
+	const [confs, swaps] = await Promise.all([
+		confirmationsFor(
+			db,
+			day.map((s) => s.id)
+		),
+		swapEntries(db)
+	]);
+	const dc = dayConfirmation(day, confs, swaps);
+	const confirmCard: ConfirmCard = {
+		date: services[0]?.date ?? null,
+		...dc,
+		total: dc.confirmed.length + dc.notYet.length
+	};
 	// Sessions are stored in UTC; the month starts at midnight UTC on the 1st, close enough.
 	const monthStart = `${today.slice(0, 7)}-01T00:00:00.000Z`;
 	return {
 		today,
 		weeks: byDate(open),
+		confirmCard,
 		openCount: open.length,
 		onRotaCount: onRota(people).length,
 		signIns: signIns.slice(0, 8),
@@ -213,10 +245,20 @@ export async function scheduleData(db: D1Database, today: string, weeks = ADMIN_
 		listPeople(db),
 		getMeta(db)
 	]);
+	const [confs, swaps] = await Promise.all([
+		confirmationsFor(
+			db,
+			services.map((s) => s.id)
+		),
+		swapEntries(db)
+	]);
+	const states: Record<string, Partial<Record<SlotKey, SlotState>>> = {};
+	for (const s of services) states[s.id] = slotStates(s, confs, swaps);
 	return {
 		today,
 		weeks,
 		services,
+		states,
 		names: onRota(people),
 		choices: meta?.choices ?? EMPTY_CHOICES
 	};
