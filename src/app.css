@@ -44,6 +44,18 @@
 	--teambg: #e6ecf6;
 	--teamink: #032868;
 
+	/* Team area (phase 4): second surface, stronger line, done green, service bands, "you" row. */
+	--sf2: #f4f2ee;
+	--ln2: #d9d3cb;
+	--ok: #1f7a45;
+	--okbg: #e5f3ea;
+	--warn: #8a5200;
+	--warnbg: #fbf3e4;
+	--svcCbg: #e1f1fa;
+	--svcTbg: #e6ecf6;
+	--youbg: #f2f7fc;
+	--scrim: rgba(2, 16, 40, 0.42);
+
 	/* Layout: pages use the full width (dashboard style), capped only on very
 	   wide screens. Inner pages wrap content in .page-wrap. */
 	--page-max: 118rem;
@@ -96,6 +108,17 @@
 		--team: #3a6fc4;
 		--teambg: rgba(140, 203, 245, 0.16);
 		--teamink: #9fd3f7;
+
+		--sf2: #0b2147;
+		--ln2: #24427a;
+		--ok: #86dda8;
+		--okbg: rgba(134, 221, 168, 0.16);
+		--warn: #f6cd7e;
+		--warnbg: rgba(246, 205, 126, 0.14);
+		--svcCbg: rgba(159, 211, 247, 0.12);
+		--svcTbg: rgba(255, 255, 255, 0.07);
+		--youbg: rgba(159, 211, 247, 0.1);
+		--scrim: rgba(1, 6, 20, 0.66);
 	}
 }
 

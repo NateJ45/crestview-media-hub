@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest';
+import {
+	inDays,
+	jobWords,
+	jobsOf,
+	longDate,
+	minusMinutes,
+	myCalendar,
+	serviceTime,
+	teamCurrent,
+	withAmPm
+} from './team';
+import {
+	enqueue,
+	loadQueue,
+	removeSent,
+	saveQueue,
+	tickedNow,
+	type QueuedTick
+} from './tick-queue';
+import type { Setup, Slots } from './rota-types';
+
+const setup: Setup = {
+	services: [
+		{ name: 'Traditional', short: 'Trad', before: '9:30', after: '11:00' },
+		{ name: 'Contemporary', short: 'Contemp', before: '11:00', after: '9:00' }
+	],
+	swapDate: '2026-11-29',
+	coordinators: 'Nathan, Josh and Jess',
+	specials: []
+};
+
+describe('times and dates', () => {
+	it('picks the service time by the swap date', () => {
+		expect(serviceTime(setup, 'Traditional', '2026-11-22')).toBe('9:30');
+		expect(serviceTime(setup, 'Traditional', '2026-11-29')).toBe('11:00');
+		expect(serviceTime(setup, 'Contemporary', '2026-12-06')).toBe('9:00');
+		expect(serviceTime(setup, 'Traditional', '2026-12-24', true)).toBeNull();
+		expect(serviceTime(null, 'Traditional', '2026-12-24')).toBeNull();
+	});
+	it('works out arrival times on a 12-hour clock', () => {
+		expect(minusMinutes('11:00', 45)).toBe('10:15');
+		expect(minusMinutes('9:00', 60)).toBe('8:00');
+		expect(minusMinutes('12:30', 45)).toBe('11:45');
+		expect(withAmPm('9:00')).toBe('9:00 am');
+		expect(withAmPm('5:00')).toBe('5:00 pm');
+	});
+	it('says dates in words', () => {
+		expect(longDate('2026-11-29')).toBe('Sunday, November 29');
+		expect(inDays('2026-11-21', '2026-11-29')).toBe('In 8 days');
+		expect(inDays('2026-11-21', '2026-11-22')).toBe('Tomorrow');
+		expect(inDays('2026-11-21', '2026-11-21')).toBe('Today');
+	});
+	it('names the jobs someone holds', () => {
+		const slots: Slots = {
+			tradStream: '',
+			tradSound: 'Sam',
+			tradPro: '',
+			tradCamera: '—',
+			contSound: '',
+			contPro: 'Sam'
+		};
+		expect(jobWords(jobsOf({ slots }, 'Sam'))).toBe(
+			'Sound, Traditional and ProPresenter, Contemporary'
+		);
+	});
+});
+
+describe('teamCurrent', () => {
+	it('marks the right tab', () => {
+		expect(teamCurrent('/my', '/my')).toBe(true);
+		expect(teamCurrent('/my/cant-make-it', '/my')).toBe(true);
+		expect(teamCurrent('/my/checklist', '/my')).toBe(false);
+		expect(teamCurrent('/my/checklist', '/my/checklist')).toBe(true);
+		expect(teamCurrent('/my/details/', '/my/details')).toBe(true);
+		expect(teamCurrent('/admin', '/my')).toBe(false);
+	});
+});
+
+describe('myCalendar', () => {
+	it('blocks out arrival to after the service, in church time', () => {
+		const ics = myCalendar({
+			id: '2026-11-29',
+			date: '2026-11-29',
+			note: '',
+			special: false,
+			jobs: [
+				{
+					role: 'Sound',
+					service: 'Traditional',
+					time: '11:00',
+					arrive: '10:15',
+					room: 'Main Sanctuary'
+				}
+			]
+		});
+		expect(ics).toContain('DTSTART;TZID=America/New_York:20261129T101500');
+		expect(ics).toContain('DTEND;TZID=America/New_York:20261129T121500');
+		expect(ics).toContain('SUMMARY:Crestview Media: Sound\\, Traditional');
+		expect(ics.split('\r\n').at(-2)).toBe('END:VCALENDAR');
+	});
+	it('makes an all-day event for a special service with no regular time', () => {
+		const ics = myCalendar({
+			id: '2026-12-24#2',
+			date: '2026-12-24',
+			note: 'Christmas Eve, late service',
+			special: true,
+			jobs: [
+				{ role: 'Stream', service: 'Traditional', time: null, arrive: null, room: 'Main Sanctuary' }
+			]
+		});
+		expect(ics).toContain('DTSTART;VALUE=DATE:20261224');
+		expect(ics).toContain('UID:2026-12-24-2-0-stream@crestview-media-hub');
+	});
+});
+
+describe('tick queue', () => {
+	const op = (step: string, ticked: boolean, at: string): QueuedTick => ({
+		serviceId: '2026-11-29',
+		step,
+		ticked,
+		at
+	});
+	it('keeps only the latest change per step', () => {
+		let q = enqueue([], op('a', true, '1'));
+		q = enqueue(q, op('b', true, '2'));
+		q = enqueue(q, op('a', false, '3'));
+		expect(q).toEqual([op('b', true, '2'), op('a', false, '3')]);
+		expect(tickedNow(q, '2026-11-29', 'a', true)).toBe(false);
+		expect(tickedNow(q, '2026-11-29', 'c', true)).toBe(true);
+	});
+	it('drops what was sent, but not a newer change made while sending', () => {
+		const sent = [op('a', true, '1'), op('b', true, '2')];
+		const now = enqueue(sent, op('a', false, '3'));
+		expect(removeSent(now, sent)).toEqual([op('a', false, '3')]);
+	});
+	it('survives junk and missing storage', () => {
+		const mem = new Map<string, string>();
+		const storage = {
+			getItem: (k: string) => mem.get(k) ?? null,
+			setItem: (k: string, v: string) => void mem.set(k, v)
+		};
+		saveQueue(storage, [op('a', true, '1')]);
+		expect(loadQueue(storage)).toEqual([op('a', true, '1')]);
+		mem.set('cv-tick-queue', '{nope');
+		expect(loadQueue(storage)).toEqual([]);
+		mem.set('cv-tick-queue', JSON.stringify([{ step: 1 }, op('b', false, '2')]));
+		expect(loadQueue(storage)).toEqual([op('b', false, '2')]);
+		expect(loadQueue(undefined)).toEqual([]);
+	});
+});

@@ -1,0 +1,312 @@
+/* Team area cards and rows, ported from the Design canvas artboards (My Sundays, This
+   Sunday, Can't make it, My checklist). Colours come from the tokens in app.css only.
+   Phones: one column. From 1024px: dashboard grids using the full width. */
+
+.t-grid {
+	display: grid;
+	gap: 14px;
+	align-items: start;
+}
+.t-col {
+	display: grid;
+	gap: 14px;
+	min-width: 0;
+}
+@media (min-width: 1024px) {
+	.t-grid {
+		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+		gap: 24px;
+	}
+	.t-col {
+		gap: 24px;
+	}
+	.t-grid.three {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+@media (min-width: 1440px) {
+	.t-grid.three {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+.t-card {
+	background: var(--sf);
+	border-radius: 18px;
+	box-shadow: var(--shadow);
+	overflow: hidden;
+	min-width: 0;
+}
+.t-head {
+	padding: 16px 18px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	border-bottom: 1px solid var(--ln);
+}
+.t-head h2 {
+	font-size: 19px;
+	font-weight: 700;
+	line-height: 1.3;
+}
+.t-pill {
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--ink2);
+	background: var(--sf2);
+	border-radius: 999px;
+	padding: 4px 12px;
+	box-shadow: inset 0 0 0 1px var(--ln);
+	white-space: nowrap;
+}
+.t-body {
+	padding: 16px 18px 18px;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+.t-big {
+	font-family: var(--serif);
+	font-size: 24px;
+	font-weight: 700;
+	line-height: 1.25;
+}
+.t-sub {
+	font-size: 17px;
+	color: var(--ink3);
+}
+
+.t-rows {
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+}
+.t-rows > div {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	padding: 13px 0;
+	border-bottom: 1px solid var(--ln);
+	font-size: 18px;
+}
+.t-rows > div:last-child {
+	border-bottom: 0;
+}
+.t-rows dt {
+	color: var(--ink3);
+}
+.t-rows dd {
+	margin: 0;
+	font-weight: 600;
+	text-align: right;
+}
+
+.t-list {
+	list-style: none;
+	margin: 0;
+	padding: 0 18px;
+}
+.t-list > li {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 14px 0;
+	border-bottom: 1px solid var(--ln);
+	min-width: 0;
+}
+.t-list > li:last-child {
+	border-bottom: 0;
+}
+/* Rows wrap: on a narrow phone a row's button drops under the text instead of squeezing it. */
+.t-list > li {
+	flex-wrap: wrap;
+}
+.t-list > li > .btn-small,
+.t-list > li > form {
+	margin-left: auto;
+}
+.t-grow {
+	flex: 1;
+	min-width: min(9.5rem, 100%);
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.t-title {
+	font-size: 18px;
+	font-weight: 600;
+	overflow-wrap: break-word;
+}
+.t-quiet {
+	font-size: 16px;
+	color: var(--ink3);
+}
+
+/* Job colour carriers: a tone class sets --c / --cbg / --csolid for chips, tiles and avatars. */
+.tone-sound {
+	--c: var(--sound);
+	--cbg: var(--soundbg);
+	--csolid: var(--soundsolid);
+}
+.tone-pp {
+	--c: var(--pp);
+	--cbg: var(--ppbg);
+	--csolid: var(--ppsolid);
+}
+.tone-stream {
+	--c: var(--stream);
+	--cbg: var(--streambg);
+	--csolid: var(--streamsolid);
+}
+.tone-cam {
+	--c: var(--cam);
+	--cbg: var(--cambg);
+	--csolid: var(--camsolid);
+}
+.tone-none {
+	--c: var(--ink2);
+	--cbg: var(--avatar);
+	--csolid: var(--ink3);
+}
+.chip {
+	display: inline-flex;
+	align-items: center;
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--c);
+	background: var(--cbg);
+	padding: 4px 12px;
+	border-radius: 999px;
+	white-space: nowrap;
+}
+.chip.needed {
+	--c: var(--warn);
+	--cbg: var(--warnbg);
+}
+.avatar {
+	width: 38px;
+	height: 38px;
+	flex-shrink: 0;
+	border-radius: 999px;
+	background: var(--cbg);
+	color: var(--c);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 15px;
+	font-weight: 700;
+}
+.tile {
+	width: 56px;
+	flex-shrink: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 6px 0;
+	border-radius: 12px;
+	background: var(--cbg);
+	color: var(--c);
+	line-height: 1.2;
+}
+.tile-m {
+	font-size: 13px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+}
+.tile-d {
+	font-size: 21px;
+	font-weight: 700;
+}
+
+.btn-sec {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 54px;
+	padding: 8px 18px;
+	border: 0;
+	border-radius: 14px;
+	background: var(--sf);
+	box-shadow: inset 0 0 0 1px var(--ln2);
+	color: var(--ink);
+	font: inherit;
+	font-size: 17px;
+	font-weight: 600;
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+}
+.btn-small {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 44px;
+	padding: 0 16px;
+	border: 0;
+	border-radius: 999px;
+	background: var(--btn);
+	color: var(--btnink);
+	font: inherit;
+	font-size: 16px;
+	font-weight: 700;
+	text-decoration: none;
+	cursor: pointer;
+	white-space: nowrap;
+}
+.btn-small.sec {
+	background: var(--sf);
+	box-shadow: inset 0 0 0 1px var(--ln2);
+	color: var(--ink);
+}
+.t-empty {
+	padding: 20px 18px;
+	font-size: 18px;
+	line-height: 1.5;
+	color: var(--ink2);
+}
+.t-foot {
+	font-size: 16px;
+	line-height: 1.5;
+	color: var(--ink3);
+	padding: 0 4px;
+}
+
+/* The navy band at the top of team pages, under the header on phones, the title bar on wide screens. */
+.t-band {
+	background: var(--band);
+	color: #ffffff;
+}
+.t-band-in {
+	max-width: var(--page-max);
+	margin: 0 auto;
+	padding: 26px var(--gutter) 24px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.t-band h1 {
+	font-family: var(--serif);
+	font-size: clamp(28px, 2.4vw, 36px);
+	line-height: 1.25;
+	text-wrap: balance;
+}
+.t-band p {
+	font-size: 17px;
+	color: #c7d4ea;
+}
+.t-band a {
+	color: #ffffff;
+	font-weight: 600;
+}
+.t-band a:focus-visible {
+	outline-color: #ffffff;
+}
+@media (min-width: 1024px) {
+	.t-band-in {
+		padding-top: 40px;
+		padding-bottom: 34px;
+	}
+}

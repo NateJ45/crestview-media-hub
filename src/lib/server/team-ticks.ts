@@ -1,0 +1,155 @@
+// My checklist: the role checklists for one of a volunteer's Sundays, and the ticks
+// (app-owned, D1 checklist_ticks). Ticks can arrive late from a phone that was offline,
+// so each change carries the time it was made and only a newer change wins.
+import type { Service } from '#lib/rota-types.js';
+import { jobsOf, type JobTone } from '#lib/team.js';
+import { getMeta, getService, listChecklists, stepKey, sundaysFor } from './db.js';
+import { toCard, type SundayCard } from './team-sundays.js';
+
+export interface TickOp {
+	serviceId: string;
+	step: string;
+	ticked: boolean;
+	/** When the change was made on the phone (ISO). */
+	at: string;
+}
+
+export interface ChecklistStep {
+	key: string;
+	text: string;
+	done: boolean;
+}
+
+export interface RoleChecklist {
+	service: string;
+	role: string;
+	tone: JobTone;
+	minutes: number | null;
+	link: string;
+	steps: ChecklistStep[];
+}
+
+export interface ChecklistData {
+	card: SundayCard | null;
+	lists: RoleChecklist[];
+	/** Other upcoming Sundays with a job, to switch to. */
+	others: { id: string; date: string }[];
+}
+
+const STEP_RE = /^(Traditional|Contemporary)\|(Stream|Sound|ProPresenter|Camera)\|\d{1,2}$/;
+const MAX_OPS = 200;
+/** A phone clock a little fast is fine; a change "from the future" is clamped to now. */
+const FUTURE_SLACK_MS = 5 * 60_000;
+
+/** Ticked step keys for one person and row (rows with ticked = 1). */
+export async function tickedSteps(db: D1Database, person: string, serviceId: string) {
+	const { results } = await db
+		.prepare(`SELECT step FROM checklist_ticks WHERE person = ? AND service_id = ? AND ticked = 1`)
+		.bind(person, serviceId)
+		.all<{ step: string }>();
+	return new Set(results.map((r) => r.step));
+}
+
+/** Check one op from the browser. Returns the cleaned op or null. */
+export function cleanOp(raw: unknown, now = Date.now()): TickOp | null {
+	if (typeof raw !== 'object' || raw === null) return null;
+	const o = raw as Record<string, unknown>;
+	if (typeof o.serviceId !== 'string' || !/^\d{4}-\d{2}-\d{2}(#\d{1,2})?$/.test(o.serviceId))
+		return null;
+	if (typeof o.step !== 'string' || !STEP_RE.test(o.step)) return null;
+	if (typeof o.ticked !== 'boolean') return null;
+	const t = typeof o.at === 'string' ? Date.parse(o.at) : NaN;
+	if (!Number.isFinite(t)) return null;
+	const at = new Date(Math.min(t, now + FUTURE_SLACK_MS)).toISOString();
+	return { serviceId: o.serviceId, step: o.step, ticked: o.ticked, at };
+}
+
+/**
+ * Apply tick changes for `person`. A change lands only on a row the person has a job on,
+ * for a step of that job's checklist, and only if it is newer than the stored change.
+ * Returns how many were accepted (older ones are ignored, not errors).
+ */
+export async function applyTicks(
+	db: D1Database,
+	person: string,
+	ops: TickOp[]
+): Promise<{ applied: number; rejected: number }> {
+	const lists = await listChecklists(db);
+	const rows = new Map<string, Service | null>();
+	const ok: TickOp[] = [];
+	let rejected = 0;
+	for (const op of ops.slice(0, MAX_OPS)) {
+		if (!rows.has(op.serviceId)) rows.set(op.serviceId, await getService(db, op.serviceId));
+		const row = rows.get(op.serviceId);
+		const [service, role, index] = op.step.split('|');
+		const mine = row
+			? jobsOf(row, person).some((j) => j.service === service && j.role === role)
+			: false;
+		const list = lists.find((c) => c.service === service && c.role === role);
+		if (!mine || !list || Number(index) >= list.steps.length) {
+			rejected++;
+			continue;
+		}
+		ok.push(op);
+	}
+	rejected += Math.max(0, ops.length - MAX_OPS);
+	if (!ok.length) return { applied: 0, rejected };
+	await db.batch(
+		ok.map((op) =>
+			db
+				.prepare(
+					`INSERT INTO checklist_ticks (person, service_id, step, ticked_at, ticked)
+					 VALUES (?, ?, ?, ?, ?)
+					 ON CONFLICT (person, service_id, step) DO UPDATE
+					 SET ticked = excluded.ticked, ticked_at = excluded.ticked_at
+					 WHERE excluded.ticked_at > checklist_ticks.ticked_at`
+				)
+				.bind(person, op.serviceId, op.step, op.at, op.ticked ? 1 : 0)
+		)
+	);
+	return { applied: ok.length, rejected };
+}
+
+/**
+ * The checklist page: `id` if given and the person has a job on it, else their next Sunday
+ * with a job (not away).
+ */
+export async function loadChecklist(
+	db: D1Database,
+	rota: string,
+	today: string,
+	id: string | null
+): Promise<ChecklistData> {
+	const [meta, lists, mine] = await Promise.all([
+		getMeta(db),
+		listChecklists(db),
+		sundaysFor(db, rota, today, 16)
+	]);
+	const setup = meta?.setup ?? null;
+	const withJobs = mine.filter((m) => m.jobs.length > 0 && !m.away).map((m) => m.service);
+	const row = withJobs.find((s) => s.id === id) ?? withJobs[0] ?? null;
+	if (!row) return { card: null, lists: [], others: [] };
+	const card = toCard(row, rota, setup, lists, today);
+	const ticked = await tickedSteps(db, rota, row.id);
+	const out: RoleChecklist[] = [];
+	for (const j of card.jobs) {
+		const c = lists.find((x) => x.service === j.service && x.role === j.role);
+		if (!c) continue;
+		out.push({
+			service: c.service,
+			role: c.role,
+			tone: j.tone,
+			minutes: c.minutes,
+			link: c.link,
+			steps: c.steps.map((text, i) => {
+				const key = stepKey(c.service, c.role, i);
+				return { key, text, done: ticked.has(key) };
+			})
+		});
+	}
+	return {
+		card,
+		lists: out,
+		others: withJobs.filter((s) => s.id !== row.id).map((s) => ({ id: s.id, date: s.date }))
+	};
+}
