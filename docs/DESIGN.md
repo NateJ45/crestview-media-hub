@@ -259,7 +259,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `PageHeader`    | `title`, `lede?`, `back?: {href,label}`, `meta?` snippet, `actions?` snippet                                                                                                             | The top of every page. Serif h1, one per page. Put badges or the date in `meta`, the page's main button in `actions`.                                                                                                                                                 |
 | `SectionHeader` | `title`, `level? 2\|3`, `count?`, `lede?`, `link?: {href,label}`, `action?` snippet, `id?`                                                                                               | Above a group of cards, or as a card's own head (`level={3}`).                                                                                                                                                                                                        |
 | `Card`          | `as?`, `href?`, `pad? md\|lg\|flush`, `tone? default\|tint\|sky\|warn`, `job?`, `label?`, `title?`, `level?`, `titleId?`, `figure?`, `figureTone?`, `link?`, `action?` snippet, `class?` | Every surface. `href` makes the whole card one link. `job` adds that job's colour edge (still name the job). `flush` for lists and tables inside. With `title` it is a dashboard card: see "Dashboard grid and card header". `class` takes grid spans (`"s-8 m-12"`). |
-| `KpiStrip`      | `items: {label, value, hint?, tone?, href?}[]`, `label`, `class?`                                                                                                                        | A dashboard's headline numbers as one band: one card split by hairlines, the value big over its label. Two across on phones, one row from 900px. See "KPI strip".                                                                                                     |
+| `KpiStrip`      | `items: {label, value, hint?, tone?, href?}[]`, `label`, `class?`                                                                                                                        | A dashboard's headline numbers as one band: one card split by hairlines, the value big over its label. One figure per row under 480px, two across to 900px, then one row. See "KPI strip".                                                                            |
 | `StatTile`      | `label`, `value`, `hint?`, `tone?`, `href?`                                                                                                                                              | A single number on its own; for a row of them use `KpiStrip`.                                                                                                                                                                                                         |
 | `Button`        | `variant? primary\|secondary\|quiet\|danger`, `size? md\|lg`, `full?`, `href?`, `icon?`, `iconEnd?`, plus button attributes                                                              | Every button and button-styled link. One `primary` per view. External `href` opens a new tab.                                                                                                                                                                         |
 | `Field`         | `label`, `id`, `hint?`, `error?`, `bind:value`, input attributes, or a `children(attrs)` snippet for your own control                                                                    | Every form input. Label above, hint under it, error under the control, all wired with `aria-describedby`. Use `class="input"` on custom controls.                                                                                                                     |
@@ -267,8 +267,8 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `EmptyState`    | `title`, `icon?`, body as children, `action?` snippet                                                                                                                                    | Nothing yet: a plain sentence and at most one action.                                                                                                                                                                                                                 |
 | `Table`         | `caption`, `captionHidden?`, `stack?`                                                                                                                                                    | Data tables. With `stack`, rows become cards under 640px; give each `td` a `data-label`. Otherwise it scrolls inside its own box.                                                                                                                                     |
 | `ProgressBar`   | `value`, `max`, `label`, `unit?`, `tone?` (a job), `status?`, `statusTone?`                                                                                                              | Checklists, training, slots filled, coverage by job. Shows "3 of 8 done" in words; `tone` fills it with the job colour (the label names the job); `status` adds a word chip on the right ("Full", "1 open", "Most needed").                                           |
-| `BarChart`      | `data: {label, sub?, value, long?}[]`, `caption`, `unit?`, `max?`, `height?`, `color?`, `current?`                                                                                       | One count per item over time (open slots per Sunday). Values written on every bar. See "Charts".                                                                                                                                                                      |
-| `AreaChart`     | `data`, `caption`, `max?` (100), `format?` (percent), `height?`, `color?`, `current?`                                                                                                    | One share over time (how full each Sunday is). See "Charts".                                                                                                                                                                                                          |
+| `BarChart`      | `data: {label, sub?, value, over?, text?, long?}[]`, `caption`, `unit?`, `overUnit?`, `max?`, `height?`, `color?`, `overColor?`, `solid?`, `current?`                                    | One count per item over time (jobs filled per Sunday), with an optional second amount stacked on top, hatched (`over`: still open). Values written on every bar; nothing is drawn at zero. See "Charts".                                                              |
+| `AreaChart`     | `data`, `caption`, `max?` (100), `format?` (percent), `height?`, `color?`, `current?`                                                                                                    | One share over time. Not on a page that already has a bar chart of the same weeks.                                                                                                                                                                                    |
 | `Meter`         | `value`, `max`, `label`, `unit?`, `size?`, `color?`                                                                                                                                      | A ring for one "x of y" (steps ready). The words sit in the middle.                                                                                                                                                                                                   |
 | `Sheet`         | `bind:open`, `title`, children, `footer?` snippet                                                                                                                                        | Short tasks in a bottom sheet (phones) or a dialog (wide). See Motion.                                                                                                                                                                                                |
 | `ListRow`       | `title`, `meta?`, `href?`, `current?`, `leading?` snippet, `trailing?` snippet                                                                                                           | Rows inside `<ul class="ui-list">` (often in a `flush` Card). `href` gives one link per row with a chevron; `trailing` for badges or a button when there is no `href`.                                                                                                |
@@ -333,16 +333,22 @@ rather than a stray underline.
 **KPI strip** (`KpiStrip`): the headline numbers of a dashboard as one band, not four
 separate tiles. One card, the cells split by 1px hairlines, each cell the value (30 to 40px,
 bold) over its label (18px, bold, with a tone dot) and a hint. A cell with `href` is the
-whole link and tints on hover. Two across on phones, all in one row from 900px. It spans the
-full grid.
+whole link and tints on hover. Under 480px each figure is its own row, the number on the
+left of its label and hint (four cramped tiles read worse than four clear rows); two across
+to 900px, then all in one row. It spans the full grid.
 
 **Status beside a bar**: when a progress row has a state, say it in a chip next to the
 count (`ProgressBar status`): "Full" in `ok`, "1 open" or "Needed" in `warn`, "Most needed"
 on the one that needs it most. The bar shows how much, the chip says whether to act.
 
-**People rows**: when a card suggests people (who could fill a gap), list them as rows with
-a round initial, the name in bold and why them on the right ("Trained and free", "Standby,
-ask first"), not as loose chips. The standby's initial is tinted.
+**One lead per dashboard**: one card carries the weight and the rest stay quiet. On
+`/admin` it is "Gaps to fill": every gap with the people who could fill it, the soonest
+Sunday on a warm band with the only filled button ("Fill"), the later ones with outline
+buttons. Say a thing once: one list of gaps and candidates, one chart, never two cards that
+answer the same question. With no gaps the chart takes the lead span.
+
+**People rows**: when a card lists people (who signed in, new enquiries), use rows with a
+round initial, the name in bold and the detail under it, with the one action on the right.
 
 **Up next**: in a list of steps the first one not done is highlighted (`ListRow current`)
 and its line starts "Up next."; done steps keep their green tick and stay quiet.
@@ -356,8 +362,12 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`). T
 
 - **Write the numbers on the chart.** Every bar carries its value; the area chart writes the
   current and the lowest point and the axis reads the rest. Nobody should hunt along an axis.
-- **One colour per meaning, always labelled.** Open slots use `--warn`, filled shares
-  `--sky`, jobs their job colour, and the card header or row label names it.
+- **One colour per meaning, always labelled.** Filled uses solid `--sky` (`solid`, so no
+  bar looks disabled), still open is `--warn` hatched and stacked on top with a key under
+  the chart, jobs use their job colour, and the card header or row label names it.
+- **One chart per question.** Two charts of the same weeks (open by week, filled by week)
+  are one chart; give the second slot a different measure (sign-ins as a `Meter`).
+- **Zero draws nothing.** A bar at zero is just its number, never a stray line.
 - **The current point is darker** (this Sunday), its x label in `--acc`.
 - **Text stays HTML.** Bars are HTML; the area chart's SVG stretches to the card and its dots,
   labels and axis sit over it, so text is crisp and 16px at any width. Month labels show only
@@ -368,13 +378,16 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`). T
 
 ## Page templates
 
-**Dashboard** (`/my`, `/admin`): a slim `PageHeader` with a greeting and
-the date in `meta`, then one `.dash` grid of headed cards. Coordinators: a `KpiStrip` of four
-numbers (full width), open slots by week (`BarChart`, `s-8`) beside who could fill the next
-gap (people rows, `s-4`), coverage by job (with status chips), filled Sunday by Sunday (`AreaChart`) and training by job
-(`s-4` each), then every gap (`s-8`) beside recent changes and sign-ins (`.dash-col`). Team:
-the next Sunday hero (countdown, arrive, service, where; `s-8`; on phones arrive and
-service sit side by side with where under them) beside a `Meter` with the one next action
+**Dashboard** (`/my`, `/admin`): a slim `PageHeader` with a greeting (no
+date chips: the date is said once, in the card that owns it), then one `.dash` grid of
+headed cards. Coordinators: a `KpiStrip` of four numbers (full width), the lead card "Gaps
+to fill" (`s-8`) beside jobs filled each Sunday (`BarChart`, stacked) over coverage by job
+(`.dash-col`, `s-4`); with no gaps the chart leads (`s-8`) beside coverage (`s-4`). Then new
+enquiries beside recent changes, and hub sign-ins (a `Meter` and the latest four) beside
+training by job (`s-6` each). Team:
+the next Sunday hero (countdown, arrive, service, where; `s-8`; on phones the two actions
+sit straight under the countdown so "I can't make it" is on the first screen, then arrive
+and service side by side with where under them) beside a `Meter` with the one next action
 (`s-4`; the ring stays beside its words down to 360px), then the steps with "Up next"
 (`s-5`) beside your next Sundays (`s-7`), the team
 this Sunday and help full width.
@@ -409,6 +422,19 @@ headline and one primary action ("Try a Sunday"); then the four jobs as cards wi
 edge, a photo, the time it asks and "what you need to know"; then a short story from a real
 team member (name, photo, one quote); then one "join us" prompt to finish. Copy speaks to
 someone who has never done it.
+
+**Schedule editor** (`/admin/schedule`): dense through layout. From 1280px one compact
+row per Sunday (56px): the date with its gap count (a warm bar on the left edge when there
+is a gap), the six jobs across, and one button at the end that says what the extras hold
+("Standby Riley · 1 away") and opens them in a drawer under the row (standby, learning,
+away, note). The header has one pill per service over plain job names with a colour dot.
+Names read as a table: a dropdown shows its border and arrow when you point at its row or
+focus it; "Needed" cells (dashed, warm) and unsaved cells (sky) always stand out. The page
+scrolls, never the grid, and the header row sticks. Names are 16px from 1280 to 1535px so
+"Not needed" fits its column, 18px from 1536px. Below 1280px: one Sunday at a time as a
+card, with Earlier and Later buttons (52px) and a jump list of every Sunday with its gap
+count; the extras sit behind the same button. A link to `#week-<date>` opens that Sunday in
+both layouts.
 
 ## Do and don't
 
