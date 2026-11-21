@@ -3,7 +3,13 @@
 declare global {
 	namespace App {
 		// interface Error {}
-		// interface Locals {}
+		interface Locals {
+			/** Set by hooks.server.ts; null when nobody (eligible) is signed in. */
+			user: { id: string; email: string; name: string } | null;
+			/** The signed-in person's rota name (Roster column A). */
+			rota: string | null;
+			role: import('#lib/server/access.js').Role | null;
+		}
 		// interface PageData {}
 		// interface PageState {}
 	}
@@ -14,6 +20,10 @@ declare global {
 			NOTIFY_SECRET: string;
 			/** Apps Script web app /exec URL; unset means fixtures/snapshot.json. */
 			SHEET_URL?: string;
+			/** Signs Better Auth sessions and tokens (1Password: "Crestview Media hub"). */
+			BETTER_AUTH_SECRET: string;
+			/** Emails that get the admin role (comma separated). A secret: emails stay out of the repo. */
+			ADMIN_EMAILS?: string;
 		}
 	}
 }

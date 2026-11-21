@@ -1,0 +1,40 @@
+// Every request: Better Auth's own routes under /api/auth, then who is signed in.
+// Public pages are prerendered and served as static files, so they never reach this;
+// they learn "signed in" from the readable cv_team hint cookie set here.
+import { building } from '$app/env';
+import { env } from 'cloudflare:workers';
+import { isAuthPath } from 'better-auth/svelte-kit';
+import type { Handle } from '@sveltejs/kit/hooks';
+import { getAuth } from '#lib/server/auth-instance.js';
+import { resolveViewer } from '#lib/server/viewer.js';
+
+import { HINT_COOKIE } from '#lib/team-hint.js';
+
+export const handle: Handle = async ({ event, resolve }) => {
+	event.locals.user = null;
+	event.locals.rota = null;
+	event.locals.role = null;
+	if (building) return resolve(event);
+
+	const auth = getAuth(event.url.origin);
+	if (isAuthPath(event.url.toString(), auth.options)) return auth.handler(event.request);
+
+	const viewer = await resolveViewer(auth, env.DB, event.request.headers, env.ADMIN_EMAILS);
+	if (viewer) {
+		event.locals.user = viewer.user;
+		event.locals.rota = viewer.rota;
+		event.locals.role = viewer.role;
+	}
+	const hint = event.cookies.get(HINT_COOKIE);
+	if (viewer && hint !== '1') {
+		event.cookies.set(HINT_COOKIE, '1', {
+			path: '/',
+			httpOnly: false,
+			sameSite: 'lax',
+			maxAge: 60 * 60 * 24 * 180
+		});
+	} else if (!viewer && hint) {
+		event.cookies.delete(HINT_COOKIE, { path: '/' });
+	}
+	return resolve(event);
+};

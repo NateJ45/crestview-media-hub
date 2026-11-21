@@ -1,0 +1,41 @@
+// The live Better Auth instance for this Worker: one per origin (the workers.dev host,
+// a preview URL or localhost), because passkeys are bound to the host name.
+import { env, waitUntil } from 'cloudflare:workers';
+import { dev } from '$app/env';
+import { getRequestEvent } from '$app/server';
+import { sveltekitCookies } from 'better-auth/svelte-kit';
+import { buildAuth, type Auth } from './auth.js';
+import { callAction, isFake } from './sheet.js';
+
+const cache = new Map<string, Auth>();
+
+async function sendLink(email: string, url: string): Promise<void> {
+	if (isFake(env)) {
+		// No Sheet connected, so nothing can send mail. Show the link to the developer only.
+		if (dev) console.log(`[sign-in] link for ${email}: ${url}`);
+		else console.warn('[sign-in] no SHEET_URL set, so no sign-in email was sent');
+		return;
+	}
+	const res = await callAction(env, { action: 'sendSignIn', by: 'app', email, url });
+	if (!res.ok && res.reason !== 'not_found') {
+		console.error(`[sign-in] sendSignIn failed: ${res.reason} ${res.message ?? ''}`);
+	}
+}
+
+export function getAuth(origin: string): Auth {
+	let auth = cache.get(origin);
+	if (!auth) {
+		if (!env.BETTER_AUTH_SECRET && !dev) throw new Error('BETTER_AUTH_SECRET is not set');
+		auth = buildAuth({
+			database: env.DB,
+			rotaDb: env.DB,
+			secret: env.BETTER_AUTH_SECRET || 'dev-only-secret-not-for-production-use-000',
+			origin,
+			send: sendLink,
+			background: waitUntil,
+			cookiePlugin: sveltekitCookies(getRequestEvent)
+		});
+		cache.set(origin, auth);
+	}
+	return auth;
+}

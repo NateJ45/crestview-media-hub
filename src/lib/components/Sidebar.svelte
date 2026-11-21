@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { teamHref } from '#lib/team-hint.js';
 	// Wide-screen navigation, dashboard style (modelled on the studio-status
 	// app): brand, grouped links, and a "this Sunday" status card at the foot.
 	import { page } from '$app/state';
@@ -8,6 +10,10 @@
 
 	const isCurrent = (href: string) =>
 		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
+
+	// Signed in: straight to the team area. Read after load, since public pages are prerendered.
+	let team = $state('/team');
+	onMount(() => (team = teamHref(document.cookie)));
 </script>
 
 <aside class="side">
@@ -39,10 +45,10 @@
 			<ul aria-labelledby="g-team">
 				<li>
 					<a
-						href="/team"
+						href={team}
 						class="link"
-						class:on={isCurrent('/team')}
-						aria-current={isCurrent('/team') ? 'page' : undefined}
+						class:on={isCurrent(team)}
+						aria-current={isCurrent(team) ? 'page' : undefined}
 					>
 						<Icon name="team" />For the team
 					</a>

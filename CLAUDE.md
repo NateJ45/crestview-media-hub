@@ -64,7 +64,17 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Tests use `src/lib/server/d1-sqlite.testutil.ts` (node:sqlite running the
   real migrations), not a Workers test pool.
 
+## Accounts (built 2026-11-21)
+
+- Better Auth on D1 (`src/lib/server/auth.ts`, built per origin in `auth-instance.ts`). README "Accounts" has the flow.
+- Eligibility, roles and guards are pure functions in `src/lib/server/access.ts`; layouts call `requireRole(locals, role, url)` from `guards.ts`. Phase 4 and 5 pages read `locals.rota` / layout data `rota`, `role`.
+- Never reveal whether an email is on the Roster: the sign-in form always goes to "check your email".
+- Imports from SvelteKit 3: `$app/env` (`dev`, `building`), `Handle` from `@sveltejs/kit/hooks`.
+- Inputs on pages with a submit-time re-render use `bind:value`, not `value=` (Svelte reset the typed email to the old value).
+- A local `.dev.vars` adds its keys to `wrangler types` output: move it aside before `npm run gen` or `types:check`.
+- Test sign-in emails go to Nathan's own Roster email only, never to volunteers.
+- `vite.config.ts` keeps `@sveltejs/kit` out of the SSR dep optimizer (otherwise `fail()` 500s in dev).
+
 ## Not built yet
 
-The team page is a placeholder. Accounts (Better Auth on D1: emailed link, then
-passkey), the team area and the admin area are next (plan phases 3 to 5).
+The team area (`/my` is a placeholder) and the admin area (`/admin` is a placeholder) are next (plan phases 4 and 5).

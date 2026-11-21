@@ -21,7 +21,7 @@
 	],
 	// The sidecar Worker in workers/realtime: live "rota changed" broadcasts and the 5-minute cron.
 	"services": [{ "binding": "REALTIME", "service": "crestview-hub-realtime" }]
-	// Secrets (wrangler secret put, never committed): SHEET_SECRET, NOTIFY_SECRET, and
-	// SHEET_URL once the Apps Script web app is deployed. Without SHEET_URL the app
+	// Secrets (wrangler secret put, never committed): SHEET_SECRET, NOTIFY_SECRET, SHEET_URL,
+	// BETTER_AUTH_SECRET and ADMIN_EMAILS (accounts). Without SHEET_URL the app
 	// reads fixtures/snapshot.json instead of the Sheet.
 }

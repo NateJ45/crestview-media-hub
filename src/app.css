@@ -174,3 +174,118 @@ button:focus-visible {
 		transition: none !important;
 	}
 }
+
+/* Account pages (sign-in, welcome, sign out, team home): cards on a 2-column grid from 1024px. */
+.acct-grid {
+	display: grid;
+	gap: 20px;
+	align-items: start;
+}
+@media (min-width: 1024px) {
+	.acct-grid {
+		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+		gap: 28px;
+	}
+}
+.acct-card {
+	background: var(--sf);
+	border-radius: 18px;
+	box-shadow: var(--shadow);
+	padding: 22px 20px;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-width: 0;
+}
+@media (min-width: 1024px) {
+	.acct-card {
+		padding: 32px;
+	}
+}
+.acct-card h2 {
+	font-family: var(--serif);
+	font-size: 22px;
+	line-height: 1.3;
+}
+.acct-card ol,
+.acct-card ul {
+	margin: 0;
+	padding-left: 1.3em;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.field-label {
+	font-size: 18px;
+	font-weight: 700;
+}
+.field-input {
+	width: 100%;
+	min-height: 56px;
+	padding: 0 16px;
+	border: 2px solid var(--ink3);
+	border-radius: 12px;
+	background: var(--bg);
+	color: var(--ink);
+	font: inherit;
+	font-size: 20px;
+}
+.field-input:focus-visible {
+	outline: 3px solid var(--acc);
+	outline-offset: 2px;
+}
+.field-input[aria-invalid='true'] {
+	border-color: #b3261e;
+}
+.btn-main,
+.btn-quiet {
+	min-height: 56px;
+	width: 100%;
+	padding: 10px 24px;
+	border-radius: 999px;
+	font: inherit;
+	font-size: 18px;
+	font-weight: 700;
+	line-height: 1.3;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+}
+.btn-main {
+	border: 0;
+	background: var(--btn);
+	color: var(--btnink);
+}
+.btn-quiet {
+	border: 2px solid var(--ln);
+	background: transparent;
+	color: var(--acc);
+}
+.btn-main:disabled {
+	opacity: 0.6;
+	cursor: wait;
+}
+.note-bad {
+	border-radius: 12px;
+	padding: 14px 16px;
+	background: #fdecea;
+	color: #7a1712;
+	font-weight: 600;
+}
+.note-good {
+	border-radius: 12px;
+	padding: 14px 16px;
+	background: var(--soundbg);
+	color: var(--sound);
+	font-weight: 600;
+}
+@media (prefers-color-scheme: dark) {
+	.note-bad {
+		background: rgba(255, 138, 128, 0.16);
+		color: #ffb4ab;
+	}
+}

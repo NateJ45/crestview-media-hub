@@ -13,6 +13,9 @@ export default defineConfig({
 			adapter: adapter()
 		})
 	],
+	// Dev only: without this the SSR dep optimizer bundles a second copy of @sveltejs/kit
+	// next to better-auth, and fail() from a form action stops being recognised (500).
+	ssr: { optimizeDeps: { exclude: ['@sveltejs/kit'] } },
 	test: {
 		expect: { requireAssertions: true },
 		projects: [

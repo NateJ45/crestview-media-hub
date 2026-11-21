@@ -6,7 +6,7 @@
 
 ## Stack
 
-SvelteKit 3 (Svelte 5) on Cloudflare Workers via `@sveltejs/adapter-cloudflare`. The public pages under `src/routes/(public)` are prerendered. D1 (`crestview-media-hub`, binding `DB`) holds a synced copy of the rota; the sidecar Worker `crestview-hub-realtime` (`workers/realtime/`) pushes "rota changed" to every open screen and runs a 5-minute fallback pull. Accounts come next. The Google Sheet stays the master for the rota, and the Apps Script keeps sending the emails, so Sundays still run if this site is down.
+SvelteKit 3 (Svelte 5) on Cloudflare Workers via `@sveltejs/adapter-cloudflare`. The public pages under `src/routes/(public)` are prerendered. D1 (`crestview-media-hub`, binding `DB`) holds a synced copy of the rota; the sidecar Worker `crestview-hub-realtime` (`workers/realtime/`) pushes "rota changed" to every open screen and runs a 5-minute fallback pull. Volunteers sign in with an emailed link, then a passkey if they like (Better Auth on the same D1). The Google Sheet stays the master for the rota, and the Apps Script keeps sending the emails, so Sundays still run if this site is down.
 
 ## Commands
 
@@ -29,7 +29,8 @@ npm run db:migrate       # apply D1 migrations (remote)
 - `src/lib/content/hub.ts`: public hub content and small helpers (calendar file, streamed service). Static for now; moves to the synced rota and the Sheet's Hub tab later.
 - `src/lib/content/jobs.ts`, `sunday.ts`, `involved.ts`: copy for the three inner hub pages (tested in `pages.spec.ts`). Photos come from `photos.ts` (web copies in `static/photos`, 1200 and 2400 px); slots without one show a labelled placeholder.
 - `src/lib/components/`: phone header and bottom tab bar, wide-screen sidebar (dashboard layout from 1024px), page intro, photo placeholder, call-to-action pill, icons.
-- `src/routes/(public)/`: home, jobs, a Sunday, get involved, team (placeholder), `this-sunday.ics`.
+- `src/routes/(public)/`: home, jobs, a Sunday, get involved, team (sign-in prompt), `this-sunday.ics`, and the dynamic `sign-in`, `sign-in/check-email` and `sign-out` pages.
+- `src/routes/(team)/` (`/my`, `/welcome`) and `src/routes/(admin)/` (`/admin`): signed-in areas behind server guards, both in `AppShell.svelte`. `src/routes/+error.svelte` is the hub-style error and 403 page.
 
 ## Rota sync (live)
 
@@ -51,7 +52,19 @@ A hook with reason `manual` always syncs and broadcasts, even when the version i
 | Realtime Worker                        | `workers/realtime/` (own `wrangler.jsonc`, types and tsconfig)                      |
 | Browser side                           | `src/lib/live.svelte.ts` (`LiveRota`)                                               |
 
-Secrets (set with `wrangler secret put`, never in the repo): `SHEET_SECRET` (same value as the Script property `SITE_SECRET`), `NOTIFY_SECRET` (on both Workers), and later `SHEET_URL` (the web app's /exec URL). Deploy the realtime Worker first (`npm run deploy:realtime`), then the app.
+Secrets (set with `wrangler secret put`, never in the repo): `SHEET_SECRET` (same value as the Script property `SITE_SECRET`), `NOTIFY_SECRET` (on both Workers), `SHEET_URL` (the web app's /exec URL), plus `BETTER_AUTH_SECRET` and `ADMIN_EMAILS` for accounts (below). Values live in 1Password (Church vault, "Crestview Media hub" items). For local dev put dummy values in `.dev.vars` (gitignored). Deploy the realtime Worker first (`npm run deploy:realtime`), then the app.
+
+## Accounts (sign-in)
+
+Better Auth 1.7 on the D1 binding `DB` (tables in `migrations/0002_auth.sql`, regenerate with `node scripts/auth-schema.mjs` after an upgrade), with the `magicLink` and `passkey` plugins.
+
+1. `/sign-in` takes an email (plain form post, works without scripts). Better Auth makes a one-time link (20 minutes, token stored hashed) and `sendMagicLink` asks the Sheet to email it with the contract action `sendSignIn`, from Nathan's Gmail. With `SHEET_URL` unset, the link is printed in the dev server log only.
+2. Only a Roster person with status "On rota" gets a link, an account or a session (checked in `sendMagicLink`, the user-create hook and the session-create hook). Everyone sees the same "check your email" page, so nobody learns whether an email is on the rota; refusals go in `audit` as `sign-in refused`.
+3. The link lands on `/welcome`, which offers "Use face or fingerprint next time" (passkey, bound to the host name) and can be skipped. Next time the sign-in page offers "Sign in with face or fingerprint".
+4. Sessions last 180 days and slide forward daily. `src/hooks.server.ts` serves `/api/auth/*`, then puts `user`, `rota` and `role` on `locals`, checking the Roster again on every request (pausing someone signs them out). It also keeps a readable `cv_team=1` cookie, so the prerendered header pill and sidebar link go to `/my` when signed in.
+5. Roles come from data (`src/lib/server/access.ts`): `admin` = email in the `ADMIN_EMAILS` secret, `coordinator` = rota name listed in Setup C10, else `volunteer`. `(team)` needs any role; `(admin)` needs coordinator or admin, others get the 403 page.
+
+Tests: `access.spec.ts` (eligibility, roles, guards) and `auth.spec.ts` (real Better Auth over node:sqlite and the real migrations: link flow, refusals, roles, sessions).
 
 ## Design rules
 

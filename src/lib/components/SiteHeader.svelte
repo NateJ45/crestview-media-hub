@@ -1,5 +1,11 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { teamHref } from '#lib/team-hint.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
+
+	// Signed in: straight to the team area. Read after load, since public pages are prerendered.
+	let team = $state('/team');
+	onMount(() => (team = teamHref(document.cookie)));
 </script>
 
 <header class="head">
@@ -7,7 +13,7 @@
 		<img src={logo} alt="Crestview Presbyterian Church" width="133" height="32" />
 		<span class="team">Media Team</span>
 	</a>
-	<a href="/team" class="tap pill">For the team</a>
+	<a href={team} class="tap pill">For the team</a>
 </header>
 
 <style>
