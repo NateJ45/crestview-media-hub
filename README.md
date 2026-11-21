@@ -66,6 +66,25 @@ Better Auth 1.7 on the D1 binding `DB` (tables in `migrations/0002_auth.sql`, re
 
 Tests: `access.spec.ts` (eligibility, roles, guards) and `auth.spec.ts` (real Better Auth over node:sqlite and the real migrations: link flow, refusals, roles, sessions).
 
+## Coordinator area (`/admin`)
+
+Coordinators and admins only (the `(admin)` layout guard, and every form action checks the role again in `src/lib/server/admin-route.ts`). The sidebar shows an "Admin" link to them. Every page follows the Sheet live (`LiveRota` in the admin layout).
+
+| Route               | What it shows                                                                    | Writes (contract action)                                     |
+| ------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `/admin`            | Open slots for the next 8 weeks by Sunday, who has signed in lately              |                                                              |
+| `/admin/schedule`   | Grid of Sundays by jobs (week cards below 1280px), standby, learning, away, note | `setSlot`, `setStandby`, `setLearning`, `setNote`, `setAway` |
+| `/admin/roster`     | Everyone on the Roster with email and wishes (no phone numbers)                  |                                                              |
+| `/admin/training`   | Training matrix                                                                  | `setTraining`                                                |
+| `/admin/checklists` | Checklists tab by service and job                                                |                                                              |
+| `/admin/setup`      | Service times, swap date, coordinators, special services                         |                                                              |
+| `/admin/draft`      | Draft Rota tab, read-only                                                        |                                                              |
+| `/admin/logs`       | Problem, Join, Swap and Change logs, last 50 each                                |                                                              |
+
+Editing: a cell shows a Save button once changed, so the keyboard never writes by accident. Each write sends `by` (the coordinator's rota name) and `expected` (what they saw when they started) through `callAction`, then asks the realtime room for a fresh pull (`requestPull`); the cell keeps showing the saved value until the copy catches up (a real snapshot takes 10 to 20 s). A live update never wipes a cell being edited (`src/lib/admin-cells.svelte.ts`); if the Sheet refuses (`stale`), the cell keeps the coordinator's choice, says what the Sheet has now, and offers "Save mine again" or "Use theirs". Code: `src/lib/server/admin-data.ts` (loads), `admin-actions.ts` (actions), tests in `admin.spec.ts`.
+
+Local sign-in as a coordinator (fixture mode, no bypass): put `ADMIN_EMAILS=sam@example.com`, `NOTIFY_SECRET=local-dev-notify` and any `BETTER_AUTH_SECRET` in `.dev.vars`, run `npx wrangler d1 migrations apply crestview-media-hub --local` and `npm run dev`, load the fixture with `curl -X POST -H "authorization: Bearer local-dev-notify" -H "content-type: application/json" http://localhost:5173/api/pull`, then sign in at `/sign-in` with `sam@example.com` and open the link the dev server prints. Saving shows "No rota Sheet is connected" in fixture mode, which exercises the refusal path. Move `.dev.vars` aside before `npm run gen` or `types:check`.
+
 ## Design rules
 
 Readers are mostly 60 to 80: 18px body text, buttons at least 52px tall, plain words, no eyebrow labels, nothing that only works by swiping, motion stops when the phone asks for reduced motion. Each job has a colour (Sound green, ProPresenter blue, Stream clay, Camera violet) and each service has one (Contemporary sky, Traditional navy), always next to the name. Merriweather for titles and dates only; Figtree for everything else.

@@ -53,6 +53,18 @@
 						<Icon name="team" />For the team
 					</a>
 				</li>
+				{#if page.data.role === 'coordinator' || page.data.role === 'admin'}
+					<li>
+						<a
+							href="/admin"
+							class="link"
+							class:on={isCurrent('/admin')}
+							aria-current={isCurrent('/admin') ? 'page' : undefined}
+						>
+							<Icon name="jobs" />Admin
+						</a>
+					</li>
+				{/if}
 			</ul>
 		</div>
 	</nav>
