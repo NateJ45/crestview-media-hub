@@ -10,7 +10,10 @@ declare global {
 			rota: string | null;
 			role: import('#lib/server/access.js').Role | null;
 		}
-		// interface PageData {}
+		interface PageData {
+			/** This Sunday from the rota copy (root +layout.server.ts). */
+			sunday?: import('#lib/content/hub.js').SundayCard;
+		}
 		// interface PageState {}
 	}
 	namespace Cloudflare {

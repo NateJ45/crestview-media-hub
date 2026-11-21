@@ -1,15 +1,23 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
 	import JoinPrompt from '#lib/components/public/JoinPrompt.svelte';
 	import { Badge, Button, Card, ListRow, SectionHeader } from '#lib/components/ui/index.js';
-	import { livestreamUrl, news, streamedService, thisSunday, verse } from '#lib/content/hub.js';
+	import {
+		livestreamUrl,
+		news,
+		streamedService,
+		thisSunday as fallbackSunday,
+		verse
+	} from '#lib/content/hub.js';
+	const thisSunday = $derived(page.data.sunday ?? fallbackSunday);
 	import { coordinators, tryHref } from '#lib/content/involved.js';
 	import { jobDetails, jobIcon, jobTime } from '#lib/content/jobs.js';
 	import { photoSrc, photoSrcset, photos } from '#lib/content/photos.js';
 	import { reveal, vtName } from '#lib/motion.js';
 
-	const live = streamedService(thisSunday.services);
+	const live = $derived(streamedService(thisSunday.services));
 	const firstSentence = (t: string) => t.split(/(?<=\.)\s/)[0];
 	const toneOf = (name: string) => (name === 'Traditional' ? 'svcT' : 'svcC');
 	const team = `${coordinators.slice(0, -1).join(', ')} and ${coordinators.at(-1)}`;

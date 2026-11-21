@@ -1,10 +1,17 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import JoinPrompt from '#lib/components/public/JoinPrompt.svelte';
 	import { Badge, Button, Card, PageHeader } from '#lib/components/ui/index.js';
-	import { liveEmbedUrl, subsplash, thisSunday, youtubeChannelUrl } from '#lib/content/hub.js';
+	import {
+		liveEmbedUrl,
+		subsplash,
+		thisSunday as fallbackSunday,
+		youtubeChannelUrl
+	} from '#lib/content/hub.js';
+	const thisSunday = $derived(page.data.sunday ?? fallbackSunday);
 
-	const times = thisSunday.services.map((s) => `${s.name} at ${s.time}`).join(' and ');
+	const times = $derived(thisSunday.services.map((s) => `${s.name} at ${s.time}`).join(' and '));
 	const toneOf = (name: string) => (name === 'Traditional' ? 'svcT' : 'svcC');
 </script>
 
