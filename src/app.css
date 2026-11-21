@@ -57,20 +57,23 @@
 
 @media (prefers-color-scheme: dark) {
 	:root {
+		/* Darker and sleeker (Nathan, 2026-11-21): near-black navy ground,
+		   surfaces lifted by a hairline instead of heavy shadow, the Crestview
+		   blues kept for the band and the sky-blue accent. */
 		color-scheme: dark;
-		--bg: #021a45;
-		--bar: #03204f;
-		--sf: #072b63;
-		--ln: #16407d;
+		--bg: #010b20;
+		--bar: #020f2b;
+		--sf: #061733;
+		--ln: #132a52;
 		--ink: #f4f6fa;
 		--ink2: #d2dceb;
 		--ink3: #a9bad3;
 		--acc: #8ccbf5;
-		--accbg: rgba(140, 203, 245, 0.16);
-		--avatar: #12387a;
-		--shadow: 0 0 0 1px #11397a, 0 10px 24px -12px rgba(0, 8, 30, 0.6);
+		--accbg: rgba(140, 203, 245, 0.14);
+		--avatar: #0f2650;
+		--shadow: 0 0 0 1px #13294f, 0 12px 28px -16px rgba(0, 0, 0, 0.7);
 
-		--band: #0a3478;
+		--band: #04194a;
 		--sound: #7fe0c8;
 		--soundbg: rgba(127, 224, 200, 0.16);
 		--pp: #9fd3f7;
@@ -82,14 +85,14 @@
 		--svcC: #9fd3f7;
 		--svcT: #f4f6fa;
 
-		--card: #0c3572;
+		--card: #0a1f45;
 		--cardink: #f4f6fa;
 		--when: #8ccbf5;
 		--route: #8ccbf5;
-		--ph: #0c3572;
-		--phln: #16407d;
+		--ph: #0a1f45;
+		--phln: #1a3566;
 		--btn: #8ccbf5;
-		--btnink: #021a45;
+		--btnink: #010b20;
 		--team: #3a6fc4;
 		--teambg: rgba(140, 203, 245, 0.16);
 		--teamink: #9fd3f7;
