@@ -1,0 +1,950 @@
+<script lang="ts">
+	// Renders a parsed guide (the Markdown AST from parseWiki) with Svelte elements only: no
+	// {@html} anywhere, so nothing a coordinator types can run as code. Used by the reader
+	// and by the editor's live preview.
+	//  - pageKey: namespaces the ticked steps in localStorage (one key per guide).
+	//  - interactive: false (the editor preview) keeps ticks in memory and never saves them.
+	import { onMount } from 'svelte';
+	import Icon from '../Icon.svelte';
+	import type { Block, CalloutVariant, Inline, WikiDoc } from '#lib/wiki/types.js';
+
+	let {
+		doc,
+		pageKey,
+		interactive = true
+	}: { doc: WikiDoc; pageKey?: string; interactive?: boolean } = $props();
+
+	const CALLOUTS: Record<
+		CalloutVariant,
+		{ label: string; icon: 'bulb' | 'info' | 'alert' | 'wrench' }
+	> = {
+		tip: { label: 'Tip', icon: 'bulb' },
+		note: { label: 'Good to know', icon: 'info' },
+		warning: { label: 'Careful', icon: 'alert' },
+		fix: { label: 'If this goes wrong', icon: 'wrench' }
+	};
+
+	// ---- Ticked steps, saved on this device only ----
+	let ticks = $state<Record<string, number[]>>({});
+	const storeKey = $derived(interactive && pageKey ? `cv-wiki-ticks:${pageKey}` : null);
+
+	$effect(() => {
+		const k = storeKey;
+		if (!k) return;
+		try {
+			const raw = localStorage.getItem(k);
+			ticks = raw ? (JSON.parse(raw) as Record<string, number[]>) : {};
+		} catch {
+			ticks = {};
+		}
+	});
+
+	function save() {
+		if (!storeKey) return;
+		try {
+			const live = Object.fromEntries(Object.entries(ticks).filter(([, v]) => v.length > 0));
+			if (Object.keys(live).length) localStorage.setItem(storeKey, JSON.stringify(live));
+			else localStorage.removeItem(storeKey);
+		} catch {
+			/* private mode or full: ticks just stay in memory */
+		}
+	}
+	const isTicked = (key: string, i: number) => (ticks[key] ?? []).includes(i);
+	const doneCount = (key: string) => (ticks[key] ?? []).length;
+	function setTick(key: string, i: number, on: boolean) {
+		const rest = (ticks[key] ?? []).filter((n) => n !== i);
+		ticks = { ...ticks, [key]: on ? [...rest, i] : rest };
+		save();
+	}
+	function clearTicks(key: string) {
+		ticks = { ...ticks, [key]: [] };
+		save();
+	}
+
+	// ---- Copy link to a section ----
+	let copied = $state('');
+	let copyTimer: ReturnType<typeof setTimeout> | undefined;
+	async function copyLink(id: string) {
+		const url = `${location.origin}${location.pathname}#${id}`;
+		try {
+			await navigator.clipboard.writeText(url);
+			copied = id;
+		} catch {
+			// No clipboard permission: put it in the address bar so it can be copied from there.
+			location.hash = id;
+			copied = id;
+		}
+		clearTimeout(copyTimer);
+		copyTimer = setTimeout(() => (copied = ''), 2200);
+	}
+
+	// ---- Picture zoom ----
+	let zoomDialog = $state<HTMLDialogElement>();
+	let zoom = $state<{ src: string; alt: string } | null>(null);
+	let actual = $state(false);
+	function openZoom(src: string, alt: string) {
+		zoom = { src, alt };
+		actual = false;
+		zoomDialog?.showModal();
+	}
+
+	// ---- Videos ----
+	let playing = $state<Record<string, boolean>>({});
+
+	// Printing: open every expander first, then put them back.
+	onMount(() => {
+		let was: HTMLDetailsElement[] = [];
+		const before = () => {
+			was = Array.from(document.querySelectorAll<HTMLDetailsElement>('.wb details:not([open])'));
+			was.forEach((d) => (d.open = true));
+		};
+		const after = () => {
+			was.forEach((d) => (d.open = false));
+			was = [];
+		};
+		addEventListener('beforeprint', before);
+		addEventListener('afterprint', after);
+		return () => {
+			removeEventListener('beforeprint', before);
+			removeEventListener('afterprint', after);
+			clearTimeout(copyTimer);
+		};
+	});
+
+	const external = (href: string) => /^https?:\/\//.test(href);
+	const alignOf = (a: 'left' | 'center' | 'right' | null) => a ?? undefined;
+</script>
+
+{#snippet inlines(list: Inline[])}
+	{#each list as n, i (i)}
+		{#if n.t === 'text'}{n.text}
+		{:else if n.t === 'strong'}<strong>{@render inlines(n.children)}</strong>
+		{:else if n.t === 'em'}<em>{@render inlines(n.children)}</em>
+		{:else if n.t === 'code'}<code>{n.text}</code>
+		{:else if n.t === 'link'}<a
+				href={n.href}
+				target={external(n.href) ? '_blank' : undefined}
+				rel={external(n.href) ? 'noopener noreferrer' : undefined}
+			>
+				{@render inlines(n.children)}
+			</a>
+		{:else if n.t === 'br'}<br />
+		{/if}
+	{/each}
+{/snippet}
+
+{#snippet blocks(list: Block[], path: string)}
+	{#each list as b, i (i)}
+		{@const key = `${path}.${i}`}
+		{#if b.t === 'heading'}
+			<svelte:element this={`h${b.level}`} id={b.id} class="h h{b.level}">
+				<span class="h-text">{@render inlines(b.children)}</span>
+				{#if interactive}
+					<button type="button" class="h-copy" onclick={() => copyLink(b.id)}>
+						<Icon name="link" size={18} />
+						<span class="h-copy-word">{copied === b.id ? 'Link copied' : 'Copy link'}</span>
+						<span class="visually-hidden"> to this section</span>
+					</button>
+				{/if}
+			</svelte:element>
+		{:else if b.t === 'p'}
+			<p>{@render inlines(b.children)}</p>
+		{:else if b.t === 'list'}
+			<svelte:element
+				this={b.ordered ? 'ol' : 'ul'}
+				class="list"
+				start={b.ordered && b.start !== 1 ? b.start : undefined}
+			>
+				{#each b.items as item, j (j)}
+					<li>{@render blocks(item, `${key}.${j}`)}</li>
+				{/each}
+			</svelte:element>
+		{:else if b.t === 'steps'}
+			<div class="steps-wrap">
+				<ol class="steps">
+					{#each b.items as item, j (j)}
+						{@const on = isTicked(key, j)}
+						<li class:on>
+							<label class="step">
+								<input
+									type="checkbox"
+									class="visually-hidden"
+									checked={on}
+									onchange={(e) => setTick(key, j, e.currentTarget.checked)}
+								/>
+								<span class="num" aria-hidden="true">
+									<span class="n">{j + 1}</span>
+									<span class="tick"><Icon name="check" size={22} stroke={3} /></span>
+								</span>
+								<span class="step-body">
+									<span class="visually-hidden">Step {j + 1}: </span>
+									{@render blocks(item, `${key}.${j}`)}
+								</span>
+							</label>
+						</li>
+					{/each}
+				</ol>
+				<div class="steps-foot">
+					<p class="count" aria-live="polite">{doneCount(key)} of {b.items.length} done</p>
+					{#if doneCount(key) > 0}
+						<button type="button" class="clear" onclick={() => clearTicks(key)}>Clear ticks</button>
+					{/if}
+				</div>
+			</div>
+		{:else if b.t === 'callout'}
+			{@const c = CALLOUTS[b.variant]}
+			<aside class="callout {b.variant}">
+				<p class="c-head">
+					<Icon name={c.icon} size={22} />
+					<span class="c-label">{c.label}</span>
+					{#if b.title}<span class="c-title">{b.title}</span>{/if}
+				</p>
+				<div class="c-body">{@render blocks(b.blocks, key)}</div>
+			</aside>
+		{:else if b.t === 'details'}
+			<details class="dt">
+				<summary>
+					<span class="dt-chev" aria-hidden="true"><Icon name="chevron" size={22} /></span>
+					<span>{b.summary}</span>
+				</summary>
+				<div class="dt-body">{@render blocks(b.blocks, key)}</div>
+			</details>
+		{:else if b.t === 'image'}
+			<div class="wide pic">
+				<button type="button" class="zoom" onclick={() => openZoom(b.src, b.alt)}>
+					<img src={b.src} alt={b.alt} loading="lazy" decoding="async" />
+					<span class="zoom-tag"><Icon name="search" size={18} /> Enlarge</span>
+					<span class="visually-hidden">Enlarge this picture</span>
+				</button>
+			</div>
+		{:else if b.t === 'video'}
+			<div class="wide vid">
+				{#if playing[key]}
+					<iframe
+						title="Video"
+						src="https://www.youtube-nocookie.com/embed/{b.id}?autoplay=1&rel=0"
+						allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+						allowfullscreen
+						referrerpolicy="strict-origin-when-cross-origin"
+					></iframe>
+				{:else}
+					<div class="vid-panel">
+						<button type="button" class="vid-play" onclick={() => (playing[key] = true)}>
+							<Icon name="play" size={24} stroke={2.2} />
+							Play video
+						</button>
+						<p class="vid-note">A video from YouTube. Nothing loads until you press play.</p>
+					</div>
+				{/if}
+			</div>
+		{:else if b.t === 'table'}
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div
+				class="wide tbl"
+				role="region"
+				aria-label="Table, scrolls sideways if it is wide"
+				tabindex="0"
+			>
+				<table>
+					<thead>
+						<tr>
+							{#each b.header as h, j (j)}
+								<th scope="col" style:text-align={alignOf(b.align[j] ?? null)}>
+									{@render inlines(h)}
+								</th>
+							{/each}
+						</tr>
+					</thead>
+					<tbody>
+						{#each b.rows as row, r (r)}
+							<tr>
+								{#each row as cell, j (j)}
+									<td style:text-align={alignOf(b.align[j] ?? null)}>{@render inlines(cell)}</td>
+								{/each}
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{:else if b.t === 'code'}
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<pre class="code" tabindex="0"><code>{b.text}</code></pre>
+		{:else if b.t === 'quote'}
+			<blockquote>{@render blocks(b.blocks, key)}</blockquote>
+		{:else if b.t === 'hr'}
+			<hr />
+		{/if}
+	{/each}
+{/snippet}
+
+<div class="wb">
+	{@render blocks(doc.blocks, 'b')}
+</div>
+
+<dialog
+	bind:this={zoomDialog}
+	class="zoomd"
+	aria-label="Enlarged picture"
+	onclose={() => (zoom = null)}
+	onclick={(e) => {
+		if (e.target === zoomDialog) zoomDialog?.close();
+	}}
+>
+	{#if zoom}
+		<div class="zbar">
+			<button type="button" class="zbtn" onclick={() => (actual = !actual)}>
+				{actual ? 'Fit to screen' : 'Full size'}
+			</button>
+			<button type="button" class="zbtn zclose" onclick={() => zoomDialog?.close()}>Close</button>
+		</div>
+		<div class="zscroll">
+			<img src={zoom.src} alt={zoom.alt} class:actual />
+		</div>
+	{/if}
+</dialog>
+
+<style>
+	.wb {
+		font-size: 18px;
+		line-height: 1.6;
+		color: var(--ink);
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-5);
+		min-width: 0;
+	}
+	@media (min-width: 1024px) {
+		.wb {
+			font-size: 19px;
+		}
+	}
+	.wb > :global(*) {
+		max-width: 70ch;
+	}
+	.wb > :global(.wide) {
+		max-width: none;
+	}
+	.wb :global(p),
+	.wb :global(ul),
+	.wb :global(ol) {
+		margin: 0;
+	}
+	.wb :global(a) {
+		color: var(--acc);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		font-weight: 600;
+	}
+	.wb :global(code) {
+		font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+		font-size: 0.9em;
+		padding: 1px 6px;
+		border-radius: 6px;
+		background: var(--sf2);
+		box-shadow: inset 0 0 0 1px var(--ln);
+	}
+
+	/* Headings, with a copy-link button that shows on focus, hover, and always on touch. */
+	.h {
+		position: relative;
+		display: flex;
+		align-items: flex-start;
+		flex-wrap: wrap;
+		gap: 0 var(--s-3);
+		scroll-margin-top: var(--s-6);
+		line-height: 1.25;
+		color: var(--ink);
+		margin: 0;
+	}
+	.h2 {
+		font-family: var(--serif);
+		font-weight: 600;
+		font-size: var(--t-xl);
+		letter-spacing: -0.005em;
+		margin-top: var(--s-4);
+	}
+	.h3 {
+		font-size: var(--t-lg);
+		font-weight: 700;
+		margin-top: var(--s-2);
+	}
+	.h4 {
+		font-size: var(--t-md);
+		font-weight: 700;
+	}
+	.h-text {
+		min-width: 0;
+	}
+	.h-copy {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: var(--tap);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: transparent;
+		color: var(--ink2);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: 600;
+		cursor: pointer;
+		opacity: 0;
+		margin-block: -6px;
+		transition:
+			opacity var(--dur-2) var(--press),
+			background-color var(--dur-1) var(--press);
+	}
+	.h-copy:focus-visible,
+	.h-copy:active {
+		opacity: 1;
+		background: var(--sf2);
+	}
+	@media (hover: hover) {
+		.h:hover .h-copy {
+			opacity: 1;
+		}
+		.h-copy:hover {
+			background: var(--sf2);
+		}
+	}
+	@media (hover: none) {
+		.h-copy {
+			opacity: 1;
+		}
+	}
+	.h-copy-word {
+		font-size: var(--t-sm);
+	}
+
+	/* Plain lists */
+	.list {
+		padding-left: 1.4em;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+	}
+	.list :global(.list) {
+		margin-top: var(--s-2);
+	}
+	.list li {
+		padding-left: 4px;
+	}
+	.list li > :global(* + *) {
+		margin-top: var(--s-2);
+	}
+
+	/* Steps: big numbered rows, the whole row is one checkbox label */
+	.steps-wrap {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+	}
+	.steps {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+	}
+	.step {
+		display: grid;
+		grid-template-columns: 40px minmax(0, 1fr);
+		gap: var(--s-4);
+		align-items: start;
+		min-height: var(--btn-h);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sf);
+		box-shadow: var(--e-1);
+		cursor: pointer;
+		transition:
+			background-color var(--dur-2) var(--press),
+			transform var(--dur-1) var(--press);
+	}
+	.step:active {
+		transform: scale(0.99);
+	}
+	.step:has(input:focus-visible) {
+		outline: 3px solid var(--sky);
+		outline-offset: 2px;
+	}
+	.num {
+		position: relative;
+		width: 40px;
+		height: 40px;
+		flex-shrink: 0;
+		border-radius: var(--r-pill);
+		background: var(--accbg);
+		color: var(--acc);
+		display: grid;
+		place-items: center;
+		font-weight: 700;
+		font-size: 20px;
+		line-height: 1;
+		margin-top: 2px;
+		transition:
+			background-color var(--dur-2) var(--press),
+			color var(--dur-2) var(--press);
+	}
+	.n,
+	.tick {
+		grid-area: 1 / 1;
+		transition:
+			transform var(--dur-3) var(--ease-spring),
+			opacity var(--dur-2) var(--press);
+	}
+	.tick {
+		opacity: 0;
+		transform: scale(0.4);
+	}
+	.on .step {
+		background: var(--okbg);
+	}
+	.on .num {
+		background: var(--ok);
+		color: #ffffff;
+	}
+	.on .n {
+		opacity: 0;
+		transform: scale(0.4);
+	}
+	.on .tick {
+		opacity: 1;
+		transform: scale(1);
+	}
+	.step-body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+		min-width: 0;
+		padding-top: 6px;
+	}
+	.steps-foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.count {
+		font-size: var(--t-sm);
+		font-weight: 700;
+		color: var(--ink2);
+		font-variant-numeric: tabular-nums;
+	}
+	.clear {
+		min-height: var(--tap);
+		padding: 0 var(--s-4);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: transparent;
+		color: var(--acc);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: 700;
+		cursor: pointer;
+		box-shadow: inset 0 0 0 2px var(--ln2);
+	}
+	.clear:active {
+		transform: scale(0.97);
+	}
+
+	/* Callouts: icon, a label word and a 4px left edge, so colour is never the only cue */
+	.callout {
+		--edge: var(--sky);
+		--tint: var(--skybg);
+		--lab: var(--acc);
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-md);
+		background: var(--tint);
+		box-shadow: inset 4px 0 0 var(--edge);
+	}
+	.callout.tip {
+		--edge: var(--ok);
+		--tint: var(--okbg);
+		--lab: var(--ok);
+	}
+	.callout.warning {
+		--edge: var(--warn);
+		--tint: var(--warnbg);
+		--lab: var(--warn);
+	}
+	.callout.fix {
+		--edge: var(--bad);
+		--tint: var(--badbg);
+		--lab: var(--badink);
+	}
+	.c-head {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		color: var(--lab);
+		font-weight: 700;
+	}
+	.c-title {
+		color: var(--ink);
+	}
+	.c-body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+	}
+
+	/* Expanders */
+	.dt {
+		border-radius: var(--r-md);
+		background: var(--sf);
+		box-shadow: var(--e-1);
+		overflow: hidden;
+	}
+	.dt summary {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: var(--btn-h);
+		padding: var(--s-2) var(--s-4);
+		font-weight: 700;
+		cursor: pointer;
+		list-style: none;
+		transition: background-color var(--dur-1) var(--press);
+	}
+	.dt summary::-webkit-details-marker {
+		display: none;
+	}
+	.dt summary:hover {
+		background: var(--sf2);
+	}
+	.dt summary:focus-visible {
+		outline: 3px solid var(--sky);
+		outline-offset: -3px;
+	}
+	.dt-chev {
+		display: flex;
+		flex-shrink: 0;
+		color: var(--ink2);
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.dt[open] .dt-chev {
+		transform: rotate(90deg);
+	}
+	.dt-body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+		padding: var(--s-2) var(--s-5) var(--s-5);
+		border-top: 1px solid var(--ln);
+		padding-top: var(--s-4);
+	}
+
+	/* Pictures */
+	.pic {
+		display: flex;
+	}
+	.zoom {
+		position: relative;
+		display: block;
+		max-width: 100%;
+		padding: 0;
+		border: 0;
+		background: none;
+		border-radius: var(--r-md);
+		cursor: zoom-in;
+		overflow: hidden;
+		box-shadow: var(--e-1);
+	}
+	.zoom img {
+		display: block;
+		max-width: 100%;
+		height: auto;
+		border-radius: var(--r-md);
+	}
+	.zoom:focus-visible {
+		outline: 3px solid var(--sky);
+		outline-offset: 3px;
+	}
+	.zoom-tag {
+		position: absolute;
+		right: var(--s-3);
+		bottom: var(--s-3);
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 36px;
+		padding: 0 var(--s-3);
+		border-radius: var(--r-pill);
+		background: var(--chrome);
+		color: #ffffff;
+		font-size: var(--t-sm);
+		font-weight: 700;
+	}
+	.zoomd {
+		width: 100%;
+		max-width: 100%;
+		height: 100dvh;
+		max-height: 100dvh;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: var(--chrome);
+		color: #ffffff;
+	}
+	.zoomd[open] {
+		display: flex;
+		flex-direction: column;
+	}
+	.zoomd::backdrop {
+		background: var(--scrim);
+	}
+	.zbar {
+		display: flex;
+		justify-content: flex-end;
+		gap: var(--s-3);
+		padding: var(--s-3) var(--s-4);
+	}
+	.zbtn {
+		min-height: var(--btn-h);
+		padding: 0 var(--s-6);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: rgba(255, 255, 255, 0.16);
+		color: #ffffff;
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.zclose {
+		background: #ffffff;
+		color: var(--acc);
+	}
+	.zscroll {
+		flex: 1;
+		min-height: 0;
+		overflow: auto;
+		display: grid;
+		place-items: center;
+		padding: 0 var(--s-4) var(--s-4);
+		touch-action: pan-x pan-y pinch-zoom;
+	}
+	.zscroll img {
+		max-width: 100%;
+		max-height: 100%;
+		object-fit: contain;
+		border-radius: var(--r-sm);
+		background: #ffffff;
+	}
+	.zscroll img.actual {
+		max-width: none;
+		max-height: none;
+	}
+
+	/* Video facade */
+	.vid {
+		max-width: 56rem;
+	}
+	.vid-panel {
+		aspect-ratio: 16 / 9;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-4);
+		padding: var(--s-4);
+		border-radius: var(--r-lg);
+		background: var(--chrome);
+		color: #ffffff;
+		text-align: center;
+	}
+	.vid-play {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		min-height: var(--btn-h-lg);
+		padding: 0 var(--s-8);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: #ffffff;
+		color: var(--acc);
+		font: inherit;
+		font-size: var(--t-md);
+		font-weight: 700;
+		cursor: pointer;
+		transition: transform var(--dur-1) var(--press);
+	}
+	.vid-play:active {
+		transform: scale(0.97);
+	}
+	.vid-play:focus-visible {
+		outline: 3px solid var(--side-mark);
+		outline-offset: 3px;
+	}
+	.vid-note {
+		font-size: var(--t-sm);
+		color: var(--side-ink);
+	}
+	.vid iframe {
+		display: block;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		border: 0;
+		border-radius: var(--r-lg);
+	}
+
+	/* Tables scroll inside their own box */
+	.tbl {
+		overflow-x: auto;
+		border-radius: var(--r-md);
+		box-shadow: var(--e-1);
+		background: var(--sf);
+	}
+	.tbl:focus-visible {
+		outline: 3px solid var(--sky);
+		outline-offset: 2px;
+	}
+	table {
+		border-collapse: collapse;
+		width: 100%;
+		min-width: 28rem;
+		font-size: var(--t-base);
+		line-height: 1.45;
+	}
+	th,
+	td {
+		padding: var(--s-3) var(--s-4);
+		text-align: left;
+		vertical-align: top;
+		border-bottom: 1px solid var(--ln);
+	}
+	th {
+		background: var(--sf2);
+		font-weight: 700;
+	}
+	tbody tr:last-child td {
+		border-bottom: 0;
+	}
+
+	.code {
+		margin: 0;
+		padding: var(--s-4);
+		overflow-x: auto;
+		border-radius: var(--r-md);
+		background: var(--sf2);
+		box-shadow: inset 0 0 0 1px var(--ln);
+		font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+		font-size: 16px;
+		line-height: 1.5;
+	}
+	.code code {
+		padding: 0;
+		background: none;
+		box-shadow: none;
+		font-size: inherit;
+	}
+	blockquote {
+		margin: 0;
+		padding: var(--s-1) 0 var(--s-1) var(--s-5);
+		border-left: 4px solid var(--ln2);
+		color: var(--ink2);
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+	}
+	hr {
+		border: 0;
+		border-top: 1px solid var(--ln);
+		width: 100%;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.step:active,
+		.clear:active,
+		.vid-play:active {
+			transform: none;
+		}
+		.n,
+		.tick,
+		.dt-chev,
+		.num,
+		.step {
+			transition: none;
+		}
+	}
+
+	/* Print: black on white, every expander open (the page opens them), steps as empty boxes */
+	@media print {
+		.wb {
+			font-size: 12pt;
+			color: #000;
+			gap: 10pt;
+		}
+		.wb > :global(*) {
+			max-width: none;
+		}
+		.h-copy,
+		.zoom-tag,
+		.steps-foot,
+		.vid-panel {
+			display: none;
+		}
+		.wb :global(a) {
+			color: #000;
+			text-decoration: underline;
+		}
+		.wb :global(a[href^='http']::after) {
+			content: ' (' attr(href) ')';
+			font-weight: 400;
+			font-size: 0.85em;
+		}
+		.step,
+		.dt,
+		.callout,
+		.tbl {
+			box-shadow: none;
+			background: #fff;
+			border: 1px solid #000;
+			break-inside: avoid;
+		}
+		.callout {
+			border-left-width: 4px;
+		}
+		.num,
+		.on .num {
+			background: #fff;
+			color: #000;
+			border: 2px solid #000;
+			border-radius: 4px;
+		}
+		.tick,
+		.on .tick {
+			display: none;
+		}
+		.on .n {
+			opacity: 1;
+			transform: none;
+		}
+		.on .step {
+			background: #fff;
+		}
+		.c-head,
+		.c-title {
+			color: #000;
+		}
+		.dt-body {
+			display: flex;
+		}
+		.wb img {
+			max-width: 100%;
+			break-inside: avoid;
+		}
+		.zoom {
+			box-shadow: none;
+		}
+		.zoomd {
+			display: none;
+		}
+	}
+</style>

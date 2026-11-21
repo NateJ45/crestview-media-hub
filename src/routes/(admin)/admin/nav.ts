@@ -9,7 +9,7 @@ export interface AdminPage {
 }
 
 export type AdminIcon =
-	'home' | 'calendar' | 'team' | 'route' | 'list' | 'clock' | 'slides' | 'mail';
+	'home' | 'calendar' | 'team' | 'route' | 'list' | 'clock' | 'slides' | 'mail' | 'book';
 
 export const adminPages: AdminPage[] = [
 	{
@@ -60,6 +60,13 @@ export const adminPages: AdminPage[] = [
 		label: 'Draft rota',
 		title: 'Draft rota',
 		lede: 'The draft the Sheet has made. Apply it from the Sheet when it looks right.'
+	},
+	{
+		href: '/admin/wiki',
+		icon: 'book',
+		label: 'Guides',
+		title: 'Guides',
+		lede: "Write and tidy the team's guides. Every change is kept, so nothing is lost."
 	},
 	{
 		href: '/admin/logs',

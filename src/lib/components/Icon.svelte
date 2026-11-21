@@ -25,7 +25,16 @@
 		| 'check'
 		| 'close'
 		| 'book'
-		| 'external';
+		| 'external'
+		| 'search'
+		| 'link'
+		| 'print'
+		| 'edit'
+		| 'info'
+		| 'alert'
+		| 'bulb'
+		| 'wrench'
+		| 'menu';
 	let { name, size = 22, stroke = 2 }: { name: Name; size?: number; stroke?: number } = $props();
 </script>
 

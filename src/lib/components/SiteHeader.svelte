@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
+	import { openSearch } from './wiki/search-state.svelte.js';
 
 	let {
 		area = 'hub',
@@ -20,9 +21,14 @@
 		<span class="team">Media Team</span>
 	</a>
 	{#if area === 'team' && who}
-		<a href="/my/details" class="tap me" aria-label="My details, signed in as {who.rota}">
-			{who.rota.slice(0, 1)}
-		</a>
+		<div class="right">
+			<button type="button" class="tap pill find" onclick={() => openSearch()}>
+				<Icon name="search" size={20} />Search
+			</button>
+			<a href="/my/details" class="tap me" aria-label="My details, signed in as {who.rota}">
+				{who.rota.slice(0, 1)}
+			</a>
+		</div>
 	{:else}
 		{#if signedIn}
 			<a href="/my" class="tap pill mine"><Icon name="calendar" size={18} />My Sundays</a>
@@ -52,11 +58,15 @@
 		text-decoration: none;
 		min-height: var(--tap);
 		min-width: 0;
+		flex: 1 1 auto;
 	}
 	.brand img {
 		display: block;
 		height: 30px;
 		width: auto;
+		max-width: 100%;
+		object-fit: contain;
+		object-position: left center;
 	}
 	.team {
 		font-size: 15px;
@@ -64,6 +74,22 @@
 		line-height: 1.1;
 		color: var(--side-ink);
 		padding-left: 2px;
+	}
+	.right {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		flex-shrink: 0;
+	}
+	.find {
+		border: 0;
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: 700;
+		padding: 0 var(--s-3);
+		cursor: pointer;
+		background: transparent;
+		box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5);
 	}
 	.pill {
 		min-height: var(--tap);

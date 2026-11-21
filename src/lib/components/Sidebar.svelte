@@ -7,6 +7,7 @@
 	import Icon from './Icon.svelte';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
 	import { teamCurrent, teamNav } from '#lib/team.js';
+	import { openSearch } from './wiki/search-state.svelte.js';
 
 	// In the team area the first group is the team's own pages and the foot shows who is signed in.
 	let {
@@ -31,6 +32,14 @@
 		<span class="team">Media Team</span>
 	</a>
 
+	{#if area === 'team'}
+		<button type="button" class="search" onclick={() => openSearch()}>
+			<Icon name="search" size={22} />
+			<span>Search</span>
+			<span class="kbd" aria-hidden="true">Ctrl K</span>
+		</button>
+	{/if}
+
 	<nav aria-label="Hub" class="groups">
 		{#if area === 'team'}
 			<div class="group">
@@ -46,6 +55,18 @@
 							</a>
 						</li>
 					{/each}
+					<li>
+						<a
+							href="/wiki"
+							class="link"
+							class:on={isCurrent('/wiki')}
+							aria-current={isCurrent('/wiki') ? 'page' : undefined}
+						>
+							{#if isCurrent('/wiki')}<span class="mark" aria-hidden="true"></span>{/if}<Icon
+								name="book"
+							/>Guides
+						</a>
+					</li>
 				</ul>
 			</div>
 		{/if}
@@ -165,6 +186,40 @@
 		font-weight: 600;
 		color: var(--side-ink);
 		padding-left: 2px;
+	}
+	.search {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 48px;
+		margin-top: calc(var(--s-2) * -1);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-md);
+		background: var(--side-hover);
+		box-shadow: inset 0 0 0 1px var(--side-line);
+		color: var(--side-ink-strong);
+		font: inherit;
+		font-size: 17px;
+		font-weight: 600;
+		cursor: pointer;
+		text-align: left;
+	}
+	.search:hover {
+		background: var(--side-on);
+	}
+	.search:focus-visible {
+		outline: 3px solid #ffffff;
+		outline-offset: 3px;
+	}
+	.kbd {
+		margin-left: auto;
+		padding: 2px 8px;
+		border-radius: 6px;
+		background: rgba(255, 255, 255, 0.12);
+		color: var(--side-ink);
+		font-size: 14px;
+		font-weight: 600;
 	}
 	/* The links take the spare height and scroll if the window is short, so the foot
 	   (who is signed in, Sign out) is always in view. */
