@@ -370,7 +370,7 @@
 			padding-left: 0;
 		}
 	}
-	@media (min-width: 1024px) {
+	@media (min-width: 1280px) {
 		.facts {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 			gap: var(--s-4);

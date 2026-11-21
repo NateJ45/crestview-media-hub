@@ -125,7 +125,7 @@
 		</ul>
 	</section>
 
-	<div class="block grid-main">
+	<div class="block pair">
 		<Card as="section" pad="flush" label="What the team is up to">
 			<div class="card-head">
 				<SectionHeader title="What the team is up to" level={3} />
@@ -206,6 +206,10 @@
 	.top {
 		display: grid;
 		gap: var(--s-4);
+	}
+	.top,
+	.pair {
+		grid-template-columns: minmax(0, 1fr);
 	}
 	.hero {
 		position: relative;
@@ -316,6 +320,8 @@
 		gap: var(--s-3);
 	}
 	.services li {
+		min-width: 0;
+		flex-wrap: wrap;
 		display: flex;
 		align-items: center;
 		gap: var(--s-4);
@@ -519,10 +525,9 @@
 		}
 	}
 	@media (min-width: 1024px) {
-		.top {
-			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+		.top,
+		.pair {
 			gap: var(--s-6);
-			align-items: stretch;
 		}
 		.hero {
 			min-height: 560px;
@@ -539,6 +544,17 @@
 		}
 		.story-body {
 			padding: var(--s-10) var(--s-8);
+		}
+	}
+	/* Side columns only once the panel is wide enough to give them room. */
+	@media (min-width: 1280px) {
+		.top,
+		.pair {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+			align-items: stretch;
+		}
+		.pair {
+			align-items: start;
 		}
 	}
 	@media (min-width: 1440px) {

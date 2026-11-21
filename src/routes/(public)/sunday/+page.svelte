@@ -22,7 +22,7 @@
 		lede="Most of a Sunday happens before you sit down. Here's the week, from the first slide to the live stream."
 	/>
 
-	<div class="grid-main layout">
+	<div class="layout">
 		<ol class="timeline" aria-label="The week, step by step">
 			{#each sundaySteps as step, i (step.title)}
 				<li class="step" style:--c={solid(step.badge)} use:reveal={{ index: i }}>
@@ -80,7 +80,16 @@
 
 <style>
 	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s-6);
+		align-items: start;
 		margin-bottom: var(--s-12);
+	}
+	@media (min-width: 1280px) {
+		.layout {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+		}
 	}
 	.timeline {
 		position: relative;
@@ -169,6 +178,8 @@
 		gap: var(--s-3);
 	}
 	.svc li {
+		min-width: 0;
+		flex-wrap: wrap;
 		display: flex;
 		align-items: center;
 		gap: var(--s-4);
@@ -193,7 +204,7 @@
 		color: var(--ink2);
 	}
 
-	@media (min-width: 1024px) {
+	@media (min-width: 1280px) {
 		.side {
 			position: sticky;
 			top: var(--s-6);
@@ -203,6 +214,23 @@
 		}
 		.step {
 			gap: var(--s-5);
+		}
+	}
+	@media (max-width: 479px) {
+		.step {
+			grid-template-columns: 36px minmax(0, 1fr);
+			gap: var(--s-2);
+		}
+		.node {
+			width: 36px;
+			height: 36px;
+		}
+		.node :global(svg) {
+			width: 20px;
+			height: 20px;
+		}
+		.timeline::before {
+			left: 17px;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

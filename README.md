@@ -1,6 +1,6 @@
 # Crestview Media hub
 
-**What:** the Crestview Media Team's phone app and public hub. Anyone can look around (this Sunday, the jobs, how a Sunday comes together, how to get involved); team members sign in to see their own Sundays, checklists and swaps, and coordinators run the rota from `/admin`.
+**What:** the Crestview Media Team's phone app and public hub. Anyone can look around (this Sunday, the jobs, how a Sunday comes together, free training on the Learn page, how to get involved); team members sign in to see their own Sundays, checklists and swaps, and coordinators run the rota from `/admin`.
 **Status:** active, all six plan phases live (2026-11-21, end-to-end check passed). The public hub (home, the jobs, a Sunday, get involved) has real photos in six slots and labelled placeholders in the rest (camera, team, gear); the team area (`/my`) and the coordinator area (`/admin`) read the live rota and write back to the Sheet.
 **Record:** roadmap in `crestview-church/AV Rota/TEAM-SITE-PLAN.md`; decisions in the vault note `crestview-church`.
 
@@ -27,9 +27,9 @@ npm run db:migrate       # apply D1 migrations (remote)
 
 - `src/app.css`: design tokens (light default, deep navy dark mode); `src/lib/components/ui/`: the shared component kit. Both are specified in `docs/DESIGN.md`.
 - `src/lib/content/hub.ts`: public hub content and small helpers (calendar file, streamed service). Static for now; moves to the synced rota and the Sheet's Hub tab later.
-- `src/lib/content/jobs.ts`, `sunday.ts`, `involved.ts`: copy for the three inner hub pages (tested in `pages.spec.ts`). Photos come from `photos.ts` (web copies in `static/photos`, 1200 and 2400 px); slots without one show a labelled placeholder.
+- `src/lib/content/jobs.ts`, `sunday.ts`, `involved.ts`: copy for the inner hub pages (tested in `pages.spec.ts`); `involved.ts` also holds `joinFacts` and `tryHref`, the join prompt every public page ends with (`src/lib/components/public/JoinPrompt.svelte`). `learn.ts`: the free guides on `/learn` and the jobs page, link-out only (never re-host Churchfront content; their Premium videos stay out until checked on a free account), tested in `learn.spec.ts`. Photos come from `photos.ts` (web copies in `static/photos`, 1200 and 2400 px); slots without one show a labelled placeholder.
 - `src/lib/components/`: phone header and bottom tab bar, wide-screen sidebar (dashboard layout from 1024px), page intro, photo placeholder, call-to-action pill, icons.
-- `src/routes/(public)/`: home, jobs, a Sunday, get involved, team (sign-in prompt), `this-sunday.ics`, and the dynamic `sign-in`, `sign-in/check-email` and `sign-out` pages.
+- `src/routes/(public)/`: home, jobs (`/jobs#tab-sound` opens a job), a Sunday, learn (sidebar only; the phone tab bar keeps four tabs), get involved (`#step-2` opens the shadowing step), watch, team (sign-in prompt), `this-sunday.ics`, and the dynamic `sign-in`, `sign-in/check-email` and `sign-out` pages.
 - `src/routes/(team)/` (the team area, below, plus `/welcome`) and `src/routes/(admin)/` (`/admin`): signed-in areas behind server guards, both in `AppShell.svelte`. `src/routes/+error.svelte` is the hub-style error and 403 page.
 
 ## Rota sync (live)

@@ -303,7 +303,7 @@
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}
 	}
-	@media (min-width: 1024px) {
+	@media (min-width: 1280px) {
 		.layout {
 			grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
 			gap: var(--s-6);
