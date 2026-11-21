@@ -37,11 +37,11 @@ npm run db:migrate       # apply D1 migrations (remote)
 The Sheet and the app talk through `docs/sheet-contract.md` (contract v1, HMAC-signed both ways).
 
 1. Someone edits the Sheet, a form lands, or the app sends an action. The Apps Script posts a signed `changed` hook to `/api/hook` (content type `application/json`).
-2. The app checks the signature (5-minute window), answers 204, then pulls the snapshot, replaces the mirrored D1 tables in one batch (checklist ticks and audit are kept) and writes a `sync` audit row with what changed.
+2. The app checks the signature (5-minute window), answers 204 and asks the realtime room to pull (`/pull`). The `RotaRoom` alarm calls `/api/pull`, which fetches the snapshot (10 to 20 s from Apps Script), replaces the mirrored D1 tables in one batch (checklist ticks and audit are kept) and writes a `sync` audit row with what changed. Alarms, not `waitUntil`, because `waitUntil` only has about 30 s and a burst of hooks should become one pull.
 3. It tells `crestview-hub-realtime` through the `REALTIME` service binding (`/notify`, Bearer `NOTIFY_SECRET`). The `RotaRoom` Durable Object sends `{"type":"changed","version"}` to every WebSocket on `/ws`, and `src/lib/live.svelte.ts` re-runs loads that depend on `rota:data`.
-4. Every 5 minutes the realtime Worker's cron calls `/api/pull` (same Bearer), which syncs only if the Sheet's version moved.
+4. Every 5 minutes the realtime Worker's cron queues the same pull, in case a hook was missed. A pull writes D1 only if the data hash (the part of `version` after `#`) moved.
 
-A hook with reason `manual` always syncs and broadcasts, even when the version is the same. Until the Apps Script web app is deployed, `SHEET_URL` is unset and the app reads `fixtures/snapshot.json` (placeholder names only); actions then answer `forbidden`.
+A hook with reason `manual` always syncs and broadcasts, even when the data is the same. `SHEET_URL` is set (Apps Script web app live 2026-11-21); without it the app reads `fixtures/snapshot.json` (placeholder names only) and actions answer `forbidden`.
 
 | Piece                                  | Where                                                                               |
 | -------------------------------------- | ----------------------------------------------------------------------------------- |

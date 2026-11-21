@@ -206,8 +206,30 @@ describe('hook and sync', () => {
 		expect((await handleHook(e, junk, () => {})).status).toBe(401);
 	});
 
-	it('answers 204, then pulls, upserts and notifies the room', async () => {
+	it('answers 204 and asks the room to pull (manual = force)', async () => {
 		const e = env();
+		for (const [reason, force] of [
+			['onEdit', false],
+			['manual', true]
+		] as const) {
+			const deferred: Promise<unknown>[] = [];
+			const res = await handleHook(
+				e,
+				await hookRequest({ event: 'changed', reason, version: 'v' }),
+				(p) => deferred.push(p)
+			);
+			expect(res.status).toBe(204);
+			await Promise.all(deferred);
+			const [url, init] = e.notify.mock.calls.at(-1)!;
+			expect(url).toBe('https://realtime/pull');
+			expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${'n'.repeat(64)}`);
+			expect(JSON.parse(String(init?.body))).toEqual({ force, who: `hook:${reason}` });
+		}
+		expect(count(e.DB, 'services')).toBe(0); // the room's alarm does the pull, not the hook
+	});
+
+	it('syncs in the hook itself when the room cannot be reached', async () => {
+		const e = { ...env(), REALTIME: undefined };
 		const deferred: Promise<unknown>[] = [];
 		const res = await handleHook(
 			e,
@@ -217,25 +239,25 @@ describe('hook and sync', () => {
 		expect(res.status).toBe(204);
 		await Promise.all(deferred);
 		expect(count(e.DB, 'services')).toBe(fixture.services.length);
-		expect(e.notify).toHaveBeenCalledOnce();
+	});
+
+	it('notifies the room with the new version after a sync', async () => {
+		const e = env();
+		expect(await syncFromSheet(e)).toMatchObject({ changed: true, notified: true });
 		const [url, init] = e.notify.mock.calls[0];
 		expect(url).toBe('https://realtime/notify');
-		expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${'n'.repeat(64)}`);
 		expect(JSON.parse(String(init?.body))).toEqual({ version: fixture.version });
 	});
 
-	it('skips an unchanged version, unless the hook is manual', async () => {
+	it('skips an unchanged version, unless forced', async () => {
 		const e = env();
 		expect((await syncFromSheet(e)).changed).toBe(true);
 		expect(await syncFromSheet(e)).toMatchObject({ changed: false, notified: false });
 		expect(e.notify).toHaveBeenCalledTimes(1);
-		const deferred: Promise<unknown>[] = [];
-		await handleHook(
-			e,
-			await hookRequest({ event: 'changed', reason: 'manual', version: 'v' }),
-			(p) => deferred.push(p)
-		);
-		await Promise.all(deferred);
+		expect(await syncFromSheet(e, { force: true })).toMatchObject({
+			changed: true,
+			notified: true
+		});
 		expect(e.notify).toHaveBeenCalledTimes(2);
 	});
 

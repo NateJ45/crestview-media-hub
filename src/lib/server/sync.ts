@@ -64,8 +64,31 @@ export async function syncFromSheet(
 }
 
 /**
- * Handle a POST to /api/hook. Returns the response at once; the pull runs in
- * `defer` (waitUntil) so the Apps Script call is never held up by D1.
+ * Ask the realtime room to pull soon. The room runs the pull in a Durable Object alarm,
+ * which has minutes of wall time (waitUntil has about 30 s, and a real snapshot takes
+ * 10 to 20 s), retries on failure, and folds a burst of hooks into one pull.
+ */
+export async function requestPull(env: SyncEnv, force: boolean, who: string): Promise<boolean> {
+	if (!env.REALTIME || !env.NOTIFY_SECRET) return false;
+	try {
+		const res = await env.REALTIME.fetch('https://realtime/pull', {
+			method: 'POST',
+			headers: {
+				authorization: `Bearer ${env.NOTIFY_SECRET}`,
+				'content-type': 'application/json'
+			},
+			body: JSON.stringify({ force, who })
+		});
+		return res.ok;
+	} catch (e) {
+		console.error('realtime pull request failed', e);
+		return false;
+	}
+}
+
+/**
+ * Handle a POST to /api/hook. Returns 204 at once. The pull itself runs in the realtime
+ * room's alarm (requestPull); only if that cannot be reached does it run here in `defer`.
  */
 export async function handleHook(
 	env: SyncEnv,
@@ -81,9 +104,15 @@ export async function handleHook(
 		console.warn('hook refused', v.reason);
 		return new Response(v.reason, { status: 401 });
 	}
+	const force = v.event.reason === 'manual';
+	const who = `hook:${v.event.reason}`;
 	defer(
-		syncFromSheet(env, { force: v.event.reason === 'manual', who: `hook:${v.event.reason}` }).catch(
-			(e) => console.error('sync after hook failed', e)
+		requestPull(env, force, who).then((queued) =>
+			queued
+				? undefined
+				: syncFromSheet(env, { force, who }).catch((e) =>
+						console.error('sync after hook failed', e)
+					)
 		)
 	);
 	return new Response(null, { status: 204 });
