@@ -1,8 +1,9 @@
 <script lang="ts">
-	// Phone header on the navy chrome. Public pages: brand plus "For the team".
+	// Phone header on the navy chrome. Public pages: brand plus "For the team", or
+	// "My Sundays" for someone signed in (their way back to the team area).
 	// Team area: brand plus the signed-in person's initial, linking to My details.
-	import { onMount } from 'svelte';
-	import { teamHref } from '#lib/team-hint.js';
+	import { page } from '$app/state';
+	import Icon from './Icon.svelte';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
 
 	let {
@@ -10,9 +11,7 @@
 		who = null
 	}: { area?: 'hub' | 'team'; who?: { rota: string; role: string } | null } = $props();
 
-	// Signed in: straight to the team area. Read after load, since public pages are prerendered.
-	let team = $state('/team');
-	onMount(() => (team = teamHref(document.cookie)));
+	const signedIn = $derived(Boolean(page.data.signedIn));
 </script>
 
 <header class="head">
@@ -25,7 +24,11 @@
 			{who.rota.slice(0, 1)}
 		</a>
 	{:else}
-		<a href={team} class="tap pill">For the team</a>
+		{#if signedIn}
+			<a href="/my" class="tap pill mine"><Icon name="calendar" size={18} />My Sundays</a>
+		{:else}
+			<a href="/team" class="tap pill">For the team</a>
+		{/if}
 	{/if}
 </header>
 
@@ -75,6 +78,12 @@
 		text-decoration: none;
 		white-space: nowrap;
 		flex-shrink: 0;
+		gap: var(--s-2);
+	}
+	.mine {
+		background: transparent;
+		box-shadow: inset 0 0 0 2px var(--side-mark);
+		font-weight: 700;
 	}
 	.me {
 		width: 48px;

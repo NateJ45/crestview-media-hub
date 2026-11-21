@@ -24,14 +24,14 @@ export const involvedSteps: InvolvedStep[] = [
 		photo: photos.visitor,
 		text: 'Sit with the team for one service and see how it all fits together. No job and no pressure: just come and watch.',
 		meta: 'One service, any Sunday you like',
-		link: null
+		link: { href: '/try', label: 'Ask to watch a Sunday' }
 	},
 	{
 		title: 'Try one job with someone beside you',
 		photoLabel: 'Photo: two people at the sound desk',
 		text: 'Pick Sound, ProPresenter, Stream or Camera and do it for real, with someone who knows it sitting right next to you.',
 		meta: 'One Sunday, then you decide',
-		link: { href: '/jobs', label: 'Choose a job to try' }
+		link: { href: '/try', label: 'Try a Sunday' }
 	},
 	{
 		title: 'Join the rota',
@@ -84,5 +84,5 @@ export const joinFacts: { label: string; text: string }[] = [
 	}
 ];
 
-/** Where "Try a Sunday" goes: the shadowing step on the get involved page. */
-export const tryHref = '/get-involved#step-2';
+/** Where "Try a Sunday" goes: the sign-up form (three fields, stored for the coordinators). */
+export const tryHref = '/try';

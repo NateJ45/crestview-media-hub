@@ -1,0 +1,76 @@
+<script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
+	import { Button } from '#lib/components/ui/index.js';
+	import { coordinatorList } from '#lib/content/involved.js';
+
+	const who = coordinatorList();
+</script>
+
+<svelte:head>
+	<title>Thank you · Crestview Media Team</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
+<div class="page-wrap">
+	<section class="done" aria-labelledby="thanks-h">
+		<span class="tick" aria-hidden="true"><Icon name="check" size={36} stroke={2.6} /></span>
+		<h1 id="thanks-h">Thank you, we've got it</h1>
+		<p class="lede">
+			{who} will get in touch to find a Sunday that suits you. If Sunday comes first, find one of them
+			after any service and say hello.
+		</p>
+		<div class="act">
+			<Button href="/jobs" size="lg" iconEnd="arrow-right">Meet the four jobs</Button>
+			<Button href="/learn" variant="secondary" size="lg">Watch a short video first</Button>
+		</div>
+	</section>
+</div>
+
+<style>
+	.done {
+		display: grid;
+		gap: var(--s-5);
+		justify-items: start;
+		max-width: 44rem;
+		padding: var(--s-8) 0;
+	}
+	.tick {
+		display: grid;
+		place-items: center;
+		width: 72px;
+		height: 72px;
+		border-radius: var(--r-pill);
+		background: var(--okbg);
+		color: var(--ok);
+		animation: pop var(--dur-3) var(--ease-spring) both;
+	}
+	h1 {
+		font-family: var(--serif);
+		font-weight: 600;
+		font-size: var(--t-display);
+		line-height: 1.08;
+		letter-spacing: -0.01em;
+	}
+	.lede {
+		font-size: var(--t-md);
+		line-height: 1.5;
+		color: var(--ink2);
+	}
+	.act {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+	@keyframes pop {
+		from {
+			opacity: 0;
+			transform: scale(0.6);
+		}
+	}
+	@media (min-width: 1024px) {
+		.done {
+			padding: var(--s-12) 0;
+		}
+	}
+</style>

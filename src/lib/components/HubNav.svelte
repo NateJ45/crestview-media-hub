@@ -1,5 +1,6 @@
 <script lang="ts">
-	// Phone tab bar. The public hub's four places, or the team area's four.
+	// Phone tab bar. The public hub's four places, the team area's four, or inside the
+	// coordinator area (/admin) its three main pages plus the way back to My Sundays.
 	import { page } from '$app/state';
 	import { tabItems } from '#lib/content/hub.js';
 	import { teamCurrent, teamNav } from '#lib/team.js';
@@ -7,16 +8,29 @@
 
 	let { area = 'hub' }: { area?: 'hub' | 'team' } = $props();
 
-	const items = $derived(area === 'team' ? teamNav : tabItems);
+	const adminTabs = [
+		{ href: '/admin', label: 'Overview', icon: 'home' },
+		{ href: '/admin/schedule', label: 'Schedule', icon: 'calendar' },
+		{ href: '/admin/roster', label: 'Roster', icon: 'team' },
+		{ href: '/my', label: 'My Sundays', icon: 'user' }
+	] as const;
+	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
+	const admin = $derived(area === 'team' && (path === '/admin' || path.startsWith('/admin/')));
+	const items = $derived(admin ? adminTabs : area === 'team' ? teamNav : tabItems);
+	// In /admin, Overview also covers the pages with no tab of their own (Setup, Logs...).
 	const isCurrent = (href: string) =>
-		area === 'team'
-			? teamCurrent(page.url.pathname, href)
-			: href === '/'
-				? page.url.pathname === '/'
-				: page.url.pathname.startsWith(href);
+		admin
+			? href === '/admin'
+				? !adminTabs.some((t) => t.href !== '/admin' && t.href !== '/my' && path.startsWith(t.href))
+				: href !== '/my' && path.startsWith(href)
+			: area === 'team'
+				? teamCurrent(page.url.pathname, href)
+				: href === '/'
+					? page.url.pathname === '/'
+					: page.url.pathname.startsWith(href);
 </script>
 
-<nav aria-label={area === 'team' ? 'Team' : 'Hub'} class="bar">
+<nav aria-label={admin ? 'Coordinators' : area === 'team' ? 'Team' : 'Hub'} class="bar">
 	<div class="inner">
 		{#each items as item (item.href)}
 			<a

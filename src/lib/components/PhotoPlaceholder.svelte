@@ -1,21 +1,26 @@
 <script lang="ts">
-	// A photo slot. With `photo` it shows the real (approved) photo; without one
-	// it is a labelled stand-in. `tone` tints the stand-in with a job colour.
-	import { placeholderAlt } from '#lib/content/jobs.js';
+	// A picture slot. With `photo` it shows the real (approved) photo. Without one it draws
+	// a finished panel in the job's colour: a viewfinder frame around the job's icon. It is
+	// decoration (the job's name sits beside it), so it carries no text and no alt.
+	// Never show "photo to come" wording on a live page.
 	import type { JobKey } from '#lib/content/hub.js';
 	import { photoSrc, photoSrcset, type Photo } from '#lib/content/photos.js';
 	import Icon from './Icon.svelte';
 
+	type IconName = import('svelte').ComponentProps<typeof Icon>['name'];
+
 	let {
-		label,
 		tone,
+		icon = 'camera',
 		height,
 		photo,
 		sizes = '(min-width: 1024px) 50vw, 100vw',
 		loading = 'lazy'
 	}: {
-		label: string;
+		/** Kept for the content files; not shown. */
+		label?: string;
 		tone?: JobKey;
+		icon?: IconName;
 		height?: string;
 		photo?: Photo;
 		sizes?: string;
@@ -40,13 +45,16 @@
 {:else}
 	<div
 		class="ph"
-		role="img"
-		aria-label={placeholderAlt(label)}
+		aria-hidden="true"
 		style:height
-		style:border-color={tone ? `var(--${tone})` : undefined}
-		style:background={tone ? `var(--${tone}bg)` : undefined}
+		style:--art={tone ? `var(--${tone}solid)` : 'var(--sky)'}
+		style:--art-bg={tone ? `var(--${tone}bg)` : 'var(--skybg)'}
 	>
-		<span class="chip"><Icon name="camera" size={18} />{label}</span>
+		<span class="frame">
+			<span class="corner tl"></span><span class="corner tr"></span>
+			<span class="corner bl"></span><span class="corner br"></span>
+			<span class="disc"><Icon name={icon} size={44} stroke={1.6} /></span>
+		</span>
 	</div>
 {/if}
 
@@ -63,29 +71,69 @@
 		position: relative;
 		width: 100%;
 		height: 100%;
+		min-height: 160px;
 		border-radius: 18px;
-		border: 2px dashed var(--phln);
-		background: var(--ph);
+		display: grid;
+		place-items: center;
+		overflow: hidden;
+		background:
+			radial-gradient(
+				120% 90% at 50% 110%,
+				color-mix(in srgb, var(--art) 26%, transparent),
+				transparent 70%
+			),
+			var(--art-bg);
+		color: var(--art);
 	}
-	.chip {
+	/* A viewfinder: four corner marks around the icon. */
+	.frame {
+		position: relative;
+		width: min(62%, 300px);
+		aspect-ratio: 3 / 2;
+		display: grid;
+		place-items: center;
+	}
+	.corner {
 		position: absolute;
-		left: 12px;
-		right: 12px;
-		bottom: 12px;
-		width: fit-content;
-		max-width: calc(100% - 24px);
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		padding: 6px 12px;
-		border-radius: 999px;
-		background: var(--sf);
-		color: var(--ink2);
-		font-size: 15px;
-		font-weight: 600;
-		line-height: 1.3;
+		width: 26px;
+		height: 26px;
+		border: 3px solid color-mix(in srgb, var(--art) 70%, transparent);
 	}
-	.chip :global(svg) {
-		flex-shrink: 0;
+	.tl {
+		top: 0;
+		left: 0;
+		border-right: 0;
+		border-bottom: 0;
+		border-top-left-radius: 8px;
+	}
+	.tr {
+		top: 0;
+		right: 0;
+		border-left: 0;
+		border-bottom: 0;
+		border-top-right-radius: 8px;
+	}
+	.bl {
+		bottom: 0;
+		left: 0;
+		border-right: 0;
+		border-top: 0;
+		border-bottom-left-radius: 8px;
+	}
+	.br {
+		bottom: 0;
+		right: 0;
+		border-left: 0;
+		border-top: 0;
+		border-bottom-right-radius: 8px;
+	}
+	.disc {
+		width: 84px;
+		height: 84px;
+		border-radius: var(--r-pill);
+		display: grid;
+		place-items: center;
+		background: var(--sf);
+		box-shadow: 0 0 0 1px color-mix(in srgb, var(--art) 30%, transparent);
 	}
 </style>

@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { teamHref } from '#lib/team-hint.js';
 	// Wide-screen navigation, dashboard style (modelled on the studio-status
 	// app): brand, grouped links, and a "this Sunday" status card at the foot.
 	import { page } from '$app/state';
@@ -24,9 +22,7 @@
 	const isCurrent = (href: string) =>
 		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
 
-	// Signed in: straight to the team area. Read after load, since public pages are prerendered.
-	let team = $state('/team');
-	onMount(() => (team = teamHref(document.cookie)));
+	const team = $derived(page.data.signedIn ? '/my' : '/team');
 </script>
 
 <aside class="side">
@@ -142,7 +138,6 @@
 		position: sticky;
 		top: 0;
 		height: 100dvh;
-		overflow-y: auto;
 		background: var(--chrome);
 		color: #ffffff;
 		display: flex;
@@ -171,10 +166,19 @@
 		color: var(--side-ink);
 		padding-left: 2px;
 	}
+	/* The links take the spare height and scroll if the window is short, so the foot
+	   (who is signed in, Sign out) is always in view. */
 	.groups {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		scrollbar-width: thin;
+		scrollbar-color: var(--side-line) transparent;
 		display: flex;
 		flex-direction: column;
 		gap: clamp(8px, 2.6vh, 24px);
+		margin: 0 calc(var(--s-3) * -1);
+		padding: 3px var(--s-3);
 	}
 	.group-label {
 		padding: 0 var(--s-3) 6px;
@@ -237,7 +241,7 @@
 		background: var(--side-mark);
 	}
 	.status {
-		margin-top: auto;
+		flex-shrink: 0;
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
@@ -310,7 +314,7 @@
 	}
 	.out {
 		margin-top: 6px;
-		min-height: var(--tap);
+		min-height: var(--btn-h);
 		width: 100%;
 		border: 1px solid rgba(255, 255, 255, 0.28);
 		border-radius: var(--r-pill);
@@ -328,5 +332,24 @@
 	a:focus-visible {
 		outline: 3px solid #ffffff;
 		outline-offset: 3px;
+	}
+	.link:focus-visible {
+		outline-offset: -3px;
+	}
+	/* Short windows (a 900px laptop): tighter rows, still 44px targets, so nothing scrolls. */
+	@media (max-height: 960px) {
+		.side {
+			padding-top: var(--s-4);
+			gap: var(--s-3);
+		}
+		.link {
+			min-height: var(--tap);
+		}
+		.group-label {
+			padding-bottom: 2px;
+		}
+		.brand img {
+			max-width: 168px;
+		}
 	}
 </style>

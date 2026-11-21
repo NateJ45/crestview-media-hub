@@ -7,7 +7,8 @@
 		involvedSteps,
 		joinFacts,
 		joinFormUrl,
-		toggleOpen
+		toggleOpen,
+		tryHref
 	} from '#lib/content/involved.js';
 
 	let open = $state(0);
@@ -23,7 +24,11 @@
 		addEventListener('hashchange', pick);
 		return () => removeEventListener('hashchange', pick);
 	});
-	const shown = $derived(involvedSteps[open === -1 ? 0 : open]);
+	const shownIndex = $derived(open === -1 ? 0 : open);
+	const shown = $derived(involvedSteps[shownIndex]);
+	// Steps with no approved photo yet get a drawn panel with this icon (never a "photo to come").
+	const stepIcon = ['user', 'team', 'calendar', 'heart', 'camera'] as const;
+	const isForm = (href: string) => href === joinFormUrl || href === tryHref;
 </script>
 
 <svelte:head><title>Get involved · Crestview Media Team</title></svelte:head>
@@ -85,7 +90,7 @@
 									<div class="body">
 										<div class="inline-ph">
 											<PhotoPlaceholder
-												label={step.photoLabel}
+												icon={stepIcon[i]}
 												height="200px"
 												photo={step.photo}
 												sizes="(min-width: 1024px) 1px, 100vw"
@@ -97,7 +102,7 @@
 											<div>
 												<Button
 													href={step.link.href}
-													variant={step.link.href === joinFormUrl ? 'primary' : 'secondary'}
+													variant={isForm(step.link.href) ? 'primary' : 'secondary'}
 													iconEnd="arrow-right"
 												>
 													{step.link.label}
@@ -119,8 +124,9 @@
 
 			<Card tone="tint">
 				<p class="aside">
-					<strong>Questions first?</strong> Find {who} after any service, or watch a short video on the
-					<a href="/learn">Learn page</a> to see what each job is like.
+					<strong>Ready now?</strong> <a href={tryHref}>Try a Sunday</a>: three fields, and one of
+					us gets in touch. Questions first? Find {who} after any service, or watch a short video on the
+					<a href="/learn">Learn page</a>.
 				</p>
 			</Card>
 		</div>
@@ -130,7 +136,7 @@
 			{#key shown.title}
 				<div class="side-ph">
 					<PhotoPlaceholder
-						label={shown.photoLabel}
+						icon={stepIcon[shownIndex]}
 						photo={shown.photo}
 						sizes="40vw"
 						loading="eager"
