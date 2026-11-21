@@ -64,8 +64,9 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 - Contract: `docs/sheet-contract.md` (copy in `AV Rota/SHEET-CONTRACT.md`;
   change both and bump `contract`). README "Rota sync" has the flow.
-- D1 is a mirror: each sync replaces it from the Sheet. Only `checklist_ticks`
-  and `audit` are app-owned. Rota data reaches D1 only via `upsertSnapshot`;
+- D1 is a mirror: each sync replaces it from the Sheet. Only `checklist_ticks`,
+  `audit` and `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`;
+  real contact details, shown only inside `/admin`) are app-owned. Rota data reaches D1 only via `upsertSnapshot`;
   changes go to the Sheet with `callAction`.
 - Bindings: `import { env, waitUntil } from 'cloudflare:workers'` (SvelteKit 3
   has no `platform`). Secret types live in `src/app.d.ts`.
