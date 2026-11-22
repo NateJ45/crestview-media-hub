@@ -6,6 +6,7 @@
 	//  - interactive: false (the editor preview) keeps ticks in memory and never saves them.
 	import { onMount } from 'svelte';
 	import Icon from '../Icon.svelte';
+	import { CALLOUT_LABELS, calloutTitle, layoutBlocks } from '#lib/wiki/body-layout.js';
 	import type { Block, CalloutVariant, Inline, WikiDoc } from '#lib/wiki/types.js';
 
 	let {
@@ -18,10 +19,10 @@
 		CalloutVariant,
 		{ label: string; icon: 'bulb' | 'info' | 'alert' | 'wrench' }
 	> = {
-		tip: { label: 'Tip', icon: 'bulb' },
-		note: { label: 'Good to know', icon: 'info' },
-		warning: { label: 'Careful', icon: 'alert' },
-		fix: { label: 'If this goes wrong', icon: 'wrench' }
+		tip: { label: CALLOUT_LABELS.tip, icon: 'bulb' },
+		note: { label: CALLOUT_LABELS.note, icon: 'info' },
+		warning: { label: CALLOUT_LABELS.warning, icon: 'alert' },
+		fix: { label: CALLOUT_LABELS.fix, icon: 'wrench' }
 	};
 
 	// ---- Ticked steps, saved on this device only ----
@@ -134,145 +135,161 @@
 {/snippet}
 
 {#snippet blocks(list: Block[], path: string)}
-	{#each list as b, i (i)}
-		{@const key = `${path}.${i}`}
-		{#if b.t === 'heading'}
-			<svelte:element this={`h${b.level}`} id={b.id} class="h h{b.level}">
-				<span class="h-text">{@render inlines(b.children)}</span>
-				{#if interactive}
-					<button type="button" class="h-copy" onclick={() => copyLink(b.id)}>
-						<Icon name="link" size={18} />
-						<span class="h-copy-word">{copied === b.id ? 'Link copied' : 'Copy link'}</span>
-						<span class="visually-hidden"> to this section</span>
-					</button>
-				{/if}
-			</svelte:element>
-		{:else if b.t === 'p'}
-			<p>{@render inlines(b.children)}</p>
-		{:else if b.t === 'list'}
-			<svelte:element
-				this={b.ordered ? 'ol' : 'ul'}
-				class="list"
-				start={b.ordered && b.start !== 1 ? b.start : undefined}
+	{#each layoutBlocks(list) as item (item.index)}
+		{#if item.kind === 'gallery'}
+			<div
+				class="wide gal"
+				class:one={item.images.length === 1}
+				class:two={item.images.length === 2}
 			>
-				{#each b.items as item, j (j)}
-					<li>{@render blocks(item, `${key}.${j}`)}</li>
+				{#each item.images as im (im.index)}
+					<figure class="fig">
+						<button type="button" class="zoom" onclick={() => openZoom(im.src, im.alt)}>
+							<img src={im.src} alt={im.alt} loading="lazy" decoding="async" />
+							<span class="zoom-tag" aria-hidden="true">
+								<Icon name="search" size={16} /> Enlarge
+							</span>
+							<span class="visually-hidden">Enlarge this picture</span>
+						</button>
+						{#if im.alt}<figcaption aria-hidden="true">{im.alt}</figcaption>{/if}
+					</figure>
 				{/each}
-			</svelte:element>
-		{:else if b.t === 'steps'}
-			<div class="steps-wrap">
-				<ol class="steps">
+			</div>
+		{:else}
+			{@const b = item.block}
+			{@const key = `${path}.${item.index}`}
+			{#if b.t === 'heading'}
+				<svelte:element this={`h${b.level}`} id={b.id} class="h h{b.level}">
+					<span class="h-text">{@render inlines(b.children)}</span>
+					{#if interactive}
+						<button type="button" class="h-copy" onclick={() => copyLink(b.id)}>
+							<Icon name="link" size={18} />
+							<span class="h-copy-word">{copied === b.id ? 'Link copied' : 'Copy link'}</span>
+							<span class="visually-hidden"> to this section</span>
+						</button>
+					{/if}
+				</svelte:element>
+			{:else if b.t === 'p'}
+				<p>{@render inlines(b.children)}</p>
+			{:else if b.t === 'list'}
+				<svelte:element
+					this={b.ordered ? 'ol' : 'ul'}
+					class="list"
+					start={b.ordered && b.start !== 1 ? b.start : undefined}
+				>
 					{#each b.items as item, j (j)}
-						{@const on = isTicked(key, j)}
-						<li class:on>
-							<label class="step">
-								<input
-									type="checkbox"
-									class="visually-hidden"
-									checked={on}
-									onchange={(e) => setTick(key, j, e.currentTarget.checked)}
-								/>
-								<span class="num" aria-hidden="true">
-									<span class="n">{j + 1}</span>
-									<span class="tick"><Icon name="check" size={22} stroke={3} /></span>
-								</span>
-								<span class="step-body">
-									<span class="visually-hidden">Step {j + 1}: </span>
-									{@render blocks(item, `${key}.${j}`)}
-								</span>
-							</label>
-						</li>
+						<li>{@render blocks(item, `${key}.${j}`)}</li>
 					{/each}
-				</ol>
-				<div class="steps-foot">
-					<p class="count" aria-live="polite">{doneCount(key)} of {b.items.length} done</p>
-					{#if doneCount(key) > 0}
-						<button type="button" class="clear" onclick={() => clearTicks(key)}>Clear ticks</button>
+				</svelte:element>
+			{:else if b.t === 'steps'}
+				<div class="steps-wrap">
+					<ol class="steps">
+						{#each b.items as item, j (j)}
+							{@const on = isTicked(key, j)}
+							<li class:on>
+								<label class="step">
+									<input
+										type="checkbox"
+										class="visually-hidden"
+										checked={on}
+										onchange={(e) => setTick(key, j, e.currentTarget.checked)}
+									/>
+									<span class="num" aria-hidden="true">
+										<span class="n">{j + 1}</span>
+										<span class="tick"><Icon name="check" size={22} stroke={3} /></span>
+									</span>
+									<span class="step-body">
+										<span class="visually-hidden">Step {j + 1}: </span>
+										{@render blocks(item, `${key}.${j}`)}
+									</span>
+								</label>
+							</li>
+						{/each}
+					</ol>
+					<div class="steps-foot">
+						<p class="count" aria-live="polite">{doneCount(key)} of {b.items.length} done</p>
+						{#if doneCount(key) > 0}
+							<button type="button" class="clear" onclick={() => clearTicks(key)}>
+								Clear ticks
+							</button>
+						{/if}
+					</div>
+				</div>
+			{:else if b.t === 'callout'}
+				{@const c = CALLOUTS[b.variant]}
+				<aside class="callout {b.variant}">
+					<p class="c-head">
+						<Icon name={c.icon} size={22} />
+						<span class="c-label">{c.label}</span>
+						{#if calloutTitle(b.variant, b.title)}<span class="c-title">{b.title}</span>{/if}
+					</p>
+					<div class="c-body">{@render blocks(b.blocks, key)}</div>
+				</aside>
+			{:else if b.t === 'details'}
+				<details class="dt">
+					<summary>
+						<span class="dt-chev" aria-hidden="true"><Icon name="chevron" size={22} /></span>
+						<span>{b.summary}</span>
+					</summary>
+					<div class="dt-body">{@render blocks(b.blocks, key)}</div>
+				</details>
+			{:else if b.t === 'video'}
+				<div class="wide vid">
+					{#if playing[key]}
+						<iframe
+							title="Video"
+							src="https://www.youtube-nocookie.com/embed/{b.id}?autoplay=1&rel=0"
+							allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+							allowfullscreen
+							referrerpolicy="strict-origin-when-cross-origin"
+						></iframe>
+					{:else}
+						<div class="vid-panel">
+							<button type="button" class="vid-play" onclick={() => (playing[key] = true)}>
+								<Icon name="play" size={24} stroke={2.2} />
+								Play video
+							</button>
+							<p class="vid-note">A video from YouTube. Nothing loads until you press play.</p>
+						</div>
 					{/if}
 				</div>
-			</div>
-		{:else if b.t === 'callout'}
-			{@const c = CALLOUTS[b.variant]}
-			<aside class="callout {b.variant}">
-				<p class="c-head">
-					<Icon name={c.icon} size={22} />
-					<span class="c-label">{c.label}</span>
-					{#if b.title}<span class="c-title">{b.title}</span>{/if}
-				</p>
-				<div class="c-body">{@render blocks(b.blocks, key)}</div>
-			</aside>
-		{:else if b.t === 'details'}
-			<details class="dt">
-				<summary>
-					<span class="dt-chev" aria-hidden="true"><Icon name="chevron" size={22} /></span>
-					<span>{b.summary}</span>
-				</summary>
-				<div class="dt-body">{@render blocks(b.blocks, key)}</div>
-			</details>
-		{:else if b.t === 'image'}
-			<div class="wide pic">
-				<button type="button" class="zoom" onclick={() => openZoom(b.src, b.alt)}>
-					<img src={b.src} alt={b.alt} loading="lazy" decoding="async" />
-					<span class="zoom-tag"><Icon name="search" size={18} /> Enlarge</span>
-					<span class="visually-hidden">Enlarge this picture</span>
-				</button>
-			</div>
-		{:else if b.t === 'video'}
-			<div class="wide vid">
-				{#if playing[key]}
-					<iframe
-						title="Video"
-						src="https://www.youtube-nocookie.com/embed/{b.id}?autoplay=1&rel=0"
-						allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-						allowfullscreen
-						referrerpolicy="strict-origin-when-cross-origin"
-					></iframe>
-				{:else}
-					<div class="vid-panel">
-						<button type="button" class="vid-play" onclick={() => (playing[key] = true)}>
-							<Icon name="play" size={24} stroke={2.2} />
-							Play video
-						</button>
-						<p class="vid-note">A video from YouTube. Nothing loads until you press play.</p>
-					</div>
-				{/if}
-			</div>
-		{:else if b.t === 'table'}
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<div
-				class="wide tbl"
-				role="region"
-				aria-label="Table, scrolls sideways if it is wide"
-				tabindex="0"
-			>
-				<table>
-					<thead>
-						<tr>
-							{#each b.header as h, j (j)}
-								<th scope="col" style:text-align={alignOf(b.align[j] ?? null)}>
-									{@render inlines(h)}
-								</th>
-							{/each}
-						</tr>
-					</thead>
-					<tbody>
-						{#each b.rows as row, r (r)}
+			{:else if b.t === 'table'}
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<div
+					class="wide tbl"
+					role="region"
+					aria-label="Table, scrolls sideways if it is wide"
+					tabindex="0"
+				>
+					<table>
+						<thead>
 							<tr>
-								{#each row as cell, j (j)}
-									<td style:text-align={alignOf(b.align[j] ?? null)}>{@render inlines(cell)}</td>
+								{#each b.header as h, j (j)}
+									<th scope="col" style:text-align={alignOf(b.align[j] ?? null)}>
+										{@render inlines(h)}
+									</th>
 								{/each}
 							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		{:else if b.t === 'code'}
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<pre class="code" tabindex="0"><code>{b.text}</code></pre>
-		{:else if b.t === 'quote'}
-			<blockquote>{@render blocks(b.blocks, key)}</blockquote>
-		{:else if b.t === 'hr'}
-			<hr />
+						</thead>
+						<tbody>
+							{#each b.rows as row, r (r)}
+								<tr>
+									{#each row as cell, j (j)}
+										<td style:text-align={alignOf(b.align[j] ?? null)}>{@render inlines(cell)}</td>
+									{/each}
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			{:else if b.t === 'code'}
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<pre class="code" tabindex="0"><code>{b.text}</code></pre>
+			{:else if b.t === 'quote'}
+				<blockquote>{@render blocks(b.blocks, key)}</blockquote>
+			{:else if b.t === 'hr'}
+				<hr />
+			{/if}
 		{/if}
 	{/each}
 {/snippet}
@@ -642,16 +659,32 @@
 	}
 
 	/* Pictures */
-	.pic {
+	/* Pictures: a run of them is one gallery, one shape, each with its description under it */
+	.gal {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+		gap: var(--s-5) var(--s-4);
+	}
+	.gal.two {
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+	}
+	.gal.one {
+		grid-template-columns: minmax(0, 40rem);
+	}
+	.fig {
+		margin: 0;
 		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		min-width: 0;
 	}
 	.zoom {
 		position: relative;
 		display: block;
-		max-width: 100%;
+		width: 100%;
 		padding: 0;
 		border: 0;
-		background: none;
+		background: var(--sf2);
 		border-radius: var(--r-md);
 		cursor: zoom-in;
 		overflow: hidden;
@@ -659,31 +692,57 @@
 	}
 	.zoom img {
 		display: block;
-		max-width: 100%;
-		height: auto;
-		border-radius: var(--r-md);
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.gal.one .zoom img {
+		aspect-ratio: auto;
+		max-height: 32rem;
+		object-fit: contain;
+	}
+	@media (hover: hover) {
+		.zoom:hover img {
+			transform: scale(1.02);
+		}
 	}
 	.zoom:focus-visible {
 		outline: 3px solid var(--sky);
 		outline-offset: 3px;
 	}
 	.zoom-tag {
-		white-space: nowrap;
-		max-width: calc(100% - 2 * var(--s-3));
-		overflow: hidden;
 		position: absolute;
-		right: var(--s-3);
-		bottom: var(--s-3);
+		right: var(--s-2);
+		bottom: var(--s-2);
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
-		min-height: 36px;
-		padding: 0 var(--s-3);
+		gap: 4px;
+		min-height: 30px;
+		padding: 0 10px;
 		border-radius: var(--r-pill);
-		background: var(--chrome);
+		background: color-mix(in srgb, var(--chrome) 88%, transparent);
 		color: #ffffff;
 		font-size: var(--t-sm);
 		font-weight: 700;
+	}
+	/* One picture per row on phones: show it whole, never cropped. */
+	@media (max-width: 599px) {
+		.zoom img {
+			aspect-ratio: auto;
+			max-height: 70vh;
+			object-fit: contain;
+		}
+	}
+	figcaption {
+		font-size: var(--t-sm);
+		line-height: 1.45;
+		color: var(--ink2);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.zoom img {
+			transition: none;
+		}
 	}
 	.zoomd {
 		width: 100%;

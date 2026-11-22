@@ -3,6 +3,7 @@
 // Reading needs the team role; every write must re-check the coordinator role in its action
 // before calling in here (this module does not know who is asking, only their display name).
 import { buildEntries } from '#lib/wiki/search.js';
+import { churchDate } from '#lib/wiki/when.js';
 import {
 	ASSET_MIMES,
 	AREAS,
@@ -598,7 +599,7 @@ export async function restoreRevision(
 		ask: rev.meta.ask
 	};
 	return writeContent(db, pageId, fields, by, page.updatedAt, {
-		note: `Restored from ${rev.editedAt.slice(0, 10)}`,
+		note: `Restored the version from ${churchDate(rev.editedAt)}`,
 		now
 	});
 }

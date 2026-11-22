@@ -1,13 +1,24 @@
 <script lang="ts">
 	// The guide tree: every guide as a link, branches that open and close. The branch holding
-	// the current guide starts open. Used in the wide sidebar and in the phone "All guides" sheet.
+	// the current guide starts open. Top-level sections carry their icon. Long titles stop at
+	// two lines (the full title is in the link and its tooltip). With `headings`, the current
+	// guide's headings are listed under its row with the current one marked (the wide-screen
+	// "On this page"). Used in the wide sidebar and in the phone "All guides" sheet.
 	import Icon from '../Icon.svelte';
+	import SectionIcon from './SectionIcon.svelte';
 	import { openIds } from '#lib/wiki/reader.js';
-	import type { WikiTreeNode } from '#lib/wiki/types.js';
+	import { sectionOf } from '#lib/wiki/sections.js';
+	import type { WikiHeading, WikiTreeNode } from '#lib/wiki/types.js';
+	import { wikiUi } from './wiki-ui.svelte.js';
 
-	let { tree, currentId = null }: { tree: WikiTreeNode[]; currentId?: string | null } = $props();
+	let {
+		tree,
+		currentId = null,
+		headings = []
+	}: { tree: WikiTreeNode[]; currentId?: string | null; headings?: WikiHeading[] } = $props();
 
 	let open = $state<Record<string, boolean>>({});
+	const toc = $derived(headings.filter((h) => h.level === 2));
 
 	// Navigating to a guide opens the branches above it (and leaves the rest as they were).
 	$effect(() => {
@@ -30,7 +41,7 @@
 		{#each nodes as n (n.id)}
 			{@const on = n.id === currentId}
 			<li>
-				<div class="r" class:on>
+				<div class="r" class:on class:top={depth === 0}>
 					{#if n.children.length}
 						<button
 							type="button"
@@ -38,7 +49,7 @@
 							aria-expanded={!!open[n.id]}
 							onclick={() => (open[n.id] = !open[n.id])}
 						>
-							<span class="chev" class:down={open[n.id]}><Icon name="chevron" size={20} /></span>
+							<span class="chev" class:down={open[n.id]}><Icon name="chevron" size={18} /></span>
 							<span class="visually-hidden">
 								{open[n.id] ? 'Hide' : 'Show'} the guides under {n.title}
 							</span>
@@ -46,8 +57,23 @@
 					{:else}
 						<span class="tog gap" aria-hidden="true"></span>
 					{/if}
-					<a href="/wiki/{n.slug}" class="a" aria-current={on ? 'page' : undefined}>{n.title}</a>
+					<a href="/wiki/{n.slug}" class="a" title={n.title} aria-current={on ? 'page' : undefined}>
+						{#if depth === 0}<SectionIcon look={sectionOf(n)} size="sm" />{/if}
+						<span class="txt">{n.title}</span>
+					</a>
 				</div>
+				{#if on && toc.length > 1}
+					<ul class="tree-toc" aria-label="On this page">
+						{#each toc as h (h.id)}
+							{@const here = wikiUi.activeHeading === h.id}
+							<li>
+								<a href="#{h.id}" class:here aria-current={here ? 'location' : undefined}>
+									<span class="txt">{h.text}</span>
+								</a>
+							</li>
+						{/each}
+					</ul>
+				{/if}
 				{#if n.children.length && open[n.id]}
 					{@render branch(n.children, depth + 1)}
 				{/if}
@@ -67,10 +93,11 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
+		gap: 2px;
 	}
 	.t:not(.root) {
-		margin-left: 22px;
-		padding-left: var(--s-2);
+		margin: 2px 0 var(--s-2) 30px;
+		padding-left: var(--s-1);
 		border-left: 1px solid var(--ln);
 	}
 	.r {
@@ -81,24 +108,29 @@
 		border-radius: var(--r-sm);
 		transition: background-color var(--dur-1) var(--press);
 	}
-	.r:hover {
-		background: var(--sf2);
+	@media (hover: hover) {
+		.r:hover {
+			background: var(--sf2);
+		}
 	}
 	.r.on {
 		background: var(--accbg);
-		box-shadow: inset 4px 0 0 var(--sky);
+		box-shadow: inset 3px 0 0 var(--sky);
 	}
 	.tog {
 		flex-shrink: 0;
-		width: var(--tap);
+		width: 30px;
 		height: var(--tap);
 		display: grid;
 		place-items: center;
 		border: 0;
 		background: transparent;
-		color: var(--ink2);
+		color: var(--ink3);
 		border-radius: var(--r-sm);
 		cursor: pointer;
+	}
+	.t:not(.root) .tog {
+		width: 26px;
 	}
 	.gap {
 		cursor: default;
@@ -115,13 +147,26 @@
 		min-width: 0;
 		display: flex;
 		align-items: center;
+		gap: var(--s-3);
 		min-height: var(--tap);
-		padding: var(--s-1) var(--s-3) var(--s-1) 0;
+		padding: 6px var(--s-3) 6px 2px;
 		color: var(--ink);
 		font-size: 17px;
 		line-height: 1.3;
-		font-weight: 600;
+		font-weight: 500;
 		text-decoration: none;
+	}
+	.top .a {
+		font-weight: 600;
+	}
+	/* Two lines at most; the full title is in the tooltip and read out in full. */
+	.txt {
+		min-width: 0;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
 		overflow-wrap: anywhere;
 	}
 	.on .a {
@@ -129,12 +174,46 @@
 		font-weight: 700;
 	}
 	.a:focus-visible,
-	.tog:focus-visible {
+	.tog:focus-visible,
+	.tree-toc a:focus-visible {
 		outline: 3px solid var(--sky);
 		outline-offset: -3px;
 	}
+
+	/* The current guide's headings, under its row (wide screens without the rail). */
+	.tree-toc {
+		list-style: none;
+		margin: 2px 0 var(--s-2) 32px;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.tree-toc a {
+		display: flex;
+		align-items: center;
+		min-height: var(--tap);
+		padding: 4px var(--s-3);
+		border-left: 3px solid var(--ln);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		line-height: 1.35;
+		font-weight: 500;
+		text-decoration: none;
+		transition:
+			color var(--dur-1) var(--press),
+			border-color var(--dur-1) var(--press);
+	}
+	.tree-toc a:hover {
+		color: var(--acc);
+	}
+	.tree-toc a.here {
+		border-left-color: var(--sky);
+		color: var(--ink);
+		font-weight: 700;
+	}
 	@media (prefers-reduced-motion: reduce) {
-		.chev {
+		.chev,
+		.tree-toc a {
 			transition: none;
 		}
 	}

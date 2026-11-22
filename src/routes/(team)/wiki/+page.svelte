@@ -2,17 +2,12 @@
 	// Guides home: search first, then what to do when something is wrong, then the sections
 	// and what changed lately.
 	import Icon from '#lib/components/Icon.svelte';
+	import SectionIcon from '#lib/components/wiki/SectionIcon.svelte';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
-	import {
-		Badge,
-		Button,
-		Card,
-		EmptyState,
-		ListRow,
-		PageHeader
-	} from '#lib/components/ui/index.js';
+	import { sectionOf } from '#lib/wiki/sections.js';
+	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { descendantCount, flattenTree, recentlyUpdated, relativeDate } from '#lib/wiki/reader.js';
-	import { AREAS, areaLabel } from '#lib/wiki/types.js';
+	import { AREAS } from '#lib/wiki/types.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -60,7 +55,7 @@
 
 	{#if fixes.length}
 		<Card title="Something's wrong?" tone="warn" pad="flush">
-			<ul class="ui-list">
+			<ul class="ui-list fixes">
 				{#each fixes as p (p.id)}
 					<ListRow title={p.title} meta={p.summary || undefined} href="/wiki/{p.slug}" />
 				{/each}
@@ -75,10 +70,11 @@
 				{@const count = descendantCount(n)}
 				<li>
 					<Card href="/wiki/{n.slug}" job={toneOf(n.area)} pad="md">
-						<span class="c-title">{n.title}</span>
+						<span class="c-head">
+							<SectionIcon look={sectionOf(n)} /><span class="c-title">{n.title}</span>
+						</span>
 						{#if n.summary}<span class="c-sum">{n.summary}</span>{/if}
 						<span class="c-foot">
-							{#if n.area}<Badge tone={toneOf(n.area) ?? 'neutral'}>{areaLabel(n.area)}</Badge>{/if}
 							<span class="c-count">{count ? guideWord(count + 1) : 'One guide'}</span>
 						</span>
 					</Card>
@@ -173,6 +169,18 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
 		gap: var(--s-4);
+	}
+	.c-head {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	/* Many fixes: two columns once there is room, so the sections stay near the top. */
+	@media (min-width: 1440px) {
+		.fixes {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 	.c-title {
 		font-family: var(--serif);

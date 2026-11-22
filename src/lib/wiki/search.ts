@@ -128,7 +128,10 @@ function snippetOf(text: string, ws: Word[], tokens: string[], hitAt: number) {
 	const marks: [number, number][] = [];
 	for (const w of ws) {
 		if (w.start < start || w.end > end) continue;
-		if (tokens.some((t) => quality(t, w.norm) > 0)) {
+		// A one or two letter word only marks itself ("no" must not light up "nothing").
+		const hit = (t: string) =>
+			t.length < 3 ? quality(t, w.norm) === QUALITY.exact : quality(t, w.norm) > 0;
+		if (tokens.some(hit)) {
 			marks.push([w.start - start + lead.length, w.end - start + lead.length]);
 		}
 	}

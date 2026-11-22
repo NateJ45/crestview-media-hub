@@ -1,18 +1,25 @@
 <script lang="ts">
-	// The guides frame. From 1280px: the guide tree (sticky), the article, and "On this page"
-	// (sticky). 1024 to 1279px: the tree and the article. Phones: the article alone, with the
-	// tree in a sheet from the "All guides" button under each title.
+	// The guides frame (2026-11-22 polish). From 1200px: a calm guide tree (sticky, its own
+	// scroll, can be hidden and stays hidden on this device) beside the article. The current
+	// guide's headings sit under its row in the tree, with scroll-spy, so "On this page" is
+	// always in view without squeezing the article. From 1600px (or 1280px with the tree
+	// hidden) they move to their own rail on the right. Under 1200px: a slim sticky bar with
+	// "All guides", "On this page" and "Search", each opening a sheet or the search.
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { Sheet } from '#lib/components/ui/index.js';
 	import GuideTree from '#lib/components/wiki/GuideTree.svelte';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
+	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { wikiUi } from '#lib/components/wiki/wiki-ui.svelte.js';
 	import type { WikiHeading } from '#lib/wiki/types.js';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+
+	const TREE_KEY = 'cv-wiki-tree-hidden';
 
 	const headings = $derived<WikiHeading[]>(
 		(page.data as { doc?: { headings: WikiHeading[] } }).doc?.headings.filter(
@@ -20,10 +27,25 @@
 		) ?? []
 	);
 	const currentId = $derived((page.data as { page?: { id: string } }).page?.id ?? null);
+	const reading = $derived(!!currentId);
+	const rail = $derived(headings.length > 1);
+
+	let tocOpen = $state(false);
 
 	afterNavigate(() => {
 		wikiUi.treeOpen = false;
+		tocOpen = false;
 	});
+
+	function setTreeHidden(on: boolean) {
+		wikiUi.treeHidden = on;
+		try {
+			if (on) localStorage.setItem(TREE_KEY, '1');
+			else localStorage.removeItem(TREE_KEY);
+		} catch {
+			/* private mode: it just resets next time */
+		}
+	}
 
 	// Which heading is current: the last one that has scrolled past the top of the page.
 	function track() {
@@ -47,6 +69,11 @@
 		});
 	}
 	onMount(() => {
+		try {
+			wikiUi.treeHidden = localStorage.getItem(TREE_KEY) === '1';
+		} catch {
+			/* no storage */
+		}
 		addEventListener('scroll', onScroll, { passive: true });
 		return () => {
 			removeEventListener('scroll', onScroll);
@@ -61,18 +88,51 @@
 	});
 </script>
 
+{#if reading}
+	<div class="pbar" role="navigation" aria-label="Guide tools">
+		<button type="button" class="pb" onclick={() => (wikiUi.treeOpen = true)}>
+			<Icon name="menu" size={20} />All guides
+		</button>
+		{#if rail}
+			<button type="button" class="pb" onclick={() => (tocOpen = true)}>
+				<Icon name="list" size={20} />On this page
+			</button>
+		{/if}
+		<button type="button" class="pb" onclick={() => openSearch()}>
+			<Icon name="search" size={20} />Search
+		</button>
+	</div>
+{/if}
+
 <div class="page-wrap">
-	<div class="frame" class:rail={headings.length > 1}>
-		<aside class="tree-col" aria-label="Guides">
-			<div class="tree-box">
-				<a class="all" href="/wiki">All guides</a>
-				<GuideTree tree={data.tree} {currentId} />
-			</div>
-		</aside>
+	<div class="frame" class:rail class:notree={wikiUi.treeHidden}>
+		{#if !wikiUi.treeHidden}
+			<aside class="tree-col" aria-label="Guides">
+				<div class="tree-box">
+					<div class="tree-head">
+						<a class="all" href="/wiki">All guides</a>
+						<button type="button" class="hide" onclick={() => setTreeHidden(true)}>
+							<span class="flip"><Icon name="chevron" size={18} /></span>Hide
+							<span class="visually-hidden"> the guide list</span>
+						</button>
+					</div>
+					<GuideTree tree={data.tree} {currentId} {headings} />
+				</div>
+			</aside>
+		{/if}
 
-		<div class="article">{@render children()}</div>
+		<div class="article" class:reading>
+			{#if wikiUi.treeHidden}
+				<div class="show-row">
+					<button type="button" class="show" onclick={() => setTreeHidden(false)}>
+						<Icon name="menu" size={20} />Show the guide list
+					</button>
+				</div>
+			{/if}
+			{@render children()}
+		</div>
 
-		{#if headings.length > 1}
+		{#if rail}
 			<aside class="rail-col" aria-label="On this page">
 				<div class="rail-box">
 					<p class="rail-h">On this page</p>
@@ -87,7 +147,50 @@
 	<GuideTree tree={data.tree} {currentId} />
 </Sheet>
 
+<Sheet bind:open={tocOpen} title="On this page">
+	<OnThisPage {headings} onpick={() => (tocOpen = false)} />
+</Sheet>
+
 <style>
+	/* Phones and tablets: one slim bar that stays at the top while you read. */
+	.pbar {
+		position: sticky;
+		top: 0;
+		z-index: 20;
+		display: flex;
+		gap: var(--s-2);
+		padding: var(--s-2) var(--gutter);
+		background: color-mix(in srgb, var(--bg) 92%, transparent);
+		backdrop-filter: blur(10px);
+		-webkit-backdrop-filter: blur(10px);
+		border-bottom: 1px solid var(--ln);
+	}
+	.pb {
+		flex: 1 1 0;
+		min-width: 0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		min-height: var(--tap);
+		padding: 0 var(--s-2);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		box-shadow: inset 0 0 0 1px var(--ln2);
+		color: var(--acc);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: 700;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	.pb:focus-visible,
+	.hide:focus-visible,
+	.show:focus-visible {
+		outline: 3px solid var(--sky);
+		outline-offset: 2px;
+	}
 	.frame {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
@@ -105,15 +208,32 @@
 		flex-direction: column;
 		gap: var(--s-6);
 	}
-	@media (min-width: 1024px) {
+	/* A guide is a reading page: one calm column, never wider than a comfortable line. */
+	.article.reading {
+		width: 100%;
+		max-width: 50rem;
+		justify-self: center;
+	}
+	.show-row {
+		display: none;
+	}
+	@media (min-width: 1200px) {
+		.pbar {
+			display: none;
+		}
 		.frame {
 			grid-template-columns: 272px minmax(0, 1fr);
 			gap: var(--s-8);
+		}
+		.frame.notree {
+			grid-template-columns: minmax(0, 1fr);
 		}
 		.tree-col {
 			display: block;
 			/* Full height of the row, so the sticky box inside has room to travel. */
 			align-self: stretch;
+			border-right: 1px solid var(--ln);
+			margin-right: calc(-1 * var(--s-4));
 		}
 		.tree-box,
 		.rail-box {
@@ -125,10 +245,14 @@
 			scrollbar-width: thin;
 		}
 		.tree-box {
-			padding: var(--s-2);
-			border-radius: var(--r-lg);
-			background: var(--sf);
-			box-shadow: var(--e-1);
+			padding: 0 var(--s-3) var(--s-4) 0;
+		}
+		.tree-head {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: var(--s-2);
+			margin-bottom: var(--s-1);
 		}
 		.all {
 			display: flex;
@@ -143,24 +267,80 @@
 		.all:hover {
 			background: var(--sf2);
 		}
-	}
-	@media (min-width: 1280px) {
-		.frame.rail {
-			grid-template-columns: 272px minmax(0, 1fr) 220px;
+		.hide,
+		.show {
+			display: inline-flex;
+			align-items: center;
+			gap: 4px;
+			min-height: var(--tap);
+			padding: 0 var(--s-3);
+			border: 0;
+			border-radius: var(--r-pill);
+			background: transparent;
+			color: var(--ink2);
+			font: inherit;
+			font-size: var(--t-sm);
+			font-weight: 600;
+			cursor: pointer;
 		}
-		.rail-col {
+		.hide:hover,
+		.show:hover {
+			background: var(--sf2);
+			color: var(--acc);
+		}
+		.show {
+			box-shadow: inset 0 0 0 1px var(--ln2);
+		}
+		.show-row {
+			display: flex;
+		}
+		.flip {
+			display: inline-flex;
+			transform: scaleX(-1);
+		}
+	}
+	/* Room for the headings rail: wide screens, or narrower ones with the tree hidden. */
+	@media (min-width: 1280px) {
+		.frame.notree.rail {
+			grid-template-columns: minmax(0, 1fr) 232px;
+		}
+		.frame.notree.rail .rail-col {
 			display: block;
 			align-self: stretch;
 		}
-		.rail-h {
-			padding: 0 var(--s-4) var(--s-2);
-			font-weight: 700;
-			color: var(--ink);
+	}
+	@media (min-width: 1440px) {
+		.frame {
+			grid-template-columns: 300px minmax(0, 1fr);
+		}
+		.frame.notree {
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
+	@media (min-width: 1600px) {
+		.frame.rail {
+			grid-template-columns: 300px minmax(0, 1fr) 232px;
+		}
+		.frame.rail .rail-col {
+			display: block;
+			align-self: stretch;
+		}
+		/* The rail shows the headings now, so the tree does not repeat them. */
+		.frame.rail :global(.tree-toc) {
+			display: none;
+		}
+	}
+	.rail-h {
+		margin: 0;
+		padding: 0 var(--s-4) var(--s-2);
+		font-weight: 700;
+		color: var(--ink);
+	}
 	@media print {
+		.pbar,
 		.tree-col,
-		.rail-col {
+		.rail-col,
+		.show-row {
 			display: none;
 		}
 		.frame,

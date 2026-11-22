@@ -124,6 +124,21 @@ describe('searchWiki', () => {
 		expect(h.snippet.slice(s, e).toLowerCase()).toBe('batteries');
 	});
 
+	it('marks a two-letter word only where it appears whole', () => {
+		const p = page(
+			'sound/no',
+			'No hum',
+			'There is no hum. Nobody hears nothing now. Check the fader.'
+		);
+		const h = searchWiki(buildEntries([p]), 'no hum fader')[0];
+		const marked = h.marks.map(([a, b]) => h.snippet.slice(a, b).toLowerCase());
+		expect(marked).toContain('no');
+		expect(marked).toContain('hum');
+		expect(marked).not.toContain('nobody');
+		expect(marked).not.toContain('nothing');
+		expect(marked).not.toContain('now');
+	});
+
 	it('limits results and takes at most two hits from one page', () => {
 		const many = page(
 			'sound/many',
