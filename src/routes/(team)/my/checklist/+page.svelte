@@ -184,6 +184,14 @@
 									<Icon name="clock" size={20} />
 									<span>Arrive {l.minutes} minutes before the service.</span>
 								</p>{/if}
+							{#if data.guides?.[l.role + l.service]}
+								{@const g = data.guides[l.role + l.service]!}
+								<a class="guide-link" href="/wiki/{g.slug}">
+									<Icon name="book" size={20} />
+									<span><span class="gl-word">Step by step guide</span>{g.title}</span>
+									<Icon name="chevron" size={18} />
+								</a>
+							{/if}
 						</div>
 						<ul class="steps">
 							{#each l.steps as s, i (s.key)}
@@ -300,6 +308,15 @@
 					</Card>
 				{/if}
 
+				<Card title="Something's wrong?" tone="warn" pad="md">
+					<p class="quiet">
+						The guides have a fix for most things you can see or hear going wrong.
+					</p>
+					<div class="wrong-acts">
+						<Button href="/wiki/troubleshooting" icon="wrench">Find the fix</Button>
+					</div>
+				</Card>
+
 				<Button
 					variant="quiet"
 					href={data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL}
@@ -329,6 +346,48 @@
 		flex-shrink: 0;
 		margin-top: 3px;
 		color: var(--ink2);
+	}
+	.guide-link {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: var(--btn-h);
+		margin-top: var(--s-1);
+		padding: var(--s-2) var(--s-4);
+		border-radius: var(--r-md);
+		box-shadow: inset 0 0 0 1px var(--ln2);
+		color: var(--acc);
+		font-weight: 700;
+		text-decoration: none;
+		line-height: 1.3;
+	}
+	.guide-link > span {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.gl-word {
+		font-size: var(--t-sm);
+		font-weight: 600;
+		color: var(--ink2);
+	}
+	@media (hover: hover) {
+		.guide-link:hover {
+			background: var(--sf2);
+		}
+	}
+	.guide-link:focus-visible {
+		outline: 3px solid var(--sky);
+		outline-offset: 2px;
+	}
+	.wrong-acts {
+		display: flex;
+		margin-top: var(--s-3);
+	}
+	/* Nothing to say yet: no empty line between the meter and the first list. */
+	.save.s-idle {
+		display: none;
 	}
 	.progress-strip {
 		display: flex;

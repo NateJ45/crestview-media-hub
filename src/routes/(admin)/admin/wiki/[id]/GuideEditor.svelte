@@ -39,6 +39,10 @@
 	const f = $derived(form as FormShape);
 	const isNew = $derived(data.mode === 'new');
 	const errors = $derived(f?.errors ?? {});
+	// The details card opens by itself when one of its fields needs fixing.
+	const detailErrors = $derived(
+		!!(errors.area || errors.symptoms || errors.ask || errors.parentId || errors.slug)
+	);
 
 	// ---- State, started from the saved page (or what a failed submit sent back) ----
 
@@ -296,81 +300,94 @@
 				maxlength={WIKI_LIMITS.summary}
 				autocomplete="off"
 			/>
-			<Field label="Section" id="g-area" error={errors.area}>
-				{#snippet children(a)}
-					<select class="input" name="area" bind:value={area} {...a}>
-						<option value="">No section</option>
-						{#each AREAS as ar (ar.id)}<option value={ar.id}>{ar.label}</option>{/each}
-					</select>
-				{/snippet}
-			</Field>
+			<details class="more-fields" open={isNew || detailErrors}>
+				<summary>
+					<span class="mf-chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
+					<span class="mf-words">
+						<span class="mf-title">Page details</span><span class="mf-sub">
+							Section, jobs, words people might search for, who to ask
+						</span>
+					</span>
+				</summary>
+				<div class="mf-body">
+					<Field label="Section" id="g-area" error={errors.area}>
+						{#snippet children(a)}
+							<select class="input" name="area" bind:value={area} {...a}>
+								<option value="">No section</option>
+								{#each AREAS as ar (ar.id)}<option value={ar.id}>{ar.label}</option>{/each}
+							</select>
+						{/snippet}
+					</Field>
 
-			<fieldset class="jobs">
-				<legend>Jobs it helps</legend>
-				<div class="chips">
-					{#each JOBS as j (j.id)}
-						{@const on = jobs.includes(j.id)}
-						<label
-							class="chip"
-							class:on
-							style="--c: var(--{j.tone}); --cbg: var(--{j.tone}bg); --cs: var(--{j.tone}solid)"
-						>
-							<input type="checkbox" name="jobs" value={j.id} bind:group={jobs} />
-							<span class="tick" aria-hidden="true">
-								{#if on}<Icon name="check" size={18} stroke={3} />{/if}
-							</span>
-							<span>{j.label}</span>
-						</label>
-					{/each}
-				</div>
-			</fieldset>
-
-			<Field
-				label="What people might type when it goes wrong"
-				id="g-symptoms"
-				hint="One phrase per line, in their own words. For example: no sound from the speakers. Search uses these first."
-				error={errors.symptoms}
-			>
-				{#snippet children(a)}
-					<textarea class="input" name="symptoms" rows="4" bind:value={symptoms} {...a}></textarea>
-				{/snippet}
-			</Field>
-
-			<Field
-				label="Who to ask"
-				id="g-ask"
-				name="ask"
-				hint="Shown at the bottom of the guide, for example: Jordan."
-				bind:value={ask}
-				error={errors.ask}
-				maxlength={WIKI_LIMITS.ask}
-				autocomplete="off"
-			/>
-
-			{#if isNew}
-				<Field label="Where it goes" id="g-parent" error={errors.parentId}>
-					{#snippet children(a)}
-						<select class="input" name="parentId" bind:value={parentId} {...a}>
-							<option value="">Top level</option>
-							{#each data.choices as c (c.id)}
-								<option value={c.id}>{'  '.repeat(c.depth)}{c.title}</option>
+					<fieldset class="jobs">
+						<legend>Jobs it helps</legend>
+						<div class="chips">
+							{#each JOBS as j (j.id)}
+								{@const on = jobs.includes(j.id)}
+								<label
+									class="chip"
+									class:on
+									style="--c: var(--{j.tone}); --cbg: var(--{j.tone}bg); --cs: var(--{j.tone}solid)"
+								>
+									<input type="checkbox" name="jobs" value={j.id} bind:group={jobs} />
+									<span class="tick" aria-hidden="true">
+										{#if on}<Icon name="check" size={18} stroke={3} />{/if}
+									</span>
+									<span>{j.label}</span>
+								</label>
 							{/each}
-						</select>
-					{/snippet}
-				</Field>
-				<Field
-					label="Web address"
-					id="g-slug"
-					name="slug"
-					hint="Fills in from the title. It does not change later, so links keep working."
-					bind:value={slug}
-					error={errors.slug}
-					oninput={() => (slugTouched = true)}
-					autocomplete="off"
-					autocapitalize="off"
-					spellcheck={false}
-				/>
-			{/if}
+						</div>
+					</fieldset>
+
+					<Field
+						label="What people might type when it goes wrong"
+						id="g-symptoms"
+						hint="One phrase per line, in their own words. For example: no sound from the speakers. Search uses these first."
+						error={errors.symptoms}
+					>
+						{#snippet children(a)}
+							<textarea class="input" name="symptoms" rows="4" bind:value={symptoms} {...a}
+							></textarea>
+						{/snippet}
+					</Field>
+
+					<Field
+						label="Who to ask"
+						id="g-ask"
+						name="ask"
+						hint="Shown at the bottom of the guide, for example: Jordan."
+						bind:value={ask}
+						error={errors.ask}
+						maxlength={WIKI_LIMITS.ask}
+						autocomplete="off"
+					/>
+
+					{#if isNew}
+						<Field label="Where it goes" id="g-parent" error={errors.parentId}>
+							{#snippet children(a)}
+								<select class="input" name="parentId" bind:value={parentId} {...a}>
+									<option value="">Top level</option>
+									{#each data.choices as c (c.id)}
+										<option value={c.id}>{'  '.repeat(c.depth)}{c.title}</option>
+									{/each}
+								</select>
+							{/snippet}
+						</Field>
+						<Field
+							label="Web address"
+							id="g-slug"
+							name="slug"
+							hint="Fills in from the title. It does not change later, so links keep working."
+							bind:value={slug}
+							error={errors.slug}
+							oninput={() => (slugTouched = true)}
+							autocomplete="off"
+							autocapitalize="off"
+							spellcheck={false}
+						/>
+					{/if}
+				</div>
+			</details>
 		</div>
 	</Card>
 
@@ -597,6 +614,58 @@
 		}
 		.btns :global(.btn) {
 			flex: 1 1 8rem;
+		}
+	}
+	/* Page details: closed for an existing guide, so the writing area is near the top. */
+	.more-fields {
+		border-top: 1px solid var(--ln);
+		padding-top: var(--s-2);
+	}
+	.more-fields summary {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: var(--btn-h);
+		list-style: none;
+		cursor: pointer;
+		border-radius: var(--r-sm);
+	}
+	.more-fields summary::-webkit-details-marker {
+		display: none;
+	}
+	.more-fields summary:focus-visible {
+		outline: 3px solid var(--sky);
+		outline-offset: 2px;
+	}
+	.mf-chev {
+		display: flex;
+		color: var(--ink2);
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.more-fields[open] .mf-chev {
+		transform: rotate(90deg);
+	}
+	.mf-words {
+		display: flex;
+		flex-direction: column;
+	}
+	.mf-title {
+		font-weight: 700;
+		color: var(--ink);
+	}
+	.mf-sub {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	.mf-body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-5);
+		padding-top: var(--s-4);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.mf-chev {
+			transition: none;
 		}
 	}
 </style>

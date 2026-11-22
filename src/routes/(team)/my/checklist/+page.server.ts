@@ -4,13 +4,21 @@ import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { todayIso } from '#lib/server/db.js';
 import { applyTicks, cleanOp, loadChecklist } from '#lib/server/team-ticks.js';
+import { listPages } from '#lib/server/wiki.js';
+import { guideForJob } from '#lib/wiki/sections.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
-	return {
-		checklist: await loadChecklist(env.DB, locals.rota!, todayIso(), url.searchParams.get('id'))
-	};
+	const [checklist, pages] = await Promise.all([
+		loadChecklist(env.DB, locals.rota!, todayIso(), url.searchParams.get('id')),
+		listPages(env.DB)
+	]);
+	// Each list links to its setup guide for that service (the guides link back here).
+	const guides: Record<string, { slug: string; title: string } | null> = {};
+	for (const l of checklist.lists)
+		guides[l.role + l.service] = guideForJob(pages, l.tone, l.service);
+	return { checklist, guides };
 };
 
 export const actions: Actions = {

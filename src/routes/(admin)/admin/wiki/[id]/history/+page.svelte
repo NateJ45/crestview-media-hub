@@ -6,7 +6,7 @@
 	import { Badge, Button, Card, SectionHeader, Sheet } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import WikiBody from '#lib/components/wiki/WikiBody.svelte';
-	import { inSentence } from '#lib/wiki/when.js';
+	import { inSentence, savedBy } from '#lib/wiki/when.js';
 	import AdminHeader from '../../../AdminHeader.svelte';
 	import { fmtAgo } from '../../../format.js';
 	import type { PageProps } from './$types';
@@ -73,7 +73,7 @@
 			title="The version from {when(v.revision.editedAt)}"
 			level={2}
 			id="view-h"
-			lede="By {v.revision.editedBy}{v.revision.note ? `. ${v.revision.note}` : ''}"
+			lede="{savedBy(v.revision.editedBy)}{v.revision.note ? `. ${v.revision.note}` : ''}"
 		/>
 		<Card>
 			<h3 class="vt">{v.revision.title}</h3>
@@ -144,7 +144,7 @@
 						{#if current}<Badge tone="info">Current</Badge>{/if}
 						{#if open}<Badge>Looking at this one</Badge>{/if}
 					</p>
-					<p class="who">By {r.editedBy}</p>
+					<p class="who">{savedBy(r.editedBy)}</p>
 					{#if r.note}<p class="note">{r.note}</p>{/if}
 				</div>
 				<div class="acts">

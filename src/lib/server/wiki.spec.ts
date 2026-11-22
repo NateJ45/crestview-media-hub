@@ -261,7 +261,7 @@ describe('revisions', () => {
 		expect(Date.parse(restored.updatedAt)).toBeGreaterThan(Date.parse(v2.updatedAt));
 		const revs = await listRevisions(db, p.id);
 		expect(revs).toHaveLength(3);
-		expect(revs[0].note).toBe('Restored from 2026-11-21');
+		expect(revs[0].note).toBe('Restored the version from November 21, 2026');
 		expect(await restoreRevision(db, p.id, 9999, 'Jordan')).toEqual({
 			ok: false,
 			reason: 'not-found'
