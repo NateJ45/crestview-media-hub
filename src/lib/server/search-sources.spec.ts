@@ -7,6 +7,8 @@ import type { AnyRole } from '#lib/capabilities.js';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
+import { createAnnouncement } from './announcements';
+import { publish, saveDraft } from './documents';
 import { buildSearchIndex, pageText, SOURCES, type SearchSource } from './search-sources';
 
 const TODAY = '2026-11-21';
@@ -114,5 +116,34 @@ describe('pageText', () => {
 			{ type: 'text', body: 'Watch [our channel](https://www.youtube.com/@x) now' }
 		]);
 		expect(words).toEqual(['Join the team', 'Services at  every week', 'Watch our channel now']);
+	});
+});
+
+describe('the news source', () => {
+	async function post(title: string, audience: string, live = true) {
+		const made = await createAnnouncement(db, title, 'Pat');
+		if (!made.ok) throw new Error(made.problem);
+		await saveDraft(
+			db,
+			made.doc.id,
+			{ title, body: `About ${title}.`, meta: { audience, pinUntil: null } },
+			'Pat'
+		);
+		if (live) await publish(db, made.doc.id, 'Pat');
+		return made.doc.slug;
+	}
+	it('gives a volunteer only published news meant for them, and editors the write action', async () => {
+		const all = await post('Everyone item', 'all');
+		await post('Contemporary item', 'Contemporary');
+		await post('Draft only', 'all', false);
+		// Drew is paused, Traditional only, no jobs.
+		const drew = await index(['volunteer'], 'Drew');
+		const news = drew.items.filter((i) => i.kind === 'news');
+		expect(news.map((i) => i.title)).toEqual(['Everyone item']);
+		expect(news[0].href).toBe(`/my/news#${all}`);
+		expect(drew.items.some((i) => i.key === 'action:new-announcement')).toBe(false);
+		const coord = await index(['coordinator'], 'Pat');
+		expect(coord.items.filter((i) => i.kind === 'news')).toHaveLength(2);
+		expect(coord.items.some((i) => i.key === 'action:new-announcement')).toBe(true);
 	});
 });

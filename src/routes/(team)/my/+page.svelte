@@ -25,6 +25,7 @@
 	import CantMakeItSheet from './CantMakeItSheet.svelte';
 	import CoverAsks from './CoverAsks.svelte';
 	import DateTile from './DateTile.svelte';
+	import NewsCard from './NewsCard.svelte';
 	import StepMark from './StepMark.svelte';
 	import SundayMorning from './SundayMorning.svelte';
 	import { servingToday } from '#lib/team-morning.js';
@@ -369,6 +370,10 @@
 					{/snippet}
 				</EmptyState>
 			</Card>
+		{/if}
+
+		{#if data.news.items.length}
+			<NewsCard {...data.news} />
 		{/if}
 
 		<!-- Everything coming up for you -->

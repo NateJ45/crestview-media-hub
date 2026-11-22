@@ -4,6 +4,13 @@
 // that the inline light version does not depend on.
 import type { MyJob } from './team-sundays.js';
 import { withAmPm } from '#lib/team.js';
+import {
+	EMAIL_DEFAULTS,
+	fillTokens,
+	paragraphs,
+	type EmailCopy,
+	type EmailKind
+} from '#lib/email-templates.js';
 
 export const CHURCH_NAME = 'Crestview Presbyterian Church';
 const FOOTER = "You get this because you're on the Crestview Media Team rota.";
@@ -118,6 +125,36 @@ function quietLink(label: string, href: string | undefined): Block {
 	};
 }
 
+/** The editable opening or closing, tokens filled, as paragraphs. */
+function copyParas(text: string | undefined, values: Record<string, string>): Block[] {
+	return paragraphs(fillTokens(text ?? '', values)).map(para);
+}
+
+function subjectOf(kind: EmailKind, copy: EmailCopy | undefined, values: Record<string, string>) {
+	return oneLine(fillTokens(copy?.subject || EMAIL_DEFAULTS[kind].subject, values));
+}
+
+/** "Team news" with up to three linked titles, and a quiet link to all of it. */
+function newsList(items: { title: string; href: string }[], allHref?: string): Block {
+	const li = items
+		.map(
+			(n) =>
+				`<li style="margin:0 0 6px 0;"><a href="${esc(n.href)}" class="lnk" style="color:#032868;text-decoration:underline;">${esc(n.title)}</a></li>`
+		)
+		.join('');
+	const all = allHref
+		? `<p style="margin:0 0 16px 0;font-size:16px;line-height:24px;"><a href="${esc(allHref)}" class="lnk" style="color:#032868;text-decoration:underline;">All team news</a></p>`
+		: '';
+	return {
+		html: `<h2 class="head" style="margin:8px 0 8px 0;font-size:20px;line-height:28px;font-weight:700;color:#032868;">Team news</h2><ul class="ink" style="margin:0 0 12px 0;padding:0 0 0 24px;font-size:18px;line-height:28px;color:#1d1a18;">${li}</ul>${all}`,
+		text: [
+			'TEAM NEWS',
+			...items.map((n) => `- ${n.title}: ${n.href}`),
+			...(allHref ? [`All team news: ${allHref}`] : [])
+		].join('\n')
+	};
+}
+
 function shell(subject: string, preheader: string, blocks: Block[]): EmailPreview {
 	const body = blocks.map((b) => b.html).join('\n');
 	const html = `<!doctype html>
@@ -169,11 +206,20 @@ export interface WednesdayInput {
 	/** Jobs on the row that still have nobody. */
 	open: number;
 	links: PreviewLinks;
+	/** The person's rota name (for {firstName}). */
+	name?: string;
+	/** The coordinators' words (subject, opening, closing); defaults when absent. */
+	copy?: EmailCopy;
+	/** Pinned Team news meant for this person, at most 3, with their links. */
+	news?: { title: string; href: string }[];
+	/** The Team news page, for "All team news". */
+	newsHref?: string;
 }
 
 export function buildWednesday(i: WednesdayInput): EmailPreview {
 	const date = monthDay(i.row.date);
-	const blocks: Block[] = [heading(`This Sunday, ${date}`)];
+	const values = { date, firstName: firstName(i.name ?? '') };
+	const blocks: Block[] = [heading(`This Sunday, ${date}`), ...copyParas(i.copy?.intro, values)];
 	const times = timesLine(i.row);
 	if (i.row.special && i.row.note) blocks.push(para(i.row.note));
 	if (times) blocks.push(para(`Services: ${times}.`));
@@ -186,6 +232,7 @@ export function buildWednesday(i: WednesdayInput): EmailPreview {
 		const what = i.open === 1 ? 'job still needs' : 'jobs still need';
 		blocks.push(para(`${i.open} ${what} someone. Could you help?`));
 	}
+	if (i.news?.length) blocks.push(newsList(i.news, i.newsHref));
 	if (i.jobs.length) {
 		blocks.push(
 			button("I'll be there", i.links.confirm),
@@ -194,8 +241,9 @@ export function buildWednesday(i: WednesdayInput): EmailPreview {
 	} else {
 		blocks.push(button('See this Sunday', i.links.sunday));
 	}
+	blocks.push(...copyParas(i.copy?.closing, values));
 	return shell(
-		`This Sunday, ${date}`,
+		subjectOf('wednesday', i.copy, values),
 		i.jobs.length
 			? "You're on this Sunday. Tap to say you'll be there."
 			: 'Here is what is happening this Sunday.',
@@ -210,14 +258,17 @@ export interface FridayInput {
 	row: PreviewRow;
 	jobs: MyJob[];
 	links: PreviewLinks;
+	copy?: EmailCopy;
 }
 
 /** Null when the person has no job on the row: nobody else gets a Friday reminder. */
 export function buildFriday(i: FridayInput): EmailPreview | null {
 	if (!i.jobs.length) return null;
 	const date = monthDay(i.row.date);
+	const values = { date, firstName: firstName(i.name) };
 	const blocks: Block[] = [
 		heading(`Hi ${firstName(i.name)}, you're on this Sunday`),
+		...copyParas(i.copy?.intro, values),
 		bullets(i.jobs.map((j) => jobLine(j, true)))
 	];
 	const arrive = i.jobs.filter((j) => j.arrive);
@@ -231,10 +282,11 @@ export function buildFriday(i: FridayInput): EmailPreview | null {
 	if (i.row.note) blocks.push(para(`Note: ${i.row.note}`));
 	blocks.push(
 		button('Open my checklist', i.links.checklist),
-		quietLink("I can't make it", i.links.cant)
+		quietLink("I can't make it", i.links.cant),
+		...copyParas(i.copy?.closing, values)
 	);
 	return shell(
-		`Your jobs this Sunday, ${date}`,
+		subjectOf('friday', i.copy, values),
 		`${i.jobs.map((j) => j.role).join(' and ')} on ${date}. Your checklist is one tap away.`,
 		blocks
 	);
@@ -250,10 +302,15 @@ export interface MonthlyInput {
 	sundays: { date: string; jobs: MyJob[] }[];
 	/** Plain URL of My Sundays, e.g. https://hub.example/my. */
 	myUrl: string;
+	copy?: EmailCopy;
 }
 
 export function buildMonthly(i: MonthlyInput): EmailPreview {
-	const blocks: Block[] = [heading(`The Media Team in ${i.month}`)];
+	const values = { month: i.month, firstName: firstName(i.name) };
+	const blocks: Block[] = [
+		heading(`The Media Team in ${i.month}`),
+		...copyParas(i.copy?.intro, values)
+	];
 	const s = i.stats;
 	if (s) {
 		blocks.push(
@@ -277,9 +334,9 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 	} else {
 		blocks.push(para('You have no Sundays this month.'));
 	}
-	blocks.push(button('Open My Sundays', i.myUrl));
+	blocks.push(button('Open My Sundays', i.myUrl), ...copyParas(i.copy?.closing, values));
 	return shell(
-		`The Media Team in ${i.month}`,
+		subjectOf('monthly', i.copy, values),
 		s && s.fillRate !== null
 			? `${s.fillRate}% of jobs are filled. Here is how the team is doing.`
 			: 'How the team is doing, and your Sundays.',

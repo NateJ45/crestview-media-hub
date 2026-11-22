@@ -20,6 +20,8 @@ import { listChecklists, listPeople, listTraining, servicesInRange, sundaysFor }
 import { getPublished } from './documents.js';
 import { PAGE_KIND } from './public-pages.js';
 import { searchEntriesFor } from './wiki.js';
+import { newsFor, readerFor } from './announcements.js';
+import { parseWiki, plainText } from '#lib/editor/index.js';
 
 export interface SearchViewer {
 	roles: readonly AnyRole[];
@@ -81,6 +83,34 @@ const checklistsSource: SearchSource = {
 				text: c.steps.join('. '),
 				keywords: [c.role, c.service]
 			}));
+	}
+};
+
+/** Team news the viewer may read (the same audience rule as /my/news), and "Write team news". */
+const newsSource: SearchSource = {
+	name: 'news',
+	cap: 'team.enter',
+	async load(db, viewer) {
+		const reader = await readerFor(db, viewer.rota, viewer.roles, viewer.today);
+		const items: SearchItem[] = (await newsFor(db, reader, null, viewer.today)).map((n) => ({
+			kind: 'news' as const,
+			key: `news:${n.slug}`,
+			href: `/my/news#${n.slug}`,
+			title: n.title,
+			where: shortDay(n.publishedAt.slice(0, 10)),
+			text: plainText(parseWiki(n.body)).slice(0, 1000)
+		}));
+		if (can(viewer.roles, 'news.edit'))
+			items.push({
+				kind: 'action',
+				key: 'action:new-announcement',
+				href: '/admin/news',
+				title: 'Write team news',
+				where: 'Shows on My Sundays',
+				text: 'Post a short update for the team.',
+				keywords: ['announcement', 'news', 'update', 'notice']
+			});
+		return items;
 	}
 };
 
@@ -361,6 +391,7 @@ export const SOURCES: SearchSource[] = [
 	mySundaysSource,
 	actionsSource,
 	checklistsSource,
+	newsSource,
 	peopleSource,
 	videosSource,
 	pagesSource,
