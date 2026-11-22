@@ -1,6 +1,6 @@
 // Fill in width and height for guide pictures stored before migrations/0011 (or any row
 // still without them). Reads the first bytes of each picture from D1, works out its size
-// with src/lib/wiki/image-size.ts and writes ONE SQL file of UPDATEs; it changes nothing
+// with src/lib/editor/image-size.ts and writes ONE SQL file of UPDATEs; it changes nothing
 // itself. Back up D1 first (README "Guides").
 //
 //   node scripts/wiki-asset-sizes.mjs <out.sql> [--local]
@@ -9,7 +9,7 @@
 // Prints counts and ids only.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { imageSize } from '../src/lib/wiki/image-size.ts';
+import { imageSize } from '../src/lib/editor/image-size.ts';
 
 const args = process.argv.slice(2);
 const where = args.includes('--local') ? '--local' : '--remote';

@@ -8,7 +8,7 @@
 //   - images keep only /wiki/asset/<id> and https: URLs;
 //   - anything else is dropped to its visible text.
 import { Lexer, type Token, type Tokens } from 'marked';
-import type { Block, CalloutVariant, Inline, WikiDoc, WikiHeading, WikiSection } from './types.js';
+import type { Block, CalloutVariant, Inline, ParsedDoc, DocHeading, DocSection } from './types.js';
 
 // ---- URL allowlist ----
 
@@ -70,7 +70,7 @@ export function slugify(text: string): string {
 
 interface Ctx {
 	used: Set<string>;
-	headings: WikiHeading[];
+	headings: DocHeading[];
 }
 
 function uniqueId(ctx: Ctx, text: string): string {
@@ -325,7 +325,7 @@ export function blocksFromTokens(tokens: Token[]): Block[] {
 }
 
 /** Parse wiki Markdown into blocks plus the list of headings (for the contents list). */
-export function parseWiki(md: string): WikiDoc {
+export function parseWiki(md: string): ParsedDoc {
 	const ctx: Ctx = { used: new Set(), headings: [] };
 	const tokens = Lexer.lex(md.replace(/\r\n?/g, '\n'), { gfm: true });
 	const blocks = convert(tokens, ctx);
@@ -362,13 +362,13 @@ function blockText(b: Block): string {
 const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 /** All the readable text of a document, one line. */
-export function plainText(doc: WikiDoc): string {
+export function plainText(doc: ParsedDoc): string {
 	return squash(doc.blocks.map(blockText).join(' '));
 }
 
 /** The document cut at h2 and h3 headings: the intro first (no heading), then each section. */
-export function sections(doc: WikiDoc): WikiSection[] {
-	const out: WikiSection[] = [{ text: '' }];
+export function sections(doc: ParsedDoc): DocSection[] {
+	const out: DocSection[] = [{ text: '' }];
 	for (const b of doc.blocks) {
 		if (b.t === 'heading' && b.level <= 3) {
 			out.push({ heading: inlineText(b.children).trim(), anchor: b.id, text: '' });

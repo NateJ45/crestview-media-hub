@@ -4,7 +4,7 @@ import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
 import { atLeast } from '#lib/server/access.js';
 import { assetIdsIn, assetSizes, getPageBySlug } from '#lib/server/wiki.js';
-import { parseWiki } from '#lib/wiki/markdown.js';
+import { parseWiki } from '#lib/editor/markdown.js';
 import { breadcrumb, findNode, prevNext } from '#lib/wiki/reader.js';
 import type { PageServerLoad } from './$types';
 

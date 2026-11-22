@@ -5,7 +5,7 @@
 // (Damerau-Levenshtein 1 for words of 4+ letters, 2 for 8+). A word found in the symptoms
 // counts 5, the title 4, a heading 3, the body 1. Every query word must match somewhere in
 // the entry, or the entry is not a hit.
-import { parseWiki, sections } from './markdown.js';
+import { parseWiki, sections } from '#lib/editor/markdown.js';
 import type { SearchEntry, SearchHit, WikiPage } from './types.js';
 
 const WEIGHT = { symptoms: 5, title: 4, heading: 3, text: 1 } as const;

@@ -17,7 +17,7 @@ import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-li
 import { EditorState, Plugin, PluginKey, type Command, type Transaction } from 'prosemirror-state';
 import { goToNextCell, tableEditing } from 'prosemirror-tables';
 import { EditorView, type NodeView } from 'prosemirror-view';
-import { CALLOUT_LABELS } from '../body-layout.js';
+import { CALLOUT_LABELS } from '../layout.js';
 import { safeImageUrl, safeLinkUrl } from '../markdown.js';
 import { leaveBlock, setLink, toggleBold, toggleItalic } from './commands.js';
 import { schema } from './schema.js';

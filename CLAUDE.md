@@ -119,10 +119,10 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 - The team wiki: pages live in D1 (`wiki_pages`, `wiki_revisions`, `wiki_assets`), never in the repo. Never commit real guide text; tests and fixtures use placeholder content. README "Guides" has routes, Markdown shape, search and the seed command.
 - Archive, never delete. Every write action re-checks the coordinator role (layout guards do not cover form actions or `upload`).
-- Render guide content from the parsed AST with Svelte elements (`WikiBody`), never `{@html}`. `marked` is used for its lexer only.
+- Render guide content from the parsed AST with Svelte elements (`BlockBody`), never `{@html}`. `marked` is used for its lexer only.
 - Slugs are permanent (emails link to them): rename and move leave them alone.
 - Seeding: `node scripts/wiki-seed.mjs` (README); it only overwrites pages last edited by `Import`.
-- The body editor is formatted as you type (ProseMirror, `src/lib/wiki/rich/`), but Markdown stays the stored format. Never let it rewrite untouched blocks: `roundtrip.ts` saves them byte for byte; run the live round-trip check (README "The formatted editor") before changing the schema, serializer or `markdown.ts`. A page it cannot show exactly must open in Markdown, never lose content.
+- The body editor is formatted as you type (ProseMirror, `src/lib/editor/rich/`; the editor is the shared `src/lib/editor`, API and how to add a block in DESIGN.md "Shared editor", and nothing in it imports `#lib/wiki`), but Markdown stays the stored format. Never let it rewrite untouched blocks: `roundtrip.ts` saves them byte for byte; run the live round-trip check (README "The formatted editor") before changing the schema, serializer or `markdown.ts`. A page it cannot show exactly must open in Markdown, never lose content.
 - The editor (`/admin/wiki/<id>`) is a focused screen: `(admin)/+layout.svelte` drops the app frame for that route only (DESIGN.md "Focused writing"). "Did this guide help?" is counted in `wiki_helpful` (counts only, one per network per guide per day, `wiki-helpful.ts`); picture sizes live in `wiki_assets.width`/`height` (`scripts/wiki-asset-sizes.mjs` fills old rows).
 
 ## One-tap email links (built 2026-11-21, dormant)

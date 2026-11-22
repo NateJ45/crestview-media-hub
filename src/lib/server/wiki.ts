@@ -3,7 +3,7 @@
 // Reading needs the team role; every write must re-check the coordinator role in its action
 // before calling in here (this module does not know who is asking, only their display name).
 import { buildEntries } from '#lib/wiki/search.js';
-import { imageSize, type ImageSize } from '#lib/wiki/image-size.js';
+import { imageSize, type ImageSize } from '#lib/editor/image-size.js';
 import { churchDate } from '#lib/wiki/when.js';
 import {
 	ASSET_MIMES,

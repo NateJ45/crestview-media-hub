@@ -1,6 +1,6 @@
 // The focused writing screen's words: save state, shortcuts, quick notes, Page details line.
 import { describe, expect, it } from 'vitest';
-import { QUICK_NOTES, SAVE_WORDS, detailsLine, isApple, saveState, shortcut } from './editor-mode';
+import { QUICK_NOTES, SAVE_WORDS, isApple, saveState, shortcut } from './mode';
 
 describe('saveState', () => {
 	it('says Saving while a save is on its way, then Not saved yet or Saved', () => {
@@ -24,16 +24,7 @@ describe('shortcuts', () => {
 	});
 });
 
-describe('detailsLine', () => {
-	it('sums up the section, jobs and who to ask', () => {
-		expect(detailsLine({ area: 'sound', jobs: ['sound', 'stream'], ask: ' Jordan ' })).toBe(
-			'Sound · Sound, Stream · Ask Jordan'
-		);
-		expect(detailsLine({ area: '', jobs: [], ask: '' })).toBe(
-			'Section, jobs, search words, who to ask'
-		);
-	});
-
+describe('quick notes', () => {
 	it('keeps quick notes short enough for the history', () => {
 		expect(QUICK_NOTES.every((n) => n.length <= 40 && !n.includes('—'))).toBe(true);
 	});
