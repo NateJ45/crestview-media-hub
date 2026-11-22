@@ -561,6 +561,12 @@ Checklists are edited in the hub (2026-11-22, `/admin/checklists`): a card per s
 
 Guides and checklist link both ways (2026-11-22): each list has a "Step by step guide" row to that job's setup guide for the service (`guideForJob` in `src/lib/wiki/sections.ts`, worked out on the server from the live guides, falling back to the section page); the side column has a warm "Something's wrong?" card ("Find the fix"); job guides offer "My checklist". The saving line is hidden while it has nothing to say.
 
+## Team news and email words (2026-11-22)
+
+Team news (`/admin/news`, `/my/news`, the "Team news" card on My Sundays) is a feed of wide rows: the day it went out on the left (with who posted it on `/my/news`), the title and words on the right, the whole row one link on the lists. Pinned items carry a "Pinned" word badge and, on `/my/news`, a warm left edge; "New" is an info badge, never colour alone. Audience shows as a plain badge ("For Sound") only when the item is not for everyone. Below 640px the day moves above the title. The editor is the checklist editor's shape: details card (title as an autogrowing field, "Who is it for?", "Keep it at the top until" with "Do not pin"), the shared `BlockEditor` with `ANNOUNCEMENT_BLOCKS`, Publish / Save as a draft through `SaveSheet`, "As the team sees it now", Archive as a quiet button, History. References: Clear Street's wide dated news rows and United Carriers' ruled dated list (Details), and the pinned-first message boards of Basecamp and Slack (recalled). Mobbin and pixlpin not browsed.
+
+The email words editor (`/admin/emails/<kind>`) is two columns from 1200px (words left, a sticky preview right; one column below): Subject line, Opening, then the fixed live parts as a dashed, tinted, numbered list headed "Filled in for each person, always there", then Closing and the words that fill themselves in. The preview dims while it redraws (fade only with reduced motion off). Send history is a plain table in a flush card with an empty state.
+
 ## Public pages and blocks
 
 The eight public pages (home, jobs, sunday, get-involved, learn, watch, team, try) are built from a list of blocks, so the page editor ("Page editor" below) can reorder, hide and reword them without touching code. A page is `PageMeta` (`src/lib/blocks/types.ts`): `seo` (title, description, image) plus `blocks`, each with an `id`, a `type`, an optional `hidden` and plain-data fields (words, lines, `{label, href}` links, photos as `media:<id>`, and fixed choices such as `variant` or `span`). No markup or CSS is ever stored.

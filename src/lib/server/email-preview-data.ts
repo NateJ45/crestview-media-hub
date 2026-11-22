@@ -1,8 +1,12 @@
-// The data behind /admin/emails: the chosen person's real rota rows, turned into the inputs
-// the preview builders take. Reads only; nothing is sent. Real one-tap links are signed only
-// when the chosen person is the signed-in viewer (a coordinator must not be able to mint a
-// working "I'll be there" link for someone else).
+// The data behind the short emails: the chosen person's real rota rows, turned into the
+// inputs the builders take, with the coordinators' words (email templates) and the pinned
+// Team news. Used by /admin/emails (previews), the template editor (draft words) and
+// POST /api/emails (the Sheet's script asking for the built emails). Reads only; nothing here
+// sends an email. On /admin/emails real one-tap links are signed only when the chosen person
+// is the signed-in viewer (a coordinator must not be able to mint a working "I'll be there"
+// link for someone else).
 import { onRota } from './admin-data.js';
+import { readerFor, pinnedForEmail } from './announcements.js';
 import {
 	addDays,
 	getMeta,
@@ -12,6 +16,7 @@ import {
 	servicesInRange,
 	sundaysFor
 } from './db.js';
+import { getPublished } from './documents.js';
 import {
 	buildFriday,
 	buildMonthly,
@@ -25,16 +30,19 @@ import { linksFor, type GoEnv } from './go-links.js';
 import { publicOrigin } from './origin.js';
 import { listDailyStats, computeStats } from './stats.js';
 import { toCard } from './team-sundays.js';
+import {
+	EMAIL_KINDS,
+	EMAIL_LABELS,
+	EMAIL_TEMPLATE_KIND,
+	isEmailKind,
+	readEmailCopy,
+	type EmailCopy,
+	type EmailKind
+} from '#lib/email-templates.js';
 import { serviceTime, type ServiceName } from '#lib/team.js';
+import type { Service } from '#lib/rota-types.js';
 
-export const EMAIL_KINDS = ['wednesday', 'friday', 'monthly'] as const;
-export type EmailKind = (typeof EMAIL_KINDS)[number];
-
-export const EMAIL_LABELS: Record<EmailKind, string> = {
-	wednesday: 'Wednesday',
-	friday: 'Friday reminder',
-	monthly: 'Monthly update'
-};
+export { EMAIL_KINDS, EMAIL_LABELS, isEmailKind, type EmailKind };
 
 export interface EmailPreviewData {
 	people: string[];
@@ -64,8 +72,114 @@ const MONTHS = [
 	'December'
 ];
 
-export const isEmailKind = (v: unknown): v is EmailKind =>
-	(EMAIL_KINDS as readonly unknown[]).includes(v);
+/** The published words for one email, or the defaults when nobody has published any. */
+export async function emailCopyFor(db: D1Database, kind: EmailKind): Promise<EmailCopy> {
+	const live = await getPublished(db, EMAIL_TEMPLATE_KIND, kind);
+	return readEmailCopy(kind, live?.meta);
+}
+
+/** The next service row from today, or null when the rota copy has none ahead. */
+export async function nextRow(db: D1Database, today: string): Promise<Service | null> {
+	return (await servicesInRange(db, today, addDays(today, 120)))[0] ?? null;
+}
+
+export interface BuildInput {
+	person: string;
+	kind: EmailKind;
+	row: Service;
+	today: string;
+	url: URL;
+	links: PreviewLinks;
+	/** Words to use instead of the published template (the editor's draft). */
+	copy?: EmailCopy;
+}
+
+/** One person's email for one row: the email, or why there is none (Friday, nothing on). */
+export async function buildEmailFor(
+	db: D1Database,
+	env: GoEnv,
+	i: BuildInput
+): Promise<{ preview: EmailPreview | null; noEmail: string | null }> {
+	const [meta, lists, copy] = await Promise.all([
+		getMeta(db),
+		listChecklists(db),
+		i.copy ? Promise.resolve(i.copy) : emailCopyFor(db, i.kind)
+	]);
+	const setup = meta?.setup ?? null;
+	const card = toCard(i.row, i.person, setup, lists, i.today);
+	const origin = publicOrigin(env, i.url);
+	const row: PreviewRow = {
+		date: i.row.date,
+		special: i.row.special,
+		note: i.row.note,
+		times: (['Traditional', 'Contemporary'] as ServiceName[]).map((service) => ({
+			service,
+			time: serviceTime(setup, service, i.row.date, i.row.special)
+		}))
+	};
+
+	if (i.kind === 'wednesday') {
+		const [open, pinned] = await Promise.all([
+			openSlots(db, i.today, 8).then((s) => s.filter((x) => x.id === i.row.id).length),
+			readerFor(db, i.person, [], i.today).then((r) => pinnedForEmail(db, r, i.today))
+		]);
+		return {
+			preview: buildWednesday({
+				row,
+				jobs: card.jobs,
+				open,
+				links: i.links,
+				name: i.person,
+				copy,
+				news: pinned.map((n) => ({ title: n.title, href: `${origin}/my/news#${n.slug}` })),
+				newsHref: `${origin}/my/news`
+			}),
+			noEmail: null
+		};
+	}
+	if (i.kind === 'friday') {
+		const preview = buildFriday({
+			name: i.person,
+			row,
+			jobs: card.jobs,
+			links: i.links,
+			copy
+		});
+		return {
+			preview,
+			noEmail: preview
+				? null
+				: `${firstName(i.person)} has no job this Sunday, so gets no Friday reminder.`
+		};
+	}
+	const monthIdx = Number(i.today.slice(5, 7)) - 1;
+	const monthStart = `${i.today.slice(0, 8)}01`;
+	const monthEnd = `${i.today.slice(0, 8)}31`;
+	const mine = (await sundaysFor(db, i.person, monthStart, 20)).filter(
+		(m) => m.service.date <= monthEnd && !m.away && m.jobs.length > 0
+	);
+	const latest = (await listDailyStats(db, addDays(i.today, -14))).at(-1);
+	const s = latest ?? (await computeStats(db, i.today));
+	return {
+		preview: buildMonthly({
+			name: i.person,
+			month: MONTHS[monthIdx] ?? '',
+			stats: {
+				fillRate: s.weeks8.rate,
+				open: s.weeks8.open,
+				onRota: s.people.onRota,
+				trained: s.people.trainedAny
+			},
+			sundays: mine.map((m) => ({
+				date: m.service.date,
+				jobs: toCard(m.service, i.person, setup, lists, i.today).jobs
+			})),
+			myUrl: `${origin}/my`,
+			copy
+		}),
+		noEmail: null
+	};
+}
 
 export async function loadEmailPreview(
 	db: D1Database,
@@ -77,38 +191,23 @@ export async function loadEmailPreview(
 		today: string;
 		url: URL;
 		now?: number;
+		/** The editor's draft words, previewed before they are published. */
+		copy?: EmailCopy;
 	}
 ): Promise<EmailPreviewData> {
-	const [people, meta, lists] = await Promise.all([
-		listPeople(db),
-		getMeta(db),
-		listChecklists(db)
-	]);
+	const people = await listPeople(db);
 	const names = onRota(people);
 	const wanted = opts.person && names.includes(opts.person) ? opts.person : null;
 	const person =
 		wanted ??
 		(opts.viewerRota && names.includes(opts.viewerRota) ? opts.viewerRota : (names[0] ?? ''));
 	const kind: EmailKind = isEmailKind(opts.kind) ? opts.kind : 'wednesday';
-	const setup = meta?.setup ?? null;
 	const base = { people: names, person, kind };
 
-	const rows = await servicesInRange(db, opts.today, addDays(opts.today, 120));
-	const next = rows[0] ?? null;
+	const next = await nextRow(db, opts.today);
 	if (!person || !next) {
 		return { ...base, date: null, preview: null, linkNote: null, noEmail: null };
 	}
-
-	const card = toCard(next, person, setup, lists, opts.today);
-	const row: PreviewRow = {
-		date: next.date,
-		special: next.special,
-		note: next.note,
-		times: (['Traditional', 'Contemporary'] as ServiceName[]).map((service) => ({
-			service,
-			time: serviceTime(setup, service, next.date, next.special)
-		}))
-	};
 
 	// Real links only for the signed-in viewer's own row.
 	const own = !!opts.viewerRota && person === opts.viewerRota;
@@ -128,39 +227,14 @@ export async function loadEmailPreview(
 		if (!Object.keys(links).length) linkNote = 'One-tap links are not switched on here.';
 	}
 
-	let preview: EmailPreview | null = null;
-	let noEmail: string | null = null;
-	if (kind === 'wednesday') {
-		const open = (await openSlots(db, opts.today, 8)).filter((s) => s.id === next.id).length;
-		preview = buildWednesday({ row, jobs: card.jobs, open, links });
-	} else if (kind === 'friday') {
-		preview = buildFriday({ name: person, row, jobs: card.jobs, links });
-		if (!preview)
-			noEmail = `${firstName(person)} has no job this Sunday, so gets no Friday reminder.`;
-	} else {
-		const monthIdx = Number(opts.today.slice(5, 7)) - 1;
-		const monthStart = `${opts.today.slice(0, 8)}01`;
-		const monthEnd = `${opts.today.slice(0, 8)}31`;
-		const mine = (await sundaysFor(db, person, monthStart, 20)).filter(
-			(m) => m.service.date <= monthEnd && !m.away && m.jobs.length > 0
-		);
-		const latest = (await listDailyStats(db, addDays(opts.today, -14))).at(-1);
-		const s = latest ?? (await computeStats(db, opts.today));
-		preview = buildMonthly({
-			name: person,
-			month: MONTHS[monthIdx] ?? '',
-			stats: {
-				fillRate: s.weeks8.rate,
-				open: s.weeks8.open,
-				onRota: s.people.onRota,
-				trained: s.people.trainedAny
-			},
-			sundays: mine.map((m) => ({
-				date: m.service.date,
-				jobs: toCard(m.service, person, setup, lists, opts.today).jobs
-			})),
-			myUrl: `${publicOrigin(env, opts.url)}/my`
-		});
-	}
-	return { ...base, date: next.date, preview, linkNote, noEmail };
+	const built = await buildEmailFor(db, env, {
+		person,
+		kind,
+		row: next,
+		today: opts.today,
+		url: opts.url,
+		links,
+		copy: opts.copy
+	});
+	return { ...base, date: next.date, linkNote, ...built };
 }

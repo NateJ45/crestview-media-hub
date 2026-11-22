@@ -83,6 +83,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The steps for each job on a Sunday. Edit them here; volunteers see what you publish.'
 	},
 	{
+		href: '/admin/news',
+		cap: 'news.edit',
+		icon: 'mail',
+		label: 'Team news',
+		title: 'Team news',
+		lede: 'Short updates for the team instead of an email chain. They show on My Sundays.'
+	},
+	{
 		href: '/admin/setup',
 		cap: 'rota.read',
 		icon: 'clock',
@@ -140,11 +148,11 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/emails',
-		cap: 'rota.read',
+		cap: 'emails.edit',
 		icon: 'mail',
 		label: 'Emails',
 		title: 'Emails',
-		lede: 'What the new, shorter emails would look like. Nothing is sent from this page.'
+		lede: 'The new, shorter emails: change their words and see them with real rota data. Nothing is sent from here.'
 	},
 	{
 		href: '/admin/logs',

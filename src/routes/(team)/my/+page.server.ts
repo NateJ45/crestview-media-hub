@@ -7,6 +7,7 @@ import { env } from 'cloudflare:workers';
 import { confirm, unconfirm } from '#lib/server/confirmations.js';
 import { requireRole } from '#lib/server/guards.js';
 import { todayIso } from '#lib/server/db.js';
+import { newsCard } from '#lib/server/announcements.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
 import { teamDeps } from '#lib/server/team-env.js';
 import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
@@ -15,13 +16,14 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, depends }) => {
 	depends('rota:data');
 	const today = todayIso();
-	const [sundays, team, requests, cover] = await Promise.all([
+	const [sundays, team, requests, cover, news] = await Promise.all([
 		loadMySundays(env.DB, locals.rota!, today),
 		loadThisSunday(env.DB, locals.rota!, today),
 		myRequests(env.DB, locals.rota!, today),
-		coverForPerson(env.DB, locals.rota!, today)
+		coverForPerson(env.DB, locals.rota!, today),
+		newsCard(env.DB, locals.rota!, locals.roles, today)
 	]);
-	return { today, sundays, team, requests, cover };
+	return { today, sundays, team, requests, cover, news };
 };
 
 export const actions: Actions = {

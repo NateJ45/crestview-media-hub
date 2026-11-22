@@ -1,8 +1,8 @@
-# Sheet contract v1.5: the rota Sheet and the Media hub app
+# Sheet contract v1.6: the rota Sheet and the Media hub app
 
 The rota Google Sheet is the master. The Apps Script project "Rota Emails" (`crestview-church/AV Rota/modules/site.gs`) serves it to this app; the app mirrors it in D1 and writes back only through the actions below. A copy of this file lives in `AV Rota/SHEET-CONTRACT.md`; change both together and bump `contract`.
 
-Revisions: **1.1 (2026-11-21)** adds the action `notifyEnquiry` and the reason `limited`. **1.2 (2026-11-21)** adds the hub's link builder `POST /api/links` (section "Links"), not called by the Sheet today. **1.3 (2026-11-21)** adds the dormant form actions `checkIn`, `trainingUpdate` and `reportProblem`, the Script properties `SITE_FORMS` and `SITE_FORMS_TEST` and the payload flag `silent` (section "Form actions"). **1.4 (2026-11-22)** adds the optional `code` to `sendSignIn` (the 6-digit sign-in code, put in the same email as the link). **1.5 (2026-11-22)** adds the hub endpoint `POST /api/worship-docs` (section "Worship documents"), called by the Sheet's Gmail import. All additive, so the snapshot still says `"contract": 1` (see Versioning).
+Revisions: **1.1 (2026-11-21)** adds the action `notifyEnquiry` and the reason `limited`. **1.2 (2026-11-21)** adds the hub's link builder `POST /api/links` (section "Links"), not called by the Sheet today. **1.3 (2026-11-21)** adds the dormant form actions `checkIn`, `trainingUpdate` and `reportProblem`, the Script properties `SITE_FORMS` and `SITE_FORMS_TEST` and the payload flag `silent` (section "Form actions"). **1.4 (2026-11-22)** adds the optional `code` to `sendSignIn` (the 6-digit sign-in code, put in the same email as the link). **1.5 (2026-11-22)** adds the hub endpoint `POST /api/worship-docs` (section "Worship documents"), called by the Sheet's Gmail import. **1.6 (2026-11-22)** adds the hub endpoint `POST /api/emails` (section "Emails"): the hub builds the short emails with the words coordinators edit in the hub; called only by the script's dormant preview functions today. All additive, so the snapshot still says `"contract": 1` (see Versioning).
 
 ## Transport and signing
 
@@ -181,6 +181,37 @@ At most 100 entries. Answer (HTTP status carries the failure here, unlike Apps S
 - A person with a job on an upcoming row gets every kind asked for. A person only standing by or learning that day gets `sunday` alone. An unknown person or row, a row in the past, or a person with nothing on it gets `urls: {}`.
 - Links expire at the end of the day after the service (church time), at most 21 days after they are built. `confirm`, `cant` and `checklist` stop working if the person no longer holds a job on that row.
 - Refusals: `401` bad signature or stale `ts`, `415` not `application/json`, `413` too many entries, `400` malformed or unknown kind, `404` links not switched on (the hub has no `LINK_SECRET`). The hub reads D1 only after the signature checks out, and never writes.
+
+## Emails (built by the hub for the short emails, 1.6): dormant
+
+Coordinators edit the words of the short emails in the hub (`/admin/emails/<kind>`: subject, opening, closing; the live parts are fixed). At send time the script asks the hub for the built emails and sends them itself; the hub never sends. Today only the script's `previewSlimWednesday`, `previewSlimFriday` and `previewSlimMonthly` call it, and they send to `TEST_TO` alone. Additive, so `contract` stays `1`.
+
+`POST https://<hub>/api/emails`, content type `application/json` only, signed exactly like the hook and links (`{ts, payload, sig}`, `SHEET_SECRET`, 5-minute window). `payload` is the JSON string of:
+
+```json
+{
+	"kind": "wednesday",
+	"purpose": "preview",
+	"people": [{ "person": "<rota name>", "service": "<row id>" }]
+}
+```
+
+`kind` is `wednesday`, `friday` or `monthly`; `purpose` is `preview` (a test to `TEST_TO`) or `send` (the real thing, once switched on). At most 100 people. Answer:
+
+```json
+{
+	"ok": true,
+	"emails": [
+		{ "person": "Sam", "service": "2026-12-20", "subject": "...", "html": "...", "text": "..." },
+		{ "person": "Pat", "service": "2026-12-20", "none": "not_on" }
+	]
+}
+```
+
+- Each built email carries the person's one-tap links (as in "Links": all kinds for a job holder, `sunday` alone for someone standing by or learning), the published words (or the starting words when none are published) and, on Wednesday, up to three pinned Team news items meant for that person.
+- `none` says why there is no email: `no_row` (unknown row), `past` (the row is in the past), `not_on` (Friday, and the person has no job), `no_email`. The script sends nothing for those.
+- The hub writes one counts-only row per call in `email_sends` (kind, purpose, how many people, how many built, the subject line as written, when), after the signature checks out; never who. Coordinators see it on `/admin/emails/history`.
+- Refusals: `401` bad signature or stale `ts`, `415` not `application/json`, `413` more than 100 people or too large, `400` malformed, unknown `kind` or `purpose`, `404` not switched on (the hub has no `LINK_SECRET`). On any failure the script falls back to its own builders.
 
 ## Form actions (`checkIn`, `trainingUpdate`, `reportProblem`): dormant
 

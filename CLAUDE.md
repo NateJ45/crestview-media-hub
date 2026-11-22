@@ -167,6 +167,11 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Publishing needs `pages.publish`, and home also `pages.publish.home` (`publishCapsFor`): check it in every action, never by role name. `/preview/<slug>` (pages.edit, no-store, noindex) is the only place a working copy is drawn.
 - "Publish later" (`page_schedule`, `page-schedule.ts`) stores the saved copy as it was; only the 5-minute `/api/pull` publishes it (`runDuePageSchedules`, never throws, re-checks the content and the planner's capability). Public requests never write to D1.
 
+## Team news and email words (built 2026-11-22)
+
+- Team news is `documents` kind `announcement` (`src/lib/announcements.ts`, `src/lib/server/announcements.ts`; `/admin/news`, `/my/news`, the card on `/my`). Who sees an item is `readerFor` + `fitsReader`, never a role-name check; `news_seen` only moves forward. Nothing is emailed or pushed by it.
+- Email words are `documents` kind `email` (`src/lib/email-templates.ts`): only subject, opening and closing are editable; the live parts stay fixed in `email-previews.ts`. `POST /api/emails` (contract 1.6) builds emails for the script and never sends; `email_sends` holds counts only, never who. The script side (`slim_rendered_`) is committed, not pushed: SWITCH.md.
+
 ## Worship documents (built 2026-11-22)
 
 - The planner's Wednesday attachments reach `POST /api/worship-docs` (signed, contract 1.5) from the Apps Script's Gmail import; `worship_docs` (migration 0020) plus R2 `worship/<id>`; README "Worship documents". Store only the file and its Sunday, service and kind: never the email body, a phone number or the recipients. Never commit a real order of worship; tests build placeholder Word files (`docx.testutil.ts`).

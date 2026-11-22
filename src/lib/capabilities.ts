@@ -49,6 +49,10 @@ export const CAPABILITIES = {
 	'worship.read': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
 	/** Archive, move or read again a worship document that came in wrong. */
 	'worship.manage': ['coordinator', 'admin'],
+	/** Post, change and archive Team news (/admin/news). */
+	'news.edit': ['coordinator', 'admin', 'editor'],
+	/** Change the words of the short emails and see their send history (/admin/emails). */
+	'emails.edit': ['coordinator', 'admin'],
 	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 

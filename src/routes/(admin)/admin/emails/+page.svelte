@@ -19,7 +19,18 @@
 		`/admin/emails?person=${encodeURIComponent(data.person)}&email=${kind}`;
 </script>
 
-<AdminHeader />
+<AdminHeader>
+	{#snippet actions()}
+		<Button
+			href="/admin/emails/{data.kind}?person={encodeURIComponent(data.person)}"
+			variant="secondary"
+			icon="edit"
+		>
+			Change the words
+		</Button>
+		<Button href="/admin/emails/history" variant="quiet">Send history</Button>
+	{/snippet}
+</AdminHeader>
 
 <div class="adm-gap">
 	<form class="adm-toolbar bar" method="GET" action="/admin/emails">

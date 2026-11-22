@@ -18,6 +18,8 @@ the rota itself is `docs/ROTA-MASTER-PLAN.md`; who owns which account is `docs/O
 | One `PUBLIC_ORIGIN` setting, share tags, home-screen icons                                        | `docs/DOMAIN.md`                                          |
 | Previews of the short emails, with real rota data, for coordinators                               | `/admin/emails` (nothing is sent from it)                 |
 | Checklists edited and published in the hub; volunteers' checklists read the published version     | `/admin/checklists`, `src/lib/server/checklist-docs.ts`   |
+| Team news on My Sundays and `/my/news`, posted by coordinators and editors (nothing is emailed)   | `/admin/news`, `src/lib/server/announcements.ts`          |
+| The short emails' words (subject, opening, closing) edited in the hub, with live previews         | `/admin/emails/<kind>`, `src/lib/email-templates.ts`      |
 
 **The Sheet's Checklists tab is now a copy** (2026-11-22). Once a checklist is published in the
 hub, the hub never reads that Sheet row again, and nothing writes hub edits back to the Sheet.
@@ -46,15 +48,17 @@ maintainer only:
 
 ## The switches
 
-| Switch                                                            | Kind                                  | Today     | When on                                                                                                   |
-| ----------------------------------------------------------------- | ------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------- |
-| `LINK_SECRET`                                                     | Hub Worker secret                     | set       | `/go/<confirm\|cant\|checklist\|sunday>/<token>` links work. Nobody has been sent one                     |
-| `POST /api/links`                                                 | Hub endpoint, signed like `/api/hook` | unused    | The Sheet asks the hub for one-tap links for an email                                                     |
-| `FORMS_IN_APP`                                                    | Hub Worker secret, `on` or absent     | absent    | `/my/check-in`, `/my/training`, `/my/problem` exist and the hub links to them instead of the Google Forms |
-| `SITE_FORMS`                                                      | Apps Script property, `on` or absent  | absent    | The Sheet accepts `checkIn`, `trainingUpdate`, `reportProblem` from the hub                               |
-| `SITE_FORMS_TEST`                                                 | Apps Script property, `yes` or absent | absent    | Those three actions email the script's test address only                                                  |
-| `previewSlimWednesday`, `previewSlimFriday`, `previewSlimMonthly` | Apps Script functions, run by name    | never run | Send the maintainer (the script's test address, nobody else) the short emails with real one-tap links     |
-| `EXTRA_ORIGINS`                                                   | Hub `vars`                            | empty     | Keeps the old address trusted during a domain move                                                        |
+| Switch                                                            | Kind                                  | Today      | When on                                                                                                                                        |
+| ----------------------------------------------------------------- | ------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LINK_SECRET`                                                     | Hub Worker secret                     | set        | `/go/<confirm\|cant\|checklist\|sunday>/<token>` links work. Nobody has been sent one                                                          |
+| `POST /api/links`                                                 | Hub endpoint, signed like `/api/hook` | unused     | The Sheet asks the hub for one-tap links for an email                                                                                          |
+| `POST /api/emails`                                                | Hub endpoint, signed like `/api/hook` | unused     | The Sheet asks the hub for whole emails built with the hub's words, links and pinned Team news; each call is a line on `/admin/emails/history` |
+| `slim_rendered_` (rota commit `d235cce`)                          | Apps Script code, committed           | not pushed | The three preview functions use the hub-built email first. Push it with the pull-back check when you are ready to try step 2                   |
+| `FORMS_IN_APP`                                                    | Hub Worker secret, `on` or absent     | absent     | `/my/check-in`, `/my/training`, `/my/problem` exist and the hub links to them instead of the Google Forms                                      |
+| `SITE_FORMS`                                                      | Apps Script property, `on` or absent  | absent     | The Sheet accepts `checkIn`, `trainingUpdate`, `reportProblem` from the hub                                                                    |
+| `SITE_FORMS_TEST`                                                 | Apps Script property, `yes` or absent | absent     | Those three actions email the script's test address only                                                                                       |
+| `previewSlimWednesday`, `previewSlimFriday`, `previewSlimMonthly` | Apps Script functions, run by name    | never run  | Send the maintainer (the script's test address, nobody else) the short emails with real one-tap links                                          |
+| `EXTRA_ORIGINS`                                                   | Hub `vars`                            | empty      | Keeps the old address trusted during a domain move                                                                                             |
 
 Both halves of the form switch must be on for a hub form to work: with `FORMS_IN_APP` on and
 `SITE_FORMS` off, the hub page says the feature is not switched on yet and offers the Google
@@ -84,15 +88,20 @@ in once by email link.
    `previewSlimMonthly`.
 2. Check each arrives, reads well on a phone and in dark mode, and that "I'll be there"
    records your confirmation on `/admin` ("via link"). Take it back on My Sundays.
-3. Compare with `/admin/emails` for the same person.
+3. Compare with `/admin/emails` for the same person. Once `d235cce` is pushed, the preview
+   is built by the hub (the Log says "built by the hub."), so it carries the words set on
+   `/admin/emails/<kind>` and pinned Team news, and a "Test to Nathan only" line appears on
+   `/admin/emails/history`.
 
 Way back: nothing to undo; these functions send only to the test address.
 
 ## Step 3: turn the short emails on for everyone
 
 This is a code change on purpose, not a property: `sendWeeklyEmail_`,
-`sendFridayReminders_` and the monthly email start using the slim builders in
-`AV Rota/modules/slim_email.gs` with links from `slim_links_`. Make it in a pull of its
+`sendFridayReminders_` and the monthly email start using the hub-built emails from
+`slim_rendered_(kind, people, 'send')` in `AV Rota/modules/slim_email.gs` (one call per 100
+people), falling back to the slim builders with links from `slim_links_` if the hub does
+not answer. Coordinators then change the words on `/admin/emails/<kind>` with no code change. Make it in a pull of its
 own, run the rota tests, push with the pull-back check, and send the Wednesday email to
 yourself first (`sendPreviewToMe`).
 
