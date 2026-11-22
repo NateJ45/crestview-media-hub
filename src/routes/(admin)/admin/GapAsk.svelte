@@ -5,6 +5,7 @@
 	// said has already agreed.
 	import { enhance } from '$app/forms';
 	import { invalidate } from '$app/navigation';
+	import { Button } from '#lib/components/ui/index.js';
 	import type { GapSlot } from '#lib/server/admin-data.js';
 	import { fmtAgo } from './format.js';
 
@@ -45,12 +46,11 @@
 	{#if s.decline}
 		<p class="line">
 			<strong>{s.decline.person}</strong> can't make it{#if suggested}; says
-				<strong>{suggested}</strong> said yes{/if}.
-			<span class="ago">{fmtAgo(s.decline.at, now)}</span>
+				<strong>{suggested}</strong> said yes{/if}. {fmtAgo(s.decline.at, now)}
 		</p>
 	{/if}
 	{#if open}
-		<p class="line wait">
+		<p class="line">
 			Asked <strong>{open.asked}</strong>
 			{fmtAgo(open.askedAt, now)}{open.askedBy ? ` (${open.askedBy})` : ''}. Waiting for an answer,
 			{hoursLeft(open.expiresAt)} hours left.
@@ -67,9 +67,9 @@
 				<form method="POST" action="?/withdraw" use:enhance={go}>
 					<input type="hidden" name="request" value={open.id} />
 					<input type="hidden" name="key" value={key} />
-					<button class="adm-btn" disabled={busy}>
+					<Button type="submit" variant="secondary" disabled={busy}>
 						Take back the ask<span class="visually-hidden"> to {open.asked}</span>
-					</button>
+					</Button>
 				</form>
 			{:else}
 				{#if suggested}
@@ -77,7 +77,7 @@
 						<input type="hidden" name="id" value={s.id} />
 						<input type="hidden" name="slot" value={s.slot} />
 						<input type="hidden" name="person" value={suggested} />
-						<button class="adm-btn main" disabled={busy}>Put {suggested} in</button>
+						<Button type="submit" icon="check" disabled={busy}>Put {suggested} in</Button>
 					</form>
 				{/if}
 				{#each s.candidates as c (c.name)}
@@ -85,28 +85,19 @@
 						<input type="hidden" name="id" value={s.id} />
 						<input type="hidden" name="slot" value={s.slot} />
 						<input type="hidden" name="person" value={c.name} />
-						<button class="cand" class:first={c.standby} disabled={busy}>
-							Ask {c.name}{#if c.standby}<span class="tag">standby</span>{:else if c.backup}<span
-									class="tag"
-								>
-									backup
-								</span>{/if}{#if c.beside}<span class="tag">
-									with someone beside
-								</span>{/if}{#if s.declined.includes(c.name)}<span class="tag">said no</span>{/if}
-						</button>
+						<Button type="submit" variant="secondary" disabled={busy}>
+							Ask {c.name}{#if c.standby}, standby{:else if c.backup}, backup{/if}{#if c.beside},
+								with someone beside{/if}{#if s.declined.includes(c.name)}, said no{/if}
+						</Button>
 					</form>
 				{/each}
 			{/if}
 		</div>
 	{:else if !open}
-		<span class="who">
-			{#each s.candidates as c (c.name)}
-				<span class="cand static">{c.name}</span>
-			{/each}
-		</span>
+		<p class="line">{s.candidates.map((c) => c.name).join(', ')}</p>
 	{/if}
 	{#if said}
-		<p class="said" class:bad={!said.ok} role={said.ok ? 'status' : 'alert'}>{said.text}</p>
+		<p class="line" class:bad={!said.ok} role={said.ok ? 'status' : 'alert'}>{said.text}</p>
 	{/if}
 </div>
 
@@ -119,75 +110,20 @@
 		min-width: 0;
 	}
 	.line {
+		margin: 0;
 		font-size: var(--t-sm);
-		line-height: 1.5;
 		color: var(--ink2);
 	}
 	.line strong {
 		color: var(--ink);
 	}
-	.wait {
-		color: var(--ink);
-	}
-	.ago {
-		color: var(--ink3);
+	.line.bad {
+		color: var(--warn);
 	}
 	.btns,
-	.who {
+	.btns form {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-2);
-	}
-	.cand {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-1);
-		min-height: var(--tap);
-		padding: 0 var(--s-3);
-		border: 1px solid var(--ln);
-		border-radius: var(--r-sm);
-		background: var(--sf2);
-		font: inherit;
-		font-size: var(--t-sm);
-		font-weight: 600;
-		color: var(--ink);
-		cursor: pointer;
-		transition:
-			background var(--dur-1) var(--ease),
-			transform var(--dur-1) var(--ease);
-	}
-	.cand.static {
-		cursor: default;
-		border-color: transparent;
-	}
-	.cand:not(.static):hover {
-		background: var(--skybg);
-	}
-	.cand:not(.static):active {
-		transform: scale(0.98);
-	}
-	.cand.first {
-		background: var(--skybg);
-	}
-	.cand:disabled {
-		opacity: 0.6;
-		cursor: wait;
-	}
-	.tag {
-		color: var(--ink3);
-		font-weight: 500;
-	}
-	.said {
-		font-size: var(--t-sm);
-		font-weight: 600;
-		color: var(--ok);
-	}
-	.said.bad {
-		color: var(--warn);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.cand {
-			transition: none;
-		}
 	}
 </style>
