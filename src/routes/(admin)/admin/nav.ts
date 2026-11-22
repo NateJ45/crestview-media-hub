@@ -99,6 +99,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The draft the Sheet has made. Apply it from the Sheet when it looks right.'
 	},
 	{
+		href: '/admin/worship',
+		cap: 'staff.overview',
+		icon: 'book',
+		label: 'Worship documents',
+		title: 'Worship documents',
+		lede: 'The orders of worship and blocking chart from the planner, per Sunday, as they came in.'
+	},
+	{
 		href: '/admin/wiki',
 		cap: 'guides.edit',
 		icon: 'book',

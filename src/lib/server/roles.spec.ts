@@ -33,6 +33,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'pages.publish': ['coordinator', 'admin', 'editor'],
 	'media.upload': ['coordinator', 'admin', 'editor'],
 	'training.edit': ['coordinator', 'admin', 'editor'],
+	'worship.read': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
+	'worship.manage': ['coordinator', 'admin'],
 	'roles.manage': ['admin']
 };
 const ALL: AnyRole[] = ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'];
@@ -124,9 +126,10 @@ describe('the coordinator area sub-navigation', () => {
 			'/admin/media'
 		]);
 	});
-	it('shows church staff only the church overview and the report', () => {
-		expect(hrefs(['volunteer', 'viewer'])).toEqual(['/admin/staff', '/admin/report']);
-		expect(hrefs(['guest', 'viewer'])).toEqual(['/admin/staff', '/admin/report']);
+	it('shows church staff only the church overview, the worship documents and the report', () => {
+		const staff = ['/admin/staff', '/admin/worship', '/admin/report'];
+		expect(hrefs(['volunteer', 'viewer'])).toEqual(staff);
+		expect(hrefs(['guest', 'viewer'])).toEqual(staff);
 	});
 	it('shows Roles to admins only', () => {
 		expect(hrefs(['coordinator'])).not.toContain('/admin/people/roles');

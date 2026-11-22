@@ -8,6 +8,21 @@ import { reportData } from './report-data';
 import { loadThisSunday } from './team-sundays';
 import { loadOrder } from './team-order';
 import { countUse, listUsage, recordUse } from './usage';
+import { SAMPLE_BLOCKING, SAMPLE_ORDER, docx } from './docx.testutil';
+import { importDoc } from './worship-docs';
+
+function memoryBucket() {
+	const store = new Map<string, Uint8Array>();
+	return {
+		async put(key: string, bytes: Uint8Array) {
+			store.set(key, bytes);
+			return {};
+		},
+		async get(key: string) {
+			return store.get(key) ?? null;
+		}
+	} as unknown as R2Bucket;
+}
 
 let db: ReturnType<typeof memoryD1>;
 beforeEach(() => {
@@ -74,7 +89,28 @@ describe('the usual order page load', () => {
 			date: null,
 			teams: { Traditional: null, Contemporary: null },
 			served: [],
-			mine: []
+			mine: [],
+			week: {},
+			blocking: null
 		});
+	});
+
+	it("swaps in this week's order and blocking chart when they have come in", async () => {
+		const t = await loadThisSunday(db, '', '2026-11-21');
+		const r2 = memoryBucket();
+		const att = (fileName: string, blocks: Parameters<typeof docx>[0]) => ({
+			messageId: 'm1',
+			receivedAt: '2026-11-18T18:13:10Z',
+			subject: 'Worship',
+			fileName: `${t.date!.slice(2)} ${fileName}`,
+			data: Buffer.from(docx(blocks)).toString('base64')
+		});
+		await importDoc(db, r2, att('930 ORDER OF WORSHIP.docx', SAMPLE_ORDER));
+		await importDoc(db, r2, att('Blocking Chart for Traditional Worship.docx', SAMPLE_BLOCKING));
+		const o = await loadOrder(db, 'Sam', '2026-11-21');
+		expect(Object.keys(o.week)).toEqual(['Traditional']);
+		expect(o.week.Traditional!.order.sections[0].items[0].title).toBe('On-line intro');
+		expect(o.week.Traditional!.receivedAt).toBe('2026-11-18T18:13:10.000Z');
+		expect(o.blocking?.chart.rows.length).toBeGreaterThan(0);
 	});
 });

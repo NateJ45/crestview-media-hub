@@ -18,6 +18,7 @@
 	import type { UsageKey } from '#lib/order-use.js';
 	import { rise } from '#lib/motion.js';
 	import { longDate } from '#lib/team.js';
+	import { receivedLabel } from '#lib/worship.js';
 	import type { JobTone, ServiceName } from '#lib/team.js';
 	import type { PageProps } from './$types';
 
@@ -36,7 +37,11 @@
 	// svelte-ignore state_referenced_locally
 	let job = $state<JobTone>(firstJob(ORDERS[firstService(data.served)], data.mine));
 
-	const order = $derived(ORDERS[service]);
+	// This Sunday's order when the planner's order of worship came in and could be read
+	// (#lib/worship.ts); otherwise the usual order, which says so.
+	const anyWeek = $derived(Object.keys(data.week).length > 0);
+	const real = $derived(data.week[service]);
+	const order = $derived(real?.order ?? ORDERS[service]);
 	const items = $derived(numbered(order));
 	const team = $derived(data.teams[service]);
 	const mineHere = $derived(team?.some((m) => m.you && m.tone === job) ?? false);
@@ -85,17 +90,27 @@
 	}
 </script>
 
-<svelte:head><title>The usual order · Crestview Media Team</title></svelte:head>
+<svelte:head>
+	<title>{anyWeek ? "This Sunday's order" : 'The usual order'} · Crestview Media Team</title>
+</svelte:head>
 
 <div class="page-wrap">
 	<PageHeader
-		title="The usual order"
-		lede="How each service usually runs, and what your job does at each point. It is the usual order, not this week's: on the day, the bulletin and the person leading win."
+		title={anyWeek ? "This Sunday's order" : 'The usual order'}
+		lede={anyWeek
+			? "This week's running order from the order of worship, with what your job does at each point. On the day, the person leading wins."
+			: "How each service usually runs, and what your job does at each point. It is the usual order, not this week's: on the day, the bulletin and the person leading win."}
 		back={{ href: '/my/this-sunday', label: 'This Sunday' }}
 	>
 		{#snippet meta()}
-			<Badge tone="info">Usual order, not this week's</Badge>
-			{#if !orderChecked}<Badge tone="warn">Being checked</Badge>{/if}
+			{#if real}
+				<Badge tone="info">
+					From this week's order of worship, received {receivedLabel(real.receivedAt)}
+				</Badge>
+			{:else}
+				<Badge tone="info">Usual order, not this week's</Badge>
+				{#if !orderChecked}<Badge tone="warn">Being checked</Badge>{/if}
+			{/if}
 		{/snippet}
 	</PageHeader>
 
@@ -165,7 +180,23 @@
 			{/if}
 		</Card>
 
-		<Card class="s-6 m-12 run-main" title="{service}, usually" figure={JOB_NAMES[job] + ' cues'}>
+		<Card
+			class="s-6 m-12 run-main"
+			title={real ? `${service}, this Sunday` : `${service}, usually`}
+			figure={JOB_NAMES[job] + ' cues'}
+		>
+			{#if real}
+				{#if real.header.length}
+					<p class="week-head">{real.header.slice(1).join(' · ')}</p>
+				{/if}
+				<p class="calm">
+					The items are this week's. The cues come from the usual order, so check anything new.
+				</p>
+			{:else if anyWeek}
+				<p class="calm">
+					This service's order of worship has not come in yet, so this is the usual order.
+				</p>
+			{/if}
 			<p class="key" aria-label="What the colours mean">
 				{#each KINDS as k (k.key)}
 					<span><i class="kq k-{k.key}" aria-hidden="true"></i>{k.label}</span>
@@ -183,6 +214,12 @@
 										<div class="tile-body">
 											<span class="tile-n">{i.n}</span>
 											<strong class="tile-t">{i.title}</strong>
+											{#if i.detail}<span class="tile-d">{i.detail}</span>{/if}
+											{#if i.who || i.where}
+												<span class="tile-w">
+													{[i.who, i.where].filter(Boolean).join(' · ')}
+												</span>
+											{/if}
 											{#if cue}
 												<span class="cue tone-{job}">
 													<i class="jq" aria-hidden="true"></i>
@@ -206,6 +243,44 @@
 				<p class="foot">You are not on {JOB_NAMES[job]} this Sunday; these are that job's cues.</p>
 			{/if}
 		</Card>
+
+		{#if service === 'Traditional' && data.blocking}
+			{@const chart = data.blocking.chart}
+			{@const cols = chart.head
+				.map((h, i) => ({ h, i }))
+				.filter(({ i }) => chart.rows.some((r) => r[i]))}
+			<Card
+				class="s-12 run-block"
+				title="Blocking chart"
+				figure="Received {receivedLabel(data.blocking.receivedAt)}"
+			>
+				<div class="block-wrap">
+					<table class="block">
+						<thead>
+							<tr>
+								{#each cols as c (c.i)}<th scope="col">{c.h}</th>{/each}
+							</tr>
+						</thead>
+						<tbody>
+							{#each chart.rows as r, ri (ri)}
+								<tr>
+									{#each cols as c (c.i)}
+										{#if c.i === 0}
+											<th scope="row">{r[c.i]}</th>
+										{:else}
+											<td data-h={c.h}>{r[c.i]}</td>
+										{/if}
+									{/each}
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+				<p class="foot">
+					<a href="/worship/{data.blocking.id}?download">Download the Word file</a>
+				</p>
+			</Card>
+		{/if}
 	</div>
 </div>
 
@@ -570,5 +645,77 @@
 	}
 	.foot {
 		margin-top: var(--s-4);
+	}
+	.tile-d {
+		color: var(--ink);
+		overflow-wrap: anywhere;
+	}
+	.tile-w {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		overflow-wrap: anywhere;
+	}
+	.week-head {
+		margin: 0 0 var(--s-1);
+		font-weight: 600;
+	}
+	:global(.run-main) .calm {
+		margin: 0 0 var(--s-3);
+	}
+	:global(.run-block) {
+		order: 2;
+	}
+	.block-wrap {
+		overflow-x: auto;
+	}
+	.block {
+		width: 100%;
+		border-collapse: collapse;
+	}
+	.block th,
+	.block td {
+		text-align: left;
+		vertical-align: top;
+		padding: var(--s-2) var(--s-3);
+		border-bottom: 1px solid var(--ln);
+	}
+	.block thead th {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: 600;
+	}
+	/* Phones: each row becomes a small card, column names beside the values. */
+	@media (max-width: 639px) {
+		.block thead {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0 0 0 0);
+		}
+		.block,
+		.block tbody,
+		.block tr,
+		.block th,
+		.block td {
+			display: block;
+		}
+		.block tr {
+			padding: var(--s-2) 0;
+			border-bottom: 1px solid var(--ln);
+		}
+		.block th,
+		.block td {
+			border: 0;
+			padding: var(--s-1) 0;
+		}
+		.block td:empty {
+			display: none;
+		}
+		.block td::before {
+			content: attr(data-h) ': ';
+			color: var(--ink2);
+			font-weight: 600;
+		}
 	}
 </style>

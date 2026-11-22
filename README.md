@@ -244,6 +244,17 @@ It reads only the first 128 KB of each picture and prints counts and ids, never 
 
 **Offline and print:** pages, search data and pictures under `/wiki` use the same network-first, last-good-copy rule as `/my` and are emptied on sign-out. Printing hides the frame, opens every expander and shows steps as empty boxes.
 
+## Worship documents (2026-11-22)
+
+Each Wednesday the worship planner emails the orders of worship (Traditional Word and PDF, Contemporary PDF) and the Traditional blocking chart to the worship leaders. The rota Apps Script (`AV Rota/modules/worship.gs`) finds that email in Nathan's Gmail and sends each attachment, signed, to `POST /api/worship-docs` (docs/sheet-contract.md, "Worship documents").
+
+- **Storage**: `worship_docs` (migration 0019, `src/lib/server/worship-docs.ts`), files in R2 `MEDIA` at `worship/<id>`. Only the file and what it belongs to: never the email body, a phone number or who it went to. The same email and file again replaces the row.
+- **Which Sunday and service** (`classify` in `src/lib/worship.ts`): the date from the file name (`26-11-22 ...`), else the subject, else the Sunday after the email; the service from the document's own words, then the file name's, then its clock time against Setup's times for that Sunday (so "11 AM" is Contemporary before the swap date and Traditional after).
+- **Reading**: `src/lib/server/docx.ts` reads a .docx with no dependency (the zip's central directory plus `DecompressionStream`). `parseOrder` keeps the capitals headings as items (title, who, hymn number, up to two notes), never sung words or liturgy; `parseBlocking` keeps the chart's table. PDFs are stored and shown, not read.
+- **Pages**: `/my/this-sunday` has the documents card (a PDF opens in the browser, Word downloads, "Received Wednesday 1:13pm", or "Usually here by Wednesday evening"). `/my/this-sunday/order` shows this Sunday's order with the usual order's cues per item and the blocking chart, else the usual order. Files at `/worship/<id>` (`worship.read`: the team and church staff).
+- **Fixing a wrong file** (`/admin/worship`, `worship.manage`): archive or bring back, move to another Sunday, service or kind, read again. Archive, never delete.
+- **Tests**: `src/lib/worship.spec.ts` and `src/lib/server/worship-docs.spec.ts`, with a placeholder Word file built in the test (`docx.testutil.ts`). Never put a real order of worship in the repo.
+
 ## Media library (`/admin/media`, "Pictures")
 
 Every photo the public pages may use. Editors, coordinators and admins (`media.upload`).

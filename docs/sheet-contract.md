@@ -1,8 +1,8 @@
-# Sheet contract v1.4: the rota Sheet and the Media hub app
+# Sheet contract v1.5: the rota Sheet and the Media hub app
 
 The rota Google Sheet is the master. The Apps Script project "Rota Emails" (`crestview-church/AV Rota/modules/site.gs`) serves it to this app; the app mirrors it in D1 and writes back only through the actions below. A copy of this file lives in `AV Rota/SHEET-CONTRACT.md`; change both together and bump `contract`.
 
-Revisions: **1.1 (2026-11-21)** adds the action `notifyEnquiry` and the reason `limited`. **1.2 (2026-11-21)** adds the hub's link builder `POST /api/links` (section "Links"), not called by the Sheet today. **1.3 (2026-11-21)** adds the dormant form actions `checkIn`, `trainingUpdate` and `reportProblem`, the Script properties `SITE_FORMS` and `SITE_FORMS_TEST` and the payload flag `silent` (section "Form actions"). **1.4 (2026-11-22)** adds the optional `code` to `sendSignIn` (the 6-digit sign-in code, put in the same email as the link). All additive, so the snapshot still says `"contract": 1` (see Versioning).
+Revisions: **1.1 (2026-11-21)** adds the action `notifyEnquiry` and the reason `limited`. **1.2 (2026-11-21)** adds the hub's link builder `POST /api/links` (section "Links"), not called by the Sheet today. **1.3 (2026-11-21)** adds the dormant form actions `checkIn`, `trainingUpdate` and `reportProblem`, the Script properties `SITE_FORMS` and `SITE_FORMS_TEST` and the payload flag `silent` (section "Form actions"). **1.4 (2026-11-22)** adds the optional `code` to `sendSignIn` (the 6-digit sign-in code, put in the same email as the link). **1.5 (2026-11-22)** adds the hub endpoint `POST /api/worship-docs` (section "Worship documents"), called by the Sheet's Gmail import. All additive, so the snapshot still says `"contract": 1` (see Versioning).
 
 ## Transport and signing
 
@@ -202,6 +202,23 @@ Three actions that let the app replace three Google Forms. Each leaves the Sheet
 | `reportProblem`  | `service` (`Traditional service`, `Contemporary service` (the Setup names), `Both services`, `A special service` or `Not sure`), `what` (text, 1 to 2000), `stream` (`Yes`, `No`, `Not sure`), and either `id` (a service row id from the last 5 weeks up to 6 days ahead) or `other: true` (the day then goes in `what`); optional `anonymous: true` (leaves the name out), `silent`, `name` | one Problem Log row (day text built from the row `id`, never from a date the app sends)                                                                                       | one email to every coordinator ("a problem was reported")                                                       |
 
 Refusals: `forbidden` (`off`, not on the Roster, not On rota, or `name` is not `by`), `invalid` (a value the form would not offer: a date not in the check-in's list, a `services` value not allowed on Roster K, an `id` outside the recent list, over-long text, a missing required field, a `silent`, `anonymous` or `name` of the wrong type), `locked`, `error` (the Training tab is full, or `by` has no full name on the Roster). Text that could start a formula (`=`, `+`, `-`, `@`) in `note`, `later` and `what` is stored as text. There is no `expected` and no `stale`: like the forms, the newest answer wins. Success is `{ok:true, version}` and the usual `site_notify_("action")`. An unexpected script error still emails the coordinators through the Executions safety net, as for every other write, `silent` or not.
+
+## Worship documents (Sheet to app, 1.5)
+
+`POST https://<hub>/api/worship-docs`, signed like the hook (same body shape, `application/json`), one request per attachment. Payload:
+
+```jsonc
+{
+	"event": "worshipDoc",
+	"messageId": "<Gmail message id>",
+	"receivedAt": "<ISO instant the email arrived>",
+	"subject": "<subject: used only to find the Sunday, never stored>",
+	"fileName": "26-11-22 ... ORDER OF WORSHIP.docx",
+	"data": "<base64 of the file>"
+}
+```
+
+Files: `.pdf`, `.docx`, `.doc`, up to 10 MB each. The app answers `{"ok":true,"id","sunday","service","kind","replaced","parsed"}` (HTTP 200), or `{"ok":false,"reason"}` with 400 (`invalid` plus a `message` naming the field, `unknown_action`, `malformed`) or 401 (`bad_signature`, `expired`). The same `messageId` and `fileName` again replaces the stored file. Never send the email body, the sender's signature or the recipient list.
 
 ## Versioning
 

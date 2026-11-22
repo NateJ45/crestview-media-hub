@@ -529,6 +529,18 @@ a badge; "Being checked" stays until `orderChecked` is set.
   to the tile and rings it in sky for a moment (a static ring under reduced motion).
 - **Counted, never who**: opens and taps go to `usage_counts`; `/admin/report` shows them in
   "The usual order" card.
+- **This Sunday's order** (CMS 9, 2026-11-22): when the planner's Word order of worship for
+  that Sunday has come in, its headings replace the template for that service (one section,
+  "This Sunday"), each tile adding what is sung or read, who leads and where (from the blocking
+  chart). The cues are the template's, matched per item (`cuesFor` in `#lib/worship.ts`); an
+  item with no match shows "Nothing new". The badge reads "From this week's order of worship,
+  received Wednesday 1:13pm"; a service whose order has not come stays the usual order and says
+  so. The blocking chart shows under the tiles as a table (columns with nothing in them hidden),
+  each row a small card below 640px. Never invent an item.
+- **Worship documents card** (`WorshipDocs.svelte`, on `/my/this-sunday` beside "The day"):
+  one row per file, 56px tall, icon, plain name ("Order of worship", "Blocking chart") and what
+  happens ("PDF, opens here", "Word file"). None yet: one calm line, "Usually here by Wednesday
+  evening". Never a warning colour for "not yet".
 
 ## Checklist (booth piece E)
 
