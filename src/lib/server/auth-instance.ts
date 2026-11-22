@@ -12,14 +12,16 @@ import { callAction, isFake } from './sheet.js';
 
 const cache = new Map<string, Auth>();
 
-async function sendLink(email: string, url: string): Promise<void> {
+async function sendLink(email: string, url: string, code?: string): Promise<void> {
 	if (isFake(env)) {
-		// No Sheet connected, so nothing can send mail. Show the link to the developer only.
+		// No Sheet connected, so nothing can send mail. Show the link to the developer only
+		// (never the code: codes are not logged anywhere).
 		if (dev) console.log(`[sign-in] link for ${email}: ${url}`);
 		else console.warn('[sign-in] no SHEET_URL set, so no sign-in email was sent');
 		return;
 	}
-	const res = await callAction(env, { action: 'sendSignIn', by: 'app', email, url });
+	// One email with both. A script from before contract v1.4 ignores `code` and sends the link.
+	const res = await callAction(env, { action: 'sendSignIn', by: 'app', email, url, code });
 	if (!res.ok && res.reason !== 'not_found') {
 		console.error(`[sign-in] sendSignIn failed: ${res.reason} ${res.message ?? ''}`);
 	}

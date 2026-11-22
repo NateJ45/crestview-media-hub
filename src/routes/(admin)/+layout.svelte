@@ -19,7 +19,7 @@
 <!-- Signed-in pages never go in search results. -->
 <svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
-<AppShell area="team" who={{ rota: data.rota, role: data.role }}>
+<AppShell area="team" who={{ rota: data.rota, role: data.role, shared: data.shared }}>
 	<div class="page-wrap adm-page">
 		{@render children()}
 	</div>

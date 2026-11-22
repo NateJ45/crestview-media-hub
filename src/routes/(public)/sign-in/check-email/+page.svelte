@@ -5,9 +5,9 @@
 	import { coordinatorList } from '#lib/content/involved.js';
 
 	const steps = [
-		'Open your email on this device.',
-		'Look for "Your Media hub sign-in link".',
-		'Tap the link inside. It works for 20 minutes, once.'
+		'Open your email on the device you want to use.',
+		'Look for the sign-in email from the Crestview Media Team.',
+		'Tap the Sign in button inside. It works for 20 minutes, once.'
 	];
 </script>
 
@@ -16,7 +16,7 @@
 <div class="page-wrap">
 	<PageHeader
 		title="Check your email"
-		lede="If that email is on the Media Team rota, a link is on its way."
+		lede="If that email is on the Media Team rota, a sign-in email is on its way. Use its link or its code."
 	/>
 
 	<div class="grid-main">
@@ -30,8 +30,9 @@
 					<li><span class="n" aria-hidden="true">{i + 1}</span><span>{s}</span></li>
 				{/each}
 			</ol>
-			<div>
-				<Button href="/sign-in" variant="secondary">Try a different email</Button>
+			<div class="acts">
+				<Button href="/sign-in/code" variant="secondary">Type the code instead</Button>
+				<Button href="/sign-in" variant="quiet">Try a different email</Button>
 			</div>
 		</Card>
 		<Card tone="tint" label="Nothing after ten minutes?">
@@ -104,6 +105,11 @@
 		color: var(--sf);
 		font-size: var(--t-sm);
 		font-weight: 700;
+	}
+	.acts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
 	}
 	.help {
 		line-height: 1.5;

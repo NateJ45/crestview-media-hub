@@ -107,7 +107,8 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 - Better Auth on D1 (`src/lib/server/auth.ts`, built per origin in `auth-instance.ts`). README "Accounts" has the flow.
 - Eligibility, roles and guards are pure functions in `src/lib/server/access.ts`; layouts call `requireRole(locals, role, url)` from `guards.ts`. Phase 4 and 5 pages read `locals.rota` / layout data `rota`, `role`.
-- Never reveal whether an email is on the Roster: the sign-in form always goes to "check your email".
+- Never reveal whether an email is on the Roster: the sign-in form always goes to the code screen, and every code problem reads the same for any address.
+- Sign-in code (2026-11-22): Better Auth's email OTP plugin, made inside `sendMagicLink` so there is ONE email (link plus code). Never log a code. Keep its public routes in `OFF_PATHS`; codes are checked only through `signin-code.ts`, which holds the per-email and per-network limits. "This is a shared computer" = `session.shared`, 12 hours, browser-session cookie, no passkey (README "Accounts").
 - Imports from SvelteKit 3: `$app/env` (`dev`, `building`), `Handle` from `@sveltejs/kit/hooks`.
 - Inputs on pages with a submit-time re-render use `bind:value`, not `value=` (Svelte reset the typed email to the old value).
 - A local `.dev.vars` adds its keys to `wrangler types` output: move it aside before `npm run gen` or `types:check`.

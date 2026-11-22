@@ -34,12 +34,26 @@
 <div class="page-wrap">
 	<PageHeader
 		title="You're signed in, {data.rota}"
-		lede="You will stay signed in on this device."
+		lede={data.shared
+			? "You're on a shared computer. You'll be signed out when you close the browser, or after 12 hours."
+			: 'You will stay signed in on this device.'}
 	/>
 
 	<div class="grid-main">
 		<Card pad="lg" label="Sign in faster">
-			{#if done}
+			{#if data.shared}
+				<div class="body">
+					<h2 class="h2">On a shared computer</h2>
+					<p class="quiet">
+						We won't remember you on this computer. When you're done, press Sign out, or close the
+						browser. Next time, we'll email you a fresh code.
+					</p>
+					<Button size="lg" full href={data.next} iconEnd="arrow-right">Carry on</Button>
+					<form method="POST" action="/sign-out">
+						<Button type="submit" variant="quiet" full>Sign out now</Button>
+					</form>
+				</div>
+			{:else if done}
 				<div class="center" role="status" in:rise>
 					<span class="tick" aria-hidden="true"><Icon name="check" size={40} stroke={2.6} /></span>
 					<h2 class="h2">All set</h2>

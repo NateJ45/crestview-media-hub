@@ -102,7 +102,8 @@ describe('guards', () => {
 		const locals = (role: App.Locals['role']): App.Locals => ({
 			user: role ? { id: 'u1', email: 'sam@example.com', name: 'Sam' } : null,
 			rota: role ? 'Sam' : null,
-			role
+			role,
+			shared: false
 		});
 		try {
 			requireRole(locals(null), 'volunteer', url);
