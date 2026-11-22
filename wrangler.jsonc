@@ -28,6 +28,8 @@
 		}
 	],
 	// The sidecar Worker in workers/realtime: live "rota changed" broadcasts and the 5-minute cron.
+	// The media library's files (/admin/media, src/lib/server/media.ts): media/<id>/<width>.jpg.
+	"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "crestview-media-hub-media" }],
 	"services": [{ "binding": "REALTIME", "service": "crestview-hub-realtime" }]
 	// Secrets (wrangler secret put, never committed): SHEET_SECRET, NOTIFY_SECRET, SHEET_URL,
 	// BETTER_AUTH_SECRET and ADMIN_EMAILS (accounts), LINK_SECRET (one-tap /go email links;
