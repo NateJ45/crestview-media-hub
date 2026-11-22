@@ -101,3 +101,38 @@ export function inWords(minutes: number): string {
 	const r = m % 60;
 	return r ? `${h} hr ${r} min` : `${h} hr`;
 }
+
+/**
+ * The UTC moment for a date and 24-hour time on the church's clock ("2026-11-29", "08:30"),
+ * daylight saving included, or null when either is not a real date or time.
+ */
+export function churchTimeToUtc(date: string, time: string): Date | null {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null;
+	const [h, m] = time.split(':').map(Number);
+	if (h > 23 || m > 59) return null;
+	const wall = Date.parse(`${date}T${time}:00Z`);
+	if (Number.isNaN(wall) || new Date(wall).toISOString().slice(0, 10) !== date) return null;
+	// Guess with the offset at the wall time, then correct once with the offset at the guess.
+	const offsetAt = (t: number) => {
+		const c = churchClock(new Date(t));
+		return Date.parse(`${c.date}T00:00:00Z`) + c.minutes * 60_000 - t;
+	};
+	let utc = wall - offsetAt(wall);
+	utc = wall - offsetAt(utc);
+	return new Date(utc);
+}
+
+const churchWords = new Intl.DateTimeFormat('en-US', {
+	timeZone: CHURCH_TZ,
+	weekday: 'long',
+	month: 'long',
+	day: 'numeric',
+	hour: 'numeric',
+	minute: '2-digit'
+});
+
+/** "Sunday, November 29 at 8:30 AM" on the church's clock. */
+export function churchMoment(iso: string): string {
+	const d = new Date(iso);
+	return Number.isNaN(d.getTime()) ? '' : churchWords.format(d);
+}

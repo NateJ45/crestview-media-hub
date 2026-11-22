@@ -8,6 +8,7 @@ import type { PageMeta } from '#lib/blocks/types.js';
 import { defaultPage, PAGE_INFO, PAGE_SLUGS, type PageSlug } from '#lib/content/pages/index.js';
 import { createDocument, getBySlug, getPublished, publish } from './documents';
 import { getMedia, isPublicReady, mediaImage } from './media';
+import { pendingSchedules } from './page-schedule';
 
 export const PAGE_KIND = 'page';
 /** Who the first copy of a page is credited to. */
@@ -57,6 +58,26 @@ export async function loadPage(db: D1Database | undefined, slug: PageSlug): Prom
 	}
 }
 
+/**
+ * The saved working copy, for the editor's preview only (/preview/<slug>, pages.edit): never
+ * for visitors. Falls back to the live loader's rules when there is no valid working copy.
+ */
+export async function loadWorkingPage(
+	db: D1Database,
+	slug: PageSlug
+): Promise<LoadedPage & { saved: boolean }> {
+	const d = await getBySlug(db, PAGE_KIND, slug);
+	const checked = d && d.status !== 'archived' ? validatePageMeta(d.meta) : null;
+	if (!checked?.ok) return { ...(await loadPage(db, slug)), saved: false };
+	const meta = checked.meta;
+	return {
+		meta,
+		source: 'document',
+		shareImage: await shareImageFor(db, meta.seo.image),
+		saved: true
+	};
+}
+
 export type PageRow = {
 	slug: PageSlug;
 	label: string;
@@ -64,10 +85,15 @@ export type PageRow = {
 	status: 'missing' | 'draft' | 'published' | 'archived';
 	editedBy: string | null;
 	editedAt: string | null;
+	/** Published, with saved changes that are not live yet. */
+	hasChanges: boolean;
+	/** When a planned publish goes live (UTC), if one is pending. */
+	scheduledAt: string | null;
 };
 
 /** The eight pages and where each stands, for /admin/pages. */
 export async function listPages(db: D1Database): Promise<PageRow[]> {
+	const plans = await pendingSchedules(db);
 	return Promise.all(
 		PAGE_INFO.map(async (p) => {
 			const d = await getBySlug(db, PAGE_KIND, p.slug);
@@ -75,7 +101,9 @@ export async function listPages(db: D1Database): Promise<PageRow[]> {
 				...p,
 				status: d ? d.status : 'missing',
 				editedBy: d?.updatedBy ?? null,
-				editedAt: d?.updatedAt ?? null
+				editedAt: d?.updatedAt ?? null,
+				hasChanges: d?.hasChanges ?? false,
+				scheduledAt: (d && plans.get(d.id)?.publishAt) || null
 			};
 		})
 	);

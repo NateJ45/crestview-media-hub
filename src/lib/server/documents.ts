@@ -330,6 +330,42 @@ export async function publish(
 	return { ok: true, doc: (await getDocument(db, id))! };
 }
 
+/**
+ * Makes the given content the live copy readers see, leaving the working copy alone (a
+ * scheduled publish: the content is what was saved when the time was picked). Adds a
+ * 'publish' revision holding exactly what went live.
+ */
+export async function publishContent(
+	db: D1Database,
+	id: string,
+	content: Content,
+	by: string,
+	note = '',
+	now = new Date()
+): Promise<DocResult> {
+	const bad = checkContent(content);
+	if (bad) return { ok: false, problem: bad };
+	const cur = await row(db, id);
+	if (!cur) return { ok: false, problem: 'not-found' };
+	if (cur.status === 'archived') return { ok: false, problem: 'archived' };
+	const at = now.toISOString();
+	const live = {
+		id,
+		title: content.title.trim(),
+		body: content.body ?? '',
+		meta: JSON.stringify(content.meta ?? {})
+	};
+	await db
+		.prepare(
+			`UPDATE documents SET status = 'published', published_title = ?, published_body = ?,
+			 published_meta = ?, published_at = ?, published_by = ? WHERE id = ? AND status != 'archived'`
+		)
+		.bind(live.title, live.body, live.meta, at, by, id)
+		.run();
+	await addRevision(db, live, 'publish', note, by, at);
+	return { ok: true, doc: (await getDocument(db, id))! };
+}
+
 /** Hides a document from readers and lists. Kept with every revision; `unarchive` brings it back. */
 export async function archive(
 	db: D1Database,

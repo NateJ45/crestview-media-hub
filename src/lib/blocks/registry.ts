@@ -1,4 +1,4 @@
-// Every block type in plain words, with its fields: the editor (a later PR) builds its form
+// Every block type in plain words, with its fields: the page editor builds its form
 // from this, and validate.ts checks stored pages against it. Add a row here with every new
 // block type (DESIGN.md "How to add a block").
 import { CREWS, JOB_KEYS, NEWS_TONES, SPANS, type BlockType } from './types';

@@ -1,12 +1,14 @@
 // Public pages: the eight pages and where each stands. "Copy today's words in" makes and
 // publishes a page document from the code default for each page that has none (credited to
-// Import), so the live pages read from documents with no visible change. The editor comes later.
+// Import), so the live pages read from documents with no visible change. Each page opens in its
+// editor (/admin/pages/<slug>).
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { audit } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import { listPages, seedPages } from '#lib/server/public-pages.js';
+import { churchMoment } from '#lib/service-status.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -14,7 +16,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const pages = await listPages(env.DB);
 	const missing = pages.filter((p) => p.status === 'missing');
 	return {
-		pages,
+		pages: pages.map((p) => ({
+			...p,
+			scheduledWhen: p.scheduledAt ? churchMoment(p.scheduledAt) : null
+		})),
+		allHere: missing.length === 0,
 		canSeed: can(locals.roles, 'pages.publish') && missing.length > 0,
 		/** Home needs an admin; say so rather than hide it. */
 		homeNeedsAdmin:

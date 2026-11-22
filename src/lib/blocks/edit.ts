@@ -1,0 +1,194 @@
+// What the page editor (/admin/pages/<slug>) does to a page's blocks, as pure functions so
+// the screen and the tests share them: a new section with today's empty fields, moving and
+// removing, a row's first words, every picture a page uses, and validatePageMeta's problems
+// turned into plain words next to the field they belong to. DESIGN.md "Page editor".
+import { inlinePlain } from './inline';
+import { BLOCKS, type Field } from './registry';
+import type { Block, BlockType, PageMeta } from './types';
+
+type Obj = Record<string, unknown>;
+
+/** The empty value a field starts with in a new section or list item. */
+export function emptyValue(f: Field): unknown {
+	switch (f.kind) {
+		case 'text':
+		case 'longtext':
+		case 'inline':
+			return '';
+		case 'lines':
+		case 'links':
+		case 'items':
+			return [];
+		case 'link':
+			return f.optional ? null : { label: '', href: '' };
+		case 'photo':
+			return null;
+		case 'select':
+			return f.optional ? undefined : f.options?.[0];
+	}
+}
+
+/** A new list item with every sub-field empty. */
+export function emptyItem(fields: Field[]): Obj {
+	const out: Obj = {};
+	for (const f of fields) {
+		const v = emptyValue(f);
+		if (v !== undefined) out[f.name] = v;
+	}
+	return out;
+}
+
+/** The first free id like "text-2" for a new section of this type. */
+export function newBlockId(type: BlockType, taken: Iterable<string>): string {
+	const used = new Set(taken);
+	for (let n = 1; ; n++) if (!used.has(`${type}-${n}`)) return `${type}-${n}`;
+}
+
+/** A new section of this type with today's empty fields. */
+export function emptyBlock(type: BlockType, taken: Iterable<string>): Block {
+	return { id: newBlockId(type, taken), type, ...emptyItem(BLOCKS[type].fields) } as Block;
+}
+
+/** The list with item `i` moved by `by` places (unchanged at either end). */
+export function moved<T>(list: readonly T[], i: number, by: -1 | 1): T[] {
+	const j = i + by;
+	if (i < 0 || i >= list.length || j < 0 || j >= list.length) return [...list];
+	const out = [...list];
+	[out[i], out[j]] = [out[j], out[i]];
+	return out;
+}
+
+/** The list with `item` put in after place `i` (-1 = at the start; past the end = at the end). */
+export function insertedAfter<T>(list: readonly T[], i: number, item: T): T[] {
+	const at = Math.max(0, Math.min(list.length, i + 1));
+	return [...list.slice(0, at), item, ...list.slice(at)];
+}
+
+const WORD_KINDS = new Set(['text', 'longtext', 'inline']);
+
+function firstWordsOf(obj: Obj, fields: Field[]): string {
+	for (const f of fields) {
+		const v = obj[f.name];
+		if (WORD_KINDS.has(f.kind) && typeof v === 'string' && v.trim() && !f.address)
+			return f.kind === 'inline' ? inlinePlain(v) : v;
+	}
+	for (const f of fields) {
+		const v = obj[f.name];
+		if (f.kind === 'items' && Array.isArray(v) && v[0] && typeof v[0] === 'object') {
+			const w = firstWordsOf(v[0] as Obj, f.of ?? []);
+			if (w) return w;
+		}
+	}
+	return '';
+}
+
+/** The first words of a section, for its row in the list (about 70 letters at most). */
+export function firstWords(block: Block, max = 70): string {
+	const spec = BLOCKS[block.type];
+	const words = firstWordsOf(block as unknown as Obj, spec?.fields ?? [])
+		.replace(/\s+/g, ' ')
+		.trim();
+	return words.length > max ? `${words.slice(0, max - 1).trimEnd()}…` : words;
+}
+
+/** Every picture a page names (SEO share picture included), with where it sits. */
+export function photoRefs(meta: PageMeta): { at: string; ref: string }[] {
+	const out: { at: string; ref: string }[] = [];
+	const walk = (obj: Obj, fields: Field[], at: string) => {
+		for (const f of fields) {
+			const v = obj[f.name];
+			if (f.kind === 'photo' && typeof v === 'string') out.push({ at: `${at}${f.name}`, ref: v });
+			if (f.kind === 'items' && Array.isArray(v))
+				v.forEach((item, i) => {
+					if (item && typeof item === 'object')
+						walk(item as Obj, f.of ?? [], `${at}${f.name}[${i}].`);
+				});
+		}
+	};
+	if (meta.seo?.image) out.push({ at: 'seo.image', ref: meta.seo.image });
+	meta.blocks.forEach((b, i) =>
+		walk(b as unknown as Obj, BLOCKS[b.type]?.fields ?? [], `blocks[${i}].`)
+	);
+	return out;
+}
+
+/** One problem for the screen: which section (or the SEO card) and field, in plain words. */
+export type FieldProblem = {
+	/** The section's place in the list, or null for the SEO card and the page as a whole. */
+	block: number | null;
+	/** The field inside the section, e.g. "title" or "items[0].link"; "" for the whole section. */
+	field: string;
+	message: string;
+};
+
+export const ADDRESS_HELP =
+	'An address starts with / for a page on this site, https:// for another website, or mailto: for an email.';
+
+function plainWords(raw: string): string {
+	const m = raw.match(/^"(.*)" should link to /);
+	if (m) return `The link to "${m[1]}" will not work. ${ADDRESS_HELP}`;
+	if (raw.startsWith('should link to ')) return `That address will not work. ${ADDRESS_HELP}`;
+	if (raw === 'should be words') return 'Write some words here.';
+	if (raw.startsWith('should be a link')) return 'Give the link its words and its address.';
+	if (raw.startsWith('should be media:')) return 'Pick a picture from the list, or no picture.';
+	if (raw.startsWith('should be one of')) return 'Pick one of the choices.';
+	return `This does not look right (${raw}). Reload the page and try again.`;
+}
+
+/** validatePageMeta's problems, placed next to their field and put in plain words. */
+export function fieldProblems(problems: string[]): FieldProblem[] {
+	return problems.map((p) => {
+		const block = p.match(/^blocks\[(\d+)\](?: \(\w+\))?\.?(.*?): (.*)$/);
+		if (block) return { block: Number(block[1]), field: block[2], message: plainWords(block[3]) };
+		const seo = p.match(/^seo\.(\w+): (.*)$/);
+		if (seo)
+			return {
+				block: null,
+				field: `seo.${seo[1]}`,
+				message: seo[1] === 'title' ? 'Give the page a title.' : plainWords(seo[2])
+			};
+		return { block: null, field: '', message: plainWords(p) };
+	});
+}
+
+/** Plain words for the fixed choices in the registry's select fields. */
+export const CHOICE_WORDS: Record<string, string> = {
+	photo: 'Big photo',
+	page: 'Plain header',
+	show: 'Show it',
+	hide: 'Leave it out',
+	cards: 'Four cards',
+	tabs: 'Tabs, one per job',
+	onAir: 'On air card',
+	story: 'Picture beside the words',
+	tint: 'Tinted card',
+	timeline: 'Timeline of the week',
+	accordion: 'Open one at a time',
+	facts: 'A row of facts',
+	primary: 'Filled button',
+	secondary: 'Outlined button',
+	normal: 'Normal',
+	extra: 'Extra room',
+	home: 'Home page style',
+	starters: 'Good first videos',
+	startHere: 'Start here',
+	byJob: 'By job',
+	general: 'General',
+	sound: 'Sound',
+	pp: 'ProPresenter',
+	stream: 'Live stream',
+	cam: 'Camera',
+	team: 'The whole team',
+	svcC: 'Blue (the Contemporary colour)',
+	's-3 m-6': 'A quarter of the width',
+	's-4 m-6': 'A third of the width',
+	's-5 m-12': 'Just under half',
+	's-7 m-12': 'Just over half',
+	's-12 m-12': 'The whole width'
+};
+
+export const choiceWords = (v: string) => CHOICE_WORDS[v] ?? v;
+
+/** The one-line hint under every inline field: the tiny formatting it allows. */
+export const INLINE_HINT =
+	'You can use **bold**, *slanted* and [words](/address) for a link. Nothing else.';
