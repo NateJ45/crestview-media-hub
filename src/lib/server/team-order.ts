@@ -1,7 +1,12 @@
 // The usual order page (/my/this-sunday/order): the fixed template per service from
-// content/order.ts, beside who is on each job this Sunday (from the rota mirror).
+// content/order.ts, beside who is on each job this Sunday (from the rota mirror). When the
+// planner's order of worship for that Sunday has come in (worship-docs.ts), its items replace
+// the template for that service, with the template's cues matched per item (#lib/worship.ts).
 import type { JobTone, ServiceName } from '#lib/team.js';
 import { loadThisSunday, type TeamMember } from './team-sundays.js';
+import { docsForSunday, weekDocs } from './worship-docs.js';
+import { weekOrder, type ParsedBlocking, type ParsedOrder } from '#lib/worship.js';
+import type { ServiceOrder } from '#lib/content/order.js';
 
 export interface OrderPageData {
 	/** The next service day, or null when the rota has nothing coming. */
@@ -12,6 +17,10 @@ export interface OrderPageData {
 	served: ServiceName[];
 	/** Your jobs that day. */
 	mine: JobTone[];
+	/** This Sunday's order per service, read from the order of worship; absent = the usual order. */
+	week: Partial<Record<ServiceName, { order: ServiceOrder; receivedAt: string; header: string[] }>>;
+	/** The Traditional blocking chart for that Sunday, when one came and could be read. */
+	blocking: { chart: ParsedBlocking; receivedAt: string; id: string } | null;
 }
 
 export async function loadOrder(
@@ -33,5 +42,23 @@ export async function loadOrder(
 	const mine = [
 		...new Set(served.flatMap((s) => teams[s]!.filter((m) => m.you).map((m) => m.tone)))
 	];
-	return { date: t.date, teams, served, mine };
+	const week: OrderPageData['week'] = {};
+	let blocking: OrderPageData['blocking'] = null;
+	if (t.date) {
+		const w = weekDocs(await docsForSunday(db, t.date));
+		const chart = w.blocking?.parsed?.type === 'blocking' ? w.blocking.parsed : null;
+		if (chart && w.blocking)
+			blocking = { chart, receivedAt: w.blocking.receivedAt, id: w.blocking.id };
+		for (const s of ['Traditional', 'Contemporary'] as const) {
+			const d = w.order[s];
+			if (d?.parsed?.type !== 'order') continue;
+			const parsed: ParsedOrder = d.parsed;
+			week[s] = {
+				order: weekOrder(s, parsed, s === 'Traditional' ? chart : null),
+				receivedAt: d.receivedAt,
+				header: parsed.header
+			};
+		}
+	}
+	return { date: t.date, teams, served, mine, week, blocking };
 }

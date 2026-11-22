@@ -272,6 +272,45 @@
 				{/if}
 			</Card>
 
+			<Card class="s-12" title="Finding cover" figure="Last 90 days">
+				<p class="reading">
+					"I can't make it" sent from the hub, and asks made from the gaps card on the overview.
+					Time to fill runs from the "can't make it" (or the first ask) to the yes.
+				</p>
+				<dl class="cover-nums">
+					<div>
+						<dt>Can't make it</dt>
+						<dd>{data.cover.declines}</dd>
+					</div>
+					<div>
+						<dt>Asks sent</dt>
+						<dd>{data.cover.sent}</dd>
+					</div>
+					<div>
+						<dt>Filled by an ask</dt>
+						<dd>{data.cover.filled}</dd>
+					</div>
+					<div>
+						<dt>Said no</dt>
+						<dd>{data.cover.saidNo}</dd>
+					</div>
+					<div>
+						<dt>No answer in 48 hours</dt>
+						<dd>{data.cover.noAnswer}</dd>
+					</div>
+					<div>
+						<dt>Typical time to fill</dt>
+						<dd>
+							{data.cover.medianHours === null
+								? 'None yet'
+								: data.cover.medianHours < 1
+									? 'Under an hour'
+									: `${data.cover.medianHours} hours`}
+						</dd>
+					</div>
+				</dl>
+			</Card>
+
 			<Card class="s-12" title="Enquiries and swaps each month">
 				<p class="reading">
 					Sign-ups from the Try a Sunday form, and swaps in the rota Sheet's Swap Log (which keeps
@@ -487,6 +526,28 @@
 </article>
 
 <style>
+	/* Finding cover: six counts in a wrapping grid, big figures, labels above. */
+	.cover-nums {
+		margin: var(--s-4) 0 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+		gap: var(--s-3);
+	}
+	.cover-nums > div {
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sf2);
+	}
+	.cover-nums dt {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.cover-nums dd {
+		margin: var(--s-1) 0 0;
+		font-size: var(--t-xl);
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
 	.bar {
 		margin-bottom: 0;
 	}

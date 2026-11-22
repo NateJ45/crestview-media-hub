@@ -10,7 +10,7 @@
 	const canSwap = $derived(!!data.card && (data.card.jobs.length > 0 || !!form));
 	const steps = [
 		'Your job that day is marked as needed, and you are marked away.',
-		'The coordinators get an email with who could cover.',
+		'The coordinators get an email, and the hub shows them who could cover and who said yes.',
 		'When someone takes it, the rota and this app show the change.'
 	];
 </script>
@@ -25,7 +25,12 @@
 	<div class="grid-main">
 		<Card pad="lg" label={canSwap ? 'Tell the coordinators' : undefined}>
 			{#if data.card && canSwap}
-				<CantMakeItForm card={data.card} coordinators={data.coordinators} result={form} />
+				<CantMakeItForm
+					card={data.card}
+					coordinators={data.coordinators}
+					cover={data.cover}
+					result={form}
+				/>
 			{:else}
 				<EmptyState title="There's nothing to tell the coordinators" icon="calendar">
 					{data.card

@@ -1,4 +1,4 @@
-// "Publish later" for the public pages (table page_schedule, migrations/0018). A plan holds
+// "Publish later" for the public pages (table page_schedule, migrations/0021). A plan holds
 // the page's saved working copy exactly as it was when the time was picked; later edits stay
 // in the working copy. One pending plan per page: a new one cancels the old.
 //

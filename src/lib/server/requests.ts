@@ -1,0 +1,641 @@
+// "I can't make it" that leads to a covered slot, without anyone chasing (Hub CMS 10).
+// 1. The volunteer sees who could cover before sending, and can say who has already agreed
+//    (declines, recorded only after the Sheet took the "can't make it").
+// 2. A coordinator asks one person in the app (slot_requests, one open ask per slot).
+// 3. The person answers on /my. A yes fills the slot through the Sheet's signed setSlot with
+//    expected '' (so a slot filled meanwhile is refused, never overwritten); a no, or no answer
+//    in 48 hours, hands it back to the coordinator.
+// No email or text is sent from here. App-owned tables; the Sheet stays the master for the slot.
+import {
+	SLOT_KEYS,
+	type Person,
+	type Service,
+	type SlotKey,
+	type Training
+} from '#lib/rota-types.js';
+import { SLOT_INFO } from '#lib/admin-info.js';
+import { longDate } from '#lib/team.js';
+import { fillCandidates, type Candidate } from './admin-fill.js';
+import { isStepKind, selfTicked } from '#lib/training-paths.js';
+import { addDays, audit, getService, listPeople, listTraining, servicesInRange } from './db.js';
+import { progressFor } from './training-paths.js';
+import { recordDeclines } from './declines.js';
+import { callAction } from './sheet.js';
+import { refusalWords, type Deps } from './team-actions.js';
+
+export const REQUEST_HOURS = 48;
+/** A yes stuck mid-write longer than this goes back to open (the Worker died mid-call). */
+const CLAIM_MS = 2 * 60_000;
+
+export type RequestStatus =
+	'open' | 'answering' | 'yes' | 'no' | 'expired' | 'taken' | 'withdrawn' | 'failed';
+
+export interface SlotRequest {
+	id: string;
+	serviceId: string;
+	slot: SlotKey;
+	asked: string;
+	askedBy: string;
+	askedAt: string;
+	expiresAt: string;
+	status: RequestStatus;
+	answeredAt: string | null;
+	outcome: string;
+}
+
+export interface Decline {
+	serviceId: string;
+	slot: SlotKey;
+	person: string;
+	suggested: string;
+	at: string;
+}
+
+interface RequestRow {
+	id: string;
+	service_id: string;
+	slot: string;
+	asked: string;
+	asked_by: string;
+	asked_at: string;
+	expires_at: string;
+	status: string;
+	answered_at: string | null;
+	outcome: string;
+}
+
+const toRequest = (r: RequestRow): SlotRequest => ({
+	id: r.id,
+	serviceId: r.service_id,
+	slot: r.slot as SlotKey,
+	asked: r.asked,
+	askedBy: r.asked_by,
+	askedAt: r.asked_at,
+	expiresAt: r.expires_at,
+	status: r.status as RequestStatus,
+	answeredAt: r.answered_at,
+	outcome: r.outcome
+});
+
+const isSlot = (v: string): v is SlotKey => (SLOT_KEYS as readonly string[]).includes(v);
+
+/** "Sound, Traditional". */
+export function slotWords(slot: SlotKey): string {
+	const i = SLOT_INFO[slot];
+	return `${i.job}, ${i.service}`;
+}
+
+const addHours = (iso: string, h: number) =>
+	new Date(Date.parse(iso) + h * 3_600_000).toISOString();
+
+// ---------- who could cover ----------
+
+/**
+ * Who could cover `slot` on row `serviceId` if `leaving` gave up their jobs on it: the
+ * overview's "who could fill" rules (trained or training, on rota, free, not away, happy with
+ * the service, under their monthly maximum), run as if that row had them away.
+ * `services` should be the window the overview uses, so load and monthly counts match.
+ */
+export function coverFor(
+	services: Service[],
+	people: Person[],
+	training: Training[],
+	serviceId: string,
+	leaving: string,
+	sundaySteps: Map<string, number> = new Map(),
+	max = 4
+): Partial<Record<SlotKey, Candidate[]>> {
+	const row = services.find((s) => s.id === serviceId);
+	if (!row) return {};
+	const mine = SLOT_KEYS.filter((k) => row.slots[k] === leaving);
+	if (!mine.length) return {};
+	const freed: Service = {
+		...row,
+		slots: { ...row.slots },
+		away: row.away.includes(leaving) ? row.away : [...row.away, leaving]
+	};
+	for (const k of mine) freed.slots[k] = '';
+	const rows = services.map((s) => (s.id === serviceId ? freed : s));
+	const out: Partial<Record<SlotKey, Candidate[]>> = {};
+	for (const f of fillCandidates(rows, people, training, max, sundaySteps)) {
+		if (f.id === serviceId && mine.includes(f.slot)) out[f.slot] = f.candidates;
+	}
+	return out;
+}
+
+// ---------- declines ----------
+
+/** The latest decline per slot on these rows, keyed `serviceId:slot`. */
+export async function declinesFor(
+	db: D1Database,
+	serviceIds: string[]
+): Promise<Map<string, Decline>> {
+	const out = new Map<string, Decline>();
+	if (!serviceIds.length) return out;
+	const marks = serviceIds.map(() => '?').join(',');
+	const { results } = await db
+		.prepare(
+			`SELECT service_id, slot, person, suggested, at FROM declines
+			 WHERE service_id IN (${marks}) ORDER BY at`
+		)
+		.bind(...serviceIds)
+		.all<{ service_id: string; slot: string; person: string; suggested: string; at: string }>();
+	for (const r of results) {
+		if (!isSlot(r.slot)) continue;
+		out.set(`${r.service_id}:${r.slot}`, {
+			serviceId: r.service_id,
+			slot: r.slot,
+			person: r.person,
+			suggested: r.suggested,
+			at: r.at
+		});
+	}
+	return out;
+}
+
+/**
+ * Keep only suggestions that are one of the listed cover names for that slot (a typed or
+ * tampered name is dropped, never stored).
+ */
+export function cleanSuggestions(
+	form: FormData,
+	cover: Partial<Record<SlotKey, { name: string }[]>>
+): Partial<Record<SlotKey, string>> {
+	const out: Partial<Record<SlotKey, string>> = {};
+	for (const k of SLOT_KEYS) {
+		const v = String(form.get(`suggest_${k}`) ?? '');
+		if (v && cover[k]?.some((c) => c.name === v)) out[k] = v;
+	}
+	return out;
+}
+
+export { recordDeclines };
+
+// ---------- requests ----------
+
+/** Close open asks past their time, and free a yes that never finished writing. */
+export async function expireRequests(db: D1Database, now = new Date().toISOString()) {
+	await db.batch([
+		db
+			.prepare(
+				`UPDATE slot_requests SET status = 'expired', answered_at = ?1,
+				 outcome = 'No answer in ${REQUEST_HOURS} hours'
+				 WHERE status = 'open' AND expires_at <= ?1`
+			)
+			.bind(now),
+		db
+			.prepare(
+				`UPDATE slot_requests SET status = 'open', answered_at = NULL
+				 WHERE status = 'answering' AND answered_at <= ?`
+			)
+			.bind(new Date(Date.parse(now) - CLAIM_MS).toISOString())
+	]);
+}
+
+async function getRequest(db: D1Database, id: string): Promise<SlotRequest | null> {
+	const r = await db
+		.prepare(`SELECT * FROM slot_requests WHERE id = ?`)
+		.bind(id)
+		.first<RequestRow>();
+	return r ? toRequest(r) : null;
+}
+
+async function openFor(db: D1Database, serviceId: string, slot: SlotKey) {
+	const r = await db
+		.prepare(
+			`SELECT * FROM slot_requests WHERE service_id = ? AND slot = ? AND status IN ('open', 'answering')`
+		)
+		.bind(serviceId, slot)
+		.first<RequestRow>();
+	return r ? toRequest(r) : null;
+}
+
+/** Every ask on these rows, oldest first (the overview shows the latest and who said no). */
+export async function requestsFor(db: D1Database, serviceIds: string[]): Promise<SlotRequest[]> {
+	if (!serviceIds.length) return [];
+	const marks = serviceIds.map(() => '?').join(',');
+	const { results } = await db
+		.prepare(`SELECT * FROM slot_requests WHERE service_id IN (${marks}) ORDER BY asked_at`)
+		.bind(...serviceIds)
+		.all<RequestRow>();
+	return results.map(toRequest);
+}
+
+export type AskOutcome =
+	{ ok: true; message: string; request: SlotRequest } | { ok: false; message: string };
+
+export interface AskInput {
+	serviceId: string;
+	slot: string;
+	asked: string;
+	/** Everyone who could cover that slot now (the overview's list, uncut). */
+	candidates: string[];
+}
+
+/** A coordinator asks one person to take one open slot. One open ask per slot. */
+export async function askToCover(
+	db: D1Database,
+	by: string,
+	input: AskInput,
+	today: string,
+	now = new Date().toISOString()
+): Promise<AskOutcome> {
+	const { serviceId, slot, asked } = input;
+	if (!isSlot(slot)) return { ok: false, message: 'That job is not one the Schedule has.' };
+	await expireRequests(db, now);
+	const s = await getService(db, serviceId);
+	if (!s || s.date < today) return { ok: false, message: 'That Sunday is no longer ahead.' };
+	if (s.slots[slot] !== '') {
+		return { ok: false, message: `That job is already filled: ${s.slots[slot]}.` };
+	}
+	if (!input.candidates.includes(asked)) {
+		return {
+			ok: false,
+			message: `${asked || 'That person'} is not free and trained for this one any more.`
+		};
+	}
+	const open = await openFor(db, serviceId, slot);
+	if (open) {
+		return {
+			ok: false,
+			message: `${open.askedBy} already asked ${open.asked}. Wait for their answer, or take that ask back first.`
+		};
+	}
+	const request: SlotRequest = {
+		id: crypto.randomUUID(),
+		serviceId,
+		slot,
+		asked,
+		askedBy: by,
+		askedAt: now,
+		expiresAt: addHours(now, REQUEST_HOURS),
+		status: 'open',
+		answeredAt: null,
+		outcome: ''
+	};
+	try {
+		await db
+			.prepare(
+				`INSERT INTO slot_requests (id, service_id, slot, asked, asked_by, asked_at, expires_at)
+				 VALUES (?, ?, ?, ?, ?, ?, ?)`
+			)
+			.bind(request.id, serviceId, slot, asked, by, now, request.expiresAt)
+			.run();
+	} catch (e) {
+		// Two coordinators at once: the unique index lets only the first in.
+		const other = await openFor(db, serviceId, slot);
+		if (other) {
+			return {
+				ok: false,
+				message: `${other.askedBy} already asked ${other.asked}. Wait for their answer, or take that ask back first.`
+			};
+		}
+		throw e;
+	}
+	await audit(db, by, 'askToCover', { id: request.id, serviceId, slot, asked });
+	return {
+		ok: true,
+		message: `Asked ${asked}. They will see it on My Sundays. Nobody is emailed.`,
+		request
+	};
+}
+
+/** A coordinator takes an open ask back (to ask someone else). */
+export async function withdrawRequest(
+	db: D1Database,
+	by: string,
+	id: string,
+	now = new Date().toISOString()
+): Promise<{ ok: boolean; message: string }> {
+	const r = await db
+		.prepare(
+			`UPDATE slot_requests SET status = 'withdrawn', answered_at = ?, outcome = ?
+			 WHERE id = ? AND status = 'open'`
+		)
+		.bind(now, `Taken back by ${by}`, id)
+		.run();
+	if (!r.meta.changes)
+		return { ok: false, message: 'That ask has already been answered or closed.' };
+	await audit(db, by, 'withdrawRequest', { id });
+	return { ok: true, message: 'Ask taken back. You can ask someone else now.' };
+}
+
+export interface MyRequest {
+	id: string;
+	serviceId: string;
+	date: string;
+	slot: SlotKey;
+	job: string;
+	service: 'Traditional' | 'Contemporary';
+	askedBy: string;
+	expiresAt: string;
+	special: boolean;
+	note: string;
+}
+
+/** Open asks for this person, soonest Sunday first (closing any that have run out). */
+export async function myRequests(
+	db: D1Database,
+	rota: string,
+	today: string,
+	now = new Date().toISOString()
+): Promise<MyRequest[]> {
+	await expireRequests(db, now);
+	const { results } = await db
+		.prepare(`SELECT * FROM slot_requests WHERE asked = ? AND status = 'open' ORDER BY asked_at`)
+		.bind(rota)
+		.all<RequestRow>();
+	const out: MyRequest[] = [];
+	for (const r of results.map(toRequest)) {
+		const s = await getService(db, r.serviceId);
+		if (!s || s.date < today || s.slots[r.slot] !== '') continue;
+		out.push({
+			id: r.id,
+			serviceId: r.serviceId,
+			date: s.date,
+			slot: r.slot,
+			job: SLOT_INFO[r.slot].job,
+			service: SLOT_INFO[r.slot].service,
+			askedBy: r.askedBy,
+			expiresAt: r.expiresAt,
+			special: s.special,
+			note: s.note
+		});
+	}
+	return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export type AnswerOutcome = { ok: boolean; filled?: boolean; message: string };
+
+async function close(
+	db: D1Database,
+	id: string,
+	status: RequestStatus,
+	outcome: string,
+	now: string
+) {
+	await db
+		.prepare(
+			`UPDATE slot_requests SET status = ?, answered_at = ?, outcome = ?
+			 WHERE id = ? AND status IN ('open', 'answering')`
+		)
+		.bind(status, now, outcome, id)
+		.run();
+}
+
+const CLOSED_WORDS: Partial<Record<RequestStatus, string>> = {
+	expired: 'This ask has closed, so the coordinators are finding someone else. Thank you anyway.',
+	withdrawn: 'The coordinators no longer need you for this one. Thank you anyway.',
+	taken: 'Someone else has already taken this one. Thank you anyway.',
+	yes: 'You already said yes to this one. Thank you!',
+	no: 'You already answered this one. Thank you.',
+	failed: 'This ask has closed. The coordinators will be in touch.'
+};
+
+/**
+ * The asked person's Yes or No. The person is always the signed-in one. A yes writes the
+ * slot through setSlot as the coordinator who asked (the Sheet lets only coordinators set
+ * slots), with expected '' so a slot filled meanwhile is refused and nothing is overwritten.
+ */
+export async function answerRequest(
+	d: Deps,
+	rota: string,
+	id: string,
+	answer: 'yes' | 'no',
+	today: string,
+	now = new Date().toISOString()
+): Promise<AnswerOutcome> {
+	await expireRequests(d.db, now);
+	const r = await getRequest(d.db, id);
+	if (!r || r.asked !== rota) return { ok: false, message: 'That ask is not there any more.' };
+	if (r.status === 'answering') {
+		return { ok: false, message: 'Your answer is being saved. Give it a moment.' };
+	}
+	if (r.status !== 'open') {
+		return { ok: false, message: CLOSED_WORDS[r.status] ?? 'This ask has closed.' };
+	}
+	if (answer === 'no') {
+		await close(d.db, id, 'no', `${rota} said no`, now);
+		await audit(d.db, rota, 'requestNo', { id });
+		return { ok: true, message: `Thanks for letting us know. ${r.askedBy} will ask someone else.` };
+	}
+
+	const s = await getService(d.db, r.serviceId);
+	if (!s || s.date < today) {
+		await close(d.db, id, 'expired', 'The Sunday has passed', now);
+		return { ok: false, message: CLOSED_WORDS.expired! };
+	}
+	if (s.slots[r.slot] !== '') {
+		await close(d.db, id, 'taken', `Filled by ${s.slots[r.slot]}`, now);
+		return { ok: false, message: CLOSED_WORDS.taken! };
+	}
+	if (SLOT_KEYS.some((k) => s.slots[k] === rota)) {
+		await close(d.db, id, 'failed', `${rota} is already on another job that day`, now);
+		return {
+			ok: false,
+			message: 'You already have a job that day, so the coordinators will ask someone else.'
+		};
+	}
+
+	// Claim it, so a double tap or a second tab writes once.
+	const claim = await d.db
+		.prepare(
+			`UPDATE slot_requests SET status = 'answering', answered_at = ? WHERE id = ? AND status = 'open'`
+		)
+		.bind(now, id)
+		.run();
+	if (!claim.meta.changes)
+		return { ok: false, message: 'Your answer is being saved. Give it a moment.' };
+
+	const res = await callAction(
+		d.sheet,
+		{ action: 'setSlot', by: r.askedBy, id: r.serviceId, slot: r.slot, value: rota, expected: '' },
+		d.fetcher
+	);
+	await audit(d.db, rota, 'requestYes', { id, ok: res.ok, reason: res.ok ? null : res.reason });
+	const day = longDate(s.date);
+	if (res.ok) {
+		await close(d.db, id, 'yes', `${rota} said yes`, now);
+		try {
+			await d.refresh?.();
+		} catch (e) {
+			console.error('refresh after request yes failed', e);
+		}
+		return {
+			ok: true,
+			filled: true,
+			message: `Thank you! You're on ${slotWords(r.slot)} on ${day}.`
+		};
+	}
+	if (res.reason === 'stale') {
+		const who = typeof res.current === 'string' && res.current ? res.current : 'someone else';
+		await close(d.db, id, 'taken', `Filled by ${who}`, now);
+		return { ok: false, message: CLOSED_WORDS.taken! };
+	}
+	if (res.reason === 'forbidden' || res.reason === 'invalid' || res.reason === 'not_found') {
+		await close(
+			d.db,
+			id,
+			'failed',
+			`${rota} said yes, but the Sheet did not take it (${res.reason})`,
+			now
+		);
+		return {
+			ok: false,
+			message: `Thank you. We couldn't put you on the rota from here, so ${r.askedBy} will do it.`
+		};
+	}
+	// Busy or unreachable: let them try again.
+	await d.db
+		.prepare(
+			`UPDATE slot_requests SET status = 'open', answered_at = NULL WHERE id = ? AND status = 'answering'`
+		)
+		.bind(id)
+		.run();
+	return { ok: false, message: refusalWords(res) };
+}
+
+// ---------- the overview ----------
+
+export interface GapRequestInfo {
+	/** Who gave this job up in the hub, and who they say has agreed. */
+	decline: Decline | null;
+	/** The ask now open, or the last one that closed. */
+	latest: SlotRequest | null;
+	/** People who said no, or did not answer, for this slot. */
+	declined: string[];
+}
+
+/** Request and decline facts per open slot, keyed `serviceId:slot`. */
+export function gapInfo(
+	declines: Map<string, Decline>,
+	requests: SlotRequest[]
+): Map<string, GapRequestInfo> {
+	const out = new Map<string, GapRequestInfo>();
+	const get = (key: string) => {
+		if (!out.has(key))
+			out.set(key, { decline: declines.get(key) ?? null, latest: null, declined: [] });
+		return out.get(key)!;
+	};
+	for (const key of declines.keys()) get(key);
+	for (const r of requests) {
+		const g = get(`${r.serviceId}:${r.slot}`);
+		g.latest = r;
+		if ((r.status === 'no' || r.status === 'expired') && !g.declined.includes(r.asked)) {
+			g.declined.push(r.asked);
+		}
+	}
+	return out;
+}
+
+// ---------- report ----------
+
+export interface RequestStats {
+	declines: number;
+	sent: number;
+	filled: number;
+	saidNo: number;
+	noAnswer: number;
+	/** Median hours from the decline (or the first ask) to a yes; null with no fills. */
+	medianHours: number | null;
+}
+
+/** Counts for /admin/report between two ISO times. Counts only, never names. */
+export async function requestStats(
+	db: D1Database,
+	from: string,
+	to: string
+): Promise<RequestStats> {
+	const [dec, reqs] = await Promise.all([
+		db
+			.prepare(`SELECT service_id, slot, at FROM declines WHERE at >= ? AND at < ?`)
+			.bind(from, to)
+			.all<{ service_id: string; slot: string; at: string }>(),
+		db
+			.prepare(`SELECT * FROM slot_requests WHERE asked_at >= ? AND asked_at < ?`)
+			.bind(from, to)
+			.all<RequestRow>()
+	]);
+	const rs = reqs.results.map(toRequest);
+	const firstAsk = new Map<string, string>();
+	for (const r of rs) {
+		const k = `${r.serviceId}:${r.slot}`;
+		if (!firstAsk.has(k) || r.askedAt < firstAsk.get(k)!) firstAsk.set(k, r.askedAt);
+	}
+	const declineAt = new Map<string, string>();
+	for (const d of dec.results) {
+		const k = `${d.service_id}:${d.slot}`;
+		if (!declineAt.has(k) || d.at < declineAt.get(k)!) declineAt.set(k, d.at);
+	}
+	const hours: number[] = [];
+	for (const r of rs) {
+		if (r.status !== 'yes' || !r.answeredAt) continue;
+		const k = `${r.serviceId}:${r.slot}`;
+		const d = declineAt.get(k);
+		const start = d && d <= r.askedAt ? d : firstAsk.get(k)!;
+		hours.push((Date.parse(r.answeredAt) - Date.parse(start)) / 3_600_000);
+	}
+	hours.sort((a, b) => a - b);
+	const mid = hours.length
+		? hours.length % 2
+			? hours[(hours.length - 1) / 2]
+			: (hours[hours.length / 2 - 1] + hours[hours.length / 2]) / 2
+		: null;
+	return {
+		declines: dec.results.length,
+		sent: rs.length,
+		filled: rs.filter((r) => r.status === 'yes').length,
+		saidNo: rs.filter((r) => r.status === 'no').length,
+		noAnswer: rs.filter((r) => r.status === 'expired').length,
+		medianHours: mid === null ? null : Math.round(mid * 10) / 10
+	};
+}
+
+// ---------- loaders ----------
+
+/** Sunday steps signed off per `rota:job`: who is furthest along goes first. */
+export function sundayStepCounts(progress: { person: string; job: string; kind: string }[]) {
+	const out = new Map<string, number>();
+	for (const p of progress) {
+		if (!isStepKind(p.kind) || selfTicked(p.kind)) continue;
+		const key = `${p.person}:${p.job}`;
+		out.set(key, (out.get(key) ?? 0) + 1);
+	}
+	return out;
+}
+
+export type CoverName = { name: string; beside: boolean };
+/** serviceId -> slot -> who could cover, for each row this person has a job on. */
+export type CoverMap = Record<string, Partial<Record<SlotKey, CoverName[]>>>;
+
+/**
+ * Who could cover each of this person's upcoming jobs (the overview's eight-week window),
+ * for the "can't make it" form. Names only: no contact details reach a volunteer.
+ */
+export async function coverForPerson(
+	db: D1Database,
+	rota: string,
+	today: string,
+	weeks = 8,
+	max = 4
+): Promise<CoverMap> {
+	const [services, people, training, progress] = await Promise.all([
+		servicesInRange(db, today, addDays(today, weeks * 7 - 1)),
+		listPeople(db),
+		listTraining(db),
+		progressFor(db)
+	]);
+	const steps = sundayStepCounts(progress);
+	const out: CoverMap = {};
+	for (const s of services) {
+		if (!SLOT_KEYS.some((k) => s.slots[k] === rota)) continue;
+		const cover = coverFor(services, people, training, s.id, rota, steps, max);
+		out[s.id] = Object.fromEntries(
+			Object.entries(cover).map(([k, cs]) => [
+				k,
+				cs!.map((c) => ({ name: c.name, beside: c.beside }))
+			])
+		);
+	}
+	return out;
+}

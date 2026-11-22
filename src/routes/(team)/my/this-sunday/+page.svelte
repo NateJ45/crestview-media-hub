@@ -2,6 +2,7 @@
 	// This Sunday (Detail template): who is on each service, job colours beside the job
 	// names, then the day's details, who is learning and who is on standby at the side.
 	import Icon from '#lib/components/Icon.svelte';
+	import WorshipDocs from '#lib/components/WorshipDocs.svelte';
 	import {
 		Badge,
 		StatusMark,
@@ -45,7 +46,7 @@
 			{#snippet actions()}
 				{#if t.date}
 					<Button variant="secondary" href="/my/this-sunday/order" icon="list">
-						The usual order
+						{data.worship?.ordered.length ? "This Sunday's order" : 'The usual order'}
 					</Button>
 				{/if}
 			{/snippet}
@@ -151,6 +152,10 @@
 						</div>
 					{/if}
 				</Card>
+
+				{#if data.worship}
+					<WorshipDocs week={data.worship} orderHref="/my/this-sunday/order" />
+				{/if}
 
 				{#each t.rows as row (row.id)}
 					{#if row.learning || row.standby || row.away.length}

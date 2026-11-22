@@ -64,6 +64,12 @@ type, calm space and clear hierarchy read as quality to everyone.
 | [Details: Microsoft AI team page](https://www.details.so/inspo/microsoft-uuzy2t)                                                                 | Warm editorial story cards: portrait photo, serif headline with the person's name, small tags, and a single "join us" prompt to finish.                                                                                                                                                                                 |
 | [Pixlpin: dashboard screens](https://pixlpin.com/screens/dashboard)                                                                              | Airbnb Insights (large title, tabs, resource cards with a photo) for phone layouts; Shopify admin (setup card, light sidebar) for density.                                                                                                                                                                              |
 
+Finding cover (2026-11-22), patterns only:
+
+- "Can you cover?" (`(team)/my/CoverAsks.svelte`): one sky card at the top of My Sundays, one line saying who asked, the job badges and the date, then "Yes, I can" (primary, 52px) and "No, not this time" (secondary), full width on phones. After an answer the row stays with a plain sentence instead of the buttons. From the booking panel on Understory (Details: one panel, one strong button, one outlined secondary) and Planning Center's accept or decline request, built our way.
+- The can't-make-it form lists who could cover as `ChoiceChip` radios ("No one yet" first, then "Jordan said yes"), so saying who agreed is one tap and never required.
+- Gaps on `/admin` (`(admin)/admin/GapAsk.svelte`): the people who could fill a gap are 44px "Ask Jordan" buttons (Asana's assignee rows: name plus why: standby, backup, with someone beside, said no); an open ask replaces them with "Asked Jordan 2 hours ago" and "Take back the ask". A name the volunteer said agreed gets "Put Jordan in" as the one filled button.
+
 Guides (the team wiki, 2026-11-21), patterns only:
 
 - Notion web (Mobbin): a left tree beside one reading column. Notion iOS: search rows with a small "in <section>" line under the title.
@@ -529,6 +535,18 @@ a badge; "Being checked" stays until `orderChecked` is set.
   to the tile and rings it in sky for a moment (a static ring under reduced motion).
 - **Counted, never who**: opens and taps go to `usage_counts`; `/admin/report` shows them in
   "The usual order" card.
+- **This Sunday's order** (CMS 9, 2026-11-22): when the planner's Word order of worship for
+  that Sunday has come in, its headings replace the template for that service (one section,
+  "This Sunday"), each tile adding what is sung or read, who leads and where (from the blocking
+  chart). The cues are the template's, matched per item (`cuesFor` in `#lib/worship.ts`); an
+  item with no match shows "Nothing new". Two short badges read "From this week's order of
+  worship" and "Received Wednesday 1:13pm" (one long badge ran past its edge at 320px); a service whose order has not come stays the usual order and says
+  so. The blocking chart shows under the tiles as a table (columns with nothing in them hidden),
+  each row a small card below 640px. Never invent an item.
+- **Worship documents card** (`WorshipDocs.svelte`, on `/my/this-sunday` beside "The day"):
+  one row per file, 56px tall, icon, plain name ("Order of worship", "Blocking chart") and what
+  happens ("PDF, opens here", "Word file"). None yet: one calm line, "Usually here by Wednesday
+  evening". Never a warning colour for "not yet".
 
 ## Checklist (booth piece E)
 

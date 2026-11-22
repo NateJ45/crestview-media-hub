@@ -1,10 +1,13 @@
 import { env } from 'cloudflare:workers';
 import { fail, redirect } from '@sveltejs/kit';
 import { can } from '#lib/server/access.js';
-import { overviewData } from '#lib/server/admin-data.js';
+import { runEdit } from '#lib/server/admin-actions.js';
+import { askableFor, overviewData } from '#lib/server/admin-data.js';
 import { ENQUIRY_JOB_WORDS, listEnquiries, setEnquiryStatus } from '#lib/server/enquiries.js';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
+import { askToCover, withdrawRequest } from '#lib/server/requests.js';
+import { requestPull } from '#lib/server/sync.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
@@ -29,8 +32,10 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// Did the email to the three coordinators go? null = it was never tried.
 		emailed: e.notify
 	}));
-	return { ...overview, enquiries };
+	return { ...overview, enquiries, canEdit: can(locals.roles, 'rota.edit') };
 };
+
+const field = (f: FormData, k: string) => String(f.get(k) ?? '');
 
 export const actions: Actions = {
 	// Layout loads do not guard form actions, so check the role here too.
@@ -41,5 +46,52 @@ export const actions: Actions = {
 		// Kept, not deleted: it only leaves the "to answer" list.
 		const ok = await setEnquiryStatus(env.DB, id, 'contacted', rota);
 		return ok ? { ok: true } : fail(404, { message: 'That enquiry is not there any more.' });
+	},
+	// "Ask Jordan": an in-app request on Jordan's My Sundays. Nobody is emailed.
+	ask: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'rota.edit', url);
+		const f = await request.formData();
+		const today = todayIso();
+		const serviceId = field(f, 'id');
+		const slot = field(f, 'slot');
+		const r = await askToCover(
+			env.DB,
+			rota,
+			{
+				serviceId,
+				slot,
+				asked: field(f, 'person'),
+				candidates: await askableFor(env.DB, today, serviceId, slot)
+			},
+			today
+		);
+		const key = `${serviceId}:${slot}`;
+		return r.ok ? { key, message: r.message } : fail(409, { key, message: r.message });
+	},
+	withdraw: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'rota.edit', url);
+		const f = await request.formData();
+		const r = await withdrawRequest(env.DB, rota, field(f, 'request'));
+		const key = field(f, 'key');
+		return r.ok ? { key, message: r.message } : fail(409, { key, message: r.message });
+	},
+	// The volunteer said someone already agreed: put them in straight away (setSlot with
+	// expected '', so a slot filled meanwhile is refused, never overwritten).
+	fillNow: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'rota.edit', url);
+		const f = await request.formData();
+		const form = new FormData();
+		form.set('id', field(f, 'id'));
+		form.set('slot', field(f, 'slot'));
+		form.set('value', field(f, 'person'));
+		form.set('expected', '');
+		const r = await runEdit('slot', form, rota, {
+			env,
+			db: env.DB,
+			refresh: () => requestPull(env, true, rota)
+		});
+		const key = `${field(f, 'id')}:${field(f, 'slot')}`;
+		if (!r.ok) return fail(r.status, { key, message: r.message });
+		return { key, message: `${field(f, 'person')} is on the rota for it now.` };
 	}
 };

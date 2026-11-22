@@ -23,6 +23,7 @@
 	import { PROBLEM_FORM_URL, longDate, shortDate, withAmPm } from '#lib/team.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 	import CantMakeItSheet from './CantMakeItSheet.svelte';
+	import CoverAsks from './CoverAsks.svelte';
 	import DateTile from './DateTile.svelte';
 	import StepMark from './StepMark.svelte';
 	import SundayMorning from './SundayMorning.svelte';
@@ -93,7 +94,9 @@
 
 	const steps = $derived(next ? readySteps(next, s.ready, calDone, next.confirmed) : []);
 	// A refused confirm (the row changed under them) says why, under the button.
-	const confirmProblem = $derived(form && !form.confirmed && form.message ? form.message : '');
+	const confirmProblem = $derived(
+		form && !('request' in form) && !form.confirmed && form.message ? form.message : ''
+	);
 	let saying = $state(false);
 	function sayIt() {
 		saying = true;
@@ -151,6 +154,12 @@
 	<PageHeader title="{hello}, {data.rota}" {lede} />
 
 	<div class="dash">
+		<CoverAsks
+			requests={data.requests}
+			result={form && 'request' in form
+				? (form as { request?: string; filled?: boolean; message?: string })
+				: null}
+		/>
 		{#if next && morning}
 			<SundayMorning
 				{next}
@@ -483,7 +492,7 @@
 	</div>
 </div>
 
-<CantMakeItSheet bind:card={sheetFor} coordinators={s.coordinators} />
+<CantMakeItSheet bind:card={sheetFor} coordinators={s.coordinators} cover={data.cover} />
 
 <style>
 	.guides-line {

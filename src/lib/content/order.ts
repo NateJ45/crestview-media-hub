@@ -26,6 +26,12 @@ export interface OrderItem {
 	title: string;
 	kind: ItemKind;
 	cues: Cues;
+	/** This week's order only (#lib/worship.ts): what is sung or read, notes under the heading. */
+	detail?: string;
+	/** This week's order only: who leads it, as the order of worship says. */
+	who?: string;
+	/** This week's order only: where, from the blocking chart. */
+	where?: string;
 }
 
 export interface OrderSection {

@@ -23,7 +23,15 @@ import {
 } from './db.js';
 import { fillCandidates, type FillSlot } from './admin-fill.js';
 import { progressFor } from './training-paths.js';
-import { selfTicked, isStepKind } from '#lib/training-paths.js';
+import {
+	declinesFor,
+	expireRequests,
+	gapInfo,
+	requestsFor,
+	sundayStepCounts,
+	type Decline,
+	type SlotRequest
+} from './requests.js';
 import {
 	confirmationsFor,
 	dayConfirmation,
@@ -41,13 +49,42 @@ export function onRota(people: Person[]): string[] {
 	return people.filter((p) => p.status === 'On rota').map((p) => p.rota);
 }
 
+/** An open slot on the overview: who could fill it, and how asking for cover is going. */
+export interface GapSlot extends FillSlot {
+	/** Who gave it up in the hub ("Pat can't make it"), with who they say agreed. */
+	decline: Decline | null;
+	/** The ask now open, or the last one that closed without a yes. */
+	request: SlotRequest | null;
+	/** People who said no or did not answer for this slot. */
+	declined: string[];
+}
+
 export interface WeekGroup {
 	date: string;
 	/** The open slots that Sunday, each with the people who could fill it. */
-	slots: FillSlot[];
+	slots: GapSlot[];
 }
 
-function byDate(slots: FillSlot[]): WeekGroup[] {
+/** Everyone who could fill one open slot now (uncut), to check a coordinator's ask. */
+export async function askableFor(
+	db: D1Database,
+	today: string,
+	serviceId: string,
+	slot: string
+): Promise<string[]> {
+	const [services, people, training, progress] = await Promise.all([
+		servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)),
+		listPeople(db),
+		listTraining(db),
+		progressFor(db)
+	]);
+	const all = fillCandidates(services, people, training, 99, sundayStepCounts(progress));
+	return (
+		all.find((s) => s.id === serviceId && s.slot === slot)?.candidates.map((c) => c.name) ?? []
+	);
+}
+
+function byDate(slots: GapSlot[]): WeekGroup[] {
 	const out: WeekGroup[] = [];
 	for (const s of slots) {
 		const last = out.at(-1);
@@ -189,7 +226,7 @@ export interface ConfirmCard extends DayConfirmation {
 	total: number;
 }
 
-export async function overviewData(db: D1Database, today: string) {
+export async function overviewData(db: D1Database, today: string, now = new Date().toISOString()) {
 	const [services, people, training, signIns, meta, changes, progress] = await Promise.all([
 		servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)),
 		listPeople(db),
@@ -199,22 +236,35 @@ export async function overviewData(db: D1Database, today: string) {
 		listLog(db, 'changes', 6),
 		progressFor(db)
 	]);
-	// Sunday steps signed off per person and job: who is furthest along goes first.
-	const sundaySteps = new Map<string, number>();
-	for (const p of progress) {
-		if (!isStepKind(p.kind) || selfTicked(p.kind)) continue;
-		const key = `${p.person}:${p.job}`;
-		sundaySteps.set(key, (sundaySteps.get(key) ?? 0) + 1);
-	}
-	const open = fillCandidates(services, people, training, 4, sundaySteps);
+	const sundaySteps = sundayStepCounts(progress);
+	// Everyone who could fill each gap (uncut, so an ask can be checked), then the best few.
+	const allOpen = fillCandidates(services, people, training, 99, sundaySteps);
 	const day = services.filter((s) => s.date === services[0]?.date);
-	const [confs, swaps] = await Promise.all([
+	const ids = services.map((s) => s.id);
+	const [confs, swaps, declines, requests] = await Promise.all([
 		confirmationsFor(
 			db,
 			day.map((s) => s.id)
 		),
-		swapEntries(db)
+		swapEntries(db),
+		declinesFor(db, ids),
+		(async () => {
+			await expireRequests(db, now);
+			return requestsFor(db, ids);
+		})()
 	]);
+	const info = gapInfo(declines, requests);
+	const open: GapSlot[] = allOpen.map((s) => {
+		const g = info.get(`${s.id}:${s.slot}`);
+		const latest = g?.latest ?? null;
+		return {
+			...s,
+			candidates: s.candidates.slice(0, 4),
+			decline: g?.decline ?? null,
+			request: latest && latest.status !== 'yes' ? latest : null,
+			declined: g?.declined ?? []
+		};
+	});
 	const dc = dayConfirmation(day, confs, swaps);
 	const confirmCard: ConfirmCard = {
 		date: services[0]?.date ?? null,
