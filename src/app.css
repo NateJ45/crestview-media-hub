@@ -135,6 +135,15 @@
 	--svcT: #032868;
 	--svcTbg: #e6ecf6;
 
+	/* Order of service label bars (the usual order, /my/this-sunday/order): what kind of
+	   item a tile is, like a ProPresenter group colour. Kept apart from the job and status
+	   hues and always written as a word on the bar (--kink on each is 6:1 or better). */
+	--k-song: #032868;
+	--k-read: #6d5210;
+	--k-word: #3f3935;
+	--k-talk: #4d5d78;
+	--kink: #ffffff;
+
 	/* Older names, mapped onto the tokens above */
 	--band: var(--chrome);
 	--bar: #ffffff;
@@ -214,6 +223,11 @@
 		--svcCbg: rgba(159, 211, 247, 0.12);
 		--svcT: #f4f6fa;
 		--svcTbg: rgba(255, 255, 255, 0.07);
+		--k-song: #7fa6f0;
+		--k-read: #d9b65a;
+		--k-word: #c9d0da;
+		--k-talk: #9aa9c4;
+		--kink: #04102a;
 
 		--bar: #031230;
 		--avatar: #0f2650;

@@ -2,7 +2,9 @@
 // enquiries and swaps per month (those two are real history in their own tables, so they need
 // no back-filling). Counts only.
 import { shiftDay } from '#lib/report.js';
+import type { UsageDay } from '#lib/order-use.js';
 import { computeStats, listDailyStats, type DailyStats } from './stats.js';
+import { listUsage } from './usage.js';
 
 export interface MonthCount {
 	/** yyyy-MM */
@@ -19,6 +21,8 @@ export interface ReportData {
 	rows: DailyStats[];
 	/** The last 12 months, oldest first (months before the hub existed are simply 0). */
 	months: MonthCount[];
+	/** Feature use counters (the usual order), oldest first. Counts only. */
+	usage: UsageDay[];
 }
 
 /** yyyy-MM for the n months ending at today's month, oldest first. */
@@ -68,15 +72,17 @@ async function monthCounts(db: D1Database, today: string): Promise<MonthCount[]>
 }
 
 export async function reportData(db: D1Database, today: string): Promise<ReportData> {
-	const [current, stored, months] = await Promise.all([
+	const [current, stored, months, usage] = await Promise.all([
 		computeStats(db, today),
 		listDailyStats(db, shiftDay(today, -366)),
-		monthCounts(db, today)
+		monthCounts(db, today),
+		listUsage(db, shiftDay(today, -366))
 	]);
 	return {
 		today,
 		current,
 		rows: [...stored.filter((r) => r.day !== today), current],
-		months
+		months,
+		usage
 	};
 }

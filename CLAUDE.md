@@ -84,7 +84,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Contract: `docs/sheet-contract.md` (copy in `AV Rota/SHEET-CONTRACT.md`;
   change both and bump `contract`). README "Rota sync" has the flow.
 - D1 is a mirror: each sync replaces it from the Sheet. Only `checklist_ticks`, `confirmations`,
-  `audit`, `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the
+  `audit`, `usage_counts` (feature use counters, one number per day and key, never who; `usage.ts`), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the
   5-minute pull via `stats.ts`; never put a name in it), `enquiries` (the "Try a Sunday" form,
   `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`) and the
   `wiki_*` tables (Guides, below) are app-owned. Rota data reaches D1 only via `upsertSnapshot`;

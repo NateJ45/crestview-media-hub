@@ -42,6 +42,13 @@
 			lede={t.date ? undefined : 'The rota has nothing in the next few weeks.'}
 			back={{ href: '/my', label: 'My Sundays' }}
 		>
+			{#snippet actions()}
+				{#if t.date}
+					<Button variant="secondary" href="/my/this-sunday/order" icon="list">
+						The usual order
+					</Button>
+				{/if}
+			{/snippet}
 			{#snippet meta()}
 				{#if t.date}
 					<Badge>{longDate(t.date)}</Badge>
