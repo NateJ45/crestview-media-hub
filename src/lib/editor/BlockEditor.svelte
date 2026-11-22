@@ -90,6 +90,8 @@
 		previewTitle?: string;
 		previewSummary?: string;
 	} = $props();
+	/** Element ids are per editor, so several can sit on one form (the page editor). */
+	const uid = $props.id();
 
 	let ta = $state<HTMLTextAreaElement>();
 	let doc = $state(parseWiki(untrack(() => value)));
@@ -548,43 +550,45 @@
 				</button>
 			{/each}
 
-			<span class="sep wide" aria-hidden="true"></span>
-			<div class="mwrap wide">
-				<button
-					type="button"
-					class="tb"
-					data-opens="boxes"
-					aria-haspopup="menu"
-					aria-expanded={menu === 'boxes'}
-					onmousedown={(e) => e.preventDefault()}
-					onclick={() => toggleMenu('boxes')}
-				>
-					<ToolIcon name="tip" />
-					<span class="tw">Boxes</span>
-					<span class="chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
-				</button>
-				{#if menu === 'boxes'}
-					<div
-						class="menu"
-						role="menu"
-						aria-label="Boxes"
-						data-menu="boxes"
-						tabindex="-1"
-						onkeydown={menuKeys}
+			{#if BOXES.length}
+				<span class="sep wide" aria-hidden="true"></span>
+				<div class="mwrap wide">
+					<button
+						type="button"
+						class="tb"
+						data-opens="boxes"
+						aria-haspopup="menu"
+						aria-expanded={menu === 'boxes'}
+						onmousedown={(e) => e.preventDefault()}
+						onclick={() => toggleMenu('boxes')}
 					>
-						{#each BOXES as t (t.id)}
-							<button
-								type="button"
-								role="menuitem"
-								onmousedown={(e) => e.preventDefault()}
-								onclick={() => pick(t)}
-							>
-								<ToolIcon name={t.icon} /><span>{t.label}</span>
-							</button>
-						{/each}
-					</div>
-				{/if}
-			</div>
+						<ToolIcon name="tip" />
+						<span class="tw">Boxes</span>
+						<span class="chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
+					</button>
+					{#if menu === 'boxes'}
+						<div
+							class="menu"
+							role="menu"
+							aria-label="Boxes"
+							data-menu="boxes"
+							tabindex="-1"
+							onkeydown={menuKeys}
+						>
+							{#each BOXES as t (t.id)}
+								<button
+									type="button"
+									role="menuitem"
+									onmousedown={(e) => e.preventDefault()}
+									onclick={() => pick(t)}
+								>
+									<ToolIcon name={t.icon} /><span>{t.label}</span>
+								</button>
+							{/each}
+						</div>
+					{/if}
+				</div>
+			{/if}
 
 			<div class="mwrap">
 				<button
@@ -699,7 +703,7 @@
 	</div>
 
 	<div class="split" class:rich={isRich}>
-		<div class="pane write" id="ed-write">
+		<div class="pane write" id="{uid}-write">
 			{@render lead?.()}
 			{#if richNote}
 				<p class="mdnote" role="status">
@@ -714,35 +718,37 @@
 					bind:value
 					bind:active
 					items={SLASH}
-					describedby="ed-hint"
+					describedby="{uid}-hint"
 					invalid={!!error}
 					onunsafe={useMarkdown}
 					onlinkkey={() => void openSheet('link')}
 				/>
 			{:else}
-				<label class="visually-hidden" for="ed-body">The guide, written in Markdown</label>
+				<label class="visually-hidden" for="{uid}-body">The guide, written in Markdown</label>
 				<textarea
 					bind:this={ta}
 					bind:value
-					id="ed-body"
+					id="{uid}-body"
 					name="body"
 					class="body"
 					spellcheck="true"
 					placeholder="Start writing. Use the buttons above for steps, tips and pictures."
-					aria-describedby="ed-hint"
+					aria-describedby="{uid}-hint"
 					aria-invalid={error ? 'true' : undefined}
 					onkeydown={onKey}></textarea>
 			{/if}
 			{#if error}<p class="err">{error}</p>{/if}
-			<p class="hint" id="ed-hint">
-				{#if isRich}
+			<p class="hint" id="{uid}-hint">
+				{#if isRich && SLASH.length}
 					Type / on a new line to add a step list, a tip box, a table or a picture.
+				{:else if isRich}
+					Select some words, then press Bold, Italic or Link.
 				{:else}
 					Marks like ## and ** lay the page out. Use the buttons, then check the preview.
 				{/if}
 			</p>
 		</div>
-		<div class="pane prev" id="ed-preview">
+		<div class="pane prev" id="{uid}-preview">
 			<p class="plabel" aria-hidden="true">
 				<Icon name="book" size={18} /> Preview: how the team sees it
 			</p>
@@ -850,7 +856,7 @@
 	</p>
 	<Field
 		label="Web address"
-		id="ed-link-url"
+		id="{uid}-link-url"
 		placeholder="https://"
 		form="ed-none"
 		bind:value={linkUrl}
@@ -868,7 +874,7 @@
 <Sheet bind:open={guideOpen} title="Link to a guide">
 	<Field
 		label="Find a guide"
-		id="ed-guide-filter"
+		id="{uid}-guide-filter"
 		form="ed-none"
 		bind:value={filter}
 		autocomplete="off"
@@ -896,9 +902,9 @@
 
 <Sheet bind:open={pictureOpen} title="Add a picture">
 	<div class="file">
-		<label for="ed-pic-file" class="lbl">Choose a picture</label>
+		<label for="{uid}-pic-file" class="lbl">Choose a picture</label>
 		<input
-			id="ed-pic-file"
+			id="{uid}-pic-file"
 			type="file"
 			accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
 			form="ed-none"
@@ -908,7 +914,7 @@
 	</div>
 	<Field
 		label="Describe the picture"
-		id="ed-pic-alt"
+		id="{uid}-pic-alt"
 		hint="A few words, for people who cannot see it. For example: The sound desk from above."
 		form="ed-none"
 		bind:value={picAlt}
@@ -936,7 +942,7 @@
 <Sheet bind:open={videoOpen} title="Add a video">
 	<Field
 		label="YouTube link"
-		id="ed-video-url"
+		id="{uid}-video-url"
 		hint="The video shows on its own line in the guide. People press Play to watch it."
 		placeholder="https://www.youtube.com/watch?v=..."
 		form="ed-none"

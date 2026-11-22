@@ -6,7 +6,8 @@ import fixture from '../../../fixtures/snapshot.json';
 import type { Action, Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { askableFor, overviewData } from './admin-data';
-import { listPeople, listTraining, servicesInRange, upsertSnapshot } from './db';
+import { getService, listPeople, listTraining, servicesInRange, upsertSnapshot } from './db';
+import { confirmationsFor, isConfirmed } from './confirmations';
 import {
 	answerRequest,
 	askToCover,
@@ -218,6 +219,45 @@ describe('answering', () => {
 		]);
 		expect(f.refreshes()).toBe(1);
 		expect(status(r.request.id).status).toBe('yes');
+	});
+
+	it('a yes also says "I\'ll be there" for that slot, and counts once the copy shows them in it', async () => {
+		const [a] = await askable();
+		const r = await ask('Nathan', a);
+		if (!r.ok) throw new Error(r.message);
+		const f = fakeSheet();
+		await answerRequest(f.deps, a, r.request.id, 'yes', TODAY, hours(2));
+		const [row] = await confirmationsFor(db, [OPEN.id]);
+		expect(row).toMatchObject({ person: a, serviceId: OPEN.id, slots: OPEN.slot, via: 'app' });
+		db.raw.prepare(`UPDATE services SET trad_camera = ? WHERE id = ?`).run(a, OPEN.id);
+		const s = await getService(db, OPEN.id);
+		expect(isConfirmed(s!, a, row)).toBe(true);
+	});
+
+	it('a no, a refusal or a busy Sheet records no "I\'ll be there"', async () => {
+		const [a, b] = await askable();
+		const r = await ask('Nathan', a);
+		if (!r.ok) throw new Error(r.message);
+		await answerRequest(
+			fakeSheet({ ok: false, reason: 'locked' }).deps,
+			a,
+			r.request.id,
+			'yes',
+			TODAY,
+			hours(1)
+		);
+		await answerRequest(fakeSheet().deps, a, r.request.id, 'no', TODAY, hours(1));
+		const r2 = await ask('Nathan', b, hours(2));
+		if (!r2.ok) throw new Error(r2.message);
+		await answerRequest(
+			fakeSheet({ ok: false, reason: 'forbidden' }).deps,
+			b,
+			r2.request.id,
+			'yes',
+			TODAY,
+			hours(3)
+		);
+		expect(await confirmationsFor(db, [OPEN.id])).toEqual([]);
 	});
 
 	it('only the person asked can answer', async () => {

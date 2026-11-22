@@ -85,8 +85,15 @@
 						</thead>
 						<tbody>
 							{#each list as t (t.name)}
+								{@const rota = data.profiles[t.name]}
 								<tr>
-									<th scope="row" class="pin name">{t.name}</th>
+									<th scope="row" class="pin name">
+										{#if rota}
+											<a class="who" href={`/admin/people/${encodeURIComponent(rota)}`}>{t.name}</a>
+										{:else}
+											{t.name}
+										{/if}
+									</th>
 									{#each TRAINING_JOBS as j (j)}
 										{@const key = cellKey.training(t.name, j)}
 										<td>
@@ -150,6 +157,19 @@
 		white-space: nowrap;
 		font-weight: 700;
 		vertical-align: middle;
+	}
+	.who {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: inherit;
+		text-decoration: underline;
+		text-decoration-color: var(--ln);
+		text-underline-offset: 4px;
+		transition: text-decoration-color var(--dur-1) var(--ease-out);
+	}
+	.who:hover {
+		text-decoration-color: currentColor;
 	}
 	.note {
 		color: var(--ink2);
