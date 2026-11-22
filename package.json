@@ -48,6 +48,17 @@
 		"better-auth": "^1.7.27",
 		"better-call": "^1.4.6",
 		"marked": "^18.2.1",
-		"nanostores": "^1.5.5"
+		"nanostores": "^1.5.5",
+		"prosemirror-commands": "^1.7.2",
+		"prosemirror-dropcursor": "^1.8.4",
+		"prosemirror-gapcursor": "^1.4.1",
+		"prosemirror-history": "^1.5.2",
+		"prosemirror-inputrules": "^1.7.0",
+		"prosemirror-keymap": "^1.2.3",
+		"prosemirror-model": "^1.25.13",
+		"prosemirror-schema-list": "^1.6.1",
+		"prosemirror-state": "^1.4.4",
+		"prosemirror-tables": "^1.8.5",
+		"prosemirror-view": "^1.43.0"
 	}
 }
