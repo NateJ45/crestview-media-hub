@@ -1,0 +1,102 @@
+<script lang="ts">
+	// A short worded choice, two to four options, one picked at a time (radio semantics:
+	// arrow keys move, Tab leaves). For view switches and filters ("Upcoming | Past").
+	// Labels are words; wraps onto two rows rather than shrinking below 44px targets.
+	type Option = { value: string; label: string };
+
+	let {
+		options,
+		value = $bindable(''),
+		name,
+		legend,
+		onchange
+	}: {
+		options: Option[];
+		value?: string;
+		/** Radio group name; unique per page. */
+		name: string;
+		/** Spoken name of the group, not shown. */
+		legend: string;
+		onchange?: (value: string) => void;
+	} = $props();
+</script>
+
+<fieldset class="seg">
+	<legend class="visually-hidden">{legend}</legend>
+	{#each options as o (o.value)}
+		<label class="opt">
+			<input
+				type="radio"
+				{name}
+				value={o.value}
+				checked={value === o.value}
+				onchange={() => {
+					value = o.value;
+					onchange?.(o.value);
+				}}
+			/>
+			<span>{o.label}</span>
+		</label>
+	{/each}
+</fieldset>
+
+<style>
+	.seg {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 2px;
+		margin: 0;
+		padding: 3px;
+		border: 0;
+		min-width: 0;
+		border-radius: calc(var(--r-sm) + 3px);
+		background: var(--sf2);
+		box-shadow: inset 0 0 0 1px var(--ln);
+	}
+	.opt {
+		position: relative;
+		display: inline-flex;
+		min-width: 0;
+	}
+	.opt input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+	.opt span {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 44px;
+		padding: 0 var(--s-4);
+		border-radius: var(--r-sm);
+		font-size: var(--t-base);
+		font-weight: 600;
+		color: var(--ink2);
+		text-align: center;
+		transition:
+			background-color var(--dur-1) var(--press),
+			color var(--dur-1) var(--press);
+	}
+	@media (hover: hover) {
+		.opt:hover input:not(:checked) + span {
+			background: color-mix(in srgb, var(--sf) 60%, transparent);
+		}
+	}
+	.opt input:checked + span {
+		background: var(--sf);
+		color: var(--ink);
+		font-weight: 700;
+		box-shadow:
+			0 0 0 1px var(--ln2),
+			0 1px 2px rgba(0, 0, 0, 0.12);
+	}
+	.opt input:focus-visible + span {
+		outline: 3px solid var(--acc);
+		outline-offset: 1px;
+	}
+</style>

@@ -13,6 +13,7 @@ npm run lint
 npm run check
 npm test
 npm run build
+npm run ui:budget
 ```
 
 Sidecar: `npm run check:realtime` and `npm run types:check:realtime`.

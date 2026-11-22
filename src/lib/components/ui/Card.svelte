@@ -160,14 +160,14 @@
 		flex: 1 1 auto;
 		min-width: 0;
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: 650;
 		line-height: 1.3;
 		color: var(--ink);
 	}
 	.ch-fig {
 		font-size: var(--t-base);
 		font-weight: 500;
-		color: var(--ink2);
+		color: var(--ink3);
 		font-variant-numeric: tabular-nums;
 	}
 	.fig-ok {
@@ -194,7 +194,7 @@
 		min-height: var(--tap);
 		margin-right: calc(-1 * var(--s-2));
 		padding: 0 var(--s-2) 0 var(--s-3);
-		border-radius: var(--r-pill);
+		border-radius: var(--r-sm);
 		font-size: var(--t-sm);
 		font-weight: 700;
 		white-space: nowrap;

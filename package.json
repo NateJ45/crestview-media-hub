@@ -25,7 +25,8 @@
 		"types:check:realtime": "wrangler types --check --config workers/realtime/wrangler.jsonc workers/realtime/worker-configuration.d.ts",
 		"deploy:realtime": "wrangler deploy --config workers/realtime/wrangler.jsonc",
 		"db:migrate": "wrangler d1 migrations apply crestview-media-hub --remote",
-		"dev:session": "node scripts/dev-session.mjs"
+		"dev:session": "node scripts/dev-session.mjs",
+		"ui:budget": "node scripts/ui-budget.mjs"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-cloudflare": "^8.0.2",

@@ -99,68 +99,68 @@ their skills ([Red Cross: Gen Z volunteer blueprint](https://www.redcross.org/re
 
 ### Colour
 
-| Token                   | Light                     | Dark                      | Use                                          |
-| ----------------------- | ------------------------- | ------------------------- | -------------------------------------------- |
-| `--chrome`              | #032868                   | #000816                   | Sidebar, phone header, frame around the page |
-| `--bg`                  | #f7f6f3                   | #020e26                   | Page panel                                   |
-| `--sf`                  | #ffffff                   | #071a3a                   | Cards                                        |
-| `--sf2`                 | #f2f0ec                   | #0b2147                   | Inset areas, table heads, quiet fills        |
-| `--ln` / `--ln2`        | #e5e1da / #d6d0c7         | #15305c / #24427a         | Hairlines / input borders                    |
-| `--ink`                 | #1d1a18                   | #f4f6fa                   | Main text (16:1)                             |
-| `--ink2`                | #3f3935                   | #d2dceb                   | Secondary text                               |
-| `--ink3`                | #57514c                   | #a9bad3                   | Lightest text allowed (7.2:1 on `--bg`)      |
-| `--acc` / `--accbg`     | #032868 / #e7edf7         | #8ccbf5 / sky 14%         | Links, primary button, focus ring            |
-| `--sky` / `--skybg`     | #2c7cc4 / #e3f0fb         | #8ccbf5                   | Progress, active marker, "next up"           |
-| `--ok` `--warn` `--bad` | #1a6b3c, #8a5200, #b3261e | #86dda8, #f6cd7e, #ff8a80 | State, each with a `bg` pair                 |
-| `--live` / `--liveink`  | #c4281c / #ffffff         | #d93526 / #ffffff         | Status lamp "Live" (5.7:1, dark 4.7:1)       |
-| `--next` / `--nextink`  | #1a7340 / #ffffff         | #3ddc84 / #062412         | Status lamp "Next" (5.9:1, dark 9.3:1)       |
+| Token                   | Light                     | Dark                      | Use                                                       |
+| ----------------------- | ------------------------- | ------------------------- | --------------------------------------------------------- |
+| `--chrome`              | #032868                   | #00040a                   | Sidebar, phone header, frame around the page              |
+| `--bg`                  | #f7f6f3                   | #091729                   | Page panel                                                |
+| `--sf`                  | #ffffff                   | #122648                   | Cards                                                     |
+| `--sf2`                 | #f2f0ec                   | #1c3562                   | Inset areas, table heads, quiet fills                     |
+| `--ln` / `--ln2`        | #e5e1da / #d6d0c7         | #2f4d86 / #4a68a8         | Hairlines / input borders                                 |
+| `--ink`                 | #1d1a18                   | #f4f6fa                   | Main text (16:1)                                          |
+| `--ink2`                | #3f3935                   | #d2dceb                   | Secondary text                                            |
+| `--ink3`                | #57514c                   | #a9bad3                   | Lightest text allowed (7.2:1 light, 9.1:1 dark on `--bg`) |
+| `--acc` / `--accbg`     | #032868 / #e7edf7         | #8ccbf5 / sky 14%         | Links, primary button, focus ring                         |
+| `--sky` / `--skybg`     | #2c7cc4 / #e3f0fb         | #8ccbf5                   | Progress, active marker, "next up"                        |
+| `--ok` `--warn` `--bad` | #1a6b3c, #8a5200, #b3261e | #86dda8, #f6cd7e, #ff8a80 | State, each with a `bg` pair                              |
+| `--live` / `--liveink`  | #c4281c / #ffffff         | #d93526 / #ffffff         | Status lamp "Live" (5.7:1, dark 4.7:1)                    |
+| `--next` / `--nextink`  | #1a7340 / #ffffff         | #3ddc84 / #062412         | Status lamp "Next" (5.9:1, dark 9.3:1)                    |
 
-Job colours keep to the cool side so red, amber and green mean status and nothing else
-(changed 2026-11-21, the booth mockups): Sound teal `--sound` (#0a6478, dark #62d6d9),
-ProPresenter blue `--pp`, Camera violet `--cam` (both unchanged), Stream plum `--stream`
-(#8c2f79, dark #f29ad6). Each has `--{job}` (text), `--{job}bg` (tint) and `--{job}solid`
-(dots, bars, stripes; dark has its own brighter solids so fills keep 3:1 on the dark card).
-Services: Contemporary `--svcC`, Traditional `--svcT`, each with a `bg`. Every job text on
-its tint, the card and the page is 5.8:1 or better in light and 6.3:1 or better in dark.
-Plum and violet sit close for some colour-blind readers: the job name always goes with them.
+Job colours keep to the cool side so red, amber and green mean status and nothing else: Sound
+teal `--sound`, ProPresenter blue `--pp`, Camera violet `--cam`, Stream plum `--stream`. Each has
+`--{job}` (text), `--{job}bg` (tint) and `--{job}solid` (dots, bars, stripes; brighter in dark so
+fills keep 3:1 on the card). Services: Contemporary `--svcC`, Traditional `--svcT`, each with a
+`bg`. Every job text on its tint, the card and the page is 5.8:1 or better in light and 6.4:1 or
+better in dark (tints are 8% there). Plum and violet sit close for some colour-blind readers: the
+job name always goes with them. In tables and schedules a job is `JobCell` (solid stripe plus name).
 
-Status lamps own red and green, the booth's tally language: red **Live**, green **Next**,
-grey **Off air**. A lamp is a square-cornered solid chip with a shape (dot, arrow, ring)
-and the word; a job is a round tinted pill with the job name. They differ in black and white.
-
-Older names (`--band`, `--btn`, `--card`, `--team`, `--shadow`...) still work and map onto
-these. New code uses the names above.
+Status lamps own red and green, the booth's tally language: red **Live**, green **Next**, grey
+**Off air**: a square-cornered solid chip with a shape and the word. A job is a round tinted pill
+with its name. They differ in black and white. Older names (`--band`, `--btn`, `--card`,
+`--team`, `--shadow`...) still map onto these; new code uses the names above.
 
 ### Type
 
-Figtree for everything you read and press. Newsreader (600) for page titles and story
-headlines only, which gives warmth without slowing reading.
+Figtree (variable, 400 to 700) for everything you read and press, including page titles in
+/my, /admin, /wiki (700). Newsreader (600) for public page titles and story headlines only.
 
 | Token         | Size       | Use                                            |
 | ------------- | ---------- | ---------------------------------------------- |
 | `--t-display` | 38 to 56px | Public story hero only                         |
-| `--t-2xl`     | 32 to 40px | Page title (`PageHeader`, serif)               |
+| `--t-2xl`     | 32 to 40px | Page title (`PageHeader`)                      |
 | `--t-xl`      | 30px       | Big numbers in hero cards                      |
 | `--t-lg`      | 24px       | Section titles (`SectionHeader`)               |
 | `--t-md`      | 20px       | Card titles, ledes, inputs                     |
 | `--t-base`    | 18px       | Body. The floor for anything people read       |
 | `--t-sm`      | 16px       | Meta only: labels on tiles, badges, timestamps |
 
-Line height 1.5 for body, 1.15 to 1.3 for headings. Tabular numerals everywhere.
+Hierarchy is weight and colour, one clear step each: page title 700 `--ink` at `--t-2xl`; card
+and form-group titles 650 at `--t-md`; labels 650; body 400 `--ink` at `--t-base`; meta (dates,
+counts, status lines, hints) 400 to 500 `--ink3` at `--t-sm`. Line height 1.5 body, 1.15 to 1.3
+headings. Tabular numerals everywhere.
 
 ### Spacing, radius, elevation
 
-- Spacing on a 4px base: `--s-1` 4 ... `--s-16` 64. Card padding 20px on phones, 24px from
-  1024px (a headed card's body is 20px everywhere).
-- `--gutter` (16 to 24px, `clamp(16px, 1.25vw, 24px)`) is the one gap: around the page
-  inside the panel, between cards, between grid rows. There is no page max width (the old
-  `--page-max` 118rem cap and its centring are gone, 2026-11-21).
-- Radius: `--r-sm` 10 (small controls), `--r-md` 14 (inputs, nav items), `--r-lg` 20 (cards,
-  the page panel), `--r-xl` 28 (hero media), `--r-pill` (buttons, badges).
+- Spacing on a 4px base: `--s-1` 4 ... `--s-16` 64. Card padding 20px on phones, 24px from 1024px
+  (a headed card's body is 20px everywhere). `--gutter` (`clamp(16px, 1.25vw, 24px)`) is the one gap
+  around the page inside the panel, between cards and grid rows. No page max width.
+- Radius: `--r-sm` 10 (inputs, small controls; `--r-md` is the same, kept for old pages), `--r-btn`
+  12 (buttons), `--r-lg` 14 (cards), `--r-panel` 16 (the page panel), `--r-xl` 28 (hero media),
+  `--r-pill` (badges and chips only).
+- Dark mode steps: chrome, page, card and inset are four plainly different navies (adjacent
+  steps 1.14, 1.20, 1.24:1) and the hairline is 1.8:1 on the card. Never put `--sf` on `--sf`.
 - Elevation: `--e-1` hairline ring plus a 2px shadow (cards), `--e-2` lifted (hover on link
   cards), `--e-3` overlays and sheets. Dark mode uses rings only.
-- Targets: `--tap` 44px, `--btn-h` 52px, `--btn-h-lg` 56px.
-- Motion tokens: see "Motion" below.
+- Targets: `--tap` 44px, `--btn-h` 52px, `--btn-h-lg` 56px. Motion tokens: see "Motion".
 
 ## Frame
 
@@ -288,71 +288,69 @@ width over `--dur-3`.
 
 Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.js';`
 
-| Component       | Props                                                                                                                                                                                    | Use it for                                                                                                                                                                                                                                                                                                               |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PageHeader`    | `title`, `lede?`, `back?: {href,label}`, `meta?` snippet, `actions?` snippet                                                                                                             | The top of every page. Serif h1, one per page. Put badges or the date in `meta`, the page's main button in `actions`.                                                                                                                                                                                                    |
-| `SectionHeader` | `title`, `level? 2\|3`, `count?`, `lede?`, `link?: {href,label}`, `action?` snippet, `id?`                                                                                               | Above a group of cards, or as a card's own head (`level={3}`).                                                                                                                                                                                                                                                           |
-| `Card`          | `as?`, `href?`, `pad? md\|lg\|flush`, `tone? default\|tint\|sky\|warn`, `job?`, `label?`, `title?`, `level?`, `titleId?`, `figure?`, `figureTone?`, `link?`, `action?` snippet, `class?` | Every surface. `href` makes the whole card one link. `job` adds that job's colour edge (still name the job). `flush` for lists and tables inside. With `title` it is a dashboard card: see "Dashboard grid and card header". `class` takes grid spans (`"s-8 m-12"`).                                                    |
-| `KpiStrip`      | `items: {label, value, hint?, tone?, href?}[]`, `label`, `class?`                                                                                                                        | A dashboard's headline numbers as one band: one card split by hairlines, the value big over its label. One figure per row under 480px, two across to 900px, then one row. See "KPI strip".                                                                                                                               |
-| `StatTile`      | `label`, `value`, `hint?`, `tone?`, `href?`                                                                                                                                              | A single number on its own; for a row of them use `KpiStrip`.                                                                                                                                                                                                                                                            |
-| `Button`        | `variant? primary\|secondary\|quiet\|danger`, `size? md\|lg`, `full?`, `href?`, `icon?`, `iconEnd?`, plus button attributes                                                              | Every button and button-styled link. One `primary` per view. External `href` opens a new tab.                                                                                                                                                                                                                            |
-| `Field`         | `label`, `id`, `hint?`, `error?`, `bind:value`, input attributes, or a `children(attrs)` snippet for your own control                                                                    | Every form input. Label above, hint under it, error under the control, all wired with `aria-describedby`. Use `class="input"` on custom controls.                                                                                                                                                                        |
-| `Badge`         | `tone?` (neutral, info, ok, warn, bad, sound, pp, stream, cam, svcC, svcT), `dot?`                                                                                                       | Status and job/service labels. Always words inside.                                                                                                                                                                                                                                                                      |
-| `StatusLamp`    | `state: live\|next\|off`, `label?`                                                                                                                                                       | Live, Next or Off air for a service, on Watch and the My Sundays countdown. The state comes only from `serviceStatus()` in `src/lib/service-status.ts` (see "Live and next"). The live dot pulses unless reduced motion is on.                                                                                           |
-| `StatusMark`    | `tone? ok\|neutral\|bad`, children (the words)                                                                                                                                           | A short status with a small icon inside a table cell or list row: "Confirmed" (ok), "Not yet" (neutral, never red or warning: a blank answer is not a no), "Sam can't make it" (bad). The words carry the meaning.                                                                                                       |
-| `EmptyState`    | `title`, `icon?`, body as children, `action?` snippet                                                                                                                                    | Nothing yet: a plain sentence and at most one action.                                                                                                                                                                                                                                                                    |
-| `Table`         | `caption`, `captionHidden?`, `stack?`                                                                                                                                                    | Data tables. With `stack`, rows become cards under 640px; give each `td` a `data-label`. Otherwise it scrolls inside its own box.                                                                                                                                                                                        |
-| `ProgressBar`   | `value`, `max`, `label`, `unit?`, `tone?` (a job), `status?`, `statusTone?`                                                                                                              | Checklists, training, slots filled, coverage by job. Shows "3 of 8 done" in words; `tone` fills it with the job colour (the label names the job); `status` adds a word chip on the right ("Full", "1 open", "Most needed").                                                                                              |
-| `SegMeter`      | `value`, `max`, `label`, `unit?`, `tone?` (a job), `hideLabel?`                                                                                                                          | Steps of a checklist (booth piece E): one segment per step, lit in ONE colour (the job, or sky), never a desk meter's green, amber and red; "2 of 4 done" beside it. Segments light from the left, 25ms apart (nothing moves under reduced motion). Over 24 steps it draws a plain bar. Maths in `src/lib/seg-meter.ts`. |
-| `BarChart`      | `data: {label, sub?, value, over?, text?, long?}[]`, `caption`, `unit?`, `overUnit?`, `max?`, `height?`, `color?`, `overColor?`, `solid?`, `current?`                                    | One count per item over time (jobs filled per Sunday), with an optional second amount stacked on top, hatched (`over`: still open). Values written on every bar; nothing is drawn at zero. See "Charts".                                                                                                                 |
-| `AreaChart`     | `data`, `caption`, `max?` (100), `format?` (percent), `height?`, `color?`, `current?`                                                                                                    | One share over time. Not on a page that already has a bar chart of the same weeks.                                                                                                                                                                                                                                       |
-| `Meter`         | `value`, `max`, `label`, `unit?`, `size?`, `color?`                                                                                                                                      | A ring for one "x of y" (steps ready). The words sit in the middle.                                                                                                                                                                                                                                                      |
-| `Sheet`         | `bind:open`, `title`, children, `footer?` snippet                                                                                                                                        | Short tasks in a bottom sheet (phones) or a dialog (wide). `side="right"`: a full-height drawer from the right from 1024px (Page details, the editor's help). See Motion.                                                                                                                                                |
-| `ListRow`       | `title`, `meta?`, `href?`, `current?`, `leading?` snippet, `trailing?` snippet, `status?` snippet (a `Badge` under the detail)                                                           | Rows inside `<ul class="ui-list">` (often in a `flush` Card). `href` gives one link per row with a chevron; `trailing` for badges or a button when there is no `href`.                                                                                                                                                   |
+| Component           | Props                                                                                                                                                                                                  | Use it for                                                                                                                                                                                                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PageHeader`        | `title`, `lede?`, `breadcrumb?`, `back?`, `status?`, `meta?`, `actions?`, `tabs?`, `serif?`                                                                                                            | The top of every page, one h1. One `status` line, at most one primary button in `actions` (extras in a `Menu`), view tabs or a `Segmented` in `tabs`. Sans in signed-in areas, serif on public pages.                                                                                                                    |
+| `SectionHeader`     | `title`, `level? 2\|3`, `count?`, `lede?`, `link?: {href,label}`, `action?` snippet, `id?`                                                                                                             | Above a group of cards, or as a card's own head (`level={3}`).                                                                                                                                                                                                                                                           |
+| `Card`              | `as?`, `href?`, `pad? md\|lg\|flush`, `tone? default\|tint\|sky\|warn`, `job?`, `label?`, `title?`, `level?`, `titleId?`, `figure?`, `figureTone?`, `link?`, `action?` snippet, `class?`               | Every surface. `href` makes the whole card one link. `job` adds that job's colour edge (still name the job). `flush` for lists and tables inside. With `title` it is a dashboard card: see "Dashboard grid and card header". `class` takes grid spans (`"s-8 m-12"`).                                                    |
+| `KpiStrip`          | `items: {label, value, hint?, tone?, href?}[]`, `label`, `class?`                                                                                                                                      | A dashboard's headline numbers as one band: one card split by hairlines, the value big over its label. One figure per row under 480px, two across to 900px, then one row. See "KPI strip".                                                                                                                               |
+| `StatTile`          | `label`, `value`, `hint?`, `tone?`, `href?`                                                                                                                                                            | A single number on its own; for a row of them use `KpiStrip`.                                                                                                                                                                                                                                                            |
+| `Button`            | `variant? primary\|secondary\|quiet\|danger`, `size? md\|lg`, `full?`, `href?`, `icon?`, `iconEnd?`, plus button attributes                                                                            | Every button and button-styled link. One `primary` per view. External `href` opens a new tab.                                                                                                                                                                                                                            |
+| `Field`             | `label`, `id`, `type?` (text, email, number, date, tel, url, `select`, `textarea`, `checkbox`), `hint?`, `error?`, `bind:value` or `bind:checked`, `options?`, `rows?`, or a `children(attrs)` snippet | Every form input; routes never use a raw `<input>`, `<select>` or `<textarea>`. Label above, hint, error, all wired with `aria-describedby`. `class="input"` on custom controls.                                                                                                                                         |
+| `Badge`             | `tone?` (neutral, info, ok, warn, bad, sound, pp, stream, cam, svcC, svcT), `dot?`                                                                                                                     | Status and job/service labels. Always words inside.                                                                                                                                                                                                                                                                      |
+| `StatusLamp`        | `state: live\|next\|off`, `label?`                                                                                                                                                                     | Live, Next or Off air for a service, on Watch and the My Sundays countdown. The state comes only from `serviceStatus()` in `src/lib/service-status.ts` (see "Live and next"). The live dot pulses unless reduced motion is on.                                                                                           |
+| `StatusMark`        | `tone? ok\|neutral\|bad`, children (the words)                                                                                                                                                         | A short status with a small icon inside a table cell or list row: "Confirmed" (ok), "Not yet" (neutral, never red or warning: a blank answer is not a no), "Sam can't make it" (bad). The words carry the meaning.                                                                                                       |
+| `EmptyState`        | `title`, `icon?`, body as children, `action?` snippet                                                                                                                                                  | Nothing yet: a plain sentence and at most one action.                                                                                                                                                                                                                                                                    |
+| `Table`             | `caption`, `captionHidden?`, `stack?`                                                                                                                                                                  | Data tables. With `stack`, rows become cards under 640px; give each `td` a `data-label`. Otherwise it scrolls inside its own box.                                                                                                                                                                                        |
+| `ProgressBar`       | `value`, `max`, `label`, `unit?`, `tone?` (a job), `status?`, `statusTone?`                                                                                                                            | Checklists, training, slots filled, coverage by job. Shows "3 of 8 done" in words; `tone` fills it with the job colour (the label names the job); `status` adds a word chip on the right ("Full", "1 open", "Most needed").                                                                                              |
+| `SegMeter`          | `value`, `max`, `label`, `unit?`, `tone?` (a job), `hideLabel?`                                                                                                                                        | Steps of a checklist (booth piece E): one segment per step, lit in ONE colour (the job, or sky), never a desk meter's green, amber and red; "2 of 4 done" beside it. Segments light from the left, 25ms apart (nothing moves under reduced motion). Over 24 steps it draws a plain bar. Maths in `src/lib/seg-meter.ts`. |
+| `BarChart`          | `data: {label, sub?, value, over?, text?, long?}[]`, `caption`, `unit?`, `overUnit?`, `max?`, `height?`, `color?`, `overColor?`, `solid?`, `current?`                                                  | One count per item over time (jobs filled per Sunday), with an optional second amount stacked on top, hatched (`over`: still open). Values written on every bar; nothing is drawn at zero. See "Charts".                                                                                                                 |
+| `AreaChart`         | `data`, `caption`, `max?` (100), `format?` (percent), `height?`, `color?`, `current?`                                                                                                                  | One share over time. Not on a page that already has a bar chart of the same weeks.                                                                                                                                                                                                                                       |
+| `Meter`             | `value`, `max`, `label`, `unit?`, `size?`, `color?`                                                                                                                                                    | A ring for one "x of y" (steps ready). The words sit in the middle.                                                                                                                                                                                                                                                      |
+| `Sheet`             | `bind:open`, `title`, children, `footer?` snippet                                                                                                                                                      | Short tasks in a bottom sheet (phones) or a dialog (wide). `side="right"`: a full-height drawer from the right from 1024px (Page details, the editor's help). See Motion.                                                                                                                                                |
+| `DataTable`         | `columns: Column[]`, `rows`, `rowKey`, `caption`, `href?`, `onrowclick?`, `bind:sort?`, `empty?`, `cell?`, `actions?`                                                                                  | Every list of records. Columns are typed (text, person, chip, job, date, number, actions, custom). From 720px a full-width table with a sticky head, below it stacked cards. A row is one link or button; sorting is a worded header button. Replaces raw `<table>`.                                                     |
+| `Toolbar`           | `start?`, `search?`, `end?` snippets, `label?`                                                                                                                                                         | Above a table: primary action, search `Field`, filters. Wraps at 320px.                                                                                                                                                                                                                                                  |
+| `Segmented`         | `options`, `bind:value`, `name`, `legend`                                                                                                                                                              | Two to four worded views or filters, radio semantics.                                                                                                                                                                                                                                                                    |
+| `Avatar`, `JobCell` | `name`, `size? 32\|40\|56`, `label?`; `job`, `name?`                                                                                                                                                   | A person's initial beside their name; a job as a solid stripe plus its name. Colour never alone.                                                                                                                                                                                                                         |
+| `Menu`              | `label? "More"`, `items: {label, href?, onselect?, danger?}[]`                                                                                                                                         | Extra actions behind a worded button; 52px items, arrows and Esc.                                                                                                                                                                                                                                                        |
+| `DetailPanel`       | `bind:open`, `title`, `footer?`, `closeLabel?`                                                                                                                                                         | A record beside its list: right panel from 1024px, sheet below, worded Close.                                                                                                                                                                                                                                            |
+| `FormLayout`        | `wide?`, `title?`, `lede?`, `actions?`                                                                                                                                                                 | A form page in a 720px (960 `wide`) column; `.form-row` for two fields across. Inside your own `<form>`.                                                                                                                                                                                                                 |
+| `ListRow`           | `title`, `meta?`, `href?`, `current?`, `leading?` snippet, `trailing?` snippet, `status?` snippet (a `Badge` under the detail)                                                                         | Rows inside `<ul class="ui-list">` (often in a `flush` Card). `href` gives one link per row with a chevron; `trailing` for badges or a button when there is no `href`.                                                                                                                                                   |
 
-Global helpers in `app.css`: `.page-wrap`, `.dash` (the 12-column dashboard grid, below),
-`.dash-col`, `.stack`, `.grid-2`, `.grid-3`, `.grid-main` (2fr/1fr), `.grid-auto` (cards that
-wrap at 19rem), `.grid-stats`, `.ui-list`, `.input`, `.tap`, `.visually-hidden`. Older page classes (`.acct-*`, `.btn-main`, `.btn-quiet`,
-`.field-input`, `.note-*`, `admin.css`) still work and are restyled to the
-tokens; page sessions replace them with the components above.
+Global helpers in `app.css`: `.measure` (720px) and `.measure-wide` (960px) for forms, detail and
+reading pages only (tables, grids and dashboards stay edge to edge), `.page-wrap`, `.dash` (the
+12-column dashboard grid, below), `.dash-col`, `.stack`, `.grid-2`, `.grid-3`, `.grid-main` (2fr/1fr),
+`.grid-auto` (wraps at 19rem), `.grid-stats`, `.ui-list`, `.input`, `.tap`, `.visually-hidden`.
+Older page classes (`.acct-*`, `.btn-main`, `.btn-quiet`, `.field-input`, `.note-*`, `admin.css`) still
+work, restyled to the tokens; page sessions replace them with the components above.
 
 Other shared pieces: `Icon` (inline stroke icons, decorative, a label always beside),
-`PillLink` (older call-to-action link; new code uses `Button href`), and
-`PhotoPlaceholder` (`photo?`, `tone?`, `icon?`): with an approved photo it shows it; without
-one it draws a finished panel in the job's colour, a viewfinder frame around the job's
-icon, with no text. A live page never says a photo is to come.
+`PillLink` (older; new code uses `Button href`) and `PhotoPlaceholder` (`photo?`, `tone?`, `icon?`):
+an approved photo, or a finished panel in the job's colour with a viewfinder frame around the
+job's icon and no text. A live page never says a photo is to come. Frame pieces
+(`src/lib/components/`): `AppShell`, `TopNav`, `SiteFooter`, `Sidebar`, `SiteHeader`, `HubNav`.
 
-Frame pieces (`src/lib/components/`): `AppShell`, `TopNav`, `SiteFooter`, `Sidebar`,
-`SiteHeader`, `HubNav`.
+Sign-in pieces: `CodeInput` (`id`, `label`, `error?`, `describedby?`) is the 6-digit code as six 72px
+boxes with a gap after the third, one real input underneath (`autocomplete="one-time-code"`,
+numeric keypad, paste and autofill work; a plain big field before scripts load); an error turns
+every box red, digits pop in (nothing moves under reduced motion). `SharedNotice` is the sky
+strip atop every team page on a shared-computer session, words plus Sign out, never navy.
+"This is a shared computer" on `/sign-in` is a full-width tick card.
 
-Sign-in pieces (2026-11-22): `CodeInput` (`id`, `label`, `error?`, `describedby?`) is the
-6-digit code as six 72px boxes with a gap after the third (like "123 456" in the email). It is
-one real input underneath (`autocomplete="one-time-code"`, numeric keypad, paste and phone
-autofill work, one field for screen readers); before scripts load it shows as a plain big
-field. The current box gets the accent ring, filled boxes a darker edge, an error turns every
-box red, digits pop in (nothing moves under reduced motion). `SharedNotice` is the sky strip at
-the top of every team page on a shared-computer session, words plus a Sign out button, never
-navy. The "This is a shared computer" tick box on `/sign-in` is a full-width tick card (title
-plus one line of why). References: Details had no code-entry screen (searched "one-time code
-entry screen with six digit boxes"); the pattern is the common bank and Apple style one,
-kept big and with words beside it.
+`TryForm` (`public/`, props `values?`, `errors?`, `problem?`, `job?`, `idPrefix?`) is the "Try a Sunday"
+sign-up: name, email or phone, and the job as five big radio cards (colour and icon beside the
+name, a tick on the chosen one). It posts to `/try` from any page, works without scripts, and
+is the one lifted (`--e-2`) surface wherever it sits.
 
-`TryForm` (`public/`, props `values?`, `errors?`, `problem?`, `job?`, `idPrefix?`) is the
-"Try a Sunday" sign-up: name, email or phone, and the job as five big radio cards (job
-colour and icon beside each name, a tick on the chosen one). It posts to `/try` from any
-page and works without scripts. It is the lead element wherever it sits: the one lifted
-(`--e-2`) surface.
+Public pages only (`src/lib/components/public/`): `JoinPrompt` (`title?`, `lede?`, `primary?`, `facts?`,
+`button?`, `ask?`; the `cta` block passes its own) ends every public page with what it is, the time
+it asks, how to start and one "Try a Sunday" button (`primary={false}` when the page's own
+primary sits in the same view); `GuideCard` (`guide`, `showJobs?`) is one free guide as a link-out card.
 
-Public pages only (`src/lib/components/public/`): `JoinPrompt` (`title?`, `lede?`, `primary?`, `facts?`, `button?`, `ask?`; the `cta` block passes its own)
-ends every public page with what it is, the time it asks, how to start and one "Try a Sunday"
-button (pass `primary={false}` when the page's own primary sits in the same view);
-`GuideCard` (`guide`, `showJobs?`) is one free guide as a link-out card.
-
-`.grid-main` side columns start at 1280px on every page, not 1024px: with the sidebar, a
-1024px panel leaves a side column about 220px wide. `ListRow` wraps its trailing control
-under the text whenever the row itself is narrower than 26rem (a container query), so a
-side column behaves like a phone. One wording per action across the app: "I can't make it"
-wherever it appears, never a shorter variant.
+`.grid-main` side columns start at 1280px on every page (with the sidebar, 1024px leaves a side
+column about 220px wide). `ListRow` wraps its trailing control under the text whenever the row is
+narrower than 26rem (a container query). One wording per action across the app: "I can't make
+it" everywhere, never a shorter variant.
 
 ### Guide components (`src/lib/editor/` and `src/lib/components/wiki/`)
 
@@ -813,8 +811,9 @@ Do:
 
 - Put the job or service name beside every colour.
 - Write buttons as what happens: "Email me a sign-in link", "I can't make it".
-- Use `PageHeader` at the top of every page, `Card` for every surface, `Button` for every
-  button.
+- Use `PageHeader` on every page, `Card` for every surface, `Button` for every button, `Field`
+  for every input, `DataTable` for every list. `npm run ui:budget` fails if page-local CSS or
+  raw controls in `src/routes` go up; lower `scripts/ui-budget.json` when a page adopts the kit.
 - Check every screen at 320px (no sideways scroll), 1024px and 1440px, in light and dark.
 - Keep one primary button per view.
 - Give every guide callout a label word (Tip, Good to know, Careful, If this goes wrong)
@@ -834,6 +833,7 @@ Don't:
 - Use emoji as icons, sparkles, glows, gradients-for-show, shimmer or a centred SaaS hero.
 - Rely on hover, swipe or colour alone.
 - Use red or green for a job, or show "Live" for anything but a service on air.
-- Hard-code a new hue: add a token here first.
+- Hard-code a new hue: add a token here first. Write page-local CSS for what a kit component
+  does, or round a card past `--r-lg`.
 - Use em-dashes in user-facing copy.
 - Render guide content with `{@html}`, or show Restore or Edit only on hover.

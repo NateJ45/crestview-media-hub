@@ -1,38 +1,74 @@
 <script lang="ts">
-	// The top of every page: optional back link, serif title, a lede, a row of meta
-	// (badges, dates) and actions on the right from 1024px. One h1 per page.
+	// The top of every page: an optional breadcrumb (or back link), the title, a lede, ONE
+	// status line, and the page's actions on the right from 1024px (one primary at most; the
+	// rest go in a `Menu`). `tabs` holds view tabs or a Segmented control under the header.
+	// One h1 per page. Signed-in pages (/my, /admin, /wiki, /welcome) set the title in Figtree
+	// 700; public pages keep Newsreader. Override with `serif`.
 	import type { Snippet } from 'svelte';
+	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
 
 	let {
 		title,
 		lede,
 		back,
+		breadcrumb,
+		status,
 		meta,
-		actions
+		actions,
+		tabs,
+		serif
 	}: {
 		title: string;
 		lede?: string;
 		back?: { href: string; label: string };
+		/** Parent pages, nearest last: [{ href: '/admin', label: 'Admin' }]. */
+		breadcrumb?: { href: string; label: string }[];
+		/** One short line of state under the title ("12 volunteers, 2 away"). */
+		status?: string;
+		/** Badges or the date beside the status (older pages). */
 		meta?: Snippet;
 		actions?: Snippet;
+		tabs?: Snippet;
+		/** Newsreader title. Default: on for public pages, off in the signed-in areas. */
+		serif?: boolean;
 	} = $props();
+
+	const signedIn = $derived(/^\/(my|admin|wiki|welcome)(\/|$)/.test(page.url.pathname));
+	const useSerif = $derived(serif ?? !signedIn);
 </script>
 
 <header class="ph">
-	{#if back}
+	{#if breadcrumb?.length}
+		<nav class="crumbs" aria-label="Breadcrumb">
+			<ol>
+				{#each breadcrumb as c (c.href)}
+					<li>
+						<a href={c.href}>{c.label}</a>
+						<span class="sep" aria-hidden="true"><Icon name="chevron" size={16} /></span>
+					</li>
+				{/each}
+			</ol>
+		</nav>
+	{:else if back}
 		<a class="back" href={back.href}>
 			<span class="flip"><Icon name="arrow-right" size={20} /></span>{back.label}
 		</a>
 	{/if}
 	<div class="row">
 		<div class="text">
-			<h1>{title}</h1>
+			<h1 class:serif={useSerif}>{title}</h1>
 			{#if lede}<p class="lede">{lede}</p>{/if}
-			{#if meta}<div class="meta">{@render meta()}</div>{/if}
+			{#if status || meta}
+				<div class="meta">
+					{#if status}<p class="status">{status}</p>{/if}
+					{#if meta}{@render meta()}{/if}
+				</div>
+			{/if}
 		</div>
 		{#if actions}<div class="actions">{@render actions()}</div>{/if}
 	</div>
+	{#if tabs}<div class="tabs">{@render tabs()}</div>{/if}
 </header>
 
 <style>
@@ -42,8 +78,8 @@
 		gap: var(--s-3);
 		padding-bottom: var(--s-2);
 	}
-	.back {
-		align-self: flex-start;
+	.back,
+	.crumbs a {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-2);
@@ -53,12 +89,32 @@
 		text-decoration: none;
 		color: var(--ink2);
 	}
-	.back:hover {
+	.back {
+		align-self: flex-start;
+	}
+	.back:hover,
+	.crumbs a:hover {
 		color: var(--acc);
 	}
 	.flip {
 		display: inline-flex;
 		transform: scaleX(-1);
+	}
+	.crumbs ol {
+		display: flex;
+		flex-wrap: wrap;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.crumbs li {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+	}
+	.sep {
+		display: inline-flex;
+		color: var(--ink3);
 	}
 	.row {
 		display: flex;
@@ -72,12 +128,17 @@
 		min-width: 0;
 	}
 	h1 {
-		font-family: var(--serif);
-		font-weight: 600;
+		font-family: var(--sans);
+		font-weight: 700;
 		font-size: var(--t-2xl);
 		line-height: 1.15;
-		letter-spacing: -0.01em;
+		letter-spacing: -0.015em;
 		color: var(--ink);
+	}
+	h1.serif {
+		font-family: var(--serif);
+		font-weight: 600;
+		letter-spacing: -0.01em;
 	}
 	.lede {
 		font-size: var(--t-md);
@@ -88,13 +149,23 @@
 	.meta {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-2);
-		margin-top: var(--s-1);
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+	}
+	.status {
+		font-size: var(--t-sm);
+		font-weight: 500;
+		color: var(--ink3);
 	}
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: var(--s-3);
+	}
+	.tabs {
+		min-width: 0;
+		padding-top: var(--s-1);
 	}
 	@media (min-width: 1024px) {
 		.row {
