@@ -1,7 +1,11 @@
 <script lang="ts">
-	// A labelled form field: label above, hint under the label, error under the input.
-	// Without children it renders a text input bound to `value`. With children, pass
-	// your own control and spread the attributes it is given:
+	// A labelled form field: label above, hint under the label, error under the control. One
+	// component for every input, so a route never needs a raw <input>:
+	//   text, email, number, date, tel, url, password: <Field label id bind:value type="email" />
+	//   select:   <Field type="select" options={[{ value: 'a', label: 'A' }]} bind:value />
+	//   textarea: <Field type="textarea" rows={5} bind:value />
+	//   checkbox: <Field type="checkbox" bind:checked label="Send me a reminder" />
+	// With children, pass your own control and spread the attributes it is given:
 	//   <Field label="Notes" id="n">{#snippet children(a)}<textarea class="input" {...a}></textarea>{/snippet}</Field>
 	import type { Snippet } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
@@ -17,7 +21,11 @@
 		id,
 		hint,
 		error,
+		type,
 		value = $bindable(''),
+		checked = $bindable(false),
+		options,
+		rows = 4,
 		children,
 		...rest
 	}: {
@@ -25,9 +33,17 @@
 		id: string;
 		hint?: string;
 		error?: string | null;
+		/** An input type, or `select`, `textarea`. Default: text. */
+		type?: HTMLInputAttributes['type'] | 'select' | 'textarea';
 		value?: string;
+		/** For `type="checkbox"`. */
+		checked?: boolean;
+		/** For `type="select"`. */
+		options?: { value: string; label: string }[];
+		/** For `type="textarea"`. */
+		rows?: number;
 		children?: Snippet<[ControlAttrs]>;
-	} & Omit<HTMLInputAttributes, 'value' | 'children'> = $props();
+	} & Omit<HTMLInputAttributes, 'value' | 'checked' | 'children' | 'type'> = $props();
 
 	const attrs = $derived<ControlAttrs>({
 		id,
@@ -35,18 +51,38 @@
 			[hint ? `${id}-hint` : '', error ? `${id}-err` : ''].filter(Boolean).join(' ') || undefined,
 		'aria-invalid': error ? 'true' : undefined
 	});
+	const inputRest = $derived({ ...rest, ...(type ? { type } : {}) } as HTMLInputAttributes);
 </script>
 
-<div class="field">
-	<label class="label" for={id}>{label}</label>
-	{#if hint}<p class="hint" id="{id}-hint">{hint}</p>{/if}
-	{#if children}
-		{@render children(attrs)}
-	{:else}
-		<input class="input" bind:value {...attrs} {...rest} />
-	{/if}
-	{#if error}<p class="err" id="{id}-err">{error}</p>{/if}
-</div>
+{#if type === 'checkbox'}
+	<div class="field">
+		<label class="check" for={id}>
+			<input type="checkbox" class="box" bind:checked {...attrs} {...rest} />
+			<span class="label">{label}</span>
+		</label>
+		{#if hint}<p class="hint hint-check" id="{id}-hint">{hint}</p>{/if}
+		{#if error}<p class="err" id="{id}-err">{error}</p>{/if}
+	</div>
+{:else}
+	<div class="field">
+		<label class="label" for={id}>{label}</label>
+		{#if hint}<p class="hint" id="{id}-hint">{hint}</p>{/if}
+		{#if children}
+			{@render children(attrs)}
+		{:else if type === 'select'}
+			<select class="input select" bind:value {...attrs} {...rest as object}>
+				{#each options ?? [] as o (o.value)}
+					<option value={o.value}>{o.label}</option>
+				{/each}
+			</select>
+		{:else if type === 'textarea'}
+			<textarea class="input" {rows} bind:value {...attrs} {...rest as object}></textarea>
+		{:else}
+			<input class="input" bind:value {...attrs} {...inputRest} />
+		{/if}
+		{#if error}<p class="err" id="{id}-err">{error}</p>{/if}
+	</div>
+{/if}
 
 <style>
 	.field {
@@ -57,17 +93,48 @@
 	}
 	.label {
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: 650;
 		color: var(--ink);
 	}
 	.hint {
 		font-size: var(--t-sm);
-		color: var(--ink2);
+		color: var(--ink3);
 		margin-top: -2px;
+	}
+	.hint-check {
+		margin: 0 0 0 calc(var(--tap) + var(--s-2));
 	}
 	.err {
 		font-size: var(--t-sm);
 		font-weight: 600;
 		color: var(--bad);
+	}
+	.check {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--tap);
+		cursor: pointer;
+	}
+	.check .label {
+		font-weight: 600;
+	}
+	.box {
+		flex-shrink: 0;
+		width: var(--tap);
+		height: var(--tap);
+		margin: 0;
+		padding: 0;
+		accent-color: var(--acc);
+		cursor: pointer;
+	}
+	.box:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -2px;
+		border-radius: var(--r-sm);
+	}
+	.select {
+		appearance: auto;
+		padding-right: var(--s-3);
 	}
 </style>

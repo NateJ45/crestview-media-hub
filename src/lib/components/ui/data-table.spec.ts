@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import {
+	cellText,
+	formatDate,
+	formatNumber,
+	initialOf,
+	nextSort,
+	sortRows,
+	type Column
+} from './data-table.js';
+
+type Row = { name: string; n: number | null; day: string | null };
+const rows: Row[] = [
+	{ name: 'Sam', n: 12, day: '2026-12-07' },
+	{ name: 'pat', n: 3, day: '2026-11-23' },
+	{ name: 'Jordan', n: null, day: null },
+	{ name: 'Alex', n: 3, day: '2026-11-30' }
+];
+const name: Column<Row> = { key: 'name', label: 'Name', sortable: true };
+const num: Column<Row> = { key: 'n', label: 'Count', type: 'number' };
+const day: Column<Row> = { key: 'day', label: 'Day', type: 'date' };
+
+describe('sortRows', () => {
+	it('sorts text ignoring case', () => {
+		expect(sortRows(rows, name, 'asc').map((r) => r.name)).toEqual([
+			'Alex',
+			'Jordan',
+			'pat',
+			'Sam'
+		]);
+		expect(sortRows(rows, name, 'desc').map((r) => r.name)).toEqual([
+			'Sam',
+			'pat',
+			'Jordan',
+			'Alex'
+		]);
+	});
+	it('sorts numbers numerically, empty last both ways, ties keep their order', () => {
+		expect(sortRows(rows, num, 'asc').map((r) => r.name)).toEqual(['pat', 'Alex', 'Sam', 'Jordan']);
+		expect(sortRows(rows, num, 'desc').map((r) => r.name)).toEqual([
+			'Sam',
+			'pat',
+			'Alex',
+			'Jordan'
+		]);
+	});
+	it('sorts dates by calendar day', () => {
+		expect(sortRows(rows, day, 'asc').map((r) => r.name)).toEqual(['pat', 'Alex', 'Sam', 'Jordan']);
+	});
+	it('does not change the input, and returns it as is without a column', () => {
+		const copy = [...rows];
+		sortRows(rows, name, 'asc');
+		expect(rows).toEqual(copy);
+		expect(sortRows(rows, undefined, 'asc')).toEqual(rows);
+	});
+	it('reads numbers inside text naturally', () => {
+		const c: Column<{ v: string }> = { key: 'v', label: 'V' };
+		const r = [{ v: 'Room 10' }, { v: 'Room 2' }];
+		expect(sortRows(r, c, 'asc').map((x) => x.v)).toEqual(['Room 2', 'Room 10']);
+	});
+});
+
+describe('nextSort', () => {
+	it('goes asc, desc, asc and restarts on a new column', () => {
+		const a = nextSort(null, 'name');
+		expect(a).toEqual({ key: 'name', dir: 'asc' });
+		const b = nextSort(a, 'name');
+		expect(b).toEqual({ key: 'name', dir: 'desc' });
+		expect(nextSort(b, 'name')).toEqual({ key: 'name', dir: 'asc' });
+		expect(nextSort(b, 'n')).toEqual({ key: 'n', dir: 'asc' });
+	});
+});
+
+describe('formatting', () => {
+	it('formats a date-only string as that day in any time zone', () => {
+		expect(formatDate('2026-11-23')).toBe('Mon, Nov 23');
+		expect(formatDate(null)).toBe('');
+		expect(formatDate('nonsense')).toBe('nonsense');
+	});
+	it('formats numbers with grouping', () => {
+		expect(formatNumber(1234)).toBe('1,234');
+		expect(formatNumber(null)).toBe('');
+	});
+	it('cellText follows the column type', () => {
+		expect(cellText(rows[0], num)).toBe('12');
+		expect(cellText(rows[0], day)).toBe('Mon, Dec 7');
+		expect(cellText(rows[0], name)).toBe('Sam');
+		expect(cellText(rows[2], num)).toBe('');
+	});
+	it('takes the first letter for an avatar', () => {
+		expect(initialOf('sam')).toBe('S');
+		expect(initialOf('  Pat Lee')).toBe('P');
+		expect(initialOf('')).toBe('?');
+	});
+});

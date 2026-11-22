@@ -74,9 +74,11 @@
 	--s-16: 64px;
 
 	/* Radius */
-	--r-sm: 10px;
-	--r-md: 14px;
-	--r-lg: 20px;
+	--r-sm: 10px; /* inputs and small controls */
+	--r-btn: 12px; /* buttons */
+	--r-md: 10px; /* kept for older pages: same as --r-sm */
+	--r-lg: 14px; /* cards */
+	--r-panel: 16px; /* the page panel inside the chrome */
 	--r-xl: 28px;
 	--r-pill: 999px;
 
@@ -169,12 +171,12 @@
 		/* Deep navy, not black. The chrome is darkest; the panel and cards lift by a
 		   hairline rather than shadow. Sky blue takes over as the accent. */
 		color-scheme: dark;
-		--chrome: #000816;
-		--bg: #020e26;
-		--sf: #071a3a;
-		--sf2: #0b2147;
-		--ln: #15305c;
-		--ln2: #24427a;
+		--chrome: #00040a;
+		--bg: #091729;
+		--sf: #122648;
+		--sf2: #1c3562;
+		--ln: #2f4d86;
+		--ln2: #4a68a8;
 
 		--ink: #f4f6fa;
 		--ink2: #d2dceb;
@@ -207,13 +209,13 @@
 		--e-3: 0 0 0 1px var(--ln2), 0 24px 48px -16px rgba(0, 0, 0, 0.8);
 
 		--sound: #62d6d9;
-		--soundbg: rgba(98, 214, 217, 0.16);
+		--soundbg: rgba(98, 214, 217, 0.08);
 		--pp: #9fd3f7;
-		--ppbg: rgba(159, 211, 247, 0.16);
+		--ppbg: rgba(159, 211, 247, 0.08);
 		--stream: #f29ad6;
-		--streambg: rgba(242, 154, 214, 0.16);
+		--streambg: rgba(242, 154, 214, 0.08);
 		--cam: #cdbdf7;
-		--cambg: rgba(205, 189, 247, 0.16);
+		--cambg: rgba(205, 189, 247, 0.08);
 		/* Fills (bars, dots, stripes) need 3:1 on the dark card too. */
 		--soundsolid: #3fb9bd;
 		--ppsolid: #5b9be6;
@@ -231,9 +233,9 @@
 
 		--bar: #031230;
 		--avatar: #0f2650;
-		--card: #0a1f45;
+		--card: #122648;
 		--route: #8ccbf5;
-		--ph: #0a1f45;
+		--ph: #1c3562;
 		--phln: #1a3566;
 		--btnink: #010b20;
 		--team: #3a6fc4;
@@ -455,6 +457,19 @@ a {
 	padding: var(--gutter) var(--gutter) var(--s-8);
 }
 
+/* Readable widths for forms, detail and reading pages. Tables, grids and dashboards stay
+   edge to edge; these two never go on them. Left-aligned inside the panel. */
+.measure {
+	width: 100%;
+	max-width: 720px;
+	min-width: 0;
+}
+.measure-wide {
+	width: 100%;
+	max-width: 960px;
+	min-width: 0;
+}
+
 /* The dashboard grid: 12 columns from 1280px, cards span 3 to 12 of them (s-*).
    Rows stretch, so cards side by side are the same height. From 640 to 1279px spans come
    from the m-* classes; phones are one column (p-6 puts two tiles side by side). */
@@ -590,7 +605,7 @@ a {
 	min-height: var(--btn-h-lg);
 	padding: 0 var(--s-4);
 	border: 2px solid var(--ln2);
-	border-radius: var(--r-md);
+	border-radius: var(--r-sm);
 	background: var(--sf);
 	color: var(--ink);
 	font: inherit;
@@ -667,7 +682,7 @@ textarea.input {
 	min-height: var(--btn-h-lg);
 	width: 100%;
 	padding: 10px var(--s-6);
-	border-radius: var(--r-pill);
+	border-radius: var(--r-btn);
 	font: inherit;
 	font-size: var(--t-base);
 	font-weight: 700;

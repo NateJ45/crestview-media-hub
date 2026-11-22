@@ -64,7 +64,7 @@
 		min-height: var(--btn-h);
 		padding: 10px var(--s-6);
 		border: 0;
-		border-radius: var(--r-pill);
+		border-radius: var(--r-btn);
 		font: inherit;
 		font-size: var(--t-base);
 		font-weight: 700;
