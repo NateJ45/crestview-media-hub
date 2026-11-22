@@ -4,9 +4,11 @@
 	// (reduced motion: it simply appears). Wraps into a tidy grid on phones; nothing hides.
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
-	import { adminPages, currentAdminPage } from './nav.js';
+	import { adminPagesFor, currentAdminPage } from './nav.js';
 
 	const current = $derived(currentAdminPage(page.url.pathname));
+	// Only the pages this person may open (editors and church staff see fewer).
+	const shown = $derived(adminPagesFor(page.data.myRoles));
 </script>
 
 <nav aria-label="Coordinator pages" class="sub">
@@ -21,7 +23,7 @@
 				<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
 			</summary>
 			<ul>
-				{#each adminPages as p (p.href)}
+				{#each shown as p (p.href)}
 					{@const on = p.href === current.href}
 					<li>
 						<a href={p.href} class="tab" class:on aria-current={on ? 'page' : undefined}>
@@ -34,7 +36,7 @@
 		</details>
 	{/key}
 	<ul class="wide">
-		{#each adminPages as p (p.href)}
+		{#each shown as p (p.href)}
 			{@const on = p.href === current.href}
 			<li>
 				<a href={p.href} class="tab" class:on aria-current={on ? 'page' : undefined}>

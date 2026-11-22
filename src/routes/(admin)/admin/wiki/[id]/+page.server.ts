@@ -2,12 +2,13 @@
 // Layout loads do not guard form actions, so each action checks the role again.
 import { env } from 'cloudflare:workers';
 import { error, fail, redirect } from '@sveltejs/kit';
-import { requireRole } from '#lib/server/guards.js';
+import { requireCan } from '#lib/server/guards.js';
 import { buildTree, createPage, getPageById, listPages, savePage } from '#lib/server/wiki.js';
 import { flattenTree, parentChoices } from '#lib/wiki/tree-edit.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ params, url }) => {
+export const load: PageServerLoad = async ({ params, url, locals }) => {
+	requireCan(locals, 'guides.edit', url);
 	const live = await listPages(env.DB);
 	const rows = flattenTree(buildTree(live));
 	// Every live guide, for "Link to a guide" and "Where it goes".
@@ -58,7 +59,7 @@ function invalid(errors: Record<string, string | undefined>, values: Record<stri
 
 export const actions: Actions = {
 	save: async ({ request, locals, url, params }) => {
-		const { rota } = requireRole(locals, 'coordinator', url);
+		const { rota } = requireCan(locals, 'guides.edit', url);
 		const form = await request.formData();
 		const f = readFields(form);
 		const values = { ...f, jobs: f.jobs };
@@ -95,7 +96,7 @@ export const actions: Actions = {
 	},
 
 	create: async ({ request, locals, url }) => {
-		const { rota } = requireRole(locals, 'coordinator', url);
+		const { rota } = requireCan(locals, 'guides.edit', url);
 		const form = await request.formData();
 		const f = readFields(form);
 		const values = { ...f, slug: text(form, 'slug'), parentId: text(form, 'parentId') };

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { can } from '#lib/capabilities.js';
 	// My Sundays (Dashboard template): greeting, then a 12-column grid: the next Sunday
 	// (countdown, jobs) beside getting ready (a ring and the steps), your next Sundays beside
 	// the team for this Sunday, and help in one slim row.
@@ -467,7 +468,7 @@
 					meta="So nobody puts you on"
 					href="/my/details#away"
 				/>
-				{#if data.role !== 'volunteer'}
+				{#if can(data.myRoles, 'admin.enter')}
 					<ListRow
 						title="Open the coordinator area"
 						meta="Schedule, roster and setup"

@@ -3,12 +3,15 @@
 import type { Auth } from './auth.js';
 import { isSharedSession, SHARED_SECONDS } from './auth.js';
 import { getMeta, personByEmail } from './db.js';
-import { isEligible, roleFor, type Role } from './access.js';
+import { isEligible, roleFor, rolesOf, type AnyRole, type Role } from './access.js';
+import { grantsFor } from './role-grants.js';
 
 export interface SignedIn {
 	user: { id: string; email: string; name: string };
 	rota: string;
 	role: Role;
+	/** role plus roles granted on /admin/people/roles (grants never take one away). */
+	roles: AnyRole[];
 	/** Signed in with "This is a shared computer": no passkey offer, Sign out kept in view. */
 	shared: boolean;
 }
@@ -29,11 +32,13 @@ export async function resolveViewer(
 	}
 	const person = await personByEmail(db, session.user.email);
 	if (!isEligible(person)) return null;
-	const meta = await getMeta(db);
+	const [meta, grants] = await Promise.all([getMeta(db), grantsFor(db, person!)]);
+	const role = roleFor(person!, meta?.setup?.coordinators, adminEmails);
 	return {
 		user: { id: session.user.id, email: session.user.email, name: person!.rota },
 		rota: person!.rota,
-		role: roleFor(person!, meta?.setup?.coordinators, adminEmails),
+		role,
+		roles: rolesOf(role, grants),
 		shared
 	};
 }

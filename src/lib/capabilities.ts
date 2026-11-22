@@ -1,0 +1,70 @@
+// Who may do what: the one capability map. Shared by server guards (#lib/server/guards.ts)
+// and components (navigation, edit buttons), so a button never shows for a 403.
+
+/** Base roles: from the Roster (volunteer), Setup C10 (coordinator), ADMIN_EMAILS (admin). */
+export type Role = 'volunteer' | 'coordinator' | 'admin';
+
+// The base role (volunteer, coordinator, admin) comes from the Sheet and ADMIN_EMAILS as
+// before. Admins may grant two more in D1 (role_grants, src/lib/server/role-grants.ts):
+// editor (writes and publishes content, no rota) and viewer (church staff: reads the report
+// and the guides). Grants only ever add; they never take away what the Sheet gives.
+
+export type GrantRole = 'editor' | 'viewer';
+export type AnyRole = Role | GrantRole;
+export const GRANT_ROLES: readonly GrantRole[] = ['editor', 'viewer'];
+
+export function isGrantRole(v: unknown): v is GrantRole {
+	return v === 'editor' || v === 'viewer';
+}
+
+/** What each capability needs. Every layout, load and action asks `can`, never the role. */
+export const CAPABILITIES = {
+	/** Enter the coordinator area at all (its frame and sub-navigation). */
+	'admin.enter': ['coordinator', 'admin', 'editor', 'viewer'],
+	/** Rota pages: overview, schedule, roster, training, Sheet checklists, setup, draft, logs, emails. */
+	'rota.read': ['coordinator', 'admin'],
+	/** Anything written to the Sheet. */
+	'rota.edit': ['coordinator', 'admin'],
+	/** The "Try a Sunday" enquiries (real contact details). */
+	'enquiries.read': ['coordinator', 'admin'],
+	'report.read': ['coordinator', 'admin', 'viewer'],
+	'guides.read': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
+	'guides.edit': ['coordinator', 'admin', 'editor'],
+	'guides.publish': ['coordinator', 'admin', 'editor'],
+	'checklists.edit': ['coordinator', 'admin', 'editor'],
+	'pages.edit': ['coordinator', 'admin', 'editor'],
+	'pages.publish': ['coordinator', 'admin', 'editor'],
+	'media.upload': ['coordinator', 'admin', 'editor'],
+	'roles.manage': ['admin']
+} as const satisfies Record<string, readonly AnyRole[]>;
+
+export type Capability = keyof typeof CAPABILITIES;
+export const CAPABILITY_NAMES = Object.keys(CAPABILITIES) as Capability[];
+
+/** The base role plus granted roles, without repeats. No base role (not signed in) = none. */
+export function rolesOf(
+	base: Role | null | undefined,
+	grants: readonly GrantRole[] = []
+): AnyRole[] {
+	if (!base) return [];
+	return [...new Set<AnyRole>([base, ...grants.filter(isGrantRole)])];
+}
+
+export function can(
+	roles: readonly AnyRole[] | AnyRole | null | undefined,
+	capability: Capability
+): boolean {
+	if (!roles) return false;
+	const list: readonly AnyRole[] = typeof roles === 'string' ? [roles] : roles;
+	const allowed: readonly AnyRole[] = CAPABILITIES[capability];
+	return list.some((r) => allowed.includes(r));
+}
+
+/** The words shown beside someone's name for their roles. */
+export function roleLabel(roles: readonly AnyRole[]): string {
+	if (roles.includes('admin')) return 'Admin';
+	if (roles.includes('coordinator')) return 'Coordinator';
+	if (roles.includes('editor')) return 'Editor';
+	if (roles.includes('viewer')) return 'Church staff';
+	return 'Media Team';
+}

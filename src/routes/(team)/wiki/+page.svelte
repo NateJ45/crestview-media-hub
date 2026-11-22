@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { can } from '#lib/capabilities.js';
 	// Guides home: search first, then what to do when something is wrong, then the sections
 	// and what changed lately.
 	import Icon from '#lib/components/Icon.svelte';
@@ -18,7 +19,7 @@
 		all.filter((p) => p.area === 'troubleshooting' && !all.some((q) => q.parentId === p.id))
 	);
 	const recent = $derived(recentlyUpdated(all, 5));
-	const canEdit = $derived(data.role === 'coordinator' || data.role === 'admin');
+	const canEdit = $derived(can(data.myRoles, 'guides.edit'));
 	const toneOf = (area: string) => {
 		const t = AREAS.find((a) => a.id === area)?.tone;
 		return t ?? undefined;

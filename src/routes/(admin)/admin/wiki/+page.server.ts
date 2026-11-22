@@ -2,12 +2,13 @@
 // Layout loads do not guard form actions, so every action checks the role again.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
-import { requireRole } from '#lib/server/guards.js';
+import { requireCan } from '#lib/server/guards.js';
 import { archivePage, buildTree, listPages, movePage, restorePage } from '#lib/server/wiki.js';
 import { flattenTree, placeToPosition } from '#lib/wiki/tree-edit.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async () => {
+export const load: PageServerLoad = async ({ locals, url }) => {
+	requireCan(locals, 'guides.edit', url);
 	const [live, archived] = await Promise.all([
 		listPages(env.DB),
 		listPages(env.DB, { archived: true })
@@ -24,7 +25,7 @@ const guides = (n: number) => `${n} ${n === 1 ? 'guide' : 'guides'}`;
 
 export const actions: Actions = {
 	move: async ({ request, locals, url }) => {
-		const { rota } = requireRole(locals, 'coordinator', url);
+		const { rota } = requireCan(locals, 'guides.edit', url);
 		const form = await request.formData();
 		const id = text(form, 'id');
 		const parentId = text(form, 'parent') || null;
@@ -54,7 +55,7 @@ export const actions: Actions = {
 	},
 
 	archive: async ({ request, locals, url }) => {
-		const { rota } = requireRole(locals, 'coordinator', url);
+		const { rota } = requireCan(locals, 'guides.edit', url);
 		const id = text(await request.formData(), 'id');
 		const rows = flattenTree(buildTree(await listPages(env.DB)));
 		const row = rows.find((r) => r.page.id === id);
@@ -69,7 +70,7 @@ export const actions: Actions = {
 	},
 
 	restore: async ({ request, locals, url }) => {
-		const { rota } = requireRole(locals, 'coordinator', url);
+		const { rota } = requireCan(locals, 'guides.edit', url);
 		const id = text(await request.formData(), 'id');
 		const archived = (await listPages(env.DB, { archived: true })).find((p) => p.id === id);
 		if (!archived || !(await restorePage(env.DB, id, rota)))

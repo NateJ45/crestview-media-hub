@@ -1,6 +1,17 @@
-// The server guard every (team) and (admin) layout runs. Throws SvelteKit's redirect or error.
+// The server guards every layout, load and action runs. They throw SvelteKit's redirect or error.
+// Layout loads do not cover form actions or +server.ts files, so those call a guard too.
 import { error, redirect } from '@sveltejs/kit';
-import { guard, type Role } from './access.js';
+import { guard, guardCan, type Capability, type Role } from './access.js';
+
+function who(locals: App.Locals) {
+	return {
+		user: locals.user!,
+		rota: locals.rota!,
+		role: locals.role!,
+		myRoles: locals.roles,
+		shared: locals.shared
+	};
+}
 
 export function requireRole(locals: App.Locals, needed: Role, url: URL) {
 	const g = guard({ role: locals.role }, needed, url);
@@ -8,5 +19,15 @@ export function requireRole(locals: App.Locals, needed: Role, url: URL) {
 		if (g.status === 303) redirect(303, g.location);
 		error(403, 'This part is for coordinators.');
 	}
-	return { user: locals.user!, rota: locals.rota!, role: locals.role!, shared: locals.shared };
+	return who(locals);
+}
+
+/** The one check for anything a capability decides (CAPABILITIES in access.ts). */
+export function requireCan(locals: App.Locals, capability: Capability, url: URL) {
+	const g = guardCan({ role: locals.role, roles: locals.roles }, capability, url);
+	if (!g.ok) {
+		if (g.status === 303) redirect(303, g.location);
+		error(403, 'This part is not open to you. Ask an admin if you think it should be.');
+	}
+	return who(locals);
 }

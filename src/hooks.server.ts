@@ -15,6 +15,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.user = null;
 	event.locals.rota = null;
 	event.locals.role = null;
+	event.locals.roles = [];
 	event.locals.shared = false;
 	if (building) return resolve(event);
 
@@ -30,6 +31,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.locals.user = viewer.user;
 		event.locals.rota = viewer.rota;
 		event.locals.role = viewer.role;
+		event.locals.roles = viewer.roles;
 		event.locals.shared = viewer.shared;
 	}
 	const hint = event.cookies.get(HINT_COOKIE);

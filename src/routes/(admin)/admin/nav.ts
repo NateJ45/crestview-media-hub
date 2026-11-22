@@ -1,4 +1,7 @@
-// The coordinator area's pages, in sub-navigation order.
+// The coordinator area's pages, in sub-navigation order. `cap` decides who sees each one
+// (the page's own load checks the same capability).
+import { can, type Capability } from '#lib/capabilities.js';
+
 export interface AdminPage {
 	href: string;
 	label: string;
@@ -6,6 +9,8 @@ export interface AdminPage {
 	lede: string;
 	/** Icon beside the label in the sub-navigation. */
 	icon: AdminIcon;
+	/** Who may open it (CAPABILITIES in #lib/capabilities.ts). */
+	cap: Capability;
 }
 
 export type AdminIcon =
@@ -14,6 +19,7 @@ export type AdminIcon =
 export const adminPages: AdminPage[] = [
 	{
 		href: '/admin',
+		cap: 'admin.enter',
 		icon: 'home',
 		label: 'Overview',
 		title: 'Coordinators',
@@ -21,6 +27,7 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/schedule',
+		cap: 'rota.read',
 		icon: 'calendar',
 		label: 'Schedule',
 		title: 'Schedule',
@@ -28,6 +35,7 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/roster',
+		cap: 'rota.read',
 		icon: 'team',
 		label: 'Roster',
 		title: 'Roster',
@@ -35,6 +43,7 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/training',
+		cap: 'rota.read',
 		icon: 'route',
 		label: 'Training',
 		title: 'Training',
@@ -42,6 +51,7 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/checklists',
+		cap: 'rota.read',
 		icon: 'list',
 		label: 'Checklists',
 		title: 'Checklists',
@@ -49,6 +59,7 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/setup',
+		cap: 'rota.read',
 		icon: 'clock',
 		label: 'Setup',
 		title: 'Setup',
@@ -56,6 +67,7 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/draft',
+		cap: 'rota.read',
 		icon: 'slides',
 		label: 'Draft rota',
 		title: 'Draft rota',
@@ -63,6 +75,7 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/wiki',
+		cap: 'guides.edit',
 		icon: 'book',
 		label: 'Guides',
 		title: 'Guides',
@@ -70,6 +83,7 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/report',
+		cap: 'report.read',
 		icon: 'chart',
 		label: 'Report',
 		title: 'Report',
@@ -77,6 +91,7 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/emails',
+		cap: 'rota.read',
 		icon: 'mail',
 		label: 'Emails',
 		title: 'Emails',
@@ -84,12 +99,26 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/logs',
+		cap: 'rota.read',
 		icon: 'mail',
 		label: 'Logs',
 		title: 'Logs',
 		lede: 'The latest problem reports, join requests, swaps and Schedule changes.'
+	},
+	{
+		href: '/admin/people/roles',
+		cap: 'roles.manage',
+		icon: 'team',
+		label: 'Roles',
+		title: 'Roles',
+		lede: 'Who may write guides and pages, and who from the church may read the report.'
 	}
 ];
+
+/** The pages someone with these roles may open, in order. */
+export function adminPagesFor(roles: Parameters<typeof can>[0]): AdminPage[] {
+	return adminPages.filter((p) => can(roles, p.cap));
+}
 
 export function currentAdminPage(pathname: string): AdminPage {
 	const path = pathname.replace(/\/+$/, '') || '/';
