@@ -115,7 +115,11 @@
 							>
 								{#if isCurrent('/admin')}<span class="mark" aria-hidden="true"></span>{/if}<Icon
 									name="jobs"
-								/>Coordinators
+								/>{can(page.data.myRoles, 'rota.read')
+									? 'Coordinators'
+									: can(page.data.myRoles, 'staff.overview')
+										? 'Church overview'
+										: 'Edit content'}
 							</a>
 						</li>
 					{/if}

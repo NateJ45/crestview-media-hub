@@ -51,8 +51,8 @@
 				label="This Sunday in numbers"
 				items={[
 					{
-						label: 'Jobs with someone',
-						value: `${covered} of ${total}`,
+						label: `Jobs with someone, of ${total}`,
+						value: covered,
 						tone: s.open ? 'neutral' : 'ok'
 					},
 					{ label: 'Said they will be there', value: s.confirmed, tone: 'ok' },
@@ -203,12 +203,15 @@
 	.row:first-child {
 		border-top: 0;
 	}
-	.row > :global(:first-child) {
-		min-width: 8.5rem;
+	@media (min-width: 560px) {
+		.row > :global(:first-child) {
+			min-width: 8.5rem;
+		}
 	}
 	.who {
 		font-weight: 700;
-		flex: 1 1 8rem;
+		flex: 1 1 5rem;
+		min-width: 0;
 		overflow-wrap: anywhere;
 	}
 	.who.none {

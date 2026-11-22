@@ -227,6 +227,15 @@
 			</div>
 			<fieldset class="roles two">
 				<legend class="lab">Which role</legend>
+				<label class="choice" class:on={newRole === 'editor'}>
+					<input type="radio" name="role" value="editor" bind:group={newRole} />
+					<span>
+						<strong>Editor</strong>
+						<span class="adm-muted">
+							Writes and publishes guides, checklists and the public pages. Cannot change the rota.
+						</span>
+					</span>
+				</label>
 				<label class="choice" class:on={newRole === 'viewer'}>
 					<input type="radio" name="role" value="viewer" bind:group={newRole} />
 					<span>
@@ -234,15 +243,6 @@
 						<span class="adm-muted">
 							Sees this Sunday, the gaps, training and the guides. Cannot change anything or see
 							anyone's contact details.
-						</span>
-					</span>
-				</label>
-				<label class="choice" class:on={newRole === 'editor'}>
-					<input type="radio" name="role" value="editor" bind:group={newRole} />
-					<span>
-						<strong>Editor</strong>
-						<span class="adm-muted">
-							Writes and publishes guides, checklists and the public pages. Cannot change the rota.
 						</span>
 					</span>
 				</label>

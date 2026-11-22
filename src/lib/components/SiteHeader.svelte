@@ -4,6 +4,7 @@
 	// Team area: brand plus the signed-in person's initial, linking to My details.
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
+	import { can } from '#lib/capabilities.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
 	import { openSearch } from './wiki/search-state.svelte.js';
 
@@ -25,7 +26,13 @@
 			<button type="button" class="tap pill find" onclick={() => openSearch()}>
 				<Icon name="search" size={20} />Search
 			</button>
-			<a href="/my/details" class="tap me" aria-label="My details, signed in as {who.rota}">
+			<a
+				href={can(page.data.myRoles, 'team.enter') ? '/my/details' : '/admin'}
+				class="tap me"
+				aria-label={can(page.data.myRoles, 'team.enter')
+					? `My details, signed in as ${who.rota}`
+					: `Signed in as ${who.rota}`}
+			>
 				{who.rota.slice(0, 1)}
 			</a>
 		</div>
