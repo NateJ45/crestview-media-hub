@@ -441,6 +441,31 @@ drawing reuses `--live` red and `--next` green, the same language as the status 
 Spots sit at least 44px apart at 390px wide. Public page: generic facts only. The "Being
 checked" badge stays until `deskTourChecked` is set after Nathan checks the real booth.
 
+## The usual order (This Sunday)
+
+`/my/this-sunday/order`, booth piece C (2026-11-22). Borrowed from the slide software's
+conventions, never its skin: a running order on the left (the playlist), the items as tiles in
+sections, each tile with a solid label bar along the bottom saying what kind of item it is, and
+beside it who is on each job as scribble strips (the job's solid colour as a label on top, the
+name big under it). It is a fixed template per service, never this week's order, and says so in
+a badge; "Being checked" stays until `orderChecked` is set.
+
+- **Kind colours** are their own tokens, kept off the job and status hues: `--k-song` (Music),
+  `--k-read` (Reading), `--k-word` (Sermon), `--k-talk` (Spoken), with `--kink` for the word
+  on the bar (6.6:1 or better in both themes). The bar always carries the word; a key sits
+  above the tiles.
+- **Cues by job**: one "Show cues for" select (your job first, marked "(your job)"); each tile
+  shows that job's cue in the job colour with a small square, or "Nothing new for <job>" in
+  quiet text. A two-button service switch (Traditional, Contemporary) opens on the service you
+  serve.
+- **Layout**: from 1280px running order `s-3`, tiles `s-6`, team `s-3`, the side two sticky.
+  Below 1280px the running order hides (the tiles are already in order) and the team comes
+  before the tiles, so who is on is on the first screen of a phone.
+- **Motion**: switching service brings the tiles in with `rise`; a running-order jump scrolls
+  to the tile and rings it in sky for a moment (a static ring under reduced motion).
+- **Counted, never who**: opens and taps go to `usage_counts`; `/admin/report` shows them in
+  "The usual order" card.
+
 ## Page templates
 
 **Report** (`/admin/report`, patterns from Monarch's summary band, Mercury Insights, Stripe

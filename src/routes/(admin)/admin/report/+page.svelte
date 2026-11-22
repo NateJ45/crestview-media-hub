@@ -19,6 +19,7 @@
 		thin,
 		type PeriodDays
 	} from '#lib/report.js';
+	import { orderUse } from '#lib/order-use.js';
 	import AdminHeader from '../AdminHeader.svelte';
 	import { dateParts, fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
@@ -112,6 +113,25 @@
 		}));
 
 	const tableRows = $derived(thin(inP, 12));
+
+	// The usual order (booth piece C): is it used? Counts only, no names.
+	const use = $derived(orderUse(data.usage, data.today, days));
+	const useBars = $derived(
+		use.weekly.map((w) => {
+			const p = dateParts(w.from);
+			return {
+				label: p.day,
+				sub: p.month,
+				long: `Week from ${fmtDay(w.from)}`,
+				value: 0,
+				parts: [
+					{ name: 'Opened', value: w.views, color: 'var(--sky)' },
+					{ name: 'Switched or jumped', value: w.interactions, color: 'var(--sky)', hatch: true }
+				]
+			};
+		})
+	);
+	const times = (n: number) => (n === 1 ? 'once' : `${n} times`);
 	const rateWords = (v: number | null) => (v === null ? 'none' : `${v}%`);
 	const thenNow = (a: number, b: number) => `${a} then, ${b} now`;
 	const range = $derived(
@@ -311,6 +331,36 @@
 				</Table>
 			</Card>
 		{/if}
+
+		<Card
+			class="s-12"
+			title="The usual order"
+			figure="{use.views} {use.views === 1 ? 'open' : 'opens'}"
+		>
+			<p class="reading">
+				{#if use.views === 0}
+					Nobody has opened the usual order in {period.words} yet. It counts opens and taps only, never
+					who.
+				{:else}
+					Opened {times(use.views)} on {use.days}
+					{use.days === 1 ? 'day' : 'different days'} in {period.words}, with
+					{use.interactions}
+					{use.interactions === 1 ? 'tap' : 'taps'} on a service, a job's cues or the running order. Counts
+					only, never who.
+				{/if}
+			</p>
+			<BarChart
+				data={useBars}
+				caption="Opens of the usual order and taps inside it, by week"
+				unit={['time', 'times']}
+				solid
+				height={140}
+			/>
+			<p class="key">
+				<span><i class="sw" style:background="var(--sky)"></i>Opened</span>
+				<span><i class="sw hatch" style:--c="var(--sky)"></i>Switched or jumped</span>
+			</p>
+		</Card>
 	</div>
 </div>
 
