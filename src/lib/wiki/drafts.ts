@@ -145,3 +145,11 @@ export function pruneDrafts(store: DraftStore, pageId: string, keepKey = ''): vo
 		/* a blocked store just means no drafts */
 	}
 }
+
+/**
+ * Which editing session a page belongs to: the guide's id, or 'new'. The editor is rebuilt
+ * whenever this changes. Without that, creating a guide redirects from /new to /<id> and
+ * SvelteKit keeps the same component, so its "saved" copy stays empty and the bar claims
+ * "Changes not saved yet" straight after the save.
+ */
+export const editorKey = (page: { id: string } | null | undefined): string => page?.id ?? 'new';
