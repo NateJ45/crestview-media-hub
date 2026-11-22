@@ -34,6 +34,8 @@ export interface OrderLine {
 	/** Up to two short lines under the heading (a sermon title, a scripture reference). */
 	notes: string[];
 	kind: ItemKind;
+	/** Where it happens, when the order says so in brackets ("Right Chancel"; the PDF order). */
+	where?: string;
 }
 
 export interface ParsedOrder {
@@ -346,6 +348,112 @@ export function parseOrder(blocks: DocBlock[]): ParsedOrder | null {
 	return items.length ? { type: 'order', header, items } : null;
 }
 
+// ---------------------------------------------------------------------------------------------
+// The Contemporary order of worship (a Google Docs PDF, read by server/pdf-text.ts)
+
+/** One line of the PDF as the reader gives it: left edge, type size, pieces split at wide gaps. */
+export interface PdfLine {
+	x: number;
+	size: number;
+	segments: string[];
+}
+
+/** Item names as the planner writes them: "Opening Scripture & Prayer", "Song of Response". */
+const PDF_HEADING = /^[A-Z][A-Za-z'’&+/ -]{2,48}$/;
+/** A song's key at the end of its line: "Build My Life - C", "You Revive Me- D", "- Ab". */
+const SONG_KEY = /\s*-\s*[A-G](?:#|b|♯|♭)?m?$/;
+const DOTS = /^[.…_\-=*\s]{6,}$/;
+const BRACKETS = /\[([^\]]*)\]/;
+
+/**
+ * Read the run of service out of the Contemporary order's text lines. An item is a line at the
+ * left margin: its name, then " - " and what is sung or said, and at the right edge who leads
+ * it and [where]. Numbered lines under it are its songs; bullet lines (verse orders), small
+ * print and anything after the dotted rule are left out. Null unless every item line reads as
+ * one, so a week whose layout has changed falls back to the usual order: never a guessed item.
+ */
+export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
+	if (!lines.length) return null;
+	// The body type size is the most common one; smaller lines are footers and labels.
+	const sizes = new Map<number, number>();
+	for (const l of lines) {
+		const s = Math.round(l.size);
+		sizes.set(s, (sizes.get(s) ?? 0) + 1);
+	}
+	const body = [...sizes].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+	const main = lines.filter((l) => l.size >= body * 0.85);
+	if (!main.length) return null;
+	const margin = Math.min(...main.map((l) => l.x));
+
+	const header: string[] = [];
+	const items: OrderLine[] = [];
+	let current: (OrderLine & { songs: string[]; detail: string }) | null = null;
+	const all: (OrderLine & { songs: string[]; detail: string })[] = [];
+
+	for (const l of main) {
+		const text = l.segments.join(' ').trim();
+		if (!text) continue;
+		if (DOTS.test(text)) {
+			if (all.length) break;
+			continue;
+		}
+		if (/^\[[^\]]*\]$/.test(text)) continue; // the "[Blocking]" column label
+		const atMargin = Math.abs(l.x - margin) <= 3;
+		if (atMargin) {
+			const [left, ...rightParts] = l.segments;
+			const dash = /^(.*?)\s+-(?:\s+|$)(.*)$/.exec(left) ?? /^(.*?)\s*-$/.exec(left);
+			const name = (dash ? dash[1] : left).trim();
+			if (!PDF_HEADING.test(name) || name.split(/\s+/).length > 6) return null;
+			const detail = (dash?.[2] ?? '')
+				.replace(/^[-\s]+/, '')
+				.replace(SONG_KEY, '')
+				.trim();
+			let right = rightParts.join(' ').trim();
+			const where = BRACKETS.exec(right)?.[1].trim() ?? '';
+			right = right
+				.replace(BRACKETS, '')
+				.replace(/^led by\s+/i, '')
+				.replace(/[\s,]+$/, '')
+				.trim();
+			if (right.length > 60 || where.length > 60 || detail.length > 120) return null;
+			const heading = name.replace(/\s+/g, ' ').toUpperCase();
+			current = {
+				heading,
+				title: '',
+				who: right,
+				hymn: null,
+				notes: [],
+				kind: kindOf(heading),
+				...(where ? { where } : {}),
+				songs: [],
+				detail
+			};
+			all.push(current);
+			continue;
+		}
+		if (!all.length) {
+			if (header.length < 6) header.push(text.replace(/\s+/g, ' '));
+			continue;
+		}
+		// Indented lines belong to the item above, and only close under it.
+		if (!current || l.x > margin + 100) continue;
+		const song = /^\d{1,2}\.\s+(.+)$/.exec(text);
+		if (song) {
+			const title = song[1].replace(SONG_KEY, '').trim();
+			if (title) current.songs.push(title);
+			continue;
+		}
+		if (/^[○•●◦▪■□–-]\s/.test(text)) continue; // verse orders
+		if (current.notes.length < 2 && text.length <= 80) current.notes.push(text);
+	}
+
+	for (const { songs, detail, ...line } of all) {
+		line.title = [detail, ...songs].filter(Boolean).join(' · ');
+		items.push(line);
+	}
+	return items.length >= 4 ? { type: 'order', header, items } : null;
+}
+
 /** The blocking chart: the first table, its first row as the column names. */
 export function parseBlocking(blocks: DocBlock[]): ParsedBlocking | null {
 	const table = blocks.find((b) => b.type === 'table');
@@ -391,6 +499,7 @@ const RULES: Record<ServiceName, Rule[]> = {
 	],
 	Contemporary: [
 		[/COUNTDOWN/, 'Countdown'],
+		[/MEDITATION/, ''],
 		[/WELCOME/, 'Welcome and prayer'],
 		[/SERMON|MESSAGE/, 'Message'],
 		[/READING|SCRIPTURE/, 'Reading'],
@@ -463,8 +572,8 @@ export function weekOrder(
 			if (streamed) delete cues.stream;
 			streamed = true;
 		}
-		let where = '';
-		if (blocking && whereAt >= 0) {
+		let where = line.where ?? '';
+		if (!where && blocking && whereAt >= 0) {
 			for (let k = next; k < Math.min(blocking.rows.length, next + 4); k++) {
 				const row = blocking.rows[k];
 				if (

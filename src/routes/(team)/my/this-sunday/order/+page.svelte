@@ -136,6 +136,13 @@
 		</label>
 	</div>
 
+	{#if !real && data.unread.includes(service)}
+		<p class="unread">
+			This week's {service} order of worship came in, but it could not be read, so this is the usual order.
+			<a href="/my/this-sunday">Open the file on This Sunday</a>.
+		</p>
+	{/if}
+
 	<div class="dash">
 		<Card class="s-3 m-12 run-list" title="Running order" figure="{items.length} items" pad="flush">
 			<ol class="pl">
@@ -284,6 +291,11 @@
 </div>
 
 <style>
+	.unread {
+		margin: var(--s-4) 0 0;
+		max-width: 60ch;
+		color: var(--ink2);
+	}
 	.tools {
 		display: flex;
 		flex-wrap: wrap;

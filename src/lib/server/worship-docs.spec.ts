@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { SAMPLE_BLOCKING, SAMPLE_ORDER, docx } from './docx.testutil';
+import { pdf, SAMPLE_PDF_ORDER } from './pdf.testutil';
 import { sign } from './sheet';
 import {
 	checkImport,
@@ -234,6 +235,43 @@ describe('the week and coordinator changes', () => {
 				'Sam'
 			)
 		).toBe('not_found');
+	});
+
+	it('reads the Contemporary PDF order into the week; a Traditional PDF is left to its Word copy', async () => {
+		const c = await importDoc(
+			db,
+			r2,
+			att('26-11-22 11 AM Worship Order.pdf', pdf(SAMPLE_PDF_ORDER), { messageId: 'msg-2' })
+		);
+		const t = await importDoc(
+			db,
+			r2,
+			att('26-11-22 930 ORDER OF WORSHIP.pdf', pdf(SAMPLE_PDF_ORDER), { messageId: 'msg-2' })
+		);
+		if (!c.ok || !t.ok) throw new Error('import failed');
+		expect([c.service, c.parsed]).toEqual(['Contemporary', true]);
+		expect([t.service, t.parsed]).toEqual(['Traditional', false]);
+		const w = weekDocs(await docsForSunday(db, '2026-11-22'));
+		expect(w.order.Contemporary?.id).toBe(c.id);
+		const parsed = w.order.Contemporary!.parsed;
+		expect(parsed?.type === 'order' && parsed.items[1].title).toBe('First Placeholder Song');
+		// Moved to Traditional by hand, the PDF is no longer read; moved back, it is again.
+		await moveWorshipDoc(
+			db,
+			r2,
+			c.id,
+			{ sunday: '2026-11-22', service: 'Traditional', kind: 'order' },
+			'Sam'
+		);
+		expect((await getWorshipDoc(db, c.id))!.parsed).toBeNull();
+		await moveWorshipDoc(
+			db,
+			r2,
+			c.id,
+			{ sunday: '2026-11-22', service: 'Contemporary', kind: 'order' },
+			'Sam'
+		);
+		expect((await getWorshipDoc(db, c.id))!.parsed?.type).toBe('order');
 	});
 
 	it('read again parses the stored file; a missing file keeps what was there', async () => {
