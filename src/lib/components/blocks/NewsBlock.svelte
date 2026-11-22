@@ -1,0 +1,54 @@
+<script lang="ts">
+	// What the team is up to: short dated items, each with an optional link.
+	import type { NewsBlock } from '#lib/blocks/types.js';
+	import Icon from '#lib/components/Icon.svelte';
+	import { Badge, Card } from '#lib/components/ui/index.js';
+
+	let { block }: { block: NewsBlock } = $props();
+</script>
+
+<Card class={block.span ?? ''} title={block.title} pad="flush">
+	<ul class="ui-list">
+		{#each block.items as item (item.when)}
+			<li>
+				<div class="news">
+					<Badge tone={item.tone} dot>{item.when}</Badge>
+					<p>{item.text}</p>
+					{#if item.link}
+						<a class="news-link" href={item.link.href}>
+							{item.link.label}<Icon name="arrow-right" size={18} />
+						</a>
+					{/if}
+				</div>
+			</li>
+		{/each}
+	</ul>
+</Card>
+
+<style>
+	.news {
+		display: grid;
+		gap: var(--s-2);
+		justify-items: start;
+		padding: var(--s-4) var(--s-5);
+	}
+	.news p {
+		line-height: 1.5;
+	}
+	.news-link {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--tap);
+		font-weight: 700;
+		color: var(--acc);
+	}
+	.news-link :global(svg) {
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	@media (hover: hover) {
+		.news-link:hover :global(svg) {
+			transform: translateX(3px);
+		}
+	}
+</style>

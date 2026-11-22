@@ -1,0 +1,269 @@
+// The public page builder: a page is SEO plus an ordered list of blocks. Blocks are plain
+// data (strings, string lists, links, photo refs, a few fixed choices), never markup or CSS,
+// so they can be stored, validated and edited. Each type has one renderer in
+// src/lib/components/blocks and one entry in registry.ts. DESIGN.md "Public pages and blocks".
+import type { JobKey } from '#lib/content/hub.js';
+import type { Crew } from '#lib/content/sunday.js';
+
+export type Link = { label: string; href: string };
+
+/** A picture from the media library: `media:<id>`, id = the photo stem. null = drawn panel. */
+export type PhotoRef = string | null;
+
+/** Where a block sits on the home dashboard grid (`.dash`): the s-/m- span classes. */
+export const SPANS = ['s-3 m-6', 's-4 m-6', 's-5 m-12', 's-7 m-12', 's-12 m-12'] as const;
+export type Span = (typeof SPANS)[number];
+
+export const JOB_KEYS = ['sound', 'pp', 'stream', 'cam'] as const satisfies readonly JobKey[];
+export const CREWS = [...JOB_KEYS, 'team'] as const satisfies readonly Crew[];
+export const NEWS_TONES = ['svcC', ...JOB_KEYS] as const;
+
+type Base = { id: string; hidden?: boolean };
+
+/** A label and a sentence: the join facts, the try page's three steps. */
+export type Fact = { title: string; text: string };
+
+export type JobItem = {
+	key: JobKey;
+	name: string;
+	text: string;
+	/** The time it asks, in one line. */
+	time: string;
+	when: string;
+	need: string;
+	cta: string;
+	photo: PhotoRef;
+};
+
+export type StepItem = {
+	title: string;
+	text: string;
+	/** When it happens (timeline) or how much it asks (accordion). */
+	meta: string;
+	/** An icon name from Icon.svelte, or '' for none. */
+	icon: string;
+	/** Timeline badges; the first sets the colour. */
+	tags: Crew[];
+	photo: PhotoRef;
+	link: Link | null;
+};
+
+export type NewsItem = {
+	when: string;
+	tone: (typeof NEWS_TONES)[number];
+	text: string;
+	link: Link | null;
+};
+
+export type ListItem = { title: string; meta: string; href: string };
+
+export type HeroBlock = Base & {
+	type: 'hero';
+	/** photo: the full-bleed home hero; page: the plain page header. */
+	variant: 'photo' | 'page';
+	title: string;
+	lede: string;
+	photo: PhotoRef;
+	/** photo variant: the first is the white button, the second a plain link. */
+	buttons: Link[];
+	/** page variant: badges under the lede; the first is green. */
+	badges: string[];
+	/** photo variant: the This Sunday card beside the words (live). */
+	sunday: 'show' | 'hide';
+};
+
+export type JobCardsBlock = Base & {
+	type: 'jobCards';
+	/** cards: the home grid of four; tabs: the jobs page tabs, panels and guides. */
+	variant: 'cards' | 'tabs';
+	/** tabs: may use {job}, the open tab's job name. */
+	title: string;
+	lede: string;
+	link: Link | null;
+	/** tabs: said after the time it asks. */
+	timeNote: string;
+	jobs: JobItem[];
+	span?: Span;
+};
+
+export type OpenRolesBlock = Base & {
+	type: 'openRoles';
+	title: string;
+	figure: string;
+	link: Link | null;
+	/** Shown when every job is covered. */
+	coveredText: string;
+	/** Shown when there are gaps; {job} is the job that needs the most help. */
+	neededText: string;
+	button: Link;
+	span?: Span;
+};
+
+export type ThisSundayBlock = Base & {
+	type: 'thisSunday';
+	/** onAir: the live and next lamp row (watch page). */
+	variant: 'onAir';
+	span?: Span;
+};
+
+export type PhotoBlock = Base & {
+	type: 'photo';
+	/** story: a photo beside a heading, a paragraph and links. */
+	variant: 'story';
+	photo: PhotoRef;
+	title: string;
+	text: string;
+	rows: ListItem[];
+	span?: Span;
+};
+
+export type TextBlock = Base & {
+	type: 'text';
+	/** tint: a soft tinted card holding one paragraph. */
+	variant: 'tint';
+	text: string;
+	span?: Span;
+};
+
+export type StepsBlock = Base & {
+	type: 'steps';
+	/** timeline: the week (with the at-a-glance card); accordion: open one at a time; facts: three boxes. */
+	variant: 'timeline' | 'accordion' | 'facts';
+	items: StepItem[];
+	/** timeline: the card beside the steps. */
+	asideTitle: string;
+	asideText: string;
+	/** timeline: the last line when a service streams; {liveTime} is its time. */
+	endText: string;
+	/** accordion: the tinted note under the list. */
+	note: string;
+	/** accordion: said in a step with no link. */
+	ask: string;
+	span?: Span;
+};
+
+export type QuoteBlock = Base & {
+	type: 'quote';
+	text: string;
+	cite: string;
+	span?: Span;
+};
+
+export type CtaBlock = Base & {
+	type: 'cta';
+	title: string;
+	lede: string;
+	facts: Fact[];
+	button: Link;
+	/** secondary when the page's own primary action sits higher up. */
+	emphasis: 'primary' | 'secondary';
+	ask: string;
+	/** extra: more room above it (after a tinted card). */
+	spacing: 'normal' | 'extra';
+};
+
+export type TryFormBlock = Base & {
+	type: 'tryForm';
+	/** home: words and facts beside the form; page: the /try page with its three steps. */
+	variant: 'home' | 'page';
+	title: string;
+	lede: string;
+	/** home: the facts; page: the numbered steps. */
+	items: Fact[];
+	photo: PhotoRef;
+	formTitle: string;
+};
+
+export type VideoBlock = Base & {
+	type: 'video';
+	/** The player (the Subsplash embed) or, without one, a big link to the stream. */
+	stageTitle: string;
+	stageText: string;
+	sideTitle: string;
+	sideText: string;
+	/** The live stream, past services, then YouTube. */
+	buttons: Link[];
+	note: string;
+};
+
+export type VerseBlock = Base & {
+	type: 'verse';
+	title: string;
+	/** The NRSV notice is not a field: it always shows with the verse (hub.ts). */
+	text: string;
+	reference: string;
+	span?: Span;
+};
+
+export type GuidesBlock = Base & {
+	type: 'guides';
+	/** starters: a home card; startHere: one video per job; byJob: filtered by job chips; general: the room. */
+	variant: 'starters' | 'startHere' | 'byJob' | 'general';
+	title: string;
+	lede: string;
+	figure: string;
+	link: Link | null;
+	span?: Span;
+};
+
+export type NewsBlock = Base & {
+	type: 'news';
+	title: string;
+	items: NewsItem[];
+	span?: Span;
+};
+
+export type DeskTourBlock = Base & {
+	type: 'deskTour';
+	title: string;
+	lede: string;
+};
+
+export type SignInBlock = Base & {
+	type: 'signIn';
+	title: string;
+	text: string;
+	perks: string[];
+	button: Link;
+	otherTitle: string;
+	otherText: string;
+	otherButton: Link;
+};
+
+export type Block =
+	| HeroBlock
+	| JobCardsBlock
+	| OpenRolesBlock
+	| ThisSundayBlock
+	| PhotoBlock
+	| TextBlock
+	| StepsBlock
+	| QuoteBlock
+	| CtaBlock
+	| TryFormBlock
+	| VideoBlock
+	| VerseBlock
+	| GuidesBlock
+	| NewsBlock
+	| DeskTourBlock
+	| SignInBlock;
+
+export type BlockType = Block['type'];
+
+export type PageMeta = {
+	seo: { title: string; description: string; image: string | null };
+	blocks: Block[];
+};
+
+/** Things a block needs from the request (page data), never stored in the page. */
+export type LiveData = {
+	/** Open roles for the next eight Sundays (home). */
+	roles?: { key: JobKey; job: string; sundays: number }[];
+	/** The /try form's last submission and the job picked from the link. */
+	form?: {
+		values?: Record<string, string>;
+		errors?: Record<string, string>;
+		problem?: string | null;
+	} | null;
+	job?: string;
+};

@@ -10,8 +10,20 @@
 		title = 'Come and try a Sunday',
 		lede = 'Nobody starts knowing how. You sit beside someone who does, and see if you like it.',
 		primary = true,
-		id = 'join-h'
-	}: { title?: string; lede?: string; primary?: boolean; id?: string } = $props();
+		id = 'join-h',
+		facts = joinFacts.map((f) => ({ title: f.label, text: f.text })),
+		button = { label: 'Try a Sunday', href: tryHref },
+		ask = `Questions first? Find ${coordinatorList()} after any service.`
+	}: {
+		title?: string;
+		lede?: string;
+		primary?: boolean;
+		id?: string;
+		/** The three facts; a cta block passes its own (default: joinFacts). */
+		facts?: { title: string; text: string }[];
+		button?: { label: string; href: string };
+		ask?: string;
+	} = $props();
 </script>
 
 <section class="join" aria-labelledby={id} use:reveal>
@@ -20,23 +32,23 @@
 		<p class="lede">{lede}</p>
 	</div>
 	<dl class="facts">
-		{#each joinFacts as f, i (f.label)}
+		{#each facts as f, i (f.title)}
 			<div class="fact">
-				<dt><span class="n" aria-hidden="true">{i + 1}</span>{f.label}</dt>
+				<dt><span class="n" aria-hidden="true">{i + 1}</span>{f.title}</dt>
 				<dd>{f.text}</dd>
 			</div>
 		{/each}
 	</dl>
 	<div class="act">
 		<Button
-			href={tryHref}
+			href={button.href}
 			variant={primary ? 'primary' : 'secondary'}
 			size="lg"
 			iconEnd="arrow-right"
 		>
-			Try a Sunday
+			{button.label}
 		</Button>
-		<p class="ask">Questions first? Find {coordinatorList()} after any service.</p>
+		{#if ask}<p class="ask">{ask}</p>{/if}
 	</div>
 </section>
 

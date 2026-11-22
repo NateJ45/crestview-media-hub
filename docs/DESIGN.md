@@ -337,7 +337,7 @@ colour and icon beside each name, a tick on the chosen one). It posts to `/try` 
 page and works without scripts. It is the lead element wherever it sits: the one lifted
 (`--e-2`) surface.
 
-Public pages only (`src/lib/components/public/`): `JoinPrompt` (`title?`, `lede?`, `primary?`)
+Public pages only (`src/lib/components/public/`): `JoinPrompt` (`title?`, `lede?`, `primary?`, `facts?`, `button?`, `ask?`; the `cta` block passes its own)
 ends every public page with what it is, the time it asks, how to start and one "Try a Sunday"
 button (pass `primary={false}` when the page's own primary sits in the same view);
 `GuideCard` (`guide`, `showJobs?`) is one free guide as a link-out card.
@@ -542,6 +542,27 @@ like the name strip above a fader, so "step 3" means the same thing out loud and
 Checklists are edited in the hub (2026-11-22, `/admin/checklists`): a card per service and job with its state as a word badge (Live, Unpublished changes, Draft, From the Sheet), the first four steps, "Last edited by" and Edit. The editor is the shared `BlockEditor` with `CHECKLIST_BLOCKS` (steps, list, the four boxes, picture, guide link, bold, italic, link); the steps are the existing "Numbered steps" block, so there is no separate step block: what goes inside a step (a "why" paragraph, a picture, an "If this goes wrong" box) is drawn under that step on `/my/checklist`, outside the tick button, lined up with the step's words. The page says "Everything here is live" when there is nothing to publish, and the save message sits beside the buttons. Each volunteer list ends with "Last changed by {name}, {day}" and, for people who may edit, "Edit this checklist". References: the ruled numbered rows of Ruul and Ponder's numbered workflow list (Details), the Notion welcome checklist (Mobbin, already in hub-switch-refs).
 
 Guides and checklist link both ways (2026-11-22): each list has a "Step by step guide" row to that job's setup guide for the service (`guideForJob` in `src/lib/wiki/sections.ts`, worked out on the server from the live guides, falling back to the section page); the side column has a warm "Something's wrong?" card ("Find the fix"); job guides offer "My checklist". The saving line is hidden while it has nothing to say.
+
+## Public pages and blocks
+
+The eight public pages (home, jobs, sunday, get-involved, learn, watch, team, try) are built from a list of blocks, so a later editor can reorder, hide and reword them without touching code. A page is `PageMeta` (`src/lib/blocks/types.ts`): `seo` (title, description, image) plus `blocks`, each with an `id`, a `type`, an optional `hidden` and plain-data fields (words, lines, `{label, href}` links, photos as `media:<id>`, and fixed choices such as `variant` or `span`). No markup or CSS is ever stored.
+
+- **Block types**: `hero` (photo or page header), `jobCards` (home cards or jobs tabs), `openRoles` (live), `thisSunday` (live), `photo`, `text`, `steps` (timeline, accordion, facts), `quote`, `cta` (`JoinPrompt`), `tryForm` (`TryForm`), `video`, `verse` (the NRSV notice is never a field), `guides`, `deskTour`, `news`, `signIn`. Where one type looks different on two pages it has a `variant` from a fixed list, never free CSS.
+- **Renderers**: `src/lib/components/blocks/<Type>Block.svelte` (variant markup in `parts/`), drawn in order by `PageBlocks.svelte`, which skips hidden blocks, puts the photo hero outside `.page-wrap` and gives a run of blocks with a `span` (`s-3 m-6` to `s-12 m-12`) one `.dash` grid. Each renderer carries the section's own scoped CSS; anything reaching into a child component uses `:global(...)`.
+- **Inline formatting**: `inline` fields take `[text](href)`, `*em*` and `**strong**` only, drawn by `InlineText.svelte` from marked's inline lexer as Svelte elements, never `{@html}`. Links starting `http` open in a new tab.
+- **Live values** are never frozen into words: live blocks read page data (`openRoles`, `thisSunday`, the timeline's service card), and words may hold a token from `src/lib/blocks/tokens.ts` (`{streamTimes}`, `{liveTime}`, `{job}`) filled at render.
+- **Photos**: `media:<id>`, id = the photo stem (the media library's id). `resolvePhoto` in `src/lib/blocks/photos.ts` maps it to the static copy today; it is the one seam for serving `/media/<id>/...` later.
+- **Defaults**: `src/lib/content/pages/<slug>.ts` build today's page from the content modules; `defaultPage(slug)`. Pages load through `loadPage(slug)` in `src/lib/server/public-pages.ts` (the single entry point; stored pages will be read and validated there, falling back to the default).
+- **Checks**: `validatePageMeta` is strict (known types, every field the right kind, no unknown fields, unique ids) and is driven by `src/lib/blocks/registry.ts`, which also names each type and field in plain words for the editor.
+
+### How to add a block
+
+1. **Type**: a `<Name>Block` in `src/lib/blocks/types.ts`, added to the `Block` union. Plain data only; a `variant` or `span` from a fixed list if it needs one.
+2. **Registry**: an entry in `BLOCKS` (`registry.ts`) with a plain-words label, help and every field (`text`, `longtext`, `inline`, `lines`, `link`, `links`, `photo`, `select` with options, `items` with sub-fields). `validatePageMeta` checks against it, so nothing else is needed for validation.
+3. **Renderer**: `src/lib/components/blocks/<Name>Block.svelte` built from the `ui/` components and tokens, with its CSS beside it, and a branch in `PageBlocks.svelte`.
+4. **Default**: use it in a page default under `src/lib/content/pages/` if a page should show it.
+5. **Test**: a case in `src/lib/blocks/blocks.spec.ts` (accepted, and rejected with a bad field); `src/lib/content/pages/pages.spec.ts` checks every default still validates and keeps its words.
+6. **Record it** here in the same commit.
 
 ## Page templates
 

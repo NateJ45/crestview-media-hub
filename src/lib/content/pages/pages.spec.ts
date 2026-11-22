@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { resolvePhoto } from '#lib/blocks/photos.js';
+import { validatePageMeta } from '#lib/blocks/validate.js';
+import type { PageMeta } from '#lib/blocks/types.js';
+import { news, verse } from '../hub';
+import { coordinatorList, involvedSteps, joinFacts } from '../involved';
+import { jobDetails, jobTime } from '../jobs';
+import { sundaySteps } from '../sunday';
+import { defaultPage, PAGE_SLUGS, type PageSlug } from './index';
+
+/** Every string in the page, in order (keys in the order the defaults write them). */
+function words(meta: PageMeta): string {
+	const out: string[] = [];
+	const walk = (v: unknown) => {
+		if (typeof v === 'string') out.push(v);
+		else if (Array.isArray(v)) v.forEach(walk);
+		else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+	};
+	walk(meta.blocks);
+	return out.join('\n');
+}
+
+/** Each needle appears, and after the one before it. */
+function inOrder(hay: string, needles: string[]) {
+	let at = 0;
+	for (const n of needles) {
+		const i = hay.indexOf(n, at);
+		expect(i, `missing or out of order: ${n}`).toBeGreaterThanOrEqual(0);
+		at = i + n.length;
+	}
+}
+
+const facts = joinFacts.flatMap((f) => [f.label, f.text]);
+const jobCopy = jobDetails.flatMap((j) => [j.name, j.text, jobTime[j.key], j.when, j.need, j.cta]);
+
+// What each page showed from the content modules before it was built from blocks.
+const fromModules: Record<PageSlug, string[]> = {
+	home: [
+		...jobCopy,
+		...news.flatMap((n) => [n.when, n.text, n.link?.label ?? '']),
+		verse.text,
+		verse.reference,
+		...facts
+	],
+	jobs: [...jobCopy, ...facts],
+	sunday: [...sundaySteps.flatMap((s) => [s.title, s.text, s.when]), ...facts],
+	'get-involved': [
+		...facts,
+		...involvedSteps.flatMap((s) => [s.title, s.text, s.meta, s.link?.label ?? ''])
+	],
+	learn: facts,
+	watch: facts,
+	team: facts,
+	try: [`${coordinatorList()} gets in touch`]
+};
+
+describe('public page defaults', () => {
+	it.each(PAGE_SLUGS)('%s validates (known types, right fields, unique ids)', (slug) => {
+		const r = validatePageMeta(defaultPage(slug));
+		expect(r.ok ? [] : r.problems).toEqual([]);
+	});
+
+	it.each(PAGE_SLUGS)('%s keeps every word from the content modules, in order', (slug) => {
+		inOrder(words(defaultPage(slug)), fromModules[slug]);
+	});
+
+	it.each(PAGE_SLUGS)('%s names only photos that exist', (slug) => {
+		const refs = words(defaultPage(slug))
+			.split('\n')
+			.filter((s) => s.startsWith('media:'));
+		expect(refs.every((ref) => resolvePhoto(ref) !== undefined)).toBe(true);
+	});
+
+	it('gives every page a title and description, and a fresh copy each time', () => {
+		for (const slug of PAGE_SLUGS) {
+			const a = defaultPage(slug);
+			expect(a.seo.title.length).toBeGreaterThan(0);
+			expect(a.seo.description.length).toBeGreaterThan(0);
+			expect(defaultPage(slug)).not.toBe(a);
+		}
+	});
+
+	it('keeps live values as tokens, never frozen words', () => {
+		const all = PAGE_SLUGS.map((s) => words(defaultPage(s))).join('\n');
+		expect(all).toContain('{streamTimes}');
+		expect(all).toContain('{liveTime}');
+		expect(all).not.toMatch(/stream live: Contemporary at/);
+	});
+
+	it('has no em-dashes in the copy', () => {
+		for (const slug of PAGE_SLUGS) expect(words(defaultPage(slug))).not.toContain('—');
+	});
+});

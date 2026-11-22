@@ -72,6 +72,11 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Check UI changes at 320px wide (no horizontal scroll) and in dark mode.
 - No em-dashes in user-facing copy.
 
+## Public pages from blocks (built 2026-11-22)
+
+- The 8 public pages render from `PageMeta` blocks (`src/lib/blocks`, renderers in `src/lib/components/blocks`), loaded only through `loadPage(slug)` (`src/lib/server/public-pages.ts`); code defaults in `src/lib/content/pages`. DESIGN.md "Public pages and blocks" and "How to add a block".
+- Blocks are plain data: no markup or CSS, photos as `media:<id>`, inline copy via `InlineText` (never `{@html}`), live values as blocks or tokens (`{streamTimes}`), never frozen words. A new type needs a registry entry and a test.
+
 ## The switch (prepared 2026-11-21, nothing on)
 
 - `docs/SWITCH.md` is the checklist for turning on the short emails and hub forms; `docs/OWNERSHIP.md` (accounts and secrets by name) and `docs/ROTA-MASTER-PLAN.md` (plan only). Update SWITCH.md when a switch changes.
