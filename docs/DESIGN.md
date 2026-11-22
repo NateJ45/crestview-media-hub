@@ -495,6 +495,17 @@ and service side by side with where under them) beside a `Meter` with the one ne
 (`s-5`) beside your next Sundays (`s-7`), the team
 this Sunday and help full width.
 
+**Sunday morning** (`/my` on a day you serve, booth piece D, 2026-11-22): the same theme, a
+denser layout. A sky band (`s-12`) leads: the live/next lamp with its words, then three facts
+split by hairlines (Arrive by in `--t-2xl`, your job and service, where), then your yes ("I'll
+be there" or "You've said you'll be there") and "I can't make it". Under it three cards side by
+side (`s-4` each, `m-6` on tablets): your checklist (progress and the page's one primary
+button, "Open my checklist"), your team as job-coloured strips with "The usual order" in the
+header, and "Something's wrong?" (a warm card: your job's most asked troubleshooting guides,
+"Every troubleshooting guide" and "Search the guides"). The usual cards (countdown, ring,
+steps, team, "Something not working?") step aside that day; your next Sundays and help stay.
+No third theme: the booth mockup's charcoal was folded into the decision, not the tokens.
+
 **Public home**: a full-bleed photo hero (headline up to 84px, one white button, and This
 Sunday as a solid card on the photo, bottom right; stacked under the words on phones), the
 four job cards, then a `.dash` row of three different weights: where we need people

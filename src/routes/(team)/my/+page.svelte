@@ -24,6 +24,8 @@
 	import CantMakeItSheet from './CantMakeItSheet.svelte';
 	import DateTile from './DateTile.svelte';
 	import StepMark from './StepMark.svelte';
+	import SundayMorning from './SundayMorning.svelte';
+	import { servingToday } from '#lib/team-morning.js';
 	import { readySteps } from '#lib/team-ready.js';
 	import type { PageProps } from './$types';
 
@@ -32,6 +34,11 @@
 	const next = $derived(s.next);
 	const t = $derived(data.team);
 	const teamGroups = $derived(t.rows.flatMap((r) => r.groups));
+	// On a day you serve, the page leads with the Sunday-morning layout (booth piece D).
+	const morning = $derived(servingToday(next, data.today));
+	const myGroups = $derived(
+		next && t.date === next.date ? teamGroups.filter((g) => g.members.some((m) => m.you)) : []
+	);
 	const daysTo = $derived(
 		next
 			? Math.round(
@@ -99,11 +106,13 @@
 	const checklistHref = $derived(next ? `/my/checklist?id=${encodeURIComponent(next.id)}` : '');
 
 	const lede = $derived(
-		!next
-			? 'Your Sundays, your checklist and swaps, all in one place.'
-			: nextStep
-				? `${count} of ${steps.length} things done for your next Sunday. Next: ${nextStep.title.toLowerCase()}.`
-				: `You're ready for your next Sunday. Thank you.`
+		morning && next
+			? `Today you're on ${[...new Set(next.jobs.map((j) => j.role))].join(' and ')}. Everything for the booth is here.`
+			: !next
+				? 'Your Sundays, your checklist and swaps, all in one place.'
+				: nextStep
+					? `${count} of ${steps.length} things done for your next Sunday. Next: ${nextStep.title.toLowerCase()}.`
+					: `You're ready for your next Sunday. Thank you.`
 	);
 
 	function open(card: SundayCard, e: MouseEvent) {
@@ -141,7 +150,16 @@
 	<PageHeader title="{hello}, {data.rota}" {lede} />
 
 	<div class="dash">
-		{#if next}
+		{#if next && morning}
+			<SundayMorning
+				{next}
+				ready={s.ready}
+				status={onDay}
+				groups={myGroups}
+				problem={confirmProblem}
+				oncant={(e: MouseEvent) => open(next, e)}
+			/>
+		{:else if next}
 			<!-- The next Sunday: countdown, your jobs, the two things you might do. -->
 			<Card
 				class="s-8 m-12"
@@ -345,7 +363,7 @@
 
 		<!-- Everything coming up for you -->
 		<Card
-			class={next ? 's-7 m-12' : 's-6 m-12'}
+			class={morning ? 's-12' : next ? 's-7 m-12' : 's-6 m-12'}
 			title="Your next Sundays"
 			figure={s.upcoming.length ? `${s.upcoming.length} more` : undefined}
 			link={{ href: '/my/details#away', label: 'Away dates' }}
@@ -379,56 +397,58 @@
 			{/if}
 		</Card>
 
-		<!-- The team for the next service day -->
-		<Card
-			class={next ? 's-12' : 's-6 m-12'}
-			title={t.date && next && t.date === next.date
-				? 'Your team this Sunday'
-				: 'The team this Sunday'}
-			figure={t.date ? shortDate(t.date) : undefined}
-			link={{ href: '/my/this-sunday', label: 'See it all' }}
-			pad="flush"
-		>
-			{#if teamGroups.length === 0}
-				<p class="side-empty">The rota for this Sunday isn't out yet.</p>
-			{:else}
-				<div class="team">
-					{#each teamGroups as g, gi (gi)}
-						<div class="tg">
-							<p class="tg-head">
-								<Badge tone={g.kind}>{g.title}</Badge>
-								{#if g.time}<span class="quiet">{withAmPm(g.time)}, {g.room}</span>{/if}
-							</p>
-							<ul class="tm">
-								{#each g.members as m (m.role)}
-									<li class:you={m.you} class:needed={m.needed}>
-										<span class="av tone-{m.needed ? 'none' : m.tone}" aria-hidden="true">
-											{m.needed ? '?' : m.name.slice(0, 1)}
-										</span>
-										<span class="tm-name">
-											{m.needed ? 'Someone needed' : m.you ? `${m.name} (you)` : m.name}
-										</span>
-										{#if m.confirmed}<StatusMark>Confirmed</StatusMark>{/if}
-										<Badge tone={m.needed ? 'warn' : m.tone}>{m.role}</Badge>
-									</li>
-								{/each}
-							</ul>
-						</div>
-					{/each}
-				</div>
-			{/if}
-		</Card>
+		{#if !morning}
+			<!-- The team for the next service day -->
+			<Card
+				class={next ? 's-12' : 's-6 m-12'}
+				title={t.date && next && t.date === next.date
+					? 'Your team this Sunday'
+					: 'The team this Sunday'}
+				figure={t.date ? shortDate(t.date) : undefined}
+				link={{ href: '/my/this-sunday', label: 'See it all' }}
+				pad="flush"
+			>
+				{#if teamGroups.length === 0}
+					<p class="side-empty">The rota for this Sunday isn't out yet.</p>
+				{:else}
+					<div class="team">
+						{#each teamGroups as g, gi (gi)}
+							<div class="tg">
+								<p class="tg-head">
+									<Badge tone={g.kind}>{g.title}</Badge>
+									{#if g.time}<span class="quiet">{withAmPm(g.time)}, {g.room}</span>{/if}
+								</p>
+								<ul class="tm">
+									{#each g.members as m (m.role)}
+										<li class:you={m.you} class:needed={m.needed}>
+											<span class="av tone-{m.needed ? 'none' : m.tone}" aria-hidden="true">
+												{m.needed ? '?' : m.name.slice(0, 1)}
+											</span>
+											<span class="tm-name">
+												{m.needed ? 'Someone needed' : m.you ? `${m.name} (you)` : m.name}
+											</span>
+											{#if m.confirmed}<StatusMark>Confirmed</StatusMark>{/if}
+											<Badge tone={m.needed ? 'warn' : m.tone}>{m.role}</Badge>
+										</li>
+									{/each}
+								</ul>
+							</div>
+						{/each}
+					</div>
+				{/if}
+			</Card>
 
-		<!-- Something not working: straight into the guides -->
-		<Card class="s-12" title="Something not working?" pad="md">
-			<p class="guides-line">
-				No sound, no picture, a slide that will not move? The guides have the fix, step by step.
-			</p>
-			<div class="guides-acts">
-				<Button icon="search" onclick={() => openSearch()}>Search the guides</Button>
-				<Button variant="secondary" href="/wiki">Browse the guides</Button>
-			</div>
-		</Card>
+			<!-- Something not working: straight into the guides -->
+			<Card class="s-12" title="Something not working?" pad="md">
+				<p class="guides-line">
+					No sound, no picture, a slide that will not move? The guides have the fix, step by step.
+				</p>
+				<div class="guides-acts">
+					<Button icon="search" onclick={() => openSearch()}>Search the guides</Button>
+					<Button variant="secondary" href="/wiki">Browse the guides</Button>
+				</div>
+			</Card>
+		{/if}
 
 		<!-- Help, in one slim row -->
 		<Card class="s-12" title="Need something?" pad="flush">
