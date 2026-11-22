@@ -12,7 +12,7 @@
 		Button,
 		Card,
 		ListRow,
-		ProgressBar,
+		SegMeter,
 		StatusLamp,
 		StatusMark
 	} from '#lib/components/ui/index.js';
@@ -128,14 +128,7 @@
 >
 	<div class="col">
 		{#if total}
-			<ProgressBar
-				value={done}
-				max={total}
-				label="Checklist steps done"
-				tone={next.jobs[0].tone}
-				status={done === total ? 'Done' : undefined}
-				statusTone="ok"
-			/>
+			<SegMeter value={done} max={total} label="Checklist steps done" tone={next.jobs[0].tone} />
 			<p class="quiet">
 				{done === total
 					? 'Every step ticked. Thank you.'
