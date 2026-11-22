@@ -20,6 +20,7 @@
 		type PeriodDays
 	} from '#lib/report.js';
 	import { orderUse } from '#lib/order-use.js';
+	import { helpfulSummary } from '#lib/wiki/helpful.js';
 	import AdminHeader from '../AdminHeader.svelte';
 	import { dateParts, fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
@@ -132,6 +133,12 @@
 		})
 	);
 	const times = (n: number) => (n === 1 ? 'once' : `${n} times`);
+
+	// "Did this guide help?" (counts only, never who): the most helpful guides, and the ones
+	// with a No so coordinators know which to improve.
+	const helped = $derived(helpfulSummary(data.helpful, data.guides, data.today, days));
+	const answers = $derived(helped.yes + helped.no);
+	const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 	const rateWords = (v: number | null) => (v === null ? 'none' : `${v}%`);
 	const thenNow = (a: number, b: number) => `${a} then, ${b} now`;
 	const range = $derived(
@@ -333,7 +340,7 @@
 		{/if}
 
 		<Card
-			class="s-12"
+			class="s-6 m-12"
 			title="The usual order"
 			figure="{use.views} {use.views === 1 ? 'open' : 'opens'}"
 		>
@@ -360,6 +367,48 @@
 				<span><i class="sw" style:background="var(--sky)"></i>Opened</span>
 				<span><i class="sw hatch" style:--c="var(--sky)"></i>Switched or jumped</span>
 			</p>
+		</Card>
+
+		<Card
+			class="s-6 m-12"
+			title="Did the guides help?"
+			figure={plural(answers, 'answer', 'answers')}
+		>
+			{#if answers === 0}
+				<p class="reading">
+					Nobody has answered "Did this guide help?" in {period.words} yet. It counts Yes and No taps
+					only, never who.
+				</p>
+			{:else}
+				<p class="reading">
+					{plural(helped.yes, 'Yes', 'Yes answers')} and {plural(helped.no, 'No', 'No answers')} in
+					{period.words}. Counts only, never who, and one tap per guide per day from each place.
+				</p>
+				{#if helped.improve.length}
+					<h3 class="gh">Guides to improve</h3>
+					<ul class="glist">
+						{#each helped.improve as g (g.id)}
+							<li>
+								<a href="/admin/wiki/{g.id}">{g.title}</a>
+								<span class="gn">
+									{plural(g.no, 'No', 'No answers')}{#if g.yes}, {plural(g.yes, 'Yes', 'Yes')}{/if}
+								</span>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				{#if helped.helpful.length}
+					<h3 class="gh">Most helpful</h3>
+					<ul class="glist">
+						{#each helped.helpful as g (g.id)}
+							<li>
+								<a href="/wiki/{g.slug}">{g.title}</a>
+								<span class="gn">{plural(g.yes, 'Yes', 'Yes')}</span>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			{/if}
 		</Card>
 	</div>
 </div>
@@ -472,6 +521,38 @@
 	}
 	.pair > div {
 		min-width: 0;
+	}
+	.gh {
+		margin: var(--s-4) 0 var(--s-2);
+		font-size: var(--t-base);
+		font-weight: 700;
+	}
+	.glist {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.glist li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--s-1) var(--s-3);
+		min-height: var(--tap);
+		padding: var(--s-2) 0;
+		border-top: 1px solid var(--ln);
+	}
+	.glist a {
+		font-weight: 600;
+		color: var(--acc);
+		text-underline-offset: 3px;
+	}
+	.gn {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+		font-variant-numeric: tabular-nums;
 	}
 	.key {
 		display: flex;

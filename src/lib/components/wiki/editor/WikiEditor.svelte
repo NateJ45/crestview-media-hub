@@ -1,10 +1,14 @@
 <script lang="ts">
-	// The body editor: a worded toolbar over a plain textarea, with a live preview. The
-	// Markdown stays visible on purpose; the buttons wrap the selection or drop a starter at
-	// the cursor. Edits go in with execCommand('insertText') where the browser has it, so the
-	// browser's own undo keeps working, and with a plain assignment where it does not.
-	import { tick, untrack } from 'svelte';
+	// The body editor on the focused writing screen: a sticky toolbar of worded buttons over a
+	// plain textarea that grows with the text, and a preview (side by side from 1280px, the
+	// parent's Preview toggle below that). The Markdown stays visible on purpose; the buttons
+	// wrap the selection or drop a starter at the cursor. Edits go in with
+	// execCommand('insertText') where the browser has it, so the browser's own undo keeps
+	// working, and with a plain assignment where it does not. "How to write a guide" is the
+	// help sheet, one click away in the toolbar (and in the parent's menu via openHelp()).
+	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import { downsizeImage } from '#lib/wiki/downsize.js';
 	import {
 		TABLE_SNIPPET,
@@ -19,6 +23,7 @@
 		youtubeLink,
 		type TextState
 	} from '#lib/wiki/editor-text.js';
+	import { SHORTCUTS, isApple, shortcut } from '#lib/wiki/editor-mode.js';
 	import { parseWiki } from '#lib/wiki/markdown.js';
 	import type { GuideChoice } from '#lib/wiki/tree-edit.js';
 	import WikiBody from '../WikiBody.svelte';
@@ -26,13 +31,27 @@
 
 	let {
 		value = $bindable(''),
+		tab = $bindable('write'),
 		guides,
-		error = null
-	}: { value?: string; guides: GuideChoice[]; error?: string | null } = $props();
+		error = null,
+		lead,
+		previewTitle = '',
+		previewSummary = ''
+	}: {
+		value?: string;
+		/** Below 1280px only one of the two shows; the parent's Preview button switches it. */
+		tab?: 'write' | 'preview';
+		guides: GuideChoice[];
+		error?: string | null;
+		/** The title and summary fields, at the top of the writing column. */
+		lead?: Snippet;
+		previewTitle?: string;
+		previewSummary?: string;
+	} = $props();
 
 	let ta = $state<HTMLTextAreaElement>();
-	let tab = $state<'write' | 'preview'>('write');
 	let doc = $state(parseWiki(untrack(() => value)));
+	let apple = $state(false);
 
 	// The preview follows what is typed, a moment after the last key.
 	$effect(() => {
@@ -40,6 +59,33 @@
 		const t = setTimeout(() => (doc = parseWiki(v)), 150);
 		return () => clearTimeout(t);
 	});
+
+	// The textarea grows with the text so the page scrolls as one and the toolbar can stay put.
+	// Browsers with field-sizing do it in CSS; the rest get the height set here.
+	let sizedByCss = true;
+	function grow() {
+		const el = ta;
+		if (!el || sizedByCss) return;
+		const y = window.scrollY;
+		el.style.height = 'auto';
+		el.style.height = `${el.scrollHeight + 4}px`;
+		window.scrollTo({ top: y });
+	}
+	$effect(() => {
+		void value;
+		void tab;
+		grow();
+	});
+	onMount(() => {
+		apple = isApple(navigator.platform || navigator.userAgent);
+		sizedByCss = typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content');
+		grow();
+		const onResize = () => grow();
+		window.addEventListener('resize', onResize);
+		return () => window.removeEventListener('resize', onResize);
+	});
+
+	const keys = (k: string) => shortcut(k, apple);
 
 	// ---- Applying an edit ----
 
@@ -97,6 +143,9 @@
 		} else if (k === 'i') {
 			e.preventDefault();
 			apply((s) => toggleWrap(s, '_', 'italic words'));
+		} else if (k === 'k') {
+			e.preventDefault();
+			void openSheet('link');
 		}
 	}
 
@@ -230,161 +279,408 @@
 	};
 
 	// ---- The toolbar ----
+	// where: 'all' always shows; 'wide' only from 700px (on phones it is in More); 'menu'
+	// lives in a menu at every width. Phones get Bold, Italic, Link, Picture and More.
 
 	interface Tool {
+		id: string;
 		icon: ToolName;
 		label: string;
+		/** Shorter word on the toolbar itself (the menu and tooltip use `label`). */
+		short?: string;
+		key?: string;
 		run: () => void;
 	}
-	const groups: { label: string; tools: Tool[] }[] = [
-		{
-			label: 'Text',
-			tools: [
-				{ icon: 'heading', label: 'Heading', run: () => apply((s) => lineButton(s, 'h2')) },
-				{
-					icon: 'heading-small',
-					label: 'Smaller heading',
-					run: () => apply((s) => lineButton(s, 'h3'))
-				},
-				{ icon: 'bold', label: 'Bold', run: () => apply((s) => toggleWrap(s, '**', 'bold words')) },
-				{
-					icon: 'italic',
-					label: 'Italic',
-					run: () => apply((s) => toggleWrap(s, '_', 'italic words'))
-				}
-			]
+	const T: Record<string, Tool> = {
+		heading: {
+			id: 'heading',
+			icon: 'heading',
+			label: 'Heading',
+			run: () => apply((s) => lineButton(s, 'h2'))
 		},
-		{
-			label: 'Lists',
-			tools: [
-				{ icon: 'bullets', label: 'Bulleted list', run: () => apply((s) => lineButton(s, 'ul')) },
-				{ icon: 'steps', label: 'Numbered steps', run: () => apply((s) => lineButton(s, 'ol')) }
-			]
+		small: {
+			id: 'small',
+			icon: 'heading-small',
+			label: 'Smaller heading',
+			run: () => apply((s) => lineButton(s, 'h3'))
 		},
-		{
-			label: 'Boxes',
-			tools: [
-				{ icon: 'tip', label: 'Tip', run: () => apply((s) => calloutBlock(s, 'tip')) },
-				{ icon: 'careful', label: 'Careful', run: () => apply((s) => calloutBlock(s, 'warning')) },
-				{
-					icon: 'fix',
-					label: 'If this goes wrong',
-					run: () => apply((s) => calloutBlock(s, 'fix'))
-				},
-				{ icon: 'expand', label: 'Expandable section', run: () => apply(detailsBlock) }
-			]
+		bold: {
+			id: 'bold',
+			icon: 'bold',
+			label: 'Bold',
+			key: 'b',
+			run: () => apply((s) => toggleWrap(s, '**', 'bold words'))
 		},
-		{
-			label: 'Add',
-			tools: [
-				{ icon: 'link', label: 'Link', run: () => openSheet('link') },
-				{ icon: 'guide', label: 'Link to a guide', run: () => openSheet('guide') },
-				{ icon: 'picture', label: 'Picture', run: () => openSheet('picture') },
-				{ icon: 'video', label: 'Video', run: () => openSheet('video') },
-				{
-					icon: 'table',
-					label: 'Table',
-					run: () => apply((s) => insertBlock(s, TABLE_SNIPPET, 'Heading'))
-				}
-			]
+		italic: {
+			id: 'italic',
+			icon: 'italic',
+			label: 'Italic',
+			key: 'i',
+			run: () => apply((s) => toggleWrap(s, '_', 'italic words'))
 		},
-		{
-			label: 'History',
-			tools: [
-				{ icon: 'undo', label: 'Undo', run: () => history('undo') },
-				{ icon: 'redo', label: 'Redo', run: () => history('redo') }
-			]
-		}
+		bullets: {
+			id: 'bullets',
+			icon: 'bullets',
+			label: 'Bulleted list',
+			short: 'List',
+			run: () => apply((s) => lineButton(s, 'ul'))
+		},
+		steps: {
+			id: 'steps',
+			icon: 'steps',
+			label: 'Numbered steps',
+			short: 'Steps',
+			run: () => apply((s) => lineButton(s, 'ol'))
+		},
+		link: { id: 'link', icon: 'link', label: 'Link', key: 'k', run: () => openSheet('link') },
+		picture: { id: 'picture', icon: 'picture', label: 'Picture', run: () => openSheet('picture') },
+		tip: { id: 'tip', icon: 'tip', label: 'Tip', run: () => apply((s) => calloutBlock(s, 'tip')) },
+		careful: {
+			id: 'careful',
+			icon: 'careful',
+			label: 'Careful',
+			run: () => apply((s) => calloutBlock(s, 'warning'))
+		},
+		fix: {
+			id: 'fix',
+			icon: 'fix',
+			label: 'If this goes wrong',
+			run: () => apply((s) => calloutBlock(s, 'fix'))
+		},
+		expand: {
+			id: 'expand',
+			icon: 'expand',
+			label: 'Expandable section',
+			run: () => apply(detailsBlock)
+		},
+		guide: { id: 'guide', icon: 'guide', label: 'Link to a guide', run: () => openSheet('guide') },
+		video: { id: 'video', icon: 'video', label: 'Video', run: () => openSheet('video') },
+		table: {
+			id: 'table',
+			icon: 'table',
+			label: 'Table',
+			run: () => apply((s) => insertBlock(s, TABLE_SNIPPET, 'Heading'))
+		},
+		undo: { id: 'undo', icon: 'undo', label: 'Undo', key: 'z', run: () => history('undo') },
+		redo: { id: 'redo', icon: 'redo', label: 'Redo', run: () => history('redo') }
+	};
+	const BAR: { tool: Tool; wide?: boolean; gap?: boolean }[] = [
+		{ tool: T.heading, wide: true },
+		{ tool: T.bold },
+		{ tool: T.italic },
+		{ tool: T.bullets, wide: true, gap: true },
+		{ tool: T.steps, wide: true },
+		{ tool: T.link, gap: true },
+		{ tool: T.picture }
 	];
+	const BOXES = [T.tip, T.careful, T.fix, T.expand];
+	/** In More on phones only (wide screens have them on the bar or in Boxes). */
+	const PHONE_MORE = [T.heading, T.bullets, T.steps, ...BOXES];
+	const MORE = [T.small, T.guide, T.video, T.table, T.undo, T.redo];
+
+	const tipFor = (t: Tool) => (t.key ? `${t.label} (${keys(t.key)})` : t.label);
+
+	// ---- Menus (Boxes, More): a button and a list, closed by Esc, a click outside or a pick ----
+
+	let menu = $state<'boxes' | 'more' | null>(null);
+	let barEl = $state<HTMLElement>();
+	async function toggleMenu(which: 'boxes' | 'more') {
+		menu = menu === which ? null : which;
+		if (menu) {
+			await tick();
+			barEl?.querySelector<HTMLButtonElement>(`[data-menu="${menu}"] [role="menuitem"]`)?.focus();
+		}
+	}
+	function pick(t: Tool) {
+		const was = menu;
+		menu = null;
+		t.run();
+		if (was && !['link', 'picture', 'guide', 'video'].includes(t.id)) ta?.focus();
+	}
+	function menuKeys(e: KeyboardEvent) {
+		if (e.key === 'Escape') {
+			e.preventDefault();
+			const was = menu;
+			menu = null;
+			barEl?.querySelector<HTMLButtonElement>(`[data-opens="${was}"]`)?.focus();
+			return;
+		}
+		if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+		e.preventDefault();
+		const items = [
+			...(e.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="menuitem"]')
+		].filter((b) => b.offsetParent !== null);
+		const i = items.indexOf(document.activeElement as HTMLButtonElement);
+		const next =
+			e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+		items[next]?.focus();
+	}
+	function outside(e: PointerEvent) {
+		if (menu && barEl && !barEl.contains(e.target as Node)) menu = null;
+	}
+
+	// ---- How to write a guide ----
+
+	let helpOpen = $state(false);
+	/** Opens the help sheet (the parent's menu calls this too). */
+	export function openHelp() {
+		remember();
+		menu = null;
+		helpOpen = true;
+	}
+	function helpAdd(fn: (s: TextState) => TextState) {
+		helpOpen = false;
+		applyAfterSheet(fn);
+	}
+	async function helpPicture() {
+		helpOpen = false;
+		await tick();
+		pictureOpen = true;
+	}
 </script>
 
-<div class="ed">
-	<p class="hint" id="ed-hint">
-		The marks like ## and ** are how the page is laid out. Use the buttons and check the preview.
-	</p>
+<svelte:window onpointerdown={outside} />
 
-	<div class="toolbar" role="toolbar" aria-label="Formatting">
-		{#each groups as g (g.label)}
-			<div class="grp" role="group" aria-label={g.label}>
-				{#each g.tools as t (t.label)}
-					<button type="button" class="tb" onmousedown={(e) => e.preventDefault()} onclick={t.run}>
-						<ToolIcon name={t.icon} />
-						<span>{t.label}</span>
-					</button>
-				{/each}
+<div class="ed" class:previewing={tab === 'preview'}>
+	<div class="tools" bind:this={barEl}>
+		<div class="toolbar" role="toolbar" aria-label="Formatting">
+			{#each BAR as b (b.tool.id)}
+				{#if b.gap}<span class="sep" aria-hidden="true"></span>{/if}
+				<button
+					type="button"
+					class="tb"
+					class:wide={b.wide}
+					data-tip={tipFor(b.tool)}
+					aria-keyshortcuts={b.tool.key
+						? `${apple ? 'Meta' : 'Control'}+${b.tool.key.toUpperCase()}`
+						: undefined}
+					onmousedown={(e) => e.preventDefault()}
+					onclick={b.tool.run}
+				>
+					<ToolIcon name={b.tool.icon} />
+					<span class="tw">{b.tool.short ?? b.tool.label}</span>
+				</button>
+			{/each}
+
+			<span class="sep wide" aria-hidden="true"></span>
+			<div class="mwrap wide">
+				<button
+					type="button"
+					class="tb"
+					data-opens="boxes"
+					aria-haspopup="menu"
+					aria-expanded={menu === 'boxes'}
+					onmousedown={(e) => e.preventDefault()}
+					onclick={() => toggleMenu('boxes')}
+				>
+					<ToolIcon name="tip" />
+					<span class="tw">Boxes</span>
+					<span class="chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
+				</button>
+				{#if menu === 'boxes'}
+					<div
+						class="menu"
+						role="menu"
+						aria-label="Boxes"
+						data-menu="boxes"
+						tabindex="-1"
+						onkeydown={menuKeys}
+					>
+						{#each BOXES as t (t.id)}
+							<button
+								type="button"
+								role="menuitem"
+								onmousedown={(e) => e.preventDefault()}
+								onclick={() => pick(t)}
+							>
+								<ToolIcon name={t.icon} /><span>{t.label}</span>
+							</button>
+						{/each}
+					</div>
+				{/if}
 			</div>
-		{/each}
-	</div>
 
-	<div class="tabs" role="tablist" aria-label="Write or preview">
-		<button
-			type="button"
-			role="tab"
-			id="ed-tab-write"
-			aria-selected={tab === 'write'}
-			aria-controls="ed-write"
-			class:on={tab === 'write'}
-			onclick={() => (tab = 'write')}
-		>
-			Write
-		</button>
-		<button
-			type="button"
-			role="tab"
-			id="ed-tab-preview"
-			aria-selected={tab === 'preview'}
-			aria-controls="ed-preview"
-			class:on={tab === 'preview'}
-			onclick={() => (tab = 'preview')}
-		>
-			Preview
-		</button>
+			<div class="mwrap">
+				<button
+					type="button"
+					class="tb"
+					data-opens="more"
+					aria-haspopup="menu"
+					aria-expanded={menu === 'more'}
+					onmousedown={(e) => e.preventDefault()}
+					onclick={() => toggleMenu('more')}
+				>
+					<Icon name="menu" size={22} />
+					<span class="tw">More</span>
+					<span class="chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
+				</button>
+				{#if menu === 'more'}
+					<div
+						class="menu more"
+						role="menu"
+						aria-label="More"
+						data-menu="more"
+						tabindex="-1"
+						onkeydown={menuKeys}
+					>
+						{#each PHONE_MORE as t (t.id)}
+							<button
+								type="button"
+								role="menuitem"
+								class="phone"
+								onmousedown={(e) => e.preventDefault()}
+								onclick={() => pick(t)}
+							>
+								<ToolIcon name={t.icon} /><span>{t.label}</span>
+							</button>
+						{/each}
+						{#each MORE as t (t.id)}
+							<button
+								type="button"
+								role="menuitem"
+								onmousedown={(e) => e.preventDefault()}
+								onclick={() => pick(t)}
+							>
+								<ToolIcon name={t.icon} /><span>{t.label}</span>
+								{#if t.key}<kbd>{keys(t.key)}</kbd>{/if}
+							</button>
+						{/each}
+						<button type="button" role="menuitem" class="phone" onclick={openHelp}>
+							<Icon name="bulb" size={22} /><span>How to write a guide</span>
+						</button>
+					</div>
+				{/if}
+			</div>
+
+			<button
+				type="button"
+				class="tb help wide"
+				data-tip="Steps, tips, warnings and pictures"
+				onclick={openHelp}
+			>
+				<Icon name="bulb" size={22} />
+				<span class="tw">
+					<span class="long">How to write</span><span class="short">Help</span>
+				</span>
+			</button>
+		</div>
 	</div>
 
 	<div class="split">
-		<div
-			class="pane"
-			class:on={tab === 'write'}
-			id="ed-write"
-			role="tabpanel"
-			aria-labelledby="ed-tab-write"
-		>
+		<div class="pane write" id="ed-write">
+			{@render lead?.()}
 			<label class="visually-hidden" for="ed-body">The guide, written in Markdown</label>
 			<textarea
 				bind:this={ta}
 				bind:value
 				id="ed-body"
 				name="body"
-				class="input body"
+				class="body"
 				spellcheck="true"
+				placeholder="Start writing. Use the buttons above for steps, tips and pictures."
 				aria-describedby="ed-hint"
 				aria-invalid={error ? 'true' : undefined}
 				onkeydown={onKey}></textarea>
 			{#if error}<p class="err">{error}</p>{/if}
+			<p class="hint" id="ed-hint">
+				Marks like ## and ** lay the page out. Use the buttons, then check the preview.
+			</p>
 		</div>
-		<div
-			class="pane"
-			class:on={tab === 'preview'}
-			id="ed-preview"
-			role="tabpanel"
-			aria-labelledby="ed-tab-preview"
-		>
-			<p class="plabel" aria-hidden="true">Preview</p>
+		<div class="pane prev" id="ed-preview">
+			<p class="plabel" aria-hidden="true">
+				<Icon name="book" size={18} /> Preview: how the team sees it
+			</p>
 			<!-- One stop for the keyboard (it scrolls); the copy inside is for looking at, so its
 			     links, ticks and picture buttons stay out of the tab order. -->
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<div class="preview" tabindex="0" role="region" aria-label="Preview of the page">
-				{#if doc.blocks.length}
-					<div inert>
+				<div inert>
+					<p class="ptitle">{previewTitle || 'Untitled guide'}</p>
+					{#if previewSummary}<p class="plede">{previewSummary}</p>{/if}
+					{#if doc.blocks.length}
 						<WikiBody {doc} interactive={false} />
-					</div>
-				{:else}
-					<p class="empty">Nothing to show yet. Start writing and it appears here.</p>
-				{/if}
+					{:else}
+						<p class="empty">Nothing to show yet. Start writing and it appears here.</p>
+					{/if}
+				</div>
 			</div>
 		</div>
 	</div>
 </div>
+
+<Sheet bind:open={helpOpen} side="right" title="How to write a guide">
+	<p class="sheet-p">
+		Write it the way you would explain it standing at the desk: short lines, one action at a time.
+		Each box below has a button that puts it in for you, where your cursor was.
+	</p>
+	<ol class="howto">
+		<li>
+			<h3><ToolIcon name="steps" /> Steps</h3>
+			<p>
+				One action per line, starting with a doing word: Turn on, Press, Check. People tick them off
+				as they go.
+			</p>
+			<pre aria-hidden="true">1. Turn on the sound desk.
+2. Press the green button.</pre>
+			<Button type="button" variant="secondary" onclick={() => helpAdd((s) => lineButton(s, 'ol'))}>
+				Add steps
+			</Button>
+		</li>
+		<li>
+			<h3><ToolIcon name="tip" /> Tip</h3>
+			<p>Something that makes the job easier, but is not needed.</p>
+			<Button
+				type="button"
+				variant="secondary"
+				onclick={() => helpAdd((s) => calloutBlock(s, 'tip'))}
+			>
+				Add a tip
+			</Button>
+		</li>
+		<li>
+			<h3><ToolIcon name="careful" /> Careful</h3>
+			<p>
+				Something that can go badly wrong if it is missed. Keep it to one or two lines so it stands
+				out.
+			</p>
+			<Button
+				type="button"
+				variant="secondary"
+				onclick={() => helpAdd((s) => calloutBlock(s, 'warning'))}
+			>
+				Add a careful box
+			</Button>
+		</li>
+		<li>
+			<h3><ToolIcon name="fix" /> If this goes wrong</h3>
+			<p>What people see or hear, then what to do about it. Search finds these first.</p>
+			<Button
+				type="button"
+				variant="secondary"
+				onclick={() => helpAdd((s) => calloutBlock(s, 'fix'))}
+			>
+				Add an "if this goes wrong" box
+			</Button>
+		</li>
+		<li>
+			<h3><ToolIcon name="picture" /> A picture</h3>
+			<p>
+				Press Picture, choose a photo and describe it in a few words. Big photos are shrunk for you.
+				Two or three pictures in a row show side by side.
+			</p>
+			<Button type="button" variant="secondary" onclick={helpPicture}>Add a picture</Button>
+		</li>
+	</ol>
+	<h3 class="keys-h">Keyboard shortcuts</h3>
+	<dl class="keys">
+		{#each SHORTCUTS as s (s.key)}
+			<div>
+				<dt>{s.label}</dt>
+				<dd><kbd>{keys(s.key)}</kbd></dd>
+			</div>
+		{/each}
+	</dl>
+</Sheet>
 
 <Sheet bind:open={linkOpen} title="Add a link">
 	<p class="sheet-p">
@@ -496,136 +792,308 @@
 </Sheet>
 
 <style>
+	/* --fx-top: height of the parent's slim bar, so the toolbar sticks just under it. */
 	.ed {
+		--tools-h: 61px;
 		display: flex;
 		flex-direction: column;
-		gap: var(--s-3);
 		min-width: 0;
 	}
-	.hint {
-		font-size: var(--t-sm);
-		color: var(--ink2);
+	.tools {
+		position: sticky;
+		top: var(--fx-top, 0px);
+		z-index: 6;
+		background: var(--bg);
+		border-bottom: 1px solid var(--ln);
+		/* A hidden tooltip at the row's end must never widen the page. */
+		overflow-x: clip;
 	}
 	.toolbar {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-3) var(--s-4);
-		padding: var(--s-3);
-		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
-		background: var(--sf2);
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-1);
+		max-width: 96rem;
+		margin-inline: auto;
+		padding: var(--s-2) var(--gutter);
 	}
-	.grp {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
+	.sep {
+		width: 1px;
+		height: 28px;
+		margin-inline: var(--s-1);
+		background: var(--ln2);
 	}
 	.tb {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-2);
 		min-height: var(--tap);
 		padding: 0 var(--s-3);
-		border: 1px solid var(--ln2);
+		border: 1px solid transparent;
 		border-radius: var(--r-sm);
-		background: var(--sf);
+		background: transparent;
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-sm);
 		font-weight: 600;
 		line-height: 1.2;
-		text-align: left;
 		cursor: pointer;
 		transition:
 			transform var(--dur-1) var(--press),
-			background var(--dur-1) var(--press);
+			background var(--dur-1) var(--press),
+			border-color var(--dur-1) var(--press);
 	}
-	.tb:hover {
+	.tb:hover,
+	.tb[aria-expanded='true'] {
 		background: var(--accbg);
+		border-color: var(--ln);
 	}
 	.tb:active {
 		transform: scale(0.97);
 	}
 	.tb:focus-visible,
-	.tabs button:focus-visible {
+	.menu button:focus-visible {
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
 	}
-	/* Phones: the groups flow into two columns, nothing hides. */
-	@media (max-width: 480px) {
-		.toolbar,
-		.grp {
-			display: grid;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+	.chev {
+		display: inline-flex;
+		transform: rotate(90deg);
+		color: var(--ink2);
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.tb[aria-expanded='true'] .chev {
+		transform: rotate(-90deg);
+	}
+	/* Tooltips with the shortcut: after a short pause on hover, at once on keyboard focus. */
+	.tb[data-tip]::after {
+		content: attr(data-tip);
+		position: absolute;
+		left: 50%;
+		top: calc(100% + 6px);
+		z-index: 8;
+		padding: 6px 10px;
+		border-radius: var(--r-sm);
+		background: var(--chrome);
+		color: #ffffff;
+		font-size: var(--t-sm);
+		font-weight: 600;
+		white-space: nowrap;
+		pointer-events: none;
+		opacity: 0;
+		transform: translate(-50%, -4px);
+		transition:
+			opacity var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+	@media (hover: hover) {
+		.tb[data-tip]:hover::after {
+			opacity: 1;
+			transform: translate(-50%, 0);
+			transition-delay: 450ms;
 		}
-		.toolbar {
-			gap: var(--s-2);
+	}
+	.tb[data-tip]:focus-visible::after {
+		opacity: 1;
+		transform: translate(-50%, 0);
+	}
+	/* The last button's tooltip opens leftwards so it stays on screen. */
+	.tb.help::after {
+		left: auto;
+		right: 0;
+		transform: translateY(-4px);
+	}
+	@media (hover: hover) {
+		.tb.help:hover::after {
+			transform: none;
 		}
-		.grp {
-			display: contents;
-		}
+	}
+	.tb.help:focus-visible::after {
+		transform: none;
+	}
+	.mwrap {
+		position: relative;
+	}
+	.short {
+		display: none;
+	}
+	/* Laptop widths: a little tighter so the whole toolbar stays on one row. */
+	@media (min-width: 700px) and (max-width: 1199px) {
 		.tb {
-			padding: 6px var(--s-2);
+			padding: 0 var(--s-2);
+		}
+		.sep {
+			margin-inline: 0;
+		}
+		.long {
+			display: none;
+		}
+		.short {
+			display: inline;
 		}
 	}
-	.tabs {
+	.menu {
+		position: absolute;
+		top: calc(100% + 6px);
+		left: 0;
+		z-index: 9;
 		display: flex;
-		gap: var(--s-2);
-	}
-	.tabs button {
-		flex: 1;
-		min-height: var(--btn-h);
-		border: 2px solid var(--ln2);
-		border-radius: var(--r-pill);
+		flex-direction: column;
+		min-width: 16rem;
+		padding: var(--s-2);
+		border-radius: var(--r-md);
 		background: var(--sf);
+		box-shadow: var(--e-3);
+		animation: menu-in var(--dur-2) var(--ease-out);
+	}
+	.menu.more {
+		left: auto;
+		right: 0;
+	}
+	@keyframes menu-in {
+		from {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
+	}
+	.menu button {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: var(--tap);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-base);
-		font-weight: 700;
+		text-align: left;
 		cursor: pointer;
-		transition:
-			transform var(--dur-1) var(--press),
-			background var(--dur-1) var(--press);
 	}
-	.tabs button:active {
-		transform: scale(0.97);
+	.menu button:hover {
+		background: var(--accbg);
 	}
-	.tabs button.on {
-		background: var(--acc);
-		border-color: var(--acc);
-		color: var(--sf);
+	.menu kbd,
+	.keys kbd {
+		margin-left: auto;
+		padding: 2px 8px;
+		border: 1px solid var(--ln2);
+		border-radius: 6px;
+		background: var(--sf2);
+		color: var(--ink2);
+		font: inherit;
+		font-size: var(--t-sm);
 	}
+	.menu .phone {
+		display: none;
+	}
+
+	/* Phones: Bold, Italic, Link, Picture, More, each as an icon over its word. */
+	@media (max-width: 699px) {
+		.ed {
+			--tools-h: 69px;
+		}
+		.wide,
+		.sep {
+			display: none !important;
+		}
+		.toolbar {
+			display: grid;
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+			gap: var(--s-1);
+			padding: var(--s-1) var(--s-2);
+		}
+		.mwrap {
+			position: static;
+			display: grid;
+		}
+		.tb {
+			flex-direction: column;
+			justify-content: center;
+			gap: 2px;
+			min-height: 56px;
+			padding: 4px 2px;
+		}
+		.tb::after,
+		.chev {
+			display: none;
+		}
+		.menu,
+		.menu.more {
+			left: var(--s-2);
+			right: var(--s-2);
+			top: calc(100% + 2px);
+			min-width: 0;
+			max-height: 60dvh;
+			overflow-y: auto;
+		}
+		.menu .phone {
+			display: flex;
+		}
+	}
+
+	/* ---- Writing column and preview ---- */
 	.split {
 		display: grid;
-		gap: var(--gutter);
+		justify-content: center;
+		grid-template-columns: minmax(0, 46rem);
+		gap: var(--s-8);
+		padding: var(--s-6) var(--gutter) var(--s-16);
 		min-width: 0;
 	}
 	.pane {
-		display: none;
 		min-width: 0;
 	}
-	.pane.on {
-		display: block;
+	.ed.previewing .write,
+	.ed:not(.previewing) .prev {
+		display: none;
 	}
 	textarea.body {
 		display: block;
-		min-height: 60vh;
-		padding: var(--s-4);
-		font-size: 20px;
-		line-height: 1.55;
-		resize: vertical;
+		width: 100%;
+		min-height: 50vh;
+		field-sizing: content;
+		padding: var(--s-2) 0;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-md);
+		line-height: 1.6;
+		resize: none;
+		overflow: hidden;
+		outline: none;
+		scroll-margin-top: calc(var(--fx-top, 0px) + var(--tools-h) + 16px);
+	}
+	textarea.body::placeholder {
+		color: var(--ink3);
+	}
+	textarea.body[aria-invalid='true'] {
+		box-shadow: inset 3px 0 0 var(--bad);
+		padding-left: var(--s-3);
+	}
+	.hint {
+		margin-top: var(--s-4);
+		font-size: var(--t-sm);
+		color: var(--ink2);
 	}
 	.plabel {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
 		font-size: var(--t-sm);
 		font-weight: 700;
 		color: var(--ink2);
-		margin-bottom: var(--s-2);
+		margin-bottom: var(--s-3);
 	}
 	.preview {
-		min-height: 20rem;
-		padding: var(--s-5);
+		padding: var(--s-6);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		background: var(--sf);
 		overflow-wrap: anywhere;
 	}
@@ -633,7 +1101,20 @@
 		outline: 3px solid var(--sky);
 		outline-offset: 2px;
 	}
+	.ptitle {
+		font-size: var(--t-2xl);
+		font-weight: 800;
+		line-height: 1.15;
+		letter-spacing: -0.01em;
+	}
+	.plede {
+		margin-top: var(--s-2);
+		margin-bottom: var(--s-5);
+		font-size: var(--t-md);
+		color: var(--ink2);
+	}
 	.empty {
+		margin-top: var(--s-4);
 		color: var(--ink2);
 	}
 	.err {
@@ -642,23 +1123,90 @@
 		color: var(--bad);
 		margin-top: var(--s-2);
 	}
-	@media (min-width: 1280px) {
-		.tabs {
-			display: none;
-		}
+	@media (max-width: 699px) {
 		.split {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-			align-items: start;
-		}
-		.pane {
-			display: block;
+			padding-top: var(--s-4);
 		}
 		.preview {
+			padding: var(--s-4);
+		}
+	}
+	/* Side by side from 1280px: write on the left, the preview stays in view on the right. */
+	@media (min-width: 1280px) {
+		.split {
+			grid-template-columns: minmax(0, 46rem) minmax(0, 46rem);
+			align-items: start;
+		}
+		.ed.previewing .write,
+		.ed:not(.previewing) .prev {
+			display: block;
+		}
+		.prev {
 			position: sticky;
-			top: var(--s-4);
-			max-height: 80vh;
+			top: calc(var(--fx-top, 0px) + var(--tools-h) + var(--s-4));
+		}
+		.preview {
+			max-height: calc(100dvh - var(--fx-top, 0px) - var(--tools-h) - 88px);
 			overflow-y: auto;
 		}
+	}
+
+	/* ---- How to write a guide ---- */
+	.howto {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+	}
+	.howto li {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--s-2);
+		padding: var(--s-4);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-md);
+		background: var(--sf2);
+	}
+	.howto h3,
+	.keys-h {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--t-md);
+		font-weight: 700;
+	}
+	.howto p {
+		font-size: var(--t-base);
+		color: var(--ink2);
+	}
+	.howto pre {
+		margin: 0;
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--sf);
+		font-size: var(--t-sm);
+		white-space: pre-wrap;
+	}
+	.keys {
+		margin: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+		gap: var(--s-2);
+	}
+	.keys div {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: var(--tap);
+		padding: 0 var(--s-3);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-sm);
+	}
+	.keys dd {
+		margin: 0 0 0 auto;
 	}
 	.sheet-p {
 		font-size: var(--t-sm);

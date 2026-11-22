@@ -35,6 +35,22 @@
 		helped = null;
 	});
 
+	// The answer is counted (counts only, never who) so coordinators can see which guides to
+	// improve on /admin/report. Counting must never get in the way of reading.
+	function answer(a: 'yes' | 'no') {
+		helped = a;
+		try {
+			void fetch('/wiki/helpful.json', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ page: p.id, answer: a }),
+				keepalive: true
+			}).catch(() => {});
+		} catch {
+			// offline or blocked: the answer still shows, it just is not counted
+		}
+	}
+
 	async function copyLink() {
 		try {
 			await navigator.clipboard.writeText(location.href.split('#')[0]);
@@ -127,14 +143,14 @@
 	</p>
 </header>
 
-<GuideBody doc={data.doc} pageKey={p.id} />
+<GuideBody doc={data.doc} pageKey={p.id} sizes={data.sizes} />
 
 <section class="help" aria-labelledby="help-h">
 	<h2 id="help-h" class="help-h">Did this guide help?</h2>
 	{#if helped === null}
 		<div class="help-acts">
-			<Button variant="secondary" icon="check" onclick={() => (helped = 'yes')}>Yes, it did</Button>
-			<Button variant="secondary" onclick={() => (helped = 'no')}>No, I'm still stuck</Button>
+			<Button variant="secondary" icon="check" onclick={() => answer('yes')}>Yes, it did</Button>
+			<Button variant="secondary" onclick={() => answer('no')}>No, I'm still stuck</Button>
 		</div>
 	{:else if helped === 'yes'}
 		<p class="help-p" role="status">Good. Thank you for checking.</p>

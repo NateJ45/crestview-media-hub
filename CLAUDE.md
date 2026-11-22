@@ -122,6 +122,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Render guide content from the parsed AST with Svelte elements (`WikiBody`), never `{@html}`. `marked` is used for its lexer only.
 - Slugs are permanent (emails link to them): rename and move leave them alone.
 - Seeding: `node scripts/wiki-seed.mjs` (README); it only overwrites pages last edited by `Import`.
+- The editor (`/admin/wiki/<id>`) is a focused screen: `(admin)/+layout.svelte` drops the app frame for that route only (DESIGN.md "Focused writing"). "Did this guide help?" is counted in `wiki_helpful` (counts only, one per network per guide per day, `wiki-helpful.ts`); picture sizes live in `wiki_assets.width`/`height` (`scripts/wiki-asset-sizes.mjs` fills old rows).
 
 ## One-tap email links (built 2026-11-21, dormant)
 

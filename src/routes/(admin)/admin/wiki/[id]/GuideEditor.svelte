@@ -1,12 +1,17 @@
 <script lang="ts">
-	// The guide editor (existing guide and /admin/wiki/new). Fields, then the body editor,
-	// then a sticky bar to save. Drafts autosave to this browser every 3 seconds; leaving with
-	// unsaved changes asks first; a save that lost a race keeps the person's text.
-	import { onMount, untrack } from 'svelte';
+	// The guide editor (existing guide and /admin/wiki/new) as its own calm, full-height
+	// screen: the admin layout drops its sidebar, header and tab bar here. A slim sticky bar
+	// (back, title, save state, Preview, Save, a quiet menu), then the writing column with the
+	// title and summary, Page details in a drawer, and the body editor with its sticky toolbar.
+	// Save asks "What did you change?" in a small sheet (one tap answers or your own words).
+	// Drafts autosave to this browser every 3 seconds; leaving with unsaved changes asks
+	// first; a save that lost a race keeps the person's text. Ctrl or Cmd+S saves.
+	import { onMount, tick, untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { beforeNavigate, goto } from '$app/navigation';
-	import { Button, Card, Field, Sheet } from '#lib/components/ui/index.js';
+	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import Seo from '#lib/components/Seo.svelte';
 	import WikiEditor from '#lib/components/wiki/editor/WikiEditor.svelte';
 	import {
 		draftIsFresh,
@@ -19,10 +24,17 @@
 		type DraftFields,
 		type DraftStore
 	} from '#lib/wiki/drafts.js';
+	import {
+		QUICK_NOTES,
+		SAVE_WORDS,
+		detailsLine,
+		isApple,
+		saveState,
+		shortcut
+	} from '#lib/wiki/editor-mode.js';
 	import { suggestSlug } from '#lib/wiki/tree-edit.js';
 	import { inSentence } from '#lib/wiki/when.js';
 	import { AREAS, JOBS, WIKI_LIMITS } from '#lib/wiki/types.js';
-	import AdminHeader from '../../AdminHeader.svelte';
 	import { fmtAgo, fmtStamp } from '../../format.js';
 	import type { PageProps } from './$types';
 
@@ -39,7 +51,7 @@
 	const f = $derived(form as FormShape);
 	const isNew = $derived(data.mode === 'new');
 	const errors = $derived(f?.errors ?? {});
-	// The details card opens by itself when one of its fields needs fixing.
+	// The details drawer opens by itself when one of its fields needs fixing.
 	const detailErrors = $derived(
 		!!(errors.area || errors.symptoms || errors.ask || errors.parentId || errors.slug)
 	);
@@ -204,6 +216,7 @@
 				saved = fields();
 				note = '';
 				savedAt = Date.now();
+				saveOpen = false;
 				clearDrafts();
 			} else if (result.type === 'redirect') {
 				leaving = true;
@@ -213,218 +226,381 @@
 		};
 	};
 
-	const status = $derived.by(() => {
-		if (dirty)
-			return draftKept
-				? 'Changes not saved yet. A copy is kept on this computer.'
-				: 'Changes not saved yet.';
-		if (savedAt) return `Saved ${inSentence(fmtAgo(new Date(savedAt).toISOString(), now))}.`;
-		return isNew ? 'Nothing written yet.' : 'No changes yet.';
+	// ---- The focused screen: save state, preview, drawer, save sheet, menu, keys ----
+
+	let formEl = $state<HTMLFormElement>();
+	let editor = $state<{ openHelp: () => void }>();
+	let tab = $state<'write' | 'preview'>('write');
+	let detailsOpen = $state(false);
+	let saveOpen = $state(false);
+	let menuOpen = $state(false);
+	let menuWrap = $state<HTMLElement>();
+	let apple = $state(false);
+	onMount(() => (apple = isApple(navigator.platform || navigator.userAgent)));
+
+	const ss = $derived(saveState({ dirty, submitting, isNew }));
+	const stateWords = $derived(
+		ss === 'saved' && savedAt
+			? `Saved ${inSentence(fmtAgo(new Date(savedAt).toISOString(), now))}`
+			: SAVE_WORDS[ss]
+	);
+	const stateMore = $derived(
+		ss === 'unsaved' && draftKept ? 'A copy is kept on this computer.' : ''
+	);
+
+	$effect(() => {
+		if (detailErrors) detailsOpen = true;
+	});
+	$effect(() => {
+		if (errors.note) saveOpen = true;
 	});
 
-	const pageTitle = $derived(isNew ? 'New guide' : data.page!.title);
+	async function askSave() {
+		menuOpen = false;
+		if (submitting) return;
+		if (isNew) {
+			formEl?.requestSubmit();
+			return;
+		}
+		if (!dirty) return;
+		saveOpen = true;
+		await tick();
+		document.getElementById('g-note')?.focus();
+	}
+	function saveNow() {
+		formEl?.requestSubmit();
+	}
+
+	function globalKeys(e: KeyboardEvent) {
+		if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
+			e.preventDefault();
+			if (saveOpen && note.trim()) saveNow();
+			else void askSave();
+		}
+		if (e.key === 'Escape' && menuOpen) {
+			menuOpen = false;
+			menuWrap?.querySelector<HTMLButtonElement>('.fx-more')?.focus();
+		}
+	}
+	// Enter in a one-line field never sends the form by surprise (it would save without a
+	// note); in the save sheet it does save.
+	function formKeys(e: KeyboardEvent) {
+		const t = e.target as HTMLElement;
+		if (e.key === 'Enter' && t.tagName === 'INPUT' && !t.closest('.save-sheet')) e.preventDefault();
+	}
+	function outside(e: PointerEvent) {
+		if (menuOpen && menuWrap && !menuWrap.contains(e.target as Node)) menuOpen = false;
+	}
+	function fromMenu(fn: () => void) {
+		menuOpen = false;
+		fn();
+	}
+
+	const back = $derived(
+		isNew
+			? { href: '/admin/wiki', words: 'All guides' }
+			: { href: `/wiki/${data.page!.slug}`, words: 'Back to the guide' }
+	);
+	const pageTitle = $derived(title.trim() || (isNew ? 'New guide' : data.page!.title));
+	const details = $derived(detailsLine({ area, jobs, ask }));
 </script>
 
-<svelte:window onbeforeunload={onUnload} />
+<svelte:window onbeforeunload={onUnload} onkeydown={globalKeys} onpointerdown={outside} />
+<Seo title={isNew ? 'New guide' : `Editing ${data.page!.title}`} noindex />
 
-<AdminHeader
-	title={pageTitle}
-	lede={isNew
-		? 'Write a new guide. It stays hidden from the team until you save it.'
-		: 'Change the words, then save. Every save is kept in the history, so you can always go back.'}
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<form
+	bind:this={formEl}
+	method="POST"
+	action={isNew ? '?/create' : '?/save'}
+	use:enhance={submit}
+	class="fx"
+	onkeydown={formKeys}
 >
-	{#snippet actions()}
-		{#if !isNew}
-			<Button href="/wiki/{data.page!.slug}" variant="secondary" icon="book">
-				View as the team sees it
-			</Button>
-			<Button href="/admin/wiki/{data.page!.id}/history" variant="secondary" icon="clock">
-				History
-			</Button>
-		{/if}
-	{/snippet}
-</AdminHeader>
-
-<a class="back" href="/admin/wiki">
-	<span class="flip"><Icon name="arrow-right" size={20} /></span>All guides
-</a>
-
-{#if !isNew && data.page!.archivedAt}
-	<p class="banner warn" role="status">
-		This guide is archived, so the team cannot see it. Bring it back from Archived guides on the
-		list.
-	</p>
-{/if}
-
-{#if pending}
-	<div class="banner" role="status">
-		<p>
-			You have changes from {fmtStamp(new Date(pending.draft.savedAt).toISOString())} that were not saved.
-			{#if pending.older}
-				They were started from an older version of this guide, so check them before you save.
-			{/if}
-		</p>
-		<div class="row">
-			<Button type="button" onclick={keepDraft}>Keep them</Button>
-			<Button type="button" variant="secondary" onclick={dropDraft}>Throw them away</Button>
-		</div>
-	</div>
-{/if}
-
-{#if f?.message && !f.ok}
-	<p class="banner {f.stale ? 'warn' : 'bad'}" role="alert">{f.message}</p>
-{/if}
-
-<form method="POST" action={isNew ? '?/create' : '?/save'} use:enhance={submit} class="wrap">
 	<input type="hidden" name="baseUpdatedAt" value={base} />
 
-	<Card tone="default">
-		<div class="fields">
-			<Field
-				label="Title"
-				id="g-title"
-				name="title"
-				bind:value={title}
-				error={errors.title}
-				maxlength={WIKI_LIMITS.title}
-				required
-				autocomplete="off"
-			/>
-			<Field
-				label="One-line summary"
-				id="g-summary"
-				name="summary"
-				hint="Shown under the title and in lists, so people know if this is the right guide."
-				bind:value={summary}
-				error={errors.summary}
-				maxlength={WIKI_LIMITS.summary}
-				autocomplete="off"
-			/>
-			<details class="more-fields" open={isNew || detailErrors}>
-				<summary>
-					<span class="mf-chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
-					<span class="mf-words">
-						<span class="mf-title">Page details</span><span class="mf-sub">
-							Section, jobs, words people might search for, who to ask
-						</span>
-					</span>
-				</summary>
-				<div class="mf-body">
-					<Field label="Section" id="g-area" error={errors.area}>
-						{#snippet children(a)}
-							<select class="input" name="area" bind:value={area} {...a}>
-								<option value="">No section</option>
-								{#each AREAS as ar (ar.id)}<option value={ar.id}>{ar.label}</option>{/each}
-							</select>
-						{/snippet}
-					</Field>
-
-					<fieldset class="jobs">
-						<legend>Jobs it helps</legend>
-						<div class="chips">
-							{#each JOBS as j (j.id)}
-								{@const on = jobs.includes(j.id)}
-								<label
-									class="chip"
-									class:on
-									style="--c: var(--{j.tone}); --cbg: var(--{j.tone}bg); --cs: var(--{j.tone}solid)"
-								>
-									<input type="checkbox" name="jobs" value={j.id} bind:group={jobs} />
-									<span class="tick" aria-hidden="true">
-										{#if on}<Icon name="check" size={18} stroke={3} />{/if}
-									</span>
-									<span>{j.label}</span>
-								</label>
-							{/each}
-						</div>
-					</fieldset>
-
-					<Field
-						label="What people might type when it goes wrong"
-						id="g-symptoms"
-						hint="One phrase per line, in their own words. For example: no sound from the speakers. Search uses these first."
-						error={errors.symptoms}
+	<header class="fx-bar">
+		<a class="fx-back" href={back.href}>
+			<span class="flip" aria-hidden="true"><Icon name="arrow-right" size={22} /></span>
+			<span class="fx-back-w">{back.words}</span>
+		</a>
+		<div class="fx-id">
+			<span class="fx-title">{pageTitle}</span>
+			<span class="fx-state" class:dirty={ss === 'unsaved'} role="status" title={stateMore}>
+				<i class="dot" aria-hidden="true"></i>{stateWords}{#if stateMore}<span
+						class="visually-hidden"
 					>
-						{#snippet children(a)}
-							<textarea class="input" name="symptoms" rows="4" bind:value={symptoms} {...a}
-							></textarea>
-						{/snippet}
-					</Field>
-
-					<Field
-						label="Who to ask"
-						id="g-ask"
-						name="ask"
-						hint="Shown at the bottom of the guide, for example: Jordan."
-						bind:value={ask}
-						error={errors.ask}
-						maxlength={WIKI_LIMITS.ask}
-						autocomplete="off"
-					/>
-
-					{#if isNew}
-						<Field label="Where it goes" id="g-parent" error={errors.parentId}>
-							{#snippet children(a)}
-								<select class="input" name="parentId" bind:value={parentId} {...a}>
-									<option value="">Top level</option>
-									{#each data.choices as c (c.id)}
-										<option value={c.id}>{'  '.repeat(c.depth)}{c.title}</option>
-									{/each}
-								</select>
-							{/snippet}
-						</Field>
-						<Field
-							label="Web address"
-							id="g-slug"
-							name="slug"
-							hint="Fills in from the title. It does not change later, so links keep working."
-							bind:value={slug}
-							error={errors.slug}
-							oninput={() => (slugTouched = true)}
-							autocomplete="off"
-							autocapitalize="off"
-							spellcheck={false}
-						/>
-					{/if}
-				</div>
-			</details>
+						. {stateMore}
+					</span>{/if}
+			</span>
 		</div>
-	</Card>
+		<button
+			type="button"
+			class="fx-btn fx-preview"
+			aria-pressed={tab === 'preview'}
+			onclick={() => (tab = tab === 'preview' ? 'write' : 'preview')}
+		>
+			<Icon name={tab === 'preview' ? 'edit' : 'book'} size={20} />
+			<span class="fx-w">{tab === 'preview' ? 'Write' : 'Preview'}</span>
+		</button>
+		<button
+			type="button"
+			class="fx-btn fx-save"
+			class:quiet={ss === 'saved'}
+			disabled={submitting || (!isNew && !dirty)}
+			data-tip="Save ({shortcut('s', apple)})"
+			onclick={askSave}
+		>
+			{#if ss === 'saving'}Saving{:else if isNew}Create the guide{:else if ss === 'saved'}<span
+					class="fx-saved-mark"
+				>
+					<Icon name="check" size={20} />Saved
+				</span><span class="fx-save-word">Save</span>{:else}Save{/if}
+		</button>
+		<div class="fx-menu" bind:this={menuWrap}>
+			<button
+				type="button"
+				class="fx-btn fx-more"
+				aria-haspopup="menu"
+				aria-expanded={menuOpen}
+				onclick={() => (menuOpen = !menuOpen)}
+			>
+				<Icon name="menu" size={22} />
+				<span class="visually-hidden">More: page details, history, move, archive</span>
+			</button>
+			{#if menuOpen}
+				<div class="fx-list" role="menu" aria-label="More">
+					<button
+						type="button"
+						role="menuitem"
+						onclick={() => fromMenu(() => (detailsOpen = true))}
+					>
+						<Icon name="list" size={20} />Page details
+					</button>
+					<button type="button" role="menuitem" onclick={() => fromMenu(() => editor?.openHelp())}>
+						<Icon name="bulb" size={20} />How to write a guide
+					</button>
+					{#if !isNew}
+						<a role="menuitem" href="/wiki/{data.page!.slug}">
+							<Icon name="book" size={20} />View as the team sees it
+						</a>
+						<a role="menuitem" href="/admin/wiki/{data.page!.id}/history">
+							<Icon name="clock" size={20} />History
+						</a>
+						<a role="menuitem" href="/admin/wiki?move={data.page!.id}">
+							<Icon name="route" size={20} />Move this guide
+						</a>
+						{#if !data.page!.archivedAt}
+							<a role="menuitem" href="/admin/wiki?archive={data.page!.id}">
+								<Icon name="arrow-down" size={20} />Archive this guide
+							</a>
+						{/if}
+					{/if}
+					<button
+						type="button"
+						role="menuitem"
+						disabled={!dirty || submitting}
+						onclick={() => fromMenu(() => (confirmDiscard = true))}
+					>
+						<Icon name="close" size={20} />Discard changes
+					</button>
+				</div>
+			{/if}
+		</div>
+	</header>
 
-	<WikiEditor bind:value={body} guides={data.choices} error={errors.body} />
+	<WikiEditor
+		bind:this={editor}
+		bind:value={body}
+		bind:tab
+		guides={data.choices}
+		error={errors.body}
+		previewTitle={title}
+		previewSummary={summary}
+	>
+		{#snippet lead()}
+			<div class="lead">
+				{#if !isNew && data.page!.archivedAt}
+					<p class="banner warn" role="status">
+						This guide is archived, so the team cannot see it. Bring it back from Archived guides on
+						the list.
+					</p>
+				{/if}
+				{#if pending}
+					<div class="banner" role="status">
+						<p>
+							You have changes from {fmtStamp(new Date(pending.draft.savedAt).toISOString())} that were
+							not saved.
+							{#if pending.older}
+								They were started from an older version of this guide, so check them before you
+								save.
+							{/if}
+						</p>
+						<div class="row">
+							<Button type="button" onclick={keepDraft}>Keep them</Button>
+							<Button type="button" variant="secondary" onclick={dropDraft}>Throw them away</Button>
+						</div>
+					</div>
+				{/if}
+				{#if f?.message && !f.ok}
+					<p class="banner {f.stale ? 'warn' : 'bad'}" role="alert">{f.message}</p>
+				{/if}
+
+				<label class="lbl" for="g-title">Title</label>
+				<input
+					id="g-title"
+					name="title"
+					class="t-in"
+					bind:value={title}
+					maxlength={WIKI_LIMITS.title}
+					required
+					autocomplete="off"
+					placeholder="What is this guide for?"
+					aria-invalid={errors.title ? 'true' : undefined}
+					aria-describedby={errors.title ? 'g-title-err' : undefined}
+				/>
+				{#if errors.title}<p class="ferr" id="g-title-err">{errors.title}</p>{/if}
+				<label class="lbl" for="g-summary">One-line summary</label>
+				<input
+					id="g-summary"
+					name="summary"
+					class="s-in"
+					bind:value={summary}
+					maxlength={WIKI_LIMITS.summary}
+					autocomplete="off"
+					placeholder="Shown under the title, so people know it is the right guide"
+					aria-invalid={errors.summary ? 'true' : undefined}
+				/>
+				{#if errors.summary}<p class="ferr">{errors.summary}</p>{/if}
+				<button
+					type="button"
+					class="details"
+					class:bad={detailErrors}
+					onclick={() => (detailsOpen = true)}
+				>
+					<Icon name="list" size={20} />
+					<span class="d-words">
+						<span class="d-title">Page details</span><span class="d-sub">{details}</span>
+					</span>
+					<span class="d-chev" aria-hidden="true"><Icon name="chevron" size={18} /></span>
+				</button>
+			</div>
+		{/snippet}
+	</WikiEditor>
+
+	<Sheet bind:open={detailsOpen} side="right" title="Page details">
+		<p class="sheet-p">Where the guide sits and how people find it. Saved with the guide.</p>
+		<Field label="Section" id="g-area" error={errors.area}>
+			{#snippet children(a)}
+				<select class="input" name="area" bind:value={area} {...a}>
+					<option value="">No section</option>
+					{#each AREAS as ar (ar.id)}<option value={ar.id}>{ar.label}</option>{/each}
+				</select>
+			{/snippet}
+		</Field>
+
+		<fieldset class="jobs">
+			<legend>Jobs it helps</legend>
+			<div class="chips">
+				{#each JOBS as j (j.id)}
+					{@const on = jobs.includes(j.id)}
+					<label
+						class="chip"
+						class:on
+						style="--c: var(--{j.tone}); --cbg: var(--{j.tone}bg); --cs: var(--{j.tone}solid)"
+					>
+						<input type="checkbox" name="jobs" value={j.id} bind:group={jobs} />
+						<span class="tick" aria-hidden="true">
+							{#if on}<Icon name="check" size={18} stroke={3} />{/if}
+						</span>
+						<span>{j.label}</span>
+					</label>
+				{/each}
+			</div>
+		</fieldset>
+
+		<Field
+			label="What people might type when it goes wrong"
+			id="g-symptoms"
+			hint="One phrase per line, in their own words. For example: no sound from the speakers. Search uses these first."
+			error={errors.symptoms}
+		>
+			{#snippet children(a)}
+				<textarea class="input" name="symptoms" rows="4" bind:value={symptoms} {...a}></textarea>
+			{/snippet}
+		</Field>
+
+		<Field
+			label="Who to ask"
+			id="g-ask"
+			name="ask"
+			hint="Shown at the bottom of the guide, for example: Jordan."
+			bind:value={ask}
+			error={errors.ask}
+			maxlength={WIKI_LIMITS.ask}
+			autocomplete="off"
+		/>
+
+		{#if isNew}
+			<Field label="Where it goes" id="g-parent" error={errors.parentId}>
+				{#snippet children(a)}
+					<select class="input" name="parentId" bind:value={parentId} {...a}>
+						<option value="">Top level</option>
+						{#each data.choices as c (c.id)}
+							<option value={c.id}>{'  '.repeat(c.depth)}{c.title}</option>
+						{/each}
+					</select>
+				{/snippet}
+			</Field>
+			<Field
+				label="Web address"
+				id="g-slug"
+				name="slug"
+				hint="Fills in from the title. It does not change later, so links keep working."
+				bind:value={slug}
+				error={errors.slug}
+				oninput={() => (slugTouched = true)}
+				autocomplete="off"
+				autocapitalize="off"
+				spellcheck={false}
+			/>
+		{/if}
+		{#snippet footer()}
+			<Button type="button" onclick={() => (detailsOpen = false)}>Done</Button>
+		{/snippet}
+	</Sheet>
 
 	{#if !isNew}
-		<div class="notebox">
-			<Field
-				label="What did you change?"
-				id="g-note"
-				name="note"
-				hint="A few words. People see this in the history."
-				bind:value={note}
-				error={errors.note}
-				maxlength={200}
-				required
-				autocomplete="off"
-			/>
+		<div class="save-sheet">
+			<Sheet bind:open={saveOpen} title="What did you change?">
+				<p class="sheet-p">A few words for the history, so the team can see what is new.</p>
+				<div class="quick" role="group" aria-label="Quick answers">
+					{#each QUICK_NOTES as q (q)}
+						<button type="button" class="qn" class:on={note === q} onclick={() => (note = q)}>
+							{q}
+						</button>
+					{/each}
+				</div>
+				<Field
+					label="In your own words"
+					id="g-note"
+					name="note"
+					bind:value={note}
+					error={errors.note}
+					maxlength={200}
+					autocomplete="off"
+				/>
+				{#snippet footer()}
+					<Button type="submit" disabled={submitting || !note.trim()}>
+						{submitting ? 'Saving' : 'Save the guide'}
+					</Button>
+					<Button type="button" variant="secondary" onclick={() => (saveOpen = false)}>
+						Keep writing
+					</Button>
+				{/snippet}
+			</Sheet>
 		</div>
 	{/if}
-
-	<div class="bar">
-		<p class="state" role="status" class:dirty>{status}</p>
-		<div class="btns">
-			<Button
-				type="button"
-				variant="secondary"
-				disabled={!dirty || submitting}
-				onclick={() => (confirmDiscard = true)}
-			>
-				Discard changes
-			</Button>
-			<Button type="submit" disabled={submitting || (!isNew && !dirty)}>
-				{submitting ? 'Saving...' : isNew ? 'Create the guide' : 'Save'}
-			</Button>
-		</div>
-	</div>
 </form>
 
 <Sheet bind:open={confirmDiscard} title="Throw away your changes?">
@@ -443,10 +619,13 @@
 
 <Sheet bind:open={confirmLeave} title="Leave without saving?">
 	<p>
-		You have changes that are not saved. A copy is kept on this computer, so you can pick them up
-		again when you come back.
+		Your changes are not saved yet. A copy is kept on this computer, so they come back when you open
+		this guide again.
 	</p>
 	{#snippet footer()}
+		<Button type="button" onclick={() => ((confirmLeave = false), void askSave())}>
+			Save first
+		</Button>
 		<Button type="button" variant="secondary" onclick={() => (confirmLeave = false)}>
 			Keep writing
 		</Button>
@@ -455,23 +634,379 @@
 </Sheet>
 
 <style>
-	.back {
-		display: inline-flex;
+	/* The focused writing screen (docs/DESIGN.md "Focused writing"). */
+	.fx {
+		--fx-top: 64px;
+		min-height: 100dvh;
+		display: flex;
+		flex-direction: column;
+	}
+	.fx-bar {
+		position: sticky;
+		top: 0;
+		z-index: 7;
+		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		min-height: var(--tap);
-		align-self: flex-start;
-		font-size: var(--t-sm);
-		font-weight: 600;
-		color: var(--acc);
-		text-decoration: none;
+		height: var(--fx-top);
+		padding: 0 var(--gutter);
+		background: var(--sf);
+		border-bottom: 1px solid var(--ln);
 	}
-	.back:hover {
-		text-decoration: underline;
+	.fx-back {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: var(--tap);
+		gap: var(--s-2);
+		min-height: var(--tap);
+		padding: 0 var(--s-3) 0 var(--s-2);
+		border-radius: var(--r-sm);
+		color: var(--acc);
+		font-weight: 700;
+		text-decoration: none;
+		white-space: nowrap;
+		transition: background var(--dur-1) var(--press);
+	}
+	.fx-back:hover {
+		background: var(--accbg);
 	}
 	.flip {
 		display: inline-flex;
 		transform: scaleX(-1);
+	}
+	.fx-id {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		align-items: baseline;
+		gap: var(--s-3);
+		padding-left: var(--s-2);
+		border-left: 1px solid var(--ln);
+	}
+	.fx-title {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-weight: 700;
+	}
+	.fx-state {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		flex-shrink: 0;
+		font-size: var(--t-sm);
+		color: var(--ink2);
+		white-space: nowrap;
+	}
+	.dot {
+		width: 8px;
+		height: 8px;
+		border-radius: var(--r-pill);
+		background: var(--ink3);
+		transition: background var(--dur-2) var(--ease-out);
+	}
+	.fx-state.dirty {
+		color: var(--ink);
+		font-weight: 600;
+	}
+	.fx-state.dirty .dot {
+		background: var(--warn);
+	}
+	.fx-btn {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-2);
+		min-width: var(--tap);
+		min-height: var(--tap);
+		padding: 0 var(--s-3);
+		border: 1px solid var(--ln2);
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		color: var(--ink);
+		font: inherit;
+		font-weight: 700;
+		white-space: nowrap;
+		cursor: pointer;
+		transition:
+			transform var(--dur-1) var(--press),
+			background var(--dur-1) var(--press);
+	}
+	.fx-btn:hover:not(:disabled) {
+		background: var(--accbg);
+	}
+	.fx-btn:active:not(:disabled) {
+		transform: scale(0.97);
+	}
+	.fx-btn:focus-visible,
+	.fx-back:focus-visible,
+	.fx-list :is(a, button):focus-visible,
+	.details:focus-visible,
+	.qn:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.fx-preview[aria-pressed='true'] {
+		background: var(--accbg);
+		border-color: var(--acc);
+	}
+	.fx-save {
+		min-height: 48px;
+		padding: 0 var(--s-5);
+		border-color: var(--acc);
+		background: var(--acc);
+		color: var(--sf);
+	}
+	.fx-save:hover:not(:disabled) {
+		background: var(--acc);
+		filter: brightness(1.08);
+	}
+	.fx-save:disabled {
+		cursor: default;
+		opacity: 0.55;
+	}
+	.fx-save.quiet:disabled {
+		opacity: 1;
+		background: transparent;
+		border-color: var(--ln2);
+		color: var(--ink2);
+	}
+	/* Wide screens: the bar's state already says Saved, so the button stays a quiet "Save". */
+	.fx-saved-mark {
+		display: none;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.fx-more {
+		padding: 0;
+		border-color: transparent;
+	}
+	.fx-menu {
+		position: relative;
+	}
+	.fx-list {
+		position: absolute;
+		right: 0;
+		top: calc(100% + 8px);
+		z-index: 9;
+		display: flex;
+		flex-direction: column;
+		min-width: 17rem;
+		padding: var(--s-2);
+		border-radius: var(--r-md);
+		background: var(--sf);
+		box-shadow: var(--e-3);
+		animation: fx-in var(--dur-2) var(--ease-out);
+	}
+	@keyframes fx-in {
+		from {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
+	}
+	.fx-list :is(a, button) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: var(--tap);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-base);
+		text-align: left;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.fx-list :is(a, button):hover:not(:disabled) {
+		background: var(--accbg);
+	}
+	.fx-list button:disabled {
+		color: var(--ink3);
+		cursor: default;
+	}
+	/* From 1280px the preview sits beside the writing, so the toggle is not needed. */
+	@media (min-width: 1280px) {
+		.fx-preview {
+			display: none;
+		}
+	}
+	@media (max-width: 899px) {
+		.fx-title {
+			display: none;
+		}
+		.fx-id {
+			border-left: 0;
+			padding-left: 0;
+		}
+	}
+	/* Phones: the Save button says Saved itself, so the bar keeps to what fits. */
+	@media (max-width: 599px) {
+		.fx {
+			--fx-top: 60px;
+		}
+		.fx-bar {
+			gap: var(--s-1);
+			padding: 0 var(--s-2);
+		}
+		.fx-back-w {
+			display: none;
+		}
+		.fx-back {
+			padding: 0 var(--s-2);
+		}
+		.fx-state:not(.dirty) {
+			display: none;
+		}
+		.fx-save {
+			padding: 0 var(--s-4);
+		}
+		.fx-saved-mark {
+			display: inline-flex;
+		}
+		.fx-save-word {
+			display: none;
+		}
+	}
+	@media (max-width: 379px) {
+		.fx-preview .fx-w {
+			display: none;
+		}
+		.fx-state.dirty {
+			white-space: normal;
+			line-height: 1.15;
+		}
+	}
+
+	/* ---- The writing column's head: title, summary, Page details ---- */
+	.lead {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: var(--s-4);
+	}
+	.lbl {
+		font-size: var(--t-sm);
+		font-weight: 700;
+		color: var(--ink2);
+	}
+	.t-in,
+	.s-in {
+		width: 100%;
+		margin: 2px 0 var(--s-4);
+		padding: var(--s-1) 0;
+		border: 0;
+		border-bottom: 2px solid transparent;
+		background: transparent;
+		color: var(--ink);
+		font: inherit;
+		outline: none;
+		transition: border-color var(--dur-2) var(--ease-out);
+	}
+	.t-in {
+		font-size: var(--t-2xl);
+		font-weight: 800;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+	}
+	.s-in {
+		font-size: var(--t-md);
+		color: var(--ink2);
+	}
+	.t-in:focus,
+	.s-in:focus {
+		border-bottom-color: var(--acc);
+	}
+	.t-in::placeholder,
+	.s-in::placeholder {
+		color: var(--ink3);
+	}
+	.t-in[aria-invalid='true'],
+	.s-in[aria-invalid='true'] {
+		border-bottom-color: var(--bad);
+	}
+	.ferr {
+		margin: calc(-1 * var(--s-3)) 0 var(--s-3);
+		font-size: var(--t-sm);
+		font-weight: 600;
+		color: var(--bad);
+	}
+	.details {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		width: 100%;
+		min-height: 56px;
+		padding: var(--s-2) var(--s-4);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-md);
+		background: var(--sf);
+		color: var(--ink);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		transition: background var(--dur-1) var(--press);
+	}
+	.details:hover {
+		background: var(--accbg);
+	}
+	.details.bad {
+		border-color: var(--bad);
+	}
+	.d-words {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.d-title {
+		font-weight: 700;
+	}
+	.d-sub {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.d-chev {
+		display: inline-flex;
+		color: var(--ink2);
+	}
+	.sheet-p {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	.quick {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+	.qn {
+		min-height: var(--tap);
+		padding: 0 var(--s-4);
+		border: 1px solid var(--ln2);
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: 600;
+		cursor: pointer;
+		transition:
+			transform var(--dur-1) var(--press),
+			background var(--dur-1) var(--press);
+	}
+	.qn:active {
+		transform: scale(0.97);
+	}
+	.qn.on {
+		border-color: var(--acc);
+		background: var(--accbg);
 	}
 	.banner {
 		padding: var(--s-4) var(--s-5);
@@ -495,20 +1030,11 @@
 		gap: var(--s-3);
 		margin-top: var(--s-3);
 	}
-	.wrap {
-		display: flex;
-		flex-direction: column;
-		gap: var(--gutter);
-		min-width: 0;
-	}
 	.fields {
 		display: grid;
 		gap: var(--s-5);
 		grid-template-columns: minmax(0, 1fr);
 		max-width: 48rem;
-	}
-	.fields select.input {
-		appearance: auto;
 	}
 	.jobs {
 		border: 0;
@@ -575,97 +1101,5 @@
 		background: var(--cbg);
 		border-color: var(--cs);
 		color: var(--c);
-	}
-	.notebox {
-		max-width: 48rem;
-	}
-	.bar {
-		position: sticky;
-		bottom: 0;
-		z-index: 11;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-3) var(--s-5);
-		margin: 0 calc(var(--gutter) * -1);
-		padding: var(--s-3) var(--gutter) max(var(--s-3), env(safe-area-inset-bottom));
-		border-top: 1px solid var(--ln2);
-		background: var(--sf);
-		box-shadow: var(--e-2);
-	}
-	.state {
-		font-size: var(--t-sm);
-		font-weight: 600;
-		color: var(--ink2);
-		flex: 1 1 14rem;
-	}
-	.state.dirty {
-		color: var(--warn);
-	}
-	.btns {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-3);
-	}
-	@media (max-width: 480px) {
-		.btns {
-			width: 100%;
-		}
-		.btns :global(.btn) {
-			flex: 1 1 8rem;
-		}
-	}
-	/* Page details: closed for an existing guide, so the writing area is near the top. */
-	.more-fields {
-		border-top: 1px solid var(--ln);
-		padding-top: var(--s-2);
-	}
-	.more-fields summary {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		min-height: var(--btn-h);
-		list-style: none;
-		cursor: pointer;
-		border-radius: var(--r-sm);
-	}
-	.more-fields summary::-webkit-details-marker {
-		display: none;
-	}
-	.more-fields summary:focus-visible {
-		outline: 3px solid var(--sky);
-		outline-offset: 2px;
-	}
-	.mf-chev {
-		display: flex;
-		color: var(--ink2);
-		transition: transform var(--dur-2) var(--ease-out);
-	}
-	.more-fields[open] .mf-chev {
-		transform: rotate(90deg);
-	}
-	.mf-words {
-		display: flex;
-		flex-direction: column;
-	}
-	.mf-title {
-		font-weight: 700;
-		color: var(--ink);
-	}
-	.mf-sub {
-		font-size: var(--t-sm);
-		color: var(--ink2);
-	}
-	.mf-body {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-5);
-		padding-top: var(--s-4);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.mf-chev {
-			transition: none;
-		}
 	}
 </style>

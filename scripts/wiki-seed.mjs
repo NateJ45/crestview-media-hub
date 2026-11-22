@@ -21,8 +21,10 @@ import {
 	parseFrontmatter,
 	referencedAssets,
 	rewriteImages,
-	slugFor
+	slugFor,
+	sqlString
 } from './wiki-seed-lib.mjs';
+import { imageSize } from '../src/lib/wiki/image-size.ts';
 
 const args = process.argv.slice(2);
 const force = args.includes('--force');
@@ -116,7 +118,15 @@ parsed.sort(
 const sql = [
 	`-- wiki import ${now}. Pages upsert by slug${force ? ' (FORCE: overwrites edited pages)' : ''}.`
 ];
-for (const a of assets.values()) sql.push(...assetSql(a, now));
+for (const a of assets.values()) {
+	sql.push(...assetSql(a, now));
+	// Its size in pixels, so the reader can reserve the space (migrations/0011).
+	const size = imageSize(a.mime, a.bytes);
+	if (size)
+		sql.push(
+			`UPDATE wiki_assets SET width = ${size.width}, height = ${size.height} WHERE id = ${sqlString(a.id)} AND width IS NULL;`
+		);
+}
 const big = [];
 const flags = [];
 for (const p of parsed) {

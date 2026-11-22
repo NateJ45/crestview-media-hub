@@ -70,6 +70,15 @@ Guides (the team wiki, 2026-11-21), patterns only:
 - Mintlify and other docs sites (Details, Pixlpin): three zones (tree, article, "On this page" rail with the current heading marked), a search field with a shortcut badge, a Preview tab pair above the editor body, and a revision list with the current row marked by a bar.
 - Roboto Studio (Details): a one-line breadcrumb under the top bar. Ours is 16px and underlined, not pale grey.
 - What we left out: hover-only controls (the revision list showed Restore on hover), tiny rail text, icon-only buttons, Cmd+K as the only way to search.
+
+Focused writing (the guide editor, 2026-11-22), patterns only:
+
+- Ghost editor (its help pages): one quiet top bar with back, the save state in grey words and the primary action at the right; settings in a right-hand drawer; Cmd+K for a link.
+- Medium: "Saved" as small grey text beside the title, nothing else in the bar while writing.
+- Notion (keyboard shortcuts help page): shortcuts listed in one plain place, and Markdown marks as the way to format.
+- GitBook and Craft: a calm centred writing column with a big title field and no frame around it.
+- Details MCP searches for an editor top bar returned only marketing pages, so nothing was taken from it; Mobbin and pixlpin were not browsed this time.
+- What we left out: floating selection toolbars and slash menus (hard to hit for older hands and invisible until you know), autosave to the live guide (every save is a history entry with a note), icon-only toolbars.
 - Polish pass (2026-11-22): Notion (help centre and app: page icon above the title, a cover band, page tools behind one menu, "Was this helpful?" at the end, tree rows with an icon), Linear docs (breadcrumb row with the page tool on its right, title then lede then content), Stripe docs (a quiet tool row, a collapsible sidebar, pictures in a row with a caption under each), GitBook (soft tinted hints, tools on the breadcrumb row), Craft (sub-pages as cards), Apple Notes (ticks on hairline rows), Details: Ease Health and Effortel (a contents list whose current entry darkens as you scroll).
 
 Research behind the access rules: [W3C: older users and web accessibility](https://www.w3.org/WAI/older-users/),
@@ -291,7 +300,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `BarChart`      | `data: {label, sub?, value, over?, text?, long?}[]`, `caption`, `unit?`, `overUnit?`, `max?`, `height?`, `color?`, `overColor?`, `solid?`, `current?`                                    | One count per item over time (jobs filled per Sunday), with an optional second amount stacked on top, hatched (`over`: still open). Values written on every bar; nothing is drawn at zero. See "Charts".                                                                                                                 |
 | `AreaChart`     | `data`, `caption`, `max?` (100), `format?` (percent), `height?`, `color?`, `current?`                                                                                                    | One share over time. Not on a page that already has a bar chart of the same weeks.                                                                                                                                                                                                                                       |
 | `Meter`         | `value`, `max`, `label`, `unit?`, `size?`, `color?`                                                                                                                                      | A ring for one "x of y" (steps ready). The words sit in the middle.                                                                                                                                                                                                                                                      |
-| `Sheet`         | `bind:open`, `title`, children, `footer?` snippet                                                                                                                                        | Short tasks in a bottom sheet (phones) or a dialog (wide). See Motion.                                                                                                                                                                                                                                                   |
+| `Sheet`         | `bind:open`, `title`, children, `footer?` snippet                                                                                                                                        | Short tasks in a bottom sheet (phones) or a dialog (wide). `side="right"`: a full-height drawer from the right from 1024px (Page details, the editor's help). See Motion.                                                                                                                                                |
 | `ListRow`       | `title`, `meta?`, `href?`, `current?`, `leading?` snippet, `trailing?` snippet, `status?` snippet (a `Badge` under the detail)                                                           | Rows inside `<ul class="ui-list">` (often in a `flush` Card). `href` gives one link per row with a chevron; `trailing` for badges or a button when there is no `href`.                                                                                                                                                   |
 
 Global helpers in `app.css`: `.page-wrap`, `.dash` (the 12-column dashboard grid, below),
@@ -340,14 +349,14 @@ wherever it appears, never a shorter variant.
 
 ### Guide components (`src/lib/components/wiki/`)
 
-| Component     | Props                                                          | Use it for                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WikiBody`    | `doc: WikiDoc`, `pageKey?`, `interactive?` (true)              | Draws a parsed guide with Svelte elements (never `{@html}`): headings, callouts, tickable steps, expanders, zoomable pictures, the YouTube facade, tables, code. The reader and the editor preview both use it. `pageKey` names where ticks are saved on the device; `interactive={false}` (the preview) saves nothing.                                                                                                    |
-| `WikiSearch`  | none (state in `search-state.svelte.ts`)                       | The search palette, mounted once in `AppShell` for the team area. Open it with `openSearch(initialQuery?)`.                                                                                                                                                                                                                                                                                                                |
-| `GuideTree`   | `tree: WikiTreeNode[]`, `currentId?`                           | The guide tree: chevron plus words, the current guide filled and bold, the branches above it open. In the sidebar column from 1024px and in the "All guides" `Sheet` below.                                                                                                                                                                                                                                                |
-| `SectionIcon` | `look: SectionLook`, `size?` (`sm`, `md`, `lg`)                | A section's icon on a tinted tile (`sectionOf` in `src/lib/wiki/sections.ts`: Start here navy, Something is wrong amber, Sound teal, ProPresenter blue, Stream plum, Cameras violet, Rooms, Equipment and History grey). Decorative; the name is always beside it. The tree also takes `headings?`: the current guide's h2s under its row with scroll-spy (`.tree-toc`), titles clamped to two lines, sidebar from 1200px. |
-| `OnThisPage`  | `headings: WikiHeading[]`, `onpick?`                           | The h2 and h3 list; the current heading gets a bar and bold. A rail from 1280px, a disclosure below.                                                                                                                                                                                                                                                                                                                       |
-| `WikiEditor`  | `value` (bindable Markdown), `guides: GuideChoice[]`, `error?` | The toolbar, Write and Preview tabs and the textarea (`editor/WikiEditor.svelte`). Wraps or inserts at the cursor, so native undo still works.                                                                                                                                                                                                                                                                             |
+| Component     | Props                                                                                                                               | Use it for                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `WikiBody`    | `doc: WikiDoc`, `pageKey?`, `interactive?` (true)                                                                                   | Draws a parsed guide with Svelte elements (never `{@html}`): headings, callouts, tickable steps, expanders, zoomable pictures, the YouTube facade, tables, code. The reader and the editor preview both use it. `pageKey` names where ticks are saved on the device; `interactive={false}` (the preview) saves nothing. `sizes?` (width and height per picture address, from `wiki_assets`) sets `width`, `height` and `--ar` on each picture so nothing jumps as it loads; the first gallery near the top loads at once, the rest lazily. |
+| `WikiSearch`  | none (state in `search-state.svelte.ts`)                                                                                            | The search palette, mounted once in `AppShell` for the team area. Open it with `openSearch(initialQuery?)`.                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `GuideTree`   | `tree: WikiTreeNode[]`, `currentId?`                                                                                                | The guide tree: chevron plus words, the current guide filled and bold, the branches above it open. In the sidebar column from 1024px and in the "All guides" `Sheet` below.                                                                                                                                                                                                                                                                                                                                                                |
+| `SectionIcon` | `look: SectionLook`, `size?` (`sm`, `md`, `lg`)                                                                                     | A section's icon on a tinted tile (`sectionOf` in `src/lib/wiki/sections.ts`: Start here navy, Something is wrong amber, Sound teal, ProPresenter blue, Stream plum, Cameras violet, Rooms, Equipment and History grey). Decorative; the name is always beside it. The tree also takes `headings?`: the current guide's h2s under its row with scroll-spy (`.tree-toc`), titles clamped to two lines, sidebar from 1200px.                                                                                                                 |
+| `OnThisPage`  | `headings: WikiHeading[]`, `onpick?`                                                                                                | The h2 and h3 list; the current heading gets a bar and bold. A rail from 1280px, a disclosure below.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `WikiEditor`  | `value` (bindable Markdown), `tab` (bindable), `guides: GuideChoice[]`, `error?`, `lead?` snippet, `previewTitle`, `previewSummary` | The sticky toolbar with its menus and tooltips, the growing textarea, the preview and the "How to write a guide" drawer (`editor/WikiEditor.svelte`, `openHelp()`). Wraps or inserts at the cursor, so native undo still works. See "Focused writing".                                                                                                                                                                                                                                                                                     |
 
 ## Dashboard grid and card header
 
@@ -600,10 +609,47 @@ tables may use the whole column.
   56px input with 20px text, results grouped "Fix it now" then "Guides", rows 60px or
   taller (bold title, "in <guide> · <heading>", two-line snippet with `<mark>`), arrows,
   Enter and Esc. Always reachable from a visible Search button; Ctrl/Cmd+K and "/" are extras.
-- _Editor_: Title and One-line summary, then "Page details" (Section, Jobs, what people might type, Who to ask; for a new guide where it goes and its address) as a disclosure, closed for an existing guide, open for a new one or when one of its fields has an error, so the toolbar and text sit near the top. Then the body. Write and Preview tabs under 1280px, side
-  by side from 1280px (preview follows after 150ms). Toolbar buttons are at least 44px,
-  icon plus word; the textarea is 20px with a 60vh minimum. A sticky bottom bar holds Save,
-  Discard changes, "What did you change?" and the state in words.
+- _Editor_: the focused writing screen below.
+
+**Focused writing** (`/admin/wiki/<id>` and `/new`, 2026-11-22): editing gets its own calm,
+full-height screen. The admin layout drops the sidebar, header and tab bar for this one route
+(`(admin)/+layout.svelte`, the coordinator guard still runs).
+
+- _Slim bar_ (64px, 60px on phones, sticky, `--sf` with a hairline): "Back to the guide"
+  (or "All guides" for a new one), the title, the save state in words with a dot ("Saved",
+  "Saved 2 minutes ago", "Saving", "Not saved yet"; amber dot when unsaved, and "A copy is kept
+  on this computer" for screen readers and on hover), Preview (below 1280px only), Save, and a
+  quiet menu: Page details, How to write a guide, View as the team sees it, History, Move this
+  guide, Archive this guide (both open the list's own sheet via `/admin/wiki?move=<id>` or
+  `?archive=<id>`), Discard changes. Bar controls are 44px; Save is 48px (the one place a
+  primary button is under 52px, so the bar stays slim). Phones: the back link is the arrow
+  alone, the state shows only when unsaved, and Save reads "Saved" with a tick when clean.
+- _Writing column_: 46rem, centred, Title (30 to 40px, 800) and One-line summary as borderless
+  fields with small labels above, then a "Page details" button with a one-line summary
+  (`detailsLine`) that opens a right-hand drawer (`Sheet side="right"`, bottom sheet on
+  phones): Section, Jobs, what people might type, Who to ask, and for a new guide where it goes
+  and its address. The drawer opens itself when one of its fields has an error. The body
+  textarea is 20px, line height 1.6, borderless, and grows with the text (`field-sizing:
+content`, script fallback), so the page scrolls as one.
+- _Toolbar_ (sticky under the bar, centred, one row from 700px): Heading, Bold, Italic | List,
+  Steps | Link, Picture | Boxes (Tip, Careful, If this goes wrong, Expandable section) | More
+  (Smaller heading, Link to a guide, Video, Table, Undo, Redo) and "How to write" ("Help" at
+  700 to 1199px). Every button is an icon plus a word, 44px; tooltips name the shortcut after a
+  short pause on hover and at once on keyboard focus. Phones: five big buttons (Bold, Italic,
+  Link, Picture, More, icon over word, 56px) and More holds everything else, including the help.
+  Menus close on Esc, a click outside or a pick; arrow keys move through them.
+- _Preview_: side by side from 1280px (sticky, scrolls on its own, with the title and summary
+  as the team will see them); below that the bar's Preview button swaps the column.
+- _Save_: Save (or Ctrl/Cmd+S) opens "What did you change?" with one-tap answers
+  (`QUICK_NOTES`) and a field; "Save the guide" saves. A new guide's "Create the guide" saves
+  at once. Enter in a one-line field never saves by surprise.
+- _Leaving_: with unsaved changes, "Leave without saving?" offers Save first, Keep writing and
+  Leave without saving (the local copy is kept). Closing the tab asks through the browser.
+- _Help_: "How to write a guide" (right-hand drawer): steps, tip, careful, if this goes wrong
+  and adding a picture, each with a plain sentence and an "Add" button that puts it in at the
+  cursor, then the four shortcuts (Bold, Italic, Link, Save) as Ctrl or Cmd words.
+- _Motion_: menus fade and drop 4px (200ms), drawers slide (280ms), tooltips fade; reduced
+  motion gets none of it.
 - _History_: "Added when the guides were first brought in" instead of "By Import"; a restore is noted "Restored the version from November 21, 2026" (church time). Newest first; relative time with the exact date beside it, who, the note;
   "Current" marked with a word and a bar; "View" and "Restore this version" always visible.
   The diff marks lines with + and - as well as colour.

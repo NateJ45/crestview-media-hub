@@ -4,6 +4,8 @@
 	// be dragged down to close, but there is always a Close button and Esc works: never
 	// swipe-only. showModal keeps focus inside and puts it in the top layer, so no
 	// view-transition-name or z-index on the page can hide it.
+	// side="right": from 1024px a full-height drawer that slides in from the right (Page
+	// details in the guide editor); phones still get the bottom sheet.
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
 
@@ -11,8 +13,15 @@
 		open = $bindable(false),
 		title,
 		children,
-		footer
-	}: { open?: boolean; title: string; children: Snippet; footer?: Snippet } = $props();
+		footer,
+		side = 'center'
+	}: {
+		open?: boolean;
+		title: string;
+		children: Snippet;
+		footer?: Snippet;
+		side?: 'center' | 'right';
+	} = $props();
 
 	let dialog = $state<HTMLDialogElement>();
 	let dragY = $state(0);
@@ -43,6 +52,7 @@
 <dialog
 	bind:this={dialog}
 	class="sheet"
+	class:right={side === 'right'}
 	class:dragging={dragY > 0}
 	aria-labelledby="{id}-h"
 	style:--drag="{dragY}px"
@@ -207,6 +217,42 @@
 		}
 		.head {
 			padding-top: var(--s-4);
+		}
+		.sheet.right {
+			margin: 0 0 0 auto;
+			width: min(32rem, 100%);
+			height: 100dvh;
+			max-height: 100dvh;
+			border-radius: var(--r-lg) 0 0 var(--r-lg);
+		}
+		.sheet.right .in {
+			height: 100%;
+			max-height: 100dvh;
+		}
+		.sheet.right .body {
+			flex: 1;
+		}
+		.sheet.right:not([open]) {
+			transform: translateX(100%);
+			opacity: 1;
+		}
+		@starting-style {
+			.sheet.right[open] {
+				transform: translateX(100%);
+				opacity: 1;
+			}
+		}
+	}
+	@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+		.sheet.right:not([open]) {
+			transform: none;
+			opacity: 0;
+		}
+		@starting-style {
+			.sheet.right[open] {
+				transform: none;
+				opacity: 0;
+			}
 		}
 	}
 </style>

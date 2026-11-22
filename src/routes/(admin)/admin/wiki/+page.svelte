@@ -1,7 +1,10 @@
 <script lang="ts">
 	// All the guides as a tree: edit, view, move, archive, and an archived list to bring them
 	// back from. Move and archive open a sheet that says what will happen first.
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
+	import { replaceState } from '$app/navigation';
+	import { page } from '$app/state';
 	import { Badge, Button, Card, EmptyState, SectionHeader } from '#lib/components/ui/index.js';
 	import { areaLabel, AREAS } from '#lib/wiki/types.js';
 	import { guideCount, parentChoices, siblingsUnder, type FlatRow } from '#lib/wiki/tree-edit.js';
@@ -49,6 +52,19 @@
 		archiving = row;
 		archiveOpen = true;
 	}
+
+	// The editor's menu links here with ?move=<id> or ?archive=<id>: open that sheet, then
+	// tidy the address so a reload does not open it again.
+	onMount(() => {
+		const q = page.url.searchParams;
+		const id = q.get('move') ?? q.get('archive');
+		const row = id ? data.rows.find((r) => r.page.id === id) : undefined;
+		if (row) {
+			if (q.has('move')) openMove(row);
+			else openArchive(row);
+		}
+		if (id) replaceState(page.url.pathname, {});
+	});
 
 	let busy = $state(false);
 	const submit = () => {
