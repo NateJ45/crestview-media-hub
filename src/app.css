@@ -704,3 +704,38 @@ textarea.input {
 	background: var(--okbg);
 	color: var(--ok);
 }
+
+/* Print (the guides print as plain pages): no frame, no navigation, no dialogs, black on white. */
+@media print {
+	html,
+	body {
+		background: #ffffff !important;
+		color: #000000 !important;
+	}
+	.skip,
+	.side-slot,
+	.head-slot,
+	.top-slot,
+	.tabs,
+	dialog {
+		display: none !important;
+	}
+	.app {
+		display: block !important;
+		background: #ffffff !important;
+		min-height: 0 !important;
+	}
+	.app .col {
+		padding: 0 !important;
+		min-height: 0 !important;
+	}
+	.app .panel {
+		background: #ffffff !important;
+		box-shadow: none !important;
+		border-radius: 0 !important;
+		overflow: visible !important;
+	}
+	.page-wrap {
+		padding: 0 !important;
+	}
+}

@@ -5,6 +5,7 @@
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import Icon from '#lib/components/Icon.svelte';
+	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import {
 		Badge,
 		Button,
@@ -418,6 +419,17 @@
 			{/if}
 		</Card>
 
+		<!-- Something not working: straight into the guides -->
+		<Card class="s-12" title="Something not working?" pad="md">
+			<p class="guides-line">
+				No sound, no picture, a slide that will not move? The guides have the fix, step by step.
+			</p>
+			<div class="guides-acts">
+				<Button icon="search" onclick={() => openSearch()}>Search the guides</Button>
+				<Button variant="secondary" href="/wiki">Browse the guides</Button>
+			</div>
+		</Card>
+
 		<!-- Help, in one slim row -->
 		<Card class="s-12" title="Need something?" pad="flush">
 			<ul class="ui-list help">
@@ -449,6 +461,15 @@
 <CantMakeItSheet bind:card={sheetFor} coordinators={s.coordinators} />
 
 <style>
+	.guides-line {
+		color: var(--ink2);
+		max-width: 62ch;
+	}
+	.guides-acts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
 	.quiet {
 		color: var(--ink2);
 	}

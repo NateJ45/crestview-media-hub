@@ -1,0 +1,33 @@
+// One guide: parsed on the server so the browser only renders it. Unknown or archived
+// guides are a 404, except that coordinators can still open an archived one (with a notice).
+import { env } from 'cloudflare:workers';
+import { error } from '@sveltejs/kit';
+import { atLeast } from '#lib/server/access.js';
+import { getPageBySlug } from '#lib/server/wiki.js';
+import { parseWiki } from '#lib/wiki/markdown.js';
+import { breadcrumb, findNode, prevNext } from '#lib/wiki/reader.js';
+import type { PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ params, parent }) => {
+	const { tree, role } = await parent();
+	const canEdit = atLeast(role, 'coordinator');
+	const full = await getPageBySlug(env.DB, params.slug, { includeArchived: canEdit });
+	if (!full) error(404, 'We could not find that guide. It may have moved.');
+
+	const { body, ...page } = full;
+	const node = findNode(tree, page.id);
+	const { prev, next } = prevNext(tree, page.id);
+	return {
+		page,
+		doc: parseWiki(body),
+		crumbs: breadcrumb(tree, page.id),
+		children: (node?.children ?? []).map(({ children: below, ...c }) => ({
+			...c,
+			count: below.length
+		})),
+		prev,
+		next,
+		archived: !!page.archivedAt,
+		canEdit
+	};
+};

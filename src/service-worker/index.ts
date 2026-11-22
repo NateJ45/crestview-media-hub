@@ -1,7 +1,8 @@
 // Keeps My checklist working with no signal (the booth often has none). Only these are
 // touched; everything else goes straight to the network as if there were no worker:
 //  - the app's built files (cache first, they never change under one name),
-//  - team pages under /my and their data (network first, the last good copy offline).
+//  - team pages under /my and /wiki (the guides, their search list and pictures) and their
+//    data (network first, the last good copy offline).
 // Signing in or out empties the saved team pages, so the next person never sees them.
 import { self } from '$app/service-worker';
 import { immutable } from '$app/manifest';
@@ -43,6 +44,9 @@ function pageKey(url: URL): string {
 }
 
 function isTeamPage(url: URL): boolean {
+	// The guides: pages, their data, the search list and uploaded pictures, so a guide opened
+	// once still opens in a booth with no signal.
+	if (url.pathname === '/wiki' || url.pathname.startsWith('/wiki/')) return true;
 	return (
 		url.pathname === '/my' ||
 		(url.pathname.startsWith('/my/') &&

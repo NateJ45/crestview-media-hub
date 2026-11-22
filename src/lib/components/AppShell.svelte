@@ -9,6 +9,7 @@
 	import HubNav from './HubNav.svelte';
 	import Sidebar from './Sidebar.svelte';
 	import TopNav from './TopNav.svelte';
+	import WikiSearch from './wiki/WikiSearch.svelte';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -39,6 +40,7 @@
 		<div class="tabs"><HubNav {area} /></div>
 	</div>
 </div>
+{#if area === 'team'}<WikiSearch />{/if}
 
 <style>
 	.skip {
