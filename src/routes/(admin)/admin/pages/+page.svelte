@@ -1,28 +1,54 @@
 <script lang="ts">
-	// Public pages: one row per page with where it stands and who changed it last, and the
-	// one-time "Copy today's words in". Editing each page comes in the next step.
-	import { enhance } from '$app/forms';
+	// Public pages: one row per page with where it stands (published, draft changes, planned)
+	// and who changed it last, each opening its editor; and the one-time "Copy today's words
+	// in", shown only while a page is still missing.
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
 	import { Badge, Button, Card } from '#lib/components/ui/index.js';
 	import AdminHeader from '../AdminHeader.svelte';
 	import { fmtAgo, fmtStamp } from '../format.js';
 	import type { PageProps } from './$types';
 
-	let { data, form }: PageProps = $props();
+	let { data }: PageProps = $props();
 	let copying = $state(false);
+	let flash = $state<{ text: string; bad: boolean } | null>(null);
+
+	// The result is handled here rather than with update(): the card holding the form goes
+	// away once every page is in, and the button must never stay on "Copying them in...".
+	const copyIn: SubmitFunction = () => {
+		copying = true;
+		flash = null;
+		return async ({ result }) => {
+			try {
+				if (result.type === 'success' || result.type === 'failure') {
+					const d = result.data as { message?: string } | undefined;
+					flash = { text: d?.message ?? 'Done.', bad: result.type === 'failure' };
+				} else if (result.type === 'error') {
+					flash = { text: 'That did not work. Reload the page and try again.', bad: true };
+				}
+				await invalidateAll();
+			} finally {
+				copying = false;
+			}
+		};
+	};
 
 	const statusWords = {
 		missing: { label: 'Not copied in yet', tone: 'neutral' },
 		draft: { label: 'Draft, not live yet', tone: 'neutral' },
 		published: { label: 'Published', tone: 'ok' },
+		changes: { label: 'Draft changes not live yet', tone: 'warn' },
 		archived: { label: 'Archived', tone: 'neutral' }
 	} as const;
 </script>
 
 <AdminHeader>
 	{#snippet meta()}
-		<span class="adm-meta">
-			Until a page is copied in, visitors see the words built into the hub.
-		</span>
+		{#if !data.allHere}
+			<span class="adm-meta">
+				Until a page is copied in, visitors see the words built into the hub.
+			</span>
+		{/if}
 	{/snippet}
 </AdminHeader>
 
@@ -39,17 +65,7 @@
 					<p class="quiet">The home page can only be copied in by an admin.</p>
 				{/if}
 			</div>
-			<form
-				method="POST"
-				action="?/seed"
-				use:enhance={() => {
-					copying = true;
-					return async ({ update }) => {
-						await update();
-						copying = false;
-					};
-				}}
-			>
+			<form method="POST" action="?/seed" use:enhance={copyIn}>
 				<Button type="submit" disabled={copying}>
 					{copying ? 'Copying them in...' : "Copy today's words in"}
 				</Button>
@@ -57,17 +73,17 @@
 		</div>
 	</Card>
 {/if}
-{#if form?.message}
-	<p class="flash" role="status">{form.message}</p>
+{#if flash}
+	<p class="flash" class:bad={flash.bad} role="status">{flash.text}</p>
 {/if}
 
 <Card pad="flush" label="The public pages">
 	<ul class="rows">
 		{#each data.pages as p (p.slug)}
-			{@const st = statusWords[p.status]}
+			{@const st = statusWords[p.status === 'published' && p.hasChanges ? 'changes' : p.status]}
 			<li>
 				<div class="name">
-					<h2 class="h3"><a href={p.path}>{p.label}</a></h2>
+					<h2 class="h3"><a href="/admin/pages/{p.slug}">{p.label}</a></h2>
 					<p class="adm-meta">
 						{#if p.editedBy && p.editedAt}
 							Last edited by {p.editedBy},
@@ -77,7 +93,10 @@
 						{/if}
 					</p>
 				</div>
-				<Badge tone={st.tone}>{st.label}</Badge>
+				<div class="badges">
+					<Badge tone={st.tone}>{st.label}</Badge>
+					{#if p.scheduledWhen}<Badge tone="info">Planned for {p.scheduledWhen}</Badge>{/if}
+				</div>
 			</li>
 		{/each}
 	</ul>
@@ -127,7 +146,19 @@
 		min-width: 0;
 	}
 	.name a {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
 		color: var(--ink);
 		text-underline-offset: 4px;
+	}
+	.flash.bad {
+		background: var(--badbg);
+		color: var(--badink);
+	}
+	.badges {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
 	}
 </style>

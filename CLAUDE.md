@@ -161,6 +161,12 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - `/my/check-in`, `/my/training`, `/my/problem` call the Sheet actions `checkIn`, `trainingUpdate`, `reportProblem` (`src/lib/server/forms.ts`, `forms-route.ts`). Off unless the Worker secret `FORMS_IN_APP` is exactly `on` (404s, no links; not in `wrangler.jsonc`) and the Sheet's `SITE_FORMS` is on (`forbidden`/`off` shows "not switched on" and the Google Form link).
 - `by` is `locals.rota`; never send `name` or `silent`. `often` goes as a number. Away dates end at `CHECK_IN_LAST_DAY` (the Sheet's `CI_FORM_LAST_DAY_`: change both). Google Form links stay as the fallback; the check-in and training form addresses are not in the repo.
 
+## Public page editor (built 2026-11-22)
+
+- `/admin/pages/<slug>` edits the page document's working copy (DESIGN.md "Page editor"); forms come from the block registry, so a new block type needs no editor code. Every save runs `validatePageMeta` and the picture check on the server; problems go back next to their field (`fieldProblems`).
+- Publishing needs `pages.publish`, and home also `pages.publish.home` (`publishCapsFor`): check it in every action, never by role name. `/preview/<slug>` (pages.edit, no-store, noindex) is the only place a working copy is drawn.
+- "Publish later" (`page_schedule`, `page-schedule.ts`) stores the saved copy as it was; only the 5-minute `/api/pull` publishes it (`runDuePageSchedules`, never throws, re-checks the content and the planner's capability). Public requests never write to D1.
+
 ## Worship documents (built 2026-11-22)
 
 - The planner's Wednesday attachments reach `POST /api/worship-docs` (signed, contract 1.5) from the Apps Script's Gmail import; `worship_docs` (migration 0020) plus R2 `worship/<id>`; README "Worship documents". Store only the file and its Sunday, service and kind: never the email body, a phone number or the recipients. Never commit a real order of worship; tests build placeholder Word files (`docx.testutil.ts`).

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Get involved: steps from small to big, one open at a time. A link to #step-2 opens that
 	// row. On wide screens the open step's photo sits beside the list and stays in view.
+	import { page } from '$app/state';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { StepsBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
@@ -64,7 +65,7 @@
 										<PhotoPlaceholder
 											icon={icon(step.icon)}
 											height="200px"
-											photo={resolvePhoto(step.photo)}
+											photo={resolvePhoto(step.photo, page.data.libraryPhotos)}
 											sizes="(min-width: 1024px) 1px, 100vw"
 											loading="eager"
 										/>
@@ -107,7 +108,7 @@
 				<div class="side-ph">
 					<PhotoPlaceholder
 						icon={icon(shown.icon)}
-						photo={resolvePhoto(shown.photo)}
+						photo={resolvePhoto(shown.photo, page.data.libraryPhotos)}
 						sizes="40vw"
 						loading="eager"
 					/>

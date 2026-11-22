@@ -41,6 +41,7 @@
 		{loading}
 		decoding="async"
 		style:height
+		style:object-position={photo.position}
 	/>
 {:else}
 	<div

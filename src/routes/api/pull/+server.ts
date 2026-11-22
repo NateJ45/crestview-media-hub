@@ -1,9 +1,11 @@
 // The pull itself, called only by the realtime Worker's RotaRoom alarm (workers/realtime)
 // with the shared NOTIFY_SECRET: after a Sheet hook, and every 5 minutes from the cron.
 // Body {force?, who?}. Writes D1 only if the Sheet's data hash moved, or force. Also records
-// the day's counts for /admin/report (at most once an hour, see stats.ts).
+// the day's counts for /admin/report (at most once an hour, see stats.ts) and publishes any
+// public page whose planned time has come (page-schedule.ts).
 import { env, waitUntil } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
+import { runDuePageSchedules } from '#lib/server/page-schedule.js';
 import { maybeRecordDailyStats } from '#lib/server/stats.js';
 import { bearerMatches, syncFromSheet } from '#lib/server/sync.js';
 import type { RequestHandler } from './$types';
@@ -15,8 +17,12 @@ export const POST: RequestHandler = async ({ request }) => {
 		return new Response('Unauthorized', { status: 401 });
 	}
 	// The caller is verified, so the daily counts for /admin/report can be kept here. Every pull
-	// asks, but maybeRecordDailyStats writes at most once an hour and never throws.
-	const record = () => waitUntil(maybeRecordDailyStats(env.DB));
+	// asks, but maybeRecordDailyStats writes at most once an hour and never throws. Planned page
+	// publishes ride the same 5-minute beat; runDuePageSchedules never throws either.
+	const record = () => {
+		waitUntil(maybeRecordDailyStats(env.DB));
+		waitUntil(runDuePageSchedules(env.DB, new Date(), env.ADMIN_EMAILS));
+	};
 	try {
 		const body = (await request.json().catch(() => ({}))) as { force?: unknown; who?: unknown };
 		const who = typeof body.who === 'string' ? body.who.slice(0, 40) : 'cron';

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The /try page: the words, three numbered steps and a photo beside the form (the lead
 	// element), then the join form link. Shows the form's last answer when it comes back.
+	import { page } from '$app/state';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { LiveData, TryFormBlock } from '#lib/blocks/types.js';
 	import JoinFormLink from '#lib/components/public/JoinFormLink.svelte';
@@ -14,7 +15,7 @@
 		form,
 		job
 	}: { block: TryFormBlock; form?: LiveData['form']; job?: LiveData['job'] } = $props();
-	const photo = $derived(resolvePhoto(block.photo));
+	const photo = $derived(resolvePhoto(block.photo, page.data.libraryPhotos));
 	const headId = $derived(`${block.id}-form-h`);
 </script>
 
@@ -41,6 +42,7 @@
 				height={photo.height}
 				loading="lazy"
 				decoding="async"
+				style:object-position={photo.position}
 			/>
 		{/if}
 	</div>

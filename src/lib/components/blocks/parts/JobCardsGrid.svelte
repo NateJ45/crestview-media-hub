@@ -1,5 +1,6 @@
 <script lang="ts">
 	// The four jobs as cards (home): each opens its tab on the jobs page.
+	import { page } from '$app/state';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { JobCardsBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
@@ -23,7 +24,7 @@
 						<PhotoPlaceholder
 							tone={job.key}
 							icon={jobIcon[job.key]}
-							photo={resolvePhoto(job.photo)}
+							photo={resolvePhoto(job.photo, page.data.libraryPhotos)}
 							sizes="(min-width: 1280px) 22vw, (min-width: 640px) 45vw, 100vw"
 						/>
 					</div>

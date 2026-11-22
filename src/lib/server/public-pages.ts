@@ -3,11 +3,14 @@
 // whose body is empty. Readers only ever see the published copy, checked with
 // validatePageMeta; a missing, invalid or unreadable page falls back to the code default
 // (src/lib/content/pages), so a bad row or D1 being down never breaks or empties a page.
+import { photoRefs } from '#lib/blocks/edit.js';
+import { isBuiltInPhoto, type LibraryPhotos } from '#lib/blocks/photos.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
 import type { PageMeta } from '#lib/blocks/types.js';
 import { defaultPage, PAGE_INFO, PAGE_SLUGS, type PageSlug } from '#lib/content/pages/index.js';
 import { createDocument, getBySlug, getPublished, publish } from './documents';
 import { getMedia, isPublicReady, mediaImage } from './media';
+import { pendingSchedules } from './page-schedule';
 
 export const PAGE_KIND = 'page';
 /** Who the first copy of a page is credited to. */
@@ -20,6 +23,8 @@ export type LoadedPage = {
 	meta: PageMeta;
 	source: 'document' | 'code';
 	shareImage: ShareImage | null;
+	/** Ready library pictures the blocks name (not the hub's own photos), for resolvePhoto. */
+	libraryPhotos: LibraryPhotos;
 };
 
 async function shareImageFor(db: D1Database, ref: string | null): Promise<ShareImage | null> {
@@ -34,11 +39,47 @@ async function shareImageFor(db: D1Database, ref: string | null): Promise<ShareI
 	}
 }
 
+/**
+ * Every library picture the blocks name that is not one of the hub's own photos, kept only
+ * when isPublicReady, as resolvePhoto wants it (src and srcset from /media/<id>/<width>.jpg).
+ * A missing or unreleased picture is left out, so its slot draws the panel, never a broken image.
+ */
+export async function libraryPhotosFor(db: D1Database, meta: PageMeta): Promise<LibraryPhotos> {
+	const ids = [
+		...new Set(
+			photoRefs({ ...meta, seo: { ...meta.seo, image: null } })
+				.map(({ ref }) => ref.slice('media:'.length))
+				.filter((id) => !isBuiltInPhoto(id))
+		)
+	];
+	const out: LibraryPhotos = {};
+	for (const id of ids) {
+		try {
+			const m = await getMedia(db, id);
+			if (!m || !isPublicReady(m)) continue;
+			const img = mediaImage(m);
+			out[id] = {
+				stem: id,
+				alt: img.alt,
+				width: img.width,
+				height: img.height,
+				src: img.src,
+				srcset: img.srcset,
+				position: img.objectPosition
+			};
+		} catch {
+			/* left out: the slot draws its panel */
+		}
+	}
+	return out;
+}
+
 export async function loadPage(db: D1Database | undefined, slug: PageSlug): Promise<LoadedPage> {
 	const fallback = (): LoadedPage => ({
 		meta: defaultPage(slug),
 		source: 'code',
-		shareImage: null
+		shareImage: null,
+		libraryPhotos: {}
 	});
 	if (!db) return fallback();
 	try {
@@ -50,11 +91,36 @@ export async function loadPage(db: D1Database | undefined, slug: PageSlug): Prom
 			return fallback();
 		}
 		const meta = checked.meta;
-		return { meta, source: 'document', shareImage: await shareImageFor(db, meta.seo.image) };
+		const [shareImage, libraryPhotos] = await Promise.all([
+			shareImageFor(db, meta.seo.image),
+			libraryPhotosFor(db, meta)
+		]);
+		return { meta, source: 'document', shareImage, libraryPhotos };
 	} catch (e) {
 		console.error(`public page "${slug}": could not read the stored copy`, e);
 		return fallback();
 	}
+}
+
+/**
+ * The saved working copy, for the editor's preview only (/preview/<slug>, pages.edit): never
+ * for visitors. Falls back to the live loader's rules when there is no valid working copy.
+ */
+export async function loadWorkingPage(
+	db: D1Database,
+	slug: PageSlug
+): Promise<LoadedPage & { saved: boolean }> {
+	const d = await getBySlug(db, PAGE_KIND, slug);
+	const checked = d && d.status !== 'archived' ? validatePageMeta(d.meta) : null;
+	if (!checked?.ok) return { ...(await loadPage(db, slug)), saved: false };
+	const meta = checked.meta;
+	return {
+		meta,
+		source: 'document',
+		shareImage: await shareImageFor(db, meta.seo.image),
+		libraryPhotos: await libraryPhotosFor(db, meta),
+		saved: true
+	};
 }
 
 export type PageRow = {
@@ -64,10 +130,15 @@ export type PageRow = {
 	status: 'missing' | 'draft' | 'published' | 'archived';
 	editedBy: string | null;
 	editedAt: string | null;
+	/** Published, with saved changes that are not live yet. */
+	hasChanges: boolean;
+	/** When a planned publish goes live (UTC), if one is pending. */
+	scheduledAt: string | null;
 };
 
 /** The eight pages and where each stands, for /admin/pages. */
 export async function listPages(db: D1Database): Promise<PageRow[]> {
+	const plans = await pendingSchedules(db);
 	return Promise.all(
 		PAGE_INFO.map(async (p) => {
 			const d = await getBySlug(db, PAGE_KIND, p.slug);
@@ -75,7 +146,9 @@ export async function listPages(db: D1Database): Promise<PageRow[]> {
 				...p,
 				status: d ? d.status : 'missing',
 				editedBy: d?.updatedBy ?? null,
-				editedAt: d?.updatedAt ?? null
+				editedAt: d?.updatedAt ?? null,
+				hasChanges: d?.hasChanges ?? false,
+				scheduledAt: (d && plans.get(d.id)?.publishAt) || null
 			};
 		})
 	);

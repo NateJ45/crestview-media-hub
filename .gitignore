@@ -24,3 +24,6 @@ vite.config.ts.timestamp-*
 
 # Local Wrangler secrets
 .dev.vars*
+
+# Review screenshots (never committed)
+.claude/review-shots/

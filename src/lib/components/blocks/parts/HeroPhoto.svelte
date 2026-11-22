@@ -13,7 +13,7 @@
 
 	let { block }: { block: HeroBlock } = $props();
 	const thisSunday = $derived(page.data.sunday ?? fallbackSunday);
-	const photo = $derived(resolvePhoto(block.photo));
+	const photo = $derived(resolvePhoto(block.photo, page.data.libraryPhotos));
 	const primary = $derived(block.buttons[0]);
 	const second = $derived(block.buttons[1]);
 	const live = $derived(streamedService(thisSunday.services));
@@ -31,6 +31,7 @@
 			width={photo.width}
 			height={photo.height}
 			fetchpriority="high"
+			style:object-position={photo.position}
 		/>
 	{/if}
 	<div class="scrim" aria-hidden="true"></div>

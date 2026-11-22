@@ -18,7 +18,9 @@
 
 	// Writing a guide gets its own calm screen: no sidebar, header or tab bar, just the
 	// editor's slim bar (docs/DESIGN.md "Focused writing"). The guard above still runs.
-	const focus = $derived(page.route.id === '/(admin)/admin/wiki/[id]');
+	// The public page editor gets the same calm screen.
+	const FOCUS = new Set(['/(admin)/admin/wiki/[id]', '/(admin)/admin/pages/[slug]']);
+	const focus = $derived(FOCUS.has(page.route.id ?? ''));
 </script>
 
 <!-- Signed-in pages never go in search results. -->

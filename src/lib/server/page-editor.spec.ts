@@ -1,0 +1,291 @@
+// The public page editor routes over the real migrations: who may open, save, publish and
+// plan (an editor never publishes home), validation problems placed next to their field,
+// the conflict check, restore, the preview's guard, and the list. Placeholder content only.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { isHttpError, isRedirect } from '@sveltejs/kit';
+import fixture from '../../../fixtures/snapshot.json';
+import type { Snapshot } from '#lib/rota-types.js';
+import type { AnyRole } from '#lib/capabilities.js';
+import type { PageMeta } from '#lib/blocks/types.js';
+import { defaultPage } from '#lib/content/pages/index.js';
+import { memoryD1 } from './d1-sqlite.testutil';
+import { upsertSnapshot } from './db';
+import { getBySlug, listRevisions } from './documents';
+import { pendingSchedule } from './page-schedule';
+import { PAGE_KIND, seedPages } from './public-pages';
+
+const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
+(globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
+	env
+};
+const editor = await import('../../routes/(admin)/admin/pages/[slug]/+page.server.js');
+const list = await import('../../routes/(admin)/admin/pages/+page.server.js');
+const preview = await import('../../routes/(public)/preview/[slug]/+page.server.js');
+
+const who = (roles: AnyRole[], name = 'Pat'): App.Locals => ({
+	user: { id: 'u1', email: `${name.toLowerCase()}@example.com`, name },
+	rota: name,
+	role: roles.includes('admin')
+		? 'admin'
+		: roles.includes('coordinator')
+			? 'coordinator'
+			: 'volunteer',
+	roles,
+	shared: false,
+	onRota: true
+});
+const volunteer = who(['volunteer']);
+const editorPat = who(['volunteer', 'editor']);
+const admin = who(['admin'], 'Sam');
+const url = new URL('https://hub.example/admin/pages/home');
+const form = (o: Record<string, string>) => {
+	const f = new FormData();
+	for (const [k, v] of Object.entries(o)) f.set(k, v);
+	return new Request('https://hub.example/x', { method: 'POST', body: f });
+};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const call = (fn: any, ev: Record<string, unknown>) =>
+	fn({ url, depends: () => {}, setHeaders: () => {}, ...ev });
+const status = async (p: Promise<unknown>) => {
+	try {
+		await p;
+		return 'ok';
+	} catch (e) {
+		if (isHttpError(e) || isRedirect(e)) return e.status;
+		throw e;
+	}
+};
+
+beforeEach(async () => {
+	env.DB = memoryD1();
+	await upsertSnapshot(env.DB, structuredClone(fixture) as Snapshot);
+	await seedPages(env.DB, () => true);
+	vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+const changed = (slug: 'home' | 'jobs', title: string): PageMeta => {
+	const m = defaultPage(slug);
+	m.seo.title = title;
+	return m;
+};
+async function save(slug: 'home' | 'jobs', locals: App.Locals, meta: unknown, extra = {}) {
+	const doc = await getBySlug(env.DB, PAGE_KIND, slug);
+	return call(editor.actions.save, {
+		params: { slug },
+		locals,
+		request: form({
+			meta: JSON.stringify(meta),
+			note: 'Changed the title',
+			baseUpdatedAt: doc!.updatedAt,
+			...extra
+		})
+	});
+}
+const live = async (slug: string) =>
+	((await getBySlug(env.DB, PAGE_KIND, slug))!.published!.meta.seo as { title: string }).title;
+const working = async (slug: string) =>
+	((await getBySlug(env.DB, PAGE_KIND, slug))!.meta.seo as { title: string }).title;
+
+describe('/admin/pages/[slug]', () => {
+	it('is closed to a volunteer: load and every action', async () => {
+		const ev = { params: { slug: 'jobs' }, locals: volunteer, request: form({}) };
+		expect(await status(call(editor.load, ev))).toBe(403);
+		for (const a of Object.values(editor.actions)) expect(await status(call(a, ev))).toBe(403);
+	});
+
+	it('404s for a page that is not one of the eight', async () => {
+		expect(await status(call(editor.load, { params: { slug: 'nope' }, locals: editorPat }))).toBe(
+			404
+		);
+	});
+
+	it('loads the working copy, history and pictures for an editor', async () => {
+		const d = await call(editor.load, { params: { slug: 'jobs' }, locals: editorPat });
+		expect(d.meta.blocks.length).toBeGreaterThan(0);
+		expect(d.doc).toMatchObject({ status: 'published', hasChanges: false, updatedBy: 'Import' });
+		expect(d.revisions.map((r: { action: string }) => r.action)).toEqual(['publish', 'create']);
+		expect(d.canPublish).toBe(true);
+		expect(d.photos.every((p: { ref: string }) => p.ref.startsWith('media:'))).toBe(true);
+		const home = await call(editor.load, { params: { slug: 'home' }, locals: editorPat });
+		expect(home.canPublish).toBe(false);
+	});
+
+	it('saves the working copy only: visitors keep the live copy', async () => {
+		const r = await save('jobs', editorPat, changed('jobs', 'New jobs title'));
+		expect(r.message).toMatch(/Saved/);
+		expect(await working('jobs')).toBe('New jobs title');
+		expect(await live('jobs')).not.toBe('New jobs title');
+		const d = await call(editor.load, { params: { slug: 'jobs' }, locals: editorPat });
+		expect(d.doc.hasChanges).toBe(true);
+		expect(d.revisions[0]).toMatchObject({
+			action: 'save',
+			note: 'Changed the title',
+			editedBy: 'Pat'
+		});
+	});
+
+	it('needs a note', async () => {
+		const r = await save('jobs', editorPat, changed('jobs', 'x'), { note: '' });
+		expect(r.status).toBe(400);
+		expect(r.data.field).toBe('note');
+	});
+
+	it('refuses an unsafe link and says where, in plain words', async () => {
+		const m = changed('jobs', 'Jobs');
+		const i = m.blocks.findIndex((b) => b.type === 'cta');
+		(m.blocks[i] as { button: { href: string } }).button.href = 'javascript:alert(1)';
+		const r = await save('jobs', editorPat, m);
+		expect(r.status).toBe(400);
+		expect(r.data.problems[0]).toMatchObject({ block: i, field: 'button' });
+		expect(r.data.problems[0].message).toMatch(/will not work/);
+		expect(await working('jobs')).not.toBe('Jobs');
+	});
+
+	it('refuses a picture that is not ready for public pages', async () => {
+		const m = changed('jobs', 'Jobs');
+		m.seo.image = 'media:not-released';
+		const r = await save('jobs', editorPat, m);
+		expect(r.status).toBe(400);
+		expect(r.data.problems[0]).toMatchObject({ block: null, field: 'seo.image' });
+	});
+
+	it('says so when someone else saved first, and writes nothing', async () => {
+		const doc = await getBySlug(env.DB, PAGE_KIND, 'jobs');
+		await save('jobs', admin, changed('jobs', 'Sam was first'));
+		const r = await call(editor.actions.save, {
+			params: { slug: 'jobs' },
+			locals: editorPat,
+			request: form({
+				meta: JSON.stringify(changed('jobs', 'Pat was second')),
+				note: 'x',
+				baseUpdatedAt: doc!.updatedAt
+			})
+		});
+		expect(r.status).toBe(409);
+		expect(r.data.message).toMatch(/Sam saved this page while you were working/);
+		expect(await working('jobs')).toBe('Sam was first');
+	});
+
+	it('lets an editor publish jobs but never home', async () => {
+		await save('jobs', editorPat, changed('jobs', 'Jobs live'));
+		const p = await call(editor.actions.publish, { params: { slug: 'jobs' }, locals: editorPat });
+		expect(p.message).toMatch(/Published/);
+		expect(await live('jobs')).toBe('Jobs live');
+
+		await save('home', editorPat, changed('home', 'Home draft'));
+		expect(await working('home')).toBe('Home draft');
+		const ev = { params: { slug: 'home' }, locals: editorPat, request: form({}) };
+		expect(await status(call(editor.actions.publish, ev))).toBe(403);
+		expect(await status(save('home', editorPat, changed('home', 'x'), { then: 'publish' }))).toBe(
+			403
+		);
+		expect(
+			await status(
+				call(editor.actions.schedule, {
+					...ev,
+					request: form({ date: '2099-01-01', time: '08:00' })
+				})
+			)
+		).toBe(403);
+		expect(await live('home')).not.toBe('Home draft');
+	});
+
+	it('lets an admin save and publish home in one go', async () => {
+		const r = await save('home', admin, changed('home', 'Home by Sam'), { then: 'publish' });
+		expect(r.message).toMatch(/Published/);
+		expect(await live('home')).toBe('Home by Sam');
+	});
+
+	it('restores an old version to the working copy only', async () => {
+		const before = await live('jobs');
+		await save('jobs', editorPat, changed('jobs', 'Jobs v2'));
+		await call(editor.actions.publish, { params: { slug: 'jobs' }, locals: editorPat });
+		const doc = await getBySlug(env.DB, PAGE_KIND, 'jobs');
+		const first = (await listRevisions(env.DB, doc!.id)).find((r) => r.action === 'create')!;
+		const r = await call(editor.actions.restore, {
+			params: { slug: 'jobs' },
+			locals: editorPat,
+			request: form({ revision: String(first.id) })
+		});
+		expect(r.restored).toBe(true);
+		expect(await working('jobs')).toBe(before);
+		expect(await live('jobs')).toBe('Jobs v2');
+		await call(editor.actions.publish, { params: { slug: 'jobs' }, locals: editorPat });
+		expect(await live('jobs')).toBe(before);
+	});
+
+	it('plans a publish on the church clock, replaces it and cancels it', async () => {
+		await save('jobs', editorPat, changed('jobs', 'Planned'));
+		const ev = (o: Record<string, string>) => ({
+			params: { slug: 'jobs' },
+			locals: editorPat,
+			request: form(o)
+		});
+		const past = await call(editor.actions.schedule, ev({ date: '2020-01-05', time: '08:00' }));
+		expect(past.status).toBe(400);
+		expect(past.data.message).toMatch(/already gone/);
+		const bad = await call(editor.actions.schedule, ev({ date: '', time: '' }));
+		expect(bad.status).toBe(400);
+		const ok = await call(editor.actions.schedule, ev({ date: '2099-11-29', time: '08:30' }));
+		expect(ok.message).toMatch(/Sunday, November 29 at 8:30 AM/);
+		const doc = (await getBySlug(env.DB, PAGE_KIND, 'jobs'))!;
+		expect((await pendingSchedule(env.DB, doc.id))!.publishAt).toBe('2099-11-29T13:30:00.000Z');
+		await call(editor.actions.schedule, ev({ date: '2099-12-06', time: '09:00' }));
+		expect((await pendingSchedule(env.DB, doc.id))!.publishAt).toBe('2099-12-06T14:00:00.000Z');
+		const d = await call(editor.load, { params: { slug: 'jobs' }, locals: editorPat });
+		expect(d.schedule.when).toMatch(/December 6/);
+		const rows = await call(list.load, { locals: editorPat });
+		expect(rows.pages.find((p: { slug: string }) => p.slug === 'jobs').scheduledWhen).toMatch(
+			/December 6/
+		);
+		const c = await call(editor.actions.cancelSchedule, ev({}));
+		expect(c.message).toMatch(/Cancelled/);
+		expect(await pendingSchedule(env.DB, doc.id)).toBeNull();
+		expect((await call(editor.actions.cancelSchedule, ev({}))).status).toBe(400);
+	});
+});
+
+describe('/preview/[slug]', () => {
+	it('is for page editors only', async () => {
+		expect(await status(call(preview.load, { params: { slug: 'jobs' }, locals: volunteer }))).toBe(
+			403
+		);
+		expect(
+			await status(
+				call(preview.load, {
+					params: { slug: 'jobs' },
+					locals: { ...volunteer, user: null, rota: null, role: null, roles: [] }
+				})
+			)
+		).toBe(303);
+	});
+
+	it('shows the saved working copy, never cached', async () => {
+		await save('jobs', editorPat, changed('jobs', 'Preview me'));
+		const headers: Record<string, string> = {};
+		const d = await call(preview.load, {
+			params: { slug: 'jobs' },
+			locals: editorPat,
+			setHeaders: (h: Record<string, string>) => Object.assign(headers, h)
+		});
+		expect(d.meta.seo.title).toBe('Preview me');
+		expect(d.saved).toBe(true);
+		expect(headers['cache-control']).toBe('private, no-store');
+		expect(headers['x-robots-tag']).toBe('noindex');
+		expect(await live('jobs')).not.toBe('Preview me');
+	});
+});
+
+describe('/admin/pages', () => {
+	it('shows draft changes and hides the copy card once all eight are in', async () => {
+		await save('jobs', editorPat, changed('jobs', 'Draft'));
+		const d = await call(list.load, { locals: editorPat });
+		expect(d.allHere).toBe(true);
+		expect(d.canSeed).toBe(false);
+		expect(d.pages.find((p: { slug: string }) => p.slug === 'jobs')).toMatchObject({
+			status: 'published',
+			hasChanges: true,
+			scheduledWhen: null
+		});
+	});
+});

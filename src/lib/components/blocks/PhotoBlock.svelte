@@ -1,5 +1,6 @@
 <script lang="ts">
 	// A photo beside a heading, a paragraph and a few links (home: the people).
+	import { page } from '$app/state';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { PhotoBlock } from '#lib/blocks/types.js';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
@@ -13,7 +14,7 @@
 <section class="story {block.span ?? ''}" aria-labelledby={headId} use:reveal>
 	<div class="story-photo">
 		<PhotoPlaceholder
-			photo={resolvePhoto(block.photo)}
+			photo={resolvePhoto(block.photo, page.data.libraryPhotos)}
 			sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 40vw, 100vw"
 		/>
 	</div>
