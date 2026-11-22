@@ -4,7 +4,17 @@
 	// switch, a plain data table, and a one-page print version for church leadership.
 	// Counts only: the stored stats hold no names. Collection starts the day this shipped,
 	// so with fewer than two days there is no trend, just today's numbers and a calm line.
-	import { AreaChart, BarChart, Button, Card, KpiStrip, Table } from '#lib/components/ui/index.js';
+	import {
+		AreaChart,
+		BarChart,
+		Button,
+		Card,
+		DataTable,
+		KpiStrip,
+		Segmented,
+		Toolbar,
+		type Column
+	} from '#lib/components/ui/index.js';
 	import {
 		PERIODS,
 		baseline,
@@ -21,7 +31,7 @@
 	} from '#lib/report.js';
 	import { orderUse } from '#lib/order-use.js';
 	import { helpfulSummary } from '#lib/wiki/helpful.js';
-	import AdminHeader from '../AdminHeader.svelte';
+	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import { dateParts, fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
 
@@ -144,34 +154,89 @@
 	const range = $derived(
 		`${dayWords(since > periodStart(data.today, days) ? since : periodStart(data.today, days))} to ${dayWordsYear(data.today)}`
 	);
+
+	type Day = (typeof tableRows)[number];
+	const dayCols: Column<Day>[] = [
+		{ key: 'day', label: 'Day', value: (r) => fmtDay(r.day) },
+		{ key: 'rate', label: 'Jobs filled', type: 'number', value: (r) => rateWords(r.weeks8.rate) },
+		{ key: 'open', label: 'Open slots', type: 'number', value: (r) => r.weeks8.open },
+		{ key: 'rota', label: 'On the rota', type: 'number', value: (r) => r.people.onRota },
+		{ key: 'trained', label: 'Trained', type: 'number', value: (r) => r.people.trainedAny },
+		{ key: 'signed', label: 'Signed in (30 days)', type: 'number', value: (r) => r.signIns.last30 },
+		{ key: 'yes', label: 'Confirmed', type: 'number', value: (r) => r.confirmations.confirmed },
+		{ key: 'notyet', label: 'Not yet', type: 'number', value: (r) => r.confirmations.notYet },
+		{ key: 'cant', label: "Can't make it", type: 'number', value: (r) => r.confirmations.cant }
+	];
+	const coverItems = $derived([
+		{ label: "Can't make it", value: data.cover.declines },
+		{ label: 'Asks sent', value: data.cover.sent },
+		{ label: 'Filled by an ask', value: data.cover.filled },
+		{ label: 'Said no', value: data.cover.saidNo },
+		{ label: 'No answer in 48 hours', value: data.cover.noAnswer },
+		{
+			label: 'Typical time to fill',
+			value:
+				data.cover.medianHours === null
+					? 'None yet'
+					: data.cover.medianHours < 1
+						? 'Under an hour'
+						: `${data.cover.medianHours} hours`
+		}
+	]);
+	type GuideRow = { id: string; slug?: string; title: string; yes: number; no: number };
+	const improveCols: Column<GuideRow>[] = [
+		{ key: 'title', label: 'Guide' },
+		{
+			key: 'answers',
+			label: 'Answers',
+			value: (g) =>
+				`${plural(g.no, 'No', 'No answers')}${g.yes ? `, ${plural(g.yes, 'Yes', 'Yes')}` : ''}`
+		}
+	];
+	const helpfulCols: Column<GuideRow>[] = [
+		{ key: 'title', label: 'Guide' },
+		{ key: 'answers', label: 'Answers', value: (g) => plural(g.yes, 'Yes', 'Yes') }
+	];
+	type Miss = { words: string; n: number };
+	const missCols: Column<Miss>[] = [
+		{ key: 'words', label: 'What they typed' },
+		{ key: 'times', label: 'How often', value: (m) => plural(m.n, 'time', 'times') }
+	];
+	const periodOptions = PERIODS.map((p) => ({ value: String(p.days), label: p.label }));
+	let periodValue = $state('90');
+	$effect(() => {
+		days = Number(periodValue) as PeriodDays;
+	});
 </script>
 
 <div class="screen-only">
-	<AdminHeader>
-		{#snippet actions()}
+	<ContentHeader
+		status={base
+			? `Compared with ${dayWords(base.day)}, the earliest day in this period.`
+			: `Counting since ${dayWordsYear(since)}.`}
+	>
+		{#snippet primary()}
 			<Button icon="slides" onclick={() => window.print()}>Print this report</Button>
 		{/snippet}
-	</AdminHeader>
+	</ContentHeader>
 </div>
 
-<div class="adm-gap screen-only">
-	<div class="adm-toolbar bar">
-		<div class="adm-toggle" role="group" aria-label="Period">
-			{#each PERIODS as p (p.days)}
-				<button type="button" aria-pressed={days === p.days} onclick={() => (days = p.days)}>
-					{p.label}
-				</button>
-			{/each}
-		</div>
-		<span class="adm-meta">
-			{#if base}Compared with {dayWords(base.day)}, the earliest day in this period.{:else}Counting
-				since {dayWordsYear(since)}.{/if}
-		</span>
-		<span class="spacer"></span>
-		<Button variant="secondary" size="md" icon="arrow-down" href="/admin/report/csv" download>
-			Download the numbers (CSV)
-		</Button>
-	</div>
+<div class="stack screen-only">
+	<Toolbar label="Report period">
+		{#snippet start()}
+			<Button variant="secondary" size="md" icon="arrow-down" href="/admin/report/csv" download>
+				Download the numbers (CSV)
+			</Button>
+		{/snippet}
+		{#snippet end()}
+			<Segmented
+				options={periodOptions}
+				bind:value={periodValue}
+				name="report-period"
+				legend="Period"
+			/>
+		{/snippet}
+	</Toolbar>
 
 	<div class="dash">
 		<KpiStrip
@@ -277,38 +342,7 @@
 					"I can't make it" sent from the hub, and asks made from the gaps card on the overview.
 					Time to fill runs from the "can't make it" (or the first ask) to the yes.
 				</p>
-				<dl class="cover-nums">
-					<div>
-						<dt>Can't make it</dt>
-						<dd>{data.cover.declines}</dd>
-					</div>
-					<div>
-						<dt>Asks sent</dt>
-						<dd>{data.cover.sent}</dd>
-					</div>
-					<div>
-						<dt>Filled by an ask</dt>
-						<dd>{data.cover.filled}</dd>
-					</div>
-					<div>
-						<dt>Said no</dt>
-						<dd>{data.cover.saidNo}</dd>
-					</div>
-					<div>
-						<dt>No answer in 48 hours</dt>
-						<dd>{data.cover.noAnswer}</dd>
-					</div>
-					<div>
-						<dt>Typical time to fill</dt>
-						<dd>
-							{data.cover.medianHours === null
-								? 'None yet'
-								: data.cover.medianHours < 1
-									? 'Under an hour'
-									: `${data.cover.medianHours} hours`}
-						</dd>
-					</div>
-				</dl>
+				<KpiStrip label="Finding cover, last 90 days" items={coverItems} />
 			</Card>
 
 			<Card class="s-12" title="Enquiries and swaps each month">
@@ -342,39 +376,13 @@
 			</Card>
 
 			<Card class="s-12" title="The numbers" pad="flush">
-				<Table
+				<DataTable
+					columns={dayCols}
+					rows={tableRows}
+					rowKey={(r) => r.day}
 					caption="Counts across {period.words}, a few days spread across it. The CSV has every day."
-					stack
-				>
-					<thead>
-						<tr>
-							<th>Day</th>
-							<th>Jobs filled</th>
-							<th>Open slots</th>
-							<th>On the rota</th>
-							<th>Trained</th>
-							<th>Signed in (30 days)</th>
-							<th>Confirmed</th>
-							<th>Not yet</th>
-							<th>Can't make it</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each tableRows as r (r.day)}
-							<tr>
-								<th scope="row" data-label="Day">{fmtDay(r.day)}</th>
-								<td data-label="Jobs filled">{rateWords(r.weeks8.rate)}</td>
-								<td data-label="Open slots">{r.weeks8.open}</td>
-								<td data-label="On the rota">{r.people.onRota}</td>
-								<td data-label="Trained">{r.people.trainedAny}</td>
-								<td data-label="Signed in (30 days)">{r.signIns.last30}</td>
-								<td data-label="Confirmed">{r.confirmations.confirmed}</td>
-								<td data-label="Not yet">{r.confirmations.notYet}</td>
-								<td data-label="Can't make it">{r.confirmations.cant}</td>
-							</tr>
-						{/each}
-					</tbody>
-				</Table>
+					captionHidden={false}
+				/>
 			</Card>
 		{/if}
 
@@ -424,28 +432,24 @@
 					{period.words}. Counts only, never who, and one tap per guide per day from each place.
 				</p>
 				{#if helped.improve.length}
-					<h3 class="gh">Guides to improve</h3>
-					<ul class="glist">
-						{#each helped.improve as g (g.id)}
-							<li>
-								<a href="/admin/wiki/{g.id}">{g.title}</a>
-								<span class="gn">
-									{plural(g.no, 'No', 'No answers')}{#if g.yes}, {plural(g.yes, 'Yes', 'Yes')}{/if}
-								</span>
-							</li>
-						{/each}
-					</ul>
+					<DataTable
+						columns={improveCols}
+						rows={helped.improve}
+						rowKey={(g) => g.id}
+						href={(g) => `/admin/wiki/${g.id}`}
+						caption="Guides to improve"
+						captionHidden={false}
+					/>
 				{/if}
 				{#if helped.helpful.length}
-					<h3 class="gh">Most helpful</h3>
-					<ul class="glist">
-						{#each helped.helpful as g (g.id)}
-							<li>
-								<a href="/wiki/{g.slug}">{g.title}</a>
-								<span class="gn">{plural(g.yes, 'Yes', 'Yes')}</span>
-							</li>
-						{/each}
-					</ul>
+					<DataTable
+						columns={helpfulCols}
+						rows={helped.helpful}
+						rowKey={(g) => g.id}
+						href={(g) => `/wiki/${g.slug}`}
+						caption="Most helpful"
+						captionHidden={false}
+					/>
 				{/if}
 			{/if}
 		</Card>
@@ -461,14 +465,12 @@
 					What people typed into search that found nothing, most often first. These are the guides
 					worth writing next. Only the words are kept, never who searched, and names are left out.
 				</p>
-				<ul class="glist">
-					{#each data.misses as m (m.words)}
-						<li>
-							<span class="miss">{m.words}</span>
-							<span class="gn">{plural(m.n, 'time', 'times')}</span>
-						</li>
-					{/each}
-				</ul>
+				<DataTable
+					columns={missCols}
+					rows={data.misses}
+					rowKey={(m) => m.words}
+					caption="Searched for, not found"
+				/>
 			{/if}
 		</Card>
 	</div>
@@ -548,33 +550,11 @@
 </article>
 
 <style>
-	/* Finding cover: six counts in a wrapping grid, big figures, labels above. */
-	.cover-nums {
-		margin: var(--s-4) 0 0;
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-		gap: var(--s-3);
-	}
-	.cover-nums > div {
-		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-md);
-		background: var(--sf2);
-	}
-	.cover-nums dt {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	.cover-nums dd {
-		margin: var(--s-1) 0 0;
-		font-size: var(--t-xl);
-		font-weight: 700;
-		font-variant-numeric: tabular-nums;
-	}
-	.bar {
-		margin-bottom: 0;
-	}
-	.spacer {
-		flex: 1 1 0;
+	.stack {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gutter);
+		min-width: 0;
 	}
 	.reading,
 	.calm {
@@ -604,42 +584,6 @@
 	}
 	.pair > div {
 		min-width: 0;
-	}
-	.gh {
-		margin: var(--s-4) 0 var(--s-2);
-		font-size: var(--t-base);
-		font-weight: 700;
-	}
-	.glist {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-	}
-	.glist li {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: var(--s-1) var(--s-3);
-		min-height: var(--tap);
-		padding: var(--s-2) 0;
-		border-top: 1px solid var(--ln);
-	}
-	.glist a {
-		font-weight: 600;
-		color: var(--acc);
-		text-underline-offset: 3px;
-	}
-	.miss {
-		font-weight: 600;
-		overflow-wrap: anywhere;
-	}
-	.gn {
-		font-size: var(--t-sm);
-		color: var(--ink2);
-		font-variant-numeric: tabular-nums;
 	}
 	.key {
 		display: flex;

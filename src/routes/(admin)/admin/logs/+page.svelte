@@ -1,8 +1,10 @@
 <script lang="ts">
+	// The Sheet's four logs as one table with a worded filter (which log) and a search over
+	// every field. Read only: new entries show up as soon as the Sheet has them.
 	import type { LogKind } from '#lib/rota-types.js';
-	import { rise } from '#lib/motion.js';
-	import { Card, EmptyState } from '#lib/components/ui/index.js';
-	import AdminHeader from '../AdminHeader.svelte';
+	import { EmptyState } from '#lib/components/ui/index.js';
+	import type { Column } from '#lib/components/ui/index.js';
+	import ContentList from '#lib/components/content/ContentList.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -56,106 +58,43 @@
 			]
 		}
 	];
-	let open = $state<LogKind>('problems');
-	const current = $derived(LOGS.find((l) => l.kind === open)!);
-	const rows = $derived(data.logs[open] ?? []);
+	let open = $state<string>('problems');
+	const current = $derived(LOGS.find((l) => l.kind === open) ?? LOGS[0]);
+	type Row = Record<string, string> & { n: string };
+	const rows = $derived<Row[]>(
+		(data.logs[current.kind] ?? []).map((r, i) => ({
+			...(r as Record<string, string>),
+			n: String(i)
+		}))
+	);
+	const columns = $derived<Column<Row>[]>(
+		current.fields.map(([key, label]) => ({
+			key,
+			label,
+			value: (r: Row) => r[key] || (key === current.fields[0][0] ? 'No date' : '')
+		}))
+	);
 	const total = $derived(LOGS.reduce((n, l) => n + (data.logs[l.kind]?.length ?? 0), 0));
+	const views = $derived(
+		LOGS.map((l) => ({ value: l.kind, label: `${l.title} (${data.logs[l.kind]?.length ?? 0})` }))
+	);
 </script>
 
-<AdminHeader>
-	{#snippet meta()}
-		<span class="adm-meta">
-			{total} entries across the four logs, newest first, the last 50 of each.
-		</span>
+<ContentList
+	status="{total} entries across the four logs, newest first, the last 50 of each."
+	{rows}
+	{columns}
+	rowKey={(r) => r.n}
+	caption={current.title}
+	searchLabel="Search {current.title.toLowerCase()}"
+	searchText={(r) => Object.values(r).join(' ')}
+	{views}
+	bind:view={open}
+	viewLegend="Which log"
+>
+	{#snippet empty()}
+		<EmptyState title="Nothing here yet" icon="list">
+			New entries show up here as soon as the Sheet has them.
+		</EmptyState>
 	{/snippet}
-</AdminHeader>
-
-<div class="adm-toolbar">
-	<div class="adm-toggle" role="group" aria-label="Which log">
-		{#each LOGS as l (l.kind)}
-			<button type="button" aria-pressed={open === l.kind} onclick={() => (open = l.kind)}>
-				{l.title} ({data.logs[l.kind]?.length ?? 0})
-			</button>
-		{/each}
-	</div>
-</div>
-
-<Card title={current.title} titleId="log-title" figure={rows.length} pad="flush">
-	{#key open}
-		{#if rows.length === 0}
-			<div class="empty" in:rise>
-				<EmptyState title="Nothing here yet" icon="list">
-					New entries show up here as soon as the Sheet has them.
-				</EmptyState>
-			</div>
-		{:else}
-			<ul class="entries" aria-labelledby="log-title" in:rise>
-				{#each rows as r, i (i)}
-					{@const [stampKey] = current.fields[0]}
-					<li>
-						<p class="when">{r[stampKey] || 'No date'}</p>
-						<dl>
-							{#each current.fields.slice(1) as [k, label] (k)}
-								{#if r[k]}<div class:wide={k === 'what' || k === 'note'}>
-										<dt>{label}</dt>
-										<dd>{r[k]}</dd>
-									</div>{/if}
-							{/each}
-						</dl>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	{/key}
-</Card>
-
-<style>
-	.empty {
-		padding: var(--s-5);
-	}
-	.entries {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	.entries li {
-		display: grid;
-		gap: var(--s-2) var(--s-5);
-		padding: var(--s-4) var(--s-5);
-		border-top: 1px solid var(--ln);
-	}
-	@media (min-width: 1024px) {
-		.entries li {
-			grid-template-columns: 11rem minmax(0, 1fr);
-		}
-	}
-	@media (hover: hover) {
-		.entries li:hover {
-			background: color-mix(in srgb, var(--sf2) 50%, var(--sf));
-		}
-	}
-	.when {
-		color: var(--ink3);
-		font-size: var(--t-sm);
-		font-weight: 600;
-		font-variant-numeric: tabular-nums;
-	}
-	dl {
-		margin: 0;
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
-		gap: var(--s-2) var(--s-5);
-	}
-	dl .wide {
-		grid-column: 1 / -1;
-	}
-	dt {
-		color: var(--ink3);
-		font-size: var(--t-sm);
-		font-weight: 600;
-	}
-	dd {
-		margin: 0;
-		overflow-wrap: anywhere;
-	}
-</style>
+</ContentList>

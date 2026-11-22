@@ -1,20 +1,22 @@
 <script lang="ts">
-	// Public pages: one row per page with where it stands (published, draft changes, planned)
-	// and who changed it last, each opening its editor; and the one-time "Copy today's words
-	// in", shown only while a page is still missing.
+	// Public pages as a list template: one row per page with where it stands (published, draft
+	// changes, planned) and who changed it last, each opening its editor. The one-time "Copy
+	// today's words in" is the page's action, shown only while a page is still missing.
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { Badge, Button, Card } from '#lib/components/ui/index.js';
-	import AdminHeader from '../AdminHeader.svelte';
-	import { fmtAgo, fmtStamp } from '../format.js';
+	import { Button } from '#lib/components/ui/index.js';
+	import type { Column } from '#lib/components/ui/index.js';
+	import ContentList from '#lib/components/content/ContentList.svelte';
+	import Notice from '#lib/components/content/Notice.svelte';
+	import { fmtAgo } from '../format.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	let copying = $state(false);
 	let flash = $state<{ text: string; bad: boolean } | null>(null);
 
-	// The result is handled here rather than with update(): the card holding the form goes
-	// away once every page is in, and the button must never stay on "Copying them in...".
+	// The result is handled here rather than with update(): the button goes away once every
+	// page is in, and it must never stay on "Copying them in...".
 	const copyIn: SubmitFunction = () => {
 		copying = true;
 		flash = null;
@@ -40,125 +42,66 @@
 		changes: { label: 'Draft changes not live yet', tone: 'warn' },
 		archived: { label: 'Archived', tone: 'neutral' }
 	} as const;
+	type Row = (typeof data.pages)[number];
+	const word = (p: Row) =>
+		statusWords[p.status === 'published' && p.hasChanges ? 'changes' : p.status];
+	const columns: Column<Row>[] = [
+		{ key: 'label', label: 'Page' },
+		{
+			key: 'state',
+			label: 'State',
+			type: 'chip',
+			value: (p) => word(p).label,
+			tone: (p) => word(p).tone
+		},
+		{
+			key: 'planned',
+			label: 'Planned',
+			value: (p) => (p.scheduledWhen ? `Planned for ${p.scheduledWhen}` : '')
+		},
+		{
+			key: 'edited',
+			label: 'Last edited',
+			value: (p) =>
+				p.editedBy && p.editedAt
+					? `${p.editedBy}, ${fmtAgo(p.editedAt)}`
+					: 'Showing the words built into the hub'
+		}
+	];
+	const status = $derived(
+		data.allHere
+			? `${data.pages.length} public pages.`
+			: 'Until a page is copied in, visitors see the words built into the hub.'
+	);
 </script>
 
-<AdminHeader>
-	{#snippet meta()}
-		{#if !data.allHere}
-			<span class="adm-meta">
-				Until a page is copied in, visitors see the words built into the hub.
-			</span>
-		{/if}
-	{/snippet}
-</AdminHeader>
-
-{#if data.canSeed}
-	<Card pad="lg" label="Copy today's words in">
-		<div class="copy">
-			<div>
-				<h2 class="h3">Copy today's words in</h2>
-				<p class="quiet">
-					Makes a copy of each page as it is today, word for word, and publishes it. Visitors see no
-					change. A page that is already here is never touched.
-				</p>
-				{#if data.homeNeedsAdmin}
-					<p class="quiet">The home page can only be copied in by an admin.</p>
-				{/if}
-			</div>
+<ContentList
+	{status}
+	rows={data.pages}
+	{columns}
+	rowKey={(p) => p.slug}
+	caption="The public pages"
+	href={(p) => `/admin/pages/${p.slug}`}
+	searchLabel="Search pages"
+	searchText={(p) => p.label}
+>
+	{#snippet primary()}
+		{#if data.canSeed}
 			<form method="POST" action="?/seed" use:enhance={copyIn}>
 				<Button type="submit" disabled={copying}>
 					{copying ? 'Copying them in...' : "Copy today's words in"}
 				</Button>
 			</form>
-		</div>
-	</Card>
-{/if}
-{#if flash}
-	<p class="flash" class:bad={flash.bad} role="status">{flash.text}</p>
-{/if}
-
-<Card pad="flush" label="The public pages">
-	<ul class="rows">
-		{#each data.pages as p (p.slug)}
-			{@const st = statusWords[p.status === 'published' && p.hasChanges ? 'changes' : p.status]}
-			<li>
-				<div class="name">
-					<h2 class="h3"><a href="/admin/pages/{p.slug}">{p.label}</a></h2>
-					<p class="adm-meta">
-						{#if p.editedBy && p.editedAt}
-							Last edited by {p.editedBy},
-							<time datetime={p.editedAt} title={fmtStamp(p.editedAt)}>{fmtAgo(p.editedAt)}</time>.
-						{:else}
-							Showing the words built into the hub.
-						{/if}
-					</p>
-				</div>
-				<div class="badges">
-					<Badge tone={st.tone}>{st.label}</Badge>
-					{#if p.scheduledWhen}<Badge tone="info">Planned for {p.scheduledWhen}</Badge>{/if}
-				</div>
-			</li>
-		{/each}
-	</ul>
-</Card>
-
-<style>
-	.copy {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-4);
-	}
-	.copy p {
-		margin: var(--s-2) 0 0;
-		max-width: 60ch;
-	}
-	.flash {
-		margin: var(--s-4) 0 0;
-		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-md);
-		background: var(--okbg);
-		color: var(--ok);
-		font-weight: 600;
-	}
-	.rows {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	.rows li {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-3);
-		min-height: var(--btn-h);
-		padding: var(--s-4) var(--s-5);
-		border-top: 1px solid var(--ln);
-	}
-	.rows li:first-child {
-		border-top: 0;
-	}
-	.name {
-		display: grid;
-		gap: var(--s-1);
-		min-width: 0;
-	}
-	.name a {
-		display: inline-flex;
-		align-items: center;
-		min-height: var(--tap);
-		color: var(--ink);
-		text-underline-offset: 4px;
-	}
-	.flash.bad {
-		background: var(--badbg);
-		color: var(--badink);
-	}
-	.badges {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
-	}
-</style>
+		{/if}
+	{/snippet}
+	{#snippet before()}
+		{#if data.canSeed}
+			<p class="measure">
+				"Copy today's words in" makes a copy of each page as it is today, word for word, and
+				publishes it. Visitors see no change. A page that is already here is never touched.
+				{#if data.homeNeedsAdmin}The home page can only be copied in by an admin.{/if}
+			</p>
+		{/if}
+		{#if flash}<Notice bad={flash.bad}>{flash.text}</Notice>{/if}
+	{/snippet}
+</ContentList>

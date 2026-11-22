@@ -1,7 +1,10 @@
 <script lang="ts">
-	import { Badge, Card, EmptyState, ListRow } from '#lib/components/ui/index.js';
-	import AdminHeader from '../AdminHeader.svelte';
-	import { dateParts, fmtDay } from '../format.js';
+	// The Sheet's Setup tab, read only: service times (before and after the swap), the next
+	// swap date, who the coordinators are and any special services, as tables.
+	import { Card, DataTable, EmptyState } from '#lib/components/ui/index.js';
+	import type { Column } from '#lib/components/ui/index.js';
+	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
+	import { fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -11,14 +14,25 @@
 			.split(/[,;\n]+/)
 			.map((s) => s.trim())
 			.filter(Boolean)
+			.map((name) => ({ name }))
 	);
+
+	type Svc = { name: string; before: string; after: string };
+	type Special = { service: string; when: string; times: string };
+	const svcCols: Column<Svc>[] = [
+		{ key: 'name', label: 'Service' },
+		{ key: 'before', label: 'Before the swap' },
+		{ key: 'after', label: 'After the swap' }
+	];
+	const spCols: Column<Special>[] = [
+		{ key: 'service', label: 'Service' },
+		{ key: 'when', label: 'When' },
+		{ key: 'times', label: 'Times' }
+	];
+	const whoCols: Column<{ name: string }>[] = [{ key: 'name', label: 'Name', type: 'person' }];
 </script>
 
-<AdminHeader syncedAt={data.syncedAt}>
-	{#snippet meta()}
-		<span class="adm-meta">Read only. Change these in the Setup tab of the Sheet.</span>
-	{/snippet}
-</AdminHeader>
+<ContentHeader status="Read only. Change these in the Setup tab of the Sheet." />
 
 {#if !data.setup}
 	<Card>
@@ -28,84 +42,55 @@
 	</Card>
 {:else}
 	<div class="dash">
-		<Card class="s-6 m-6" title="Services" level={3} titleId="svc" pad="flush">
-			<ul class="ui-list" aria-labelledby="svc">
-				{#each data.setup.services as s (s.name)}
-					<ListRow title={s.name} meta="Before the swap {s.before}, after it {s.after}" />
-				{/each}
-			</ul>
+		<Card class="s-6 m-12" title="Services" level={3} pad="flush">
+			<DataTable
+				columns={svcCols}
+				rows={data.setup.services}
+				rowKey={(s) => s.name}
+				caption="Services"
+			/>
 		</Card>
 
-		<Card class="s-6 m-6" title="Next swap date" level={3}>
+		<Card class="s-6 m-12" title="Next swap date" level={3}>
 			{#if data.setup.swapDate}
-				{@const d = dateParts(data.setup.swapDate)}
-				<div class="swap">
-					<span class="adm-date" aria-hidden="true">
-						<small>{d.month}</small><strong>{d.day}</strong>
-					</span>
-					<p>
-						<strong>{fmtDay(data.setup.swapDate)}</strong><br /><span class="adm-meta">
-							Service times change from this Sunday.
-						</span>
-					</p>
-				</div>
+				<p><strong>{fmtDay(data.setup.swapDate)}</strong></p>
+				<p>Service times change from this Sunday.</p>
 			{:else}
-				<p class="adm-muted">None set.</p>
+				<p>None set.</p>
 			{/if}
 		</Card>
 
-		<Card class="s-6 m-6" title="Coordinators" level={3} figure={coordinators.length}>
-			{#if coordinators.length}
-				<ul class="adm-tags names">
-					{#each coordinators as c (c)}<li><Badge tone="info">{c}</Badge></li>{/each}
-				</ul>
-			{:else}
-				<p>None named in Setup.</p>
-			{/if}
-			<p class="adm-muted small">
-				Only the people named here can change the Schedule from the hub.
-			</p>
+		<Card class="s-6 m-12" title="Coordinators" level={3} figure={coordinators.length}>
+			<DataTable
+				columns={whoCols}
+				rows={coordinators}
+				rowKey={(c) => c.name}
+				caption="Coordinators"
+			>
+				{#snippet empty()}<p>None named in Setup.</p>{/snippet}
+			</DataTable>
+			<p>Only the people named here can change the Schedule from the hub.</p>
 		</Card>
 
 		<Card
-			class="s-6 m-6"
+			class="s-6 m-12"
 			title="Special services"
 			level={3}
-			titleId="sp"
 			figure={data.setup.specials.length}
 			pad="flush"
 		>
-			{#if data.setup.specials.length === 0}
-				<div class="empty">
+			<DataTable
+				columns={spCols}
+				rows={data.setup.specials}
+				rowKey={(s) => `${s.service}${s.when}${s.times}`}
+				caption="Special services"
+			>
+				{#snippet empty()}
 					<EmptyState title="None listed" icon="calendar">
 						Christmas Eve, Easter and the like go in the Setup tab.
 					</EmptyState>
-				</div>
-			{:else}
-				<ul class="ui-list" aria-labelledby="sp">
-					{#each data.setup.specials as sp, i (i)}
-						<ListRow title={sp.service} meta="{sp.when}, {sp.times}" />
-					{/each}
-				</ul>
-			{/if}
+				{/snippet}
+			</DataTable>
 		</Card>
 	</div>
 {/if}
-
-<style>
-	.empty {
-		padding: var(--s-5);
-	}
-	.swap {
-		display: flex;
-		align-items: center;
-		gap: var(--s-4);
-		margin-top: var(--s-3);
-	}
-	.names {
-		margin: var(--s-3) 0;
-	}
-	.small {
-		font-size: var(--t-base);
-	}
-</style>
