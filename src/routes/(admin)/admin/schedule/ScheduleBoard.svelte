@@ -9,6 +9,7 @@
 	import type { CellEdits } from '#lib/admin-cells.svelte.js';
 	import { Avatar, Badge, Button, JobCell, StatusMark } from '#lib/components/ui/index.js';
 	import { fmtDay } from '../format.js';
+	import { boardColumns } from './board-cols.js';
 
 	type Job = 'sound' | 'pp' | 'stream' | 'cam';
 	type Svc = {
@@ -35,15 +36,11 @@
 		onopen: (id: string) => void;
 	} = $props();
 
-	const GAP = 16;
-	const MIN = 300;
 	let width = $state(0);
 	let start = $state(0);
 	// Before the width is known (server render) four columns are drawn and the grid clips the
 	// ones that do not fit; below 720px it is one Sunday at a time.
-	const cols = $derived(
-		width === 0 ? 4 : width < 720 ? 1 : Math.max(1, Math.floor((width + GAP) / (MIN + GAP)))
-	);
+	const cols = $derived(boardColumns(width));
 	const first = $derived(Math.min(start, Math.max(0, services.length - cols)));
 	const visible = $derived(services.slice(first, first + cols));
 	const last = $derived(Math.min(first + cols, services.length));
@@ -54,7 +51,7 @@
 	const gapsIn = (s: Svc) => SLOT_KEYS.filter((k) => s.slots[k] === '').length;
 </script>
 
-<div class="board">
+<div class="board" bind:clientWidth={width}>
 	<div class="pager">
 		<Button
 			variant="secondary"
@@ -78,7 +75,7 @@
 		</Button>
 	</div>
 
-	<div class="cols" bind:clientWidth={width} style:--cols={cols}>
+	<div class="cols" style:--cols={cols}>
 		{#key first}
 			{#each visible as s (s.id)}
 				{@const gaps = gapsIn(s)}
@@ -137,9 +134,8 @@
 
 <style>
 	.board {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-3);
+		display: block;
+		inline-size: 100%;
 		min-width: 0;
 	}
 	.pager {
@@ -148,19 +144,20 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--s-3);
+		margin-bottom: var(--s-3);
 	}
 	.cols {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-		grid-template-rows: 1fr;
-		grid-auto-rows: 0;
+		grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
 		gap: 16px;
-		overflow: hidden;
 		align-items: start;
 	}
 	@media (max-width: 719px) {
 		.cols {
 			grid-template-columns: minmax(0, 1fr);
+		}
+		.col:nth-child(n + 2) {
+			display: none;
 		}
 	}
 	.col {

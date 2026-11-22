@@ -151,10 +151,8 @@
 					]}
 				/>
 			{/snippet}
-			{#snippet end()}
-				<p class="adm-meta">Open a Sunday to change it. Enter saves, Esc puts it back.</p>
-			{/snippet}
 		</Toolbar>
+		<p class="adm-meta">Open a Sunday to change it. Enter saves, Esc puts it back.</p>
 
 		{#if shownServices.length === 0}
 			<Card>
