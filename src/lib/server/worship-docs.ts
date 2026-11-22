@@ -1,4 +1,4 @@
-// This week's worship documents (table worship_docs, migrations/0019; files in R2 at
+// This week's worship documents (table worship_docs, migrations/0020; files in R2 at
 // worship/<id>, binding MEDIA). The rota Apps Script reads the planner's Wednesday email from
 // Gmail and sends each attachment here, signed like every Sheet call (docs/sheet-contract.md,
 // "Worship documents"). Only the file and what it belongs to are kept: never the email body,

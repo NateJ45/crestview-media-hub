@@ -158,7 +158,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 ## Worship documents (built 2026-11-22)
 
-- The planner's Wednesday attachments reach `POST /api/worship-docs` (signed, contract 1.5) from the Apps Script's Gmail import; `worship_docs` (migration 0019) plus R2 `worship/<id>`; README "Worship documents". Store only the file and its Sunday, service and kind: never the email body, a phone number or the recipients. Never commit a real order of worship; tests build placeholder Word files (`docx.testutil.ts`).
+- The planner's Wednesday attachments reach `POST /api/worship-docs` (signed, contract 1.5) from the Apps Script's Gmail import; `worship_docs` (migration 0020) plus R2 `worship/<id>`; README "Worship documents". Store only the file and its Sunday, service and kind: never the email body, a phone number or the recipients. Never commit a real order of worship; tests build placeholder Word files (`docx.testutil.ts`).
 - This Sunday's order (`/my/this-sunday/order`) uses only headings found in the document (`parseOrder`); cues come from the usual order by `cuesFor`. Never invent an item. Archive, never delete (`/admin/worship`, `worship.manage`).
 
 ## Not built yet
