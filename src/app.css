@@ -166,14 +166,14 @@
 	--scrim: rgba(2, 16, 40, 0.42);
 }
 
-/* theme:dark-source
-   The ONE place dark values are written. vite.config.ts (src/lib/theme-css.ts) copies this
-   rule's body into a second rule, `@media (prefers-color-scheme: dark)` on
-   `:root:not([data-theme='light'])`, so "dark" and "system, and the device is dark" can
-   never drift apart. Never write a bare prefers-color-scheme rule anywhere else. */
+/* Dark theme: deep navy, not black. The chrome is darkest; the panel and cards lift by a
+   hairline rather than shadow. Sky blue takes over as the accent.
+   The values are written TWICE, checked in: the attribute rule (edit this one) and the
+   system rule below it (generated). Edit the first, run `npm run theme:sync`;
+   `npm run theme:check` and theme-dark.spec.ts fail if they differ. Never write a bare
+   prefers-color-scheme rule anywhere else (DESIGN.md "Theme"). */
+/* theme:dark-start */
 :root[data-theme='dark'] {
-	/* Deep navy, not black. The chrome is darkest; the panel and cards lift by a
-		   hairline rather than shadow. Sky blue takes over as the accent. */
 	color-scheme: dark;
 	--chrome: #00040a;
 	--bg: #091729;
@@ -248,6 +248,79 @@
 	--youbg: rgba(159, 211, 247, 0.1);
 	--scrim: rgba(1, 6, 20, 0.66);
 }
+/* theme:dark-system */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		color-scheme: dark;
+		--chrome: #00040a;
+		--bg: #091729;
+		--sf: #122648;
+		--sf2: #1c3562;
+		--ln: #2f4d86;
+		--ln2: #4a68a8;
+		--ink: #f4f6fa;
+		--ink2: #d2dceb;
+		--ink3: #a9bad3;
+		--acc: #8ccbf5;
+		--accbg: rgba(140, 203, 245, 0.14);
+		--sky: #8ccbf5;
+		--skybg: rgba(140, 203, 245, 0.14);
+		--ok: #86dda8;
+		--okbg: rgba(134, 221, 168, 0.16);
+		--warn: #f6cd7e;
+		--warnbg: rgba(246, 205, 126, 0.14);
+		--bad: #ff8a80;
+		--badbg: rgba(255, 138, 128, 0.16);
+		--badink: #ffb4ab;
+		--live: #d93526;
+		--liveink: #ffffff;
+		--next: #3ddc84;
+		--nextink: #062412;
+		--side-ink: #b6c4dc;
+		--side-label: #8fa3c4;
+		--side-hover: rgba(255, 255, 255, 0.06);
+		--side-on: rgba(140, 203, 245, 0.14);
+		--side-line: rgba(255, 255, 255, 0.08);
+		--e-1: 0 0 0 1px var(--ln);
+		--e-2: 0 0 0 1px var(--ln2), 0 16px 32px -16px rgba(0, 0, 0, 0.7);
+		--e-3: 0 0 0 1px var(--ln2), 0 24px 48px -16px rgba(0, 0, 0, 0.8);
+		--sound: #62d6d9;
+		--soundbg: rgba(98, 214, 217, 0.08);
+		--pp: #9fd3f7;
+		--ppbg: rgba(159, 211, 247, 0.08);
+		--stream: #f29ad6;
+		--streambg: rgba(242, 154, 214, 0.08);
+		--cam: #cdbdf7;
+		--cambg: rgba(205, 189, 247, 0.08);
+		/* Fills (bars, dots, stripes) need 3:1 on the dark card too. */
+		--soundsolid: #3fb9bd;
+		--ppsolid: #5b9be6;
+		--streamsolid: #d36fb8;
+		--camsolid: #9a82e6;
+		--svcC: #9fd3f7;
+		--svcCbg: rgba(159, 211, 247, 0.12);
+		--svcT: #f4f6fa;
+		--svcTbg: rgba(255, 255, 255, 0.07);
+		--k-song: #7fa6f0;
+		--k-read: #d9b65a;
+		--k-word: #c9d0da;
+		--k-talk: #9aa9c4;
+		--kink: #04102a;
+		--bar: #031230;
+		--avatar: #0f2650;
+		--card: #122648;
+		--route: #8ccbf5;
+		--ph: #1c3562;
+		--phln: #1a3566;
+		--btnink: #010b20;
+		--team: #3a6fc4;
+		--teambg: rgba(140, 203, 245, 0.16);
+		--teamink: #9fd3f7;
+		--youbg: rgba(159, 211, 247, 0.1);
+		--scrim: rgba(1, 6, 20, 0.66);
+	}
+}
+/* theme:dark-end */
 
 /* ---------- Base ---------- */
 

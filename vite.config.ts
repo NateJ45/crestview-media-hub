@@ -1,18 +1,9 @@
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-cloudflare';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { expandThemeCss } from './src/lib/theme-css.ts';
 
 export default defineConfig({
 	plugins: [
-		// Dark tokens are written once in app.css; this adds the system-follows copy.
-		{
-			name: 'theme-dark-tokens',
-			enforce: 'pre',
-			transform(code, id) {
-				return id.split('?')[0].endsWith('/src/app.css') ? expandThemeCss(code) : null;
-			}
-		},
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.

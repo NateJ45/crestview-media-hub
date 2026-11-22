@@ -9,6 +9,8 @@
 	},
 	"scripts": {
 		"dev": "vite dev",
+		"theme:sync": "node scripts/theme-dark.mjs --write",
+		"theme:check": "node scripts/theme-dark.mjs",
 		"build": "vite build",
 		"preview": "wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173",
 		"prepare": "svelte-kit sync || echo ''",

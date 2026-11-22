@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { applyThemeToHtml, parseTheme, safeNext, themeFromCookieHeader } from './theme';
-import { expandThemeCss } from './theme-css';
 
 describe('parseTheme', () => {
 	it('accepts only light and dark', () => {
@@ -53,20 +52,5 @@ describe('applyThemeToHtml', () => {
 		expect(dark.match(/theme-color/g)).toHaveLength(1);
 		expect(dark).toContain('content="#000816"');
 		expect(applyThemeToHtml(PAGE, 'light')).toContain('content="#032868"');
-	});
-});
-
-describe('expandThemeCss', () => {
-	const css = `a{}\n/* theme:dark-source\n   note */\n:root[data-theme='dark'] {\n\t--bg: #000;\n}\nb{}\n`;
-	it('copies the dark rule under the device setting, excluding an explicit light choice', () => {
-		const out = expandThemeCss(css);
-		expect(out).toContain(
-			`@media (prefers-color-scheme: dark) {\n\t:root:not([data-theme='light']) {`
-		);
-		expect(out.match(/--bg: #000;/g)).toHaveLength(2);
-		expect(out.endsWith('b{}\n')).toBe(true);
-	});
-	it('does nothing without the source marker', () => {
-		expect(expandThemeCss('a{}')).toBe('a{}');
 	});
 });
