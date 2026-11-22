@@ -19,6 +19,8 @@
 		});
 </script>
 
+<svelte:head><title>Team news · Crestview Media Team</title></svelte:head>
+
 <div class="page-wrap">
 	<PageHeader
 		title="Team news"
