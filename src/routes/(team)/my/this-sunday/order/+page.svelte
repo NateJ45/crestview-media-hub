@@ -104,9 +104,8 @@
 	>
 		{#snippet meta()}
 			{#if real}
-				<Badge tone="info">
-					From this week's order of worship, received {receivedLabel(real.receivedAt)}
-				</Badge>
+				<Badge tone="info">From this week's order of worship</Badge>
+				<Badge>Received {receivedLabel(real.receivedAt)}</Badge>
 			{:else}
 				<Badge tone="info">Usual order, not this week's</Badge>
 				{#if !orderChecked}<Badge tone="warn">Being checked</Badge>{/if}
