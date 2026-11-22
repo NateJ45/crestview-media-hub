@@ -50,7 +50,9 @@
 <div class="stack">
 	<Toolbar label="Find someone">
 		{#snippet search()}
-			<Field id="people-q" label="Find someone" type="search" autocomplete="off" bind:value={q} />
+			<div style="max-width: 420px">
+				<Field id="people-q" label="Find someone" type="search" autocomplete="off" bind:value={q} />
+			</div>
 		{/snippet}
 	</Toolbar>
 

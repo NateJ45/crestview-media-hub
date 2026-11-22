@@ -460,26 +460,41 @@ a {
 	padding: var(--gutter) var(--gutter) var(--s-8);
 }
 
-/* The one shared page column for pages that are not tables: put `page-col` on the
-   `page-wrap`, header and content together. Centred in the panel, the gutter from
-   .page-wrap's padding. `narrow` (forms) and `mid` (reading and lists) set the measure so
-   the header and the content share one left edge. */
+/* Signed-in volunteer pages fill the panel like a board: `page-col` on the `page-wrap` adds
+   nothing but the name; only `narrow` (pure forms and reading text) caps the width, left
+   aligned so the header and the form share one edge. Text inside cards keeps its own measure
+   (62ch on paragraphs), never by narrowing the page. */
 .page-col {
 	width: 100%;
-	max-width: calc(1200px + 2 * var(--gutter));
-	margin-inline: auto;
-}
-.page-col.mid {
-	max-width: calc(960px + 2 * var(--gutter));
+	min-width: 0;
 }
 .page-col.narrow {
 	max-width: calc(720px + 2 * var(--gutter));
 }
-.page-col .measure,
-.page-col .measure-wide {
-	margin-inline: auto;
+/* The board: cards fill the panel in as many 320px-plus columns as fit. A last row keeps the
+   column width (auto-fill), so one card is never stretched across the page. */
+.board {
+	display: grid;
+	gap: var(--gutter);
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+	align-items: start;
+	min-width: 0;
 }
-/* Main column plus a rail, from 1024px; one stacked column below. */
+.board > * {
+	min-width: 0;
+}
+.board > .full {
+	grid-column: 1 / -1;
+}
+.board > .full:empty {
+	display: none;
+}
+@media (min-width: 700px) {
+	.board > .span-2 {
+		grid-column: span 2;
+	}
+}
+/* Main column plus a rail, from 1024px; one stacked column below. The rail keeps 280px. */
 .col-rail {
 	display: grid;
 	gap: var(--gutter);
@@ -496,7 +511,7 @@ a {
 }
 @media (min-width: 1024px) {
 	.col-rail {
-		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+		grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
 		align-items: start;
 	}
 	.col-rail.rail-first > .rail {
@@ -505,6 +520,11 @@ a {
 	.rail.sticky {
 		position: sticky;
 		top: var(--gutter);
+	}
+}
+@media (min-width: 1400px) {
+	.col-rail.three {
+		grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr) minmax(280px, 1fr);
 	}
 }
 

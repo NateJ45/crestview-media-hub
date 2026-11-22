@@ -32,7 +32,7 @@
 
 <Seo title="Learning" noindex />
 
-<div class="page-wrap page-col mid">
+<div class="page-wrap page-col">
 	<PageHeader
 		title="Learning"
 		lede="One job at a time, in small steps. Tick the guides and videos as you go; a coordinator signs off the Sundays."
@@ -50,61 +50,64 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="measure-wide stack">
-		{#if form?.message}
-			<p class={form.ok ? 'note-good' : 'note-bad'} role="status">{form.message}</p>
-		{/if}
+	<div class="col-rail rail-first">
+		<div class="rail">
+			{#if form?.message}
+				<p class={form.ok ? 'note-good' : 'note-bad'} role="status">{form.message}</p>
+			{/if}
 
-		<Card title={path.title} job={path.tone as Tone}>
-			<div class="stack">
-				<p class="lvl">
-					The Training tab says:
-					<Badge tone={levelTone(path.level)}>{path.level || 'Not filled in yet'}</Badge>
-				</p>
-				<ProgressBar
-					value={path.done}
-					max={path.total}
-					label="Steps done"
-					tone={path.tone as Tone}
-					status={path.done === path.total && path.total > 0 ? 'All done' : undefined}
-					statusTone="ok"
-				/>
-				{#if data.intros[path.job]?.blocks?.length}
-					<BlockBody doc={data.intros[path.job]} pageKey={`path-${path.job}`} />
-				{/if}
-			</div>
-		</Card>
-
-		<PathSteps steps={path.steps} nextId={path.nextId} tone={path.tone} {guideTitle}>
-			{#snippet action(s)}
-				{#if STEP_INFO[s.kind].who === 'self'}
-					<form
-						method="POST"
-						action="?/tick"
-						use:enhance={() => {
-							busy = s.id;
-							return async ({ update }) => {
-								await update({ reset: false });
-								busy = null;
-							};
-						}}
-					>
-						<input type="hidden" name="job" value={path.job} />
-						<input type="hidden" name="step" value={s.id} />
-						<input type="hidden" name="done" value={s.mark ? '0' : '1'} />
-						{#if s.mark}
-							<Button type="submit" variant="quiet" disabled={busy === s.id}>
-								Take the tick off
-							</Button>
-						{:else}
-							<Button type="submit" variant="secondary" icon="check" disabled={busy === s.id}>
-								I've done this
-							</Button>
-						{/if}
-					</form>
-				{/if}
-			{/snippet}
-		</PathSteps>
+			<Card title={path.title} job={path.tone as Tone}>
+				<div class="stack">
+					<p class="lvl">
+						The Training tab says:
+						<Badge tone={levelTone(path.level)}>{path.level || 'Not filled in yet'}</Badge>
+					</p>
+					<ProgressBar
+						value={path.done}
+						max={path.total}
+						label="Steps done"
+						tone={path.tone as Tone}
+						status={path.done === path.total && path.total > 0 ? 'All done' : undefined}
+						statusTone="ok"
+					/>
+					{#if data.intros[path.job]?.blocks?.length}
+						<BlockBody doc={data.intros[path.job]} pageKey={`path-${path.job}`} />
+					{/if}
+				</div>
+			</Card>
+		</div>
+		<div class="stack">
+			<PathSteps steps={path.steps} nextId={path.nextId} tone={path.tone} {guideTitle}>
+				{#snippet action(s)}
+					{#if STEP_INFO[s.kind].who === 'self'}
+						<form
+							method="POST"
+							action="?/tick"
+							use:enhance={() => {
+								busy = s.id;
+								return async ({ update }) => {
+									await update({ reset: false });
+									busy = null;
+								};
+							}}
+						>
+							<input type="hidden" name="job" value={path.job} />
+							<input type="hidden" name="step" value={s.id} />
+							<input type="hidden" name="done" value={s.mark ? '0' : '1'} />
+							{#if s.mark}
+								<Button type="submit" variant="quiet" disabled={busy === s.id}>
+									Take the tick off
+								</Button>
+							{:else}
+								<Button type="submit" variant="secondary" icon="check" disabled={busy === s.id}>
+									I've done this
+								</Button>
+							{/if}
+						</form>
+					{/if}
+				{/snippet}
+			</PathSteps>
+		</div>
 	</div>
 </div>
 
