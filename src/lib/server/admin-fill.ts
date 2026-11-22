@@ -60,7 +60,7 @@ export function serviceFit(
  * The people who could take each open slot, best first, at most `max` per slot. Trained
  * people come first; then people still Training on that job ("with someone beside"), those
  * with more Sunday steps signed off on its learning path first (`sundaySteps`, keyed
- * `rota:job`).
+ * `rota:job`). Nobody already serving their Roster maximum of Sundays that month is listed.
  */
 export function fillCandidates(
 	services: Service[],
@@ -73,11 +73,24 @@ export function fillCandidates(
 	const trainingFor = (p: Person) =>
 		training.find((t) => t.name === p.full) ?? training.find((t) => t.name === p.rota);
 	const load = new Map<string, number>();
+	// Sundays served per person per month ("rota:yyyy-MM"), for the Roster's "up to N a month".
+	const monthDays = new Map<string, Set<string>>();
 	for (const s of services)
 		for (const k of SLOT_KEYS) {
 			const v = s.slots[k];
-			if (v) load.set(v, (load.get(v) ?? 0) + 1);
+			if (!v) continue;
+			load.set(v, (load.get(v) ?? 0) + 1);
+			const key = `${v}:${s.date.slice(0, 7)}`;
+			if (!monthDays.has(key)) monthDays.set(key, new Set());
+			monthDays.get(key)!.add(s.date);
 		}
+	/** Already serving their monthly maximum of Sundays (counting the rows given). */
+	const full = (p: Person, date: string) => {
+		const most = Number.parseInt(p.maxPerMonth, 10);
+		if (!Number.isFinite(most) || most <= 0) return false;
+		const days = monthDays.get(`${p.rota}:${date.slice(0, 7)}`);
+		return !!days && !days.has(date) && days.size >= most;
+	};
 
 	const out: FillSlot[] = [];
 	for (const s of services) {
@@ -89,6 +102,7 @@ export function fillCandidates(
 			const candidates: Candidate[] = [];
 			for (const p of onRota) {
 				if (busy.has(p.rota) || s.away.includes(p.rota)) continue;
+				if (full(p, s.date)) continue;
 				const level = trainingFor(p)?.[SLOT_TRAINING[k]];
 				if (level !== 'Trained' && level !== 'Training') continue;
 				if (p.prefs.never.toLowerCase().includes(job)) continue;

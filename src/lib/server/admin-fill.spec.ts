@@ -106,6 +106,23 @@ describe('fillCandidates', () => {
 		expect(out[0].candidates[1].beside).toBe(true);
 	});
 
+	it('leaves out anyone already serving their monthly maximum of Sundays that month', () => {
+		const out = fillCandidates(
+			[
+				service('a', '2026-12-06', { contSound: 'Full', contPro: 'Room' }),
+				service('b', '2026-12-13', { tradSound: 'Full' }),
+				service('c', '2026-12-20', { contSound: '' })
+			],
+			[
+				person('Full', { maxPerMonth: '2' }),
+				person('Room', { maxPerMonth: '2' }),
+				person('Any', { maxPerMonth: '' })
+			],
+			[trained('Full'), trained('Room'), trained('Any')]
+		);
+		expect(out[0].candidates.map((c) => c.name)).toEqual(['Any', 'Room']);
+	});
+
 	it('puts the standby first, backups last, and the lightest load first', () => {
 		const out = fillCandidates(
 			[

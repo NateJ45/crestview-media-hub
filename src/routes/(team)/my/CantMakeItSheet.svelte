@@ -3,10 +3,14 @@
 	// Esc, the Close button and "I can make it after all" all close it.
 	import { Sheet } from '#lib/components/ui/index.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
+	import type { CoverMap } from '#lib/server/requests.js';
 	import CantMakeItForm from './CantMakeItForm.svelte';
 
-	let { card = $bindable(null), coordinators }: { card: SundayCard | null; coordinators: string } =
-		$props();
+	let {
+		card = $bindable(null),
+		coordinators,
+		cover = {}
+	}: { card: SundayCard | null; coordinators: string; cover?: CoverMap } = $props();
 
 	// Keep the last card while the sheet slides away, so its content does not vanish mid-close.
 	let shown = $state<SundayCard | null>(null);
@@ -31,6 +35,7 @@
 			<CantMakeItForm
 				card={shown}
 				{coordinators}
+				cover={cover[shown.id] ?? {}}
 				onclose={() => (open = false)}
 				onsent={() => (sent = true)}
 			/>
