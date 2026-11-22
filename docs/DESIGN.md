@@ -390,6 +390,8 @@ Every new piece of editable content (a public page, a checklist, an announcement
 7. **Tests** over the real migrations (`memoryD1`): the load, every action (including a 403 for a role without the capability) and anything the kind adds. Placeholder content only (Sam, Pat, Jordan).
 8. **Docs**: a line here and in README, and anything that would change what volunteers get by email goes behind a flag in `docs/SWITCH.md`.
 
+**Pictures** come from the media library (`src/lib/server/media.ts`, README "Media library"), never a new upload path: refer to a picture as `media:<id>` in a document's meta or body so "Used on" finds it, render it with `mediaImage(m)` (`src`, `srcset`, `alt`, and `objectPosition` from the focal point for `object-fit: cover` slots), and only show pictures where `isPublicReady(m)` on public pages. The library screen is a grid of headed tiles (picture, description, release badge, "Used on", last change) with the filter as an `adm-toggle` and a search box; a picture's own page puts the picture and its crop previews beside the form (pattern from ViV MGMT's tight photo grid with the count beside the filter, details.so).
+
 The wiki's guides stay in their own tables (`wiki_pages`, `wiki_revisions`) with the same kinds of helpers; they move into `documents` only if a later feature needs it, after a backup and a lossless check.
 
 ### Learning paths (`PathSteps`)

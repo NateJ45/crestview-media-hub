@@ -31,3 +31,18 @@ export const photos = {
 
 export const photoSrc = (p: Photo, size: 1200 | 2400 = 1200) => `/photos/${p.stem}-${size}.jpg`;
 export const photoSrcset = (p: Photo) => `${photoSrc(p, 1200)} 1200w, ${photoSrc(p, 2400)} 2400w`;
+
+/**
+ * The media library (/admin/media) holds these same pictures under their stem as id, imported
+ * by scripts/media-import.mjs with this alt text and Jess's release. Until the public pages
+ * render from the page builder, the pages below show them from static/photos; the library
+ * lists this as "Used on".
+ */
+export const photoUsage: Record<string, readonly string[]> = {
+	[photos.hero.stem]: ['Home'],
+	[photos.sound.stem]: ['Home', 'The jobs'],
+	[photos.pp.stem]: ['Home', 'The jobs'],
+	[photos.stream.stem]: ['Home', 'The jobs'],
+	[photos.visitor.stem]: ['Home', 'Get involved', 'Try a Sunday'],
+	[photos.christmasEve.stem]: ['Get involved']
+};

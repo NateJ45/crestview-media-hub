@@ -107,6 +107,14 @@ export const adminPages: AdminPage[] = [
 		lede: "Write and tidy the team's guides. Every change is kept, so nothing is lost."
 	},
 	{
+		href: '/admin/media',
+		cap: 'media.upload',
+		icon: 'slides',
+		label: 'Pictures',
+		title: 'Pictures',
+		lede: 'Every photo the public pages can use. A photo needs its release on file before a page can show it.'
+	},
+	{
 		href: '/admin/report',
 		cap: 'report.read',
 		icon: 'chart',

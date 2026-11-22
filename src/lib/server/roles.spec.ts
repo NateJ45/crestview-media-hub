@@ -116,11 +116,12 @@ describe('guardCan and requireCan', () => {
 
 describe('the coordinator area sub-navigation', () => {
 	const hrefs = (roles: AnyRole[]) => adminPagesFor(roles).map((p) => p.href);
-	it('shows an editor only checklists, learning paths and guides', () => {
+	it('shows an editor only learning paths, checklists, guides and pictures', () => {
 		expect(hrefs(['volunteer', 'editor'])).toEqual([
 			'/admin/paths',
 			'/admin/checklists',
-			'/admin/wiki'
+			'/admin/wiki',
+			'/admin/media'
 		]);
 	});
 	it('shows church staff only the church overview and the report', () => {
