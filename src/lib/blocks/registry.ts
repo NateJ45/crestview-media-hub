@@ -1,0 +1,255 @@
+// Every block type in plain words, with its fields: the editor (a later PR) builds its form
+// from this, and validate.ts checks stored pages against it. Add a row here with every new
+// block type (DESIGN.md "How to add a block").
+import { CREWS, JOB_KEYS, NEWS_TONES, SPANS, type BlockType } from './types';
+
+export type FieldKind =
+	'text' | 'longtext' | 'inline' | 'lines' | 'link' | 'links' | 'photo' | 'select' | 'items';
+
+export type Field = {
+	name: string;
+	label: string;
+	kind: FieldKind;
+	/** select: the only values allowed; lines: each line must be one of these. */
+	options?: readonly string[];
+	/** link may be null, select may be left out (span). */
+	optional?: boolean;
+	/** items: the fields of each item. */
+	of?: Field[];
+	help?: string;
+};
+
+export type BlockSpec = { label: string; help: string; fields: Field[] };
+
+const t = (name: string, label: string, help?: string): Field => ({
+	name,
+	label,
+	kind: 'text',
+	help
+});
+const long = (name: string, label: string, help?: string): Field => ({
+	name,
+	label,
+	kind: 'longtext',
+	help
+});
+const inline = (name: string, label: string, help?: string): Field => ({
+	name,
+	label,
+	kind: 'inline',
+	help
+});
+const sel = (name: string, label: string, options: readonly string[], optional = false): Field => ({
+	name,
+	label,
+	kind: 'select',
+	options,
+	optional
+});
+const link = (name: string, label: string, optional = false): Field => ({
+	name,
+	label,
+	kind: 'link',
+	optional
+});
+const photo = (name: string, label: string): Field => ({ name, label, kind: 'photo' });
+const items = (name: string, label: string, of: Field[]): Field => ({
+	name,
+	label,
+	kind: 'items',
+	of
+});
+const span = sel('span', 'Width on the home grid', SPANS, true);
+const fact = [t('title', 'Label'), long('text', 'Sentence')];
+
+export const BLOCKS: Record<BlockType, BlockSpec> = {
+	hero: {
+		label: 'Page top',
+		help: 'The title and opening words. "Photo" is the big home picture; "Page" is a plain header.',
+		fields: [
+			sel('variant', 'Style', ['photo', 'page']),
+			t('title', 'Title'),
+			long('lede', 'Opening words', 'May use {streamTimes}.'),
+			photo('photo', 'Picture (photo style)'),
+			{ name: 'buttons', label: 'Button, then a plain link', kind: 'links' },
+			{ name: 'badges', label: 'Badges (the first is green)', kind: 'lines' },
+			sel('sunday', 'This Sunday card beside it', ['show', 'hide'])
+		]
+	},
+	jobCards: {
+		label: 'The four jobs',
+		help: 'Cards that open the jobs page, or the jobs page tabs with a few guides below.',
+		fields: [
+			sel('variant', 'Style', ['cards', 'tabs']),
+			t('title', 'Heading', 'Tabs style: {job} is the open tab.'),
+			long('lede', 'Words under the heading'),
+			link('link', 'Link beside the heading', true),
+			t('timeNote', 'Said after the time it asks (tabs)'),
+			items('jobs', 'Jobs', [
+				sel('key', 'Job', JOB_KEYS),
+				t('name', 'Name'),
+				long('text', 'What it is (cards show the first sentence)'),
+				t('time', 'Time it asks'),
+				long('when', 'On a Sunday'),
+				long('need', 'What you need to know'),
+				t('cta', 'Button'),
+				photo('photo', 'Picture')
+			]),
+			span
+		]
+	},
+	openRoles: {
+		label: 'Where we need people',
+		help: 'Live from the rota: how many of the next eight Sundays each job still needs someone.',
+		fields: [
+			t('title', 'Heading'),
+			t('figure', 'Beside the heading'),
+			link('link', 'Link beside the heading', true),
+			inline('coveredText', 'When every job is covered'),
+			inline('neededText', 'When there are gaps', '{job} is the job that needs the most help.'),
+			link('button', 'Button'),
+			span
+		]
+	},
+	thisSunday: {
+		label: 'This Sunday',
+		help: 'Live from the rota: what is on now and next.',
+		fields: [sel('variant', 'Style', ['onAir']), span]
+	},
+	photo: {
+		label: 'Photo and words',
+		help: 'A picture beside a heading, a paragraph and links.',
+		fields: [
+			sel('variant', 'Style', ['story']),
+			photo('photo', 'Picture'),
+			t('title', 'Heading'),
+			long('text', 'Paragraph'),
+			items('rows', 'Links', [
+				t('title', 'Title'),
+				t('meta', 'Under the title'),
+				t('href', 'Goes to')
+			]),
+			span
+		]
+	},
+	text: {
+		label: 'Text',
+		help: 'One paragraph on a soft tinted card. Links and bold are allowed.',
+		fields: [sel('variant', 'Style', ['tint']), inline('text', 'Paragraph'), span]
+	},
+	steps: {
+		label: 'Steps',
+		help: 'A timeline of the week, an open-one-at-a-time list, or a row of facts.',
+		fields: [
+			sel('variant', 'Style', ['timeline', 'accordion', 'facts']),
+			items('items', 'Steps', [
+				t('title', 'Title'),
+				long('text', 'Words'),
+				t('meta', 'When, or how much it asks'),
+				t('icon', 'Icon'),
+				{ name: 'tags', label: 'Who (the first sets the colour)', kind: 'lines', options: CREWS },
+				photo('photo', 'Picture'),
+				link('link', 'Button', true)
+			]),
+			t('asideTitle', 'Side card heading (timeline)'),
+			long('asideText', 'Side card words (timeline)'),
+			t('endText', 'Last line (timeline)', '{liveTime} is the streamed service time.'),
+			inline('note', 'Note under the list (accordion)'),
+			t('ask', 'Said in a step with no button (accordion)'),
+			span
+		]
+	},
+	quote: {
+		label: 'Quote',
+		help: 'A few words someone said, and who said it.',
+		fields: [long('text', 'Quote'), t('cite', 'Who said it'), span]
+	},
+	cta: {
+		label: 'Come and try it',
+		help: 'The prompt at the foot of a page: three facts and one button.',
+		fields: [
+			t('title', 'Heading'),
+			long('lede', 'Words under the heading'),
+			items('facts', 'Facts', fact),
+			link('button', 'Button'),
+			sel('emphasis', 'Button style', ['primary', 'secondary']),
+			t('ask', 'Line beside the button'),
+			sel('spacing', 'Room above', ['normal', 'extra'])
+		]
+	},
+	tryForm: {
+		label: 'Try a Sunday form',
+		help: 'The sign-up form with words beside it.',
+		fields: [
+			sel('variant', 'Style', ['home', 'page']),
+			t('title', 'Heading'),
+			long('lede', 'Words under the heading'),
+			items('items', 'Facts (home) or steps (page)', fact),
+			photo('photo', 'Picture (page)'),
+			t('formTitle', 'Form heading (page)')
+		]
+	},
+	video: {
+		label: 'Live stream',
+		help: 'The live stream player and a card for when it does not show.',
+		fields: [
+			t('stageTitle', 'Without a player: big link'),
+			t('stageText', 'Without a player: words'),
+			t('sideTitle', 'Card heading'),
+			long('sideText', 'Card words'),
+			{ name: 'buttons', label: 'Live stream, past services, YouTube', kind: 'links' },
+			long('note', 'Small print')
+		]
+	},
+	verse: {
+		label: 'Verse of the day',
+		help: 'A Bible verse. The NRSV notice always shows with it.',
+		fields: [t('title', 'Heading'), long('text', 'Verse'), t('reference', 'Reference'), span]
+	},
+	guides: {
+		label: 'Guides',
+		help: 'Free videos and courses from the guides list.',
+		fields: [
+			sel('variant', 'Which', ['starters', 'startHere', 'byJob', 'general']),
+			t('title', 'Heading'),
+			long('lede', 'Words under the heading'),
+			t('figure', 'Beside the heading (starters)'),
+			link('link', 'Link beside the heading', true),
+			span
+		]
+	},
+	news: {
+		label: 'What the team is up to',
+		help: 'Short news items, each with a date or label and an optional link.',
+		fields: [
+			t('title', 'Heading'),
+			items('items', 'Items', [
+				t('when', 'When'),
+				sel('tone', 'Colour', NEWS_TONES),
+				long('text', 'Words'),
+				link('link', 'Link', true)
+			]),
+			span
+		]
+	},
+	deskTour: {
+		label: 'Tour of the desk',
+		help: 'The drawings of the booth table.',
+		fields: [t('title', 'Heading'), long('lede', 'Words under the heading')]
+	},
+	signIn: {
+		label: 'Sign in',
+		help: 'For people on the rota, and a card for everyone else.',
+		fields: [
+			t('title', 'Heading'),
+			long('text', 'Words'),
+			{ name: 'perks', label: 'What they get', kind: 'lines' },
+			link('button', 'Button'),
+			t('otherTitle', 'Second card heading'),
+			long('otherText', 'Second card words'),
+			link('otherButton', 'Second card button')
+		]
+	}
+};
+
+export const BLOCK_TYPES = Object.keys(BLOCKS) as BlockType[];

@@ -1,0 +1,130 @@
+<script lang="ts">
+	// The live stream: the Subsplash player (liveEmbedUrl in hub.ts) or, without one, a big
+	// link to the stream; beside it a card for when the stream does not show.
+	import type { VideoBlock } from '#lib/blocks/types.js';
+	import Icon from '#lib/components/Icon.svelte';
+	import { Button, Card } from '#lib/components/ui/index.js';
+	import { liveEmbedUrl, subsplash } from '#lib/content/hub.js';
+
+	let { block }: { block: VideoBlock } = $props();
+	const [liveLink, pastLink, youtubeLink] = $derived(block.buttons);
+</script>
+
+<div class="grid-main layout">
+	{#if liveEmbedUrl}
+		<div class="player">
+			<iframe
+				src={liveEmbedUrl}
+				title="Crestview live stream on Subsplash"
+				loading="lazy"
+				allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-read; clipboard-write"
+				referrerpolicy="strict-origin-when-cross-origin"
+				allowfullscreen
+			></iframe>
+		</div>
+	{:else}
+		<a href={liveLink?.href ?? subsplash.liveUrl} class="tap stage">
+			<span class="play" aria-hidden="true"><Icon name="play" size={36} /></span>
+			<span class="stage-title">{block.stageTitle}</span>
+			<span class="stage-sub">{block.stageText}</span>
+		</a>
+	{/if}
+
+	<Card as="section" pad="lg" label={block.sideTitle}>
+		<h2 class="side-h">{block.sideTitle}</h2>
+		<p class="side-text">{block.sideText}</p>
+		<div class="side-act">
+			{#if liveLink}
+				<Button href={liveLink.href} icon="live" full>{liveLink.label}</Button>
+			{/if}
+			{#if pastLink}
+				<Button href={pastLink.href} variant="secondary" full>
+					{pastLink.label}
+				</Button>
+			{/if}
+			{#if youtubeLink}
+				<Button href={youtubeLink.href} variant="quiet" iconEnd="external" full>
+					{youtubeLink.label}
+				</Button>
+			{/if}
+		</div>
+		<p class="small">{block.note}</p>
+	</Card>
+</div>
+
+<style>
+	.layout {
+		margin-bottom: var(--s-12);
+	}
+	.player {
+		position: relative;
+		aspect-ratio: 16 / 9;
+		border-radius: var(--r-xl);
+		overflow: hidden;
+		background: var(--chrome);
+		box-shadow: var(--e-2);
+	}
+	iframe {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		border: 0;
+	}
+	.stage {
+		aspect-ratio: 16 / 9;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-3);
+		padding: var(--s-6);
+		border-radius: var(--r-xl);
+		background: var(--chrome);
+		color: var(--side-ink-strong);
+		text-align: center;
+		text-decoration: none;
+	}
+	.play {
+		display: grid;
+		place-items: center;
+		width: 80px;
+		height: 80px;
+		border-radius: var(--r-pill);
+		background: var(--side-ink-strong);
+		color: var(--chrome);
+		transition: transform var(--dur-2) var(--ease-spring);
+	}
+	@media (hover: hover) {
+		.stage:hover .play {
+			transform: scale(1.06);
+		}
+	}
+	.stage-title {
+		font-family: var(--serif);
+		font-weight: 600;
+		font-size: var(--t-2xl);
+	}
+	.stage-sub {
+		max-width: 28rem;
+		color: var(--side-ink);
+	}
+	.side-h {
+		font-family: var(--serif);
+		font-weight: 600;
+		font-size: var(--t-lg);
+	}
+	.side-text {
+		line-height: 1.5;
+		color: var(--ink2);
+	}
+	.side-act {
+		display: grid;
+		gap: var(--s-3);
+	}
+	.small {
+		font-size: var(--t-base);
+		line-height: 1.5;
+		color: var(--ink3);
+	}
+</style>

@@ -13,6 +13,7 @@ import {
 	type EnquiryJob
 } from '#lib/server/enquiries.js';
 import { notifyCoordinators } from '#lib/server/enquiry-notify.js';
+import { loadPage } from '#lib/server/public-pages.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const prerender = false;
@@ -20,7 +21,10 @@ export const prerender = false;
 const pickJob = (v: string | null): EnquiryJob =>
 	(ENQUIRY_JOBS as readonly string[]).includes(v ?? '') ? (v as EnquiryJob) : 'any';
 
-export const load: PageServerLoad = ({ url }) => ({ job: pickJob(url.searchParams.get('job')) });
+export const load: PageServerLoad = async ({ url }) => ({
+	...(await loadPage('try')),
+	job: pickJob(url.searchParams.get('job'))
+});
 
 export const actions: Actions = {
 	default: async ({ request, getClientAddress }) => {

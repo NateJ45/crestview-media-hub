@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest';
+import { inlinePlain, parseInline } from './inline';
+import { isMediaRef, mediaRef, resolvePhoto } from './photos';
+import { BLOCKS, BLOCK_TYPES } from './registry';
+import { fillTokens } from './tokens';
+import { validatePageMeta } from './validate';
+import { photos } from '#lib/content/photos.js';
+
+const page = (blocks: unknown[]) => ({
+	seo: { title: 'Test', description: '', image: null },
+	blocks
+});
+const text = { id: 'a', type: 'text', variant: 'tint', text: 'Hello' };
+
+describe('validatePageMeta', () => {
+	it('accepts a small good page', () => {
+		expect(validatePageMeta(page([text])).ok).toBe(true);
+	});
+
+	it('rejects things that are not a page', () => {
+		expect(validatePageMeta(null).ok).toBe(false);
+		expect(validatePageMeta({ blocks: [] }).ok).toBe(false);
+		expect(validatePageMeta({ ...page([]), extra: 1 }).ok).toBe(false);
+	});
+
+	it('rejects unknown block types, repeated ids and unknown fields', () => {
+		const bad = (blocks: unknown[]) => {
+			const r = validatePageMeta(page(blocks));
+			return r.ok ? [] : r.problems;
+		};
+		expect(bad([{ id: 'a', type: 'marquee' }])[0]).toContain('not a block type');
+		expect(bad([text, { ...text }])[0]).toContain('used twice');
+		expect(bad([{ ...text, colour: 'red' }])[0]).toContain('unknown field "colour"');
+		expect(bad([{ ...text, id: '' }])[0]).toContain('id: missing');
+		expect(bad([{ ...text, hidden: 'yes' }])[0]).toContain('hidden');
+	});
+
+	it('is strict about each kind of field', () => {
+		const bad = (over: Record<string, unknown>) =>
+			validatePageMeta(page([{ ...text, ...over }])).ok === false;
+		expect(bad({ text: 3 })).toBe(true);
+		expect(bad({ variant: 'loud' })).toBe(true);
+		expect(bad({ span: 's-2' })).toBe(true);
+		expect(bad({ span: 's-5 m-12' })).toBe(false);
+
+		const cta = {
+			id: 'c',
+			type: 'cta',
+			title: 'T',
+			lede: 'L',
+			facts: [{ title: 'A', text: 'B' }],
+			button: { label: 'Go', href: '/try' },
+			emphasis: 'primary',
+			ask: '',
+			spacing: 'normal'
+		};
+		const ctaOk = (over: Record<string, unknown>) =>
+			validatePageMeta(page([{ ...cta, ...over }])).ok;
+		expect(ctaOk({})).toBe(true);
+		expect(ctaOk({ button: null })).toBe(false);
+		expect(ctaOk({ button: { label: 'Go' } })).toBe(false);
+		expect(ctaOk({ facts: [{ title: 'A' }] })).toBe(false);
+		expect(ctaOk({ facts: [{ title: 'A', text: 'B', extra: 'C' }] })).toBe(false);
+	});
+
+	it('only takes photos as media:<id> or empty', () => {
+		const story = {
+			id: 's',
+			type: 'photo',
+			variant: 'story',
+			photo: 'media:6-visitor-welcome',
+			title: 'T',
+			text: 'W',
+			rows: []
+		};
+		expect(validatePageMeta(page([story])).ok).toBe(true);
+		expect(validatePageMeta(page([{ ...story, photo: null }])).ok).toBe(true);
+		expect(validatePageMeta(page([{ ...story, photo: '/photos/x.jpg' }])).ok).toBe(false);
+	});
+
+	it('only takes known crews as timeline tags', () => {
+		const steps = (tags: string[]) => ({
+			id: 'w',
+			type: 'steps',
+			variant: 'timeline',
+			items: [{ title: 'T', text: 'W', meta: '', icon: '', tags, photo: null, link: null }],
+			asideTitle: '',
+			asideText: '',
+			endText: '',
+			note: '',
+			ask: ''
+		});
+		expect(validatePageMeta(page([steps(['pp', 'team'])])).ok).toBe(true);
+		expect(validatePageMeta(page([steps(['drums'])])).ok).toBe(false);
+	});
+});
+
+describe('registry', () => {
+	it('describes every block type in plain words', () => {
+		for (const type of BLOCK_TYPES) {
+			expect(BLOCKS[type].label.length).toBeGreaterThan(0);
+			expect(BLOCKS[type].fields.length).toBeGreaterThan(0);
+			for (const f of BLOCKS[type].fields) {
+				if (f.kind === 'select') expect(f.options?.length).toBeGreaterThan(0);
+				if (f.kind === 'items') expect(f.of?.length).toBeGreaterThan(0);
+			}
+		}
+	});
+});
+
+describe('inline text', () => {
+	it('reads links, bold and italics, and nothing else', () => {
+		expect(parseInline('**Ready now?** [Try a Sunday](/try): go *now*.')).toEqual([
+			{ kind: 'strong', children: [{ kind: 'text', text: 'Ready now?' }] },
+			{ kind: 'text', text: ' ' },
+			{
+				kind: 'link',
+				href: '/try',
+				external: false,
+				children: [{ kind: 'text', text: 'Try a Sunday' }]
+			},
+			{ kind: 'text', text: ': go ' },
+			{ kind: 'em', children: [{ kind: 'text', text: 'now' }] },
+			{ kind: 'text', text: '.' }
+		]);
+	});
+
+	it('opens links that leave the hub in a new tab', () => {
+		const [n] = parseInline('[YouTube](https://www.youtube.com/@Churchfront)');
+		expect(n).toMatchObject({ kind: 'link', external: true });
+	});
+
+	it('keeps HTML and odd links as plain words, unescaped', () => {
+		expect(parseInline("Pat's <b>desk</b> & more")).toEqual([
+			{ kind: 'text', text: "Pat's <b>desk</b> & more" }
+		]);
+		expect(inlinePlain('[click](javascript:alert(1))')).toBe('click');
+		expect(parseInline('[click](javascript:alert(1))').some((n) => n.kind === 'link')).toBe(false);
+	});
+});
+
+describe('tokens', () => {
+	it('fills known tokens and leaves the rest alone', () => {
+		expect(fillTokens('Live at {liveTime}.', { liveTime: '11:00' })).toBe('Live at 11:00.');
+		expect(fillTokens('Learn {job} at home', { job: 'Sound' })).toBe('Learn Sound at home');
+		expect(fillTokens('{job} and {other}', { job: 'Sound' })).toBe('Sound and {other}');
+		expect(fillTokens('No value: {streamTimes}', {})).toBe('No value: {streamTimes}');
+	});
+});
+
+describe('photo refs', () => {
+	it('resolve to the same static photo the pages used before', () => {
+		expect(mediaRef(photos.hero)).toBe('media:1-home-hero-sanctuary');
+		expect(resolvePhoto('media:1-home-hero-sanctuary')).toBe(photos.hero);
+		expect(resolvePhoto('media:not-a-photo')).toBeUndefined();
+		expect(resolvePhoto(null)).toBeUndefined();
+		expect(mediaRef(undefined)).toBeNull();
+		expect(isMediaRef('media:Bad Id')).toBe(false);
+	});
+});

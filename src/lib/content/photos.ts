@@ -34,8 +34,9 @@ export const photoSrcset = (p: Photo) => `${photoSrc(p, 1200)} 1200w, ${photoSrc
 
 /**
  * The media library (/admin/media) holds these same pictures under their stem as id, imported
- * by scripts/media-import.mjs with this alt text and Jess's release. Until the public pages
- * render from the page builder, the pages below show them from static/photos; the library
+ * by scripts/media-import.mjs with this alt text and Jess's release. The public pages refer to
+ * them as `media:<id>` in their blocks and still show them from static/photos (resolvePhoto in
+ * src/lib/blocks/photos.ts); the library
  * lists this as "Used on".
  */
 export const photoUsage: Record<string, readonly string[]> = {

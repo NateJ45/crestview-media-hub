@@ -1,0 +1,104 @@
+<script lang="ts">
+	// Draws a public page from its blocks, in order, skipping hidden ones. A full-bleed block
+	// (the photo hero) sits outside the page frame; everything else goes in `.page-wrap`, and
+	// a run of blocks with a `span` shares one `.dash` grid (the home dashboard).
+	import type { Block, LiveData } from '#lib/blocks/types.js';
+	import CtaBlock from './CtaBlock.svelte';
+	import DeskTourBlock from './DeskTourBlock.svelte';
+	import GuidesBlock from './GuidesBlock.svelte';
+	import HeroBlock from './HeroBlock.svelte';
+	import JobCardsBlock from './JobCardsBlock.svelte';
+	import NewsBlock from './NewsBlock.svelte';
+	import OpenRolesBlock from './OpenRolesBlock.svelte';
+	import PhotoBlock from './PhotoBlock.svelte';
+	import QuoteBlock from './QuoteBlock.svelte';
+	import SignInBlock from './SignInBlock.svelte';
+	import StepsBlock from './StepsBlock.svelte';
+	import TextBlock from './TextBlock.svelte';
+	import ThisSundayBlock from './ThisSundayBlock.svelte';
+	import TryFormBlock from './TryFormBlock.svelte';
+	import VerseBlock from './VerseBlock.svelte';
+	import VideoBlock from './VideoBlock.svelte';
+
+	let { blocks, live = {} }: { blocks: Block[]; live?: LiveData } = $props();
+
+	type Run = { kind: 'one'; block: Block } | { kind: 'dash'; blocks: Block[] };
+	type Segment = { kind: 'bleed'; block: Block } | { kind: 'wrap'; runs: Run[] };
+
+	const bleeds = (b: Block) => b.type === 'hero' && b.variant === 'photo';
+	const spans = (b: Block) => 'span' in b && !!b.span;
+
+	const segments = $derived.by(() => {
+		const out: Segment[] = [];
+		for (const b of blocks) {
+			if (b.hidden) continue;
+			if (bleeds(b)) {
+				out.push({ kind: 'bleed', block: b });
+				continue;
+			}
+			let seg = out.at(-1);
+			if (seg?.kind !== 'wrap') out.push((seg = { kind: 'wrap', runs: [] }));
+			const run = seg.runs.at(-1);
+			if (!spans(b)) seg.runs.push({ kind: 'one', block: b });
+			else if (run?.kind === 'dash') run.blocks.push(b);
+			else seg.runs.push({ kind: 'dash', blocks: [b] });
+		}
+		return out;
+	});
+</script>
+
+{#snippet one(block: Block)}
+	{#if block.type === 'hero'}
+		<HeroBlock {block} />
+	{:else if block.type === 'jobCards'}
+		<JobCardsBlock {block} />
+	{:else if block.type === 'openRoles'}
+		<OpenRolesBlock {block} roles={live.roles ?? []} />
+	{:else if block.type === 'thisSunday'}
+		<ThisSundayBlock {block} />
+	{:else if block.type === 'photo'}
+		<PhotoBlock {block} />
+	{:else if block.type === 'text'}
+		<TextBlock {block} />
+	{:else if block.type === 'steps'}
+		<StepsBlock {block} />
+	{:else if block.type === 'quote'}
+		<QuoteBlock {block} />
+	{:else if block.type === 'cta'}
+		<CtaBlock {block} />
+	{:else if block.type === 'tryForm'}
+		<TryFormBlock {block} form={live.form} job={live.job} />
+	{:else if block.type === 'video'}
+		<VideoBlock {block} />
+	{:else if block.type === 'news'}
+		<NewsBlock {block} />
+	{:else if block.type === 'verse'}
+		<VerseBlock {block} />
+	{:else if block.type === 'guides'}
+		<GuidesBlock {block} />
+	{:else if block.type === 'deskTour'}
+		<DeskTourBlock {block} />
+	{:else if block.type === 'signIn'}
+		<SignInBlock {block} />
+	{/if}
+{/snippet}
+
+{#each segments as seg, i (i)}
+	{#if seg.kind === 'bleed'}
+		{@render one(seg.block)}
+	{:else}
+		<div class="page-wrap">
+			{#each seg.runs as run, j (j)}
+				{#if run.kind === 'one'}
+					{@render one(run.block)}
+				{:else}
+					<div class="dash">
+						{#each run.blocks as b (b.id)}
+							{@render one(b)}
+						{/each}
+					</div>
+				{/if}
+			{/each}
+		</div>
+	{/if}
+{/each}

@@ -1,0 +1,127 @@
+<script lang="ts">
+	// Learn: the next-step guides for each job; the job chips filter them.
+	import type { GuidesBlock } from '#lib/blocks/types.js';
+	import GuideCard from '#lib/components/public/GuideCard.svelte';
+	import { SectionHeader } from '#lib/components/ui/index.js';
+	import { jobs, type JobKey } from '#lib/content/hub.js';
+	import { guidesFor } from '#lib/content/learn.js';
+	import { reveal } from '#lib/motion.js';
+
+	let { block }: { block: GuidesBlock } = $props();
+	const headId = $derived(`${block.id}-h`);
+	let pick = $state<JobKey | 'all'>('all');
+	const shown = $derived(pick === 'all' ? jobs : jobs.filter((j) => j.key === pick));
+</script>
+
+<section class="block" aria-labelledby={headId} use:reveal>
+	<SectionHeader id={headId} title={block.title} lede={block.lede} link={block.link ?? undefined} />
+	<div class="chips" role="group" aria-label="Show guides for">
+		<button
+			type="button"
+			class="chip tap"
+			aria-pressed={pick === 'all'}
+			onclick={() => (pick = 'all')}
+		>
+			All jobs
+		</button>
+		{#each jobs as job (job.key)}
+			<button
+				type="button"
+				class="chip tap"
+				aria-pressed={pick === job.key}
+				style:--chipc="var(--{job.key}solid)"
+				onclick={() => (pick = job.key)}
+			>
+				<span class="dot" aria-hidden="true"></span>{job.name}
+			</button>
+		{/each}
+	</div>
+
+	{#each shown as job (job.key)}
+		{@const list = guidesFor(job.key).filter((g) => g.level === 'next')}
+		<div class="job-block" id="learn-{job.key}">
+			<h3 class="job-h">
+				<span class="dot big" style:background="var(--{job.key}solid)" aria-hidden="true"
+				></span>{job.name}
+				<span class="count">{list.length} guides</span>
+			</h3>
+			<div class="grid-auto">
+				{#each list as g, i (g.href)}
+					<div use:reveal={{ index: i }} class="cell"><GuideCard guide={g} /></div>
+				{/each}
+			</div>
+		</div>
+	{/each}
+</section>
+
+<style>
+	.block {
+		display: grid;
+		gap: var(--s-5);
+		margin-bottom: var(--s-12);
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--tap);
+		padding: 0 var(--s-4);
+		border: 1px solid var(--ln2);
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-base);
+		font-weight: 600;
+		cursor: pointer;
+	}
+	@media (hover: hover) {
+		.chip:hover {
+			border-color: var(--ink3);
+		}
+	}
+	.chip[aria-pressed='true'] {
+		background: var(--acc);
+		border-color: var(--acc);
+		color: var(--sf);
+	}
+	.dot {
+		width: 12px;
+		height: 12px;
+		border-radius: var(--r-pill);
+		background: var(--chipc, var(--ink3));
+		box-shadow: 0 0 0 2px var(--sf);
+	}
+	.dot.big {
+		width: 14px;
+		height: 14px;
+		box-shadow: none;
+	}
+	.job-block {
+		display: grid;
+		gap: var(--s-4);
+		margin-top: var(--s-4);
+	}
+	.job-h {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		font-size: var(--t-md);
+		font-weight: 700;
+		color: var(--ink);
+	}
+	.count {
+		font-size: var(--t-sm);
+		font-weight: 600;
+		color: var(--ink3);
+	}
+	.cell {
+		display: grid;
+		height: 100%;
+	}
+</style>

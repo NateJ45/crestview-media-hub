@@ -36,6 +36,10 @@ npm run db:migrate       # apply D1 migrations (remote)
 - `src/routes/(public)/`: home, jobs (`/jobs#tab-sound` opens a job), a Sunday, learn (sidebar only; the phone tab bar keeps four tabs), get involved (`#step-2` opens the shadowing step), watch, team (sign-in prompt), `this-sunday.ics`, and the dynamic `sign-in`, `sign-in/check-email` and `sign-out` pages.
 - `src/routes/(team)/` (the team area, below, plus `/welcome`) and `src/routes/(admin)/` (`/admin`): signed-in areas behind server guards, both in `AppShell.svelte`. `src/routes/+error.svelte` is the hub-style error and 403 page.
 
+## Public pages
+
+The eight public pages render from blocks (`src/lib/components/blocks/PageBlocks.svelte`). Each page's blocks come from `loadPage(slug)` in `src/lib/server/public-pages.ts`, which today returns the code default from `src/lib/content/pages/<slug>.ts` (built from the content modules above). Block types, the strict `validatePageMeta` check, photos as `media:<id>`, live tokens and how to add a block are in `docs/DESIGN.md` "Public pages and blocks". Nothing is stored or edited yet.
+
 ## Rota sync (live)
 
 The Sheet and the app talk through `docs/sheet-contract.md` (contract v1, revision 1.3, HMAC-signed both ways).
