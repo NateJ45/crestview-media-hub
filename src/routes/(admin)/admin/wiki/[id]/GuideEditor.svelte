@@ -14,6 +14,7 @@
 	import BlockEditor from '#lib/editor/BlockEditor.svelte';
 	import SaveSheet from '#lib/editor/SaveSheet.svelte';
 	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
+	import { autogrow } from '#lib/editor/autogrow.js';
 	import {
 		draftIsFresh,
 		draftKey,
@@ -438,30 +439,33 @@
 				{/if}
 
 				<label class="lbl" for="g-title">Title</label>
-				<input
+				<!-- Textareas that grow, so a long title or summary wraps instead of being cut off. -->
+				<textarea
 					id="g-title"
 					name="title"
 					class="t-in"
+					rows="1"
+					use:autogrow={title}
 					bind:value={title}
 					maxlength={WIKI_LIMITS.title}
 					required
 					autocomplete="off"
 					placeholder="What is this guide for?"
 					aria-invalid={errors.title ? 'true' : undefined}
-					aria-describedby={errors.title ? 'g-title-err' : undefined}
-				/>
+					aria-describedby={errors.title ? 'g-title-err' : undefined}></textarea>
 				{#if errors.title}<p class="ferr" id="g-title-err">{errors.title}</p>{/if}
 				<label class="lbl" for="g-summary">One-line summary</label>
-				<input
+				<textarea
 					id="g-summary"
 					name="summary"
 					class="s-in"
+					rows="1"
+					use:autogrow={summary}
 					bind:value={summary}
 					maxlength={WIKI_LIMITS.summary}
 					autocomplete="off"
 					placeholder="Shown under the title, so people know it is the right guide"
-					aria-invalid={errors.summary ? 'true' : undefined}
-				/>
+					aria-invalid={errors.summary ? 'true' : undefined}></textarea>
 				{#if errors.summary}<p class="ferr">{errors.summary}</p>{/if}
 				<button
 					type="button"
@@ -875,6 +879,12 @@
 		font: inherit;
 		outline: none;
 		transition: border-color var(--dur-2) var(--ease-out);
+		/* Wrap, never clip: grows with the text (autogrow, or field-sizing where supported). */
+		display: block;
+		resize: none;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		field-sizing: content;
 	}
 	.t-in {
 		font-size: var(--t-2xl);
