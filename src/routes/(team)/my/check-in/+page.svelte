@@ -3,8 +3,16 @@
 	// Replaces the quarterly Google Form. A refusal keeps what was typed (bind:, not value=).
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
-	import { Button, Card, EmptyState, Field, PageHeader } from '#lib/components/ui/index.js';
+	import {
+		Button,
+		Card,
+		EmptyState,
+		Field,
+		FormLayout,
+		PageHeader
+	} from '#lib/components/ui/index.js';
 	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
+	import ChoiceGroup from '../ChoiceGroup.svelte';
 	import FormOutcome from '../FormOutcome.svelte';
 	import type { PageProps } from './$types';
 
@@ -43,7 +51,7 @@
 		lede="A few quick answers so the coordinators can plan the rota around you."
 		back={{ href: '/my', label: 'My Sundays' }}
 	/>
-	<div class="grid-main">
+	<div class="measure">
 		<Card pad="lg" label="Check in">
 			{#if sent}
 				<EmptyState title="Thank you, that's saved" icon="check">
@@ -55,7 +63,6 @@
 			{:else}
 				<form
 					method="POST"
-					class="form"
 					use:enhance={() => {
 						busy = true;
 						return async ({ update }) => {
@@ -64,9 +71,8 @@
 						};
 					}}
 				>
-					<fieldset class="set">
-						<legend class="lab">Which service can you help at?</legend>
-						<div class="checks">
+					<FormLayout>
+						<ChoiceGroup legend="Which service can you help at?">
 							{#each data.servicesChoices as o (o)}
 								<ChoiceChip
 									type="radio"
@@ -77,12 +83,9 @@
 									onchange={() => (services = o)}
 								/>
 							{/each}
-						</div>
-					</fieldset>
+						</ChoiceGroup>
 
-					<fieldset class="set">
-						<legend class="lab">How often can you help?</legend>
-						<div class="checks">
+						<ChoiceGroup legend="How often can you help?">
 							{#each data.often as o (o.value)}
 								<ChoiceChip
 									type="radio"
@@ -93,12 +96,9 @@
 									onchange={() => (often = String(o.value))}
 								/>
 							{/each}
-						</div>
-					</fieldset>
+						</ChoiceGroup>
 
-					<fieldset class="set">
-						<legend class="lab">Best way to reach you</legend>
-						<div class="checks">
+						<ChoiceGroup legend="Best way to reach you">
 							{#each data.contactChoices as o (o)}
 								<ChoiceChip
 									type="radio"
@@ -109,13 +109,12 @@
 									onchange={() => (contact = o)}
 								/>
 							{/each}
-						</div>
-					</fieldset>
+						</ChoiceGroup>
 
-					<fieldset class="set">
-						<legend class="lab">Days you'll be away (optional)</legend>
-						<p class="quiet">Tick every day you can't serve. Leave blank if there are none.</p>
-						<div class="checks">
+						<ChoiceGroup
+							legend="Days you'll be away (optional)"
+							hint="Tick every day you can't serve. Leave blank if there are none."
+						>
 							{#each data.dates as d (d.date)}
 								<ChoiceChip
 									type="checkbox"
@@ -126,70 +125,46 @@
 									onchange={() => toggleAway(d.date)}
 								/>
 							{/each}
-						</div>
-					</fieldset>
+						</ChoiceGroup>
 
-					<Field
-						label="Any longer time away later on? (optional)"
-						id="ci-later"
-						name="later"
-						maxlength={1000}
-						autocomplete="off"
-						bind:value={later}
-					/>
-					<Field
-						label="Phone number (optional)"
-						id="ci-phone"
-						name="phone"
-						type="tel"
-						maxlength={40}
-						autocomplete="tel"
-						bind:value={phone}
-					/>
-					<Field label="Anything else we should know? (optional)" id="ci-note">
-						{#snippet children(a)}
-							<textarea class="input" name="note" rows="3" maxlength="1000" bind:value={note} {...a}
-							></textarea>
+						<Field
+							label="Any longer time away later on? (optional)"
+							id="ci-later"
+							name="later"
+							maxlength={1000}
+							autocomplete="off"
+							bind:value={later}
+						/>
+						<Field
+							label="Phone number (optional)"
+							id="ci-phone"
+							name="phone"
+							type="tel"
+							maxlength={40}
+							autocomplete="tel"
+							bind:value={phone}
+						/>
+						<Field
+							label="Anything else we should know? (optional)"
+							id="ci-note"
+							name="note"
+							type="textarea"
+							rows={3}
+							maxlength={1000}
+							bind:value={note}
+						/>
+
+						{#if failed}
+							<FormOutcome state={failed.state} message={failed.message} />
+						{/if}
+						{#snippet actions()}
+							<Button type="submit" size="lg" disabled={busy}>
+								{busy ? 'Sending...' : 'Save my check-in'}
+							</Button>
 						{/snippet}
-					</Field>
-
-					{#if failed}
-						<FormOutcome state={failed.state} message={failed.message} />
-					{/if}
-					<Button type="submit" size="lg" full disabled={busy}>
-						{busy ? 'Sending...' : 'Save my check-in'}
-					</Button>
+					</FormLayout>
 				</form>
 			{/if}
 		</Card>
 	</div>
 </div>
-
-<style>
-	.form {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-6);
-	}
-	.set {
-		margin: 0;
-		padding: 0;
-		border: 0;
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-3);
-	}
-	.lab {
-		padding: 0;
-		font-weight: 700;
-	}
-	.checks {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
-	}
-	.quiet {
-		color: var(--ink2);
-	}
-</style>

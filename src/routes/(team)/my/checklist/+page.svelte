@@ -12,7 +12,6 @@
 	import { can } from '#lib/capabilities.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
-		Badge,
 		Button,
 		Card,
 		EmptyState,
@@ -132,21 +131,17 @@
 		title={c.card ? `${roles || 'Your'} checklist` : 'My checklist'}
 		lede={c.card ? undefined : "Your job's steps for Sunday show here when you're on the rota."}
 		back={{ href: '/my', label: 'My Sundays' }}
-	>
-		{#snippet meta()}
-			{#if c.card}
-				<Badge>{longDate(c.card.date)}</Badge>
-				{#if job}
-					<Badge tone={job.service === 'Contemporary' ? 'svcC' : 'svcT'}>
-						{c.card.special && c.card.note ? c.card.note : job.service}{job.time
-							? ` ${withAmPm(job.time)}`
-							: ''}
-					</Badge>
-					<Badge>{job.room}</Badge>
-				{/if}
-			{/if}
-		{/snippet}
-	</PageHeader>
+		status={c.card
+			? [
+					longDate(c.card.date),
+					job
+						? `${c.card.special && c.card.note ? c.card.note : job.service}${job.time ? ` ${withAmPm(job.time)}` : ''}, ${job.room}`
+						: ''
+				]
+					.filter(Boolean)
+					.join(', ')
+			: undefined}
+	/>
 
 	{#if !c.card}
 		<Card pad="lg" label="No checklist yet">
@@ -158,206 +153,157 @@
 			</EmptyState>
 		</Card>
 	{:else}
-		<div class="grid-main">
-			<div class="stack">
-				<div class="progress-strip">
-					<SegMeter
-						value={done}
-						max={total}
-						label="Steps done"
-						tone={lists.length === 1 ? lists[0].tone : undefined}
-					/>
-					<p class="save s-{status}" aria-live="polite">
-						{#if status === 'saved'}<Icon name="check" size={20} stroke={2.6} />{/if}
-						{statusWords[status]}
-					</p>
-				</div>
-
-				{#each lists as l (l.role + l.service)}
-					{@const n = l.steps.filter((s) => s.done).length}
-					<Card pad="flush" job={l.tone} label="{l.role} checklist, {l.service}">
-						<div class="list-head">
-							<div class="list-title">
-								<h2 class="h2">
-									<Badge tone={l.tone}>{l.role}</Badge>
-									<span class="svc">{l.service}</span>
-								</h2>
-								<span class="count" class:all={n === l.steps.length && n > 0}>
-									{n} of {l.steps.length} done
-								</span>
-							</div>
-							{#if l.steps.length && lists.length > 1}
-								<SegMeter
-									value={n}
-									max={l.steps.length}
-									label="{l.role} steps done"
-									tone={l.tone}
-									hideLabel
-								/>
-							{/if}
-							{#if l.minutes}<p class="callout">
-									<Icon name="clock" size={20} />
-									<span>Arrive {l.minutes} minutes before the service.</span>
-								</p>{/if}
-							{#if data.guides?.[l.role + l.service]}
-								{@const g = data.guides[l.role + l.service]!}
-								<a class="guide-link" href="/wiki/{g.slug}">
-									<Icon name="book" size={20} />
-									<span><span class="gl-word">Step by step guide</span>{g.title}</span>
-									<Icon name="chevron" size={18} />
-								</a>
-							{/if}
-							{#if l.intro?.length}
-								<div class="extra"><BlockBody doc={docOf(l.intro)} interactive={false} /></div>
-							{/if}
-						</div>
-						<ul class="steps">
-							{#each l.steps as s, i (s.key)}
-								<li>
-									<form
-										method="POST"
-										action="?/tick"
-										onsubmit={(e) => {
-											e.preventDefault();
-											change(c.card!.id, s.key, !s.done);
-										}}
-									>
-										<input type="hidden" name="serviceId" value={c.card.id} />
-										<input type="hidden" name="step" value={s.key} />
-										<input type="hidden" name="ticked" value={s.done ? '0' : '1'} />
-										<button class="step" type="submit" aria-pressed={s.done}>
-											<span class="box" class:on={s.done} aria-hidden="true">
-												{#if s.done}
-													<span class="pop"><Icon name="check" size={24} stroke={3} /></span>
-												{/if}
-											</span>
-											<span class="nlab tone-{l.tone}">
-												<span class="visually-hidden">Step </span>{i + 1}
-											</span>
-											<span class="txt" class:struck={s.done}>{s.text}</span>
-										</button>
-									</form>
-									{#if l.more?.[s.key]}
-										<div class="step-more">
-											<BlockBody doc={docOf(l.more[s.key])} interactive={false} />
-										</div>
-									{/if}
-								</li>
-							{/each}
-						</ul>
-						{#if l.after?.length}
-							<div class="extra after"><BlockBody doc={docOf(l.after)} interactive={false} /></div>
-						{/if}
-						{#if l.link || l.doc}
-							<div class="list-foot">
-								{#if l.link && !l.doc}
-									<Button variant="quiet" href={l.link} iconEnd="arrow-right">
-										The full guide for {l.role}
-									</Button>
-								{/if}
-								{#if l.doc}
-									<p class="edited">
-										Last changed by {l.doc.by}, {editedWhen(l.doc.at)}.
-										{#if canEdit}<a href="/admin/checklists/{l.doc.slug}">
-												Edit this checklist
-											</a>{/if}
-									</p>
-								{/if}
-							</div>
-						{/if}
-					</Card>
-				{:else}
-					<Card pad="lg" label="No checklist">
-						<EmptyState title="No checklist for this job yet" icon="list">
-							The coordinators haven't added steps for it yet. Ask them if you're not sure what to
-							do.
-						</EmptyState>
-					</Card>
-				{/each}
-
-				{#if allDone}
-					<div class="ready" role="status" transition:rise>
-						<span class="big-tick" aria-hidden="true">
-							<span class="ring"></span>
-							<Icon name="check" size={34} stroke={2.8} />
-						</span>
-						<span>
-							<span class="ready-h">You're ready for Sunday</span>
-							<span class="quiet">
-								Thanks, {data.rota}.{arrive ? ` See you at ${arrive}.` : ''}
-							</span>
-						</span>
-					</div>
-				{/if}
+		<div class="measure-wide stack">
+			<div class="pin">
+				<SegMeter
+					value={done}
+					max={total}
+					label="Steps done"
+					tone={lists.length === 1 ? lists[0].tone : undefined}
+				/>
+				<p class="save" aria-live="polite">
+					{#if status === 'saved'}<Icon name="check" size={20} stroke={2.6} />{/if}
+					{statusWords[status]}
+				</p>
 			</div>
 
-			<div class="stack">
-				{#if brush.length}
-					<Card title="Brush up before Sunday" figure="free" figureTone="ok" pad="flush">
-						<p class="quiet card-lede">Short, free videos and courses for your job.</p>
-						<ul class="ui-list">
-							{#each brush as b (b.role)}
-								{#each b.links as link (link.href)}
-									<ListRow
-										title={link.title}
-										meta="{link.minutes} min, {link.kind === 'video'
-											? 'free video'
-											: 'free Churchfront account'}"
-										href={link.href}
-									>
-										{#snippet leading()}
-											<span class="lead-ic" aria-hidden="true">
-												<Icon name={link.kind === 'video' ? 'play' : 'book'} size={22} />
-											</span>
-										{/snippet}
-									</ListRow>
-								{/each}
-							{/each}
-						</ul>
-					</Card>
-				{/if}
-
-				<Card pad="lg" label="Your progress">
-					<div class="side-stack">
-						<h2 class="h2">Start again</h2>
-						<p class="quiet">
-							Clear every tick if you want to go through it fresh. The coordinators keep these steps
-							up to date, so a change they publish shows here straight away.
-						</p>
-						<Button variant="secondary" full onclick={clearAll} disabled={!done}>
-							Clear all ticks
-						</Button>
-					</div>
+			{#each lists as l (l.role + l.service)}
+				<Card
+					pad="flush"
+					job={l.tone}
+					title="{l.role}, {l.service}"
+					figure="{l.steps.filter((s) => s.done).length} of {l.steps.length}"
+					label="{l.role} checklist, {l.service}"
+				>
+					{#if l.minutes || data.guides?.[l.role + l.service] || l.intro?.length}
+						<div class="intro">
+							{#if l.minutes}<p class="meta">Arrive {l.minutes} minutes before the service.</p>{/if}
+							{#if data.guides?.[l.role + l.service]}
+								{@const g = data.guides[l.role + l.service]!}
+								<p class="meta">
+									Step by step guide: <a href="/wiki/{g.slug}">{g.title}</a>
+								</p>
+							{/if}
+							{#if l.intro?.length}
+								<BlockBody doc={docOf(l.intro)} interactive={false} />
+							{/if}
+						</div>
+					{/if}
+					<ul class="steps">
+						{#each l.steps as s, i (s.key)}
+							<li>
+								<form
+									method="POST"
+									action="?/tick"
+									onsubmit={(e) => {
+										e.preventDefault();
+										change(c.card!.id, s.key, !s.done);
+									}}
+								>
+									<input type="hidden" name="serviceId" value={c.card.id} />
+									<input type="hidden" name="step" value={s.key} />
+									<input type="hidden" name="ticked" value={s.done ? '0' : '1'} />
+									<button class="step" type="submit" aria-pressed={s.done}>
+										<span class="box" class:on={s.done} aria-hidden="true">
+											{#if s.done}
+												<span class="pop"><Icon name="check" size={24} stroke={3} /></span>
+											{/if}
+										</span>
+										<span class="txt" class:struck={s.done}>
+											<span class="visually-hidden">Step {i + 1}: </span>{s.text}
+										</span>
+									</button>
+								</form>
+								{#if l.more?.[s.key]}
+									<div class="more">
+										<BlockBody doc={docOf(l.more[s.key])} interactive={false} />
+									</div>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+					{#if l.after?.length}
+						<div class="intro after"><BlockBody doc={docOf(l.after)} interactive={false} /></div>
+					{/if}
+					{#if l.link || l.doc}
+						<div class="intro after">
+							{#if l.link && !l.doc}
+								<Button variant="quiet" href={l.link} iconEnd="arrow-right">
+									The full guide for {l.role}
+								</Button>
+							{/if}
+							{#if l.doc}
+								<p class="meta">
+									Last changed by {l.doc.by}, {editedWhen(l.doc.at)}.
+									{#if canEdit}<a href="/admin/checklists/{l.doc.slug}">Edit this checklist</a>{/if}
+								</p>
+							{/if}
+						</div>
+					{/if}
 				</Card>
+			{:else}
+				<Card pad="lg" label="No checklist">
+					<EmptyState title="No checklist for this job yet" icon="list">
+						The coordinators haven't added steps for it yet. Ask them if you're not sure what to do.
+					</EmptyState>
+				</Card>
+			{/each}
 
-				{#if c.others.length}
-					<Card title="Other Sundays" figure={c.others.length} pad="flush">
-						<ul class="ui-list">
-							{#each c.others as o (o.id)}
+			{#if allDone}
+				<div transition:rise={{ duration: 140 }}>
+					<Card tone="sky" label="Ready">
+						<p class="ready" role="status">
+							<Icon name="check" size={28} stroke={2.8} />
+							<span>
+								<strong>You're ready for Sunday.</strong>
+								Thanks, {data.rota}.{arrive ? ` See you at ${arrive}.` : ''}
+							</span>
+						</p>
+					</Card>
+				</div>
+			{/if}
+
+			{#if brush.length}
+				<Card title="Brush up before Sunday" figure="free" pad="flush">
+					<ul class="ui-list">
+						{#each brush as b (b.role)}
+							{#each b.links as link (link.href)}
 								<ListRow
-									title={longDate(o.date)}
-									href="/my/checklist?id={encodeURIComponent(o.id)}"
+									title={link.title}
+									meta="{link.minutes} min, {link.kind === 'video'
+										? 'free video'
+										: 'free Churchfront account'}"
+									href={link.href}
 								/>
 							{/each}
-						</ul>
-					</Card>
-				{/if}
-
-				<Card title="Something's wrong?" tone="warn" pad="md">
-					<p class="quiet">
-						The guides have a fix for most things you can see or hear going wrong.
-					</p>
-					<div class="wrong-acts">
-						<Button href="/wiki/troubleshooting" icon="wrench">Find the fix</Button>
-					</div>
+						{/each}
+					</ul>
 				</Card>
+			{/if}
 
-				<Button
-					variant="quiet"
-					href={data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL}
-					iconEnd="arrow-right"
-				>
-					Report a problem from Sunday
+			<Card title="Need something?" pad="flush">
+				<ul class="ui-list">
+					<ListRow
+						title="Something's wrong? Find the fix"
+						meta="The guides cover most things you can see or hear going wrong"
+						href="/wiki/troubleshooting"
+					/>
+					<ListRow
+						title="Report a problem from Sunday"
+						href={data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL}
+					/>
+					{#each c.others as o (o.id)}
+						<ListRow
+							title="Checklist for {longDate(o.date)}"
+							href="/my/checklist?id={encodeURIComponent(o.id)}"
+						/>
+					{/each}
+				</ul>
+			</Card>
+
+			<div>
+				<Button variant="quiet" onclick={clearAll} disabled={!done}>
+					Start again: clear all ticks
 				</Button>
 			</div>
 		</div>
@@ -365,121 +311,37 @@
 </div>
 
 <style>
-	/* A Notion-style callout: a tinted box with an icon for the one thing to remember. */
-	.callout {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--s-3);
-		margin: var(--s-2) 0 0;
-		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-md);
-		background: var(--sf2);
-		color: var(--ink);
-		font-weight: 600;
-	}
-	.callout :global(svg) {
-		flex-shrink: 0;
-		margin-top: 3px;
-		color: var(--ink2);
-	}
-	.guide-link {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		min-height: var(--btn-h);
-		margin-top: var(--s-1);
-		padding: var(--s-2) var(--s-4);
-		border-radius: var(--r-md);
-		box-shadow: inset 0 0 0 1px var(--ln2);
-		color: var(--acc);
-		font-weight: 700;
-		text-decoration: none;
-		line-height: 1.3;
-	}
-	.guide-link > span {
-		flex: 1;
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-	}
-	.gl-word {
-		font-size: var(--t-sm);
-		font-weight: 600;
-		color: var(--ink2);
-	}
-	@media (hover: hover) {
-		.guide-link:hover {
-			background: var(--sf2);
-		}
-	}
-	.guide-link:focus-visible {
-		outline: 3px solid var(--sky);
-		outline-offset: 2px;
-	}
-	.wrong-acts {
-		display: flex;
-		margin-top: var(--s-3);
-	}
-	/* Nothing to say yet: no empty line between the meter and the first list. */
-	.save.s-idle {
-		display: none;
-	}
-	.progress-strip {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-2);
+	.pin {
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		display: grid;
+		gap: var(--s-1);
+		padding: var(--s-3) 0;
+		background: var(--bg);
 	}
 	.save {
-		min-height: 1.6em;
+		margin: 0;
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
+		min-height: 1.5em;
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
+	.meta {
+		margin: 0;
 		color: var(--ink2);
-		font-weight: 600;
 	}
-	.s-saved {
-		color: var(--ok);
-	}
-	.s-queued {
-		color: var(--warn);
-	}
-	.list-head {
-		padding: var(--s-5) var(--s-5) var(--s-3);
-		display: flex;
-		flex-direction: column;
+	.intro {
+		display: grid;
 		gap: var(--s-2);
+		padding: var(--s-4) var(--s-5);
 		border-bottom: 1px solid var(--ln);
 	}
-	.list-title {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-3);
-		flex-wrap: wrap;
-	}
-	.h2 {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: var(--s-3);
-		font-size: var(--t-md);
-		font-weight: 700;
-	}
-	.svc {
-		color: var(--ink2);
-		font-weight: 600;
-	}
-	.count {
-		font-weight: 600;
-		color: var(--ink2);
-		font-variant-numeric: tabular-nums;
-		transition: color var(--dur-2) var(--ease-out);
-	}
-	.count.all {
-		color: var(--ok);
-	}
-	.quiet {
-		color: var(--ink2);
+	.intro.after {
+		border-top: 1px solid var(--ln);
+		border-bottom: 0;
 	}
 	.steps {
 		list-style: none;
@@ -491,7 +353,7 @@
 	}
 	.step {
 		width: 100%;
-		min-height: 68px;
+		min-height: 72px;
 		display: flex;
 		align-items: center;
 		gap: var(--s-4);
@@ -500,20 +362,16 @@
 		background: none;
 		color: var(--ink);
 		font: inherit;
-		font-size: var(--t-base);
+		font-size: var(--t-md);
 		line-height: 1.4;
 		text-align: left;
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
 		transition: background-color var(--dur-1) var(--press);
 	}
-	.step:active {
+	.step:active,
+	.step:hover {
 		background: var(--sf2);
-	}
-	@media (hover: hover) {
-		.step:hover {
-			background: var(--sf2);
-		}
 	}
 	.step:focus-visible {
 		outline: 3px solid var(--acc);
@@ -521,8 +379,8 @@
 	}
 	.box {
 		flex-shrink: 0;
-		width: 36px;
-		height: 36px;
+		width: 40px;
+		height: 40px;
 		border-radius: var(--r-sm);
 		display: flex;
 		align-items: center;
@@ -531,8 +389,8 @@
 		background: var(--sf);
 		color: var(--sf);
 		transition:
-			background-color var(--dur-2) var(--ease-out),
-			box-shadow var(--dur-2) var(--ease-out),
+			background-color var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1) var(--ease-out),
 			transform var(--dur-1) var(--press);
 	}
 	.step:active .box {
@@ -544,46 +402,10 @@
 	}
 	.pop {
 		display: flex;
-		animation: pop var(--dur-3) var(--ease-spring) both;
-	}
-	/* Numbered labels (booth piece E): the step's number on a small label in the job's colour,
-	   like the name strip above a fader. It stays the same when the step is ticked, so the
-	   number keeps its place. */
-	.nlab {
-		flex-shrink: 0;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		min-width: 2.25rem;
-		height: 2.25rem;
-		padding: 0 var(--s-2);
-		border-radius: 6px;
-		background: var(--js);
-		color: #fff;
-		font-weight: 700;
-		font-size: var(--t-base);
-		font-variant-numeric: tabular-nums;
-		transition: opacity var(--dur-2) var(--ease-out);
-	}
-	.tone-sound {
-		--js: var(--soundsolid);
-	}
-	.tone-pp {
-		--js: var(--ppsolid);
-	}
-	.tone-stream {
-		--js: var(--streamsolid);
-	}
-	.tone-cam {
-		--js: var(--camsolid);
-	}
-	@media (prefers-color-scheme: dark) {
-		.nlab {
-			color: var(--kink);
-		}
+		animation: pop var(--dur-1) var(--ease-spring) both;
 	}
 	.txt {
-		transition: color var(--dur-2) var(--ease-out);
+		transition: color var(--dur-1) var(--ease-out);
 	}
 	.struck {
 		color: var(--ink2);
@@ -591,104 +413,14 @@
 		text-decoration-thickness: 2px;
 		text-decoration-color: var(--ink3);
 	}
-	.step-more {
-		padding: 0 var(--s-5) var(--s-4) calc(var(--s-5) + 88px);
-		font-size: var(--t-base);
-	}
-	.extra {
-		margin-top: var(--s-4);
-	}
-	.extra.after {
-		margin: 0;
-		padding: var(--s-4) var(--s-5);
-		border-top: 1px solid var(--ln);
-	}
-	.edited {
-		margin: 0;
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	.edited a {
-		display: inline-flex;
-		align-items: center;
-		min-height: var(--tap);
-		margin-left: var(--s-2);
-		color: var(--acc);
-		font-weight: 600;
-	}
-	@media (max-width: 639px) {
-		.step-more {
-			padding-left: var(--s-5);
-		}
-	}
-	.list-foot {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-2) var(--s-4);
-		padding: var(--s-2) var(--s-3);
-		border-top: 1px solid var(--ln);
-	}
-	.list-foot .edited {
-		padding: 0 var(--s-2);
+	.more {
+		padding: 0 var(--s-5) var(--s-4) calc(var(--s-5) + 56px);
 	}
 	.ready {
 		display: flex;
 		align-items: center;
-		gap: var(--s-4);
-		padding: var(--s-5);
-		border-radius: var(--r-lg);
-		background: var(--okbg);
-		box-shadow: inset 0 0 0 1px var(--ln);
-	}
-	.ready > span:last-child {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-	}
-	.ready-h {
-		font-family: var(--serif);
-		font-size: var(--t-lg);
-		font-weight: 600;
-	}
-	.big-tick {
-		position: relative;
-		flex-shrink: 0;
-		width: 64px;
-		height: 64px;
-		border-radius: var(--r-pill);
-		background: var(--ok);
-		color: var(--sf);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		animation: pop var(--dur-3) var(--ease-spring) both;
-	}
-	.ring {
-		position: absolute;
-		inset: 0;
-		border-radius: inherit;
-		box-shadow: 0 0 0 3px var(--ok);
-		animation: ring var(--dur-3) var(--ease-out) 120ms both;
-	}
-	.card-lede {
-		padding: var(--s-4) var(--s-5) var(--s-2);
-	}
-	.side-stack {
-		display: flex;
-		flex-direction: column;
 		gap: var(--s-3);
-	}
-	.lead-ic {
-		width: 44px;
-		height: 44px;
-		border-radius: var(--r-md);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: var(--skybg);
-		color: var(--sky);
+		margin: 0;
 	}
 	@keyframes pop {
 		from {
@@ -700,24 +432,9 @@
 			opacity: 1;
 		}
 	}
-	@keyframes ring {
-		from {
-			transform: scale(1);
-			opacity: 0.7;
-		}
-		to {
-			transform: scale(1.6);
-			opacity: 0;
-		}
-	}
 	@media (prefers-reduced-motion: reduce) {
-		.pop,
-		.big-tick,
-		.ring {
+		.pop {
 			animation: none;
-		}
-		.ring {
-			display: none;
 		}
 		.step:active .box {
 			transform: none;

@@ -4,6 +4,7 @@
 	// changed cell, Esc puts it back. States: needed, changed, saving, saved, refused.
 	import { enhance } from '$app/forms';
 	import { rise } from '#lib/motion.js';
+	import { Button } from '#lib/components/ui/index.js';
 	import type { CellEdits } from '#lib/admin-cells.svelte.js';
 
 	let {
@@ -119,12 +120,12 @@
 	</span>
 	{#if changed || problem}
 		<span class="acts" in:rise={{ y: 4, duration: 160 }}>
-			<button class="adm-btn main" disabled={pending}>
+			<Button type="submit" disabled={pending}>
 				{pending ? 'Saving' : problem ? 'Save mine again' : 'Save'}
-			</button>
-			<button type="button" class="adm-btn" onclick={() => edits.useTheirs(key)}>
+			</Button>
+			<Button type="button" variant="secondary" onclick={() => edits.useTheirs(key)}>
 				{problem ? 'Use theirs' : 'Undo'}
-			</button>
+			</Button>
 		</span>
 		<span class="visually-hidden" id={hintId}>Press Enter to save, Escape to undo.</span>
 	{:else if saved}
