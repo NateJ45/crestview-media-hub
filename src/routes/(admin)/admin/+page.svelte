@@ -21,6 +21,7 @@
 		StatusMark
 	} from '#lib/components/ui/index.js';
 	import AdminHeader from './AdminHeader.svelte';
+	import GapAsk from './GapAsk.svelte';
 	import { dateParts, fmtAgo, fmtDay } from './format.js';
 	import type { PageProps } from './$types';
 
@@ -194,8 +195,9 @@
 		>
 			<p class="lede">
 				Names are people trained on that job, free that Sunday and happy with that service, the
-				standby first. People still learning come after, marked "with someone beside". Ask them,
-				then pick their name in the Schedule.
+				standby first. People still learning come after, marked "with someone beside". Tap "Ask" and
+				they see it on their My Sundays with Yes and No (nobody is emailed). A yes puts them on the
+				rota. No answer in 48 hours comes back here.
 			</p>
 			<ol class="weeks" aria-labelledby="gaps">
 				{#each data.weeks as w, i (w.date)}
@@ -228,25 +230,12 @@
 												{info.service}
 											</Badge>
 										</span>
-										{#if s.candidates.length === 0}
+										{#if s.candidates.length === 0 && !s.request && !s.decline?.suggested}
 											<span class="none">
 												Nobody free and trained. Ask around, or train someone.
 											</span>
 										{:else}
-											<span class="who">
-												<span class="could">Could fill</span>
-												{#each s.candidates as c (c.name)}
-													<span class="cand" class:first={c.standby}>
-														{c.name}{#if c.standby}<span class="tag">
-																standby
-															</span>{:else if c.backup}<span class="tag">
-																backup
-															</span>{/if}{#if c.beside}<span class="tag">
-																with someone beside
-															</span>{/if}
-													</span>
-												{/each}
-											</span>
+											<GapAsk {s} canEdit={data.canEdit} {now} />
 										{/if}
 									</li>
 								{/each}
@@ -653,38 +642,6 @@
 		display: inline-flex;
 		flex-wrap: wrap;
 		gap: var(--s-1);
-	}
-	.who {
-		display: inline-flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2);
-	}
-	.could {
-		color: var(--ink3);
-		font-size: var(--t-sm);
-	}
-	.cand {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-1);
-		min-height: 32px;
-		padding: 0 var(--s-3);
-		border-radius: var(--r-sm);
-		background: var(--sf2);
-		font-size: var(--t-sm);
-		font-weight: 600;
-		color: var(--ink);
-	}
-	.soonest .cand {
-		background: var(--sf);
-	}
-	.cand.first {
-		background: var(--skybg);
-	}
-	.tag {
-		color: var(--ink3);
-		font-weight: 500;
 	}
 	.none {
 		color: var(--warn);

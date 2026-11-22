@@ -1,8 +1,10 @@
 // "I can't make it" for one row (?id=). My Sundays opens the same form as a sheet or dialog;
-// this page is where it posts, and what shows without scripts.
+// this page is where it posts, and what shows without scripts. Before sending, the form lists
+// who could cover each job; the volunteer may say one of them has already agreed.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { getMeta, getService, listChecklists, todayIso } from '#lib/server/db.js';
+import { cleanSuggestions, coverForPerson } from '#lib/server/requests.js';
 import { cantMakeIt } from '#lib/server/team-actions.js';
 import { teamDeps } from '#lib/server/team-env.js';
 import { toCard } from '#lib/server/team-sundays.js';
@@ -11,19 +13,21 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
 	const id = url.searchParams.get('id') ?? '';
-	const [row, meta, lists] = await Promise.all([
+	const today = todayIso();
+	const [row, meta, lists, cover] = await Promise.all([
 		getService(env.DB, id),
 		getMeta(env.DB),
-		listChecklists(env.DB)
+		listChecklists(env.DB),
+		coverForPerson(env.DB, locals.rota!, today)
 	]);
-	const today = todayIso();
 	return {
 		id,
 		card:
 			row && row.date >= today
 				? toCard(row, locals.rota!, meta?.setup ?? null, lists, today)
 				: null,
-		coordinators: meta?.setup?.coordinators ?? ''
+		coordinators: meta?.setup?.coordinators ?? '',
+		cover: cover[id] ?? {}
 	};
 };
 
@@ -32,8 +36,12 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const id = String(f.get('id') ?? '');
 		const note = String(f.get('note') ?? '');
-		const r = await cantMakeIt(teamDeps(), locals.rota!, id, note, todayIso());
+		const today = todayIso();
+		// Only a name from the cover list is kept; anything else is dropped.
+		const cover = (await coverForPerson(env.DB, locals.rota!, today))[id] ?? {};
+		const suggested = cleanSuggestions(f, cover);
+		const r = await cantMakeIt(teamDeps(), locals.rota!, id, note, today, suggested);
 		if (!r.ok) return fail(409, { id, note, message: r.message, current: r.current ?? null });
-		return { id, sent: true };
+		return { id, sent: true, suggested: Object.values(suggested).length > 0 };
 	}
 };

@@ -6,6 +6,9 @@
 	import { invalidate } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Badge, Button, Field } from '#lib/components/ui/index.js';
+	import type { SlotKey } from '#lib/rota-types.js';
+	import type { CoverName } from '#lib/server/requests.js';
+	import ChoiceChip from './ChoiceChip.svelte';
 	import { rise } from '#lib/motion.js';
 	import { longDate, withAmPm } from '#lib/team.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
@@ -13,14 +16,23 @@
 	let {
 		card,
 		coordinators,
+		cover = {},
 		result = null,
 		onclose,
 		onsent
 	}: {
 		card: SundayCard;
 		coordinators: string;
+		/** Who could cover each of these jobs (names only), from the overview's rules. */
+		cover?: Partial<Record<SlotKey, CoverName[]>>;
 		/** The action's answer when the page was posted without scripts. */
-		result?: { sent?: boolean; message?: string; current?: string | null; note?: string } | null;
+		result?: {
+			sent?: boolean;
+			suggested?: boolean;
+			message?: string;
+			current?: string | null;
+			note?: string;
+		} | null;
 		/** Close the sheet; on the page this is a link back instead. */
 		onclose?: () => void;
 		/** Told once the coordinators have it, so the Sheet can change its title. */
@@ -28,6 +40,10 @@
 	} = $props();
 
 	let note = $state('');
+	/** Per job: a name the volunteer says has already agreed, or '' for "not yet". */
+	let agreed = $state<Record<string, string>>({});
+	const coverJobs = $derived(card.jobs.filter((j) => (cover[j.slot] ?? []).length > 0));
+	const noCover = $derived(card.jobs.filter((j) => !(cover[j.slot] ?? []).length));
 	let busy = $state(false);
 	let sent = $state(false);
 	let problem = $state('');
@@ -58,8 +74,9 @@
 		{#if !onclose}<h2 class="lead">Thanks for telling us</h2>{/if}
 		<p class="p">
 			{who}
-			{has} it, with a list of who could cover. Your job that day now shows as needed, and the rota will
-			show who takes it.
+			{has} it, with who could cover{#if Object.values(agreed).some(Boolean) || result?.suggested}
+				and who said yes{/if}. Your job that day now shows as needed, and the rota will show who
+			takes it.
 		</p>
 		{#if onclose}
 			<Button variant="secondary" full onclick={onclose}>Back to My Sundays</Button>
@@ -119,6 +136,52 @@
 				<p>{problem}</p>
 				{#if current}<p class="now">{current}</p>{/if}
 			</div>
+		{/if}
+
+		{#if card.jobs.length}
+			<section class="cover" aria-labelledby="cover-h-{card.id}">
+				<h3 class="cover-h" id="cover-h-{card.id}">Who could cover</h3>
+				{#each coverJobs as j (j.slot)}
+					{@const names = cover[j.slot] ?? []}
+					<fieldset class="pick">
+						<legend>
+							{#if card.jobs.length > 1}<Badge tone={j.tone}>{j.role}</Badge>{/if}
+							Has one of them already said yes?
+						</legend>
+						<p class="hint-p">
+							Free that day and trained for {j.role}. You don't have to ask anyone: the coordinators
+							will.
+						</p>
+						<div class="chips">
+							<ChoiceChip
+								type="radio"
+								name="suggest_{j.slot}"
+								value=""
+								label="No one yet"
+								checked={!agreed[j.slot]}
+								onchange={() => (agreed[j.slot] = '')}
+							/>
+							{#each names as c (c.name)}
+								<ChoiceChip
+									type="radio"
+									name="suggest_{j.slot}"
+									value={c.name}
+									label="{c.name} said yes"
+									hint={c.beside ? 'Still learning: with someone beside' : undefined}
+									checked={agreed[j.slot] === c.name}
+									onchange={() => (agreed[j.slot] = c.name)}
+								/>
+							{/each}
+						</div>
+					</fieldset>
+				{/each}
+				{#each noCover as j (j.slot)}
+					<p class="hint-p">
+						{#if card.jobs.length > 1}<Badge tone={j.tone}>{j.role}</Badge>{/if}
+						Nobody else is free and trained for {j.role} that day. The coordinators will find someone.
+					</p>
+				{/each}
+			</section>
 		{/if}
 
 		<input type="hidden" name="id" value={card.id} />
@@ -189,6 +252,41 @@
 	textarea {
 		resize: vertical;
 		min-height: 110px;
+	}
+	.cover {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+	}
+	.cover-h {
+		font-size: var(--t-md);
+		font-weight: 700;
+	}
+	.pick {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+	}
+	.pick legend {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+		padding: 0;
+		font-weight: 600;
+	}
+	.hint-p {
+		color: var(--ink2);
+		line-height: 1.5;
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
 	}
 	.now {
 		margin-top: 6px;

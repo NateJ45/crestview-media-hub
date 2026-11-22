@@ -28,6 +28,22 @@ instead of listing them, and the Checklists tab can then be left alone or hidden
 coordinators who change a checklist in the hub can copy the change into the tab by hand if they
 want the Friday email to match.
 
+**Asking someone to cover lives in the hub only** (2026-11-22, README "Finding cover"). A
+coordinator's "Ask Jordan" on `/admin` shows on Jordan's My Sundays with Yes and No; nobody is
+emailed or texted, so it only reaches people who open the hub. When the short emails go on
+(step 3), the Wednesday email would carry it like this, built dormant first and tried on the
+maintainer only:
+
+- `POST /api/links` gains a kind `cover` (a signed, expiring, one-action token for one
+  `slot_requests` row), and `/go/cover/<token>` shows the ask with "Yes, I can" and "No, not
+  this time". Like `cant`, nothing acts on a GET; the buttons POST and call the same
+  `answerRequest`, so the `expected ''` refusal and the 48-hour expiry hold.
+- The hub's link builder returns open asks with each person's links, and the Wednesday email
+  adds one line above the rota: "Josh asked if you can do Sound, Traditional on Sunday,
+  December 6", with the Yes button as the email's one primary button that week.
+- Nothing new in the Sheet writes: a yes still goes through `setSlot`.
+- No text messages: the hub has no texting service, and none is planned.
+
 ## The switches
 
 | Switch                                                            | Kind                                  | Today     | When on                                                                                                   |

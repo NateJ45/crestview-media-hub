@@ -64,6 +64,12 @@ type, calm space and clear hierarchy read as quality to everyone.
 | [Details: Microsoft AI team page](https://www.details.so/inspo/microsoft-uuzy2t)                                                                 | Warm editorial story cards: portrait photo, serif headline with the person's name, small tags, and a single "join us" prompt to finish.                                                                                                                                                                                 |
 | [Pixlpin: dashboard screens](https://pixlpin.com/screens/dashboard)                                                                              | Airbnb Insights (large title, tabs, resource cards with a photo) for phone layouts; Shopify admin (setup card, light sidebar) for density.                                                                                                                                                                              |
 
+Finding cover (2026-11-22), patterns only:
+
+- "Can you cover?" (`(team)/my/CoverAsks.svelte`): one sky card at the top of My Sundays, one line saying who asked, the job badges and the date, then "Yes, I can" (primary, 52px) and "No, not this time" (secondary), full width on phones. After an answer the row stays with a plain sentence instead of the buttons. From the booking panel on Understory (Details: one panel, one strong button, one outlined secondary) and Planning Center's accept or decline request, built our way.
+- The can't-make-it form lists who could cover as `ChoiceChip` radios ("No one yet" first, then "Jordan said yes"), so saying who agreed is one tap and never required.
+- Gaps on `/admin` (`(admin)/admin/GapAsk.svelte`): the people who could fill a gap are 44px "Ask Jordan" buttons (Asana's assignee rows: name plus why: standby, backup, with someone beside, said no); an open ask replaces them with "Asked Jordan 2 hours ago" and "Take back the ask". A name the volunteer said agreed gets "Put Jordan in" as the one filled button.
+
 Guides (the team wiki, 2026-11-21), patterns only:
 
 - Notion web (Mobbin): a left tree beside one reading column. Notion iOS: search rows with a small "in <section>" line under the title.

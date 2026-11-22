@@ -1,7 +1,8 @@
 // Writes from the team area. Each one goes to the Sheet through callAction (the Sheet is the
 // master); D1 only changes when the Sheet's "changed" ping brings the new copy back.
 // Every function answers with a plain result the page can show, never throws.
-import type { ActionResult, Choices, Person, Prefs } from '#lib/rota-types.js';
+import type { ActionResult, Choices, Person, Prefs, SlotKey } from '#lib/rota-types.js';
+import { recordDeclines } from './declines.js';
 import { jobWords, jobsOf, longDate } from '#lib/team.js';
 import { callAction, type SheetEnv } from './sheet.js';
 import { audit, getMeta, getService, listPeople } from './db.js';
@@ -66,7 +67,9 @@ export async function cantMakeIt(
 	rota: string,
 	id: string,
 	note: string,
-	today: string
+	today: string,
+	/** Per freed job, a rota name the volunteer says has agreed to cover (already checked). */
+	suggested: Partial<Record<SlotKey, string>> = {}
 ): Promise<Outcome> {
 	const s = await getService(d.db, id);
 	if (!s) return { ok: false, message: 'That Sunday is no longer on the rota.' };
@@ -98,6 +101,14 @@ export async function cantMakeIt(
 			: undefined;
 		return { ok: false, message: refusalWords(r), current };
 	}
+	// Only after the Sheet took it: the coordinators' gaps card shows who gave it up.
+	await recordDeclines(
+		d.db,
+		rota,
+		id,
+		jobs.map((j) => j.slot),
+		suggested
+	);
 	await afterOk(d);
 	return { ok: true, message: 'Thanks for telling us.' };
 }

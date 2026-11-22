@@ -104,6 +104,11 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Tests use `src/lib/server/d1-sqlite.testutil.ts` (node:sqlite running the
   real migrations), not a Workers test pool.
 
+## Finding cover (built 2026-11-22)
+
+- "I can't make it" lists who could cover first; coordinators "Ask <name>" on `/admin`; the person answers on `/my` (`src/lib/server/requests.ts`, `declines` and `slot_requests`, README "Finding cover"). In-app only: no email or text (SWITCH.md says how the Wednesday email would carry it later).
+- A yes fills the slot ONLY through `setSlot` with `expected ''` and `by` = the coordinator who asked; keep the claim (`answering`), the one-open-ask unique index and the 48-hour expiry, and their tests. Never test with a real "I can't make it" (it emails the coordinators).
+
 ## "I'll be there" (built 2026-11-21)
 
 - A volunteer confirms a Sunday they have a job on (`/my`, "Your next Sunday") and can take it back ("Change my mind"). D1 only (`confirmations`, `src/lib/server/confirmations.ts`): nothing goes to the Sheet and no email is sent; coordinators see it on `/admin` and `/admin/schedule`.
