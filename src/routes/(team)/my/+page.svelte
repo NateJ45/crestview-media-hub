@@ -19,7 +19,8 @@
 	} from '#lib/components/ui/index.js';
 	import { inWords, serviceStatus } from '#lib/service-status.js';
 	import { rise, vtName } from '#lib/motion.js';
-	import { arriveBy, servingToday } from '#lib/team-morning.js';
+	import { TROUBLESHOOTING_HREF, arriveBy, fixesFor, servingToday } from '#lib/team-morning.js';
+	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { PROBLEM_FORM_URL, longDate, shortDate, withAmPm } from '#lib/team.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 	import CantMakeItSheet from './CantMakeItSheet.svelte';
@@ -231,9 +232,9 @@
 				</div>
 			</Card>
 
-			{#if ready && ready.checklistSteps > 0}
-				<Card pad="flush" label="Your checklist">
-					<ul class="ui-list">
+			<Card pad="flush" label="For this Sunday">
+				<ul class="ui-list">
+					{#if ready && ready.checklistSteps > 0}
 						<ListRow
 							title="Your checklist for Sunday"
 							meta={ready.checklistDone === ready.checklistSteps
@@ -241,9 +242,19 @@
 								: `${ready.checklistDone} of ${ready.checklistSteps} steps ticked`}
 							href={checklistHref}
 						/>
-					</ul>
-				</Card>
-			{/if}
+					{/if}
+					<ListRow
+						title="Who's on with me"
+						meta="The whole team for this Sunday"
+						href="/my/this-sunday"
+					/>
+					<ListRow
+						title="The order of the service"
+						meta="What your job does at each point"
+						href="/my/this-sunday/order"
+					/>
+				</ul>
+			</Card>
 		{:else}
 			<Card label="Your next Sunday">
 				<EmptyState title="No Sundays for you just yet" icon="calendar">
@@ -252,6 +263,27 @@
 						<Button variant="secondary" href="/my/this-sunday">See who's on this Sunday</Button>
 					{/snippet}
 				</EmptyState>
+			</Card>
+		{/if}
+
+		{#if morning && next}
+			<!-- Service day: the fastest way to a fix for your jobs, quiet and under the ticket. -->
+			<Card title="Something's wrong?" pad="flush">
+				<ul class="ui-list">
+					{#each fixesFor([...new Set(next.jobs.map((j) => j.tone))]) as f (f.href)}
+						<ListRow title={f.title} href={f.href} />
+					{/each}
+					<ListRow
+						title="Every troubleshooting guide"
+						meta="Sound, slides, stream, cameras"
+						href={TROUBLESHOOTING_HREF}
+					/>
+				</ul>
+				<p class="hint">
+					<Button variant="quiet" icon="search" onclick={() => openSearch()}>
+						Search the guides
+					</Button>
+				</p>
 			</Card>
 		{/if}
 
@@ -291,11 +323,13 @@
 
 		<Card title="Need something?" pad="flush">
 			<ul class="ui-list">
-				<ListRow
-					title="Something not working?"
-					meta="The guides have the fix, step by step"
-					href="/wiki"
-				/>
+				{#if !morning}
+					<ListRow
+						title="Something not working?"
+						meta="Browse the guides, or press Ctrl K to search"
+						href="/wiki"
+					/>
+				{/if}
 				<ListRow
 					title="Report a problem from Sunday"
 					meta={data.formsInApp ? 'A short form' : 'A short form, opens in a new tab'}

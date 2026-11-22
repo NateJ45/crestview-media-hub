@@ -74,6 +74,22 @@
 
 	onMount(() => count('order.view'));
 
+	function jump(e: MouseEvent, n: number) {
+		const el = document.getElementById(`item-${n}`);
+		if (!el) return;
+		e.preventDefault();
+		history.replaceState(history.state, '', `#item-${n}`);
+		el.scrollIntoView({
+			behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+			block: 'center'
+		});
+		el.focus({ preventScroll: true });
+		el.classList.remove('landed');
+		void el.offsetWidth;
+		el.classList.add('landed');
+		count('order.jump');
+	}
+
 	function pickService(v: string) {
 		const s = v as ServiceName;
 		if (s === service) return;
@@ -135,6 +151,19 @@
 			</p>
 		{/if}
 
+		<Card title="Running order" figure="{items.length} items, tap to jump" pad="flush">
+			<ol class="jump">
+				{#each items as i (i.n)}
+					<li>
+						<a href="#item-{i.n}" class="tap" onclick={(e) => jump(e, i.n)}>
+							<span class="num" aria-hidden="true">{i.n}</span>
+							<span>{i.title}</span>
+						</a>
+					</li>
+				{/each}
+			</ol>
+		</Card>
+
 		{#key service}
 			<div class="stack" in:rise={{ duration: 140 }}>
 				{#each order.sections as sec (sec.title)}
@@ -142,7 +171,7 @@
 						<ol class="ui-list sheet">
 							{#each items.filter((i) => i.section === sec.title) as i (i.n)}
 								{@const cue = i.cues[job]}
-								<li class="item" id="item-{i.n}">
+								<li class="item" id="item-{i.n}" tabindex="-1">
 									<span class="num" aria-hidden="true">{i.n}</span>
 									<div class="body">
 										<p class="what">
@@ -230,6 +259,47 @@
 </div>
 
 <style>
+	.jump {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		max-height: 16rem;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+	.jump a {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: var(--tap);
+		padding: var(--s-2) var(--s-5);
+		color: var(--ink);
+		text-decoration: none;
+	}
+	.jump a:hover,
+	.jump a:active {
+		background: var(--sf2);
+	}
+	.jump li + li {
+		border-top: 1px solid var(--ln);
+	}
+	.item:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
+	}
+	:global(.item.landed) {
+		animation: landed var(--dur-3) var(--ease-out);
+	}
+	@keyframes landed {
+		from {
+			background: var(--skybg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		:global(.item.landed) {
+			animation: none;
+		}
+	}
 	.note,
 	.meta {
 		margin: 0;
