@@ -1,6 +1,7 @@
 // Strict check of a stored page before it is shown: every block a known type, every field
 // the right kind (registry.ts), no unknown fields, ids unique. A page that fails is never
 // rendered; the loader falls back to the code default.
+import { inlineHrefs, safeHref } from './inline';
 import { isMediaRef } from './photos';
 import { BLOCKS, type Field } from './registry';
 import type { BlockType, PageMeta } from './types';
@@ -15,6 +16,8 @@ const isLink = (x: unknown) =>
 	isStr(x.label) &&
 	isStr(x.href) &&
 	Object.keys(x).every((k) => k === 'label' || k === 'href');
+const UNSAFE = 'should link to /..., #..., https://, http:// or mailto:';
+const unsafe = (x: unknown) => isLink(x) && !safeHref((x as { href: string }).href);
 
 function checkFields(
 	obj: Record<string, unknown>,
@@ -32,6 +35,10 @@ function checkFields(
 			case 'longtext':
 			case 'inline':
 				if (!isStr(v)) problems.push(`${where}: should be words`);
+				else if (f.address && !safeHref(v)) problems.push(`${where}: ${UNSAFE}`);
+				else if (f.kind === 'inline')
+					for (const href of inlineHrefs(v))
+						if (!safeHref(href)) problems.push(`${where}: "${href}" ${UNSAFE}`);
 				break;
 			case 'lines':
 				if (!Array.isArray(v) || !v.every(isStr))
@@ -43,10 +50,12 @@ function checkFields(
 			case 'link':
 				if (!(isLink(v) || (f.optional && v === null)))
 					problems.push(`${where}: should be a link (label and address)`);
+				else if (unsafe(v)) problems.push(`${where}: ${UNSAFE}`);
 				break;
 			case 'links':
 				if (!Array.isArray(v) || !v.every(isLink))
 					problems.push(`${where}: should be a list of links`);
+				else if (v.some(unsafe)) problems.push(`${where}: ${UNSAFE}`);
 				break;
 			case 'photo':
 				if (!(v === null || isMediaRef(v)))

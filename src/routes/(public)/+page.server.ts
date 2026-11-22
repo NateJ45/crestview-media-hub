@@ -7,6 +7,9 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends }) => {
 	depends('rota:data');
-	const [page, roles] = await Promise.all([loadPage('home'), loadOpenRoles(env.DB, todayIso())]);
+	const [page, roles] = await Promise.all([
+		loadPage(env.DB, 'home'),
+		loadOpenRoles(env.DB, todayIso())
+	]);
 	return { ...page, roles };
 };
