@@ -3,7 +3,9 @@
 // so each change carries the time it was made and only a newer change wins.
 import type { Service } from '#lib/rota-types.js';
 import { jobsOf, type JobTone } from '#lib/team.js';
-import { getMeta, getService, listChecklists, stepKey, sundaysFor } from './db.js';
+import { STEP_ID_RE } from '#lib/checklists.js';
+import type { Block } from '#lib/editor/types.js';
+import { getMeta, getService, listChecklists, stepIdAt, stepKey, sundaysFor } from './db.js';
 import { toCard, type SundayCard } from './team-sundays.js';
 
 export interface TickOp {
@@ -27,6 +29,15 @@ export interface RoleChecklist {
 	minutes: number | null;
 	link: string;
 	steps: ChecklistStep[];
+	// From a hub checklist document only (absent for the Sheet's copy):
+	/** Under each step, by step key: why, a picture, an "If this goes wrong" box. */
+	more?: Record<string, Block[]>;
+	intro?: Block[];
+	after?: Block[];
+	/** The guide it belongs to (wiki slug). */
+	guide?: string;
+	/** Who published it last, and when; the slug to edit it. */
+	doc?: { slug: string; by: string; at: string };
 }
 
 export interface ChecklistData {
@@ -36,7 +47,8 @@ export interface ChecklistData {
 	others: { id: string; date: string }[];
 }
 
-const STEP_RE = /^(Traditional|Contemporary)\|(Stream|Sound|ProPresenter|Camera)\|\d{1,2}$/;
+const STEP_RE =
+	/^(Traditional|Contemporary)\|(Stream|Sound|ProPresenter|Camera)\|([a-z0-9]{1,12})$/;
 const MAX_OPS = 200;
 /** A phone clock a little fast is fine; a change "from the future" is clamped to now. */
 const FUTURE_SLACK_MS = 5 * 60_000;
@@ -56,7 +68,9 @@ export function cleanOp(raw: unknown, now = Date.now()): TickOp | null {
 	const o = raw as Record<string, unknown>;
 	if (typeof o.serviceId !== 'string' || !/^\d{4}-\d{2}-\d{2}(#\d{1,2})?$/.test(o.serviceId))
 		return null;
-	if (typeof o.step !== 'string' || !STEP_RE.test(o.step)) return null;
+	if (typeof o.step !== 'string') return null;
+	const m = STEP_RE.exec(o.step);
+	if (!m || !STEP_ID_RE.test(m[3])) return null;
 	if (typeof o.ticked !== 'boolean') return null;
 	const t = typeof o.at === 'string' ? Date.parse(o.at) : NaN;
 	if (!Number.isFinite(t)) return null;
@@ -81,12 +95,12 @@ export async function applyTicks(
 	for (const op of ops.slice(0, MAX_OPS)) {
 		if (!rows.has(op.serviceId)) rows.set(op.serviceId, await getService(db, op.serviceId));
 		const row = rows.get(op.serviceId);
-		const [service, role, index] = op.step.split('|');
+		const [service, role, id] = op.step.split('|');
 		const mine = row
 			? jobsOf(row, person).some((j) => j.service === service && j.role === role)
 			: false;
 		const list = lists.find((c) => c.service === service && c.role === role);
-		if (!mine || !list || Number(index) >= list.steps.length) {
+		if (!mine || !list || !list.steps.some((_, i) => stepIdAt(list, i) === id)) {
 			rejected++;
 			continue;
 		}
@@ -142,9 +156,24 @@ export async function loadChecklist(
 			minutes: c.minutes,
 			link: c.link,
 			steps: c.steps.map((text, i) => {
-				const key = stepKey(c.service, c.role, i);
+				const key = stepKey(c.service, c.role, stepIdAt(c, i));
 				return { key, text, done: ticked.has(key) };
-			})
+			}),
+			...(c.doc
+				? {
+						more: Object.fromEntries(
+							c.steps
+								.map(
+									(_, i) => [stepKey(c.service, c.role, stepIdAt(c, i)), c.more?.[i] ?? []] as const
+								)
+								.filter(([, b]) => b.length > 0)
+						),
+						intro: c.intro ?? [],
+						after: c.after ?? [],
+						guide: c.guide ?? '',
+						doc: c.doc
+					}
+				: {})
 		});
 	}
 	return {
