@@ -123,6 +123,21 @@
 	</PageHeader>
 
 	<div class="grid-main">
+		<Card pad="lg" label="My learning">
+			<h2 class="h2">My learning</h2>
+			<ul class="learn">
+				{#each data.learning as l (l.job)}
+					<li style:--job={`var(--${l.tone})`}>
+						<span class="ldot" aria-hidden="true"></span>
+						<strong>{l.label}</strong>
+						<span>
+							{l.level || 'Not started'}{#if l.total}, {l.done} of {l.total} steps{/if}
+						</span>
+					</li>
+				{/each}
+			</ul>
+			<Button href="/my/learn" variant="secondary" iconEnd="arrow-right">Open my learning</Button>
+		</Card>
 		<Card pad="lg" label="My wishes">
 			<h2 class="h2">My wishes</h2>
 			{#if !data.wishes}
@@ -509,5 +524,24 @@
 		.chk .box {
 			transition: none;
 		}
+	}
+	.learn {
+		list-style: none;
+		margin: 0 0 var(--s-4);
+		padding: 0;
+		display: grid;
+		gap: var(--s-2);
+	}
+	.learn li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.ldot {
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		background: var(--job);
 	}
 </style>

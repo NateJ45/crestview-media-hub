@@ -1,0 +1,102 @@
+// Learning paths: one ordered list of steps per job. Shared by the editor, the volunteer's
+// /my/learn and the coordinator's people profiles. Pure, so the rules are tested on their own.
+//
+// Two kinds of step: ones the volunteer ticks themself (read a guide, watch a video) and the
+// Sunday steps a coordinator signs off. Only a Sunday sign-off may move the Training tab, and
+// only up: shadowing or doing it with someone beside you makes it "Training", doing it alone
+// makes it "Trained". Nothing here ever writes "Not trained" or lowers a value.
+import type { TrainingJob } from './admin-info.js';
+
+export type StepKind = 'guide' | 'video' | 'shadow' | 'beside' | 'alone';
+export const STEP_KINDS: readonly StepKind[] = ['guide', 'video', 'shadow', 'beside', 'alone'];
+
+export interface PathStep {
+	/** Stays the same when the step is renamed or moved, so ticks keep pointing at it. */
+	id: string;
+	kind: StepKind;
+	title: string;
+	/** A guide slug for `guide`, an https address for `video`, '' for the Sunday steps. */
+	ref: string;
+}
+
+export const STEP_INFO: Record<
+	StepKind,
+	{ label: string; who: 'self' | 'coordinator'; hint: string }
+> = {
+	guide: { label: 'Read a guide', who: 'self', hint: 'You tick it when you have read it.' },
+	video: { label: 'Watch a video', who: 'self', hint: 'You tick it when you have watched it.' },
+	shadow: {
+		label: 'Shadow someone on a Sunday',
+		who: 'coordinator',
+		hint: 'A coordinator signs it off.'
+	},
+	beside: {
+		label: 'Do it with someone beside you',
+		who: 'coordinator',
+		hint: 'A coordinator signs it off.'
+	},
+	alone: { label: 'Do it on your own', who: 'coordinator', hint: 'A coordinator signs it off.' }
+};
+
+export const isStepKind = (v: unknown): v is StepKind =>
+	typeof v === 'string' && (STEP_KINDS as readonly string[]).includes(v);
+
+export const selfTicked = (kind: StepKind) => STEP_INFO[kind].who === 'self';
+
+/** The Training tab values a sign-off may write. A subset of what the matrix allows. */
+export type MatrixValue = 'Trained' | 'Training';
+
+/**
+ * What the Training tab should say after a coordinator signs off this step, or null to leave
+ * it alone (a self step, already at that level, or already Trained: never lowered).
+ */
+export function matrixAfterSignOff(current: string, kind: StepKind): MatrixValue | null {
+	if (selfTicked(kind)) return null;
+	const target: MatrixValue = kind === 'alone' ? 'Trained' : 'Training';
+	const now = current.trim();
+	if (now === 'Trained') return null;
+	if (now === target) return null;
+	return target;
+}
+
+export interface ProgressMark {
+	stepId: string;
+	sunday: string | null;
+	doneAt: string;
+	doneBy: string;
+}
+
+export interface PathProgress {
+	done: number;
+	total: number;
+	/** The first step not done yet, in path order. */
+	next: PathStep | null;
+}
+
+export function pathProgress(
+	steps: PathStep[],
+	marks: Pick<ProgressMark, 'stepId'>[]
+): PathProgress {
+	const ids = new Set(marks.map((m) => m.stepId));
+	const done = steps.filter((s) => ids.has(s.id)).length;
+	return { done, total: steps.length, next: steps.find((s) => !ids.has(s.id)) ?? null };
+}
+
+const JOB_WORD: Record<TrainingJob, string> = {
+	camera: 'camera',
+	sound: 'sound desk',
+	pro: 'ProPresenter',
+	stream: 'stream'
+};
+
+/** The path a job starts with before anyone edits it. Editors change it from there. */
+export function starterSteps(job: TrainingJob): PathStep[] {
+	const w = JOB_WORD[job];
+	return [
+		{ id: 'start-video', kind: 'video', title: `Watch the start-here video for ${w}`, ref: '' },
+		{ id: 'start-guide', kind: 'guide', title: `Read our ${w} guide`, ref: '' },
+		{ id: 'shadow', kind: 'shadow', title: `Shadow someone on the ${w}`, ref: '' },
+		{ id: 'beside', kind: 'beside', title: `Run the ${w} with someone beside you`, ref: '' },
+		{ id: 'alone', kind: 'alone', title: `Run the ${w} on your own`, ref: '' }
+	];
+}
