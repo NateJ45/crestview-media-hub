@@ -6,6 +6,7 @@
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { SLOT_INFO } from '#lib/admin-info.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import { joinFormUrl } from '#lib/content/involved.js';
 	import { reveal, vtName } from '#lib/motion.js';
 	import {
@@ -118,9 +119,13 @@
 		pad="flush"
 	>
 		{#if attention === 0}
-			<EmptyState title="Nothing needs you" icon="check">
-				Every job for the next eight weeks has a name, and nobody is waiting on an answer.
-			</EmptyState>
+			<p class="calm">
+				<Icon name="check" size={24} />
+				<strong>Nothing needs you</strong>
+				<span>
+					Every job for the next eight weeks has a name, and nobody is waiting on an answer.
+				</span>
+			</p>
 		{:else}
 			<ul class="ui-list" aria-labelledby="attn">
 				{#each cants as p (p.person + p.slot)}
@@ -426,6 +431,18 @@
 </div>
 
 <style>
+	.calm {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-3);
+		margin: 0;
+		padding: var(--s-4) var(--s-5);
+		color: var(--ink2);
+	}
+	.calm :global(svg) {
+		color: var(--ok);
+	}
 	.pad,
 	.quiet {
 		margin: 0;

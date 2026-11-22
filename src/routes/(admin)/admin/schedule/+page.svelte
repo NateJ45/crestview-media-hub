@@ -7,6 +7,8 @@
 	// is a card.
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { SLOT_KEYS, NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 	import { SLOT_INFO, cellKey, shown } from '#lib/admin-info.js';
 	import { CellEdits } from '#lib/admin-cells.svelte.js';
@@ -25,6 +27,7 @@
 	} from '#lib/components/ui/index.js';
 	import AdminHeader from '../AdminHeader.svelte';
 	import EditCell from '../EditCell.svelte';
+	import ScheduleBoard from './ScheduleBoard.svelte';
 	import { fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
 
@@ -34,7 +37,15 @@
 	let { data }: PageProps = $props();
 
 	const edits = new CellEdits();
-	let view = $state('all');
+	let filter = $state('all');
+	// Grid or board lives in the URL (?view=board), so the server draws the right one.
+	const layout = $derived(page.url.searchParams.get('view') === 'board' ? 'board' : 'grid');
+	function setLayout(v: string) {
+		const u = new URL(page.url.href);
+		if (v === 'board') u.searchParams.set('view', 'board');
+		else u.searchParams.delete('view');
+		goto(u.search || u.pathname, { replace: true, reset: false });
+	}
 	let selId = $state<string | null>(null);
 	let panelOpen = $state(false);
 
@@ -60,7 +71,7 @@
 
 	const gapsIn = (s: Svc) => SLOT_KEYS.filter((k) => s.slots[k] === '').length;
 	const withGaps = $derived(data.services.filter((s) => gapsIn(s) > 0));
-	const shownServices = $derived(view === 'gaps' ? withGaps : data.services);
+	const shownServices = $derived(filter === 'gaps' ? withGaps : data.services);
 	const sel = $derived(data.services.find((s) => s.id === selId) ?? null);
 	const selIdx = $derived(shownServices.findIndex((s) => s.id === selId));
 	// One anchor (and one shared-element name) per date, on its first service.
@@ -123,10 +134,20 @@
 				<Segmented
 					name="sched-view"
 					legend="Which Sundays to show"
-					bind:value={view}
+					bind:value={filter}
 					options={[
 						{ value: 'all', label: `All (${data.services.length})` },
 						{ value: 'gaps', label: `With gaps (${withGaps.length})` }
+					]}
+				/>
+				<Segmented
+					name="sched-layout"
+					legend="How to show the Schedule"
+					value={layout}
+					onchange={setLayout}
+					options={[
+						{ value: 'grid', label: 'Grid' },
+						{ value: 'board', label: 'Board' }
 					]}
 				/>
 			{/snippet}
@@ -141,6 +162,8 @@
 					Every job has a name. Show all Sundays to change one.
 				</EmptyState>
 			</Card>
+		{:else if layout === 'board'}
+			<ScheduleBoard services={shownServices} states={data.states} {edits} onopen={open} />
 		{:else}
 			<div class="adm-grid">
 				<table>
