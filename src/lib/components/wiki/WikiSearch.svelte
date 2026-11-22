@@ -1,54 +1,111 @@
 <script lang="ts">
-	// The guide search palette: one native <dialog>, full screen on phones, a centred panel
+	// The hub search palette: one native <dialog>, full screen on phones, a centred panel
 	// from 640px. Opens from the Search buttons, Ctrl/Cmd+K anywhere, "/" outside a field, or
-	// openSearch() from any page. Results update on every keystroke from a list fetched once.
+	// openSearch() from any page. It searches everything this person may see (guides,
+	// checklists, Sundays, people, pages, videos, screens: /search.json, built for their
+	// roles) on every keystroke, in the browser, so it keeps working with no signal.
 	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
+	import { tick } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import { PROBLEM_FORM_URL } from '#lib/team.js';
-	import { areaLabel } from '#lib/wiki/types.js';
-	import { searchWiki } from '#lib/wiki/search.js';
 	import { markSegments } from '#lib/wiki/reader.js';
-	import type { SearchHit } from '#lib/wiki/types.js';
+	import { KIND_LABEL, type SearchKind, type SearchResult } from '#lib/search/types.js';
+	import {
+		countResults,
+		pageTitle,
+		pushRecent,
+		resultsFor,
+		startGroups,
+		type Group,
+		type Recent
+	} from '#lib/search/palette.js';
 	import { closeSearch, loadEntries, openSearch, searchState } from './search-state.svelte.js';
 
 	let dialog = $state<HTMLDialogElement>();
 	let input = $state<HTMLInputElement>();
 	let results = $state<HTMLElement>();
+	let online = $state(true);
+
+	const ICON = {
+		fix: 'wrench',
+		sunday: 'calendar',
+		action: 'arrow-right',
+		guide: 'book',
+		checklist: 'list',
+		news: 'mail',
+		person: 'user',
+		video: 'play',
+		page: 'home',
+		screen: 'slides'
+	} as const satisfies Record<SearchKind, string>;
 
 	const query = $derived(searchState.query.trim());
-	const hits = $derived<SearchHit[]>(
-		query && searchState.status !== 'failed' ? searchWiki(searchState.entries, query, 12) : []
+	const items = $derived(searchState.index?.items ?? []);
+	const today = $derived(searchState.index?.today ?? new Date().toISOString().slice(0, 10));
+	const groups = $derived<Group[]>(
+		query && searchState.status !== 'failed' ? resultsFor(items, query, today) : []
 	);
-	const fix = $derived(hits.filter((h) => h.area === 'troubleshooting'));
-	const guides = $derived(hits.filter((h) => h.area !== 'troubleshooting'));
+	const start = $derived<Group[]>(startGroups(items));
+	const total = $derived(query ? countResults(groups) : countResults(start));
+	const offline = $derived(searchState.offline || !online);
 
-	// With nothing typed: the troubleshooting pages, once each.
-	const common = $derived.by<SearchHit[]>(() => {
-		const seen = new Set<string>();
-		const out: SearchHit[] = [];
-		for (const e of searchState.entries) {
-			if (e.area !== 'troubleshooting' || e.heading || seen.has(e.slug)) continue;
-			// The section's own front page is not a fix.
-			if (searchState.entries.some((o) => o.slug.startsWith(e.slug + '/'))) continue;
-			seen.add(e.slug);
-			out.push({
-				slug: e.slug,
-				anchor: null,
-				title: e.title,
-				heading: null,
-				area: e.area,
-				snippet: e.text.slice(0, 140),
-				marks: [],
-				score: 0
-			});
+	// ---- Recent pages: this browser only, per person, never on a shared computer ----
+	const RECENT_KEY = 'cv-search-recent';
+	let recent = $state<Recent[]>([]);
+	const recentOwner = $derived((page.data as { user?: { id?: string } }).user?.id ?? '');
+	const sharedComputer = $derived(!!(page.data as { shared?: boolean }).shared);
+
+	function readRecent(): Recent[] {
+		try {
+			const raw = JSON.parse(localStorage.getItem(RECENT_KEY) ?? 'null');
+			if (raw && raw.owner === recentOwner && Array.isArray(raw.list)) return raw.list;
+		} catch {
+			// Storage blocked or spoiled: no recent pages.
 		}
-		return out.slice(0, 8);
+		return [];
+	}
+
+	afterNavigate(async () => {
+		// A link inside the palette was followed: the page changes, so the palette goes.
+		if (searchState.open) closeSearch();
+		if (sharedComputer || !recentOwner) return;
+		await tick();
+		const next = pushRecent(readRecent(), {
+			href: page.url.pathname + page.url.search,
+			title: pageTitle(document.title)
+		});
+		recent = next;
+		try {
+			localStorage.setItem(RECENT_KEY, JSON.stringify({ owner: recentOwner, list: next }));
+		} catch {
+			// Fine: recent pages are a nicety.
+		}
+	});
+
+	// ---- Searches that found nothing: the words only, once each, after a pause ----
+	const sentMisses = new Set<string>();
+	$effect(() => {
+		const q = query;
+		const none = q.length >= 3 && searchState.status === 'ready' && groups.length === 0;
+		if (!none || offline || sentMisses.has(q.toLowerCase())) return;
+		const t = setTimeout(() => {
+			sentMisses.add(q.toLowerCase());
+			void fetch('/search.json/miss', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ q })
+			}).catch(() => {});
+		}, 1500);
+		return () => clearTimeout(t);
 	});
 
 	$effect(() => {
 		if (!dialog) return;
 		if (searchState.open && !dialog.open) {
 			dialog.showModal();
+			online = navigator.onLine;
+			recent = sharedComputer ? [] : readRecent();
 			void loadEntries();
 			input?.focus();
 			input?.select();
@@ -62,11 +119,6 @@
 		searchState.opener = null;
 		if (o && o.isConnected) o.focus();
 	}
-
-	// A link inside the palette was followed: the page changes, so the palette goes.
-	afterNavigate(() => {
-		if (searchState.open) closeSearch();
-	});
 
 	function isTyping(t: EventTarget | null) {
 		const el = t as HTMLElement | null;
@@ -118,34 +170,59 @@
 		else list[i - 1]?.focus();
 	}
 
-	const href = (h: SearchHit) => `/wiki/${h.slug}${h.anchor ? `#${h.anchor}` : ''}`;
-	const total = $derived(query ? hits.length : common.length);
+	const external = (href: string) => /^https?:/.test(href);
 </script>
 
-<svelte:window onkeydown={onWindowKey} />
+<svelte:window
+	onkeydown={onWindowKey}
+	ononline={() => (online = true)}
+	onoffline={() => (online = false)}
+/>
 
-{#snippet row(h: SearchHit, i: number)}
+{#snippet row(h: SearchResult)}
 	<li>
-		<a class="row" href={href(h)} onclick={() => closeSearch()}>
-			<span class="r-title">{h.heading ?? h.title}</span>
-			<span class="r-where">
-				{#if h.heading}in {h.title}{:else}{areaLabel(h.area)}{/if}
+		<a
+			class="row"
+			href={h.href}
+			onclick={() => closeSearch()}
+			target={external(h.href) ? '_blank' : undefined}
+			rel={external(h.href) ? 'noopener' : undefined}
+		>
+			<span class="r-icon k-{h.kind}" aria-hidden="true">
+				<Icon name={ICON[h.kind]} size={20} />
 			</span>
-			{#if h.snippet}
-				<span class="r-snip">
-					{#each markSegments(h.snippet, h.marks) as s, j (j)}{#if s.mark}<mark>
-								{s.text}
-							</mark>{:else}{s.text}{/if}{/each}
+			<span class="r-body">
+				<span class="r-title">
+					{h.heading ?? h.title}{#if external(h.href)}<span class="visually-hidden">
+							(opens another site)
+						</span>{/if}
 				</span>
-			{/if}
+				{#if h.where}<span class="r-where">{h.where}</span>{/if}
+				{#if h.snippet}
+					<span class="r-snip">
+						{#each markSegments(h.snippet, h.marks) as s, j (j)}{#if s.mark}<mark>
+									{s.text}
+								</mark>{:else}{s.text}{/if}{/each}
+					</span>
+				{/if}
+			</span>
 		</a>
 	</li>
+{/snippet}
+
+{#snippet group(g: Group, id: string)}
+	<section aria-labelledby={id}>
+		<h2 {id} class="group">{KIND_LABEL[g.kind]}</h2>
+		<ul class="list">
+			{#each g.hits as h (h.key + (h.heading ?? '') + h.href)}{@render row(h)}{/each}
+		</ul>
+	</section>
 {/snippet}
 
 <dialog
 	bind:this={dialog}
 	class="search"
-	aria-label="Search the guides"
+	aria-label="Search the hub"
 	onclose={closed}
 	onclick={(e) => {
 		if (e.target === dialog) closeSearch();
@@ -154,7 +231,7 @@
 	<div class="in">
 		<div class="bar">
 			<label class="field">
-				<span class="visually-hidden">Search the guides</span>
+				<span class="visually-hidden">Search the hub</span>
 				<Icon name="search" size={24} />
 				<input
 					bind:this={input}
@@ -164,12 +241,19 @@
 					autocomplete="off"
 					autocapitalize="off"
 					spellcheck="false"
-					placeholder="What's happening? Try: no sound"
+					placeholder="Try: no sound, Dec 24, checklist"
 					onkeydown={onInputKey}
 				/>
 			</label>
 			<button type="button" class="close" onclick={() => closeSearch()}>Close</button>
 		</div>
+
+		{#if offline && searchState.index}
+			<p class="offline" role="status">
+				<Icon name="info" size={20} />
+				<span>No signal. Searching the copy saved on this phone.</span>
+			</p>
+		{/if}
 
 		<div class="results" bind:this={results} onkeydown={onResultsKey} role="presentation">
 			<p class="visually-hidden" aria-live="polite">
@@ -179,52 +263,52 @@
 
 			{#if searchState.status === 'failed'}
 				<div class="note">
-					<p class="n-title">The guides could not load</p>
-					<p>Check your connection and try again.</p>
+					<p class="n-title">Search could not load</p>
+					<p>
+						{offline
+							? 'There is no signal and nothing is saved on this phone yet.'
+							: 'Check your connection and try again.'}
+					</p>
 					<button type="button" class="again" onclick={() => loadEntries(true)}>Try again</button>
 				</div>
 			{:else if !query}
-				{#if searchState.status === 'loading' && !common.length}
-					<p class="note-plain">Loading the guides...</p>
-				{:else if common.length}
-					<section aria-labelledby="s-common">
-						<h2 id="s-common" class="group">Common fixes</h2>
+				{#if recent.length}
+					<section aria-labelledby="s-recent">
+						<h2 id="s-recent" class="group">Recent pages</h2>
 						<ul class="list">
-							{#each common as h, i (h.slug)}{@render row(h, i)}{/each}
+							{#each recent as r (r.href)}
+								<li>
+									<a class="row" href={r.href} onclick={() => closeSearch()}>
+										<span class="r-icon" aria-hidden="true"><Icon name="clock" size={20} /></span>
+										<span class="r-body"><span class="r-title">{r.title}</span></span>
+									</a>
+								</li>
+							{/each}
 						</ul>
 					</section>
-				{:else if searchState.status === 'ready'}
-					<p class="note-plain">Type a word or two. The guides are searched as you type.</p>
 				{/if}
-			{:else if hits.length === 0}
+				{#if searchState.status === 'loading' && !start.length}
+					<p class="note-plain">Loading...</p>
+				{:else}
+					{#each start as g (g.kind)}{@render group(g, `s-start-${g.kind}`)}{/each}
+					{#if !start.length && !recent.length && searchState.status === 'ready'}
+						<p class="note-plain">Type a word or two. Everything is searched as you type.</p>
+					{/if}
+				{/if}
+			{:else if groups.length === 0}
 				{#if searchState.status === 'loading'}
 					<p class="note-plain">Searching...</p>
 				{:else}
 					<div class="note">
 						<p class="n-title">Nothing found for "{query}"</p>
-						<p>Try fewer words.</p>
+						<p>Try fewer words, or a different word for the same thing.</p>
 						<a class="again" href={PROBLEM_FORM_URL} target="_blank" rel="noopener">
 							Tell the coordinators what is missing
 						</a>
 					</div>
 				{/if}
 			{:else}
-				{#if fix.length}
-					<section aria-labelledby="s-fix">
-						<h2 id="s-fix" class="group">Fix it now</h2>
-						<ul class="list">
-							{#each fix as h, i (h.slug + (h.anchor ?? ''))}{@render row(h, i)}{/each}
-						</ul>
-					</section>
-				{/if}
-				{#if guides.length}
-					<section aria-labelledby="s-guides">
-						<h2 id="s-guides" class="group">Guides</h2>
-						<ul class="list">
-							{#each guides as h, i (h.slug + (h.anchor ?? ''))}{@render row(h, i)}{/each}
-						</ul>
-					</section>
-				{/if}
+				{#each groups as g (g.kind)}{@render group(g, `s-${g.kind}`)}{/each}
 			{/if}
 		</div>
 
@@ -362,8 +446,8 @@
 	}
 	.row {
 		display: flex;
-		flex-direction: column;
-		gap: 2px;
+		align-items: flex-start;
+		gap: var(--s-3);
 		min-height: 60px;
 		padding: var(--s-3) var(--s-4);
 		border-radius: var(--r-md);
@@ -380,9 +464,47 @@
 		outline-offset: -3px;
 		box-shadow: inset 4px 0 0 var(--sky);
 	}
+	.r-icon {
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		margin-top: 2px;
+		border-radius: var(--r-md);
+		background: var(--sf2);
+		color: var(--ink2);
+	}
+	.r-icon.k-fix {
+		background: var(--warnbg);
+		color: var(--ink);
+	}
+	.r-icon.k-sunday,
+	.r-icon.k-action {
+		background: var(--accbg);
+		color: var(--acc);
+	}
+	.r-body {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.offline {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0;
+		padding: var(--s-3) var(--s-5);
+		background: var(--warnbg);
+		color: var(--ink);
+		font-size: var(--t-sm);
+		font-weight: 600;
+	}
 	.r-title {
 		font-weight: 700;
 		line-height: 1.3;
+		overflow-wrap: anywhere;
 	}
 	.r-where {
 		font-size: var(--t-sm);
