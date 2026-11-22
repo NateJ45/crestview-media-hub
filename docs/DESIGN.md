@@ -377,6 +377,21 @@ To add a block type:
 4. Prove it: a round-trip case in `rich/roundtrip.spec.ts` (load, change nothing, save: identical) and one for the new block written fresh; run the live check in README "The formatted editor" before shipping.
 5. Record it here (the "How to write a guide" help sheet and the Guides notes) in the same commit.
 
+### How to add a new editable thing
+
+Every new piece of editable content (a public page, a checklist, an announcement, an email template) follows these steps. Do not invent a new table, editor or role check.
+
+1. **Pick a `kind`** (lower-case, e.g. `page`, `checklist`) and store it in `documents` through `src/lib/server/documents.ts`: `createDocument`, `saveDraft` (pass the `updatedAt` the editor opened as `expectedUpdatedAt`; a `conflict` keeps the editor's text on screen), `publish`, `archive` / `unarchive`, `listRevisions`, `restore`. `body` is Markdown in the editor's dialect; anything structured goes in `meta` (JSON, its shape is the kind's own). Slugs are permanent. Only add tables when the content is truly not a document (counts, ticks).
+2. **Readers get `getPublished(db, kind, slug)`** only, never the working copy. Saving never changes what readers see; Publish does. Public pages render the published body with `BlockBody`, never `{@html}`.
+3. **Pick capabilities** from `CAPABILITIES` in `src/lib/capabilities.ts` (add one there, with a row in `roles.spec.ts`, if none fits). Every load, form action and `+server.ts` calls `requireCan(locals, '<cap>', url)` first; layouts do not cover actions. Give the admin page a `cap` in `(admin)/admin/nav.ts` so only people who may open it see it. Pass `rota` from `requireCan` as `by`.
+4. **The editing screen** uses `BlockEditor` with the `blocks` the kind needs, `SaveSheet` for "What did you change?", and `useUnsavedGuard`. It shows "Last edited by {updatedBy}, {when}" and, for published things, whether there are unpublished changes (`hasChanges`), with Preview (render the working copy with `BlockBody`) beside Publish.
+5. **History**: list `listRevisions` (who, when, note, action) with Restore. Restoring makes a new revision of the working copy; it goes live only when published.
+6. **Archive, never delete.** No route deletes a document or a revision.
+7. **Tests** over the real migrations (`memoryD1`): the load, every action (including a 403 for a role without the capability) and anything the kind adds. Placeholder content only (Sam, Pat, Jordan).
+8. **Docs**: a line here and in README, and anything that would change what volunteers get by email goes behind a flag in `docs/SWITCH.md`.
+
+The wiki's guides stay in their own tables (`wiki_pages`, `wiki_revisions`) with the same kinds of helpers; they move into `documents` only if a later feature needs it, after a backup and a lossless check.
+
 ## Dashboard grid and card header
 
 `.dash` is a 12-column grid with `--gutter` gaps and rows that stretch, so cards side by side

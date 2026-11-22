@@ -106,7 +106,9 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 ## Accounts (built 2026-11-21)
 
 - Better Auth on D1 (`src/lib/server/auth.ts`, built per origin in `auth-instance.ts`). README "Accounts" has the flow.
-- Eligibility, roles and guards are pure functions in `src/lib/server/access.ts`; layouts call `requireRole(locals, role, url)` from `guards.ts`. Phase 4 and 5 pages read `locals.rota` / layout data `rota`, `role`.
+- Eligibility, roles and guards are pure functions in `src/lib/server/access.ts`; `(team)` calls `requireRole(locals, 'volunteer', url)`. Pages read `locals.rota` / layout data `rota`, `role`, `myRoles`.
+- Roles (2026-11-22): admins grant Editor or Church staff (`viewer`) on `/admin/people/roles` (`role_grants`, archive-style revoke). Grants only add. Who may do what is ONE map, `CAPABILITIES` in `src/lib/capabilities.ts`: every admin load, action and endpoint calls `requireCan(locals, '<cap>', url)`, components use `can(page.data.myRoles, ...)`, admin pages carry a `cap` in `nav.ts`. Never compare role names in new code; a new capability gets a row in `roles.spec.ts`.
+- New editable content goes in `documents` (`src/lib/server/documents.ts`, migration 0013) using the shared editor (`src/lib/editor`): DESIGN.md "How to add a new editable thing".
 - Never reveal whether an email is on the Roster: the sign-in form always goes to the code screen, and every code problem reads the same for any address.
 - Sign-in code (2026-11-22): Better Auth's email OTP plugin, made inside `sendMagicLink` so there is ONE email (link plus code). Never log a code. Keep its public routes in `OFF_PATHS`; codes are checked only through `signin-code.ts`, which holds the per-email and per-network limits. "This is a shared computer" = `session.shared`, 12 hours, browser-session cookie, no passkey (README "Accounts").
 - Imports from SvelteKit 3: `$app/env` (`dev`, `building`), `Handle` from `@sveltejs/kit/hooks`.
