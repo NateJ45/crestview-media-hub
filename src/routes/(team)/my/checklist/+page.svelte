@@ -1,10 +1,15 @@
 <script lang="ts">
-	// My checklist: each of my jobs' steps from the Sheet's Checklists tab, ticks saved in
+	// My checklist: each of my jobs' steps (a checklist edited in the hub at
+	// /admin/checklists, or the Sheet's Checklists tab where none is published), ticks saved in
 	// D1. Works offline: the service worker keeps this page, ticks wait in a queue on the
 	// phone and are sent when it is back online. Built for a dim booth on a Sunday morning:
 	// whole-row tap targets, a tick that pops, and the count always in view.
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
+	import { page } from '$app/state';
+	import BlockBody from '#lib/editor/BlockBody.svelte';
+	import type { Block } from '#lib/editor/types.js';
+	import { can } from '#lib/capabilities.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
 		Badge,
@@ -102,6 +107,16 @@
 		for (const l of lists) for (const s of l.steps) if (s.done) change(c.card.id, s.key, false);
 	}
 
+	const canEdit = $derived(can(page.data.myRoles, 'checklists.edit'));
+	const docOf = (blocks: Block[]) => ({ blocks, headings: [] });
+	const editedWhen = (iso: string) =>
+		new Intl.DateTimeFormat('en-US', {
+			timeZone: 'America/New_York',
+			weekday: 'short',
+			month: 'short',
+			day: 'numeric'
+		}).format(new Date(iso));
+
 	const statusWords = {
 		idle: '',
 		saving: 'Saving...',
@@ -192,6 +207,9 @@
 									<Icon name="chevron" size={18} />
 								</a>
 							{/if}
+							{#if l.intro?.length}
+								<div class="extra"><BlockBody doc={docOf(l.intro)} interactive={false} /></div>
+							{/if}
 						</div>
 						<ul class="steps">
 							{#each l.steps as s, i (s.key)}
@@ -219,22 +237,40 @@
 											<span class="txt" class:struck={s.done}>{s.text}</span>
 										</button>
 									</form>
+									{#if l.more?.[s.key]}
+										<div class="step-more">
+											<BlockBody doc={docOf(l.more[s.key])} interactive={false} />
+										</div>
+									{/if}
 								</li>
 							{/each}
 						</ul>
-						{#if l.link}
+						{#if l.after?.length}
+							<div class="extra after"><BlockBody doc={docOf(l.after)} interactive={false} /></div>
+						{/if}
+						{#if l.link || l.doc}
 							<div class="list-foot">
-								<Button variant="quiet" href={l.link} iconEnd="arrow-right">
-									The full guide for {l.role}
-								</Button>
+								{#if l.link && !l.doc}
+									<Button variant="quiet" href={l.link} iconEnd="arrow-right">
+										The full guide for {l.role}
+									</Button>
+								{/if}
+								{#if l.doc}
+									<p class="edited">
+										Last changed by {l.doc.by}, {editedWhen(l.doc.at)}.
+										{#if canEdit}<a href="/admin/checklists/{l.doc.slug}">
+												Edit this checklist
+											</a>{/if}
+									</p>
+								{/if}
 							</div>
 						{/if}
 					</Card>
 				{:else}
 					<Card pad="lg" label="No checklist">
 						<EmptyState title="No checklist for this job yet" icon="list">
-							The coordinators haven't added steps for it in the Sheet. Ask them if you're not sure
-							what to do.
+							The coordinators haven't added steps for it yet. Ask them if you're not sure what to
+							do.
 						</EmptyState>
 					</Card>
 				{/each}
@@ -285,9 +321,8 @@
 					<div class="side-stack">
 						<h2 class="h2">Start again</h2>
 						<p class="quiet">
-							Clear every tick if you want to go through it fresh. The steps come from the
-							Checklists tab of the rota Sheet, so a change there shows here and in the Friday
-							email.
+							Clear every tick if you want to go through it fresh. The coordinators keep these steps
+							up to date, so a change they publish shows here straight away.
 						</p>
 						<Button variant="secondary" full onclick={clearAll} disabled={!done}>
 							Clear all ticks
@@ -556,9 +591,47 @@
 		text-decoration-thickness: 2px;
 		text-decoration-color: var(--ink3);
 	}
+	.step-more {
+		padding: 0 var(--s-5) var(--s-4) calc(var(--s-5) + 88px);
+		font-size: var(--t-base);
+	}
+	.extra {
+		margin-top: var(--s-4);
+	}
+	.extra.after {
+		margin: 0;
+		padding: var(--s-4) var(--s-5);
+		border-top: 1px solid var(--ln);
+	}
+	.edited {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.edited a {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		margin-left: var(--s-2);
+		color: var(--acc);
+		font-weight: 600;
+	}
+	@media (max-width: 639px) {
+		.step-more {
+			padding-left: var(--s-5);
+		}
+	}
 	.list-foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2) var(--s-4);
 		padding: var(--s-2) var(--s-3);
 		border-top: 1px solid var(--ln);
+	}
+	.list-foot .edited {
+		padding: 0 var(--s-2);
 	}
 	.ready {
 		display: flex;

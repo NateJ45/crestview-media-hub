@@ -16,8 +16,13 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	]);
 	// Each list links to its setup guide for that service (the guides link back here).
 	const guides: Record<string, { slug: string; title: string } | null> = {};
-	for (const l of checklist.lists)
-		guides[l.role + l.service] = guideForJob(pages, l.tone, l.service);
+	// A checklist edited in the hub names its own guide; otherwise the job's usual one.
+	for (const l of checklist.lists) {
+		const own = l.guide ? pages.find((p) => p.slug === l.guide) : undefined;
+		guides[l.role + l.service] = own
+			? { slug: own.slug, title: own.title }
+			: guideForJob(pages, l.tone, l.service);
+	}
 	return { checklist, guides };
 };
 

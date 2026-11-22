@@ -117,6 +117,11 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Test sign-in emails go to Nathan's own Roster email only, never to volunteers.
 - `vite.config.ts` keeps `@sveltejs/kit` out of the SSR dep optimizer (otherwise `fail()` 500s in dev).
 
+## Checklists (built 2026-11-22)
+
+- One `documents` row per service and job (kind `checklist`, `src/lib/checklists.ts`, `src/lib/server/checklist-docs.ts`); `listChecklists` prefers the published document over the Sheet row. README "Checklists" has the shape.
+- Ticks key on step ids in `meta.stepIds`, never positions: keep `assignStepIds` on every save, and keep imported ids equal to the old positions so old ticks still count. The Sheet tab is a copy now (SWITCH.md); never write hub edits to it.
+
 ## Guides (built 2026-11-21)
 
 - The team wiki: pages live in D1 (`wiki_pages`, `wiki_revisions`, `wiki_assets`), never in the repo. Never commit real guide text; tests and fixtures use placeholder content. README "Guides" has routes, Markdown shape, search and the seed command.
