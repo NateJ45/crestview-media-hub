@@ -96,7 +96,9 @@
 									{p.rota.slice(0, 1)}
 								</span>
 								<span class="names">
-									<strong>{p.rota}</strong>
+									<a class="person" href={`/admin/people/${encodeURIComponent(p.rota)}`}>
+										<strong>{p.rota}</strong>
+									</a>
 									<span class="adm-meta">{p.full}</span>
 								</span>
 							</span>
@@ -194,5 +196,11 @@
 		.prefs {
 			text-align: right;
 		}
+	}
+	.person {
+		color: inherit;
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
 	}
 </style>

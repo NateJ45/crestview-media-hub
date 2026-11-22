@@ -22,6 +22,8 @@ import {
 	servicesInRange
 } from './db.js';
 import { fillCandidates, type FillSlot } from './admin-fill.js';
+import { progressFor } from './training-paths.js';
+import { selfTicked, isStepKind } from '#lib/training-paths.js';
 import {
 	confirmationsFor,
 	dayConfirmation,
@@ -188,15 +190,23 @@ export interface ConfirmCard extends DayConfirmation {
 }
 
 export async function overviewData(db: D1Database, today: string) {
-	const [services, people, training, signIns, meta, changes] = await Promise.all([
+	const [services, people, training, signIns, meta, changes, progress] = await Promise.all([
 		servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)),
 		listPeople(db),
 		listTraining(db),
 		recentSignIns(db, 500),
 		getMeta(db),
-		listLog(db, 'changes', 6)
+		listLog(db, 'changes', 6),
+		progressFor(db)
 	]);
-	const open = fillCandidates(services, people, training);
+	// Sunday steps signed off per person and job: who is furthest along goes first.
+	const sundaySteps = new Map<string, number>();
+	for (const p of progress) {
+		if (!isStepKind(p.kind) || selfTicked(p.kind)) continue;
+		const key = `${p.person}:${p.job}`;
+		sundaySteps.set(key, (sundaySteps.get(key) ?? 0) + 1);
+	}
+	const open = fillCandidates(services, people, training, 4, sundaySteps);
 	const day = services.filter((s) => s.date === services[0]?.date);
 	const [confs, swaps] = await Promise.all([
 		confirmationsFor(

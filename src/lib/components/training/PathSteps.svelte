@@ -1,0 +1,169 @@
+<script lang="ts">
+	// A job's learning path as a numbered list: big step numbers, done steps ticked and quiet,
+	// the next step lifted. Used on /my/learn, the people profiles and the path editor's preview.
+	// What can be done to a step (tick, sign off, take back) comes in through `action`.
+	import type { Snippet } from 'svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { STEP_INFO, type PathStep } from '#lib/training-paths.js';
+
+	type Mark = { doneAt: string; doneBy: string; sunday: string | null; note?: string } | null;
+	type Step = PathStep & { mark?: Mark };
+
+	let {
+		steps,
+		nextId = null,
+		tone = 'sound',
+		guideTitle = (slug: string) => slug,
+		action
+	}: {
+		steps: Step[];
+		nextId?: string | null;
+		tone?: string;
+		guideTitle?: (slug: string) => string;
+		action?: Snippet<[Step]>;
+	} = $props();
+
+	const fmt = (iso: string) =>
+		new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('en-US', {
+			month: 'short',
+			day: 'numeric'
+		});
+	const doneWords = (s: Step) => {
+		const m = s.mark!;
+		if (STEP_INFO[s.kind].who === 'self') return `Done ${fmt(m.doneAt)}`;
+		return `Signed off by ${m.doneBy} for ${m.sunday ? fmt(m.sunday) : fmt(m.doneAt)}`;
+	};
+</script>
+
+<ol class="path" style:--job={`var(--${tone})`} style:--jobbg={`var(--${tone}bg)`}>
+	{#each steps as s, i (s.id)}
+		<li class="step" class:done={!!s.mark} class:next={s.id === nextId}>
+			<span class="num" aria-hidden="true">
+				{#if s.mark}<Icon name="check" size={22} />{:else}{i + 1}{/if}
+			</span>
+			<div class="body">
+				<p class="kind">
+					{STEP_INFO[s.kind].label}{#if s.id === nextId}<span class="up-next">Next</span>{/if}
+				</p>
+				<h3 class="title">{s.title}</h3>
+				{#if s.kind === 'guide' && s.ref}
+					<a class="ref" href={`/wiki/${s.ref}`}>Open the guide: {guideTitle(s.ref)}</a>
+				{:else if s.kind === 'video' && s.ref}
+					<a class="ref" href={s.ref} target="_blank" rel="noopener noreferrer">
+						Watch the video (opens in a new tab)
+					</a>
+				{/if}
+				{#if s.mark}
+					<p class="when">
+						{doneWords(s)}{#if s.mark.note}. {s.mark.note}{/if}
+					</p>
+				{:else}
+					<p class="hint">{STEP_INFO[s.kind].hint}</p>
+				{/if}
+				{#if action}<div class="act">{@render action(s)}</div>{/if}
+			</div>
+		</li>
+	{/each}
+</ol>
+
+<style>
+	.path {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-3);
+	}
+	.step {
+		display: grid;
+		grid-template-columns: 56px 1fr;
+		gap: var(--s-4);
+		padding: var(--s-4);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--ln);
+		background: var(--card);
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			border-color var(--dur-2) var(--ease-out);
+	}
+	.step.next {
+		border-color: var(--job);
+		box-shadow: inset 4px 0 0 var(--job);
+	}
+	.step.done {
+		background: var(--sf2);
+	}
+	.num {
+		width: 56px;
+		height: 56px;
+		border-radius: 50%;
+		display: grid;
+		place-items: center;
+		font-size: var(--t-xl);
+		font-weight: 700;
+		color: var(--job);
+		background: var(--jobbg);
+		font-variant-numeric: tabular-nums;
+	}
+	.done .num {
+		color: var(--ok);
+		background: var(--okbg);
+	}
+	.body {
+		min-width: 0;
+	}
+	.kind {
+		margin: 0;
+		font-size: var(--t-base);
+		color: var(--ink2);
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+	.up-next {
+		font-weight: 700;
+		color: var(--job);
+	}
+	.title {
+		margin: 2px 0 6px;
+		font-size: var(--t-lg);
+		line-height: 1.3;
+		overflow-wrap: anywhere;
+	}
+	.done .title {
+		color: var(--ink2);
+	}
+	.ref {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		font-size: var(--t-md);
+		overflow-wrap: anywhere;
+	}
+	.when,
+	.hint {
+		margin: 4px 0 0;
+		font-size: var(--t-base);
+		color: var(--ink2);
+	}
+	.act {
+		margin-top: var(--s-3);
+	}
+	@media (max-width: 480px) {
+		.step {
+			grid-template-columns: 44px 1fr;
+			gap: 12px;
+		}
+		.num {
+			width: 44px;
+			height: 44px;
+			font-size: 1.25rem;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.step {
+			transition: none;
+		}
+	}
+</style>

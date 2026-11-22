@@ -41,6 +41,8 @@ export const CAPABILITIES = {
 	'pages.edit': ['coordinator', 'admin', 'editor'],
 	'pages.publish': ['coordinator', 'admin', 'editor'],
 	'media.upload': ['coordinator', 'admin', 'editor'],
+	/** Write and publish the learning paths (one per job). Signing off a Sunday step is rota.edit. */
+	'training.edit': ['coordinator', 'admin', 'editor'],
 	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 

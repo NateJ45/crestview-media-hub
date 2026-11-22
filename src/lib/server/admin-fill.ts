@@ -29,6 +29,8 @@ export interface Candidate {
 	backup: boolean;
 	/** Jobs they already have in the window, so the load is shared. */
 	load: number;
+	/** Still training on this job: ask them only with someone trained beside them. */
+	beside: boolean;
 }
 
 export interface FillSlot {
@@ -54,12 +56,18 @@ export function serviceFit(
 	return 'no';
 }
 
-/** The people who could take each open slot, best first, at most `max` per slot. */
+/**
+ * The people who could take each open slot, best first, at most `max` per slot. Trained
+ * people come first; then people still Training on that job ("with someone beside"), those
+ * with more Sunday steps signed off on its learning path first (`sundaySteps`, keyed
+ * `rota:job`).
+ */
 export function fillCandidates(
 	services: Service[],
 	people: Person[],
 	training: Training[],
-	max = 4
+	max = 4,
+	sundaySteps: Map<string, number> = new Map()
 ): FillSlot[] {
 	const onRota = people.filter((p) => p.status === 'On rota');
 	const trainingFor = (p: Person) =>
@@ -81,7 +89,8 @@ export function fillCandidates(
 			const candidates: Candidate[] = [];
 			for (const p of onRota) {
 				if (busy.has(p.rota) || s.away.includes(p.rota)) continue;
-				if (trainingFor(p)?.[SLOT_TRAINING[k]] !== 'Trained') continue;
+				const level = trainingFor(p)?.[SLOT_TRAINING[k]];
+				if (level !== 'Trained' && level !== 'Training') continue;
 				if (p.prefs.never.toLowerCase().includes(job)) continue;
 				const fit = serviceFit(p.services, info.service);
 				if (fit === 'no') continue;
@@ -89,11 +98,15 @@ export function fillCandidates(
 					name: p.rota,
 					standby: s.standby === p.rota,
 					backup: fit === 'backup',
-					load: load.get(p.rota) ?? 0
+					load: load.get(p.rota) ?? 0,
+					beside: level === 'Training'
 				});
 			}
+			const steps = (c: Candidate) => sundaySteps.get(`${c.name}:${SLOT_TRAINING[k]}`) ?? 0;
 			candidates.sort(
 				(a, b) =>
+					Number(a.beside) - Number(b.beside) ||
+					(a.beside ? steps(b) - steps(a) : 0) ||
 					Number(b.standby) - Number(a.standby) ||
 					Number(a.backup) - Number(b.backup) ||
 					a.load - b.load

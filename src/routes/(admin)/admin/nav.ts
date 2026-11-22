@@ -59,6 +59,22 @@ export const adminPages: AdminPage[] = [
 		lede: 'Who can do each job. Changes go to the Training tab.'
 	},
 	{
+		href: '/admin/people',
+		cap: 'rota.read',
+		icon: 'team',
+		label: 'People',
+		title: 'People',
+		lede: 'Everyone on the rota, one page each: jobs, learning, Sundays and how to reach them.'
+	},
+	{
+		href: '/admin/paths',
+		cap: 'training.edit',
+		icon: 'route',
+		label: 'Learning paths',
+		title: 'Learning paths',
+		lede: 'The steps someone takes to learn each job, from the first video to running it alone.'
+	},
+	{
 		href: '/admin/checklists',
 		cap: 'rota.read',
 		icon: 'list',
