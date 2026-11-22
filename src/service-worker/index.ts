@@ -2,7 +2,7 @@
 // touched; everything else goes straight to the network as if there were no worker:
 //  - the app's built files (cache first, they never change under one name),
 //  - team pages under /my and /wiki (the guides, their search list and pictures) and their
-//    data (network first, the last good copy offline).
+//    data (network first, the last good copy offline), and the hub search list /search.json.
 // Signing in or out empties the saved team pages, so the next person never sees them.
 import { self } from '$app/service-worker';
 import { immutable } from '$app/manifest';
@@ -34,6 +34,13 @@ self.addEventListener('activate', (event) => {
 	);
 });
 
+/** A saved copy, marked so the page can say it is not fresh (the search palette does). */
+function offlineCopy(hit: Response): Response {
+	const headers = new Headers(hit.headers);
+	headers.set('x-cv-offline', '1');
+	return new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers });
+}
+
 /** One cache entry per page and its data, whatever SvelteKit adds to the query. */
 function pageKey(url: URL): string {
 	const u = new URL(url);
@@ -47,6 +54,8 @@ function isTeamPage(url: URL): boolean {
 	// The guides: pages, their data, the search list and uploaded pictures, so a guide opened
 	// once still opens in a booth with no signal.
 	if (url.pathname === '/wiki' || url.pathname.startsWith('/wiki/')) return true;
+	// The hub search list (Ctrl+K), so search still works with no signal.
+	if (url.pathname === '/search.json') return true;
 	return (
 		url.pathname === '/my' ||
 		(url.pathname.startsWith('/my/') &&

@@ -206,7 +206,6 @@ Written guides for the Media Team, called "Guides" on screen (the word "wiki" st
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/wiki`                    | Guides home (team role): a search field, "Something's wrong?" (the `troubleshooting` guides), one card per top-level guide, recently updated.                                                                                                                                                                                                                                                                                      |
 | `/wiki/<slug>`             | One guide: breadcrumb and tools, the section's cover band and icon, title, summary, one meta line, the body (picture runs as captioned galleries), "Did this guide help?", child guides, Previous and Next. Unknown or archived slugs are a 404 (coordinators see an archived guide with a notice).                                                                                                                                |
-| `/wiki/search.json`        | The search entries (one per guide and per h2/h3 section), `cache-control: private, max-age=60`.                                                                                                                                                                                                                                                                                                                                    |
 | `/wiki/asset/<id>`         | An uploaded picture's bytes: long private cache, `nosniff`, and a sandboxing CSP on SVG.                                                                                                                                                                                                                                                                                                                                           |
 | `/admin/wiki`              | Coordinators: every guide as a tree with "Edit", "Move", "Archive" and "New guide"; an "Archived guides" list with "Bring back".                                                                                                                                                                                                                                                                                                   |
 | `/admin/wiki/<id>`         | The editor (`/admin/wiki/new?parent=<id>` for a new guide) on its own focused screen: a slim bar (back, title, save state, Preview, Save, a menu with Page details, history, move and archive), the writing column, a sticky toolbar over the formatted editor (or Markdown), Preview, Page details in a drawer, "How to write a guide", Ctrl or Cmd+B, I, K and S. Save asks "What did you change?". DESIGN.md "Focused writing". |
@@ -237,7 +236,7 @@ It checks every live guide four ways: unchanged save is byte for byte; every blo
 
 **Look and layout** (2026-11-22): each top-level section has an icon and tint (`sectionOf`, `src/lib/wiki/sections.ts`); the tree can be hidden on a device; below 1600px the current guide's headings sit in the tree, from 1600px in a rail; phones get a sticky bar with All guides, On this page and Search. `/my/checklist` links each job list to its setup guide (`guideForJob`) and job guides link back. Full spec: DESIGN.md "Guides".
 
-**Search.** `/wiki/search.json` is fetched once when the palette first opens (Ctrl or Cmd+K, "/" outside a field, or a Search button), then `searchWiki` runs in the browser on every keystroke. It matches whole words, word starts and small typos (no library); symptoms ("what people might type when it goes wrong") weigh most, then titles, headings and text. The last copy is kept for offline use.
+**Search.** Guides are part of the hub search: see "Search (Ctrl+K)" below.
 
 **Seeding from local drafts** (a one-off import; the drafts stay outside the repo):
 
@@ -261,6 +260,16 @@ It reads only the first 128 KB of each picture and prints counts and ids, never 
 **One new dependency:** `marked`, used for its lexer only. Its HTML output is never used and guide content is never rendered with `{@html}`: `BlockBody` draws the parsed tree with Svelte elements.
 
 **Offline and print:** pages, search data and pictures under `/wiki` use the same network-first, last-good-copy rule as `/my` and are emptied on sign-out. Printing hides the frame, opens every expander and shows steps as empty boxes.
+
+## Search (Ctrl+K, 2026-11-22)
+
+One palette finds anything the signed-in person may see: guides and their sections (troubleshooting pages as "Fix it now"), checklists, Sundays ("Dec 24", "next Sunday", "Christmas Eve"), people (coordinators only), public pages, Learn videos, hub screens and a few actions ("Open this Sunday's schedule").
+
+- `GET /search.json` (`guides.read`, `private, max-age=60`) builds the list on request from the live tables: `SOURCES` in `src/lib/server/search-sources.ts`, each with the capability it needs, so a volunteer never receives the Roster, anyone else's Sundays or a coordinator screen. No stored index and no publish hooks, so nothing goes stale. Items never hold an email, phone number or away date. Adding a kind (announcements): write a source and add it to `SOURCES`.
+- The browser ranks on every keystroke (`src/lib/search/rank.ts`, no library): whole words, word starts and small typos; keywords (guide symptoms, a person's jobs) weigh most, then titles, headings, text. Groups by kind, "Fix it now" first, then by best match; a date in the query puts that Sunday first (`dates.ts`, `palette.ts`).
+- Offline: the service worker keeps the last `/search.json` (emptied at sign-in and sign-out) and marks a saved copy, so the palette says "No signal. Searching the copy saved on this phone."
+- With nothing typed: recent pages (this browser, per person, never on a shared computer), the troubleshooting fixes and the actions.
+- Searches that found nothing: after a pause the palette posts the words to `POST /search.json/miss`; `search_misses` (migration 0024, words and a count per day, never who) drops any word of a Roster name. `/admin/report` shows the top 15 of the last 90 days under "Searched for, not found".
 
 ## Worship documents (2026-11-22)
 

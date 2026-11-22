@@ -1,0 +1,118 @@
+// Who sees what in the hub search, over the real migrations (node:sqlite) and the fixture rota
+// (placeholder names). A volunteer never gets the Roster, contact details or anyone else's
+// Sundays; church staff off the rota get no team screens.
+import { beforeEach, describe, expect, it } from 'vitest';
+import fixture from '../../../fixtures/snapshot.json';
+import type { AnyRole } from '#lib/capabilities.js';
+import type { Snapshot } from '#lib/rota-types.js';
+import { memoryD1 } from './d1-sqlite.testutil';
+import { upsertSnapshot } from './db';
+import { buildSearchIndex, pageText, SOURCES, type SearchSource } from './search-sources';
+
+const TODAY = '2026-11-21';
+let db: ReturnType<typeof memoryD1>;
+
+beforeEach(async () => {
+	db = memoryD1();
+	await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+	await db
+		.prepare(
+			`INSERT INTO wiki_pages (id, slug, title, summary, area, symptoms, body, position, created_at, updated_at, updated_by)
+			 VALUES ('p1', 'troubleshooting/no-sound', 'No sound', 'When the room is quiet.', 'troubleshooting',
+			 '["silent speakers"]', 'Intro.\n\n## Check the desk\n\nRaise the master fader.', 0, '2026-11-01', '2026-11-01', 'Import')`
+		)
+		.run();
+});
+
+const index = (roles: AnyRole[], rota: string | null) =>
+	buildSearchIndex(db, { roles, rota, today: TODAY });
+
+const kinds = (items: { kind: string }[]) => new Set(items.map((i) => i.kind));
+const everything = (items: unknown) => JSON.stringify(items);
+
+describe('buildSearchIndex', () => {
+	it('gives a volunteer guides, their own Sundays, checklists and screens, never the Roster', async () => {
+		const { items, today } = await index(['volunteer'], 'Pat');
+		expect(today).toBe(TODAY);
+		const k = kinds(items);
+		expect(k.has('fix')).toBe(true);
+		expect(k.has('checklist')).toBe(true);
+		expect(k.has('person')).toBe(false);
+		// Their own rows only, and no one else's name in them.
+		const sundays = items.filter((i) => i.kind === 'sunday');
+		expect(sundays.length).toBeGreaterThan(0);
+		expect(sundays.every((s) => s.where?.startsWith('You'))).toBe(true);
+		expect(everything(sundays)).not.toMatch(/Jordan|Morgan|Robin/);
+		// No coordinator screens.
+		expect(items.some((i) => i.href.startsWith('/admin'))).toBe(false);
+	});
+
+	it('gives a coordinator people, every Sunday with who is on, and admin screens', async () => {
+		const { items } = await index(['coordinator'], 'Sam');
+		const k = kinds(items);
+		expect(k.has('person')).toBe(true);
+		const nov22 = items.find((i) => i.kind === 'sunday' && i.date === '2026-11-22')!;
+		expect(nov22.text).toContain('Sound, Traditional: Pat');
+		expect(nov22.text).not.toContain('—');
+		expect(nov22.href).toBe('/admin/schedule#week-2026-11-22');
+		expect(items.some((i) => i.href === '/admin/schedule')).toBe(true);
+		expect(items.some((i) => i.key === 'action:schedule')).toBe(true);
+	});
+
+	it('never puts an email or phone number in any item, for anyone', async () => {
+		for (const roles of [['volunteer'], ['coordinator'], ['admin']] as AnyRole[][]) {
+			const all = everything((await index(roles, 'Sam')).items);
+			expect(all).not.toMatch(/@example\.com/);
+			expect(all).not.toMatch(/Text message/);
+		}
+	});
+
+	it('gives church staff off the rota guides and pages, no team screens or Sundays', async () => {
+		const { items } = await index(['guest', 'viewer'], null);
+		const k = kinds(items);
+		expect(k.has('guide') || k.has('fix')).toBe(true);
+		expect(k.has('sunday')).toBe(false);
+		expect(k.has('person')).toBe(false);
+		expect(items.some((i) => i.href.startsWith('/my'))).toBe(false);
+		expect(items.some((i) => i.href === '/admin/staff')).toBe(true);
+	});
+
+	it('sends nobody anything without a role', async () => {
+		expect((await index([], null)).items).toEqual([]);
+	});
+
+	it('leaves out a source that fails and keeps the rest', async () => {
+		const broken: SearchSource = {
+			name: 'broken',
+			cap: 'guides.read',
+			load: async () => {
+				throw new Error('boom');
+			}
+		};
+		const { items } = await buildSearchIndex(
+			db,
+			{ roles: ['volunteer'], rota: 'Pat', today: TODAY },
+			[broken, ...SOURCES]
+		);
+		expect(items.length).toBeGreaterThan(0);
+	});
+
+	it('cuts guides into sections with their symptoms as keywords', async () => {
+		const { items } = await index(['volunteer'], 'Pat');
+		const fix = items.filter((i) => i.key === 'guide:troubleshooting/no-sound');
+		expect(fix.map((f) => f.heading ?? null)).toEqual([null, 'Check the desk']);
+		expect(fix[0].keywords).toEqual(['silent speakers']);
+		expect(fix[1].href).toBe('/wiki/troubleshooting/no-sound#check-the-desk');
+	});
+});
+
+describe('pageText', () => {
+	it('keeps the words and drops addresses, ids, photos and tokens', () => {
+		const words = pageText([
+			{ type: 'hero', id: 'h1', photo: 'media:abc', title: 'Join the team', href: '/try' },
+			{ type: 'text', body: 'Services at {streamTimes} every week', link: 'https://x.test' },
+			{ type: 'text', body: 'Watch [our channel](https://www.youtube.com/@x) now' }
+		]);
+		expect(words).toEqual(['Join the team', 'Services at  every week', 'Watch our channel now']);
+	});
+});

@@ -208,7 +208,7 @@ export async function getPageById(db: D1Database, id: string): Promise<WikiPage 
 	return r ? toPage(r) : null;
 }
 
-/** The search entries for every live page (the body of /wiki/search.json). */
+/** The search entries for every live page (the guides part of /search.json, src/lib/server/search-sources.ts). */
 export async function searchEntriesFor(db: D1Database): Promise<SearchEntry[]> {
 	const { results } = await db
 		.prepare(`SELECT ${SUMMARY_COLS}, body FROM wiki_pages WHERE archived_at IS NULL`)
