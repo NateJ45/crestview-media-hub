@@ -11,9 +11,15 @@
 	let {
 		title,
 		lede,
+		status,
+		back,
 		meta: metaExtra,
 		actions
 	}: {
+		/** One short line of state under the title. */
+		status?: string;
+		/** A link to the list this page belongs to. */
+		back?: { href: string; label: string };
 		/** No longer shown here (the shell carries the sync state); pages may still pass it. */
 		syncedAt?: string;
 		/** Overrides the title from nav.ts on screen (the overview's greeting). */
@@ -38,7 +44,14 @@
 	>
 </svelte:head>
 
-<PageHeader title={title ?? current.title} lede={lede ?? current.lede} {actions} meta={metaExtra} />
+<PageHeader
+	title={title ?? current.title}
+	lede={lede ?? current.lede}
+	{status}
+	{back}
+	{actions}
+	meta={metaExtra}
+/>
 {#if tabs.length > 1}
 	<div class="adm-tabs">
 		<Tabs items={tabs} current={current.href} label="Views" />
