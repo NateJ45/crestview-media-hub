@@ -21,10 +21,21 @@ if (!outFile) {
 
 const query =
 	'SELECT id, mime, hex(substr(bytes, 1, 131072)) AS head FROM wiki_assets WHERE width IS NULL';
+const win = process.platform === 'win32';
 const out = execFileSync(
 	'npx',
-	['wrangler', 'd1', 'execute', 'crestview-media-hub', where, '--json', '--command', query],
-	{ encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, shell: process.platform === 'win32' }
+	// On Windows npx runs through a shell, which would split the query at its spaces.
+	[
+		'wrangler',
+		'd1',
+		'execute',
+		'crestview-media-hub',
+		where,
+		'--json',
+		'--command',
+		win ? `"${query}"` : query
+	],
+	{ encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, shell: win }
 );
 const rows = JSON.parse(out.slice(out.indexOf('[')))[0].results;
 
