@@ -231,6 +231,8 @@
 	let formEl = $state<HTMLFormElement>();
 	let editor = $state<{ openHelp: () => void }>();
 	let tab = $state<'write' | 'preview'>('write');
+	/** Formatted as you type, or the plain Markdown (WikiEditor switches it for some pages). */
+	let mode = $state<'rich' | 'markdown'>('rich');
 	let detailsOpen = $state(false);
 	let saveOpen = $state(false);
 	let menuOpen = $state(false);
@@ -337,6 +339,7 @@
 		<button
 			type="button"
 			class="fx-btn fx-preview"
+			class:always={mode === 'rich'}
 			aria-pressed={tab === 'preview'}
 			onclick={() => (tab = tab === 'preview' ? 'write' : 'preview')}
 		>
@@ -413,6 +416,7 @@
 		bind:this={editor}
 		bind:value={body}
 		bind:tab
+		bind:mode
 		guides={data.choices}
 		error={errors.body}
 		previewTitle={title}
@@ -832,7 +836,7 @@
 	}
 	/* From 1280px the preview sits beside the writing, so the toggle is not needed. */
 	@media (min-width: 1280px) {
-		.fx-preview {
+		.fx-preview:not(.always) {
 			display: none;
 		}
 	}
