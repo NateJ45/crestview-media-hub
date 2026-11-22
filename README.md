@@ -300,7 +300,7 @@ Every photo the public pages may use. Editors, coordinators and admins (`media.u
 - **Served at** `/media/<id>/<width>.jpg` (`src/routes/media`). Anyone may load a picture with a photo release on file (cached a year: files never change for an id and width); anything else returns 404 except to people with `media.upload`.
 - **Photo release**: a picture is ready for public pages only when "A photo release is on file" is ticked and "Who approved it" is filled (`isPublicReady`). Description (alt) is required.
 - **Editing** (`/admin/media/<id>`): description, caption, credit, focal point (tap the picture or use the arrow keys; previews show wide, square and tall crops), trim the edges, release. Every change is a revision with "Put this back"; archive, never delete. "Used on" combines `photoUsage` in `src/lib/content/photos.ts` with documents that mention `media:<id>`.
-- **Import of the approved photos**: `node scripts/media-import.mjs` (local) or `--remote` (live). Ids are the photo stems, alt text from `photos.ts`, release approved by Jess on 2026-11-21. Re-running keeps any edits. The static copies in `static/photos` stay as the code fallback.
+- **Import of the approved photos**: `node scripts/media-import.mjs` (local) or `--remote` (live). Ids are the photo stems, alt text from `photos.ts`, release approved by Jess on 2026-11-21. Re-running keeps any edits. Public pages show these six from the library (`/media/<id>/...`, 2026-11-22); the static copies in `static/photos` are only the fallback when the library cannot be read or has no row for them.
 
 ## Design rules
 

@@ -16,7 +16,7 @@ import {
 	seedPages
 } from './public-pages';
 import { resolvePhoto } from '#lib/blocks/photos.js';
-import { photoSrc, photoSrcset } from '#lib/content/photos.js';
+import { photos, photoSrc, photoSrcset } from '#lib/content/photos.js';
 
 const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 (globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
@@ -60,7 +60,7 @@ describe('library pictures on a page', () => {
 		return meta;
 	};
 
-	it('leaves the built-in photos alone: no library lookup, same static picture', async () => {
+	it('falls back to the static copy of a built-in photo the library does not have', async () => {
 		await store('home', defaultPage('home'));
 		const p = await loadPage(db, 'home');
 		expect(p.libraryPhotos).toEqual({});
@@ -68,6 +68,46 @@ describe('library pictures on a page', () => {
 		const photo = resolvePhoto(hero.photo, p.libraryPhotos)!;
 		expect(photoSrc(photo)).toMatch(/^\/photos\/.+-1200\.jpg$/);
 		expect(photoSrcset(photo)).toMatch(/1200w, \/photos\/.+-2400\.jpg 2400w$/);
+	});
+
+	it('serves a built-in photo from the library, drawn exactly as the static copy was', async () => {
+		const id = photos.hero.stem;
+		await addPicture(id, true);
+		// The import stores the full size (2400 wide); the page keeps the static display size.
+		await db.prepare(`UPDATE media SET width = 2400, height = 1600 WHERE id = ?`).bind(id).run();
+		await store('home', defaultPage('home'));
+		const p = await loadPage(db, 'home');
+		const photo = resolvePhoto(`media:${id}`, p.libraryPhotos)!;
+		expect(photo).toEqual({
+			stem: id,
+			alt: 'A sanctuary',
+			width: photos.hero.width,
+			height: photos.hero.height,
+			src: `/media/${id}/1200.jpg`,
+			srcset: `/media/${id}/1200.jpg 1200w, /media/${id}/2400.jpg 2400w`
+		});
+		// No inline focal point while it is the centre: the hero's own 50% 30% crop stays.
+		expect(photo.position).toBeUndefined();
+	});
+
+	it('takes a moved focal point from the library for a built-in photo', async () => {
+		const id = photos.hero.stem;
+		await addPicture(id, true);
+		await db.prepare(`UPDATE media SET focal_x = 0.25, focal_y = 0.7 WHERE id = ?`).bind(id).run();
+		await store('home', defaultPage('home'));
+		const p = await loadPage(db, 'home');
+		expect(resolvePhoto(`media:${id}`, p.libraryPhotos)?.position).toBe('25% 70%');
+	});
+
+	it('draws the panel for a built-in photo the library holds back, not the static copy', async () => {
+		const id = photos.hero.stem;
+		await addPicture(id, false);
+		await store('home', defaultPage('home'));
+		const p = await loadPage(db, 'home');
+		expect(p.libraryPhotos[id]).toBeNull();
+		expect(resolvePhoto(`media:${id}`, p.libraryPhotos)).toBeUndefined();
+		// The code default page (no library at all) still shows the static copy.
+		expect(resolvePhoto(`media:${id}`, {})).toBe(photos.hero);
 	});
 
 	it('resolves a ready library picture to its /media files', async () => {
