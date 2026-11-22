@@ -1,0 +1,194 @@
+<script lang="ts">
+	// The checklist from an email link. Each step is its own form, so ticking works without
+	// scripts; with scripts the page updates in place.
+	import { enhance } from '$app/forms';
+	import Icon from '#lib/components/Icon.svelte';
+	import GoNotice from '#lib/components/go/GoNotice.svelte';
+	import GoPage from '#lib/components/go/GoPage.svelte';
+	import { Badge, Card, ProgressBar } from '#lib/components/ui/index.js';
+	import { longDate, withAmPm } from '#lib/team.js';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+	const problem = $derived(form && 'message' in form ? String(form.message) : null);
+</script>
+
+<svelte:head><title>My checklist · Crestview Media Team</title></svelte:head>
+
+{#if data.state === 'expired'}
+	<GoPage viewer={data.viewer} prompt={false}>
+		<GoNotice
+			title="This link has run out"
+			body="Email links only work for a few days, and for one thing each. Sign in and it's all there."
+		/>
+	</GoPage>
+{:else if data.state === 'gone'}
+	<GoPage viewer={data.viewer}>
+		<GoNotice
+			title="That Sunday has changed"
+			body="Here is what the rota says now."
+			current={data.words}
+		/>
+	</GoPage>
+{:else}
+	{@const c = data.checklist}
+	{@const card = c.card!}
+	{@const total = c.lists.reduce((n, l) => n + l.steps.length, 0)}
+	{@const done = c.lists.reduce((n, l) => n + l.steps.filter((s) => s.done).length, 0)}
+	{@const job = card.jobs[0]}
+	<GoPage viewer={data.viewer}>
+		<header class="head">
+			<h1>Your checklist, {data.name}</h1>
+			<p class="meta">
+				<Badge>{longDate(card.date)}</Badge>
+				{#if job?.time}<Badge>{withAmPm(job.time)}</Badge>{/if}
+				{#if job?.arrive}<Badge tone="info">Arrive {withAmPm(job.arrive)}</Badge>{/if}
+			</p>
+			{#if total}<ProgressBar value={done} max={total} label="Steps done" />{/if}
+			{#if problem}<p class="bad" role="alert">{problem}</p>{/if}
+		</header>
+
+		{#each c.lists as l (l.role + l.service)}
+			<Card pad="flush" job={l.tone} label="{l.role} checklist, {l.service}">
+				<h2 class="list-h"><Badge tone={l.tone}>{l.role}</Badge> <span>{l.service}</span></h2>
+				<ul class="steps">
+					{#each l.steps as s (s.key)}
+						<li>
+							<form method="POST" action="?/tick" use:enhance>
+								<input type="hidden" name="step" value={s.key} />
+								<input type="hidden" name="ticked" value={s.done ? '0' : '1'} />
+								<button class="step" type="submit" aria-pressed={s.done}>
+									<span class="box" class:on={s.done} aria-hidden="true">
+										{#if s.done}<Icon name="check" size={24} stroke={3} />{/if}
+									</span>
+									<span class="txt" class:struck={s.done}>{s.text}</span>
+								</button>
+							</form>
+						</li>
+					{/each}
+				</ul>
+			</Card>
+		{:else}
+			<Card pad="lg" label="No checklist">
+				<p class="meta">
+					The coordinators haven't added steps for this job yet. Ask them if you're not sure what to
+					do.
+				</p>
+			</Card>
+		{/each}
+
+		{#if total > 0 && done === total}
+			<p class="ready" role="status">You're ready for Sunday, {data.name}.</p>
+		{/if}
+	</GoPage>
+{/if}
+
+<style>
+	.head {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+	}
+	h1 {
+		font-family: var(--serif);
+		font-size: var(--t-2xl);
+		font-weight: 600;
+		line-height: 1.2;
+	}
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		color: var(--ink2);
+	}
+	.bad {
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--badbg);
+		color: var(--bad);
+		font-weight: 600;
+	}
+	.list-h {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-5) var(--s-5) var(--s-3);
+		font-size: var(--t-md);
+		font-weight: 700;
+		border-bottom: 1px solid var(--ln);
+	}
+	.list-h span {
+		color: var(--ink2);
+		font-weight: 600;
+	}
+	.steps {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.steps li + li {
+		border-top: 1px solid var(--ln);
+	}
+	.step {
+		width: 100%;
+		min-height: 68px;
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		padding: var(--s-3) var(--s-5);
+		border: 0;
+		background: none;
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-base);
+		line-height: 1.4;
+		text-align: left;
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+	}
+	.step:active {
+		background: var(--sf2);
+	}
+	@media (hover: hover) {
+		.step:hover {
+			background: var(--sf2);
+		}
+	}
+	.step:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
+	}
+	.box {
+		flex-shrink: 0;
+		width: 36px;
+		height: 36px;
+		border-radius: var(--r-sm);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-shadow: inset 0 0 0 2.5px var(--ink3);
+		background: var(--sf);
+		color: var(--sf);
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out);
+	}
+	.box.on {
+		background: var(--ok);
+		box-shadow: none;
+	}
+	.struck {
+		color: var(--ink2);
+		text-decoration: line-through;
+		text-decoration-thickness: 2px;
+		text-decoration-color: var(--ink3);
+	}
+	.ready {
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--okbg);
+		font-family: var(--serif);
+		font-size: var(--t-lg);
+		font-weight: 600;
+	}
+</style>

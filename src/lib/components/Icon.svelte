@@ -25,6 +25,7 @@
 		| 'check'
 		| 'close'
 		| 'book'
+		| 'chart'
 		| 'external'
 		| 'search'
 		| 'link'
@@ -81,6 +82,8 @@
 		<circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
 	{:else if name === 'slides'}
 		<path d="M3 5h18v11H3zM8 20h8M12 16v4" />
+	{:else if name === 'chart'}
+		<path d="M4 20V11M10 20V4M16 20v-7M2 20h20" />
 	{:else if name === 'mail'}
 		<path d="M3 6h18v12H3zM3 7l9 7 9-7" />
 	{:else if name === 'heart'}

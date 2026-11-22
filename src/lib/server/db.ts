@@ -1,7 +1,7 @@
 // D1 mirror of the rota Sheet. Schema: migrations/0001_rota.sql.
 //
 // upsertSnapshot replaces every mirrored table in one D1 batch (a single transaction),
-// so readers never see half a sync. checklist_ticks and audit are app-owned and kept.
+// so readers never see half a sync. checklist_ticks, confirmations, daily_stats, enquiries and audit are app-owned and kept.
 
 import {
 	LOG_KINDS,
@@ -67,7 +67,7 @@ export interface UpsertCounts {
 	statements: number;
 }
 
-/** Replace the mirrored tables with the snapshot, in one batch. Ticks and audit are kept. */
+/** Replace the mirrored tables with the snapshot, in one batch. Ticks, confirmations and audit are kept. */
 export async function upsertSnapshot(db: D1Database, snap: Snapshot): Promise<UpsertCounts> {
 	const st: D1PreparedStatement[] = [];
 	for (const t of [

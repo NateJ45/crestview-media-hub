@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import JoinPrompt from '#lib/components/public/JoinPrompt.svelte';
@@ -15,7 +16,10 @@
 	const toneOf = (name: string) => (name === 'Traditional' ? 'svcT' : 'svcC');
 </script>
 
-<svelte:head><title>Watch live · Crestview Media Team</title></svelte:head>
+<Seo
+	title="Watch live"
+	description="Watch the Crestview Sunday service live, or catch up on the latest message."
+/>
 
 <div class="page-wrap">
 	<PageHeader title="Watch live" lede={`Both Sunday services stream live: ${times}.`}>

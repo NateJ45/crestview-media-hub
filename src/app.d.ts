@@ -11,6 +11,10 @@ declare global {
 			role: import('#lib/server/access.js').Role | null;
 		}
 		interface PageData {
+			/** The hub's address (PUBLIC_ORIGIN), from the root layout. */
+			origin?: string;
+			/** The realtime sidecar's wss address (REALTIME_URL). */
+			realtimeUrl?: string;
 			/** This Sunday from the rota copy (root +layout.server.ts). */
 			sunday?: import('#lib/content/hub.js').SundayCard;
 		}
@@ -27,6 +31,8 @@ declare global {
 			BETTER_AUTH_SECRET: string;
 			/** Emails that get the admin role (comma separated). A secret: emails stay out of the repo. */
 			ADMIN_EMAILS?: string;
+			/** Signs the one-tap /go email links (go-links.ts). Unset = the links are switched off. */
+			LINK_SECRET?: string;
 		}
 	}
 }

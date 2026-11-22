@@ -69,13 +69,19 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Check UI changes at 320px wide (no horizontal scroll) and in dark mode.
 - No em-dashes in user-facing copy.
 
+## Address
+
+- One setting, `PUBLIC_ORIGIN` (wrangler `vars`, plus `EXTRA_ORIGINS`, `REALTIME_URL`), via `src/lib/server/origin.ts`. Never hard-code the `workers.dev` address in code; move steps are in `docs/DOMAIN.md`. Page titles and share tags go through `Seo.svelte`.
+
 ## Rota sync (built 2026-11-21)
 
 - Contract: `docs/sheet-contract.md` (copy in `AV Rota/SHEET-CONTRACT.md`;
   change both and bump `contract`). README "Rota sync" has the flow.
-- D1 is a mirror: each sync replaces it from the Sheet. Only `checklist_ticks`,
-  `audit`, `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`;
-  real contact details, shown only inside `/admin`) and the `wiki_*` tables (Guides, below) are app-owned. Rota data reaches D1 only via `upsertSnapshot`;
+- D1 is a mirror: each sync replaces it from the Sheet. Only `checklist_ticks`, `confirmations`,
+  `audit`, `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the
+  5-minute pull via `stats.ts`; never put a name in it), `enquiries` (the "Try a Sunday" form,
+  `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`) and the
+  `wiki_*` tables (Guides, below) are app-owned. Rota data reaches D1 only via `upsertSnapshot`;
   changes go to the Sheet with `callAction`.
 - Bindings: `import { env, waitUntil } from 'cloudflare:workers'` (SvelteKit 3
   has no `platform`). Secret types live in `src/app.d.ts`.
@@ -85,6 +91,11 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - `SHEET_URL` unset = fixture mode (`fixtures/snapshot.json`, placeholder names).
 - Tests use `src/lib/server/d1-sqlite.testutil.ts` (node:sqlite running the
   real migrations), not a Workers test pool.
+
+## "I'll be there" (built 2026-11-21)
+
+- A volunteer confirms a Sunday they have a job on (`/my`, "Your next Sunday") and can take it back ("Change my mind"). D1 only (`confirmations`, `src/lib/server/confirmations.ts`): nothing goes to the Sheet and no email is sent; coordinators see it on `/admin` and `/admin/schedule`.
+- A yes counts only while the stored slots equal the person's slots on that row (`isConfirmed`); the person is always `locals.rota`, never a form field. "Not yet" is a calm neutral state, never red: a blank answer is not a no.
 
 ## Accounts (built 2026-11-21)
 
@@ -104,6 +115,11 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Render guide content from the parsed AST with Svelte elements (`WikiBody`), never `{@html}`. `marked` is used for its lexer only.
 - Slugs are permanent (emails link to them): rename and move leave them alone.
 - Seeding: `node scripts/wiki-seed.mjs` (README); it only overwrites pages last edited by `Import`.
+
+## One-tap email links (built 2026-11-21, dormant)
+
+- `/go/<confirm|cant|checklist|sunday>/<token>` (`src/routes/(public)/go`, `go-links.ts`, `go-pages.ts`): signed with the Worker secret `LINK_SECRET`, expiring, one action, no sign-in, never a session. Unset secret = plain 404 "not switched on" from `hooks.server.ts`. README "One-tap email links" has the token format.
+- `confirm` records only for a GET that does not look automatic (`isAutomatic`); `cant` never acts on GET. Keep both rules when touching these pages. Nobody is emailed these links yet; `POST /api/links` (signed like `/api/hook`) is the builder the Apps Script will use.
 
 ## Not built yet
 

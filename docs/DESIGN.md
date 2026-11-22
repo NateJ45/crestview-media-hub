@@ -271,6 +271,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `Button`        | `variant? primary\|secondary\|quiet\|danger`, `size? md\|lg`, `full?`, `href?`, `icon?`, `iconEnd?`, plus button attributes                                                              | Every button and button-styled link. One `primary` per view. External `href` opens a new tab.                                                                                                                                                                         |
 | `Field`         | `label`, `id`, `hint?`, `error?`, `bind:value`, input attributes, or a `children(attrs)` snippet for your own control                                                                    | Every form input. Label above, hint under it, error under the control, all wired with `aria-describedby`. Use `class="input"` on custom controls.                                                                                                                     |
 | `Badge`         | `tone?` (neutral, info, ok, warn, bad, sound, pp, stream, cam, svcC, svcT), `dot?`                                                                                                       | Status and job/service labels. Always words inside.                                                                                                                                                                                                                   |
+| `StatusMark`    | `tone? ok\|neutral\|bad`, children (the words)                                                                                                                                           | A short status with a small icon inside a table cell or list row: "Confirmed" (ok), "Not yet" (neutral, never red or warning: a blank answer is not a no), "Sam can't make it" (bad). The words carry the meaning.                                                    |
 | `EmptyState`    | `title`, `icon?`, body as children, `action?` snippet                                                                                                                                    | Nothing yet: a plain sentence and at most one action.                                                                                                                                                                                                                 |
 | `Table`         | `caption`, `captionHidden?`, `stack?`                                                                                                                                                    | Data tables. With `stack`, rows become cards under 640px; give each `td` a `data-label`. Otherwise it scrolls inside its own box.                                                                                                                                     |
 | `ProgressBar`   | `value`, `max`, `label`, `unit?`, `tone?` (a job), `status?`, `statusTone?`                                                                                                              | Checklists, training, slots filled, coverage by job. Shows "3 of 8 done" in words; `tone` fills it with the job colour (the label names the job); `status` adds a word chip on the right ("Full", "1 open", "Most needed").                                           |
@@ -278,7 +279,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `AreaChart`     | `data`, `caption`, `max?` (100), `format?` (percent), `height?`, `color?`, `current?`                                                                                                    | One share over time. Not on a page that already has a bar chart of the same weeks.                                                                                                                                                                                    |
 | `Meter`         | `value`, `max`, `label`, `unit?`, `size?`, `color?`                                                                                                                                      | A ring for one "x of y" (steps ready). The words sit in the middle.                                                                                                                                                                                                   |
 | `Sheet`         | `bind:open`, `title`, children, `footer?` snippet                                                                                                                                        | Short tasks in a bottom sheet (phones) or a dialog (wide). See Motion.                                                                                                                                                                                                |
-| `ListRow`       | `title`, `meta?`, `href?`, `current?`, `leading?` snippet, `trailing?` snippet                                                                                                           | Rows inside `<ul class="ui-list">` (often in a `flush` Card). `href` gives one link per row with a chevron; `trailing` for badges or a button when there is no `href`.                                                                                                |
+| `ListRow`       | `title`, `meta?`, `href?`, `current?`, `leading?` snippet, `trailing?` snippet, `status?` snippet (a `Badge` under the detail)                                                           | Rows inside `<ul class="ui-list">` (often in a `flush` Card). `href` gives one link per row with a chevron; `trailing` for badges or a button when there is no `href`.                                                                                                |
 
 Global helpers in `app.css`: `.page-wrap`, `.dash` (the 12-column dashboard grid, below),
 `.dash-col`, `.stack`, `.grid-2`, `.grid-3`, `.grid-main` (2fr/1fr), `.grid-auto` (cards that
@@ -366,6 +367,9 @@ answer the same question. With no gaps the chart takes the lead span.
 
 **People rows**: when a card lists people (who signed in, new enquiries), use rows with a
 round initial, the name in bold and the detail under it, with the one action on the right.
+A state that belongs to the row (an enquiry's "Coordinators emailed" in `ok`, "Email not
+sent" in `warn`) is a `Badge` under the detail (`ListRow status`), never more words in the
+detail line and never a second thing beside the action.
 
 **Up next**: in a list of steps the first one not done is highlighted (`ListRow current`)
 and its line starts "Up next."; done steps keep their green tick and stay quiet.
@@ -393,7 +397,26 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`). T
 - **Motion:** bars grow and points fade in over `--dur-3` with a 30ms stagger; nothing moves
   under reduced motion.
 
+- **Stacked parts and own colours** (`/admin/report`): a `BarChart` item may carry `parts`
+  (named segments, bottom first, hatched with `hatch`; the number above is the total, each
+  segment's number sits in a small chip) and its own `color`. Used for confirmed / not yet /
+  can't make it, and trained / learning in each job's colour. A key under the chart names
+  each colour.
+
 ## Page templates
+
+**Report** (`/admin/report`, patterns from Monarch's summary band, Mercury Insights, Stripe
+reports, Plausible): a `KpiStrip` of five numbers, each with the change since the period
+start in words ("up 3 since October 21"); a 30 days / 90 days / 1 year switch; one chart per
+question in a headed `Card` with one sentence under the title; a plain data table last. Time
+is a line or area, categories are bars, no pies. With fewer than two days of data it shows
+the five numbers and "Trends appear here as the days add up. Counting since <date>." and
+never invents history. **Print**: the "Print this report" button shows a separate
+`.print-only` article (church name, "Media Team report", the period, the five numbers, three
+or four plain sentences from `reportSentences`, and the numbers as tables instead of charts),
+US Letter portrait, one page, black on white, no sidebar, nav or buttons. Sentences are only
+written when the numbers support them and never name a person. Charts have text
+alternatives; the table counts too.
 
 **Dashboard** (`/my`, `/admin`): a slim `PageHeader` with a greeting (no
 date chips: the date is said once, in the card that owns it), then one `.dash` grid of
@@ -482,6 +505,13 @@ tables may use the whole column.
 - _History_: newest first; relative time with the exact date beside it, who, the note;
   "Current" marked with a word and a bar; "View" and "Restore this version" always visible.
   The diff marks lines with + and - as well as colour.
+
+**One-tap email link** (`/go/<kind>/<token>`, `GoPage`, `GoNotice`): a simple centred
+column (max 40rem) on the public site frame. One lead card (the thanks, the Sunday, the
+checklist or the team) with one primary action at most, then one calm secondary prompt: "Sign
+in to see all your Sundays", or "Open My Sundays" when the visitor is already signed in as that
+person. A link that has run out or no longer matches the rota is a `GoNotice` in words with a
+sign-in button, never an error page.
 
 ## Do and don't
 

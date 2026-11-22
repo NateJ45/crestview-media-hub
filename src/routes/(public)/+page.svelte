@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
@@ -49,13 +50,10 @@
 	const team = `${coordinators.slice(0, -1).join(', ')} and ${coordinators.at(-1)}`;
 </script>
 
-<svelte:head>
-	<title>Crestview Media Team</title>
-	<meta
-		name="description"
-		content="The Crestview Media Team runs the sound, the screens and the live stream. Come and try a Sunday: no experience needed."
-	/>
-</svelte:head>
+<Seo
+	title="Crestview Media Team"
+	description="The Crestview Media Team runs the sound, the screens and the live stream. Come and try a Sunday: no experience needed."
+/>
 
 <!-- The first screen, edge to edge: the story, one action, and this Sunday. -->
 <section class="hero" aria-labelledby="hero-h">

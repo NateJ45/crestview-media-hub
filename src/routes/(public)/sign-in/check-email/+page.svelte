@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, Card, PageHeader } from '#lib/components/ui/index.js';
 	import { coordinatorList } from '#lib/content/involved.js';
@@ -10,7 +11,7 @@
 	];
 </script>
 
-<svelte:head><title>Check your email · Crestview Media Team</title></svelte:head>
+<Seo title="Check your email" noindex />
 
 <div class="page-wrap">
 	<PageHeader

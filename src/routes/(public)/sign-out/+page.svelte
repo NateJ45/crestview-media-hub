@@ -1,11 +1,12 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { Button, Card, PageHeader } from '#lib/components/ui/index.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Sign out · Crestview Media Team</title></svelte:head>
+<Seo title="Sign out" noindex />
 
 <div class="page-wrap">
 	<PageHeader

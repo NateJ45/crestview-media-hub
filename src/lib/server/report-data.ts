@@ -1,0 +1,82 @@
+// What /admin/report loads: today's live counts, the stored daily rows for up to a year, and
+// enquiries and swaps per month (those two are real history in their own tables, so they need
+// no back-filling). Counts only.
+import { shiftDay } from '#lib/report.js';
+import { computeStats, listDailyStats, type DailyStats } from './stats.js';
+
+export interface MonthCount {
+	/** yyyy-MM */
+	month: string;
+	enquiries: number;
+	swaps: number;
+}
+
+export interface ReportData {
+	today: string;
+	/** Computed now, so the headline numbers are live even before today's row is stored. */
+	current: DailyStats;
+	/** Stored days, oldest first, with today's row replaced by `current`. */
+	rows: DailyStats[];
+	/** The last 12 months, oldest first (months before the hub existed are simply 0). */
+	months: MonthCount[];
+}
+
+/** yyyy-MM for the n months ending at today's month, oldest first. */
+export function lastMonths(today: string, n: number): string[] {
+	let y = Number(today.slice(0, 4));
+	let m = Number(today.slice(5, 7));
+	const out: string[] = [];
+	for (let i = 0; i < n; i++) {
+		out.unshift(`${y}-${String(m).padStart(2, '0')}`);
+		if (--m === 0) {
+			m = 12;
+			y--;
+		}
+	}
+	return out;
+}
+
+async function monthCounts(db: D1Database, today: string): Promise<MonthCount[]> {
+	const months = lastMonths(today, 12);
+	const from = `${months[0]}-01`;
+	const enq = await db
+		.prepare(
+			`SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM enquiries
+			 WHERE created_at >= ? GROUP BY m`
+		)
+		.bind(from)
+		.all<{ m: string; n: number }>();
+	const swapRows = await db.prepare(`SELECT data FROM logs WHERE kind = 'swaps'`).all<{
+		data: string;
+	}>();
+	const swaps = new Map<string, number>();
+	for (const r of swapRows.results) {
+		try {
+			const t = (JSON.parse(r.data) as { submitted?: unknown }).submitted;
+			const m = new Date(String(t ?? '')).toISOString().slice(0, 7);
+			swaps.set(m, (swaps.get(m) ?? 0) + 1);
+		} catch {
+			// a row without a usable date is left out
+		}
+	}
+	const enquiries = new Map(enq.results.map((r) => [r.m, r.n]));
+	return months.map((month) => ({
+		month,
+		enquiries: enquiries.get(month) ?? 0,
+		swaps: swaps.get(month) ?? 0
+	}));
+}
+
+export async function reportData(db: D1Database, today: string): Promise<ReportData> {
+	const [current, stored, months] = await Promise.all([
+		computeStats(db, today),
+		listDailyStats(db, shiftDay(today, -366)),
+		monthCounts(db, today)
+	]);
+	return {
+		today,
+		current,
+		rows: [...stored.filter((r) => r.day !== today), current],
+		months
+	};
+}

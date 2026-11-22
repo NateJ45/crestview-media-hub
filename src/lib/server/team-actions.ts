@@ -32,7 +32,7 @@ export function refusalWords(r: Extract<ActionResult, { ok: false }>): string {
 }
 
 /** What a row says about `rota` now, in words, for "here is what it says now". */
-async function rowNow(db: D1Database, id: string, rota: string): Promise<string> {
+export async function rowNow(db: D1Database, id: string, rota: string): Promise<string> {
 	const s = await getService(db, id);
 	if (!s) return 'That Sunday is no longer on the rota.';
 	const jobs = jobsOf(s, rota);

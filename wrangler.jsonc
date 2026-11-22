@@ -10,6 +10,14 @@
 	},
 	"workers_dev": true,
 	"preview_urls": true,
+	// The hub's address (docs/DOMAIN.md). PUBLIC_ORIGIN feeds links, canonical and Open Graph
+	// tags and trusted sign-in origins; EXTRA_ORIGINS (comma list) keeps an old address working
+	// during a change-over. REALTIME_URL is the sidecar's WebSocket address, read by the browser.
+	"vars": {
+		"PUBLIC_ORIGIN": "https://crestview-media-hub.nathanjnixon86.workers.dev",
+		"EXTRA_ORIGINS": "",
+		"REALTIME_URL": "wss://crestview-hub-realtime.nathanjnixon86.workers.dev/ws"
+	},
 	// The synced copy of the rota Sheet (docs/sheet-contract.md). Schema in migrations/.
 	"d1_databases": [
 		{
@@ -22,6 +30,7 @@
 	// The sidecar Worker in workers/realtime: live "rota changed" broadcasts and the 5-minute cron.
 	"services": [{ "binding": "REALTIME", "service": "crestview-hub-realtime" }]
 	// Secrets (wrangler secret put, never committed): SHEET_SECRET, NOTIFY_SECRET, SHEET_URL,
-	// BETTER_AUTH_SECRET and ADMIN_EMAILS (accounts). Without SHEET_URL the app
+	// BETTER_AUTH_SECRET and ADMIN_EMAILS (accounts), LINK_SECRET (one-tap /go email links;
+	// unset = switched off). Without SHEET_URL the app
 	// reads fixtures/snapshot.json instead of the Sheet.
 }

@@ -642,7 +642,7 @@
 				"submitted": "2026-11-18T20:30:00.000Z",
 				"name": "Sam",
 				"date": "2026-11-22",
-				"freed": "Contemporary Sound",
+				"freed": "1",
 				"note": "Away for the weekend"
 			}
 		],
@@ -653,7 +653,7 @@
 				"job": "Contemporary Sound",
 				"was": "Sam",
 				"now": "",
-				"by": "Swap form"
+				"by": "Sam (app)"
 			}
 		]
 	},

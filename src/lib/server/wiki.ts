@@ -1,5 +1,5 @@
 // The team wiki's storage: pages, revisions and uploaded images in D1
-// (migrations/0006_wiki.sql). App-owned: the rota sync never touches these tables.
+// (migrations/0008_wiki.sql). App-owned: the rota sync never touches these tables.
 // Reading needs the team role; every write must re-check the coordinator role in its action
 // before calling in here (this module does not know who is asking, only their display name).
 import { buildEntries } from '#lib/wiki/search.js';
