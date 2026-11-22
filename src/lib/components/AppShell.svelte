@@ -28,7 +28,7 @@
 <a href="#main" class="skip">Skip to the page</a>
 <div class="app" class:team={area === 'team'} class:hub={area === 'hub'}>
 	{#if area === 'team'}
-		<div class="side-slot"><Sidebar {area} {who} /></div>
+		<div class="side-slot"><Sidebar {who} /></div>
 	{:else}
 		<div class="top-slot"><TopNav /></div>
 	{/if}

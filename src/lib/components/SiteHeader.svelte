@@ -5,6 +5,8 @@
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
 	import { can } from '#lib/capabilities.js';
+	import { inAdmin } from '#lib/admin-nav.js';
+	import SyncState from './SyncState.svelte';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
 	import { openSearch } from './wiki/search-state.svelte.js';
 
@@ -17,10 +19,17 @@
 </script>
 
 <header class="head">
-	<a href="/" class="brand">
-		<img src={logo} alt="Crestview Presbyterian Church" width="133" height="32" />
-		<span class="team">Media Team</span>
-	</a>
+	<div class="brand">
+		<a href="/" class="logo">
+			<img src={logo} alt="Crestview Presbyterian Church" width="133" height="32" />
+		</a>
+		{#if area === 'team' && who && inAdmin(page.url.pathname)}
+			<!-- Coordinators: the rota sync state sits where "Media Team" does elsewhere. -->
+			<SyncState compact />
+		{:else}
+			<span class="team">Media Team</span>
+		{/if}
+	</div>
 	{#if area === 'team' && who}
 		<div class="right">
 			<button type="button" class="tap pill find" onclick={() => openSearch()}>
@@ -62,10 +71,14 @@
 		justify-content: center;
 		gap: 2px;
 		color: #ffffff;
-		text-decoration: none;
 		min-height: var(--tap);
 		min-width: 0;
 		flex: 1 1 auto;
+	}
+	.logo {
+		color: #ffffff;
+		text-decoration: none;
+		display: block;
 	}
 	.brand img {
 		display: block;

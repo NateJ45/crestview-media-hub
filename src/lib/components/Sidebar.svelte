@@ -1,25 +1,47 @@
 <script lang="ts">
-	// Wide-screen navigation, dashboard style (modelled on the studio-status
-	// app): brand, grouped links, and a "this Sunday" status card at the foot.
+	// Wide-screen navigation for the signed-in areas: brand, a workspace switcher (My Sundays
+	// or Coordinators, only for people who can enter both), the workspace's own destinations,
+	// a quiet link to the public site and the person's card. One navigation, not two: the
+	// coordinator pages' views are tabs inside the page (ui/Tabs). See docs/DESIGN.md "Frame".
 	import { page } from '$app/state';
-	import { navItems, thisSunday as fallbackSunday } from '#lib/content/hub.js';
-	const thisSunday = $derived(page.data.sunday ?? fallbackSunday);
 	import Icon from './Icon.svelte';
+	import SyncState from './SyncState.svelte';
 	import { can, roleLabel, type AnyRole } from '#lib/capabilities.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
-	import { teamCurrent, teamNav } from '#lib/team.js';
+	import { teamWorkspace, workspaceCurrent } from '#lib/team.js';
+	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import { openSearch } from './wiki/search-state.svelte.js';
 
-	// In the team area the first group is the team's own pages and the foot shows who is signed in.
-	let {
-		area = 'hub',
-		who = null
-	}: { area?: 'hub' | 'team'; who?: { rota: string; role: string } | null } = $props();
+	let { who = null }: { who?: { rota: string; role: string } | null } = $props();
 
-	const isCurrent = (href: string) =>
-		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
+	const path = $derived(page.url.pathname);
+	const roles = $derived(page.data.myRoles);
+	const canTeam = $derived(can(roles, 'team.enter'));
+	const canAdmin = $derived(can(roles, 'admin.enter'));
+	const workspace = $derived<'team' | 'admin'>(inAdmin(path) ? 'admin' : 'team');
 
-	const team = $derived(page.data.signedIn ? '/my' : '/team');
+	const groups = $derived(adminGroupsFor(roles));
+	const currentGroup = $derived(adminGroupOf(path));
+	const sections = $derived([
+		{ id: 'run', label: 'Run the team', items: groups.filter((g) => g.section === 'run') },
+		{ id: 'manage', label: 'Manage', items: groups.filter((g) => g.section === 'manage') }
+	]);
+	// Church staff off the rota have no Sundays: only the guides in the team workspace.
+	const teamItems = $derived(
+		canTeam ? teamWorkspace : teamWorkspace.filter((i) => i.href === '/wiki')
+	);
+	const teamSections = $derived(
+		canTeam
+			? [
+					{
+						id: 'sundays',
+						label: 'Your Sundays',
+						items: teamItems.filter((i) => i.section === 'sundays')
+					},
+					{ id: 'team', label: 'The team', items: teamItems.filter((i) => i.section === 'team') }
+				]
+			: [{ id: 'team', label: 'Read', items: teamItems }]
+	);
 </script>
 
 <aside class="side">
@@ -28,135 +50,159 @@
 		<span class="team">Media Team</span>
 	</a>
 
-	{#if area === 'team'}
-		<button type="button" class="search" onclick={() => openSearch()}>
-			<Icon name="search" size={22} />
-			<span>Search</span>
-			<span class="kbd" aria-hidden="true">Ctrl K</span>
-		</button>
+	{#if canTeam && canAdmin}
+		<nav aria-label="Workspace" class="switch">
+			<a
+				href="/my"
+				class="opt"
+				class:on={workspace === 'team'}
+				aria-current={workspace === 'team' ? 'true' : undefined}
+			>
+				<Icon name="calendar" size={20} />My Sundays
+			</a>
+			<a
+				href="/admin"
+				class="opt"
+				class:on={workspace === 'admin'}
+				aria-current={workspace === 'admin' ? 'true' : undefined}
+			>
+				<Icon name="jobs" size={20} />Coordinators
+			</a>
+		</nav>
 	{/if}
 
-	<nav aria-label="Hub" class="groups">
-		{#if area === 'team'}
-			<div class="group">
-				<p class="group-label" id="g-mine">
-					{can(page.data.myRoles, 'team.enter') ? 'Your Sundays' : 'Read'}
-				</p>
-				<ul aria-labelledby="g-mine">
-					{#each can(page.data.myRoles, 'team.enter') ? teamNav : [] as item (item.href)}
-						{@const on = teamCurrent(page.url.pathname, item.href)}
-						<li>
-							<a href={item.href} class="link" class:on aria-current={on ? 'page' : undefined}>
-								{#if on}<span class="mark" aria-hidden="true"></span>{/if}<Icon
-									name={item.icon}
-								/>{item.label}
-							</a>
-						</li>
-					{/each}
-					<li>
-						<a
-							href="/wiki"
-							class="link"
-							class:on={isCurrent('/wiki')}
-							aria-current={isCurrent('/wiki') ? 'page' : undefined}
-						>
-							{#if isCurrent('/wiki')}<span class="mark" aria-hidden="true"></span>{/if}<Icon
-								name="book"
-							/>Guides
-						</a>
-					</li>
-				</ul>
-			</div>
-		{/if}
-		<div class="group">
-			<p class="group-label" id="g-explore">Explore</p>
-			<ul aria-labelledby="g-explore">
-				{#each navItems as item (item.href)}
-					<li>
-						<a
-							href={item.href}
-							class="link"
-							class:on={isCurrent(item.href)}
-							aria-current={isCurrent(item.href) ? 'page' : undefined}
-						>
-							{#if isCurrent(item.href)}<span class="mark" aria-hidden="true"></span>{/if}<Icon
-								name={item.icon}
-							/>{item.label}
-						</a>
-					</li>
-				{/each}
-			</ul>
-		</div>
-		{#if area !== 'team' || can(page.data.myRoles, 'admin.enter')}
-			<div class="group">
-				<p class="group-label" id="g-team">Team</p>
-				<ul aria-labelledby="g-team">
-					{#if area !== 'team'}
-						<li>
-							<a
-								href={team}
-								class="link"
-								class:on={isCurrent(team)}
-								aria-current={isCurrent(team) ? 'page' : undefined}
-							>
-								{#if isCurrent(team)}<span class="mark" aria-hidden="true"></span>{/if}<Icon
-									name="team"
-								/>For the team
-							</a>
-						</li>
-					{/if}
-					{#if can(page.data.myRoles, 'admin.enter')}
-						<li>
-							<a
-								href="/admin"
-								class="link"
-								class:on={isCurrent('/admin')}
-								aria-current={isCurrent('/admin') ? 'page' : undefined}
-							>
-								{#if isCurrent('/admin')}<span class="mark" aria-hidden="true"></span>{/if}<Icon
-									name="jobs"
-								/>{can(page.data.myRoles, 'rota.read')
-									? 'Coordinators'
-									: can(page.data.myRoles, 'staff.overview')
-										? 'Church overview'
-										: 'Edit content'}
-							</a>
-						</li>
-					{/if}
-				</ul>
-			</div>
+	<button type="button" class="search" onclick={() => openSearch()}>
+		<Icon name="search" size={22} />
+		<span>Search</span>
+		<span class="kbd" aria-hidden="true">Ctrl K</span>
+	</button>
+
+	<nav aria-label={workspace === 'admin' ? 'Coordinators' : 'Team'} class="groups">
+		{#if workspace === 'admin'}
+			{#each sections as s (s.id)}
+				{#if s.items.length}
+					<div class="group">
+						<p class="group-label" id="g-{s.id}">{s.label}</p>
+						<ul aria-labelledby="g-{s.id}">
+							{#each s.items as g (g.key)}
+								{@const on = g.key === currentGroup}
+								<li>
+									<a href={g.href} class="link" class:on aria-current={on ? 'page' : undefined}>
+										{#if on}<span class="mark" aria-hidden="true"></span>{/if}<Icon
+											name={g.icon}
+										/>{g.label}
+									</a>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
+			{/each}
+		{:else}
+			{#each teamSections as s (s.id)}
+				<div class="group">
+					<p class="group-label" id="g-{s.id}">{s.label}</p>
+					<ul aria-labelledby="g-{s.id}">
+						{#each s.items as item (item.href)}
+							{@const on = workspaceCurrent(path, item.href)}
+							<li>
+								<a href={item.href} class="link" class:on aria-current={on ? 'page' : undefined}>
+									{#if on}<span class="mark" aria-hidden="true"></span>{/if}<Icon
+										name={item.icon}
+									/>{item.label}
+								</a>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/each}
 		{/if}
 	</nav>
 
-	{#if area === 'team' && who}
+	<a href="/" class="public"><Icon name="home" size={20} />Public site</a>
+
+	{#if who}
 		<div class="status">
-			<a href={can(page.data.myRoles, 'team.enter') ? '/my/details' : '/admin'} class="who">
+			{#if workspace === 'admin'}<div class="sync-slot"><SyncState /></div>{/if}
+			<a href={canTeam ? '/my/details' : '/admin'} class="who">
 				<span class="avatar" aria-hidden="true">{who.rota.slice(0, 1)}</span>
 				<span class="who-text">
 					<span class="status-date">{who.rota}</span>
-					<span class="status-row">{roleLabel(page.data.myRoles ?? [who.role as AnyRole])}</span>
+					<span class="status-row">{roleLabel(roles ?? [who.role as AnyRole])}</span>
 				</span>
 			</a>
 			<form method="POST" action="/sign-out">
 				<button class="out" type="submit">Sign out</button>
 			</form>
 		</div>
-	{:else}
-		<a href="/" class="status">
-			<span class="status-title">This Sunday</span>
-			<span class="status-date">{thisSunday.date.split(',')[0]}</span>
-			{#each thisSunday.services as s (s.name)}
-				<span class="status-row">
-					<span class="dot" class:trad={s.name === 'Traditional'} aria-hidden="true"></span>
-					{s.name}
-					<span class="status-time">{s.time}</span>
-				</span>
-			{/each}
-		</a>
 	{/if}
 </aside>
 
 <style>
+	/* Workspace switcher: two worded options, 52px, the active one filled (shape, not only colour). */
+	.switch {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 4px;
+		padding: 4px;
+		margin-top: calc(var(--s-2) * -1);
+		border-radius: var(--r-md);
+		background: var(--side-hover);
+		box-shadow: inset 0 0 0 1px var(--side-line);
+	}
+	.opt {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-2);
+		min-height: 52px;
+		padding: 0 var(--s-2);
+		border-radius: calc(var(--r-md) - 3px);
+		color: var(--side-ink);
+		font-size: 16px;
+		font-weight: 600;
+		line-height: 1.15;
+		text-align: center;
+		text-decoration: none;
+		transition:
+			background-color var(--dur-1) var(--press),
+			color var(--dur-1) var(--press);
+	}
+	.opt:hover {
+		color: var(--side-ink-strong);
+	}
+	.opt.on {
+		background: #ffffff;
+		color: #032868;
+		font-weight: 700;
+	}
+	.opt:focus-visible {
+		outline: 3px solid #ffffff;
+		outline-offset: 2px;
+	}
+	.public {
+		flex-shrink: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: var(--tap);
+		padding: 0 var(--s-3);
+		margin-top: calc(var(--s-2) * -1);
+		border-radius: var(--r-md);
+		color: var(--side-label);
+		font-size: var(--t-sm);
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.public:hover {
+		color: var(--side-ink-strong);
+		background: var(--side-hover);
+	}
+	.sync-slot {
+		padding-bottom: var(--s-3);
+		margin-bottom: var(--s-1);
+		border-bottom: 1px solid var(--side-line);
+	}
 	.side {
 		position: sticky;
 		top: 0;
@@ -309,14 +355,6 @@
 		color: #ffffff;
 		text-decoration: none;
 	}
-	a.status:hover {
-		background: rgba(255, 255, 255, 0.1);
-	}
-	.status-title {
-		font-size: 15px;
-		font-weight: 600;
-		color: var(--side-label);
-	}
 	.status-date {
 		font-size: 17px;
 		font-weight: 700;
@@ -327,21 +365,6 @@
 		gap: var(--s-2);
 		font-size: var(--t-sm);
 		color: var(--side-ink);
-	}
-	.status-time {
-		margin-left: auto;
-		color: var(--side-ink-strong);
-		font-weight: 600;
-	}
-	.dot {
-		width: 10px;
-		height: 10px;
-		border-radius: var(--r-pill);
-		background: var(--side-mark);
-	}
-	.dot.trad {
-		background: #ffffff;
-		box-shadow: 0 0 0 2px #6e8bc0;
 	}
 	.who {
 		display: flex;
@@ -404,6 +427,20 @@
 		}
 		.group-label {
 			padding-bottom: 2px;
+		}
+		.search {
+			min-height: var(--tap);
+		}
+		.status {
+			padding: var(--s-3);
+			gap: 2px;
+		}
+		.sync-slot {
+			padding-bottom: var(--s-2);
+			margin-bottom: 0;
+		}
+		.out {
+			margin-top: 2px;
 		}
 		.brand img {
 			max-width: 168px;
