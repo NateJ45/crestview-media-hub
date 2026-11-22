@@ -25,6 +25,15 @@ import {
 	saveDraft,
 	type Doc
 } from './documents.js';
+import { listPages } from './wiki.js';
+import { guideForJob } from '#lib/wiki/sections.js';
+
+const ROLE_TONE: Record<string, string> = {
+	Sound: 'sound',
+	ProPresenter: 'pp',
+	Stream: 'stream',
+	Camera: 'cam'
+};
 
 /** The Sheet's copy only (the rota mirror). */
 export async function sheetChecklists(db: D1Database): Promise<Checklist[]> {
@@ -105,7 +114,7 @@ export async function importFromSheet(
 	by: string,
 	now = new Date()
 ): Promise<ImportResult> {
-	const sheet = await sheetChecklists(db);
+	const [sheet, pages] = await Promise.all([sheetChecklists(db), listPages(db)]);
 	const made: string[] = [];
 	const skipped: string[] = [];
 	for (const c of sheet) {
@@ -130,7 +139,11 @@ export async function importFromSheet(
 			service: slot.service,
 			role: slot.role,
 			minutes: c.minutes ?? null,
-			guide: guideSlugFromLink(c.link),
+			// A hub guide link in the Sheet wins; otherwise the job's usual guide, the same one
+			// My checklist already links to (the Sheet's old Drive links are not carried over).
+			guide:
+				guideSlugFromLink(c.link) ||
+				(guideForJob(pages, ROLE_TONE[slot.role], slot.service)?.slug ?? ''),
 			stepIds: c.steps.map((_, i) => String(i))
 		};
 		const r = await createDocument(
