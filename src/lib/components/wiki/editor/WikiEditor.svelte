@@ -28,10 +28,29 @@
 	import type { GuideChoice } from '#lib/wiki/tree-edit.js';
 	import WikiBody from '../WikiBody.svelte';
 	import ToolIcon, { type ToolName } from './ToolIcon.svelte';
+	import RichBody, { type RichActive, type SlashItem } from './RichBody.svelte';
+	import type { Command } from 'prosemirror-state';
+	import { redo as pmRedo, undo as pmUndo } from 'prosemirror-history';
+	import {
+		insertImage,
+		insertRule,
+		insertTable,
+		insertVideo,
+		removeLink,
+		setBox,
+		setDetails,
+		setLink,
+		tableCommands,
+		toggleBold,
+		toggleHeading,
+		toggleItalic,
+		toggleList
+	} from '#lib/wiki/rich/commands.js';
 
 	let {
 		value = $bindable(''),
 		tab = $bindable('write'),
+		mode = $bindable('rich'),
 		guides,
 		error = null,
 		lead,
@@ -41,6 +60,9 @@
 		value?: string;
 		/** Below 1280px only one of the two shows; the parent's Preview button switches it. */
 		tab?: 'write' | 'preview';
+		/** 'rich': formatted as you type. 'markdown': the plain text, for pages (or people)
+		 *  that need it. */
+		mode?: 'rich' | 'markdown';
 		guides: GuideChoice[];
 		error?: string | null;
 		/** The title and summary fields, at the top of the writing column. */
@@ -125,7 +147,42 @@
 		apply(next, true);
 	}
 
+	// ---- The formatted editor ----
+
+	let rich = $state<RichBody>();
+	let active = $state<RichActive>();
+	/** Why the page is in Markdown, when the editor chose it (not the person). */
+	let richNote = $state('');
+	const isRich = $derived(mode === 'rich');
+
+	/** One toolbar action: a text edit for Markdown mode, a command for the formatted one. */
+	function act(text: (s: TextState) => TextState, cmd: Command) {
+		if (isRich) rich?.run(cmd);
+		else apply(text);
+	}
+	async function actAfterSheet(text: (s: TextState) => TextState, cmd: Command) {
+		if (isRich) {
+			await tick();
+			rich?.run(cmd);
+		} else await applyAfterSheet(text);
+	}
+
+	function useMarkdown(why: string) {
+		richNote = why;
+		mode = 'markdown';
+	}
+	function switchMode() {
+		menu = null;
+		richNote = '';
+		mode = isRich ? 'markdown' : 'rich';
+		void tick().then(() => (isRich ? rich?.focus() : ta?.focus()));
+	}
+
 	function history(cmd: 'undo' | 'redo') {
+		if (isRich) {
+			rich?.run(cmd === 'undo' ? pmUndo : pmRedo);
+			return;
+		}
 		ta?.focus();
 		try {
 			document.execCommand(cmd);
@@ -157,6 +214,7 @@
 	let videoOpen = $state(false);
 
 	function remember() {
+		if (isRich) return;
 		saved = { start: ta?.selectionStart ?? 0, end: ta?.selectionEnd ?? 0 };
 	}
 	async function openSheet(which: 'link' | 'guide' | 'picture' | 'video') {
@@ -193,7 +251,7 @@
 		}
 		linkOpen = false;
 		linkUrl = '';
-		applyAfterSheet((s) => linkAt(s, u));
+		void actAfterSheet((s) => linkAt(s, u), setLink(u));
 	}
 
 	// Link to a guide
@@ -205,7 +263,10 @@
 	);
 	function addGuideLink(g: GuideChoice) {
 		guideOpen = false;
-		applyAfterSheet((s) => linkAt(s, `/wiki/${g.slug}`, g.title));
+		void actAfterSheet(
+			(s) => linkAt(s, `/wiki/${g.slug}`, g.title),
+			setLink(`/wiki/${g.slug}`, g.title)
+		);
 	}
 
 	// Picture
@@ -248,7 +309,7 @@
 			picFile = null;
 			picAlt = '';
 			picMsg = '';
-			applyAfterSheet((s) => insertBlock(s, md));
+			void actAfterSheet((s) => insertBlock(s, md), insertImage(json.url, alt));
 		} catch (e) {
 			picErr = e instanceof Error ? e.message : 'The picture did not upload. Try again.';
 			picMsg = '';
@@ -268,7 +329,8 @@
 		}
 		videoOpen = false;
 		videoUrl = '';
-		applyAfterSheet((s) => insertBlock(s, u));
+		const v = parseWiki(u).blocks[0];
+		void actAfterSheet((s) => insertBlock(s, u), v?.t === 'video' ? insertVideo(v.id) : setLink(u));
 	}
 
 	const enter = (fn: () => void) => (e: KeyboardEvent) => {
@@ -296,62 +358,67 @@
 			id: 'heading',
 			icon: 'heading',
 			label: 'Heading',
-			run: () => apply((s) => lineButton(s, 'h2'))
+			run: () => act((s) => lineButton(s, 'h2'), toggleHeading(2))
 		},
 		small: {
 			id: 'small',
 			icon: 'heading-small',
 			label: 'Smaller heading',
-			run: () => apply((s) => lineButton(s, 'h3'))
+			run: () => act((s) => lineButton(s, 'h3'), toggleHeading(3))
 		},
 		bold: {
 			id: 'bold',
 			icon: 'bold',
 			label: 'Bold',
 			key: 'b',
-			run: () => apply((s) => toggleWrap(s, '**', 'bold words'))
+			run: () => act((s) => toggleWrap(s, '**', 'bold words'), toggleBold)
 		},
 		italic: {
 			id: 'italic',
 			icon: 'italic',
 			label: 'Italic',
 			key: 'i',
-			run: () => apply((s) => toggleWrap(s, '_', 'italic words'))
+			run: () => act((s) => toggleWrap(s, '_', 'italic words'), toggleItalic)
 		},
 		bullets: {
 			id: 'bullets',
 			icon: 'bullets',
 			label: 'Bulleted list',
 			short: 'List',
-			run: () => apply((s) => lineButton(s, 'ul'))
+			run: () => act((s) => lineButton(s, 'ul'), toggleList('bullet'))
 		},
 		steps: {
 			id: 'steps',
 			icon: 'steps',
 			label: 'Numbered steps',
 			short: 'Steps',
-			run: () => apply((s) => lineButton(s, 'ol'))
+			run: () => act((s) => lineButton(s, 'ol'), toggleList('ordered'))
 		},
 		link: { id: 'link', icon: 'link', label: 'Link', key: 'k', run: () => openSheet('link') },
 		picture: { id: 'picture', icon: 'picture', label: 'Picture', run: () => openSheet('picture') },
-		tip: { id: 'tip', icon: 'tip', label: 'Tip', run: () => apply((s) => calloutBlock(s, 'tip')) },
+		tip: {
+			id: 'tip',
+			icon: 'tip',
+			label: 'Tip',
+			run: () => act((s) => calloutBlock(s, 'tip'), setBox('tip'))
+		},
 		careful: {
 			id: 'careful',
 			icon: 'careful',
 			label: 'Careful',
-			run: () => apply((s) => calloutBlock(s, 'warning'))
+			run: () => act((s) => calloutBlock(s, 'warning'), setBox('warning'))
 		},
 		fix: {
 			id: 'fix',
 			icon: 'fix',
 			label: 'If this goes wrong',
-			run: () => apply((s) => calloutBlock(s, 'fix'))
+			run: () => act((s) => calloutBlock(s, 'fix'), setBox('fix'))
 		},
 		expand: {
 			id: 'expand',
 			icon: 'expand',
 			label: 'Expandable section',
-			run: () => apply(detailsBlock)
+			run: () => act(detailsBlock, setDetails)
 		},
 		guide: { id: 'guide', icon: 'guide', label: 'Link to a guide', run: () => openSheet('guide') },
 		video: { id: 'video', icon: 'video', label: 'Video', run: () => openSheet('video') },
@@ -359,11 +426,90 @@
 			id: 'table',
 			icon: 'table',
 			label: 'Table',
-			run: () => apply((s) => insertBlock(s, TABLE_SNIPPET, 'Heading'))
+			run: () => act((s) => insertBlock(s, TABLE_SNIPPET, 'Heading'), insertTable())
+		},
+		note: {
+			id: 'note',
+			icon: 'note',
+			label: 'Good to know',
+			run: () => act((s) => calloutBlock(s, 'note'), setBox('note'))
+		},
+		line: {
+			id: 'line',
+			icon: 'line',
+			label: 'Dividing line',
+			run: () => act((s) => insertBlock(s, '---'), insertRule)
 		},
 		undo: { id: 'undo', icon: 'undo', label: 'Undo', key: 'z', run: () => history('undo') },
 		redo: { id: 'redo', icon: 'redo', label: 'Redo', run: () => history('redo') }
 	};
+
+	/** Is this button on where the cursor is (formatted mode only)? */
+	function pressed(id: string): boolean | undefined {
+		if (!isRich || !active) return undefined;
+		const a = active;
+		const on: Record<string, boolean> = {
+			heading: a.heading === 2,
+			small: a.heading === 3,
+			bold: a.bold,
+			italic: a.italic,
+			bullets: a.list === 'bullet',
+			steps: a.list === 'ordered',
+			link: !!a.link
+		};
+		return id in on ? on[id] : undefined;
+	}
+
+	/** The "/" menu: every block, found by its name or a word people might use. */
+	const SLASH: SlashItem[] = [
+		{ ...T.heading, words: 'title h2' },
+		{ ...T.small, words: 'subheading h3' },
+		{ ...T.bullets, words: 'bullets points' },
+		{ ...T.steps, words: 'numbered list 1 2 3' },
+		{ ...T.tip, words: 'box hint' },
+		{ ...T.careful, words: 'box warning danger' },
+		{ ...T.fix, words: 'box problem trouble fix' },
+		{ ...T.note, words: 'box note info' },
+		{ ...T.expand, words: 'details more hide' },
+		{ ...T.table, words: 'grid columns rows' },
+		{ ...T.picture, words: 'photo image' },
+		{ ...T.video, words: 'youtube' },
+		{ ...T.guide, words: 'link page' },
+		{ ...T.line, words: 'rule divider separator' }
+	];
+
+	const T_TABLE: Tool[] = [
+		{
+			id: 'row',
+			icon: 'row',
+			label: 'Add a row',
+			run: () => rich?.run(tableCommands.addRow)
+		},
+		{
+			id: 'col',
+			icon: 'column',
+			label: 'Add a column',
+			run: () => rich?.run(tableCommands.addColumn)
+		},
+		{
+			id: 'xrow',
+			icon: 'row',
+			label: 'Remove row',
+			run: () => rich?.run(tableCommands.removeRow)
+		},
+		{
+			id: 'xcol',
+			icon: 'column',
+			label: 'Remove column',
+			run: () => rich?.run(tableCommands.removeColumn)
+		},
+		{
+			id: 'xtable',
+			icon: 'table',
+			label: 'Remove table',
+			run: () => rich?.run(tableCommands.removeTable)
+		}
+	];
 	const BAR: { tool: Tool; wide?: boolean; gap?: boolean }[] = [
 		{ tool: T.heading, wide: true },
 		{ tool: T.bold },
@@ -373,10 +519,10 @@
 		{ tool: T.link, gap: true },
 		{ tool: T.picture }
 	];
-	const BOXES = [T.tip, T.careful, T.fix, T.expand];
+	const BOXES = [T.tip, T.careful, T.fix, T.note, T.expand];
 	/** In More on phones only (wide screens have them on the bar or in Boxes). */
 	const PHONE_MORE = [T.heading, T.bullets, T.steps, ...BOXES];
-	const MORE = [T.small, T.guide, T.video, T.table, T.undo, T.redo];
+	const MORE = [T.small, T.guide, T.video, T.table, T.line, T.undo, T.redo];
 
 	const tipFor = (t: Tool) => (t.key ? `${t.label} (${keys(t.key)})` : t.label);
 
@@ -395,7 +541,7 @@
 		const was = menu;
 		menu = null;
 		t.run();
-		if (was && !['link', 'picture', 'guide', 'video'].includes(t.id)) ta?.focus();
+		if (was && !isRich && !['link', 'picture', 'guide', 'video'].includes(t.id)) ta?.focus();
 	}
 	function menuKeys(e: KeyboardEvent) {
 		if (e.key === 'Escape') {
@@ -428,9 +574,9 @@
 		menu = null;
 		helpOpen = true;
 	}
-	function helpAdd(fn: (s: TextState) => TextState) {
+	function helpAdd(fn: (s: TextState) => TextState, cmd: Command) {
 		helpOpen = false;
-		applyAfterSheet(fn);
+		void actAfterSheet(fn, cmd);
 	}
 	async function helpPicture() {
 		helpOpen = false;
@@ -450,6 +596,7 @@
 					type="button"
 					class="tb"
 					class:wide={b.wide}
+					aria-pressed={pressed(b.tool.id)}
 					data-tip={tipFor(b.tool)}
 					aria-keyshortcuts={b.tool.key
 						? `${apple ? 'Meta' : 'Control'}+${b.tool.key.toUpperCase()}`
@@ -548,6 +695,10 @@
 						<button type="button" role="menuitem" class="phone" onclick={openHelp}>
 							<Icon name="bulb" size={22} /><span>How to write a guide</span>
 						</button>
+						<button type="button" role="menuitem" onclick={switchMode}>
+							<ToolIcon name="markdown" />
+							<span>{isRich ? 'Show the Markdown' : 'Back to the formatted view'}</span>
+						</button>
 					</div>
 				{/if}
 			</div>
@@ -564,26 +715,92 @@
 				</span>
 			</button>
 		</div>
+		{#if isRich && active && (active.table || active.link)}
+			<div class="context" role="toolbar" aria-label={active.table ? 'Table' : 'Link'}>
+				{#if active.link}
+					<span class="ctx-what">
+						Link to <span class="ctx-href">{active.link}</span>
+					</span>
+					<button
+						type="button"
+						class="tb"
+						onmousedown={(e) => e.preventDefault()}
+						onclick={() => {
+							linkUrl = active?.link ?? '';
+							void openSheet('link');
+						}}
+					>
+						<ToolIcon name="link" /><span class="tw">Change link</span>
+					</button>
+					<button
+						type="button"
+						class="tb"
+						onmousedown={(e) => e.preventDefault()}
+						onclick={() => rich?.run(removeLink)}
+					>
+						<ToolIcon name="unlink" /><span class="tw">Remove link</span>
+					</button>
+				{/if}
+				{#if active.table}
+					<span class="ctx-what">Table</span>
+					{#each T_TABLE as t (t.id)}
+						<button
+							type="button"
+							class="tb"
+							class:quiet={t.id.startsWith('x')}
+							onmousedown={(e) => e.preventDefault()}
+							onclick={t.run}
+						>
+							<ToolIcon name={t.icon} /><span class="tw">{t.label}</span>
+						</button>
+					{/each}
+				{/if}
+			</div>
+		{/if}
 	</div>
 
-	<div class="split">
+	<div class="split" class:rich={isRich}>
 		<div class="pane write" id="ed-write">
 			{@render lead?.()}
-			<label class="visually-hidden" for="ed-body">The guide, written in Markdown</label>
-			<textarea
-				bind:this={ta}
-				bind:value
-				id="ed-body"
-				name="body"
-				class="body"
-				spellcheck="true"
-				placeholder="Start writing. Use the buttons above for steps, tips and pictures."
-				aria-describedby="ed-hint"
-				aria-invalid={error ? 'true' : undefined}
-				onkeydown={onKey}></textarea>
+			{#if richNote}
+				<p class="mdnote" role="status">
+					<Icon name="info" size={20} />
+					<span>{richNote}</span>
+				</p>
+			{/if}
+			{#if isRich}
+				<input type="hidden" name="body" {value} />
+				<RichBody
+					bind:this={rich}
+					bind:value
+					bind:active
+					items={SLASH}
+					describedby="ed-hint"
+					invalid={!!error}
+					onunsafe={useMarkdown}
+					onlinkkey={() => void openSheet('link')}
+				/>
+			{:else}
+				<label class="visually-hidden" for="ed-body">The guide, written in Markdown</label>
+				<textarea
+					bind:this={ta}
+					bind:value
+					id="ed-body"
+					name="body"
+					class="body"
+					spellcheck="true"
+					placeholder="Start writing. Use the buttons above for steps, tips and pictures."
+					aria-describedby="ed-hint"
+					aria-invalid={error ? 'true' : undefined}
+					onkeydown={onKey}></textarea>
+			{/if}
 			{#if error}<p class="err">{error}</p>{/if}
 			<p class="hint" id="ed-hint">
-				Marks like ## and ** lay the page out. Use the buttons, then check the preview.
+				{#if isRich}
+					Type / on a new line to add a step list, a tip box, a table or a picture.
+				{:else}
+					Marks like ## and ** lay the page out. Use the buttons, then check the preview.
+				{/if}
 			</p>
 		</div>
 		<div class="pane prev" id="ed-preview">
@@ -611,7 +828,8 @@
 <Sheet bind:open={helpOpen} side="right" title="How to write a guide">
 	<p class="sheet-p">
 		Write it the way you would explain it standing at the desk: short lines, one action at a time.
-		Each box below has a button that puts it in for you, where your cursor was.
+		Each box below has a button that puts it in for you, where your cursor was. You can also type /
+		on a new line and pick from the list.
 	</p>
 	<ol class="howto">
 		<li>
@@ -622,7 +840,11 @@
 			</p>
 			<pre aria-hidden="true">1. Turn on the sound desk.
 2. Press the green button.</pre>
-			<Button type="button" variant="secondary" onclick={() => helpAdd((s) => lineButton(s, 'ol'))}>
+			<Button
+				type="button"
+				variant="secondary"
+				onclick={() => helpAdd((s) => lineButton(s, 'ol'), toggleList('ordered'))}
+			>
 				Add steps
 			</Button>
 		</li>
@@ -632,7 +854,7 @@
 			<Button
 				type="button"
 				variant="secondary"
-				onclick={() => helpAdd((s) => calloutBlock(s, 'tip'))}
+				onclick={() => helpAdd((s) => calloutBlock(s, 'tip'), setBox('tip'))}
 			>
 				Add a tip
 			</Button>
@@ -646,7 +868,7 @@
 			<Button
 				type="button"
 				variant="secondary"
-				onclick={() => helpAdd((s) => calloutBlock(s, 'warning'))}
+				onclick={() => helpAdd((s) => calloutBlock(s, 'warning'), setBox('warning'))}
 			>
 				Add a careful box
 			</Button>
@@ -657,7 +879,7 @@
 			<Button
 				type="button"
 				variant="secondary"
-				onclick={() => helpAdd((s) => calloutBlock(s, 'fix'))}
+				onclick={() => helpAdd((s) => calloutBlock(s, 'fix'), setBox('fix'))}
 			>
 				Add an "if this goes wrong" box
 			</Button>
@@ -1272,5 +1494,63 @@
 		font-size: var(--t-sm);
 		color: var(--ink2);
 		overflow-wrap: anywhere;
+	}
+	/* ---- Formatted mode ---- */
+	.tb[aria-pressed='true'] {
+		background: var(--accbg);
+		border-color: var(--acc);
+		color: var(--acc);
+	}
+	.context {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-1);
+		max-width: 96rem;
+		margin-inline: auto;
+		padding: 0 var(--gutter) var(--s-2);
+		animation: menu-in var(--dur-2) var(--ease-out);
+	}
+	.ctx-what {
+		font-size: var(--t-sm);
+		font-weight: 700;
+		color: var(--ink2);
+		margin-right: var(--s-2);
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.ctx-href {
+		font-weight: 400;
+	}
+	.tb.quiet {
+		color: var(--ink2);
+	}
+	.mdnote {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-2);
+		margin: var(--s-4) 0;
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--skybg);
+		color: var(--ink);
+		font-size: var(--t-base);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.context {
+			animation: none;
+		}
+	}
+	/* The formatted view is its own preview: one column at every width, and Preview (the
+	   parent's button) swaps to the reader's copy when someone wants to check. */
+	@media (min-width: 1280px) {
+		.split.rich {
+			grid-template-columns: minmax(0, 46rem);
+		}
+		.ed.previewing .split.rich .write,
+		.ed:not(.previewing) .split.rich .prev {
+			display: none;
+		}
 	}
 </style>

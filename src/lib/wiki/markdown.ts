@@ -315,6 +315,15 @@ function convert(tokens: Token[], ctx: Ctx, inList = false): Block[] {
 	return root.blocks;
 }
 
+/**
+ * Blocks for a run of top-level tokens from one `Lexer.lex` of a whole page. The formatted
+ * editor uses it to map each stretch of the source to the blocks it shows, so an untouched
+ * stretch can be saved back exactly as it was written.
+ */
+export function blocksFromTokens(tokens: Token[]): Block[] {
+	return convert(tokens, { used: new Set(), headings: [] });
+}
+
 /** Parse wiki Markdown into blocks plus the list of headings (for the contents list). */
 export function parseWiki(md: string): WikiDoc {
 	const ctx: Ctx = { used: new Set(), headings: [] };

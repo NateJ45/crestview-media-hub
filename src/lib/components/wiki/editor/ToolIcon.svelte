@@ -17,7 +17,13 @@
 		| 'video'
 		| 'table'
 		| 'undo'
-		| 'redo';
+		| 'redo'
+		| 'note'
+		| 'line'
+		| 'markdown'
+		| 'row'
+		| 'column'
+		| 'unlink';
 </script>
 
 <script lang="ts">
@@ -40,7 +46,14 @@
 		video: 'M4 6h12v12H4zM16 10l5-3v10l-5-3',
 		table: 'M4 5h16v14H4zM4 10h16M4 15h16M12 5v14',
 		undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
-		redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3'
+		redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
+		note: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5h.01',
+		line: 'M4 12h16',
+		markdown: 'M3 6h18v12H3zM6 15V9l3 3 3-3v6M15 12l2 3 2-3M17 9v6',
+		row: 'M4 5h16v14H4zM4 12h16M12 15v4M10 17h4',
+		column: 'M4 5h16v14H4zM12 5v14M15 12h4M17 10v4',
+		unlink:
+			'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7M4 4l16 16'
 	};
 </script>
 
