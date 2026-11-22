@@ -399,8 +399,7 @@
 	}
 	h1 {
 		margin: 0;
-		font-family: var(--serif);
-		font-weight: 600;
+		font-weight: 700;
 		font-size: var(--t-2xl);
 		line-height: 1.15;
 		letter-spacing: -0.01em;

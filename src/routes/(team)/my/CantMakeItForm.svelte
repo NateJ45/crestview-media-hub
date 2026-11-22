@@ -5,7 +5,7 @@
 	import { enhance } from '$app/forms';
 	import { invalidate } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Badge, Button, Field } from '#lib/components/ui/index.js';
+	import { Button, Field, FormLayout, JobCell } from '#lib/components/ui/index.js';
 	import type { SlotKey } from '#lib/rota-types.js';
 	import type { CoverName } from '#lib/server/requests.js';
 	import CoverPicker from '#lib/components/CoverPicker.svelte';
@@ -67,7 +67,7 @@
 </script>
 
 {#if sent}
-	<div class="done" role="status" in:rise>
+	<div class="done" role="status" in:rise={{ duration: 140 }}>
 		<span class="tick" aria-hidden="true"><Icon name="check" size={44} stroke={2.6} /></span>
 		{#if !onclose}<h2 class="lead">Thanks for telling us</h2>{/if}
 		<p class="p">
@@ -86,7 +86,6 @@
 	<form
 		method="POST"
 		action="/my/cant-make-it"
-		class="form"
 		use:enhance={() => {
 			busy = true;
 			problem = '';
@@ -106,120 +105,106 @@
 			};
 		}}
 	>
-		<p class="p">That's fine. We'll find someone to cover.</p>
+		<FormLayout>
+			<p class="p">That's fine. We'll find someone to cover.</p>
 
-		<dl class="box">
-			<div>
-				<dt>Date</dt>
-				<dd>{longDate(card.date)}</dd>
-			</div>
-			<div>
-				<dt>Service</dt>
-				<dd>{serviceLine}</dd>
-			</div>
-			<div>
-				<dt>Your job</dt>
-				<dd class="jobs">
-					{#each card.jobs as j (j.slot)}
-						<Badge tone={j.tone}>{j.role}</Badge>
-					{:else}
-						None
-					{/each}
-				</dd>
-			</div>
-		</dl>
+			<dl class="box">
+				<div>
+					<dt>Date</dt>
+					<dd>{longDate(card.date)}</dd>
+				</div>
+				<div>
+					<dt>Service</dt>
+					<dd>{serviceLine}</dd>
+				</div>
+				<div>
+					<dt>Your job</dt>
+					<dd class="jobs">
+						{#each card.jobs as j (j.slot)}
+							<JobCell job={j.tone} name={j.role} />
+						{:else}
+							None
+						{/each}
+					</dd>
+				</div>
+			</dl>
 
-		{#if problem}
-			<div class="note-bad" role="alert" transition:rise>
-				<p>{problem}</p>
-				{#if current}<p class="now">{current}</p>{/if}
-			</div>
-		{/if}
+			{#if problem}
+				<div class="note-bad" role="alert" transition:rise={{ duration: 140 }}>
+					<p>{problem}</p>
+					{#if current}<p>{current}</p>{/if}
+				</div>
+			{/if}
 
-		<CoverPicker id={card.id} jobs={card.jobs} {cover} bind:agreed />
+			<CoverPicker id={card.id} jobs={card.jobs} {cover} bind:agreed />
 
-		<input type="hidden" name="id" value={card.id} />
-		<Field
-			label="Anything we should know? (optional)"
-			id="cmi-note-{card.id}"
-			hint="For example: I could do the 9:00 instead"
-		>
-			{#snippet children(a)}
-				<textarea class="input" name="note" rows="3" maxlength="500" bind:value={note} {...a}
-				></textarea>
+			<input type="hidden" name="id" value={card.id} />
+			<Field
+				label="Anything we should know? (optional)"
+				id="cmi-note-{card.id}"
+				name="note"
+				type="textarea"
+				rows={3}
+				maxlength={500}
+				hint="For example: I could do the 9:00 instead"
+				bind:value={note}
+			/>
+
+			{#snippet actions()}
+				<Button type="submit" size="lg" disabled={busy || !card.jobs.length}>
+					{busy ? 'Sending...' : 'Tell the coordinators'}
+				</Button>
+				{#if onclose}
+					<Button variant="quiet" onclick={onclose}>I can make it after all</Button>
+				{:else}
+					<Button variant="quiet" href="/my">I can make it after all</Button>
+				{/if}
 			{/snippet}
-		</Field>
-
-		<Button type="submit" size="lg" full disabled={busy || !card.jobs.length}>
-			{busy ? 'Sending...' : 'Tell the coordinators'}
-		</Button>
-		{#if onclose}
-			<Button variant="quiet" full onclick={onclose}>I can make it after all</Button>
-		{:else}
-			<Button variant="quiet" full href="/my">I can make it after all</Button>
-		{/if}
+		</FormLayout>
 	</form>
 {/if}
 
 <style>
-	.form,
-	.done {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-5);
-	}
 	.p {
-		font-size: var(--t-base);
-		line-height: 1.5;
+		margin: 0;
 		color: var(--ink2);
 	}
 	.box {
 		margin: 0;
-		border-radius: var(--r-md);
-		background: var(--sf2);
-		padding: var(--s-2) var(--s-4);
+		display: grid;
+		gap: var(--s-2);
 	}
 	.box > div {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;
+		align-items: center;
 		gap: var(--s-1) var(--s-4);
-		padding: var(--s-3) 0;
-	}
-	.box > div + div {
-		border-top: 1px solid var(--ln);
 	}
 	dt {
-		color: var(--ink2);
+		color: var(--ink3);
 	}
 	dd {
 		margin: 0;
 		font-weight: 600;
-		text-align: right;
 	}
 	.jobs {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-2);
-		justify-content: flex-end;
-	}
-	textarea {
-		resize: vertical;
-		min-height: 110px;
-	}
-	.now {
-		margin-top: 6px;
-		font-weight: 400;
+		gap: var(--s-3);
 	}
 	.done {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-5);
 		align-items: center;
 		text-align: center;
 		padding: var(--s-2) 0;
 	}
 	.lead {
-		font-family: var(--serif);
+		margin: 0;
 		font-size: var(--t-xl);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.tick {
 		width: 88px;
