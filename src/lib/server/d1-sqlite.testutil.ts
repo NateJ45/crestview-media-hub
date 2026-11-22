@@ -28,14 +28,22 @@ class Stmt {
 		return Promise.resolve((this.db.prepare(this.sql).get(...this.params) as T) ?? null);
 	}
 	run() {
-		this.db.prepare(this.sql).run(...this.params);
-		return Promise.resolve({ success: true, results: [] });
+		const r = this.db.prepare(this.sql).run(...this.params);
+		return Promise.resolve({
+			success: true,
+			results: [],
+			meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) }
+		});
 	}
 	rawAll() {
 		const isRead = /^\s*select/i.test(this.sql);
 		if (isRead) return { results: this.db.prepare(this.sql).all(...this.params), success: true };
-		this.db.prepare(this.sql).run(...this.params);
-		return { results: [], success: true };
+		const r = this.db.prepare(this.sql).run(...this.params);
+		return {
+			results: [],
+			success: true,
+			meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) }
+		};
 	}
 }
 

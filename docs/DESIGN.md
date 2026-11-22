@@ -64,6 +64,13 @@ type, calm space and clear hierarchy read as quality to everyone.
 | [Details: Microsoft AI team page](https://www.details.so/inspo/microsoft-uuzy2t)                                                                 | Warm editorial story cards: portrait photo, serif headline with the person's name, small tags, and a single "join us" prompt to finish.                                                                                                                                                                                 |
 | [Pixlpin: dashboard screens](https://pixlpin.com/screens/dashboard)                                                                              | Airbnb Insights (large title, tabs, resource cards with a photo) for phone layouts; Shopify admin (setup card, light sidebar) for density.                                                                                                                                                                              |
 
+Guides (the team wiki, 2026-11-21), patterns only:
+
+- Notion web (Mobbin): a left tree beside one reading column. Notion iOS: search rows with a small "in <section>" line under the title.
+- Mintlify and other docs sites (Details, Pixlpin): three zones (tree, article, "On this page" rail with the current heading marked), a search field with a shortcut badge, a Preview tab pair above the editor body, and a revision list with the current row marked by a bar.
+- Roboto Studio (Details): a one-line breadcrumb under the top bar. Ours is 16px and underlined, not pale grey.
+- What we left out: hover-only controls (the revision list showed Restore on hover), tiny rail text, icon-only buttons, Cmd+K as the only way to search.
+
 Research behind the access rules: [W3C: older users and web accessibility](https://www.w3.org/WAI/older-users/),
 [NN/g on older adults](https://www.nngroup.com/alertbox/seniors.html),
 [Smashing: online environments for older users](https://smashingmagazine.com/2019/11/online-environments-older-users).
@@ -88,11 +95,21 @@ their skills ([Red Cross: Gen Z volunteer blueprint](https://www.redcross.org/re
 | `--acc` / `--accbg`     | #032868 / #e7edf7         | #8ccbf5 / sky 14%         | Links, primary button, focus ring            |
 | `--sky` / `--skybg`     | #2c7cc4 / #e3f0fb         | #8ccbf5                   | Progress, active marker, "next up"           |
 | `--ok` `--warn` `--bad` | #1a6b3c, #8a5200, #b3261e | #86dda8, #f6cd7e, #ff8a80 | State, each with a `bg` pair                 |
+| `--live` / `--liveink`  | #c4281c / #ffffff         | #d93526 / #ffffff         | Status lamp "Live" (5.7:1, dark 4.7:1)       |
+| `--next` / `--nextink`  | #1a7340 / #ffffff         | #3ddc84 / #062412         | Status lamp "Next" (5.9:1, dark 9.3:1)       |
 
-Job colours, unchanged in meaning: Sound green `--sound`, ProPresenter blue `--pp`, Stream
-orange `--stream`, Camera violet `--cam`. Each has `--{job}` (text), `--{job}bg` (tint) and
-`--{job}solid` (dots, bars). Services: Contemporary `--svcC`, Traditional `--svcT`, each with
-a `bg`. All text/tint pairs pass AA (checked with the Made Good Designs contrast checker).
+Job colours keep to the cool side so red, amber and green mean status and nothing else
+(changed 2026-11-21, the booth mockups): Sound teal `--sound` (#0a6478, dark #62d6d9),
+ProPresenter blue `--pp`, Camera violet `--cam` (both unchanged), Stream plum `--stream`
+(#8c2f79, dark #f29ad6). Each has `--{job}` (text), `--{job}bg` (tint) and `--{job}solid`
+(dots, bars, stripes; dark has its own brighter solids so fills keep 3:1 on the dark card).
+Services: Contemporary `--svcC`, Traditional `--svcT`, each with a `bg`. Every job text on
+its tint, the card and the page is 5.8:1 or better in light and 6.3:1 or better in dark.
+Plum and violet sit close for some colour-blind readers: the job name always goes with them.
+
+Status lamps own red and green, the booth's tally language: red **Live**, green **Next**,
+grey **Off air**. A lamp is a square-cornered solid chip with a shape (dot, arrow, ring)
+and the word; a job is a round tinted pill with the job name. They differ in black and white.
 
 Older names (`--band`, `--btn`, `--card`, `--team`, `--shadow`...) still work and map onto
 these. New code uses the names above.
@@ -264,6 +281,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `Button`        | `variant? primary\|secondary\|quiet\|danger`, `size? md\|lg`, `full?`, `href?`, `icon?`, `iconEnd?`, plus button attributes                                                              | Every button and button-styled link. One `primary` per view. External `href` opens a new tab.                                                                                                                                                                         |
 | `Field`         | `label`, `id`, `hint?`, `error?`, `bind:value`, input attributes, or a `children(attrs)` snippet for your own control                                                                    | Every form input. Label above, hint under it, error under the control, all wired with `aria-describedby`. Use `class="input"` on custom controls.                                                                                                                     |
 | `Badge`         | `tone?` (neutral, info, ok, warn, bad, sound, pp, stream, cam, svcC, svcT), `dot?`                                                                                                       | Status and job/service labels. Always words inside.                                                                                                                                                                                                                   |
+| `StatusLamp`    | `state: live\|next\|off`, `label?`                                                                                                                                                       | Live, Next or Off air for a service, on Watch and the My Sundays countdown. The state comes only from `serviceStatus()` in `src/lib/service-status.ts` (see "Live and next"). The live dot pulses unless reduced motion is on.                                        |
 | `StatusMark`    | `tone? ok\|neutral\|bad`, children (the words)                                                                                                                                           | A short status with a small icon inside a table cell or list row: "Confirmed" (ok), "Not yet" (neutral, never red or warning: a blank answer is not a no), "Sam can't make it" (bad). The words carry the meaning.                                                    |
 | `EmptyState`    | `title`, `icon?`, body as children, `action?` snippet                                                                                                                                    | Nothing yet: a plain sentence and at most one action.                                                                                                                                                                                                                 |
 | `Table`         | `caption`, `captionHidden?`, `stack?`                                                                                                                                                    | Data tables. With `stack`, rows become cards under 640px; give each `td` a `data-label`. Otherwise it scrolls inside its own box.                                                                                                                                     |
@@ -305,6 +323,16 @@ button (pass `primary={false}` when the page's own primary sits in the same view
 under the text whenever the row itself is narrower than 26rem (a container query), so a
 side column behaves like a phone. One wording per action across the app: "I can't make it"
 wherever it appears, never a shorter variant.
+
+### Guide components (`src/lib/components/wiki/`)
+
+| Component    | Props                                                          | Use it for                                                                                                                                                                                                                                                                                                              |
+| ------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WikiBody`   | `doc: WikiDoc`, `pageKey?`, `interactive?` (true)              | Draws a parsed guide with Svelte elements (never `{@html}`): headings, callouts, tickable steps, expanders, zoomable pictures, the YouTube facade, tables, code. The reader and the editor preview both use it. `pageKey` names where ticks are saved on the device; `interactive={false}` (the preview) saves nothing. |
+| `WikiSearch` | none (state in `search-state.svelte.ts`)                       | The search palette, mounted once in `AppShell` for the team area. Open it with `openSearch(initialQuery?)`.                                                                                                                                                                                                             |
+| `GuideTree`  | `tree: WikiTreeNode[]`, `currentId?`                           | The guide tree: chevron plus words, the current guide filled and bold, the branches above it open. In the sidebar column from 1024px and in the "All guides" `Sheet` below.                                                                                                                                             |
+| `OnThisPage` | `headings: WikiHeading[]`, `onpick?`                           | The h2 and h3 list; the current heading gets a bar and bold. A rail from 1280px, a disclosure below.                                                                                                                                                                                                                    |
+| `WikiEditor` | `value` (bindable Markdown), `guides: GuideChoice[]`, `error?` | The toolbar, Write and Preview tabs and the textarea (`editor/WikiEditor.svelte`). Wraps or inserts at the cursor, so native undo still works.                                                                                                                                                                          |
 
 ## Dashboard grid and card header
 
@@ -386,6 +414,21 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`). T
   can't make it, and trained / learning in each job's colour. A key under the chart names
   each colour.
 
+## Live and next
+
+`src/lib/service-status.ts` decides every lamp from the church clock (America/New_York) and
+the service times, never from the stream, so the words say "should be on air":
+
+- **Live** from a service's start time until 75 minutes later (`LIVE_MINUTES`), on that
+  Sunday only. Never at any other time.
+- **Next** earlier the same Sunday, for the next service still to start ("in 38 min").
+- **Off air** everywhere else: weekdays, between a finished service and nothing left,
+  Sunday afternoon and night.
+
+Watch shows one row per service (`components/public/OnAir.svelte`); My Sundays shows the lamp
+under "Today" for the services you serve. Both tick every 30 seconds. The coordinator
+header's connection badge says "Up to date", not "Live", so the word keeps one meaning.
+
 ## Page templates
 
 **Report** (`/admin/report`, patterns from Monarch's summary band, Mercury Insights, Stripe
@@ -459,6 +502,36 @@ card, with Earlier and Later buttons (52px) and a jump list of every Sunday with
 count; the extras sit behind the same button. A link to `#week-<date>` opens that Sunday in
 both layouts.
 
+**Guides** (`/wiki`, `/wiki/<slug>`, `/admin/wiki`): the signed-in rule is edge to edge, and
+long-form reading is the one place text keeps a measure (about 70ch, 18px, 19px from the
+wide breakpoint, line height 1.6) while the page itself still fills the panel. Images and
+tables may use the whole column.
+
+- _Home_: `PageHeader` "Guides", then a 56px search button ("Search the guides", Ctrl K
+  hint on wide screens, max 44rem) as the one lead element; "Something's wrong?" (the
+  `troubleshooting` guides as large link rows); one `Card` per top-level guide (title,
+  summary, count, job edge when the area maps to a job); "Recently updated" (5 rows).
+  Empty: `EmptyState` "No guides yet", and coordinators get "Write the first guide".
+- _Article_, three zones from 1280px: guide tree 272px (sticky, own scroll), article
+  column, "On this page" rail 220px (sticky, h2 and h3, current heading marked with a bar
+  and bold). 1024 to 1279px: tree and article; "On this page" becomes a labelled
+  disclosure under the title. Under 1024px: article only, with a row of two 52px buttons
+  under the title, "All guides" (the tree in a `Sheet`) and "On this page". Above the body:
+  breadcrumb, serif h1, summary as the lede, badges, "Last edited <when> by <name>" (16px,
+  `--ink2`), and "Copy link", "Print", "Edit this page" (coordinators). Below it: "Who to
+  ask", child guides as cards, Previous and Next as two large link cards.
+- _Search palette_: one native `<dialog>`, full screen under 640px, a 640px panel above.
+  56px input with 20px text, results grouped "Fix it now" then "Guides", rows 60px or
+  taller (bold title, "in <guide> · <heading>", two-line snippet with `<mark>`), arrows,
+  Enter and Esc. Always reachable from a visible Search button; Ctrl/Cmd+K and "/" are extras.
+- _Editor_: fields with `Field`, then the body. Write and Preview tabs under 1280px, side
+  by side from 1280px (preview follows after 150ms). Toolbar buttons are at least 44px,
+  icon plus word; the textarea is 20px with a 60vh minimum. A sticky bottom bar holds Save,
+  Discard changes, "What did you change?" and the state in words.
+- _History_: newest first; relative time with the exact date beside it, who, the note;
+  "Current" marked with a word and a bar; "View" and "Restore this version" always visible.
+  The diff marks lines with + and - as well as colour.
+
 **One-tap email link** (`/go/<kind>/<token>`, `GoPage`, `GoNotice`): a simple centred
 column (max 40rem) on the public site frame. One lead card (the thanks, the Sunday, the
 checklist or the team) with one primary action at most, then one calm secondary prompt: "Sign
@@ -476,6 +549,10 @@ Do:
   button.
 - Check every screen at 320px (no sideways scroll), 1024px and 1440px, in light and dark.
 - Keep one primary button per view.
+- Give every guide callout a label word (Tip, Good to know, Careful, If this goes wrong)
+  beside its icon and colour.
+- Write editor toolbar buttons as an icon plus a word, and keep Restore this version
+  always visible.
 
 Don't:
 
@@ -488,5 +565,7 @@ Don't:
 - Show a chart of zeros. When nothing is open, say so in one line.
 - Use emoji as icons, sparkles, glows, gradients-for-show, shimmer or a centred SaaS hero.
 - Rely on hover, swipe or colour alone.
+- Use red or green for a job, or show "Live" for anything but a service on air.
 - Hard-code a new hue: add a token here first.
 - Use em-dashes in user-facing copy.
+- Render guide content with `{@html}`, or show Restore or Edit only on hover.

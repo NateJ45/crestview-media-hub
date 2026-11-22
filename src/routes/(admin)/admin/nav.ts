@@ -9,7 +9,7 @@ export interface AdminPage {
 }
 
 export type AdminIcon =
-	'home' | 'calendar' | 'team' | 'route' | 'list' | 'clock' | 'slides' | 'mail' | 'chart';
+	'home' | 'calendar' | 'team' | 'route' | 'list' | 'clock' | 'slides' | 'mail' | 'book' | 'chart';
 
 export const adminPages: AdminPage[] = [
 	{
@@ -62,11 +62,25 @@ export const adminPages: AdminPage[] = [
 		lede: 'The draft the Sheet has made. Apply it from the Sheet when it looks right.'
 	},
 	{
+		href: '/admin/wiki',
+		icon: 'book',
+		label: 'Guides',
+		title: 'Guides',
+		lede: "Write and tidy the team's guides. Every change is kept, so nothing is lost."
+	},
+	{
 		href: '/admin/report',
 		icon: 'chart',
 		label: 'Report',
 		title: 'Report',
 		lede: 'How the team is doing over time, in numbers you can print for the church leadership.'
+	},
+	{
+		href: '/admin/emails',
+		icon: 'mail',
+		label: 'Emails',
+		title: 'Emails',
+		lede: 'What the new, shorter emails would look like. Nothing is sent from this page.'
 	},
 	{
 		href: '/admin/logs',
