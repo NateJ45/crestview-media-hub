@@ -61,7 +61,7 @@ const items = (name: string, label: string, of: Field[]): Field => ({
 	kind: 'items',
 	of
 });
-const span = sel('span', 'Width on the home grid', SPANS, true);
+const span = sel('span', 'How wide on the home page', SPANS, true);
 const fact = [t('title', 'Label'), long('text', 'Sentence')];
 
 export const BLOCKS: Record<BlockType, BlockSpec> = {
@@ -71,10 +71,14 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		fields: [
 			sel('variant', 'Style', ['photo', 'page']),
 			t('title', 'Title'),
-			long('lede', 'Opening words', 'May use {streamTimes}.'),
+			long(
+				'lede',
+				'Opening words',
+				'Leave {streamTimes} where the service times go: they fill in by themselves.'
+			),
 			photo('photo', 'Picture (photo style)'),
 			{ name: 'buttons', label: 'Button, then a plain link', kind: 'links' },
-			{ name: 'badges', label: 'Badges (the first is green)', kind: 'lines' },
+			{ name: 'badges', label: 'Small labels (the first is green)', kind: 'lines' },
 			sel('sunday', 'This Sunday card beside it', ['show', 'hide'])
 		]
 	},
@@ -83,10 +87,14 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		help: 'Cards that open the jobs page, or the jobs page tabs with a few guides below.',
 		fields: [
 			sel('variant', 'Style', ['cards', 'tabs']),
-			t('title', 'Heading', 'Tabs style: {job} is the open tab.'),
+			t(
+				'title',
+				'Heading',
+				'In the tabs style, leave {job} where the job goes: the job of the open tab fills in by itself.'
+			),
 			long('lede', 'Words under the heading'),
 			link('link', 'Link beside the heading', true),
-			t('timeNote', 'Said after the time it asks (tabs)'),
+			t('timeNote', 'Said after the time it asks (tabs style only)'),
 			items('jobs', 'Jobs', [
 				sel('key', 'Job', JOB_KEYS),
 				t('name', 'Name'),
@@ -108,7 +116,11 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			t('figure', 'Beside the heading'),
 			link('link', 'Link beside the heading', true),
 			inline('coveredText', 'When every job is covered'),
-			inline('neededText', 'When there are gaps', '{job} is the job that needs the most help.'),
+			inline(
+				'neededText',
+				'When there are gaps',
+				'Leave {job} where the job goes: the job that needs the most help fills in by itself.'
+			),
 			link('button', 'Button'),
 			span
 		]
@@ -136,7 +148,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 	},
 	text: {
 		label: 'Text',
-		help: 'One paragraph on a soft tinted card. Links and bold are allowed.',
+		help: 'One paragraph on a soft tinted card. Bold, slanted and links are allowed.',
 		fields: [sel('variant', 'Style', ['tint']), inline('text', 'Paragraph'), span]
 	},
 	steps: {
@@ -153,11 +165,15 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				photo('photo', 'Picture'),
 				link('link', 'Button', true)
 			]),
-			t('asideTitle', 'Side card heading (timeline)'),
-			long('asideText', 'Side card words (timeline)'),
-			t('endText', 'Last line (timeline)', '{liveTime} is the streamed service time.'),
-			inline('note', 'Note under the list (accordion)'),
-			t('ask', 'Said in a step with no button (accordion)'),
+			t('asideTitle', 'Side card heading (timeline style only)'),
+			long('asideText', 'Side card words (timeline style only)'),
+			t(
+				'endText',
+				'Last line (timeline style only)',
+				'Leave {liveTime} where the time goes: the streamed service time fills in by itself.'
+			),
+			inline('note', 'Note under the list (open-one-at-a-time style only)'),
+			t('ask', 'Said in a step with no button (open-one-at-a-time style only)'),
 			span
 		]
 	},

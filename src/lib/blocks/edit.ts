@@ -189,6 +189,5 @@ export const CHOICE_WORDS: Record<string, string> = {
 
 export const choiceWords = (v: string) => CHOICE_WORDS[v] ?? v;
 
-/** The one-line hint under every inline field: the tiny formatting it allows. */
-export const INLINE_HINT =
-	'You can use **bold**, *slanted* and [words](/address) for a link. Nothing else.';
+/** What the shared editor offers in an inline field: only what InlineText draws. */
+export const INLINE_BLOCKS = ['bold', 'italic', 'link', 'undo', 'redo'] as const;
