@@ -1,21 +1,38 @@
-// Better Auth on D1: an emailed sign-in link first, then (optionally) a passkey.
-// The rota Sheet's Apps Script sends the email (contract action sendSignIn), so there is
-// no separate email service. Only Roster people with status "On rota" get a link, get
-// an account or get a session: checked when the link is asked for, when the user row is
+// Better Auth on D1: one sign-in email carrying a link AND a 6-digit code, then (optionally)
+// a passkey. The rota Sheet's Apps Script sends the email (contract action sendSignIn), so
+// there is no separate email service. Only Roster people with status "On rota" get an email,
+// get an account or get a session: checked when the email is asked for, when the user row is
 // made and when each session is made. hooks.server.ts checks again on every request.
+//
+// The code is Better Auth's email OTP plugin (hashed at rest, single use, 10 minutes, locked
+// after 5 wrong tries, compared in constant time). Its own email is never used: the code is
+// made inside sendMagicLink, so the person gets one email with both. Its public routes are
+// switched off; codes are only checked through the hub's sign-in form (signin-code.ts), which
+// adds the per-email and per-network limits.
 import { betterAuth, type BetterAuthOptions, type BetterAuthPlugin } from 'better-auth';
+import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
+import { setSessionCookie } from 'better-auth/cookies';
+import { emailOTP } from 'better-auth/plugins/email-otp';
 import { magicLink } from 'better-auth/plugins/magic-link';
 import { passkey } from '@better-auth/passkey';
 import { audit, personByEmail } from './db.js';
 import { isEligible } from './access.js';
+import { LIMITS, hit, limitKey } from './signin-limits.js';
 
 /** Sessions last six months and slide forward once a day while someone uses the app. */
 export const SESSION_SECONDS = 60 * 60 * 24 * 180;
 export const SESSION_REFRESH_SECONDS = 60 * 60 * 24;
 /** The emailed link works for 20 minutes (older readers may take a while to find it). */
 export const LINK_SECONDS = 60 * 20;
+/** The emailed code works for 10 minutes, once, and 5 wrong tries end it. */
+export const CODE_SECONDS = 60 * 10;
+export const CODE_TRIES = 5;
+/** "This is a shared computer": the session ends when the browser closes, or after 12 hours. */
+export const SHARED_SECONDS = 60 * 60 * 12;
+/** Set by the hub's own code form on its server-side call (the public route is switched off). */
+export const SHARED_HEADER = 'x-cv-shared-computer';
 
-export type SendLink = (email: string, url: string) => Promise<void>;
+export type SendSignIn = (email: string, url: string, code?: string) => Promise<void>;
 
 export interface AuthDeps {
 	/** Database Better Auth stores its tables in (the D1 binding, or node:sqlite in tests). */
@@ -27,11 +44,25 @@ export interface AuthDeps {
 	origin: string;
 	/** Other addresses the hub answers on (EXTRA_ORIGINS, PUBLIC_ORIGIN); trusted besides `origin`. */
 	otherOrigins?: string[];
-	send: SendLink;
+	send: SendSignIn;
 	background?: (p: Promise<unknown>) => void;
 	/** sveltekitCookies(getRequestEvent) in the app, so server-side calls can set cookies. */
 	cookiePlugin?: BetterAuthPlugin;
 }
+
+/** The email OTP plugin's public routes. Nothing in the hub uses them; the sign-in form calls
+ *  auth.api on the server, which these switches do not affect. */
+export const OFF_PATHS = [
+	'/email-otp/send-verification-otp',
+	'/email-otp/check-verification-otp',
+	'/email-otp/verify-email',
+	'/sign-in/email-otp',
+	'/email-otp/request-password-reset',
+	'/forget-password/email-otp',
+	'/email-otp/reset-password',
+	'/email-otp/request-email-change',
+	'/email-otp/change-email'
+];
 
 async function eligiblePerson(db: D1Database, email: string | null | undefined) {
 	if (!email) return null;
@@ -39,19 +70,115 @@ async function eligiblePerson(db: D1Database, email: string | null | undefined) 
 	return isEligible(person) ? person : null;
 }
 
+/** True when a session row was made with "This is a shared computer" ticked. */
+export function isSharedSession(session: unknown): boolean {
+	return Boolean((session as { shared?: unknown } | null)?.shared);
+}
+
+/** Did this sign-in ask for a shared-computer session? The code form sets SHARED_HEADER; the
+ *  emailed link carries shared=1 inside its callbackURL. */
+function wantsShared(ctx: { path?: string; headers?: Headers; query?: Record<string, unknown> }) {
+	if (ctx.path === '/sign-in/email-otp') return ctx.headers?.get(SHARED_HEADER) === '1';
+	const back = typeof ctx.query?.callbackURL === 'string' ? ctx.query.callbackURL : '';
+	if (!back) return false;
+	try {
+		return new URL(back, 'https://hub.invalid').searchParams.get('shared') === '1';
+	} catch {
+		return false;
+	}
+}
+
+/** Removes Set-Cookie lines for one cookie name, so the shared-computer cookie replaces the
+ *  long-lived one on the wire instead of following it. */
+function dropSetCookie(headers: Headers | null | undefined, name: string) {
+	if (!headers) return;
+	const keep = headers.getSetCookie().filter((c) => !c.startsWith(`${name}=`));
+	headers.delete('set-cookie');
+	for (const c of keep) headers.append('set-cookie', c);
+}
+
+/** Shared computers: a new session from the code form or the link is cut to SHARED_SECONDS,
+ *  marked shared, and its cookie has no expiry (Better Auth's "don't remember me", which also
+ *  stops the session sliding forward). Passkey enrolment is refused on such a session. */
+function sharedComputer(): BetterAuthPlugin {
+	return {
+		id: 'cv-shared-computer',
+		hooks: {
+			before: [
+				{
+					matcher: (ctx) =>
+						ctx.path === '/passkey/generate-register-options' ||
+						ctx.path === '/passkey/verify-registration',
+					handler: createAuthMiddleware(async (ctx) => {
+						const current = await getSessionFromCtx(ctx);
+						if (current && isSharedSession(current.session)) {
+							throw new APIError('FORBIDDEN', { message: 'Not on a shared computer' });
+						}
+					})
+				}
+			],
+			after: [
+				{
+					matcher: (ctx) => ctx.path === '/sign-in/email-otp' || ctx.path === '/magic-link/verify',
+					handler: createAuthMiddleware(async (ctx) => {
+						const fresh = ctx.context.newSession;
+						if (!fresh || !wantsShared(ctx)) return;
+						const expiresAt = new Date(Date.now() + SHARED_SECONDS * 1000);
+						await ctx.context.internalAdapter.updateSession(fresh.session.token, {
+							expiresAt,
+							shared: true
+						});
+						dropSetCookie(ctx.context.responseHeaders, ctx.context.authCookies.sessionToken.name);
+						await setSessionCookie(
+							ctx,
+							{ session: { ...fresh.session, expiresAt, shared: true }, user: fresh.user },
+							true
+						);
+					})
+				}
+			]
+		}
+	};
+}
+
+/** What sendMagicLink needs of the finished instance (built below, used later). */
+interface CodeMaker {
+	$context: Promise<{
+		internalAdapter: { deleteVerificationByIdentifier(identifier: string): Promise<unknown> };
+	}>;
+	api: {
+		createVerificationOTP(a: { body: { email: string; type: 'sign-in' } }): Promise<string>;
+	};
+}
+
 export function buildAuth(deps: AuthDeps) {
 	const { rotaDb } = deps;
 	const host = new URL(deps.origin).hostname;
-	return betterAuth({
+	let self: CodeMaker | undefined;
+
+	/** A fresh code for this email. The previous one stops working, so the newest email is
+	 *  always the one to use, and its 5 tries start again. */
+	async function newCode(email: string): Promise<string | undefined> {
+		if (!self) return undefined;
+		const ctx = await self.$context;
+		await ctx.internalAdapter.deleteVerificationByIdentifier(`sign-in-otp-${email}`);
+		return self.api.createVerificationOTP({ body: { email, type: 'sign-in' } });
+	}
+
+	const auth = betterAuth({
 		appName: 'Crestview Media Team',
 		baseURL: deps.origin,
 		secret: deps.secret,
 		database: deps.database,
 		trustedOrigins: [...new Set([deps.origin, ...(deps.otherOrigins ?? [])])],
 		telemetry: { enabled: false },
+		disabledPaths: OFF_PATHS,
 		session: {
 			expiresIn: SESSION_SECONDS,
-			updateAge: SESSION_REFRESH_SECONDS
+			updateAge: SESSION_REFRESH_SECONDS,
+			additionalFields: {
+				shared: { type: 'boolean', required: false, defaultValue: false, input: false }
+			}
 		},
 		rateLimit: { enabled: true, storage: 'database', window: 60, max: 30 },
 		advanced: deps.background ? { backgroundTasks: { handler: deps.background } } : undefined,
@@ -89,9 +216,23 @@ export function buildAuth(deps: AuthDeps) {
 						await audit(rotaDb, 'app', 'sign-in refused', { reason: 'not on rota' });
 						return;
 					}
-					await deps.send(email.trim().toLowerCase(), url);
+					const to = email.trim().toLowerCase();
+					if (!(await hit(rotaDb, await limitKey('send-email', to), LIMITS.sendPerEmail))) {
+						await audit(rotaDb, person.rota, 'sign-in email limited');
+						return;
+					}
+					await deps.send(to, url, await newCode(to));
 					await audit(rotaDb, person.rota, 'sign-in link sent');
 				}
+			}),
+			emailOTP({
+				otpLength: 6,
+				expiresIn: CODE_SECONDS,
+				storeOTP: 'hashed',
+				allowedAttempts: CODE_TRIES,
+				// Never called: the code goes out inside the sign-in email (sendMagicLink above),
+				// and the route that would call this is switched off (OFF_PATHS).
+				sendVerificationOTP: async () => {}
 			}),
 			passkey({
 				rpID: host,
@@ -99,10 +240,13 @@ export function buildAuth(deps: AuthDeps) {
 				origin: deps.origin,
 				authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' }
 			}),
+			sharedComputer(),
 			// Must stay last (Better Auth warns otherwise).
 			...(deps.cookiePlugin ? [deps.cookiePlugin] : [])
 		]
 	});
+	self = auth as unknown as CodeMaker;
+	return auth;
 }
 
 export type Auth = ReturnType<typeof buildAuth>;

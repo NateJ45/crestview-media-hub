@@ -142,7 +142,7 @@ export type Action =
 			value: string;
 			expected?: string;
 	  }
-	| { action: 'sendSignIn'; by: 'app'; email: string; url: string }
+	| { action: 'sendSignIn'; by: 'app'; email: string; url: string; code?: string }
 	| {
 			/** In-app check-in form (dormant until the Sheet's SITE_FORMS is on). */
 			action: 'checkIn';

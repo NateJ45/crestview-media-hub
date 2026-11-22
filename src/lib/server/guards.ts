@@ -8,5 +8,5 @@ export function requireRole(locals: App.Locals, needed: Role, url: URL) {
 		if (g.status === 303) redirect(303, g.location);
 		error(403, 'This part is for coordinators.');
 	}
-	return { user: locals.user!, rota: locals.rota!, role: locals.role! };
+	return { user: locals.user!, rota: locals.rota!, role: locals.role!, shared: locals.shared };
 }

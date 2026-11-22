@@ -9,6 +9,8 @@ declare global {
 			/** The signed-in person's rota name (Roster column A). */
 			rota: string | null;
 			role: import('#lib/server/access.js').Role | null;
+			/** Signed in with "This is a shared computer" (12 hours at most, no passkey offer). */
+			shared: boolean;
 		}
 		interface PageData {
 			/** The hub's address (PUBLIC_ORIGIN), from the root layout. */

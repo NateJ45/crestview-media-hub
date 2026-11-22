@@ -15,6 +15,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.user = null;
 	event.locals.rota = null;
 	event.locals.role = null;
+	event.locals.shared = false;
 	if (building) return resolve(event);
 
 	// One-tap email links (go-links.ts): off without LINK_SECRET, and never cached or indexed.
@@ -29,14 +30,16 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.locals.user = viewer.user;
 		event.locals.rota = viewer.rota;
 		event.locals.role = viewer.role;
+		event.locals.shared = viewer.shared;
 	}
 	const hint = event.cookies.get(HINT_COOKIE);
 	if (viewer && hint !== '1') {
+		// On a shared computer the hint ends with the browser, like the session.
 		event.cookies.set(HINT_COOKIE, '1', {
 			path: '/',
 			httpOnly: false,
 			sameSite: 'lax',
-			maxAge: 60 * 60 * 24 * 180
+			...(viewer.shared ? {} : { maxAge: 60 * 60 * 24 * 180 })
 		});
 	} else if (!viewer && hint) {
 		event.cookies.delete(HINT_COOKIE, { path: '/' });

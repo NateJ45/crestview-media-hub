@@ -308,6 +308,18 @@ icon, with no text. A live page never says a photo is to come.
 Frame pieces (`src/lib/components/`): `AppShell`, `TopNav`, `SiteFooter`, `Sidebar`,
 `SiteHeader`, `HubNav`.
 
+Sign-in pieces (2026-11-22): `CodeInput` (`id`, `label`, `error?`, `describedby?`) is the
+6-digit code as six 72px boxes with a gap after the third (like "123 456" in the email). It is
+one real input underneath (`autocomplete="one-time-code"`, numeric keypad, paste and phone
+autofill work, one field for screen readers); before scripts load it shows as a plain big
+field. The current box gets the accent ring, filled boxes a darker edge, an error turns every
+box red, digits pop in (nothing moves under reduced motion). `SharedNotice` is the sky strip at
+the top of every team page on a shared-computer session, words plus a Sign out button, never
+navy. The "This is a shared computer" tick box on `/sign-in` is a full-width tick card (title
+plus one line of why). References: Details had no code-entry screen (searched "one-time code
+entry screen with six digit boxes"); the pattern is the common bank and Apple style one,
+kept big and with words beside it.
+
 `TryForm` (`public/`, props `values?`, `errors?`, `problem?`, `job?`, `idPrefix?`) is the
 "Try a Sunday" sign-up: name, email or phone, and the job as five big radio cards (job
 colour and icon beside each name, a tick on the chosen one). It posts to `/try` from any

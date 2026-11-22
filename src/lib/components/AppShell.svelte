@@ -10,6 +10,7 @@
 	import Sidebar from './Sidebar.svelte';
 	import TopNav from './TopNav.svelte';
 	import WikiSearch from './wiki/WikiSearch.svelte';
+	import SharedNotice from './SharedNotice.svelte';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -19,8 +20,8 @@
 	}: {
 		children: Snippet;
 		area?: 'hub' | 'team';
-		/** The signed-in person, in the team area. */
-		who?: { rota: string; role: string } | null;
+		/** The signed-in person, in the team area. `shared`: signed in on a shared computer. */
+		who?: { rota: string; role: string; shared?: boolean } | null;
 	} = $props();
 </script>
 
@@ -34,6 +35,7 @@
 	<div class="col">
 		<div class="head-slot"><SiteHeader {area} {who} /></div>
 		<main id="main" class="panel" tabindex="-1">
+			{#if area === 'team' && who?.shared}<SharedNotice />{/if}
 			{@render children()}
 			{#if area === 'hub'}<SiteFooter />{/if}
 		</main>
