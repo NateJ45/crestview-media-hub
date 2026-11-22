@@ -4,7 +4,7 @@
 // validatePageMeta; a missing, invalid or unreadable page falls back to the code default
 // (src/lib/content/pages), so a bad row or D1 being down never breaks or empties a page.
 import { photoRefs } from '#lib/blocks/edit.js';
-import { isBuiltInPhoto, type LibraryPhotos } from '#lib/blocks/photos.js';
+import { builtInFromLibrary, isBuiltInPhoto, type LibraryPhotos } from '#lib/blocks/photos.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
 import type { PageMeta } from '#lib/blocks/types.js';
 import { defaultPage, PAGE_INFO, PAGE_SLUGS, type PageSlug } from '#lib/content/pages/index.js';
@@ -23,7 +23,7 @@ export type LoadedPage = {
 	meta: PageMeta;
 	source: 'document' | 'code';
 	shareImage: ShareImage | null;
-	/** Ready library pictures the blocks name (not the hub's own photos), for resolvePhoto. */
+	/** Library pictures the blocks name (the hub's own six included), for resolvePhoto. */
 	libraryPhotos: LibraryPhotos;
 };
 
@@ -40,22 +40,36 @@ async function shareImageFor(db: D1Database, ref: string | null): Promise<ShareI
 }
 
 /**
- * Every library picture the blocks name that is not one of the hub's own photos, kept only
- * when isPublicReady, as resolvePhoto wants it (src and srcset from /media/<id>/<width>.jpg).
- * A missing or unreleased picture is left out, so its slot draws the panel, never a broken image.
+ * Every library picture the blocks name, kept only when isPublicReady, as resolvePhoto wants
+ * it (src and srcset from /media/<id>/<width>.jpg). A missing or unreleased picture is left
+ * out, so its slot draws the panel, never a broken image. The hub's own six photos come from
+ * the library too (builtInFromLibrary keeps them drawn exactly as before); one that is in the
+ * library but not ready maps to null (a panel), and only when the library has no row for it
+ * or cannot be read does its static copy show.
  */
 export async function libraryPhotosFor(db: D1Database, meta: PageMeta): Promise<LibraryPhotos> {
 	const ids = [
 		...new Set(
-			photoRefs({ ...meta, seo: { ...meta.seo, image: null } })
-				.map(({ ref }) => ref.slice('media:'.length))
-				.filter((id) => !isBuiltInPhoto(id))
+			photoRefs({ ...meta, seo: { ...meta.seo, image: null } }).map(({ ref }) =>
+				ref.slice('media:'.length)
+			)
 		)
 	];
 	const out: LibraryPhotos = {};
 	for (const id of ids) {
 		try {
 			const m = await getMedia(db, id);
+			if (isBuiltInPhoto(id)) {
+				if (!m) continue;
+				if (!isPublicReady(m)) {
+					out[id] = null;
+					continue;
+				}
+				const img = mediaImage(m);
+				const own = builtInFromLibrary(id, { ...img, focalX: m.focalX, focalY: m.focalY });
+				if (own) out[id] = own;
+				continue;
+			}
 			if (!m || !isPublicReady(m)) continue;
 			const img = mediaImage(m);
 			out[id] = {

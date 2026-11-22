@@ -50,7 +50,7 @@ export const photoSrcset = (p: Photo) =>
 /**
  * The media library (/admin/media) holds these same pictures under their stem as id, imported
  * by scripts/media-import.mjs with this alt text and Jess's release. The public pages refer to
- * them as `media:<id>` in their blocks and still show them from static/photos (resolvePhoto in
+ * them as `media:<id>` in their blocks and show them from the library, static/photos only as the fallback (resolvePhoto in
  * src/lib/blocks/photos.ts); the library
  * lists this as "Used on".
  */
