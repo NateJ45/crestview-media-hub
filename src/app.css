@@ -33,6 +33,13 @@
 	--badbg: #fdecea;
 	--badink: #7a1712;
 
+	/* Status lamps (StatusLamp): red is live, green is next, as on a camera tally. Only
+	   the clock and the service times drive them (src/lib/service-status.ts). */
+	--live: #c4281c;
+	--liveink: #ffffff;
+	--next: #1a7340;
+	--nextink: #ffffff;
+
 	/* Sidebar (sits on --chrome) */
 	--side-ink: #c5d2e8;
 	--side-ink-strong: #ffffff;
@@ -110,15 +117,16 @@
 	--public-pad: clamp(16px, 4vw, 56px);
 
 	/* Job and service colours (meaning, always beside a label) */
-	--sound: #0b6e5a;
-	--soundbg: #dff2ec;
-	--soundsolid: #127a64;
+	/* Jobs keep to the cool side (2026-11-21): red, amber and green belong to status. */
+	--sound: #0a6478;
+	--soundbg: #dff1f5;
+	--soundsolid: #0e7590;
 	--pp: #1a5e9c;
 	--ppbg: #e2eef9;
 	--ppsolid: #1f6cb0;
-	--stream: #9c4d1c;
-	--streambg: #fbeadd;
-	--streamsolid: #b0561f;
+	--stream: #8c2f79;
+	--streambg: #f7e6f3;
+	--streamsolid: #a03a8c;
 	--cam: #5b42a3;
 	--cambg: #ece7f8;
 	--camsolid: #6248b5;
@@ -174,6 +182,10 @@
 		--bad: #ff8a80;
 		--badbg: rgba(255, 138, 128, 0.16);
 		--badink: #ffb4ab;
+		--live: #d93526;
+		--liveink: #ffffff;
+		--next: #3ddc84;
+		--nextink: #062412;
 
 		--side-ink: #b6c4dc;
 		--side-label: #8fa3c4;
@@ -185,14 +197,19 @@
 		--e-2: 0 0 0 1px var(--ln2), 0 16px 32px -16px rgba(0, 0, 0, 0.7);
 		--e-3: 0 0 0 1px var(--ln2), 0 24px 48px -16px rgba(0, 0, 0, 0.8);
 
-		--sound: #7fe0c8;
-		--soundbg: rgba(127, 224, 200, 0.16);
+		--sound: #62d6d9;
+		--soundbg: rgba(98, 214, 217, 0.16);
 		--pp: #9fd3f7;
 		--ppbg: rgba(159, 211, 247, 0.16);
-		--stream: #f5b58a;
-		--streambg: rgba(245, 181, 138, 0.16);
+		--stream: #f29ad6;
+		--streambg: rgba(242, 154, 214, 0.16);
 		--cam: #cdbdf7;
 		--cambg: rgba(205, 189, 247, 0.16);
+		/* Fills (bars, dots, stripes) need 3:1 on the dark card too. */
+		--soundsolid: #3fb9bd;
+		--ppsolid: #5b9be6;
+		--streamsolid: #d36fb8;
+		--camsolid: #9a82e6;
 		--svcC: #9fd3f7;
 		--svcCbg: rgba(159, 211, 247, 0.12);
 		--svcT: #f4f6fa;
@@ -686,4 +703,39 @@ textarea.input {
 .note-good {
 	background: var(--okbg);
 	color: var(--ok);
+}
+
+/* Print (the guides print as plain pages): no frame, no navigation, no dialogs, black on white. */
+@media print {
+	html,
+	body {
+		background: #ffffff !important;
+		color: #000000 !important;
+	}
+	.skip,
+	.side-slot,
+	.head-slot,
+	.top-slot,
+	.tabs,
+	dialog {
+		display: none !important;
+	}
+	.app {
+		display: block !important;
+		background: #ffffff !important;
+		min-height: 0 !important;
+	}
+	.app .col {
+		padding: 0 !important;
+		min-height: 0 !important;
+	}
+	.app .panel {
+		background: #ffffff !important;
+		box-shadow: none !important;
+		border-radius: 0 !important;
+		overflow: visible !important;
+	}
+	.page-wrap {
+		padding: 0 !important;
+	}
 }

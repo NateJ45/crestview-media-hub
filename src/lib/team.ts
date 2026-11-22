@@ -55,6 +55,10 @@ export const ROOMS: Record<ServiceName, string> = {
 export const JOIN_FORM_URL =
 	'https://docs.google.com/forms/d/e/1FAIpQLScMHiyVu-OyNbys5sxDsAswj_ACEikxiqMwUmmteliNpeOBrA/viewform';
 
+/** The church's public "What can you do?" training form (AV Rota training.gs). */
+export const TRAINING_FORM_URL =
+	'https://docs.google.com/forms/d/e/1FAIpQLSda8revbs_7CjCP08zp81WGqqROFvkw2pAHfYXCH__J-LQpZQ/viewform';
+
 /** The church's public "something went wrong on Sunday" form (AV Rota problems.gs). */
 export const PROBLEM_FORM_URL =
 	'https://docs.google.com/forms/d/e/1FAIpQLSda2oKkBsMDFUuNm9OzpBrVrB6YPiQ7b1I4AqiuDGnl6ub9wg/viewform';
@@ -88,7 +92,8 @@ export function minusMinutes(time: string, minutes: number): string {
 /** "9:00" -> "9:00 am"; services run in the morning unless the hour is 12 or 1 to 8. */
 export function withAmPm(time: string): string {
 	const h = Number(time.split(':')[0]);
-	return `${time} ${h >= 9 && h <= 11 ? 'am' : 'pm'}`;
+	// Same rule as the Sheet's 12-hour times: 7:00 to 11:59 is morning, 12:00 to 6:59 afternoon.
+	return `${time} ${h >= 7 && h <= 11 ? 'am' : 'pm'}`;
 }
 
 const DATE_UTC = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`);

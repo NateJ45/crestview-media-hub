@@ -61,6 +61,8 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - **Photos**: only ones Jess has approved with releases in hand go in `static/photos` (web copies, 1200 and 2400 px, never originals or anything over a few MB) and `src/lib/content/photos.ts`. The job photos show worship, not the booth: never caption them as the team at work. Lazy loading does not fire inside the get-involved accordion, so photos there use `loading="eager"`.
 - **Colour carries meaning, always beside a label**: job colours and service
   colours come from the tokens in `src/app.css`; never hard-code new hues.
+  Red and green are status only (`StatusLamp`: Live, Next), driven by the clock in
+  `src/lib/service-status.ts`; jobs keep to teal, blue, violet and plum.
 - **Imports** use the `#lib/...` alias (SvelteKit 3 dropped `$lib`); a `.ts`
   module is imported as `#lib/.../name.js`.
 - After `wrangler.jsonc` changes, delete `.svelte-kit`, run `npm run gen` and
@@ -79,8 +81,9 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
   change both and bump `contract`). README "Rota sync" has the flow.
 - D1 is a mirror: each sync replaces it from the Sheet. Only `checklist_ticks`, `confirmations`,
   `audit`, `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the
-  5-minute pull via `stats.ts`; never put a name in it) and `enquiries` (the "Try a Sunday" form,
-  `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`) are app-owned. Rota data reaches D1 only via `upsertSnapshot`;
+  5-minute pull via `stats.ts`; never put a name in it), `enquiries` (the "Try a Sunday" form,
+  `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`) and the
+  `wiki_*` tables (Guides, below) are app-owned. Rota data reaches D1 only via `upsertSnapshot`;
   changes go to the Sheet with `callAction`.
 - Bindings: `import { env, waitUntil } from 'cloudflare:workers'` (SvelteKit 3
   has no `platform`). Secret types live in `src/app.d.ts`.
@@ -107,10 +110,24 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Test sign-in emails go to Nathan's own Roster email only, never to volunteers.
 - `vite.config.ts` keeps `@sveltejs/kit` out of the SSR dep optimizer (otherwise `fail()` 500s in dev).
 
+## Guides (built 2026-11-21)
+
+- The team wiki: pages live in D1 (`wiki_pages`, `wiki_revisions`, `wiki_assets`), never in the repo. Never commit real guide text; tests and fixtures use placeholder content. README "Guides" has routes, Markdown shape, search and the seed command.
+- Archive, never delete. Every write action re-checks the coordinator role (layout guards do not cover form actions or `upload`).
+- Render guide content from the parsed AST with Svelte elements (`WikiBody`), never `{@html}`. `marked` is used for its lexer only.
+- Slugs are permanent (emails link to them): rename and move leave them alone.
+- Seeding: `node scripts/wiki-seed.mjs` (README); it only overwrites pages last edited by `Import`.
+
 ## One-tap email links (built 2026-11-21, dormant)
 
 - `/go/<confirm|cant|checklist|sunday>/<token>` (`src/routes/(public)/go`, `go-links.ts`, `go-pages.ts`): signed with the Worker secret `LINK_SECRET`, expiring, one action, no sign-in, never a session. Unset secret = plain 404 "not switched on" from `hooks.server.ts`. README "One-tap email links" has the token format.
 - `confirm` records only for a GET that does not look automatic (`isAutomatic`); `cant` never acts on GET. Keep both rules when touching these pages. Nobody is emailed these links yet; `POST /api/links` (signed like `/api/hook`) is the builder the Apps Script will use.
+- `/admin/emails` previews the future slim emails (`email-previews.ts` builders, `email-preview-data.ts` loader) and sends nothing. It fills real `/go` links only for the viewer's own row (`locals.rota`); anyone else's buttons are `#`.
+
+## In-app forms (built 2026-11-21, dormant)
+
+- `/my/check-in`, `/my/training`, `/my/problem` call the Sheet actions `checkIn`, `trainingUpdate`, `reportProblem` (`src/lib/server/forms.ts`, `forms-route.ts`). Off unless the Worker secret `FORMS_IN_APP` is exactly `on` (404s, no links; not in `wrangler.jsonc`) and the Sheet's `SITE_FORMS` is on (`forbidden`/`off` shows "not switched on" and the Google Form link).
+- `by` is `locals.rota`; never send `name` or `silent`. `often` goes as a number. Away dates end at `CHECK_IN_LAST_DAY` (the Sheet's `CI_FORM_LAST_DAY_`: change both). Google Form links stay as the fallback; the check-in and training form addresses are not in the repo.
 
 ## Not built yet
 

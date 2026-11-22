@@ -33,7 +33,8 @@
 	const words: Record<LiveStatus, string> = {
 		idle: 'Connecting',
 		connecting: 'Connecting',
-		live: 'Live',
+		// Not "Live": red Live means a service on air (StatusLamp). This is the connection.
+		live: 'Up to date',
 		offline: 'Offline, trying again'
 	};
 	const tone = $derived(status === 'live' ? 'ok' : status === 'offline' ? 'warn' : 'neutral');

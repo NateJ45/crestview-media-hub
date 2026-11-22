@@ -5,6 +5,7 @@
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import Icon from '#lib/components/Icon.svelte';
+	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import {
 		Badge,
 		Button,
@@ -13,8 +14,10 @@
 		ListRow,
 		Meter,
 		PageHeader,
+		StatusLamp,
 		StatusMark
 	} from '#lib/components/ui/index.js';
+	import { inWords, serviceStatus } from '#lib/service-status.js';
 	import { vtName } from '#lib/motion.js';
 	import { PROBLEM_FORM_URL, longDate, shortDate, withAmPm } from '#lib/team.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
@@ -58,10 +61,23 @@
 		}
 	}
 
+	let now = $state(new Date());
 	onMount(() => {
-		const now = new Date();
+		now = new Date();
 		const h = now.getHours();
 		hello = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+		const t = setInterval(() => (now = new Date()), 30_000);
+		return () => clearInterval(t);
+	});
+	// Your services on the day, for the live/next lamp beside the countdown.
+	const onDay = $derived.by(() => {
+		const services = next
+			? [...new Map(next.jobs.filter((j) => j.time).map((j) => [j.service, j.time!])).entries()]
+			: [];
+		return serviceStatus(now, {
+			isoDate: next?.date.slice(0, 10) ?? '',
+			services: services.map(([name, time]) => ({ name, time }))
+		});
 	});
 	$effect(() => {
 		calDone = next ? readCal(next.id) : false;
@@ -144,6 +160,17 @@
 								<strong class="word">{daysTo === 0 ? 'Today' : 'Tomorrow'}</strong>
 							{/if}
 						</p>
+						{#if daysTo === 0 && onDay.service}
+							<!-- On the day: the booth's tally language, from the clock only. -->
+							<p class="lamp-line" role="status">
+								<StatusLamp state={onDay.state} />
+								<span>
+									{onDay.state === 'live'
+										? `${onDay.service.name} should be on air now`
+										: `${onDay.service.name} in ${inWords(onDay.minutes)}`}
+								</span>
+							</p>
+						{/if}
 					</div>
 
 					<div class="next-actions">
@@ -392,14 +419,29 @@
 			{/if}
 		</Card>
 
+		<!-- Something not working: straight into the guides -->
+		<Card class="s-12" title="Something not working?" pad="md">
+			<p class="guides-line">
+				No sound, no picture, a slide that will not move? The guides have the fix, step by step.
+			</p>
+			<div class="guides-acts">
+				<Button icon="search" onclick={() => openSearch()}>Search the guides</Button>
+				<Button variant="secondary" href="/wiki">Browse the guides</Button>
+			</div>
+		</Card>
+
 		<!-- Help, in one slim row -->
 		<Card class="s-12" title="Need something?" pad="flush">
 			<ul class="ui-list help">
 				<ListRow
 					title="Report a problem from Sunday"
-					meta="A short form, opens in a new tab"
-					href={PROBLEM_FORM_URL}
+					meta={data.formsInApp ? 'A short form' : 'A short form, opens in a new tab'}
+					href={data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL}
 				/>
+				{#if data.formsInApp}
+					<ListRow title="Check in" meta="Your service, how often, days away" href="/my/check-in" />
+					<ListRow title="My training" meta="Which jobs you can do" href="/my/training" />
+				{/if}
 				<ListRow
 					title="Tell us days you'll be away"
 					meta="So nobody puts you on"
@@ -423,6 +465,15 @@
 <CantMakeItSheet bind:card={sheetFor} coordinators={s.coordinators} />
 
 <style>
+	.guides-line {
+		color: var(--ink2);
+		max-width: 62ch;
+	}
+	.guides-acts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
 	.quiet {
 		color: var(--ink2);
 	}
@@ -453,6 +504,7 @@
 	}
 	.count {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-4);
 	}
@@ -471,6 +523,14 @@
 	}
 	.count-text strong.word {
 		font-size: var(--t-2xl);
+	}
+	.lamp-line {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 600;
+		color: var(--ink2);
 	}
 	.count-text span {
 		font-size: var(--t-base);

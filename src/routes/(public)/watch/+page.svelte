@@ -3,7 +3,8 @@
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import JoinPrompt from '#lib/components/public/JoinPrompt.svelte';
-	import { Badge, Button, Card, PageHeader } from '#lib/components/ui/index.js';
+	import OnAir from '#lib/components/public/OnAir.svelte';
+	import { Button, Card, PageHeader } from '#lib/components/ui/index.js';
 	import {
 		liveEmbedUrl,
 		subsplash,
@@ -13,7 +14,6 @@
 	const thisSunday = $derived(page.data.sunday ?? fallbackSunday);
 
 	const times = $derived(thisSunday.services.map((s) => `${s.name} at ${s.time}`).join(' and '));
-	const toneOf = (name: string) => (name === 'Traditional' ? 'svcT' : 'svcC');
 </script>
 
 <Seo
@@ -22,13 +22,9 @@
 />
 
 <div class="page-wrap">
-	<PageHeader title="Watch live" lede={`Both Sunday services stream live: ${times}.`}>
-		{#snippet meta()}
-			{#each thisSunday.services as s (s.name)}
-				<Badge tone={toneOf(s.name)} dot>{s.name} {s.time}</Badge>
-			{/each}
-		{/snippet}
-	</PageHeader>
+	<PageHeader title="Watch live" lede={`Both Sunday services stream live: ${times}.`} />
+
+	<div class="onair-wrap"><OnAir day={thisSunday} /></div>
 
 	<div class="grid-main layout">
 		{#if liveEmbedUrl}
@@ -80,6 +76,9 @@
 <style>
 	.layout {
 		margin-bottom: var(--s-12);
+	}
+	.onair-wrap {
+		margin-bottom: var(--s-6);
 	}
 	.player {
 		position: relative;

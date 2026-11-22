@@ -1,0 +1,194 @@
+// The three email previews: words, escaping, safe HTML, "#" buttons, and the loader's rule
+// that real links exist only for the signed-in viewer. Placeholder names only.
+import { beforeEach, describe, expect, it } from 'vitest';
+import fixture from '../../../fixtures/snapshot.json';
+import type { Snapshot } from '#lib/rota-types.js';
+import { memoryD1 } from './d1-sqlite.testutil';
+import { upsertSnapshot } from './db';
+import { loadEmailPreview } from './email-preview-data';
+import {
+	buildFriday,
+	buildMonthly,
+	buildWednesday,
+	type EmailPreview,
+	type PreviewRow
+} from './email-previews';
+import type { MyJob } from './team-sundays';
+
+const row: PreviewRow = {
+	date: '2026-11-22',
+	special: false,
+	note: 'Bring the long cable',
+	times: [
+		{ service: 'Traditional', time: '9:30' },
+		{ service: 'Contemporary', time: '11:00' }
+	]
+};
+const job: MyJob = {
+	slot: 'tradSound',
+	role: 'Sound',
+	service: 'Traditional',
+	tone: 'sound',
+	time: '9:30',
+	arrive: '8:45',
+	room: 'Main Sanctuary'
+};
+const links = {
+	confirm: 'https://hub.example.test/go/confirm/abc',
+	cant: 'https://hub.example.test/go/cant/abc',
+	checklist: 'https://hub.example.test/go/checklist/abc',
+	sunday: 'https://hub.example.test/go/sunday/abc'
+};
+
+function expectSafe(p: EmailPreview) {
+	expect(p.html).not.toMatch(/<script/i);
+	expect(p.html).toContain('<meta name="color-scheme" content="light dark">');
+	expect(p.html).toContain('<meta name="supported-color-schemes" content="light dark">');
+	for (const s of [p.subject, p.preheader, p.html, p.text]) expect(s).not.toContain('—');
+}
+
+describe('Wednesday', () => {
+	it('says what a job holder has, with the confirm button and a quiet cant link', () => {
+		const p = buildWednesday({ row, jobs: [job], open: 2, links });
+		expect(p.subject).toBe('This Sunday, November 22');
+		expect(p.text).toContain('Services: Traditional 9:30 am, Contemporary 11:00 am.');
+		expect(p.text).toContain('- Sound, Traditional, 9:30 am');
+		expect(p.text).toContain('2 jobs still need someone. Could you help?');
+		expect(p.text).toContain(`I'll be there: ${links.confirm}`);
+		expect(p.text).toContain(`I can't make it: ${links.cant}`);
+		expect(p.html).toContain(`href="${links.confirm}"`);
+		expectSafe(p);
+	});
+	it('offers See this Sunday and no cant link to someone not on', () => {
+		const p = buildWednesday({ row, jobs: [], open: 1, links });
+		expect(p.text).toContain("You're not on this week.");
+		expect(p.text).toContain('1 job still needs someone.');
+		expect(p.text).toContain(`See this Sunday: ${links.sunday}`);
+		expect(p.text).not.toContain("I can't make it");
+		expect(p.text).not.toContain("I'll be there");
+	});
+	it('leaves out the open line when nothing is open', () => {
+		expect(buildWednesday({ row, jobs: [job], open: 0, links }).text).not.toContain('still need');
+	});
+	it('uses # when there are no links', () => {
+		const p = buildWednesday({ row, jobs: [job], open: 0, links: {} });
+		expect(p.html).toContain('href="#"');
+		expect(p.html).not.toContain('/go/');
+	});
+});
+
+describe('Friday', () => {
+	it('is null with no job', () => {
+		expect(buildFriday({ name: 'Sam', row, jobs: [], links })).toBeNull();
+	});
+	it('lists jobs with room, arrive-by and the row note', () => {
+		const p = buildFriday({ name: 'Sam', row, jobs: [job], links })!;
+		expect(p.subject).toBe('Your jobs this Sunday, November 22');
+		expect(p.text).toContain("HI SAM, YOU'RE ON THIS SUNDAY");
+		expect(p.text).toContain('- Sound, Traditional, 9:30 am, Main Sanctuary');
+		expect(p.text).toContain('Arrive by 8:45 am.');
+		expect(p.text).toContain('Note: Bring the long cable');
+		expect(p.text).toContain(`Open my checklist: ${links.checklist}`);
+		expect(p.text).toContain(`I can't make it: ${links.cant}`);
+		expectSafe(p);
+	});
+});
+
+describe('Monthly', () => {
+	const stats = { fillRate: 82, open: 5, onRota: 14, trained: 11 };
+	it('shows team numbers and the person own Sundays', () => {
+		const p = buildMonthly({
+			name: 'Sam',
+			month: 'November',
+			stats,
+			sundays: [{ date: '2026-11-22', jobs: [job] }],
+			myUrl: 'https://hub.example.test/my'
+		});
+		expect(p.subject).toBe('The Media Team in November');
+		expect(p.text).toContain('Jobs filled in the next eight weeks: 82%');
+		expect(p.text).toContain('Jobs still open: 5');
+		expect(p.text).toContain('People on the rota: 14');
+		expect(p.text).toContain('November 22: Sound, Traditional, 9:30 am');
+		expect(p.text).toContain('Open My Sundays: https://hub.example.test/my');
+		expect(p.text).not.toContain("can't make it");
+		expectSafe(p);
+	});
+	it('says so when there are no Sundays', () => {
+		const p = buildMonthly({ name: 'Sam', month: 'November', stats, sundays: [], myUrl: '' });
+		expect(p.text).toContain('You have no Sundays this month.');
+		expect(p.html).toContain('href="#"');
+	});
+});
+
+describe('escaping', () => {
+	it('escapes rota values in the HTML', () => {
+		const evil = '<script>alert(1)</script>';
+		const p = buildFriday({
+			name: evil,
+			row: { ...row, note: evil },
+			jobs: [{ ...job, role: evil as MyJob['role'] }],
+			links: { checklist: 'https://hub.example.test/a?x="y"&z=1' }
+		})!;
+		expect(p.html).not.toContain('<script>alert');
+		expect(p.html).toContain('&lt;script&gt;');
+		expect(p.html).toContain('&quot;y&quot;&amp;z=1');
+		expectSafe(p);
+	});
+});
+
+describe('loadEmailPreview', () => {
+	const ENV = {
+		LINK_SECRET: 'test-link-secret-not-real',
+		PUBLIC_ORIGIN: 'https://hub.example.test'
+	};
+	const URL_ = new URL('https://hub.example.test/admin/emails');
+	const TODAY = '2026-11-21';
+	let db: ReturnType<typeof memoryD1>;
+	beforeEach(async () => {
+		db = memoryD1();
+		await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+	});
+	const load = (
+		o: { viewerRota: string | null; person: string | null; kind: string | null },
+		env = ENV
+	) =>
+		loadEmailPreview(db, env, {
+			...o,
+			today: TODAY,
+			url: URL_,
+			now: Date.parse('2026-11-21T15:00:00Z')
+		});
+
+	it('fills real links only for the viewer own row', async () => {
+		const own = await load({ viewerRota: 'Pat', person: 'Pat', kind: 'friday' });
+		expect(own.linkNote).toBeNull();
+		expect(own.preview?.html).toContain('/go/checklist/');
+		const other = await load({ viewerRota: 'Pat', person: 'Jordan', kind: 'friday' });
+		expect(other.linkNote).toBe('Links are only filled in when you preview your own emails.');
+		expect(other.preview?.html).not.toContain('/go/');
+		expect(other.preview?.html).toContain('href="#"');
+	});
+	it('notes when the secret is not set', async () => {
+		const d = await load({ viewerRota: 'Pat', person: 'Pat', kind: 'wednesday' }, {
+			PUBLIC_ORIGIN: ENV.PUBLIC_ORIGIN
+		} as typeof ENV);
+		expect(d.linkNote).toBe('One-tap links are not switched on here.');
+	});
+	it('defaults to the viewer and to Wednesday, and ignores unknown names', async () => {
+		const d = await load({ viewerRota: 'Pat', person: 'Nobody', kind: 'bogus' });
+		expect(d.person).toBe('Pat');
+		expect(d.kind).toBe('wednesday');
+		expect(d.date).toBe('2026-11-22');
+	});
+	it('says a person with no job gets no Friday email', async () => {
+		const d = await load({ viewerRota: 'Pat', person: 'Riley', kind: 'friday' });
+		expect(d.preview).toBeNull();
+		expect(d.noEmail).toBe('Riley has no job this Sunday, so gets no Friday reminder.');
+	});
+	it('builds the monthly email from live numbers when no stats row exists', async () => {
+		const d = await load({ viewerRota: 'Pat', person: 'Pat', kind: 'monthly' });
+		expect(d.preview?.subject).toBe('The Media Team in November');
+		expect(d.preview?.text).toContain('People on the rota:');
+		expect(d.preview?.text).toContain('https://hub.example.test/my');
+	});
+});

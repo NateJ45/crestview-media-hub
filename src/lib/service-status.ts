@@ -1,0 +1,103 @@
+// Live and next, from the clock and the service times only (DESIGN.md "Status lamps").
+// Nothing here knows whether the stream is really up, so the words say "should be on
+// air" and a service is only ever "live" inside its window:
+//   - live: from the start time until LIVE_MINUTES later, on that Sunday;
+//   - next: earlier the same Sunday, the next service still to start;
+//   - off:  any other time (weekdays, Sunday night, between windows with nothing left).
+// Times are the church's clock (America/New_York), whatever the visitor's phone says.
+
+export const CHURCH_TZ = 'America/New_York';
+/** How long a service counts as live after it starts. Services run about an hour. */
+export const LIVE_MINUTES = 75;
+
+export type ServiceLike = { name: string; time: string };
+export type LampState = 'live' | 'next' | 'off';
+
+export interface ServiceStatus<S extends ServiceLike = ServiceLike> {
+	state: LampState;
+	/** The service the lamp is about: on air, starting next, or the next one ahead. */
+	service: S | null;
+	/** Minutes until it starts (next, off) or since it started (live). */
+	minutes: number;
+	/** Whole days until the Sunday, 0 on the day. */
+	days: number;
+}
+
+/** Sheet times are a 12-hour clock without am/pm; services run 7:00 to 6:59. */
+export function serviceMinutes(time: string): number {
+	const [h, m] = time.split(':').map(Number);
+	return (h < 7 ? h + 12 : h) * 60 + (m || 0);
+}
+
+/** The church's date (YYYY-MM-DD) and minutes past midnight for a moment. */
+export function churchClock(now: Date): { date: string; minutes: number } {
+	const parts = new Intl.DateTimeFormat('en-CA', {
+		timeZone: CHURCH_TZ,
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
+		hour: '2-digit',
+		minute: '2-digit',
+		hourCycle: 'h23'
+	}).formatToParts(now);
+	const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '00';
+	return {
+		date: `${get('year')}-${get('month')}-${get('day')}`,
+		minutes: Number(get('hour')) * 60 + Number(get('minute'))
+	};
+}
+
+function dayDiff(from: string, to: string): number {
+	return Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 864e5);
+}
+
+/** Which service is live or next on `day` (the Sunday the hub is showing), at `now`. */
+export function serviceStatus<S extends ServiceLike>(
+	now: Date,
+	day: { isoDate: string; services: S[] }
+): ServiceStatus<S> {
+	const clock = churchClock(now);
+	const days = dayDiff(clock.date, day.isoDate);
+	const sorted = [...day.services].sort((a, b) => serviceMinutes(a.time) - serviceMinutes(b.time));
+	const first = sorted[0] ?? null;
+	if (days !== 0 || !first) {
+		// Not the day (or the Sunday has passed): off air, pointing at the first service.
+		return {
+			state: 'off',
+			service: days > 0 ? first : null,
+			minutes: first && days > 0 ? days * 1440 + serviceMinutes(first.time) - clock.minutes : 0,
+			days: Math.max(days, 0)
+		};
+	}
+	for (const s of sorted) {
+		const start = serviceMinutes(s.time);
+		if (clock.minutes >= start && clock.minutes < start + LIVE_MINUTES) {
+			return { state: 'live', service: s, minutes: clock.minutes - start, days: 0 };
+		}
+	}
+	const ahead = sorted.find((s) => serviceMinutes(s.time) > clock.minutes);
+	if (ahead) {
+		return {
+			state: 'next',
+			service: ahead,
+			minutes: serviceMinutes(ahead.time) - clock.minutes,
+			days: 0
+		};
+	}
+	return { state: 'off', service: null, minutes: 0, days: 0 };
+}
+
+/** The lamp for one service on its day: live in its window, next if it is the next to start. */
+export function lampFor<S extends ServiceLike>(status: ServiceStatus<S>, s: S): LampState {
+	if (status.service?.name !== s.name) return 'off';
+	return status.state === 'off' ? 'off' : status.state;
+}
+
+/** "38 min", "1 hr 19 min", "2 hr". */
+export function inWords(minutes: number): string {
+	const m = Math.max(0, Math.round(minutes));
+	if (m < 60) return `${m} min`;
+	const h = Math.floor(m / 60);
+	const r = m % 60;
+	return r ? `${h} hr ${r} min` : `${h} hr`;
+}
