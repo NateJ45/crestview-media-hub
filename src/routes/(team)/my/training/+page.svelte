@@ -6,6 +6,7 @@
 	import { Button, Card, EmptyState, Field, PageHeader } from '#lib/components/ui/index.js';
 	import ChoiceChip from '../ChoiceChip.svelte';
 	import FormOutcome from '../FormOutcome.svelte';
+	import { TRAINING_FORM_URL } from '#lib/team.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -75,7 +76,11 @@
 					</Field>
 
 					{#if failed}
-						<FormOutcome state={failed.state} message={failed.message} />
+						<FormOutcome
+							state={failed.state}
+							message={failed.message}
+							fallbackUrl={TRAINING_FORM_URL}
+						/>
 					{/if}
 					<Button type="submit" size="lg" full disabled={busy}>
 						{busy ? 'Sending...' : 'Save my training'}
