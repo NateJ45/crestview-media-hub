@@ -223,6 +223,16 @@ It reads only the first 128 KB of each picture and prints counts and ids, never 
 
 **Offline and print:** pages, search data and pictures under `/wiki` use the same network-first, last-good-copy rule as `/my` and are emptied on sign-out. Printing hides the frame, opens every expander and shows steps as empty boxes.
 
+## Media library (`/admin/media`, "Pictures")
+
+Every photo the public pages may use. Editors, coordinators and admins (`media.upload`).
+
+- **Storage**: rows in D1 (`media`, `media_revisions`, migration 0014; `src/lib/server/media.ts`), files in the R2 bucket `crestview-media-hub-media` (binding `MEDIA`) at `media/<id>/<width>.jpg`. The browser makes the web sizes (1200 and 2400 px wide, JPEG, never wider than the picture) before upload (`MediaUpload.svelte`), so originals never reach the app; the server checks type, size and bytes.
+- **Served at** `/media/<id>/<width>.jpg` (`src/routes/media`). Anyone may load a picture with a photo release on file (cached a year: files never change for an id and width); anything else returns 404 except to people with `media.upload`.
+- **Photo release**: a picture is ready for public pages only when "A photo release is on file" is ticked and "Who approved it" is filled (`isPublicReady`). Description (alt) is required.
+- **Editing** (`/admin/media/<id>`): description, caption, credit, focal point (tap the picture or use the arrow keys; previews show wide, square and tall crops), trim the edges, release. Every change is a revision with "Put this back"; archive, never delete. "Used on" combines `photoUsage` in `src/lib/content/photos.ts` with documents that mention `media:<id>`.
+- **Import of the approved photos**: `node scripts/media-import.mjs` (local) or `--remote` (live). Ids are the photo stems, alt text from `photos.ts`, release approved by Jess on 2026-11-21. Re-running keeps any edits. The static copies in `static/photos` stay as the code fallback.
+
 ## Design rules
 
 Readers are mostly 60 to 80: 18px body text, buttons at least 52px tall, plain words, no eyebrow labels, nothing that only works by swiping, full motion (page transitions, hover and press feedback, sheets) that stops completely when the phone asks for reduced motion. Each job has a colour (Sound teal, ProPresenter blue, Stream plum, Camera violet; red and green are kept for the Live and Next status lamps) and each service has one (Contemporary sky, Traditional navy), always next to the name. Newsreader for page titles and story headlines only; Figtree for everything else. The full system (tokens, frame, motion, components, page templates) is in `docs/DESIGN.md`.

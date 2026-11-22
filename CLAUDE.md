@@ -59,6 +59,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - **No placeholders live**: a slot with no approved photo gets `PhotoPlaceholder`'s drawn panel (job colour, icon, no text). Never "photo to come" wording.
 - **Sign-up form** (`/try`, `TryForm`): stores an enquiry in D1 (`enquiries`), limited per sender and per day, with a trap field; coordinators read it on `/admin`. Then, in the background (`waitUntil`, `src/lib/server/enquiry-notify.ts`), the Sheet's script emails the three coordinators (contract action `notifyEnquiry`); the row records `sent` or `failed` and `/admin` says "Coordinators emailed" or "Email not sent". The visitor never waits on it, and only a newly stored row can cause an email. Never put real enquiries in fixtures or tests. To test the email live, set the Script property `SITE_ENQUIRY_TEST` = `yes` first (it then goes to Nathan only) and delete it after: never send Josh or Jess a test.
 - **Photos**: only ones Jess has approved with releases in hand go in `static/photos` (web copies, 1200 and 2400 px, never originals or anything over a few MB) and `src/lib/content/photos.ts`. The job photos show worship, not the booth: never caption them as the team at work. Lazy loading does not fire inside the get-involved accordion, so photos there use `loading="eager"`.
+- **Media library** (`/admin/media`, README "Media library"): new pictures go in through it (R2 `MEDIA`, `media.ts`), never into `static/photos`. Public pages may show only `isPublicReady` pictures (release ticked plus who approved it); never put real photos in tests or fixtures.
 - **Colour carries meaning, always beside a label**: job colours and service
   colours come from the tokens in `src/app.css`; never hard-code new hues.
   Red and green are status only (`StatusLamp`: Live, Next), driven by the clock in
@@ -86,8 +87,8 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - D1 is a mirror: each sync replaces it from the Sheet. Only `checklist_ticks`, `confirmations`,
   `audit`, `usage_counts` (feature use counters, one number per day and key, never who; `usage.ts`), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the
   5-minute pull via `stats.ts`; never put a name in it), `enquiries` (the "Try a Sunday" form,
-  `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`) and the
-  `wiki_*` tables (Guides, below) are app-owned. Rota data reaches D1 only via `upsertSnapshot`;
+  `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`), `media*`
+  (the media library) and the `wiki_*` tables (Guides, below) are app-owned. Rota data reaches D1 only via `upsertSnapshot`;
   changes go to the Sheet with `callAction`.
 - Bindings: `import { env, waitUntil } from 'cloudflare:workers'` (SvelteKit 3
   has no `platform`). Secret types live in `src/app.d.ts`.
