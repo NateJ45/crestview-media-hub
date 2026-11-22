@@ -8,14 +8,15 @@
 	import SectionIcon from './SectionIcon.svelte';
 	import { openIds } from '#lib/wiki/reader.js';
 	import { sectionOf } from '#lib/wiki/sections.js';
-	import type { WikiHeading, WikiTreeNode } from '#lib/wiki/types.js';
+	import type { DocHeading } from '#lib/editor/types.js';
+	import type { WikiTreeNode } from '#lib/wiki/types.js';
 	import { wikiUi } from './wiki-ui.svelte.js';
 
 	let {
 		tree,
 		currentId = null,
 		headings = []
-	}: { tree: WikiTreeNode[]; currentId?: string | null; headings?: WikiHeading[] } = $props();
+	}: { tree: WikiTreeNode[]; currentId?: string | null; headings?: DocHeading[] } = $props();
 
 	let open = $state<Record<string, boolean>>({});
 	const toc = $derived(headings.filter((h) => h.level === 2));

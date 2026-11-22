@@ -1,6 +1,6 @@
 // Gallery grouping and callout titles. Invented content only.
 import { describe, expect, it } from 'vitest';
-import { calloutTitle, layoutBlocks } from './body-layout';
+import { calloutTitle, layoutBlocks } from './layout';
 import type { Block } from './types';
 
 const img = (n: number): Block => ({ t: 'image', src: `/wiki/asset/${n}`, alt: `Picture ${n}` });

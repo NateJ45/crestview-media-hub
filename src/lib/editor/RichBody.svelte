@@ -37,15 +37,15 @@
 		linkAt,
 		listKind,
 		markActive
-	} from '#lib/wiki/rich/commands.js';
+	} from '#lib/editor/rich/commands.js';
 	import {
 		loadMarkdown,
 		saveMarkdown,
 		savesFaithfully,
 		type Loaded
-	} from '#lib/wiki/rich/roundtrip.js';
-	import { schema } from '#lib/wiki/rich/schema.js';
-	import type { SlashState } from '#lib/wiki/rich/view.js';
+	} from '#lib/editor/rich/roundtrip.js';
+	import { schema } from '#lib/editor/rich/schema.js';
+	import type { SlashState } from '#lib/editor/rich/view.js';
 	import ToolIcon from './ToolIcon.svelte';
 
 	let {
@@ -69,7 +69,7 @@
 
 	let host = $state<HTMLDivElement>();
 	let view: EditorView | null = null;
-	let mod: typeof import('#lib/wiki/rich/view.js') | null = null;
+	let mod: typeof import('#lib/editor/rich/view.js') | null = null;
 	let loaded: Loaded | null = null;
 	/** The Markdown the editor last loaded or wrote, to tell our own changes from outside ones. */
 	let last: string | null = null;
@@ -158,7 +158,7 @@
 
 	onMount(() => {
 		let gone = false;
-		void import('#lib/wiki/rich/view.js').then((m) => {
+		void import('#lib/editor/rich/view.js').then((m) => {
 			if (gone) return;
 			mod = m;
 			build(value);

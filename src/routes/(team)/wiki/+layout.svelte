@@ -14,17 +14,16 @@
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { wikiUi } from '#lib/components/wiki/wiki-ui.svelte.js';
-	import type { WikiHeading } from '#lib/wiki/types.js';
+	import type { DocHeading } from '#lib/editor/types.js';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
 
 	const TREE_KEY = 'cv-wiki-tree-hidden';
 
-	const headings = $derived<WikiHeading[]>(
-		(page.data as { doc?: { headings: WikiHeading[] } }).doc?.headings.filter(
-			(h) => h.level <= 3
-		) ?? []
+	const headings = $derived<DocHeading[]>(
+		(page.data as { doc?: { headings: DocHeading[] } }).doc?.headings.filter((h) => h.level <= 3) ??
+			[]
 	);
 	const currentId = $derived((page.data as { page?: { id: string } }).page?.id ?? null);
 	const reading = $derived(!!currentId);

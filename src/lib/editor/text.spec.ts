@@ -14,7 +14,7 @@ import {
 	wrapSelection,
 	youtubeLink,
 	TABLE_SNIPPET
-} from './editor-text';
+} from './text';
 import { parseWiki } from './markdown';
 
 const at = (value: string, start: number, end = start) => ({ value, start, end });

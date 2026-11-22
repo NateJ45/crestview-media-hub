@@ -1,10 +1,10 @@
 <script lang="ts">
 	// "On this page": the h2 and h3 headings of the guide as links, the current one marked
 	// with a bar and bold. Shown as a sticky rail from 1280px and as a button-and-list below.
-	import type { WikiHeading } from '#lib/wiki/types.js';
+	import type { DocHeading } from '#lib/editor/types.js';
 	import { wikiUi } from './wiki-ui.svelte.js';
 
-	let { headings, onpick }: { headings: WikiHeading[]; onpick?: () => void } = $props();
+	let { headings, onpick }: { headings: DocHeading[]; onpick?: () => void } = $props();
 	const shown = $derived(headings.filter((h) => h.level <= 3));
 </script>
 

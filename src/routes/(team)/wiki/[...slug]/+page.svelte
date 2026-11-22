@@ -5,7 +5,7 @@
 	// and previous / next in reading order.
 	import { onDestroy } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import GuideBody from '#lib/components/wiki/WikiBody.svelte';
+	import GuideBody from '#lib/editor/BlockBody.svelte';
 	import SectionIcon from '#lib/components/wiki/SectionIcon.svelte';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { Badge, Button, Card } from '#lib/components/ui/index.js';
@@ -143,7 +143,7 @@
 	</p>
 </header>
 
-<GuideBody doc={data.doc} pageKey={p.id} sizes={data.sizes} />
+<GuideBody doc={data.doc} pageKey={p.id} tickPrefix="cv-wiki-ticks" sizes={data.sizes} />
 
 <section class="help" aria-labelledby="help-h">
 	<h2 id="help-h" class="help-h">Did this guide help?</h2>

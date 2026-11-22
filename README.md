@@ -173,16 +173,16 @@ Written guides for the Media Team, called "Guides" on screen (the word "wiki" st
 
 **Where the content lives.** D1 tables `wiki_pages`, `wiki_revisions` and `wiki_assets` (`migrations/0008_wiki.sql`), app-owned like `enquiries`: the rota sync never touches them. No guide text is committed to the repo; fixtures and tests use invented placeholder content. A guide's `slug` (for example `sound/desk-basics`) is set when it is created and never changes on rename or move, because emails link to it. The tree is `parent_id` plus `position`. Archiving sets `archived_at`; nothing is deleted. Every save adds a row to `wiki_revisions`, and a save made on an out-of-date copy is refused (`stale`) so nobody overwrites someone else's work. Every write action checks the coordinator role again. Code: `src/lib/server/wiki.ts`, `src/lib/wiki/` (parser, search, diff), `src/lib/components/wiki/`.
 
-**The formatted editor** (2026-11-22): coordinators write in a formatted-as-you-type editor (ProseMirror, `src/lib/wiki/rich/`, `RichBody.svelte`) with the worded toolbar and a "/" block menu. Markdown is still what is stored, searched, diffed and seeded: the editor turns the page into blocks with the same `marked` lexer the reader uses, and on save writes every untouched block back byte for byte and only changed blocks in the house style below (`roundtrip.ts`). Opening a guide and saving without a change gives the identical Markdown. A page the editor cannot show exactly opens in Markdown with a note, and "Show the Markdown" in More is always there. The proof on real guides runs against an export kept outside the repo (never commit guide text):
+**The formatted editor** (2026-11-22): coordinators write in a formatted-as-you-type editor (ProseMirror, `src/lib/editor/rich/`, `RichBody.svelte`; the whole editor is the shared `src/lib/editor`, see docs/DESIGN.md "Shared editor") with the worded toolbar and a "/" block menu. Markdown is still what is stored, searched, diffed and seeded: the editor turns the page into blocks with the same `marked` lexer the reader uses, and on save writes every untouched block back byte for byte and only changed blocks in the house style below (`roundtrip.ts`). Opening a guide and saving without a change gives the identical Markdown. A page the editor cannot show exactly opens in Markdown with a note, and "Show the Markdown" in More is always there. The proof on real guides runs against an export kept outside the repo (never commit guide text):
 
 ```sh
 npx wrangler d1 execute crestview-media-hub --remote --json --command "SELECT id, slug, archived_at, body FROM wiki_pages" > <scratch>/pages.json
-WIKI_LIVE_EXPORT=<scratch>/pages.json npx vitest run src/lib/wiki/rich/roundtrip-live
+WIKI_LIVE_EXPORT=<scratch>/pages.json npx vitest run src/lib/editor/rich/roundtrip-live
 ```
 
 It checks every live guide four ways: unchanged save is byte for byte; every block written fresh reads the same in the reader; each block edited alone leaves the rest exact; and the reader's HTML matches. On 2026-11-22 all 59 passed; the only house-style differences were the "<details><summary>" lines on four guides (whitespace only).
 
-**What authors can write** (Markdown, parsed by `src/lib/wiki/markdown.ts`):
+**What authors can write** (Markdown, parsed by `src/lib/editor/markdown.ts`):
 
 - `##`, `###`, `####` headings (each gets a copy-link button), paragraphs, bulleted and numbered lists, tables, code, quotes, rules, bold and italic.
 - A callout: `> [!tip]`, `> [!note]`, `> [!warning]` or `> [!fix]`, with an optional title after the tag. They show as Tip, Good to know, Careful and If this goes wrong.
@@ -206,7 +206,7 @@ npx wrangler d1 execute crestview-media-hub --remote --command "SELECT id, size,
 
 The check query should return no rows. The seed also stores each picture's width and height. The script upserts by slug and only overwrites a page whose last editor is still `Import`, so coordinators' edits survive a re-run (`--force` overrides that). It prints counts and the drafts' `check:` flags, never page text. Back up D1 first if the guides already hold edits.
 
-**Picture sizes** (migration `0011`): `wiki_assets.width` and `height` are read from the file's first bytes (`imageSize`, `src/lib/wiki/image-size.ts`: png, jpeg, gif, webp, svg) when a picture is uploaded or seeded. The guide page loads them (`assetSizes`) and every picture gets `width`, `height` and an `aspect-ratio`, so the page does not jump while pictures load. For rows stored before that (or any with no size), back up D1, then:
+**Picture sizes** (migration `0011`): `wiki_assets.width` and `height` are read from the file's first bytes (`imageSize`, `src/lib/editor/image-size.ts`: png, jpeg, gif, webp, svg) when a picture is uploaded or seeded. The guide page loads them (`assetSizes`) and every picture gets `width`, `height` and an `aspect-ratio`, so the page does not jump while pictures load. For rows stored before that (or any with no size), back up D1, then:
 
 ```sh
 node scripts/wiki-asset-sizes.mjs <out.sql>
@@ -215,7 +215,7 @@ npx wrangler d1 execute crestview-media-hub --remote --file <out.sql>
 
 It reads only the first 128 KB of each picture and prints counts and ids, never content.
 
-**One new dependency:** `marked`, used for its lexer only. Its HTML output is never used and guide content is never rendered with `{@html}`: `WikiBody` draws the parsed tree with Svelte elements.
+**One new dependency:** `marked`, used for its lexer only. Its HTML output is never used and guide content is never rendered with `{@html}`: `BlockBody` draws the parsed tree with Svelte elements.
 
 **Offline and print:** pages, search data and pictures under `/wiki` use the same network-first, last-good-copy rule as `/my` and are emptied on sign-out. Printing hides the frame, opens every expander and shows steps as empty boxes.
 

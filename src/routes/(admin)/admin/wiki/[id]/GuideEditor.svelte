@@ -8,11 +8,12 @@
 	// first; a save that lost a race keeps the person's text. Ctrl or Cmd+S saves.
 	import { onMount, tick, untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { beforeNavigate, goto } from '$app/navigation';
 	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import WikiEditor from '#lib/components/wiki/editor/WikiEditor.svelte';
+	import BlockEditor from '#lib/editor/BlockEditor.svelte';
+	import SaveSheet from '#lib/editor/SaveSheet.svelte';
+	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
 	import {
 		draftIsFresh,
 		draftKey,
@@ -24,14 +25,9 @@
 		type DraftFields,
 		type DraftStore
 	} from '#lib/wiki/drafts.js';
-	import {
-		QUICK_NOTES,
-		SAVE_WORDS,
-		detailsLine,
-		isApple,
-		saveState,
-		shortcut
-	} from '#lib/wiki/editor-mode.js';
+	import { SAVE_WORDS, isApple, saveState, shortcut } from '#lib/editor/mode.js';
+	import { detailsLine } from '#lib/wiki/details-line.js';
+	import { uploadWikiPicture } from '#lib/wiki/upload.js';
 	import { suggestSlug } from '#lib/wiki/tree-edit.js';
 	import { inSentence } from '#lib/wiki/when.js';
 	import { AREAS, JOBS, WIKI_LIMITS } from '#lib/wiki/types.js';
@@ -112,6 +108,10 @@
 	});
 	const dirty = $derived(!sameContent(fields(), saved));
 
+	/** The guides a person can link to from the editor. */
+	const links = $derived(
+		data.choices.map((c) => ({ id: c.id, title: c.title, href: `/wiki/${c.slug}`, depth: c.depth }))
+	);
 	const parentSlug = $derived(data.choices.find((c) => c.id === parentId)?.slug ?? '');
 	// The web address follows the title until the person edits it.
 	$effect(() => {
@@ -142,10 +142,7 @@
 	let savedAt = $state<number | null>(null);
 	let now = $state(Date.now());
 	let submitting = $state(false);
-	let leaving = false;
 	let confirmDiscard = $state(false);
-	let confirmLeave = $state(false);
-	let leaveTo: URL | null = null;
 
 	const key = () => draftKey(pageId, base);
 
@@ -191,20 +188,8 @@
 		confirmDiscard = false;
 	}
 
-	beforeNavigate(({ cancel, to, type }) => {
-		if (leaving || !dirty || type === 'leave') return;
-		cancel();
-		leaveTo = to?.url ?? null;
-		confirmLeave = true;
-	});
-	function leaveAnyway() {
-		confirmLeave = false;
-		leaving = true;
-		if (leaveTo) void goto(leaveTo);
-	}
-	function onUnload(e: BeforeUnloadEvent) {
-		if (dirty && !leaving) e.preventDefault();
-	}
+	// Leaving with unsaved changes asks first (the sheet below); closing the tab asks the browser.
+	const guard = useUnsavedGuard(() => dirty);
 
 	const submit: SubmitFunction = () => {
 		submitting = true;
@@ -219,7 +204,7 @@
 				saveOpen = false;
 				clearDrafts();
 			} else if (result.type === 'redirect') {
-				leaving = true;
+				guard.allowLeaving();
 				clearDrafts();
 			}
 			await update({ reset: false });
@@ -231,7 +216,7 @@
 	let formEl = $state<HTMLFormElement>();
 	let editor = $state<{ openHelp: () => void }>();
 	let tab = $state<'write' | 'preview'>('write');
-	/** Formatted as you type, or the plain Markdown (WikiEditor switches it for some pages). */
+	/** Formatted as you type, or the plain Markdown (BlockEditor switches it for some pages). */
 	let mode = $state<'rich' | 'markdown'>('rich');
 	let detailsOpen = $state(false);
 	let saveOpen = $state(false);
@@ -307,7 +292,7 @@
 	const details = $derived(detailsLine({ area, jobs, ask }));
 </script>
 
-<svelte:window onbeforeunload={onUnload} onkeydown={globalKeys} onpointerdown={outside} />
+<svelte:window onbeforeunload={guard.onUnload} onkeydown={globalKeys} onpointerdown={outside} />
 <Seo title={isNew ? 'New guide' : `Editing ${data.page!.title}`} noindex />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -412,12 +397,14 @@
 		</div>
 	</header>
 
-	<WikiEditor
+	<BlockEditor
 		bind:this={editor}
 		bind:value={body}
 		bind:tab
 		bind:mode
-		guides={data.choices}
+		{links}
+		upload={uploadWikiPicture}
+		maxImageBytes={WIKI_LIMITS.assetBytes}
 		error={errors.body}
 		previewTitle={title}
 		previewSummary={summary}
@@ -490,7 +477,7 @@
 				</button>
 			</div>
 		{/snippet}
-	</WikiEditor>
+	</BlockEditor>
 
 	<Sheet bind:open={detailsOpen} side="right" title="Page details">
 		<p class="sheet-p">Where the guide sits and how people find it. Saved with the guide.</p>
@@ -575,35 +562,14 @@
 	</Sheet>
 
 	{#if !isNew}
-		<div class="save-sheet">
-			<Sheet bind:open={saveOpen} title="What did you change?">
-				<p class="sheet-p">A few words for the history, so the team can see what is new.</p>
-				<div class="quick" role="group" aria-label="Quick answers">
-					{#each QUICK_NOTES as q (q)}
-						<button type="button" class="qn" class:on={note === q} onclick={() => (note = q)}>
-							{q}
-						</button>
-					{/each}
-				</div>
-				<Field
-					label="In your own words"
-					id="g-note"
-					name="note"
-					bind:value={note}
-					error={errors.note}
-					maxlength={200}
-					autocomplete="off"
-				/>
-				{#snippet footer()}
-					<Button type="submit" disabled={submitting || !note.trim()}>
-						{submitting ? 'Saving' : 'Save the guide'}
-					</Button>
-					<Button type="button" variant="secondary" onclick={() => (saveOpen = false)}>
-						Keep writing
-					</Button>
-				{/snippet}
-			</Sheet>
-		</div>
+		<SaveSheet
+			bind:open={saveOpen}
+			bind:note
+			{submitting}
+			error={errors.note}
+			id="g-note"
+			submitLabel="Save the guide"
+		/>
 	{/if}
 </form>
 
@@ -621,19 +587,19 @@
 	{/snippet}
 </Sheet>
 
-<Sheet bind:open={confirmLeave} title="Leave without saving?">
+<Sheet bind:open={guard.confirmLeave} title="Leave without saving?">
 	<p>
 		Your changes are not saved yet. A copy is kept on this computer, so they come back when you open
 		this guide again.
 	</p>
 	{#snippet footer()}
-		<Button type="button" onclick={() => ((confirmLeave = false), void askSave())}>
+		<Button type="button" onclick={() => ((guard.confirmLeave = false), void askSave())}>
 			Save first
 		</Button>
-		<Button type="button" variant="secondary" onclick={() => (confirmLeave = false)}>
+		<Button type="button" variant="secondary" onclick={() => (guard.confirmLeave = false)}>
 			Keep writing
 		</Button>
-		<Button type="button" variant="danger" onclick={leaveAnyway}>Leave without saving</Button>
+		<Button type="button" variant="danger" onclick={guard.leaveAnyway}>Leave without saving</Button>
 	{/snippet}
 </Sheet>
 
@@ -748,8 +714,7 @@
 	.fx-btn:focus-visible,
 	.fx-back:focus-visible,
 	.fx-list :is(a, button):focus-visible,
-	.details:focus-visible,
-	.qn:focus-visible {
+	.details:focus-visible {
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
 	}
@@ -984,33 +949,6 @@
 	.sheet-p {
 		font-size: var(--t-sm);
 		color: var(--ink2);
-	}
-	.quick {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
-	}
-	.qn {
-		min-height: var(--tap);
-		padding: 0 var(--s-4);
-		border: 1px solid var(--ln2);
-		border-radius: var(--r-pill);
-		background: var(--sf);
-		color: var(--ink);
-		font: inherit;
-		font-size: var(--t-sm);
-		font-weight: 600;
-		cursor: pointer;
-		transition:
-			transform var(--dur-1) var(--press),
-			background var(--dur-1) var(--press);
-	}
-	.qn:active {
-		transform: scale(0.97);
-	}
-	.qn.on {
-		border-color: var(--acc);
-		background: var(--accbg);
 	}
 	.banner {
 		padding: var(--s-4) var(--s-5);

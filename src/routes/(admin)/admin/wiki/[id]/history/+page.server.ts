@@ -4,8 +4,8 @@ import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
 import { getPageById, getRevision, listRevisions, restoreRevision } from '#lib/server/wiki.js';
-import { collapseDiff, diffLines, diffStats } from '#lib/wiki/diff.js';
-import { parseWiki } from '#lib/wiki/markdown.js';
+import { collapseDiff, diffLines, diffStats } from '#lib/editor/diff.js';
+import { parseWiki } from '#lib/editor/markdown.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, url, locals }) => {
