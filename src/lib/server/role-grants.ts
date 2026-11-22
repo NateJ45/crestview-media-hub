@@ -1,7 +1,7 @@
 // Roles an admin grants in the app (table role_grants, migrations/0012). They add to the
 // Sheet's roles and never remove one. Revoking keeps the row, so the history stays.
 // Managed on /admin/people/roles; read on every request by viewer.ts (sign-in-access.ts).
-// A live grant also lets its holder sign in when they are not on the rota (migrations/0015
+// A live grant also lets its holder sign in when they are not on the rota (migrations/0017
 // keeps the name typed for someone off the Roster): taking the last one away ends access.
 import type { Person } from '#lib/rota-types.js';
 import { isGrantRole, type GrantRole } from './access.js';
