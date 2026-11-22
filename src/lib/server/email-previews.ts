@@ -57,13 +57,7 @@ export function monthDay(iso: string): string {
 
 export const firstName = (rota: string) => rota.trim().split(/\s+/)[0] || rota;
 
-// Arrive-by times can fall before 9 ("8:45"), which withAmPm would call pm: services are
-// mornings, so 7 to 11 is am.
-const clock = (t: string | null) => {
-	if (!t) return '';
-	const h = Number(t.split(':')[0]);
-	return h >= 7 && h <= 11 ? `${t} am` : withAmPm(t);
-};
+const clock = (t: string | null) => (t ? withAmPm(t) : '');
 
 /** "Sound, Traditional, 9:30 am" */
 function jobLine(j: MyJob, withRoom = false): string {
