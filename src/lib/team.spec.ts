@@ -44,7 +44,8 @@ describe('times and dates', () => {
 		expect(minusMinutes('12:30', 45)).toBe('11:45');
 		expect(withAmPm('9:00')).toBe('9:00 am');
 		expect(withAmPm('5:00')).toBe('5:00 pm');
-		expect(withAmPm('8:45')).toBe('8:45 am');
+		expect(withAmPm('8:30')).toBe('8:30 am');
+		expect(withAmPm('12:15')).toBe('12:15 pm');
 	});
 	it('says dates in words', () => {
 		expect(longDate('2026-11-29')).toBe('Sunday, November 29');

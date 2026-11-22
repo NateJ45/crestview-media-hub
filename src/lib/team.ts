@@ -88,7 +88,7 @@ export function minusMinutes(time: string, minutes: number): string {
 /** "9:00" -> "9:00 am"; services run in the morning unless the hour is 12 or 1 to 8. */
 export function withAmPm(time: string): string {
 	const h = Number(time.split(':')[0]);
-	// Services are mornings; arrive-by times start before 9 ("8:45").
+	// Same rule as the Sheet's 12-hour times: 7:00 to 11:59 is morning, 12:00 to 6:59 afternoon.
 	return `${time} ${h >= 7 && h <= 11 ? 'am' : 'pm'}`;
 }
 

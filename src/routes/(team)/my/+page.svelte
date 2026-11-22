@@ -13,8 +13,10 @@
 		ListRow,
 		Meter,
 		PageHeader,
+		StatusLamp,
 		StatusMark
 	} from '#lib/components/ui/index.js';
+	import { inWords, serviceStatus } from '#lib/service-status.js';
 	import { vtName } from '#lib/motion.js';
 	import { PROBLEM_FORM_URL, longDate, shortDate, withAmPm } from '#lib/team.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
@@ -58,10 +60,23 @@
 		}
 	}
 
+	let now = $state(new Date());
 	onMount(() => {
-		const now = new Date();
+		now = new Date();
 		const h = now.getHours();
 		hello = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+		const t = setInterval(() => (now = new Date()), 30_000);
+		return () => clearInterval(t);
+	});
+	// Your services on the day, for the live/next lamp beside the countdown.
+	const onDay = $derived.by(() => {
+		const services = next
+			? [...new Map(next.jobs.filter((j) => j.time).map((j) => [j.service, j.time!])).entries()]
+			: [];
+		return serviceStatus(now, {
+			isoDate: next?.date.slice(0, 10) ?? '',
+			services: services.map(([name, time]) => ({ name, time }))
+		});
 	});
 	$effect(() => {
 		calDone = next ? readCal(next.id) : false;
@@ -144,6 +159,17 @@
 								<strong class="word">{daysTo === 0 ? 'Today' : 'Tomorrow'}</strong>
 							{/if}
 						</p>
+						{#if daysTo === 0 && onDay.service}
+							<!-- On the day: the booth's tally language, from the clock only. -->
+							<p class="lamp-line" role="status">
+								<StatusLamp state={onDay.state} />
+								<span>
+									{onDay.state === 'live'
+										? `${onDay.service.name} should be on air now`
+										: `${onDay.service.name} in ${inWords(onDay.minutes)}`}
+								</span>
+							</p>
+						{/if}
 					</div>
 
 					<div class="next-actions">
@@ -453,6 +479,7 @@
 	}
 	.count {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-4);
 	}
@@ -471,6 +498,14 @@
 	}
 	.count-text strong.word {
 		font-size: var(--t-2xl);
+	}
+	.lamp-line {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 600;
+		color: var(--ink2);
 	}
 	.count-text span {
 		font-size: var(--t-base);

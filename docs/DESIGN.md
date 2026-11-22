@@ -88,11 +88,21 @@ their skills ([Red Cross: Gen Z volunteer blueprint](https://www.redcross.org/re
 | `--acc` / `--accbg`     | #032868 / #e7edf7         | #8ccbf5 / sky 14%         | Links, primary button, focus ring            |
 | `--sky` / `--skybg`     | #2c7cc4 / #e3f0fb         | #8ccbf5                   | Progress, active marker, "next up"           |
 | `--ok` `--warn` `--bad` | #1a6b3c, #8a5200, #b3261e | #86dda8, #f6cd7e, #ff8a80 | State, each with a `bg` pair                 |
+| `--live` / `--liveink`  | #c4281c / #ffffff         | #d93526 / #ffffff         | Status lamp "Live" (5.7:1, dark 4.7:1)       |
+| `--next` / `--nextink`  | #1a7340 / #ffffff         | #3ddc84 / #062412         | Status lamp "Next" (5.9:1, dark 9.3:1)       |
 
-Job colours, unchanged in meaning: Sound green `--sound`, ProPresenter blue `--pp`, Stream
-orange `--stream`, Camera violet `--cam`. Each has `--{job}` (text), `--{job}bg` (tint) and
-`--{job}solid` (dots, bars). Services: Contemporary `--svcC`, Traditional `--svcT`, each with
-a `bg`. All text/tint pairs pass AA (checked with the Made Good Designs contrast checker).
+Job colours keep to the cool side so red, amber and green mean status and nothing else
+(changed 2026-11-21, the booth mockups): Sound teal `--sound` (#0a6478, dark #62d6d9),
+ProPresenter blue `--pp`, Camera violet `--cam` (both unchanged), Stream plum `--stream`
+(#8c2f79, dark #f29ad6). Each has `--{job}` (text), `--{job}bg` (tint) and `--{job}solid`
+(dots, bars, stripes; dark has its own brighter solids so fills keep 3:1 on the dark card).
+Services: Contemporary `--svcC`, Traditional `--svcT`, each with a `bg`. Every job text on
+its tint, the card and the page is 5.8:1 or better in light and 6.3:1 or better in dark.
+Plum and violet sit close for some colour-blind readers: the job name always goes with them.
+
+Status lamps own red and green, the booth's tally language: red **Live**, green **Next**,
+grey **Off air**. A lamp is a square-cornered solid chip with a shape (dot, arrow, ring)
+and the word; a job is a round tinted pill with the job name. They differ in black and white.
 
 Older names (`--band`, `--btn`, `--card`, `--team`, `--shadow`...) still work and map onto
 these. New code uses the names above.
@@ -264,6 +274,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `Button`        | `variant? primary\|secondary\|quiet\|danger`, `size? md\|lg`, `full?`, `href?`, `icon?`, `iconEnd?`, plus button attributes                                                              | Every button and button-styled link. One `primary` per view. External `href` opens a new tab.                                                                                                                                                                         |
 | `Field`         | `label`, `id`, `hint?`, `error?`, `bind:value`, input attributes, or a `children(attrs)` snippet for your own control                                                                    | Every form input. Label above, hint under it, error under the control, all wired with `aria-describedby`. Use `class="input"` on custom controls.                                                                                                                     |
 | `Badge`         | `tone?` (neutral, info, ok, warn, bad, sound, pp, stream, cam, svcC, svcT), `dot?`                                                                                                       | Status and job/service labels. Always words inside.                                                                                                                                                                                                                   |
+| `StatusLamp`    | `state: live\|next\|off`, `label?`                                                                                                                                                       | Live, Next or Off air for a service, on Watch and the My Sundays countdown. The state comes only from `serviceStatus()` in `src/lib/service-status.ts` (see "Live and next"). The live dot pulses unless reduced motion is on.                                        |
 | `StatusMark`    | `tone? ok\|neutral\|bad`, children (the words)                                                                                                                                           | A short status with a small icon inside a table cell or list row: "Confirmed" (ok), "Not yet" (neutral, never red or warning: a blank answer is not a no), "Sam can't make it" (bad). The words carry the meaning.                                                    |
 | `EmptyState`    | `title`, `icon?`, body as children, `action?` snippet                                                                                                                                    | Nothing yet: a plain sentence and at most one action.                                                                                                                                                                                                                 |
 | `Table`         | `caption`, `captionHidden?`, `stack?`                                                                                                                                                    | Data tables. With `stack`, rows become cards under 640px; give each `td` a `data-label`. Otherwise it scrolls inside its own box.                                                                                                                                     |
@@ -386,6 +397,21 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`). T
   can't make it, and trained / learning in each job's colour. A key under the chart names
   each colour.
 
+## Live and next
+
+`src/lib/service-status.ts` decides every lamp from the church clock (America/New_York) and
+the service times, never from the stream, so the words say "should be on air":
+
+- **Live** from a service's start time until 75 minutes later (`LIVE_MINUTES`), on that
+  Sunday only. Never at any other time.
+- **Next** earlier the same Sunday, for the next service still to start ("in 38 min").
+- **Off air** everywhere else: weekdays, between a finished service and nothing left,
+  Sunday afternoon and night.
+
+Watch shows one row per service (`components/public/OnAir.svelte`); My Sundays shows the lamp
+under "Today" for the services you serve. Both tick every 30 seconds. The coordinator
+header's connection badge says "Up to date", not "Live", so the word keeps one meaning.
+
 ## Page templates
 
 **Report** (`/admin/report`, patterns from Monarch's summary band, Mercury Insights, Stripe
@@ -488,5 +514,6 @@ Don't:
 - Show a chart of zeros. When nothing is open, say so in one line.
 - Use emoji as icons, sparkles, glows, gradients-for-show, shimmer or a centred SaaS hero.
 - Rely on hover, swipe or colour alone.
+- Use red or green for a job, or show "Live" for anything but a service on air.
 - Hard-code a new hue: add a token here first.
 - Use em-dashes in user-facing copy.
