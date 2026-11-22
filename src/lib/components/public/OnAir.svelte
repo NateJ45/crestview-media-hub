@@ -29,6 +29,15 @@
 		[...day.services].sort((a, b) => serviceMinutes(a.time) - serviceMinutes(b.time))
 	);
 
+	const offLine = $derived.by(() => {
+		const first = ordered[0];
+		if (status.days > 0 && first) {
+			const when = status.days === 1 ? 'tomorrow' : `Sunday ${day.date}`;
+			return `Next service ${when} at ${withAmPm(first.time)}.`;
+		}
+		return "Today's services have finished. Watch them again from past services.";
+	});
+
 	function line(s: Service): string {
 		const lamp = lampFor(status, s);
 		if (lamp === 'live') return `Started at ${withAmPm(s.time)}. It should be on air now.`;
@@ -44,21 +53,35 @@
 </script>
 
 <section class="onair" aria-label="On air today">
-	<ul>
-		{#each ordered as s (s.name)}
-			{@const lamp = lampFor(status, s)}
-			<li class:lit={lamp !== 'off'}>
-				<StatusLamp state={lamp} />
-				<div class="what">
-					<strong>{s.name} <span class="time">{withAmPm(s.time)}</span></strong>
-					<span class="line">{line(s)}</span>
-				</div>
-			</li>
-		{/each}
-	</ul>
+	{#if status.state === 'off'}
+		<!-- Nothing lit: one quiet line, so the player stays on the first screen. -->
+		<p class="quiet-row">
+			<StatusLamp state="off" />
+			<span class="line">{offLine}</span>
+		</p>
+	{:else}
+		<ul>
+			{#each ordered as s (s.name)}
+				{@const lamp = lampFor(status, s)}
+				<li class:lit={lamp !== 'off'}>
+					<StatusLamp state={lamp} />
+					<div class="what">
+						<strong>{s.name} <span class="time">{withAmPm(s.time)}</span></strong>
+						<span class="line">{line(s)}</span>
+					</div>
+				</li>
+			{/each}
+		</ul>
+	{/if}
 </section>
 
 <style>
+	.quiet-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3);
+	}
 	ul {
 		list-style: none;
 		margin: 0;
