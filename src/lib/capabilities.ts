@@ -45,6 +45,10 @@ export const CAPABILITIES = {
 	'media.upload': ['coordinator', 'admin', 'editor'],
 	/** Write and publish the learning paths (one per job). Signing off a Sunday step is rota.edit. */
 	'training.edit': ['coordinator', 'admin', 'editor'],
+	/** This week's worship documents (orders of worship, blocking chart): the team and church staff. */
+	'worship.read': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
+	/** Archive, move or read again a worship document that came in wrong. */
+	'worship.manage': ['coordinator', 'admin'],
 	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 

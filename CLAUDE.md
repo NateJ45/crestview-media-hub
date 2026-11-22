@@ -156,6 +156,11 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - `/my/check-in`, `/my/training`, `/my/problem` call the Sheet actions `checkIn`, `trainingUpdate`, `reportProblem` (`src/lib/server/forms.ts`, `forms-route.ts`). Off unless the Worker secret `FORMS_IN_APP` is exactly `on` (404s, no links; not in `wrangler.jsonc`) and the Sheet's `SITE_FORMS` is on (`forbidden`/`off` shows "not switched on" and the Google Form link).
 - `by` is `locals.rota`; never send `name` or `silent`. `often` goes as a number. Away dates end at `CHECK_IN_LAST_DAY` (the Sheet's `CI_FORM_LAST_DAY_`: change both). Google Form links stay as the fallback; the check-in and training form addresses are not in the repo.
 
+## Worship documents (built 2026-11-22)
+
+- The planner's Wednesday attachments reach `POST /api/worship-docs` (signed, contract 1.5) from the Apps Script's Gmail import; `worship_docs` (migration 0020) plus R2 `worship/<id>`; README "Worship documents". Store only the file and its Sunday, service and kind: never the email body, a phone number or the recipients. Never commit a real order of worship; tests build placeholder Word files (`docx.testutil.ts`).
+- This Sunday's order (`/my/this-sunday/order`) uses only headings found in the document (`parseOrder`); cues come from the usual order by `cuesFor`. Never invent an item. Archive, never delete (`/admin/worship`, `worship.manage`).
+
 ## Not built yet
 
 Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; README has the routes). Still to do:
