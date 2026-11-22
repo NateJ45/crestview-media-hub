@@ -102,7 +102,8 @@ describe('fillCandidates', () => {
 				trained('NoSound')
 			]
 		);
-		expect(out[0].candidates.map((c) => c.name)).toEqual(['Sam']);
+		expect(out[0].candidates.map((c) => c.name)).toEqual(['Sam', 'Learner']);
+		expect(out[0].candidates[1].beside).toBe(true);
 	});
 
 	it('puts the standby first, backups last, and the lightest load first', () => {
@@ -120,10 +121,29 @@ describe('fillCandidates', () => {
 			[trained('Busy'), trained('Free'), trained('Backup'), trained('Standby')]
 		);
 		expect(out[0].candidates).toEqual([
-			{ name: 'Standby', standby: true, backup: false, load: 0 },
-			{ name: 'Free', standby: false, backup: false, load: 0 },
-			{ name: 'Busy', standby: false, backup: false, load: 2 },
-			{ name: 'Backup', standby: false, backup: true, load: 0 }
+			{ name: 'Standby', standby: true, backup: false, load: 0, beside: false },
+			{ name: 'Free', standby: false, backup: false, load: 0, beside: false },
+			{ name: 'Busy', standby: false, backup: false, load: 2, beside: false },
+			{ name: 'Backup', standby: false, backup: true, load: 0, beside: false }
+		]);
+	});
+
+	it('puts people still Training after the trained, furthest along their path first', () => {
+		const out = fillCandidates(
+			[service('a', '2026-11-29', { tradCamera: '' })],
+			[person('New'), person('Along'), person('Pro')],
+			[
+				trained('New', { camera: 'Training' }),
+				trained('Along', { camera: 'Training' }),
+				trained('Pro')
+			],
+			4,
+			new Map([['Along:camera', 2]])
+		);
+		expect(out[0].candidates.map((c) => [c.name, c.beside])).toEqual([
+			['Pro', false],
+			['Along', true],
+			['New', true]
 		]);
 	});
 

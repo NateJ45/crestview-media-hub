@@ -194,7 +194,8 @@
 		>
 			<p class="lede">
 				Names are people trained on that job, free that Sunday and happy with that service, the
-				standby first. Ask them, then pick their name in the Schedule.
+				standby first. People still learning come after, marked "with someone beside". Ask them,
+				then pick their name in the Schedule.
 			</p>
 			<ol class="weeks" aria-labelledby="gaps">
 				{#each data.weeks as w, i (w.date)}
@@ -238,7 +239,11 @@
 													<span class="cand" class:first={c.standby}>
 														{c.name}{#if c.standby}<span class="tag">
 																standby
-															</span>{:else if c.backup}<span class="tag">backup</span>{/if}
+															</span>{:else if c.backup}<span class="tag">
+																backup
+															</span>{/if}{#if c.beside}<span class="tag">
+																with someone beside
+															</span>{/if}
 													</span>
 												{/each}
 											</span>
