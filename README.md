@@ -38,7 +38,9 @@ npm run db:migrate       # apply D1 migrations (remote)
 
 ## Rota sync (live)
 
-The Sheet and the app talk through `docs/sheet-contract.md` (contract v1, HMAC-signed both ways).
+The Sheet and the app talk through `docs/sheet-contract.md` (contract v1, revision 1.3, HMAC-signed both ways).
+
+The later switch to "the hub is the front door" (short emails with one-tap links, hub forms instead of Google Forms) is prepared but off: `docs/SWITCH.md` lists every switch, the order to turn them on and the way back. `docs/OWNERSHIP.md` lists every account and secret by name and how each moves to church-owned accounts; `docs/ROTA-MASTER-PLAN.md` is the plan (no code) for the hub owning the rota one day.
 
 1. Someone edits the Sheet, a form lands, or the app sends an action. The Apps Script posts a signed `changed` hook to `/api/hook` (content type `application/json`).
 2. The app checks the signature (5-minute window), answers 204 and asks the realtime room to pull (`/pull`). The `RotaRoom` alarm calls `/api/pull`, which fetches the snapshot (10 to 20 s from Apps Script), replaces the mirrored D1 tables in one batch (checklist ticks and audit are kept) and writes a `sync` audit row with what changed. Alarms, not `waitUntil`, because `waitUntil` only has about 30 s and a burst of hooks should become one pull.

@@ -71,6 +71,10 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Check UI changes at 320px wide (no horizontal scroll) and in dark mode.
 - No em-dashes in user-facing copy.
 
+## The switch (prepared 2026-11-21, nothing on)
+
+- `docs/SWITCH.md` is the checklist for turning on the short emails and hub forms; `docs/OWNERSHIP.md` (accounts and secrets by name) and `docs/ROTA-MASTER-PLAN.md` (plan only). Update SWITCH.md when a switch changes.
+
 ## Address
 
 - One setting, `PUBLIC_ORIGIN` (wrangler `vars`, plus `EXTRA_ORIGINS`, `REALTIME_URL`), via `src/lib/server/origin.ts`. Never hard-code the `workers.dev` address in code; move steps are in `docs/DOMAIN.md`. Page titles and share tags go through `Seo.svelte`.

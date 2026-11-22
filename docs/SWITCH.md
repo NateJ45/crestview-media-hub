@@ -1,0 +1,104 @@
+# The switch: the hub becomes the front door
+
+Written 2026-11-21. Everything below is built and waiting. Nothing here has been turned on
+for volunteers: today they get the same emails, forms and calendar invites as before. Each
+step is turned on by a person, on purpose, in the order below, and each has a way back.
+
+The idea: the emails get short and send people into the hub (one tap to say "I'll be
+there", one tap to open the checklist), the Google Forms are replaced by hub screens one at
+a time, and the Sheet keeps running the rota behind it. The longer plan for the hub owning
+the rota itself is `docs/ROTA-MASTER-PLAN.md`; who owns which account is `docs/OWNERSHIP.md`.
+
+## Already live (no switch)
+
+| What                                                                                              | Where                                                     |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| "I'll be there" and "Change my mind" on My Sundays; who has confirmed on `/admin` and in Schedule | `confirmations` table, `src/lib/server/confirmations.ts`  |
+| Daily counts and the coordinators' Report page with a print version and CSV                       | `daily_stats`, `src/lib/server/stats.ts`, `/admin/report` |
+| One `PUBLIC_ORIGIN` setting, share tags, home-screen icons                                        | `docs/DOMAIN.md`                                          |
+| Previews of the short emails, with real rota data, for coordinators                               | `/admin/emails` (nothing is sent from it)                 |
+
+## The switches
+
+| Switch                                                            | Kind                                  | Today     | When on                                                                                                   |
+| ----------------------------------------------------------------- | ------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------- |
+| `LINK_SECRET`                                                     | Hub Worker secret                     | set       | `/go/<confirm\|cant\|checklist\|sunday>/<token>` links work. Nobody has been sent one                     |
+| `POST /api/links`                                                 | Hub endpoint, signed like `/api/hook` | unused    | The Sheet asks the hub for one-tap links for an email                                                     |
+| `FORMS_IN_APP`                                                    | Hub Worker secret, `on` or absent     | absent    | `/my/check-in`, `/my/training`, `/my/problem` exist and the hub links to them instead of the Google Forms |
+| `SITE_FORMS`                                                      | Apps Script property, `on` or absent  | absent    | The Sheet accepts `checkIn`, `trainingUpdate`, `reportProblem` from the hub                               |
+| `SITE_FORMS_TEST`                                                 | Apps Script property, `yes` or absent | absent    | Those three actions email the script's test address only                                                  |
+| `previewSlimWednesday`, `previewSlimFriday`, `previewSlimMonthly` | Apps Script functions, run by name    | never run | Send the maintainer (the script's test address, nobody else) the short emails with real one-tap links     |
+| `EXTRA_ORIGINS`                                                   | Hub `vars`                            | empty     | Keeps the old address trusted during a domain move                                                        |
+
+Both halves of the form switch must be on for a hub form to work: with `FORMS_IN_APP` on and
+`SITE_FORMS` off, the hub page says the feature is not switched on yet and offers the Google
+Form.
+
+## Before step 1
+
+- The Apps Script changes (form actions and the slim email builders) must be in the live
+  script: `clasp push` from `AV Rota/deploy`, then `clasp pull` and compare with `Code.gs`
+  (rule 2 in `AV Rota/CLAUDE.md`). The web app runs a fixed version, so the new actions are
+  only reachable after Manage deployments, Edit, New version. Check the state in
+  `AV Rota/CLAUDE.md` first: it says whether this push has happened.
+- Pick a quiet stretch: not within three weeks of a special service, and never between
+  Thursday and Monday.
+- Tell the coordinators what is changing and when.
+
+## Step 1: the church address (optional, best first)
+
+Follow `docs/DOMAIN.md`. Do it before any links go out, so the links people get never
+change address. Passkeys and sign-ins do not carry over to a new host name: everyone signs
+in once by email link.
+
+## Step 2: try the short emails on yourself
+
+1. In the Apps Script editor, pick `previewSlimWednesday` in the function menu and run it.
+   Then `previewSlimFriday` (only sends if you have a job this Sunday) and
+   `previewSlimMonthly`.
+2. Check each arrives, reads well on a phone and in dark mode, and that "I'll be there"
+   records your confirmation on `/admin` ("via link"). Take it back on My Sundays.
+3. Compare with `/admin/emails` for the same person.
+
+Way back: nothing to undo; these functions send only to the test address.
+
+## Step 3: turn the short emails on for everyone
+
+This is a code change on purpose, not a property: `sendWeeklyEmail_`,
+`sendFridayReminders_` and the monthly email start using the slim builders in
+`AV Rota/modules/slim_email.gs` with links from `slim_links_`. Make it in a pull of its
+own, run the rota tests, push with the pull-back check, and send the Wednesday email to
+yourself first (`sendPreviewToMe`).
+
+Way back: revert that commit and push again. Links already sent keep working until they
+expire (the day after the service, at most 21 days).
+
+## Step 4: hub forms
+
+1. Set `SITE_FORMS_TEST` = `yes`, then `SITE_FORMS` = `on` (Apps Script, Project Settings,
+   Script properties).
+2. `npx wrangler secret put FORMS_IN_APP` and enter `on`.
+3. As yourself, send a check-in, a training update and a problem report from the hub.
+   Each should land in its log tab exactly as a form answer would, and its email should
+   reach only the test address.
+4. Delete `SITE_FORMS_TEST`. From now on the coordinators get the same emails the forms
+   send.
+5. Keep the Google Forms open for at least a quarter. Both paths write the same rows.
+
+The check-in page has no Google Form fallback link (that form's public address is not in the repo); add it to `src/lib/team.ts` if the check-in form is still open at the switch.
+
+Way back: `npx wrangler secret delete FORMS_IN_APP` (the hub goes back to the Google Form
+links at once), and delete `SITE_FORMS`.
+
+## Step 5: retire forms (later, one at a time)
+
+Only when nobody has used a form for a month and coordinators agree. Close it in Google
+Forms (Responses, stop accepting) rather than deleting it, and take its link out of
+`src/lib/team.ts` and the emails. The Join form is last.
+
+## After each step
+
+- [ ] `/admin` and `/admin/report` look right the next morning.
+- [ ] No "something went wrong" email from the script.
+- [ ] A coordinator, not only the maintainer, has tried the new path.
+- [ ] The step and its date are recorded in `AV Rota/CLAUDE.md` and this file.
