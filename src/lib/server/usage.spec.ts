@@ -91,7 +91,8 @@ describe('the usual order page load', () => {
 			served: [],
 			mine: [],
 			week: {},
-			blocking: null
+			blocking: null,
+			unread: []
 		});
 	});
 
@@ -112,5 +113,20 @@ describe('the usual order page load', () => {
 		expect(o.week.Traditional!.order.sections[0].items[0].title).toBe('On-line intro');
 		expect(o.week.Traditional!.receivedAt).toBe('2026-11-18T18:13:10.000Z');
 		expect(o.blocking?.chart.rows.length).toBeGreaterThan(0);
+		expect(o.unread).toEqual([]);
+	});
+
+	it('says when an order of worship came in but could not be read', async () => {
+		const t = await loadThisSunday(db, '', '2026-11-21');
+		await importDoc(db, memoryBucket(), {
+			messageId: 'm2',
+			receivedAt: '2026-11-18T18:13:10Z',
+			subject: 'Worship',
+			fileName: `${t.date!.slice(2)} Contemporary Worship Order.pdf`,
+			data: Buffer.from('%PDF-1.4 placeholder').toString('base64')
+		});
+		const o = await loadOrder(db, 'Sam', '2026-11-21');
+		expect(o.week).toEqual({});
+		expect(o.unread).toEqual(['Contemporary']);
 	});
 });

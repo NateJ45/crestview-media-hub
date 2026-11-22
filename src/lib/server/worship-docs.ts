@@ -8,11 +8,13 @@
 // helpers do not check; every route does first.
 import { getMeta } from './db.js';
 import { readDocx } from './docx.js';
+import { readPdfLines } from './pdf-text.js';
 import { verify } from './sheet.js';
 import {
 	classify,
 	parseBlocking,
 	parseOrder,
+	parsePdfOrder,
 	WORSHIP_KINDS,
 	WORSHIP_SERVICES,
 	type Parsed,
@@ -135,12 +137,22 @@ function fromBase64(s: string): Uint8Array | null {
 	}
 }
 
-/** Read a Word order or blocking chart. Null for a PDF or a Word file of another shape. */
+/**
+ * Read a Word order or blocking chart, or the Contemporary order of worship, which comes only
+ * as a PDF. Null for anything else (a Traditional PDF: its Word copy is the one read) and for a
+ * file that does not read cleanly: the pages then show the usual order.
+ */
 export async function parseFile(
 	fileName: string,
 	kind: WorshipKind,
-	bytes: Uint8Array
+	bytes: Uint8Array,
+	service: ServiceName = 'Traditional'
 ): Promise<Parsed | null> {
+	if (extOf(fileName) === 'pdf') {
+		if (kind !== 'order' || service !== 'Contemporary') return null;
+		const lines = await readPdfLines(bytes);
+		return lines ? parsePdfOrder(lines) : null;
+	}
 	if (extOf(fileName) !== 'docx') return null;
 	const blocks = await readDocx(bytes);
 	if (!blocks) return null;
@@ -208,14 +220,15 @@ export async function importDoc(
 	if (!bytes || !bytes.length || bytes.length > WORSHIP_LIMITS.fileBytes) return bad('data');
 
 	const first = classify({ ...input });
-	let parsed = await parseFile(input.fileName, first.kind, bytes);
+	let parsed = await parseFile(input.fileName, first.kind, bytes, first.service);
 	const setup = (await getMeta(db))?.setup ?? null;
 	const c = classify({
 		...input,
 		setup,
 		header: parsed?.type === 'order' ? parsed.header : undefined
 	});
-	if (c.kind !== first.kind) parsed = await parseFile(input.fileName, c.kind, bytes);
+	if (c.kind !== first.kind || c.service !== first.service)
+		parsed = await parseFile(input.fileName, c.kind, bytes, c.service);
 
 	const existing = await db
 		.prepare(`SELECT id FROM worship_docs WHERE message_id = ? AND file_name = ?`)
@@ -411,7 +424,7 @@ export async function moveWorshipDoc(
 	if (!(WORSHIP_KINDS as string[]).includes(to.kind)) return 'invalid';
 	const doc = await getWorshipDoc(db, id);
 	if (!doc) return 'not_found';
-	const parsed = await reparse(bucket, doc, to.kind as WorshipKind);
+	const parsed = await reparse(bucket, doc, to.kind as WorshipKind, to.service as ServiceName);
 	await db
 		.prepare(
 			`UPDATE worship_docs SET sunday = ?, service = ?, kind = ?, parsed = ?, updated_at = ?,
@@ -438,11 +451,12 @@ export async function moveWorshipDoc(
 async function reparse(
 	bucket: R2Bucket,
 	doc: WorshipDoc,
-	kind: WorshipKind
+	kind: WorshipKind,
+	service: ServiceName = doc.service
 ): Promise<Parsed | null | undefined> {
 	const obj = await bucket.get(worshipKey(doc.id));
 	if (!obj) return undefined;
-	return parseFile(doc.fileName, kind, new Uint8Array(await obj.arrayBuffer()));
+	return parseFile(doc.fileName, kind, new Uint8Array(await obj.arrayBuffer()), service);
 }
 
 /** "Read it again": parse the stored file with today's reader (after a reader fix). */
