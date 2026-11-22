@@ -394,6 +394,10 @@ Every new piece of editable content (a public page, a checklist, an announcement
 
 The wiki's guides stay in their own tables (`wiki_pages`, `wiki_revisions`) with the same kinds of helpers; they move into `documents` only if a later feature needs it, after a backup and a lossless check.
 
+### Learning paths (`PathSteps`)
+
+`src/lib/components/training/PathSteps.svelte` draws a path as numbered cards: a big round step number in the job colour, a tick in green once done, the next step lifted with a job-colour edge and the word "Next", done steps quieter on `--sf2`. What can be done to a step comes in through the `action` snippet (tick on `/my/learn`, sign off or take back on a profile). Job chips above it pick the job (52px, a coloured dot beside the label, "2 of 5" in grey). References (2026-11-22, Details): The Art of Documentary (one numbered step sharp, the rest quiet) and Teamway (numbered stacked panels); taken as patterns only.
+
 ## Dashboard grid and card header
 
 `.dash` is a 12-column grid with `--gutter` gaps and rows that stretch, so cards side by side

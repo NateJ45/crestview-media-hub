@@ -30,6 +30,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'pages.edit': ['coordinator', 'admin', 'editor'],
 	'pages.publish': ['coordinator', 'admin', 'editor'],
 	'media.upload': ['coordinator', 'admin', 'editor'],
+	'training.edit': ['coordinator', 'admin', 'editor'],
 	'roles.manage': ['admin']
 };
 const ALL: AnyRole[] = ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'];
@@ -112,8 +113,13 @@ describe('guardCan and requireCan', () => {
 
 describe('the coordinator area sub-navigation', () => {
 	const hrefs = (roles: AnyRole[]) => adminPagesFor(roles).map((p) => p.href);
-	it('shows an editor only the overview, guides and pictures', () => {
-		expect(hrefs(['volunteer', 'editor'])).toEqual(['/admin', '/admin/wiki', '/admin/media']);
+	it('shows an editor only the overview, learning paths, guides and pictures', () => {
+		expect(hrefs(['volunteer', 'editor'])).toEqual([
+			'/admin',
+			'/admin/paths',
+			'/admin/wiki',
+			'/admin/media'
+		]);
 	});
 	it('shows church staff only the overview and the report', () => {
 		expect(hrefs(['volunteer', 'viewer'])).toEqual(['/admin', '/admin/report']);

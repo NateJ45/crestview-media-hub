@@ -128,6 +128,12 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - The body editor is formatted as you type (ProseMirror, `src/lib/editor/rich/`; the editor is the shared `src/lib/editor`, API and how to add a block in DESIGN.md "Shared editor", and nothing in it imports `#lib/wiki`), but Markdown stays the stored format. Never let it rewrite untouched blocks: `roundtrip.ts` saves them byte for byte; run the live round-trip check (README "The formatted editor") before changing the schema, serializer or `markdown.ts`. A page it cannot show exactly must open in Markdown, never lose content.
 - The editor (`/admin/wiki/<id>`) is a focused screen: `(admin)/+layout.svelte` drops the app frame for that route only (DESIGN.md "Focused writing"). "Did this guide help?" is counted in `wiki_helpful` (counts only, one per network per guide per day, `wiki-helpful.ts`); picture sizes live in `wiki_assets.width`/`height` (`scripts/wiki-asset-sizes.mjs` fills old rows).
 
+## Learning paths and people (built 2026-11-22)
+
+- One path per job: `documents` kind `path`, slug = job, steps in `meta.steps` (`src/lib/training-paths.ts`, `src/lib/server/training-paths.ts`). Volunteers tick guide and video steps on `/my/learn`; coordinators sign off the Sunday steps on `/admin/people/<rota name>`. Progress is `training_progress` (app-owned, undone never deleted). README "Learning paths and people".
+- A sign-off writes the Training tab ONLY through `setTraining`, only up (`Training` or `Trained`, never `Not trained`), with `expected`. Keep `matrixAfterSignOff` and its tests when touching this.
+- Profiles show contact details; the page needs `rota.read` (coordinators and admins). `/admin/paths` needs `training.edit`.
+
 ## One-tap email links (built 2026-11-21, dormant)
 
 - `/go/<confirm|cant|checklist|sunday>/<token>` (`src/routes/(public)/go`, `go-links.ts`, `go-pages.ts`): signed with the Worker secret `LINK_SECRET`, expiring, one action, no sign-in, never a session. Unset secret = plain 404 "not switched on" from `hooks.server.ts`. README "One-tap email links" has the token format.

@@ -5,6 +5,10 @@ import { addDays, getMeta, listPeople, servicesInRange, todayIso } from '#lib/se
 import { FAV_JOBS, NEVER_WEEKS, saveWishes, setAway, wishesOf } from '#lib/server/team-actions.js';
 import { teamDeps } from '#lib/server/team-env.js';
 import { jobsOf, jobWords } from '#lib/team.js';
+import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
+import { pathProgress } from '#lib/training-paths.js';
+import { listTraining } from '#lib/server/db.js';
+import { livePaths, progressFor, trainingRow } from '#lib/server/training-paths.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /** How far ahead the away list goes. */
@@ -14,13 +18,33 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 	depends('rota:data');
 	const rota = locals.rota!;
 	const today = todayIso();
-	const [meta, people, rows] = await Promise.all([
+	const [meta, people, rows, training, paths, marks] = await Promise.all([
 		getMeta(env.DB),
 		listPeople(env.DB),
-		servicesInRange(env.DB, today, addDays(today, AWAY_WEEKS * 7))
+		servicesInRange(env.DB, today, addDays(today, AWAY_WEEKS * 7)),
+		listTraining(env.DB),
+		livePaths(env.DB),
+		progressFor(env.DB, rota)
 	]);
 	const me = people.find((p) => p.rota === rota);
+	const row = me ? trainingRow(training, me) : undefined;
+	// A line per job: what the Training tab says and how far along its learning path.
+	const learning = TRAINING_JOBS.map((job) => {
+		const { done, total } = pathProgress(
+			paths.find((p) => p.job === job)?.steps ?? [],
+			marks.filter((m) => m.job === job)
+		);
+		return {
+			job,
+			label: TRAINING_INFO[job].job,
+			tone: TRAINING_INFO[job].tone,
+			level: row?.[job] ?? '',
+			done,
+			total
+		};
+	});
 	return {
+		learning,
 		wishes: me ? wishesOf(me) : null,
 		choices: {
 			services: meta?.choices?.services ?? [],
