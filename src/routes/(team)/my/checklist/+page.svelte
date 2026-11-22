@@ -283,7 +283,11 @@
 					</Card>
 				{/if}
 
-				<Button variant="quiet" href={PROBLEM_FORM_URL} iconEnd="arrow-right">
+				<Button
+					variant="quiet"
+					href={data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL}
+					iconEnd="arrow-right"
+				>
 					Report a problem from Sunday
 				</Button>
 			</div>

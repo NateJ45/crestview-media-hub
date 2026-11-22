@@ -435,9 +435,13 @@
 			<ul class="ui-list help">
 				<ListRow
 					title="Report a problem from Sunday"
-					meta="A short form, opens in a new tab"
-					href={PROBLEM_FORM_URL}
+					meta={data.formsInApp ? 'A short form' : 'A short form, opens in a new tab'}
+					href={data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL}
 				/>
+				{#if data.formsInApp}
+					<ListRow title="Check in" meta="Your service, how often, days away" href="/my/check-in" />
+					<ListRow title="My training" meta="Which jobs you can do" href="/my/training" />
+				{/if}
 				<ListRow
 					title="Tell us days you'll be away"
 					meta="So nobody puts you on"

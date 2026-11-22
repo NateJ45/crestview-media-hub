@@ -144,6 +144,36 @@ export type Action =
 	  }
 	| { action: 'sendSignIn'; by: 'app'; email: string; url: string }
 	| {
+			/** In-app check-in form (dormant until the Sheet's SITE_FORMS is on). */
+			action: 'checkIn';
+			by: string;
+			services: string;
+			/** A number: the Sheet compares it strictly (1, 2, 3 or 5). */
+			often: number;
+			contact: string;
+			away?: string[];
+			later?: string;
+			phone?: string;
+			note?: string;
+	  }
+	| {
+			action: 'trainingUpdate';
+			by: string;
+			jobs: Record<'camera' | 'sound' | 'pro' | 'stream', string>;
+			note?: string;
+	  }
+	| {
+			action: 'reportProblem';
+			by: string;
+			service: string;
+			what: string;
+			stream: string;
+			/** A service row id from the last 5 weeks up to 6 days ahead, or other: true. */
+			id?: string;
+			other?: true;
+			anonymous?: true;
+	  }
+	| {
 			/** A "Try a Sunday" enquiry: the script emails the coordinators. Writes no cell. */
 			action: 'notifyEnquiry';
 			by: 'app';
