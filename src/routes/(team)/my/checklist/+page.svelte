@@ -13,7 +13,7 @@
 		EmptyState,
 		ListRow,
 		PageHeader,
-		ProgressBar
+		SegMeter
 	} from '#lib/components/ui/index.js';
 	import { brushUpFor } from '#lib/content/brush-up.js';
 	import { rise } from '#lib/motion.js';
@@ -146,7 +146,12 @@
 		<div class="grid-main">
 			<div class="stack">
 				<div class="progress-strip">
-					<ProgressBar value={done} max={total} label="Steps done" />
+					<SegMeter
+						value={done}
+						max={total}
+						label="Steps done"
+						tone={lists.length === 1 ? lists[0].tone : undefined}
+					/>
 					<p class="save s-{status}" aria-live="polite">
 						{#if status === 'saved'}<Icon name="check" size={20} stroke={2.6} />{/if}
 						{statusWords[status]}
@@ -166,13 +171,22 @@
 									{n} of {l.steps.length} done
 								</span>
 							</div>
+							{#if l.steps.length && lists.length > 1}
+								<SegMeter
+									value={n}
+									max={l.steps.length}
+									label="{l.role} steps done"
+									tone={l.tone}
+									hideLabel
+								/>
+							{/if}
 							{#if l.minutes}<p class="callout">
 									<Icon name="clock" size={20} />
 									<span>Arrive {l.minutes} minutes before the service.</span>
 								</p>{/if}
 						</div>
 						<ul class="steps">
-							{#each l.steps as s (s.key)}
+							{#each l.steps as s, i (s.key)}
 								<li>
 									<form
 										method="POST"
@@ -190,6 +204,9 @@
 												{#if s.done}
 													<span class="pop"><Icon name="check" size={24} stroke={3} /></span>
 												{/if}
+											</span>
+											<span class="nlab tone-{l.tone}">
+												<span class="visually-hidden">Step </span>{i + 1}
 											</span>
 											<span class="txt" class:struck={s.done}>{s.text}</span>
 										</button>
@@ -434,6 +451,42 @@
 	.pop {
 		display: flex;
 		animation: pop var(--dur-3) var(--ease-spring) both;
+	}
+	/* Numbered labels (booth piece E): the step's number on a small label in the job's colour,
+	   like the name strip above a fader. It stays the same when the step is ticked, so the
+	   number keeps its place. */
+	.nlab {
+		flex-shrink: 0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 2.25rem;
+		height: 2.25rem;
+		padding: 0 var(--s-2);
+		border-radius: 6px;
+		background: var(--js);
+		color: #fff;
+		font-weight: 700;
+		font-size: var(--t-base);
+		font-variant-numeric: tabular-nums;
+		transition: opacity var(--dur-2) var(--ease-out);
+	}
+	.tone-sound {
+		--js: var(--soundsolid);
+	}
+	.tone-pp {
+		--js: var(--ppsolid);
+	}
+	.tone-stream {
+		--js: var(--streamsolid);
+	}
+	.tone-cam {
+		--js: var(--camsolid);
+	}
+	@media (prefers-color-scheme: dark) {
+		.nlab {
+			color: var(--kink);
+		}
 	}
 	.txt {
 		transition: color var(--dur-2) var(--ease-out);
