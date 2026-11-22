@@ -2,9 +2,15 @@
 	import '../app.css';
 	import { onNavigate } from '$app/navigation';
 	import { navDirection, prefersReducedMotion } from '#lib/motion.js';
+	import { syncThemeFromCookie } from '#lib/theme.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// A page served from the offline cache may carry an old data-theme; the cookie is the truth.
+	$effect(() => {
+		syncThemeFromCookie();
+	});
 
 	// Page changes: a View Transition (DESIGN.md "Motion"). The sidebar, phone header and tab
 	// bar are named in their components so they hold still while the page slides and fades.

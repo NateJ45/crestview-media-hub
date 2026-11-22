@@ -128,6 +128,29 @@ Status lamps own red and green, the booth's tally language: red **Live**, green 
 with its name. They differ in black and white. Older names (`--band`, `--btn`, `--card`,
 `--team`, `--shadow`...) still map onto these; new code uses the names above.
 
+### Theme
+
+Light, Dark or System (the default: follow the device). The choice is the `data-theme` attribute
+on `<html>`; absent means System.
+
+- **How:** the dark values are written once, in `src/app.css`, as the `:root[data-theme='dark']`
+  rule. A Vite plugin (`src/lib/theme-css.ts`, wired in `vite.config.ts`) copies that body into
+  `@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) {...} }`, so Dark and
+  System-on-a-dark-device share one set of values. Plain selectors, no `light-dark()`, so it
+  works in every current Safari, Chrome and Firefox. `color-scheme` follows, so form controls
+  and scrollbars match.
+- **No flash:** the choice lives in the `theme` cookie (1 year, `SameSite=Lax`, readable by
+  script). `hooks.server.ts` validates it strictly (only `light` or `dark`) and writes
+  `data-theme` and a matching `theme-color` into the server-rendered page (`%theme.attr%` in
+  `src/app.html`; `src/lib/theme.ts`). No inline script, no CSP change.
+- **Control:** `ThemeChoice.svelte` (a `Segmented`, legend "Appearance"): sidebar foot, the phone
+  "More" sheet and `SiteFooter`. It applies instantly (attribute and cookie, no reload); without
+  JavaScript it posts to `/theme`, which sets the cookie and returns to the same page.
+- **Rule:** a new dark style reads the tokens, or sits under the shared switch
+  (`:root[data-theme='dark'] .x` plus the same inside the media query on
+  `:root:not([data-theme='light'])`). Never a bare `@media (prefers-color-scheme: dark)`.
+  Colour transitions on a theme change stay under 200ms and off for reduced motion.
+
 ### Type
 
 Figtree (variable, 400 to 700) for everything you read and press, including page titles in

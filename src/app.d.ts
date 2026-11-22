@@ -16,12 +16,16 @@ declare global {
 			/** On the Roster with status On rota. False for church staff and editors off the rota
 			 *  (role 'guest') and for a Setup C10 coordinator not on the rota just now. */
 			onRota: boolean;
+			/** The chosen look from the `theme` cookie; null = follow the device. */
+			theme?: 'light' | 'dark' | null;
 		}
 		interface PageData {
 			/** The hub's address (PUBLIC_ORIGIN), from the root layout. */
 			origin?: string;
 			/** The realtime sidecar's wss address (REALTIME_URL). */
 			realtimeUrl?: string;
+			/** The chosen look (cookie `theme`); null or absent follows the device. */
+			theme?: 'light' | 'dark' | null;
 			/** Signed-in roles (team and admin layouts); drives what navigation shows. */
 			myRoles?: import('#lib/capabilities.js').AnyRole[];
 			/** This Sunday from the rota copy (root +layout.server.ts). */

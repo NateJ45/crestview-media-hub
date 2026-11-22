@@ -5,6 +5,7 @@
 	// coordinator pages' views are tabs inside the page (ui/Tabs). See docs/DESIGN.md "Frame".
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
+	import ThemeChoice from './ThemeChoice.svelte';
 	import SyncState from './SyncState.svelte';
 	import { can, roleLabel, type AnyRole } from '#lib/capabilities.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
@@ -120,6 +121,8 @@
 	</nav>
 
 	<a href="/" class="public"><Icon name="home" size={20} />Public site</a>
+
+	<div class="theme-slot"><ThemeChoice compact onDark /></div>
 
 	{#if who}
 		<div class="status">
@@ -347,6 +350,9 @@
 		width: 4px;
 		border-radius: 0 4px 4px 0;
 		background: var(--side-mark);
+	}
+	.theme-slot {
+		flex-shrink: 0;
 	}
 	.status {
 		flex-shrink: 0;

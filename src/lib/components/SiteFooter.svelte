@@ -3,6 +3,7 @@
 	// for the team. Quiet on purpose; the page's own call to action sits above it.
 	import { page } from '$app/state';
 	import { navItems } from '#lib/content/hub.js';
+	import ThemeChoice from './ThemeChoice.svelte';
 
 	const signedIn = $derived(Boolean(page.data.signedIn));
 </script>
@@ -31,6 +32,7 @@
 				</li>
 			</ul>
 		</nav>
+		<div class="theme"><ThemeChoice /></div>
 	</div>
 </footer>
 
@@ -88,6 +90,9 @@
 			grid-template-columns: minmax(0, 1fr) auto;
 			align-items: center;
 			gap: var(--s-8);
+		}
+		.theme {
+			grid-column: 1 / -1;
 		}
 		ul {
 			justify-content: flex-end;

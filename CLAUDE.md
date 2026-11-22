@@ -77,7 +77,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - After `wrangler.jsonc` changes, delete `.svelte-kit`, run `npm run gen` and
   commit `worker-configuration.d.ts` (sidecar: `npm run gen:realtime`). CI runs `npm run types:check` before
   building; the file comes out different if build output already exists.
-- Check UI changes at 320px wide (no horizontal scroll) and in dark mode.
+- Check UI changes at 320px wide (no horizontal scroll) and in both themes, using the Appearance toggle (System, Light, Dark; DESIGN.md "Theme"). New dark styles use the shared switch, never a bare `prefers-color-scheme`.
 - No em-dashes in user-facing copy.
 
 ## Public pages from blocks (built 2026-11-22)
