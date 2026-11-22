@@ -59,7 +59,7 @@
 		z-index: 20;
 		display: flex;
 		align-items: center;
-		gap: var(--s-6);
+		gap: var(--s-3);
 		min-height: var(--top-h);
 		padding: 0 var(--public-pad);
 		background: var(--chrome);
@@ -80,7 +80,11 @@
 		height: 40px;
 		width: auto;
 	}
+	/* "Media Team" beside the logo only once the bar has room (from 1400px); before that the
+	   four places, "For the team" and the button need all the width (they overlapped at
+	   about 1024 to 1200px). */
 	.team {
+		display: none;
 		padding-left: var(--s-3);
 		border-left: 1px solid var(--side-line);
 		font-size: var(--t-sm);
@@ -101,7 +105,7 @@
 		display: flex;
 		align-items: center;
 		min-height: var(--top-h);
-		padding: 0 var(--s-3);
+		padding: 0 var(--s-2);
 		color: var(--side-ink);
 		font-size: 17px;
 		font-weight: 600;
@@ -120,8 +124,8 @@
 	   element, so it glides to the new item on page change. */
 	.mark {
 		position: absolute;
-		left: var(--s-3);
-		right: var(--s-3);
+		left: var(--s-2);
+		right: var(--s-2);
 		bottom: 14px;
 		height: 3px;
 		border-radius: 3px;
@@ -144,7 +148,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		min-height: 48px;
-		padding: 0 var(--s-5);
+		padding: 0 var(--s-4);
 		border-radius: var(--r-pill);
 		font-size: 17px;
 		font-weight: 700;
@@ -191,6 +195,14 @@
 		.home {
 			display: flex;
 		}
+	}
+	@media (min-width: 1400px) {
+		.top {
+			gap: var(--s-6);
+		}
+		.team {
+			display: block;
+		}
 		.links {
 			gap: var(--s-2);
 		}
@@ -200,6 +212,10 @@
 		.mark {
 			left: var(--s-4);
 			right: var(--s-4);
+		}
+		.mine,
+		.cta {
+			padding: 0 var(--s-5);
 		}
 	}
 </style>

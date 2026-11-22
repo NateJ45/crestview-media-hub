@@ -52,7 +52,14 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
   width, no centring. Dashboards use the 12-column `.dash` grid of headed
   `Card`s (title, inline figure, link or control) and the chart components;
   dense through layout, never through small text. Below 1024px: navy header,
-  bottom tab bar. Never a narrow fixed column; use `.page-wrap` and `.dash`.
+  bottom tab bar. Edge to edge is for tables, grids and dashboards; forms, detail
+  and reading pages get a measure (2026-11-22).
+- **One navigation** (2026-11-22, `docs/REDESIGN.md`): the sidebar is
+  workspace-aware (My Sundays or Coordinators, a switcher for people who can enter
+  both) and the phone bar is three places plus "More" (a `Sheet`). Views of one
+  thing are `ui/Tabs`, defined once in `src/lib/admin-nav.ts` (grouping only, no
+  URL moves, a `cap` per tab). Never add a second menu or a pill strip inside a
+  page. The rota sync state lives in the shell (`SyncState`), not in page headers.
 - **Two audiences** (Nathan, 2026-11-21): today's 60 to 80 team and the 20 to
   40 year olds we are recruiting. Big and clear for the first is what makes it
   feel premium to the second.
@@ -188,6 +195,6 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 - Photos for the camera, team and gear slots (drawn panels stand in for now).
 - A failed enquiry email is not retried: the row says "Email not sent" on `/admin` and a coordinator picks it up from there.
 - The public "This Sunday" card reads the next Sunday from D1 (`src/lib/server/public-sunday.ts`, root `+layout.server.ts`; times from Setup and the swap date). `thisSunday` in `hub.ts` is only the fallback when the mirror is empty.
-- Phones reach `/admin` from My Sundays, "Open the coordinator area"; the tab bar has no Admin tab.
+- Phones reach `/admin` from My Sundays, "Open the coordinator area", or from More ("Switch to Coordinators"); the team tab bar has no Admin tab.
 - Not yet run live on purpose (they email the coordinators): "I can't make it" and "Mark away". The first real use proves them.
 - Offline checklist ticks are tested in Playwright only (the Chrome extension cannot go offline).

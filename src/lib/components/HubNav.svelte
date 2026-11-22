@@ -1,69 +1,226 @@
 <script lang="ts">
-	// Phone tab bar. The public hub's four places, the team area's four, or inside the
-	// coordinator area (/admin) its three main pages plus the way back to My Sundays.
+	// Phone tab bar: three places and "More". The public hub's four places; in the team
+	// workspace My Sundays, This Sunday, Checklist; in the coordinator workspace Overview,
+	// Sundays, People. "More" opens a sheet with the rest (52px rows), the other workspace,
+	// the public site and Sign out. See docs/DESIGN.md "Frame".
 	import { page } from '$app/state';
 	import { tabItems } from '#lib/content/hub.js';
-	import { teamCurrent, teamNav } from '#lib/team.js';
+	import { teamWorkspace, workspaceCurrent } from '#lib/team.js';
+	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import Icon from './Icon.svelte';
+	import Sheet from './ui/Sheet.svelte';
 	import { can } from '#lib/capabilities.js';
 
 	let { area = 'hub' }: { area?: 'hub' | 'team' } = $props();
 
-	const adminTabs = [
-		{ href: '/admin', label: 'Overview', icon: 'home', cap: 'admin.enter' },
-		{ href: '/admin/schedule', label: 'Schedule', icon: 'calendar', cap: 'rota.read' },
-		{ href: '/admin/roster', label: 'Roster', icon: 'team', cap: 'rota.read' },
-		{ href: '/my', label: 'My Sundays', icon: 'user', cap: 'team.enter' }
-	] as const;
-	// Editors and church staff see only the tabs they may open.
-	// Church staff off the rota have no Sundays: Overview and the guides instead.
-	const sundays = $derived(can(page.data.myRoles, 'team.enter'));
-	const staffTabs = [
-		{ href: '/admin', label: 'Overview', icon: 'home' },
-		{ href: '/wiki', label: 'Guides', icon: 'book' }
-	] as const;
-	const adminShown = $derived([
-		...adminTabs.filter((t) => can(page.data.myRoles, t.cap)),
-		...(sundays ? [] : [staffTabs[1]])
-	]);
+	type IconName =
+		| 'home'
+		| 'calendar'
+		| 'team'
+		| 'list'
+		| 'book'
+		| 'route'
+		| 'mail'
+		| 'user'
+		| 'jobs'
+		| 'chart'
+		| 'wrench'
+		| 'plus'
+		| 'slides'
+		| 'clock';
+	interface Item {
+		href: string;
+		label: string;
+		icon: IconName;
+		on: boolean;
+	}
+
+	const roles = $derived(page.data.myRoles);
+	const canTeam = $derived(can(roles, 'team.enter'));
+	const canAdmin = $derived(can(roles, 'admin.enter'));
 	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
-	const admin = $derived(area === 'team' && (path === '/admin' || path.startsWith('/admin/')));
-	const items = $derived(
-		admin ? adminShown : area === 'team' ? (sundays ? teamNav : staffTabs) : tabItems
+	const admin = $derived(area === 'team' && inAdmin(path));
+
+	// Coordinator workspace: the destinations this person may open, three in the bar.
+	const groupNow = $derived(adminGroupOf(path));
+	const groups = $derived<Item[]>(
+		adminGroupsFor(roles).map((g) => ({
+			href: g.href,
+			label: g.label,
+			icon: g.icon as IconName,
+			on: g.key === groupNow
+		}))
 	);
-	// In /admin, Overview also covers the pages with no tab of their own (Setup, Logs...).
-	const isCurrent = (href: string) =>
+	// Team workspace. Church staff off the rota: Overview and the guides.
+	const mine = $derived<Item[]>(
+		teamWorkspace.map((i) => ({
+			href: i.href,
+			label: i.label,
+			icon: i.icon,
+			on: workspaceCurrent(path, i.href)
+		}))
+	);
+	const staffBar = $derived<Item[]>([
+		{ href: '/admin', label: 'Overview', icon: 'home', on: false },
+		{ href: '/wiki', label: 'Guides', icon: 'book', on: workspaceCurrent(path, '/wiki') }
+	]);
+
+	const bar = $derived<Item[]>(
 		admin
-			? href === '/admin'
-				? !adminTabs.some((t) => t.href !== '/admin' && t.href !== '/my' && path.startsWith(t.href))
-				: href !== '/my' && path.startsWith(href)
+			? groups.slice(0, 3)
 			: area === 'team'
-				? teamCurrent(page.url.pathname, href)
-				: href === '/'
-					? page.url.pathname === '/'
-					: page.url.pathname.startsWith(href);
+				? canTeam
+					? mine.slice(0, 3)
+					: staffBar
+				: tabItems.map((t) => ({
+						href: t.href,
+						label: t.label,
+						icon: t.icon as IconName,
+						on: t.href === '/' ? path === '/' : path.startsWith(t.href)
+					}))
+	);
+	const rest = $derived<Item[]>(
+		admin ? groups.slice(3) : area === 'team' && canTeam ? mine.slice(3) : []
+	);
+	const hasMore = $derived(area === 'team');
+	const moreOn = $derived(hasMore && !bar.some((b) => b.on));
+
+	let more = $state(false);
+	// A link in the sheet navigates inside the app, so close it then.
+	$effect(() => {
+		void path;
+		more = false;
+	});
 </script>
 
 <nav aria-label={admin ? 'Coordinators' : area === 'team' ? 'Team' : 'Hub'} class="bar">
 	<div class="inner">
-		{#each items as item (item.href)}
+		{#each bar as item (item.href)}
 			<a
 				href={item.href}
 				class="tap item"
-				class:on={isCurrent(item.href)}
-				aria-current={isCurrent(item.href) ? 'page' : undefined}
+				class:on={item.on}
+				aria-current={item.on ? 'page' : undefined}
 			>
 				<span class="icon">
-					{#if isCurrent(item.href)}<span class="pill" aria-hidden="true"></span>{/if}
+					{#if item.on}<span class="pill" aria-hidden="true"></span>{/if}
 					<Icon name={item.icon} />
 				</span>
 				{item.label}
 			</a>
 		{/each}
+		{#if hasMore}
+			<button
+				type="button"
+				class="tap item more"
+				class:on={moreOn}
+				aria-haspopup="dialog"
+				onclick={() => (more = true)}
+			>
+				<span class="icon">
+					{#if moreOn}<span class="pill" aria-hidden="true"></span>{/if}
+					<Icon name="menu" />
+				</span>
+				More
+			</button>
+		{/if}
 	</div>
 </nav>
 
+{#if hasMore}
+	<Sheet bind:open={more} title="More">
+		<ul class="more-list">
+			{#each rest as item (item.href)}
+				<li>
+					<a href={item.href} class="row" aria-current={item.on ? 'page' : undefined}>
+						<Icon name={item.icon} size={22} />{item.label}
+					</a>
+				</li>
+			{/each}
+			{#if canAdmin && canTeam}
+				<li>
+					<a href={admin ? '/my' : '/admin'} class="row switch">
+						<Icon name={admin ? 'calendar' : 'jobs'} size={22} />{admin
+							? 'Switch to My Sundays'
+							: 'Switch to Coordinators'}
+					</a>
+				</li>
+			{/if}
+			<li>
+				<a href="/" class="row quiet"><Icon name="home" size={22} />Public site</a>
+			</li>
+			{#if page.data.rota}
+				<li>
+					<form method="POST" action="/sign-out">
+						<button type="submit" class="row quiet">
+							<Icon name="user" size={22} />Sign out
+						</button>
+					</form>
+				</li>
+			{/if}
+		</ul>
+	</Sheet>
+{/if}
+
 <style>
+	.more-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.row {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		width: 100%;
+		min-height: 52px;
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-md);
+		background: transparent;
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-base);
+		font-weight: 600;
+		text-align: left;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.row :global(svg) {
+		flex: none;
+		color: var(--ink3);
+	}
+	.row[aria-current='page'] {
+		background: var(--accbg);
+		color: var(--acc);
+		font-weight: 700;
+	}
+	.row[aria-current='page'] :global(svg) {
+		color: var(--acc);
+	}
+	.row.switch {
+		margin-top: var(--s-2);
+		box-shadow: inset 0 0 0 1px var(--ln);
+	}
+	.row.quiet {
+		color: var(--ink2);
+	}
+	.row:active {
+		background: var(--sf2);
+	}
+	.row:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
+	}
+	.more {
+		border: 0;
+		background: transparent;
+		font-family: inherit;
+		cursor: pointer;
+	}
 	.bar {
 		background: color-mix(in srgb, var(--bar) 92%, transparent);
 		/* Prefixed line first: the build's CSS minifier keeps only the last of the pair,

@@ -1,0 +1,317 @@
+// The coordinator area's pages, in sub-navigation order. `cap` decides who sees each one
+// (the page's own load checks the same capability).
+import { can, type Capability } from '#lib/capabilities.js';
+
+export interface AdminPage {
+	href: string;
+	label: string;
+	title: string;
+	lede: string;
+	/** Icon beside the label in the sub-navigation. */
+	icon: AdminIcon;
+	/** Who may open it (CAPABILITIES in #lib/capabilities.ts). */
+	cap: Capability;
+}
+
+export type AdminIcon =
+	'home' | 'calendar' | 'team' | 'route' | 'list' | 'clock' | 'slides' | 'mail' | 'book' | 'chart';
+
+export const adminPages: AdminPage[] = [
+	{
+		href: '/admin',
+		// Editors and church staff are sent on to their own page (+page.server.ts).
+		cap: 'rota.read',
+		icon: 'home',
+		label: 'Overview',
+		title: 'Coordinators',
+		lede: 'Where the gaps are in the next eight weeks, who could fill them, and who is using the hub.'
+	},
+	{
+		href: '/admin/staff',
+		cap: 'staff.overview',
+		icon: 'calendar',
+		label: 'Church overview',
+		title: 'Church overview',
+		lede: 'This Sunday, the jobs still open and how the team is doing. Nothing here can be changed.'
+	},
+	{
+		href: '/admin/schedule',
+		cap: 'rota.read',
+		icon: 'calendar',
+		label: 'Schedule',
+		title: 'Schedule',
+		lede: 'Pick a name for any job and press Save. It goes straight into the rota Sheet.'
+	},
+	{
+		href: '/admin/roster',
+		cap: 'rota.read',
+		icon: 'team',
+		label: 'Roster',
+		title: 'Roster',
+		lede: 'Everyone on the Roster tab, with how they like to be reached.'
+	},
+	{
+		href: '/admin/training',
+		cap: 'rota.read',
+		icon: 'route',
+		label: 'Training',
+		title: 'Training',
+		lede: 'Who can do each job. Changes go to the Training tab.'
+	},
+	{
+		href: '/admin/people',
+		cap: 'rota.read',
+		icon: 'team',
+		label: 'People',
+		title: 'People',
+		lede: 'Everyone on the rota, one page each: jobs, learning, Sundays and how to reach them.'
+	},
+	{
+		href: '/admin/paths',
+		cap: 'training.edit',
+		icon: 'route',
+		label: 'Learning paths',
+		title: 'Learning paths',
+		lede: 'The steps someone takes to learn each job, from the first video to running it alone.'
+	},
+	{
+		href: '/admin/checklists',
+		cap: 'checklists.edit',
+		icon: 'list',
+		label: 'Checklists',
+		title: 'Checklists',
+		lede: 'The steps for each job on a Sunday. Edit them here; volunteers see what you publish.'
+	},
+	{
+		href: '/admin/news',
+		cap: 'news.edit',
+		icon: 'mail',
+		label: 'Team news',
+		title: 'Team news',
+		lede: 'Short updates for the team instead of an email chain. They show on My Sundays.'
+	},
+	{
+		href: '/admin/setup',
+		cap: 'rota.read',
+		icon: 'clock',
+		label: 'Setup',
+		title: 'Setup',
+		lede: 'Service times, the next swap date and special services, from the Setup tab.'
+	},
+	{
+		href: '/admin/draft',
+		cap: 'rota.read',
+		icon: 'slides',
+		label: 'Draft rota',
+		title: 'Draft rota',
+		lede: 'The draft the Sheet has made. Apply it from the Sheet when it looks right.'
+	},
+	{
+		href: '/admin/worship',
+		cap: 'staff.overview',
+		icon: 'book',
+		label: 'Worship documents',
+		title: 'Worship documents',
+		lede: 'The orders of worship and blocking chart from the planner, per Sunday, as they came in.'
+	},
+	{
+		href: '/admin/wiki',
+		cap: 'guides.edit',
+		icon: 'book',
+		label: 'Guides',
+		title: 'Guides',
+		lede: "Write and tidy the team's guides. Every change is kept, so nothing is lost."
+	},
+	{
+		href: '/admin/media',
+		cap: 'media.upload',
+		icon: 'slides',
+		label: 'Pictures',
+		title: 'Pictures',
+		lede: 'Every photo the public pages can use. A photo needs its release on file before a page can show it.'
+	},
+	{
+		href: '/admin/pages',
+		cap: 'pages.edit',
+		icon: 'book',
+		label: 'Public pages',
+		title: 'Public pages',
+		lede: 'The pages everyone sees, from Home to Try a Sunday. Visitors see the published copy.'
+	},
+	{
+		href: '/admin/report',
+		cap: 'report.read',
+		icon: 'chart',
+		label: 'Report',
+		title: 'Report',
+		lede: 'How the team is doing over time, in numbers you can print for the church leadership.'
+	},
+	{
+		href: '/admin/emails',
+		cap: 'emails.edit',
+		icon: 'mail',
+		label: 'Emails',
+		title: 'Emails',
+		lede: 'The new, shorter emails: change their words and see them with real rota data. Nothing is sent from here.'
+	},
+	{
+		href: '/admin/logs',
+		cap: 'rota.read',
+		icon: 'mail',
+		label: 'Logs',
+		title: 'Logs',
+		lede: 'The latest problem reports, join requests, swaps and Schedule changes.'
+	},
+	{
+		href: '/admin/people/roles',
+		cap: 'roles.manage',
+		icon: 'team',
+		label: 'Roles',
+		title: 'Roles',
+		lede: 'Who may write guides and pages, and who from the church may read the report.'
+	}
+];
+
+/** The pages someone with these roles may open, in order. */
+export function adminPagesFor(roles: Parameters<typeof can>[0]): AdminPage[] {
+	return adminPages.filter((p) => can(roles, p.cap));
+}
+
+export function currentAdminPage(pathname: string): AdminPage {
+	const path = pathname.replace(/\/+$/, '') || '/';
+	return (
+		[...adminPages]
+			.sort((a, b) => b.href.length - a.href.length)
+			.find((p) => path === p.href || path.startsWith(`${p.href}/`)) ?? adminPages[0]
+	);
+}
+
+// ---- Destinations and view tabs ------------------------------------------------------
+// The coordinator area has about seven destinations (the sidebar and the phone bar). Each
+// destination holds the pages that are views of the same thing as a row of tabs. Grouping
+// only: no URL moves. Every page in `adminPages` is in exactly one group (admin-nav.spec.ts).
+
+export type AdminGroupKey =
+	'overview' | 'sundays' | 'people' | 'content' | 'report' | 'setup' | 'staff';
+
+type GroupIcon = AdminIcon | 'wrench';
+
+interface GroupDef {
+	key: AdminGroupKey;
+	label: string;
+	icon: GroupIcon;
+	/** Sidebar section: the weekly running of the team, or looking after the hub. */
+	section: 'run' | 'manage';
+	/** The pages, in tab order. `label` overrides the page's own label on the tab. */
+	tabs: { href: string; label?: string }[];
+}
+
+const GROUPS: GroupDef[] = [
+	{ key: 'overview', label: 'Overview', icon: 'home', section: 'run', tabs: [{ href: '/admin' }] },
+	{
+		key: 'sundays',
+		label: 'Sundays',
+		icon: 'calendar',
+		section: 'run',
+		tabs: [{ href: '/admin/schedule' }, { href: '/admin/draft' }, { href: '/admin/worship' }]
+	},
+	{
+		key: 'people',
+		label: 'People',
+		icon: 'team',
+		section: 'run',
+		tabs: [
+			{ href: '/admin/people', label: 'Everyone' },
+			{ href: '/admin/training' },
+			{ href: '/admin/paths' },
+			{ href: '/admin/people/roles' },
+			{ href: '/admin/roster' }
+		]
+	},
+	// Last of the weekly group: coordinators already have the Overview; church staff land here.
+	{
+		key: 'staff',
+		label: 'Church overview',
+		icon: 'calendar',
+		section: 'run',
+		tabs: [{ href: '/admin/staff' }]
+	},
+	{
+		key: 'content',
+		label: 'Content',
+		icon: 'book',
+		section: 'manage',
+		tabs: [
+			{ href: '/admin/wiki' },
+			{ href: '/admin/checklists' },
+			{ href: '/admin/news' },
+			{ href: '/admin/pages' },
+			{ href: '/admin/media' },
+			{ href: '/admin/emails' }
+		]
+	},
+	{
+		key: 'report',
+		label: 'Report',
+		icon: 'chart',
+		section: 'manage',
+		tabs: [{ href: '/admin/report' }]
+	},
+	{
+		key: 'setup',
+		label: 'Setup',
+		icon: 'wrench',
+		section: 'manage',
+		tabs: [{ href: '/admin/setup' }, { href: '/admin/logs' }]
+	}
+];
+
+export interface AdminTab {
+	href: string;
+	label: string;
+	cap: Capability;
+}
+
+export interface AdminGroup {
+	key: AdminGroupKey;
+	label: string;
+	icon: GroupIcon;
+	section: 'run' | 'manage';
+	/** Where the destination opens: its first tab this person may open. */
+	href: string;
+	/** The tabs this person may open. */
+	tabs: AdminTab[];
+}
+
+const pageByHref = new Map(adminPages.map((p) => [p.href, p]));
+
+/** Every group with all its tabs, whoever is looking (for tests). */
+export const adminGroupsAll: AdminGroup[] = GROUPS.map((g) => {
+	const tabs = g.tabs.map((t) => {
+		const p = pageByHref.get(t.href);
+		if (!p) throw new Error(`admin-nav: no page for ${t.href}`);
+		return { href: p.href, label: t.label ?? p.label, cap: p.cap };
+	});
+	return { key: g.key, label: g.label, icon: g.icon, section: g.section, href: tabs[0].href, tabs };
+});
+
+/** The destinations someone with these roles may open, each with only the tabs they may open. */
+export function adminGroupsFor(roles: Parameters<typeof can>[0]): AdminGroup[] {
+	return adminGroupsAll
+		.map((g) => {
+			const tabs = g.tabs.filter((t) => can(roles, t.cap));
+			return { ...g, tabs, href: tabs[0]?.href ?? g.href };
+		})
+		.filter((g) => g.tabs.length > 0);
+}
+
+/** The destination a coordinator page belongs to. */
+export function adminGroupOf(pathname: string): AdminGroupKey {
+	const href = currentAdminPage(pathname).href;
+	return adminGroupsAll.find((g) => g.tabs.some((t) => t.href === href))?.key ?? 'overview';
+}
+
+/** The pathname is inside the coordinator area. */
+export function inAdmin(pathname: string): boolean {
+	return pathname === '/admin' || pathname.startsWith('/admin/');
+}

@@ -1,0 +1,87 @@
+<script lang="ts">
+	// The rota sync state, once, in the shell (sidebar foot and phone header) instead of in
+	// every coordinator page header. Words always; the dot is extra. Drawn for the navy chrome.
+	// "Up to date", not "Live": red Live means a service on air (StatusLamp). This is the
+	// connection to the Sheet's copy.
+	import { page } from '$app/state';
+	import { adminLive } from '#lib/live-context.js';
+	import type { LiveStatus } from '#lib/live.svelte.js';
+	import { fmtStamp } from '../../routes/(admin)/admin/format.js';
+
+	let { compact = false }: { compact?: boolean } = $props();
+
+	const live = adminLive();
+	const status = $derived<LiveStatus>(live?.status ?? 'idle');
+	const words: Record<LiveStatus, string> = {
+		idle: 'Connecting',
+		connecting: 'Connecting',
+		live: 'Up to date',
+		offline: 'Offline, trying again'
+	};
+	// The (admin) layout load carries when the rota copy was last updated.
+	const synced = $derived(fmtStamp(String(page.data.syncedAt ?? '')));
+</script>
+
+<div
+	role="status"
+	class="sync"
+	class:compact
+	data-state={status}
+	title="Changes in the Sheet show up here at once"
+>
+	<span class="dot" aria-hidden="true"></span>
+	<span class="text">
+		<span class="word">{words[status]}</span>
+		{#if synced && !compact}<span class="when">Rota copy from {synced}</span>{/if}
+	</span>
+</div>
+
+<style>
+	.sync {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-2);
+		color: var(--side-ink);
+		font-size: var(--t-sm);
+		line-height: 1.3;
+		min-width: 0;
+	}
+	.text {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.word {
+		font-weight: 600;
+		color: var(--side-ink-strong);
+	}
+	.when {
+		font-variant-numeric: tabular-nums;
+	}
+	.dot {
+		flex: none;
+		width: 10px;
+		height: 10px;
+		margin-top: 0.4em;
+		border-radius: var(--r-pill);
+		background: var(--side-mark);
+	}
+	/* Connecting: a ring, not a fill. Offline: the warm amber the dark theme already uses. */
+	.sync[data-state='idle'] .dot,
+	.sync[data-state='connecting'] .dot {
+		background: transparent;
+		box-shadow: inset 0 0 0 2px var(--side-ink);
+	}
+	.sync[data-state='offline'] .dot {
+		background: #f6cd7e;
+	}
+	.compact {
+		align-items: center;
+	}
+	.compact .dot {
+		margin-top: 0;
+	}
+	.compact .word {
+		font-weight: 600;
+	}
+</style>
