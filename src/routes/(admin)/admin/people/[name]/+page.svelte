@@ -274,6 +274,11 @@
 		margin: 0;
 		overflow-wrap: anywhere;
 	}
+	.facts dd a {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+	}
 	.list {
 		list-style: none;
 		margin: 0;
