@@ -3,7 +3,6 @@
 	// without scripts (or a shared link) sees. Form template: form card, then what happens next.
 	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import CantMakeItForm from '../CantMakeItForm.svelte';
-	import StepMark from '../StepMark.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -22,7 +21,7 @@
 		title={canSwap ? "Can't make it?" : 'Nothing to swap'}
 		back={{ href: '/my', label: 'My Sundays' }}
 	/>
-	<div class="grid-main">
+	<div class="measure stack">
 		<Card pad="lg" label={canSwap ? 'Tell the coordinators' : undefined}>
 			{#if data.card && canSwap}
 				<CantMakeItForm
@@ -42,23 +41,12 @@
 				</EmptyState>
 			{/if}
 		</Card>
-		<Card pad="flush" tone="tint">
-			<h2 class="side-h">What happens next</h2>
-			<ul class="ui-list">
-				{#each steps as step, i (step)}
-					<ListRow title={step}>
-						{#snippet leading()}<StepMark done={false} n={i + 1} />{/snippet}
-					</ListRow>
+		<Card title="What happens next" pad="flush">
+			<ol class="ui-list">
+				{#each steps as step (step)}
+					<ListRow title={step} />
 				{/each}
-			</ul>
+			</ol>
 		</Card>
 	</div>
 </div>
-
-<style>
-	.side-h {
-		padding: var(--s-5) var(--s-5) var(--s-2);
-		font-size: var(--t-md);
-		font-weight: 700;
-	}
-</style>

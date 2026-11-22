@@ -6,11 +6,11 @@
 	import type { SubmitFunction } from '$app/forms';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
-		Badge,
 		Button,
 		Card,
 		EmptyState,
 		Field,
+		FormLayout,
 		ListRow,
 		PageHeader,
 		Sheet
@@ -21,6 +21,7 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const opts = (a: string[]) => a.map((v) => ({ value: v, label: v }));
 
 	// Form fields start from the Sheet's values and stay as typed (bind:, not value=).
 	let services = $state('');
@@ -100,7 +101,7 @@
 
 {#snippet note(msg: { message?: string; current?: string | null } & Record<string, unknown>)}
 	{@const bad = 'current' in msg}
-	<div class={bad ? 'note-bad' : 'note-good'} role="status" transition:rise>
+	<div class={bad ? 'note-bad' : 'note-good'} role="status" transition:rise={{ duration: 140 }}>
 		<p class="note-line">
 			{#if !bad}<Icon name="check" size={20} stroke={2.6} />{/if}
 			{msg.message}
@@ -113,147 +114,17 @@
 	<PageHeader
 		title="My details"
 		lede="How often you'd like to serve, and the Sundays you're away. The coordinators plan from this."
-	>
-		{#snippet meta()}
-			{#if awayCount}<Badge tone="warn" dot>
-					Away {awayCount}
-					{awayCount === 1 ? 'Sunday' : 'Sundays'}
-				</Badge>{/if}
-		{/snippet}
-	</PageHeader>
+		status={awayCount ? `Away ${awayCount} ${awayCount === 1 ? 'Sunday' : 'Sundays'}` : undefined}
+	/>
 
-	<div class="grid-main">
-		<Card pad="lg" label="My learning">
-			<h2 class="h2">My learning</h2>
-			<ul class="learn">
-				{#each data.learning as l (l.job)}
-					<li style:--job={`var(--${l.tone})`}>
-						<span class="ldot" aria-hidden="true"></span>
-						<strong>{l.label}</strong>
-						<span>
-							{l.level || 'Not started'}{#if l.total}, {l.done} of {l.total} steps{/if}
-						</span>
-					</li>
-				{/each}
-			</ul>
-			<Button href="/my/learn" variant="secondary" iconEnd="arrow-right">Open my learning</Button>
-		</Card>
-		<Card pad="lg" label="My wishes">
-			<h2 class="h2">My wishes</h2>
-			{#if !data.wishes}
-				<EmptyState title="We couldn't find you on the Roster" icon="user">
-					Ask a coordinator to check your name is there, then come back.
-				</EmptyState>
-			{:else}
-				<form
-					method="POST"
-					action="?/wishes"
-					class="form"
-					use:enhance={() => {
-						saving = true;
-						return async ({ update }) => {
-							await update({ reset: false });
-							saving = false;
-						};
-					}}
-				>
-					<Field label="Which service" id="services">
-						{#snippet children(a)}
-							<select class="input" name="services" {...a} bind:value={services}>
-								<option value="">Not set</option>
-								{#each data.choices.services as o (o)}<option value={o}>{o}</option>{/each}
-							</select>
-						{/snippet}
-					</Field>
-					<div class="two">
-						<Field label="Most Sundays a month" id="max">
-							{#snippet children(a)}
-								<select class="input" name="maxPerMonth" {...a} bind:value={maxPerMonth}>
-									<option value="">Not set</option>
-									{#each data.choices.maxPerMonth as o (o)}<option value={o}>{o}</option>{/each}
-								</select>
-							{/snippet}
-						</Field>
-						<Field label="Best way to reach you" id="best">
-							{#snippet children(a)}
-								<select class="input" name="best" {...a} bind:value={best}>
-									<option value="">Not set</option>
-									{#each data.choices.contact as o (o)}<option value={o}>{o}</option>{/each}
-								</select>
-							{/snippet}
-						</Field>
-					</div>
-
-					<fieldset class="set">
-						<legend class="lab">Sundays of the month I can't do</legend>
-						<div class="checks">
-							{#each data.choices.never as w (w)}
-								<label class="chk tap">
-									<input type="checkbox" name="never" value={w} bind:group={never} />
-									<span class="box" aria-hidden="true">
-										<Icon name="check" size={20} stroke={3} />
-									</span>
-									<span>{ordinal[w as keyof typeof ordinal]}</span>
-								</label>
-							{/each}
-						</div>
-					</fieldset>
-
-					<label class="chk tap wide">
-						<input type="checkbox" name="notRunning" value="Yes" bind:checked={notRunning} />
-						<span class="box" aria-hidden="true"><Icon name="check" size={20} stroke={3} /></span>
-						<span>Not two Sundays in a row, please</span>
-					</label>
-
-					<div class="two">
-						<Field
-							label="I like serving with"
-							id="with"
-							name="with"
-							list="rota-names"
-							autocomplete="off"
-							hint="Rota names, with commas between them"
-							bind:value={withWho}
-						/>
-						<Field
-							label="Please not with"
-							id="notwith"
-							name="notWith"
-							list="rota-names"
-							autocomplete="off"
-							hint="Only the coordinators see this"
-							bind:value={notWith}
-						/>
-					</div>
-					<datalist id="rota-names">
-						{#each data.others as n (n)}<option value={n}></option>{/each}
-					</datalist>
-
-					<Field label="Favourite job" id="fav">
-						{#snippet children(a)}
-							<select class="input" name="fav" {...a} bind:value={fav}>
-								<option value="">No favourite</option>
-								{#each data.choices.fav as o (o)}<option value={o}>{o}</option>{/each}
-							</select>
-						{/snippet}
-					</Field>
-
-					{#if wishMsg}{@render note(wishMsg)}{/if}
-					<Button type="submit" size="lg" full disabled={saving}>
-						{saving ? 'Saving...' : 'Save my wishes'}
-					</Button>
-					<p class="quiet">These are wishes, not rules: the rota still fills every job first.</p>
-				</form>
-			{/if}
-		</Card>
-
-		<div id="away" class="away-col">
+	<div class="measure stack">
+		<div id="away">
 			<Card title="Sundays I'm away" pad="flush">
-				<p class="quiet card-lede">
+				<p class="hint">
 					Mark the days you can't serve. On a day you already have a job, use "I can't make it" so
 					the coordinators find cover.
 				</p>
-				{#if awayMsg}<div class="msg">{@render note(awayMsg)}</div>{/if}
+				{#if awayMsg}<div class="hint">{@render note(awayMsg)}</div>{/if}
 				{#if awayRows.length}
 					<ul class="ui-list">
 						{#each awayRows as a (a.id)}
@@ -276,30 +147,27 @@
 											<input type="hidden" name="id" value={a.id} />
 											<input type="hidden" name="away" value={a.away ? '0' : '1'} />
 											{#if a.away}
-												<button
-													class="pill on tap"
+												<Button
+													variant="secondary"
 													type="submit"
+													icon="check"
 													aria-pressed="true"
 													aria-label="Away on {longDate(a.date)}. Tap if you're free after all"
 													disabled={awayBusy === a.id}
 												>
-													{#if awayBusy === a.id}Saving...{:else}<Icon
-															name="check"
-															size={18}
-															stroke={2.8}
-														/> Away{/if}
-												</button>
+													{awayBusy === a.id ? 'Saving...' : 'Away'}
+												</Button>
 											{:else}
-												<button
-													class="pill tap"
+												<Button
+													variant="quiet"
 													type="submit"
 													aria-pressed="false"
 													aria-label="Mark away on {longDate(a.date)}"
 													disabled={awayBusy === a.id}
-													onclick={(e) => ask(a, e)}
+													onclick={(e: MouseEvent) => ask(a, e)}
 												>
 													Mark away
-												</button>
+												</Button>
 											{/if}
 										</form>
 									{/if}
@@ -308,26 +176,151 @@
 						{/each}
 					</ul>
 				{:else}
-					<p class="side-empty">No Sundays on the rota yet.</p>
+					<p class="hint">No Sundays on the rota yet.</p>
 				{/if}
 			</Card>
 		</div>
+
+		<Card title="My wishes">
+			{#if !data.wishes}
+				<EmptyState title="We couldn't find you on the Roster" icon="user">
+					Ask a coordinator to check your name is there, then come back.
+				</EmptyState>
+			{:else}
+				<form
+					method="POST"
+					action="?/wishes"
+					use:enhance={() => {
+						saving = true;
+						return async ({ update }) => {
+							await update({ reset: false });
+							saving = false;
+						};
+					}}
+				>
+					<FormLayout>
+						<Field
+							label="Which service"
+							id="services"
+							name="services"
+							type="select"
+							options={[{ value: '', label: 'Not set' }, ...opts(data.choices.services)]}
+							bind:value={services}
+						/>
+						<div class="form-row">
+							<Field
+								label="Most Sundays a month"
+								id="max"
+								name="maxPerMonth"
+								type="select"
+								options={[{ value: '', label: 'Not set' }, ...opts(data.choices.maxPerMonth)]}
+								bind:value={maxPerMonth}
+							/>
+							<Field
+								label="Best way to reach you"
+								id="best"
+								name="best"
+								type="select"
+								options={[{ value: '', label: 'Not set' }, ...opts(data.choices.contact)]}
+								bind:value={best}
+							/>
+						</div>
+
+						<fieldset class="set">
+							<legend class="label">Sundays of the month I can't do</legend>
+							{#each data.choices.never as w (w)}
+								<Field
+									label={ordinal[w as keyof typeof ordinal]}
+									id="never-{w}"
+									type="checkbox"
+									name="never"
+									value={w}
+									bind:checked={
+										() => never.includes(w),
+										(on) => (never = on ? [...never, w] : never.filter((x) => x !== w))
+									}
+								/>
+							{/each}
+						</fieldset>
+
+						<Field
+							label="Not two Sundays in a row, please"
+							id="notrunning"
+							type="checkbox"
+							name="notRunning"
+							value="Yes"
+							bind:checked={notRunning}
+						/>
+
+						<div class="form-row">
+							<Field
+								label="I like serving with"
+								id="with"
+								name="with"
+								list="rota-names"
+								autocomplete="off"
+								hint="Rota names, with commas between them"
+								bind:value={withWho}
+							/>
+							<Field
+								label="Please not with"
+								id="notwith"
+								name="notWith"
+								list="rota-names"
+								autocomplete="off"
+								hint="Only the coordinators see this"
+								bind:value={notWith}
+							/>
+						</div>
+						<datalist id="rota-names">
+							{#each data.others as n (n)}<option value={n}></option>{/each}
+						</datalist>
+
+						<Field
+							label="Favourite job"
+							id="fav"
+							name="fav"
+							type="select"
+							options={[{ value: '', label: 'No favourite' }, ...opts(data.choices.fav)]}
+							bind:value={fav}
+						/>
+
+						{#if wishMsg}{@render note(wishMsg)}{/if}
+						{#snippet actions()}
+							<Button type="submit" size="lg" disabled={saving}>
+								{saving ? 'Saving...' : 'Save my wishes'}
+							</Button>
+						{/snippet}
+					</FormLayout>
+				</form>
+				<p class="hint">These are wishes, not rules: the rota still fills every job first.</p>
+			{/if}
+		</Card>
+
+		<Card title="My learning" pad="flush">
+			<ul class="ui-list">
+				{#each data.learning as l (l.job)}
+					<ListRow
+						title={l.label}
+						meta="{l.level || 'Not started'}{l.total ? `, ${l.done} of ${l.total} steps` : ''}"
+						href="/my/learn"
+					/>
+				{/each}
+			</ul>
+		</Card>
 	</div>
 </div>
 
 <Sheet bind:open={askOpen} title="Away that Sunday?">
 	{#if asking}
 		{@const a = asking}
-		<div class="ask">
-			<div class="ask-day">
-				<DateTile date={a.date} size="lg" />
-				<p class="ask-date">{longDate(a.date)}</p>
-			</div>
-			<p class="quiet">
+		<div class="stack">
+			<p class="ask-date">{longDate(a.date)}</p>
+			<p class="hint">
 				The coordinators will see you're away and won't put you on. You can change it back here any
 				time.
 			</p>
-			<form method="POST" action="?/away" class="ask-form" use:enhance={awayEnhance(a, true)}>
+			<form method="POST" action="?/away" class="stack" use:enhance={awayEnhance(a, true)}>
 				<input type="hidden" name="id" value={a.id} />
 				<input type="hidden" name="away" value="1" />
 				<Button type="submit" size="lg" full disabled={awayBusy === a.id}>
@@ -340,208 +333,22 @@
 </Sheet>
 
 <style>
-	.h2 {
-		font-size: var(--t-md);
-		font-weight: 700;
-	}
-	.form {
-		margin-top: var(--s-5);
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-5);
-	}
-	.two {
-		display: grid;
-		gap: var(--s-5);
-	}
-	@media (min-width: 640px) {
-		.two {
-			grid-template-columns: 1fr 1fr;
-		}
+	.hint {
+		margin: 0;
+		padding: var(--s-3) var(--s-5);
+		color: var(--ink3);
+		font-size: var(--t-sm);
 	}
 	.set {
-		margin: 0;
-		padding: 0;
 		border: 0;
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-3);
-	}
-	.lab {
-		padding: 0;
-		font-weight: 700;
-	}
-	.checks {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
-	}
-	.chk {
-		position: relative;
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-3);
-		min-height: var(--btn-h);
-		padding: var(--s-2) var(--s-4) var(--s-2) var(--s-3);
-		border-radius: var(--r-pill);
-		background: var(--sf);
-		box-shadow: inset 0 0 0 2px var(--ln2);
-		cursor: pointer;
-		font-weight: 600;
-		transition:
-			background-color var(--dur-1) var(--press),
-			box-shadow var(--dur-1) var(--press);
-	}
-	.chk.wide {
-		align-self: flex-start;
-	}
-	.chk input {
-		position: absolute;
-		opacity: 0;
-		inset: 0;
 		margin: 0;
-		cursor: pointer;
-	}
-	.chk .box {
-		width: 28px;
-		height: 28px;
-		border-radius: var(--r-sm);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		box-shadow: inset 0 0 0 2px var(--ink3);
-		color: transparent;
-		transition:
-			background-color var(--dur-2) var(--ease-out),
-			color var(--dur-2) var(--ease-out),
-			transform var(--dur-2) var(--ease-spring);
-	}
-	.chk:has(input:checked) {
-		background: var(--accbg);
-		box-shadow: inset 0 0 0 2px var(--acc);
-	}
-	.chk:has(input:checked) .box {
-		background: var(--acc);
-		color: var(--sf);
-		box-shadow: none;
-	}
-	.chk:has(input:focus-visible) {
-		outline: 3px solid var(--acc);
-		outline-offset: 2px;
-	}
-	@media (hover: hover) {
-		.chk:hover {
-			box-shadow: inset 0 0 0 2px var(--ink3);
-		}
-	}
-	.quiet {
-		color: var(--ink2);
-	}
-	.note-line {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-	}
-	.now {
-		margin-top: 6px;
-		font-weight: 400;
-	}
-	.away-col {
-		scroll-margin-top: var(--s-6);
-	}
-	.card-lede {
-		padding: var(--s-4) var(--s-5) var(--s-3);
-	}
-	.msg {
-		padding: 0 var(--s-5) var(--s-3);
-	}
-	.side-empty {
-		padding: var(--s-4) var(--s-5) var(--s-5);
-		color: var(--ink2);
-	}
-	.pill {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-1);
-		min-height: var(--tap);
-		padding: 0 var(--s-4);
-		border: 0;
-		border-radius: var(--r-pill);
-		background: var(--sf);
-		box-shadow: inset 0 0 0 2px var(--ln2);
-		color: var(--acc);
-		font: inherit;
-		font-weight: 700;
-		white-space: nowrap;
-		cursor: pointer;
-		transition:
-			background-color var(--dur-1) var(--press),
-			box-shadow var(--dur-1) var(--press);
-	}
-	.pill.on {
-		background: var(--warnbg);
-		color: var(--warn);
-		box-shadow: inset 0 0 0 2px var(--warn);
-	}
-	@media (hover: hover) {
-		.pill:hover {
-			box-shadow: inset 0 0 0 2px var(--acc);
-		}
-		.pill.on:hover {
-			box-shadow: inset 0 0 0 2px var(--warn);
-		}
-	}
-	.pill:focus-visible {
-		outline: 3px solid var(--acc);
-		outline-offset: 2px;
-	}
-	.pill:disabled {
-		opacity: 0.7;
-		cursor: progress;
-	}
-	.ask {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-4);
-	}
-	.ask-day {
-		display: flex;
-		align-items: center;
-		gap: var(--s-4);
-	}
-	.ask-date {
-		font-family: var(--serif);
-		font-size: var(--t-lg);
-		font-weight: 600;
-	}
-	.ask-form {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-2);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.chk .box {
-			transition: none;
-		}
-	}
-	.learn {
-		list-style: none;
-		margin: 0 0 var(--s-4);
 		padding: 0;
 		display: grid;
-		gap: var(--s-2);
+		gap: var(--s-1);
 	}
-	.learn li {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2);
-	}
-	.ldot {
-		width: 12px;
-		height: 12px;
-		border-radius: 50%;
-		background: var(--job);
+	.ask-date {
+		margin: 0;
+		font-size: var(--t-lg);
+		font-weight: 700;
 	}
 </style>
