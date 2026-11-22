@@ -31,6 +31,34 @@ export const teamNav = [
 	{ href: '/my/details', label: 'My details', icon: 'user' }
 ] as const;
 
+/**
+ * The team workspace in the sidebar (and the phone "More" sheet): the four above plus the
+ * guides, the learning paths and the news. `section` groups them in the sidebar; `bar`
+ * marks the three that sit in the phone tab bar beside "More".
+ */
+export const teamWorkspace = [
+	{ href: '/my', label: 'My Sundays', icon: 'calendar', section: 'sundays', bar: true },
+	{ href: '/my/this-sunday', label: 'This Sunday', icon: 'team', section: 'sundays', bar: true },
+	{ href: '/my/checklist', label: 'Checklist', icon: 'list', section: 'sundays', bar: true },
+	{ href: '/wiki', label: 'Guides', icon: 'book', section: 'team', bar: false },
+	{ href: '/my/learn', label: 'Learn', icon: 'route', section: 'team', bar: false },
+	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', bar: false },
+	{ href: '/my/details', label: 'My details', icon: 'user', section: 'team', bar: false }
+] as const;
+
+/** Is `href` the current page of the team workspace? Exact sub-pages count; "/my" covers its untabbed pages. */
+export function workspaceCurrent(pathname: string, href: string): boolean {
+	const path = pathname.replace(/\/$/, '') || '/';
+	if (href !== '/my') return path === href || path.startsWith(`${href}/`);
+	return (
+		path === '/my' ||
+		(path.startsWith('/my/') &&
+			!teamWorkspace.some(
+				(t) => t.href !== '/my' && (path === t.href || path.startsWith(`${t.href}/`))
+			))
+	);
+}
+
 /** Is `href` the current team page? "/my" also covers its sub-pages that have no tab. */
 export function teamCurrent(pathname: string, href: string): boolean {
 	const path = pathname.replace(/\/$/, '') || '/';

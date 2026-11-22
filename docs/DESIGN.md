@@ -165,34 +165,66 @@ headings. Tabular numerals everywhere.
 ## Frame
 
 `AppShell` wraps every area. `area="hub"` is the public site; `area="team"` (with `who`)
-is the team area and the coordinator area, which adds `AdminNav`. The coordinator area is
-called "Coordinators" in the sidebar, the same as its page title.
+is the signed-in shell, which holds two workspaces: the team's own pages and the
+coordinator area. There is **one navigation** at any size: the sidebar (wide) or the tab
+bar and its "More" sheet (phone). The views of one thing are tabs inside the page, never a
+second menu.
 
 - **Public pages from 1024px:** `TopNav`, a sticky navy bar `--top-h` (76px) tall: brand,
   the public places (the active one has a sky bar under it; "Home" appears from 1240px,
-  the brand is the way home before that), then "For the team" and a white "Try a Sunday"
-  button. Someone signed in sees "My Sundays" there instead (root layout data
-  `signedIn`), their way back to `/my`. No sidebar and no inset panel: the page runs edge
-  to edge under the bar. Heroes and bands are full bleed; `.page-wrap` keeps reading
-  content to `--public-max` (1320px) in the middle with `--public-pad` at the sides.
-  `SiteFooter` ends every public page.
-- **Signed-in areas from 1024px:** navy `Sidebar` (272px, sticky) with brand, grouped
-  links (sentence-case group names), an active item marked by a lighter fill plus a sky bar
-  on the left, and a foot card with the person's avatar and a 52px Sign out. The links
-  scroll if the window is short, so the foot is always in view; below 960px of height the
-  rows tighten to 44px. The page is an inset panel (`--bg`, 20px radius, 10px from the
-  edges).
+  the "Media Team" caption beside the brand from 1400px, so nothing overlaps between 1024
+  and 1400px), then "For the team" and a white "Try a Sunday" button. Someone signed in
+  sees "My Sundays" there instead (root layout data `signedIn`). No sidebar and no inset
+  panel: the page runs edge to edge under the bar. Heroes and bands are full bleed;
+  `.page-wrap` keeps reading content to `--public-max` (1320px) in the middle with
+  `--public-pad` at the sides. `SiteFooter` ends every public page.
+- **Signed-in areas from 1024px:** navy `Sidebar` (272px, sticky): brand, a workspace
+  switcher, Search, the workspace's destinations in sentence-case groups (active item: a
+  lighter fill plus a sky bar on the left), a quiet "Public site" link, and a foot card.
+  The links scroll if the window is short, so the foot is always in view; below 960px of
+  height the rows tighten to 44px. The page is an inset panel (`--bg`, 20px radius, 10px
+  from the edges).
+  - **Workspace switcher:** "My Sundays" and "Coordinators", two worded options 52px tall,
+    shown only to people who can enter both (`team.enter` and `admin.enter`). The path
+    decides the workspace: `/admin/**` is Coordinators, everything else My Sundays.
+  - **Team workspace** (`/my`, `/wiki`, `/welcome`): My Sundays, This Sunday, Checklist
+    ("Your Sundays"), then Guides, Learn, News, My details ("The team"). Data:
+    `teamWorkspace` in `src/lib/team.ts`. Church staff off the rota see only Guides.
+  - **Coordinator workspace:** about seven destinations, each gated by the capability of its
+    pages (`adminGroupsFor` in `src/lib/admin-nav.ts`): Overview, Sundays, People, Church
+    overview ("Run the team"), then Content, Report, Setup ("Manage"). A destination opens on
+    its first page the viewer may open and is hidden when none is left.
+  - **Foot card:** from the coordinator workspace it also carries the rota sync state
+    (`SyncState`: Connecting, Up to date, Offline trying again, and "Rota copy from ...").
+    Page headers no longer repeat it.
+- **View tabs (`ui/Tabs`):** the coordinator pages that are views of one destination share
+  a row of tabs under the page header. Defined once, as data, in `admin-nav.ts` (every old
+  URL kept, grouping only):
+  Sundays: Schedule, Draft rota, Worship documents. People: Everyone, Training, Learning
+  paths, Roles, Roster. Content: Guides, Checklists, Team news, Public pages, Pictures,
+  Emails. Setup: Setup, Logs. Overview and Report are single pages. `AdminHeader` draws the
+  row from the data, drops tabs the viewer lacks, and hides the row when one tab remains.
+  The tabs are plain links with `aria-current="page"`, 48px tall, with an underline that
+  glides to the next tab. They never wrap: on a narrow screen the row scrolls sideways, the
+  edge with more behind it fades out, and the active tab is brought into view.
+  The focused editors (`/admin/wiki/<id>`, `/admin/pages/<slug>`) keep their frameless screen.
 - **Below 1024px:** `SiteHeader` on the chrome (brand, plus "For the team", "My Sundays"
-  for someone signed in on a public page, or the person's initial in the team area), the page panel with rounded top corners, and the `HubNav` tab bar (frosted,
-  four places, active icon in a pill, label always shown). Inside `/admin` the bar is the
-  coordinators' own: Overview, Schedule, Roster and My Sundays (Overview stays lit on the
-  pages with no tab).
+  for someone signed in on a public page, or Search and the person's initial in the team
+  area; in the coordinator workspace the sync state sits under the logo), the page panel
+  with rounded top corners, and the `HubNav` tab bar (frosted, active icon in a pill, label
+  always shown). Three places and "More": My Sundays, This Sunday, Checklist in the team
+  workspace; Overview, Sundays, People for coordinators. "More" opens the `Sheet` with the
+  other destinations as 52px rows, the other workspace, the public site and Sign out. The
+  bar is highlighted on More when the page is one of its destinations.
 - A "Skip to the page" link is the first focusable element; `main#main` takes focus.
-- Pages put their content in `.page-wrap`. In the signed-in areas it is the full width
-  of the panel at every size, a `--gutter` all round and between its children: no max
-  width, no centring, never a narrow fixed column. On public pages from 1024px it is the
-  centred reading width described above. Measure (line length) is kept by the text blocks themselves (`PageHeader`
-  ledes stop at 62ch), not by narrowing the page.
+- **Measure** (decided 2026-11-22): tables, grids and dashboards run edge to edge in the
+  panel; forms, detail pages and reading pages get a measure (about 62 to 72ch), never a
+  full-width input; the pages are restyled to it in the later phases of `docs/REDESIGN.md`. Pages put their content in `.page-wrap`:
+  in the signed-in areas the full width of the panel, a `--gutter` all round and between its
+  children. On public pages from 1024px it is the centred reading width above. Text blocks
+  keep their own line length (`PageHeader` ledes stop at 62ch).
+- **Titles:** public pages keep the serif (Newsreader) title; signed-in page titles move to
+  Figtree semibold (the type pass in the component kit PR).
 
 ## Motion
 

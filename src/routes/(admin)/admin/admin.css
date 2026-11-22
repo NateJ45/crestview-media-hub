@@ -2,8 +2,8 @@
    Surfaces, headers, buttons and badges come from #lib/components/ui; this file holds the
    editor controls (EditCell), the dense tables and the few admin-only helpers. */
 
-/* The sub-nav marker glides like the sidebar marker. */
-::view-transition-group(admin-tab) {
+/* The view tabs' underline glides like the sidebar marker. */
+::view-transition-group(view-tab) {
 	animation-duration: var(--dur-3);
 	animation-timing-function: var(--ease-spring);
 }
@@ -17,9 +17,6 @@
 	color: var(--ink3);
 	font-size: var(--t-sm);
 	font-variant-numeric: tabular-nums;
-}
-.adm-live {
-	display: inline-flex;
 }
 .adm-muted {
 	color: var(--ink3);

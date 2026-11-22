@@ -1,0 +1,147 @@
+<script lang="ts">
+	// View tabs: one row of plain links, each a view of the same thing (Schedule, Draft rota,
+	// Worship documents). Not a menu: the page's own navigation stays in the sidebar. The
+	// active tab has an underline that glides to the next one on navigation (one named
+	// element, so a reduced-motion visitor just sees it appear). The row never wraps: on a
+	// narrow screen it scrolls sideways, with a fade at the edge that has more behind it,
+	// and the active tab is brought into view. Every tab is a link, so nothing is swipe-only.
+	import { onMount } from 'svelte';
+
+	let {
+		items,
+		current,
+		label = 'Views'
+	}: {
+		items: { href: string; label: string }[];
+		/** The href of the active tab. */
+		current: string;
+		/** Accessible name of the navigation. */
+		label?: string;
+	} = $props();
+
+	let scroller = $state<HTMLElement>();
+	let more = $state({ left: false, right: false });
+
+	function measure() {
+		if (!scroller) return;
+		const max = scroller.scrollWidth - scroller.clientWidth;
+		more = { left: scroller.scrollLeft > 2, right: scroller.scrollLeft < max - 2 };
+	}
+
+	// Bring the active tab into view inside the row only (never scrolls the page).
+	function reveal() {
+		const el = scroller?.querySelector<HTMLElement>('[aria-current="page"]');
+		if (!scroller || !el) return;
+		const pad = 32;
+		if (el.offsetLeft < scroller.scrollLeft + pad) {
+			scroller.scrollLeft = Math.max(0, el.offsetLeft - pad);
+		} else if (el.offsetLeft + el.offsetWidth > scroller.scrollLeft + scroller.clientWidth - pad) {
+			scroller.scrollLeft = el.offsetLeft + el.offsetWidth - scroller.clientWidth + pad;
+		}
+		measure();
+	}
+
+	onMount(() => {
+		reveal();
+		const ro = new ResizeObserver(measure);
+		if (scroller) ro.observe(scroller);
+		return () => ro.disconnect();
+	});
+
+	$effect(() => {
+		void current;
+		reveal();
+	});
+</script>
+
+<nav aria-label={label} class="tabs" class:more-left={more.left} class:more-right={more.right}>
+	<div class="row" bind:this={scroller} onscroll={measure}>
+		{#each items as item (item.href)}
+			{@const on = item.href === current}
+			<a href={item.href} class="tab" class:on aria-current={on ? 'page' : undefined}>
+				{item.label}
+				{#if on}<span class="mark" aria-hidden="true"></span>{/if}
+			</a>
+		{/each}
+	</div>
+</nav>
+
+<style>
+	.tabs {
+		position: relative;
+		min-width: 0;
+		border-bottom: 1px solid var(--ln);
+	}
+	.row {
+		display: flex;
+		gap: var(--s-1);
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+	}
+	.row::-webkit-scrollbar {
+		display: none;
+	}
+	/* The edge with more tabs behind it fades out: a visible hint that the row scrolls. */
+	.tabs.more-right .row {
+		mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+	}
+	.tabs.more-left .row {
+		mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+	}
+	.tabs.more-left.more-right .row {
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			#000 40px,
+			#000 calc(100% - 40px),
+			transparent
+		);
+	}
+	.tab {
+		position: relative;
+		flex: none;
+		display: flex;
+		align-items: center;
+		min-height: 48px;
+		padding: 0 var(--s-4);
+		color: var(--ink2);
+		font-size: var(--t-base);
+		font-weight: 600;
+		text-decoration: none;
+		white-space: nowrap;
+		transition: color var(--dur-1) var(--press);
+	}
+	@media (hover: hover) {
+		.tab:hover:not(.on) {
+			color: var(--ink);
+			background: var(--sf2);
+		}
+	}
+	.tab:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
+		border-radius: var(--r-sm);
+	}
+	.tab.on {
+		color: var(--acc);
+		font-weight: 700;
+	}
+	/* The underline sits on the row's hairline. */
+	.mark {
+		position: absolute;
+		left: var(--s-3);
+		right: var(--s-3);
+		bottom: -1px;
+		height: 3px;
+		border-radius: 3px 3px 0 0;
+		background: var(--acc);
+		view-transition-name: view-tab;
+		pointer-events: none;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.tab {
+			transition: none;
+		}
+	}
+</style>
