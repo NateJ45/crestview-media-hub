@@ -76,11 +76,11 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/checklists',
-		cap: 'rota.read',
+		cap: 'checklists.edit',
 		icon: 'list',
 		label: 'Checklists',
 		title: 'Checklists',
-		lede: 'The steps for each job, as the Checklists tab has them.'
+		lede: 'The steps for each job on a Sunday. Edit them here; volunteers see what you publish.'
 	},
 	{
 		href: '/admin/setup',

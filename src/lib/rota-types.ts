@@ -1,5 +1,6 @@
 // Types for the rota snapshot the Apps Script serves (docs/sheet-contract.md, contract v1).
 // Shared by the server sync and, later, the team and admin screens.
+import type { Block } from '#lib/editor/types.js';
 
 export const CONTRACT = 1;
 
@@ -90,6 +91,18 @@ export interface Checklist {
 	minutes: number | null;
 	steps: string[];
 	link: string;
+	// Set only when the checklist comes from a published checklist document in the hub
+	// (src/lib/checklists.ts), never by the Sheet snapshot.
+	/** Step ids, one per step (ticks are saved against these). Absent = the position. */
+	ids?: string[];
+	/** Under each step: why, a picture, an "If this goes wrong" box. */
+	more?: Block[][];
+	intro?: Block[];
+	after?: Block[];
+	/** The guide it belongs to (wiki slug), '' for none. */
+	guide?: string;
+	/** Where it is edited (slug) and who published it last, when. */
+	doc?: { slug: string; by: string; at: string };
 }
 
 export type LogKind = 'problems' | 'joins' | 'swaps' | 'changes';

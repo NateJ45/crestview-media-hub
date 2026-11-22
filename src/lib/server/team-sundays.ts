@@ -17,6 +17,7 @@ import {
 	getMeta,
 	listChecklists,
 	servicesInRange,
+	stepIdAt,
 	stepKey,
 	sundaysFor,
 	ticksFor
@@ -148,7 +149,11 @@ export async function loadMySundays(
 		const ticked = new Set(await ticksFor(db, rota, next.id));
 		const done = next.jobs.reduce((n, j) => {
 			const c = checklistFor(lists, j.service, j.role);
-			return n + (c?.steps.filter((_, i) => ticked.has(stepKey(j.service, j.role, i))).length ?? 0);
+			return (
+				n +
+				(c?.steps.filter((_, i) => ticked.has(stepKey(j.service, j.role, stepIdAt(c, i)))).length ??
+					0)
+			);
 		}, 0);
 		ready = { checklistSteps: steps, checklistDone: done };
 	}
