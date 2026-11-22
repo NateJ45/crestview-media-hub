@@ -9,6 +9,7 @@ export { default as BlockEditor } from './BlockEditor.svelte';
 export { default as BlockBody } from './BlockBody.svelte';
 export { default as SaveSheet } from './SaveSheet.svelte';
 export { useUnsavedGuard } from './unsaved.svelte.js';
+export { autogrow } from './autogrow.js';
 export { ALL_BLOCKS, BLOCKS } from './registry.js';
 export type { BlockDef, BlockId, LinkChoice, UploadedPicture } from './registry.js';
 export { parseWiki, plainText, sections, safeImageUrl, safeLinkUrl, slugify } from './markdown.js';
