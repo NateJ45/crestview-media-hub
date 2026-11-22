@@ -2,7 +2,7 @@
 	// Edit one job's learning path: a short intro in the shared editor, then the steps in order.
 	// Save keeps a draft (with "What did you change?"); Publish shows it to volunteers.
 	import { enhance } from '$app/forms';
-	import { Badge, Button, Card } from '#lib/components/ui/index.js';
+	import { Badge, Button, Card, Field } from '#lib/components/ui/index.js';
 	import { BlockBody, BlockEditor, SaveSheet, useUnsavedGuard } from '#lib/editor/index.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
 	import { STEP_INFO, STEP_KINDS, type PathStep, type StepKind } from '#lib/training-paths.js';
@@ -93,14 +93,13 @@
 {/if}
 
 <div class="dash">
-	<form class="s-8 m-12 col" method="POST" action="?/save" use:enhance={submit}>
+	<form class="s-8 m-12 stack" method="POST" action="?/save" use:enhance={submit}>
 		<input type="hidden" name="body" value={body} />
 		<input type="hidden" name="steps" value={JSON.stringify(steps)} />
 		<input type="hidden" name="updatedAt" value={data.doc.updatedAt} />
 
 		<Card title="Title and introduction">
-			<label class="lab" for="path-title">Title</label>
-			<input id="path-title" class="input big" name="title" bind:value={title} maxlength="120" />
+			<Field id="path-title" label="Title" name="title" bind:value={title} maxlength={120} />
 			<p class="lab">A few words before the steps (optional)</p>
 			<BlockEditor
 				bind:value={body}
@@ -117,24 +116,30 @@
 				{#each steps as s, i (s.id)}
 					<li class="edit-step">
 						<span class="n" aria-hidden="true">{i + 1}</span>
-						<div class="fields">
-							<label class="lab" for={`kind-${s.id}`}>Kind of step</label>
-							<select id={`kind-${s.id}`} class="adm-select" bind:value={s.kind}>
-								{#each STEP_KINDS as k (k)}<option value={k}>{STEP_INFO[k].label}</option>{/each}
-							</select>
-							<label class="lab" for={`title-${s.id}`}>What to do</label>
-							<input id={`title-${s.id}`} class="input" bind:value={s.title} maxlength="120" />
+						<div class="stack">
+							<Field
+								type="select"
+								id={`kind-${s.id}`}
+								label="Kind of step"
+								bind:value={s.kind}
+								options={STEP_KINDS.map((k) => ({ value: k, label: STEP_INFO[k].label }))}
+							/>
+							<Field id={`title-${s.id}`} label="What to do" bind:value={s.title} maxlength={120} />
 							{#if s.kind === 'guide'}
-								<label class="lab" for={`ref-${s.id}`}>Which guide</label>
-								<select id={`ref-${s.id}`} class="adm-select" bind:value={s.ref}>
-									<option value="">Choose a guide</option>
-									{#each data.guides as g (g.slug)}<option value={g.slug}>{g.title}</option>{/each}
-								</select>
-							{:else if s.kind === 'video'}
-								<label class="lab" for={`ref-${s.id}`}>Video address</label>
-								<input
+								<Field
+									type="select"
 									id={`ref-${s.id}`}
-									class="input"
+									label="Which guide"
+									bind:value={s.ref}
+									options={[
+										{ value: '', label: 'Choose a guide' },
+										...data.guides.map((g) => ({ value: g.slug, label: g.title }))
+									]}
+								/>
+							{:else if s.kind === 'video'}
+								<Field
+									id={`ref-${s.id}`}
+									label="Video address"
 									bind:value={s.ref}
 									list="videos"
 									placeholder="https://"
@@ -150,7 +155,7 @@
 								onclick={() => move(i, -1)}
 								disabled={i === 0}
 							>
-								<span class="sr">Move step {i + 1} up</span>
+								Up<span class="visually-hidden"> (move step {i + 1} up)</span>
 							</Button>
 							<Button
 								type="button"
@@ -159,7 +164,7 @@
 								onclick={() => move(i, 1)}
 								disabled={i === steps.length - 1}
 							>
-								<span class="sr">Move step {i + 1} down</span>
+								Down<span class="visually-hidden"> (move step {i + 1} down)</span>
 							</Button>
 							<Button type="button" variant="quiet" onclick={() => steps.splice(i, 1)}>
 								Remove
@@ -172,10 +177,13 @@
 				{#each data.videos as v (v.href)}<option value={v.href}>{v.title}</option>{/each}
 			</datalist>
 			<div class="add">
-				<label class="lab" for="add-kind">Add a step</label>
-				<select id="add-kind" class="adm-select" bind:value={addKind}>
-					{#each STEP_KINDS as k (k)}<option value={k}>{STEP_INFO[k].label}</option>{/each}
-				</select>
+				<Field
+					type="select"
+					id="add-kind"
+					label="Add a step"
+					bind:value={addKind}
+					options={STEP_KINDS.map((k) => ({ value: k, label: STEP_INFO[k].label }))}
+				/>
 				<Button
 					type="button"
 					variant="secondary"
@@ -205,7 +213,7 @@
 		<SaveSheet bind:open={saveOpen} bind:note submitting={busy} />
 	</form>
 
-	<div class="s-4 m-12 col">
+	<div class="s-4 m-12 stack">
 		<Card title="Publish">
 			<p class="adm-muted">
 				{#if data.doc.publishedAt}
@@ -259,19 +267,9 @@
 </div>
 
 <style>
-	.col {
-		display: grid;
-		gap: var(--gutter);
-		align-content: start;
-	}
 	.lab {
-		display: block;
-		font-weight: 600;
 		margin: var(--s-3) 0 var(--s-1);
-	}
-	.big {
-		font-size: var(--t-md);
-		width: 100%;
+		font-weight: 600;
 	}
 	.edit-steps {
 		list-style: none;
@@ -287,20 +285,11 @@
 		padding: var(--s-4);
 		border: 1px solid var(--ln);
 		border-radius: var(--r-lg);
-		background: var(--sf);
 	}
 	.n {
 		font-size: var(--t-lg);
 		font-weight: 700;
 		color: var(--ink2);
-	}
-	.fields {
-		min-width: 0;
-		display: grid;
-	}
-	.fields :global(input),
-	.fields :global(select) {
-		width: 100%;
 	}
 	.tools {
 		display: flex;
@@ -313,9 +302,6 @@
 		align-items: end;
 		gap: var(--s-3);
 		margin-top: var(--s-4);
-	}
-	.add .lab {
-		width: 100%;
 	}
 	.bar {
 		display: flex;
@@ -336,17 +322,6 @@
 		align-items: center;
 		gap: var(--s-2);
 		overflow-wrap: anywhere;
-	}
-	.pv-title {
-		margin: 0 0 var(--s-3);
-	}
-	.sr {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 	@media (max-width: 640px) {
 		.edit-step {

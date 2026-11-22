@@ -342,6 +342,52 @@
 	box-shadow: inset 0 0 0 1px var(--ln);
 }
 
+/* A wide grid (Schedule, Draft rota, Training) from 720px: it scrolls inside its own box with
+   the head row and the first column sticky; below 720px its rows are cards and nothing scrolls.
+   Works on a raw <table> or on a DataTable (.dt). */
+.adm-grid {
+	min-width: 0;
+}
+@media (min-width: 720px) {
+	.adm-grid {
+		overflow: auto;
+		max-height: calc(100dvh - 12rem);
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--e-1);
+		overscroll-behavior-x: contain;
+	}
+	.adm-grid .dt {
+		border-radius: 0;
+		box-shadow: none;
+	}
+	.adm-grid table {
+		width: 100%;
+		border-collapse: separate;
+		border-spacing: 0;
+		font-size: var(--t-base);
+	}
+	.adm-grid thead th {
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		background: var(--sf2);
+		border-bottom: 1px solid var(--ln2);
+	}
+	.adm-grid th:first-child,
+	.adm-grid td:first-child {
+		position: sticky;
+		left: 0;
+		z-index: 1;
+		background: var(--sf);
+		box-shadow: inset -1px 0 0 var(--ln);
+	}
+	.adm-grid thead th:first-child {
+		z-index: 3;
+		background: var(--sf2);
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.adm-toggle button,
 	.adm-select,

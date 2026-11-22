@@ -1,11 +1,21 @@
 <script lang="ts">
-	// One person: how to reach them and what they like (Roster), how far along each job's
-	// learning path they are (sign off Sunday steps here), their next Sundays and recent swaps.
+	// One person: details and contact at the left (fixed width from 1024px), jobs, learning and
+	// Sundays at the right. Sunday steps are signed off here (Training tab, never down).
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
-	import { Badge, Button, Card, EmptyState, StatTile } from '#lib/components/ui/index.js';
+	import {
+		Avatar,
+		Badge,
+		Button,
+		Card,
+		EmptyState,
+		Field,
+		JobCell,
+		ListRow,
+		Segmented
+	} from '#lib/components/ui/index.js';
 	import { STEP_INFO } from '#lib/training-paths.js';
 	import { longDate } from '#lib/team.js';
 	import AdminHeader from '../../AdminHeader.svelte';
@@ -45,12 +55,14 @@
 	);
 </script>
 
-<AdminHeader title={data.person.rota} lede={data.person.full}>
+<AdminHeader
+	title={data.person.rota}
+	lede={data.person.full}
+	back={{ href: '/admin/people', label: 'Everyone' }}
+>
 	{#snippet meta()}
+		<Avatar name={data.person.rota} size={40} />
 		<Badge tone={data.person.status === 'On rota' ? 'ok' : 'neutral'}>{data.person.status}</Badge>
-	{/snippet}
-	{#snippet actions()}
-		<Button href="/admin/people" variant="secondary">Everyone</Button>
 	{/snippet}
 </AdminHeader>
 
@@ -60,79 +72,8 @@
 	</p>
 {/if}
 
-<div class="dash">
-	<div class="s-4 m-12 tile">
-		<StatTile
-			label="Last signed in"
-			value={data.lastSignIn ? fmtAgo(data.lastSignIn) : 'Not yet'}
-		/>
-	</div>
-	<div class="s-4 m-12 tile">
-		<StatTile
-			label={`Said "I'll be there", last ${data.confirm.weeks} weeks`}
-			value={rate}
-			hint={data.confirm.of ? `${data.confirm.yes} of ${data.confirm.of} Sundays` : undefined}
-		/>
-	</div>
-	<div class="s-4 m-12 tile">
-		<StatTile
-			label="Coming up"
-			value={`${data.upcoming.filter((u) => u.jobs.length).length}`}
-			hint="Sundays with a job"
-		/>
-	</div>
-
-	<Card class="s-8 m-12" title="Learning" figure={`${path.done} of ${path.total}`}>
-		<div class="jobs" role="group" aria-label="Which job">
-			{#each data.paths as p (p.job)}
-				<button
-					type="button"
-					class="chip"
-					class:on={p.job === job}
-					aria-pressed={p.job === job}
-					style:--job={`var(--${p.tone})`}
-					onclick={() => (job = p.job)}
-				>
-					<span class="dot" aria-hidden="true"></span>{p.label}
-					<span class="count">{p.level || `${p.done} of ${p.total}`}</span>
-				</button>
-			{/each}
-		</div>
-		<p class="lvl">
-			Training tab for {path.label}:
-			<Badge tone={levelTone(path.level)}>{path.level || 'Not filled in'}</Badge>
-			{#if !data.trainingName}<span class="adm-muted">(no row on the Training tab)</span>{/if}
-		</p>
-		<PathSteps steps={path.steps} nextId={path.nextId} tone={path.tone} {guideTitle}>
-			{#snippet action(s)}
-				{#if canSign && STEP_INFO[s.kind].who === 'coordinator'}
-					{#if s.mark}
-						<form method="POST" action="?/undo" use:enhance={() => done(s.id)}>
-							<input type="hidden" name="job" value={path.job} />
-							<input type="hidden" name="step" value={s.id} />
-							<Button type="submit" variant="quiet" disabled={busy === s.id}>
-								Take the sign-off back
-							</Button>
-						</form>
-					{:else}
-						<form class="sign" method="POST" action="?/signOff" use:enhance={() => done(s.id)}>
-							<input type="hidden" name="job" value={path.job} />
-							<input type="hidden" name="step" value={s.id} />
-							<label class="lab" for={`sun-${s.id}`}>Which Sunday</label>
-							<select id={`sun-${s.id}`} class="adm-select" name="sunday" required>
-								{#each data.sundays as d (d)}<option value={d}>{longDate(d)}</option>{/each}
-							</select>
-							<label class="lab" for={`note-${s.id}`}>Note (optional)</label>
-							<input id={`note-${s.id}`} class="input" name="note" maxlength="200" />
-							<Button type="submit" icon="check" disabled={busy === s.id}>Sign off</Button>
-						</form>
-					{/if}
-				{/if}
-			{/snippet}
-		</PathSteps>
-	</Card>
-
-	<div class="s-4 m-12 side">
+<div class="prof">
+	<aside class="stack">
 		<Card title="How to reach them">
 			<dl class="facts">
 				<dt>Email</dt>
@@ -157,109 +98,121 @@
 					<dd>{longDate(data.person.until)}</dd>{/if}
 			</dl>
 		</Card>
+		<Card title="On the hub">
+			<dl class="facts">
+				<dt>Last signed in</dt>
+				<dd>{data.lastSignIn ? fmtAgo(data.lastSignIn) : 'Not yet'}</dd>
+				<dt>Said "I'll be there"</dt>
+				<dd>
+					{rate}{#if data.confirm.of}, {data.confirm.yes} of {data.confirm.of} Sundays in the last
+						{data.confirm.weeks} weeks{/if}
+				</dd>
+			</dl>
+		</Card>
+	</aside>
+
+	<div class="stack">
+		<Card title="Learning" figure={`${path.done} of ${path.total} steps`}>
+			<div class="stack">
+				<Segmented
+					name="learn-job"
+					legend="Which job"
+					bind:value={job}
+					options={data.paths.map((p) => ({ value: p.job, label: p.label }))}
+				/>
+				<p class="lvl">
+					<JobCell job={path.tone as 'sound' | 'pp' | 'stream' | 'cam'} name={path.label} />
+					Training tab:
+					<Badge tone={levelTone(path.level)}>{path.level || 'Not filled in'}</Badge>
+					{#if !data.trainingName}<span class="adm-muted">(no row on the Training tab)</span>{/if}
+				</p>
+				<PathSteps steps={path.steps} nextId={path.nextId} tone={path.tone} {guideTitle}>
+					{#snippet action(s)}
+						{#if canSign && STEP_INFO[s.kind].who === 'coordinator'}
+							{#if s.mark}
+								<form method="POST" action="?/undo" use:enhance={() => done(s.id)}>
+									<input type="hidden" name="job" value={path.job} />
+									<input type="hidden" name="step" value={s.id} />
+									<Button type="submit" variant="quiet" disabled={busy === s.id}>
+										Take the sign-off back
+									</Button>
+								</form>
+							{:else}
+								<form
+									class="stack sign"
+									method="POST"
+									action="?/signOff"
+									use:enhance={() => done(s.id)}
+								>
+									<input type="hidden" name="job" value={path.job} />
+									<input type="hidden" name="step" value={s.id} />
+									<Field
+										type="select"
+										id={`sun-${s.id}`}
+										label="Which Sunday"
+										name="sunday"
+										required
+										options={data.sundays.map((d) => ({ value: d, label: longDate(d) }))}
+									/>
+									<Field id={`note-${s.id}`} label="Note (optional)" name="note" maxlength={200} />
+									<div>
+										<Button type="submit" icon="check" disabled={busy === s.id}>Sign off</Button>
+									</div>
+								</form>
+							{/if}
+						{/if}
+					{/snippet}
+				</PathSteps>
+			</div>
+		</Card>
+
+		<Card title="Next Sundays" pad="flush">
+			{#if data.upcoming.length === 0}
+				<EmptyState title="Nothing on the rota yet" icon="calendar" />
+			{:else}
+				<ul class="ui-list">
+					{#each data.upcoming as u (u.id)}
+						<ListRow
+							title={longDate(u.date)}
+							meta="{u.away
+								? 'Away'
+								: u.jobs.length
+									? u.jobs
+									: u.standby
+										? 'Standby'
+										: u.learning
+											? 'Learning'
+											: ''}{u.note ? `, ${u.note}` : ''}"
+						/>
+					{/each}
+				</ul>
+			{/if}
+		</Card>
+
+		<Card title="Recent swaps and can't-make-its" pad="flush">
+			{#if data.swaps.length === 0}
+				<EmptyState title="None recently" icon="check" />
+			{:else}
+				<ul class="ui-list">
+					{#each data.swaps as s, i (i)}
+						<ListRow title={s.date ?? ''} meta="{s.freed ?? ''}{s.note ? `, ${s.note}` : ''}" />
+					{/each}
+				</ul>
+			{/if}
+		</Card>
 	</div>
-
-	<Card class="s-6 m-12" title="Next Sundays">
-		{#if data.upcoming.length === 0}
-			<EmptyState title="Nothing on the rota yet" icon="calendar" />
-		{:else}
-			<ul class="list">
-				{#each data.upcoming as u (u.id)}
-					<li>
-						<strong>{longDate(u.date)}</strong>
-						<span>
-							{#if u.away}Away{:else if u.jobs.length}{u.jobs}{:else if u.standby}Standby{:else if u.learning}Learning{/if}
-							{#if u.note}<span class="adm-muted">, {u.note}</span>{/if}
-						</span>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</Card>
-
-	<Card class="s-6 m-12" title="Recent swaps and can't-make-its">
-		{#if data.swaps.length === 0}
-			<EmptyState title="None recently" icon="check" />
-		{:else}
-			<ul class="list">
-				{#each data.swaps as s, i (i)}
-					<li>
-						<strong>{s.date ?? ''}</strong>
-						<span>
-							{s.freed ?? ''}{#if s.note}<span class="adm-muted">, {s.note}</span>{/if}
-						</span>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</Card>
 </div>
 
 <style>
-	.tile {
-		display: grid;
-	}
-	.side {
+	.prof {
 		display: grid;
 		gap: var(--gutter);
-		align-content: start;
+		align-items: start;
 	}
-	.jobs {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
-		margin-bottom: var(--s-3);
-	}
-	.chip {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: 48px;
-		padding: 0 var(--s-4);
-		border-radius: var(--r-pill);
-		border: 1px solid var(--ln);
-		background: var(--card);
-		color: var(--ink);
-		font: inherit;
-		cursor: pointer;
-		transition: border-color var(--dur-1) var(--ease-out);
-	}
-	.chip:hover,
-	.chip.on {
-		border-color: var(--job);
-	}
-	.chip.on {
-		box-shadow: inset 0 0 0 1px var(--job);
-		font-weight: 700;
-	}
-	.dot {
-		width: 12px;
-		height: 12px;
-		border-radius: 50%;
-		background: var(--job);
-	}
-	.count {
-		color: var(--ink2);
-		font-weight: 400;
-	}
-	.lvl {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
-		align-items: center;
-		margin: 0 0 var(--s-3);
-	}
-	.sign {
-		display: grid;
-		gap: var(--s-1);
-		max-width: 420px;
-	}
-	.sign :global(button) {
-		margin-top: var(--s-2);
-		justify-self: start;
-	}
-	.lab {
-		font-weight: 600;
+	@media (min-width: 1024px) {
+		.prof {
+			grid-template-columns: 340px minmax(0, 1fr);
+		}
 	}
 	.facts {
 		display: grid;
@@ -274,25 +227,14 @@
 		margin: 0;
 		overflow-wrap: anywhere;
 	}
-	.facts dd a {
-		display: inline-flex;
+	.lvl {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-3);
 		align-items: center;
-		min-height: var(--tap);
-	}
-	.list {
-		list-style: none;
 		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: var(--s-3);
 	}
-	.list li {
-		display: grid;
-		gap: 2px;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.chip {
-			transition: none;
-		}
+	.sign {
+		max-width: 420px;
 	}
 </style>
