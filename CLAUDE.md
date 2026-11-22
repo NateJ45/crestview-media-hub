@@ -111,6 +111,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 - `/go/<confirm|cant|checklist|sunday>/<token>` (`src/routes/(public)/go`, `go-links.ts`, `go-pages.ts`): signed with the Worker secret `LINK_SECRET`, expiring, one action, no sign-in, never a session. Unset secret = plain 404 "not switched on" from `hooks.server.ts`. README "One-tap email links" has the token format.
 - `confirm` records only for a GET that does not look automatic (`isAutomatic`); `cant` never acts on GET. Keep both rules when touching these pages. Nobody is emailed these links yet; `POST /api/links` (signed like `/api/hook`) is the builder the Apps Script will use.
+- `/admin/emails` previews the future slim emails (`email-previews.ts` builders, `email-preview-data.ts` loader) and sends nothing. It fills real `/go` links only for the viewer's own row (`locals.rota`); anyone else's buttons are `#`.
 
 ## Not built yet
 
