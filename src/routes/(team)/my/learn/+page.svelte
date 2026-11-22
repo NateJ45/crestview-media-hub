@@ -4,6 +4,7 @@
 	import { enhance } from '$app/forms';
 	import { BlockBody } from '#lib/editor/index.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
+	import Seo from '#lib/components/Seo.svelte';
 	import { Badge, Button, PageHeader, ProgressBar } from '#lib/components/ui/index.js';
 	import { STEP_INFO } from '#lib/training-paths.js';
 	import type { PageProps } from './$types';
@@ -21,6 +22,8 @@
 	type Tone = 'sound' | 'pp' | 'stream' | 'cam';
 	const levelTone = (l: string) => (l === 'Trained' ? 'ok' : l === 'Training' ? 'info' : 'neutral');
 </script>
+
+<Seo title="Learning" noindex />
 
 <div class="page-wrap">
 	<PageHeader

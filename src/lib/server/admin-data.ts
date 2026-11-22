@@ -22,7 +22,7 @@ import {
 	servicesInRange
 } from './db.js';
 import { fillCandidates, type FillSlot } from './admin-fill.js';
-import { progressFor } from './training-paths.js';
+import { progressFor, trainingProfiles } from './training-paths.js';
 import {
 	declinesFor,
 	expireRequests,
@@ -329,11 +329,16 @@ export async function rosterData(db: D1Database) {
 }
 
 export async function trainingData(db: D1Database) {
-	const [training, meta] = await Promise.all([listTraining(db), getMeta(db)]);
+	const [training, meta, people] = await Promise.all([
+		listTraining(db),
+		getMeta(db),
+		listPeople(db)
+	]);
 	const choices = meta?.choices?.training?.length
 		? meta.choices.training
 		: ['Trained', 'Training', 'Not trained'];
-	return { training, choices };
+	/** Training tab name -> rota name, so each name links to the person's profile. */
+	return { training, choices, profiles: trainingProfiles(training, people) };
 }
 
 export async function checklistsData(db: D1Database) {
