@@ -14,8 +14,29 @@ import {
 	progressFor,
 	signOff,
 	tickSelf,
+	trainingProfiles,
 	undoSignOff
 } from './training-paths';
+
+describe('trainingProfiles', () => {
+	const row = (name: string): Training => ({
+		name,
+		camera: '',
+		sound: '',
+		pro: '',
+		stream: '',
+		note: ''
+	});
+	it('links Training rows to rota names by full name first, then rota name', () => {
+		const training = [row('Sam Placeholder'), row('Pat'), row('Someone Unknown')];
+		const people = [
+			{ rota: 'Sam', full: 'Sam Placeholder' },
+			{ rota: 'Pat', full: 'Pat Example' },
+			{ rota: 'Jordan', full: 'Jordan Example' }
+		];
+		expect(trainingProfiles(training, people)).toEqual({ 'Sam Placeholder': 'Sam', Pat: 'Pat' });
+	});
+});
 
 let db: ReturnType<typeof memoryD1>;
 beforeEach(() => {

@@ -107,7 +107,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 ## Finding cover (built 2026-11-22)
 
 - "I can't make it" lists who could cover first; coordinators "Ask <name>" on `/admin`; the person answers on `/my` (`src/lib/server/requests.ts`, `declines` and `slot_requests`, README "Finding cover"). In-app only: no email or text (SWITCH.md says how the Wednesday email would carry it later).
-- A yes fills the slot ONLY through `setSlot` with `expected ''` and `by` = the coordinator who asked; keep the claim (`answering`), the one-open-ask unique index and the 48-hour expiry, and their tests. Never test with a real "I can't make it" (it emails the coordinators).
+- A yes fills the slot ONLY through `setSlot` with `expected ''` and `by` = the coordinator who asked; keep the claim (`answering`), the one-open-ask unique index and the 48-hour expiry, and their tests. A Sheet-accepted yes also stores "I'll be there" for that slot (`storeConfirmation`). The cover list is one component, `CoverPicker` (`/my` and `/go/cant`). Never test with a real "I can't make it" (it emails the coordinators).
 
 ## "I'll be there" (built 2026-11-21)
 

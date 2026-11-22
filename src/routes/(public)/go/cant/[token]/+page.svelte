@@ -1,6 +1,7 @@
 <script lang="ts">
 	// "I can't make it" from an email link: the Sunday, an optional note, and one button that
 	// does it. Nothing happens until that button is pressed.
+	import CoverPicker from '#lib/components/CoverPicker.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import GoNotice from '#lib/components/go/GoNotice.svelte';
 	import GoPage from '#lib/components/go/GoPage.svelte';
@@ -13,6 +14,8 @@
 	const problem = $derived(form && 'message' in form ? String(form.message) : null);
 	const current = $derived(form && 'current' in form ? (form.current as string | null) : null);
 	const typed = $derived(form && 'note' in form ? String(form.note ?? '') : '');
+	const suggested = $derived(!!form && 'suggested' in form && !!form.suggested);
+	let agreed = $state<Record<string, string>>({});
 </script>
 
 <svelte:head><title>Can't make it · Crestview Media Team</title></svelte:head>
@@ -26,8 +29,9 @@
 				<h1>Thanks for telling us</h1>
 				<p class="sub">
 					{coords || 'The coordinators'}
-					{coords.includes(' and ') ? 'have' : 'has'} it, with a list of who could cover. Your job that
-					day now shows as needed.
+					{coords.includes(' and ') ? 'have' : 'has'} it, with who could cover{suggested
+						? ' and who said yes'
+						: ''}. Your job that day now shows as needed.
 				</p>
 			</div>
 		</Card>
@@ -82,6 +86,7 @@
 				{/if}
 
 				<form method="POST" class="form">
+					<CoverPicker id="go-cant" jobs={c.jobs} cover={data.cover} bind:agreed />
 					<Field
 						label="Anything we should know? (optional)"
 						id="go-cant-note"

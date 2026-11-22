@@ -20,6 +20,7 @@ import { isStepKind, selfTicked } from '#lib/training-paths.js';
 import { addDays, audit, getService, listPeople, listTraining, servicesInRange } from './db.js';
 import { progressFor } from './training-paths.js';
 import { recordDeclines } from './declines.js';
+import { storeConfirmation } from './confirmations.js';
 import { callAction } from './sheet.js';
 import { refusalWords, type Deps } from './team-actions.js';
 
@@ -456,6 +457,9 @@ export async function answerRequest(
 	const day = longDate(s.date);
 	if (res.ok) {
 		await close(d.db, id, 'yes', `${rota} said yes`, now);
+		// Saying yes to cover is also "I'll be there" for it. They held no other job that day
+		// (checked above), so their slots are just this one.
+		await storeConfirmation(d.db, rota, r.serviceId, r.slot);
 		try {
 			await d.refresh?.();
 		} catch (e) {
