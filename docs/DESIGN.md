@@ -539,8 +539,8 @@ a badge; "Being checked" stays until `orderChecked` is set.
   that Sunday has come in, its headings replace the template for that service (one section,
   "This Sunday"), each tile adding what is sung or read, who leads and where (from the blocking
   chart). The cues are the template's, matched per item (`cuesFor` in `#lib/worship.ts`); an
-  item with no match shows "Nothing new". The badge reads "From this week's order of worship,
-  received Wednesday 1:13pm"; a service whose order has not come stays the usual order and says
+  item with no match shows "Nothing new". Two short badges read "From this week's order of
+  worship" and "Received Wednesday 1:13pm" (one long badge ran past its edge at 320px); a service whose order has not come stays the usual order and says
   so. The blocking chart shows under the tiles as a table (columns with nothing in them hidden),
   each row a small card below 640px. Never invent an item.
 - **Worship documents card** (`WorshipDocs.svelte`, on `/my/this-sunday` beside "The day"):
