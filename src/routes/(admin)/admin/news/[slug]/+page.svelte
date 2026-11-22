@@ -249,7 +249,7 @@
 	{/if}
 
 	{#if data.live && data.doc.published}
-		<Card pad="lg" title="As the team sees it now" figure={fmtDay(data.doc.published.at)}>
+		<Card pad="lg" title="As the team sees it now" figure={fmtStamp(data.doc.published.at)}>
 			<div class="live"><BlockBody doc={data.live} interactive={false} /></div>
 		</Card>
 	{/if}

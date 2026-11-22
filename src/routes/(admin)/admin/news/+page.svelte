@@ -67,7 +67,7 @@
 						<a href="/admin/news/{n.slug}" class="row">
 							<span class="when">
 								{#if n.publishedAt}
-									<time datetime={n.publishedAt}>{fmtDay(n.publishedAt)}</time>
+									<time datetime={n.publishedAt}>{fmtStamp(n.publishedAt)}</time>
 								{:else}
 									Not sent out
 								{/if}
@@ -149,7 +149,7 @@
 	}
 	.row {
 		display: grid;
-		grid-template-columns: 8.5rem 1fr auto;
+		grid-template-columns: 10rem 1fr auto;
 		gap: var(--s-4);
 		align-items: center;
 		min-height: 64px;
