@@ -4,7 +4,20 @@
 // The job photos show the worship each job serves, not the booth, so captions
 // must never say "our team at work". Slots with no photo yet keep placeholders.
 
-export type Photo = { stem: string; alt: string; width: number; height: number };
+/**
+ * A picture a slot can show. The hub's own photos have only stem, alt and size (served from
+ * static/photos). A media library picture (resolvePhoto with the library map) also carries its
+ * own src, srcset from /media/<id>/<width>.jpg and the focal point as `position`.
+ */
+export type Photo = {
+	stem: string;
+	alt: string;
+	width: number;
+	height: number;
+	src?: string;
+	srcset?: string;
+	position?: string;
+};
 
 const photo = (stem: string, alt: string, wide = false): Photo => ({
 	stem,
@@ -29,8 +42,10 @@ export const photos = {
 	)
 } satisfies Record<string, Photo>;
 
-export const photoSrc = (p: Photo, size: 1200 | 2400 = 1200) => `/photos/${p.stem}-${size}.jpg`;
-export const photoSrcset = (p: Photo) => `${photoSrc(p, 1200)} 1200w, ${photoSrc(p, 2400)} 2400w`;
+export const photoSrc = (p: Photo, size: 1200 | 2400 = 1200) =>
+	p.src ?? `/photos/${p.stem}-${size}.jpg`;
+export const photoSrcset = (p: Photo) =>
+	p.srcset ?? `${photoSrc(p, 1200)} 1200w, ${photoSrc(p, 2400)} 2400w`;
 
 /**
  * The media library (/admin/media) holds these same pictures under their stem as id, imported

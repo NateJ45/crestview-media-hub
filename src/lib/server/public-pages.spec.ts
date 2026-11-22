@@ -7,7 +7,16 @@ import type { AnyRole } from '#lib/capabilities.js';
 import { defaultPage, PAGE_SLUGS } from '#lib/content/pages/index.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { createDocument, getBySlug, publish, saveDraft } from './documents';
-import { IMPORT_BY, PAGE_KIND, listPages, loadPage, seedPages } from './public-pages';
+import {
+	IMPORT_BY,
+	PAGE_KIND,
+	listPages,
+	loadPage,
+	loadWorkingPage,
+	seedPages
+} from './public-pages';
+import { resolvePhoto } from '#lib/blocks/photos.js';
+import { photoSrc, photoSrcset } from '#lib/content/photos.js';
 
 const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 (globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
@@ -42,6 +51,61 @@ async function addPicture(id: string, ready: boolean) {
 		.bind(id, `${id}.jpg`, ready ? 1 : 0, ready ? 'Jess' : '', ready ? now : null, now, now)
 		.run();
 }
+
+describe('library pictures on a page', () => {
+	const withPhoto = (ref: string) => {
+		const meta = defaultPage('home');
+		const hero = meta.blocks.find((b) => b.type === 'hero')!;
+		(hero as { photo: string | null }).photo = ref;
+		return meta;
+	};
+
+	it('leaves the built-in photos alone: no library lookup, same static picture', async () => {
+		await store('home', defaultPage('home'));
+		const p = await loadPage(db, 'home');
+		expect(p.libraryPhotos).toEqual({});
+		const hero = p.meta.blocks.find((b) => b.type === 'hero') as { photo: string };
+		const photo = resolvePhoto(hero.photo, p.libraryPhotos)!;
+		expect(photoSrc(photo)).toMatch(/^\/photos\/.+-1200\.jpg$/);
+		expect(photoSrcset(photo)).toMatch(/1200w, \/photos\/.+-2400\.jpg 2400w$/);
+	});
+
+	it('resolves a ready library picture to its /media files', async () => {
+		await addPicture('choir-wide', true);
+		await store('home', withPhoto('media:choir-wide'));
+		const p = await loadPage(db, 'home');
+		const photo = resolvePhoto('media:choir-wide', p.libraryPhotos)!;
+		expect(photo).toMatchObject({ alt: 'A sanctuary', width: 1200, height: 800 });
+		expect(photoSrc(photo)).toBe('/media/choir-wide/1200.jpg');
+		expect(photoSrcset(photo)).toBe(
+			'/media/choir-wide/1200.jpg 1200w, /media/choir-wide/2400.jpg 2400w'
+		);
+		expect(photo.position).toBe('50% 50%');
+	});
+
+	it('draws the panel for an unreleased or missing picture', async () => {
+		await addPicture('not-yet', false);
+		const meta = withPhoto('media:not-yet');
+		const steps = meta.blocks.find((b) => b.type === 'jobCards') as {
+			jobs: { photo: string | null }[];
+		};
+		steps.jobs[0].photo = 'media:gone-away';
+		await store('home', meta);
+		const p = await loadPage(db, 'home');
+		expect(p.libraryPhotos).toEqual({});
+		expect(resolvePhoto('media:not-yet', p.libraryPhotos)).toBeUndefined();
+		expect(resolvePhoto('media:gone-away', p.libraryPhotos)).toBeUndefined();
+	});
+
+	it('does the same for the preview of the working copy', async () => {
+		await addPicture('choir-wide', true);
+		const doc = await store('home', defaultPage('home'));
+		await saveDraft(db, doc.id, { title: 'home', meta: withPhoto('media:choir-wide') }, 'Pat');
+		const p = await loadWorkingPage(db, 'home');
+		expect(Object.keys(p.libraryPhotos)).toEqual(['choir-wide']);
+		expect((await loadPage(db, 'home')).libraryPhotos).toEqual({});
+	});
+});
 
 describe('loadPage', () => {
 	it('uses the code default when there is no page document', async () => {

@@ -18,7 +18,9 @@ import { join } from 'node:path';
 const args = process.argv.slice(2);
 const urlAt = args.indexOf('--url');
 const url = urlAt >= 0 ? args[urlAt + 1] : null;
-const email = (args.find((a, i) => !a.startsWith('--') && i !== urlAt + 1) ?? 'sam@example.com')
+const email = (
+	args.find((a, i) => !a.startsWith('--') && (urlAt < 0 || i !== urlAt + 1)) ?? 'sam@example.com'
+)
 	.trim()
 	.toLowerCase();
 

@@ -2,6 +2,7 @@
 	// The jobs page: a tab per job, its photo and panel, then a few guides for the open job.
 	// A link like /jobs#tab-stream (from a home card) opens that job.
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import { fillTokens } from '#lib/blocks/tokens.js';
 	import type { JobCardsBlock } from '#lib/blocks/types.js';
@@ -77,7 +78,7 @@
 				<PhotoPlaceholder
 					icon={jobIcon[j.key]}
 					tone={j.key}
-					photo={resolvePhoto(j.photo)}
+					photo={resolvePhoto(j.photo, page.data.libraryPhotos)}
 					sizes="(min-width: 1024px) 55vw, 100vw"
 					loading="eager"
 				/>
