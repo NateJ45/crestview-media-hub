@@ -429,6 +429,18 @@ Watch shows one row per service (`components/public/OnAir.svelte`); My Sundays s
 under "Today" for the services you serve. Both tick every 30 seconds. The coordinator
 header's connection badge says "Up to date", not "Live", so the word keeps one meaning.
 
+## Tour of the desk (Learn)
+
+`components/public/DeskTour.svelte` with the words in `src/lib/content/desk-tour.ts`. Three
+drawings made in SVG from the app's tokens (ProPresenter, the sound board, the video switcher),
+never product screenshots or logos. Each has numbered 44px spots over the drawing and the same
+spots as a numbered list beside it (below it on phones), so it reads without tapping; tapping a
+spot or a row highlights both. Exactly one spot per desk is "the one button that matters": a
+warm ring, a slow pulse (none with reduced motion) and its own box above the list. The switcher
+drawing reuses `--live` red and `--next` green, the same language as the status lamps.
+Spots sit at least 44px apart at 390px wide. Public page: generic facts only. The "Being
+checked" badge stays until `deskTourChecked` is set after Nathan checks the real booth.
+
 ## Page templates
 
 **Report** (`/admin/report`, patterns from Monarch's summary band, Mercury Insights, Stripe
