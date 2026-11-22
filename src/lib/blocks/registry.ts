@@ -16,6 +16,8 @@ export type Field = {
 	optional?: boolean;
 	/** items: the fields of each item. */
 	of?: Field[];
+	/** text: the words are a link address (checked like a link). */
+	address?: true;
 	help?: string;
 };
 
@@ -127,7 +129,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			items('rows', 'Links', [
 				t('title', 'Title'),
 				t('meta', 'Under the title'),
-				t('href', 'Goes to')
+				{ ...t('href', 'Goes to'), address: true }
 			]),
 			span
 		]

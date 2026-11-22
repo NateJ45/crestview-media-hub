@@ -40,6 +40,8 @@ export const CAPABILITIES = {
 	'checklists.edit': ['coordinator', 'admin', 'editor'],
 	'pages.edit': ['coordinator', 'admin', 'editor'],
 	'pages.publish': ['coordinator', 'admin', 'editor'],
+	/** Publish the home page (the front door): admins only. */
+	'pages.publish.home': ['admin'],
 	'media.upload': ['coordinator', 'admin', 'editor'],
 	/** Write and publish the learning paths (one per job). Signing off a Sunday step is rota.edit. */
 	'training.edit': ['coordinator', 'admin', 'editor'],

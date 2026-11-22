@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { resolvePhoto } from '#lib/blocks/photos.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
 import type { PageMeta } from '#lib/blocks/types.js';
+import { DOC_LIMITS } from '#lib/server/documents.js';
 import { news, verse } from '../hub';
 import { coordinatorList, involvedSteps, joinFacts } from '../involved';
 import { jobDetails, jobTime } from '../jobs';
@@ -89,5 +90,11 @@ describe('public page defaults', () => {
 
 	it('has no em-dashes in the copy', () => {
 		for (const slug of PAGE_SLUGS) expect(words(defaultPage(slug))).not.toContain('—');
+	});
+
+	// Pages are stored whole in documents.meta (capped at DOC_LIMITS.meta, 20,000 characters).
+	// Largest today: home, about 5,300. Keep every default under half the cap so editors have room.
+	it.each(PAGE_SLUGS)('%s fits in a document meta with room to spare', (slug) => {
+		expect(JSON.stringify(defaultPage(slug)).length).toBeLessThan(DOC_LIMITS.meta / 2);
 	});
 });

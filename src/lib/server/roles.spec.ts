@@ -31,6 +31,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'checklists.edit': ['coordinator', 'admin', 'editor'],
 	'pages.edit': ['coordinator', 'admin', 'editor'],
 	'pages.publish': ['coordinator', 'admin', 'editor'],
+	'pages.publish.home': ['admin'],
 	'media.upload': ['coordinator', 'admin', 'editor'],
 	'training.edit': ['coordinator', 'admin', 'editor'],
 	'worship.read': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
@@ -118,12 +119,13 @@ describe('guardCan and requireCan', () => {
 
 describe('the coordinator area sub-navigation', () => {
 	const hrefs = (roles: AnyRole[]) => adminPagesFor(roles).map((p) => p.href);
-	it('shows an editor only learning paths, checklists, guides and pictures', () => {
+	it('shows an editor only learning paths, checklists, guides, pictures and public pages', () => {
 		expect(hrefs(['volunteer', 'editor'])).toEqual([
 			'/admin/paths',
 			'/admin/checklists',
 			'/admin/wiki',
-			'/admin/media'
+			'/admin/media',
+			'/admin/pages'
 		]);
 	});
 	it('shows church staff only the church overview, the worship documents and the report', () => {
