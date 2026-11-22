@@ -1,0 +1,32 @@
+<script lang="ts">
+	// A short message after an action: what happened, in words. `bad` for a problem (read out
+	// at once); otherwise a calm confirmation. Colour sits beside words, never alone.
+	import type { Snippet } from 'svelte';
+
+	let { bad = false, children }: { bad?: boolean; children: Snippet } = $props();
+</script>
+
+<p class="notice" class:bad role={bad ? 'alert' : 'status'}>{@render children()}</p>
+
+<style>
+	.notice {
+		margin: 0;
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-md);
+		border-left: 4px solid var(--ok);
+		background: var(--okbg);
+		color: var(--ink);
+		font-size: var(--t-base);
+		font-weight: 600;
+		animation: notice-in var(--dur-2, 180ms) var(--ease-out, ease-out);
+	}
+	.bad {
+		border-color: var(--bad);
+		background: var(--badbg);
+	}
+	@keyframes notice-in {
+		from {
+			opacity: 0;
+		}
+	}
+</style>

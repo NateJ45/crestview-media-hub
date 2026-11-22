@@ -1,0 +1,137 @@
+<script lang="ts" generics="T">
+	// The list template for guides, checklists, team news, public pages and emails: a page
+	// header (title, ONE status line, ONE primary "New ..." action, the view tabs under it), a
+	// Toolbar (search, and a Segmented control where the data has views such as Published and
+	// Archived) and a DataTable. The caller passes the rows of the picked view; this filters
+	// them by the search words. Row actions are worded: a row link and/or a "More" Menu in an
+	// `actions` column. DESIGN.md "Content lists and editors".
+	import type { Snippet } from 'svelte';
+	import {
+		DataTable,
+		Button,
+		Field,
+		Segmented,
+		Toolbar,
+		type Column,
+		type SortState
+	} from '#lib/components/ui/index.js';
+	import ContentHeader from './ContentHeader.svelte';
+
+	let {
+		title,
+		lede,
+		status,
+		primary,
+		searchLabel = 'Search',
+		searchText,
+		views,
+		view = $bindable(''),
+		viewLegend = 'Show',
+		onview,
+		start,
+		onsearch,
+		query = $bindable(''),
+		grid,
+		columns = [],
+		rows = [],
+		rowKey = () => 0,
+		caption = '',
+		href,
+		cell,
+		actions,
+		empty,
+		before,
+		after,
+		sort = $bindable(null)
+	}: {
+		/** Overrides the title from the admin nav. */
+		title?: string;
+		lede?: string;
+		/** The one status line ("12 guides, 2 archived"). */
+		status?: string;
+		/** The page's one primary action (a Button). */
+		primary?: Snippet;
+		searchLabel?: string;
+		/** What the search looks at in a row; leave out for no search box. */
+		searchText?: (row: T) => string;
+		views?: { value: string; label: string }[];
+		view?: string;
+		viewLegend?: string;
+		/** Extra controls at the left of the toolbar (a person picker). */
+		start?: Snippet;
+		/** Called when another view is picked (to load it from the server). */
+		onview?: (value: string) => void;
+		/** With this, search is a form that asks the server on Search (not a live filter). */
+		onsearch?: () => void;
+		query?: string;
+		/** Replaces the table (a grid of pictures). */
+		grid?: Snippet;
+		columns?: Column<T>[];
+		rows?: readonly T[];
+		rowKey?: (row: T) => string | number;
+		caption?: string;
+		href?: (row: T) => string | null | undefined;
+		cell?: Snippet<[T, Column<T>]>;
+		actions?: Snippet<[T]>;
+		empty?: Snippet;
+		/** Messages and one-off cards above the toolbar. */
+		before?: Snippet;
+		/** Anything below the table. */
+		after?: Snippet;
+		sort?: SortState;
+	} = $props();
+
+	const shown = $derived.by(() => {
+		const q = query.trim().toLowerCase();
+		if (!q || !searchText || onsearch) return rows;
+		return rows.filter((r) => searchText(r).toLowerCase().includes(q));
+	});
+	const uid = $props.id();
+</script>
+
+<ContentHeader {title} {lede} {status} {primary} />
+
+{#if before}{@render before()}{/if}
+
+{#if searchText || views || onsearch || start}
+	<Toolbar label="Filter the list" {start}>
+		{#snippet search()}
+			{#if onsearch}
+				<form
+					role="search"
+					style="display: flex; gap: var(--s-3); align-items: flex-end"
+					onsubmit={(e) => {
+						e.preventDefault();
+						onsearch();
+					}}
+				>
+					<div style="flex: 1 1 auto; min-width: 0">
+						<Field label={searchLabel} id="cl-search-{uid}" type="search" bind:value={query} />
+					</div>
+					<Button type="submit" variant="secondary">Search</Button>
+				</form>
+			{:else if searchText}
+				<Field label={searchLabel} id="cl-search-{uid}" type="search" bind:value={query} />
+			{/if}
+		{/snippet}
+		{#snippet end()}
+			{#if views}
+				<Segmented
+					options={views}
+					bind:value={view}
+					name="cl-view-{uid}"
+					legend={viewLegend}
+					onchange={onview}
+				/>
+			{/if}
+		{/snippet}
+	</Toolbar>
+{/if}
+
+{#if grid}
+	{@render grid()}
+{:else}
+	<DataTable {columns} rows={shown} {rowKey} {caption} {href} {cell} {actions} {empty} bind:sort />
+{/if}
+
+{#if after}{@render after()}{/if}

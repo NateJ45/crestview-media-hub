@@ -1,17 +1,21 @@
 <script lang="ts">
-	// Team news for coordinators and editors: start one with a title, then every item as a
-	// wide row (title, who it is for, pinned, state, last edited), newest change first.
-	// Archived items sit in their own list and can be opened and brought back.
+	// Team news as a list template: search, Published or Archived, one row per item (state,
+	// who it is for, last edited) opening its editor. "Write news" asks for a title in a sheet,
+	// starts a draft and opens the editor.
 	import { enhance } from '$app/forms';
-	import { Badge, Button, Card, EmptyState, Field } from '#lib/components/ui/index.js';
-	import AdminHeader from '../AdminHeader.svelte';
-	import { fmtAgo, fmtDay, fmtStamp } from '../format.js';
+	import { Button, EmptyState, Field, Sheet } from '#lib/components/ui/index.js';
+	import type { Column } from '#lib/components/ui/index.js';
+	import ContentList from '#lib/components/content/ContentList.svelte';
+	import { fmtAgo, fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	let title = $state('');
 	let starting = $state(false);
-	let showArchived = $state(false);
+	let startOpen = $state(false);
+	$effect(() => {
+		if (form?.message) startOpen = true;
+	});
 
 	const stateWords = {
 		live: { label: 'Live', tone: 'ok' },
@@ -19,182 +23,89 @@
 		draft: { label: 'Draft, not live yet', tone: 'neutral' },
 		archived: { label: 'Archived', tone: 'neutral' }
 	} as const;
+
+	type Row = (typeof data.items)[number];
+	let view = $state('published');
+	const rows = $derived(view === 'archived' ? data.archived : data.items);
+	const columns: Column<Row>[] = [
+		{ key: 'title', label: 'News item' },
+		{
+			key: 'state',
+			label: 'State',
+			type: 'chip',
+			value: (n) => stateWords[n.state].label,
+			tone: (n) => stateWords[n.state].tone
+		},
+		{
+			key: 'audience',
+			label: 'Who it is for',
+			value: (n) =>
+				n.pinned && n.pinUntil ? `${n.audience}. Pinned to ${fmtDay(n.pinUntil)}` : n.audience
+		},
+		{ key: 'edited', label: 'Last edited', value: (n) => `${n.editedBy}, ${fmtAgo(n.editedAt)}` }
+	];
+	const status = $derived(
+		`${data.items.length} published or drafted${data.archived.length ? `, ${data.archived.length} archived` : ''}. Published news shows on My Sundays and Team news.`
+	);
 </script>
 
-<AdminHeader>
-	{#snippet meta()}
-		<span class="adm-meta">
-			Published news shows on My Sundays and Team news. Pinned items also go in the Wednesday email
-			once the short emails are switched on.
-		</span>
+<ContentList
+	{status}
+	{rows}
+	{columns}
+	rowKey={(n) => n.slug}
+	caption={view === 'archived' ? 'Archived team news' : 'Team news'}
+	href={(n) => `/admin/news/${n.slug}`}
+	searchLabel="Search team news"
+	searchText={(n) => `${n.title} ${n.audience}`}
+	views={[
+		{ value: 'published', label: 'Published and drafts' },
+		{ value: 'archived', label: 'Archived' }
+	]}
+	bind:view
+	viewLegend="Which news"
+>
+	{#snippet primary()}
+		<Button type="button" icon="plus" onclick={() => (startOpen = true)}>Write news</Button>
 	{/snippet}
-</AdminHeader>
-
-<div class="adm-gap">
-	<Card pad="lg" title="Write a new one">
-		<form
-			method="POST"
-			action="?/start"
-			class="start"
-			use:enhance={() => {
-				starting = true;
-				return async ({ update }) => {
-					await update({ reset: false });
-					starting = false;
-				};
-			}}
+	{#snippet empty()}
+		<EmptyState
+			title={view === 'archived' ? 'Nothing is archived' : 'No team news yet'}
+			icon="mail"
 		>
-			<Field
-				label="What is it about?"
-				id="news-title"
-				name="title"
-				bind:value={title}
-				hint="A short title, like: New microphones in the Middle Sanctuary"
-				error={form?.message ?? null}
-			/>
-			<Button type="submit" disabled={starting}>
-				{starting ? 'Starting...' : 'Start writing'}
-			</Button>
-		</form>
-	</Card>
+			{view === 'archived'
+				? 'Archived news waits here until you bring it back.'
+				: 'Write the first one. It stays a draft until you publish it.'}
+		</EmptyState>
+	{/snippet}
+</ContentList>
 
-	<Card pad="flush" title="All team news" figure={data.items.length}>
-		{#if data.items.length}
-			<ul class="rows">
-				{#each data.items as n (n.slug)}
-					{@const st = stateWords[n.state]}
-					<li>
-						<a href="/admin/news/{n.slug}" class="row">
-							<span class="when">
-								{#if n.publishedAt}
-									<time datetime={n.publishedAt}>{fmtStamp(n.publishedAt)}</time>
-								{:else}
-									Not sent out
-								{/if}
-							</span>
-							<span class="main">
-								<strong class="t">{n.title}</strong>
-								<span class="tags">
-									<Badge tone={st.tone}>{st.label}</Badge>
-									{#if n.pinned && n.pinUntil}<Badge tone="info">
-											Pinned to {fmtDay(n.pinUntil)}
-										</Badge>{/if}
-									<span class="adm-meta">{n.audience}.</span>
-									<span class="adm-meta">
-										Last edited by {n.editedBy},
-										<time datetime={n.editedAt} title={fmtStamp(n.editedAt)}>
-											{fmtAgo(n.editedAt)}
-										</time>.
-									</span>
-								</span>
-							</span>
-							<span class="go" aria-hidden="true">Edit</span>
-						</a>
-					</li>
-				{/each}
-			</ul>
-		{:else}
-			<EmptyState title="No team news yet" icon="mail">
-				<p>Write the first one above. It stays a draft until you publish it.</p>
-			</EmptyState>
-		{/if}
-	</Card>
-
-	{#if data.archived.length}
-		<Card pad="flush" title="Archived" figure={data.archived.length}>
-			{#snippet action()}
-				<Button
-					type="button"
-					variant="quiet"
-					onclick={() => (showArchived = !showArchived)}
-					aria-expanded={showArchived}
-				>
-					{showArchived ? 'Hide' : 'Show'}
-				</Button>
-			{/snippet}
-			{#if showArchived}
-				<ul class="rows">
-					{#each data.archived as n (n.slug)}
-						<li>
-							<a href="/admin/news/{n.slug}" class="row">
-								<span class="when">Archived</span>
-								<span class="main"><strong class="t">{n.title}</strong></span>
-								<span class="go" aria-hidden="true">Open</span>
-							</a>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</Card>
-	{/if}
-</div>
-
-<style>
-	.start {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: var(--s-4);
-	}
-	.start :global(.field) {
-		flex: 1 1 320px;
-	}
-	.rows {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	.rows li + li {
-		border-top: 1px solid var(--ln);
-	}
-	.row {
-		display: grid;
-		grid-template-columns: 10rem 1fr auto;
-		gap: var(--s-4);
-		align-items: center;
-		min-height: 64px;
-		padding: var(--s-4) var(--s-5);
-		color: var(--ink);
-		text-decoration: none;
-		transition: background-color var(--dur-1) ease;
-	}
-	.row:hover {
-		background: var(--sf2);
-	}
-	.row:focus-visible {
-		outline: 3px solid var(--acc);
-		outline-offset: -3px;
-	}
-	.when {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	.main {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-2);
-		min-width: 0;
-	}
-	.t {
-		font-size: 1.125rem;
-		overflow-wrap: anywhere;
-	}
-	.tags {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2) var(--s-3);
-	}
-	.go {
-		color: var(--acc);
-		font-weight: 600;
-	}
-	@media (max-width: 640px) {
-		.row {
-			grid-template-columns: 1fr auto;
-		}
-		.when {
-			grid-column: 1 / -1;
-		}
-	}
-</style>
+<Sheet bind:open={startOpen} title="Write a news item">
+	<form
+		id="news-start"
+		method="POST"
+		action="?/start"
+		use:enhance={() => {
+			starting = true;
+			return async ({ update }) => {
+				await update({ reset: false });
+				starting = false;
+			};
+		}}
+	>
+		<Field
+			label="What is it about?"
+			id="news-title"
+			name="title"
+			bind:value={title}
+			hint="A short title, like: New microphones in the Middle Sanctuary"
+			error={form?.message ?? null}
+		/>
+	</form>
+	{#snippet footer()}
+		<Button type="submit" form="news-start" disabled={starting}>
+			{starting ? 'Starting...' : 'Start writing'}
+		</Button>
+		<Button type="button" variant="secondary" onclick={() => (startOpen = false)}>Cancel</Button>
+	{/snippet}
+</Sheet>

@@ -2,15 +2,19 @@
 	// One short email's words: the subject, an opening and a closing. Between them sit the
 	// fixed live parts (shown locked; they fill themselves in for each person). The preview on
 	// the right redraws a moment after you stop typing, with real rota data for the chosen
-	// person. Save keeps a draft; Publish makes the email use these words. Nothing is sent.
+	// person. Publish makes the email use these words; Save as a draft (in More) keeps a
+	// draft. Nothing is sent.
 	import { untrack } from 'svelte';
 	import { deserialize, enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Badge, Button, Card } from '#lib/components/ui/index.js';
-	import { SaveSheet, autogrow, useUnsavedGuard } from '#lib/editor/index.js';
-	import AdminHeader from '../../AdminHeader.svelte';
-	import { fmtAgo, fmtStamp } from '../../format.js';
+	import { Button, Card, Field, FormLayout } from '#lib/components/ui/index.js';
+	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
+	import EmailPreview from '#lib/components/content/EmailPreview.svelte';
+	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
+	import Notice from '#lib/components/content/Notice.svelte';
+	import { SaveSheet, useUnsavedGuard } from '#lib/editor/index.js';
+	import { fmtAgo } from '../../format.js';
 	import type { PageProps } from './$types';
 
 	type Copy = { subject: string; intro: string; closing: string };
@@ -37,7 +41,6 @@
 	let saveOpen = $state(false);
 	let goLive = $state(false);
 	let submitting = $state(false);
-	let historyOpen = $state(false);
 
 	let preview = $state<Preview>(untrack(() => data.preview.preview));
 	let noEmail = $state<string | null>(untrack(() => data.preview.noEmail));
@@ -51,13 +54,35 @@
 
 	const status = $derived(
 		!data.doc
-			? { label: 'Using the starting words', tone: 'neutral' as const }
+			? 'Using the starting words'
 			: data.doc.status === 'draft'
-				? { label: 'Draft, not used yet', tone: 'neutral' as const }
+				? 'Draft, not used yet'
 				: data.doc.hasChanges
-					? { label: 'Unpublished changes', tone: 'warn' as const }
-					: { label: 'In use', tone: 'ok' as const }
+					? 'Unpublished changes'
+					: 'In use'
 	);
+	const inUse = $derived(data.doc?.status === 'published' && !dirty && !data.doc.hasChanges);
+	const statusLine = $derived(
+		`${status}. ${
+			dirty
+				? 'You have changes that are not saved.'
+				: data.doc
+					? `Last edited by ${data.doc.updatedBy}, ${fmtAgo(data.doc.updatedAt)}.`
+					: ''
+		} Goes out ${data.when}.`
+	);
+	const menu = $derived([
+		...(inUse ? [] : [{ label: 'Save as a draft', onselect: () => openSave(false) }]),
+		...(data.doc?.hasChanges && !dirty
+			? [
+					{
+						label: 'Publish the saved draft',
+						onselect: () => (document.getElementById('pub-form') as HTMLFormElement).requestSubmit()
+					}
+				]
+			: []),
+		...(data.revisions.length ? [{ label: 'History', href: '#history' }] : [])
+	]);
 
 	// Redraw the preview a moment after typing stops.
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -145,395 +170,133 @@
 
 <svelte:window onbeforeunload={guard.onUnload} />
 
-<AdminHeader
+{#snippet primary()}
+	{#if !inUse}
+		<Button type="button" onclick={() => openSave(true)} disabled={submitting}>Publish</Button>
+	{/if}
+{/snippet}
+
+<ContentEditor
 	title="{data.label} email"
-	lede="Change the words around the live parts. The live parts fill themselves in for each person and cannot be taken out."
+	back={{ href: `/admin/emails?email=${data.kind}`, label: 'All emails' }}
+	status={statusLine}
+	{primary}
+	{menu}
 >
-	{#snippet meta()}
-		<Badge tone={status.tone}>{status.label}</Badge>
-		<span class="adm-meta">Goes out {data.when}.</span>
-		{#if data.doc}
-			<span class="adm-meta">
-				Last edited by {data.doc.updatedBy},
-				<time datetime={data.doc.updatedAt} title={fmtStamp(data.doc.updatedAt)}>
-					{fmtAgo(data.doc.updatedAt)}
-				</time>.
-			</span>
-		{/if}
-	{/snippet}
-	{#snippet actions()}
-		<Button href="/admin/emails?email={data.kind}" variant="quiet">All emails</Button>
-	{/snippet}
-</AdminHeader>
+	{#if f?.message && f.field !== 'note'}
+		<Notice bad={!!f.field || f.stale}>{f.message}</Notice>
+	{/if}
 
-<div class="split">
-	<form method="POST" action="?/save" use:enhance={submit} class="ed">
-		<input type="hidden" name="baseUpdatedAt" value={base} />
-		<input type="hidden" name="publish" value={goLive ? '1' : '0'} />
+	<div class="grid-2">
+		<form method="POST" action="?/save" use:enhance={submit}>
+			<input type="hidden" name="baseUpdatedAt" value={base} />
+			<input type="hidden" name="publish" value={goLive ? '1' : '0'} />
 
-		<Card pad="lg" label="The words">
-			<div class="fields">
-				<div class="field">
-					<label for="em-subject">Subject line</label>
-					<input
-						id="em-subject"
-						name="subject"
-						maxlength="120"
-						bind:value={subject}
-						aria-invalid={!!fieldError('subject')}
-						aria-describedby="em-subject-hint"
-					/>
-					<p class="hint" id="em-subject-hint">What people see in their inbox.</p>
-					{#if fieldError('subject')}<p class="err">{fieldError('subject')}</p>{/if}
-				</div>
-
-				<div class="field">
-					<label for="em-intro">Opening</label>
-					<textarea
-						id="em-intro"
-						name="intro"
-						rows="3"
-						bind:value={intro}
-						use:autogrow
-						placeholder="Optional. A line or two before the live parts."
-						aria-invalid={!!fieldError('intro')}></textarea>
-					{#if fieldError('intro')}<p class="err">{fieldError('intro')}</p>{/if}
-				</div>
-
-				<div class="fixed" role="group" aria-labelledby="em-fixed">
-					<p class="fixed-h" id="em-fixed">
-						<Icon name="info" size={18} /> Filled in for each person, always there
+			<FormLayout
+				wide
+				title="The words"
+				lede="The live parts fill themselves in for each person and cannot be taken out."
+			>
+				<Field
+					label="Subject line"
+					id="em-subject"
+					name="subject"
+					maxlength={120}
+					bind:value={subject}
+					hint="What people see in their inbox."
+					error={fieldError('subject')}
+				/>
+				<Field
+					type="textarea"
+					label="Opening"
+					id="em-intro"
+					name="intro"
+					rows={4}
+					bind:value={intro}
+					placeholder="Optional. A line or two before the live parts."
+					error={fieldError('intro')}
+				/>
+				<Card tone="tint" label="Filled in for each person, always there">
+					<p>
+						<strong><Icon name="info" size={18} /> Filled in for each person, always there</strong>
 					</p>
 					<ol>
 						{#each data.fixed as part, i (i)}
 							<li>{part}</li>
 						{/each}
 					</ol>
-				</div>
-
-				<div class="field">
-					<label for="em-closing">Closing</label>
-					<textarea
-						id="em-closing"
-						name="closing"
-						rows="3"
-						bind:value={closing}
-						use:autogrow
-						placeholder="Optional. A thank you, or who to ask."
-						aria-invalid={!!fieldError('closing')}></textarea>
-					{#if fieldError('closing')}<p class="err">{fieldError('closing')}</p>{/if}
-				</div>
-
-				<div class="tokens">
-					<p class="hint">These fill themselves in:</p>
+				</Card>
+				<Field
+					type="textarea"
+					label="Closing"
+					id="em-closing"
+					name="closing"
+					rows={4}
+					bind:value={closing}
+					placeholder="Optional. A thank you, or who to ask."
+					hint="Leave a blank line to start a new paragraph."
+					error={fieldError('closing')}
+				/>
+				<div>
+					<p><strong>These fill themselves in</strong></p>
 					<ul>
 						{#each data.tokens as t (t.token)}
 							<li><code>{t.token}</code> {t.means}</li>
 						{/each}
 					</ul>
-					<p class="hint">Leave a blank line to start a new paragraph.</p>
 				</div>
-			</div>
-		</Card>
+			</FormLayout>
 
-		{#if f?.message && f.field !== 'note'}
-			<p class="flash" class:bad={!!f.field || f.stale} role="status">{f.message}</p>
-		{/if}
-		<div class="bar">
-			{#if data.doc?.status === 'published' && !dirty && !data.doc.hasChanges}
-				<p class="adm-meta">These words are in use. Change something to publish again.</p>
-			{:else}
-				<Button type="button" onclick={() => openSave(true)} disabled={submitting}>Publish</Button>
-				<Button
-					type="button"
-					variant="secondary"
-					onclick={() => openSave(false)}
-					disabled={submitting}
-				>
-					Save as a draft
-				</Button>
-				{#if dirty}<span class="adm-meta">You have changes that are not saved.</span>{/if}
-			{/if}
-		</div>
+			<SaveSheet
+				bind:open={saveOpen}
+				bind:note
+				{submitting}
+				error={f?.field === 'note' ? f.message : null}
+				id="em-note"
+				submitLabel={goLive ? 'Publish' : 'Save the draft'}
+			/>
+		</form>
 
-		<SaveSheet
-			bind:open={saveOpen}
-			bind:note
-			{submitting}
-			error={f?.field === 'note' ? f.message : null}
-			id="em-note"
-			submitLabel={goLive ? 'Publish' : 'Save the draft'}
-		/>
-	</form>
-
-	<div class="side">
 		<Card title="Preview" label="Email preview">
 			{#snippet action()}
-				<form method="GET" class="who">
-					<label for="em-person" class="sr">Preview for</label>
-					<select
+				<form method="GET">
+					<Field
+						type="select"
+						label="Preview for"
 						id="em-person"
 						name="person"
-						class="input"
+						value={data.preview.person}
+						options={data.preview.people.map((p) => ({ value: p, label: p }))}
 						onchange={(e) => e.currentTarget.form?.requestSubmit()}
-					>
-						{#each data.preview.people as p (p)}
-							<option value={p} selected={p === data.preview.person}>{p}</option>
-						{/each}
-					</select>
-					<noscript><Button type="submit" variant="secondary" size="md">Show</Button></noscript>
+					/>
 				</form>
 			{/snippet}
-			<p class="adm-meta live" aria-live="polite">
+			<p aria-live="polite">
 				{drawing ? 'Redrawing...' : `For ${data.preview.person}. Nothing is sent.`}
 				{#if data.preview.linkNote}{data.preview.linkNote}{/if}
 			</p>
 			{#if !data.preview.date}
-				<p class="calm">There is no upcoming Sunday in the rota copy yet.</p>
+				<p>There is no upcoming Sunday in the rota copy yet.</p>
 			{:else if noEmail}
-				<p class="calm">{noEmail}</p>
+				<p>{noEmail}</p>
 			{:else if preview}
-				<dl class="meta">
-					<dt>Subject</dt>
-					<dd>{preview.subject}</dd>
-				</dl>
-				<iframe
-					class="frame"
-					class:dim={drawing}
-					title="The {data.label} email as {data.preview.person} would see it"
-					sandbox=""
-					srcdoc={preview.html}
-				></iframe>
+				<EmailPreview
+					subject={preview.subject}
+					html={preview.html}
+					dim={drawing}
+					frameTitle="The {data.label} email as {data.preview.person} would see it"
+				/>
 			{/if}
 		</Card>
 	</div>
-</div>
 
-{#if data.doc?.hasChanges && !dirty}
-	<form method="POST" action="?/publish" use:enhance={submit} class="pub">
-		<p>The saved draft is not in use yet.</p>
-		<Button type="submit" variant="secondary" disabled={submitting}>Publish the saved draft</Button>
-	</form>
-{/if}
+	<form id="pub-form" method="POST" action="?/publish" use:enhance={submit} hidden></form>
 
-{#if data.revisions.length}
-	<Card
-		pad="flush"
-		title="History"
-		figure="{data.revisions.length} change{data.revisions.length === 1 ? '' : 's'}"
-	>
-		{#snippet action()}
-			<Button
-				type="button"
-				variant="quiet"
-				onclick={() => (historyOpen = !historyOpen)}
-				aria-expanded={historyOpen}
-			>
-				{historyOpen ? 'Hide' : 'Show'}
-			</Button>
-		{/snippet}
-		{#if historyOpen}
-			<ul class="hist">
-				{#each data.revisions as r (r.id)}
-					<li>
-						<div>
-							<strong>{actionWords[r.action] ?? r.action}</strong>
-							by {r.editedBy},
-							<time datetime={r.editedAt}>{fmtStamp(r.editedAt)}</time>
-							{#if r.note}<p class="quiet">{r.note}</p>{/if}
-						</div>
-						{#if r.action !== 'create'}
-							<form method="POST" action="?/restore" use:enhance={submit}>
-								<input type="hidden" name="revision" value={r.id} />
-								<Button type="submit" variant="quiet" disabled={submitting}>Bring this back</Button>
-							</form>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</Card>
-{/if}
-
-<style>
-	.split {
-		display: grid;
-		gap: var(--gutter);
-		margin-top: var(--s-4);
-		align-items: start;
-	}
-	@media (min-width: 1200px) {
-		.split {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		}
-		.side {
-			position: sticky;
-			top: var(--s-4);
-		}
-	}
-	.ed {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-5);
-		min-width: 0;
-	}
-	.fields {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-5);
-	}
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-2);
-	}
-	.field label {
-		font-weight: 600;
-	}
-	.field input,
-	.field textarea {
-		min-height: var(--btn-h);
-		padding: var(--s-3);
-		border: 1px solid var(--ln2);
-		border-radius: var(--r-md);
-		background: var(--sf);
-		color: var(--ink);
-		font: inherit;
-		width: 100%;
-	}
-	.field textarea {
-		resize: vertical;
-		line-height: 1.5;
-	}
-	.fixed {
-		padding: var(--s-4) var(--s-5);
-		border: 1px dashed var(--ln2);
-		border-radius: var(--r-md);
-		background: var(--sf2);
-	}
-	.fixed-h {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		margin: 0 0 var(--s-2);
-		font-weight: 600;
-		color: var(--ink2);
-	}
-	.fixed ol {
-		margin: 0;
-		padding-left: var(--s-6);
-		color: var(--ink2);
-	}
-	.fixed li + li {
-		margin-top: var(--s-1);
-	}
-	.tokens ul {
-		margin: var(--s-1) 0 var(--s-2);
-		padding-left: var(--s-5);
-	}
-	.tokens code {
-		font-weight: 700;
-		color: var(--acc);
-	}
-	.hint {
-		margin: 0;
-		color: var(--ink2);
-	}
-	.err {
-		margin: 0;
-		color: var(--badink);
-		font-weight: 600;
-	}
-	.bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-3);
-	}
-	.flash {
-		margin: 0;
-		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-md);
-		background: var(--okbg);
-		color: var(--ok);
-		font-weight: 600;
-	}
-	.flash.bad {
-		background: var(--badbg);
-		color: var(--badink);
-	}
-	.who select {
-		min-height: 44px;
-		max-width: 12rem;
-	}
-	.sr {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip: rect(0 0 0 0);
-		white-space: nowrap;
-	}
-	.live,
-	.calm {
-		margin: 0 0 var(--s-3);
-	}
-	.meta {
-		display: grid;
-		grid-template-columns: max-content minmax(0, 1fr);
-		gap: var(--s-1) var(--s-4);
-		margin: 0 0 var(--s-3);
-	}
-	.meta dt {
-		color: var(--ink3);
-	}
-	.meta dd {
-		margin: 0;
-		font-weight: 600;
-		overflow-wrap: anywhere;
-	}
-	.frame {
-		display: block;
-		width: 100%;
-		height: 680px;
-		border: 1px solid var(--ln2);
-		border-radius: var(--r-md);
-		background: #ffffff;
-		transition: opacity var(--dur-1) var(--ease-out);
-	}
-	.frame.dim {
-		opacity: 0.6;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.frame {
-			transition: none;
-		}
-	}
-	.pub {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-3);
-		margin: var(--s-5) 0;
-	}
-	.pub p {
-		margin: 0;
-	}
-	.hist {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	.hist li {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-3);
-		padding: var(--s-4) var(--s-5);
-		border-top: 1px solid var(--ln);
-	}
-	.hist p {
-		margin: var(--s-1) 0 0;
-	}
-</style>
+	<HistoryTable
+		revisions={data.revisions}
+		words={actionWords}
+		{submit}
+		busy={submitting}
+		restorable={(r) => r.action !== 'create'}
+	/>
+</ContentEditor>
