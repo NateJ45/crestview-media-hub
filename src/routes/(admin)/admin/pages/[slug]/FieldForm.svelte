@@ -8,7 +8,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { safeHref } from '#lib/blocks/inline.js';
 	import type { Field } from '#lib/blocks/registry.js';
-	import { ADDRESS_HELP, choiceWords, emptyItem, INLINE_HINT, moved } from '#lib/blocks/edit.js';
+	import { ADDRESS_HELP, choiceWords, emptyItem, INLINE_BLOCKS, moved } from '#lib/blocks/edit.js';
+	import { BlockEditor } from '#lib/editor/index.js';
 	import type { PhotoChoice } from './+page.server.js';
 
 	type Obj = Record<string, unknown>;
@@ -118,8 +119,22 @@
 		{@const path = `${prefix}${f.name}`}
 		{@const id = idOf(path)}
 		{@const e = err(path)}
-		{#if f.kind === 'text' || f.kind === 'inline'}
-			{@const hint = f.kind === 'inline' ? `${f.help ? `${f.help} ` : ''}${INLINE_HINT}` : f.help}
+		{#if f.kind === 'inline'}
+			<!-- Formatted words: the page draws bold, slanted and links (InlineText), so these get
+			     the shared editor with only those buttons. Short fields stay plain boxes. -->
+			<div class="field">
+				<p class="label" id="{id}-label">{f.label}</p>
+				{#if f.help}<p class="hint" id="{id}-hint">{f.help}</p>{/if}
+				<div class="rich" role="group" aria-labelledby="{id}-label">
+					<BlockEditor
+						bind:value={() => (obj[f.name] as string) ?? '', (v) => (obj[f.name] = v)}
+						blocks={INLINE_BLOCKS}
+						error={e}
+					/>
+				</div>
+			</div>
+		{:else if f.kind === 'text'}
+			{@const hint = f.help}
 			{@const addr = f.address && typeof obj[f.name] === 'string' && badHref(obj[f.name] as string)}
 			{@const shown = e ?? (addr ? `That address will not work. ${ADDRESS_HELP}` : null)}
 			<div class="field">
@@ -306,8 +321,15 @@
 		min-width: 0;
 	}
 	.field > label,
+	.field > .label,
 	legend {
 		font-weight: 700;
+	}
+	.field > .label {
+		margin: 0;
+	}
+	.rich {
+		min-width: 0;
 	}
 	.sub > span {
 		font-weight: 600;
