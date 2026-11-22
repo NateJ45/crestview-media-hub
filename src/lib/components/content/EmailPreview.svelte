@@ -1,0 +1,85 @@
+<script lang="ts">
+	// One email as a mail app would draw it: the subject and preview text, the HTML in a
+	// sandboxed frame (no scripts), then the plain-text version. Nothing here sends anything.
+	let {
+		subject,
+		preheader,
+		html,
+		text,
+		frameTitle,
+		dim = false
+	}: {
+		subject: string;
+		preheader?: string;
+		html: string;
+		text?: string;
+		frameTitle: string;
+		/** Faded while a new draw is on its way. */
+		dim?: boolean;
+	} = $props();
+</script>
+
+<dl class="meta">
+	<dt>Subject</dt>
+	<dd>{subject}</dd>
+	{#if preheader}
+		<dt>Preview text</dt>
+		<dd>{preheader}</dd>
+	{/if}
+</dl>
+<iframe class="frame" class:dim title={frameTitle} sandbox="" srcdoc={html}></iframe>
+{#if text}
+	<h3>Plain text version</h3>
+	<pre class="plain">{text}</pre>
+{/if}
+
+<style>
+	.meta {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: var(--s-1) var(--s-4);
+		margin: 0 0 var(--s-4);
+	}
+	.meta dt {
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
+	.meta dd {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+	.frame {
+		display: block;
+		width: 100%;
+		max-width: 640px;
+		height: 720px;
+		margin: 0 auto;
+		border: 1px solid var(--ln2);
+		border-radius: var(--r-md);
+		background: #ffffff;
+		transition: opacity var(--dur-2) var(--ease-out);
+	}
+	.dim {
+		opacity: 0.5;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.frame {
+			transition: none;
+		}
+	}
+	h3 {
+		margin: var(--s-6) 0 var(--s-2);
+		font-size: var(--t-md);
+	}
+	.plain {
+		margin: 0;
+		padding: var(--s-4);
+		background: var(--sf2);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-md);
+		font: inherit;
+		font-size: var(--t-sm);
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+</style>
