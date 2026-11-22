@@ -69,6 +69,13 @@ export const adminPages: AdminPage[] = [
 		lede: 'How the team is doing over time, in numbers you can print for the church leadership.'
 	},
 	{
+		href: '/admin/emails',
+		icon: 'mail',
+		label: 'Emails',
+		title: 'Emails',
+		lede: 'What the new, shorter emails would look like. Nothing is sent from this page.'
+	},
+	{
 		href: '/admin/logs',
 		icon: 'mail',
 		label: 'Logs',
