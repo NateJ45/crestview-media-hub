@@ -1,8 +1,9 @@
 // Better Auth on D1: one sign-in email carrying a link AND a 6-digit code, then (optionally)
 // a passkey. The rota Sheet's Apps Script sends the email (contract action sendSignIn), so
-// there is no separate email service. Only Roster people with status "On rota" get an email,
-// get an account or get a session: checked when the email is asked for, when the user row is
-// made and when each session is made. hooks.server.ts checks again on every request.
+// there is no separate email service. Only people accessFor lets in (On rota, Setup C10
+// coordinators, ADMIN_EMAILS, live grants) get an email, an account or a session: checked
+// when the email is asked for, when the user row is made and when each session is made.
+// hooks.server.ts checks again on every request.
 //
 // The code is Better Auth's email OTP plugin (hashed at rest, single use, 10 minutes, locked
 // after 5 wrong tries, compared in constant time). Its own email is never used: the code is
@@ -15,8 +16,8 @@ import { setSessionCookie } from 'better-auth/cookies';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { magicLink } from 'better-auth/plugins/magic-link';
 import { passkey } from '@better-auth/passkey';
-import { audit, personByEmail } from './db.js';
-import { isEligible } from './access.js';
+import { audit } from './db.js';
+import { accessByEmail } from './sign-in-access.js';
 import { LIMITS, hit, limitKey } from './signin-limits.js';
 
 /** Sessions last six months and slide forward once a day while someone uses the app. */
@@ -48,6 +49,8 @@ export interface AuthDeps {
 	background?: (p: Promise<unknown>) => void;
 	/** sveltekitCookies(getRequestEvent) in the app, so server-side calls can set cookies. */
 	cookiePlugin?: BetterAuthPlugin;
+	/** The ADMIN_EMAILS secret: admins may sign in even when not on the Roster. */
+	adminEmails?: string;
 }
 
 /** The email OTP plugin's public routes. Nothing in the hub uses them; the sign-in form calls
@@ -63,12 +66,6 @@ export const OFF_PATHS = [
 	'/email-otp/request-email-change',
 	'/email-otp/change-email'
 ];
-
-async function eligiblePerson(db: D1Database, email: string | null | undefined) {
-	if (!email) return null;
-	const person = await personByEmail(db, email);
-	return isEligible(person) ? person : null;
-}
 
 /** True when a session row was made with "This is a shared computer" ticked. */
 export function isSharedSession(session: unknown): boolean {
@@ -153,6 +150,8 @@ interface CodeMaker {
 
 export function buildAuth(deps: AuthDeps) {
 	const { rotaDb } = deps;
+	const allowed = (email: string | null | undefined) =>
+		accessByEmail(rotaDb, email, deps.adminEmails);
 	const host = new URL(deps.origin).hostname;
 	let self: CodeMaker | undefined;
 
@@ -186,9 +185,9 @@ export function buildAuth(deps: AuthDeps) {
 			user: {
 				create: {
 					before: async (user) => {
-						const person = await eligiblePerson(rotaDb, user.email);
-						if (!person) return false;
-						return { data: { ...user, name: person.rota } };
+						const who = await allowed(user.email);
+						if (!who) return false;
+						return { data: { ...user, name: who.name } };
 					}
 				}
 			},
@@ -199,7 +198,7 @@ export function buildAuth(deps: AuthDeps) {
 							.prepare(`SELECT email FROM "user" WHERE id = ?`)
 							.bind(session.userId)
 							.first<{ email: string }>();
-						return (await eligiblePerson(rotaDb, row?.email)) ? undefined : false;
+						return (await allowed(row?.email)) ? undefined : false;
 					}
 				}
 			}
@@ -210,19 +209,19 @@ export function buildAuth(deps: AuthDeps) {
 				storeToken: 'hashed',
 				rateLimit: { window: 60 * 10, max: 5 },
 				sendMagicLink: async ({ email, url }) => {
-					const person = await eligiblePerson(rotaDb, email);
+					const person = await allowed(email);
 					if (!person) {
 						// Same answer to the browser either way; only the audit knows.
-						await audit(rotaDb, 'app', 'sign-in refused', { reason: 'not on rota' });
+						await audit(rotaDb, 'app', 'sign-in refused', { reason: 'not allowed' });
 						return;
 					}
 					const to = email.trim().toLowerCase();
 					if (!(await hit(rotaDb, await limitKey('send-email', to), LIMITS.sendPerEmail))) {
-						await audit(rotaDb, person.rota, 'sign-in email limited');
+						await audit(rotaDb, person.name, 'sign-in email limited');
 						return;
 					}
 					await deps.send(to, url, await newCode(to));
-					await audit(rotaDb, person.rota, 'sign-in link sent');
+					await audit(rotaDb, person.name, 'sign-in link sent');
 				}
 			}),
 			emailOTP({

@@ -10,6 +10,7 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	if (!can(locals.roles, 'rota.read')) {
 		if (can(locals.roles, 'guides.edit')) redirect(303, '/admin/wiki');
+		if (can(locals.roles, 'staff.overview')) redirect(303, '/admin/staff');
 		if (can(locals.roles, 'report.read')) redirect(303, '/admin/report');
 	}
 	requireCan(locals, 'rota.read', url);

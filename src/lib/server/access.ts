@@ -3,17 +3,25 @@
 // (coordinators) and the ADMIN_EMAILS secret.
 import type { Person } from '#lib/rota-types.js';
 
-import { can, type AnyRole, type Capability, type Role } from '#lib/capabilities.js';
+import {
+	can,
+	rolesOf,
+	type AnyRole,
+	type Capability,
+	type GrantRole,
+	type Role
+} from '#lib/capabilities.js';
 export * from '#lib/capabilities.js';
 
 /** Higher includes lower: an admin can do everything a coordinator can. */
-const RANK: Record<Role, number> = { volunteer: 0, coordinator: 1, admin: 2 };
+/** A guest (off the rota, in by a grant only) ranks below a volunteer: no team area. */
+const RANK: Record<Role, number> = { guest: -1, volunteer: 0, coordinator: 1, admin: 2 };
 
 export function atLeast(role: Role | null | undefined, needed: Role): boolean {
 	return !!role && RANK[role] >= RANK[needed];
 }
 
-/** Only people on the Roster with status "On rota" may sign in. */
+/** On the Roster with status "On rota" (and an email): a volunteer. See accessFor for the rest. */
 export function isEligible(person: Pick<Person, 'status' | 'email'> | null | undefined): boolean {
 	return (
 		!!person && person.status.trim().toLowerCase() === 'on rota' && person.email.trim().length > 0
@@ -46,6 +54,75 @@ export function roleFor(
 		return 'coordinator';
 	}
 	return 'volunteer';
+}
+
+export interface AccessInput {
+	/** The address signing in (or the session's user email). */
+	email: string;
+	/** Their Roster row, matched by email; null when they are not on the Roster at all. */
+	person: Pick<Person, 'rota' | 'email' | 'status'> | null;
+	/** Setup C10 text. */
+	coordinatorsText: string | null | undefined;
+	/** The ADMIN_EMAILS secret. */
+	adminEmailsText: string | null | undefined;
+	/** Live grants for this person (by rota name or email; by email only off the Roster). */
+	grants: readonly GrantRole[];
+	/** The name an admin typed when adding someone off the Roster (role_grants.name). */
+	grantName?: string | null;
+}
+
+export interface Access {
+	/** What the hub calls them: the Roster name, or the name given on the Roles screen. */
+	name: string;
+	role: Role;
+	roles: AnyRole[];
+	/** On the Roster with status On rota: has Sundays, sees the team area. */
+	onRota: boolean;
+}
+
+/** A tidy name from an address when nobody gave one ("pat.smith@..." to "Pat.smith"). */
+function nameFromEmail(email: string): string {
+	const local = email.split('@')[0] || email;
+	return local.charAt(0).toUpperCase() + local.slice(1);
+}
+
+/**
+ * The one rule for who may sign in, decided again on every request. In: Roster people who
+ * are On rota, anyone Setup C10 names (whatever their Roster status), ADMIN_EMAILS, and
+ * anyone with a live grant (editor or church staff), on the Roster or not. Everyone else:
+ * null, and the sign-in form answers exactly as it does for a known address.
+ */
+export function accessFor(i: AccessInput): Access | null {
+	const email = i.email.trim().toLowerCase();
+	if (!email) return null;
+	const admin = parseEmails(i.adminEmailsText).includes(email);
+	const grants = i.grants.filter((g) => g === 'editor' || g === 'viewer');
+	const p = i.person && i.person.email.trim().toLowerCase() === email ? i.person : null;
+	if (p) {
+		const onRota = isEligible(p);
+		const coordinator = parseCoordinators(i.coordinatorsText).includes(p.rota.trim().toLowerCase());
+		const role: Role = admin
+			? 'admin'
+			: coordinator
+				? 'coordinator'
+				: onRota
+					? 'volunteer'
+					: 'guest';
+		if (role === 'guest' && grants.length === 0) return null;
+		return { name: p.rota, role, roles: rolesOf(role, grants), onRota };
+	}
+	const role: Role | null = admin ? 'admin' : grants.length ? 'guest' : null;
+	if (!role) return null;
+	const name = i.grantName?.trim() || nameFromEmail(email);
+	return { name, role, roles: rolesOf(role, grants), onRota: false };
+}
+
+/** Where someone lands after signing in, when no "next" page was asked for. */
+export function landingFor(access: Pick<Access, 'role' | 'roles'>): string {
+	if (access.role !== 'guest') return '/my';
+	if (can(access.roles, 'staff.overview')) return '/admin/staff';
+	if (can(access.roles, 'admin.enter')) return '/admin';
+	return '/wiki';
 }
 
 /** Normalise what someone typed into the email box; null if it is not an email. */

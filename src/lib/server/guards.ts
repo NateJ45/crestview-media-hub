@@ -1,7 +1,7 @@
 // The server guards every layout, load and action runs. They throw SvelteKit's redirect or error.
 // Layout loads do not cover form actions or +server.ts files, so those call a guard too.
 import { error, redirect } from '@sveltejs/kit';
-import { guard, guardCan, type Capability, type Role } from './access.js';
+import { guard, guardCan, landingFor, type Capability, type Role } from './access.js';
 
 function who(locals: App.Locals) {
 	return {
@@ -14,6 +14,10 @@ function who(locals: App.Locals) {
 }
 
 export function requireRole(locals: App.Locals, needed: Role, url: URL) {
+	// Church staff and editors off the rota have no Sundays: send them to their own page.
+	if (locals.role === 'guest' && needed !== 'guest') {
+		redirect(303, landingFor({ role: locals.role, roles: locals.roles }));
+	}
 	const g = guard({ role: locals.role }, needed, url);
 	if (!g.ok) {
 		if (g.status === 303) redirect(303, g.location);

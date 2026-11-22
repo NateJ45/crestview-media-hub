@@ -1,6 +1,8 @@
 // Roles an admin grants in the app (table role_grants, migrations/0012). They add to the
 // Sheet's roles and never remove one. Revoking keeps the row, so the history stays.
-// Managed on /admin/people/roles; read on every request by viewer.ts.
+// Managed on /admin/people/roles; read on every request by viewer.ts (sign-in-access.ts).
+// A live grant also lets its holder sign in when they are not on the rota (migrations/0017
+// keeps the name typed for someone off the Roster): taking the last one away ends access.
 import type { Person } from '#lib/rota-types.js';
 import { isGrantRole, type GrantRole } from './access.js';
 import { audit } from './db.js';
@@ -16,6 +18,8 @@ export interface Grant {
 	grantedAt: string;
 	revokedBy: string | null;
 	revokedAt: string | null;
+	/** Name typed for someone off the Roster (kind 'email'); null otherwise. */
+	name: string | null;
 }
 
 interface GrantRow {
@@ -27,6 +31,7 @@ interface GrantRow {
 	granted_at: string;
 	revoked_by: string | null;
 	revoked_at: string | null;
+	name: string | null;
 }
 
 const toGrant = (r: GrantRow): Grant => ({
@@ -37,7 +42,8 @@ const toGrant = (r: GrantRow): Grant => ({
 	grantedBy: r.granted_by,
 	grantedAt: r.granted_at,
 	revokedBy: r.revoked_by,
-	revokedAt: r.revoked_at
+	revokedAt: r.revoked_at,
+	name: r.name ?? null
 });
 
 const norm = (s: string) => s.trim().toLowerCase();
@@ -57,6 +63,18 @@ export async function grantsFor(
 	return results.map((r) => r.role).filter(isGrantRole);
 }
 
+/** The name given to someone off the Roster, from their newest live email grant. */
+export async function grantNameFor(db: D1Database, email: string): Promise<string | null> {
+	const r = await db
+		.prepare(
+			`SELECT name FROM role_grants WHERE kind = 'email' AND subject = ? AND revoked_at IS NULL
+			 AND name IS NOT NULL ORDER BY granted_at DESC, id DESC LIMIT 1`
+		)
+		.bind(norm(email))
+		.first<{ name: string | null }>();
+	return r?.name ?? null;
+}
+
 /** Every grant, live first, newest first: the roles screen and its history. */
 export async function listGrants(db: D1Database): Promise<Grant[]> {
 	const { results } = await db
@@ -72,7 +90,7 @@ export type GrantOutcome =
 
 export async function grantRole(
 	db: D1Database,
-	input: { subject: string; kind: GrantKind; role: unknown },
+	input: { subject: string; kind: GrantKind; role: unknown; name?: string | null },
 	by: string,
 	now = new Date()
 ): Promise<GrantOutcome> {
@@ -81,6 +99,7 @@ export async function grantRole(
 	if (!subject || subject.length > 254 || (input.kind !== 'rota' && input.kind !== 'email')) {
 		return { ok: false, reason: 'bad-subject' };
 	}
+	const name = input.kind === 'email' ? input.name?.trim().slice(0, 80) || null : null;
 	const live = await db
 		.prepare(
 			`SELECT id FROM role_grants WHERE kind = ? AND subject = ? AND role = ? AND revoked_at IS NULL`
@@ -90,12 +109,17 @@ export async function grantRole(
 	if (live) return { ok: false, reason: 'exists' };
 	const row = await db
 		.prepare(
-			`INSERT INTO role_grants (subject, kind, role, granted_by, granted_at)
-			 VALUES (?, ?, ?, ?, ?) RETURNING *`
+			`INSERT INTO role_grants (subject, kind, role, granted_by, granted_at, name)
+			 VALUES (?, ?, ?, ?, ?, ?) RETURNING *`
 		)
-		.bind(subject, input.kind, input.role, by, now.toISOString())
+		.bind(subject, input.kind, input.role, by, now.toISOString(), name)
 		.first<GrantRow>();
-	await audit(db, by, 'role.grant', { subject, kind: input.kind, role: input.role });
+	// An email grant's subject is a real address: the audit keeps the name and role only.
+	await audit(db, by, 'role.grant', {
+		subject: input.kind === 'email' ? (name ?? 'someone off the rota') : subject,
+		kind: input.kind,
+		role: input.role
+	});
 	return { ok: true, grant: toGrant(row!) };
 }
 

@@ -17,6 +17,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.role = null;
 	event.locals.roles = [];
 	event.locals.shared = false;
+	event.locals.onRota = false;
 	if (building) return resolve(event);
 
 	// One-tap email links (go-links.ts): off without LINK_SECRET, and never cached or indexed.
@@ -33,6 +34,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.locals.role = viewer.role;
 		event.locals.roles = viewer.roles;
 		event.locals.shared = viewer.shared;
+		event.locals.onRota = viewer.onRota;
 	}
 	const hint = event.cookies.get(HINT_COOKIE);
 	if (viewer && hint !== '1') {

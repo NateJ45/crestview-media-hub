@@ -39,9 +39,11 @@
 	<nav aria-label="Hub" class="groups">
 		{#if area === 'team'}
 			<div class="group">
-				<p class="group-label" id="g-mine">Your Sundays</p>
+				<p class="group-label" id="g-mine">
+					{can(page.data.myRoles, 'team.enter') ? 'Your Sundays' : 'Read'}
+				</p>
 				<ul aria-labelledby="g-mine">
-					{#each teamNav as item (item.href)}
+					{#each can(page.data.myRoles, 'team.enter') ? teamNav : [] as item (item.href)}
 						{@const on = teamCurrent(page.url.pathname, item.href)}
 						<li>
 							<a href={item.href} class="link" class:on aria-current={on ? 'page' : undefined}>
@@ -113,7 +115,11 @@
 							>
 								{#if isCurrent('/admin')}<span class="mark" aria-hidden="true"></span>{/if}<Icon
 									name="jobs"
-								/>Coordinators
+								/>{can(page.data.myRoles, 'rota.read')
+									? 'Coordinators'
+									: can(page.data.myRoles, 'staff.overview')
+										? 'Church overview'
+										: 'Edit content'}
 							</a>
 						</li>
 					{/if}
@@ -124,7 +130,7 @@
 
 	{#if area === 'team' && who}
 		<div class="status">
-			<a href="/my/details" class="who">
+			<a href={can(page.data.myRoles, 'team.enter') ? '/my/details' : '/admin'} class="who">
 				<span class="avatar" aria-hidden="true">{who.rota.slice(0, 1)}</span>
 				<span class="who-text">
 					<span class="status-date">{who.rota}</span>

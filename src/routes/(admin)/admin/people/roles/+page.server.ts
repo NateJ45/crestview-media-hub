@@ -1,12 +1,15 @@
-// Roles: admins give someone on the rota an extra role (editor or church staff) or take it
-// away again. The Sheet's roles (Setup C10 coordinators, ADMIN_EMAILS admins) show beside
-// them but are changed in the Sheet and the secret, never here. Every action re-checks.
+// Roles: admins give someone an extra role (editor or church staff) or take it away again.
+// Someone on the Roster is chosen from the list; someone off the rota (the pastors, other
+// church staff) is added by name and email, which is what lets them sign in. The Sheet's
+// roles (Setup C10 coordinators, ADMIN_EMAILS admins) show beside them but are changed in
+// the Sheet and the secret, never here. Every action re-checks.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
-import { isEligible, isGrantRole, parseCoordinators, parseEmails } from '#lib/server/access.js';
+import { isGrantRole } from '#lib/server/access.js';
 import { getMeta, listPeople } from '#lib/server/db.js';
 import { grantRole, listGrants, revokeGrant } from '#lib/server/role-grants.js';
 import { requireCan } from '#lib/server/guards.js';
+import { addPerson, rolesScreen } from '#lib/server/roles-screen.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
@@ -17,35 +20,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		getMeta(env.DB),
 		listGrants(env.DB)
 	]);
-	const coordinators = parseCoordinators(meta?.setup?.coordinators);
-	const admins = parseEmails(env.ADMIN_EMAILS);
-	const onRota = people.filter(isEligible);
-	const byRota = new Map(onRota.map((p) => [p.rota.trim().toLowerCase(), p.rota]));
-	const byEmail = new Map(onRota.map((p) => [p.email.trim().toLowerCase(), p.rota]));
-	const nameOf = (g: { kind: string; subject: string }) =>
-		(g.kind === 'rota' ? byRota.get(g.subject) : byEmail.get(g.subject)) ?? null;
-	return {
-		people: onRota.map((p) => ({
-			rota: p.rota,
-			// Roles from the Sheet and the ADMIN_EMAILS secret (shown, not changed here).
-			sheet: admins.includes(p.email.trim().toLowerCase())
-				? ('admin' as const)
-				: coordinators.includes(p.rota.trim().toLowerCase())
-					? ('coordinator' as const)
-					: null
-		})),
-		grants: grants.map((g) => ({
-			id: g.id,
-			role: g.role,
-			// Who it is for: the rota name, or (for an email grant) the email, if nobody matches.
-			name: nameOf(g),
-			subject: g.kind === 'email' ? g.subject : null,
-			grantedBy: g.grantedBy,
-			grantedAt: g.grantedAt,
-			revokedBy: g.revokedBy,
-			revokedAt: g.revokedAt
-		}))
-	};
+	return rolesScreen(people, meta?.setup?.coordinators, env.ADMIN_EMAILS, grants);
 };
 
 export const actions: Actions = {
@@ -55,11 +30,10 @@ export const actions: Actions = {
 		const person = String(form.get('person') ?? '').trim();
 		const role = form.get('role');
 		if (!isGrantRole(role)) return fail(400, { message: 'Choose Editor or Church staff.' });
-		// Only someone who can sign in (On rota on the Roster) may be given a role.
-		const people = await listPeople(env.DB);
-		const match = people.find(
-			(p) => isEligible(p) && p.rota.trim().toLowerCase() === person.toLowerCase()
-		);
+		// Anyone on the list: On rota, or named as a coordinator or admin, whatever their status.
+		const [people, meta] = await Promise.all([listPeople(env.DB), getMeta(env.DB)]);
+		const screen = rolesScreen(people, meta?.setup?.coordinators, env.ADMIN_EMAILS, []);
+		const match = screen.people.find((p) => p.rota.toLowerCase() === person.toLowerCase());
 		if (!match) return fail(400, { message: 'Choose someone from the list.' });
 		const r = await grantRole(env.DB, { subject: match.rota, kind: 'rota', role }, rota);
 		if (!r.ok) {
@@ -74,6 +48,18 @@ export const actions: Actions = {
 			ok: true,
 			message: `${match.rota} is now ${role === 'editor' ? 'an editor' : 'church staff'}.`
 		};
+	},
+	add: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'roles.manage', url);
+		const form = await request.formData();
+		const r = await addPerson(
+			env.DB,
+			{ name: form.get('name'), email: form.get('email'), role: form.get('role') },
+			rota
+		);
+		return r.ok
+			? { ok: true, add: true, message: r.message }
+			: fail(r.status, { add: true, message: r.message });
 	},
 	revoke: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'roles.manage', url);

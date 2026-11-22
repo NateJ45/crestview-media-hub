@@ -1,7 +1,9 @@
-// The team area: anyone signed in from the rota. Not prerendered; never cached.
+// The team area: anyone signed in from the rota (church staff off the rota: guides only). Not prerendered; never cached.
 // `version` lets the layout's live connection notice a rota change it missed.
 import { env } from 'cloudflare:workers';
-import { requireRole } from '#lib/server/guards.js';
+import { redirect } from '@sveltejs/kit';
+import { landingFor } from '#lib/server/access.js';
+import { requireCan, requireRole } from '#lib/server/guards.js';
 import { getMeta } from '#lib/server/db.js';
 import { formsInApp } from '#lib/server/forms.js';
 import type { LayoutServerLoad } from './$types';
@@ -10,7 +12,17 @@ export const prerender = false;
 
 export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends }) => {
 	setHeaders({ 'cache-control': 'private, no-store' });
-	const who = requireRole(locals, 'volunteer', url);
+	// Church staff and editors off the rota (role 'guest') have no Sundays: they may read the
+	// guides and see the welcome page; anything else sends them to their own landing page.
+	if (locals.role === 'guest') {
+		const p = url.pathname;
+		const open = p === '/welcome' || p === '/wiki' || p.startsWith('/wiki/');
+		if (!open) redirect(303, landingFor({ role: locals.role, roles: locals.roles }));
+	}
+	const who =
+		locals.role === 'guest'
+			? requireCan(locals, 'guides.read', url)
+			: requireRole(locals, 'volunteer', url);
 	depends('rota:data'); // ROTA_DEP in live.svelte.ts
 	const meta = await getMeta(env.DB);
 	// FORMS_IN_APP = "on": the in-app check-in, training and problem pages exist and the

@@ -18,11 +18,13 @@ import { adminPagesFor } from '../../routes/(admin)/admin/nav.js';
 
 // The whole map, written out by hand so a change to CAPABILITIES has to change this too.
 const EXPECTED: Record<Capability, AnyRole[]> = {
+	'team.enter': ['volunteer', 'coordinator', 'admin'],
 	'admin.enter': ['coordinator', 'admin', 'editor', 'viewer'],
 	'rota.read': ['coordinator', 'admin'],
 	'rota.edit': ['coordinator', 'admin'],
 	'enquiries.read': ['coordinator', 'admin'],
 	'report.read': ['coordinator', 'admin', 'viewer'],
+	'staff.overview': ['coordinator', 'admin', 'viewer'],
 	'guides.read': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
 	'guides.edit': ['coordinator', 'admin', 'editor'],
 	'guides.publish': ['coordinator', 'admin', 'editor'],
@@ -81,7 +83,8 @@ describe('guardCan and requireCan', () => {
 		rota: role ? 'Sam' : null,
 		role,
 		roles,
-		shared: false
+		shared: false,
+		onRota: role === 'volunteer'
 	});
 	it('sends someone signed out to sign in, keeping where they were going', () => {
 		expect(guardCan({ role: null }, 'guides.edit', url)).toEqual({
@@ -113,17 +116,17 @@ describe('guardCan and requireCan', () => {
 
 describe('the coordinator area sub-navigation', () => {
 	const hrefs = (roles: AnyRole[]) => adminPagesFor(roles).map((p) => p.href);
-	it('shows an editor only the overview, learning paths, checklists, guides and pictures', () => {
+	it('shows an editor only learning paths, checklists, guides and pictures', () => {
 		expect(hrefs(['volunteer', 'editor'])).toEqual([
-			'/admin',
 			'/admin/paths',
 			'/admin/checklists',
 			'/admin/wiki',
 			'/admin/media'
 		]);
 	});
-	it('shows church staff only the overview and the report', () => {
-		expect(hrefs(['volunteer', 'viewer'])).toEqual(['/admin', '/admin/report']);
+	it('shows church staff only the church overview and the report', () => {
+		expect(hrefs(['volunteer', 'viewer'])).toEqual(['/admin/staff', '/admin/report']);
+		expect(hrefs(['guest', 'viewer'])).toEqual(['/admin/staff', '/admin/report']);
 	});
 	it('shows Roles to admins only', () => {
 		expect(hrefs(['coordinator'])).not.toContain('/admin/people/roles');

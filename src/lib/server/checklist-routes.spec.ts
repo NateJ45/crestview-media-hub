@@ -24,7 +24,8 @@ const locals = (roles: AnyRole[]): App.Locals => ({
 	rota: 'Pat',
 	role: roles.includes('coordinator') ? 'coordinator' : 'volunteer',
 	roles,
-	shared: false
+	shared: false,
+	onRota: true
 });
 const url = new URL('https://hub.example/admin/checklists');
 const form = (o: Record<string, string>) => {
