@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Seo from '#lib/components/Seo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import DeskTour from '#lib/components/public/DeskTour.svelte';
 	import GuideCard from '#lib/components/public/GuideCard.svelte';
 	import JoinPrompt from '#lib/components/public/JoinPrompt.svelte';
 	import { Badge, Card, PageHeader, SectionHeader } from '#lib/components/ui/index.js';
@@ -71,6 +72,15 @@
 				{/if}
 			{/each}
 		</div>
+	</section>
+
+	<section class="block" id="desk" aria-labelledby="desk-h" use:reveal>
+		<SectionHeader
+			id="desk-h"
+			title="A tour of the desk"
+			lede="The three things on the booth table, drawn simply. Tap a number to see what it does."
+		/>
+		<DeskTour />
 	</section>
 
 	<section class="block" aria-labelledby="deep-h" use:reveal>
