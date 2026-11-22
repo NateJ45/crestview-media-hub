@@ -15,6 +15,8 @@ export const load: LayoutServerLoad = async ({ depends, locals, url }) => {
 		realtimeUrl: env.REALTIME_URL,
 		sunday: await loadPublicSunday(env.DB, todayIso()),
 		/** Someone on the team is signed in: public pages show their way back to /my. */
-		signedIn: Boolean(locals.user && locals.rota)
+		signedIn: Boolean(locals.user && locals.rota),
+		/** The chosen look (cookie `theme`); null follows the device. */
+		theme: locals.theme
 	};
 };

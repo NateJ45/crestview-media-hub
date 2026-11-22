@@ -9,6 +9,7 @@
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import Icon from './Icon.svelte';
 	import Sheet from './ui/Sheet.svelte';
+	import ThemeChoice from './ThemeChoice.svelte';
 	import { can } from '#lib/capabilities.js';
 
 	let { area = 'hub' }: { area?: 'hub' | 'team' } = $props();
@@ -149,6 +150,7 @@
 			<li>
 				<a href="/" class="row quiet"><Icon name="home" size={22} />Public site</a>
 			</li>
+			<li class="theme-row"><ThemeChoice /></li>
 			{#if page.data.rota}
 				<li>
 					<form method="POST" action="/sign-out">
@@ -170,6 +172,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
+	}
+	.theme-row {
+		padding: var(--s-3) var(--s-4);
 	}
 	.row {
 		display: flex;
