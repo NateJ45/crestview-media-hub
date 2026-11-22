@@ -24,7 +24,7 @@ import {
 	slugFor,
 	sqlString
 } from './wiki-seed-lib.mjs';
-import { imageSize } from '../src/lib/wiki/image-size.ts';
+import { imageSize } from '../src/lib/editor/image-size.ts';
 
 const args = process.argv.slice(2);
 const force = args.includes('--force');

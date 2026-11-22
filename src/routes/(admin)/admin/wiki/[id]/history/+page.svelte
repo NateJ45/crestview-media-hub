@@ -5,7 +5,7 @@
 	import { enhance } from '$app/forms';
 	import { Badge, Button, Card, SectionHeader, Sheet } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import WikiBody from '#lib/components/wiki/WikiBody.svelte';
+	import BlockBody from '#lib/editor/BlockBody.svelte';
 	import { inSentence, savedBy } from '#lib/wiki/when.js';
 	import AdminHeader from '../../../AdminHeader.svelte';
 	import { fmtAgo } from '../../../format.js';
@@ -79,7 +79,7 @@
 			<h3 class="vt">{v.revision.title}</h3>
 			{#if v.revision.summary}<p class="vs">{v.revision.summary}</p>{/if}
 			<div class="body">
-				<WikiBody doc={v.doc} interactive={false} />
+				<BlockBody doc={v.doc} interactive={false} />
 			</div>
 		</Card>
 

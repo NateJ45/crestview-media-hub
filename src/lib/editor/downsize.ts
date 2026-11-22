@@ -1,11 +1,12 @@
 // Shrink a picture in the browser before it is uploaded, so a phone photo of several MB
 // becomes a web-sized picture under the server's cap. Pictures that are already small, SVGs
 // and GIFs (which may be animated) go up untouched. The server enforces the cap again.
-import { WIKI_LIMITS } from './types.js';
 
 export const MAX_WIDTH = 1600;
-/** Leave some room under the cap for multipart overhead and rounding. */
-const TARGET_BYTES = WIKI_LIMITS.assetBytes - 8 * 1024;
+/** The default server cap for one picture (a feature with its own cap passes it in). */
+export const DEFAULT_MAX_BYTES = 700 * 1024;
+/** Room left under the cap for multipart overhead and rounding. */
+const HEADROOM_BYTES = 8 * 1024;
 /** A picture at or under this size and width is not touched. */
 const LEAVE_ALONE_BYTES = 300 * 1024;
 
@@ -38,7 +39,8 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
  * lowering the quality and then the size until it is under the cap. Throws an Error with a
  * plain-words message if it cannot.
  */
-export async function downsizeImage(file: File): Promise<Downsized> {
+export async function downsizeImage(file: File, maxBytes = DEFAULT_MAX_BYTES): Promise<Downsized> {
+	const TARGET_BYTES = maxBytes - HEADROOM_BYTES;
 	if (file.type === 'image/svg+xml' || file.type === 'image/gif') {
 		return { file, note: `${kb(file.size)}, added as it is.` };
 	}

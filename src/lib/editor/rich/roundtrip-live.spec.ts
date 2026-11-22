@@ -3,7 +3,7 @@
 //
 //   npx wrangler d1 execute crestview-media-hub --remote --json \
 //     --command "SELECT id, slug, archived_at, body FROM wiki_pages" > <scratch>/pages.json
-//   WIKI_LIVE_EXPORT=<scratch>/pages.json npx vitest run src/lib/wiki/rich/roundtrip-live
+//   WIKI_LIVE_EXPORT=<scratch>/pages.json npx vitest run src/lib/editor/rich/roundtrip-live
 //
 // For every guide that is not archived it checks, and prints counts only (never text):
 //   1. load then save with no edit gives back the Markdown byte for byte;
@@ -13,7 +13,7 @@
 import { readFileSync } from 'node:fs';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import WikiBody from '../../components/wiki/WikiBody.svelte';
+import BlockBody from '../BlockBody.svelte';
 import { parseWiki } from '../markdown.js';
 import { blockNode, blocksFromDoc } from './doc.js';
 import { freshMarkdown, loadMarkdown, readingOf, sameReading, saveMarkdown } from './roundtrip.js';
@@ -29,7 +29,7 @@ interface Row {
 }
 
 const html = (md: string) =>
-	render(WikiBody, { props: { doc: parseWiki(md), interactive: false } })
+	render(BlockBody, { props: { doc: parseWiki(md), interactive: false } })
 		.body.replace(/<!--[\s\S]*?-->/g, '')
 		.replace(/\s+/g, ' ')
 		.replace(/> </g, '><');

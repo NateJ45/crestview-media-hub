@@ -1,7 +1,5 @@
-// Small pure helpers for the focused writing screen (/admin/wiki/<id>): the save state in
-// words, shortcut labels for the tooltips and the help sheet, the "What did you change?"
-// quick answers, and the one-line summary of Page details.
-import { AREAS, JOBS } from './types';
+// Small pure helpers for a focused writing screen: the save state in words, shortcut labels
+// for the tooltips and the help sheet, and the "What did you change?" quick answers.
 
 export type SaveState = 'saved' | 'saving' | 'unsaved' | 'empty';
 
@@ -41,14 +39,3 @@ export const QUICK_NOTES = [
 	'Added a tip or a warning',
 	'New information'
 ] as const;
-
-/** Page details in one quiet line, for the button that opens the drawer. */
-export function detailsLine(d: { area: string; jobs: string[]; ask: string }): string {
-	const parts: string[] = [];
-	const area = AREAS.find((a) => a.id === d.area)?.label;
-	if (area) parts.push(area);
-	const jobs = JOBS.filter((j) => d.jobs.includes(j.id)).map((j) => j.label);
-	if (jobs.length) parts.push(jobs.join(', '));
-	if (d.ask.trim()) parts.push(`Ask ${d.ask.trim()}`);
-	return parts.length ? parts.join(' · ') : 'Section, jobs, search words, who to ask';
-}

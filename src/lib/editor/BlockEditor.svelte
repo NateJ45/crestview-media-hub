@@ -1,5 +1,6 @@
 <script lang="ts">
-	// The body editor on the focused writing screen: a sticky toolbar of worded buttons over a
+	// BlockEditor, the shared body editor (src/lib/editor; the wiki's focused writing screen
+	// uses it, other features can pick a subset with blocks): a sticky toolbar of worded buttons over a
 	// plain textarea that grows with the text, and a preview (side by side from 1280px, the
 	// parent's Preview toggle below that). The Markdown stays visible on purpose; the buttons
 	// wrap the selection or drop a starter at the cursor. Edits go in with
@@ -9,7 +10,7 @@
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { downsizeImage } from '#lib/wiki/downsize.js';
+	import { downsizeImage } from '#lib/editor/downsize.js';
 	import {
 		TABLE_SNIPPET,
 		calloutBlock,
@@ -22,11 +23,17 @@
 		toggleWrap,
 		youtubeLink,
 		type TextState
-	} from '#lib/wiki/editor-text.js';
-	import { SHORTCUTS, isApple, shortcut } from '#lib/wiki/editor-mode.js';
-	import { parseWiki } from '#lib/wiki/markdown.js';
-	import type { GuideChoice } from '#lib/wiki/tree-edit.js';
-	import WikiBody from '../WikiBody.svelte';
+	} from '#lib/editor/text.js';
+	import { SHORTCUTS, isApple, shortcut } from '#lib/editor/mode.js';
+	import { parseWiki } from '#lib/editor/markdown.js';
+	import {
+		ALL_BLOCKS,
+		BLOCKS,
+		type BlockId,
+		type LinkChoice,
+		type UploadedPicture
+	} from './registry.js';
+	import BlockBody from './BlockBody.svelte';
 	import ToolIcon, { type ToolName } from './ToolIcon.svelte';
 	import RichBody, { type RichActive, type SlashItem } from './RichBody.svelte';
 	import type { Command } from 'prosemirror-state';
@@ -45,13 +52,16 @@
 		toggleHeading,
 		toggleItalic,
 		toggleList
-	} from '#lib/wiki/rich/commands.js';
+	} from '#lib/editor/rich/commands.js';
 
 	let {
 		value = $bindable(''),
 		tab = $bindable('write'),
 		mode = $bindable('rich'),
-		guides,
+		blocks = ALL_BLOCKS,
+		links,
+		upload,
+		maxImageBytes,
 		error = null,
 		lead,
 		previewTitle = '',
@@ -63,7 +73,17 @@
 		/** 'rich': formatted as you type. 'markdown': the plain text, for pages (or people)
 		 *  that need it. */
 		mode?: 'rich' | 'markdown';
-		guides: GuideChoice[];
+		/** Which blocks the toolbar and the "/" menu offer (default: all). It limits what is
+		 *  offered, not what Markdown may contain. */
+		blocks?: readonly BlockId[];
+		/** Pages the "Link to a guide" block can pick from. Without it that block is not offered. */
+		links?: LinkChoice[];
+		/** The media picker hook: store one picture and say where it now lives. Throw an Error
+		 *  with a plain-words message to show a problem. Without it the Picture block is not
+		 *  offered. */
+		upload?: (file: File) => Promise<UploadedPicture>;
+		/** The server's cap for one picture, so the browser shrinks it to fit first. */
+		maxImageBytes?: number;
 		error?: string | null;
 		/** The title and summary fields, at the top of the writing column. */
 		lead?: Snippet;
@@ -257,16 +277,13 @@
 	// Link to a guide
 	let filter = $state('');
 	const shown = $derived(
-		guides.filter(
+		(links ?? []).filter(
 			(g) => !filter.trim() || g.title.toLowerCase().includes(filter.trim().toLowerCase())
 		)
 	);
-	function addGuideLink(g: GuideChoice) {
+	function addGuideLink(g: LinkChoice) {
 		guideOpen = false;
-		void actAfterSheet(
-			(s) => linkAt(s, `/wiki/${g.slug}`, g.title),
-			setLink(`/wiki/${g.slug}`, g.title)
-		);
+		void actAfterSheet((s) => linkAt(s, g.href, g.title), setLink(g.href, g.title));
 	}
 
 	// Picture
@@ -291,25 +308,16 @@
 		picBusy = true;
 		try {
 			picMsg = 'Shrinking the picture...';
-			const { file, note } = await downsizeImage(picFile);
+			const { file, note } = await downsizeImage(picFile, maxImageBytes);
 			picMsg = `${note} Uploading...`;
-			const body = new FormData();
-			body.set('file', file);
-			let json: { ok?: boolean; url?: string; message?: string } | null = null;
-			try {
-				const res = await fetch('/admin/wiki/upload', { method: 'POST', body });
-				json = await res.json();
-			} catch {
-				throw new Error('The picture did not upload. Check the connection and try again.');
-			}
-			if (!json?.ok || !json.url)
-				throw new Error(json?.message ?? 'The picture did not upload. Try again.');
-			const md = imageMarkdown(alt, json.url);
+			if (!upload) throw new Error('Pictures cannot be added here.');
+			const up = await upload(file);
+			const md = imageMarkdown(alt, up.src);
 			pictureOpen = false;
 			picFile = null;
 			picAlt = '';
 			picMsg = '';
-			void actAfterSheet((s) => insertBlock(s, md), insertImage(json.url, alt));
+			void actAfterSheet((s) => insertBlock(s, md), insertImage(up.src, alt));
 		} catch (e) {
 			picErr = e instanceof Error ? e.message : 'The picture did not upload. Try again.';
 			picMsg = '';
@@ -353,96 +361,36 @@
 		key?: string;
 		run: () => void;
 	}
-	const T: Record<string, Tool> = {
-		heading: {
-			id: 'heading',
-			icon: 'heading',
-			label: 'Heading',
-			run: () => act((s) => lineButton(s, 'h2'), toggleHeading(2))
-		},
-		small: {
-			id: 'small',
-			icon: 'heading-small',
-			label: 'Smaller heading',
-			run: () => act((s) => lineButton(s, 'h3'), toggleHeading(3))
-		},
-		bold: {
-			id: 'bold',
-			icon: 'bold',
-			label: 'Bold',
-			key: 'b',
-			run: () => act((s) => toggleWrap(s, '**', 'bold words'), toggleBold)
-		},
-		italic: {
-			id: 'italic',
-			icon: 'italic',
-			label: 'Italic',
-			key: 'i',
-			run: () => act((s) => toggleWrap(s, '_', 'italic words'), toggleItalic)
-		},
-		bullets: {
-			id: 'bullets',
-			icon: 'bullets',
-			label: 'Bulleted list',
-			short: 'List',
-			run: () => act((s) => lineButton(s, 'ul'), toggleList('bullet'))
-		},
-		steps: {
-			id: 'steps',
-			icon: 'steps',
-			label: 'Numbered steps',
-			short: 'Steps',
-			run: () => act((s) => lineButton(s, 'ol'), toggleList('ordered'))
-		},
-		link: { id: 'link', icon: 'link', label: 'Link', key: 'k', run: () => openSheet('link') },
-		picture: { id: 'picture', icon: 'picture', label: 'Picture', run: () => openSheet('picture') },
-		tip: {
-			id: 'tip',
-			icon: 'tip',
-			label: 'Tip',
-			run: () => act((s) => calloutBlock(s, 'tip'), setBox('tip'))
-		},
-		careful: {
-			id: 'careful',
-			icon: 'careful',
-			label: 'Careful',
-			run: () => act((s) => calloutBlock(s, 'warning'), setBox('warning'))
-		},
-		fix: {
-			id: 'fix',
-			icon: 'fix',
-			label: 'If this goes wrong',
-			run: () => act((s) => calloutBlock(s, 'fix'), setBox('fix'))
-		},
-		expand: {
-			id: 'expand',
-			icon: 'expand',
-			label: 'Expandable section',
-			run: () => act(detailsBlock, setDetails)
-		},
-		guide: { id: 'guide', icon: 'guide', label: 'Link to a guide', run: () => openSheet('guide') },
-		video: { id: 'video', icon: 'video', label: 'Video', run: () => openSheet('video') },
-		table: {
-			id: 'table',
-			icon: 'table',
-			label: 'Table',
-			run: () => act((s) => insertBlock(s, TABLE_SNIPPET, 'Heading'), insertTable())
-		},
-		note: {
-			id: 'note',
-			icon: 'note',
-			label: 'Good to know',
-			run: () => act((s) => calloutBlock(s, 'note'), setBox('note'))
-		},
-		line: {
-			id: 'line',
-			icon: 'line',
-			label: 'Dividing line',
-			run: () => act((s) => insertBlock(s, '---'), insertRule)
-		},
-		undo: { id: 'undo', icon: 'undo', label: 'Undo', key: 'z', run: () => history('undo') },
-		redo: { id: 'redo', icon: 'redo', label: 'Redo', run: () => history('redo') }
+	/** What each registry block does: a Markdown edit and a formatted-mode command. */
+	const RUN: Record<BlockId, () => void> = {
+		heading: () => act((s) => lineButton(s, 'h2'), toggleHeading(2)),
+		small: () => act((s) => lineButton(s, 'h3'), toggleHeading(3)),
+		bold: () => act((s) => toggleWrap(s, '**', 'bold words'), toggleBold),
+		italic: () => act((s) => toggleWrap(s, '_', 'italic words'), toggleItalic),
+		bullets: () => act((s) => lineButton(s, 'ul'), toggleList('bullet')),
+		steps: () => act((s) => lineButton(s, 'ol'), toggleList('ordered')),
+		link: () => openSheet('link'),
+		picture: () => openSheet('picture'),
+		tip: () => act((s) => calloutBlock(s, 'tip'), setBox('tip')),
+		careful: () => act((s) => calloutBlock(s, 'warning'), setBox('warning')),
+		fix: () => act((s) => calloutBlock(s, 'fix'), setBox('fix')),
+		expand: () => act(detailsBlock, setDetails),
+		guide: () => openSheet('guide'),
+		video: () => openSheet('video'),
+		table: () => act((s) => insertBlock(s, TABLE_SNIPPET, 'Heading'), insertTable()),
+		note: () => act((s) => calloutBlock(s, 'note'), setBox('note')),
+		line: () => act((s) => insertBlock(s, '---'), insertRule),
+		undo: () => history('undo'),
+		redo: () => history('redo')
 	};
+	const T = Object.fromEntries(BLOCKS.map((b) => [b.id, { ...b, run: RUN[b.id] }])) as Record<
+		BlockId,
+		Tool
+	>;
+	/** Offered here: asked for in `blocks`, and its hook (upload, links) is there. */
+	const offered = (id: BlockId) =>
+		blocks.includes(id) && (id !== 'picture' || !!upload) && (id !== 'guide' || !!links);
+	const offer = (list: Tool[]) => list.filter((t) => offered(t.id as BlockId));
 
 	/** Is this button on where the cursor is (formatted mode only)? */
 	function pressed(id: string): boolean | undefined {
@@ -461,22 +409,12 @@
 	}
 
 	/** The "/" menu: every block, found by its name or a word people might use. */
-	const SLASH: SlashItem[] = [
-		{ ...T.heading, words: 'title h2' },
-		{ ...T.small, words: 'subheading h3' },
-		{ ...T.bullets, words: 'bullets points' },
-		{ ...T.steps, words: 'numbered list 1 2 3' },
-		{ ...T.tip, words: 'box hint' },
-		{ ...T.careful, words: 'box warning danger' },
-		{ ...T.fix, words: 'box problem trouble fix' },
-		{ ...T.note, words: 'box note info' },
-		{ ...T.expand, words: 'details more hide' },
-		{ ...T.table, words: 'grid columns rows' },
-		{ ...T.picture, words: 'photo image' },
-		{ ...T.video, words: 'youtube' },
-		{ ...T.guide, words: 'link page' },
-		{ ...T.line, words: 'rule divider separator' }
-	];
+	const SLASH: SlashItem[] = $derived(
+		BLOCKS.filter((b) => b.keywords && offered(b.id)).map((b) => ({
+			...T[b.id],
+			words: b.keywords
+		}))
+	);
 
 	const T_TABLE: Tool[] = [
 		{
@@ -510,7 +448,7 @@
 			run: () => rich?.run(tableCommands.removeTable)
 		}
 	];
-	const BAR: { tool: Tool; wide?: boolean; gap?: boolean }[] = [
+	const BAR_ALL: { tool: Tool; wide?: boolean; gap?: boolean }[] = [
 		{ tool: T.heading, wide: true },
 		{ tool: T.bold },
 		{ tool: T.italic },
@@ -519,10 +457,11 @@
 		{ tool: T.link, gap: true },
 		{ tool: T.picture }
 	];
-	const BOXES = [T.tip, T.careful, T.fix, T.note, T.expand];
+	const BAR = $derived(BAR_ALL.filter((b) => offered(b.tool.id as BlockId)));
+	const BOXES = $derived(offer([T.tip, T.careful, T.fix, T.note, T.expand]));
 	/** In More on phones only (wide screens have them on the bar or in Boxes). */
-	const PHONE_MORE = [T.heading, T.bullets, T.steps, ...BOXES];
-	const MORE = [T.small, T.guide, T.video, T.table, T.line, T.undo, T.redo];
+	const PHONE_MORE = $derived([...offer([T.heading, T.bullets, T.steps]), ...BOXES]);
+	const MORE = $derived(offer([T.small, T.guide, T.video, T.table, T.line, T.undo, T.redo]));
 
 	const tipFor = (t: Tool) => (t.key ? `${t.label} (${keys(t.key)})` : t.label);
 
@@ -815,7 +754,7 @@
 					<p class="ptitle">{previewTitle || 'Untitled guide'}</p>
 					{#if previewSummary}<p class="plede">{previewSummary}</p>{/if}
 					{#if doc.blocks.length}
-						<WikiBody {doc} interactive={false} />
+						<BlockBody {doc} interactive={false} />
 					{:else}
 						<p class="empty">Nothing to show yet. Start writing and it appears here.</p>
 					{/if}
@@ -942,10 +881,10 @@
 					<button
 						type="button"
 						onclick={() => addGuideLink(g)}
-						style:padding-left="{16 + g.depth * 16}px"
+						style:padding-left="{16 + (g.depth ?? 0) * 16}px"
 					>
 						<span class="t">{g.title}</span>
-						<span class="s">/wiki/{g.slug}</span>
+						<span class="s">{g.href}</span>
 					</button>
 				</li>
 			{/each}

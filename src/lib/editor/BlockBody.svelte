@@ -1,22 +1,25 @@
 <script lang="ts">
-	// Renders a parsed guide (the Markdown AST from parseWiki) with Svelte elements only: no
+	// Renders a parsed Markdown body (the AST from parseWiki) with Svelte elements only: no
 	// {@html} anywhere, so nothing a coordinator types can run as code. Used by the reader
 	// and by the editor's live preview.
 	//  - pageKey: namespaces the ticked steps in localStorage (one key per guide).
 	//  - interactive: false (the editor preview) keeps ticks in memory and never saves them.
 	import { onMount } from 'svelte';
-	import Icon from '../Icon.svelte';
-	import { CALLOUT_LABELS, calloutTitle, layoutBlocks } from '#lib/wiki/body-layout.js';
-	import type { Block, CalloutVariant, Inline, WikiDoc } from '#lib/wiki/types.js';
+	import Icon from '#lib/components/Icon.svelte';
+	import { CALLOUT_LABELS, calloutTitle, layoutBlocks } from '#lib/editor/layout.js';
+	import type { Block, CalloutVariant, Inline, ParsedDoc } from '#lib/editor/types.js';
 
 	let {
 		doc,
 		pageKey,
+		tickPrefix = 'cv-ticks',
 		interactive = true,
 		sizes = {}
 	}: {
-		doc: WikiDoc;
+		doc: ParsedDoc;
 		pageKey?: string;
+		/** localStorage key prefix for ticked steps (one app area picks its own, so keys never clash). */
+		tickPrefix?: string;
 		interactive?: boolean;
 		/** Width and height per picture address, so a picture keeps its space while it loads. */
 		sizes?: Record<string, { width: number; height: number }>;
@@ -40,7 +43,7 @@
 
 	// ---- Ticked steps, saved on this device only ----
 	let ticks = $state<Record<string, number[]>>({});
-	const storeKey = $derived(interactive && pageKey ? `cv-wiki-ticks:${pageKey}` : null);
+	const storeKey = $derived(interactive && pageKey ? `${tickPrefix}:${pageKey}` : null);
 
 	$effect(() => {
 		const k = storeKey;
