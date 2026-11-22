@@ -88,7 +88,8 @@ export function minusMinutes(time: string, minutes: number): string {
 /** "9:00" -> "9:00 am"; services run in the morning unless the hour is 12 or 1 to 8. */
 export function withAmPm(time: string): string {
 	const h = Number(time.split(':')[0]);
-	return `${time} ${h >= 9 && h <= 11 ? 'am' : 'pm'}`;
+	// Services are mornings; arrive-by times start before 9 ("8:45").
+	return `${time} ${h >= 7 && h <= 11 ? 'am' : 'pm'}`;
 }
 
 const DATE_UTC = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`);
