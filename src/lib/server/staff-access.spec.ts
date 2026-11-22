@@ -262,6 +262,7 @@ describe('what church staff may do', () => {
 			'checklists.edit',
 			'pages.edit',
 			'pages.publish',
+			'pages.publish.home',
 			'media.upload',
 			'roles.manage'
 		];

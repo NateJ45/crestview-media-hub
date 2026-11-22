@@ -38,7 +38,7 @@ npm run db:migrate       # apply D1 migrations (remote)
 
 ## Public pages
 
-The eight public pages render from blocks (`src/lib/components/blocks/PageBlocks.svelte`). Each page's blocks come from `loadPage(slug)` in `src/lib/server/public-pages.ts`, which today returns the code default from `src/lib/content/pages/<slug>.ts` (built from the content modules above). Block types, the strict `validatePageMeta` check, photos as `media:<id>`, live tokens and how to add a block are in `docs/DESIGN.md` "Public pages and blocks". Nothing is stored or edited yet.
+The eight public pages render from blocks (`src/lib/components/blocks/PageBlocks.svelte`). Each page's blocks come from `loadPage(db, slug)` in `src/lib/server/public-pages.ts`: the published page document (`documents`, kind `page`, the whole page as JSON in `meta`) when it passes `validatePageMeta`, otherwise the code default from `src/lib/content/pages/<slug>.ts` (built from the content modules above). On `/admin/pages`, "Copy today's words in" makes and publishes the missing page documents from the defaults (credited to `Import`; the home page needs an admin); run it once after deploy. Block types, link rules, photos as `media:<id>`, live tokens and how to add a block are in `docs/DESIGN.md` "Public pages and blocks". There is no editor yet.
 
 ## Rota sync (live)
 

@@ -11,8 +11,24 @@ export type InlineNode =
 /** Links that leave the hub open in a new tab. */
 const isExternal = (href: string) => /^https?:\/\//i.test(href);
 
-/** Only same-site paths, anchors, http(s) and mailto links; anything else is shown as text. */
-export const safeHref = (href: string) => /^(\/|#|https?:\/\/|mailto:)/i.test(href);
+/**
+ * The only links a block may hold: a same-site path (`/...`, never `//`), an anchor, http(s)
+ * or mailto. validate.ts rejects anything else; InlineText shows an unsafe link as plain words.
+ */
+export const safeHref = (href: string) => /^(\/(?!\/)|#|https?:\/\/|mailto:)/i.test(href);
+
+/** Every link address in inline copy, safe or not (for validation). */
+export function inlineHrefs(src: string): string[] {
+	const out: string[] = [];
+	const walk = (tokens: Token[]) => {
+		for (const t of tokens) {
+			if (t.type === 'link') out.push(t.href);
+			if ('tokens' in t && Array.isArray(t.tokens)) walk(t.tokens);
+		}
+	};
+	walk(Lexer.lexInline(src));
+	return out;
+}
 
 function convert(tokens: Token[]): InlineNode[] {
 	const out: InlineNode[] = [];

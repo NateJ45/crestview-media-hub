@@ -8,6 +8,6 @@
 	let { data }: PageProps = $props();
 </script>
 
-<Seo title={data.meta.seo.title} description={data.meta.seo.description} />
+<Seo title={data.meta.seo.title} description={data.meta.seo.description} image={data.shareImage} />
 
 <PageBlocks blocks={data.meta.blocks} live={{ roles: data.roles ?? [] }} />
