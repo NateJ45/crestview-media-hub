@@ -16,7 +16,7 @@
 
 <svelte:head><title>Can't make it · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap">
+<div class="page-wrap page-col narrow">
 	<PageHeader
 		title={canSwap ? "Can't make it?" : 'Nothing to swap'}
 		back={{ href: '/my', label: 'My Sundays' }}

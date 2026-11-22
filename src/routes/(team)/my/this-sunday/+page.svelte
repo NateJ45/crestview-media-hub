@@ -40,7 +40,7 @@
 
 <svelte:head><title>This Sunday · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap">
+<div class="page-wrap page-col">
 	<div style:view-transition-name={t.date ? vtName('sunday', t.date) : undefined}>
 		<PageHeader
 			title={t.date ? "This Sunday's team" : 'No services coming up'}
@@ -68,64 +68,77 @@
 			</EmptyState>
 		</Card>
 	{:else}
-		<div class="measure-wide stack">
-			{#each t.rows as row (row.id)}
-				{#each row.groups as g (g.title)}
-					<Card
-						title={row.special && t.rows.length > 1 ? row.note || g.title : g.title}
-						figure="{time(g.time)}, {g.room}"
-						pad="flush"
-					>
-						<ul class="ui-list">
-							{#each g.members as m (m.role)}
-								<ListRow title={m.needed ? 'Someone needed' : label(m.name)} current={m.you}>
-									{#snippet leading()}
-										<Avatar name={m.needed ? '?' : m.name} size={40} />
-									{/snippet}
-									{#snippet trailing()}
-										{#if m.confirmed}<StatusMark>Confirmed</StatusMark>{/if}
-										{#if m.needed}<Badge tone="warn">Needed</Badge>{/if}
-										<JobCell job={m.tone} name={m.role} />
-									{/snippet}
-								</ListRow>
-							{/each}
-						</ul>
-					</Card>
+		<div class="col-rail">
+			<div class="stack">
+				{#each t.rows as row (row.id)}
+					{#each row.groups as g (g.title)}
+						<Card
+							title={row.special && t.rows.length > 1 ? row.note || g.title : g.title}
+							figure="{time(g.time)}, {g.room}"
+							pad="flush"
+						>
+							<ul class="ui-list">
+								{#each g.members as m (m.role)}
+									<ListRow title={m.needed ? 'Someone needed' : label(m.name)} current={m.you}>
+										{#snippet leading()}
+											<Avatar name={m.needed ? '?' : m.name} size={40} />
+										{/snippet}
+										{#snippet trailing()}
+											{#if m.confirmed}<StatusMark>Confirmed</StatusMark>{/if}
+											{#if m.needed}<Badge tone="warn">Needed</Badge>{/if}
+											<JobCell job={m.tone} name={m.role} />
+										{/snippet}
+									</ListRow>
+								{/each}
+							</ul>
+						</Card>
+					{/each}
 				{/each}
-			{/each}
+			</div>
+			<div class="rail">
+				<Card title="For this Sunday" pad="flush">
+					<ul class="ui-list">
+						<ListRow
+							title={data.worship?.ordered.length ? "This Sunday's order" : 'The usual order'}
+							meta="What each job does at each point"
+							href="/my/this-sunday/order"
+						/>
+						<ListRow title="My Sundays" meta="Your own time and checklist" href="/my" />
+					</ul>
+				</Card>
+				{#each t.rows as row (row.id)}
+					{#if row.learning || row.standby || row.away.length}
+						<Card title="Also this week" pad="flush">
+							<ul class="ui-list">
+								{#if row.learning}
+									<ListRow title={label(row.learning)} meta="Learning alongside the team">
+										{#snippet leading()}<Avatar name={row.learning} size={40} />{/snippet}
+										{#snippet trailing()}<Badge tone="info">Learning</Badge>{/snippet}
+									</ListRow>
+								{/if}
+								{#if row.standby}
+									<ListRow title={label(row.standby)} meta="Ready to step in">
+										{#snippet leading()}<Avatar name={row.standby} size={40} />{/snippet}
+										{#snippet trailing()}<Badge>On standby</Badge>{/snippet}
+									</ListRow>
+								{/if}
+								{#if row.away.length}
+									<ListRow title="Away this week" meta={row.away.join(', ')} />
+								{/if}
+							</ul>
+						</Card>
+					{/if}
+				{/each}
 
-			{#each t.rows as row (row.id)}
-				{#if row.learning || row.standby || row.away.length}
-					<Card title="Also this week" pad="flush">
-						<ul class="ui-list">
-							{#if row.learning}
-								<ListRow title={label(row.learning)} meta="Learning alongside the team">
-									{#snippet leading()}<Avatar name={row.learning} size={40} />{/snippet}
-									{#snippet trailing()}<Badge tone="info">Learning</Badge>{/snippet}
-								</ListRow>
-							{/if}
-							{#if row.standby}
-								<ListRow title={label(row.standby)} meta="Ready to step in">
-									{#snippet leading()}<Avatar name={row.standby} size={40} />{/snippet}
-									{#snippet trailing()}<Badge>On standby</Badge>{/snippet}
-								</ListRow>
-							{/if}
-							{#if row.away.length}
-								<ListRow title="Away this week" meta={row.away.join(', ')} />
-							{/if}
-						</ul>
-					</Card>
+				{#if data.worship}
+					<WorshipDocs week={data.worship} orderHref="/my/this-sunday/order" />
 				{/if}
-			{/each}
 
-			{#if data.worship}
-				<WorshipDocs week={data.worship} orderHref="/my/this-sunday/order" />
-			{/if}
-
-			<p class="foot">
-				Someone can't come? The coordinators sort it out, and you'll get an email if anything
-				changes for you.
-			</p>
+				<p class="foot">
+					Someone can't come? The coordinators sort it out, and you'll get an email if anything
+					changes for you.
+				</p>
+			</div>
 		</div>
 	{/if}
 </div>

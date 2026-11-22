@@ -31,7 +31,7 @@
 
 <svelte:head><title>Training · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap">
+<div class="page-wrap page-col narrow">
 	<PageHeader
 		title="My training"
 		lede="Tell the coordinators where you are with each job, so they can plan who shadows whom."

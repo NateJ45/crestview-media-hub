@@ -457,6 +457,54 @@ a {
 	padding: var(--gutter) var(--gutter) var(--s-8);
 }
 
+/* The one shared page column for pages that are not tables: put `page-col` on the
+   `page-wrap`, header and content together. Centred in the panel, the gutter from
+   .page-wrap's padding. `narrow` (forms) and `mid` (reading and lists) set the measure so
+   the header and the content share one left edge. */
+.page-col {
+	width: 100%;
+	max-width: calc(1200px + 2 * var(--gutter));
+	margin-inline: auto;
+}
+.page-col.mid {
+	max-width: calc(960px + 2 * var(--gutter));
+}
+.page-col.narrow {
+	max-width: calc(720px + 2 * var(--gutter));
+}
+.page-col .measure,
+.page-col .measure-wide {
+	margin-inline: auto;
+}
+/* Main column plus a rail, from 1024px; one stacked column below. */
+.col-rail {
+	display: grid;
+	gap: var(--gutter);
+	min-width: 0;
+}
+.col-rail > * {
+	min-width: 0;
+}
+.rail {
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-4);
+	min-width: 0;
+}
+@media (min-width: 1024px) {
+	.col-rail {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+		align-items: start;
+	}
+	.col-rail.rail-first > .rail {
+		order: 2;
+	}
+	.rail.sticky {
+		position: sticky;
+		top: var(--gutter);
+	}
+}
+
 /* Readable widths for forms, detail and reading pages. Tables, grids and dashboards stay
    edge to edge; these two never go on them. Left-aligned inside the panel. */
 .measure {

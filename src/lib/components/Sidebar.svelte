@@ -156,7 +156,8 @@
 		justify-content: center;
 		gap: var(--s-2);
 		min-height: 52px;
-		padding: 0 var(--s-2);
+		padding: 0 6px;
+		white-space: nowrap;
 		border-radius: calc(var(--r-md) - 3px);
 		color: var(--side-ink);
 		font-size: 16px;
@@ -167,6 +168,10 @@
 		transition:
 			background-color var(--dur-1) var(--press),
 			color var(--dur-1) var(--press);
+	}
+	/* At 272px two icons plus words do not fit on one line; the filled option is the marker. */
+	.opt :global(svg) {
+		display: none;
 	}
 	.opt:hover {
 		color: var(--side-ink-strong);

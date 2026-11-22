@@ -110,7 +110,7 @@
 	</div>
 {/snippet}
 
-<div class="page-wrap">
+<div class="page-wrap page-col narrow">
 	<PageHeader
 		title="My details"
 		lede="How often you'd like to serve, and the Sundays you're away. The coordinators plan from this."

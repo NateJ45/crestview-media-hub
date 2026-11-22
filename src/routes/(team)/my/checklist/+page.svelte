@@ -126,7 +126,7 @@
 
 <svelte:head><title>My checklist · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap">
+<div class="page-wrap page-col">
 	<PageHeader
 		title={c.card ? `${roles || 'Your'} checklist` : 'My checklist'}
 		lede={c.card ? undefined : "Your job's steps for Sunday show here when you're on the rota."}
@@ -153,158 +153,166 @@
 			</EmptyState>
 		</Card>
 	{:else}
-		<div class="measure-wide stack">
-			<div class="pin">
-				<SegMeter
-					value={done}
-					max={total}
-					label="Steps done"
-					tone={lists.length === 1 ? lists[0].tone : undefined}
-				/>
-				<p class="save" aria-live="polite">
-					{#if status === 'saved'}<Icon name="check" size={20} stroke={2.6} />{/if}
-					{statusWords[status]}
-				</p>
-			</div>
-
-			{#each lists as l (l.role + l.service)}
-				<Card
-					pad="flush"
-					job={l.tone}
-					title="{l.role}, {l.service}"
-					figure="{l.steps.filter((s) => s.done).length} of {l.steps.length}"
-					label="{l.role} checklist, {l.service}"
-				>
-					{#if l.minutes || data.guides?.[l.role + l.service] || l.intro?.length}
-						<div class="intro">
-							{#if l.minutes}<p class="meta">Arrive {l.minutes} minutes before the service.</p>{/if}
-							{#if data.guides?.[l.role + l.service]}
-								{@const g = data.guides[l.role + l.service]!}
-								<p class="meta">
-									Step by step guide: <a href="/wiki/{g.slug}">{g.title}</a>
-								</p>
-							{/if}
-							{#if l.intro?.length}
-								<BlockBody doc={docOf(l.intro)} interactive={false} />
-							{/if}
-						</div>
-					{/if}
-					<ul class="steps">
-						{#each l.steps as s, i (s.key)}
-							<li>
-								<form
-									method="POST"
-									action="?/tick"
-									onsubmit={(e) => {
-										e.preventDefault();
-										change(c.card!.id, s.key, !s.done);
-									}}
-								>
-									<input type="hidden" name="serviceId" value={c.card.id} />
-									<input type="hidden" name="step" value={s.key} />
-									<input type="hidden" name="ticked" value={s.done ? '0' : '1'} />
-									<button class="step" type="submit" aria-pressed={s.done}>
-										<span class="box" class:on={s.done} aria-hidden="true">
-											{#if s.done}
-												<span class="pop"><Icon name="check" size={24} stroke={3} /></span>
-											{/if}
-										</span>
-										<span class="txt" class:struck={s.done}>
-											<span class="visually-hidden">Step {i + 1}: </span>{s.text}
-										</span>
-									</button>
-								</form>
-								{#if l.more?.[s.key]}
-									<div class="more">
-										<BlockBody doc={docOf(l.more[s.key])} interactive={false} />
-									</div>
-								{/if}
-							</li>
-						{/each}
-					</ul>
-					{#if l.after?.length}
-						<div class="intro after"><BlockBody doc={docOf(l.after)} interactive={false} /></div>
-					{/if}
-					{#if l.link || l.doc}
-						<div class="intro after">
-							{#if l.link && !l.doc}
-								<Button variant="quiet" href={l.link} iconEnd="arrow-right">
-									The full guide for {l.role}
-								</Button>
-							{/if}
-							{#if l.doc}
-								<p class="meta">
-									Last changed by {l.doc.by}, {editedWhen(l.doc.at)}.
-									{#if canEdit}<a href="/admin/checklists/{l.doc.slug}">Edit this checklist</a>{/if}
-								</p>
-							{/if}
-						</div>
-					{/if}
-				</Card>
-			{:else}
-				<Card pad="lg" label="No checklist">
-					<EmptyState title="No checklist for this job yet" icon="list">
-						The coordinators haven't added steps for it yet. Ask them if you're not sure what to do.
-					</EmptyState>
-				</Card>
-			{/each}
-
-			{#if allDone}
-				<div transition:rise={{ duration: 140 }}>
-					<Card tone="sky" label="Ready">
-						<p class="ready" role="status">
-							<Icon name="check" size={28} stroke={2.8} />
-							<span>
-								<strong>You're ready for Sunday.</strong>
-								Thanks, {data.rota}.{arrive ? ` See you at ${arrive}.` : ''}
-							</span>
-						</p>
-					</Card>
+		<div class="col-rail">
+			<div class="stack">
+				<div class="pin">
+					<SegMeter
+						value={done}
+						max={total}
+						label="Steps done"
+						tone={lists.length === 1 ? lists[0].tone : undefined}
+					/>
+					<p class="save" aria-live="polite">
+						{#if status === 'saved'}<Icon name="check" size={20} stroke={2.6} />{/if}
+						{statusWords[status]}
+					</p>
 				</div>
-			{/if}
 
-			{#if brush.length}
-				<Card title="Brush up before Sunday" figure="free" pad="flush">
-					<ul class="ui-list">
-						{#each brush as b (b.role)}
-							{#each b.links as link (link.href)}
-								<ListRow
-									title={link.title}
-									meta="{link.minutes} min, {link.kind === 'video'
-										? 'free video'
-										: 'free Churchfront account'}"
-									href={link.href}
-								/>
+				{#each lists as l (l.role + l.service)}
+					<Card
+						pad="flush"
+						job={l.tone}
+						title="{l.role}, {l.service}"
+						figure="{l.steps.filter((s) => s.done).length} of {l.steps.length}"
+						label="{l.role} checklist, {l.service}"
+					>
+						{#if l.minutes || data.guides?.[l.role + l.service] || l.intro?.length}
+							<div class="intro">
+								{#if l.minutes}<p class="meta">
+										Arrive {l.minutes} minutes before the service.
+									</p>{/if}
+								{#if data.guides?.[l.role + l.service]}
+									{@const g = data.guides[l.role + l.service]!}
+									<p class="meta">
+										Step by step guide: <a href="/wiki/{g.slug}">{g.title}</a>
+									</p>
+								{/if}
+								{#if l.intro?.length}
+									<BlockBody doc={docOf(l.intro)} interactive={false} />
+								{/if}
+							</div>
+						{/if}
+						<ul class="steps">
+							{#each l.steps as s, i (s.key)}
+								<li>
+									<form
+										method="POST"
+										action="?/tick"
+										onsubmit={(e) => {
+											e.preventDefault();
+											change(c.card!.id, s.key, !s.done);
+										}}
+									>
+										<input type="hidden" name="serviceId" value={c.card.id} />
+										<input type="hidden" name="step" value={s.key} />
+										<input type="hidden" name="ticked" value={s.done ? '0' : '1'} />
+										<button class="step" type="submit" aria-pressed={s.done}>
+											<span class="box" class:on={s.done} aria-hidden="true">
+												{#if s.done}
+													<span class="pop"><Icon name="check" size={24} stroke={3} /></span>
+												{/if}
+											</span>
+											<span class="txt" class:struck={s.done}>
+												<span class="visually-hidden">Step {i + 1}: </span>{s.text}
+											</span>
+										</button>
+									</form>
+									{#if l.more?.[s.key]}
+										<div class="more">
+											<BlockBody doc={docOf(l.more[s.key])} interactive={false} />
+										</div>
+									{/if}
+								</li>
 							{/each}
+						</ul>
+						{#if l.after?.length}
+							<div class="intro after"><BlockBody doc={docOf(l.after)} interactive={false} /></div>
+						{/if}
+						{#if l.link || l.doc}
+							<div class="intro after">
+								{#if l.link && !l.doc}
+									<Button variant="quiet" href={l.link} iconEnd="arrow-right">
+										The full guide for {l.role}
+									</Button>
+								{/if}
+								{#if l.doc}
+									<p class="meta">
+										Last changed by {l.doc.by}, {editedWhen(l.doc.at)}.
+										{#if canEdit}<a href="/admin/checklists/{l.doc.slug}">
+												Edit this checklist
+											</a>{/if}
+									</p>
+								{/if}
+							</div>
+						{/if}
+					</Card>
+				{:else}
+					<Card pad="lg" label="No checklist">
+						<EmptyState title="No checklist for this job yet" icon="list">
+							The coordinators haven't added steps for it yet. Ask them if you're not sure what to
+							do.
+						</EmptyState>
+					</Card>
+				{/each}
+
+				{#if allDone}
+					<div transition:rise={{ duration: 140 }}>
+						<Card tone="sky" label="Ready">
+							<p class="ready" role="status">
+								<Icon name="check" size={28} stroke={2.8} />
+								<span>
+									<strong>You're ready for Sunday.</strong>
+									Thanks, {data.rota}.{arrive ? ` See you at ${arrive}.` : ''}
+								</span>
+							</p>
+						</Card>
+					</div>
+				{/if}
+			</div>
+			<div class="rail">
+				{#if brush.length}
+					<Card title="Brush up before Sunday" figure="free" pad="flush">
+						<ul class="ui-list">
+							{#each brush as b (b.role)}
+								{#each b.links as link (link.href)}
+									<ListRow
+										title={link.title}
+										meta="{link.minutes} min, {link.kind === 'video'
+											? 'free video'
+											: 'free Churchfront account'}"
+										href={link.href}
+									/>
+								{/each}
+							{/each}
+						</ul>
+					</Card>
+				{/if}
+
+				<Card title="Need something?" pad="flush">
+					<ul class="ui-list">
+						<ListRow
+							title="Something's wrong? Find the fix"
+							meta="The guides cover most things you can see or hear going wrong"
+							href="/wiki/troubleshooting"
+						/>
+						<ListRow
+							title="Report a problem from Sunday"
+							href={data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL}
+						/>
+						{#each c.others as o (o.id)}
+							<ListRow
+								title="Checklist for {longDate(o.date)}"
+								href="/my/checklist?id={encodeURIComponent(o.id)}"
+							/>
 						{/each}
 					</ul>
 				</Card>
-			{/if}
 
-			<Card title="Need something?" pad="flush">
-				<ul class="ui-list">
-					<ListRow
-						title="Something's wrong? Find the fix"
-						meta="The guides cover most things you can see or hear going wrong"
-						href="/wiki/troubleshooting"
-					/>
-					<ListRow
-						title="Report a problem from Sunday"
-						href={data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL}
-					/>
-					{#each c.others as o (o.id)}
-						<ListRow
-							title="Checklist for {longDate(o.date)}"
-							href="/my/checklist?id={encodeURIComponent(o.id)}"
-						/>
-					{/each}
-				</ul>
-			</Card>
-
-			<div>
-				<Button variant="quiet" onclick={clearAll} disabled={!done}>
-					Start again: clear all ticks
-				</Button>
+				<div>
+					<Button variant="quiet" onclick={clearAll} disabled={!done}>
+						Start again: clear all ticks
+					</Button>
+				</div>
 			</div>
 		</div>
 	{/if}

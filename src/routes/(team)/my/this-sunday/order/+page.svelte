@@ -12,6 +12,7 @@
 		JobCell,
 		PageHeader,
 		Segmented,
+		Toolbar,
 		Table
 	} from '#lib/components/ui/index.js';
 	import {
@@ -103,7 +104,7 @@
 	<title>{anyWeek ? "This Sunday's order" : 'The usual order'} · Crestview Media Team</title>
 </svelte:head>
 
-<div class="page-wrap">
+<div class="page-wrap page-col">
 	<PageHeader
 		title={anyWeek ? "This Sunday's order" : 'The usual order'}
 		lede={anyWeek
@@ -113,148 +114,153 @@
 		status={real
 			? `From this week's order of worship, received ${receivedLabel(real.receivedAt)}`
 			: `Usual order, not this week's${orderChecked ? '' : ' (being checked)'}`}
-	>
-		{#snippet tabs()}
-			<Segmented
-				name="order-service"
-				legend="Service"
-				value={service}
-				options={SERVICES.map((s) => ({ value: s, label: s }))}
-				onchange={pickService}
-			/>
-		{/snippet}
-	</PageHeader>
+	></PageHeader>
 
-	<div class="measure-wide stack">
-		<Field
-			label="Show cues for"
-			id="cue-job"
-			type="select"
-			options={jobOptions}
-			bind:value={job}
-			onchange={() => count('order.job')}
-		/>
-
-		{#if !real && data.unread.includes(service)}
-			<p class="note">
-				This week's {service} order of worship came in, but it could not be read, so this is the usual
-				order. <a href="/my/this-sunday">Open the file on This Sunday</a>.
-			</p>
-		{:else if real}
-			<p class="note">
-				{real.header.length ? `${real.header.slice(1).join(' · ')}. ` : ''}The items are this
-				week's. The cues come from the usual order, so check anything new.
-			</p>
-		{:else if anyWeek}
-			<p class="note">
-				This service's order of worship has not come in yet, so this is the usual order.
-			</p>
-		{/if}
-
-		<Card title="Running order" figure="{items.length} items, tap to jump" pad="flush">
-			<ol class="jump">
-				{#each items as i (i.n)}
-					<li>
-						<a href="#item-{i.n}" class="tap" onclick={(e) => jump(e, i.n)}>
-							<span class="num" aria-hidden="true">{i.n}</span>
-							<span>{i.title}</span>
-						</a>
-					</li>
-				{/each}
-			</ol>
-		</Card>
-
-		{#key service}
-			<div class="stack" in:rise={{ duration: 140 }}>
-				{#each order.sections as sec (sec.title)}
-					<Card title={sec.title} pad="flush">
-						<ol class="ui-list sheet">
-							{#each items.filter((i) => i.section === sec.title) as i (i.n)}
-								{@const cue = i.cues[job]}
-								<li class="item" id="item-{i.n}" tabindex="-1">
-									<span class="num" aria-hidden="true">{i.n}</span>
-									<div class="body">
-										<p class="what">
-											<strong>{i.title}</strong>
-											<Badge>{kindLabel(i.kind)}</Badge>
-										</p>
-										{#if i.detail}<p class="meta">{i.detail}</p>{/if}
-										{#if i.who || i.where}
-											<p class="meta">{[i.who, i.where].filter(Boolean).join(' · ')}</p>
-										{/if}
-										{#if cue}
-											<p class="cue">
-												<Badge tone={job}>{JOB_NAMES[job]}</Badge>
-												<span>{cue}</span>
-											</p>
-										{:else}
-											<p class="meta">Nothing new for {JOB_NAMES[job]}</p>
-										{/if}
-									</div>
-								</li>
-							{/each}
-						</ol>
-					</Card>
-				{/each}
-			</div>
-		{/key}
-		{#if !mineHere && data.mine.length}
-			<p class="meta">You are not on {JOB_NAMES[job]} this Sunday; these are that job's cues.</p>
-		{/if}
-
-		<Card title="On the team" figure={data.date ? longDate(data.date) : undefined} pad="flush">
-			{#if team}
-				<ul class="ui-list">
-					{#each team as m (m.role)}
-						<li class="item team">
-							<Avatar name={m.needed ? '?' : m.name} size={32} />
-							<span class="name">
-								{m.needed ? 'Someone needed' : m.you ? `You (${m.name})` : m.name}
-							</span>
-							<JobCell job={m.tone} name={m.role} />
+	<div class="col-rail rail-first">
+		<div class="rail sticky jumpcol">
+			<Card title="Running order" figure="{items.length} items, tap to jump" pad="flush">
+				<ol class="jump">
+					{#each items as i (i.n)}
+						<li>
+							<a href="#item-{i.n}" class="tap" onclick={(e) => jump(e, i.n)}>
+								<span class="num" aria-hidden="true">{i.n}</span>
+								<span>{i.title}</span>
+							</a>
 						</li>
 					{/each}
-				</ul>
-			{:else}
+				</ol>
+			</Card>
+		</div>
+		<div class="stack">
+			<Toolbar label="Order options">
+				{#snippet start()}
+					<Segmented
+						name="order-service"
+						legend="Service"
+						value={service}
+						options={SERVICES.map((s) => ({ value: s, label: s }))}
+						onchange={pickService}
+					/>
+				{/snippet}
+				{#snippet end()}
+					<Field
+						label="Show cues for"
+						id="cue-job"
+						type="select"
+						options={jobOptions}
+						bind:value={job}
+						onchange={() => count('order.job')}
+					/>
+				{/snippet}
+			</Toolbar>
+			{#if !real && data.unread.includes(service)}
 				<p class="note">
-					{data.date
-						? `No ${service} service on the rota for ${longDate(data.date)}.`
-						: 'Nothing on the rota in the next few weeks.'}
+					This week's {service} order of worship came in, but it could not be read, so this is the usual
+					order. <a href="/my/this-sunday">Open the file on This Sunday</a>.
+				</p>
+			{:else if real}
+				<p class="note">
+					{real.header.length ? `${real.header.slice(1).join(' · ')}. ` : ''}The items are this
+					week's. The cues come from the usual order, so check anything new.
+				</p>
+			{:else if anyWeek}
+				<p class="note">
+					This service's order of worship has not come in yet, so this is the usual order.
 				</p>
 			{/if}
-		</Card>
 
-		{#if service === 'Traditional' && data.blocking}
-			{@const chart = data.blocking.chart}
-			{@const cols = chart.head
-				.map((h, i) => ({ h, i }))
-				.filter(({ i }) => chart.rows.some((r) => r[i]))}
-			<Card title="Blocking chart" figure="Received {receivedLabel(data.blocking.receivedAt)}">
-				<Table caption="Blocking chart" captionHidden stack>
-					<thead>
-						<tr>
-							{#each cols as c (c.i)}<th scope="col">{c.h}</th>{/each}
-						</tr>
-					</thead>
-					<tbody>
-						{#each chart.rows as r, ri (ri)}
-							<tr>
-								{#each cols as c (c.i)}
-									{#if c.i === 0}
-										<th scope="row">{r[c.i]}</th>
-									{:else}
-										<td data-label={c.h}>{r[c.i]}</td>
-									{/if}
+			{#key service}
+				<div class="stack" in:rise={{ duration: 140 }}>
+					{#each order.sections as sec (sec.title)}
+						<Card title={sec.title} pad="flush">
+							<ol class="ui-list sheet">
+								{#each items.filter((i) => i.section === sec.title) as i (i.n)}
+									{@const cue = i.cues[job]}
+									<li class="item" id="item-{i.n}" tabindex="-1">
+										<span class="num" aria-hidden="true">{i.n}</span>
+										<div class="body">
+											<p class="what">
+												<strong>{i.title}</strong>
+												<Badge>{kindLabel(i.kind)}</Badge>
+											</p>
+											{#if i.detail}<p class="meta">{i.detail}</p>{/if}
+											{#if i.who || i.where}
+												<p class="meta">{[i.who, i.where].filter(Boolean).join(' · ')}</p>
+											{/if}
+											{#if cue}
+												<p class="cue">
+													<Badge tone={job}>{JOB_NAMES[job]}</Badge>
+													<span>{cue}</span>
+												</p>
+											{:else}
+												<p class="meta">Nothing new for {JOB_NAMES[job]}</p>
+											{/if}
+										</div>
+									</li>
 								{/each}
-							</tr>
+							</ol>
+						</Card>
+					{/each}
+				</div>
+			{/key}
+			{#if !mineHere && data.mine.length}
+				<p class="meta">You are not on {JOB_NAMES[job]} this Sunday; these are that job's cues.</p>
+			{/if}
+
+			<Card title="On the team" figure={data.date ? longDate(data.date) : undefined} pad="flush">
+				{#if team}
+					<ul class="ui-list">
+						{#each team as m (m.role)}
+							<li class="item team">
+								<Avatar name={m.needed ? '?' : m.name} size={32} />
+								<span class="name">
+									{m.needed ? 'Someone needed' : m.you ? `You (${m.name})` : m.name}
+								</span>
+								<JobCell job={m.tone} name={m.role} />
+							</li>
 						{/each}
-					</tbody>
-				</Table>
-				<p class="meta">
-					<a href="/worship/{data.blocking.id}?download">Download the Word file</a>
-				</p>
+					</ul>
+				{:else}
+					<p class="note">
+						{data.date
+							? `No ${service} service on the rota for ${longDate(data.date)}.`
+							: 'Nothing on the rota in the next few weeks.'}
+					</p>
+				{/if}
 			</Card>
-		{/if}
+
+			{#if service === 'Traditional' && data.blocking}
+				{@const chart = data.blocking.chart}
+				{@const cols = chart.head
+					.map((h, i) => ({ h, i }))
+					.filter(({ i }) => chart.rows.some((r) => r[i]))}
+				<Card title="Blocking chart" figure="Received {receivedLabel(data.blocking.receivedAt)}">
+					<Table caption="Blocking chart" captionHidden stack>
+						<thead>
+							<tr>
+								{#each cols as c (c.i)}<th scope="col">{c.h}</th>{/each}
+							</tr>
+						</thead>
+						<tbody>
+							{#each chart.rows as r, ri (ri)}
+								<tr>
+									{#each cols as c (c.i)}
+										{#if c.i === 0}
+											<th scope="row">{r[c.i]}</th>
+										{:else}
+											<td data-label={c.h}>{r[c.i]}</td>
+										{/if}
+									{/each}
+								</tr>
+							{/each}
+						</tbody>
+					</Table>
+					<p class="meta">
+						<a href="/worship/{data.blocking.id}?download">Download the Word file</a>
+					</p>
+				</Card>
+			{/if}
+		</div>
 	</div>
 </div>
 
@@ -266,6 +272,11 @@
 		max-height: 16rem;
 		overflow-y: auto;
 		overscroll-behavior: contain;
+	}
+	@media (min-width: 1024px) {
+		.jump {
+			max-height: calc(100dvh - 8rem);
+		}
 	}
 	.jump a {
 		display: flex;

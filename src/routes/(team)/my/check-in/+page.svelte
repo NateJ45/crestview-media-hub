@@ -45,7 +45,7 @@
 
 <svelte:head><title>Check in · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap">
+<div class="page-wrap page-col narrow">
 	<PageHeader
 		title="Check in"
 		lede="A few quick answers so the coordinators can plan the rota around you."
