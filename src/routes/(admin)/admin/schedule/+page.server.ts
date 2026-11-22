@@ -3,9 +3,11 @@ import { scheduleData } from '#lib/server/admin-data.js';
 import { editActions } from '#lib/server/admin-route.js';
 import { todayIso } from '#lib/server/db.js';
 import { requestPull } from '#lib/server/sync.js';
+import { requireCan } from '#lib/server/guards.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ depends }) => {
+export const load: PageServerLoad = async ({ depends, locals, url }) => {
+	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
 	return scheduleData(env.DB, todayIso());
 };

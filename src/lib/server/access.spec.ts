@@ -100,6 +100,7 @@ describe('guards', () => {
 
 	it('requireRole throws a redirect or a 403 the way the layouts need', () => {
 		const locals = (role: App.Locals['role']): App.Locals => ({
+			roles: role ? [role] : [],
 			user: role ? { id: 'u1', email: 'sam@example.com', name: 'Sam' } : null,
 			rota: role ? 'Sam' : null,
 			role,

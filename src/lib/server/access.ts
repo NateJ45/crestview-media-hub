@@ -3,7 +3,8 @@
 // (coordinators) and the ADMIN_EMAILS secret.
 import type { Person } from '#lib/rota-types.js';
 
-export type Role = 'volunteer' | 'coordinator' | 'admin';
+import { can, type AnyRole, type Capability, type Role } from '#lib/capabilities.js';
+export * from '#lib/capabilities.js';
 
 /** Higher includes lower: an admin can do everything a coordinator can. */
 const RANK: Record<Role, number> = { volunteer: 0, coordinator: 1, admin: 2 };
@@ -66,6 +67,8 @@ export function safeNext(raw: string | null | undefined, fallback = '/my'): stri
 
 export interface Viewer {
 	role: Role | null;
+	/** Base role plus granted roles (role_grants). Missing = the base role alone. */
+	roles?: readonly AnyRole[];
 }
 
 export type GuardResult =
@@ -78,4 +81,10 @@ export function guard(viewer: Viewer, needed: Role, url: URL): GuardResult {
 		return { ok: false, status: 303, location: `/sign-in?next=${encodeURIComponent(next)}` };
 	}
 	return atLeast(viewer.role, needed) ? { ok: true } : { ok: false, status: 403 };
+}
+
+/** Like `guard`, for a capability: no session = sign in; signed in without it = 403. */
+export function guardCan(viewer: Viewer, capability: Capability, url: URL): GuardResult {
+	if (!viewer.role) return guard(viewer, 'volunteer', url);
+	return can(viewer.roles ?? [viewer.role], capability) ? { ok: true } : { ok: false, status: 403 };
 }

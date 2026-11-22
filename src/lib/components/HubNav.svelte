@@ -5,18 +5,21 @@
 	import { tabItems } from '#lib/content/hub.js';
 	import { teamCurrent, teamNav } from '#lib/team.js';
 	import Icon from './Icon.svelte';
+	import { can } from '#lib/capabilities.js';
 
 	let { area = 'hub' }: { area?: 'hub' | 'team' } = $props();
 
 	const adminTabs = [
-		{ href: '/admin', label: 'Overview', icon: 'home' },
-		{ href: '/admin/schedule', label: 'Schedule', icon: 'calendar' },
-		{ href: '/admin/roster', label: 'Roster', icon: 'team' },
-		{ href: '/my', label: 'My Sundays', icon: 'user' }
+		{ href: '/admin', label: 'Overview', icon: 'home', cap: 'admin.enter' },
+		{ href: '/admin/schedule', label: 'Schedule', icon: 'calendar', cap: 'rota.read' },
+		{ href: '/admin/roster', label: 'Roster', icon: 'team', cap: 'rota.read' },
+		{ href: '/my', label: 'My Sundays', icon: 'user', cap: 'guides.read' }
 	] as const;
+	// Editors and church staff see only the tabs they may open.
+	const adminShown = $derived(adminTabs.filter((t) => can(page.data.myRoles, t.cap)));
 	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
 	const admin = $derived(area === 'team' && (path === '/admin' || path.startsWith('/admin/')));
-	const items = $derived(admin ? adminTabs : area === 'team' ? teamNav : tabItems);
+	const items = $derived(admin ? adminShown : area === 'team' ? teamNav : tabItems);
 	// In /admin, Overview also covers the pages with no tab of their own (Setup, Logs...).
 	const isCurrent = (href: string) =>
 		admin

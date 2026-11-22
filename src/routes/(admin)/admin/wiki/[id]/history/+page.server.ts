@@ -2,13 +2,14 @@
 // current words), and restore. A restore adds a new version; nothing is ever overwritten.
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
-import { requireRole } from '#lib/server/guards.js';
+import { requireCan } from '#lib/server/guards.js';
 import { getPageById, getRevision, listRevisions, restoreRevision } from '#lib/server/wiki.js';
 import { collapseDiff, diffLines, diffStats } from '#lib/editor/diff.js';
 import { parseWiki } from '#lib/editor/markdown.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ params, url }) => {
+export const load: PageServerLoad = async ({ params, url, locals }) => {
+	requireCan(locals, 'guides.edit', url);
 	const page = await getPageById(env.DB, params.id);
 	if (!page) error(404, 'That guide is not there. It may have been removed.');
 	const revisions = await listRevisions(env.DB, page.id);
@@ -35,7 +36,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 
 export const actions: Actions = {
 	restore: async ({ request, locals, url, params }) => {
-		const { rota } = requireRole(locals, 'coordinator', url);
+		const { rota } = requireCan(locals, 'guides.edit', url);
 		const revId = Number((await request.formData()).get('rev'));
 		if (!Number.isInteger(revId) || revId <= 0) return fail(400, { message: 'No version given.' });
 		const r = await restoreRevision(env.DB, params.id, revId, rota);

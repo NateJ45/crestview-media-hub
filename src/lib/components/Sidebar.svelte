@@ -5,6 +5,7 @@
 	import { navItems, thisSunday as fallbackSunday } from '#lib/content/hub.js';
 	const thisSunday = $derived(page.data.sunday ?? fallbackSunday);
 	import Icon from './Icon.svelte';
+	import { can, roleLabel, type AnyRole } from '#lib/capabilities.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
 	import { teamCurrent, teamNav } from '#lib/team.js';
 	import { openSearch } from './wiki/search-state.svelte.js';
@@ -14,11 +15,6 @@
 		area = 'hub',
 		who = null
 	}: { area?: 'hub' | 'team'; who?: { rota: string; role: string } | null } = $props();
-	const roleWords: Record<string, string> = {
-		volunteer: 'Media Team',
-		coordinator: 'Coordinator',
-		admin: 'Admin'
-	};
 
 	const isCurrent = (href: string) =>
 		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
@@ -89,7 +85,7 @@
 				{/each}
 			</ul>
 		</div>
-		{#if area !== 'team' || page.data.role === 'coordinator' || page.data.role === 'admin'}
+		{#if area !== 'team' || can(page.data.myRoles, 'admin.enter')}
 			<div class="group">
 				<p class="group-label" id="g-team">Team</p>
 				<ul aria-labelledby="g-team">
@@ -107,7 +103,7 @@
 							</a>
 						</li>
 					{/if}
-					{#if page.data.role === 'coordinator' || page.data.role === 'admin'}
+					{#if can(page.data.myRoles, 'admin.enter')}
 						<li>
 							<a
 								href="/admin"
@@ -132,7 +128,7 @@
 				<span class="avatar" aria-hidden="true">{who.rota.slice(0, 1)}</span>
 				<span class="who-text">
 					<span class="status-date">{who.rota}</span>
-					<span class="status-row">{roleWords[who.role] ?? 'Media Team'}</span>
+					<span class="status-row">{roleLabel(page.data.myRoles ?? [who.role as AnyRole])}</span>
 				</span>
 			</a>
 			<form method="POST" action="/sign-out">

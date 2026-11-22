@@ -3,14 +3,14 @@
 import { env } from 'cloudflare:workers';
 import { toCsv } from '#lib/report.js';
 import { todayIso } from '#lib/server/db.js';
-import { requireRole } from '#lib/server/guards.js';
+import { requireCan } from '#lib/server/guards.js';
 import { reportData } from '#lib/server/report-data.js';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
 
 export const GET: RequestHandler = async ({ locals, url }) => {
-	requireRole(locals, 'coordinator', url);
+	requireCan(locals, 'report.read', url);
 	const today = todayIso();
 	const { rows } = await reportData(env.DB, today);
 	return new Response(toCsv(rows), {

@@ -9,6 +9,8 @@ declare global {
 			/** The signed-in person's rota name (Roster column A). */
 			rota: string | null;
 			role: import('#lib/server/access.js').Role | null;
+			/** Base role plus roles an admin granted in D1 (role_grants); [] when signed out. */
+			roles: import('#lib/server/access.js').AnyRole[];
 			/** Signed in with "This is a shared computer" (12 hours at most, no passkey offer). */
 			shared: boolean;
 		}
@@ -17,6 +19,8 @@ declare global {
 			origin?: string;
 			/** The realtime sidecar's wss address (REALTIME_URL). */
 			realtimeUrl?: string;
+			/** Signed-in roles (team and admin layouts); drives what navigation shows. */
+			myRoles?: import('#lib/capabilities.js').AnyRole[];
 			/** This Sunday from the rota copy (root +layout.server.ts). */
 			sunday?: import('#lib/content/hub.js').SundayCard;
 		}

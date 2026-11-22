@@ -1,0 +1,177 @@
+// Granted roles and the capability map: every capability for every role, the guard every
+// load and action uses, and role_grants over the real migrations (node:sqlite).
+import { beforeEach, describe, expect, it } from 'vitest';
+import { isHttpError, isRedirect } from '@sveltejs/kit';
+import {
+	CAPABILITY_NAMES,
+	can,
+	guardCan,
+	roleLabel,
+	rolesOf,
+	type AnyRole,
+	type Capability
+} from './access';
+import { requireCan } from './guards';
+import { memoryD1 } from './d1-sqlite.testutil';
+import { grantRole, grantsFor, listGrants, revokeGrant } from './role-grants';
+import { adminPagesFor } from '../../routes/(admin)/admin/nav.js';
+
+// The whole map, written out by hand so a change to CAPABILITIES has to change this too.
+const EXPECTED: Record<Capability, AnyRole[]> = {
+	'admin.enter': ['coordinator', 'admin', 'editor', 'viewer'],
+	'rota.read': ['coordinator', 'admin'],
+	'rota.edit': ['coordinator', 'admin'],
+	'enquiries.read': ['coordinator', 'admin'],
+	'report.read': ['coordinator', 'admin', 'viewer'],
+	'guides.read': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
+	'guides.edit': ['coordinator', 'admin', 'editor'],
+	'guides.publish': ['coordinator', 'admin', 'editor'],
+	'checklists.edit': ['coordinator', 'admin', 'editor'],
+	'pages.edit': ['coordinator', 'admin', 'editor'],
+	'pages.publish': ['coordinator', 'admin', 'editor'],
+	'media.upload': ['coordinator', 'admin', 'editor'],
+	'roles.manage': ['admin']
+};
+const ALL: AnyRole[] = ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'];
+
+describe('can', () => {
+	it('has a test row for every capability', () => {
+		expect([...CAPABILITY_NAMES].sort()).toEqual(Object.keys(EXPECTED).sort());
+	});
+	for (const cap of Object.keys(EXPECTED) as Capability[]) {
+		it(`${cap}: only ${EXPECTED[cap].join(', ')}`, () => {
+			for (const role of ALL)
+				expect(can([role], cap), `${role} ${cap}`).toBe(EXPECTED[cap].includes(role));
+		});
+	}
+	it('a volunteer who is also an editor gets both', () => {
+		const roles = rolesOf('volunteer', ['editor']);
+		expect(can(roles, 'guides.edit')).toBe(true);
+		expect(can(roles, 'rota.edit')).toBe(false);
+		expect(can(roles, 'guides.read')).toBe(true);
+	});
+	it('grants never take away: a coordinator made church staff can still edit the rota', () => {
+		expect(can(rolesOf('coordinator', ['viewer']), 'rota.edit')).toBe(true);
+	});
+	it('nobody signed in can do nothing, even with a stray grant', () => {
+		expect(rolesOf(null, ['editor'])).toEqual([]);
+		expect(can(null, 'guides.read')).toBe(false);
+		expect(can([], 'guides.read')).toBe(false);
+	});
+	it('ignores unknown grant values and repeats', () => {
+		expect(rolesOf('volunteer', ['editor', 'editor', 'boss' as never])).toEqual([
+			'volunteer',
+			'editor'
+		]);
+	});
+	it('labels the strongest role', () => {
+		expect(roleLabel(['volunteer'])).toBe('Media Team');
+		expect(roleLabel(['volunteer', 'viewer'])).toBe('Church staff');
+		expect(roleLabel(['volunteer', 'editor', 'viewer'])).toBe('Editor');
+		expect(roleLabel(['coordinator', 'editor'])).toBe('Coordinator');
+		expect(roleLabel(['admin'])).toBe('Admin');
+	});
+});
+
+describe('guardCan and requireCan', () => {
+	const url = new URL('https://hub.example/admin/wiki?x=1');
+	const locals = (role: App.Locals['role'], roles: AnyRole[] = role ? [role] : []): App.Locals => ({
+		user: role ? { id: 'u1', email: 'sam@example.com', name: 'Sam' } : null,
+		rota: role ? 'Sam' : null,
+		role,
+		roles,
+		shared: false
+	});
+	it('sends someone signed out to sign in, keeping where they were going', () => {
+		expect(guardCan({ role: null }, 'guides.edit', url)).toEqual({
+			ok: false,
+			status: 303,
+			location: '/sign-in?next=%2Fadmin%2Fwiki%3Fx%3D1'
+		});
+		try {
+			requireCan(locals(null), 'guides.edit', url);
+			expect.unreachable();
+		} catch (e) {
+			expect(isRedirect(e)).toBe(true);
+		}
+	});
+	it('gives a signed-in person without the capability a 403', () => {
+		try {
+			requireCan(locals('volunteer'), 'guides.edit', url);
+			expect.unreachable();
+		} catch (e) {
+			expect(isHttpError(e) && e.status).toBe(403);
+		}
+	});
+	it('lets an editor through to the guides but not the rota', () => {
+		const ed = locals('volunteer', ['volunteer', 'editor']);
+		expect(requireCan(ed, 'guides.edit', url).myRoles).toEqual(['volunteer', 'editor']);
+		expect(() => requireCan(ed, 'rota.read', url)).toThrow();
+	});
+});
+
+describe('the coordinator area sub-navigation', () => {
+	const hrefs = (roles: AnyRole[]) => adminPagesFor(roles).map((p) => p.href);
+	it('shows an editor only the overview and guides', () => {
+		expect(hrefs(['volunteer', 'editor'])).toEqual(['/admin', '/admin/wiki']);
+	});
+	it('shows church staff only the overview and the report', () => {
+		expect(hrefs(['volunteer', 'viewer'])).toEqual(['/admin', '/admin/report']);
+	});
+	it('shows Roles to admins only', () => {
+		expect(hrefs(['coordinator'])).not.toContain('/admin/people/roles');
+		expect(hrefs(['admin'])).toContain('/admin/people/roles');
+	});
+	it('shows a volunteer nothing', () => {
+		expect(hrefs(['volunteer'])).toEqual([]);
+	});
+});
+
+describe('role_grants', () => {
+	let db: ReturnType<typeof memoryD1>;
+	beforeEach(() => {
+		db = memoryD1();
+	});
+	const sam = { rota: 'Sam', email: 'sam@example.com' };
+
+	it('grants by rota name, matched without case, and records who and when', async () => {
+		const r = await grantRole(db, { subject: ' SAM ', kind: 'rota', role: 'editor' }, 'Jordan');
+		expect(r.ok && r.grant).toMatchObject({ subject: 'sam', role: 'editor', grantedBy: 'Jordan' });
+		expect(await grantsFor(db, sam)).toEqual(['editor']);
+		expect(await grantsFor(db, { rota: 'Pat', email: 'pat@example.com' })).toEqual([]);
+		const log = db.raw.prepare(`SELECT who, action FROM audit`).all();
+		expect(log).toEqual([{ who: 'Jordan', action: 'role.grant' }]);
+	});
+	it('grants by email too', async () => {
+		await grantRole(db, { subject: 'Sam@Example.com', kind: 'email', role: 'viewer' }, 'Jordan');
+		expect(await grantsFor(db, sam)).toEqual(['viewer']);
+	});
+	it('refuses a second live grant of the same role, and unknown roles', async () => {
+		await grantRole(db, { subject: 'Sam', kind: 'rota', role: 'editor' }, 'Jordan');
+		expect(await grantRole(db, { subject: 'sam', kind: 'rota', role: 'editor' }, 'Pat')).toEqual({
+			ok: false,
+			reason: 'exists'
+		});
+		expect(await grantRole(db, { subject: 'sam', kind: 'rota', role: 'admin' }, 'Pat')).toEqual({
+			ok: false,
+			reason: 'bad-role'
+		});
+		expect(await grantRole(db, { subject: '  ', kind: 'rota', role: 'viewer' }, 'Pat')).toEqual({
+			ok: false,
+			reason: 'bad-subject'
+		});
+	});
+	it('revoking keeps the row as history and allows a fresh grant later', async () => {
+		const r = await grantRole(db, { subject: 'Sam', kind: 'rota', role: 'editor' }, 'Jordan');
+		const id = r.ok ? r.grant.id : 0;
+		expect(await revokeGrant(db, id, 'Pat')).toBe(true);
+		expect(await revokeGrant(db, id, 'Pat')).toBe(false);
+		expect(await grantsFor(db, sam)).toEqual([]);
+		const again = await grantRole(db, { subject: 'Sam', kind: 'rota', role: 'editor' }, 'Jordan');
+		expect(again.ok).toBe(true);
+		const all = await listGrants(db);
+		expect(all).toHaveLength(2);
+		expect(all[0].revokedAt).toBeNull(); // live first
+		expect(all[1]).toMatchObject({ revokedBy: 'Pat' });
+	});
+});

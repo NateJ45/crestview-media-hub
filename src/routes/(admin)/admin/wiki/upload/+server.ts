@@ -2,7 +2,7 @@
 // picture, and putAsset enforces the same size cap and checks the bytes look like the type.
 import { env } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
-import { atLeast } from '#lib/server/access.js';
+import { can } from '#lib/server/access.js';
 import { putAsset } from '#lib/server/wiki.js';
 import { WIKI_LIMITS } from '#lib/wiki/types.js';
 import type { RequestHandler } from './$types';
@@ -15,7 +15,7 @@ const WORDS = {
 } as const;
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-	if (!locals.user || !atLeast(locals.role, 'coordinator'))
+	if (!locals.user || !can(locals.roles, 'media.upload'))
 		return json({ ok: false, message: 'Only coordinators can add pictures.' }, { status: 403 });
 
 	let file: File | null = null;

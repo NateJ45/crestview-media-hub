@@ -1,16 +1,22 @@
 import { env } from 'cloudflare:workers';
-import { fail } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
+import { can } from '#lib/server/access.js';
 import { overviewData } from '#lib/server/admin-data.js';
 import { ENQUIRY_JOB_WORDS, listEnquiries, setEnquiryStatus } from '#lib/server/enquiries.js';
 import { todayIso } from '#lib/server/db.js';
-import { requireRole } from '#lib/server/guards.js';
+import { requireCan } from '#lib/server/guards.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ depends }) => {
+export const load: PageServerLoad = async ({ depends, locals, url }) => {
+	if (!can(locals.roles, 'rota.read')) {
+		if (can(locals.roles, 'guides.edit')) redirect(303, '/admin/wiki');
+		if (can(locals.roles, 'report.read')) redirect(303, '/admin/report');
+	}
+	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
 	const [overview, waiting] = await Promise.all([
 		overviewData(env.DB, todayIso()),
-		// "Try a Sunday" sign-ups nobody has answered yet (coordinators only: the layout guards).
+		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
 		listEnquiries(env.DB, { status: 'new', limit: 20 })
 	]);
 	const enquiries = waiting.map((e) => ({
@@ -28,7 +34,7 @@ export const load: PageServerLoad = async ({ depends }) => {
 export const actions: Actions = {
 	// Layout loads do not guard form actions, so check the role here too.
 	enquiryDone: async ({ request, locals, url }) => {
-		const { rota } = requireRole(locals, 'coordinator', url);
+		const { rota } = requireCan(locals, 'enquiries.read', url);
 		const id = Number((await request.formData()).get('id'));
 		if (!Number.isInteger(id) || id <= 0) return fail(400, { message: 'No enquiry given.' });
 		// Kept, not deleted: it only leaves the "to answer" list.
