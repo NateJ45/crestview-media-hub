@@ -85,6 +85,8 @@ expire (the day after the service, at most 21 days).
    send.
 5. Keep the Google Forms open for at least a quarter. Both paths write the same rows.
 
+The check-in page has no Google Form fallback link (that form's public address is not in the repo); add it to `src/lib/team.ts` if the check-in form is still open at the switch.
+
 Way back: `npx wrangler secret delete FORMS_IN_APP` (the hub goes back to the Google Form
 links at once), and delete `SITE_FORMS`.
 
