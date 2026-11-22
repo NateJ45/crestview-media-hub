@@ -20,7 +20,7 @@
 
 <svelte:head><title>Team news · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap page-col mid">
+<div class="page-wrap page-col">
 	<PageHeader
 		title="Team news"
 		lede="Short updates from the coordinators. The newest is at the top, after anything pinned."
@@ -32,7 +32,7 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="measure-wide stack">
+	<div class="board">
 		{#each data.items as n, i (n.slug)}
 			<div id={n.slug} class="item" use:reveal={{ index: i }}>
 				<Card as="article" title={n.title} figure={day(n.publishedAt)}>
