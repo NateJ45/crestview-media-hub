@@ -550,6 +550,19 @@ US Letter portrait, one page, black on white, no sidebar, nav or buttons. Senten
 written when the numbers support them and never name a person. Charts have text
 alternatives; the table counts too.
 
+**Church overview** (`/admin/staff`, for the pastors and other church staff; patterns from
+Playground's stacked "upcoming spots" rows and Calendly's divided feature rows, inside the
+Monarch dashboard frame; 2026-11-22): read only, so no buttons that change anything. Lead
+card "This Sunday, <date>" (`s-12`): one plain sentence that answers "are we covered?" in
+`--t-lg` bold, then a `KpiStrip` (jobs with someone, said they will be there, not heard yet,
+need someone). Then "Who is serving" (`s-7`, rows per service: job `Badge`, name, status
+`Badge` Will be there `ok`, Not heard yet `neutral`, Needs someone `warn`; never red, and
+"can't make it" shows as Needs someone without the name) beside "Open jobs, next 8 weeks"
+(`s-5`, a date block per Sunday with the open jobs as job badges; "Every job has someone for
+the next eight weeks." when none). Then training per job beside "The team at a glance"
+(counts only) (`s-6` each), and guide links as bordered tiles (`s-12`). No emails, phone
+numbers, away dates or enquirer names, ever.
+
 **Dashboard** (`/my`, `/admin`): a slim `PageHeader` with a greeting (no
 date chips: the date is said once, in the card that owns it), then one `.dash` grid of
 headed cards. Coordinators: a `KpiStrip` of four numbers (full width), the lead card "Gaps

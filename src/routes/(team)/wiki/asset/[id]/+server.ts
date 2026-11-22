@@ -3,12 +3,12 @@
 // no sniffing, and an SVG is sandboxed so it can never run script.
 import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
-import { requireRole } from '#lib/server/guards.js';
+import { requireCan } from '#lib/server/guards.js';
 import { getAsset } from '#lib/server/wiki.js';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ params, locals, url }) => {
-	requireRole(locals, 'volunteer', url);
+	requireCan(locals, 'guides.read', url);
 	const asset = await getAsset(env.DB, params.id);
 	if (!asset) error(404, 'That picture is not here.');
 	const headers: Record<string, string> = {

@@ -104,7 +104,8 @@ describe('guards', () => {
 			user: role ? { id: 'u1', email: 'sam@example.com', name: 'Sam' } : null,
 			rota: role ? 'Sam' : null,
 			role,
-			shared: false
+			shared: false,
+			onRota: role === 'volunteer'
 		});
 		try {
 			requireRole(locals(null), 'volunteer', url);

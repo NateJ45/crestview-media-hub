@@ -19,11 +19,20 @@ export type AdminIcon =
 export const adminPages: AdminPage[] = [
 	{
 		href: '/admin',
-		cap: 'admin.enter',
+		// Editors and church staff are sent on to their own page (+page.server.ts).
+		cap: 'rota.read',
 		icon: 'home',
 		label: 'Overview',
 		title: 'Coordinators',
 		lede: 'Where the gaps are in the next eight weeks, who could fill them, and who is using the hub.'
+	},
+	{
+		href: '/admin/staff',
+		cap: 'staff.overview',
+		icon: 'calendar',
+		label: 'Church overview',
+		title: 'Church overview',
+		lede: 'This Sunday, the jobs still open and how the team is doing. Nothing here can be changed.'
 	},
 	{
 		href: '/admin/schedule',

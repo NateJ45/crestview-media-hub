@@ -13,6 +13,9 @@ declare global {
 			roles: import('#lib/server/access.js').AnyRole[];
 			/** Signed in with "This is a shared computer" (12 hours at most, no passkey offer). */
 			shared: boolean;
+			/** On the Roster with status On rota. False for church staff and editors off the rota
+			 *  (role 'guest') and for a Setup C10 coordinator not on the rota just now. */
+			onRota: boolean;
 		}
 		interface PageData {
 			/** The hub's address (PUBLIC_ORIGIN), from the root layout. */

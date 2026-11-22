@@ -13,13 +13,24 @@
 		{ href: '/admin', label: 'Overview', icon: 'home', cap: 'admin.enter' },
 		{ href: '/admin/schedule', label: 'Schedule', icon: 'calendar', cap: 'rota.read' },
 		{ href: '/admin/roster', label: 'Roster', icon: 'team', cap: 'rota.read' },
-		{ href: '/my', label: 'My Sundays', icon: 'user', cap: 'guides.read' }
+		{ href: '/my', label: 'My Sundays', icon: 'user', cap: 'team.enter' }
 	] as const;
 	// Editors and church staff see only the tabs they may open.
-	const adminShown = $derived(adminTabs.filter((t) => can(page.data.myRoles, t.cap)));
+	// Church staff off the rota have no Sundays: Overview and the guides instead.
+	const sundays = $derived(can(page.data.myRoles, 'team.enter'));
+	const staffTabs = [
+		{ href: '/admin', label: 'Overview', icon: 'home' },
+		{ href: '/wiki', label: 'Guides', icon: 'book' }
+	] as const;
+	const adminShown = $derived([
+		...adminTabs.filter((t) => can(page.data.myRoles, t.cap)),
+		...(sundays ? [] : [staffTabs[1]])
+	]);
 	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
 	const admin = $derived(area === 'team' && (path === '/admin' || path.startsWith('/admin/')));
-	const items = $derived(admin ? adminShown : area === 'team' ? teamNav : tabItems);
+	const items = $derived(
+		admin ? adminShown : area === 'team' ? (sundays ? teamNav : staffTabs) : tabItems
+	);
 	// In /admin, Overview also covers the pages with no tab of their own (Setup, Logs...).
 	const isCurrent = (href: string) =>
 		admin

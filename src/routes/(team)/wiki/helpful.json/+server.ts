@@ -3,14 +3,14 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { todayIso } from '#lib/server/db.js';
-import { requireRole } from '#lib/server/guards.js';
+import { requireCan } from '#lib/server/guards.js';
 import { recordHelpful } from '#lib/server/wiki-helpful.js';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
 
 export const POST: RequestHandler = async ({ locals, request, url, getClientAddress }) => {
-	requireRole(locals, 'volunteer', url);
+	requireCan(locals, 'guides.read', url);
 	let body: unknown;
 	try {
 		body = await request.json();

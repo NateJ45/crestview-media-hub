@@ -39,6 +39,7 @@ export function getAuth(origin: string): Auth {
 			otherOrigins: allowedOrigins(env),
 			send: sendLink,
 			background: waitUntil,
+			adminEmails: env.ADMIN_EMAILS,
 			cookiePlugin: sveltekitCookies(getRequestEvent)
 		});
 		cache.set(origin, auth);

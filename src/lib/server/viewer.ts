@@ -1,17 +1,20 @@
-// Who is looking at this page: the Better Auth session, checked against the Roster again
-// on every request (someone paused on the rota loses access straight away).
+// Who is looking at this page: the Better Auth session, checked against the data again on
+// every request (accessFor): someone paused on the rota, or whose grant is taken away on
+// /admin/people/roles, loses access straight away.
 import type { Auth } from './auth.js';
 import { isSharedSession, SHARED_SECONDS } from './auth.js';
-import { getMeta, personByEmail } from './db.js';
-import { isEligible, roleFor, rolesOf, type AnyRole, type Role } from './access.js';
-import { grantsFor } from './role-grants.js';
+import type { AnyRole, Role } from './access.js';
+import { accessByEmail } from './sign-in-access.js';
 
 export interface SignedIn {
 	user: { id: string; email: string; name: string };
+	/** Roster name, or the name given on the Roles screen for someone off the rota. */
 	rota: string;
 	role: Role;
 	/** role plus roles granted on /admin/people/roles (grants never take one away). */
 	roles: AnyRole[];
+	/** On the Roster with status On rota (has Sundays). */
+	onRota: boolean;
 	/** Signed in with "This is a shared computer": no passkey offer, Sign out kept in view. */
 	shared: boolean;
 }
@@ -30,15 +33,14 @@ export async function resolveViewer(
 		const age = Date.now() - new Date(session.session.createdAt).getTime();
 		if (!(age <= SHARED_SECONDS * 1000)) return null;
 	}
-	const person = await personByEmail(db, session.user.email);
-	if (!isEligible(person)) return null;
-	const [meta, grants] = await Promise.all([getMeta(db), grantsFor(db, person!)]);
-	const role = roleFor(person!, meta?.setup?.coordinators, adminEmails);
+	const who = await accessByEmail(db, session.user.email, adminEmails);
+	if (!who) return null;
 	return {
-		user: { id: session.user.id, email: session.user.email, name: person!.rota },
-		rota: person!.rota,
-		role,
-		roles: rolesOf(role, grants),
+		user: { id: session.user.id, email: session.user.email, name: who.name },
+		rota: who.name,
+		role: who.role,
+		roles: who.roles,
+		onRota: who.onRota,
 		shared
 	};
 }

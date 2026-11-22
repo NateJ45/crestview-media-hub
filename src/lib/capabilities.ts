@@ -1,8 +1,10 @@
 // Who may do what: the one capability map. Shared by server guards (#lib/server/guards.ts)
 // and components (navigation, edit buttons), so a button never shows for a 403.
 
-/** Base roles: from the Roster (volunteer), Setup C10 (coordinator), ADMIN_EMAILS (admin). */
-export type Role = 'volunteer' | 'coordinator' | 'admin';
+/** Base roles: from the Roster (volunteer), Setup C10 (coordinator), ADMIN_EMAILS (admin).
+ *  guest = signed in only because of a grant (church staff or an editor off the rota): no
+ *  Sundays, no team area; every capability comes from the grant. */
+export type Role = 'guest' | 'volunteer' | 'coordinator' | 'admin';
 
 // The base role (volunteer, coordinator, admin) comes from the Sheet and ADMIN_EMAILS as
 // before. Admins may grant two more in D1 (role_grants, src/lib/server/role-grants.ts):
@@ -19,6 +21,8 @@ export function isGrantRole(v: unknown): v is GrantRole {
 
 /** What each capability needs. Every layout, load and action asks `can`, never the role. */
 export const CAPABILITIES = {
+	/** The team area (My Sundays and its pages): people with Sundays, not church staff off the rota. */
+	'team.enter': ['volunteer', 'coordinator', 'admin'],
 	/** Enter the coordinator area at all (its frame and sub-navigation). */
 	'admin.enter': ['coordinator', 'admin', 'editor', 'viewer'],
 	/** Rota pages: overview, schedule, roster, training, Sheet checklists, setup, draft, logs, emails. */
@@ -28,6 +32,8 @@ export const CAPABILITIES = {
 	/** The "Try a Sunday" enquiries (real contact details). */
 	'enquiries.read': ['coordinator', 'admin'],
 	'report.read': ['coordinator', 'admin', 'viewer'],
+	/** The church-staff overview (/admin/staff): this Sunday, gaps, training, counts. Read only. */
+	'staff.overview': ['coordinator', 'admin', 'viewer'],
 	'guides.read': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
 	'guides.edit': ['coordinator', 'admin', 'editor'],
 	'guides.publish': ['coordinator', 'admin', 'editor'],
