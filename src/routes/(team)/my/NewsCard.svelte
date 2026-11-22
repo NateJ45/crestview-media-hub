@@ -1,7 +1,8 @@
 <script lang="ts">
 	// Team news on My Sundays: the newest three items meant for you (pinned first), each a
 	// wide row to its place on /my/news, with "New" on what came in since you last looked.
-	import { Badge, Card } from '#lib/components/ui/index.js';
+	import { Badge } from '#lib/components/ui/index.js';
+	import BoardCard from './BoardCard.svelte';
 
 	let {
 		items,
@@ -21,14 +22,7 @@
 		});
 </script>
 
-<Card
-	class="s-12"
-	title="Team news"
-	figure={unread ? `${unread} new` : undefined}
-	figureTone={unread ? 'sky' : 'default'}
-	link={{ href: '/my/news', label: total > items.length ? `All ${total}` : 'Open' }}
-	pad="flush"
->
+<BoardCard id="news" title="Team news" figure={unread ? `${unread} new` : undefined}>
 	<ul class="rows">
 		{#each items as n (n.slug)}
 			<li>
@@ -43,9 +37,17 @@
 			</li>
 		{/each}
 	</ul>
-</Card>
+	<p class="all">
+		<a href="/my/news">{total > items.length ? `All ${total} news items` : 'Open team news'}</a>
+	</p>
+</BoardCard>
 
 <style>
+	.all {
+		margin: 0;
+		padding: var(--s-3) var(--s-5);
+		border-top: 1px solid var(--ln);
+	}
 	.rows {
 		list-style: none;
 		margin: 0;

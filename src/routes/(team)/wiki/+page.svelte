@@ -48,7 +48,7 @@
 		</EmptyState>
 	</Card>
 {:else}
-	<div class="measure-wide stack">
+	<div class="board">
 		{#if fixes.length}
 			<Card title="Something's wrong?" tone="warn" pad="flush">
 				<ul class="ui-list">
