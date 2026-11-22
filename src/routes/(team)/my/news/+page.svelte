@@ -20,7 +20,7 @@
 
 <svelte:head><title>Team news · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap">
+<div class="page-wrap page-col mid">
 	<PageHeader
 		title="Team news"
 		lede="Short updates from the coordinators. The newest is at the top, after anything pinned."

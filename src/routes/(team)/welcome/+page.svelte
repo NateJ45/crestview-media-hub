@@ -31,7 +31,7 @@
 
 <svelte:head><title>Welcome · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap">
+<div class="page-wrap page-col narrow">
 	<PageHeader
 		title="You're signed in, {data.rota}"
 		lede={data.shared

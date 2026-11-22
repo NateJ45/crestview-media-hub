@@ -38,7 +38,7 @@
 
 <svelte:head><title>Report a problem · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap">
+<div class="page-wrap page-col narrow">
 	<PageHeader
 		title="Report a problem"
 		lede="Something went wrong on a Sunday? Tell the coordinators. It helps us fix it."

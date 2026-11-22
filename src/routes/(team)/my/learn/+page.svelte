@@ -32,7 +32,7 @@
 
 <Seo title="Learning" noindex />
 
-<div class="page-wrap">
+<div class="page-wrap page-col mid">
 	<PageHeader
 		title="Learning"
 		lede="One job at a time, in small steps. Tick the guides and videos as you go; a coordinator signs off the Sundays."
