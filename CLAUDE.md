@@ -172,6 +172,10 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Team news is `documents` kind `announcement` (`src/lib/announcements.ts`, `src/lib/server/announcements.ts`; `/admin/news`, `/my/news`, the card on `/my`). Who sees an item is `readerFor` + `fitsReader`, never a role-name check; `news_seen` only moves forward. Nothing is emailed or pushed by it.
 - Email words are `documents` kind `email` (`src/lib/email-templates.ts`): only subject, opening and closing are editable; the live parts stay fixed in `email-previews.ts`. `POST /api/emails` (contract 1.6) builds emails for the script and never sends; `email_sends` holds counts only, never who. The script side (`slim_rendered_`) is committed, not pushed: SWITCH.md.
 
+## Search (built 2026-11-22)
+
+- One palette (Ctrl+K, `WikiSearch.svelte`) over `GET /search.json`, built per request from `SOURCES` in `src/lib/server/search-sources.ts`; each source names its capability, so the server never sends a volunteer the Roster, contact details or other people's Sundays. Never put an email, phone or away date in an item. A new kind = a source plus a test in `search-sources.spec.ts`. Ranking is in the browser (`src/lib/search`). Misses: `search_misses` (words and counts only, Roster names dropped). README "Search".
+
 ## Worship documents (built 2026-11-22)
 
 - The planner's Wednesday attachments reach `POST /api/worship-docs` (signed, contract 1.5) from the Apps Script's Gmail import; `worship_docs` (migration 0020) plus R2 `worship/<id>`; README "Worship documents". Store only the file and its Sunday, service and kind: never the email body, a phone number or the recipients. Never commit a real order of worship; tests build placeholder Word files (`docx.testutil.ts`).

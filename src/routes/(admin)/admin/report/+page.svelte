@@ -449,6 +449,28 @@
 				{/if}
 			{/if}
 		</Card>
+
+		<Card class="s-12" title="Searched for, not found" figure="Last 90 days">
+			{#if data.misses.length === 0}
+				<p class="reading">
+					Every search in the last 90 days found something. Only the words are kept, never who
+					searched, and names are left out.
+				</p>
+			{:else}
+				<p class="reading">
+					What people typed into search that found nothing, most often first. These are the guides
+					worth writing next. Only the words are kept, never who searched, and names are left out.
+				</p>
+				<ul class="glist">
+					{#each data.misses as m (m.words)}
+						<li>
+							<span class="miss">{m.words}</span>
+							<span class="gn">{plural(m.n, 'time', 'times')}</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</Card>
 	</div>
 </div>
 
@@ -609,6 +631,10 @@
 		font-weight: 600;
 		color: var(--acc);
 		text-underline-offset: 3px;
+	}
+	.miss {
+		font-weight: 600;
+		overflow-wrap: anywhere;
 	}
 	.gn {
 		font-size: var(--t-sm);

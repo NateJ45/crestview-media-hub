@@ -12,7 +12,7 @@ import {
 	wrappingInputRule
 } from 'prosemirror-inputrules';
 import { keymap } from 'prosemirror-keymap';
-import { Fragment, Slice, type Node as PMNode } from 'prosemirror-model';
+import { DOMParser as PMDOMParser, Fragment, Slice, type Node as PMNode } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
 import { EditorState, Plugin, PluginKey, type Command, type Transaction } from 'prosemirror-state';
 import { goToNextCell, tableEditing } from 'prosemirror-tables';
@@ -20,6 +20,7 @@ import { EditorView, type NodeView } from 'prosemirror-view';
 import { CALLOUT_LABELS } from '../layout.js';
 import { safeImageUrl, safeLinkUrl } from '../markdown.js';
 import { leaveBlock, setLink, toggleBold, toggleItalic } from './commands.js';
+import { listsFromParagraphs, textToListHtml } from './paste.js';
 import { schema } from './schema.js';
 
 const S = schema.nodes;
@@ -183,15 +184,26 @@ function cleanFragment(frag: Fragment): Fragment {
 }
 
 function pasteHtml(html: string): string {
-	return (
-		html
-			// Word and Google Docs wrap everything in styles and comments.
-			.replace(/<!--[\s\S]*?-->/g, '')
-			.replace(/<style[\s\S]*?<\/style>/gi, '')
-			.replace(/<o:p>[\s\S]*?<\/o:p>/gi, '')
-			// Word's list paragraphs carry a bullet character as text: drop it.
-			.replace(/<span[^>]*mso-list:Ignore[^>]*>[\s\S]*?<\/span>/gi, '')
+	// Word and Google Docs wrap everything in styles and comments.
+	const clean = html
+		.replace(/<!--[\s\S]*?-->/g, '')
+		.replace(/<style[\s\S]*?<\/style>/gi, '')
+		.replace(/<o:p>[\s\S]*?<\/o:p>/gi, '');
+	// Word's list paragraphs (and typed bullets) become real lists; any bullet character left
+	// as text is dropped.
+	return listsFromParagraphs(clean).replace(
+		/<span[^>]*mso-list:Ignore[^>]*>[\s\S]*?<\/span>/gi,
+		''
 	);
+}
+
+/** Plain text with bulleted or numbered lines pastes as a list; anything else as usual. */
+function pasteText(text: string): Slice | null {
+	const html = textToListHtml(text);
+	if (!html) return null;
+	const box = document.createElement('div');
+	box.innerHTML = html;
+	return PMDOMParser.fromSchema(schema).parseSlice(box);
 }
 
 // ---- Blocks drawn with their own controls ----
@@ -421,6 +433,7 @@ export function createView(
 			video: (n, v, g) => new VideoView(n, v, g)
 		},
 		transformPastedHTML: pasteHtml,
+		clipboardTextParser: (text) => pasteText(text) as Slice,
 		transformPasted: (slice) =>
 			new Slice(cleanFragment(slice.content), slice.openStart, slice.openEnd),
 		// A pasted web address on selected words makes them a link.

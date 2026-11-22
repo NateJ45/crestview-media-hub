@@ -1,0 +1,418 @@
+// What the hub search (Ctrl+K) can find, for the person asking. GET /search.json builds the
+// list on request from the live tables, so nothing goes stale and no publish path has to
+// remember to update an index. Each source names the capability it needs; a source the
+// viewer lacks is never even read. README "Search" has the list.
+//
+// Adding a kind (announcements, say): write a source below (or in your own module) and add
+// it to SOURCES. Never put an email, phone number or away date in an item.
+import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
+import { adminPages } from '../../routes/(admin)/admin/nav.js';
+import { defaultPage, PAGE_INFO } from '#lib/content/pages/index.js';
+import { guides as learnVideos, guideLength } from '#lib/content/learn.js';
+import { validatePageMeta } from '#lib/blocks/validate.js';
+import { checklistSlug } from '#lib/checklists.js';
+import { JOBS, jobsOf, PROBLEM_FORM_URL, teamNav } from '#lib/team.js';
+import { areaLabel } from '#lib/wiki/types.js';
+import { addDays, comingSunday, dateWords, shortDay } from '#lib/search/dates.js';
+import type { SearchIndex, SearchItem } from '#lib/search/types.js';
+import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
+import { listChecklists, listPeople, listTraining, servicesInRange, sundaysFor } from './db.js';
+import { getPublished } from './documents.js';
+import { PAGE_KIND } from './public-pages.js';
+import { searchEntriesFor } from './wiki.js';
+import { newsFor, readerFor } from './announcements.js';
+import { parseWiki, plainText } from '#lib/editor/index.js';
+
+export interface SearchViewer {
+	roles: readonly AnyRole[];
+	/** Rota name; null for church staff and editors off the rota. */
+	rota: string | null;
+	today: string;
+}
+
+export interface SearchSource {
+	name: string;
+	/** Who may see this kind at all. */
+	cap: Capability;
+	load: (db: D1Database, viewer: SearchViewer) => Promise<SearchItem[]>;
+}
+
+/** Sundays and people shown ahead, the same window as the Schedule. */
+const WEEKS = 8;
+
+const guidesSource: SearchSource = {
+	name: 'guides',
+	cap: 'guides.read',
+	async load(db) {
+		const entries = await searchEntriesFor(db);
+		return entries.map((e) => ({
+			kind: e.area === 'troubleshooting' ? 'fix' : 'guide',
+			key: `guide:${e.slug}`,
+			href: `/wiki/${e.slug}${e.anchor ? `#${e.anchor}` : ''}`,
+			title: e.title,
+			heading: e.heading,
+			where: e.heading ? `in ${e.title}` : areaLabel(e.area),
+			text: e.text,
+			keywords: e.symptoms
+		}));
+	}
+};
+
+const checklistsSource: SearchSource = {
+	name: 'checklists',
+	cap: 'guides.read',
+	async load(db, viewer) {
+		const lists = await listChecklists(db);
+		const editor = can(viewer.roles, 'checklists.edit');
+		const onTeam = can(viewer.roles, 'team.enter');
+		return lists
+			.filter((c) => c.steps.length > 0)
+			.map((c) => ({
+				kind: 'checklist' as const,
+				key: `checklist:${c.service}|${c.role}`,
+				// Volunteers open their own next checklist; editors the one they asked for.
+				href: editor
+					? `/admin/checklists/${checklistSlug(c.service, c.role)}`
+					: onTeam
+						? '/my/checklist'
+						: c.guide
+							? `/wiki/${c.guide}`
+							: '/wiki',
+				title: `${c.service} ${c.role} checklist`,
+				where: `${c.steps.length} steps${c.minutes ? `, start ${c.minutes} minutes before` : ''}`,
+				text: c.steps.join('. '),
+				keywords: [c.role, c.service]
+			}));
+	}
+};
+
+/** Team news the viewer may read (the same audience rule as /my/news), and "Write team news". */
+const newsSource: SearchSource = {
+	name: 'news',
+	cap: 'team.enter',
+	async load(db, viewer) {
+		const reader = await readerFor(db, viewer.rota, viewer.roles, viewer.today);
+		const items: SearchItem[] = (await newsFor(db, reader, null, viewer.today)).map((n) => ({
+			kind: 'news' as const,
+			key: `news:${n.slug}`,
+			href: `/my/news#${n.slug}`,
+			title: n.title,
+			where: shortDay(n.publishedAt.slice(0, 10)),
+			text: plainText(parseWiki(n.body)).slice(0, 1000)
+		}));
+		if (can(viewer.roles, 'news.edit'))
+			items.push({
+				kind: 'action',
+				key: 'action:new-announcement',
+				href: '/admin/news',
+				title: 'Write team news',
+				where: 'Shows on My Sundays',
+				text: 'Post a short update for the team.',
+				keywords: ['announcement', 'news', 'update', 'notice']
+			});
+		return items;
+	}
+};
+
+/** Every word a page shows: strings in its blocks, minus addresses, ids and photo refs. */
+export function pageText(value: unknown, out: string[] = []): string[] {
+	if (typeof value === 'string') {
+		const s = value.trim();
+		if (s && !/^(\/|#|https?:|mailto:|media:)/.test(s) && !/^[a-z0-9-]+$/.test(s))
+			out.push(
+				s
+					.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+					.replace(/\{[a-zA-Z]+\}/g, '')
+					.replace(/[*_`]/g, '')
+			);
+	} else if (Array.isArray(value)) {
+		for (const v of value) pageText(v, out);
+	} else if (value && typeof value === 'object') {
+		for (const [k, v] of Object.entries(value)) {
+			if (k === 'type' || k === 'id' || k === 'photo' || k === 'image' || k === 'href') continue;
+			pageText(v, out);
+		}
+	}
+	return out;
+}
+
+const pagesSource: SearchSource = {
+	name: 'pages',
+	cap: 'guides.read',
+	async load(db, viewer) {
+		const editor = can(viewer.roles, 'pages.edit');
+		return Promise.all(
+			PAGE_INFO.map(async (p) => {
+				let meta = defaultPage(p.slug);
+				try {
+					const live = await getPublished(db, PAGE_KIND, p.slug);
+					const checked = live ? validatePageMeta(live.meta) : null;
+					if (checked?.ok) meta = checked.meta;
+				} catch {
+					// The code default stands in, as on the page itself.
+				}
+				return {
+					kind: 'page' as const,
+					key: `page:${p.slug}`,
+					href: p.path,
+					title: p.label,
+					where: editor ? `Public page, edit at /admin/pages/${p.slug}` : 'Public page',
+					text: [meta.seo.description, ...pageText(meta.blocks)].join(' ').slice(0, 4000),
+					keywords: [meta.seo.title]
+				};
+			})
+		);
+	}
+};
+
+const videosSource: SearchSource = {
+	name: 'videos',
+	cap: 'guides.read',
+	async load() {
+		return learnVideos.map((g) => ({
+			kind: 'video' as const,
+			key: `video:${g.href}`,
+			href: g.href,
+			title: g.title,
+			where: [g.source, g.kind, guideLength(g.minutes)].filter(Boolean).join(', '),
+			text: g.blurb,
+			keywords: g.jobs.filter((j) => j !== 'general')
+		}));
+	}
+};
+
+const SLOT_WORDS = (Object.keys(JOBS) as SlotKey[]).map((k) => [k, JOBS[k]] as const);
+
+/** Coordinators: every row in the next eight weeks, with who is on each job. */
+const sundaysSource: SearchSource = {
+	name: 'sundays',
+	cap: 'rota.read',
+	async load(db, viewer) {
+		const rows = await servicesInRange(db, viewer.today, addDays(viewer.today, WEEKS * 7 - 1));
+		return rows.map((s) => {
+			const who = SLOT_WORDS.filter(([k]) => s.slots[k] && s.slots[k] !== NOT_NEEDED).map(
+				([k, j]) => `${j.role}, ${j.service}: ${s.slots[k]}`
+			);
+			const open = SLOT_WORDS.filter(([k]) => !s.slots[k]).length;
+			return {
+				kind: 'sunday' as const,
+				key: `sunday:${s.id}`,
+				href: `/admin/schedule#week-${s.date}`,
+				title: s.special && s.note ? `${shortDay(s.date)}, ${s.note}` : shortDay(s.date),
+				where: open ? `${open} job${open === 1 ? '' : 's'} open` : 'Every job filled',
+				text: who.join('. '),
+				keywords: [...dateWords(s.date), s.note].filter(Boolean),
+				date: s.date
+			};
+		});
+	}
+};
+
+/** Volunteers: their own coming Sundays only (never the whole rota). */
+const mySundaysSource: SearchSource = {
+	name: 'my-sundays',
+	cap: 'team.enter',
+	async load(db, viewer) {
+		if (!viewer.rota || can(viewer.roles, 'rota.read')) return [];
+		const mine = await sundaysFor(db, viewer.rota, viewer.today, 12);
+		return mine.map((m) => {
+			const jobs = jobsOf(m.service, viewer.rota!);
+			return {
+				kind: 'sunday' as const,
+				key: `sunday:${m.service.id}`,
+				href:
+					jobs.length && !m.away ? `/my/checklist?id=${encodeURIComponent(m.service.id)}` : '/my',
+				title: shortDay(m.service.date),
+				where: m.away
+					? 'You are away'
+					: jobs.length
+						? `You: ${jobs.map((j) => `${j.role}, ${j.service}`).join(' and ')}`
+						: m.standby
+							? 'You are standing by'
+							: 'You are learning',
+				text: m.service.special ? m.service.note : '',
+				keywords: dateWords(m.service.date),
+				date: m.service.date
+			};
+		});
+	}
+};
+
+/** Coordinators: one row per person, jobs as keywords. Never contact details. */
+const peopleSource: SearchSource = {
+	name: 'people',
+	cap: 'rota.read',
+	async load(db) {
+		const [people, training] = await Promise.all([listPeople(db), listTraining(db)]);
+		return people.map((p) => {
+			const t = training.find((x) => x.name === p.full || x.name === p.rota);
+			const jobs = t
+				? (
+						[
+							['Camera', t.camera],
+							['Sound', t.sound],
+							['ProPresenter', t.pro],
+							['Stream', t.stream]
+						] as const
+					)
+						.filter(([, v]) => /^(trained|training)$/i.test(v.trim()))
+						.map(([j, v]) => (/^trained$/i.test(v.trim()) ? j : `${j} (learning)`))
+				: [];
+			return {
+				kind: 'person' as const,
+				key: `person:${p.rota}`,
+				href: `/admin/people/${encodeURIComponent(p.rota)}`,
+				title: p.rota,
+				where: [p.status, jobs.join(', ')].filter(Boolean).join(', '),
+				text: p.full && p.full !== p.rota ? p.full : '',
+				keywords: [p.full, ...jobs]
+			};
+		});
+	}
+};
+
+/** The hub's own screens: the team pages and every admin page this person may open. */
+const screensSource: SearchSource = {
+	name: 'screens',
+	cap: 'guides.read',
+	async load(_db, viewer) {
+		const out: SearchItem[] = [];
+		if (can(viewer.roles, 'team.enter')) {
+			for (const t of teamNav)
+				out.push({
+					kind: 'screen',
+					key: `screen:${t.href}`,
+					href: t.href,
+					title: t.label,
+					where: 'Your Sundays',
+					text: ''
+				});
+			out.push({
+				kind: 'screen',
+				key: 'screen:/my/learn',
+				href: '/my/learn',
+				title: 'Learn a job',
+				where: 'Your Sundays',
+				text: 'Your learning path: videos, guides and the Sundays alongside someone.',
+				keywords: ['training', 'learning']
+			});
+		}
+		out.push({
+			kind: 'screen',
+			key: 'screen:/wiki',
+			href: '/wiki',
+			title: 'Guides',
+			where: 'All the team guides',
+			text: '',
+			keywords: ['wiki', 'help', 'how to']
+		});
+		for (const p of adminPages) {
+			if (!can(viewer.roles, p.cap)) continue;
+			out.push({
+				kind: 'screen',
+				key: `screen:${p.href}`,
+				href: p.href,
+				title: p.label,
+				where: 'Coordinator area',
+				text: p.lede,
+				keywords: [p.title]
+			});
+		}
+		return out;
+	}
+};
+
+/** Things to do, shown with nothing typed and found by their words. */
+const actionsSource: SearchSource = {
+	name: 'actions',
+	cap: 'guides.read',
+	async load(_db, viewer) {
+		const sunday = comingSunday(viewer.today);
+		const out: SearchItem[] = [];
+		if (can(viewer.roles, 'rota.read'))
+			out.push(
+				{
+					kind: 'action',
+					key: 'action:schedule',
+					href: `/admin/schedule#week-${sunday}`,
+					title: "Open this Sunday's schedule",
+					where: shortDay(sunday),
+					text: '',
+					keywords: ['schedule', 'rota', 'this sunday']
+				},
+				{
+					kind: 'action',
+					key: 'action:gaps',
+					href: '/admin',
+					title: 'Find cover for an open job',
+					where: 'Coordinator overview',
+					text: 'Gaps in the next eight weeks and who could fill them.',
+					keywords: ['gap', 'cover', 'replacement', 'open']
+				}
+			);
+		if (can(viewer.roles, 'team.enter'))
+			out.push(
+				{
+					kind: 'action',
+					key: 'action:my-checklist',
+					href: '/my/checklist',
+					title: 'Open my checklist',
+					where: 'Your next Sunday',
+					text: '',
+					keywords: ['checklist', 'steps']
+				},
+				{
+					kind: 'action',
+					key: 'action:this-sunday',
+					href: '/my/this-sunday',
+					title: 'See who is on this Sunday',
+					where: shortDay(sunday),
+					text: '',
+					keywords: ['team', 'this sunday', 'who']
+				}
+			);
+		out.push({
+			kind: 'action',
+			key: 'action:problem',
+			href: PROBLEM_FORM_URL,
+			title: 'Report a problem with the gear',
+			where: 'Tells the coordinators',
+			text: 'Something broke or did not work on Sunday.',
+			keywords: ['problem', 'broken', 'fault', 'report']
+		});
+		return out;
+	}
+};
+
+/** Every source, in the order their items are listed (ties keep this order). */
+export const SOURCES: SearchSource[] = [
+	guidesSource,
+	sundaysSource,
+	mySundaysSource,
+	actionsSource,
+	checklistsSource,
+	newsSource,
+	peopleSource,
+	videosSource,
+	pagesSource,
+	screensSource
+];
+
+/** The search list for one person: only sources their roles allow. A broken source is left out. */
+export async function buildSearchIndex(
+	db: D1Database,
+	viewer: SearchViewer,
+	sources: SearchSource[] = SOURCES
+): Promise<SearchIndex> {
+	const lists = await Promise.all(
+		sources
+			.filter((s) => can(viewer.roles, s.cap))
+			.map((s) =>
+				s.load(db, viewer).catch((e) => {
+					console.error(`search source "${s.name}" failed`, e);
+					return [] as SearchItem[];
+				})
+			)
+	);
+	return { today: viewer.today, items: lists.flat() };
+}
