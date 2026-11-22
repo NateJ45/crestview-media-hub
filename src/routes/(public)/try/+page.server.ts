@@ -22,7 +22,7 @@ const pickJob = (v: string | null): EnquiryJob =>
 	(ENQUIRY_JOBS as readonly string[]).includes(v ?? '') ? (v as EnquiryJob) : 'any';
 
 export const load: PageServerLoad = async ({ url }) => ({
-	...(await loadPage('try')),
+	...(await loadPage(env.DB, 'try')),
 	job: pickJob(url.searchParams.get('job'))
 });
 

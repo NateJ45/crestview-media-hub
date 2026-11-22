@@ -63,6 +63,48 @@ describe('validatePageMeta', () => {
 		expect(ctaOk({ facts: [{ title: 'A', text: 'B', extra: 'C' }] })).toBe(false);
 	});
 
+	it('only takes safe links: /..., #..., https://, http:// or mailto:', () => {
+		const cta = (href: string) => ({
+			id: 'c',
+			type: 'cta',
+			title: 'T',
+			lede: 'L',
+			facts: [],
+			button: { label: 'Go', href },
+			emphasis: 'primary',
+			ask: '',
+			spacing: 'normal'
+		});
+		const ok = (href: string) => validatePageMeta(page([cta(href)])).ok;
+		for (const good of [
+			'/try',
+			'#step-2',
+			'https://subsplash.com/x',
+			'http://x.org',
+			'mailto:a@b.c'
+		])
+			expect(ok(good), good).toBe(true);
+		for (const bad of ['javascript:alert(1)', '//evil.example', 'data:text/html,x', 'try', ''])
+			expect(ok(bad), bad).toBe(false);
+
+		const inline = (s: string) => validatePageMeta(page([{ ...text, text: s }])).ok;
+		expect(inline('See [the guide](/learn).')).toBe(true);
+		expect(inline('See [the guide](javascript:alert(1)).')).toBe(false);
+		expect(inline('See [the guide](//evil.example).')).toBe(false);
+
+		const story = (href: string) => ({
+			id: 's',
+			type: 'photo',
+			variant: 'story',
+			photo: null,
+			title: 'T',
+			text: 'W',
+			rows: [{ title: 'R', meta: '', href }]
+		});
+		expect(validatePageMeta(page([story('/sunday')])).ok).toBe(true);
+		expect(validatePageMeta(page([story('javascript:x')])).ok).toBe(false);
+	});
+
 	it('only takes photos as media:<id> or empty', () => {
 		const story = {
 			id: 's',
@@ -135,6 +177,8 @@ describe('inline text', () => {
 			{ kind: 'text', text: "Pat's <b>desk</b> & more" }
 		]);
 		expect(inlinePlain('[click](javascript:alert(1))')).toBe('click');
+		expect(parseInline('[away](//evil.example)')).toEqual([{ kind: 'text', text: 'away' }]);
+		expect(parseInline('[mail](mailto:a@b.c)')[0]).toMatchObject({ kind: 'link' });
 		expect(parseInline('[click](javascript:alert(1))').some((n) => n.kind === 'link')).toBe(false);
 	});
 });

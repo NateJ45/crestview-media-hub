@@ -115,6 +115,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'Every photo the public pages can use. A photo needs its release on file before a page can show it.'
 	},
 	{
+		href: '/admin/pages',
+		cap: 'pages.edit',
+		icon: 'book',
+		label: 'Public pages',
+		title: 'Public pages',
+		lede: 'The pages everyone sees, from Home to Try a Sunday. Visitors see the published copy.'
+	},
+	{
 		href: '/admin/report',
 		cap: 'report.read',
 		icon: 'chart',
