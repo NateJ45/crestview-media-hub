@@ -5,6 +5,8 @@ import { shiftDay } from '#lib/report.js';
 import type { UsageDay } from '#lib/order-use.js';
 import { computeStats, listDailyStats, type DailyStats } from './stats.js';
 import { listUsage } from './usage.js';
+import { listHelpful } from './wiki-helpful.js';
+import type { GuideRef, HelpfulDay } from '#lib/wiki/helpful.js';
 
 export interface MonthCount {
 	/** yyyy-MM */
@@ -23,6 +25,10 @@ export interface ReportData {
 	months: MonthCount[];
 	/** Feature use counters (the usual order), oldest first. Counts only. */
 	usage: UsageDay[];
+	/** "Did this guide help?" answers per guide and day, oldest first. Counts only. */
+	helpful: HelpfulDay[];
+	/** The live guides, to name the ones in `helpful`. */
+	guides: GuideRef[];
 }
 
 /** yyyy-MM for the n months ending at today's month, oldest first. */
@@ -72,17 +78,24 @@ async function monthCounts(db: D1Database, today: string): Promise<MonthCount[]>
 }
 
 export async function reportData(db: D1Database, today: string): Promise<ReportData> {
-	const [current, stored, months, usage] = await Promise.all([
+	const [current, stored, months, usage, helpful, guides] = await Promise.all([
 		computeStats(db, today),
 		listDailyStats(db, shiftDay(today, -366)),
 		monthCounts(db, today),
-		listUsage(db, shiftDay(today, -366))
+		listUsage(db, shiftDay(today, -366)),
+		listHelpful(db, shiftDay(today, -366)),
+		db
+			.prepare(`SELECT id, title, slug FROM wiki_pages WHERE archived_at IS NULL`)
+			.all<GuideRef>()
+			.then((r) => r.results)
 	]);
 	return {
 		today,
 		current,
 		rows: [...stored.filter((r) => r.day !== today), current],
 		months,
-		usage
+		usage,
+		helpful,
+		guides
 	};
 }

@@ -12,8 +12,21 @@
 	let {
 		doc,
 		pageKey,
-		interactive = true
-	}: { doc: WikiDoc; pageKey?: string; interactive?: boolean } = $props();
+		interactive = true,
+		sizes = {}
+	}: {
+		doc: WikiDoc;
+		pageKey?: string;
+		interactive?: boolean;
+		/** Width and height per picture address, so a picture keeps its space while it loads. */
+		sizes?: Record<string, { width: number; height: number }>;
+	} = $props();
+
+	// The first gallery near the top is on the first screen: load it straight away. Everything
+	// further down waits until it is scrolled near (loading="lazy").
+	const firstGallery = $derived(
+		layoutBlocks(doc.blocks).find((b, i) => b.kind === 'gallery' && i < 4)?.index ?? -1
+	);
 
 	const CALLOUTS: Record<
 		CalloutVariant,
@@ -143,9 +156,18 @@
 				class:two={item.images.length === 2}
 			>
 				{#each item.images as im (im.index)}
+					{@const sz = sizes[im.src]}
 					<figure class="fig">
 						<button type="button" class="zoom" onclick={() => openZoom(im.src, im.alt)}>
-							<img src={im.src} alt={im.alt} loading="lazy" decoding="async" />
+							<img
+								src={im.src}
+								alt={im.alt}
+								width={sz?.width}
+								height={sz?.height}
+								style:--ar={sz ? `${sz.width} / ${sz.height}` : undefined}
+								loading={path === 'b' && item.index === firstGallery ? 'eager' : 'lazy'}
+								decoding="async"
+							/>
 							<span class="zoom-tag" aria-hidden="true">
 								<Icon name="search" size={16} /> Enlarge
 							</span>
@@ -698,7 +720,9 @@
 		transition: transform var(--dur-2) var(--ease-out);
 	}
 	.gal.one .zoom img {
-		aspect-ratio: auto;
+		/* Its own shape, known before it loads (--ar from the stored size), so nothing jumps. */
+		aspect-ratio: var(--ar, auto);
+		height: auto;
 		max-height: 32rem;
 		object-fit: contain;
 	}
@@ -729,7 +753,8 @@
 	/* One picture per row on phones: show it whole, never cropped. */
 	@media (max-width: 599px) {
 		.zoom img {
-			aspect-ratio: auto;
+			aspect-ratio: var(--ar, auto);
+			height: auto;
 			max-height: 70vh;
 			object-fit: contain;
 		}

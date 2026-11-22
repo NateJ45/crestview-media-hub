@@ -3,7 +3,7 @@
 import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
 import { atLeast } from '#lib/server/access.js';
-import { getPageBySlug } from '#lib/server/wiki.js';
+import { assetIdsIn, assetSizes, getPageBySlug } from '#lib/server/wiki.js';
 import { parseWiki } from '#lib/wiki/markdown.js';
 import { breadcrumb, findNode, prevNext } from '#lib/wiki/reader.js';
 import type { PageServerLoad } from './$types';
@@ -20,6 +20,8 @@ export const load: PageServerLoad = async ({ params, parent }) => {
 	return {
 		page,
 		doc: parseWiki(body),
+		// Picture sizes, so each picture keeps its space while it loads.
+		sizes: await assetSizes(env.DB, assetIdsIn(body)),
 		crumbs: breadcrumb(tree, page.id),
 		children: (node?.children ?? []).map(({ children: below, ...c }) => ({
 			...c,

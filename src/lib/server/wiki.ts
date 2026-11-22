@@ -3,6 +3,7 @@
 // Reading needs the team role; every write must re-check the coordinator role in its action
 // before calling in here (this module does not know who is asking, only their display name).
 import { buildEntries } from '#lib/wiki/search.js';
+import { imageSize, type ImageSize } from '#lib/wiki/image-size.js';
 import { churchDate } from '#lib/wiki/when.js';
 import {
 	ASSET_MIMES,
@@ -661,12 +662,23 @@ export async function putAsset(
 	if (bytes.length > L.assetBytes) return { ok: false, reason: 'too-big' };
 	if (!looksLike(mime, bytes)) return { ok: false, reason: 'mismatch' };
 	const id = await assetId(bytes);
+	const dims = imageSize(mime, bytes);
 	await db
 		.prepare(
-			`INSERT OR IGNORE INTO wiki_assets (id, name, mime, bytes, size, created_by, created_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?)`
+			`INSERT OR IGNORE INTO wiki_assets (id, name, mime, bytes, size, width, height, created_by, created_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
 		)
-		.bind(id, file.name.slice(0, 200), mime, bytes, bytes.length, who(by), now.toISOString())
+		.bind(
+			id,
+			file.name.slice(0, 200),
+			mime,
+			bytes,
+			bytes.length,
+			dims?.width ?? null,
+			dims?.height ?? null,
+			who(by),
+			now.toISOString()
+		)
 		.run();
 	return { ok: true, id, url: `/wiki/asset/${id}`, mime, size: bytes.length };
 }
@@ -696,4 +708,28 @@ export async function getAsset(db: D1Database, id: string): Promise<Asset | null
 				? new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength)
 				: new Uint8Array();
 	return { id: r.id, name: r.name ?? '', mime: r.mime as AssetMime, size: r.size, bytes };
+}
+
+/** The stored picture ids a guide's Markdown points at (/wiki/asset/<id>), each once. */
+export function assetIdsIn(body: string): string[] {
+	return [...new Set([...body.matchAll(/\/wiki\/asset\/([A-Za-z0-9_-]{1,64})/g)].map((m) => m[1]))];
+}
+
+/** Width and height for the given pictures, keyed by their /wiki/asset/<id> address. */
+export async function assetSizes(
+	db: D1Database,
+	ids: string[]
+): Promise<Record<string, ImageSize>> {
+	const out: Record<string, ImageSize> = {};
+	const list = ids.filter((id) => /^[A-Za-z0-9_-]{1,64}$/.test(id)).slice(0, 90);
+	if (!list.length) return out;
+	const rows = await db
+		.prepare(
+			`SELECT id, width, height FROM wiki_assets
+			 WHERE id IN (${list.map(() => '?').join(', ')}) AND width > 0 AND height > 0`
+		)
+		.bind(...list)
+		.all<{ id: string; width: number; height: number }>();
+	for (const r of rows.results) out[`/wiki/asset/${r.id}`] = { width: r.width, height: r.height };
+	return out;
 }
