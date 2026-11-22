@@ -17,6 +17,16 @@ the rota itself is `docs/ROTA-MASTER-PLAN.md`; who owns which account is `docs/O
 | Daily counts and the coordinators' Report page with a print version and CSV                       | `daily_stats`, `src/lib/server/stats.ts`, `/admin/report` |
 | One `PUBLIC_ORIGIN` setting, share tags, home-screen icons                                        | `docs/DOMAIN.md`                                          |
 | Previews of the short emails, with real rota data, for coordinators                               | `/admin/emails` (nothing is sent from it)                 |
+| Checklists edited and published in the hub; volunteers' checklists read the published version     | `/admin/checklists`, `src/lib/server/checklist-docs.ts`   |
+
+**The Sheet's Checklists tab is now a copy** (2026-11-22). Once a checklist is published in the
+hub, the hub never reads that Sheet row again, and nothing writes hub edits back to the Sheet.
+The Friday reminder email still lists the steps from the Checklists tab, so until step 3 the
+email can show older steps than the hub. Nothing in the script has changed. When the short
+emails go on (step 3), they carry a `/go/checklist` link that opens the hub's published steps
+instead of listing them, and the Checklists tab can then be left alone or hidden. Until then,
+coordinators who change a checklist in the hub can copy the change into the tab by hand if they
+want the Friday email to match.
 
 ## The switches
 

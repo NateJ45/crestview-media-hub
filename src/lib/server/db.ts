@@ -16,6 +16,7 @@ import {
 	type Snapshot,
 	type Training
 } from '#lib/rota-types.js';
+import { mergeChecklists, publishedChecklists, sheetChecklists } from './checklist-docs.js';
 
 const SLOT_COLS = SLOT_KEYS.map((k) => SLOT_COLUMNS[k]);
 const SERVICE_COLS = ['id', 'date', 'special', 'note', ...SLOT_COLS, 'standby', 'learning', 'sort'];
@@ -435,11 +436,13 @@ export async function listTraining(db: D1Database): Promise<Training[]> {
 	return results;
 }
 
+/**
+ * Every checklist readers see: a published checklist document from the hub where there is
+ * one (src/lib/server/checklist-docs.ts), else the Sheet's Checklists row.
+ */
 export async function listChecklists(db: D1Database): Promise<Checklist[]> {
-	const { results } = await db
-		.prepare(`SELECT service, role, minutes, steps, link FROM checklists ORDER BY sort`)
-		.all<Omit<Checklist, 'steps'> & { steps: string }>();
-	return results.map((c) => ({ ...c, steps: JSON.parse(c.steps) as string[] }));
+	const [sheet, docs] = await Promise.all([sheetChecklists(db), publishedChecklists(db)]);
+	return mergeChecklists(sheet, docs);
 }
 
 export interface Meta {
@@ -489,8 +492,14 @@ export async function currentCopy(
 
 // ---------- checklist ticks (app-owned) ----------
 
-export function stepKey(service: string, role: string, index: number): string {
-	return `${service}|${role}|${index}`;
+/** The tick key of a step: its id (a hub checklist), or its position (the Sheet's copy). */
+export function stepKey(service: string, role: string, id: string | number): string {
+	return `${service}|${role}|${id}`;
+}
+
+/** The id of step `i` of a checklist (see Checklist.ids). */
+export function stepIdAt(c: Checklist, i: number): string {
+	return c.ids?.[i] ?? String(i);
 }
 
 export async function ticksFor(
