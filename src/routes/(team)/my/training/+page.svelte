@@ -4,7 +4,7 @@
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import { Button, Card, EmptyState, Field, PageHeader } from '#lib/components/ui/index.js';
-	import ChoiceChip from '../ChoiceChip.svelte';
+	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
 	import FormOutcome from '../FormOutcome.svelte';
 	import { TRAINING_FORM_URL } from '#lib/team.js';
 	import type { PageProps } from './$types';

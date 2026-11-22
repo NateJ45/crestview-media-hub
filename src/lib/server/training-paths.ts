@@ -228,6 +228,23 @@ export function trainingRow(training: Training[], person: { rota: string; full: 
 	);
 }
 
+/**
+ * Training tab name -> rota name, for linking a Training row to the person's profile. Uses
+ * trainingRow, so a row links to the same person whose profile shows it. Rows nobody on the
+ * Roster matches are left out (they show as plain text).
+ */
+export function trainingProfiles(
+	training: Training[],
+	people: { rota: string; full: string }[]
+): Record<string, string> {
+	const out: Record<string, string> = {};
+	for (const p of people) {
+		const row = trainingRow(training, p);
+		if (row && !(row.name in out)) out[row.name] = p.rota;
+	}
+	return out;
+}
+
 export interface SignOffDeps {
 	db: D1Database;
 	callAction: (a: Action) => Promise<ActionResult>;

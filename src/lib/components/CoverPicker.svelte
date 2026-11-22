@@ -1,0 +1,114 @@
+<script lang="ts">
+	// "Who could cover": for each job someone can't make, the people free and trained that day,
+	// and "Has one of them already said yes?" chips (fields suggest_<slot>; the server keeps a
+	// name only if it is on this list). Used by the "can't make it" form on My Sundays and by
+	// the one-tap email link page, so both show the same list.
+	import { Badge } from '#lib/components/ui/index.js';
+	import type { SlotKey } from '#lib/rota-types.js';
+	import type { CoverName } from '#lib/server/requests.js';
+	import type { JobTone } from '#lib/team.js';
+	import ChoiceChip from './ChoiceChip.svelte';
+
+	type Job = { slot: SlotKey; role: string; tone: JobTone };
+
+	let {
+		id,
+		jobs,
+		cover = {},
+		agreed = $bindable({})
+	}: {
+		/** Keeps heading ids unique when more than one form is on the page. */
+		id: string;
+		jobs: Job[];
+		cover?: Partial<Record<SlotKey, CoverName[]>>;
+		/** Per job: the name the volunteer says has already agreed, or '' for "no one yet". */
+		agreed?: Record<string, string>;
+	} = $props();
+
+	const coverJobs = $derived(jobs.filter((j) => (cover[j.slot] ?? []).length > 0));
+	const noCover = $derived(jobs.filter((j) => !(cover[j.slot] ?? []).length));
+</script>
+
+{#if jobs.length}
+	<section class="cover" aria-labelledby="cover-h-{id}">
+		<h3 class="cover-h" id="cover-h-{id}">Who could cover</h3>
+		{#each coverJobs as j (j.slot)}
+			{@const names = cover[j.slot] ?? []}
+			<fieldset class="pick">
+				<legend>
+					{#if jobs.length > 1}<Badge tone={j.tone}>{j.role}</Badge>{/if}
+					Has one of them already said yes?
+				</legend>
+				<p class="hint-p">
+					Free that day and trained for {j.role}. You don't have to ask anyone: the coordinators
+					will.
+				</p>
+				<div class="chips">
+					<ChoiceChip
+						type="radio"
+						name="suggest_{j.slot}"
+						value=""
+						label="No one yet"
+						checked={!agreed[j.slot]}
+						onchange={() => (agreed[j.slot] = '')}
+					/>
+					{#each names as c (c.name)}
+						<ChoiceChip
+							type="radio"
+							name="suggest_{j.slot}"
+							value={c.name}
+							label="{c.name} said yes"
+							hint={c.beside ? 'Still learning: with someone beside' : undefined}
+							checked={agreed[j.slot] === c.name}
+							onchange={() => (agreed[j.slot] = c.name)}
+						/>
+					{/each}
+				</div>
+			</fieldset>
+		{/each}
+		{#each noCover as j (j.slot)}
+			<p class="hint-p">
+				{#if jobs.length > 1}<Badge tone={j.tone}>{j.role}</Badge>{/if}
+				Nobody else is free and trained for {j.role} that day. The coordinators will find someone.
+			</p>
+		{/each}
+	</section>
+{/if}
+
+<style>
+	.cover {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+	}
+	.cover-h {
+		font-size: var(--t-md);
+		font-weight: 700;
+	}
+	.pick {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+	}
+	.pick legend {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+		padding: 0;
+		font-weight: 600;
+	}
+	.hint-p {
+		color: var(--ink2);
+		line-height: 1.5;
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+</style>

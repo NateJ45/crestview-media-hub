@@ -97,6 +97,22 @@ export async function confirm(
 	if (!slots) {
 		return { ok: false, message: `You are not on a job on ${longDate(s.date)}.` };
 	}
+	await storeConfirmation(db, person, serviceId, slots, via);
+	return { ok: true, message: `Thanks. You've said you'll be there on ${longDate(s.date)}.` };
+}
+
+/**
+ * Store a yes for exactly these slots (comma list, sorted). confirm() checks the row first;
+ * a Yes to a cover ask calls this directly with the slot it has just been given, because the
+ * mirror may not show them in it until the next sync.
+ */
+export async function storeConfirmation(
+	db: D1Database,
+	person: string,
+	serviceId: string,
+	slots: string,
+	via: ConfirmVia = 'app'
+): Promise<void> {
 	await db
 		.prepare(
 			`INSERT INTO confirmations (person, service_id, slots, at, via) VALUES (?, ?, ?, ?, ?)
@@ -106,7 +122,6 @@ export async function confirm(
 		.bind(person, serviceId, slots, new Date().toISOString(), via)
 		.run();
 	await audit(db, person, 'confirm', { id: serviceId, slots, via });
-	return { ok: true, message: `Thanks. You've said you'll be there on ${longDate(s.date)}.` };
 }
 
 /** Take the yes back. Fine to call when there is nothing to remove. */

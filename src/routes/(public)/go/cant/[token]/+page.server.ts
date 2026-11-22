@@ -1,10 +1,13 @@
 // "I can't make it" from an email link. It never acts on a GET (a scanner would free the
 // person's job): the page shows the Sunday and a button, and only the POST calls cantMakeIt.
+// It lists who could cover, the same list as My Sundays (names only); a "said yes" name is
+// kept only if it is on that list.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { audit, getMeta, listChecklists } from '#lib/server/db.js';
 import { linksFor } from '#lib/server/go-links.js';
 import { openGo } from '#lib/server/go-pages.js';
+import { cleanSuggestions, coverForPerson } from '#lib/server/requests.js';
 import { cantMakeIt } from '#lib/server/team-actions.js';
 import { teamDeps } from '#lib/server/team-env.js';
 import { toCard } from '#lib/server/team-sundays.js';
@@ -17,10 +20,11 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const o = await openGo({ env, rota: locals.rota, now }, 'cant', params.token);
 	if (o.state === 'expired') return { state: 'expired' as const, viewer: o.viewer };
 	if (o.state === 'gone') return { state: 'gone' as const, viewer: o.viewer, words: o.words };
-	const [meta, lists, back] = await Promise.all([
+	const [meta, lists, back, cover] = await Promise.all([
 		getMeta(env.DB),
 		listChecklists(env.DB),
-		linksFor(env, o.p.person, o.p.service, ['confirm'], now, url)
+		linksFor(env, o.p.person, o.p.service, ['confirm'], now, url),
+		coverForPerson(env.DB, o.p.person, o.today)
 	]);
 	return {
 		state: 'ok' as const,
@@ -28,6 +32,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		name: o.p.person,
 		card: toCard(o.service, o.p.person, meta?.setup ?? null, lists, o.today),
 		coordinators: meta?.setup?.coordinators ?? '',
+		cover: cover[o.p.service] ?? {},
 		backHref: back.confirm ?? null
 	};
 };
@@ -38,10 +43,13 @@ export const actions: Actions = {
 		if (o.state === 'expired') return fail(403, { message: 'This link has run out.' });
 		if (o.state === 'gone')
 			return fail(409, { message: 'That Sunday has changed.', current: o.words });
-		const note = String((await request.formData()).get('note') ?? '');
-		const r = await cantMakeIt(teamDeps(), o.p.person, o.p.service, note, o.today);
+		const f = await request.formData();
+		const note = String(f.get('note') ?? '');
+		const cover = (await coverForPerson(env.DB, o.p.person, o.today))[o.p.service] ?? {};
+		const suggested = cleanSuggestions(f, cover);
+		const r = await cantMakeIt(teamDeps(), o.p.person, o.p.service, note, o.today, suggested);
 		await audit(env.DB, o.p.person, 'go:cant', { id: o.p.service, ok: r.ok });
 		if (!r.ok) return fail(409, { message: r.message, current: r.current ?? null, note });
-		return { sent: true };
+		return { sent: true, suggested: Object.values(suggested).length > 0 };
 	}
 };
