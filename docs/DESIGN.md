@@ -527,8 +527,9 @@ History, Preview, Publish later) sit in the `Menu`. Pieces: `ContentHeader`, `Hi
 `ChoiceList`, `TrimFields`, `Notice`. Pictures show as a grid of headed tiles with the filter and
 a search; a picture's own page puts the picture and its crop previews beside the form.
 
-**Report** (`/admin/report`): five numbers with their change, a period switch, a `Card` per question
-(lines for time, bars, no pies), a data table; under two days it says so; print is one page.
+**Report** (`/admin/report`): the CSV download beside Print in the header, five numbers with their
+change, a period switch, a `Card` per question (lines for time, bars, no pies), a data table; under
+two days it says so; print is one page.
 **Rota health** (`/admin/health`): a year `Segmented`, a `KpiStrip`, then headed cards: Sundays each
 person serves (`DumbbellChart`) beside the longest runs (`RunStrip`, `DataTable`); the bench with
 the chance a Sunday is short; the goal; a what-if; decisions (bodies: `src/lib/components/health`).
@@ -550,7 +551,8 @@ a lifted card on the right.
 **List, detail and form pages:** a list is `PageHeader`, `Toolbar`, `DataTable` (or a `flush` Card of
 `ListRow`s) and `EmptyState`. A detail page (`/my/this-sunday`, services earliest first for that date) is `PageHeader` with
 `back` over `.grid-main`; each link is offered once (the order is the header button, My Sundays the back link). A form (`/my/cant-make-it`, sign-in) is one `Card pad="lg"` of `Field`s with one
-full-width primary `Button`, errors in the field and in a `note-bad` on top, one form per card.
+full-width primary `Button`, errors in the field and in a `note-bad` on top, one form per card. The
+404 (`+error.svelte`) is never a dead end: Search (signed in) and three likely places.
 
 **Guides** (`/wiki`, `/wiki/<slug>`, `/admin/wiki`): reading keeps a measure (about 70ch, 1.6 line
 height) while the page fills the panel. _Home_: a search button as the lead, "Something's wrong?"

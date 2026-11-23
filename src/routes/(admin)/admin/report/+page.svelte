@@ -218,6 +218,9 @@
 			: `Counting since ${dayWordsYear(since)}.`}
 	>
 		{#snippet primary()}
+			<Button variant="secondary" icon="arrow-down" href="/admin/report/csv" download>
+				Download the numbers (CSV)
+			</Button>
 			<Button icon="slides" onclick={() => window.print()}>Print this report</Button>
 		{/snippet}
 	</ContentHeader>
@@ -225,11 +228,6 @@
 
 <div class="stack screen-only">
 	<Toolbar label="Report period">
-		{#snippet start()}
-			<Button variant="secondary" size="md" icon="arrow-down" href="/admin/report/csv" download>
-				Download the numbers (CSV)
-			</Button>
-		{/snippet}
 		{#snippet end()}
 			<Segmented
 				options={periodOptions}
