@@ -30,6 +30,7 @@ function checkFields(
 	for (const f of fields) {
 		const v = obj[f.name];
 		const where = `${at}.${f.name}`;
+		if (v === undefined && f.leaveOut) continue;
 		switch (f.kind) {
 			case 'text':
 			case 'longtext':
@@ -61,6 +62,10 @@ function checkFields(
 				if (!(v === null || isMediaRef(v)))
 					problems.push(`${where}: should be media:<id> or empty`);
 				break;
+			case 'video':
+				if (!(v === null || isMediaRef(v)))
+					problems.push(`${where}: should be media:<id> or empty`);
+				break;
 			case 'select':
 				if (v === undefined && f.optional) break;
 				if (!isStr(v) || !f.options?.includes(v))
@@ -71,6 +76,8 @@ function checkFields(
 					problems.push(`${where}: should be a list`);
 					break;
 				}
+				if (f.max !== undefined && v.length > f.max)
+					problems.push(`${where}: at most ${f.max} allowed`);
 				v.forEach((item, i) => {
 					if (!isObj(item)) problems.push(`${where}[${i}]: should be an item`);
 					else checkFields(item, f.of ?? [], `${where}[${i}]`, problems);

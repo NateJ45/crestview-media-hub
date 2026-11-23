@@ -19,26 +19,43 @@ export function homePage(): PageMeta {
 			{
 				id: 'hero',
 				type: 'hero',
-				variant: 'photo',
+				variant: 'reel',
 				title: 'Help every Sunday reach everyone',
 				lede: 'The Media Team runs the sound, the screens and the live stream at Crestview. No experience needed: you learn it one Sunday at a time, with someone beside you.',
 				photo: mediaRef(photos.hero),
 				buttons: [
 					{ label: 'Try a Sunday', href: tryHref },
-					{ label: 'Meet the four jobs', href: '/jobs' }
+					{ label: 'See the four jobs', href: '/jobs' }
 				],
 				badges: [],
-				sunday: 'show'
+				sunday: 'show',
+				knockout: 'Make Sunday happen',
+				video: null,
+				videoTall: null,
+				stills: [
+					photos.hero,
+					photos.sound,
+					photos.pp,
+					photos.stream,
+					photos.visitor,
+					photos.christmasEve
+				].map((p) => ({ photo: mediaRef(p) })),
+				jobs: 'show'
 			},
 			{
 				id: 'jobs',
 				type: 'jobCards',
-				variant: 'cards',
+				variant: 'fan',
 				title: 'Four jobs, and you can start any of them',
 				lede: 'Each one keeps a part of Sunday going. Pick the one that sounds like you.',
 				link: { label: 'All about the jobs', href: '/jobs' },
 				timeNote: '',
-				jobs: jobItems()
+				jobs: jobItems(),
+				panels: [
+					{ big: '4', text: 'jobs' },
+					{ big: '0', text: 'experience needed' },
+					{ big: '1', text: 'Sunday at a time' }
+				]
 			},
 			{
 				id: 'roles',

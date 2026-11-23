@@ -22,6 +22,7 @@ export function emptyValue(f: Field): unknown {
 		case 'link':
 			return f.optional ? null : { label: '', href: '' };
 		case 'photo':
+		case 'video':
 			return null;
 		case 'select':
 			return f.optional ? undefined : f.options?.[0];
@@ -112,6 +113,18 @@ export function photoRefs(meta: PageMeta): { at: string; ref: string }[] {
 	return out;
 }
 
+/** Every video a page names (the reel hero), with where it sits. Kept apart from photoRefs. */
+export function videoRefs(meta: PageMeta): { at: string; ref: string }[] {
+	const out: { at: string; ref: string }[] = [];
+	meta.blocks.forEach((b, i) => {
+		const o = b as unknown as Obj;
+		for (const f of BLOCKS[b.type]?.fields ?? [])
+			if (f.kind === 'video' && typeof o[f.name] === 'string')
+				out.push({ at: `blocks[${i}].${f.name}`, ref: o[f.name] as string });
+	});
+	return out;
+}
+
 /** One problem for the screen: which section (or the SEO card) and field, in plain words. */
 export type FieldProblem = {
 	/** The section's place in the list, or null for the SEO card and the page as a whole. */
@@ -130,6 +143,7 @@ function plainWords(raw: string): string {
 	if (raw.startsWith('should link to ')) return `That address will not work. ${ADDRESS_HELP}`;
 	if (raw === 'should be words') return 'Write some words here.';
 	if (raw.startsWith('should be a link')) return 'Give the link its words and its address.';
+	if (raw.startsWith('at most ')) return 'There are too many here. Remove some.';
 	if (raw.startsWith('should be media:')) return 'Pick a picture from the list, or no picture.';
 	if (raw.startsWith('should be one of')) return 'Pick one of the choices.';
 	return `This does not look right (${raw}). Reload the page and try again.`;
@@ -155,6 +169,8 @@ export function fieldProblems(problems: string[]): FieldProblem[] {
 export const CHOICE_WORDS: Record<string, string> = {
 	photo: 'Big photo',
 	page: 'Plain header',
+	reel: 'Video with giant words',
+	fan: 'Fanned cards',
 	show: 'Show it',
 	hide: 'Leave it out',
 	cards: 'Four cards',

@@ -10,6 +10,9 @@
 		| 'team'
 		| 'play'
 		| 'arrow-right'
+		| 'arrow-left'
+		| 'pause'
+		| 'resume'
 		| 'arrow-up'
 		| 'arrow-down'
 		| 'clock'
@@ -76,6 +79,12 @@
 		<rect x="3" y="5" width="18" height="14" rx="2" /><path d="M10 9.5v5l4-2.5z" />
 	{:else if name === 'arrow-right'}
 		<path d="M5 12h14M13 6l6 6-6 6" />
+	{:else if name === 'arrow-left'}
+		<path d="M19 12H5M11 6l-6 6 6 6" />
+	{:else if name === 'pause'}
+		<path d="M8 5v14M16 5v14" />
+	{:else if name === 'resume'}
+		<path d="M7 4.5v15l12-7.5z" />
 	{:else if name === 'arrow-up'}
 		<path d="M12 19V5M6 11l6-6 6 6" />
 	{:else if name === 'arrow-down'}

@@ -3,8 +3,9 @@
 // whose body is empty. Readers only ever see the published copy, checked with
 // validatePageMeta; a missing, invalid or unreadable page falls back to the code default
 // (src/lib/content/pages), so a bad row or D1 being down never breaks or empties a page.
-import { photoRefs } from '#lib/blocks/edit.js';
+import { photoRefs, videoRefs } from '#lib/blocks/edit.js';
 import { builtInFromLibrary, isBuiltInPhoto, type LibraryPhotos } from '#lib/blocks/photos.js';
+import { mediaVideoUrl, type LibraryVideos } from '#lib/blocks/videos.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
 import type { PageMeta } from '#lib/blocks/types.js';
 import { defaultPage, PAGE_INFO, PAGE_SLUGS, type PageSlug } from '#lib/content/pages/index.js';
@@ -25,6 +26,8 @@ export type LoadedPage = {
 	shareImage: ShareImage | null;
 	/** Library pictures the blocks name (the hub's own six included), for resolvePhoto. */
 	libraryPhotos: LibraryPhotos;
+	/** Ready library videos the blocks name (the reel hero), for resolveVideo. */
+	libraryVideos: LibraryVideos;
 };
 
 async function shareImageFor(db: D1Database, ref: string | null): Promise<ShareImage | null> {
@@ -88,12 +91,33 @@ export async function libraryPhotosFor(db: D1Database, meta: PageMeta): Promise<
 	return out;
 }
 
+/**
+ * Every library video the blocks name, kept only when isPublicReady (the same gate as a
+ * photo) and the file really is a video. An unknown, unreleased or non-video id is left out:
+ * resolveVideo gives null and the hero plays its pictures.
+ */
+export async function libraryVideosFor(db: D1Database, meta: PageMeta): Promise<LibraryVideos> {
+	const ids = [...new Set(videoRefs(meta).map(({ ref }) => ref.slice('media:'.length)))];
+	const out: LibraryVideos = {};
+	for (const id of ids) {
+		try {
+			const m = await getMedia(db, id);
+			if (!m || !isPublicReady(m) || !String(m.mime).startsWith('video/')) continue;
+			out[id] = { id, src: mediaVideoUrl(id), type: 'video/mp4' };
+		} catch {
+			/* left out: the hero plays its pictures */
+		}
+	}
+	return out;
+}
+
 export async function loadPage(db: D1Database | undefined, slug: PageSlug): Promise<LoadedPage> {
 	const fallback = (): LoadedPage => ({
 		meta: defaultPage(slug),
 		source: 'code',
 		shareImage: null,
-		libraryPhotos: {}
+		libraryPhotos: {},
+		libraryVideos: {}
 	});
 	if (!db) return fallback();
 	try {
@@ -105,11 +129,12 @@ export async function loadPage(db: D1Database | undefined, slug: PageSlug): Prom
 			return fallback();
 		}
 		const meta = checked.meta;
-		const [shareImage, libraryPhotos] = await Promise.all([
+		const [shareImage, libraryPhotos, libraryVideos] = await Promise.all([
 			shareImageFor(db, meta.seo.image),
-			libraryPhotosFor(db, meta)
+			libraryPhotosFor(db, meta),
+			libraryVideosFor(db, meta)
 		]);
-		return { meta, source: 'document', shareImage, libraryPhotos };
+		return { meta, source: 'document', shareImage, libraryPhotos, libraryVideos };
 	} catch (e) {
 		console.error(`public page "${slug}": could not read the stored copy`, e);
 		return fallback();
@@ -133,6 +158,7 @@ export async function loadWorkingPage(
 		source: 'document',
 		shareImage: await shareImageFor(db, meta.seo.image),
 		libraryPhotos: await libraryPhotosFor(db, meta),
+		libraryVideos: await libraryVideosFor(db, meta),
 		saved: true
 	};
 }

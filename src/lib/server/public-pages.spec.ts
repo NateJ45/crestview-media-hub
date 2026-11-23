@@ -302,3 +302,31 @@ describe('/admin/pages', () => {
 		expect(after.pages.every((p: { status: string }) => p.status === 'published')).toBe(true);
 	});
 });
+
+describe('library videos on a page', () => {
+	const withVideo = (ref: string) => {
+		const meta = defaultPage('home');
+		const hero = meta.blocks.find((b) => b.type === 'hero')!;
+		(hero as { video: string | null }).video = ref;
+		return meta;
+	};
+
+	it('leaves out an unknown id and a picture that is not a video, never a broken player', async () => {
+		await addPicture('some-photo', true);
+		await store('home', withVideo('media:missing'));
+		expect((await loadPage(db, 'home')).libraryVideos).toEqual({});
+		await db.prepare('DELETE FROM documents').run();
+		await store('home', withVideo('media:some-photo'));
+		expect((await loadPage(db, 'home')).libraryVideos).toEqual({});
+	});
+
+	it('leaves out a video that is not public ready', async () => {
+		await addPicture('held-clip', false);
+		await store('home', withVideo('media:held-clip'));
+		expect((await loadPage(db, 'home')).libraryVideos).toEqual({});
+	});
+
+	it('the code default has no videos', async () => {
+		expect((await loadPage(undefined, 'home')).libraryVideos).toEqual({});
+	});
+});

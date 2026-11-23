@@ -7,7 +7,7 @@
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
-import { fieldProblems, photoRefs } from '#lib/blocks/edit.js';
+import { fieldProblems, photoRefs, videoRefs } from '#lib/blocks/edit.js';
 import { knownPhotoIds, resolvePhoto } from '#lib/blocks/photos.js';
 import type { PageMeta } from '#lib/blocks/types.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
@@ -145,9 +145,11 @@ async function photoProblems(db: D1Database, meta: PageMeta) {
 		(await listMedia(db, { filter: 'ready' })).filter(isPublicReady).map((m) => `media:${m.id}`)
 	);
 	const builtIn = new Set(knownPhotoIds().map((id) => `media:${id}`));
-	return photoRefs(meta)
-		.filter(({ ref }) => !ready.has(ref) && !builtIn.has(ref))
-		.map(({ at }) => `${at}: should be media:<id> or empty`);
+	return [
+		...photoRefs(meta).filter(({ ref }) => !ready.has(ref) && !builtIn.has(ref)),
+		// A video is a library item only, and must pass the same gate.
+		...videoRefs(meta).filter(({ ref }) => !ready.has(ref))
+	].map(({ at }) => `${at}: should be media:<id> or empty`);
 }
 
 async function editable(slug: PageSlug, rota: string): Promise<Doc | string> {
