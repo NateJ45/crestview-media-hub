@@ -71,14 +71,18 @@
 				paused: !p.onRota,
 				grants: grantsOf(p.rota)
 			}));
+		// Grants for people on the Roster but not listed above (Not on rota and not a
+		// coordinator, e.g. the worship leader or a pastor) get their own row too, so a grant
+		// is never invisible and can always be taken away.
+		const listed = new Set(data.people.map((p) => p.rota.toLowerCase()));
 		const by = new Map<string, Row>();
-		for (const g of live.filter((x) => x.offRota)) {
-			const key = g.email ?? String(g.id);
+		for (const g of live.filter((x) => x.offRota || !listed.has((x.name ?? '').toLowerCase()))) {
+			const key = g.email ?? (g.offRota ? String(g.id) : `rota:${g.name ?? g.id}`);
 			const row = by.get(key) ?? {
 				key,
 				name: g.name ?? g.email ?? '',
 				sub: g.email ?? '',
-				paused: false,
+				paused: !g.offRota,
 				grants: []
 			};
 			row.grants.push(g);
