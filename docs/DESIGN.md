@@ -246,7 +246,6 @@ Full motion, kept fast and quiet (Nathan, 2026-11-21). The rules:
 | `--dur-3`             | 280ms                                       | Sheets, section reveals, progress, pills            |
 | `--dur-page`          | 260ms                                       | Page transitions                                    |
 | `--ease-*`, `--press` | out (0.16, 1, 0.3, 1), in-out, exit, spring | Arriving, moving across, leaving, indicators, press |
-| `--press`             | (0.2, 0.8, 0.2, 1)                          | Press feedback                                      |
 
 ### Page transitions (View Transitions)
 
@@ -297,10 +296,9 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   checklist ticks (queue, a lasting refusal drops them: `refusedStatus`) and `StageBoard` work the
   same way. A Sheet write never does: it keeps `Button busy`.
 - **Loading bar.** `NavProgress` (root layout): a 3px `--sky` bar while a page loads, after 150ms.
-- **Skeletons.** `ui/Skeleton` (`loading`, `variant` lines, block, dash or profile): grey blocks
-  in the coming shape after 300ms, a slow opacity pulse, still under reduced motion, never a
-  shimmer. It wraps the content and keeps it mounted. Used for the people profile (`SLOW` in the
-  admin layout) and the Rota health year switch; only for loads that are really slow.
+- **Skeletons.** `ui/Skeleton` (`variant` lines, block, dash, profile) wraps content and, after
+  300ms of `loading`, shows grey blocks of its shape: a slow pulse, still under reduced motion,
+  never a shimmer. Only for slow loads: the people profile (`SLOW`, admin layout), the health year.
 
 ## Components (`src/lib/components/ui/`)
 
@@ -426,9 +424,9 @@ the three soonest Sundays with gaps and "Show N more". Phones: the lead, the num
   for charts and text, `flush` for lists, `line` for a card with nothing yet (header plus one
   sentence, never stretched; two such cards share a row, as on the report).
 - **KPI strip** (`KpiStrip`): the headline numbers as one card split by hairlines; a cell with
-  `href` is the whole link. One per row under 480px, two across to 900px, then one row.
-  **Dot rule** (`kpiDot`, also `StatTile`): a dot means "worth a look" and is always amber; only
-  `warn` and `bad` draw it. Fine figures get no dot (never green), never red, never decoration.- **Status beside a bar:** a chip next to the count (`ProgressBar status`: "Full", "1 open").
+  `href` is the whole link. One per row under 480px, two across to 900px, then one row. Dots
+  (`kpiDot`, also `StatTile`): only `warn`/`bad`, always amber ("worth a look"); never green or red.
+- **Status beside a bar:** a chip next to the count (`ProgressBar status`: "Full", "1 open").
 - **One lead per dashboard:** on `/admin` "Needs attention": the person and the reason as row
   text, ONE `sm` action each ("Ask Taylor", the rest in a `Menu` "Other people"; "Put them in");
   only the soonest gap's action is primary. Nothing to do: one line. Say a thing once.
@@ -526,7 +524,6 @@ A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` 
   saved copy (`page_schedule`), one per page, and the 5-minute `/api/pull` runs
   `runDuePageSchedules` (re-checks the content and the planner's capabilities). Public requests
   never write.
-
 - **History**: who, when, note, action, with Restore (working copy only; publishing stays a separate step; off while there are unsaved changes).
 
 ## Page templates
@@ -553,8 +550,7 @@ job), search in the `Toolbar`; a row opens their page (profile, learning path si
 
 **Enquiries** (`/admin/enquiries`): a `StageBoard` (New to Joined, a folded "Not going ahead"); any
 stage to any stage, nothing deleted or emailed; contact details only in the card's `DetailPanel`.
-All five columns fit from about 1280px; narrower, the board scrolls in itself (a tab stop) with
-the hidden edge faded.
+Five columns fit from about 1300px; narrower, the board scrolls in itself (a tab stop, edge faded).
 **Training board** (`/admin/training?view=board`): one job at a time; cards move only up, after a
 "writes to the rota Sheet" dialog, through the existing Sunday sign-off (`boardMove`).
 
@@ -562,10 +558,10 @@ the hidden edge faded.
 public pages, pictures and emails share two templates. `ContentList` is a page header (title,
 ONE status line, ONE primary "New ..." action, the view tabs), a `Toolbar` (search, a `Segmented`
 for views such as Published and Archived) and a `DataTable` whose row actions are a row link and a
-`Menu`. The search has the icon and a `searchHint` placeholder; an empty list drops the table
-headers and its `EmptyState` names the header's action instead of adding a second primary.
-Rows show only what differs (state, planned, last edit); a column with nothing in it is left out. `ContentEditor` is ONE top row (back link, title, save state in grey words, the primary
-action at right) over the form (`FormLayout` wide, or a custom body); secondary actions (Archive,
+`Menu`. Search has the icon and a `searchHint`; an empty list drops the headers and its
+`EmptyState` names the header's action (no second primary). Rows show only what differs.
+`ContentEditor` is ONE top row (back link, title, save state in grey words, the primary action at
+right) over the form (`FormLayout` wide, or a custom body); secondary actions (Archive,
 History, Preview, Publish later) sit in the `Menu`. Pieces: `ContentHeader`, `HistoryTable`,
 `VersionDiff`, `PictureGrid`, `FocalPicker`, `EmailPreview`, `PreviewFrame`, `TwoColumns`,
 `ChoiceList`, `TrimFields`, `Notice`. Pictures show as a grid of headed tiles with the filter and
@@ -578,9 +574,8 @@ two days it says so; print is one page.
 person serves (`DumbbellChart`) beside the longest runs (`RunStrip`, `DataTable`); the bench with
 the chance a Sunday is short (a short value and a one-line meaning, the away-rate caveat once, one
 sentence when no job is at risk); the goal; a what-if; decisions (bodies: `src/lib/components/health`).
-The cards read, never edit: the goal and decisions open a right-side `Sheet` from an Edit or Add
-button, which closes on save with a toast. Pace (`PACE_TONE`): sky for "1 in 3 or less", amber
-"Up to 1 in 2", red "Over 1 in 2", always beside those words; never green.
+Cards read, never edit: Edit or Add opens a right `Sheet` that closes on save with a toast. Pace
+(`PACE_TONE`): sky "1 in 3 or less", amber "Up to 1 in 2", red "Over 1 in 2", with the words.
 
 **Church overview** (`/admin/staff`, for church staff): read only, no buttons that change anything.
 A lead card "This Sunday, <date>" with one sentence that answers "are we covered?" and a
