@@ -8,7 +8,7 @@ export function learnPage(): PageMeta {
 		seo: {
 			title: 'Learn the jobs',
 			description:
-				'Free videos and courses for sound, slides, camera and the live stream. Watch one before you try a Sunday.',
+				'Free videos and courses for sound, slides, camera and the live stream, plus free lessons for photo and video. Watch one before you try a Sunday.',
 			image: null
 		},
 		blocks: [
@@ -38,6 +38,15 @@ export function learnPage(): PageMeta {
 				variant: 'byJob',
 				title: 'Go deeper, whenever you like',
 				lede: "Next steps for each job. Churchfront's courses need a free account, made with just your email.",
+				figure: '',
+				link: null
+			},
+			{
+				id: 'creative',
+				type: 'guides',
+				variant: 'creative',
+				title: 'Photo and video',
+				lede: 'Never shot in a church before? Start here. These free lessons go deeper than we can on a Sunday. They are optional, and none of them is needed to start. Each one opens in its own tab.',
 				figure: '',
 				link: null
 			},

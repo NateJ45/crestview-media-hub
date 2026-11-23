@@ -2,17 +2,21 @@
 import { mediaRef } from '#lib/blocks/photos.js';
 import type { CtaBlock, Fact, HeroBlock, JobItem, StepItem } from '#lib/blocks/types.js';
 import { coordinatorList, joinFacts, tryHref } from '../involved';
-import { jobsByTeam } from '../hub';
+import { jobsByTeam, type TeamKey } from '../hub';
 import { jobDetails, jobTime } from '../jobs';
-
-// The public pages still show the AV team only; the Creative team gets its own pages later.
-const avKeys: string[] = jobsByTeam('av').map((j) => j.key);
 
 export const facts = (): Fact[] => joinFacts.map((f) => ({ title: f.label, text: f.text }));
 
-export const jobItems = (): JobItem[] =>
+// The Creative jobs have no built-in photo: theirs come from the library only.
+const libraryJobPhotos: Partial<Record<string, string>> = {
+	photo: 'media:creative-action-kickball-run',
+	video: 'media:creative-worship-from-back'
+};
+
+/** The job cards of the given teams (AV only by default), in the jobs list's order. */
+export const jobItems = (teams: TeamKey[] = ['av']): JobItem[] =>
 	jobDetails
-		.filter((j) => avKeys.includes(j.key))
+		.filter((j) => teams.flatMap((t) => jobsByTeam(t)).some((x) => x.key === j.key))
 		.map((j) => ({
 			key: j.key,
 			name: j.name,
@@ -21,7 +25,7 @@ export const jobItems = (): JobItem[] =>
 			when: j.when,
 			need: j.need,
 			cta: j.cta,
-			photo: mediaRef(j.photo)
+			photo: mediaRef(j.photo) ?? libraryJobPhotos[j.key] ?? null
 		}));
 
 /** A step with only the fields it uses filled. */

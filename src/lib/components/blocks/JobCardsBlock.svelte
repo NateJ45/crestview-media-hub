@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The four jobs: cards on the home page, tabs on the jobs page.
+	// The jobs: cards on the home page, tabs on the jobs page.
 	import type { JobCardsBlock } from '#lib/blocks/types.js';
 	import JobCardsFan from './parts/JobCardsFan.svelte';
 	import JobCardsGrid from './parts/JobCardsGrid.svelte';

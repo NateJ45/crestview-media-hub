@@ -5,6 +5,7 @@
 	import { scrollReveal } from '#lib/components/public/scroll-reveal.js';
 	import CtaBlock from './CtaBlock.svelte';
 	import DeskTourBlock from './DeskTourBlock.svelte';
+	import GalleryBlock from './GalleryBlock.svelte';
 	import GuidesBlock from './GuidesBlock.svelte';
 	import HeroBlock from './HeroBlock.svelte';
 	import JobCardsBlock from './JobCardsBlock.svelte';
@@ -27,7 +28,8 @@
 
 	// The hero, in every style, and the join band run edge to edge, outside the page frame.
 	const bleeds = (b: Block) => b.type === 'hero' || b.type === 'cta';
-	const home = (b: Block) => b.type === 'hero' && (b.variant === 'photo' || b.variant === 'reel');
+	const home = (b: Block) =>
+		b.type === 'hero' && (b.variant === 'reel' || (b.variant === 'photo' && b.sunday === 'show'));
 	// Inner pages get the roomier rhythm (PublicShell); the home page keeps its own.
 	const inner = $derived(!blocks.some((b) => !b.hidden && home(b)));
 	const spans = (b: Block) => 'span' in b && !!b.span;
@@ -82,6 +84,8 @@
 		<GuidesBlock {block} />
 	{:else if block.type === 'deskTour'}
 		<DeskTourBlock {block} />
+	{:else if block.type === 'gallery'}
+		<GalleryBlock {block} />
 	{:else if block.type === 'signIn'}
 		<SignInBlock {block} />
 	{/if}

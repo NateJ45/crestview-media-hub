@@ -13,7 +13,7 @@ export function getInvolvedPage(): PageMeta {
 		seo: {
 			title: 'Get involved',
 			description:
-				'Four jobs, no experience needed. See what each one involves, then try a Sunday beside someone who knows it.',
+				'Six jobs on two teams, no experience needed. See what each one involves, then try a Sunday beside someone who knows it.',
 			image: null
 		},
 		blocks: [

@@ -16,6 +16,7 @@
 	import { tryHref } from '#lib/content/involved.js';
 	import { jobIcon, tabFromHash } from '#lib/content/jobs.js';
 	import { guidesFor } from '#lib/content/learn.js';
+	import { jobs as allJobs, teamNames, type TeamKey } from '#lib/content/hub.js';
 
 	let { block }: { block: JobCardsBlock } = $props();
 	const jobDetails = $derived(block.jobs);
@@ -24,6 +25,17 @@
 	const learn = $derived(job ? guidesFor(job.key).slice(0, 3) : []);
 	const headId = $derived(`${block.id}-h`);
 	const num = (i: number) => String(i + 1).padStart(2, '0');
+	// A team heading shows above its first job when the page holds more than one team.
+	const teamOf = (key: string): TeamKey => allJobs.find((j) => j.key === key)?.team ?? 'av';
+	const teams = $derived(new Set(jobDetails.map((j) => teamOf(j.key))));
+	const heads = (i: number) =>
+		teams.size > 1 && (i === 0 || teamOf(jobDetails[i - 1].key) !== teamOf(jobDetails[i].key));
+	// The free lessons for the creative jobs live on /learn (links only), so no cards here.
+	const learnLink = $derived(
+		learn.length || !job
+			? (block.link ?? undefined)
+			: { label: 'Photo and video lessons', href: '/learn#creative' }
+	);
 
 	onMount(() => {
 		const keys = jobDetails.map((j) => j.key);
@@ -48,7 +60,12 @@
 	});
 </script>
 
-<nav class="jump" aria-label="Jump to a job">
+<nav
+	class="jump"
+	aria-label="Jump to a job"
+	style:--n={jobDetails.length}
+	data-many={jobDetails.length > 4}
+>
 	{#each jobDetails as j, i (j.key)}
 		<a
 			href="#tab-{j.key}"
@@ -64,6 +81,9 @@
 
 <div class="jobs">
 	{#each jobDetails as j, i (j.key)}
+		{#if heads(i)}
+			<h2 class="team" id="team-{teamOf(j.key)}">{teamNames[teamOf(j.key)]}</h2>
+		{/if}
 		<section
 			id="tab-{j.key}"
 			class="job"
@@ -116,14 +136,16 @@
 				id={headId}
 				title={fillTokens(block.title, { job: job.name })}
 				lede={block.lede}
-				link={block.link ?? undefined}
+				link={learnLink}
 			/>
 		{/key}
-		<div class="grid-auto">
-			{#each learn as g (g.href)}
-				<GuideCard guide={g} showJobs={false} />
-			{/each}
-		</div>
+		{#if learn.length}
+			<div class="grid-auto">
+				{#each learn as g (g.href)}
+					<GuideCard guide={g} showJobs={false} />
+				{/each}
+			</div>
+		{/if}
 	</section>
 {/if}
 
@@ -133,7 +155,7 @@
 		top: var(--sticky-top);
 		z-index: 5;
 		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
 		gap: var(--s-1);
 		padding: var(--s-1);
 		margin-bottom: calc(clamp(var(--s-12), 8vw, 7rem) * -0.55);
@@ -144,6 +166,11 @@
 		box-shadow:
 			var(--e-2),
 			inset 0 0 0 1px var(--ln);
+	}
+	/* Six jobs do not fit one row on a phone or tablet: three by two. */
+	.jump[data-many='true'] {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		border-radius: var(--r-lg);
 	}
 	.jump-link {
 		display: inline-flex;
@@ -198,6 +225,20 @@
 	.jobs {
 		display: grid;
 		gap: clamp(var(--s-12), 9vw, 8rem);
+	}
+	.team {
+		margin: 0;
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--ln);
+		font-size: var(--t-md);
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--ink2);
+		scroll-margin-top: calc(var(--sticky-top) + 72px);
+	}
+	.team + .job {
+		margin-top: calc(clamp(var(--s-12), 9vw, 8rem) * -0.5);
 	}
 	.job {
 		display: grid;
@@ -279,6 +320,10 @@
 	}
 
 	@media (min-width: 1024px) {
+		.jump[data-many='true'] {
+			grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+			border-radius: var(--r-pill);
+		}
 		.job {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 			gap: var(--s-12);

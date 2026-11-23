@@ -113,14 +113,30 @@ export async function loadPage(db: D1Database | undefined, slug: PageSlug): Prom
 		libraryPhotos: {},
 		libraryVideos: {}
 	});
+	// The code default still shows library pictures and clips it names (the Creative team's
+	// exist only there), so a page looks right as soon as they are imported, before anyone has
+	// copied the page's words in. Any trouble reading the library leaves the plain fallback.
+	const fromCode = async (): Promise<LoadedPage> => {
+		const base = fallback();
+		try {
+			const [shareImage, libraryPhotos, libraryVideos] = await Promise.all([
+				shareImageFor(db!, base.meta.seo.image),
+				libraryPhotosFor(db!, base.meta),
+				libraryVideosFor(db!, base.meta)
+			]);
+			return { ...base, shareImage, libraryPhotos, libraryVideos };
+		} catch {
+			return base;
+		}
+	};
 	if (!db) return fallback();
 	try {
 		const live = await getPublished(db, PAGE_KIND, slug);
-		if (!live) return fallback();
+		if (!live) return await fromCode();
 		const checked = validatePageMeta(live.meta);
 		if (!checked.ok) {
 			console.error(`public page "${slug}": stored copy not shown`, checked.problems.slice(0, 10));
-			return fallback();
+			return await fromCode();
 		}
 		const meta = checked.meta;
 		const [shareImage, libraryPhotos, libraryVideos] = await Promise.all([
@@ -170,7 +186,7 @@ export type PageRow = {
 	scheduledAt: string | null;
 };
 
-/** The eight pages and where each stands, for /admin/pages. */
+/** The nine pages and where each stands, for /admin/pages. */
 export async function listPages(db: D1Database): Promise<PageRow[]> {
 	const plans = await pendingSchedules(db);
 	return Promise.all(

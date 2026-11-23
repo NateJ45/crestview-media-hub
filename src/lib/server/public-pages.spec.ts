@@ -110,6 +110,20 @@ describe('library pictures on a page', () => {
 		expect(resolvePhoto(`media:${id}`, {})).toBe(photos.hero);
 	});
 
+	it('shows the library pictures a code default names before the page is copied in', async () => {
+		await addPicture('creative-hero-kickball', true);
+		await addPicture('creative-detail-candle-hand', false);
+		const p = await loadPage(db, 'creative');
+		expect(p.source).toBe('code');
+		expect(p.shareImage?.src).toBe('/media/creative-hero-kickball/1200.jpg');
+		expect(resolvePhoto('media:creative-hero-kickball', p.libraryPhotos)?.src).toBe(
+			'/media/creative-hero-kickball/1200.jpg'
+		);
+		// Held back, or not in the library at all: a panel, never a broken image.
+		expect(resolvePhoto('media:creative-detail-candle-hand', p.libraryPhotos)).toBeUndefined();
+		expect(resolvePhoto('media:creative-lowlight-band', p.libraryPhotos)).toBeUndefined();
+	});
+
 	it('resolves a ready library picture to its /media files', async () => {
 		await addPicture('choir-wide', true);
 		await store('home', withPhoto('media:choir-wide'));
@@ -287,11 +301,11 @@ describe('/admin/pages', () => {
 	it('lets an editor copy in every page but home, which needs an admin', async () => {
 		const ed = locals(['volunteer', 'editor']);
 		const before = await call(route.load, ed);
-		expect(before.pages).toHaveLength(8);
+		expect(before.pages).toHaveLength(9);
 		expect(before.canSeed).toBe(true);
 		expect(before.homeNeedsAdmin).toBe(true);
 		const r = await call(route.actions.seed, ed);
-		expect(r.message).toMatch(/Copied in 7 pages/);
+		expect(r.message).toMatch(/Copied in 8 pages/);
 		const again = await call(route.actions.seed, ed);
 		expect(again.status).toBe(400);
 

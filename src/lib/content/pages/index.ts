@@ -4,6 +4,7 @@ import type { PageMeta } from '#lib/blocks/types.js';
 import { getInvolvedPage } from './get-involved';
 import { homePage } from './home';
 import { jobsPage } from './jobs';
+import { creativePage } from './creative';
 import { learnPage } from './learn';
 import { sundayPage } from './sunday';
 import { teamPage } from './team';
@@ -18,7 +19,8 @@ export const PAGE_SLUGS = [
 	'learn',
 	'watch',
 	'team',
-	'try'
+	'try',
+	'creative'
 ] as const;
 export type PageSlug = (typeof PAGE_SLUGS)[number];
 
@@ -31,7 +33,8 @@ export const PAGE_INFO: { slug: PageSlug; label: string; path: string }[] = [
 	{ slug: 'learn', label: 'Learn', path: '/learn' },
 	{ slug: 'watch', label: 'Watch live', path: '/watch' },
 	{ slug: 'team', label: 'For the team', path: '/team' },
-	{ slug: 'try', label: 'Try a Sunday', path: '/try' }
+	{ slug: 'try', label: 'Try a Sunday', path: '/try' },
+	{ slug: 'creative', label: 'Creative team', path: '/creative' }
 ];
 
 const builders: Record<PageSlug, () => PageMeta> = {
@@ -42,7 +45,8 @@ const builders: Record<PageSlug, () => PageMeta> = {
 	learn: learnPage,
 	watch: watchPage,
 	team: teamPage,
-	try: tryPage
+	try: tryPage,
+	creative: creativePage
 };
 
 export const isPageSlug = (s: string): s is PageSlug => Object.hasOwn(builders, s);

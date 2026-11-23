@@ -253,3 +253,116 @@ export function guideThumb(href: string): string | null {
 	const id = /^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{6,})/.exec(href)?.[1];
 	return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null;
 }
+
+/** A free lesson for the Creative team: a link out with one line, never copied or re-hosted. */
+export type CreativeGuide = { title: string; href: string; note: string };
+export type CreativeGroup = { title: string; items: CreativeGuide[] };
+
+/** The free photo and video lessons on /learn (the Creative team section), grouped. */
+export const creativeGuides: CreativeGroup[] = [
+	{
+		title: 'Church photography',
+		items: [
+			{
+				title: 'Life.Church, Church Photography',
+				href: 'https://opennetwork.life.church/churchphotography',
+				note: 'Free signup. A full course from a large church team.'
+			},
+			{
+				title: 'Tithe.ly, 15 ways to improve your worship photography',
+				href: 'https://get.tithe.ly/blog/15-ways-to-improve-your-worship-photography',
+				note: 'Quick tips you can use this Sunday.'
+			},
+			{
+				title: 'Tithe.ly, Church photography best practices',
+				href: 'https://get.tithe.ly/blog/church-photography-best-practices',
+				note: "The do's and don'ts in one place."
+			},
+			{
+				title: 'Zoner, Photography in churches',
+				href: 'https://learn.zoner.com/photography-in-churches',
+				note: 'Practical advice for working in worship.'
+			}
+		]
+	},
+	{
+		title: 'Shot lists and websites',
+		items: [
+			{
+				title: 'ResourceUMC, Meet imagery goals with a shot list',
+				href: 'https://www.resourceumc.org/content/meet-imagery-goals-with-a-shot-list',
+				note: 'How to plan what to shoot.'
+			},
+			{
+				title: 'Nucleus, Church website photography',
+				href: 'https://www.nucleus.church/blog/church-website-photography',
+				note: 'What makes a good website photo.'
+			},
+			{
+				title: 'Church Production, 12 tips for better social media photography',
+				href: 'https://churchproduction.com/magazine/12-tips-for-better-social-media-photography',
+				note: 'For feed and Stories.'
+			}
+		]
+	},
+	{
+		title: 'Video',
+		items: [
+			{
+				title: 'Ruah Creative House, How to film Vacation Bible School',
+				href: 'https://ruahcreativehouse.org/blog/how-to-film-vacation-bible-school/',
+				note: 'Fits VBS.'
+			},
+			{
+				title: 'Reach Right Studios, Church videography',
+				href: 'https://reachrightstudios.com/podcast/church-videography',
+				note: 'A podcast episode, good for a drive.'
+			},
+			{
+				title: 'CapCut, Instagram Reels beginner guide',
+				href: 'https://www.capcut.com/resource/instagram-reels-beginner-guide',
+				note: 'Cutting a first Reel.'
+			}
+		]
+	},
+	{
+		title: 'Low light',
+		items: [
+			{
+				title: 'Apple, Use Night mode on iPhone',
+				href: 'https://support.apple.com/102519',
+				note: 'The official steps.'
+			},
+			{
+				title: 'Google, Use Night Sight on Pixel',
+				href: 'https://support.google.com/pixelcamera/answer/9708795',
+				note: 'The Pixel version.'
+			}
+		]
+	},
+	{
+		title: 'Consent, files and the team',
+		items: [
+			{
+				title: 'UCC, Church liability and best practices for posting photos and videos',
+				href: 'https://www.ucc.org/church-liability-and-best-practices-for-posting-photos-and-videos/',
+				note: 'Why consent matters.'
+			},
+			{
+				title: "Church Visuals, Organizing your church's visual files",
+				href: 'https://churchvisuals.com/article/organizing-your-churchs-visual-files-the-right-way',
+				note: 'Naming and folders.'
+			},
+			{
+				title: 'Tithe.ly, Developing a volunteer photography team',
+				href: 'https://get.tithe.ly/blog/developing-a-volunteer-photography-team',
+				note: 'How other churches run a team.'
+			},
+			{
+				title: 'Pushpay, How to build a church creative team',
+				href: 'https://pushpay.com/blog/how-to-build-church-creative-team/',
+				note: 'Roles and rotation.'
+			}
+		]
+	}
+];

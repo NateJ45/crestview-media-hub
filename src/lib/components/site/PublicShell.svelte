@@ -19,8 +19,8 @@
 	let tryOpen = $state(false);
 	let tryJob = $state<TryJob>('any');
 
-	// The home hero is dark and runs under the corners, so they are white there.
-	const onDark = $derived(page.url.pathname === '/');
+	// The home and Creative heroes are dark and run under the corners, so they are white there.
+	const onDark = $derived(page.url.pathname === '/' || page.url.pathname === '/creative');
 
 	// Any plain click on a link to /try opens the dialog instead. One listener for the whole
 	// public shell, so a block, the Menu and the footer all work without knowing about it.

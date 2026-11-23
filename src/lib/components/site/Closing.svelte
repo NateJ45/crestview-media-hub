@@ -70,7 +70,7 @@
 				<a href={tryHref} class="primary">
 					Try a Sunday<Icon name="arrow-right" size={20} stroke={2.2} />
 				</a>
-				<a href="/jobs" class="ghost">See the four jobs</a>
+				<a href="/jobs" class="ghost">See the jobs</a>
 			</div>
 		</section>
 

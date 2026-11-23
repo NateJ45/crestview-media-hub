@@ -12,7 +12,7 @@ export function homePage(): PageMeta {
 		seo: {
 			title: 'Crestview Media Team',
 			description:
-				'The Crestview Media Team runs the sound, the screens and the live stream. Come and try a Sunday: no experience needed.',
+				'The Crestview Media Team runs the sound, the screens and the live stream, and its Creative team takes the photos and video. Come and try a Sunday: no experience needed.',
 			image: null
 		},
 		blocks: [
@@ -21,11 +21,11 @@ export function homePage(): PageMeta {
 				type: 'hero',
 				variant: 'reel',
 				title: 'Help every Sunday reach everyone',
-				lede: 'The Media Team runs the sound, the screens and the live stream at Crestview. No experience needed: you learn it one Sunday at a time, with someone beside you.',
+				lede: 'The Media Team runs the sound, the screens, the live stream and the cameras at Crestview. No experience needed: you learn it one Sunday at a time, with someone beside you.',
 				photo: mediaRef(photos.hero),
 				buttons: [
 					{ label: 'Try a Sunday', href: tryHref },
-					{ label: 'See the four jobs', href: '/jobs' }
+					{ label: 'See the jobs', href: '/jobs' }
 				],
 				badges: [],
 				sunday: 'show',
@@ -47,16 +47,32 @@ export function homePage(): PageMeta {
 				id: 'jobs',
 				type: 'jobCards',
 				variant: 'fan',
-				title: 'Four jobs, and you can start any of them',
+				title: 'Four AV jobs, and you can start any of them',
 				lede: 'Each one keeps a part of Sunday going. Pick the one that sounds like you.',
 				link: { label: 'All about the jobs', href: '/jobs' },
 				timeNote: '',
 				jobs: jobItems(),
 				panels: [
-					{ big: '4', text: 'jobs' },
+					{ big: '4', text: 'AV jobs' },
 					{ big: '0', text: 'experience needed' },
 					{ big: '1', text: 'Sunday at a time' }
 				]
+			},
+			{
+				id: 'creative',
+				type: 'photo',
+				variant: 'story',
+				photo: 'media:creative-action-kickball-run',
+				title: 'Photographers and film makers wanted',
+				text: 'The new Creative team shoots Sundays and events for our socials and website. No camera needed. Your phone is fine.',
+				rows: [
+					{
+						title: 'See the Creative team',
+						meta: 'Photo and video, Sundays and events',
+						href: '/creative'
+					}
+				],
+				span: 's-12 m-12'
 			},
 			{ id: 'onair', type: 'thisSunday', variant: 'onAir' },
 			{

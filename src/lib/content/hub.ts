@@ -110,6 +110,7 @@ export const navItems = [
 	{ href: '/jobs', label: 'The jobs', icon: 'jobs', tab: true },
 	{ href: '/sunday', label: 'A Sunday', icon: 'route', tab: true },
 	{ href: '/learn', label: 'Learn', icon: 'book', tab: false },
+	{ href: '/creative', label: 'Creative', icon: 'camera', tab: false },
 	{ href: '/get-involved', label: 'Get involved', icon: 'plus', tab: true }
 ] as const;
 
