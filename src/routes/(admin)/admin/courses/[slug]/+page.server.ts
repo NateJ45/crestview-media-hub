@@ -69,6 +69,10 @@ export const actions: Actions = {
 		} catch {
 			raw = null;
 		}
+		// The editor has no team field: a worship course keeps its team across saves.
+		const prior = (doc.meta ?? {}) as Record<string, unknown>;
+		if (raw && typeof raw === 'object' && prior.team === 'worship')
+			(raw as Record<string, unknown>).team = 'worship';
 		const meta = cleanCourseMeta(raw);
 		if (!meta.ok) return fail(400, { message: COURSE_PROBLEM_WORDS[meta.problem] });
 		const r = await saveDraft(

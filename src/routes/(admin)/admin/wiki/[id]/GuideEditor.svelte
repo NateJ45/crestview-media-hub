@@ -60,7 +60,7 @@
 		return {
 			title: p?.title ?? '',
 			summary: p?.summary ?? '',
-			area: p?.area ?? '',
+			area: p?.area ?? (data.limited ? 'worship' : ''),
 			jobs: p ? [...p.jobs] : [],
 			symptoms: p ? p.symptoms.join('\n') : '',
 			ask: p?.ask ?? '',
@@ -488,8 +488,11 @@
 		<Field label="Section" id="g-area" error={errors.area}>
 			{#snippet children(a)}
 				<select class="input" name="area" bind:value={area} {...a}>
-					<option value="">No section</option>
-					{#each AREAS as ar (ar.id)}<option value={ar.id}>{ar.label}</option>{/each}
+					<!-- The worship leader may use the Band and booth section only. -->
+					{#if !data.limited}<option value="">No section</option>{/if}
+					{#each data.limited ? AREAS.filter((ar) => ar.id === 'worship') : AREAS as ar (ar.id)}
+						<option value={ar.id}>{ar.label}</option>
+					{/each}
 				</select>
 			{/snippet}
 		</Field>

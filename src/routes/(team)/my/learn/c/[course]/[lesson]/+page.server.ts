@@ -5,14 +5,16 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { doneParam, lessonSlug } from '#lib/courses.js';
 import { parseWiki } from '#lib/editor/markdown.js';
 import { requireCan } from '#lib/server/guards.js';
-import { lessonMarks, liveCourse, markLesson } from '#lib/server/courses.js';
+import { personKey } from '#lib/server/person-key.js';
+import { lessonMarks, liveCourse, liveCourseFor, markLesson } from '#lib/server/courses.js';
 import { assetIdsIn, assetSizes, getPageBySlug } from '#lib/server/wiki.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params, depends }) => {
-	const { rota } = requireCan(locals, 'guides.read', url);
+	requireCan(locals, 'guides.read', url);
+	const rota = personKey(locals);
 	depends('rota:data');
-	const course = await liveCourse(env.DB, params.course);
+	const course = await liveCourseFor(env.DB, locals.roles, params.course);
 	if (!course) error(404, 'That course is not open at the moment.');
 	const i = course.meta.lessons.findIndex((l) => l.id === params.lesson);
 	if (i < 0) error(404, 'That lesson is no longer in the course.');
@@ -49,7 +51,10 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 
 export const actions: Actions = {
 	mark: async ({ locals, url, params, request }) => {
-		const { rota } = requireCan(locals, 'guides.read', url);
+		requireCan(locals, 'guides.read', url);
+		const rota = personKey(locals);
+		if (!(await liveCourseFor(env.DB, locals.roles, params.course)))
+			error(404, 'That course is not open at the moment.');
 		const f = await request.formData();
 		// The lesson foot puts done and go in the action's address; form fields also work.
 		const done = (url.searchParams.get('done') ?? f.get('done')) !== '0';

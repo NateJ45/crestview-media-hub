@@ -12,6 +12,8 @@ export const AREAS = [
 	{ id: 'troubleshooting', label: 'Troubleshooting', tone: null },
 	{ id: 'equipment', label: 'Equipment', tone: null },
 	{ id: 'history', label: 'History', tone: null },
+	// The worship team's shared guides: the worship leader may edit this area and no other.
+	{ id: 'worship', label: 'Band and booth', tone: null },
 	// Lesson text for the courses on Learn (src/lib/courses.ts); left off the Guides home.
 	{ id: 'course', label: 'Course lesson', tone: null }
 ] as const;

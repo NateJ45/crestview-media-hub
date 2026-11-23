@@ -4,12 +4,14 @@ import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
 import { doneParam, publicQuiz } from '#lib/courses.js';
 import { requireCan } from '#lib/server/guards.js';
-import { attempts, lessonMarks, liveCourse, submitQuiz } from '#lib/server/courses.js';
+import { personKey } from '#lib/server/person-key.js';
+import { attempts, lessonMarks, liveCourseFor, submitQuiz } from '#lib/server/courses.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
-	const { rota } = requireCan(locals, 'guides.read', url);
-	const course = await liveCourse(env.DB, params.course);
+	requireCan(locals, 'guides.read', url);
+	const rota = personKey(locals);
+	const course = await liveCourseFor(env.DB, locals.roles, params.course);
 	if (!course) error(404, 'That course is not open at the moment.');
 	const tries = (await attempts(env.DB, rota)).filter((a) => a.course === course.slug);
 	const done = (await lessonMarks(env.DB, rota)).filter((m) => m.course === course.slug).length;
@@ -27,7 +29,10 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 
 export const actions: Actions = {
 	default: async ({ locals, url, params, request }) => {
-		const { rota } = requireCan(locals, 'guides.read', url);
+		requireCan(locals, 'guides.read', url);
+		const rota = personKey(locals);
+		if (!(await liveCourseFor(env.DB, locals.roles, params.course)))
+			error(404, 'That course is not open at the moment.');
 		const f = await request.formData();
 		const answers: Record<string, unknown> = {};
 		for (const [k, v] of f) if (k.startsWith('q:')) answers[k.slice(2)] = Number(v);

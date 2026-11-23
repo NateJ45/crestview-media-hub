@@ -63,8 +63,17 @@ describe('the pure parts', () => {
 		});
 	});
 	it('fits a reader by job or service; editors see everything', () => {
-		const r = { seesAll: false, jobs: new Set(['Sound']), services: new Set(['Traditional']) };
+		const r = {
+			seesAll: false,
+			jobs: new Set(['Sound']),
+			services: new Set(['Traditional']),
+			worship: false
+		};
 		expect(fitsReader('all', r)).toBe(true);
+		// Worship news: only worship readers, never an AV volunteer by job or service alone.
+		expect(fitsReader('worship', r)).toBe(false);
+		expect(fitsReader('worship', { ...r, worship: true })).toBe(true);
+		expect(fitsReader('worship', { ...r, seesAll: true })).toBe(true);
 		expect(fitsReader('Sound', r)).toBe(true);
 		expect(fitsReader('Traditional', r)).toBe(true);
 		expect(fitsReader('Camera', r)).toBe(false);

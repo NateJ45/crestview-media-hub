@@ -3,7 +3,6 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import CourseShelf from '#lib/components/courses/CourseShelf.svelte';
 	import { Button, EmptyState, PageHeader, SectionHeader, Tabs } from '#lib/components/ui/index.js';
-	import { LEARN_TABS } from '#lib/team.js';
 	import { groupByTeam } from '#lib/courses.js';
 	import LearnLead from '#lib/components/courses/LearnLead.svelte';
 	import LearningRhythm from '#lib/components/courses/LearningRhythm.svelte';
@@ -22,7 +21,7 @@
 		lede="Short courses about our own booth and Sundays, each with a quiz at the end. Your place is saved, so do a lesson whenever you have ten minutes."
 	>
 		{#snippet tabs()}
-			<Tabs items={[...LEARN_TABS]} current="/my/learn" label="Learning" />
+			<Tabs items={[...data.tabs]} current="/my/learn" label="Learning" />
 		{/snippet}
 	</PageHeader>
 
@@ -44,7 +43,9 @@
 			count={data.courses.length}
 			lede={data.passed
 				? `You have passed ${data.passed} of ${data.courses.length}.`
-				: 'Start with Media Team 101, then the course for your job.'}
+				: data.tabs.length > 2
+					? 'Start with Media Team 101, then the course for your job.'
+					: 'Take them in order, or pick the one you need.'}
 		/>
 		{#if data.courses.length}
 			{#if groups.length > 1}
@@ -61,7 +62,11 @@
 			<EmptyState title="No courses yet" icon="book">
 				The coordinators are writing them. Your job path has guides and videos in the meantime.
 				{#snippet action()}
-					<Button href="/my/learn/paths" variant="secondary">See your job path</Button>
+					{#if data.tabs.length > 2}
+						<Button href="/my/learn/paths" variant="secondary">See your job path</Button>
+					{:else}
+						<Button href="/wiki" variant="secondary">Read the guides</Button>
+					{/if}
 				{/snippet}
 			</EmptyState>
 		{/if}

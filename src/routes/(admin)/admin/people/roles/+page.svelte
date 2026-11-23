@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Roles (admins only): who has a role beyond Media Team in one table, then two forms at a
 	// reading width: give someone on the Roster a role, or add someone off the rota (church
-	// staff) by name and email. Roles from the Sheet show but change in the Sheet. Roles taken
+	// staff or worship team) by name and email. Roles from the Sheet show but change in the Sheet. Roles taken
 	// away stay listed below.
 	import { enhance } from '$app/forms';
 	import {
@@ -11,8 +11,7 @@
 		DataTable,
 		EmptyState,
 		Field,
-		FormLayout,
-		Segmented
+		FormLayout
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import AdminHeader from '../../AdminHeader.svelte';
@@ -21,18 +20,28 @@
 
 	let { data, form }: PageProps = $props();
 
-	const ROLE_WORDS = { editor: 'Editor', viewer: 'Church staff' } as const;
+	const ROLE_WORDS = {
+		editor: 'Editor',
+		viewer: 'Church staff',
+		worship: 'Worship team',
+		worshipLead: 'Worship leader'
+	} as const;
 	const SHEET_WORDS = { admin: 'Admin', coordinator: 'Coordinator' } as const;
-	const ROLE_HELP = {
+	type RoleKey = keyof typeof ROLE_WORDS;
+	const ROLE_HELP: Record<RoleKey, string> = {
 		editor:
 			'Writes and publishes guides, checklists and the public pages. Adds pictures. Cannot change the rota or see the roster.',
 		viewer:
-			'Sees this Sunday, the gaps, training, the report and the guides. Cannot change anything.'
-	} as const;
-	const roleOptions = [
-		{ value: 'editor', label: 'Editor' },
-		{ value: 'viewer', label: 'Church staff' }
-	];
+			'Sees this Sunday, the gaps, training, the report and the guides. Cannot change anything.',
+		worship:
+			'The band and singers. Sees who is on the AV jobs this Sunday (first names), the order of service, the worship documents, worship news and the Band and booth guides and course. No contact details, no roster.',
+		worshipLead:
+			'The worship leader. Everything the Worship team sees, and posts worship news and edits the Band and booth guides. Cannot change anything else.'
+	};
+	const roleOptions = (Object.keys(ROLE_WORDS) as RoleKey[]).map((k) => ({
+		value: k,
+		label: ROLE_WORDS[k]
+	}));
 
 	type Grant = (typeof data.grants)[number];
 	type Row = {
@@ -108,7 +117,7 @@
 	let role = $state('editor');
 	let newName = $state('');
 	let newEmail = $state('');
-	let newRole = $state('viewer');
+	let newRole = $state('worship');
 	let busy = $state(false);
 	const done = () => {
 		busy = true;
@@ -191,8 +200,15 @@
 					...data.people.map((p) => ({ value: p.rota, label: p.rota }))
 				]}
 			/>
-			<Segmented name="role" legend="Which role" bind:value={role} options={roleOptions} />
-			<p class="adm-muted">{ROLE_HELP[role as 'editor' | 'viewer']}</p>
+			<Field
+				type="select"
+				id="role-pick"
+				label="Which role"
+				name="role"
+				bind:value={role}
+				options={roleOptions}
+			/>
+			<p class="adm-muted">{ROLE_HELP[role as RoleKey]}</p>
 			{#if form?.message && !form.add}
 				<p class={form.ok ? 'adm-saved' : 'adm-problem'} role={form.ok ? 'status' : 'alert'}>
 					{form.message}
@@ -208,7 +224,7 @@
 		<FormLayout
 			wide
 			title="Add someone who is not on the rota"
-			lede="For the pastors and other church staff. They sign in with this email address the same way as everyone else: a link and a code by email."
+			lede="For the pastors, other church staff and the worship team. They sign in with this email address the same way as everyone else: a link and a code by email."
 		>
 			<div class="form-row">
 				<Field
@@ -231,8 +247,15 @@
 					bind:value={newEmail}
 				/>
 			</div>
-			<Segmented name="role" legend="Which role" bind:value={newRole} options={roleOptions} />
-			<p class="adm-muted">{ROLE_HELP[newRole as 'editor' | 'viewer']}</p>
+			<Field
+				type="select"
+				id="add-role"
+				label="Which role"
+				name="role"
+				bind:value={newRole}
+				options={roleOptions}
+			/>
+			<p class="adm-muted">{ROLE_HELP[newRole as RoleKey]}</p>
 			{#if form?.message && form.add}
 				<p class={form.ok ? 'adm-saved' : 'adm-problem'} role={form.ok ? 'status' : 'alert'}>
 					{form.message}
