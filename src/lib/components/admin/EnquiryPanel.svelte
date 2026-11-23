@@ -1,0 +1,66 @@
+<script lang="ts">
+	// The enquiry's record beside the board: the only place its contact details appear.
+	import { DetailPanel } from '../ui/index.js';
+
+	let {
+		open = $bindable(false),
+		name,
+		contact,
+		job,
+		asked,
+		stage,
+		movedBy,
+		emailed
+	}: {
+		open?: boolean;
+		name: string;
+		contact: string;
+		job: string;
+		/** When they asked, already in words ("Nov 21, 2:05 PM"). */
+		asked: string;
+		stage: string;
+		/** "Alex, Nov 22, 9:10 AM" or empty. */
+		movedBy: string;
+		emailed: 'sent' | 'failed' | null;
+	} = $props();
+
+	const href = $derived(
+		contact.includes('@') ? `mailto:${contact}` : `tel:${contact.replace(/[^\d+]/g, '')}`
+	);
+</script>
+
+<DetailPanel bind:open title={name}>
+	<dl class="facts">
+		<dt>Contact</dt>
+		<dd><a {href}>{contact}</a></dd>
+		<dt>Interested in</dt>
+		<dd>{job}</dd>
+		<dt>Asked</dt>
+		<dd>{asked}</dd>
+		<dt>Stage</dt>
+		<dd>{stage}</dd>
+		{#if movedBy}
+			<dt>Last moved by</dt>
+			<dd>{movedBy}</dd>
+		{/if}
+		<dt>Email to coordinators</dt>
+		<dd>{emailed === 'sent' ? 'Sent' : emailed === 'failed' ? 'Not sent' : 'Not tried'}</dd>
+	</dl>
+</DetailPanel>
+
+<style>
+	.facts {
+		display: grid;
+		grid-template-columns: max-content 1fr;
+		gap: var(--s-2) var(--s-4);
+		margin: 0;
+	}
+	.facts dt {
+		color: var(--ink2);
+		font-weight: 600;
+	}
+	.facts dd {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+</style>

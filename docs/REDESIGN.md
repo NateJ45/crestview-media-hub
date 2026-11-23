@@ -23,7 +23,7 @@ PR has merged and the live site has been looked at.
       shortcuts (`?` help), compact phone tables, filter button, `DetailPanel` bottom
       sheet. `DESIGN.md` rewritten shorter.
 - [ ] **C4. System pages.** Setup, logs, report, sign-in, error pages.
-- [ ] **Stage boards** for Enquiries and Training.
+- [x] **Stage boards** for Enquiries and Training (`StageBoard`, 2026-11-22).
 - [ ] **D. Motion pass, screenshot sweep, docs trim.** A full phone (360 to 400px) and
       light-mode screenshot sweep of every route at 320, 800, 1024 and 1440 in light and
       dark, in Standard and Large text; check the retuned sizes on pages that were built

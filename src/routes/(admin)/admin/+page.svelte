@@ -116,6 +116,7 @@
 		titleId="attn"
 		figure={attention ? `${attention} to look at` : undefined}
 		figureTone="warn"
+		link={{ href: '/admin/enquiries', label: 'Enquiries board' }}
 		pad="flush"
 	>
 		{#if attention === 0}

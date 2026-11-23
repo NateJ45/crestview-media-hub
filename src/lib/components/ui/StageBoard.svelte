@@ -1,0 +1,512 @@
+<script lang="ts" generics="T extends BoardCard">
+	// A kanban: one column per stage, cards you move between them. Three ways to move, all
+	// always there (WCAG 2.2 2.5.7): drag with a mouse or pen, press and hold then drag on a
+	// touch screen, or open the "Move" menu on the card (keyboard: Tab to it, Enter, arrows).
+	// A move shows at once and is put back, with a worded error, if saving fails. Targets the
+	// rule forbids are dimmed while dragging and are not in the menu. Under 720px one stage
+	// shows at a time behind a strip of stage names with counts; cards move through the menu.
+	// The rules are pure code in #lib/stage-board.ts (tested).
+	import type { Snippet } from 'svelte';
+	import { onMount } from 'svelte';
+	import {
+		groupByStage,
+		movedWords,
+		runMove,
+		targetsFor,
+		withOverrides,
+		type BoardCard,
+		type CanMove,
+		type Overrides,
+		type Stage
+	} from '#lib/stage-board.js';
+	import Menu from './Menu.svelte';
+	import Segmented from './Segmented.svelte';
+
+	let {
+		stages,
+		cards,
+		card,
+		canMove = () => true,
+		onmove,
+		confirm,
+		cardLabel,
+		label,
+		empty = 'Nothing here'
+	}: {
+		stages: Stage[];
+		cards: T[];
+		/** Draws one card's content (no wrapper, no move control: the board adds those). */
+		card: Snippet<[T]>;
+		/** May this card go to that stage? Drives the menu and the drag targets. */
+		canMove?: CanMove<T>;
+		/** Saves the move. Throw (or reject) with a message in plain words to put the card back. */
+		onmove: (card: T, to: string) => Promise<void> | void;
+		/** Ask first: resolve false to cancel (nothing moves, nothing is saved). */
+		confirm?: (card: T, to: string) => Promise<boolean> | boolean;
+		/** The card's name for the menu and the announcements ("Sam"). */
+		cardLabel: (card: T) => string;
+		/** Spoken name of the board. */
+		label: string;
+		empty?: string;
+	} = $props();
+
+	const uid = $props.id();
+	let overrides = $state<Overrides>({});
+	// New data from the server replaces whatever was in flight.
+	$effect(() => {
+		cards;
+		overrides = {};
+	});
+	const shown = $derived(withOverrides(cards, overrides));
+	const by = $derived(groupByStage(stages, shown));
+
+	let current = $state('');
+	const currentStage = $derived(stages.some((s) => s.id === current) ? current : stages[0]?.id);
+	let open = $state<Record<string, boolean>>({});
+	let error = $state('');
+	let said = $state('');
+	let landed = $state('');
+	let narrow = $state(false);
+
+	onMount(() => {
+		const mq = window.matchMedia('(max-width: 719.98px)');
+		const set = () => (narrow = mq.matches);
+		set();
+		mq.addEventListener('change', set);
+		return () => mq.removeEventListener('change', set);
+	});
+
+	async function move(c: T, to: string) {
+		error = '';
+		if (confirm && !(await confirm(c, to))) return;
+		const r = await runMove<T>({
+			card: c,
+			to,
+			canMove,
+			getOverrides: () => overrides,
+			setOverrides: (n) => (overrides = n),
+			onmove
+		});
+		if (r.ok) {
+			said = movedWords(
+				cardLabel(c),
+				stages.find((s) => s.id === to)
+			);
+			landed = c.id;
+			setTimeout(() => (landed = ''), 600);
+		} else {
+			error = r.message;
+			said = r.message;
+		}
+	}
+
+	// ---- Dragging (pointer events) --------------------------------------------------------
+	type Drag = { id: string; x: number; y: number; w: number; dx: number; dy: number };
+	let drag = $state<Drag | null>(null);
+	let over = $state<string | null>(null);
+	let pending: {
+		c: T;
+		x: number;
+		y: number;
+		touch: boolean;
+		timer?: ReturnType<typeof setTimeout>;
+		rect: DOMRect;
+	} | null = null;
+	let dragged: T | null = null;
+	const HOLD_MS = 350;
+
+	const targetIds = $derived(
+		dragged ? targetsFor(dragged, stages, canMove).map((s) => s.id) : ([] as string[])
+	);
+
+	function begin() {
+		if (!pending) return;
+		const { c, x, y, rect } = pending;
+		dragged = c;
+		drag = { id: c.id, x, y, w: rect.width, dx: x - rect.left, dy: y - rect.top };
+		window.addEventListener('touchmove', stopScroll, { passive: false });
+		navigator.vibrate?.(8);
+	}
+	const stopScroll = (e: TouchEvent) => e.cancelable && e.preventDefault();
+
+	function stageAt(x: number, y: number): string | null {
+		const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-stage]');
+		return el?.dataset.stage ?? null;
+	}
+
+	function down(e: PointerEvent, c: T) {
+		if (narrow || (e.pointerType === 'mouse' && e.button !== 0)) return;
+		if ((e.target as HTMLElement).closest('.bc-foot')) return;
+		if (targetsFor(c, stages, canMove).length === 0) return;
+		const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		const touch = e.pointerType === 'touch';
+		pending = { c, x: e.clientX, y: e.clientY, touch, rect };
+		if (touch) pending.timer = setTimeout(begin, HOLD_MS);
+		window.addEventListener('pointermove', onMove);
+		window.addEventListener('pointerup', onUp);
+		window.addEventListener('pointercancel', onCancel);
+	}
+
+	function onMove(e: PointerEvent) {
+		if (!drag && pending) {
+			const dist = Math.hypot(e.clientX - pending.x, e.clientY - pending.y);
+			if (pending.touch) {
+				if (dist > 10) cleanup(); // a scroll, not a hold
+				return;
+			}
+			if (dist < 6) return;
+			pending.x = e.clientX;
+			pending.y = e.clientY;
+			begin();
+		}
+		if (drag) {
+			drag = { ...drag, x: e.clientX, y: e.clientY };
+			over = stageAt(e.clientX, e.clientY);
+		}
+	}
+
+	function onUp(e: PointerEvent) {
+		const c = dragged;
+		const to = drag ? stageAt(e.clientX, e.clientY) : null;
+		const was = !!drag;
+		cleanup();
+		if (was) {
+			// The click that ends a drag must not open the card.
+			const eat = (ev: Event) => ev.stopPropagation();
+			window.addEventListener('click', eat, { capture: true });
+			setTimeout(() => window.removeEventListener('click', eat, { capture: true }), 0);
+		}
+		if (c && to) void move(c, to);
+	}
+	const onCancel = () => cleanup();
+
+	function cleanup() {
+		if (pending?.timer) clearTimeout(pending.timer);
+		pending = null;
+		dragged = null;
+		drag = null;
+		over = null;
+		window.removeEventListener('pointermove', onMove);
+		window.removeEventListener('pointerup', onUp);
+		window.removeEventListener('pointercancel', onCancel);
+		window.removeEventListener('touchmove', stopScroll);
+	}
+
+	function onKey(e: KeyboardEvent) {
+		if (e.key === 'Escape' && drag) cleanup();
+	}
+
+	const ghost = $derived(drag ? (shown.find((c) => c.id === drag!.id) ?? null) : null);
+	const counts = (id: string) => by[id]?.length ?? 0;
+	const strip = $derived(stages.map((s) => ({ value: s.id, label: `${s.label} ${counts(s.id)}` })));
+	const cols = $derived(
+		stages
+			.map((s) =>
+				s.collapsed && !open[s.id] && !narrow ? 'minmax(200px, 0.7fr)' : 'minmax(240px, 1fr)'
+			)
+			.join(' ')
+	);
+</script>
+
+<svelte:window onkeydown={onKey} />
+
+<div class="sb" class:dragging={!!drag}>
+	<p class="visually-hidden" role="status" aria-live="polite">{said}</p>
+	{#if error}
+		<p class="err" role="alert">{error}</p>
+	{/if}
+
+	<div class="strip">
+		<Segmented
+			name="stage-{uid}"
+			legend="Show one stage of {label}"
+			options={strip}
+			bind:value={current}
+		/>
+	</div>
+
+	<div class="board" role="group" aria-label={label} style:grid-template-columns={cols}>
+		{#each stages as s (s.id)}
+			{@const list = by[s.id] ?? []}
+			{@const folded = !!s.collapsed && !open[s.id] && !narrow}
+			<section
+				class="col"
+				class:cur={s.id === currentStage}
+				class:over={!!drag && over === s.id && targetIds.includes(s.id)}
+				class:nodrop={!!drag && !targetIds.includes(s.id)}
+				data-stage={s.id}
+				aria-labelledby="{uid}-{s.id}"
+			>
+				<header class="head">
+					<h3 id="{uid}-{s.id}">{s.label}</h3>
+					<span class="count" aria-label="{list.length} {list.length === 1 ? 'card' : 'cards'}">
+						{list.length}
+					</span>
+					{#if s.collapsed && !narrow}
+						<button
+							type="button"
+							class="fold"
+							aria-expanded={!folded}
+							onclick={() => (open[s.id] = !open[s.id])}
+						>
+							{folded ? 'Show' : 'Hide'}<span class="visually-hidden"> {s.label}</span>
+						</button>
+					{/if}
+				</header>
+				{#if s.hint}<p class="hint">{s.hint}</p>{/if}
+				{#if !folded}
+					<ul class="cards">
+						{#each list as c (c.id)}
+							{@const targets = targetsFor(c, stages, canMove)}
+							<li
+								class="bc"
+								class:lifted={drag?.id === c.id}
+								class:landed={landed === c.id}
+								onpointerdown={(e) => down(e, c)}
+								oncontextmenu={(e) => pending?.touch && e.preventDefault()}
+							>
+								<div class="bc-body">{@render card(c)}</div>
+								{#if targets.length}
+									<div class="bc-foot">
+										<Menu
+											icon="more"
+											label="Move {cardLabel(c)} to another stage"
+											items={targets.map((t) => ({
+												label: `Move to ${t.label}`,
+												onselect: () => void move(c, t.id)
+											}))}
+										/>
+									</div>
+								{/if}
+							</li>
+						{:else}
+							<li class="none">{drag && targetIds.includes(s.id) ? 'Drop here' : empty}</li>
+						{/each}
+					</ul>
+				{:else if drag && targetIds.includes(s.id)}
+					<p class="none">Drop here</p>
+				{/if}
+			</section>
+		{/each}
+	</div>
+
+	{#if drag && ghost}
+		<div
+			class="ghost"
+			aria-hidden="true"
+			style:left="{drag.x - drag.dx}px"
+			style:top="{drag.y - drag.dy}px"
+			style:width="{drag.w}px"
+		>
+			<div class="bc-body">{@render card(ghost)}</div>
+		</div>
+	{/if}
+</div>
+
+<style>
+	.sb {
+		min-width: 0;
+	}
+	.err {
+		margin: 0 0 var(--s-3);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-sm);
+		background: var(--badbg);
+		color: var(--badink);
+		font-weight: 600;
+	}
+	.strip {
+		display: none;
+		margin-bottom: var(--s-3);
+	}
+	.board {
+		display: grid;
+		gap: var(--gutter);
+		align-items: start;
+		overflow-x: auto;
+		padding-bottom: var(--s-3);
+		scrollbar-color: var(--ln2) var(--sf2);
+		scrollbar-width: auto;
+	}
+	.col {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		padding: var(--s-3);
+		border-radius: var(--r-lg);
+		background: var(--sf2);
+		box-shadow: inset 0 0 0 1px var(--ln);
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out),
+			opacity var(--dur-2) var(--ease-out);
+	}
+	.col.over {
+		background: var(--accbg);
+		box-shadow: inset 0 0 0 2px var(--acc);
+	}
+	.col.nodrop {
+		opacity: 0.45;
+	}
+	.head {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 32px;
+	}
+	.head h3 {
+		margin: 0;
+		font-size: var(--t-base);
+		font-weight: 700;
+		color: var(--ink);
+	}
+	.count {
+		min-width: 24px;
+		padding: 0 var(--s-2);
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		box-shadow: inset 0 0 0 1px var(--ln2);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: 700;
+		text-align: center;
+	}
+	.fold {
+		margin-left: auto;
+		min-height: 44px;
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: var(--acc);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.fold:hover {
+		background: var(--sf);
+	}
+	.fold:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 1px;
+	}
+	.hint {
+		margin: 0;
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
+	.cards {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		min-height: 56px;
+	}
+	.bc {
+		position: relative;
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-1);
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--sf);
+		box-shadow: var(--e-1);
+		cursor: grab;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-touch-callout: none;
+		transition:
+			box-shadow var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out),
+			opacity var(--dur-1) var(--ease-out);
+	}
+	@media (hover: hover) {
+		.bc:hover {
+			box-shadow: var(--e-2);
+		}
+	}
+	.bc.lifted {
+		opacity: 0.35;
+	}
+	.bc.landed {
+		animation: land var(--dur-3) var(--ease-out);
+	}
+	@keyframes land {
+		from {
+			transform: translateY(-6px);
+			opacity: 0.4;
+		}
+	}
+	.bc-body {
+		flex: 1;
+		min-width: 0;
+	}
+	.bc-foot {
+		flex-shrink: 0;
+		margin: -4px -4px 0 0;
+	}
+	.none {
+		margin: 0;
+		padding: var(--s-4) var(--s-2);
+		border-radius: var(--r-md);
+		box-shadow: inset 0 0 0 2px var(--ln2);
+		color: var(--ink3);
+		font-size: var(--t-sm);
+		text-align: center;
+		list-style: none;
+	}
+	.ghost {
+		position: fixed;
+		z-index: 100;
+		display: flex;
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--sf);
+		box-shadow: var(--e-3);
+		pointer-events: none;
+		transform: rotate(1.5deg) scale(1.02);
+	}
+	.dragging {
+		cursor: grabbing;
+	}
+
+	@media (max-width: 719.98px) {
+		.strip {
+			display: block;
+		}
+		.board {
+			display: block;
+			overflow: visible;
+		}
+		.col:not(.cur) {
+			display: none;
+		}
+		.col {
+			background: transparent;
+			box-shadow: none;
+			padding: 0;
+		}
+		.head {
+			display: none;
+		}
+		.bc {
+			cursor: default;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.bc.landed {
+			animation: none;
+		}
+		.ghost {
+			transform: none;
+		}
+		.col,
+		.bc {
+			transition: none;
+		}
+	}
+</style>

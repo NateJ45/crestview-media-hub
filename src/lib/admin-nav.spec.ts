@@ -34,7 +34,14 @@ describe('coordinator destinations and view tabs', () => {
 		const tabs = (key: string) =>
 			adminGroupsAll.find((g) => g.key === key)?.tabs.map((t) => t.label);
 		expect(tabs('sundays')).toEqual(['Schedule', 'Draft rota', 'Worship documents']);
-		expect(tabs('people')).toEqual(['Everyone', 'Training', 'Learning paths', 'Roles', 'Roster']);
+		expect(tabs('people')).toEqual([
+			'Everyone',
+			'Enquiries',
+			'Training',
+			'Learning paths',
+			'Roles',
+			'Roster'
+		]);
 		expect(tabs('content')).toEqual([
 			'Guides',
 			'Checklists',

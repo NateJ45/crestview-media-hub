@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import Avatar from './Avatar.svelte';
 import DataTable from './DataTable.svelte';
@@ -6,6 +7,7 @@ import Field from './Field.svelte';
 import IconButton from './IconButton.svelte';
 import JobCell from './JobCell.svelte';
 import Segmented from './Segmented.svelte';
+import StageBoard from './StageBoard.svelte';
 import type { Column } from './data-table.js';
 
 // Server-rendered markup: what a screen reader and a no-script browser get.
@@ -100,6 +102,32 @@ describe('kit markup', () => {
 		expect(body.match(/type="radio"/g)).toHaveLength(2);
 		expect(body).toContain('Upcoming');
 		expect(body).toMatch(/value="past"[^>]*checked|checked[^>]*value="past"/);
+	});
+	it('StageBoard: a labelled group, a count per stage, and a Move menu on each card', () => {
+		type C = { id: string; stage: string; name: string };
+		const { body } = render(StageBoard<C>, {
+			props: {
+				label: 'Enquiries',
+				stages: [
+					{ id: 'a', label: 'First' },
+					{ id: 'b', label: 'Second', collapsed: true }
+				],
+				cards: [
+					{ id: '1', stage: 'a', name: 'Sam' },
+					{ id: '2', stage: 'a', name: 'Pat' }
+				],
+				cardLabel: (c: C) => c.name,
+				onmove: () => {},
+				card: createRawSnippet((c: () => C) => ({ render: () => `<span>${c().name}</span>` }))
+			}
+		});
+		expect(body).toContain('aria-label="Enquiries"');
+		expect(body.match(/data-stage=/g)).toHaveLength(2);
+		expect(body).toContain('aria-label="2 cards"');
+		expect(body).toContain('aria-label="0 cards"');
+		expect(body).toContain('Move Sam to another stage');
+		expect(body).toContain('Move to Second');
+		expect(body).toContain('Second 0');
 	});
 	it('Avatar is decorative beside a name and labelled on its own; JobCell names the job', () => {
 		expect(render(Avatar, { props: { name: 'sam' } }).body).toContain('aria-hidden="true"');
