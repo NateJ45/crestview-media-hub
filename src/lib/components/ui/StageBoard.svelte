@@ -5,6 +5,9 @@
 	// A move shows at once and is put back, with a worded error, if saving fails. Targets the
 	// rule forbids are dimmed while dragging and are not in the menu. Under 720px one stage
 	// shows at a time behind a strip of stage names with counts; cards move through the menu.
+	// With `undo` (any-to-any boards) a move happens at once and a toast says "Sam moved to
+	// Contacted." with Undo, which moves the card back through the same `onmove`; boards whose
+	// moves cannot go back keep `confirm` instead.
 	// The rules are pure code in #lib/stage-board.ts (tested).
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
@@ -19,6 +22,7 @@
 		type Overrides,
 		type Stage
 	} from '#lib/stage-board.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import Menu from './Menu.svelte';
 	import Segmented from './Segmented.svelte';
 
@@ -29,6 +33,7 @@
 		canMove = () => true,
 		onmove,
 		confirm,
+		undo = false,
 		cardLabel,
 		label,
 		empty = 'Nothing here'
@@ -43,6 +48,8 @@
 		onmove: (card: T, to: string) => Promise<void> | void;
 		/** Ask first: resolve false to cancel (nothing moves, nothing is saved). */
 		confirm?: (card: T, to: string) => Promise<boolean> | boolean;
+		/** Offer Undo in a toast after each move (only where any stage can go to any other). */
+		undo?: boolean;
 		/** The card's name for the menu and the announcements ("Sam"). */
 		cardLabel: (card: T) => string;
 		/** Spoken name of the board. */
@@ -76,10 +83,8 @@
 		return () => mq.removeEventListener('change', set);
 	});
 
-	async function move(c: T, to: string) {
-		error = '';
-		if (confirm && !(await confirm(c, to))) return;
-		const r = await runMove<T>({
+	const save = (c: T, to: string) =>
+		runMove<T>({
 			card: c,
 			to,
 			canMove,
@@ -87,17 +92,48 @@
 			setOverrides: (n) => (overrides = n),
 			onmove
 		});
-		if (r.ok) {
-			said = movedWords(
-				cardLabel(c),
-				stages.find((s) => s.id === to)
-			);
-			landed = c.id;
-			setTimeout(() => (landed = ''), 600);
-		} else {
+
+	function land(id: string) {
+		landed = id;
+		setTimeout(() => (landed = ''), 600);
+	}
+
+	async function move(c: T, to: string) {
+		error = '';
+		if (confirm && !(await confirm(c, to))) return;
+		const from = c.stage;
+		const r = await save(c, to);
+		if (!r.ok) {
 			error = r.message;
 			said = r.message;
+			return;
 		}
+		const words = movedWords(
+			cardLabel(c),
+			stages.find((s) => s.id === to)
+		);
+		land(c.id);
+		// The toast is a live region of its own, so the board's announcement stays quiet.
+		if (!undo) return void (said = words);
+		toast.show({
+			message: words,
+			tone: 'ok',
+			undo: async () => {
+				const now = shown.find((x) => x.id === c.id);
+				if (!now || now.stage !== to)
+					throw new Error(`${cardLabel(c)} has moved since, so nothing was undone.`);
+				const back = await save(now, from);
+				if (!back.ok) throw new Error(back.message);
+				land(c.id);
+				toast.show({
+					message: movedWords(
+						cardLabel(c),
+						stages.find((s) => s.id === from)
+					),
+					tone: 'ok'
+				});
+			}
+		});
 	}
 
 	// ---- Dragging (pointer events) --------------------------------------------------------

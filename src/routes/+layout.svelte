@@ -1,6 +1,8 @@
 <script lang="ts">
 	import '../app.css';
 	import { onNavigate } from '$app/navigation';
+	import NavProgress from '#lib/components/NavProgress.svelte';
+	import Toast from '#lib/components/ui/Toast.svelte';
 	import { navDirection, prefersReducedMotion } from '#lib/motion.js';
 	import { syncTextSizeFromCookie } from '#lib/text-size.js';
 	import { syncThemeFromCookie } from '#lib/theme.js';
@@ -41,3 +43,7 @@
 </svelte:head>
 
 {@render children()}
+
+<!-- Feedback for every area (DESIGN.md "Feedback"): the loading bar and the toast stack. -->
+<NavProgress />
+<Toast />

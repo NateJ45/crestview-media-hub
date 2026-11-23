@@ -2,6 +2,9 @@
 	// One button for the whole app. With `href` it renders a link that looks the same.
 	// primary: one per view, the main thing to do. secondary: outlined. quiet: text-
 	// weight actions in rows. danger: removing or giving something up.
+	// busy: the action is running. A spinner takes the icon's place (or sits in the left
+	// padding when there is none), so the width never changes; it is disabled meanwhile and
+	// says aria-busy. Reduced motion: a still dot instead of the spin.
 	import type { Snippet } from 'svelte';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import Icon from '../Icon.svelte';
@@ -15,6 +18,8 @@
 		href,
 		icon,
 		iconEnd,
+		busy = false,
+		disabled,
 		children,
 		...rest
 	}: {
@@ -24,6 +29,8 @@
 		href?: string;
 		icon?: IconName;
 		iconEnd?: IconName;
+		/** The action is running: spinner, disabled, aria-busy, same width. */
+		busy?: boolean;
 		children: Snippet;
 		/** With `href`: save the link's file instead of opening it (a calendar file). */
 		download?: HTMLAnchorAttributes['download'];
@@ -33,7 +40,8 @@
 </script>
 
 {#snippet inner()}
-	{#if icon}<Icon name={icon} size={18} stroke={2.2} />{/if}
+	{#if busy}<span class="spin" class:pad={!icon} aria-hidden="true"></span>
+	{:else if icon}<Icon name={icon} size={18} stroke={2.2} />{/if}
 	<span>{@render children()}</span>
 	{#if iconEnd}<span class="end"><Icon name={iconEnd} size={18} stroke={2.2} /></span>{/if}
 {/snippet}
@@ -50,7 +58,15 @@
 		{@render inner()}
 	</a>
 {:else}
-	<button type="button" class="btn {variant} {size}" class:full {...rest}>
+	<button
+		type="button"
+		class="btn {variant} {size}"
+		class:full
+		class:busy
+		{...rest}
+		disabled={busy || disabled}
+		aria-busy={busy || undefined}
+	>
 		{@render inner()}
 	</button>
 {/if}
@@ -132,6 +148,59 @@
 		background: var(--badbg);
 		color: var(--badink);
 		box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bad) 40%, transparent);
+	}
+	/* Busy: an 18px ring where the icon goes, or a smaller one centred in the left padding. */
+	.btn {
+		position: relative;
+	}
+	.spin {
+		flex-shrink: 0;
+		width: 18px;
+		height: 18px;
+		border-radius: 50%;
+		border: 2.5px solid color-mix(in srgb, currentColor 25%, transparent);
+		border-top-color: currentColor;
+		animation: btn-spin 0.7s linear infinite;
+	}
+	.spin.pad {
+		position: absolute;
+		left: calc(var(--s-5) / 2 - 7px);
+		top: calc(50% - 7px);
+		width: 14px;
+		height: 14px;
+		border-width: 2px;
+	}
+	.sm .spin.pad {
+		left: calc(var(--s-3) / 2 - 5px);
+		top: calc(50% - 5px);
+		width: 10px;
+		height: 10px;
+		border-width: 1.5px;
+	}
+	.lg .spin.pad {
+		left: calc(var(--s-6) / 2 - 7px);
+	}
+	.quiet .spin.pad {
+		left: calc(var(--s-4) / 2 - 6px);
+		top: calc(50% - 6px);
+		width: 12px;
+		height: 12px;
+	}
+	@keyframes btn-spin {
+		to {
+			transform: rotate(1turn);
+		}
+	}
+	/* Reduced motion: a still dot, no spin. */
+	@media (prefers-reduced-motion: reduce) {
+		.spin {
+			border: 0;
+			background: radial-gradient(circle, currentColor 0 30%, transparent 33%);
+		}
+	}
+	.btn.busy:disabled {
+		opacity: 0.8;
+		cursor: progress;
 	}
 	.btn:disabled {
 		opacity: 0.55;

@@ -6,10 +6,12 @@
 	import { Button, Card, PageHeader } from '#lib/components/ui/index.js';
 	import { coordinatorList } from '#lib/content/involved.js';
 	import { rise } from '#lib/motion.js';
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	let checking = $state(false);
+	let resending = $state(false);
 	const problem = $derived(form && 'problem' in form ? form.problem : null);
 	const resent = $derived(Boolean(form && 'resent' in form && form.resent));
 </script>
@@ -28,7 +30,7 @@
 				method="POST"
 				action="?/code"
 				class="form"
-				onsubmit={() => (checking = true)}
+				use:busyEnhance={{ busy: (b) => (checking = b), reset: false }}
 				aria-describedby="code-help"
 			>
 				<div class="head">
@@ -56,7 +58,7 @@
 						<span>Shared computer: you'll be signed out when you close the browser.</span>
 					</p>
 				{/if}
-				<Button type="submit" size="lg" full icon="check" disabled={checking}>
+				<Button type="submit" size="lg" full icon="check" busy={checking}>
 					{checking ? 'Checking…' : 'Sign in'}
 				</Button>
 			</form>
@@ -72,8 +74,14 @@
 				It can take a minute. Look in your junk or spam folder too, for an email from the Crestview
 				Media Team.
 			</p>
-			<form method="POST" action="?/resend">
-				<Button type="submit" variant="secondary" full icon="mail">Send me a new email</Button>
+			<form
+				method="POST"
+				action="?/resend"
+				use:busyEnhance={{ busy: (b) => (resending = b), reset: false }}
+			>
+				<Button type="submit" variant="secondary" full icon="mail" busy={resending}>
+					Send me a new email
+				</Button>
 			</form>
 			<Button href="/sign-in" variant="quiet" full>Use a different email</Button>
 			<p class="help">Still stuck? Ask a coordinator: {coordinatorList()}.</p>
