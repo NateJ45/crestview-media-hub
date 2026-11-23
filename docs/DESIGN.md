@@ -244,6 +244,8 @@ children, or an ancestor of a `backdrop-filter`; write `-webkit-backdrop-filter`
   that start below the fold; they rise 14px and fade over `--dur-3`. For section blocks and card
   grids on long pages, never the page header or anything to act on straight away.
 - **In place:** `transition:rise` for `{#if}` blocks (a saved note, an error): 220ms, 8px rise.
+- **Lists that change:** `animate:listFlip` on the child of a keyed `{#each}`: rows glide 200ms
+  to their new place; reduced motion, they jump.
 
 Phones: the tab bar's pill glides; `Sheet` and `DetailPanel` slide up with a drag handle, a Close
 button and Esc; taps show press feedback, never the grey highlight box.
@@ -386,8 +388,10 @@ from 1280px (`s-3` KPI tiles, `s-4`/`s-5` side cards, `s-7`/`s-8` charts), `m-6`
 - **Status beside a bar:** say the state in a chip next to the count (`ProgressBar status`:
   "Full" `ok`, "1 open" `warn`).
 - **One lead per dashboard:** one card carries the weight and the rest stay quiet. On `/admin` it
-  is "Needs attention" (people who can't make it, open slots with the people who could fill them,
-  new enquiries and whether their email went); with nothing to do it says so in one line. Say a
+  is "Needs attention" (people who can't make it, offers, open slots, new enquiries): rows with the
+  person and the reason as row text and ONE small (`sm`) action each ("Ask Taylor" for the best
+  candidate, the rest in a `Menu` "Other people"; "Put them in" for an offer); only the soonest
+  gap's action is primary, nothing stretches. With nothing to do it says so in one line. Say a
   thing once: one list, one chart, never two cards that answer the same question.
   right; a state that belongs to the row is a `Badge` under the detail (`ListRow status`).
 - **Up next:** the first step not done is highlighted (`ListRow current`); done steps stay quiet.

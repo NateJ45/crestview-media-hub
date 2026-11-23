@@ -3,6 +3,7 @@
 // shared-element names, the scroll reveal action and Svelte transition presets.
 import { cubicOut } from 'svelte/easing';
 import type { TransitionConfig } from 'svelte/transition';
+import { flip, type AnimationConfig } from 'svelte/animate';
 
 /** True when the reader asked for reduced motion (always false on the server). */
 export function prefersReducedMotion(): boolean {
@@ -51,6 +52,19 @@ export function reveal(node: HTMLElement, opts: { index?: number } = {}) {
 	);
 	io.observe(node);
 	return { destroy: () => io.disconnect() };
+}
+
+/**
+ * `animate:listFlip` on the direct child of a keyed `{#each}`: rows glide to their new place
+ * when the list changes (200ms). Reduced motion: they jump, no movement.
+ */
+export function listFlip(
+	node: Element,
+	fromTo: { from: DOMRect; to: DOMRect },
+	params: { duration?: number } = {}
+): AnimationConfig {
+	if (prefersReducedMotion()) return { duration: 0 };
+	return flip(node, fromTo, { duration: 200, easing: cubicOut, ...params });
 }
 
 /** Svelte transition: a short rise and fade, for things that appear in place ({#if}). */
