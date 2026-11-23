@@ -4,11 +4,21 @@
 	// knock the footage through their letters, and on scroll the letters zoom until the
 	// footage is full bleed and the real words rise in. GSAP is loaded in onMount only
 	// (DESIGN.md "Motion"). Reduced motion: no reveal, zoom or pin, nothing playing until the
-	// visitor presses Play, content shown at once. Phones: no pin; the zoom runs over the first
-	// 60% of the hero's own scroll. White text only ever sits on the navy panel or a scrim.
+	// visitor presses Play, content shown at once. Phones: no pin; the same phases run over a 340svh section
+	// with a sticky stage. White text only ever sits on the navy panel or a scrim.
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { splitKnockout } from '#lib/blocks/fan.js';
+	import {
+		DESKTOP_PHASES,
+		PHONE_PHASES,
+		fitLines,
+		guessWidth,
+		PILL_ZONE,
+		knockoutLineCount,
+		nextRest,
+		phaseAt
+	} from '#lib/blocks/reel-fit.js';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { HeroBlock } from '#lib/blocks/types.js';
 	import { pickVideo } from '#lib/blocks/videos.js';
@@ -39,10 +49,22 @@
 	// ---- the knockout words, fitted to the hero's real size ----
 	let W = $state(1000);
 	let H = $state(600);
-	let fs = $state(100);
-	let lineCount = $state(2);
+	let lineCount = $state(3);
 	let fitted = $state(false);
-	const lines = $derived(splitKnockout(knockout, lineCount));
+	const lines = $derived(splitKnockout(knockout, lineCount).map((l) => l.toUpperCase()));
+	// Each line is scaled on its own to fill the width; until it is measured, a guess keeps the
+	// first paint (and the server render) close to the final size.
+	let measured = $state<number[]>([]);
+	const fit = $derived(
+		fitLines(
+			lines.map((l, i) => measured[i] || guessWidth(l)),
+			W,
+			H,
+			W / H < 1 ? { stretch: { top: 72, bottom: H - PILL_ZONE } } : {}
+		)
+	);
+	let lineEls = $state<SVGTextElement[]>([]);
+	let measuring = $state(false);
 
 	// ---- state ----
 	let still = $state(false); // reduced motion: static end state
@@ -52,7 +74,6 @@
 	let stage = $state<HTMLElement>();
 	let media = $state<HTMLElement>();
 	let video = $state<HTMLVideoElement>();
-	let textEl = $state<SVGTextElement>();
 	let zoomEl = $state<SVGGElement>();
 	let navyEl = $state<SVGRectElement>();
 	let content = $state<HTMLElement>();
@@ -62,19 +83,23 @@
 	let scrimEl = $state<HTMLElement>();
 	let cueEl = $state<HTMLElement>();
 
+	let activeSnap: number[] = DESKTOP_PHASES.snap;
+	let scroller: { start: number; end: number; progress: number } | undefined;
 	let reel: { pause: (at?: number) => unknown; play: () => unknown } | undefined;
 
-	async function fit() {
+	// Measure every line at font-size 100 (the real font, once it has loaded), then let `fit`
+	// scale each one to the stage.
+	async function measure() {
 		if (!stage) return;
 		W = stage.clientWidth;
 		H = stage.clientHeight;
-		lineCount = W / H < 0.9 ? 3 : 2;
-		fs = 100;
+		lineCount = knockoutLineCount(knockout, W / H < 0.9);
+		measuring = true;
 		await tick();
-		const bw = textEl?.getBBox().width ?? 0;
-		if (!bw) return;
-		fs = Math.min((100 * W * 0.9) / bw, (H * 0.6) / (lines.length * 0.92));
-		fitted = true;
+		measured = lines.map((_, i) => lineEls[i]?.getBBox().width ?? 0);
+		measuring = false;
+		await tick();
+		fitted = measured.every((w) => w > 0);
 	}
 
 	function applyPause() {
@@ -89,6 +114,15 @@
 	function toggle() {
 		paused = !paused;
 		applyPause();
+	}
+	// The Scroll button: smooth-scroll to the next resting point (or past the hero when static).
+	function scrollNext() {
+		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const s = scroller;
+		const top = s
+			? s.start + nextRest(s.progress, still ? [0, 1] : activeSnap) * (s.end - s.start)
+			: (root?.offsetTop ?? 0) + (root?.offsetHeight ?? innerHeight);
+		scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
 	}
 
 	onMount(() => {
@@ -110,7 +144,7 @@
 			.then(async ({ gsap, ScrollTrigger, SplitText }) => {
 				if (!alive || !root) return;
 				await document.fonts?.ready;
-				await fit();
+				await measure();
 				if (!alive) return;
 				const q = gsap.utils.selector(root);
 
@@ -203,51 +237,86 @@
 							});
 						};
 
-						// Scroll: the letters zoom, the navy fades, the footage is full bleed.
+						// Scroll: a hold, the letters zoom, the footage is full bleed with nothing over it, then
+						// the content rises in (phases in reel-fit.ts). Snapping lands a flick on a resting point.
+						const ph = desktop ? DESKTOP_PHASES : PHONE_PHASES;
+						activeSnap = ph.snap;
+						let cueOn = true;
 						const tl = gsap.timeline({
 							defaults: { ease: 'none' },
 							scrollTrigger: {
 								trigger: root,
 								start: 'top top',
 								end: desktop
-									? '+=100%'
-									: () => `+=${Math.max(1, (root?.offsetHeight ?? 0) - innerHeight) * 0.45}`,
+									? '+=280%'
+									: () => `+=${Math.max(1, (root?.offsetHeight ?? 0) - innerHeight)}`,
 								pin: desktop,
 								pinSpacing: true,
 								anticipatePin: 1,
-								scrub: 0.6,
+								scrub: 0.8,
 								invalidateOnRefresh: true,
-								onUpdate: (self) => setShown(self.progress > (desktop ? 0.8 : 0.95))
+								snap: {
+									snapTo: ph.snap,
+									duration: { min: 0.3, max: 0.8 },
+									delay: 0.12,
+									ease: 'power2.inOut',
+									directional: true
+								},
+								onUpdate: (self) => {
+									const p = phaseAt(self.progress, ph);
+									setShown(p.content > 0.3);
+									if (p.cue !== cueOn) {
+										cueOn = p.cue;
+										gsap.to(cueEl!, { autoAlpha: cueOn ? 1 : 0, duration: 0.3, overwrite: 'auto' });
+									}
+								}
 							}
 						});
+						const zoomLen = ph.zoomEnd - ph.zoomStart;
 						tl.fromTo(
 							zoomEl!,
 							{ scale: 1 },
-							{ scale: 14, svgOrigin: `${W / 2} ${H / 2}`, ease: 'power2.in', duration: 0.85 },
-							0
+							{
+								scale: 16,
+								svgOrigin: () => `${W / 2} ${H / 2}`,
+								ease: 'power2.in',
+								duration: zoomLen
+							},
+							ph.zoomStart
 						)
-							.to(navyEl!, { opacity: 0, duration: 0.3 }, 0.55)
+							.to(navyEl!, { opacity: 0, duration: zoomLen * 0.4 }, ph.zoomStart + zoomLen * 0.6)
 							.to(media!, { scale: 1.08, duration: 1 }, 0)
-							.to(cueEl!, { opacity: 0, duration: 0.08 }, 0)
-							.to({}, { duration: 0.15 }, 0.85);
+							.to({}, { duration: 0 }, 1);
+						scroller = tl.scrollTrigger;
 
 						return () => {
 							reel = undefined;
+							scroller = undefined;
 						};
 					}
 				);
 				// Fonts, window size and orientation change the letters: fit again and re-measure.
 				let lastW = W;
+				let lastH = H;
+				let raf = 0;
 				const ro = new ResizeObserver(() => {
-					if (!stage || Math.abs(stage.clientWidth - lastW) < 2) return;
-					lastW = stage.clientWidth;
-					fit().then(() => ScrollTrigger.refresh());
+					cancelAnimationFrame(raf);
+					raf = requestAnimationFrame(() => {
+						if (!stage) return;
+						const w = stage.clientWidth;
+						const h = stage.clientHeight;
+						if (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < 2) return;
+						lastW = w;
+						lastH = h;
+						measure().then(() => ScrollTrigger.refresh());
+					});
 				});
 				if (stage) ro.observe(stage);
 				const prev = mm;
 				mm = {
 					revert: () => {
 						ro.disconnect();
+						cancelAnimationFrame(raf);
 						prev?.revert();
 					}
 				};
@@ -267,7 +336,7 @@
 
 <svelte:head>
 	<!-- Without scripts nothing can open the hero: show it finished. -->
-	{@html '<noscript><style>.reel .stage{clip-path:none!important}.reel .knock{display:none!important}.reel{height:100svh!important;overflow:hidden!important}.reel .sticky{position:relative!important;height:100%!important}.reel .content,.reel .scrim{visibility:visible!important}.reel .scrim{opacity:1!important}</style></noscript>'}
+	{@html '<noscript><style>.reel .stage{clip-path:none!important}.reel .knock,.reel .cue{display:none!important}.reel{height:100svh!important;overflow:hidden!important}.reel .sticky{position:relative!important;height:100%!important}.reel .content,.reel .scrim{visibility:visible!important}.reel .scrim{opacity:1!important}</style></noscript>'}
 </svelte:head>
 
 <section class="reel" class:is-static={still} bind:this={root} aria-labelledby="{uid}-h">
@@ -326,13 +395,21 @@
 					<mask id="{uid}-m" maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
 						<rect x="0" y="0" width={W} height={H} fill="#fff" />
 						<g bind:this={zoomEl}>
-							<text bind:this={textEl} class="word" font-size={fs} text-anchor="middle">
-								{#each lines as line, i (i)}
-									<tspan x={W / 2} y={H / 2 + (i - (lines.length - 1) / 2) * fs * 0.92}>
-										{line.toUpperCase()}
-									</tspan>
-								{/each}
-							</text>
+							{#each lines as line, i (i)}
+								<text
+									bind:this={lineEls[i]}
+									class="word"
+									font-size={measuring ? 100 : fit[i].size}
+									x="0"
+									y="0"
+									transform="translate({W / 2} {fit[i].baseline}) scale(1 {measuring
+										? 1
+										: fit[i].scaleY})"
+									text-anchor="middle"
+								>
+									{line}
+								</text>
+							{/each}
 						</g>
 					</mask>
 				</defs>
@@ -365,11 +442,29 @@
 			</div>
 		</div>
 
-		<div class="ctrl">
-			<span class="cue" bind:this={cueEl} aria-hidden="true">
-				Scroll
-				<span class="roll"><span class="arrow">↓</span></span>
+		<button
+			type="button"
+			class="cue"
+			bind:this={cueEl}
+			onclick={scrollNext}
+			aria-label="Scroll down"
+		>
+			Scroll
+			<span class="roll" aria-hidden="true">
+				<svg class="arrow" viewBox="0 0 16 16" width="16" height="16" focusable="false">
+					<path
+						d="M8 3v10M3.5 8.5 8 13l4.5-4.5"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					/>
+				</svg>
 			</span>
+		</button>
+
+		<div class="ctrl">
 			{#if canMove}
 				<span class="pause">
 					<IconButton
@@ -408,7 +503,7 @@
 	}
 	@media (max-width: 1023.98px) and (prefers-reduced-motion: no-preference) {
 		.reel:not(.is-static) {
-			height: 180svh;
+			height: 340svh;
 			overflow: visible;
 		}
 		.reel:not(.is-static) .sticky {
@@ -467,10 +562,10 @@
 	}
 	.word {
 		font-family: var(--sans);
-		font-weight: 800;
+		font-weight: 900;
 		letter-spacing: -0.02em;
 		fill: #000;
-		dominant-baseline: central;
+		dominant-baseline: alphabetic;
 	}
 
 	/* ---------- Content: hidden until the zoom is done, then it rises in ---------- */
@@ -495,7 +590,7 @@
 		justify-content: flex-end;
 		gap: var(--s-5);
 		/* Clear of the floating nav pill that sits at the bottom centre of the screen. */
-		padding: 120px var(--public-pad) calc(var(--s-6) + 76px);
+		padding: 120px var(--public-pad) calc(var(--dock-clear, 100px) + var(--s-3));
 		visibility: hidden;
 	}
 	.words {
@@ -558,8 +653,47 @@
 		right: var(--public-pad);
 		top: 76px;
 	}
+	/* The Scroll pill: bottom centre, just above the floating Dock. */
 	.cue {
-		display: none;
+		position: absolute;
+		z-index: 3;
+		left: 0;
+		right: 0;
+		margin-inline: auto;
+		width: fit-content;
+		bottom: calc(var(--dock-h, 64px) + 24px);
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 44px;
+		padding: 0 var(--s-4);
+		border: 0;
+		border-radius: 999px;
+		font: inherit;
+		font-size: var(--t-sm, 14px);
+		font-weight: 600;
+		color: #fff;
+		background: rgba(2, 22, 60, 0.7);
+		-webkit-backdrop-filter: blur(10px);
+		backdrop-filter: blur(10px);
+		box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+		cursor: pointer;
+		transition: background-color var(--dur-fast, 150ms) var(--ease-in-out, ease);
+	}
+	.cue:hover {
+		background: rgba(2, 22, 60, 0.92);
+	}
+	.cue:focus-visible {
+		outline: 3px solid #fff;
+		outline-offset: 3px;
+	}
+	.roll {
+		display: inline-flex;
+		align-items: center;
+	}
+	.arrow {
+		display: block;
+		animation: roll 1.8s var(--ease-in-out, ease-in-out) infinite;
 	}
 	.pause {
 		--icon-btn: var(--tap);
@@ -601,36 +735,25 @@
 			top: auto;
 			bottom: var(--s-6);
 		}
-		.cue {
-			display: inline-flex;
-			align-items: center;
-			gap: var(--s-2);
-			font-size: var(--t-sm, 14px);
-			font-weight: 700;
-			letter-spacing: 0.08em;
-			text-transform: uppercase;
-			color: #fff;
-			padding: var(--s-2) var(--s-3);
-			border-radius: 999px;
-			background: rgba(2, 22, 60, 0.85);
-		}
-		.roll {
-			display: inline-block;
-			height: 1.1em;
-			overflow: hidden;
-		}
-		.arrow {
-			display: block;
-			animation: roll 1.6s var(--ease-in-out) infinite;
-		}
 	}
+	/* Rolls down 6px and fades, jumps back above and returns. */
 	@keyframes roll {
 		0% {
-			transform: translateY(-100%);
+			transform: translateY(-6px);
+			opacity: 0;
 		}
-		60%,
+		25% {
+			transform: translateY(0);
+			opacity: 1;
+		}
+		60% {
+			transform: translateY(0);
+			opacity: 1;
+		}
+		85%,
 		100% {
-			transform: translateY(100%);
+			transform: translateY(6px);
+			opacity: 0;
 		}
 	}
 
@@ -645,8 +768,13 @@
 	.reel.is-static .scrim {
 		visibility: visible;
 	}
-	.reel.is-static .cue {
-		display: none;
+	.reel.is-static .arrow {
+		animation: none;
+	}
+	@media (max-width: 1023.98px) {
+		.reel.is-static .cue {
+			display: none;
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.stage {
@@ -659,11 +787,13 @@
 		.scrim {
 			visibility: visible;
 		}
-		.cue {
-			display: none;
-		}
 		.arrow {
 			animation: none;
+		}
+	}
+	@media (max-width: 1023.98px) and (prefers-reduced-motion: reduce) {
+		.cue {
+			display: none;
 		}
 	}
 </style>
