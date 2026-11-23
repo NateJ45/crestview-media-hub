@@ -12,7 +12,13 @@
 </script>
 
 <section class="block" aria-labelledby={headId} use:reveal>
-	<SectionHeader id={headId} title={block.title} lede={block.lede} link={block.link ?? undefined} />
+	<SectionHeader
+		display
+		id={headId}
+		title={block.title}
+		lede={block.lede}
+		link={block.link ?? undefined}
+	/>
 	<div class="grid-auto">
 		{#each general as g (g.href)}
 			<GuideCard guide={g} />
@@ -24,6 +30,5 @@
 	.block {
 		display: grid;
 		gap: var(--s-5);
-		margin-bottom: var(--s-12);
 	}
 </style>

@@ -89,6 +89,12 @@
 		padding: var(--s-10) var(--public-pad) var(--s-12);
 		gap: var(--s-8);
 	}
+	/* Inner pages breathe: big sections, a lot of space between them. */
+	main > :global(.page-wrap[data-rhythm='inner']) {
+		gap: clamp(var(--s-12), 8vw, 7rem);
+		padding-block: var(--s-12) clamp(var(--s-12), 8vw, 7rem);
+	}
+	main > :global(.page-wrap[data-rhythm='inner']:first-child),
 	main > :global(.page-wrap:first-child) {
 		padding-top: calc(var(--topline-h) + var(--s-6));
 	}

@@ -5,14 +5,20 @@
 	import type { PhotoBlock } from '#lib/blocks/types.js';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
 	import { ListRow } from '#lib/components/ui/index.js';
+	import { clipReveal } from '#lib/components/public/page-motion.js';
 	import { reveal } from '#lib/motion.js';
 
 	let { block }: { block: PhotoBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
 </script>
 
-<section class="story {block.span ?? ''}" aria-labelledby={headId} use:reveal>
-	<div class="story-photo">
+<section
+	class="story {block.span ?? ''}"
+	class:big={!block.span}
+	aria-labelledby={headId}
+	use:reveal={{ index: 0 }}
+>
+	<div class="story-photo" use:clipReveal={{ skip: !!block.span }}>
 		<PhotoPlaceholder
 			photo={resolvePhoto(block.photo, page.data.libraryPhotos)}
 			sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 40vw, 100vw"
@@ -71,8 +77,49 @@
 		border-bottom: 1px solid var(--ln);
 	}
 
+	/* Inner pages (no span): a big picture opening from the bottom, words with room, no card. */
+	.big {
+		gap: var(--s-6);
+		background: transparent;
+		box-shadow: none;
+		overflow: visible;
+	}
+	.big .story-photo {
+		aspect-ratio: 4 / 3;
+		overflow: hidden;
+		border-radius: var(--r-xl);
+	}
+	.big .story-body {
+		padding: 0;
+		gap: var(--s-5);
+	}
+	.big .story-h {
+		font-size: clamp(2.5rem, 6vw, 4.5rem);
+		line-height: 1.06;
+		letter-spacing: -0.02em;
+		overflow-wrap: break-word;
+	}
+	.big .story-text {
+		font-size: clamp(1.1875rem, 1.5vw, 1.375rem);
+		line-height: 1.5;
+	}
+
 	@media (min-width: 1024px) {
-		.story {
+		.big {
+			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+			gap: var(--s-12);
+			align-items: center;
+		}
+		.big .story-photo {
+			aspect-ratio: 4 / 5;
+			min-height: 0;
+		}
+		.big .story-body {
+			padding: 0;
+		}
+	}
+	@media (min-width: 1024px) {
+		.story:not(.big) {
 			grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
 		}
 		.story-photo {

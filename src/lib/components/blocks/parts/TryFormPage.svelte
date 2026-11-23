@@ -6,6 +6,7 @@
 	import type { LiveData, TryFormBlock } from '#lib/blocks/types.js';
 	import JoinFormLink from '#lib/components/public/JoinFormLink.svelte';
 	import TryForm from '#lib/components/public/TryForm.svelte';
+	import { clipReveal, lineReveal } from '#lib/components/public/page-motion.js';
 	import { photoSrc, photoSrcset } from '#lib/content/photos.js';
 
 	type Choice = import('svelte').ComponentProps<typeof TryForm>['job'];
@@ -21,7 +22,7 @@
 
 <div class="try">
 	<div class="intro">
-		<h1>{block.title}</h1>
+		<h1 use:lineReveal>{block.title}</h1>
 		<p class="lede">{block.lede}</p>
 		<ol class="next">
 			{#each block.items as n, i (n.title)}
@@ -34,6 +35,7 @@
 		{#if photo}
 			<img
 				class="photo"
+				use:clipReveal={{ parallax: false }}
 				src={photoSrc(photo)}
 				srcset={photoSrcset(photo)}
 				sizes="(min-width: 1024px) 40vw, 100vw"
@@ -73,13 +75,14 @@
 	h1 {
 		font-family: var(--serif);
 		font-weight: 600;
-		font-size: var(--t-display);
-		line-height: 1.05;
-		letter-spacing: -0.01em;
+		font-size: clamp(2.75rem, 8vw, 6rem);
+		line-height: 1.06;
+		letter-spacing: -0.02em;
+		overflow-wrap: break-word;
 	}
 	.lede {
 		max-width: 34rem;
-		font-size: var(--t-md);
+		font-size: clamp(1.1875rem, 1.5vw, 1.375rem);
 		line-height: 1.5;
 		color: var(--ink2);
 	}
@@ -119,9 +122,9 @@
 		display: none;
 		width: 100%;
 		height: auto;
-		aspect-ratio: 16 / 9;
+		aspect-ratio: 4 / 3;
 		object-fit: cover;
-		border-radius: var(--r-lg);
+		border-radius: var(--r-xl);
 	}
 	/* The form is the lead element: the one lifted surface on the page. */
 	.card {

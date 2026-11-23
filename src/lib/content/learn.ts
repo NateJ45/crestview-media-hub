@@ -247,3 +247,9 @@ export function guideMeta(g: Guide): string {
 		.filter(Boolean)
 		.join(' · ');
 }
+
+/** The still of a YouTube guide (its own thumbnail, linked not re-hosted); null for the rest. */
+export function guideThumb(href: string): string | null {
+	const id = /^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{6,})/.exec(href)?.[1];
+	return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null;
+}

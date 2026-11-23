@@ -2,7 +2,7 @@
 import { mediaRef } from '#lib/blocks/photos.js';
 import type { PageMeta } from '#lib/blocks/types.js';
 import { coordinatorList, involvedSteps, tryHref } from '../involved';
-import { facts, pageHero, step, stepsExtras } from './shared';
+import { cta, facts, pageHero, step, stepsExtras } from './shared';
 
 // Steps with no approved photo get a drawn panel with this icon (never a "photo to come").
 const stepIcon = ['user', 'team', 'calendar', 'heart', 'camera'];
@@ -46,7 +46,8 @@ export function getInvolvedPage(): PageMeta {
 				...stepsExtras,
 				note: `**Ready now?** [Try a Sunday](${tryHref}): three fields, and one of us gets in touch. Questions first? Find ${who} after any service, or watch a short video on the [Learn page](/learn).`,
 				ask: `Find ${who} after any service and say you'd like to.`
-			}
+			},
+			cta({ marquee: 'Nobody starts knowing how' })
 		]
 	};
 }

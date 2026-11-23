@@ -1,6 +1,8 @@
 <script lang="ts">
-	// The jobs page: a tab per job, its photo and panel, then a few guides for the open job.
-	// A link like /jobs#tab-stream (from a home card) opens that job.
+	// The jobs page: a sticky jump bar, then one big section per job, picture and words
+	// side by side, flipping sides down the page. A link like /jobs#tab-stream (from a home
+	// card) scrolls to that job. The jump bar follows the job in view, and the guides below
+	// are the ones for that job.
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
@@ -9,140 +11,114 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
 	import GuideCard from '#lib/components/public/GuideCard.svelte';
-	import { Badge, Button, Card, SectionHeader } from '#lib/components/ui/index.js';
+	import { clipReveal } from '#lib/components/public/page-motion.js';
+	import { Button, SectionHeader } from '#lib/components/ui/index.js';
 	import { tryHref } from '#lib/content/involved.js';
-	import { jobIcon, nextTab, tabFromHash } from '#lib/content/jobs.js';
+	import { jobIcon, tabFromHash } from '#lib/content/jobs.js';
 	import { guidesFor } from '#lib/content/learn.js';
-	import { vtName } from '#lib/motion.js';
 
 	let { block }: { block: JobCardsBlock } = $props();
 	const jobDetails = $derived(block.jobs);
-	let tab = $state(0);
-	const buttons: HTMLButtonElement[] = [];
-	const job = $derived(jobDetails[tab] ?? jobDetails[0]);
+	let current = $state(0);
+	const job = $derived(jobDetails[current] ?? jobDetails[0]);
 	const learn = $derived(job ? guidesFor(job.key).slice(0, 3) : []);
 	const headId = $derived(`${block.id}-h`);
+	const num = (i: number) => String(i + 1).padStart(2, '0');
 
 	onMount(() => {
-		const pick = () => {
-			const n = tabFromHash(
-				location.hash,
-				jobDetails.map((j) => j.key)
-			);
-			if (n !== null) tab = n;
-		};
-		pick();
-		addEventListener('hashchange', pick);
-		return () => removeEventListener('hashchange', pick);
+		const keys = jobDetails.map((j) => j.key);
+		const fromHash = tabFromHash(location.hash, keys);
+		if (fromHash !== null) current = fromHash;
+		// The job whose section crosses the middle of the screen is the current one.
+		const io = new IntersectionObserver(
+			(entries) => {
+				for (const e of entries) {
+					if (!e.isIntersecting) continue;
+					const i = keys.indexOf(e.target.id.replace(/^tab-/, '') as (typeof keys)[number]);
+					if (i >= 0) current = i;
+				}
+			},
+			{ rootMargin: '-45% 0px -50% 0px' }
+		);
+		for (const k of keys) {
+			const el = document.getElementById(`tab-${k}`);
+			if (el) io.observe(el);
+		}
+		return () => io.disconnect();
 	});
-
-	function onKeydown(event: KeyboardEvent) {
-		const next = nextTab(tab, event.key, jobDetails.length);
-		if (next === null) return;
-		event.preventDefault();
-		tab = next;
-		buttons[next]?.focus();
-	}
 </script>
 
-<div role="tablist" aria-label="Jobs" class="tabs">
+<nav class="jump" aria-label="Jump to a job">
 	{#each jobDetails as j, i (j.key)}
-		<button
-			bind:this={buttons[i]}
-			type="button"
-			role="tab"
-			id="tab-{j.key}"
-			aria-selected={i === tab}
-			aria-controls="panel-{j.key}"
-			tabindex={i === tab ? 0 : -1}
-			class="tab"
-			class:on={i === tab}
+		<a
+			href="#tab-{j.key}"
+			class="jump-link"
+			class:on={i === current}
+			aria-current={i === current ? 'true' : undefined}
 			style:--dot="var(--{j.key}solid)"
-			onclick={() => (tab = i)}
-			onkeydown={onKeydown}
 		>
 			<span class="dot" aria-hidden="true"></span>{j.name}
-		</button>
+		</a>
 	{/each}
-</div>
+</nav>
 
-<div class="layout">
-	<div class="stage">
-		{#each jobDetails as j, i (j.key)}
-			<div
-				class="swap"
-				class:on={i === tab}
-				aria-hidden={i !== tab}
-				style:view-transition-name={i === tab ? vtName('job', j.key) : undefined}
-			>
+<div class="jobs">
+	{#each jobDetails as j, i (j.key)}
+		<section
+			id="tab-{j.key}"
+			class="job"
+			class:flip={i % 2 === 1}
+			aria-labelledby="job-{j.key}-h"
+			style:--c="var(--{j.key}solid)"
+			style:--ct="var(--{j.key})"
+			style:--cbg="var(--{j.key}bg)"
+		>
+			<div class="media" use:clipReveal>
 				<PhotoPlaceholder
 					icon={jobIcon[j.key]}
 					tone={j.key}
 					photo={resolvePhoto(j.photo, page.data.libraryPhotos)}
-					sizes="(min-width: 1024px) 55vw, 100vw"
-					loading="eager"
+					sizes="(min-width: 1024px) 50vw, 100vw"
 				/>
 			</div>
-		{/each}
-	</div>
-
-	<div class="panels">
-		{#each jobDetails as j, i (j.key)}
-			<div
-				role="tabpanel"
-				id="panel-{j.key}"
-				aria-labelledby="tab-{j.key}"
-				class="swap panel"
-				class:on={i === tab}
-				inert={i !== tab}
-			>
-				<Card job={j.key} pad="lg" label={j.name}>
-					<div class="p-head">
-						<span
-							class="p-ic"
-							style:color="var(--{j.key})"
-							style:background="var(--{j.key}bg)"
-							aria-hidden="true"
-						>
-							<Icon name={jobIcon[j.key]} size={26} />
-						</span>
-						<h2 class="p-name">{j.name}</h2>
-						<Badge tone={j.key} dot>{j.name}</Badge>
+			<div class="body">
+				<span class="bar" aria-hidden="true"></span>
+				<p class="num" aria-hidden="true">{num(i)}</p>
+				<h2 id="job-{j.key}-h" class="name">{j.name}</h2>
+				<p class="text">{j.text}</p>
+				<dl>
+					<div>
+						<dt><Icon name="clock" size={20} />Time it asks</dt>
+						<dd>{j.time}{block.timeNote ? `. ${block.timeNote}` : ''}</dd>
 					</div>
-					<p class="text">{j.text}</p>
-					<dl>
-						<div>
-							<dt><Icon name="clock" size={20} />Time it asks</dt>
-							<dd>{j.time}{block.timeNote ? `. ${block.timeNote}` : ''}</dd>
-						</div>
-						<div>
-							<dt><Icon name="calendar" size={20} />On a Sunday</dt>
-							<dd>{j.when}</dd>
-						</div>
-						<div>
-							<dt><Icon name="heart" size={20} />What you need to know</dt>
-							<dd>{j.need}</dd>
-						</div>
-					</dl>
-					<div class="p-act">
-						<Button href="{tryHref}?job={j.key}" size="lg" iconEnd="arrow-right" full>
-							{j.cta}
-						</Button>
+					<div>
+						<dt><Icon name="calendar" size={20} />On a Sunday</dt>
+						<dd>{j.when}</dd>
 					</div>
-				</Card>
+					<div>
+						<dt><Icon name="heart" size={20} />What you need to know</dt>
+						<dd>{j.need}</dd>
+					</div>
+				</dl>
+				<div class="act">
+					<Button href="{tryHref}?job={j.key}" size="lg" iconEnd="arrow-right">{j.cta}</Button>
+				</div>
 			</div>
-		{/each}
-	</div>
+		</section>
+	{/each}
 </div>
 
 {#if job}
 	<section class="learn" aria-labelledby={headId}>
-		<SectionHeader
-			id={headId}
-			title={fillTokens(block.title, { job: job.name })}
-			lede={block.lede}
-			link={block.link ?? undefined}
-		/>
+		{#key job.key}
+			<SectionHeader
+				display
+				id={headId}
+				title={fillTokens(block.title, { job: job.name })}
+				lede={block.lede}
+				link={block.link ?? undefined}
+			/>
+		{/key}
 		<div class="grid-auto">
 			{#each learn as g (g.href)}
 				<GuideCard guide={g} showJobs={false} />
@@ -152,124 +128,131 @@
 {/if}
 
 <style>
-	.tabs {
+	.jump {
+		position: sticky;
+		top: var(--sticky-top);
+		z-index: 5;
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--s-2);
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-1);
 		padding: var(--s-1);
-		margin-bottom: var(--s-6);
-		border-radius: var(--r-lg);
-		background: var(--sf2);
+		margin-bottom: calc(clamp(var(--s-12), 8vw, 7rem) * -0.55);
+		border-radius: var(--r-pill);
+		background: color-mix(in srgb, var(--sf) 95%, transparent);
+		-webkit-backdrop-filter: blur(14px);
+		backdrop-filter: blur(14px);
+		box-shadow:
+			var(--e-2),
+			inset 0 0 0 1px var(--ln);
 	}
-	.tab {
+	.jump-link {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		gap: var(--s-2);
-		min-height: var(--btn-h);
-		padding: 0 var(--s-3);
-		border: 0;
-		border-radius: var(--r-md);
-		background: transparent;
+		min-height: var(--tap);
+		padding: 0 var(--s-2);
+		border-radius: var(--r-pill);
 		color: var(--ink2);
-		font: inherit;
-		font-size: var(--t-base);
 		font-weight: 700;
-		cursor: pointer;
+		text-decoration: none;
 		transition:
 			background-color var(--dur-2) var(--press),
 			color var(--dur-1) var(--press),
-			box-shadow var(--dur-2) var(--press),
 			transform var(--dur-1) var(--press);
 	}
+	.jump-link:active {
+		transform: scale(0.97);
+	}
+	.jump-link.on {
+		background: var(--acc);
+		color: var(--sf);
+	}
 	@media (hover: hover) {
-		.tab:not(.on):hover {
-			background: color-mix(in srgb, var(--sf) 60%, transparent);
+		.jump-link:not(.on):hover {
+			background: var(--sf2);
 			color: var(--ink);
 		}
 	}
-	.tab:active {
-		transform: scale(0.97);
-	}
-	.tab.on {
-		background: var(--sf);
-		color: var(--ink);
-		box-shadow: var(--e-1);
-	}
 	.dot {
+		display: none;
 		width: 12px;
 		height: 12px;
 		border-radius: var(--r-pill);
 		background: var(--dot);
+		box-shadow: 0 0 0 2px var(--sf);
 		flex: none;
 	}
+	@media (max-width: 479px) {
+		.jump-link {
+			padding: 0 2px;
+			font-size: var(--t-sm);
+		}
+	}
+	@media (min-width: 480px) {
+		.dot {
+			display: block;
+		}
+	}
 
-	.layout {
+	.jobs {
+		display: grid;
+		gap: clamp(var(--s-12), 9vw, 8rem);
+	}
+	.job {
+		display: grid;
+		gap: var(--s-6);
+		scroll-margin-top: calc(var(--sticky-top) + 72px);
+	}
+	.media {
+		aspect-ratio: 4 / 3;
+		overflow: hidden;
+		border-radius: var(--r-xl);
+		background: var(--cbg);
+	}
+	.media :global(.photo),
+	.media :global(.ph) {
+		border-radius: 0;
+	}
+	.body {
 		display: grid;
 		gap: var(--s-4);
-		margin-bottom: var(--s-12);
+		align-content: center;
+		justify-items: start;
+		min-width: 0;
 	}
-	/* Photos and panels stack in one grid cell and cross-fade. */
-	.stage,
-	.panels {
-		display: grid;
+	.bar {
+		width: 72px;
+		height: 8px;
+		border-radius: var(--r-pill);
+		background: var(--c);
 	}
-	.swap {
-		grid-area: 1 / 1;
-		opacity: 0;
-		visibility: hidden;
-		transform: translateY(6px);
-		transition:
-			opacity var(--dur-3) var(--ease-out),
-			transform var(--dur-3) var(--ease-out),
-			visibility 0s linear var(--dur-3);
+	.num {
+		font-family: var(--serif);
+		font-size: var(--t-xl);
+		font-weight: 600;
+		line-height: 1;
+		color: var(--ct);
 	}
-	.swap.on {
-		opacity: 1;
-		visibility: visible;
-		transform: none;
-		transition:
-			opacity var(--dur-3) var(--ease-out),
-			transform var(--dur-3) var(--ease-out);
-	}
-	.stage {
-		aspect-ratio: 3 / 2;
-		border-radius: var(--r-xl);
-		overflow: hidden;
-	}
-	.stage :global(.photo),
-	.stage :global(.ph) {
-		border-radius: var(--r-xl);
-	}
-	.p-head {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		flex-wrap: wrap;
-		padding-top: var(--s-1);
-	}
-	.p-ic {
-		display: inline-grid;
-		place-items: center;
-		width: 52px;
-		height: 52px;
-		border-radius: var(--r-md);
-	}
-	.p-name {
+	.name {
 		font-family: var(--serif);
 		font-weight: 600;
-		font-size: var(--t-2xl);
-		line-height: 1.1;
-		margin-right: auto;
+		font-size: clamp(2.75rem, 8vw, 5.5rem);
+		line-height: 1.04;
+		letter-spacing: -0.02em;
+		overflow-wrap: break-word;
 	}
 	.text {
-		font-size: var(--t-md);
+		max-width: 36rem;
+		font-size: clamp(1.1875rem, 1.5vw, 1.375rem);
 		line-height: 1.5;
 		color: var(--ink);
 	}
 	dl {
 		display: grid;
 		gap: var(--s-4);
+		width: 100%;
+		max-width: 36rem;
 		margin: 0;
 		padding: var(--s-4) 0;
 		border-top: 1px solid var(--ln);
@@ -283,7 +266,7 @@
 		color: var(--ink);
 	}
 	dt :global(svg) {
-		color: var(--ink3);
+		color: var(--ct);
 	}
 	dd {
 		margin: var(--s-1) 0 0 28px;
@@ -292,32 +275,20 @@
 	}
 	.learn {
 		display: grid;
-		gap: var(--s-5);
-		margin-bottom: var(--s-12);
+		gap: var(--s-6);
 	}
 
-	@media (min-width: 640px) {
-		.tabs {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
+	@media (min-width: 1024px) {
+		.job {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: var(--s-12);
+			align-items: center;
 		}
-	}
-	@media (min-width: 1280px) {
-		.layout {
-			grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
-			gap: var(--s-6);
-			align-items: start;
+		.media {
+			aspect-ratio: 4 / 5;
 		}
-		.stage {
-			aspect-ratio: 4 / 3;
-			position: sticky;
-			top: var(--s-6);
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.swap,
-		.swap.on {
-			transition: none;
-			transform: none;
+		.flip .media {
+			order: 2;
 		}
 	}
 </style>

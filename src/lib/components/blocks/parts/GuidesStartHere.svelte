@@ -5,19 +5,31 @@
 	import { Card, SectionHeader } from '#lib/components/ui/index.js';
 	import { jobs } from '#lib/content/hub.js';
 	import { jobIcon } from '#lib/content/jobs.js';
-	import { guideLength, startHere } from '#lib/content/learn.js';
+	import { guideLength, guideThumb, startHere } from '#lib/content/learn.js';
 
 	let { block }: { block: GuidesBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
 </script>
 
 <section class="block" aria-labelledby={headId}>
-	<SectionHeader id={headId} title={block.title} lede={block.lede} link={block.link ?? undefined} />
+	<SectionHeader
+		display
+		id={headId}
+		title={block.title}
+		lede={block.lede}
+		link={block.link ?? undefined}
+	/>
 	<div class="start">
 		{#each jobs as job (job.key)}
 			{@const g = startHere(job.key)}
 			{#if g}
 				<Card href={g.href} job={job.key}>
+					{@const thumb = guideThumb(g.href)}
+					{#if thumb}
+						<span class="thumb" aria-hidden="true">
+							<img src={thumb} alt="" loading="lazy" decoding="async" width="480" height="360" />
+						</span>
+					{/if}
 					<div class="start-top">
 						<span
 							class="job-ic"
@@ -47,11 +59,24 @@
 	.block {
 		display: grid;
 		gap: var(--s-5);
-		margin-bottom: var(--s-12);
 	}
 	.start {
 		display: grid;
 		gap: var(--s-4);
+	}
+	.thumb {
+		display: block;
+		aspect-ratio: 16 / 9;
+		overflow: hidden;
+		border-radius: var(--r-md);
+		background: var(--sf2);
+	}
+	.thumb img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform var(--dur-3) var(--ease-out);
 	}
 	.start-top {
 		display: flex;
@@ -74,7 +99,7 @@
 	.start-title {
 		font-family: var(--serif);
 		font-weight: 600;
-		font-size: var(--t-lg);
+		font-size: var(--t-xl);
 		line-height: 1.2;
 		color: var(--ink);
 	}
@@ -109,6 +134,9 @@
 	@media (hover: hover) {
 		.start :global(a:hover .play) {
 			transform: scale(1.08);
+		}
+		.start :global(a:hover .thumb img) {
+			transform: scale(1.05);
 		}
 	}
 

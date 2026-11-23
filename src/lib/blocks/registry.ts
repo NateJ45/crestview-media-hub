@@ -249,7 +249,8 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			link('button', 'Button'),
 			sel('emphasis', 'Button style', ['primary', 'secondary']),
 			t('ask', 'Line beside the button'),
-			sel('spacing', 'Room above', ['normal', 'extra'])
+			sel('spacing', 'Room above', ['normal', 'extra']),
+			later(t('marquee', 'Words drifting across the band (leave empty for none)'))
 		]
 	},
 	tryForm: {

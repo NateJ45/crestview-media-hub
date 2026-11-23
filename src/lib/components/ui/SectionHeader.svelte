@@ -10,7 +10,8 @@
 		lede,
 		link,
 		action,
-		id
+		id,
+		display = false
 	}: {
 		title: string;
 		level?: 2 | 3;
@@ -19,10 +20,12 @@
 		link?: { href: string; label: string };
 		action?: Snippet;
 		id?: string;
+		/** Public pages: a big serif section heading. */
+		display?: boolean;
 	} = $props();
 </script>
 
-<div class="sh">
+<div class="sh" class:display>
 	<div class="text">
 		<svelte:element this={`h${level}`} class="title" class:small={level === 3} {id}>
 			{title}
@@ -59,6 +62,24 @@
 		font-weight: 700;
 		line-height: 1.25;
 		color: var(--ink);
+	}
+	.display .title {
+		display: block;
+		font-family: var(--serif);
+		font-size: clamp(2.25rem, 5.5vw, 4.25rem);
+		font-weight: 600;
+		line-height: 1.08;
+		letter-spacing: -0.02em;
+		overflow-wrap: break-word;
+		text-wrap: balance;
+	}
+	.display .lede {
+		font-size: clamp(1.1875rem, 1.5vw, 1.375rem);
+		line-height: 1.5;
+		max-width: 40rem;
+	}
+	.display .link {
+		font-size: var(--t-base);
 	}
 	.title.small {
 		font-size: var(--t-md);

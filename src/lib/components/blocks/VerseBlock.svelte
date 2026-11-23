@@ -7,7 +7,7 @@
 	const headId = $derived(`${block.id}-h`);
 </script>
 
-<section class="verse-card {block.span ?? ''}" aria-labelledby={headId}>
+<section class="verse-card {block.span ?? ''}" class:big={!block.span} aria-labelledby={headId}>
 	<h2 id={headId}>{block.title}</h2>
 	<blockquote class="verse">
 		<p>{block.text}</p>
@@ -26,6 +26,21 @@
 		border-radius: var(--r-lg);
 		background: var(--chrome);
 		color: var(--side-ink-strong);
+	}
+	/* Inner pages (no span): a large pull verse on navy with room around it. */
+	.verse-card.big {
+		padding: var(--s-10) var(--s-6);
+		border-radius: var(--r-xl);
+	}
+	.big .verse p {
+		font-size: clamp(2rem, 5vw, 3.75rem);
+		line-height: 1.12;
+		letter-spacing: -0.015em;
+	}
+	@media (min-width: 1024px) {
+		.verse-card.big {
+			padding: var(--s-16) var(--s-12);
+		}
 	}
 	.verse-card h2 {
 		font-size: var(--t-sm);
