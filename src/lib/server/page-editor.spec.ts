@@ -71,7 +71,7 @@ beforeEach(async () => {
 			.run();
 	// And the moments showcase names 20 photos and 10 clips.
 	const moments = [
-		...Array.from({ length: 20 }, (_, i) => [
+		...Array.from({ length: 24 }, (_, i) => [
 			`moment-${String(i + 1).padStart(2, '0')}`,
 			'image/jpeg'
 		]),

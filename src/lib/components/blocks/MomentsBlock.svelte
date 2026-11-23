@@ -567,10 +567,10 @@
 		top: var(--s-5);
 		left: var(--s-5);
 		margin: 0;
-		font-size: var(--t-sm);
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		font-family: var(--serif);
+		font-size: var(--t-lg);
+		font-weight: 500;
+		line-height: 1.2;
 		color: #ffffff;
 	}
 
@@ -678,9 +678,10 @@
 		pointer-events: none;
 		background: linear-gradient(
 			to top,
-			rgb(3 14 38 / 0.7),
-			rgb(3 14 38 / 0.38) 45%,
-			rgb(3 14 38 / 0.42)
+			rgb(3 14 38 / 0.82),
+			rgb(3 14 38 / 0.6) 30%,
+			rgb(3 14 38 / 0.25) 60%,
+			rgb(3 14 38 / 0.3)
 		);
 	}
 	.ui {
@@ -690,14 +691,19 @@
 		display: grid;
 		grid-template-rows: 1fr auto;
 		padding: var(--s-5);
+		/* Clear of the floating Dock. */
+		padding-bottom: calc(var(--dock-h, 64px) + 28px);
 		pointer-events: none;
 	}
 	.ui > * {
 		pointer-events: auto;
 	}
 	.mid-title {
-		align-self: center;
-		justify-self: center;
+		position: absolute;
+		left: var(--s-5);
+		right: var(--s-5);
+		/* About 22% up from the bottom, never lower than the controls. */
+		bottom: max(22%, calc(var(--dock-h, 64px) + 28px + 44px + 40px));
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -708,18 +714,23 @@
 		margin: 0;
 		overflow: hidden;
 		width: max-content;
-		max-width: min(16em, 80vw);
-		padding-bottom: 0.14em;
-		font-family: var(--serif);
-		font-size: clamp(2.25rem, 5.6vw, 5.25rem);
-		font-weight: 500;
-		line-height: 1.05;
+		max-width: min(36ch, 80vw);
+		padding-bottom: 0.1em;
+		font-family: var(--sans);
+		font-size: clamp(1.25rem, 1rem + 1vw, 2rem);
+		font-weight: 600;
+		line-height: 1.25;
 		text-align: center;
 		text-wrap: balance;
 		color: #ffffff;
 	}
 	.cap-in {
-		display: block;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	.cap-in[data-swap] {
 		animation: cap-in 520ms var(--ease-out) both;
@@ -847,7 +858,7 @@
 
 	/* Phones: portrait tiles that snap-scroll sideways. */
 	.phone {
-		padding: calc(var(--s-5) * 2 + 1rem) 0 var(--s-6);
+		padding: calc(var(--s-5) * 2 + 1rem) 0 var(--dock-clear, 120px);
 	}
 	.mo-rail {
 		display: flex;

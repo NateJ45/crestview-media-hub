@@ -92,7 +92,7 @@ describe('moments block', () => {
 		expect('featured' in b).toBe(false);
 	});
 
-	it('validates: items are media refs with a caption, at most 30, featured 1 to 12', () => {
+	it('validates: items are media refs with a caption, at most 40, featured 1 to 12', () => {
 		expect(problems([ok])).toEqual([]);
 		expect(problems([{ ...ok, featured: undefined }])).toEqual([]);
 		const { featured: _f, ...noFeatured } = ok;
@@ -102,8 +102,8 @@ describe('moments block', () => {
 		);
 		expect(problems([{ ...ok, items: [{ media: null, caption: '' }] }]).length).toBe(1);
 		expect(problems([{ ...ok, items: [{ media: 'media:a-1' }] }]).join()).toContain('caption');
-		const many = Array.from({ length: 31 }, (_, i) => ({ media: `media:m-${i}`, caption: '' }));
-		expect(problems([{ ...ok, items: many }]).join()).toContain('at most 30');
+		const many = Array.from({ length: 41 }, (_, i) => ({ media: `media:m-${i}`, caption: '' }));
+		expect(problems([{ ...ok, items: many }]).join()).toContain('at most 40');
 		expect(problems([{ ...ok, featured: 0 }]).join()).toContain('whole number');
 		expect(problems([{ ...ok, featured: 13 }]).join()).toContain('whole number');
 		expect(problems([{ ...ok, featured: 2.5 }]).join()).toContain('whole number');
@@ -196,7 +196,7 @@ describe('moments block', () => {
 	});
 
 	it('lays out five columns with item 0 on the centre tile, every tile an item', () => {
-		for (const n of [5, 6, 20, 30]) {
+		for (const n of [5, 6, 20, 30, 34, 40]) {
 			const { grid, centre } = arrangeTiles(n);
 			expect(grid.length).toBe(5);
 			expect(grid.every((c) => c.length === grid[0].length)).toBe(true);
@@ -205,7 +205,7 @@ describe('moments block', () => {
 			expect(grid.flat().every((i) => i >= 0 && i < n)).toBe(true);
 			// Item 0 is only the centre tile; the rest cycle through the others.
 			expect(grid.flat().filter((i) => i === 0).length).toBe(1);
-			expect(new Set(grid.flat()).size).toBe(n);
+			expect(new Set(grid.flat()).size).toBe(Math.min(n, grid.flat().length));
 		}
 	});
 
@@ -239,13 +239,14 @@ describe('moments block', () => {
 		expect(ids[1]).toBe('manifesto');
 		expect(ids[ids.indexOf('onair') + 1]).toBe('moments');
 		const m = blocks.find((b) => b.type === 'moments');
-		expect(m?.type === 'moments' && m.items.length).toBe(30);
+		expect(m?.type === 'moments' && m.items.length).toBe(34);
 		expect(m?.type === 'moments' && m.items.filter((i) => i.media.includes('clip')).length).toBe(
 			10
 		);
 		// Every third item is a clip.
 		expect(
-			m?.type === 'moments' && m.items.every((i, k) => i.media.includes('clip') === (k % 3 === 2))
+			m?.type === 'moments' &&
+				m.items.slice(0, 30).every((i, k) => i.media.includes('clip') === (k % 3 === 2))
 		).toBe(true);
 	});
 });

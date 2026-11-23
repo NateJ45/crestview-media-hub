@@ -333,7 +333,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 					media('media', 'Photo or video', 'media:<id> of a ready library photo or video.'),
 					t('caption', 'Caption', "Leave empty to use the picture's own description.")
 				],
-				30
+				40
 			),
 			num(
 				'featured',

@@ -7,8 +7,8 @@ import { photos } from '../photos';
 import { facts, jobItems } from './shared';
 
 /**
- * The moments showcase's items: 20 photos with a video clip as every third item (10 clips),
- * 30 in all (the block's cap), as uploaded to the live library. Captions stay empty on purpose:
+ * The moments showcase's items: all 24 photos and 10 clips as uploaded to the live library,
+ * a clip as every third item for the first 30, then the last four photos. Captions stay empty on purpose:
  * the renderer falls back to the library's own alt text.
  */
 function momentItems() {
@@ -20,6 +20,7 @@ function momentItems() {
 		items.push({ media: `media:moment-${pad(photo++)}`, caption: '' });
 		items.push({ media: `media:moment-clip-${pad(clip)}`, caption: '' });
 	}
+	while (photo <= 24) items.push({ media: `media:moment-${pad(photo++)}`, caption: '' });
 	return items;
 }
 
