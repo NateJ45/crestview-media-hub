@@ -304,6 +304,19 @@ Every photo the public pages may use. Editors, coordinators and admins (`media.u
 - **Editing** (`/admin/media/<id>`): description, caption, credit, focal point (tap the picture or use the arrow keys; previews show wide, square and tall crops), trim the edges, release. Every change is a revision with "Put this back"; archive, never delete. "Used on" combines `photoUsage` in `src/lib/content/photos.ts` with documents that mention `media:<id>`.
 - **Import of the approved photos**: `node scripts/media-import.mjs` (local) or `--remote` (live). Ids are the photo stems, alt text from `photos.ts`, release approved by Jess on 2026-11-21. Re-running keeps any edits. Public pages show these six from the library (`/media/<id>/...`, 2026-11-22); the static copies in `static/photos` are only the fallback when the library cannot be read or has no row for them.
 
+## Rota health (`/admin/health`, 2026-11-22)
+
+How many Sundays each person carries, live from the mirror (the whole Schedule tab, both years, plus Away, Training and Roster "max per month"). Pure definitions in `src/lib/rota-health.ts`, loaded by `src/lib/server/rota-health.ts`:
+
+- A **service day** is a date with a non-special row; specials are left out. A person **serves** a day when their name is in any of the six job slots (two jobs count once; standby and learning do not).
+- **Share** = days served / service days in the year. Pace bands: up to 1 in 3, up to 1 in 2, over 1 in 2. The year picker defaults to this year, and to next year from December once its rows exist.
+- **Longest run**: service days in a row, across the year boundary. **Busiest month** is checked against the person's own max per month.
+- **Bench**: per job (Sound, ProPresenter, Stream, Camera), the usual slots a Sunday, Trained and Training counts for On-rota people (Training tab names joined by full name), and needed for 1 in 3 (per Sunday x 3). **Chance a Sunday is short** is binomial at the real away rate (Away names per service day over the on-rota team, last 52 weeks).
+- **Recruiting goal**: one `documents` row (kind `rota-goal`, slug `recruiting`): target, Sound target, start day, deadline. Joined = enquiries moved to `joined` on or after the start day.
+- **Decisions**: `documents` kind `decision` (title, owner, date, status open/agreed/done/dropped, note); archived, never deleted. Entered in the app, never in the repo.
+- **Trend**: `daily_stats` rows carry an optional `load.aheadShare` (average share of the next 52 weeks), no names, no version bump.
+- Who sees it: `health.read` (coordinators, admins). Church staff get team numbers, the goal and decision status on `/admin/staff`, never names.
+
 ## Design rules
 
 Readers are mostly 60 to 80: 18px body text, buttons at least 52px tall, plain words, no eyebrow labels, nothing that only works by swiping, full motion (page transitions, hover and press feedback, sheets) that stops completely when the phone asks for reduced motion. Each job has a colour (Sound teal, ProPresenter blue, Stream plum, Camera violet; red and green are kept for the Live and Next status lamps) and each service has one (Contemporary sky, Traditional navy), always next to the name. Newsreader for page titles and story headlines only; Figtree for everything else. The full system (tokens, frame, motion, components, page templates) is in `docs/DESIGN.md`.

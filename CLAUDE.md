@@ -188,6 +188,10 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - The planner's Wednesday attachments reach `POST /api/worship-docs` (signed, contract 1.5) from the Apps Script's Gmail import; `worship_docs` (migration 0020) plus R2 `worship/<id>`; README "Worship documents". Store only the file and its Sunday, service and kind: never the email body, a phone number or the recipients. Never commit a real order of worship; tests build placeholder Word files (`docx.testutil.ts`).
 - This Sunday's order (`/my/this-sunday/order`) uses only headings found in the document (`parseOrder` for the 9:30 Word file, `parsePdfOrder` via `pdf-text.ts` for the Contemporary PDF); cues come from the usual order by `cuesFor`. Never invent an item: a PDF that does not read cleanly gives null and the page says so over the usual order. Tests build placeholder PDFs (`pdf.testutil.ts`). Archive, never delete (`/admin/worship`, `worship.manage`).
 
+## Rota health (built 2026-11-22)
+
+- `/admin/health` (`health.read`, not church staff): load per person, runs, bench, odds, goal, decisions; definitions only in `src/lib/rota-health.ts` (README "Rota health"). Staff see team numbers on `/admin/staff`, never names. Goal and decisions are `documents` rows, never repo content.
+
 ## Not built yet
 
 Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; README has the routes). Still to do:

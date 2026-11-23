@@ -32,6 +32,8 @@ export const CAPABILITIES = {
 	/** The "Try a Sunday" enquiries (real contact details). */
 	'enquiries.read': ['coordinator', 'admin'],
 	'report.read': ['coordinator', 'admin', 'viewer'],
+	/** Rota health (/admin/health): each person's load, the goal and decisions. Not church staff. */
+	'health.read': ['coordinator', 'admin'],
 	/** The church-staff overview (/admin/staff): this Sunday, gaps, training, counts. Read only. */
 	'staff.overview': ['coordinator', 'admin', 'viewer'],
 	'guides.read': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
