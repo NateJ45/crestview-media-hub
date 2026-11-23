@@ -32,7 +32,8 @@
 	}: {
 		as?: 'section' | 'article' | 'div' | 'li';
 		href?: string;
-		pad?: 'md' | 'lg' | 'flush';
+		/** `line`: a headed card with nothing to show yet, its header plus one sentence. */
+		pad?: 'md' | 'lg' | 'flush' | 'line';
 		tone?: 'default' | 'tint' | 'sky' | 'warn';
 		job?: Job;
 		/** Accessible name for a section card without its own heading. */
@@ -70,6 +71,7 @@
 	<svelte:element
 		this={as}
 		class="card headed tone-{tone} {extra}"
+		class:line={pad === 'line'}
 		class:job={!!job}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 		aria-labelledby={hid}
@@ -227,6 +229,15 @@
 	.body.pad-md,
 	.body.pad-lg {
 		padding: var(--s-5);
+	}
+	.body.pad-line {
+		flex: 0 0 auto;
+		padding: var(--s-3) var(--card-pad);
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
+	.headed.line {
+		align-self: start;
 	}
 	@media (min-width: 1024px) {
 		.body.pad-lg {
