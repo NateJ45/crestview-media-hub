@@ -11,6 +11,8 @@
 		| 'play'
 		| 'pause'
 		| 'arrow-right'
+		| 'arrow-left'
+		| 'resume'
 		| 'arrow-up'
 		| 'arrow-down'
 		| 'clock'
@@ -84,6 +86,10 @@
 		<path d="M9 6v12M15 6v12" />
 	{:else if name === 'arrow-right'}
 		<path d="M5 12h14M13 6l6 6-6 6" />
+	{:else if name === 'arrow-left'}
+		<path d="M19 12H5M11 6l-6 6 6 6" />
+	{:else if name === 'resume'}
+		<path d="M7 4.5v15l12-7.5z" />
 	{:else if name === 'arrow-up'}
 		<path d="M12 19V5M6 11l6-6 6 6" />
 	{:else if name === 'arrow-down'}

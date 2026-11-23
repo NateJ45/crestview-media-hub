@@ -60,6 +60,15 @@ beforeEach(async () => {
 	env.DB = memoryD1();
 	await upsertSnapshot(env.DB, structuredClone(fixture) as Snapshot);
 	await seedPages(env.DB, () => true);
+	// The home default names the two hero videos; the live library holds them.
+	const now = new Date().toISOString();
+	for (const id of ['hub-hero-16x9', 'hub-hero-9x16'])
+		await env.DB.prepare(
+			`INSERT INTO media (id, name, alt, mime, width, height, sizes, bytes, release_on_file, release_by, release_at, created_at, created_by, updated_at, updated_by)
+			 VALUES (?, ?, 'A clip', 'video/mp4', 1920, 1080, '[]', 1000, 1, 'Jess', ?, ?, 'Import', ?, 'Import')`
+		)
+			.bind(id, `${id}.mp4`, now, now, now)
+			.run();
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 

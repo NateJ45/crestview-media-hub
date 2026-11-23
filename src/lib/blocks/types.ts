@@ -57,10 +57,19 @@ export type NewsItem = {
 
 export type ListItem = { title: string; meta: string; href: string };
 
+/** A video from the media library: `media:<id>`. null = none (the stills play instead). */
+export type VideoRef = string | null;
+
+/** One picture of the reel hero's fallback reel. */
+export type StillItem = { photo: PhotoRef };
+
+/** One solid panel of the job card fan: a big figure and a short phrase. */
+export type PanelItem = { big: string; text: string };
+
 export type HeroBlock = Base & {
 	type: 'hero';
-	/** photo: the full-bleed home hero; page: the plain page header. */
-	variant: 'photo' | 'page';
+	/** photo: the full-bleed home hero; page: the plain page header; reel: the cinematic video hero. */
+	variant: 'photo' | 'page' | 'reel';
 	title: string;
 	lede: string;
 	photo: PhotoRef;
@@ -70,12 +79,22 @@ export type HeroBlock = Base & {
 	badges: string[];
 	/** photo variant: the This Sunday card beside the words (live). */
 	sunday: 'show' | 'hide';
+	/** reel variant: the giant words the footage plays through. */
+	knockout?: string;
+	/** reel variant: landscape 16:9 footage; empty = the stills play instead. */
+	video?: VideoRef;
+	/** reel variant: 9:16 footage for phones. */
+	videoTall?: VideoRef;
+	/** reel variant: up to 8 pictures, the fallback reel and the video's poster. */
+	stills?: StillItem[];
+	/** reel variant: the film strip of the four jobs under the hero. */
+	jobs?: 'show' | 'hide';
 };
 
 export type JobCardsBlock = Base & {
 	type: 'jobCards';
-	/** cards: the home grid of four; tabs: the jobs page tabs, panels and guides. */
-	variant: 'cards' | 'tabs';
+	/** cards: the home grid of four; fan: overlapping tilted cards; tabs: the jobs page tabs, panels and guides. */
+	variant: 'cards' | 'fan' | 'tabs';
 	/** tabs: may use {job}, the open tab's job name. */
 	title: string;
 	lede: string;
@@ -83,6 +102,8 @@ export type JobCardsBlock = Base & {
 	/** tabs: said after the time it asks. */
 	timeNote: string;
 	jobs: JobItem[];
+	/** fan: the solid panels between the photo cards. */
+	panels?: PanelItem[];
 	span?: Span;
 };
 

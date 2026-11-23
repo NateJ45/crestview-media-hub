@@ -7,6 +7,7 @@
 	import { Badge, PageHeader } from '#lib/components/ui/index.js';
 	import { thisSunday as fallbackSunday } from '#lib/content/hub.js';
 	import HeroPhoto from './parts/HeroPhoto.svelte';
+	import HeroReel from './parts/HeroReel.svelte';
 
 	let { block }: { block: HeroBlock } = $props();
 	const thisSunday = $derived(page.data.sunday ?? fallbackSunday);
@@ -16,7 +17,9 @@
 	const lede = $derived(fillTokens(block.lede, { streamTimes }));
 </script>
 
-{#if block.variant === 'photo'}
+{#if block.variant === 'reel'}
+	<HeroReel block={{ ...block, lede }} />
+{:else if block.variant === 'photo'}
 	<HeroPhoto block={{ ...block, lede }} />
 {:else if block.badges.length}
 	<PageHeader title={block.title} {lede}>

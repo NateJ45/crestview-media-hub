@@ -302,3 +302,44 @@ describe('/admin/pages', () => {
 		expect(after.pages.every((p: { status: string }) => p.status === 'published')).toBe(true);
 	});
 });
+
+describe('library videos on a page', () => {
+	const withVideo = (ref: string) => {
+		const meta = defaultPage('home');
+		const hero = meta.blocks.find((b) => b.type === 'hero')!;
+		(hero as { video: string | null }).video = ref;
+		return meta;
+	};
+
+	it('leaves out an unknown id and a picture that is not a video, never a broken player', async () => {
+		await addPicture('some-photo', true);
+		await store('home', withVideo('media:missing'));
+		expect((await loadPage(db, 'home')).libraryVideos).toEqual({});
+		await db.prepare('DELETE FROM documents').run();
+		await store('home', withVideo('media:some-photo'));
+		expect((await loadPage(db, 'home')).libraryVideos).toEqual({});
+	});
+
+	const addVideo = async (id: string, ready: boolean) => {
+		await addPicture(id, ready);
+		await db.prepare('UPDATE media SET mime = ? WHERE id = ?').bind('video/mp4', id).run();
+	};
+
+	it('leaves out a video that is not public ready', async () => {
+		await addVideo('held-clip', false);
+		await store('home', withVideo('media:held-clip'));
+		expect((await loadPage(db, 'home')).libraryVideos).toEqual({});
+	});
+
+	it('resolves a ready video with the library resolver', async () => {
+		await addVideo('open-clip', true);
+		await store('home', withVideo('media:open-clip'));
+		const v = (await loadPage(db, 'home')).libraryVideos['open-clip'];
+		expect(v?.id).toBe('open-clip');
+		expect(v?.src).toContain('open-clip');
+	});
+
+	it('the code default has no videos', async () => {
+		expect((await loadPage(undefined, 'home')).libraryVideos).toEqual({});
+	});
+});

@@ -133,7 +133,7 @@
 					/>
 				</div>
 			</div>
-		{:else if f.kind === 'text'}
+		{:else if f.kind === 'text' || f.kind === 'video'}
 			{@const hint = f.help}
 			{@const addr = f.address && typeof obj[f.name] === 'string' && badHref(obj[f.name] as string)}
 			{@const shown = e ?? (addr ? `That address will not work. ${ADDRESS_HELP}` : null)}
@@ -143,8 +143,10 @@
 				<input
 					class="input"
 					{id}
-					value={obj[f.name] as string}
-					oninput={(ev) => (obj[f.name] = ev.currentTarget.value)}
+					value={(obj[f.name] as string | null | undefined) ?? ''}
+					oninput={(ev) =>
+						(obj[f.name] =
+							f.kind === 'video' ? ev.currentTarget.value.trim() || null : ev.currentTarget.value)}
 					aria-invalid={shown ? 'true' : undefined}
 					aria-describedby={describe(id, !!hint, !!shown)}
 					inputmode={f.address ? 'url' : undefined}
@@ -299,7 +301,12 @@
 						</li>
 					{/each}
 				</ol>
-				<button type="button" class="tool" onclick={() => add(f.name, emptyItem(f.of ?? []))}>
+				<button
+					type="button"
+					class="tool"
+					disabled={f.max !== undefined && items.length >= f.max}
+					onclick={() => add(f.name, emptyItem(f.of ?? []))}
+				>
 					<Icon name="plus" size={18} /><span>Add another</span>
 				</button>
 			</fieldset>

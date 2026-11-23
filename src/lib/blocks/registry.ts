@@ -4,7 +4,16 @@
 import { CREWS, JOB_KEYS, NEWS_TONES, SPANS, type BlockType } from './types';
 
 export type FieldKind =
-	'text' | 'longtext' | 'inline' | 'lines' | 'link' | 'links' | 'photo' | 'select' | 'items';
+	| 'text'
+	| 'longtext'
+	| 'inline'
+	| 'lines'
+	| 'link'
+	| 'links'
+	| 'photo'
+	| 'video'
+	| 'select'
+	| 'items';
 
 export type Field = {
 	name: string;
@@ -16,6 +25,10 @@ export type Field = {
 	optional?: boolean;
 	/** items: the fields of each item. */
 	of?: Field[];
+	/** items: the most items allowed. */
+	max?: number;
+	/** The field may be missing altogether (added after pages were stored). */
+	leaveOut?: true;
 	/** text: the words are a link address (checked like a link). */
 	address?: true;
 	help?: string;
@@ -55,12 +68,22 @@ const link = (name: string, label: string, optional = false): Field => ({
 	optional
 });
 const photo = (name: string, label: string): Field => ({ name, label, kind: 'photo' });
-const items = (name: string, label: string, of: Field[]): Field => ({
+const video = (name: string, label: string, help?: string): Field => ({
+	name,
+	label,
+	kind: 'video',
+	leaveOut: true,
+	help
+});
+const items = (name: string, label: string, of: Field[], max?: number): Field => ({
 	name,
 	label,
 	kind: 'items',
-	of
+	of,
+	max
 });
+/** A field added after pages were stored: stored copies without it still pass. */
+const later = (f: Field): Field => ({ ...f, leaveOut: true });
 const span = sel('span', 'How wide on the home page', SPANS, true);
 const fact = [t('title', 'Label'), long('text', 'Sentence')];
 
@@ -69,7 +92,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		label: 'Page top',
 		help: 'The title and opening words. "Photo" is the big home picture; "Page" is a plain header.',
 		fields: [
-			sel('variant', 'Style', ['photo', 'page']),
+			sel('variant', 'Style', ['photo', 'page', 'reel']),
 			t('title', 'Title'),
 			long(
 				'lede',
@@ -79,14 +102,40 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			photo('photo', 'Picture (photo style)'),
 			{ name: 'buttons', label: 'Button, then a plain link', kind: 'links' },
 			{ name: 'badges', label: 'Small labels (the first is green)', kind: 'lines' },
-			sel('sunday', 'This Sunday card beside it', ['show', 'hide'])
+			sel('sunday', 'This Sunday card beside it', ['show', 'hide']),
+			later(
+				t(
+					'knockout',
+					'Giant words (video style)',
+					'The footage plays through these letters. Keep it short.'
+				)
+			),
+			video(
+				'video',
+				'Video, wide (video style)',
+				'media:<id> of a 16:9 clip. Leave empty to play the pictures instead.'
+			),
+			video(
+				'videoTall',
+				'Video, tall (video style, phones)',
+				'media:<id> of a 9:16 clip. Optional.'
+			),
+			later(
+				items(
+					'stills',
+					'Pictures for the reel (video style, up to 8)',
+					[photo('photo', 'Picture')],
+					8
+				)
+			),
+			later(sel('jobs', 'Strip of the four jobs under it (video style)', ['show', 'hide']))
 		]
 	},
 	jobCards: {
 		label: 'The four jobs',
 		help: 'Cards that open the jobs page, or the jobs page tabs with a few guides below.',
 		fields: [
-			sel('variant', 'Style', ['cards', 'tabs']),
+			sel('variant', 'Style', ['cards', 'fan', 'tabs']),
 			t(
 				'title',
 				'Heading',
@@ -105,6 +154,14 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				t('cta', 'Button'),
 				photo('photo', 'Picture')
 			]),
+			later(
+				items(
+					'panels',
+					'Solid panels between the cards (fan style)',
+					[t('big', 'Big figure'), t('text', 'Short phrase')],
+					6
+				)
+			),
 			span
 		]
 	},

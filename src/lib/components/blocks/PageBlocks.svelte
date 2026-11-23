@@ -1,8 +1,9 @@
 <script lang="ts">
 	// Draws a public page from its blocks, in order, skipping hidden ones. A full-bleed block
-	// (the photo hero) sits outside the page frame; everything else goes in `.page-wrap`, and
+	// (the photo and reel heroes) sit outside the page frame; everything else goes in `.page-wrap`, and
 	// a run of blocks with a `span` shares one `.dash` grid (the home dashboard).
 	import type { Block, LiveData } from '#lib/blocks/types.js';
+	import { scrollReveal } from '#lib/components/public/scroll-reveal.js';
 	import CtaBlock from './CtaBlock.svelte';
 	import DeskTourBlock from './DeskTourBlock.svelte';
 	import GuidesBlock from './GuidesBlock.svelte';
@@ -25,7 +26,7 @@
 	type Run = { kind: 'one'; block: Block } | { kind: 'dash'; blocks: Block[] };
 	type Segment = { kind: 'bleed'; block: Block } | { kind: 'wrap'; runs: Run[] };
 
-	const bleeds = (b: Block) => b.type === 'hero' && b.variant === 'photo';
+	const bleeds = (b: Block) => b.type === 'hero' && (b.variant === 'photo' || b.variant === 'reel');
 	const spans = (b: Block) => 'span' in b && !!b.span;
 
 	const segments = $derived.by(() => {
@@ -87,7 +88,7 @@
 	{#if seg.kind === 'bleed'}
 		{@render one(seg.block)}
 	{:else}
-		<div class="page-wrap">
+		<div class="page-wrap" use:scrollReveal>
 			{#each seg.runs as run, j (j)}
 				{#if run.kind === 'one'}
 					{@render one(run.block)}
