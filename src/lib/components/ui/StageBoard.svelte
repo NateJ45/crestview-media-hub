@@ -282,7 +282,8 @@
 			name="stage-{uid}"
 			legend="Show one stage of {label}"
 			options={strip}
-			bind:value={current}
+			value={currentStage}
+			onchange={(v) => (current = v)}
 		/>
 	</div>
 

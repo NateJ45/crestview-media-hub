@@ -156,9 +156,10 @@
 		box-shadow: inset 0 0 0 2px var(--side-mark);
 		font-weight: 700;
 	}
+	/* 44px: the phone header is touch-first, like the Search pill beside it. */
 	.me {
-		width: 40px;
-		height: 40px;
+		width: var(--tap);
+		height: var(--tap);
 		flex-shrink: 0;
 		border-radius: var(--r-pill);
 		background: rgba(255, 255, 255, 0.16);

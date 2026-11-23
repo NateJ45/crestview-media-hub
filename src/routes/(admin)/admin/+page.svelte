@@ -18,9 +18,9 @@
 		EmptyState,
 		ListRow,
 		KpiStrip,
-		Menu,
 		ProgressBar
 	} from '#lib/components/ui/index.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import ConfirmCard from '#lib/components/admin/ConfirmCard.svelte';
 	import OfferRow from '#lib/components/admin/OfferRow.svelte';
 	import SignInCard from '#lib/components/admin/SignInCard.svelte';
@@ -104,13 +104,14 @@
 	);
 	const weeks = $derived(allWeeks || !moreWeeks ? data.weeks : data.weeks.slice(0, WEEKS_SHOWN));
 	// The real joining step is the Google Form; coordinators paste its link into their own
-	// email or text. Nothing is sent from here.
-	let copied = $state(false);
+	// email or text. Nothing is sent from here. One action, so one button, not a menu of one.
 	async function copyJoin() {
 		try {
 			await navigator.clipboard.writeText(joinFormUrl);
-			copied = true;
-			setTimeout(() => (copied = false), 4000);
+			toast.show({
+				message: 'Join form link copied. Paste it into your email or text.',
+				tone: 'ok'
+			});
 		} catch {
 			window.prompt('Copy the join form link', joinFormUrl);
 		}
@@ -119,8 +120,7 @@
 
 <AdminHeader title="{hello}, {data.rota}">
 	{#snippet actions()}
-		<Menu items={[{ label: 'Copy the join form link', onselect: copyJoin }]} />
-		<span class="visually-hidden" role="status">{copied ? 'Join form link copied' : ''}</span>
+		<Button variant="secondary" size="sm" icon="link" onclick={copyJoin}>Copy join link</Button>
 	{/snippet}
 </AdminHeader>
 
