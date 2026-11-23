@@ -23,7 +23,15 @@ export function guessWidth(line: string): number {
 	return Math.max(1, line.length) * GUESS_EM * 100;
 }
 
+/** Height from the stage bottom taken by the Scroll pill and the Dock (portrait fit stops above it). */
+export const PILL_ZONE = 150;
+
 export type FitOptions = {
+	/**
+	 * Portrait: when the stack is shorter than `fill` of the stage, stretch every line
+	 * vertically by one factor (capped at `maxScale`) and centre it between `top` and `bottom`.
+	 */
+	stretch?: { top: number; bottom: number; fill?: number; maxScale?: number };
 	/** Each line spans this share of the stage width. */
 	span?: number;
 	/** The whole block may take at most this share of the stage height. */
@@ -32,7 +40,7 @@ export type FitOptions = {
 	gap?: number;
 };
 
-export type FittedLine = { size: number; baseline: number };
+export type FittedLine = { size: number; baseline: number; scaleY: number };
 
 /**
  * Scale each line on its own to `span` of the width (`widths` are natural widths at font-size
@@ -43,7 +51,7 @@ export function fitLines(
 	widths: number[],
 	W: number,
 	H: number,
-	{ span = 0.94, maxHeight = 0.92, gap = 0.02 }: FitOptions = {}
+	{ span = 0.94, maxHeight = 0.92, gap = 0.02, stretch }: FitOptions = {}
 ): FittedLine[] {
 	if (!widths.length) return [];
 	let sizes = widths.map((w) => (100 * W * span) / Math.max(1, w));
@@ -54,12 +62,23 @@ export function fitLines(
 		const k = Math.max(0, room - gaps) / caps;
 		sizes = sizes.map((s) => s * k);
 	}
-	const total = sizes.reduce((a, s) => a + s * CAP, 0) + gaps;
-	let top = (H - total) / 2;
+	const capSum = sizes.reduce((a, s) => a + s * CAP, 0);
+	let scaleY = 1;
+	let area = [0, H];
+	if (stretch) {
+		const free = Math.max(1, stretch.bottom - stretch.top);
+		const target = Math.min((stretch.fill ?? 0.84) * H, free);
+		if (capSum + gaps < target) {
+			scaleY = Math.min(stretch.maxScale ?? 2.8, (target - gaps) / capSum);
+			area = [stretch.top, stretch.top + free];
+		}
+	}
+	const total = capSum * scaleY + gaps;
+	let top = area[0] + (area[1] - area[0] - total) / 2;
 	return sizes.map((size) => {
-		const baseline = top + size * CAP;
+		const baseline = top + size * CAP * scaleY;
 		top = baseline + gap * H;
-		return { size, baseline };
+		return { size, baseline, scaleY };
 	});
 }
 

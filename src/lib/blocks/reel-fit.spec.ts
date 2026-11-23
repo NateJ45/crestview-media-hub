@@ -53,6 +53,16 @@ describe('fitLines', () => {
 		expect(top).toBeCloseTo(1000 - bottom, 5);
 		expect(out[1].baseline - out[1].size * CAP - out[0].baseline).toBeCloseTo(20, 5);
 	});
+	it('stretches a short portrait stack by one factor, capped, centred in the free space', () => {
+		const stretch = { top: 72, bottom: 700 };
+		const out = fitLines([300, 400, 300], 390, 844, { stretch });
+		expect(out[0].scaleY).toBeGreaterThan(1);
+		expect(out[0].scaleY).toBeLessThanOrEqual(2.8);
+		expect(new Set(out.map((l) => l.scaleY)).size).toBe(1);
+		const top = out[0].baseline - out[0].size * CAP * out[0].scaleY;
+		expect(top - 72).toBeCloseTo(700 - out[2].baseline, 5);
+		expect(fitLines([300, 400, 300], 1440, 900)[0].scaleY).toBe(1);
+	});
 	it('handles no lines and a zero width', () => {
 		expect(fitLines([], 100, 100)).toEqual([]);
 		expect(fitLines([0], 100, 100)[0].size).toBeGreaterThan(0);

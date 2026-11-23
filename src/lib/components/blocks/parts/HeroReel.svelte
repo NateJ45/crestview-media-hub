@@ -14,6 +14,7 @@
 		PHONE_PHASES,
 		fitLines,
 		guessWidth,
+		PILL_ZONE,
 		knockoutLineCount,
 		nextRest,
 		phaseAt
@@ -58,7 +59,8 @@
 		fitLines(
 			lines.map((l, i) => measured[i] || guessWidth(l)),
 			W,
-			H
+			H,
+			W / H < 1 ? { stretch: { top: 72, bottom: H - PILL_ZONE } } : {}
 		)
 	);
 	let lineEls = $state<SVGTextElement[]>([]);
@@ -398,8 +400,11 @@
 									bind:this={lineEls[i]}
 									class="word"
 									font-size={measuring ? 100 : fit[i].size}
-									x={W / 2}
-									y={fit[i].baseline}
+									x="0"
+									y="0"
+									transform="translate({W / 2} {fit[i].baseline}) scale(1 {measuring
+										? 1
+										: fit[i].scaleY})"
 									text-anchor="middle"
 								>
 									{line}
@@ -445,7 +450,18 @@
 			aria-label="Scroll down"
 		>
 			Scroll
-			<span class="roll" aria-hidden="true"><span class="arrow">↓</span></span>
+			<span class="roll" aria-hidden="true">
+				<svg class="arrow" viewBox="0 0 16 16" width="16" height="16" focusable="false">
+					<path
+						d="M8 3v10M3.5 8.5 8 13l4.5-4.5"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					/>
+				</svg>
+			</span>
 		</button>
 
 		<div class="ctrl">
@@ -655,9 +671,7 @@
 		border-radius: 999px;
 		font: inherit;
 		font-size: var(--t-sm, 14px);
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		font-weight: 600;
 		color: #fff;
 		background: rgba(2, 22, 60, 0.7);
 		-webkit-backdrop-filter: blur(10px);
@@ -674,14 +688,11 @@
 		outline-offset: 3px;
 	}
 	.roll {
-		display: inline-block;
-		height: 1.1em;
-		line-height: 1.1;
-		overflow: hidden;
+		display: inline-flex;
+		align-items: center;
 	}
 	.arrow {
 		display: block;
-		font-size: 1.1em;
 		animation: roll 1.8s var(--ease-in-out, ease-in-out) infinite;
 	}
 	.pause {
