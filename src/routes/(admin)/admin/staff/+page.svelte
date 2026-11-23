@@ -3,7 +3,15 @@
 	// Lead card: is this Sunday covered? Then who is serving, the open jobs in the next eight
 	// weeks, training per job, a few counts and the guides, as tables. No buttons that change
 	// anything, no contact details, and "Not heard yet" is a calm neutral state, never red.
-	import { Card, DataTable, EmptyState, KpiStrip } from '#lib/components/ui/index.js';
+	import {
+		Badge,
+		Card,
+		DataTable,
+		EmptyState,
+		KpiStrip,
+		ListRow,
+		ProgressBar
+	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import { fmtDay } from '../format.js';
@@ -79,6 +87,30 @@
 		{ key: 'what', label: 'Count' },
 		{ key: 'n', label: 'People', align: 'end' }
 	];
+	const h = $derived(data.health);
+	const pct = (x: number) => `${Math.round(x * 100)}%`;
+	const healthKpis = $derived([
+		{
+			label: 'Average share of Sundays',
+			value: pct(h.avgShare),
+			hint: `each person, ${h.year}; 1 in 3 is about 33%`,
+			tone: h.avgShare > 0.5 ? 'bad' : h.avgShare > 1 / 3 ? 'warn' : 'ok'
+		},
+		{ label: 'Above 1 Sunday in 2', value: plural(h.above2, 'person', 'people') },
+		{ label: 'On every Sunday', value: plural(h.everySunday, 'person', 'people') },
+		{
+			label: 'Trained on Sound',
+			value: `${h.soundTrained} of ${h.soundNeeded}`,
+			hint: 'needed for 1 Sunday in 3',
+			tone: h.soundTrained < h.soundNeeded ? 'warn' : 'ok'
+		}
+	] as const);
+	const DECISION = {
+		open: { words: 'Open', tone: 'neutral' },
+		agreed: { words: 'Agreed', tone: 'info' },
+		done: { words: 'Done', tone: 'ok' },
+		dropped: { words: 'Dropped', tone: 'neutral' }
+	} as const;
 	type Guide = (typeof o.guides)[number];
 	const guideCols: Column<Guide>[] = [
 		{ key: 'title', label: 'Guide' },
@@ -166,6 +198,41 @@
 			caption="The team at a glance"
 		/>
 	</Card>
+
+	<Card class="s-12" pad="lg" title="How stretched the team is">
+		<KpiStrip label="Rota health" items={[...healthKpis]} />
+	</Card>
+
+	{#if h.goal}
+		<Card
+			class="s-6 m-12"
+			pad="lg"
+			title="New volunteers"
+			figure="{h.goal.joined} of {h.goal.target}"
+		>
+			<ProgressBar
+				value={h.goal.joined}
+				max={h.goal.target}
+				label="Joined since {fmtDay(h.goal.since)}, {h.goal.soundTarget} of them for Sound. {plural(
+					h.goal.daysLeft,
+					'day',
+					'days'
+				)} to {fmtDay(h.goal.by)}."
+			/>
+		</Card>
+	{/if}
+
+	{#if data.decisions.length}
+		<Card class="s-6 m-12" pad="flush" title="Decisions">
+			{#each data.decisions as d (d.id)}
+				<ListRow title={d.title} meta={d.by ? `By ${fmtDay(d.by)}` : undefined}>
+					{#snippet trailing()}
+						<Badge tone={DECISION[d.status].tone}>{DECISION[d.status].words}</Badge>
+					{/snippet}
+				</ListRow>
+			{/each}
+		</Card>
+	{/if}
 
 	<Card class="s-12" pad="flush" title="Guides" link={{ href: '/wiki', label: 'All guides' }}>
 		<DataTable

@@ -155,6 +155,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'How the team is doing over time, in numbers you can print for the church leadership.'
 	},
 	{
+		href: '/admin/health',
+		cap: 'health.read',
+		icon: 'chart',
+		label: 'Rota health',
+		title: 'Rota health',
+		lede: 'How many Sundays each person carries, who could step in, and what would bring it down.'
+	},
+	{
 		href: '/admin/emails',
 		cap: 'emails.edit',
 		icon: 'mail',
@@ -264,7 +272,7 @@ const GROUPS: GroupDef[] = [
 		label: 'Report',
 		icon: 'chart',
 		section: 'manage',
-		tabs: [{ href: '/admin/report' }]
+		tabs: [{ href: '/admin/report' }, { href: '/admin/health' }]
 	},
 	{
 		key: 'setup',

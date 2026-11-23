@@ -5,6 +5,7 @@
 // recordDailyStats stores today's row. maybeRecordDailyStats is what the 5-minute pull calls,
 // and skips the write when today's row is under an hour old.
 import { NOT_NEEDED, SLOT_KEYS } from '#lib/rota-types.js';
+import { aheadShareFor } from './rota-health.js';
 import {
 	ADMIN_WEEKS,
 	jobStats,
@@ -56,6 +57,11 @@ export interface DailyStats {
 	swaps: { last30: number };
 	/** The most recent past service day: people holding a job, and how many ticked a step. */
 	checklist: { date: string | null; withJob: number; ticked: number };
+	/**
+	 * Average share of the next 52 weeks of service days (Rota health). Optional so rows
+	 * stored before it existed still load; never a name.
+	 */
+	load?: { aheadShare: number | null };
 }
 
 function coverage(needed: number, filled: number): Coverage {
@@ -110,7 +116,7 @@ export async function computeStats(db: D1Database, today: string): Promise<Daily
 		return Number.isFinite(t) && t >= cutoffMs;
 	}).length;
 
-	const [enq, madeToday, checklist] = await Promise.all([
+	const [enq, madeToday, checklist, ahead] = await Promise.all([
 		db
 			.prepare(
 				`SELECT COUNT(*) AS total,
@@ -121,7 +127,8 @@ export async function computeStats(db: D1Database, today: string): Promise<Daily
 			.bind(cutoffTs)
 			.first<{ total: number; waiting: number | null; last30: number | null }>(),
 		confirmedToday(db, today),
-		checklistUse(db, today)
+		checklistUse(db, today),
+		aheadShareFor(db, today)
 	]);
 
 	const train = trainStats(training);
@@ -146,7 +153,8 @@ export async function computeStats(db: D1Database, today: string): Promise<Daily
 		},
 		enquiries: { waiting: enq?.waiting ?? 0, last30: enq?.last30 ?? 0, total: enq?.total ?? 0 },
 		swaps: { last30: swapsLast30 },
-		checklist
+		checklist,
+		load: { aheadShare: ahead }
 	};
 }
 
