@@ -1,7 +1,9 @@
 <script lang="ts">
 	// A number with its label, for dashboard rows (put four in `.grid-stats`).
-	// `tone` adds a dot beside the label; the label carries the meaning, not the colour.
-	type Tone = 'neutral' | 'ok' | 'warn' | 'bad' | 'sky' | 'sound' | 'pp' | 'stream' | 'cam';
+	// `tone` follows the KpiStrip dot rule (`kpiDot`): only `warn` and `bad` draw an amber
+	// "worth a look" dot; the label carries the meaning, never the colour.
+	import { kpiDot, type KpiTone } from './kpi-dot.js';
+	type Tone = KpiTone;
 
 	let {
 		label,
@@ -17,22 +19,12 @@
 		href?: string;
 	} = $props();
 
-	const dot: Record<Tone, string | null> = {
-		neutral: null,
-		ok: 'var(--ok)',
-		warn: 'var(--warn)',
-		bad: 'var(--bad)',
-		sky: 'var(--sky)',
-		sound: 'var(--soundsolid)',
-		pp: 'var(--ppsolid)',
-		stream: 'var(--streamsolid)',
-		cam: 'var(--camsolid)'
-	};
+	const dot = $derived(kpiDot(tone));
 </script>
 
 <svelte:element this={href ? 'a' : 'div'} {href} class="tile" class:link={!!href}>
 	<span class="label">
-		{#if dot[tone]}<span class="dot" style:background={dot[tone]} aria-hidden="true"></span>{/if}
+		{#if dot}<span class="dot" style:background={dot} aria-hidden="true"></span>{/if}
 		{label}
 	</span>
 	<span class="value">{value}</span>

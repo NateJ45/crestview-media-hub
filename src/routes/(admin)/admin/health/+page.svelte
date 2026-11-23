@@ -44,7 +44,7 @@
 			label: 'Above 1 in 2',
 			value: team.above2,
 			hint: `Of ${plural(team.people, 'person', 'people')}, more than every other Sunday`,
-			tone: team.above2 ? ('warn' as const) : ('ok' as const)
+			tone: team.above2 ? ('warn' as const) : ('neutral' as const)
 		},
 		{
 			label: 'On every Sunday',
@@ -52,13 +52,13 @@
 			hint: team.everySunday
 				? `All ${team.serviceDays} service days, no Sunday off`
 				: 'Everyone has a Sunday off',
-			tone: team.everySunday ? ('warn' as const) : ('ok' as const)
+			tone: team.everySunday ? ('warn' as const) : ('neutral' as const)
 		},
 		{
 			label: 'Sound trained',
 			value: sound?.trained ?? 0,
 			hint: sound ? `Of ${sound.needed} needed for about 1 Sunday in 3 each` : 'No sound rows yet',
-			tone: sound && sound.trained >= sound.needed ? ('ok' as const) : ('warn' as const)
+			tone: sound && sound.trained >= sound.needed ? ('neutral' as const) : ('warn' as const)
 		}
 	]);
 	const perSunday = $derived(data.bench.reduce((n, b) => n + b.perSunday, 0));

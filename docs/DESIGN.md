@@ -421,7 +421,9 @@ the three soonest Sundays with gaps and "Show N more". Phones: the lead, the num
   for charts and text, `flush` for lists, `line` for a card with nothing yet (header plus one
   sentence, never stretched; two such cards share a row, as on the report).
 - **KPI strip** (`KpiStrip`): the headline numbers as one card split by hairlines; a cell with
-  `href` is the whole link. One per row under 480px, two across to 900px, then one row.- **Status beside a bar:** a chip next to the count (`ProgressBar status`: "Full", "1 open").
+  `href` is the whole link. One per row under 480px, two across to 900px, then one row.
+  **Dot rule** (`kpiDot`, also `StatTile`): a dot means "worth a look" and is always amber; only
+  `warn` and `bad` draw it. Fine figures get no dot (never green), never red, never decoration.- **Status beside a bar:** a chip next to the count (`ProgressBar status`: "Full", "1 open").
 - **One lead per dashboard:** on `/admin` "Needs attention": the person and the reason as row
   text, ONE `sm` action each ("Ask Taylor", the rest in a `Menu` "Other people"; "Put them in");
   only the soonest gap's action is primary. Nothing to do: one line. Say a thing once.
