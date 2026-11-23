@@ -7,24 +7,37 @@
 // makes it "Trained". Nothing here ever writes "Not trained" or lowers a value.
 import type { TrainingJob } from './admin-info.js';
 
-export type StepKind = 'guide' | 'video' | 'shadow' | 'beside' | 'alone';
-export const STEP_KINDS: readonly StepKind[] = ['guide', 'video', 'shadow', 'beside', 'alone'];
+export type StepKind = 'guide' | 'video' | 'course' | 'shadow' | 'beside' | 'alone';
+export const STEP_KINDS: readonly StepKind[] = [
+	'guide',
+	'video',
+	'course',
+	'shadow',
+	'beside',
+	'alone'
+];
 
 export interface PathStep {
 	/** Stays the same when the step is renamed or moved, so ticks keep pointing at it. */
 	id: string;
 	kind: StepKind;
 	title: string;
-	/** A guide slug for `guide`, an https address for `video`, '' for the Sunday steps. */
+	/** A guide slug for `guide`, an https address for `video`, a course slug for `course`,
+	 *  '' for the Sunday steps. */
 	ref: string;
 }
 
 export const STEP_INFO: Record<
 	StepKind,
-	{ label: string; who: 'self' | 'coordinator'; hint: string }
+	{ label: string; who: 'self' | 'auto' | 'coordinator'; hint: string }
 > = {
 	guide: { label: 'Read a guide', who: 'self', hint: 'You tick it when you have read it.' },
 	video: { label: 'Watch a video', who: 'self', hint: 'You tick it when you have watched it.' },
+	course: {
+		label: 'Pass a course',
+		who: 'auto',
+		hint: 'Ticks itself when you pass the course quiz.'
+	},
 	shadow: {
 		label: 'Shadow someone on a Sunday',
 		who: 'coordinator',
@@ -42,6 +55,15 @@ export const isStepKind = (v: unknown): v is StepKind =>
 	typeof v === 'string' && (STEP_KINDS as readonly string[]).includes(v);
 
 export const selfTicked = (kind: StepKind) => STEP_INFO[kind].who === 'self';
+/** A Sunday step a coordinator signs off (the only kind that moves the Training tab). */
+export const signedOff = (kind: StepKind) => STEP_INFO[kind].who === 'coordinator';
+
+/** Path steps of kind `course` count as done once that course is passed (never stored). */
+export function courseMarks(steps: PathStep[], passed: ReadonlySet<string>, at = '') {
+	return steps
+		.filter((s) => s.kind === 'course' && s.ref && passed.has(s.ref))
+		.map((s) => ({ stepId: s.id, sunday: null, doneAt: at, doneBy: '' }));
+}
 
 /** The Training tab values a sign-off may write. A subset of what the matrix allows. */
 export type MatrixValue = 'Trained' | 'Training';
@@ -51,7 +73,7 @@ export type MatrixValue = 'Trained' | 'Training';
  * it alone (a self step, already at that level, or already Trained: never lowered).
  */
 export function matrixAfterSignOff(current: string, kind: StepKind): MatrixValue | null {
-	if (selfTicked(kind)) return null;
+	if (!signedOff(kind)) return null;
 	const target: MatrixValue = kind === 'alone' ? 'Trained' : 'Training';
 	const now = current.trim();
 	if (now === 'Trained') return null;

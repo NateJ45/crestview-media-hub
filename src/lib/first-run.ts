@@ -7,10 +7,14 @@ export const FIRST_RUN_STEPS = [
 	{ id: 'home-screen', title: 'Add the hub to your home screen' }
 ] as const;
 
-export type FirstRunStep = (typeof FIRST_RUN_STEPS)[number]['id'];
+/** Remembered the same way but shown on their own card, not on Get set up: `churchfront` is
+ *  the Churchfront card on My Sundays (gone once the person says they have joined). */
+export const EXTRA_STEPS = ['churchfront'] as const;
+
+export type FirstRunStep = (typeof FIRST_RUN_STEPS)[number]['id'] | (typeof EXTRA_STEPS)[number];
 
 export const isFirstRunStep = (v: unknown): v is FirstRunStep =>
-	FIRST_RUN_STEPS.some((s) => s.id === v);
+	FIRST_RUN_STEPS.some((s) => s.id === v) || (EXTRA_STEPS as readonly unknown[]).includes(v);
 
 export interface FirstRunState {
 	done: FirstRunStep[];

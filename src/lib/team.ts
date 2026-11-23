@@ -49,6 +49,13 @@ export const teamWorkspace = [
 	{ href: '/my/settings', label: 'Settings', icon: 'wrench', section: 'team', bar: false }
 ] as const;
 
+/** The views of Learn (ui/Tabs): courses, the job paths, and how to use Churchfront. */
+export const LEARN_TABS = [
+	{ href: '/my/learn', label: 'Courses' },
+	{ href: '/my/learn/paths', label: 'Job paths' },
+	{ href: '/my/learn/churchfront', label: 'Churchfront' }
+] as const;
+
 /** Is `href` the current page of the team workspace? Exact sub-pages count; "/my" covers its untabbed pages. */
 export function workspaceCurrent(pathname: string, href: string): boolean {
 	const path = pathname.replace(/\/$/, '') || '/';

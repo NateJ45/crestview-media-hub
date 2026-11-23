@@ -38,7 +38,8 @@
 		| 'wrench'
 		| 'menu'
 		| 'more'
-		| 'inbox';
+		| 'inbox'
+		| 'medal';
 	let { name, size = 22, stroke = 2 }: { name: Name; size?: number; stroke?: number } = $props();
 </script>
 
@@ -72,6 +73,10 @@
 	{:else if name === 'team'}
 		<circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path
 			d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5.5"
+		/>
+	{:else if name === 'medal'}
+		<path d="M8 3l2.5 6M16 3l-2.5 6" /><circle cx="12" cy="15" r="6" /><path
+			d="M12 12.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z"
 		/>
 	{:else if name === 'play'}
 		<rect x="3" y="5" width="18" height="14" rx="2" /><path d="M10 9.5v5l4-2.5z" />

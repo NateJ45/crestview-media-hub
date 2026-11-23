@@ -16,6 +16,7 @@
 		ListRow,
 		Segmented
 	} from '#lib/components/ui/index.js';
+	import PersonCourses from '#lib/components/courses/PersonCourses.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
 	import { longDate } from '#lib/team.js';
 	import AdminHeader from '../../AdminHeader.svelte';
@@ -166,6 +167,7 @@
 			</div>
 		</Card>
 
+		<PersonCourses courses={data.courses} />
 		<Card title="Next Sundays" pad="flush">
 			{#if data.upcoming.length === 0}
 				<EmptyState title="Nothing on the rota yet" icon="calendar" />

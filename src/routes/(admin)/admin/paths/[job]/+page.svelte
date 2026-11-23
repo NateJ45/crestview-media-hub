@@ -136,6 +136,17 @@
 										...data.guides.map((g) => ({ value: g.slug, label: g.title }))
 									]}
 								/>
+							{:else if s.kind === 'course'}
+								<Field
+									type="select"
+									id={`ref-${s.id}`}
+									label="Which course"
+									bind:value={s.ref}
+									options={[
+										{ value: '', label: 'Choose a course' },
+										...data.courses.map((c) => ({ value: c.slug, label: c.title }))
+									]}
+								/>
 							{:else if s.kind === 'video'}
 								<Field
 									id={`ref-${s.id}`}

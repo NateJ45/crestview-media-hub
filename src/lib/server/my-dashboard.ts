@@ -7,6 +7,7 @@ import { TRAINING_JOBS } from '#lib/admin-info.js';
 import { listPeople, listTraining, servicesInRange } from './db.js';
 import { jobPaths } from './people-profile.js';
 import { livePaths, progressFor, trainingRow } from './training-paths.js';
+import { passedCourses } from './courses.js';
 import { docsForSunday } from './worship-docs.js';
 
 export interface MyYearCard extends MyYear {
@@ -51,7 +52,9 @@ export async function nextLearningStep(db: D1Database, rota: string): Promise<Ne
 	const me = people.find((p) => p.rota === rota);
 	const row = me ? trainingRow(training, me) : undefined;
 	const levels = Object.fromEntries(TRAINING_JOBS.map((j) => [j, row?.[j] ?? '']));
-	const list = jobPaths(paths, marks, levels).filter((p) => p.nextId && p.level !== 'Trained');
+	const list = jobPaths(paths, marks, levels, await passedCourses(db, rota)).filter(
+		(p) => p.nextId && p.level !== 'Trained'
+	);
 	const pick =
 		list.find((p) => p.level === 'Training') ?? list.find((p) => p.done > 0 && p.done < p.total);
 	if (!pick) return null;

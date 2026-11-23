@@ -7,6 +7,7 @@
 	import { goto } from '$app/navigation';
 	import { TRAINING_INFO, TRAINING_JOBS, cellKey } from '#lib/admin-info.js';
 	import { CellEdits } from '#lib/admin-cells.svelte.js';
+	import CoursesGrid from '#lib/components/courses/CoursesGrid.svelte';
 	import TrainingCard from '#lib/components/admin/TrainingCard.svelte';
 	import {
 		Badge,
@@ -60,7 +61,9 @@
 	const job = $derived(data.job as Job);
 	const jobWord = $derived(TRAINING_INFO[job].job);
 	const go = (view: string, j: string) =>
-		goto(view === 'board' ? `?view=board&job=${j}` : '?', { reset: false });
+		goto(view === 'board' ? `?view=board&job=${j}` : view === 'courses' ? '?view=courses' : '?', {
+			reset: false
+		});
 	let view = $state('table');
 	let jobPick = $state('sound');
 	$effect(() => {
@@ -126,7 +129,8 @@
 			legend="How to show training"
 			options={[
 				{ value: 'table', label: 'Table' },
-				{ value: 'board', label: 'Board' }
+				{ value: 'board', label: 'Board' },
+				{ value: 'courses', label: 'Courses' }
 			]}
 			bind:value={view}
 			onchange={(v) => go(v, jobPick)}
@@ -134,7 +138,9 @@
 	{/snippet}
 </AdminHeader>
 
-{#if data.training.length === 0}
+{#if data.view === 'courses' && data.grid}
+	<CoursesGrid grid={data.grid} />
+{:else if data.training.length === 0}
 	<EmptyState title="The Training tab is empty in the rota copy" icon="route">
 		Add people to the Training tab of the Sheet to track who can do each job.
 	</EmptyState>
