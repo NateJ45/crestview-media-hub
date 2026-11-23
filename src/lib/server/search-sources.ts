@@ -303,10 +303,28 @@ const screensSource: SearchSource = {
 				kind: 'screen',
 				key: 'screen:/my/learn',
 				href: '/my/learn',
+				title: 'Courses',
+				where: 'Learning',
+				text: 'Short courses about our booth and Sundays, each with a quiz.',
+				keywords: ['training', 'learning', 'course', 'quiz', 'lessons']
+			});
+			out.push({
+				kind: 'screen',
+				key: 'screen:/my/learn/paths',
+				href: '/my/learn/paths',
 				title: 'Learn a job',
-				where: 'Your Sundays',
+				where: 'Learning',
 				text: 'Your learning path: videos, guides and the Sundays alongside someone.',
-				keywords: ['training', 'learning']
+				keywords: ['training', 'learning', 'path']
+			});
+			out.push({
+				kind: 'screen',
+				key: 'screen:/my/learn/churchfront',
+				href: '/my/learn/churchfront',
+				title: 'Churchfront',
+				where: 'Learning',
+				text: 'Our video training library: how to join and use it.',
+				keywords: ['churchfront', 'videos', 'invite', 'training']
 			});
 		}
 		out.push({

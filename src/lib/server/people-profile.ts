@@ -4,7 +4,9 @@
 import { TRAINING_JOBS, TRAINING_INFO, type TrainingJob } from '#lib/admin-info.js';
 import type { Person } from '#lib/rota-types.js';
 import { jobsOf, jobWords } from '#lib/team.js';
-import { pathProgress, type PathStep } from '#lib/training-paths.js';
+import { courseMarks, pathProgress, type PathStep } from '#lib/training-paths.js';
+import { cellFor } from '#lib/courses-grid.js';
+import { attempts, lessonMarks, liveCourses, passedCourses, progressByCourse } from './courses.js';
 import { addDays, listPeople, listTraining, servicesInRange, sundaysFor } from './db.js';
 import { confirmationsFor, isConfirmed, swapEntries } from './confirmations.js';
 import { recentSignIns } from './admin-data.js';
@@ -39,10 +41,22 @@ export interface JobPath {
 export function jobPaths(
 	paths: Awaited<ReturnType<typeof livePaths>>,
 	marks: ProgressRow[],
-	levels: Partial<Record<TrainingJob, string>>
+	levels: Partial<Record<TrainingJob, string>>,
+	/** Courses this person has passed: `course` steps count as done. */
+	passed: ReadonlySet<string> = new Set()
 ): JobPath[] {
 	return paths.map((p) => {
-		const mine = marks.filter((m) => m.job === p.job);
+		const person = marks[0]?.person ?? '';
+		const auto: ProgressRow[] = courseMarks(p.steps, passed).map((m) => ({
+			...m,
+			id: `course:${m.stepId}`,
+			person,
+			job: p.job,
+			kind: 'course',
+			note: '',
+			sheet: null
+		}));
+		const mine = [...marks.filter((m) => m.job === p.job), ...auto];
 		const prog = pathProgress(p.steps, mine);
 		return {
 			job: p.job,
@@ -63,6 +77,12 @@ export async function profileData(db: D1Database, name: string, today: string) {
 	const person = findPerson(people, name);
 	if (!person) return null;
 	const rota = person.rota;
+	const [courseList, cMarks, cTries] = await Promise.all([
+		liveCourses(db),
+		lessonMarks(db, rota),
+		attempts(db, rota)
+	]);
+	const cProgress = progressByCourse(courseList, cMarks, cTries, rota);
 	const [training, paths, marks, upcoming, past, swaps, signIns] = await Promise.all([
 		listTraining(db),
 		livePaths(db),
@@ -105,9 +125,15 @@ export async function profileData(db: D1Database, name: string, today: string) {
 			prefs: person.prefs,
 			until: person.until
 		},
+		// Each live course with where this person is, in words (the Courses card).
+		courses: courseList.map((c) => ({
+			slug: c.slug,
+			title: c.title,
+			...cellFor(cProgress[c.slug])
+		})),
 		trainingName: row?.name ?? null,
 		trainingNote: row?.note ?? '',
-		paths: jobPaths(paths, marks, levels),
+		paths: jobPaths(paths, marks, levels, await passedCourses(db, rota)),
 		upcoming: upcoming.map((u) => ({
 			id: u.service.id,
 			date: u.service.date,

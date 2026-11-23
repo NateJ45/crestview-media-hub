@@ -39,6 +39,7 @@ describe('coordinator destinations and view tabs', () => {
 			'Enquiries',
 			'Training',
 			'Learning paths',
+			'Courses',
 			'Roles',
 			'Roster'
 		]);
@@ -77,7 +78,7 @@ describe('coordinator destinations and view tabs', () => {
 		expect(keys).toEqual(['people', 'content']);
 		// Learning paths only: the People destination opens there and shows one tab.
 		const people = adminGroupsFor(roles).find((g) => g.key === 'people');
-		expect(people?.tabs.map((t) => t.href)).toEqual(['/admin/paths']);
+		expect(people?.tabs.map((t) => t.href)).toEqual(['/admin/paths', '/admin/courses']);
 		expect(people?.href).toBe('/admin/paths');
 	});
 

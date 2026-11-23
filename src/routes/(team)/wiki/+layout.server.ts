@@ -5,6 +5,8 @@ import { buildTree, listPages } from '#lib/server/wiki.js';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async () => {
-	const pages = await listPages(env.DB);
+	// Course lessons (area `course`) are read from Learn, in course order, so they stay out of
+	// the guides tree. Their own pages still open at /wiki/<slug>.
+	const pages = (await listPages(env.DB)).filter((p) => p.area !== 'course');
 	return { tree: buildTree(pages) };
 };

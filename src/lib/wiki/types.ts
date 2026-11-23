@@ -11,7 +11,9 @@ export const AREAS = [
 	{ id: 'rooms', label: 'Rooms', tone: null },
 	{ id: 'troubleshooting', label: 'Troubleshooting', tone: null },
 	{ id: 'equipment', label: 'Equipment', tone: null },
-	{ id: 'history', label: 'History', tone: null }
+	{ id: 'history', label: 'History', tone: null },
+	// Lesson text for the courses on Learn (src/lib/courses.ts); left off the Guides home.
+	{ id: 'course', label: 'Course lesson', tone: null }
 ] as const;
 export type AreaId = (typeof AREAS)[number]['id'];
 
