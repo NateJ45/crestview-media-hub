@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount, setContext } from 'svelte';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import AppShell from '#lib/components/AppShell.svelte';
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import { LiveRota } from '#lib/live.svelte.js';
 	import { ADMIN_LIVE } from './admin/live-context.js';
 	import type { LayoutProps } from './$types';
@@ -21,6 +22,11 @@
 	// The public page editor gets the same calm screen.
 	const FOCUS = new Set(['/(admin)/admin/wiki/[id]', '/(admin)/admin/pages/[slug]']);
 	const focus = $derived(FOCUS.has(page.route.id ?? ''));
+
+	// Pages whose load is slow show a Skeleton of their shape while it runs (after 300ms, so
+	// a quick one never flashes it): a person's profile reads several tables at once.
+	const SLOW: Record<string, 'profile'> = { '/(admin)/admin/people/[name]': 'profile' };
+	const slow = $derived(SLOW[navigating.to?.route.id ?? ''] ?? null);
 </script>
 
 <!-- Signed-in pages never go in search results. -->
@@ -33,7 +39,9 @@
 {:else}
 	<AppShell area="team" who={{ rota: data.rota, role: data.role, shared: data.shared }}>
 		<div class="page-wrap adm-page">
-			{@render children()}
+			<Skeleton loading={!!slow} variant={slow ?? 'profile'} label="Loading the page">
+				{@render children()}
+			</Skeleton>
 		</div>
 	</AppShell>
 {/if}

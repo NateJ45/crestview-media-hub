@@ -1,0 +1,155 @@
+<script lang="ts">
+	// A calm stand-in while a slow load runs (DESIGN.md "Feedback"): grey blocks in the shape
+	// of what is coming, with a slow opacity pulse; under reduced motion they stay still. Never
+	// a shimmer. It appears only after `delay` (300ms), so a quick load never flashes it.
+	// With `children`, it wraps the real content: the content stays until the delay passes and
+	// comes back the moment `loading` ends. Without `children`, it is just the blocks.
+	// Shapes: `lines` (a few lines of text), `block` (a chart or picture, `height`), `dash` (a
+	// KPI band and a grid of cards) and `profile` (a narrow column of cards beside a wide one).
+	import type { Snippet } from 'svelte';
+
+	let {
+		loading = true,
+		variant = 'lines',
+		lines = 3,
+		height = 180,
+		delay = 300,
+		label = 'Loading',
+		children
+	}: {
+		loading?: boolean;
+		variant?: 'lines' | 'block' | 'dash' | 'profile';
+		lines?: number;
+		height?: number;
+		delay?: number;
+		/** Said to screen readers while the blocks show. */
+		label?: string;
+		children?: Snippet;
+	} = $props();
+
+	let late = $state(false);
+	$effect(() => {
+		if (!loading) {
+			late = false;
+			return;
+		}
+		const t = setTimeout(() => (late = true), delay);
+		return () => clearTimeout(t);
+	});
+	const widths = [100, 92, 76, 84, 60];
+</script>
+
+{#snippet text(n: number)}
+	{#each { length: n } as _, i (i)}
+		<span class="sk line" style:width="{widths[i % widths.length]}%"></span>
+	{/each}
+{/snippet}
+
+{#snippet card(h: number)}
+	<div class="card">
+		<span class="sk line title"></span>
+		<span class="sk" style:height="{h}px"></span>
+	</div>
+{/snippet}
+
+{#if loading && late}
+	<div class="skel {variant}" role="status" aria-live="polite">
+		<span class="visually-hidden">{label}</span>
+		{#if variant === 'lines'}
+			{@render text(lines)}
+		{:else if variant === 'block'}
+			<span class="sk" style:height="{height}px"></span>
+			{@render text(2)}
+		{:else if variant === 'dash'}
+			<span class="sk band"></span>
+			<div class="grid">
+				{@render card(220)}
+				{@render card(220)}
+				{@render card(140)}
+				{@render card(140)}
+			</div>
+		{:else}
+			<span class="sk line title"></span>
+			<div class="two">
+				<div class="col">{@render card(90)}{@render card(120)}</div>
+				<div class="col">{@render card(160)}{@render card(200)}</div>
+			</div>
+		{/if}
+	</div>
+{/if}
+{#if children}
+	<!-- Kept mounted under the blocks, so a load that fails returns to the page as it was. -->
+	<div class="held" class:gone={loading && late} aria-busy={loading}>{@render children()}</div>
+{/if}
+
+<style>
+	.skel {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+	.sk {
+		display: block;
+		border-radius: var(--r-sm);
+		background: var(--sf2);
+		box-shadow: inset 0 0 0 1px var(--ln);
+		animation: sk-pulse 1.6s ease-in-out infinite alternate;
+	}
+	.line {
+		height: 1em;
+	}
+	.title {
+		width: 40%;
+		height: 1.25em;
+	}
+	.band {
+		height: 96px;
+		border-radius: var(--r-lg);
+	}
+	.grid,
+	.two {
+		display: grid;
+		gap: var(--gutter, var(--s-4));
+	}
+	@media (min-width: 900px) {
+		.grid {
+			grid-template-columns: 7fr 5fr;
+		}
+		.two {
+			grid-template-columns: 1fr 2fr;
+		}
+	}
+	.card,
+	.col {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+	.card {
+		padding: var(--s-4);
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--e-1);
+	}
+	.held {
+		display: contents;
+	}
+	.held.gone {
+		display: none;
+	}
+	@keyframes sk-pulse {
+		from {
+			opacity: 1;
+		}
+		to {
+			opacity: 0.55;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sk {
+			animation: none;
+		}
+	}
+</style>

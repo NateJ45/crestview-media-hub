@@ -38,3 +38,4 @@ export { default as RunStrip } from './RunStrip.svelte';
 export type { DumbbellRow } from './dumbbell.js';
 export type { Column, SortState } from './data-table.js';
 export { default as Toast } from './Toast.svelte';
+export { default as Skeleton } from './Skeleton.svelte';

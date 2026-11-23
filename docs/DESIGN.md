@@ -297,6 +297,10 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   checklist ticks (queue, a lasting refusal drops them: `refusedStatus`) and `StageBoard` work the
   same way. A Sheet write never does: it keeps `Button busy`.
 - **Loading bar.** `NavProgress` (root layout): a 3px `--sky` bar while a page loads, after 150ms.
+- **Skeletons.** `ui/Skeleton` (`loading`, `variant` lines, block, dash or profile): grey blocks
+  in the coming shape after 300ms, a slow opacity pulse, still under reduced motion, never a
+  shimmer. It wraps the content and keeps it mounted. Used for the people profile (`SLOW` in the
+  admin layout) and the Rota health year switch; only for loads that are really slow.
 
 ## Components (`src/lib/components/ui/`)
 
