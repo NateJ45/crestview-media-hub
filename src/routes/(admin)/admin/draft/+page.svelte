@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The Draft Rota tab, read only: nothing here goes on the Schedule until it is applied in the
 	// Sheet.
-	import { SLOT_KEYS } from '#lib/rota-types.js';
+	import { SERVICE_SLOT_KEYS } from '#lib/rota-types.js';
 	import { SLOT_INFO, shown } from '#lib/admin-info.js';
 	import { Badge, DataTable, EmptyState } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
@@ -13,11 +13,11 @@
 	type Row = (typeof data.draft)[number];
 
 	const gaps = $derived(
-		data.draft.reduce((n, s) => n + SLOT_KEYS.filter((k) => s.slots[k] === '').length, 0)
+		data.draft.reduce((n, s) => n + SERVICE_SLOT_KEYS.filter((k) => s.slots[k] === '').length, 0)
 	);
 	const columns: Column<Row>[] = [
 		{ key: 'date', label: 'Sunday', type: 'text', value: (s) => fmtDay(s.date) },
-		...SLOT_KEYS.map((k): Column<Row> => ({
+		...SERVICE_SLOT_KEYS.map((k): Column<Row> => ({
 			key: k,
 			label: `${SLOT_INFO[k].service} ${SLOT_INFO[k].job}`,
 			type: 'custom'
@@ -43,7 +43,7 @@
 	<div class="adm-grid">
 		<DataTable {columns} rows={data.draft} rowKey={(s) => s.id} caption="Draft rota">
 			{#snippet cell(s, col)}
-				{@const v = s.slots[col.key as (typeof SLOT_KEYS)[number]]}
+				{@const v = s.slots[col.key as (typeof SERVICE_SLOT_KEYS)[number]]}
 				{#if v === ''}<Badge tone="warn">Needed</Badge>{:else}{shown(v)}{/if}
 			{/snippet}
 		</DataTable>

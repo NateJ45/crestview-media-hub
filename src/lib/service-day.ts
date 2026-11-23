@@ -29,7 +29,12 @@ export function servicesOn(
 	const out = new Map<string, string>();
 	for (const r of rows) {
 		if (r.date.slice(0, 10) !== date) continue;
-		const names = rota ? jobsOf(r, rota).map((j) => j.service) : NAMES;
+		// Photo and Video cover both services, so the day runs until the later one is over.
+		const names: ServiceName[] = rota
+			? jobsOf(r, rota).flatMap((j) =>
+					j.service === 'Both services' ? (['Traditional', 'Contemporary'] as const) : [j.service]
+				)
+			: NAMES;
 		for (const name of names) {
 			const time = serviceTime(setup, name, date, r.special);
 			if (time) out.set(name, time);

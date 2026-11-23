@@ -82,8 +82,8 @@ describe('computeStats', () => {
 		expect(s.confirmations.date).toBe('2026-11-22');
 		expect(s.confirmations.confirmed).toBe(3);
 		expect(s.confirmations.madeToday).toEqual({ app: 1, link: 1 });
-		// Six slots, five people hold them: the other two have not said yet.
-		expect(s.confirmations.confirmed + s.confirmations.notYet + s.confirmations.cant).toBe(5);
+		// Six slots, five people hold them, plus the Photo and Video people: the others have not said yet.
+		expect(s.confirmations.confirmed + s.confirmations.notYet + s.confirmations.cant).toBe(7);
 	});
 
 	it('counts enquiries and recent swaps without reading who they are', async () => {

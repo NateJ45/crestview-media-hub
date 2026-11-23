@@ -8,7 +8,7 @@
 	import { tick } from 'svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Badge, Button, Menu } from '#lib/components/ui/index.js';
-	import { SLOT_INFO } from '#lib/admin-info.js';
+	import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
 	import type { GapSlot } from '#lib/server/admin-data.js';
 	import { fmtAgo } from './format.js';
 
@@ -59,7 +59,15 @@
 	<div class="who">
 		<span class="what">
 			<Badge tone={info.tone as Tone} dot>{info.job}</Badge>
-			<Badge tone={info.service === 'Traditional' ? 'svcT' : 'svcC'}>{info.service}</Badge>
+			<Badge
+				tone={info.service === 'Traditional'
+					? 'svcT'
+					: info.service === 'Contemporary'
+						? 'svcC'
+						: 'info'}
+			>
+				{info.service}
+			</Badge>
 		</span>
 		{#if open}
 			<p class="line">
@@ -124,7 +132,9 @@
 							disabled={busy}
 							onclick={() => (askPerson = best.name)}
 						>
-							Ask {best.name}<span class="visually-hidden">, {info.job}, {info.service}</span>
+							Ask {best.name}<span class="visually-hidden">
+								, {info.job}, {serviceWords(info.service)}
+							</span>
 						</Button>
 					{/if}
 				</form>

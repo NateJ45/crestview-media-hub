@@ -6,7 +6,7 @@
 	// source order: the lead first. Where the sidebar already offers a place, no second link.
 	import { onMount } from 'svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
-	import { SLOT_INFO } from '#lib/admin-info.js';
+	import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { joinFormUrl } from '#lib/content/involved.js';
 	import { listFlip, reveal, vtName } from '#lib/motion.js';
@@ -149,7 +149,7 @@
 				{#each cants as p (p.person + p.slot)}
 					<ListRow
 						title="{p.person} can't make it"
-						meta="{SLOT_INFO[p.slot].job}, {SLOT_INFO[p.slot].service}, {fmtDay(
+						meta="{SLOT_INFO[p.slot].job}, {serviceWords(SLOT_INFO[p.slot].service)}, {fmtDay(
 							data.confirmCard.date ?? ''
 						)}"
 					>

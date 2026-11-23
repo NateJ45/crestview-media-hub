@@ -36,7 +36,9 @@
 		sound: 'Sound',
 		pp: 'ProPresenter',
 		cam: 'Camera',
-		stream: 'Stream'
+		stream: 'Stream',
+		photo: 'Photo',
+		video: 'Video'
 	};
 	const SERVICES: ServiceName[] = ['Traditional', 'Contemporary'];
 

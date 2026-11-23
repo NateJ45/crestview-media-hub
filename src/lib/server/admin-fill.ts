@@ -3,6 +3,7 @@
 // rows, so the overview stays a thin load and the rules are tested on their own.
 import {
 	SLOT_KEYS,
+	isCreativeSlot,
 	type Person,
 	type Service,
 	type SlotKey,
@@ -17,7 +18,9 @@ export const SLOT_TRAINING: Record<SlotKey, TrainingJob> = {
 	tradPro: 'pro',
 	tradCamera: 'camera',
 	contSound: 'sound',
-	contPro: 'pro'
+	contPro: 'pro',
+	photo: 'photo',
+	video: 'video'
 };
 
 export interface Candidate {
@@ -42,12 +45,9 @@ export interface FillSlot {
 }
 
 /** How a person's "Services" answer fits a service: 'yes', 'backup' or 'no'. */
-export function serviceFit(
-	answer: string,
-	service: 'Traditional' | 'Contemporary'
-): 'yes' | 'backup' | 'no' {
+export function serviceFit(answer: string, service: string): 'yes' | 'backup' | 'no' {
 	const a = answer.toLowerCase();
-	if (a === '' || a.includes('both')) return 'yes';
+	if (a === '' || a.includes('both') || service === 'Both services') return 'yes';
 	const s = service.toLowerCase();
 	for (const part of a.split(',')) {
 		if (!part.includes(s)) continue;
@@ -67,7 +67,9 @@ export function fillCandidates(
 	people: Person[],
 	training: Training[],
 	max = 4,
-	sundaySteps: Map<string, number> = new Map()
+	sundaySteps: Map<string, number> = new Map(),
+	/** `serviceId:slot` of Photo / Video cells to treat as open (a cover search for one that was just freed). */
+	alsoOpen: ReadonlySet<string> = new Set()
 ): FillSlot[] {
 	const onRota = people.filter((p) => p.status === 'On rota');
 	const trainingFor = (p: Person) =>
@@ -95,7 +97,10 @@ export function fillCandidates(
 	const out: FillSlot[] = [];
 	for (const s of services) {
 		const busy = new Set(SLOT_KEYS.map((k) => s.slots[k]).filter(Boolean));
+		// Only the six service jobs can be open: an empty Photo or Video is nobody doing it, not a gap,
+		// unless a cover search names it (`alsoOpen`).
 		for (const k of SLOT_KEYS) {
+			if (isCreativeSlot(k) && !alsoOpen.has(`${s.id}:${k}`)) continue;
 			if (s.slots[k] !== '') continue;
 			const info = SLOT_INFO[k];
 			const job = info.job.toLowerCase();

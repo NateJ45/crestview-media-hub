@@ -4,11 +4,15 @@
 // so readers never see half a sync. checklist_ticks, confirmations, daily_stats, enquiries and audit are app-owned and kept.
 
 import {
+	CREATIVE_SLOT_KEYS,
 	LOG_KINDS,
+	SERVICE_SLOT_KEYS,
 	SLOT_COLUMNS,
 	SLOT_KEYS,
+	isCreativeSlot,
 	type Checklist,
 	type Choices,
+	type CreativeSlotKey,
 	type Person,
 	type Service,
 	type Setup,
@@ -50,7 +54,8 @@ function serviceValues(s: Service, sort: number): unknown[] {
 		s.date,
 		s.special ? 1 : 0,
 		s.note ?? '',
-		...SLOT_KEYS.map((k) => s.slots?.[k] ?? ''),
+		// Photo and Video: NULL when the Sheet has no such column, '' when it has and nobody is on it.
+		...SLOT_KEYS.map((k) => s.slots?.[k] ?? (isCreativeSlot(k) ? null : '')),
 		s.standby ?? '',
 		s.learning ?? '',
 		sort
@@ -125,8 +130,19 @@ export async function upsertSnapshot(db: D1Database, snap: Snapshot): Promise<Up
 			insert(
 				db,
 				'training',
-				['name', 'camera', 'sound', 'pro', 'stream', 'note', 'sort'],
-				[t.name, t.camera ?? '', t.sound ?? '', t.pro ?? '', t.stream ?? '', t.note ?? '', i]
+				['name', 'camera', 'sound', 'pro', 'stream', 'note', 'photo', 'video', 'sort'],
+				[
+					t.name,
+					t.camera ?? '',
+					t.sound ?? '',
+					t.pro ?? '',
+					t.stream ?? '',
+					t.note ?? '',
+					// NULL = the Training tab has no such column (contract 1.7)
+					t.photo ?? null,
+					t.video ?? null,
+					i
+				]
 			)
 		)
 	);
@@ -156,7 +172,10 @@ export async function upsertSnapshot(db: D1Database, snap: Snapshot): Promise<Up
 		['pulledAt', snap.pulledAt],
 		['syncedAt', new Date().toISOString()],
 		['setup', JSON.stringify(snap.setup ?? null)],
-		['choices', JSON.stringify(snap.choices ?? null)]
+		['choices', JSON.stringify(snap.choices ?? null)],
+		// Contract 1.7: which optional columns the Sheet has. Absent = none.
+		['creativeSlots', JSON.stringify(snap.creativeSlots ?? [])],
+		['trainingJobs', JSON.stringify(snap.trainingJobs ?? [])]
 	];
 	for (const [k, v] of meta) st.push(insert(db, 'meta', ['key', 'value'], [k, v]));
 
@@ -276,14 +295,19 @@ interface ServiceRow {
 }
 
 function rowToService(r: ServiceRow, away: string[]): Service {
-	const slots = {} as Record<SlotKey, string>;
-	for (const k of SLOT_KEYS) slots[k] = String(r[SLOT_COLUMNS[k]] ?? '');
+	const slots: Record<string, string> = {};
+	for (const k of SLOT_KEYS) {
+		const v = r[SLOT_COLUMNS[k]];
+		// Photo and Video stay out of `slots` when the Sheet has no such column (NULL).
+		if (isCreativeSlot(k) && (v === null || v === undefined)) continue;
+		slots[k] = String(v ?? '');
+	}
 	return {
 		id: r.id,
 		date: r.date,
 		special: !!r.special,
 		note: r.note,
-		slots,
+		slots: slots as Service['slots'],
 		away,
 		standby: r.standby,
 		learning: r.learning
@@ -369,7 +393,8 @@ export async function openSlots(db: D1Database, from: string, weeks = 8): Promis
 		.all<ServiceRow>();
 	const out: OpenSlot[] = [];
 	for (const r of results) {
-		for (const k of SLOT_KEYS) {
+		// Only the six service jobs can be open: an empty Photo or Video is nobody doing it, not a gap.
+		for (const k of SERVICE_SLOT_KEYS) {
 			const v = String(r[SLOT_COLUMNS[k]] ?? '');
 			if (v === '') out.push({ id: r.id, date: r.date, special: !!r.special, slot: k });
 		}
@@ -431,9 +456,16 @@ export async function personByEmail(db: D1Database, email: string): Promise<Pers
 
 export async function listTraining(db: D1Database): Promise<Training[]> {
 	const { results } = await db
-		.prepare(`SELECT name, camera, sound, pro, stream, note FROM training ORDER BY sort`)
-		.all<Training>();
-	return results;
+		.prepare(
+			`SELECT name, camera, sound, pro, stream, note, photo, video FROM training ORDER BY sort`
+		)
+		.all<Training & { photo: string | null; video: string | null }>();
+	// Photo and Video are only on a row when the Training tab has the column (NULL otherwise).
+	return results.map(({ photo, video, ...t }) => ({
+		...t,
+		...(photo === null || photo === undefined ? {} : { photo }),
+		...(video === null || video === undefined ? {} : { video })
+	}));
 }
 
 /**
@@ -452,6 +484,20 @@ export interface Meta {
 	syncedAt: string;
 	setup: Setup | null;
 	choices: Choices | null;
+	/** Contract 1.7: the whole-Sunday slots the Sheet has columns for (empty on an older Sheet). */
+	creativeSlots: CreativeSlotKey[];
+	/** Contract 1.7: the Training jobs the Training tab has columns for beyond the four (photo, video). */
+	trainingJobs: CreativeSlotKey[];
+}
+
+/** The photo / video entries of a stored JSON list; [] for anything else (an older sync stored none). */
+function pickCreative(raw: string | undefined): CreativeSlotKey[] {
+	try {
+		const v = JSON.parse(raw ?? '[]') as unknown;
+		return CREATIVE_SLOT_KEYS.filter((k) => Array.isArray(v) && v.includes(k));
+	} catch {
+		return [];
+	}
 }
 
 /** Sync state and the Setup / choices blobs; null before the first sync. */
@@ -467,7 +513,9 @@ export async function getMeta(db: D1Database): Promise<Meta | null> {
 		pulledAt: m.pulledAt ?? '',
 		syncedAt: m.syncedAt ?? '',
 		setup: m.setup ? (JSON.parse(m.setup) as Setup) : null,
-		choices: m.choices ? (JSON.parse(m.choices) as Choices) : null
+		choices: m.choices ? (JSON.parse(m.choices) as Choices) : null,
+		creativeSlots: pickCreative(m.creativeSlots),
+		trainingJobs: pickCreative(m.trainingJobs)
 	};
 }
 

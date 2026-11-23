@@ -6,6 +6,7 @@
 import {
 	NOT_NEEDED,
 	SLOT_KEYS,
+	isCreativeSlot,
 	type LogKind,
 	type Service,
 	type SlotKey
@@ -241,7 +242,7 @@ export function freedSlots(freed: unknown): SlotKey[] {
 				? role.test(p)
 				: new RegExp(`\\b${j.role.toLowerCase()}\\b`).test(p) ||
 					(j.role === 'Stream' && /\blive ?stream\b/.test(p));
-			if (hit && (!svc || svc === j.service)) out.add(k);
+			if (hit && (!svc || svc === j.service || j.service === 'Both services')) out.add(k);
 		}
 	}
 	return [...out];
@@ -274,7 +275,8 @@ export function slotStates(
 	const open: SlotKey[] = [];
 	for (const k of SLOT_KEYS) {
 		const v = service.slots[k];
-		if (v === NOT_NEEDED) continue;
+		// Photo and Video: absent (the Sheet has no column) or not needed, nothing to show.
+		if (v === undefined || v === NOT_NEEDED) continue;
 		if (v !== '') {
 			out[k] = { status: isConfirmed(service, v, mine.get(v)) ? 'confirmed' : 'not-yet', who: v };
 			continue;
@@ -284,7 +286,8 @@ export function slotStates(
 			(s) => swapDateMatches(s.date, service.date) && freedSlots(s.freed).includes(k)
 		);
 		if (e?.name) out[k] = { status: 'cant', who: e.name };
-		else open.push(k);
+		// An empty Photo or Video is nobody doing it, never an open job.
+		else if (!isCreativeSlot(k)) open.push(k);
 	}
 	// The swap form's own rows only count the jobs freed. When exactly one person on this row
 	// is away and in the Swap Log for the day, the open jobs nobody else explains are theirs.

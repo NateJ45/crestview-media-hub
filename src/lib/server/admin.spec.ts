@@ -2,7 +2,7 @@
 // Sheet unreachable), the role check on actions, and the cell edit state on the page.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
-import { SLOT_KEYS, type Snapshot } from '#lib/rota-types.js';
+import { SERVICE_SLOT_KEYS, type Snapshot } from '#lib/rota-types.js';
 import { CellEdits } from '#lib/admin-cells.svelte.js';
 import { cellKey, shown } from '#lib/admin-info.js';
 import { currentAdminPage } from '../../routes/(admin)/admin/nav.js';
@@ -77,7 +77,9 @@ describe('loads', () => {
 		const end = '2027-01-15';
 		const expected = snap.services
 			.filter((s) => s.date >= TODAY && s.date <= end)
-			.flatMap((s) => SLOT_KEYS.filter((k) => s.slots[k] === '').map((k) => `${s.id}:${k}`));
+			.flatMap((s) =>
+				SERVICE_SLOT_KEYS.filter((k) => s.slots[k] === '').map((k) => `${s.id}:${k}`)
+			);
 		expect(expected.length).toBeGreaterThan(0);
 		expect(d.openCount).toBe(expected.length);
 		expect(d.weeks.flatMap((w) => w.slots.map((s) => `${s.id}:${s.slot}`))).toEqual(expected);

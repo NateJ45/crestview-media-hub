@@ -3,8 +3,8 @@
 import {
 	LOG_KINDS,
 	NOT_NEEDED,
+	SERVICE_SLOT_KEYS,
 	SLOT_COLUMNS,
-	SLOT_KEYS,
 	type Choices,
 	type LogKind,
 	type Person,
@@ -144,7 +144,8 @@ export function weekStats(services: Service[]): WeekStat[] {
 			w = { date: s.date, needed: 0, filled: 0, open: 0 };
 			out.push(w);
 		}
-		for (const k of SLOT_KEYS) {
+		// The six service jobs: Photo and Video are never "needed" or "open".
+		for (const k of SERVICE_SLOT_KEYS) {
 			const v = s.slots[k];
 			if (v === NOT_NEEDED) continue;
 			w.needed++;
@@ -172,7 +173,7 @@ export function jobStats(services: Service[]): JobStat[] {
 		by.set(name, { job: name, tone, needed: 0, filled: 0 });
 	}
 	for (const s of services) {
-		for (const k of SLOT_KEYS) {
+		for (const k of SERVICE_SLOT_KEYS) {
 			const v = s.slots[k];
 			if (v === NOT_NEEDED) continue;
 			const st = by.get(SLOT_INFO[k].job)!;
@@ -326,7 +327,9 @@ export async function scheduleData(db: D1Database, today: string, weeks = ADMIN_
 		services,
 		states,
 		names: onRota(people),
-		choices: meta?.choices ?? EMPTY_CHOICES
+		choices: meta?.choices ?? EMPTY_CHOICES,
+		/** The whole-Sunday slots the Sheet has columns for (contract 1.7): the grid shows only these. */
+		creativeSlots: meta?.creativeSlots ?? []
 	};
 }
 
@@ -344,7 +347,13 @@ export async function trainingData(db: D1Database) {
 		? meta.choices.training
 		: ['Trained', 'Training', 'Not trained'];
 	/** Training tab name -> rota name, so each name links to the person's profile. */
-	return { training, choices, profiles: trainingProfiles(training, people) };
+	return {
+		training,
+		choices,
+		profiles: trainingProfiles(training, people),
+		/** Photo / Video, when the Training tab has those columns (contract 1.7). */
+		trainingJobs: meta?.trainingJobs ?? []
+	};
 }
 
 export async function checklistsData(db: D1Database) {
@@ -382,8 +391,9 @@ export async function listDraft(db: D1Database): Promise<Service[]> {
 			date: r.date,
 			special: !!r.special,
 			note: r.note,
+			// The Draft Rota tab has the six service jobs only.
 			slots: Object.fromEntries(
-				SLOT_KEYS.map((k) => [k, String(r[SLOT_COLUMNS[k]] ?? '')])
+				SERVICE_SLOT_KEYS.map((k) => [k, String(r[SLOT_COLUMNS[k]] ?? '')])
 			) as Service['slots'],
 			away,
 			standby: r.standby,

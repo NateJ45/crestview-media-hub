@@ -100,6 +100,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 - Contract: `docs/sheet-contract.md` (copy in `AV Rota/SHEET-CONTRACT.md`;
   change both and bump `contract`). README "Rota sync" has the flow.
+- Photo and Video (contract 1.7) are OPTIONAL whole-Sunday slots: older snapshots lack them, so read `slots.photo` as possibly undefined, never as a gap (use `SERVICE_SLOT_KEYS` for needed and open), and send `setTraining` for them only when `meta.trainingJobs` lists them. README "Photo and Video".
 - D1 is a mirror: each sync replaces it from the Sheet. Only `checklist_ticks`, `confirmations`,
   `audit`, `usage_counts` (feature use counters, one number per day and key, never who; `usage.ts`), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the
   5-minute pull via `stats.ts`; never put a name in it), `slot_offers` ("I can do this" offers, `slot-offers.ts`), `calendar_feeds` (one salt per person for the calendar feed), `first_run` (the Get set up card), `for_you_seen` (the For you cursor and the person's own Sundays copy, `for-you.ts`), `enquiries` (the "Try a Sunday" form,

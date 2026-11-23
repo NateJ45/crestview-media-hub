@@ -8,13 +8,14 @@
 // No email or text is sent from here. App-owned tables; the Sheet stays the master for the slot.
 import {
 	SLOT_KEYS,
+	isCreativeSlot,
 	type Person,
 	type Service,
 	type SlotKey,
 	type Training
 } from '#lib/rota-types.js';
-import { SLOT_INFO } from '#lib/admin-info.js';
-import { longDate } from '#lib/team.js';
+import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
+import { longDate, type JobService } from '#lib/team.js';
 import { fillCandidates, type Candidate } from './admin-fill.js';
 import { isStepKind, signedOff } from '#lib/training-paths.js';
 import { addDays, audit, getService, listPeople, listTraining, servicesInRange } from './db.js';
@@ -80,10 +81,10 @@ const toRequest = (r: RequestRow): SlotRequest => ({
 
 const isSlot = (v: string): v is SlotKey => (SLOT_KEYS as readonly string[]).includes(v);
 
-/** "Sound, Traditional". */
+/** "Sound, Traditional" ("Photo, both services"). */
 export function slotWords(slot: SlotKey): string {
 	const i = SLOT_INFO[slot];
-	return `${i.job}, ${i.service}`;
+	return `${i.job}, ${serviceWords(i.service)}`;
 }
 
 const addHours = (iso: string, h: number) =>
@@ -118,7 +119,9 @@ export function coverFor(
 	for (const k of mine) freed.slots[k] = '';
 	const rows = services.map((s) => (s.id === serviceId ? freed : s));
 	const out: Partial<Record<SlotKey, Candidate[]>> = {};
-	for (const f of fillCandidates(rows, people, training, max, sundaySteps)) {
+	// A freed Photo or Video is not a normal gap: name it so the cover search treats it as open.
+	const alsoOpen = new Set(mine.filter(isCreativeSlot).map((k) => `${serviceId}:${k}`));
+	for (const f of fillCandidates(rows, people, training, max, sundaySteps, alsoOpen)) {
 		if (f.id === serviceId && mine.includes(f.slot)) out[f.slot] = f.candidates;
 	}
 	return out;
@@ -327,7 +330,7 @@ export interface MyRequest {
 	date: string;
 	slot: SlotKey;
 	job: string;
-	service: 'Traditional' | 'Contemporary';
+	service: JobService;
 	askedBy: string;
 	expiresAt: string;
 	special: boolean;

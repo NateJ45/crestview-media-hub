@@ -11,6 +11,7 @@ import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import { SLOT_KEYS, type SlotKey } from '#lib/rota-types.js';
 import { shortDay } from '#lib/search/dates.js';
 import { JOBS } from '#lib/team.js';
+import { serviceWords } from '#lib/admin-info.js';
 import { addDays, getService, sundaysFor } from './db.js';
 import { newsFor, readerFor } from './announcements.js';
 import { ENQUIRY_JOB_WORDS, type EnquiryJob } from './enquiries.js';
@@ -64,7 +65,7 @@ export const WINDOW_DAYS = 56;
 const RECENT_DAYS = 30;
 const MAX_ITEMS = 60;
 
-const jobWords = (slot: SlotKey) => `${JOBS[slot].role}, ${JOBS[slot].service}`;
+const jobWords = (slot: SlotKey) => `${JOBS[slot].role}, ${serviceWords(JOBS[slot].service)}`;
 const isSlot = (v: string): v is SlotKey => (SLOT_KEYS as readonly string[]).includes(v);
 const day = (serviceId: string) => shortDay(serviceId.slice(0, 10));
 const daysAgo = (now: string, n: number) =>

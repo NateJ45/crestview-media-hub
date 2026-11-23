@@ -3,7 +3,7 @@
 // only refreshed afterwards from the Sheet, never written directly.
 import { SLOT_KEYS, type Action, type SlotKey } from '#lib/rota-types.js';
 import { cellKey, isSheetTrainingJob, shown } from '#lib/admin-info.js';
-import { audit } from './db.js';
+import { audit, getMeta } from './db.js';
 import { callAction, type SheetEnv } from './sheet.js';
 
 export const EDIT_KINDS = ['slot', 'note', 'standby', 'learning', 'away', 'training'] as const;
@@ -77,7 +77,9 @@ const text = (f: FormData, k: string) => String(f.get(k) ?? '');
 export function parseEdit(
 	kind: EditKind,
 	f: FormData,
-	by: string
+	by: string,
+	/** The synced `trainingJobs` (meta): Photo and Video are accepted only when the Sheet lists them. */
+	extraTrainingJobs?: readonly string[] | null
 ): { action: Action; key: string; value: string } | { error: string; key: string; value: string } {
 	const id = text(f, 'id');
 	const value = text(f, 'value');
@@ -89,8 +91,8 @@ export function parseEdit(
 		const name = text(f, 'name');
 		const job = text(f, 'job');
 		const key = cellKey.training(name, job);
-		// Photo and Video are hub-only: never send them to the Sheet.
-		if (!name || !isSheetTrainingJob(job)) {
+		// Photo and Video go to the Sheet only when its Training tab has those columns (contract 1.7).
+		if (!name || !isSheetTrainingJob(job, extraTrainingJobs)) {
 			return bad('That training cell is not one the Sheet has.', key);
 		}
 		return {
@@ -135,7 +137,8 @@ export async function runEdit(
 	by: string,
 	deps: EditDeps
 ): Promise<EditOutcome> {
-	const parsed = parseEdit(kind, form, by);
+	const extra = kind === 'training' ? (await getMeta(deps.db))?.trainingJobs : undefined;
+	const parsed = parseEdit(kind, form, by, extra);
 	if ('error' in parsed) {
 		return { ok: false, status: 400, key: parsed.key, value: parsed.value, message: parsed.error };
 	}

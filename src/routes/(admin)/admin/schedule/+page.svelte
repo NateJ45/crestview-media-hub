@@ -10,7 +10,7 @@
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { SLOT_KEYS, NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
+	import { SERVICE_SLOT_KEYS, NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
 	import { SLOT_INFO, cellKey, shown } from '#lib/admin-info.js';
 	import { CellEdits } from '#lib/admin-cells.svelte.js';
 	import { rise, vtName } from '#lib/motion.js';
@@ -32,7 +32,7 @@
 	import { rowLabel } from '../format.js';
 	import type { PageProps } from './$types';
 
-	type Job = 'sound' | 'pp' | 'stream' | 'cam';
+	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	type Svc = (typeof data.services)[number];
 
 	let { data }: PageProps = $props();
@@ -50,7 +50,19 @@
 	let selId = $state<string | null>(null);
 	let panelOpen = $state(false);
 
+	// The six service jobs, then Photo and Video only when the Sheet has those columns (contract 1.7).
+	const slotKeys = $derived<SlotKey[]>([...SERVICE_SLOT_KEYS, ...data.creativeSlots]);
+
 	function slotOptions(slot: SlotKey) {
+		// Photo and Video: nobody or a name. There is no "Needed" or "Not needed" for them.
+		if (isCreativeSlot(slot)) {
+			return [
+				{ value: '', label: 'Nobody' },
+				...(data.choices.slots?.[slot]?.length ? data.choices.slots[slot]! : data.names)
+					.filter((v) => v !== '' && v !== NOT_NEEDED)
+					.map((v) => ({ value: v, label: v }))
+			];
+		}
 		const list = data.choices.slots?.[slot]?.length
 			? data.choices.slots[slot]!
 			: [NOT_NEEDED, ...data.names];
@@ -63,14 +75,17 @@
 		{ value: '', label: 'Nobody' },
 		...data.names.map((n) => ({ value: n, label: n }))
 	]);
-	const options = $derived(Object.fromEntries(SLOT_KEYS.map((k) => [k, slotOptions(k)])));
-	const groupStart = new Set(
-		SLOT_KEYS.filter(
-			(k, i) => i > 0 && SLOT_INFO[k].service !== SLOT_INFO[SLOT_KEYS[i - 1]].service
+	const options = $derived(Object.fromEntries(slotKeys.map((k) => [k, slotOptions(k)])));
+	const groupStart = $derived(
+		new Set(
+			slotKeys.filter(
+				(k, i) => i > 0 && SLOT_INFO[k].service !== SLOT_INFO[slotKeys[i - 1]].service
+			)
 		)
 	);
 
-	const gapsIn = (s: Svc) => SLOT_KEYS.filter((k) => s.slots[k] === '').length;
+	// Gaps are the six service jobs only: an empty Photo or Video is nobody doing it.
+	const gapsIn = (s: Svc) => SERVICE_SLOT_KEYS.filter((k) => s.slots[k] === '').length;
 	const withGaps = $derived(data.services.filter((s) => gapsIn(s) > 0));
 	const shownServices = $derived(filter === 'gaps' ? withGaps : data.services);
 	const sel = $derived(data.services.find((s) => s.id === selId) ?? null);
@@ -167,7 +182,13 @@
 				</EmptyState>
 			</Card>
 		{:else if layout === 'board'}
-			<ScheduleBoard services={shownServices} states={data.states} {edits} onopen={open} />
+			<ScheduleBoard
+				services={shownServices}
+				states={data.states}
+				creative={data.creativeSlots}
+				{edits}
+				onopen={open}
+			/>
 		{:else}
 			<div class="adm-grid">
 				<table>
@@ -175,7 +196,7 @@
 					<thead>
 						<tr>
 							<th scope="col">Sunday</th>
-							{#each SLOT_KEYS as k (k)}
+							{#each slotKeys as k (k)}
 								<th scope="col" class:edge={groupStart.has(k)}>
 									<JobCell job={SLOT_INFO[k].tone as Job} name={SLOT_INFO[k].job} />
 									<span class="svc">{SLOT_INFO[k].service}</span>
@@ -210,20 +231,20 @@
 										{#if extras(s)}<span class="adm-meta">{extras(s)}</span>{/if}
 									</button>
 								</th>
-								{#each SLOT_KEYS as k (k)}
+								{#each slotKeys as k (k)}
 									{@const key = cellKey.slot(s.id, k)}
-									{@const v = edits.value(key, s.slots[k])}
+									{@const v = edits.value(key, s.slots[k] ?? '')}
 									{@const st = data.states[s.id]?.[k]}
 									<td
 										data-label="{SLOT_INFO[k].service} {SLOT_INFO[k].job}"
 										class:edge={groupStart.has(k)}
-										class:gapcell={v === ''}
+										class:gapcell={v === '' && !isCreativeSlot(k)}
 									>
 										{#if v === ''}
-											<span class="fill">Fill</span>
+											<span class="fill">{isCreativeSlot(k) ? 'Add' : 'Fill'}</span>
 										{:else}
 											<strong class:muted={v === NOT_NEEDED}>{shown(v)}</strong>
-											{#if unsavedCell(key, s.slots[k])}
+											{#if unsavedCell(key, s.slots[k] ?? '')}
 												<span class="adm-meta">Not saved yet</span>
 											{:else if st}
 												{#if st.status === 'confirmed'}
@@ -249,7 +270,7 @@
 			{@const addKey = cellKey.away(sel.id, '')}
 			<div class="panel">
 				{#if sel.special}<p><Badge tone="info">Special service</Badge></p>{/if}
-				{#each SLOT_KEYS as k (k)}
+				{#each slotKeys as k (k)}
 					{@const st = data.states[sel.id]?.[k]}
 					<div class="slot">
 						<span class="slot-head">
@@ -268,13 +289,13 @@
 						<EditCell
 							{edits}
 							key={cellKey.slot(sel.id, k)}
-							server={sel.slots[k]}
+							server={sel.slots[k] ?? ''}
 							action="?/slot"
 							label="{SLOT_INFO[k].service} {SLOT_INFO[k].job}, {day}"
 							fields={{ id: sel.id, slot: k }}
 							options={options[k]}
-							needed
-							shownValue={shown}
+							needed={!isCreativeSlot(k)}
+							shownValue={isCreativeSlot(k) ? (v) => v || 'Nobody' : shown}
 						/>
 					</div>
 				{/each}

@@ -17,6 +17,13 @@ describe('weekPhase', () => {
 		expect(weekPhase('2026-11-22', null)).toBe('later');
 	});
 	it('keeps the role guide offsets', () => {
-		expect(ARRIVE_MINUTES).toEqual({ Sound: 60, ProPresenter: 45, Stream: 45, Camera: 30 });
+		expect(ARRIVE_MINUTES).toEqual({
+			Sound: 60,
+			ProPresenter: 45,
+			Stream: 45,
+			Camera: 30,
+			Photo: 30,
+			Video: 30
+		});
 	});
 });
