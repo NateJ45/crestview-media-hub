@@ -153,7 +153,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; README has the routes). Still to do:
 
 - Photos for the camera, team and gear slots (drawn panels stand in for now).
-- Waiting on Nathan: the Sheet's Photo and Video columns and the script push for contract 1.7 (`../crestview-church/AV Rota/CREATIVE-SLOTS-HANDOFF.md`). The script build also carries the unpushed 1.6 slim-email work, so pushing it is Nathan's switch (docs/SWITCH.md). Until the Training tab has Photo and Video columns, For you shows new shoots to the whole team.
+- Photo and Video are live on the Sheet since 2026-11-23 (columns added, script pushed with the pull-back check, web app Version 5, `setupCreativeColumns` run; the same push carried the 1.6 slim-email previews, which only change what the preview functions show). Creative people still need Roster rows (On rota) to appear in the Schedule dropdowns.
 - A failed enquiry email is not retried: the row says "Email not sent" on `/admin` and a coordinator picks it up from there.
 - The public "This Sunday" card reads the next Sunday from D1 (`src/lib/server/public-sunday.ts`, root `+layout.server.ts`; times from Setup and the swap date). `thisSunday` in `hub.ts` is only the fallback when the mirror is empty.
 - Phones reach `/admin` from My Sundays, "Open the coordinator area", or from More ("Switch to Coordinators"); the team tab bar has no Admin tab.
