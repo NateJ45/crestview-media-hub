@@ -12,6 +12,8 @@ export type FieldKind =
 	| 'links'
 	| 'photo'
 	| 'video'
+	| 'media'
+	| 'number'
 	| 'select'
 	| 'items';
 
@@ -25,8 +27,10 @@ export type Field = {
 	optional?: boolean;
 	/** items: the fields of each item. */
 	of?: Field[];
-	/** items: the most items allowed. */
+	/** items and lines: the most allowed; number: the largest value. */
 	max?: number;
+	/** number: the smallest value. */
+	min?: number;
 	/** The field may be missing altogether (added after pages were stored). */
 	leaveOut?: true;
 	/** text: the words are a link address (checked like a link). */
@@ -72,6 +76,22 @@ const video = (name: string, label: string, help?: string): Field => ({
 	name,
 	label,
 	kind: 'video',
+	leaveOut: true,
+	help
+});
+/** A library photo or video: `media:<id>`. Must be public ready, checked on save and on load. */
+const media = (name: string, label: string, help?: string): Field => ({
+	name,
+	label,
+	kind: 'media',
+	help
+});
+const num = (name: string, label: string, min: number, max: number, help?: string): Field => ({
+	name,
+	label,
+	kind: 'number',
+	min,
+	max,
 	leaveOut: true,
 	help
 });
@@ -286,12 +306,55 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		label: 'Guides',
 		help: 'Free videos and courses from the guides list.',
 		fields: [
-			sel('variant', 'Which', ['starters', 'startHere', 'byJob', 'general']),
+			sel('variant', 'Which', ['starters', 'startHere', 'byJob', 'general', 'fly']),
 			t('title', 'Heading'),
 			long('lede', 'Words under the heading'),
 			t('figure', 'Beside the heading (starters)'),
 			link('link', 'Link beside the heading', true),
+			later(
+				t(
+					'statement',
+					'Centred statement (flying cards style)',
+					'Holds in the middle of the screen, then fades as the video cards fly in. Empty = the usual words.'
+				)
+			),
 			span
+		]
+	},
+	moments: {
+		label: 'Moments showcase',
+		help: 'A dark full-screen stage: photos arrive in columns, one grows into a featured moment, and you can step through them. Only pictures and videos marked ready for the public show.',
+		fields: [
+			t('title', 'Heading (read by screen readers, small on screen)'),
+			items(
+				'items',
+				'Photos and videos',
+				[
+					media('media', 'Photo or video', 'media:<id> of a ready library photo or video.'),
+					t('caption', 'Caption', "Leave empty to use the picture's own description.")
+				],
+				40
+			),
+			num(
+				'featured',
+				'How many are featured (the strip and the steps)',
+				1,
+				12,
+				'The first few items. Leave empty for 8.'
+			)
+		]
+	},
+	manifesto: {
+		label: 'Manifesto',
+		help: 'A full-screen photo, then a pale panel rises over it and a few big sentences darken as you scroll.',
+		fields: [
+			photo('photo', 'Picture'),
+			{
+				name: 'lines',
+				label: 'Sentences (up to 5, one paragraph each)',
+				kind: 'lines',
+				max: 5
+			}
 		]
 	},
 	news: {

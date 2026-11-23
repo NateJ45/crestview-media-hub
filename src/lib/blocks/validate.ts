@@ -44,6 +44,8 @@ function checkFields(
 			case 'lines':
 				if (!Array.isArray(v) || !v.every(isStr))
 					problems.push(`${where}: should be a list of lines`);
+				else if (f.max !== undefined && v.length > f.max)
+					problems.push(`${where}: at most ${f.max} allowed`);
 				else if (f.options)
 					for (const line of v)
 						if (!f.options.includes(line)) problems.push(`${where}: "${line}" is not allowed`);
@@ -65,6 +67,18 @@ function checkFields(
 			case 'video':
 				if (!(v === null || isMediaRef(v)))
 					problems.push(`${where}: should be media:<id> or empty`);
+				break;
+			case 'media':
+				if (!isMediaRef(v)) problems.push(`${where}: should be media:<id> of a photo or video`);
+				break;
+			case 'number':
+				if (
+					typeof v !== 'number' ||
+					!Number.isInteger(v) ||
+					v < (f.min ?? 0) ||
+					v > (f.max ?? Number.MAX_SAFE_INTEGER)
+				)
+					problems.push(`${where}: should be a whole number from ${f.min ?? 0} to ${f.max}`);
 				break;
 			case 'select':
 				if (v === undefined && f.optional) break;
