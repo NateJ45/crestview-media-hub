@@ -3,6 +3,7 @@
 import type { Checklist, Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { NOT_NEEDED } from '#lib/rota-types.js';
 import { ARRIVE_MINUTES } from '#lib/arrival.js';
+import { serviceMinutes } from '#lib/service-status.js';
 import {
 	JOBS,
 	ROOMS,
@@ -245,6 +246,13 @@ function group(
 	};
 }
 
+/** Earliest service first, for the shown date (the order swaps on Setup's swap date);
+ *  a group without a time keeps its place after the timed ones. */
+export function byStart(a: TeamGroup, b: TeamGroup): number {
+	if (!a.time || !b.time) return a.time ? -1 : b.time ? 1 : 0;
+	return serviceMinutes(a.time) - serviceMinutes(b.time);
+}
+
 /** The team for the next service day on or after `today` (every row that day). */
 export async function loadThisSunday(
 	db: D1Database,
@@ -270,7 +278,7 @@ export async function loadThisSunday(
 			: [
 					group(s, mine(s), 'Contemporary', rota, setup),
 					group(s, mine(s), 'Traditional', rota, setup)
-				];
+				].sort(byStart);
 		return {
 			id: s.id,
 			special: s.special,

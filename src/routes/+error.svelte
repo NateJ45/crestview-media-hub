@@ -1,9 +1,27 @@
 <script lang="ts">
-	// Every error, in the hub style. 403 is the coordinators-only page.
+	// Every error, in the hub style. 403 is the coordinators-only page. A 404 offers the
+	// three likeliest places (and search, for someone signed in) rather than a dead end.
 	import { page } from '$app/state';
 	import AppShell from '#lib/components/AppShell.svelte';
-	import { Button, Card, PageHeader } from '#lib/components/ui/index.js';
+	import WikiSearch from '#lib/components/wiki/WikiSearch.svelte';
+	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
+	import { Button, Card, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { coordinatorList } from '#lib/content/involved.js';
+
+	const signedIn = $derived(Boolean(page.data.signedIn));
+	const likely = $derived(
+		signedIn
+			? [
+					{ title: 'This Sunday', meta: "Who's on and the order", href: '/my/this-sunday' },
+					{ title: 'My Sundays', meta: 'Your jobs and checklist', href: '/my' },
+					{ title: 'Guides', meta: 'How to do each job', href: '/wiki' }
+				]
+			: [
+					{ title: 'A Sunday', meta: 'How a Sunday comes together', href: '/sunday' },
+					{ title: 'The jobs', meta: 'Sound, slides, camera and stream', href: '/jobs' },
+					{ title: 'For the team', meta: 'Sign in to your Sundays', href: '/team' }
+				]
+	);
 
 	const words = $derived(
 		page.status === 403
@@ -16,7 +34,9 @@
 				? {
 						title: 'Page not found',
 						lede: 'That page is not here. It may have moved.',
-						body: 'Try the hub home, or the menu.'
+						body: signedIn
+							? 'Search the hub, or try one of these.'
+							: 'Try one of these, or the hub home.'
 					}
 				: {
 						title: 'Something went wrong',
@@ -39,14 +59,30 @@
 					{#if page.status === 403}
 						<Button href="/my" size="lg" full>Back to your Sundays</Button>
 						<Button href="/" variant="secondary" size="lg" full>Back to the hub home</Button>
+					{:else if page.status === 404 && signedIn}
+						<Button icon="search" size="lg" full onclick={() => openSearch()}>
+							Search the hub
+						</Button>
+						<Button href="/" variant="secondary" size="lg" full>Back to the hub home</Button>
 					{:else}
 						<Button href="/" size="lg" full>Back to the hub home</Button>
 					{/if}
 				</div>
 			</Card>
+			{#if page.status === 404}
+				<Card title="Likely places" pad="flush">
+					<ul class="ui-list">
+						{#each likely as l (l.href)}
+							<ListRow title={l.title} meta={l.meta} href={l.href} />
+						{/each}
+					</ul>
+				</Card>
+			{/if}
 		</div>
 	</div>
 </AppShell>
+<!-- The public shell has no palette; signed-in people get it here so Search works. -->
+{#if page.status === 404 && signedIn}<WikiSearch />{/if}
 
 <style>
 	.card-h {

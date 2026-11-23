@@ -148,6 +148,8 @@
 	// with a No so coordinators know which to improve.
 	const helped = $derived(helpfulSummary(data.helpful, data.guides, data.today, days));
 	const answers = $derived(helped.yes + helped.no);
+	// Both quiet cards empty: they share one row as one-line cards (DESIGN.md "Dashboard grid").
+	const quiet = $derived(answers === 0 && data.misses.length === 0);
 	const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 	const rateWords = (v: number | null) => (v === null ? 'none' : `${v}%`);
 	const thenNow = (a: number, b: number) => `${a} then, ${b} now`;
@@ -216,6 +218,9 @@
 			: `Counting since ${dayWordsYear(since)}.`}
 	>
 		{#snippet primary()}
+			<Button variant="secondary" icon="arrow-down" href="/admin/report/csv" download>
+				Download the numbers (CSV)
+			</Button>
 			<Button icon="slides" onclick={() => window.print()}>Print this report</Button>
 		{/snippet}
 	</ContentHeader>
@@ -223,11 +228,6 @@
 
 <div class="stack screen-only">
 	<Toolbar label="Report period">
-		{#snippet start()}
-			<Button variant="secondary" size="md" icon="arrow-down" href="/admin/report/csv" download>
-				Download the numbers (CSV)
-			</Button>
-		{/snippet}
 		{#snippet end()}
 			<Segmented
 				options={periodOptions}
@@ -387,7 +387,7 @@
 		{/if}
 
 		<Card
-			class="s-6 m-12"
+			class={quiet ? 's-12' : 's-6 m-12'}
 			title="The usual order"
 			figure="{use.views} {use.views === 1 ? 'open' : 'opens'}"
 		>
@@ -420,12 +420,10 @@
 			class="s-6 m-12"
 			title="Did the guides help?"
 			figure={plural(answers, 'answer', 'answers')}
+			pad={answers === 0 ? 'line' : 'md'}
 		>
 			{#if answers === 0}
-				<p class="reading">
-					Nobody has answered "Did this guide help?" in {period.words} yet. It counts Yes and No taps
-					only, never who.
-				</p>
+				<p>No answers in {period.words} yet. Counts Yes and No taps only, never who.</p>
 			{:else}
 				<p class="reading">
 					{plural(helped.yes, 'Yes', 'Yes answers')} and {plural(helped.no, 'No', 'No answers')} in
@@ -454,12 +452,14 @@
 			{/if}
 		</Card>
 
-		<Card class="s-12" title="Searched for, not found" figure="Last 90 days">
+		<Card
+			class={quiet ? 's-6 m-12' : 's-12'}
+			title="Searched for, not found"
+			figure="Last 90 days"
+			pad={data.misses.length === 0 ? 'line' : 'md'}
+		>
 			{#if data.misses.length === 0}
-				<p class="reading">
-					Every search in the last 90 days found something. Only the words are kept, never who
-					searched, and names are left out.
-				</p>
+				<p>Every search found something. Only the words are kept, never who.</p>
 			{:else}
 				<p class="reading">
 					What people typed into search that found nothing, most often first. These are the guides

@@ -35,7 +35,7 @@ describe('safeNext', () => {
 
 const PAGE = `<html lang="en"%theme.attr%><head>
 		<meta name="theme-color" content="#032868" media="(prefers-color-scheme: light)" />
-		<meta name="theme-color" content="#000816" media="(prefers-color-scheme: dark)" />
+		<meta name="theme-color" content="#0d1d3d" media="(prefers-color-scheme: dark)" />
 		<link rel="manifest" href="/m" /></head></html>`;
 
 describe('applyThemeToHtml', () => {
@@ -50,7 +50,7 @@ describe('applyThemeToHtml', () => {
 		expect(dark).toContain('<html lang="en" data-theme="dark">');
 		expect(dark).not.toContain('prefers-color-scheme');
 		expect(dark.match(/theme-color/g)).toHaveLength(1);
-		expect(dark).toContain('content="#000816"');
+		expect(dark).toContain('content="#0d1d3d"');
 		expect(applyThemeToHtml(PAGE, 'light')).toContain('content="#032868"');
 	});
 });

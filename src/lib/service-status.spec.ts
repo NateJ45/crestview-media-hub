@@ -5,8 +5,37 @@ import {
 	lampFor,
 	serviceStatus,
 	servicesOver,
+	watchPill,
 	LIVE_MINUTES
 } from './service-status';
+
+describe('watchPill', () => {
+	const d = {
+		isoDate: '2026-11-29',
+		services: [
+			{ name: 'Traditional', time: '11:00' },
+			{ name: 'Contemporary', time: '9:00' }
+		]
+	};
+	// November is EST: 9:00 at church is 14:00Z.
+	it('says Live while a service is on air', () => {
+		expect(watchPill(new Date('2026-11-29T14:10:00Z'), d)).toEqual({
+			state: 'live',
+			label: 'Live: watch now'
+		});
+	});
+	it('offers Watch within 30 minutes of the start', () => {
+		expect(watchPill(new Date('2026-11-29T13:40:00Z'), d)).toEqual({
+			state: 'next',
+			label: 'Watch in 20 min'
+		});
+	});
+	it('stays away earlier, on other days and after the last service', () => {
+		expect(watchPill(new Date('2026-11-29T13:22:00Z'), d)).toBeNull();
+		expect(watchPill(new Date('2026-11-25T15:00:00Z'), d)).toBeNull();
+		expect(watchPill(new Date('2026-11-29T20:00:00Z'), d)).toBeNull();
+	});
+});
 
 const day = {
 	isoDate: '2026-11-29',

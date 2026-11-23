@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Phone tab bar: three places and "More". The public hub's four places; in the team
+	// Phone tab bar: three places and "More". Public: Home, The jobs, A Sunday; in the team
 	// workspace My Sundays, This Sunday, Checklist; in the coordinator workspace Overview,
 	// Sundays, People. "More" opens a sheet with the rest (compact rows), the other workspace,
 	// the public site and Sign out. See docs/DESIGN.md "Frame".
@@ -29,7 +29,8 @@
 		| 'wrench'
 		| 'plus'
 		| 'slides'
-		| 'clock';
+		| 'clock'
+		| 'live';
 	interface Item {
 		href: string;
 		label: string;
@@ -67,6 +68,22 @@
 		{ href: '/wiki', label: 'Guides', icon: 'book', on: workspaceCurrent(path, '/wiki') }
 	]);
 
+	// Public: three places in the bar; the rest, Watch live and the way in for the team in
+	// "More" (2026-11-22), so a phone reaches each in two taps without scrolling.
+	const hubItems = $derived<Item[]>([
+		...tabItems.map((t) => ({
+			href: t.href,
+			label: t.label,
+			icon: t.icon as IconName,
+			on: t.href === '/' ? path === '/' : path.startsWith(t.href)
+		})),
+		{ href: '/learn', label: 'Learn', icon: 'book', on: path.startsWith('/learn') },
+		{ href: '/watch', label: 'Watch live', icon: 'live', on: path.startsWith('/watch') },
+		{ href: '/try', label: 'Try a Sunday', icon: 'calendar', on: path.startsWith('/try') },
+		page.data.signedIn
+			? { href: '/my', label: 'My Sundays', icon: 'calendar', on: false }
+			: { href: '/team', label: 'For the team', icon: 'team', on: path.startsWith('/team') }
+	]);
 	const bar = $derived<Item[]>(
 		admin
 			? groups.slice(0, 3)
@@ -74,18 +91,13 @@
 				? canTeam
 					? mine.slice(0, 3)
 					: staffBar
-				: tabItems.map((t) => ({
-						href: t.href,
-						label: t.label,
-						icon: t.icon as IconName,
-						on: t.href === '/' ? path === '/' : path.startsWith(t.href)
-					}))
+				: hubItems.slice(0, 3)
 	);
 	const rest = $derived<Item[]>(
-		admin ? groups.slice(3) : area === 'team' && canTeam ? mine.slice(3) : []
+		admin ? groups.slice(3) : area === 'team' ? (canTeam ? mine.slice(3) : []) : hubItems.slice(3)
 	);
-	const hasMore = $derived(area === 'team');
-	const moreOn = $derived(hasMore && !bar.some((b) => b.on));
+	// Public pages light "More" only for a page inside it (a 404 lights nothing).
+	const moreOn = $derived(area === 'team' ? !bar.some((b) => b.on) : rest.some((r) => r.on));
 
 	let more = $state(false);
 	// A link in the sheet navigates inside the app, so close it then.
@@ -108,63 +120,61 @@
 					{#if item.on}<span class="pill" aria-hidden="true"></span>{/if}
 					<Icon name={item.icon} />
 				</span>
-				{item.label}
+				<span class="lbl">{item.label}</span>
 			</a>
 		{/each}
-		{#if hasMore}
-			<button
-				type="button"
-				class="tap item more"
-				class:on={moreOn}
-				aria-haspopup="dialog"
-				onclick={() => (more = true)}
-			>
-				<span class="icon">
-					{#if moreOn}<span class="pill" aria-hidden="true"></span>{/if}
-					<Icon name="menu" />
-				</span>
-				More
-			</button>
-		{/if}
+		<button
+			type="button"
+			class="tap item more"
+			class:on={moreOn}
+			aria-haspopup="dialog"
+			onclick={() => (more = true)}
+		>
+			<span class="icon">
+				{#if moreOn}<span class="pill" aria-hidden="true"></span>{/if}
+				<Icon name="menu" />
+			</span>
+			<span class="lbl">More</span>
+		</button>
 	</div>
 </nav>
 
-{#if hasMore}
-	<Sheet bind:open={more} title="More">
-		<ul class="more-list">
-			{#each rest as item (item.href)}
-				<li>
-					<a href={item.href} class="row" aria-current={item.on ? 'page' : undefined}>
-						<Icon name={item.icon} size={22} />{item.label}
-					</a>
-				</li>
-			{/each}
-			{#if canAdmin && canTeam}
-				<li>
-					<a href={admin ? '/my' : '/admin'} class="row switch">
-						<Icon name={admin ? 'calendar' : 'jobs'} size={22} />{admin
-							? 'Switch to My Sundays'
-							: 'Switch to Coordinators'}
-					</a>
-				</li>
-			{/if}
+<Sheet bind:open={more} title="More">
+	<ul class="more-list">
+		{#each rest as item (item.href)}
+			<li>
+				<a href={item.href} class="row" aria-current={item.on ? 'page' : undefined}>
+					<Icon name={item.icon} size={22} />{item.label}
+				</a>
+			</li>
+		{/each}
+		{#if area === 'team' && canAdmin && canTeam}
+			<li>
+				<a href={admin ? '/my' : '/admin'} class="row switch">
+					<Icon name={admin ? 'calendar' : 'jobs'} size={22} />{admin
+						? 'Switch to My Sundays'
+						: 'Switch to Coordinators'}
+				</a>
+			</li>
+		{/if}
+		{#if area === 'team'}
 			<li>
 				<a href="/" class="row quiet"><Icon name="home" size={22} />Public site</a>
 			</li>
-			<li class="theme-row"><ThemeChoice /></li>
-			<li class="theme-row"><TextSizeChoice /></li>
-			{#if page.data.rota}
-				<li>
-					<form method="POST" action="/sign-out">
-						<button type="submit" class="row quiet">
-							<Icon name="user" size={22} />Sign out
-						</button>
-					</form>
-				</li>
-			{/if}
-		</ul>
-	</Sheet>
-{/if}
+		{/if}
+		<li class="theme-row"><ThemeChoice /></li>
+		<li class="theme-row"><TextSizeChoice /></li>
+		{#if area === 'team' && page.data.rota}
+			<li>
+				<form method="POST" action="/sign-out">
+					<button type="submit" class="row quiet">
+						<Icon name="user" size={22} />Sign out
+					</button>
+				</form>
+			</li>
+		{/if}
+	</ul>
+</Sheet>
 
 <style>
 	.more-list {
@@ -256,8 +266,17 @@
 		text-align: center;
 		line-height: 1.2;
 		color: var(--ink3);
-		font-size: 0.75rem;
+		font-size: var(--tab-label);
 		font-weight: 600;
+		min-width: 0;
+	}
+	/* One line, never crowding a neighbour: a long label ends in an ellipsis. */
+	.lbl {
+		max-width: 100%;
+		padding: 0 2px;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 	.item.on {
 		color: var(--ink);

@@ -1,6 +1,8 @@
 <script lang="ts">
 	// What a card or page shows when there is nothing yet: an icon in a soft circle, a
 	// plain sentence title, one line of what happens next, and at most one action.
+	// `compact` puts a small icon inline beside the title, left-aligned, for a board
+	// column or a one-line card that keeps its structure visible.
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
 
@@ -9,13 +11,20 @@
 	let {
 		title,
 		icon = 'calendar',
+		compact = false,
 		children,
 		action
-	}: { title: string; icon?: IconName; children?: Snippet; action?: Snippet } = $props();
+	}: {
+		title: string;
+		icon?: IconName;
+		compact?: boolean;
+		children?: Snippet;
+		action?: Snippet;
+	} = $props();
 </script>
 
-<div class="empty">
-	<span class="ring" aria-hidden="true"><Icon name={icon} size={28} /></span>
+<div class="empty" class:compact>
+	<span class="ring" aria-hidden="true"><Icon name={icon} size={compact ? 18 : 28} /></span>
 	<p class="title">{title}</p>
 	{#if children}<div class="body">{@render children()}</div>{/if}
 	{#if action}<div class="action">{@render action()}</div>{/if}
@@ -51,5 +60,30 @@
 	}
 	.action {
 		margin-top: var(--s-3);
+	}
+	.compact {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		align-items: center;
+		text-align: start;
+		column-gap: var(--s-3);
+		row-gap: var(--s-1);
+		padding: var(--s-3) 0;
+	}
+	.compact .ring {
+		width: 32px;
+		height: 32px;
+		margin: 0;
+	}
+	.compact .title {
+		font-size: var(--t-base);
+		font-weight: 650;
+	}
+	.compact .body,
+	.compact .action {
+		grid-column: 1 / -1;
+		margin: 0;
+		color: var(--ink3);
+		font-size: var(--t-sm);
 	}
 </style>
