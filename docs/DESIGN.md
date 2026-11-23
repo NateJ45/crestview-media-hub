@@ -263,12 +263,9 @@ on itself). Dialogs live in the top layer, so names never hide them. Write
   grids on long pages, never the page header or anything to act on straight away.
 - **In place:** `transition:rise` for `{#if}` blocks (a saved note, an error): 220ms, 8px rise.
 
-### Phone-native touches
-
-- The tab bar's active pill glides between tabs; icons dip slightly on press.
-- `Sheet` and `DetailPanel` (in `ui/`) are native dialogs that slide up as bottom sheets on
-  phones with a drag handle and always a Close button (and Esc); drag is an extra.
-- Taps never show the grey highlight box; press feedback replaces it.
+Phone touches: the tab bar's pill glides between tabs; `Sheet` and `DetailPanel` slide up as bottom
+sheets with a drag handle and always a Close button (and Esc); taps show press feedback, never the
+grey highlight box.
 
 ## Components (`src/lib/components/ui/`)
 
