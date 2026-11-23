@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Coordinator overview: one "Needs attention" list first (people who can't make it, open
-	// slots in the next eight weeks with the people who could fill them, new enquiries and
+	// slots in the next eight weeks with the people who could fill them, volunteers' "I can do
+	// this" offers with "Put them in", new enquiries and
 	// whether their email went), then the headline numbers, then the charts and the quieter
 	// cards. Where the sidebar already offers a place, the overview does not link to it again.
 	import { onMount } from 'svelte';
@@ -23,6 +24,7 @@
 		ProgressBar,
 		StatusMark
 	} from '#lib/components/ui/index.js';
+	import OfferRow from '#lib/components/admin/OfferRow.svelte';
 	import AdminHeader from './AdminHeader.svelte';
 	import GapAsk from './GapAsk.svelte';
 	import { dateParts, fmtAgo, fmtDay } from './format.js';
@@ -51,7 +53,9 @@
 		)
 	);
 	const gapCount = $derived(data.weeks.reduce((n, w) => n + w.slots.length, 0));
-	const attention = $derived(cants.length + gapCount + data.enquiries.length);
+	// Open offers count; ones filled another way show for a week but ask nothing of anyone.
+	const openOffers = $derived(data.offers.filter((o) => o.status === 'open').length);
+	const attention = $derived(cants.length + gapCount + openOffers + data.enquiries.length);
 	const hasGaps = $derived(data.weeks.length > 0);
 
 	// The one chart: jobs filled on each Sunday, with the open ones stacked on top.
@@ -119,7 +123,7 @@
 		link={{ href: '/admin/enquiries', label: 'Enquiries board' }}
 		pad="flush"
 	>
-		{#if attention === 0}
+		{#if attention === 0 && data.offers.length === 0}
 			<p class="calm">
 				<Icon name="check" size={24} />
 				<strong>Nothing needs you</strong>
@@ -142,6 +146,14 @@
 							</Button>
 						{/snippet}
 					</ListRow>
+				{/each}
+				{#each data.offers as o (o.id)}
+					<OfferRow
+						offer={o}
+						day={fmtDay(o.date)}
+						ago={fmtAgo(o.createdAt, now)}
+						canEdit={data.canEdit}
+					/>
 				{/each}
 				{#each data.weeks as w, i (w.date)}
 					{@const d = dateParts(w.date)}

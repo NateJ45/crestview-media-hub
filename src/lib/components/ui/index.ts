@@ -31,6 +31,7 @@ export { default as StageBoard } from './StageBoard.svelte';
 export { default as DetailPanel } from './DetailPanel.svelte';
 export { default as FormLayout } from './FormLayout.svelte';
 export { default as JobCell } from './JobCell.svelte';
+export { default as YearStrip } from './YearStrip.svelte';
 export { default as DumbbellChart } from './DumbbellChart.svelte';
 export { default as RunStrip } from './RunStrip.svelte';
 export type { DumbbellRow } from './dumbbell.js';

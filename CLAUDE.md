@@ -97,7 +97,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
   change both and bump `contract`). README "Rota sync" has the flow.
 - D1 is a mirror: each sync replaces it from the Sheet. Only `checklist_ticks`, `confirmations`,
   `audit`, `usage_counts` (feature use counters, one number per day and key, never who; `usage.ts`), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the
-  5-minute pull via `stats.ts`; never put a name in it), `enquiries` (the "Try a Sunday" form,
+  5-minute pull via `stats.ts`; never put a name in it), `slot_offers` ("I can do this" offers, `slot-offers.ts`), `enquiries` (the "Try a Sunday" form,
   `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*`
   (the media library) and the `wiki_*` tables (Guides, below) are app-owned. Rota data reaches D1 only via `upsertSnapshot`;
   changes go to the Sheet with `callAction`.
@@ -112,6 +112,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 ## Finding cover (built 2026-11-22)
 
+- "I can do this" (/my, open jobs you are Trained for, next 8 weeks) is a D1 offer only; a coordinator's "Put them in" on `/admin` goes through `fillOpenSlot` (setSlot, `expected ''`), never the volunteer. "Your year" shows only the person's own numbers, never red.
 - "I can't make it" lists who could cover first; coordinators "Ask <name>" on `/admin`; the person answers on `/my` (`src/lib/server/requests.ts`, `declines` and `slot_requests`, README "Finding cover"). In-app only: no email or text (SWITCH.md says how the Wednesday email would carry it later).
 - A yes fills the slot ONLY through `setSlot` with `expected ''` and `by` = the coordinator who asked; keep the claim (`answering`), the one-open-ask unique index and the 48-hour expiry, and their tests. A Sheet-accepted yes also stores "I'll be there" for that slot (`storeConfirmation`). The cover list is one component, `CoverPicker` (`/my` and `/go/cant`). Never test with a real "I can't make it" (it emails the coordinators).
 
