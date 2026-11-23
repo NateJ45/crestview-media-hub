@@ -133,7 +133,7 @@
 					/>
 				</div>
 			</div>
-		{:else if f.kind === 'text' || f.kind === 'video'}
+		{:else if f.kind === 'text' || f.kind === 'video' || f.kind === 'media' || f.kind === 'number'}
 			{@const hint = f.help}
 			{@const addr = f.address && typeof obj[f.name] === 'string' && badHref(obj[f.name] as string)}
 			{@const shown = e ?? (addr ? `That address will not work. ${ADDRESS_HELP}` : null)}
@@ -143,10 +143,18 @@
 				<input
 					class="input"
 					{id}
-					value={(obj[f.name] as string | null | undefined) ?? ''}
-					oninput={(ev) =>
-						(obj[f.name] =
-							f.kind === 'video' ? ev.currentTarget.value.trim() || null : ev.currentTarget.value)}
+					type={f.kind === 'number' ? 'number' : undefined}
+					min={f.kind === 'number' ? f.min : undefined}
+					max={f.kind === 'number' ? f.max : undefined}
+					value={(obj[f.name] as string | number | null | undefined) ?? ''}
+					oninput={(ev) => {
+						const raw = ev.currentTarget.value;
+						if (f.kind === 'number') {
+							// A whole number, or empty (the field is left out).
+							if (raw.trim() === '') delete obj[f.name];
+							else obj[f.name] = Number(raw);
+						} else obj[f.name] = f.kind === 'video' ? raw.trim() || null : raw;
+					}}
 					aria-invalid={shown ? 'true' : undefined}
 					aria-describedby={describe(id, !!hint, !!shown)}
 					inputmode={f.address ? 'url' : undefined}
