@@ -230,11 +230,14 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   springy). On a mouse (`hover: hover` and `pointer: fine`, also on keyboard focus) a link swipes:
   a sky panel then a white one rise behind it and the label rolls to a navy copy, about 450ms.
   Reduced motion: a plain fill, no movement. `view-transition-name: dock` sits on the blurred
-  element itself.
+  element itself. While the footer's site index is on screen (or scrolled past) the Dock slides
+  down and out (`inert`, `aria-hidden`; reduced motion: it just hides) so it never covers the
+  poster; the footer repeats every link.
 - **`FullMenu`:** a native `<dialog>` opened by the Menu button (Esc closes, focus is trapped and
   returns to the button). Giant stacked serif links (Home, The jobs, A Sunday, Learn, Get
   involved, Watch live; `clamp(2.5rem, 11vw, 6rem)`) that rise in 40ms apart, then the team link,
-  a big "Try a Sunday", Appearance, Text size and a labelled Close. Any link closes it.
+  a big "Try a Sunday", Appearance, Text size and a labelled Close, plus a 44px "Close the menu" icon button fixed at
+  the top right (first in the tab order). Any link closes it.
 - **`Closing`** (the `<footer>`): navy in both themes. A call to action (serif headline, one
   line, "Try a Sunday" and "See the four jobs"; headline and line are props), a site index in
   columns, the fine print with Appearance and Text size, and "Crestview Media" at poster size

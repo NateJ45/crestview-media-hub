@@ -6,6 +6,7 @@
 	import { page } from '$app/state';
 	import { afterNavigate } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
+	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import ThemeChoice from '#lib/components/ThemeChoice.svelte';
 	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
 	import { navItems } from '#lib/content/hub.js';
@@ -41,6 +42,9 @@
 
 <dialog bind:this={dialog} class="menu" aria-label="Menu" onclose={() => (open = false)} {onclick}>
 	<div class="in">
+		<div class="x">
+			<IconButton icon="close" label="Close the menu" onclick={() => (open = false)} />
+		</div>
 		<nav aria-label="Places" class="places">
 			<ul>
 				{#each places as p, i (p.href)}
@@ -106,6 +110,24 @@
 		max-width: var(--public-max);
 		margin-inline: auto;
 		padding: var(--s-12) var(--public-pad) calc(var(--s-6) + env(safe-area-inset-bottom));
+	}
+	/* Fixed at the top right, first in the tab order. 44px whatever the pointer. */
+	.x {
+		position: fixed;
+		top: var(--s-3);
+		right: var(--public-pad);
+		z-index: 2;
+		--icon-btn: var(--tap);
+	}
+	.x :global(.ib) {
+		width: var(--tap);
+		height: var(--tap);
+		border-radius: var(--r-pill);
+		background: rgba(255, 255, 255, 0.14);
+		color: #ffffff;
+	}
+	.x :global(.ib:focus-visible) {
+		outline-color: #ffffff;
 	}
 	ul {
 		margin: 0;

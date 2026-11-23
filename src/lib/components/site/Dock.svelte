@@ -8,6 +8,7 @@
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import { navItems } from '#lib/content/hub.js';
+	import { dockState } from './dock-state.svelte.js';
 	import { isCurrent } from './helpers.js';
 
 	let { menuOpen = false, onmenu }: { menuOpen?: boolean; onmenu: () => void } = $props();
@@ -17,7 +18,13 @@
 	const PHONE_PLACES = 3;
 </script>
 
-<nav class="dock" aria-label="Hub">
+<nav
+	class="dock"
+	class:away={dockState.hidden}
+	aria-label="Hub"
+	aria-hidden={dockState.hidden ? 'true' : undefined}
+	inert={dockState.hidden}
+>
 	<ul>
 		{#each navItems as item, i (item.href)}
 			{@const on = isCurrent(path, item.href)}
@@ -75,6 +82,14 @@
 			0 14px 32px -10px rgba(2, 16, 40, 0.55);
 		/* Named on the blurred element itself, never a wrapper (DESIGN.md "Page transitions"). */
 		view-transition-name: dock;
+		transition:
+			transform var(--dur-3) var(--ease-out),
+			opacity var(--dur-3) var(--ease-out);
+	}
+	/* Out of the way while the footer's poster is on screen. */
+	.dock.away {
+		transform: translateY(140%);
+		opacity: 0;
 	}
 	ul {
 		display: flex;
@@ -217,6 +232,12 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
+		.dock {
+			transition: none;
+		}
+		.dock.away {
+			transform: none;
+		}
 		.sw,
 		.t,
 		.t2 {

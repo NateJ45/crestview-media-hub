@@ -3,6 +3,7 @@
 	// fine print, and "Crestview Media" at poster size, cropped by the bottom edge and dealt up
 	// letter by letter when it scrolls into view. See docs/DESIGN.md "Public shell".
 	import { onMount } from 'svelte';
+	import { dockState } from './dock-state.svelte.js';
 	import { page } from '$app/state';
 	import ThemeChoice from '#lib/components/ThemeChoice.svelte';
 	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
@@ -26,6 +27,20 @@
 	let poster = $state<HTMLElement>();
 	let armed = $state(false);
 	let shown = $state(false);
+	let index = $state<HTMLElement>();
+	// The Dock steps away while the site index is on screen or already scrolled past, so it
+	// never sits on the poster.
+	onMount(() => {
+		if (!index || typeof IntersectionObserver === 'undefined') return;
+		const dockIo = new IntersectionObserver(([e]) => {
+			dockState.hidden = e.isIntersecting || e.boundingClientRect.top < 0;
+		});
+		dockIo.observe(index);
+		return () => {
+			dockIo.disconnect();
+			dockState.hidden = false;
+		};
+	});
 	onMount(() => {
 		armed = true;
 		if (!poster || typeof IntersectionObserver === 'undefined') {
@@ -59,7 +74,7 @@
 			</div>
 		</section>
 
-		<nav class="index" aria-label="Site index">
+		<nav class="index" aria-label="Site index" bind:this={index}>
 			<div class="col">
 				<h3>The places</h3>
 				<ul>
@@ -182,9 +197,8 @@
 	h3 {
 		margin-bottom: var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: 700;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
+		font-weight: 600;
+		letter-spacing: normal;
 		color: var(--side-label);
 	}
 	ul {
