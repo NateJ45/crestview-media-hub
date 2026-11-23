@@ -2,7 +2,7 @@
 // from the root layout; this module holds the pieces pages use: reduced-motion checks,
 // shared-element names, the scroll reveal action and Svelte transition presets.
 import { cubicOut } from 'svelte/easing';
-import type { TransitionConfig } from 'svelte/transition';
+import { crossfade, fade, type TransitionConfig } from 'svelte/transition';
 import { flip, type AnimationConfig } from 'svelte/animate';
 
 /** True when the reader asked for reduced motion (always false on the server). */
@@ -65,6 +65,19 @@ export function listFlip(
 ): AnimationConfig {
 	if (prefersReducedMotion()) return { duration: 0 };
 	return flip(node, fromTo, { duration: 200, easing: cubicOut, ...params });
+}
+
+/**
+ * A pair of transitions for a card that leaves one keyed list and lands in another (a board
+ * card changing column): `out:send={{ key }}` and `in:receive={{ key }}` with the same key, plus
+ * `animate:listFlip` for its neighbours. Make one pair per board. Reduced motion: no movement.
+ */
+export function cardCrossfade() {
+	return crossfade({
+		duration: (d) => (prefersReducedMotion() ? 0 : Math.min(320, 160 + Math.sqrt(d) * 6)),
+		easing: cubicOut,
+		fallback: (node) => (prefersReducedMotion() ? { duration: 0 } : fade(node, { duration: 120 }))
+	});
 }
 
 /** Svelte transition: a short rise and fade, for things that appear in place ({#if}). */

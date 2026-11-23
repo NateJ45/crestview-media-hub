@@ -15,6 +15,7 @@
 	import Badge from './Badge.svelte';
 	import Icon from '../Icon.svelte';
 	import JobCell from './JobCell.svelte';
+	import { listFlip } from '#lib/motion.js';
 	import {
 		cellText,
 		nextSort,
@@ -152,7 +153,7 @@
 		<tbody>
 			{#each sorted as row (rowKey(row))}
 				{@const link = href?.(row)}
-				<tr class:clickable={!!link || !!onrowclick}>
+				<tr class:clickable={!!link || !!onrowclick} animate:listFlip>
 					{#each columns as col (col.key)}
 						{@const isPrimary = col.key === primary}
 						<td

@@ -20,7 +20,7 @@
 		SegMeter
 	} from '#lib/components/ui/index.js';
 	import { brushUpFor } from '#lib/content/brush-up.js';
-	import { rise } from '#lib/motion.js';
+	import { listFlip, rise } from '#lib/motion.js';
 	import { PROBLEM_FORM_URL, longDate, withAmPm } from '#lib/team.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import {
@@ -208,7 +208,7 @@
 						{/if}
 						<ul class="steps">
 							{#each l.steps as s, i (s.key)}
-								<li>
+								<li animate:listFlip>
 									<form
 										method="POST"
 										action="?/tick"

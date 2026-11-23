@@ -268,7 +268,8 @@ children, or an ancestor of a `backdrop-filter`; write `-webkit-backdrop-filter`
   grids on long pages, never the page header or anything to act on straight away.
 - **In place:** `transition:rise` for `{#if}` blocks (a saved note, an error): 220ms, 8px rise.
 - **Lists that change:** `animate:listFlip` on the child of a keyed `{#each}`: rows glide 200ms
-  to their new place; reduced motion, they jump.
+  to their new place; reduced motion, they jump. Built into `DataTable` (sorting) and
+  `StageBoard`, whose cards also cross between columns (`cardCrossfade`, one pair per board).
 
 Phones: the tab bar's pill glides; `Sheet` and `DetailPanel` slide up with a drag handle, a Close
 button and Esc; taps show press feedback, never the grey highlight box.
@@ -548,6 +549,8 @@ job), search in the `Toolbar`; a row opens their page (profile, learning path si
 
 **Enquiries** (`/admin/enquiries`): a `StageBoard` (New to Joined, a folded "Not going ahead"); any
 stage to any stage, nothing deleted or emailed; contact details only in the card's `DetailPanel`.
+All five columns fit from about 1280px; narrower, the board scrolls in itself (a tab stop) with
+the hidden edge faded.
 **Training board** (`/admin/training?view=board`): one job at a time; cards move only up, after a
 "writes to the rota Sheet" dialog, through the existing Sunday sign-off (`boardMove`).
 

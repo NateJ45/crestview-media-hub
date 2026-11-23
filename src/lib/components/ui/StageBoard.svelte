@@ -23,6 +23,7 @@
 		type Stage
 	} from '#lib/stage-board.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import { cardCrossfade, listFlip } from '#lib/motion.js';
 	import Menu from './Menu.svelte';
 	import Segmented from './Segmented.svelte';
 
@@ -239,13 +240,33 @@
 	const ghost = $derived(drag ? (shown.find((c) => c.id === drag!.id) ?? null) : null);
 	const counts = (id: string) => by[id]?.length ?? 0;
 	const strip = $derived(stages.map((s) => ({ value: s.id, label: `${s.label} ${counts(s.id)}` })));
+	// Five columns fit from about 1280px (a folded stage is narrower); below that the board
+	// scrolls sideways inside itself, the edge with more behind it fades, and the scroll box is
+	// a tab stop so arrow keys can scroll it.
 	const cols = $derived(
 		stages
 			.map((s) =>
-				s.collapsed && !open[s.id] && !narrow ? 'minmax(200px, 0.7fr)' : 'minmax(240px, 1fr)'
+				s.collapsed && !open[s.id] && !narrow ? 'minmax(150px, 0.6fr)' : 'minmax(200px, 1fr)'
 			)
 			.join(' ')
 	);
+	const [send, receive] = cardCrossfade();
+	let scroller = $state<HTMLElement>();
+	let more = $state({ left: false, right: false });
+	function edges() {
+		if (!scroller || narrow) return void (more = { left: false, right: false });
+		const max = scroller.scrollWidth - scroller.clientWidth;
+		more = { left: scroller.scrollLeft > 2, right: scroller.scrollLeft < max - 2 };
+	}
+	$effect(() => {
+		void cols;
+		void narrow;
+		edges();
+		if (!scroller || typeof ResizeObserver === 'undefined') return;
+		const ro = new ResizeObserver(edges);
+		ro.observe(scroller);
+		return () => ro.disconnect();
+	});
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -265,7 +286,18 @@
 		/>
 	</div>
 
-	<div class="board" role="group" aria-label={label} style:grid-template-columns={cols}>
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex (a scroll box must be keyboard reachable) -->
+	<div
+		class="board"
+		class:more-left={more.left}
+		class:more-right={more.right}
+		role="group"
+		aria-label={label}
+		style:grid-template-columns={cols}
+		bind:this={scroller}
+		onscroll={edges}
+		tabindex={more.left || more.right ? 0 : undefined}
+	>
 		{#each stages as s (s.id)}
 			{@const list = by[s.id] ?? []}
 			{@const folded = !!s.collapsed && !open[s.id] && !narrow}
@@ -300,6 +332,9 @@
 							{@const targets = targetsFor(c, stages, canMove)}
 							<li
 								class="bc"
+								in:receive={{ key: c.id }}
+								out:send={{ key: c.id }}
+								animate:listFlip
 								class:lifted={drag?.id === c.id}
 								class:landed={landed === c.id}
 								onpointerdown={(e) => down(e, c)}
@@ -374,6 +409,22 @@
 		padding-bottom: var(--s-3);
 		scrollbar-color: var(--ln2) var(--sf2);
 		scrollbar-width: auto;
+	}
+	/* The edge with more columns behind it fades: a visible hint that the board scrolls. */
+	.board.more-right {
+		mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+	}
+	.board.more-left {
+		mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
+	}
+	.board.more-left.more-right {
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			#000 48px,
+			#000 calc(100% - 48px),
+			transparent
+		);
 	}
 	.col {
 		min-width: 0;
