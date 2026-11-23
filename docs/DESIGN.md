@@ -407,7 +407,7 @@ from 1280px (`s-3` KPI tiles, `s-4`/`s-5` side cards, `s-7`/`s-8` charts), `m-6`
 `.dash-col` stacks cards in one cell (the last grows to the row's height). `s-first` lifts a card
 without controls to the top from 1280px only, so phones keep the source order.
 
-**Coordinator overview** (`/admin`, a slim `PageHeader` greeting, benchmark Monarch): from 1280px
+**Coordinator overview** (`/admin`, a slim `PageHeader` greeting with one "Copy join link" button, benchmark Monarch): from 1280px
 the `KpiStrip` (`s-12 s-first`), then "Needs attention" `s-8` beside a `.dash-col` `s-4` of "Who has
 confirmed" (`ConfirmCard`: three rows, a count and names) and "Recent changes" (3, "See all" to
 Logs), then the chart `s-5`, coverage `s-4`, sign-ins `s-3` (`SignInCard`), then training `s-12`
