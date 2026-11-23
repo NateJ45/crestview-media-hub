@@ -96,7 +96,8 @@
 	const rest = $derived<Item[]>(
 		admin ? groups.slice(3) : area === 'team' ? (canTeam ? mine.slice(3) : []) : hubItems.slice(3)
 	);
-	const moreOn = $derived(!bar.some((b) => b.on));
+	// Public pages light "More" only for a page inside it (a 404 lights nothing).
+	const moreOn = $derived(area === 'team' ? !bar.some((b) => b.on) : rest.some((r) => r.on));
 
 	let more = $state(false);
 	// A link in the sheet navigates inside the app, so close it then.
