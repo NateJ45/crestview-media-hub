@@ -11,6 +11,7 @@ import {
 	type CourseProgress,
 	type Marked
 } from '#lib/courses.js';
+import { can, type AnyRole } from '#lib/capabilities.js';
 import { getBySlug, getPublished, listDocuments, type Doc } from './documents.js';
 import { listPages } from './wiki.js';
 
@@ -39,6 +40,27 @@ export async function liveCourses(db: D1Database): Promise<LiveCourse[]> {
 		.map((d) => toLive(d.slug, d.published!.title, d.published!.meta))
 		.filter((c): c is LiveCourse => c !== null)
 		.sort(byOrder);
+}
+
+/**
+ * Who may open a course. The team (people with Sundays) sees every course; someone with only
+ * a worship role sees the courses made for the worship team (`team: 'worship'`).
+ */
+export function courseVisibleTo(
+	roles: readonly AnyRole[],
+	course: Pick<LiveCourse, 'meta'>
+): boolean {
+	return can(roles, 'team.enter') || course.meta.team === 'worship';
+}
+
+/** `liveCourse`, but null for a course this person may not open (see courseVisibleTo). */
+export async function liveCourseFor(
+	db: D1Database,
+	roles: readonly AnyRole[],
+	slug: string
+): Promise<LiveCourse | null> {
+	const c = await liveCourse(db, slug);
+	return c && courseVisibleTo(roles, c) ? c : null;
 }
 
 export async function liveCourse(db: D1Database, slug: string): Promise<LiveCourse | null> {

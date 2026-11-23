@@ -1,15 +1,20 @@
 // The guide editor, for an existing guide (/admin/wiki/<id>) and a new one (/admin/wiki/new).
-// Layout loads do not guard form actions, so each action checks the role again.
+// Layout loads do not guard form actions, so each action checks the role again. 'worship.guides'
+// is the way in; without the wider 'guides.edit' (the worship leader) a guide must be in the
+// `worship` area ("Band and booth"), before and after the save, and can only go under a guide
+// in that area. A refusal is a 403, never a quiet change of area.
 import { env } from 'cloudflare:workers';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
+import { canEditGuideIn, guidesLimitedToWorship, WORSHIP_AREA } from '#lib/worship-access.js';
 import { buildTree, createPage, getPageById, listPages, savePage } from '#lib/server/wiki.js';
 import { flattenTree, parentChoices } from '#lib/wiki/tree-edit.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, url, locals }) => {
-	requireCan(locals, 'guides.edit', url);
-	const live = await listPages(env.DB);
+	requireCan(locals, 'worship.guides', url);
+	const limited = guidesLimitedToWorship(locals.roles);
+	const live = (await listPages(env.DB)).filter((p) => canEditGuideIn(locals.roles, p.area));
 	const rows = flattenTree(buildTree(live));
 	// Every live guide, for "Link to a guide" and "Where it goes".
 	const choices = parentChoices(rows).map((c) => ({
@@ -23,15 +28,19 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 			mode: 'new' as const,
 			page: null,
 			choices,
+			limited,
 			parentId: choices.some((c) => c.id === parent) ? parent : ''
 		};
 	}
 	const page = await getPageById(env.DB, params.id);
 	if (!page) error(404, 'That guide is not there. It may have been removed.');
-	return { mode: 'edit' as const, page, choices, parentId: page.parentId ?? '' };
+	if (!canEditGuideIn(locals.roles, page.area)) error(403, OUTSIDE);
+	return { mode: 'edit' as const, page, choices, limited, parentId: page.parentId ?? '' };
 };
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '');
+
+const OUTSIDE = 'You can change the Band and booth guides only.';
 
 /** The editor's fields as the server library wants them, and as the page shows them again. */
 function readFields(form: FormData) {
@@ -59,10 +68,14 @@ function invalid(errors: Record<string, string | undefined>, values: Record<stri
 
 export const actions: Actions = {
 	save: async ({ request, locals, url, params }) => {
-		const { rota } = requireCan(locals, 'guides.edit', url);
+		const { rota } = requireCan(locals, 'worship.guides', url);
 		const form = await request.formData();
 		const f = readFields(form);
 		const values = { ...f, jobs: f.jobs };
+		// The guide as it is now, and the area it is being saved into, must both be allowed.
+		const current = await getPageById(env.DB, params.id);
+		if (current && !canEditGuideIn(locals.roles, current.area)) error(403, OUTSIDE);
+		if (!canEditGuideIn(locals.roles, f.area)) error(403, OUTSIDE);
 		const base = text(form, 'baseUpdatedAt');
 		if (!f.note) {
 			return invalid({ note: 'Say in a few words what you changed.' }, values);
@@ -96,10 +109,16 @@ export const actions: Actions = {
 	},
 
 	create: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'guides.edit', url);
+		const { rota } = requireCan(locals, 'worship.guides', url);
 		const form = await request.formData();
 		const f = readFields(form);
 		const values = { ...f, slug: text(form, 'slug'), parentId: text(form, 'parentId') };
+		if (!canEditGuideIn(locals.roles, f.area)) error(403, OUTSIDE);
+		// A worship guide goes under another worship guide or at the top, never under another team's.
+		if (values.parentId && guidesLimitedToWorship(locals.roles)) {
+			const parent = await getPageById(env.DB, values.parentId);
+			if (!parent || parent.area !== WORSHIP_AREA) error(403, OUTSIDE);
+		}
 		const r = await createPage(
 			env.DB,
 			{

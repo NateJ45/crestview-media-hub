@@ -9,10 +9,11 @@ import type { ServiceName } from '#lib/team.js';
 export const ANNOUNCEMENT_KIND = 'announcement';
 
 export type JobName = 'Stream' | 'Sound' | 'ProPresenter' | 'Camera';
-export type Audience = 'all' | JobName | ServiceName;
+export type Audience = 'all' | JobName | ServiceName | 'worship';
 
 export const AUDIENCES: { value: Audience; label: string }[] = [
 	{ value: 'all', label: 'Everyone on the team' },
+	{ value: 'worship', label: 'The Worship team' },
 	{ value: 'Sound', label: 'Sound' },
 	{ value: 'ProPresenter', label: 'ProPresenter' },
 	{ value: 'Stream', label: 'Stream' },
@@ -26,6 +27,7 @@ export const isAudience = (v: unknown): v is Audience => AUDIENCES.some((a) => a
 /** "For everyone", "For Sound", "For the Traditional service". */
 export function audienceWords(a: Audience): string {
 	if (a === 'all') return 'For everyone';
+	if (a === 'worship') return 'For the Worship team';
 	if (a === 'Traditional' || a === 'Contemporary') return `For the ${a} service`;
 	return `For ${a}`;
 }
@@ -68,10 +70,13 @@ export interface Reader {
 	seesAll: boolean;
 	jobs: ReadonlySet<string>;
 	services: ReadonlySet<string>;
+	/** Holds a worship role (or coordinates): sees items for the Worship team. */
+	worship: boolean;
 }
 
 export function fitsReader(a: Audience, r: Reader): boolean {
 	if (a === 'all' || r.seesAll) return true;
+	if (a === 'worship') return r.worship;
 	return r.jobs.has(a) || r.services.has(a);
 }
 

@@ -108,7 +108,7 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/news',
-		cap: 'news.edit',
+		cap: 'worship.news',
 		icon: 'mail',
 		label: 'Team news',
 		title: 'Team news',
@@ -140,7 +140,7 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/wiki',
-		cap: 'guides.edit',
+		cap: 'worship.guides',
 		icon: 'book',
 		label: 'Guides',
 		title: 'Guides',

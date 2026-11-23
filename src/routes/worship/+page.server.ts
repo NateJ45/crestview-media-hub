@@ -1,0 +1,65 @@
+// Worship overview: this Sunday for both services (first names only), the order and this
+// week's worship documents, the latest worship news, and the Band and booth guides and course.
+// Never contact details, away dates, the Roster, enquiries or health: only what the Worship
+// workspace's helpers (worship-view.ts) cut down for it.
+import { env } from 'cloudflare:workers';
+import { can } from '#lib/capabilities.js';
+import { courseTeam } from '#lib/courses.js';
+import { newsFor, readerFor } from '#lib/server/announcements.js';
+import { liveCourses } from '#lib/server/courses.js';
+import { todayIso } from '#lib/server/db.js';
+import { requireCan } from '#lib/server/guards.js';
+import { personKey } from '#lib/server/person-key.js';
+import { buildTree, listPages } from '#lib/server/wiki.js';
+import { loadWorshipSunday } from '#lib/server/worship-view.js';
+import { worshipWeek } from '#lib/server/worship-docs.js';
+import { flattenTree } from '#lib/wiki/reader.js';
+import { WORSHIP_AREA } from '#lib/worship-access.js';
+import type { PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals, url, depends }) => {
+	requireCan(locals, 'worship.enter', url);
+	depends('rota:data');
+	const today = todayIso();
+	const sunday = await loadWorshipSunday(env.DB, today);
+	const [worship, reader, pages, courses] = await Promise.all([
+		sunday.date ? worshipWeek(env.DB, sunday.date) : Promise.resolve(null),
+		readerFor(env.DB, locals.rota, locals.roles, today),
+		listPages(env.DB),
+		liveCourses(env.DB)
+	]);
+	const news = await newsFor(env.DB, reader, personKey(locals), today);
+	const guides = flattenTree(buildTree(pages.filter((p) => p.area === WORSHIP_AREA)));
+	return {
+		// Not `sunday`: the root layout already carries that name (the public Sunday card).
+		week: sunday,
+		worship,
+		hasOrder: !!worship?.ordered.length,
+		news: {
+			// Worship items first-hand; "everyone" items stay on the News page.
+			items: news
+				.filter((n) => n.audience === 'worship')
+				.slice(0, 3)
+				.map(({ slug, title, pinned, unread, publishedAt }) => ({
+					slug,
+					title,
+					pinned,
+					unread,
+					publishedAt
+				})),
+			total: news.length,
+			unread: news.filter((n) => n.unread).length
+		},
+		guides: guides.map((g) => ({ id: g.id, slug: g.slug, title: g.title, summary: g.summary })),
+		courses: courses
+			.filter((c) => courseTeam(c.slug, c.meta.job, c.meta.team) === 'worship')
+			.map((c) => ({
+				slug: c.slug,
+				title: c.title,
+				summary: c.meta.summary,
+				lessons: c.meta.lessons.length
+			})),
+		canWriteNews: can(locals.roles, 'worship.news'),
+		canEditGuides: can(locals.roles, 'worship.guides')
+	};
+};

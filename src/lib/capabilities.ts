@@ -11,12 +11,16 @@ export type Role = 'guest' | 'volunteer' | 'coordinator' | 'admin';
 // editor (writes and publishes content, no rota) and viewer (church staff: reads the report
 // and the guides). Grants only ever add; they never take away what the Sheet gives.
 
-export type GrantRole = 'editor' | 'viewer';
+// Two more are for the worship team (README "Worship team"): worship (band and singers: read
+// the AV side, the worship news, the Band and booth guides and course) and worshipLead (the
+// same, plus posts worship news and edits the worship guides).
+
+export type GrantRole = 'editor' | 'viewer' | 'worship' | 'worshipLead';
 export type AnyRole = Role | GrantRole;
-export const GRANT_ROLES: readonly GrantRole[] = ['editor', 'viewer'];
+export const GRANT_ROLES: readonly GrantRole[] = ['editor', 'viewer', 'worship', 'worshipLead'];
 
 export function isGrantRole(v: unknown): v is GrantRole {
-	return v === 'editor' || v === 'viewer';
+	return GRANT_ROLES.includes(v as GrantRole);
 }
 
 /** What each capability needs. Every layout, load and action asks `can`, never the role. */
@@ -24,7 +28,9 @@ export const CAPABILITIES = {
 	/** The team area (My Sundays and its pages): people with Sundays, not church staff off the rota. */
 	'team.enter': ['volunteer', 'coordinator', 'admin'],
 	/** Enter the coordinator area at all (its frame and sub-navigation). */
-	'admin.enter': ['coordinator', 'admin', 'editor', 'viewer'],
+	'admin.enter': ['coordinator', 'admin', 'editor', 'viewer', 'worshipLead'],
+	/** The Worship workspace (/worship): the worship team, plus coordinators and admins. */
+	'worship.enter': ['worship', 'worshipLead', 'coordinator', 'admin'],
 	/** Rota pages: overview, schedule, roster, training, Sheet checklists, setup, draft, logs, emails. */
 	'rota.read': ['coordinator', 'admin'],
 	/** Anything written to the Sheet. */
@@ -36,7 +42,15 @@ export const CAPABILITIES = {
 	'health.read': ['coordinator', 'admin'],
 	/** The church-staff overview (/admin/staff): this Sunday, gaps, training, counts. Read only. */
 	'staff.overview': ['coordinator', 'admin', 'viewer'],
-	'guides.read': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
+	'guides.read': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'editor',
+		'viewer',
+		'worship',
+		'worshipLead'
+	],
 	'guides.edit': ['coordinator', 'admin', 'editor'],
 	'guides.publish': ['coordinator', 'admin', 'editor'],
 	'checklists.edit': ['coordinator', 'admin', 'editor'],
@@ -48,7 +62,25 @@ export const CAPABILITIES = {
 	/** Write and publish the learning paths (one per job). Signing off a Sunday step is rota.edit. */
 	'training.edit': ['coordinator', 'admin', 'editor'],
 	/** This week's worship documents (orders of worship, blocking chart): the team and church staff. */
-	'worship.read': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
+	'worship.read': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'editor',
+		'viewer',
+		'worship',
+		'worshipLead'
+	],
+	/**
+	 * Post, edit and archive news for the worship audience only. The wider news.edit holders
+	 * (editors too) pass the route check as well. Every action also checks the item itself.
+	 */
+	'worship.news': ['worshipLead', 'coordinator', 'admin', 'editor'],
+	/**
+	 * Create, edit, publish, move and archive guides in the `worship` area only. The wider
+	 * guides.edit holders pass the route check too. Every action also checks the guide itself.
+	 */
+	'worship.guides': ['worshipLead', 'coordinator', 'admin', 'editor'],
 	/** Archive, move or read again a worship document that came in wrong. */
 	'worship.manage': ['coordinator', 'admin'],
 	/** Post, change and archive Team news (/admin/news). */
@@ -90,5 +122,7 @@ export function roleLabel(roles: readonly AnyRole[]): string {
 	if (roles.includes('coordinator')) return 'Coordinator';
 	if (roles.includes('editor')) return 'Editor';
 	if (roles.includes('viewer')) return 'Church staff';
+	if (roles.includes('worshipLead')) return 'Worship leader';
+	if (roles.includes('worship')) return 'Worship team';
 	return 'Media Team';
 }

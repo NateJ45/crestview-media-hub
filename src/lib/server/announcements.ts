@@ -10,6 +10,7 @@ import {
 	newSlug,
 	readAnnouncementMeta,
 	sortNews,
+	type Audience,
 	type NewsItem,
 	type Reader
 } from '#lib/announcements.js';
@@ -39,7 +40,11 @@ export async function readerFor(
 	const seesAll = can(roles, 'news.edit');
 	const jobs = new Set<string>();
 	const services = new Set<string>();
-	if (!rota || seesAll) return { seesAll, jobs, services };
+	// Worship news: worship roles, coordinators and admins (news editors see everything anyway).
+	const worship = can(roles, 'worship.enter');
+	// Someone off the rota (a worship guest) has no jobs, and their name must never borrow a
+	// Roster person's jobs, so the rota is not read for them.
+	if (!rota || seesAll || roles.includes('guest')) return { seesAll, jobs, services, worship };
 	const [rows, people, training] = await Promise.all([
 		servicesInRange(db, today, addDays(today, 120)),
 		listPeople(db),
@@ -61,7 +66,7 @@ export async function readerFor(
 			const v = (t[col] ?? '').trim().toLowerCase();
 			if (v && v !== 'not trained') jobs.add(job);
 		}
-	return { seesAll, jobs, services };
+	return { seesAll, jobs, services, worship };
 }
 
 export async function lastSeen(db: D1Database, rota: string): Promise<string | null> {
@@ -208,7 +213,8 @@ export async function createAnnouncement(
 	db: D1Database,
 	title: string,
 	by: string,
-	now = new Date()
+	now = new Date(),
+	audience: Audience = 'all'
 ): Promise<DocResult> {
 	let r: DocResult = { ok: false, problem: 'slug-taken' };
 	for (let i = 0; i < 3 && !r.ok && r.problem === 'slug-taken'; i++) {
@@ -219,7 +225,7 @@ export async function createAnnouncement(
 				slug: newSlug(),
 				title: title.trim(),
 				body: '',
-				meta: { audience: 'all', pinUntil: null }
+				meta: { audience, pinUntil: null }
 			},
 			by,
 			now

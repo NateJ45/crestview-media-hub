@@ -1,0 +1,17 @@
+// The Worship workspace: the worship team (and coordinators and admins). Not prerendered and
+// never cached. `version` lets the frame's live connection notice a rota change it missed.
+// Church staff, editors and the AV team without a worship role are sent away by the guard.
+import { env } from 'cloudflare:workers';
+import { requireCan } from '#lib/server/guards.js';
+import { getMeta } from '#lib/server/db.js';
+import type { LayoutServerLoad } from './$types';
+
+export const prerender = false;
+
+export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends }) => {
+	setHeaders({ 'cache-control': 'private, no-store' });
+	const who = requireCan(locals, 'worship.enter', url);
+	depends('rota:data');
+	const meta = await getMeta(env.DB);
+	return { ...who, version: meta?.version ?? null };
+};

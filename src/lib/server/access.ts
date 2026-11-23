@@ -5,6 +5,7 @@ import type { Person } from '#lib/rota-types.js';
 
 import {
 	can,
+	isGrantRole,
 	rolesOf,
 	type AnyRole,
 	type Capability,
@@ -96,7 +97,7 @@ export function accessFor(i: AccessInput): Access | null {
 	const email = i.email.trim().toLowerCase();
 	if (!email) return null;
 	const admin = parseEmails(i.adminEmailsText).includes(email);
-	const grants = i.grants.filter((g) => g === 'editor' || g === 'viewer');
+	const grants = i.grants.filter(isGrantRole);
 	const p = i.person && i.person.email.trim().toLowerCase() === email ? i.person : null;
 	if (p) {
 		const onRota = isEligible(p);
@@ -121,6 +122,8 @@ export function accessFor(i: AccessInput): Access | null {
 export function landingFor(access: Pick<Access, 'role' | 'roles'>): string {
 	if (access.role !== 'guest') return '/my';
 	if (can(access.roles, 'staff.overview')) return '/admin/staff';
+	// The worship team (and the worship leader, who can also open the editors) land here.
+	if (can(access.roles, 'worship.enter')) return '/worship';
 	if (can(access.roles, 'admin.enter')) return '/admin';
 	return '/wiki';
 }

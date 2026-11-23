@@ -4,7 +4,13 @@
 	// "More" opens a sheet with the rest (compact rows), the other workspace, the public site
 	// and Sign out. The public pages have the Dock instead. See docs/DESIGN.md "Frame".
 	import { page } from '$app/state';
-	import { teamWorkspace, workspaceCurrent } from '#lib/team.js';
+	import {
+		inWorship,
+		teamWorkspace,
+		workspaceCurrent,
+		worshipCurrent,
+		worshipWorkspace
+	} from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import Icon from './Icon.svelte';
 	import Sheet from './ui/Sheet.svelte';
@@ -29,6 +35,7 @@
 		| 'clock'
 		| 'live'
 		| 'camera'
+		| 'mic'
 		| 'inbox';
 	interface Item {
 		href: string;
@@ -67,8 +74,49 @@
 		{ href: '/wiki', label: 'Guides', icon: 'book', on: workspaceCurrent(path, '/wiki') }
 	]);
 
-	const bar = $derived<Item[]>(admin ? groups.slice(0, 3) : canTeam ? mine.slice(0, 3) : staffBar);
-	const rest = $derived<Item[]>(admin ? groups.slice(3) : canTeam ? mine.slice(3) : []);
+	// Worship workspace: Overview, Order of service and News in the bar, Guides and Courses in More.
+	// Someone with only a worship role has no Sundays, so every page outside the editors is this one.
+	const canWorship = $derived(can(roles, 'worship.enter'));
+	const worship = $derived(!admin && (inWorship(path) || (canWorship && !canTeam)));
+	const worshipItems = $derived<Item[]>(
+		worshipWorkspace.map((i) => ({
+			href: i.href,
+			label: i.label,
+			icon: i.icon,
+			on: worshipCurrent(path, i.href)
+		}))
+	);
+	const bar = $derived<Item[]>(
+		admin
+			? groups.slice(0, 3)
+			: worship
+				? worshipItems.slice(0, 3)
+				: canTeam
+					? mine.slice(0, 3)
+					: staffBar
+	);
+	const rest = $derived<Item[]>(
+		admin ? groups.slice(3) : worship ? worshipItems.slice(3) : canTeam ? mine.slice(3) : []
+	);
+	// The other workspaces this person can open, for the foot of More. The editors' workspace
+	// opens at its first page: a worship leader has no rota overview.
+	const switches = $derived<{ href: string; label: string; icon: IconName }[]>([
+		...(canTeam && (admin || worship)
+			? [{ href: '/my', label: 'Switch to My Sundays', icon: 'calendar' as const }]
+			: []),
+		...(canWorship && !worship
+			? [{ href: '/worship', label: 'Switch to Worship', icon: 'mic' as const }]
+			: []),
+		...(canAdmin && !admin && (canTeam || canWorship)
+			? [
+					{
+						href: groups[0]?.href ?? '/admin',
+						label: can(roles, 'rota.read') ? 'Switch to Coordinators' : 'Switch to editing',
+						icon: 'jobs' as const
+					}
+				]
+			: [])
+	]);
 	const moreOn = $derived(!bar.some((b) => b.on));
 
 	// Unread 'For you' items (team layout data): on the More button and the For you row.
@@ -82,7 +130,7 @@
 	});
 </script>
 
-<nav aria-label={admin ? 'Coordinators' : 'Team'} class="bar">
+<nav aria-label={admin ? 'Coordinators' : worship ? 'Worship' : 'Team'} class="bar">
 	<div class="inner">
 		{#each bar as item (item.href)}
 			<a
@@ -131,15 +179,11 @@
 				</a>
 			</li>
 		{/each}
-		{#if canAdmin && canTeam}
+		{#each switches as s (s.href)}
 			<li>
-				<a href={admin ? '/my' : '/admin'} class="row switch">
-					<Icon name={admin ? 'calendar' : 'jobs'} size={22} />{admin
-						? 'Switch to My Sundays'
-						: 'Switch to Coordinators'}
-				</a>
+				<a href={s.href} class="row switch"><Icon name={s.icon} size={22} />{s.label}</a>
 			</li>
-		{/if}
+		{/each}
 		<li>
 			<a href="/" class="row quiet"><Icon name="home" size={22} />Public site</a>
 		</li>

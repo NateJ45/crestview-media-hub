@@ -40,6 +40,9 @@ export const isRecentPath = (path: string) =>
 	path.startsWith('/my/') ||
 	path === '/wiki' ||
 	path.startsWith('/wiki/') ||
+	path === '/worship' ||
+	path === '/worship/order' ||
+	path === '/worship/news' ||
 	path === '/admin' ||
 	path.startsWith('/admin/');
 
