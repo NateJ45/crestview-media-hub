@@ -2,6 +2,8 @@
 // and the whole team for the next service day. Also "I'll be there" and its undo, which
 // live in D1 only (nothing goes to the Sheet, nobody is emailed), and "Can you cover?":
 // a coordinator's in-app ask, answered Yes (fills the slot through the Sheet) or No.
+// Below the lead: "Your year" (own numbers only), open jobs you are trained for ("I can do
+// this" stores an offer in D1; a coordinator puts you in) and your next learning step.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { confirm, unconfirm } from '#lib/server/confirmations.js';
@@ -11,19 +13,26 @@ import { newsCard } from '#lib/server/announcements.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
 import { teamDeps } from '#lib/server/team-env.js';
 import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
+import { loadMyYear, nextLearningStep, orderArrived } from '#lib/server/my-dashboard.js';
+import { offerSlot, openJobsFor, withdrawOffer } from '#lib/server/slot-offers.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, depends }) => {
 	depends('rota:data');
 	const today = todayIso();
-	const [sundays, team, requests, cover, news] = await Promise.all([
-		loadMySundays(env.DB, locals.rota!, today),
-		loadThisSunday(env.DB, locals.rota!, today),
-		myRequests(env.DB, locals.rota!, today),
-		coverForPerson(env.DB, locals.rota!, today),
-		newsCard(env.DB, locals.rota!, locals.roles, today)
+	const rota = locals.rota!;
+	const [sundays, team, requests, cover, news, year, openJobs, learnStep] = await Promise.all([
+		loadMySundays(env.DB, rota, today),
+		loadThisSunday(env.DB, rota, today),
+		myRequests(env.DB, rota, today),
+		coverForPerson(env.DB, rota, today),
+		newsCard(env.DB, rota, locals.roles, today),
+		loadMyYear(env.DB, rota, today),
+		openJobsFor(env.DB, rota, today),
+		nextLearningStep(env.DB, rota)
 	]);
-	return { today, sundays, team, requests, cover, news };
+	const orderIn = await orderArrived(env.DB, sundays.next?.date ?? null);
+	return { today, sundays, team, requests, cover, news, year, openJobs, learnStep, orderIn };
 };
 
 export const actions: Actions = {
@@ -48,6 +57,22 @@ export const actions: Actions = {
 		const answer = f.get('answer') === 'yes' ? 'yes' : 'no';
 		const r = await answerRequest(teamDeps(), rota, request_, answer, todayIso());
 		const data = { request: request_, answer, filled: !!r.filled, message: r.message };
+		return r.ok ? data : fail(409, data);
+	},
+	// "I can do this": an offer in D1 only. Nothing goes to the Sheet, nobody is emailed.
+	offer: async ({ locals, request, url }) => {
+		const { rota } = requireRole(locals, 'volunteer', url);
+		const f = await request.formData();
+		const input = { serviceId: String(f.get('id') ?? ''), slot: String(f.get('slot') ?? '') };
+		const r = await offerSlot(env.DB, rota, input, todayIso());
+		const data = { offerKey: `${input.serviceId}:${input.slot}`, message: r.message };
+		return r.ok ? data : fail(409, data);
+	},
+	withdrawOffer: async ({ locals, request, url }) => {
+		const { rota } = requireRole(locals, 'volunteer', url);
+		const f = await request.formData();
+		const r = await withdrawOffer(env.DB, rota, String(f.get('offer') ?? ''));
+		const data = { offerKey: String(f.get('key') ?? ''), message: r.message };
 		return r.ok ? data : fail(409, data);
 	}
 };

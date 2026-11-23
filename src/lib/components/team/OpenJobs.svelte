@@ -1,0 +1,106 @@
+<script lang="ts">
+	// "Open jobs you're trained for" on My Sundays: open slots in the next eight weeks on days
+	// you are free, for jobs you are Trained on. "I can do this" stores an offer in the hub
+	// only (no Sheet write, nobody emailed); a coordinator puts you in. You can take it back.
+	import { enhance } from '$app/forms';
+	import { Badge, Button, Card, ListRow } from '#lib/components/ui/index.js';
+	import { rise } from '#lib/motion.js';
+	import { longDate } from '#lib/team.js';
+	import type { OpenJob } from '#lib/server/slot-offers.js';
+
+	let {
+		jobs,
+		result = null
+	}: {
+		jobs: OpenJob[];
+		/** The offer action's result, when it came back for one of these rows. */
+		result?: { offerKey?: string; message?: string } | null;
+	} = $props();
+
+	const FIRST = 4;
+	let all = $state(false);
+	const shown = $derived(all ? jobs : jobs.slice(0, FIRST));
+	const offered = $derived(jobs.filter((j) => j.offer).length);
+	let busy = $state<Record<string, boolean>>({});
+	const keyOf = (j: OpenJob) => `${j.serviceId}:${j.slot}`;
+
+	function go(key: string) {
+		busy[key] = true;
+		return async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
+			await update({ reset: false });
+			busy[key] = false;
+		};
+	}
+</script>
+
+{#if jobs.length}
+	<Card
+		title="Open jobs you're trained for"
+		figure={offered ? `${offered} offered` : `${jobs.length} open`}
+		pad="flush"
+	>
+		<p class="lede">
+			Free that day and trained for it? Offer, and a coordinator puts you in. Nobody is emailed.
+		</p>
+		<ul class="ui-list">
+			{#each shown as j (keyOf(j))}
+				{@const key = keyOf(j)}
+				<ListRow
+					title={longDate(j.date)}
+					meta={j.special ? j.note || 'Special service' : `${j.service} service`}
+				>
+					{#snippet leading()}
+						<Badge tone={j.tone} dot>{j.job}</Badge>
+					{/snippet}
+					{#snippet status()}
+						{#if j.offer}<Badge tone="info">You offered</Badge>{/if}
+						{#if result?.offerKey === key && result.message}
+							<span class="said" role="status" in:rise>{result.message}</span>
+						{/if}
+					{/snippet}
+					{#snippet trailing()}
+						{#if j.offer}
+							<form method="POST" action="?/withdrawOffer" use:enhance={() => go(key)}>
+								<input type="hidden" name="offer" value={j.offer.id} />
+								<input type="hidden" name="key" value={key} />
+								<Button type="submit" variant="quiet" disabled={busy[key]}>
+									Take it back<span class="visually-hidden"> , {j.job} on {longDate(j.date)}</span>
+								</Button>
+							</form>
+						{:else}
+							<form method="POST" action="?/offer" use:enhance={() => go(key)}>
+								<input type="hidden" name="id" value={j.serviceId} />
+								<input type="hidden" name="slot" value={j.slot} />
+								<Button type="submit" variant="secondary" disabled={busy[key]}>
+									I can do this<span class="visually-hidden">: {j.job} on {longDate(j.date)}</span>
+								</Button>
+							</form>
+						{/if}
+					{/snippet}
+				</ListRow>
+			{/each}
+		</ul>
+		{#if jobs.length > FIRST}
+			<p class="more">
+				<Button variant="quiet" aria-expanded={all} onclick={() => (all = !all)}>
+					{all ? 'Show fewer' : `Show all ${jobs.length}`}
+				</Button>
+			</p>
+		{/if}
+	</Card>
+{/if}
+
+<style>
+	.lede,
+	.more {
+		margin: 0;
+		padding: var(--s-3) var(--card-pad);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.said {
+		display: block;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+</style>

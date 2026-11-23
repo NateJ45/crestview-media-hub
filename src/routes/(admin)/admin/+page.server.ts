@@ -1,12 +1,13 @@
 import { env } from 'cloudflare:workers';
 import { fail, redirect } from '@sveltejs/kit';
 import { can } from '#lib/server/access.js';
-import { runEdit } from '#lib/server/admin-actions.js';
+import { fillOpenSlot } from '#lib/server/admin-actions.js';
 import { askableFor, overviewData } from '#lib/server/admin-data.js';
 import { ENQUIRY_JOB_WORDS, listEnquiries, setEnquiryStatus } from '#lib/server/enquiries.js';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import { askToCover, withdrawRequest } from '#lib/server/requests.js';
+import { acceptOffer, offersForAdmin } from '#lib/server/slot-offers.js';
 import { requestPull } from '#lib/server/sync.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -18,10 +19,13 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	}
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
-	const [overview, waiting] = await Promise.all([
-		overviewData(env.DB, todayIso()),
+	const today = todayIso();
+	const [overview, waiting, offers] = await Promise.all([
+		overviewData(env.DB, today),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
-		listEnquiries(env.DB, { status: 'new', limit: 20 })
+		listEnquiries(env.DB, { status: 'new', limit: 20 }),
+		// "I can do this" offers from My Sundays (rota.read, checked above). Nobody was emailed.
+		offersForAdmin(env.DB, today)
 	]);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
@@ -32,10 +36,15 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// Did the email to the three coordinators go? null = it was never tried.
 		emailed: e.notify
 	}));
-	return { ...overview, enquiries, canEdit: can(locals.roles, 'rota.edit') };
+	return { ...overview, enquiries, offers, canEdit: can(locals.roles, 'rota.edit') };
 };
 
 const field = (f: FormData, k: string) => String(f.get(k) ?? '');
+const editDeps = (rota: string) => ({
+	env,
+	db: env.DB,
+	refresh: () => requestPull(env, true, rota)
+});
 
 export const actions: Actions = {
 	// Layout loads do not guard form actions, so check the role here too.
@@ -80,18 +89,22 @@ export const actions: Actions = {
 	fillNow: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'rota.edit', url);
 		const f = await request.formData();
-		const form = new FormData();
-		form.set('id', field(f, 'id'));
-		form.set('slot', field(f, 'slot'));
-		form.set('value', field(f, 'person'));
-		form.set('expected', '');
-		const r = await runEdit('slot', form, rota, {
-			env,
-			db: env.DB,
-			refresh: () => requestPull(env, true, rota)
+		const r = await fillOpenSlot(editDeps(rota), rota, {
+			id: field(f, 'id'),
+			slot: field(f, 'slot'),
+			person: field(f, 'person')
 		});
 		const key = `${field(f, 'id')}:${field(f, 'slot')}`;
 		if (!r.ok) return fail(r.status, { key, message: r.message });
 		return { key, message: `${field(f, 'person')} is on the rota for it now.` };
+	},
+	// A volunteer's "I can do this": the same fill (setSlot, expected ''), then the offer is
+	// marked accepted. A slot filled meanwhile is refused and the offer goes stale.
+	acceptOffer: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'rota.edit', url);
+		const offer = field(await request.formData(), 'offer');
+		const r = await acceptOffer(editDeps(rota), rota, offer, todayIso());
+		const key = `offer:${offer}`;
+		return r.ok ? { key, message: r.message } : fail(r.status, { key, message: r.message });
 	}
 };

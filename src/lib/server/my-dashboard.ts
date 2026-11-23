@@ -1,0 +1,79 @@
+// The extra cards on My Sundays: "Your year" (src/lib/my-year.ts), "Your next learning step"
+// and whether this week's order of worship has come in. Reads the mirror and app tables for
+// the signed-in person only; never anyone else's numbers.
+import { STEP_INFO } from '#lib/training-paths.js';
+import { myYear, paceLine, type MyYear } from '#lib/my-year.js';
+import { TRAINING_JOBS } from '#lib/admin-info.js';
+import { listPeople, listTraining, servicesInRange } from './db.js';
+import { jobPaths } from './people-profile.js';
+import { livePaths, progressFor, trainingRow } from './training-paths.js';
+import { docsForSunday } from './worship-docs.js';
+
+export interface MyYearCard extends MyYear {
+	pace: ReturnType<typeof paceLine>;
+}
+
+export async function loadMyYear(db: D1Database, rota: string, today: string): Promise<MyYearCard> {
+	const y = today.slice(0, 4);
+	const [rows, people] = await Promise.all([
+		servicesInRange(db, `${y}-01-01`, `${y}-12-31`),
+		listPeople(db)
+	]);
+	const me = people.find((p) => p.rota === rota);
+	const year = myYear(rows, rota, today, me?.maxPerMonth);
+	return { ...year, pace: paceLine(year) };
+}
+
+export interface NextStep {
+	job: string;
+	label: string;
+	tone: 'sound' | 'pp' | 'stream' | 'cam';
+	title: string;
+	kind: string;
+	/** "Read a guide", "A coordinator signs it off." */
+	who: string;
+	done: number;
+	total: number;
+}
+
+/**
+ * The next unticked step of a path you are on: a job the Training tab says you are learning,
+ * else one you have begun and not finished. Null when there is none (trained on all you do,
+ * or never started), so the card hides.
+ */
+export async function nextLearningStep(db: D1Database, rota: string): Promise<NextStep | null> {
+	const [people, training, paths, marks] = await Promise.all([
+		listPeople(db),
+		listTraining(db),
+		livePaths(db),
+		progressFor(db, rota)
+	]);
+	const me = people.find((p) => p.rota === rota);
+	const row = me ? trainingRow(training, me) : undefined;
+	const levels = Object.fromEntries(TRAINING_JOBS.map((j) => [j, row?.[j] ?? '']));
+	const list = jobPaths(paths, marks, levels).filter((p) => p.nextId && p.level !== 'Trained');
+	const pick =
+		list.find((p) => p.level === 'Training') ?? list.find((p) => p.done > 0 && p.done < p.total);
+	if (!pick) return null;
+	const step = pick.steps.find((s) => s.id === pick.nextId)!;
+	return {
+		job: pick.job,
+		label: pick.label,
+		tone: pick.tone as NextStep['tone'],
+		title: step.title,
+		kind: STEP_INFO[step.kind].label,
+		who: STEP_INFO[step.kind].hint,
+		done: pick.done,
+		total: pick.total
+	};
+}
+
+/** True once the planner's order of worship for that Sunday has come in. */
+export async function orderArrived(db: D1Database, date: string | null): Promise<boolean> {
+	if (!date) return false;
+	try {
+		return (await docsForSunday(db, date.slice(0, 10))).some((d) => d.kind === 'order');
+	} catch {
+		return false;
+	}
+}

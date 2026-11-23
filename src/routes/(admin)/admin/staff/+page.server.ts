@@ -4,10 +4,22 @@ import { env } from 'cloudflare:workers';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import { staffData } from '#lib/server/staff-data.js';
+import { listDecisions, teamHealth } from '#lib/server/rota-health.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'staff.overview', url);
 	depends('rota:data');
-	return { overview: await staffData(env.DB, todayIso()) };
+	const today = todayIso();
+	// Rota health without names: team numbers, the recruiting goal and where decisions stand.
+	const [overview, health, decisions] = await Promise.all([
+		staffData(env.DB, today),
+		teamHealth(env.DB, today),
+		listDecisions(env.DB)
+	]);
+	return {
+		overview,
+		health,
+		decisions: decisions.map((d) => ({ id: d.id, title: d.title, by: d.by, status: d.status }))
+	};
 };

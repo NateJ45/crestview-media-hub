@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { can } from '#lib/capabilities.js';
 	// My Sundays: one lead, the next Sunday as a ticket (when, arrive by, job, where, who is
-	// beside you, one answer). Under it, in lower weight: the checklist as one row, the Sundays
-	// after it as a short list, and one "Need something?" list.
+	// beside you, one answer), with a line that changes through the week (WeekNote). Under it,
+	// in lower weight: the checklist as one row, "Your year", open jobs you are trained for,
+	// your next learning step, the Sundays after it and one "Need something?" list.
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import {
@@ -28,6 +29,11 @@
 	import BoardCard from './BoardCard.svelte';
 	import SundayTile from './SundayTile.svelte';
 	import NewsCard from './NewsCard.svelte';
+	import LearnStep from '#lib/components/team/LearnStep.svelte';
+	import OpenJobs from '#lib/components/team/OpenJobs.svelte';
+	import WeekNote from '#lib/components/team/WeekNote.svelte';
+	import YourYear from '#lib/components/team/YourYear.svelte';
+	import { weekPhase } from '#lib/arrival.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -78,7 +84,9 @@
 
 	// A refused confirm (the row changed under them) says why, under the button.
 	const confirmProblem = $derived(
-		form && !('request' in form) && !form.confirmed && form.message ? form.message : ''
+		form && !('request' in form) && !('offerKey' in form) && !form.confirmed && form.message
+			? form.message
+			: ''
 	);
 	let saying = $state(false);
 	function sayIt() {
@@ -90,6 +98,11 @@
 	}
 
 	const ready = $derived(s.ready);
+	// Mon to Wed: what's coming; Thu to Sat: arrive by and the checklist; the day: This Sunday.
+	const phase = $derived(weekPhase(data.today, next?.date));
+	const offerResult = $derived(
+		form && 'offerKey' in form ? (form as { offerKey?: string; message?: string }) : null
+	);
 	const checklistHref = $derived(next ? `/my/checklist?id=${encodeURIComponent(next.id)}` : '');
 	const arrive = $derived(next ? arriveBy(next.jobs) : null);
 	const status = $derived(
@@ -180,6 +193,7 @@
 								</div>
 							{/if}
 						</dl>
+						<WeekNote {phase} jobs={next.jobs} orderIn={data.orderIn} {ready} {checklistHref} />
 						{#if next.note}<p class="sub">{next.note}</p>{/if}
 						{#if next.learning}
 							<p class="sub">Someone is learning alongside you this week.</p>
@@ -254,6 +268,10 @@
 				</Card>
 			</div>
 		{/if}
+
+		<div class="span-2"><YourYear year={data.year} today={data.today} /></div>
+		<OpenJobs jobs={data.openJobs} result={offerResult} />
+		{#if data.learnStep}<LearnStep step={data.learnStep} />{/if}
 
 		{#if morning && next}
 			<BoardCard id="fixes" title="Something's wrong?">

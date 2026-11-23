@@ -161,3 +161,21 @@ export async function runEdit(
 		current
 	};
 }
+
+/**
+ * Put `person` into an open slot (the coordinator's "Put them in"): setSlot with expected '',
+ * so a slot filled meanwhile is refused, never overwritten. Used by /admin `fillNow` (a
+ * decline's suggested cover) and `acceptOffer` (a volunteer's "I can do this").
+ */
+export async function fillOpenSlot(
+	deps: EditDeps,
+	by: string,
+	input: { id: string; slot: string; person: string }
+): Promise<EditOutcome> {
+	const form = new FormData();
+	form.set('id', input.id);
+	form.set('slot', input.slot);
+	form.set('value', input.person);
+	form.set('expected', '');
+	return runEdit('slot', form, by, deps);
+}

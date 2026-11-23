@@ -1,0 +1,55 @@
+/* Shared text and key pieces for the Rota health cards (src/lib/components/health). */
+.hl-reading,
+.hl-calm {
+	margin: 0 0 var(--s-3);
+	color: var(--ink2);
+	max-width: 62ch;
+}
+.hl-calm {
+	margin: 0;
+}
+.hl-fine {
+	margin: var(--s-3) 0 0;
+	color: var(--ink3);
+	font-size: var(--t-sm);
+	max-width: 68ch;
+}
+.hl-h {
+	margin: var(--s-5) 0 var(--s-2);
+	font-size: var(--t-base);
+	font-weight: 700;
+	color: var(--ink);
+}
+.hl-key {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--s-2) var(--s-4);
+	margin: var(--s-3) 0 0;
+	font-size: var(--t-sm);
+	color: var(--ink2);
+}
+.hl-key > span,
+.hl-with-sw {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--s-2);
+}
+.hl-sw {
+	width: 14px;
+	height: 14px;
+	border-radius: 3px;
+	display: inline-block;
+	flex: none;
+}
+.hl-sw.round {
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+}
+.hl-sw.hatch {
+	background: repeating-linear-gradient(
+		135deg,
+		var(--c) 0 3px,
+		color-mix(in srgb, var(--c) 30%, var(--sf)) 3px 6px
+	);
+}
