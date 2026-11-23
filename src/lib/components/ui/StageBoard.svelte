@@ -364,6 +364,9 @@
 		margin-bottom: var(--s-3);
 	}
 	.board {
+		/* Holds absolutely placed bits (visually hidden words) inside the scroll box, so a
+		   wide board scrolls itself and never widens the page. */
+		position: relative;
 		display: grid;
 		gap: var(--gutter);
 		align-items: start;
