@@ -38,6 +38,8 @@ export interface SearchViewer {
 	/** Rota name; null for church staff and editors off the rota. */
 	rota: string | null;
 	today: string;
+	/** The clock, for "the service day that matters now" (tests pass one); default now. */
+	now?: Date;
 }
 
 export interface SearchSource {
@@ -428,7 +430,13 @@ const myActionsSource: SearchSource = {
 			servicesInRange(db, viewer.today, viewer.today),
 			getMeta(db)
 		]);
-		const from = serviceDayFor(viewer.today, new Date(), todayRows, meta?.setup, viewer.rota);
+		const from = serviceDayFor(
+			viewer.today,
+			viewer.now ?? new Date(),
+			todayRows,
+			meta?.setup,
+			viewer.rota
+		);
 		const next = (await sundaysFor(db, viewer.rota, from, 6)).find(
 			(m) => m.jobs.length > 0 && !m.away
 		);
@@ -441,7 +449,8 @@ const myActionsSource: SearchSource = {
 				out.unshift({
 					kind: 'action',
 					key: 'action:confirm-next',
-					href: '/my',
+					// #answer: My Sundays puts focus on the answer buttons (+page.svelte).
+					href: '/my#answer',
 					title: 'Confirm my next Sunday',
 					where: `${shortDay(next.service.date)}, ${jobs.map((j) => `${j.role}, ${j.service}`).join(' and ')}`,
 					text: "Say you'll be there.",

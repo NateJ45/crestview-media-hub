@@ -159,10 +159,27 @@ describe('palette actions', () => {
 		expect(k.has('action:for-you')).toBe(true);
 		expect(k.has('action:calendar')).toBe(true);
 		const confirm = pat.items.find((i) => i.key === 'action:confirm-next')!;
-		expect(confirm.href).toBe('/my');
+		expect(confirm.href).toBe('/my#answer');
 		expect(confirm.where).toBe('Sun, Nov 22, Sound, Traditional');
 		// No cover ask for a volunteer.
 		expect(k.has('action:ask-cover')).toBe(false);
+	});
+
+	it('Confirm moves on to the next Sunday once that day’s services are over', async () => {
+		const at = (now: string) =>
+			buildSearchIndex(db, {
+				roles: ['volunteer'],
+				rota: 'Pat',
+				today: '2026-11-22',
+				now: new Date(now)
+			});
+		const where = async (now: string) =>
+			(await at(now)).items.find((i) => i.key === 'action:confirm-next')?.where ?? '';
+		// 10am at church (EST): still Sun, Nov 22. 11pm: the next Sunday Pat serves.
+		expect(await where('2026-11-22T15:00:00Z')).toMatch(/^Sun, Nov 22,/);
+		const late = await where('2026-11-23T04:00:00Z');
+		expect(late).not.toMatch(/Nov 22/);
+		expect(late).toMatch(/^\w{3}, \w{3} \d+,/);
 	});
 
 	it('drops Confirm once the person has said yes for the slots they hold', async () => {

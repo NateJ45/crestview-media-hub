@@ -90,7 +90,7 @@
 		</nav>
 	{/if}
 
-	<button type="button" class="search" onclick={() => openSearch()}>
+	<button type="button" class="search" data-search-opener onclick={() => openSearch()}>
 		<Icon name="search" size={22} />
 		<span>Search</span>
 		<span class="kbd" aria-hidden="true">Ctrl K</span>

@@ -45,7 +45,7 @@
 	</div>
 	{#if area === 'team' && who}
 		<div class="right">
-			<button type="button" class="tap pill find" onclick={() => openSearch()}>
+			<button type="button" class="tap pill find" data-search-opener onclick={() => openSearch()}>
 				<Icon name="search" size={20} />Search
 			</button>
 			<a
