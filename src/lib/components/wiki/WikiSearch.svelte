@@ -126,7 +126,14 @@
 		searchState.open = false;
 		const o = searchState.opener;
 		searchState.opener = null;
-		if (o && o.isConnected) o.focus();
+		if (o && o.isConnected) return o.focus();
+		// Opened with Ctrl+K from nowhere in particular: land on the visible Search button rather
+		// than the page top, so a keyboard user is still near the controls.
+		if (document.activeElement && document.activeElement !== document.body) return;
+		const shown = [...document.querySelectorAll<HTMLElement>('[data-search-opener]')].find(
+			(el) => el.offsetParent !== null
+		);
+		shown?.focus();
 	}
 
 	// The shortcut registry (src/lib/shortcuts.ts) decides what a key press means.

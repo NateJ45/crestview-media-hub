@@ -2,6 +2,21 @@ import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-cloudflare';
 import { sveltekit } from '@sveltejs/kit/vite';
 
+const PROSEMIRROR = [
+	'prosemirror-commands',
+	'prosemirror-dropcursor',
+	'prosemirror-gapcursor',
+	'prosemirror-history',
+	'prosemirror-inputrules',
+	'prosemirror-keymap',
+	'prosemirror-model',
+	'prosemirror-schema-list',
+	'prosemirror-state',
+	'prosemirror-tables',
+	'prosemirror-transform',
+	'prosemirror-view'
+];
+
 export default defineConfig({
 	plugins: [
 		sveltekit({
@@ -15,7 +30,9 @@ export default defineConfig({
 	],
 	// Dev only: without this the SSR dep optimizer bundles a second copy of @sveltejs/kit
 	// next to better-auth, and fail() from a form action stops being recognised (500).
-	ssr: { optimizeDeps: { exclude: ['@sveltejs/kit'] } },
+	// The prosemirror packages are excluded too: pre-bundled, they load two copies of
+	// prosemirror-model and /my/learn, /my/news and search 500 in dev.
+	ssr: { optimizeDeps: { exclude: ['@sveltejs/kit', ...PROSEMIRROR] } },
 	test: {
 		expect: { requireAssertions: true },
 		projects: [

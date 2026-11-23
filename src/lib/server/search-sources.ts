@@ -16,7 +16,9 @@ import { areaLabel } from '#lib/wiki/types.js';
 import { addDays, comingSunday, dateWords, shortDay } from '#lib/search/dates.js';
 import type { SearchIndex, SearchItem } from '#lib/search/types.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
+import { serviceDayFor } from '#lib/service-day.js';
 import {
+	getMeta,
 	listChecklists,
 	listPeople,
 	listTraining,
@@ -36,6 +38,8 @@ export interface SearchViewer {
 	/** Rota name; null for church staff and editors off the rota. */
 	rota: string | null;
 	today: string;
+	/** The clock, for "the service day that matters now" (tests pass one); default now. */
+	now?: Date;
 }
 
 export interface SearchSource {
@@ -421,7 +425,19 @@ const myActionsSource: SearchSource = {
 			}
 		];
 		if (!viewer.rota) return out;
-		const next = (await sundaysFor(db, viewer.rota, viewer.today, 6)).find(
+		// From the service day that matters now: once your services today are over, the next.
+		const [todayRows, meta] = await Promise.all([
+			servicesInRange(db, viewer.today, viewer.today),
+			getMeta(db)
+		]);
+		const from = serviceDayFor(
+			viewer.today,
+			viewer.now ?? new Date(),
+			todayRows,
+			meta?.setup,
+			viewer.rota
+		);
+		const next = (await sundaysFor(db, viewer.rota, from, 6)).find(
 			(m) => m.jobs.length > 0 && !m.away
 		);
 		if (next) {
@@ -433,7 +449,8 @@ const myActionsSource: SearchSource = {
 				out.unshift({
 					kind: 'action',
 					key: 'action:confirm-next',
-					href: '/my',
+					// #answer: My Sundays puts focus on the answer buttons (+page.svelte).
+					href: '/my#answer',
 					title: 'Confirm my next Sunday',
 					where: `${shortDay(next.service.date)}, ${jobs.map((j) => `${j.role}, ${j.service}`).join(' and ')}`,
 					text: "Say you'll be there.",

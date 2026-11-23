@@ -20,6 +20,22 @@ export function fmtDay(iso: string): string {
 	return day.format(new Date(`${iso}T00:00:00Z`));
 }
 
+/**
+ * A Schedule row's name. Most dates have one row ("Sun, Nov 29"); a date with two special
+ * services (Christmas Eve) has two rows, each named by the time in its note
+ * ("Thu, Dec 24, 5:00 pm"), else by its place ("Thu, Dec 24, service 2").
+ */
+export function rowLabel(
+	row: { id: string; date: string; note: string },
+	all: { id: string; date: string }[]
+): string {
+	const same = all.filter((r) => r.date === row.date);
+	if (same.length < 2) return fmtDay(row.date);
+	const time = /\b(\d{1,2}(?::\d{2})?\s*[ap]\.?m\.?)/i.exec(row.note)?.[1];
+	const n = same.findIndex((r) => r.id === row.id) + 1;
+	return `${fmtDay(row.date)}, ${time ? time.toLowerCase() : `service ${n}`}`;
+}
+
 /** "Nov 21, 2:05 PM" for an ISO timestamp, or "" when there is none. */
 export function fmtStamp(iso: string): string {
 	const d = new Date(iso);

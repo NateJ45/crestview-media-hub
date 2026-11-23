@@ -99,6 +99,18 @@ export function myYear(rows: Row[], rota: string, today: string, maxPerMonth?: s
 	};
 }
 
+/**
+ * Today counted as served: My Sundays calls this once your services today are over (the same
+ * `servicesOver` signal as "Thanks for serving today"), so the numbers agree with the lead.
+ */
+export function withTodayServed<Y extends MyYear>(y: Y, today: string): Y {
+	if (!y.days.some((d) => d.date === today && d.state === 'ahead')) return y;
+	const days = y.days.map((d) =>
+		d.date === today && d.state === 'ahead' ? { ...d, state: 'served' as const } : d
+	);
+	return { ...y, days, served: y.served + 1, ahead: y.ahead - 1 };
+}
+
 function list(parts: string[]): string {
 	if (parts.length <= 1) return parts.join('');
 	return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;

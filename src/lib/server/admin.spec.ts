@@ -6,7 +6,7 @@ import { SLOT_KEYS, type Snapshot } from '#lib/rota-types.js';
 import { CellEdits } from '#lib/admin-cells.svelte.js';
 import { cellKey, shown } from '#lib/admin-info.js';
 import { currentAdminPage } from '../../routes/(admin)/admin/nav.js';
-import { dateParts, fmtAgo, fmtDay } from '../../routes/(admin)/admin/format.js';
+import { dateParts, fmtAgo, fmtDay, rowLabel } from '../../routes/(admin)/admin/format.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
 import {
@@ -485,6 +485,18 @@ describe('labels', () => {
 		expect(currentAdminPage('/admin/schedule/').label).toBe('Schedule');
 		expect(currentAdminPage('/admin/logs').label).toBe('Logs');
 		expect(fmtDay('2026-11-29')).toBe('Sun, Nov 29');
+		// Two special services on one date are told apart by the time in the note.
+		const eve = [
+			{ id: '2026-12-24', date: '2026-12-24', note: 'Christmas Eve, one service at 5:00 pm' },
+			{ id: '2026-12-24#2', date: '2026-12-24', note: 'Late service at 11:00 PM' },
+			{ id: '2026-12-27', date: '2026-12-27', note: '' }
+		];
+		expect(eve.map((r) => rowLabel(r, eve))).toEqual([
+			'Thu, Dec 24, 5:00 pm',
+			'Thu, Dec 24, 11:00 pm',
+			'Sun, Dec 27'
+		]);
+		expect(rowLabel({ ...eve[1], note: '' }, eve)).toBe('Thu, Dec 24, service 2');
 		expect(shown('')).toBe('Needed');
 		expect(shown('—')).toBe('Not needed');
 		expect(shown('Pat')).toBe('Pat');

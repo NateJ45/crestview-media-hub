@@ -7,7 +7,8 @@
 	// The lead follows the clock (service-status.ts): Live during your service (the checklist and
 	// "Something's wrong?" instead of the answer buttons), and once your last service that day
 	// has ended a calm "Thanks for serving today" over the NEXT Sunday's ticket.
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
 	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -41,6 +42,7 @@
 	import CalendarSubscribe from '#lib/components/team/CalendarSubscribe.svelte';
 	import FirstRunCard from '#lib/components/team/FirstRunCard.svelte';
 	import { showFirstRun } from '#lib/first-run.js';
+	import { paceLine, withTodayServed } from '#lib/my-year.js';
 	import { weekPhase } from '#lib/arrival.js';
 	import type { PageProps } from './$types';
 
@@ -60,6 +62,12 @@
 	const onDay = $derived(serviceStatus(now, firstDay));
 	// Served today and every service of yours is over: thank them and lead with the next Sunday.
 	const thanks = $derived(servingToday(first, data.today) && servicesOver(now, firstDay));
+	// "Your year" agrees with the thanks line: today counts as served once it shows.
+	const year = $derived.by(() => {
+		if (!thanks) return data.year;
+		const y = withTodayServed(data.year, data.today);
+		return { ...y, pace: paceLine(y) };
+	});
 	const next = $derived(
 		thanks ? (s.upcoming.find((c) => c.jobs.length > 0 && !c.away) ?? null) : first
 	);
@@ -110,23 +118,56 @@
 	// (nothing goes to the Sheet, nobody is emailed), so the answer flips at once and goes back
 	// with an error toast if the hub refuses. ("I can't make it" never gets an undo: it emails
 	// the coordinators.)
+	// The answer swaps one button for the other, so focus would fall to the page top: it moves
+	// to the replacement ("Change my mind" after "I'll be there", and back), and the toast's
+	// live region says what happened. Only when focus was on the answer (or already lost).
+	let sayEl = $state<HTMLElement>();
+	let keepAnswerFocus = false;
+	async function refocusAnswer() {
+		if (!keepAnswerFocus) return;
+		await tick();
+		const a = document.activeElement;
+		// Already on a live answer control, or somewhere else on purpose: leave it.
+		const lost = !a || a === document.body || a === sayEl || !!a.closest('.toast');
+		if (!lost) return;
+		sayEl?.querySelector<HTMLElement>('form button[type="submit"]')?.focus();
+	}
+	// The palette's "Confirm my next Sunday" lands on /my#answer: focus the answer itself.
+	afterNavigate(({ to }) => {
+		if (to?.url.hash !== '#answer') return;
+		keepAnswerFocus = true;
+		void refocusAnswer().then(() => (keepAnswerFocus = false));
+	});
 	function sayIt(id: string, yes: boolean) {
 		return {
-			before: ({ cancel }: { cancel: () => void }) => {
-				if (saying) cancel();
+			before: ({ cancel, formElement }: { cancel: () => void; formElement: HTMLFormElement }) => {
+				if (saying) return cancel();
+				keepAnswerFocus = formElement.contains(document.activeElement);
 			},
 			busy: (b: boolean) => (saying = b),
 			optimistic: () => {
 				said = { id, yes };
-				return () => (said = null);
+				void refocusAnswer();
+				return () => {
+					said = null;
+					void refocusAnswer();
+				};
 			},
 			after: (r: { type: string }) => {
 				said = null;
+				void refocusAnswer();
 				if (r.type !== 'success') return;
 				toast.show({
 					message: yes ? "Thanks, you'll be there." : "Taken back. You're down as not yet.",
 					tone: 'ok',
-					undo: () => postAction(yes ? '/my?/unconfirm' : '/my?/confirm', { id })
+					undo: async () => {
+						// From the toast (or Ctrl+Z): land back on the answer that is showing now.
+						const fromAnswer = !!sayEl?.contains(document.activeElement);
+						const fromToast = !!document.activeElement?.closest('.toast');
+						await postAction(yes ? '/my?/unconfirm' : '/my?/confirm', { id });
+						keepAnswerFocus = fromAnswer || fromToast;
+						await refocusAnswer();
+					}
 				});
 			}
 		};
@@ -244,7 +285,7 @@
 						{/if}
 
 						<!-- Both states take the same row height, so nothing moves when it flips. -->
-						<div class="say">
+						<div class="say" id="answer" bind:this={sayEl}>
 							{#if live}
 								<Button href={checklistHref} icon="check">Open the checklist</Button>
 								<Button variant="secondary" href="#fixes">Something's wrong?</Button>
@@ -322,7 +363,7 @@
 			<div class="span-2"><FirstRunCard state={data.firstRun} calendar={data.calendar} /></div>
 		{/if}
 
-		<div class="span-2"><YourYear year={data.year} today={data.today} /></div>
+		<div class="span-2"><YourYear {year} today={data.today} /></div>
 		<OpenJobs jobs={data.openJobs} result={offerResult} />
 		{#if data.learnStep}<LearnStep step={data.learnStep} />{/if}
 

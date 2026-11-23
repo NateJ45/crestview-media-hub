@@ -29,7 +29,7 @@
 	import AdminHeader from '../AdminHeader.svelte';
 	import EditCell from '../EditCell.svelte';
 	import ScheduleBoard from './ScheduleBoard.svelte';
-	import { fmtDay } from '../format.js';
+	import { rowLabel } from '../format.js';
 	import type { PageProps } from './$types';
 
 	type Job = 'sound' | 'pp' | 'stream' | 'cam';
@@ -195,7 +195,7 @@
 										onclick={(e) => (e.stopPropagation(), open(s.id))}
 									>
 										<strong style:view-transition-name={first ? vtName('week', s.date) : undefined}>
-											{fmtDay(s.date)}
+											{rowLabel(s, data.services)}
 										</strong>
 										<span class="tags">
 											{#if gaps > 0}
@@ -241,9 +241,9 @@
 		{/if}
 	</div>
 
-	<DetailPanel bind:open={panelOpen} title={sel ? fmtDay(sel.date) : 'Sunday'}>
+	<DetailPanel bind:open={panelOpen} title={sel ? rowLabel(sel, data.services) : 'Sunday'}>
 		{#if sel}
-			{@const day = fmtDay(sel.date)}
+			{@const day = rowLabel(sel, data.services)}
 			{@const addKey = cellKey.away(sel.id, '')}
 			<div class="panel">
 				{#if sel.special}<p><Badge tone="info">Special service</Badge></p>{/if}
