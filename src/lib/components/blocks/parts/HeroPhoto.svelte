@@ -238,7 +238,7 @@
 	}
 	@media (min-width: 1024px) {
 		.hero {
-			min-height: clamp(560px, calc(100dvh - var(--top-h) - 120px), 780px);
+			min-height: clamp(560px, calc(100dvh - 120px), 780px);
 		}
 		.hero-in {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);

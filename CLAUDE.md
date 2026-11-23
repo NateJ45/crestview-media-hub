@@ -47,10 +47,12 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
   templates, do and don't). Read it before any UI work. Build pages from
   `src/lib/components/ui/` (`PageHeader`, `Card`, `Button`, `Field`...) and the
   tokens in `src/app.css`; change DESIGN.md in the same commit.
-- **Public pages are a site, not a dashboard** (Nathan, 2026-11-21): from
-  1024px a navy top bar (`TopNav`), a full-bleed hero, reading content centred
-  at `--public-max`, a footer; no sidebar. One lead element per screen. Signed-in
-  people see "My Sundays" in the bar.
+- **Public pages are a site, not a dashboard** (Nathan, 2026-11-21; shell redone
+  2026-11-23): no bar and no sidebar. Two corners over the page (`TopLine`), one
+  floating `Dock` as the navigation at every width, the `FullMenu` behind its Menu
+  button, a full-bleed hero, reading content centred at `--public-max`, and the navy
+  `Closing` footer. Any `/try` link opens `TryDialog`. One lead element per screen;
+  signed-in people see "My Sundays" in the corner. `docs/DESIGN.md` "Public shell".
 - **Dashboard feel, edge to edge, in the signed-in areas** (`/my`, `/admin`;
   benchmark Monarch Money): from 1024px a navy sidebar and the page as an inset
   rounded panel whose cards fill the width with one `--gutter` (12 to 20px).

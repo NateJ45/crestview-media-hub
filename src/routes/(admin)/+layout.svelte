@@ -37,7 +37,7 @@
 		{@render children()}
 	</main>
 {:else}
-	<AppShell area="team" who={{ rota: data.rota, role: data.role, shared: data.shared }}>
+	<AppShell who={{ rota: data.rota, role: data.role, shared: data.shared }}>
 		<div class="page-wrap adm-page">
 			<Skeleton loading={!!slow} variant={slow ?? 'profile'} label="Loading the page">
 				{@render children()}
