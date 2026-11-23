@@ -87,7 +87,12 @@ export function rolesScreen(
 export type AddOutcome =
 	{ ok: true; message: string } | { ok: false; status: 400 | 409; message: string };
 
-const ROLE_SAID = { editor: 'an editor', viewer: 'church staff' } as const;
+export const ROLE_SAID = {
+	editor: 'an editor',
+	viewer: 'church staff',
+	worship: 'on the Worship team',
+	worshipLead: 'the worship leader'
+} as const;
 const TRY_AGAIN: AddOutcome = { ok: false, status: 400, message: 'That did not work. Try again.' };
 
 /**

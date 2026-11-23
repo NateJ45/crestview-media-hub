@@ -55,6 +55,31 @@ export const teamWorkspace = [
 	{ href: '/my/settings', label: 'Settings', icon: 'wrench', section: 'team', bar: false }
 ] as const;
 
+/**
+ * The Worship workspace (README "Worship team"): the worship team's own sidebar and phone bar.
+ * `bar` marks the three in the phone tab bar beside "More". Guides and Courses are the shared
+ * pages (/wiki, /my/learn), opened from here so the worship team has one set of places.
+ */
+export const worshipWorkspace = [
+	{ href: '/worship', label: 'Overview', icon: 'home', bar: true },
+	{ href: '/worship/order', label: 'Order of service', icon: 'list', bar: true },
+	{ href: '/worship/news', label: 'News', icon: 'mail', bar: true },
+	{ href: '/wiki', label: 'Guides', icon: 'book', bar: false },
+	{ href: '/my/learn', label: 'Courses', icon: 'route', bar: false }
+] as const;
+
+/** The pathname is inside the Worship workspace's own pages. */
+export function inWorship(pathname: string): boolean {
+	return pathname === '/worship' || pathname.startsWith('/worship/');
+}
+
+/** Is `href` the current page of the Worship workspace? "/worship" is its Overview only. */
+export function worshipCurrent(pathname: string, href: string): boolean {
+	const path = pathname.replace(/\/$/, '') || '/';
+	if (href === '/worship') return path === '/worship';
+	return path === href || path.startsWith(`${href}/`);
+}
+
 /** The views of Learn (ui/Tabs): courses, the job paths, and how to use Churchfront. */
 export const LEARN_TABS = [
 	{ href: '/my/learn', label: 'Courses' },

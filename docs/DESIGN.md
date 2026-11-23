@@ -185,8 +185,16 @@ page, never a second menu.
   item has a lighter fill plus a sky bar), then a foot of `SyncState` (Coordinators only) and
   `AccountMenu` (avatar, name, role) opening Appearance, Text size, My details, Public site and
   Sign out (a `Sheet` on touch). Links scroll with an edge fade. The page is an inset panel.
-  - **Workspace switcher:** "My Sundays" and "Coordinators", two worded options, shown only to
-    people who can enter both (`team.enter` and `admin.enter`). `/admin/**` is Coordinators.
+  - **Workspace switcher:** worded options for the workspaces someone can enter: "My Sundays"
+    (`team.enter`), "Worship" (`worship.enter`) and "Coordinators" (`admin.enter`; "Editing" for
+    the worship leader, who has no rota pages). Shown at two or more; two sit side by side,
+    three stack one full-width option each (240px is too narrow for three). `/admin/**` is
+    Coordinators and `/worship/**` is Worship; someone with only a worship role has no Sundays,
+    so every page outside the editors (the guides and courses too) shows the Worship workspace.
+  - **Worship workspace** (`/worship`, `worshipWorkspace`, `src/lib/team.ts`): Overview, Order of
+    service, News, Guides, Courses. Phone bar: Overview, Order of service, News, then "More".
+    Same pages and components as the team's (`OrderSheet`, `NewsList`, `WorshipDocs`); names are
+    first names only.
   - **Team workspace** (`/my`, `/wiki`, `/welcome`): My Sundays, This Sunday, Checklist, Guides,
     Learn, News, My details, Settings (`teamWorkspace`, `src/lib/team.ts`). Church staff off the
     rota see only Guides.
@@ -202,7 +210,7 @@ page, never a second menu.
   the person's initial, both 44px), the page panel with rounded top corners, and
   the `HubNav` tab bar (56px, frosted, active icon in a pill, `--tab-label` under each icon).
   Three places and "More": My Sundays, This Sunday, Checklist (team); Overview, Sundays, People
-  (coordinators). "More" opens the `Sheet` with the other destinations, Appearance and Text size,
+  (coordinators); Overview, Order of service, News (worship). "More" opens the `Sheet` with the other destinations, Appearance and Text size,
   the other workspace, the public site and Sign out.
 - **For you** (`/my/for-you`): the team workspace's inbox, under Checklist in the sidebar and
   first in "More". The unread count is a pill at the row's end (white on the navy sidebar, `--acc`

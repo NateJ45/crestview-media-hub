@@ -9,7 +9,7 @@ import { isGrantRole } from '#lib/server/access.js';
 import { getMeta, listPeople } from '#lib/server/db.js';
 import { grantRole, listGrants, revokeGrant } from '#lib/server/role-grants.js';
 import { requireCan } from '#lib/server/guards.js';
-import { addPerson, rolesScreen } from '#lib/server/roles-screen.js';
+import { addPerson, ROLE_SAID, rolesScreen } from '#lib/server/roles-screen.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
@@ -29,7 +29,7 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const person = String(form.get('person') ?? '').trim();
 		const role = form.get('role');
-		if (!isGrantRole(role)) return fail(400, { message: 'Choose Editor or Church staff.' });
+		if (!isGrantRole(role)) return fail(400, { message: 'Choose a role.' });
 		// Anyone on the list: On rota, or named as a coordinator or admin, whatever their status.
 		const [people, meta] = await Promise.all([listPeople(env.DB), getMeta(env.DB)]);
 		const screen = rolesScreen(people, meta?.setup?.coordinators, env.ADMIN_EMAILS, []);
@@ -46,7 +46,7 @@ export const actions: Actions = {
 		}
 		return {
 			ok: true,
-			message: `${match.rota} is now ${role === 'editor' ? 'an editor' : 'church staff'}.`
+			message: `${match.rota} is now ${ROLE_SAID[role]}.`
 		};
 	},
 	add: async ({ request, locals, url }) => {

@@ -4,13 +4,15 @@ import { error } from '@sveltejs/kit';
 import { TRAINING_INFO } from '#lib/admin-info.js';
 import { courseProgress, lessonSlug } from '#lib/courses.js';
 import { requireCan } from '#lib/server/guards.js';
-import { attempts, lessonMarks, lessonTitles, liveCourse } from '#lib/server/courses.js';
+import { personKey } from '#lib/server/person-key.js';
+import { attempts, lessonMarks, lessonTitles, liveCourseFor } from '#lib/server/courses.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params, depends }) => {
-	const { rota } = requireCan(locals, 'guides.read', url);
+	requireCan(locals, 'guides.read', url);
+	const rota = personKey(locals);
 	depends('rota:data');
-	const course = await liveCourse(env.DB, params.course);
+	const course = await liveCourseFor(env.DB, locals.roles, params.course);
 	if (!course) error(404, 'That course is not open at the moment.');
 	const [marks, tries, titles] = await Promise.all([
 		lessonMarks(env.DB, rota),

@@ -115,6 +115,8 @@ for (const dir of readdirSync(resolve(draftsDir)).sort()) {
 		meta: {
 			summary: String(c.summary ?? '').trim(),
 			job: JOBS.includes(c.job) ? c.job : null,
+			// "team": "worship" puts the course under Worship team and opens it to the worship roles.
+			...(c.team === 'worship' ? { team: 'worship' } : {}),
 			level: c.level === 'Intermediate' ? 'Intermediate' : 'Beginner',
 			order: Number.isInteger(c.order) ? c.order : 0,
 			lessons: lessons.map((l) => ({

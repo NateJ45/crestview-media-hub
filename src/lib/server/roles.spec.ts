@@ -19,14 +19,23 @@ import { adminPagesFor } from '../../routes/(admin)/admin/nav.js';
 // The whole map, written out by hand so a change to CAPABILITIES has to change this too.
 const EXPECTED: Record<Capability, AnyRole[]> = {
 	'team.enter': ['volunteer', 'coordinator', 'admin'],
-	'admin.enter': ['coordinator', 'admin', 'editor', 'viewer'],
+	'admin.enter': ['coordinator', 'admin', 'editor', 'viewer', 'worshipLead'],
+	'worship.enter': ['worship', 'worshipLead', 'coordinator', 'admin'],
 	'rota.read': ['coordinator', 'admin'],
 	'rota.edit': ['coordinator', 'admin'],
 	'enquiries.read': ['coordinator', 'admin'],
 	'report.read': ['coordinator', 'admin', 'viewer'],
 	'health.read': ['coordinator', 'admin'],
 	'staff.overview': ['coordinator', 'admin', 'viewer'],
-	'guides.read': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
+	'guides.read': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'editor',
+		'viewer',
+		'worship',
+		'worshipLead'
+	],
 	'guides.edit': ['coordinator', 'admin', 'editor'],
 	'guides.publish': ['coordinator', 'admin', 'editor'],
 	'checklists.edit': ['coordinator', 'admin', 'editor'],
@@ -35,7 +44,17 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'pages.publish.home': ['admin'],
 	'media.upload': ['coordinator', 'admin', 'editor'],
 	'training.edit': ['coordinator', 'admin', 'editor'],
-	'worship.read': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
+	'worship.read': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'editor',
+		'viewer',
+		'worship',
+		'worshipLead'
+	],
+	'worship.news': ['worshipLead', 'coordinator', 'admin', 'editor'],
+	'worship.guides': ['worshipLead', 'coordinator', 'admin', 'editor'],
 	'worship.manage': ['coordinator', 'admin'],
 	'news.edit': ['coordinator', 'admin', 'editor'],
 	'emails.edit': ['coordinator', 'admin'],
@@ -43,7 +62,15 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'shoots.manage': ['coordinator', 'admin'],
 	'roles.manage': ['admin']
 };
-const ALL: AnyRole[] = ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'];
+const ALL: AnyRole[] = [
+	'volunteer',
+	'coordinator',
+	'admin',
+	'editor',
+	'viewer',
+	'worship',
+	'worshipLead'
+];
 
 describe('can', () => {
 	it('has a test row for every capability', () => {

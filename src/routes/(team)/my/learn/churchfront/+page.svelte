@@ -4,7 +4,9 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import ChurchfrontGuide from '#lib/components/courses/ChurchfrontGuide.svelte';
 	import { PageHeader, Tabs } from '#lib/components/ui/index.js';
-	import { LEARN_TABS } from '#lib/team.js';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
 </script>
 
 <Seo title="Churchfront" noindex />
@@ -15,7 +17,7 @@
 		lede="Churchfront is a video training library for church sound, camera and streaming teams. Crestview has an account, and you are invited."
 	>
 		{#snippet tabs()}
-			<Tabs items={[...LEARN_TABS]} current="/my/learn/churchfront" label="Learning" />
+			<Tabs items={[...data.tabs]} current="/my/learn/churchfront" label="Learning" />
 		{/snippet}
 	</PageHeader>
 

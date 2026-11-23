@@ -10,7 +10,13 @@
 	import AccountMenu from './AccountMenu.svelte';
 	import { can } from '#lib/capabilities.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
-	import { teamWorkspace, workspaceCurrent } from '#lib/team.js';
+	import {
+		inWorship,
+		teamWorkspace,
+		workspaceCurrent,
+		worshipCurrent,
+		worshipWorkspace
+	} from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import { openSearch } from './wiki/search-state.svelte.js';
 
@@ -20,7 +26,12 @@
 	const roles = $derived(page.data.myRoles);
 	const canTeam = $derived(can(roles, 'team.enter'));
 	const canAdmin = $derived(can(roles, 'admin.enter'));
-	const workspace = $derived<'team' | 'admin'>(inAdmin(path) ? 'admin' : 'team');
+	const canWorship = $derived(can(roles, 'worship.enter'));
+	// Someone with only a worship role has no Sundays: every page outside the editors is the
+	// Worship workspace. People with Sundays and a worship role switch between them.
+	const workspace = $derived<'team' | 'worship' | 'admin'>(
+		inAdmin(path) ? 'admin' : inWorship(path) || (canWorship && !canTeam) ? 'worship' : 'team'
+	);
 	// Unread "For you" items (team layout data; for-you.ts).
 	const forYou = $derived(Number((page.data as { forYou?: number }).forYou ?? 0));
 
@@ -29,6 +40,21 @@
 	const sections = $derived([
 		{ id: 'run', label: 'Run the team', items: groups.filter((g) => g.section === 'run') },
 		{ id: 'manage', label: 'Manage', items: groups.filter((g) => g.section === 'manage') }
+	]);
+	// The workspaces this person can switch between (the switcher shows when there are two or more).
+	// The editors' workspace opens at its first page: a worship leader has no rota overview.
+	const options = $derived([
+		...(canTeam ? [{ id: 'team', href: '/my', label: 'My Sundays' }] : []),
+		...(canWorship ? [{ id: 'worship', href: '/worship', label: 'Worship' }] : []),
+		...(canAdmin
+			? [
+					{
+						id: 'admin',
+						href: groups[0]?.href ?? '/admin',
+						label: can(roles, 'rota.read') ? 'Coordinators' : 'Editing'
+					}
+				]
+			: [])
 	]);
 	// Church staff off the rota have no Sundays: only the guides in the team workspace.
 	const teamItems = $derived(
@@ -69,24 +95,18 @@
 		<span class="team">Media Team</span>
 	</a>
 
-	{#if canTeam && canAdmin}
-		<nav aria-label="Workspace" class="switch">
-			<a
-				href="/my"
-				class="opt"
-				class:on={workspace === 'team'}
-				aria-current={workspace === 'team' ? 'true' : undefined}
-			>
-				<Icon name="calendar" size={20} />My Sundays
-			</a>
-			<a
-				href="/admin"
-				class="opt"
-				class:on={workspace === 'admin'}
-				aria-current={workspace === 'admin' ? 'true' : undefined}
-			>
-				<Icon name="jobs" size={20} />Coordinators
-			</a>
+	{#if options.length > 1}
+		<nav aria-label="Workspace" class="switch" class:three={options.length > 2}>
+			{#each options as o (o.id)}
+				<a
+					href={o.href}
+					class="opt"
+					class:on={workspace === o.id}
+					aria-current={workspace === o.id ? 'true' : undefined}
+				>
+					{o.label}
+				</a>
+			{/each}
 		</nav>
 	{/if}
 
@@ -97,7 +117,11 @@
 	</button>
 
 	<nav
-		aria-label={workspace === 'admin' ? 'Coordinators' : 'Team'}
+		aria-label={workspace === 'admin'
+			? 'Coordinators'
+			: workspace === 'worship'
+				? 'Worship'
+				: 'Team'}
 		class="groups"
 		class:fade-up={more.up}
 		class:fade-down={more.down}
@@ -124,6 +148,22 @@
 					</div>
 				{/if}
 			{/each}
+		{:else if workspace === 'worship'}
+			<div class="group">
+				<p class="group-label" id="g-worship">Worship team</p>
+				<ul aria-labelledby="g-worship">
+					{#each worshipWorkspace as item (item.href)}
+						{@const on = worshipCurrent(path, item.href)}
+						<li>
+							<a href={item.href} class="link" class:on aria-current={on ? 'page' : undefined}>
+								{#if on}<span class="mark" aria-hidden="true"></span>{/if}<Icon
+									name={item.icon}
+								/>{item.label}
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</div>
 		{:else}
 			{#each teamSections as s (s.id)}
 				<div class="group">
@@ -164,6 +204,10 @@
 		border-radius: var(--r-md);
 		background: var(--side-hover);
 		box-shadow: inset 0 0 0 1px var(--side-line);
+	}
+	/* Three workspaces do not fit side by side at 240px: one full-width option each. */
+	.switch.three {
+		grid-template-columns: 1fr;
 	}
 	.opt {
 		display: flex;

@@ -17,7 +17,7 @@
 		all.filter((p) => p.area === 'troubleshooting' && !all.some((q) => q.parentId === p.id))
 	);
 	const recent = $derived(recentlyUpdated(all, 5));
-	const canEdit = $derived(can(data.myRoles, 'guides.edit'));
+	const canEdit = $derived(can(data.myRoles, 'worship.guides'));
 	const guideWord = (n: number) => `${n} ${n === 1 ? 'guide' : 'guides'}`;
 </script>
 

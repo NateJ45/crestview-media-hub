@@ -3,10 +3,14 @@
 import { env } from 'cloudflare:workers';
 import { redirect } from '@sveltejs/kit';
 import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
+import { can } from '#lib/capabilities.js';
 import { courseTeam } from '#lib/courses.js';
+import { LEARN_TABS } from '#lib/team.js';
 import { requireCan } from '#lib/server/guards.js';
+import { personKey } from '#lib/server/person-key.js';
 import {
 	attempts,
+	courseVisibleTo,
 	lessonMarks,
 	liveCourses,
 	progressByCourse,
@@ -20,11 +24,13 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const job = url.searchParams.get('job');
 	if (job) redirect(307, `/my/learn/paths?job=${encodeURIComponent(job)}`);
-	const { rota } = requireCan(locals, 'guides.read', url);
+	requireCan(locals, 'guides.read', url);
+	// Progress is keyed by rota name, or by sign-in id for someone off the rota (personKey).
+	const rota = personKey(locals);
 	depends('rota:data');
 	const now = new Date();
 	const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-	const [courses, marks, tries, teamMonth, people, training] = await Promise.all([
+	const [allCourses, marks, tries, teamMonth, people, training] = await Promise.all([
 		liveCourses(env.DB),
 		lessonMarks(env.DB, rota),
 		attempts(env.DB, rota),
@@ -32,6 +38,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		listPeople(env.DB),
 		listTraining(env.DB)
 	]);
+	// Someone with only a worship role sees the worship courses; the team sees them all.
+	const courses = allCourses.filter((c) => courseVisibleTo(locals.roles, c));
 	const progress = progressByCourse(courses, marks, tries, rota);
 	const list = courses.map((c) => ({
 		slug: c.slug,
@@ -44,7 +52,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			? (TRAINING_INFO[c.meta.job].tone as 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video')
 			: null,
 		jobLabel: c.meta.job ? TRAINING_INFO[c.meta.job].job : null,
-		team: courseTeam(c.slug, c.meta.job),
+		team: courseTeam(c.slug, c.meta.job, c.meta.team),
 		progress: progress[c.slug]
 	}));
 	// The course touched most recently that is not passed yet.
@@ -60,6 +68,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			.filter((c) => c.progress.state === 'started' || c.progress.state === 'lessons-done')
 			.sort((a, b) => lastTouch(b.slug).localeCompare(lastTouch(a.slug)))[0] ?? null;
 	return {
+		/** The views of Learn: a worship guest has no job paths, only courses and Churchfront. */
+		tabs: LEARN_TABS.filter((t) => can(locals.roles, 'team.enter') || t.href !== '/my/learn/paths'),
 		courses: list,
 		resume: resume && {
 			slug: resume.slug,

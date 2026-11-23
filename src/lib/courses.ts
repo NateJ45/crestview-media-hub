@@ -41,6 +41,8 @@ export interface QuizQuestion {
 export interface CourseMeta {
 	summary: string;
 	job: TrainingJob | null;
+	/** `worship`: the course is for the worship team ("Band and booth"); absent = by slug and job. */
+	team?: 'worship';
 	level: CourseLevel;
 	order: number;
 	lessons: CourseLesson[];
@@ -149,7 +151,18 @@ export function cleanCourseMeta(
 		qSeen.add(id);
 		questions.push({ id, prompt, choices, answer, why });
 	}
-	return { ok: true, meta: { summary, job, level, order, lessons, quiz: { passMark, questions } } };
+	return {
+		ok: true,
+		meta: {
+			summary,
+			job,
+			...(r.team === 'worship' ? { team: 'worship' as const } : {}),
+			level,
+			order,
+			lessons,
+			quiz: { passMark, questions }
+		}
+	};
 }
 
 /** The lesson guide's slug for a course and lesson id. */
@@ -252,17 +265,19 @@ export const STATE_WORDS: Record<CourseState, string> = {
 	passed: 'Passed'
 };
 
-/** The two teams a course can belong to; /my/learn groups the shelf by them. */
-export type CourseTeam = 'tech' | 'creative';
+/** The teams a course can belong to; /my/learn groups the shelf by them. */
+export type CourseTeam = 'tech' | 'creative' | 'worship';
 export const COURSE_TEAMS: readonly { id: CourseTeam; label: string }[] = [
 	{ id: 'tech', label: 'Sunday tech' },
-	{ id: 'creative', label: 'Creative team' }
+	{ id: 'creative', label: 'Creative team' },
+	{ id: 'worship', label: 'Worship team' }
 ];
 /** Courses with no job that still belong to the Creative team. */
 const CREATIVE_COURSES: ReadonlySet<string> = new Set(['church-photo-rules']);
 
 /** Photo and video jobs are the Creative team; so are the few job-less courses named above. */
-export function courseTeam(slug: string, job: string | null): CourseTeam {
+export function courseTeam(slug: string, job: string | null, team?: 'worship' | null): CourseTeam {
+	if (team === 'worship') return 'worship';
 	return job === 'photo' || job === 'video' || CREATIVE_COURSES.has(slug) ? 'creative' : 'tech';
 }
 

@@ -163,6 +163,39 @@ const newsSource: SearchSource = {
 	}
 };
 
+/**
+ * Worship news for people with no Sundays (the worship team off the rota): the items they may
+ * read, linked at /worship/news, and "Write worship news" for the worship leader. People with
+ * Sundays get their news, worship items included, from the news source above.
+ */
+const worshipNewsSource: SearchSource = {
+	name: 'worship-news',
+	cap: 'worship.enter',
+	async load(db, viewer) {
+		if (can(viewer.roles, 'team.enter')) return [];
+		const reader = await readerFor(db, viewer.rota, viewer.roles, viewer.today);
+		const items: SearchItem[] = (await newsFor(db, reader, null, viewer.today)).map((n) => ({
+			kind: 'news' as const,
+			key: `news:${n.slug}`,
+			href: `/worship/news#${n.slug}`,
+			title: n.title,
+			where: shortDay(n.publishedAt.slice(0, 10)),
+			text: plainText(parseWiki(n.body)).slice(0, 1000)
+		}));
+		if (can(viewer.roles, 'worship.news'))
+			items.push({
+				kind: 'action',
+				key: 'action:new-worship-news',
+				href: '/admin/news',
+				title: 'Write worship news',
+				where: 'Shows to the worship team',
+				text: 'Post a short update for the worship team.',
+				keywords: ['announcement', 'news', 'update', 'worship']
+			});
+		return items;
+	}
+};
+
 /** Every word a page shows: strings in its blocks, minus addresses, ids and photo refs. */
 export function pageText(value: unknown, out: string[] = []): string[] {
 	if (typeof value === 'string') {
@@ -374,6 +407,60 @@ const screensSource: SearchSource = {
 				text: 'Our video training library: how to join and use it.',
 				keywords: ['churchfront', 'videos', 'invite', 'training']
 			});
+		}
+		// The Worship workspace. Someone with no Sundays also gets Courses and Churchfront, the
+		// two team pages that are open to the worship roles.
+		if (can(viewer.roles, 'worship.enter')) {
+			out.push(
+				{
+					kind: 'screen',
+					key: 'screen:/worship',
+					href: '/worship',
+					title: 'Worship overview',
+					where: 'Worship',
+					text: 'This Sunday: who is on the booth for each service, the order and the worship documents.',
+					keywords: ['worship', 'band', 'sunday', 'booth']
+				},
+				{
+					kind: 'screen',
+					key: 'screen:/worship/order',
+					href: '/worship/order',
+					title: 'Order of service',
+					where: 'Worship',
+					text: 'The running order for each service, with what each booth job does at each point.',
+					keywords: ['worship', 'order', 'run sheet', 'cues']
+				},
+				{
+					kind: 'screen',
+					key: 'screen:/worship/news',
+					href: '/worship/news',
+					title: 'Worship news',
+					where: 'Worship',
+					text: 'Short updates for the worship team.',
+					keywords: ['worship', 'news', 'updates']
+				}
+			);
+			if (!can(viewer.roles, 'team.enter'))
+				out.push(
+					{
+						kind: 'screen',
+						key: 'screen:/my/learn',
+						href: '/my/learn',
+						title: 'Courses',
+						where: 'Learning',
+						text: 'Short courses for the band and booth, each with a quiz.',
+						keywords: ['training', 'learning', 'course', 'quiz', 'lessons']
+					},
+					{
+						kind: 'screen',
+						key: 'screen:/my/learn/churchfront',
+						href: '/my/learn/churchfront',
+						title: 'Churchfront',
+						where: 'Learning',
+						text: 'Our video training library: how to join and use it.',
+						keywords: ['churchfront', 'videos', 'invite', 'training']
+					}
+				);
 		}
 		out.push({
 			kind: 'screen',
@@ -589,6 +676,7 @@ export const SOURCES: SearchSource[] = [
 	lookSource,
 	checklistsSource,
 	newsSource,
+	worshipNewsSource,
 	shootsSource,
 	peopleSource,
 	videosSource,

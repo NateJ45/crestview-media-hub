@@ -18,7 +18,11 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	// guides and see the welcome page; anything else sends them to their own landing page.
 	if (locals.role === 'guest') {
 		const p = url.pathname;
-		const open = p === '/welcome' || p === '/wiki' || p.startsWith('/wiki/');
+		// The worship team also reads the courses (their own group; the course pages check that).
+		const learn =
+			can(locals.roles, 'worship.enter') &&
+			(p === '/my/learn' || p === '/my/learn/churchfront' || p.startsWith('/my/learn/c/'));
+		const open = p === '/welcome' || p === '/wiki' || p.startsWith('/wiki/') || learn;
 		if (!open) redirect(303, landingFor({ role: locals.role, roles: locals.roles }));
 	}
 	const who =
