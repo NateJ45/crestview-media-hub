@@ -21,7 +21,7 @@
 				<a href={link.href} target="_blank" rel="noopener">
 					<Icon name="play" size={20} />
 					<span class="label">{link.label}</span>
-					<span class="sr-only">(opens in a new tab)</span>
+					<span class="visually-hidden">(opens in a new tab)</span>
 					<Icon name="external" size={16} />
 				</a>
 			</li>

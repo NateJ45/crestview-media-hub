@@ -6,7 +6,9 @@
 
 <p class="crumb">
 	<a {href}>{label}</a>
-	{#if children}<span aria-hidden="true">·</span>{@render children()}{/if}
+	{#if children}<span class="dot" aria-hidden="true">·</span><span class="rest">
+			{@render children()}
+		</span>{/if}
 </p>
 
 <style>
@@ -17,5 +19,11 @@
 		align-items: center;
 		gap: var(--s-2);
 		color: var(--ink2);
+	}
+	.rest {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
 	}
 </style>

@@ -70,7 +70,7 @@ export function milestones(
 	list.push({
 		id: 'first-lesson',
 		label: 'First lesson',
-		detail: 'You finished a lesson',
+		detail: firstLessonAt ? 'You finished a lesson' : 'Finish any lesson',
 		earned: !!firstLessonAt,
 		at: firstLessonAt
 	});

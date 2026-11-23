@@ -136,7 +136,7 @@
 							aria-current={i === step ? 'step' : undefined}
 							onclick={() => go(i)}
 						>
-							<span class="sr-only">
+							<span class="visually-hidden">
 								Question {i + 1}{chosen[x.id] !== undefined ? ', answered' : ''}
 							</span>
 						</button>
@@ -280,6 +280,12 @@
 		}
 		70% {
 			transform: scale(1.1);
+		}
+	}
+	/* Below 1024px the tab bar sits at the bottom: keep the bar above it. */
+	@media (max-width: 1023px) {
+		.submit {
+			bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 8px);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
