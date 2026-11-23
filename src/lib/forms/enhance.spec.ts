@@ -1,8 +1,70 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('$app/forms', () => ({ enhance: () => ({ destroy() {} }), deserialize: JSON.parse }));
+// The enhance mock keeps the submit function, so a test can play a post through busyEnhance.
+const seen = vi.hoisted(() => ({ submit: null as null | ((input: unknown) => unknown) }));
+vi.mock('$app/forms', () => ({
+	enhance: (_node: unknown, fn: (input: unknown) => unknown) => {
+		seen.submit = fn;
+		return { destroy() {} };
+	},
+	deserialize: JSON.parse
+}));
 vi.mock('$app/navigation', () => ({ invalidateAll: async () => {} }));
-const { NETWORK_WORDS, postAction, toastFor } = await import('./enhance.js');
+const { NETWORK_WORDS, ROLLBACK_WORDS, busyEnhance, postAction, rollbackWords, toastFor } =
+	await import('./enhance.js');
+const { toast } = await import('#lib/toast.svelte.js');
+
+describe('rollbackWords', () => {
+	it('keeps a success or redirect, and gives words for anything else', () => {
+		const at = { location: '/' } as const;
+		expect(rollbackWords({ ...at, type: 'success', status: 200 })).toBeNull();
+		expect(rollbackWords({ ...at, type: 'redirect', status: 303 })).toBeNull();
+		expect(
+			rollbackWords({ ...at, type: 'failure', status: 409, data: { message: 'Changed.' } })
+		).toBe('Changed.');
+		expect(rollbackWords({ ...at, type: 'failure', status: 400 })).toBe(ROLLBACK_WORDS);
+		expect(rollbackWords({ type: 'error', error: { message: '', status: 0 } })).toBe(NETWORK_WORDS);
+		expect(
+			rollbackWords({
+				type: 'error',
+				status: 500,
+				error: { message: 'Internal Error', status: 500 }
+			})
+		).toBe(ROLLBACK_WORDS);
+	});
+});
+
+describe('busyEnhance optimistic', () => {
+	async function play(result: unknown) {
+		toast.clear();
+		const putBack = vi.fn();
+		const optimistic = vi.fn(() => putBack);
+		const update = vi.fn(async () => {});
+		busyEnhance({} as HTMLFormElement, { optimistic });
+		const done = seen.submit!({ cancel() {} }) as (r: unknown) => Promise<void>;
+		expect(optimistic).toHaveBeenCalledOnce();
+		await done({ result, update });
+		return { putBack, update };
+	}
+
+	it('puts the change back with an error toast when the action refuses', async () => {
+		const { putBack, update } = await play({
+			type: 'failure',
+			status: 409,
+			data: { message: 'Your row changed.' }
+		});
+		expect(putBack).toHaveBeenCalledOnce();
+		expect(update).not.toHaveBeenCalled();
+		expect(toast.items.map((t) => [t.message, t.tone])).toEqual([['Your row changed.', 'error']]);
+	});
+
+	it('keeps the change and applies the result on success', async () => {
+		const { putBack, update } = await play({ type: 'success', status: 200 });
+		expect(putBack).not.toHaveBeenCalled();
+		expect(update).toHaveBeenCalledOnce();
+		expect(toast.items).toEqual([]);
+	});
+});
 
 describe('toastFor', () => {
 	it('uses the action words on success, or the fallback, or nothing', () => {

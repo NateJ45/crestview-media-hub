@@ -13,6 +13,7 @@ import {
 import {
 	enqueue,
 	loadQueue,
+	refusedStatus,
 	removeSent,
 	saveQueue,
 	tickedNow,
@@ -149,5 +150,10 @@ describe('tick queue', () => {
 		mem.set('cv-tick-queue', JSON.stringify([{ step: 1 }, op('b', false, '2')]));
 		expect(loadQueue(storage)).toEqual([op('b', false, '2')]);
 		expect(loadQueue(undefined)).toEqual([]);
+	});
+
+	it('drops ticks only for a lasting refusal, and keeps them for a retry otherwise', () => {
+		for (const s of [400, 401, 403, 404, 422]) expect(refusedStatus(s)).toBe(true);
+		for (const s of [200, 408, 429, 500, 502, 503]) expect(refusedStatus(s)).toBe(false);
 	});
 });
