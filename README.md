@@ -315,6 +315,10 @@ A signed, per-person address a calendar app polls: `/cal/<token>.ics` (also offe
 - **Off** while `LINK_SECRET` is unset: `/cal/...` is 404 and `/my` hides the card. Anything but a valid, unreset, unexpired token for someone on the Roster is a plain 404; the route only reads. `robots.txt` disallows `/cal/`.
 - Tests: `src/lib/server/calendar-feed.spec.ts`.
 
+## Get set up (first run, 2026-11-22)
+
+A card on `/my` (`team/FirstRunCard`, under the lead) with a progress ring and four steps: put your Sundays in your calendar (the feed's buttons; offered only while the feed is on), pick appearance and text size, open your job's learning path, add the hub to your home screen (ticked by itself when opened from the home screen). Remembered per person in D1, never on the device: `first_run` (migration 0029, `src/lib/server/first-run.ts`, steps in `src/lib/first-run.ts`), steps only ever added. It goes once every offered step is done or after "Not now". Actions: `POST /my/get-set-up?/step` (`step`, optional same-origin `next`, so the learning path step works without scripts) and `?/dismiss`. Tests: `src/lib/server/first-run.spec.ts`.
+
 ## Media library (`/admin/media`, "Pictures")
 
 Every photo the public pages may use. Editors, coordinators and admins (`media.upload`).

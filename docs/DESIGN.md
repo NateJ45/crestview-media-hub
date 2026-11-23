@@ -217,6 +217,12 @@ The views of one thing are tabs inside the page, never a second menu.
   over one line of what it holds. It sits in a "Your calendar" card on `/my` and on
   `/my/calendar` (a narrow page: subscribe, how to add it per app, "Reset the link"). Hidden,
   never a dead button, while the feed is off.
+- **Get set up** (2026-11-22, `team/FirstRunCard`): a two-column card under the lead on `/my`,
+  "n of 4" in the header and "Not now" (quiet) as its one header action; a `Meter` ring beside
+  a numbered list (the Monarch getting-started card). Each open step carries its own control
+  (the calendar buttons, Appearance and Text size, "Open my learning path", how to add it to
+  the home screen); a done step folds to a green tick and its title in lighter weight, with
+  ", done" for screen readers. The card goes when every step is done.
 - A "Skip to the page" link is the first focusable element; `main#main` takes focus. **Measure and titles:** tables, grids and dashboards run edge to edge; forms, detail pages and reading pages get a measure (about 62 to 72ch), never a full-width input. `.page-wrap` is the content box (the panel width, a `--gutter` all round). Public titles keep the serif; signed-in titles are Figtree semibold.
 
 ## Motion

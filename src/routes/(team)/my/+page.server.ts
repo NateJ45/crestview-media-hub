@@ -16,6 +16,8 @@ import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
 import { loadMyYear, nextLearningStep, orderArrived } from '#lib/server/my-dashboard.js';
 import { offerSlot, openJobsFor, withdrawOffer } from '#lib/server/slot-offers.js';
 import { feedLinks } from '#lib/server/calendar-feed.js';
+import { firstRunFor } from '#lib/server/first-run.js';
+import type { FirstRunState } from '#lib/first-run.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, depends, url }) => {
@@ -35,6 +37,11 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	const orderIn = await orderArrived(env.DB, sundays.next?.date ?? null);
 	// The personal calendar feed (null while LINK_SECRET is unset): calendar-feed.ts.
 	const calendar = await feedLinks(env, env.DB, rota, url).catch(() => null);
+	// "Get set up": remembered per person in D1 (first-run.ts).
+	const firstRun: FirstRunState = await firstRunFor(env.DB, rota).catch(() => ({
+		done: [],
+		dismissed: true
+	}));
 	return {
 		today,
 		sundays,
@@ -46,7 +53,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		openJobs,
 		learnStep,
 		orderIn,
-		calendar
+		calendar,
+		firstRun
 	};
 };
 
