@@ -122,9 +122,10 @@ describe('guardCan and requireCan', () => {
 
 describe('the coordinator area sub-navigation', () => {
 	const hrefs = (roles: AnyRole[]) => adminPagesFor(roles).map((p) => p.href);
-	it('shows an editor only learning paths, checklists, team news, guides, pictures and public pages', () => {
+	it('shows an editor only learning paths, courses, checklists, team news, guides, pictures and public pages', () => {
 		expect(hrefs(['volunteer', 'editor'])).toEqual([
 			'/admin/paths',
+			'/admin/courses',
 			'/admin/checklists',
 			'/admin/news',
 			'/admin/wiki',

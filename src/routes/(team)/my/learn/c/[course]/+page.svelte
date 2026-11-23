@@ -1,0 +1,56 @@
+<script lang="ts">
+	// A course's front page: what it covers, the lessons in order with your ticks and the next
+	// one lifted, then the quiz. One lead button: start, carry on, or take the quiz.
+	import Seo from '#lib/components/Seo.svelte';
+	import CourseLessons from '#lib/components/courses/CourseLessons.svelte';
+	import CourseCrumb from '#lib/components/courses/CourseCrumb.svelte';
+	import CourseProgressCard from '#lib/components/courses/CourseProgressCard.svelte';
+	import { Badge, Card, PageHeader } from '#lib/components/ui/index.js';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	const c = $derived(data.course);
+	const p = $derived(data.progress);
+	const base = $derived(`/my/learn/c/${c.slug}`);
+	const lead = $derived(
+		p.passed
+			? { href: `${base}/${data.lessons[0]?.id ?? ''}`, label: 'Read it again' }
+			: p.nextId
+				? { href: `${base}/${p.nextId}`, label: p.done ? 'Carry on' : 'Start the course' }
+				: { href: `${base}/quiz`, label: 'Take the quiz' }
+	);
+	const minutes = $derived(data.lessons.reduce((s, l) => s + l.minutes, 0));
+</script>
+
+<Seo title={c.title} noindex />
+
+<div class="page-wrap page-col">
+	<PageHeader title={c.title} lede={c.summary}>
+		{#snippet meta()}
+			<CourseCrumb href="/my/learn" label="Courses">
+				{#if c.jobLabel && c.tone}<Badge tone={c.tone}>{c.jobLabel}</Badge>{/if}
+				<span>{c.level} · {data.lessons.length} lessons · about {minutes} min</span>
+			</CourseCrumb>
+		{/snippet}
+	</PageHeader>
+
+	<div class="col-rail rail-first">
+		<div class="rail">
+			<CourseProgressCard progress={p} tone={c.tone} {lead} />
+		</div>
+
+		<div class="stack">
+			<Card title="Lessons" level={2} pad="flush">
+				<CourseLessons
+					{base}
+					lessons={data.lessons}
+					nextId={p.nextId}
+					passed={p.passed}
+					questions={c.questions}
+					passMark={c.passMark}
+					tries={data.tries}
+				/>
+			</Card>
+		</div>
+	</div>
+</div>

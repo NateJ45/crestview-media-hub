@@ -14,12 +14,14 @@
 		nextId = null,
 		tone = 'sound',
 		guideTitle = (slug: string) => slug,
+		courseTitle = (slug: string) => slug,
 		action
 	}: {
 		steps: Step[];
 		nextId?: string | null;
 		tone?: string;
 		guideTitle?: (slug: string) => string;
+		courseTitle?: (slug: string) => string;
 		action?: Snippet<[Step]>;
 	} = $props();
 
@@ -30,6 +32,7 @@
 		});
 	const doneWords = (s: Step) => {
 		const m = s.mark!;
+		if (STEP_INFO[s.kind].who === 'auto') return 'Course passed';
 		if (STEP_INFO[s.kind].who === 'self') return `Done ${fmt(m.doneAt)}`;
 		return `Signed off by ${m.doneBy} for ${m.sunday ? fmt(m.sunday) : fmt(m.doneAt)}`;
 	};
@@ -48,6 +51,8 @@
 				<h3 class="title">{s.title}</h3>
 				{#if s.kind === 'guide' && s.ref}
 					<a class="ref" href={`/wiki/${s.ref}`}>Open the guide: {guideTitle(s.ref)}</a>
+				{:else if s.kind === 'course' && s.ref}
+					<a class="ref" href={`/my/learn/c/${s.ref}`}>Open the course: {courseTitle(s.ref)}</a>
 				{:else if s.kind === 'video' && s.ref}
 					<a class="ref" href={s.ref} target="_blank" rel="noopener noreferrer">
 						Watch the video (opens in a new tab)

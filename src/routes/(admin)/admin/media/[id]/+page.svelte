@@ -1,7 +1,8 @@
 <script lang="ts">
 	// One picture on the editor template: tap the picture to set its focal point (the part that
 	// stays in view when a slot crops it), trim the edges, change the words and the photo
-	// release, see where it is used, and put back an earlier version. Save is the page's
+	// release, see where it is used, and put back an earlier version. A video shows its player
+	// and its still (poster); the focal point is set on the still, and there is no trim. Save is the page's
 	// action; Archive and History are in More. Archive, never delete.
 	import { enhance } from '$app/forms';
 	import { Badge, Button, Card, Field, FormLayout } from '#lib/components/ui/index.js';
@@ -10,6 +11,7 @@
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import TrimFields from '#lib/components/content/TrimFields.svelte';
+	import VideoEditor from '#lib/components/content/VideoEditor.svelte';
 	import { fmtAgo, fmtStamp } from '../../format.js';
 	import type { PageProps } from './$types';
 
@@ -54,6 +56,8 @@
 	};
 
 	const archived = $derived(m.status === 'archived');
+	const video = $derived(data.video);
+	const noun = $derived(video ? 'video' : 'picture');
 	const ACTION_WORDS: Record<string, string> = {
 		create: 'Added',
 		save: 'Changed',
@@ -72,7 +76,7 @@
 	);
 	const menu = $derived([
 		{
-			label: archived ? 'Bring it back' : 'Archive this picture',
+			label: archived ? 'Bring it back' : `Archive this ${noun}`,
 			onselect: () => (document.getElementById('archive-form') as HTMLFormElement).requestSubmit(),
 			danger: !archived
 		},
@@ -85,8 +89,8 @@
 {/snippet}
 
 <ContentEditor
-	title="A picture"
-	back={{ href: '/admin/media', label: 'All pictures' }}
+	title={video ? 'A video' : 'A picture'}
+	back={{ href: '/admin/media', label: 'The library' }}
 	status="{m.alt} Last changed {fmtAgo(m.updatedAt)} by {m.updatedBy}."
 	{primary}
 	{menu}
@@ -95,18 +99,34 @@
 	{#if form?.saved}<Notice>{form.saved}</Notice>{/if}
 
 	<div class="grid-2">
-		<Card title="The picture">
-			<FocalPicker
-				src={data.image.src}
-				srcset={data.image.srcset}
+		{#if video}
+			<VideoEditor
+				src={video.src}
+				poster={video.poster}
 				alt={m.alt}
 				width={m.width}
 				height={m.height}
+				duration={m.duration}
+				posterChoices={data.posterChoices}
 				bind:fx
 				bind:fy
-				{trim}
+				submit={done}
+				disabled={busy || archived}
 			/>
-		</Card>
+		{:else}
+			<Card title="The picture">
+				<FocalPicker
+					src={data.image.src}
+					srcset={data.image.srcset}
+					alt={m.alt}
+					width={m.width}
+					height={m.height}
+					bind:fx
+					bind:fy
+					{trim}
+				/>
+			</Card>
+		{/if}
 
 		<form id="pic-form" method="POST" action="?/save" use:enhance={done}>
 			<input type="hidden" name="updatedAt" value={m.updatedAt} />
@@ -116,7 +136,7 @@
 				<Field
 					id="m-alt"
 					name="alt"
-					label="Describe the picture"
+					label={video ? 'Describe the video' : 'Describe the picture'}
 					hint="For people who cannot see it."
 					bind:value={alt}
 					required
@@ -132,11 +152,11 @@
 				<Field
 					id="m-credit"
 					name="credit"
-					label="Photo by (optional)"
+					label={video ? 'Filmed by (optional)' : 'Photo by (optional)'}
 					bind:value={credit}
 					maxlength={120}
 				/>
-				<TrimFields bind:trim />
+				{#if !video}<TrimFields bind:trim />{/if}
 				<Field
 					type="checkbox"
 					id="m-release"

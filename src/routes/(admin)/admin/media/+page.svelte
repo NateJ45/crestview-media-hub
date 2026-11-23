@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The media library as the picture variant of the list template: search, a filter by
-	// release, a grid of tiles with a worded release chip, and "Add a picture" (MediaUpload in
-	// a sheet). A picture opens its own page. Search and filter ask the server (the address).
+	// release, a grid of tiles with a worded release chip, and "Add a picture or video"
+	// (MediaUpload in a sheet). Video tiles show their poster and a preview (PictureGrid). A picture opens its own page. Search and filter ask the server (the address).
 	import { goto } from '$app/navigation';
 	import { Badge, Button, EmptyState, Sheet } from '#lib/components/ui/index.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
@@ -37,11 +37,13 @@
 	};
 
 	const tiles = $derived(
-		data.items.map((m) => ({ ...m, href: `/admin/media/${m.id}`, image: m.image }))
+		data.items.map((m) => ({ ...m, href: `/admin/media/${m.id}`, image: m.image, video: m.video }))
 	);
+	const length = (s: number | null) =>
+		s == null ? '' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 	const byId = $derived(new Map(data.items.map((m) => [m.id, m])));
 	const status = $derived(
-		`${data.items.length} ${data.items.length === 1 ? 'picture' : 'pictures'}${data.q ? ` matching "${data.q}"` : ''}`
+		`${data.items.length} ${data.items.length === 1 ? 'item' : 'items'}${data.q ? ` matching "${data.q}"` : ''}`
 	);
 </script>
 
@@ -57,7 +59,7 @@
 	viewLegend="Which pictures"
 >
 	{#snippet primary()}
-		<Button icon="plus" onclick={() => (adding = true)}>Add a picture</Button>
+		<Button icon="plus" onclick={() => (adding = true)}>Add a picture or video</Button>
 	{/snippet}
 	{#snippet grid()}
 		{#if tiles.length}
@@ -74,18 +76,21 @@
 				{/snippet}
 				{#snippet facts(t)}
 					{@const m = byId.get(t.id)!}
+					{#if m.kind === 'video'}<span>Video, {length(m.duration)}</span>{/if}
 					<span>{m.usedOn.length ? `Used on: ${m.usedOn.join(', ')}` : 'Not used yet'}</span>
 					<span>Changed {fmtAgo(m.updatedAt)} by {m.updatedBy}</span>
 				{/snippet}
 			</PictureGrid>
 		{:else}
-			<EmptyState title={data.q ? 'No pictures match that search' : 'No pictures here yet'}>
-				{data.q ? 'Try fewer words, or show all pictures.' : 'Add a picture to start the library.'}
+			<EmptyState title={data.q ? 'Nothing matches that search' : 'Nothing here yet'}>
+				{data.q
+					? 'Try fewer words, or show everything.'
+					: 'Add a picture or video to start the library.'}
 			</EmptyState>
 		{/if}
 	{/snippet}
 </ContentList>
 
-<Sheet bind:open={adding} title="Add a picture" side="right">
-	<MediaUpload onDone={() => (adding = false)} />
+<Sheet bind:open={adding} title="Add to the library" side="right">
+	<MediaUpload posterChoices={data.posterChoices} onDone={() => (adding = false)} />
 </Sheet>

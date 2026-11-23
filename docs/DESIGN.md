@@ -394,7 +394,7 @@ Every new piece of editable content (a public page, a checklist, an announcement
 7. **Tests** over the real migrations (`memoryD1`): the load, every action (including a 403 for a role without the capability) and anything the kind adds. Placeholder content only (Sam, Pat, Jordan).
 8. **Docs**: a line here and in README, and anything that would change what volunteers get by email goes behind a flag in `docs/SWITCH.md`.
 
-**Pictures** come from the media library (`src/lib/server/media.ts`, README "Media library"), never a new upload path: refer to a picture as `media:<id>` in a document's meta or body so "Used on" finds it, render it with `mediaImage(m)` (`src`, `srcset`, `alt`, and `objectPosition` from the focal point for `object-fit: cover` slots), and only show pictures where `isPublicReady(m)` on public pages.
+**Pictures** come from the media library (`src/lib/server/media.ts`, README "Media library"), never a new upload path: refer to a picture as `media:<id>` in a document's meta or body so "Used on" finds it, render it with `mediaImage(m)` (`src`, `srcset`, `alt`, and `objectPosition` from the focal point for `object-fit: cover` slots), and only show pictures where `isPublicReady(m)` on public pages. **Videos** from the library come only through `resolveVideo(db, 'media:<id>')` (src, poster, size, alt, focal point as `objectPosition`; null when not released, so the block shows its stills instead). Draw them muted, `playsinline`, with the poster, and nothing plays by itself under `prefers-reduced-motion`. In the library a video tile (`PictureGrid` with `video`, `VideoPreview`) shows its poster, plays a silent preview on hover or focus, and has a play/pause `IconButton` beside the stretched link for touch and keyboard.
 
 The wiki's guides stay in their own tables (`wiki_pages`, `wiki_revisions`) with the same kinds of helpers; they move into `documents` only if a later feature needs it, after a backup and a lossless check.
 
@@ -471,6 +471,23 @@ box) draws under it, outside the tick button. Checklists are edited in the hub
 `BlockEditor` with `CHECKLIST_BLOCKS`); each volunteer list ends with "Last changed by {name},
 {day}" and, for people who may edit, "Edit this checklist". Guides and checklists link both ways
 (`guideForJob`, `src/lib/wiki/sections.ts`; the "Something's wrong?" card).
+
+## Courses (Learn)
+
+Learn has view tabs (Courses, Job paths, Churchfront; `LEARN_TABS`). The Courses view leads
+with two cards side by side from 1024px: "Pick up where you left off" (progress bar, one lead
+button) and the Churchfront card (sky tone). Courses sit on a `.board` of `CourseCard`s: the
+whole card is the link, the state is a word badge (Not started, In progress, Quiz to take,
+Passed), the job badge sits beside the job colour, and the bar is "Lessons done" with the best
+quiz score as its status. A course page is the paths layout (rail first): "Your progress" with
+one lead button (Start, Carry on, Take the quiz, Read it again), then numbered lesson rows (a
+check in an ok circle when done, "Up next" on the next) ending in the quiz row. A lesson is a
+reading page (`page-col narrow`) with the guide body, a sky "Watch on Churchfront" card, and a
+footer whose lead button marks it done and moves on. The quiz shows every question as a
+fieldset of 44px radio rows with a sticky "n of m answered" bar; results show the score in
+words, the right answer in an ok row with a check and "Right answer", your own wrong pick
+dashed with "Your answer", and the "why" line. A miss is neutral ("Not quite yet"), never red.
+Rewards without shame (2026-11-23): Courses shows "Your learning" (six week marks, this week outlined, a count inside a filled one; quiet weeks get kind words) beside "Milestones" (earned medals filled in ok colour with the date, the next two as dashed outlines). The course page is a path: 40px stops joined by a line that turns ok as lessons are done, "Done" and "Up next" as word badges, the quiz as the last stop with a medal. "Mark done" lands on the next page with a "Lesson n done" card (ok tint, check pops in, `SegMeter` of the course, rises in about 240ms). The quiz is one question at a time: a segment strip on top (44px tall targets, answered segments filled, the current one ringed), the question sliding in, and Back / "Next question" (or "Skip for now") / "Check my answers" at the bottom; a pass gets a medal that pops in. Reduced motion drops every movement. References (2026-11-23): Duolingo and Khan path and lesson-complete patterns, Pixlpin certificate and chapter-step cards, Churchfront's course page ("Up next", "Pass mark", quiz as the last lesson); Mobbin's free tier blurs the flow screens, so those were partial. No product copied, no points or leaderboard.
 
 ## Team news and email words
 

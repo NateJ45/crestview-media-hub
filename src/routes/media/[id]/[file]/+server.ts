@@ -1,26 +1,47 @@
-// A media library picture, one web size: /media/<id>/<width>.jpg (src/lib/server/media.ts).
-// Anyone may load a picture that is ready for public pages (photo release on file); anything
-// else only people who manage media (the library's own previews). Files never change for an
-// id and width, so released ones are cached for a year.
+// A media library file (src/lib/server/media.ts): a picture's web size /media/<id>/<width>.jpg,
+// a video /media/<id>/video.mp4, or the poster stored with a video /media/<id>/poster.jpg.
+// Anyone may load one that is ready for public pages (release on file); anything else only
+// people who manage media (the library's own previews). Files never change for an id and
+// name, so released ones are cached for a year. Videos answer Range requests (206, which iOS
+// Safari needs before it will play) through mediaResponse.
 import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
 import { can } from '#lib/server/access.js';
-import { getMedia, isPublicReady, mediaKey } from '#lib/server/media.js';
+import {
+	getMedia,
+	isPublicReady,
+	isVideo,
+	mediaKey,
+	OWN_POSTER,
+	posterKey,
+	videoKey
+} from '#lib/server/media.js';
+import { mediaResponse } from '#lib/server/media-serve.js';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async ({ params, locals }) => {
-	const width = /^(\d{2,5})\.jpg$/.exec(params.file)?.[1];
-	const m = width ? await getMedia(env.DB, params.id) : null;
-	if (!m || !m.sizes.includes(Number(width))) error(404, 'Not found');
+export const GET: RequestHandler = async ({ params, locals, request }) => {
+	const m = await getMedia(env.DB, params.id);
+	if (!m) error(404, 'Not found');
+	let key: string | null = null;
+	let type = m.mime as string;
+	if (isVideo(m)) {
+		if (params.file === 'video.mp4') key = videoKey(m.id);
+		else if (params.file === 'poster.jpg' && m.poster === OWN_POSTER) {
+			key = posterKey(m.id);
+			type = 'image/jpeg';
+		}
+	} else {
+		const width = /^(\d{2,5})\.jpg$/.exec(params.file)?.[1];
+		if (width && m.sizes.includes(Number(width))) key = mediaKey(m.id, Number(width));
+	}
+	if (!key) error(404, 'Not found');
 	const open = isPublicReady(m);
 	if (!open && !(locals.user && can(locals.roles, 'media.upload'))) error(404, 'Not found');
-	const obj = await env.MEDIA.get(mediaKey(m.id, Number(width)));
-	if (!obj) error(404, 'Not found');
-	return new Response(obj.body, {
-		headers: {
-			'content-type': obj.httpMetadata?.contentType ?? m.mime,
-			'cache-control': open ? 'public, max-age=31536000, immutable' : 'private, no-store',
-			'x-content-type-options': 'nosniff'
-		}
+	const res = await mediaResponse(env.MEDIA, key, {
+		range: isVideo(m) && params.file === 'video.mp4' ? request.headers.get('range') : null,
+		type,
+		cache: open ? 'public, max-age=31536000, immutable' : 'private, no-store'
 	});
+	if (!res) error(404, 'Not found');
+	return res;
 };

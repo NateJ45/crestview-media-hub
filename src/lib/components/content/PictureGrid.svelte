@@ -1,14 +1,21 @@
 <script lang="ts">
 	// The picture variant of a content list: a grid of tiles, each one link to the picture's
 	// page, with the description, a worded release chip and a line of facts. Same header and
-	// toolbar as the other lists (ContentList `grid`).
+	// toolbar as the other lists (ContentList `grid`). A video tile shows its poster and plays
+	// a silent preview on hover or focus, with a play button for touch (VideoPreview); its link
+	// is stretched over the tile so the button can sit beside it, not inside it.
 	import type { Snippet } from 'svelte';
+	import VideoPreview from './VideoPreview.svelte';
 
 	type Item = {
 		id: string;
 		href: string;
 		image: { src: string; alt: string; width: number; height: number; objectPosition?: string };
+		/** A video: its file and poster (the image's src is the poster too). */
+		video?: { src: string; poster: string | null };
 	};
+
+	let hot = $state<string | null>(null);
 
 	let {
 		items,
@@ -25,23 +32,46 @@
 
 <ul class="grid">
 	{#each items as m (m.id)}
-		<li>
-			<a class="tile" href={m.href}>
-				<img
-					src={m.image.src}
-					alt=""
-					width={m.image.width}
-					height={m.image.height}
-					loading="lazy"
-					style:object-position={m.image.objectPosition}
-				/>
-				<span class="words">
-					<span class="alt">{m.image.alt}</span>
-					{#if chip}<span class="chip">{@render chip(m)}</span>{/if}
-					{#if facts}<span class="facts">{@render facts(m)}</span>{/if}
-				</span>
-			</a>
-		</li>
+		{#if m.video}
+			<li
+				onpointerenter={() => (hot = m.id)}
+				onpointerleave={() => hot === m.id && (hot = null)}
+				onfocusin={() => (hot = m.id)}
+				onfocusout={() => hot === m.id && (hot = null)}
+			>
+				<div class="tile vt">
+					<VideoPreview
+						src={m.video.src}
+						poster={m.video.poster}
+						label={m.image.alt}
+						active={hot === m.id}
+					/>
+					<a class="words stretch" href={m.href}>
+						<span class="alt">{m.image.alt}</span>
+						{#if chip}<span class="chip">{@render chip(m)}</span>{/if}
+						{#if facts}<span class="facts">{@render facts(m)}</span>{/if}
+					</a>
+				</div>
+			</li>
+		{:else}
+			<li>
+				<a class="tile" href={m.href}>
+					<img
+						src={m.image.src}
+						alt=""
+						width={m.image.width}
+						height={m.image.height}
+						loading="lazy"
+						style:object-position={m.image.objectPosition}
+					/>
+					<span class="words">
+						<span class="alt">{m.image.alt}</span>
+						{#if chip}<span class="chip">{@render chip(m)}</span>{/if}
+						{#if facts}<span class="facts">{@render facts(m)}</span>{/if}
+					</span>
+				</a>
+			</li>
+		{/if}
 	{/each}
 </ul>
 
@@ -77,9 +107,26 @@
 	.tile:active {
 		transform: scale(0.99);
 	}
-	.tile:focus-visible {
+	.tile:focus-visible,
+	.vt:has(.stretch:focus-visible) {
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
+	}
+	.vt {
+		position: relative;
+	}
+	.stretch {
+		color: inherit;
+		text-decoration: none;
+		outline: none;
+	}
+	.stretch::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+	.vt :global(.btn) {
+		z-index: 1;
 	}
 	img {
 		width: 100%;

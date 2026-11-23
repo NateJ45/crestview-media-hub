@@ -7,6 +7,7 @@ import { guidesFor } from '#lib/content/learn.js';
 import { parseWiki } from '#lib/editor/index.js';
 import { requireCan } from '#lib/server/guards.js';
 import { listPages } from '#lib/server/wiki.js';
+import { courseDocs } from '#lib/server/courses.js';
 import {
 	DOC_PROBLEM_WORDS,
 	listRevisions,
@@ -49,6 +50,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		},
 		preview: parseWiki(doc.body),
 		guides: pages.map((p) => ({ slug: p.slug, title: p.title })),
+		courses: (await courseDocs(env.DB)).map((d) => ({ slug: d.slug, title: d.title })),
 		videos: [...guidesFor(LEARN_JOB[job]), ...guidesFor('general')].map((g) => ({
 			href: g.href,
 			title: g.title

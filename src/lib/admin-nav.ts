@@ -83,6 +83,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The steps someone takes to learn each job, from the first video to running it alone.'
 	},
 	{
+		href: '/admin/courses',
+		cap: 'training.edit',
+		icon: 'book',
+		label: 'Courses',
+		title: 'Courses',
+		lede: 'Lessons and a short quiz for each topic. Edit them here; volunteers see what you publish.'
+	},
+	{
 		href: '/admin/checklists',
 		cap: 'checklists.edit',
 		icon: 'list',
@@ -241,6 +249,7 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/enquiries' },
 			{ href: '/admin/training' },
 			{ href: '/admin/paths' },
+			{ href: '/admin/courses' },
 			{ href: '/admin/people/roles' },
 			{ href: '/admin/roster' }
 		]

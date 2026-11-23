@@ -57,7 +57,7 @@ function requirePublish(locals: App.Locals, slug: string, url: URL) {
 
 /** The pictures a page may use: ready library pictures, plus the hub's own approved photos. */
 async function photoChoices(db: D1Database, meta: PageMeta): Promise<PhotoChoice[]> {
-	const ready = (await listMedia(db, { filter: 'ready' })).filter(isPublicReady);
+	const ready = (await listMedia(db, { filter: 'ready', kind: 'image' })).filter(isPublicReady);
 	const out: PhotoChoice[] = ready.map((m) => {
 		const img = mediaImage(m);
 		return { ref: `media:${m.id}`, src: img.src, alt: m.alt, library: true };
@@ -142,7 +142,9 @@ function readMeta(raw: string): unknown {
 /** Every picture must be a ready library picture, one of the hub's own photos, or empty. */
 async function photoProblems(db: D1Database, meta: PageMeta) {
 	const ready = new Set(
-		(await listMedia(db, { filter: 'ready' })).filter(isPublicReady).map((m) => `media:${m.id}`)
+		(await listMedia(db, { filter: 'ready', kind: 'image' }))
+			.filter(isPublicReady)
+			.map((m) => `media:${m.id}`)
 	);
 	const builtIn = new Set(knownPhotoIds().map((id) => `media:${id}`));
 	return [

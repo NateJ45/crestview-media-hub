@@ -10,7 +10,7 @@ import { validatePageMeta } from '#lib/blocks/validate.js';
 import type { PageMeta } from '#lib/blocks/types.js';
 import { defaultPage, PAGE_INFO, PAGE_SLUGS, type PageSlug } from '#lib/content/pages/index.js';
 import { createDocument, getBySlug, getPublished, publish } from './documents';
-import { getMedia, isPublicReady, mediaImage } from './media';
+import { getMedia, isPublicReady, isVideo, mediaImage } from './media';
 import { pendingSchedules } from './page-schedule';
 
 export const PAGE_KIND = 'page';
@@ -34,7 +34,7 @@ async function shareImageFor(db: D1Database, ref: string | null): Promise<ShareI
 	if (!ref?.startsWith('media:')) return null;
 	try {
 		const m = await getMedia(db, ref.slice('media:'.length));
-		if (!m || !isPublicReady(m)) return null;
+		if (!m || isVideo(m) || !isPublicReady(m)) return null;
 		const img = mediaImage(m);
 		return { src: img.src, width: img.width, height: img.height, alt: img.alt };
 	} catch {
@@ -64,7 +64,7 @@ export async function libraryPhotosFor(db: D1Database, meta: PageMeta): Promise<
 			const m = await getMedia(db, id);
 			if (isBuiltInPhoto(id)) {
 				if (!m) continue;
-				if (!isPublicReady(m)) {
+				if (isVideo(m) || !isPublicReady(m)) {
 					out[id] = null;
 					continue;
 				}
@@ -73,7 +73,7 @@ export async function libraryPhotosFor(db: D1Database, meta: PageMeta): Promise<
 				if (own) out[id] = own;
 				continue;
 			}
-			if (!m || !isPublicReady(m)) continue;
+			if (!m || isVideo(m) || !isPublicReady(m)) continue;
 			const img = mediaImage(m);
 			out[id] = {
 				stem: id,
