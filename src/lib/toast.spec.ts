@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TOAST_DURATION, TOAST_MAX, Toasts, UNDO_FAILED } from './toast.svelte.js';
+import {
+	TOAST_DURATION,
+	TOAST_KEYBOARD_DURATION,
+	TOAST_MAX,
+	Toasts,
+	UNDO_FAILED,
+	isUndoShortcut
+} from './toast.svelte.js';
 
 describe('toast store', () => {
 	let t: Toasts;
@@ -73,5 +80,52 @@ describe('toast store', () => {
 		const id2 = t.show({ message: 'Again', undo: () => Promise.reject(new Error('')) });
 		await t.undo(id2);
 		expect(t.items.at(-1)?.message).toBe(UNDO_FAILED);
+	});
+
+	it('an undo toast from the keyboard stays 8 s and is marked; a plain one is not', () => {
+		t.lastInput = 'keyboard';
+		t.show({ message: 'Saved' });
+		t.show({ message: 'Confirmed', undo: () => {} });
+		expect(t.items.map((i) => [i.keyboard, i.duration])).toEqual([
+			[false, TOAST_DURATION],
+			[true, TOAST_KEYBOARD_DURATION]
+		]);
+		vi.advanceTimersByTime(TOAST_KEYBOARD_DURATION - 1);
+		expect(t.items.map((i) => i.message)).toEqual(['Confirmed']);
+		t.lastInput = 'pointer';
+		t.show({ message: 'Tapped', undo: () => {} });
+		expect(t.items.at(-1)).toMatchObject({ keyboard: false, duration: TOAST_DURATION });
+	});
+
+	it('undoNewest runs the newest undo, and says false with none showing', async () => {
+		const a = vi.fn();
+		const b = vi.fn();
+		expect(t.undoNewest()).toBe(false);
+		t.show({ message: 'a', undo: a });
+		t.show({ message: 'b', undo: b });
+		t.show({ message: 'plain' });
+		expect(t.undoNewest()).toBe(true);
+		await vi.runAllTimersAsync();
+		expect(b).toHaveBeenCalledTimes(1);
+		expect(a).not.toHaveBeenCalled();
+	});
+
+	it('Ctrl+Z or Cmd+Z counts outside text fields only', () => {
+		const k = (over: Partial<KeyboardEvent> = {}) => ({
+			key: 'z',
+			ctrlKey: true,
+			metaKey: false,
+			shiftKey: false,
+			altKey: false,
+			...over
+		});
+		expect(isUndoShortcut(k(), { tagName: 'BUTTON' })).toBe(true);
+		expect(isUndoShortcut(k({ ctrlKey: false, metaKey: true }), null)).toBe(true);
+		expect(isUndoShortcut(k({ shiftKey: true }), null)).toBe(false);
+		expect(isUndoShortcut(k({ ctrlKey: false }), null)).toBe(false);
+		expect(isUndoShortcut(k(), { tagName: 'INPUT', type: 'text' })).toBe(false);
+		expect(isUndoShortcut(k(), { tagName: 'INPUT', type: 'radio' })).toBe(true);
+		expect(isUndoShortcut(k(), { tagName: 'TEXTAREA' })).toBe(false);
+		expect(isUndoShortcut(k(), { tagName: 'DIV', isContentEditable: true })).toBe(false);
 	});
 });

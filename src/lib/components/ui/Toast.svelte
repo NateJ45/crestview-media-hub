@@ -3,7 +3,7 @@
 	// regions that exist from the first paint so screen readers hear what lands in them: a
 	// polite `status` for "Saved" and "Moved", an `alert` for errors. Bottom right from 1024px;
 	// on phones bottom centre, above the tab bar. Hover or focus pauses the 5 s clock.
-	import { toast, type ToastItem } from '#lib/toast.svelte.js';
+	import { isUndoShortcut, toast, type ToastItem } from '#lib/toast.svelte.js';
 	import { prefersReducedMotion } from '#lib/motion.js';
 	import { cubicOut } from 'svelte/easing';
 	import type { TransitionConfig } from 'svelte/transition';
@@ -29,7 +29,27 @@
 		const to = e.relatedTarget as Node | null;
 		if (!to || !(e.currentTarget as HTMLElement).contains(to)) toast.resume(id);
 	}
+
+	// Undo without the long Tab trip (WCAG 2.2.1, DESIGN.md "Feedback"): Ctrl+Z / Cmd+Z runs
+	// the newest Undo while one shows and focus is outside a text field.
+	const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+	const keyWords = mac ? 'Command Z' : 'Control Z';
+	const keyShort = mac ? '⌘Z' : 'Ctrl Z';
+
+	function onkeydown(e: KeyboardEvent) {
+		toast.lastInput = 'keyboard';
+		if (!isUndoShortcut(e, document.activeElement as HTMLElement | null)) return;
+		if (toast.undoNewest()) e.preventDefault();
+	}
 </script>
+
+<svelte:window
+	{onkeydown}
+	onpointerdown={(e) => {
+		// A synthetic click from Enter or Space reports pointerType "".
+		if (e.pointerType) toast.lastInput = 'pointer';
+	}}
+/>
 
 {#snippet one(t: ToastItem)}
 	<!-- Hover only pauses the clock; focus does the same for keyboards. -->
@@ -44,16 +64,22 @@
 		onfocusout={(e) => leave(e, t.id)}
 	>
 		<span class="ic" aria-hidden="true"><Icon name={icons[t.tone]} size={18} stroke={2.4} /></span>
-		<p class="msg">{t.message}</p>
+		<p class="msg">
+			{t.message}{#if t.undo}<span class="visually-hidden">
+					Press {keyWords} to {t.undoLabel.toLowerCase()}.
+				</span>{/if}
+		</p>
 		{#if t.undo}
 			<button
 				type="button"
 				class="act"
 				aria-busy={t.busy || undefined}
+				aria-keyshortcuts={mac ? 'Meta+Z' : 'Control+Z'}
 				disabled={t.busy}
 				onclick={() => toast.undo(t.id)}
 			>
 				{t.busy ? 'Undoing...' : t.undoLabel}
+				{#if t.keyboard && !t.busy}<kbd aria-hidden="true">{keyShort}</kbd>{/if}
 			</button>
 		{/if}
 		<button type="button" class="x" aria-label="Close" onclick={() => toast.dismiss(t.id)}>
@@ -153,7 +179,16 @@
 			transform var(--dur-1) var(--press);
 	}
 	.act {
+		gap: var(--s-2);
 		padding-inline: var(--s-3);
+	}
+	kbd {
+		padding: 1px 6px;
+		border-radius: var(--r-sm, 4px);
+		box-shadow: inset 0 0 0 1px currentColor;
+		font: inherit;
+		font-size: var(--t-xs);
+		font-weight: 600;
 	}
 	.x {
 		width: var(--btn-h);
