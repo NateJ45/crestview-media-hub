@@ -198,6 +198,13 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Calendar feed `/cal/<token>.ics` (`calendar-feed.ts`, README "Calendar feed"): signed with `LINK_SECRET` under its own `cal1.` domain plus a per-person salt (`calendar_feeds`); "Reset the link" swaps the salt. Only the person's own jobs, times and rooms; 404 unless the token is valid; the route never writes.
 - "Get set up" on `/my` (`first-run.ts`, README "Get set up"): steps per person in `first_run`, never localStorage; only ever added; gone when done or after "Not now".
 
+## Courses and Churchfront (built 2026-11-23)
+
+- Courses are `documents` kind `course` (`src/lib/courses.ts`, `src/lib/server/courses.ts`); lesson text is a guide with area `course` (`learn/<course>/<lesson>`), kept off the Guides home. README "Courses and Churchfront".
+- Quizzes are marked only on the server (`submitQuiz`); the browser gets `publicQuiz` until it submits. Lesson ids are permanent; progress (`course_progress`, `course_attempts`) is app-owned, untick never deletes, the person is always `locals.rota`. A failed quiz is calm, never red.
+- A path step of kind `course` ticks itself on a pass and never moves the Training tab (`signedOff` is the only kind that does).
+- Never copy Churchfront's lessons or text into the hub or the repo: link to them. Course drafts live in `../crestview-church/Media/course-drafts`, seeded with `scripts/course-seed.mjs`; never commit them.
+
 ## Not built yet
 
 Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; README has the routes). Still to do:

@@ -472,6 +472,23 @@ box) draws under it, outside the tick button. Checklists are edited in the hub
 {day}" and, for people who may edit, "Edit this checklist". Guides and checklists link both ways
 (`guideForJob`, `src/lib/wiki/sections.ts`; the "Something's wrong?" card).
 
+## Courses (Learn)
+
+Learn has view tabs (Courses, Job paths, Churchfront; `LEARN_TABS`). The Courses view leads
+with two cards side by side from 1024px: "Pick up where you left off" (progress bar, one lead
+button) and the Churchfront card (sky tone). Courses sit on a `.board` of `CourseCard`s: the
+whole card is the link, the state is a word badge (Not started, In progress, Quiz to take,
+Passed), the job badge sits beside the job colour, and the bar is "Lessons done" with the best
+quiz score as its status. A course page is the paths layout (rail first): "Your progress" with
+one lead button (Start, Carry on, Take the quiz, Read it again), then numbered lesson rows (a
+check in an ok circle when done, "Up next" on the next) ending in the quiz row. A lesson is a
+reading page (`page-col narrow`) with the guide body, a sky "Watch on Churchfront" card, and a
+footer whose lead button marks it done and moves on. The quiz shows every question as a
+fieldset of 44px radio rows with a sticky "n of m answered" bar; results show the score in
+words, the right answer in an ok row with a check and "Right answer", your own wrong pick
+dashed with "Your answer", and the "why" line. A miss is neutral ("Not quite yet"), never red.
+Patterns taken from familiar course outlines and quiz review screens; no product copied.
+
 ## Team news and email words
 
 Team news (`/admin/news`, `/my/news`, the card on My Sundays) is a feed of wide dated rows (day left,

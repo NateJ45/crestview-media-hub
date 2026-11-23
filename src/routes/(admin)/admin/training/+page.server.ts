@@ -9,13 +9,17 @@ import { callAction } from '#lib/server/sheet.js';
 import { requestPull } from '#lib/server/sync.js';
 import { requireCan } from '#lib/server/guards.js';
 import { boardMove } from '#lib/server/training-board.js';
+import { cellFor, coursesPassed, gridTotals, passedBy } from '#lib/courses-grid.js';
+import { attempts, lessonMarks, liveCourses, progressByCourse } from '#lib/server/courses.js';
 import { lastSunday } from '#lib/training-board.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
-	const board = url.searchParams.get('view') === 'board';
+	const asView = url.searchParams.get('view');
+	const board = asView === 'board';
+	const courses = asView === 'courses';
 	const asked = url.searchParams.get('job') ?? '';
 	const job = (TRAINING_JOBS as readonly string[]).includes(asked) ? asked : TRAINING_JOBS[0];
 	const base = await trainingData(env.DB);
@@ -30,12 +34,44 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	}
 	return {
 		...base,
-		view: board ? 'board' : 'table',
+		view: board ? 'board' : courses ? 'courses' : 'table',
+		grid: courses ? await courseGrid() : null,
 		job,
 		progress,
 		signOffSunday: lastSunday(todayIso())
 	};
 };
+
+/** Who knows what: one row per person on the Roster, one column per live course. */
+async function courseGrid() {
+	const [people, live, marks, tries] = await Promise.all([
+		listPeople(env.DB),
+		liveCourses(env.DB),
+		lessonMarks(env.DB),
+		attempts(env.DB)
+	]);
+	const names = people.map((p) => p.rota).sort((a, b) => a.localeCompare(b));
+	const rows = names.map((person) => ({
+		person,
+		progress: progressByCourse(live, marks, tries, person)
+	}));
+	const totals = gridTotals(
+		live.map((c) => c.slug),
+		rows
+	);
+	return {
+		courses: live.map((c) => ({
+			slug: c.slug,
+			title: c.title,
+			passedBy: passedBy(totals.perCourse[c.slug], names.length)
+		})),
+		rows: rows.map((r) => ({
+			person: r.person,
+			cells: live.map((c) => cellFor(r.progress[c.slug])),
+			total: coursesPassed(totals.perPerson[r.person], live.length)
+		}))
+	};
+}
 
 const edits = editActions(['training'], (rota) => ({
 	env,

@@ -10,6 +10,7 @@ import {
 	isStepKind,
 	matrixAfterSignOff,
 	selfTicked,
+	signedOff,
 	starterSteps,
 	type PathStep,
 	type ProgressMark
@@ -77,9 +78,10 @@ export function cleanSteps(
 		if (!title) return { ok: false, problem: 'no-title' };
 		if (title.length > MAX_TITLE || ref.length > MAX_REF) return { ok: false, problem: 'too-long' };
 		if (r.kind === 'guide' && ref && !isSlug(ref)) return { ok: false, problem: 'bad-ref' };
+		if (r.kind === 'course' && ref && !isSlug(ref)) return { ok: false, problem: 'bad-ref' };
 		if (r.kind === 'video' && ref && !/^https:\/\/\S+$/.test(ref))
 			return { ok: false, problem: 'bad-ref' };
-		steps.push({ id, kind: r.kind, title, ref: selfTicked(r.kind) ? ref : '' });
+		steps.push({ id, kind: r.kind, title, ref: signedOff(r.kind) ? '' : ref });
 	}
 	return { ok: true, steps };
 }
@@ -198,6 +200,8 @@ export async function tickSelf(
 ): Promise<TickOutcome> {
 	const step = (await livePath(db, job)).steps.find((s) => s.id === stepId);
 	if (!step) return { ok: false, status: 404, message: 'That step is no longer on the path.' };
+	if (step.kind === 'course')
+		return { ok: false, status: 400, message: 'This step ticks itself when you pass the course.' };
 	if (!selfTicked(step.kind)) {
 		return { ok: false, status: 403, message: 'A coordinator signs off the Sunday steps.' };
 	}
@@ -274,7 +278,7 @@ export async function signOff(
 	const { db } = deps;
 	const step = (await livePath(db, input.job)).steps.find((s) => s.id === input.stepId);
 	if (!step) return { ok: false, status: 404, message: 'That step is no longer on the path.' };
-	if (selfTicked(step.kind)) {
+	if (!signedOff(step.kind)) {
 		return {
 			ok: false,
 			status: 400,

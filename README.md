@@ -207,6 +207,30 @@ Each job (camera, sound, pro, stream) has one learning path: a `documents` row o
 
 Progress lives in `training_progress` (migration `0016`, app-owned): one row per step done, with who and when; taking a tick or sign-off back sets `undone_at`/`undone_by`, never deletes. A Sunday sign-off also moves the Training tab up through `setTraining` with the copy's value as `expected`: `shadow` or `beside` make it `Training`, `alone` makes it `Trained`; it never writes `Not trained` or lowers a value, and a refusal keeps the sign-off and says to fix the cell on `/admin/training` (`matrixAfterSignOff` in `src/lib/training-paths.ts`, `signOff` in `src/lib/server/training-paths.ts`). Taking a sign-off back leaves the Training tab alone. The overview's "Could fill" lists people still `Training` on a job after the trained ones, marked "with someone beside", those with more Sunday steps signed off first. Tests: `training-paths.spec.ts`, `people-profile.spec.ts`, `admin-fill.spec.ts`.
 
+## Courses and Churchfront (2026-11-23)
+
+Learn (`/my/learn`) has three views (`LEARN_TABS` in `src/lib/team.ts`): **Courses**, **Job paths** (`/my/learn/paths`, the learning paths below; old `/my/learn?job=` links redirect there) and **Churchfront** (`/my/learn/churchfront`).
+
+A course is a `documents` row of kind `course` (slug = course id). Its `meta` is `CourseMeta` (`src/lib/courses.ts`): summary, job (or none), level, order, `lessons` (`{ id, guide, minutes, links }`, links https only, at most 4) and `quiz` (`{ passMark, questions: { id, prompt, choices, answer, why } }`). `cleanCourseMeta` checks it on every save and read; a course whose meta fails is left off rather than shown broken. Lesson ids are permanent (progress points at them) and never `quiz`.
+
+Each lesson's text is a guide in `wiki_pages` with area `course`, slug `learn/<course>/<lesson>` under `learn/<course>` and `learn`. Coordinators edit it in the guide editor like any guide; the Guides home and tree leave area `course` out (`(team)/wiki/+layout.server.ts`), and volunteers read lessons at `/my/learn/c/<course>/<lesson>`.
+
+| Route                           | What it does                                                                                                                                                          |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/my/learn`                     | Courses: "Pick up where you left off", the Churchfront card, every published course with your progress.                                                               |
+| `/my/learn/c/<course>`          | One course: lessons in order with your ticks, the next one lifted, the quiz, your scores.                                                                             |
+| `/my/learn/c/<course>/<lesson>` | The lesson (guide text, Churchfront videos), "Mark done, next lesson" (`?/mark`, also takes the tick off).                                                            |
+| `/my/learn/c/<course>/quiz`     | The quiz. The page gets `publicQuiz` (no answers); the action marks it on the server (`submitQuiz`), keeps the attempt and only then shows the right answers and why. |
+| `/my/learn/churchfront`         | What Churchfront is, why it helps, how to join Crestview's account, how to use it with our courses, picks (`src/lib/content/churchfront.ts`).                         |
+| `/admin/courses`                | Coordinators (`training.edit`): write, publish and archive courses and their quizzes.                                                                                 |
+| `/admin/training?view=courses`  | Who knows what (`rota.read`): everyone on the Roster against every course, in words. Each person's page has a Courses card too.                                       |
+
+Progress is app-owned (migration `0030`): `course_progress` (one row per lesson done; untick sets `undone_at`, never deletes) and `course_attempts` (every submission: score, passed, answers). The person is always `locals.rota`. Passing is what counts: a learning-path step of kind `course` (ref = course slug) ticks itself once that course is passed (`courseMarks`); it is never stored, never ticked by hand and never moves the Training tab.
+
+**Seeding the first courses.** Drafts live outside the repo (`../crestview-church/Media/course-drafts/<course>/course.json` plus one Markdown file per lesson); never commit course text. `node scripts/course-seed.mjs <draftsDir> <out.sql>` writes one SQL file (guides plus the published course documents); it only overwrites rows still last edited by `Import` (`--force` overrides), prints counts and `check:` flags, never lesson text. Back up D1 first, then `npx wrangler d1 execute crestview-media-hub --remote --file <out.sql>`.
+
+**Churchfront** is a separate service Crestview has a team account with (app.churchfront.com). Volunteers join by the invite email (one use, 7 days); Nathan sends invites from Churchfront's People page. The hub never copies Churchfront's lessons, only links to them, and never sees anyone's Churchfront login. My Sundays shows a Churchfront card until the person taps "I've joined" (`first_run` step `churchfront`, `EXTRA_STEPS` in `src/lib/first-run.ts`). Tests: `src/lib/courses.spec.ts`, `src/lib/server/courses.spec.ts` (includes the seed script).
+
 ## Guides (the team wiki)
 
 Written guides for the Media Team, called "Guides" on screen (the word "wiki" stays in URLs and code). Everyone on the team can read them; coordinators write and tidy them. The text lives in D1, not in this repo.

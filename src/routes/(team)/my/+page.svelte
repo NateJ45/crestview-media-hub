@@ -41,6 +41,7 @@
 	import YourYear from '#lib/components/team/YourYear.svelte';
 	import CalendarSubscribe from '#lib/components/team/CalendarSubscribe.svelte';
 	import FirstRunCard from '#lib/components/team/FirstRunCard.svelte';
+	import ChurchfrontCard from '#lib/components/team/ChurchfrontCard.svelte';
 	import { showFirstRun } from '#lib/first-run.js';
 	import { paceLine, withTodayServed } from '#lib/my-year.js';
 	import { weekPhase } from '#lib/arrival.js';
@@ -364,6 +365,8 @@
 		{#if showFirst}
 			<div class="span-2"><FirstRunCard state={data.firstRun} calendar={data.calendar} /></div>
 		{/if}
+
+		{#if !data.firstRun.done.includes('churchfront')}<ChurchfrontCard />{/if}
 
 		<div class="span-2"><YourYear {year} today={data.today} /></div>
 		<OpenJobs jobs={data.openJobs} result={offerResult} />
