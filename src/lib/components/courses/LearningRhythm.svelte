@@ -28,7 +28,7 @@
 				<li class:on={w.count > 0} class:now={w.current} title={label(w)}>
 					<span class="dot" aria-hidden="true">{w.count > 0 ? w.count : ''}</span>
 					<span class="wk">{w.current ? 'This week' : ''}</span>
-					<span class="sr-only">{label(w)}</span>
+					<span class="visually-hidden">{label(w)}</span>
 				</li>
 			{/each}
 		</ol>

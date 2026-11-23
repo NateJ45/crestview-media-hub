@@ -21,7 +21,7 @@
 					<span class="label">{m.label}</span>
 					<span class="detail">{m.detail}{m.at ? `, ${date(m.at)}` : ''}</span>
 				</span>
-				<span class="sr-only">Earned</span>
+				<span class="visually-hidden">Earned</span>
 			</li>
 		{/each}
 		{#each next as m (m.id)}

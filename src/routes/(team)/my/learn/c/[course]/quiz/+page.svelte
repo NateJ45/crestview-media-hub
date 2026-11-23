@@ -23,10 +23,17 @@
 		lede={`${q.questions.length} questions about ${data.course.title}. ${q.passMark}% to pass. Take it as often as you like; your best score counts.`}
 	>
 		{#snippet meta()}
-			<CourseCrumb href={base} label={data.course.title}>
-				{#if data.passed}<Badge tone="ok">Passed before</Badge>{/if}
-				{#if data.best !== null && !data.passed}<span>Best so far {data.best}%</span>{/if}
-			</CourseCrumb>
+			{#if data.passed}
+				<CourseCrumb href={base} label={data.course.title}>
+					<Badge tone="ok">Passed before</Badge>
+				</CourseCrumb>
+			{:else if data.best !== null}
+				<CourseCrumb href={base} label={data.course.title}>
+					<span>Best so far {data.best}%</span>
+				</CourseCrumb>
+			{:else}
+				<CourseCrumb href={base} label={data.course.title} />
+			{/if}
 		{/snippet}
 	</PageHeader>
 

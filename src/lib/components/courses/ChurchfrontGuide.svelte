@@ -95,7 +95,7 @@
 							<span class="pick-title">{p.title}</span>
 							<span class="pick-fits"><Badge>{p.fits}</Badge></span>
 							<span class="pick-why">{p.why}</span>
-							<span class="sr-only">(opens Churchfront in a new tab)</span>
+							<span class="visually-hidden">(opens Churchfront in a new tab)</span>
 						</a>
 					</li>
 				{/each}

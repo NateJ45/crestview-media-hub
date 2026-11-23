@@ -43,7 +43,7 @@
 					{#if l.summary}<span class="sum">{l.summary}</span>{/if}
 					<span class="lmeta">
 						{l.minutes} min{#if l.videos}, with a Churchfront video{/if}
-						{#if l.doneAt}<span class="sr-only">, done</span>{/if}
+						{#if l.doneAt}<span class="visually-hidden">, done</span>{/if}
 					</span>
 				</span>
 				{#if l.doneAt}<Badge tone="ok">Done</Badge>{:else if l.id === nextId}<Badge tone="info">
