@@ -406,7 +406,8 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`, `D
   current and the lowest point. Zero draws nothing (just its number).
 - **One colour per meaning, always labelled.** Filled is solid `--sky`, still open is `--warn`
   hatched and stacked on top with a key, jobs use their job colour. The current point is darker.
-  A `BarChart` item may carry `parts` (named segments, bottom first) and its own `color`.
+  A `BarChart` item may carry `parts` (named segments, bottom first) and its own `color`; a
+  segment writes its number inside only when it is not the whole bar (say each number once).
 - **Text stays HTML** (crisp at any width); screen readers get a table (`caption` plus one row per
   item) and the drawing is hidden. Bars grow over `--dur-3`, 30ms apart; none under reduced motion.
 
@@ -540,13 +541,14 @@ weeks"; training counts. No emails, phone numbers, away dates or enquirer names,
 **Public pages** (home, jobs, get involved, `/try`): a full-bleed approved photo hero with a serif
 headline and one primary action ("Try a Sunday"), the four jobs as cards with a job edge and the
 time each asks, a `.dash` row of different weights (where we need people, news, the verse as a navy
-serif card), a short story from a real team member and one "join us" prompt. Copy speaks to
+serif card; its "Try a Sunday" is a text link), a short story from a real team member and one
+"join us" prompt: one strong call to action per band. Copy speaks to
 someone who has never done it. `/try`: three numbered lines and a photo on the left, `TryForm` in
 a lifted card on the right.
 
 **List, detail and form pages:** a list is `PageHeader`, `Toolbar`, `DataTable` (or a `flush` Card of
 `ListRow`s) and `EmptyState`. A detail page (`/my/this-sunday`) is `PageHeader` with `back` over
-`.grid-main`. A form (`/my/cant-make-it`, sign-in) is one `Card pad="lg"` of `Field`s with one
+`.grid-main`; each link is offered once (the order is the header button, My Sundays the back link). A form (`/my/cant-make-it`, sign-in) is one `Card pad="lg"` of `Field`s with one
 full-width primary `Button`, errors in the field and in a `note-bad` on top, one form per card.
 
 **Guides** (`/wiki`, `/wiki/<slug>`, `/admin/wiki`): reading keeps a measure (about 70ch, 1.6 line

@@ -96,16 +96,7 @@
 				{/each}
 			</div>
 			<div class="rail">
-				<Card title="For this Sunday" pad="flush">
-					<ul class="ui-list">
-						<ListRow
-							title={data.worship?.ordered.length ? "This Sunday's order" : 'The usual order'}
-							meta="What each job does at each point"
-							href="/my/this-sunday/order"
-						/>
-						<ListRow title="My Sundays" meta="Your own time and checklist" href="/my" />
-					</ul>
-				</Card>
+				<!-- The order is the header button and My Sundays the back link: said once each. -->
 				{#each t.rows as row (row.id)}
 					{#if row.learning || row.standby || row.away.length}
 						<Card title="Also this week" pad="flush">
