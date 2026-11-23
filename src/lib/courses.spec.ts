@@ -1,7 +1,15 @@
 // Courses, the pure parts: cleaning the meta, marking a quiz, progress, and what the browser
 // may see before submitting. Placeholder content only.
 import { describe, expect, it } from 'vitest';
-import { cleanCourseMeta, courseProgress, markQuiz, publicQuiz, type CourseMeta } from './courses';
+import {
+	cleanCourseMeta,
+	courseProgress,
+	courseTeam,
+	groupByTeam,
+	markQuiz,
+	publicQuiz,
+	type CourseMeta
+} from './courses';
 import { courseMarks, matrixAfterSignOff, selfTicked, signedOff } from './training-paths';
 
 const meta = (over: Partial<Record<string, unknown>> = {}) => ({
@@ -138,5 +146,24 @@ describe('course steps on a learning path', () => {
 		expect(selfTicked('course')).toBe(false);
 		expect(signedOff('course')).toBe(false);
 		expect(matrixAfterSignOff('', 'course')).toBeNull();
+	});
+});
+
+describe('course teams', () => {
+	it('puts photo and video jobs and the photo rules with the Creative team', () => {
+		expect(courseTeam('photo-101', 'photo')).toBe('creative');
+		expect(courseTeam('video-101', 'video')).toBe('creative');
+		expect(courseTeam('church-photo-rules', null)).toBe('creative');
+		expect(courseTeam('sound-101', 'sound')).toBe('tech');
+		expect(courseTeam('media-team-101', null)).toBe('tech');
+	});
+	it('groups in team order and leaves out an empty team', () => {
+		const c = (slug: string, team: 'tech' | 'creative') => ({ slug, team });
+		const both = groupByTeam([c('a', 'creative'), c('b', 'tech'), c('c', 'tech')]);
+		expect(both.map((g) => [g.id, g.courses.length])).toEqual([
+			['tech', 2],
+			['creative', 1]
+		]);
+		expect(groupByTeam([c('a', 'tech')]).map((g) => g.id)).toEqual(['tech']);
 	});
 });

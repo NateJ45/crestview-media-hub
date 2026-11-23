@@ -4,12 +4,14 @@
 	import CourseShelf from '#lib/components/courses/CourseShelf.svelte';
 	import { Button, EmptyState, PageHeader, SectionHeader, Tabs } from '#lib/components/ui/index.js';
 	import { LEARN_TABS } from '#lib/team.js';
+	import { groupByTeam } from '#lib/courses.js';
 	import LearnLead from '#lib/components/courses/LearnLead.svelte';
 	import LearningRhythm from '#lib/components/courses/LearningRhythm.svelte';
 	import Milestones from '#lib/components/courses/Milestones.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	const groups = $derived(groupByTeam(data.courses));
 </script>
 
 <Seo title="Courses" noindex />
@@ -45,7 +47,16 @@
 				: 'Start with Media Team 101, then the course for your job.'}
 		/>
 		{#if data.courses.length}
-			<CourseShelf courses={data.courses} />
+			{#if groups.length > 1}
+				{#each groups as g (g.id)}
+					<div class="stack" role="group" aria-labelledby="team-{g.id}">
+						<SectionHeader id="team-{g.id}" level={3} title={g.label} count={g.courses.length} />
+						<CourseShelf courses={g.courses} />
+					</div>
+				{/each}
+			{:else}
+				<CourseShelf courses={data.courses} />
+			{/if}
 		{:else}
 			<EmptyState title="No courses yet" icon="book">
 				The coordinators are writing them. Your job path has guides and videos in the meantime.

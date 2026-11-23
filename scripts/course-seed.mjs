@@ -31,7 +31,7 @@ if (!draftsDir || !outFile) {
 }
 
 const ID = /^[a-z0-9-]{1,40}$/;
-const JOBS = ['camera', 'sound', 'pro', 'stream'];
+const JOBS = ['camera', 'sound', 'pro', 'stream', 'photo', 'video'];
 const problems = [];
 const flags = [];
 const courses = [];

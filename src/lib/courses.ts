@@ -252,6 +252,28 @@ export const STATE_WORDS: Record<CourseState, string> = {
 	passed: 'Passed'
 };
 
+/** The two teams a course can belong to; /my/learn groups the shelf by them. */
+export type CourseTeam = 'tech' | 'creative';
+export const COURSE_TEAMS: readonly { id: CourseTeam; label: string }[] = [
+	{ id: 'tech', label: 'Sunday tech' },
+	{ id: 'creative', label: 'Creative team' }
+];
+/** Courses with no job that still belong to the Creative team. */
+const CREATIVE_COURSES: ReadonlySet<string> = new Set(['church-photo-rules']);
+
+/** Photo and video jobs are the Creative team; so are the few job-less courses named above. */
+export function courseTeam(slug: string, job: string | null): CourseTeam {
+	return job === 'photo' || job === 'video' || CREATIVE_COURSES.has(slug) ? 'creative' : 'tech';
+}
+
+/** Courses split by team, in team order, leaving out a team with none. */
+export function groupByTeam<T extends { team: CourseTeam }>(courses: T[]) {
+	return COURSE_TEAMS.map((t) => ({
+		...t,
+		courses: courses.filter((c) => c.team === t.id)
+	})).filter((g) => g.courses.length);
+}
+
 /** The lesson number in ?done= (set by the redirect after "Mark done"), or null. */
 export function doneParam(url: URL, total: number): number | null {
 	const n = Number(url.searchParams.get('done'));

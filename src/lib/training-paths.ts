@@ -113,17 +113,38 @@ const JOB_WORD: Record<TrainingJob, string> = {
 	video: 'video'
 };
 
+const RULES = 'church-photo-rules';
+const CREATIVE_PHOTO = {
+	course: 'photo-101',
+	courseTitle: 'Pass Photo 101',
+	guides: [
+		{ title: 'Read the shot lists', ref: 'creative/shot-lists' },
+		{ title: 'Read low light basics', ref: 'creative/low-light-basics' }
+	]
+};
+const CREATIVE_VIDEO = {
+	course: 'video-101',
+	courseTitle: 'Pass Video 101',
+	guides: [
+		{ title: 'Read short video and Reels', ref: 'creative/short-video-and-reels' },
+		{ title: 'Read hand-off and naming', ref: 'creative/hand-off-and-naming' }
+	]
+};
+
 /** The path a job starts with before anyone edits it. Editors change it from there. */
 export function starterSteps(job: TrainingJob): PathStep[] {
 	const w = JOB_WORD[job];
 	if (job === 'photo' || job === 'video') {
-		// The Creative team shoots a service or an event rather than running a desk.
+		// The Creative team shoots a service or an event rather than running a desk: the photo
+		// rules, the 101 course for the job, two guides, then a first shoot beside a coordinator.
+		// Slugs only; the guides and courses are seeded from outside the repo.
+		const c = job === 'photo' ? CREATIVE_PHOTO : CREATIVE_VIDEO;
 		return [
-			{ id: 'start-video', kind: 'video', title: `Watch the start-here video for ${w}`, ref: '' },
-			{ id: 'start-guide', kind: 'guide', title: `Read our ${w} guide`, ref: '' },
-			{ id: 'shadow', kind: 'shadow', title: `Shadow someone on a ${w} shoot`, ref: '' },
-			{ id: 'beside', kind: 'beside', title: `Shoot ${w} with someone beside you`, ref: '' },
-			{ id: 'alone', kind: 'alone', title: `Shoot ${w} on your own`, ref: '' }
+			{ id: 'rules', kind: 'course', title: 'Pass the Church photo rules course', ref: RULES },
+			{ id: 'course', kind: 'course', title: c.courseTitle, ref: c.course },
+			{ id: 'guide-1', kind: 'guide', title: c.guides[0].title, ref: c.guides[0].ref },
+			{ id: 'guide-2', kind: 'guide', title: c.guides[1].title, ref: c.guides[1].ref },
+			{ id: 'beside', kind: 'beside', title: `Shoot ${w} with a coordinator beside you`, ref: '' }
 		];
 	}
 	return [
