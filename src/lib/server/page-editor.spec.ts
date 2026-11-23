@@ -69,6 +69,24 @@ beforeEach(async () => {
 		)
 			.bind(id, `${id}.mp4`, now, now, now)
 			.run();
+	// And the moments showcase names 20 photos and 10 clips.
+	const moments = [
+		...Array.from({ length: 20 }, (_, i) => [
+			`moment-${String(i + 1).padStart(2, '0')}`,
+			'image/jpeg'
+		]),
+		...Array.from({ length: 10 }, (_, i) => [
+			`moment-clip-${String(i + 1).padStart(2, '0')}`,
+			'video/mp4'
+		])
+	];
+	for (const [id, mime] of moments)
+		await env.DB.prepare(
+			`INSERT INTO media (id, name, alt, mime, width, height, sizes, bytes, release_on_file, release_by, release_at, created_at, created_by, updated_at, updated_by)
+			 VALUES (?, ?, 'A moment', ?, 1920, 1080, '[]', 1000, 1, 'Jess', ?, ?, 'Import', ?, 'Import')`
+		)
+			.bind(id, id, mime, now, now, now)
+			.run();
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 

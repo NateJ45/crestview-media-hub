@@ -1,0 +1,189 @@
+// Pure pieces of the moments showcase, so the component stays thin and the tests can pin the
+// behaviour down: which items count (only public-ready ones, dropped when they do not resolve),
+// the arrival grid, the thumbnail strip, the counter and the easing. DESIGN.md "Public pages
+// and blocks".
+import { photoSrc, photoSrcset, type Photo } from '#lib/content/photos.js';
+import { resolvePhoto, type LibraryPhotos } from './photos';
+import type { MomentItem } from './types';
+import { pickVideo, type LibraryVideos } from './videos';
+
+/** Below this many resolved items the stage is not worth building: a plain grid shows. */
+export const MIN_STAGE = 5;
+export const DEFAULT_FEATURED = 8;
+export const MAX_ITEMS = 30;
+export const GRID_COLUMNS = 5;
+
+/** One item that resolved, ready to draw. */
+export type Moment = {
+	id: string;
+	kind: 'photo' | 'video';
+	/** The title: the caption, or the media's own description when the caption is empty. */
+	caption: string;
+	/** Alt text for the picture; always the caption (or the media's alt). */
+	alt: string;
+	/** The still: the photo, or a video's poster. null = a drawn navy panel. */
+	still: { src: string; srcset?: string; position: string } | null;
+	video?: { src: string; poster: string | null; position: string };
+};
+
+const fromPhoto = (p: Photo) => ({
+	src: photoSrc(p),
+	srcset: photoSrcset(p),
+	position: p.position ?? '50% 50%'
+});
+
+/**
+ * The items that resolve: a `media:<id>` with a public-ready photo or video behind it. The
+ * server already left unready pictures out of the library maps, so anything missing from both
+ * maps (and not one of the hub's own six) is dropped here. Order is kept.
+ */
+export function resolveMoments(
+	items: readonly MomentItem[],
+	photos?: LibraryPhotos | null,
+	videos?: LibraryVideos | null
+): Moment[] {
+	const out: Moment[] = [];
+	for (const item of items.slice(0, MAX_ITEMS)) {
+		const caption = item.caption.trim();
+		const video = pickVideo(item.media, videos);
+		if (video) {
+			const text = caption || video.alt;
+			out.push({
+				id: item.media,
+				kind: 'video',
+				caption: text,
+				alt: text,
+				still: video.poster ? { src: video.poster, position: video.objectPosition } : null,
+				video: { src: video.src, poster: video.poster, position: video.objectPosition }
+			});
+			continue;
+		}
+		const photo = resolvePhoto(item.media, photos);
+		if (!photo) continue;
+		const text = caption || photo.alt;
+		out.push({ id: item.media, kind: 'photo', caption: text, alt: text, still: fromPhoto(photo) });
+	}
+	return out;
+}
+
+/** The hub's approved photos as moments, for dev and for a library that is not ready yet. */
+export function fallbackMoments(list: readonly Photo[]): Moment[] {
+	return list.map((p) => ({
+		id: `media:${p.stem}`,
+		kind: 'photo' as const,
+		caption: p.alt,
+		alt: p.alt,
+		still: fromPhoto(p)
+	}));
+}
+
+export type MomentsPlan =
+	| { mode: 'stage'; moments: Moment[] }
+	| { mode: 'grid'; moments: Moment[] }
+	| { mode: 'none'; moments: [] };
+
+/**
+ * What to draw. Fewer than MIN_STAGE resolved items are topped up with the approved photos
+ * (`fallback`, never repeating one already shown), so dev and a still-empty library show
+ * something. If that still leaves fewer than MIN_STAGE, a simple grid of what there is; with
+ * nothing at all, nothing.
+ */
+export function planMoments(resolved: Moment[], fallback: Moment[] = []): MomentsPlan {
+	let moments = resolved;
+	if (moments.length < MIN_STAGE) {
+		const have = new Set(moments.map((m) => m.id));
+		moments = [...moments, ...fallback.filter((m) => !have.has(m.id))].slice(0, MAX_ITEMS);
+	}
+	if (moments.length === 0) return { mode: 'none', moments: [] };
+	return moments.length >= MIN_STAGE ? { mode: 'stage', moments } : { mode: 'grid', moments };
+}
+
+/** How many items are featured: the field (1 to 12), else 8, never more than there are. */
+export function featuredCount(featured: number | undefined, total: number): number {
+	const n = Number.isInteger(featured) ? (featured as number) : DEFAULT_FEATURED;
+	return Math.max(1, Math.min(n, 12, total));
+}
+
+/** Rows per column of the arrival grid: 7, so the columns run past the top and bottom of the screen and always hold 35 tiles (items repeat). */
+export const rowsFor = (): number => 7;
+
+/**
+ * The arrival grid: [column][row] of item indexes, GRID_COLUMNS by rowsFor(). The centre
+ * tile (middle column, middle row) is item 0, the first featured moment, so the tile that grows
+ * to fill the screen already shows it. The rest take the other items in turn and repeat when
+ * there are fewer items than tiles.
+ */
+export function arrangeTiles(count: number): {
+	grid: number[][];
+	centre: { col: number; row: number };
+} {
+	const rows = rowsFor();
+	const centre = { col: Math.floor(GRID_COLUMNS / 2), row: Math.floor(rows / 2) };
+	let k = 0;
+	const grid: number[][] = [];
+	for (let c = 0; c < GRID_COLUMNS; c++) {
+		const col: number[] = [];
+		for (let r = 0; r < rows; r++) {
+			if (c === centre.col && r === centre.row) col.push(0);
+			else col.push(count > 1 ? 1 + (k++ % (count - 1)) : 0);
+		}
+		grid.push(col);
+	}
+	return { grid, centre };
+}
+
+/** The column's start offset: alternate columns come from above and below. */
+export const columnDirection = (col: number): 1 | -1 => (col % 2 === 0 ? -1 : 1);
+
+/** Next and previous index in a ring of `total`. */
+export const stepIndex = (i: number, by: 1 | -1, total: number): number =>
+	total <= 0 ? 0 : (((i + by) % total) + total) % total;
+
+/** The counter's two numbers, "1" and "8", for item `i` (0-based) of `total`. */
+export const counterOf = (i: number, total: number): { now: number; total: number } => ({
+	now: Math.min(Math.max(i, 0), Math.max(total - 1, 0)) + 1,
+	total
+});
+
+/**
+ * A CSS cubic-bezier(x1, y1, x2, y2) as an easing function (progress 0..1 to 0..1), so GSAP can
+ * use the exact curve without a plugin. Newton steps with a bisection fallback.
+ */
+export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
+	const cx = 3 * x1;
+	const bx = 3 * (x2 - x1) - cx;
+	const ax = 1 - cx - bx;
+	const cy = 3 * y1;
+	const by = 3 * (y2 - y1) - cy;
+	const ay = 1 - cy - by;
+	const sx = (s: number) => ((ax * s + bx) * s + cx) * s;
+	const sy = (s: number) => ((ay * s + by) * s + cy) * s;
+	const dx = (s: number) => (3 * ax * s + 2 * bx) * s + cx;
+	return (x: number) => {
+		if (x <= 0) return 0;
+		if (x >= 1) return 1;
+		let s = x;
+		for (let i = 0; i < 8; i++) {
+			const err = sx(s) - x;
+			if (Math.abs(err) < 1e-6) return sy(s);
+			const d = dx(s);
+			if (Math.abs(d) < 1e-6) break;
+			s -= err / d;
+		}
+		let lo = 0;
+		let hi = 1;
+		s = x;
+		while (lo < hi) {
+			const v = sx(s);
+			if (Math.abs(v - x) < 1e-6) break;
+			if (x > v) lo = s;
+			else hi = s;
+			s = (hi - lo) / 2 + lo;
+			if (hi - lo < 1e-7) break;
+		}
+		return sy(s);
+	};
+}
+
+/** The arrival's column curve, cubic-bezier(0.8, 0, 0.1, 1). */
+export const ARRIVE_EASE = cubicBezier(0.8, 0, 0.1, 1);

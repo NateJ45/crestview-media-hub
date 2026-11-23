@@ -221,12 +221,32 @@ export type VerseBlock = Base & {
 export type GuidesBlock = Base & {
 	type: 'guides';
 	/** starters: a home card; startHere: one video per job; byJob: filtered by job chips; general: the room. */
-	variant: 'starters' | 'startHere' | 'byJob' | 'general';
+	variant: 'starters' | 'startHere' | 'byJob' | 'general' | 'fly';
 	title: string;
 	lede: string;
 	figure: string;
 	link: Link | null;
+	/** fly: the centred statement that blurs away as the cards fly in. */
+	statement?: string;
 	span?: Span;
+};
+
+/** One picture or video of the moments showcase: `media:<id>` and its caption (empty = the media's own alt text). */
+export type MomentItem = { media: string; caption: string };
+
+export type MomentsBlock = Base & {
+	type: 'moments';
+	title: string;
+	items: MomentItem[];
+	/** How many of the first items make the thumbnail strip and the featured sequence. */
+	featured?: number;
+};
+
+export type ManifestoBlock = Base & {
+	type: 'manifesto';
+	photo: PhotoRef;
+	/** Up to 5 short paragraphs that ink in as you scroll. */
+	lines: string[];
 };
 
 export type NewsBlock = Base & {
@@ -269,7 +289,9 @@ export type Block =
 	| GuidesBlock
 	| NewsBlock
 	| DeskTourBlock
-	| SignInBlock;
+	| SignInBlock
+	| MomentsBlock
+	| ManifestoBlock;
 
 export type BlockType = Block['type'];
 

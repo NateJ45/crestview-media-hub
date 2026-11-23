@@ -6,6 +6,23 @@ import { coordinators, tryHref } from '../involved';
 import { photos } from '../photos';
 import { facts, jobItems } from './shared';
 
+/**
+ * The moments showcase's items: 20 photos with a video clip as every third item (10 clips),
+ * 30 in all (the block's cap), as uploaded to the live library. Captions stay empty on purpose:
+ * the renderer falls back to the library's own alt text.
+ */
+function momentItems() {
+	const pad = (n: number) => String(n).padStart(2, '0');
+	const items: { media: string; caption: string }[] = [];
+	let photo = 1;
+	for (let clip = 1; clip <= 10; clip++) {
+		items.push({ media: `media:moment-${pad(photo++)}`, caption: '' });
+		items.push({ media: `media:moment-${pad(photo++)}`, caption: '' });
+		items.push({ media: `media:moment-clip-${pad(clip)}`, caption: '' });
+	}
+	return items;
+}
+
 export function homePage(): PageMeta {
 	const team = `${coordinators.slice(0, -1).join(', ')} and ${coordinators.at(-1)}`;
 	return {
@@ -44,6 +61,17 @@ export function homePage(): PageMeta {
 				jobs: 'show'
 			},
 			{
+				id: 'manifesto',
+				type: 'manifesto',
+				photo: mediaRef(photos.christmasEve),
+				lines: [
+					'Every Sunday, someone watches from a hospital bed.',
+					'Someone else hears the words to a song they have never sung.',
+					'None of that happens by itself. A handful of people make it happen, most of them learning as they go.',
+					'You could be one of them.'
+				]
+			},
+			{
 				id: 'jobs',
 				type: 'jobCards',
 				variant: 'fan',
@@ -59,6 +87,13 @@ export function homePage(): PageMeta {
 				]
 			},
 			{ id: 'onair', type: 'thisSunday', variant: 'onAir' },
+			{
+				id: 'moments',
+				type: 'moments',
+				title: 'Sundays at Crestview',
+				items: momentItems(),
+				featured: 8
+			},
 			{
 				id: 'roles',
 				type: 'openRoles',

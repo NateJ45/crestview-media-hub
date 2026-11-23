@@ -3,7 +3,7 @@
 // whose body is empty. Readers only ever see the published copy, checked with
 // validatePageMeta; a missing, invalid or unreadable page falls back to the code default
 // (src/lib/content/pages), so a bad row or D1 being down never breaks or empties a page.
-import { photoRefs, videoRefs } from '#lib/blocks/edit.js';
+import { mediaRefs, photoRefs, videoRefs } from '#lib/blocks/edit.js';
 import { builtInFromLibrary, isBuiltInPhoto, type LibraryPhotos } from '#lib/blocks/photos.js';
 import type { LibraryVideos } from '#lib/blocks/videos.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
@@ -53,8 +53,8 @@ async function shareImageFor(db: D1Database, ref: string | null): Promise<ShareI
 export async function libraryPhotosFor(db: D1Database, meta: PageMeta): Promise<LibraryPhotos> {
 	const ids = [
 		...new Set(
-			photoRefs({ ...meta, seo: { ...meta.seo, image: null } }).map(({ ref }) =>
-				ref.slice('media:'.length)
+			[...photoRefs({ ...meta, seo: { ...meta.seo, image: null } }), ...mediaRefs(meta)].map(
+				({ ref }) => ref.slice('media:'.length)
 			)
 		)
 	];
@@ -96,7 +96,8 @@ export async function libraryPhotosFor(db: D1Database, meta: PageMeta): Promise<
  * real video, never throws). A ref that resolves to null is left out: the hero plays its stills.
  */
 export async function libraryVideosFor(db: D1Database, meta: PageMeta): Promise<LibraryVideos> {
-	const refs = [...new Set(videoRefs(meta).map(({ ref }) => ref))];
+	// A moments item may be a video as well as a photo: a photo ref resolves to null here.
+	const refs = [...new Set([...videoRefs(meta), ...mediaRefs(meta)].map(({ ref }) => ref))];
 	const out: LibraryVideos = {};
 	for (const ref of refs) {
 		const v = await resolveVideo(db, ref);
