@@ -126,3 +126,12 @@ export function phaseAt(p: number, ph: Phases) {
 export function nextRest(p: number, snap: number[]): number {
 	return snap.find((s) => s > p + 0.02) ?? snap[snap.length - 1];
 }
+
+/**
+ * A hero with no knockout letters AND no words over the footage is a broken state (the knockout
+ * element is hidden and the content has not risen). Opacities are the live computed ones.
+ * Full bleed footage with nothing over it is fine: the knockout element stays at 1 there.
+ */
+export function isBlankHero(knock: number, lede: number): boolean {
+	return knock < 0.05 && lede < 0.05;
+}

@@ -6,6 +6,7 @@ import {
 	PHONE_PHASES,
 	fitLines,
 	guessWidth,
+	isBlankHero,
 	knockoutLineCount,
 	nextRest,
 	phaseAt
@@ -95,5 +96,21 @@ describe('phases', () => {
 		expect(nextRest(0, DESKTOP_PHASES.snap)).toBe(0.7);
 		expect(nextRest(0.7, DESKTOP_PHASES.snap)).toBe(1);
 		expect(nextRest(1, DESKTOP_PHASES.snap)).toBe(1);
+	});
+});
+
+describe('isBlankHero', () => {
+	it('is blank only when neither the knockout nor the words show', () => {
+		expect(isBlankHero(0, 0)).toBe(true);
+		expect(isBlankHero(1, 0)).toBe(false); // letters, or full bleed footage by design
+		expect(isBlankHero(0, 1)).toBe(false); // finished state
+		expect(isBlankHero(1, 1)).toBe(false);
+	});
+
+	it('the phase state is right at progress 0 and 1 without a scroll event', () => {
+		for (const ph of [DESKTOP_PHASES, PHONE_PHASES]) {
+			expect(phaseAt(0, ph)).toEqual({ zoom: 0, content: 0, cue: true });
+			expect(phaseAt(1, ph)).toEqual({ zoom: 1, content: 1, cue: false });
+		}
 	});
 });

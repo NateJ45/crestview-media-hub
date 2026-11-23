@@ -7,6 +7,7 @@
 	// visitor presses Play, content shown at once. Phones: no pin; the same phases run over a 340svh section
 	// with a sticky stage. White text only ever sits on the navy panel or a scrim.
 	import { onMount, tick } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { splitKnockout } from '#lib/blocks/fan.js';
 	import {
@@ -15,6 +16,7 @@
 		fitLines,
 		guessWidth,
 		PILL_ZONE,
+		isBlankHero,
 		knockoutLineCount,
 		nextRest,
 		phaseAt
@@ -85,6 +87,7 @@
 
 	let activeSnap: number[] = DESKTOP_PHASES.snap;
 	let scroller: { start: number; end: number; progress: number } | undefined;
+	let resync: (() => void) | undefined;
 	let reel: { pause: (at?: number) => unknown; play: () => unknown } | undefined;
 
 	// Measure every line at font-size 100 (the real font, once it has loaded), then let `fit`
@@ -124,6 +127,11 @@
 			: (root?.offsetTop ?? 0) + (root?.offsetHeight ?? innerHeight);
 		scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
 	}
+
+	// SvelteKit resets or restores the scroll AFTER a page mounts: look again once it has.
+	afterNavigate(() => {
+		requestAnimationFrame(() => requestAnimationFrame(() => resync?.()));
+	});
 
 	onMount(() => {
 		let alive = true;
@@ -215,9 +223,15 @@
 								gsap.set(lineEls, { yPercent: shownNow ? 0 : 110 });
 							}
 						});
-						const setShown = (on: boolean) => {
+						const setShown = (on: boolean, instant = false) => {
 							if (on === shownNow) return;
 							shownNow = on;
+							if (instant) {
+								gsap.set(scrimEl!, { autoAlpha: on ? 1 : 0 });
+								gsap.set(lineEls, { yPercent: on ? 0 : 110 });
+								gsap.set([ledeEl!, panelEl!], { autoAlpha: on ? 1 : 0, y: on ? 0 : 24 });
+								return;
+							}
 							gsap.to(scrimEl!, { autoAlpha: on ? 1 : 0, duration: 0.6, overwrite: 'auto' });
 							gsap.to(lineEls, {
 								yPercent: on ? 0 : 110,
@@ -242,6 +256,15 @@
 						const ph = desktop ? DESKTOP_PHASES : PHONE_PHASES;
 						activeSnap = ph.snap;
 						let cueOn = true;
+						// Every visible state follows from the progress alone, so it is right at any scroll position.
+						const apply = (progress: number, instant = false) => {
+							const p = phaseAt(progress, ph);
+							setShown(p.content > 0.3, instant);
+							if (p.cue !== cueOn) {
+								cueOn = p.cue;
+								gsap.to(cueEl!, { autoAlpha: cueOn ? 1 : 0, duration: 0.3, overwrite: 'auto' });
+							}
+						};
 						const tl = gsap.timeline({
 							defaults: { ease: 'none' },
 							scrollTrigger: {
@@ -262,14 +285,7 @@
 									ease: 'power2.inOut',
 									directional: true
 								},
-								onUpdate: (self) => {
-									const p = phaseAt(self.progress, ph);
-									setShown(p.content > 0.3);
-									if (p.cue !== cueOn) {
-										cueOn = p.cue;
-										gsap.to(cueEl!, { autoAlpha: cueOn ? 1 : 0, duration: 0.3, overwrite: 'auto' });
-									}
-								}
+								onUpdate: (self) => apply(self.progress)
 							}
 						});
 						const zoomLen = ph.zoomEnd - ph.zoomStart;
@@ -288,10 +304,27 @@
 							.to(media!, { scale: 1.08, duration: 1 }, 0)
 							.to({}, { duration: 0 }, 1);
 						scroller = tl.scrollTrigger;
+						// Land the scrubbed tweens and the content on the real scroll position at once (a page
+						// restored mid-hero, or a scroll reset that has not happened yet), with no scrub lag.
+						const jump = () => {
+							const st = tl.scrollTrigger;
+							if (!st) return;
+							st.update();
+							tl.progress(st.progress);
+							apply(st.progress, true);
+						};
+						jump();
+						resync = () => {
+							ScrollTrigger.refresh();
+							jump();
+						};
 
 						return () => {
 							reel = undefined;
 							scroller = undefined;
+							resync = undefined;
+							tl.scrollTrigger?.kill();
+							tl.kill();
 						};
 					}
 				);
@@ -312,10 +345,27 @@
 					});
 				});
 				if (stage) ro.observe(stage);
+				// Settle, then look again: layout, fonts and the restored scroll are all final by now. The
+				// page may also come back from the back/forward cache with its old scroll.
+				await tick();
+				await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+				if (!alive) return;
+				resync?.();
+				const onShow = () => resync?.();
+				addEventListener('pageshow', onShow);
+				// Safety net: a blank hero (no knockout, no words) is never right. Fit and sync again.
+				const net = setTimeout(() => {
+					if (!alive || !root || still) return;
+					const op = (el?: Element | null) => (el ? +getComputedStyle(el).opacity : 1);
+					if (isBlankHero(op(root.querySelector('.knock')), op(ledeEl)))
+						measure().then(() => resync?.());
+				}, 600);
 				const prev = mm;
 				mm = {
 					revert: () => {
 						ro.disconnect();
+						clearTimeout(net);
+						removeEventListener('pageshow', onShow);
 						cancelAnimationFrame(raf);
 						prev?.revert();
 					}
@@ -333,11 +383,6 @@
 		};
 	});
 </script>
-
-<svelte:head>
-	<!-- Without scripts nothing can open the hero: show it finished. -->
-	{@html '<noscript><style>.reel .stage{clip-path:none!important}.reel .knock,.reel .cue{display:none!important}.reel{height:100svh!important;overflow:hidden!important}.reel .sticky{position:relative!important;height:100%!important}.reel .content,.reel .scrim{visibility:visible!important}.reel .scrim{opacity:1!important}</style></noscript>'}
-</svelte:head>
 
 <section class="reel" class:is-static={still} bind:this={root} aria-labelledby="{uid}-h">
 	<div class="sticky">
