@@ -53,6 +53,24 @@ export const jobDetails: JobDetail[] = [
 		when: 'The Traditional service at 11:00, working with whoever is on Stream.',
 		need: 'Nothing to start. A steady hand and a good eye help more than any experience.',
 		cta: 'Try Camera with someone beside you'
+	},
+	{
+		key: 'photo',
+		name: 'Photo',
+		photoLabel: 'Photo: a volunteer shooting a church event',
+		text: 'You take pictures of services and church events for our socials, the website and print. A good eye for a moment, such as a baptism or a hello at the door, is the whole skill.',
+		when: 'A Sunday service or a midweek event, a few times a month. You pick the ones that suit you.',
+		need: 'Nothing to start. Bring a camera or phone you like, and we show you what we look for.',
+		cta: 'Try Photo with someone beside you'
+	},
+	{
+		key: 'video',
+		name: 'Video',
+		photoLabel: 'Photo: a volunteer filming a church event',
+		text: 'You film services and events, then help turn the footage into short clips for socials, the website and print. Steady shots and a feel for a story go a long way.',
+		when: 'A Sunday service or an event, plus an hour or two of editing afterwards if you enjoy it.',
+		need: 'Nothing to start. We pair you with someone and lend kit if you need it.',
+		cta: 'Try Video with someone beside you'
 	}
 ];
 
@@ -87,15 +105,19 @@ export const jobTime: Record<JobKey, string> = {
 	sound: 'One service, arriving early for the sound check',
 	pp: 'One service, plus a little time in the week for slides',
 	stream: 'The 11:00 service, ready from 10:45',
-	cam: 'The 11:00 service, ready from 10:45'
+	cam: 'The 11:00 service, ready from 10:45',
+	photo: 'A service or an event, a few times a month',
+	video: 'A service or an event, plus some editing time if you like'
 };
 
 /** An icon for each job (decorative; the job name always sits beside it). */
-export const jobIcon: Record<JobKey, 'mic' | 'slides' | 'live' | 'video'> = {
+export const jobIcon: Record<JobKey, 'mic' | 'slides' | 'live' | 'video' | 'camera'> = {
 	sound: 'mic',
 	pp: 'slides',
 	stream: 'live',
-	cam: 'video'
+	cam: 'video',
+	photo: 'camera',
+	video: 'video'
 };
 
 /** Which job tab a link like /jobs#tab-stream opens, or null for no or unknown hash. */

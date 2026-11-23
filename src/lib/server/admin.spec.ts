@@ -222,6 +222,12 @@ describe('parseEdit', () => {
 			value: 'Trained',
 			expected: 'Training'
 		});
+		// Photo and Video are hub-only: the Sheet has no column, so nothing is sent.
+		for (const job of ['photo', 'video']) {
+			expect(
+				parseEdit('training', form({ name: 'Pat Example', job, value: 'Trained' }), 'Jordan')
+			).toHaveProperty('error');
+		}
 	});
 
 	it('refuses cells the Sheet does not have', () => {

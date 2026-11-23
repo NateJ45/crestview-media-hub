@@ -13,7 +13,7 @@
 			level: string;
 			lessons: number;
 			minutes: number;
-			tone: 'sound' | 'pp' | 'stream' | 'cam' | null;
+			tone: 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video' | null;
 			jobLabel: string | null;
 			progress: CourseProgress;
 		}[];

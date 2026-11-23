@@ -4,8 +4,20 @@
 export type ColumnType =
 	'text' | 'person' | 'chip' | 'job' | 'date' | 'number' | 'actions' | 'custom';
 export type ChipTone =
-	'neutral' | 'info' | 'ok' | 'warn' | 'bad' | 'sound' | 'pp' | 'stream' | 'cam' | 'svcC' | 'svcT';
-export type JobKey = 'sound' | 'pp' | 'stream' | 'cam';
+	| 'neutral'
+	| 'info'
+	| 'ok'
+	| 'warn'
+	| 'bad'
+	| 'sound'
+	| 'pp'
+	| 'stream'
+	| 'cam'
+	| 'photo'
+	| 'video'
+	| 'svcC'
+	| 'svcT';
+export type JobKey = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 export type CellValue = string | number | Date | null | undefined;
 
 export type Column<T> = {

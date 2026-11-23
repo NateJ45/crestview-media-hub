@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { memoryD1 } from './d1-sqlite.testutil';
 import {
+	ENQUIRY_JOB_WORDS,
 	PER_DAY,
 	PER_SENDER_PER_HOUR,
 	addEnquiry,
@@ -113,5 +114,21 @@ describe('hashSender', () => {
 		expect(a).not.toBe(await hashSender('203.0.113.7', 'other'));
 		expect(a).not.toContain('203');
 		expect(a).toHaveLength(24);
+	});
+});
+
+describe('the Creative team choices', () => {
+	it('accepts Photos and Video and words them for /admin', () => {
+		for (const job of ['photo', 'video'] as const) {
+			const r = validateEnquiry({ name: 'Sam', contact: 'sam@example.com', job });
+			expect(r).toMatchObject({ ok: true, value: { job } });
+		}
+		expect(ENQUIRY_JOB_WORDS.photo).toBe('Photos');
+		expect(ENQUIRY_JOB_WORDS.video).toBe('Video');
+	});
+
+	it('stores and lists a Photos enquiry', async () => {
+		await addEnquiry(db, { name: 'Pat', contact: 'pat@example.com', job: 'photo' }, 'h9', NOW);
+		expect((await listEnquiries(db))[0]).toMatchObject({ name: 'Pat', job: 'photo' });
 	});
 });

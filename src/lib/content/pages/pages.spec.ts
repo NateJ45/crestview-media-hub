@@ -6,6 +6,7 @@ import type { PageMeta } from '#lib/blocks/types.js';
 import { DOC_LIMITS } from '#lib/server/documents.js';
 import { news, verse } from '../hub';
 import { coordinatorList, involvedSteps, joinFacts } from '../involved';
+import { jobsByTeam } from '../hub';
 import { jobDetails, jobTime } from '../jobs';
 import { sundaySteps } from '../sunday';
 import { defaultPage, PAGE_SLUGS, type PageSlug } from './index';
@@ -33,7 +34,11 @@ function inOrder(hay: string, needles: string[]) {
 }
 
 const facts = joinFacts.flatMap((f) => [f.label, f.text]);
-const jobCopy = jobDetails.flatMap((j) => [j.name, j.text, jobTime[j.key], j.when, j.need, j.cta]);
+// The public pages show the AV team only; the Creative team's pages come later.
+const avKeys: string[] = jobsByTeam('av').map((j) => j.key);
+const jobCopy = jobDetails
+	.filter((j) => avKeys.includes(j.key))
+	.flatMap((j) => [j.name, j.text, jobTime[j.key], j.when, j.need, j.cta]);
 
 // What each page showed from the content modules before it was built from blocks.
 const fromModules: Record<PageSlug, string[]> = {

@@ -12,6 +12,8 @@
 		| 'pp'
 		| 'stream'
 		| 'cam'
+		| 'photo'
+		| 'video'
 		| 'svcC'
 		| 'svcT';
 
@@ -31,6 +33,8 @@
 		pp: ['var(--pp)', 'var(--ppbg)'],
 		stream: ['var(--stream)', 'var(--streambg)'],
 		cam: ['var(--cam)', 'var(--cambg)'],
+		photo: ['var(--photo)', 'var(--photobg)'],
+		video: ['var(--video)', 'var(--videobg)'],
 		svcC: ['var(--svcC)', 'var(--svcCbg)'],
 		svcT: ['var(--svcT)', 'var(--svcTbg)']
 	};

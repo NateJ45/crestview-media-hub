@@ -1,7 +1,12 @@
 // Learning paths (documents of kind 'path', one per job) and who has done which step
 // (training_progress). A coordinator's Sunday sign-off also moves the Training tab up through
 // the signed setTraining action, so the Sheet stays the master for the matrix.
-import { TRAINING_JOBS, TRAINING_INFO, type TrainingJob } from '#lib/admin-info.js';
+import {
+	TRAINING_JOBS,
+	TRAINING_INFO,
+	isSheetTrainingJob,
+	type TrainingJob
+} from '#lib/admin-info.js';
 import type { Action, ActionResult, Training } from '#lib/rota-types.js';
 import { startHere } from '#lib/content/learn.js';
 import type { JobKey } from '#lib/content/hub.js';
@@ -31,7 +36,9 @@ const LEARN_JOB: Record<TrainingJob, JobKey> = {
 	camera: 'cam',
 	sound: 'sound',
 	pro: 'pp',
-	stream: 'stream'
+	stream: 'stream',
+	photo: 'photo',
+	video: 'video'
 };
 
 /** The starter path with the job's start-here video filled in. */
@@ -296,18 +303,20 @@ export async function signOff(
 
 	const row = trainingRow(input.training, input.person);
 	const was = row?.[input.job] ?? '';
-	const target = matrixAfterSignOff(was, step.kind);
+	// Photo and Video are not on the Sheet's Training tab yet: the sign-off is recorded here only.
+	const sheetJob = isSheetTrainingJob(input.job) ? input.job : null;
+	const target = sheetJob ? matrixAfterSignOff(was, step.kind) : null;
 	let sheet: string = 'unchanged';
 	let words = '';
 	if (target && !row) {
 		sheet = 'failed';
 		words = ' The Training tab has no row for them, so add one in the Sheet.';
-	} else if (target && row) {
+	} else if (target && row && sheetJob) {
 		const res = await deps.callAction({
 			action: 'setTraining',
 			by: input.by,
 			name: row.name,
-			job: input.job,
+			job: sheetJob,
 			value: target,
 			expected: was
 		});

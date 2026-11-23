@@ -2,7 +2,7 @@
 // Try a Sunday dialog, how the top corners react to scrolling, and which Dock link is current.
 
 /** The jobs a /try?job= link may name (the same keys as the form's radios). */
-export const TRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam'] as const;
+export const TRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam', 'photo', 'video'] as const;
 export type TryJob = (typeof TRY_JOBS)[number];
 
 export interface ClickLike {

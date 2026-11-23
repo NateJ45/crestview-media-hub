@@ -6,6 +6,8 @@ import {
 	awayRate,
 	bench,
 	defaultYear,
+	JOB_ORDER,
+	JOB_SLOTS,
 	loadReport,
 	paceOf,
 	perSunday,
@@ -223,5 +225,18 @@ describe('Roster until dates', () => {
 		const days = ['2027-01-03'];
 		expect(bench(services, training, people, days, 0, '2026-12-01')[0].trained).toBe(2);
 		expect(bench(services, training, people, days, 0, '2027-01-01')[0].trained).toBe(1);
+	});
+});
+
+describe('Creative team jobs have no rota slots yet', () => {
+	it('are not on the bench, and have no slots to count', () => {
+		const days = sundays('2027-01-03', 3);
+		const services = days.map((d) => svc(d, {}));
+		const jobs = bench(services, [], [person('Sam')], days, 0.05).map((b) => b.job);
+		expect(jobs).toEqual(['sound', 'pro', 'stream', 'camera']);
+		expect(JOB_ORDER).not.toContain('photo');
+		expect(JOB_SLOTS).not.toHaveProperty('video');
+		// A caller that passes one anyway gets 0, never a crash.
+		expect(perSunday(services, 'photo' as never, days)).toBe(0);
 	});
 });

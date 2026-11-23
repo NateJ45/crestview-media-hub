@@ -8,7 +8,7 @@
 
 	let { data }: PageProps = $props();
 	type Row = (typeof data.paths)[number];
-	type Job = 'sound' | 'pp' | 'stream' | 'cam';
+	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 
 	const state = (p: Row) =>
 		p.status === 'published'

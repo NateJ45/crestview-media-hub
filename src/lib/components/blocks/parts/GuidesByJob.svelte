@@ -3,14 +3,16 @@
 	import type { GuidesBlock } from '#lib/blocks/types.js';
 	import GuideCard from '#lib/components/public/GuideCard.svelte';
 	import { SectionHeader } from '#lib/components/ui/index.js';
-	import { jobs, type JobKey } from '#lib/content/hub.js';
+	import { jobsByTeam, type JobKey } from '#lib/content/hub.js';
 	import { guidesFor } from '#lib/content/learn.js';
 	import { reveal } from '#lib/motion.js';
 
 	let { block }: { block: GuidesBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
+	// The public guides still cover the AV team; the Creative team comes with its own pages.
+	const avJobs = jobsByTeam('av');
 	let pick = $state<JobKey | 'all'>('all');
-	const shown = $derived(pick === 'all' ? jobs : jobs.filter((j) => j.key === pick));
+	const shown = $derived(pick === 'all' ? avJobs : avJobs.filter((j) => j.key === pick));
 </script>
 
 <section class="block" aria-labelledby={headId} use:reveal>
@@ -30,7 +32,7 @@
 		>
 			All jobs
 		</button>
-		{#each jobs as job (job.key)}
+		{#each avJobs as job (job.key)}
 			<button
 				type="button"
 				class="chip tap"

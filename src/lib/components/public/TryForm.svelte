@@ -32,11 +32,19 @@
 	} = $props();
 
 	const choices: { key: Choice; name: string; hint: string }[] = [
-		{ key: 'any', name: 'Not sure yet', hint: 'Come and see all four' },
+		{ key: 'any', name: 'Not sure yet', hint: 'Come and see what suits you' },
 		{ key: 'sound', name: 'Sound', hint: 'What everyone hears' },
 		{ key: 'pp', name: 'ProPresenter', hint: 'The words on the screens' },
 		{ key: 'stream', name: 'Stream', hint: 'The service, sent home' },
-		{ key: 'cam', name: 'Camera', hint: 'What people at home see' }
+		{ key: 'cam', name: 'Camera', hint: 'What people at home see' },
+		{ key: 'photo', name: 'Photos', hint: 'Services and events, for socials and print' },
+		{ key: 'video', name: 'Video', hint: 'Filming and cutting short clips' }
+	];
+	const pick = (...keys: Choice[]) => choices.filter((c) => keys.includes(c.key));
+	const groups = [
+		{ id: 'any', title: '', items: pick('any') },
+		{ id: 'tech', title: 'Sunday tech', items: pick('sound', 'pp', 'stream', 'cam') },
+		{ id: 'creative', title: 'Creative team', items: pick('photo', 'video') }
 	];
 	// svelte-ignore state_referenced_locally
 	let name = $state(values.name ?? '');
@@ -89,26 +97,37 @@
 
 	<fieldset class="jobs" aria-describedby={errors.job ? `${idPrefix}-job-err` : undefined}>
 		<legend>Which job would you like to try?</legend>
-		<div class="opts">
-			{#each choices as c (c.key)}
-				<label class="opt" class:any={c.key === 'any'}>
-					<input type="radio" name="job" value={c.key} bind:group={picked} />
-					<span
-						class="ic"
-						style:color={c.key === 'any' ? 'var(--acc)' : `var(--${c.key})`}
-						style:background={c.key === 'any' ? 'var(--accbg)' : `var(--${c.key}bg)`}
-						aria-hidden="true"
-					>
-						<Icon name={c.key === 'any' ? 'heart' : jobIcon[c.key]} size={22} />
-					</span>
-					<span class="words">
-						<span class="nm">{c.name}</span>
-						<span class="hint">{c.hint}</span>
-					</span>
-					<span class="tick" aria-hidden="true"><Icon name="check" size={16} stroke={3} /></span>
-				</label>
-			{/each}
-		</div>
+		{#each groups as g (g.id)}
+			<div
+				class="grp"
+				role={g.title ? 'group' : undefined}
+				aria-labelledby={g.title ? `${idPrefix}-grp-${g.id}` : undefined}
+			>
+				{#if g.title}<p class="gh" id="{idPrefix}-grp-{g.id}">{g.title}</p>{/if}
+				<div class="opts">
+					{#each g.items as c (c.key)}
+						<label class="opt" class:any={c.key === 'any'}>
+							<input type="radio" name="job" value={c.key} bind:group={picked} />
+							<span
+								class="ic"
+								style:color={c.key === 'any' ? 'var(--acc)' : `var(--${c.key})`}
+								style:background={c.key === 'any' ? 'var(--accbg)' : `var(--${c.key}bg)`}
+								aria-hidden="true"
+							>
+								<Icon name={c.key === 'any' ? 'heart' : jobIcon[c.key]} size={22} />
+							</span>
+							<span class="words">
+								<span class="nm">{c.name}</span>
+								<span class="hint">{c.hint}</span>
+							</span>
+							<span class="tick" aria-hidden="true">
+								<Icon name="check" size={16} stroke={3} />
+							</span>
+						</label>
+					{/each}
+				</div>
+			</div>
+		{/each}
 		{#if errors.job}<p class="err" id="{idPrefix}-job-err">{errors.job}</p>{/if}
 	</fieldset>
 
@@ -160,6 +179,15 @@
 		margin-bottom: var(--s-2);
 		font-weight: 700;
 		color: var(--ink);
+	}
+	.grp + .grp {
+		margin-top: var(--s-4);
+	}
+	.gh {
+		margin: 0 0 var(--s-2);
+		font-size: var(--t-sm);
+		font-weight: 700;
+		color: var(--ink2);
 	}
 	.opts {
 		display: grid;

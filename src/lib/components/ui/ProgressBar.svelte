@@ -17,7 +17,7 @@
 		label: string;
 		unit?: string;
 		/** A job colour for the fill (the label must name the job). */
-		tone?: 'sound' | 'pp' | 'stream' | 'cam';
+		tone?: 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 		status?: string;
 		statusTone?: 'neutral' | 'ok' | 'warn' | 'bad';
 	} = $props();

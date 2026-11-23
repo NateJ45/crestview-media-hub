@@ -122,7 +122,10 @@
 					options={data.paths.map((p) => ({ value: p.job, label: p.label }))}
 				/>
 				<p class="lvl">
-					<JobCell job={path.tone as 'sound' | 'pp' | 'stream' | 'cam'} name={path.label} />
+					<JobCell
+						job={path.tone as 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video'}
+						name={path.label}
+					/>
 					Training tab:
 					<Badge tone={levelTone(path.level)}>{path.level || 'Not filled in'}</Badge>
 					{#if !data.trainingName}<span class="adm-muted">(no row on the Training tab)</span>{/if}

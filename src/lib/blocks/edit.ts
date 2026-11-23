@@ -194,6 +194,7 @@ export const CHOICE_WORDS: Record<string, string> = {
 	pp: 'ProPresenter',
 	stream: 'Live stream',
 	cam: 'Camera',
+	video: 'Video',
 	team: 'The whole team',
 	svcC: 'Blue (the Contemporary colour)',
 	's-3 m-6': 'A quarter of the width',
@@ -203,7 +204,9 @@ export const CHOICE_WORDS: Record<string, string> = {
 	's-12 m-12': 'The whole width'
 };
 
-export const choiceWords = (v: string) => CHOICE_WORDS[v] ?? v;
+/** A job key that is also a Style word (photo): the job reads "Photo" everywhere but in a Style select. */
+export const choiceWords = (v: string, field = '') =>
+	(v === 'photo' && field !== 'variant' ? 'Photo' : undefined) ?? CHOICE_WORDS[v] ?? v;
 
 /** What the shared editor offers in an inline field: only what InlineText draws. */
 export const INLINE_BLOCKS = ['bold', 'italic', 'link', 'undo', 'redo'] as const;

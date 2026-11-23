@@ -5,6 +5,7 @@ import { defaultPage } from '#lib/content/pages/index.js';
 import {
 	emptyBlock,
 	fieldProblems,
+	choiceWords,
 	firstWords,
 	insertedAfter,
 	moved,
@@ -96,5 +97,23 @@ describe('fieldProblems', () => {
 		const r = validatePageMeta(page([b]));
 		expect(r.ok).toBe(false);
 		if (!r.ok) expect(fieldProblems(r.problems)[0]).toMatchObject({ block: 0, field: 'button' });
+	});
+});
+
+describe('choiceWords', () => {
+	it('reads photo as a job, except in a Style select', () => {
+		expect(choiceWords('photo', 'key')).toBe('Photo');
+		expect(choiceWords('photo', 'tone')).toBe('Photo');
+		expect(choiceWords('photo', 'variant')).toBe('Big photo');
+		expect(choiceWords('video')).toBe('Video');
+	});
+
+	it('offers photo and video as job keys and crews', async () => {
+		const { CREWS, JOB_KEYS, NEWS_TONES } = await import('./types');
+		for (const k of ['photo', 'video']) {
+			expect(JOB_KEYS).toContain(k);
+			expect(CREWS).toContain(k);
+			expect(NEWS_TONES).toContain(k);
+		}
 	});
 });

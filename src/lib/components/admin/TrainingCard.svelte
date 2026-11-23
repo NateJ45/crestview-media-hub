@@ -16,7 +16,7 @@
 		rota: string | undefined;
 		/** The job in words ("Sound"). */
 		job: string;
-		tone: 'sound' | 'pp' | 'stream' | 'cam';
+		tone: 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 		done: number;
 		total: number;
 	} = $props();

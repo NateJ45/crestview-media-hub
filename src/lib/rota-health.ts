@@ -5,7 +5,7 @@
 // - a person serves a day when their name is in any of the six job slots that day (two jobs
 //   on one day count once; standby and learning do not count);
 // - share = days served / service days in the year; pace bands at 1 in 3 and 1 in 2.
-import { TRAINING_JOBS, type TrainingJob } from './admin-info.js';
+import { SHEET_TRAINING_JOBS, type SheetTrainingJob } from './admin-info.js';
 import {
 	NOT_NEEDED,
 	SLOT_KEYS,
@@ -36,13 +36,14 @@ export function paceOf(share: number): Pace {
 }
 
 /** Which slots make up each job on the bench, in the Training tab's words. */
-export const JOB_SLOTS: Record<TrainingJob, SlotKey[]> = {
+// Photo and Video have no rota slots yet, so they are not here: the bench skips them.
+export const JOB_SLOTS: Record<SheetTrainingJob, SlotKey[]> = {
 	sound: ['tradSound', 'contSound'],
 	pro: ['tradPro', 'contPro'],
 	stream: ['tradStream'],
 	camera: ['tradCamera']
 };
-export const JOB_ORDER: TrainingJob[] = ['sound', 'pro', 'stream', 'camera'];
+export const JOB_ORDER: SheetTrainingJob[] = ['sound', 'pro', 'stream', 'camera'];
 
 const holds = (v: string) => {
 	const t = v.trim();
@@ -270,12 +271,12 @@ export function loadReport(
 }
 
 /** The usual number of a job's slots needed on a service day (median over the days given). */
-export function perSunday(services: Service[], job: TrainingJob, days: string[]): number {
+export function perSunday(services: Service[], job: SheetTrainingJob, days: string[]): number {
 	const want = new Set(days);
 	const byDay = new Map<string, number>();
 	for (const s of services) {
 		if (s.special || !want.has(s.date)) continue;
-		const n = JOB_SLOTS[job].filter((k) => s.slots[k].trim() !== NOT_NEEDED).length;
+		const n = (JOB_SLOTS[job] ?? []).filter((k) => s.slots[k].trim() !== NOT_NEEDED).length;
 		byDay.set(s.date, (byDay.get(s.date) ?? 0) + n);
 	}
 	const xs = [...byDay.values()].sort((a, b) => a - b);
@@ -301,7 +302,7 @@ export function currentTraining(training: Training[], people: Person[], from = '
 }
 
 export interface BenchJob {
-	job: TrainingJob;
+	job: SheetTrainingJob;
 	perSunday: number;
 	trained: number;
 	learning: number;
@@ -393,4 +394,4 @@ export function aheadShare(services: Service[], today: string, to: string): numb
 	return shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : null;
 }
 
-export { TRAINING_JOBS };
+export { SHEET_TRAINING_JOBS };
