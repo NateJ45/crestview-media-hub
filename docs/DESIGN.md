@@ -455,7 +455,7 @@ Sunday's ticket. The sync badge ("Up to date") never says "Live".
 
 `/my/this-sunday/order`: a running order, the items as tiles each with a label bar saying what kind
 of item it is, and who is on each job beside it. A fixed template per service, never this week's
-order, and a badge says so ("Being checked" until `orderChecked` is set). Kind colours are their
+order, said once in the lede (the status adds "Still being checked" until `orderChecked`). The service switch sits above the jump list. Kind colours are their
 own tokens (`--k-song`, `--k-read`, `--k-word`, `--k-talk`, `--kink`) and the bar always carries
 the word. When the planner's Word or PDF order has come in, its headings replace the template
 (`cuesFor`, `#lib/worship.ts`); never invent an item. `WorshipDocs.svelte` lists one row per file;

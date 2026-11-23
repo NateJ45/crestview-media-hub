@@ -113,8 +113,34 @@
 		back={{ href: '/my/this-sunday', label: 'This Sunday' }}
 		status={real
 			? `From this week's order of worship, received ${receivedLabel(real.receivedAt)}`
-			: `Usual order, not this week's${orderChecked ? '' : ' (being checked)'}`}
+			: orderChecked
+				? undefined
+				: 'Still being checked by the coordinators'}
 	></PageHeader>
+
+	<!-- The service switch comes before the running order it changes: on a phone the jump list
+	     is first, so a switch under it meant scrolling past 17 items to reach it. -->
+	<Toolbar label="Order options">
+		{#snippet start()}
+			<Segmented
+				name="order-service"
+				legend="Service"
+				value={service}
+				options={SERVICES.map((s) => ({ value: s, label: s }))}
+				onchange={pickService}
+			/>
+		{/snippet}
+		{#snippet end()}
+			<Field
+				label="Show cues for"
+				id="cue-job"
+				type="select"
+				options={jobOptions}
+				bind:value={job}
+				onchange={() => count('order.job')}
+			/>
+		{/snippet}
+	</Toolbar>
 
 	<div class="col-rail rail-first">
 		<div class="rail sticky jumpcol">
@@ -132,27 +158,6 @@
 			</Card>
 		</div>
 		<div class="stack">
-			<Toolbar label="Order options">
-				{#snippet start()}
-					<Segmented
-						name="order-service"
-						legend="Service"
-						value={service}
-						options={SERVICES.map((s) => ({ value: s, label: s }))}
-						onchange={pickService}
-					/>
-				{/snippet}
-				{#snippet end()}
-					<Field
-						label="Show cues for"
-						id="cue-job"
-						type="select"
-						options={jobOptions}
-						bind:value={job}
-						onchange={() => count('order.job')}
-					/>
-				{/snippet}
-			</Toolbar>
 			{#if !real && data.unread.includes(service)}
 				<p class="note">
 					This week's {service} order of worship came in, but it could not be read, so this is the usual
