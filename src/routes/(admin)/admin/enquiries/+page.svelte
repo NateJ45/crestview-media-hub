@@ -45,6 +45,7 @@
 		label="Try a Sunday enquiries"
 		{stages}
 		cards={data.enquiries}
+		undo
 		cardLabel={(c: Card) => c.name}
 		onmove={(c: Card, to: string) => postMove('?/move', { id: c.id, stage: to })}
 	>
