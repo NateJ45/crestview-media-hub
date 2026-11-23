@@ -219,3 +219,12 @@ export async function submitQuiz(
 }
 
 export { lessonSlug };
+
+/** Lessons the whole team has finished since `since` (ISO). A count only, never who. */
+export async function teamLessonsSince(db: D1Database, since: string): Promise<number> {
+	const r = await db
+		.prepare(`SELECT count(*) AS n FROM course_progress WHERE undone_at IS NULL AND done_at >= ?`)
+		.bind(since)
+		.first<{ n: number }>();
+	return r?.n ?? 0;
+}

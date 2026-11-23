@@ -2,9 +2,9 @@
 // the reasons come back only from the submit action, marked on the server and kept.
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
-import { publicQuiz } from '#lib/courses.js';
+import { doneParam, publicQuiz } from '#lib/courses.js';
 import { requireCan } from '#lib/server/guards.js';
-import { attempts, liveCourse, submitQuiz } from '#lib/server/courses.js';
+import { attempts, lessonMarks, liveCourse, submitQuiz } from '#lib/server/courses.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
@@ -12,11 +12,16 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const course = await liveCourse(env.DB, params.course);
 	if (!course) error(404, 'That course is not open at the moment.');
 	const tries = (await attempts(env.DB, rota)).filter((a) => a.course === course.slug);
+	const done = (await lessonMarks(env.DB, rota)).filter((m) => m.course === course.slug).length;
+	const total = course.meta.lessons.length;
+	const n = doneParam(url, total);
 	return {
 		course: { slug: course.slug, title: course.title },
 		quiz: publicQuiz(course.meta),
 		best: tries.length ? Math.max(...tries.map((t) => t.score)) : null,
-		passed: tries.some((t) => t.passed)
+		passed: tries.some((t) => t.passed),
+		// Set by the redirect after the last lesson's "Mark done": the "Lesson n done" card.
+		justDone: n ? { n, done, total } : null
 	};
 };
 

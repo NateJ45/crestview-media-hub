@@ -1,7 +1,10 @@
 <script lang="ts">
-	// The quiz body: the questions as radio rows with a sticky "n of m answered" bar, or after
-	// submitting, the score in words and each question with the right answer and why. A miss is
-	// calm (neutral), never red. The page owns the form result; "Try again" asks it to clear.
+	// The quiz body. One question at a time (a strip of segments on top, Back and Next at the
+	// bottom, "Check my answers" on the last), like a lesson app; without scripts every question
+	// shows on one page. After submitting: the score in words, a medal on a pass, then each
+	// question with the right answer and why. A miss is calm (neutral), never red. The page owns
+	// the form result; "Try again" asks it to clear.
+	import { onMount, tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Badge, Button, Card } from '#lib/components/ui/index.js';
@@ -26,8 +29,21 @@
 	const answered = $derived(q.questions.filter((x) => chosen[x.id] !== undefined).length);
 	const result = (id: string) => marked?.results.find((r) => r.id === id);
 
+	let ready = $state(false);
+	let step = $state(0);
+	onMount(() => (ready = true));
+	const last = $derived(step === q.questions.length - 1);
+	const current = $derived(q.questions[step]);
+
+	async function go(to: number) {
+		step = Math.max(0, Math.min(q.questions.length - 1, to));
+		await tick();
+		document.getElementById('qn-' + q.questions[step].id)?.focus();
+	}
+
 	function again() {
 		chosen = {};
+		step = 0;
 		onagain();
 		window.scrollTo({ top: 0 });
 	}
@@ -45,12 +61,15 @@
 	>
 		<div class="stack" role="status">
 			<p class="score">
+				{#if marked.passed}
+					<span class="medal" aria-hidden="true"><Icon name="medal" size={30} /></span>
+				{/if}
 				<span class="big">{marked.score}%</span>
 				<span>{marked.right} of {marked.total} right. {q.passMark}% passes.</span>
 			</p>
 			<p class="small">
 				{marked.passed
-					? 'Well done. It shows on your learning and the coordinators can see it.'
+					? 'Course finished. It is on your milestones now, and the coordinators can see it.'
 					: 'Read the answers below, have another look at the lessons if you like, and go again.'}
 			</p>
 			<div class="row">
@@ -105,12 +124,34 @@
 	</Card>
 {:else}
 	<form method="POST" use:busyEnhance={{ busy: (b) => (busy = b), reset: false }} class="stack">
+		{#if ready}
+			<ol class="strip" role="list" aria-label="Questions">
+				{#each q.questions as x, i (x.id)}
+					<li>
+						<button
+							type="button"
+							class="seg"
+							class:done={chosen[x.id] !== undefined}
+							class:here={i === step}
+							aria-current={i === step ? 'step' : undefined}
+							onclick={() => go(i)}
+						>
+							<span class="sr-only">
+								Question {i + 1}{chosen[x.id] !== undefined ? ', answered' : ''}
+							</span>
+						</button>
+					</li>
+				{/each}
+			</ol>
+		{/if}
 		<ol class="qs" role="list">
 			{#each q.questions as x, i (x.id)}
-				<li>
-					<fieldset class="q">
+				<li hidden={ready && i !== step}>
+					<fieldset class="q" class:one={ready}>
 						<legend>
-							<span class="qn">Question {i + 1} of {q.questions.length}</span>
+							<span class="qn" id="qn-{x.id}" tabindex="-1">
+								Question {i + 1} of {q.questions.length}
+							</span>
 							<span class="prompt">{x.prompt}</span>
 						</legend>
 						<div class="choices">
@@ -135,12 +176,121 @@
 			<p class="small" aria-live="polite">
 				{answered} of {q.questions.length} answered
 			</p>
-			<Button type="submit" size="lg" {busy}>Check my answers</Button>
+			{#if ready}
+				<div class="nav">
+					{#if step > 0}
+						<Button type="button" variant="quiet" onclick={() => go(step - 1)}>Back</Button>
+					{/if}
+					{#if last}
+						<Button type="submit" size="lg" {busy}>Check my answers</Button>
+					{:else}
+						<Button
+							type="button"
+							size="lg"
+							variant={chosen[current.id] !== undefined ? 'primary' : 'secondary'}
+							iconEnd="arrow-right"
+							onclick={() => go(step + 1)}
+						>
+							{chosen[current.id] !== undefined ? 'Next question' : 'Skip for now'}
+						</Button>
+					{/if}
+				</div>
+			{:else}
+				<Button type="submit" size="lg" {busy}>Check my answers</Button>
+			{/if}
 		</div>
 	</form>
 {/if}
 
 <style>
+	.strip {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: flex;
+		gap: 4px;
+	}
+	.strip li {
+		flex: 1;
+		min-width: 0;
+	}
+	.seg {
+		display: block;
+		width: 100%;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+		position: relative;
+	}
+	.seg::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 50%;
+		height: 8px;
+		margin-top: -4px;
+		border-radius: 4px;
+		background: var(--sf2);
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+	.seg.done::before {
+		background: var(--acc);
+	}
+	.seg.here::before {
+		height: 12px;
+		margin-top: -6px;
+		box-shadow: 0 0 0 2px var(--acc);
+	}
+	.q.one {
+		animation: in var(--dur-2) var(--ease-out) both;
+	}
+	.qn:focus {
+		outline: none;
+	}
+	.nav {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.medal {
+		display: inline-grid;
+		place-items: center;
+		width: 52px;
+		height: 52px;
+		border-radius: 50%;
+		background: var(--ok);
+		color: var(--sf);
+		align-self: center;
+		animation: pop 360ms var(--ease-out) both;
+	}
+	@keyframes in {
+		from {
+			opacity: 0;
+			transform: translateX(8px);
+		}
+	}
+	@keyframes pop {
+		0% {
+			transform: scale(0.5);
+			opacity: 0;
+		}
+		70% {
+			transform: scale(1.1);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.q.one,
+		.medal {
+			animation: none;
+		}
+		.seg::before {
+			transition: none;
+		}
+	}
 	.score {
 		margin: 0;
 		display: flex;

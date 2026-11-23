@@ -5,6 +5,7 @@
 	import CourseCrumb from '#lib/components/courses/CourseCrumb.svelte';
 	import ChurchfrontLinks from '#lib/components/courses/ChurchfrontLinks.svelte';
 	import LessonFoot from '#lib/components/courses/LessonFoot.svelte';
+	import LessonDone from '#lib/components/courses/LessonDone.svelte';
 	import GuideBody from '#lib/editor/BlockBody.svelte';
 	import { PageHeader, ProgressBar } from '#lib/components/ui/index.js';
 	import type { PageProps } from './$types';
@@ -25,7 +26,11 @@
 		{/snippet}
 	</PageHeader>
 
-	<ProgressBar value={data.doneCount} max={l.of} label="Lessons done in this course" />
+	{#if data.justDone}
+		<LessonDone n={data.justDone} done={data.doneCount} total={l.of} />
+	{:else}
+		<ProgressBar value={data.doneCount} max={l.of} label="Lessons done in this course" />
+	{/if}
 
 	<article>
 		<GuideBody doc={data.doc} pageKey={l.pageId} tickPrefix="cv-lesson-ticks" sizes={data.sizes} />

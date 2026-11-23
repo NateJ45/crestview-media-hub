@@ -5,6 +5,8 @@
 	import { Button, EmptyState, PageHeader, SectionHeader, Tabs } from '#lib/components/ui/index.js';
 	import { LEARN_TABS } from '#lib/team.js';
 	import LearnLead from '#lib/components/courses/LearnLead.svelte';
+	import LearningRhythm from '#lib/components/courses/LearningRhythm.svelte';
+	import Milestones from '#lib/components/courses/Milestones.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -23,6 +25,15 @@
 	</PageHeader>
 
 	<LearnLead resume={data.resume} />
+
+	<div class="grid-2">
+		<LearningRhythm
+			weeks={data.rhythm.weeks}
+			words={data.rhythm.words}
+			teamMonth={data.teamMonth}
+		/>
+		<Milestones items={data.milestones} show={2} />
+	</div>
 
 	<section class="stack" aria-labelledby="courses-h">
 		<SectionHeader

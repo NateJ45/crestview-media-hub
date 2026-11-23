@@ -33,9 +33,9 @@
 
 <ol class="lessons" role="list">
 	{#each lessons as l (l.id)}
-		<li class:next={l.id === nextId}>
+		<li class:next={l.id === nextId} class:done={!!l.doneAt}>
 			<a href="{base}/{l.id}">
-				<span class="num" class:done={l.doneAt} aria-hidden="true">
+				<span class="num" aria-hidden="true">
 					{#if l.doneAt}<Icon name="check" size={18} />{:else}{l.n}{/if}
 				</span>
 				<span class="body">
@@ -46,14 +46,20 @@
 						{#if l.doneAt}<span class="sr-only">, done</span>{/if}
 					</span>
 				</span>
-				{#if l.id === nextId}<Badge tone="info">Up next</Badge>{/if}
+				{#if l.doneAt}<Badge tone="ok">Done</Badge>{:else if l.id === nextId}<Badge tone="info">
+						Up next
+					</Badge>{/if}
 			</a>
 		</li>
 	{/each}
-	<li class:next={!nextId && !passed}>
+	<li class="quiz" class:next={!nextId && !passed} class:done={passed}>
 		<a href="{base}/quiz">
-			<span class="num" class:done={passed} aria-hidden="true">
-				{#if passed}<Icon name="check" size={18} />{:else}?{/if}
+			<span class="num" aria-hidden="true">
+				{#if passed}<Icon name="medal" size={20} />{:else}<Icon
+						name="medal"
+						size={20}
+						stroke={1.5}
+					/>{/if}
 			</span>
 			<span class="body">
 				<span class="title">Quiz</span>
@@ -73,15 +79,33 @@
 </ol>
 
 <style>
+	/* A path: numbered stops joined by a line that fills in as you go (done = ok colour). */
 	.lessons {
 		margin: 0;
-		padding: 0;
+		padding: var(--s-2) 0;
 		list-style: none;
 	}
-	.lessons li + li {
-		border-top: 1px solid var(--ln);
+	.lessons li {
+		position: relative;
+	}
+	/* The connector between this stop and the next one. */
+	.lessons li:not(:last-child)::after {
+		content: '';
+		position: absolute;
+		left: calc(var(--card-pad) + 19px);
+		top: calc(var(--s-4) + 40px);
+		bottom: calc(-1 * var(--s-4) + 2px);
+		width: 3px;
+		border-radius: 2px;
+		background: var(--ln);
+		z-index: 0;
+	}
+	.lessons li.done:not(:last-child)::after {
+		background: var(--ok);
 	}
 	.lessons a {
+		position: relative;
+		z-index: 1;
 		display: flex;
 		align-items: flex-start;
 		gap: var(--s-4);
@@ -102,31 +126,48 @@
 		flex: none;
 		display: grid;
 		place-items: center;
-		width: 32px;
-		height: 32px;
+		width: 40px;
+		height: 40px;
 		border-radius: 50%;
-		border: 2px solid var(--ln);
-		font-weight: 600;
-		font-size: var(--t-sm);
+		border: 3px solid var(--ln);
+		background: var(--sf);
+		font-weight: 700;
 		color: var(--ink2);
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			border-color var(--dur-2) var(--ease-out);
 	}
-	.num.done {
+	.done .num {
 		border-color: var(--ok);
-		background: var(--okbg);
-		color: var(--ok);
+		background: var(--ok);
+		color: var(--sf);
+	}
+	.next .num {
+		border-color: var(--acc);
+		color: var(--acc);
+		box-shadow: 0 0 0 4px var(--accbg);
 	}
 	.body {
 		flex: 1;
 		min-width: 0;
 		display: grid;
 		gap: 2px;
+		padding-top: 2px;
 	}
 	.title {
 		font-weight: 600;
+	}
+	.done .title {
+		color: var(--ink2);
 	}
 	.sum,
 	.lmeta {
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.num {
+			transition: none;
+		}
 	}
 </style>

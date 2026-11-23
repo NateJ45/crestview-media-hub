@@ -5,6 +5,7 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import CourseCrumb from '#lib/components/courses/CourseCrumb.svelte';
 	import Quiz from '#lib/components/courses/Quiz.svelte';
+	import LessonDone from '#lib/components/courses/LessonDone.svelte';
 	import { Badge, PageHeader } from '#lib/components/ui/index.js';
 	import type { PageProps } from './$types';
 
@@ -28,6 +29,10 @@
 			</CourseCrumb>
 		{/snippet}
 	</PageHeader>
+
+	{#if data.justDone && !marked}
+		<LessonDone n={data.justDone.n} done={data.justDone.done} total={data.justDone.total} toQuiz />
+	{/if}
 
 	<Quiz
 		quiz={q}

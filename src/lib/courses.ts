@@ -251,3 +251,9 @@ export const STATE_WORDS: Record<CourseState, string> = {
 	'lessons-done': 'Quiz to take',
 	passed: 'Passed'
 };
+
+/** The lesson number in ?done= (set by the redirect after "Mark done"), or null. */
+export function doneParam(url: URL, total: number): number | null {
+	const n = Number(url.searchParams.get('done'));
+	return Number.isInteger(n) && n >= 1 && n <= total ? n : null;
+}

@@ -2,7 +2,7 @@
 // videos, and "Mark done, next lesson". Ticks are yours only (locals.rota).
 import { env } from 'cloudflare:workers';
 import { error, fail, redirect } from '@sveltejs/kit';
-import { lessonSlug } from '#lib/courses.js';
+import { doneParam, lessonSlug } from '#lib/courses.js';
 import { parseWiki } from '#lib/editor/markdown.js';
 import { requireCan } from '#lib/server/guards.js';
 import { lessonMarks, liveCourse, markLesson } from '#lib/server/courses.js';
@@ -41,6 +41,7 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		doc: parseWiki(page.body),
 		sizes: await assetSizes(env.DB, assetIdsIn(page.body)),
 		doneCount: done.size,
+		justDone: doneParam(url, course.meta.lessons.length),
 		prev: prev ? { id: prev.id, n: i } : null,
 		next: next ? { id: next.id, n: i + 2 } : null
 	};
@@ -58,7 +59,9 @@ export const actions: Actions = {
 		if (done && go) {
 			const course = await liveCourse(env.DB, params.course);
 			const ok = go === 'quiz' || course?.meta.lessons.some((l) => l.id === go);
-			if (ok) redirect(303, `/my/learn/c/${params.course}/${go}`);
+			// ?done=<n> tells the next page to show the "Lesson n done" card.
+			const n = (course?.meta.lessons.findIndex((l) => l.id === params.lesson) ?? -1) + 1;
+			if (ok) redirect(303, `/my/learn/c/${params.course}/${go}${n ? `?done=${n}` : ''}`);
 		}
 		return { ok: true, message: r.message };
 	}

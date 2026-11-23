@@ -487,7 +487,7 @@ footer whose lead button marks it done and moves on. The quiz shows every questi
 fieldset of 44px radio rows with a sticky "n of m answered" bar; results show the score in
 words, the right answer in an ok row with a check and "Right answer", your own wrong pick
 dashed with "Your answer", and the "why" line. A miss is neutral ("Not quite yet"), never red.
-Patterns taken from familiar course outlines and quiz review screens; no product copied.
+Rewards without shame (2026-11-23): Courses shows "Your learning" (six week marks, this week outlined, a count inside a filled one; quiet weeks get kind words) beside "Milestones" (earned medals filled in ok colour with the date, the next two as dashed outlines). The course page is a path: 40px stops joined by a line that turns ok as lessons are done, "Done" and "Up next" as word badges, the quiz as the last stop with a medal. "Mark done" lands on the next page with a "Lesson n done" card (ok tint, check pops in, `SegMeter` of the course, rises in about 240ms). The quiz is one question at a time: a segment strip on top (44px tall targets, answered segments filled, the current one ringed), the question sliding in, and Back / "Next question" (or "Skip for now") / "Check my answers" at the bottom; a pass gets a medal that pops in. Reduced motion drops every movement. References (2026-11-23): Duolingo and Khan path and lesson-complete patterns, Pixlpin certificate and chapter-step cards, Churchfront's course page ("Up next", "Pass mark", quiz as the last lesson); Mobbin's free tier blurs the flow screens, so those were partial. No product copied, no points or leaderboard.
 
 ## Team news and email words
 
