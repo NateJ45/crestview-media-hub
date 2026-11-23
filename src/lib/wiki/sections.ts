@@ -4,7 +4,8 @@
 // should point to. Pure, so the reader, the checklist and the tests share it.
 import type { WikiPageSummary } from './types.js';
 
-export type SectionTone = 'sound' | 'pp' | 'stream' | 'cam' | 'warn' | 'info' | 'neutral';
+export type SectionTone =
+	'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video' | 'warn' | 'info' | 'neutral';
 export type SectionIcon =
 	'route' | 'wrench' | 'mic' | 'slides' | 'live' | 'camera' | 'home' | 'list' | 'clock' | 'book';
 

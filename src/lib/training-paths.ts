@@ -108,12 +108,24 @@ const JOB_WORD: Record<TrainingJob, string> = {
 	camera: 'camera',
 	sound: 'sound desk',
 	pro: 'ProPresenter',
-	stream: 'stream'
+	stream: 'stream',
+	photo: 'photo',
+	video: 'video'
 };
 
 /** The path a job starts with before anyone edits it. Editors change it from there. */
 export function starterSteps(job: TrainingJob): PathStep[] {
 	const w = JOB_WORD[job];
+	if (job === 'photo' || job === 'video') {
+		// The Creative team shoots a service or an event rather than running a desk.
+		return [
+			{ id: 'start-video', kind: 'video', title: `Watch the start-here video for ${w}`, ref: '' },
+			{ id: 'start-guide', kind: 'guide', title: `Read our ${w} guide`, ref: '' },
+			{ id: 'shadow', kind: 'shadow', title: `Shadow someone on a ${w} shoot`, ref: '' },
+			{ id: 'beside', kind: 'beside', title: `Shoot ${w} with someone beside you`, ref: '' },
+			{ id: 'alone', kind: 'alone', title: `Shoot ${w} on your own`, ref: '' }
+		];
+	}
 	return [
 		{ id: 'start-video', kind: 'video', title: `Watch the start-here video for ${w}`, ref: '' },
 		{ id: 'start-guide', kind: 'guide', title: `Read our ${w} guide`, ref: '' },

@@ -24,7 +24,14 @@ import {
 } from '#lib/server/training-paths.js';
 import type { Actions, PageServerLoad } from './$types';
 
-const LEARN_JOB = { camera: 'cam', sound: 'sound', pro: 'pp', stream: 'stream' } as const;
+const LEARN_JOB = {
+	camera: 'cam',
+	sound: 'sound',
+	pro: 'pp',
+	stream: 'stream',
+	photo: 'photo',
+	video: 'video'
+} as const;
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const { rota } = requireCan(locals, 'training.edit', url);

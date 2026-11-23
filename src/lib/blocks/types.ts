@@ -14,7 +14,14 @@ export type PhotoRef = string | null;
 export const SPANS = ['s-3 m-6', 's-4 m-6', 's-5 m-12', 's-7 m-12', 's-12 m-12'] as const;
 export type Span = (typeof SPANS)[number];
 
-export const JOB_KEYS = ['sound', 'pp', 'stream', 'cam'] as const satisfies readonly JobKey[];
+export const JOB_KEYS = [
+	'sound',
+	'pp',
+	'stream',
+	'cam',
+	'photo',
+	'video'
+] as const satisfies readonly JobKey[];
 export const CREWS = [...JOB_KEYS, 'team'] as const satisfies readonly Crew[];
 export const NEWS_TONES = ['svcC', ...JOB_KEYS] as const;
 

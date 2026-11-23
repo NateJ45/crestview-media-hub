@@ -2,14 +2,25 @@
 // the synced rota and the Sheet's Hub tab later (see TEAM-SITE-PLAN.md).
 // Placeholder names (Pat and so on) stand in for real volunteers.
 
-export type JobKey = 'sound' | 'pp' | 'stream' | 'cam';
+export type JobKey = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 
-export const jobs: { key: JobKey; name: string }[] = [
-	{ key: 'sound', name: 'Sound' },
-	{ key: 'pp', name: 'ProPresenter' },
-	{ key: 'stream', name: 'Stream' },
-	{ key: 'cam', name: 'Camera' }
+/** The AV team crews Sunday services; the Creative team shoots services and events. */
+export type TeamKey = 'av' | 'creative';
+
+export const jobs: { key: JobKey; name: string; team: TeamKey }[] = [
+	{ key: 'sound', name: 'Sound', team: 'av' },
+	{ key: 'pp', name: 'ProPresenter', team: 'av' },
+	{ key: 'stream', name: 'Stream', team: 'av' },
+	{ key: 'cam', name: 'Camera', team: 'av' },
+	{ key: 'photo', name: 'Photo', team: 'creative' },
+	{ key: 'video', name: 'Video', team: 'creative' }
 ];
+
+export const teamNames: Record<TeamKey, string> = { av: 'AV team', creative: 'Creative team' };
+
+export function jobsByTeam(team: TeamKey) {
+	return jobs.filter((j) => j.team === team);
+}
 
 export type Service = {
 	name: 'Contemporary' | 'Traditional';

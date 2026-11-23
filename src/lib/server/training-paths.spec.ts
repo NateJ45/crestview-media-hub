@@ -313,3 +313,34 @@ describe('ticks and sign-offs', () => {
 		expect(s.sent).toHaveLength(1);
 	});
 });
+
+describe('Photo and Video paths', () => {
+	it('start with simple steps and name the job', () => {
+		for (const job of ['photo', 'video'] as const) {
+			const p = defaultPath(job);
+			expect(p.title).toBe(`Learning ${job === 'photo' ? 'Photo' : 'Video'}`);
+			expect(p.steps.map((s) => s.kind)).toEqual(['video', 'guide', 'shadow', 'beside', 'alone']);
+			expect(p.steps.every((s) => s.title.includes(job))).toBe(true);
+		}
+	});
+
+	it('record a sign-off here but never send setTraining to the Sheet', async () => {
+		const s = sheet();
+		const r = await signOff(
+			{ db, callAction: s.callAction },
+			{
+				by: 'Pat',
+				person: sam,
+				job: 'photo',
+				stepId: 'shadow',
+				sunday: '2026-11-29',
+				note: '',
+				training: [row()]
+			}
+		);
+		expect(r).toMatchObject({ ok: true });
+		expect(s.sent).toEqual([]);
+		const [mark] = await progressFor(db, 'Sam');
+		expect(mark).toMatchObject({ job: 'photo', stepId: 'shadow', sheet: 'unchanged' });
+	});
+});

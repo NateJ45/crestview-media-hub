@@ -5,7 +5,7 @@
 	// up only, each move asks first, and it is a Sunday sign-off that writes the Training tab
 	// (server/training-board.ts), never a second write path.
 	import { goto } from '$app/navigation';
-	import { TRAINING_INFO, TRAINING_JOBS, cellKey } from '#lib/admin-info.js';
+	import { TRAINING_INFO, SHEET_TRAINING_JOBS, cellKey } from '#lib/admin-info.js';
 	import { CellEdits } from '#lib/admin-cells.svelte.js';
 	import CoursesGrid from '#lib/components/courses/CoursesGrid.svelte';
 	import TrainingCard from '#lib/components/admin/TrainingCard.svelte';
@@ -35,7 +35,7 @@
 
 	let { data }: PageProps = $props();
 	type Row = (typeof data.training)[number];
-	type Job = (typeof TRAINING_JOBS)[number];
+	type Job = (typeof SHEET_TRAINING_JOBS)[number];
 
 	const edits = new CellEdits();
 	let q = $state('');
@@ -50,7 +50,7 @@
 
 	const columns: Column<Row>[] = [
 		{ key: 'name', label: 'Name', type: 'custom' },
-		...TRAINING_JOBS.map((job): Column<Row> => ({
+		...SHEET_TRAINING_JOBS.map((job): Column<Row> => ({
 			key: job,
 			label: TRAINING_INFO[job].job,
 			type: 'custom'
@@ -150,7 +150,7 @@
 			<Segmented
 				name="training-job"
 				legend="Job to show"
-				options={TRAINING_JOBS.map((j) => ({ value: j, label: TRAINING_INFO[j].job }))}
+				options={SHEET_TRAINING_JOBS.map((j) => ({ value: j, label: TRAINING_INFO[j].job }))}
 				bind:value={jobPick}
 				onchange={(v) => go('board', v)}
 			/>
@@ -168,7 +168,7 @@
 						name={c.name}
 						rota={c.rota}
 						job={jobWord}
-						tone={TRAINING_INFO[job].tone as 'sound' | 'pp' | 'stream' | 'cam'}
+						tone={TRAINING_INFO[job].tone as 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video'}
 						done={c.done}
 						total={c.total}
 					/>
@@ -177,7 +177,7 @@
 		{:else}
 			<KpiStrip
 				label="Trained people by job"
-				items={TRAINING_JOBS.map((j) => {
+				items={SHEET_TRAINING_JOBS.map((j) => {
 					const learning = count(j, 'Training');
 					return {
 						label: `Trained on ${TRAINING_INFO[j].job}`,

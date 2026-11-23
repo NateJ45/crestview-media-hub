@@ -2,7 +2,7 @@
 // action (docs/sheet-contract.md) with `expected` where the contract has it; D1 is
 // only refreshed afterwards from the Sheet, never written directly.
 import { SLOT_KEYS, type Action, type SlotKey } from '#lib/rota-types.js';
-import { TRAINING_JOBS, cellKey, shown, type TrainingJob } from '#lib/admin-info.js';
+import { cellKey, isSheetTrainingJob, shown } from '#lib/admin-info.js';
 import { audit } from './db.js';
 import { callAction, type SheetEnv } from './sheet.js';
 
@@ -89,11 +89,12 @@ export function parseEdit(
 		const name = text(f, 'name');
 		const job = text(f, 'job');
 		const key = cellKey.training(name, job);
-		if (!name || !(TRAINING_JOBS as readonly string[]).includes(job)) {
+		// Photo and Video are hub-only: never send them to the Sheet.
+		if (!name || !isSheetTrainingJob(job)) {
 			return bad('That training cell is not one the Sheet has.', key);
 		}
 		return {
-			action: { action: 'setTraining', by, name, job: job as TrainingJob, value, expected },
+			action: { action: 'setTraining', by, name, job, value, expected },
 			key,
 			value
 		};

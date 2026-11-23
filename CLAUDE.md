@@ -72,7 +72,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - **Colour carries meaning, always beside a label**: job colours and service
   colours come from the tokens in `src/app.css`; never hard-code new hues.
   Red and green are status only (`StatusLamp`: Live, Next), driven by the clock in
-  `src/lib/service-status.ts`; jobs keep to teal, blue, violet and plum.
+  `src/lib/service-status.ts`; AV jobs keep to teal, blue, violet and plum, and the Creative team (Photo, Video) has olive ochre and coral (DESIGN.md "Colour"); never use either for state.
 - **Imports** use the `#lib/...` alias (SvelteKit 3 dropped `$lib`); a `.ts`
   module is imported as `#lib/.../name.js`.
 - After `wrangler.jsonc` changes, delete `.svelte-kit`, run `npm run gen` and

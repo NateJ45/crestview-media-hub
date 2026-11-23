@@ -4,7 +4,7 @@
 	import { Badge, Card, ProgressBar } from '#lib/components/ui/index.js';
 	import { STATE_WORDS, type CourseProgress } from '#lib/courses.js';
 
-	type Tone = 'sound' | 'pp' | 'stream' | 'cam';
+	type Tone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	let {
 		href,
 		title,

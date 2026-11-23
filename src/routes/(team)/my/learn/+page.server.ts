@@ -39,7 +39,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		level: c.meta.level,
 		lessons: c.meta.lessons.length,
 		minutes: c.meta.lessons.reduce((s, l) => s + l.minutes, 0),
-		tone: c.meta.job ? (TRAINING_INFO[c.meta.job].tone as 'sound' | 'pp' | 'stream' | 'cam') : null,
+		tone: c.meta.job
+			? (TRAINING_INFO[c.meta.job].tone as 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video')
+			: null,
 		jobLabel: c.meta.job ? TRAINING_INFO[c.meta.job].job : null,
 		progress: progress[c.slug]
 	}));

@@ -75,7 +75,7 @@ Nobody gets a lesser version:
 | `--live` / `--liveink`  | #c4281c / #ffffff         | #d93526 / #ffffff         | Status lamp "Live" (5.7:1, dark 4.7:1)                      |
 | `--next` / `--nextink`  | #1a7340 / #ffffff         | #3ddc84 / #062412         | Status lamp "Next" (5.9:1, dark 9.3:1)                      |
 
-Job colours keep to the cool side so red, amber and green mean status and nothing else: Sound
+AV team job colours keep to the cool side so red, amber and green mean status and nothing else: Sound
 teal `--sound`, ProPresenter blue `--pp`, Camera violet `--cam`, Stream plum `--stream`. Each has
 `--{job}` (text), `--{job}bg` (tint) and `--{job}solid` (dots, bars, stripes; brighter in dark so
 fills keep 3:1 on the card). Services: Contemporary `--svcC`, Traditional `--svcT`, each with a
@@ -83,6 +83,18 @@ fills keep 3:1 on the card). Services: Contemporary `--svcC`, Traditional `--svc
 in dark (tints are 8% there; lowest is `--stream` on `--lead`, 7.2:1). Plum and violet sit close
 for some colour-blind readers, so the job name always goes with them. In tables and schedules a
 job is `JobCell` (solid stripe plus name).
+
+The Creative team (Photo and Video, `team: 'creative'` in `jobs`) has two warm hues, kept apart
+from the status colours by hue and by always sitting beside the job name: Photo is an olive ochre
+`--photo` (#6e5a00 on #f6efcf light; #e6c84f dark; solid #a68a00 / #c9a82e), Video a coral
+`--video` (#a8431c on #fcebe2 light; #ffb08a dark; solid #c4532a / #ee8157). Neither is used for
+state: `--warn` stays the brown amber and `--bad` the crimson. Contrast, light then dark: Photo
+text on its tint 5.8:1 / 9.0:1, on the page 6.2:1 / 11.7:1, on the card 6.6:1 / 10.6:1; Video
+text on its tint 5.2:1 / 8.4:1, on the page 5.6:1 / 10.9:1, on the card 5.9:1 / 9.8:1. Solids on
+the card: Photo 3.3:1 / 7.6:1, Video 4.5:1 / 6.6:1 (fills need 3:1). Dark tints are 8%, like the
+rest. Add a job to `Badge`, `JobCell`, `ProgressBar`, `SegMeter` and `SectionIcon` by its
+`--{job}` trio. Photo and Video have no rota slots yet, so the Schedule and the bench skip them,
+and their Training level is hub-only until the Sheet has a column (never sent to the Sheet).
 
 Status lamps own red and green, the booth's tally language: red **Live**, green **Next**, grey
 **Off air**, a square-cornered solid chip with a shape and the word; a job is a round tinted pill
@@ -233,6 +245,16 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   element itself. While the footer's site index is on screen (or scrolled past) the Dock slides
   down and out (`inert`, `aria-hidden`; reduced motion: it just hides) so it never covers the
   poster; the footer repeats every link.
+  **Section ruler** (`site/ruler.ts`, pure and tested): while the page scrolls (past 32px) a row
+  opens above the links, growing upward from the pill's bottom edge so nothing shifts: 33 ticks
+  (1px by 5px, currentColor at 40%), the active one round(progress x 32) in `--sky` and scaled
+  up to 3.6x, its neighbours tapering as exp(-distance x 0.9), and under them the current
+  section's name at `--t-xs` (the last `h2` in `main` above 40% of the viewport, else the `h1`;
+  one line, ellipsis). It folds away (grid row and opacity, `--dur-3`) 1.6s after the last
+  scroll; keyboard focus inside the Dock keeps it open. One rAF per frame, ticks move by
+  transform only. The whole row is `aria-hidden` (the headings are the real thing) and goes
+  with the Dock when the footer poster is on screen. Reduced motion: shown while scrolling, no
+  transitions.
 - **`FullMenu`:** a native `<dialog>` opened by the Menu button (Esc closes, focus is trapped and
   returns to the button). Giant stacked serif links (Home, The jobs, A Sunday, Learn, Get
   involved, Watch live; `clamp(2.5rem, 11vw, 6rem)`) that rise in 40ms apart, then the team link,
@@ -569,6 +591,7 @@ The seven inner pages share one look, built in the renderers so the published `d
 
 - **Rhythm:** a page without the home hero gets `data-rhythm="inner"` on its `.page-wrap`s (`PageBlocks`): `--s-12` rising to 7rem between sections and below the last one (`PublicShell`). Heroes (every style) and the join band run full bleed, outside the frame. Section headings (`SectionHeader display`) are big serif, `clamp(2.25rem, 5.5vw, 4.25rem)`; the line reveal comes from `scrollReveal`.
 - **`hero` variant `page`** (`parts/HeroPage.svelte`): plain page colour (the corners are ink here, so the top is light). The h1 is serif `clamp(2.75rem, 9vw, 7rem)`, line height 1.06, its lines rise from a mask; from 1024px the lede and badges sit beside it. A `photo` shows large (4/3, 21/9 from 1024px) opening from the bottom (`clipReveal`, clip-path inset) with a drift (yPercent -8 to 8 under a 1.18 scale). With no photo, a staircase of three approved hub photos chosen by the page's path (`STRIPS` in the component; the hub's own six through `resolvePhoto`): one wide over two squares on a phone, 5fr 4fr 3fr at 100%, 80%, 60% height from 1024px, staggered reveal.
+- **The deal** (`public/HeroDeal.svelte`, helpers in `public/deal.ts`): on the first visit to an inner page in a session whose hero has a photo or the strip, five approved photo cards (the hero picture in front, four of the hub's six, seeded from the page path so the hand is always the same) rise from below one after another (280ms apart, 1.0s each, `expo.out`) into a loose stack beside the title: each `--r-lg`, about min(54vh, 520px) tall at 4:5, tilted 2 to 7 degrees with a slight bend (skewY 3 to 8 degrees easing to 0). A Newsreader light counter (`clamp(4rem, 10vw, 9rem)`) counts 0 to 100 bottom right while a 1px sky line fills across the top. At 1.3s the front card flies (FLIP, 1.2s, `expo.inOut`) into the real hero picture's box, the others drop away 45ms apart in reverse, the layer is removed (about 2.5s in all) and the title lines rise (`lineReveal` delayed 1.7s; the other strip cells reveal after the flight). The page is in the DOM and readable under it; the layer is `aria-hidden` and `pointer-events: none`, under the Dock and the menu. Played once per session per page (`sessionStorage` key `hub-deal:<path>`, try/catch), never on back or forward, home, `/try`, `/preview`, `saveData`, reduced motion, or when the page is already scrolled; scrolling past 50px ends it at once. GSAP only through `loadMotion()`, reverted on destroy. The real picture's own clip reveal is skipped while the deal runs and its drift (parallax) still applies.
 - **`jobCards` variant `tabs`** (`/jobs`, `parts/JobCardsTabs.svelte`): a sticky jump bar (anchor links, `aria-current` follows the job in view through an IntersectionObserver, `top: var(--sticky-top)`), then one big section per job with id `tab-<key>` (so `/jobs#tab-stream` still lands), picture (clip reveal) and words side by side, flipping sides from 1024px: a job colour bar, the number, the name at `clamp(2.75rem, 8vw, 5.5rem)`, what it involves, the time it asks, "Try <job>" to `/try?job=<key>`. The guides below are those of the job in view.
 - **`steps` variant `timeline`** (`/sunday`): a rail whose sky fill grows with the scroll (`timelineMotion`; full without motion), each step rising in, its number in the serif at `clamp(3.5rem, 9vw, 6.5rem)` going from grey to ink once the line has passed it. `facts` is three numbered columns between hairlines, no boxes.
 - **`guides`** (`/learn`): cards with big serif titles; a YouTube guide shows its own still (`guideThumb`, linked from i.ytimg.com, never re-hosted) at 16/9 with a play badge, which leans in on hover, and the arrow nudges 4px.

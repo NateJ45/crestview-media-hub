@@ -5,7 +5,7 @@
 
 import { audit } from './db.js';
 
-export const ENQUIRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam'] as const;
+export const ENQUIRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam', 'photo', 'video'] as const;
 export type EnquiryJob = (typeof ENQUIRY_JOBS)[number];
 export const ENQUIRY_STATUSES = ['new', 'contacted', 'closed'] as const;
 export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number];
@@ -32,7 +32,9 @@ export const ENQUIRY_JOB_WORDS: Record<EnquiryJob, string> = {
 	sound: 'Sound',
 	pp: 'ProPresenter',
 	stream: 'Stream',
-	cam: 'Camera'
+	cam: 'Camera',
+	photo: 'Photos',
+	video: 'Video'
 };
 
 /** Did the email to the coordinators go? null = never tried (fixture mode, or an older row). */

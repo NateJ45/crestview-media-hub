@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	jobs,
+	jobsByTeam,
+	teamNames,
 	liveEmbedUrl,
 	livestreamUrl,
 	navItems,
@@ -13,8 +15,11 @@ import {
 } from './hub';
 
 describe('hub content', () => {
-	it('lists the four jobs once each', () => {
-		expect(jobs.map((j) => j.key)).toEqual(['sound', 'pp', 'stream', 'cam']);
+	it('lists the six jobs once each, in two teams', () => {
+		expect(jobs.map((j) => j.key)).toEqual(['sound', 'pp', 'stream', 'cam', 'photo', 'video']);
+		expect(jobsByTeam('av').map((j) => j.key)).toEqual(['sound', 'pp', 'stream', 'cam']);
+		expect(jobsByTeam('creative').map((j) => j.key)).toEqual(['photo', 'video']);
+		expect(teamNames.creative).toBe('Creative team');
 	});
 
 	it('puts the earlier service first', () => {

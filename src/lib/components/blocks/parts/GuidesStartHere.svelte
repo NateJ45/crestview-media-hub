@@ -3,12 +3,14 @@
 	import type { GuidesBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Card, SectionHeader } from '#lib/components/ui/index.js';
-	import { jobs } from '#lib/content/hub.js';
+	import { jobsByTeam } from '#lib/content/hub.js';
 	import { jobIcon } from '#lib/content/jobs.js';
 	import { guideLength, guideThumb, startHere } from '#lib/content/learn.js';
 
 	let { block }: { block: GuidesBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
+	// The public guides still cover the AV team; the Creative team comes with its own pages.
+	const avJobs = jobsByTeam('av');
 </script>
 
 <section class="block" aria-labelledby={headId}>
@@ -20,7 +22,7 @@
 		link={block.link ?? undefined}
 	/>
 	<div class="start">
-		{#each jobs as job (job.key)}
+		{#each avJobs as job (job.key)}
 			{@const g = startHere(job.key)}
 			{#if g}
 				<Card href={g.href} job={job.key}>

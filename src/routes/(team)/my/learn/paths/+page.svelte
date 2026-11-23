@@ -28,7 +28,7 @@
 	const guideTitle = (slug: string) =>
 		data.guides.find((g) => g.slug === slug)?.title ?? 'the guide';
 	let busy = $state<string | null>(null);
-	type Tone = 'sound' | 'pp' | 'stream' | 'cam';
+	type Tone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	const levelTone = (l: string) => (l === 'Trained' ? 'ok' : l === 'Training' ? 'info' : 'neutral');
 </script>
 

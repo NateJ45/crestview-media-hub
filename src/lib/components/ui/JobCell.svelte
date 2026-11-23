@@ -2,7 +2,7 @@
 	// A job as data in a table or schedule: a solid stripe in the job's colour and the job's
 	// name in words. Colour never stands alone. Pass `name` for the words (default: the
 	// job's usual name).
-	type Job = 'sound' | 'pp' | 'stream' | 'cam';
+	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 
 	let { job, name }: { job: Job; name?: string } = $props();
 
@@ -10,7 +10,9 @@
 		sound: 'Sound',
 		pp: 'ProPresenter',
 		stream: 'Stream',
-		cam: 'Camera'
+		cam: 'Camera',
+		photo: 'Photo',
+		video: 'Video'
 	};
 </script>
 

@@ -22,12 +22,19 @@ describe('people profiles', () => {
 		expect(await profileData(db, 'Nobody At All', '2026-11-22')).toBeNull();
 	});
 
-	it('builds a profile with four paths, levels from the Training tab and ticks', async () => {
+	it('builds a profile with a path per job, levels from the Training tab and ticks', async () => {
 		const sam = (snapshot as unknown as Snapshot).people.find((p) => p.status === 'On rota')!;
 		await tickSelf(db, sam.rota, 'sound', 'start-guide', true);
 		const p = (await profileData(db, sam.rota, '2026-11-22'))!;
 		expect(p.person.rota).toBe(sam.rota);
-		expect(p.paths.map((x) => x.job)).toEqual(['camera', 'sound', 'pro', 'stream']);
+		expect(p.paths.map((x) => x.job)).toEqual([
+			'camera',
+			'sound',
+			'pro',
+			'stream',
+			'photo',
+			'video'
+		]);
 		const sound = p.paths.find((x) => x.job === 'sound')!;
 		expect(sound.done).toBe(1);
 		expect(sound.steps.find((s) => s.id === 'start-guide')?.mark?.doneBy).toBe(sam.rota);
@@ -40,6 +47,6 @@ describe('people profiles', () => {
 		const list = await peopleList(db);
 		const names = list.map((p) => p.rota);
 		expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
-		for (const p of list) expect(p.jobs).toHaveLength(4);
+		for (const p of list) expect(p.jobs).toHaveLength(6);
 	});
 });
