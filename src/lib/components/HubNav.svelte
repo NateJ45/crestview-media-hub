@@ -1,10 +1,9 @@
 <script lang="ts">
-	// Phone tab bar: three places and "More". Public: Home, The jobs, A Sunday; in the team
-	// workspace My Sundays, This Sunday, Checklist; in the coordinator workspace Overview,
-	// Sundays, People. "More" opens a sheet with the rest (compact rows), the other workspace,
-	// the public site and Sign out. See docs/DESIGN.md "Frame".
+	// Phone tab bar of the signed-in areas: three places and "More". In the team workspace My
+	// Sundays, This Sunday, Checklist; in the coordinator workspace Overview, Sundays, People.
+	// "More" opens a sheet with the rest (compact rows), the other workspace, the public site
+	// and Sign out. The public pages have the Dock instead. See docs/DESIGN.md "Frame".
 	import { page } from '$app/state';
-	import { tabItems } from '#lib/content/hub.js';
 	import { teamWorkspace, workspaceCurrent } from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import Icon from './Icon.svelte';
@@ -12,8 +11,6 @@
 	import ThemeChoice from './ThemeChoice.svelte';
 	import TextSizeChoice from './TextSizeChoice.svelte';
 	import { can } from '#lib/capabilities.js';
-
-	let { area = 'hub' }: { area?: 'hub' | 'team' } = $props();
 
 	type IconName =
 		| 'home'
@@ -43,7 +40,7 @@
 	const canTeam = $derived(can(roles, 'team.enter'));
 	const canAdmin = $derived(can(roles, 'admin.enter'));
 	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
-	const admin = $derived(area === 'team' && inAdmin(path));
+	const admin = $derived(inAdmin(path));
 
 	// Coordinator workspace: the destinations this person may open, three in the bar.
 	const groupNow = $derived(adminGroupOf(path));
@@ -69,41 +66,12 @@
 		{ href: '/wiki', label: 'Guides', icon: 'book', on: workspaceCurrent(path, '/wiki') }
 	]);
 
-	// Public: three places in the bar; the rest, Watch live and the way in for the team in
-	// "More" (2026-11-22), so a phone reaches each in two taps without scrolling.
-	const hubItems = $derived<Item[]>([
-		...tabItems.map((t) => ({
-			href: t.href,
-			label: t.label,
-			icon: t.icon as IconName,
-			on: t.href === '/' ? path === '/' : path.startsWith(t.href)
-		})),
-		{ href: '/learn', label: 'Learn', icon: 'book', on: path.startsWith('/learn') },
-		{ href: '/watch', label: 'Watch live', icon: 'live', on: path.startsWith('/watch') },
-		{ href: '/try', label: 'Try a Sunday', icon: 'calendar', on: path.startsWith('/try') },
-		page.data.signedIn
-			? { href: '/my', label: 'My Sundays', icon: 'calendar', on: false }
-			: { href: '/team', label: 'For the team', icon: 'team', on: path.startsWith('/team') }
-	]);
-	const bar = $derived<Item[]>(
-		admin
-			? groups.slice(0, 3)
-			: area === 'team'
-				? canTeam
-					? mine.slice(0, 3)
-					: staffBar
-				: hubItems.slice(0, 3)
-	);
-	const rest = $derived<Item[]>(
-		admin ? groups.slice(3) : area === 'team' ? (canTeam ? mine.slice(3) : []) : hubItems.slice(3)
-	);
-	// Public pages light "More" only for a page inside it (a 404 lights nothing).
-	const moreOn = $derived(area === 'team' ? !bar.some((b) => b.on) : rest.some((r) => r.on));
+	const bar = $derived<Item[]>(admin ? groups.slice(0, 3) : canTeam ? mine.slice(0, 3) : staffBar);
+	const rest = $derived<Item[]>(admin ? groups.slice(3) : canTeam ? mine.slice(3) : []);
+	const moreOn = $derived(!bar.some((b) => b.on));
 
 	// Unread 'For you' items (team layout data): on the More button and the For you row.
-	const forYou = $derived(
-		area === 'team' && !admin ? Number((page.data as { forYou?: number }).forYou ?? 0) : 0
-	);
+	const forYou = $derived(!admin ? Number((page.data as { forYou?: number }).forYou ?? 0) : 0);
 
 	let more = $state(false);
 	// A link in the sheet navigates inside the app, so close it then.
@@ -113,7 +81,7 @@
 	});
 </script>
 
-<nav aria-label={admin ? 'Coordinators' : area === 'team' ? 'Team' : 'Hub'} class="bar">
+<nav aria-label={admin ? 'Coordinators' : 'Team'} class="bar">
 	<div class="inner">
 		{#each bar as item (item.href)}
 			<a
@@ -162,7 +130,7 @@
 				</a>
 			</li>
 		{/each}
-		{#if area === 'team' && canAdmin && canTeam}
+		{#if canAdmin && canTeam}
 			<li>
 				<a href={admin ? '/my' : '/admin'} class="row switch">
 					<Icon name={admin ? 'calendar' : 'jobs'} size={22} />{admin
@@ -171,14 +139,12 @@
 				</a>
 			</li>
 		{/if}
-		{#if area === 'team'}
-			<li>
-				<a href="/" class="row quiet"><Icon name="home" size={22} />Public site</a>
-			</li>
-		{/if}
+		<li>
+			<a href="/" class="row quiet"><Icon name="home" size={22} />Public site</a>
+		</li>
 		<li class="theme-row"><ThemeChoice /></li>
 		<li class="theme-row"><TextSizeChoice /></li>
-		{#if area === 'team' && page.data.rota}
+		{#if page.data.rota}
 			<li>
 				<form method="POST" action="/sign-out">
 					<button type="submit" class="row quiet">

@@ -1,14 +1,10 @@
 <script lang="ts">
-	// The page frame for every area. See docs/DESIGN.md "Frame".
-	// area="hub": the public pages. A top bar from 1024px, the page full bleed under it and a
-	// footer; no sidebar, so it reads as a site, not a back office.
-	// area="team": the signed-in areas (/my and /admin). Navy sidebar and an inset page panel.
-	// Phones are the same in both: navy header, the page, a bottom tab bar.
+	// The frame of the signed-in areas (/my and /admin). See docs/DESIGN.md "Frame": from
+	// 1024px a navy sidebar and an inset page panel; on phones a navy header, the page and a
+	// bottom tab bar. The public pages use site/PublicShell instead.
 	import SiteHeader from './SiteHeader.svelte';
-	import SiteFooter from './SiteFooter.svelte';
 	import HubNav from './HubNav.svelte';
 	import Sidebar from './Sidebar.svelte';
-	import TopNav from './TopNav.svelte';
 	import WikiSearch from './wiki/WikiSearch.svelte';
 	import SharedNotice from './SharedNotice.svelte';
 	import ShortcutHelp from './ShortcutHelp.svelte';
@@ -16,34 +12,27 @@
 
 	let {
 		children,
-		area = 'hub',
 		who = null
 	}: {
 		children: Snippet;
-		area?: 'hub' | 'team';
-		/** The signed-in person, in the team area. `shared`: signed in on a shared computer. */
+		/** The signed-in person. `shared`: signed in on a shared computer. */
 		who?: { rota: string; role: string; shared?: boolean } | null;
 	} = $props();
 </script>
 
 <a href="#main" class="skip">Skip to the page</a>
-<div class="app" class:team={area === 'team'} class:hub={area === 'hub'}>
-	{#if area === 'team'}
-		<div class="side-slot"><Sidebar {who} /></div>
-	{:else}
-		<div class="top-slot"><TopNav /></div>
-	{/if}
+<div class="app">
+	<div class="side-slot"><Sidebar {who} /></div>
 	<div class="col">
-		<div class="head-slot"><SiteHeader {area} {who} /></div>
+		<div class="head-slot"><SiteHeader {who} /></div>
 		<main id="main" class="panel" tabindex="-1">
-			{#if area === 'team' && who?.shared}<SharedNotice />{/if}
+			{#if who?.shared}<SharedNotice />{/if}
 			{@render children()}
-			{#if area === 'hub'}<SiteFooter />{/if}
 		</main>
-		<div class="tabs"><HubNav {area} /></div>
+		<div class="tabs"><HubNav /></div>
 	</div>
 </div>
-{#if area === 'team'}<WikiSearch />{/if}
+<WikiSearch />
 <ShortcutHelp />
 
 <style>
@@ -66,8 +55,7 @@
 		min-height: 100dvh;
 		background: var(--chrome);
 	}
-	.side-slot,
-	.top-slot {
+	.side-slot {
 		display: none;
 	}
 	.col {
@@ -87,10 +75,6 @@
 		/* Page banners follow the rounded corners; clip (not hidden) keeps sticky working. */
 		overflow: clip;
 	}
-	/* The footer sits at the foot of a short page, not straight under its content. */
-	.panel > :global(.foot) {
-		margin-top: auto;
-	}
 	.panel > :global(.page-wrap) {
 		width: 100%;
 	}
@@ -105,41 +89,20 @@
 			display: none;
 		}
 
-		/* Signed-in areas: sidebar and an inset panel. */
-		.team {
+		/* Sidebar and an inset panel. */
+		.app {
 			display: grid;
 			grid-template-columns: var(--side-w) minmax(0, 1fr);
 		}
 		.side-slot {
 			display: block;
 		}
-		.team .col {
+		.col {
 			padding: var(--frame) var(--frame) var(--frame) 0;
 		}
-		.team .panel {
+		.panel {
 			border-radius: var(--r-lg);
 			box-shadow: 0 0 0 1px var(--side-line);
-		}
-
-		/* Public pages: the bar on top, the page edge to edge under it. Reading content
-		   keeps to --public-max in the middle; heroes and bands run the full width. */
-		.top-slot {
-			display: block;
-			position: sticky;
-			top: 0;
-			z-index: 20;
-		}
-		.hub .col {
-			min-height: calc(100dvh - var(--top-h));
-		}
-		.hub .panel {
-			border-radius: 0;
-		}
-		.hub .panel > :global(.page-wrap) {
-			max-width: var(--public-max);
-			margin-inline: auto;
-			padding: var(--s-10) var(--public-pad) var(--s-12);
-			gap: var(--s-8);
 		}
 	}
 </style>

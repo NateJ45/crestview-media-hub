@@ -102,7 +102,7 @@ export const navItems = [
 	{ href: '/get-involved', label: 'Get involved', icon: 'plus', tab: true }
 ] as const;
 
-/** The tabbed places (HubNav puts the first three in the bar, the rest in More). */
+/** The tabbed places (the Dock shows the first three on a phone, the rest wait in the Menu). */
 export const tabItems = navItems.filter((n) => n.tab);
 
 /**

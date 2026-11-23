@@ -102,7 +102,7 @@ Light, Dark or System (the default: follow the device), as the `data-theme` attr
   `hooks.server.ts` (only `light` or `dark`), writes `data-theme` and `theme-color` into the
   server-rendered page (`%theme.attr%`, `src/lib/theme.ts`). No inline script, no CSP change.
 - **Control:** `ThemeChoice.svelte` (a `Segmented`, "Appearance") in `AccountMenu`, the phone
-  "More" sheet and `SiteFooter`; instant, and without JavaScript it posts to `/theme`.
+  "More" sheet, the public `FullMenu` and `Closing`; instant, and without JavaScript it posts to `/theme`.
 - **Rule:** a new dark style reads the tokens, or sits under the shared switch
   (`:root[data-theme='dark'] .x` plus the same in the media query), never a bare
   `prefers-color-scheme`. Theme colour transitions: under 200ms, off for reduced motion.
@@ -158,17 +158,16 @@ Large), `--lh-head` 1.2. Tabular numerals everywhere.
 
 ## Frame
 
-`AppShell` wraps every area: `area="hub"` is the public site, `area="team"` (with `who`) the
-signed-in shell with two workspaces (the team's pages, the coordinator area). **One navigation** at
-any size: the sidebar (wide) or the tab bar and its "More" sheet (phone); the views of one thing
-are tabs inside the page, never a second menu.
+`AppShell` wraps the signed-in areas (with `who`): two workspaces, the team's pages and the
+coordinator area. The public site has its own frame, `site/PublicShell` (see "Public shell"
+below). **One navigation** at any size: the sidebar (wide) or the tab bar and its "More" sheet
+(phone) when signed in, the Dock on public pages; the views of one thing are tabs inside the
+page, never a second menu.
 
-- **Public pages from 1024px:** `TopNav`, a sticky navy bar `--top-h` (64px): brand, the public
-  places (the active one has a sky bar under it; "Home" from 1240px, the "Media Team" caption
-  from 1400px), then "For the team" and a white "Try a Sunday" button (signed in: "My Sundays").
-  No sidebar or inset panel; heroes and bands are full bleed and `.page-wrap` keeps reading
-  content to `--public-max` (1320px) with `--public-pad`. `SiteFooter` ends every public page and
-  holds the Appearance and Text size controls.
+- **Public pages, every width:** no bar and no sidebar. Two corners over the page (`TopLine`),
+  a floating `Dock` at the bottom, the full-screen `FullMenu` behind its Menu button, and the
+  `Closing` footer. Heroes and bands are full bleed; `.page-wrap` keeps reading content to
+  `--public-max` (1320px) with `--public-pad`. Details in "Public shell".
 - **Signed-in areas from 1024px:** navy `Sidebar` (`--side-w` 240px, sticky): brand, a workspace
   switcher, Search, the workspace's destinations in sentence-case groups (36px rows; the active
   item has a lighter fill plus a sky bar), then a foot of `SyncState` (Coordinators only) and
@@ -187,15 +186,12 @@ are tabs inside the page, never a second menu.
   lacks and hides the row when one remains. Plain links with `aria-current="page"`, never
   wrapping (the row scrolls, the edge fades). The focused editors keep their frameless screen.
 
-- **Below 1024px (phone first):** `SiteHeader` on the chrome (56px: brand, plus "For the team" or
-  "My Sundays", or Search and the person's initial, both 44px), the page panel with rounded top corners, and
+- **Signed-in, below 1024px (phone first):** `SiteHeader` on the chrome (56px: brand, Search and
+  the person's initial, both 44px), the page panel with rounded top corners, and
   the `HubNav` tab bar (56px, frosted, active icon in a pill, `--tab-label` under each icon).
-  Three places and "More" everywhere: Home, The jobs, A Sunday (public); My Sundays, This Sunday,
-  Checklist (team); Overview, Sundays, People (coordinators). "More" opens the `Sheet` with the
-  other destinations (public: Get involved, Learn, Watch live, Try a Sunday, For the team),
-  Appearance and Text size; signed in, also the other workspace, the public site and Sign out.
-  From 30 minutes before a service until it ends, the public header swaps "For the team" for a
-  `StatusLamp` pill to `/watch` ("Live: watch now", `watchPill`).
+  Three places and "More": My Sundays, This Sunday, Checklist (team); Overview, Sundays, People
+  (coordinators). "More" opens the `Sheet` with the other destinations, Appearance and Text size,
+  the other workspace, the public site and Sign out.
 - **For you** (`/my/for-you`): the team workspace's inbox, under Checklist in the sidebar and
   first in "More". The unread count is a pill at the row's end (white on the navy sidebar, `--acc`
   in the sheet) with "new" for screen readers; on the phone "More" carries a small dot and its
@@ -212,6 +208,44 @@ are tabs inside the page, never a second menu.
   path", add to home screen); a done step folds to a green tick in lighter weight, with ", done"
   for screen readers. The card goes when every step is done.
 - A "Skip to the page" link is the first focusable element; `main#main` takes focus. Tables, grids and dashboards run edge to edge; forms, detail and reading pages get a measure (about 62 to 72ch), never a full-width input. `.page-wrap` is the content box (the panel width, a `--gutter` all round). Public titles keep the serif; signed-in titles are Figtree semibold.
+
+### Public shell (`src/lib/components/site/`)
+
+`PublicShell` (used by `(public)/+layout.svelte` and `+error.svelte`): skip link, `main#main`
+(tabindex -1) full bleed, then `Closing`; background `--bg`, no rounded panel. The first block
+clears the corners (`--topline-h`); the home hero runs under them. `--dock-clear` keeps the foot
+of the page above the Dock; a sticky card uses `--sticky-top`.
+
+- **`TopLine`:** two corners fixed over the top, not a bar. Left: the wordmark and "Media Team".
+  Right: "For the team" (signed in: "My Sundays") and a "Try a Sunday" button (hidden on `/try`).
+  From 30 minutes before a service until it ends, `StatusLamp` to `/watch` replaces the team
+  link (`watchPill`). White text on the home hero (`onDark`), ink elsewhere. Scroll down past 80px
+  and they slide up and fade; scroll up and they return as small frosted pills (navy, blurred).
+  Under 480px only the logo and "Try a Sunday" show (the Menu has the team link). The scroll logic
+  is `nextCorners` in `site/helpers.ts`.
+- **`Dock`:** the one public navigation at every width, a frosted navy pill fixed bottom-centre
+  (`bottom: max(16px, safe-area)`). From 720px every place is a text link; below, Home, The jobs
+  and A Sunday with an icon over a short label (44px and taller), plus "Menu". The current place
+  has a lighter pill that glides between links (a view transition element, `dock-indicator`,
+  springy). On a mouse (`hover: hover` and `pointer: fine`, also on keyboard focus) a link swipes:
+  a sky panel then a white one rise behind it and the label rolls to a navy copy, about 450ms.
+  Reduced motion: a plain fill, no movement. `view-transition-name: dock` sits on the blurred
+  element itself.
+- **`FullMenu`:** a native `<dialog>` opened by the Menu button (Esc closes, focus is trapped and
+  returns to the button). Giant stacked serif links (Home, The jobs, A Sunday, Learn, Get
+  involved, Watch live; `clamp(2.5rem, 11vw, 6rem)`) that rise in 40ms apart, then the team link,
+  a big "Try a Sunday", Appearance, Text size and a labelled Close. Any link closes it.
+- **`Closing`** (the `<footer>`): navy in both themes. A call to action (serif headline, one
+  line, "Try a Sunday" and "See the four jobs"; headline and line are props), a site index in
+  columns, the fine print with Appearance and Text size, and "Crestview Media" at poster size
+  cropped by the bottom edge, dealt up letter by letter when it scrolls into view (visual
+  letters are `aria-hidden`, the real text is read once; no movement for reduced motion).
+- **`TryDialog`:** any plain click on a link to `/try` (`/try?job=sound` picks the job; modified
+  and middle clicks, new tabs and the `/try` pages themselves are left alone, `shouldOpenTry`)
+  opens `TryForm` in the shared `Sheet`: a bottom sheet on phones, a centred panel from 1024px.
+  It posts to the same `/try` action; a refusal shows its words in the form and a save shows the
+  thanks in the dialog (`TryForm`'s `onresult` prop keeps the page from navigating). Without
+  scripts the links go to `/try`.
 
 ## Motion
 
@@ -240,7 +274,8 @@ Full motion, kept fast and quiet (Nathan, 2026-11-21). The rules:
 The root layout calls `document.startViewTransition` from `onNavigate`: the old page fades out
 (`--dur-page-out`, 100ms), then the new one fades in (`--dur-page-in`, 180ms), never a cross-fade.
 Back reverses it (`data-nav="back"`); same-path changes get none. Named elements hold still or
-glide: `sidebar`, `topnav`, `site-header`, `tabbar` and the springy `*-indicator`s. Traps (vault
+glide: `sidebar`, `dock`, `topline-left`, `topline-right`, `site-header`, `tabbar` and the springy
+`*-indicator`s (`dock-indicator`). Traps (vault
 gotchas): no `view-transition-name` on `<main>`, a wrapper of fixed or sticky children, or an
 ancestor of a `backdrop-filter`; write `-webkit-backdrop-filter` first.
 
@@ -349,7 +384,7 @@ shortcut also has a visible control. Add a shortcut to the registry first; the h
 
 Other shared pieces: `Icon` (inline stroke icons, a label always beside or on the button),
 `PhotoPlaceholder` (an approved photo, or a finished panel in the job's colour and no text), the
-frame pieces (`AppShell`, `TopNav`, `SiteFooter`, `Sidebar`, `AccountMenu`, `SiteHeader`, `HubNav`,
+frame pieces (`AppShell`, `PublicShell`, `TopLine`, `Dock`, `FullMenu`, `Closing`, `TryDialog`, `Sidebar`, `AccountMenu`, `SiteHeader`, `HubNav`,
 `ThemeChoice`, `TextSizeChoice`), `CodeInput` (the 6-digit sign-in code over one real input,
 `autocomplete="one-time-code"`), `SharedNotice`, `TryForm` (posts to `/try`, works without
 scripts) and, on public pages, `JoinPrompt` and `GuideCard`. One wording per action: "I can't make

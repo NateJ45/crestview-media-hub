@@ -20,6 +20,6 @@
 <!-- Signed-in pages never go in search results. -->
 <svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
-<AppShell area="team" who={{ rota: data.rota, role: data.role, shared: data.shared }}>
+<AppShell who={{ rota: data.rota, role: data.role, shared: data.shared }}>
 	{@render children()}
 </AppShell>

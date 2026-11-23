@@ -2,7 +2,7 @@
 	// Every error, in the hub style. 403 is the coordinators-only page. A 404 offers the
 	// three likeliest places (and search, for someone signed in) rather than a dead end.
 	import { page } from '$app/state';
-	import AppShell from '#lib/components/AppShell.svelte';
+	import PublicShell from '#lib/components/site/PublicShell.svelte';
 	import WikiSearch from '#lib/components/wiki/WikiSearch.svelte';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { Button, Card, ListRow, PageHeader } from '#lib/components/ui/index.js';
@@ -48,7 +48,7 @@
 
 <svelte:head><title>{words.title} · Crestview Media Team</title></svelte:head>
 
-<AppShell>
+<PublicShell>
 	<div class="page-wrap">
 		<PageHeader title={words.title} lede={words.lede} />
 		<div class="grid-main">
@@ -80,7 +80,7 @@
 			{/if}
 		</div>
 	</div>
-</AppShell>
+</PublicShell>
 <!-- The public shell has no palette; signed-in people get it here so Search works. -->
 {#if page.status === 404 && signedIn}<WikiSearch />{/if}
 

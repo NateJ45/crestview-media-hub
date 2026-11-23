@@ -151,7 +151,7 @@
 		.card {
 			padding: var(--s-8);
 			position: sticky;
-			top: calc(var(--top-h) + var(--s-6));
+			top: var(--sticky-top);
 		}
 	}
 </style>
