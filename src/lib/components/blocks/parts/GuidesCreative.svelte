@@ -1,0 +1,84 @@
+<script lang="ts">
+	// Learn: free photo and video lessons from other churches and makers, as plain links in
+	// groups (links only, never copied). `/learn#creative` lands here. DESIGN.md "Learn page".
+	import type { GuidesBlock } from '#lib/blocks/types.js';
+	import { SectionHeader } from '#lib/components/ui/index.js';
+	import { creativeGuides } from '#lib/content/learn.js';
+	import { reveal } from '#lib/motion.js';
+
+	let { block }: { block: GuidesBlock } = $props();
+	const headId = $derived(`${block.id}-h`);
+</script>
+
+<section class="block" id="creative" aria-labelledby={headId} use:reveal>
+	<SectionHeader
+		display
+		id={headId}
+		title={block.title}
+		lede={block.lede}
+		link={block.link ?? undefined}
+	/>
+	<div class="groups">
+		{#each creativeGuides as group (group.title)}
+			<div class="group">
+				<h3>{group.title}</h3>
+				<ul>
+					{#each group.items as g (g.href)}
+						<li>
+							<a href={g.href} target="_blank" rel="noopener noreferrer">{g.title}</a>
+							<span class="note">{g.note}</span>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/each}
+	</div>
+</section>
+
+<style>
+	.block {
+		display: grid;
+		gap: var(--s-5);
+		scroll-margin-top: var(--s-12);
+	}
+	.groups {
+		display: grid;
+		gap: var(--s-6);
+	}
+	h3 {
+		margin: 0 0 var(--s-2);
+		font-size: var(--t-md);
+		font-weight: 700;
+		color: var(--ink);
+	}
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-bottom: 1px solid var(--ln);
+	}
+	li {
+		display: grid;
+		gap: 2px;
+		padding-block: var(--s-3);
+		border-top: 1px solid var(--ln);
+	}
+	a {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		color: var(--acc);
+		font-weight: 600;
+		text-underline-offset: 3px;
+	}
+	.note {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	@media (min-width: 1024px) {
+		.groups {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-8) var(--s-12);
+		}
+	}
+</style>

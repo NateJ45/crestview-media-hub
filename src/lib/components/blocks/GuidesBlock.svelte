@@ -4,6 +4,7 @@
 	import type { GuidesBlock } from '#lib/blocks/types.js';
 	import GuidesFly from './parts/GuidesFly.svelte';
 	import GuidesByJob from './parts/GuidesByJob.svelte';
+	import GuidesCreative from './parts/GuidesCreative.svelte';
 	import GuidesGeneral from './parts/GuidesGeneral.svelte';
 	import GuidesStartHere from './parts/GuidesStartHere.svelte';
 	import GuidesStarters from './parts/GuidesStarters.svelte';
@@ -19,6 +20,8 @@
 	<GuidesStartHere {block} />
 {:else if block.variant === 'byJob'}
 	<GuidesByJob {block} />
+{:else if block.variant === 'creative'}
+	<GuidesCreative {block} />
 {:else}
 	<GuidesGeneral {block} />
 {/if}

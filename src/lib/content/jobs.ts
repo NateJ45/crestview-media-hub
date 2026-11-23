@@ -58,18 +58,18 @@ export const jobDetails: JobDetail[] = [
 		key: 'photo',
 		name: 'Photo',
 		photoLabel: 'Photo: a volunteer shooting a church event',
-		text: 'You take pictures of services and church events for our socials, the website and print. A good eye for a moment, such as a baptism or a hello at the door, is the whole skill.',
-		when: 'A Sunday service or a midweek event, a few times a month. You pick the ones that suit you.',
-		need: 'Nothing to start. Bring a camera or phone you like, and we show you what we look for.',
+		text: 'You take the pictures of Sundays and events, and pick your best 20 for the team to use.',
+		when: 'A Sunday service or an event. A few dozen good frames beat a few hundred rushed ones.',
+		need: 'Nothing to start. A phone camera is fine. We show you where to stand and what to look for.',
 		cta: 'Try Photo with someone beside you'
 	},
 	{
 		key: 'video',
 		name: 'Video',
 		photoLabel: 'Photo: a volunteer filming a church event',
-		text: 'You film services and events, then help turn the footage into short clips for socials, the website and print. Steady shots and a feel for a story go a long way.',
-		when: 'A Sunday service or an event, plus an hour or two of editing afterwards if you enjoy it.',
-		need: 'Nothing to start. We pair you with someone and lend kit if you need it.',
+		text: 'You film short clips of the room, the details and the people, for recaps and Reels.',
+		when: 'A Sunday service or an event: a wide of the room, a close-up of hands, a few seconds of someone laughing.',
+		need: 'Nothing to start. A phone and a steady hand help more than gear.',
 		cta: 'Try Video with someone beside you'
 	}
 ];
@@ -106,8 +106,10 @@ export const jobTime: Record<JobKey, string> = {
 	pp: 'One service, plus a little time in the week for slides',
 	stream: 'The 11:00 service, ready from 10:45',
 	cam: 'The 11:00 service, ready from 10:45',
-	photo: 'A service or an event, a few times a month',
-	video: 'A service or an event, plus some editing time if you like'
+	photo:
+		'About an hour on a Sunday, plus a short upload after. Events are longer, and you choose which.',
+	video:
+		'About an hour on a Sunday, plus a short upload after. Events are longer, and you choose which.'
 };
 
 /** An icon for each job (decorative; the job name always sits beside it). */

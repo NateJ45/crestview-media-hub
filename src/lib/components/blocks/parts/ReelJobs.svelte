@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The film strip under the reel hero: the four jobs as photo tiles with the job's colour
+	// The film strip under the reel hero: the AV jobs as photo tiles with the job's colour
 	// bar, each linking to its tab on the jobs page. A plain list of links (a row of four from
 	// 768px, a scroll-snap strip on phones), so no buttons are needed.
 	import { page } from '$app/state';
@@ -11,7 +11,7 @@
 	const jobs = jobItems();
 </script>
 
-<section class="strip" aria-label="The four jobs">
+<section class="strip" aria-label="The AV jobs">
 	<ul role="list">
 		{#each jobs as job (job.key)}
 			<li>

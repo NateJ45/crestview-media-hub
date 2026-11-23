@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The four jobs as a fan of overlapping, tilted cards (home). Photo cards open a quick
+	// The AV jobs as a fan of overlapping, tilted cards (home). Photo cards open a quick
 	// look; solid panels carry a big figure. From 1024px: moving across the row raises the
 	// card under the pointer (straight, larger, neighbours step aside; GSAP elastic), and
 	// keyboard focus does the same. Below 1024px: a scroll-snap deck, one card at a time,
@@ -126,7 +126,7 @@
 			bind:this={row}
 			onscroll={onDeckScroll}
 			style:--n={cards.length}
-			aria-label="The four jobs and what they ask"
+			aria-label="The AV jobs and what they ask"
 		>
 			{#each cards as card, i (i)}
 				<li class="card" data-tilt={card.tilt} style:--tilt="{card.tilt}deg">

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The four jobs as cards (home): each opens its tab on the jobs page.
+	// The jobs as cards (home): each opens its tab on the jobs page.
 	import { page } from '$app/state';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { JobCardsBlock } from '#lib/blocks/types.js';
@@ -14,7 +14,7 @@
 	const headId = $derived(`${block.id}-h`);
 </script>
 
-<section class="jobs-block" aria-labelledby={headId}>
+<section class="jobs-block" id={block.id} aria-labelledby={headId}>
 	<SectionHeader id={headId} title={block.title} lede={block.lede} link={block.link ?? undefined} />
 	<ul class="jobs" role="list">
 		{#each block.jobs as job, i (job.key)}
@@ -51,6 +51,7 @@
 <style>
 	/* ---------- Jobs ---------- */
 	.jobs-block {
+		scroll-margin-top: var(--s-12);
 		display: grid;
 		gap: var(--s-5);
 	}

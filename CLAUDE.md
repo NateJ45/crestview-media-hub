@@ -86,6 +86,8 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - The 8 public pages render from `PageMeta` blocks (`src/lib/blocks`, renderers in `src/lib/components/blocks`), loaded only through `loadPage(db, slug)` (`src/lib/server/public-pages.ts`): the published `documents` row (kind `page`, whole `PageMeta` in `meta`) if valid, else the code default in `src/lib/content/pages`. Never render an empty page. DESIGN.md "Public pages and blocks" and "How to add a block".
 - Blocks are plain data: no markup or CSS, photos as `media:<id>`, inline copy via `InlineText` (never `{@html}`), live values as blocks or tokens (`{streamTimes}`), never frozen words. A new type needs a registry entry and a test. Links only `/...`, `#...`, `https://`, `http://`, `mailto:`. Seeding is the `/admin/pages` action, never a script; it never overwrites a page.
 
+- **Creative team** (`/creative`, `gallery` block, built 2026-11-23): its pictures and clips are `media:creative-*`, library only, imported with `scripts/creative-media-import.mjs <manifest>` (the manifest and files stay outside the repo; never `--remote` without Nathan's say-so). Captions never name a person, children's full names never appear anywhere, and a slot with no ready picture draws the panel. DESIGN.md "Gallery block and the Creative page".
+
 ## The switch (prepared 2026-11-21, nothing on)
 
 - `docs/SWITCH.md` is the checklist for turning on the short emails and hub forms; `docs/OWNERSHIP.md` (accounts and secrets by name) and `docs/ROTA-MASTER-PLAN.md` (plan only). Update SWITCH.md when a switch changes.

@@ -34,11 +34,15 @@ function inOrder(hay: string, needles: string[]) {
 }
 
 const facts = joinFacts.flatMap((f) => [f.label, f.text]);
-// The public pages show the AV team only; the Creative team's pages come later.
-const avKeys: string[] = jobsByTeam('av').map((j) => j.key);
-const jobCopy = jobDetails
-	.filter((j) => avKeys.includes(j.key))
-	.flatMap((j) => [j.name, j.text, jobTime[j.key], j.when, j.need, j.cta]);
+// The home page shows the AV jobs; the jobs page shows both teams, AV first.
+const copyOf = (team: 'av' | 'creative') => {
+	const keys: string[] = jobsByTeam(team).map((j) => j.key);
+	return jobDetails
+		.filter((j) => keys.includes(j.key))
+		.flatMap((j) => [j.name, j.text, jobTime[j.key], j.when, j.need, j.cta]);
+};
+const jobCopy = copyOf('av');
+const creativeCopy = copyOf('creative');
 
 // What each page showed from the content modules before it was built from blocks.
 const fromModules: Record<PageSlug, string[]> = {
@@ -49,7 +53,7 @@ const fromModules: Record<PageSlug, string[]> = {
 		verse.reference,
 		...facts
 	],
-	jobs: [...jobCopy, ...facts],
+	jobs: [...jobCopy, ...creativeCopy, ...facts],
 	sunday: [...sundaySteps.flatMap((s) => [s.title, s.text, s.when]), ...facts],
 	'get-involved': [
 		...facts,
@@ -58,7 +62,8 @@ const fromModules: Record<PageSlug, string[]> = {
 	learn: facts,
 	watch: facts,
 	team: facts,
-	try: [`${coordinatorList()} gets in touch`]
+	try: [`${coordinatorList()} gets in touch`],
+	creative: creativeCopy
 };
 
 describe('public page defaults', () => {
@@ -79,7 +84,10 @@ describe('public page defaults', () => {
 		const refs = words(defaultPage(slug))
 			.split('\n')
 			.filter((s) => s.startsWith('media:') && !videos.has(s));
-		expect(refs.every((ref) => resolvePhoto(ref) !== undefined)).toBe(true);
+		// The Creative team's pictures live in the library only (scripts/creative-media-import.mjs).
+		const known = (ref: string) =>
+			resolvePhoto(ref) !== undefined || ref.startsWith('media:creative-');
+		expect(refs.every(known)).toBe(true);
 	});
 
 	it('gives every page a title and description, and a fresh copy each time', () => {

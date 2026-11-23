@@ -69,6 +69,14 @@ beforeEach(async () => {
 		)
 			.bind(id, `${id}.mp4`, now, now, now)
 			.run();
+	// The home and jobs defaults also show Creative team pictures from the library.
+	for (const id of ['creative-action-kickball-run', 'creative-worship-from-back'])
+		await env.DB.prepare(
+			`INSERT INTO media (id, name, alt, mime, width, height, sizes, bytes, release_on_file, release_by, release_at, created_at, created_by, updated_at, updated_by)
+			 VALUES (?, ?, 'A picture', 'image/jpeg', 2400, 1600, '[1200,2400]', 1000, 1, 'Jess', ?, ?, 'Import', ?, 'Import')`
+		)
+			.bind(id, `${id}.jpg`, now, now, now)
+			.run();
 	// And the moments showcase names 20 photos and 10 clips.
 	const moments = [
 		...Array.from({ length: 24 }, (_, i) => [
@@ -120,7 +128,7 @@ describe('/admin/pages/[slug]', () => {
 		for (const a of Object.values(editor.actions)) expect(await status(call(a, ev))).toBe(403);
 	});
 
-	it('404s for a page that is not one of the eight', async () => {
+	it('404s for a page that is not one of the nine', async () => {
 		expect(await status(call(editor.load, { params: { slug: 'nope' }, locals: editorPat }))).toBe(
 			404
 		);

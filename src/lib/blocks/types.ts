@@ -94,7 +94,7 @@ export type HeroBlock = Base & {
 	videoTall?: VideoRef;
 	/** reel variant: up to 8 pictures, the fallback reel and the video's poster. */
 	stills?: StillItem[];
-	/** reel variant: the film strip of the four jobs under the hero. */
+	/** reel variant: the film strip of the AV jobs under the hero. */
 	jobs?: 'show' | 'hide';
 };
 
@@ -155,8 +155,10 @@ export type TextBlock = Base & {
 
 export type StepsBlock = Base & {
 	type: 'steps';
-	/** timeline: the week (with the at-a-glance card); accordion: open one at a time; facts: three boxes. */
-	variant: 'timeline' | 'accordion' | 'facts';
+	/** timeline: the week (with the at-a-glance card); accordion: open one at a time; facts: three boxes; faq: ruled question rows. */
+	variant: 'timeline' | 'accordion' | 'facts' | 'faq';
+	/** facts and faq: a heading above (optional, so stored pages still validate). */
+	title?: string;
 	items: StepItem[];
 	/** timeline: the card beside the steps. */
 	asideTitle: string;
@@ -227,8 +229,8 @@ export type VerseBlock = Base & {
 
 export type GuidesBlock = Base & {
 	type: 'guides';
-	/** starters: a home card; startHere: one video per job; byJob: filtered by job chips; general: the room. */
-	variant: 'starters' | 'startHere' | 'byJob' | 'general' | 'fly';
+	/** starters: a home card; startHere: one video per job; byJob: filtered by job chips; general: the room; creative: the free photo and video lessons (links only). */
+	variant: 'starters' | 'startHere' | 'byJob' | 'general' | 'fly' | 'creative';
 	title: string;
 	lede: string;
 	figure: string;
@@ -280,6 +282,20 @@ export type SignInBlock = Base & {
 	otherButton: Link;
 };
 
+export const GALLERY_SIZES = ['normal', 'wide', 'tall'] as const;
+export type GallerySize = (typeof GALLERY_SIZES)[number];
+
+/** One picture of a gallery: the photo, a short caption (never a name) and its tile shape on desktop. */
+export type GalleryItem = { photo: PhotoRef; caption: string; size: GallerySize };
+
+export type GalleryBlock = Base & {
+	type: 'gallery';
+	title: string;
+	lede: string;
+	/** 2 to 9 pictures. The first leads the desktop mosaic. A missing or unreleased one draws a panel. */
+	items: GalleryItem[];
+};
+
 export type Block =
 	| HeroBlock
 	| JobCardsBlock
@@ -297,6 +313,7 @@ export type Block =
 	| NewsBlock
 	| DeskTourBlock
 	| SignInBlock
+	| GalleryBlock
 	| MomentsBlock
 	| ManifestoBlock;
 

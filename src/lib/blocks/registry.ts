@@ -1,7 +1,7 @@
 // Every block type in plain words, with its fields: the page editor builds its form
 // from this, and validate.ts checks stored pages against it. Add a row here with every new
 // block type (DESIGN.md "How to add a block").
-import { CREWS, JOB_KEYS, NEWS_TONES, SPANS, type BlockType } from './types';
+import { CREWS, GALLERY_SIZES, JOB_KEYS, NEWS_TONES, SPANS, type BlockType } from './types';
 
 export type FieldKind =
 	| 'text'
@@ -148,11 +148,11 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 					8
 				)
 			),
-			later(sel('jobs', 'Strip of the four jobs under it (video style)', ['show', 'hide']))
+			later(sel('jobs', 'Strip of the AV jobs under it (video style)', ['show', 'hide']))
 		]
 	},
 	jobCards: {
-		label: 'The four jobs',
+		label: 'The jobs',
 		help: 'Cards that open the jobs page, or the jobs page tabs with a few guides below.',
 		fields: [
 			sel('variant', 'Style', ['cards', 'fan', 'tabs']),
@@ -230,9 +230,10 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 	},
 	steps: {
 		label: 'Steps',
-		help: 'A timeline of the week, an open-one-at-a-time list, or a row of facts.',
+		help: 'A timeline of the week, an open-one-at-a-time list, a row of facts, or questions and answers.',
 		fields: [
-			sel('variant', 'Style', ['timeline', 'accordion', 'facts']),
+			sel('variant', 'Style', ['timeline', 'accordion', 'facts', 'faq']),
+			later(t('title', 'Heading (row of facts and questions styles)')),
 			items('items', 'Steps', [
 				t('title', 'Title'),
 				long('text', 'Words'),
@@ -306,7 +307,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		label: 'Guides',
 		help: 'Free videos and courses from the guides list.',
 		fields: [
-			sel('variant', 'Which', ['starters', 'startHere', 'byJob', 'general', 'fly']),
+			sel('variant', 'Which', ['starters', 'startHere', 'byJob', 'general', 'fly', 'creative']),
 			t('title', 'Heading'),
 			long('lede', 'Words under the heading'),
 			t('figure', 'Beside the heading (starters)'),
@@ -375,6 +376,24 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		label: 'Tour of the desk',
 		help: 'The drawings of the booth table.',
 		fields: [t('title', 'Heading'), long('lede', 'Words under the heading')]
+	},
+	gallery: {
+		label: 'Photo gallery',
+		help: 'Two to nine pictures: a mosaic on a computer, a swipe row on a phone, and a bigger view when one is tapped. Captions never name a person.',
+		fields: [
+			t('title', 'Heading'),
+			long('lede', 'Words under the heading'),
+			items(
+				'items',
+				'Pictures (2 to 9, the first is the big one)',
+				[
+					photo('photo', 'Picture'),
+					t('caption', 'Caption'),
+					sel('size', 'Shape on a computer', GALLERY_SIZES)
+				],
+				9
+			)
+		]
 	},
 	signIn: {
 		label: 'Sign in',

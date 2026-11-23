@@ -1,4 +1,4 @@
-// Public pages: the eight pages and where each stands. "Copy today's words in" makes and
+// Public pages: the nine pages and where each stands. "Copy today's words in" makes and
 // publishes a page document from the code default for each page that has none (credited to
 // Import), so the live pages read from documents with no visible change. Each page opens in its
 // editor (/admin/pages/<slug>).

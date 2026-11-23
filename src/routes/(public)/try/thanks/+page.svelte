@@ -19,7 +19,7 @@
 			after any service and say hello.
 		</p>
 		<div class="act">
-			<Button href="/jobs" size="lg" iconEnd="arrow-right">Meet the four jobs</Button>
+			<Button href="/jobs" size="lg" iconEnd="arrow-right">Meet the jobs</Button>
 			<Button href="/learn" variant="secondary" size="lg">Watch a short video first</Button>
 		</div>
 	</section>
