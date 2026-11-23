@@ -9,6 +9,9 @@
 	//   <Field label="Notes" id="n">{#snippet children(a)}<textarea class="input" {...a}></textarea>{/snippet}</Field>
 	import type { Snippet } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
+	import Icon from '../Icon.svelte';
+
+	type IconName = import('svelte').ComponentProps<typeof Icon>['name'];
 
 	type ControlAttrs = {
 		id: string;
@@ -26,6 +29,7 @@
 		checked = $bindable(false),
 		options,
 		rows = 4,
+		icon,
 		children,
 		...rest
 	}: {
@@ -42,6 +46,8 @@
 		options?: { value: string; label: string }[];
 		/** For `type="textarea"`. */
 		rows?: number;
+		/** A leading icon inside a text input, e.g. "search". Decorative: the label names it. */
+		icon?: IconName;
 		children?: Snippet<[ControlAttrs]>;
 	} & Omit<HTMLInputAttributes, 'value' | 'checked' | 'children' | 'type'> = $props();
 
@@ -77,6 +83,11 @@
 			</select>
 		{:else if type === 'textarea'}
 			<textarea class="input" {rows} bind:value {...attrs} {...rest as object}></textarea>
+		{:else if icon}
+			<span class="lead">
+				<span class="lead-icon" aria-hidden="true"><Icon name={icon} size={18} /></span>
+				<input class="input" bind:value {...attrs} {...inputRest} />
+			</span>
 		{:else}
 			<input class="input" bind:value {...attrs} {...inputRest} />
 		{/if}
@@ -132,6 +143,23 @@
 		outline: 3px solid var(--acc);
 		outline-offset: -2px;
 		border-radius: var(--r-sm);
+	}
+	.lead {
+		position: relative;
+		display: block;
+	}
+	.lead-icon {
+		position: absolute;
+		left: 12px;
+		top: 50%;
+		transform: translateY(-50%);
+		display: inline-flex;
+		color: var(--ink3);
+		pointer-events: none;
+	}
+	.lead .input {
+		width: 100%;
+		padding-left: 40px;
 	}
 	.select {
 		appearance: auto;
