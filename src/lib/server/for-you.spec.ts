@@ -9,6 +9,7 @@ import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
 import { createAnnouncement } from './announcements';
 import { publish, saveDraft } from './documents';
+import { claimShoot, createShoot } from './shoots';
 import {
 	FOR_YOU_SOURCES,
 	forYou,
@@ -170,5 +171,45 @@ describe('the cursor', () => {
 		expect(
 			(await forYou(db, viewer('Pat', ['volunteer']))).items.some((i) => i.kind === 'sunday')
 		).toBe(false);
+	});
+});
+
+describe('new shoots', () => {
+	async function shoot(title: string, date: string, needs = 2) {
+		const r = await createShoot(
+			db,
+			{ title, date, start: '16:30', place: '', kind: 'photo', needs, brief: '' },
+			'Jordan',
+			new Date('2026-11-22T10:00:00Z')
+		);
+		if (!r.ok) throw new Error(r.problem);
+		return r.shoot;
+	}
+
+	it('tells a team member about an open shoot with a spot, until they take one', async () => {
+		const s = await shoot('Advent concert', '2026-12-06');
+		await shoot('Old shoot', '2026-11-01');
+		const list = await forYou(db, viewer('Pat', ['volunteer']));
+		const item = list.items.find((i) => i.kind === 'shoot')!;
+		expect(item.title).toBe('New shoot: Advent concert');
+		expect(item.detail).toContain('2 spots left');
+		expect(item.href).toBe('/my/shoots');
+		expect(list.items.filter((i) => i.kind === 'shoot')).toHaveLength(1);
+		await claimShoot(db, s.id, 'Pat', null, TODAY);
+		expect(
+			(await forYou(db, viewer('Pat', ['volunteer']))).items.some((i) => i.kind === 'shoot')
+		).toBe(false);
+	});
+
+	it('stops listing a full shoot, and never to someone without the capability', async () => {
+		const s = await shoot('Choir day', '2026-12-13', 1);
+		await claimShoot(db, s.id, 'Sam', null, TODAY);
+		expect(
+			(await forYou(db, viewer('Pat', ['volunteer']))).items.some((i) => i.kind === 'shoot')
+		).toBe(false);
+		await shoot('Another', '2026-12-20');
+		const staff = await forYou(db, viewer('Pat', ['viewer']));
+		expect(staff.items.some((i) => i.kind === 'shoot')).toBe(false);
+		expect(FOR_YOU_SOURCES.find((x) => x.kind === 'shoot')?.cap).toBe('shoots.read');
 	});
 });

@@ -14,9 +14,11 @@ import { JOBS } from '#lib/team.js';
 import { addDays, getService, sundaysFor } from './db.js';
 import { newsFor, readerFor } from './announcements.js';
 import { ENQUIRY_JOB_WORDS, type EnquiryJob } from './enquiries.js';
+import { listShoots } from './shoots.js';
+import { KIND_WORDS, spotsLeft, spotsWords } from '#lib/shoots.js';
 
 export type ForYouKind =
-	'ask' | 'offer' | 'news' | 'sunday' | 'enquiry' | 'open-offer' | 'open-ask';
+	'ask' | 'offer' | 'news' | 'sunday' | 'enquiry' | 'open-offer' | 'open-ask' | 'shoot';
 
 export interface ForYouItem {
 	kind: ForYouKind;
@@ -323,6 +325,36 @@ const openAsks: ForYouSource = {
 	}
 };
 
+/**
+ * New open shoots on the Creative board (src/lib/server/shoots.ts). The Training tab does not
+ * track Photo and Video, so we cannot tell who is trained or learning: every team member sees
+ * a new open shoot that still has a spot, unless they already hold one. Items are the shoot's
+ * title, day and spots only; the cursor makes an old shoot read as seen.
+ */
+const newShoots: ForYouSource = {
+	kind: 'shoot',
+	cap: 'shoots.read',
+	async load(db, v) {
+		const shoots = await listShoots(db);
+		return shoots
+			.filter(
+				(s) =>
+					s.status === 'open' &&
+					s.date >= v.today &&
+					spotsLeft(s) > 0 &&
+					!s.claims.some((c) => c.person === v.rota)
+			)
+			.map((s) => ({
+				kind: 'shoot' as const,
+				key: `shoot:${s.id}`,
+				at: s.createdAt,
+				title: `New shoot: ${s.title}`,
+				detail: `${day(s.date)}, ${KIND_WORDS[s.kind]}. ${spotsWords(s)}.`,
+				href: '/my/shoots'
+			}));
+	}
+};
+
 /** Every kind, each with the capability it needs. */
 export const FOR_YOU_SOURCES: ForYouSource[] = [
 	asksForMe,
@@ -331,7 +363,8 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	sundaysChanged,
 	newEnquiries,
 	openOffers,
-	openAsks
+	openAsks,
+	newShoots
 ];
 
 // ---------- the cursor ----------

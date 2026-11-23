@@ -15,7 +15,8 @@
 		sunday: 'calendar',
 		enquiry: 'user',
 		'open-offer': 'plus',
-		'open-ask': 'clock'
+		'open-ask': 'clock',
+		shoot: 'camera'
 	} as const satisfies Record<ForYouKind, string>;
 	const COORD = new Set<ForYouKind>(['enquiry', 'open-offer', 'open-ask']);
 

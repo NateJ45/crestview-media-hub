@@ -99,6 +99,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The steps for each job on a Sunday. Edit them here; volunteers see what you publish.'
 	},
 	{
+		href: '/admin/shoots',
+		cap: 'shoots.manage',
+		icon: 'slides',
+		label: 'Shoots',
+		title: 'Shoots',
+		lede: 'Photo and video shoots for the Creative team: post one, see who has a spot and who has uploaded.'
+	},
+	{
 		href: '/admin/news',
 		cap: 'news.edit',
 		icon: 'mail',
@@ -216,7 +224,7 @@ export function currentAdminPage(pathname: string): AdminPage {
 // only: no URL moves. Every page in `adminPages` is in exactly one group (admin-nav.spec.ts).
 
 export type AdminGroupKey =
-	'overview' | 'sundays' | 'people' | 'content' | 'report' | 'setup' | 'staff';
+	'overview' | 'sundays' | 'people' | 'creative' | 'content' | 'report' | 'setup' | 'staff';
 
 type GroupIcon = AdminIcon | 'wrench';
 
@@ -253,6 +261,13 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/people/roles' },
 			{ href: '/admin/roster' }
 		]
+	},
+	{
+		key: 'creative',
+		label: 'Creative',
+		icon: 'slides',
+		section: 'run',
+		tabs: [{ href: '/admin/shoots' }]
 	},
 	// Last of the weekly group: coordinators already have the Overview; church staff land here.
 	{
