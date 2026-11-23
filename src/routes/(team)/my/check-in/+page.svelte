@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Check-in (Form template): which service, how often, how to reach me, days I'm away.
 	// Replaces the quarterly Google Form. A refusal keeps what was typed (bind:, not value=).
-	import { enhance } from '$app/forms';
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { untrack } from 'svelte';
 	import {
 		Button,
@@ -61,16 +61,7 @@
 					{/snippet}
 				</EmptyState>
 			{:else}
-				<form
-					method="POST"
-					use:enhance={() => {
-						busy = true;
-						return async ({ update }) => {
-							await update({ reset: false });
-							busy = false;
-						};
-					}}
-				>
+				<form method="POST" use:busyEnhance={{ busy: (b) => (busy = b), reset: false }}>
 					<FormLayout>
 						<ChoiceGroup legend="Which service can you help at?">
 							{#each data.servicesChoices as o (o)}
@@ -158,9 +149,7 @@
 							<FormOutcome state={failed.state} message={failed.message} />
 						{/if}
 						{#snippet actions()}
-							<Button type="submit" size="lg" disabled={busy}>
-								{busy ? 'Sending...' : 'Save my check-in'}
-							</Button>
+							<Button type="submit" size="lg" {busy}>Save my check-in</Button>
 						{/snippet}
 					</FormLayout>
 				</form>

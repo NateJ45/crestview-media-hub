@@ -87,6 +87,20 @@ export function serviceStatus<S extends ServiceLike>(
 	return { state: 'off', service: null, minutes: 0, days: 0 };
 }
 
+/**
+ * True on `day` once every one of its services has passed its live window (Sunday afternoon
+ * after your last service): My Sundays then thanks you and moves on to the next Sunday.
+ */
+export function servicesOver(
+	now: Date,
+	day: { isoDate: string; services: ServiceLike[] }
+): boolean {
+	const clock = churchClock(now);
+	if (dayDiff(clock.date, day.isoDate) !== 0 || day.services.length === 0) return false;
+	const last = Math.max(...day.services.map((s) => serviceMinutes(s.time)));
+	return clock.minutes >= last + LIVE_MINUTES;
+}
+
 /** The lamp for one service on its day: live in its window, next if it is the next to start. */
 export function lampFor<S extends ServiceLike>(status: ServiceStatus<S>, s: S): LampState {
 	if (status.service?.name !== s.name) return 'off';

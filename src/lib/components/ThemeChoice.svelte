@@ -64,18 +64,11 @@
 		font-weight: 600;
 		color: var(--ink2);
 	}
-	.compact .label {
-		/* The sidebar foot is short on a 900px window: the word stays for screen readers
-		   through the group's legend, and the control itself says what it is. */
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
 	.compact {
 		width: 100%;
+	}
+	.compact .label {
+		font-size: var(--t-xs);
 	}
 	.theme.compact :global(.seg) {
 		display: flex;

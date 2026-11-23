@@ -2,7 +2,7 @@
 	// "Can you cover?": a coordinator's in-app ask, at the top of My Sundays. Yes puts you on
 	// the rota through the Sheet (refused if someone else took it first); No hands it back.
 	// Nothing here is emailed. Two big buttons, a plain answer after.
-	import { enhance } from '$app/forms';
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { invalidate } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Badge, Button, Card } from '#lib/components/ui/index.js';
@@ -21,7 +21,8 @@
 
 	// Answers given here, kept after the ask leaves the list so the thank-you stays in view.
 	let answered = $state<Record<string, { ok: boolean; message: string }>>({});
-	let busy = $state<Record<string, boolean>>({});
+	// Which answer is being saved for each ask, so only that button spins.
+	let busy = $state<Record<string, 'yes' | 'no' | ''>>({});
 	// Asks answered on this screen stay shown with the answer after the list reloads.
 	let kept = $state<Record<string, MyRequest>>({});
 	const shown = $derived.by(() => {
@@ -72,31 +73,41 @@
 							method="POST"
 							action="/my?/answer"
 							class="btns"
-							use:enhance={({ submitter }) => {
-								busy[r.id] = true;
-								kept[r.id] = r;
-								const yes = submitter?.getAttribute('value') === 'yes';
-								return async ({ result: res }) => {
-									busy[r.id] = false;
+							use:busyEnhance={{
+								update: false,
+								before: ({ submitter }) => {
+									busy[r.id] = submitter?.getAttribute('value') === 'yes' ? 'yes' : 'no';
+									kept[r.id] = r;
+								},
+								after: async (res) => {
+									const yes = busy[r.id] === 'yes';
+									busy[r.id] = '';
 									if (res.type === 'success' || res.type === 'failure') {
 										const d = (res.data ?? {}) as { message?: string; filled?: boolean };
 										answered[r.id] = {
 											ok: res.type === 'success' && (yes ? !!d.filled : true),
 											message: d.message ?? 'Saved.'
 										};
-										await invalidate('rota:data');
+										if (res.type === 'failure') await invalidate('rota:data');
 									} else {
 										answered[r.id] = {
 											ok: false,
 											message: 'Something went wrong. Please try again.'
 										};
 									}
-								};
+								}
 							}}
 						>
 							<input type="hidden" name="request" value={r.id} />
-							<Button type="submit" name="answer" value="yes" size="lg" disabled={busy[r.id]}>
-								{busy[r.id] ? 'Saving...' : 'Yes, I can'}
+							<Button
+								type="submit"
+								name="answer"
+								value="yes"
+								size="lg"
+								busy={busy[r.id] === 'yes'}
+								disabled={!!busy[r.id]}
+							>
+								Yes, I can
 							</Button>
 							<Button
 								type="submit"
@@ -104,7 +115,8 @@
 								value="no"
 								variant="secondary"
 								size="lg"
-								disabled={busy[r.id]}
+								busy={busy[r.id] === 'no'}
+								disabled={!!busy[r.id]}
 							>
 								No, not this time
 							</Button>

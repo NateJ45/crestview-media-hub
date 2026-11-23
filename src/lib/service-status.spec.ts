@@ -4,6 +4,7 @@ import {
 	inWords,
 	lampFor,
 	serviceStatus,
+	servicesOver,
 	watchPill,
 	LIVE_MINUTES
 } from './service-status';
@@ -96,6 +97,23 @@ describe('serviceStatus', () => {
 		const s = serviceStatus(at('2026-11-29T14:10:00Z'), day);
 		expect(lampFor(s, day.services[1])).toBe('live');
 		expect(lampFor(s, day.services[0])).toBe('off');
+	});
+});
+
+describe('servicesOver', () => {
+	// The last service is 11:00 (16:00Z); it stays live for LIVE_MINUTES.
+	const lastEnd = Date.parse('2026-11-29T16:00:00Z') + LIVE_MINUTES * 6e4;
+	it('is false before and during the last service', () => {
+		expect(servicesOver(at('2026-11-29T14:30:00Z'), day)).toBe(false);
+		expect(servicesOver(new Date(lastEnd - 6e4), day)).toBe(false);
+	});
+	it('is true once the last service has finished, that day only', () => {
+		expect(servicesOver(new Date(lastEnd), day)).toBe(true);
+		expect(servicesOver(at('2026-11-30T03:00:00Z'), day)).toBe(true);
+		expect(servicesOver(at('2026-11-30T15:00:00Z'), day)).toBe(false);
+	});
+	it('is false with no services', () => {
+		expect(servicesOver(at('2026-11-29T23:00:00Z'), { ...day, services: [] })).toBe(false);
 	});
 });
 
