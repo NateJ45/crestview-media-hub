@@ -127,16 +127,17 @@ Figtree (variable, 400 to 700) for everything you read and press, including page
 /my, /admin, /wiki (700). Newsreader (600) for public page titles and story headlines only. All
 sizes are rem, so browser font settings still scale.
 
-| Token         | Standard   | Large      | Use                                |
-| ------------- | ---------- | ---------- | ---------------------------------- |
-| `--t-display` | 36 to 56px | 38 to 56px | Public story hero only             |
-| `--t-2xl`     | 28 to 32px | 32 to 40px | Page title (`PageHeader`)          |
-| `--t-xl`      | 26px       | 30px       | Big numbers in hero cards          |
-| `--t-lg`      | 20px       | 24px       | Section and card titles            |
-| `--t-md`      | 18px       | 20px       | Ledes, card titles on wide screens |
-| `--t-base`    | 16px       | 18px       | Body and controls                  |
-| `--t-sm`      | 14px       | 16px       | Secondary text, labels, hints      |
-| `--t-xs`      | 13px       | 14px       | Table meta, chips, timestamps only |
+| Token         | Standard   | Large      | Use                                                            |
+| ------------- | ---------- | ---------- | -------------------------------------------------------------- |
+| `--t-display` | 36 to 56px | 38 to 56px | Public story hero only                                         |
+| `--t-2xl`     | 28 to 32px | 32 to 40px | Page title (`PageHeader`)                                      |
+| `--t-xl`      | 26px       | 30px       | Big numbers in hero cards                                      |
+| `--t-lg`      | 20px       | 24px       | Section and card titles                                        |
+| `--t-md`      | 18px       | 20px       | Ledes, card titles on wide screens                             |
+| `--t-base`    | 16px       | 18px       | Body and controls                                              |
+| `--t-sm`      | 14px       | 16px       | Secondary text, labels, hints                                  |
+| `--t-xs`      | 13px       | 14px       | Table meta, chips, timestamps only                             |
+| `--tab-label` | 12px       | 13px       | Tab bar labels (icon above, ellipsis); the one size under 13px |
 
 Hierarchy is weight and colour, one clear step each: page title 700 `--ink` at `--t-2xl`; card
 and form-group titles 650; labels 650; body 400 `--ink` at `--t-base`; meta (dates, counts,
@@ -547,8 +548,8 @@ someone who has never done it. `/try`: three numbered lines and a photo on the l
 a lifted card on the right.
 
 **List, detail and form pages:** a list is `PageHeader`, `Toolbar`, `DataTable` (or a `flush` Card of
-`ListRow`s) and `EmptyState`. A detail page (`/my/this-sunday`) is `PageHeader` with `back` over
-`.grid-main`; each link is offered once (the order is the header button, My Sundays the back link). A form (`/my/cant-make-it`, sign-in) is one `Card pad="lg"` of `Field`s with one
+`ListRow`s) and `EmptyState`. A detail page (`/my/this-sunday`, services earliest first for that date) is `PageHeader` with
+`back` over `.grid-main`; each link is offered once (the order is the header button, My Sundays the back link). A form (`/my/cant-make-it`, sign-in) is one `Card pad="lg"` of `Field`s with one
 full-width primary `Button`, errors in the field and in a `note-bad` on top, one form per card.
 
 **Guides** (`/wiki`, `/wiki/<slug>`, `/admin/wiki`): reading keeps a measure (about 70ch, 1.6 line

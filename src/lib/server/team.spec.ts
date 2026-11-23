@@ -5,7 +5,7 @@ import fixture from '../../../fixtures/snapshot.json';
 import type { Action, Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { getService, stepKey, ticksFor, upsertSnapshot } from './db';
-import { loadMySundays, loadThisSunday } from './team-sundays';
+import { byStart, loadMySundays, loadThisSunday } from './team-sundays';
 import { applyTicks, cleanOp, loadChecklist } from './team-ticks';
 import {
 	cantMakeIt,
@@ -97,11 +97,12 @@ describe('loadMySundays', () => {
 });
 
 describe('loadThisSunday', () => {
-	it('shows both services for the next service day, you marked, not-needed jobs left out', async () => {
+	it('shows both services for the next service day, earliest first, you marked, not-needed jobs left out', async () => {
 		const t = await loadThisSunday(db, 'Pat', TODAY);
 		expect(t.date).toBe('2026-11-22');
 		expect(t.rows).toHaveLength(1);
-		const [cont, trad] = t.rows[0].groups;
+		// Before the swap date Traditional (9:30) comes before Contemporary (11:00).
+		const [trad, cont] = t.rows[0].groups;
 		expect(cont).toMatchObject({ title: 'Contemporary', kind: 'svcC', time: '11:00' });
 		expect(cont.members.map((m) => `${m.role}:${m.name}`)).toEqual([
 			'Sound:Jordan',
@@ -117,7 +118,15 @@ describe('loadThisSunday', () => {
 		expect(trad.members.map((m) => m.role)).toEqual(['Stream', 'Sound', 'ProPresenter']);
 		expect(trad.members.find((m) => m.you)?.role).toBe('Sound');
 		expect(t.rows[0].away).toEqual(['Riley']);
-		expect(t.people.map((p) => p.name)).toEqual(['Jordan', 'Lee', 'Morgan', 'Pat', 'Robin']);
+		expect(t.people.map((p) => p.name)).toEqual(['Morgan', 'Pat', 'Robin', 'Jordan', 'Lee']);
+	});
+	it('orders groups by start time, untimed ones last', () => {
+		const g = (title: string, time: string | null) =>
+			({ title, kind: 'svcC', time, room: '', members: [] }) as Parameters<typeof byStart>[0];
+		const sorted = [g('C', '11:00'), g('Special', null), g('T', '9:30')].sort(byStart);
+		expect(sorted.map((x) => x.title)).toEqual(['T', 'C', 'Special']);
+		// After the swap: Contemporary at 9:00 leads.
+		expect([g('T', '11:00'), g('C', '9:00')].sort(byStart).map((x) => x.title)).toEqual(['C', 'T']);
 	});
 
 	it('marks a needed job and lists standby', async () => {

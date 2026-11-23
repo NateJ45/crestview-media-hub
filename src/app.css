@@ -105,6 +105,7 @@
 	--row-list: 3rem; /* ListRow, 48px */
 	--side-row: 2.25rem; /* sidebar item, 36px */
 	--card-pad: 1rem; /* 16px, 20px from 1024px */
+	--tab-label: 0.75rem; /* 12px phone tab bar labels (13px Large); the one size under 13px */
 
 	/* Motion (DESIGN.md "Motion"): fast, under 300ms for UI; fades or nothing when reduced */
 	--dur-1: 120ms; /* press, colour */
@@ -220,6 +221,7 @@
 	--side-w: 272px;
 	--gutter: clamp(16px, 1.25vw, 24px);
 	--top-h: 76px;
+	--tab-label: 0.8125rem;
 }
 
 /* Dark theme (2026-11-22): neutral cool greys in a navy frame. The page is darkest, then

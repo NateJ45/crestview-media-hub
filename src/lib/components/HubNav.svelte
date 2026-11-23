@@ -119,7 +119,7 @@
 					{#if item.on}<span class="pill" aria-hidden="true"></span>{/if}
 					<Icon name={item.icon} />
 				</span>
-				{item.label}
+				<span class="lbl">{item.label}</span>
 			</a>
 		{/each}
 		<button
@@ -133,7 +133,7 @@
 				{#if moreOn}<span class="pill" aria-hidden="true"></span>{/if}
 				<Icon name="menu" />
 			</span>
-			More
+			<span class="lbl">More</span>
 		</button>
 	</div>
 </nav>
@@ -265,8 +265,17 @@
 		text-align: center;
 		line-height: 1.2;
 		color: var(--ink3);
-		font-size: 0.75rem;
+		font-size: var(--tab-label);
 		font-weight: 600;
+		min-width: 0;
+	}
+	/* One line, never crowding a neighbour: a long label ends in an ellipsis. */
+	.lbl {
+		max-width: 100%;
+		padding: 0 2px;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 	.item.on {
 		color: var(--ink);
