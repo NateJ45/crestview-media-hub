@@ -498,8 +498,8 @@ checklist row, "Your year" (own numbers, `YearStrip`, a pace line against their 
 month", never red, never compared), "Open jobs you're trained for", "Your next learning step"
 (hidden when none), "Something's wrong?", "Need something?", then one `SundayTile` per Sunday.
 **Schedule** (`/admin/schedule`, outside this retune): Grid (a row per Sunday, a column per job;
-a cell is a name, a "Confirmed" or "Not yet" chip, or "Fill") and Board (`ScheduleBoard`, a card
-per Sunday). Opening a Sunday (the date button is the keyboard route) opens a `DetailPanel` (six
+a cell is a name plus only the exception, "Confirmed" or "can't make it", or "Fill"; a name alone
+is not yet, said once in the Toolbar legend) and Board (`ScheduleBoard`, a card per Sunday). Opening a Sunday (the date button is the keyboard route) opens a `DetailPanel` (six
 jobs, standby, learning, away, note); every save goes through `EditCell` and `expected`.
 
 **Overview** (`/admin`): a slim `PageHeader` greeting, then the "Needs attention" lead card (see
