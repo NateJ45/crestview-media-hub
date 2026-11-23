@@ -563,6 +563,12 @@ a {
 	clip-path: inset(50%);
 	white-space: nowrap;
 }
+/* Keyboard-only hints ("Enter saves, Esc puts it back") mean nothing on a touch screen. */
+@media (pointer: coarse) {
+	.kbd-only {
+		display: none;
+	}
+}
 
 /* Reduced motion: nothing moves. Page changes skip the transition in the root layout;
    this also stops any that start (for example a browser-driven one). */

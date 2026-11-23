@@ -156,7 +156,9 @@
 				</span>
 			{/snippet}
 		</Toolbar>
-		<p class="adm-meta">Open a Sunday to change it. Enter saves, Esc puts it back.</p>
+		<p class="adm-meta">
+			Open a Sunday to change it.<span class="kbd-only"> Enter saves, Esc puts it back.</span>
+		</p>
 
 		{#if shownServices.length === 0}
 			<Card>

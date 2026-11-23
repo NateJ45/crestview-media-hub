@@ -400,7 +400,7 @@
 				{#if !morning}
 					<ListRow
 						title="Something not working?"
-						meta="Browse the guides, or press Ctrl K to search"
+						meta="Browse the guides, or search them"
 						href="/wiki"
 					/>
 				{/if}
@@ -485,7 +485,8 @@
 		align-items: baseline;
 		gap: var(--s-1) var(--s-4);
 	}
-	.tk-date {
+	.tk-date,
+	.big {
 		margin: 0;
 		font-size: var(--t-2xl);
 		font-weight: 700;
@@ -525,10 +526,6 @@
 	}
 	.beside {
 		margin: 0;
-	}
-	.big {
-		font-size: var(--t-2xl);
-		font-weight: 700;
 	}
 	.jobs {
 		list-style: none;

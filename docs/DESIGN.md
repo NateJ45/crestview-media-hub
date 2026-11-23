@@ -628,7 +628,7 @@ Do:
 - Design phone first: check every screen at 320 to 400px (no sideways scroll), 1024px and 1440px, in
   light and dark, and in Standard and Large text.
 - Give every icon-only control a `label`, every hover action a keyboard and touch route, every
-  drag a button or menu alternative.
+  drag a button or menu alternative; wrap key hints ("Enter saves") in `.kbd-only` (gone on touch).
 
 Don't:
 
