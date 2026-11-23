@@ -57,6 +57,7 @@
 	caption={view === 'archived' ? 'Archived team news' : 'Team news'}
 	href={(n) => `/admin/news/${n.slug}`}
 	searchLabel="Search team news"
+	searchHint="Title or who it is for"
 	searchText={(n) => `${n.title} ${n.audience}`}
 	views={[
 		{ value: 'published', label: 'Published and drafts' },
@@ -75,7 +76,7 @@
 		>
 			{view === 'archived'
 				? 'Archived news waits here until you bring it back.'
-				: 'Write the first one. It stays a draft until you publish it.'}
+				: 'Start one with Write news. It stays a draft until you publish it.'}
 		</EmptyState>
 	{/snippet}
 </ContentList>

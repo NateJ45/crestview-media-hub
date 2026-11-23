@@ -1,5 +1,6 @@
 <script lang="ts">
-	// The recruiting goal's form (posts ?/goal). Problems come back next to their field.
+	// The recruiting goal's form (posts ?/goal), shown in a Sheet. Problems come back next to
+	// their field; a save calls `onsaved` (the Sheet closes and a toast says so).
 	import { untrack } from 'svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Button, Field } from '#lib/components/ui/index.js';
@@ -8,11 +9,13 @@
 	let {
 		goal,
 		answer,
-		today
+		today,
+		onsaved
 	}: {
 		goal: { target: number; soundTarget: number; since: string; by: string } | null;
 		answer: Answer | null;
 		today: string;
+		onsaved?: (message: string) => void;
 	} = $props();
 
 	const start = untrack(() => goal);
@@ -30,7 +33,13 @@
 	class="goal-form"
 	method="POST"
 	action="?/goal"
-	use:busyEnhance={{ busy: (b) => (saving = b), reset: false }}
+	use:busyEnhance={{
+		busy: (b) => (saving = b),
+		reset: false,
+		after: (result) => {
+			if (result.type === 'success') onsaved?.(String(result.data?.message ?? 'Saved.'));
+		}
+	}}
 >
 	<div class="pair">
 		<Field
@@ -67,8 +76,6 @@
 	</div>
 	{#if mine?.problem && !mine.field}
 		<p class="adm-problem" role="alert">{mine.problem}</p>
-	{:else if mine?.message}
-		<p class="adm-saved" role="status">{mine.message}</p>
 	{/if}
 	<Button type="submit" busy={saving}>Save the goal</Button>
 </form>

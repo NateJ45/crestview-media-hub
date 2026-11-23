@@ -5,7 +5,8 @@
 	// a what-if for team size, and the decisions the coordinators are working through.
 	// The card bodies live in src/lib/components/health.
 	import { goto } from '$app/navigation';
-	import { Card, EmptyState, KpiStrip, Segmented } from '#lib/components/ui/index.js';
+	import { navigating, page } from '$app/state';
+	import { Card, EmptyState, KpiStrip, Segmented, Skeleton } from '#lib/components/ui/index.js';
 	import BenchBody from '#lib/components/health/BenchBody.svelte';
 	import Decisions from '#lib/components/health/Decisions.svelte';
 	import GoalBody from '#lib/components/health/GoalBody.svelte';
@@ -29,6 +30,8 @@
 
 	const yearOptions = $derived(report.years.map((y) => ({ value: String(y), label: String(y) })));
 	const pickYear = (y: string) => goto(`?year=${y}`);
+	// Another year reloads the whole report from the mirror: a Skeleton stands in meanwhile.
+	const switching = $derived(navigating.to?.route.id === page.route.id);
 
 	const sound = $derived(data.bench.find((b) => b.job === 'sound'));
 	const kpis = $derived([
@@ -44,7 +47,7 @@
 			label: 'Above 1 in 2',
 			value: team.above2,
 			hint: `Of ${plural(team.people, 'person', 'people')}, more than every other Sunday`,
-			tone: team.above2 ? ('warn' as const) : ('ok' as const)
+			tone: team.above2 ? ('warn' as const) : ('neutral' as const)
 		},
 		{
 			label: 'On every Sunday',
@@ -52,13 +55,13 @@
 			hint: team.everySunday
 				? `All ${team.serviceDays} service days, no Sunday off`
 				: 'Everyone has a Sunday off',
-			tone: team.everySunday ? ('warn' as const) : ('ok' as const)
+			tone: team.everySunday ? ('warn' as const) : ('neutral' as const)
 		},
 		{
 			label: 'Sound trained',
 			value: sound?.trained ?? 0,
 			hint: sound ? `Of ${sound.needed} needed for about 1 Sunday in 3 each` : 'No sound rows yet',
-			tone: sound && sound.trained >= sound.needed ? ('ok' as const) : ('warn' as const)
+			tone: sound && sound.trained >= sound.needed ? ('neutral' as const) : ('warn' as const)
 		}
 	]);
 	const perSunday = $derived(data.bench.reduce((n, b) => n + b.perSunday, 0));
@@ -82,50 +85,52 @@
 	{/snippet}
 </AdminHeader>
 
-<div class="dash">
-	{#if !hasRows}
-		<Card class="s-12" label="Rota health">
-			<EmptyState title="No rota rows yet" icon="calendar">
-				Once the rota Sheet has synced, each person's Sundays, the bench and the runs show here.
-			</EmptyState>
-		</Card>
-	{:else}
-		<KpiStrip label="Rota health for {report.year}" items={kpis} />
+<Skeleton loading={switching} variant="dash" label="Loading that year">
+	<div class="dash">
+		{#if !hasRows}
+			<Card class="s-12" label="Rota health">
+				<EmptyState title="No rota rows yet" icon="calendar">
+					Once the rota Sheet has synced, each person's Sundays, the bench and the runs show here.
+				</EmptyState>
+			</Card>
+		{:else}
+			<KpiStrip label="Rota health for {report.year}" items={kpis} />
 
-		<Card
-			class="s-7 m-12"
-			title="Sundays each person serves"
-			figure="{report.year} against {report.year - 1}"
-		>
-			<LoadBody {report} />
-		</Card>
+			<Card
+				class="s-7 m-12"
+				title="Sundays each person serves"
+				figure="{report.year} against {report.year - 1}"
+			>
+				<LoadBody {report} />
+			</Card>
 
-		<Card class="s-5 m-12" title="Longest runs">
-			<RunsBody people={report.people} year={report.year} />
-		</Card>
+			<Card class="s-5 m-12" title="Longest runs">
+				<RunsBody people={report.people} year={report.year} />
+			</Card>
 
-		<Card class="s-7 m-12" title="Bench by job" figure="Trained of needed">
-			<BenchBody bench={data.bench} awayRate={data.awayRate} />
-		</Card>
+			<Card class="s-7 m-12" title="Bench by job" figure="Trained of needed">
+				<BenchBody bench={data.bench} awayRate={data.awayRate} />
+			</Card>
 
-		<Card
-			class="s-5 m-12"
-			title="Recruiting goal"
-			link={{ href: '/admin/enquiries', label: 'Enquiries' }}
-		>
-			<GoalBody goal={data.goal} {sound} {answer} today={data.today} />
-		</Card>
+			<Card
+				class="s-5 m-12"
+				title="Recruiting goal"
+				link={{ href: '/admin/enquiries', label: 'Enquiries' }}
+			>
+				<GoalBody goal={data.goal} {sound} {answer} today={data.today} />
+			</Card>
 
-		<Card class="s-5 m-12" title="What if">
-			<WhatIf teamSize={data.teamSize} {perSunday} awayRate={data.awayRate} />
-		</Card>
+			<Card class="s-5 m-12" title="What if">
+				<WhatIf teamSize={data.teamSize} {perSunday} awayRate={data.awayRate} />
+			</Card>
 
-		<Card
-			class="s-7 m-12"
-			title="Decisions"
-			figure={plural(data.decisions.length, 'item', 'items')}
-		>
-			<Decisions decisions={data.decisions} {answer} />
-		</Card>
-	{/if}
-</div>
+			<Card
+				class="s-7 m-12"
+				title="Decisions"
+				figure={plural(data.decisions.length, 'item', 'items')}
+			>
+				<Decisions decisions={data.decisions} {answer} />
+			</Card>
+		{/if}
+	</div>
+</Skeleton>

@@ -21,8 +21,10 @@ export const PACE_WORDS: Record<Pace, string> = {
 	strained: 'Up to 1 in 2',
 	over: 'Over 1 in 2'
 };
-export const PACE_TONE: Record<Pace, 'ok' | 'warn' | 'bad'> = {
-	sustainable: 'ok',
+/** A light load is info (sky), never green: red and green are status only. Always shown with
+ * PACE_WORDS beside it. */
+export const PACE_TONE: Record<Pace, 'info' | 'warn' | 'bad'> = {
+	sustainable: 'info',
 	strained: 'warn',
 	over: 'bad'
 };

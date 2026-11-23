@@ -48,6 +48,7 @@
 <ContentList
 	{status}
 	searchLabel="Search descriptions and captions"
+	searchHint="Words in a description"
 	bind:query={q}
 	onsearch={() => go(data.filter)}
 	views={FILTERS}

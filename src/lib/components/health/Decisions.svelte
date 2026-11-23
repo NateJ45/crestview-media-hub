@@ -1,10 +1,11 @@
 <script lang="ts">
 	// "Decisions": each with its owner, date, a status Badge (Open, Agreed, Done, Dropped) and
-	// note, an Edit disclosure and Archive (archived, never deleted); "Add a decision" last.
+	// note, then Edit and Archive (archived, never deleted). Adding or editing opens ONE Sheet
+	// (a side panel from 1024px, a bottom sheet on phones), so the card is a list, not a form.
 	import { busyEnhance } from '#lib/forms/enhance.js';
-	import { Badge, Button } from '#lib/components/ui/index.js';
+	import { Badge, Button, Sheet } from '#lib/components/ui/index.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import DecisionForm from './DecisionForm.svelte';
-	import Disclose from './Disclose.svelte';
 	import { STATUS_WORDS, type Answer, type StatusKey } from './answer.js';
 	import { fmtDay } from './dates.js';
 	import './health.css';
@@ -21,10 +22,22 @@
 
 	const statusOf = (s: string) => STATUS_WORDS[(s in STATUS_WORDS ? s : 'open') as StatusKey];
 	let archiving = $state('');
+	let open = $state(false);
+	/** The decision being edited; undefined while adding a new one. */
+	let editing = $state<Decision | undefined>();
+
+	function edit(d?: Decision) {
+		editing = d;
+		open = true;
+	}
+	function saved(message: string) {
+		open = false;
+		toast.show({ message, tone: 'ok' });
+	}
 </script>
 
 {#if decisions.length === 0}
-	<p class="hl-calm">Nothing on the list yet. Add the first decision below.</p>
+	<p class="hl-calm">Nothing on the list yet.</p>
 {:else}
 	<ul class="list">
 		{#each decisions as d (d.id)}
@@ -39,9 +52,9 @@
 				</p>
 				{#if d.note}<p class="note">{d.note}</p>{/if}
 				<div class="actions">
-					<Disclose label="Edit">
-						<DecisionForm decision={d} {answer} />
-					</Disclose>
+					<Button variant="quiet" size="sm" icon="edit" onclick={() => edit(d)}>
+						Edit<span class="visually-hidden">: {d.title}</span>
+					</Button>
 					<form
 						method="POST"
 						action="?/archiveDecision"
@@ -49,7 +62,7 @@
 					>
 						<input type="hidden" name="id" value={d.id} />
 						<Button type="submit" variant="quiet" size="sm" busy={archiving === d.id}>
-							Archive
+							Archive<span class="visually-hidden">: {d.title}</span>
 						</Button>
 					</form>
 				</div>
@@ -58,10 +71,16 @@
 	</ul>
 {/if}
 <div class="add">
-	<Disclose label="Add a decision" open={decisions.length === 0}>
-		<DecisionForm {answer} />
-	</Disclose>
+	<Button variant="secondary" size="sm" icon="plus" onclick={() => edit()}>Add a decision</Button>
 </div>
+
+<Sheet bind:open title={editing ? 'Edit the decision' : 'Add a decision'} side="right">
+	{#if open}
+		{#key editing?.id ?? 'new'}
+			<DecisionForm decision={editing} {answer} onsaved={saved} />
+		{/key}
+	{/if}
+</Sheet>
 
 <style>
 	.list {
@@ -104,7 +123,5 @@
 	}
 	.add {
 		margin-top: var(--s-4);
-		border-top: 1px solid var(--ln);
-		padding-top: var(--s-4);
 	}
 </style>

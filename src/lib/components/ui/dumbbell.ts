@@ -6,7 +6,7 @@ export interface DumbbellRow {
 	/** Days last year, or null when none. */
 	prev: number | null;
 	/** Colour of the dot; `word` always says the same thing. */
-	tone: 'ok' | 'warn' | 'bad';
+	tone: 'info' | 'warn' | 'bad';
 	word: string;
 	/** Off the rota now: greyed, last year only, with "Left". */
 	left?: boolean;

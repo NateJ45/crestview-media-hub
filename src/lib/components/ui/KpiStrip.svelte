@@ -1,30 +1,30 @@
 <script lang="ts">
 	// The headline numbers of a dashboard as one band: a single card split by hairlines,
 	// each figure with its label, an optional hint and a link (Monarch's summary band, see
-	// DESIGN.md "KPI strip"). Two across on phones, all in one row from 900px. `tone` adds a
-	// dot beside the label; the label carries the meaning, not the colour.
-	type Tone = 'neutral' | 'ok' | 'warn' | 'bad' | 'sky';
-	type Item = { label: string; value: string | number; hint?: string; tone?: Tone; href?: string };
+	// DESIGN.md "KPI strip"). Two across on phones, all in one row from 900px.
+	// The dot rule (one for every KPI strip and StatTile, `kpiDot`): a dot means "worth a look"
+	// and is always amber; `warn` and `bad` draw it, every other tone draws nothing. Never a
+	// green "fine" dot, a red one or a decorative colour: the label carries the meaning.
+	import { kpiDot, type KpiTone } from './kpi-dot.js';
+	type Item = {
+		label: string;
+		value: string | number;
+		hint?: string;
+		tone?: KpiTone;
+		href?: string;
+	};
 
 	let {
 		items,
 		label,
 		class: extra = ''
 	}: { items: Item[]; label: string; class?: string } = $props();
-
-	const dot: Record<Tone, string | null> = {
-		neutral: null,
-		ok: 'var(--ok)',
-		warn: 'var(--warn)',
-		bad: 'var(--bad)',
-		sky: 'var(--sky)'
-	};
 </script>
 
 <section class="kpis {extra}" aria-label={label} style:--n={items.length}>
 	<ul>
 		{#each items as k (k.label)}
-			{@const d = dot[k.tone ?? 'neutral']}
+			{@const d = kpiDot(k.tone)}
 			<li>
 				<svelte:element this={k.href ? 'a' : 'div'} href={k.href} class="kpi" class:link={!!k.href}>
 					<span class="value">{k.value}</span>

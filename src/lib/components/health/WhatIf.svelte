@@ -14,7 +14,7 @@
 	const away = $derived(awayRate > 0 ? awayRate : 0.05);
 	const share = $derived(whatIfShare(size, need, away));
 	const pace = $derived(paceOf(share));
-	const tone = { ok: 'var(--ok)', warn: 'var(--warn)', bad: 'var(--bad)' };
+	const tone = { info: 'var(--sky)', warn: 'var(--warn)', bad: 'var(--bad)' };
 </script>
 
 <p class="hl-reading">

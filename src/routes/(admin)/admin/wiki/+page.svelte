@@ -144,6 +144,7 @@
 	caption={view === 'archived' ? 'Archived guides' : 'All guides'}
 	href={(r) => `/admin/wiki/${r.id}`}
 	searchLabel="Search guides"
+	searchHint="Guide title"
 	searchText={(r) => r.title}
 	views={[
 		{ value: 'published', label: 'Published' },
@@ -188,10 +189,7 @@
 			</EmptyState>
 		{:else}
 			<EmptyState title="No guides yet" icon="book">
-				Write the first one and the team will see it under Guides.
-				{#snippet action()}
-					<Button href="/admin/wiki/new" icon="plus">Write the first guide</Button>
-				{/snippet}
+				Start one with New guide and the team will see it under Guides.
 			</EmptyState>
 		{/if}
 	{/snippet}
