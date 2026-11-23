@@ -58,6 +58,7 @@ export function homePage(): PageMeta {
 					{ big: '1', text: 'Sunday at a time' }
 				]
 			},
+			{ id: 'onair', type: 'thisSunday', variant: 'onAir' },
 			{
 				id: 'roles',
 				type: 'openRoles',
