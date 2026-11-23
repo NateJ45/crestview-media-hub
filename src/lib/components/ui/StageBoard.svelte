@@ -36,7 +36,8 @@
 		undo = false,
 		cardLabel,
 		label,
-		empty = 'Nothing here'
+		empty = 'Nothing here',
+		nothingYet
 	}: {
 		stages: Stage[];
 		cards: T[];
@@ -55,6 +56,9 @@
 		/** Spoken name of the board. */
 		label: string;
 		empty?: string;
+		/** Shown in the first column when the whole board is empty (a compact EmptyState).
+		 *  The columns are always drawn, so the flow is learnt before the first card. */
+		nothingYet?: Snippet;
 	} = $props();
 
 	const uid = $props.id();
@@ -316,7 +320,11 @@
 								{/if}
 							</li>
 						{:else}
-							<li class="none">{drag && targetIds.includes(s.id) ? 'Drop here' : empty}</li>
+							{#if nothingYet && !drag && !cards.length && s.id === stages[0]?.id}
+								<li class="first">{@render nothingYet()}</li>
+							{:else}
+								<li class="none">{drag && targetIds.includes(s.id) ? 'Drop here' : empty}</li>
+							{/if}
 						{/each}
 					</ul>
 				{:else if drag && targetIds.includes(s.id)}
@@ -356,6 +364,9 @@
 		margin-bottom: var(--s-3);
 	}
 	.board {
+		/* Holds absolutely placed bits (visually hidden words) inside the scroll box, so a
+		   wide board scrolls itself and never widens the page. */
+		position: relative;
 		display: grid;
 		gap: var(--gutter);
 		align-items: start;
@@ -484,6 +495,10 @@
 	.bc-foot {
 		flex-shrink: 0;
 		margin: -4px -4px 0 0;
+	}
+	.first {
+		list-style: none;
+		padding: 0 var(--s-1);
 	}
 	.none {
 		margin: 0;

@@ -107,6 +107,21 @@ export function lampFor<S extends ServiceLike>(status: ServiceStatus<S>, s: S): 
 	return status.state === 'off' ? 'off' : status.state;
 }
 
+/** How close "next" must be for the public header to offer Watch live instead of "For the team". */
+export const WATCH_SOON_MINUTES = 30;
+
+/** The header's Watch live pill: on air, or starting within half an hour; otherwise null. */
+export function watchPill<S extends ServiceLike>(
+	now: Date,
+	day: { isoDate: string; services: S[] }
+): { state: 'live' | 'next'; label: string } | null {
+	const s = serviceStatus(now, day);
+	if (s.state === 'live') return { state: 'live', label: 'Live: watch now' };
+	if (s.state === 'next' && s.minutes <= WATCH_SOON_MINUTES)
+		return { state: 'next', label: `Watch in ${inWords(s.minutes)}` };
+	return null;
+}
+
 /** "38 min", "1 hr 19 min", "2 hr". */
 export function inWords(minutes: number): string {
 	const m = Math.max(0, Math.round(minutes));

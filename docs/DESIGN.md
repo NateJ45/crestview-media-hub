@@ -64,28 +64,28 @@ pick up. Nobody gets a lesser version:
 
 ### Colour
 
-| Token                   | Light                     | Dark                      | Use                                                       |
-| ----------------------- | ------------------------- | ------------------------- | --------------------------------------------------------- |
-| `--chrome`              | #032868                   | #00040a                   | Sidebar, phone header, frame around the page              |
-| `--bg`                  | #f7f6f3                   | #091729                   | Page panel                                                |
-| `--sf`                  | #ffffff                   | #122648                   | Cards                                                     |
-| `--sf2`                 | #f2f0ec                   | #1c3562                   | Inset areas, table heads, quiet fills                     |
-| `--ln` / `--ln2`        | #e5e1da / #d6d0c7         | #2f4d86 / #4a68a8         | Hairlines / input borders                                 |
-| `--ink`                 | #1d1a18                   | #f4f6fa                   | Main text (16:1)                                          |
-| `--ink2`                | #3f3935                   | #d2dceb                   | Secondary text                                            |
-| `--ink3`                | #57514c                   | #a9bad3                   | Lightest text allowed (7.2:1 light, 9.1:1 dark on `--bg`) |
-| `--acc` / `--accbg`     | #032868 / #e7edf7         | #8ccbf5 / sky 14%         | Links, primary button, focus ring                         |
-| `--sky` / `--skybg`     | #2c7cc4 / #e3f0fb         | #8ccbf5                   | Progress, active marker, "next up"                        |
-| `--ok` `--warn` `--bad` | #1a6b3c, #8a5200, #b3261e | #86dda8, #f6cd7e, #ff8a80 | State, each with a `bg` pair                              |
-| `--live` / `--liveink`  | #c4281c / #ffffff         | #d93526 / #ffffff         | Status lamp "Live" (5.7:1, dark 4.7:1)                    |
-| `--next` / `--nextink`  | #1a7340 / #ffffff         | #3ddc84 / #062412         | Status lamp "Next" (5.9:1, dark 9.3:1)                    |
+| Token                   | Light                     | Dark                      | Use                                                         |
+| ----------------------- | ------------------------- | ------------------------- | ----------------------------------------------------------- |
+| `--chrome`              | #032868                   | #0d1d3d (navy)            | Sidebar, phone header, frame around the page                |
+| `--bg`                  | #f7f6f3                   | #0c0e12                   | Page panel                                                  |
+| `--sf`                  | #ffffff                   | #171a21                   | Cards                                                       |
+| `--sf2`                 | #f2f0ec                   | #21252f                   | Inset areas, table heads, quiet fills                       |
+| `--ln` / `--ln2`        | #e5e1da / #d6d0c7         | #343a47 / #525a6b         | Hairlines / input borders                                   |
+| `--ink`                 | #1d1a18                   | #f3f4f7                   | Main text (16:1)                                            |
+| `--ink2`                | #3f3935                   | #d3d7df                   | Secondary text                                              |
+| `--ink3`                | #57514c                   | #a7aebb                   | Lightest text allowed (7.2:1 light, 6.5:1 dark on `--lead`) |
+| `--acc` / `--accbg`     | #032868 / #e7edf7         | #8ccbf5 / sky 14%         | Links, primary button, focus ring                           |
+| `--sky` / `--skybg`     | #2c7cc4 / #e3f0fb         | #8ccbf5                   | Progress, active marker, "next up"                          |
+| `--ok` `--warn` `--bad` | #1a6b3c, #8a5200, #b3261e | #86dda8, #f6cd7e, #ff8a80 | State, each with a `bg` pair                                |
+| `--live` / `--liveink`  | #c4281c / #ffffff         | #d93526 / #ffffff         | Status lamp "Live" (5.7:1, dark 4.7:1)                      |
+| `--next` / `--nextink`  | #1a7340 / #ffffff         | #3ddc84 / #062412         | Status lamp "Next" (5.9:1, dark 9.3:1)                      |
 
 Job colours keep to the cool side so red, amber and green mean status and nothing else: Sound
 teal `--sound`, ProPresenter blue `--pp`, Camera violet `--cam`, Stream plum `--stream`. Each has
 `--{job}` (text), `--{job}bg` (tint) and `--{job}solid` (dots, bars, stripes; brighter in dark so
 fills keep 3:1 on the card). Services: Contemporary `--svcC`, Traditional `--svcT`, each with a
 `bg`. Every job text on its tint, the card and the page is 5.8:1 or better in light and 6.4:1 or
-better in dark (tints are 8% there). Plum and violet sit close for some colour-blind readers: the
+better in dark (tints are 8% there; lowest is `--stream` on `--lead`, 7.2:1). Plum and violet sit close for some colour-blind readers: the
 job name always goes with them. In tables and schedules a job is `JobCell` (solid stripe plus name).
 
 Status lamps own red and green, the booth's tally language: red **Live**, green **Next**, grey
@@ -127,16 +127,17 @@ Figtree (variable, 400 to 700) for everything you read and press, including page
 /my, /admin, /wiki (700). Newsreader (600) for public page titles and story headlines only. All
 sizes are rem, so browser font settings still scale.
 
-| Token         | Standard   | Large      | Use                                |
-| ------------- | ---------- | ---------- | ---------------------------------- |
-| `--t-display` | 36 to 56px | 38 to 56px | Public story hero only             |
-| `--t-2xl`     | 28 to 32px | 32 to 40px | Page title (`PageHeader`)          |
-| `--t-xl`      | 26px       | 30px       | Big numbers in hero cards          |
-| `--t-lg`      | 20px       | 24px       | Section and card titles            |
-| `--t-md`      | 18px       | 20px       | Ledes, card titles on wide screens |
-| `--t-base`    | 16px       | 18px       | Body and controls                  |
-| `--t-sm`      | 14px       | 16px       | Secondary text, labels, hints      |
-| `--t-xs`      | 13px       | 14px       | Table meta, chips, timestamps only |
+| Token         | Standard   | Large      | Use                                                            |
+| ------------- | ---------- | ---------- | -------------------------------------------------------------- |
+| `--t-display` | 36 to 56px | 38 to 56px | Public story hero only                                         |
+| `--t-2xl`     | 28 to 32px | 32 to 40px | Page title (`PageHeader`)                                      |
+| `--t-xl`      | 26px       | 30px       | Big numbers in hero cards                                      |
+| `--t-lg`      | 20px       | 24px       | Section and card titles                                        |
+| `--t-md`      | 18px       | 20px       | Ledes, card titles on wide screens                             |
+| `--t-base`    | 16px       | 18px       | Body and controls                                              |
+| `--t-sm`      | 14px       | 16px       | Secondary text, labels, hints                                  |
+| `--t-xs`      | 13px       | 14px       | Table meta, chips, timestamps only                             |
+| `--tab-label` | 12px       | 13px       | Tab bar labels (icon above, ellipsis); the one size under 13px |
 
 Hierarchy is weight and colour, one clear step each: page title 700 `--ink` at `--t-2xl`; card
 and form-group titles 650; labels 650; body 400 `--ink` at `--t-base`; meta (dates, counts,
@@ -157,8 +158,9 @@ status lines, hints) 400 to 500 `--ink3` at `--t-sm` or `--t-xs`. Line height `-
 - Radius: `--r-sm` 10 (inputs, small controls; `--r-md` is the same, kept for old pages), `--r-btn`
   12 (buttons), `--r-lg` 14 (cards), `--r-panel` 16 (the page panel), `--r-xl` 28 (hero media),
   `--r-pill` (badges and chips only).
-- Dark mode steps: chrome, page, card and inset are four plainly different navies (adjacent
-  steps 1.14, 1.20, 1.24:1) and the hairline is 1.8:1 on the card. Never put `--sf` on `--sf`.
+- Dark mode steps (2026-11-22): a navy chrome around neutral cool greys: page `--bg`, card
+  `--sf`, inset `--sf2` (1.11 and 1.14:1), hairline 1.5:1 on the card. The one lead card
+  (`Card tone="sky"`) sits on `--lead`, a sky-tinted grey. Never put `--sf` on `--sf`.
 - Elevation: `--e-1` hairline ring plus a 2px shadow (cards), `--e-2` lifted (hover on link
   cards), `--e-3` overlays and sheets. Dark mode uses rings only. Motion tokens: see "Motion".
 
@@ -196,10 +198,13 @@ The views of one thing are tabs inside the page, never a second menu.
 
 - **Below 1024px (phone first):** `SiteHeader` on the chrome (56px: brand, plus "For the team" or
   "My Sundays", or Search and the person's initial), the page panel with rounded top corners, and
-  the `HubNav` tab bar (56px, frosted, active icon in a pill, 12px label always shown under each
-  icon). Three places and "More": My Sundays, This Sunday, Checklist in the team workspace;
-  Overview, Sundays, People for coordinators. "More" opens the `Sheet` with the other
-  destinations, the other workspace, the public site, Appearance, Text size and Sign out.
+  the `HubNav` tab bar (56px, frosted, active icon in a pill, `--tab-label` under each icon).
+  Three places and "More" everywhere: Home, The jobs, A Sunday on public pages; My Sundays, This
+  Sunday, Checklist for the team; Overview, Sundays, People for coordinators. "More" opens the
+  `Sheet` with the other destinations (public: Get involved, Learn, Watch live, Try a Sunday, For
+  the team), Appearance and Text size; signed in, also the other workspace, the public site and
+  Sign out. On a Sunday, from 30 minutes before a service until it ends, the public header swaps
+  "For the team" for a `StatusLamp` pill to `/watch` ("Live: watch now", `watchPill`).
 - A "Skip to the page" link is the first focusable element; `main#main` takes focus. **Measure and titles:** tables, grids and dashboards run edge to edge; forms, detail pages and reading pages get a measure (about 62 to 72ch), never a full-width input. `.page-wrap` is the content box (the panel width, a `--gutter` all round). Public titles keep the serif; signed-in titles are Figtree semibold.
 
 ## Motion
@@ -290,7 +295,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `Badge`             | `tone?` (neutral, info, ok, warn, bad, sound, pp, stream, cam, svcC, svcT), `dot?`                                                                                                                                                            | Status and job/service labels. Always words inside.                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `StatusLamp`        | `state: live\|next\|off`, `label?`                                                                                                                                                                                                            | Live, Next or Off air for a service, on Watch and the My Sundays countdown. The state comes only from `serviceStatus()` in `src/lib/service-status.ts` (see "Live and next"). The live dot pulses unless reduced motion is on.                                                                                                                                                                                                                                               |
 | `StatusMark`        | `tone? ok\|neutral\|bad`, children (the words)                                                                                                                                                                                                | A short status with a small icon inside a table cell or list row: "Confirmed" (ok), "Not yet" (neutral, never red or warning: a blank answer is not a no), "Sam can't make it" (bad). The words carry the meaning.                                                                                                                                                                                                                                                           |
-| `EmptyState`        | `title`, `icon?`, body as children, `action?` snippet                                                                                                                                                                                         | Nothing yet: a plain sentence and at most one action.                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `EmptyState`        | `title`, `icon?`, `compact?`, body as children, `action?` snippet                                                                                                                                                                             | Nothing yet: a plain sentence and at most one action. `compact` (icon inline) for a board column.                                                                                                                                                                                                                                                                                                                                                                            |
 | `Table`             | `caption`, `captionHidden?`, `stack?`                                                                                                                                                                                                         | Data tables. With `stack`, rows become cards under 640px; give each `td` a `data-label`. Otherwise it scrolls inside its own box.                                                                                                                                                                                                                                                                                                                                            |
 | `ProgressBar`       | `value`, `max`, `label`, `unit?`, `tone?` (a job), `status?`, `statusTone?`                                                                                                                                                                   | Checklists, training, slots filled, coverage by job. Shows "3 of 8 done" in words; `tone` fills it with the job colour (the label names the job); `status` adds a word chip on the right ("Full", "1 open", "Most needed").                                                                                                                                                                                                                                                  |
 | `SegMeter`          | `value`, `max`, `label`, `unit?`, `tone?` (a job), `hideLabel?`                                                                                                                                                                               | Steps of a checklist (booth piece E): one segment per step, lit in ONE colour (the job, or sky), never a desk meter's green, amber and red; "2 of 4 done" beside it. Segments light from the left, 25ms apart (nothing moves under reduced motion). Over 24 steps it draws a plain bar. Maths in `src/lib/seg-meter.ts`.                                                                                                                                                     |
@@ -303,7 +308,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `DataTable`         | `columns: Column[]` (`role? primary\|secondary`), `rows`, `rowKey`, `caption`, `href?`, `onrowclick?`, `bind:sort?`, `empty?`, `cell?`, `actions?`, `rowActions?`                                                                             | Every list of records. Typed columns (text, person, chip, job, date, number, actions, custom). From 720px a full-width table (44px rows, 52 on touch) with a sticky head; below, compact cards: two lines where a `primary` and `secondary` column are marked, label and value lines otherwise. A row is one link or button; sorting is a worded header button. `rowActions` (IconButtons or an icon `Menu`) show on row hover and focus-within, always on touch and phones. |
 | `Toolbar`           | `start?`, `search?`, `end?` snippets, `label?`                                                                                                                                                                                                | Above a table: primary action, search `Field`, filters. Under 640px the `end` filters fold behind one worded "Filter" button.                                                                                                                                                                                                                                                                                                                                                |
 | `Segmented`         | `options`, `bind:value`, `name`, `legend`                                                                                                                                                                                                     | Two to four worded views or filters, radio semantics.                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `StageBoard`        | `stages`, `cards`, `card` snippet, `canMove`, `onmove`, `confirm?`, `undo?`, `cardLabel`, `label`                                                                                                                                             | A kanban, a column per stage with a count. Drag (touch: press and hold) or the card's "Move" menu (keyboard); optimistic move, rolled back with a worded error; `undo` offers Undo in a toast. Under 720px one stage at a time. Rules in `stage-board.ts`.                                                                                                                                                                                                                   |
+| `StageBoard`        | `stages`, `cards`, `card` snippet, `canMove`, `onmove`, `confirm?`, `undo?`, `cardLabel`, `label`                                                                                                                                             | A kanban, a column per stage with a count. Drag (touch: press and hold) or the card's "Move" menu (keyboard); optimistic move, rolled back with a worded error; `undo` offers Undo in a toast. Columns always show; `nothingYet` (a compact `EmptyState`) fills the first when empty. Under 720px one stage at a time. Rules in `stage-board.ts`.                                                                                                                            |
 | `Avatar`, `JobCell` | `name`, `size? 32\|40\|56`, `label?`; `job`, `name?`                                                                                                                                                                                          | A person's initial beside their name; a job as a solid stripe plus its name. Colour never alone.                                                                                                                                                                                                                                                                                                                                                                             |
 | `TrainingChip`      | `level: trained\|learning\|none`, `words?`                                                                                                                                                                                                    | Training status in a table cell, one fixed style: Trained solid green with a check, Learning an amber outline with a half circle, else muted words ("Not trained"). Never the job colour (that is the column header).                                                                                                                                                                                                                                                        |
 | `YearStrip`         | `days: {date, state}[]`, `label`, `today?`                                                                                                                                                                                                    | One block per service day of the year ("Your year" on `/my`): served solid sky, ahead outlined, away hatched, not on quiet; shape differs as well as colour, a key in words, each block's words for screen readers, the next one ringed. Wraps; never scrolls sideways. Blocks rise in 6ms apart, still under reduced motion.                                                                                                                                                |
@@ -395,7 +400,8 @@ the three soonest Sundays with gaps and "Show N more". Phones: the lead, the num
 - **Card header** (`Card title=...`): one row over a hairline, at least 52px: the title (20px,
   bold), an inline figure ("6 open"; `figureTone` colours it, the words still say it), and on the
   right a `link` ("View all") or an `action` snippet that never drops under the title. `pad="md"`
-  for charts and text, `flush` for lists.
+  for charts and text, `flush` for lists, `line` for a card with nothing yet (header plus one
+  sentence, never stretched; two such cards share a row, as on the report).
 - **KPI strip** (`KpiStrip`): the headline numbers as one card split by hairlines; a cell with
   `href` is the whole link. One per row under 480px, two across to 900px, then one row.
 - **Status beside a bar:** a chip next to the count (`ProgressBar status`: "Full", "1 open").
@@ -413,7 +419,8 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`, `D
   current and the lowest point. Zero draws nothing (just its number).
 - **One colour per meaning, always labelled.** Filled is solid `--sky`, still open is `--warn`
   hatched and stacked on top with a key, jobs use their job colour. The current point is darker.
-  A `BarChart` item may carry `parts` (named segments, bottom first) and its own `color`.
+  A `BarChart` item may carry `parts` (named segments, bottom first) and its own `color`; a
+  segment writes its number inside only when it is not the whole bar (say each number once).
 - **Text stays HTML** (crisp at any width); screen readers get a table (`caption` plus one row per
   item) and the drawing is hidden. Bars grow over `--dur-3`, 30ms apart; none under reduced motion.
 
@@ -536,8 +543,9 @@ History, Preview, Publish later) sit in the `Menu`. Pieces: `ContentHeader`, `Hi
 `ChoiceList`, `TrimFields`, `Notice`. Pictures show as a grid of headed tiles with the filter and
 a search; a picture's own page puts the picture and its crop previews beside the form.
 
-**Report** (`/admin/report`): five numbers with their change, a period switch, a `Card` per question
-(lines for time, bars, no pies), a data table; under two days it says so; print is one page.
+**Report** (`/admin/report`): the CSV download beside Print in the header, five numbers with their
+change, a period switch, a `Card` per question (lines for time, bars, no pies), a data table; under
+two days it says so; print is one page.
 **Rota health** (`/admin/health`): a year `Segmented`, a `KpiStrip`, then headed cards: Sundays each
 person serves (`DumbbellChart`) beside the longest runs (`RunStrip`, `DataTable`); the bench with
 the chance a Sunday is short; the goal; a what-if; decisions (bodies: `src/lib/components/health`).
@@ -551,14 +559,16 @@ weeks"; training counts. No emails, phone numbers, away dates or enquirer names,
 **Public pages** (home, jobs, get involved, `/try`): a full-bleed approved photo hero with a serif
 headline and one primary action ("Try a Sunday"), the four jobs as cards with a job edge and the
 time each asks, a `.dash` row of different weights (where we need people, news, the verse as a navy
-serif card), a short story from a real team member and one "join us" prompt. Copy speaks to
+serif card; its "Try a Sunday" is a text link), a short story from a real team member and one
+"join us" prompt: one strong call to action per band. Copy speaks to
 someone who has never done it. `/try`: three numbered lines and a photo on the left, `TryForm` in
 a lifted card on the right.
 
 **List, detail and form pages:** a list is `PageHeader`, `Toolbar`, `DataTable` (or a `flush` Card of
-`ListRow`s) and `EmptyState`. A detail page (`/my/this-sunday`) is `PageHeader` with `back` over
-`.grid-main`. A form (`/my/cant-make-it`, sign-in) is one `Card pad="lg"` of `Field`s with one
-full-width primary `Button`, errors in the field and in a `note-bad` on top, one form per card.
+`ListRow`s) and `EmptyState`. A detail page (`/my/this-sunday`, services earliest first for that date) is `PageHeader` with
+`back` over `.grid-main`; each link is offered once (the order is the header button, My Sundays the back link). A form (`/my/cant-make-it`, sign-in) is one `Card pad="lg"` of `Field`s with one
+full-width primary `Button`, errors in the field and in a `note-bad` on top, one form per card. The
+404 (`+error.svelte`) is never a dead end: Search (signed in) and three likely places.
 
 **Guides** (`/wiki`, `/wiki/<slug>`, `/admin/wiki`): reading keeps a measure (about 70ch, 1.6 line
 height) while the page fills the panel. _Home_: a search button as the lead, "Something's wrong?"

@@ -86,7 +86,10 @@
 									style:height="{(p.value / top) * 100}%"
 									style:--c={p.color}
 								>
-									{#if p.value / top >= 0.16}<span class="segval">{p.value}</span>{/if}
+									<!-- A lone segment's number is the total above it: say it once. -->
+									{#if p.value / top >= 0.16 && p.value !== total(d)}<span class="segval">
+											{p.value}
+										</span>{/if}
 								</span>
 							{/if}
 						{/each}

@@ -12,6 +12,7 @@
 	--bg: #f7f6f3; /* page panel */
 	--sf: #ffffff; /* cards */
 	--sf2: #f2f0ec; /* inset areas, table heads, quiet fills */
+	--lead: var(--skybg); /* the one lead card on a screen (Card tone="sky") */
 	--ln: #e5e1da; /* hairlines */
 	--ln2: #d6d0c7; /* stronger lines, input borders at rest */
 
@@ -104,6 +105,7 @@
 	--row-list: 3rem; /* ListRow, 48px */
 	--side-row: 2.25rem; /* sidebar item, 36px */
 	--card-pad: 1rem; /* 16px, 20px from 1024px */
+	--tab-label: 0.75rem; /* 12px phone tab bar labels (13px Large); the one size under 13px */
 
 	/* Motion (DESIGN.md "Motion"): fast, under 300ms for UI; fades or nothing when reduced */
 	--dur-1: 120ms; /* press, colour */
@@ -219,10 +221,12 @@
 	--side-w: 272px;
 	--gutter: clamp(16px, 1.25vw, 24px);
 	--top-h: 76px;
+	--tab-label: 0.8125rem;
 }
 
-/* Dark theme: deep navy, not black. The chrome is darkest; the panel and cards lift by a
-   hairline rather than shadow. Sky blue takes over as the accent.
+/* Dark theme (2026-11-22): neutral cool greys in a navy frame. The page is darkest, then
+   card, then inset (three steps); navy stays for the chrome; the lead card gets a sky
+   tint (--lead). Hairlines, not shadows. Sky blue takes over as the accent.
    The values are written TWICE, checked in: the attribute rule (edit this one) and the
    system rule below it (generated). Edit the first, run `npm run theme:sync`;
    `npm run theme:check` and theme-dark.spec.ts fail if they differ. Never write a bare
@@ -230,16 +234,17 @@
 /* theme:dark-start */
 :root[data-theme='dark'] {
 	color-scheme: dark;
-	--chrome: #00040a;
-	--bg: #091729;
-	--sf: #122648;
-	--sf2: #1c3562;
-	--ln: #2f4d86;
-	--ln2: #4a68a8;
+	--chrome: #0d1d3d;
+	--bg: #0c0e12;
+	--sf: #171a21;
+	--sf2: #21252f;
+	--lead: #1c2a3a;
+	--ln: #343a47;
+	--ln2: #525a6b;
 
-	--ink: #f4f6fa;
-	--ink2: #d2dceb;
-	--ink3: #a9bad3;
+	--ink: #f3f4f7;
+	--ink2: #d3d7df;
+	--ink3: #a7aebb;
 
 	--acc: #8ccbf5;
 	--accbg: rgba(140, 203, 245, 0.14);
@@ -282,7 +287,7 @@
 	--camsolid: #9a82e6;
 	--svcC: #9fd3f7;
 	--svcCbg: rgba(159, 211, 247, 0.12);
-	--svcT: #f4f6fa;
+	--svcT: #f3f4f7;
 	--svcTbg: rgba(255, 255, 255, 0.07);
 	--k-song: #7fa6f0;
 	--k-read: #d9b65a;
@@ -290,12 +295,12 @@
 	--k-talk: #9aa9c4;
 	--kink: #04102a;
 
-	--bar: #031230;
-	--avatar: #0f2650;
-	--card: #122648;
+	--bar: #0d1d3d;
+	--avatar: #262b36;
+	--card: #171a21;
 	--route: #8ccbf5;
-	--ph: #1c3562;
-	--phln: #1a3566;
+	--ph: #21252f;
+	--phln: #343a47;
 	--btnink: #010b20;
 	--team: #3a6fc4;
 	--teambg: rgba(140, 203, 245, 0.16);
@@ -307,15 +312,16 @@
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
 		color-scheme: dark;
-		--chrome: #00040a;
-		--bg: #091729;
-		--sf: #122648;
-		--sf2: #1c3562;
-		--ln: #2f4d86;
-		--ln2: #4a68a8;
-		--ink: #f4f6fa;
-		--ink2: #d2dceb;
-		--ink3: #a9bad3;
+		--chrome: #0d1d3d;
+		--bg: #0c0e12;
+		--sf: #171a21;
+		--sf2: #21252f;
+		--lead: #1c2a3a;
+		--ln: #343a47;
+		--ln2: #525a6b;
+		--ink: #f3f4f7;
+		--ink2: #d3d7df;
+		--ink3: #a7aebb;
 		--acc: #8ccbf5;
 		--accbg: rgba(140, 203, 245, 0.14);
 		--sky: #8ccbf5;
@@ -354,19 +360,19 @@
 		--camsolid: #9a82e6;
 		--svcC: #9fd3f7;
 		--svcCbg: rgba(159, 211, 247, 0.12);
-		--svcT: #f4f6fa;
+		--svcT: #f3f4f7;
 		--svcTbg: rgba(255, 255, 255, 0.07);
 		--k-song: #7fa6f0;
 		--k-read: #d9b65a;
 		--k-word: #c9d0da;
 		--k-talk: #9aa9c4;
 		--kink: #04102a;
-		--bar: #031230;
-		--avatar: #0f2650;
-		--card: #122648;
+		--bar: #0d1d3d;
+		--avatar: #262b36;
+		--card: #171a21;
 		--route: #8ccbf5;
-		--ph: #1c3562;
-		--phln: #1a3566;
+		--ph: #21252f;
+		--phln: #343a47;
 		--btnink: #010b20;
 		--team: #3a6fc4;
 		--teambg: rgba(140, 203, 245, 0.16);

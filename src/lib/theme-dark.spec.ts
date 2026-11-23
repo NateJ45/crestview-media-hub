@@ -41,7 +41,7 @@ describe.skipIf(!built)('built client CSS', () => {
 		expect(c).toMatch(
 			/@media \(prefers-color-scheme:\s*dark\)\{:root:not\(\[data-theme=["']?light["']?\]\)\{/
 		);
-		expect(c.match(/--bg:#091729/g)?.length).toBe(2);
+		expect(c.match(/--bg:#0c0e12/g)?.length).toBe(2);
 	});
 });
 

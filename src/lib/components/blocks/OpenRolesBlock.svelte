@@ -4,7 +4,7 @@
 	import { fillTokens } from '#lib/blocks/tokens.js';
 	import type { LiveData, OpenRolesBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Button, Card, ProgressBar } from '#lib/components/ui/index.js';
+	import { Card, ProgressBar } from '#lib/components/ui/index.js';
 	import InlineText from './InlineText.svelte';
 
 	let { block, roles }: { block: OpenRolesBlock; roles: NonNullable<LiveData['roles']> } = $props();
@@ -72,11 +72,13 @@
 			</ul>
 		{/if}
 	{/if}
-	<div class="roles-act">
-		<Button href={block.button.href} variant="secondary" iconEnd="arrow-right">
-			{block.button.label}
-		</Button>
-	</div>
+	<!-- A text link, not a button: the hero and the closing form carry the strong
+	     "Try a Sunday" on the page (one strong call to action per band). -->
+	<p class="roles-act">
+		<a class="roles-link" href={block.button.href}>
+			{block.button.label}<Icon name="arrow-right" size={18} />
+		</a>
+	</p>
 </Card>
 
 <style>
@@ -97,6 +99,23 @@
 	.roles-act {
 		margin-top: auto;
 		padding-top: var(--s-2);
+	}
+	.roles-link {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-height: var(--tap);
+		font-weight: 700;
+		color: var(--acc);
+		text-underline-offset: 3px;
+	}
+	.roles-link :global(svg) {
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	@media (hover: hover) {
+		.roles-link:hover :global(svg) {
+			transform: translateX(2px);
+		}
 	}
 	.covered {
 		list-style: none;

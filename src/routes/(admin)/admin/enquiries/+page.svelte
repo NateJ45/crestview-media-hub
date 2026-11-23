@@ -36,30 +36,29 @@
 
 <AdminHeader />
 
-{#if data.enquiries.length === 0}
-	<EmptyState title="No enquiries yet" icon="mail">
-		When someone fills in the Try a Sunday form, they appear here in New.
-	</EmptyState>
-{:else}
-	<StageBoard
-		label="Try a Sunday enquiries"
-		{stages}
-		cards={data.enquiries}
-		undo
-		cardLabel={(c: Card) => c.name}
-		onmove={(c: Card, to: string) => postMove('?/move', { id: c.id, stage: to })}
-	>
-		{#snippet card(c: Card)}
-			<EnquiryCard
-				name={c.name}
-				job={c.job}
-				ago={c.when ? fmtAgo(c.when, now) : ''}
-				emailed={c.emailed}
-				onopen={() => open(c)}
-			/>
-		{/snippet}
-	</StageBoard>
-{/if}
+<StageBoard
+	label="Try a Sunday enquiries"
+	{stages}
+	cards={data.enquiries}
+	undo
+	cardLabel={(c: Card) => c.name}
+	onmove={(c: Card, to: string) => postMove('?/move', { id: c.id, stage: to })}
+>
+	{#snippet card(c: Card)}
+		<EnquiryCard
+			name={c.name}
+			job={c.job}
+			ago={c.when ? fmtAgo(c.when, now) : ''}
+			emailed={c.emailed}
+			onopen={() => open(c)}
+		/>
+	{/snippet}
+	{#snippet nothingYet()}
+		<EmptyState compact title="No enquiries yet" icon="mail">
+			When someone fills in the Try a Sunday form, they appear here.
+		</EmptyState>
+	{/snippet}
+</StageBoard>
 
 {#if selected}
 	<EnquiryPanel
