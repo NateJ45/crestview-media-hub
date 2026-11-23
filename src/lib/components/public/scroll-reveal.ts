@@ -16,7 +16,8 @@ export function scrollReveal(node: HTMLElement) {
 			const mm = gsap.matchMedia();
 			mm.add('(prefers-reduced-motion: no-preference)', () => {
 				const heads = [...node.querySelectorAll<HTMLElement>('h2')].filter(
-					(h) => !h.closest('[data-no-reveal]')
+					// A heading that holds a button (the accordion rows) is a control, not a title.
+					(h) => !h.closest('[data-no-reveal]') && !h.querySelector('button, a, input')
 				);
 				const sections = new Set<Element>();
 				for (const h of heads) {

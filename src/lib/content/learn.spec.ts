@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { jobs } from './hub';
 import { joinFacts, tryHref } from './involved';
 import { jobIcon, jobTime, tabFromHash } from './jobs';
-import { guideLength, guideMeta, guides, guidesFor, startHere, type Guide } from './learn';
+import {
+	guideLength,
+	guideMeta,
+	guides,
+	guidesFor,
+	guideThumb,
+	startHere,
+	type Guide
+} from './learn';
 
 const keys = jobs.map((j) => j.key);
 
@@ -117,5 +125,14 @@ describe('learn and join copy', () => {
 			...Object.values(jobTime)
 		];
 		for (const t of copy) expect(t).not.toContain('—');
+	});
+});
+
+describe('guide thumbnails', () => {
+	it('derives a YouTube still and nothing for other sources', () => {
+		expect(guideThumb('https://www.youtube.com/watch?v=abc_DEF-123')).toBe(
+			'https://i.ytimg.com/vi/abc_DEF-123/hqdefault.jpg'
+		);
+		expect(guideThumb('https://churchfront.com/courses/audio')).toBeNull();
 	});
 });

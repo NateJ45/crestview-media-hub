@@ -13,7 +13,7 @@
 		thisSunday as fallbackSunday
 	} from '#lib/content/hub.js';
 	import type { Crew } from '#lib/content/sunday.js';
-	import { reveal } from '#lib/motion.js';
+	import { timelineMotion } from '#lib/components/public/page-motion.js';
 
 	type IconName = import('svelte').ComponentProps<typeof Icon>['name'];
 
@@ -28,29 +28,37 @@
 </script>
 
 <div class="layout">
-	<ol class="timeline" aria-label="The week, step by step">
-		{#each block.items as step, i (step.title)}
-			<li class="step" style:--c={solid(step.tags[0])} use:reveal={{ index: i }}>
-				<span class="node" aria-hidden="true"><Icon name={step.icon as IconName} size={24} /></span>
-				<Card as="div">
-					<p class="when">{step.meta}</p>
-					<h2 class="title">{step.title}</h2>
-					<p class="text">{step.text}</p>
-					<p class="tags">
-						{#each step.tags as tag (tag)}
-							<Badge tone={tone(tag)} dot={tag !== 'team'}>{crewName(tag)}</Badge>
-						{/each}
-					</p>
-				</Card>
-			</li>
-		{/each}
-		{#if live}
-			<li class="step end" style:--c="var(--streamsolid)">
-				<span class="node" aria-hidden="true"><Icon name="live" size={24} /></span>
-				<p class="end-text">{fillTokens(block.endText, { liveTime: live.time })}</p>
-			</li>
-		{/if}
-	</ol>
+	<div class="tl" use:timelineMotion>
+		<div class="rail" aria-hidden="true"><span class="fill"></span></div>
+		<ol class="timeline" aria-label="The week, step by step">
+			{#each block.items as step, i (step.title)}
+				<li class="step" style:--c={solid(step.tags[0])}>
+					<span class="node" aria-hidden="true">
+						<Icon name={step.icon as IconName} size={24} />
+					</span>
+					<div class="content">
+						<p class="when">
+							<span class="num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+							{step.meta}
+						</p>
+						<h2 class="title">{step.title}</h2>
+						<p class="text">{step.text}</p>
+						<p class="tags">
+							{#each step.tags as tag (tag)}
+								<Badge tone={tone(tag)} dot={tag !== 'team'}>{crewName(tag)}</Badge>
+							{/each}
+						</p>
+					</div>
+				</li>
+			{/each}
+			{#if live}
+				<li class="step end" style:--c="var(--streamsolid)">
+					<span class="node" aria-hidden="true"><Icon name="live" size={24} /></span>
+					<p class="end-text">{fillTokens(block.endText, { liveTime: live.time })}</p>
+				</li>
+			{/if}
+		</ol>
+	</div>
 
 	<aside class="side">
 		<Card pad="lg" label={block.asideTitle}>
@@ -80,36 +88,45 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--s-6);
 		align-items: start;
-		margin-bottom: var(--s-12);
 	}
 	@media (min-width: 1280px) {
 		.layout {
 			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 		}
 	}
-	.timeline {
+	.tl {
 		position: relative;
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: var(--s-5);
 	}
-	/* The rail that joins the steps. */
-	.timeline::before {
-		content: '';
+	/* The rail that joins the steps; its fill grows with the scroll (full without motion). */
+	.rail {
 		position: absolute;
 		top: 24px;
 		bottom: 24px;
 		left: 23px;
-		width: 2px;
+		width: 3px;
+		border-radius: var(--r-pill);
 		background: var(--ln2);
+		overflow: hidden;
+	}
+	.fill {
+		display: block;
+		width: 100%;
+		height: 100%;
+		background: var(--sky);
+		transform-origin: top;
+	}
+	.timeline {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-12);
 	}
 	.step {
 		position: relative;
 		display: grid;
 		grid-template-columns: 48px minmax(0, 1fr);
-		gap: var(--s-3);
+		gap: var(--s-4);
 		align-items: start;
 	}
 	.node {
@@ -118,30 +135,54 @@
 		place-items: center;
 		width: 48px;
 		height: 48px;
-		margin-top: var(--s-4);
 		border-radius: var(--r-pill);
 		background: var(--c);
 		color: var(--sf);
-		box-shadow: 0 0 0 4px var(--bg);
+		box-shadow: 0 0 0 6px var(--bg);
 		transition: transform var(--dur-2) var(--ease-spring);
 	}
 	@media (hover: hover) {
 		.step:hover .node {
-			transform: scale(1.06);
+			transform: scale(1.08);
 		}
 	}
+	.content {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
 	.when {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-1) var(--s-4);
 		font-weight: 700;
 		color: var(--ink2);
+	}
+	/* The step's number, big, in the serif; it takes the step's colour once the line passes. */
+	.num {
+		font-family: var(--serif);
+		font-size: clamp(3.5rem, 9vw, 6.5rem);
+		font-weight: 600;
+		line-height: 0.9;
+		letter-spacing: -0.03em;
+		color: var(--ink3);
+		transition: color var(--dur-3) var(--ease-out);
+	}
+	.step:global([data-done]) .num {
+		color: var(--ink);
 	}
 	.title {
 		font-family: var(--serif);
 		font-weight: 600;
-		font-size: var(--t-lg);
-		line-height: 1.2;
-		margin-top: calc(-1 * var(--s-3));
+		font-size: clamp(1.75rem, 4.2vw, 3rem);
+		line-height: 1.1;
+		letter-spacing: -0.01em;
+		text-wrap: balance;
 	}
 	.text {
+		max-width: 40rem;
+		font-size: clamp(1.0625rem, 1.3vw, 1.25rem);
 		line-height: 1.55;
 		color: var(--ink2);
 		text-wrap: pretty;
@@ -151,11 +192,10 @@
 		flex-wrap: wrap;
 		gap: var(--s-2);
 	}
-	.end .node {
-		margin-top: 0;
+	.end {
+		align-items: center;
 	}
 	.end-text {
-		align-self: center;
 		font-size: var(--t-md);
 		font-weight: 700;
 		color: var(--ink);
@@ -205,17 +245,14 @@
 			position: sticky;
 			top: var(--s-6);
 		}
-		.timeline {
-			gap: var(--s-6);
-		}
 		.step {
-			gap: var(--s-5);
+			gap: var(--s-6);
 		}
 	}
 	@media (max-width: 479px) {
 		.step {
 			grid-template-columns: 36px minmax(0, 1fr);
-			gap: var(--s-2);
+			gap: var(--s-3);
 		}
 		.node {
 			width: 36px;
@@ -225,12 +262,13 @@
 			width: 20px;
 			height: 20px;
 		}
-		.timeline::before {
-			left: 17px;
+		.rail {
+			left: 16px;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.node {
+		.node,
+		.num {
 			transition: none;
 		}
 	}

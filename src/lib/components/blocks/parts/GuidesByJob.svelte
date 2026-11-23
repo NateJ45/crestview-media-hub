@@ -14,7 +14,13 @@
 </script>
 
 <section class="block" aria-labelledby={headId} use:reveal>
-	<SectionHeader id={headId} title={block.title} lede={block.lede} link={block.link ?? undefined} />
+	<SectionHeader
+		display
+		id={headId}
+		title={block.title}
+		lede={block.lede}
+		link={block.link ?? undefined}
+	/>
 	<div class="chips" role="group" aria-label="Show guides for">
 		<button
 			type="button"
@@ -58,7 +64,6 @@
 	.block {
 		display: grid;
 		gap: var(--s-5);
-		margin-bottom: var(--s-12);
 	}
 	.chips {
 		display: flex;

@@ -1,7 +1,6 @@
 <script lang="ts">
-	// Draws a public page from its blocks, in order, skipping hidden ones. A full-bleed block
-	// (the photo and reel heroes) sit outside the page frame; everything else goes in `.page-wrap`, and
-	// a run of blocks with a `span` shares one `.dash` grid (the home dashboard).
+	// Draws a public page from its blocks, in order, skipping hidden ones. The heroes and the
+	// join band sit outside the page frame; everything else goes in `.page-wrap`, and a run of blocks with a `span` shares one `.dash` grid (the home dashboard).
 	import type { Block, LiveData } from '#lib/blocks/types.js';
 	import { scrollReveal } from '#lib/components/public/scroll-reveal.js';
 	import CtaBlock from './CtaBlock.svelte';
@@ -26,7 +25,11 @@
 	type Run = { kind: 'one'; block: Block } | { kind: 'dash'; blocks: Block[] };
 	type Segment = { kind: 'bleed'; block: Block } | { kind: 'wrap'; runs: Run[] };
 
-	const bleeds = (b: Block) => b.type === 'hero' && (b.variant === 'photo' || b.variant === 'reel');
+	// The hero, in every style, and the join band run edge to edge, outside the page frame.
+	const bleeds = (b: Block) => b.type === 'hero' || b.type === 'cta';
+	const home = (b: Block) => b.type === 'hero' && (b.variant === 'photo' || b.variant === 'reel');
+	// Inner pages get the roomier rhythm (PublicShell); the home page keeps its own.
+	const inner = $derived(!blocks.some((b) => !b.hidden && home(b)));
 	const spans = (b: Block) => 'span' in b && !!b.span;
 
 	const segments = $derived.by(() => {
@@ -88,7 +91,7 @@
 	{#if seg.kind === 'bleed'}
 		{@render one(seg.block)}
 	{:else}
-		<div class="page-wrap" use:scrollReveal>
+		<div class="page-wrap" data-rhythm={inner ? 'inner' : undefined} use:scrollReveal>
 			{#each seg.runs as run, j (j)}
 				{#if run.kind === 'one'}
 					{@render one(run.block)}

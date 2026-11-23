@@ -4,15 +4,16 @@
 	import type { VideoBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, Card } from '#lib/components/ui/index.js';
+	import { clipReveal } from '#lib/components/public/page-motion.js';
 	import { liveEmbedUrl, subsplash } from '#lib/content/hub.js';
 
 	let { block }: { block: VideoBlock } = $props();
 	const [liveLink, pastLink, youtubeLink] = $derived(block.buttons);
 </script>
 
-<div class="grid-main layout">
+<div class="grid-main">
 	{#if liveEmbedUrl}
-		<div class="player">
+		<div class="player" use:clipReveal={{ parallax: false }}>
 			<iframe
 				src={liveEmbedUrl}
 				title="Crestview live stream on Subsplash"
@@ -23,7 +24,11 @@
 			></iframe>
 		</div>
 	{:else}
-		<a href={liveLink?.href ?? subsplash.liveUrl} class="tap stage">
+		<a
+			href={liveLink?.href ?? subsplash.liveUrl}
+			class="tap stage"
+			use:clipReveal={{ parallax: false }}
+		>
 			<span class="play" aria-hidden="true"><Icon name="play" size={36} /></span>
 			<span class="stage-title">{block.stageTitle}</span>
 			<span class="stage-sub">{block.stageText}</span>
@@ -53,9 +58,6 @@
 </div>
 
 <style>
-	.layout {
-		margin-bottom: var(--s-12);
-	}
 	.player {
 		position: relative;
 		aspect-ratio: 16 / 9;
@@ -103,7 +105,9 @@
 	.stage-title {
 		font-family: var(--serif);
 		font-weight: 600;
-		font-size: var(--t-2xl);
+		font-size: clamp(2rem, 5vw, 3.5rem);
+		line-height: 1.08;
+		letter-spacing: -0.015em;
 	}
 	.stage-sub {
 		max-width: 28rem;
@@ -112,7 +116,7 @@
 	.side-h {
 		font-family: var(--serif);
 		font-weight: 600;
-		font-size: var(--t-lg);
+		font-size: var(--t-2xl);
 	}
 	.side-text {
 		line-height: 1.5;

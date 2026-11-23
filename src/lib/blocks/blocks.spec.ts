@@ -61,6 +61,10 @@ describe('validatePageMeta', () => {
 		expect(ctaOk({ button: { label: 'Go' } })).toBe(false);
 		expect(ctaOk({ facts: [{ title: 'A' }] })).toBe(false);
 		expect(ctaOk({ facts: [{ title: 'A', text: 'B', extra: 'C' }] })).toBe(false);
+		// The marquee is optional: a stored copy without it passes, a string passes, a number does not.
+		expect(ctaOk({ marquee: 'Nobody starts knowing how' })).toBe(true);
+		expect(ctaOk({ marquee: '' })).toBe(true);
+		expect(ctaOk({ marquee: 4 })).toBe(false);
 	});
 
 	it('only takes safe links: /..., #..., https://, http:// or mailto:', () => {

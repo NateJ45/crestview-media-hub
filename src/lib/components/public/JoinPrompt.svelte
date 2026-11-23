@@ -1,10 +1,12 @@
 <script lang="ts">
-	// The "come and try it" prompt at the foot of every public page: what it is, the
-	// time it asks, how to start, and one clear next step. `primary` false makes the
-	// button secondary on a page whose own primary action sits higher up the same view.
+	// The "come and try it" band at the foot of an inner page: full bleed navy, a big headline
+	// (lines rise), the facts as numbered columns and one clear next step. `primary` false
+	// makes the button an outline on a page whose own primary action sits higher up. An
+	// optional `marquee` drifts a short phrase across the top of the band.
 	import { Button } from '#lib/components/ui/index.js';
 	import { coordinatorList, joinFacts, tryHref } from '#lib/content/involved.js';
-	import { reveal } from '#lib/motion.js';
+	import { lineReveal } from './page-motion.js';
+	import Marquee from './Marquee.svelte';
 
 	let {
 		title = 'Come and try a Sunday',
@@ -13,7 +15,8 @@
 		id = 'join-h',
 		facts = joinFacts.map((f) => ({ title: f.label, text: f.text })),
 		button = { label: 'Try a Sunday', href: tryHref },
-		ask = `Questions first? Find ${coordinatorList()} after any service.`
+		ask = `Questions first? Find ${coordinatorList()} after any service.`,
+		marquee = ''
 	}: {
 		title?: string;
 		lede?: string;
@@ -23,98 +26,95 @@
 		facts?: { title: string; text: string }[];
 		button?: { label: string; href: string };
 		ask?: string;
+		/** A short phrase that drifts across the band; empty = none. */
+		marquee?: string;
 	} = $props();
 </script>
 
-<section class="join" aria-labelledby={id} use:reveal>
-	<div class="head">
-		<h2 {id}>{title}</h2>
-		<p class="lede">{lede}</p>
-	</div>
-	<dl class="facts">
-		{#each facts as f, i (f.title)}
-			<div class="fact">
-				<dt><span class="n" aria-hidden="true">{i + 1}</span>{f.title}</dt>
-				<dd>{f.text}</dd>
-			</div>
-		{/each}
-	</dl>
-	<div class="act">
-		<Button
-			href={button.href}
-			variant={primary ? 'primary' : 'secondary'}
-			size="lg"
-			iconEnd="arrow-right"
-		>
-			{button.label}
-		</Button>
-		{#if ask}<p class="ask">{ask}</p>{/if}
+<section class="band" aria-labelledby={id}>
+	{#if marquee}<Marquee text={marquee} />{/if}
+	<div class="in">
+		<div class="head">
+			<h2 {id} use:lineReveal>{title}</h2>
+			<p class="lede">{lede}</p>
+		</div>
+		<dl class="facts">
+			{#each facts as f, i (f.title)}
+				<div class="fact">
+					<span class="n" aria-hidden="true">{i + 1}</span>
+					<dt>{f.title}</dt>
+					<dd>{f.text}</dd>
+				</div>
+			{/each}
+		</dl>
+		<div class="act" class:ghost={!primary}>
+			<Button href={button.href} size="lg" iconEnd="arrow-right">{button.label}</Button>
+			{#if ask}<p class="ask">{ask}</p>{/if}
+		</div>
 	</div>
 </section>
 
 <style>
-	.join {
+	.band {
+		width: 100%;
+		background: var(--chrome);
+		color: var(--side-ink-strong);
+		margin-bottom: var(--s-12);
+	}
+	.in {
 		display: grid;
-		gap: var(--s-6);
-		padding: var(--s-6) var(--s-5);
-		border-radius: var(--r-lg);
-		background: var(--skybg);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sky) 28%, transparent);
+		gap: var(--s-10);
+		width: 100%;
+		max-width: var(--public-max);
+		margin-inline: auto;
+		padding: var(--s-12) var(--public-pad);
 	}
 	.head {
 		display: grid;
-		gap: var(--s-2);
-		max-width: 40rem;
+		gap: var(--s-4);
+		max-width: 56rem;
 	}
 	h2 {
 		font-family: var(--serif);
 		font-weight: 600;
-		font-size: var(--t-2xl);
-		line-height: 1.15;
-		color: var(--ink);
+		font-size: clamp(2.5rem, 7.5vw, 5.75rem);
+		line-height: 1.06;
+		letter-spacing: -0.02em;
+		text-wrap: balance;
+		overflow-wrap: break-word;
 	}
 	.lede {
-		font-size: var(--t-md);
+		max-width: 38rem;
+		font-size: clamp(1.1875rem, 1.6vw, 1.5rem);
 		line-height: 1.45;
-		color: var(--ink2);
+		color: var(--side-ink);
 	}
 	.facts {
 		display: grid;
-		gap: var(--s-3);
 		margin: 0;
 	}
 	.fact {
 		display: grid;
-		gap: var(--s-1);
-		padding: var(--s-4);
-		border-radius: var(--r-md);
-		background: var(--sf);
-		box-shadow: var(--e-1);
-	}
-	dt {
-		display: flex;
-		align-items: center;
 		gap: var(--s-2);
-		font-weight: 700;
-		font-size: var(--t-base);
-		color: var(--ink);
+		align-content: start;
+		padding-block: var(--s-5);
+		border-top: 1px solid var(--side-line);
 	}
 	.n {
-		display: inline-grid;
-		place-items: center;
-		width: 28px;
-		height: 28px;
-		border-radius: var(--r-pill);
-		background: var(--acc);
-		color: var(--sf);
-		font-size: var(--t-sm);
-		font-variant-numeric: tabular-nums;
+		font-family: var(--serif);
+		font-size: clamp(2.5rem, 4vw, 3.5rem);
+		line-height: 1;
+		color: var(--side-label);
+	}
+	dt {
+		font-weight: 700;
+		font-size: var(--t-md);
+		color: var(--side-ink-strong);
 	}
 	dd {
 		margin: 0;
-		font-size: var(--t-base);
 		line-height: 1.5;
-		color: var(--ink2);
+		color: var(--side-ink);
 	}
 	.act {
 		display: flex;
@@ -122,19 +122,36 @@
 		align-items: center;
 		gap: var(--s-3) var(--s-5);
 	}
+	/* White on the navy band; an outline when the page's own main action is higher up. */
+	.act :global(.btn) {
+		background: #ffffff;
+		color: #032868;
+		box-shadow: none;
+	}
+	.ghost :global(.btn) {
+		background: transparent;
+		color: var(--side-ink-strong);
+		box-shadow: inset 0 0 0 2px var(--side-ink-strong);
+	}
+	.act :global(.btn:focus-visible) {
+		outline-color: var(--side-ink-strong);
+	}
 	.ask {
-		font-size: var(--t-base);
-		color: var(--ink2);
+		color: var(--side-ink);
+	}
+	/* Hover or focus anywhere in the band holds the drifting words still. */
+	.band:hover :global(.track),
+	.band:focus-within :global(.track) {
+		animation-play-state: paused;
 	}
 	@media (min-width: 1024px) {
-		.join {
-			padding: var(--s-8);
+		.in {
+			gap: var(--s-12);
+			padding-block: var(--s-16);
 		}
-	}
-	@media (min-width: 1280px) {
 		.facts {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
-			gap: var(--s-4);
+			gap: var(--s-8);
 		}
 	}
 </style>

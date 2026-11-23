@@ -181,6 +181,8 @@ export type CtaBlock = Base & {
 	ask: string;
 	/** extra: more room above it (after a tinted card). */
 	spacing: 'normal' | 'extra';
+	/** A short phrase that drifts across the band; empty or missing = none. */
+	marquee?: string;
 };
 
 export type TryFormBlock = Base & {

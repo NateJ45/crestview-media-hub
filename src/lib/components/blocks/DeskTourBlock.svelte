@@ -10,7 +10,7 @@
 </script>
 
 <section class="block" id={block.id} aria-labelledby={headId} use:reveal>
-	<SectionHeader id={headId} title={block.title} lede={block.lede} />
+	<SectionHeader display id={headId} title={block.title} lede={block.lede} />
 	<DeskTour />
 </section>
 

@@ -15,6 +15,7 @@
 		button={block.button}
 		primary={block.emphasis === 'primary'}
 		ask={block.ask}
+		marquee={block.marquee ?? ''}
 	/>
 {/snippet}
 
