@@ -4,8 +4,8 @@ import type { Block } from '#lib/editor/types.js';
 
 export const CONTRACT = 1;
 
-/** The six job cells of a Schedule row (B..G), in Sheet order. */
-export const SLOT_KEYS = [
+/** The six service job cells of a Schedule row (B..G), in Sheet order. Empty means someone is needed. */
+export const SERVICE_SLOT_KEYS = [
 	'tradStream',
 	'tradSound',
 	'tradPro',
@@ -13,7 +13,23 @@ export const SLOT_KEYS = [
 	'contSound',
 	'contPro'
 ] as const;
-export type SlotKey = (typeof SLOT_KEYS)[number];
+export type ServiceSlotKey = (typeof SERVICE_SLOT_KEYS)[number];
+
+/**
+ * The Creative team's two whole-Sunday jobs (contract 1.7): one person covers both services.
+ * Optional columns in the Sheet, so a snapshot may not carry them, and an empty one means nobody
+ * is doing it, never "needed": they are not gaps and are never counted as open.
+ */
+export const CREATIVE_SLOT_KEYS = ['photo', 'video'] as const;
+export type CreativeSlotKey = (typeof CREATIVE_SLOT_KEYS)[number];
+
+/** Every slot key: the six service jobs, then Photo and Video. */
+export const SLOT_KEYS = [...SERVICE_SLOT_KEYS, ...CREATIVE_SLOT_KEYS] as const;
+export type SlotKey = ServiceSlotKey | CreativeSlotKey;
+
+export function isCreativeSlot(k: string): k is CreativeSlotKey {
+	return (CREATIVE_SLOT_KEYS as readonly string[]).includes(k);
+}
 
 /** D1 column for each slot key. */
 export const SLOT_COLUMNS: Record<SlotKey, string> = {
@@ -22,13 +38,16 @@ export const SLOT_COLUMNS: Record<SlotKey, string> = {
 	tradPro: 'trad_pro',
 	tradCamera: 'trad_camera',
 	contSound: 'cont_sound',
-	contPro: 'cont_pro'
+	contPro: 'cont_pro',
+	photo: 'photo',
+	video: 'video'
 };
 
 /** A slot holding this is not needed that day; '' means someone is needed. */
 export const NOT_NEEDED = '—';
 
-export type Slots = Record<SlotKey, string>;
+/** The six service jobs always; Photo and Video only when the Sheet has those columns. */
+export type Slots = Record<ServiceSlotKey, string> & Partial<Record<CreativeSlotKey, string>>;
 
 export interface SetupService {
 	name: string;
@@ -82,7 +101,7 @@ export interface Training {
 	sound: string;
 	pro: string;
 	stream: string;
-	/** Creative team jobs: hub-only for now (the Sheet's Training tab has no column), so absent on synced rows. */
+	/** Creative team jobs: present only when the Sheet's Training tab has the column (snapshot `trainingJobs`). */
 	photo?: string;
 	video?: string;
 	note: string;
@@ -131,7 +150,14 @@ export interface Snapshot {
 	draft: Service[];
 	logs: Record<LogKind, Record<string, string>[]>;
 	choices: Choices;
+	/** Contract 1.7, optional: the whole-Sunday slots the Sheet has columns for. Absent = none. */
+	creativeSlots?: CreativeSlotKey[];
+	/** Contract 1.7, optional: the Training jobs the Training tab has columns for. Absent = the four. */
+	trainingJobs?: SheetTrainingJobKey[];
 }
+
+/** The Training tab's job columns the app may write: the four, plus Photo and Video when present (contract 1.7). */
+export type SheetTrainingJobKey = 'camera' | 'sound' | 'pro' | 'stream' | 'photo' | 'video';
 
 /** Actions the app may send to the Sheet (POST payloads). */
 export type Action =
@@ -154,7 +180,7 @@ export type Action =
 			action: 'setTraining';
 			by: string;
 			name: string;
-			job: 'camera' | 'sound' | 'pro' | 'stream';
+			job: SheetTrainingJobKey;
 			value: string;
 			expected?: string;
 	  }

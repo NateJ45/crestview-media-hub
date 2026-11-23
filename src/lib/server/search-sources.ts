@@ -15,7 +15,8 @@ import { JOBS, jobsOf, PROBLEM_FORM_URL, teamNav } from '#lib/team.js';
 import { areaLabel } from '#lib/wiki/types.js';
 import { addDays, comingSunday, dateWords, shortDay } from '#lib/search/dates.js';
 import type { SearchIndex, SearchItem } from '#lib/search/types.js';
-import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
+import { NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
+import { serviceWords } from '#lib/admin-info.js';
 import { serviceDayFor } from '#lib/service-day.js';
 import {
 	getMeta,
@@ -239,9 +240,10 @@ const sundaysSource: SearchSource = {
 		const rows = await servicesInRange(db, viewer.today, addDays(viewer.today, WEEKS * 7 - 1));
 		return rows.map((s) => {
 			const who = SLOT_WORDS.filter(([k]) => s.slots[k] && s.slots[k] !== NOT_NEEDED).map(
-				([k, j]) => `${j.role}, ${j.service}: ${s.slots[k]}`
+				([k, j]) => `${j.role}, ${serviceWords(j.service)}: ${s.slots[k]}`
 			);
-			const open = SLOT_WORDS.filter(([k]) => !s.slots[k]).length;
+			// An empty Photo or Video is nobody doing it, not an open job.
+			const open = SLOT_WORDS.filter(([k]) => !isCreativeSlot(k) && !s.slots[k]).length;
 			return {
 				kind: 'sunday' as const,
 				key: `sunday:${s.id}`,

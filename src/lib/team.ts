@@ -1,16 +1,19 @@
 // Shared by the team area's server loads and its pages: what each Schedule job cell means,
 // service times, and date words. Pure, no bindings.
 import type { Service, Setup, SlotKey } from '#lib/rota-types.js';
+import { serviceWords } from '#lib/admin-info.js';
 
 export type ServiceName = 'Traditional' | 'Contemporary';
+/** A job's service: one of the two, or `Both services` for Photo and Video (one person, whole Sunday). */
+export type JobService = ServiceName | 'Both services';
 /** The colour token stem in app.css for each job (--sound, --soundbg, --soundsolid ...). */
-export type JobTone = 'sound' | 'pp' | 'stream' | 'cam';
+export type JobTone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 
 export interface JobInfo {
 	slot: SlotKey;
-	service: ServiceName;
+	service: JobService;
 	/** The job's name as the Checklists tab and the Sheet write it. */
-	role: 'Stream' | 'Sound' | 'ProPresenter' | 'Camera';
+	role: 'Stream' | 'Sound' | 'ProPresenter' | 'Camera' | 'Photo' | 'Video';
 	tone: JobTone;
 }
 
@@ -20,7 +23,9 @@ export const JOBS: Record<SlotKey, JobInfo> = {
 	tradPro: { slot: 'tradPro', service: 'Traditional', role: 'ProPresenter', tone: 'pp' },
 	tradCamera: { slot: 'tradCamera', service: 'Traditional', role: 'Camera', tone: 'cam' },
 	contSound: { slot: 'contSound', service: 'Contemporary', role: 'Sound', tone: 'sound' },
-	contPro: { slot: 'contPro', service: 'Contemporary', role: 'ProPresenter', tone: 'pp' }
+	contPro: { slot: 'contPro', service: 'Contemporary', role: 'ProPresenter', tone: 'pp' },
+	photo: { slot: 'photo', service: 'Both services', role: 'Photo', tone: 'photo' },
+	video: { slot: 'video', service: 'Both services', role: 'Video', tone: 'video' }
 };
 
 /** The team area's own navigation (phone tab bar and the sidebar's first group). */
@@ -203,7 +208,7 @@ export function jobsOf(s: Pick<Service, 'slots'>, rota: string): JobInfo[] {
 
 /** "ProPresenter, Traditional" / "Sound, Contemporary and Camera, Traditional". */
 export function jobWords(jobs: { role: string; service: string }[]): string {
-	const parts = jobs.map((j) => `${j.role}, ${j.service}`);
+	const parts = jobs.map((j) => `${j.role}, ${serviceWords(j.service)}`);
 	return parts.length > 1
 		? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
 		: (parts[0] ?? '');
@@ -219,6 +224,8 @@ export interface CalendarRow {
 		role: string;
 		service: string;
 		time: string | null;
+		/** Photo and Video (both services): the later service's time; the event runs to 75 minutes after it. */
+		also?: string | null;
 		arrive: string | null;
 		room: string;
 	}[];
@@ -259,12 +266,12 @@ export function calendarEvents(row: CalendarRow, stamp?: string): string[] {
 		if (j.time) {
 			lines.push(
 				`DTSTART;TZID=America/New_York:${clock(j.arrive ?? j.time)}`,
-				`DTEND;TZID=America/New_York:${clock(j.time, 75)}`
+				`DTEND;TZID=America/New_York:${clock(j.also ?? j.time, 75)}`
 			);
 		} else {
 			lines.push(`DTSTART;VALUE=DATE:${ymd}`);
 		}
-		const what = row.special && row.note ? row.note : j.service;
+		const what = row.special && row.note ? row.note : serviceWords(j.service);
 		lines.push(
 			`SUMMARY:${esc(`Crestview Media: ${j.role}, ${what}`)}`,
 			`LOCATION:${esc(`${j.room}, Crestview Presbyterian Church`)}`,

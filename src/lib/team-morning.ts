@@ -60,7 +60,10 @@ export const FIXES: Record<JobTone, { title: string; href: string }[]> = {
 			title: 'The stream picture looks wrong',
 			href: '/wiki/troubleshooting/stream-picture-problems'
 		}
-	]
+	],
+	// Photo and Video have no troubleshooting guides yet: nothing to show until some exist.
+	photo: [],
+	video: []
 };
 
 /** Fixes for your jobs today, in job order, without repeats, at most four. */

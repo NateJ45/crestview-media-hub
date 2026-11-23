@@ -4,14 +4,14 @@
 	// dashed "Fill" card for a gap, and standby, learning and away at the foot. A card or the
 	// column head only opens the Sunday in the page's DetailPanel; nothing is saved here.
 	import { rise } from '#lib/motion.js';
-	import { SLOT_KEYS, NOT_NEEDED } from '#lib/rota-types.js';
+	import { SERVICE_SLOT_KEYS, NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
 	import { SLOT_INFO, cellKey, shown } from '#lib/admin-info.js';
 	import type { CellEdits } from '#lib/admin-cells.svelte.js';
 	import { Avatar, Badge, Button, JobCell, StatusMark } from '#lib/components/ui/index.js';
 	import { fmtDay } from '../format.js';
 	import { boardColumns } from './board-cols.js';
 
-	type Job = 'sound' | 'pp' | 'stream' | 'cam';
+	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	type Svc = {
 		id: string;
 		date: string;
@@ -27,11 +27,14 @@
 	let {
 		services,
 		states,
+		creative = [],
 		edits,
 		onopen
 	}: {
 		services: Svc[];
 		states: Record<string, Partial<Record<string, State>>>;
+		/** Photo and Video, when the Sheet has those columns (shown as a third group). */
+		creative?: SlotKey[];
 		edits: CellEdits;
 		onopen: (id: string) => void;
 	} = $props();
@@ -44,11 +47,15 @@
 	const first = $derived(Math.min(start, Math.max(0, services.length - cols)));
 	const visible = $derived(services.slice(first, first + cols));
 	const last = $derived(Math.min(first + cols, services.length));
-	const groups = (['Traditional', 'Contemporary'] as const).map((service) => ({
-		service,
-		keys: SLOT_KEYS.filter((k) => SLOT_INFO[k].service === service)
-	}));
-	const gapsIn = (s: Svc) => SLOT_KEYS.filter((k) => s.slots[k] === '').length;
+	const groups = $derived([
+		...(['Traditional', 'Contemporary'] as const).map((service) => ({
+			service: service as string,
+			keys: SERVICE_SLOT_KEYS.filter((k) => SLOT_INFO[k].service === service) as SlotKey[]
+		})),
+		...(creative.length ? [{ service: 'Both services', keys: creative }] : [])
+	]);
+	// Gaps are the six service jobs only: an empty Photo or Video is nobody doing it.
+	const gapsIn = (s: Svc) => SERVICE_SLOT_KEYS.filter((k) => s.slots[k] === '').length;
 </script>
 
 <div class="board" bind:clientWidth={width}>
@@ -91,21 +98,36 @@
 							</span>{/if}
 					</button>
 					{#each groups as g (g.service)}
-						<h3><Badge tone={g.service === 'Traditional' ? 'svcT' : 'svcC'}>{g.service}</Badge></h3>
+						<h3>
+							<Badge
+								tone={g.service === 'Traditional'
+									? 'svcT'
+									: g.service === 'Contemporary'
+										? 'svcC'
+										: 'info'}
+							>
+								{g.service}
+							</Badge>
+						</h3>
 						{#each g.keys as k (k)}
 							{@const key = cellKey.slot(s.id, k)}
-							{@const v = edits.value(key, s.slots[k])}
+							{@const v = edits.value(key, s.slots[k] ?? '')}
 							{@const st = states[s.id]?.[k]}
-							<button type="button" class="card" class:gap={v === ''} onclick={() => onopen(s.id)}>
+							<button
+								type="button"
+								class="card"
+								class:gap={v === '' && !isCreativeSlot(k)}
+								onclick={() => onopen(s.id)}
+							>
 								<JobCell job={SLOT_INFO[k].tone as Job} name={SLOT_INFO[k].job} />
 								{#if v === ''}
-									<span class="fill">Fill</span>
+									<span class="fill">{isCreativeSlot(k) ? 'Add' : 'Fill'}</span>
 								{:else}
 									<span class="who">
 										{#if v !== NOT_NEEDED}<Avatar name={v} size={32} />{/if}
 										<strong class:muted={v === NOT_NEEDED}>{shown(v)}</strong>
 									</span>
-									{#if key in edits.drafts && edits.drafts[key] !== edits.expected(key, s.slots[k])}
+									{#if key in edits.drafts && edits.drafts[key] !== edits.expected(key, s.slots[k] ?? '')}
 										<span class="adm-meta">Not saved yet</span>
 									{:else if st?.status === 'confirmed'}
 										<StatusMark>Confirmed</StatusMark>

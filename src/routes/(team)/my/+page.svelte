@@ -56,7 +56,15 @@
 		isoDate: first?.date.slice(0, 10) ?? '',
 		services: first
 			? [
-					...new Map(first.jobs.filter((j) => j.time).map((j) => [j.service, j.time!])).entries()
+					...new Map(
+						first.jobs
+							.flatMap((j): [string, string | null][] => [
+								[j.service, j.time],
+								// Photo and Video: the day runs until the later service is over too.
+								[`${j.service}, later`, j.also ?? null]
+							])
+							.filter((e): e is [string, string] => !!e[1])
+					).entries()
 				].map(([name, time]) => ({ name, time }))
 			: []
 	});
@@ -255,7 +263,9 @@
 											<li class="jobblock" style:background={`var(--${j.tone}bg)`}>
 												<JobCell job={j.tone} name={j.role} />
 												<span class="sub">
-													{j.service}{j.time ? ` ${withAmPm(j.time)}` : ''}, {j.room}
+													{j.service}{j.time ? ` ${withAmPm(j.time)}` : ''}{j.also
+														? ` and ${withAmPm(j.also)}`
+														: ''}, {j.room}
 												</span>
 											</li>
 										{/each}

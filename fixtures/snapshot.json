@@ -257,7 +257,9 @@
 				"tradPro": "Robin",
 				"tradCamera": "—",
 				"contSound": "Jordan",
-				"contPro": "Lee"
+				"contPro": "Lee",
+				"photo": "Casey",
+				"video": "Taylor"
 			},
 			"away": ["Riley"],
 			"standby": "",
@@ -274,7 +276,9 @@
 				"tradPro": "Alex",
 				"tradCamera": "",
 				"contSound": "Morgan",
-				"contPro": "Robin"
+				"contPro": "Robin",
+				"photo": "Casey",
+				"video": ""
 			},
 			"away": [],
 			"standby": "Riley",
@@ -291,7 +295,9 @@
 				"tradPro": "",
 				"tradCamera": "Riley",
 				"contSound": "Lee",
-				"contPro": "Alex"
+				"contPro": "Alex",
+				"photo": "",
+				"video": "Taylor"
 			},
 			"away": ["Sam"],
 			"standby": "",
@@ -308,7 +314,9 @@
 				"tradPro": "Taylor",
 				"tradCamera": "—",
 				"contSound": "Robin",
-				"contPro": "Casey"
+				"contPro": "Casey",
+				"photo": "Morgan",
+				"video": ""
 			},
 			"away": [],
 			"standby": "",
@@ -325,7 +333,9 @@
 				"tradPro": "Riley",
 				"tradCamera": "Sam",
 				"contSound": "Alex",
-				"contPro": ""
+				"contPro": "",
+				"photo": "",
+				"video": ""
 			},
 			"away": ["Jordan"],
 			"standby": "Pat",
@@ -342,7 +352,9 @@
 				"tradPro": "",
 				"tradCamera": "Lee",
 				"contSound": "—",
-				"contPro": "—"
+				"contPro": "—",
+				"photo": "",
+				"video": ""
 			},
 			"away": [],
 			"standby": "",
@@ -359,7 +371,9 @@
 				"tradPro": "Casey",
 				"tradCamera": "—",
 				"contSound": "—",
-				"contPro": "—"
+				"contPro": "—",
+				"photo": "",
+				"video": ""
 			},
 			"away": [],
 			"standby": "",
@@ -376,7 +390,9 @@
 				"tradPro": "",
 				"tradCamera": "—",
 				"contSound": "Taylor",
-				"contPro": "Jamie"
+				"contPro": "Jamie",
+				"photo": "",
+				"video": ""
 			},
 			"away": ["Lee"],
 			"standby": "",
@@ -393,7 +409,9 @@
 				"tradPro": "Pat",
 				"tradCamera": "Morgan",
 				"contSound": "",
-				"contPro": "Sam"
+				"contPro": "Sam",
+				"photo": "",
+				"video": ""
 			},
 			"away": [],
 			"standby": "Lee",
@@ -410,7 +428,9 @@
 				"tradPro": "Jordan",
 				"tradCamera": "Lee",
 				"contSound": "Jamie",
-				"contPro": "Pat"
+				"contPro": "Pat",
+				"photo": "",
+				"video": ""
 			},
 			"away": ["Alex"],
 			"standby": "",
@@ -427,7 +447,9 @@
 				"tradPro": "Morgan",
 				"tradCamera": "—",
 				"contSound": "Sam",
-				"contPro": "Jordan"
+				"contPro": "Jordan",
+				"photo": "",
+				"video": ""
 			},
 			"away": [],
 			"standby": "",
@@ -441,7 +463,9 @@
 			"sound": "Trained",
 			"pro": "Training",
 			"stream": "Trained",
-			"note": ""
+			"note": "",
+			"photo": "Not trained",
+			"video": "Not trained"
 		},
 		{
 			"name": "Pat Example",
@@ -449,7 +473,9 @@
 			"sound": "Training",
 			"pro": "Not trained",
 			"stream": "Not trained",
-			"note": ""
+			"note": "",
+			"photo": "Not trained",
+			"video": "Not trained"
 		},
 		{
 			"name": "Jordan Example",
@@ -457,7 +483,9 @@
 			"sound": "Not trained",
 			"pro": "Trained",
 			"stream": "Training",
-			"note": ""
+			"note": "",
+			"photo": "Not trained",
+			"video": "Not trained"
 		},
 		{
 			"name": "Morgan Example",
@@ -465,7 +493,9 @@
 			"sound": "Trained",
 			"pro": "Training",
 			"stream": "Trained",
-			"note": ""
+			"note": "",
+			"photo": "Trained",
+			"video": "Not trained"
 		},
 		{
 			"name": "Lee Example",
@@ -473,7 +503,9 @@
 			"sound": "Training",
 			"pro": "Not trained",
 			"stream": "Not trained",
-			"note": ""
+			"note": "",
+			"photo": "Not trained",
+			"video": "Not trained"
 		},
 		{
 			"name": "Robin Example",
@@ -481,7 +513,9 @@
 			"sound": "Not trained",
 			"pro": "Trained",
 			"stream": "Training",
-			"note": ""
+			"note": "",
+			"photo": "Not trained",
+			"video": "Not trained"
 		},
 		{
 			"name": "Alex Example",
@@ -489,7 +523,9 @@
 			"sound": "Trained",
 			"pro": "Training",
 			"stream": "Trained",
-			"note": "Shadowing Pat on sound"
+			"note": "Shadowing Pat on sound",
+			"photo": "Not trained",
+			"video": "Not trained"
 		},
 		{
 			"name": "Casey Example",
@@ -497,7 +533,9 @@
 			"sound": "Training",
 			"pro": "Not trained",
 			"stream": "Not trained",
-			"note": ""
+			"note": "",
+			"photo": "Trained",
+			"video": "Training"
 		},
 		{
 			"name": "Taylor Example",
@@ -505,7 +543,9 @@
 			"sound": "Not trained",
 			"pro": "Trained",
 			"stream": "Training",
-			"note": ""
+			"note": "",
+			"photo": "Not trained",
+			"video": "Trained"
 		},
 		{
 			"name": "Riley Example",
@@ -513,7 +553,9 @@
 			"sound": "Trained",
 			"pro": "Training",
 			"stream": "Trained",
-			"note": ""
+			"note": "",
+			"photo": "Not trained",
+			"video": "Not trained"
 		},
 		{
 			"name": "Jamie Example",
@@ -521,7 +563,9 @@
 			"sound": "Training",
 			"pro": "Not trained",
 			"stream": "Not trained",
-			"note": ""
+			"note": "",
+			"photo": "Not trained",
+			"video": "Not trained"
 		}
 	],
 	"checklists": [
@@ -752,7 +796,37 @@
 				"Taylor",
 				"Riley",
 				"Jamie"
+			],
+			"photo": [
+				"—",
+				"Sam",
+				"Pat",
+				"Jordan",
+				"Morgan",
+				"Lee",
+				"Robin",
+				"Alex",
+				"Casey",
+				"Taylor",
+				"Riley",
+				"Jamie"
+			],
+			"video": [
+				"—",
+				"Sam",
+				"Pat",
+				"Jordan",
+				"Morgan",
+				"Lee",
+				"Robin",
+				"Alex",
+				"Casey",
+				"Taylor",
+				"Riley",
+				"Jamie"
 			]
 		}
-	}
+	},
+	"creativeSlots": ["photo", "video"],
+	"trainingJobs": ["camera", "sound", "pro", "stream", "photo", "video"]
 }

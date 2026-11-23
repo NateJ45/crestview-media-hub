@@ -5,7 +5,14 @@
 // uses a string key: the hex secret is NOT decoded to bytes first.
 
 import fixture from '../../../fixtures/snapshot.json';
-import { CONTRACT, type Action, type ActionResult, type Snapshot } from '#lib/rota-types.js';
+import {
+	CONTRACT,
+	CREATIVE_SLOT_KEYS,
+	type Action,
+	type ActionResult,
+	type SheetTrainingJobKey,
+	type Snapshot
+} from '#lib/rota-types.js';
 
 /** Reject a signed message whose ts is further than this from now. */
 export const MAX_SKEW_MS = 300_000;
@@ -149,7 +156,22 @@ export function checkContract(snap: unknown): Snapshot {
 	if (typeof s.version !== 'string' || !Array.isArray(s.services) || !Array.isArray(s.people)) {
 		throw new SheetError('Snapshot is missing version, services or people');
 	}
-	return s as Snapshot;
+	// Contract 1.7 (optional): an older Sheet sends neither. Anything unknown in them is dropped,
+	// so a malformed list can never switch a column on.
+	const out = s as Snapshot;
+	const slots = Array.isArray(s.creativeSlots)
+		? CREATIVE_SLOT_KEYS.filter((k) => s.creativeSlots!.includes(k))
+		: [];
+	if (slots.length) out.creativeSlots = slots;
+	else delete out.creativeSlots;
+	const jobs = Array.isArray(s.trainingJobs)
+		? (['camera', 'sound', 'pro', 'stream', 'photo', 'video'] as const).filter((k) =>
+				s.trainingJobs!.includes(k)
+			)
+		: [];
+	if (jobs.length) out.trainingJobs = jobs as SheetTrainingJobKey[];
+	else delete out.trainingJobs;
+	return out;
 }
 
 /**

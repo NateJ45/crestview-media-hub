@@ -7,8 +7,9 @@
 // "Put them in" for a decline (fillOpenSlot: setSlot with expected '', so a slot filled
 // meanwhile is refused, never overwritten). Nobody is emailed by any of this.
 import type { SlotKey } from '#lib/rota-types.js';
-import { SLOT_KEYS } from '#lib/rota-types.js';
+import { SERVICE_SLOT_KEYS, SLOT_KEYS } from '#lib/rota-types.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
+import type { JobService } from '#lib/team.js';
 import { fillOpenSlot, type EditDeps } from './admin-actions.js';
 import { SLOT_TRAINING } from './admin-fill.js';
 import { addDays, audit, getService, listPeople, listTraining, servicesInRange } from './db.js';
@@ -99,7 +100,8 @@ export async function openJobsFor(
 	const out: OpenJob[] = [];
 	for (const s of services) {
 		if (busy.has(s.date)) continue;
-		for (const k of SLOT_KEYS) {
+		// Only the six service jobs can be open (an empty Photo or Video is nobody doing it).
+		for (const k of SERVICE_SLOT_KEYS) {
 			if (s.slots[k] !== '' || !trained(k)) continue;
 			const info = SLOT_INFO[k];
 			const mine = offers.find((o) => o.serviceId === s.id && o.slot === k);
@@ -110,7 +112,7 @@ export async function openJobsFor(
 				note: s.note,
 				slot: k,
 				job: info.job,
-				service: info.service,
+				service: info.service as OpenJob['service'],
 				tone: info.tone as OpenJob['tone'],
 				offer: mine ? { id: mine.id, createdAt: mine.createdAt } : null
 			});
@@ -211,7 +213,7 @@ export async function withdrawOffer(
 export interface AdminOffer extends SlotOffer {
 	date: string;
 	job: string;
-	service: 'Traditional' | 'Contemporary';
+	service: JobService;
 	tone: string;
 }
 

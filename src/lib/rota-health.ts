@@ -2,8 +2,8 @@
 // Schedule, Away, Training and Roster (README "Rota health"). Pure functions, no D1, so the
 // page, the staff card and the daily stats share one set of definitions:
 // - a service day is a date with at least one non-special row; specials are left out;
-// - a person serves a day when their name is in any of the six job slots that day (two jobs
-//   on one day count once; standby and learning do not count);
+// - a person serves a day when their name is in any job slot that day: the six service jobs or
+//   Photo / Video (two jobs on one day count once; standby and learning do not count);
 // - share = days served / service days in the year; pace bands at 1 in 3 and 1 in 2.
 import { SHEET_TRAINING_JOBS, type SheetTrainingJob } from './admin-info.js';
 import {
@@ -36,7 +36,8 @@ export function paceOf(share: number): Pace {
 }
 
 /** Which slots make up each job on the bench, in the Training tab's words. */
-// Photo and Video have no rota slots yet, so they are not here: the bench skips them.
+// Photo and Video are whole-Sunday slots with no Trained / bench pool of their own yet, so they
+// are not here: the bench skips them. They do count towards a person's load (servedByDay).
 export const JOB_SLOTS: Record<SheetTrainingJob, SlotKey[]> = {
 	sound: ['tradSound', 'contSound'],
 	pro: ['tradPro', 'contPro'],
@@ -45,8 +46,8 @@ export const JOB_SLOTS: Record<SheetTrainingJob, SlotKey[]> = {
 };
 export const JOB_ORDER: SheetTrainingJob[] = ['sound', 'pro', 'stream', 'camera'];
 
-const holds = (v: string) => {
-	const t = v.trim();
+const holds = (v: string | undefined) => {
+	const t = (v ?? '').trim();
 	return t !== '' && t !== NOT_NEEDED ? t : null;
 };
 const yearOf = (iso: string) => Number(iso.slice(0, 4));
@@ -276,7 +277,7 @@ export function perSunday(services: Service[], job: SheetTrainingJob, days: stri
 	const byDay = new Map<string, number>();
 	for (const s of services) {
 		if (s.special || !want.has(s.date)) continue;
-		const n = (JOB_SLOTS[job] ?? []).filter((k) => s.slots[k].trim() !== NOT_NEEDED).length;
+		const n = (JOB_SLOTS[job] ?? []).filter((k) => (s.slots[k] ?? '').trim() !== NOT_NEEDED).length;
 		byDay.set(s.date, (byDay.get(s.date) ?? 0) + n);
 	}
 	const xs = [...byDay.values()].sort((a, b) => a - b);

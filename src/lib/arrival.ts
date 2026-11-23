@@ -11,7 +11,10 @@ export const ARRIVE_MINUTES: Record<JobInfo['role'], number> = {
 	Sound: 60,
 	ProPresenter: 45,
 	Stream: 45,
-	Camera: 30
+	Camera: 30,
+	// Photo and Video cover both services: the same lead time as a camera.
+	Photo: 30,
+	Video: 30
 };
 
 /**

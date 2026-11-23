@@ -11,6 +11,7 @@ import {
 	jobsOf,
 	minusMinutes,
 	serviceTime,
+	type JobService,
 	type JobTone,
 	type ServiceName
 } from '#lib/team.js';
@@ -29,10 +30,12 @@ import { confirmationsFor, isConfirmed, type ConfirmationRow } from './confirmat
 export interface MyJob {
 	slot: SlotKey;
 	role: string;
-	service: ServiceName;
+	service: JobService;
 	tone: JobTone;
-	/** "11:00", or null on a special service (its note has the time). */
+	/** "11:00", or null on a special service (its note has the time). Photo and Video: the earlier service. */
 	time: string | null;
+	/** Photo and Video only (whole Sunday): the later service's time, so both are shown. */
+	also?: string | null;
 	/** When to arrive: the checklist's minutes, else ARRIVE_MINUTES; null with no time. */
 	arrive: string | null;
 	room: string;
@@ -57,6 +60,33 @@ function checklistFor(lists: Checklist[], service: string, role: string) {
 	return lists.find((c) => c.service === service && c.role === role) ?? null;
 }
 
+/**
+ * Photo and Video cover both services: arrive for the earlier one (the swap date flips which that
+ * is), and `also` carries the later one so the ticket and the calendar show both.
+ */
+function wholeSundayJob(
+	j: ReturnType<typeof jobsOf>[number],
+	s: Service,
+	setup: Setup | null
+): MyJob {
+	const times = (['Traditional', 'Contemporary'] as const)
+		.map((n) => serviceTime(setup, n, s.date, s.special))
+		.filter((t): t is string => !!t)
+		.sort((a, b) => serviceMinutes(a) - serviceMinutes(b));
+	const time = times[0] ?? null;
+	const minutes = ARRIVE_MINUTES[j.role];
+	return {
+		slot: j.slot,
+		role: j.role,
+		service: j.service,
+		tone: j.tone,
+		time,
+		also: times[1] ?? null,
+		arrive: time && minutes ? minusMinutes(time, minutes) : null,
+		room: 'Both sanctuaries'
+	};
+}
+
 /** A row as one volunteer sees it. */
 export function toCard(
 	s: Service,
@@ -67,6 +97,7 @@ export function toCard(
 	confirmed = false
 ): SundayCard {
 	const jobs = jobsOf(s, rota).map((j): MyJob => {
+		if (j.service === 'Both services') return wholeSundayJob(j, s, setup);
 		const time = serviceTime(setup, j.service, s.date, s.special);
 		// The checklist's own minutes when a coordinator set them, else the role guide's rule.
 		const minutes = checklistFor(lists, j.service, j.role)?.minutes ?? ARRIVE_MINUTES[j.role];
@@ -220,7 +251,7 @@ function group(
 	const members: TeamMember[] = [];
 	for (const j of Object.values(JOBS)) {
 		if (j.service !== service) continue;
-		const v = s.slots[j.slot];
+		const v = s.slots[j.slot] ?? '';
 		if (v === NOT_NEEDED) continue;
 		members.push({
 			name: v,

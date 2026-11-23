@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
-import type { Snapshot } from '#lib/rota-types.js';
+import { isCreativeSlot, type Snapshot } from '#lib/rota-types.js';
 import {
 	addDays,
 	currentCopy,
@@ -146,7 +146,8 @@ describe('read helpers', () => {
 			.filter((s) => s.date <= addDays('2026-11-22', 55))
 			.flatMap((s) =>
 				Object.entries(s.slots)
-					.filter(([, v]) => v === '')
+					// An empty Photo or Video is nobody doing it, never an open job.
+					.filter(([k, v]) => v === '' && !isCreativeSlot(k))
 					.map(([k]) => `${s.id}:${k}`)
 			);
 		expect(open.map((o) => `${o.id}:${o.slot}`)).toEqual(expected);

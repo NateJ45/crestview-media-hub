@@ -5,7 +5,13 @@
 	// up only, each move asks first, and it is a Sunday sign-off that writes the Training tab
 	// (server/training-board.ts), never a second write path.
 	import { goto } from '$app/navigation';
-	import { TRAINING_INFO, SHEET_TRAINING_JOBS, cellKey } from '#lib/admin-info.js';
+	import {
+		TRAINING_INFO,
+		SHEET_TRAINING_JOBS,
+		cellKey,
+		sheetTrainingJobs,
+		type TrainingJob
+	} from '#lib/admin-info.js';
 	import { CellEdits } from '#lib/admin-cells.svelte.js';
 	import CoursesGrid from '#lib/components/courses/CoursesGrid.svelte';
 	import TrainingCard from '#lib/components/admin/TrainingCard.svelte';
@@ -35,7 +41,9 @@
 
 	let { data }: PageProps = $props();
 	type Row = (typeof data.training)[number];
-	type Job = (typeof SHEET_TRAINING_JOBS)[number];
+	type Job = TrainingJob;
+	// The four Sheet jobs, plus Photo and Video when the Sheet's Training tab has those columns.
+	const sheetJobs = $derived(sheetTrainingJobs(data.trainingJobs));
 
 	const edits = new CellEdits();
 	let q = $state('');
@@ -48,14 +56,14 @@
 	const lvl = (v: string) =>
 		v === 'Trained' ? 'lvl-trained' : v === 'Training' ? 'lvl-training' : '';
 
-	const columns: Column<Row>[] = [
+	const columns = $derived<Column<Row>[]>([
 		{ key: 'name', label: 'Name', type: 'custom' },
-		...SHEET_TRAINING_JOBS.map((job): Column<Row> => ({
+		...sheetJobs.map((job): Column<Row> => ({
 			key: job,
 			label: TRAINING_INFO[job].job,
 			type: 'custom'
 		}))
-	];
+	]);
 
 	// ---- The board -------------------------------------------------------------------------
 	const job = $derived(data.job as Job);
@@ -86,7 +94,7 @@
 			const p = rota ? data.progress[rota]?.[job] : undefined;
 			return {
 				id: t.name,
-				stage: stageOfLevel(t[job]),
+				stage: stageOfLevel(t[job] ?? ''),
 				name: t.name,
 				rota,
 				done: p?.done ?? 0,
@@ -177,7 +185,7 @@
 		{:else}
 			<KpiStrip
 				label="Trained people by job"
-				items={SHEET_TRAINING_JOBS.map((j) => {
+				items={sheetJobs.map((j) => {
 					const learning = count(j, 'Training');
 					return {
 						label: `Trained on ${TRAINING_INFO[j].job}`,
@@ -214,12 +222,12 @@
 							<EditCell
 								{edits}
 								{key}
-								server={t[j]}
+								server={t[j] ?? ''}
 								action="?/training"
 								label="{TRAINING_INFO[j].job}, {t.name}"
 								fields={{ name: t.name, job: j }}
 								{options}
-								tone={lvl(edits.value(key, t[j]))}
+								tone={lvl(edits.value(key, t[j] ?? ''))}
 							/>
 						{/if}
 					{/snippet}
