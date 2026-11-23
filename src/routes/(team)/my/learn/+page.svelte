@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Your learning path for one job at a time: pick the job, how far along you are, then
 	// the steps with the next one lifted. You tick guides and videos; Sunday steps are signed off.
-	import { enhance } from '$app/forms';
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { BlockBody } from '#lib/editor/index.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
 	import Seo from '#lib/components/Seo.svelte';
@@ -83,23 +83,17 @@
 						<form
 							method="POST"
 							action="?/tick"
-							use:enhance={() => {
-								busy = s.id;
-								return async ({ update }) => {
-									await update({ reset: false });
-									busy = null;
-								};
-							}}
+							use:busyEnhance={{ busy: (b) => (busy = b ? s.id : null), reset: false }}
 						>
 							<input type="hidden" name="job" value={path.job} />
 							<input type="hidden" name="step" value={s.id} />
 							<input type="hidden" name="done" value={s.mark ? '0' : '1'} />
 							{#if s.mark}
-								<Button type="submit" variant="quiet" disabled={busy === s.id}>
+								<Button type="submit" variant="quiet" busy={busy === s.id}>
 									Take the tick off
 								</Button>
 							{:else}
-								<Button type="submit" variant="secondary" icon="check" disabled={busy === s.id}>
+								<Button type="submit" variant="secondary" icon="check" busy={busy === s.id}>
 									I've done this
 								</Button>
 							{/if}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The recruiting goal's form (posts ?/goal). Problems come back next to their field.
 	import { untrack } from 'svelte';
-	import { enhance } from '$app/forms';
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Button, Field } from '#lib/components/ui/index.js';
 	import type { Answer } from './answer.js';
 
@@ -30,13 +30,7 @@
 	class="goal-form"
 	method="POST"
 	action="?/goal"
-	use:enhance={() => {
-		saving = true;
-		return async ({ update }) => {
-			await update({ reset: false });
-			saving = false;
-		};
-	}}
+	use:busyEnhance={{ busy: (b) => (saving = b), reset: false }}
 >
 	<div class="pair">
 		<Field
@@ -76,7 +70,7 @@
 	{:else if mine?.message}
 		<p class="adm-saved" role="status">{mine.message}</p>
 	{/if}
-	<Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save the goal'}</Button>
+	<Button type="submit" busy={saving}>Save the goal</Button>
 </form>
 
 <style>

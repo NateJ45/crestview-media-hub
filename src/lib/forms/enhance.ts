@@ -5,7 +5,11 @@
 // `toast: true` the action's own words come back as a toast: `message` on success, `message`
 // or `problem` (when it is words) on a refusal; `success` gives words for an action that
 // returns none. Network failures become an error toast instead of the error page.
-import { enhance, type ActionResult, type SubmitFunction } from '$app/forms';
+// `update: false` is for a component that draws its own answer (CoverAsks, the "can't make it"
+// form): the page's `form` is left alone and a success only reloads the data.
+// `postAction` runs an action from code, for an Undo in a toast.
+import { deserialize, enhance, type ActionResult, type SubmitFunction } from '$app/forms';
+import { invalidateAll } from '$app/navigation';
 import { toast } from '#lib/toast.svelte.js';
 
 export interface BusyEnhanceOptions {
@@ -21,6 +25,8 @@ export interface BusyEnhanceOptions {
 	before?: (input: Parameters<SubmitFunction>[0]) => void;
 	/** Sees every result after the page has been updated. */
 	after?: (result: ActionResult) => void;
+	/** false: do not apply the result to the page (`form`); a success only reloads the data. */
+	update?: boolean;
 }
 
 export const NETWORK_WORDS =
@@ -66,7 +72,9 @@ export function busyEnhance(node: HTMLFormElement, initial: BusyEnhanceOptions =
 				// A failed fetch (no status, no location) would draw the error page; with toasts
 				// on, say it in a toast and leave the page as it is.
 				const offline = result.type === 'error' && !result.status && !result.location;
-				if (!(opts.toast && offline)) await update({ reset: opts.reset ?? true });
+				if (opts.update === false) {
+					if (result.type === 'success') await invalidateAll();
+				} else if (!(opts.toast && offline)) await update({ reset: opts.reset ?? true });
 				if (opts.toast) {
 					const t = toastFor(result, opts.success);
 					if (t) toast.show(t);
@@ -84,4 +92,31 @@ export function busyEnhance(node: HTMLFormElement, initial: BusyEnhanceOptions =
 		},
 		destroy: e.destroy
 	};
+}
+
+/**
+ * Post a form action from code (an Undo): `await postAction('/my?/unconfirm', { id })`. Reloads
+ * the page data on success; throws plain words when the action refuses or the hub cannot be
+ * reached, which the toast shows as an error.
+ */
+export async function postAction(action: string, fields: Record<string, string>): Promise<void> {
+	const body = new FormData();
+	for (const [k, v] of Object.entries(fields)) body.set(k, v);
+	let result: ActionResult;
+	try {
+		const res = await fetch(action, {
+			method: 'POST',
+			body,
+			headers: { accept: 'application/json', 'x-sveltekit-action': 'true' }
+		});
+		result = deserialize(await res.text());
+	} catch {
+		throw new Error(NETWORK_WORDS);
+	}
+	if (result.type === 'success' || result.type === 'redirect') {
+		await invalidateAll();
+		return;
+	}
+	const t = toastFor(result);
+	throw new Error(t?.message ?? 'That could not be undone. Please try again.');
 }

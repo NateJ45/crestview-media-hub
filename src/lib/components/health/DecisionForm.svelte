@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Add or edit one decision (posts ?/decision; an id means edit). Problems sit by the field.
 	import { untrack } from 'svelte';
-	import { enhance } from '$app/forms';
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Button, Field } from '#lib/components/ui/index.js';
 	import { STATUS_WORDS, type Answer } from './answer.js';
 
@@ -39,11 +39,10 @@
 	class="dec-form"
 	method="POST"
 	action="?/decision"
-	use:enhance={() => {
-		saving = true;
-		return async ({ update, result }) => {
-			await update({ reset: false });
-			saving = false;
+	use:busyEnhance={{
+		busy: (b) => (saving = b),
+		reset: false,
+		after: (result) => {
 			if (!id && result.type === 'success') {
 				title = '';
 				owner = '';
@@ -51,7 +50,7 @@
 				status = 'open';
 				note = '';
 			}
-		};
+		}
 	}}
 >
 	{#if id}<input type="hidden" name="id" value={id} />{/if}
@@ -95,8 +94,8 @@
 	{:else if mine?.message}
 		<p class="adm-saved" role="status">{mine.message}</p>
 	{/if}
-	<Button type="submit" variant={id ? 'secondary' : 'primary'} disabled={saving}>
-		{saving ? 'Saving...' : id ? 'Save changes' : 'Add the decision'}
+	<Button type="submit" variant={id ? 'secondary' : 'primary'} busy={saving}>
+		{id ? 'Save changes' : 'Add the decision'}
 	</Button>
 </form>
 

@@ -9,7 +9,8 @@
 	// has ended a calm "Thanks for serving today" over the NEXT Sunday's ticket.
 	import { onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { enhance } from '$app/forms';
+	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import {
 		Avatar,
 		Badge,
@@ -99,11 +100,20 @@
 			: ''
 	);
 	let saying = $state(false);
-	function sayIt() {
-		saying = true;
-		return async ({ update }: { update: () => Promise<void> }) => {
-			await update();
-			saying = false;
+	// "I'll be there" and "Change my mind" each undo the other from the toast. Both are D1 only:
+	// nothing goes to the Sheet and nobody is emailed. ("I can't make it" never gets an undo: it
+	// emails the coordinators.)
+	function sayIt(id: string, yes: boolean) {
+		return {
+			busy: (b: boolean) => (saying = b),
+			after: (r: { type: string }) => {
+				if (r.type !== 'success') return;
+				toast.show({
+					message: yes ? "Thanks, you'll be there." : "Taken back. You're down as not yet.",
+					tone: 'ok',
+					undo: () => postAction(yes ? '/my?/unconfirm' : '/my?/confirm', { id })
+				});
+			}
 		};
 	}
 
@@ -224,17 +234,15 @@
 							{:else if next.confirmed}
 								<div class="said" in:rise={{ duration: 140 }}>
 									<StatusMark>You've said you'll be there</StatusMark>
-									<form method="POST" action="?/unconfirm" use:enhance={sayIt}>
+									<form method="POST" action="?/unconfirm" use:busyEnhance={sayIt(next.id, false)}>
 										<input type="hidden" name="id" value={next.id} />
-										<Button variant="secondary" type="submit" disabled={saying}>
-											Change my mind
-										</Button>
+										<Button variant="secondary" type="submit" busy={saying}>Change my mind</Button>
 									</form>
 								</div>
 							{:else}
-								<form method="POST" action="?/confirm" use:enhance={sayIt}>
+								<form method="POST" action="?/confirm" use:busyEnhance={sayIt(next.id, true)}>
 									<input type="hidden" name="id" value={next.id} />
-									<Button type="submit" icon="check" disabled={saying}>I'll be there</Button>
+									<Button type="submit" icon="check" busy={saying}>I'll be there</Button>
 								</form>
 							{/if}
 							{#if !live}

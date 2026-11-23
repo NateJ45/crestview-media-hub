@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Training update (Form template): for each job, can I do it, am I learning, or not for me.
 	// Replaces the training Google Form. Starts from what the Training tab says now.
-	import { enhance } from '$app/forms';
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { untrack } from 'svelte';
 	import {
 		Button,
@@ -47,16 +47,7 @@
 					{/snippet}
 				</EmptyState>
 			{:else}
-				<form
-					method="POST"
-					use:enhance={() => {
-						busy = true;
-						return async ({ update }) => {
-							await update({ reset: false });
-							busy = false;
-						};
-					}}
-				>
+				<form method="POST" use:busyEnhance={{ busy: (b) => (busy = b), reset: false }}>
 					<FormLayout>
 						{#each data.jobs as j (j.key)}
 							<ChoiceGroup legend={j.label}>
@@ -91,9 +82,7 @@
 							/>
 						{/if}
 						{#snippet actions()}
-							<Button type="submit" size="lg" disabled={busy}>
-								{busy ? 'Sending...' : 'Save my training'}
-							</Button>
+							<Button type="submit" size="lg" {busy}>Save my training</Button>
 						{/snippet}
 					</FormLayout>
 				</form>

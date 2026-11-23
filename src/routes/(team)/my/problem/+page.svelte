@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Report a problem (Form template): which day, which service, what happened, was the
 	// livestream affected. Replaces the problem Google Form. The coordinators are emailed.
-	import { enhance } from '$app/forms';
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { untrack } from 'svelte';
 	import {
 		Button,
@@ -54,16 +54,7 @@
 					{/snippet}
 				</EmptyState>
 			{:else}
-				<form
-					method="POST"
-					use:enhance={() => {
-						busy = true;
-						return async ({ update }) => {
-							await update({ reset: false });
-							busy = false;
-						};
-					}}
-				>
+				<form method="POST" use:busyEnhance={{ busy: (b) => (busy = b), reset: false }}>
 					<FormLayout>
 						<Field
 							label="Which day?"
@@ -130,9 +121,7 @@
 							/>
 						{/if}
 						{#snippet actions()}
-							<Button type="submit" size="lg" disabled={busy}>
-								{busy ? 'Sending...' : 'Send to the coordinators'}
-							</Button>
+							<Button type="submit" size="lg" {busy}>Send to the coordinators</Button>
 							<Button variant="quiet" href={PROBLEM_FORM_URL} iconEnd="arrow-right">
 								Use the Google Form instead
 							</Button>

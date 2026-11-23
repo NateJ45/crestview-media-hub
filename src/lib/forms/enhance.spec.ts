@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('$app/forms', () => ({ enhance: () => ({ destroy() {} }) }));
-const { NETWORK_WORDS, toastFor } = await import('./enhance.js');
+vi.mock('$app/forms', () => ({ enhance: () => ({ destroy() {} }), deserialize: JSON.parse }));
+vi.mock('$app/navigation', () => ({ invalidateAll: async () => {} }));
+const { NETWORK_WORDS, postAction, toastFor } = await import('./enhance.js');
 
 describe('toastFor', () => {
 	it('uses the action words on success, or the fallback, or nothing', () => {
@@ -29,5 +30,31 @@ describe('toastFor', () => {
 		expect(toastFor({ type: 'error', error: { message: '', status: 500 } })?.message).toBe(
 			NETWORK_WORDS
 		);
+	});
+});
+
+describe('postAction', () => {
+	const answer = (body: unknown) =>
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(JSON.stringify(body)))
+		);
+
+	it('posts the fields and resolves on success', async () => {
+		answer({ type: 'success', status: 200 });
+		await expect(postAction('/my?/confirm', { id: 'a' })).resolves.toBeUndefined();
+		const [url, init] = vi.mocked(fetch).mock.calls[0];
+		expect(url).toBe('/my?/confirm');
+		expect((init?.body as FormData).get('id')).toBe('a');
+	});
+
+	it('throws the refusal words, or the network words', async () => {
+		answer({ type: 'failure', status: 409, data: { message: 'The rota changed.' } });
+		await expect(postAction('/my?/confirm', {})).rejects.toThrow('The rota changed.');
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => Promise.reject(new Error('down')))
+		);
+		await expect(postAction('/my?/confirm', {})).rejects.toThrow(NETWORK_WORDS);
 	});
 });

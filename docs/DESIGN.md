@@ -257,14 +257,17 @@ Every press gets an answer on screen within 100ms, however slow the save (a Shee
 - **Busy buttons.** `Button busy`: a spinner where the icon goes (or in the left padding), disabled,
   `aria-busy`, same width; reduced motion: a still dot. Forms use `use:busyEnhance`
   (`#lib/forms/enhance.ts`): `enhance` that drops a second submit, keeps no-JS posts and `form`
-  working, and with `toast: true` toasts the action's `message` or `problem`. Sign out stays a
-  plain post (a full reload) on purpose.
+  working, and with `toast: true` toasts the action's `message` or `problem`; `update: false`
+  for a component that draws its own answer (CoverAsks, "I can't make it"). Every form in `/my`
+  and the health cards uses it. Sign out stays a plain post (a full reload) on purpose.
 - **Toasts.** `toast.show({ message, tone?, undo?, duration? })` (`#lib/toast.svelte.ts`;
   `ui/Toast` in the root layout): 5 s, paused on hover or focus, a Close button, at most 3; a
   polite `status` region, errors in an `alert` one. Bottom right from 1024px, bottom centre above
   the tab bar on phones; 200ms rise in, 120ms fade out, no movement under reduced motion.
 - **Undo over confirm.** If a step can go back, do it at once with Undo in the toast (`undo` on
-  `StageBoard`, the enquiries board); a `Sheet` confirm only where it cannot (the Training board).
+  `StageBoard`; "I'll be there" and "Change my mind" undo each other; "I can do this" undoes to a
+  withdrawn offer, via `postAction`); a `Sheet` confirm only where it cannot (the Training board).
+  Never an Undo on anything that emails people ("I can't make it", "Mark away").
 - **Loading bar.** `NavProgress` (root layout): a 3px `--sky` bar while a page loads, after 150ms.
 
 ## Components (`src/lib/components/ui/`)

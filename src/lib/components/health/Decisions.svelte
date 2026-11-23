@@ -1,7 +1,7 @@
 <script lang="ts">
 	// "Decisions": each with its owner, date, a status Badge (Open, Agreed, Done, Dropped) and
 	// note, an Edit disclosure and Archive (archived, never deleted); "Add a decision" last.
-	import { enhance } from '$app/forms';
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Badge, Button } from '#lib/components/ui/index.js';
 	import DecisionForm from './DecisionForm.svelte';
 	import Disclose from './Disclose.svelte';
@@ -45,17 +45,11 @@
 					<form
 						method="POST"
 						action="?/archiveDecision"
-						use:enhance={() => {
-							archiving = d.id;
-							return async ({ update }) => {
-								await update();
-								archiving = '';
-							};
-						}}
+						use:busyEnhance={{ busy: (b) => (archiving = b ? d.id : '') }}
 					>
 						<input type="hidden" name="id" value={d.id} />
-						<Button type="submit" variant="quiet" size="sm" disabled={archiving === d.id}>
-							{archiving === d.id ? 'Archiving...' : 'Archive'}
+						<Button type="submit" variant="quiet" size="sm" busy={archiving === d.id}>
+							Archive
 						</Button>
 					</form>
 				</div>
