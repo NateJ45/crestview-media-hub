@@ -112,8 +112,19 @@
 	.status :global(.badge) {
 		white-space: normal;
 	}
+	/* A phone row stays one line while the text keeps about 5.5rem beside the trailing
+	   chips; only when they cannot fit does the trailing part drop to its own line, at the
+	   right. */
+	.row:has(.trail) {
+		flex-wrap: wrap;
+		row-gap: var(--s-2);
+	}
+	.row:has(.trail) .text {
+		flex: 1 1 5.5rem;
+	}
 	.trail {
 		flex-shrink: 0;
+		margin-left: auto;
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: flex-end;
@@ -128,7 +139,7 @@
 	li {
 		container-type: inline-size;
 	}
-	@container (max-width: 26rem) {
+	@container (max-width: 20rem) {
 		.row:has(.trail) {
 			flex-wrap: wrap;
 		}
