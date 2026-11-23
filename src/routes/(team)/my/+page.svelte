@@ -38,6 +38,7 @@
 	import OpenJobs from '#lib/components/team/OpenJobs.svelte';
 	import WeekNote from '#lib/components/team/WeekNote.svelte';
 	import YourYear from '#lib/components/team/YourYear.svelte';
+	import CalendarSubscribe from '#lib/components/team/CalendarSubscribe.svelte';
 	import { weekPhase } from '#lib/arrival.js';
 	import type { PageProps } from './$types';
 
@@ -323,6 +324,12 @@
 					</Button>
 				</p>
 			</BoardCard>
+		{/if}
+
+		{#if data.calendar}
+			<Card title="Your calendar">
+				<CalendarSubscribe links={data.calendar} />
+			</Card>
 		{/if}
 
 		<BoardCard id="need" title="Need something?">

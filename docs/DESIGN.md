@@ -212,6 +212,11 @@ The views of one thing are tabs inside the page, never a second menu.
   a circle per kind (tinted when new), the title, one line of detail, the day and a "New" badge
   in words; coordinator kinds add a "Coordinators" chip. Pattern from GitHub's notifications
   and Linear's inbox: newest first, one link per row, read state shown by weight, not colour.
+- **Calendar feed** (2026-11-22): `team/CalendarSubscribe` is two buttons, "Subscribe in your
+  calendar" (primary, the `webcal://` link) and "Copy link" (secondary, a toast says it worked),
+  over one line of what it holds. It sits in a "Your calendar" card on `/my` and on
+  `/my/calendar` (a narrow page: subscribe, how to add it per app, "Reset the link"). Hidden,
+  never a dead button, while the feed is off.
 - A "Skip to the page" link is the first focusable element; `main#main` takes focus. **Measure and titles:** tables, grids and dashboards run edge to edge; forms, detail pages and reading pages get a measure (about 62 to 72ch), never a full-width input. `.page-wrap` is the content box (the panel width, a `--gutter` all round). Public titles keep the serif; signed-in titles are Figtree semibold.
 
 ## Motion
