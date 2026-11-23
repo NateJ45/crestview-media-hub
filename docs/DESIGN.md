@@ -188,7 +188,7 @@ are tabs inside the page, never a second menu.
   wrapping (the row scrolls, the edge fades). The focused editors keep their frameless screen.
 
 - **Below 1024px (phone first):** `SiteHeader` on the chrome (56px: brand, plus "For the team" or
-  "My Sundays", or Search and the person's initial), the page panel with rounded top corners, and
+  "My Sundays", or Search and the person's initial, both 44px), the page panel with rounded top corners, and
   the `HubNav` tab bar (56px, frosted, active icon in a pill, `--tab-label` under each icon).
   Three places and "More" everywhere: Home, The jobs, A Sunday (public); My Sundays, This Sunday,
   Checklist (team); Overview, Sundays, People (coordinators). "More" opens the `Sheet` with the
