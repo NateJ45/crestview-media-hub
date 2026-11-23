@@ -2,6 +2,7 @@
 	// Free guides from learn.ts (link-out only). The list itself stays in code; the block
 	// holds the heading words and which list to show.
 	import type { GuidesBlock } from '#lib/blocks/types.js';
+	import GuidesFly from './parts/GuidesFly.svelte';
 	import GuidesByJob from './parts/GuidesByJob.svelte';
 	import GuidesCreative from './parts/GuidesCreative.svelte';
 	import GuidesGeneral from './parts/GuidesGeneral.svelte';
@@ -11,7 +12,9 @@
 	let { block }: { block: GuidesBlock } = $props();
 </script>
 
-{#if block.variant === 'starters'}
+{#if block.variant === 'fly'}
+	<GuidesFly {block} />
+{:else if block.variant === 'starters'}
 	<GuidesStarters {block} />
 {:else if block.variant === 'startHere'}
 	<GuidesStartHere {block} />

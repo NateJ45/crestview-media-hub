@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { videoRefs } from '#lib/blocks/edit.js';
+import { mediaRefs, videoRefs } from '#lib/blocks/edit.js';
 import { resolvePhoto } from '#lib/blocks/photos.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
 import type { PageMeta } from '#lib/blocks/types.js';
@@ -77,7 +77,10 @@ describe('public page defaults', () => {
 	});
 
 	it.each(PAGE_SLUGS)('%s names only photos that exist', (slug) => {
-		const videos = new Set(videoRefs(defaultPage(slug)).map((v) => v.ref));
+		// Videos and the moments' photos-or-videos live in the media library only.
+		const videos = new Set(
+			[...videoRefs(defaultPage(slug)), ...mediaRefs(defaultPage(slug))].map((v) => v.ref)
+		);
 		const refs = words(defaultPage(slug))
 			.split('\n')
 			.filter((s) => s.startsWith('media:') && !videos.has(s));

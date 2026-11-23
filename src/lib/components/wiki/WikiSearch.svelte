@@ -40,6 +40,7 @@
 		guide: 'book',
 		checklist: 'list',
 		news: 'mail',
+		shoot: 'camera',
 		person: 'user',
 		video: 'play',
 		page: 'home',

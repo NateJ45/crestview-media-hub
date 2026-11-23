@@ -28,6 +28,7 @@
 		| 'slides'
 		| 'clock'
 		| 'live'
+		| 'camera'
 		| 'inbox';
 	interface Item {
 		href: string;

@@ -184,6 +184,11 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Team news is `documents` kind `announcement` (`src/lib/announcements.ts`, `src/lib/server/announcements.ts`; `/admin/news`, `/my/news`, the card on `/my`). Who sees an item is `readerFor` + `fitsReader`, never a role-name check; `news_seen` only moves forward. Nothing is emailed or pushed by it.
 - Email words are `documents` kind `email` (`src/lib/email-templates.ts`): only subject, opening and closing are editable; the live parts stay fixed in `email-previews.ts`. `POST /api/emails` (contract 1.6) builds emails for the script and never sends; `email_sends` holds counts only, never who. The script side (`slim_rendered_`) is committed, not pushed: SWITCH.md.
 
+## Shoot board (built 2026-11-23)
+
+- Creative team shoots: D1 only (`shoots`, `shoot_claims`; `src/lib/shoots.ts`, `src/lib/server/shoots.ts`), nothing to the Sheet, no email. `shoots.manage` posts, edits and archives (`/admin/shoots`); `shoots.read` claims, gives back and marks uploaded (`/my/shoots`). README "Shoot board".
+- The claimant is always `locals.rota`, never a form field. A claim is one guarded INSERT (open, not past, fewer live claims than `needs`); keep it and the one-live-claim index. Unclaim archives the row; nothing is deleted. Volunteers see first names only. Never put real shoots, names or albums in fixtures or tests.
+
 ## Search (built 2026-11-22)
 
 - One palette (Ctrl+K, `WikiSearch.svelte`) over `GET /search.json`, built per request from `SOURCES` in `src/lib/server/search-sources.ts`; each source names its capability, so the server never sends a volunteer the Roster, contact details or other people's Sundays. Never put an email, phone or away date in an item. A new kind = a source plus a test in `search-sources.spec.ts`. Palette actions are `kind: action` items; appearance and text size use `run`, never a link. Ranking is in the browser (`src/lib/search`). Misses: `search_misses` (words and counts only, Roster names dropped). README "Search".

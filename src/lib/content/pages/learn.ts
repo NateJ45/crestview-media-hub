@@ -20,11 +20,12 @@ export function learnPage(): PageMeta {
 			{
 				id: 'start',
 				type: 'guides',
-				variant: 'startHere',
+				variant: 'fly',
 				title: 'Start here',
 				lede: 'One video per job. No account, no sign-up: press play and see.',
 				figure: '',
-				link: null
+				link: null,
+				statement: 'Learn the jobs at home, at your own pace.'
 			},
 			{
 				id: 'desk',

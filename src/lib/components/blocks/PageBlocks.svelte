@@ -8,6 +8,8 @@
 	import GalleryBlock from './GalleryBlock.svelte';
 	import GuidesBlock from './GuidesBlock.svelte';
 	import HeroBlock from './HeroBlock.svelte';
+	import ManifestoBlock from './ManifestoBlock.svelte';
+	import MomentsBlock from './MomentsBlock.svelte';
 	import JobCardsBlock from './JobCardsBlock.svelte';
 	import NewsBlock from './NewsBlock.svelte';
 	import OpenRolesBlock from './OpenRolesBlock.svelte';
@@ -27,7 +29,8 @@
 	type Segment = { kind: 'bleed'; block: Block } | { kind: 'wrap'; runs: Run[] };
 
 	// The hero, in every style, and the join band run edge to edge, outside the page frame.
-	const bleeds = (b: Block) => b.type === 'hero' || b.type === 'cta';
+	const bleeds = (b: Block) =>
+		b.type === 'hero' || b.type === 'cta' || b.type === 'moments' || b.type === 'manifesto';
 	const home = (b: Block) =>
 		b.type === 'hero' && (b.variant === 'reel' || (b.variant === 'photo' && b.sunday === 'show'));
 	// Inner pages get the roomier rhythm (PublicShell); the home page keeps its own.
@@ -88,6 +91,10 @@
 		<GalleryBlock {block} />
 	{:else if block.type === 'signIn'}
 		<SignInBlock {block} />
+	{:else if block.type === 'moments'}
+		<MomentsBlock {block} />
+	{:else if block.type === 'manifesto'}
+		<ManifestoBlock {block} />
 	{/if}
 {/snippet}
 

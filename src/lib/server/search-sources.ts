@@ -31,6 +31,8 @@ import { getPublished } from './documents.js';
 import { PAGE_KIND } from './public-pages.js';
 import { searchEntriesFor } from './wiki.js';
 import { newsFor, readerFor } from './announcements.js';
+import { listShoots } from './shoots.js';
+import { KIND_WORDS, briefLines, spotsWords } from '#lib/shoots.js';
 import { parseWiki, plainText } from '#lib/editor/index.js';
 
 export interface SearchViewer {
@@ -95,6 +97,40 @@ const checklistsSource: SearchSource = {
 				text: c.steps.join('. '),
 				keywords: [c.role, c.service]
 			}));
+	}
+};
+
+/**
+ * Creative team shoots still ahead and open or already the viewer's: title, day, kind, place
+ * and the shot list. No names of who holds a spot. Coordinators also get "Post a shoot".
+ */
+const shootsSource: SearchSource = {
+	name: 'shoots',
+	cap: 'shoots.read',
+	async load(db, viewer) {
+		const shoots = await listShoots(db);
+		const items: SearchItem[] = shoots
+			.filter((s) => s.status === 'open' && s.date >= viewer.today)
+			.map((s) => ({
+				kind: 'shoot' as const,
+				key: `shoot:${s.id}`,
+				href: '/my/shoots',
+				title: s.title,
+				where: `${shortDay(s.date)}, ${KIND_WORDS[s.kind]}${s.place ? `, ${s.place}` : ''}`,
+				text: `${spotsWords(s)}. ${briefLines(s.brief).join('. ')}`.slice(0, 1000),
+				keywords: ['shoot', 'photo', 'video', 'creative']
+			}));
+		if (can(viewer.roles, 'shoots.manage'))
+			items.push({
+				kind: 'action',
+				key: 'action:post-shoot',
+				href: '/admin/shoots',
+				title: 'Post a shoot',
+				where: 'For the Creative team',
+				text: 'Add a photo or video shoot with a shot list.',
+				keywords: ['shoot', 'photo', 'video', 'creative', 'new']
+			});
+		return items;
 	}
 };
 
@@ -298,6 +334,16 @@ const screensSource: SearchSource = {
 					title: t.label,
 					where: 'Your Sundays',
 					text: ''
+				});
+			if (can(viewer.roles, 'shoots.read'))
+				out.push({
+					kind: 'screen',
+					key: 'screen:/my/shoots',
+					href: '/my/shoots',
+					title: 'Shoots',
+					where: 'Creative team',
+					text: 'Photo and video shoots: take a spot, see the shot list, say you uploaded.',
+					keywords: ['photo', 'video', 'creative', 'shoot', 'claim']
 				});
 			out.push({
 				kind: 'screen',
@@ -541,6 +587,7 @@ export const SOURCES: SearchSource[] = [
 	lookSource,
 	checklistsSource,
 	newsSource,
+	shootsSource,
 	peopleSource,
 	videosSource,
 	pagesSource,

@@ -9,6 +9,7 @@ import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
 import { createAnnouncement } from './announcements';
 import { publish, saveDraft } from './documents';
+import { claimShoot, createShoot, setShootStatus } from './shoots';
 import { buildSearchIndex, pageText, SOURCES, type SearchSource } from './search-sources';
 
 const TODAY = '2026-11-21';
@@ -145,6 +146,47 @@ describe('the news source', () => {
 		const coord = await index(['coordinator'], 'Pat');
 		expect(coord.items.filter((i) => i.kind === 'news')).toHaveLength(2);
 		expect(coord.items.some((i) => i.key === 'action:new-announcement')).toBe(true);
+	});
+});
+
+describe('the shoots source', () => {
+	const shoot = async (title: string, date: string, over: Record<string, unknown> = {}) => {
+		const r = await createShoot(
+			db,
+			{
+				title,
+				date,
+				start: '16:30',
+				place: 'Sanctuary',
+				kind: 'photo',
+				needs: 2,
+				brief: '- Wide shot',
+				...over
+			},
+			'Pat'
+		);
+		if (!r.ok) throw new Error(r.problem);
+		return r.shoot;
+	};
+	it('needs its own capability and shows only shoots still ahead, never who holds a spot', async () => {
+		expect(SOURCES.find((s) => s.name === 'shoots')?.cap).toBe('shoots.read');
+		await shoot('Advent concert', '2026-12-06');
+		await shoot('Old shoot', '2026-11-01');
+		const gone = await shoot('Archived one', '2026-12-07');
+		await setShootStatus(db, gone.id, 'archived', 'Pat');
+		const claimed = await shoot('Choir day', '2026-12-13');
+		await claimShoot(db, claimed.id, 'Sam', null, TODAY);
+		const vol = await index(['volunteer'], 'Pat');
+		const found = vol.items.filter((i) => i.kind === 'shoot');
+		expect(found.map((i) => i.title)).toEqual(['Advent concert', 'Choir day']);
+		expect(found[0].href).toBe('/my/shoots');
+		expect(everything(found)).not.toContain('Sam');
+		expect(vol.items.some((i) => i.key === 'action:post-shoot')).toBe(false);
+		const coord = await index(['coordinator'], 'Pat');
+		expect(coord.items.some((i) => i.key === 'action:post-shoot')).toBe(true);
+		// Church staff off the rota have no shoots capability.
+		const staff = await index(['viewer'], null);
+		expect(staff.items.some((i) => i.kind === 'shoot')).toBe(false);
 	});
 });
 

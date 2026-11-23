@@ -24,6 +24,10 @@ export function emptyValue(f: Field): unknown {
 		case 'photo':
 		case 'video':
 			return null;
+		case 'media':
+			return '';
+		case 'number':
+			return undefined;
 		case 'select':
 			return f.optional ? undefined : f.options?.[0];
 	}
@@ -125,6 +129,31 @@ export function videoRefs(meta: PageMeta): { at: string; ref: string }[] {
 	return out;
 }
 
+/**
+ * Every photo-or-video ref a page names (the moments showcase), with where it sits. A ref may
+ * be a library photo or a library video, so it is checked against both lists, and the page
+ * loader resolves it both ways (a photo resolves as a photo, a video as a video).
+ */
+export function mediaRefs(meta: PageMeta): { at: string; ref: string }[] {
+	const out: { at: string; ref: string }[] = [];
+	const walk = (obj: Obj, fields: Field[], at: string) => {
+		for (const f of fields) {
+			const v = obj[f.name];
+			if (f.kind === 'media' && typeof v === 'string' && v)
+				out.push({ at: `${at}${f.name}`, ref: v });
+			if (f.kind === 'items' && Array.isArray(v))
+				v.forEach((item, i) => {
+					if (item && typeof item === 'object')
+						walk(item as Obj, f.of ?? [], `${at}${f.name}[${i}].`);
+				});
+		}
+	};
+	meta.blocks.forEach((b, i) =>
+		walk(b as unknown as Obj, BLOCKS[b.type]?.fields ?? [], `blocks[${i}].`)
+	);
+	return out;
+}
+
 /** One problem for the screen: which section (or the SEO card) and field, in plain words. */
 export type FieldProblem = {
 	/** The section's place in the list, or null for the SEO card and the page as a whole. */
@@ -144,6 +173,9 @@ function plainWords(raw: string): string {
 	if (raw === 'should be words') return 'Write some words here.';
 	if (raw.startsWith('should be a link')) return 'Give the link its words and its address.';
 	if (raw.startsWith('at most ')) return 'There are too many here. Remove some.';
+	if (raw.startsWith('should be media:<id> of a photo'))
+		return 'Give the id of a ready photo or video, like media:moment-01.';
+	if (raw.startsWith('should be a whole number')) return 'Use a whole number in the range shown.';
 	if (raw.startsWith('should be media:')) return 'Pick a picture from the list, or no picture.';
 	if (raw.startsWith('should be one of')) return 'Pick one of the choices.';
 	return `This does not look right (${raw}). Reload the page and try again.`;

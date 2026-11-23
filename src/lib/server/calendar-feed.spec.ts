@@ -6,6 +6,7 @@ import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
+import { claimShoot, createShoot } from './shoots';
 import { signToken, verifyToken } from './go-links';
 import {
 	buildFeed,
@@ -95,6 +96,49 @@ describe('the feed', () => {
 		expect(ics).toMatch(/DTSTART;TZID=America\/New_York:20261122T\d{6}/);
 		expect(ics).toContain('DTSTAMP:20261121T150000Z');
 		expect(ics).not.toMatch(/Morgan|Robin|Jordan|Lee|Riley|@example\.com/);
+	});
+
+	it('adds the shoots the person holds a spot on, and never anyone else', async () => {
+		const made = await createShoot(
+			db,
+			{
+				title: 'Advent concert',
+				date: '2026-12-06',
+				start: '16:30',
+				endTime: '18:00',
+				place: 'Sanctuary',
+				kind: 'photo',
+				needs: 2,
+				brief: ''
+			},
+			'Pat'
+		);
+		if (!made.ok) throw new Error(made.problem);
+		await claimShoot(db, made.shoot.id, 'Pat', null, TODAY);
+		await claimShoot(db, made.shoot.id, 'Morgan', null, TODAY);
+		const other = await createShoot(
+			db,
+			{
+				title: 'Choir day',
+				date: '2026-12-13',
+				start: '10:00',
+				place: '',
+				kind: 'video',
+				needs: 1,
+				brief: ''
+			},
+			'Pat'
+		);
+		if (!other.ok) throw new Error(other.problem);
+		await claimShoot(db, other.shoot.id, 'Morgan', null, TODAY);
+		const ics = (await buildFeed(db, 'Pat', TODAY, new Date(NOW)))!;
+		expect(ics).toContain('SUMMARY:Crestview Media: Shoot (photo)\\, Advent concert');
+		expect(ics).toContain('DTSTART;TZID=America/New_York:20261206T163000');
+		expect(ics).toContain('DTEND;TZID=America/New_York:20261206T180000');
+		expect(ics).toContain('LOCATION:Sanctuary');
+		expect(ics).not.toContain('Choir day');
+		expect(ics).not.toContain('Morgan');
+		expect(ics.split('BEGIN:VEVENT').length - 1).toBe(ics.split('END:VEVENT').length - 1);
 	});
 
 	it('is null for a name not on the Roster', async () => {
