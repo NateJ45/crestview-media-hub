@@ -56,7 +56,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'mail',
 		label: 'Enquiries',
 		title: 'Enquiries',
-		lede: 'People who asked to try a Sunday, from first hello to joining. Drag a card, or use its Move menu.'
+		lede: 'People who asked to try a Sunday, from first hello to joining. Move a card with its menu, or drag it on a wider screen.'
 	},
 	{
 		href: '/admin/training',
