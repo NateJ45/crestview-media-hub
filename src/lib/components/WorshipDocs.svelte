@@ -79,7 +79,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
-		min-height: 56px;
+		min-height: var(--row-list);
 		padding: var(--s-2) var(--s-3);
 		border: 1px solid var(--ln);
 		border-radius: var(--r-md);

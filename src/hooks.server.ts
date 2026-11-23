@@ -10,6 +10,7 @@ import { goHeaders, notSwitchedOn } from '#lib/server/go-links.js';
 import { resolveViewer } from '#lib/server/viewer.js';
 
 import { HINT_COOKIE } from '#lib/team-hint.js';
+import { TEXT_COOKIE, applyTextSizeToHtml, parseTextSize } from '#lib/text-size.js';
 import { THEME_COOKIE, applyThemeToHtml, parseTheme } from '#lib/theme.js';
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -20,6 +21,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.shared = false;
 	event.locals.onRota = false;
 	event.locals.theme = null;
+	event.locals.text = null;
 	if (building) return resolve(event);
 
 	// One-tap email links (go-links.ts): off without LINK_SECRET, and never cached or indexed.
@@ -53,8 +55,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// The device-theme choice goes into the first paint (src/lib/theme.ts); a bad value = system.
 	const theme = parseTheme(event.cookies.get(THEME_COOKIE));
 	event.locals.theme = theme;
+	const text = parseTextSize(event.cookies.get(TEXT_COOKIE));
+	event.locals.text = text;
 	const res = await resolve(event, {
-		transformPageChunk: ({ html }) => applyThemeToHtml(html, theme)
+		transformPageChunk: ({ html }) => applyTextSizeToHtml(applyThemeToHtml(html, theme), text)
 	});
 	if (isGo) goHeaders(res.headers);
 	return res;

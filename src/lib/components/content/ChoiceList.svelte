@@ -1,6 +1,6 @@
 <script lang="ts">
 	// A list of big worded choices, each a button with a name and one line of help (which kind
-	// of section to add). Never icon-only; every target is at least 52px tall.
+	// of section to add). Never icon-only; every target is at least the standard button height.
 	type Choice = { id: string; label: string; help: string };
 
 	let { choices, onpick }: { choices: Choice[]; onpick: (id: string) => void } = $props();

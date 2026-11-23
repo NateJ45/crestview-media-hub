@@ -29,41 +29,40 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - **The Google Sheet is the master** for the rota. This app reads a synced
   copy; any write-back goes through the existing forms (v1) or an Apps Script
   `doPost` (v2), never straight into Sheet cells a feature owns.
-- **Readers are 60 to 80, and the hub recruits 20 to 40 year olds.** 18px
-  body, 52px+ buttons, 44px+ tap targets, no eyebrow labels, no swipe-only
-  controls.
+- **Audience 14 to 50, phone first** (Nathan, 2026-11-22; replaces the 60 to
+  80 rules). 16px body, 14px secondary, 13px (`--t-xs`) for table meta and
+  chips only; controls 40px, 44px under `pointer: coarse`; table rows 44px,
+  `ListRow` 48px. Always AA contrast, visible focus, reduced motion, colour
+  beside a label, keyboard reachable. Icon-only buttons need a label
+  (`IconButton`: aria-label plus tooltip); hover actions also show on focus and
+  touch; drag needs a button or menu alternative (WCAG 2.2, 2.5.7). The "Large"
+  text size (`data-text="large"`: 18px, 52px, 56px) must keep working: read the
+  density tokens, never hard-code those sizes.
 - **Full motion** (Nathan, 2026-11-21): hover and press states, page, section
   and element transitions, phone as rich as desktop, per the motion system in
-  `docs/DESIGN.md`. Fast (UI under about 300ms), no layout shift, and
+  `docs/DESIGN.md`. Fast (UI under about 250ms), no layout shift, and
   `prefers-reduced-motion` gets fades or nothing.
 - **Design references before designing anything** (Nathan, 2026-11-21): look at Mobbin (mobbin.com, signed in on a free account in Nathan's Chrome: browse only, never upgrade), Details (details.so/inspo, the Details MCP), pixlpin.com and anything else useful in his Chrome. Take patterns from several sources, never a clone of one product, and record the picks in the PR or the session note.
 - **Design system: `docs/DESIGN.md`** (tokens, frame, components, page
   templates, do and don't). Read it before any UI work. Build pages from
   `src/lib/components/ui/` (`PageHeader`, `Card`, `Button`, `Field`...) and the
   tokens in `src/app.css`; change DESIGN.md in the same commit.
-- **Public pages are a site, not a dashboard** (Nathan, 2026-11-21, after the
-  fresh-eyes review): from 1024px a navy top bar (`TopNav`), a full-bleed hero,
-  reading content centred at `--public-max`, a footer. No sidebar there. One
-  lead element per screen, cards of different weight. Signed-in people see
-  "My Sundays" in the bar.
+- **Public pages are a site, not a dashboard** (Nathan, 2026-11-21): from
+  1024px a navy top bar (`TopNav`), a full-bleed hero, reading content centred
+  at `--public-max`, a footer; no sidebar. One lead element per screen. Signed-in
+  people see "My Sundays" in the bar.
 - **Dashboard feel, edge to edge, in the signed-in areas** (`/my`, `/admin`;
-  Nathan, 2026-11-21, benchmark Monarch
-  Money): from 1024px a navy sidebar and the page as an inset rounded panel
-  whose cards fill the whole width with one `--gutter` (16 to 24px); no max
-  width, no centring. Dashboards use the 12-column `.dash` grid of headed
-  `Card`s (title, inline figure, link or control) and the chart components;
-  dense through layout, never through small text. Below 1024px: navy header,
-  bottom tab bar. Edge to edge is for tables, grids and dashboards; forms, detail
-  and reading pages get a measure (2026-11-22).
-- **One navigation** (2026-11-22, `docs/REDESIGN.md`): the sidebar is
-  workspace-aware (My Sundays or Coordinators, a switcher for people who can enter
-  both) and the phone bar is three places plus "More" (a `Sheet`). Views of one
-  thing are `ui/Tabs`, defined once in `src/lib/admin-nav.ts` (grouping only, no
-  URL moves, a `cap` per tab). Never add a second menu or a pill strip inside a
-  page. The rota sync state lives in the shell (`SyncState`), not in page headers.
-- **Two audiences** (Nathan, 2026-11-21): today's 60 to 80 team and the 20 to
-  40 year olds we are recruiting. Big and clear for the first is what makes it
-  feel premium to the second.
+  benchmark Monarch Money): from 1024px a navy sidebar and the page as an inset
+  rounded panel whose cards fill the width with one `--gutter` (12 to 20px).
+  Dashboards use the 12-column `.dash` grid of headed `Card`s and the chart
+  components; dense through layout, never small text. Below 1024px: navy
+  header, bottom tab bar. Edge to edge is for tables, grids and dashboards;
+  forms, detail and reading pages get a measure (2026-11-22).
+- **One navigation** (2026-11-22, `docs/REDESIGN.md`): a workspace-aware
+  sidebar (My Sundays or Coordinators) and a phone bar of three places plus
+  "More" (a `Sheet`). Views of one thing are `ui/Tabs`, defined once in
+  `src/lib/admin-nav.ts` (a `cap` per tab). Never add a second menu or a pill
+  strip inside a page. The rota sync state lives in the shell (`SyncState`).
 - **No placeholders live**: a slot with no approved photo gets `PhotoPlaceholder`'s drawn panel (job colour, icon, no text). Never "photo to come" wording.
 - **Sign-up form** (`/try`, `TryForm`): stores an enquiry in D1 (`enquiries`), limited per sender and per day, with a trap field; coordinators read it on `/admin`. Then, in the background (`waitUntil`, `src/lib/server/enquiry-notify.ts`), the Sheet's script emails the three coordinators (contract action `notifyEnquiry`); the row records `sent` or `failed` and `/admin` says "Coordinators emailed" or "Email not sent". The visitor never waits on it, and only a newly stored row can cause an email. Never put real enquiries in fixtures or tests. To test the email live, set the Script property `SITE_ENQUIRY_TEST` = `yes` first (it then goes to Nathan only) and delete it after: never send Josh or Jess a test.
 - **Photos**: only ones Jess has approved with releases in hand. The six in `static/photos` and `src/lib/content/photos.ts` are served from the media library (same ids); the static copies are only the fallback. The job photos show worship, not the booth: never caption them as the team at work. Lazy loading does not fire inside the get-involved accordion, so photos there use `loading="eager"`.
@@ -77,8 +76,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - After `wrangler.jsonc` changes, delete `.svelte-kit`, run `npm run gen` and
   commit `worker-configuration.d.ts` (sidecar: `npm run gen:realtime`). CI runs `npm run types:check` before
   building; the file comes out different if build output already exists.
-- Check UI changes at 320px wide (no horizontal scroll) and in both themes, using the Appearance toggle (System, Light, Dark; DESIGN.md "Theme"). New dark styles use the shared switch, never a bare `prefers-color-scheme`.
-- No em-dashes in user-facing copy.
+- Check UI changes at 320 to 400px wide (no horizontal scroll), in both themes (Appearance toggle; DESIGN.md "Theme") and in Standard and Large text. New dark styles use the shared switch, never a bare `prefers-color-scheme`. No em-dashes in user-facing copy.
 
 ## Public pages from blocks (built 2026-11-22)
 

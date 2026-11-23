@@ -25,6 +25,8 @@ export { default as Toolbar } from './Toolbar.svelte';
 export { default as Segmented } from './Segmented.svelte';
 export { default as Avatar } from './Avatar.svelte';
 export { default as Menu } from './Menu.svelte';
+export { default as IconButton } from './IconButton.svelte';
+export { default as Tooltip } from './Tooltip.svelte';
 export { default as DetailPanel } from './DetailPanel.svelte';
 export { default as FormLayout } from './FormLayout.svelte';
 export { default as JobCell } from './JobCell.svelte';

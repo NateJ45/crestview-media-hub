@@ -107,7 +107,7 @@
 		min-height: var(--top-h);
 		padding: 0 var(--s-2);
 		color: var(--side-ink);
-		font-size: 17px;
+		font-size: var(--t-base);
 		font-weight: 600;
 		text-decoration: none;
 		white-space: nowrap;
@@ -147,10 +147,10 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-2);
-		min-height: 48px;
+		min-height: var(--btn-h);
 		padding: 0 var(--s-4);
 		border-radius: var(--r-pill);
-		font-size: 17px;
+		font-size: var(--t-base);
 		font-weight: 700;
 		text-decoration: none;
 		white-space: nowrap;

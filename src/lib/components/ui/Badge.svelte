@@ -45,8 +45,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		min-height: 30px;
-		padding: 2px 12px;
+		min-height: 1.5rem;
+		padding: 1px 10px;
 		border-radius: var(--r-pill);
 		font-size: var(--t-sm);
 		font-weight: 600;

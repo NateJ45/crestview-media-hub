@@ -56,7 +56,7 @@
 
 <style>
 	.head {
-		min-height: 68px;
+		min-height: 56px;
 		padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4);
 		display: flex;
 		align-items: center;
@@ -89,7 +89,7 @@
 		object-position: left center;
 	}
 	.team {
-		font-size: 15px;
+		font-size: var(--t-sm);
 		font-weight: 600;
 		line-height: 1.1;
 		color: var(--side-ink);
@@ -132,8 +132,8 @@
 		font-weight: 700;
 	}
 	.me {
-		width: 48px;
-		height: 48px;
+		width: 40px;
+		height: 40px;
 		flex-shrink: 0;
 		border-radius: var(--r-pill);
 		background: rgba(255, 255, 255, 0.16);

@@ -6,16 +6,28 @@ PR has merged and the live site has been looked at.
 - [x] **A. Shell and navigation.** One navigation (workspace-aware sidebar, phone bar
       with "More"), view tabs instead of the pill strip, rota sync state in the shell,
       public top bar overlap fixed. Frame section of `DESIGN.md` rewritten.
-- [ ] **B. Component kit and visual refresh.** Tokens and components in `DESIGN.md`,
+- [x] **B. Component kit and visual refresh.** Tokens and components in `DESIGN.md`,
       the type pass (signed-in titles in Figtree semibold), table rows, side panel,
       colour only on data.
-- [ ] **C1. `/my` screens.** My Sundays, This Sunday, Checklist, Learn, News, My details.
-- [ ] **C2. Admin overview, schedule, people.**
-- [ ] **C3. Content lists and editors.** Guides, checklists, team news, public pages,
-      pictures, emails.
+- [x] **C1. `/my` screens.** My Sundays board (ticket lead card, collapsible group cards,
+      one card per Sunday), This Sunday, Checklist, Learn, News, My details.
+- [x] **C2. Admin overview, schedule, people.** "Needs attention" lead, Schedule Grid and
+      Board views with a `DetailPanel`, People table.
+- [x] **C3. Content lists and editors.** Guides, checklists, team news, public pages,
+      pictures, emails, on the `ContentList` and `ContentEditor` templates.
+- [x] **Boards and theme toggle.** Card boards, and the Appearance control (System, Light,
+      Dark) with its System-on-dark fix.
+- [x] **Retune for 14 to 50 year olds (2026-11-22).** Density tokens (16px body, 40px
+      controls, 44px on touch, 44px table rows, 240px sidebar), the Text size setting
+      (Standard or Large), `IconButton`, `Tooltip`, icon `Menu`, row actions, keyboard
+      shortcuts (`?` help), compact phone tables, filter button, `DetailPanel` bottom
+      sheet. `DESIGN.md` rewritten shorter.
 - [ ] **C4. System pages.** Setup, logs, report, sign-in, error pages.
-- [ ] **D. Motion pass, screenshot sweep, docs trim.** Every route at 320, 800, 1024
-      and 1440 in light and dark; `DESIGN.md` and `CLAUDE.md` trimmed to what is true.
+- [ ] **Stage boards** for Enquiries and Training.
+- [ ] **D. Motion pass, screenshot sweep, docs trim.** A full phone (360 to 400px) and
+      light-mode screenshot sweep of every route at 320, 800, 1024 and 1440 in light and
+      dark, in Standard and Large text; check the retuned sizes on pages that were built
+      for 18px.
 
 ## Decisions (Nathan, 2026-11-22)
 
@@ -26,9 +38,11 @@ PR has merged and the live site has been looked at.
 - References were Asana, Notion, Monday and Planning Center screenshots Nathan supplied.
   Structure taken: one navigation, view tabs, table rows, a side panel, colour only on
   data. Never the skin.
-- Readers are 60 to 80: 18px body, 44px+ targets, nothing icon-only or hover-only,
-  no eyebrow capitals. Motion under 300ms, no layout shift, `prefers-reduced-motion`
-  gets fades or nothing.
+- Retuned 2026-11-22 (replaces "readers are 60 to 80"): the team is trending to 14 to 50
+  and phone first. 16px body, 40px controls (44px on touch), icon buttons with a label and
+  tooltip, hover actions also on focus and touch, drag with a menu alternative. The old
+  18px, 52px, 56px set lives on as the "Large" text size. No eyebrow capitals. Motion
+  under 250ms, no layout shift, `prefers-reduced-motion` gets fades or nothing.
 
 ## Piece A: what it settled
 

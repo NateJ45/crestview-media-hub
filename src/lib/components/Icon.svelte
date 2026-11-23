@@ -35,7 +35,8 @@
 		| 'alert'
 		| 'bulb'
 		| 'wrench'
-		| 'menu';
+		| 'menu'
+		| 'more';
 	let { name, size = 22, stroke = 2 }: { name: Name; size?: number; stroke?: number } = $props();
 </script>
 
@@ -136,5 +137,7 @@
 		<path d="M14.7 6.3a4 4 0 0 0-5 5L3 18l3 3 6.7-6.7a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z" />
 	{:else if name === 'menu'}
 		<path d="M4 6h16M4 12h16M4 18h16" />
+	{:else if name === 'more'}
+		<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3" />
 	{/if}
 </svg>

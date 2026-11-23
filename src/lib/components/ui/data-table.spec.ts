@@ -5,6 +5,7 @@ import {
 	formatNumber,
 	initialOf,
 	nextSort,
+	primaryKey,
 	sortRows,
 	type Column
 } from './data-table.js';
@@ -91,5 +92,20 @@ describe('formatting', () => {
 		expect(initialOf('sam')).toBe('S');
 		expect(initialOf('  Pat Lee')).toBe('P');
 		expect(initialOf('')).toBe('?');
+	});
+});
+
+describe('primaryKey', () => {
+	const cols: Column<Row>[] = [
+		{ key: 'name', label: 'Name' },
+		{ key: 'day', label: 'Day', role: 'primary' },
+		{ key: 'n', label: 'Count', role: 'secondary' }
+	];
+	it('prefers the column marked primary', () => {
+		expect(primaryKey(cols)).toBe('day');
+	});
+	it('falls back to the first column that is not actions', () => {
+		expect(primaryKey([{ key: 'a', label: 'A', type: 'actions' }, cols[0]])).toBe('name');
+		expect(primaryKey([])).toBeUndefined();
 	});
 });

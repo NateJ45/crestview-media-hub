@@ -727,7 +727,7 @@
 		border-color: var(--acc);
 	}
 	.fx-save {
-		min-height: 48px;
+		min-height: var(--btn-h);
 		padding: 0 var(--s-5);
 		border-color: var(--acc);
 		background: var(--acc);
@@ -919,7 +919,7 @@
 		align-items: center;
 		gap: var(--s-3);
 		width: 100%;
-		min-height: 56px;
+		min-height: var(--row-list);
 		padding: var(--s-2) var(--s-4);
 		border: 1px solid var(--ln);
 		border-radius: var(--r-md);

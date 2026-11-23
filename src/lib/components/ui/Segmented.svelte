@@ -1,7 +1,7 @@
 <script lang="ts">
 	// A short worded choice, two to four options, one picked at a time (radio semantics:
 	// arrow keys move, Tab leaves). For view switches and filters ("Upcoming | Past").
-	// Labels are words; wraps onto two rows rather than shrinking below 44px targets.
+	// Labels are words; wraps onto two rows rather than shrinking the targets.
 	type Option = { value: string; label: string };
 
 	let {
@@ -71,7 +71,7 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		min-height: 44px;
+		min-height: var(--btn-h);
 		padding: 0 var(--s-4);
 		border-radius: var(--r-sm);
 		font-size: var(--t-base);

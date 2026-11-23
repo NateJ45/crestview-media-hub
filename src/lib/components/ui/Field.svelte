@@ -102,7 +102,7 @@
 		margin-top: -2px;
 	}
 	.hint-check {
-		margin: 0 0 0 calc(var(--tap) + var(--s-2));
+		margin: 0 0 0 calc(1.25rem + var(--s-2));
 	}
 	.err {
 		font-size: var(--t-sm);
@@ -113,7 +113,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		min-height: var(--tap);
+		min-height: var(--btn-h);
 		cursor: pointer;
 	}
 	.check .label {
@@ -121,8 +121,8 @@
 	}
 	.box {
 		flex-shrink: 0;
-		width: var(--tap);
-		height: var(--tap);
+		width: 1.25rem;
+		height: 1.25rem;
 		margin: 0;
 		padding: 0;
 		accent-color: var(--acc);

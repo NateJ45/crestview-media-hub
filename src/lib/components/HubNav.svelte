@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Phone tab bar: three places and "More". The public hub's four places; in the team
 	// workspace My Sundays, This Sunday, Checklist; in the coordinator workspace Overview,
-	// Sundays, People. "More" opens a sheet with the rest (52px rows), the other workspace,
+	// Sundays, People. "More" opens a sheet with the rest (compact rows), the other workspace,
 	// the public site and Sign out. See docs/DESIGN.md "Frame".
 	import { page } from '$app/state';
 	import { tabItems } from '#lib/content/hub.js';
@@ -10,6 +10,7 @@
 	import Icon from './Icon.svelte';
 	import Sheet from './ui/Sheet.svelte';
 	import ThemeChoice from './ThemeChoice.svelte';
+	import TextSizeChoice from './TextSizeChoice.svelte';
 	import { can } from '#lib/capabilities.js';
 
 	let { area = 'hub' }: { area?: 'hub' | 'team' } = $props();
@@ -151,6 +152,7 @@
 				<a href="/" class="row quiet"><Icon name="home" size={22} />Public site</a>
 			</li>
 			<li class="theme-row"><ThemeChoice /></li>
+			<li class="theme-row"><TextSizeChoice /></li>
 			{#if page.data.rota}
 				<li>
 					<form method="POST" action="/sign-out">
@@ -181,7 +183,7 @@
 		align-items: center;
 		gap: var(--s-3);
 		width: 100%;
-		min-height: 52px;
+		min-height: var(--btn-h-lg);
 		padding: 0 var(--s-3);
 		border: 0;
 		border-radius: var(--r-md);
@@ -233,7 +235,7 @@
 		-webkit-backdrop-filter: blur(12px);
 		backdrop-filter: blur(12px);
 		border-top: 1px solid var(--ln);
-		padding: 8px 6px max(16px, env(safe-area-inset-bottom));
+		padding: 2px 6px max(2px, env(safe-area-inset-bottom));
 		/* Named on the blurred element itself, never a wrapper (vault gotcha: a named
 		   ancestor stops backdrop-filter from seeing the page). */
 		view-transition-name: tabbar;
@@ -247,14 +249,14 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: flex-start;
-		gap: 4px;
-		min-height: 56px;
+		gap: 2px;
+		min-height: 52px;
 		padding-top: 2px;
 		text-decoration: none;
 		text-align: center;
 		line-height: 1.2;
 		color: var(--ink3);
-		font-size: 14px;
+		font-size: 0.75rem;
 		font-weight: 600;
 	}
 	.item.on {
@@ -267,7 +269,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 60px;
+		width: 56px;
 		height: 32px;
 		border-radius: var(--r-pill);
 	}

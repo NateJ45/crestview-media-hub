@@ -19,7 +19,7 @@
 		...rest
 	}: {
 		variant?: 'primary' | 'secondary' | 'quiet' | 'danger';
-		size?: 'md' | 'lg';
+		size?: 'sm' | 'md' | 'lg';
 		full?: boolean;
 		href?: string;
 		icon?: IconName;
@@ -33,9 +33,9 @@
 </script>
 
 {#snippet inner()}
-	{#if icon}<Icon name={icon} size={20} stroke={2.2} />{/if}
+	{#if icon}<Icon name={icon} size={18} stroke={2.2} />{/if}
 	<span>{@render children()}</span>
-	{#if iconEnd}<span class="end"><Icon name={iconEnd} size={20} stroke={2.2} /></span>{/if}
+	{#if iconEnd}<span class="end"><Icon name={iconEnd} size={18} stroke={2.2} /></span>{/if}
 {/snippet}
 
 {#if href}
@@ -60,9 +60,9 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		gap: 10px;
+		gap: 8px;
 		min-height: var(--btn-h);
-		padding: 10px var(--s-6);
+		padding: 8px var(--s-5);
 		border: 0;
 		border-radius: var(--r-btn);
 		font: inherit;
@@ -92,9 +92,14 @@
 			transform: translateX(2px);
 		}
 	}
+	.sm {
+		min-height: var(--btn-h-sm);
+		padding: 4px var(--s-3);
+		font-size: var(--t-sm);
+	}
 	.lg {
 		min-height: var(--btn-h-lg);
-		padding-inline: var(--s-8);
+		padding-inline: var(--s-6);
 		font-size: var(--t-md);
 	}
 	.full {
