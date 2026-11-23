@@ -11,6 +11,8 @@
 // a feed token from ever passing as a /go token and the other way round.
 import type { Checklist, Setup } from '#lib/rota-types.js';
 import { calendarEvents } from '#lib/team.js';
+import type { Shoot } from '#lib/shoots.js';
+import { myUpcomingShoots } from './shoots.js';
 import { addDays, getMeta, listChecklists, listPeople, sundaysFor } from './db.js';
 import { fromB64, hmacKey, toB64 } from './go-links.js';
 import { publicOrigin, type OriginEnv } from './origin.js';
@@ -203,6 +205,32 @@ const NEW_YORK = [
 	'END:VTIMEZONE'
 ];
 
+/**
+ * One VEVENT for a Creative shoot the person holds a spot on: title, place and their own job.
+ * Never anyone else's name. Ends at the shoot's end time, else two hours after it starts.
+ */
+export function shootEvent(s: Shoot, rota: string, stamp: string): string | null {
+	const mine = s.claims.find((c) => c.person === rota);
+	if (!mine || s.status === 'archived') return null;
+	const ymd = s.date.replaceAll('-', '');
+	const hm = (t: string, add = 0) => {
+		const [h, m] = t.split(':').map(Number);
+		const total = Math.min(h * 60 + m + add, 23 * 60 + 59);
+		return `${ymd}T${String(Math.floor(total / 60)).padStart(2, '0')}${String(total % 60).padStart(2, '0')}00`;
+	};
+	const esc = (v: string) => v.replace(/([,;\\])/g, '\\$1');
+	return [
+		'BEGIN:VEVENT',
+		`UID:shoot-${s.id}-${mine.job}@crestview-media-hub`,
+		`DTSTAMP:${stamp}`,
+		`DTSTART;TZID=America/New_York:${hm(s.start)}`,
+		`DTEND;TZID=America/New_York:${s.endTime ? hm(s.endTime) : hm(s.start, 120)}`,
+		`SUMMARY:${esc(`Crestview Media: Shoot (${mine.job}), ${s.title}`)}`,
+		...(s.place ? [`LOCATION:${esc(s.place)}`] : []),
+		'END:VEVENT'
+	].join('\r\n');
+}
+
 /** The whole feed from already-loaded rows: pure, for tests. Away rows are left out. */
 export function feedCalendar(
 	rows: Awaited<ReturnType<typeof sundaysFor>>,
@@ -210,7 +238,8 @@ export function feedCalendar(
 	setup: Setup | null,
 	lists: Checklist[],
 	today: string,
-	now = new Date()
+	now = new Date(),
+	shoots: Shoot[] = []
 ): string {
 	const stamp = now
 		.toISOString()
@@ -220,6 +249,9 @@ export function feedCalendar(
 		.map((r) => toCard(r.service, rota, setup, lists, today))
 		.filter((c) => c.jobs.length && !c.away)
 		.flatMap((c) => calendarEvents(c, stamp));
+	const shootEvents = shoots
+		.map((s) => shootEvent(s, rota, stamp))
+		.filter((e): e is string => e !== null);
 	return [
 		'BEGIN:VCALENDAR',
 		'VERSION:2.0',
@@ -231,7 +263,7 @@ export function feedCalendar(
 		'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
 		'X-PUBLISHED-TTL:PT6H',
 		...NEW_YORK,
-		...events.flatMap((e) => e.split('\r\n')),
+		...[...events, ...shootEvents].flatMap((e) => e.split('\r\n')),
 		'END:VCALENDAR',
 		''
 	]
@@ -248,10 +280,11 @@ export async function buildFeed(
 ): Promise<string | null> {
 	const people = await listPeople(db);
 	if (!people.some((p) => p.rota === rota)) return null;
-	const [meta, lists, rows] = await Promise.all([
+	const [meta, lists, rows, shoots] = await Promise.all([
 		getMeta(db),
 		listChecklists(db),
-		sundaysFor(db, rota, addDays(today, -PAST_DAYS), 80)
+		sundaysFor(db, rota, addDays(today, -PAST_DAYS), 80),
+		myUpcomingShoots(db, rota, today, PAST_DAYS)
 	]);
-	return feedCalendar(rows, rota, meta?.setup ?? null, lists, today, now);
+	return feedCalendar(rows, rota, meta?.setup ?? null, lists, today, now, shoots);
 }

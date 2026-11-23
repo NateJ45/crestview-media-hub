@@ -26,6 +26,7 @@ describe('coordinator destinations and view tabs', () => {
 			'overview',
 			'sundays',
 			'people',
+			'creative',
 			'staff',
 			'content',
 			'report',

@@ -55,6 +55,10 @@ export const CAPABILITIES = {
 	'news.edit': ['coordinator', 'admin', 'editor'],
 	/** Change the words of the short emails and see their send history (/admin/emails). */
 	'emails.edit': ['coordinator', 'admin'],
+	/** The Creative team's shoot board (/my/shoots): see shoots, claim a spot, say you uploaded. */
+	'shoots.read': ['volunteer', 'coordinator', 'admin'],
+	/** Post, edit and archive shoots (/admin/shoots). */
+	'shoots.manage': ['coordinator', 'admin'],
 	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 

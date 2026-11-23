@@ -564,6 +564,10 @@ audience shows as a badge only when the item is not for everyone. The email word
 (`/admin/emails/<kind>`) shows the words beside a sticky preview from 1200px, with the fixed live
 parts listed as "Filled in for each person, always there". Both use the content templates.
 
+## Shoot board
+
+`/my/shoots`: `ui/Tabs` (Upcoming, Mine, Past, each with its count) over a `ui-list` of `ListRow`s, never columns. A row is a 48px date block (day over month), the shoot title, one meta line (day, time, place), then a status line of badges: the kind in its job colour (`photo` or `video` tone, always beside the words "Photo", "Video" or "Photo and video") and one state badge ("2 spots left", "Full", "You have a spot", "You uploaded"). The one action is a `Button` that opens a `Sheet` (shot list as plain lines, first names of who has a spot, Claim or "I can't now" or "I've uploaded"). Full and closed are neutral badges, never red. `/admin/shoots` is the content list template (`ContentList`: search, Coming up, Past, Archived, one "Post a shoot" primary) with one sheet for post and edit.
+
 ## Public pages and blocks
 
 The eight public pages (home, jobs, sunday, get-involved, learn, watch, team, try) are built from a list of blocks, so the page editor ("Page editor" below) can reorder, hide and reword them without touching code. A page is `PageMeta` (`src/lib/blocks/types.ts`): `seo` (title, description, image) plus `blocks`, each with an `id`, a `type`, an optional `hidden` and plain-data fields (words, lines, `{label, href}` links, photos as `media:<id>`, and fixed choices such as `variant` or `span`). No markup or CSS is ever stored.

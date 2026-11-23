@@ -45,6 +45,7 @@ export const teamWorkspace = [
 	{ href: '/wiki', label: 'Guides', icon: 'book', section: 'team', bar: false },
 	{ href: '/my/learn', label: 'Learn', icon: 'route', section: 'team', bar: false },
 	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', bar: false },
+	{ href: '/my/shoots', label: 'Shoots', icon: 'camera', section: 'team', bar: false },
 	{ href: '/my/details', label: 'My details', icon: 'user', section: 'team', bar: false },
 	{ href: '/my/settings', label: 'Settings', icon: 'wrench', section: 'team', bar: false }
 ] as const;
