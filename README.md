@@ -122,6 +122,8 @@ npm run dev:session -- sam@example.com --url http://127.0.0.1:4391            # 
 
 It needs a `.dev.vars` with `SHEET_SECRET`, `NOTIFY_SECRET` and `BETTER_AUTH_SECRET` (random local values, no `SHEET_URL`) and prints the `better-auth.session_token` cookie to set in the browser. Writes only to the local D1. Use `127.0.0.1` and a port nobody else uses: another session's server on `localhost:4173` answers instead, without your routes or session.
 
+**Every route returns 500 under `wrangler dev`?** The built worker needs two local things. (1) The three secrets, as a `.dev.vars` or `--var BETTER_AUTH_SECRET:<random> --var NOTIFY_SECRET:<x> --var SHEET_SECRET:<x>`; without `BETTER_AUTH_SECRET` the log says "BETTER_AUTH_SECRET is not set". (2) A migrated local D1: run `npx wrangler d1 migrations apply crestview-media-hub --local` first; an empty local database gives the same bare `{"status":500,"message":"Internal Error"}` with nothing in the log, even for static files. Also check no other session already listens on your port (several servers can bind one port and the stale one answers).
+
 ## In-app forms (`/my/check-in`, `/my/training`, `/my/problem`; dormant)
 
 Three screens that replace three Google Forms by calling the Sheet actions `checkIn`, `trainingUpdate` and `reportProblem` (`docs/sheet-contract.md`, "Form actions"). They are **off** until two switches are on: the Worker secret `FORMS_IN_APP` = `on` (`wrangler secret put FORMS_IN_APP`; not in `wrangler.jsonc`; anything but exactly `on` is off) and the Sheet's Script property `SITE_FORMS` = `on` (until then it answers `forbidden` / `off` and the page says "This isn't switched on yet" with the Google Form link).

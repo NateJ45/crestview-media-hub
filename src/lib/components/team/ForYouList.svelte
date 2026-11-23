@@ -4,6 +4,7 @@
 	import Icon from '../Icon.svelte';
 	import { Badge } from '../ui/index.js';
 	import type { ForYouItem, ForYouKind } from '#lib/server/for-you.js';
+	import { listFlip } from '#lib/motion.js';
 
 	let { items }: { items: ForYouItem[] } = $props();
 
@@ -29,7 +30,7 @@
 
 <ul class="fy">
 	{#each items as item (item.key)}
-		<li class:unread={item.unread}>
+		<li class:unread={item.unread} animate:listFlip>
 			<a href={item.href} class="row">
 				<span class="ic k-{item.kind}" aria-hidden="true">
 					<Icon name={ICON[item.kind]} size={20} />
