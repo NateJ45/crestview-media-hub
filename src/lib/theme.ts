@@ -30,7 +30,7 @@ export function safeNext(raw: string | null | undefined): string {
 }
 
 const LIGHT_BAR = '#032868';
-const DARK_BAR = '#000816';
+const DARK_BAR = '#0d1d3d';
 
 /**
  * Puts the choice into the server-rendered page: `%theme.attr%` in src/app.html becomes

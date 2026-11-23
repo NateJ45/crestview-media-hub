@@ -239,7 +239,7 @@
 		box-shadow: none;
 	}
 	.tone-sky {
-		background: var(--skybg);
+		background: var(--lead);
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sky) 30%, transparent);
 	}
 	.tone-sky .ch {

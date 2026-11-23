@@ -64,28 +64,28 @@ pick up. Nobody gets a lesser version:
 
 ### Colour
 
-| Token                   | Light                     | Dark                      | Use                                                       |
-| ----------------------- | ------------------------- | ------------------------- | --------------------------------------------------------- |
-| `--chrome`              | #032868                   | #00040a                   | Sidebar, phone header, frame around the page              |
-| `--bg`                  | #f7f6f3                   | #091729                   | Page panel                                                |
-| `--sf`                  | #ffffff                   | #122648                   | Cards                                                     |
-| `--sf2`                 | #f2f0ec                   | #1c3562                   | Inset areas, table heads, quiet fills                     |
-| `--ln` / `--ln2`        | #e5e1da / #d6d0c7         | #2f4d86 / #4a68a8         | Hairlines / input borders                                 |
-| `--ink`                 | #1d1a18                   | #f4f6fa                   | Main text (16:1)                                          |
-| `--ink2`                | #3f3935                   | #d2dceb                   | Secondary text                                            |
-| `--ink3`                | #57514c                   | #a9bad3                   | Lightest text allowed (7.2:1 light, 9.1:1 dark on `--bg`) |
-| `--acc` / `--accbg`     | #032868 / #e7edf7         | #8ccbf5 / sky 14%         | Links, primary button, focus ring                         |
-| `--sky` / `--skybg`     | #2c7cc4 / #e3f0fb         | #8ccbf5                   | Progress, active marker, "next up"                        |
-| `--ok` `--warn` `--bad` | #1a6b3c, #8a5200, #b3261e | #86dda8, #f6cd7e, #ff8a80 | State, each with a `bg` pair                              |
-| `--live` / `--liveink`  | #c4281c / #ffffff         | #d93526 / #ffffff         | Status lamp "Live" (5.7:1, dark 4.7:1)                    |
-| `--next` / `--nextink`  | #1a7340 / #ffffff         | #3ddc84 / #062412         | Status lamp "Next" (5.9:1, dark 9.3:1)                    |
+| Token                   | Light                     | Dark                      | Use                                                         |
+| ----------------------- | ------------------------- | ------------------------- | ----------------------------------------------------------- |
+| `--chrome`              | #032868                   | #0d1d3d (navy)            | Sidebar, phone header, frame around the page                |
+| `--bg`                  | #f7f6f3                   | #0c0e12                   | Page panel                                                  |
+| `--sf`                  | #ffffff                   | #171a21                   | Cards                                                       |
+| `--sf2`                 | #f2f0ec                   | #21252f                   | Inset areas, table heads, quiet fills                       |
+| `--ln` / `--ln2`        | #e5e1da / #d6d0c7         | #343a47 / #525a6b         | Hairlines / input borders                                   |
+| `--ink`                 | #1d1a18                   | #f3f4f7                   | Main text (16:1)                                            |
+| `--ink2`                | #3f3935                   | #d3d7df                   | Secondary text                                              |
+| `--ink3`                | #57514c                   | #a7aebb                   | Lightest text allowed (7.2:1 light, 6.5:1 dark on `--lead`) |
+| `--acc` / `--accbg`     | #032868 / #e7edf7         | #8ccbf5 / sky 14%         | Links, primary button, focus ring                           |
+| `--sky` / `--skybg`     | #2c7cc4 / #e3f0fb         | #8ccbf5                   | Progress, active marker, "next up"                          |
+| `--ok` `--warn` `--bad` | #1a6b3c, #8a5200, #b3261e | #86dda8, #f6cd7e, #ff8a80 | State, each with a `bg` pair                                |
+| `--live` / `--liveink`  | #c4281c / #ffffff         | #d93526 / #ffffff         | Status lamp "Live" (5.7:1, dark 4.7:1)                      |
+| `--next` / `--nextink`  | #1a7340 / #ffffff         | #3ddc84 / #062412         | Status lamp "Next" (5.9:1, dark 9.3:1)                      |
 
 Job colours keep to the cool side so red, amber and green mean status and nothing else: Sound
 teal `--sound`, ProPresenter blue `--pp`, Camera violet `--cam`, Stream plum `--stream`. Each has
 `--{job}` (text), `--{job}bg` (tint) and `--{job}solid` (dots, bars, stripes; brighter in dark so
 fills keep 3:1 on the card). Services: Contemporary `--svcC`, Traditional `--svcT`, each with a
 `bg`. Every job text on its tint, the card and the page is 5.8:1 or better in light and 6.4:1 or
-better in dark (tints are 8% there). Plum and violet sit close for some colour-blind readers: the
+better in dark (tints are 8% there; lowest is `--stream` on `--lead`, 7.2:1). Plum and violet sit close for some colour-blind readers: the
 job name always goes with them. In tables and schedules a job is `JobCell` (solid stripe plus name).
 
 Status lamps own red and green, the booth's tally language: red **Live**, green **Next**, grey
@@ -157,8 +157,9 @@ status lines, hints) 400 to 500 `--ink3` at `--t-sm` or `--t-xs`. Line height `-
 - Radius: `--r-sm` 10 (inputs, small controls; `--r-md` is the same, kept for old pages), `--r-btn`
   12 (buttons), `--r-lg` 14 (cards), `--r-panel` 16 (the page panel), `--r-xl` 28 (hero media),
   `--r-pill` (badges and chips only).
-- Dark mode steps: chrome, page, card and inset are four plainly different navies (adjacent
-  steps 1.14, 1.20, 1.24:1) and the hairline is 1.8:1 on the card. Never put `--sf` on `--sf`.
+- Dark mode steps (2026-11-22): a navy chrome around neutral cool greys: page `--bg`, card
+  `--sf`, inset `--sf2` (1.11 and 1.14:1), hairline 1.5:1 on the card. The one lead card
+  (`Card tone="sky"`) sits on `--lead`, a sky-tinted grey. Never put `--sf` on `--sf`.
 - Elevation: `--e-1` hairline ring plus a 2px shadow (cards), `--e-2` lifted (hover on link
   cards), `--e-3` overlays and sheets. Dark mode uses rings only. Motion tokens: see "Motion".
 
