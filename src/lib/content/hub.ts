@@ -93,7 +93,7 @@ export const news: NewsItem[] = [
 	}
 ];
 
-/** The public places. `tab: false` shows in the sidebar only (the phone bar holds four). */
+/** The public places. `tab: false` shows in the top bar only; the phone bar shows the first three, the rest go in More. */
 export const navItems = [
 	{ href: '/', label: 'Home', icon: 'home', tab: true },
 	{ href: '/jobs', label: 'The jobs', icon: 'jobs', tab: true },
@@ -102,7 +102,7 @@ export const navItems = [
 	{ href: '/get-involved', label: 'Get involved', icon: 'plus', tab: true }
 ] as const;
 
-/** The phone tab bar's four. */
+/** The tabbed places (HubNav puts the first three in the bar, the rest in More). */
 export const tabItems = navItems.filter((n) => n.tab);
 
 /**

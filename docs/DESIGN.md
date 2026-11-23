@@ -197,10 +197,13 @@ The views of one thing are tabs inside the page, never a second menu.
 
 - **Below 1024px (phone first):** `SiteHeader` on the chrome (56px: brand, plus "For the team" or
   "My Sundays", or Search and the person's initial), the page panel with rounded top corners, and
-  the `HubNav` tab bar (56px, frosted, active icon in a pill, 12px label always shown under each
-  icon). Three places and "More": My Sundays, This Sunday, Checklist in the team workspace;
-  Overview, Sundays, People for coordinators. "More" opens the `Sheet` with the other
-  destinations, the other workspace, the public site, Appearance, Text size and Sign out.
+  the `HubNav` tab bar (56px, frosted, active icon in a pill, `--tab-label` under each icon).
+  Three places and "More" everywhere: Home, The jobs, A Sunday on public pages; My Sundays, This
+  Sunday, Checklist for the team; Overview, Sundays, People for coordinators. "More" opens the
+  `Sheet` with the other destinations (public: Get involved, Learn, Watch live, Try a Sunday, For
+  the team), Appearance and Text size; signed in, also the other workspace, the public site and
+  Sign out. On a Sunday, from 30 minutes before a service until it ends, the public header swaps
+  "For the team" for a `StatusLamp` pill to `/watch` ("Live: watch now", `watchPill`).
 - A "Skip to the page" link is the first focusable element; `main#main` takes focus. **Measure and titles:** tables, grids and dashboards run edge to edge; forms, detail pages and reading pages get a measure (about 62 to 72ch), never a full-width input. `.page-wrap` is the content box (the panel width, a `--gutter` all round). Public titles keep the serif; signed-in titles are Figtree semibold.
 
 ## Motion
