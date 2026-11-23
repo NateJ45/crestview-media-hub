@@ -24,6 +24,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'rota.edit': ['coordinator', 'admin'],
 	'enquiries.read': ['coordinator', 'admin'],
 	'report.read': ['coordinator', 'admin', 'viewer'],
+	'health.read': ['coordinator', 'admin'],
 	'staff.overview': ['coordinator', 'admin', 'viewer'],
 	'guides.read': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
 	'guides.edit': ['coordinator', 'admin', 'editor'],

@@ -1,0 +1,131 @@
+<script lang="ts">
+	// Rota health (docs/DESIGN.md "Page templates", Rota health): a summary band, then one
+	// headed card per question: how many Sundays each person carries (this year against last),
+	// the longest runs, the bench per job and the chance a Sunday is short, the recruiting goal,
+	// a what-if for team size, and the decisions the coordinators are working through.
+	// The card bodies live in src/lib/components/health.
+	import { goto } from '$app/navigation';
+	import { Card, EmptyState, KpiStrip, Segmented } from '#lib/components/ui/index.js';
+	import BenchBody from '#lib/components/health/BenchBody.svelte';
+	import Decisions from '#lib/components/health/Decisions.svelte';
+	import GoalBody from '#lib/components/health/GoalBody.svelte';
+	import LoadBody from '#lib/components/health/LoadBody.svelte';
+	import RunsBody from '#lib/components/health/RunsBody.svelte';
+	import WhatIf from '#lib/components/health/WhatIf.svelte';
+	import type { Answer } from '#lib/components/health/answer.js';
+	import { plural } from '#lib/components/health/dates.js';
+	import { PACE_TONE, paceOf } from '#lib/rota-health.js';
+	import AdminHeader from '../AdminHeader.svelte';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+	const answer = $derived((form ?? null) as Answer | null);
+
+	const report = $derived(data.report);
+	const team = $derived(report.team);
+	const prevTeam = $derived(report.prevTeam);
+	const hasRows = $derived(team.serviceDays > 0 || report.people.length > 0);
+	const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+	const yearOptions = $derived(report.years.map((y) => ({ value: String(y), label: String(y) })));
+	const pickYear = (y: string) => goto(`?year=${y}`);
+
+	const sound = $derived(data.bench.find((b) => b.job === 'sound'));
+	const kpis = $derived([
+		{
+			label: 'Average share of Sundays',
+			value: pct(team.avgShare),
+			hint: prevTeam
+				? `Was ${pct(prevTeam.avgShare)} in ${prevTeam.year}`
+				: `Of ${plural(team.serviceDays, 'service day', 'service days')}`,
+			tone: PACE_TONE[paceOf(team.avgShare)]
+		},
+		{
+			label: 'Above 1 in 2',
+			value: team.above2,
+			hint: `Of ${plural(team.people, 'person', 'people')}, more than every other Sunday`,
+			tone: team.above2 ? ('warn' as const) : ('ok' as const)
+		},
+		{
+			label: 'On every Sunday',
+			value: team.everySunday,
+			hint: team.everySunday
+				? `All ${team.serviceDays} service days, no Sunday off`
+				: 'Everyone has a Sunday off',
+			tone: team.everySunday ? ('warn' as const) : ('ok' as const)
+		},
+		{
+			label: 'Sound trained',
+			value: sound?.trained ?? 0,
+			hint: sound ? `Of ${sound.needed} needed for about 1 Sunday in 3 each` : 'No sound rows yet',
+			tone: sound && sound.trained >= sound.needed ? ('ok' as const) : ('warn' as const)
+		}
+	]);
+	const perSunday = $derived(data.bench.reduce((n, b) => n + b.perSunday, 0));
+</script>
+
+<AdminHeader
+	status={hasRows
+		? `${report.year}: ${plural(team.serviceDays, 'service day', 'service days')}, ${plural(team.people, 'person', 'people')} serving.`
+		: undefined}
+>
+	{#snippet actions()}
+		{#if yearOptions.length > 1}
+			<Segmented
+				options={yearOptions}
+				value={String(report.year)}
+				name="health-year"
+				legend="Year"
+				onchange={pickYear}
+			/>
+		{/if}
+	{/snippet}
+</AdminHeader>
+
+<div class="dash">
+	{#if !hasRows}
+		<Card class="s-12" label="Rota health">
+			<EmptyState title="No rota rows yet" icon="calendar">
+				Once the rota Sheet has synced, each person's Sundays, the bench and the runs show here.
+			</EmptyState>
+		</Card>
+	{:else}
+		<KpiStrip label="Rota health for {report.year}" items={kpis} />
+
+		<Card
+			class="s-7 m-12"
+			title="Sundays each person serves"
+			figure="{report.year} against {report.year - 1}"
+		>
+			<LoadBody {report} />
+		</Card>
+
+		<Card class="s-5 m-12" title="Longest runs">
+			<RunsBody people={report.people} year={report.year} />
+		</Card>
+
+		<Card class="s-7 m-12" title="Bench by job" figure="Trained of needed">
+			<BenchBody bench={data.bench} awayRate={data.awayRate} />
+		</Card>
+
+		<Card
+			class="s-5 m-12"
+			title="Recruiting goal"
+			link={{ href: '/admin/enquiries', label: 'Enquiries' }}
+		>
+			<GoalBody goal={data.goal} {sound} {answer} today={data.today} />
+		</Card>
+
+		<Card class="s-5 m-12" title="What if">
+			<WhatIf teamSize={data.teamSize} {perSunday} awayRate={data.awayRate} />
+		</Card>
+
+		<Card
+			class="s-7 m-12"
+			title="Decisions"
+			figure={plural(data.decisions.length, 'item', 'items')}
+		>
+			<Decisions decisions={data.decisions} {answer} />
+		</Card>
+	{/if}
+</div>

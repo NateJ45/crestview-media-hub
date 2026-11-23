@@ -288,6 +288,8 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `BarChart`          | `data: {label, sub?, value, over?, text?, long?}[]`, `caption`, `unit?`, `overUnit?`, `max?`, `height?`, `color?`, `overColor?`, `solid?`, `current?`                                                  | One count per item over time (jobs filled per Sunday), with an optional second amount stacked on top, hatched (`over`: still open). Values written on every bar; nothing is drawn at zero. See "Charts".                                                                                                                                                                                                                                                                     |
 | `AreaChart`         | `data`, `caption`, `max?` (100), `format?` (percent), `height?`, `color?`, `current?`                                                                                                                  | One share over time. Not on a page that already has a bar chart of the same weeks.                                                                                                                                                                                                                                                                                                                                                                                           |
 | `Meter`             | `value`, `max`, `label`, `unit?`, `size?`, `color?`                                                                                                                                                    | A ring for one "x of y" (steps ready). The words sit in the middle.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `DumbbellChart`     | `rows: DumbbellRow[]` (`name, current, prev, tone, word, left?, note?`), `max`, `guides?`, `caption`, `thisLabel?`, `prevLabel?`, `badge?` snippet                                                     | One count per person against last year: hollow ring (last year), filled dot (this year) coloured by pace with the words beside it ("4 Sundays", "Up to 1 in 2"), dashed guides named in a key. People who left are grey with "Left". Name above the track in narrow cards; screen readers get a table. Dots fade in, none under reduced motion.                                                                                                                              |
+| `RunStrip`          | `name`, `days`, `showKey?`                                                                                                                                                                             | A run of Sundays in a row, one small block per Sunday, wrapping; a later year is hatched, named in a key. The label says it in words ("Sam: 79 Sundays in a row, Jun 28 2026 to Dec 26 2027").                                                                                                                                                                                                                                                                               |
 | `Sheet`             | `bind:open`, `title`, children, `footer?` snippet                                                                                                                                                      | Short tasks in a bottom sheet (phones) or a dialog (wide). `side="right"`: a full-height drawer from the right from 1024px (Page details, the editor's help). See Motion.                                                                                                                                                                                                                                                                                                    |
 | `DataTable`         | `columns: Column[]` (`role? primary\|secondary`), `rows`, `rowKey`, `caption`, `href?`, `onrowclick?`, `bind:sort?`, `empty?`, `cell?`, `actions?`, `rowActions?`                                      | Every list of records. Typed columns (text, person, chip, job, date, number, actions, custom). From 720px a full-width table (44px rows, 52 on touch) with a sticky head; below, compact cards: two lines where a `primary` and `secondary` column are marked, label and value lines otherwise. A row is one link or button; sorting is a worded header button. `rowActions` (IconButtons or an icon `Menu`) show on row hover and focus-within, always on touch and phones. |
 | `Toolbar`           | `start?`, `search?`, `end?` snippets, `label?`                                                                                                                                                         | Above a table: primary action, search `Field`, filters. Under 640px the `end` filters fold behind one worded "Filter" button.                                                                                                                                                                                                                                                                                                                                                |
@@ -391,14 +393,14 @@ from 1280px (`s-3` KPI tiles, `s-4`/`s-5` side cards, `s-7`/`s-8` charts), `m-6`
 
 ## Charts
 
-Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`).
+Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`, `DumbbellChart`,
+`RunStrip`). One chart per question: two charts of the same weeks are one chart.
 
 - **Write the numbers on the chart.** Every bar carries its value; the area chart writes the
   current and the lowest point. Zero draws nothing (just its number).
 - **One colour per meaning, always labelled.** Filled is solid `--sky`, still open is `--warn`
   hatched and stacked on top with a key, jobs use their job colour. The current point is darker.
   A `BarChart` item may carry `parts` (named segments, bottom first) and its own `color`.
-- **One chart per question.** Two charts of the same weeks are one chart.
 - **Text stays HTML** (crisp at any width); screen readers get a table (`caption` plus one row per
   item) and the drawing is hidden. Bars grow over `--dur-3`, 30ms apart; none under reduced motion.
 
@@ -489,12 +491,10 @@ where, who is beside you, one answer: "I'll be there" and "I can't make it"; Fin
 away with a worded Hide or Show (the fold is remembered on the device, localStorage, optional):
 the checklist as one row, "Something's wrong?", "Need something?" and the Sundays after this one,
 one card per Sunday (`SundayTile`).
-**Schedule** (`/admin/schedule`, outside this retune): two views, Grid and Board. Grid is a
-table, one row per Sunday and a column per job; each cell is a name, a "Confirmed" or "Not yet"
-chip, or a plain "Fill". Board (`ScheduleBoard`) is one card per Sunday. Opening a Sunday
-(the date button is the keyboard route) opens a `DetailPanel` with its six jobs, standby,
-learning, away and note, so the list stays on screen. Every save goes through `EditCell` and the
-Sheet's `expected` check.
+**Schedule** (`/admin/schedule`, outside this retune): Grid (a row per Sunday, a column per job;
+a cell is a name, a "Confirmed" or "Not yet" chip, or "Fill") and Board (`ScheduleBoard`, a card
+per Sunday). Opening a Sunday (the date button is the keyboard route) opens a `DetailPanel` (six
+jobs, standby, learning, away, note); every save goes through `EditCell` and `expected`.
 
 **Overview** (`/admin`): a slim `PageHeader` greeting, then the "Needs attention" lead card (see
 "Dashboard grid"), then the headline numbers, then the charts and the quieter cards. Where the sidebar already offers a place, the overview does not link to it again.
@@ -518,11 +518,11 @@ History, Preview, Publish later) sit in the `Menu`. Pieces: `ContentHeader`, `Hi
 `ChoiceList`, `TrimFields`, `Notice`. Pictures show as a grid of headed tiles with the filter and
 a search; a picture's own page puts the picture and its crop previews beside the form.
 
-**Report** (`/admin/report`): a `KpiStrip` of five numbers with the change since the period start
-in words; a 30 days / 90 days / 1 year switch; one chart per question in a headed `Card`; a plain
-data table last. Time is a line or area, categories are bars, no pies. With under two days of data
-it says so and never invents history. "Print this report" shows a separate one-page `.print-only`
-article (`reportSentences`, tables instead of charts).
+**Report** (`/admin/report`): five numbers with their change, a period switch, a `Card` per question
+(lines for time, bars, no pies), a data table; under two days it says so; print is one page.
+**Rota health** (`/admin/health`): a year `Segmented`, a `KpiStrip`, then headed cards: Sundays each
+person serves (`DumbbellChart`) beside the longest runs (`RunStrip`, `DataTable`); the bench with
+the chance a Sunday is short; the goal; a what-if; decisions (bodies: `src/lib/components/health`).
 
 **Church overview** (`/admin/staff`, for church staff): read only, no buttons that change anything.
 A lead card "This Sunday, <date>" with one sentence that answers "are we covered?" and a
