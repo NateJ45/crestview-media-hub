@@ -223,7 +223,7 @@ export function loadReport(
 			pace: paceOf(share),
 			prev: prev ? prev : null,
 			prevShare: prev && prevDays.length ? prev / prevDays.length : null,
-			current: p?.status === 'On rota',
+			current: !!p && onRotaFrom(p, `${y}-01-01`),
 			busiest: busiest ? { month: busiest[0], count: busiest[1] } : null,
 			maxPerMonth,
 			overMax: !!(maxPerMonth && busiest && busiest[1] > maxPerMonth),
@@ -284,8 +284,16 @@ export function perSunday(services: Service[], job: TrainingJob, days: string[])
 const norm = (s: string) => s.trim().toLowerCase();
 
 /** Training rows of people who are On rota now (the Training tab uses full names). */
-export function currentTraining(training: Training[], people: Person[]): Training[] {
-	const current = people.filter((p) => p.status === 'On rota');
+/**
+ * On the rota from a day on: status On rota, and their Roster "until" (last Sunday) not
+ * before that day. Someone leaving on Dec 27 still counts this year, not next.
+ */
+export function onRotaFrom(p: Person, from: string): boolean {
+	return p.status === 'On rota' && !(p.until && p.until < from);
+}
+
+export function currentTraining(training: Training[], people: Person[], from = ''): Training[] {
+	const current = people.filter((p) => onRotaFrom(p, from));
 	const keys = new Set(current.flatMap((p) => [norm(p.full), norm(p.rota)]).filter(Boolean));
 	return training.filter((t) => keys.has(norm(t.name)));
 }
@@ -345,9 +353,10 @@ export function bench(
 	training: Training[],
 	people: Person[],
 	days: string[],
-	q: number
+	q: number,
+	from = ''
 ): BenchJob[] {
-	const rows = currentTraining(training, people);
+	const rows = currentTraining(training, people, from);
 	return JOB_ORDER.map((job) => {
 		const vals = rows.map((t) => norm(String(t[job] ?? '')));
 		const each = perSunday(services, job, days);

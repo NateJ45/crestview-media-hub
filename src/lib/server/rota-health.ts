@@ -7,6 +7,7 @@ import {
 	awayRate,
 	bench,
 	loadReport,
+	onRotaFrom,
 	servedByDay,
 	type BenchJob,
 	type LoadReport
@@ -226,14 +227,16 @@ export async function healthData(
 	]);
 	const report = loadReport(services, people, today, year);
 	const { days } = servedByDay(services);
-	const teamSize = people.filter((p) => p.status === 'On rota').length;
+	// Who counts for the chosen year: on the rota from today, or from Jan 1 of a later year.
+	const from = [today, `${report.year}-01-01`].sort().at(-1)!;
+	const teamSize = people.filter((p) => onRotaFrom(p, from)).length;
 	const past = days.filter((d) => d < today && d >= addDays(today, -364));
 	const q = awayRate(services, past, teamSize);
 	const yearDays = days.filter((d) => d.startsWith(String(report.year)));
 	return {
 		today,
 		report,
-		bench: bench(services, training, people, yearDays, q),
+		bench: bench(services, training, people, yearDays, q, from),
 		awayRate: q,
 		teamSize,
 		goal
