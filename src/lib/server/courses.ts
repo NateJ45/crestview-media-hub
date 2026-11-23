@@ -1,0 +1,230 @@
+// Courses: documents of kind 'course' (meta = CourseMeta), lesson ticks (course_progress) and
+// quiz attempts (course_attempts). The person is always locals.rota. Quizzes are marked here,
+// against the live copy, never in the browser. Undone ticks are kept (undone_at), never deleted.
+import {
+	cleanCourseMeta,
+	courseProgress,
+	lessonSlug,
+	markQuiz,
+	type AttemptMark,
+	type CourseMeta,
+	type CourseProgress,
+	type Marked
+} from '#lib/courses.js';
+import { getBySlug, getPublished, listDocuments, type Doc } from './documents.js';
+import { listPages } from './wiki.js';
+
+export const COURSE_KIND = 'course';
+
+export interface LiveCourse {
+	slug: string;
+	title: string;
+	meta: CourseMeta;
+}
+
+const toLive = (slug: string, title: string, meta: unknown): LiveCourse | null => {
+	const r = cleanCourseMeta(meta);
+	return r.ok ? { slug, title, meta: r.meta } : null;
+};
+
+const byOrder = (a: LiveCourse, b: LiveCourse) =>
+	a.meta.order - b.meta.order || a.title.localeCompare(b.title);
+
+/** Published courses as readers see them, in course order. A course whose meta no longer
+ *  checks out is left off rather than shown broken. */
+export async function liveCourses(db: D1Database): Promise<LiveCourse[]> {
+	const docs = await listDocuments(db, COURSE_KIND);
+	return docs
+		.filter((d) => d.status === 'published' && d.published)
+		.map((d) => toLive(d.slug, d.published!.title, d.published!.meta))
+		.filter((c): c is LiveCourse => c !== null)
+		.sort(byOrder);
+}
+
+export async function liveCourse(db: D1Database, slug: string): Promise<LiveCourse | null> {
+	const p = await getPublished(db, COURSE_KIND, slug);
+	return p ? toLive(slug, p.title, p.meta) : null;
+}
+
+/** Every course for the editor's list, archived only on request. */
+export const courseDocs = (db: D1Database, includeArchived = false): Promise<Doc[]> =>
+	listDocuments(db, COURSE_KIND, { includeArchived });
+
+export const courseDoc = (db: D1Database, slug: string) => getBySlug(db, COURSE_KIND, slug);
+
+/** Lesson titles and summaries from their guides: slug -> {title, summary}. */
+export async function lessonTitles(
+	db: D1Database
+): Promise<Map<string, { title: string; summary: string }>> {
+	const pages = await listPages(db);
+	return new Map(pages.map((p) => [p.slug, { title: p.title, summary: p.summary }]));
+}
+
+// ---- Progress -------------------------------------------------------------------------
+
+export interface LessonMark {
+	person: string;
+	course: string;
+	lessonId: string;
+	doneAt: string;
+}
+
+export interface Attempt extends AttemptMark {
+	person: string;
+	course: string;
+}
+
+/** Lessons still counted as done. One person, or everyone (the coordinators' grid). */
+export async function lessonMarks(db: D1Database, person?: string): Promise<LessonMark[]> {
+	const st = db.prepare(
+		`SELECT person, course, lesson_id, done_at FROM course_progress
+		 WHERE undone_at IS NULL ${person ? 'AND person = ?' : ''} ORDER BY done_at`
+	);
+	const { results } = await (person ? st.bind(person) : st).all<{
+		person: string;
+		course: string;
+		lesson_id: string;
+		done_at: string;
+	}>();
+	return results.map((r) => ({
+		person: r.person,
+		course: r.course,
+		lessonId: r.lesson_id,
+		doneAt: r.done_at
+	}));
+}
+
+export async function attempts(db: D1Database, person?: string): Promise<Attempt[]> {
+	const st = db.prepare(
+		`SELECT person, course, score, passed, at FROM course_attempts
+		 ${person ? 'WHERE person = ?' : ''} ORDER BY at`
+	);
+	const { results } = await (person ? st.bind(person) : st).all<{
+		person: string;
+		course: string;
+		score: number;
+		passed: number;
+		at: string;
+	}>();
+	return results.map((r) => ({
+		person: r.person,
+		course: r.course,
+		score: r.score,
+		passed: r.passed === 1,
+		at: r.at
+	}));
+}
+
+/** One person's progress in each course, keyed by course slug. */
+export function progressByCourse(
+	courses: LiveCourse[],
+	marks: LessonMark[],
+	tries: Attempt[],
+	person: string
+): Record<string, CourseProgress> {
+	return Object.fromEntries(
+		courses.map((c) => [
+			c.slug,
+			courseProgress(
+				c.meta,
+				marks.filter((m) => m.person === person && m.course === c.slug).map((m) => m.lessonId),
+				tries.filter((a) => a.person === person && a.course === c.slug)
+			)
+		])
+	);
+}
+
+/** Courses a person has passed (slugs). Learning-path `course` steps count these as done. */
+export async function passedCourses(db: D1Database, person: string): Promise<Set<string>> {
+	const { results } = await db
+		.prepare(`SELECT DISTINCT course FROM course_attempts WHERE person = ? AND passed = 1`)
+		.bind(person)
+		.all<{ course: string }>();
+	return new Set(results.map((r) => r.course));
+}
+
+export type CourseOutcome =
+	{ ok: true; message: string } | { ok: false; status: number; message: string };
+
+/** Tick (or untick) one lesson of a published course for yourself. */
+export async function markLesson(
+	db: D1Database,
+	person: string,
+	course: string,
+	lessonId: string,
+	done: boolean,
+	now = new Date()
+): Promise<CourseOutcome> {
+	const c = await liveCourse(db, course);
+	if (!c) return { ok: false, status: 404, message: 'That course is not open at the moment.' };
+	if (!c.meta.lessons.some((l) => l.id === lessonId))
+		return { ok: false, status: 404, message: 'That lesson is no longer in the course.' };
+	const at = now.toISOString();
+	const have = await db
+		.prepare(
+			`SELECT id FROM course_progress WHERE person = ? AND course = ? AND lesson_id = ? AND undone_at IS NULL`
+		)
+		.bind(person, course, lessonId)
+		.first<{ id: string }>();
+	if (done && !have) {
+		await db
+			.prepare(
+				`INSERT OR IGNORE INTO course_progress (id, person, course, lesson_id, done_at) VALUES (?, ?, ?, ?, ?)`
+			)
+			.bind(crypto.randomUUID(), person, course, lessonId, at)
+			.run();
+	}
+	if (!done && have) {
+		await db
+			.prepare(`UPDATE course_progress SET undone_at = ? WHERE id = ?`)
+			.bind(at, have.id)
+			.run();
+	}
+	return { ok: true, message: done ? 'Lesson done.' : 'Tick taken off.' };
+}
+
+export type QuizOutcome =
+	{ ok: true; marked: Marked } | { ok: false; status: number; message: string };
+
+/** Mark a quiz on the server against the live course and keep the attempt. */
+export async function submitQuiz(
+	db: D1Database,
+	person: string,
+	course: string,
+	answers: Record<string, unknown>,
+	now = new Date()
+): Promise<QuizOutcome> {
+	const c = await liveCourse(db, course);
+	if (!c) return { ok: false, status: 404, message: 'That course is not open at the moment.' };
+	if (!c.meta.quiz.questions.length)
+		return { ok: false, status: 400, message: 'This course has no quiz yet.' };
+	const marked = markQuiz(c.meta, answers);
+	const kept: Record<string, number> = {};
+	for (const r of marked.results) if (r.chosen !== null) kept[r.id] = r.chosen;
+	await db
+		.prepare(
+			`INSERT INTO course_attempts (id, person, course, score, passed, answers, at) VALUES (?, ?, ?, ?, ?, ?, ?)`
+		)
+		.bind(
+			crypto.randomUUID(),
+			person,
+			course,
+			marked.score,
+			marked.passed ? 1 : 0,
+			JSON.stringify(kept),
+			now.toISOString()
+		)
+		.run();
+	return { ok: true, marked };
+}
+
+export { lessonSlug };
+
+/** Lessons the whole team has finished since `since` (ISO). A count only, never who. */
+export async function teamLessonsSince(db: D1Database, since: string): Promise<number> {
+	const r = await db
+		.prepare(`SELECT count(*) AS n FROM course_progress WHERE undone_at IS NULL AND done_at >= ?`)
+		.bind(since)
+		.first<{ n: number }>();
+	return r?.n ?? 0;
+}

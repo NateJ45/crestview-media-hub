@@ -1,116 +1,58 @@
 <script lang="ts">
-	// Your learning path for one job at a time: pick the job, how far along you are, then
-	// the steps with the next one lifted. You tick guides and videos; Sunday steps are signed off.
-	import { busyEnhance } from '#lib/forms/enhance.js';
-	import { BlockBody } from '#lib/editor/index.js';
-	import PathSteps from '#lib/components/training/PathSteps.svelte';
+	// Courses home: pick up where you left off, the Churchfront library, then every course.
 	import Seo from '#lib/components/Seo.svelte';
-	import {
-		Badge,
-		Button,
-		Card,
-		PageHeader,
-		ProgressBar,
-		Segmented
-	} from '#lib/components/ui/index.js';
-	import { STEP_INFO } from '#lib/training-paths.js';
+	import CourseShelf from '#lib/components/courses/CourseShelf.svelte';
+	import { Button, EmptyState, PageHeader, SectionHeader, Tabs } from '#lib/components/ui/index.js';
+	import { LEARN_TABS } from '#lib/team.js';
+	import LearnLead from '#lib/components/courses/LearnLead.svelte';
+	import LearningRhythm from '#lib/components/courses/LearningRhythm.svelte';
+	import Milestones from '#lib/components/courses/Milestones.svelte';
 	import type { PageProps } from './$types';
 
-	let { data, form }: PageProps = $props();
-
-	let job = $state('');
-	$effect.pre(() => {
-		if (!job) job = data.job;
-	});
-	const path = $derived(data.paths.find((p) => p.job === job) ?? data.paths[0]);
-	const guideTitle = (slug: string) =>
-		data.guides.find((g) => g.slug === slug)?.title ?? 'the guide';
-	let busy = $state<string | null>(null);
-	type Tone = 'sound' | 'pp' | 'stream' | 'cam';
-	const levelTone = (l: string) => (l === 'Trained' ? 'ok' : l === 'Training' ? 'info' : 'neutral');
+	let { data }: PageProps = $props();
 </script>
 
-<Seo title="Learning" noindex />
+<Seo title="Courses" noindex />
 
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Learning"
-		lede="One job at a time, in small steps. Tick the guides and videos as you go; a coordinator signs off the Sundays."
+		lede="Short courses about our own booth and Sundays, each with a quiz at the end. Your place is saved, so do a lesson whenever you have ten minutes."
 	>
 		{#snippet tabs()}
-			<Segmented
-				name="learn-job"
-				legend="Which job"
-				bind:value={job}
-				options={data.paths.map((p) => ({
-					value: p.job,
-					label: `${p.label}, ${p.done} of ${p.total}`
-				}))}
-			/>
+			<Tabs items={[...LEARN_TABS]} current="/my/learn" label="Learning" />
 		{/snippet}
 	</PageHeader>
 
-	<div class="col-rail rail-first">
-		<div class="rail">
-			{#if form?.message}
-				<p class={form.ok ? 'note-good' : 'note-bad'} role="status">{form.message}</p>
-			{/if}
+	<LearnLead resume={data.resume} />
 
-			<Card title={path.title} job={path.tone as Tone}>
-				<div class="stack">
-					<p class="lvl">
-						The Training tab says:
-						<Badge tone={levelTone(path.level)}>{path.level || 'Not filled in yet'}</Badge>
-					</p>
-					<ProgressBar
-						value={path.done}
-						max={path.total}
-						label="Steps done"
-						tone={path.tone as Tone}
-						status={path.done === path.total && path.total > 0 ? 'All done' : undefined}
-						statusTone="ok"
-					/>
-					{#if data.intros[path.job]?.blocks?.length}
-						<BlockBody doc={data.intros[path.job]} pageKey={`path-${path.job}`} />
-					{/if}
-				</div>
-			</Card>
-		</div>
-		<div class="stack">
-			<PathSteps steps={path.steps} nextId={path.nextId} tone={path.tone} {guideTitle}>
-				{#snippet action(s)}
-					{#if STEP_INFO[s.kind].who === 'self'}
-						<form
-							method="POST"
-							action="?/tick"
-							use:busyEnhance={{ busy: (b) => (busy = b ? s.id : null), reset: false }}
-						>
-							<input type="hidden" name="job" value={path.job} />
-							<input type="hidden" name="step" value={s.id} />
-							<input type="hidden" name="done" value={s.mark ? '0' : '1'} />
-							{#if s.mark}
-								<Button type="submit" variant="quiet" busy={busy === s.id}>
-									Take the tick off
-								</Button>
-							{:else}
-								<Button type="submit" variant="secondary" icon="check" busy={busy === s.id}>
-									I've done this
-								</Button>
-							{/if}
-						</form>
-					{/if}
-				{/snippet}
-			</PathSteps>
-		</div>
+	<div class="grid-2">
+		<LearningRhythm
+			weeks={data.rhythm.weeks}
+			words={data.rhythm.words}
+			teamMonth={data.teamMonth}
+		/>
+		<Milestones items={data.milestones} show={2} />
 	</div>
-</div>
 
-<style>
-	.lvl {
-		margin: 0;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2);
-	}
-</style>
+	<section class="stack" aria-labelledby="courses-h">
+		<SectionHeader
+			id="courses-h"
+			title="Courses"
+			count={data.courses.length}
+			lede={data.passed
+				? `You have passed ${data.passed} of ${data.courses.length}.`
+				: 'Start with Media Team 101, then the course for your job.'}
+		/>
+		{#if data.courses.length}
+			<CourseShelf courses={data.courses} />
+		{:else}
+			<EmptyState title="No courses yet" icon="book">
+				The coordinators are writing them. Your job path has guides and videos in the meantime.
+				{#snippet action()}
+					<Button href="/my/learn/paths" variant="secondary">See your job path</Button>
+				{/snippet}
+			</EmptyState>
+		{/if}
+	</section>
+</div>

@@ -20,7 +20,7 @@
 			tone={step.tone}
 		/>
 		<div>
-			<Button variant="secondary" href="/my/learn?job={step.job}" iconEnd="arrow-right">
+			<Button variant="secondary" href="/my/learn/paths?job={step.job}" iconEnd="arrow-right">
 				Open my learning
 			</Button>
 		</div>

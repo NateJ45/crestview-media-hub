@@ -16,7 +16,7 @@ import {
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { longDate } from '#lib/team.js';
 import { fillCandidates, type Candidate } from './admin-fill.js';
-import { isStepKind, selfTicked } from '#lib/training-paths.js';
+import { isStepKind, signedOff } from '#lib/training-paths.js';
 import { addDays, audit, getService, listPeople, listTraining, servicesInRange } from './db.js';
 import { progressFor } from './training-paths.js';
 import { recordDeclines } from './declines.js';
@@ -601,7 +601,7 @@ export async function requestStats(
 export function sundayStepCounts(progress: { person: string; job: string; kind: string }[]) {
 	const out = new Map<string, number>();
 	for (const p of progress) {
-		if (!isStepKind(p.kind) || selfTicked(p.kind)) continue;
+		if (!isStepKind(p.kind) || !signedOff(p.kind)) continue;
 		const key = `${p.person}:${p.job}`;
 		out.set(key, (out.get(key) ?? 0) + 1);
 	}
