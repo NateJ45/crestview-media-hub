@@ -107,7 +107,7 @@ on `<html>`; absent means System.
 - **No flash:** the `theme` cookie (1 year, `SameSite=Lax`, readable by script), validated in
   `hooks.server.ts` (only `light` or `dark`), writes `data-theme` and `theme-color` into the
   server-rendered page (`%theme.attr%`, `src/lib/theme.ts`). No inline script, no CSP change.
-- **Control:** `ThemeChoice.svelte` (a `Segmented`, "Appearance"): sidebar foot, the phone "More"
+- **Control:** `ThemeChoice.svelte` (a `Segmented`, "Appearance"): `AccountMenu`, the phone "More"
   sheet, `SiteFooter`. Instant (attribute and cookie); without JavaScript it posts to `/theme`.
 - **Rule:** a new dark style reads the tokens, or sits under the shared switch
   (`:root[data-theme='dark'] .x` plus the same in the media query), never a bare
@@ -177,10 +177,10 @@ The views of one thing are tabs inside the page, never a second menu.
   every public page and holds the Appearance and Text size controls.
 - **Signed-in areas from 1024px:** navy `Sidebar` (`--side-w` 240px, sticky): brand, a workspace
   switcher, Search, the workspace's destinations in sentence-case groups (36px rows; the active
-  item has a lighter fill plus a sky bar), a quiet "Public site" link, the Appearance and Text
-  size controls and a foot card (who is signed in, Sign out; from the coordinator workspace also
-  the rota sync state, `SyncState`). The links scroll if the window is short. The page is an
-  inset panel (`--bg`, 20px radius, 10px from the edges).
+  item has a lighter fill plus a sky bar), then a one-row foot: `SyncState` as one line
+  (Coordinators only) and `AccountMenu` (avatar, name, role, chevron) opening a panel with
+  Appearance, Text size, My details, Public site and Sign out (a `Sheet` on touch). The links
+  scroll if the window is short, with a fade at the edge that has more. The page is an inset panel.
   - **Workspace switcher:** "My Sundays" and "Coordinators", two worded options, shown only to
     people who can enter both (`team.enter` and `admin.enter`). `/admin/**` is Coordinators.
   - **Team workspace** (`/my`, `/wiki`, `/welcome`): My Sundays, This Sunday, Checklist, then
@@ -319,7 +319,7 @@ shortcut also has a visible control. Add a shortcut to the registry first; the h
 Other shared pieces: `Icon` (inline stroke icons, a label always beside or on the button),
 `PhotoPlaceholder` (an approved photo, or a finished panel in the job's colour and no text; a live
 page never says a photo is to come), the frame pieces (`AppShell`, `TopNav`, `SiteFooter`,
-`Sidebar`, `SiteHeader`, `HubNav`, `ThemeChoice`, `TextSizeChoice`), `CodeInput` (the 6-digit sign-in
+`Sidebar`, `AccountMenu`, `SiteHeader`, `HubNav`, `ThemeChoice`, `TextSizeChoice`), `CodeInput` (the 6-digit sign-in
 code over one real input, `autocomplete="one-time-code"`), `SharedNotice`, `TryForm` (the "Try a
 Sunday" sign-up, posts to `/try`, works without scripts) and, on public pages, `JoinPrompt` and
 `GuideCard`. One wording per action across the app: "I can't make it" everywhere.

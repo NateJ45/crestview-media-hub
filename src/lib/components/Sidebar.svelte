@@ -1,14 +1,14 @@
 <script lang="ts">
 	// Wide-screen navigation for the signed-in areas: brand, a workspace switcher (My Sundays
 	// or Coordinators, only for people who can enter both), the workspace's own destinations,
-	// a quiet link to the public site and the person's card. One navigation, not two: the
-	// coordinator pages' views are tabs inside the page (ui/Tabs). See docs/DESIGN.md "Frame".
+	// and one compact row for the person (AccountMenu: appearance, text size, public site, sign
+	// out). One navigation, not two: the coordinator pages' views are tabs inside the page
+	// (ui/Tabs). See docs/DESIGN.md "Frame".
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
-	import ThemeChoice from './ThemeChoice.svelte';
-	import TextSizeChoice from './TextSizeChoice.svelte';
 	import SyncState from './SyncState.svelte';
-	import { can, roleLabel, type AnyRole } from '#lib/capabilities.js';
+	import AccountMenu from './AccountMenu.svelte';
+	import { can } from '#lib/capabilities.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
 	import { teamWorkspace, workspaceCurrent } from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
@@ -44,6 +44,21 @@
 				]
 			: [{ id: 'team', label: 'Read', items: teamItems }]
 	);
+
+	// A fade at the edge with more links behind it, as Tabs does: a visible hint that it scrolls.
+	let scroller = $state<HTMLElement>();
+	let more = $state({ up: false, down: false });
+	function measure() {
+		if (!scroller) return;
+		const max = scroller.scrollHeight - scroller.clientHeight;
+		more = { up: scroller.scrollTop > 2, down: scroller.scrollTop < max - 2 };
+	}
+	$effect(() => {
+		if (!scroller) return;
+		const ro = new ResizeObserver(measure);
+		ro.observe(scroller);
+		return () => ro.disconnect();
+	});
 </script>
 
 <aside class="side">
@@ -79,7 +94,14 @@
 		<span class="kbd" aria-hidden="true">Ctrl K</span>
 	</button>
 
-	<nav aria-label={workspace === 'admin' ? 'Coordinators' : 'Team'} class="groups">
+	<nav
+		aria-label={workspace === 'admin' ? 'Coordinators' : 'Team'}
+		class="groups"
+		class:fade-up={more.up}
+		class:fade-down={more.down}
+		bind:this={scroller}
+		onscroll={measure}
+	>
 		{#if workspace === 'admin'}
 			{#each sections as s (s.id)}
 				{#if s.items.length}
@@ -121,31 +143,10 @@
 		{/if}
 	</nav>
 
-	<a href="/" class="public"><Icon name="home" size={20} />Public site</a>
-
-	<!-- Sync status sits ABOVE the theme control: the foot is anchored to the bottom, so a
-	     status line that changes height moves the nav links, never the control below it. -->
-	{#if who && workspace === 'admin'}<div class="sync-slot"><SyncState /></div>{/if}
-
-	<div class="theme-slot">
-		<ThemeChoice compact onDark />
-		<TextSizeChoice compact onDark />
+	<div class="foot">
+		{#if who && workspace === 'admin'}<SyncState compact />{/if}
+		{#if who}<AccountMenu {who} />{/if}
 	</div>
-
-	{#if who}
-		<div class="status">
-			<a href={canTeam ? '/my/details' : '/admin'} class="who">
-				<span class="avatar" aria-hidden="true">{who.rota.slice(0, 1)}</span>
-				<span class="who-text">
-					<span class="status-date">{who.rota}</span>
-					<span class="status-row">{roleLabel(roles ?? [who.role as AnyRole])}</span>
-				</span>
-			</a>
-			<form method="POST" action="/sign-out">
-				<button class="out" type="submit">Sign out</button>
-			</form>
-		</div>
-	{/if}
 </aside>
 
 <style>
@@ -195,28 +196,15 @@
 		outline: 3px solid #ffffff;
 		outline-offset: 2px;
 	}
-	.public {
+	.foot {
 		flex-shrink: 0;
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		min-height: var(--side-row);
+		display: grid;
+		gap: var(--s-2);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--side-line);
+	}
+	.foot > :global(.sync) {
 		padding: 0 var(--s-3);
-		margin-top: calc(var(--s-2) * -1);
-		border-radius: var(--r-md);
-		color: var(--side-label);
-		font-size: var(--t-sm);
-		font-weight: 600;
-		text-decoration: none;
-	}
-	.public:hover {
-		color: var(--side-ink-strong);
-		background: var(--side-hover);
-	}
-	.sync-slot {
-		padding-bottom: var(--s-3);
-		margin-bottom: var(--s-1);
-		border-bottom: 1px solid var(--side-line);
 	}
 	.side {
 		position: sticky;
@@ -298,6 +286,21 @@
 		margin: 0 calc(var(--s-3) * -1);
 		padding: 3px var(--s-3);
 	}
+	.groups.fade-down {
+		mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+	}
+	.groups.fade-up {
+		mask-image: linear-gradient(to top, #000 calc(100% - 40px), transparent);
+	}
+	.groups.fade-up.fade-down {
+		mask-image: linear-gradient(
+			to bottom,
+			transparent,
+			#000 40px,
+			#000 calc(100% - 40px),
+			transparent
+		);
+	}
 	.group-label {
 		padding: 0 var(--s-3) 6px;
 		font-size: var(--t-xs);
@@ -358,77 +361,6 @@
 		border-radius: 0 4px 4px 0;
 		background: var(--side-mark);
 	}
-	.theme-slot {
-		flex-shrink: 0;
-		display: grid;
-		gap: var(--s-2);
-	}
-	.status {
-		flex-shrink: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		padding: var(--s-4);
-		border-radius: var(--r-md);
-		background: rgba(255, 255, 255, 0.07);
-		box-shadow: inset 0 0 0 1px var(--side-line);
-		color: #ffffff;
-		text-decoration: none;
-	}
-	.status-date {
-		font-size: var(--t-base);
-		font-weight: 700;
-	}
-	.status-row {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		font-size: var(--t-sm);
-		color: var(--side-ink);
-	}
-	.who {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		color: #ffffff;
-		text-decoration: none;
-		min-height: var(--side-row);
-		border-radius: var(--r-sm);
-	}
-	.who-text {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-	}
-	.avatar {
-		width: 36px;
-		height: 36px;
-		flex-shrink: 0;
-		border-radius: var(--r-pill);
-		background: rgba(255, 255, 255, 0.14);
-		box-shadow: inset 0 0 0 2px var(--side-mark);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-weight: 700;
-	}
-	.out {
-		margin-top: 6px;
-		min-height: var(--btn-h);
-		width: 100%;
-		border: 1px solid rgba(255, 255, 255, 0.28);
-		border-radius: var(--r-pill);
-		background: transparent;
-		color: #ffffff;
-		font: inherit;
-		font-size: var(--t-sm);
-		font-weight: 700;
-		cursor: pointer;
-	}
-	.out:hover {
-		background: rgba(255, 255, 255, 0.1);
-	}
-	.out:focus-visible,
 	a:focus-visible {
 		outline: 3px solid #ffffff;
 		outline-offset: 3px;
@@ -450,17 +382,6 @@
 		}
 		.search {
 			min-height: var(--btn-h);
-		}
-		.status {
-			padding: var(--s-3);
-			gap: 2px;
-		}
-		.sync-slot {
-			padding-bottom: var(--s-2);
-			margin-bottom: 0;
-		}
-		.out {
-			margin-top: 2px;
 		}
 		.brand img {
 			max-width: 168px;
