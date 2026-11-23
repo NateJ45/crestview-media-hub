@@ -123,6 +123,10 @@
 
 	<a href="/" class="public"><Icon name="home" size={20} />Public site</a>
 
+	<!-- Sync status sits ABOVE the theme control: the foot is anchored to the bottom, so a
+	     status line that changes height moves the nav links, never the control below it. -->
+	{#if who && workspace === 'admin'}<div class="sync-slot"><SyncState /></div>{/if}
+
 	<div class="theme-slot">
 		<ThemeChoice compact onDark />
 		<TextSizeChoice compact onDark />
@@ -130,7 +134,6 @@
 
 	{#if who}
 		<div class="status">
-			{#if workspace === 'admin'}<div class="sync-slot"><SyncState /></div>{/if}
 			<a href={canTeam ? '/my/details' : '/admin'} class="who">
 				<span class="avatar" aria-hidden="true">{who.rota.slice(0, 1)}</span>
 				<span class="who-text">
