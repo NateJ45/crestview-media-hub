@@ -17,7 +17,7 @@
 	} from '#lib/components/ui/index.js';
 	import { rise } from '#lib/motion.js';
 	import { dayDate, longDate } from '#lib/team.js';
-	import DateTile from '../DateTile.svelte';
+	import DateTile from '#lib/components/team/DateTile.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();

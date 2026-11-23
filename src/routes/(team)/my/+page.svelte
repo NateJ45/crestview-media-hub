@@ -27,7 +27,7 @@
 	import CantMakeItSheet from './CantMakeItSheet.svelte';
 	import CoverAsks from './CoverAsks.svelte';
 	import BoardCard from './BoardCard.svelte';
-	import SundayTile from './SundayTile.svelte';
+	import SundayList from '#lib/components/team/SundayList.svelte';
 	import NewsCard from './NewsCard.svelte';
 	import LearnStep from '#lib/components/team/LearnStep.svelte';
 	import OpenJobs from '#lib/components/team/OpenJobs.svelte';
@@ -340,38 +340,38 @@
 			<NewsCard {...data.news} />
 		{/if}
 
-		<div class="full head">
-			<h2>Your next Sundays</h2>
-			<p class="sub">
-				{s.upcoming.length
-					? "Open Details on a Sunday to see its times and to say you can't make it."
-					: 'Nothing else on the rota for you yet.'}
-			</p>
+		<div class="full">
+			<Card
+				title="Your next Sundays"
+				titleId="next-sundays"
+				figure={s.upcoming.length ? `${s.upcoming.length}` : undefined}
+				pad="flush"
+			>
+				{#if s.upcoming.length}
+					<SundayList sundays={shown} />
+					{#if s.upcoming.length > FIRST}
+						<p class="hint">
+							<Button
+								size="sm"
+								variant="secondary"
+								aria-expanded={showAll}
+								onclick={() => (showAll = !showAll)}
+							>
+								{showAll ? 'Show fewer Sundays' : `Show all ${s.upcoming.length}`}
+							</Button>
+						</p>
+					{/if}
+				{:else}
+					<p class="hint">Nothing else on the rota for you yet.</p>
+				{/if}
+			</Card>
 		</div>
-		{#each shown as c (c.id)}
-			<SundayTile {c} />
-		{/each}
-		{#if s.upcoming.length > FIRST}
-			<div class="full">
-				<Button variant="secondary" aria-expanded={showAll} onclick={() => (showAll = !showAll)}>
-					{showAll ? 'Show fewer Sundays' : `Show all ${s.upcoming.length}`}
-				</Button>
-			</div>
-		{/if}
 	</div>
 </div>
 
 <CantMakeItSheet bind:card={sheetFor} coordinators={s.coordinators} cover={data.cover} />
 
 <style>
-	.head h2 {
-		margin: 0;
-		font-size: var(--t-lg);
-		font-weight: 700;
-	}
-	.head .sub {
-		max-inline-size: 62ch;
-	}
 	.ticket {
 		display: flex;
 		flex-direction: column;

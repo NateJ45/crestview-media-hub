@@ -497,7 +497,9 @@ who is beside you, "I'll be there" / "I can't make it"; `CoverAsks` on top when 
 day "Open This Sunday"). Below, lower weight (`src/lib/components/team/`, foldable `BoardCard`s):
 checklist row, "Your year" (own numbers, `YearStrip`, a pace line against their own "max per
 month", never red, never compared), "Open jobs you're trained for", "Your next learning step"
-(hidden when none), "Something's wrong?", "Need something?", then one `SundayTile` per Sunday.
+(hidden when none), "Something's wrong?", "Need something?", then "Your next Sundays": one headed
+`Card` with `SundayList` (64px rows: date tile, service and time, `JobCell` on the same line, "In
+8 days" and "Confirmed"; the whole row opens the details in place; the date shows once).
 **Schedule** (`/admin/schedule`, outside this retune): Grid (a row per Sunday, a column per job;
 a cell is a name plus only the exception, "Confirmed" or "can't make it", or "Fill"; a name alone
 is not yet, said once in the Toolbar legend) and Board (`ScheduleBoard`, a card per Sunday). Opening a Sunday (the date button is the keyboard route) opens a `DetailPanel` (six

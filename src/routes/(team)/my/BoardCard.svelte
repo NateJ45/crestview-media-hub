@@ -5,7 +5,7 @@
 	import { onMount } from 'svelte';
 	import type { Snippet } from 'svelte';
 	import { Button, Card } from '#lib/components/ui/index.js';
-	import Collapse from './Collapse.svelte';
+	import Collapse from '#lib/components/team/Collapse.svelte';
 
 	let {
 		id,
