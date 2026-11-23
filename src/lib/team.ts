@@ -40,6 +40,8 @@ export const teamWorkspace = [
 	{ href: '/my', label: 'My Sundays', icon: 'calendar', section: 'sundays', bar: true },
 	{ href: '/my/this-sunday', label: 'This Sunday', icon: 'team', section: 'sundays', bar: true },
 	{ href: '/my/checklist', label: 'Checklist', icon: 'list', section: 'sundays', bar: true },
+	// Carries the unread count (layout data `forYou`); first in the phone "More" sheet.
+	{ href: '/my/for-you', label: 'For you', icon: 'inbox', section: 'sundays', bar: false },
 	{ href: '/wiki', label: 'Guides', icon: 'book', section: 'team', bar: false },
 	{ href: '/my/learn', label: 'Learn', icon: 'route', section: 'team', bar: false },
 	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', bar: false },

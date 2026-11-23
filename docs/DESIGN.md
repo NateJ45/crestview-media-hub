@@ -205,6 +205,13 @@ The views of one thing are tabs inside the page, never a second menu.
   the team), Appearance and Text size; signed in, also the other workspace, the public site and
   Sign out. On a Sunday, from 30 minutes before a service until it ends, the public header swaps
   "For the team" for a `StatusLamp` pill to `/watch` ("Live: watch now", `watchPill`).
+- **For you** (2026-11-22): the team workspace's inbox (`/my/for-you`) sits under Checklist in
+  the sidebar and first in "More". Its unread count is a number in a pill at the row's end
+  (white on the navy sidebar, `--acc` in the sheet) with "new" for screen readers; on the phone
+  "More" carries a small dot and its label says the count. Rows (`team/ForYouList`): an icon in
+  a circle per kind (tinted when new), the title, one line of detail, the day and a "New" badge
+  in words; coordinator kinds add a "Coordinators" chip. Pattern from GitHub's notifications
+  and Linear's inbox: newest first, one link per row, read state shown by weight, not colour.
 - A "Skip to the page" link is the first focusable element; `main#main` takes focus. **Measure and titles:** tables, grids and dashboards run edge to edge; forms, detail pages and reading pages get a measure (about 62 to 72ch), never a full-width input. `.page-wrap` is the content box (the panel width, a `--gutter` all round). Public titles keep the serif; signed-in titles are Figtree semibold.
 
 ## Motion
