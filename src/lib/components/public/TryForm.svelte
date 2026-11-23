@@ -1,9 +1,11 @@
 <script lang="ts">
 	// The "Try a Sunday" sign-up form: name, email or phone, which job. It posts to the
 	// /try page's action from any public page and works without JavaScript. The hidden
-	// "website" field is a trap for bots; people never see or reach it.
+	// "website" field is a trap for bots; people never see or reach it. With scripts the post
+	// goes through busyEnhance: the button spins and a second tap is dropped.
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, Field } from '#lib/components/ui/index.js';
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { jobIcon } from '#lib/content/jobs.js';
 	import type { JobKey } from '#lib/content/hub.js';
 
@@ -38,9 +40,16 @@
 	let contact = $state(values.contact ?? '');
 	// svelte-ignore state_referenced_locally
 	let picked = $state<string>(values.job ?? job);
+	let sending = $state(false);
 </script>
 
-<form method="POST" action="/try" class="form" novalidate>
+<form
+	method="POST"
+	action="/try"
+	class="form"
+	novalidate
+	use:busyEnhance={{ busy: (b) => (sending = b), reset: false }}
+>
 	{#if problem}
 		<p class="problem" role="alert"><Icon name="clock" size={20} />{problem}</p>
 	{/if}
@@ -102,7 +111,7 @@
 	</div>
 
 	<div class="send">
-		<Button type="submit" size="lg" iconEnd="arrow-right" full>Send it</Button>
+		<Button type="submit" size="lg" iconEnd="arrow-right" full busy={sending}>Send it</Button>
 		<p class="small">
 			We only use this to get in touch about the Media Team. Nothing to sign, and no pressure to
 			come back.

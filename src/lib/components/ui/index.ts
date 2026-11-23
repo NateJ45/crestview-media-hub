@@ -32,3 +32,4 @@ export { default as DetailPanel } from './DetailPanel.svelte';
 export { default as FormLayout } from './FormLayout.svelte';
 export { default as JobCell } from './JobCell.svelte';
 export type { Column, SortState } from './data-table.js';
+export { default as Toast } from './Toast.svelte';

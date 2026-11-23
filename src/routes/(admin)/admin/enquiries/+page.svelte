@@ -2,7 +2,8 @@
 	// "Try a Sunday" enquiries as a board: New, Contacted, Tried a Sunday, Joined, and a folded
 	// "Not going ahead". Drag a card, or use its Move menu. A card shows the name, what they
 	// are interested in and when; the contact details are only in the panel a card opens.
-	// Moving never emails anyone.
+	// Moving never emails anyone, and any column can go to any other, so a move happens at
+	// once with Undo in a toast.
 	import EnquiryCard from '#lib/components/admin/EnquiryCard.svelte';
 	import EnquiryPanel from '#lib/components/admin/EnquiryPanel.svelte';
 	import { EmptyState, StageBoard } from '#lib/components/ui/index.js';

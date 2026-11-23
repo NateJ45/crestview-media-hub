@@ -1,0 +1,123 @@
+// Toasts: the short "Saved" / "Moved to Contacted. Undo" notes at the foot of the screen
+// (docs/DESIGN.md "Feedback"). One store for the whole app; `Toast.svelte` in the root layout
+// draws it. A toast stays 5 s (pauses while hovered or focused), at most 3 show at once (the
+// oldest goes), and an `undo` gives it an Undo button. An undo that throws turns into an error
+// toast with the thrown words, so nothing fails silently.
+
+export type ToastTone = 'info' | 'ok' | 'error';
+
+export interface ToastInput {
+	message: string;
+	tone?: ToastTone;
+	/** Puts the action back. Throw (or reject) with plain words when it cannot. */
+	undo?: () => Promise<void> | void;
+	/** The undo button's word ("Undo"). */
+	undoLabel?: string;
+	/** Milliseconds before it goes; 0 keeps it until closed. */
+	duration?: number;
+}
+
+export interface ToastItem {
+	id: number;
+	message: string;
+	tone: ToastTone;
+	undo?: () => Promise<void> | void;
+	undoLabel: string;
+	duration: number;
+	/** The undo is running: its button shows busy. */
+	busy: boolean;
+}
+
+export const TOAST_DURATION = 5000;
+export const TOAST_MAX = 3;
+export const UNDO_FAILED = 'That could not be undone. Please try again.';
+
+type Timer = { handle?: ReturnType<typeof setTimeout>; left: number; since: number };
+
+export class Toasts {
+	items = $state<ToastItem[]>([]);
+	#next = 1;
+	#timers = new Map<number, Timer>();
+
+	/** Show a toast; returns its id (for `dismiss`). */
+	show(input: ToastInput): number {
+		const id = this.#next++;
+		const item: ToastItem = {
+			id,
+			message: input.message,
+			tone: input.tone ?? 'info',
+			undo: input.undo,
+			undoLabel: input.undoLabel ?? 'Undo',
+			duration: input.duration ?? TOAST_DURATION,
+			busy: false
+		};
+		const kept = [...this.items, item];
+		while (kept.length > TOAST_MAX) {
+			const gone = kept.shift()!;
+			this.#clear(gone.id);
+		}
+		this.items = kept;
+		if (item.duration > 0) this.#start(id, item.duration);
+		return id;
+	}
+
+	dismiss(id: number) {
+		this.#clear(id);
+		this.items = this.items.filter((t) => t.id !== id);
+	}
+
+	/** Hover or focus inside the toast: the clock stops. */
+	pause(id: number) {
+		const t = this.#timers.get(id);
+		if (!t?.handle) return;
+		clearTimeout(t.handle);
+		t.handle = undefined;
+		t.left = Math.max(0, t.left - (Date.now() - t.since));
+	}
+
+	/** Pointer or focus left: the clock carries on from where it stopped. */
+	resume(id: number) {
+		const t = this.#timers.get(id);
+		if (!t || t.handle) return;
+		this.#start(id, t.left);
+	}
+
+	/** Run the toast's undo; it closes on success and becomes an error toast on failure. */
+	async undo(id: number) {
+		const item = this.items.find((t) => t.id === id);
+		if (!item?.undo || item.busy) return;
+		this.pause(id);
+		this.items = this.items.map((t) => (t.id === id ? { ...t, busy: true } : t));
+		try {
+			await item.undo();
+			this.dismiss(id);
+		} catch (e) {
+			this.dismiss(id);
+			this.show({
+				message: e instanceof Error && e.message ? e.message : UNDO_FAILED,
+				tone: 'error'
+			});
+		}
+	}
+
+	clear() {
+		for (const id of this.#timers.keys()) this.#clear(id);
+		this.items = [];
+	}
+
+	#start(id: number, ms: number) {
+		const t: Timer = this.#timers.get(id) ?? { left: ms, since: 0 };
+		t.left = ms;
+		t.since = Date.now();
+		t.handle = setTimeout(() => this.dismiss(id), ms);
+		this.#timers.set(id, t);
+	}
+
+	#clear(id: number) {
+		const t = this.#timers.get(id);
+		if (t?.handle) clearTimeout(t.handle);
+		this.#timers.delete(id);
+	}
+}
+
+export const toast = new Toasts();

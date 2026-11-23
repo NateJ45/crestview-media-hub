@@ -6,6 +6,7 @@
 	import { coordinatorList } from '#lib/content/involved.js';
 	import { authClient, passkeysWork } from '#lib/auth-client.js';
 	import { rise } from '#lib/motion.js';
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -56,7 +57,11 @@
 			{#if form?.problem}
 				<p class="note-bad" role="alert" transition:rise>{form.problem}</p>
 			{/if}
-			<form method="POST" onsubmit={() => (sending = true)} class="form">
+			<form
+				method="POST"
+				class="form"
+				use:busyEnhance={{ busy: (b) => (sending = b), reset: false }}
+			>
 				<input type="hidden" name="next" value={data.next} />
 				<Field
 					label="Your email address"
@@ -82,7 +87,7 @@
 						</span>
 					</span>
 				</label>
-				<Button type="submit" size="lg" full icon="mail" disabled={sending}>
+				<Button type="submit" size="lg" full icon="mail" busy={sending}>
 					{sending ? 'Sending…' : 'Email me a sign-in code'}
 				</Button>
 			</form>

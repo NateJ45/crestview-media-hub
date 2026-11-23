@@ -6,11 +6,14 @@
 	import GoPage from '#lib/components/go/GoPage.svelte';
 	import { Badge, Button, Card } from '#lib/components/ui/index.js';
 	import { longDate, withAmPm } from '#lib/team.js';
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	const problem = $derived(form && 'message' in form ? String(form.message) : null);
 	const undone = $derived(!!form && 'undone' in form);
+	let saving = $state(false);
+	const busy = (b: boolean) => (saving = b);
 </script>
 
 <svelte:head><title>I'll be there · Crestview Media Team</title></svelte:head>
@@ -79,12 +82,12 @@
 				</dl>
 
 				{#if data.confirmed}
-					<form method="POST" action="?/unconfirm">
-						<Button type="submit" variant="quiet" full>Change my mind</Button>
+					<form method="POST" action="?/unconfirm" use:busyEnhance={{ busy }}>
+						<Button type="submit" variant="quiet" full busy={saving}>Change my mind</Button>
 					</form>
 				{:else}
-					<form method="POST" action="?/confirm">
-						<Button type="submit" size="lg" full>Yes, I'll be there</Button>
+					<form method="POST" action="?/confirm" use:busyEnhance={{ busy }}>
+						<Button type="submit" size="lg" full busy={saving}>Yes, I'll be there</Button>
 					</form>
 				{/if}
 			</div>

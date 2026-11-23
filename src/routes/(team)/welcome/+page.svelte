@@ -14,6 +14,8 @@
 	let busy = $state(false);
 	let problem = $state('');
 	let done = $state(false);
+	// Sign out is a plain post (a full reload); the button still shows busy.
+	let leaving = $state(false);
 	onMount(async () => (canPasskey = await passkeysWork()));
 
 	async function enrol() {
@@ -50,8 +52,8 @@
 					</p>
 					<div class="acts">
 						<Button size="lg" href={data.next} iconEnd="arrow-right">Carry on</Button>
-						<form method="POST" action="/sign-out">
-							<Button type="submit" variant="quiet">Sign out now</Button>
+						<form method="POST" action="/sign-out" onsubmit={() => (leaving = true)}>
+							<Button type="submit" variant="quiet" busy={leaving}>Sign out now</Button>
 						</form>
 					</div>
 				{:else if done}
@@ -79,7 +81,7 @@
 							{problem}
 						</p>{/if}
 					<div class="acts">
-						<Button size="lg" onclick={enrol} disabled={busy || !canPasskey}>
+						<Button size="lg" onclick={enrol} {busy} disabled={!canPasskey}>
 							{busy ? 'Waiting for your device...' : 'Use face or fingerprint next time'}
 						</Button>
 						<Button variant="quiet" href={data.next}>Not now</Button>

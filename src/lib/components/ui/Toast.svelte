@@ -1,0 +1,184 @@
+<script lang="ts">
+	// The toast stack, drawn once in the root layout (docs/DESIGN.md "Feedback"). Two live
+	// regions that exist from the first paint so screen readers hear what lands in them: a
+	// polite `status` for "Saved" and "Moved", an `alert` for errors. Bottom right from 1024px;
+	// on phones bottom centre, above the tab bar. Hover or focus pauses the 5 s clock.
+	import { toast, type ToastItem } from '#lib/toast.svelte.js';
+	import { prefersReducedMotion } from '#lib/motion.js';
+	import { cubicOut } from 'svelte/easing';
+	import type { TransitionConfig } from 'svelte/transition';
+	import Icon from '../Icon.svelte';
+
+	const calm = $derived(toast.items.filter((t) => t.tone !== 'error'));
+	const errors = $derived(toast.items.filter((t) => t.tone === 'error'));
+
+	// In: a 10px rise and fade (200ms). Out: a fade (120ms). Reduced motion: fades only.
+	function pop(_n: Element, { out = false } = {}): TransitionConfig {
+		const still = prefersReducedMotion();
+		return {
+			duration: out ? 120 : 200,
+			easing: cubicOut,
+			css: (t) =>
+				still || out ? `opacity: ${t}` : `opacity: ${t}; transform: translateY(${(1 - t) * 10}px)`
+		};
+	}
+
+	const icons = { ok: 'check', error: 'alert', info: 'info' } as const;
+
+	function leave(e: FocusEvent, id: number) {
+		const to = e.relatedTarget as Node | null;
+		if (!to || !(e.currentTarget as HTMLElement).contains(to)) toast.resume(id);
+	}
+</script>
+
+{#snippet one(t: ToastItem)}
+	<!-- Hover only pauses the clock; focus does the same for keyboards. -->
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div
+		class="toast {t.tone}"
+		in:pop
+		out:pop={{ out: true }}
+		onpointerenter={() => toast.pause(t.id)}
+		onpointerleave={() => toast.resume(t.id)}
+		onfocusin={() => toast.pause(t.id)}
+		onfocusout={(e) => leave(e, t.id)}
+	>
+		<span class="ic" aria-hidden="true"><Icon name={icons[t.tone]} size={18} stroke={2.4} /></span>
+		<p class="msg">{t.message}</p>
+		{#if t.undo}
+			<button
+				type="button"
+				class="act"
+				aria-busy={t.busy || undefined}
+				disabled={t.busy}
+				onclick={() => toast.undo(t.id)}
+			>
+				{t.busy ? 'Undoing...' : t.undoLabel}
+			</button>
+		{/if}
+		<button type="button" class="x" aria-label="Close" onclick={() => toast.dismiss(t.id)}>
+			<Icon name="close" size={16} stroke={2.4} />
+		</button>
+	</div>
+{/snippet}
+
+<div class="stack">
+	<div class="region" role="status" aria-live="polite">
+		{#each calm as t (t.id)}{@render one(t)}{/each}
+	</div>
+	<div class="region" role="alert">
+		{#each errors as t (t.id)}{@render one(t)}{/each}
+	</div>
+</div>
+
+<style>
+	.stack {
+		position: fixed;
+		z-index: 60;
+		left: 50%;
+		bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 8px);
+		transform: translateX(-50%);
+		width: min(440px, calc(100vw - 24px));
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		pointer-events: none;
+	}
+	.region {
+		display: contents;
+	}
+	@media (min-width: 1024px) {
+		.stack {
+			left: auto;
+			right: 24px;
+			bottom: 24px;
+			transform: none;
+			width: 400px;
+		}
+	}
+	.toast {
+		pointer-events: auto;
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 52px;
+		padding: 6px 6px 6px var(--s-4);
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		color: var(--ink);
+		box-shadow: var(--e-3);
+		font-size: var(--t-base);
+	}
+	.toast.error {
+		background: var(--badbg);
+		color: var(--badink);
+		box-shadow:
+			inset 0 0 0 2px color-mix(in srgb, var(--bad) 40%, transparent),
+			var(--e-3);
+	}
+	.ic {
+		display: inline-flex;
+		flex-shrink: 0;
+		color: var(--acc);
+	}
+	.ok .ic {
+		color: var(--ok);
+	}
+	.error .ic {
+		color: var(--bad);
+	}
+	.msg {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+		padding-block: 6px;
+		line-height: 1.35;
+	}
+	.act,
+	.x {
+		flex-shrink: 0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: var(--btn-h);
+		border: 0;
+		border-radius: var(--r-btn);
+		background: transparent;
+		color: var(--acc);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+		transition:
+			background-color var(--dur-1) var(--press),
+			transform var(--dur-1) var(--press);
+	}
+	.act {
+		padding-inline: var(--s-3);
+	}
+	.x {
+		width: var(--btn-h);
+		color: inherit;
+	}
+	.act:hover,
+	.x:hover {
+		background: var(--accbg);
+	}
+	.act:active,
+	.x:active {
+		transform: scale(0.97);
+	}
+	.act:disabled {
+		cursor: progress;
+		opacity: 0.7;
+	}
+	.error .act {
+		color: inherit;
+		text-decoration: underline;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.act:active,
+		.x:active {
+			transform: none;
+		}
+	}
+</style>

@@ -7,6 +7,7 @@
 	import GoPage from '#lib/components/go/GoPage.svelte';
 	import { Badge, Button, Card, Field } from '#lib/components/ui/index.js';
 	import { longDate, withAmPm } from '#lib/team.js';
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -16,6 +17,7 @@
 	const typed = $derived(form && 'note' in form ? String(form.note ?? '') : '');
 	const suggested = $derived(!!form && 'suggested' in form && !!form.suggested);
 	let agreed = $state<Record<string, string>>({});
+	let sending = $state(false);
 </script>
 
 <svelte:head><title>Can't make it · Crestview Media Team</title></svelte:head>
@@ -85,7 +87,11 @@
 					</div>
 				{/if}
 
-				<form method="POST" class="form">
+				<form
+					method="POST"
+					class="form"
+					use:busyEnhance={{ busy: (b) => (sending = b), reset: false }}
+				>
 					<CoverPicker id="go-cant" jobs={c.jobs} cover={data.cover} bind:agreed />
 					<Field
 						label="Anything we should know? (optional)"
@@ -96,7 +102,9 @@
 							<textarea class="input" name="note" rows="3" maxlength="500" {...a}>{typed}</textarea>
 						{/snippet}
 					</Field>
-					<Button type="submit" size="lg" full>Tell the coordinators I can't make it</Button>
+					<Button type="submit" size="lg" full busy={sending}>
+						Tell the coordinators I can't make it
+					</Button>
 				</form>
 				{#if data.backHref}
 					<Button variant="quiet" full href={data.backHref}>Go back, I'll be there</Button>

@@ -4,6 +4,9 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	// A plain post on purpose: signing out reloads the page, so nothing signed-in stays in
+	// memory. The button still shows busy and cannot be pressed twice.
+	let leaving = $state(false);
 </script>
 
 <Seo title="Sign out" noindex />
@@ -19,8 +22,8 @@
 			{#if data.signedIn}
 				<h2 class="card-h">Sign out now?</h2>
 				<p class="help">You can sign in again any time with the email link.</p>
-				<form method="POST" class="acts">
-					<Button type="submit" size="lg" full>Sign out</Button>
+				<form method="POST" class="acts" onsubmit={() => (leaving = true)}>
+					<Button type="submit" size="lg" full busy={leaving}>Sign out</Button>
 					<Button href="/my" variant="secondary" size="lg" full>Stay signed in</Button>
 				</form>
 			{:else}
