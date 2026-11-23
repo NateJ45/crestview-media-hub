@@ -39,6 +39,17 @@
 		pos = { bottom: window.innerHeight - r.top + 8, left: r.left, width: Math.max(r.width, 264) };
 		panel.showPopover();
 	}
+
+	// Into the panel on open: the chosen Appearance option, else the first real control. (The
+	// form's first input is type="hidden", which cannot take focus.)
+	function focusInside() {
+		const first =
+			panel?.querySelector<HTMLElement>('input[type="radio"]:checked') ??
+			panel?.querySelector<HTMLElement>(
+				'input:not([type="hidden"]), a[href], button:not([disabled])'
+			);
+		first?.focus();
+	}
 </script>
 
 <svelte:window onresize={() => open && panel?.hidePopover()} />
@@ -92,7 +103,13 @@
 	style:width="{pos.width}px"
 	ontoggle={(e) => {
 		open = (e as ToggleEvent).newState === 'open';
-		if (open) queueMicrotask(() => panel?.querySelector<HTMLElement>('input, a, button')?.focus());
+		if (open) focusInside();
+		else if (!document.activeElement || document.activeElement === document.body) btn?.focus();
+	}}
+	onfocusout={(e) => {
+		// Tabbing out of the panel closes it, so it is never left drawn over the sidebar.
+		const to = e.relatedTarget as Node | null;
+		if (open && to && !panel?.contains(to) && to !== btn) panel?.hidePopover();
 	}}
 >
 	{@render body()}
