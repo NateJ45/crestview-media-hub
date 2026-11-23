@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { firstRunSteps, isFirstRunStep, showFirstRun } from '#lib/first-run.js';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { dismissFirstRun, firstRunFor, markStep } from './first-run';
+import { dismissFirstRun, firstRunFor, markStep, resetFirstRun } from './first-run';
 
 let db: ReturnType<typeof memoryD1>;
 beforeEach(() => {
@@ -37,6 +37,15 @@ describe('first run', () => {
 		// A step after Not now keeps it away.
 		await markStep(db, 'Sam', 'learn');
 		expect((await firstRunFor(db, 'Sam')).dismissed).toBe(true);
+	});
+
+	it('shows the card again after a reset from Settings, for that person only', async () => {
+		await markStep(db, 'Pat', 'learn');
+		await dismissFirstRun(db, 'Pat');
+		await markStep(db, 'Sam', 'learn');
+		expect(await resetFirstRun(db, 'Pat')).toEqual({ done: [], dismissed: false });
+		expect(await firstRunFor(db, 'Pat')).toEqual({ done: [], dismissed: false });
+		expect((await firstRunFor(db, 'Sam')).done).toEqual(['learn']);
 	});
 
 	it('knows only its own step ids', () => {

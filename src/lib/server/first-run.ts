@@ -39,6 +39,19 @@ export async function markStep(
 	return { ...cur, done };
 }
 
+/** "Show Get set up again" (/my/settings): no steps ticked and not put away. Nothing deleted. */
+export async function resetFirstRun(
+	db: D1Database,
+	rota: string,
+	now = new Date()
+): Promise<FirstRunState> {
+	await db
+		.prepare(`UPDATE first_run SET done = '[]', dismissed_at = NULL, updated_at = ? WHERE rota = ?`)
+		.bind(now.toISOString(), rota)
+		.run();
+	return { done: [], dismissed: false };
+}
+
 /** "Not now": the card stays away. */
 export async function dismissFirstRun(
 	db: D1Database,

@@ -186,7 +186,7 @@ The views of one thing are tabs inside the page, never a second menu.
   - **Workspace switcher:** "My Sundays" and "Coordinators", two worded options, shown only to
     people who can enter both (`team.enter` and `admin.enter`). `/admin/**` is Coordinators.
   - **Team workspace** (`/my`, `/wiki`, `/welcome`): My Sundays, This Sunday, Checklist, then
-    Guides, Learn, News, My details (`teamWorkspace`, `src/lib/team.ts`). Church staff off the
+    Guides, Learn, News, My details, Settings (`teamWorkspace`, `src/lib/team.ts`). Church staff off the
     rota see only Guides.
   - **Coordinator workspace:** Overview, Sundays, People, Church overview, Content, Report,
     Setup, each gated by the capability of its pages (`adminGroupsFor`, `src/lib/admin-nav.ts`).
