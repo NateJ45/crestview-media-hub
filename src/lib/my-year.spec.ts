@@ -1,7 +1,7 @@
 // "Your year": served, ahead, away and the pace line, from placeholder rows only.
 import { describe, expect, it } from 'vitest';
 import type { Service, Slots } from '#lib/rota-types.js';
-import { myYear, paceLine, parseMax } from './my-year';
+import { myYear, paceLine, parseMax, withTodayServed } from './my-year';
 
 const empty: Slots = {
 	tradStream: '',
@@ -137,5 +137,25 @@ describe('pace', () => {
 		expect(parseMax('2 a month')).toBe(2);
 		expect(parseMax('0')).toBeNull();
 		expect(parseMax(undefined)).toBeNull();
+	});
+});
+
+describe('withTodayServed', () => {
+	it('counts today as served once the services are over, and only today', () => {
+		const rows = [
+			row('2026-03-01', { tradSound: 'Sam' }),
+			row(TODAY, { contPro: 'Sam' }),
+			row('2026-03-22', { tradSound: 'Sam' })
+		];
+		const y = myYear(rows, 'Sam', TODAY);
+		expect([y.served, y.ahead]).toEqual([1, 2]);
+		const after = withTodayServed(y, TODAY);
+		expect([after.served, after.ahead]).toEqual([2, 1]);
+		expect(after.days.map((d) => d.state)).toEqual(['served', 'served', 'ahead']);
+	});
+
+	it('leaves a day you are not on alone', () => {
+		const y = myYear([row(TODAY, { contPro: 'Pat' })], 'Sam', TODAY);
+		expect(withTodayServed(y, TODAY)).toBe(y);
 	});
 });

@@ -41,6 +41,7 @@
 	import CalendarSubscribe from '#lib/components/team/CalendarSubscribe.svelte';
 	import FirstRunCard from '#lib/components/team/FirstRunCard.svelte';
 	import { showFirstRun } from '#lib/first-run.js';
+	import { paceLine, withTodayServed } from '#lib/my-year.js';
 	import { weekPhase } from '#lib/arrival.js';
 	import type { PageProps } from './$types';
 
@@ -60,6 +61,12 @@
 	const onDay = $derived(serviceStatus(now, firstDay));
 	// Served today and every service of yours is over: thank them and lead with the next Sunday.
 	const thanks = $derived(servingToday(first, data.today) && servicesOver(now, firstDay));
+	// "Your year" agrees with the thanks line: today counts as served once it shows.
+	const year = $derived.by(() => {
+		if (!thanks) return data.year;
+		const y = withTodayServed(data.year, data.today);
+		return { ...y, pace: paceLine(y) };
+	});
 	const next = $derived(
 		thanks ? (s.upcoming.find((c) => c.jobs.length > 0 && !c.away) ?? null) : first
 	);
@@ -322,7 +329,7 @@
 			<div class="span-2"><FirstRunCard state={data.firstRun} calendar={data.calendar} /></div>
 		{/if}
 
-		<div class="span-2"><YourYear year={data.year} today={data.today} /></div>
+		<div class="span-2"><YourYear {year} today={data.today} /></div>
 		<OpenJobs jobs={data.openJobs} result={offerResult} />
 		{#if data.learnStep}<LearnStep step={data.learnStep} />{/if}
 
