@@ -209,13 +209,15 @@
 							scrollTrigger: {
 								trigger: root,
 								start: 'top top',
-								end: desktop ? '+=100%' : () => `+=${(root?.offsetHeight ?? 700) * 0.6}`,
+								end: desktop
+									? '+=100%'
+									: () => `+=${Math.max(1, (root?.offsetHeight ?? 0) - innerHeight) * 0.45}`,
 								pin: desktop,
 								pinSpacing: true,
 								anticipatePin: 1,
 								scrub: 0.6,
 								invalidateOnRefresh: true,
-								onUpdate: (self) => setShown(self.progress > (desktop ? 0.8 : 0.92))
+								onUpdate: (self) => setShown(self.progress > (desktop ? 0.8 : 0.95))
 							}
 						});
 						tl.fromTo(
@@ -265,110 +267,120 @@
 
 <svelte:head>
 	<!-- Without scripts nothing can open the hero: show it finished. -->
-	{@html '<noscript><style>.reel .stage{clip-path:none!important}.reel .knock{display:none!important}.reel .content,.reel .scrim{visibility:visible!important}.reel .scrim{opacity:1!important}</style></noscript>'}
+	{@html '<noscript><style>.reel .stage{clip-path:none!important}.reel .knock{display:none!important}.reel{height:100svh!important;overflow:hidden!important}.reel .sticky{position:relative!important;height:100%!important}.reel .content,.reel .scrim{visibility:visible!important}.reel .scrim{opacity:1!important}</style></noscript>'}
 </svelte:head>
 
 <section class="reel" class:is-static={still} bind:this={root} aria-labelledby="{uid}-h">
-	<div class="stage" bind:this={stage}>
-		<div class="media" bind:this={media}>
-			{#if hasVideo}
-				<video
-					bind:this={video}
-					muted
-					playsinline
-					loop
-					autoplay
-					preload="metadata"
-					{poster}
-					aria-hidden="true"
-					tabindex="-1"
-				>
-					{#if wide && tall}
-						<source media="(orientation: portrait)" src={tall.src} type="video/mp4" />
-					{/if}
-					<source src={(wide ?? tall)!.src} type="video/mp4" />
-				</video>
-			{:else if stills.length}
-				{#each stills as s, i (i)}
-					<img
-						class="still"
-						class:first={i === 0}
-						src={photoSrc(s, 1200)}
-						srcset={photoSrcset(s)}
-						sizes="100vw"
-						alt=""
-						width={s.width}
-						height={s.height}
-						loading={i < 2 ? 'eager' : 'lazy'}
-						fetchpriority={i === 0 ? 'high' : undefined}
-						decoding="async"
-						style:object-position={s.position}
-					/>
-				{/each}
-			{:else}
-				<div class="blank"></div>
-			{/if}
-		</div>
+	<div class="sticky">
+		<div class="stage" bind:this={stage}>
+			<div class="media" bind:this={media}>
+				{#if hasVideo}
+					<video
+						bind:this={video}
+						muted
+						playsinline
+						loop
+						autoplay
+						preload="metadata"
+						{poster}
+						aria-hidden="true"
+						tabindex="-1"
+					>
+						{#if wide && tall}
+							<source media="(orientation: portrait)" src={tall.src} type="video/mp4" />
+						{/if}
+						<source src={(wide ?? tall)!.src} type="video/mp4" />
+					</video>
+				{:else if stills.length}
+					{#each stills as s, i (i)}
+						<img
+							class="still"
+							class:first={i === 0}
+							src={photoSrc(s, 1200)}
+							srcset={photoSrcset(s)}
+							sizes="100vw"
+							alt=""
+							width={s.width}
+							height={s.height}
+							loading={i < 2 ? 'eager' : 'lazy'}
+							fetchpriority={i === 0 ? 'high' : undefined}
+							decoding="async"
+							style:object-position={s.position}
+						/>
+					{/each}
+				{:else}
+					<div class="blank"></div>
+				{/if}
+			</div>
 
-		<!-- The knockout: navy with the words cut out, so the footage plays through the letters. -->
-		<svg
-			class="knock"
-			class:ready={fitted}
-			viewBox="0 0 {W} {H}"
-			preserveAspectRatio="none"
-			aria-hidden="true"
-			focusable="false"
-		>
-			<defs>
-				<mask id="{uid}-m" maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
-					<rect x="0" y="0" width={W} height={H} fill="#fff" />
-					<g bind:this={zoomEl}>
-						<text bind:this={textEl} class="word" font-size={fs} text-anchor="middle">
-							{#each lines as line, i (i)}
-								<tspan x={W / 2} y={H / 2 + (i - (lines.length - 1) / 2) * fs * 0.92}>
-									{line.toUpperCase()}
-								</tspan>
-							{/each}
-						</text>
-					</g>
-				</mask>
-			</defs>
-			<rect bind:this={navyEl} class="navy" x="0" y="0" width={W} height={H} mask="url(#{uid}-m)" />
-		</svg>
-	</div>
-
-	<div class="scrim" bind:this={scrimEl} aria-hidden="true"></div>
-
-	<div class="content" bind:this={content}>
-		<div class="words">
-			<h1 id="{uid}-h" bind:this={h1}>{block.title}</h1>
-			<p class="lede" bind:this={ledeEl}>{block.lede}</p>
-		</div>
-		<div class="panel" bind:this={panelEl}>
-			{#if primary}
-				<Button href={primary.href} size="lg" iconEnd="arrow-right">{primary.label}</Button>
-			{/if}
-			{#if second}
-				<a class="plain tap" href={second.href}>{second.label}</a>
-			{/if}
-		</div>
-	</div>
-
-	<div class="ctrl">
-		<span class="cue" bind:this={cueEl} aria-hidden="true">
-			Scroll
-			<span class="roll"><span class="arrow">↓</span></span>
-		</span>
-		{#if canMove}
-			<span class="pause">
-				<IconButton
-					icon={paused ? 'resume' : 'pause'}
-					label={paused ? 'Play the moving background' : 'Pause the moving background'}
-					aria-pressed={paused}
-					onclick={toggle}
+			<!-- The knockout: navy with the words cut out, so the footage plays through the letters. -->
+			<svg
+				class="knock"
+				class:ready={fitted}
+				viewBox="0 0 {W} {H}"
+				preserveAspectRatio="none"
+				aria-hidden="true"
+				focusable="false"
+			>
+				<defs>
+					<mask id="{uid}-m" maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
+						<rect x="0" y="0" width={W} height={H} fill="#fff" />
+						<g bind:this={zoomEl}>
+							<text bind:this={textEl} class="word" font-size={fs} text-anchor="middle">
+								{#each lines as line, i (i)}
+									<tspan x={W / 2} y={H / 2 + (i - (lines.length - 1) / 2) * fs * 0.92}>
+										{line.toUpperCase()}
+									</tspan>
+								{/each}
+							</text>
+						</g>
+					</mask>
+				</defs>
+				<rect
+					bind:this={navyEl}
+					class="navy"
+					x="0"
+					y="0"
+					width={W}
+					height={H}
+					mask="url(#{uid}-m)"
 				/>
+			</svg>
+		</div>
+
+		<div class="scrim" bind:this={scrimEl} aria-hidden="true"></div>
+
+		<div class="content" bind:this={content}>
+			<div class="words">
+				<h1 id="{uid}-h" bind:this={h1}>{block.title}</h1>
+				<p class="lede" bind:this={ledeEl}>{block.lede}</p>
+			</div>
+			<div class="panel" bind:this={panelEl}>
+				{#if primary}
+					<Button href={primary.href} size="lg" iconEnd="arrow-right">{primary.label}</Button>
+				{/if}
+				{#if second}
+					<a class="plain tap" href={second.href}>{second.label}</a>
+				{/if}
+			</div>
+		</div>
+
+		<div class="ctrl">
+			<span class="cue" bind:this={cueEl} aria-hidden="true">
+				Scroll
+				<span class="roll"><span class="arrow">↓</span></span>
 			</span>
-		{/if}
+			{#if canMove}
+				<span class="pause">
+					<IconButton
+						icon={paused ? 'resume' : 'pause'}
+						label={paused ? 'Play the moving background' : 'Pause the moving background'}
+						aria-pressed={paused}
+						onclick={toggle}
+					/>
+				</span>
+			{/if}
+		</div>
 	</div>
 </section>
 
@@ -386,6 +398,26 @@
 		color: var(--side-ink-strong);
 		isolation: isolate;
 	}
+	/* The stage: fills the hero. On phones the hero is taller than the screen and the stage
+	   sticks while the zoom runs and the words settle (no GSAP pin). */
+	.sticky {
+		position: relative;
+		height: 100%;
+		min-height: 560px;
+		overflow: hidden;
+	}
+	@media (max-width: 1023.98px) and (prefers-reduced-motion: no-preference) {
+		.reel:not(.is-static) {
+			height: 180svh;
+			overflow: visible;
+		}
+		.reel:not(.is-static) .sticky {
+			position: sticky;
+			top: 0;
+			height: 100svh;
+		}
+	}
+
 	/* ---------- Media: opens from a small centre window (GSAP animates the clip) ---------- */
 	.stage {
 		position: absolute;

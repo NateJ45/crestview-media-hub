@@ -52,7 +52,7 @@
 <header class="top" class:dark={onDark} data-corners={corners}>
 	<div class="corner left" inert={corners === 'hidden'}>
 		<a href="/" class="brand" aria-label="Crestview Media Team, home">
-			<Logo height={26} />
+			<Logo height={26} white={onDark} />
 			<span class="team">Media Team</span>
 		</a>
 	</div>
