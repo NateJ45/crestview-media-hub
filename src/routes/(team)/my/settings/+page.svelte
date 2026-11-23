@@ -35,7 +35,10 @@
 			</div>
 		</Card>
 
-		<Card title="Your calendar" link={{ href: '/my/calendar', label: 'Help and reset' }}>
+		<Card
+			title="Your calendar"
+			link={data.links ? { href: '/my/calendar', label: 'Help and reset' } : undefined}
+		>
 			{#if data.links}
 				<CalendarSubscribe links={data.links} manage={false} />
 			{:else}
@@ -50,7 +53,10 @@
 			{#if data.devices.length}
 				<ul class="ui-list">
 					{#each data.devices as d (d.id)}
-						<ListRow title={d.name} meta={d.current ? 'You are using it now' : seen(d.lastSeen)}>
+						<ListRow
+							title={d.current && d.name === 'A browser' ? 'This device' : d.name}
+							meta={d.current ? 'You are using it now' : seen(d.lastSeen)}
+						>
 							{#snippet trailing()}
 								{#if d.current}<Badge tone="info">This device</Badge>{/if}
 							{/snippet}

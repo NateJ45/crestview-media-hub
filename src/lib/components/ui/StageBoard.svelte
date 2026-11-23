@@ -246,7 +246,7 @@
 	const cols = $derived(
 		stages
 			.map((s) =>
-				s.collapsed && !open[s.id] && !narrow ? 'minmax(150px, 0.6fr)' : 'minmax(200px, 1fr)'
+				s.collapsed && !open[s.id] && !narrow ? 'minmax(170px, 0.85fr)' : 'minmax(200px, 1fr)'
 			)
 			.join(' ')
 	);
@@ -451,6 +451,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
+		flex-wrap: wrap;
 		min-height: 32px;
 	}
 	.head h3 {
@@ -555,7 +556,7 @@
 		margin: 0;
 		padding: var(--s-4) var(--s-2);
 		border-radius: var(--r-md);
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		border: 1px dashed var(--ln2);
 		color: var(--ink3);
 		font-size: var(--t-sm);
 		text-align: center;
