@@ -60,18 +60,19 @@ export function lineReveal(node: HTMLElement, opts: { delay?: number; skip?: boo
  */
 export function clipReveal(
 	node: HTMLElement,
-	opts: { delay?: number; parallax?: boolean; skip?: boolean } = {}
+	opts: { delay?: number; parallax?: boolean; skip?: boolean; clip?: boolean } = {}
 ) {
 	if (opts.skip) return {};
 	return withMotion(({ gsap }) => {
-		gsap.from(node, {
-			clipPath: 'inset(100% 0% 0% 0%)',
-			duration: 1.1,
-			delay: opts.delay ?? 0,
-			ease: 'power3.inOut',
-			clearProps: 'clipPath',
-			scrollTrigger: { trigger: node, start: 'top 90%', once: true }
-		});
+		if (opts.clip !== false)
+			gsap.from(node, {
+				clipPath: 'inset(100% 0% 0% 0%)',
+				duration: 1.1,
+				delay: opts.delay ?? 0,
+				ease: 'power3.inOut',
+				clearProps: 'clipPath',
+				scrollTrigger: { trigger: node, start: 'top 90%', once: true }
+			});
 		const media = node.querySelector('img, .ph');
 		if (media && opts.parallax !== false) {
 			gsap.fromTo(
