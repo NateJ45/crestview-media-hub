@@ -204,3 +204,24 @@ describe('what if and the trend number', () => {
 		expect(aheadShare(services, '2028-01-01', '2028-12-31')).toBeNull();
 	});
 });
+
+describe('Roster until dates', () => {
+	it('counts someone leaving Dec 27 this year, not next', () => {
+		const services = [
+			svc('2026-12-20', { tradSound: 'Lee' }),
+			svc('2027-01-03', { tradSound: 'Sam' })
+		];
+		const people = [person('Lee', { until: '2026-12-27' }), person('Sam')];
+		const lee = (y: number) =>
+			loadReport(services, people, '2026-12-01', y).people.find((p) => p.rota === 'Lee');
+		expect(lee(2026)?.current).toBe(true);
+		expect(lee(2027)?.current).toBe(false);
+		const training: Training[] = [
+			{ name: 'Lee Example', camera: '', sound: 'Trained', pro: '', stream: '', note: '' },
+			{ name: 'Sam Example', camera: '', sound: 'Trained', pro: '', stream: '', note: '' }
+		];
+		const days = ['2027-01-03'];
+		expect(bench(services, training, people, days, 0, '2026-12-01')[0].trained).toBe(2);
+		expect(bench(services, training, people, days, 0, '2027-01-01')[0].trained).toBe(1);
+	});
+});
