@@ -22,9 +22,11 @@
 	import { brushUpFor } from '#lib/content/brush-up.js';
 	import { rise } from '#lib/motion.js';
 	import { PROBLEM_FORM_URL, longDate, withAmPm } from '#lib/team.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import {
 		enqueue,
 		loadQueue,
+		refusedStatus,
 		removeSent,
 		saveQueue,
 		tickedNow,
@@ -56,6 +58,18 @@
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({ ops: batch })
 			});
+			if (refusedStatus(res.status)) {
+				// Turned down for good (signed out, say): the boxes go back to what the hub has.
+				queue = removeSent(queue, batch);
+				saveQueue(store(), queue);
+				status = queue.length ? 'queued' : 'idle';
+				toast.show({
+					message: "Those ticks didn't save, so they're back as they were. Try signing in again.",
+					tone: 'error'
+				});
+				await invalidate('rota:data');
+				return;
+			}
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
 			// Reload the ticks before dropping the queued copies, so nothing flickers back.
 			await invalidate('rota:data');

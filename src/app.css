@@ -729,13 +729,22 @@ a {
 	.dash > .s-12 {
 		grid-column: span 12;
 	}
+	/* Moves a card to the top of the grid on wide screens only (the KPI strip on /admin), so a
+	   phone keeps the source order. Only for cards without links or controls: focus follows the
+	   source, so a moved control would be reached out of visual order. */
+	.dash > .s-first {
+		order: -1;
+	}
 }
-/* A column of cards inside one grid cell (they share its height). */
+/* A column of cards inside one grid cell (they share its height; the last one grows). */
 .dash-col {
 	display: flex;
 	flex-direction: column;
 	gap: var(--gutter);
 	min-width: 0;
+}
+.dash-col > :last-child {
+	flex: 1;
 }
 
 .stack {

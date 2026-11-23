@@ -100,13 +100,25 @@
 			: ''
 	);
 	let saying = $state(false);
-	// "I'll be there" and "Change my mind" each undo the other from the toast. Both are D1 only:
-	// nothing goes to the Sheet and nobody is emailed. ("I can't make it" never gets an undo: it
-	// emails the coordinators.)
+	// The answer as just tapped, shown before the hub replies; cleared once the data reloads.
+	let said = $state<{ id: string; yes: boolean } | null>(null);
+	const confirmed = $derived(next ? (said?.id === next.id ? said.yes : next.confirmed) : false);
+	// "I'll be there" and "Change my mind" each undo the other from the toast. Both are D1 only
+	// (nothing goes to the Sheet, nobody is emailed), so the answer flips at once and goes back
+	// with an error toast if the hub refuses. ("I can't make it" never gets an undo: it emails
+	// the coordinators.)
 	function sayIt(id: string, yes: boolean) {
 		return {
+			before: ({ cancel }: { cancel: () => void }) => {
+				if (saying) cancel();
+			},
 			busy: (b: boolean) => (saying = b),
+			optimistic: () => {
+				said = { id, yes };
+				return () => (said = null);
+			},
 			after: (r: { type: string }) => {
+				said = null;
 				if (r.type !== 'success') return;
 				toast.show({
 					message: yes ? "Thanks, you'll be there." : "Taken back. You're down as not yet.",
@@ -132,7 +144,7 @@
 			? `Today you're on ${[...new Set(next.jobs.map((j) => j.role))].join(' and ')}.`
 			: !next
 				? 'Your Sundays, your checklist and swaps, all in one place.'
-				: next.confirmed
+				: confirmed
 					? "You've said you'll be there. Thank you."
 					: 'Let us know if you can make your next Sunday.'
 	);
@@ -231,18 +243,18 @@
 							{#if live}
 								<Button href={checklistHref} icon="check">Open the checklist</Button>
 								<Button variant="secondary" href="#fixes">Something's wrong?</Button>
-							{:else if next.confirmed}
+							{:else if confirmed}
 								<div class="said" in:rise={{ duration: 140 }}>
 									<StatusMark>You've said you'll be there</StatusMark>
 									<form method="POST" action="?/unconfirm" use:busyEnhance={sayIt(next.id, false)}>
 										<input type="hidden" name="id" value={next.id} />
-										<Button variant="secondary" type="submit" busy={saying}>Change my mind</Button>
+										<Button variant="secondary" type="submit">Change my mind</Button>
 									</form>
 								</div>
 							{:else}
 								<form method="POST" action="?/confirm" use:busyEnhance={sayIt(next.id, true)}>
 									<input type="hidden" name="id" value={next.id} />
-									<Button type="submit" icon="check" busy={saying}>I'll be there</Button>
+									<Button type="submit" icon="check">I'll be there</Button>
 								</form>
 							{/if}
 							{#if !live}
