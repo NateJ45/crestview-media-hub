@@ -2,6 +2,7 @@
 // team for the next service day. Everything comes from the D1 mirror of the Sheet.
 import type { Checklist, Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { NOT_NEEDED } from '#lib/rota-types.js';
+import { ARRIVE_MINUTES } from '#lib/arrival.js';
 import {
 	JOBS,
 	ROOMS,
@@ -31,7 +32,7 @@ export interface MyJob {
 	tone: JobTone;
 	/** "11:00", or null on a special service (its note has the time). */
 	time: string | null;
-	/** When to arrive, from the role's checklist minutes; null if unknown. */
+	/** When to arrive: the checklist's minutes, else ARRIVE_MINUTES; null with no time. */
 	arrive: string | null;
 	room: string;
 }
@@ -66,7 +67,8 @@ export function toCard(
 ): SundayCard {
 	const jobs = jobsOf(s, rota).map((j): MyJob => {
 		const time = serviceTime(setup, j.service, s.date, s.special);
-		const minutes = checklistFor(lists, j.service, j.role)?.minutes ?? null;
+		// The checklist's own minutes when a coordinator set them, else the role guide's rule.
+		const minutes = checklistFor(lists, j.service, j.role)?.minutes ?? ARRIVE_MINUTES[j.role];
 		return {
 			slot: j.slot,
 			role: j.role,

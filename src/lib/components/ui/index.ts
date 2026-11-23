@@ -31,4 +31,5 @@ export { default as StageBoard } from './StageBoard.svelte';
 export { default as DetailPanel } from './DetailPanel.svelte';
 export { default as FormLayout } from './FormLayout.svelte';
 export { default as JobCell } from './JobCell.svelte';
+export { default as YearStrip } from './YearStrip.svelte';
 export type { Column, SortState } from './data-table.js';
