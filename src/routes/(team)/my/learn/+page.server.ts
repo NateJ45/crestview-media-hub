@@ -3,6 +3,7 @@
 import { env } from 'cloudflare:workers';
 import { redirect } from '@sveltejs/kit';
 import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
+import { courseTeam } from '#lib/courses.js';
 import { requireCan } from '#lib/server/guards.js';
 import {
 	attempts,
@@ -43,6 +44,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			? (TRAINING_INFO[c.meta.job].tone as 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video')
 			: null,
 		jobLabel: c.meta.job ? TRAINING_INFO[c.meta.job].job : null,
+		team: courseTeam(c.slug, c.meta.job),
 		progress: progress[c.slug]
 	}));
 	// The course touched most recently that is not passed yet.
