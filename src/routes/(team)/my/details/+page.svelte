@@ -2,8 +2,7 @@
 	// My details (Form template): wishes (how often, which service, who with) and away
 	// dates. Both save to the rota Sheet; a refusal shows what the Sheet says now. Marking a
 	// day away asks once in a Sheet (it tells the coordinators); clearing it is one tap.
-	import { enhance } from '$app/forms';
-	import type { SubmitFunction } from '$app/forms';
+	import { busyEnhance, type BusyEnhanceOptions } from '#lib/forms/enhance.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
 		Button,
@@ -17,7 +16,7 @@
 	} from '#lib/components/ui/index.js';
 	import { rise } from '#lib/motion.js';
 	import { dayDate, longDate } from '#lib/team.js';
-	import DateTile from '../DateTile.svelte';
+	import DateTile from '#lib/components/team/DateTile.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -84,15 +83,15 @@
 		askOpen = true;
 	}
 
-	function awayEnhance(a: AwayRow, want: boolean): SubmitFunction {
-		return () => {
-			awayBusy = a.id;
-			return async ({ result, update }) => {
+	// Marking away tells the coordinators, so it has no Undo; clearing it is one more tap.
+	function awayEnhance(a: AwayRow, want: boolean): BusyEnhanceOptions {
+		return {
+			busy: (b) => (awayBusy = b ? a.id : null),
+			reset: false,
+			after: (result) => {
 				if (result.type === 'success') pendingAway = { ...pendingAway, [a.id]: want };
-				await update({ reset: false });
-				awayBusy = null;
 				askOpen = false;
-			};
+			}
 		};
 	}
 </script>
@@ -143,7 +142,7 @@
 											I can't make it
 										</Button>
 									{:else}
-										<form method="POST" action="?/away" use:enhance={awayEnhance(a, !a.away)}>
+										<form method="POST" action="?/away" use:busyEnhance={awayEnhance(a, !a.away)}>
 											<input type="hidden" name="id" value={a.id} />
 											<input type="hidden" name="away" value={a.away ? '0' : '1'} />
 											{#if a.away}
@@ -153,9 +152,9 @@
 													icon="check"
 													aria-pressed="true"
 													aria-label="Away on {longDate(a.date)}. Tap if you're free after all"
-													disabled={awayBusy === a.id}
+													busy={awayBusy === a.id}
 												>
-													{awayBusy === a.id ? 'Saving...' : 'Away'}
+													Away
 												</Button>
 											{:else}
 												<Button
@@ -163,7 +162,7 @@
 													type="submit"
 													aria-pressed="false"
 													aria-label="Mark away on {longDate(a.date)}"
-													disabled={awayBusy === a.id}
+													busy={awayBusy === a.id}
 													onclick={(e: MouseEvent) => ask(a, e)}
 												>
 													Mark away
@@ -190,13 +189,7 @@
 				<form
 					method="POST"
 					action="?/wishes"
-					use:enhance={() => {
-						saving = true;
-						return async ({ update }) => {
-							await update({ reset: false });
-							saving = false;
-						};
-					}}
+					use:busyEnhance={{ busy: (b) => (saving = b), reset: false }}
 				>
 					<FormLayout>
 						<Field
@@ -287,9 +280,7 @@
 
 						{#if wishMsg}{@render note(wishMsg)}{/if}
 						{#snippet actions()}
-							<Button type="submit" size="lg" disabled={saving}>
-								{saving ? 'Saving...' : 'Save my wishes'}
-							</Button>
+							<Button type="submit" size="lg" busy={saving}>Save my wishes</Button>
 						{/snippet}
 					</FormLayout>
 				</form>
@@ -320,11 +311,11 @@
 				The coordinators will see you're away and won't put you on. You can change it back here any
 				time.
 			</p>
-			<form method="POST" action="?/away" class="stack" use:enhance={awayEnhance(a, true)}>
+			<form method="POST" action="?/away" class="stack" use:busyEnhance={awayEnhance(a, true)}>
 				<input type="hidden" name="id" value={a.id} />
 				<input type="hidden" name="away" value="1" />
-				<Button type="submit" size="lg" full disabled={awayBusy === a.id}>
-					{awayBusy === a.id ? 'Saving...' : "Yes, I'm away that day"}
+				<Button type="submit" size="lg" full busy={awayBusy === a.id}>
+					Yes, I'm away that day
 				</Button>
 				<Button variant="quiet" full onclick={() => (askOpen = false)}>Not now</Button>
 			</form>

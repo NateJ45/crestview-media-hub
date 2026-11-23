@@ -2,8 +2,8 @@
 	// The "Can't make it?" form, used in the Sheet on My Sundays and on its own page.
 	// It posts to /my/cant-make-it (works without scripts); with scripts it stays in place.
 	// In the Sheet the Sheet owns the heading and Close; on the page the page owns the h1.
-	import { enhance } from '$app/forms';
-	import { invalidate } from '$app/navigation';
+	// It emails the coordinators, so it never offers an Undo.
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, Field, FormLayout, JobCell } from '#lib/components/ui/index.js';
 	import type { SlotKey } from '#lib/rota-types.js';
@@ -86,23 +86,24 @@
 	<form
 		method="POST"
 		action="/my/cant-make-it"
-		use:enhance={() => {
-			busy = true;
-			problem = '';
-			current = null;
-			return async ({ result: r }) => {
-				busy = false;
+		use:busyEnhance={{
+			busy: (b) => (busy = b),
+			update: false,
+			before: () => {
+				problem = '';
+				current = null;
+			},
+			after: (r) => {
 				if (r.type === 'success') {
 					sent = true;
 					onsent?.();
-					await invalidate('rota:data');
 				} else if (r.type === 'failure') {
 					problem = String(r.data?.message ?? 'Something went wrong. Nothing was changed.');
 					current = (r.data?.current as string | null) ?? null;
 				} else {
 					problem = 'Something went wrong. Nothing was changed.';
 				}
-			};
+			}
 		}}
 	>
 		<FormLayout>
@@ -151,8 +152,8 @@
 			/>
 
 			{#snippet actions()}
-				<Button type="submit" size="lg" disabled={busy || !card.jobs.length}>
-					{busy ? 'Sending...' : 'Tell the coordinators'}
+				<Button type="submit" size="lg" {busy} disabled={!card.jobs.length}>
+					Tell the coordinators
 				</Button>
 				{#if onclose}
 					<Button variant="quiet" onclick={onclose}>I can make it after all</Button>

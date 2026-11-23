@@ -109,9 +109,7 @@
 										<span class="adm-meta">Not saved yet</span>
 									{:else if st?.status === 'confirmed'}
 										<StatusMark>Confirmed</StatusMark>
-									{:else if st?.status === 'not-yet'}
-										<StatusMark tone="neutral">Not yet</StatusMark>
-									{:else if st}
+									{:else if st?.status === 'cant'}
 										<StatusMark tone="bad">{st.who} can't make it</StatusMark>
 									{/if}
 								{/if}

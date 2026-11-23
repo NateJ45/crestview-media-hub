@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Schedule: the grid is the product. One row per Sunday, one column per job; each cell
-	// shows who is on, a worded "Confirmed / Not yet" chip, or a plain "Fill" where nobody is.
+	// shows who is on, plus only the exception: "Confirmed", "<name> can't make it", or a plain
+	// "Fill" where nobody is. A name alone means not yet (one legend line in the Toolbar).
 	// Clicking a Sunday (the date button is the keyboard route) opens a side panel with that
 	// Sunday's six jobs, standby, learning, away and note, so the grid stays on screen. Every
 	// save still goes through EditCell and the Sheet's `expected` check. Below 720px each Sunday
@@ -150,6 +151,9 @@
 						{ value: 'board', label: 'Board' }
 					]}
 				/>
+				<span class="adm-meta">
+					<StatusMark>Confirmed</StatusMark> means they said "I'll be there". A name alone: not yet.
+				</span>
 			{/snippet}
 		</Toolbar>
 		<p class="adm-meta">Open a Sunday to change it. Enter saves, Esc puts it back.</p>
@@ -222,9 +226,7 @@
 											{:else if st}
 												{#if st.status === 'confirmed'}
 													<StatusMark>Confirmed</StatusMark>
-												{:else if st.status === 'not-yet'}
-													<StatusMark tone="neutral">Not yet</StatusMark>
-												{:else}
+												{:else if st.status === 'cant'}
 													<StatusMark tone="bad">{st.who} can't make it</StatusMark>
 												{/if}
 											{/if}

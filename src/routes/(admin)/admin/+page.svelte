@@ -5,11 +5,11 @@
 	// whether their email went), then the headline numbers, then the charts and the quieter
 	// cards. Where the sidebar already offers a place, the overview does not link to it again.
 	import { onMount } from 'svelte';
-	import { enhance } from '$app/forms';
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { SLOT_INFO } from '#lib/admin-info.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { joinFormUrl } from '#lib/content/involved.js';
-	import { reveal, vtName } from '#lib/motion.js';
+	import { listFlip, reveal, vtName } from '#lib/motion.js';
 	import {
 		Avatar,
 		Badge,
@@ -141,7 +141,11 @@
 						)}"
 					>
 						{#snippet trailing()}
-							<Button variant="secondary" href="/admin/schedule#week-{data.confirmCard.date}">
+							<Button
+								size="sm"
+								variant="secondary"
+								href="/admin/schedule#week-{data.confirmCard.date}"
+							>
 								Find cover
 							</Button>
 						{/snippet}
@@ -157,7 +161,7 @@
 				{/each}
 				{#each data.weeks as w, i (w.date)}
 					{@const d = dateParts(w.date)}
-					<li class="att" class:soonest={i === 0} use:reveal={{ index: i }}>
+					<li class="att" class:soonest={i === 0} use:reveal={{ index: i }} animate:listFlip>
 						<span
 							class="adm-date warn"
 							style:view-transition-name={vtName('week', w.date)}
@@ -166,34 +170,22 @@
 							<small>{d.month}</small><strong>{d.day}</strong>
 						</span>
 						<div class="body">
-							<h3>
-								{fmtDay(w.date)}: {w.slots.length}
-								{w.slots.length === 1 ? 'open slot' : 'open slots'}
-								{#if w.slots.some((s) => s.special)}<Badge tone="info">Special service</Badge>{/if}
-							</h3>
-							{#each w.slots as s (`${s.id}:${s.slot}`)}
-								{@const info = SLOT_INFO[s.slot]}
-								<div class="gap">
-									<span class="what">
-										<Badge tone={info.tone as Tone} dot>{info.job}</Badge>
-										<Badge tone={info.service === 'Traditional' ? 'svcT' : 'svcC'}>
-											{info.service}
-										</Badge>
-									</span>
-									{#if s.candidates.length === 0 && !s.request && !s.decline?.suggested}
-										<span class="none">Nobody free and trained. Ask around, or train someone.</span>
-									{:else}
-										<GapAsk {s} canEdit={data.canEdit} {now} />
-									{/if}
-								</div>
+							<div class="head">
+								<h3>
+									{fmtDay(w.date)}: {w.slots.length}
+									{w.slots.length === 1 ? 'open slot' : 'open slots'}
+									{#if w.slots.some((s) => s.special)}<Badge tone="info">
+											Special service
+										</Badge>{/if}
+								</h3>
+								<Button size="sm" variant="quiet" href="/admin/schedule#week-{w.date}">
+									Fill<span class="visually-hidden"> {fmtDay(w.date)} in the Schedule</span>
+								</Button>
+							</div>
+							{#each w.slots as s, j (`${s.id}:${s.slot}`)}
+								<GapAsk {s} canEdit={data.canEdit} {now} lead={i === 0 && j === 0} />
 							{/each}
 						</div>
-						<Button
-							variant={i === 0 ? 'primary' : 'secondary'}
-							href="/admin/schedule#week-{w.date}"
-						>
-							Fill<span class="visually-hidden"> {fmtDay(w.date)} in the Schedule</span>
-						</Button>
 					</li>
 				{/each}
 				{#each data.enquiries as e (e.id)}
@@ -212,19 +204,11 @@
 							<form
 								method="POST"
 								action="?/enquiryDone"
-								use:enhance={() => {
-									busy[e.id] = true;
-									return async ({ update }) => {
-										await update();
-										busy[e.id] = false;
-									};
-								}}
+								use:busyEnhance={{ busy: (b) => (busy[e.id] = b), toast: true }}
 							>
 								<input type="hidden" name="id" value={e.id} />
-								<Button type="submit" variant="secondary" disabled={busy[e.id]}>
-									{busy[e.id] ? 'Saving' : 'Answered'}<span class="visually-hidden">
-										, {e.name}
-									</span>
+								<Button type="submit" size="sm" variant="secondary" busy={busy[e.id]}>
+									Answered<span class="visually-hidden">, {e.name}</span>
 								</Button>
 							</form>
 						{/snippet}
@@ -465,11 +449,10 @@
 		padding: var(--s-5);
 	}
 	.bars,
-	.att .body,
-	.gap {
+	.att .body {
 		display: flex;
 		flex-direction: column;
-		gap: var(--s-3);
+		gap: var(--s-2);
 	}
 	.bars {
 		gap: var(--s-4);
@@ -490,14 +473,25 @@
 	}
 	.att {
 		display: grid;
-		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--s-3) var(--s-4);
-		padding: var(--s-4) var(--s-5);
+		padding: var(--s-3) var(--s-4);
 		border-top: 1px solid var(--ln);
 	}
 	.att.soonest {
 		background: color-mix(in srgb, var(--warnbg) 55%, var(--sf));
 		box-shadow: inset 4px 0 0 var(--warn);
+	}
+	/* Phones: the heading already names the day, so the date tile goes. */
+	.att > .adm-date {
+		display: none;
+	}
+	.head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
 	}
 	.att h3 {
 		display: flex;
@@ -507,30 +501,13 @@
 		margin: 0;
 		font-size: var(--t-md);
 	}
-	.gap {
-		gap: var(--s-2);
-	}
-	.what {
-		display: inline-flex;
-		flex-wrap: wrap;
-		gap: var(--s-1);
-	}
-	.none {
-		color: var(--warn);
-		font-size: var(--t-sm);
-		font-weight: 600;
-	}
-	.att > :global(a) {
-		grid-column: 2;
-		justify-self: start;
-	}
 	@media (min-width: 640px) {
 		.att {
-			grid-template-columns: auto minmax(0, 1fr) auto;
+			grid-template-columns: auto minmax(0, 1fr);
+			padding: var(--s-4) var(--s-5);
 		}
-		.att > :global(a) {
-			grid-column: 3;
-			grid-row: 1;
+		.att > .adm-date {
+			display: grid;
 		}
 	}
 </style>
