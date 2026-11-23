@@ -19,7 +19,7 @@
 		label: string;
 		unit?: string;
 		/** A job colour for the lit segments (the label or the card must name the job). */
-		tone?: 'sound' | 'pp' | 'stream' | 'cam';
+		tone?: 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 		/** Keep the words for screen readers only (the card header already says them). */
 		hideLabel?: boolean;
 	} = $props();

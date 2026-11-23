@@ -11,6 +11,8 @@
 		pp: ['var(--pp)', 'var(--ppbg)'],
 		stream: ['var(--stream)', 'var(--streambg)'],
 		cam: ['var(--cam)', 'var(--cambg)'],
+		photo: ['var(--photo)', 'var(--photobg)'],
+		video: ['var(--video)', 'var(--videobg)'],
 		warn: ['var(--warn)', 'var(--warnbg)'],
 		info: ['var(--acc)', 'var(--accbg)'],
 		neutral: ['var(--ink2)', 'var(--sf2)']

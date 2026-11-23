@@ -152,6 +152,12 @@
 	--cam: #5b42a3;
 	--cambg: #ece7f8;
 	--camsolid: #6248b5;
+	--photo: #6e5a00;
+	--photobg: #f6efcf;
+	--photosolid: #a68a00;
+	--video: #a8431c;
+	--videobg: #fcebe2;
+	--videosolid: #c4532a;
 	--svcC: #0b6390;
 	--svcCbg: #e1f1fa;
 	--svcT: #032868;
@@ -291,11 +297,17 @@
 	--streambg: rgba(242, 154, 214, 0.08);
 	--cam: #cdbdf7;
 	--cambg: rgba(205, 189, 247, 0.08);
+	--photo: #e6c84f;
+	--photobg: rgba(230, 200, 79, 0.08);
+	--video: #ffb08a;
+	--videobg: rgba(255, 176, 138, 0.08);
 	/* Fills (bars, dots, stripes) need 3:1 on the dark card too. */
 	--soundsolid: #3fb9bd;
 	--ppsolid: #5b9be6;
 	--streamsolid: #d36fb8;
 	--camsolid: #9a82e6;
+	--photosolid: #c9a82e;
+	--videosolid: #ee8157;
 	--svcC: #9fd3f7;
 	--svcCbg: rgba(159, 211, 247, 0.12);
 	--svcT: #f3f4f7;
@@ -364,11 +376,17 @@
 		--streambg: rgba(242, 154, 214, 0.08);
 		--cam: #cdbdf7;
 		--cambg: rgba(205, 189, 247, 0.08);
+		--photo: #e6c84f;
+		--photobg: rgba(230, 200, 79, 0.08);
+		--video: #ffb08a;
+		--videobg: rgba(255, 176, 138, 0.08);
 		/* Fills (bars, dots, stripes) need 3:1 on the dark card too. */
 		--soundsolid: #3fb9bd;
 		--ppsolid: #5b9be6;
 		--streamsolid: #d36fb8;
 		--camsolid: #9a82e6;
+		--photosolid: #c9a82e;
+		--videosolid: #ee8157;
 		--svcC: #9fd3f7;
 		--svcCbg: rgba(159, 211, 247, 0.12);
 		--svcT: #f3f4f7;

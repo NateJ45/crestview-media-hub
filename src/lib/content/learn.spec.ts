@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jobs } from './hub';
+import { jobs, jobsByTeam } from './hub';
 import { joinFacts, tryHref } from './involved';
 import { jobIcon, jobTime, tabFromHash } from './jobs';
 import {
@@ -13,6 +13,8 @@ import {
 } from './learn';
 
 const keys = jobs.map((j) => j.key);
+// Guides exist for the AV team only so far; the Creative team's start-here videos come later.
+const avKeys = jobsByTeam('av').map((j) => j.key);
 
 describe('learn guides', () => {
 	it('links out over https only, to the sources we checked', () => {
@@ -53,8 +55,8 @@ describe('learn guides', () => {
 		).toBe(true);
 	});
 
-	it('has a free, no-account video to start with for every job', () => {
-		for (const key of keys) {
+	it('has a free, no-account video to start with for every AV job', () => {
+		for (const key of avKeys) {
 			const g = startHere(key);
 			expect(g?.account).toBe(false);
 			expect(g?.href).toContain('youtube.com');

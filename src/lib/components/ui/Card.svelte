@@ -10,7 +10,7 @@
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
 
-	type Job = 'sound' | 'pp' | 'stream' | 'cam';
+	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	type FigureTone = 'default' | 'ok' | 'warn' | 'bad' | 'sky';
 
 	let {

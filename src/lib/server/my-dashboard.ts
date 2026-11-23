@@ -28,7 +28,7 @@ export async function loadMyYear(db: D1Database, rota: string, today: string): P
 export interface NextStep {
 	job: string;
 	label: string;
-	tone: 'sound' | 'pp' | 'stream' | 'cam';
+	tone: 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	title: string;
 	kind: string;
 	/** "Read a guide", "A coordinator signs it off." */

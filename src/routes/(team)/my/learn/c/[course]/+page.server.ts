@@ -28,7 +28,8 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 			summary: course.meta.summary,
 			level: course.meta.level,
 			tone: course.meta.job
-				? (TRAINING_INFO[course.meta.job].tone as 'sound' | 'pp' | 'stream' | 'cam')
+				? (TRAINING_INFO[course.meta.job].tone as
+						'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video')
 				: null,
 			jobLabel: course.meta.job ? TRAINING_INFO[course.meta.job].job : null,
 			passMark: course.meta.quiz.passMark,

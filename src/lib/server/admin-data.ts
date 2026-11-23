@@ -12,7 +12,7 @@ import {
 	type SlotKey,
 	type Training
 } from '#lib/rota-types.js';
-import { SLOT_INFO, TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
+import { SHEET_TRAINING_JOBS, SLOT_INFO, TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 import { serviceDayFor } from '#lib/service-day.js';
 import {
 	addDays,
@@ -192,7 +192,8 @@ export interface TrainStat {
 
 /** People trained (and still learning) on each job, from the Training tab. */
 export function trainStats(training: Training[]): TrainStat[] {
-	return TRAINING_JOBS.map((key) => {
+	// Counted from the Training tab, so only the jobs the Sheet has a column for.
+	return SHEET_TRAINING_JOBS.map((key) => {
 		const vals = training.map((t) =>
 			String(t[key] ?? '')
 				.trim()
@@ -210,7 +211,7 @@ export function trainStats(training: Training[]): TrainStat[] {
 /** Anyone trained on at least one job. */
 export function trainedPeople(training: Training[]): number {
 	return training.filter((t) =>
-		TRAINING_JOBS.some(
+		SHEET_TRAINING_JOBS.some(
 			(k) =>
 				String(t[k] ?? '')
 					.trim()

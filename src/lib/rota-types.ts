@@ -82,6 +82,9 @@ export interface Training {
 	sound: string;
 	pro: string;
 	stream: string;
+	/** Creative team jobs: hub-only for now (the Sheet's Training tab has no column), so absent on synced rows. */
+	photo?: string;
+	video?: string;
 	note: string;
 }
 

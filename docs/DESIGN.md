@@ -75,7 +75,7 @@ Nobody gets a lesser version:
 | `--live` / `--liveink`  | #c4281c / #ffffff         | #d93526 / #ffffff         | Status lamp "Live" (5.7:1, dark 4.7:1)                      |
 | `--next` / `--nextink`  | #1a7340 / #ffffff         | #3ddc84 / #062412         | Status lamp "Next" (5.9:1, dark 9.3:1)                      |
 
-Job colours keep to the cool side so red, amber and green mean status and nothing else: Sound
+AV team job colours keep to the cool side so red, amber and green mean status and nothing else: Sound
 teal `--sound`, ProPresenter blue `--pp`, Camera violet `--cam`, Stream plum `--stream`. Each has
 `--{job}` (text), `--{job}bg` (tint) and `--{job}solid` (dots, bars, stripes; brighter in dark so
 fills keep 3:1 on the card). Services: Contemporary `--svcC`, Traditional `--svcT`, each with a
@@ -83,6 +83,18 @@ fills keep 3:1 on the card). Services: Contemporary `--svcC`, Traditional `--svc
 in dark (tints are 8% there; lowest is `--stream` on `--lead`, 7.2:1). Plum and violet sit close
 for some colour-blind readers, so the job name always goes with them. In tables and schedules a
 job is `JobCell` (solid stripe plus name).
+
+The Creative team (Photo and Video, `team: 'creative'` in `jobs`) has two warm hues, kept apart
+from the status colours by hue and by always sitting beside the job name: Photo is an olive ochre
+`--photo` (#6e5a00 on #f6efcf light; #e6c84f dark; solid #a68a00 / #c9a82e), Video a coral
+`--video` (#a8431c on #fcebe2 light; #ffb08a dark; solid #c4532a / #ee8157). Neither is used for
+state: `--warn` stays the brown amber and `--bad` the crimson. Contrast, light then dark: Photo
+text on its tint 5.8:1 / 9.0:1, on the page 6.2:1 / 11.7:1, on the card 6.6:1 / 10.6:1; Video
+text on its tint 5.2:1 / 8.4:1, on the page 5.6:1 / 10.9:1, on the card 5.9:1 / 9.8:1. Solids on
+the card: Photo 3.3:1 / 7.6:1, Video 4.5:1 / 6.6:1 (fills need 3:1). Dark tints are 8%, like the
+rest. Add a job to `Badge`, `JobCell`, `ProgressBar`, `SegMeter` and `SectionIcon` by its
+`--{job}` trio. Photo and Video have no rota slots yet, so the Schedule and the bench skip them,
+and their Training level is hub-only until the Sheet has a column (never sent to the Sheet).
 
 Status lamps own red and green, the booth's tally language: red **Live**, green **Next**, grey
 **Off air**, a square-cornered solid chip with a shape and the word; a job is a round tinted pill

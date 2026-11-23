@@ -14,14 +14,26 @@ export const SLOT_INFO: Record<
 	contPro: { job: 'ProPresenter', service: 'Contemporary', short: 'Contemp', tone: 'pp' }
 };
 
-export const TRAINING_JOBS = ['camera', 'sound', 'pro', 'stream'] as const;
+export const TRAINING_JOBS = ['camera', 'sound', 'pro', 'stream', 'photo', 'video'] as const;
 export type TrainingJob = (typeof TRAINING_JOBS)[number];
+
+/**
+ * The jobs the Sheet's Training tab has a column for. Photo and Video are hub-only
+ * until the Sheet learns them: never send them in setTraining or trainingUpdate.
+ */
+export const SHEET_TRAINING_JOBS = ['camera', 'sound', 'pro', 'stream'] as const;
+export type SheetTrainingJob = (typeof SHEET_TRAINING_JOBS)[number];
+export function isSheetTrainingJob(job: unknown): job is SheetTrainingJob {
+	return (SHEET_TRAINING_JOBS as readonly unknown[]).includes(job);
+}
 
 export const TRAINING_INFO: Record<TrainingJob, { job: string; tone: string }> = {
 	camera: { job: 'Camera', tone: 'cam' },
 	sound: { job: 'Sound', tone: 'sound' },
 	pro: { job: 'ProPresenter', tone: 'pp' },
-	stream: { job: 'Stream', tone: 'stream' }
+	stream: { job: 'Stream', tone: 'stream' },
+	photo: { job: 'Photo', tone: 'photo' },
+	video: { job: 'Video', tone: 'video' }
 };
 
 /** Cell keys shared by the page and the server, so a refusal lands on the right cell. */

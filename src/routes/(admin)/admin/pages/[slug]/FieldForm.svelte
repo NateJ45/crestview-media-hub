@@ -184,7 +184,7 @@
 				>
 					{#if f.optional}<option value="">Not set</option>{/if}
 					{#each f.options ?? [] as o (o)}
-						<option value={o}>{choiceWords(o)}</option>
+						<option value={o}>{choiceWords(o, f.name)}</option>
 					{/each}
 				</select>
 				{#if e}<p class="err" id="{id}-err">{e}</p>{/if}
@@ -254,7 +254,9 @@
 										obj[f.name] = next;
 									}}
 								>
-									{#each f.options as o (o)}<option value={o}>{choiceWords(o)}</option>{/each}
+									{#each f.options as o (o)}<option value={o}>
+											{choiceWords(o, f.name)}
+										</option>{/each}
 								</select>
 							{:else}
 								<input
