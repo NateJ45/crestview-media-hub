@@ -80,6 +80,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 ## Public pages from blocks (built 2026-11-22)
 
+- GSAP (pinned, with ScrollTrigger and SplitText) is the motion engine for the PUBLIC pages only: load it through `loadMotion()` (`components/public/gsap.ts`) inside `onMount` or an action, work in `gsap.matchMedia()`, revert on destroy, never import it from the signed-in areas. DESIGN.md "Motion".
 - The 8 public pages render from `PageMeta` blocks (`src/lib/blocks`, renderers in `src/lib/components/blocks`), loaded only through `loadPage(db, slug)` (`src/lib/server/public-pages.ts`): the published `documents` row (kind `page`, whole `PageMeta` in `meta`) if valid, else the code default in `src/lib/content/pages`. Never render an empty page. DESIGN.md "Public pages and blocks" and "How to add a block".
 - Blocks are plain data: no markup or CSS, photos as `media:<id>`, inline copy via `InlineText` (never `{@html}`), live values as blocks or tokens (`{streamTimes}`), never frozen words. A new type needs a registry entry and a test. Links only `/...`, `#...`, `https://`, `http://`, `mailto:`. Seeding is the `/admin/pages` action, never a script; it never overwrites a page.
 

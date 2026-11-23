@@ -5,12 +5,12 @@
 // (src/lib/content/pages), so a bad row or D1 being down never breaks or empties a page.
 import { photoRefs, videoRefs } from '#lib/blocks/edit.js';
 import { builtInFromLibrary, isBuiltInPhoto, type LibraryPhotos } from '#lib/blocks/photos.js';
-import { mediaVideoUrl, type LibraryVideos } from '#lib/blocks/videos.js';
+import type { LibraryVideos } from '#lib/blocks/videos.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
 import type { PageMeta } from '#lib/blocks/types.js';
 import { defaultPage, PAGE_INFO, PAGE_SLUGS, type PageSlug } from '#lib/content/pages/index.js';
 import { createDocument, getBySlug, getPublished, publish } from './documents';
-import { getMedia, isPublicReady, isVideo, mediaImage } from './media';
+import { getMedia, isPublicReady, isVideo, mediaImage, resolveVideo } from './media';
 import { pendingSchedules } from './page-schedule';
 
 export const PAGE_KIND = 'page';
@@ -92,21 +92,15 @@ export async function libraryPhotosFor(db: D1Database, meta: PageMeta): Promise<
 }
 
 /**
- * Every library video the blocks name, kept only when isPublicReady (the same gate as a
- * photo) and the file really is a video. An unknown, unreleased or non-video id is left out:
- * resolveVideo gives null and the hero plays its pictures.
+ * Every library video the blocks name, through the library's resolveVideo (public ready, a
+ * real video, never throws). A ref that resolves to null is left out: the hero plays its stills.
  */
 export async function libraryVideosFor(db: D1Database, meta: PageMeta): Promise<LibraryVideos> {
-	const ids = [...new Set(videoRefs(meta).map(({ ref }) => ref.slice('media:'.length)))];
+	const refs = [...new Set(videoRefs(meta).map(({ ref }) => ref))];
 	const out: LibraryVideos = {};
-	for (const id of ids) {
-		try {
-			const m = await getMedia(db, id);
-			if (!m || !isPublicReady(m) || !String(m.mime).startsWith('video/')) continue;
-			out[id] = { id, src: mediaVideoUrl(id), type: 'video/mp4' };
-		} catch {
-			/* left out: the hero plays its pictures */
-		}
+	for (const ref of refs) {
+		const v = await resolveVideo(db, ref);
+		if (v) out[ref.slice('media:'.length)] = v;
 	}
 	return out;
 }

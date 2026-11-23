@@ -11,7 +11,7 @@
 	import { splitKnockout } from '#lib/blocks/fan.js';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { HeroBlock } from '#lib/blocks/types.js';
-	import { resolveVideo } from '#lib/blocks/videos.js';
+	import { pickVideo } from '#lib/blocks/videos.js';
 	import { loadMotion } from '#lib/components/public/gsap.js';
 	import { Button, IconButton } from '#lib/components/ui/index.js';
 	import { photoSrc, photoSrcset } from '#lib/content/photos.js';
@@ -20,15 +20,17 @@
 	let { block }: { block: HeroBlock } = $props();
 	const uid = $props.id();
 
-	const wide = $derived(resolveVideo(block.video, page.data.libraryVideos));
-	const tall = $derived(resolveVideo(block.videoTall, page.data.libraryVideos));
+	const wide = $derived(pickVideo(block.video, page.data.libraryVideos));
+	const tall = $derived(pickVideo(block.videoTall, page.data.libraryVideos));
 	const stills = $derived(
 		(block.stills ?? [])
 			.map((s) => resolvePhoto(s.photo, page.data.libraryPhotos))
 			.filter((p): p is NonNullable<typeof p> => !!p)
 	);
 	const hasVideo = $derived(!!(wide ?? tall));
-	const poster = $derived(stills[0] ? photoSrc(stills[0], 1200) : undefined);
+	const poster = $derived(
+		(wide ?? tall)?.poster ?? (stills[0] ? photoSrc(stills[0], 1200) : undefined)
+	);
 	const knockout = $derived(block.knockout?.trim() || block.title);
 	const primary = $derived(block.buttons[0]);
 	const second = $derived(block.buttons[1]);
@@ -60,7 +62,7 @@
 	let scrimEl = $state<HTMLElement>();
 	let cueEl = $state<HTMLElement>();
 
-	let reel: { pause: () => unknown; play: () => unknown } | undefined;
+	let reel: { pause: (at?: number) => unknown; play: () => unknown } | undefined;
 
 	async function fit() {
 		if (!stage) return;
@@ -147,7 +149,7 @@
 							// Nothing moves until the visitor asks: the poster frame, the first still.
 							paused = true;
 							video?.pause();
-							reel?.pause();
+							reel?.pause(0);
 							return () => {
 								reel = undefined;
 							};
@@ -282,9 +284,9 @@
 					tabindex="-1"
 				>
 					{#if wide && tall}
-						<source media="(orientation: portrait)" src={tall.src} type={tall.type} />
+						<source media="(orientation: portrait)" src={tall.src} type="video/mp4" />
 					{/if}
-					<source src={(wide ?? tall)!.src} type={(wide ?? tall)!.type} />
+					<source src={(wide ?? tall)!.src} type="video/mp4" />
 				</video>
 			{:else if stills.length}
 				{#each stills as s, i (i)}
@@ -394,6 +396,8 @@
 		position: absolute;
 		inset: 0;
 		overflow: hidden;
+		isolation: isolate;
+		z-index: 0;
 		transform-origin: 50% 50%;
 	}
 	.media video,
@@ -415,6 +419,7 @@
 		background: linear-gradient(135deg, var(--chrome), var(--pp) 140%);
 	}
 	.knock {
+		z-index: 1;
 		position: absolute;
 		inset: 0;
 		width: 100%;

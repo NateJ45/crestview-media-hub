@@ -30,8 +30,9 @@ export function homePage(): PageMeta {
 				badges: [],
 				sunday: 'show',
 				knockout: 'Make Sunday happen',
-				video: null,
-				videoTall: null,
+				// In the live library; in fixture mode they resolve to null and the stills play.
+				video: 'media:hub-hero-16x9',
+				videoTall: 'media:hub-hero-9x16',
 				stills: [
 					photos.hero,
 					photos.sound,

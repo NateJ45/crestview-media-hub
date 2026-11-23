@@ -320,10 +320,23 @@ describe('library videos on a page', () => {
 		expect((await loadPage(db, 'home')).libraryVideos).toEqual({});
 	});
 
+	const addVideo = async (id: string, ready: boolean) => {
+		await addPicture(id, ready);
+		await db.prepare('UPDATE media SET mime = ? WHERE id = ?').bind('video/mp4', id).run();
+	};
+
 	it('leaves out a video that is not public ready', async () => {
-		await addPicture('held-clip', false);
+		await addVideo('held-clip', false);
 		await store('home', withVideo('media:held-clip'));
 		expect((await loadPage(db, 'home')).libraryVideos).toEqual({});
+	});
+
+	it('resolves a ready video with the library resolver', async () => {
+		await addVideo('open-clip', true);
+		await store('home', withVideo('media:open-clip'));
+		const v = (await loadPage(db, 'home')).libraryVideos['open-clip'];
+		expect(v?.id).toBe('open-clip');
+		expect(v?.src).toContain('open-clip');
 	});
 
 	it('the code default has no videos', async () => {

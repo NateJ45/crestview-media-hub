@@ -146,11 +146,16 @@ async function photoProblems(db: D1Database, meta: PageMeta) {
 			.filter(isPublicReady)
 			.map((m) => `media:${m.id}`)
 	);
+	const readyVideos = new Set(
+		(await listMedia(db, { filter: 'ready', kind: 'video' }))
+			.filter(isPublicReady)
+			.map((m) => `media:${m.id}`)
+	);
 	const builtIn = new Set(knownPhotoIds().map((id) => `media:${id}`));
 	return [
 		...photoRefs(meta).filter(({ ref }) => !ready.has(ref) && !builtIn.has(ref)),
 		// A video is a library item only, and must pass the same gate.
-		...videoRefs(meta).filter(({ ref }) => !ready.has(ref))
+		...videoRefs(meta).filter(({ ref }) => !readyVideos.has(ref))
 	].map(({ at }) => `${at}: should be media:<id> or empty`);
 }
 

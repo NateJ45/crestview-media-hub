@@ -13,7 +13,7 @@ import {
 	tiltFor
 } from './fan';
 import { validatePageMeta } from './validate';
-import { resolveVideo, type LibraryVideos } from './videos';
+import { pickVideo, type LibraryVideos } from './videos';
 
 const page = (blocks: unknown[]) => ({
 	seo: { title: 'Test', description: '', image: null },
@@ -93,21 +93,30 @@ describe('fan jobCards validation', () => {
 
 describe('video refs', () => {
 	const lib: LibraryVideos = {
-		ready: { id: 'ready', src: '/media/ready/video.mp4', type: 'video/mp4' },
+		ready: {
+			id: 'ready',
+			src: '/media/ready/video.mp4',
+			poster: null,
+			width: 1920,
+			height: 1080,
+			duration: 12,
+			alt: 'A clip',
+			objectPosition: '50% 50%'
+		},
 		held: null
 	};
 	it('resolves only a video loadPage found ready', () => {
-		expect(resolveVideo('media:ready', lib)?.src).toBe('/media/ready/video.mp4');
+		expect(pickVideo('media:ready', lib)?.src).toBe('/media/ready/video.mp4');
 	});
 	it('gives null for unknown, not-ready, malformed or empty refs, and with no library', () => {
-		expect(resolveVideo('media:held', lib)).toBeNull();
-		expect(resolveVideo('media:missing', lib)).toBeNull();
-		expect(resolveVideo('ready', lib)).toBeNull();
-		expect(resolveVideo('media:../x', lib)).toBeNull();
-		expect(resolveVideo(null, lib)).toBeNull();
-		expect(resolveVideo('media:ready', null)).toBeNull();
-		expect(resolveVideo('media:ready', undefined)).toBeNull();
-		expect(resolveVideo('media:toString', lib)).toBeNull();
+		expect(pickVideo('media:held', lib)).toBeNull();
+		expect(pickVideo('media:missing', lib)).toBeNull();
+		expect(pickVideo('ready', lib)).toBeNull();
+		expect(pickVideo('media:../x', lib)).toBeNull();
+		expect(pickVideo(null, lib)).toBeNull();
+		expect(pickVideo('media:ready', null)).toBeNull();
+		expect(pickVideo('media:ready', undefined)).toBeNull();
+		expect(pickVideo('media:toString', lib)).toBeNull();
 	});
 	it('videoRefs lists videos apart from photos', () => {
 		const meta = page([{ ...hero, video: 'media:opening-reel' }]) as never;
@@ -128,7 +137,7 @@ describe('the home default', () => {
 		const h = home.blocks.find((b) => b.type === 'hero');
 		const j = home.blocks.find((b) => b.type === 'jobCards');
 		expect(h).toMatchObject({ variant: 'reel', knockout: 'Make Sunday happen', jobs: 'show' });
-		expect(h && 'video' in h ? h.video : 'x').toBeNull();
+		expect(h).toMatchObject({ video: 'media:hub-hero-16x9', videoTall: 'media:hub-hero-9x16' });
 		expect(j).toMatchObject({ variant: 'fan' });
 		expect(validatePageMeta(home).ok).toBe(true);
 	});
