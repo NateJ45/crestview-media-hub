@@ -48,7 +48,13 @@ export interface SearchItem {
 	keywords?: string[];
 	/** Sundays only: yyyy-MM-dd, so "Dec 24" and "next Sunday" find the row. */
 	date?: string;
+	/** Actions done in the browser instead of following `href` (appearance, text size). */
+	run?: PaletteRun;
 }
+
+/** What a `run` action does: set the look or the text size at once, no reload. */
+export const PALETTE_RUNS = ['theme-dark', 'theme-light', 'text-large', 'text-standard'] as const;
+export type PaletteRun = (typeof PALETTE_RUNS)[number];
 
 export interface SearchResult extends SearchItem {
 	snippet: string;

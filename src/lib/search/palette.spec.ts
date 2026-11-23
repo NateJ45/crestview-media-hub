@@ -1,8 +1,31 @@
 // The palette's ranking, grouping, dates and recent pages. Invented items only.
 import { describe, expect, it } from 'vitest';
 import { groupResults, searchItems } from './rank';
-import { dateMatches, pageTitle, pushRecent, resultsFor, startGroups } from './palette';
+import {
+	dateMatches,
+	pageTitle,
+	pushRecent,
+	resultsFor,
+	startGroups,
+	withoutCurrentLook
+} from './palette';
 import { SEARCH_KINDS, type SearchItem } from './types';
+
+describe('withoutCurrentLook', () => {
+	const run = (r: SearchItem['run']): SearchItem => ({
+		kind: 'action',
+		key: `action:${r}`,
+		href: '#',
+		title: String(r),
+		text: '',
+		run: r
+	});
+	const all = [run('theme-dark'), run('theme-light'), run('text-large'), run('text-standard')];
+	it('hides the action that would change nothing', () => {
+		const shown = withoutCurrentLook(all, { dark: true, large: false }).map((i) => i.run);
+		expect(shown).toEqual(['theme-light', 'text-large']);
+	});
+});
 
 const item = (
 	kind: SearchItem['kind'],

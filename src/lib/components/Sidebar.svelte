@@ -21,6 +21,8 @@
 	const canTeam = $derived(can(roles, 'team.enter'));
 	const canAdmin = $derived(can(roles, 'admin.enter'));
 	const workspace = $derived<'team' | 'admin'>(inAdmin(path) ? 'admin' : 'team');
+	// Unread "For you" items (team layout data; for-you.ts).
+	const forYou = $derived(Number((page.data as { forYou?: number }).forYou ?? 0));
 
 	const groups = $derived(adminGroupsFor(roles));
 	const currentGroup = $derived(adminGroupOf(path));
@@ -133,7 +135,9 @@
 								<a href={item.href} class="link" class:on aria-current={on ? 'page' : undefined}>
 									{#if on}<span class="mark" aria-hidden="true"></span>{/if}<Icon
 										name={item.icon}
-									/>{item.label}
+									/>{item.label}{#if item.href === '/my/for-you' && forYou > 0}<span class="count">
+											{forYou}<span class="visually-hidden"> new</span>
+										</span>{/if}
 								</a>
 							</li>
 						{/each}
@@ -195,6 +199,19 @@
 	.opt:focus-visible {
 		outline: 3px solid #ffffff;
 		outline-offset: 2px;
+	}
+	/* Unread "For you" items: a number in a pill at the row's end (never colour alone). */
+	.count {
+		margin-left: auto;
+		min-width: 24px;
+		padding: 0 7px;
+		border-radius: var(--r-pill);
+		background: #ffffff;
+		color: #032868;
+		font-size: var(--t-xs);
+		font-weight: 700;
+		line-height: 22px;
+		text-align: center;
 	}
 	.foot {
 		flex-shrink: 0;

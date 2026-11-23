@@ -1,0 +1,26 @@
+// The "Get set up" steps on My Sundays, shared by the card and the server (first-run.ts).
+// Pure, no bindings. The order here is the order on the card.
+export const FIRST_RUN_STEPS = [
+	{ id: 'calendar', title: 'Put your Sundays in your calendar' },
+	{ id: 'appearance', title: 'Pick how the hub looks' },
+	{ id: 'learn', title: "Open your job's learning path" },
+	{ id: 'home-screen', title: 'Add the hub to your home screen' }
+] as const;
+
+export type FirstRunStep = (typeof FIRST_RUN_STEPS)[number]['id'];
+
+export const isFirstRunStep = (v: unknown): v is FirstRunStep =>
+	FIRST_RUN_STEPS.some((s) => s.id === v);
+
+export interface FirstRunState {
+	done: FirstRunStep[];
+	dismissed: boolean;
+}
+
+/** The steps this person can do now: the calendar step only while the feed is on. */
+export const firstRunSteps = (feedOn: boolean) =>
+	FIRST_RUN_STEPS.filter((s) => feedOn || s.id !== 'calendar');
+
+/** The card shows until every step it offers is done or the person puts it away. */
+export const showFirstRun = (s: FirstRunState, feedOn = true): boolean =>
+	!s.dismissed && firstRunSteps(feedOn).some((x) => !s.done.includes(x.id));

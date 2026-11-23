@@ -30,7 +30,8 @@
 		| 'plus'
 		| 'slides'
 		| 'clock'
-		| 'live';
+		| 'live'
+		| 'inbox';
 	interface Item {
 		href: string;
 		label: string;
@@ -99,6 +100,11 @@
 	// Public pages light "More" only for a page inside it (a 404 lights nothing).
 	const moreOn = $derived(area === 'team' ? !bar.some((b) => b.on) : rest.some((r) => r.on));
 
+	// Unread 'For you' items (team layout data): on the More button and the For you row.
+	const forYou = $derived(
+		area === 'team' && !admin ? Number((page.data as { forYou?: number }).forYou ?? 0) : 0
+	);
+
 	let more = $state(false);
 	// A link in the sheet navigates inside the app, so close it then.
 	$effect(() => {
@@ -133,8 +139,11 @@
 			<span class="icon">
 				{#if moreOn}<span class="pill" aria-hidden="true"></span>{/if}
 				<Icon name="menu" />
+				{#if forYou > 0 && !rest.some((r) => r.on)}<span class="dot" aria-hidden="true"></span>{/if}
 			</span>
-			<span class="lbl">More</span>
+			<span class="lbl">
+				More{#if forYou > 0}<span class="visually-hidden">, {forYou} new for you</span>{/if}
+			</span>
 		</button>
 	</div>
 </nav>
@@ -144,7 +153,12 @@
 		{#each rest as item (item.href)}
 			<li>
 				<a href={item.href} class="row" aria-current={item.on ? 'page' : undefined}>
-					<Icon name={item.icon} size={22} />{item.label}
+					<Icon
+						name={item.icon}
+						size={22}
+					/>{item.label}{#if item.href === '/my/for-you' && forYou > 0}<span class="count">
+							{forYou}<span class="visually-hidden"> new</span>
+						</span>{/if}
 				</a>
 			</li>
 		{/each}
@@ -231,6 +245,29 @@
 	.row:focus-visible {
 		outline: 3px solid var(--acc);
 		outline-offset: -3px;
+	}
+	/* Unread For you items: a number at the row's end, a dot on More (its label says how many). */
+	.count {
+		margin-left: auto;
+		min-width: 24px;
+		padding: 0 7px;
+		border-radius: var(--r-pill);
+		background: var(--acc);
+		color: var(--sf);
+		font-size: var(--t-xs);
+		font-weight: 700;
+		line-height: 22px;
+		text-align: center;
+	}
+	.dot {
+		position: absolute;
+		top: 3px;
+		right: 14px;
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background: var(--acc);
+		box-shadow: 0 0 0 2px var(--bar);
 	}
 	.more {
 		border: 0;

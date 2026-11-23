@@ -205,6 +205,24 @@ The views of one thing are tabs inside the page, never a second menu.
   the team), Appearance and Text size; signed in, also the other workspace, the public site and
   Sign out. On a Sunday, from 30 minutes before a service until it ends, the public header swaps
   "For the team" for a `StatusLamp` pill to `/watch` ("Live: watch now", `watchPill`).
+- **For you** (2026-11-22): the team workspace's inbox (`/my/for-you`) sits under Checklist in
+  the sidebar and first in "More". Its unread count is a number in a pill at the row's end
+  (white on the navy sidebar, `--acc` in the sheet) with "new" for screen readers; on the phone
+  "More" carries a small dot and its label says the count. Rows (`team/ForYouList`): an icon in
+  a circle per kind (tinted when new), the title, one line of detail, the day and a "New" badge
+  in words; coordinator kinds add a "Coordinators" chip. Pattern from GitHub's notifications
+  and Linear's inbox: newest first, one link per row, read state shown by weight, not colour.
+- **Calendar feed** (2026-11-22): `team/CalendarSubscribe` is two buttons, "Subscribe in your
+  calendar" (primary, the `webcal://` link) and "Copy link" (secondary, a toast says it worked),
+  over one line of what it holds. It sits in a "Your calendar" card on `/my` and on
+  `/my/calendar` (a narrow page: subscribe, how to add it per app, "Reset the link"). Hidden,
+  never a dead button, while the feed is off.
+- **Get set up** (2026-11-22, `team/FirstRunCard`): a two-column card under the lead on `/my`,
+  "n of 4" in the header and "Not now" (quiet) as its one header action; a `Meter` ring beside
+  a numbered list (the Monarch getting-started card). Each open step carries its own control
+  (the calendar buttons, Appearance and Text size, "Open my learning path", how to add it to
+  the home screen); a done step folds to a green tick and its title in lighter weight, with
+  ", done" for screen readers. The card goes when every step is done.
 - A "Skip to the page" link is the first focusable element; `main#main` takes focus. **Measure and titles:** tables, grids and dashboards run edge to edge; forms, detail pages and reading pages get a measure (about 62 to 72ch), never a full-width input. `.page-wrap` is the content box (the panel width, a `--gutter` all round). Public titles keep the serif; signed-in titles are Figtree semibold.
 
 ## Motion
@@ -329,7 +347,7 @@ reading pages only, `.page-wrap`, `.dash` (the 12-column dashboard grid, below),
 `/` or Ctrl/Cmd+K opens search (`WikiSearch`), `?` opens the help `Sheet` (`ShortcutHelp`), Esc
 closes a panel, sheet or menu (the browser does that for dialogs and popovers). A bare shortcut
 never fires while typing in a field or inside a dialog (`shortcutFor`, `isTypingTarget`), and every
-shortcut also has a visible control. Add a shortcut to the registry first; the help list reads it.
+shortcut also has a visible control. Add a shortcut to the registry first; the help list reads it. The palette's "Do something" group (Linear's command menu pattern) also does a few things in place: appearance and text size change at once with a toast, and the choice already in force is not offered.
 
 Other shared pieces: `Icon` (inline stroke icons, a label always beside or on the button),
 `PhotoPlaceholder` (an approved photo, or a finished panel in the job's colour and no text; a live

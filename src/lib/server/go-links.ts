@@ -40,13 +40,13 @@ const dec = new TextDecoder();
 
 // ---------- base64url ----------
 
-function toB64(bytes: Uint8Array): string {
+export function toB64(bytes: Uint8Array): string {
 	let s = '';
 	for (const b of bytes) s += String.fromCharCode(b);
 	return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function fromB64(text: string): Uint8Array<ArrayBuffer> | null {
+export function fromB64(text: string): Uint8Array<ArrayBuffer> | null {
 	if (!/^[A-Za-z0-9_-]*$/.test(text) || text.length % 4 === 1) return null;
 	const std = text.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((text.length + 3) % 4);
 	try {
@@ -59,7 +59,7 @@ function fromB64(text: string): Uint8Array<ArrayBuffer> | null {
 	}
 }
 
-async function key(secret: string, usage: 'sign' | 'verify'): Promise<CryptoKey> {
+export async function hmacKey(secret: string, usage: 'sign' | 'verify'): Promise<CryptoKey> {
 	return crypto.subtle.importKey(
 		'raw',
 		enc.encode(secret),
@@ -91,7 +91,7 @@ export async function signToken(secret: string, p: GoPayload): Promise<string> {
 	const body = toB64(enc.encode(JSON.stringify([VERSION, p.kind, p.person, p.service, p.exp])));
 	const sig = await crypto.subtle.sign(
 		'HMAC',
-		await key(secret, 'sign'),
+		await hmacKey(secret, 'sign'),
 		enc.encode(DOMAIN + body)
 	);
 	return `${body}.${toB64(new Uint8Array(sig))}`;
@@ -116,7 +116,7 @@ export async function verifyToken(
 	if (!sig || !raw || sig.length !== 32) return { ok: false, reason: 'malformed' };
 	const good = await crypto.subtle.verify(
 		'HMAC',
-		await key(secret, 'verify'),
+		await hmacKey(secret, 'verify'),
 		sig,
 		enc.encode(DOMAIN + parts[0])
 	);

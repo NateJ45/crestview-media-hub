@@ -40,6 +40,8 @@ export const teamWorkspace = [
 	{ href: '/my', label: 'My Sundays', icon: 'calendar', section: 'sundays', bar: true },
 	{ href: '/my/this-sunday', label: 'This Sunday', icon: 'team', section: 'sundays', bar: true },
 	{ href: '/my/checklist', label: 'Checklist', icon: 'list', section: 'sundays', bar: true },
+	// Carries the unread count (layout data `forYou`); first in the phone "More" sheet.
+	{ href: '/my/for-you', label: 'For you', icon: 'inbox', section: 'sundays', bar: false },
 	{ href: '/wiki', label: 'Guides', icon: 'book', section: 'team', bar: false },
 	{ href: '/my/learn', label: 'Learn', icon: 'route', section: 'team', bar: false },
 	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', bar: false },
@@ -199,7 +201,7 @@ export function jobWords(jobs: { role: string; service: string }[]): string {
 }
 
 /** A calendar file for one volunteer's row: one event per job, from arrival to 75 minutes after the start. */
-export function myCalendar(row: {
+export interface CalendarRow {
 	id: string;
 	date: string;
 	note: string;
@@ -211,7 +213,24 @@ export function myCalendar(row: {
 		arrive: string | null;
 		room: string;
 	}[];
-}): string {
+}
+
+export function myCalendar(row: CalendarRow): string {
+	return [
+		'BEGIN:VCALENDAR',
+		'VERSION:2.0',
+		'PRODID:-//Crestview Media Team//Hub//EN',
+		...calendarEvents(row),
+		'END:VCALENDAR',
+		''
+	].join('\r\n');
+}
+
+/**
+ * The VEVENTs for one row, CRLF-joined each. `stamp` is the DTSTAMP (UTC, yyyyMMddTHHmmssZ);
+ * the one-file download uses the row's date. The feed (calendar-feed.ts) passes its own.
+ */
+export function calendarEvents(row: CalendarRow, stamp?: string): string[] {
 	const ymd = row.date.replaceAll('-', '');
 	const uidBase = row.id.replace('#', '-');
 	// The Sheet's regular times are morning times on a 12-hour clock ("9:00", "11:00").
@@ -222,11 +241,11 @@ export function myCalendar(row: {
 		return `${ymd}T${hh}${String(total % 60).padStart(2, '0')}00`;
 	};
 	const esc = (s: string) => s.replace(/([,;\\])/g, '\\$1');
-	const events = row.jobs.map((j, i) => {
+	return row.jobs.map((j, i) => {
 		const lines = [
 			'BEGIN:VEVENT',
 			`UID:${uidBase}-${i}-${j.role.toLowerCase()}@crestview-media-hub`,
-			`DTSTAMP:${ymd}T000000Z`
+			`DTSTAMP:${stamp ?? `${ymd}T000000Z`}`
 		];
 		if (j.time) {
 			lines.push(
@@ -244,12 +263,4 @@ export function myCalendar(row: {
 		);
 		return lines.join('\r\n');
 	});
-	return [
-		'BEGIN:VCALENDAR',
-		'VERSION:2.0',
-		'PRODID:-//Crestview Media Team//Hub//EN',
-		...events,
-		'END:VCALENDAR',
-		''
-	].join('\r\n');
 }

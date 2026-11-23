@@ -38,6 +38,9 @@
 	import OpenJobs from '#lib/components/team/OpenJobs.svelte';
 	import WeekNote from '#lib/components/team/WeekNote.svelte';
 	import YourYear from '#lib/components/team/YourYear.svelte';
+	import CalendarSubscribe from '#lib/components/team/CalendarSubscribe.svelte';
+	import FirstRunCard from '#lib/components/team/FirstRunCard.svelte';
+	import { showFirstRun } from '#lib/first-run.js';
 	import { weekPhase } from '#lib/arrival.js';
 	import type { PageProps } from './$types';
 
@@ -130,6 +133,8 @@
 	}
 
 	const ready = $derived(thanks ? null : s.ready);
+	// "Get set up" (first-run.ts): until every step is done or "Not now".
+	const showFirst = $derived(showFirstRun(data.firstRun, !!data.calendar));
 	// While your service is on air the answer buttons give way to the checklist.
 	const live = $derived(daysTo === 0 && onDay.state === 'live');
 	// Mon to Wed: what's coming; Thu to Sat: arrive by and the checklist; the day: This Sunday.
@@ -313,6 +318,10 @@
 			</div>
 		{/if}
 
+		{#if showFirst}
+			<div class="span-2"><FirstRunCard state={data.firstRun} calendar={data.calendar} /></div>
+		{/if}
+
 		<div class="span-2"><YourYear year={data.year} today={data.today} /></div>
 		<OpenJobs jobs={data.openJobs} result={offerResult} />
 		{#if data.learnStep}<LearnStep step={data.learnStep} />{/if}
@@ -335,6 +344,12 @@
 					</Button>
 				</p>
 			</BoardCard>
+		{/if}
+
+		{#if data.calendar && !(showFirst && !data.firstRun.done.includes('calendar'))}
+			<Card title="Your calendar">
+				<CalendarSubscribe links={data.calendar} />
+			</Card>
 		{/if}
 
 		<BoardCard id="need" title="Need something?">

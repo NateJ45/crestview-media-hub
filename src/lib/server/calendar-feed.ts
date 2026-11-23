@@ -1,0 +1,257 @@
+// The personal calendar feed: a signed, per-person address (/cal/<token>.ics, also offered as
+// webcal://) that a calendar app polls for the person's OWN Sundays: their job, the service,
+// arrive-by to after the service, the room. Never anyone else's name. Read only: the Sheet
+// stays the master. Off (404) without the Worker secret LINK_SECRET, like the /go links.
+//
+// token = base64url(payload) + "." + base64url(signature)
+//   payload   = JSON [1, person, expiryUnixSeconds]
+//   signature = HMAC-SHA256(LINK_SECRET, "cal1." + base64url(payload) + "." + salt)
+// The salt is per person in D1 (calendar_feeds, migration 0028) and never in the link, so
+// "Reset the link" (a new salt) turns off every older link at once. The "cal1." domain keeps
+// a feed token from ever passing as a /go token and the other way round.
+import type { Checklist, Setup } from '#lib/rota-types.js';
+import { calendarEvents } from '#lib/team.js';
+import { addDays, getMeta, listChecklists, listPeople, sundaysFor } from './db.js';
+import { fromB64, hmacKey, toB64 } from './go-links.js';
+import { publicOrigin, type OriginEnv } from './origin.js';
+import { toCard } from './team-sundays.js';
+
+export interface FeedEnv extends OriginEnv {
+	LINK_SECRET?: string;
+}
+
+const VERSION = 1;
+const DOMAIN = 'cal1.';
+const MAX_TOKEN = 400;
+/** A feed link works this long after it was made; opening /my makes a fresh one. */
+export const FEED_LIFE_DAYS = 730;
+/** How far back the feed keeps past Sundays (so last week's stays in the calendar). */
+const PAST_DAYS = 28;
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+// ---------- the salt ----------
+
+function newSalt(): string {
+	const b = new Uint8Array(18);
+	crypto.getRandomValues(b);
+	return toB64(b);
+}
+
+export async function feedSalt(db: D1Database, rota: string): Promise<string | null> {
+	const r = await db
+		.prepare(`SELECT salt FROM calendar_feeds WHERE rota = ?`)
+		.bind(rota)
+		.first<{ salt: string }>();
+	return r?.salt ?? null;
+}
+
+/** The person's salt, made on first use. */
+export async function ensureSalt(db: D1Database, rota: string, now = new Date()): Promise<string> {
+	const have = await feedSalt(db, rota);
+	if (have) return have;
+	await db
+		.prepare(
+			`INSERT INTO calendar_feeds (rota, salt, created_at) VALUES (?, ?, ?) ON CONFLICT (rota) DO NOTHING`
+		)
+		.bind(rota, newSalt(), now.toISOString())
+		.run();
+	return (await feedSalt(db, rota))!;
+}
+
+/** "Reset the link": a new salt, so every older link answers 404 from now on. */
+export async function resetSalt(db: D1Database, rota: string, now = new Date()): Promise<void> {
+	await db
+		.prepare(
+			`INSERT INTO calendar_feeds (rota, salt, created_at) VALUES (?, ?, ?)
+			 ON CONFLICT (rota) DO UPDATE SET salt = excluded.salt, created_at = excluded.created_at`
+		)
+		.bind(rota, newSalt(), now.toISOString())
+		.run();
+}
+
+// ---------- sign and verify ----------
+
+async function sign(secret: string, body: string, salt: string): Promise<string> {
+	const sig = await crypto.subtle.sign(
+		'HMAC',
+		await hmacKey(secret, 'sign'),
+		enc.encode(`${DOMAIN}${body}.${salt}`)
+	);
+	return toB64(new Uint8Array(sig));
+}
+
+export async function signFeedToken(
+	secret: string,
+	person: string,
+	salt: string,
+	exp: number
+): Promise<string> {
+	const body = toB64(enc.encode(JSON.stringify([VERSION, person, exp])));
+	return `${body}.${await sign(secret, body, salt)}`;
+}
+
+/**
+ * The person a feed token is for, or null (bad shape, bad signature, reset, expired). The
+ * salt is read only after the payload parses; nothing is written for any caller.
+ */
+export async function verifyFeedToken(
+	secret: string | undefined,
+	token: string,
+	saltFor: (person: string) => Promise<string | null>,
+	now = Date.now()
+): Promise<string | null> {
+	if (!secret || token.length > MAX_TOKEN) return null;
+	const parts = token.split('.');
+	if (parts.length !== 2) return null;
+	const raw = fromB64(parts[0]);
+	const sig = fromB64(parts[1]);
+	if (!raw || !sig || sig.length !== 32) return null;
+	let v: unknown;
+	try {
+		v = JSON.parse(dec.decode(raw));
+	} catch {
+		return null;
+	}
+	if (
+		!Array.isArray(v) ||
+		v.length !== 3 ||
+		v[0] !== VERSION ||
+		typeof v[1] !== 'string' ||
+		!v[1] ||
+		typeof v[2] !== 'number' ||
+		!Number.isFinite(v[2])
+	)
+		return null;
+	const salt = await saltFor(v[1]);
+	if (!salt) return null;
+	const good = await crypto.subtle.verify(
+		'HMAC',
+		await hmacKey(secret, 'verify'),
+		sig,
+		enc.encode(`${DOMAIN}${parts[0]}.${salt}`)
+	);
+	if (!good || v[2] * 1000 <= now) return null;
+	return v[1];
+}
+
+export interface FeedLinks {
+	/** https://.../cal/<token>.ics: to copy into Google Calendar or Outlook. */
+	https: string;
+	/** webcal://.../cal/<token>.ics: opens the phone's calendar app to subscribe. */
+	webcal: string;
+}
+
+/** The person's feed addresses, or null when LINK_SECRET or the hub address is not set. */
+export async function feedLinks(
+	env: FeedEnv,
+	db: D1Database,
+	rota: string,
+	requestUrl?: URL | string,
+	now = Date.now()
+): Promise<FeedLinks | null> {
+	const origin = publicOrigin(env, requestUrl);
+	if (!env.LINK_SECRET || !origin || !rota) return null;
+	const salt = await ensureSalt(db, rota, new Date(now));
+	const exp = Math.floor(now / 1000) + FEED_LIFE_DAYS * 86_400;
+	const token = await signFeedToken(env.LINK_SECRET, rota, salt, exp);
+	const https = `${origin}/cal/${token}.ics`;
+	return { https, webcal: https.replace(/^https?:/, 'webcal:') };
+}
+
+// ---------- the calendar ----------
+
+/** One ICS line folded at 75 octets (RFC 5545 3.1). */
+function fold(line: string): string {
+	const bytes = enc.encode(line);
+	if (bytes.length <= 75) return line;
+	const out: string[] = [];
+	let cur = '';
+	let size = 0;
+	for (const ch of line) {
+		const n = enc.encode(ch).length;
+		if (size + n > (out.length ? 74 : 75)) {
+			out.push(cur);
+			cur = '';
+			size = 0;
+		}
+		cur += ch;
+		size += n;
+	}
+	out.push(cur);
+	return out.join('\r\n ');
+}
+
+/** New York's rules since 2007, so the TZID in each event has its definition beside it. */
+const NEW_YORK = [
+	'BEGIN:VTIMEZONE',
+	'TZID:America/New_York',
+	'BEGIN:DAYLIGHT',
+	'TZOFFSETFROM:-0500',
+	'TZOFFSETTO:-0400',
+	'TZNAME:EDT',
+	'DTSTART:20070311T020000',
+	'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU',
+	'END:DAYLIGHT',
+	'BEGIN:STANDARD',
+	'TZOFFSETFROM:-0400',
+	'TZOFFSETTO:-0500',
+	'TZNAME:EST',
+	'DTSTART:20071104T020000',
+	'RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU',
+	'END:STANDARD',
+	'END:VTIMEZONE'
+];
+
+/** The whole feed from already-loaded rows: pure, for tests. Away rows are left out. */
+export function feedCalendar(
+	rows: Awaited<ReturnType<typeof sundaysFor>>,
+	rota: string,
+	setup: Setup | null,
+	lists: Checklist[],
+	today: string,
+	now = new Date()
+): string {
+	const stamp = now
+		.toISOString()
+		.replace(/[-:]/g, '')
+		.replace(/\.\d+Z$/, 'Z');
+	const events = rows
+		.map((r) => toCard(r.service, rota, setup, lists, today))
+		.filter((c) => c.jobs.length && !c.away)
+		.flatMap((c) => calendarEvents(c, stamp));
+	return [
+		'BEGIN:VCALENDAR',
+		'VERSION:2.0',
+		'PRODID:-//Crestview Media Team//Hub//EN',
+		'CALSCALE:GREGORIAN',
+		'METHOD:PUBLISH',
+		'X-WR-CALNAME:Crestview Media: my Sundays',
+		'X-WR-TIMEZONE:America/New_York',
+		'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
+		'X-PUBLISHED-TTL:PT6H',
+		...NEW_YORK,
+		...events.flatMap((e) => e.split('\r\n')),
+		'END:VCALENDAR',
+		''
+	]
+		.map(fold)
+		.join('\r\n');
+}
+
+/** The feed for a person still on the Roster, else null (404). */
+export async function buildFeed(
+	db: D1Database,
+	rota: string,
+	today: string,
+	now = new Date()
+): Promise<string | null> {
+	const people = await listPeople(db);
+	if (!people.some((p) => p.rota === rota)) return null;
+	const [meta, lists, rows] = await Promise.all([
+		getMeta(db),
+		listChecklists(db),
+		sundaysFor(db, rota, addDays(today, -PAST_DAYS), 80)
+	]);
+	return feedCalendar(rows, rota, meta?.setup ?? null, lists, today, now);
+}

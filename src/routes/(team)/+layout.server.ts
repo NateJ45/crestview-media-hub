@@ -4,7 +4,9 @@ import { env } from 'cloudflare:workers';
 import { redirect } from '@sveltejs/kit';
 import { landingFor } from '#lib/server/access.js';
 import { requireCan, requireRole } from '#lib/server/guards.js';
-import { getMeta } from '#lib/server/db.js';
+import { getMeta, todayIso } from '#lib/server/db.js';
+import { can } from '#lib/capabilities.js';
+import { forYouCount } from '#lib/server/for-you.js';
 import { formsInApp } from '#lib/server/forms.js';
 import type { LayoutServerLoad } from './$types';
 
@@ -25,7 +27,18 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			: requireRole(locals, 'volunteer', url);
 	depends('rota:data'); // ROTA_DEP in live.svelte.ts
 	const meta = await getMeta(env.DB);
+	// The "For you" count beside its sidebar and More item. On /my/for-you itself the page
+	// moves the cursor, so the count there is 0.
+	const forYou =
+		who.rota && can(locals.roles, 'team.enter') && url.pathname !== '/my/for-you'
+			? await forYouCount(env.DB, {
+					rota: who.rota,
+					roles: locals.roles,
+					today: todayIso(),
+					now: new Date().toISOString()
+				}).catch(() => 0)
+			: 0;
 	// FORMS_IN_APP = "on": the in-app check-in, training and problem pages exist and the
 	// Google Form links point at them instead (the Google Form stays as a quiet fallback).
-	return { ...who, version: meta?.version ?? null, formsInApp: formsInApp(env) };
+	return { ...who, version: meta?.version ?? null, formsInApp: formsInApp(env), forYou };
 };

@@ -147,3 +147,49 @@ describe('the news source', () => {
 		expect(coord.items.some((i) => i.key === 'action:new-announcement')).toBe(true);
 	});
 });
+
+describe('palette actions', () => {
+	const keys = (items: { key: string }[]) => new Set(items.map((i) => i.key));
+
+	it('gives the team Confirm, For you and the calendar, each from a source with a capability', async () => {
+		for (const name of ['my-actions', 'cover-ask', 'look'])
+			expect(SOURCES.find((s) => s.name === name)?.cap).toBeTruthy();
+		const pat = await index(['volunteer'], 'Pat');
+		const k = keys(pat.items);
+		expect(k.has('action:for-you')).toBe(true);
+		expect(k.has('action:calendar')).toBe(true);
+		const confirm = pat.items.find((i) => i.key === 'action:confirm-next')!;
+		expect(confirm.href).toBe('/my');
+		expect(confirm.where).toBe('Sun, Nov 22, Sound, Traditional');
+		// No cover ask for a volunteer.
+		expect(k.has('action:ask-cover')).toBe(false);
+	});
+
+	it('drops Confirm once the person has said yes for the slots they hold', async () => {
+		await db
+			.prepare(
+				`INSERT INTO confirmations (person, service_id, slots, at) VALUES ('Pat', '2026-11-22', 'tradSound', '2026-11-21T10:00:00Z')`
+			)
+			.run();
+		const pat = await index(['volunteer'], 'Pat');
+		expect(keys(pat.items).has('action:confirm-next')).toBe(false);
+	});
+
+	it('gives coordinators "Ask someone to cover" the soonest open job', async () => {
+		const sam = await index(['coordinator'], 'Sam');
+		const ask = sam.items.find((i) => i.key === 'action:ask-cover')!;
+		expect(ask.title).toBe('Ask someone to cover Camera, Traditional');
+		expect(ask.where).toBe('Sun, Nov 29, the next open job');
+		expect(ask.href).toBe('/admin#attn');
+		// Church staff read, never edit the rota.
+		const staff = await index(['guest', 'viewer'], null);
+		expect(keys(staff.items).has('action:ask-cover')).toBe(false);
+		expect(keys(staff.items).has('action:for-you')).toBe(false);
+	});
+
+	it('gives everyone the look actions as browser runs, not links', async () => {
+		const staff = await index(['guest', 'viewer'], null);
+		const runs = staff.items.filter((i) => i.run).map((i) => i.run);
+		expect(runs).toEqual(['theme-dark', 'theme-light', 'text-large', 'text-standard']);
+	});
+});

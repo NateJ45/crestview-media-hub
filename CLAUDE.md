@@ -97,7 +97,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
   change both and bump `contract`). README "Rota sync" has the flow.
 - D1 is a mirror: each sync replaces it from the Sheet. Only `checklist_ticks`, `confirmations`,
   `audit`, `usage_counts` (feature use counters, one number per day and key, never who; `usage.ts`), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the
-  5-minute pull via `stats.ts`; never put a name in it), `slot_offers` ("I can do this" offers, `slot-offers.ts`), `enquiries` (the "Try a Sunday" form,
+  5-minute pull via `stats.ts`; never put a name in it), `slot_offers` ("I can do this" offers, `slot-offers.ts`), `calendar_feeds` (one salt per person for the calendar feed), `first_run` (the Get set up card), `for_you_seen` (the For you cursor and the person's own Sundays copy, `for-you.ts`), `enquiries` (the "Try a Sunday" form,
   `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*`
   (the media library) and the `wiki_*` tables (Guides, below) are app-owned. Rota data reaches D1 only via `upsertSnapshot`;
   changes go to the Sheet with `callAction`.
@@ -181,7 +181,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 ## Search (built 2026-11-22)
 
-- One palette (Ctrl+K, `WikiSearch.svelte`) over `GET /search.json`, built per request from `SOURCES` in `src/lib/server/search-sources.ts`; each source names its capability, so the server never sends a volunteer the Roster, contact details or other people's Sundays. Never put an email, phone or away date in an item. A new kind = a source plus a test in `search-sources.spec.ts`. Ranking is in the browser (`src/lib/search`). Misses: `search_misses` (words and counts only, Roster names dropped). README "Search".
+- One palette (Ctrl+K, `WikiSearch.svelte`) over `GET /search.json`, built per request from `SOURCES` in `src/lib/server/search-sources.ts`; each source names its capability, so the server never sends a volunteer the Roster, contact details or other people's Sundays. Never put an email, phone or away date in an item. A new kind = a source plus a test in `search-sources.spec.ts`. Palette actions are `kind: action` items; appearance and text size use `run`, never a link. Ranking is in the browser (`src/lib/search`). Misses: `search_misses` (words and counts only, Roster names dropped). README "Search".
 
 ## Worship documents (built 2026-11-22)
 
@@ -191,6 +191,12 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 ## Rota health (built 2026-11-22)
 
 - `/admin/health` (`health.read`, not church staff): load per person, runs, bench, odds, goal, decisions; definitions only in `src/lib/rota-health.ts` (README "Rota health"). Staff see team numbers on `/admin/staff`, never names. Goal and decisions are `documents` rows, never repo content.
+
+## For you, calendar feed, Get set up (built 2026-11-22)
+
+- `/my/for-you` (`src/lib/server/for-you.ts`, README "For you"): one list from existing tables, each kind with its capability in `FOR_YOU_SOURCES` (never a role name); count in the sidebar and More. Seen moves forward only; the Sundays copy holds only the person's own part, never another name. Enquiries show the job only. Nothing is emailed.
+- Calendar feed `/cal/<token>.ics` (`calendar-feed.ts`, README "Calendar feed"): signed with `LINK_SECRET` under its own `cal1.` domain plus a per-person salt (`calendar_feeds`); "Reset the link" swaps the salt. Only the person's own jobs, times and rooms; 404 unless the token is valid; the route never writes.
+- "Get set up" on `/my` (`first-run.ts`, README "Get set up"): steps per person in `first_run`, never localStorage; only ever added; gone when done or after "Not now".
 
 ## Not built yet
 

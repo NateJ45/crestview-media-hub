@@ -15,9 +15,12 @@ import { teamDeps } from '#lib/server/team-env.js';
 import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
 import { loadMyYear, nextLearningStep, orderArrived } from '#lib/server/my-dashboard.js';
 import { offerSlot, openJobsFor, withdrawOffer } from '#lib/server/slot-offers.js';
+import { feedLinks } from '#lib/server/calendar-feed.js';
+import { firstRunFor } from '#lib/server/first-run.js';
+import type { FirstRunState } from '#lib/first-run.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, depends }) => {
+export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	depends('rota:data');
 	const today = todayIso();
 	const rota = locals.rota!;
@@ -32,7 +35,27 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 		nextLearningStep(env.DB, rota)
 	]);
 	const orderIn = await orderArrived(env.DB, sundays.next?.date ?? null);
-	return { today, sundays, team, requests, cover, news, year, openJobs, learnStep, orderIn };
+	// The personal calendar feed (null while LINK_SECRET is unset): calendar-feed.ts.
+	const calendar = await feedLinks(env, env.DB, rota, url).catch(() => null);
+	// "Get set up": remembered per person in D1 (first-run.ts).
+	const firstRun: FirstRunState = await firstRunFor(env.DB, rota).catch(() => ({
+		done: [],
+		dismissed: true
+	}));
+	return {
+		today,
+		sundays,
+		team,
+		requests,
+		cover,
+		news,
+		year,
+		openJobs,
+		learnStep,
+		orderIn,
+		calendar,
+		firstRun
+	};
 };
 
 export const actions: Actions = {

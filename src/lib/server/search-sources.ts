@@ -16,7 +16,15 @@ import { areaLabel } from '#lib/wiki/types.js';
 import { addDays, comingSunday, dateWords, shortDay } from '#lib/search/dates.js';
 import type { SearchIndex, SearchItem } from '#lib/search/types.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
-import { listChecklists, listPeople, listTraining, servicesInRange, sundaysFor } from './db.js';
+import {
+	listChecklists,
+	listPeople,
+	listTraining,
+	openSlots,
+	servicesInRange,
+	sundaysFor
+} from './db.js';
+import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { getPublished } from './documents.js';
 import { PAGE_KIND } from './public-pages.js';
 import { searchEntriesFor } from './wiki.js';
@@ -384,12 +392,118 @@ const actionsSource: SearchSource = {
 	}
 };
 
+/**
+ * The team's own palette actions: confirm the next Sunday (only while it needs an answer),
+ * For you, the calendar feed. Each goes to the page that does it; nothing is done from here.
+ */
+const myActionsSource: SearchSource = {
+	name: 'my-actions',
+	cap: 'team.enter',
+	async load(db, viewer) {
+		const out: SearchItem[] = [
+			{
+				kind: 'action',
+				key: 'action:for-you',
+				href: '/my/for-you',
+				title: 'Open For you',
+				where: 'Asks, news and changes for you',
+				text: '',
+				keywords: ['inbox', 'notifications', 'for you', 'new']
+			},
+			{
+				kind: 'action',
+				key: 'action:calendar',
+				href: '/my/calendar',
+				title: 'Subscribe to my calendar',
+				where: 'Your Sundays in your calendar app',
+				text: '',
+				keywords: ['calendar', 'ical', 'webcal', 'google calendar', 'subscribe']
+			}
+		];
+		if (!viewer.rota) return out;
+		const next = (await sundaysFor(db, viewer.rota, viewer.today, 6)).find(
+			(m) => m.jobs.length > 0 && !m.away
+		);
+		if (next) {
+			const [row] = await confirmationsFor(db, [next.service.id]).then((r) =>
+				r.filter((c) => c.person === viewer.rota)
+			);
+			if (!isConfirmed(next.service, viewer.rota, row)) {
+				const jobs = jobsOf(next.service, viewer.rota);
+				out.unshift({
+					kind: 'action',
+					key: 'action:confirm-next',
+					href: '/my',
+					title: 'Confirm my next Sunday',
+					where: `${shortDay(next.service.date)}, ${jobs.map((j) => `${j.role}, ${j.service}`).join(' and ')}`,
+					text: "Say you'll be there.",
+					keywords: ['confirm', "i'll be there", 'yes', 'attend']
+				});
+			}
+		}
+		return out;
+	}
+};
+
+/** Coordinators: the soonest open job, to ask someone from the overview's list. */
+const coverAskSource: SearchSource = {
+	name: 'cover-ask',
+	cap: 'rota.edit',
+	async load(db, viewer) {
+		const [first] = await openSlots(db, viewer.today, WEEKS);
+		if (!first) return [];
+		const j = JOBS[first.slot];
+		return [
+			{
+				kind: 'action',
+				key: 'action:ask-cover',
+				href: '/admin#attn',
+				title: `Ask someone to cover ${j.role}, ${j.service}`,
+				where: `${shortDay(first.date)}, the next open job`,
+				text: 'Pick who to ask from the overview. It lands on their My Sundays.',
+				keywords: ['ask', 'cover', 'gap', 'fill', 'open job']
+			}
+		];
+	}
+};
+
+/** Appearance and text size, done at once in the browser (`run`). Everyone signed in. */
+const lookSource: SearchSource = {
+	name: 'look',
+	cap: 'guides.read',
+	async load() {
+		const look = (
+			run: SearchItem['run'] & string,
+			title: string,
+			keywords: string[]
+		): SearchItem => ({
+			kind: 'action',
+			key: `action:${run}`,
+			href: '#',
+			run,
+			title,
+			where: 'This device',
+			text: '',
+			keywords
+		});
+		return [
+			look('theme-dark', 'Switch to dark', ['dark mode', 'night', 'appearance', 'theme']),
+			look('theme-light', 'Switch to light', ['light mode', 'day', 'appearance', 'theme']),
+			look('text-large', 'Large text', ['bigger', 'font size', 'zoom', 'text size']),
+			look('text-standard', 'Standard text', ['smaller', 'font size', 'text size'])
+		];
+	}
+};
+
 /** Every source, in the order their items are listed (ties keep this order). */
 export const SOURCES: SearchSource[] = [
 	guidesSource,
 	sundaysSource,
 	mySundaysSource,
+	myActionsSource,
+	coverAskSource,
 	actionsSource,
+	lookSource,
 	checklistsSource,
 	newsSource,
 	peopleSource,
