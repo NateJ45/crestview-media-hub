@@ -6,6 +6,7 @@
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
 	import ThemeChoice from './ThemeChoice.svelte';
+	import TextSizeChoice from './TextSizeChoice.svelte';
 	import SyncState from './SyncState.svelte';
 	import { can, roleLabel, type AnyRole } from '#lib/capabilities.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
@@ -126,7 +127,10 @@
 	     status line that changes height moves the nav links, never the control below it. -->
 	{#if who && workspace === 'admin'}<div class="sync-slot"><SyncState /></div>{/if}
 
-	<div class="theme-slot"><ThemeChoice compact onDark /></div>
+	<div class="theme-slot">
+		<ThemeChoice compact onDark />
+		<TextSizeChoice compact onDark />
+	</div>
 
 	{#if who}
 		<div class="status">
@@ -145,7 +149,7 @@
 </aside>
 
 <style>
-	/* Workspace switcher: two worded options, 52px, the active one filled (shape, not only colour). */
+	/* Workspace switcher: two worded options, the active one filled (shape, not only colour). */
 	.switch {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
@@ -161,12 +165,12 @@
 		align-items: center;
 		justify-content: center;
 		gap: var(--s-2);
-		min-height: 52px;
+		min-height: var(--btn-h-lg);
 		padding: 0 6px;
 		white-space: nowrap;
 		border-radius: calc(var(--r-md) - 3px);
 		color: var(--side-ink);
-		font-size: 16px;
+		font-size: var(--t-base);
 		font-weight: 600;
 		line-height: 1.15;
 		text-align: center;
@@ -175,7 +179,7 @@
 			background-color var(--dur-1) var(--press),
 			color var(--dur-1) var(--press);
 	}
-	/* At 272px two icons plus words do not fit on one line; the filled option is the marker. */
+	/* At 240px two icons plus words do not fit on one line; the filled option is the marker. */
 	.opt :global(svg) {
 		display: none;
 	}
@@ -196,7 +200,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
-		min-height: var(--tap);
+		min-height: var(--side-row);
 		padding: 0 var(--s-3);
 		margin-top: calc(var(--s-2) * -1);
 		border-radius: var(--r-md);
@@ -250,7 +254,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
-		min-height: 48px;
+		min-height: var(--btn-h);
 		margin-top: calc(var(--s-2) * -1);
 		padding: 0 var(--s-3);
 		border: 0;
@@ -259,7 +263,7 @@
 		box-shadow: inset 0 0 0 1px var(--side-line);
 		color: var(--side-ink-strong);
 		font: inherit;
-		font-size: 17px;
+		font-size: var(--t-base);
 		font-weight: 600;
 		cursor: pointer;
 		text-align: left;
@@ -277,7 +281,7 @@
 		border-radius: 6px;
 		background: rgba(255, 255, 255, 0.12);
 		color: var(--side-ink);
-		font-size: 14px;
+		font-size: var(--t-xs);
 		font-weight: 600;
 	}
 	/* The links take the spare height and scroll if the window is short, so the foot
@@ -296,7 +300,7 @@
 	}
 	.group-label {
 		padding: 0 var(--s-3) 6px;
-		font-size: 15px;
+		font-size: var(--t-xs);
 		font-weight: 600;
 		color: var(--side-label);
 	}
@@ -314,11 +318,11 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
-		min-height: 48px;
+		min-height: var(--side-row);
 		padding: 0 var(--s-3);
 		border-radius: var(--r-md);
 		color: var(--side-ink);
-		font-size: 17px;
+		font-size: var(--t-base);
 		font-weight: 600;
 		text-decoration: none;
 		transition:
@@ -356,6 +360,8 @@
 	}
 	.theme-slot {
 		flex-shrink: 0;
+		display: grid;
+		gap: var(--s-2);
 	}
 	.status {
 		flex-shrink: 0;
@@ -370,7 +376,7 @@
 		text-decoration: none;
 	}
 	.status-date {
-		font-size: 17px;
+		font-size: var(--t-base);
 		font-weight: 700;
 	}
 	.status-row {
@@ -386,7 +392,7 @@
 		gap: var(--s-3);
 		color: #ffffff;
 		text-decoration: none;
-		min-height: var(--tap);
+		min-height: var(--side-row);
 		border-radius: var(--r-sm);
 	}
 	.who-text {
@@ -395,8 +401,8 @@
 		min-width: 0;
 	}
 	.avatar {
-		width: 44px;
-		height: 44px;
+		width: 36px;
+		height: 36px;
 		flex-shrink: 0;
 		border-radius: var(--r-pill);
 		background: rgba(255, 255, 255, 0.14);
@@ -430,20 +436,20 @@
 	.link:focus-visible {
 		outline-offset: -3px;
 	}
-	/* Short windows (a 900px laptop): tighter rows, still 44px targets, so nothing scrolls. */
+	/* Short windows (a 900px laptop): tighter rows, 36px rows, so nothing scrolls. */
 	@media (max-height: 960px) {
 		.side {
 			padding-top: var(--s-4);
 			gap: var(--s-3);
 		}
 		.link {
-			min-height: var(--tap);
+			min-height: var(--side-row);
 		}
 		.group-label {
 			padding-bottom: 2px;
 		}
 		.search {
-			min-height: var(--tap);
+			min-height: var(--btn-h);
 		}
 		.status {
 			padding: var(--s-3);

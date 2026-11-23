@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { navItems } from '#lib/content/hub.js';
 	import ThemeChoice from './ThemeChoice.svelte';
+	import TextSizeChoice from './TextSizeChoice.svelte';
 
 	const signedIn = $derived(Boolean(page.data.signedIn));
 </script>
@@ -32,7 +33,7 @@
 				</li>
 			</ul>
 		</nav>
-		<div class="theme"><ThemeChoice /></div>
+		<div class="theme"><ThemeChoice /><TextSizeChoice /></div>
 	</div>
 </footer>
 
@@ -84,6 +85,11 @@
 	li a:hover {
 		text-decoration: underline;
 		text-underline-offset: 4px;
+	}
+	.theme {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-4) var(--s-8);
 	}
 	@media (min-width: 1024px) {
 		.inner {

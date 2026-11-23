@@ -3,6 +3,7 @@ import { render } from 'svelte/server';
 import Avatar from './Avatar.svelte';
 import DataTable from './DataTable.svelte';
 import Field from './Field.svelte';
+import IconButton from './IconButton.svelte';
 import JobCell from './JobCell.svelte';
 import Segmented from './Segmented.svelte';
 import type { Column } from './data-table.js';
@@ -41,6 +42,11 @@ describe('kit markup', () => {
 		// sorted by Sundays descending: Sam (12) before Pat (3)
 		expect(body.indexOf('Sam')).toBeLessThan(body.indexOf('Pat'));
 		expect(body).toContain('Lead');
+	});
+	it('IconButton: the label is the accessible name and the tooltip text', () => {
+		const { body } = render(IconButton, { props: { icon: 'edit', label: "Edit Sam's Sunday" } });
+		expect(body).toContain(`aria-label="Edit Sam's Sunday"`);
+		expect(body).toContain('role="tooltip"');
 	});
 	it('DataTable: an empty table shows the empty slot only when given one', () => {
 		const { body } = render(DataTable<R>, {

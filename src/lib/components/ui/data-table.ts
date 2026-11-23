@@ -26,7 +26,19 @@ export type Column<T> = {
 	sortable?: boolean;
 	/** Numbers default to the end; everything else to the start. */
 	align?: 'start' | 'end';
+	/**
+	 * Phone card layout: the `primary` column is the row's first line (and carries its link);
+	 * the `secondary` column is the muted second line. Other columns follow without labels
+	 * (numbers keep theirs). With neither marked the card shows label and value lines.
+	 */
+	role?: 'primary' | 'secondary';
 };
+
+/** The column that carries the row's link: the marked one, else the first non-actions column. */
+export function primaryKey<T>(columns: readonly Column<T>[]): string | undefined {
+	return (columns.find((c) => c.role === 'primary') ?? columns.find((c) => c.type !== 'actions'))
+		?.key;
+}
 
 export type SortState = { key: string; dir: 'asc' | 'desc' } | null;
 

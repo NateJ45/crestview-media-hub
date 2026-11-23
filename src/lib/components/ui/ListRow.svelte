@@ -54,8 +54,8 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-4);
-		min-height: 64px;
-		padding: var(--s-3) var(--s-5);
+		min-height: var(--row-list);
+		padding: var(--s-2) var(--card-pad);
 		color: var(--ink);
 		text-decoration: none;
 	}

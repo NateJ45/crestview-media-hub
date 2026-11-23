@@ -61,7 +61,7 @@
 		grid-template-columns: 4.5rem 1fr auto;
 		gap: var(--s-4);
 		align-items: center;
-		min-height: 60px;
+		min-height: var(--row-list);
 		padding: var(--s-3) var(--s-5);
 		color: var(--ink);
 		text-decoration: none;

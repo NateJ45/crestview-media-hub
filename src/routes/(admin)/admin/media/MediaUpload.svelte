@@ -129,7 +129,7 @@
 		font-weight: 700;
 	}
 	.pick input {
-		min-height: 52px;
+		min-height: var(--btn-h-lg);
 		font-size: var(--t-base);
 	}
 	.pv {

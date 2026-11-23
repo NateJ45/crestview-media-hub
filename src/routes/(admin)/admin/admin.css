@@ -104,7 +104,7 @@
 .adm-search {
 	flex: 1 1 16rem;
 	max-width: 26rem;
-	min-height: 48px;
+	min-height: var(--input-h);
 	font-size: var(--t-base);
 }
 .adm-count {
@@ -175,7 +175,7 @@
 /* Editor controls (EditCell and the away list). */
 .adm-select {
 	width: 100%;
-	min-height: 48px;
+	min-height: var(--input-h);
 	padding: 0 var(--s-2) 0 var(--s-3);
 	border: 2px solid var(--ln2);
 	border-radius: var(--r-md);

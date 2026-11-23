@@ -11,6 +11,7 @@
 	import TopNav from './TopNav.svelte';
 	import WikiSearch from './wiki/WikiSearch.svelte';
 	import SharedNotice from './SharedNotice.svelte';
+	import ShortcutHelp from './ShortcutHelp.svelte';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -43,6 +44,7 @@
 	</div>
 </div>
 {#if area === 'team'}<WikiSearch />{/if}
+<ShortcutHelp />
 
 <style>
 	.skip {

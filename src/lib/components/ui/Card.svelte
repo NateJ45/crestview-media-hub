@@ -119,21 +119,18 @@
 		overflow: hidden;
 	}
 	.pad-md {
-		padding: var(--s-5);
+		padding: var(--card-pad);
 	}
 	.pad-lg {
-		padding: var(--s-6) var(--s-5);
+		padding: var(--s-5) var(--card-pad);
 	}
 	.pad-flush {
 		padding: 0;
 		gap: 0;
 	}
 	@media (min-width: 1024px) {
-		.pad-md {
-			padding: var(--s-6);
-		}
 		.pad-lg {
-			padding: var(--s-8);
+			padding: var(--s-6);
 		}
 	}
 
@@ -148,8 +145,8 @@
 		/* The link or control stays on the title's row, on phones too (Asana, Monarch);
 		   the title wraps inside its own box instead. */
 		gap: var(--s-2) var(--s-4);
-		min-height: 64px;
-		padding: var(--s-3) var(--s-5);
+		min-height: 3.25rem;
+		padding: var(--s-2) var(--card-pad);
 		border-bottom: 1px solid var(--ln);
 	}
 	.ch-title {

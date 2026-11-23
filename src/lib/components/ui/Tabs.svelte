@@ -103,7 +103,7 @@
 		flex: none;
 		display: flex;
 		align-items: center;
-		min-height: 48px;
+		min-height: var(--btn-h);
 		padding: 0 var(--s-4);
 		color: var(--ink2);
 		font-size: var(--t-base);

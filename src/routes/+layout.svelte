@@ -2,6 +2,7 @@
 	import '../app.css';
 	import { onNavigate } from '$app/navigation';
 	import { navDirection, prefersReducedMotion } from '#lib/motion.js';
+	import { syncTextSizeFromCookie } from '#lib/text-size.js';
 	import { syncThemeFromCookie } from '#lib/theme.js';
 	import type { LayoutProps } from './$types';
 
@@ -10,6 +11,7 @@
 	// A page served from the offline cache may carry an old data-theme; the cookie is the truth.
 	$effect(() => {
 		syncThemeFromCookie();
+		syncTextSizeFromCookie();
 	});
 
 	// Page changes: a View Transition (DESIGN.md "Motion"). The sidebar, phone header and tab

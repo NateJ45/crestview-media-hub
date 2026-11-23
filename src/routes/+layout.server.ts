@@ -17,6 +17,8 @@ export const load: LayoutServerLoad = async ({ depends, locals, url }) => {
 		/** Someone on the team is signed in: public pages show their way back to /my. */
 		signedIn: Boolean(locals.user && locals.rota),
 		/** The chosen look (cookie `theme`); null follows the device. */
-		theme: locals.theme
+		theme: locals.theme,
+		/** The chosen text size (cookie `text`); null = Standard. */
+		text: locals.text
 	};
 };

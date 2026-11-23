@@ -15,7 +15,14 @@
 	import Badge from './Badge.svelte';
 	import Icon from '../Icon.svelte';
 	import JobCell from './JobCell.svelte';
-	import { cellText, nextSort, sortRows, type Column, type SortState } from './data-table.js';
+	import {
+		cellText,
+		nextSort,
+		primaryKey,
+		sortRows,
+		type Column,
+		type SortState
+	} from './data-table.js';
 
 	let {
 		columns,
@@ -28,7 +35,8 @@
 		sort = $bindable(null),
 		empty,
 		cell,
-		actions
+		actions,
+		rowActions
 	}: {
 		columns: Column<T>[];
 		rows: readonly T[];
@@ -48,6 +56,11 @@
 		cell?: Snippet<[T, Column<T>]>;
 		/** Content of `actions` columns. */
 		actions?: Snippet<[T]>;
+		/**
+		 * Row-level IconButtons or a Menu icon, in a trailing cell. Shown when the row is
+		 * hovered or anything in it has focus; always shown on touch screens and on phones.
+		 */
+		rowActions?: Snippet<[T]>;
 	} = $props();
 
 	const sorted = $derived(
@@ -60,8 +73,9 @@
 			: [...rows]
 	);
 
-	// The first non-actions column carries the row's link or button.
-	const primary = $derived(columns.find((c) => c.type !== 'actions')?.key);
+	// The marked (else first non-actions) column carries the row's link or button.
+	const primary = $derived(primaryKey(columns));
+	const roled = $derived(columns.some((c) => c.role));
 
 	function ariaSort(col: Column<T>): 'ascending' | 'descending' | 'none' | undefined {
 		if (!col.sortable) return undefined;
@@ -74,7 +88,7 @@
 {#snippet body(row: T, col: Column<T>)}
 	{#if col.type === 'person'}
 		<span class="who">
-			<Avatar name={cellText(row, col)} size={40} />
+			<Avatar name={cellText(row, col)} size={32} />
 			<span class="whotext">
 				<span class="name">{cellText(row, col)}</span>
 				{#if col.sub?.(row)}<span class="sub">{col.sub(row)}</span>{/if}
@@ -96,7 +110,7 @@
 {/snippet}
 
 <div class="dt">
-	<table>
+	<table class:roled>
 		<caption class:visually-hidden={captionHidden}>{caption}</caption>
 		<thead>
 			<tr>
@@ -130,6 +144,9 @@
 						{/if}
 					</th>
 				{/each}
+				{#if rowActions}
+					<th scope="col" class="act ra"><span class="visually-hidden">Row actions</span></th>
+				{/if}
 			</tr>
 		</thead>
 		<tbody>
@@ -144,6 +161,7 @@
 							class:act={col.type === 'actions'}
 							class:primary={isPrimary}
 							class:num={col.type === 'number'}
+							class:second={col.role === 'secondary'}
 						>
 							{#if isPrimary && link}
 								<a class="rowlink" href={link}>
@@ -158,6 +176,9 @@
 							{/if}
 						</td>
 					{/each}
+					{#if rowActions}
+						<td class="act ra"><div class="rowact">{@render rowActions(row)}</div></td>
+					{/if}
 				</tr>
 			{/each}
 		</tbody>
@@ -179,10 +200,11 @@
 		border-collapse: separate;
 		border-spacing: 0;
 		font-size: var(--t-base);
+		line-height: 1.35;
 	}
 	caption {
 		text-align: left;
-		padding: var(--s-4) var(--s-5) var(--s-2);
+		padding: var(--s-3) var(--s-4) var(--s-2);
 		font-size: var(--t-md);
 		font-weight: 650;
 	}
@@ -195,8 +217,8 @@
 		font-weight: 600;
 		color: var(--ink2);
 		background: var(--sf2);
-		padding: 0 var(--s-5);
-		height: 52px;
+		padding: 0 var(--s-4);
+		height: 2.5rem;
 		border-bottom: 1px solid var(--ln);
 		white-space: nowrap;
 	}
@@ -214,7 +236,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		min-height: var(--tap);
+		min-height: var(--btn-h-sm);
 		margin: 0 calc(-1 * var(--s-2));
 		padding: 0 var(--s-2);
 		border: 0;
@@ -244,8 +266,8 @@
 		transform: rotate(180deg);
 	}
 	td {
-		height: 56px;
-		padding: var(--s-3) var(--s-5);
+		height: var(--row-table);
+		padding: var(--s-1) var(--s-4);
 		border-bottom: 1px solid var(--ln);
 		vertical-align: middle;
 		color: var(--ink);
@@ -317,8 +339,29 @@
 		font-weight: 650;
 	}
 	.sub {
-		font-size: var(--t-sm);
+		font-size: var(--t-xs);
 		color: var(--ink3);
+	}
+	/* Row actions: out of the way until the row is hovered or something in it has focus. */
+	td.ra {
+		width: 1%;
+		text-align: right;
+	}
+	.rowact {
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+		opacity: 0;
+		transition: opacity var(--dur-1) var(--press);
+	}
+	tr:hover .rowact,
+	tr:focus-within .rowact {
+		opacity: 1;
+	}
+	@media (hover: none) {
+		.rowact {
+			opacity: 1;
+		}
 	}
 	.empty {
 		padding: var(--s-8) var(--s-5);
@@ -347,23 +390,62 @@
 			flex-direction: column;
 			gap: var(--s-3);
 		}
+		/* Compact cards: two-line rows where a primary (and secondary) column is marked,
+		   short label and value lines otherwise. Actions sit at the right. */
+		tbody {
+			gap: var(--s-2);
+		}
 		tr {
-			display: block;
-			padding: var(--s-2) 0;
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			column-gap: var(--s-2);
+			padding: var(--s-1) 0;
 			background: var(--sf);
 			border-radius: var(--r-lg);
 			box-shadow: var(--e-1);
 		}
 		td {
+			grid-column: 1 / -1;
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
-			gap: var(--s-4);
-			min-height: 48px;
-			padding: var(--s-2) var(--s-4);
+			gap: var(--s-3);
+			height: auto;
+			min-height: 2.25rem;
+			padding: var(--s-1) var(--s-3);
 			border-bottom: 0;
 			text-align: right;
 			background: transparent;
+		}
+		td.primary {
+			grid-column: 1;
+			grid-row: 1;
+		}
+		td.second {
+			grid-column: 1;
+			grid-row: 2;
+			min-height: 0;
+			padding-top: 0;
+			font-size: var(--t-sm);
+			color: var(--ink2);
+			justify-content: flex-start;
+			text-align: left;
+		}
+		td.act {
+			grid-column: 2;
+			grid-row: 1 / span 2;
+			align-self: center;
+			width: auto;
+		}
+		.roled td:not(.primary):not(.second):not(.act):not(.num) {
+			justify-content: flex-start;
+			text-align: left;
+		}
+		.roled td:not(.num)::before {
+			display: none;
+		}
+		.rowact {
+			opacity: 1;
 		}
 		tbody tr:last-child td:first-child,
 		tbody tr:last-child td:last-child {
@@ -372,14 +454,14 @@
 		td::before {
 			content: attr(data-label);
 			flex-shrink: 0;
-			font-size: var(--t-sm);
+			font-size: var(--t-xs);
 			font-weight: 600;
 			color: var(--ink3);
 			text-align: left;
 		}
 		td.primary {
 			display: block;
-			padding-block: var(--s-3);
+			padding-block: var(--s-2);
 			text-align: left;
 		}
 		td.primary::before,
@@ -389,6 +471,7 @@
 		td.act {
 			justify-content: flex-end;
 			flex-wrap: wrap;
+			padding-block: 0;
 		}
 		.empty {
 			border-radius: var(--r-lg);

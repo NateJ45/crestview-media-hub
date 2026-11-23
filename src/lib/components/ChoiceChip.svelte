@@ -1,6 +1,6 @@
 <script lang="ts">
 	// One big tappable choice for the in-app forms: a radio (pick one) or a checkbox (pick any).
-	// The parent owns the state: pass `checked` and handle `onchange`. 52px tall, whole pill taps.
+	// The parent owns the state: pass `checked` and handle `onchange`. standard button height, whole pill taps.
 	import Icon from '#lib/components/Icon.svelte';
 
 	let {

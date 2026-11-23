@@ -1,8 +1,12 @@
 <script lang="ts">
-	// A worded button ("More") that opens a list of 52px actions. Never icon-only. Arrow keys,
+	// A worded button ("More") that opens a list of actions, or with `icon` a 32px icon button
+	// (the "more" dots) that must still carry its `label` (aria-label and tooltip). Arrow keys,
 	// Home and End move, Esc closes and returns focus to the button, Tab leaves. The list is a
 	// popover (top layer), so no card or panel can clip it.
 	import Icon from '../Icon.svelte';
+	import Tooltip from './Tooltip.svelte';
+
+	type IconName = import('svelte').ComponentProps<typeof Icon>['name'];
 
 	type Item = {
 		label: string;
@@ -12,7 +16,17 @@
 		danger?: boolean;
 	};
 
-	let { label = 'More', items }: { label?: string; items: Item[] } = $props();
+	let {
+		label = 'More',
+		items,
+		icon
+	}: {
+		/** Worded trigger text; with `icon`, the accessible name and tooltip instead. */
+		label?: string;
+		items: Item[];
+		/** Icon-only trigger, e.g. "more" for the row-actions dots. */
+		icon?: IconName;
+	} = $props();
 
 	const uid = $props.id();
 	let btn = $state<HTMLButtonElement>();
@@ -23,8 +37,8 @@
 	function place() {
 		if (!btn) return;
 		const r = btn.getBoundingClientRect();
-		const w = Math.max(r.width, 224);
-		const h = items.length * 52 + 12;
+		const w = Math.max(r.width, 208);
+		const h = items.length * 48 + 12;
 		const left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
 		const below = r.bottom + 6;
 		const top = below + h > window.innerHeight && r.top - 6 - h > 0 ? r.top - 6 - h : below;
@@ -85,19 +99,32 @@
 
 <svelte:window onresize={() => open && list?.hidePopover()} />
 
-<button
-	bind:this={btn}
-	type="button"
-	class="mb"
-	aria-haspopup="menu"
-	aria-expanded={open}
-	aria-controls="menu-{uid}"
-	onclick={toggle}
-	onkeydown={onBtnKey}
->
-	<span>{label}</span>
-	<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} stroke={2.4} /></span>
-</button>
+{#snippet trigger()}
+	<button
+		bind:this={btn}
+		type="button"
+		class={icon ? 'mi' : 'mb'}
+		aria-label={icon ? label : undefined}
+		aria-haspopup="menu"
+		aria-expanded={open}
+		aria-controls="menu-{uid}"
+		onclick={toggle}
+		onkeydown={onBtnKey}
+	>
+		{#if icon}
+			<Icon name={icon} size={18} stroke={2.2} />
+		{:else}
+			<span>{label}</span>
+			<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} stroke={2.4} /></span>
+		{/if}
+	</button>
+{/snippet}
+
+{#if icon}
+	<Tooltip text={label}>{@render trigger()}</Tooltip>
+{:else}
+	{@render trigger()}
+{/if}
 
 <div
 	bind:this={list}
@@ -148,7 +175,7 @@
 		justify-content: center;
 		gap: 6px;
 		min-height: var(--btn-h);
-		padding: 10px var(--s-5);
+		padding: 6px var(--s-4);
 		border: 0;
 		border-radius: var(--r-btn);
 		background: var(--sf);
@@ -167,6 +194,28 @@
 	}
 	.mb:active {
 		transform: scale(0.98);
+	}
+	.mi {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--icon-btn);
+		height: var(--icon-btn);
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: var(--ink2);
+		cursor: pointer;
+	}
+	.mi:hover,
+	.mi[aria-expanded='true'] {
+		background: var(--sf2);
+		color: var(--ink);
+	}
+	.mi:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 1px;
 	}
 	.chev {
 		display: inline-flex;
@@ -209,7 +258,7 @@
 		display: flex;
 		align-items: center;
 		width: 100%;
-		min-height: 52px;
+		min-height: var(--btn-h-lg);
 		padding: 0 var(--s-4);
 		border: 0;
 		border-radius: var(--r-sm);

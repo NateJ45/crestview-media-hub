@@ -9,6 +9,7 @@
 	import { tick } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import { PROBLEM_FORM_URL } from '#lib/team.js';
+	import { isTypingTarget, shortcutFor } from '#lib/shortcuts.js';
 	import { markSegments } from '#lib/wiki/reader.js';
 	import { KIND_LABEL, type SearchKind, type SearchResult } from '#lib/search/types.js';
 	import {
@@ -120,25 +121,18 @@
 		if (o && o.isConnected) o.focus();
 	}
 
-	function isTyping(t: EventTarget | null) {
-		const el = t as HTMLElement | null;
-		if (!el) return false;
-		const tag = el.tagName;
-		return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
-	}
-
+	// The shortcut registry (src/lib/shortcuts.ts) decides what a key press means.
 	function onWindowKey(e: KeyboardEvent) {
-		if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
-			e.preventDefault();
-			if (searchState.open) closeSearch();
-			else openSearch();
-			return;
-		}
-		if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !searchState.open) {
-			if (isTyping(e.target) || (e.target as HTMLElement)?.closest?.('dialog[open]')) return;
-			e.preventDefault();
-			openSearch();
-		}
+		const id = shortcutFor(e, {
+			typing: isTypingTarget(e.target),
+			inDialog: Boolean((e.target as HTMLElement)?.closest?.('dialog[open]'))
+		});
+		if (id !== 'search') return;
+		e.preventDefault();
+		if (e.key === '/') {
+			if (!searchState.open) openSearch();
+		} else if (searchState.open) closeSearch();
+		else openSearch();
 	}
 
 	const links = () => Array.from(results?.querySelectorAll<HTMLAnchorElement>('a.row') ?? []);
@@ -381,7 +375,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
-		height: 56px;
+		height: var(--btn-h-lg);
 		padding: 0 var(--s-4);
 		border-radius: var(--r-pill);
 		background: var(--sf2);
