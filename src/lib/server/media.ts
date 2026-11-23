@@ -7,6 +7,7 @@
 // app never stores an original. These helpers do not check who is asking: every route calls
 // requireCan(locals, 'media.upload', url) first and passes the person's rota name as `by`.
 import { imageSize } from '#lib/editor/image-size.js';
+import { isH264, looksLikeMp4, mp4Info } from './media-video';
 
 export const MEDIA_LIMITS = {
 	alt: 300,
@@ -17,11 +18,15 @@ export const MEDIA_LIMITS = {
 	/** One web-size file, after the browser has shrunk it. */
 	fileBytes: 3_000_000,
 	/** The widths the browser makes (never wider than the picture itself). */
-	widths: [1200, 2400] as const
+	widths: [1200, 2400] as const,
+	/** One video file (MP4, H.264). Short clips only: a hero loop, a few seconds of worship. */
+	videoBytes: 20_000_000
 };
 
-export const MEDIA_MIMES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const MEDIA_MIMES = [...IMAGE_MIMES, 'video/mp4'] as const;
 export type MediaMime = (typeof MEDIA_MIMES)[number];
+export type MediaKind = 'image' | 'video';
 
 export type MediaStatus = 'active' | 'archived';
 export type Crop = { x: number; y: number; w: number; h: number };
@@ -34,11 +39,16 @@ export interface Media {
 	caption: string;
 	credit: string;
 	mime: MediaMime;
+	kind: MediaKind;
 	width: number;
 	height: number;
 	/** The widths stored in R2, smallest first. */
 	sizes: number[];
 	bytes: number;
+	/** Videos only: seconds. */
+	duration: number | null;
+	/** Videos only: a library picture's id, 'own' (media/<id>/poster.jpg) or null. */
+	poster: string | null;
 	focalX: number;
 	focalY: number;
 	crop: Crop | null;
@@ -86,6 +96,8 @@ type Row = {
 	height: number;
 	sizes: string;
 	bytes: number;
+	duration: number | null;
+	poster: string | null;
 	focal_x: number;
 	focal_y: number;
 	crop: string | null;
@@ -114,6 +126,9 @@ function parseJson<T>(s: string | null, fallback: T): T {
 }
 
 function toMedia(r: Row): Media {
+	const mime = (MEDIA_MIMES as readonly string[]).includes(r.mime)
+		? (r.mime as MediaMime)
+		: 'image/jpeg';
 	return {
 		id: r.id,
 		status: r.status,
@@ -121,13 +136,14 @@ function toMedia(r: Row): Media {
 		alt: r.alt,
 		caption: r.caption,
 		credit: r.credit,
-		mime: (MEDIA_MIMES as readonly string[]).includes(r.mime)
-			? (r.mime as MediaMime)
-			: 'image/jpeg',
+		mime,
+		kind: mime === 'video/mp4' ? 'video' : 'image',
 		width: r.width,
 		height: r.height,
 		sizes: parseJson<number[]>(r.sizes, []).filter((n) => Number.isInteger(n)),
 		bytes: r.bytes,
+		duration: r.duration ?? null,
+		poster: r.poster ?? null,
 		focalX: r.focal_x,
 		focalY: r.focal_y,
 		crop: normCrop(parseJson<Crop | null>(r.crop, null)),
@@ -177,6 +193,14 @@ export const isMediaId = (id: string) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
 /** Where one web size lives in R2, and the address the app serves it from. */
 export const mediaKey = (id: string, width: number) => `media/${id}/${width}.jpg`;
 export const mediaUrl = (id: string, width: number) => `/media/${id}/${width}.jpg`;
+/** A video's file, and the JPEG poster stored with it ('own'). */
+export const videoKey = (id: string) => `media/${id}/video.mp4`;
+export const videoUrl = (id: string) => `/media/${id}/video.mp4`;
+export const posterKey = (id: string) => `media/${id}/poster.jpg`;
+export const posterUrl = (id: string) => `/media/${id}/poster.jpg`;
+export const OWN_POSTER = 'own';
+
+export const isVideo = (m: Pick<Media, 'kind'>) => m.kind === 'video';
 
 /** `src`, `srcset` and the focal point for an <img>, from a picture's stored sizes. */
 export function mediaImage(
@@ -203,19 +227,25 @@ export type MediaProblem =
 	| 'release-who'
 	| 'not-found'
 	| 'conflict'
-	| 'bad-id';
+	| 'bad-id'
+	| 'video-too-big'
+	| 'codec'
+	| 'poster';
 
 export const MEDIA_PROBLEM_WORDS: Record<MediaProblem, string> = {
 	'no-alt': 'Describe the picture for people who cannot see it. This is required.',
 	'too-long': 'One of the boxes is too long. Shorten it and try again.',
 	'no-file': 'No picture came through. Pick it again.',
-	type: 'Use a JPEG, PNG or WebP picture.',
+	type: 'Use a JPEG, PNG or WebP picture, or an MP4 video.',
 	'too-big': 'That picture is too big even after shrinking. Try a smaller one.',
 	mismatch: 'That file does not look like a picture. Try saving it again.',
 	'release-who': 'Say who approved the photo release.',
 	'not-found': 'That picture is not in the library.',
 	conflict: 'Someone else changed this picture while you were editing. Reload to see their change.',
-	'bad-id': 'That picture name cannot be used.'
+	'bad-id': 'That picture name cannot be used.',
+	'video-too-big': 'That video is over 20 MB. Trim it or export it smaller, then try again.',
+	codec: 'Use an MP4 saved as H.264 (most phones and editors call it "H.264" or "AVC").',
+	poster: 'That still picture cannot be used. Pick a JPEG, or a picture from the library.'
 };
 
 export type MediaResult<T = Media> = { ok: true; media: T } | { ok: false; problem: MediaProblem };
@@ -249,12 +279,18 @@ export function cleanFields(
 }
 
 function looksLike(mime: MediaMime, b: Uint8Array): boolean {
+	if (mime === 'video/mp4') return looksLikeMp4(b);
 	if (mime === 'image/jpeg') return b[0] === 0xff && b[1] === 0xd8;
 	if (mime === 'image/png') return b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
 	return (
 		String.fromCharCode(...b.slice(0, 4)) === 'RIFF' &&
 		String.fromCharCode(...b.slice(8, 12)) === 'WEBP'
 	);
+}
+
+/** What the first bytes say the file is (never the name or the browser's type), or null. */
+export function sniffMedia(b: Uint8Array): MediaMime | null {
+	return MEDIA_MIMES.find((m) => looksLike(m, b)) ?? null;
 }
 
 /** A new id from the file name: "Choir loft.jpg" -> "choir-loft-3f9a". */
@@ -309,7 +345,7 @@ export async function createMedia(
 	let dims: { width: number; height: number } | null = null;
 	for (const f of files) {
 		const mime = f.mime.split(';')[0].trim().toLowerCase() as MediaMime;
-		if (!MEDIA_MIMES.includes(mime)) return { ok: false, problem: 'type' };
+		if (!(IMAGE_MIMES as readonly string[]).includes(mime)) return { ok: false, problem: 'type' };
 		if (f.bytes.length > MEDIA_LIMITS.fileBytes) return { ok: false, problem: 'too-big' };
 		if (!looksLike(mime, f.bytes)) return { ok: false, problem: 'mismatch' };
 		const d = imageSize(mime, f.bytes);
@@ -365,14 +401,206 @@ export async function getMedia(db: D1Database, id: string): Promise<Media | null
 	return r ? toMedia(r) : null;
 }
 
+/**
+ * A video's poster, the still shown before it plays: a picture already in the library (by id),
+ * a JPEG sent with the video (stored at media/<id>/poster.jpg), or none.
+ */
+export type PosterInput = { id: string } | { bytes: Uint8Array; mime: string } | null;
+
+async function checkPoster(
+	db: D1Database,
+	poster: PosterInput
+): Promise<{ ok: true } | { ok: false; problem: MediaProblem }> {
+	if (!poster) return { ok: true };
+	if ('id' in poster) {
+		const p = await getMedia(db, poster.id);
+		return p && !isVideo(p) && p.status === 'active'
+			? { ok: true }
+			: { ok: false, problem: 'poster' };
+	}
+	const mime = poster.mime.split(';')[0].trim().toLowerCase();
+	if (
+		mime !== 'image/jpeg' ||
+		!poster.bytes.length ||
+		poster.bytes.length > MEDIA_LIMITS.fileBytes ||
+		!looksLike('image/jpeg', poster.bytes) ||
+		!imageSize('image/jpeg', poster.bytes)
+	)
+		return { ok: false, problem: 'poster' };
+	return { ok: true };
+}
+
+const posterValue = (poster: PosterInput) =>
+	!poster ? null : 'id' in poster ? poster.id : OWN_POSTER;
+
+/**
+ * Store a new video: the MP4 in R2 (and its poster JPEG when one is sent), then its row. The
+ * server reads width, height, duration and codec from the file itself: only H.264 MP4s are
+ * kept, because every phone plays them.
+ */
+export async function createVideo(
+	db: D1Database,
+	bucket: R2Bucket,
+	input: {
+		name: string;
+		file: { bytes: Uint8Array; mime: string };
+		poster?: PosterInput;
+		fields: Partial<MediaFields>;
+		id?: string;
+	},
+	by: string,
+	now = new Date()
+): Promise<MediaResult> {
+	const clean = cleanFields(input.fields);
+	if (!clean.ok) return clean;
+	const { bytes } = input.file;
+	if (!bytes.length) return { ok: false, problem: 'no-file' };
+	if (input.file.mime.split(';')[0].trim().toLowerCase() !== 'video/mp4')
+		return { ok: false, problem: 'type' };
+	if (bytes.length > MEDIA_LIMITS.videoBytes) return { ok: false, problem: 'video-too-big' };
+	if (!looksLikeMp4(bytes)) return { ok: false, problem: 'mismatch' };
+	const info = mp4Info(bytes);
+	if (!info) return { ok: false, problem: 'mismatch' };
+	if (!isH264(info.codec)) return { ok: false, problem: 'codec' };
+	const poster = input.poster ?? null;
+	const pc = await checkPoster(db, poster);
+	if (!pc.ok) return pc;
+	const id = input.id ?? newMediaId(input.name);
+	if (!isMediaId(id)) return { ok: false, problem: 'bad-id' };
+	const at = now.toISOString();
+	await bucket.put(videoKey(id), bytes, { httpMetadata: { contentType: 'video/mp4' } });
+	if (poster && 'bytes' in poster)
+		await bucket.put(posterKey(id), poster.bytes, { httpMetadata: { contentType: 'image/jpeg' } });
+	const fl = clean.fields;
+	await db
+		.prepare(
+			`INSERT INTO media (id, name, alt, caption, credit, mime, width, height, sizes, bytes,
+			   duration, poster, focal_x, focal_y, crop, release_on_file, release_by, release_at,
+			   created_at, created_by, updated_at, updated_by)
+			 VALUES (?, ?, ?, ?, ?, 'video/mp4', ?, ?, '[]', ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)`
+		)
+		.bind(
+			id,
+			input.name.slice(0, MEDIA_LIMITS.name),
+			fl.alt,
+			fl.caption,
+			fl.credit,
+			info.width,
+			info.height,
+			bytes.length,
+			info.duration,
+			posterValue(poster),
+			fl.focalX,
+			fl.focalY,
+			fl.releaseOnFile ? 1 : 0,
+			fl.releaseBy,
+			fl.releaseOnFile ? at : null,
+			at,
+			who(by),
+			at,
+			who(by)
+		)
+		.run();
+	await addRevision(db, id, 'create', { ...fl, crop: null }, by, at);
+	return { ok: true, media: (await getMedia(db, id))! };
+}
+
+/** Change a video's poster (a library picture, a new JPEG, or none). Saved as a revision. */
+export async function setPoster(
+	db: D1Database,
+	bucket: R2Bucket,
+	id: string,
+	poster: PosterInput,
+	by: string,
+	now = new Date()
+): Promise<MediaResult> {
+	const m = await getMedia(db, id);
+	if (!m || !isVideo(m)) return { ok: false, problem: 'not-found' };
+	if (poster && 'id' in poster && poster.id === id) return { ok: false, problem: 'poster' };
+	const pc = await checkPoster(db, poster);
+	if (!pc.ok) return pc;
+	if (poster && 'bytes' in poster)
+		await bucket.put(posterKey(id), poster.bytes, { httpMetadata: { contentType: 'image/jpeg' } });
+	const at = now.toISOString();
+	await db
+		.prepare(`UPDATE media SET poster = ?, updated_at = ?, updated_by = ? WHERE id = ?`)
+		.bind(posterValue(poster), at, who(by), id)
+		.run();
+	await addRevision(db, id, 'save', fieldsOf(m), by, at);
+	return { ok: true, media: (await getMedia(db, id))! };
+}
+
+export type PosterImage = { src: string; width: number; height: number };
+
+/**
+ * The still for a video. `publicOnly` (public pages) drops a library picture that is not
+ * itself ready; a poster sent with the video shares the video's own release.
+ */
+export async function videoPoster(
+	db: D1Database,
+	m: Pick<Media, 'id' | 'poster' | 'width' | 'height'>,
+	opts: { publicOnly?: boolean } = {}
+): Promise<PosterImage | null> {
+	if (!m.poster) return null;
+	if (m.poster === OWN_POSTER) return { src: posterUrl(m.id), width: m.width, height: m.height };
+	const p = await getMedia(db, m.poster);
+	if (!p || isVideo(p) || p.status !== 'active') return null;
+	if (opts.publicOnly && !isPublicReady(p)) return null;
+	const w = p.sizes.length ? p.sizes[p.sizes.length - 1] : p.width;
+	return { src: mediaUrl(p.id, w), width: p.width, height: p.height };
+}
+
+/** What a public block needs to draw a library video. */
+export interface PublicVideo {
+	id: string;
+	src: string;
+	poster: string | null;
+	width: number;
+	height: number;
+	duration: number;
+	alt: string;
+	objectPosition: string;
+}
+
+/**
+ * A `media:<id>` ref as a video a public page may show, or null: not a ref, not in the
+ * library, not a video, or not isPublicReady (release ticked plus who approved it). Callers
+ * fall back to their approved stills on null. Never throws.
+ */
+export async function resolveVideo(
+	db: D1Database,
+	ref: string | null | undefined
+): Promise<PublicVideo | null> {
+	if (!ref || !/^media:[a-z0-9][a-z0-9-]{0,63}$/.test(ref)) return null;
+	try {
+		const m = await getMedia(db, ref.slice('media:'.length));
+		if (!m || !isVideo(m) || !isPublicReady(m)) return null;
+		const poster = await videoPoster(db, m, { publicOnly: true });
+		return {
+			id: m.id,
+			src: videoUrl(m.id),
+			poster: poster?.src ?? null,
+			width: m.width,
+			height: m.height,
+			duration: m.duration ?? 0,
+			alt: m.alt,
+			objectPosition: `${Math.round(m.focalX * 100)}% ${Math.round(m.focalY * 100)}%`
+		};
+	} catch {
+		return null;
+	}
+}
+
 export type MediaFilter = 'all' | 'ready' | 'needs-release' | 'archived';
 
 export async function listMedia(
 	db: D1Database,
-	opts: { q?: string; filter?: MediaFilter } = {}
+	opts: { q?: string; filter?: MediaFilter; kind?: MediaKind } = {}
 ): Promise<Media[]> {
 	const filter = opts.filter ?? 'all';
 	const where: string[] = [filter === 'archived' ? `status = 'archived'` : `status = 'active'`];
+	if (opts.kind === 'video') where.push(`mime = 'video/mp4'`);
+	if (opts.kind === 'image') where.push(`mime <> 'video/mp4'`);
 	if (filter === 'ready') where.push(`release_on_file = 1 AND release_by <> '' AND alt <> ''`);
 	if (filter === 'needs-release') where.push(`(release_on_file = 0 OR release_by = '')`);
 	const binds: string[] = [];

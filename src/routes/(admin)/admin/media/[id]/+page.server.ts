@@ -1,5 +1,5 @@
-// One picture in the media library: its words, focal point, trim and photo release, where it is
-// used, and its history with restore. Every action re-checks media.upload (layout guards do not
+// One picture or video in the media library: its words, focal point, trim (pictures) or poster
+// (videos), photo release, where it is used, and its history with restore. Every action re-checks media.upload (layout guards do not
 // cover form actions).
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
@@ -8,14 +8,20 @@ import {
 	archiveMedia,
 	getMedia,
 	isPublicReady,
+	isVideo,
+	listMedia,
 	listMediaRevisions,
 	MEDIA_PROBLEM_WORDS,
 	mediaImage,
 	mediaUsage,
 	restoreMedia,
 	saveMedia,
+	setPoster,
 	unarchiveMedia,
-	type MediaResult
+	videoPoster,
+	videoUrl,
+	type MediaResult,
+	type PosterInput
 } from '#lib/server/media.js';
 import { photoUsage } from '#lib/content/photos.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -24,13 +30,20 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	requireCan(locals, 'media.upload', url);
 	const m = await getMedia(env.DB, params.id);
 	if (!m) error(404, 'That picture is not in the library.');
-	const [revisions, usage] = await Promise.all([
+	const video = isVideo(m);
+	const [revisions, usage, poster, pictures] = await Promise.all([
 		listMediaRevisions(env.DB, m.id),
-		mediaUsage(env.DB, photoUsage)
+		mediaUsage(env.DB, photoUsage),
+		video ? videoPoster(env.DB, m) : null,
+		video ? listMedia(env.DB, { kind: 'image' }) : []
 	]);
 	return {
 		media: m,
-		image: mediaImage(m),
+		image: video
+			? { src: poster?.src ?? '', srcset: '', alt: m.alt, width: m.width, height: m.height }
+			: mediaImage(m),
+		video: video ? { src: videoUrl(m.id), poster: poster?.src ?? null } : null,
+		posterChoices: pictures.map((p) => ({ id: p.id, alt: p.alt })),
 		ready: isPublicReady(m),
 		usedOn: usage[m.id] ?? [],
 		revisions
@@ -81,6 +94,26 @@ export const actions: Actions = {
 	unarchive: async ({ locals, url, params }) => {
 		requireCan(locals, 'media.upload', url);
 		return answer(await unarchiveMedia(env.DB, params.id, by(locals)), 'Back in the library');
+	},
+	poster: async ({ request, locals, url, params }) => {
+		requireCan(locals, 'media.upload', url);
+		const f = await request.formData();
+		const still = f.get('poster');
+		const from = String(f.get('from') ?? '');
+		const posterId = String(f.get('posterId') ?? '').trim();
+		let poster: PosterInput = null;
+		if (from === 'file') {
+			if (!(still instanceof File) || !still.size)
+				return fail(400, { problem: MEDIA_PROBLEM_WORDS.poster });
+			poster = { bytes: new Uint8Array(await still.arrayBuffer()), mime: still.type };
+		} else if (from === 'library') {
+			if (!posterId) return fail(400, { problem: MEDIA_PROBLEM_WORDS.poster });
+			poster = { id: posterId };
+		}
+		return answer(
+			await setPoster(env.DB, env.MEDIA, params.id, poster, by(locals)),
+			'Still changed'
+		);
 	},
 	restore: async ({ request, locals, url, params }) => {
 		requireCan(locals, 'media.upload', url);

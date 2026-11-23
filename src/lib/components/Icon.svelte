@@ -9,6 +9,7 @@
 		| 'camera'
 		| 'team'
 		| 'play'
+		| 'pause'
 		| 'arrow-right'
 		| 'arrow-up'
 		| 'arrow-down'
@@ -79,6 +80,8 @@
 		/>
 	{:else if name === 'play'}
 		<rect x="3" y="5" width="18" height="14" rx="2" /><path d="M10 9.5v5l4-2.5z" />
+	{:else if name === 'pause'}
+		<path d="M9 6v12M15 6v12" />
 	{:else if name === 'arrow-right'}
 		<path d="M5 12h14M13 6l6 6-6 6" />
 	{:else if name === 'arrow-up'}
