@@ -17,6 +17,14 @@ describe('sectionOf', () => {
 		});
 		expect(sectionOf({ slug: 'troubleshooting' })).toMatchObject({ tone: 'warn', icon: 'wrench' });
 	});
+	it('gives the Creative team guides the photo colour and a camera', () => {
+		expect(sectionOf({ slug: 'creative/shot-lists' })).toMatchObject({
+			id: 'creative',
+			tone: 'photo',
+			icon: 'camera'
+		});
+		expect(isJobSection('creative/shot-lists')).toBe(false);
+	});
 	it('falls back to the area, then to a plain book', () => {
 		expect(sectionOf({ slug: 'misc/thing', area: 'stream' }).tone).toBe('stream');
 		expect(sectionOf({ slug: 'misc/thing', area: '' })).toMatchObject({

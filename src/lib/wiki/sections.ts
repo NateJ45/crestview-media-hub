@@ -22,6 +22,7 @@ const LOOKS: Record<string, Omit<SectionLook, 'id'>> = {
 	slides: { icon: 'slides', tone: 'pp' },
 	stream: { icon: 'live', tone: 'stream' },
 	cameras: { icon: 'camera', tone: 'cam' },
+	creative: { icon: 'camera', tone: 'photo' },
 	rooms: { icon: 'home', tone: 'neutral' },
 	equipment: { icon: 'list', tone: 'neutral' },
 	history: { icon: 'clock', tone: 'neutral' }

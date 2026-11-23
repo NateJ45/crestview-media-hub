@@ -315,24 +315,60 @@ describe('ticks and sign-offs', () => {
 });
 
 describe('Photo and Video paths', () => {
-	it('start with simple steps and name the job', () => {
+	it('start with the rules course, the 101 course, two guides and a coordinator sign-off', () => {
 		for (const job of ['photo', 'video'] as const) {
 			const p = defaultPath(job);
 			expect(p.title).toBe(`Learning ${job === 'photo' ? 'Photo' : 'Video'}`);
-			expect(p.steps.map((s) => s.kind)).toEqual(['video', 'guide', 'shadow', 'beside', 'alone']);
-			expect(p.steps.every((s) => s.title.includes(job))).toBe(true);
+			expect(p.steps.map((s) => s.kind)).toEqual(['course', 'course', 'guide', 'guide', 'beside']);
+			expect(p.steps[0].ref).toBe('church-photo-rules');
+			expect(p.steps[1].ref).toBe(`${job}-101`);
+			const guides = p.steps.filter((s) => s.kind === 'guide');
+			expect(guides.every((s) => s.ref.startsWith('creative/'))).toBe(true);
+			expect(p.steps.at(-1)?.title).toContain(job);
+			// A shape the saver accepts as it is, so a coordinator can publish it unchanged.
+			expect(cleanSteps(p.steps)).toEqual({ ok: true, steps: p.steps });
 		}
 	});
 
 	it('record a sign-off here but never send setTraining to the Sheet', async () => {
+		for (const job of ['photo', 'video'] as const) {
+			// Every Sunday step kind, so no later path can start writing these jobs to the Sheet.
+			for (const kind of ['shadow', 'beside', 'alone'] as const) {
+				const d = memoryD1();
+				const s = sheet();
+				const doc = await pathDoc(d, job, 'Pat');
+				const steps = [{ id: 'sunday', kind, title: 'Shoot with someone', ref: '' }];
+				await saveDraft(d, doc.id, { title: 'Path', body: '', meta: { steps } }, 'Pat');
+				await publish(d, doc.id, 'Pat');
+				const r = await signOff(
+					{ db: d, callAction: s.callAction },
+					{
+						by: 'Pat',
+						person: sam,
+						job,
+						stepId: 'sunday',
+						sunday: '2026-11-29',
+						note: '',
+						training: [row()]
+					}
+				);
+				expect(r).toMatchObject({ ok: true });
+				expect(s.sent).toEqual([]);
+				const [mark] = await progressFor(d, 'Sam');
+				expect(mark).toMatchObject({ job, stepId: 'sunday', sheet: 'unchanged' });
+			}
+		}
+	});
+
+	it('signs off the starter beside step without a word to the Sheet', async () => {
 		const s = sheet();
 		const r = await signOff(
 			{ db, callAction: s.callAction },
 			{
 				by: 'Pat',
 				person: sam,
-				job: 'photo',
-				stepId: 'shadow',
+				job: 'video',
+				stepId: 'beside',
 				sunday: '2026-11-29',
 				note: '',
 				training: [row()]
@@ -340,7 +376,5 @@ describe('Photo and Video paths', () => {
 		);
 		expect(r).toMatchObject({ ok: true });
 		expect(s.sent).toEqual([]);
-		const [mark] = await progressFor(db, 'Sam');
-		expect(mark).toMatchObject({ job: 'photo', stepId: 'shadow', sheet: 'unchanged' });
 	});
 });
