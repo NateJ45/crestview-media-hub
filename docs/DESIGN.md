@@ -521,8 +521,8 @@ A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` 
 ## Page templates
 
 **`/my` board** (My Sundays): one lead, the next Sunday as a ticket (when, arrive by, job, where,
-who is beside you, "I'll be there" / "I can't make it"; `CoverAsks` on top when someone asked),
-whose `WeekNote` changes with the week (Mon to Wed what's coming, Thu to Sat arrive by and
+then "I'll be there" / "I can't make it" on a phone's first screen, then who is beside you;
+`CoverAsks` on top when asked), whose `WeekNote` changes (Mon to Wed what's coming, Thu to Sat arrive by and
 checklist, the day "Open This Sunday"). Below, lower weight (`src/lib/components/team/`, foldable
 `BoardCard`s): checklist row, "Your year" (`YearStrip`, a pace line against their own "max per
 month", never red, never compared), "Open jobs you're trained for", "Your next learning step"

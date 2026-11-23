@@ -261,30 +261,11 @@
 									</ul>
 								</dd>
 							</div>
-							{#if beside.length}
-								<div class="fact">
-									<dt>Beside you</dt>
-									<dd>
-										<ul class="jobs">
-											{#each beside as m (m.role)}
-												<li>
-													<Avatar name={m.name} size={40} />
-													<span>{m.name}</span>
-													<span class="sub">{m.role}</span>
-												</li>
-											{/each}
-										</ul>
-									</dd>
-								</div>
-							{/if}
 						</dl>
-						<WeekNote {phase} jobs={next.jobs} orderIn={data.orderIn} {ready} {checklistHref} />
-						{#if next.note}<p class="sub">{next.note}</p>{/if}
-						{#if next.learning}
-							<p class="sub">Someone is learning alongside you this week.</p>
-						{/if}
 
-						<!-- Both states take the same row height, so nothing moves when it flips. -->
+						<!-- The answer comes straight after the date, arrival and job, so it is on the first
+						     screen of a phone; who is beside you and the week's notes follow it. Both states
+						     take the same row height, so nothing moves when it flips. -->
 						<div class="say" id="answer" bind:this={sayEl}>
 							{#if live}
 								<Button href={checklistHref} icon="check">Open the checklist</Button>
@@ -318,6 +299,27 @@
 							{/if}
 						</div>
 						{#if confirmProblem}<p class="problem" role="alert">{confirmProblem}</p>{/if}
+						{#if beside.length}
+							<dl class="fact beside">
+								<dt>Beside you</dt>
+								<dd>
+									<ul class="jobs">
+										{#each beside as m (m.role)}
+											<li>
+												<Avatar name={m.name} size={40} />
+												<span>{m.name}</span>
+												<span class="sub">{m.role}</span>
+											</li>
+										{/each}
+									</ul>
+								</dd>
+							</dl>
+						{/if}
+						<WeekNote {phase} jobs={next.jobs} orderIn={data.orderIn} {ready} {checklistHref} />
+						{#if next.note}<p class="sub">{next.note}</p>{/if}
+						{#if next.learning}
+							<p class="sub">Someone is learning alongside you this week.</p>
+						{/if}
 					</div>
 				</Card>
 			</div>
@@ -521,6 +523,9 @@
 	.fact dd {
 		margin: var(--s-1) 0 0;
 	}
+	.beside {
+		margin: 0;
+	}
 	.big {
 		font-size: var(--t-2xl);
 		font-weight: 700;
@@ -565,7 +570,7 @@
 	}
 	@media (min-width: 720px) {
 		.facts {
-			grid-template-columns: auto 1fr 1fr;
+			grid-template-columns: auto 1fr;
 		}
 	}
 </style>
