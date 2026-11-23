@@ -3,7 +3,8 @@
 // an email, a phone number, an away date or who cannot make it. Counts only for enquiries.
 import { NOT_NEEDED, SLOT_KEYS, type Service, type SlotKey } from '#lib/rota-types.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
-import { addDays, listPeople, listTraining, servicesInRange } from './db.js';
+import { serviceDayFor } from '#lib/service-day.js';
+import { addDays, getMeta, listPeople, listTraining, servicesInRange } from './db.js';
 import { confirmationsFor, slotStates, swapEntries } from './confirmations.js';
 import { ADMIN_WEEKS, onRota, trainStats, trainedPeople } from './admin-data.js';
 import { listPages } from './wiki.js';
@@ -80,13 +81,16 @@ export async function recentEnquiryCount(db: D1Database, sinceIso: string): Prom
 }
 
 export async function staffData(db: D1Database, today: string, now = new Date()) {
-	const [services, people, training, pages] = await Promise.all([
+	const [services, people, training, pages, meta] = await Promise.all([
 		servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)),
 		listPeople(db),
 		listTraining(db),
-		listPages(db)
+		listPages(db),
+		getMeta(db)
 	]);
-	const date = services[0]?.date ?? null;
+	// "This Sunday" moves on once today's services are over (service-day.ts).
+	const from = serviceDayFor(today, now, services, meta?.setup);
+	const date = services.find((s) => s.date.slice(0, 10) >= from)?.date ?? null;
 	const day = services.filter((s) => s.date === date);
 	const [confs, swaps] = await Promise.all([
 		confirmationsFor(

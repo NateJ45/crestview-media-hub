@@ -13,6 +13,7 @@ import {
 	type Training
 } from '#lib/rota-types.js';
 import { SLOT_INFO, TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
+import { serviceDayFor } from '#lib/service-day.js';
 import {
 	addDays,
 	getMeta,
@@ -239,7 +240,11 @@ export async function overviewData(db: D1Database, today: string, now = new Date
 	const sundaySteps = sundayStepCounts(progress);
 	// Everyone who could fill each gap (uncut, so an ask can be checked), then the best few.
 	const allOpen = fillCandidates(services, people, training, 99, sundaySteps);
-	const day = services.filter((s) => s.date === services[0]?.date);
+	// "Who has confirmed" is about the service day that matters now (service-day.ts): today
+	// until its last service ends, then the next one.
+	const from = serviceDayFor(today, new Date(now), services, meta?.setup);
+	const dayDate = services.find((s) => s.date.slice(0, 10) >= from)?.date ?? null;
+	const day = services.filter((s) => s.date === dayDate);
 	const ids = services.map((s) => s.id);
 	const [confs, swaps, declines, requests] = await Promise.all([
 		confirmationsFor(
@@ -267,7 +272,7 @@ export async function overviewData(db: D1Database, today: string, now = new Date
 	});
 	const dc = dayConfirmation(day, confs, swaps);
 	const confirmCard: ConfirmCard = {
-		date: services[0]?.date ?? null,
+		date: dayDate,
 		...dc,
 		total: dc.confirmed.length + dc.notYet.length
 	};
