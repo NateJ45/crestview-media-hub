@@ -1,7 +1,8 @@
 <script lang="ts">
 	// "Bench by job": trained (solid) and training (hatched) per job against the number needed,
-	// then the chance a Sunday is short of each job today and at that number, in words a year
-	// of 52 service days makes plain ("0.7%, about 1 Sunday every 3 years").
+	// then the chance a Sunday is short of each job today and at that number: a short value with
+	// a one-line meaning ("0.7%", "1 Sunday in 3 years"), the away-rate caveat said once under
+	// the table, and one sentence instead of the table when no job is at risk.
 	import { BarChart } from '#lib/components/ui/index.js';
 	import { TRAINING_INFO } from '#lib/admin-info.js';
 	import type { BenchJob } from '#lib/rota-health.js';
@@ -28,19 +29,20 @@
 		})
 	);
 
-	/** "0.7%, about 1 Sunday every 3 years" (a year here is 52 service days). */
-	function shortWords(p: number): string {
-		if (p >= 0.999) return '100%, every Sunday';
-		if (p <= 0) return '0%, never at this away rate';
+	/** A short value ("0.7%") and its one-line meaning ("1 Sunday in 3 years"); 52 service days a year. */
+	function shortWords(p: number): { value: string; meaning: string } {
+		if (p >= 0.999) return { value: '100%', meaning: 'every Sunday' };
+		if (p <= 0) return { value: '0%', meaning: '' };
 		const perYear = p * 52;
-		const share = p < 0.001 ? 'under 0.1%' : `${(p * 100).toFixed(p < 0.1 ? 1 : 0)}%`;
-		if (perYear >= 1.5) return `${share}, about ${Math.round(perYear)} Sundays a year`;
-		if (perYear >= 0.75) return `${share}, about 1 Sunday a year`;
+		const value = p < 0.001 ? 'under 0.1%' : `${(p * 100).toFixed(p < 0.1 ? 1 : 0)}%`;
+		if (perYear >= 1.5) return { value, meaning: `${Math.round(perYear)} Sundays a year` };
+		if (perYear >= 0.75) return { value, meaning: '1 Sunday a year' };
 		const years = 1 / perYear;
-		if (years > 100) return `${share}, less than once in 100 years`;
-		return `${share}, about 1 Sunday every ${Math.round(years)} years`;
+		if (years > 100) return { value, meaning: 'under once in 100 years' };
+		return { value, meaning: `1 Sunday in ${Math.round(years)} years` };
 	}
 	const pct = (v: number) => `${Math.round(v * 100)}%`;
+	const anyRisk = $derived(bench.some((b) => b.short > 0 || b.shortAtTarget > 0));
 </script>
 
 <p class="hl-reading">
@@ -61,39 +63,50 @@
 </p>
 
 <h3 class="hl-h">Chance a Sunday is short</h3>
-<div class="wrap">
-	<table>
-		<thead>
-			<tr>
-				<th scope="col">Job</th>
-				<th scope="col">Today</th>
-				<th scope="col">With the number needed</th>
-			</tr>
-		</thead>
-		<tbody>
-			{#each bench as b (b.job)}
+{#if !anyRisk}
+	<p class="hl-calm">
+		{awayRate > 0
+			? `At this away rate (${pct(awayRate)} of the team on a typical Sunday), no job is likely to be short.`
+			: 'No one was marked away in the last 52 weeks, so no Sunday is at risk yet.'}
+	</p>
+{:else}
+	<div class="wrap">
+		<table>
+			<thead>
 				<tr>
-					<th scope="row">
-						<span class="hl-with-sw">
-							<i class="hl-sw" style:background="var(--{TRAINING_INFO[b.job].tone}solid)"></i>
-							{TRAINING_INFO[b.job].job}
-						</span>
-						<small>{b.trained} trained, {b.perSunday} a Sunday</small>
-					</th>
-					<td data-label="Today">{shortWords(b.short)}</td>
-					<td data-label="With the number needed">
-						{shortWords(b.shortAtTarget)} <small>({b.needed} trained)</small>
-					</td>
+					<th scope="col">Job</th>
+					<th scope="col">Today</th>
+					<th scope="col">With the number needed</th>
 				</tr>
-			{/each}
-		</tbody>
-	</table>
-</div>
-<p class="hl-fine">
-	On a typical Sunday over the last 52 weeks, {pct(awayRate)} of the team was marked away. The chances
-	assume people are away independently; real absences bunch up at holidays, so read them as the best case.
-	A year here is 52 service days.
-</p>
+			</thead>
+			<tbody>
+				{#each bench as b (b.job)}
+					{@const now = shortWords(b.short)}
+					{@const then = shortWords(b.shortAtTarget)}
+					<tr>
+						<th scope="row">
+							<span class="hl-with-sw">
+								<i class="hl-sw" style:background="var(--{TRAINING_INFO[b.job].tone}solid)"></i>
+								{TRAINING_INFO[b.job].job}
+							</span>
+							<small>{b.trained} trained, {b.perSunday} a Sunday</small>
+						</th>
+						<td data-label="Today">
+							<strong>{now.value}</strong>{#if now.meaning}<small>{now.meaning}</small>{/if}
+						</td>
+						<td data-label="With {b.needed} trained">
+							<strong>{then.value}</strong>{#if then.meaning}<small>{then.meaning}</small>{/if}
+						</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
+	<p class="hl-fine">
+		{pct(awayRate)} of the team was away on a typical Sunday over the last 52 weeks. People are treated
+		as away independently, so read these as the best case: absences bunch up at holidays.
+	</p>
+{/if}
 
 <style>
 	.wrap {
@@ -127,8 +140,8 @@
 		font-weight: 400;
 		color: var(--ink3);
 	}
-	td small {
-		display: inline;
+	td strong {
+		font-weight: 600;
 	}
 	/* Narrow cards: each job becomes a short block, the column name written before each value. */
 	@container (max-width: 480px) {

@@ -1,8 +1,9 @@
 <script lang="ts">
-	// "Recruiting goal": people joined against the target, the sound aim, days left and an Edit
-	// disclosure; with no goal, an empty state and the form.
-	import { EmptyState, ProgressBar } from '#lib/components/ui/index.js';
-	import Disclose from './Disclose.svelte';
+	// "Recruiting goal": people joined against the target, the sound aim and days left. Setting
+	// or editing the goal opens a Sheet (a side panel from 1024px, a bottom sheet on phones), so
+	// the card reads as numbers, not a form; a save closes it and a toast confirms.
+	import { Button, EmptyState, ProgressBar, Sheet } from '#lib/components/ui/index.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import GoalForm from './GoalForm.svelte';
 	import type { Answer } from './answer.js';
 	import { dayWordsYear, plural } from './dates.js';
@@ -26,6 +27,12 @@
 		answer: Answer | null;
 		today: string;
 	} = $props();
+
+	let editing = $state(false);
+	function saved(message: string) {
+		editing = false;
+		toast.show({ message, tone: 'ok' });
+	}
 </script>
 
 {#if goal}
@@ -53,17 +60,29 @@
 		<p class="hl-fine">
 			Counts enquiries moved to Joined on the <a href="/admin/enquiries">enquiries board</a>.
 		</p>
-		<Disclose label="Edit the goal">
-			<GoalForm {goal} {answer} {today} />
-		</Disclose>
+		<div>
+			<Button variant="secondary" size="sm" icon="edit" onclick={() => (editing = true)}>
+				Edit the goal
+			</Button>
+		</div>
 	</div>
 {:else}
 	<EmptyState title="No goal set" icon="team">
 		Set how many people to recruit by when, and how many of them for sound. Joined enquiries count
 		toward it.
+		{#snippet action()}
+			<Button variant="secondary" icon="plus" onclick={() => (editing = true)}>Set a goal</Button>
+		{/snippet}
 	</EmptyState>
-	<GoalForm goal={null} {answer} {today} />
 {/if}
+
+<Sheet
+	bind:open={editing}
+	title={goal ? 'Edit the recruiting goal' : 'Set a recruiting goal'}
+	side="right"
+>
+	{#if editing}<GoalForm {goal} {answer} {today} onsaved={saved} />{/if}
+</Sheet>
 
 <style>
 	.goal {

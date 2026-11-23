@@ -339,7 +339,7 @@ How many Sundays each person carries, live from the mirror (the whole Schedule t
 - **Longest run**: service days in a row, across the year boundary. **Busiest month** is checked against the person's own max per month.
 - **Bench**: per job (Sound, ProPresenter, Stream, Camera), the usual slots a Sunday, Trained and Training counts for people on the rota in that year (On rota, and their Roster `until` not before it; Training tab names joined by full name), and needed for 1 in 3 (per Sunday x 3). **Chance a Sunday is short** is binomial at the real away rate (Away names per service day over the on-rota team, last 52 weeks).
 - **Recruiting goal**: one `documents` row (kind `rota-goal`, slug `recruiting`): target, Sound target, start day, deadline. Joined = enquiries moved to `joined` on or after the start day.
-- **Decisions**: `documents` kind `decision` (title, owner, date, status open/agreed/done/dropped, note); archived, never deleted. Entered in the app, never in the repo.
+- **Decisions**: `documents` kind `decision` (title, owner, date, status open/agreed/done/dropped, note); archived, never deleted. Entered in the app, never in the repo. The goal and decisions are edited in a side `Sheet` (Edit, Add a decision), so the cards stay read-only.
 - **Trend**: `daily_stats` rows carry an optional `load.aheadShare` (average share of the next 52 weeks), no names, no version bump.
 - Who sees it: `health.read` (coordinators, admins). Church staff get team numbers, the goal and decision status on `/admin/staff`, never names.
 

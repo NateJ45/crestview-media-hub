@@ -1,5 +1,6 @@
 <script lang="ts">
-	// Add or edit one decision (posts ?/decision; an id means edit). Problems sit by the field.
+	// Add or edit one decision (posts ?/decision; an id means edit), shown in a Sheet. Problems
+	// sit by the field; a save calls `onsaved` (the Sheet closes and a toast says so).
 	import { untrack } from 'svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Button, Field } from '#lib/components/ui/index.js';
@@ -7,7 +8,8 @@
 
 	let {
 		decision,
-		answer
+		answer,
+		onsaved
 	}: {
 		decision?: {
 			id: string;
@@ -18,6 +20,7 @@
 			note: string;
 		};
 		answer: Answer | null;
+		onsaved?: (message: string) => void;
 	} = $props();
 
 	const start = untrack(() => decision);
@@ -43,13 +46,7 @@
 		busy: (b) => (saving = b),
 		reset: false,
 		after: (result) => {
-			if (!id && result.type === 'success') {
-				title = '';
-				owner = '';
-				by = '';
-				status = 'open';
-				note = '';
-			}
+			if (result.type === 'success') onsaved?.(String(result.data?.message ?? 'Saved.'));
 		}
 	}}
 >
@@ -91,10 +88,8 @@
 	/>
 	{#if mine?.problem && !mine.field}
 		<p class="adm-problem" role="alert">{mine.problem}</p>
-	{:else if mine?.message}
-		<p class="adm-saved" role="status">{mine.message}</p>
 	{/if}
-	<Button type="submit" variant={id ? 'secondary' : 'primary'} busy={saving}>
+	<Button type="submit" variant="primary" busy={saving}>
 		{id ? 'Save changes' : 'Add the decision'}
 	</Button>
 </form>

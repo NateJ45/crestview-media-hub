@@ -421,8 +421,7 @@ the three soonest Sundays with gaps and "Show N more". Phones: the lead, the num
   for charts and text, `flush` for lists, `line` for a card with nothing yet (header plus one
   sentence, never stretched; two such cards share a row, as on the report).
 - **KPI strip** (`KpiStrip`): the headline numbers as one card split by hairlines; a cell with
-  `href` is the whole link. One per row under 480px, two across to 900px, then one row.
-- **Status beside a bar:** a chip next to the count (`ProgressBar status`: "Full", "1 open").
+  `href` is the whole link. One per row under 480px, two across to 900px, then one row.- **Status beside a bar:** a chip next to the count (`ProgressBar status`: "Full", "1 open").
 - **One lead per dashboard:** on `/admin` "Needs attention": the person and the reason as row
   text, ONE `sm` action each ("Ask Taylor", the rest in a `Menu` "Other people"; "Put them in");
   only the soonest gap's action is primary. Nothing to do: one line. Say a thing once.
@@ -566,7 +565,11 @@ change, a period switch, a `Card` per question (lines for time, bars, no pies), 
 two days it says so; print is one page.
 **Rota health** (`/admin/health`): a year `Segmented`, a `KpiStrip`, then headed cards: Sundays each
 person serves (`DumbbellChart`) beside the longest runs (`RunStrip`, `DataTable`); the bench with
-the chance a Sunday is short; the goal; a what-if; decisions (bodies: `src/lib/components/health`).
+the chance a Sunday is short (a short value and a one-line meaning, the away-rate caveat once, one
+sentence when no job is at risk); the goal; a what-if; decisions (bodies: `src/lib/components/health`).
+The cards read, never edit: the goal and decisions open a right-side `Sheet` from an Edit or Add
+button, which closes on save with a toast. Pace (`PACE_TONE`): sky for "1 in 3 or less", amber
+"Up to 1 in 2", red "Over 1 in 2", always beside those words; never green.
 
 **Church overview** (`/admin/staff`, for church staff): read only, no buttons that change anything.
 A lead card "This Sunday, <date>" with one sentence that answers "are we covered?" and a
