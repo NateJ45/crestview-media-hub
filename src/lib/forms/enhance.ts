@@ -7,6 +7,9 @@
 // returns none. Network failures become an error toast instead of the error page.
 // `update: false` is for a component that draws its own answer (CoverAsks, the "can't make it"
 // form): the page's `form` is left alone and a success only reloads the data.
+// `optimistic` is for actions that only write D1 (never a Sheet write): it changes the page
+// before the post goes out and returns a function that puts it back. A refusal or a lost
+// connection runs that function and says why in an error toast; a success reloads the data.
 // `postAction` runs an action from code, for an Undo in a toast.
 import { deserialize, enhance, type ActionResult, type SubmitFunction } from '$app/forms';
 import { invalidateAll } from '$app/navigation';
@@ -27,6 +30,8 @@ export interface BusyEnhanceOptions {
 	after?: (result: ActionResult) => void;
 	/** false: do not apply the result to the page (`form`); a success only reloads the data. */
 	update?: boolean;
+	/** D1-only actions: change the page now, return a function that puts it back on a refusal. */
+	optimistic?: (input: Parameters<SubmitFunction>[0]) => (() => void) | void;
 }
 
 export const NETWORK_WORDS =
@@ -50,6 +55,16 @@ export function toastFor(
 	return { message: words(result.error?.message) ?? NETWORK_WORDS, tone: 'error' };
 }
 
+export const ROLLBACK_WORDS = 'That did not save, so it is back as it was. Please try again.';
+
+/** The error words for an optimistic change that has to be put back; null when it stands. */
+export function rollbackWords(result: ActionResult): string | null {
+	if (result.type === 'success' || result.type === 'redirect') return null;
+	// A thrown or lost post carries no words of ours ("Internal Error"): say it plainly.
+	if (result.type === 'error') return result.status ? ROLLBACK_WORDS : NETWORK_WORDS;
+	return toastFor(result)?.message ?? ROLLBACK_WORDS;
+}
+
 /** A Svelte action: `use:busyEnhance={opts}`. */
 export function busyEnhance(node: HTMLFormElement, initial: BusyEnhanceOptions = {}) {
 	let opts = initial;
@@ -67,8 +82,19 @@ export function busyEnhance(node: HTMLFormElement, initial: BusyEnhanceOptions =
 		if (stopped) return;
 		inFlight = true;
 		opts.busy?.(true);
+		const putBack = opts.optimistic?.(input) ?? undefined;
 		return async ({ result, update }) => {
 			try {
+				const refused = putBack ? rollbackWords(result) : null;
+				if (putBack && refused) {
+					// The page already showed the change: put it back, say why, and reload the data in
+					// case it changed under us. The toast carries the words, so `form` is left alone.
+					putBack();
+					toast.show({ message: refused, tone: 'error' });
+					if (result.type === 'failure') await invalidateAll();
+					opts.after?.(result);
+					return;
+				}
 				// A failed fetch (no status, no location) would draw the error page; with toasts
 				// on, say it in a toast and leave the page as it is.
 				const offline = result.type === 'error' && !result.status && !result.location;

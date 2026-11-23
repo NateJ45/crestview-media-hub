@@ -1,9 +1,9 @@
 <script lang="ts">
-	// Coordinator overview: one "Needs attention" list first (people who can't make it, open
-	// slots in the next eight weeks with the people who could fill them, volunteers' "I can do
-	// this" offers with "Put them in", new enquiries and
-	// whether their email went), then the headline numbers, then the charts and the quieter
-	// cards. Where the sidebar already offers a place, the overview does not link to it again.
+	// Coordinator overview, a Monarch-style grid (docs/DESIGN.md "Coordinator overview"): from
+	// 1280px the headline numbers on top, then "Needs attention" (people who can't make it, open
+	// slots with who could fill them, offers with "Put them in", new enquiries and whether their
+	// email went) beside who has confirmed and recent changes, then the charts. Phones keep the
+	// source order: the lead first. Where the sidebar already offers a place, no second link.
 	import { onMount } from 'svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { SLOT_INFO } from '#lib/admin-info.js';
@@ -11,7 +11,6 @@
 	import { joinFormUrl } from '#lib/content/involved.js';
 	import { listFlip, reveal, vtName } from '#lib/motion.js';
 	import {
-		Avatar,
 		Badge,
 		BarChart,
 		Button,
@@ -20,17 +19,15 @@
 		ListRow,
 		KpiStrip,
 		Menu,
-		Meter,
-		ProgressBar,
-		StatusMark
+		ProgressBar
 	} from '#lib/components/ui/index.js';
+	import ConfirmCard from '#lib/components/admin/ConfirmCard.svelte';
 	import OfferRow from '#lib/components/admin/OfferRow.svelte';
+	import SignInCard from '#lib/components/admin/SignInCard.svelte';
 	import AdminHeader from './AdminHeader.svelte';
 	import GapAsk from './GapAsk.svelte';
 	import { dateParts, fmtAgo, fmtDay } from './format.js';
 	import type { PageProps } from './$types';
-
-	type Tone = 'sound' | 'pp' | 'stream' | 'cam';
 
 	let { data }: PageProps = $props();
 
@@ -52,10 +49,18 @@
 				)
 		)
 	);
+	// "Answered" only moves the enquiry in D1, so the row leaves at once and comes back with an
+	// error toast if the hub refuses.
+	let answered = $state<string[]>([]);
+	const enquiries = $derived(data.enquiries.filter((e) => !answered.includes(e.id)));
+	function answer(id: string) {
+		answered = [...answered, id];
+		return () => (answered = answered.filter((x) => x !== id));
+	}
 	const gapCount = $derived(data.weeks.reduce((n, w) => n + w.slots.length, 0));
 	// Open offers count; ones filled another way show for a week but ask nothing of anyone.
 	const openOffers = $derived(data.offers.filter((o) => o.status === 'open').length);
-	const attention = $derived(cants.length + gapCount + openOffers + data.enquiries.length);
+	const attention = $derived(cants.length + gapCount + openOffers + enquiries.length);
 	const hasGaps = $derived(data.weeks.length > 0);
 
 	// The one chart: jobs filled on each Sunday, with the open ones stacked on top.
@@ -91,7 +96,13 @@
 	// Live rows carry the Sunday as a timestamp ("2027-01-10T12:00:00.000Z").
 	const logDay = (d: string) => fmtDay(/^\d{4}-\d{2}-\d{2}T/.test(d) ? d.slice(0, 10) : d);
 
-	let busy = $state<Record<string, boolean>>({});
+	// The lead stays short: the soonest Sundays with gaps, the rest one tap away.
+	const WEEKS_SHOWN = 3;
+	let allWeeks = $state(false);
+	const moreWeeks = $derived(
+		data.weeks.length > WEEKS_SHOWN + 1 ? data.weeks.length - WEEKS_SHOWN : 0
+	);
+	const weeks = $derived(allWeeks || !moreWeeks ? data.weeks : data.weeks.slice(0, WEEKS_SHOWN));
 	// The real joining step is the Google Form; coordinators paste its link into their own
 	// email or text. Nothing is sent from here.
 	let copied = $state(false);
@@ -113,9 +124,11 @@
 	{/snippet}
 </AdminHeader>
 
+<!-- From 1280px: the numbers on top, the lead beside who has confirmed, then three charts. Phones
+     keep the source order: the lead first, then the numbers. -->
 <div class="dash">
 	<Card
-		class="s-12"
+		class="s-8 m-12"
 		title="Needs attention"
 		titleId="attn"
 		figure={attention ? `${attention} to look at` : undefined}
@@ -159,7 +172,7 @@
 						canEdit={data.canEdit}
 					/>
 				{/each}
-				{#each data.weeks as w, i (w.date)}
+				{#each weeks as w, i (w.date)}
 					{@const d = dateParts(w.date)}
 					<li class="att" class:soonest={i === 0} use:reveal={{ index: i }} animate:listFlip>
 						<span
@@ -188,7 +201,19 @@
 						</div>
 					</li>
 				{/each}
-				{#each data.enquiries as e (e.id)}
+				{#if moreWeeks}
+					<li class="more">
+						<Button
+							size="sm"
+							variant="quiet"
+							aria-expanded={allWeeks}
+							onclick={() => (allWeeks = !allWeeks)}
+						>
+							{allWeeks ? 'Show fewer Sundays' : `Show ${moreWeeks} more Sundays with gaps`}
+						</Button>
+					</li>
+				{/if}
+				{#each enquiries as e (e.id)}
 					<ListRow
 						title="{e.name} asked to try a Sunday"
 						meta="{e.job}. {e.contact}{e.when ? `. ${fmtAgo(e.when, now)}` : ''}"
@@ -204,10 +229,14 @@
 							<form
 								method="POST"
 								action="?/enquiryDone"
-								use:busyEnhance={{ busy: (b) => (busy[e.id] = b), toast: true }}
+								use:busyEnhance={{
+									toast: true,
+									success: `${e.name} moved to Contacted on the Enquiries board.`,
+									optimistic: () => answer(e.id)
+								}}
 							>
 								<input type="hidden" name="id" value={e.id} />
-								<Button type="submit" size="sm" variant="secondary" busy={busy[e.id]}>
+								<Button type="submit" size="sm" variant="secondary">
 									Answered<span class="visually-hidden">, {e.name}</span>
 								</Button>
 							</form>
@@ -219,6 +248,7 @@
 	</Card>
 
 	<KpiStrip
+		class="s-12 s-first"
 		label="This rota at a glance"
 		items={[
 			{
@@ -246,8 +276,33 @@
 		]}
 	/>
 
+	<div class="dash-col s-4 m-12">
+		<ConfirmCard card={data.confirmCard} day={fmtDay(data.confirmCard.date ?? '')} />
+		<Card
+			title="Recent changes"
+			figure={data.changes.length ? undefined : 'none yet'}
+			link={data.changes.length ? { href: '/admin/logs', label: 'See all' } : undefined}
+			pad="flush"
+		>
+			{#if data.changes.length === 0}
+				<p class="quiet pad">Changes to the Schedule show up here as they happen.</p>
+			{:else}
+				<ul class="ui-list">
+					{#each data.changes.slice(0, 3) as c, i (i)}
+						<ListRow
+							title="{c.job || 'A job'}, {logDay(c.date ?? '')}"
+							meta="{shownValue(c.was, c.job ?? '')} to {shownValue(c.now, c.job ?? '')}{c.by
+								? `, by ${c.by}`
+								: ''}{c.when ? `. ${fmtAgo(c.when, now)}` : ''}"
+						/>
+					{/each}
+				</ul>
+			{/if}
+		</Card>
+	</div>
+
 	<Card
-		class="s-8 m-12"
+		class="s-5 m-12"
 		title="Jobs filled each Sunday"
 		figure="{filledPct}% filled"
 		figureTone={filledPct === 100 ? 'ok' : 'default'}
@@ -264,7 +319,7 @@
 				overUnit={['still open', 'still open']}
 				color="var(--sky)"
 				solid
-				height={200}
+				height={180}
 			/>
 			<p class="quiet">
 				{#if worst}
@@ -276,7 +331,7 @@
 		{/if}
 	</Card>
 
-	<Card class="s-4 m-12" title="Coverage by job" figure="{filled} of {needed}">
+	<Card class="s-4 m-6" title="Coverage by job" figure="{filled} of {needed}">
 		<div class="bars">
 			{#each data.jobStats as j (j.job)}
 				<ProgressBar
@@ -292,128 +347,17 @@
 		</div>
 	</Card>
 
-	<!-- Who has said "I'll be there" for the next service day. Read-only: nothing is sent. -->
-	<Card
-		class="s-12"
-		title="Who has confirmed"
-		titleId="conf"
-		figure={data.confirmCard.date
-			? `${data.confirmCard.confirmed.length} of ${data.confirmCard.total} confirmed`
-			: undefined}
-		figureTone={data.confirmCard.total > 0 && data.confirmCard.notYet.length === 0
-			? 'ok'
-			: 'default'}
-	>
-		{#if !data.confirmCard.date}
-			<p class="quiet">No Sundays in the rota copy yet.</p>
-		{:else}
-			<p class="quiet">
-				{fmtDay(data.confirmCard.date)}. People say "I'll be there" on My Sundays.
-			</p>
-			<div class="grid-auto" aria-labelledby="conf">
-				<section aria-labelledby="conf-not">
-					<h3 id="conf-not">Not yet {data.confirmCard.notYet.length}</h3>
-					{#each data.confirmCard.notYet as p (p.person)}
-						<p class="conf-row">
-							<StatusMark tone="neutral">{p.person}</StatusMark>
-							{#each p.slots as k (k)}
-								<Badge tone={SLOT_INFO[k].tone as Tone}>{SLOT_INFO[k].job}</Badge>
-							{/each}
-						</p>
-					{:else}
-						<p class="quiet">
-							{data.confirmCard.total ? 'Everyone has answered.' : 'Nobody has a job that day yet.'}
-						</p>
-					{/each}
-				</section>
-				<section aria-labelledby="conf-yes">
-					<h3 id="conf-yes">Confirmed {data.confirmCard.confirmed.length}</h3>
-					{#each data.confirmCard.confirmed as p (p.person)}
-						<p class="conf-row">
-							<StatusMark>{p.person}</StatusMark>
-							{#each p.slots as k (k)}
-								<Badge tone={SLOT_INFO[k].tone as Tone}>{SLOT_INFO[k].job}</Badge>
-							{/each}
-						</p>
-					{:else}
-						<p class="quiet">Nobody yet.</p>
-					{/each}
-				</section>
-				<section aria-labelledby="conf-cant">
-					<h3 id="conf-cant">Can't make it {data.confirmCard.cant.length}</h3>
-					{#each data.confirmCard.cant as p (p.person + p.slot)}
-						<p class="conf-row">
-							<StatusMark tone="bad">{p.person}</StatusMark>
-							<Badge tone={SLOT_INFO[p.slot].tone as Tone}>{SLOT_INFO[p.slot].job}</Badge>
-						</p>
-					{:else}
-						<p class="quiet">Nobody has said so.</p>
-					{/each}
-				</section>
-			</div>
-		{/if}
-	</Card>
-
-	<Card
-		class="s-6 m-12"
-		title="Recent changes"
-		figure={data.changes.length ? undefined : 'none yet'}
-		pad="flush"
-	>
-		{#if data.changes.length === 0}
-			<p class="quiet pad">Changes to the Schedule show up here as they happen.</p>
-		{:else}
-			<ul class="ui-list">
-				{#each data.changes.slice(0, 5) as c, i (i)}
-					<ListRow
-						title="{c.job || 'A job'}, {logDay(c.date ?? '')}"
-						meta="{shownValue(c.was, c.job ?? '')} to {shownValue(c.now, c.job ?? '')}{c.by
-							? `, by ${c.by}`
-							: ''}{c.when ? `. ${fmtAgo(c.when, now)}` : ''}"
-					/>
-				{/each}
-			</ul>
-		{/if}
-	</Card>
-
-	<Card
-		class="s-6 m-12"
-		title="Hub sign-ins"
-		titleId="who"
-		figure="{data.signedInThisMonth} this month"
-		pad="flush"
-	>
-		<div class="signin">
-			<Meter
-				value={Math.min(data.signedIn, data.onRotaCount)}
-				max={Math.max(1, data.onRotaCount)}
-				label="People on the rota who have signed in"
-				unit="signed in"
-				size={124}
-			/>
-			<p class="quiet">
-				<strong>
-					{data.signedIn} of {data.onRotaCount}
-					{data.onRotaCount === 1 ? 'person has' : 'people have'} signed in.
-				</strong>
-				People sign in with the email on their Roster row.
-			</p>
-		</div>
-		{#if data.signIns.length > 0}
-			<ul class="ui-list" aria-labelledby="who">
-				{#each data.signIns.slice(0, 4) as s (s.rota)}
-					<ListRow title={s.rota} meta={fmtAgo(s.lastSeen, now)}>
-						{#snippet leading()}
-							<Avatar name={s.rota} />
-						{/snippet}
-					</ListRow>
-				{/each}
-			</ul>
-		{/if}
-	</Card>
+	<SignInCard
+		class="s-3 m-6"
+		signedIn={data.signedIn}
+		onRota={data.onRotaCount}
+		thisMonth={data.signedInThisMonth}
+		recent={data.signIns.slice(0, 2)}
+		ago={(iso) => fmtAgo(iso, now)}
+	/>
 
 	<Card class="s-12" title="Training by job" figure="{data.trainedCount} trained">
-		<div class="bars">
+		<div class="bars wide">
 			{#each data.trainStats as t (t.job)}
 				<ProgressBar
 					value={t.trained}
@@ -457,19 +401,15 @@
 	.bars {
 		gap: var(--s-4);
 	}
-	.conf-row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-1) var(--s-3);
-		min-height: var(--tap);
-		margin: 0;
+	/* Training's four bars sit side by side once there is room. */
+	.bars.wide {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+		gap: var(--s-4) var(--s-6);
 	}
-	.signin {
-		display: flex;
-		align-items: center;
-		gap: var(--s-5);
-		padding: var(--s-5);
+	.more {
+		padding: var(--s-2) var(--s-4);
+		border-top: 1px solid var(--ln);
 	}
 	.att {
 		display: grid;

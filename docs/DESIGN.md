@@ -261,10 +261,9 @@ Every press gets an answer on screen within 100ms, however slow the save (a Shee
 
 - **Busy buttons.** `Button busy`: a spinner where the icon goes (or in the left padding), disabled,
   `aria-busy`, same width; reduced motion: a still dot. Forms use `use:busyEnhance`
-  (`#lib/forms/enhance.ts`): `enhance` that drops a second submit, keeps no-JS posts and `form`
-  working, and with `toast: true` toasts the action's `message` or `problem`; `update: false`
-  for a component that draws its own answer (CoverAsks, "I can't make it"). Every form in `/my`
-  and the health cards uses it. Sign out stays a plain post (a full reload) on purpose.
+  (`#lib/forms/enhance.ts`): drops a second submit, keeps no-JS posts and `form` working, `toast:
+true` toasts `message` or `problem`, `update: false` for a component that draws its own answer.
+  Sign out stays a plain post (a full reload) on purpose.
 - **Toasts.** `toast.show({ message, tone?, undo?, duration? })` (`#lib/toast.svelte.ts`;
   `ui/Toast` in the root layout): 5 s, paused on hover or focus, a Close button, at most 3; a
   polite `status` region, errors in an `alert` one. Bottom right from 1024px, bottom centre above
@@ -273,6 +272,11 @@ Every press gets an answer on screen within 100ms, however slow the save (a Shee
   `StageBoard`; "I'll be there" and "Change my mind" undo each other; "I can do this" undoes to a
   withdrawn offer, via `postAction`); a `Sheet` confirm only where it cannot (the Training board).
   Never an Undo on anything that emails people ("I can't make it", "Mark away").
+- **Optimistic, D1 only.** An action that only writes D1 shows its result at once, no spinner:
+  `busyEnhance` `optimistic` changes the page and returns the put-back, run with an error toast on
+  a refusal (`rollbackWords`). Used by "I'll be there"/"Change my mind" and "Answered" on `/admin`;
+  checklist ticks (queue, a lasting refusal drops them: `refusedStatus`) and `StageBoard` work the
+  same way. A Sheet write never does: it keeps `Button busy`.
 - **Loading bar.** `NavProgress` (root layout): a 3px `--sky` bar while a page loads, after 150ms.
 
 ## Components (`src/lib/components/ui/`)
@@ -384,26 +388,26 @@ The wiki's guides stay in their own tables (`wiki_pages`, `wiki_revisions`) with
 the same height (push a footer down with `margin-top: auto`). Each child spans columns: `s-3`...`s-12`
 from 1280px (`s-3` KPI tiles, `s-4`/`s-5` side cards, `s-7`/`s-8` charts), `m-6` or `m-12` from 640 to
 1279px, `p-6` on phones (two KPI tiles side by side; the rest full width). No class spans all 12.
-`.dash-col` stacks two cards in one cell.
+`.dash-col` stacks cards in one cell (the last grows to the row's height). `s-first` lifts a card
+without controls to the top from 1280px only, so phones keep the source order.
 
-- **Card header** (`Card title=...`): one row over a hairline, 52px tall at least: the title
-  (20px, bold), an inline figure ("6 open", "88% filled"; `figureTone` colours it, the words still
-  say it), and on the right a `link` ("View all", with a chevron) or an `action` snippet. The
-  control never drops under the title, on phones too. `pad="md"` for charts and text, `flush` for
-  lists, `line` for a card with nothing yet (header plus one sentence, never stretched; two
-  such cards share a row, as on the report).
-- **KPI strip** (`KpiStrip`): the headline numbers as one card split by hairlines, the value big
-  over its label and a hint. A cell with `href` is the whole link. One per row under 480px, two
-  across to 900px, then one row.
-- **Status beside a bar:** say the state in a chip next to the count (`ProgressBar status`:
-  "Full" `ok`, "1 open" `warn`).
-- **One lead per dashboard:** one card carries the weight and the rest stay quiet. On `/admin` it
-  is "Needs attention" (people who can't make it, offers, open slots, new enquiries): rows with the
-  person and the reason as row text and ONE small (`sm`) action each ("Ask Taylor" for the best
-  candidate, the rest in a `Menu` "Other people"; "Put them in" for an offer); only the soonest
-  gap's action is primary, nothing stretches. With nothing to do it says so in one line. Say a
-  thing once: one list, one chart, never two cards that answer the same question.
-  right; a state that belongs to the row is a `Badge` under the detail (`ListRow status`).
+**Coordinator overview** (`/admin`, benchmark Monarch): from 1280px the `KpiStrip` (`s-12 s-first`),
+then "Needs attention" `s-8` beside a `.dash-col` `s-4` of "Who has confirmed" (`ConfirmCard`: three
+rows, a count and names) and "Recent changes" (3, "See all" to Logs), then the chart `s-5`, coverage
+`s-4`, sign-ins `s-3` (`SignInCard`), then training `s-12` with its bars side by side. The lead shows
+the three soonest Sundays with gaps and "Show N more". Phones: the lead, the numbers, the rest.
+
+- **Card header** (`Card title=...`): one row over a hairline, at least 52px: the title (20px,
+  bold), an inline figure ("6 open"; `figureTone` colours it, the words still say it), and on the
+  right a `link` ("View all") or an `action` snippet that never drops under the title. `pad="md"`
+  for charts and text, `flush` for lists, `line` for a card with nothing yet (header plus one
+  sentence, never stretched; two such cards share a row, as on the report).
+- **KPI strip** (`KpiStrip`): the headline numbers as one card split by hairlines; a cell with
+  `href` is the whole link. One per row under 480px, two across to 900px, then one row.
+- **Status beside a bar:** a chip next to the count (`ProgressBar status`: "Full", "1 open").
+- **One lead per dashboard:** on `/admin` "Needs attention": the person and the reason as row
+  text, ONE `sm` action each ("Ask Taylor", the rest in a `Menu` "Other people"; "Put them in");
+  only the soonest gap's action is primary. Nothing to do: one line. Say a thing once.
 - **Up next:** the first step not done is highlighted (`ListRow current`); done steps stay quiet.
 
 ## Charts

@@ -23,6 +23,15 @@ export function removeSent(queue: QueuedTick[], sent: QueuedTick[]): QueuedTick[
 	return queue.filter((q) => !sent.some((s) => same(s, q) && s.at === q.at));
 }
 
+/**
+ * A send the hub turned down for good (signed out, not your Sunday, bad data): the queued
+ * ticks are dropped and the boxes go back to what the server says. Offline, timeouts, rate
+ * limits and server errors are not refusals: those ticks wait and are sent again.
+ */
+export function refusedStatus(status: number): boolean {
+	return status >= 400 && status < 500 && status !== 408 && status !== 429;
+}
+
 /** The ticked state of one step: a queued change wins over what the server said. */
 export function tickedNow(
 	queue: QueuedTick[],
