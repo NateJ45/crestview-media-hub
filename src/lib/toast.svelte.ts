@@ -3,6 +3,9 @@
 // draws it. A toast stays 5 s (pauses while hovered or focused), at most 3 show at once (the
 // oldest goes), and an `undo` gives it an Undo button. An undo that throws turns into an error
 // toast with the thrown words, so nothing fails silently.
+// Keyboards (WCAG 2.2.1): the Undo button sits at the end of the tab order, so Ctrl+Z (Cmd+Z
+// on a Mac) runs the newest Undo while one is showing and focus is not in a text field, and an
+// undo toast raised from the keyboard stays 8 s instead of 5 and says "Ctrl Z" beside Undo.
 
 export type ToastTone = 'info' | 'ok' | 'error';
 
@@ -26,11 +29,44 @@ export interface ToastItem {
 	duration: number;
 	/** The undo is running: its button shows busy. */
 	busy: boolean;
+	/** Raised by a keyboard action: the toast names the Ctrl+Z shortcut beside Undo. */
+	keyboard: boolean;
 }
 
 export const TOAST_DURATION = 5000;
+/** An undo toast raised from the keyboard: longer, as Undo is a reach by Tab. */
+export const TOAST_KEYBOARD_DURATION = 8000;
 export const TOAST_MAX = 3;
 export const UNDO_FAILED = 'That could not be undone. Please try again.';
+
+const NOT_TEXT = new Set([
+	'button',
+	'checkbox',
+	'radio',
+	'submit',
+	'reset',
+	'range',
+	'color',
+	'file'
+]);
+
+/**
+ * Ctrl+Z or Cmd+Z (no Shift or Alt) with focus outside any text field, where the browser's own
+ * undo of typing must keep working.
+ */
+export function isUndoShortcut(
+	e: { key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean },
+	target: { tagName?: string; type?: string; isContentEditable?: boolean } | null
+): boolean {
+	if (e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey)
+		return false;
+	if (!target) return true;
+	if (target.isContentEditable) return false;
+	const tag = (target.tagName ?? '').toLowerCase();
+	if (tag === 'textarea' || tag === 'select') return false;
+	if (tag === 'input') return NOT_TEXT.has((target.type ?? 'text').toLowerCase());
+	return true;
+}
 
 type Timer = { handle?: ReturnType<typeof setTimeout>; left: number; since: number };
 
@@ -38,18 +74,23 @@ export class Toasts {
 	items = $state<ToastItem[]>([]);
 	#next = 1;
 	#timers = new Map<number, Timer>();
+	/** What the person last used: Toast.svelte notes keydown and pointerdown on the window. */
+	lastInput: 'keyboard' | 'pointer' = 'pointer';
 
 	/** Show a toast; returns its id (for `dismiss`). */
 	show(input: ToastInput): number {
 		const id = this.#next++;
+		const keyboard = !!input.undo && this.lastInput === 'keyboard';
+		const duration = input.duration ?? TOAST_DURATION;
 		const item: ToastItem = {
 			id,
 			message: input.message,
 			tone: input.tone ?? 'info',
 			undo: input.undo,
 			undoLabel: input.undoLabel ?? 'Undo',
-			duration: input.duration ?? TOAST_DURATION,
-			busy: false
+			duration: keyboard && duration > 0 ? Math.max(duration, TOAST_KEYBOARD_DURATION) : duration,
+			busy: false,
+			keyboard
 		};
 		const kept = [...this.items, item];
 		while (kept.length > TOAST_MAX) {
@@ -98,6 +139,14 @@ export class Toasts {
 				tone: 'error'
 			});
 		}
+	}
+
+	/** Ctrl+Z / Cmd+Z: run the newest Undo that is not already running. False when none shows. */
+	undoNewest(): boolean {
+		const item = this.items.findLast((t) => t.undo && !t.busy);
+		if (!item) return false;
+		void this.undo(item.id);
+		return true;
 	}
 
 	clear() {

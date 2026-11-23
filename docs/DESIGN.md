@@ -290,6 +290,14 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   `StageBoard`; "I'll be there" and "Change my mind" undo each other; "I can do this" undoes to a
   withdrawn offer, via `postAction`); a `Sheet` confirm only where it cannot (the Training board).
   Never an Undo on anything that emails people ("I can't make it", "Mark away").
+- **Undo from the keyboard** (WCAG 2.2.1). The toast is last in the tab order, so Ctrl+Z (Cmd+Z
+  on a Mac) runs the newest Undo while one shows, unless focus is in a text field or the editor
+  (`isUndoShortcut`, `toast.undoNewest`). The message carries "Press Control Z to undo" for
+  screen readers and the button `aria-keyshortcuts`; an undo toast raised from the keyboard
+  (`toast.lastInput`) stays 8 s, not 5, and shows a "Ctrl Z" key beside Undo.
+- **Focus stays put.** An action that swaps its own button (I'll be there / Change my mind, an
+  Undo) moves focus to the replacement after `tick()`, never to the page top; the toast's live
+  region says what happened. Menus and the palette return focus to what opened them.
 - **Optimistic, D1 only.** An action that only writes D1 shows its result at once, no spinner:
   `busyEnhance` `optimistic` changes the page and returns the put-back, run with an error toast on
   a refusal (`rollbackWords`). Used by "I'll be there"/"Change my mind" and "Answered" on `/admin`;
