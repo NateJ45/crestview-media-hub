@@ -415,8 +415,10 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`, `D
 `src/lib/service-status.ts` decides every lamp from the church clock (America/New_York) and the
 service times, never from the stream: **Live** from a service's start until 75 minutes later, that
 Sunday only; **Next** earlier the same Sunday ("in 38 min"); **Off air** everywhere else. Watch
-(`OnAir.svelte`) and the My Sundays countdown tick every 30 seconds. The coordinator header's
-connection badge says "Up to date", not "Live", so the word keeps one meaning.
+(`OnAir.svelte`) and the My Sundays countdown tick every 30 seconds. The `/my` lead follows it:
+while your service is Live, "Open the checklist" and "Something's wrong?" replace the answer
+buttons; once your last service that day is over (`servicesOver`), a calm "Thanks for serving
+today" sits over the next Sunday's ticket. "Up to date" (the sync badge) never says "Live".
 
 ## The usual order (This Sunday)
 

@@ -4,7 +4,11 @@
 	// beside you, one answer), with a line that changes through the week (WeekNote). Under it,
 	// in lower weight: the checklist as one row, "Your year", open jobs you are trained for,
 	// your next learning step, the Sundays after it and one "Need something?" list.
+	// The lead follows the clock (service-status.ts): Live during your service (the checklist and
+	// "Something's wrong?" instead of the answer buttons), and once your last service that day
+	// has ended a calm "Thanks for serving today" over the NEXT Sunday's ticket.
 	import { onMount } from 'svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { enhance } from '$app/forms';
 	import {
 		Avatar,
@@ -18,7 +22,7 @@
 		StatusLamp,
 		StatusMark
 	} from '#lib/components/ui/index.js';
-	import { inWords, serviceStatus } from '#lib/service-status.js';
+	import { inWords, serviceStatus, servicesOver } from '#lib/service-status.js';
 	import { rise, vtName } from '#lib/motion.js';
 	import { TROUBLESHOOTING_HREF, arriveBy, fixesFor, servingToday } from '#lib/team-morning.js';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
@@ -38,7 +42,23 @@
 
 	let { data, form }: PageProps = $props();
 	const s = $derived(data.sundays);
-	const next = $derived(s.next);
+	let now = $state(new Date());
+	// The first Sunday on the rota for you, and its services (for the live/next lamp).
+	const first = $derived(s.next);
+	const firstDay = $derived({
+		isoDate: first?.date.slice(0, 10) ?? '',
+		services: first
+			? [
+					...new Map(first.jobs.filter((j) => j.time).map((j) => [j.service, j.time!])).entries()
+				].map(([name, time]) => ({ name, time }))
+			: []
+	});
+	const onDay = $derived(serviceStatus(now, firstDay));
+	// Served today and every service of yours is over: thank them and lead with the next Sunday.
+	const thanks = $derived(servingToday(first, data.today) && servicesOver(now, firstDay));
+	const next = $derived(
+		thanks ? (s.upcoming.find((c) => c.jobs.length > 0 && !c.away) ?? null) : first
+	);
 	const t = $derived(data.team);
 	const teamGroups = $derived(t.rows.flatMap((r) => r.groups));
 	// On a day you serve, the ticket also carries the live/next lamp and the arrive-by time.
@@ -62,8 +82,9 @@
 	let sheetFor = $state<SundayCard | null>(null);
 	const FIRST = 8;
 	let showAll = $state(false);
-	const shown = $derived(showAll ? s.upcoming : s.upcoming.slice(0, FIRST));
-	let now = $state(new Date());
+	// The list under the board leaves out a Sunday that is already the lead.
+	const later = $derived(thanks ? s.upcoming.filter((c) => c.id !== next?.id) : s.upcoming);
+	const shown = $derived(showAll ? later : later.slice(0, FIRST));
 	onMount(() => {
 		now = new Date();
 		const h = now.getHours();
@@ -71,17 +92,6 @@
 		const tick = setInterval(() => (now = new Date()), 30_000);
 		return () => clearInterval(tick);
 	});
-	// Your services on the day, for the live/next lamp.
-	const onDay = $derived.by(() => {
-		const services = next
-			? [...new Map(next.jobs.filter((j) => j.time).map((j) => [j.service, j.time!])).entries()]
-			: [];
-		return serviceStatus(now, {
-			isoDate: next?.date.slice(0, 10) ?? '',
-			services: services.map(([name, time]) => ({ name, time }))
-		});
-	});
-
 	// A refused confirm (the row changed under them) says why, under the button.
 	const confirmProblem = $derived(
 		form && !('request' in form) && !('offerKey' in form) && !form.confirmed && form.message
@@ -97,7 +107,9 @@
 		};
 	}
 
-	const ready = $derived(s.ready);
+	const ready = $derived(thanks ? null : s.ready);
+	// While your service is on air the answer buttons give way to the checklist.
+	const live = $derived(daysTo === 0 && onDay.state === 'live');
 	// Mon to Wed: what's coming; Thu to Sat: arrive by and the checklist; the day: This Sunday.
 	const phase = $derived(weekPhase(data.today, next?.date));
 	const offerResult = $derived(
@@ -135,6 +147,11 @@
 			<div class="span-2">
 				<Card tone="sky" pad="lg" label="Your next Sunday">
 					<div class="ticket" style:view-transition-name={vtName('sunday', next.date)}>
+						{#if thanks}
+							<p class="thanks" role="status">
+								<Icon name="heart" size={20} />Thanks for serving today. Here is your next Sunday.
+							</p>
+						{/if}
 						<div class="tk-head">
 							<h2 class="tk-date">{longDate(next.date)}</h2>
 							<p class="tk-when">
@@ -201,7 +218,10 @@
 
 						<!-- Both states take the same row height, so nothing moves when it flips. -->
 						<div class="say">
-							{#if next.confirmed}
+							{#if live}
+								<Button href={checklistHref} icon="check">Open the checklist</Button>
+								<Button variant="secondary" href="#fixes">Something's wrong?</Button>
+							{:else if next.confirmed}
 								<div class="said" in:rise={{ duration: 140 }}>
 									<StatusMark>You've said you'll be there</StatusMark>
 									<form method="POST" action="?/unconfirm" use:enhance={sayIt}>
@@ -217,45 +237,49 @@
 									<Button type="submit" icon="check" disabled={saying}>I'll be there</Button>
 								</form>
 							{/if}
-							<Button
-								variant="secondary"
-								href="/my/cant-make-it?id={encodeURIComponent(next.id)}"
-								onclick={(e: MouseEvent) => {
-									if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-									e.preventDefault();
-									sheetFor = next;
-								}}
-							>
-								I can't make it
-							</Button>
+							{#if !live}
+								<Button
+									variant="secondary"
+									href="/my/cant-make-it?id={encodeURIComponent(next.id)}"
+									onclick={(e: MouseEvent) => {
+										if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+										e.preventDefault();
+										sheetFor = next;
+									}}
+								>
+									I can't make it
+								</Button>
+							{/if}
 						</div>
 						{#if confirmProblem}<p class="problem" role="alert">{confirmProblem}</p>{/if}
 					</div>
 				</Card>
 			</div>
-			<BoardCard id="this-sunday" title="For this Sunday">
-				<ul class="ui-list">
-					{#if ready && ready.checklistSteps > 0}
+			{#if !thanks}
+				<BoardCard id="this-sunday" title="For this Sunday">
+					<ul class="ui-list">
+						{#if ready && ready.checklistSteps > 0}
+							<ListRow
+								title="Your checklist for Sunday"
+								meta={ready.checklistDone === ready.checklistSteps
+									? 'Every step ticked. Thank you.'
+									: `${ready.checklistDone} of ${ready.checklistSteps} steps ticked`}
+								href={checklistHref}
+							/>
+						{/if}
 						<ListRow
-							title="Your checklist for Sunday"
-							meta={ready.checklistDone === ready.checklistSteps
-								? 'Every step ticked. Thank you.'
-								: `${ready.checklistDone} of ${ready.checklistSteps} steps ticked`}
-							href={checklistHref}
+							title="Who's on with me"
+							meta="The whole team for this Sunday"
+							href="/my/this-sunday"
 						/>
-					{/if}
-					<ListRow
-						title="Who's on with me"
-						meta="The whole team for this Sunday"
-						href="/my/this-sunday"
-					/>
-					<ListRow
-						title="The order of the service"
-						meta="What your job does at each point"
-						href="/my/this-sunday/order"
-					/>
-				</ul>
-			</BoardCard>
+						<ListRow
+							title="The order of the service"
+							meta="What your job does at each point"
+							href="/my/this-sunday/order"
+						/>
+					</ul>
+				</BoardCard>
+			{/if}
 		{:else}
 			<div class="span-2">
 				<Card label="Your next Sunday">
@@ -344,12 +368,12 @@
 			<Card
 				title="Your next Sundays"
 				titleId="next-sundays"
-				figure={s.upcoming.length ? `${s.upcoming.length}` : undefined}
+				figure={later.length ? `${later.length}` : undefined}
 				pad="flush"
 			>
-				{#if s.upcoming.length}
+				{#if later.length}
 					<SundayList sundays={shown} />
-					{#if s.upcoming.length > FIRST}
+					{#if later.length > FIRST}
 						<p class="hint">
 							<Button
 								size="sm"
@@ -357,7 +381,7 @@
 								aria-expanded={showAll}
 								onclick={() => (showAll = !showAll)}
 							>
-								{showAll ? 'Show fewer Sundays' : `Show all ${s.upcoming.length}`}
+								{showAll ? 'Show fewer Sundays' : `Show all ${later.length}`}
 							</Button>
 						</p>
 					{/if}
@@ -449,6 +473,14 @@
 		align-items: center;
 		gap: var(--s-3);
 		min-height: var(--btn-h-lg);
+	}
+	.thanks {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0;
+		font-weight: 600;
+		color: var(--ink2);
 	}
 	.problem {
 		margin: 0;
