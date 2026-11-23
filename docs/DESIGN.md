@@ -343,7 +343,7 @@ reading pages only, `.page-wrap`, `.dash` (the 12-column dashboard grid, below),
 `/` or Ctrl/Cmd+K opens search (`WikiSearch`), `?` opens the help `Sheet` (`ShortcutHelp`), Esc
 closes a panel, sheet or menu (the browser does that for dialogs and popovers). A bare shortcut
 never fires while typing in a field or inside a dialog (`shortcutFor`, `isTypingTarget`), and every
-shortcut also has a visible control. Add a shortcut to the registry first; the help list reads it.
+shortcut also has a visible control. Add a shortcut to the registry first; the help list reads it. The palette's "Do something" group (Linear's command menu pattern) also does a few things in place: appearance and text size change at once with a toast, and the choice already in force is not offered.
 
 Other shared pieces: `Icon` (inline stroke icons, a label always beside or on the button),
 `PhotoPlaceholder` (an approved photo, or a finished panel in the job's colour and no text; a live

@@ -2,7 +2,30 @@
 // nothing typed, what a date query finds, the recent pages list.
 import { addDays, dateInQuery } from './dates.js';
 import { groupResults, searchItems } from './rank.js';
-import { SEARCH_KINDS, type SearchItem, type SearchKind, type SearchResult } from './types.js';
+import {
+	SEARCH_KINDS,
+	type PaletteRun,
+	type SearchItem,
+	type SearchKind,
+	type SearchResult
+} from './types.js';
+
+/** The look the page has now, for hiding the palette action that would change nothing. */
+export interface LookNow {
+	dark: boolean;
+	large: boolean;
+}
+
+/** Leave out "Switch to dark" while dark, "Large text" while large, and so on. */
+export function withoutCurrentLook(items: SearchItem[], now: LookNow): SearchItem[] {
+	const same: Record<PaletteRun, boolean> = {
+		'theme-dark': now.dark,
+		'theme-light': !now.dark,
+		'text-large': now.large,
+		'text-standard': !now.large
+	};
+	return items.filter((i) => !i.run || !same[i.run]);
+}
 
 export interface Recent {
 	href: string;

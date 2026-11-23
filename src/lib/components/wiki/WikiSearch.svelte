@@ -18,9 +18,14 @@
 		pushRecent,
 		resultsFor,
 		startGroups,
+		withoutCurrentLook,
 		type Group,
+		type LookNow,
 		type Recent
 	} from '#lib/search/palette.js';
+	import { setTheme } from '#lib/theme.js';
+	import { setTextSize } from '#lib/text-size.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { closeSearch, loadEntries, openSearch, searchState } from './search-state.svelte.js';
 
 	let dialog = $state<HTMLDialogElement>();
@@ -42,7 +47,9 @@
 	} as const satisfies Record<SearchKind, string>;
 
 	const query = $derived(searchState.query.trim());
-	const items = $derived(searchState.index?.items ?? []);
+	// The look now (read when the palette opens), so "Switch to dark" hides while dark.
+	let look = $state<LookNow>({ dark: false, large: false });
+	const items = $derived(withoutCurrentLook(searchState.index?.items ?? [], look));
 	const today = $derived(searchState.index?.today ?? new Date().toISOString().slice(0, 10));
 	const groups = $derived<Group[]>(
 		query && searchState.status !== 'failed' ? resultsFor(items, query, today) : []
@@ -104,6 +111,7 @@
 	$effect(() => {
 		if (!dialog) return;
 		if (searchState.open && !dialog.open) {
+			look = lookNow();
 			dialog.showModal();
 			online = navigator.onLine;
 			recent = sharedComputer ? [] : readRecent();
@@ -165,6 +173,27 @@
 	}
 
 	const external = (href: string) => /^https?:/.test(href);
+
+	function lookNow(): LookNow {
+		const root = document.documentElement;
+		const theme = root.getAttribute('data-theme');
+		return {
+			dark: theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches,
+			large: root.getAttribute('data-text') === 'large'
+		};
+	}
+
+	// A `run` action (appearance, text size) happens here, at once, and says so.
+	function choose(e: MouseEvent, h: SearchResult) {
+		if (h.run) {
+			e.preventDefault();
+			if (h.run === 'theme-dark' || h.run === 'theme-light')
+				setTheme(h.run === 'theme-dark' ? 'dark' : 'light');
+			else setTextSize(h.run === 'text-large' ? 'large' : 'standard');
+			toast.show({ message: `${h.title}: done.`, tone: 'ok' });
+		}
+		closeSearch();
+	}
 </script>
 
 <svelte:window
@@ -178,7 +207,7 @@
 		<a
 			class="row"
 			href={h.href}
-			onclick={() => closeSearch()}
+			onclick={(e) => choose(e, h)}
 			target={external(h.href) ? '_blank' : undefined}
 			rel={external(h.href) ? 'noopener' : undefined}
 		>
