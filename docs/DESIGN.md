@@ -29,8 +29,7 @@ pick up. Nobody gets a lesser version:
 5. **Real people, real place.** Approved photos of Crestview worship, never stock. Story
    pages lead with people and what the job feels like.
 6. **Easy at any size.** 16px body, 14px secondary, 40px controls (44px on touch), AA contrast
-   minimum (most text passes AAA), reduced motion respected, and a worded Large setting for
-   anyone who wants bigger.
+   minimum (most text passes AAA), reduced motion respected, and a worded Large setting.
 7. **Alive, quick and calm.** Everything you press answers, pages glide rather than jump, and the
    phone gets the same polish as the desktop. Motion shows where you are and what changed; it is
    never decoration, and it is gone under reduced motion.
@@ -107,8 +106,7 @@ on `<html>`; absent means System.
   `src/lib/theme-dark.spec.ts` fail if they differ; the spec also checks the built CSS when a
   build exists. No build-time plugin: the first version was one and produced nothing on a CRLF
   checkout, so System on a dark device rendered light. Plain selectors, no `light-dark()`, so it
-  works in every current Safari, Chrome and Firefox. `color-scheme` follows, so form controls
-  and scrollbars match.
+  works in every current browser. `color-scheme` follows, so controls and scrollbars match.
 - **No flash:** the choice lives in the `theme` cookie (1 year, `SameSite=Lax`, readable by
   script). `hooks.server.ts` validates it strictly (only `light` or `dark`) and writes
   `data-theme` and a matching `theme-color` into the server-rendered page (`%theme.attr%` in
@@ -294,6 +292,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `DataTable`         | `columns: Column[]` (`role? primary\|secondary`), `rows`, `rowKey`, `caption`, `href?`, `onrowclick?`, `bind:sort?`, `empty?`, `cell?`, `actions?`, `rowActions?`                                      | Every list of records. Typed columns (text, person, chip, job, date, number, actions, custom). From 720px a full-width table (44px rows, 52 on touch) with a sticky head; below, compact cards: two lines where a `primary` and `secondary` column are marked, label and value lines otherwise. A row is one link or button; sorting is a worded header button. `rowActions` (IconButtons or an icon `Menu`) show on row hover and focus-within, always on touch and phones. |
 | `Toolbar`           | `start?`, `search?`, `end?` snippets, `label?`                                                                                                                                                         | Above a table: primary action, search `Field`, filters. Under 640px the `end` filters fold behind one worded "Filter" button.                                                                                                                                                                                                                                                                                                                                                |
 | `Segmented`         | `options`, `bind:value`, `name`, `legend`                                                                                                                                                              | Two to four worded views or filters, radio semantics.                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `StageBoard`        | `stages`, `cards`, `card` snippet, `canMove`, `onmove`, `confirm?`, `cardLabel`, `label`                                                                                                               | A kanban, a column per stage with a count. Drag (touch: press and hold) or the card's "Move" menu (keyboard); optimistic move, rolled back with a worded error. Under 720px one stage at a time. Rules in `stage-board.ts`.                                                                                                                                                                                                                                                  |
 | `Avatar`, `JobCell` | `name`, `size? 32\|40\|56`, `label?`; `job`, `name?`                                                                                                                                                   | A person's initial beside their name; a job as a solid stripe plus its name. Colour never alone.                                                                                                                                                                                                                                                                                                                                                                             |
 | `Menu`              | `label? "More"`, `icon?`, `items: {label, href?, onselect?, danger?}[]`                                                                                                                                | Extra actions behind a worded button, or with `icon="more"` behind a 32px icon trigger (its `label` is the aria-label and tooltip). Arrows and Esc.                                                                                                                                                                                                                                                                                                                          |
 | `DetailPanel`       | `bind:open`, `title`, `footer?`, `closeLabel?`                                                                                                                                                         | A record beside its list: right panel from 1024px; below, a bottom sheet with a drag handle and a worded Close button (drag is an extra).                                                                                                                                                                                                                                                                                                                                    |
@@ -379,8 +378,8 @@ from 1280px (`s-3` KPI tiles, `s-4`/`s-5` side cards, `s-7`/`s-8` charts), `m-6`
   control never drops under the title, on phones too. `pad="md"` for charts and text, `flush` for
   lists.
 - **KPI strip** (`KpiStrip`): the headline numbers as one card split by hairlines, the value big
-  over its label and a hint. A cell with `href` is the whole link. One figure per row under 480px,
-  two across to 900px, then one row.
+  over its label and a hint. A cell with `href` is the whole link. One per row under 480px, two
+  across to 900px, then one row.
 - **Status beside a bar:** say the state in a chip next to the count (`ProgressBar status`:
   "Full" `ok`, "1 open" `warn`).
 - **One lead per dashboard:** one card carries the weight and the rest stay quiet. On `/admin` it
@@ -401,8 +400,7 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`).
   A `BarChart` item may carry `parts` (named segments, bottom first) and its own `color`.
 - **One chart per question.** Two charts of the same weeks are one chart.
 - **Text stays HTML** (crisp at any width); screen readers get a table (`caption` plus one row per
-  item) and the drawing is hidden. Bars grow over `--dur-3` with a 30ms stagger; nothing moves
-  under reduced motion.
+  item) and the drawing is hidden. Bars grow over `--dur-3`, 30ms apart; none under reduced motion.
 
 ## Live and next
 
@@ -501,10 +499,13 @@ Sheet's `expected` check.
 **Overview** (`/admin`): a slim `PageHeader` greeting, then the "Needs attention" lead card (see
 "Dashboard grid"), then the headline numbers, then the charts and the quieter cards. Where the sidebar already offers a place, the overview does not link to it again.
 
-**People** (`/admin/people`): one `DataTable`, a row per person on the rota (the person, a
-Trained or Learning chip per job), a
-search in the `Toolbar`, a row opens that person's page (profile with the learning path
-sign-off).
+**People** (`/admin/people`): one `DataTable`, a row per person (a Trained or Learning chip per
+job), search in the `Toolbar`; a row opens their page (profile, learning path sign-off).
+
+**Enquiries** (`/admin/enquiries`): a `StageBoard` (New to Joined, a folded "Not going ahead"); any
+stage to any stage, nothing deleted or emailed; contact details only in the card's `DetailPanel`.
+**Training board** (`/admin/training?view=board`): one job at a time; cards move only up, after a
+"writes to the rota Sheet" dialog, through the existing Sunday sign-off (`boardMove`).
 
 **Content lists and editors** (`src/lib/components/content/`): guides, checklists, team news,
 public pages, pictures and emails share two templates. `ContentList` is a page header (title,
@@ -582,7 +583,6 @@ Do:
   light and dark, and in Standard and Large text.
 - Give every icon-only control a `label` (aria-label and tooltip), every hover action a keyboard
   and touch route, and every drag a button or menu alternative.
-  plus a word; keep Restore this version always visible.
 
 Don't:
 

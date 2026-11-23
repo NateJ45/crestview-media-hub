@@ -64,7 +64,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
   `src/lib/admin-nav.ts` (a `cap` per tab). Never add a second menu or a pill
   strip inside a page. The rota sync state lives in the shell (`SyncState`).
 - **No placeholders live**: a slot with no approved photo gets `PhotoPlaceholder`'s drawn panel (job colour, icon, no text). Never "photo to come" wording.
-- **Sign-up form** (`/try`, `TryForm`): stores an enquiry in D1 (`enquiries`), limited per sender and per day, with a trap field; coordinators read it on `/admin`. Then, in the background (`waitUntil`, `src/lib/server/enquiry-notify.ts`), the Sheet's script emails the three coordinators (contract action `notifyEnquiry`); the row records `sent` or `failed` and `/admin` says "Coordinators emailed" or "Email not sent". The visitor never waits on it, and only a newly stored row can cause an email. Never put real enquiries in fixtures or tests. To test the email live, set the Script property `SITE_ENQUIRY_TEST` = `yes` first (it then goes to Nathan only) and delete it after: never send Josh or Jess a test.
+- **Sign-up form** (`/try`, `TryForm`): stores an enquiry in D1 (`enquiries`), limited per sender and per day, with a trap field; coordinators read it on `/admin` and move it across the `/admin/enquiries` board (`stage`: new, contacted, tried, joined, closed; any to any, `moveEnquiry`, `enquiries.read`, audited; a move emails nobody, nothing is deleted). Then, in the background (`waitUntil`, `src/lib/server/enquiry-notify.ts`), the Sheet's script emails the three coordinators (contract action `notifyEnquiry`); the row records `sent` or `failed` and `/admin` says "Coordinators emailed" or "Email not sent". The visitor never waits on it, and only a newly stored row can cause an email. Never put real enquiries in fixtures or tests. To test the email live, set the Script property `SITE_ENQUIRY_TEST` = `yes` first (it then goes to Nathan only) and delete it after: never send Josh or Jess a test.
 - **Photos**: only ones Jess has approved with releases in hand. The six in `static/photos` and `src/lib/content/photos.ts` are served from the media library (same ids); the static copies are only the fallback. The job photos show worship, not the booth: never caption them as the team at work. Lazy loading does not fire inside the get-involved accordion, so photos there use `loading="eager"`.
 - **Media library** (`/admin/media`, README "Media library"): new pictures go in through it (R2 `MEDIA`, `media.ts`), never into `static/photos`. Public pages may show only `isPublicReady` pictures (release ticked plus who approved it); never put real photos in tests or fixtures.
 - **Colour carries meaning, always beside a label**: job colours and service
@@ -98,7 +98,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - D1 is a mirror: each sync replaces it from the Sheet. Only `checklist_ticks`, `confirmations`,
   `audit`, `usage_counts` (feature use counters, one number per day and key, never who; `usage.ts`), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the
   5-minute pull via `stats.ts`; never put a name in it), `enquiries` (the "Try a Sunday" form,
-  `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`), `media*`
+  `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*`
   (the media library) and the `wiki_*` tables (Guides, below) are app-owned. Rota data reaches D1 only via `upsertSnapshot`;
   changes go to the Sheet with `callAction`.
 - Bindings: `import { env, waitUntil } from 'cloudflare:workers'` (SvelteKit 3
@@ -153,7 +153,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 ## Learning paths and people (built 2026-11-22)
 
 - One path per job: `documents` kind `path`, slug = job, steps in `meta.steps` (`src/lib/training-paths.ts`, `src/lib/server/training-paths.ts`). Volunteers tick guide and video steps on `/my/learn`; coordinators sign off the Sunday steps on `/admin/people/<rota name>`. Progress is `training_progress` (app-owned, undone never deleted). README "Learning paths and people".
-- A sign-off writes the Training tab ONLY through `setTraining`, only up (`Training` or `Trained`, never `Not trained`), with `expected`. Keep `matrixAfterSignOff` and its tests when touching this.
+- A sign-off writes the Training tab ONLY through `setTraining`, only up (`Training` or `Trained`, never `Not trained`), with `expected`. Keep `matrixAfterSignOff` and its tests when touching this. The Training board (`/admin/training?view=board`) is no second path: `boardMove` picks the step and runs this same `signOff`, up only, and refuses a downward move on the server.
 - Profiles show contact details; the page needs `rota.read` (coordinators and admins). `/admin/paths` needs `training.edit`.
 
 ## One-tap email links (built 2026-11-21, dormant)

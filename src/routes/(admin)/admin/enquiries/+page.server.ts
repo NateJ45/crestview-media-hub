@@ -1,0 +1,37 @@
+// The "Try a Sunday" enquiries as a board. Reading and moving both need `enquiries.read`
+// (the capability that guards the contact details); every action checks it again because layout
+// loads do not guard form actions. A move writes D1 and the audit log and emails nobody.
+import { env } from 'cloudflare:workers';
+import { fail } from '@sveltejs/kit';
+import { ENQUIRY_JOB_WORDS, listEnquiries, moveEnquiry } from '#lib/server/enquiries.js';
+import { requireCan } from '#lib/server/guards.js';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals, url }) => {
+	requireCan(locals, 'enquiries.read', url);
+	const rows = await listEnquiries(env.DB, { limit: 200 });
+	return {
+		enquiries: rows.map((e) => ({
+			id: String(e.id),
+			stage: e.stage,
+			name: e.name,
+			// Shown only inside the detail panel.
+			contact: e.contact,
+			job: ENQUIRY_JOB_WORDS[e.job] ?? e.job,
+			when: e.createdAt,
+			// Did the email to the three coordinators go? null = it was never tried.
+			emailed: e.notify,
+			movedBy: e.stageChangedBy,
+			movedAt: e.stageChangedAt
+		}))
+	};
+};
+
+export const actions: Actions = {
+	move: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'enquiries.read', url);
+		const f = await request.formData();
+		const r = await moveEnquiry(env.DB, { id: f.get('id'), stage: f.get('stage') }, rota);
+		return r.ok ? { ok: true } : fail(r.status, { message: r.message });
+	}
+};

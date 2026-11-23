@@ -51,6 +51,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'Everyone on the Roster tab, with how they like to be reached.'
 	},
 	{
+		href: '/admin/enquiries',
+		cap: 'enquiries.read',
+		icon: 'mail',
+		label: 'Enquiries',
+		title: 'Enquiries',
+		lede: 'People who asked to try a Sunday, from first hello to joining. Drag a card, or use its Move menu.'
+	},
+	{
 		href: '/admin/training',
 		cap: 'rota.read',
 		icon: 'route',
@@ -222,6 +230,7 @@ const GROUPS: GroupDef[] = [
 		section: 'run',
 		tabs: [
 			{ href: '/admin/people', label: 'Everyone' },
+			{ href: '/admin/enquiries' },
 			{ href: '/admin/training' },
 			{ href: '/admin/paths' },
 			{ href: '/admin/people/roles' },

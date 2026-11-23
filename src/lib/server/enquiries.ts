@@ -3,10 +3,28 @@
 // here sends email and nothing is written to the Sheet: enquiry-notify.ts asks the Sheet's
 // script to email the coordinators, and records here whether that worked.
 
+import { audit } from './db.js';
+
 export const ENQUIRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam'] as const;
 export type EnquiryJob = (typeof ENQUIRY_JOBS)[number];
 export const ENQUIRY_STATUSES = ['new', 'contacted', 'closed'] as const;
 export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number];
+
+/**
+ * Where an enquiry has got to on the board (migration 0025). `closed` is "Not going ahead":
+ * kept, never deleted. Each stage also counts as one of the older statuses.
+ */
+export const ENQUIRY_STAGES = ['new', 'contacted', 'tried', 'joined', 'closed'] as const;
+export type EnquiryStage = (typeof ENQUIRY_STAGES)[number];
+export const STAGE_STATUS: Record<EnquiryStage, EnquiryStatus> = {
+	new: 'new',
+	contacted: 'contacted',
+	tried: 'contacted',
+	joined: 'contacted',
+	closed: 'closed'
+};
+export const isEnquiryStage = (v: unknown): v is EnquiryStage =>
+	typeof v === 'string' && (ENQUIRY_STAGES as readonly string[]).includes(v);
 
 /** What the form and /admin call each choice. */
 export const ENQUIRY_JOB_WORDS: Record<EnquiryJob, string> = {
@@ -28,6 +46,9 @@ export interface Enquiry {
 	contact: string;
 	job: EnquiryJob;
 	status: EnquiryStatus;
+	stage: EnquiryStage;
+	stageChangedAt: string | null;
+	stageChangedBy: string | null;
 	handledBy: string | null;
 	handledAt: string | null;
 	notify: EnquiryNotify | null;
@@ -166,6 +187,9 @@ interface Row {
 	contact: string;
 	job: string;
 	status: string;
+	stage: string;
+	stage_changed_at: string | null;
+	stage_changed_by: string | null;
 	handled_by: string | null;
 	handled_at: string | null;
 	notify: string | null;
@@ -179,6 +203,9 @@ const toEnquiry = (r: Row): Enquiry => ({
 	contact: r.contact,
 	job: r.job as EnquiryJob,
 	status: r.status as EnquiryStatus,
+	stage: isEnquiryStage(r.stage) ? r.stage : 'new',
+	stageChangedAt: r.stage_changed_at,
+	stageChangedBy: r.stage_changed_by,
 	handledBy: r.handled_by,
 	handledAt: r.handled_at,
 	notify: (ENQUIRY_NOTIFY as readonly string[]).includes(r.notify ?? '')
@@ -193,7 +220,7 @@ export async function listEnquiries(
 	opts: { status?: EnquiryStatus; limit?: number } = {}
 ): Promise<Enquiry[]> {
 	const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
-	const cols = `id, created_at, name, contact, job, status, handled_by, handled_at, notify, notify_at`;
+	const cols = `id, created_at, name, contact, job, status, stage, stage_changed_at, stage_changed_by, handled_by, handled_at, notify, notify_at`;
 	const stmt = opts.status
 		? db
 				.prepare(
@@ -228,8 +255,61 @@ export async function setEnquiryStatus(
 	const found = await db.prepare(`SELECT id FROM enquiries WHERE id = ?`).bind(id).first();
 	if (!found) return false;
 	await db
-		.prepare(`UPDATE enquiries SET status = ?, handled_by = ?, handled_at = ? WHERE id = ?`)
+		.prepare(
+			`UPDATE enquiries SET status = ?1, handled_by = ?2, handled_at = ?3,
+				stage = CASE WHEN ?1 = 'contacted' AND stage NOT IN ('new', 'closed') THEN stage ELSE ?1 END
+			 WHERE id = ?4`
+		)
 		.bind(status, handled, at, id)
 		.run();
 	return true;
+}
+
+/**
+ * Move an enquiry to any stage (the board). Writes the stage and who and when, and keeps the
+ * older status in step. Nothing is emailed and nothing is deleted. False if it is not there.
+ */
+export async function setEnquiryStage(
+	db: D1Database,
+	id: number,
+	stage: EnquiryStage,
+	who: string,
+	now = new Date()
+): Promise<boolean> {
+	if (!isEnquiryStage(stage)) return false;
+	const status = STAGE_STATUS[stage];
+	const at = now.toISOString();
+	const r = await db
+		.prepare(
+			`UPDATE enquiries SET stage = ?1, status = ?2, stage_changed_at = ?3, stage_changed_by = ?4,
+				handled_by = CASE WHEN ?2 = 'new' THEN NULL ELSE ?4 END,
+				handled_at = CASE WHEN ?2 = 'new' THEN NULL ELSE ?3 END
+			 WHERE id = ?5`
+		)
+		.bind(stage, status, at, who, id)
+		.run();
+	return (r.meta?.changes ?? 0) > 0;
+}
+
+export type MoveOutcome = { ok: true } | { ok: false; status: 400 | 404; message: string };
+
+/**
+ * The board's write: checks the stage strictly (one of the five, nothing else), moves the
+ * enquiry and records it in the audit log (the id and the stage only, never contact details).
+ */
+export async function moveEnquiry(
+	db: D1Database,
+	input: { id: unknown; stage: unknown },
+	who: string,
+	now = new Date()
+): Promise<MoveOutcome> {
+	const id = Number(input.id);
+	if (!Number.isInteger(id) || id <= 0)
+		return { ok: false, status: 400, message: 'No enquiry given.' };
+	if (!isEnquiryStage(input.stage))
+		return { ok: false, status: 400, message: 'That is not a stage an enquiry can be in.' };
+	const moved = await setEnquiryStage(db, id, input.stage, who, now);
+	if (!moved) return { ok: false, status: 404, message: 'That enquiry is not there any more.' };
+	await audit(db, who, 'enquiryStage', { id, stage: input.stage });
+	return { ok: true };
 }
