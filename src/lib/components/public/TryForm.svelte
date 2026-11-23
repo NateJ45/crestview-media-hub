@@ -6,6 +6,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, Field } from '#lib/components/ui/index.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
+	import type { ActionResult } from '$app/forms';
 	import { jobIcon } from '#lib/content/jobs.js';
 	import type { JobKey } from '#lib/content/hub.js';
 
@@ -16,7 +17,8 @@
 		errors = {},
 		problem = null,
 		job = 'any',
-		idPrefix = 'try'
+		idPrefix = 'try',
+		onresult
 	}: {
 		values?: { name?: string; contact?: string; job?: string };
 		errors?: { name?: string; contact?: string; job?: string };
@@ -25,6 +27,8 @@
 		job?: Choice;
 		/** Unique per page when two forms could share one. */
 		idPrefix?: string;
+		/** In a dialog: the caller draws the answer itself (no navigation) and hears every result. */
+		onresult?: (result: ActionResult) => void;
 	} = $props();
 
 	const choices: { key: Choice; name: string; hint: string }[] = [
@@ -48,7 +52,12 @@
 	action="/try"
 	class="form"
 	novalidate
-	use:busyEnhance={{ busy: (b) => (sending = b), reset: false }}
+	use:busyEnhance={{
+		busy: (b) => (sending = b),
+		reset: false,
+		update: !onresult,
+		after: onresult
+	}}
 >
 	{#if problem}
 		<p class="problem" role="alert"><Icon name="clock" size={20} />{problem}</p>

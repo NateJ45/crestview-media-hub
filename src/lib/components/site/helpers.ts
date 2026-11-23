@@ -1,0 +1,62 @@
+// Pure helpers for the public shell (docs/DESIGN.md "Public shell"): which clicks open the
+// Try a Sunday dialog, how the top corners react to scrolling, and which Dock link is current.
+
+/** The jobs a /try?job= link may name (the same keys as the form's radios). */
+export const TRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam'] as const;
+export type TryJob = (typeof TRY_JOBS)[number];
+
+export interface ClickLike {
+	button: number;
+	metaKey: boolean;
+	ctrlKey: boolean;
+	shiftKey: boolean;
+	altKey: boolean;
+	defaultPrevented: boolean;
+}
+export interface AnchorLike {
+	getAttribute(name: string): string | null;
+}
+
+/** The job named by a /try link's `?job=`, or 'any'. */
+export function jobFromHref(href: string | null): TryJob {
+	if (!href) return 'any';
+	const q = new URL(href, 'https://hub.invalid').searchParams.get('job') ?? '';
+	return (TRY_JOBS as readonly string[]).includes(q) ? (q as TryJob) : 'any';
+}
+
+/**
+ * True when a plain left click on this link should open the dialog instead of going to /try:
+ * the link points at `/try` itself (not /try/thanks), nothing special was held, the link
+ * opens in this tab, and we are not already on the /try pages.
+ */
+export function shouldOpenTry(e: ClickLike, a: AnchorLike, pathname: string): boolean {
+	if (e.defaultPrevented || e.button !== 0) return false;
+	if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false;
+	if (pathname === '/try' || pathname.startsWith('/try/')) return false;
+	const target = a.getAttribute('target');
+	if (target && target !== '_self') return false;
+	if (a.getAttribute('download') !== null) return false;
+	const href = a.getAttribute('href');
+	if (!href || !href.startsWith('/try')) return false;
+	return new URL(href, 'https://hub.invalid').pathname === '/try';
+}
+
+export type Corners = 'top' | 'hidden' | 'pills';
+/** Scrolled past this many pixels, the corners hide on the way down. */
+export const HIDE_AFTER = 80;
+const JITTER = 4;
+
+/** The corners' state after a scroll from `lastY` to `y`. Small wobbles change nothing. */
+export function nextCorners(prev: Corners, lastY: number, y: number): Corners {
+	if (y <= HIDE_AFTER) return 'top';
+	const d = y - lastY;
+	if (d > JITTER) return 'hidden';
+	if (d < -JITTER) return 'pills';
+	return prev === 'top' ? 'hidden' : prev;
+}
+
+/** Is this nav link the current page? Home only on `/`; others on their whole subtree. */
+export function isCurrent(pathname: string, href: string): boolean {
+	if (href === '/') return pathname === '/';
+	return pathname === href || pathname.startsWith(href + '/');
+}

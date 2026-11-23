@@ -126,9 +126,15 @@
 	/* Full bleed (2026-11-21): no max width, one small even gutter at every width. */
 	--gutter: clamp(12px, 1.25vw, 20px);
 	--frame: 10px; /* gap between chrome and the page panel from 1024px */
-	/* Public pages (top bar, no sidebar): reading content keeps to this width in the
-	   middle of the screen; heroes and bands run edge to edge. */
+	/* Public pages (no sidebar, no bar): reading content keeps to --public-max in the
+	   middle, heroes and bands run edge to edge. The top is two corners laid over the page
+	   (--topline-h clears them), the Dock floats at the bottom (--dock-clear keeps content
+	   above it) and a sticky card sits --sticky-top from the top. */
 	--top-h: 64px;
+	--topline-h: 72px;
+	--sticky-top: 76px;
+	--dock-h: 64px;
+	--dock-clear: calc(var(--dock-h) + max(16px, env(safe-area-inset-bottom)) + 16px);
 	--public-max: 1320px;
 	--public-pad: clamp(16px, 4vw, 56px);
 
@@ -183,6 +189,11 @@
 /* Density (2026-11-22). Wide screens get roomier cards; touch screens get 44px controls
    whatever the size setting; "Large" (cookie `text`, src/lib/text-size.ts) restores the
    first-version set: 18px body, 52px buttons, 56px rows. Not a colour: no theme here. */
+@media (min-width: 720px) {
+	:root {
+		--dock-h: 56px;
+	}
+}
 @media (min-width: 1024px) {
 	:root {
 		--card-pad: 1.25rem;
@@ -539,9 +550,11 @@ a {
 }
 /* Chrome holds still; indicators and shared elements morph. */
 ::view-transition-group(sidebar),
-::view-transition-group(topnav),
 ::view-transition-group(site-header),
-::view-transition-group(tabbar) {
+::view-transition-group(tabbar),
+::view-transition-group(topline-left),
+::view-transition-group(topline-right),
+::view-transition-group(dock) {
 	animation: none;
 }
 ::view-transition-group(*) {
@@ -549,7 +562,7 @@ a {
 	animation-timing-function: var(--ease-in-out);
 }
 ::view-transition-group(tab-indicator),
-::view-transition-group(top-indicator),
+::view-transition-group(dock-indicator),
 ::view-transition-group(side-indicator) {
 	animation-duration: var(--dur-3);
 	animation-timing-function: var(--ease-spring);

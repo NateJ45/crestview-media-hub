@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { isCurrent, jobFromHref, nextCorners, shouldOpenTry } from './helpers.js';
+
+const click = (over = {}) => ({
+	button: 0,
+	metaKey: false,
+	ctrlKey: false,
+	shiftKey: false,
+	altKey: false,
+	defaultPrevented: false,
+	...over
+});
+const link = (attrs: Record<string, string>) => ({ getAttribute: (n: string) => attrs[n] ?? null });
+
+describe('shouldOpenTry', () => {
+	it('opens for a plain click on /try and /try?job=', () => {
+		expect(shouldOpenTry(click(), link({ href: '/try' }), '/jobs')).toBe(true);
+		expect(shouldOpenTry(click(), link({ href: '/try?job=sound' }), '/')).toBe(true);
+	});
+	it('leaves modified, middle and prevented clicks alone', () => {
+		expect(shouldOpenTry(click({ ctrlKey: true }), link({ href: '/try' }), '/')).toBe(false);
+		expect(shouldOpenTry(click({ metaKey: true }), link({ href: '/try' }), '/')).toBe(false);
+		expect(shouldOpenTry(click({ shiftKey: true }), link({ href: '/try' }), '/')).toBe(false);
+		expect(shouldOpenTry(click({ button: 1 }), link({ href: '/try' }), '/')).toBe(false);
+		expect(shouldOpenTry(click({ defaultPrevented: true }), link({ href: '/try' }), '/')).toBe(
+			false
+		);
+	});
+	it('ignores other links, new-tab links and the /try pages themselves', () => {
+		expect(shouldOpenTry(click(), link({ href: '/try/thanks' }), '/')).toBe(false);
+		expect(shouldOpenTry(click(), link({ href: '/trying' }), '/')).toBe(false);
+		expect(shouldOpenTry(click(), link({ href: '/try', target: '_blank' }), '/')).toBe(false);
+		expect(shouldOpenTry(click(), link({ href: '/try' }), '/try')).toBe(false);
+		expect(shouldOpenTry(click(), link({ href: '/try' }), '/try/thanks')).toBe(false);
+	});
+});
+
+describe('jobFromHref', () => {
+	it('reads a known job and falls back to any', () => {
+		expect(jobFromHref('/try?job=cam')).toBe('cam');
+		expect(jobFromHref('/try?job=nonsense')).toBe('any');
+		expect(jobFromHref('/try')).toBe('any');
+		expect(jobFromHref(null)).toBe('any');
+	});
+});
+
+describe('nextCorners', () => {
+	it('stays plain near the top', () => {
+		expect(nextCorners('pills', 300, 50)).toBe('top');
+	});
+	it('hides going down and returns as pills going up', () => {
+		expect(nextCorners('top', 70, 120)).toBe('hidden');
+		expect(nextCorners('hidden', 400, 380)).toBe('pills');
+		expect(nextCorners('pills', 380, 420)).toBe('hidden');
+	});
+	it('ignores small wobbles', () => {
+		expect(nextCorners('pills', 400, 402)).toBe('pills');
+		expect(nextCorners('hidden', 400, 398)).toBe('hidden');
+	});
+});
+
+describe('isCurrent', () => {
+	it('matches home exactly and others by subtree', () => {
+		expect(isCurrent('/', '/')).toBe(true);
+		expect(isCurrent('/jobs', '/')).toBe(false);
+		expect(isCurrent('/jobs/sound', '/jobs')).toBe(true);
+		expect(isCurrent('/jobsy', '/jobs')).toBe(false);
+	});
+});
