@@ -65,6 +65,7 @@
 	caption="Checklists by service and job"
 	href={(c) => (c.state !== 'sheet' || !c.inSheet ? `/admin/checklists/${c.slug}` : null)}
 	searchLabel="Search checklists"
+	searchHint="Service or job"
 	searchText={(c) => `${c.service} ${c.role}`}
 	views={[
 		{ value: 'all', label: 'All' },

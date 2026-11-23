@@ -4,7 +4,9 @@
 	// Toolbar (search, and a Segmented control where the data has views such as Published and
 	// Archived) and a DataTable. The caller passes the rows of the picked view; this filters
 	// them by the search words. Row actions are worded: a row link and/or a "More" Menu in an
-	// `actions` column. DESIGN.md "Content lists and editors".
+	// `actions` column. The search has an icon and a placeholder; an empty list shows its
+	// EmptyState without table headers and with no second primary (the header has the one).
+	// DESIGN.md "Content lists and editors".
 	import type { Snippet } from 'svelte';
 	import {
 		DataTable,
@@ -23,6 +25,7 @@
 		status,
 		primary,
 		searchLabel = 'Search',
+		searchHint = 'Type to filter',
 		searchText,
 		views,
 		view = $bindable(''),
@@ -52,6 +55,8 @@
 		/** The page's one primary action (a Button). */
 		primary?: Snippet;
 		searchLabel?: string;
+		/** The search box's placeholder: what to type ("Guide title"). */
+		searchHint?: string;
 		/** What the search looks at in a row; leave out for no search box. */
 		searchText?: (row: T) => string;
 		views?: { value: string; label: string }[];
@@ -106,12 +111,28 @@
 					}}
 				>
 					<div style="flex: 1 1 auto; min-width: 0">
-						<Field label={searchLabel} id="cl-search-{uid}" type="search" bind:value={query} />
+						<Field
+							label={searchLabel}
+							id="cl-search-{uid}"
+							type="search"
+							icon="search"
+							placeholder={searchHint}
+							autocomplete="off"
+							bind:value={query}
+						/>
 					</div>
 					<Button type="submit" variant="secondary">Search</Button>
 				</form>
 			{:else if searchText}
-				<Field label={searchLabel} id="cl-search-{uid}" type="search" bind:value={query} />
+				<Field
+					label={searchLabel}
+					id="cl-search-{uid}"
+					type="search"
+					icon="search"
+					placeholder={searchHint}
+					autocomplete="off"
+					bind:value={query}
+				/>
 			{/if}
 		{/snippet}
 		{#snippet end()}

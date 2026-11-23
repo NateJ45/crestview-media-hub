@@ -45,7 +45,12 @@
 	type Row = (typeof data.pages)[number];
 	const word = (p: Row) =>
 		statusWords[p.status === 'published' && p.hasChanges ? 'changes' : p.status];
-	const columns: Column<Row>[] = [
+	// Each row shows only what differs between pages: its state, a planned publish and the last
+	// edit. A column nobody has anything in is left out, and "built into the hub" is said once
+	// in the status line, never in every row.
+	const anyPlanned = $derived(data.pages.some((p) => p.scheduledWhen));
+	const anyEdited = $derived(data.pages.some((p) => p.editedBy && p.editedAt));
+	const columns: Column<Row>[] = $derived([
 		{ key: 'label', label: 'Page' },
 		{
 			key: 'state',
@@ -54,24 +59,30 @@
 			value: (p) => word(p).label,
 			tone: (p) => word(p).tone
 		},
-		{
-			key: 'planned',
-			label: 'Planned',
-			value: (p) => (p.scheduledWhen ? `Planned for ${p.scheduledWhen}` : '')
-		},
-		{
-			key: 'edited',
-			label: 'Last edited',
-			value: (p) =>
-				p.editedBy && p.editedAt
-					? `${p.editedBy}, ${fmtAgo(p.editedAt)}`
-					: 'Showing the words built into the hub'
-		}
-	];
+		...(anyPlanned
+			? [
+					{
+						key: 'planned',
+						label: 'Planned',
+						value: (p: Row) => (p.scheduledWhen ? `For ${p.scheduledWhen}` : '')
+					}
+				]
+			: []),
+		...(anyEdited
+			? [
+					{
+						key: 'edited',
+						label: 'Last edited',
+						value: (p: Row) =>
+							p.editedBy && p.editedAt ? `${p.editedBy}, ${fmtAgo(p.editedAt)}` : ''
+					}
+				]
+			: [])
+	]);
 	const status = $derived(
 		data.allHere
 			? `${data.pages.length} public pages.`
-			: 'Until a page is copied in, visitors see the words built into the hub.'
+			: `${data.pages.length} public pages. Until one is copied in, visitors see the words built into the hub; copying in publishes them word for word and never touches a page already here.${data.homeNeedsAdmin ? ' Only an admin can copy in the home page.' : ''}`
 	);
 </script>
 
@@ -83,6 +94,7 @@
 	caption="The public pages"
 	href={(p) => `/admin/pages/${p.slug}`}
 	searchLabel="Search pages"
+	searchHint="Page name"
 	searchText={(p) => p.label}
 >
 	{#snippet primary()}
@@ -95,13 +107,6 @@
 		{/if}
 	{/snippet}
 	{#snippet before()}
-		{#if data.canSeed}
-			<p class="measure">
-				"Copy today's words in" makes a copy of each page as it is today, word for word, and
-				publishes it. Visitors see no change. A page that is already here is never touched.
-				{#if data.homeNeedsAdmin}The home page can only be copied in by an admin.{/if}
-			</p>
-		{/if}
 		{#if flash}<Notice bad={flash.bad}>{flash.text}</Notice>{/if}
 	{/snippet}
 </ContentList>

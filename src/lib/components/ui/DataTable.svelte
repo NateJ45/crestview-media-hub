@@ -113,7 +113,7 @@
 <div class="dt">
 	<table class:roled>
 		<caption class:visually-hidden={captionHidden}>{caption}</caption>
-		<thead>
+		<thead hidden={sorted.length === 0 && !!empty}>
 			<tr>
 				{#each columns as col (col.key)}
 					<th

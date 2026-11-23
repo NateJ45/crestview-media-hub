@@ -558,7 +558,9 @@ the hidden edge faded.
 public pages, pictures and emails share two templates. `ContentList` is a page header (title,
 ONE status line, ONE primary "New ..." action, the view tabs), a `Toolbar` (search, a `Segmented`
 for views such as Published and Archived) and a `DataTable` whose row actions are a row link and a
-`Menu`. `ContentEditor` is ONE top row (back link, title, save state in grey words, the primary
+`Menu`. The search has the icon and a `searchHint` placeholder; an empty list drops the table
+headers and its `EmptyState` names the header's action instead of adding a second primary.
+Rows show only what differs (state, planned, last edit); a column with nothing in it is left out. `ContentEditor` is ONE top row (back link, title, save state in grey words, the primary
 action at right) over the form (`FormLayout` wide, or a custom body); secondary actions (Archive,
 History, Preview, Publish later) sit in the `Menu`. Pieces: `ContentHeader`, `HistoryTable`,
 `VersionDiff`, `PictureGrid`, `FocalPicker`, `EmailPreview`, `PreviewFrame`, `TwoColumns`,
