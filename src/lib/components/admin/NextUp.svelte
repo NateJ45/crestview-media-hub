@@ -27,7 +27,7 @@
 	figureTone={week && week.open === 0 ? 'ok' : 'default'}
 	link={{
 		href: week ? `/admin/schedule#week-${week.date}` : '/admin/schedule',
-		label: 'Open the schedule'
+		label: 'Schedule'
 	}}
 	pad="flush"
 >
