@@ -13,7 +13,7 @@ import { newsCard } from '#lib/server/announcements.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
 import { teamDeps } from '#lib/server/team-env.js';
 import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
-import { loadMyYear, orderArrived } from '#lib/server/my-dashboard.js';
+import { loadMyYear, nextLearningStep, orderArrived } from '#lib/server/my-dashboard.js';
 import { offerSlot, openJobsFor, withdrawOffer } from '#lib/server/slot-offers.js';
 import { feedLinks } from '#lib/server/calendar-feed.js';
 import { firstRunFor } from '#lib/server/first-run.js';
@@ -34,6 +34,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		openJobsFor(env.DB, rota, today)
 	]);
 	const orderIn = await orderArrived(env.DB, sundays.next?.date ?? null);
+	// The job path you are on, for the ring beside the ticket (your own row only).
+	const path = await nextLearningStep(env.DB, rota).catch(() => null);
 	// The personal calendar feed (null while LINK_SECRET is unset): calendar-feed.ts.
 	const calendar = await feedLinks(env, env.DB, rota, url).catch(() => null);
 	// "Get set up": remembered per person in D1 (first-run.ts).
@@ -49,6 +51,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		cover,
 		news,
 		year,
+		path,
 		openJobs,
 		orderIn,
 		calendar,

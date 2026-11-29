@@ -4,7 +4,7 @@
 	// only: people say "I'll be there" on My Sundays and nothing is sent from here.
 	import { SLOT_INFO } from '#lib/admin-info.js';
 	import { listFlip } from '#lib/motion.js';
-	import { Card, StatusMark } from '#lib/components/ui/index.js';
+	import { Card, Ring, StatusMark } from '#lib/components/ui/index.js';
 	import type { ConfirmCard } from '#lib/server/admin-data.js';
 
 	let {
@@ -55,7 +55,16 @@
 	{#if !card.date}
 		<p class="day">No Sundays in the rota copy yet.</p>
 	{:else}
-		<p class="day">{day}. People say "I'll be there" on My Sundays.</p>
+		<div class="top">
+			<Ring
+				value={card.confirmed.length}
+				max={card.total}
+				label="People who have said they will be there"
+				unit="confirmed"
+				size={64}
+			/>
+			<p class="day">{day}. People say "I'll be there" on My Sundays.</p>
+		</div>
 		<dl>
 			{#each rows as r (r.key)}
 				<div class="row">
@@ -80,10 +89,19 @@
 </Card>
 
 <style>
+	.top {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		padding: var(--s-3) var(--s-5) 0;
+	}
 	.day {
 		margin: 0;
 		padding: var(--s-3) var(--s-5) 0;
 		color: var(--ink2);
+	}
+	.top .day {
+		padding: 0;
 	}
 	dl {
 		margin: 0;

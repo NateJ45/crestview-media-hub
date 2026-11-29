@@ -12,7 +12,6 @@
 	import { listFlip, reveal, vtName } from '#lib/motion.js';
 	import {
 		Badge,
-		BarChart,
 		Button,
 		Card,
 		EmptyState,
@@ -21,6 +20,7 @@
 		ProgressBar
 	} from '#lib/components/ui/index.js';
 	import ConfirmCard from '#lib/components/admin/ConfirmCard.svelte';
+	import CoverageStrip from '#lib/components/admin/CoverageStrip.svelte';
 	import JoinLink from '#lib/components/admin/JoinLink.svelte';
 	import NeedsYou from '#lib/components/admin/NeedsYou.svelte';
 	import NextUp from '#lib/components/admin/NextUp.svelte';
@@ -83,20 +83,10 @@
 	const nextGaps = $derived(data.weeks.find((w) => w.date === next?.date)?.slots ?? []);
 	const hasGaps = $derived(data.weeks.length > 0);
 
-	// The one chart: jobs filled on each Sunday, with the open ones stacked on top.
-	const filledBars = $derived(
-		data.weekStats.map((w) => {
-			const p = dateParts(w.date);
-			return {
-				label: p.day,
-				sub: p.month,
-				long: fmtDay(w.date),
-				value: w.filled,
-				over: w.open,
-				text: hasGaps ? undefined : `${w.filled}/${w.needed}`
-			};
-		})
-	);
+	const shortDay = (iso: string) => {
+		const p = dateParts(iso);
+		return `${p.month} ${p.day}`;
+	};
 	const needed = $derived(data.jobStats.reduce((n, j) => n + j.needed, 0));
 	const filled = $derived(data.jobStats.reduce((n, j) => n + j.filled, 0));
 	const filledPct = $derived(needed ? Math.round((filled / needed) * 100) : 100);
@@ -309,25 +299,17 @@
 	/>
 
 	<Card
-		class="s-5 m-12 level"
+		class="s-7 m-12 level"
 		title="Jobs filled each Sunday"
 		figure="{filledPct}% filled"
 		figureTone={filledPct === 100 ? 'ok' : 'default'}
 	>
-		{#if filledBars.length === 0}
+		{#if data.weekStats.length === 0}
 			<EmptyState title="No Sundays in the rota copy yet" icon="calendar">
 				They show up here after the next sync from the Sheet.
 			</EmptyState>
 		{:else}
-			<BarChart
-				data={filledBars}
-				caption="Jobs filled and still open on each Sunday in the next eight weeks"
-				unit={['job filled', 'jobs filled']}
-				overUnit={['still open', 'still open']}
-				color="var(--sky)"
-				solid
-				height={180}
-			/>
+			<CoverageStrip weeks={data.weekStats} day={shortDay} />
 			<p class="quiet">
 				{#if worst}
 					Striped means still open. Most on {fmtDay(worst.date)}: {worst.open} of {worst.needed}.
@@ -338,7 +320,7 @@
 		{/if}
 	</Card>
 
-	<Card class="s-4 m-6 level" title="Coverage by job" figure="{filled} of {needed}">
+	<Card class="s-5 m-12 level" title="Coverage by job" figure="{filled} of {needed}">
 		<div class="bars">
 			{#each data.jobStats as j (j.job)}
 				<ProgressBar
@@ -354,16 +336,7 @@
 		</div>
 	</Card>
 
-	<SignInCard
-		class="s-3 m-6 level"
-		signedIn={data.signedIn}
-		onRota={data.onRotaCount}
-		thisMonth={data.signedInThisMonth}
-		recent={data.signIns.slice(0, 2)}
-		ago={(iso) => fmtAgo(iso, now)}
-	/>
-
-	<Card class="s-12" title="Training by job" figure="{data.trainedCount} trained">
+	<Card class="s-9 m-12" title="Training by job" figure="{data.trainedCount} trained">
 		<div class="bars wide">
 			{#each data.trainStats as t (t.job)}
 				<ProgressBar
@@ -376,6 +349,15 @@
 			{/each}
 		</div>
 	</Card>
+
+	<SignInCard
+		class="s-3 m-12 level"
+		signedIn={data.signedIn}
+		onRota={data.onRotaCount}
+		thisMonth={data.signedInThisMonth}
+		recent={data.signIns.slice(0, 2)}
+		ago={(iso) => fmtAgo(iso, now)}
+	/>
 </div>
 
 <style>

@@ -7,7 +7,7 @@
 	import LeadCard from '#lib/components/academy/LeadCard.svelte';
 	import ChurchfrontCard from '#lib/components/team/ChurchfrontCard.svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { Button, Card, ListRow } from '#lib/components/ui/index.js';
+	import { Button, Card, ListRow, Ring } from '#lib/components/ui/index.js';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { can } from '#lib/capabilities.js';
 	import { PROBLEM_FORM_URL, shortDate } from '#lib/team.js';
@@ -177,6 +177,49 @@
 		{/if}
 
 		<div class="{data.jobs.length ? 's-4' : 's-12'} m-12 dash-col">
+			{#if shownJobs.length || data.courses.rings.length}
+				<Card title="Progress at a glance" pad="md">
+					{#if shownJobs.length}
+						<p class="ring-h">Job paths</p>
+						<ul class="ring-list">
+							{#each shownJobs as j (j.job)}
+								<li>
+									<a href="/my/learn/paths?job={j.job}" class="ring-link">
+										<Ring
+											value={j.done}
+											max={j.total}
+											label="{j.label} path"
+											unit="steps done"
+											size={64}
+											color="var(--{j.tone})"
+											sub={j.label}
+										/>
+									</a>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+					{#if data.courses.rings.length}
+						<p class="ring-h">Courses</p>
+						<ul class="ring-list">
+							{#each data.courses.rings as c (c.slug)}
+								<li>
+									<a href="/my/learn/c/{c.slug}" class="ring-link">
+										<Ring
+											value={c.done}
+											max={c.total}
+											label="{c.title} lessons"
+											unit="lessons done"
+											size={64}
+											sub={c.passed ? `${c.title}, passed` : c.title}
+										/>
+									</a>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</Card>
+			{/if}
 			{#if data.guides.recent.length}
 				<Card title="New in the guides" pad="flush" link={{ href: '/wiki', label: 'All guides' }}>
 					<ul class="ui-list">
