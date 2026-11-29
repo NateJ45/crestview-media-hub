@@ -96,6 +96,8 @@ rest. Add a job to `Badge`, `JobCell`, `ProgressBar`, `SegMeter` and `SectionIco
 `--{job}` trio. Photo and Video have no rota slots yet, so the Schedule and the bench skip them,
 and their Training level is hub-only until the Sheet has a column (never sent to the Sheet).
 
+**Cue grid tokens** (both themes, `src/app.css`): item kinds `--k-song` (blue, Music), `--k-read` (ochre, Reading), `--k-word` (navy, Sermon), `--k-talk` (rose, Spoken) with ink `--kink` (white in light, deep navy in dark): 6.2:1 to 13.9:1 in light, 8.8:1 to 11.8:1 in dark. Section colours `--g1` to `--g6` (blue, violet, burnt orange, teal, magenta, olive) cycle through a service's sections: 4.9:1 or better on `--kink` in light, 8.7:1 or better in dark. Tile surfaces `--face` and `--faceink`. A label bar in a job colour uses `--{job}` with `--kink`. None is red or green, none stands without its word and icon.
+
 Status lamps own red and green, the booth's tally language: red **Live**, green **Next**, grey
 **Off air**, a square-cornered solid chip with a shape and the word; a job is a round tinted pill
 with its name. Older names (`--band`, `--btn`, `--card`, `--team`, `--shadow`...) still map onto
@@ -650,15 +652,7 @@ a broadcast switcher's tally idea (already the Live and Next lamp); Monarch's su
 
 **The pieces** (`src/lib/console.ts` is the pure maths, tested in `console.spec.ts`):
 
-- **Bridge view (`/my/this-sunday`).** Each service is a `Card` of `StationPanel`s in `StationGrid`:
-  the job's name in its colour (top edge and tint), who is on it (first names), a labelled lamp
-  (Confirmed, Not yet, Needed) and, on your own station only, "Yours", your checklist as a thin
-  `SegMeter` and "Station ready" when it is done. A thin "Said I'll be there" rail sits above each
-  service. Above them, `RunTimeline` ("Your run" if you serve, else the first service): Arrive, Set up,
-  Live, Pack down, each as long as it is, a "now" needle from the church clock (`timeline`), and the
-  stages named in a list so colour is never the only cue. A lamp that changes because the rota did
-  (a person put in, a gap closed) glows once (`changedStations`); the first load never glows. The
-  usual-order page marks no "current item": its data has no times, and we never invent one.
+- **Bridge view (`/my/this-sunday`).** One `ServiceBoard` per service (a header bar with time, room and a "said I'll be there" gauge, then `CueTile` stations of equal height), a slim `RunTimeline compact` strip, one inspector (your part, also this week, the worship documents) and a "Schedule of service" strip. Detail: "Cue grid and station tiles". The usual-order page marks no "current item": its data has no times, and we never invent one.
 - **Lamp.** A small shape, a word and, where it has one, a number. States: Confirmed (`--ok`), Needed
   (`--warn`, amber), Not yet (neutral ring: a blank answer is not a no, never red). Red and green stay
   with `StatusLamp` and the service clock. Only a live thing pulses, once every `--lamp-pulse` (2.4s)
@@ -723,13 +717,17 @@ Guides at 1200 to 1439px (console pass): the guide tree starts folded behind "Sh
 
 ## The usual order (This Sunday)
 
-`/my/this-sunday/order`: a running order, the items as tiles each with a label bar saying what kind
-of item it is, and who is on each job beside it. A fixed template per service, never this week's
-order, said once in the lede (the status adds "Still being checked" until `orderChecked`). The service switch sits above the jump list. Kind colours are their
-own tokens (`--k-song`, `--k-read`, `--k-word`, `--k-talk`, `--kink`) and the bar always carries
-the word. When the planner's Word or PDF order has come in, its headings replace the template
-(`cuesFor`, `#lib/worship.ts`); never invent an item. `WorshipDocs.svelte` lists one row per file;
-none yet reads "Usually here by Wednesday evening", never a warning. Opens are counted, never who.
+`/my/this-sunday/order`: a cue grid, see "Cue grid and station tiles". A fixed template per service, never this week's order, said once in the inspector and the "About this order" disclosure (the status adds "Still being checked" until `orderChecked`). When the planner's Word or PDF order has come in, its headings replace the template (`cuesFor`, `#lib/worship.ts`); never invent an item. `WorshipDocs.svelte` lists one row per file (`bare` inside a panel); none yet reads "Usually here by Wednesday evening", never a warning. Opens are counted, never who.
+
+## Cue grid and station tiles (2026-11-29)
+
+One tile anatomy for both console pages, `ui/CueTile.svelte`: a navy **face** (`--face`, washed 20% by the bar colour) with the title or the person centred and large (18px, never small), and a full-width **label bar** in a saturated colour carrying an icon, a number and a word. Ink on a bar is `--kink`. A tile fills its cell; the selected or own tile has a ring layer (opacity and scale only). Icons: `KIND_ICON`, `JOB_ICON`, `sectionIcon` in `src/lib/cue-grid.ts` (new Icon names: music, doc, cross, chat, image); colour, icon and word always together.
+
+- **Order page** (`OrderSheet.svelte`, desktop from 1024px): three zones that fill the window height, so a normal service needs no page scroll at 1280x800 or 1440x900. Left run list (sections as coloured headers, items under them), centre group strip plus cue grid (`auto-fit` columns, rows share the height, the grid scrolls inside itself only when the tiles will not fit), right inspector (number, kind, title, detail, who, where, then every job's cue with the job icon and colour; your job first and marked "Your job", never on `/worship/order`; the lede sits at its foot). Tiles are buttons with roving tabindex (arrows, Home, End), `aria-pressed` and a visually hidden "Selected"; Previous and Next buttons and "3 of 17" are visible; `#item-N` selects item N. A corner circle on a tile means the chosen job has a cue there (the same circle sits beside "Show cues for"). Grid or List is remembered per device (`cv-order-view`, localStorage). Phone: the strip scrolls sideways, two tile columns (one in Large text under 380px), and the inspector is a docked panel above the tab bar (your cue, Previous, Next, "All jobs" expands). There is no time data, so nothing follows the service.
+- **This Sunday** (`ServiceBoard`, `ScheduleStrip`, `SlimHeader`): boards sit side by side from about 1024px, tiles of equal height inside, an odd last tile spans the leftover columns (`lastSpan`). Your tile is outlined and tagged "Yours"; its checklist gauge and "Open my checklist" live in the inspector. The schedule strip shows the usual order's first row as links to `#item-N`; when this week's order has come in it says so and leaves the items to the order page (the page does not load orders).
+- **Fill rule.** Grids use `repeat(auto-fit, minmax(<min>, 1fr))` so tiles widen to fill the row; rows and boards stretch to equal height (`align-items: stretch`, the card at `height: 100%`); page headers are a `SlimHeader` (title and status on one line, the lede in an inspector or a disclosure). Checked at 320, 375, 768, 1024, 1180, 1280, 1440, 1680 and 1920 with no overflow.
+- **Motion.** Selection ring, inspector content, Grid and List, service switch, lamp words and the phone dock use the existing `rise` helper and tokens (160 to 200ms, transform and opacity); reduced motion gets no movement.
+- Design references (patterns only): Details picks Ledger (panels beside a layer index), Offforum (a schedule list that drives a preview) and Better Off (a tile row on a timeline scale). The look is the hub's own.
 
 ## Checklist
 

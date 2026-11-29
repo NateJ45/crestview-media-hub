@@ -1,20 +1,21 @@
 <script lang="ts">
-	// The order, as a run sheet (booth piece C): one column, each section a card, each item a
-	// row with its number, what it is, who leads and what YOUR job does there. This week's items
-	// when the planner's order of worship was read, otherwise the usual order (it says so).
-	// Counts (no names) go to /admin/report so Nathan can see whether it gets used.
-	import { onMount } from 'svelte';
+	// The order as a cue grid (docs/DESIGN.md "Cue grid and station tiles"): a run list on the
+	// left, tiles in the middle (one per item, a coloured label bar saying what kind it is) and an
+	// inspector on the right with every job's cue for the item you picked. A List view keeps the
+	// old run sheet as the alternative. This week's items when the planner's order of worship was
+	// read, otherwise the usual order (it says so). Selection is the reader's own: the order has no
+	// times, so nothing here follows the service. Counts (no names) go to /admin/report.
+	import { onMount, tick } from 'svelte';
 	import {
 		Avatar,
-		Badge,
 		Card,
-		Field,
+		CueTile,
 		JobCell,
-		PageHeader,
 		Segmented,
-		Toolbar,
+		SlimHeader,
 		Table
 	} from '#lib/components/ui/index.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import {
 		ORDERS,
 		firstJob,
@@ -23,16 +24,31 @@
 		numbered,
 		orderChecked
 	} from '#lib/content/order.js';
+	import {
+		JOB_ICON,
+		JOB_NAMES,
+		KIND_ICON,
+		columnsFromTops,
+		indexFromHash,
+		inspectorJobs,
+		isSectionStart,
+		keyToStep,
+		sectionChips,
+		sectionIcon,
+		sectionOf,
+		stepIndex,
+		type StepKey
+	} from '#lib/cue-grid.js';
 	import type { UsageKey } from '#lib/order-use.js';
-	import { rise } from '#lib/motion.js';
+	import { prefersReducedMotion, rise } from '#lib/motion.js';
 	import { longDate } from '#lib/team.js';
 	import { receivedLabel } from '#lib/worship.js';
 	import type { JobTone, ServiceName } from '#lib/team.js';
 	import type { OrderPageData } from '#lib/server/team-order.js';
 
-	// The order as a run sheet, for /my/this-sunday/order (the team) and /worship/order (the
-	// worship team: the same sheet with first names and no "your job"). `countUrl` is where
-	// the use counts go; the worship page passes none, so it counts nothing.
+	// The order for /my/this-sunday/order (the team) and /worship/order (the worship team: the
+	// same grid with first names and no "your job"). `countUrl` is where the use counts go; the
+	// worship page passes none, so it counts nothing.
 	let {
 		data,
 		back,
@@ -45,20 +61,18 @@
 		worship?: boolean;
 	} = $props();
 
-	const JOB_NAMES: Record<JobTone, string> = {
-		sound: 'Sound',
-		pp: 'ProPresenter',
-		cam: 'Camera',
-		stream: 'Stream',
-		photo: 'Photo',
-		video: 'Video'
-	};
 	const SERVICES: ServiceName[] = ['Traditional', 'Contemporary'];
 
 	// svelte-ignore state_referenced_locally
 	let service = $state<ServiceName>(firstService(data.served));
 	// svelte-ignore state_referenced_locally
 	let job = $state<JobTone>(firstJob(ORDERS[firstService(data.served)], data.mine));
+	let view = $state<'grid' | 'list'>('grid');
+	let sel = $state(0);
+	let expanded = $state(false);
+	let dockH = $state(0);
+	let tabsH = $state(56);
+	let gridEl = $state<HTMLElement>();
 
 	// This Sunday's order when the planner's order of worship came in and could be read
 	// (#lib/worship.ts); otherwise the usual order, which says so.
@@ -66,14 +80,43 @@
 	const real = $derived(data.week[service]);
 	const order = $derived(real?.order ?? ORDERS[service]);
 	const items = $derived(numbered(order));
+	const chips = $derived(sectionChips(items));
 	const team = $derived(data.teams[service]);
 	const mineHere = $derived(team?.some((m) => m.you && m.tone === job) ?? false);
+	const at = $derived(Math.min(sel, Math.max(0, items.length - 1)));
+	const cur = $derived(items[at]);
+	const curSection = $derived(sectionOf(chips, at));
+	const jobsHere = $derived(inspectorJobs(order.jobs, data.mine, worship));
 	const jobOptions = $derived(
 		order.jobs.map((j) => ({
 			value: j,
-			label: `${JOB_NAMES[j]}${data.mine.includes(j) ? ' (your job)' : ''}`
+			label: `${JOB_NAMES[j]}${!worship && data.mine.includes(j) ? ' (your job)' : ''}`
 		}))
 	);
+	const title = $derived(anyWeek ? "This Sunday's order" : 'The usual order');
+	const lede = $derived(
+		anyWeek
+			? worship
+				? "This week's running order from the order of worship, with what each booth job does at each point. On the day, the person leading wins."
+				: "This week's running order from the order of worship, with what your job does at each point. On the day, the person leading wins."
+			: worship
+				? "How each service usually runs, and what each booth job does at each point. It is the usual order, not this week's: on the day, the bulletin and the person leading win."
+				: "How each service usually runs, and what your job does at each point. It is the usual order, not this week's: on the day, the bulletin and the person leading win."
+	);
+	const status = $derived(
+		real
+			? `From this week's order of worship, received ${receivedLabel(real.receivedAt)}`
+			: orderChecked
+				? undefined
+				: 'Still being checked by the coordinators'
+	);
+
+	function peopleOn(j: JobTone): string {
+		const names = (team ?? [])
+			.filter((m) => m.tone === j)
+			.map((m) => (m.needed ? 'Someone needed' : m.you && !worship ? 'You' : m.name));
+		return names.join(', ');
+	}
 
 	function count(key: UsageKey) {
 		if (!countUrl) return;
@@ -89,21 +132,79 @@
 		}
 	}
 
-	onMount(() => count('order.view'));
+	const smooth = () => (prefersReducedMotion() ? 'auto' : 'smooth');
 
-	function jump(e: MouseEvent, n: number) {
-		const el = document.getElementById(`item-${n}`);
-		if (!el) return;
+	function measureTabs() {
+		const t = document.querySelector<HTMLElement>('.tabs');
+		tabsH = t && getComputedStyle(t).display !== 'none' ? t.offsetHeight : 0;
+	}
+
+	function fromHash() {
+		const i = indexFromHash(location.hash, items.length);
+		if (i !== null) {
+			sel = i;
+			if (view === 'list') {
+				document.getElementById(`item-${i + 1}`)?.scrollIntoView({ block: 'center' });
+			}
+		}
+	}
+
+	onMount(() => {
+		count('order.view');
+		try {
+			if (localStorage.getItem('cv-order-view') === 'list') view = 'list';
+		} catch {
+			// private window: the grid is the default
+		}
+		fromHash();
+		measureTabs();
+		addEventListener('resize', measureTabs);
+		addEventListener('hashchange', fromHash);
+		return () => {
+			removeEventListener('resize', measureTabs);
+			removeEventListener('hashchange', fromHash);
+		};
+	});
+
+	/** Select an item (0-based): the ring moves, the inspector follows, the address keeps it. */
+	async function select(i: number, opts: { focus?: boolean; scroll?: boolean } = {}) {
+		sel = i;
+		try {
+			history.replaceState(history.state, '', `#item-${i + 1}`);
+		} catch {
+			// the address is a nicety
+		}
+		if (opts.focus || opts.scroll) {
+			await tick();
+			const el = gridEl?.querySelector<HTMLElement>(`[data-i="${i}"]`);
+			if (opts.scroll) el?.scrollIntoView({ block: 'nearest', behavior: smooth() });
+			if (opts.focus) el?.focus({ preventScroll: true });
+		}
+	}
+
+	function columns() {
+		const tiles = [...(gridEl?.querySelectorAll<HTMLElement>('[data-i]') ?? [])];
+		return columnsFromTops(tiles.map((t) => t.offsetTop));
+	}
+
+	function stepTo(key: StepKey) {
+		void select(stepIndex(at, items.length, key, columns()), { scroll: true });
+	}
+
+	function onTileKey(e: KeyboardEvent, i: number) {
+		const key = keyToStep(e.key);
+		if (!key) return;
 		e.preventDefault();
-		history.replaceState(history.state, '', `#item-${n}`);
-		el.scrollIntoView({
-			behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-			block: 'center'
-		});
-		el.focus({ preventScroll: true });
-		el.classList.remove('landed');
-		void el.offsetWidth;
-		el.classList.add('landed');
+		void select(stepIndex(i, items.length, key, columns()), { focus: true, scroll: true });
+	}
+
+	function pickChip(first: number) {
+		void select(first, { scroll: true });
+		count('order.jump');
+	}
+
+	function pickRail(i: number) {
+		void select(i, { scroll: true });
 		count('order.jump');
 	}
 
@@ -112,184 +213,946 @@
 		if (s === service) return;
 		service = s;
 		job = firstJob(ORDERS[s], data.mine);
+		sel = 0;
+		expanded = false;
 		count('order.service');
+	}
+
+	function pickView(v: string) {
+		view = v === 'list' ? 'list' : 'grid';
+		try {
+			localStorage.setItem('cv-order-view', view);
+		} catch {
+			// not remembered, still works
+		}
+		if (view === 'list') {
+			void tick().then(() =>
+				document.getElementById(`item-${at + 1}`)?.scrollIntoView({ block: 'center' })
+			);
+		}
+	}
+
+	/** List view: the run sheet's jump, kept as it was. */
+	function jump(e: MouseEvent, n: number) {
+		const el = document.getElementById(`item-${n}`);
+		if (!el) return;
+		e.preventDefault();
+		history.replaceState(history.state, '', `#item-${n}`);
+		el.scrollIntoView({ behavior: smooth(), block: 'center' });
+		el.focus({ preventScroll: true });
+		el.classList.remove('landed');
+		void el.offsetWidth;
+		el.classList.add('landed');
+		count('order.jump');
 	}
 </script>
 
 <svelte:head>
-	<title>{anyWeek ? "This Sunday's order" : 'The usual order'} · Crestview Media Team</title>
+	<title>{title} · Crestview Media Team</title>
 </svelte:head>
 
-<div class="page-wrap page-col">
-	<PageHeader
-		title={anyWeek ? "This Sunday's order" : 'The usual order'}
-		lede={anyWeek
-			? worship
-				? "This week's running order from the order of worship, with what each booth job does at each point. On the day, the person leading wins."
-				: "This week's running order from the order of worship, with what your job does at each point. On the day, the person leading wins."
-			: worship
-				? "How each service usually runs, and what each booth job does at each point. It is the usual order, not this week's: on the day, the bulletin and the person leading win."
-				: "How each service usually runs, and what your job does at each point. It is the usual order, not this week's: on the day, the bulletin and the person leading win."}
-		{back}
-		status={real
-			? `From this week's order of worship, received ${receivedLabel(real.receivedAt)}`
-			: orderChecked
-				? undefined
-				: 'Still being checked by the coordinators'}
-	></PageHeader>
+{#snippet cueRows(compact: boolean)}
+	{#if cur}
+		<ul class="cues" class:compact>
+			{#each jobsHere as { job: j, yours } (j)}
+				{@const cue = cur.cues[j]}
+				<li class="cue" class:yours style:--jc="var(--{j})">
+					<span class="jico"><Icon name={JOB_ICON[j]} size={20} stroke={2.2} /></span>
+					<span class="jbody">
+						<span class="jname">
+							{JOB_NAMES[j]}
+							{#if yours}<span class="yourjob">Your job</span>{/if}
+							{#if peopleOn(j)}<span class="jwho">{peopleOn(j)}</span>{/if}
+						</span>
+						{#if cue}
+							<span class="jcue">{cue}</span>
+						{:else}
+							<span class="jnone">Nothing new</span>
+						{/if}
+					</span>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+{/snippet}
 
-	<!-- The service switch comes before the running order it changes: on a phone the jump list
-	     is first, so a switch under it meant scrolling past 17 items to reach it. -->
-	<Toolbar label="Order options">
-		{#snippet start()}
-			<Segmented
-				name="order-service"
-				legend="Service"
-				value={service}
-				options={SERVICES.map((s) => ({ value: s, label: s }))}
-				onchange={pickService}
-			/>
-		{/snippet}
+{#snippet pager()}
+	<div class="pager">
+		<button
+			type="button"
+			class="pbtn sweep"
+			disabled={at === 0}
+			onclick={() => stepTo('prev')}
+			aria-label="Previous item"
+		>
+			<span class="flip"><Icon name="arrow-right" size={18} stroke={2.4} /></span>
+			<span class="pw">Previous</span>
+		</button>
+		<span class="of readout" aria-live="polite">{at + 1} of {items.length}</span>
+		<button
+			type="button"
+			class="pbtn sweep"
+			disabled={at === items.length - 1}
+			onclick={() => stepTo('next')}
+			aria-label="Next item"
+		>
+			<span class="pw">Next</span>
+			<Icon name="arrow-right" size={18} stroke={2.4} />
+		</button>
+	</div>
+{/snippet}
+
+<div
+	class="page-wrap page-col oc"
+	class:gridmode={view === 'grid'}
+	style:--oc-dock="{dockH}px"
+	style:--tabs-h="{tabsH}px"
+>
+	<SlimHeader {title} {status} {back}>
+		<details class="about" class:inins={view === 'grid'}>
+			<summary><Icon name="info" size={18} stroke={2.2} />About this order</summary>
+			<p class="pop" in:rise={{ duration: 160, y: 4 }}>{lede}</p>
+		</details>
 		{#snippet end()}
-			<Field
-				label="Show cues for"
-				id="cue-job"
-				type="select"
-				options={jobOptions}
-				bind:value={job}
-				onchange={() => count('order.job')}
-			/>
+			<div class="controls" role="group" aria-label="Order options">
+				<Segmented
+					name="order-service"
+					legend="Service"
+					value={service}
+					options={SERVICES.map((s) => ({ value: s, label: s }))}
+					onchange={pickService}
+				/>
+				<Segmented
+					name="order-view"
+					legend="View"
+					value={view}
+					options={[
+						{ value: 'grid', label: 'Grid' },
+						{ value: 'list', label: 'List' }
+					]}
+					onchange={pickView}
+				/>
+				<label class="cuefield">
+					<span class="jchip" style:--jc="var(--{job})">
+						<Icon name={JOB_ICON[job]} size={16} stroke={2.4} />
+					</span>
+					<span class="cuelabel">Show cues for</span>
+					<select class="input" id="cue-job" bind:value={job} onchange={() => count('order.job')}>
+						{#each jobOptions as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
+					</select>
+				</label>
+			</div>
 		{/snippet}
-	</Toolbar>
+	</SlimHeader>
 
-	<div class="col-rail rail-first">
-		<div class="rail sticky jumpcol">
-			<Card title="Running order" figure="{items.length} items, tap to jump" pad="flush">
-				<ol class="jump">
-					{#each items as i (i.n)}
-						<li>
-							<a href="#item-{i.n}" class="tap" onclick={(e) => jump(e, i.n)}>
-								<span class="num" aria-hidden="true">{i.n}</span>
-								<span>{i.title}</span>
-							</a>
-						</li>
+	{#if !real && data.unread.includes(service)}
+		<p class="note">
+			This week's {service} order of worship came in, but it could not be read, so this is the usual order.
+			<a href={back.href}>Open the file from {back.label}</a>.
+		</p>
+	{:else if real}
+		<p class="note">
+			{real.header.length ? `${real.header.slice(1).join(' · ')}. ` : ''}The items are this week's.
+			The cues come from the usual order, so check anything new.
+		</p>
+	{:else if anyWeek}
+		<p class="note">
+			This service's order of worship has not come in yet, so this is the usual order.
+		</p>
+	{/if}
+
+	{#if view === 'grid'}
+		{#key service}
+			<div class="console" in:rise={{ duration: 160, y: 6 }}>
+				<!-- The run list: sections as coloured headers, items under them. -->
+				<nav class="runlist zone" aria-label="Run list">
+					{#each chips as c (c.title)}
+						<h2 class="rl-h" style:--bar="var(--g{c.tone})">
+							<Icon name={sectionIcon(c.title)} size={18} stroke={2.2} />
+							<span>{c.title}</span>
+							<span class="rl-n">{c.count}</span>
+						</h2>
+						<ol class="rl">
+							{#each items.slice(c.first, c.first + c.count) as i (i.n)}
+								<li>
+									<button
+										type="button"
+										class="rl-row sweep"
+										class:on={at === i.n - 1}
+										aria-current={at === i.n - 1 ? 'true' : undefined}
+										style:--k="var(--k-{i.kind})"
+										onclick={() => pickRail(i.n - 1)}
+									>
+										<span class="rl-num">{i.n}</span>
+										<span class="rl-title">{i.title}</span>
+										<span class="rl-kind">
+											<Icon name={KIND_ICON[i.kind]} size={16} stroke={2.4} /><span class="rl-word">
+												{kindLabel(i.kind)}
+											</span>
+										</span>
+									</button>
+								</li>
+							{/each}
+						</ol>
 					{/each}
-				</ol>
-			</Card>
-		</div>
-		<div class="stack">
-			{#if !real && data.unread.includes(service)}
-				<p class="note">
-					This week's {service} order of worship came in, but it could not be read, so this is the usual
-					order. <a href={back.href}>Open the file from {back.label}</a>.
-				</p>
-			{:else if real}
-				<p class="note">
-					{real.header.length ? `${real.header.slice(1).join(' · ')}. ` : ''}The items are this
-					week's. The cues come from the usual order, so check anything new.
-				</p>
-			{:else if anyWeek}
-				<p class="note">
-					This service's order of worship has not come in yet, so this is the usual order.
-				</p>
-			{/if}
+				</nav>
 
+				<div class="centre">
+					<div class="strip" role="group" aria-label="Sections">
+						{#each chips as c (c.title)}
+							<button
+								type="button"
+								class="chip sweep"
+								class:on={curSection === c.index}
+								aria-current={curSection === c.index ? 'true' : undefined}
+								style:--bar="var(--g{c.tone})"
+								onclick={() => pickChip(c.first)}
+							>
+								<Icon name={sectionIcon(c.title)} size={18} stroke={2.3} />
+								<span>{c.title}</span>
+								<span class="chip-n">{c.count}</span>
+							</button>
+						{/each}
+					</div>
+					<div class="grid-scroll">
+						<ul class="cells" bind:this={gridEl} aria-label="Cue grid, {items.length} items">
+							{#each items as i, idx (i.n)}
+								{@const cue = i.cues[job]}
+								<li class="cell">
+									<CueTile
+										as="button"
+										color="var(--k-{i.kind})"
+										icon={KIND_ICON[i.kind]}
+										label={kindLabel(i.kind)}
+										num={i.n}
+										section={isSectionStart(items, idx) ? i.section : undefined}
+										selected={at === idx}
+										tag={cue ? `Cue for ${JOB_NAMES[job]}` : undefined}
+										tagIcon={cue ? JOB_ICON[job] : undefined}
+										tagColor="var(--{job})"
+										tagCompact
+										tabindex={at === idx ? 0 : -1}
+										onclick={() => select(idx)}
+										onkeydown={(e) => onTileKey(e, idx)}
+										dataIndex={idx}
+									>
+										<span class="t-title">{i.title}</span>
+										{#if i.detail}<span class="t-detail">{i.detail}</span>{/if}
+									</CueTile>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				</div>
+
+				<aside class="inspector zone" aria-label="Selected item">
+					{@render pager()}
+					{#if cur}
+						<div class="ins-body">
+							{#key `${service}-${at}`}
+								<div in:rise={{ duration: 170, y: 6 }}>
+									<p class="ins-kind" style:--k="var(--k-{cur.kind})">
+										<span class="kbadge">
+											<Icon name={KIND_ICON[cur.kind]} size={16} stroke={2.4} />{kindLabel(
+												cur.kind
+											)}
+										</span>
+										<span class="ins-sec">{cur.n}. {cur.section}</span>
+									</p>
+									<h2 class="ins-title">{cur.title}</h2>
+									{#if cur.detail}<p class="ins-meta">{cur.detail}</p>{/if}
+									{#if cur.who || cur.where}
+										<p class="ins-meta">{[cur.who, cur.where].filter(Boolean).join(' · ')}</p>
+									{/if}
+									<h3 class="ins-h">What each job does here</h3>
+									{@render cueRows(false)}
+								</div>
+							{/key}
+							<p class="ins-meta ins-lede">{lede}</p>
+							{#if !mineHere && data.mine.length && !worship}
+								<p class="ins-meta">
+									You are not on {JOB_NAMES[job]} this Sunday; the tile tags show that job's cues.
+								</p>
+							{/if}
+						</div>
+					{/if}
+				</aside>
+			</div>
+		{/key}
+
+		<!-- Phone: the inspector docks above the tab bar. -->
+		{#if cur}
+			<div
+				class="dock"
+				style:bottom="calc({tabsH}px + env(safe-area-inset-bottom))"
+				bind:clientHeight={dockH}
+			>
+				{#if expanded}
+					<div class="dock-more" in:rise={{ duration: 170, y: 10 }}>
+						{#key at}{@render cueRows(true)}{/key}
+					</div>
+				{/if}
+				<div class="dock-bar">
+					<button
+						type="button"
+						class="dock-main"
+						aria-expanded={expanded}
+						onclick={() => (expanded = !expanded)}
+					>
+						<span class="dock-top">
+							<span class="readout">{at + 1} of {items.length}</span>
+							<span class="dock-kind" style:--k="var(--k-{cur.kind})">
+								<Icon name={KIND_ICON[cur.kind]} size={16} stroke={2.4} />{kindLabel(cur.kind)}
+							</span>
+						</span>
+						<span class="dock-title">{cur.title}</span>
+						<span class="dock-cue" style:--jc="var(--{job})">
+							<Icon name={JOB_ICON[job]} size={16} stroke={2.4} />
+							{cur.cues[job] ?? `Nothing new for ${JOB_NAMES[job]}`}
+						</span>
+						<span class="dock-more-hint">
+							<span class="chev" class:open={expanded}>
+								<Icon name="chevron" size={16} stroke={2.4} />
+							</span>{expanded ? 'Hide other jobs' : 'All jobs'}
+						</span>
+					</button>
+					<div class="dock-btns">
+						<button
+							type="button"
+							class="pbtn icon sweep"
+							disabled={at === 0}
+							onclick={() => stepTo('prev')}
+							aria-label="Previous item"
+						>
+							<span class="flip"><Icon name="arrow-right" size={20} stroke={2.4} /></span>
+						</button>
+						<button
+							type="button"
+							class="pbtn icon sweep"
+							disabled={at === items.length - 1}
+							onclick={() => stepTo('next')}
+							aria-label="Next item"
+						>
+							<Icon name="arrow-right" size={20} stroke={2.4} />
+						</button>
+					</div>
+				</div>
+			</div>
+		{/if}
+	{:else}
+		<div class="stack" in:rise={{ duration: 160, y: 6 }}>
 			{#key service}
 				<div class="stack" in:rise={{ duration: 140 }}>
-					{#each order.sections as sec (sec.title)}
-						<Card title={sec.title} pad="flush">
-							<ol class="ui-list sheet">
-								{#each items.filter((i) => i.section === sec.title) as i (i.n)}
-									{@const cue = i.cues[job]}
-									<li class="item" id="item-{i.n}" tabindex="-1">
-										<span class="num" aria-hidden="true">{i.n}</span>
-										<div class="body">
-											<p class="what">
-												<strong>{i.title}</strong>
-												<Badge>{kindLabel(i.kind)}</Badge>
-											</p>
-											{#if i.detail}<p class="meta">{i.detail}</p>{/if}
-											{#if i.who || i.where}
-												<p class="meta">{[i.who, i.where].filter(Boolean).join(' · ')}</p>
-											{/if}
-											{#if cue}
-												<p class="cue">
-													<Badge tone={job}>{JOB_NAMES[job]}</Badge>
-													<span>{cue}</span>
-												</p>
-											{:else}
-												<p class="meta">Nothing new for {JOB_NAMES[job]}</p>
-											{/if}
-										</div>
-									</li>
-								{/each}
-							</ol>
-						</Card>
-					{/each}
+					<div class="listlayout">
+						<nav class="jumpcard" aria-label="Running order">
+							<Card title="Running order" figure="{items.length} items, tap to jump" pad="flush">
+								<ol class="jump">
+									{#each items as i (i.n)}
+										<li>
+											<a href="#item-{i.n}" class="tap" onclick={(e) => jump(e, i.n)}>
+												<span class="num" aria-hidden="true">{i.n}</span>
+												<span>{i.title}</span>
+											</a>
+										</li>
+									{/each}
+								</ol>
+							</Card>
+						</nav>
+						<div class="stack">
+							{#each order.sections as sec (sec.title)}
+								<Card title={sec.title} pad="flush">
+									<ol class="ui-list sheet">
+										{#each items.filter((i) => i.section === sec.title) as i (i.n)}
+											{@const cue = i.cues[job]}
+											<li class="item" id="item-{i.n}" tabindex="-1">
+												<span class="num" aria-hidden="true">{i.n}</span>
+												<div class="body">
+													<p class="what">
+														<strong>{i.title}</strong>
+														<span class="kbadge" style:--k="var(--k-{i.kind})">
+															<Icon name={KIND_ICON[i.kind]} size={16} stroke={2.4} />{kindLabel(
+																i.kind
+															)}
+														</span>
+													</p>
+													{#if i.detail}<p class="meta">{i.detail}</p>{/if}
+													{#if i.who || i.where}
+														<p class="meta">{[i.who, i.where].filter(Boolean).join(' · ')}</p>
+													{/if}
+													{#if cue}
+														<p class="cue-line" style:--jc="var(--{job})">
+															<span class="jtag">
+																<Icon name={JOB_ICON[job]} size={16} stroke={2.4} />{JOB_NAMES[job]}
+															</span>
+															<span>{cue}</span>
+														</p>
+													{:else}
+														<p class="meta">Nothing new for {JOB_NAMES[job]}</p>
+													{/if}
+												</div>
+											</li>
+										{/each}
+									</ol>
+								</Card>
+							{/each}
+							{#if !mineHere && data.mine.length && !worship}
+								<p class="meta">
+									You are not on {JOB_NAMES[job]} this Sunday; these are that job's cues.
+								</p>
+							{/if}
+							<Card
+								title="On the team"
+								figure={data.date ? longDate(data.date) : undefined}
+								pad="flush"
+							>
+								{#if team}
+									<ul class="ui-list">
+										{#each team as m (m.role)}
+											<li class="item team">
+												<Avatar name={m.needed ? '?' : m.name} size={32} />
+												<span class="name">
+													{m.needed ? 'Someone needed' : m.you ? `You (${m.name})` : m.name}
+												</span>
+												<JobCell job={m.tone} name={m.role} />
+											</li>
+										{/each}
+									</ul>
+								{:else}
+									<p class="note pad">
+										{data.date
+											? `No ${service} service on the rota for ${longDate(data.date)}.`
+											: 'Nothing on the rota in the next few weeks.'}
+									</p>
+								{/if}
+							</Card>
+						</div>
+					</div>
 				</div>
 			{/key}
-			{#if !mineHere && data.mine.length}
-				<p class="meta">You are not on {JOB_NAMES[job]} this Sunday; these are that job's cues.</p>
-			{/if}
-
-			<Card title="On the team" figure={data.date ? longDate(data.date) : undefined} pad="flush">
-				{#if team}
-					<ul class="ui-list">
-						{#each team as m (m.role)}
-							<li class="item team">
-								<Avatar name={m.needed ? '?' : m.name} size={32} />
-								<span class="name">
-									{m.needed ? 'Someone needed' : m.you ? `You (${m.name})` : m.name}
-								</span>
-								<JobCell job={m.tone} name={m.role} />
-							</li>
-						{/each}
-					</ul>
-				{:else}
-					<p class="note">
-						{data.date
-							? `No ${service} service on the rota for ${longDate(data.date)}.`
-							: 'Nothing on the rota in the next few weeks.'}
-					</p>
-				{/if}
-			</Card>
-
-			{#if service === 'Traditional' && data.blocking}
-				{@const chart = data.blocking.chart}
-				{@const cols = chart.head
-					.map((h, i) => ({ h, i }))
-					.filter(({ i }) => chart.rows.some((r) => r[i]))}
-				<Card title="Blocking chart" figure="Received {receivedLabel(data.blocking.receivedAt)}">
-					<Table caption="Blocking chart" captionHidden stack>
-						<thead>
-							<tr>
-								{#each cols as c (c.i)}<th scope="col">{c.h}</th>{/each}
-							</tr>
-						</thead>
-						<tbody>
-							{#each chart.rows as r, ri (ri)}
-								<tr>
-									{#each cols as c (c.i)}
-										{#if c.i === 0}
-											<th scope="row">{r[c.i]}</th>
-										{:else}
-											<td data-label={c.h}>{r[c.i]}</td>
-										{/if}
-									{/each}
-								</tr>
-							{/each}
-						</tbody>
-					</Table>
-					<p class="meta">
-						<a href="/worship/{data.blocking.id}?download">Download the Word file</a>
-					</p>
-				</Card>
-			{/if}
 		</div>
-	</div>
+	{/if}
+
+	{#if service === 'Traditional' && data.blocking}
+		{@const chart = data.blocking.chart}
+		{@const cols = chart.head
+			.map((h, i) => ({ h, i }))
+			.filter(({ i }) => chart.rows.some((r) => r[i]))}
+		<Card title="Blocking chart" figure="Received {receivedLabel(data.blocking.receivedAt)}">
+			<Table caption="Blocking chart" captionHidden stack>
+				<thead>
+					<tr>
+						{#each cols as c (c.i)}<th scope="col">{c.h}</th>{/each}
+					</tr>
+				</thead>
+				<tbody>
+					{#each chart.rows as r, ri (ri)}
+						<tr>
+							{#each cols as c (c.i)}
+								{#if c.i === 0}
+									<th scope="row">{r[c.i]}</th>
+								{:else}
+									<td data-label={c.h}>{r[c.i]}</td>
+								{/if}
+							{/each}
+						</tr>
+					{/each}
+				</tbody>
+			</Table>
+			<p class="meta">
+				<a href="/worship/{data.blocking.id}?download">Download the Word file</a>
+			</p>
+		</Card>
+	{/if}
 </div>
 
 <style>
+	/* ---- Header: title and status on one line, the lede in a disclosure, one row of controls. */
+	.oc {
+		--oc-gap: var(--s-3);
+		gap: var(--oc-gap);
+		padding-bottom: var(--gutter);
+	}
+	.flip {
+		display: inline-flex;
+		transform: scaleX(-1);
+	}
+	.about {
+		position: relative;
+	}
+	@media (min-width: 1024px) {
+		.about.inins {
+			display: none;
+		}
+	}
+	.about summary {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--btn-h);
+		padding: 0 var(--s-2);
+		border-radius: var(--r-sm);
+		color: var(--acc);
+		font-size: var(--t-sm);
+		font-weight: 600;
+		cursor: pointer;
+		list-style: none;
+	}
+	.about summary::-webkit-details-marker {
+		display: none;
+	}
+	.about summary:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.pop {
+		position: absolute;
+		z-index: 20;
+		top: 100%;
+		left: 0;
+		width: min(26rem, calc(100vw - 2 * var(--gutter)));
+		margin: 0;
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sf);
+		box-shadow: var(--e-3);
+		color: var(--ink2);
+	}
+	.controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: var(--s-2) var(--s-3);
+	}
+	.cuefield {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--t-sm);
+		font-weight: 600;
+		color: var(--ink2);
+	}
+	.jchip {
+		display: inline-grid;
+		place-items: center;
+		width: 1.5rem;
+		height: 1.5rem;
+		border-radius: 50%;
+		background: var(--jc);
+		color: var(--kink);
+	}
+	.cuefield .input {
+		width: auto;
+		min-width: 11rem;
+	}
+	.note {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.note.pad {
+		padding: var(--s-4) var(--s-5);
+	}
+	.meta {
+		margin: 0;
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
+
+	/* ---- The three zones. Desktop: they fill the height left under the header. ---- */
+	.console {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--gutter);
+		min-width: 0;
+	}
+	.zone {
+		min-width: 0;
+		background: var(--sf);
+		border-radius: var(--r-lg);
+		box-shadow: var(--e-1);
+	}
+	.runlist,
+	.dock {
+		display: none;
+	}
+	.centre {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+		min-width: 0;
+		min-height: 0;
+	}
+	.inspector {
+		display: none;
+	}
+
+	/* The group strip: one chip per section, a saturated bar with icon, word and count. */
+	.strip {
+		display: flex;
+		gap: var(--s-2);
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+		padding: 3px;
+		margin: -3px;
+	}
+	.strip::-webkit-scrollbar {
+		display: none;
+	}
+	.chip {
+		position: relative;
+		flex: 1 0 auto;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-2);
+		min-height: var(--btn-h);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-btn);
+		background: var(--bar);
+		color: var(--kink);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: 700;
+		white-space: nowrap;
+		cursor: pointer;
+		--sweep-c: var(--faceink);
+		transition:
+			transform var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out);
+	}
+	.chip:hover {
+		transform: translateY(-1px);
+	}
+	.chip:active {
+		transform: scale(0.97);
+	}
+	.chip.on {
+		box-shadow:
+			0 0 0 2px var(--bg),
+			0 0 0 4px var(--bar);
+	}
+	.chip:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 3px;
+	}
+	@media (max-width: 1439px) and (min-width: 1024px) {
+		.chip-n {
+			display: none;
+		}
+	}
+	.chip-n {
+		padding: 0 7px;
+		border-radius: var(--r-pill);
+		background: color-mix(in srgb, var(--kink) 18%, transparent);
+		font-size: var(--t-xs);
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* The tiles: 2 across on a phone, auto-fit so they widen to fill the row. */
+	.grid-scroll {
+		min-height: 0;
+		min-width: 0;
+		padding: 5px;
+		margin: -5px;
+	}
+	.cells {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-auto-rows: minmax(6.5rem, 1fr);
+		gap: var(--s-2);
+		align-items: stretch;
+	}
+	.cell {
+		min-width: 0;
+		min-height: 0;
+		display: flex;
+	}
+	:global(.t-title) {
+		font-size: var(--t-md);
+		font-weight: 700;
+		line-height: 1.2;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		overflow-wrap: break-word;
+		hyphens: auto;
+	}
+	:global(.t-detail) {
+		font-size: var(--t-sm);
+		line-height: 1.25;
+		opacity: 0.88;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+	}
+	:root[data-text='large'] .cells {
+		grid-auto-rows: minmax(8rem, 1fr);
+	}
+	@media (max-width: 380px) {
+		:root[data-text='large'] .cells {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	@media (min-width: 640px) {
+		.cells {
+			grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+		}
+	}
+
+	/* ---- Phone dock: the inspector above the tab bar. ---- */
+	.gridmode .dock {
+		display: block;
+	}
+	.gridmode {
+		padding-bottom: calc(var(--oc-dock, 0px) + var(--s-4));
+	}
+	.dock {
+		position: fixed;
+		left: 0;
+		right: 0;
+		z-index: 15;
+		background: var(--sf);
+		box-shadow:
+			0 -1px 0 var(--ln),
+			0 -8px 20px rgb(0 0 0 / 0.12);
+	}
+	.dock-bar {
+		display: flex;
+		align-items: stretch;
+		gap: var(--s-2);
+		padding: var(--s-2) var(--gutter);
+	}
+	.dock-main {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+		gap: 2px;
+		padding: var(--s-1) var(--s-2);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: var(--ink);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.dock-main:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 1px;
+	}
+	.dock-top {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--t-sm);
+		color: var(--ink3);
+		font-weight: 600;
+	}
+	.dock-kind,
+	.kbadge {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		padding: 1px 8px 1px 6px;
+		border-radius: var(--r-pill);
+		background: var(--k);
+		color: var(--kink);
+		font-size: var(--t-xs);
+		font-weight: 700;
+	}
+	.dock-title {
+		font-size: var(--t-base);
+		font-weight: 700;
+		line-height: 1.2;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.dock-cue {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-2);
+		font-size: var(--t-sm);
+		color: var(--ink2);
+		line-height: 1.3;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+	}
+	.dock-cue :global(svg) {
+		color: var(--jc);
+		vertical-align: -3px;
+		margin-right: 4px;
+	}
+	.dock-more-hint {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font-size: var(--t-sm);
+		font-weight: 600;
+		color: var(--acc);
+	}
+	.chev {
+		display: inline-flex;
+		transform: rotate(90deg);
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.chev.open {
+		transform: rotate(-90deg);
+	}
+	.dock-btns {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.dock-more {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 100%;
+		max-height: 55dvh;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: var(--s-3) var(--gutter);
+		background: var(--sf);
+		box-shadow: 0 -8px 20px rgb(0 0 0 / 0.12);
+		border-bottom: 1px solid var(--ln);
+	}
+
+	/* Prev and Next. */
+	.pbtn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-2);
+		min-height: var(--btn-h);
+		min-width: var(--btn-h);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-btn);
+		background: var(--accbg);
+		color: var(--acc);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: 700;
+		cursor: pointer;
+		transition: transform var(--dur-1) var(--ease-out);
+	}
+	.pbtn.icon {
+		padding: 0;
+		width: var(--btn-h-lg);
+		min-height: var(--btn-h-lg);
+	}
+	.pbtn:active:not(:disabled) {
+		transform: scale(0.96);
+	}
+	.pbtn:disabled {
+		opacity: 0.45;
+		cursor: default;
+	}
+	.pbtn:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.pager {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+	}
+	.of {
+		white-space: nowrap;
+		font-size: var(--t-sm);
+		font-weight: 700;
+		color: var(--ink2);
+	}
+
+	/* Cue rows (the inspector and the phone dock). */
+	.cues {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-2);
+	}
+	.cue {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		padding: var(--s-2) var(--s-3) var(--s-2) var(--s-2);
+		border-radius: var(--r-sm);
+		background: var(--sf2);
+		box-shadow: inset 4px 0 0 var(--jc);
+	}
+	.cue.yours {
+		background: var(--sf);
+		box-shadow:
+			inset 4px 0 0 var(--jc),
+			inset 0 0 0 2px var(--jc);
+	}
+	.jico {
+		flex: none;
+		display: inline-grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		margin-left: var(--s-1);
+		border-radius: var(--r-sm);
+		background: var(--jc);
+		color: var(--kink);
+	}
+	.jbody {
+		display: grid;
+		gap: 2px;
+		min-width: 0;
+	}
+	.jname {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px var(--s-2);
+		font-size: var(--t-sm);
+		font-weight: 700;
+		color: var(--jc);
+	}
+	.yourjob {
+		padding: 0 7px;
+		border-radius: var(--r-pill);
+		background: var(--jc);
+		color: var(--kink);
+		font-size: var(--t-xs);
+	}
+	.jwho {
+		color: var(--ink3);
+		font-weight: 600;
+	}
+	.jcue {
+		color: var(--ink);
+		line-height: 1.35;
+	}
+	.jnone {
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
+
+	/* ---- List view (the old run sheet). ---- */
+	.listlayout {
+		display: grid;
+		gap: var(--gutter);
+		min-width: 0;
+	}
 	.jump {
 		list-style: none;
 		margin: 0;
@@ -297,11 +1160,6 @@
 		max-height: 16rem;
 		overflow-y: auto;
 		overscroll-behavior: contain;
-	}
-	@media (min-width: 1024px) {
-		.jump {
-			max-height: calc(100dvh - 8rem);
-		}
 	}
 	.jump a {
 		display: flex;
@@ -335,18 +1193,15 @@
 		:global(.item.landed) {
 			animation: none;
 		}
-	}
-	.note,
-	.meta {
-		margin: 0;
-		color: var(--ink2);
-	}
-	.meta {
-		font-size: var(--t-sm);
-		color: var(--ink3);
-	}
-	.note {
-		max-width: 62ch;
+		.chip,
+		.chev,
+		.pbtn {
+			transition: none;
+		}
+		.chip:hover,
+		.chip:active {
+			transform: none;
+		}
 	}
 	.item {
 		display: flex;
@@ -376,7 +1231,7 @@
 		min-width: 0;
 	}
 	.what,
-	.cue {
+	.cue-line {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -386,7 +1241,260 @@
 	.what strong {
 		font-size: var(--t-md);
 	}
-	.cue {
+	.cue-line {
 		margin-top: var(--s-1);
+	}
+	.jtag {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		padding: 1px 8px 1px 6px;
+		border-radius: var(--r-pill);
+		background: var(--jc);
+		color: var(--kink);
+		font-size: var(--t-xs);
+		font-weight: 700;
+	}
+	.stack {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gutter);
+		min-width: 0;
+	}
+	@media (min-width: 1024px) {
+		.listlayout {
+			grid-template-columns: 17rem minmax(0, 1fr);
+			align-items: start;
+		}
+		.jumpcard {
+			position: sticky;
+			top: calc(var(--rail-top, 0px) + var(--gutter));
+		}
+		.jump {
+			max-height: calc(100dvh - 8rem);
+		}
+	}
+
+	/* ---- Desktop console: three zones, the full height under the header, no page scroll. ---- */
+	@media (min-width: 1024px) {
+		.gridmode {
+			padding-bottom: var(--gutter);
+			/* The page is the window less the frame and the rail; the console takes what the header leaves. */
+			min-height: calc(100dvh - 2 * var(--frame) - var(--rail-h));
+		}
+		.gridmode .dock {
+			display: none;
+		}
+		.console {
+			flex: 1 1 0;
+			min-height: 26rem;
+			grid-template-columns: 14rem minmax(0, 1fr) 17rem;
+			grid-template-rows: minmax(0, 1fr);
+			align-items: stretch;
+		}
+		.runlist {
+			display: block;
+			min-height: 0;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			padding: 0 0 var(--s-2);
+		}
+		.inspector {
+			display: flex;
+			flex-direction: column;
+			gap: var(--s-3);
+			min-height: 0;
+			padding: var(--s-3);
+		}
+		.ins-body {
+			flex: 1;
+			min-height: 0;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			padding: 4px;
+			margin: -4px;
+		}
+		.grid-scroll {
+			flex: 1;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+		}
+		.cells {
+			height: 100%;
+			grid-auto-rows: minmax(4.75rem, 1fr);
+			grid-template-columns: repeat(auto-fit, minmax(8.75rem, 1fr));
+		}
+		.pbtn {
+			padding: 0 var(--s-3);
+		}
+	}
+	@media (min-width: 1024px) and (max-width: 1279px) {
+		.console {
+			grid-template-columns: 13.5rem minmax(0, 1fr) 16rem;
+		}
+	}
+	@media (min-width: 1536px) {
+		.cells {
+			grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+		}
+	}
+
+	/* The run list. */
+	.rl-h {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0;
+		padding: var(--s-2) var(--s-3);
+		background: var(--bar);
+		color: var(--kink);
+		font-size: var(--t-sm);
+		font-weight: 700;
+	}
+	.rl-h span:nth-of-type(1) {
+		flex: 1;
+	}
+	.rl-n {
+		font-variant-numeric: tabular-nums;
+	}
+	.rl {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.rl-row {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		width: 100%;
+		min-height: var(--btn-h);
+		padding: var(--s-1) var(--s-3);
+		border: 0;
+		border-left: 4px solid transparent;
+		background: transparent;
+		color: var(--ink);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		--sweep-c: var(--k);
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			border-color var(--dur-2) var(--ease-out);
+	}
+	.rl-row:hover {
+		background: var(--sf2);
+	}
+	.rl-row.on {
+		background: var(--accbg);
+		border-left-color: var(--k);
+		font-weight: 700;
+	}
+	.rl-row:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
+	}
+	.rl-num {
+		flex: none;
+		min-width: 2ch;
+		color: var(--ink3);
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.rl-title {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.rl-kind {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 1px 6px;
+		border-radius: var(--r-pill);
+		background: var(--k);
+		color: var(--kink);
+		font-size: var(--t-xs);
+		font-weight: 700;
+	}
+	@media (max-width: 1535px) {
+		.rl-word {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+	}
+
+	/* Inspector. */
+	.ins-kind {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0 0 var(--s-2);
+		font-size: var(--t-sm);
+		color: var(--ink3);
+		font-weight: 600;
+	}
+	.ins-title {
+		margin: 0 0 var(--s-2);
+		font-size: var(--t-lg);
+		line-height: 1.2;
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+	.ins-meta {
+		margin: 0 0 var(--s-2);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.ins-lede {
+		margin-top: var(--s-3);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--ln);
+	}
+	.ins-h {
+		margin: var(--s-3) 0 var(--s-2);
+		font-size: var(--t-sm);
+		font-weight: 700;
+		color: var(--ink3);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	@media (max-width: 1023px) {
+		.pw {
+			display: none;
+		}
+	}
+	@media (max-width: 719px) {
+		.controls {
+			width: 100%;
+		}
+		.controls :global(fieldset:first-child) {
+			width: 100%;
+		}
+		.cuefield {
+			flex: 1 1 11rem;
+			min-width: 0;
+		}
+		.cuefield .input {
+			width: 100%;
+			min-width: 0;
+		}
+		.cuelabel {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
 	}
 </style>

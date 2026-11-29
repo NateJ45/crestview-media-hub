@@ -9,12 +9,15 @@
 	let {
 		run,
 		tone = 'sky',
-		label = 'Run of service'
+		label = 'Run of service',
+		compact = false
 	}: {
 		run: RunInput;
 		/** A job's colour for the lit part, or sky. */
 		tone?: 'sky' | 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 		label?: string;
+		/** A slim strip for a page header: the stages in one row, no sentence under them. */
+		compact?: boolean;
 	} = $props();
 
 	let now = $state(new Date());
@@ -40,7 +43,7 @@
 	);
 </script>
 
-<div class="tl" style:--c={colour}>
+<div class="tl" class:compact style:--c={colour}>
 	<div
 		class="bar"
 		role="img"
@@ -69,7 +72,7 @@
 			</li>
 		{/each}
 	</ol>
-	{#if nowWords}<p class="words" aria-live="off">{nowWords}</p>{/if}
+	{#if nowWords && !compact}<p class="words" aria-live="off">{nowWords}</p>{/if}
 </div>
 
 <style>
@@ -155,7 +158,32 @@
 		font-weight: 600;
 		color: var(--ink2);
 	}
+	.compact {
+		gap: var(--s-2);
+	}
+	.compact .stages {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		row-gap: 0;
+	}
+	.compact .stages li {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 var(--s-2);
+		padding-top: 0;
+		border-top: 0;
+	}
+	.compact .at {
+		font-size: var(--t-sm);
+	}
 	@media (max-width: 420px) {
+		.compact .stages {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+		.compact .stages li {
+			flex-direction: column;
+			gap: 0;
+		}
 		.stages {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			row-gap: var(--s-3);
