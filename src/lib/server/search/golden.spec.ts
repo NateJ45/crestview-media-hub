@@ -1,0 +1,91 @@
+// The golden set: what a person types in the booth, and the result that must be in the first
+// three. Placeholder content (seed.testutil.ts). A change to ranking, words or indexing that
+// drops one of these is a change someone in the booth would notice.
+import { beforeAll, describe, expect, it } from 'vitest';
+import { memoryD1 } from '../d1-sqlite.testutil';
+import { runSearch } from './run';
+import { AS, seedSearch } from './seed.testutil';
+
+let db: ReturnType<typeof memoryD1>;
+beforeAll(async () => {
+	db = await seedSearch();
+});
+
+type Who = 'v' | 'c';
+/** [what is typed, a pattern the ref or heading must match in the top 3, who asks] */
+export const GOLDEN: [string, RegExp, Who?][] = [
+	// symptoms
+	['no sound', /^help:no-sound/],
+	['I cannot hear anything', /^help:(no-sound|mic-silent)/],
+	["can't hear the pastor", /^help:(no-sound|mic-silent)/],
+	['the speakers are squealing', /^(help:feedback|guide:troubleshooting\/feedback)/],
+	['feedback', /^(help:feedback|guide:troubleshooting\/feedback)/],
+	['screen black', /^help:screens-blank/],
+	['the projector screen is blank', /^help:screens-blank/],
+	['slides frozen', /^help:slides-frozen/],
+	['propresenter stuck', /^help:slides-frozen/],
+	['stream stopped', /^help:(stream-stopped|no-sound-stream)/],
+	['no sound online', /^help:no-sound-stream/],
+	['camera black', /^help:camera-black/],
+	['mic not working', /^help:mic-silent/],
+	// guides and their sections
+	['batteries', /guide:sound\/wireless-mics Batteries/],
+	['lapel pack batteries', /guide:sound\/wireless-mics Batteries/],
+	['pair a microphone', /guide:sound\/wireless-mics/],
+	['turn on the mixer', /guide:sound\/desk-basics|checklist:traditional-sound/],
+	['console power', /guide:sound\/desk-basics/],
+	['choir faders', /guide:sound\/desk-basics Set the choir/],
+	['add hymns to playlist', /guide:slides\/playlist Add hymns/],
+	['lyrics playlist', /guide:slides\/playlist/],
+	['lower third', /guide:slides\/playlist Lower thirds/],
+	['start the encoder', /guide:stream\/going-live Start the encoder/],
+	['livestream', /guide:stream\/going-live|help:(stream|no-sound-stream)/],
+	['end broadcast', /guide:stream\/going-live End/],
+	['pulpit preset', /guide:camera\/presets Pulpit/],
+	['PTZ positions', /guide:camera\/presets|gear:cam001/],
+	['warm up the projector', /guide:rooms\/projector/],
+	['taped cables walkway', /lesson:booth-basics\/safety/],
+	// typos and stems
+	['batterys', /guide:sound\/wireless-mics/],
+	['microfone', /sound\/wireless-mics|mic-silent|sound\/desk/],
+	['encodor', /guide:stream\/going-live/],
+	['projecter warm', /guide:rooms\/projector/],
+	['hyms playlist', /guide:slides\/playlist/],
+	// things
+	['amplifier rack', /^gear:amp001/],
+	['balcony camera', /^gear:cam001/],
+	['carol rehearsal', /^news:carol-rehearsal/],
+	['christmas market', /^shoot:s1/],
+	['december meeting', /^meeting:december-team/],
+	['booth basics', /^course:booth-basics|lesson:booth-basics/],
+	['setting lapel mics checklist', /checklist:traditional-sound|checklist:.*sound/],
+	['welcome slide', /checklist:traditional-propresenter/],
+	['go live five minutes before', /checklist:traditional-stream/],
+	['training', /screen:|path:/],
+	// coordinators
+	['balcony flickers', /^fault:f1/, 'c'],
+	['enquiries', /screen:\/admin\/enquiries/, 'c'],
+	['draft rota', /screen:\/admin\/draft/, 'c']
+];
+
+const top3 = async (q: string, who: Who) => {
+	const r = await runSearch(db, who === 'c' ? AS.coordinator : AS.volunteer, q, { perGroup: 3 });
+	return r.groups
+		.flatMap((g) => g.hits)
+		.slice(0, 3)
+		.map((h) => `${h.ref} ${h.heading}`);
+};
+
+describe('golden set', () => {
+	it('holds at least 40 queries', () => {
+		expect(GOLDEN.length).toBeGreaterThanOrEqual(40);
+	});
+
+	it.each(GOLDEN)('%s', async (q, want, who = 'v') => {
+		const got = await top3(q, who);
+		expect(
+			got.some((g) => want.test(g)),
+			got.join('\n')
+		).toBe(true);
+	});
+});

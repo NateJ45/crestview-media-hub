@@ -4,6 +4,7 @@
 // "Needs you" is the overview's own queue (`queueInputFrom`). docs/DESIGN.md "Top rail".
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
+import { repeatedMisses } from './search/loop.js';
 import type { RailData, RailSunday } from '#lib/top-rail.js';
 import { bellItems } from '#lib/notices.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
@@ -73,17 +74,18 @@ export async function needsCount(
 	roles: readonly AnyRole[],
 	today: string
 ): Promise<number> {
-	const [overview, waiting, offers, signOffs, feedback, faults] = await Promise.all([
+	const [overview, waiting, offers, signOffs, feedback, faults, misses] = await Promise.all([
 		overviewOnce(owner, db, today),
 		listEnquiries(db, { status: 'new', limit: 20 }),
 		offersForAdmin(db, today),
 		can(roles, 'rota.edit') ? signOffsWaiting(db) : [],
 		can(roles, 'feedback.triage') ? countNewFeedback(db) : 0,
-		can(roles, 'faults.manage') ? stoppingFaults(db) : []
+		can(roles, 'faults.manage') ? stoppingFaults(db) : [],
+		can(roles, 'search.manage') ? repeatedMisses(db, today) : []
 	]);
 	return adminQueue(
 		queueInputFrom(
-			{ ...overview, offers, signOffs, feedback, faults },
+			{ ...overview, offers, signOffs, feedback, faults, misses },
 			// The sync line is left out of the count: the rail shows the sync state itself.
 			{ enquiries: waiting.length, day: (iso) => iso, sync: 'ok' }
 		)

@@ -1323,3 +1323,10 @@ longer), fades or nothing under `prefers-reduced-motion`. No GSAP.
 - **Status** (`LibraryStatus`): Current (blue tick), Superseded (amber arrows), Historical (grey clock). Never red or green. Old documents sort after current ones, sit on a tinted card and open under a warning with the replacement link.
 - **Item page** (`Document`): about, links, file, text. From 1280px the file stands beside the rest. PDFs open in the browser viewer from 700px (a button on phones); pictures zoom; other types download.
 - Search words are marked with `Snippet` (text pieces, never `{@html}`).
+
+## Search (palette and results)
+
+- The palette is a full-height sheet under 1024px (it follows the visual viewport, so the keyboard never covers results) and a panel as tall as its content above. Rows 56px or more.
+- One list component (`search/Results.svelte`): direct answer, answer card, then groups with a count, each row an `IconTile` from `find-<kind>` in `semantics.ts`, the hit words in `<mark>` by offset, job chips in the job colour with icon and word. One row per group is in the Tab order; arrows move through all.
+- `/search`: filters are `ui/Chip` in `ui/ChipRow`, groups side by side on wide screens.
+- A followed result is scrolled to and lit (`.cv-landed`, `search/Landed.svelte`); no animation under reduced motion. Docs: `docs/SEARCH.md`.

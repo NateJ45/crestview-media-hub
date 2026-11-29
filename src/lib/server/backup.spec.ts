@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import {
+	DERIVED_TABLES,
 	EPHEMERAL_TABLES,
 	MIRROR_TABLES,
 	diffRows,
@@ -158,12 +159,12 @@ beforeEach(async () => {
 describe('what is backed up', () => {
 	it('takes every table except the Sheet copies and the short-lived sign-in ones', async () => {
 		const names = (await discoverTables(db)).map((t) => t.name);
-		// The library's search index (virtual table and its parts) is rebuilt by triggers.
+		// The library's and the search's full-text tables (virtual tables and their parts) are rebuilt.
 		const skipped = tableNames(db.raw).filter(
-			(n) => !names.includes(n) && !n.startsWith('library_fts')
+			(n) => !names.includes(n) && !n.startsWith('library_fts') && !n.startsWith('search_fts')
 		);
 		expect(skipped.sort()).toEqual(
-			[...MIRROR_TABLES, ...EPHEMERAL_TABLES, 'sqlite_sequence'].sort()
+			[...MIRROR_TABLES, ...EPHEMERAL_TABLES, ...DERIVED_TABLES, 'sqlite_sequence'].sort()
 		);
 		for (const t of ['confirmations', 'enquiries', 'documents', 'wiki_assets', 'user', 'passkey']) {
 			expect(names).toContain(t);

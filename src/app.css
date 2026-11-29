@@ -1598,3 +1598,27 @@ textarea.input {
 		display: none !important;
 	}
 }
+
+/* A search result landed here (components/search/Landed.svelte). */
+.cv-landed {
+	outline: 3px solid var(--sky);
+	outline-offset: 4px;
+	border-radius: var(--r-sm);
+	animation: cv-landed 2.4s var(--ease-out) both;
+}
+@keyframes cv-landed {
+	0%,
+	60% {
+		outline-color: var(--sky);
+		background-color: var(--accbg);
+	}
+	100% {
+		outline-color: transparent;
+		background-color: transparent;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.cv-landed {
+		animation: none;
+	}
+}

@@ -1,0 +1,47 @@
+// One search, start to finish, for the query endpoint and the results page: the index brought
+// up to date, the viewer's scope, a direct answer if the words are a question the hub knows,
+// then the ranked rows (blended with meaning-based matches when an admin has that on).
+import { parseIntent } from '#lib/search/intents.js';
+import type { Filters, QueryResponse } from '#lib/search/kinds.js';
+import { refreshIndex } from './refresh.js';
+import { scopeFor, type QueryViewer } from './viewer.js';
+import { searchUnits, synonymGroups, type SearchOptions } from './query.js';
+import { answerIntent } from './structured.js';
+import { nearest } from './ai/meaning.js';
+import type { Embedder } from './ai/provider.js';
+
+export interface RunOptions extends Omit<SearchOptions, 'filters' | 'meaning'> {
+	filters?: Filters;
+	/** Only when meaning-based search is switched on. */
+	embedder?: Embedder | null;
+}
+
+export async function runSearch(
+	db: D1Database,
+	viewer: QueryViewer,
+	q: string,
+	opts: RunOptions = {}
+): Promise<QueryResponse> {
+	const start = performance.now();
+	await refreshIndex(db, { today: viewer.today });
+	const scope = await scopeFor(db, viewer);
+	const intent = parseIntent(q, viewer.today, await synonymGroups(db));
+	const meaning = opts.embedder
+		? await nearest(db, scope, opts.embedder, q).catch((e) => {
+				console.error('meaning search failed', (e as Error).message);
+				return undefined;
+			})
+		: undefined;
+	const [structured, found] = await Promise.all([
+		intent ? answerIntent(db, scope, intent) : null,
+		searchUnits(db, scope, q, { ...opts, meaning })
+	]);
+	const { ranked: _ranked, ...rest } = found;
+	// A question the hub answered outright needs no list of pages that share its words.
+	return {
+		...rest,
+		...(structured ? { groups: [], total: 0, partial: false, corrected: null, answer: null } : {}),
+		structured,
+		ms: Math.round((performance.now() - start) * 10) / 10
+	};
+}

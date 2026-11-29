@@ -13,6 +13,7 @@ import { askToCover, withdrawRequest } from '#lib/server/requests.js';
 import { acceptOffer, offersForAdmin } from '#lib/server/slot-offers.js';
 import { overviewOnce } from '#lib/server/rail.js';
 import { requestPull } from '#lib/server/sync.js';
+import { repeatedMisses } from '#lib/server/search/loop.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -27,21 +28,25 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
 	const today = todayIso();
-	const [overview, waiting, offers, signOffs, feedback, faults, backup] = await Promise.all([
-		overviewOnce(locals, env.DB, today),
-		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
-		listEnquiries(env.DB, { status: 'new', limit: 20 }),
-		// "I can do this" offers from My Sundays (rota.read, checked above). Nobody was emailed.
-		offersForAdmin(env.DB, today),
-		// For the queue: only someone who may sign off is asked to (rota.edit).
-		can(locals.roles, 'rota.edit') ? signOffsWaiting(env.DB) : [],
-		// New feedback about the hub, for those who sort it.
-		can(locals.roles, 'feedback.triage') ? countNewFeedback(env.DB) : 0,
-		// New faults that are stopping someone (faults.manage).
-		can(locals.roles, 'faults.manage') ? stoppingFaults(env.DB) : [],
-		// For the "Backup" lamp (rota.read, checked above).
-		backupStatus(env.DB)
-	]);
+	const [overview, waiting, offers, signOffs, feedback, faults, backup, misses] = await Promise.all(
+		[
+			overviewOnce(locals, env.DB, today),
+			// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
+			listEnquiries(env.DB, { status: 'new', limit: 20 }),
+			// "I can do this" offers from My Sundays (rota.read, checked above). Nobody was emailed.
+			offersForAdmin(env.DB, today),
+			// For the queue: only someone who may sign off is asked to (rota.edit).
+			can(locals.roles, 'rota.edit') ? signOffsWaiting(env.DB) : [],
+			// New feedback about the hub, for those who sort it.
+			can(locals.roles, 'feedback.triage') ? countNewFeedback(env.DB) : 0,
+			// New faults that are stopping someone (faults.manage).
+			can(locals.roles, 'faults.manage') ? stoppingFaults(env.DB) : [],
+			// For the "Backup" lamp (rota.read, checked above).
+			backupStatus(env.DB),
+			// Searches several people made and found nothing for (search.manage).
+			can(locals.roles, 'search.manage') ? repeatedMisses(env.DB, today) : []
+		]
+	);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
 		name: e.name,
@@ -58,6 +63,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		signOffs,
 		feedback,
 		faults,
+		misses,
 		backup,
 		canEdit: can(locals.roles, 'rota.edit')
 	};

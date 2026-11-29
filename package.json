@@ -45,6 +45,7 @@
 		"wrangler": "^4.162.0"
 	},
 	"dependencies": {
+		"@anthropic-ai/sdk": "^1.14.0",
 		"@better-auth/core": "^1.7.27",
 		"@better-auth/passkey": "^1.7.27",
 		"@better-auth/utils": "^0.5.1",

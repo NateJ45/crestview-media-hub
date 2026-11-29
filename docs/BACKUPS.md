@@ -35,7 +35,8 @@ backup skips the index and restoring `library_items` rebuilds it through trigger
   awaited after the rota sync (the caller is a Durable Object alarm with minutes to spare)
   and never throws. If the Sheet is unreachable the backup still runs. If the realtime
   sidecar stops, so does the backup, and the lamp turns amber ("Overdue").
-- **What**: every D1 table found in `sqlite_master`, except the Sheet copies
+- **What**: every D1 table found in `sqlite_master`, except the search index (`DERIVED_TABLES`: rebuilt from the other tables; run "Reindex
+  everything" in Setup after a restore), the Sheet copies
   (`MIRROR_TABLES`) and the short-lived sign-in tables (`EPHEMERAL_TABLES`: `session`,
   `verification`, `rateLimit`, `signin_limits`), both in `src/lib/backup-format.ts`.
   Accounts and passkeys are included. A new table is picked up with no change.

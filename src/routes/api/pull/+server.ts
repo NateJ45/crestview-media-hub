@@ -9,6 +9,7 @@ import { json } from '@sveltejs/kit';
 import { maybeBackup } from '#lib/server/backup.js';
 import { runDuePageSchedules } from '#lib/server/page-schedule.js';
 import { maybeRecordDailyStats } from '#lib/server/stats.js';
+import { indexAfterPull } from '#lib/server/search/pull.js';
 import { bearerMatches, syncFromSheet } from '#lib/server/sync.js';
 import type { RequestHandler } from './$types';
 
@@ -30,6 +31,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		const who = typeof body.who === 'string' ? body.who.slice(0, 40) : 'cron';
 		const result = await syncFromSheet(env, { force: body.force === true, who });
 		record();
+		// The search index follows the new copy (and the day) here; never throws.
+		await indexAfterPull(env);
 		// Awaited, not waitUntil (which is cut off after 30 s): the caller is the realtime room's
 		// alarm, which has minutes, and the sync above is already written. It never throws.
 		await maybeBackup(env.DB, env.MEDIA);

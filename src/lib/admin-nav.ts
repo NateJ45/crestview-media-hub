@@ -195,6 +195,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The pages everyone sees, from Home to Try a Sunday. Visitors see the published copy.'
 	},
 	{
+		href: '/admin/search',
+		cap: 'search.manage',
+		icon: 'chart',
+		label: 'Search',
+		title: 'Search',
+		lede: 'What people looked for and did not find, and the words that mean the same thing.'
+	},
+	{
 		href: '/admin/report',
 		cap: 'report.read',
 		icon: 'chart',
@@ -363,7 +371,12 @@ const GROUPS: GroupDef[] = [
 		label: 'Insights',
 		icon: 'chart',
 		section: 'manage',
-		tabs: [{ href: '/admin/report' }, { href: '/admin/health' }, { href: '/admin/feedback' }]
+		tabs: [
+			{ href: '/admin/report' },
+			{ href: '/admin/health' },
+			{ href: '/admin/feedback' },
+			{ href: '/admin/search' }
+		]
 	},
 	{
 		key: 'setup',

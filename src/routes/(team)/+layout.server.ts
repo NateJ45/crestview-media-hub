@@ -32,7 +32,13 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 				p.startsWith('/my/learn/c/'));
 		// And their own notifications (only the kinds their capabilities allow).
 		const notices = can(locals.roles, 'notices.read') && p.startsWith('/my/for-you');
-		const open = p === '/welcome' || p === '/wiki' || p.startsWith('/wiki/') || learn || notices;
+		const open =
+			p === '/welcome' ||
+			p === '/wiki' ||
+			p.startsWith('/wiki/') ||
+			p === '/search' ||
+			learn ||
+			notices;
 		if (!open) redirect(303, landingFor({ role: locals.role, roles: locals.roles }));
 	}
 	const who =

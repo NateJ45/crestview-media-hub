@@ -126,6 +126,10 @@ export const CAPABILITIES = {
 	'library.read': ['volunteer', 'coordinator', 'admin'],
 	/** Add, change and archive documents, and see the coordinator-only ones. */
 	'library.manage': ['coordinator', 'admin'],
+	/** Search words, searches that found nothing, "reindex everything" (docs/SEARCH.md). */
+	'search.manage': ['coordinator', 'admin'],
+	/** Turn the search's AI features on or off (they can cost money). */
+	'search.ai': ['admin'],
 	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 

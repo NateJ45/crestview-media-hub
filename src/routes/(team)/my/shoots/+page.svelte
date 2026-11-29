@@ -30,6 +30,8 @@
 	import Notice from '#lib/components/content/Notice.svelte';
 	import DateTile from '#lib/components/team/DateTile.svelte';
 	import { fmtDay } from '../../../(admin)/admin/format.js';
+	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -53,6 +55,13 @@
 	let note = $state('');
 	let albumUrl = $state('');
 	let busy = $state(false);
+
+	// A search result links here with ?open=<id>.
+	afterNavigate(() => {
+		const id = page.url.searchParams.get('open');
+		const row = id ? everything.find((s) => s.id === id) : undefined;
+		if (row) show(row);
+	});
 
 	function show(s: Row) {
 		selectedId = s.id;

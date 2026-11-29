@@ -129,9 +129,14 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Email words are `documents` kind `email` (`src/lib/email-templates.ts`): only subject, opening and closing are editable; the live parts stay fixed in `email-previews.ts`. `POST /api/emails` (contract 1.6) builds emails for the script and never sends; `email_sends` holds counts only, never who. The script side (`slim_rendered_`) is committed, not pushed: SWITCH.md.
 - Shoot board: D1 only (`shoots`, `shoot_claims`; `src/lib/shoots.ts`, `src/lib/server/shoots.ts`), nothing to the Sheet, no email. `shoots.manage` posts, edits and archives; `shoots.read` claims, gives back and marks uploaded. README "Shoot board". The claimant is always `locals.rota`, never a form field. A claim is one guarded INSERT (open, not past, fewer live claims than `needs`); keep it and the one-live-claim index. Unclaim archives the row; nothing is deleted. Volunteers see first names only. Never put real shoots, names or albums in fixtures or tests.
 
-## Search (built 2026-11-22)
+## Search (rebuilt 2026-11-29)
 
-- One palette (Ctrl+K, `WikiSearch.svelte`) over `GET /search.json`, built per request from `SOURCES` in `src/lib/server/search-sources.ts`; each source names its capability, so the server never sends a volunteer the Roster, contact details or other people's Sundays. Never put an email, phone or away date in an item. A new kind = a source plus a test in `search-sources.spec.ts`. Palette actions are `kind: action` items; appearance and text size use `run`, never a link. Ranking is in the browser (`src/lib/search`). Misses: `search_misses` (words and counts only, Roster names dropped). README "Search".
+- `docs/SEARCH.md` first. One index in D1 (`search_units` plus FTS5); only `search/units.ts` writes it, `search/indexers.ts` decides what goes in and who sees it. New content table: an indexer plus a trigger (or `stamp`); new or changed row shape: bump `INDEX_VERSION`.
+- **Never cross:** every read goes through `visibleUnit` (results, counts, snippets, answer card, spelling, AI retrieval); no email, phone, away date, private note or fault reporter in a row; rows about a person, Sunday or fault are never sent to a model; no free-form SQL from typed words; never `{@html}`.
+- `GET /search.json` (`search-sources.ts`) stays: the instant and offline list, same privacy contract and tests.
+- Ranking weights only in `search/weights.ts`. `golden.spec.ts` must stay green; a new kind adds a golden query and a privacy case.
+- Misses and opens: words and counts only, Roster names dropped, never who.
+- AI features are off: two things are needed (an admin switch and a binding or key). Never add the binding to `wrangler.jsonc`, create a key or switch one on without Nathan.
 
 ## Worship documents (built 2026-11-22)
 

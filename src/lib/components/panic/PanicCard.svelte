@@ -40,7 +40,7 @@
 	<ol class="steps">
 		{#each card.tries as t, i (i)}
 			{@const done = tried.includes(i + 1)}
-			<li class:done>
+			<li class:done data-find="step-{i + 1}">
 				{#if ontry}
 					<button type="button" class="step" aria-pressed={done} onclick={() => ontry(i + 1)}>
 						<span class="num" aria-hidden="true">

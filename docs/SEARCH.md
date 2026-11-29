@@ -1,0 +1,189 @@
+# Search
+
+Written 2026-11-29. How the hub's search works, how to add to it, and what the AI parts
+would send and cost. The AI parts are built and **switched off**.
+
+## The shape of it
+
+```
+a write ──trigger──> search_changes (topic, version)
+                           │  checked before every search, and by the 5-minute pull
+                           v
+             refresh.ts runs the stale indexers
+                           v
+        search_units (one row per searchable unit)  ──triggers──> search_fts (FTS5)
+                           │
+  /search.json/q ──> scopeFor(viewer) ──> searchUnits ──> ranked groups, answer card
+                           │
+                           └──> parseIntent ──> a direct answer
+```
+
+| Piece                                           | Where                                     |
+| ----------------------------------------------- | ----------------------------------------- |
+| Row shape, the only writer, scrubbing           | `src/lib/server/search/units.ts`          |
+| What goes in, per source, and who may see it    | `src/lib/server/search/indexers.ts`       |
+| Keeping it in step, "Reindex everything"        | `src/lib/server/search/refresh.ts`        |
+| Who is asking (capabilities, tokens, owner)     | `src/lib/server/search/viewer.ts`         |
+| The query: filters, typos, groups, answer card  | `src/lib/server/search/query.ts`          |
+| Every ranking weight                            | `src/lib/server/search/weights.ts`        |
+| Direct answers                                  | `intents.ts` (parser), `structured.ts`    |
+| Words, symptoms, snippets (shared with browser) | `src/lib/search/text.ts`                  |
+| Misses, opens, "Needs you"                      | `src/lib/server/search/loop.ts`           |
+| AI features                                     | `src/lib/server/search/ai/`               |
+| Palette, results page, coordinator screens      | `WikiSearch.svelte`, `components/search/` |
+
+FTS5 with `porter unicode61 remove_diacritics 2` and a 2 and 3 letter prefix index was
+checked on `node:sqlite` (the tests) and local D1 (workerd). Cloudflare's docs list FTS5
+as a supported D1 extension but do not name the tokenizers, so **check after the first
+deploy** that a search for "batteries" finds "battery". One consequence of any virtual
+table: `wrangler d1 export` refuses the database (`docs/OWNERSHIP.md`).
+
+## Row shape
+
+One row is a **unit**: a guide heading section, a lesson section, a checklist step, a help
+card and each of its steps, a gear item, a fault, a person, a news item, a meeting, a
+shoot, a course, a path step, a Sunday, a screen, a video, a public page, a page of a
+library document.
+
+| Column                                 | Meaning                                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------- |
+| `uid`                                  | unique and stable, `<source>:<thing>:<part>`                                          |
+| `ref`                                  | the thing it belongs to; at most two units of one thing show (one help card)          |
+| `seq`                                  | order inside the thing, for "the next two steps"                                      |
+| `title`, `heading`, `body`, `keywords` | searched; keywords are never shown                                                    |
+| `href`                                 | the exact unit: heading anchor, step id, card id, PDF page                            |
+| `cap`                                  | capability needed                                                                     |
+| `aud`                                  | tokens the viewer must ALL hold (`has:`/`lacks:` a capability, `news:x`, `meeting:x`) |
+| `owner`                                | one person only (their own Sundays)                                                   |
+| `room`, `jobs`, `status`, `date`       | chips, filters and ranking                                                            |
+| `until`                                | hidden after this day                                                                 |
+
+**Privacy.** Every SQL read (results, counts, snippets, the answer card, spelling
+corrections, the AI retrieval step) goes through `visibleUnit` in `viewer.ts`. Emails and
+phone numbers are removed from every string on the way in (`scrub`). Never index an away
+date, a private gear note, who reported a fault, or a quiz answer.
+
+## Keeping it in step
+
+- Triggers (migration 0045) bump a topic in the same transaction as any write to
+  `wiki_pages`, `documents` (per kind), `gear`, `faults`, `shoots`, `shoot_claims`,
+  `profiles`; `upsertSnapshot` bumps `rota`. So no write path has to remember the index,
+  including ones written later.
+- Before a search reads it (and after each pull) every source whose topics, day or code
+  version moved is rebuilt, writing only changed rows. A source that fails to rebuild
+  **loses its rows** until it works: stale rows could show something its audience lost.
+- This is deliberately not "each write function updates its own rows": that is some thirty
+  call sites, and one forgotten one leaks or hides content.
+- Deploy day: apply migrations 0045 and 0046, deploy, then Setup, Search, "Reindex
+  everything" (the first pull or search would build it anyway). Bump `INDEX_VERSION`
+  (`refresh.ts`) when an indexer's rows change shape or visibility.
+- Backups: `search_units`, `search_vocab`, `search_changes`, `search_built` and
+  `search_vectors` are derived and left out (`DERIVED_TABLES`). Synonyms, pins, counts,
+  settings and picture readings are app-owned and backed up.
+
+## How to add a kind
+
+1. Add it to `UNIT_KINDS` (`src/lib/search/kinds.ts`), a weight in `weights.ts` and a
+   `find-<kind>` entry in `src/lib/semantics.ts`.
+2. Write an `Indexer` in `indexers.ts`: `source`, `topics` (add triggers in a new
+   migration, or give a `stamp(db)` that changes when the rows do), `daily` if it only
+   holds what is ahead, and `build` returning units with `cap` set.
+3. Add rows to `seed.testutil.ts`, a golden query and a privacy case.
+
+A feature that wants to manage single rows itself uses `indexUnit(db, source, unit)`,
+`removeUnit(db, uid)`, or pushes `unitStatements` into its own `db.batch`. Use a source
+name no indexer owns.
+
+## The document library
+
+`library.ts` is the adapter for the library branch's `library_items` table (migration
+0041): one unit per document and one per page of its text (`?page=n`), coordinator
+documents under `library.manage`. It indexes nothing until the table exists, and needs no
+migration of its own (`stamp`). Its capabilities arrive with that branch. Checked on
+2026-11-29 by a trial merge with `claude/doc-library-38eed7` (then undone): the whole test
+suite passed apart from two placeholder-table specs since fixed, the library's own writes
+gave the right page links and visibility, and a result opened `?page=2` on its page.
+Merge conflicts: `capabilities.ts` and `roles.spec.ts` (keep both sides), `backup.spec.ts`
+(skip both `search_fts` and `library_fts`), `WikiSearch.svelte` (keep the search side),
+`DESIGN.md` (keep both). At the merge: remove that branch's `librarySource` from the
+`/search.json` list only if it should not be in the offline copy, decide whether
+`library_fts` is still wanted, and add library rows to the golden and privacy tests.
+Documents with a file and no text are queued for reading when that AI switch is on.
+
+## Words
+
+`search_synonyms` (edited at `/admin/search`): any word of a group finds the others,
+optionally kept to a job or room. Typo correction only offers words the viewer could
+already read (`search_vocab` carries visibility), and only for a word that starts nothing.
+Symptom phrases (`SYMPTOMS` in `text.ts`) put help cards first under "Something's wrong?".
+
+## Ranking
+
+All in `weights.ts`, with `search-words.spec.ts`. Text relevance (bm25, title 8, heading
+5, body 1, keywords 6) scaled to 100; then title or heading holds every word, kind, your
+job, your next job, the room you serve next, current over superseded over historical,
+recency for news and meetings, "Did this guide help?" counts, symptom boosts, pins. In
+local development add `&explain=1` to `/search?q=` to see each row's points.
+
+The golden set (`golden.spec.ts`, 47 queries) must put the right thing in the top three.
+A change that breaks one is a change somebody in the booth would notice.
+
+## Direct answers
+
+"my next Sunday", "who's on sound dec 6", "when is the next meeting", "what am I trained
+on", "open faults". Names are first names. Without `rota.read`, who is on shows the coming
+Sunday only. Anything the parser does not know is searched as words. No SQL is built from
+what was typed.
+
+## Learning from misses
+
+`search_misses` (words, a count and a device count) and `search_stats` / `search_opens`
+(searches and opened results). Words only, Roster names dropped, never who; a person or a
+Sunday opened is counted without saying which. "Devices" is the browser's own word that it
+has not reported that miss in two weeks (kept in its local storage), so nothing about a
+person reaches the server. `/admin/search` lists searches that found nothing or were not
+opened in the last 14 days; from each, add a word, pin a guide, start a guide, or ignore.
+Three or more devices puts a row on "Needs you".
+
+## AI features (all off)
+
+Each needs an admin's switch (Setup, Search; `search.ai`) **and** its binding or key
+(`docs/SWITCH.md`). Without both, the screens say "Not switched on". They sit behind the
+interface in `ai/provider.ts`, so a model can be swapped in one file. `SEARCH_AI_FAKE=on`
+in local development uses a stand-in with no network.
+
+| Feature             | Choice                                                | Why                                                                                        |
+| ------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Words from pictures | Claude Haiku 5.5 (`claude-haiku-5-5`), vision and PDF | Reads photos and scanned PDFs in one call. Not benchmarked against Workers AI on our scans |
+| Search by meaning   | Workers AI `@cf/baai/bge-small-en-v1.5` (384 numbers) | Cheap, inside the Worker, short English passages. Vectors in D1, compared in the Worker    |
+| Ask the hub         | Claude Haiku 5.5, structured output, official SDK     | Follows "only from these passages" with a source on every sentence                         |
+
+Considered: Vectorize (not needed for a few thousand rows, and filtering by capability in
+SQL is exact; revisit past about 10,000 rows) and a Workers AI text model for answers
+(similar cost, weaker at staying inside the passages; not tested here). Brute-force
+comparison is fine on a paid Workers plan; the free plan's 10 ms CPU limit may not be.
+
+**What each sends.** Pictures: the file, to Anthropic. Meaning: the text of index rows and
+each search, to Cloudflare. Ask: the question and up to six passages the asker may already
+read, to Anthropic. Rows about a person, a Sunday or a fault are never sent.
+
+**Guard rails for "Ask".** Retrieval first, with the asker's own capabilities; a sentence
+without a real source is dropped; nothing found, a refusal or an error says so; a help
+card is shown above it for a symptom; 100 questions a day for the whole team; only the
+count is kept.
+
+**Cost per month, about 30 people** (list prices checked 2026-11-29: Haiku 5.5 $0.10 in,
+$0.50 out per million tokens; bge-small $0.020 per million, with 10,000 free neurons a
+day on Workers AI). These are estimates from assumed volumes, not measurements.
+
+| Feature  | Assumed use                                   | Typical        | Ceiling           |
+| -------- | --------------------------------------------- | -------------- | ----------------- |
+| Ask      | 650 questions, 3,000 tokens in, 600 out       | about $0.40    | $1.80 (100 a day) |
+| Pictures | 100 pictures, 1,600 in, 800 out (once each)   | about $0.06    | per upload        |
+| Meaning  | 3,000 rows once, then changes; 1,000 searches | $0 (free tier) | about $0.02       |
+| **All**  |                                               | **under $1**   | **about $2**      |
+
+Sources: [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/),
+[Vectorize pricing](https://developers.cloudflare.com/vectorize/platform/pricing/),
+[D1 SQL](https://developers.cloudflare.com/d1/sql-api/sql-statements/),
+[D1 import and export](https://developers.cloudflare.com/d1/best-practices/import-export-data/).

@@ -2,7 +2,8 @@
 // (and queued on the phone while offline); without scripts the form posts here.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
-import { todayIso } from '#lib/server/db.js';
+import { listChecklists, todayIso } from '#lib/server/db.js';
+import { checklistSlug } from '#lib/checklists.js';
 import { applyTicks, cleanOp, loadChecklist } from '#lib/server/team-ticks.js';
 import { listPages } from '#lib/server/wiki.js';
 import { guideForJob } from '#lib/wiki/sections.js';
@@ -10,6 +11,12 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
+	// A search result for a step links here with ?show=<list>: that list, to read.
+	const show = url.searchParams.get('show');
+	const peek = show
+		? ((await listChecklists(env.DB)).find((c) => checklistSlug(c.service, c.role) === show) ??
+			null)
+		: null;
 	const [checklist, pages] = await Promise.all([
 		loadChecklist(env.DB, locals.rota!, todayIso(), url.searchParams.get('id')),
 		listPages(env.DB)
@@ -23,7 +30,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			? { slug: own.slug, title: own.title }
 			: guideForJob(pages, l.tone, l.service);
 	}
-	return { checklist, guides };
+	return { checklist, guides, peek };
 };
 
 export const actions: Actions = {

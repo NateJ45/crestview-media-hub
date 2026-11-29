@@ -17,6 +17,7 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 	} catch {
 		return json({ ok: false }, { status: 400 });
 	}
-	const ok = await recordMiss(env.DB, (body as { q?: unknown } | null)?.q, todayIso());
+	const b = body as { q?: unknown; first?: unknown } | null;
+	const ok = await recordMiss(env.DB, b?.q, todayIso(), b?.first === true);
 	return json({ ok });
 };

@@ -75,6 +75,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'panic.edit': ['coordinator', 'admin'],
 	'library.read': ['volunteer', 'coordinator', 'admin'],
 	'library.manage': ['coordinator', 'admin'],
+	'search.manage': ['coordinator', 'admin'],
+	'search.ai': ['admin'],
 	'roles.manage': ['admin']
 };
 const ALL: AnyRole[] = [

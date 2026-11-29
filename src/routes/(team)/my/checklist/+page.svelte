@@ -34,6 +34,7 @@
 		tickedNow,
 		type QueuedTick
 	} from '#lib/tick-queue.js';
+	import ChecklistPeek from '#lib/components/search/ChecklistPeek.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -179,6 +180,8 @@
 					.join(', ')
 			: undefined}
 	/>
+
+	{#if data.peek}<ChecklistPeek list={data.peek} />{/if}
 
 	{#if !c.card}
 		<Card pad="lg" label="No checklist yet">

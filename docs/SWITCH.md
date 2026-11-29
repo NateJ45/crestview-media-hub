@@ -148,6 +148,35 @@ The hub's notification centre sends nothing. To carry it further later:
   iPhones need the hub added to the home screen first.
 - Under-18 volunteers: check with the coordinators before any message goes to a phone.
 
+## Search AI (built, off; costs money)
+
+Nothing is set up: no AI binding, no key. `docs/SEARCH.md` says what each feature sends
+and the estimate (under $1 a month typical, about $2 at the ceiling, for about 30 people).
+Turn on only what is wanted. Reading pictures and "Ask the hub" need the Claude key;
+"Search by meaning" needs the Workers AI binding.
+
+1. Decide who is billed. For Claude: an Anthropic account with a spend limit set.
+2. Claude key: `npx wrangler secret put ANTHROPIC_API_KEY`.
+3. Workers AI: add to `wrangler.jsonc`, beside the other bindings:
+
+   ```jsonc
+   "ai": { "binding": "AI" }
+   ```
+
+   then delete the `AI?:` line from `src/app.d.ts` (the generated types replace it), delete
+   `.svelte-kit`, run `npm run gen`, and commit `worker-configuration.d.ts`. Local
+   development calls the real service and is billed.
+
+4. Run the gates and deploy.
+5. An admin opens Setup, Search, and presses "Switch on" for each feature wanted.
+6. Check: a question on `/search`, and the day's counts in `search_ai_counts`.
+
+Way back: "Switch off" in Setup stops it at once. To remove it altogether:
+`npx wrangler secret delete ANTHROPIC_API_KEY` and take the binding out again.
+
+Before step 5, tell the team that questions are sent to an outside company, and check with
+the coordinators because some volunteers are under 18.
+
 ## After each step
 
 - [ ] `/admin` and `/admin/report` look right the next morning.
