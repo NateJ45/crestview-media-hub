@@ -195,8 +195,6 @@
 	);
 	const checklistHref = $derived(next ? `/my/checklist?id=${encodeURIComponent(next.id)}` : '');
 	const arrive = $derived(next ? arriveBy(next.jobs) : null);
-	// Is anything waiting on this person (the column beside the ticket)?
-	const waiting = $derived(data.requests.length > 0 || data.news.unread > 0 || (morning && !!next));
 	const status = $derived(
 		morning && next
 			? `Today you're on ${[...new Set(next.jobs.map((j) => j.role))].join(' and ')}.`
@@ -213,7 +211,15 @@
 <div class="page-wrap page-col">
 	<PageHeader title="{hello}, {data.rota}" {status} />
 
-	<div class={waiting ? 'col-rail' : 'stack'}>
+	<!-- One column, always, so the page never changes shape when something is waiting. A cover
+	     request is the urgent thing and sits above the ticket; fixes and news follow it. -->
+	<div class="stack">
+		<CoverAsks
+			requests={data.requests}
+			result={form && 'request' in form
+				? (form as { request?: string; filled?: boolean; message?: string })
+				: null}
+		/>
 		<div class="stack">
 			{#if next}
 				<Card tone="sky" pad="lg" label="Your next Sunday">
@@ -346,14 +352,7 @@
 			{/if}
 		</div>
 
-		<div class="rail">
-			<CoverAsks
-				requests={data.requests}
-				result={form && 'request' in form
-					? (form as { request?: string; filled?: boolean; message?: string })
-					: null}
-			/>
-
+		<div class="stack">
 			{#if morning && next}
 				<BoardCard id="fixes" title="Something's wrong?">
 					<ul class="ui-list">

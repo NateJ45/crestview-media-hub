@@ -148,15 +148,15 @@ export function worshipCurrent(pathname: string, href: string): boolean {
 
 /**
  * The views of the Academy (ui/Tabs): its home, the courses and quizzes, the job paths (team
- * only: a worship-only reader has none), the guides and Churchfront.
+ * only: a worship-only reader has none) and the guides. Churchfront is no tab: it is a card on
+ * the home and a link under the courses (decided 2026-11-29, four tabs fit a phone).
  */
 export function academyTabs(roles: readonly AnyRole[] | undefined) {
 	return [
 		{ href: '/my/learn', label: 'Home' },
 		{ href: '/my/learn/courses', label: 'Courses' },
 		...(can(roles ?? [], 'team.enter') ? [{ href: '/my/learn/paths', label: 'Job paths' }] : []),
-		{ href: '/wiki', label: 'Guides' },
-		{ href: '/my/learn/churchfront', label: 'Churchfront' }
+		{ href: '/wiki', label: 'Guides' }
 	];
 }
 

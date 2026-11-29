@@ -171,13 +171,11 @@
 						{ value: 'board', label: 'Board' }
 					]}
 				/>
-				<span class="adm-meta">
-					<StatusMark>Confirmed</StatusMark> means they said "I'll be there". A name alone: not yet.
-				</span>
 			{/snippet}
 		</Toolbar>
 		<p class="adm-meta">
 			Open a Sunday to change it.{' '}<span class="kbd-only">Enter saves, Esc puts it back.</span>
+			<StatusMark>Confirmed</StatusMark> means they said "I'll be there"; a name alone is not yet.
 		</p>
 
 		{#if shownServices.length === 0}

@@ -10,7 +10,7 @@
 
 <div class="page-wrap page-col">
 	<AcademyHeader
-		current="/my/learn/churchfront"
+		current="/my/learn/courses"
 		lede="Churchfront is a video training library for church sound, camera and streaming teams. Crestview has an account, and you are invited."
 	/>
 
