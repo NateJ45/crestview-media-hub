@@ -43,7 +43,7 @@
 		<AvatarRing {name} {level} accent={a} frame={f} size={72} />
 		<p>
 			<strong>Level {level}, {levelDef(level).title}</strong>
-			<span>This is how your ring looks in the top bar and on your page.</span>
+			<span>Your ring, in the top bar and on your page.</span>
 		</p>
 	</div>
 
@@ -74,7 +74,7 @@
 					<span class="w">
 						{o.label}
 						<small>
-							{#if locked}<Icon name="lock" size={12} /> Level {o.unlock}{:else}{o.note}{/if}
+							{#if locked}<Icon name="lock" size={12} /> Level {o.unlock}{/if}
 						</small>
 					</span>
 				</label>
@@ -123,7 +123,7 @@
 	}
 	.opts {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.4rem), 1fr));
 		gap: var(--s-2);
 	}
 	.opt {

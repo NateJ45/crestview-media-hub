@@ -1109,9 +1109,7 @@ only join. Not shown on `/my/this-sunday` or `/my/checklist` (the booth), and a 
 up", "New badge") covers it until seen. Under reduced motion it fades or just appears.
 
 **Where it shows.** Academy home: a full-width strip of three equal panels (level and gauge, latest
-badges, Next up) above the lead row. Progress tab (`/my/learn/progress`, the fifth Academy tab):
-level, XP by month (`BarChart`, number and word beside colour, table version), the badge shelf,
-Next up, the rewards picker, the ladder of levels and where the XP came from. Job paths: "+N XP" on
+badges, Next up) above the lead row. Progress tab (`/my/learn/progress`, the fifth Academy tab) on a 12-column grid: level (4), XP by month (5, `BarChart`, number and word beside colour, table version) and Next up (3); the ten-level ladder as one sideways row; the badge shelf full width as compact emblem tiles (plate shape by tier, job badges in the job colour, tier as a coloured word with a check or lock, group names as inline cells, how to earn in one shared detail panel that follows click or focus); then the rewards picker beside where the XP came from (one line a source, fixed right-hand numbers, unpaid sources folded into one "Not yet" line). On a phone the shelf is one sideways row per group and the rewards and sources fold (`Fold`). The tab row keeps `Tabs` own scroll, edge fade and active-tab reveal (checked at 320). Job paths: "+N XP" on
 each step and a one-line level link above the rank rail. Lessons and quizzes: "+N XP" on
 completion. My Sundays: one chip (`LevelChip`). Rail menu: ring, "Level N, Title" and XP.
 Coordinators: Academy level and badges on a person's page, read-only, one person at a time.

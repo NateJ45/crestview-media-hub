@@ -3,6 +3,7 @@
 	// unlocks. Your own numbers only; there is no one to compare with here. docs/DESIGN.md "Game layer".
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import BadgeShelf from '#lib/components/game/BadgeShelf.svelte';
+	import Fold from '#lib/components/game/Fold.svelte';
 	import LevelCard from '#lib/components/game/LevelCard.svelte';
 	import LevelLadder from '#lib/components/game/LevelLadder.svelte';
 	import QuestList from '#lib/components/game/QuestList.svelte';
@@ -18,7 +19,6 @@
 
 	const lv = $derived(data.level.def);
 	const colour = $derived(accentColor(data.reward.accent, lv.level));
-	const open = BADGES.filter((b) => !b.hidden).length;
 	const chart = $derived(
 		data.history.map((h) => ({
 			label: h.label,
@@ -39,20 +39,20 @@
 	/>
 
 	<div class="dash">
-		<div class="s-5 m-12 dash-col">
+		<div class="s-4 m-12 dash-col">
 			<Card title="Your level" pad="md" tone="sky">
 				<LevelCard
 					name={data.name}
 					level={data.level}
 					accent={data.reward.accent}
 					frame={data.reward.frame}
-					facts="{data.facts.sundays} Sundays served, {data.facts.lessons} lessons done, {data.facts
-						.courses} courses finished, {earnedCount} of {BADGES.length} badges."
+					facts="{data.facts.sundays} Sundays, {data.facts.lessons} lessons, {data.facts
+						.courses} courses, {earnedCount} of {BADGES.length} badges."
 				/>
 			</Card>
 		</div>
 
-		<div class="s-7 m-12 dash-col">
+		<div class="s-5 m-12 dash-col">
 			<Card title="XP by month" pad="md">
 				<BarChart
 					data={chart}
@@ -60,38 +60,48 @@
 					unit={['XP', 'XP']}
 					color={colour}
 					solid
-					height={150}
+					height={120}
 				/>
 			</Card>
 		</div>
 
-		<div class="s-8 m-12 dash-col">
-			<Card title="Badges" pad="md" figure="{earnedCount} of {BADGES.length}">
-				<BadgeShelf earned={data.earned} />
-				<p class="note">
-					{open} badges are in plain view; the rest show themselves when you earn them.
-				</p>
+		<div class="s-3 m-12 dash-col">
+			<Card title="Next up" pad="md">
+				<QuestList quests={data.quests} compact />
 			</Card>
-			<Card title="The levels" pad="md">
+		</div>
+
+		<div class="s-12">
+			<Card label="The levels" pad="md">
 				<LevelLadder level={lv.level} />
 			</Card>
 		</div>
 
-		<div class="s-4 m-12 dash-col">
-			<Card title="Next up" pad="md">
-				<QuestList quests={data.quests} />
+		<div class="s-12">
+			<Card title="Badges" pad="md" figure="{earnedCount} of {BADGES.length}">
+				<BadgeShelf earned={data.earned} />
 			</Card>
-			<Card title="Where your XP came from" pad="md" figure="{data.total} XP">
-				<XpSources totals={data.totals} />
-			</Card>
+		</div>
+
+		<div class="s-6 m-12 dash-col">
 			<Card title="What your level unlocks" pad="md">
-				<RewardsPicker
-					name={data.name}
-					level={lv.level}
-					accent={data.reward.accent}
-					frame={data.reward.frame}
-					message={form?.message ?? ''}
-				/>
+				<Fold label="Choose your ring and accent">
+					<RewardsPicker
+						name={data.name}
+						level={lv.level}
+						accent={data.reward.accent}
+						frame={data.reward.frame}
+						message={form?.message ?? ''}
+					/>
+				</Fold>
+			</Card>
+		</div>
+
+		<div class="s-6 m-12 dash-col">
+			<Card title="Where your XP came from" pad="md" figure="{data.total} XP">
+				<Fold label="See where it came from">
+					<XpSources totals={data.totals} />
+				</Fold>
 			</Card>
 		</div>
 	</div>

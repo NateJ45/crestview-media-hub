@@ -28,7 +28,7 @@
 		xp.earned
 			.map((id) => badgeById(id)!)
 			.reverse()
-			.slice(0, 4)
+			.slice(0, 8)
 	);
 	const fresh = $derived(xp.total === 0);
 	const hiddenLeft = $derived(
@@ -192,8 +192,12 @@
 		padding: 0;
 		flex: 1;
 		display: grid;
+		/* One row that fits: whatever would wrap is folded away behind "All badges". */
 		grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
-		gap: var(--s-3);
+		grid-template-rows: auto;
+		grid-auto-rows: 0;
+		overflow: hidden;
+		gap: 0 var(--s-3);
 		align-content: start;
 	}
 	.badges li {

@@ -23,7 +23,7 @@
 
 <div class="lvl">
 	<div class="who">
-		<AvatarRing {name} level={level.def.level} {accent} {frame} size={72} />
+		<AvatarRing {name} level={level.def.level} {accent} {frame} size={56} />
 		<div>
 			<p class="kick">Level {level.def.level}</p>
 			<h2>{level.def.title}</h2>
@@ -31,14 +31,21 @@
 		</div>
 	</div>
 	<XpGauge {level} {colour} />
-	<p class="small">{facts}</p>
+	<p class="small facts">{facts}</p>
 </div>
 
 <style>
+	@media (max-width: 30rem) {
+		.facts {
+			display: none;
+		}
+	}
 	.lvl {
+		flex: 1;
+		justify-content: space-between;
 		display: flex;
 		flex-direction: column;
-		gap: var(--s-4);
+		gap: var(--s-3);
 	}
 	.who {
 		display: flex;

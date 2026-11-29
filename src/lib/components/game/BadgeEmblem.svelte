@@ -30,7 +30,8 @@
 </script>
 
 <svg
-	class="emb {state}"
+	class="emb {state} t-{badge.tier}"
+	class:job={!!badge.job}
 	class:draw
 	width={size}
 	height={size}
@@ -41,6 +42,9 @@
 >
 	<path class="plate" d={plate} />
 	<path class="rim" d={plate} pathLength="100" />
+	{#if state === 'earned' && (badge.tier === 'gold' || badge.tier === 'crown')}
+		<path class="inner" d={plate} transform="translate(24 24) scale(0.8) translate(-24 -24)" />
+	{/if}
 	<g transform="translate(14 14)" class="glyph">
 		<Icon name={glyph as never} size={20} stroke={2.2} />
 	</g>
@@ -52,7 +56,7 @@
 		color: var(--h);
 	}
 	.plate {
-		fill: color-mix(in srgb, var(--h) 16%, var(--sf));
+		fill: color-mix(in srgb, var(--h) 24%, var(--sf));
 		transition: opacity var(--dur-2) var(--ease-out);
 	}
 	.rim {
@@ -60,8 +64,24 @@
 		stroke: var(--h);
 		stroke-width: 2.5;
 		stroke-linejoin: round;
-		stroke-dasharray: 100;
+		stroke-dasharray: 101;
 		stroke-dashoffset: 0;
+	}
+	.job .plate {
+		fill: color-mix(in srgb, var(--h) 38%, var(--sf));
+	}
+	.job .rim {
+		stroke-width: 3.2;
+	}
+	.inner {
+		fill: none;
+		stroke: var(--h);
+		stroke-width: 1.2;
+		stroke-linejoin: round;
+		opacity: 0.55;
+	}
+	.t-crown .rim {
+		stroke-width: 3.2;
 	}
 	.glyph {
 		transition: opacity var(--dur-2) var(--ease-out);
@@ -88,7 +108,7 @@
 	}
 	@keyframes rim-draw {
 		from {
-			stroke-dashoffset: 100;
+			stroke-dashoffset: 101;
 		}
 		to {
 			stroke-dashoffset: 0;
