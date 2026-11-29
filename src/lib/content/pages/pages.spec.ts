@@ -4,11 +4,9 @@ import { resolvePhoto } from '#lib/blocks/photos.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
 import type { PageMeta } from '#lib/blocks/types.js';
 import { DOC_LIMITS } from '#lib/server/documents.js';
-import { news, verse } from '../hub';
-import { coordinatorList, involvedSteps, joinFacts } from '../involved';
+import { coordinatorList, joinFacts } from '../involved';
 import { jobsByTeam } from '../hub';
 import { jobDetails, jobTime } from '../jobs';
-import { sundaySteps } from '../sunday';
 import { defaultPage, PAGE_SLUGS, type PageSlug } from './index';
 
 /** Every string in the page, in order (keys in the order the defaults write them). */
@@ -34,7 +32,7 @@ function inOrder(hay: string, needles: string[]) {
 }
 
 const facts = joinFacts.flatMap((f) => [f.label, f.text]);
-// The home page shows the AV jobs; the jobs page shows both teams, AV first.
+// The home page shows the AV jobs; the Creative page shows the other two.
 const copyOf = (team: 'av' | 'creative') => {
 	const keys: string[] = jobsByTeam(team).map((j) => j.key);
 	return jobDetails
@@ -44,29 +42,27 @@ const copyOf = (team: 'av' | 'creative') => {
 const jobCopy = copyOf('av');
 const creativeCopy = copyOf('creative');
 
-// What each page showed from the content modules before it was built from blocks.
+// What each page shows from the content modules.
 const fromModules: Record<PageSlug, string[]> = {
-	home: [
-		...jobCopy,
-		...news.flatMap((n) => [n.when, n.text, n.link?.label ?? '']),
-		verse.text,
-		verse.reference,
-		...facts
-	],
-	jobs: [...jobCopy, ...creativeCopy, ...facts],
-	sunday: [...sundaySteps.flatMap((s) => [s.title, s.text, s.when]), ...facts],
-	'get-involved': [
-		...facts,
-		...involvedSteps.flatMap((s) => [s.title, s.text, s.meta, s.link?.label ?? ''])
-	],
+	home: [...jobCopy, ...facts],
 	learn: facts,
 	watch: facts,
-	team: facts,
 	try: [`${coordinatorList()} gets in touch`],
 	creative: creativeCopy
 };
 
 describe('public page defaults', () => {
+	it('keeps home to one landing page of six blocks, each section with its anchor', () => {
+		expect(defaultPage('home').blocks.map((b) => [b.id, b.type])).toEqual([
+			['hero', 'hero'],
+			['jobs', 'jobCards'],
+			['sunday', 'steps'],
+			['moments', 'moments'],
+			['roles', 'openRoles'],
+			['join', 'tryForm']
+		]);
+	});
+
 	it.each(PAGE_SLUGS)('%s validates (known types, right fields, unique ids)', (slug) => {
 		const r = validatePageMeta(defaultPage(slug));
 		expect(r.ok ? [] : r.problems).toEqual([]);
@@ -102,7 +98,6 @@ describe('public page defaults', () => {
 	it('keeps live values as tokens, never frozen words', () => {
 		const all = PAGE_SLUGS.map((s) => words(defaultPage(s))).join('\n');
 		expect(all).toContain('{streamTimes}');
-		expect(all).toContain('{liveTime}');
 		expect(all).not.toMatch(/stream live: Contemporary at/);
 	});
 

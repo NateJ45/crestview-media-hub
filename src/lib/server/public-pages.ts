@@ -187,7 +187,7 @@ export type PageRow = {
 	scheduledAt: string | null;
 };
 
-/** The nine pages and where each stands, for /admin/pages. */
+/** The public pages and where each stands, for /admin/pages. */
 export async function listPages(db: D1Database): Promise<PageRow[]> {
 	const plans = await pendingSchedules(db);
 	return Promise.all(

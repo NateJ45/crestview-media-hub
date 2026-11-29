@@ -126,7 +126,7 @@ describe('guards', () => {
 describe('teamHref', () => {
 	it('points the team links at the team area only with the hint cookie', () => {
 		expect(teamHref('a=1; cv_team=1')).toBe('/my');
-		expect(teamHref('cv_team=0')).toBe('/team');
-		expect(teamHref('')).toBe('/team');
+		expect(teamHref('cv_team=0')).toBe('/sign-in');
+		expect(teamHref('')).toBe('/sign-in');
 	});
 });

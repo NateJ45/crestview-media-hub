@@ -5,11 +5,10 @@ import {
 	teamNames,
 	liveEmbedUrl,
 	livestreamUrl,
-	navItems,
-	news,
+	dockItems,
+	morePages,
 	streamedService,
 	sundayCalendar,
-	tabItems,
 	thisSunday,
 	verse
 } from './hub';
@@ -35,13 +34,6 @@ describe('hub content', () => {
 		expect(streamedService(thisSunday.services)?.name).toBe('Traditional');
 	});
 
-	it('only links news to pages in the hub nav', () => {
-		const routes = new Set<string>(navItems.map((n) => n.href));
-		for (const item of news) {
-			if (item.link) expect(routes.has(item.link.href)).toBe(true);
-		}
-	});
-
 	it('makes a calendar with one local-time event per service', () => {
 		const ics = sundayCalendar(thisSunday);
 		expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
@@ -60,12 +52,14 @@ describe('hub content', () => {
 		expect(liveEmbedUrl === null || liveEmbedUrl.startsWith('https://subsplash.com/')).toBe(true);
 	});
 
-	it('keeps nav labels short enough for a four-column phone bar', () => {
-		for (const item of navItems) expect(item.label.length).toBeLessThanOrEqual(12);
+	it('keeps Dock labels short enough for five across a 320px phone', () => {
+		for (const item of dockItems) expect(item.label.length).toBeLessThanOrEqual(8);
 	});
 
-	it('gives the phone bar four tabs and keeps Learn in the sidebar', () => {
-		expect(tabItems).toHaveLength(4);
-		expect(navItems.some((n) => n.href === '/learn' && !n.tab)).toBe(true);
+	it('gives the Dock home sections and the Menu the other pages, with no repeats', () => {
+		expect(dockItems.map((d) => d.href)).toEqual(['/', '/#jobs', '/#sunday', '/#join']);
+		expect(morePages.map((p) => p.href)).toEqual(['/creative', '/watch', '/learn']);
+		const dock = new Set<string>(dockItems.map((d) => d.href));
+		expect(morePages.some((p) => dock.has(p.href))).toBe(false);
 	});
 });

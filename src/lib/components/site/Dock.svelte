@@ -1,25 +1,25 @@
 <script lang="ts">
 	// The public navigation, at every width: a frosted navy pill floating at the bottom of the
-	// screen. From 720px every place is a text link; below, three places with an icon over a
-	// short label. "Menu" opens the full-screen menu with the rest. The current place has a
-	// lighter pill behind it that glides to the next one on a page change (a named view
+	// screen. It holds the sections of the one landing page (hub.ts `dockItems`) and "Menu",
+	// which holds the other pages, so the two never repeat. On a phone, items have an icon over
+	// a short label and "Join" is filled (the corner's "Try a Sunday" is hidden there). On home
+	// the lighter pill follows the section in view and glides between items (a named view
 	// transition element, like the team tab bar). While you scroll, a ruler of fine ticks opens
-	// above the links (progress down the page, the section name) and folds away 1.6s after you
-	// stop. On a mouse, a link swipes: two panels rise
-	// behind it and the label rolls over. See docs/DESIGN.md "Public shell".
+	// above the links and folds away 1.6s after you stop. On a mouse, a link swipes: two panels
+	// rise behind it and the label rolls over. See docs/DESIGN.md "Public shell".
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
-	import { navItems } from '#lib/content/hub.js';
-	import { dockState } from './dock-state.svelte.js';
-	import { isCurrent } from './helpers.js';
+	import { dockItems } from '#lib/content/hub.js';
+	import { currentSection } from './helpers.js';
 	import { RULER_TICKS, activeTick, pickSection, scrollProgress, tickScales } from './ruler.js';
 
 	let { menuOpen = false, onmenu }: { menuOpen?: boolean; onmenu: () => void } = $props();
 
 	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
-	// Phones show the first three places; the rest wait in the Menu.
-	const PHONE_PLACES = 3;
+	// The home section in view ('' = the top); nothing is current on other pages.
+	const SECTIONS: string[] = dockItems.map((d) => d.section).filter(Boolean);
+	let here = $state('');
 
 	// The ruler. Scroll handlers only set a flag; one rAF per frame reads the page, moves the
 	// ticks (transform only) and updates the section name when it changes.
@@ -35,6 +35,13 @@
 	function measure() {
 		frame = 0;
 		const main = document.querySelector('main');
+		here = currentSection(
+			SECTIONS.flatMap((id) => {
+				const el = document.getElementById(id);
+				return el ? [{ id, top: el.getBoundingClientRect().top }] : [];
+			}),
+			innerHeight
+		);
 		const progress = scrollProgress(scrollY, document.documentElement.scrollHeight, innerHeight);
 		const active = activeTick(progress);
 		if (active !== lastActive) {
@@ -77,6 +84,7 @@
 	$effect(() => {
 		void path;
 		open = false;
+		here = '';
 		lastActive = -1;
 		const t = setTimeout(() => {
 			if (!frame) frame = requestAnimationFrame(measure);
@@ -87,14 +95,11 @@
 
 <nav
 	class="dock"
-	class:away={dockState.hidden}
 	aria-label="Hub"
-	aria-hidden={dockState.hidden ? 'true' : undefined}
-	inert={dockState.hidden}
 	onfocusin={() => (focused = true)}
 	onfocusout={() => (focused = false)}
 >
-	<div class="ruler" class:open={(open || focused) && !dockState.hidden} aria-hidden="true">
+	<div class="ruler" class:open={open || focused} aria-hidden="true">
 		<div class="rin">
 			<div class="ticks">
 				{#each { length: RULER_TICKS } as _, i (i)}
@@ -105,10 +110,14 @@
 		</div>
 	</div>
 	<ul>
-		{#each navItems as item, i (item.href)}
-			{@const on = isCurrent(path, item.href)}
-			<li class:extra={i >= PHONE_PLACES}>
-				<a href={item.href} class="item" aria-current={on ? 'page' : undefined}>
+		{#each dockItems as item (item.href)}
+			{@const on = path === '/' && here === item.section}
+			<li class:join={item.section === 'join'}>
+				<a
+					href={item.href}
+					class="item"
+					aria-current={on ? (item.section ? 'location' : 'page') : undefined}
+				>
 					{#if on}<span class="pill" aria-hidden="true"></span>{/if}
 					<span class="sw s1" aria-hidden="true"></span>
 					<span class="sw s2" aria-hidden="true"></span>
@@ -161,14 +170,6 @@
 			0 14px 32px -10px rgba(2, 16, 40, 0.55);
 		/* Named on the blurred element itself, never a wrapper (DESIGN.md "Page transitions"). */
 		view-transition-name: dock;
-		transition:
-			transform var(--dur-3) var(--ease-out),
-			opacity var(--dur-3) var(--ease-out);
-	}
-	/* Out of the way while the footer's poster is on screen. */
-	.dock.away {
-		transform: translateY(140%);
-		opacity: 0;
 	}
 	/* The ruler opens upward from the pill's bottom anchor: a grid row from 0fr to 1fr, so the
 	   page never shifts and nothing is measured in script. */
@@ -236,9 +237,6 @@
 		flex: 1 1 0;
 		min-width: 0;
 	}
-	li.extra {
-		display: none;
-	}
 	.item {
 		position: relative;
 		isolation: isolate;
@@ -248,7 +246,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 2px;
-		min-width: 4.5rem;
+		min-width: 3.5rem;
 		min-height: 52px;
 		padding: 4px 6px;
 		border: 0;
@@ -262,7 +260,7 @@
 		text-decoration: none;
 		cursor: pointer;
 	}
-	.item[aria-current='page'] {
+	.item[aria-current] {
 		color: #ffffff;
 		font-weight: 700;
 	}
@@ -297,10 +295,35 @@
 		view-transition-name: dock-indicator;
 	}
 
+	/* Phones: Join is the filled action. */
+	/* Phones: one steady width, five equal places, so a label never squeezes when the ruler
+	   opens or closes. */
+	@media (max-width: 719px) {
+		.dock {
+			width: calc(100% - 16px);
+			max-width: 26rem;
+		}
+		.item {
+			min-width: 0;
+			padding-inline: 2px;
+		}
+	}
+	@media (max-width: 479px) {
+		.join .item {
+			background: #ffffff;
+			color: #032868;
+			font-weight: 700;
+		}
+		.join .pill {
+			display: none;
+		}
+		.join .item:focus-visible {
+			outline-color: var(--sky);
+		}
+	}
+
 	@media (min-width: 720px) {
-		li,
-		li.extra {
-			display: flex;
+		li {
 			flex: 0 0 auto;
 		}
 		.item {
@@ -366,13 +389,9 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.dock,
 		.ruler,
 		.tick {
 			transition: none;
-		}
-		.dock.away {
-			transform: none;
 		}
 		.sw,
 		.t,

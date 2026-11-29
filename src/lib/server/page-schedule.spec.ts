@@ -39,7 +39,7 @@ beforeEach(async () => {
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
-async function page(slug: 'home' | 'jobs', title = 'Live words') {
+async function page(slug: 'home' | 'learn', title = 'Live words') {
 	const meta = defaultPage(slug);
 	meta.seo.title = title;
 	const r = await createDocument(db, { kind: PAGE_KIND, slug, title: slug, meta }, 'Import', T0);
@@ -61,7 +61,7 @@ const liveTitle = async (id: string) =>
 
 describe('the page_schedule migration', () => {
 	it('allows one pending plan per page only', async () => {
-		const d = await page('jobs');
+		const d = await page('learn');
 		const ins = () =>
 			db.raw
 				.prepare(
@@ -78,10 +78,10 @@ describe('the page_schedule migration', () => {
 
 describe('publishContent', () => {
 	it('sets the live copy from the given content and leaves the working copy alone', async () => {
-		const d = await page('jobs');
+		const d = await page('learn');
 		await edit(d.id, 'Working words');
 		const meta = { ...d.meta, seo: { ...(d.meta.seo as object), title: 'Planned words' } };
-		const r = await publishContent(db, d.id, { title: 'jobs', meta }, 'Sam', 'planned', later(2));
+		const r = await publishContent(db, d.id, { title: 'learn', meta }, 'Sam', 'planned', later(2));
 		expect(r.ok).toBe(true);
 		const after = (await getDocument(db, d.id))!;
 		expect((after.meta.seo as { title: string }).title).toBe('Working words');
@@ -93,7 +93,7 @@ describe('publishContent', () => {
 		expect((rev.meta.seo as { title: string }).title).toBe('Planned words');
 	});
 	it('refuses an empty title and a missing document', async () => {
-		const d = await page('jobs');
+		const d = await page('learn');
 		expect(await publishContent(db, d.id, { title: ' ' }, 'Sam')).toEqual({
 			ok: false,
 			problem: 'no-title'
@@ -107,7 +107,7 @@ describe('publishContent', () => {
 
 describe('plans', () => {
 	it('stores the saved copy as it was, replaces an old plan, and cancels', async () => {
-		const d = await page('jobs');
+		const d = await page('learn');
 		const doc = await edit(d.id, 'First plan');
 		const a = await schedulePublish(db, doc, later(60), sam, later(2));
 		expect(a.ok).toBe(true);
@@ -132,12 +132,12 @@ describe('plans', () => {
 		expect(await cancelSchedule(db, d.id, later(6))).toBe(false);
 	});
 	it('refuses a time that has gone and a copy that fails the checks', async () => {
-		const d = await page('jobs');
+		const d = await page('learn');
 		expect(await schedulePublish(db, d, later(-1), sam, T0)).toEqual({
 			ok: false,
 			problem: 'past'
 		});
-		await saveDraft(db, d.id, { title: 'jobs', meta: { seo: {}, blocks: 'no' } }, 'Pat', later(1));
+		await saveDraft(db, d.id, { title: 'learn', meta: { seo: {}, blocks: 'no' } }, 'Pat', later(1));
 		const bad = (await getDocument(db, d.id))!;
 		expect(await schedulePublish(db, bad, later(60), sam, later(2))).toEqual({
 			ok: false,
@@ -148,7 +148,7 @@ describe('plans', () => {
 
 describe('runDuePageSchedules', () => {
 	it('publishes a due plan and leaves one that is not due', async () => {
-		const jobs = await page('jobs');
+		const jobs = await page('learn');
 		const home = await page('home');
 		await schedulePublish(db, await edit(jobs.id, 'Jobs planned'), later(10), sam, later(2));
 		await schedulePublish(db, await edit(home.id, 'Home planned'), later(120), sam, later(2));
@@ -172,7 +172,7 @@ describe('runDuePageSchedules', () => {
 	});
 
 	it('records a problem for content that no longer passes the checks', async () => {
-		const d = await page('jobs');
+		const d = await page('learn');
 		await schedulePublish(db, await edit(d.id, 'Planned'), later(10), sam, later(2));
 		db.raw.prepare(`UPDATE page_schedule SET meta = '{"seo":{},"blocks":[]}'`).run();
 		expect(await runDuePageSchedules(db, later(11), ADMINS)).toMatchObject({ problems: 1 });
@@ -182,7 +182,7 @@ describe('runDuePageSchedules', () => {
 
 	it('does not publish for someone who lost the right to', async () => {
 		const home = await page('home');
-		const jobs = await page('jobs');
+		const jobs = await page('learn');
 		// Pat is an editor by grant: may publish jobs, never home.
 		const g = await grantRole(db, { subject: 'Pat', kind: 'rota', role: 'editor' }, 'Sam');
 		if (!g.ok) throw new Error(g.reason);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCurrent, jobFromHref, nextCorners, shouldOpenTry } from './helpers.js';
+import { currentSection, isCurrent, jobFromHref, nextCorners, shouldOpenTry } from './helpers.js';
 
 const click = (over = {}) => ({
 	button: 0,
@@ -65,5 +65,28 @@ describe('isCurrent', () => {
 		expect(isCurrent('/jobs', '/')).toBe(false);
 		expect(isCurrent('/jobs/sound', '/jobs')).toBe(true);
 		expect(isCurrent('/jobsy', '/jobs')).toBe(false);
+	});
+});
+
+describe('currentSection', () => {
+	const at = (jobs: number, sunday: number, join: number) =>
+		currentSection(
+			[
+				{ id: 'jobs', top: jobs },
+				{ id: 'sunday', top: sunday },
+				{ id: 'join', top: join }
+			],
+			1000
+		);
+
+	it('is empty above the first section, then follows the last one past 40% down', () => {
+		expect(at(900, 1900, 2900)).toBe('');
+		expect(at(400, 1400, 2400)).toBe('jobs');
+		expect(at(-800, 200, 1200)).toBe('sunday');
+		expect(at(-3000, -2000, -100)).toBe('join');
+	});
+
+	it('is empty when the page has none of the sections', () => {
+		expect(currentSection([], 1000)).toBe('');
 	});
 });

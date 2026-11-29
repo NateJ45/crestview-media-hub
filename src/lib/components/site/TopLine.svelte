@@ -1,9 +1,10 @@
 <script lang="ts">
 	// The public pages' top: two corners laid over the page, not a bar. Left, the brand; right,
-	// the way into the team area and "Try a Sunday". Scroll down past 80px and they slide away;
-	// scroll up and they come back as small frosted pills. On the home page the hero runs under
-	// them (`onDark`: white text); elsewhere they are ink on the page. See docs/DESIGN.md
-	// "Public shell".
+	// "Try a Sunday" (from 480px), Watch live on a Sunday, and always "Team sign in"
+	// ("My Sundays" when signed in). Scroll down past 80px and the brand and the extras slide
+	// away; scroll up and they come back as small frosted pills. The sign-in control never
+	// hides: it only gains its own pill. On the home page the hero runs under them (`onDark`:
+	// white text); elsewhere they are ink on the page. See docs/DESIGN.md "Public shell".
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import StatusLamp from '#lib/components/ui/StatusLamp.svelte';
@@ -17,13 +18,11 @@
 
 	const signedIn = $derived(Boolean(page.data.signedIn));
 	const onTry = $derived(page.url.pathname.startsWith('/try'));
-	const onTeam = $derived(
-		page.url.pathname.startsWith('/team') || page.url.pathname.startsWith('/sign-in')
-	);
+	const onSignIn = $derived(page.url.pathname.startsWith('/sign-in'));
 
 	let corners = $state<Corners>('top');
-	// On a Sunday morning "For the team" gives way to Watch live: the lamp is lit only by
-	// the church clock (service-status.ts), checked every 30 seconds once the page is open.
+	// On a Sunday morning Watch live joins the corner: the lamp is lit only by the church
+	// clock (service-status.ts), checked every 30 seconds once the page is open.
 	let now = $state<Date | null>(null);
 	onMount(() => {
 		now = new Date();
@@ -50,27 +49,34 @@
 </script>
 
 <header class="top" class:dark={onDark} data-corners={corners}>
-	<div class="corner left" inert={corners === 'hidden'}>
+	<div class="corner left hides" inert={corners === 'hidden'}>
 		<a href="/" class="brand" aria-label="Crestview Media Team, home">
 			<Logo height={26} white={onDark} />
 			<span class="team">Media Team</span>
 		</a>
 	</div>
-	<div class="corner right" inert={corners === 'hidden'}>
-		{#if signedIn}
-			<a href="/my" class="link"><Icon name="calendar" size={18} />My Sundays</a>
-		{:else if watch}
-			<a href="/watch" class="link watch" aria-label="{watch.label}, open the live stream">
-				<StatusLamp state={watch.state} label={watch.label} />
-			</a>
-		{:else}
-			<a href="/team" class="link" aria-current={onTeam ? 'page' : undefined}>For the team</a>
-		{/if}
-		{#if !onTry}
-			<a href={tryHref} class="cta">
-				Try a Sunday<Icon name="arrow-right" size={18} stroke={2.2} />
-			</a>
-		{/if}
+	<div class="end">
+		<div class="corner extras hides" class:bare={!watch} inert={corners === 'hidden'}>
+			{#if watch}
+				<a href="/watch" class="link watch" aria-label="{watch.label}, open the live stream">
+					<StatusLamp state={watch.state} label={watch.label} />
+				</a>
+			{/if}
+			{#if !onTry}
+				<a href={tryHref} class="cta">
+					Try a Sunday<Icon name="arrow-right" size={18} stroke={2.2} />
+				</a>
+			{/if}
+		</div>
+		<div class="corner keep">
+			{#if signedIn}
+				<a href="/my" class="signin"><Icon name="calendar" size={18} />My Sundays</a>
+			{:else}
+				<a href="/sign-in" class="signin" aria-current={onSignIn ? 'page' : undefined}>
+					<Icon name="user" size={18} />Team sign in
+				</a>
+			{/if}
+		</div>
 	</div>
 </header>
 
@@ -96,7 +102,7 @@
 		align-items: center;
 		gap: var(--s-1);
 		min-height: calc(var(--tap) + var(--s-2));
-		padding: 0 var(--s-2);
+		padding: 0 var(--s-1);
 		border-radius: var(--r-pill);
 		min-width: 0;
 		transition:
@@ -104,25 +110,38 @@
 			opacity var(--dur-2) var(--ease-out),
 			background-color var(--dur-2) var(--press);
 	}
+	.end {
+		display: flex;
+		align-items: flex-start;
+		justify-content: flex-end;
+		gap: var(--s-2);
+		min-width: 0;
+	}
 	.left {
 		view-transition-name: topline-left;
 	}
-	.right {
+	.end {
 		view-transition-name: topline-right;
 	}
-	/* Hidden on the way down; back as frosted pills on the way up. */
-	[data-corners='hidden'] .corner {
+	/* Hidden on the way down; back as frosted pills on the way up. Never the sign-in. */
+	[data-corners='hidden'] .hides {
 		transform: translateY(-140%);
 		opacity: 0;
 		pointer-events: none;
 	}
-	[data-corners='pills'] .corner {
+	[data-corners='pills'] .hides,
+	[data-corners='pills'] .keep,
+	[data-corners='hidden'] .keep {
 		/* Prefixed line first: the build's CSS minifier keeps only the last of the pair. */
 		-webkit-backdrop-filter: blur(14px) saturate(1.2);
 		backdrop-filter: blur(14px) saturate(1.2);
 		background: color-mix(in srgb, var(--chrome) 88%, transparent);
 		color: #ffffff;
 		box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+	}
+	/* Nothing in the extras: no empty pill. */
+	[data-corners] .extras.bare:not(:has(a)) {
+		display: none;
 	}
 	.brand {
 		display: flex;
@@ -140,7 +159,8 @@
 		border-left: 1px solid currentColor;
 		line-height: 1.2;
 	}
-	.link {
+	.link,
+	.signin {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-2);
@@ -149,17 +169,26 @@
 		border-radius: var(--r-pill);
 		color: inherit;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: 700;
 		text-decoration: none;
 		white-space: nowrap;
 	}
-	.link:hover,
-	.link[aria-current='page'] {
+	/* An outlined pill at the top of the page, so it reads as a control; inside its frosted
+	   pill once scrolled the outline is not needed. */
+	.signin {
+		box-shadow: inset 0 0 0 1.5px currentColor;
+	}
+	.dark[data-corners='top'] .signin {
+		background: color-mix(in srgb, var(--chrome) 45%, transparent);
+	}
+	[data-corners='pills'] .signin,
+	[data-corners='hidden'] .signin {
+		box-shadow: none;
+	}
+	.signin:hover,
+	.signin[aria-current='page'] {
 		text-decoration: underline;
 		text-underline-offset: 5px;
-	}
-	.watch {
-		text-decoration: none;
 	}
 	.cta {
 		display: inline-flex;
@@ -185,18 +214,31 @@
 	}
 	/* The corners sit on dark in these cases; the focus ring must too. */
 	.dark :focus-visible,
-	[data-corners='pills'] :focus-visible {
+	[data-corners='pills'] :focus-visible,
+	[data-corners='hidden'] .keep :focus-visible {
 		outline-color: #ffffff;
 	}
 	[data-corners='pills'] .cta:focus-visible {
 		outline-color: var(--side-mark);
 	}
+	/* Phones: the Dock's Join is the sign-up action, so the corner keeps the brand and the
+	   sign-in; the Watch lamp sits under it and never pushes it aside. */
 	@media (max-width: 479px) {
-		.team {
+		.top {
+			gap: var(--s-2);
+		}
+		.team,
+		.cta {
 			display: none;
 		}
-		/* Room for the logo and the one action; the Menu has the team link. */
-		.link:not(.watch) {
+		/* Under the brand, clear of the hero's Pause button at the top right. */
+		.extras {
+			position: absolute;
+			left: var(--public-pad);
+			top: calc(var(--topline-h) + var(--s-1));
+			padding: 0;
+		}
+		.extras.bare {
 			display: none;
 		}
 	}
@@ -204,7 +246,7 @@
 		.corner {
 			transition: opacity var(--dur-2) linear;
 		}
-		[data-corners='hidden'] .corner {
+		[data-corners='hidden'] .hides {
 			transform: none;
 		}
 		.cta:hover {

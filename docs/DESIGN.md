@@ -236,23 +236,35 @@ page, never a second menu.
 clears the corners (`--topline-h`); the home hero runs under them. `--dock-clear` keeps the foot
 of the page above the Dock; a sticky card uses `--sticky-top`.
 
+- **The shape** (2026-11-28): the public side is one landing page (home) with a few pages beside
+  it: `/creative`, `/watch`, `/learn`, `/try` and sign in. `/jobs`, `/sunday`, `/get-involved` and
+  `/team` answer 308 with the query kept (`src/lib/content/moved.ts`): the first three to home's
+  `#jobs`, `#sunday` and `#join`, `/team` to `/sign-in`. Home's block ids are those anchors
+  (`jobs`, `sunday`, `roles`, `join`; sections sit `--sticky-top` from the top), and arriving at
+  one is held there while the hero adds its runway (`public/keep-anchor.ts`). `/learn` stays
+  public as the one "more info" page: it only links to free outside lessons, and someone curious
+  should be able to watch one before giving a name.
 - **`TopLine`:** two corners fixed over the top, not a bar. Left: the wordmark and "Media Team".
-  Right: "For the team" (signed in: "My Sundays") and a "Try a Sunday" button (hidden on `/try`).
-  From 30 minutes before a service until it ends, `StatusLamp` to `/watch` replaces the team
-  link (`watchPill`). White text on the home hero (`onDark`), ink elsewhere. Scroll down past 80px
-  and they slide up and fade; scroll up and they return as small frosted pills (navy, blurred).
-  Under 480px only the logo and "Try a Sunday" show (the Menu has the team link). The scroll logic
-  is `nextCorners` in `site/helpers.ts`.
-- **`Dock`:** the one public navigation at every width, a frosted navy pill fixed bottom-centre
-  (`bottom: max(16px, safe-area)`). From 720px every place is a text link; below, Home, The jobs
-  and A Sunday with an icon over a short label (44px and taller), plus "Menu". The current place
-  has a lighter pill that glides between links (a view transition element, `dock-indicator`,
-  springy). On a mouse (`hover: hover` and `pointer: fine`, also on keyboard focus) a link swipes:
-  a sky panel then a white one rise behind it and the label rolls to a navy copy, about 450ms.
-  Reduced motion: a plain fill, no movement. `view-transition-name: dock` sits on the blurred
-  element itself. While the footer's site index is on screen (or scrolled past) the Dock slides
-  down and out (`inert`, `aria-hidden`; reduced motion: it just hides) so it never covers the
-  poster; the footer repeats every link.
+  Right: "Try a Sunday" (from 480px; hidden on `/try`) and, always, **"Team sign in"** to
+  `/sign-in` (signed in: "My Sundays"), an outlined pill with an icon and words at every width.
+  It never hides on scroll and nothing replaces it. From 30 minutes before a service until it
+  ends, `StatusLamp` to `/watch` joins the corner (`watchPill`); under 480px it sits under the
+  wordmark, clear of the hero's Pause button. White text on the home hero (`onDark`), ink
+  elsewhere. Scroll down past 80px and the wordmark and extras slide up and fade (scroll up and
+  they return as frosted navy pills); the sign-in stays and gains its own pill. Under 480px
+  "Media Team" and "Try a Sunday" are left out (the Dock's Join does it). The scroll logic is
+  `nextCorners` in `site/helpers.ts`.
+- **`Dock`:** the public navigation at every width, a frosted navy pill fixed bottom-centre
+  (`bottom: max(16px, safe-area)`). It holds home's own sections (`dockItems` in `hub.ts`: Home,
+  Jobs, Sunday, Join) and "Menu". Below 720px it has one steady width with five equal places, an
+  icon over a short label (44px and taller), and below 480px "Join" is filled white; from 720px
+  every item is a text link. On home the lighter pill follows the section in view
+  (`currentSection`) and glides between items (a view transition element, `dock-indicator`,
+  springy); on other pages nothing is marked. On a mouse (`hover: hover` and `pointer: fine`,
+  also on keyboard focus) a link swipes: a sky panel then a white one rise behind it and the label
+  rolls to a navy copy, about 450ms. Reduced motion: a plain fill, no movement.
+  `view-transition-name: dock` sits on the blurred element itself. It stays at the foot of the
+  page (the footer repeats none of its links).
   **Section ruler** (`site/ruler.ts`, pure and tested): while the page scrolls (past 32px) a row
   opens above the links, growing upward from the pill's bottom edge so nothing shifts: 33 ticks
   (1px by 5px, currentColor at 40%), the active one round(progress x 32) in `--sky` and scaled
@@ -260,19 +272,21 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   section's name at `--t-xs` (the last `h2` in `main` above 40% of the viewport, else the `h1`;
   one line, ellipsis). It folds away (grid row and opacity, `--dur-3`) 1.6s after the last
   scroll; keyboard focus inside the Dock keeps it open. One rAF per frame, ticks move by
-  transform only. The whole row is `aria-hidden` (the headings are the real thing) and goes
-  with the Dock when the footer poster is on screen. Reduced motion: shown while scrolling, no
+  transform only. The whole row is `aria-hidden` (the headings are the real thing).
+  Reduced motion: shown while scrolling, no
   transitions.
 - **`FullMenu`:** a native `<dialog>` opened by the Menu button (Esc closes, focus is trapped and
-  returns to the button). Giant stacked serif links (Home, The jobs, A Sunday, Learn, Get
-  involved, Watch live; `clamp(2.5rem, 11vw, 6rem)`) that rise in 40ms apart, then the team link,
-  a big "Try a Sunday", Appearance, Text size and a labelled Close, plus a 44px "Close the menu" icon button fixed at
-  the top right (first in the tab order). Any link closes it.
-- **`Closing`** (the `<footer>`): navy in both themes. A call to action (serif headline, one
-  line, "Try a Sunday" and "See the jobs"; headline and line are props), a site index in
-  columns, the fine print with Appearance and Text size, and "Crestview Media" at poster size
-  cropped by the bottom edge, dealt up letter by letter when it scrolls into view (visual
-  letters are `aria-hidden`, the real text is read once; no movement for reduced motion).
+  returns to the button). Only what the Dock does not hold: giant stacked serif links (Creative
+  team, Watch live, Learn the jobs; `morePages`; `clamp(2.5rem, 11vw, 6rem)`) that rise in 40ms
+  apart, then "Team sign in" (or "My Sundays"), a big "Try a Sunday", Appearance, Text size and a
+  labelled Close, plus a 44px "Close the menu" icon button fixed at the top right (first in the
+  tab order). Any link closes it.
+- **`Closing`** (the `<footer>`): navy in both themes, and short, so it repeats neither the Dock
+  nor the Menu: "Team sign in" (or "My Sundays") and the church's own site, the fine print with
+  Appearance and Text size, and "Crestview Media" at poster size with room under it for the Dock,
+  dealt up letter by letter when it scrolls into view (visual letters are `aria-hidden`, the real
+  text is read once; no movement for reduced motion). The sign-up ask is the page's own last
+  section, never the footer.
 - **`TryDialog`:** any plain click on a link to `/try` (`/try?job=sound` picks the job; modified
   and middle clicks, new tabs and the `/try` pages themselves are left alone, `shouldOpenTry`)
   opens `TryForm` in the shared `Sheet`: a bottom sheet on phones, a centred panel from 1024px.
@@ -578,7 +592,7 @@ parts listed as "Filled in for each person, always there". Both use the content 
 
 ## Public pages and blocks
 
-The nine public pages (home, jobs, sunday, get-involved, learn, watch, team, try, creative) are built from a list of blocks, so the page editor ("Page editor" below) can reorder, hide and reword them without touching code. A page is `PageMeta` (`src/lib/blocks/types.ts`): `seo` (title, description, image) plus `blocks`, each with an `id`, a `type`, an optional `hidden` and plain-data fields (words, lines, `{label, href}` links, photos as `media:<id>`, and fixed choices such as `variant` or `span`). No markup or CSS is ever stored.
+The five public pages (home, learn, watch, try, creative) are built from a list of blocks, so the page editor ("Page editor" below) can reorder, hide and reword them without touching code. A page is `PageMeta` (`src/lib/blocks/types.ts`): `seo` (title, description, image) plus `blocks`, each with an `id`, a `type`, an optional `hidden` and plain-data fields (words, lines, `{label, href}` links, photos as `media:<id>`, and fixed choices such as `variant` or `span`). No markup or CSS is ever stored.
 
 - **Block types**: `hero` (photo, page header or reel), `jobCards` (home cards, fan or jobs tabs), `openRoles` (live), `thisSunday` (live), `photo`, `text`, `steps` (timeline, accordion, facts, faq), `gallery`, `quote`, `cta` (`JoinPrompt`), `tryForm` (`TryForm`), `video`, `verse` (the NRSV notice is never a field), `guides` (starters, startHere, byJob, general, fly, creative), `deskTour`, `news`, `signIn`, `moments`, `manifesto`. Where one type looks different on two pages it has a `variant` from a fixed list, never free CSS. The `deskTour` block (`components/public/DeskTour.svelte`, words in `src/lib/content/desk-tour.ts`) draws SVG desks from the app tokens, never screenshots; "Being checked" stays until `deskTourChecked` is set.
 - **Renderers**: `src/lib/components/blocks/<Type>Block.svelte` (variant markup in `parts/`), drawn in order by `PageBlocks.svelte`, which skips hidden blocks, puts the photo hero outside `.page-wrap` and gives a run of blocks with a `span` (`s-3 m-6` to `s-12 m-12`) one `.dash` grid. Each renderer carries the section's own scoped CSS; anything reaching into a child component uses `:global(...)`.
@@ -597,17 +611,17 @@ The nine public pages (home, jobs, sunday, get-involved, learn, watch, team, try
 - **Runway and snap** (phases in `reel-fit.ts`, one timeline on progress 0 to 1, `scrub: 0.8`): from 1024px the hero is pinned for `+=280%`: hold 0 to 0.12, zoom 0.12 to 0.62, full bleed with nothing over it 0.62 to 0.80, content rising 0.80 to 0.92, hold to 1. Below 1024px the section is 340svh with a sticky 100svh stage (no pin) and the same phases on the section's own progress: hold to 0.10, zoom to 0.55, full bleed to 0.72, content 0.72 to 0.85. ScrollTrigger `snap` (`directional`, `delay: 0.12`, `duration` 0.3 to 0.8s, `power2.inOut`) lands a flick on a resting point: [0, 0.70, 1] on desktop, [0, 0.635, 1] on phones (the middle of their full-bleed window). White text only sits on the panel or a scrim.
 - **Scroll button**: a 44px `<button>` pill ("Scroll" and a rolling down arrow, 1.8s loop; white on translucent navy with a backdrop blur) at bottom centre, `bottom: calc(var(--dock-h) + 24px)`, just above the Dock. Click or Enter smooth-scrolls to the next resting point (`nextRest`). It fades out once progress passes 0.03 and returns at the top. The small bottom-right "Scroll" label is gone.
 - **Reduced motion**: no clip, zoom, pin or snap (a plain 100svh hero with the footage, then headline, lede and CTA all visible; the Scroll arrow is static and shown from 1024px only); the finished state shows at once and nothing plays until the visitor presses Play. A visible **Pause/Play** button (`IconButton`, 44px; bottom right from 1024px, top right on phones) stops the video and the reel (WCAG 2.2.2). Without scripts the finished state shows.
-- **`jobCards` variant `fan`** (`parts/JobCardsFan.svelte`, pure helpers in `src/lib/blocks/fan.ts`): the four job photo cards with solid job-colour panels between them (`panels`: a big figure and a short phrase, defaults in `DEFAULT_PANELS`), 3/4 cards overlapping by 6% of the row, fixed tilts (`FAN_TILTS`, never random so the server matches). From 1024px moving across the row raises the card under that slice (straight, 1.08x, neighbours step aside, GSAP `elastic.out(1, 0.75)` over 0.8s) and keyboard focus does the same; below 1024px it is a scroll-snap deck with Previous and Next buttons (WCAG 2.5.7) and no tilt. A photo card opens a quick look (`Sheet`): what it involves, the time it asks, "Try <job>" to `/try?job=<key>` and "Read more" to `/jobs#tab-<key>`.
+- **`jobCards` variant `fan`** (`parts/JobCardsFan.svelte`, pure helpers in `src/lib/blocks/fan.ts`): home's `#jobs` section, the four AV job photo cards with solid job-colour panels between them (`panels`: a big figure and a short phrase, defaults in `DEFAULT_PANELS`), 3/4 cards overlapping by 6% of the row, fixed tilts (`FAN_TILTS`, never random so the server matches). From 1024px moving across the row raises the card under that slice (straight, 1.08x, neighbours step aside, GSAP `elastic.out(1, 0.75)` over 0.8s) and keyboard focus does the same; below 1024px it is a scroll-snap deck with Previous and Next buttons (WCAG 2.5.7) and no tilt. A photo card opens a quick look (`Sheet`): what it involves, what a Sunday asks, what you need to start, the time, "Try <job>" to `/try?job=<key>` and "Watch a video first" to `/learn`. The section's link goes to `/creative` for the two Creative jobs. The reel hero's film strip links to `#jobs`.
 
-### Inner pages (jobs, sunday, learn, get involved, watch, team, try, creative)
+### Inner pages (learn, watch, try, creative)
 
-The seven inner pages share one look, built in the renderers so the published `documents` rows show it without republishing (new fields are optional with defaults). Motion lives in `components/public/page-motion.ts` (actions `lineReveal`, `clipReveal`, `timelineMotion`; GSAP only through `loadMotion`, in `gsap.matchMedia()`, reverted on destroy) and `scroll-reveal.ts`. Reduced motion: nothing moves and nothing is hidden. A heading that holds a button (the accordion rows) is never line-split.
+The inner pages share one look, built in the renderers so the published `documents` rows show it without republishing (new fields are optional with defaults). Motion lives in `components/public/page-motion.ts` (actions `lineReveal`, `clipReveal`, `timelineMotion`; GSAP only through `loadMotion`, in `gsap.matchMedia()`, reverted on destroy) and `scroll-reveal.ts`. Reduced motion: nothing moves and nothing is hidden. A heading that holds a button (the accordion rows) is never line-split.
 
 - **Rhythm:** a page without the home hero gets `data-rhythm="inner"` on its `.page-wrap`s (`PageBlocks`): `--s-12` rising to 7rem between sections and below the last one (`PublicShell`). Heroes (every style) and the join band run full bleed, outside the frame. Section headings (`SectionHeader display`) are big serif, `clamp(2.25rem, 5.5vw, 4.25rem)`; the line reveal comes from `scrollReveal`.
 - **`hero` variant `page`** (`parts/HeroPage.svelte`): plain page colour (the corners are ink here, so the top is light). The h1 is serif `clamp(2.75rem, 9vw, 7rem)`, line height 1.06, its lines rise from a mask; from 1024px the lede and badges sit beside it. A `photo` shows large (4/3, 21/9 from 1024px) opening from the bottom (`clipReveal`, clip-path inset) with a drift (yPercent -8 to 8 under a 1.18 scale). With no photo, a staircase of three approved hub photos chosen by the page's path (`STRIPS` in the component; the hub's own six through `resolvePhoto`): one wide over two squares on a phone, 5fr 4fr 3fr at 100%, 80%, 60% height from 1024px, staggered reveal.
 - **The deal** (`public/HeroDeal.svelte`, helpers in `public/deal.ts`): on the first visit to an inner page in a session whose hero has a photo or the strip, five approved photo cards (the hero picture in front, four of the hub's six, seeded from the page path so the hand is always the same) rise from below one after another (280ms apart, 1.0s each, `expo.out`) into a loose stack beside the title: each `--r-lg`, about min(54vh, 520px) tall at 4:5, tilted 2 to 7 degrees with a slight bend (skewY 3 to 8 degrees easing to 0). A Newsreader light counter (`clamp(4rem, 10vw, 9rem)`) counts 0 to 100 bottom right while a 1px sky line fills across the top. At 1.3s the front card flies (FLIP, 1.2s, `expo.inOut`) into the real hero picture's box, the others drop away 45ms apart in reverse, the layer is removed (about 2.5s in all) and the title lines rise (`lineReveal` delayed 1.7s; the other strip cells reveal after the flight). The page is in the DOM and readable under it; the layer is `aria-hidden` and `pointer-events: none`, under the Dock and the menu. Played once per session per page (`sessionStorage` key `hub-deal:<path>`, try/catch), never on back or forward, home, `/try`, `/preview`, `saveData`, reduced motion, or when the page is already scrolled; scrolling past 50px ends it at once. GSAP only through `loadMotion()`, reverted on destroy. The real picture's own clip reveal is skipped while the deal runs and its drift (parallax) still applies.
-- **`jobCards` variant `tabs`** (`/jobs`, `parts/JobCardsTabs.svelte`): a sticky jump bar (anchor links, `aria-current` follows the job in view through an IntersectionObserver, `top: var(--sticky-top)`), then one big section per job with id `tab-<key>` (so `/jobs#tab-stream` still lands), picture (clip reveal) and words side by side, flipping sides from 1024px: a job colour bar, the number, the name at `clamp(2.75rem, 8vw, 5.5rem)`, what it involves, the time it asks, "Try <job>" to `/try?job=<key>`. The guides below are those of the job in view.
-- **`steps` variant `timeline`** (`/sunday`): a rail whose sky fill grows with the scroll (`timelineMotion`; full without motion), each step rising in, its number in the serif at `clamp(3.5rem, 9vw, 6.5rem)` going from grey to ink once the line has passed it. `facts` is three numbered columns between hairlines, no boxes.
+- **`jobCards` variant `tabs`** (no default page uses it since `/jobs` moved to home; `parts/JobCardsTabs.svelte`): a sticky jump bar (anchor links, `aria-current` follows the job in view through an IntersectionObserver, `top: var(--sticky-top)`), then one big section per job with id `tab-<key>` (so `/jobs#tab-stream` still lands), picture (clip reveal) and words side by side, flipping sides from 1024px: a job colour bar, the number, the name at `clamp(2.75rem, 8vw, 5.5rem)`, what it involves, the time it asks, "Try <job>" to `/try?job=<key>`. The guides below are those of the job in view.
+- **`steps` variant `timeline`** (no default page uses it since `/sunday` moved to home): a rail whose sky fill grows with the scroll (`timelineMotion`; full without motion), each step rising in, its number in the serif at `clamp(3.5rem, 9vw, 6.5rem)` going from grey to ink once the line has passed it. `facts` is three numbered columns between hairlines, no boxes (home's compact "What a Sunday is like", `#sunday`).
 - **`guides`** (`/learn`): cards with big serif titles; a YouTube guide shows its own still (`guideThumb`, linked from i.ytimg.com, never re-hosted) at 16/9 with a play badge, which leans in on hover, and the arrow nudges 4px.
 - **`photo`, `quote`, `verse` without a `span`** (inner pages; with a `span` the home card look is unchanged): the photo big (4/3, 7fr beside 5fr words from 1024px, clip reveal), the quote a serif pull quote `clamp(2rem, 5.5vw, 4.25rem)` under a sky rule (its lines rise), the verse the same size on navy.
 - **`cta`** (`public/JoinPrompt.svelte`): a full-bleed navy band: headline `clamp(2.5rem, 7.5vw, 5.75rem)` with the line reveal, the lede, the three facts as numbered columns, a white button (an outline when `emphasis` is `secondary`) and the line beside it. Optional `marquee` (a short phrase; empty or missing = none; `public/Marquee.svelte`) drifts across the top of the band in 70 seconds, pauses on hover or focus anywhere in the band, stops under reduced motion, and is `aria-hidden` with the words read once. The default for Get involved carries it; a stored copy gets it by adding the field in the page editor.
@@ -619,12 +633,12 @@ The seven inner pages share one look, built in the renderers so the published `d
 - **Phone (under 1024px)**: a scroll-snap row, tiles `min(78vw, 340px)` at 4/5, the next tile peeking past the gutter, caption under the tile, "3 / 7" count and Previous and Next buttons at 44px (WCAG 2.5.7, so no swipe-only). **From 1024px**: a 12-column mosaic (`clamp(150px, 13vw, 200px)` rows, 8px gap): the lead 6x2, others 3x1, `wide` 6x1, `tall` 3x2, captions at `--t-xs` under each tile; hover and focus lift the picture 1.02 in 200ms.
 - **Bigger view**: a native `<dialog>` opened with `showModal` (focus held inside, Escape closes, focus goes back to the tile that opened it). Close, Previous and Next are 44px buttons with `aria-label`; arrow keys, Home, End and a sideways swipe move between pictures (wrapping); a counter and the caption sit under the picture, and from 1024px a 64px thumbnail strip. It opens with a 200ms fade and 8px rise. Reduced motion: no reveal, no lift, no transition.
 - **`steps` variant `faq`** (`parts/StepsFaq.svelte`): ruled native `<details>` rows, heading left and rows right from 1024px, 200ms open where `::details-content` can animate and instant otherwise. `steps` also has an optional `title` (heading for `facts` and `faq`). **`guides` variant `creative`** (`parts/GuidesCreative.svelte`): the free photo and video lessons from `creativeGuides` in `learn.ts` as grouped plain links (links only, own tab), landing at `/learn#creative`.
-- **`/creative`** (`src/lib/content/pages/creative.ts`, slug `creative`): photo hero (`media:creative-hero-kickball`, no This Sunday card, white corners as on home), an intro card, the two creative job cards, "Who it's for" with an under-18 note, the gallery, "How it works" (facts), the FAQ and the join band. Top-bar link "Creative" (`navItems`, not a phone tab). The pictures are library-only (`media:creative-*`, imported with `scripts/creative-media-import.mjs`, README "Media library"): until they are in the library every slot draws its panel. Home gets a "Photographers and film makers wanted" band after the AV job cards; `/jobs` lists both teams, AV then Creative, each under a team heading (the jump bar becomes three by two below 1024px).
+- **`/creative`** (`src/lib/content/pages/creative.ts`, slug `creative`): photo hero (`media:creative-hero-kickball`, no This Sunday card, white corners as on home), an intro card, the two creative job cards, "Who it's for" with an under-18 note, the gallery, "How it works" (facts), the FAQ and the join band. It is listed in the Menu (`morePages`). Its job cards open "Try a Sunday" with that job picked. The pictures are library-only (`media:creative-*`, imported with `scripts/creative-media-import.mjs`, README "Media library"): until they are in the library every slot draws its panel. Home links to it from the jobs section.
 - **Design picks** (patterns only, 2026-11-23): Studio375 and Gravelle du Parc (hero), Photoyoshi, Meech213, Camille Mormal, Ottografie (rows, mosaic, lightbox), GKC Architecture (FAQ), Made Good Designs image viewer and nonprofit mobile page, Airbnb iOS photo tour (Mobbin, browse only).
 
 ### Showcase blocks (moments, manifesto, guides fly)
 
-Three scroll-driven blocks for the home and learn pages. Pure maths lives in `src/lib/blocks/moments.ts`, `manifesto.ts` and `fly.ts` (all tested in `showcase.spec.ts`); the components only read the scroll and write styles. GSAP only through `loadMotion()`, in `onMount`, reverted on destroy; `manifesto` and `fly` use one rAF-coalesced scroll handler and no GSAP. Reduced motion: nothing moves and nothing is hidden. `moments` and `manifesto` sit outside `.page-wrap` (`bleeds` in `PageBlocks`, like the heroes).
+Three scroll-driven blocks: `moments` is home's one proof section, the `fly` guides open `/learn`, and `manifesto` is in no default (stored pages and the editor can still use it). Pure maths lives in `src/lib/blocks/moments.ts`, `manifesto.ts` and `fly.ts` (all tested in `showcase.spec.ts`); the components only read the scroll and write styles. GSAP only through `loadMotion()`, in `onMount`, reverted on destroy; `manifesto` and `fly` use one rAF-coalesced scroll handler and no GSAP. Reduced motion: nothing moves and nothing is hidden. `moments` and `manifesto` sit outside `.page-wrap` (`bleeds` in `PageBlocks`, like the heroes).
 
 - **`moments`** (`MomentsBlock.svelte`; fields `title`, `items` up to 40 of `{ media, caption }`, `featured` 1 to 12, default 8). `media` is a new field kind: `media:<id>` of a library **photo or video**. The loader resolves each ref both ways (`mediaRefs` in `edit.ts`, `libraryPhotosFor` and `libraryVideosFor`), the editor refuses one that is neither a ready photo nor a ready video, and `resolveMoments` drops any item that did not resolve (never a broken tile). The title is the caption, or the media's own alt text when the caption is empty; `alt` is always that title. Fewer than 5 resolved items are topped up with the approved photos in `photos.ts` (so dev and fixture mode show something); if that still leaves under 5, a plain grid, and nothing for none (`planMoments`).
   - **From 768px**: a `100svh` (min 600px) navy stage. When 40% is in view, once: five columns of tiles (gap 2vw, tiles keep the stage's aspect, odd columns half a row down, 7 rows so they run past the edges) slide in alternately from above and below over 3.2s on cubic-bezier(0.8, 0, 0.1, 1) (`cubicBezier`, no plugin), and from 1.2s the centre tile, already holding the first featured item, scales and moves (FLIP) over 2s with expo.inOut until it fills the stage. Then the caption rises through a mask, the plus marks draw in, the thumbnails rise 50ms apart and the counter digits slide in. A legibility scrim sits over the picture so the white words always read. The heading is a small sentence-case Newsreader label top left; the caption is Figtree 600 (`clamp(1.25rem, 1rem + 1vw, 2rem)`, 36ch, at most 2 lines) about 22% up from the bottom with the plus marks level with it, and the controls and thumbnails sit above the Dock (`--dock-h`).
@@ -717,12 +731,11 @@ with one sentence answering "are we covered?" and a `KpiStrip`; "Who is serving"
 someone without the name) beside "Open jobs, next 8 weeks"; training counts. Never emails, phones,
 away dates or enquirer names.
 
-**Public pages** (home, jobs, get involved, `/try`): a full-bleed approved photo hero with a serif
-headline and one primary action ("Try a Sunday"), the AV jobs as cards with a job edge and the
-time each asks, a `.dash` row of different weights (where we need people, news, the verse as a navy
-serif card), a short story from a real team member and one "join us" prompt: one strong call to
-action per band, in words for someone who has never done it. `/try`: three numbered lines and a
-photo on the left, `TryForm` in a lifted card on the right.
+**Home** (the landing page, six blocks, one job each, one call to action, "Try a Sunday"): the
+reel hero; the jobs as the fan (`#jobs`); "What a Sunday is like" as three numbered facts
+(`#sunday`); one moments section as the proof; where we need people (`#roles`, live); the sign-up
+form with the three join facts (`#join`). A new section has to earn its place by replacing one.
+**`/try`:** three numbered lines and a photo on the left, `TryForm` in a lifted card on the right.
 
 **List, detail and form pages:** a list is `PageHeader`, `Toolbar`, `DataTable` (or a `flush` Card
 of `ListRow`s) and `EmptyState`. A detail page (`/my/this-sunday`, services earliest first for that

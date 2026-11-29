@@ -232,12 +232,9 @@ describe('moments block', () => {
 		}
 	});
 
-	it('home shows it after This Sunday with 30 items and the manifesto after the hero', () => {
+	it('home shows one moments section, with every picture and clip', () => {
 		const blocks = defaultPage('home').blocks;
-		const ids = blocks.map((b) => b.id);
-		expect(ids[0]).toBe('hero');
-		expect(ids[1]).toBe('manifesto');
-		expect(ids[ids.indexOf('onair') + 1]).toBe('moments');
+		expect(blocks.filter((b) => b.type === 'moments')).toHaveLength(1);
 		const m = blocks.find((b) => b.type === 'moments');
 		expect(m?.type === 'moments' && m.items.length).toBe(34);
 		expect(m?.type === 'moments' && m.items.filter((i) => i.media.includes('clip')).length).toBe(
@@ -269,16 +266,6 @@ describe('manifesto block', () => {
 		);
 		expect(problems([{ ...ok, lines: [1] }]).length).toBe(1);
 		expect(problems([{ ...ok, extra: 1 }]).join()).toContain('unknown field');
-	});
-
-	it('home carries the four lines, in order', () => {
-		const m = defaultPage('home').blocks.find((b) => b.type === 'manifesto');
-		expect(m?.type === 'manifesto' && m.lines).toEqual([
-			'Every Sunday, someone watches from a hospital bed.',
-			'Someone else hears the words to a song they have never sung.',
-			'None of that happens by itself. A handful of people make it happen, most of them learning as they go.',
-			'You could be one of them.'
-		]);
 	});
 
 	it('crest progress: 0 at the bottom edge, 1 after 72% of a screen, clamped', () => {

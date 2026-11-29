@@ -18,7 +18,7 @@
 {:else if block.variant === 'faq'}
 	<StepsFaq {block} />
 {:else if block.title}
-	<div class="with-head">
+	<div class="with-head" id={block.id}>
 		<SectionHeader display id="{block.id}-h" title={block.title} />
 		<StepsFacts {block} />
 	</div>
@@ -28,6 +28,7 @@
 
 <style>
 	.with-head {
+		scroll-margin-top: var(--sticky-top);
 		display: grid;
 		gap: var(--s-4);
 	}

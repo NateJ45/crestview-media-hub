@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The jobs as cards (home): each opens its tab on the jobs page.
+	// The jobs as cards (Creative page): each opens "Try a Sunday" with that job picked.
 	import { page } from '$app/state';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { JobCardsBlock } from '#lib/blocks/types.js';
@@ -19,7 +19,7 @@
 	<ul class="jobs" role="list">
 		{#each block.jobs as job, i (job.key)}
 			<li use:reveal={{ index: i }}>
-				<Card href="/jobs#tab-{job.key}" pad="flush" job={job.key}>
+				<Card href="/try?job={job.key}" pad="flush" job={job.key}>
 					<div class="media" style:view-transition-name={vtName('job', job.key)}>
 						<PhotoPlaceholder
 							tone={job.key}
@@ -41,6 +41,7 @@
 						</h3>
 						<p class="job-text">{firstSentence(job.text)}</p>
 						<p class="job-meta"><Icon name="clock" size={18} />{job.time}</p>
+						<p class="job-go">{job.cta}<Icon name="arrow-right" size={18} /></p>
 					</div>
 				</Card>
 			</li>
@@ -125,5 +126,12 @@
 		.jobs {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}
+	}
+	.job-go {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 700;
+		color: var(--acc);
 	}
 </style>

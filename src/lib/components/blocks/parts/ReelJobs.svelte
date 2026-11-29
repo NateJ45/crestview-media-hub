@@ -15,7 +15,7 @@
 	<ul role="list">
 		{#each jobs as job (job.key)}
 			<li>
-				<a class="tile" href="/jobs#tab-{job.key}">
+				<a class="tile" href="#jobs">
 					<span class="shot">
 						<PhotoPlaceholder
 							tone={job.key}

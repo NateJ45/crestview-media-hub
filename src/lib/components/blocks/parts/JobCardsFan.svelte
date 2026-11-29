@@ -116,8 +116,14 @@
 	});
 </script>
 
-<section class="fan-block" aria-labelledby={headId}>
-	<SectionHeader id={headId} title={block.title} lede={block.lede} link={block.link ?? undefined} />
+<section class="fan-block" id={block.id} aria-labelledby={headId}>
+	<SectionHeader
+		display
+		id={headId}
+		title={block.title}
+		lede={block.lede}
+		link={block.link ?? undefined}
+	/>
 
 	<div class="wrap">
 		<ul
@@ -187,13 +193,14 @@
 				<div class="look">
 					<p>{look.text}</p>
 					<p><strong>On a Sunday.</strong> {look.when}</p>
+					<p><strong>To start.</strong> {look.need}</p>
 					<p class="time"><Icon name="clock" size={18} />{look.time}</p>
 				</div>
 			{/if}
 			{#snippet footer()}
 				{#if look}
 					<Button href="/try?job={look.key}" iconEnd="arrow-right">Try {look.name}</Button>
-					<Button href="/jobs#tab-{look.key}" variant="quiet">Read more</Button>
+					<Button href="/learn" variant="quiet">Watch a video first</Button>
 				{/if}
 			{/snippet}
 		</Sheet>
@@ -202,6 +209,7 @@
 
 <style>
 	.fan-block {
+		scroll-margin-top: var(--sticky-top);
 		display: grid;
 		gap: var(--s-5);
 	}

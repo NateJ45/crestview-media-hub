@@ -17,9 +17,9 @@
 					{ title: 'Guides', meta: 'How to do each job', href: '/wiki' }
 				]
 			: [
-					{ title: 'A Sunday', meta: 'How a Sunday comes together', href: '/sunday' },
-					{ title: 'The jobs', meta: 'Sound, slides, camera and stream', href: '/jobs' },
-					{ title: 'For the team', meta: 'Sign in to your Sundays', href: '/team' }
+					{ title: 'The jobs', meta: 'Sound, slides, camera and stream', href: '/#jobs' },
+					{ title: 'A Sunday', meta: 'What a Sunday is like', href: '/#sunday' },
+					{ title: 'Team sign in', meta: 'For people on the rota', href: '/sign-in' }
 				]
 	);
 

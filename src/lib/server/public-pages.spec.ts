@@ -163,9 +163,9 @@ describe('library pictures on a page', () => {
 
 describe('loadPage', () => {
 	it('uses the code default when there is no page document', async () => {
-		const p = await loadPage(db, 'jobs');
+		const p = await loadPage(db, 'learn');
 		expect(p.source).toBe('code');
-		expect(p.meta).toEqual(defaultPage('jobs'));
+		expect(p.meta).toEqual(defaultPage('learn'));
 		expect(p.shareImage).toBeNull();
 	});
 
@@ -174,17 +174,17 @@ describe('loadPage', () => {
 	});
 
 	it('shows the published copy when it is valid', async () => {
-		const meta = defaultPage('team');
+		const meta = defaultPage('watch');
 		meta.seo.title = 'For the team (stored)';
-		await store('team', meta);
-		const p = await loadPage(db, 'team');
+		await store('watch', meta);
+		const p = await loadPage(db, 'watch');
 		expect(p.source).toBe('document');
 		expect(p.meta.seo.title).toBe('For the team (stored)');
 	});
 
 	it('never shows a draft: readers get the code default', async () => {
-		await store('team', defaultPage('team'), false);
-		expect((await loadPage(db, 'team')).source).toBe('code');
+		await store('watch', defaultPage('watch'), false);
+		expect((await loadPage(db, 'watch')).source).toBe('code');
 	});
 
 	it('shows the published copy, not newer unpublished changes', async () => {
@@ -206,11 +206,11 @@ describe('loadPage', () => {
 	});
 
 	it('falls back when a stored link is unsafe', async () => {
-		const meta = defaultPage('team');
+		const meta = defaultPage('watch');
 		const cta = meta.blocks.find((b) => b.type === 'cta');
 		if (cta?.type === 'cta') cta.button.href = 'javascript:alert(1)';
-		await store('team', meta);
-		expect((await loadPage(db, 'team')).source).toBe('code');
+		await store('watch', meta);
+		expect((await loadPage(db, 'watch')).source).toBe('code');
 	});
 
 	it('falls back when the database cannot be read', async () => {
@@ -219,7 +219,7 @@ describe('loadPage', () => {
 				throw new Error('D1 is down');
 			}
 		} as unknown as D1Database;
-		const p = await loadPage(down, 'sunday');
+		const p = await loadPage(down, 'creative');
 		expect(p.source).toBe('code');
 		expect(p.meta.blocks.length).toBeGreaterThan(0);
 	});
@@ -228,14 +228,14 @@ describe('loadPage', () => {
 		await addPicture('ready-one', true);
 		await addPicture('no-release', false);
 		const withImage = (ref: string) => {
-			const m = defaultPage('team');
+			const m = defaultPage('watch');
 			m.seo.image = ref;
 			return m;
 		};
-		await store('team', withImage('media:ready-one'));
+		await store('creative', withImage('media:ready-one'));
 		await store('try', withImage('media:no-release'));
 		await store('watch', withImage('media:missing'));
-		expect((await loadPage(db, 'team')).shareImage).toEqual({
+		expect((await loadPage(db, 'creative')).shareImage).toEqual({
 			src: '/media/ready-one/1200.jpg',
 			width: 1200,
 			height: 800,
@@ -260,13 +260,13 @@ describe('seedPages', () => {
 	});
 
 	it('never overwrites a page that is already there, and skips what is not allowed', async () => {
-		const meta = defaultPage('jobs');
+		const meta = defaultPage('learn');
 		meta.seo.title = 'Mine';
-		await store('jobs', meta, false);
+		await store('learn', meta, false);
 		const r = await seedPages(db, (slug) => slug !== 'home');
-		expect(r.made).not.toContain('jobs');
+		expect(r.made).not.toContain('learn');
 		expect(r.skipped).toEqual(['home']);
-		expect((await getBySlug(db, PAGE_KIND, 'jobs'))?.meta).toMatchObject({
+		expect((await getBySlug(db, PAGE_KIND, 'learn'))?.meta).toMatchObject({
 			seo: { title: 'Mine' }
 		});
 		expect((await listPages(db)).find((p) => p.slug === 'home')?.status).toBe('missing');
@@ -301,11 +301,11 @@ describe('/admin/pages', () => {
 	it('lets an editor copy in every page but home, which needs an admin', async () => {
 		const ed = locals(['volunteer', 'editor']);
 		const before = await call(route.load, ed);
-		expect(before.pages).toHaveLength(9);
+		expect(before.pages).toHaveLength(5);
 		expect(before.canSeed).toBe(true);
 		expect(before.homeNeedsAdmin).toBe(true);
 		const r = await call(route.actions.seed, ed);
-		expect(r.message).toMatch(/Copied in 8 pages/);
+		expect(r.message).toMatch(/Copied in 4 pages/);
 		const again = await call(route.actions.seed, ed);
 		expect(again.status).toBe(400);
 

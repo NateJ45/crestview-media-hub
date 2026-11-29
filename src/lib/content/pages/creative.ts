@@ -59,7 +59,7 @@ export function creativePage(): PageMeta {
 				variant: 'cards',
 				title: 'Two jobs, and you can start either',
 				lede: 'Photo catches the moments. Video gathers short clips the team cuts into a recap or a Reel.',
-				link: { label: 'All about the jobs', href: '/jobs#team-creative' },
+				link: { label: 'The AV jobs', href: '/#jobs' },
 				timeNote: '',
 				jobs: jobItems(['creative'])
 			},
