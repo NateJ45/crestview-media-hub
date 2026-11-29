@@ -129,7 +129,7 @@
 
 	function key(e: KeyboardEvent) {
 		const el = e.target as HTMLElement;
-		const onControl = !!el.closest('button, a, input, summary, [role="radio"]');
+		const onControl = !!el.closest?.('button, a, input, summary, [role="radio"]');
 		if (
 			e.key === 'ArrowRight' ||
 			e.key === 'PageDown' ||

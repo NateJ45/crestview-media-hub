@@ -16,37 +16,42 @@
 	const of = (id: string) => results.find((r) => r.drill === id);
 </script>
 
-<ul class="grid">
-	{#each drills as d, i (d.id)}
-		{@const r = of(d.id)}
-		<li use:reveal={{ index: i }}>
-			<a href="/my/learn/practice/{d.id}" style:--c="var(--game-{d.hue})">
-				<span class="head">
-					<span class="tile"><Icon name={d.icon} size={22} /></span>
-					<span>
-						<strong>{d.title}</strong>
-						<small>{d.job}</small>
-					</span>
-				</span>
-				<span class="skill">{d.skill}</span>
-				<span class="foot">
-					{#if r}
-						<span class="state">
-							<Icon name={passed(r.best) ? 'check' : 'play'} size={14} />
-							{passed(r.best) ? 'Passed' : 'Tried'}
+<div class="wrap">
+	<ul class="grid" class:five={drills.length === 5}>
+		{#each drills as d, i (d.id)}
+			{@const r = of(d.id)}
+			<li use:reveal={{ index: i }}>
+				<a href="/my/learn/practice/{d.id}" style:--c="var(--game-{d.hue})">
+					<span class="head">
+						<span class="tile"><Icon name={d.icon} size={22} /></span>
+						<span>
+							<strong>{d.title}</strong>
+							<small>{d.job}</small>
 						</span>
-						<span class="num">Best <b>{r.best}</b></span>
-						<span class="num">Last <b>{r.last}</b></span>
-					{:else}
-						<span class="state"><Icon name="play" size={14} /> Have a go</span>
-					{/if}
-				</span>
-			</a>
-		</li>
-	{/each}
-</ul>
+					</span>
+					<span class="skill">{d.skill}</span>
+					<span class="foot">
+						{#if r}
+							<span class="state">
+								<Icon name={passed(r.best) ? 'check' : 'play'} size={14} />
+								{passed(r.best) ? 'Passed' : 'Tried'}
+							</span>
+							<span class="num">Best <b>{r.best}</b></span>
+							<span class="num">Last <b>{r.last}</b></span>
+						{:else}
+							<span class="state"><Icon name="play" size={14} /> Have a go</span>
+						{/if}
+					</span>
+				</a>
+			</li>
+		{/each}
+	</ul>
+</div>
 
 <style>
+	.wrap {
+		container-type: inline-size;
+	}
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
@@ -59,6 +64,26 @@
 	li {
 		display: grid;
 		min-width: 0;
+	}
+	/* Five cards never leave one alone: five across, else three over two. */
+	@container (min-width: 40rem) {
+		.grid.five {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+		}
+		.grid.five li {
+			grid-column: span 2;
+		}
+		.grid.five li:nth-child(n + 4) {
+			grid-column: span 3;
+		}
+	}
+	@container (min-width: 62rem) {
+		.grid.five {
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+		}
+		.grid.five li:nth-child(n) {
+			grid-column: span 1;
+		}
 	}
 	a {
 		display: grid;

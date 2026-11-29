@@ -90,7 +90,7 @@
 	<EmptyState title="No recap for {longDate(date)} yet" icon="calendar">
 		It is made on Monday morning, or now if you ask.
 		{#snippet action()}
-			<form method="POST" action="?/make" use:enhance={submit('make')}>
+			<form method="POST" action="?/make&date={date}" use:enhance={submit('make')}>
 				<input type="hidden" name="date" value={date} />
 				<Button type="submit" busy={busy === 'make'} icon="plus">Make the recap</Button>
 			</form>
@@ -101,11 +101,11 @@
 		<div class="s-6 m-12 dash-col">
 			<Card
 				title="Who served"
-				sem="fallback"
+				sem="this-sunday"
 				figure="{confirmedCount(d)} of {d.served.length} confirmed"
 				pad="md"
 			>
-				<ul class="rows">
+				<ul class="rows served">
 					{#each d.served as p (p.person)}
 						<li>
 							<strong>{firstName(p.person)}</strong>
@@ -120,9 +120,8 @@
 		</div>
 
 		<div class="s-3 m-6 dash-col">
-			<Card title="Checklists" sem="fallback" pad="md">
+			<Card title="Checklists" sem="checklists" pad="md">
 				{#if lists?.total}
-					<p class="big">{lists.done} <small>of {lists.total} steps</small></p>
 					<ProgressBar value={lists.done} max={lists.total} label="Checklist steps ticked" />
 					<p class="muted">{lists.complete} of {plural(lists.lists, 'list')} complete.</p>
 				{:else}
@@ -132,7 +131,7 @@
 		</div>
 
 		<div class="s-3 m-6 dash-col">
-			<Card title="Faults raised" sem="fallback" figure={d.faults.length} pad="md">
+			<Card title="Faults raised" sem="faults" figure={d.faults.length} pad="md">
 				{#if d.faults.length}
 					<ul class="rows">
 						{#each d.faults as f, i (i)}
@@ -151,7 +150,7 @@
 		</div>
 
 		<div class="s-6 m-12 dash-col">
-			<Card title="The service run" sem="fallback" pad="md">
+			<Card title="The service run" sem="systems" pad="md">
 				{#if d.live}
 					<p>{d.live.summary}</p>
 					<ul class="rows">
@@ -173,7 +172,7 @@
 		</div>
 
 		<div class="s-6 m-12 dash-col">
-			<Card title="Thanks for this Sunday" sem="fallback" figure={thanks.length} pad="md">
+			<Card title="Thanks for this Sunday" sem="helped" figure={thanks.length} pad="md">
 				<div class="gap">
 					<ThanksButton
 						team
@@ -184,10 +183,7 @@
 					/>
 				</div>
 				{#if thanks.length}
-					<ThanksList
-						thanks={thanks.map((t) => ({ ...t, from: `${t.from} to ${t.to}` }))}
-						canArchive
-					/>
+					<ThanksList {thanks} canArchive compact />
 				{:else}
 					<p class="muted">None sent yet.</p>
 				{/if}
@@ -195,8 +191,8 @@
 		</div>
 
 		<div class="s-8 m-12 dash-col">
-			<Card title="Your words" sem="fallback" pad="md">
-				<form method="POST" action="?/save" use:enhance={submit('save')} class="form">
+			<Card title="Your words" sem="act-edit" pad="md">
+				<form method="POST" action="?/save&date={date}" use:enhance={submit('save')} class="form">
 					<input type="hidden" name="date" value={date} />
 					<Field
 						label="What to say about the day"
@@ -204,7 +200,7 @@
 						name="words"
 						type="textarea"
 						rows={12}
-						hint="Starts from the facts above, with first names only and no thanks. Change anything."
+						hint="Starts from the facts above, with first names only and no thanks. Change anything; **two stars** make bold."
 						bind:value={words}
 					/>
 					<Field
@@ -223,14 +219,19 @@
 		</div>
 
 		<div class="s-4 m-12 dash-col">
-			<Card title="Share it" sem="fallback" pad="md">
+			<Card title="Share it" sem="news" pad="md">
 				{#if recap.newsSlug}
 					<p>
 						<Icon name="check" size={16} /> In Team news since {whenText(recap.publishedAt)}.
 					</p>
 					<p><a href="/admin/news/{recap.newsSlug}">Open the news item</a></p>
 				{:else}
-					<form method="POST" action="?/publish" use:enhance={submit('publish')} class="form">
+					<form
+						method="POST"
+						action="?/publish&date={date}"
+						use:enhance={submit('publish')}
+						class="form"
+					>
 						<input type="hidden" name="date" value={date} />
 						<input type="hidden" name="words" value={words} />
 						<input type="hidden" name="viewers" value={viewers} />
@@ -250,7 +251,12 @@
 						<p class="muted">Until you do, only coordinators see these words.</p>
 					</form>
 				{/if}
-				<form method="POST" action="?/make" use:enhance={submit('make')} class="form last">
+				<form
+					method="POST"
+					action="?/make&date={date}"
+					use:enhance={submit('make')}
+					class="form last"
+				>
 					<input type="hidden" name="date" value={date} />
 					<p class="muted">Facts gathered {whenText(recap.generatedAt)}.</p>
 					<div>
@@ -276,16 +282,6 @@
 		color: var(--ink3);
 		font-size: var(--t-sm);
 	}
-	.big {
-		font-size: var(--t-2xl);
-		font-weight: 700;
-		font-variant-numeric: tabular-nums;
-	}
-	.big small {
-		font-size: var(--t-sm);
-		font-weight: 500;
-		color: var(--ink3);
-	}
 	.rows {
 		display: grid;
 		margin: 0;
@@ -310,6 +306,27 @@
 	.rows li strong + span {
 		flex: 1;
 		color: var(--ink2);
+	}
+	.served li {
+		display: grid;
+		grid-template-columns: 6rem minmax(0, 1fr) auto;
+	}
+	@media (max-width: 480px) {
+		.served li {
+			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-areas: 'name reply' 'jobs reply';
+			padding: var(--s-1) 0;
+		}
+		.served li > :global(:first-child) {
+			grid-area: name;
+		}
+		.served li > :global(:nth-child(2)) {
+			grid-area: jobs;
+			font-size: var(--t-sm);
+		}
+		.served li > :global(:last-child) {
+			grid-area: reply;
+		}
 	}
 	.form {
 		display: grid;

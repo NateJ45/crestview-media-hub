@@ -346,11 +346,11 @@
 		min-height: 2.4em;
 		font-weight: 500;
 	}
-	.found {
+	.desk button.found {
 		border-color: #8ec1ff;
 		box-shadow: 0 0 0 2px #8ec1ff;
 	}
-	.tried {
+	.desk button.tried {
 		border-style: dashed;
 		opacity: 0.65;
 	}
@@ -359,7 +359,13 @@
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 		.track {
-			height: 4.5rem;
+			height: 3rem;
+		}
+		.meter {
+			display: none;
+		}
+		.strip {
+			grid-template-rows: auto auto 1fr;
 		}
 	}
 	@media (pointer: coarse) {

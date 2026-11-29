@@ -65,8 +65,8 @@
 			<p class="h">{reasonInfo(first.reason).label}</p>
 			{#if first.note}<p class="line">{first.note}</p>{/if}
 			<p class="line">
-				{#if thanks.length > 1}And {thanks.length - 1} more.
-				{/if}<a href="/my/learn/progress#thanks">See your thanks</a>
+				{#if thanks.length > 1}<span>And {thanks.length - 1} more. </span>{/if}
+				<a href="/my/learn/progress#thanks">See your thanks</a>
 			</p>
 		</div>
 		<button type="button" aria-label="Dismiss" onclick={() => void finish()}>

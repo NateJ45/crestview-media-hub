@@ -116,10 +116,16 @@ export function resultWords(score: number, clean: boolean): { title: string; lin
 /** A small deterministic shuffle (so a round is repeatable in tests and never uses Math.random there). */
 export function shuffled<T>(items: readonly T[], seed: number): T[] {
 	const out = [...items];
-	let s = Math.abs(Math.floor(seed)) % 2147483647 || 1;
+	// Mix the seed first: neighbouring seeds must not give neighbouring orders.
+	let s = Math.abs(Math.floor(seed)) >>> 0;
+	const next = () => {
+		s = (s + 0x6d2b79f5) >>> 0;
+		let t = Math.imul(s ^ (s >>> 15), 1 | s);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return (t ^ (t >>> 14)) >>> 0;
+	};
 	for (let i = out.length - 1; i > 0; i--) {
-		s = (s * 48271) % 2147483647;
-		const j = s % (i + 1);
+		const j = next() % (i + 1);
 		[out[i], out[j]] = [out[j], out[i]];
 	}
 	return out;

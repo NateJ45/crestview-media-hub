@@ -61,7 +61,7 @@
 
 <div class="col-rail drill" data-drill={drill.id}>
 	<div class="main">
-		<Card title={drill.title} pad="md">
+		<Card title={drill.title} sem="academy" pad="md">
 			{#snippet action()}
 				<Segmented
 					name="drill-mode"
@@ -110,7 +110,7 @@
 	</div>
 
 	<div class="rail">
-		<Card title="How it works" pad="md">
+		<Card sem="help-cards" title="How it works" pad="md">
 			<p class="t">{drill.how}</p>
 			<p class="t muted">It teaches: {drill.skill}</p>
 			<details>
@@ -118,7 +118,7 @@
 				<p class="t">{drill.words}</p>
 			</details>
 		</Card>
-		<Card title="Your rounds" pad="md">
+		<Card sem="trend" title="Your rounds" pad="md">
 			{#if mine}
 				<dl>
 					<div>
@@ -139,7 +139,7 @@
 			{/if}
 		</Card>
 		{#if guides.length}
-			<Card title="Read about it" pad="md">
+			<Card sem="guides" title="Read about it" pad="md">
 				<ul class="links">
 					{#each guides as g (g.slug)}
 						<li><a href="/wiki/{g.slug}">{g.title}</a></li>

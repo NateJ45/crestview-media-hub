@@ -9,7 +9,16 @@
 	import { appear, leave, listFlip } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
 
-	let { thanks, canArchive = false }: { thanks: Thanks[]; canArchive?: boolean } = $props();
+	let {
+		thanks,
+		canArchive = false,
+		compact = false
+	}: {
+		thanks: Thanks[];
+		canArchive?: boolean;
+		/** One short row each, leading with who it went to (the recap). */
+		compact?: boolean;
+	} = $props();
 
 	async function archive(id: string) {
 		const r = await fetch('/admin/thanks', {
@@ -26,14 +35,14 @@
 {#if !thanks.length}
 	<EmptyState title="No thanks yet" icon="heart" compact />
 {:else}
-	<ul>
+	<ul class:compact>
 		{#each thanks as t (t.id)}
 			<li animate:listFlip in:appear out:leave>
 				<span class="tile"><Icon name={reasonInfo(t.reason).icon} size={18} /></span>
 				<span class="words">
-					<strong>{reasonInfo(t.reason).label}</strong>
+					<strong>{compact ? `${t.to}: ` : ''}{reasonInfo(t.reason).label}</strong>
 					{#if t.note}<span class="note">{t.note}</span>{/if}
-					<small>
+					<small class:visually-hidden={compact}>
 						From {t.from}, {shortDate(t.createdAt.slice(0, 10))}{#if t.sunday}. For {shortDate(
 								t.sunday
 							)}{/if}
@@ -64,6 +73,22 @@
 		padding: var(--s-3);
 		border: 1px solid var(--ln);
 		border-radius: var(--r-sm);
+	}
+	ul.compact {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0;
+		max-height: 18rem;
+		overflow-y: auto;
+	}
+	ul.compact li {
+		align-items: center;
+		padding: var(--s-1) 0;
+		border-width: 0 0 1px;
+		border-radius: 0;
+	}
+	ul.compact .tile {
+		width: 1.75rem;
+		height: 1.75rem;
 	}
 	.tile {
 		display: grid;

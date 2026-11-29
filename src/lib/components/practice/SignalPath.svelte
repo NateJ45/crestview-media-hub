@@ -116,7 +116,7 @@
 				</span>
 				{#if marks}
 					<span class="mark">
-						<Icon name={marks[i] ? 'check' : 'arrow-down'} size={14} />
+						<Icon name={marks[i] ? 'check' : 'info'} size={14} />
 						{marks[i] ? 'In place' : 'Move it'}
 					</span>
 				{/if}
@@ -259,7 +259,11 @@
 	}
 	@media (max-width: 480px) {
 		li {
-			grid-template-columns: auto 1.2rem minmax(0, 1fr) auto;
+			grid-template-columns: auto 1rem minmax(0, 1fr) auto;
+			column-gap: var(--s-1);
+		}
+		.grip {
+			width: 1.5rem;
 		}
 		.mark {
 			grid-column: 3;
@@ -268,7 +272,6 @@
 		.moves {
 			grid-column: 4;
 			grid-row: 1 / span 2;
-			flex-direction: column;
 		}
 	}
 	.said {

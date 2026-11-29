@@ -127,9 +127,9 @@ export function deskWords(d: Desk): string[] {
 }
 
 export function faderWords(v: number): string {
-	if (v <= 3) return 'all the way down';
+	if (v <= 3) return 'fully down';
 	if (v < 55) return 'low';
-	if (v <= 85) return 'at the usual mark';
+	if (v <= 85) return 'usual mark';
 	return 'high';
 }
 

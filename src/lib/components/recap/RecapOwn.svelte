@@ -11,7 +11,7 @@
 
 <div class="dash">
 	<div class="{part.thanks.length ? 's-6' : 's-12'} m-12 dash-col">
-		<Card title="What went well" sem="fallback" pad="md">
+		<Card title="What went well" sem="state-confirmed" pad="md">
 			<ul>
 				{#each part.wentWell as line, i (i)}
 					<li><span class="tick"><Icon name="check" size={16} /></span>{line}</li>
@@ -21,7 +21,7 @@
 	</div>
 	{#if part.thanks.length}
 		<div class="s-6 m-12 dash-col">
-			<Card title="Thanks for you" sem="fallback" figure={part.thanks.length} pad="md">
+			<Card title="Thanks for you" sem="helped" figure={part.thanks.length} pad="md">
 				<ul>
 					{#each part.thanks as t, i (i)}
 						<li>

@@ -547,3 +547,39 @@ table, levels, badge rules and the lines it never crosses. In short:
   earns before the attempt is stored (`quizPassPoints`) and returns only that number.
 - **Not counted (and why):** checklists ticked on a served Sunday (no cheap per-person link per
   request) and "did this guide help" (count-only by design).
+
+## Practice (2026-11-29)
+
+Five opt-in warm-ups at `/my/learn/practice`, reached from the Academy home and from a job path's page (there is no sixth tab). Capability `practice.play` (volunteers, coordinators, admins). Nothing asks anyone to play: no notification, no daily goal, no streak.
+
+| Drill                               | Route id         | How a round is scored                                                                                                        |
+| ----------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| On cue (ProPresenter)               | `on-cue`         | Each slide change is early, on time (from 1.2 s before the line ends to 0.2 s after) or late; a near miss is half.           |
+| Frame it (Camera)                   | `frame-it`       | Five checks per scene: size, headroom, eye line, lead room or centring, level. "Pick the better" is right or wrong per pair. |
+| Find the fault (Sound)              | `find-the-fault` | First tap 100, second 50, later 25, per fault.                                                                               |
+| Signal path (all jobs)              | `signal-path`    | Right on the first check 100, second 60, later 30, per path.                                                                 |
+| Which first? (Stream, first checks) | `which-first`    | First pick 100, second 40. Questions come from the help cards (first step = answer).                                         |
+
+- 70 passes; 100 is a clean run. Every drill has a Learn mode (no clock, nothing saved) and a description in words. Touch, mouse and keyboard all work; reduced motion removes movement; sound follows the hub's sound setting.
+- Logic is pure in `src/lib/practice/` (specs `drills.spec.ts`); components in `src/lib/components/practice/`. The words, paths and desk are made up for practice.
+- Stored in `practice_results` (best, last, plays, first pass, clean) and `practice_weeks` (rounds per week), migration 0065, only ever added to, keyed by `personKey`. Scores are worked out in the browser and only clamped on the server (`POST /my/learn/practice/result`), so they feed nothing but the person's own XP.
+- XP: 15 the first time each drill is passed, plus 5 a round for up to 3 rounds a week. Badges: Warmed up, Tried them all, Clean run, Clean sweep.
+
+## Thanks (2026-11-29)
+
+Coordinators say thanks (`thanks.give`) from a person's page ("Say thanks"), from Today and from the Sunday recap ("Thank the team", everyone on the rota that day). There is no peer thanks.
+
+- Reasons and XP (`src/lib/thanks.ts`): Stepped in at short notice 20, Calm under pressure 15, Helped someone learn 15, Great service 10, Behind the scenes 10. A note of up to 200 characters is optional. Badges: Thanked, Steady hand, Team player.
+- The receiver sees it in For you, on Progress ("Thanks from your coordinators", newest first) and once as a small card that blocks nothing. Only they and coordinators ever see it. A minor's thanks work the same way.
+- One endpoint, `/admin/thanks`: 60 people per coordinator per day (archived ones still count), no self-thanks, no repeat of the same thanks on the same day, archive never delete, audited. Nothing is emailed. Table `thanks` (migration 0066).
+- To add the button anywhere else (the live show report), mount `ThanksButton` with `team` and `sunday`.
+
+## Sunday recap (2026-11-29)
+
+`/admin/recap` (Insights, `recap.manage`). One row per Sunday in `sunday_recaps` (migration 0067).
+
+- Made on demand, or by the 5-minute pull on Monday from 5 am church time for the day before. Never by a public request.
+- It gathers who served and confirmed, checklist ticks as counts, faults raised and their state, thanks, and the live run. The "next time" points are the first two lines of the show report's own "fix" words, nothing else.
+- Coordinators edit the words, type the online viewer number (no outside service is called) and either keep it private or publish it once as a Team news item for an audience. The team words carry first names and counts: never thanks, never who did not confirm, never who reported a fault.
+- A volunteer who served gets "Your Sunday" in For you and `/my/recap/<date>`: their own jobs, what went well and their own thanks. Gathering again keeps the coordinator's words.
+- Live Sunday: `src/lib/server/recap-live.ts` is the only seam. When `live.ts` (`runsOn`) and `live-summary.ts` (`summarise`) are in the build their ended runs feed the timeline and report; otherwise the recap works without them.

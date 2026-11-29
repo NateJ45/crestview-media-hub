@@ -13,7 +13,7 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Your Sunday"
-		sem="fallback"
+		sem="this-sunday"
 		lede="{longDate(data.part.date)}. Your part only; nobody else sees this page as you."
 		back={{ href: '/my/for-you', label: 'For you' }}
 	/>

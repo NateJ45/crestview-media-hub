@@ -79,7 +79,7 @@
 			<div class="s-12" id="thanks">
 				<Card
 					title="Thanks from your coordinators"
-					sem="fallback"
+					sem="helped"
 					pad="md"
 					figure={data.thanks.length || undefined}
 				>

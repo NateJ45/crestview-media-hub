@@ -348,6 +348,11 @@
 	figure {
 		margin: 0;
 	}
+	figure {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+	}
 	.top {
 		display: flex;
 		flex-wrap: wrap;
@@ -402,7 +407,7 @@
 	}
 	.pad {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: var(--s-2);
 	}
 	.checks {
@@ -435,6 +440,11 @@
 	}
 	.why {
 		color: var(--ink2);
+	}
+	@media (max-width: 640px) {
+		.pad {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 	.row {
 		display: flex;

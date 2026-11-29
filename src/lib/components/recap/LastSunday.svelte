@@ -12,7 +12,7 @@
 
 <Card
 	title="Served {shortDate(date)}"
-	sem="fallback"
+	sem="this-sunday"
 	figure={plural(team.length, 'person', 'people')}
 	pad="md"
 >
