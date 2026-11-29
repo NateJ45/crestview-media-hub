@@ -8,6 +8,7 @@
 // requireCan(locals, 'media.upload', url) first and passes the person's rota name as `by`.
 import { imageSize } from '#lib/editor/image-size.js';
 import { isH264, looksLikeMp4, mp4Info } from './media-video';
+import { mediaHolds, wordsNameMinor } from './minors';
 
 export const MEDIA_LIMITS = {
 	alt: 300,
@@ -55,6 +56,11 @@ export interface Media {
 	releaseOnFile: boolean;
 	releaseBy: string;
 	releaseAt: string | null;
+	/**
+	 * Held from public pages for someone in it (README "Under 18s"). A yes or no only: who, and
+	 * why, is read with `mediaHolds` for `minors.read` pages alone.
+	 */
+	held: boolean;
 	createdAt: string;
 	createdBy: string;
 	updatedAt: string;
@@ -150,6 +156,7 @@ function toMedia(r: Row): Media {
 		releaseOnFile: r.release_on_file === 1,
 		releaseBy: r.release_by,
 		releaseAt: r.release_at,
+		held: false,
 		createdAt: r.created_at,
 		createdBy: r.created_by,
 		updatedAt: r.updated_at,
@@ -183,9 +190,23 @@ export const fieldsOf = (m: Media): MediaFields => ({
 	releaseBy: m.releaseBy
 });
 
-/** Ready for a public page: active, described, and a photo release on file with who approved it. */
-export function isPublicReady(m: Pick<Media, 'status' | 'alt' | 'releaseOnFile' | 'releaseBy'>) {
-	return m.status === 'active' && !!m.alt.trim() && m.releaseOnFile && !!m.releaseBy.trim();
+/**
+ * Ready for a public page: active, described, a photo release on file with who approved it, and
+ * not held for an under-18 in it. The release rule never gives way to the second.
+ */
+export function isPublicReady(
+	m: Pick<Media, 'status' | 'alt' | 'releaseOnFile' | 'releaseBy' | 'held'>
+) {
+	return (
+		m.status === 'active' && !!m.alt.trim() && m.releaseOnFile && !!m.releaseBy.trim() && !m.held
+	);
+}
+
+/** Library rows as pictures, each marked when it is held. */
+async function withHolds(db: D1Database, rows: Row[]): Promise<Media[]> {
+	const media = rows.map(toMedia);
+	const holds = await mediaHolds(db, media);
+	return media.map((m) => (holds.has(m.id) ? { ...m, held: true } : m));
 }
 
 export const isMediaId = (id: string) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
@@ -225,6 +246,7 @@ export type MediaProblem =
 	| 'too-big'
 	| 'mismatch'
 	| 'release-who'
+	| 'names-minor'
 	| 'not-found'
 	| 'conflict'
 	| 'bad-id'
@@ -240,6 +262,8 @@ export const MEDIA_PROBLEM_WORDS: Record<MediaProblem, string> = {
 	'too-big': 'That picture is too big even after shrinking. Try a smaller one.',
 	mismatch: 'That file does not look like a picture. Try saving it again.',
 	'release-who': 'Say who approved the photo release.',
+	'names-minor':
+		'Take the names of people out of the description, caption and "Photo by", then save again.',
 	'not-found': 'That picture is not in the library.',
 	conflict: 'Someone else changed this picture while you were editing. Reload to see their change.',
 	'bad-id': 'That picture name cannot be used.',
@@ -340,6 +364,7 @@ export async function createMedia(
 ): Promise<MediaResult> {
 	const clean = cleanFields(input.fields);
 	if (!clean.ok) return clean;
+	if (await wordsNameMinor(db, null, clean.fields)) return { ok: false, problem: 'names-minor' };
 	const files = input.files.filter((f) => f.bytes.length > 0).sort((a, b) => a.width - b.width);
 	if (!files.length) return { ok: false, problem: 'no-file' };
 	let dims: { width: number; height: number } | null = null;
@@ -398,7 +423,7 @@ export async function createMedia(
 export async function getMedia(db: D1Database, id: string): Promise<Media | null> {
 	if (!isMediaId(id)) return null;
 	const r = await db.prepare(`SELECT * FROM media WHERE id = ?`).bind(id).first<Row>();
-	return r ? toMedia(r) : null;
+	return r ? (await withHolds(db, [r]))[0] : null;
 }
 
 /**
@@ -453,6 +478,7 @@ export async function createVideo(
 ): Promise<MediaResult> {
 	const clean = cleanFields(input.fields);
 	if (!clean.ok) return clean;
+	if (await wordsNameMinor(db, null, clean.fields)) return { ok: false, problem: 'names-minor' };
 	const { bytes } = input.file;
 	if (!bytes.length) return { ok: false, problem: 'no-file' };
 	if (input.file.mime.split(';')[0].trim().toLowerCase() !== 'video/mp4')
@@ -616,7 +642,8 @@ export async function listMedia(
 		.prepare(`SELECT * FROM media WHERE ${where.join(' AND ')} ORDER BY updated_at DESC LIMIT 500`)
 		.bind(...binds)
 		.all<Row>();
-	return results.map(toMedia);
+	const media = await withHolds(db, results);
+	return filter === 'ready' ? media.filter(isPublicReady) : media;
 }
 
 /** Save an editor's changes. `expectedUpdatedAt` guards against two people editing at once. */
@@ -634,6 +661,7 @@ export async function saveMedia(
 	const clean = cleanFields(input, fieldsOf(m));
 	if (!clean.ok) return clean;
 	const f = clean.fields;
+	if (await wordsNameMinor(db, id, f)) return { ok: false, problem: 'names-minor' };
 	const at = (opts.now ?? new Date()).toISOString();
 	const releaseAt = f.releaseOnFile ? (m.releaseOnFile ? m.releaseAt : at) : null;
 	await db

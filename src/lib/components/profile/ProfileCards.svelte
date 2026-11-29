@@ -2,6 +2,7 @@
 	// The profile cards on My details: picture, about me, and what teammates can see. Every
 	// save is the viewer's own (the actions use their key, never a form field).
 	import { Button, Card, Field } from '#lib/components/ui/index.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { rise } from '#lib/motion.js';
 	import { PROFILE_LIMITS, type Face, type ProfileText } from '#lib/profiles.js';
@@ -16,6 +17,8 @@
 		phone: string;
 		showEmail: boolean;
 		showPhone: boolean;
+		/** Under 18 with no guardian agreement: the two switches are off and cannot be turned on. */
+		sharingLocked: boolean;
 		email: string;
 		/** Show the one-time coordinator nudge. */
 		nudge: boolean;
@@ -158,6 +161,15 @@
 				Whatever you switch on is shown to signed-in Media Team members on the team directory.
 				Coordinators can already see the Roster.
 			</p>
+			{#if profile.sharingLocked}
+				<p class="locked">
+					<Icon name="shield" size={20} />
+					<span>
+						<strong>Locked off.</strong> Teammates cannot see your email or phone. A coordinator can turn
+						this on.
+					</span>
+				</p>
+			{/if}
 			<form
 				method="POST"
 				action="?/sharing"
@@ -169,6 +181,7 @@
 					id="p-show-email"
 					type="checkbox"
 					name="showEmail"
+					disabled={profile.sharingLocked}
 					hint={profile.email ? profile.email : 'There is no email for you on the Roster.'}
 					bind:checked={showEmail}
 				/>
@@ -188,6 +201,7 @@
 					id="p-show-phone"
 					type="checkbox"
 					name="showPhone"
+					disabled={profile.sharingLocked}
 					bind:checked={showPhone}
 				/>
 				<div><Button type="submit" busy={savingShare}>Save sharing</Button></div>
@@ -200,6 +214,15 @@
 	.who {
 		margin: 0;
 		color: var(--ink2);
+	}
+	.locked {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-3);
+		margin: 0;
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md, 12px);
+		background: var(--sf2);
 	}
 	.nudge {
 		display: flex;

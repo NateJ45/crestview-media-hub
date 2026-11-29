@@ -7,6 +7,9 @@
 	import { can } from '#lib/capabilities.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
 	import FirstSundayPlan from '#lib/components/admin/FirstSundayPlan.svelte';
+	import MinorCard from '#lib/components/minors/MinorCard.svelte';
+	import Under18Mark from '#lib/components/minors/Under18Mark.svelte';
+	import SupervisionList from '#lib/components/minors/SupervisionList.svelte';
 	import {
 		Avatar,
 		Badge,
@@ -74,6 +77,7 @@
 	{#snippet meta()}
 		<Avatar name={data.person.rota} size={40} />
 		<Badge tone={data.person.status === 'On rota' ? 'ok' : 'neutral'}>{data.person.status}</Badge>
+		{#if data.under18?.record}<Under18Mark />{/if}
 	{/snippet}
 </AdminHeader>
 
@@ -129,6 +133,23 @@
 	</aside>
 
 	<div class="stack">
+		{#if data.under18?.record}
+			<MinorCard
+				person={data.person.rota}
+				{...data.under18}
+				editable={can(page.data.myRoles, 'minors.manage')}
+			/>
+		{/if}
+		{#if data.under18?.flags.length}
+			<Card
+				sem="supervision"
+				title="Check supervision"
+				figure={data.under18.flags.length}
+				pad="flush"
+			>
+				<SupervisionList flags={data.under18.flags} />
+			</Card>
+		{/if}
 		{#if data.firstSunday}
 			<FirstSundayPlan
 				person={data.person.rota}
@@ -223,6 +244,14 @@
 				</ul>
 			{/if}
 		</Card>
+
+		{#if data.under18 && !data.under18.record}
+			<MinorCard
+				person={data.person.rota}
+				{...data.under18}
+				editable={can(page.data.myRoles, 'minors.manage')}
+			/>
+		{/if}
 
 		<Card sem="swaps" title="Recent swaps and can't-make-its" pad="flush">
 			{#if data.swaps.length === 0}

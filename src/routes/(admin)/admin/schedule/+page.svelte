@@ -27,6 +27,7 @@
 		Toolbar
 	} from '#lib/components/ui/index.js';
 	import AdminHeader from '../AdminHeader.svelte';
+	import SupervisionList from '#lib/components/minors/SupervisionList.svelte';
 	import EditCell from '../EditCell.svelte';
 	import ScheduleBoard from './ScheduleBoard.svelte';
 	import { rowLabel } from '../format.js';
@@ -141,6 +142,14 @@
 		{/if}
 	{/snippet}
 </AdminHeader>
+
+{#if data.supervision.length}
+	<div class="supervise">
+		<Card sem="supervision" title="Check supervision" figure={data.supervision.length} pad="flush">
+			<SupervisionList flags={data.supervision} />
+		</Card>
+	</div>
+{/if}
 
 {#if data.services.length === 0}
 	<Card>
@@ -418,6 +427,14 @@
 {/if}
 
 <style>
+	/* A few rows at most before it scrolls, so the schedule stays in view. */
+	.supervise {
+		margin-bottom: var(--gutter);
+	}
+	.supervise :global(.ui-list) {
+		max-height: calc(3 * var(--row-list));
+		overflow-y: auto;
+	}
 	.sched {
 		display: flex;
 		flex-direction: column;

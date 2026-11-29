@@ -13,6 +13,7 @@ import { overviewData } from './admin-data.js';
 import { listEnquiries } from './enquiries.js';
 import { countNewFeedback } from './feedback.js';
 import { stoppingFaults } from './faults.js';
+import { withoutGuardian } from './minors.js';
 import { offersForAdmin } from './slot-offers.js';
 import { signOffsWaiting } from './training-paths.js';
 import { toCard } from './team-sundays.js';
@@ -73,17 +74,18 @@ export async function needsCount(
 	roles: readonly AnyRole[],
 	today: string
 ): Promise<number> {
-	const [overview, waiting, offers, signOffs, feedback, faults] = await Promise.all([
+	const [overview, waiting, offers, signOffs, feedback, faults, noGuardian] = await Promise.all([
 		overviewOnce(owner, db, today),
 		listEnquiries(db, { status: 'new', limit: 20 }),
 		offersForAdmin(db, today),
 		can(roles, 'rota.edit') ? signOffsWaiting(db) : [],
 		can(roles, 'feedback.triage') ? countNewFeedback(db) : 0,
-		can(roles, 'faults.manage') ? stoppingFaults(db) : []
+		can(roles, 'faults.manage') ? stoppingFaults(db) : [],
+		can(roles, 'minors.read') ? withoutGuardian(db, today) : []
 	]);
 	return adminQueue(
 		queueInputFrom(
-			{ ...overview, offers, signOffs, feedback, faults },
+			{ ...overview, offers, signOffs, feedback, faults, noGuardian },
 			// The sync line is left out of the count: the rail shows the sync state itself.
 			{ enquiries: waiting.length, day: (iso) => iso, sync: 'ok' }
 		)

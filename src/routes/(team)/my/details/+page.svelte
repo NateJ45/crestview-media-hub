@@ -18,6 +18,7 @@
 	import { dayDate, longDate } from '#lib/team.js';
 	import DateTile from '#lib/components/team/DateTile.svelte';
 	import ProfileCards from '#lib/components/profile/ProfileCards.svelte';
+	import OwnRecord from '#lib/components/minors/OwnRecord.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -128,6 +129,7 @@
 			</div>
 		{/if}
 		<div class="stack">
+			{#if data.under18}<OwnRecord view={data.under18} />{/if}
 			<div id="away">
 				<Card sem="away" title="Sundays I'm away" pad="flush">
 					<p class="hint">

@@ -6,6 +6,7 @@
 	import { DataTable, EmptyState, Field, Toolbar, TrainingChip } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import JoinLink from '#lib/components/admin/JoinLink.svelte';
+	import PeopleChips from '#lib/components/minors/PeopleChips.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
@@ -60,6 +61,9 @@
 </AdminHeader>
 
 <div class="stack">
+	{#if data.under18 !== null}
+		<PeopleChips on="everyone" count={data.under18} />
+	{/if}
 	<Toolbar label="Find someone">
 		{#snippet search()}
 			<div style="max-width: 420px">

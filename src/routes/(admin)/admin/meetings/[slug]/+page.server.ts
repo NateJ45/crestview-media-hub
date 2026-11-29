@@ -24,6 +24,8 @@ import {
 } from '#lib/server/documents.js';
 import { requireCan } from '#lib/server/guards.js';
 import { rsvpCounts } from '#lib/server/meetings.js';
+import { can } from '#lib/capabilities.js';
+import { minorsNow } from '#lib/server/minors.js';
 import type { Actions, PageServerLoad } from './$types';
 
 async function itemFor(locals: App.Locals, url: URL, slug: string) {
@@ -40,6 +42,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		slug: doc.slug,
 		audiences: AUDIENCES,
 		answers,
+		under18: can(locals.roles, 'minors.read') ? [...(await minorsNow(env.DB)).keys()] : [],
 		doc: {
 			status: doc.status,
 			title: doc.title,

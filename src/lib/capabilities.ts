@@ -121,6 +121,12 @@ export const CAPABILITIES = {
 	'faults.manage': ['coordinator', 'admin'],
 	/** Write the "Something's wrong" cards (/admin/panic). */
 	'panic.edit': ['coordinator', 'admin'],
+	// Under 18s (README). Guardian details and who is under 18: coordinators and admins only,
+	// never volunteers, the worship team, editors or church staff.
+	/** See who is under 18, their guardian contact, consent and the supervision prompts. */
+	'minors.read': ['coordinator', 'admin'],
+	/** Mark someone under 18 and record the guardian, consent and who is in a picture. */
+	'minors.manage': ['coordinator', 'admin'],
 	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 

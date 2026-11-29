@@ -191,6 +191,13 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - `/g/<id>` ids are printed on stickers: permanent. The route only redirects. The QR holds only the hub URL.
 - Gear is a Team nav item (`/my/gear`, `/my/help` under it), not an Academy tab: the Academy has five tabs already. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
 
+## Under 18s
+
+- README "Under 18s". Ask `src/lib/minors.ts` and `server/minors.ts`; never read `minors` elsewhere. Only the birth MONTH of turning 18 is held, never a date of birth. Nothing goes to the Sheet or is emailed; rows are ended, never deleted.
+- `minors.read` / `minors.manage` (coordinators, admins) on every load and action. Guardian details come only from `getMinor`: never into search, notices, the directory, exports, audit rows or any volunteer, worship, editor or church-staff page. Volunteers never learn who is under 18.
+- Anything new that shows a team member's contacts or photo, or puts a picture in public, must honour `contactLocked`, `teamPhotoAllowed` and `isPublicReady` (which includes the hold). Captions never name a minor.
+- Supervision is a calm prompt ("Check supervision"), never a block, never red, never worded as church policy. Never a real age, guardian or contact in code, fixtures, tests or commits.
+
 ## Not built yet
 
 Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; README has the routes). Still to do:
