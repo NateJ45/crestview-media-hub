@@ -73,6 +73,8 @@ const run = (over: Partial<Parameters<typeof planImport>[0]> = {}) =>
 		...over
 	});
 
+const AS_TEAM = { roles: ['volunteer' as const] };
+
 describe('library import', () => {
 	it('refuses a path that leaves the folder', () => {
 		expect(safeRelative('source\\a\\b.pdf')).toBe('source/a/b.pdf');
@@ -110,8 +112,7 @@ describe('library import', () => {
 		// Long text arrives whole, in order, awkward characters and all.
 		const item = await getLibraryItem(db, importId('long'), { priv: true });
 		expect(item!.body).toBe(long);
-		const hit = async (q: string) =>
-			(await searchLibrary(db, q, { priv: false })).map((h) => h.item.title);
+		const hit = async (q: string) => (await searchLibrary(db, AS_TEAM, q)).map((h) => h.item.title);
 		expect(await hit('lastword')).toEqual(['A long note']);
 		expect(await hit('SDI')).toEqual(['Placeholder photo']);
 		expect(await hit('PH-100')).toEqual(['Placeholder manual']);

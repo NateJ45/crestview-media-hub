@@ -21,6 +21,12 @@ the database if the database is deleted. R2 has no object versioning. The backup
 the same Cloudflare account and bucket as the files, so they do not help if the account or
 the bucket is lost: keep a copy elsewhere now and then (step "A copy outside Cloudflare").
 
+## One thing `wrangler d1 export` cannot do
+
+The document library keeps a full-text index in a virtual table (`library_fts`), and D1 will
+not export a database that has one. The daily backup and Time Travel are not affected: the
+backup skips the index and restoring `library_items` rebuilds it through triggers.
+
 ## The daily backup
 
 - **When**: the first 5-minute pull (`/api/pull`) after 03:00 church time, once a day. It

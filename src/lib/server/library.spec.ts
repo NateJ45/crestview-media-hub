@@ -17,6 +17,7 @@ import {
 	getLibraryItem,
 	libraryForGear,
 	libraryForGuide,
+	librarySearchRows,
 	listLibrary,
 	searchLibrary,
 	setLibraryArchived,
@@ -107,6 +108,9 @@ const SECRET = 'zebracrossing';
 const team = { priv: false };
 const coord = { priv: true };
 
+const AS_TEAM = { roles: ['volunteer' as const] };
+const AS_COORD = { roles: ['coordinator' as const] };
+
 describe('the words', () => {
 	it('keeps file names plain, short and never a path', () => {
 		expect(sanitiseFileName('..\\..\\etc/pass wd?.pdf')).toBe('pass wd-.pdf');
@@ -142,15 +146,15 @@ describe('the words', () => {
 describe('full-text search (FTS5)', () => {
 	it('finds words in the title, summary and text, and follows edits and deletes', async () => {
 		const id = await add({}, 'Check the SDI cable before the firmware prompt.');
-		expect((await searchLibrary(db, 'sdi firmware', team)).map((h) => h.item.id)).toEqual([id]);
-		expect((await searchLibrary(db, 'switch', team)).length).toBe(1);
-		expect((await searchLibrary(db, 'nowhere', team)).length).toBe(0);
+		expect((await searchLibrary(db, AS_TEAM, 'sdi firmware')).map((h) => h.item.id)).toEqual([id]);
+		expect((await searchLibrary(db, AS_TEAM, 'switch')).length).toBe(1);
+		expect((await searchLibrary(db, AS_TEAM, 'nowhere')).length).toBe(0);
 		await updateLibraryItem(db, 'Sam', id, input({ title: 'Mixer notes' }), {
 			body: 'Status lights.',
 			bodyFrom: 'typed'
 		});
-		expect(await searchLibrary(db, 'firmware', team)).toEqual([]);
-		expect((await searchLibrary(db, 'status lights', team))[0].snippet.some((p) => p.hit)).toBe(
+		expect(await searchLibrary(db, AS_TEAM, 'firmware')).toEqual([]);
+		expect((await searchLibrary(db, AS_TEAM, 'status lights'))[0].snippet.some((p) => p.hit)).toBe(
 			true
 		);
 		db.raw.prepare('DELETE FROM library_items WHERE id = ?').run(id);
@@ -160,8 +164,8 @@ describe('full-text search (FTS5)', () => {
 	it('takes any typed query safely and ignores accents', async () => {
 		await add({ title: 'Café speaker' });
 		for (const q of ['"', 'a AND OR (', '*', '-x', 'NEAR('])
-			await expect(searchLibrary(db, q, team)).resolves.toBeDefined();
-		expect((await searchLibrary(db, 'cafe', team)).length).toBe(1);
+			await expect(searchLibrary(db, AS_TEAM, q)).resolves.toBeDefined();
+		expect((await searchLibrary(db, AS_TEAM, 'cafe')).length).toBe(1);
 	});
 
 	it('puts current documents first and gives the PDF page', async () => {
@@ -171,7 +175,7 @@ describe('full-text search (FTS5)', () => {
 			bodyFrom: 'file',
 			file: { key: 'library/x/y/a.pdf', name: 'a.pdf', type: 'application/pdf', size: 1, pages: 2 }
 		});
-		const hits = await searchLibrary(db, 'camera', team);
+		const hits = await searchLibrary(db, AS_TEAM, 'camera');
 		expect(hits.map((h) => h.item.id)).toEqual([now.ok ? now.id : '', old]);
 		expect(hits[0].page).toBe(2);
 	});
@@ -285,7 +289,7 @@ describe('the forms', () => {
 		const id = await add({}, SECRET);
 		await setLibraryArchived(db, 'Sam', id, true);
 		expect(await listLibrary(db, team)).toEqual([]);
-		expect(await searchLibrary(db, SECRET, coord)).toEqual([]);
+		expect(await searchLibrary(db, AS_COORD, SECRET)).toEqual([]);
 		expect(await getLibraryItem(db, id, team)).toBeNull();
 		expect((await listLibrary(db, { priv: true, archived: true })).length).toBe(1);
 		expect(await listLibrary(db, { priv: false, archived: true })).toEqual([]);
@@ -385,12 +389,12 @@ describe('visibility', () => {
 
 	it('never gives a volunteer a coordinator document by any read', async () => {
 		expect((await listLibrary(db, team)).map((d) => d.id)).toEqual([open]);
-		expect(await searchLibrary(db, SECRET, team)).toEqual([]);
-		expect(await searchLibrary(db, 'contract', team)).toEqual([]);
+		expect(await searchLibrary(db, AS_TEAM, SECRET)).toEqual([]);
+		expect(await searchLibrary(db, AS_TEAM, 'contract')).toEqual([]);
 		expect(await getLibraryItem(db, hidden, team)).toBeNull();
 		expect((await libraryForGear(db, gearId, team)).length).toBe(1);
 		expect((await libraryForGuide(db, 'stream/setup', team)).length).toBe(1);
-		expect((await searchLibrary(db, SECRET, coord)).map((h) => h.item.id)).toEqual([hidden]);
+		expect((await searchLibrary(db, AS_COORD, SECRET)).map((h) => h.item.id)).toEqual([hidden]);
 	});
 
 	it('keeps it out of a volunteer palette and puts it in a coordinator one', async () => {
@@ -506,6 +510,42 @@ describe('visibility', () => {
 		const card = deck.cards.find((c) => c.title === 'Screen is black')!;
 		expect(card.docs).toEqual([{ id: open, title: 'Open wiring', old: true }]);
 		expect(leaks(deck)).toBe(false);
+	});
+});
+
+describe('the search seam', () => {
+	it('filters, and gives nothing to someone without library.read', async () => {
+		await add({ title: 'Camera one', room: 'Main Sanctuary' });
+		await add({ title: 'Camera two', room: 'Middle Sanctuary', status: 'historical' });
+		const titles = async (filters: Parameters<typeof searchLibrary>[3]) =>
+			(await searchLibrary(db, AS_TEAM, 'camera', filters)).map((h) => h.item.title);
+		expect(await titles({ room: 'Middle Sanctuary' })).toEqual(['Camera two']);
+		expect(await titles({ status: 'current' })).toEqual(['Camera one']);
+		expect(await titles({ limit: 1 })).toEqual(['Camera one']);
+		expect(await searchLibrary(db, { roles: ['guest', 'worship'] }, 'camera')).toEqual([]);
+	});
+
+	it('hands an indexer a row per document and per PDF page, marked with who may see it', async () => {
+		const pdfDoc = await createLibraryItem(db, 'Sam', input({ title: 'Two pages' }), {
+			body: 'first words\fsecond words',
+			bodyFrom: 'file',
+			file: { key: 'library/x/y/a.pdf', name: 'a.pdf', type: 'application/pdf', size: 1, pages: 2 }
+		});
+		const id = pdfDoc.ok ? pdfDoc.id : '';
+		const secret = await add({ title: 'Quiet', visibility: 'coordinators' }, 'typed words');
+		const archived = await add({ title: 'Gone' });
+		await setLibraryArchived(db, 'Sam', archived, true);
+		const rows = await librarySearchRows(db);
+		expect(rows.map((r) => r.id).sort()).toEqual([id, `${id}:p1`, `${id}:p2`, secret].sort());
+		expect(rows.find((r) => r.id === `${id}:p2`)).toMatchObject({
+			kind: 'library',
+			body: 'second words',
+			link: `/wiki/library/${id}?page=2`,
+			capability: 'library.read'
+		});
+		expect(rows.find((r) => r.id === id)!.body).not.toContain('first words');
+		expect(rows.find((r) => r.id === secret)).toMatchObject({ capability: 'library.manage' });
+		expect(rows.find((r) => r.id === secret)!.body).toContain('typed words');
 	});
 });
 

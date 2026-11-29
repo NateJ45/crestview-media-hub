@@ -13,6 +13,9 @@ import {
 	snippetOf,
 	sortLibrary,
 	isPdf,
+	libraryHref,
+	matchesFilters,
+	type LibraryFilters,
 	type LibraryCard,
 	type LibraryFile,
 	type LibraryHit,
@@ -184,34 +187,111 @@ export async function libraryForGuide(db: D1Database, slug: string, opts: { priv
 	return (await listLibrary(db, opts)).filter((d) => d.guides.includes(slug));
 }
 
-/** Full-text search over title, summary and the text inside (FTS5). Current documents first. */
+/**
+ * THE full-text search of the library (title, summary and the text inside, FTS5), current
+ * documents first. The Library page calls only this, so a hub-wide index can take over its
+ * inside without touching the page. Someone without library.read gets nothing, and
+ * coordinator-only documents are read only for library.manage.
+ */
 export async function searchLibrary(
 	db: D1Database,
+	viewer: { roles: readonly AnyRole[] },
 	query: string,
-	opts: { priv: boolean; limit?: number }
+	filters: Partial<LibraryFilters> & { limit?: number } = {}
 ): Promise<LibraryHit[]> {
+	if (!can(viewer.roles, 'library.read')) return [];
+	const priv = seesPrivate(viewer.roles);
 	const terms = searchTerms(query);
 	const match = ftsQuery(terms);
 	if (!match) return [];
 	const { results } = await db
 		.prepare(
-			`SELECT ${cols(opts.priv, 'i')}, i.body AS body FROM library_fts f
+			`SELECT ${cols(priv, 'i')}, i.body AS body FROM library_fts f
 			 JOIN library_items i ON i.id = f.item_id
-			 WHERE library_fts MATCH ? AND ${visible(opts.priv, 'i')}
+			 WHERE library_fts MATCH ? AND ${visible(priv, 'i')}
 			 ORDER BY CASE i.status WHEN 'current' THEN 0 WHEN 'superseded' THEN 1 ELSE 2 END,
 			 bm25(library_fts, 0, 10, 4, 1, 3)
-			 LIMIT ?`
+			 LIMIT 200`
 		)
-		.bind(match, opts.limit ?? 40)
+		.bind(match)
 		.all<Row>();
-	return results.map((r) => {
-		const body = r.body ?? '';
-		return {
-			item: toCard(r),
-			snippet: snippetOf(body, terms) ??
-				snippetOf(r.summary, terms) ?? [{ text: r.summary.slice(0, 180), hit: false }],
-			page: isPdf(r.file_type) && r.body_from === 'file' ? pageOf(body, terms) : null
+	return results
+		.map((r) => ({ row: r, item: toCard(r) }))
+		.filter(({ item }) => matchesFilters(item, filters))
+		.slice(0, filters.limit ?? 40)
+		.map(({ row, item }) => {
+			const body = row.body ?? '';
+			return {
+				item,
+				snippet: snippetOf(body, terms) ??
+					snippetOf(item.summary, terms) ?? [{ text: item.summary.slice(0, 180), hit: false }],
+				page: isPdf(row.file_type) && row.body_from === 'file' ? pageOf(body, terms) : null
+			};
+		});
+}
+
+/** One thing a hub-wide index can hold: a document, or one page of a PDF whose text is known. */
+export interface LibrarySearchRow {
+	/** The document id; a page row is `<id>:p<number>`. */
+	id: string;
+	kind: 'library';
+	title: string;
+	body: string;
+	/** An app path; page rows open at their page. */
+	link: string;
+	room: string;
+	jobs: GearJob[];
+	status: LibraryStatus;
+	/** yyyy, yyyy-mm, yyyy-mm-dd or ''. */
+	date: string;
+	/** Who may see it. The indexer MUST filter on this. */
+	capability: 'library.read' | 'library.manage';
+}
+
+/**
+ * Every live document for an indexer, coordinator-only ones included and marked with their
+ * capability. A PDF read from its file gives one row for the document (summary and model)
+ * and one per page with text; everything else gives one row with all its text.
+ */
+export async function librarySearchRows(db: D1Database): Promise<LibrarySearchRow[]> {
+	const { results } = await db
+		.prepare(`SELECT ${cols(true)}, body FROM library_items WHERE ${visible(true)}`)
+		.all<Row>();
+	return results.flatMap((r) => {
+		const d = toCard(r);
+		const base = {
+			kind: 'library' as const,
+			title: d.title,
+			room: d.room,
+			jobs: d.jobs,
+			status: d.status,
+			date: d.dated,
+			capability:
+				d.visibility === 'coordinators' ? ('library.manage' as const) : ('library.read' as const)
 		};
+		const paged = isPdf(r.file_type) && r.body_from === 'file' && (r.body ?? '').includes('\f');
+		const pages = paged ? (r.body ?? '').split('\f') : [];
+		const whole = paged ? '' : (r.body ?? '').replace(/\f/g, '\n');
+		return [
+			{
+				...base,
+				id: d.id,
+				body: [d.summary, d.model, whole].filter(Boolean).join('\n'),
+				link: libraryHref(d.id)
+			},
+			...pages.flatMap((text, i) =>
+				text.trim()
+					? [
+							{
+								...base,
+								id: `${d.id}:p${i + 1}`,
+								body: text.trim(),
+								link: libraryHref(d.id, i + 1)
+							}
+						]
+					: []
+			)
+		];
 	});
 }
 

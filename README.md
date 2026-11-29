@@ -559,6 +559,17 @@ The team's original documents and equipment manuals: `/wiki/library` (a view ins
 - Coordinator-only documents never reach anyone else (lists, search, palette, replacement pointers, help cards, files). Archive, never delete; changes are audited without the text.
 - Gear pages, guides ("Source documents") and help cards link to documents.
 
+### Search
+
+- The Library page calls one function, `searchLibrary(db, viewer, query, filters)` in `src/lib/server/library.ts`.
+- `librarySearchRows(db)` in the same file gives a hub-wide index its rows (one per document, plus one per PDF page where page text is known), each with the capability needed to see it: `library.read`, or `library.manage` for coordinator-only ones. An indexer must filter on it.
+- The Ctrl+K palette has its own source (`librarySource` in `search-sources.ts`).
+
+### Where things are
+
+- Rules and words: `src/lib/library.ts`. Data: `server/library.ts`. Files (checks, text, serving): `server/library-files.ts`. Forms: `server/library-form.ts`. Pages: `components/library/`.
+- Adding from a phone: open `/admin/wiki/library/add`, take a photo of the page, pick the kind and room, save. The kind and room stay for the next page. Type "What it says" afterwards so it can be searched.
+
 ### Importing a folder
 
 `node scripts/library-import.mjs <manifest.json> [--local | --remote] [--gear <register.json>]` (dry run by default; apply migrations first; manifest and files stay outside the repo). The manifest is `{ "items": [...] }`; each entry has `key` (permanent), `title`, `kind` (manual, wiring, procedure, checklist, meeting, photo, paperwork, other) and any of `file`, `text` (typed sidecar; `--- page ---` splits pages), `room`, `jobs`, `date`, `from` (role or first name), `summary`, `status`, `supersededBy` (a key), `visibility`, `gear` (names), `guides`, `link`, `model`. Entries already imported are left alone.

@@ -111,7 +111,7 @@
 						name="q"
 						icon="search"
 						bind:value={q}
-						placeholder="A model, a cable, a setting"
+						placeholder="Model or cable"
 						maxlength={100}
 					/>
 				</div>

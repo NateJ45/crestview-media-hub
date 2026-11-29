@@ -13,7 +13,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const [docs, gear, hits] = await Promise.all([
 		listLibrary(env.DB, { priv }),
 		listGear(env.DB),
-		q ? searchLibrary(env.DB, q, { priv }) : null
+		q ? searchLibrary(env.DB, { roles: locals.roles }, q) : null
 	]);
 	return {
 		q,
