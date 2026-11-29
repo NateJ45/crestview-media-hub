@@ -1,103 +1,137 @@
-// Keeps My checklist working with no signal (the booth often has none). Only these are
-// touched; everything else goes straight to the network as if there were no worker:
-//  - the app's built files (cache first, they never change under one name),
-//  - team pages under /my and /wiki (the guides, their search list and pictures) and their
-//    data (network first, the last good copy offline), and the hub search list /search.json.
-// Signing in or out empties the saved team pages, so the next person never sees them.
+// The app's service worker: offline for booth Sundays, an offline page, quiet updates and
+// push. What may be stored, and for whom, is decided in src/lib/sw/cache.ts (tested there).
+// An update waits until the person taps Reload (UpdateNotice.svelte): never a silent swap.
+// README "Install and push".
 import { self } from '$app/service-worker';
 import { immutable } from '$app/manifest';
 import { version } from '$app/env';
+import {
+	answer,
+	APP_PREFIX,
+	BRAND_FILES,
+	OFFLINE_PAGE,
+	OLD_CACHES,
+	type SwDeps
+} from '#lib/sw/cache.js';
+import { noteFrom, safePath } from '#lib/sw/push.js';
 
-const APP = `cv-app-${version}`;
-const PAGES = 'cv-team-pages';
-const BUILD = new Set(immutable.map((f) => f.path));
+const APP = `${APP_PREFIX}${version}`;
+const BUILD = new Set(immutable.map((f) => (f.path.startsWith('/') ? f.path : `/${f.path}`)));
+
+const deps: SwDeps = {
+	caches,
+	fetch: (req) => fetch(req),
+	origin: self.location.origin,
+	app: APP,
+	build: BUILD
+};
 
 self.addEventListener('install', (event) => {
 	event.waitUntil(
-		caches
-			.open(APP)
-			.then((c) => c.addAll([...BUILD]))
-			.then(() => self.skipWaiting())
+		(async () => {
+			const cache = await caches.open(APP);
+			await cache.addAll([...BUILD, ...BRAND_FILES]);
+			// Re-made rather than added: the asset server may redirect a .html address, and a
+			// redirected response cannot answer a navigation.
+			const page = await fetch(OFFLINE_PAGE);
+			if (!page.ok) throw new Error('no offline page');
+			await cache.put(
+				self.location.origin + OFFLINE_PAGE,
+				new Response(await page.text(), {
+					headers: { 'content-type': 'text/html; charset=utf-8' }
+				})
+			);
+		})()
 	);
+	// No skipWaiting: the first worker starts at once anyway; an update waits to be asked.
 });
 
 self.addEventListener('activate', (event) => {
 	event.waitUntil(
-		caches
-			.keys()
-			.then((keys) =>
-				Promise.all(
-					keys.filter((k) => k.startsWith('cv-app-') && k !== APP).map((k) => caches.delete(k))
-				)
-			)
-			.then(() => self.clients.claim())
+		(async () => {
+			const keys = await caches.keys();
+			await Promise.all(
+				keys
+					.filter((k) => (k.startsWith(APP_PREFIX) && k !== APP) || OLD_CACHES.includes(k))
+					.map((k) => caches.delete(k))
+			);
+			await self.clients.claim();
+		})()
 	);
 });
 
-/** A saved copy, marked so the page can say it is not fresh (the search palette does). */
-function offlineCopy(hit: Response): Response {
-	const headers = new Headers(hit.headers);
-	headers.set('x-cv-offline', '1');
-	return new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers });
-}
-
-/** One cache entry per page and its data, whatever SvelteKit adds to the query. */
-function pageKey(url: URL): string {
-	const u = new URL(url);
-	u.searchParams.delete('x-sveltekit-invalidated');
-	u.searchParams.delete('x-sveltekit-trailing-slash');
-	u.searchParams.sort();
-	return u.toString();
-}
-
-function isTeamPage(url: URL): boolean {
-	// The guides: pages, their data, the search list and uploaded pictures, so a guide opened
-	// once still opens in a booth with no signal.
-	if (url.pathname === '/wiki' || url.pathname.startsWith('/wiki/')) return true;
-	// The hub search list (Ctrl+K), so search still works with no signal.
-	if (url.pathname === '/search.json') return true;
-	return (
-		url.pathname === '/my' ||
-		(url.pathname.startsWith('/my/') &&
-			!url.pathname.endsWith('.ics') &&
-			!url.pathname.startsWith('/my/checklist/ticks'))
-	);
-}
+self.addEventListener('message', (event) => {
+	if (event.data?.type === 'skip-waiting') void self.skipWaiting();
+});
 
 self.addEventListener('fetch', (event) => {
-	const req = event.request;
-	const url = new URL(req.url);
-	if (url.origin !== self.location.origin) return;
+	const { respond, wait } = answer(deps, event.request);
+	if (wait) event.waitUntil(wait);
+	if (respond) event.respondWith(respond);
+});
 
-	if (url.pathname.startsWith('/sign-out') || url.pathname.startsWith('/sign-in')) {
-		event.waitUntil(caches.delete(PAGES));
-		return;
+// ---------- push ----------
+
+self.addEventListener('push', (event) => {
+	let data: unknown = null;
+	try {
+		data = event.data?.json();
+	} catch {
+		// Not ours or spoiled: the plain notice below (a push must always show something).
 	}
-	if (req.method !== 'GET') return;
+	const { title, options } = noteFrom(data);
+	event.waitUntil(self.registration.showNotification(title, options));
+});
 
-	if (BUILD.has(url.pathname.slice(1)) || BUILD.has(url.pathname)) {
-		event.respondWith(caches.match(req).then((hit) => hit ?? fetch(req)));
-		return;
-	}
-
-	if (isTeamPage(url)) {
-		event.respondWith(
-			(async () => {
-				const key = pageKey(url);
+self.addEventListener('notificationclick', (event) => {
+	event.notification.close();
+	const { url, id } = (event.notification.data ?? {}) as { url?: unknown; id?: unknown };
+	const target = new URL(safePath(url), self.location.origin).href;
+	event.waitUntil(
+		(async () => {
+			if (typeof id === 'string' && id) {
+				// For the coordinators' "opened" count. A signed-out device just is not counted.
+				await fetch('/push/opened', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ id }),
+					redirect: 'manual'
+				}).catch(() => {});
+			}
+			const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+			for (const client of open) {
 				try {
-					const res = await fetch(req);
-					// Keep only real pages, not a redirect to sign-in or an error.
-					if (res.ok && !res.redirected) {
-						const cache = await caches.open(PAGES);
-						await cache.put(key, res.clone());
-					}
-					return res;
-				} catch (e) {
-					const hit = await caches.match(key);
-					if (hit) return hit;
-					throw e;
+					await client.focus();
+					if (await client.navigate(target)) return;
+				} catch {
+					// A tab this worker does not control cannot be steered: open another.
 				}
-			})()
-		);
-	}
+			}
+			await self.clients.openWindow(target);
+		})()
+	);
+});
+
+// The browser replaced the subscription: tell the hub about the new one.
+self.addEventListener('pushsubscriptionchange', (event) => {
+	const change = event as Event & {
+		oldSubscription?: PushSubscription | null;
+		waitUntil(p: Promise<unknown>): void;
+	};
+	const key = change.oldSubscription?.options.applicationServerKey;
+	if (!key) return;
+	change.waitUntil(
+		(async () => {
+			const sub = await self.registration.pushManager.subscribe({
+				userVisibleOnly: true,
+				applicationServerKey: key
+			});
+			await fetch('/push/subscribe', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(sub.toJSON()),
+				redirect: 'manual'
+			});
+		})().catch(() => {})
+	);
 });

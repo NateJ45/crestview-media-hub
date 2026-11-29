@@ -50,6 +50,11 @@ declare global {
 			LINK_SECRET?: string;
 			/** "on" switches the in-app check-in, training and problem pages on (forms.ts). Unset = off. */
 			FORMS_IN_APP?: string;
+			/** Web push (README "Install and push"). Both unset = notifications to phones are off. */
+			VAPID_PUBLIC_KEY?: string;
+			VAPID_PRIVATE_KEY?: string;
+			/** Optional "mailto:..." for the push services; PUBLIC_ORIGIN when unset. */
+			VAPID_SUBJECT?: string;
 		}
 	}
 }

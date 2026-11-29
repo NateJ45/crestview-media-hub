@@ -1,0 +1,208 @@
+// What the service worker keeps and for whom, with a stand-in cache and network. The rule
+// that matters most: nothing signed in is ever shown to the next person. Placeholder names.
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+	answer,
+	isSavedPath,
+	OFFLINE_PAGE,
+	OWNER_HEADER,
+	PAGES,
+	type CachesLike,
+	type SwDeps
+} from './cache';
+import { noteFrom, safePath } from './push';
+
+const ORIGIN = 'https://hub.example';
+
+function fakeCaches() {
+	const store = new Map<string, Map<string, { body: string; headers: [string, string][] }>>();
+	const keyOf = (k: string | Request) => (typeof k === 'string' ? k : k.url);
+	const caches: CachesLike = {
+		async open(name) {
+			const entries = store.get(name) ?? new Map();
+			store.set(name, entries);
+			return {
+				async match(k) {
+					const hit = entries.get(keyOf(k));
+					return hit ? new Response(hit.body, { headers: hit.headers }) : undefined;
+				},
+				async put(k, res) {
+					entries.set(keyOf(k), { body: await res.text(), headers: [...res.headers] });
+				}
+			};
+		},
+		async delete(name) {
+			return store.delete(name);
+		}
+	};
+	const everything = () => [...store.values()].flatMap((m) => [...m.values()].map((v) => v.body));
+	return { caches, store, everything };
+}
+
+let cache: ReturnType<typeof fakeCaches>;
+/** Who is signed in on the server; null = nobody; 'offline' = no network. */
+let signedIn: string | null;
+let online: boolean;
+
+const server = async (req: Request): Promise<Response> => {
+	if (!online) throw new TypeError('offline');
+	const path = new URL(req.url).pathname;
+	if (!signedIn) return new Response('please sign in');
+	return new Response(`${path} for ${signedIn}`, {
+		headers: { [OWNER_HEADER]: `mark-${signedIn}` }
+	});
+};
+
+const deps = (): SwDeps => ({
+	caches: cache.caches,
+	fetch: server,
+	origin: ORIGIN,
+	app: 'cv-app-1',
+	build: new Set(['/_app/immutable/a.js'])
+});
+
+const req = (path: string, mode = 'navigate', method = 'GET') =>
+	({ url: path.startsWith('http') ? path : ORIGIN + path, method, mode }) as Request;
+
+async function visit(path: string, mode = 'navigate') {
+	const a = answer(deps(), req(path, mode));
+	await a.wait;
+	return a.respond ? (await a.respond).text() : null;
+}
+
+beforeEach(async () => {
+	cache = fakeCaches();
+	signedIn = 'Sam';
+	online = true;
+	await (
+		await cache.caches.open('cv-app-1')
+	).put(ORIGIN + OFFLINE_PAGE, new Response('offline page'));
+});
+
+const PAGES_SEEN = [
+	'/my',
+	'/my/__data.json',
+	'/my/checklist',
+	'/my/this-sunday/order',
+	'/wiki/sound-desk',
+	'/search.json'
+];
+
+describe('what is saved', () => {
+	it('is a short list: no directory, profile, settings, inbox, calendar or coordinator page', () => {
+		for (const p of PAGES_SEEN) expect(isSavedPath(p)).toBe(true);
+		for (const p of [
+			'/my/team',
+			'/my/team/__data.json',
+			'/my/details',
+			'/my/settings',
+			'/my/for-you',
+			'/my/calendar',
+			'/my/calendar.ics',
+			'/my/checklist/ticks',
+			'/my/learn',
+			'/admin',
+			'/admin/roster',
+			'/worship',
+			'/'
+		])
+			expect(isSavedPath(p)).toBe(false);
+	});
+
+	it('never keeps a page that is not on the list, signed in or not', async () => {
+		await visit('/my/settings');
+		await visit('/admin/roster');
+		await visit('/my/team/__data.json', 'cors');
+		expect(cache.everything()).toEqual(['offline page']);
+		online = false;
+		expect(await visit('/admin/roster')).toBe('offline page');
+		await expect(visit('/my/team/__data.json', 'cors')).rejects.toThrow();
+	});
+
+	it('does not touch posts, other sites or files', async () => {
+		expect(answer(deps(), req('/my?/confirm', 'cors', 'POST'))).toEqual({});
+		expect(answer(deps(), req('https://elsewhere.example/x.js', 'cors'))).toEqual({});
+		expect(answer(deps(), req('/media/abc', 'no-cors'))).toEqual({});
+		expect(answer(deps(), req('/api/live', 'cors'))).toEqual({});
+	});
+
+	it('keeps a signed-in person their own saved pages for no signal', async () => {
+		for (const p of PAGES_SEEN) await visit(p);
+		online = false;
+		for (const p of PAGES_SEEN) expect(await visit(p)).toBe(`${p} for Sam`);
+		expect(await visit('/my/checklist/other?x=1')).toBe('offline page');
+	});
+});
+
+describe('never across people', () => {
+	async function samWasHere() {
+		for (const p of PAGES_SEEN) await visit(p);
+		expect(cache.everything().some((b) => b.endsWith('for Sam'))).toBe(true);
+	}
+	const noSam = async () => {
+		expect(cache.everything().filter((b) => b.includes('Sam'))).toEqual([]);
+		online = false;
+		for (const p of PAGES_SEEN) {
+			const body = await visit(p).catch(() => 'error');
+			expect(body).not.toContain('Sam');
+		}
+	};
+
+	it('empties on sign out, and the next person sees only their own', async () => {
+		await samWasHere();
+		signedIn = null;
+		const out = answer(deps(), req('/sign-out', 'navigate', 'POST'));
+		await out.wait;
+		expect(cache.store.has(PAGES)).toBe(false);
+		signedIn = 'Pat';
+		await visit('/my');
+		await noSam();
+		online = false;
+		expect(await visit('/my')).toBe('/my for Pat');
+	});
+
+	it('empties when the session changed without a sign-out page (a link, a cookie)', async () => {
+		await samWasHere();
+		signedIn = 'Pat';
+		// Even a page that is never saved gives the change away.
+		await visit('/my/settings');
+		await noSam();
+	});
+
+	it('empties when the server says nobody is signed in', async () => {
+		await samWasHere();
+		signedIn = null;
+		await visit('/my/__data.json', 'cors');
+		await noSam();
+	});
+
+	it('empties on every way of signing in', async () => {
+		for (const path of [
+			'/sign-in/code',
+			'/api/auth/magic-link/verify?token=x',
+			'/api/auth/sign-in/email-otp',
+			'/api/auth/passkey/verify-authentication'
+		]) {
+			online = true;
+			signedIn = 'Sam';
+			await samWasHere();
+			const a = answer(deps(), req(path, 'cors', 'POST'));
+			await a.wait;
+			expect(cache.store.has(PAGES)).toBe(false);
+		}
+		// Reading the session or listing passkeys signs nobody in.
+		expect(answer(deps(), req('/api/auth/get-session', 'cors'))).toEqual({});
+	});
+});
+
+describe('the notification', () => {
+	it('always shows something and only ever links into the hub', () => {
+		expect(noteFrom(null).title).toBe('Crestview Media Team');
+		expect(noteFrom({ title: 'T', body: 'B', url: '/my', id: 'i' }).options.data).toEqual({
+			url: '/my',
+			id: 'i'
+		});
+		for (const bad of ['https://evil.example', '//evil.example', '/\\evil', 7, undefined])
+			expect(safePath(bad)).toBe('/my/for-you');
+	});
+});

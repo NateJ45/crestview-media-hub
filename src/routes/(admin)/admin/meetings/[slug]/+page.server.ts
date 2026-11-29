@@ -23,6 +23,7 @@ import {
 	unarchive
 } from '#lib/server/documents.js';
 import { requireCan } from '#lib/server/guards.js';
+import { queuePush } from '#lib/server/push-run.js';
 import { rsvpCounts } from '#lib/server/meetings.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -104,6 +105,7 @@ export const actions: Actions = {
 		if (goLive) {
 			const p = await publish(env.DB, r.doc.id, rota, values.note);
 			if (!p.ok) return fail(400, { field: '', message: DOC_PROBLEM_WORDS[p.problem], values });
+			queuePush(); // anyone it is meant for now has an answer to give
 			return { message: 'Published. People see it in For you now.', updatedAt: p.doc.updatedAt };
 		}
 		return {

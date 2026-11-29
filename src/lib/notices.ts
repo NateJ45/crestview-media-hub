@@ -25,7 +25,8 @@ export type ForYouKind =
 	| 'email-failed'
 	| 'signoff'
 	| 'open-offer'
-	| 'open-ask';
+	| 'open-ask'
+	| 'fault';
 
 export type NoticeGroup = 'schedule' | 'requests' | 'updates' | 'meetings';
 /** Needs an answer / heads up / FYI. */
@@ -73,31 +74,37 @@ export interface KindMeta {
 	mutable: boolean;
 	/** Shown with a "Coordinators" mark. */
 	coordinator?: boolean;
+	/**
+	 * May be sent to a phone (push-rules.ts). Only things that need the person: asks, a change
+	 * to their own jobs, a meeting answer, and a coordinator item that is stopping someone.
+	 */
+	push: boolean;
 }
 
 /** The one icon and colour map for notification kinds. */
 export const KIND_META: Record<ForYouKind, KindMeta> = {
-	ask: meta('requests', 'answer', 'team', 'warn', 'Cover'),
+	ask: meta('requests', 'answer', 'team', 'warn', 'Cover', true),
 	offer: meta('requests', 'heads', 'check', 'acc', 'Your offer'),
-	confirm: meta('schedule', 'answer', 'calendar', 'acc', 'Your Sunday'),
-	sunday: meta('schedule', 'heads', 'calendar', 'pp', 'Change'),
+	confirm: meta('schedule', 'answer', 'calendar', 'acc', 'Your Sunday', true),
+	sunday: meta('schedule', 'heads', 'calendar', 'pp', 'Change', true),
 	service: meta('schedule', 'fyi', 'plus', 'pp', 'New Sundays'),
 	shoot: meta('requests', 'heads', 'camera', 'photo', 'Shoot'),
-	checkin: meta('requests', 'answer', 'edit', 'cam', 'Check-in'),
-	training: meta('requests', 'answer', 'route', 'cam', 'Training form'),
+	checkin: meta('requests', 'answer', 'edit', 'cam', 'Check-in', true),
+	training: meta('requests', 'answer', 'route', 'cam', 'Training form', true),
 	news: meta('updates', 'heads', 'mail', 'sound', 'News'),
-	meeting: meta('meetings', 'answer', 'clock', 'stream', 'Meeting'),
+	meeting: meta('meetings', 'answer', 'clock', 'stream', 'Meeting', true),
 	signedoff: meta('updates', 'heads', 'medal', 'video', 'Sign-off'),
 	course: meta('updates', 'fyi', 'book', 'video', 'Course'),
 	level: meta('updates', 'fyi', 'medal', 'acc', 'Level up'),
 	badge: meta('updates', 'fyi', 'medal', 'acc', 'New badge'),
-	cant: coord('requests', 'answer', 'user', 'warn', 'Needs cover'),
+	cant: coord('requests', 'answer', 'user', 'warn', 'Needs cover', true),
 	'open-jobs': coord('schedule', 'heads', 'calendar', 'warn', 'Open jobs'),
 	enquiry: coord('requests', 'answer', 'user', 'sound', 'Enquiry'),
-	'email-failed': coord('requests', 'answer', 'alert', 'warn', 'Email not sent'),
+	'email-failed': coord('requests', 'answer', 'alert', 'warn', 'Email not sent', true),
 	signoff: coord('requests', 'answer', 'route', 'cam', 'Sign-off due'),
 	'open-offer': coord('requests', 'answer', 'plus', 'acc', 'Offer'),
-	'open-ask': coord('requests', 'fyi', 'clock', 'acc', 'Waiting')
+	'open-ask': coord('requests', 'fyi', 'clock', 'acc', 'Waiting'),
+	fault: coord('requests', 'answer', 'alert', 'warn', 'Fault', true)
 };
 
 function meta(
@@ -105,9 +112,10 @@ function meta(
 	priority: NoticePriority,
 	icon: NoticeIcon,
 	tone: NoticeTone,
-	word: string
+	word: string,
+	push = false
 ): KindMeta {
-	return { group, priority, icon, tone, word, mutable: priority !== 'answer' };
+	return { group, priority, icon, tone, word, mutable: priority !== 'answer', push };
 }
 function coord(...a: Parameters<typeof meta>): KindMeta {
 	return { ...meta(...a), coordinator: true };
@@ -257,11 +265,19 @@ export interface GroupPref {
 	hub: boolean;
 	/** "Also email me": stored only. Emails are not switched on. */
 	email: boolean;
+	/** "Push to this phone", for the kinds that declare `push` (once push is switched on). */
+	push: boolean;
 }
 export type NoticePrefs = Record<NoticeGroup, GroupPref>;
 
 export const defaultPrefs = (): NoticePrefs =>
-	Object.fromEntries(GROUPS.map((g) => [g.id, { hub: true, email: false }])) as NoticePrefs;
+	Object.fromEntries(
+		GROUPS.map((g) => [g.id, { hub: true, email: false, push: true }])
+	) as NoticePrefs;
+
+/** The groups with something that can be pushed at all. */
+export const groupCanPush = (g: NoticeGroup): boolean =>
+	Object.values(KIND_META).some((m) => m.group === g && m.push);
 
 export function shownWith(prefs: NoticePrefs, i: Pick<NoticeItem, 'kind' | 'priority'>): boolean {
 	// An item may be calmer than its kind (a meeting already answered): then it can be muted.

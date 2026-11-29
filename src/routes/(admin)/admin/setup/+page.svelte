@@ -4,6 +4,7 @@
 	import { Card, DataTable, EmptyState } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
+	import PushAdminCard from '#lib/components/pwa/PushAdminCard.svelte';
 	import { fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
 
@@ -32,16 +33,16 @@
 	const whoCols: Column<{ name: string }>[] = [{ key: 'name', label: 'Name', type: 'person' }];
 </script>
 
-<ContentHeader status="Read only. Change these in the Setup tab of the Sheet." />
+<ContentHeader status="The rota's setup is read only here: change it in the Sheet's Setup tab." />
 
-{#if !data.setup}
-	<Card>
-		<EmptyState title="No rota copy yet" icon="clock">
-			It appears here after the first sync from the Sheet.
-		</EmptyState>
-	</Card>
-{:else}
-	<div class="dash">
+<div class="dash">
+	{#if !data.setup}
+		<Card class="s-12">
+			<EmptyState title="No rota copy yet" icon="clock">
+				It appears here after the first sync from the Sheet.
+			</EmptyState>
+		</Card>
+	{:else}
 		<Card class="s-6 m-12" sem="services" title="Services" level={3} pad="flush">
 			<DataTable
 				sticky={false}
@@ -102,5 +103,7 @@
 				{/snippet}
 			</DataTable>
 		</Card>
-	</div>
-{/if}
+	{/if}
+
+	<PushAdminCard class="s-12 m-12" push={data.push} />
+</div>

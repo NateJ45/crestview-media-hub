@@ -3,6 +3,7 @@
 	import { onNavigate } from '$app/navigation';
 	import NavProgress from '#lib/components/NavProgress.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
+	import UpdateNotice from '#lib/components/pwa/UpdateNotice.svelte';
 	import { navKind, prefersReducedMotion } from '#lib/motion.js';
 	import { syncTextSizeFromCookie } from '#lib/text-size.js';
 	import { syncThemeFromCookie } from '#lib/theme.js';
@@ -53,3 +54,4 @@
 <!-- Feedback for every area (DESIGN.md "Feedback"): the loading bar and the toast stack. -->
 <NavProgress />
 <Toast />
+<UpdateNotice />

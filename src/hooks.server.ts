@@ -7,6 +7,8 @@ import { isAuthPath } from 'better-auth/svelte-kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { getAuth } from '#lib/server/auth-instance.js';
 import { goHeaders, notSwitchedOn } from '#lib/server/go-links.js';
+import { ownerMark } from '#lib/server/owner-mark.js';
+import { OWNER_HEADER } from '#lib/sw/cache.js';
 import { resolveViewer } from '#lib/server/viewer.js';
 
 import { HINT_COOKIE } from '#lib/team-hint.js';
@@ -61,5 +63,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 		transformPageChunk: ({ html }) => applyTextSizeToHtml(applyThemeToHtml(html, theme), text)
 	});
 	if (isGo) goHeaders(res.headers);
+	// Whose page this is, for the service worker: it never shows one person's saved pages to
+	// another (src/lib/sw/cache.ts). An opaque mark, not an id, name or email.
+	if (viewer) res.headers.set(OWNER_HEADER, await ownerMark(viewer.user.id));
 	return res;
 };

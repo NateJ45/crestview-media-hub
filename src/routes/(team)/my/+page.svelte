@@ -44,6 +44,7 @@
 	import LevelChip from '#lib/components/game/LevelChip.svelte';
 	import PathCard from '#lib/components/team/PathCard.svelte';
 	import FirstRunCard from '#lib/components/team/FirstRunCard.svelte';
+	import InstallHint from '#lib/components/pwa/InstallHint.svelte';
 	import WelcomePanel from '#lib/components/team/WelcomePanel.svelte';
 	import FirstSundayNotes from '#lib/components/team/FirstSundayNotes.svelte';
 	import MoreFold from '#lib/components/team/MoreFold.svelte';
@@ -195,6 +196,10 @@
 	const ready = $derived(thanks ? null : s.ready);
 	// "Get set up" (first-run.ts): until every step is done or "Not now".
 	const showFirst = $derived(showFirstRun(data.firstRun, !!data.calendar));
+	// One hint about the home screen, until it is done or put away (per person, in D1).
+	const installHint = $derived(
+		!data.firstRun.done.some((s) => s === 'home-screen' || s === 'install-hint')
+	);
 	// While someone is new the welcome leads, and an empty schedule is not drawn at all.
 	const welcome = $derived(data.newcomer.welcome);
 	const bare = $derived(!!welcome && !next);
@@ -408,7 +413,7 @@
 
 			{#if showFirst && !welcome}<div class="o7">
 					<FirstRunCard state={data.firstRun} calendar={data.calendar} />
-				</div>{/if}
+				</div>{:else if !welcome && installHint}<div class="o7"><InstallHint /></div>{/if}
 		</div>
 		<div class="sidec">
 			<div class="o1">

@@ -9,6 +9,7 @@
 	import Sidebar from './Sidebar.svelte';
 	import WikiSearch from './wiki/WikiSearch.svelte';
 	import SharedNotice from './SharedNotice.svelte';
+	import InstallWatch from './pwa/InstallWatch.svelte';
 	import ShortcutHelp from './ShortcutHelp.svelte';
 	import FeedbackSheet from './feedback/FeedbackSheet.svelte';
 	import { can } from '#lib/capabilities.js';
@@ -39,6 +40,7 @@
 </div>
 <WikiSearch />
 <ShortcutHelp />
+{#if who}<InstallWatch />{/if}
 {#if can(page.data.myRoles, 'feedback.send')}<FeedbackSheet />{/if}
 
 <style>

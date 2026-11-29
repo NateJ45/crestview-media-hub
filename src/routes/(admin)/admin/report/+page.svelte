@@ -32,6 +32,7 @@
 	import { orderUse } from '#lib/order-use.js';
 	import { helpfulSummary } from '#lib/wiki/helpful.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
+	import ReachCard from '#lib/components/pwa/ReachCard.svelte';
 	import { dateParts, fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
 
@@ -477,6 +478,8 @@
 				/>
 			{/if}
 		</Card>
+
+		<ReachCard class="s-12" reach={data.reach} />
 	</div>
 </div>
 

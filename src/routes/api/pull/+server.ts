@@ -8,6 +8,7 @@ import { env, waitUntil } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
 import { maybeBackup } from '#lib/server/backup.js';
 import { runDuePageSchedules } from '#lib/server/page-schedule.js';
+import { queuePush } from '#lib/server/push-run.js';
 import { maybeRecordDailyStats } from '#lib/server/stats.js';
 import { bearerMatches, syncFromSheet } from '#lib/server/sync.js';
 import type { RequestHandler } from './$types';
@@ -24,6 +25,9 @@ export const POST: RequestHandler = async ({ request }) => {
 	const record = () => {
 		waitUntil(maybeRecordDailyStats(env.DB));
 		waitUntil(runDuePageSchedules(env.DB, new Date(), env.ADMIN_EMAILS));
+		// Notifications to phones (off unless switched on): after the sync, so a change it just
+		// noticed goes now. Never throws.
+		queuePush();
 	};
 	try {
 		const body = (await request.json().catch(() => ({}))) as { force?: unknown; who?: unknown };

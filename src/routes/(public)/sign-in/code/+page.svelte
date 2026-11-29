@@ -38,6 +38,10 @@
 					<h2 class="card-h"><label for="code">Type the code from the email</label></h2>
 				</div>
 				<p class="help" id="code-help">It is 6 numbers and works for 10 minutes, once.</p>
+				<p class="help in-app">
+					Using the app on your home screen? Type the code here: the link in the email opens your
+					browser instead.
+				</p>
 				{#if problem}
 					<p class="note-bad" role="alert" id="code-err" transition:rise>{problem}</p>
 				{/if}
@@ -90,6 +94,15 @@
 </div>
 
 <style>
+	/* Only in the installed app. */
+	.in-app {
+		display: none;
+	}
+	@media (display-mode: standalone) {
+		.in-app {
+			display: block;
+		}
+	}
 	.form {
 		display: grid;
 		gap: var(--s-4);
