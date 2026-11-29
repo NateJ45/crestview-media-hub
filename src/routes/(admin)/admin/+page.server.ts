@@ -3,6 +3,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { can } from '#lib/server/access.js';
 import { fillOpenSlot } from '#lib/server/admin-actions.js';
 import { askableFor } from '#lib/server/admin-data.js';
+import { backupStatus } from '#lib/server/backup.js';
 import { ENQUIRY_JOB_WORDS, listEnquiries, setEnquiryStatus } from '#lib/server/enquiries.js';
 import { stoppingFaults } from '#lib/server/faults.js';
 import { todayIso } from '#lib/server/db.js';
@@ -26,7 +27,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
 	const today = todayIso();
-	const [overview, waiting, offers, signOffs, feedback, faults] = await Promise.all([
+	const [overview, waiting, offers, signOffs, feedback, faults, backup] = await Promise.all([
 		overviewOnce(locals, env.DB, today),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
 		listEnquiries(env.DB, { status: 'new', limit: 20 }),
@@ -37,7 +38,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// New feedback about the hub, for those who sort it.
 		can(locals.roles, 'feedback.triage') ? countNewFeedback(env.DB) : 0,
 		// New faults that are stopping someone (faults.manage).
-		can(locals.roles, 'faults.manage') ? stoppingFaults(env.DB) : []
+		can(locals.roles, 'faults.manage') ? stoppingFaults(env.DB) : [],
+		// For the "Backup" lamp (rota.read, checked above).
+		backupStatus(env.DB)
 	]);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
@@ -55,6 +58,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		signOffs,
 		feedback,
 		faults,
+		backup,
 		canEdit: can(locals.roles, 'rota.edit')
 	};
 };

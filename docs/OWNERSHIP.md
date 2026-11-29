@@ -36,6 +36,10 @@ order of moves at the bottom.
 | `workers.dev` address                     | Today's public address and the sidecar's WebSocket address                                                                                                        | Named in `vars` in `wrangler.jsonc`                                    |
 | Custom domain                             | Planned address on a church domain                                                                                                                                | Not set up yet; plan in `docs/DOMAIN.md`                               |
 
+Backups: the same R2 bucket as the media (`crestview-media-hub-media`), under `backups/<date>/`,
+written daily by the hub Worker (`docs/BACKUPS.md`). They hold real contact details and move with
+the account: after a move, download the latest first (`scripts/restore-backup.mjs --download-only`).
+
 Settings (not secret, plain `vars` in `wrangler.jsonc`): `PUBLIC_ORIGIN`, `EXTRA_ORIGINS`,
 `REALTIME_URL`. Wrangler config also holds the D1 binding `DB` and the database ID.
 
@@ -61,7 +65,7 @@ re-deployed into the new one. Membership is the easy route and the better first 
    as an administrator. Nothing moves, nothing breaks. Use this while the church decides.
 3. To move for real: in the new account, make the D1 database
    (`wrangler d1 create`), then apply the migrations to it.
-4. Export the old data (`wrangler d1 export crestview-media-hub --remote`) and import it
+4. The hub's own tables can also be moved with the daily backup (`docs/BACKUPS.md`). Or export the old data (`wrangler d1 export crestview-media-hub --remote`) and import it
    into the new database. Only these tables hold things the Sheet cannot rebuild:
    `checklist_ticks`, `audit`, `enquiries`, `confirmations`, `daily_stats`, and the Better Auth tables (`user`, `session`,
    `account`, `verification`, `passkey`, `rateLimit`). The rota tables (`people`, `services`,

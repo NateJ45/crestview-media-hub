@@ -154,7 +154,7 @@ Built for future emails; nobody is sent these links yet. A signed, expiring link
 
 ## Console feel (2026-11-29)
 
-This Sunday is a bridge view: a `ServiceBoard` per service of `CueTile` stations (job colour and icon on the label bar, a labelled lamp Confirmed, Not yet or Needed), one inspector with your part and checklist, a "Schedule of service" strip, and a slim `RunTimeline` (arrive, set up, live, pack down) with a "now" needle. The top rail's `ServiceClock` counts to your call time, then to live, then shows Live with the time in and Pack down, all from `service-status.ts` and the church clock. Today has a systems strip (sync, coverage, confirmations), job paths a `RankRail`, the checklist a "Station ready" moment. Interface sounds are off until the person turns them on in their menu (a `sound` cookie, Web Audio tones, no files). Pure helpers: `src/lib/console.ts`, `src/lib/console-systems.ts`, `src/lib/sound.ts`. DESIGN.md "Console feel".
+This Sunday is a bridge view: a `ServiceBoard` per service of `CueTile` stations (job colour and icon on the label bar, a labelled lamp Confirmed, Not yet or Needed), one inspector with your part and checklist, a "Schedule of service" strip, and a slim `RunTimeline` (arrive, set up, live, pack down) with a "now" needle. The top rail's `ServiceClock` counts to your call time, then to live, then shows Live with the time in and Pack down, all from `service-status.ts` and the church clock. Today has a systems strip (sync, coverage, confirmations, backup), job paths a `RankRail`, the checklist a "Station ready" moment. Interface sounds are off until the person turns them on in their menu (a `sound` cookie, Web Audio tones, no files). Pure helpers: `src/lib/console.ts`, `src/lib/console-systems.ts`, `src/lib/sound.ts`. DESIGN.md "Console feel".
 
 ## Page aside and charts (2026-11-29)
 
@@ -502,6 +502,10 @@ How many Sundays each person carries, live from the mirror (the whole Schedule t
 - **Decisions**: `documents` kind `decision` (title, owner, date, status open/agreed/done/dropped, note); archived, never deleted. Entered in the app, never in the repo. The goal and decisions are edited in a side `Sheet` (Edit, Add a decision), so the cards stay read-only.
 - **Trend**: `daily_stats` rows carry an optional `load.aheadShare` (average share of the next 52 weeks), no names, no version bump.
 - Who sees it: `health.read` (coordinators, admins). Church staff get team numbers, the goal and decision status on `/admin/staff`, never names.
+
+## Backups and restore
+
+Once a day (the first 5-minute pull after 03:00 church time) the Worker writes every D1 table that is not a copy of the Sheet to R2 under `backups/<date>/`, with a manifest of row counts, checksums and the bucket's files; 30 days are kept, then one a week for six months. The "Backup" lamp on `/admin` says how the last run went. Restore with `node scripts/restore-backup.mjs <date>` (local database and dry run unless you say otherwise). R2 files themselves are not copied. What is and is not protected, and the runbook: `docs/BACKUPS.md`.
 
 ## Design rules
 
