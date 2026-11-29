@@ -26,7 +26,8 @@
 		StatusLamp,
 		StatusMark
 	} from '#lib/components/ui/index.js';
-	import { inWords, serviceStatus, servicesOver } from '#lib/service-status.js';
+	import { serviceState } from '#lib/service-day.js';
+	import { inWords, serviceStatus } from '#lib/service-status.js';
 	import { haptic, rise, vtName } from '#lib/motion.js';
 	import { playSound } from '#lib/sound.js';
 	import { TROUBLESHOOTING_HREF, arriveBy, fixesFor, servingToday } from '#lib/team-morning.js';
@@ -76,7 +77,12 @@
 	});
 	const onDay = $derived(serviceStatus(now, firstDay));
 	// Served today and every service of yours is over: thank them and lead with the next Sunday.
-	const thanks = $derived(servingToday(first, data.today) && servicesOver(now, firstDay));
+	// Over while the page is open (the server already drops a row that was over when it loaded).
+	const overNow = $derived(
+		servingToday(first, data.today) &&
+			serviceState(now, firstDay.isoDate, firstDay.services) === 'over'
+	);
+	const thanks = $derived(s.servedToday || overNow);
 	// "Your year" agrees with the thanks line: today counts as served once it shows.
 	const year = $derived.by(() => {
 		if (!thanks) return data.year;
@@ -84,7 +90,7 @@
 		return { ...y, pace: paceLine(y) };
 	});
 	const next = $derived(
-		thanks ? (s.upcoming.find((c) => c.jobs.length > 0 && !c.away) ?? null) : first
+		overNow ? (s.upcoming.find((c) => c.jobs.length > 0 && !c.away) ?? null) : first
 	);
 	const t = $derived(data.team);
 	const teamGroups = $derived(t.rows.flatMap((r) => r.groups));
@@ -110,7 +116,7 @@
 	const FIRST = 8;
 	let showAll = $state(false);
 	// The list under the board leaves out a Sunday that is already the lead.
-	const later = $derived(thanks ? s.upcoming.filter((c) => c.id !== next?.id) : s.upcoming);
+	const later = $derived(overNow ? s.upcoming.filter((c) => c.id !== next?.id) : s.upcoming);
 	const shown = $derived(showAll ? later : later.slice(0, FIRST));
 	onMount(() => {
 		now = new Date();
@@ -356,6 +362,7 @@
 							{/if}
 							{#if !thanks}
 								<TicketLinks
+									swap={next.jobs.length ? `/my/swap?id=${encodeURIComponent(next.id)}` : ''}
 									checklist={ready && ready.checklistSteps > 0
 										? {
 												href: checklistHref,
@@ -385,6 +392,7 @@
 					title="Your next Sundays"
 					titleId="next-sundays"
 					figure={later.length ? `${later.length}` : undefined}
+					link={next ? { href: '/my/swap', label: 'Offer a swap' } : undefined}
 					pad="flush"
 				>
 					{#if later.length}
@@ -471,9 +479,9 @@
 			<Card sem="dates" title="Dates and calendar" pad="flush">
 				<ul class="ui-list">
 					<ListRow
-						title="Tell us days you'll be away"
-						meta="So nobody puts you on"
-						href="/my/details#away"
+						title="When I can't serve"
+						meta="Mark the Sundays you'll be away"
+						href="/my/availability"
 					/>
 					{#if data.formsInApp}
 						<ListRow

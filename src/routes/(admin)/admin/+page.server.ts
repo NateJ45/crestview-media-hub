@@ -12,6 +12,7 @@ import { requireCan } from '#lib/server/guards.js';
 import { askToCover, withdrawRequest } from '#lib/server/requests.js';
 import { acceptOffer, offersForAdmin } from '#lib/server/slot-offers.js';
 import { overviewOnce } from '#lib/server/rail.js';
+import { approveSwap, refuseSwap, swapsForAdmin } from '#lib/server/swaps.js';
 import { requestPull } from '#lib/server/sync.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -27,7 +28,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
 	const today = todayIso();
-	const [overview, waiting, offers, signOffs, feedback, faults, backup] = await Promise.all([
+	const [overview, waiting, offers, signOffs, feedback, faults, backup, swaps] = await Promise.all([
 		overviewOnce(locals, env.DB, today),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
 		listEnquiries(env.DB, { status: 'new', limit: 20 }),
@@ -40,7 +41,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// New faults that are stopping someone (faults.manage).
 		can(locals.roles, 'faults.manage') ? stoppingFaults(env.DB) : [],
 		// For the "Backup" lamp (rota.read, checked above).
-		backupStatus(env.DB)
+		backupStatus(env.DB),
+		// Agreed swaps waiting for approval (swaps.approve).
+		can(locals.roles, 'swaps.approve') ? swapsForAdmin(env.DB, today) : []
 	]);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
@@ -59,6 +62,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		feedback,
 		faults,
 		backup,
+		swaps,
 		canEdit: can(locals.roles, 'rota.edit')
 	};
 };
@@ -71,6 +75,19 @@ const editDeps = (rota: string) => ({
 });
 
 export const actions: Actions = {
+	// The one action that writes a swap to the Sheet: two setSlot calls with `expected`.
+	approveSwap: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'swaps.approve', url);
+		const id = String((await request.formData()).get('swap') ?? '');
+		const r = await approveSwap(editDeps(rota), rota, id, todayIso());
+		return r.ok ? { message: r.message } : fail(409, { message: r.message });
+	},
+	refuseSwap: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'swaps.approve', url);
+		const id = String((await request.formData()).get('swap') ?? '');
+		const r = await refuseSwap(env.DB, rota, id);
+		return r.ok ? { message: r.message } : fail(409, { message: r.message });
+	},
 	// Layout loads do not guard form actions, so check the role here too.
 	enquiryDone: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'enquiries.read', url);

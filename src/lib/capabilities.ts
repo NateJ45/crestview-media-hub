@@ -121,6 +121,13 @@ export const CAPABILITIES = {
 	'faults.manage': ['coordinator', 'admin'],
 	/** Write the "Something's wrong" cards (/admin/panic). */
 	'panic.edit': ['coordinator', 'admin'],
+	// Rota tools (README "Swaps", "Availability", "Draft rota helper").
+	/** Offer one of your own jobs for a swap, and answer a swap asked of you (/my/swap). */
+	'swaps.use': ['volunteer', 'coordinator', 'admin'],
+	/** Approve or turn down an agreed swap: approving writes the Sheet. */
+	'swaps.approve': ['coordinator', 'admin'],
+	/** The draft rota helper's suggestions on /admin/draft (each acceptance is a rota.edit write). */
+	'rota.draft': ['coordinator', 'admin'],
 	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 

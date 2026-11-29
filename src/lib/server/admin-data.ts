@@ -13,7 +13,7 @@ import {
 	type Training
 } from '#lib/rota-types.js';
 import { SHEET_TRAINING_JOBS, SLOT_INFO, TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
-import { serviceDayFor } from '#lib/service-day.js';
+import { finishedToday, serviceDayFor } from '#lib/service-day.js';
 import {
 	addDays,
 	getMeta,
@@ -241,7 +241,12 @@ export async function overviewData(db: D1Database, today: string, now = new Date
 	]);
 	const sundaySteps = sundayStepCounts(progress);
 	// Everyone who could fill each gap (uncut, so an ask can be checked), then the best few.
-	const allOpen = fillCandidates(services, people, training, 99, sundaySteps);
+	// Nobody is asked to fill a service that is already over today (service-day.ts).
+	const clock = new Date(now);
+	const allOpen = fillCandidates(services, people, training, 99, sundaySteps).filter((g) => {
+		const row = services.find((s) => s.id === g.id);
+		return !row || !finishedToday(clock, row, meta?.setup);
+	});
 	// "Who has confirmed" is about the service day that matters now (service-day.ts): today
 	// until its last service ends, then the next one.
 	const from = serviceDayFor(today, new Date(now), services, meta?.setup);

@@ -1,0 +1,147 @@
+<script lang="ts">
+	// Three things worth a look (README "Rota health"): jobs with fewer than three people able to
+	// do them alone, anyone down for more Sundays than is fair or than they asked, and what the
+	// draft rota helper could not fill. Coordinators only (health.read).
+	import { Card, Chip, JobCell, ListRow } from '#lib/components/ui/index.js';
+	import Icon from '../Icon.svelte';
+	import { TRAINING_INFO } from '#lib/admin-info.js';
+	import { SOLO_MIN, type HeavyMonth, type SoloJob } from '#lib/rota-health.js';
+	import { fmtDay, plural } from './dates.js';
+
+	let {
+		solo,
+		heavy,
+		unfilled
+	}: {
+		solo: SoloJob[];
+		heavy: HeavyMonth[];
+		unfilled: { date: string; job: string; service: string; why: string }[];
+	} = $props();
+
+	const monthName = (m: string) =>
+		new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
+	const under = $derived(solo.filter((s) => s.under).length);
+	const SHOWN = 6;
+	type Job = 'sound' | 'pp' | 'stream' | 'cam';
+</script>
+
+<Card
+	class="s-4 m-12"
+	sem="training-by-job"
+	title="Rule of three"
+	figure={under ? `${under} under three` : 'All three or more'}
+	figureTone={under ? 'warn' : 'default'}
+	pad="flush"
+>
+	<ul class="solo">
+		{#each solo as j (j.job)}
+			<li>
+				<JobCell job={TRAINING_INFO[j.job].tone as Job} name={TRAINING_INFO[j.job].job} />
+				<span class="n"><strong>{j.solo}</strong> can do it alone</span>
+				{#if j.under}
+					<span class="flag"><Icon name="alert" size={16} /> Under {SOLO_MIN}</span>
+				{:else}
+					<span class="ok"><Icon name="check" size={16} /> Enough</span>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+</Card>
+
+<Card
+	class="s-4 m-12"
+	sem="people"
+	title="Down for a lot"
+	figure={heavy.length ? plural(heavy.length, 'month', 'months') : 'Nobody'}
+	figureTone={heavy.length ? 'warn' : 'default'}
+	pad={heavy.length ? 'flush' : 'line'}
+>
+	{#if heavy.length === 0}
+		<p class="none">Nobody is over two Sundays a month, or over what they asked.</p>
+	{:else}
+		<ul class="ui-list">
+			{#each heavy.slice(0, SHOWN) as h (h.month + h.name)}
+				<ListRow
+					title="{h.name}: {h.count} in {monthName(h.month)}"
+					meta={h.beyondAsked ? `Asked for up to ${h.asked} a month` : 'More than two in a month'}
+				/>
+			{/each}
+		</ul>
+		{#if heavy.length > SHOWN}
+			<p class="more">And {heavy.length - SHOWN} more.</p>
+		{/if}
+	{/if}
+</Card>
+
+<Card
+	class="s-4 m-12"
+	sem="swaps"
+	title="Nobody fits"
+	figure={unfilled.length ? plural(unfilled.length, 'job', 'jobs') : 'None'}
+	figureTone={unfilled.length ? 'warn' : 'default'}
+	link={{ href: '/admin/draft?weeks=8', label: 'Draft rota' }}
+	pad={unfilled.length ? 'flush' : 'line'}
+>
+	{#if unfilled.length === 0}
+		<p class="none">Every open job in the next eight weeks has someone who could do it.</p>
+	{:else}
+		<ul class="ui-list">
+			{#each unfilled.slice(0, SHOWN) as u (u.date + u.service + u.job)}
+				<ListRow title="{fmtDay(u.date)}: {u.service} {u.job}" meta={u.why} />
+			{/each}
+		</ul>
+		{#if unfilled.length > SHOWN}
+			<p class="more">And {unfilled.length - SHOWN} more on the Draft rota.</p>
+		{/if}
+	{/if}
+</Card>
+
+<style>
+	.solo {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.solo li {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: var(--row-h, 44px);
+		padding: var(--s-2) var(--s-4);
+		border-top: 1px solid var(--ln);
+	}
+	.solo li:first-child {
+		border-top: 0;
+	}
+	.n {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+		font-variant-numeric: tabular-nums;
+	}
+	.flag,
+	.ok {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-width: 6rem;
+		font-size: var(--t-sm);
+		font-weight: 700;
+	}
+	.flag {
+		color: var(--warn);
+	}
+	.ok {
+		color: var(--ink2);
+	}
+	.none {
+		margin: 0;
+		color: var(--ink2);
+	}
+	.more {
+		margin: 0;
+		padding: var(--s-2) var(--s-4) var(--s-3);
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+</style>

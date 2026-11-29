@@ -25,7 +25,12 @@ export type ForYouKind =
 	| 'email-failed'
 	| 'signoff'
 	| 'open-offer'
-	| 'open-ask';
+	| 'open-ask'
+	// Swaps (README "Swaps"): asked of you, open to you, news of yours, waiting on a coordinator.
+	| 'swap-ask'
+	| 'swap-open'
+	| 'swap-news'
+	| 'swap-approve';
 
 export type NoticeGroup = 'schedule' | 'requests' | 'updates' | 'meetings';
 /** Needs an answer / heads up / FYI. */
@@ -97,7 +102,11 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	'email-failed': coord('requests', 'answer', 'alert', 'warn', 'Email not sent'),
 	signoff: coord('requests', 'answer', 'route', 'cam', 'Sign-off due'),
 	'open-offer': coord('requests', 'answer', 'plus', 'acc', 'Offer'),
-	'open-ask': coord('requests', 'fyi', 'clock', 'acc', 'Waiting')
+	'open-ask': coord('requests', 'fyi', 'clock', 'acc', 'Waiting'),
+	'swap-ask': meta('requests', 'answer', 'team', 'pp', 'Swap'),
+	'swap-open': meta('requests', 'heads', 'team', 'pp', 'Swap offered'),
+	'swap-news': meta('requests', 'heads', 'check', 'pp', 'Your swap'),
+	'swap-approve': coord('requests', 'answer', 'team', 'pp', 'Swap to approve')
 };
 
 function meta(
@@ -125,6 +134,7 @@ export function kindMeta(kind: string): KindMeta {
 export type NoticeAction =
 	| { type: 'confirm'; serviceId: string }
 	| { type: 'cover'; requestId: string }
+	| { type: 'swap'; swapId: string }
 	| { type: 'rsvp'; meeting: string; answer: 'yes' | 'no' | null };
 
 export interface NoticeItem {
@@ -182,8 +192,10 @@ const RANK: Record<NoticePriority, number> = { answer: 0, heads: 1, fyi: 2 };
 /** Among things that need an answer, the ones a Sunday hangs on come first. */
 const URGENT: readonly ForYouKind[] = [
 	'ask',
+	'swap-ask',
 	'confirm',
 	'cant',
+	'swap-approve',
 	'email-failed',
 	'enquiry',
 	'open-offer',

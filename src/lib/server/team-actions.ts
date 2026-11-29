@@ -3,6 +3,7 @@
 // Every function answers with a plain result the page can show, never throws.
 import type { ActionResult, Choices, Person, Prefs, SlotKey } from '#lib/rota-types.js';
 import { recordDeclines } from './declines.js';
+import { finishedToday } from '#lib/service-day.js';
 import { jobWords, jobsOf, longDate } from '#lib/team.js';
 import { callAction, type SheetEnv } from './sheet.js';
 import { audit, getMeta, getService, listPeople } from './db.js';
@@ -49,6 +50,19 @@ export interface Deps {
 	fetcher?: typeof fetch;
 	/** Called after the Sheet said yes, to pull the new copy (best effort). */
 	refresh?: () => Promise<unknown>;
+	/** The clock, for "is today's service already over" (tests fix it). */
+	now?: () => Date;
+}
+
+/** A past date, or today once those services (the person's own on that row) are over. */
+async function happened(
+	d: Deps,
+	s: Parameters<typeof finishedToday>[1],
+	today: string,
+	rota: string
+): Promise<boolean> {
+	if (s.date < today) return true;
+	return finishedToday(d.now?.() ?? new Date(), s, (await getMeta(d.db))?.setup, rota);
 }
 
 async function afterOk(d: Deps) {
@@ -73,7 +87,8 @@ export async function cantMakeIt(
 ): Promise<Outcome> {
 	const s = await getService(d.db, id);
 	if (!s) return { ok: false, message: 'That Sunday is no longer on the rota.' };
-	if (s.date < today) return { ok: false, message: 'That Sunday has already happened.' };
+	if (await happened(d, s, today, rota))
+		return { ok: false, message: 'That Sunday has already happened.' };
 	const jobs = jobsOf(s, rota);
 	if (!jobs.length) {
 		return {
@@ -123,7 +138,8 @@ export async function setAway(
 ): Promise<Outcome> {
 	const s = await getService(d.db, id);
 	if (!s) return { ok: false, message: 'That Sunday is no longer on the rota.' };
-	if (s.date < today) return { ok: false, message: 'That Sunday has already happened.' };
+	if (await happened(d, s, today, rota))
+		return { ok: false, message: 'That Sunday has already happened.' };
 	if (away && jobsOf(s, rota).length) {
 		return {
 			ok: false,

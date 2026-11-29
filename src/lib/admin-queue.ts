@@ -3,7 +3,7 @@
 // the overview already loads; nothing here decides what an open slot or an enquiry is.
 
 export type QueueKey =
-	'faults' | 'cant' | 'offers' | 'open' | 'enquiries' | 'signoffs' | 'feedback' | 'sync';
+	'faults' | 'cant' | 'swaps' | 'offers' | 'open' | 'enquiries' | 'signoffs' | 'feedback' | 'sync';
 
 export interface QueueItem {
 	key: QueueKey;
@@ -31,6 +31,8 @@ export interface QueueInput {
 	sync: 'ok' | 'offline' | 'empty';
 	/** New faults that are stopping someone: the item's name ('' when none) and the words. */
 	faults?: { title: string; what: string }[];
+	/** Swaps two people agreed, waiting on a coordinator (swaps.approve): the sentence for each. */
+	swaps?: { title: string }[];
 }
 
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -73,6 +75,17 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 					: `${q.cant.length} people can't make it`,
 			detail: q.asked ? `Find cover. ${n(q.asked, 'ask')} waiting for an answer.` : 'Find cover.',
 			href: '#cover',
+			icon: 'user'
+		});
+	}
+	if (q.swaps?.length) {
+		const [first] = q.swaps;
+		const one = q.swaps.length === 1;
+		out.push({
+			key: 'swaps',
+			title: one ? first.title : `${q.swaps.length} swaps to approve`,
+			detail: one ? 'Approve it to change the rota.' : 'People have agreed. Approve to change the rota.',
+			href: '#swaps',
 			icon: 'user'
 		});
 	}
@@ -151,6 +164,8 @@ export interface QueueSource {
 	feedback?: number;
 	/** Only read for people with `faults.manage`. */
 	faults?: { title: string; what: string }[];
+	/** Only read for people with `swaps.approve`. */
+	swaps?: { title: string }[];
 }
 
 /**
@@ -191,6 +206,7 @@ export function queueInputFrom(
 		signOffs: d.signOffs,
 		feedback: d.feedback ?? 0,
 		sync: o.sync,
-		faults: d.faults ?? []
+		faults: d.faults ?? [],
+		swaps: d.swaps ?? []
 	};
 }

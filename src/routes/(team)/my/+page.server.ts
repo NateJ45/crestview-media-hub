@@ -12,7 +12,7 @@ import { todayIso } from '#lib/server/db.js';
 import { newsCard } from '#lib/server/announcements.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
 import { teamDeps } from '#lib/server/team-env.js';
-import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
+import { currentTeamDay, loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
 import { loadMyYear, nextLearningStep, orderArrived } from '#lib/server/my-dashboard.js';
 import { offerSlot, openJobsFor, withdrawOffer } from '#lib/server/slot-offers.js';
 import { feedLinks } from '#lib/server/calendar-feed.js';
@@ -25,14 +25,16 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	depends('rota:data');
 	const today = todayIso();
 	const rota = locals.rota!;
+	// Once today's services are over, asks, open jobs and the team card start from tomorrow.
+	const from = await currentTeamDay(env.DB, today);
 	const [sundays, team, requests, cover, news, year, openJobs] = await Promise.all([
 		loadMySundays(env.DB, rota, today),
-		loadThisSunday(env.DB, rota, today),
-		myRequests(env.DB, rota, today),
-		coverForPerson(env.DB, rota, today),
+		loadThisSunday(env.DB, rota, from),
+		myRequests(env.DB, rota, from),
+		coverForPerson(env.DB, rota, from),
 		newsCard(env.DB, rota, locals.roles, today),
 		loadMyYear(env.DB, rota, today),
-		openJobsFor(env.DB, rota, today)
+		openJobsFor(env.DB, rota, from)
 	]);
 	const orderIn = await orderArrived(env.DB, sundays.next?.date ?? null);
 	// The job path you are on, for the ring beside the ticket (your own row only).

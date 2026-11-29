@@ -6,12 +6,14 @@ import {
 	awayRate,
 	bench,
 	defaultYear,
+	heavyMonths,
 	JOB_ORDER,
 	JOB_SLOTS,
 	loadReport,
 	paceOf,
 	perSunday,
 	shortChance,
+	soloTrained,
 	whatIfShare
 } from './rota-health';
 import { NOT_NEEDED, type Person, type Service, type Slots, type Training } from './rota-types';
@@ -238,5 +240,44 @@ describe('Creative team jobs have no rota slots yet', () => {
 		expect(JOB_SLOTS).not.toHaveProperty('video');
 		// A caller that passes one anyway gets 0, never a crash.
 		expect(perSunday(services, 'photo' as never, days)).toBe(0);
+	});
+});
+
+describe('the rule of three and months with a lot on', () => {
+	const person = (rota: string, maxPerMonth = '4') =>
+		({ rota, full: `${rota} Example`, status: 'On rota', maxPerMonth, until: null }) as Person;
+	const trained = (rota: string, sound: string) =>
+		({ name: `${rota} Example`, sound, camera: '', pro: '', stream: '', note: '' }) as Training;
+
+	it('counts only people who can do the job alone, and flags under three', () => {
+		const people = ['Sam', 'Pat', 'Lee', 'Alex'].map((n) => person(n));
+		const training = [
+			trained('Sam', 'Trained'),
+			trained('Pat', 'Trained'),
+			trained('Lee', 'Training'),
+			trained('Alex', 'Not trained')
+		];
+		const sound = soloTrained(training, people, '2026-11-21').find((j) => j.job === 'sound');
+		expect(sound).toEqual({ job: 'sound', solo: 2, under: true });
+		const three = soloTrained(
+			[...training.slice(0, 2), trained('Lee', 'Trained')],
+			people,
+			'2026-11-21'
+		).find((j) => j.job === 'sound');
+		expect(three).toEqual({ job: 'sound', solo: 3, under: false });
+	});
+
+	it('lists more than two in a month, or more than asked, from this month on', () => {
+		const rows = [
+			...['2026-10-04', '2026-10-11', '2026-10-18'].map((d) => svc(d, { tradSound: 'Sam' })),
+			...['2026-12-06', '2026-12-13', '2026-12-20'].map((d) => svc(d, { tradSound: 'Sam' })),
+			...['2026-12-06', '2026-12-13'].map((d) => svc(d, { contSound: 'Pat' })),
+			...['2026-12-06', '2026-12-13'].map((d) => svc(d, { contPro: 'Lee' }))
+		];
+		const people = [person('Sam', '5'), person('Pat', '1'), person('Lee', '2')];
+		expect(heavyMonths(rows, people, '2026-11-21')).toEqual([
+			{ name: 'Sam', month: '2026-12', count: 3, asked: null, beyondAsked: false },
+			{ name: 'Pat', month: '2026-12', count: 2, asked: 1, beyondAsked: true }
+		]);
 	});
 });

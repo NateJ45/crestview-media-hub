@@ -13,6 +13,7 @@ export function actionRequest(
 ): { url: string; fields: Record<string, string> } {
 	if (a.type === 'confirm') return { url: '/my?/confirm', fields: { id: a.serviceId } };
 	if (a.type === 'cover') return { url: '/my?/answer', fields: { request: a.requestId, answer } };
+	if (a.type === 'swap') return { url: '/my/swap?/answer', fields: { swap: a.swapId, answer } };
 	return { url: '/my/for-you?/rsvp', fields: { meeting: a.meeting, answer } };
 }
 

@@ -395,4 +395,67 @@ export function aheadShare(services: Service[], today: string, to: string): numb
 	return shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : null;
 }
 
+// ---------- the rule of three ----------
+
+/** At least this many people able to do a job alone, so one away week never strands it. */
+export const SOLO_MIN = 3;
+
+export interface SoloJob {
+	job: SheetTrainingJob;
+	/** People on the rota whose Training tab says Trained. */
+	solo: number;
+	under: boolean;
+}
+
+export function soloTrained(training: Training[], people: Person[], from: string): SoloJob[] {
+	const current = currentTraining(training, people, from);
+	return JOB_ORDER.map((job) => {
+		const solo = current.filter((t) => t[job] === 'Trained').length;
+		return { job, solo, under: solo < SOLO_MIN };
+	});
+}
+
+// ---------- more than they asked ----------
+
+/** More than this many Sundays in one month is worth a look, whatever the person said. */
+export const MONTH_MAX = 2;
+
+export interface HeavyMonth {
+	name: string;
+	/** yyyy-MM */
+	month: string;
+	count: number;
+	/** The Roster's "up to N a month"; null when blank or "every Sunday is OK". */
+	asked: number | null;
+	/** Over their own number, not only over two. */
+	beyondAsked: boolean;
+}
+
+/**
+ * Anyone down for more than two Sundays in a month, or more than they asked, from the month of
+ * `today` on. Special services are left out, as everywhere on this page. A month that has
+ * already finished is not listed.
+ */
+export function heavyMonths(services: Service[], people: Person[], today: string): HeavyMonth[] {
+	const thisMonth = today.slice(0, 7);
+	const { days, byDay } = servedByDay(services);
+	const counts = new Map<string, number>();
+	for (const d of days) {
+		if (d.slice(0, 7) < thisMonth) continue;
+		for (const name of byDay.get(d) ?? []) {
+			const key = `${d.slice(0, 7)}|${name}`;
+			counts.set(key, (counts.get(key) ?? 0) + 1);
+		}
+	}
+	return [...counts]
+		.flatMap(([key, count]) => {
+			const [month, name] = key.split('|');
+			const max = Number.parseInt(people.find((p) => p.rota === name)?.maxPerMonth ?? '', 10);
+			const asked = max > 0 && max < 5 ? max : null;
+			const beyondAsked = asked !== null && count > asked;
+			return count > MONTH_MAX || beyondAsked ? [{ name, month, count, asked, beyondAsked }] : [];
+		})
+		.sort((a, b) => a.month.localeCompare(b.month) || b.count - a.count || a.name.localeCompare(b.name));
+}
+
 export { SHEET_TRAINING_JOBS };

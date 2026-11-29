@@ -160,7 +160,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'slides',
 		label: 'Draft rota',
 		title: 'Draft rota',
-		lede: 'The draft the Sheet has made. Apply it from the Sheet when it looks right.'
+		lede: 'Suggestions for open jobs, and the draft the Sheet has made.'
 	},
 	{
 		href: '/admin/worship',

@@ -28,6 +28,7 @@
 	import NextUp from '#lib/components/admin/NextUp.svelte';
 	import OfferRow from '#lib/components/admin/OfferRow.svelte';
 	import SignInCard from '#lib/components/admin/SignInCard.svelte';
+	import SwapCard from '#lib/components/admin/SwapCard.svelte';
 	import AdminHeader from './AdminHeader.svelte';
 	import GapAsk from './GapAsk.svelte';
 	import { dateParts, fmtAgo, fmtDay } from './format.js';
@@ -150,6 +151,10 @@
 	<div class="s-12 today-cols">
 		<div class="stack">
 			<NextUp week={next} day={next ? fmtDay(next.date) : ''} gaps={nextGaps} />
+
+			{#if data.swaps.length}
+				<SwapCard swaps={data.swaps} canApprove={data.canEdit} />
+			{/if}
 
 			{#if hasDetail}
 				<Card
