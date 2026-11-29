@@ -322,10 +322,12 @@ export function feedCalendar(
 		'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
 		'X-PUBLISHED-TTL:PT6H',
 		...NEW_YORK,
-		...[...events, ...shootEvents, ...meetings.map((m) => meetingEvent(m, stamp)), ...extra].flatMap((e) =>
-			e.split('
-')
-		),
+		...[
+			...events,
+			...shootEvents,
+			...meetings.map((m) => meetingEvent(m, stamp)),
+			...extra
+		].flatMap((e) => e.split('\r\n')),
 		'END:VCALENDAR',
 		''
 	]

@@ -388,10 +388,10 @@ const screensSource: SearchSource = {
 	async load(_db, viewer) {
 		const out: SearchItem[] = [];
 		if (can(viewer.roles, 'team.enter')) {
-			// Every sidebar place, named by its area. The Academy home and Shoots are written out
+			// Every sidebar place, named by its area. The Academy home, Shoots and Gear are written out
 			// below with their own words.
 			for (const t of teamWorkspace) {
-				if (t.href === '/my/learn' || t.href === '/my/shoots') continue;
+				if (t.href === '/my/learn' || t.href === '/my/shoots' || t.href === '/my/gear') continue;
 				out.push({
 					kind: 'screen',
 					key: `screen:${t.href}`,
@@ -758,7 +758,7 @@ const gearSource: SearchSource = {
 				key: 'screen:/my/gear',
 				href: '/my/gear',
 				title: 'Gear',
-				where: 'Academy',
+				where: 'Team',
 				text: 'The equipment list and how each thing is doing.',
 				keywords: ['equipment', 'kit', 'fault', 'report']
 			},

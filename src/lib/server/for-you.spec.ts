@@ -135,7 +135,8 @@ describe('the pieces', () => {
 	});
 
 	it('declares a capability and how to draw every kind, and never mutes an answer', () => {
-		const kinds = FOR_YOU_SOURCES.map((s) => s.kind).sort();
+		// One game-layer source (`level`) yields both the level and the badge kind.
+		const kinds = [...FOR_YOU_SOURCES.map((s) => s.kind), 'badge'].sort();
 		expect(kinds).toEqual(Object.keys(KIND_META).sort());
 		for (const s of FOR_YOU_SOURCES) expect(s.cap).toBeTruthy();
 		for (const m of Object.values(KIND_META)) {

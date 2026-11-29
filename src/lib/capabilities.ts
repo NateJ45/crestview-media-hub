@@ -120,7 +120,8 @@ export const CAPABILITIES = {
 	/** The fault list: who reported what, states and archive (/admin/faults). */
 	'faults.manage': ['coordinator', 'admin'],
 	/** Write the "Something's wrong" cards (/admin/panic). */
-	'panic.edit': ['coordinator', 'admin']
+	'panic.edit': ['coordinator', 'admin'],
+	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 
 export type Capability = keyof typeof CAPABILITIES;

@@ -53,7 +53,8 @@ export interface NavItem {
 		| 'user'
 		| 'inbox'
 		| 'camera'
-		| 'wrench';
+		| 'wrench'
+		| 'layers';
 	section: NavSection;
 	/** One of the three places in the phone tab bar beside "More". */
 	bar: boolean;

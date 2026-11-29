@@ -35,6 +35,7 @@
 		| 'jobs'
 		| 'chart'
 		| 'wrench'
+		| 'layers'
 		| 'plus'
 		| 'slides'
 		| 'clock'

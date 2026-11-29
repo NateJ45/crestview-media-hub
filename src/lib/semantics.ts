@@ -33,7 +33,8 @@ export type BaseIcon =
 	| 'inbox'
 	| 'bell'
 	| 'medal'
-	| 'bolt';
+	| 'bolt'
+	| 'layers';
 export type SemIcon = BaseIcon | ExtraIcon;
 
 /** Hues, drawn from tokens by `[data-hue]` in app.css: seven accents, then the job colours
@@ -102,6 +103,16 @@ export const SEMANTICS = {
 	report: s('chart', 'pink', 'Report'),
 	health: s('heart', 'pink', 'Rota health'),
 	logs: s('history', 'slate', 'Logs'),
+	// Pages the feature branches added (wave one)
+	directory: s('user', 'indigo', 'Team directory'),
+	gear: s('layers', 'cyan', 'Gear'),
+	progress: s('bolt', 'purple', 'Progress'),
+	'new-people': s('user-plus', 'pink', 'New people'),
+	'first-sunday': s('flag', 'orange', 'First Sunday'),
+	feedback: s('mail', 'indigo', 'Feedback'),
+	meetings: s('clock', 'blue', 'Meetings'),
+	faults: s('alert', 'orange', 'Faults'),
+	'help-cards': s('question', 'orange', 'Help cards'),
 	// Cards and sections
 	needs: s('bell', 'orange', 'Needs you'),
 	systems: s('live', 'cyan', 'Systems'),
@@ -197,6 +208,9 @@ const PATHS: Record<string, SemKey> = {
 	'/my/shoots': 'shoots',
 	'/my/details': 'details',
 	'/my/settings': 'settings',
+	'/my/team': 'directory',
+	'/my/gear': 'gear',
+	'/my/learn/progress': 'progress',
 	'/my/learn': 'academy',
 	'/my/learn/courses': 'courses',
 	'/my/learn/paths': 'paths',
@@ -213,6 +227,13 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/people': 'people',
 	'/admin/roster': 'roster',
 	'/admin/enquiries': 'enquiries',
+	'/admin/new-people': 'new-people',
+	'/admin/first-sunday': 'first-sunday',
+	'/admin/feedback': 'feedback',
+	'/admin/meetings': 'meetings',
+	'/admin/gear': 'gear',
+	'/admin/faults': 'faults',
+	'/admin/panic': 'help-cards',
 	'/admin/people/roles': 'roles',
 	'/admin/training': 'training',
 	'/admin/paths': 'paths',

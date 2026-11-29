@@ -177,11 +177,11 @@ describe('what is backed up', () => {
 	});
 
 	it('picks up a table a later migration adds, with no change to the code', async () => {
-		db.raw.exec(`CREATE TABLE profiles (rota TEXT PRIMARY KEY, bio TEXT);
-			INSERT INTO profiles VALUES ('Sam', 'hello')`);
+		db.raw.exec(`CREATE TABLE later_notes (rota TEXT PRIMARY KEY, bio TEXT);
+			INSERT INTO later_notes VALUES ('Sam', 'hello')`);
 		const m = await runBackup(db, bucket, NOW);
-		expect(m.tables.find((t) => t.name === 'profiles')).toMatchObject({ rows: 1 });
-		expect(bucket.store.has('backups/2026-11-29/profiles.ndjson')).toBe(true);
+		expect(m.tables.find((t) => t.name === 'later_notes')).toMatchObject({ rows: 1 });
+		expect(bucket.store.has('backups/2026-11-29/later_notes.ndjson')).toBe(true);
 		expect(m.tables.map((t) => t.name)).not.toContain('people');
 	});
 
