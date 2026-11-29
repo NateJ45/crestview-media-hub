@@ -84,7 +84,7 @@
 	const next = $derived(data.weekStats.find((w) => w.date === data.confirmCard.date) ?? null);
 	const nextGaps = $derived(data.weeks.find((w) => w.date === next?.date)?.slots ?? []);
 	const hasGaps = $derived(data.weeks.length > 0);
-	// The systems strip: sync, next Sunday's coverage, confirmations (numbers already on this page).
+	// The systems strip: sync, next Sunday's coverage, confirmations, the daily backup.
 	const lamps = $derived(
 		systemLamps({
 			sync: !data.syncedAt ? 'empty' : live?.status === 'offline' ? 'offline' : 'ok',
@@ -97,7 +97,9 @@
 						notYet: data.confirmCard.notYet.length,
 						cant: data.confirmCard.cant.length
 					}
-				: null
+				: null,
+			backup: data.backup,
+			now: new Date(now)
 		})
 	);
 

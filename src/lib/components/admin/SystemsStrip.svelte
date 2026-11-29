@@ -1,7 +1,7 @@
 <script lang="ts">
-	// The coordinators' "systems" strip on Today (docs/DESIGN.md "Console feel"): three labelled
+	// The coordinators' "systems" strip on Today (docs/DESIGN.md "Console feel"): labelled
 	// lamps with their numbers, from data the page already loads. Rota sync, the next Sunday's
-	// coverage and who has said "I'll be there". Amber is "worth a look", never red; a lamp is
+	// coverage, who has said "I'll be there" and the daily backup. Amber is "worth a look", never red; a lamp is
 	// always beside its words and number, so it never relies on colour.
 	import SegMeter from '../ui/SegMeter.svelte';
 	import { countUp } from '#lib/motion.js';

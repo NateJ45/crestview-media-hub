@@ -681,9 +681,10 @@ a broadcast switcher's tally idea (already the Live and Next lamp); Monarch's su
   `--sweep-c` (sky unless the element sets a job colour) over `--dur-sweep` (220ms), on top of the
   existing `scale(0.97)` press. Transform and opacity only. Pages already slide and settle between
   routes (View Transitions); station panels settle in with a 40ms stagger.
-- **Systems strip (`/admin`, `SystemsStrip`, `systemLamps`).** Rota sync, the next Sunday's coverage and
-  confirmations as three labelled lamps with their number and a thin gauge, from data the page
-  already loads. Amber is "worth a look", never red.
+- **Systems strip (`/admin`, `SystemsStrip`, `systemLamps`).** Rota sync, the next Sunday's coverage,
+  confirmations and the daily backup as four labelled lamps with their number (and a thin gauge for
+  counts), from data the page loads. The backup lamp says "Saved", "Failed", "Overdue", "None yet" or
+  "Check" (files missing), with when the last good one ran. Amber is "worth a look", never red.
 - **Rank (`RankRail`, `pathRank`).** Shadowing, Training, Trained on the job path, in the Training
   tab's own words, with the stage you are at named ("You are here"). A step you tick, or a sign-off
   that lifts your level, gives the stage a short earned moment and a line saying so. Your own

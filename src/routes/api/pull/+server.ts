@@ -2,9 +2,11 @@
 // with the shared NOTIFY_SECRET: after a Sheet hook, and every 5 minutes from the cron.
 // Body {force?, who?}. Writes D1 only if the Sheet's data hash moved, or force. Also records
 // the day's counts for /admin/report (at most once an hour, see stats.ts) and publishes any
-// public page whose planned time has come (page-schedule.ts).
+// public page whose planned time has come (page-schedule.ts), and takes the day's backup once
+// after 03:00 (backup.ts).
 import { env, waitUntil } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
+import { maybeBackup } from '#lib/server/backup.js';
 import { runDuePageSchedules } from '#lib/server/page-schedule.js';
 import { maybeRecordDailyStats } from '#lib/server/stats.js';
 import { bearerMatches, syncFromSheet } from '#lib/server/sync.js';
@@ -28,11 +30,15 @@ export const POST: RequestHandler = async ({ request }) => {
 		const who = typeof body.who === 'string' ? body.who.slice(0, 40) : 'cron';
 		const result = await syncFromSheet(env, { force: body.force === true, who });
 		record();
+		// Awaited, not waitUntil (which is cut off after 30 s): the caller is the realtime room's
+		// alarm, which has minutes, and the sync above is already written. It never throws.
+		await maybeBackup(env.DB, env.MEDIA);
 		return json(result);
 	} catch (e) {
 		record(); // the rota copy in D1 is still the last good one
 
 		console.error('cron pull failed', e);
+		await maybeBackup(env.DB, env.MEDIA); // a Sheet outage must not stop the backup
 		return json({ error: (e as Error).name, message: (e as Error).message }, { status: 502 });
 	}
 };

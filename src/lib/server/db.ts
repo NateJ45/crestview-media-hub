@@ -3,6 +3,7 @@
 // upsertSnapshot replaces every mirrored table in one D1 batch (a single transaction),
 // so readers never see half a sync. checklist_ticks, confirmations, daily_stats, enquiries and audit are app-owned and kept.
 
+import { MIRROR_TABLES } from '../backup-format.js';
 import {
 	CREATIVE_SLOT_KEYS,
 	LOG_KINDS,
@@ -76,16 +77,7 @@ export interface UpsertCounts {
 /** Replace the mirrored tables with the snapshot, in one batch. Ticks, confirmations and audit are kept. */
 export async function upsertSnapshot(db: D1Database, snap: Snapshot): Promise<UpsertCounts> {
 	const st: D1PreparedStatement[] = [];
-	for (const t of [
-		'people',
-		'services',
-		'away',
-		'draft',
-		'training',
-		'checklists',
-		'logs',
-		'meta'
-	]) {
+	for (const t of MIRROR_TABLES) {
 		st.push(db.prepare(`DELETE FROM ${t}`));
 	}
 

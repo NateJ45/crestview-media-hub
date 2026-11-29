@@ -3,6 +3,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { can } from '#lib/server/access.js';
 import { fillOpenSlot } from '#lib/server/admin-actions.js';
 import { askableFor } from '#lib/server/admin-data.js';
+import { backupStatus } from '#lib/server/backup.js';
 import { ENQUIRY_JOB_WORDS, listEnquiries, setEnquiryStatus } from '#lib/server/enquiries.js';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
@@ -24,14 +25,16 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
 	const today = todayIso();
-	const [overview, waiting, offers, signOffs] = await Promise.all([
+	const [overview, waiting, offers, signOffs, backup] = await Promise.all([
 		overviewOnce(locals, env.DB, today),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
 		listEnquiries(env.DB, { status: 'new', limit: 20 }),
 		// "I can do this" offers from My Sundays (rota.read, checked above). Nobody was emailed.
 		offersForAdmin(env.DB, today),
 		// For the queue: only someone who may sign off is asked to (rota.edit).
-		can(locals.roles, 'rota.edit') ? signOffsWaiting(env.DB) : []
+		can(locals.roles, 'rota.edit') ? signOffsWaiting(env.DB) : [],
+		// For the "Backup" lamp (rota.read, checked above).
+		backupStatus(env.DB)
 	]);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
@@ -42,7 +45,14 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// Did the email to the three coordinators go? null = it was never tried.
 		emailed: e.notify
 	}));
-	return { ...overview, enquiries, offers, signOffs, canEdit: can(locals.roles, 'rota.edit') };
+	return {
+		...overview,
+		enquiries,
+		offers,
+		signOffs,
+		backup,
+		canEdit: can(locals.roles, 'rota.edit')
+	};
 };
 
 const field = (f: FormData, k: string) => String(f.get(k) ?? '');
