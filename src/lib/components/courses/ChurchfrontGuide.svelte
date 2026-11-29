@@ -81,7 +81,7 @@
 			</ol>
 			<div class="actions">
 				<Button href={CHURCHFRONT.home} iconEnd="external">Open Churchfront</Button>
-				<Button href="/my/learn" variant="secondary">Back to our courses</Button>
+				<Button href="/my/learn/courses" variant="secondary">Back to our courses</Button>
 			</div>
 		</Card>
 	</div>

@@ -144,7 +144,7 @@
 	<PageHeader
 		title={c.card ? `${roles || 'Your'} checklist` : 'My checklist'}
 		lede={c.card ? undefined : "Your job's steps for Sunday show here when you're on the rota."}
-		back={{ href: '/my', label: 'My Sundays' }}
+		back={{ href: '/my/this-sunday', label: 'This Sunday' }}
 		status={c.card
 			? [
 					longDate(c.card.date),

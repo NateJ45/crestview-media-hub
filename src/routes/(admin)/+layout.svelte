@@ -25,7 +25,12 @@
 
 	// Pages whose load is slow show a Skeleton of their shape while it runs (after 300ms, so
 	// a quick one never flashes it): a person's profile reads several tables at once.
-	const SLOW: Record<string, 'profile'> = { '/(admin)/admin/people/[name]': 'profile' };
+	const SLOW: Record<string, 'profile' | 'dash'> = {
+		'/(admin)/admin/people/[name]': 'profile',
+		'/(admin)/admin/schedule': 'dash',
+		'/(admin)/admin/training': 'dash',
+		'/(admin)/admin/people': 'dash'
+	};
 	const slow = $derived(SLOW[navigating.to?.route.id ?? ''] ?? null);
 </script>
 
@@ -39,7 +44,7 @@
 {:else}
 	<AppShell who={{ rota: data.rota, role: data.role, shared: data.shared }}>
 		<div class="page-wrap adm-page">
-			<Skeleton loading={!!slow} variant={slow ?? 'profile'} label="Loading the page">
+			<Skeleton loading={!!slow} variant={slow ?? 'dash'} label="Loading the page">
 				{@render children()}
 			</Skeleton>
 		</div>

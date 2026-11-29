@@ -1,14 +1,14 @@
 <script lang="ts">
-	// Coordinator overview, a Monarch-style grid (docs/DESIGN.md "Coordinator overview"): from
-	// 1280px the headline numbers on top, then "Needs attention" (people who can't make it, open
-	// slots with who could fill them, offers with "Put them in", new enquiries and whether their
-	// email went) beside who has confirmed and recent changes, then the charts. Phones keep the
-	// source order: the lead first. Where the sidebar already offers a place, no second link.
+	// Coordinator overview, "needs you first" (docs/DESIGN.md "Coordinator overview"): the
+	// queue (one link per kind of work waiting), then the next Sunday at a glance, then cover
+	// and gaps (fill, ask, put in, answer enquiries right here), then the numbers. Phones keep
+	// the source order, so the queue is the first screen.
 	import { onMount } from 'svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
+	import { adminQueue } from '#lib/admin-queue.js';
+	import { adminLive } from '#lib/live-context.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { joinFormUrl } from '#lib/content/involved.js';
 	import { listFlip, reveal, vtName } from '#lib/motion.js';
 	import {
 		Badge,
@@ -20,8 +20,10 @@
 		KpiStrip,
 		ProgressBar
 	} from '#lib/components/ui/index.js';
-	import { toast } from '#lib/toast.svelte.js';
 	import ConfirmCard from '#lib/components/admin/ConfirmCard.svelte';
+	import JoinLink from '#lib/components/admin/JoinLink.svelte';
+	import NeedsYou from '#lib/components/admin/NeedsYou.svelte';
+	import NextUp from '#lib/components/admin/NextUp.svelte';
 	import OfferRow from '#lib/components/admin/OfferRow.svelte';
 	import SignInCard from '#lib/components/admin/SignInCard.svelte';
 	import AdminHeader from './AdminHeader.svelte';
@@ -61,6 +63,31 @@
 	// Open offers count; ones filled another way show for a week but ask nothing of anyone.
 	const openOffers = $derived(data.offers.filter((o) => o.status === 'open').length);
 	const attention = $derived(cants.length + gapCount + openOffers + enquiries.length);
+	const hasDetail = $derived(attention > 0 || data.offers.length > 0);
+
+	// The queue: the same numbers as the cards below, one line each, most urgent first.
+	const live = adminLive();
+	const allGaps = $derived(data.weeks.flatMap((w) => w.slots));
+	const queue = $derived(
+		adminQueue({
+			cant: [
+				...allGaps
+					.filter((s) => s.decline)
+					.map((s) => ({ person: s.decline!.person, day: fmtDay(s.date) })),
+				...cants.map((p) => ({ person: p.person, day: fmtDay(data.confirmCard.date ?? '') }))
+			],
+			asked: allGaps.filter((s) => s.request?.status === 'open').length,
+			offers: openOffers,
+			weeks: data.weeks.map((w) => ({ date: w.date, day: fmtDay(w.date), open: w.slots.length })),
+			enquiries: enquiries.length,
+			signOffs: data.signOffs,
+			sync: !data.syncedAt ? 'empty' : live?.status === 'offline' ? 'offline' : 'ok'
+		})
+	);
+
+	// The next service day at a glance.
+	const next = $derived(data.weekStats.find((w) => w.date === data.confirmCard.date) ?? null);
+	const nextGaps = $derived(data.weeks.find((w) => w.date === next?.date)?.slots ?? []);
 	const hasGaps = $derived(data.weeks.length > 0);
 
 	// The one chart: jobs filled on each Sunday, with the open ones stacked on top.
@@ -103,49 +130,31 @@
 		data.weeks.length > WEEKS_SHOWN + 1 ? data.weeks.length - WEEKS_SHOWN : 0
 	);
 	const weeks = $derived(allWeeks || !moreWeeks ? data.weeks : data.weeks.slice(0, WEEKS_SHOWN));
-	// The real joining step is the Google Form; coordinators paste its link into their own
-	// email or text. Nothing is sent from here. One action, so one button, not a menu of one.
-	async function copyJoin() {
-		try {
-			await navigator.clipboard.writeText(joinFormUrl);
-			toast.show({
-				message: 'Join form link copied. Paste it into your email or text.',
-				tone: 'ok'
-			});
-		} catch {
-			window.prompt('Copy the join form link', joinFormUrl);
-		}
-	}
 </script>
 
 <AdminHeader title="{hello}, {data.rota}">
 	{#snippet actions()}
-		<Button variant="secondary" size="sm" icon="link" onclick={copyJoin}>Copy join link</Button>
+		<JoinLink />
 	{/snippet}
 </AdminHeader>
 
-<!-- From 1280px: the numbers on top, the lead beside who has confirmed, then three charts. Phones
-     keep the source order: the lead first, then the numbers. -->
+<!-- Source order is the priority order: needs you, next Sunday, cover and gaps, numbers. -->
 <div class="dash">
-	<Card
-		class="s-8 m-12"
-		title="Needs attention"
-		titleId="attn"
-		figure={attention ? `${attention} to look at` : undefined}
-		figureTone="warn"
-		link={{ href: '/admin/enquiries', label: 'Enquiries board' }}
-		pad="flush"
-	>
-		{#if attention === 0 && data.offers.length === 0}
-			<p class="calm">
-				<Icon name="check" size={24} />
-				<strong>Nothing needs you</strong>
-				<span>
-					Every job for the next eight weeks has a name, and nobody is waiting on an answer.
-				</span>
-			</p>
-		{:else}
-			<ul class="ui-list" aria-labelledby="attn">
+	<NeedsYou class="s-12" items={queue} />
+	<NextUp class="s-8 m-12" week={next} day={next ? fmtDay(next.date) : ''} gaps={nextGaps} />
+
+	<ConfirmCard class="s-4 m-12" card={data.confirmCard} day={fmtDay(data.confirmCard.date ?? '')} />
+
+	{#if hasDetail}
+		<Card
+			class="s-8 m-12"
+			title="Cover and gaps"
+			titleId="cover"
+			figure={attention ? `${attention} to look at` : undefined}
+			figureTone="warn"
+			pad="flush"
+		>
+			<ul class="ui-list" aria-labelledby="cover">
 				{#each cants as p (p.person + p.slot)}
 					<ListRow
 						title="{p.person} can't make it"
@@ -244,11 +253,34 @@
 					</ListRow>
 				{/each}
 			</ul>
+		</Card>
+	{/if}
+
+	<Card
+		class={hasDetail ? 's-4 m-12' : 's-12'}
+		title="Recent changes"
+		figure={data.changes.length ? undefined : 'none yet'}
+		link={data.changes.length ? { href: '/admin/logs', label: 'See all' } : undefined}
+		pad="flush"
+	>
+		{#if data.changes.length === 0}
+			<p class="quiet pad">Changes to the Schedule show up here as they happen.</p>
+		{:else}
+			<ul class="ui-list">
+				{#each data.changes.slice(0, 3) as c, i (i)}
+					<ListRow
+						title="{c.job || 'A job'}, {logDay(c.date ?? '')}"
+						meta="{shownValue(c.was, c.job ?? '')} to {shownValue(c.now, c.job ?? '')}{c.by
+							? `, by ${c.by}`
+							: ''}{c.when ? `. ${fmtAgo(c.when, now)}` : ''}"
+					/>
+				{/each}
+			</ul>
 		{/if}
 	</Card>
 
 	<KpiStrip
-		class="s-12 s-first"
+		class="s-12"
 		label="This rota at a glance"
 		items={[
 			{
@@ -275,31 +307,6 @@
 			{ label: 'Trained on a job', value: data.trainedCount, hint: trainedHint }
 		]}
 	/>
-
-	<div class="dash-col s-4 m-12">
-		<ConfirmCard card={data.confirmCard} day={fmtDay(data.confirmCard.date ?? '')} />
-		<Card
-			title="Recent changes"
-			figure={data.changes.length ? undefined : 'none yet'}
-			link={data.changes.length ? { href: '/admin/logs', label: 'See all' } : undefined}
-			pad="flush"
-		>
-			{#if data.changes.length === 0}
-				<p class="quiet pad">Changes to the Schedule show up here as they happen.</p>
-			{:else}
-				<ul class="ui-list">
-					{#each data.changes.slice(0, 3) as c, i (i)}
-						<ListRow
-							title="{c.job || 'A job'}, {logDay(c.date ?? '')}"
-							meta="{shownValue(c.was, c.job ?? '')} to {shownValue(c.now, c.job ?? '')}{c.by
-								? `, by ${c.by}`
-								: ''}{c.when ? `. ${fmtAgo(c.when, now)}` : ''}"
-						/>
-					{/each}
-				</ul>
-			{/if}
-		</Card>
-	</div>
 
 	<Card
 		class="s-5 m-12"
@@ -372,24 +379,11 @@
 </div>
 
 <style>
-	.calm {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-1) var(--s-3);
-		margin: 0;
-		padding: var(--s-4) var(--s-5);
-		color: var(--ink2);
-	}
-	.calm :global(svg) {
-		color: var(--ok);
-	}
-	.pad,
 	.quiet {
 		margin: 0;
 		color: var(--ink2);
 	}
-	.pad {
+	.quiet.pad {
 		padding: var(--s-5);
 	}
 	.bars,

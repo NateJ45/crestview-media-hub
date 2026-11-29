@@ -24,6 +24,10 @@ PR has merged and the live site has been looked at.
       sheet. `DESIGN.md` rewritten shorter.
 - [ ] **C4. System pages.** Setup, logs, report, sign-in, error pages.
 - [x] **Stage boards** for Enquiries and Training (`StageBoard`, 2026-11-22).
+- [x] **E. Coordinator area made clear (2026-11-28).** Seven destinations (Today, Schedule,
+      People, Academy, Site and news, Insights, Setup; no URL or capability changed), the
+      overview rebuilt as "needs you first", one primary action on Schedule, People, a person,
+      Enquiries and Training, and shorter phone cards on Schedule and People.
 - [ ] **D. Motion pass, screenshot sweep, docs trim.** A full phone (360 to 400px) and
       light-mode screenshot sweep of every route at 320, 800, 1024 and 1440 in light and
       dark, in Standard and Large text; check the retuned sizes on pages that were built
@@ -49,7 +53,14 @@ PR has merged and the live site has been looked at.
 - Sidebar destinations and phone "More" come from data: `teamWorkspace`
   (`src/lib/team.ts`) and `adminGroupsFor` (`src/lib/admin-nav.ts`), each item gated by its
   capability, never by role name.
-- Coordinator view tabs: Sundays (Schedule, Draft rota, Worship documents), People
-  (Everyone, Training, Learning paths, Roles, Roster), Content (Guides, Checklists, Team
-  news, Public pages, Pictures, Emails), Setup (Setup, Logs). No URL moved.
+- Coordinator view tabs (regrouped 2026-11-28, piece E; DESIGN.md "Frame" has the list). No URL
+  moved.
 - Page bodies were not restyled in A; the later pieces do that.
+
+## Three areas (2026-11-28)
+
+The hub felt hard to find your way around, so the team and worship navigation is grouped
+**Schedule**, **Academy**, **Team**. The Academy is one home for courses, quizzes, job paths,
+guides, checklists and troubleshooting, with tabs; My Sundays lost its learning and help cards.
+No address changed: courses moved from `/my/learn` to `/my/learn/courses`, and `/my/learn` is
+still the way in. The coordinator area was not part of this.

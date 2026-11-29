@@ -7,8 +7,13 @@ import {
 	minusMinutes,
 	myCalendar,
 	serviceTime,
-	teamCurrent,
-	withAmPm
+	academyTabs,
+	hasAcademy,
+	teamWorkspace,
+	withAmPm,
+	workspaceCurrent,
+	worshipCurrent,
+	worshipWorkspace
 } from './team';
 import {
 	enqueue,
@@ -69,14 +74,57 @@ describe('times and dates', () => {
 	});
 });
 
-describe('teamCurrent', () => {
-	it('marks the right tab', () => {
-		expect(teamCurrent('/my', '/my')).toBe(true);
-		expect(teamCurrent('/my/cant-make-it', '/my')).toBe(true);
-		expect(teamCurrent('/my/checklist', '/my')).toBe(false);
-		expect(teamCurrent('/my/checklist', '/my/checklist')).toBe(true);
-		expect(teamCurrent('/my/details/', '/my/details')).toBe(true);
-		expect(teamCurrent('/admin', '/my')).toBe(false);
+describe('the three areas', () => {
+	const bar = (items: typeof teamWorkspace) => items.filter((i) => i.bar).map((i) => i.href);
+	const area = (section: string) =>
+		teamWorkspace.filter((i) => i.section === section).map((i) => i.href);
+
+	it('groups the sidebar into Schedule, Academy and Team', () => {
+		expect(area('schedule')).toEqual(['/my', '/my/this-sunday', '/my/for-you']);
+		expect(area('academy')).toEqual(['/my/learn']);
+		expect(area('team')).toEqual(['/my/news', '/my/shoots', '/my/details', '/my/settings']);
+		expect(teamWorkspace.some((i) => i.href === '/my/checklist' || i.href === '/wiki')).toBe(false);
+	});
+
+	it('keeps three places in each phone bar', () => {
+		expect(bar(teamWorkspace)).toEqual(['/my', '/my/this-sunday', '/my/learn']);
+		expect(bar(worshipWorkspace)).toEqual(['/worship', '/worship/order', '/my/learn']);
+	});
+
+	it('lights one item on every team page', () => {
+		const lit = (path: string) =>
+			teamWorkspace.filter((i) => workspaceCurrent(path, i.href)).map((i) => i.href);
+		for (const p of ['/my', '/my/cant-make-it', '/my/check-in', '/my/calendar'])
+			expect(lit(p), p).toEqual(['/my']);
+		for (const p of ['/my/this-sunday', '/my/this-sunday/order', '/my/checklist'])
+			expect(lit(p), p).toEqual(['/my/this-sunday']);
+		for (const p of [
+			'/my/learn',
+			'/my/learn/courses',
+			'/my/learn/c/booth-basics',
+			'/my/training',
+			'/my/problem',
+			'/wiki',
+			'/wiki/troubleshooting/feedback'
+		])
+			expect(lit(p), p).toEqual(['/my/learn']);
+		expect(lit('/my/details/')).toEqual(['/my/details']);
+		expect(lit('/admin')).toEqual([]);
+	});
+
+	it('lights the worship items, guides under the Academy', () => {
+		expect(worshipCurrent('/worship', '/worship')).toBe(true);
+		expect(worshipCurrent('/worship/news', '/worship')).toBe(false);
+		expect(worshipCurrent('/wiki/worship', '/my/learn')).toBe(true);
+		expect(worshipCurrent('/my/learn/courses', '/my/learn')).toBe(true);
+	});
+
+	it('gives the Academy tabs by capability, never job paths without the team', () => {
+		const hrefs = (r: Parameters<typeof academyTabs>[0]) => academyTabs(r).map((t) => t.href);
+		expect(hrefs(['volunteer'])).toContain('/my/learn/paths');
+		expect(hrefs(['guest', 'worship'])).not.toContain('/my/learn/paths');
+		expect(hasAcademy(['guest', 'worship'])).toBe(true);
+		expect(hasAcademy(['guest', 'viewer'])).toBe(false);
 	});
 });
 

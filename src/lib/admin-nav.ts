@@ -24,7 +24,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'home',
 		label: 'Overview',
 		title: 'Coordinators',
-		lede: 'Where the gaps are in the next eight weeks, who could fill them, and who is using the hub.'
+		lede: 'What needs you first, then the next Sunday and how the team is doing.'
 	},
 	{
 		href: '/admin/staff',
@@ -56,7 +56,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'mail',
 		label: 'Enquiries',
 		title: 'Enquiries',
-		lede: 'People who asked to try a Sunday, from first hello to joining. Move a card with its menu, or drag it on a wider screen.'
+		lede: 'People who asked to try a Sunday. Move a card as things go; nobody is emailed.'
 	},
 	{
 		href: '/admin/training',
@@ -219,12 +219,14 @@ export function currentAdminPage(pathname: string): AdminPage {
 }
 
 // ---- Destinations and view tabs ------------------------------------------------------
-// The coordinator area has about seven destinations (the sidebar and the phone bar). Each
-// destination holds the pages that are views of the same thing as a row of tabs. Grouping
+// The coordinator area has seven destinations (the sidebar and the phone bar), named like the
+// team side: today, the schedule, people, learning, then looking after the site and the hub.
+// Each destination holds the pages that are views of the same thing as a row of tabs. Grouping
 // only: no URL moves. Every page in `adminPages` is in exactly one group (admin-nav.spec.ts).
+// The order matters: the phone bar takes the first three the viewer may open.
 
 export type AdminGroupKey =
-	'overview' | 'sundays' | 'people' | 'creative' | 'content' | 'report' | 'setup' | 'staff';
+	'today' | 'schedule' | 'people' | 'academy' | 'site' | 'insights' | 'setup';
 
 type GroupIcon = AdminIcon | 'wrench';
 
@@ -239,13 +241,25 @@ interface GroupDef {
 }
 
 const GROUPS: GroupDef[] = [
-	{ key: 'overview', label: 'Overview', icon: 'home', section: 'run', tabs: [{ href: '/admin' }] },
+	// Church staff have no Overview: for them this destination is the church overview.
 	{
-		key: 'sundays',
-		label: 'Sundays',
+		key: 'today',
+		label: 'Today',
+		icon: 'home',
+		section: 'run',
+		tabs: [{ href: '/admin' }, { href: '/admin/staff' }]
+	},
+	{
+		key: 'schedule',
+		label: 'Schedule',
 		icon: 'calendar',
 		section: 'run',
-		tabs: [{ href: '/admin/schedule' }, { href: '/admin/draft' }, { href: '/admin/worship' }]
+		tabs: [
+			{ href: '/admin/schedule', label: 'Sundays' },
+			{ href: '/admin/draft' },
+			{ href: '/admin/worship' },
+			{ href: '/admin/shoots' }
+		]
 	},
 	{
 		key: 'people',
@@ -254,46 +268,39 @@ const GROUPS: GroupDef[] = [
 		section: 'run',
 		tabs: [
 			{ href: '/admin/people', label: 'Everyone' },
+			{ href: '/admin/roster' },
 			{ href: '/admin/enquiries' },
-			{ href: '/admin/training' },
-			{ href: '/admin/paths' },
-			{ href: '/admin/courses' },
-			{ href: '/admin/people/roles' },
-			{ href: '/admin/roster' }
+			{ href: '/admin/people/roles' }
 		]
 	},
 	{
-		key: 'creative',
-		label: 'Creative',
+		key: 'academy',
+		label: 'Academy',
+		icon: 'route',
+		section: 'run',
+		tabs: [
+			{ href: '/admin/training' },
+			{ href: '/admin/paths', label: 'Job paths' },
+			{ href: '/admin/courses' },
+			{ href: '/admin/wiki' },
+			{ href: '/admin/checklists' }
+		]
+	},
+	{
+		key: 'site',
+		label: 'Site and news',
 		icon: 'slides',
-		section: 'run',
-		tabs: [{ href: '/admin/shoots' }]
-	},
-	// Last of the weekly group: coordinators already have the Overview; church staff land here.
-	{
-		key: 'staff',
-		label: 'Church overview',
-		icon: 'calendar',
-		section: 'run',
-		tabs: [{ href: '/admin/staff' }]
-	},
-	{
-		key: 'content',
-		label: 'Content',
-		icon: 'book',
 		section: 'manage',
 		tabs: [
-			{ href: '/admin/wiki' },
-			{ href: '/admin/checklists' },
-			{ href: '/admin/news' },
 			{ href: '/admin/pages' },
 			{ href: '/admin/media' },
-			{ href: '/admin/emails' }
+			{ href: '/admin/news' },
+			{ href: '/admin/emails', label: 'Email words' }
 		]
 	},
 	{
-		key: 'report',
-		label: 'Report',
+		key: 'insights',
+		label: 'Insights',
 		icon: 'chart',
 		section: 'manage',
 		tabs: [{ href: '/admin/report' }, { href: '/admin/health' }]
@@ -349,7 +356,7 @@ export function adminGroupsFor(roles: Parameters<typeof can>[0]): AdminGroup[] {
 /** The destination a coordinator page belongs to. */
 export function adminGroupOf(pathname: string): AdminGroupKey {
 	const href = currentAdminPage(pathname).href;
-	return adminGroupsAll.find((g) => g.tabs.some((t) => t.href === href))?.key ?? 'overview';
+	return adminGroupsAll.find((g) => g.tabs.some((t) => t.href === href))?.key ?? 'today';
 }
 
 /** The pathname is inside the coordinator area. */

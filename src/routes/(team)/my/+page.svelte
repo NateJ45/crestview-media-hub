@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { can } from '#lib/capabilities.js';
 	// My Sundays: one lead, the next Sunday as a ticket (when, arrive by, job, where, who is
-	// beside you, one answer), with a line that changes through the week (WeekNote). Under it,
-	// in lower weight: the checklist as one row, "Your year", open jobs you are trained for,
-	// your next learning step, the Sundays after it and one "Need something?" list.
+	// beside you, one answer, the week's note and the ways into the day). Beside it (under it on a
+	// phone) only what needs an answer: cover asks, unread news, and on a serving day the quick
+	// fixes. Then the Sundays after it, "Get set up" until it is done or put away, and the rest
+	// folded under "More".
+	// Learning lives in the Academy (/my/learn), not here.
 	// The lead follows the clock (service-status.ts): Live during your service (the checklist and
 	// "Something's wrong?" instead of the answer buttons), and once your last service that day
 	// has ended a calm "Thanks for serving today" over the NEXT Sunday's ticket.
@@ -28,20 +30,19 @@
 	import { rise, vtName } from '#lib/motion.js';
 	import { TROUBLESHOOTING_HREF, arriveBy, fixesFor, servingToday } from '#lib/team-morning.js';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
-	import { PROBLEM_FORM_URL, longDate, shortDate, withAmPm } from '#lib/team.js';
+	import { PROBLEM_FORM_URL, longDate, withAmPm } from '#lib/team.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 	import CantMakeItSheet from './CantMakeItSheet.svelte';
 	import CoverAsks from './CoverAsks.svelte';
 	import BoardCard from './BoardCard.svelte';
 	import SundayList from '#lib/components/team/SundayList.svelte';
 	import NewsCard from './NewsCard.svelte';
-	import LearnStep from '#lib/components/team/LearnStep.svelte';
 	import OpenJobs from '#lib/components/team/OpenJobs.svelte';
 	import WeekNote from '#lib/components/team/WeekNote.svelte';
 	import YourYear from '#lib/components/team/YourYear.svelte';
-	import CalendarSubscribe from '#lib/components/team/CalendarSubscribe.svelte';
 	import FirstRunCard from '#lib/components/team/FirstRunCard.svelte';
-	import ChurchfrontCard from '#lib/components/team/ChurchfrontCard.svelte';
+	import MoreFold from '#lib/components/team/MoreFold.svelte';
+	import TicketLinks from '#lib/components/team/TicketLinks.svelte';
 	import { showFirstRun } from '#lib/first-run.js';
 	import { paceLine, withTodayServed } from '#lib/my-year.js';
 	import { weekPhase } from '#lib/arrival.js';
@@ -194,6 +195,8 @@
 	);
 	const checklistHref = $derived(next ? `/my/checklist?id=${encodeURIComponent(next.id)}` : '');
 	const arrive = $derived(next ? arriveBy(next.jobs) : null);
+	// Is anything waiting on this person (the column beside the ticket)?
+	const waiting = $derived(data.requests.length > 0 || data.news.unread > 0 || (morning && !!next));
 	const status = $derived(
 		morning && next
 			? `Today you're on ${[...new Set(next.jobs.map((j) => j.role))].join(' and ')}.`
@@ -210,18 +213,9 @@
 <div class="page-wrap page-col">
 	<PageHeader title="{hello}, {data.rota}" {status} />
 
-	<div class="board">
-		<div class="full">
-			<CoverAsks
-				requests={data.requests}
-				result={form && 'request' in form
-					? (form as { request?: string; filled?: boolean; message?: string })
-					: null}
-			/>
-		</div>
-
-		{#if next}
-			<div class="span-2">
+	<div class={waiting ? 'col-rail' : 'stack'}>
+		<div class="stack">
+			{#if next}
 				<Card tone="sky" pad="lg" label="Your next Sunday">
 					<div class="ticket" style:view-transition-name={vtName('sunday', next.date)}>
 						{#if thanks}
@@ -331,36 +325,16 @@
 						{#if next.learning}
 							<p class="sub">Someone is learning alongside you this week.</p>
 						{/if}
-					</div>
-				</Card>
-			</div>
-			{#if !thanks}
-				<BoardCard id="this-sunday" title="For this Sunday">
-					<ul class="ui-list">
-						{#if ready && ready.checklistSteps > 0}
-							<ListRow
-								title="Your checklist for Sunday"
-								meta={ready.checklistDone === ready.checklistSteps
-									? 'Every step ticked. Thank you.'
-									: `${ready.checklistDone} of ${ready.checklistSteps} steps ticked`}
-								href={checklistHref}
+						{#if !thanks}
+							<TicketLinks
+								checklist={ready && ready.checklistSteps > 0
+									? { href: checklistHref, done: ready.checklistDone, steps: ready.checklistSteps }
+									: null}
 							/>
 						{/if}
-						<ListRow
-							title="Who's on with me"
-							meta="The whole team for this Sunday"
-							href="/my/this-sunday"
-						/>
-						<ListRow
-							title="The order of the service"
-							meta="What your job does at each point"
-							href="/my/this-sunday/order"
-						/>
-					</ul>
-				</BoardCard>
-			{/if}
-		{:else}
-			<div class="span-2">
+					</div>
+				</Card>
+			{:else}
 				<Card label="Your next Sunday">
 					<EmptyState title="No Sundays for you just yet" icon="calendar">
 						When the coordinators put you on the rota, it shows here straight away.
@@ -369,119 +343,122 @@
 						{/snippet}
 					</EmptyState>
 				</Card>
-			</div>
-		{/if}
+			{/if}
+		</div>
 
-		{#if showFirst}
-			<div class="span-2"><FirstRunCard state={data.firstRun} calendar={data.calendar} /></div>
-		{/if}
+		<div class="rail">
+			<CoverAsks
+				requests={data.requests}
+				result={form && 'request' in form
+					? (form as { request?: string; filled?: boolean; message?: string })
+					: null}
+			/>
 
-		{#if !data.firstRun.done.includes('churchfront')}<ChurchfrontCard />{/if}
+			{#if morning && next}
+				<BoardCard id="fixes" title="Something's wrong?">
+					<ul class="ui-list">
+						{#each fixesFor([...new Set(next.jobs.map((j) => j.tone))]) as f (f.href)}
+							<ListRow title={f.title} href={f.href} />
+						{/each}
+						<ListRow
+							title="Every troubleshooting guide"
+							meta="Sound, slides, stream, cameras"
+							href={TROUBLESHOOTING_HREF}
+						/>
+						<ListRow
+							title="Report a problem from Sunday"
+							href={data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL}
+						/>
+					</ul>
+					<p class="hint">
+						<Button variant="quiet" icon="search" onclick={() => openSearch()}>
+							Search the guides
+						</Button>
+					</p>
+				</BoardCard>
+			{/if}
 
-		<div class="span-2"><YourYear {year} today={data.today} /></div>
-		<OpenJobs jobs={data.openJobs} result={offerResult} />
-		{#if data.learnStep}<LearnStep step={data.learnStep} />{/if}
-
-		{#if morning && next}
-			<BoardCard id="fixes" title="Something's wrong?">
-				<ul class="ui-list">
-					{#each fixesFor([...new Set(next.jobs.map((j) => j.tone))]) as f (f.href)}
-						<ListRow title={f.title} href={f.href} />
-					{/each}
-					<ListRow
-						title="Every troubleshooting guide"
-						meta="Sound, slides, stream, cameras"
-						href={TROUBLESHOOTING_HREF}
-					/>
-				</ul>
-				<p class="hint">
-					<Button variant="quiet" icon="search" onclick={() => openSearch()}>
-						Search the guides
-					</Button>
-				</p>
-			</BoardCard>
-		{/if}
-
-		{#if data.calendar && !(showFirst && !data.firstRun.done.includes('calendar'))}
-			<Card title="Your calendar">
-				<CalendarSubscribe links={data.calendar} />
-			</Card>
-		{/if}
-
-		<BoardCard id="need" title="Need something?">
-			<ul class="ui-list">
-				{#if !morning}
-					<ListRow
-						title="Something not working?"
-						meta="Browse the guides, or search them"
-						href="/wiki"
-					/>
-				{/if}
-				<ListRow
-					title="Report a problem from Sunday"
-					meta={data.formsInApp ? 'A short form' : 'A short form, opens in a new tab'}
-					href={data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL}
-				/>
-				{#if data.formsInApp}
-					<ListRow title="Check in" meta="Your service, how often, days away" href="/my/check-in" />
-					<ListRow title="My training" meta="Which jobs you can do" href="/my/training" />
-				{/if}
-				<ListRow
-					title="Tell us days you'll be away"
-					meta="So nobody puts you on"
-					href="/my/details#away"
-				/>
-				{#if next}
-					<ListRow
-						title="Add this Sunday to my calendar"
-						meta="A file your calendar app opens"
-						href="/my/calendar.ics?id={encodeURIComponent(next.id)}"
-					/>
-				{/if}
-				{#if can(data.myRoles, 'admin.enter')}
-					<ListRow
-						title="Open the coordinator area"
-						meta="Schedule, roster and setup"
-						href="/admin"
-					/>
-				{:else}
-					<ListRow title="Learn the jobs" meta="Free videos to watch at home" href="/learn" />
-				{/if}
-			</ul>
-			<p class="hint">Questions? Ask {s.coordinators || 'the coordinators'}.</p>
-		</BoardCard>
-
-		{#if data.news.items.length}
-			<NewsCard {...data.news} />
-		{/if}
-
-		<div class="full">
-			<Card
-				title="Your next Sundays"
-				titleId="next-sundays"
-				figure={later.length ? `${later.length}` : undefined}
-				pad="flush"
-			>
-				{#if later.length}
-					<SundayList sundays={shown} />
-					{#if later.length > FIRST}
-						<p class="hint">
-							<Button
-								size="sm"
-								variant="secondary"
-								aria-expanded={showAll}
-								onclick={() => (showAll = !showAll)}
-							>
-								{showAll ? 'Show fewer Sundays' : `Show all ${later.length}`}
-							</Button>
-						</p>
-					{/if}
-				{:else}
-					<p class="hint">Nothing else on the rota for you yet.</p>
-				{/if}
-			</Card>
+			{#if data.news.unread > 0}<NewsCard {...data.news} />{/if}
 		</div>
 	</div>
+
+	<Card
+		title="Your next Sundays"
+		titleId="next-sundays"
+		figure={later.length ? `${later.length}` : undefined}
+		pad="flush"
+	>
+		{#if later.length}
+			<SundayList sundays={shown} />
+			{#if later.length > FIRST}
+				<p class="hint">
+					<Button
+						size="sm"
+						variant="secondary"
+						aria-expanded={showAll}
+						onclick={() => (showAll = !showAll)}
+					>
+						{showAll ? 'Show fewer Sundays' : `Show all ${later.length}`}
+					</Button>
+				</p>
+			{/if}
+		{:else}
+			<p class="hint">Nothing else on the rota for you yet.</p>
+		{/if}
+	</Card>
+
+	{#if showFirst}<FirstRunCard state={data.firstRun} calendar={data.calendar} />{/if}
+
+	<MoreFold
+		open={!!offerResult}
+		note={data.openJobs.length
+			? `${data.openJobs.length} open ${data.openJobs.length === 1 ? 'job' : 'jobs'}, your year, calendar and away days`
+			: 'Your year, calendar and away days'}
+	>
+		<div class="board">
+			<OpenJobs jobs={data.openJobs} result={offerResult} />
+			<div class="span-2"><YourYear {year} today={data.today} /></div>
+			{#if data.news.items.length && data.news.unread === 0}<NewsCard {...data.news} />{/if}
+			<Card title="Dates and calendar" pad="flush">
+				<ul class="ui-list">
+					<ListRow
+						title="Tell us days you'll be away"
+						meta="So nobody puts you on"
+						href="/my/details#away"
+					/>
+					{#if data.formsInApp}
+						<ListRow
+							title="Check in"
+							meta="Your service, how often, days away"
+							href="/my/check-in"
+						/>
+					{/if}
+					{#if data.calendar}
+						<ListRow
+							title="Subscribe to your calendar"
+							meta="Your Sundays in your calendar app"
+							href="/my/calendar"
+						/>
+					{/if}
+					{#if next}
+						<ListRow
+							title="Add this Sunday to my calendar"
+							meta="A file your calendar app opens"
+							href="/my/calendar.ics?id={encodeURIComponent(next.id)}"
+						/>
+					{/if}
+					{#if can(data.myRoles, 'admin.enter')}
+						<ListRow
+							title="Open the coordinator area"
+							meta="Schedule, roster and setup"
+							href="/admin"
+						/>
+					{/if}
+				</ul>
+				<p class="hint">Questions? Ask {s.coordinators || 'the coordinators'}.</p>
+			</Card>
+		</div>
+	</MoreFold>
 </div>
 
 <CantMakeItSheet bind:card={sheetFor} coordinators={s.coordinators} cover={data.cover} />

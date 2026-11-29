@@ -5,16 +5,8 @@
 	import { BlockBody } from '#lib/editor/index.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import {
-		Badge,
-		Button,
-		Card,
-		PageHeader,
-		ProgressBar,
-		Segmented,
-		Tabs
-	} from '#lib/components/ui/index.js';
-	import { LEARN_TABS } from '#lib/team.js';
+	import { Badge, Button, Card, ProgressBar, Segmented } from '#lib/components/ui/index.js';
+	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
 	import type { PageProps } from './$types';
 
@@ -32,17 +24,19 @@
 	const levelTone = (l: string) => (l === 'Trained' ? 'ok' : l === 'Training' ? 'info' : 'neutral');
 </script>
 
-<Seo title="Learning" noindex />
+<Seo title="Job paths" noindex />
 
 <div class="page-wrap page-col">
-	<PageHeader
-		title="Learning"
+	<AcademyHeader
+		current="/my/learn/paths"
 		lede="One job at a time, in small steps. Tick the guides and videos as you go; a coordinator signs off the Sundays."
 	>
-		{#snippet tabs()}
-			<Tabs items={[...LEARN_TABS]} current="/my/learn/paths" label="Learning" />
+		{#snippet actions()}
+			{#if data.formsInApp}
+				<Button href="/my/training" variant="secondary">Tell us what you can do</Button>
+			{/if}
 		{/snippet}
-	</PageHeader>
+	</AcademyHeader>
 
 	<div class="jobs">
 		<Segmented

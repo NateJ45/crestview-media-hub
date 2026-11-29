@@ -12,6 +12,7 @@
 	import { editedLine } from '#lib/wiki/reader.js';
 	import { isJobSection, sectionOf } from '#lib/wiki/sections.js';
 	import { JOBS, areaLabel } from '#lib/wiki/types.js';
+	import { hasAcademy } from '#lib/team.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -76,6 +77,9 @@
 	<div class="bar">
 		<nav class="crumbs" aria-label="Where you are">
 			<ol>
+				{#if hasAcademy(data.myRoles)}
+					<li><a href="/my/learn">Academy</a></li>
+				{/if}
 				<li><a href="/wiki">Guides</a></li>
 				{#each data.crumbs as c (c.id)}
 					<li><a href="/wiki/{c.slug}">{c.title}</a></li>
