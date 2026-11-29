@@ -128,6 +128,11 @@
 </script>
 
 <AdminHeader>
+	{#snippet actions()}
+		{#if withGaps.length}
+			<Button icon="calendar" onclick={() => open(withGaps[0].id)}>Fill the next gap</Button>
+		{/if}
+	{/snippet}
 	{#snippet meta()}
 		{#if edits.unsaved > 0}
 			<span in:rise={{ y: 4 }}>
@@ -172,7 +177,7 @@
 			{/snippet}
 		</Toolbar>
 		<p class="adm-meta">
-			Open a Sunday to change it.<span class="kbd-only"> Enter saves, Esc puts it back.</span>
+			Open a Sunday to change it.{' '}<span class="kbd-only">Enter saves, Esc puts it back.</span>
 		</p>
 
 		{#if shownServices.length === 0}
@@ -239,6 +244,7 @@
 										data-label="{SLOT_INFO[k].service} {SLOT_INFO[k].job}"
 										class:edge={groupStart.has(k)}
 										class:gapcell={v === '' && !isCreativeSlot(k)}
+										class:quiet={v === NOT_NEEDED || (v === '' && isCreativeSlot(k))}
 									>
 										{#if v === ''}
 											<span class="fill">{isCreativeSlot(k) ? 'Add' : 'Fill'}</span>
@@ -572,6 +578,9 @@
 		}
 		.edge {
 			border-left: 0;
+		}
+		td.quiet {
+			display: none;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

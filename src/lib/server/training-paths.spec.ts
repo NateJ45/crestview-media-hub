@@ -13,6 +13,7 @@ import {
 	pathDoc,
 	progressFor,
 	signOff,
+	signOffsWaiting,
 	tickSelf,
 	trainingProfiles,
 	undoSignOff
@@ -376,5 +377,39 @@ describe('Photo and Video paths', () => {
 		);
 		expect(r).toMatchObject({ ok: true });
 		expect(s.sent).toEqual([]);
+	});
+});
+
+describe('signOffsWaiting', () => {
+	const person = (rota: string, status = 'On rota') =>
+		db.raw
+			.prepare('INSERT INTO people (rota, full, status, sort) VALUES (?, ?, ?, 0)')
+			.run(rota, rota + ' Example', status);
+	const mark = (who: string, stepId: string, kind: string) =>
+		db.raw
+			.prepare(
+				"INSERT INTO training_progress (id, person, job, step_id, kind, note, done_at, done_by) VALUES (?, ?, 'camera', ?, ?, '', '2026-11-01T00:00:00Z', ?)"
+			)
+			.run(`${who}-${stepId}`, who, stepId, kind, who);
+
+	it('lists someone whose next step is a coordinator sign-off, and nobody else', async () => {
+		const steps = (await livePath(db, 'camera')).steps;
+		const first = steps.findIndex((s) => s.kind === 'shadow');
+		expect(first).toBeGreaterThan(0);
+		person('Sam');
+		person('Pat');
+		person('Jordan', 'Not on rota');
+		for (const s of steps.slice(0, first)) {
+			mark('Sam', s.id, s.kind);
+			mark('Jordan', s.id, s.kind);
+		}
+		// Pat has only just started: the next step is still theirs.
+		mark('Pat', steps[0].id, steps[0].kind);
+		expect(await signOffsWaiting(db)).toEqual([{ person: 'Sam', job: 'Camera' }]);
+	});
+
+	it('is empty when nobody has started', async () => {
+		person('Sam');
+		expect(await signOffsWaiting(db)).toEqual([]);
 	});
 });

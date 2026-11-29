@@ -14,7 +14,7 @@ import {
 import { requireCan } from './guards';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { grantRole, grantsFor, listGrants, revokeGrant } from './role-grants';
-import { adminPagesFor } from '../../routes/(admin)/admin/nav.js';
+import { adminGroupsFor, adminPagesFor } from '../../routes/(admin)/admin/nav.js';
 
 // The whole map, written out by hand so a change to CAPABILITIES has to change this too.
 const EXPECTED: Record<Capability, AnyRole[]> = {
@@ -173,6 +173,15 @@ describe('the coordinator area sub-navigation', () => {
 	});
 	it('shows a volunteer nothing', () => {
 		expect(hrefs(['volunteer'])).toEqual([]);
+	});
+	it('gives church staff three destinations in the sidebar and no empty one', () => {
+		const groups = adminGroupsFor(['guest', 'viewer']);
+		expect(groups.map((g) => [g.label, g.href])).toEqual([
+			['Today', '/admin/staff'],
+			['Schedule', '/admin/worship'],
+			['Insights', '/admin/report']
+		]);
+		for (const g of groups) expect(g.tabs.length).toBeGreaterThan(0);
 	});
 });
 

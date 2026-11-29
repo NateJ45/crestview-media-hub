@@ -8,13 +8,18 @@
 	import SyncState from './SyncState.svelte';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
 	import { openSearch } from './wiki/search-state.svelte.js';
+	import { hubHome } from '#lib/hub-home.js';
 
 	let { who = null }: { who?: { rota: string; role: string } | null } = $props();
 </script>
 
 <header class="head">
 	<div class="brand">
-		<a href="/" class="logo">
+		<a
+			href={who ? hubHome(page.data.myRoles, page.url.pathname) : '/'}
+			class="logo"
+			aria-label={who ? 'Media Team, hub home' : undefined}
+		>
 			<img src={logo} alt="Crestview Presbyterian Church" width="133" height="32" />
 		</a>
 		{#if who && inAdmin(page.url.pathname)}

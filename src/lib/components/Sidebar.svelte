@@ -21,6 +21,7 @@
 	} from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import { openSearch } from './wiki/search-state.svelte.js';
+	import { hubHome } from '#lib/hub-home.js';
 
 	let { who = null }: { who?: { rota: string; role: string } | null } = $props();
 
@@ -88,7 +89,7 @@
 </script>
 
 <aside class="side">
-	<a href="/" class="brand">
+	<a href={hubHome(roles, path)} class="brand" aria-label="Media Team, hub home">
 		<img src={logo} alt="Crestview Presbyterian Church" width="200" height="48" />
 		<span class="team">Media Team</span>
 	</a>

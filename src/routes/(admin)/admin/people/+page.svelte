@@ -1,10 +1,11 @@
 <script lang="ts">
 	// People: one row per person on the rota, a column per job showing Trained or Learning, a
-	// search in the toolbar. A row opens that person's page. Status chips use one fixed status
+	// search and a job filter in the toolbar (phone cards list only the jobs someone is on). A row opens that person's page. Status chips use one fixed status
 	// style (TrainingChip); the job colour stays in the column header.
 	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 	import { DataTable, EmptyState, Field, Toolbar, TrainingChip } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
+	import JoinLink from '#lib/components/admin/JoinLink.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
@@ -12,9 +13,18 @@
 	type Person = (typeof data.people)[number];
 
 	let q = $state('');
+	let can = $state('');
 	const shown = $derived(
-		data.people.filter((p) => p.rota.toLowerCase().includes(q.trim().toLowerCase()))
+		data.people.filter(
+			(p) =>
+				p.rota.toLowerCase().includes(q.trim().toLowerCase()) &&
+				(!can || level(p, can as (typeof TRAINING_JOBS)[number]) !== 'none')
+		)
 	);
+	const jobOptions = [
+		{ value: '', label: 'Every job' },
+		...TRAINING_JOBS.map((j) => ({ value: j, label: TRAINING_INFO[j].job }))
+	];
 	const cell = (p: Person, job: (typeof TRAINING_JOBS)[number]) =>
 		p.jobs.find((j) => j.job === job);
 	const level = (p: Person, job: (typeof TRAINING_JOBS)[number]) => {
@@ -35,14 +45,19 @@
 			key: job,
 			label: TRAINING_INFO[job].job,
 			type: 'custom',
-			value: (p) => words(p, job)
+			value: (p) => words(p, job),
+			phoneHide: (p) => level(p, job) === 'none'
 		}))
 	];
 </script>
 
 <AdminHeader
 	status="{data.people.length} {data.people.length === 1 ? 'person' : 'people'} on the rota"
-/>
+>
+	{#snippet actions()}
+		<JoinLink variant="primary" />
+	{/snippet}
+</AdminHeader>
 
 <div class="stack">
 	<Toolbar label="Find someone">
@@ -59,6 +74,15 @@
 				/>
 			</div>
 		{/snippet}
+		{#snippet end()}
+			<Field
+				id="people-job"
+				label="Trained or learning on"
+				type="select"
+				options={jobOptions}
+				bind:value={can}
+			/>
+		{/snippet}
 	</Toolbar>
 
 	<DataTable
@@ -73,7 +97,9 @@
 			<TrainingChip level={level(p, job)} words={words(p, job)} />
 		{/snippet}
 		{#snippet empty()}
-			<EmptyState title="Nobody by that name" icon="team" />
+			<EmptyState title="Nobody matches that" icon="team">
+				Try another name, or choose Every job.
+			</EmptyState>
 		{/snippet}
 	</DataTable>
 </div>

@@ -44,6 +44,8 @@ export type Column<T> = {
 	 * (numbers keep theirs). With neither marked the card shows label and value lines.
 	 */
 	role?: 'primary' | 'secondary';
+	/** Leave this cell out of the phone card when it says nothing (the table keeps it). */
+	phoneHide?: (row: T) => boolean;
 };
 
 /** The column that carries the row's link: the marked one, else the first non-actions column. */

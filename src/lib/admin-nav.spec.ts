@@ -21,38 +21,60 @@ describe('coordinator destinations and view tabs', () => {
 		}
 	});
 
-	it('has about seven destinations and keeps the grouped tab order', () => {
-		expect(adminGroupsAll.map((g) => g.key)).toEqual([
-			'overview',
-			'sundays',
-			'people',
-			'creative',
-			'staff',
-			'content',
-			'report',
-			'setup'
+	// The capability each page had before the regrouping (2026-11-28). Moving a page between
+	// destinations must never change who may open it, so this list is written out by hand.
+	it('keeps every page on its original capability', () => {
+		const caps = Object.fromEntries(
+			adminGroupsAll.flatMap((g) => g.tabs.map((t) => [t.href, t.cap]))
+		);
+		expect(caps).toEqual({
+			'/admin': 'rota.read',
+			'/admin/staff': 'staff.overview',
+			'/admin/schedule': 'rota.read',
+			'/admin/draft': 'rota.read',
+			'/admin/worship': 'staff.overview',
+			'/admin/shoots': 'shoots.manage',
+			'/admin/people': 'rota.read',
+			'/admin/roster': 'rota.read',
+			'/admin/enquiries': 'enquiries.read',
+			'/admin/people/roles': 'roles.manage',
+			'/admin/training': 'rota.read',
+			'/admin/paths': 'training.edit',
+			'/admin/courses': 'training.edit',
+			'/admin/wiki': 'worship.guides',
+			'/admin/checklists': 'checklists.edit',
+			'/admin/pages': 'pages.edit',
+			'/admin/media': 'media.upload',
+			'/admin/news': 'worship.news',
+			'/admin/emails': 'emails.edit',
+			'/admin/report': 'report.read',
+			'/admin/health': 'health.read',
+			'/admin/setup': 'rota.read',
+			'/admin/logs': 'rota.read'
+		});
+		expect(adminPages).toHaveLength(Object.keys(caps).length);
+	});
+
+	it('has seven destinations, none holding more than five tabs', () => {
+		expect(adminGroupsAll.map((g) => g.label)).toEqual([
+			'Today',
+			'Schedule',
+			'People',
+			'Academy',
+			'Site and news',
+			'Insights',
+			'Setup'
 		]);
 		const tabs = (key: string) =>
 			adminGroupsAll.find((g) => g.key === key)?.tabs.map((t) => t.label);
-		expect(tabs('sundays')).toEqual(['Schedule', 'Draft rota', 'Worship documents']);
-		expect(tabs('people')).toEqual([
-			'Everyone',
-			'Enquiries',
-			'Training',
-			'Learning paths',
-			'Courses',
-			'Roles',
-			'Roster'
-		]);
-		expect(tabs('content')).toEqual([
-			'Guides',
-			'Checklists',
-			'Team news',
-			'Public pages',
-			'Pictures',
-			'Emails'
-		]);
+		expect(tabs('today')).toEqual(['Overview', 'Church overview']);
+		expect(tabs('schedule')).toEqual(['Sundays', 'Draft rota', 'Worship documents', 'Shoots']);
+		expect(tabs('people')).toEqual(['Everyone', 'Roster', 'Enquiries', 'Roles']);
+		expect(tabs('academy')).toEqual(['Training', 'Job paths', 'Courses', 'Guides', 'Checklists']);
+		expect(tabs('site')).toEqual(['Public pages', 'Pictures', 'Team news', 'Email words']);
+		expect(tabs('insights')).toEqual(['Report', 'Rota health']);
 		expect(tabs('setup')).toEqual(['Setup', 'Logs']);
+		for (const g of adminGroupsAll) expect(g.tabs.length).toBeLessThanOrEqual(5);
 	});
 
 	it('shows a coordinator every page and opens each destination on its first tab', () => {
@@ -63,35 +85,50 @@ describe('coordinator destinations and view tabs', () => {
 				.sort()
 		);
 		const opens = Object.fromEntries(adminGroupsFor(roles).map((g) => [g.key, g.href]));
-		expect(opens.sundays).toBe('/admin/schedule');
-		expect(opens.content).toBe('/admin/wiki');
-		expect(opens.overview).toBe('/admin');
+		expect(opens.today).toBe('/admin');
+		expect(opens.schedule).toBe('/admin/schedule');
+		expect(opens.academy).toBe('/admin/training');
+		// The phone bar is the first three: what a coordinator reaches for on a Sunday.
+		const bar = adminGroupsFor(roles).slice(0, 3);
+		expect(bar.map((g) => g.label)).toEqual(['Today', 'Schedule', 'People']);
 	});
 
-	it('hides what an editor may not open, and whole destinations with nothing left', () => {
+	const shape = (roles: AnyRole[]) =>
+		Object.fromEntries(adminGroupsFor(roles).map((g) => [g.label, g.tabs.map((t) => t.href)]));
+
+	it('gives each narrow grant only its pages, with no empty destination', () => {
+		expect(shape(['guest', 'viewer'])).toEqual({
+			Today: ['/admin/staff'],
+			Schedule: ['/admin/worship'],
+			Insights: ['/admin/report']
+		});
+		expect(shape(['volunteer', 'editor'])).toEqual({
+			Academy: ['/admin/paths', '/admin/courses', '/admin/wiki', '/admin/checklists'],
+			'Site and news': ['/admin/pages', '/admin/media', '/admin/news']
+		});
+		expect(shape(['guest', 'worshipLead'])).toEqual({
+			Academy: ['/admin/wiki'],
+			'Site and news': ['/admin/news']
+		});
+		expect(shape(['volunteer'])).toEqual({});
 		const roles: AnyRole[] = ['volunteer', 'editor'];
 		expect(tabHrefs(roles).sort()).toEqual(
 			adminPagesFor(roles)
 				.map((p) => p.href)
 				.sort()
 		);
-		const keys = adminGroupsFor(roles).map((g) => g.key);
-		expect(keys).toEqual(['people', 'content']);
-		// Learning paths only: the People destination opens there and shows one tab.
-		const people = adminGroupsFor(roles).find((g) => g.key === 'people');
-		expect(people?.tabs.map((t) => t.href)).toEqual(['/admin/paths', '/admin/courses']);
-		expect(people?.href).toBe('/admin/paths');
 	});
 
 	it('finds the destination of any admin path, including sub-pages', () => {
-		expect(adminGroupOf('/admin')).toBe('overview');
-		expect(adminGroupOf('/admin/draft')).toBe('sundays');
-		expect(adminGroupOf('/admin/people')).toBe('people');
+		expect(adminGroupOf('/admin')).toBe('today');
+		expect(adminGroupOf('/admin/staff')).toBe('today');
+		expect(adminGroupOf('/admin/draft')).toBe('schedule');
+		expect(adminGroupOf('/admin/shoots')).toBe('schedule');
 		expect(adminGroupOf('/admin/people/Sam')).toBe('people');
 		expect(adminGroupOf('/admin/people/roles')).toBe('people');
-		expect(adminGroupOf('/admin/emails/history')).toBe('content');
+		expect(adminGroupOf('/admin/wiki/12')).toBe('academy');
+		expect(adminGroupOf('/admin/emails/history')).toBe('site');
 		expect(adminGroupOf('/admin/logs/')).toBe('setup');
-		expect(adminGroupOf('/admin/staff')).toBe('staff');
 	});
 
 	it('knows what is inside the coordinator area', () => {

@@ -61,6 +61,13 @@
 	lede={data.person.full}
 	back={{ href: '/admin/people', label: 'Everyone' }}
 >
+	{#snippet actions()}
+		{#if data.person.email}
+			<Button variant="secondary" size="sm" icon="external" href={`mailto:${data.person.email}`}>
+				Email {data.person.rota}
+			</Button>
+		{/if}
+	{/snippet}
 	{#snippet meta()}
 		<Avatar name={data.person.rota} size={40} />
 		<Badge tone={data.person.status === 'On rota' ? 'ok' : 'neutral'}>{data.person.status}</Badge>
@@ -160,7 +167,14 @@
 									/>
 									<Field id={`note-${s.id}`} label="Note (optional)" name="note" maxlength={200} />
 									<div>
-										<Button type="submit" icon="check" disabled={busy === s.id}>Sign off</Button>
+										<Button
+											type="submit"
+											icon="check"
+											variant={s.id === path.nextId ? 'primary' : 'secondary'}
+											disabled={busy === s.id}
+										>
+											Sign off
+										</Button>
 									</div>
 								</form>
 							{/if}

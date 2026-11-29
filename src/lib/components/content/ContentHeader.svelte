@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The top of a coordinator page on the new templates: the page's title and lede from the
 	// admin nav, ONE status line, the page's one action, and the view tabs of its destination
-	// (Sundays, People, Content, Setup) when there is more than one.
+	// (admin-nav.ts) when there is more than one.
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { PageHeader, Tabs } from '#lib/components/ui/index.js';

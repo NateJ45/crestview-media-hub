@@ -132,19 +132,25 @@
 		{#if edits.unsaved > 0}<Badge tone="warn" dot>{edits.unsaved} not saved yet</Badge>{/if}
 	{/snippet}
 	{#snippet actions()}
-		<Segmented
-			name="training-view"
-			legend="How to show training"
-			options={[
-				{ value: 'table', label: 'Table' },
-				{ value: 'board', label: 'Board' },
-				{ value: 'courses', label: 'Courses' }
-			]}
-			bind:value={view}
-			onchange={(v) => go(v, jobPick)}
-		/>
+		{#if data.view === 'table' && data.training.length}
+			<Button icon="check" href="?view=board&job={jobPick}">Sign off a Sunday</Button>
+		{/if}
 	{/snippet}
 </AdminHeader>
+
+<div class="adm-viewpick">
+	<Segmented
+		name="training-view"
+		legend="How to show training"
+		options={[
+			{ value: 'table', label: 'Table' },
+			{ value: 'board', label: 'Board' },
+			{ value: 'courses', label: 'Courses' }
+		]}
+		bind:value={view}
+		onchange={(v) => go(v, jobPick)}
+	/>
+</div>
 
 {#if data.view === 'courses' && data.grid}
 	<CoursesGrid grid={data.grid} />
@@ -183,60 +189,63 @@
 				{/snippet}
 			</StageBoard>
 		{:else}
-			<KpiStrip
-				label="Trained people by job"
-				items={sheetJobs.map((j) => {
-					const learning = count(j, 'Training');
-					return {
-						label: `Trained on ${TRAINING_INFO[j].job}`,
-						value: count(j, 'Trained'),
-						hint: learning ? `${learning} learning now` : 'Nobody learning now'
-					};
-				})}
-			/>
-			<Toolbar label="Find someone">
-				{#snippet search()}
-					<Field id="training-q" label="Find a name" type="search" bind:value={q} />
-				{/snippet}
-				{#snippet end()}
+			<div class="dash">
+				<div class="s-12 stack">
+					<Toolbar label="Find someone">
+						{#snippet search()}
+							<Field id="training-q" label="Find a name" type="search" bind:value={q} />
+						{/snippet}
+					</Toolbar>
 					<p class="adm-meta">
 						Choose a level, then Save. Trained can do it alone; Training is learning.
 					</p>
-				{/snippet}
-			</Toolbar>
 
-			<div class="adm-grid">
-				<DataTable {columns} rows={list} rowKey={(t) => t.name} caption="Training matrix">
-					{#snippet cell(t, col)}
-						{#if col.key === 'name'}
-							{@const rota = data.profiles[t.name]}
-							<strong>
-								{#if rota}<a href={`/admin/people/${encodeURIComponent(rota)}`}>
-										{t.name}
-									</a>{:else}{t.name}{/if}
-							</strong>
-							{#if t.note}<br /><span class="adm-meta">{t.note}</span>{/if}
-						{:else}
-							{@const j = col.key as Job}
-							{@const key = cellKey.training(t.name, j)}
-							<EditCell
-								{edits}
-								{key}
-								server={t[j] ?? ''}
-								action="?/training"
-								label="{TRAINING_INFO[j].job}, {t.name}"
-								fields={{ name: t.name, job: j }}
-								{options}
-								tone={lvl(edits.value(key, t[j] ?? ''))}
-							/>
-						{/if}
-					{/snippet}
-					{#snippet empty()}
-						<EmptyState title="Nobody matches that" icon="user">
-							Try part of a first name.
-						</EmptyState>
-					{/snippet}
-				</DataTable>
+					<div class="adm-grid">
+						<DataTable {columns} rows={list} rowKey={(t) => t.name} caption="Training matrix">
+							{#snippet cell(t, col)}
+								{#if col.key === 'name'}
+									{@const rota = data.profiles[t.name]}
+									<strong>
+										{#if rota}<a href={`/admin/people/${encodeURIComponent(rota)}`}>
+												{t.name}
+											</a>{:else}{t.name}{/if}
+									</strong>
+									{#if t.note}<br /><span class="adm-meta">{t.note}</span>{/if}
+								{:else}
+									{@const j = col.key as Job}
+									{@const key = cellKey.training(t.name, j)}
+									<EditCell
+										{edits}
+										{key}
+										server={t[j] ?? ''}
+										action="?/training"
+										label="{TRAINING_INFO[j].job}, {t.name}"
+										fields={{ name: t.name, job: j }}
+										{options}
+										tone={lvl(edits.value(key, t[j] ?? ''))}
+									/>
+								{/if}
+							{/snippet}
+							{#snippet empty()}
+								<EmptyState title="Nobody matches that" icon="user">
+									Try part of a first name.
+								</EmptyState>
+							{/snippet}
+						</DataTable>
+					</div>
+				</div>
+				<KpiStrip
+					class="s-12 s-first"
+					label="Trained people by job"
+					items={sheetJobs.map((j) => {
+						const learning = count(j, 'Training');
+						return {
+							label: `Trained on ${TRAINING_INFO[j].job}`,
+							value: count(j, 'Trained'),
+							hint: learning ? `${learning} learning now` : 'Nobody learning now'
+						};
+					})}
+				/>
 			</div>
 		{/if}
 	</div>
