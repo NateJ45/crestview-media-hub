@@ -15,6 +15,8 @@
 		tone = 'sound',
 		guideTitle = (slug: string) => slug,
 		courseTitle = (slug: string) => slug,
+		interactive = false,
+		opened = $bindable({}),
 		action
 	}: {
 		steps: Step[];
@@ -22,6 +24,13 @@
 		tone?: string;
 		guideTitle?: (slug: string) => string;
 		courseTitle?: (slug: string) => string;
+		/**
+		 * Each step folds to its title and opens to what it needs (a native details, so it works
+		 * without scripts). The next step starts open; `opened` (step id to open) is shared with
+		 * the track above the list, which opens a step and scrolls to it.
+		 */
+		interactive?: boolean;
+		opened?: Record<string, boolean>;
 		action?: Snippet<[Step]>;
 	} = $props();
 
@@ -38,35 +47,60 @@
 	};
 </script>
 
+{#snippet detail(s: Step)}
+	{#if s.kind === 'guide' && s.ref}
+		<a class="ref" href={`/wiki/${s.ref}`}>Open the guide: {guideTitle(s.ref)}</a>
+	{:else if s.kind === 'course' && s.ref}
+		<a class="ref" href={`/my/learn/c/${s.ref}`}>Open the course: {courseTitle(s.ref)}</a>
+	{:else if s.kind === 'video' && s.ref}
+		<a class="ref" href={s.ref} target="_blank" rel="noopener noreferrer">
+			Watch the video (opens in a new tab)
+		</a>
+	{/if}
+	{#if s.mark}
+		<p class="when">
+			{doneWords(s)}{#if s.mark.note}. {s.mark.note}{/if}
+		</p>
+	{:else}
+		<p class="hint">{STEP_INFO[s.kind].hint}</p>
+	{/if}
+	{#if action}<div class="act">{@render action(s)}</div>{/if}
+{/snippet}
+
 <ol class="path" style:--job={`var(--${tone})`} style:--jobbg={`var(--${tone}bg)`}>
 	{#each steps as s, i (s.id)}
-		<li class="step" class:done={!!s.mark} class:next={s.id === nextId}>
+		<li class="step" class:done={!!s.mark} class:next={s.id === nextId} id="step-{s.id}">
 			<span class="num" aria-hidden="true">
 				{#if s.mark}<Icon name="check" size={22} />{:else}{i + 1}{/if}
 			</span>
-			<div class="body">
-				<p class="kind">
-					{STEP_INFO[s.kind].label}{#if s.id === nextId}<span class="up-next">Next</span>{/if}
-				</p>
-				<h3 class="title">{s.title}</h3>
-				{#if s.kind === 'guide' && s.ref}
-					<a class="ref" href={`/wiki/${s.ref}`}>Open the guide: {guideTitle(s.ref)}</a>
-				{:else if s.kind === 'course' && s.ref}
-					<a class="ref" href={`/my/learn/c/${s.ref}`}>Open the course: {courseTitle(s.ref)}</a>
-				{:else if s.kind === 'video' && s.ref}
-					<a class="ref" href={s.ref} target="_blank" rel="noopener noreferrer">
-						Watch the video (opens in a new tab)
-					</a>
-				{/if}
-				{#if s.mark}
-					<p class="when">
-						{doneWords(s)}{#if s.mark.note}. {s.mark.note}{/if}
+			{#if interactive}
+				<details
+					class="body fold"
+					open={opened[s.id] ?? s.id === nextId}
+					ontoggle={(e) => (opened[s.id] = e.currentTarget.open)}
+				>
+					<summary>
+						<span class="sum">
+							<span class="kind">
+								{STEP_INFO[s.kind].label}{#if s.id === nextId}<span class="up-next">
+										Next
+									</span>{/if}{#if s.mark}<span class="isdone">Done</span>{/if}
+							</span>
+							<span class="title">{s.title}</span>
+						</span>
+						<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
+					</summary>
+					<div class="more">{@render detail(s)}</div>
+				</details>
+			{:else}
+				<div class="body">
+					<p class="kind">
+						{STEP_INFO[s.kind].label}{#if s.id === nextId}<span class="up-next">Next</span>{/if}
 					</p>
-				{:else}
-					<p class="hint">{STEP_INFO[s.kind].hint}</p>
-				{/if}
-				{#if action}<div class="act">{@render action(s)}</div>{/if}
-			</div>
+					<h3 class="title">{s.title}</h3>
+					{@render detail(s)}
+				</div>
+			{/if}
 		</li>
 	{/each}
 </ol>
@@ -155,6 +189,49 @@
 	.act {
 		margin-top: var(--s-3);
 	}
+	/* Interactive: each step folds to its title (a details), opens to what it needs. */
+	.fold > summary {
+		list-style: none;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		min-height: var(--tap);
+		cursor: pointer;
+		border-radius: var(--r-sm);
+	}
+	.fold > summary::-webkit-details-marker {
+		display: none;
+	}
+	.fold > summary:focus-visible {
+		outline: 3px solid var(--sky);
+		outline-offset: 2px;
+	}
+	.sum {
+		display: grid;
+		min-width: 0;
+	}
+	.sum .title {
+		display: block;
+		margin: 2px 0 0;
+		font-weight: 700;
+	}
+	.isdone {
+		font-weight: 600;
+		color: var(--ok);
+	}
+	.chev {
+		display: inline-flex;
+		color: var(--ink2);
+		transform: rotate(90deg);
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.fold[open] > summary .chev {
+		transform: rotate(-90deg);
+	}
+	.more {
+		padding-top: var(--s-2);
+	}
 	@media (max-width: 480px) {
 		.step {
 			grid-template-columns: 44px 1fr;
@@ -167,7 +244,8 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.step {
+		.step,
+		.chev {
 			transition: none;
 		}
 	}

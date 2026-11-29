@@ -16,6 +16,7 @@
 		ListRow,
 		Segmented
 	} from '#lib/components/ui/index.js';
+	import TrainingGlance from '#lib/components/admin/TrainingGlance.svelte';
 	import PersonCourses from '#lib/components/courses/PersonCourses.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
 	import { longDate } from '#lib/team.js';
@@ -81,7 +82,8 @@
 {/if}
 
 <div class="prof">
-	<aside class="stack">
+	<aside class="stack side" aria-label="About {data.person.rota}">
+		<TrainingGlance paths={data.paths} selected={job} onpick={(j) => (job = j)} {levelTone} />
 		<Card title="How to reach them">
 			<dl class="facts">
 				<dt>Email</dt>
@@ -231,6 +233,15 @@
 	@media (min-width: 1024px) {
 		.prof {
 			grid-template-columns: 340px minmax(0, 1fr);
+		}
+		/* The details stay in view beside the long learning list. */
+		.side {
+			position: sticky;
+			top: calc(var(--rail-top, 0px) + var(--gutter));
+			max-height: calc(100dvh - var(--rail-top, 0px) - 2 * var(--gutter));
+			overflow-y: auto;
+			padding: 4px;
+			margin: -4px;
 		}
 	}
 	.facts {

@@ -8,7 +8,9 @@
 	import GuideBody from '#lib/editor/BlockBody.svelte';
 	import SectionIcon from '#lib/components/wiki/SectionIcon.svelte';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
-	import { Badge, Button, Card } from '#lib/components/ui/index.js';
+	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
+	import { Badge, Button, Card, PageAside } from '#lib/components/ui/index.js';
+	import { contentsOf, worthContents } from '#lib/page-aside.js';
 	import { editedLine } from '#lib/wiki/reader.js';
 	import { isJobSection, sectionOf } from '#lib/wiki/sections.js';
 	import { JOBS, areaLabel } from '#lib/wiki/types.js';
@@ -22,6 +24,7 @@
 	// Job pills only when they add something the section does not already say.
 	const jobs = $derived(JOBS.filter((j) => p.jobs.includes(j.id) && j.tone !== look.tone));
 	const checklist = $derived(isJobSection(p.slug));
+	const headings = $derived(contentsOf(data.doc.headings));
 
 	let copied = $state(false);
 	let helped = $state<'yes' | 'no' | null>(null);
@@ -73,84 +76,7 @@
 	<title>{p.title} · Guides · Crestview Media Team</title>
 </svelte:head>
 
-<header class="gh tone-{look.tone}">
-	<div class="bar">
-		<nav class="crumbs" aria-label="Where you are">
-			<ol>
-				{#if hasAcademy(data.myRoles)}
-					<li><a href="/my/learn">Academy</a></li>
-				{/if}
-				<li><a href="/wiki">Guides</a></li>
-				{#each data.crumbs as c (c.id)}
-					<li><a href="/wiki/{c.slug}">{c.title}</a></li>
-				{/each}
-			</ol>
-		</nav>
-
-		<div class="tools">
-			<button type="button" class="tool wide-only" onclick={copyLink}>
-				<Icon name={copied ? 'check' : 'link'} size={18} />{copied ? 'Link copied' : 'Copy link'}
-			</button>
-			<button type="button" class="tool wide-only" onclick={print}>
-				<Icon name="print" size={18} />Print
-			</button>
-			{#if checklist}
-				<a class="tool wide-only" href="/my/checklist">
-					<Icon name="list" size={18} />My checklist
-				</a>
-			{/if}
-			{#if data.canEdit}
-				<a class="tool edit wide-only" href="/admin/wiki/{p.id}">
-					<Icon name="edit" size={18} />Edit
-				</a>
-			{/if}
-			<details class="more" bind:this={more}>
-				<summary class="tool"><Icon name="menu" size={18} />More</summary>
-				<div class="menu">
-					<button type="button" class="mi" onclick={copyLink}>
-						<Icon name={copied ? 'check' : 'link'} size={20} />{copied
-							? 'Link copied'
-							: 'Copy link'}
-					</button>
-					<button type="button" class="mi" onclick={print}>
-						<Icon name="print" size={20} />Print
-					</button>
-					{#if checklist}
-						<a class="mi" href="/my/checklist"><Icon name="list" size={20} />My checklist</a>
-					{/if}
-					{#if data.canEdit}
-						<a class="mi" href="/admin/wiki/{p.id}"><Icon name="edit" size={20} />Edit this page</a>
-					{/if}
-				</div>
-			</details>
-		</div>
-	</div>
-
-	{#if data.archived}
-		<p class="archived" role="note">
-			<Icon name="info" size={22} />
-			<span>
-				<strong>This guide is archived.</strong> The team cannot see it. You can bring it back from the
-				Guides page in the coordinator area.
-			</span>
-		</p>
-	{/if}
-
-	<div class="cover" aria-hidden="true"></div>
-	<div class="ident"><SectionIcon {look} size="lg" /></div>
-	<h1>{p.title}</h1>
-	{#if p.summary}<p class="lede">{p.summary}</p>{/if}
-	<p class="meta">
-		{#if section}<span class="sec">{section}</span>{/if}
-		{#each jobs as j (j.id)}<Badge tone={j.tone}>{j.label}</Badge>{/each}
-		<span class="edited">{editedLine(p.updatedAt, p.updatedBy)}</span>
-	</p>
-</header>
-
-<GuideBody doc={data.doc} pageKey={p.id} tickPrefix="cv-wiki-ticks" sizes={data.sizes} />
-
-<section class="help" aria-labelledby="help-h">
-	<h2 id="help-h" class="help-h">Did this guide help?</h2>
+{#snippet helpBody()}
 	{#if helped === null}
 		<div class="help-acts">
 			<Button variant="secondary" icon="check" onclick={() => answer('yes')}>Yes, it did</Button>
@@ -177,42 +103,158 @@
 	{#if p.ask && helped !== 'no'}
 		<p class="who">Who to ask about this: <strong>{p.ask}</strong></p>
 	{/if}
-</section>
+{/snippet}
 
-{#if data.children.length}
-	<section class="kids" aria-labelledby="kids-h">
-		<h2 id="kids-h" class="h2">In this section</h2>
-		<ul class="grid">
-			{#each data.children as c (c.id)}
-				<li>
-					<Card href="/wiki/{c.slug}" pad="md">
-						<span class="k-title">{c.title}</span>
-						{#if c.summary}<span class="k-sum">{c.summary}</span>{/if}
-					</Card>
-				</li>
-			{/each}
-		</ul>
-	</section>
-{/if}
+<PageAside compact measure="50rem" label="About this guide">
+	<header class="gh tone-{look.tone}">
+		<div class="bar">
+			<nav class="crumbs" aria-label="Where you are">
+				<ol>
+					{#if hasAcademy(data.myRoles)}
+						<li><a href="/my/learn">Academy</a></li>
+					{/if}
+					<li><a href="/wiki">Guides</a></li>
+					{#each data.crumbs as c (c.id)}
+						<li><a href="/wiki/{c.slug}">{c.title}</a></li>
+					{/each}
+				</ol>
+			</nav>
 
-{#if data.prev || data.next}
-	<nav class="pn" aria-label="Previous and next guide">
-		{#if data.prev}
-			<Card href="/wiki/{data.prev.slug}" pad="md">
-				<span class="pn-dir">
-					<span class="flip"><Icon name="arrow-right" size={20} /></span>Previous
+			<!-- With the aside beside the guide the same actions are there: no second copy here. -->
+			<div class="tools pa-folded-only">
+				<button type="button" class="tool wide-only" onclick={copyLink}>
+					<Icon name={copied ? 'check' : 'link'} size={18} />{copied ? 'Link copied' : 'Copy link'}
+				</button>
+				<button type="button" class="tool wide-only" onclick={print}>
+					<Icon name="print" size={18} />Print
+				</button>
+				{#if checklist}
+					<a class="tool wide-only" href="/my/checklist">
+						<Icon name="list" size={18} />My checklist
+					</a>
+				{/if}
+				{#if data.canEdit}
+					<a class="tool edit wide-only" href="/admin/wiki/{p.id}">
+						<Icon name="edit" size={18} />Edit
+					</a>
+				{/if}
+				<details class="more" bind:this={more}>
+					<summary class="tool"><Icon name="menu" size={18} />More</summary>
+					<div class="menu">
+						<button type="button" class="mi" onclick={copyLink}>
+							<Icon name={copied ? 'check' : 'link'} size={20} />{copied
+								? 'Link copied'
+								: 'Copy link'}
+						</button>
+						<button type="button" class="mi" onclick={print}>
+							<Icon name="print" size={20} />Print
+						</button>
+						{#if checklist}
+							<a class="mi" href="/my/checklist"><Icon name="list" size={20} />My checklist</a>
+						{/if}
+						{#if data.canEdit}
+							<a class="mi" href="/admin/wiki/{p.id}">
+								<Icon name="edit" size={20} />Edit this page
+							</a>
+						{/if}
+					</div>
+				</details>
+			</div>
+		</div>
+
+		{#if data.archived}
+			<p class="archived" role="note">
+				<Icon name="info" size={22} />
+				<span>
+					<strong>This guide is archived.</strong> The team cannot see it. You can bring it back from
+					the Guides page in the coordinator area.
 				</span>
-				<span class="pn-title">{data.prev.title}</span>
-			</Card>
-		{:else}<span></span>{/if}
-		{#if data.next}
-			<Card href="/wiki/{data.next.slug}" pad="md">
-				<span class="pn-dir end">Next<Icon name="arrow-right" size={20} /></span>
-				<span class="pn-title end">{data.next.title}</span>
-			</Card>
+			</p>
 		{/if}
-	</nav>
-{/if}
+
+		<div class="cover" aria-hidden="true"></div>
+		<div class="ident"><SectionIcon {look} size="lg" /></div>
+		<h1>{p.title}</h1>
+		{#if p.summary}<p class="lede">{p.summary}</p>{/if}
+		<p class="meta">
+			{#if section}<span class="sec">{section}</span>{/if}
+			{#each jobs as j (j.id)}<Badge tone={j.tone}>{j.label}</Badge>{/each}
+			<span class="edited">{editedLine(p.updatedAt, p.updatedBy)}</span>
+		</p>
+	</header>
+
+	<GuideBody doc={data.doc} pageKey={p.id} tickPrefix="cv-wiki-ticks" sizes={data.sizes} />
+
+	<!-- Below the guide while the aside is folded; in the aside (same answer, same state) beside it. -->
+	<section class="help pa-folded-only" aria-labelledby="help-h">
+		<h2 id="help-h" class="help-h">Did this guide help?</h2>
+		{@render helpBody()}
+	</section>
+
+	{#if data.children.length}
+		<section class="kids" aria-labelledby="kids-h">
+			<h2 id="kids-h" class="h2">In this section</h2>
+			<ul class="grid">
+				{#each data.children as c (c.id)}
+					<li>
+						<Card href="/wiki/{c.slug}" pad="md">
+							<span class="k-title">{c.title}</span>
+							{#if c.summary}<span class="k-sum">{c.summary}</span>{/if}
+						</Card>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
+	{#if data.prev || data.next}
+		<nav class="pn" aria-label="Previous and next guide">
+			{#if data.prev}
+				<Card href="/wiki/{data.prev.slug}" pad="md">
+					<span class="pn-dir">
+						<span class="flip"><Icon name="arrow-right" size={20} /></span>Previous
+					</span>
+					<span class="pn-title">{data.prev.title}</span>
+				</Card>
+			{:else}<span></span>{/if}
+			{#if data.next}
+				<Card href="/wiki/{data.next.slug}" pad="md">
+					<span class="pn-dir end">Next<Icon name="arrow-right" size={20} /></span>
+					<span class="pn-title end">{data.next.title}</span>
+				</Card>
+			{/if}
+		</nav>
+	{/if}
+
+	{#snippet aside()}
+		<Card class="pa-beside-only" title="This guide" pad="md">
+			<div class="pa-acts">
+				<Button variant="secondary" full icon={copied ? 'check' : 'link'} onclick={copyLink}>
+					{copied ? 'Link copied' : 'Copy link'}
+				</Button>
+				<Button variant="secondary" full icon="print" onclick={print}>Print</Button>
+				{#if checklist}
+					<Button variant="secondary" full icon="list" href="/my/checklist">My checklist</Button>
+				{/if}
+				{#if data.canEdit}
+					<Button variant="secondary" full icon="edit" href="/admin/wiki/{p.id}">
+						Edit this page
+					</Button>
+				{/if}
+			</div>
+		</Card>
+		{#if worthContents(headings)}
+			<div class="aside-toc">
+				<Card title="On this page" pad="flush">
+					<OnThisPage {headings} />
+				</Card>
+			</div>
+		{/if}
+		<Card class="pa-beside-only" title="Did this guide help?" pad="md">
+			<div class="pa-acts">{@render helpBody()}</div>
+		</Card>
+	{/snippet}
+</PageAside>
 
 <style>
 	/* Section colours for the cover band; the icon tile has its own. */
