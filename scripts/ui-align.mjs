@@ -1,6 +1,6 @@
 // Alignment check (docs/DESIGN.md "Alignment and rhythm"). Against a running LOCAL server:
 //
-//   npm run ui:align -- --url http://127.0.0.1:4391 --coord <cookie> --volunteer <cookie>
+//   npm run ui:align -- --url http://127.0.0.1:4391 --coord <cookie> --volunteer <cookie> [--only /admin/report]
 //
 // (the cookies are what `npm run dev:session` prints). On the main signed-in pages at 1280 and
 // 375 it asserts that
@@ -28,6 +28,8 @@ const arg = (name) => {
 };
 const base = (arg('url') ?? '').replace(/\/$/, '');
 const cookies = { volunteer: arg('volunteer'), coord: arg('coord') };
+// --only /admin/report,/my: just the routes that start with one of these (a quick re-check).
+const only = (arg('only') ?? '').split(',').filter(Boolean);
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base) || !cookies.coord) {
 	console.error('usage: npm run ui:align -- --url http://127.0.0.1:PORT --coord C [--volunteer C]');
 	process.exit(64);
@@ -51,7 +53,14 @@ const ROUTES = {
 		'/wiki/library/record',
 		'/my/learn/practice',
 		'/my/learn/practice/signal-path',
-		'/my/recap/2026-11-22'
+		'/my/learn/practice/on-cue',
+		'/my/learn/practice/frame-it',
+		'/my/learn/practice/find-the-fault',
+		'/my/learn/practice/which-first',
+		'/my/recap/2026-11-22',
+		'/my/swap',
+		'/my/availability',
+		'/search?q=microphone'
 	],
 	coord: [
 		'/my/for-you',
@@ -75,7 +84,12 @@ const ROUTES = {
 		'/admin/wiki/library',
 		'/admin/wiki/library/add',
 		'/admin/live',
-		'/admin/recap'
+		'/admin/recap',
+		'/admin/draft',
+		'/admin/staff',
+		'/admin/search',
+		'/admin/people/under-18',
+		'/admin/emails'
 	]
 };
 const TRAILING = ['.jc', '.chev', '.go', '.lv', '.jobs', '[data-align]'];
@@ -150,6 +164,7 @@ for (const width of [1280, 375]) {
 		await ctx.addCookies([{ name: 'better-auth.session_token', value: cookies[role], url: base }]);
 		const page = await ctx.newPage();
 		for (const route of routes) {
+			if (only.length && !only.some((o) => route.startsWith(o))) continue;
 			const res = await page.goto(base + route, { waitUntil: 'networkidle' });
 			if (!res || res.status() >= 400) {
 				console.log(`${width} ${role} ${route}: status ${res?.status()}, skipped`);
