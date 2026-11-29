@@ -18,6 +18,10 @@
 
 	const onTeam = $derived(can(data.myRoles, 'team.enter'));
 	const problemHref = $derived(onTeam && data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL);
+	// Your jobs lead; the others fold away so six cards of "Job path" links never bury the page.
+	const mineJobs = $derived(data.jobs.filter((j) => j.mine));
+	const otherJobs = $derived(mineJobs.length ? data.jobs.filter((j) => !j.mine) : []);
+	const shownJobs = $derived(mineJobs.length ? mineJobs : data.jobs);
 	const stepHref = $derived(data.step ? `/my/learn/paths?job=${data.step.job}` : '');
 
 	// The one thing to do next: the course on the go, else your next path step, else a course
@@ -167,7 +171,7 @@
 							<Button variant="quiet" href="/my/training">Tell us what you can do</Button>
 						{/if}
 					{/snippet}
-					<JobProgress jobs={data.jobs} />
+					<JobProgress jobs={shownJobs} others={otherJobs} />
 				</Card>
 			</div>
 		{/if}

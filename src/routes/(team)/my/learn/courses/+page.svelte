@@ -26,15 +26,6 @@
 
 	{#if data.resume}<ResumeCard resume={data.resume} />{/if}
 
-	<div class="grid-2">
-		<LearningRhythm
-			weeks={data.rhythm.weeks}
-			words={data.rhythm.words}
-			teamMonth={data.teamMonth}
-		/>
-		<Milestones items={data.milestones} show={2} />
-	</div>
-
 	<section class="stack" aria-labelledby="courses-h">
 		<SectionHeader
 			id="courses-h"
@@ -70,4 +61,18 @@
 			</EmptyState>
 		{/if}
 	</section>
+
+	<!-- The courses are what you came for; the rhythm and milestones come after them. -->
+	<div class="grid-2">
+		<LearningRhythm
+			weeks={data.rhythm.weeks}
+			words={data.rhythm.words}
+			teamMonth={data.teamMonth}
+		/>
+		<Milestones items={data.milestones} show={2} />
+	</div>
+
+	<p class="more-link">
+		Want more video? <a href="/my/learn/churchfront">Churchfront has a free training library</a>.
+	</p>
 </div>

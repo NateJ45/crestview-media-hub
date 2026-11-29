@@ -219,7 +219,7 @@ Progress lives in `training_progress` (migration `0016`, app-owned): one row per
 
 ## Courses and Churchfront (2026-11-23)
 
-The Academy (`/my/learn`) is the learning home; its views are tabs (`academyTabs` in `src/lib/team.ts`): **Home**, **Courses** (`/my/learn/courses`), **Job paths** (`/my/learn/paths`, the learning paths below; old `/my/learn?job=` links redirect there), **Guides** (`/wiki`, unchanged addresses) and **Churchfront** (`/my/learn/churchfront`). The home reads through `src/lib/server/academy.ts`.
+The Academy (`/my/learn`) is the learning home; its views are tabs (`academyTabs` in `src/lib/team.ts`): **Home**, **Courses** (`/my/learn/courses`), **Job paths** (`/my/learn/paths`, the learning paths below; old `/my/learn?job=` links redirect there), and **Guides** (`/wiki`, unchanged addresses). Churchfront (`/my/learn/churchfront`) is no tab (four fit a phone): it is a tile and a card on the home and a link under the courses, and lights Courses. The home reads through `src/lib/server/academy.ts`.
 
 A course is a `documents` row of kind `course` (slug = course id). Its `meta` is `CourseMeta` (`src/lib/courses.ts`): summary, job (or none), level, order, `lessons` (`{ id, guide, minutes, links }`, links https only, at most 4) and `quiz` (`{ passMark, questions: { id, prompt, choices, answer, why } }`). `cleanCourseMeta` checks it on every save and read; a course whose meta fails is left off rather than shown broken. Lesson ids are permanent (progress points at them) and never `quiz`.
 

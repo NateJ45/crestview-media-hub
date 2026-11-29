@@ -3,9 +3,10 @@
 	// are, and the ways into that job (path, guides, course). A job you have not started is just
 	// its name and links.
 	import { Badge, ProgressBar } from '../ui/index.js';
+	import Self from './JobProgress.svelte';
 	import type { AcademyJob } from '#lib/server/academy.js';
 
-	let { jobs }: { jobs: AcademyJob[] } = $props();
+	let { jobs, others = [] }: { jobs: AcademyJob[]; others?: AcademyJob[] } = $props();
 
 	const levelTone = (l: string) => (l === 'Trained' ? 'ok' : l === 'Training' ? 'info' : 'neutral');
 	const levelWords = (j: AcademyJob) =>
@@ -39,7 +40,30 @@
 	{/each}
 </ul>
 
+{#if others.length}
+	<details class="others">
+		<summary>Other jobs, {others.length}</summary>
+		<Self jobs={others} />
+	</details>
+{/if}
+
 <style>
+	.others {
+		border-top: 1px solid var(--ln);
+	}
+	.others summary {
+		display: flex;
+		align-items: center;
+		min-height: var(--btn-h);
+		padding: 0 var(--card-pad);
+		color: var(--acc);
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.others summary:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
+	}
 	.jobs {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));

@@ -517,10 +517,14 @@ without controls to the top from 1280px only, so phones keep the source order.
 join link"). Source order is priority order, so a phone reads it the same way: (1) **Needs you**
 (`NeedsYou`, `src/lib/admin-queue.ts`): one `ListRow` link per kind of work, most urgent first
 (rota copy down, can't make it, offers to cover, open jobs, new enquiries, sign-offs coming up),
-the first highlighted, "All clear" when empty; (2) **Next up** (`NextUp`: jobs filled and the open
-ones) beside "Who has confirmed"; (3) **Cover and gaps** (ask, put in, answer, only when there
-is something) beside "Recent changes"; (4) the numbers: `KpiStrip`, the chart `s-5`, coverage
-`s-4`, sign-ins `s-3`, training `s-12`.
+the first highlighted, "All clear" when empty; (2) the things to do, one stack: **Next up**
+(`NextUp`: jobs filled and the open ones) then **Cover and gaps** (ask, put in, answer, only when
+there is something); beside it from 1280px a second stack, **Who has confirmed** then **Recent
+changes** (one after the other on a phone, so the actions come before the information); (3) under
+the heading "How the team is doing", the numbers: `KpiStrip`, the chart `s-5`, coverage `s-4`,
+sign-ins `s-3`, training `s-12`. The grid carries `today` (2026-11-29): cards keep their own
+height instead of stretching to the tallest neighbour (a stretched "Next up" was a half-empty
+card), and only the chart row (`level`) stays level. Do not repeat a gap in a third card.
 
 - **Card header** (`Card title=...`): one row over a hairline, at least 52px: the title (20px,
   bold), an inline figure ("6 open"; `figureTone` colours it, the words still say it), and on the
@@ -584,7 +588,9 @@ box) draws under it, outside the tick button. Checklists are edited in the hub
 
 The one place to learn (2026-11-28). Every view starts with `academy/AcademyHeader`: the title
 "Academy", the view's own line and the same tabs (`academyTabs`: Home, Courses, Job paths (team
-only), Guides (`/wiki`, URLs unchanged), Churchfront). Guide pages put "Academy" first in the
+only) and Guides (`/wiki`, URLs unchanged): four tabs, so the row fits a phone (2026-11-29;
+Churchfront was a fifth, now a tile and a card on the home and a link under the courses, and its
+page lights "Courses"). Guide pages put "Academy" first in the
 breadcrumb; the guide tree shows while reading, not on the guides home. Church staff off the rota
 have no Academy: they get the plain Guides header and no breadcrumb to it.
 
@@ -592,15 +598,16 @@ have no Academy: they get the plain Guides header and no breadcrumb to it.
 path step, else a course to start) beside "Something's wrong?" (fixes for your jobs, every
 troubleshooting guide, Report a problem); "Browse" as one tile per kind (`academy/KindTiles`:
 courses and quizzes, job paths, guides, checklists, troubleshooting, Churchfront; two across on a
-phone); "Your progress by job" (`academy/JobProgress`, your jobs first with a bar, the rest name
-and links) beside "New in the guides"; and the Churchfront invitation until it is put away.
+phone); "Your progress by job" (`academy/JobProgress`: your jobs with a bar, the rest folded
+under "Other jobs, n" so six cards of links never bury the page) beside "New in the guides"; and the Churchfront invitation until it is put away.
 "Search the Academy" opens the palette. A worship-only reader gets no job paths, checklists or
 rota.
 
 ## Courses
 
 The Courses view (`/my/learn/courses`) leads with "Pick up where you left off" (`ResumeCard`,
-progress bar, one lead button) when a course is on the go. Courses sit on a `.board` of `CourseCard`s: the
+progress bar, one lead button) when a course is on the go, then the courses themselves ("Your
+learning" and "Milestones" follow them, 2026-11-29), and a line to Churchfront. Courses sit on a `.board` of `CourseCard`s: the
 whole card is the link, the state is a word badge (Not started, In progress, Quiz to take,
 Passed), the job badge sits beside the job colour, and the bar is "Lessons done" with the best
 quiz score as its status. A course page is the paths layout (rail first): "Your progress" with
@@ -721,9 +728,10 @@ A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` 
 
 **`/my` board** (My Sundays): one lead, the next Sunday as a ticket (when, arrive by, job, where,
 then "I'll be there" / "I can't make it" on a phone's first screen, then who is beside you, the
-week's `WeekNote` and `TicketLinks`: checklist, who's on, order of service). Beside it from
-1024px (`.col-rail`; under it on a phone) only what needs an answer: `CoverAsks`, unread team
-news and, on a day you serve, "Something's wrong?". Then "Your next Sundays" (a headed `Card`
+week's `WeekNote` and `TicketLinks`: checklist, who's on, order of service). One column
+always (2026-11-29: a side column that appeared only when something was waiting made the ticket
+change width): `CoverAsks` sit above the ticket, being the thing that needs an answer, and unread
+team news and, on a day you serve, "Something's wrong?" follow it. Then "Your next Sundays" (a headed `Card`
 with `SundayList`: 64px rows of date tile, service and time, `JobCell`, "In 8 days" and
 "Confirmed"; the row opens the details in place), "Get set up" until it is done or put away, and
 `team/MoreFold` (closed): open jobs you're trained for, "Your year" (`YearStrip`, a pace line

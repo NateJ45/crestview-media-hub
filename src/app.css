@@ -723,6 +723,46 @@ a {
 	align-items: stretch;
 	min-width: 0;
 }
+/* Coordinator Today (docs/DESIGN.md "Coordinator overview"). */
+/* Today is a to-do list first: cards size to their content instead of stretching to the
+   tallest neighbour, and the chart row stays level. The to-do column and the who-has-confirmed
+   column are two stacks side by side from 1280px, one after the other below it. */
+.today {
+	align-items: start;
+}
+.today-cols {
+	display: grid;
+	gap: var(--gutter);
+	min-width: 0;
+}
+.today-cols > .stack {
+	min-width: 0;
+}
+@media (min-width: 1280px) {
+	.today-cols {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+		align-items: start;
+	}
+}
+.today > .level {
+	align-self: stretch;
+}
+.band {
+	margin: var(--s-4) 0 calc(var(--s-2) * -1);
+	font-size: var(--t-lg);
+	font-weight: 600;
+	color: var(--ink);
+}
+
+.more-link {
+	margin: 0;
+	color: var(--ink2);
+}
+.more-link a {
+	color: var(--acc);
+	font-weight: 600;
+}
+
 .dash > * {
 	grid-column: span 12;
 	min-width: 0;

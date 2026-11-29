@@ -581,6 +581,20 @@
 	@media (max-width: 719.98px) {
 		.strip {
 			display: block;
+			/* One row that scrolls, never three wrapped rows of chips above the cards. */
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+		.strip::-webkit-scrollbar {
+			display: none;
+		}
+		.strip :global(.seg) {
+			flex-wrap: nowrap;
+			width: max-content;
+		}
+		.strip :global(.opt span) {
+			padding: 0 var(--s-3);
+			white-space: nowrap;
 		}
 		.board {
 			display: block;

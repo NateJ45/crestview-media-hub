@@ -53,6 +53,18 @@
 		display: grid;
 		min-width: 0;
 	}
+	/* Two tiles across would break "Troubleshooting" mid-word on the narrowest phones and in
+	   Large text, so those get one column. */
+	@media (max-width: 359px) {
+		.kinds {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	@media (max-width: 639px) {
+		:global(:root[data-text='large']) .kinds {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
 	@media (min-width: 640px) {
 		.kinds {
 			grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -138,146 +138,153 @@
 	{/snippet}
 </AdminHeader>
 
-<!-- Source order is the priority order: needs you, next Sunday, cover and gaps, numbers. -->
-<div class="dash">
+<!-- Source order is the priority order: needs you, next Sunday, cover and gaps (things to do),
+     then who has confirmed and recent changes, then the numbers under their own heading.
+     "today": cards keep their own height (no empty white) and the charts row stays level. -->
+<div class="dash today">
 	<NeedsYou class="s-12" items={queue} />
-	<NextUp class="s-8 m-12" week={next} day={next ? fmtDay(next.date) : ''} gaps={nextGaps} />
+	<div class="s-12 today-cols">
+		<div class="stack">
+			<NextUp week={next} day={next ? fmtDay(next.date) : ''} gaps={nextGaps} />
 
-	<ConfirmCard class="s-4 m-12" card={data.confirmCard} day={fmtDay(data.confirmCard.date ?? '')} />
-
-	{#if hasDetail}
-		<Card
-			class="s-8 m-12"
-			title="Cover and gaps"
-			titleId="cover"
-			figure={attention ? `${attention} to look at` : undefined}
-			figureTone="warn"
-			pad="flush"
-		>
-			<ul class="ui-list" aria-labelledby="cover">
-				{#each cants as p (p.person + p.slot)}
-					<ListRow
-						title="{p.person} can't make it"
-						meta="{SLOT_INFO[p.slot].job}, {serviceWords(SLOT_INFO[p.slot].service)}, {fmtDay(
-							data.confirmCard.date ?? ''
-						)}"
-					>
-						{#snippet trailing()}
-							<Button
-								size="sm"
-								variant="secondary"
-								href="/admin/schedule#week-{data.confirmCard.date}"
+			{#if hasDetail}
+				<Card
+					title="Cover and gaps"
+					titleId="cover"
+					figure={attention ? `${attention} to look at` : undefined}
+					figureTone="warn"
+					pad="flush"
+				>
+					<ul class="ui-list" aria-labelledby="cover">
+						{#each cants as p (p.person + p.slot)}
+							<ListRow
+								title="{p.person} can't make it"
+								meta="{SLOT_INFO[p.slot].job}, {serviceWords(SLOT_INFO[p.slot].service)}, {fmtDay(
+									data.confirmCard.date ?? ''
+								)}"
 							>
-								Find cover
-							</Button>
-						{/snippet}
-					</ListRow>
-				{/each}
-				{#each data.offers as o (o.id)}
-					<OfferRow
-						offer={o}
-						day={fmtDay(o.date)}
-						ago={fmtAgo(o.createdAt, now)}
-						canEdit={data.canEdit}
-					/>
-				{/each}
-				{#each weeks as w, i (w.date)}
-					{@const d = dateParts(w.date)}
-					<li class="att" class:soonest={i === 0} use:reveal={{ index: i }} animate:listFlip>
-						<span
-							class="adm-date warn"
-							style:view-transition-name={vtName('week', w.date)}
-							aria-hidden="true"
-						>
-							<small>{d.month}</small><strong>{d.day}</strong>
-						</span>
-						<div class="body">
-							<div class="head">
-								<h3>
-									{fmtDay(w.date)}: {w.slots.length}
-									{w.slots.length === 1 ? 'open slot' : 'open slots'}
-									{#if w.slots.some((s) => s.special)}<Badge tone="info">
-											Special service
-										</Badge>{/if}
-								</h3>
-								<Button size="sm" variant="quiet" href="/admin/schedule#week-{w.date}">
-									Fill<span class="visually-hidden"> {fmtDay(w.date)} in the Schedule</span>
+								{#snippet trailing()}
+									<Button
+										size="sm"
+										variant="secondary"
+										href="/admin/schedule#week-{data.confirmCard.date}"
+									>
+										Find cover
+									</Button>
+								{/snippet}
+							</ListRow>
+						{/each}
+						{#each data.offers as o (o.id)}
+							<OfferRow
+								offer={o}
+								day={fmtDay(o.date)}
+								ago={fmtAgo(o.createdAt, now)}
+								canEdit={data.canEdit}
+							/>
+						{/each}
+						{#each weeks as w, i (w.date)}
+							{@const d = dateParts(w.date)}
+							<li class="att" class:soonest={i === 0} use:reveal={{ index: i }} animate:listFlip>
+								<span
+									class="adm-date warn"
+									style:view-transition-name={vtName('week', w.date)}
+									aria-hidden="true"
+								>
+									<small>{d.month}</small><strong>{d.day}</strong>
+								</span>
+								<div class="body">
+									<div class="head">
+										<h3>
+											{fmtDay(w.date)}: {w.slots.length}
+											{w.slots.length === 1 ? 'open slot' : 'open slots'}
+											{#if w.slots.some((s) => s.special)}<Badge tone="info">
+													Special service
+												</Badge>{/if}
+										</h3>
+										<Button size="sm" variant="quiet" href="/admin/schedule#week-{w.date}">
+											Fill<span class="visually-hidden"> {fmtDay(w.date)} in the Schedule</span>
+										</Button>
+									</div>
+									{#each w.slots as s, j (`${s.id}:${s.slot}`)}
+										<GapAsk {s} canEdit={data.canEdit} {now} lead={i === 0 && j === 0} />
+									{/each}
+								</div>
+							</li>
+						{/each}
+						{#if moreWeeks}
+							<li class="more">
+								<Button
+									size="sm"
+									variant="quiet"
+									aria-expanded={allWeeks}
+									onclick={() => (allWeeks = !allWeeks)}
+								>
+									{allWeeks ? 'Show fewer Sundays' : `Show ${moreWeeks} more Sundays with gaps`}
 								</Button>
-							</div>
-							{#each w.slots as s, j (`${s.id}:${s.slot}`)}
-								<GapAsk {s} canEdit={data.canEdit} {now} lead={i === 0 && j === 0} />
-							{/each}
-						</div>
-					</li>
-				{/each}
-				{#if moreWeeks}
-					<li class="more">
-						<Button
-							size="sm"
-							variant="quiet"
-							aria-expanded={allWeeks}
-							onclick={() => (allWeeks = !allWeeks)}
-						>
-							{allWeeks ? 'Show fewer Sundays' : `Show ${moreWeeks} more Sundays with gaps`}
-						</Button>
-					</li>
+							</li>
+						{/if}
+						{#each enquiries as e (e.id)}
+							<ListRow
+								title="{e.name} asked to try a Sunday"
+								meta="{e.job}. {e.contact}{e.when ? `. ${fmtAgo(e.when, now)}` : ''}"
+							>
+								{#snippet status()}
+									{#if e.emailed === 'sent'}
+										<Badge tone="ok" dot>Coordinators emailed</Badge>
+									{:else if e.emailed === 'failed'}
+										<Badge tone="warn" dot>Email not sent</Badge>
+									{/if}
+								{/snippet}
+								{#snippet trailing()}
+									<form
+										method="POST"
+										action="?/enquiryDone"
+										use:busyEnhance={{
+											toast: true,
+											success: `${e.name} moved to Contacted on the Enquiries board.`,
+											optimistic: () => answer(e.id)
+										}}
+									>
+										<input type="hidden" name="id" value={e.id} />
+										<Button type="submit" size="sm" variant="secondary">
+											Answered<span class="visually-hidden">, {e.name}</span>
+										</Button>
+									</form>
+								{/snippet}
+							</ListRow>
+						{/each}
+					</ul>
+				</Card>
+			{/if}
+		</div>
+		<div class="stack">
+			<ConfirmCard card={data.confirmCard} day={fmtDay(data.confirmCard.date ?? '')} />
+
+			<Card
+				title="Recent changes"
+				figure={data.changes.length ? undefined : 'none yet'}
+				link={data.changes.length ? { href: '/admin/logs', label: 'See all' } : undefined}
+				pad="flush"
+			>
+				{#if data.changes.length === 0}
+					<p class="quiet pad">Changes to the Schedule show up here as they happen.</p>
+				{:else}
+					<ul class="ui-list">
+						{#each data.changes.slice(0, 3) as c, i (i)}
+							<ListRow
+								title="{c.job || 'A job'}, {logDay(c.date ?? '')}"
+								meta="{shownValue(c.was, c.job ?? '')} to {shownValue(c.now, c.job ?? '')}{c.by
+									? `, by ${c.by}`
+									: ''}{c.when ? `. ${fmtAgo(c.when, now)}` : ''}"
+							/>
+						{/each}
+					</ul>
 				{/if}
-				{#each enquiries as e (e.id)}
-					<ListRow
-						title="{e.name} asked to try a Sunday"
-						meta="{e.job}. {e.contact}{e.when ? `. ${fmtAgo(e.when, now)}` : ''}"
-					>
-						{#snippet status()}
-							{#if e.emailed === 'sent'}
-								<Badge tone="ok" dot>Coordinators emailed</Badge>
-							{:else if e.emailed === 'failed'}
-								<Badge tone="warn" dot>Email not sent</Badge>
-							{/if}
-						{/snippet}
-						{#snippet trailing()}
-							<form
-								method="POST"
-								action="?/enquiryDone"
-								use:busyEnhance={{
-									toast: true,
-									success: `${e.name} moved to Contacted on the Enquiries board.`,
-									optimistic: () => answer(e.id)
-								}}
-							>
-								<input type="hidden" name="id" value={e.id} />
-								<Button type="submit" size="sm" variant="secondary">
-									Answered<span class="visually-hidden">, {e.name}</span>
-								</Button>
-							</form>
-						{/snippet}
-					</ListRow>
-				{/each}
-			</ul>
-		</Card>
-	{/if}
+			</Card>
+		</div>
+	</div>
 
-	<Card
-		class={hasDetail ? 's-4 m-12' : 's-12'}
-		title="Recent changes"
-		figure={data.changes.length ? undefined : 'none yet'}
-		link={data.changes.length ? { href: '/admin/logs', label: 'See all' } : undefined}
-		pad="flush"
-	>
-		{#if data.changes.length === 0}
-			<p class="quiet pad">Changes to the Schedule show up here as they happen.</p>
-		{:else}
-			<ul class="ui-list">
-				{#each data.changes.slice(0, 3) as c, i (i)}
-					<ListRow
-						title="{c.job || 'A job'}, {logDay(c.date ?? '')}"
-						meta="{shownValue(c.was, c.job ?? '')} to {shownValue(c.now, c.job ?? '')}{c.by
-							? `, by ${c.by}`
-							: ''}{c.when ? `. ${fmtAgo(c.when, now)}` : ''}"
-					/>
-				{/each}
-			</ul>
-		{/if}
-	</Card>
+	<h2 class="band s-12">How the team is doing</h2>
 
 	<KpiStrip
 		class="s-12"
@@ -309,7 +316,7 @@
 	/>
 
 	<Card
-		class="s-5 m-12"
+		class="s-5 m-12 level"
 		title="Jobs filled each Sunday"
 		figure="{filledPct}% filled"
 		figureTone={filledPct === 100 ? 'ok' : 'default'}
@@ -338,7 +345,7 @@
 		{/if}
 	</Card>
 
-	<Card class="s-4 m-6" title="Coverage by job" figure="{filled} of {needed}">
+	<Card class="s-4 m-6 level" title="Coverage by job" figure="{filled} of {needed}">
 		<div class="bars">
 			{#each data.jobStats as j (j.job)}
 				<ProgressBar
@@ -355,7 +362,7 @@
 	</Card>
 
 	<SignInCard
-		class="s-3 m-6"
+		class="s-3 m-6 level"
 		signedIn={data.signedIn}
 		onRota={data.onRotaCount}
 		thisMonth={data.signedInThisMonth}

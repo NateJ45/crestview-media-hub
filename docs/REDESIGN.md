@@ -57,6 +57,15 @@ PR has merged and the live site has been looked at.
   moved.
 - Page bodies were not restyled in A; the later pieces do that.
 
+## Design critique pass (2026-11-29)
+
+First look at how the signed-in pages feel, not how they are organised. Fixed: Today read as a
+wall of cards (half-empty stretched cards, the same gap shown five times, information before
+actions on a phone); My Sundays changed shape when something was waiting; the Academy had five
+tabs (one too many for a phone) and six job cards of bare links; Courses led with rewards; the
+Schedule and Enquiries stage strip stacked chips over the content on a phone. Left alone and
+listed in the PR: see there.
+
 ## Three areas (2026-11-28)
 
 The hub felt hard to find your way around, so the team and worship navigation is grouped
