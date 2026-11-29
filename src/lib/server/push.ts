@@ -415,7 +415,14 @@ async function sendOne(
 	const wanted = waiting.items.filter((i) => prefs[kindMeta(i.kind).group].push);
 	const fresh = await claim(db, person, wanted, now.toISOString());
 	if (!fresh.length) return false;
-	const message = messageFor(fresh, wanted.length);
+	// A newer notification replaces the one on the phone, so it also counts what that one
+	// carried and is still unread (never what was only waiting when the device joined).
+	const { results: told } = await db
+		.prepare(`SELECT item FROM push_items WHERE person = ? AND sent = 1`)
+		.bind(person)
+		.all<{ item: string }>();
+	const carried = new Set(told.map((r) => r.item));
+	const message = messageFor(fresh, fresh.length + wanted.filter((i) => carried.has(i.key)).length);
 	const id = crypto.randomUUID();
 	await db
 		.prepare(`INSERT INTO push_sends (id, person, day, sent_at) VALUES (?, ?, ?, ?)`)
@@ -424,7 +431,16 @@ async function sendOne(
 	const results: Delivery[] = [];
 	for (const sub of live)
 		results.push(await deliver(deps, vapid, sub, { ...message, tag: TAG, id }));
-	if (results.includes('sent')) return true;
+	if (results.includes('sent')) {
+		await db.batch(
+			fresh.map((i) =>
+				db
+					.prepare(`UPDATE push_items SET sent = 1 WHERE person = ? AND item = ?`)
+					.bind(person, i.key)
+			)
+		);
+		return true;
+	}
 	await db.prepare(`DELETE FROM push_sends WHERE id = ?`).bind(id).run();
 	// Nothing got through, but it may next time: let the items be picked up again.
 	if (results.includes('later')) await release(db, person, fresh);

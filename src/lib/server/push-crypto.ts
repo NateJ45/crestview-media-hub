@@ -207,5 +207,6 @@ export async function pushRequest(
 	};
 	// Topic: an undelivered message with the same one is replaced (RFC 8030 s5.4).
 	if (opts.topic) headers.topic = opts.topic;
-	return { url: sub.endpoint, init: { method: 'POST', headers, body, redirect: 'error' } };
+	// Workers has no redirect: 'error' (it throws); 'manual' never follows one either.
+	return { url: sub.endpoint, init: { method: 'POST', headers, body, redirect: 'manual' } };
 }

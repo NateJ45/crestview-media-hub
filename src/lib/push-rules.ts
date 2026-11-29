@@ -132,6 +132,8 @@ export function messageFor(fresh: readonly NoticeItem[], waiting: number): PushM
 const PUSH_HOSTS = [
 	/^fcm\.googleapis\.com$/,
 	/^android\.googleapis\.com$/,
+	// Newer Chrome hands out these (seen from Chromium 141+ on a computer).
+	/^jmt\d+\.google\.com$/,
 	/(^|\.)push\.services\.mozilla\.com$/,
 	/(^|\.)push\.apple\.com$/,
 	/(^|\.)notify\.windows\.com$/

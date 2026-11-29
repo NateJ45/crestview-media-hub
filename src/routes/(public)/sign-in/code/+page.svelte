@@ -2,6 +2,7 @@
 	// Step two of signing in: six big boxes for the code from the email, or the email's link.
 	import Seo from '#lib/components/Seo.svelte';
 	import CodeInput from '#lib/components/CodeInput.svelte';
+	import InAppNote from '#lib/components/pwa/InAppNote.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, Card, PageHeader } from '#lib/components/ui/index.js';
 	import { coordinatorList } from '#lib/content/involved.js';
@@ -38,10 +39,7 @@
 					<h2 class="card-h"><label for="code">Type the code from the email</label></h2>
 				</div>
 				<p class="help" id="code-help">It is 6 numbers and works for 10 minutes, once.</p>
-				<p class="help in-app">
-					Using the app on your home screen? Type the code here: the link in the email opens your
-					browser instead.
-				</p>
+				<InAppNote />
 				{#if problem}
 					<p class="note-bad" role="alert" id="code-err" transition:rise>{problem}</p>
 				{/if}
@@ -94,15 +92,6 @@
 </div>
 
 <style>
-	/* Only in the installed app. */
-	.in-app {
-		display: none;
-	}
-	@media (display-mode: standalone) {
-		.in-app {
-			display: block;
-		}
-	}
 	.form {
 		display: grid;
 		gap: var(--s-4);

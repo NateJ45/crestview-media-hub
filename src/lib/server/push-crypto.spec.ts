@@ -115,5 +115,7 @@ describe('VAPID', () => {
 		expect(h.topic).toBe('hub');
 		expect(h.urgency).toBe('high');
 		expect(init.method).toBe('POST');
+		// Anything but 'follow' or 'manual' throws on Workers.
+		expect(init.redirect).toBe('manual');
 	});
 });

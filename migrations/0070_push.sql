@@ -22,11 +22,12 @@ CREATE TABLE push_subscriptions (
 CREATE INDEX push_subscriptions_person ON push_subscriptions (person);
 
 -- Items already dealt with for a person (pushed, or already waiting when they switched push
--- on): nothing is pushed twice.
+-- on): nothing is pushed twice. sent = 1 once a notification carried it.
 CREATE TABLE push_items (
 	person TEXT NOT NULL,
 	item TEXT NOT NULL,
 	at TEXT NOT NULL,
+	sent INTEGER NOT NULL DEFAULT 0,
 	PRIMARY KEY (person, item)
 );
 

@@ -102,7 +102,7 @@
 								</Button>
 							</form>
 						{:else if s.id === 'home-screen'}
-							<InstallSteps oninstalled={() => mark('home-screen')} />
+							<InstallSteps compact oninstalled={() => mark('home-screen')} />
 							<p>
 								<Button size="sm" variant="secondary" onclick={() => mark('home-screen')}>
 									I've added it

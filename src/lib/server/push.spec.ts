@@ -170,6 +170,23 @@ describe('sending', () => {
 		expect(sent[0].headers.authorization).toMatch(/^vapid t=.+, k=.+/);
 	});
 
+	it('counts what an earlier notification carried, not what was waiting before', async () => {
+		await ask('Jordan');
+		await join(jordan(), 'a');
+		const titles: string[] = [];
+		const count = async () => {
+			await sendPush(deps());
+			titles.push(
+				String(db.raw.prepare('SELECT COUNT(*) AS n FROM push_items WHERE sent = 1').get()!.n)
+			);
+		};
+		await ask('Jordan', 'tradSound');
+		await count();
+		await ask('Jordan', 'tradPro');
+		await count();
+		expect(titles).toEqual(['1', '2']);
+	});
+
 	it('holds everything in quiet hours and sends it the next morning', async () => {
 		await join(jordan(), 'a');
 		await ask('Jordan');

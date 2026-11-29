@@ -14,10 +14,10 @@
 		class?: string;
 	} = $props();
 
-	let busy = $state('');
+	let saving = $state(false);
 	const CHOICES: { mode: PushMode; label: string; how: string }[] = [
 		{ mode: 'off', label: 'Off', how: 'Nothing is sent and nothing can subscribe.' },
-		{ mode: 'test', label: 'Test on my devices', how: 'Only your own devices can be sent.' },
+		{ mode: 'test', label: 'Test on my devices', how: 'Only your own devices get anything.' },
 		{ mode: 'on', label: 'On for everyone', how: 'People turn it on per phone in Settings.' }
 	];
 	const live = $derived(push.keys && push.mode !== 'off');
@@ -55,7 +55,7 @@
 			<form
 				method="POST"
 				action="?/pushMode"
-				use:busyEnhance={{ busy: (b) => b || (busy = ''), toast: true }}
+				use:busyEnhance={{ busy: (b) => (saving = b), toast: true }}
 			>
 				<ul class="choices">
 					{#each CHOICES as c (c.mode)}
@@ -75,8 +75,7 @@
 									value={c.mode}
 									size="sm"
 									variant="secondary"
-									busy={busy === c.mode}
-									onclick={() => (busy = c.mode)}
+									disabled={saving}
 									aria-label="Choose: {c.label}"
 								>
 									Choose

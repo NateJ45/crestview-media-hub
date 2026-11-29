@@ -9,7 +9,14 @@
 	import { toast } from '#lib/toast.svelte.js';
 	import { onMount } from 'svelte';
 
-	let { oninstalled }: { oninstalled?: () => void } = $props();
+	let {
+		oninstalled,
+		compact = false
+	}: {
+		oninstalled?: () => void;
+		/** One line and a link to the drawn steps, for Get set up. */
+		compact?: boolean;
+	} = $props();
 	let asking = $state(false);
 
 	onMount(() => device.start());
@@ -44,6 +51,11 @@
 		{:else if device.install === 'prompt'}
 			<p>Open it like any other app, full screen, straight to your Sundays.</p>
 			<Button icon="smartphone" busy={asking} onclick={install}>Add to home screen</Button>
+		{:else if device.install === 'ios' && compact}
+			<p class="quiet">
+				Tap Share, then Add to Home Screen.
+				<a href="/my/settings#phone">Show me the steps</a>
+			</p>
 		{:else if device.install === 'ios'}
 			<ol class="steps">
 				{#each IOS as s, i (s.title)}
@@ -111,9 +123,9 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-		gap: var(--s-3);
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
 		width: 100%;
 	}
 	li {

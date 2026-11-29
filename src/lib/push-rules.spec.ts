@@ -128,6 +128,7 @@ describe('push services', () => {
 	it('talks to the browsers’ push services only', () => {
 		for (const ok of [
 			'https://fcm.googleapis.com/fcm/send/abc',
+			'https://jmt17.google.com/fcm/send/abc',
 			'https://updates.push.services.mozilla.com/wpush/v2/abc',
 			'https://web.push.apple.com/abc',
 			'https://wns2-par02p.notify.windows.com/w/?token=abc'
@@ -136,6 +137,7 @@ describe('push services', () => {
 		for (const bad of [
 			'http://fcm.googleapis.com/fcm/send/abc',
 			'https://example.com/send',
+			'https://mail.google.com/x',
 			'https://fcm.googleapis.com.example.com/x',
 			'https://notpush.apple.com.evil.test/x',
 			'https://user:pw@fcm.googleapis.com/x',
