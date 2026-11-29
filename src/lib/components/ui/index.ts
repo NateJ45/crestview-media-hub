@@ -16,6 +16,8 @@ export { default as Tabs } from './Tabs.svelte';
 export { default as BarChart } from './BarChart.svelte';
 export { default as AreaChart } from './AreaChart.svelte';
 export { default as Meter } from './Meter.svelte';
+export { default as Ring } from './Ring.svelte';
+export { default as PageAside } from './PageAside.svelte';
 export { default as KpiStrip } from './KpiStrip.svelte';
 export { default as StatusMark } from './StatusMark.svelte';
 export { default as StatusLamp } from './StatusLamp.svelte';

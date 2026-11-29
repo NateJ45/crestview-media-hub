@@ -1,0 +1,140 @@
+<script lang="ts">
+	// A page aside: a sticky right column of info and actions for THIS page only, for pages that
+	// keep a reading measure (a guide, a lesson, This Sunday, a job path, a person, an editor).
+	// It is never navigation (the sidebar and the phone bar are the one navigation) and never
+	// holds content that exists nowhere else on the page in a way a phone could not reach.
+	//
+	// Layout comes from the page's own width (a container query, so a guide beside its tree
+	// folds sooner than a page without one): from 62rem the aside is a 20rem column under the
+	// top rail (`--rail-top`), scrolling by itself when it is taller than the window; below
+	// that it is a normal block after the page (`first` puts it before). Nothing is hidden.
+	// The snippet bits that only make sense in one state can use the global classes
+	// `pa-beside-only` and `pa-folded-only`.
+	// docs/DESIGN.md "Page aside".
+	import type { Snippet } from 'svelte';
+
+	let {
+		children,
+		aside,
+		label = 'About this page',
+		first = false,
+		compact = false,
+		measure
+	}: {
+		children: Snippet;
+		aside: Snippet;
+		/** The aside's accessible name (a landmark), e.g. "Your progress in this course". */
+		label?: string;
+		/** On a narrow screen put the aside before the page instead of after it. */
+		first?: boolean;
+		/** A narrower aside (17rem) that shows from 54rem of page width, for pages beside a tree. */
+		compact?: boolean;
+		/** A reading measure for the page beside the aside ("50rem"); omit for the full width. */
+		measure?: string;
+	} = $props();
+</script>
+
+<div class="pa" class:compact style:--pa-measure={measure}>
+	<div class="grid" class:first>
+		<div class="main">{@render children()}</div>
+		<aside class="side" aria-label={label}>
+			<div class="in">{@render aside()}</div>
+		</aside>
+	</div>
+</div>
+
+<style>
+	.pa {
+		container: pa / inline-size;
+		min-width: 0;
+	}
+	.grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--gutter);
+		align-items: start;
+		min-width: 0;
+	}
+	.main,
+	.side {
+		min-width: 0;
+	}
+	.main {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gutter);
+		max-width: var(--pa-measure, none);
+	}
+	.first .side {
+		order: -1;
+	}
+	.in {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+	}
+	@container pa (min-width: 62rem) {
+		.grid {
+			grid-template-columns: minmax(0, var(--pa-measure, 1fr)) var(--aside-w, 20rem);
+		}
+		.first .side {
+			order: 0;
+		}
+		.side {
+			display: block !important;
+		}
+		/* Sticky under the rail; the padding and negative margin keep focus rings from clipping. */
+		.in {
+			position: sticky;
+			top: calc(var(--rail-top, 0px) + var(--gutter));
+			max-height: calc(100dvh - var(--rail-top, 0px) - 2 * var(--gutter));
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			padding: 4px;
+			margin: -4px;
+		}
+	}
+	/* Folded: an aside whose every block is beside-only has nothing to say, so no empty landmark. */
+	.side:not(:has(.in > :not(:global(.pa-beside-only)))) {
+		display: none;
+	}
+	@container pa (min-width: 54rem) {
+		.compact .grid {
+			grid-template-columns: minmax(0, var(--pa-measure, 1fr)) var(--aside-w, 17rem);
+		}
+		.compact .first .side {
+			order: 0;
+		}
+		.compact .in {
+			position: sticky;
+			top: calc(var(--rail-top, 0px) + var(--gutter));
+			max-height: calc(100dvh - var(--rail-top, 0px) - 2 * var(--gutter));
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			padding: 4px;
+			margin: -4px;
+		}
+		.compact .side {
+			display: block !important;
+		}
+	}
+	:global(.pa-beside-only) {
+		display: none !important;
+	}
+	@container pa (min-width: 62rem) {
+		:global(.pa:not(.compact) .pa-beside-only) {
+			display: revert !important;
+		}
+		:global(.pa:not(.compact) .pa-folded-only) {
+			display: none !important;
+		}
+	}
+	@container pa (min-width: 54rem) {
+		:global(.pa.compact .pa-beside-only) {
+			display: revert !important;
+		}
+		:global(.pa.compact .pa-folded-only) {
+			display: none !important;
+		}
+	}
+</style>
