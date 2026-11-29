@@ -66,7 +66,8 @@ const ROUTES = {
 		'/admin/faults',
 		'/admin/gear',
 		'/admin/meetings',
-		'/admin/feedback'
+		'/admin/feedback',
+		'/admin/live'
 	]
 };
 const TRAILING = ['.jc', '.chev', '.go', '.lv', '.jobs', '[data-align]'];

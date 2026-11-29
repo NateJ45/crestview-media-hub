@@ -163,11 +163,15 @@
 
 	/** Bring a tile into view inside the grid (or the page on a phone), without moving focus. */
 	function reveal(i: number) {
+		// On a phone the page itself scrolls: never push the Now panel off screen for the reader.
+		const now = document.querySelector('[aria-label="Live service"]');
+		const phone = !matchMedia('(min-width: 1024px)').matches;
+		if (phone && now && now.getBoundingClientRect().bottom > 0) return;
 		const el =
 			view === 'grid'
 				? gridEl?.querySelector<HTMLElement>(`[data-i="${i}"]`)
 				: document.getElementById(`item-${i + 1}`);
-		el?.scrollIntoView({ block: 'nearest', behavior: smooth() });
+		el?.scrollIntoView({ block: phone ? 'center' : 'nearest', behavior: smooth() });
 	}
 
 	function backToNow() {
@@ -406,6 +410,7 @@
 	class="page-wrap page-col oc"
 	class:gridmode={view === 'grid'}
 	class:islive={!!run}
+	class:ownjob={!!run && (run.youAreCaller || lr.state.mine.length > 0)}
 	style:--oc-dock="{dockH}px"
 	style:--tabs-h="{tabsH}px"
 >
@@ -838,12 +843,15 @@
 	.islive.gridmode {
 		padding-bottom: var(--gutter);
 	}
+	@media (max-width: 767px) {
+		.ownjob .controls,
+		.ownjob .about {
+			display: none;
+		}
+	}
 	@media (min-width: 1024px) {
 		.islive .console {
 			min-height: 17rem;
-		}
-		.islive .cells {
-			grid-auto-rows: minmax(7rem, 1fr);
 		}
 	}
 

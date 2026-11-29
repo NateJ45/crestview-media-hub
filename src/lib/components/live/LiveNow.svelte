@@ -65,33 +65,33 @@
 				<span class="flag warn"><Icon name="alert" size={16} stroke={2.4} />{lost}</span>
 			{/if}
 		</p>
-		<div class="opts">
-			<span class="flag wake">
-				<Icon name={lr.wake === 'on' ? 'sun' : 'clock'} size={16} stroke={2.4} />
-				{lr.wake === 'on' ? 'Screen stays on' : 'Screen may sleep'}
-			</span>
-			<BoothDim {lr} />
-			{#if run.youAreCaller}
-				<Chip
-					label="One-tap Go"
-					icon="bolt"
-					selected={lr.single}
-					onclick={() => lr.setPref('single', !lr.single)}
-				/>
-			{:else}
-				<Chip
-					label="Buzz on change"
-					icon="phone"
-					selected={lr.haptic}
-					onclick={() => lr.setPref('haptic', !lr.haptic)}
-				/>
-			{/if}
-			{#if lr.state.canCall && !run.youAreCaller}
-				<Button variant="secondary" icon="hand" onclick={() => (confirmTake = true)}>
-					Take over
-				</Button>
-			{/if}
-		</div>
+	</div>
+	<div class="opts">
+		<span class="flag wake">
+			<Icon name={lr.wake === 'on' ? 'sun' : 'clock'} size={16} stroke={2.4} />
+			{lr.wake === 'on' ? 'Screen stays on' : 'Screen may sleep'}
+		</span>
+		<BoothDim {lr} />
+		{#if run.youAreCaller}
+			<Chip
+				label="One-tap Go"
+				icon="bolt"
+				selected={lr.single}
+				onclick={() => lr.setPref('single', !lr.single)}
+			/>
+		{:else}
+			<Chip
+				label="Buzz on change"
+				icon="phone"
+				selected={lr.haptic}
+				onclick={() => lr.setPref('haptic', !lr.haptic)}
+			/>
+		{/if}
+		{#if lr.state.canCall && !run.youAreCaller}
+			<Button variant="secondary" icon="hand" onclick={() => (confirmTake = true)}>
+				Take over
+			</Button>
+		{/if}
 	</div>
 
 	{#if lr.state.flags.length}
@@ -143,14 +143,13 @@
 					{#if jobs.length}
 						<p class="cuelabel" style:--jc="var(--{jobs[0]})">
 							<Icon name={JOB_ICON[jobs[0]]} size={16} stroke={2.4} />
-							{mine ? 'Your cue' : 'Cue for'}
-							{jobWord}
+							{mine ? 'Your cue, ' : 'Cue for '}{jobWord}
 						</p>
 						<p class="cue" class:calm={!nowCue}>
 							{nowCue ?? `Nothing new for ${jobWord} on this one. Stay as you are.`}
 						</p>
 					{:else}
-						<p class="cue calm">You are not on this service. The grid shows the whole order.</p>
+						<p class="cue calm">You have no job on this service.</p>
 					{/if}
 				</div>
 			{/key}
@@ -204,8 +203,8 @@
 
 <style>
 	.live {
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--s-3);
 		min-width: 0;
 	}
@@ -241,12 +240,45 @@
 		display: none;
 	}
 	.opts {
+		order: 3;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: flex-end;
 		gap: var(--s-2);
-		margin-left: auto;
+	}
+	@media (min-width: 768px) {
+		.live {
+			grid-template-columns: auto minmax(0, 1fr);
+			column-gap: 0;
+		}
+		.live > :global(*) {
+			grid-column: 1 / -1;
+		}
+		/* One bar behind both halves of the top row. */
+		.live::before {
+			content: '';
+			grid-column: 1 / -1;
+			grid-row: 1;
+			border-radius: var(--r-lg);
+			background: var(--sf);
+			box-shadow: var(--e-1);
+		}
+		.live > .top {
+			grid-column: 1;
+			grid-row: 1;
+			position: relative;
+			background: none;
+			box-shadow: none;
+		}
+		.live > .opts {
+			grid-column: 2;
+			grid-row: 1;
+			position: relative;
+			order: 0;
+			align-content: center;
+			justify-content: flex-end;
+			padding: var(--s-2) var(--s-3);
+		}
 	}
 	.flag {
 		display: inline-flex;
@@ -428,6 +460,31 @@
 	.more {
 		margin-top: auto;
 	}
+	/* Wide: a shorter panel, so the grid under it keeps its rows. */
+	@media (min-width: 1024px) {
+		article {
+			gap: var(--s-1);
+			padding: var(--s-2) var(--s-4) var(--s-3);
+		}
+		h2 {
+			font-size: var(--t-lg);
+		}
+		.cue,
+		.cue.calm {
+			font-size: var(--t-lg);
+			height: 1.35em;
+			-webkit-line-clamp: 1;
+			line-clamp: 1;
+		}
+		.cue.calm {
+			font-size: var(--t-base);
+		}
+		.cue.sm,
+		.cue.sm.calm {
+			font-size: var(--t-base);
+			height: 1.4em;
+		}
+	}
 	@media (max-width: 767px) {
 		h2 {
 			font-size: var(--t-lg);
@@ -439,8 +496,7 @@
 			line-clamp: 3;
 		}
 		.next h2 {
-			height: 1.2em;
-			white-space: nowrap;
+			height: 2.4em;
 			font-size: var(--t-md);
 		}
 		.next {

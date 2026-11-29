@@ -394,6 +394,30 @@ The team's equipment list, a QR sticker for each item, a quiet fault log, and th
 
 **QR codes** are drawn on the server by `src/lib/qr.ts` (no dependency: byte mode, level M, versions 1 to 10) and hold only `PUBLIC_ORIGIN` + `/g/<id>`. `qr.spec.ts` reads the address back and pins matrices that an independent reader decoded. Stickers print on US Letter at actual size, 10 (4 x 2 in) or 30 (2 5/8 x 1 in) to a sheet. If the address moves (`docs/DOMAIN.md`), keep the old one in `EXTRA_ORIGINS` or print again.
 
+## Live Sunday mode
+
+During a service a coordinator calls the order and every signed-in team member's screen follows.
+
+**Who.** `live.follow`: volunteers, coordinators, admins and the worship team (first names only). `live.call` (coordinators and admins): start, standby, go, back, jump, take over, end, clear a problem flag, write the show report. "I'm here", "Station ready" and "I have a problem" need `team.enter`.
+
+**On the day.**
+
+1. Pre-flight opens two hours before a service. On `/my/this-sunday` each person taps "I'm here", then "Station ready", on their own station; the board says who is not here yet and shows each checklist as a count. It never blocks.
+2. A coordinator presses "Call the ... service" (This Sunday or the order page). One service is called at a time.
+3. Standby, then Go (or "One-tap Go"). Space or Enter presses the big button. Back goes one item. To jump, tap a tile, then Standby and Go. Go on the last item, or End, finishes.
+4. Everyone else sees "On now" with their own cue, and "Next". The grid follows; browsing another tile shows "Back to now". "Something's wrong" opens the help cards and can tell the caller.
+5. Afterwards the caller gets the show report (three optional boxes, faults already listed). `/admin/live` (Insights, "Live runs") shows the planned order against actual times.
+
+**State and transport.** D1 is the truth (migration `0050`: `live_runs`, `live_visits`, `live_preflight`, `live_flags`; app-owned, backed up). The state machine is `src/lib/server/live.ts`. The order is copied into the run at Start. Screens read `GET /live/state`; actions are JSON POSTs to `/live/call` and `/live/me`. The realtime sidecar has one more route, `POST /live {rev}` (Bearer `NOTIFY_SECRET`), which sends `{"type":"live","rev":n}` to open sockets. `/ws` has no sign-in, so that counter is all it ever carries. Screens also poll every 8 seconds while live, so a missed push costs seconds.
+
+**Safety.** Go and standby carry the item the screen believed was on, so a double tap or a retry cannot skip one. Taking over needs a confirm naming the current caller, and is recorded. The caller's screen sends a heartbeat every 8 seconds; after 20 seconds of silence followers see "Caller reconnecting". A forgotten run ends itself at pack-down time (start + 75 + 30 minutes, and never sooner than that long after Start). A run can only be started on the service's own day.
+
+**Finished services.** Once a service's pack-down time has passed, or its run has ended, its board on This Sunday reads "Done", with "Served" per station and "Was needed" for an unfilled one.
+
+**Booth.** "Booth dim" (this device, these pages), a screen wake lock while live and the page is in front, and "Buzz on change" (off by default). Sounds follow the existing sound setting.
+
+**The last run's summary** (for a recap): `lastRunSummary(db)` in `src/lib/server/live-summary.ts` returns the most recently started ended run, or null: date, service, times, minutes, items planned and reached, skipped titles, the timeline rows, faults with the item that was on, number of takeovers and the show report. It carries no names (fault and report text is whatever people typed). `runSummary(db, id)` gives one run.
+
 ## Booth import
 
 `node scripts/booth-import.mjs <gear-register.json> [--panic <panic-cards.json>] [--local | --remote --yes-remote]` loads a gear register and panic cards into D1 for the Gear and "Something is wrong" features. The input files live outside the repo (the church's own drafts) and are never copied in; tests use placeholder rows only (Sam, Pat, Jordan, "Test mixer").

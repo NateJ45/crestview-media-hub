@@ -4,6 +4,8 @@
 	// Enter presses the big button. A follower: Back to now (when browsing) and Something's
 	// wrong. Every control is 56px on a phone. docs/DESIGN.md "Live Sunday".
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { can } from '#lib/capabilities.js';
 	import Icon from '../Icon.svelte';
 	import Button from '../ui/Button.svelte';
 	import Sheet from '../ui/Sheet.svelte';
@@ -49,6 +51,17 @@
 		)
 	);
 	let confirmEnd = $state(false);
+	// A worship-team follower has nothing to press: no empty strip for them.
+	const useful = $derived(
+		run.youAreCaller ||
+			browsing ||
+			lr.offline ||
+			run.callerAway ||
+			!!lr.message ||
+			lr.state.canCall ||
+			(!!page.data.myRoles &&
+				(can(page.data.myRoles, 'gear.read') || can(page.data.myRoles, 'team.enter')))
+	);
 	let tabsH = $state(0);
 
 	async function primary() {
@@ -92,8 +105,14 @@
 	});
 </script>
 
-<div class="dock" class:caller={run.youAreCaller} style:--tabs-h="{tabsH}px">
+<div class="dock" class:caller={run.youAreCaller} hidden={!useful} style:--tabs-h="{tabsH}px">
 	{#if lr.message}<p class="msg" role="alert">{lr.message}</p>{/if}
+	{#if lr.offline || run.callerAway}
+		<p class="msg" role="status">
+			<Icon name="alert" size={16} stroke={2.4} />
+			{lr.offline ? 'Reconnecting' : 'Caller reconnecting'}
+		</p>
+	{/if}
 	{#if peek}<p class="peek">{peek}</p>{/if}
 	{#if run.youAreCaller}
 		<div class="back">
@@ -110,7 +129,7 @@
 		</div>
 		<button
 			type="button"
-			class="go sweep {action.kind}"
+			class="go sweep is-{action.kind}"
 			disabled={lr.busy}
 			aria-keyshortcuts="Space Enter"
 			onclick={primary}
@@ -179,7 +198,13 @@
 	:global(:root[data-text='large']) .dock {
 		--btn-h-lg: 4rem;
 	}
+	.dock[hidden] {
+		display: none;
+	}
 	.msg {
+		display: flex;
+		align-items: center;
+		gap: 6px;
 		flex-basis: 100%;
 		margin: 0;
 		padding: 0 var(--s-2);
@@ -232,12 +257,12 @@
 			transform var(--dur-1) var(--ease-out);
 	}
 	/* Standby is the outline, Go is the solid: shape and word, not a colour change alone. */
-	.go.standby {
+	.go.is-standby {
 		background: var(--sf);
 		color: var(--ink);
 		border-style: dashed;
 	}
-	.go.go {
+	.go.is-go {
 		background: var(--acc);
 		color: var(--btnink);
 	}
@@ -291,7 +316,7 @@
 			flex: 1 1 0;
 		}
 	}
-	@media (max-width: 380px) {
+	@media (max-width: 340px) {
 		.dock {
 			padding: var(--s-1);
 		}

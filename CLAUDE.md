@@ -191,6 +191,16 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - `/g/<id>` ids are printed on stickers: permanent. The route only redirects. The QR holds only the hub URL.
 - Gear is a Team nav item (`/my/gear`, `/my/help` under it), not an Academy tab: the Academy has five tabs already. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
 
+## Live Sunday mode (built 2026-11-29)
+
+README "Live Sunday mode", DESIGN.md "Live Sunday".
+
+- `live.call` to start, advance, jump, take over or end; `live.follow` to read; `team.enter` for pre-flight and "I have a problem". The person is always `locals.rota`.
+- D1 is the truth. The sidecar's `/ws` has no sign-in: its live message is a counter only. Never put names, order items or anything else on it.
+- Every change of item is one guarded write that names the item it is leaving: keep that and its tests (a retry must never skip). One live run at a time; stale runs end at pack-down.
+- Nothing here writes to the rota, confirmations, training or the Sheet, and nothing is emailed or deleted.
+- `lastRunSummary` carries no names. The worship team sees first names and has no flags, help or report.
+
 ## Not built yet
 
 Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; README has the routes). Still to do:

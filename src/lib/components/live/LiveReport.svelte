@@ -70,6 +70,28 @@
 			{summary.service}: {summary.minutes} min, {summary.reached} of {summary.planned} items. Every box
 			is optional.
 		</p>
+		<div>
+			<h3>Faults logged during the service</h3>
+			{#if summary.faults.length}
+				<ul>
+					{#each summary.faults as f (f.id)}
+						<li>
+							<Icon name={f.fixed ? 'check' : 'wrench'} size={18} stroke={2.3} />
+							<span>
+								{f.what}
+								<small>
+									{f.itemTitle ? `During ${f.itemTitle}` : ''}{f.stopping
+										? ' · Was stopping them'
+										: ''}
+								</small>
+							</span>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p>None logged.</p>
+			{/if}
+		</div>
 		<Field
 			type="textarea"
 			rows={2}
@@ -94,28 +116,6 @@
 			bind:value={fix}
 			maxlength={REPORT_MAX}
 		/>
-		<div>
-			<h3>Faults logged during the service</h3>
-			{#if summary.faults.length}
-				<ul>
-					{#each summary.faults as f (f.id)}
-						<li>
-							<Icon name={f.fixed ? 'check' : 'wrench'} size={18} stroke={2.3} />
-							<span>
-								{f.what}
-								<small>
-									{f.itemTitle ? `During ${f.itemTitle}` : ''}{f.stopping
-										? ' · Was stopping them'
-										: ''}
-								</small>
-							</span>
-						</li>
-					{/each}
-				</ul>
-			{:else}
-				<p>None logged.</p>
-			{/if}
-		</div>
 		{#if lr.message}<p role="alert">{lr.message}</p>{/if}
 	{:else if failed}
 		<p role="alert">The report did not load. Check the connection and open it again.</p>

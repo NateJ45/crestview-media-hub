@@ -148,6 +148,16 @@ The hub's notification centre sends nothing. To carry it further later:
   iPhones need the hub added to the home screen first.
 - Under-18 volunteers: check with the coordinators before any message goes to a phone.
 
+## Live Sunday mode (go-live order, no switch)
+
+Nothing to turn on, no new secret, but deploy in this order:
+
+1. `npm run db:migrate` (migration `0050_live_runs.sql`).
+2. `npm run deploy:realtime` (the sidecar's new `/live` route).
+3. Deploy the app.
+
+Then check on the live site with two devices on a service day: start, one Go, End. Nothing is emailed and the Sheet is not touched.
+
 ## After each step
 
 - [ ] `/admin` and `/admin/report` look right the next morning.

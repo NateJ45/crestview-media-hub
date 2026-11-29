@@ -129,8 +129,7 @@
 					<Table caption="Planned order against actual times" captionHidden stack>
 						<thead>
 							<tr>
-								<th scope="col">Planned</th>
-								<th scope="col">Item</th>
+								<th scope="col">Item, as planned</th>
 								<th scope="col">Went on</th>
 								<th scope="col">Time on it</th>
 								<th scope="col">As run</th>
@@ -139,9 +138,10 @@
 						<tbody>
 							{#each summary.rows as r (r.n)}
 								<tr>
-									<td data-label="Planned">{r.n}</td>
-									<th scope="row">{r.title}</th>
-									<td data-label="Went on">{r.firstAt ? clock(r.firstAt) : 'Not reached'}</td>
+									<th scope="row">{r.n}. {r.title}</th>
+									<td data-label="Went on">
+										<span class="when">{r.firstAt ? clock(r.firstAt) : 'Not reached'}</span>
+									</td>
 									<td data-label="Time on it">{r.visits ? readoutTime(r.seconds) : '-'}</td>
 									<td data-label="As run">
 										{#if r.ranAs === null}
@@ -183,6 +183,9 @@
 	}
 	.pad :global(svg) {
 		vertical-align: -3px;
+	}
+	.when {
+		white-space: nowrap;
 	}
 	.text {
 		white-space: pre-wrap;

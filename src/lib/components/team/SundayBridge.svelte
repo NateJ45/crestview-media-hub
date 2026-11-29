@@ -158,7 +158,7 @@
 					<LiveReport {lr} />
 					{#if preflight && !run}<BoothDim {lr} />{/if}
 					<!-- Beside the page these two are in the inspector: not twice. -->
-					{#if t.date}
+					{#if t.date && !run}
 						<span class="pa-folded-only pa-contents">
 							<Button variant="secondary" href={checklistHref} icon="check">My checklist</Button>
 							<Button variant="secondary" href="/my/this-sunday/order" icon="list">
