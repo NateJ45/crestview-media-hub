@@ -234,6 +234,9 @@ page, never a second menu.
   step carries its own control (calendar buttons, Appearance and Text size, "Open my learning
   path", add to home screen); a done step folds to a green tick in lighter weight, with ", done"
   for screen readers. The card goes when every step is done.
+- **The logo stays in the hub** (sidebar and phone header): it opens the home of the workspace
+  you are in (`src/lib/hub-home.ts`), never the public site. "Public site" is its own item in
+  the account menu and under "More".
 - A "Skip to the page" link is the first focusable element; `main#main` takes focus. Tables, grids and dashboards run edge to edge; forms, detail and reading pages get a measure (about 62 to 72ch), never a full-width input. `.page-wrap` is the content box (the panel width, a `--gutter` all round). Public titles keep the serif; signed-in titles are Figtree semibold.
 
 ### Public shell (`src/lib/components/site/`)
