@@ -28,6 +28,7 @@ import { ANNOUNCEMENT_KIND, readAnnouncementMeta, audienceWords } from '#lib/ann
 import { liveMeetings } from '../meetings.js';
 import { livePaths } from '../training-paths.js';
 import { loadDirectory } from '../profiles.js';
+import { DRILLS } from '#lib/practice/drills.js';
 import { pageText } from '../search-sources.js';
 import type { SearchUnit } from './units.js';
 import { library, libraryNow } from './library.js';
@@ -634,6 +635,49 @@ const screens: Indexer = {
 			),
 			...adminPages.map((p) => screen(p.href, p.label, p.lede, p.cap, 'Coordinator area', p.title)),
 			screen('/wiki', 'Guides', '', 'guides.read', 'Academy', 'wiki help how to'),
+			// Pages that sit inside another destination (an `also` of My Sundays or the Academy).
+			screen(
+				'/my/swap',
+				'Swap a Sunday',
+				'Trade a job with someone. The rota changes only when a coordinator approves.',
+				'swaps.use',
+				'Schedule',
+				'swap trade exchange give away cover'
+			),
+			screen(
+				'/my/availability',
+				"When I can't serve",
+				"Tap the Sundays you can't do, so nobody puts you on.",
+				'team.enter',
+				'Schedule',
+				'availability away holiday unavailable busy'
+			),
+			screen(
+				'/my/learn/practice',
+				'Practice',
+				'Five short warm-ups for the booth. Opt in, never timed against anyone.',
+				'practice.play',
+				'Academy',
+				'drills games warm up practise'
+			),
+			...DRILLS.map((d) =>
+				screen(
+					`/my/learn/practice/${d.id}`,
+					d.title,
+					`${d.skill} ${d.how}`,
+					'practice.play',
+					`Practice, ${d.job}`,
+					`drill practice ${d.job}`
+				)
+			),
+			screen(
+				'/wiki/library',
+				'Documents and manuals',
+				'',
+				'library.read',
+				'Academy',
+				'library manual pdf equipment'
+			),
 			screen(
 				'/worship',
 				'Worship overview',
