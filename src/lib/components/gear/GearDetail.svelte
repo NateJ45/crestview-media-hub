@@ -1,0 +1,161 @@
+<script lang="ts">
+	// One item's page body: what it is for, its guides, its open faults and the help cards
+	// that mention it. Two columns from 900px so little scrolling is needed.
+	import { slide } from 'svelte/transition';
+	import { Card, EmptyState, ListRow } from '#lib/components/ui/index.js';
+	import { faultWhen, FAULT_STATE_WORDS, type FaultState } from '#lib/faults.js';
+	import { GEAR_KIND_WORDS, jobWords, type GearItem } from '#lib/gear.js';
+	import { prefersReducedMotion } from '#lib/motion.js';
+	import Icon from '../Icon.svelte';
+	import GearState from './GearState.svelte';
+	import GearTile from './GearTile.svelte';
+
+	let {
+		item,
+		guides,
+		faults,
+		cards
+	}: {
+		item: GearItem;
+		guides: { slug: string; title: string }[];
+		faults: {
+			id: string;
+			what: string;
+			happenedAt: string;
+			state: FaultState;
+			stopping: boolean;
+		}[];
+		cards: { slug: string; title: string }[];
+	} = $props();
+</script>
+
+<div class="dash">
+	<Card class="s-7 m-12" title="What it is for">
+		<div class="top">
+			<GearTile kind={item.kind} job={item.job} size={72} />
+			<div class="facts">
+				<GearState state={item.state} />
+				<p>{GEAR_KIND_WORDS[item.kind]} · {jobWords(item.job)} · {item.room || 'No room set'}</p>
+			</div>
+		</div>
+		<p class="purpose">{item.purpose || 'A coordinator has not written this yet.'}</p>
+		{#if item.state !== 'working'}
+			<p class="warn">
+				<Icon name="alert" size={20} />
+				{item.state === 'out'
+					? 'Do not rely on this today. Ask a coordinator what to use instead.'
+					: 'Check this one carefully before the service.'}
+			</p>
+		{/if}
+	</Card>
+
+	<Card
+		class="s-5 m-12"
+		title="Open faults"
+		figure={faults.length ? faults.length : undefined}
+		figureTone="warn"
+		pad={faults.length ? 'flush' : 'md'}
+	>
+		{#if faults.length === 0}
+			<EmptyState title="Nothing reported" icon="check" compact>
+				If something is wrong with it, report a fault.
+			</EmptyState>
+		{:else}
+			<ul class="ui-list">
+				{#each faults as f (f.id)}
+					<li class="wrap" transition:slide={{ duration: prefersReducedMotion() ? 0 : 200 }}>
+						<span class="what">{f.what}</span>
+						<span class="when">
+							{faultWhen(f.happenedAt)} · {FAULT_STATE_WORDS[f.state]}{f.stopping
+								? ' · stopping someone'
+								: ''}
+						</span>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</Card>
+
+	<Card class="s-7 m-12" title="Guides" pad={guides.length ? 'flush' : 'line'}>
+		{#if guides.length}
+			<ul class="ui-list">
+				{#each guides as g (g.slug)}
+					<ListRow title={g.title} href="/wiki/{g.slug}">
+						{#snippet leading()}<Icon name="book" size={20} />{/snippet}
+					</ListRow>
+				{/each}
+			</ul>
+		{:else}
+			No guide linked yet.
+		{/if}
+	</Card>
+
+	<Card class="s-5 m-12" title="If something is wrong" pad={cards.length ? 'flush' : 'line'}>
+		{#if cards.length}
+			<ul class="ui-list">
+				{#each cards as c (c.slug)}
+					<ListRow title={c.title} href="/my/help?card={c.slug}">
+						{#snippet leading()}<Icon name="bulb" size={20} />{/snippet}
+					</ListRow>
+				{/each}
+			</ul>
+		{:else}
+			No help card mentions this item.
+		{/if}
+	</Card>
+</div>
+
+<style>
+	.top {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		min-width: 0;
+	}
+	.facts {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--s-2);
+		min-width: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.facts p,
+	.purpose,
+	.warn {
+		margin: 0;
+	}
+	.purpose {
+		font-size: var(--t-md);
+		max-width: 60ch;
+		overflow-wrap: anywhere;
+	}
+	.warn {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--warnbg);
+		font-weight: 600;
+	}
+	.warn :global(svg) {
+		flex: none;
+		color: var(--warn);
+	}
+	.wrap {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: var(--s-3) var(--card-pad);
+		overflow-wrap: anywhere;
+	}
+	.what {
+		font-weight: 600;
+	}
+	.when {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+</style>

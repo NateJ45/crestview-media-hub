@@ -50,7 +50,10 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/report': 'report.read',
 			'/admin/health': 'health.read',
 			'/admin/setup': 'rota.read',
-			'/admin/logs': 'rota.read'
+			'/admin/logs': 'rota.read',
+			'/admin/gear': 'gear.manage',
+			'/admin/faults': 'faults.manage',
+			'/admin/panic': 'panic.edit'
 		});
 		expect(adminPages).toHaveLength(Object.keys(caps).length);
 	});
@@ -73,7 +76,7 @@ describe('coordinator destinations and view tabs', () => {
 		expect(tabs('academy')).toEqual(['Training', 'Job paths', 'Courses', 'Guides', 'Checklists']);
 		expect(tabs('site')).toEqual(['Public pages', 'Pictures', 'Team news', 'Email words']);
 		expect(tabs('insights')).toEqual(['Report', 'Rota health']);
-		expect(tabs('setup')).toEqual(['Setup', 'Logs']);
+		expect(tabs('setup')).toEqual(['Setup', 'Gear', 'Faults', 'Help cards', 'Logs']);
 		for (const g of adminGroupsAll) expect(g.tabs.length).toBeLessThanOrEqual(5);
 	});
 

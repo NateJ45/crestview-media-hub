@@ -157,6 +157,15 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - `/worship` shows the AV side by FIRST NAME only, through `worship-view.ts`, the one place that cuts the rota down. Never add contact details, away dates, standby or learning, the Roster, enquiries, health or anyone's Sundays to a worship page, search item or For you item.
 - Someone with only a worship role is keyed `guest:<sign-in id>` for course progress and the news marker (`personKey`), never by their typed name. Worship-only readers see only courses with `team: 'worship'` (`courseVisibleTo`).
 
+## Gear, faults and panic cards
+
+- README "Gear, faults and panic cards". Gear and faults are app-owned D1 tables; panic cards are `documents` kind `panic` over the drafts in `src/lib/panic.ts`.
+- Never add fields for serial numbers, passwords, IP addresses or prices, and never put the real equipment list, names or network details in code, drafts, fixtures or tests. "Who to grab" is a role.
+- Capabilities `gear.read`, `faults.report`, `gear.manage`, `faults.manage`, `panic.edit`; never the worship-only roles. Private notes are read only by `listGearPrivate`.
+- A fault never touches the Sheet or sends an email; the person is `locals.rota`; keep the per-person limits. Archive, never delete.
+- `/g/<id>` ids are printed on stickers: permanent. The route only redirects. The QR holds only the hub URL.
+- Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
+
 ## Not built yet
 
 Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; README has the routes). Still to do:

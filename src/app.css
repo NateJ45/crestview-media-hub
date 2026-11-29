@@ -1302,3 +1302,22 @@ textarea.input {
 		min-width: 0;
 	}
 }
+
+/* ---------- Gear and panic cards (docs/DESIGN.md "Gear and panic cards") ---------- */
+@media (max-width: 700px) {
+	.panic-head.away a {
+		display: none;
+	}
+	.panic-head.away h1 {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+@media print {
+	.screen-only {
+		display: none !important;
+	}
+}

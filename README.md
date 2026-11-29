@@ -52,7 +52,7 @@ The home page opens with the `reel` hero (video or stills, giant words the foota
 
 The Sheet and the app talk through `docs/sheet-contract.md` (contract v1, revision 1.3, HMAC-signed both ways).
 
-App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `for_you_seen`, `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*` and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
+App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `for_you_seen`, `gear` and `faults` ("Gear, faults and panic cards" below), `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*` and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
 
 The later switch to "the hub is the front door" (short emails with one-tap links, hub forms instead of Google Forms) is prepared but off: `docs/SWITCH.md` lists every switch, the order to turn them on and the way back. `docs/OWNERSHIP.md` lists every account and secret by name and how each moves to church-owned accounts; `docs/ROTA-MASTER-PLAN.md` is the plan (no code) for the hub owning the rota one day.
 
@@ -371,6 +371,28 @@ The Creative team's Photo and Video work. App-owned in D1 (migration 0032: `shoo
 - **Volunteers** (`shoots.read`: volunteers, coordinators, admins) see Upcoming, Mine and Past as `ui/Tabs` on `/my/shoots`. A row is a date block, the title, a photo or video chip beside its word, and "2 spots left"; Details opens a sheet with the shot list, first names of who has a spot, and Claim, "I can't now" or "I've uploaded" (a short note, plus an album link if the shoot has none yet).
 - **Claims** go through `claimShoot`: the person is always `locals.rota`, the shoot must be open and not past, and one guarded `INSERT` takes the spot only while fewer live claims than `needs` exist, so two people racing for the last spot cannot both get it. One live claim per person per shoot (partial unique index). "I can't now" archives the claim row (`archived_at`); it is not offered once the person has marked their upload. "Full", "Closed" and "You have a spot" are calm words, never red.
 - **Wire-ups:** For you shows "New shoot: ..." to everyone with `shoots.read` while an open shoot still has a spot and they hold none (the Training tab does not track Photo or Video, so we cannot tell who is trained); search finds upcoming shoots (title, day, place, shot list, never who holds a spot) and gives coordinators "Post a shoot"; the calendar feed adds the person's own claimed shoots, nobody else's. The sidebar and More list "Shoots".
+
+## Gear, faults and panic cards
+
+The team's equipment list, a QR sticker for each item, a quiet fault log, and the "Something's wrong" cards for when something breaks mid-service. Nothing here goes to the Sheet and nothing emails anyone.
+
+| Where                                         | Who (capability)                                             | What                                                                                                           |
+| --------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `/my/gear` (Academy tab "Gear")               | `gear.read`                                                  | Cards for every item, filtered by job and room                                                                 |
+| `/my/gear/<id>`                               | `gear.read`; reporting needs `faults.report`                 | What it is for, its guides, open faults, "Report a fault"                                                      |
+| `/g/<id>`                                     | `gear.read`                                                  | The short path on a sticker. Signed out goes to sign-in and back. It only redirects: no database read or write |
+| `/my/help` (and Ctrl+K)                       | `gear.read`; "fixed" and "still broken" need `faults.report` | The panic cards, your next Sunday's job first. `?card=<slug>` opens one                                        |
+| `/admin/gear`, `/admin/gear/stickers` (Setup) | `gear.manage`                                                | Add, edit, archive, private notes, print stickers                                                              |
+| `/admin/faults` (Setup)                       | `faults.manage`                                              | New, looking into it, fixed, archive; count per item; "Mark item Watch it"                                     |
+| `/admin/panic` (Setup)                        | `panic.edit`                                                 | Check and edit the cards                                                                                       |
+
+`gear.read` and `faults.report` are volunteers, coordinators and admins; the other three are coordinators and admins. Worship-only readers, church staff and editors off the rota see none of it.
+
+**Storage** (migration `0040_gear.sql`). Gear and faults are app-owned D1 tables, not `documents`: an item's state changes from the fault list and must show at once (no draft and publish step), faults join and count by item, and the id is printed on a sticker. Panic cards are `documents` rows of kind `panic`, which gives them history and archive. Until a coordinator saves a card, the code draft in `src/lib/panic.ts` is shown, marked "Draft to check"; saving puts it live in one step. Nothing is deleted anywhere. Changes are audited. There are on purpose no fields for serial numbers, passwords, IP addresses or prices, and `notes` are only read for `/admin/gear`.
+
+**Faults** carry what happened, when (the church's wall-clock time), the service, whether it is stopping you, and the rota name from the session. One person can send 12 an hour and 30 a day; the same words twice in a minute count once. A new fault that is stopping someone adds a "Needs you" row on `/admin`. "This fixed it" on a card stores a fault already marked fixed, so repeats still count. With exactly one item linked to a card the fault is attached to it, otherwise to none. This is separate from the Sheet's `reportProblem` form (`docs/SWITCH.md`).
+
+**QR codes** are drawn on the server by `src/lib/qr.ts` (no dependency: byte mode, level M, versions 1 to 10) and hold only `PUBLIC_ORIGIN` + `/g/<id>`. `qr.spec.ts` reads the address back and pins matrices that an independent reader decoded. Stickers print on US Letter at actual size, 10 (4 x 2 in) or 30 (2 5/8 x 1 in) to a sheet. If the address moves (`docs/DOMAIN.md`), keep the old one in `EXTRA_ORIGINS` or print again.
 
 ## For you (2026-11-22)
 

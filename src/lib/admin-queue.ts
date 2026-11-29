@@ -2,14 +2,14 @@
 // urgent first, each a single link to the place that settles it. Counts come from the data
 // the overview already loads; nothing here decides what an open slot or an enquiry is.
 
-export type QueueKey = 'cant' | 'offers' | 'open' | 'enquiries' | 'signoffs' | 'sync';
+export type QueueKey = 'faults' | 'cant' | 'offers' | 'open' | 'enquiries' | 'signoffs' | 'sync';
 
 export interface QueueItem {
 	key: QueueKey;
 	title: string;
 	detail: string;
 	href: string;
-	icon: 'user' | 'plus' | 'calendar' | 'mail' | 'route' | 'clock';
+	icon: 'user' | 'plus' | 'calendar' | 'mail' | 'route' | 'clock' | 'alert';
 }
 
 export interface QueueInput {
@@ -26,6 +26,8 @@ export interface QueueInput {
 	signOffs: { person: string; job: string }[];
 	/** The live connection to the Sheet's copy is down, or there is no copy yet. */
 	sync: 'ok' | 'offline' | 'empty';
+	/** New faults that are stopping someone: the item's name ('' when none) and the words. */
+	faults?: { title: string; what: string }[];
 }
 
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -43,6 +45,19 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 					: 'Changes in the Sheet may be missing. It keeps trying.',
 			href: '/admin/setup',
 			icon: 'clock'
+		});
+	}
+	if (q.faults?.length) {
+		const [first] = q.faults;
+		const one = q.faults.length === 1;
+		out.push({
+			key: 'faults',
+			title: one
+				? `${first.title || 'A fault'} is stopping someone`
+				: `${q.faults.length} faults are stopping people`,
+			detail: one ? first.what : 'New reports. Open the fault list.',
+			href: '/admin/faults',
+			icon: 'alert'
 		});
 	}
 	if (q.cant.length) {
@@ -120,6 +135,8 @@ export interface QueueSource {
 	}[];
 	offers: { status: string }[];
 	signOffs: { person: string; job: string }[];
+	/** Only read for people with `faults.manage`. */
+	faults?: { title: string; what: string }[];
 }
 
 /**
@@ -158,6 +175,7 @@ export function queueInputFrom(
 		weeks: d.weeks.map((w) => ({ date: w.date, day: o.day(w.date), open: w.slots.length })),
 		enquiries: o.enquiries,
 		signOffs: d.signOffs,
-		sync: o.sync
+		sync: o.sync,
+		faults: d.faults ?? []
 	};
 }

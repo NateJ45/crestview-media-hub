@@ -1,0 +1,62 @@
+<script lang="ts">
+	// How an item is doing: a square-cornered lamp with a shape and the word, never red or
+	// green (those are Live and Next). Working is the quiet blue tick, Watch it the amber
+	// triangle, Out of action the solid ink cross. The colours fade when the state changes.
+	import { GEAR_STATE_WORDS, type GearState } from '#lib/gear.js';
+
+	let { state }: { state: GearState } = $props();
+</script>
+
+<span class="lamp {state}">
+	<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+		{#if state === 'working'}
+			<path d="M2.5 8.500l3.5 3.500 7.500-8" />
+		{:else if state === 'watch'}
+			<path d="M8 1.800L15 14H1zM8 6.200v3.600M8 12v.1" />
+		{:else}
+			<path d="M3.500 3.500l9 9M12.500 3.500l-9 9" />
+		{/if}
+	</svg>
+	{GEAR_STATE_WORDS[state]}
+</span>
+
+<style>
+	.lamp {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		min-height: 1.75rem;
+		padding: 2px 10px;
+		border-radius: 6px;
+		font-size: var(--t-sm);
+		font-weight: 700;
+		line-height: 1.3;
+		white-space: nowrap;
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			color var(--dur-2) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out);
+	}
+	svg {
+		flex: none;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.4;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.working {
+		background: var(--accbg);
+		color: var(--acc);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 30%, transparent);
+	}
+	.watch {
+		background: var(--warnbg);
+		color: var(--warn);
+		box-shadow: inset 0 0 0 2px var(--warn);
+	}
+	.out {
+		background: var(--ink);
+		color: var(--sf);
+	}
+</style>

@@ -88,7 +88,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'book',
 		section: 'academy',
 		bar: true,
-		also: ['/wiki', '/my/training', '/my/problem']
+		also: ['/wiki', '/my/training', '/my/problem', '/my/gear', '/my/help']
 	},
 	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', bar: false },
 	{ href: '/my/shoots', label: 'Shoots', icon: 'camera', section: 'team', bar: false },
@@ -156,7 +156,9 @@ export function academyTabs(roles: readonly AnyRole[] | undefined) {
 		{ href: '/my/learn', label: 'Home' },
 		{ href: '/my/learn/courses', label: 'Courses' },
 		...(can(roles ?? [], 'team.enter') ? [{ href: '/my/learn/paths', label: 'Job paths' }] : []),
-		{ href: '/wiki', label: 'Guides' }
+		{ href: '/wiki', label: 'Guides' },
+		// The equipment list and the "Something's wrong" cards: never the worship-only readers.
+		...(can(roles ?? [], 'gear.read') ? [{ href: '/my/gear', label: 'Gear' }] : [])
 	];
 }
 
