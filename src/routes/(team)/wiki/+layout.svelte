@@ -22,6 +22,7 @@
 	let { data, children }: LayoutProps = $props();
 
 	const TREE_KEY = 'cv-wiki-tree-hidden';
+	// Stored: '1' = hidden, '0' = kept open on a mid-width screen, none = the width decides.
 
 	const headings = $derived<DocHeading[]>(
 		contentsOf((page.data as { doc?: { headings: DocHeading[] } }).doc?.headings ?? [])
@@ -39,9 +40,10 @@
 
 	function setTreeHidden(on: boolean) {
 		wikiUi.treeHidden = on;
+		// Showing it again is a choice to keep it, even on a mid-width screen.
+		wikiUi.treeKeep = !on;
 		try {
-			if (on) localStorage.setItem(TREE_KEY, '1');
-			else localStorage.removeItem(TREE_KEY);
+			localStorage.setItem(TREE_KEY, on ? '1' : '0');
 		} catch {
 			/* private mode: it just resets next time */
 		}
@@ -70,7 +72,9 @@
 	}
 	onMount(() => {
 		try {
-			wikiUi.treeHidden = localStorage.getItem(TREE_KEY) === '1';
+			const v = localStorage.getItem(TREE_KEY);
+			wikiUi.treeHidden = v === '1';
+			wikiUi.treeKeep = v === '0';
 		} catch {
 			/* no storage */
 		}
@@ -105,7 +109,12 @@
 {/if}
 
 <div class="page-wrap">
-	<div class="frame" class:rail class:notree={!reading || wikiUi.treeHidden}>
+	<div
+		class="frame"
+		class:rail
+		class:notree={!reading || wikiUi.treeHidden}
+		class:wiki-dflt={reading && !wikiUi.treeHidden && !wikiUi.treeKeep}
+	>
 		{#if reading && !wikiUi.treeHidden}
 			<aside class="tree-col" aria-label="Guides">
 				<div class="tree-box">
@@ -122,6 +131,15 @@
 		{/if}
 
 		<div class="article" class:reading>
+			{#if reading && !wikiUi.treeHidden && !wikiUi.treeKeep}
+				<!-- From 1200 to 1439px the tree starts folded so the page aside fits beside the
+				     article; this button brings it back (and keeps it). -->
+				<div class="show-row wiki-dflt-row">
+					<button type="button" class="show" onclick={() => setTreeHidden(false)}>
+						<Icon name="menu" size={20} />Show the guide list
+					</button>
+				</div>
+			{/if}
 			{#if reading && wikiUi.treeHidden}
 				<div class="show-row">
 					<button type="button" class="show" onclick={() => setTreeHidden(false)}>

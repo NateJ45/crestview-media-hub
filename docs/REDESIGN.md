@@ -92,3 +92,10 @@ track, the Today coverage strip and a confirmed ring, and hover, focus and tap d
 bar chart. Not done: a person-by-job heat grid on People, new range switches (Report and rota health
 already have theirs), asides on the editors (guide, public page, news), and the Insights/Schedule rebalance
 beyond Rota health. Detail: DESIGN.md "Page aside and interactive charts".
+
+**Console feel (2026-11-29).** The signed-in team area gets a live broadcast-console feel, original to
+the hub: This Sunday as a bridge view (station panels, lamps, run-of-service timeline, "Yours" gauge),
+a service clock in the top rail (call, live, pack down), readout numerals and count-ups, a press
+sweep, "Station ready", a systems strip on Today, rank on job paths, optional interface sounds (off
+by default) and the guide aside beside the article at 1280px. Not built: a live "confirmed" event
+(the realtime room carries only rota changes). Detail: DESIGN.md "Console feel".

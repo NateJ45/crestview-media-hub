@@ -2,6 +2,7 @@
 	// A number with its label, for dashboard rows (put four in `.grid-stats`).
 	// `tone` follows the KpiStrip dot rule (`kpiDot`): only `warn` and `bad` draw an amber
 	// "worth a look" dot; the label carries the meaning, never the colour.
+	import { countUp } from '#lib/motion.js';
 	import { kpiDot, type KpiTone } from './kpi-dot.js';
 	type Tone = KpiTone;
 
@@ -27,7 +28,7 @@
 		{#if dot}<span class="dot" style:background={dot} aria-hidden="true"></span>{/if}
 		{label}
 	</span>
-	<span class="value">{value}</span>
+	<span class="value readout" use:countUp>{value}</span>
 	{#if hint}<span class="hint">{hint}</span>{/if}
 </svelte:element>
 

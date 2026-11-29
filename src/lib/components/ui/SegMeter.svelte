@@ -12,7 +12,8 @@
 		label,
 		unit = 'done',
 		tone,
-		hideLabel = false
+		hideLabel = false,
+		thin = false
 	}: {
 		value: number;
 		max: number;
@@ -22,6 +23,8 @@
 		tone?: 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 		/** Keep the words for screen readers only (the card header already says them). */
 		hideLabel?: boolean;
+		/** A slimmer rail (10px) for panels and rows: the console variant. The words stay. */
+		thin?: boolean;
 	} = $props();
 
 	const lit = $derived(Math.max(0, Math.min(value, max)));
@@ -30,7 +33,7 @@
 	const colour = $derived(tone ? `var(--${tone}solid)` : 'var(--sky)');
 </script>
 
-<div class="sm" class:full={max > 0 && lit === max}>
+<div class="sm" class:full={max > 0 && lit === max} class:thin>
 	<div class="top" class:visually-hidden={hideLabel}>
 		<span class="label">{label}</span>
 		<span class="count">{lit} of {max} {unit}</span>
@@ -80,6 +83,13 @@
 		display: flex;
 		gap: 3px;
 		height: 18px;
+	}
+	.thin .track {
+		height: 10px;
+		gap: 2px;
+	}
+	.thin .seg {
+		border-radius: 2px;
 	}
 	.seg {
 		flex: 1;

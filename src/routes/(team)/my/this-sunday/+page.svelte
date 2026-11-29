@@ -2,6 +2,9 @@
 	// This Sunday: the team for each service, one row a job (initial, name, job in words),
 	// then who is learning or standing by and the worship documents. One column.
 	import WorshipDocs from '#lib/components/WorshipDocs.svelte';
+	import StationPanel from '#lib/components/console/StationPanel.svelte';
+	import StationGrid from '#lib/components/console/StationGrid.svelte';
+	import RunTimeline from '#lib/components/console/RunTimeline.svelte';
 	import {
 		Avatar,
 		Badge,
@@ -13,8 +16,16 @@
 		PageAside,
 		PageHeader,
 		Ring,
-		StatusMark
+		SegMeter
 	} from '#lib/components/ui/index.js';
+	import { ARRIVE_MINUTES } from '#lib/arrival.js';
+	import {
+		callTime,
+		changedStations,
+		stationState,
+		stationSummary,
+		type StationState
+	} from '#lib/console.js';
 	import { checklistRing } from '#lib/page-aside.js';
 	import { vtName } from '#lib/motion.js';
 	import { longDate, withAmPm } from '#lib/team.js';
@@ -35,6 +46,47 @@
 	const checklistHref = $derived(
 		data.mineId ? `/my/checklist?id=${encodeURIComponent(data.mineId)}` : '/my/checklist'
 	);
+
+	// The run of service: yours if you serve (your job's call time), else the first service's.
+	const runFor = $derived.by(() => {
+		if (!t.date) return null;
+		const g = mine[0] ?? groups.find((x) => x.time);
+		if (!g?.time) return null;
+		const m = g.members.find((x) => x.you);
+		const arrive = m ? (ARRIVE_MINUTES[m.role as keyof typeof ARRIVE_MINUTES] ?? 45) : 60;
+		return {
+			isoDate: t.date.slice(0, 10),
+			time: g.time,
+			arrive,
+			tone: m?.tone ?? ('sky' as const)
+		};
+	});
+
+	// A station lamp that changes because the rota did (a person put in, a confirmation, a gap
+	// closed by the Sheet) glows once. The first load never glows.
+	const keyOf = (rowId: string, g: string, role: string) => rowId + '|' + g + '|' + role;
+	const states = $derived(
+		new Map<string, StationState>(
+			t.rows.flatMap((r) =>
+				r.groups.flatMap((g) =>
+					g.members.map((m) => [keyOf(r.id, g.title, m.role), stationState(m)] as const)
+				)
+			)
+		)
+	);
+	let seen: ReadonlyMap<string, StationState> | null = null;
+	let lit = $state<string[]>([]);
+	$effect(() => {
+		const now = states;
+		if (seen) {
+			const changed = changedStations(seen, now);
+			if (changed.length) {
+				lit = changed;
+				setTimeout(() => (lit = []), 900);
+			}
+		}
+		seen = now;
+	});
 
 	const label = (name: string) => (name === data.rota ? `You (${name})` : name);
 	const time = (v: string | null) => (v ? withAmPm(v) : 'Time in the note');
@@ -87,27 +139,51 @@
 			</Card>
 		{:else}
 			<div class="stack">
+				{#if runFor}
+					<Card
+						title={mine.length ? 'Your run' : 'Run of service'}
+						figure="Arrive by {withAmPm(callTime(runFor))}"
+						pad="md"
+						label="Run of service for this Sunday"
+					>
+						<RunTimeline run={runFor} tone={runFor.tone} />
+					</Card>
+				{/if}
 				{#each t.rows as row (row.id)}
 					{#each row.groups as g (g.title)}
+						{@const sum = stationSummary(g.members)}
 						<Card
 							title={row.special && t.rows.length > 1 ? row.note || g.title : g.title}
 							figure="{time(g.time)}, {g.room}"
-							pad="flush"
+							pad="md"
 						>
-							<ul class="ui-list">
-								{#each g.members as m (m.role)}
-									<ListRow title={m.needed ? 'Someone needed' : label(m.name)} current={m.you}>
-										{#snippet leading()}
-											<Avatar name={m.needed ? '?' : m.name} size={40} />
-										{/snippet}
-										{#snippet trailing()}
-											{#if m.confirmed}<StatusMark>Confirmed</StatusMark>{/if}
-											{#if m.needed}<Badge tone="warn">Needed</Badge>{/if}
-											<JobCell job={m.tone} name={m.role} />
-										{/snippet}
-									</ListRow>
+							<StationGrid>
+								{#snippet rail()}
+									{#if sum.filled > 0}
+										<SegMeter
+											thin
+											value={sum.confirmed}
+											max={sum.filled}
+											label="Said I'll be there"
+											unit="confirmed"
+										/>
+									{/if}
+								{/snippet}
+								{#each g.members as m, i (m.role)}
+									<StationPanel
+										role={m.role}
+										tone={m.tone}
+										name={m.name}
+										needed={m.needed}
+										confirmed={m.confirmed}
+										you={m.you}
+										gauge={m.you ? ring : null}
+										href={checklistHref}
+										n={i}
+										lit={lit.includes(keyOf(row.id, g.title, m.role))}
+									/>
 								{/each}
-							</ul>
+							</StationGrid>
 						</Card>
 					{/each}
 				{/each}

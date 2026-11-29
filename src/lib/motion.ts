@@ -93,3 +93,64 @@ export function rise(
 		css: (t) => `opacity: ${t}; transform: translateY(${(1 - t) * y}px)`
 	};
 }
+
+/**
+ * A number that counts up once, the first time it scrolls into view: `<span use:countUp>{n}</span>`
+ * (one text child, a whole number, optionally with a trailing "%"). It runs over `--dur-count`
+ * (about half a second, the one motion allowed to outlast the 250ms rule, because it is data, not
+ * chrome), eased out, then leaves the real text in place. The width is held with `ch` so nothing
+ * shifts while the digits change. Reduced motion, no IntersectionObserver or a value that is not
+ * a whole number: does nothing, the number just is.
+ */
+export function countUp(node: HTMLElement) {
+	const text = node.firstChild;
+	if (prefersReducedMotion() || typeof IntersectionObserver !== 'function') return {};
+	if (!text || text.nodeType !== Node.TEXT_NODE) return {};
+	const final = (text.nodeValue ?? '').trim();
+	const m = /^(\d{1,6})(%?)$/.exec(final);
+	if (!m || Number(m[1]) < 3) return {};
+	const target = Number(m[1]);
+	const suffix = m[2];
+	const display = getComputedStyle(node).display;
+	if (display === 'inline') node.style.display = 'inline-block';
+	if (display === 'inline' || display === 'inline-block') node.style.minWidth = `${final.length}ch`;
+	let raf = 0;
+	let started = false;
+	const io = new IntersectionObserver((entries) => {
+		if (started || !entries.some((e) => e.isIntersecting)) return;
+		started = true;
+		io.disconnect();
+		const t0 = performance.now();
+		const ms = 520;
+		const step = (now: number) => {
+			const k = Math.min(1, (now - t0) / ms);
+			text.nodeValue = `${Math.round(target * (1 - (1 - k) ** 3))}${suffix}`;
+			if (k < 1) raf = requestAnimationFrame(step);
+			else text.nodeValue = final;
+		};
+		raf = requestAnimationFrame(step);
+	});
+	io.observe(node);
+	return {
+		destroy() {
+			io.disconnect();
+			cancelAnimationFrame(raf);
+			if (text.nodeValue !== final) text.nodeValue = final;
+		}
+	};
+}
+
+/**
+ * A short tap on phones that support it, for confirm-type actions (an "I'll be there", a ticked
+ * step, a finished station). Silent where `navigator.vibrate` is missing, and under reduced
+ * motion, which people also use to ask for less feedback.
+ */
+export function haptic(kind: 'tap' | 'done' = 'tap'): void {
+	if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+	if (prefersReducedMotion()) return;
+	try {
+		navigator.vibrate(kind === 'done' ? [12, 40, 18] : 10);
+	} catch {
+		/* some browsers refuse without a recent tap: nothing to do */
+	}
+}

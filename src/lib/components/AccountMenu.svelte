@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The person's menu, at the right of the top rail (placement "rail": avatar, first name,
 	// chevron, the popover opens below it) or as a full row (placement "sidebar": avatar, name,
-	// role, popover above it). It holds Appearance, Text size, My details, Public site, Sign out.
+	// role, popover above it). It holds Appearance, Text size, Interface sounds, My details, Public site, Sign out.
 	// A popover with a mouse; a bottom Sheet on touch (`pointer: coarse`), where a small panel is fiddly.
 	// Not role="menu": it holds radio groups, so it is a labelled panel and Tab moves through it.
 	// Esc closes and returns focus to the row (the popover does that; the Sheet is a dialog).
@@ -9,6 +9,7 @@
 	import Icon from './Icon.svelte';
 	import ThemeChoice from './ThemeChoice.svelte';
 	import TextSizeChoice from './TextSizeChoice.svelte';
+	import SoundChoice from './SoundChoice.svelte';
 	import Sheet from './ui/Sheet.svelte';
 	import { can, roleLabel, type AnyRole } from '#lib/capabilities.js';
 	import { adminGroupsFor } from '#lib/admin-nav.js';
@@ -90,6 +91,7 @@
 	<div class="prefs">
 		<ThemeChoice compact />
 		<TextSizeChoice compact />
+		<SoundChoice compact />
 	</div>
 	<ul class="links">
 		{#each switches as s (s.href)}

@@ -20,7 +20,9 @@
 		SegMeter
 	} from '#lib/components/ui/index.js';
 	import { brushUpFor } from '#lib/content/brush-up.js';
-	import { listFlip, rise } from '#lib/motion.js';
+	import { haptic, listFlip, rise } from '#lib/motion.js';
+	import { playSound } from '#lib/sound.js';
+	import StationReady from '#lib/components/console/StationReady.svelte';
 	import { PROBLEM_FORM_URL, longDate, withAmPm } from '#lib/team.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import {
@@ -85,6 +87,10 @@
 	}
 
 	function change(serviceId: string, step: string, ticked: boolean) {
+		if (ticked) {
+			playSound('tick');
+			haptic('tap');
+		}
 		queue = enqueue(queue, { serviceId, step, ticked, at: new Date().toISOString() });
 		saveQueue(store(), queue);
 		void flush();
@@ -110,6 +116,23 @@
 	const total = $derived(lists.reduce((n, l) => n + l.steps.length, 0));
 	const done = $derived(lists.reduce((n, l) => n + l.steps.filter((s) => s.done).length, 0));
 	const allDone = $derived(total > 0 && done === total);
+	// "Station ready": the short moment when the last step of your checklist is ticked (not on a
+	// page that opens already finished, and not when ticks are cleared).
+	let readyMoment = $state(false);
+	let wasDone: boolean | null = null;
+	$effect(() => {
+		const now = allDone;
+		if (wasDone === false && now) {
+			readyMoment = true;
+			playSound('ready');
+			haptic('done');
+			const t = setTimeout(() => (readyMoment = false), 3200);
+			wasDone = now;
+			return () => clearTimeout(t);
+		}
+		if (!now) readyMoment = false;
+		wasDone = now;
+	});
 	const roles = $derived([...new Set(lists.map((l) => l.role))].join(' and '));
 	const arrive = $derived(c.card?.jobs.find((j) => j.arrive)?.arrive ?? null);
 	const brush = $derived(brushUpFor(c.card?.jobs.map((j) => j.role) ?? []));
@@ -180,6 +203,9 @@
 						{#if status === 'saved'}<Icon name="check" size={20} stroke={2.6} />{/if}
 						{statusWords[status]}
 					</p>
+					{#if readyMoment}
+						<StationReady />
+					{/if}
 				</div>
 
 				{#each lists as l (l.role + l.service)}

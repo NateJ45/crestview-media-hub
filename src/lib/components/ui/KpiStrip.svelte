@@ -5,6 +5,7 @@
 	// The dot rule (one for every KPI strip and StatTile, `kpiDot`): a dot means "worth a look"
 	// and is always amber; `warn` and `bad` draw it, every other tone draws nothing. Never a
 	// green "fine" dot, a red one or a decorative colour: the label carries the meaning.
+	import { countUp } from '#lib/motion.js';
 	import { kpiDot, type KpiTone } from './kpi-dot.js';
 	type Item = {
 		label: string;
@@ -27,7 +28,7 @@
 			{@const d = kpiDot(k.tone)}
 			<li>
 				<svelte:element this={k.href ? 'a' : 'div'} href={k.href} class="kpi" class:link={!!k.href}>
-					<span class="value">{k.value}</span>
+					<span class="value readout" use:countUp>{k.value}</span>
 					<span class="label">
 						{#if d}<span class="dot" style:background={d} aria-hidden="true"></span>{/if}
 						{k.label}

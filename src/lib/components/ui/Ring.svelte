@@ -3,6 +3,8 @@
 	// in the middle and the accessible text says "x of y", so colour and shape are never the only
 	// way to read it. It sweeps in over --dur-3 and not at all under reduced motion. For a bigger
 	// ring with a unit under the number use `Meter`.
+	import { countUp } from '#lib/motion.js';
+
 	let {
 		value,
 		max,
@@ -51,7 +53,9 @@
 				style:--from={C}
 			/>
 		</svg>
-		<span class="mid" aria-hidden="true">{value}<span class="of">/{max}</span></span>
+		<span class="mid readout" aria-hidden="true">
+			<span use:countUp>{value}</span><span class="of">/{max}</span>
+		</span>
 	</div>
 	{#if sub}<figcaption>{sub}</figcaption>{/if}
 </figure>
