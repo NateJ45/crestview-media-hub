@@ -25,13 +25,13 @@
 		{#if openTotal === 0}
 			<p class="roles-lede"><InlineText text={block.coveredText} /></p>
 			{#if roles.length}
-				<ul class="covered" role="list">
+				<ul class="shadow" role="list" aria-label="Pick a job to shadow">
 					{#each roles as r (r.key)}
 						<li>
-							<span class="ok-tick" aria-hidden="true">
-								<Icon name="check" size={16} stroke={3} />
-							</span>
-							<span class="covered-words"><strong>{r.job}</strong> covered</span>
+							<a href="/try?job={r.key}" style:--tone="var(--{r.key})">
+								<span class="dot" aria-hidden="true"></span>
+								<span class="shadow-words">Shadow <strong>{r.job}</strong></span>
+							</a>
 						</li>
 					{/each}
 				</ul>
@@ -56,16 +56,10 @@
 				{/each}
 			</div>
 			{#if covered.length}
-				<ul class="covered" role="list">
-					{#each covered as r (r.key)}
-						<li>
-							<span class="ok-tick" aria-hidden="true">
-								<Icon name="check" size={16} stroke={3} />
-							</span>
-							<span class="covered-words"><strong>{r.job}</strong> covered</span>
-						</li>
-					{/each}
-				</ul>
+				<p class="covered-line">
+					Covered for now: {covered.map((r) => r.job).join(', ')}. Newcomers still start there by
+					shadowing.
+				</p>
 			{/if}
 		{/if}
 		<!-- A text link, not a button: the hero and the closing form carry the strong
@@ -118,41 +112,55 @@
 			transform: translateX(2px);
 		}
 	}
-	.covered {
+	/* Every job covered: an invitation, never a wall of green ticks. Neutral chips with a job
+	   colour dot beside each label. */
+	.shadow {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
 		gap: var(--s-2);
 	}
-	.covered li {
+	.shadow a {
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		min-width: 0;
-		padding: var(--s-3);
+		min-height: max(48px, var(--tap));
+		padding: var(--s-2) var(--s-3);
 		border-radius: var(--r-md);
-		background: var(--okbg);
+		background: var(--bg);
+		box-shadow: 0 0 0 1px var(--ln);
 		color: var(--ink2);
+		text-decoration: none;
 		line-height: 1.25;
+		transition: box-shadow var(--dur-1) var(--press);
 	}
-	.covered-words {
+	.shadow a:hover {
+		box-shadow: 0 0 0 2px var(--tone);
+	}
+	.shadow a:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.shadow strong {
+		color: var(--ink);
+	}
+	.dot {
+		flex: none;
+		width: 12px;
+		height: 12px;
+		border-radius: var(--r-pill);
+		background: var(--tone);
+	}
+	.shadow-words {
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
-	.covered strong {
-		display: block;
-		color: var(--ink);
-	}
-	.ok-tick {
-		display: grid;
-		place-items: center;
-		width: 28px;
-		height: 28px;
-		flex: none;
-		border-radius: var(--r-pill);
-		background: var(--ok);
-		color: var(--sf);
+	.covered-line {
+		margin: 0;
+		font-size: var(--t-sm);
+		line-height: 1.45;
+		color: var(--ink2);
 	}
 </style>
