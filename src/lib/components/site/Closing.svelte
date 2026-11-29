@@ -4,12 +4,11 @@
 	// up letter by letter when it scrolls into view. It repeats neither the Dock nor the Menu.
 	// See docs/DESIGN.md "Public shell".
 	import { onMount } from 'svelte';
-	import { page } from '$app/state';
 	import ThemeChoice from '#lib/components/ThemeChoice.svelte';
 	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 
-	const signedIn = $derived(Boolean(page.data.signedIn));
+	let { back = null }: { back?: string | null } = $props();
 	// The poster's two words, as letters, so each can be dealt up on its own.
 	const words = ['Crestview', 'Media'];
 	let poster = $state<HTMLElement>();
@@ -38,9 +37,9 @@
 <footer class="foot">
 	<div class="inner">
 		<div class="team-row">
-			<a href={signedIn ? '/my' : '/sign-in'} class="signin">
-				<Icon name={signedIn ? 'calendar' : 'user'} size={20} />
-				{signedIn ? 'My Sundays' : 'Team sign in'}
+			<a href={back ?? '/sign-in'} class="signin">
+				<Icon name={back ? 'arrow-left' : 'user'} size={20} />
+				{back ? 'Back to the hub' : 'Team sign in'}
 			</a>
 			<a href="https://www.crestviewchurch.com/" class="church">
 				Crestview Presbyterian Church<Icon name="arrow-right" size={18} />

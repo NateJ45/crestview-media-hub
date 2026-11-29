@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The public pages' top: two corners laid over the page, not a bar. Left, the brand; right,
 	// "Try a Sunday" (from 480px), Watch live on a Sunday, and always "Team sign in"
-	// ("My Sundays" when signed in). Scroll down past 80px and the brand and the extras slide
+	// ("Back to the hub" when signed in). Scroll down past 80px and the brand and the extras slide
 	// away; scroll up and they come back as small frosted pills. The sign-in control never
 	// hides: it only gains its own pill. On the home page the hero runs under them (`onDark`:
 	// white text); elsewhere they are ink on the page. See docs/DESIGN.md "Public shell".
@@ -14,9 +14,8 @@
 	import Logo from './Logo.svelte';
 	import { nextCorners, type Corners } from './helpers.js';
 
-	let { onDark = false }: { onDark?: boolean } = $props();
+	let { onDark = false, back = null }: { onDark?: boolean; back?: string | null } = $props();
 
-	const signedIn = $derived(Boolean(page.data.signedIn));
 	const onTry = $derived(page.url.pathname.startsWith('/try'));
 	const onSignIn = $derived(page.url.pathname.startsWith('/sign-in'));
 
@@ -69,8 +68,8 @@
 			{/if}
 		</div>
 		<div class="corner keep">
-			{#if signedIn}
-				<a href="/my" class="signin"><Icon name="calendar" size={18} />My Sundays</a>
+			{#if back}
+				<a href={back} class="signin"><Icon name="arrow-left" size={18} />Back to the hub</a>
 			{:else}
 				<a href="/sign-in" class="signin" aria-current={onSignIn ? 'page' : undefined}>
 					<Icon name="user" size={18} />Team sign in

@@ -246,7 +246,7 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   should be able to watch one before giving a name.
 - **`TopLine`:** two corners fixed over the top, not a bar. Left: the wordmark and "Media Team".
   Right: "Try a Sunday" (from 480px; hidden on `/try`) and, always, **"Team sign in"** to
-  `/sign-in` (signed in: "My Sundays"), an outlined pill with an icon and words at every width.
+  `/sign-in` (signed in: "Back to the hub", see below), an outlined pill with an icon and words at every width.
   It never hides on scroll and nothing replaces it. From 30 minutes before a service until it
   ends, `StatusLamp` to `/watch` joins the corner (`watchPill`); under 480px it sits under the
   wordmark, clear of the hero's Pause button. White text on the home hero (`onDark`), ink
@@ -278,15 +278,19 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
 - **`FullMenu`:** a native `<dialog>` opened by the Menu button (Esc closes, focus is trapped and
   returns to the button). Only what the Dock does not hold: giant stacked serif links (Creative
   team, Watch live, Learn the jobs; `morePages`; `clamp(2.5rem, 11vw, 6rem)`) that rise in 40ms
-  apart, then "Team sign in" (or "My Sundays"), a big "Try a Sunday", Appearance, Text size and a
+  apart, then "Team sign in" (or "Back to the hub"), a big "Try a Sunday", Appearance, Text size and a
   labelled Close, plus a 44px "Close the menu" icon button fixed at the top right (first in the
   tab order). Any link closes it.
 - **`Closing`** (the `<footer>`): navy in both themes, and short, so it repeats neither the Dock
-  nor the Menu: "Team sign in" (or "My Sundays") and the church's own site, the fine print with
+  nor the Menu: "Team sign in" (or "Back to the hub") and the church's own site, the fine print with
   Appearance and Text size, and "Crestview Media" at poster size with room under it for the Dock,
   dealt up letter by letter when it scrolls into view (visual letters are `aria-hidden`, the real
   text is read once; no movement for reduced motion). The sign-up ask is the page's own last
   section, never the footer.
+- **Back to the hub** (`site/hub-return.ts`): anyone signed in, church staff included, gets it in
+  the corner, the Menu and the footer instead of "Team sign in". It returns to the hub page they
+  came from (`/my`, `/admin`, `/worship`, `/wiki`; kept for this tab), else their workspace home
+  (`page.data.hubHome`, from `hubHome` in `src/lib/hub-home.ts`). Public pages have no sidebar.
 - **`TryDialog`:** any plain click on a link to `/try` (`/try?job=sound` picks the job; modified
   and middle clicks, new tabs and the `/try` pages themselves are left alone, `shouldOpenTry`)
   opens `TryForm` in the shared `Sheet`: a bottom sheet on phones, a centred panel from 1024px.

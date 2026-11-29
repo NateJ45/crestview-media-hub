@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The Dock's Menu: a full-screen dark overlay (native <dialog>, so Esc closes, focus stays
 	// inside and goes back to the Menu button). Giant serif links to the pages the Dock does not
-	// hold (hub.ts `morePages`), then "Team sign in" and "Try a Sunday", then Appearance, Text
+	// hold (hub.ts `morePages`), then "Team sign in" (or "Back to the hub") and "Try a Sunday", then Appearance, Text
 	// size and Close. Any link closes it. See docs/DESIGN.md "Public shell".
 	import { page } from '$app/state';
 	import { afterNavigate } from '$app/navigation';
@@ -13,10 +13,9 @@
 	import { tryHref } from '#lib/content/involved.js';
 	import { isCurrent } from './helpers.js';
 
-	let { open = $bindable(false) }: { open?: boolean } = $props();
+	let { open = $bindable(false), back = null }: { open?: boolean; back?: string | null } = $props();
 
 	let dialog = $state<HTMLDialogElement>();
-	const signedIn = $derived(Boolean(page.data.signedIn));
 	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
 
 	$effect(() => {
@@ -58,9 +57,9 @@
 		</nav>
 
 		<div class="more" style:--i={morePages.length}>
-			<a href={signedIn ? '/my' : '/sign-in'} class="signin">
-				<Icon name={signedIn ? 'calendar' : 'user'} size={22} />
-				{signedIn ? 'My Sundays' : 'Team sign in'}
+			<a href={back ?? '/sign-in'} class="signin">
+				<Icon name={back ? 'arrow-left' : 'user'} size={22} />
+				{back ? 'Back to the hub' : 'Team sign in'}
 			</a>
 			<a href={tryHref} class="try">
 				Try a Sunday<Icon name="arrow-right" size={22} stroke={2.2} />
