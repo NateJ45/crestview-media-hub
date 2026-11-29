@@ -127,16 +127,16 @@
 		margin-left: var(--s-2);
 		padding: 1px var(--s-2);
 		border-radius: var(--r-pill);
-		background: color-mix(in srgb, var(--g-sky) 14%, var(--sf));
-		color: var(--g-sky);
+		background: color-mix(in srgb, var(--game-sky) 14%, var(--sf));
+		color: var(--game-sky);
 		font-size: var(--t-xs);
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
 	.xpchip.signed {
-		background: color-mix(in srgb, var(--g-iris) 14%, var(--sf));
-		color: var(--g-iris);
+		background: color-mix(in srgb, var(--game-iris) 14%, var(--sf));
+		color: var(--game-iris);
 	}
 	.path {
 		list-style: none;

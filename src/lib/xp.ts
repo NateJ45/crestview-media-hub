@@ -21,7 +21,7 @@ export type XpSource =
 	| 'trained'
 	| 'sunday';
 
-/** Where the points come from. `icon` and `hue` (a `--g-*` token) give each its look. */
+/** Where the points come from. `icon` and `hue` (a `--game-*` token) give each its look. */
 export const XP_SOURCES: Record<
 	XpSource,
 	{ label: string; points: number; icon: string; hue: GameHue; how: string }
@@ -99,7 +99,7 @@ export const XP_SOURCE_ORDER: readonly XpSource[] = [
 	'lesson'
 ];
 
-/** The `--g-*` colour tokens in src/app.css (both themes). */
+/** The `--game-*` colour tokens in src/app.css (both themes). */
 export type GameHue = 'slate' | 'bronze' | 'sky' | 'iris' | 'orchid' | 'gold';
 
 /** Points for one path step: more for a coordinator's sign-off than for a tick. */

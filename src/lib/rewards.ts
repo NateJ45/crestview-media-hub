@@ -75,4 +75,4 @@ export function accentColor(accent: AccentId, level: number): string {
 	return a?.token ? `var(${a.token})` : hueVar(levelDef(level).hue);
 }
 
-export const hueVar = (h: GameHue) => `var(--g-${h})`;
+export const hueVar = (h: GameHue) => `var(--game-${h})`;

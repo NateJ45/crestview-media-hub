@@ -8,7 +8,7 @@
 	import { prefersReducedMotion } from '#lib/motion.js';
 	import type { LevelInfo } from '#lib/xp.js';
 
-	let { level, colour = 'var(--g-gold)' }: { level: LevelInfo; colour?: string } = $props();
+	let { level, colour = 'var(--game-gold)' }: { level: LevelInfo; colour?: string } = $props();
 
 	let shown = $state(0);
 	let fill = $state(0);

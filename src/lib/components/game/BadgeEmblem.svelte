@@ -23,7 +23,7 @@
 	const colour = $derived(
 		badge.job
 			? `var(--${badge.job === 'pro' ? 'pp' : badge.job === 'camera' ? 'cam' : badge.job})`
-			: `var(--g-${TIERS[badge.tier].hue})`
+			: `var(--game-${TIERS[badge.tier].hue})`
 	);
 	const plate = $derived(PLATES[TIER_PLATE[badge.tier]]);
 	const glyph = $derived(state === 'earned' ? badge.glyph : state === 'locked' ? 'lock' : 'help');

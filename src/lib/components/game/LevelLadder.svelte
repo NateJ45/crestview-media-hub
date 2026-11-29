@@ -23,7 +23,7 @@
 			class:reached={l.level <= level}
 			class:here={l.level === level}
 			aria-current={l.level === level ? 'step' : undefined}
-			style:--h="var(--g-{l.hue})"
+			style:--h="var(--game-{l.hue})"
 		>
 			<LevelMark level={l.level} size={34} />
 			<strong>{l.title}</strong>

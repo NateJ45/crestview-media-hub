@@ -49,7 +49,7 @@ export function sectionIcon(title: string): IconName {
 	return SECTION_ICONS[title.trim().toLowerCase()] ?? 'list';
 }
 
-/** There are six section colours (`--g1` to `--g6`); a section takes the next one in order. */
+/** There are six section colours (`--sec-1` to `--sec-6`); a section takes the next one in order. */
 export const SECTION_TONES = 6;
 export const sectionTone = (index: number) => (index % SECTION_TONES) + 1;
 

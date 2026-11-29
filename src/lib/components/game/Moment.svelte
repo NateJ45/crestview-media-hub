@@ -101,7 +101,7 @@
 				{#if current.kind === 'level'}
 					{@const d = levelDef(current.level)}
 					<p class="kick"><Icon name="bolt" size={18} /> Level up</p>
-					<div class="mark" style:--g="var(--g-{d.hue})">
+					<div class="mark" style:--g="var(--game-{d.hue})">
 						<LevelMark level={current.level} size={112} label="Level {current.level}" />
 					</div>
 					<h2 id="moment-h">Level {current.level}: {d.title}</h2>

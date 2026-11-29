@@ -13,7 +13,7 @@
 	width={size}
 	height={size}
 	viewBox="0 0 48 48"
-	style:--h="var(--g-{def.hue})"
+	style:--h="var(--game-{def.hue})"
 	role={label ? 'img' : undefined}
 	aria-label={label}
 	aria-hidden={label ? undefined : 'true'}

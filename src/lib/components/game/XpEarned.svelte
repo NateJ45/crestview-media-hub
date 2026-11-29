@@ -22,8 +22,8 @@
 		align-self: flex-start;
 		padding: 2px var(--s-3);
 		border-radius: var(--r-pill);
-		background: color-mix(in srgb, var(--g-gold) 14%, var(--sf));
-		color: var(--g-gold);
+		background: color-mix(in srgb, var(--game-gold) 14%, var(--sf));
+		color: var(--game-gold);
 		font-size: var(--t-sm);
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;

@@ -20,7 +20,7 @@
 	<ul class="quests" class:compact>
 		{#each quests as q (q.id)}
 			{@const info = QUEST_INFO[q.type]}
-			<li animate:glide style:--h="var(--g-{info.hue})">
+			<li animate:glide style:--h="var(--game-{info.hue})">
 				<a href={q.href} class="q sweep">
 					<span class="ic" aria-hidden="true"><Icon name={info.icon as never} size={20} /></span>
 					<span class="tx">

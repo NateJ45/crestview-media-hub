@@ -39,8 +39,8 @@ describe('rewards', () => {
 	});
 
 	it('paints with tokens only', () => {
-		expect(accentColor('', 1)).toBe('var(--g-slate)');
-		expect(accentColor('', 9)).toBe('var(--g-gold)');
+		expect(accentColor('', 1)).toBe('var(--game-slate)');
+		expect(accentColor('', 9)).toBe('var(--game-gold)');
 		expect(accentColor('stream', 5)).toBe('var(--stream)');
 		for (const a of ACCENTS) expect(a.token).not.toMatch(/#|rgb/);
 	});

@@ -15,7 +15,7 @@
 	{#each rows as s (s)}
 		{@const info = XP_SOURCES[s]}
 		{@const t = totals.bySource[s]}
-		<li style:--h="var(--g-{info.hue})">
+		<li style:--h="var(--game-{info.hue})">
 			<span class="ic" aria-hidden="true"><Icon name={info.icon as never} size={16} /></span>
 			<span class="nm">{info.label}</span>
 			<span class="bar" aria-hidden="true"><i style:transform="scaleX({t.points / max})"></i></span>

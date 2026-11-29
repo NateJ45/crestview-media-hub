@@ -23,7 +23,7 @@
 	let picked = $state<string | null>(null);
 	const sel = $derived(BADGES.find((b) => b.id === picked) ?? null);
 	const selState = $derived(sel ? stateOf(sel) : 'locked');
-	const tierVar = (b: Badge) => `var(--g-${TIERS[b.tier].hue})`;
+	const tierVar = (b: Badge) => `var(--game-${TIERS[b.tier].hue})`;
 </script>
 
 <div class="shelf">
