@@ -146,16 +146,6 @@ export const SEMANTICS = {
 	'need-signoffs': s('medal', 'purple', 'Sign-offs'),
 	'need-sync': s('sync', 'warn', 'Rota sync'),
 	// For you items, by kind (server/for-you.ts ForYouKind)
-	'fy-ask': s('question', 'orange', 'Cover ask'),
-	'fy-offer': s('hand', 'cyan', 'Your offer'),
-	'fy-news': s('megaphone', 'orange', 'News'),
-	'fy-sunday': s('calendar', 'blue', 'Sunday changed'),
-	'fy-enquiry': s('user-plus', 'pink', 'Enquiry'),
-	'fy-open-offer': s('hand', 'indigo', 'Offer waiting'),
-	'fy-open-ask': s('clock', 'slate', 'Ask waiting'),
-	'fy-shoot': s('camera', 'photo', 'Shoot'),
-	'fy-level': s('bolt', 'purple', 'Level reached'),
-	'fy-badge': s('medal', 'indigo', 'Badge earned'),
 	// Board stages (enquiries and training)
 	'stage-new': s('user-plus', 'pink', 'New'),
 	'stage-contacted': s('phone', 'blue', 'Contacted'),

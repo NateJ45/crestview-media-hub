@@ -6,6 +6,7 @@
 	import ThemeChoice from '#lib/components/ThemeChoice.svelte';
 	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
 	import CalendarSubscribe from '#lib/components/team/CalendarSubscribe.svelte';
+	import NotificationSettings from '#lib/components/notices/NotificationSettings.svelte';
 	import { Badge, Button, Card, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { fmtAgo } from '../../../(admin)/admin/format.js';
 	import type { PageProps } from './$types';
@@ -49,6 +50,12 @@
 				</p>
 			{/if}
 		</Card>
+
+		<div id="notifications">
+			<Card title="Notifications">
+				<NotificationSettings prefs={data.notices} />
+			</Card>
+		</div>
 
 		<Card sem="devices" title="Signed in on" pad="flush">
 			{#if data.devices.length}

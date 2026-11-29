@@ -132,6 +132,22 @@ Only when nobody has used a form for a month and coordinators agree. Close it in
 Forms (Responses, stop accepting) rather than deleting it, and take its link out of
 `src/lib/team.ts` and the emails. The Join form is last.
 
+## Notifications by email or browser push (a plan only, nothing built)
+
+The hub's notification centre sends nothing. To carry it further later:
+
+- **"View in the hub" in the emails**: pass `viewInHub` where `POST /api/emails` builds them
+  (`email-api.ts`), after a test send to one address. The previews already show it.
+- **"Also email me"** is only a stored wish (`notification_prefs.email`). Sending would need: a
+  decision on which kinds and how often (a daily digest, not one email per change), a sender (the
+  Sheet's script, as the other emails), an unsubscribe line, a sent-log so nothing goes twice, and
+  a note to the people who ticked the box before the first one. Never email another person's name
+  or contact details.
+- **Browser push**: a service-worker push handler, a subscription table (app-owned), VAPID keys as
+  Worker secrets, an opt-in button that asks only when tapped, and removal of dead subscriptions.
+  iPhones need the hub added to the home screen first.
+- Under-18 volunteers: check with the coordinators before any message goes to a phone.
+
 ## After each step
 
 - [ ] `/admin` and `/admin/report` look right the next morning.

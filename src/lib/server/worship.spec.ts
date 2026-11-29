@@ -746,10 +746,12 @@ describe('worship courses', () => {
 			'/my/learn/courses',
 			'/my/learn/churchfront',
 			'/my/learn/c/band-and-booth',
-			'/wiki'
+			'/wiki',
+			// Their own notifications.
+			'/my/for-you'
 		])
 			expect(await status(call(teamLayout.load, { locals: band(), url: url(p) })), p).toBe('ok');
-		for (const p of ['/my/learn/paths', '/my/learn/c', '/my', '/my/news', '/my/for-you'])
+		for (const p of ['/my/learn/paths', '/my/learn/c', '/my', '/my/news'])
 			expect(await status(call(teamLayout.load, { locals: band(), url: url(p) })), p).toBe(
 				'redirect'
 			);
@@ -842,7 +844,7 @@ describe('search and For you for the worship team', () => {
 		expect(await find(volunteer())).not.toContain('"/worship"');
 	});
 
-	it('For you has nothing for a worship guest, and shows worship news to a volunteer who has the grant', async () => {
+	it('For you gives a worship guest worship news only, and so a volunteer who has the grant', async () => {
 		await postNews('worship', 'Choir night');
 		const v = (rota: string, roles: AnyRole[]) => ({
 			rota,
@@ -850,10 +852,15 @@ describe('search and For you for the worship team', () => {
 			today: TODAY,
 			now: '2099-01-01T00:00:00.000Z'
 		});
-		const guest = await forYou(env.DB, v('Wendy Singer', ['guest', 'worship']));
-		expect(guest.items).toEqual([]);
-		const lead1 = await forYou(env.DB, v('Wendy Singer', ['guest', 'worshipLead']));
-		expect(lead1.items).toEqual([]);
+		for (const roles of [
+			['guest', 'worship'],
+			['guest', 'worshipLead']
+		] as AnyRole[][]) {
+			const guest = await forYou(env.DB, { ...v('Wendy Singer', roles), key: 'guest:u1' });
+			expect(guest.items.map((i) => i.kind)).toEqual(['news']);
+		}
+		const staff = await forYou(env.DB, v('Wendy Singer', ['guest', 'viewer']));
+		expect(staff.items).toEqual([]);
 		const withGrant = await forYou(env.DB, v('Pat', ['volunteer', 'worship']));
 		expect(withGrant.items.map((i) => i.title)).toContain('Choir night');
 		const plain = await forYou(env.DB, v('Pat', ['volunteer']));

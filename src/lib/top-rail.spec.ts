@@ -88,9 +88,9 @@ describe('what each role sees in the rail', () => {
 		expect(p.quick).toBeNull();
 		expect(p.bell).toBe(true);
 	});
-	it('gives a worship-only or church-staff guest only search and the profile', () => {
+	it('gives a worship-only guest the bell too, and church staff only search and the profile', () => {
 		const worship = railPlan(['guest', 'worship'], 'worship', none);
-		expect(worship).toMatchObject({ chip: null, bell: false, quick: null, sync: false });
+		expect(worship).toMatchObject({ chip: null, bell: true, quick: null, sync: false });
 		expect(worship.lampHref).toBe('/worship');
 		const staff = railPlan(['guest', 'viewer'], 'team', none);
 		expect(staff).toMatchObject({ chip: null, bell: false, quick: null, sync: false });

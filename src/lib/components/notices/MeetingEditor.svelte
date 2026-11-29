@@ -1,0 +1,240 @@
+<script lang="ts">
+	// One meeting on the editor template (/admin/meetings/<slug>): title, day, start and end, place, who it is for and a
+	// short note in the shared block editor. Publish puts it in For you and calendar feeds.
+	import { untrack } from 'svelte';
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
+	import { Button, Card, Field, FormLayout } from '#lib/components/ui/index.js';
+	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
+	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
+	import Notice from '#lib/components/content/Notice.svelte';
+	import { BlockEditor, SaveSheet, useUnsavedGuard } from '#lib/editor/index.js';
+	import { MEETING_BLOCKS, PLACE_MAX } from '#lib/meetings.js';
+	import { fmtAgo } from '../../../routes/(admin)/admin/format.js';
+	import type { PageData } from '../../../routes/(admin)/admin/meetings/[slug]/$types';
+
+	type Values = {
+		title: string;
+		body: string;
+		date: string;
+		start: string;
+		end: string;
+		place: string;
+		audience: string;
+	};
+	type FormShape = { message?: string; field?: string; values?: Values } | null;
+
+	let { data, form }: { data: PageData; form: unknown } = $props();
+	const f = $derived(form as FormShape);
+
+	const fromData = (): Values => ({
+		title: data.doc.title,
+		body: data.doc.body,
+		date: data.doc.date,
+		start: data.doc.start,
+		end: data.doc.end,
+		place: data.doc.place,
+		audience: data.doc.audience
+	});
+	let saved = $state(untrack(fromData));
+	let v = $state(untrack(() => (form as FormShape)?.values ?? fromData()));
+	let note = $state('');
+	let base = $state(untrack(() => data.doc.updatedAt));
+	let tab = $state<'write' | 'preview'>('write');
+	let mode = $state<'rich' | 'markdown'>('rich');
+	let saveOpen = $state(false);
+	let goLive = $state(false);
+	let submitting = $state(false);
+
+	const archived = $derived(data.doc.status === 'archived');
+	const dirty = $derived((Object.keys(saved) as (keyof Values)[]).some((k) => v[k] !== saved[k]));
+	const guard = useUnsavedGuard(() => dirty);
+	const clean = $derived(data.doc.status === 'published' && !dirty && !data.doc.hasChanges);
+	const stateLabel = $derived(
+		archived
+			? 'Archived'
+			: data.doc.status === 'draft'
+				? 'Draft, not live yet'
+				: data.doc.hasChanges
+					? 'Unpublished changes'
+					: 'Live'
+	);
+	const statusLine = $derived(
+		`${stateLabel}. ${
+			dirty
+				? 'You have changes that are not saved.'
+				: `Last edited by ${data.doc.updatedBy}, ${fmtAgo(data.doc.updatedAt)}.`
+		}`
+	);
+	const sendForm = (id: string) => (document.getElementById(id) as HTMLFormElement).requestSubmit();
+	const openSave = (live: boolean) => {
+		goLive = live;
+		saveOpen = true;
+	};
+	const menu = $derived(
+		archived
+			? []
+			: [
+					...(clean ? [] : [{ label: 'Save as a draft', onselect: () => openSave(false) }]),
+					...(data.revisions.length ? [{ label: 'History', href: '#history' }] : []),
+					{ label: 'Archive', onselect: () => sendForm('archive-form'), danger: true }
+				]
+	);
+	const answerLine = $derived(
+		[
+			data.answers.yes.length ? `Coming: ${data.answers.yes.join(', ')}.` : '',
+			data.answers.no.length ? `Can't: ${data.answers.no.join(', ')}.` : ''
+		]
+			.filter(Boolean)
+			.join(' ') || 'Nobody has answered yet.'
+	);
+
+	const submit: SubmitFunction = () => {
+		submitting = true;
+		return async ({ result, update }) => {
+			submitting = false;
+			if (result.type === 'success') {
+				const d = result.data as { updatedAt?: string; restored?: boolean } | undefined;
+				saveOpen = false;
+				note = '';
+				await invalidateAll();
+				if (d?.restored) v = fromData();
+				saved = { ...v };
+				base = d?.updatedAt ?? data.doc.updatedAt;
+				await update({ reset: false, invalidateAll: false });
+			} else {
+				saveOpen = false;
+				await update({ reset: false });
+			}
+		};
+	};
+
+	const actionWords: Record<string, string> = {
+		create: 'Started',
+		save: 'Saved',
+		publish: 'Published',
+		restore: 'Brought back an older version',
+		archive: 'Archived',
+		unarchive: 'Brought back from the archive'
+	};
+</script>
+
+<svelte:window onbeforeunload={guard.onUnload} />
+
+{#snippet primary()}
+	{#if archived}
+		<Button type="submit" form="unarchive-form" disabled={submitting}>Bring it back</Button>
+	{:else if !clean}
+		<Button type="button" onclick={() => openSave(true)} disabled={submitting}>Publish</Button>
+	{/if}
+{/snippet}
+
+<ContentEditor
+	title={saved.title || 'Meeting'}
+	back={{ href: '/admin/meetings', label: 'All meetings' }}
+	status={statusLine}
+	{primary}
+	{menu}
+>
+	{#if archived}
+		<Notice>This is in the archive, so nobody sees it. Bring it back to edit it again.</Notice>
+		{#if f?.message}<Notice>{f.message}</Notice>{/if}
+		<form id="unarchive-form" method="POST" action="?/unarchive" use:enhance={submit} hidden></form>
+	{:else}
+		{#if f?.message}<Notice bad={f.field !== undefined}>{f.message}</Notice>{/if}
+		<form method="POST" action="?/save" use:enhance={submit}>
+			<input type="hidden" name="baseUpdatedAt" value={base} />
+			<input type="hidden" name="body" value={v.body} />
+			<input type="hidden" name="publish" value={goLive ? '1' : '0'} />
+
+			<FormLayout wide lede="When and where, who it is for, and a short note if it helps.">
+				<Field
+					label="Title"
+					id="mt-title"
+					name="title"
+					maxlength={120}
+					bind:value={v.title}
+					error={f?.field === 'title' ? f.message : null}
+				/>
+				<div class="form-row">
+					<Field
+						type="date"
+						label="Day"
+						id="mt-date"
+						name="date"
+						bind:value={v.date}
+						error={f?.field === 'date' ? f.message : null}
+					/>
+					<Field
+						label="Place"
+						id="mt-place"
+						name="place"
+						maxlength={PLACE_MAX}
+						bind:value={v.place}
+						error={f?.field === 'place' ? f.message : null}
+					/>
+				</div>
+				<div class="form-row">
+					<Field
+						type="time"
+						label="Starts"
+						id="mt-start"
+						name="start"
+						bind:value={v.start}
+						error={f?.field === 'start' ? f.message : null}
+					/>
+					<Field
+						type="time"
+						label="Ends"
+						id="mt-end"
+						name="end"
+						bind:value={v.end}
+						error={f?.field === 'end' ? f.message : null}
+					/>
+				</div>
+				<div class="form-row">
+					<Field
+						type="select"
+						label="Who is it for?"
+						id="mt-audience"
+						name="audience"
+						bind:value={v.audience}
+						options={data.audiences}
+						error={f?.field === 'audience' ? f.message : null}
+					/>
+				</div>
+				<BlockEditor
+					bind:value={v.body}
+					bind:tab
+					bind:mode
+					blocks={[...MEETING_BLOCKS]}
+					previewTitle={v.title || 'Meeting'}
+				/>
+			</FormLayout>
+
+			<SaveSheet
+				bind:open={saveOpen}
+				bind:note
+				{submitting}
+				error={null}
+				id="mt-note"
+				submitLabel={goLive ? 'Publish' : 'Save the draft'}
+			/>
+		</form>
+		<form id="archive-form" method="POST" action="?/archive" use:enhance={submit} hidden></form>
+
+		{#if data.doc.published}
+			<Card title="Answers" figure={`${data.answers.yes.length} coming`}>
+				<p>{answerLine}</p>
+			</Card>
+		{/if}
+	{/if}
+
+	<HistoryTable
+		revisions={data.revisions}
+		words={actionWords}
+		{submit}
+		busy={submitting}
+		restorable={(r) => !archived && r.action !== 'archive' && r.action !== 'unarchive'}
+	/>
+</ContentEditor>

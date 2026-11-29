@@ -1,13 +1,14 @@
 // What the top rail needs, read once in each signed-in layout load so the rail is drawn
 // whole with the page (no layout shift). Only existing helpers: the person is always
-// `locals.rota`; "I'll be there" is `isConfirmed`; the count of "For you" is `forYouCount`;
+// `locals.rota`; "I'll be there" is `isConfirmed`; the bell's list and count are `forYou`;
 // "Needs you" is the overview's own queue (`queueInputFrom`). docs/DESIGN.md "Top rail".
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 import type { RailData, RailSunday } from '#lib/top-rail.js';
+import { bellItems } from '#lib/notices.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { getMeta, sundaysFor, todayIso } from './db.js';
-import { forYouCount } from './for-you.js';
+import { forYou, formLinks } from './for-you.js';
 import { overviewData } from './admin-data.js';
 import { listEnquiries } from './enquiries.js';
 import { offersForAdmin } from './slot-offers.js';
@@ -16,6 +17,8 @@ import { toCard } from './team-sundays.js';
 
 interface Viewer {
 	rota: string;
+	/** personKey(locals): keys everything stored about the viewer. */
+	key: string;
 	roles: readonly AnyRole[];
 }
 
@@ -83,32 +86,37 @@ export async function needsCount(
 	).length;
 }
 
-/**
- * The rail's data for one request. `forYou` may be passed in by a layout that already read it
- * (the team layout does); otherwise it is read here for people with Sundays.
- */
+/** The rail's data for one request, the bell's list included. */
 export async function loadRail(
 	owner: object,
 	db: D1Database,
 	who: Viewer,
-	opts: { forYou?: number } = {}
+	opts: { formsInApp?: boolean } = {}
 ): Promise<RailData> {
 	const today = todayIso();
 	const sundays = !!who.rota && can(who.roles, 'team.enter');
 	const wantsNeeds = can(who.roles, 'rota.read');
-	const [sunday, forYou, needs] = await Promise.all([
+	const [sunday, list, needs] = await Promise.all([
 		sundays ? railSunday(db, who.rota, today).catch(() => null) : null,
-		sundays
-			? (opts.forYou ??
-				forYouCount(db, {
+		can(who.roles, 'notices.read')
+			? forYou(db, {
 					rota: who.rota,
+					key: who.key,
 					roles: who.roles,
 					today,
 					now: new Date().toISOString(),
+					forms: formLinks(!!opts.formsInApp),
+					overview: () => overviewOnce(owner, db, today),
 					owner
-				}).catch(() => 0))
-			: 0,
+				}).catch(() => null)
+			: null,
 		wantsNeeds ? needsCount(owner, db, who.roles, today).catch(() => null) : null
 	]);
-	return { hasSundays: sundays, sunday, forYou, needs };
+	return {
+		hasSundays: sundays,
+		sunday,
+		forYou: list?.badge ?? 0,
+		notices: bellItems(list?.items ?? []),
+		needs
+	};
 }

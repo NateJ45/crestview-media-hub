@@ -40,6 +40,7 @@ import {
 	type EmailKind
 } from '#lib/email-templates.js';
 import { serviceTime, type ServiceName } from '#lib/team.js';
+import { INBOX_PATH, noticeLink } from '#lib/notices.js';
 import type { Service } from '#lib/rota-types.js';
 
 export { EMAIL_KINDS, EMAIL_LABELS, isEmailKind, type EmailKind };
@@ -92,6 +93,8 @@ export interface BuildInput {
 	links: PreviewLinks;
 	/** Words to use instead of the published template (the editor's draft). */
 	copy?: EmailCopy;
+	/** Add "View in the hub" (the previews only, never what POST /api/emails builds). */
+	viewInHub?: boolean;
 }
 
 /** One person's email for one row: the email, or why there is none (Friday, nothing on). */
@@ -107,7 +110,14 @@ export async function buildEmailFor(
 	]);
 	const setup = meta?.setup ?? null;
 	const card = toCard(i.row, i.person, setup, lists, i.today);
-	const origin = publicOrigin(env, i.url);
+	const origin = publicOrigin(env, i.url) ?? '';
+	// The exact notification for this row when they have a job on it, else the inbox.
+	const view = !i.viewInHub
+		? undefined
+		: card.jobs.length
+			? noticeLink(`confirm:${i.row.id}`, origin)
+			: `${origin}${INBOX_PATH}`;
+	const links = view ? { ...i.links, view } : i.links;
 	const row: PreviewRow = {
 		date: i.row.date,
 		special: i.row.special,
@@ -128,7 +138,7 @@ export async function buildEmailFor(
 				row,
 				jobs: card.jobs,
 				open,
-				links: i.links,
+				links,
 				name: i.person,
 				copy,
 				news: pinned.map((n) => ({ title: n.title, href: `${origin}/my/news#${n.slug}` })),
@@ -142,7 +152,7 @@ export async function buildEmailFor(
 			name: i.person,
 			row,
 			jobs: card.jobs,
-			links: i.links,
+			links,
 			copy
 		});
 		return {
@@ -175,6 +185,7 @@ export async function buildEmailFor(
 				jobs: toCard(m.service, i.person, setup, lists, i.today).jobs
 			})),
 			myUrl: `${origin}/my`,
+			viewUrl: i.viewInHub ? `${origin}${INBOX_PATH}` : undefined,
 			copy
 		}),
 		noEmail: null
@@ -228,6 +239,7 @@ export async function loadEmailPreview(
 	}
 
 	const built = await buildEmailFor(db, env, {
+		viewInHub: true,
 		person,
 		kind,
 		row: next,

@@ -28,7 +28,15 @@ export interface PreviewLinks {
 	cant?: string;
 	checklist?: string;
 	sunday?: string;
+	/**
+	 * "View in the hub": the exact notification (noticeLink). Set for the /admin/emails
+	 * previews only; nothing that is sent carries it yet (docs/SWITCH.md).
+	 */
+	view?: string;
 }
+
+const viewLink = (href: string | undefined): Block[] =>
+	href ? [quietLink('View in the hub', href)] : [];
 
 /** The row an email is about. */
 export interface PreviewRow {
@@ -241,7 +249,7 @@ export function buildWednesday(i: WednesdayInput): EmailPreview {
 	} else {
 		blocks.push(button('See this Sunday', i.links.sunday));
 	}
-	blocks.push(...copyParas(i.copy?.closing, values));
+	blocks.push(...viewLink(i.links.view), ...copyParas(i.copy?.closing, values));
 	return shell(
 		subjectOf('wednesday', i.copy, values),
 		i.jobs.length
@@ -283,6 +291,7 @@ export function buildFriday(i: FridayInput): EmailPreview | null {
 	blocks.push(
 		button('Open my checklist', i.links.checklist),
 		quietLink("I can't make it", i.links.cant),
+		...viewLink(i.links.view),
 		...copyParas(i.copy?.closing, values)
 	);
 	return shell(
@@ -302,6 +311,8 @@ export interface MonthlyInput {
 	sundays: { date: string; jobs: MyJob[] }[];
 	/** Plain URL of My Sundays, e.g. https://hub.example/my. */
 	myUrl: string;
+	/** Previews only, as PreviewLinks.view. */
+	viewUrl?: string;
 	copy?: EmailCopy;
 }
 
@@ -334,7 +345,11 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 	} else {
 		blocks.push(para('You have no Sundays this month.'));
 	}
-	blocks.push(button('Open My Sundays', i.myUrl), ...copyParas(i.copy?.closing, values));
+	blocks.push(
+		button('Open My Sundays', i.myUrl),
+		...viewLink(i.viewUrl),
+		...copyParas(i.copy?.closing, values)
+	);
 	return shell(
 		subjectOf('monthly', i.copy, values),
 		s && s.fillRate !== null

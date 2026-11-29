@@ -1,0 +1,319 @@
+<script lang="ts">
+	// The rail's bell. From 1024px a popover under the bell, below it the shared bottom Sheet.
+	// Both are modal dialogs, so focus stays inside and Escape closes; arrow keys, Home and End
+	// move between rows. What needs an answer comes first. The link underneath is the full
+	// inbox, and without scripts the bell is simply that link. docs/DESIGN.md "Notifications".
+	import { onMount, tick } from 'svelte';
+	import { fade } from 'svelte/transition';
+	import { afterNavigate, invalidate } from '$app/navigation';
+	import { page } from '$app/state';
+	import { Button, EmptyState, IconButton, Sheet } from '../ui/index.js';
+	import NoticeRow from './NoticeRow.svelte';
+	import { postQuietly } from './send.js';
+	import { listFlip, rise } from '#lib/motion.js';
+	import { byPriority, noticeLink, type NoticeItem } from '#lib/notices.js';
+	import { badgeCount, bellLabel } from '#lib/top-rail.js';
+
+	let {
+		count,
+		items,
+		current = false
+	}: { count: number; items: NoticeItem[]; current?: boolean } = $props();
+
+	let open = $state(false);
+	let wide = $state(false);
+	let dialog = $state<HTMLDialogElement>();
+	let anchor = $state<HTMLElement>();
+	let pos = $state({ top: 56, right: 12 });
+	let marking = $state(false);
+	const groups = $derived(byPriority(items));
+
+	// The count is re-read when the window comes back and after moving around, at most every
+	// 15 seconds; a rota change already reloads it through the live connection.
+	let last = 0;
+	function refresh() {
+		if (Date.now() - last < 15_000) return;
+		last = Date.now();
+		void invalidate('hub:notices');
+	}
+	onMount(() => {
+		last = Date.now();
+		const back = () => document.visibilityState === 'visible' && refresh();
+		addEventListener('focus', back);
+		document.addEventListener('visibilitychange', back);
+		return () => {
+			removeEventListener('focus', back);
+			document.removeEventListener('visibilitychange', back);
+		};
+	});
+	afterNavigate((nav) => {
+		open = false;
+		if (nav.type !== 'enter') refresh();
+	});
+
+	$effect(() => {
+		if (!dialog) return;
+		if (open && wide && !dialog.open) dialog.showModal();
+		if ((!open || !wide) && dialog.open) dialog.close();
+	});
+
+	async function show(e: MouseEvent) {
+		if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+		e.preventDefault();
+		wide = matchMedia('(min-width: 1024px)').matches;
+		const r = anchor?.getBoundingClientRect();
+		if (r) pos = { top: r.bottom + 8, right: Math.max(8, innerWidth - r.right - 8) };
+		open = true;
+		await tick();
+		// Start on the first row, not the Close button.
+		requestAnimationFrame(() =>
+			document.querySelector<HTMLElement>('dialog[open] [data-row-link]')?.focus()
+		);
+		invalidate('hub:notices');
+	}
+
+	// Arrows, Home and End move between rows from anywhere in the panel (the Close button
+	// included); Tab goes round inside it.
+	function keys(e: KeyboardEvent) {
+		const box = e.currentTarget as HTMLElement;
+		if (e.key === 'Tab' && box.classList.contains('in')) {
+			const all = [...box.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')].filter(
+				(x) => x.offsetParent !== null
+			);
+			const edge = e.shiftKey ? all[0] : all.at(-1);
+			if (document.activeElement === edge) {
+				e.preventDefault();
+				(e.shiftKey ? all.at(-1) : all[0])?.focus();
+			}
+			return;
+		}
+		if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+		const rows = [...box.querySelectorAll<HTMLElement>('[data-row-link]')];
+		if (!rows.length) return;
+		e.preventDefault();
+		const at = rows.findIndex((r) => r.parentElement?.contains(document.activeElement));
+		const to =
+			e.key === 'Home'
+				? 0
+				: e.key === 'End'
+					? rows.length - 1
+					: e.key === 'ArrowDown'
+						? (at + 1) % rows.length
+						: (at <= 0 ? rows.length : at) - 1;
+		rows[to].focus();
+	}
+
+	async function readAll() {
+		marking = true;
+		try {
+			await postQuietly('/my/for-you?/readAll', {});
+			await invalidate('hub:notices');
+		} finally {
+			marking = false;
+		}
+	}
+</script>
+
+{#snippet list()}
+	<div class="list">
+		{#if !items.length}
+			<div in:fade={{ duration: 150 }}>
+				<EmptyState title="You're all caught up" icon="check" compact>
+					Nothing is waiting for you.
+				</EmptyState>
+			</div>
+		{/if}
+		{#each groups as g (g.priority)}
+			<section aria-label={g.label}>
+				<h3>{g.label} <span class="n">{g.items.length}</span></h3>
+				<ul>
+					{#each g.items as item (item.key)}
+						<li animate:listFlip in:rise out:fade={{ duration: 120 }}>
+							<NoticeRow {item} grouped href={noticeLink(item.key)} />
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet foot()}
+	<div class="foot">
+		<Button href="/my/for-you" variant="secondary" iconEnd="chevron">Open the inbox</Button>
+		{#if items.some((i) => i.unread)}
+			<Button variant="quiet" busy={marking} onclick={readAll}>Mark all read</Button>
+		{/if}
+	</div>
+{/snippet}
+
+<span class="bellwrap" bind:this={anchor}>
+	<IconButton
+		icon="bell"
+		label={bellLabel(count)}
+		href="/my/for-you"
+		aria-haspopup="dialog"
+		aria-expanded={open}
+		aria-current={current ? 'page' : undefined}
+		onclick={show as never}
+	/>
+	{#key count}
+		{#if count > 0}
+			<span class="badge" aria-hidden="true" in:rise={{ y: 6 }}>{badgeCount(count)}</span>
+		{/if}
+	{/key}
+</span>
+
+{#if wide}
+	<dialog
+		bind:this={dialog}
+		class="pop"
+		aria-label="Notifications"
+		style:top="{pos.top}px"
+		style:right="{pos.right}px"
+		onclose={() => (open = false)}
+		onclick={(e) => e.target === dialog && (open = false)}
+	>
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="in" onkeydown={keys}>
+			<header>
+				<h2>For you</h2>
+				<IconButton icon="close" label="Close" onclick={() => (open = false)} />
+			</header>
+			{@render list()}
+			{@render foot()}
+		</div>
+	</dialog>
+{:else}
+	<Sheet bind:open title="For you" footer={foot}>
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="bleed" onkeydown={keys}>{@render list()}</div>
+	</Sheet>
+{/if}
+
+<style>
+	.bellwrap {
+		position: relative;
+		display: inline-flex;
+	}
+	/* White on the navy phone header; the button colours on the light rail from 1024px. */
+	.badge {
+		position: absolute;
+		top: 2px;
+		right: 0;
+		min-width: 18px;
+		height: 18px;
+		padding: 0 5px;
+		border-radius: var(--r-pill);
+		background: #ffffff;
+		color: var(--chrome);
+		box-shadow: 0 0 0 2px var(--chrome);
+		font-size: var(--t-xs);
+		font-weight: 700;
+		line-height: 18px;
+		text-align: center;
+		font-variant-numeric: tabular-nums;
+		pointer-events: none;
+	}
+	@media (min-width: 1024px) {
+		.badge {
+			background: var(--btn);
+			color: var(--btnink);
+			box-shadow: 0 0 0 2px var(--bg);
+		}
+	}
+	.pop {
+		position: fixed;
+		margin: 0;
+		inset: auto;
+		width: min(34rem, calc(100vw - 24px));
+		max-height: min(40rem, calc(100dvh - 80px));
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		color: var(--ink);
+		box-shadow: var(--e-3);
+		opacity: 1;
+		transform: none;
+		transition:
+			opacity var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out),
+			display var(--dur-2) allow-discrete,
+			overlay var(--dur-2) allow-discrete;
+	}
+	.pop:not([open]) {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+	@starting-style {
+		.pop[open] {
+			opacity: 0;
+			transform: translateY(-6px);
+		}
+	}
+	.pop::backdrop {
+		background: transparent;
+	}
+	.in {
+		display: flex;
+		flex-direction: column;
+		max-height: min(40rem, calc(100dvh - 80px));
+	}
+	header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4);
+		border-bottom: 1px solid var(--ln);
+	}
+	h2 {
+		font-size: var(--t-lg);
+		font-weight: 700;
+	}
+	.list {
+		overflow-y: auto;
+		min-height: 0;
+	}
+	/* The Sheet pads its body: rows run to its edges. */
+	.bleed {
+		margin: 0 calc(-1 * var(--s-5));
+	}
+	h3 {
+		display: flex;
+		gap: var(--s-2);
+		padding: var(--s-2) var(--s-4);
+		background: var(--sf2);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: 700;
+	}
+	.n {
+		color: var(--ink3);
+		font-weight: 600;
+	}
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	li + li {
+		border-top: 1px solid var(--ln);
+	}
+	.foot {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--s-2);
+		width: 100%;
+	}
+	.pop .foot {
+		padding: var(--s-3) var(--s-4);
+		border-top: 1px solid var(--ln);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pop:not([open]) {
+			transform: none;
+		}
+	}
+</style>

@@ -7,6 +7,8 @@ import { getMeta } from '#lib/server/db.js';
 import { loadRail } from '#lib/server/rail.js';
 import { loadFaces } from '#lib/server/profiles.js';
 import { can } from '#lib/capabilities.js';
+import { formsInApp } from '#lib/server/forms.js';
+import { personKey } from '#lib/server/person-key.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -14,9 +16,16 @@ export const prerender = false;
 export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends }) => {
 	setHeaders({ 'cache-control': 'private, no-store' });
 	depends('rota:data');
+	depends('hub:notices');
 	const who = requireCan(locals, 'admin.enter', url);
 	const meta = await getMeta(env.DB);
-	const rail = await loadRail(locals, env.DB, { rota: who.rota, roles: locals.roles });
+	const rail = await loadRail(
+		locals,
+		env.DB,
+		{ rota: who.rota, key: personKey(locals), roles: locals.roles },
+		{ formsInApp: formsInApp(env) }
+	);
+	// Chosen avatars, for the shared Avatar. Only for people who have the team directory.
 	const faces = can(locals.roles, 'team.directory')
 		? await loadFaces(env.DB).catch(() => ({}))
 		: {};

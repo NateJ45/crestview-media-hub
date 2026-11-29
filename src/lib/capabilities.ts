@@ -91,11 +91,18 @@ export const CAPABILITIES = {
 	'shoots.read': ['volunteer', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin'],
-	'roles.manage': ['admin'],
 	/** The team directory (/my/team), member profiles and their pictures: the team only. */
 	'team.directory': ['volunteer', 'coordinator', 'admin'],
 	/** Hide a member's picture or words (archive style, audited), or show them again. */
-	'profiles.moderate': ['coordinator', 'admin']
+	'profiles.moderate': ['coordinator', 'admin'],
+	/**
+	 * The notification centre (the bell and /my/for-you): everyone with a place to be told about.
+	 * Each kind of notification then names its own capability (src/lib/server/for-you.ts).
+	 */
+	'notices.read': ['volunteer', 'coordinator', 'admin', 'worship', 'worshipLead'],
+	/** Post, change and archive team meetings and rehearsals (/admin/meetings). */
+	'meetings.edit': ['coordinator', 'admin'],
+	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 
 export type Capability = keyof typeof CAPABILITIES;
