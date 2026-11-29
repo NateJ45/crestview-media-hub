@@ -19,6 +19,7 @@
 	import ThemeChoice from './ThemeChoice.svelte';
 	import TextSizeChoice from './TextSizeChoice.svelte';
 	import { can } from '#lib/capabilities.js';
+	import { cantHref, needsLabel, railPlan, railWorkspace, type RailData } from '#lib/top-rail.js';
 
 	type IconName =
 		| 'home'
@@ -126,6 +127,10 @@
 	// Unread 'For you' items (team layout data): on the More button and the For you row.
 	const forYou = $derived(!admin ? Number((page.data as { forYou?: number }).forYou ?? 0) : 0);
 
+	// The rail's quick action sits in the header from 700px; below that it is the first row here.
+	const rail = $derived((page.data as { rail?: RailData }).rail);
+	const quick = $derived(rail ? railPlan(roles, railWorkspace(roles, path), rail).quick : null);
+
 	let more = $state(false);
 	// A link in the sheet navigates inside the app, so close it then.
 	$effect(() => {
@@ -171,6 +176,24 @@
 
 <Sheet bind:open={more} title="More">
 	<ul class="more-list">
+		{#if quick === 'cant' && rail?.sunday}
+			<li class="narrow-only">
+				<a href={cantHref(rail.sunday.id)} class="row">
+					<Icon name="user" size={22} />I can't make it
+				</a>
+			</li>
+		{:else if quick === 'needs' && rail && rail.needs !== null}
+			<li class="narrow-only">
+				<a href="/admin" class="row" aria-label={needsLabel(rail.needs)}>
+					<Icon name="inbox" size={22} />Needs you{#if rail.needs > 0}<span
+							class="count"
+							aria-hidden="true"
+						>
+							{rail.needs}
+						</span>{/if}
+				</a>
+			</li>
+		{/if}
 		{#each rest as item, i (item.href)}
 			{#if item.section && item.section !== rest[i - 1]?.section}
 				<li class="area">{areaName(item.section)}</li>
@@ -216,6 +239,11 @@
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
+	}
+	@media (min-width: 700px) {
+		.narrow-only {
+			display: none;
+		}
 	}
 	.area {
 		padding: var(--s-3) var(--s-3) var(--s-1);

@@ -1,8 +1,10 @@
 <script lang="ts">
 	// The frame of the signed-in areas (/my and /admin). See docs/DESIGN.md "Frame": from
 	// 1024px a navy sidebar and an inset page panel; on phones a navy header, the page and a
-	// bottom tab bar. The public pages use site/PublicShell instead.
-	import SiteHeader from './SiteHeader.svelte';
+	// bottom tab bar. The top rail (TopRail) is the header at every width: the navy phone header, and
+	// from 1024px a slim sticky bar across the top of the panel. The public pages use
+	// site/PublicShell instead.
+	import TopRail from './TopRail.svelte';
 	import HubNav from './HubNav.svelte';
 	import Sidebar from './Sidebar.svelte';
 	import WikiSearch from './wiki/WikiSearch.svelte';
@@ -22,9 +24,9 @@
 
 <a href="#main" class="skip">Skip to the page</a>
 <div class="app">
-	<div class="side-slot"><Sidebar {who} /></div>
+	<div class="side-slot"><Sidebar /></div>
 	<div class="col">
-		<div class="head-slot"><SiteHeader {who} /></div>
+		{#if who}<TopRail {who} />{/if}
 		<main id="main" class="panel" tabindex="-1">
 			{#if who?.shared}<SharedNotice />{/if}
 			{@render children()}
@@ -84,7 +86,6 @@
 		z-index: 10;
 	}
 	@media (min-width: 1024px) {
-		.head-slot,
 		.tabs {
 			display: none;
 		}
@@ -100,8 +101,9 @@
 		.col {
 			padding: var(--frame) var(--frame) var(--frame) 0;
 		}
+		/* The rail and the panel read as one inset panel: the rail has the top corners. */
 		.panel {
-			border-radius: var(--r-lg);
+			border-radius: 0 0 var(--r-lg) var(--r-lg);
 			box-shadow: 0 0 0 1px var(--side-line);
 		}
 	}

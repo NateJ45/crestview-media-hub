@@ -126,6 +126,8 @@
 	/* Full bleed (2026-11-21): no max width, one small even gutter at every width. */
 	--gutter: clamp(12px, 1.25vw, 20px);
 	--frame: 10px; /* gap between chrome and the page panel from 1024px */
+	--rail-h: 3.5rem; /* the signed-in top rail, 56px (64px in Large text) */
+	--rail-top: 0px; /* how far down sticky page parts sit: the rail's height from 1024px */
 	/* Public pages (no sidebar, no bar): reading content keeps to --public-max in the
 	   middle, heroes and bands run edge to edge. The top is two corners laid over the page
 	   (--topline-h clears them), the Dock floats at the bottom (--dock-clear keeps content
@@ -203,6 +205,7 @@
 @media (min-width: 1024px) {
 	:root {
 		--card-pad: 1.25rem;
+		--rail-top: var(--rail-h);
 	}
 }
 @media (pointer: coarse) {
@@ -238,6 +241,7 @@
 	--side-w: 272px;
 	--gutter: clamp(16px, 1.25vw, 24px);
 	--top-h: 76px;
+	--rail-h: 4rem;
 	--tab-label: 0.8125rem;
 }
 
@@ -691,7 +695,7 @@ a {
 	}
 	.rail.sticky {
 		position: sticky;
-		top: var(--gutter);
+		top: calc(var(--rail-top, 0px) + var(--gutter));
 	}
 }
 @media (min-width: 1400px) {
@@ -1038,6 +1042,7 @@ textarea.input {
 	.head-slot,
 	.top-slot,
 	.tabs,
+	.toprail,
 	dialog {
 		display: none !important;
 	}

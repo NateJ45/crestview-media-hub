@@ -238,8 +238,8 @@
 		.tree-box,
 		.rail-box {
 			position: sticky;
-			top: var(--s-4);
-			max-height: calc(100dvh - var(--s-8));
+			top: calc(var(--rail-top, 0px) + var(--s-4));
+			max-height: calc(100dvh - var(--rail-top, 0px) - var(--s-8));
 			overflow-y: auto;
 			overscroll-behavior: contain;
 			scrollbar-width: thin;

@@ -1,13 +1,11 @@
 <script lang="ts">
 	// Wide-screen navigation for the signed-in areas: brand, a workspace switcher (My Sundays
-	// or Coordinators, only for people who can enter both), the workspace's own destinations,
-	// and one compact row for the person (AccountMenu: appearance, text size, public site, sign
-	// out). One navigation, not two: the coordinator pages' views are tabs inside the page
-	// (ui/Tabs). See docs/DESIGN.md "Frame".
+	// or Coordinators, only for people who can enter both) and the workspace's own destinations.
+	// Search, the person's menu and the sync state live in the top rail (TopRail). One navigation,
+	// not two: the coordinator pages' views are tabs inside the page (ui/Tabs). See docs/DESIGN.md
+	// "Frame" and "Top rail".
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
-	import SyncState from './SyncState.svelte';
-	import AccountMenu from './AccountMenu.svelte';
 	import { can } from '#lib/capabilities.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
 	import {
@@ -20,10 +18,7 @@
 		worshipWorkspace
 	} from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
-	import { openSearch } from './wiki/search-state.svelte.js';
 	import { hubHome } from '#lib/hub-home.js';
-
-	let { who = null }: { who?: { rota: string; role: string } | null } = $props();
 
 	const path = $derived(page.url.pathname);
 	const roles = $derived(page.data.myRoles);
@@ -109,12 +104,6 @@
 		</nav>
 	{/if}
 
-	<button type="button" class="search" data-search-opener onclick={() => openSearch()}>
-		<Icon name="search" size={22} />
-		<span>Search</span>
-		<span class="kbd" aria-hidden="true">Ctrl K</span>
-	</button>
-
 	<nav
 		aria-label={workspace === 'admin'
 			? 'Coordinators'
@@ -169,11 +158,6 @@
 			{/each}
 		{/if}
 	</nav>
-
-	<div class="foot">
-		{#if who && workspace === 'admin'}<SyncState compact />{/if}
-		{#if who}<AccountMenu {who} />{/if}
-	</div>
 </aside>
 
 <style>
@@ -240,16 +224,6 @@
 		line-height: 22px;
 		text-align: center;
 	}
-	.foot {
-		flex-shrink: 0;
-		display: grid;
-		gap: var(--s-2);
-		padding-top: var(--s-3);
-		border-top: 1px solid var(--side-line);
-	}
-	.foot > :global(.sync) {
-		padding: 0 var(--s-3);
-	}
 	.side {
 		position: sticky;
 		top: 0;
@@ -282,42 +256,7 @@
 		color: var(--side-ink);
 		padding-left: 2px;
 	}
-	.search {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		min-height: var(--btn-h);
-		margin-top: calc(var(--s-2) * -1);
-		padding: 0 var(--s-3);
-		border: 0;
-		border-radius: var(--r-md);
-		background: var(--side-hover);
-		box-shadow: inset 0 0 0 1px var(--side-line);
-		color: var(--side-ink-strong);
-		font: inherit;
-		font-size: var(--t-base);
-		font-weight: 600;
-		cursor: pointer;
-		text-align: left;
-	}
-	.search:hover {
-		background: var(--side-on);
-	}
-	.search:focus-visible {
-		outline: 3px solid #ffffff;
-		outline-offset: 3px;
-	}
-	.kbd {
-		margin-left: auto;
-		padding: 2px 8px;
-		border-radius: 6px;
-		background: rgba(255, 255, 255, 0.12);
-		color: var(--side-ink);
-		font-size: var(--t-xs);
-		font-weight: 600;
-	}
-	/* The links take the spare height and scroll if the window is short, so the foot
-	   (who is signed in, Sign out) is always in view. */
+	/* The links take the spare height and scroll if the window is short. */
 	.groups {
 		flex: 1;
 		min-height: 0;
@@ -423,9 +362,6 @@
 		}
 		.group-label {
 			padding-bottom: 2px;
-		}
-		.search {
-			min-height: var(--btn-h);
 		}
 		.brand img {
 			max-width: 168px;

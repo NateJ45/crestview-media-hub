@@ -6,7 +6,7 @@
 	import { onMount } from 'svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
-	import { adminQueue } from '#lib/admin-queue.js';
+	import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 	import { adminLive } from '#lib/live-context.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { listFlip, reveal, vtName } from '#lib/motion.js';
@@ -69,20 +69,13 @@
 	const live = adminLive();
 	const allGaps = $derived(data.weeks.flatMap((w) => w.slots));
 	const queue = $derived(
-		adminQueue({
-			cant: [
-				...allGaps
-					.filter((s) => s.decline)
-					.map((s) => ({ person: s.decline!.person, day: fmtDay(s.date) })),
-				...cants.map((p) => ({ person: p.person, day: fmtDay(data.confirmCard.date ?? '') }))
-			],
-			asked: allGaps.filter((s) => s.request?.status === 'open').length,
-			offers: openOffers,
-			weeks: data.weeks.map((w) => ({ date: w.date, day: fmtDay(w.date), open: w.slots.length })),
-			enquiries: enquiries.length,
-			signOffs: data.signOffs,
-			sync: !data.syncedAt ? 'empty' : live?.status === 'offline' ? 'offline' : 'ok'
-		})
+		adminQueue(
+			queueInputFrom(data, {
+				enquiries: enquiries.length,
+				day: fmtDay,
+				sync: !data.syncedAt ? 'empty' : live?.status === 'offline' ? 'offline' : 'ok'
+			})
+		)
 	);
 
 	// The next service day at a glance.
