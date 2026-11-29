@@ -1,7 +1,7 @@
 // The notification centre (the bell and /my/for-you): one list of what needs this person,
 // built on request. Almost everything is derived from tables that already exist; only the
 // pull's schedule diff is stored (`notifications`, schedule-notices.ts). Nothing here is
-// emailed or pushed. FOR_YOU_SOURCES is the single registry: each kind names the capability
+// emailed; push.ts reads the same sources and sends only the kinds that declare `push`. FOR_YOU_SOURCES is the single registry: each kind names the capability
 // it needs (a kind the person lacks is never read); its group, priority, icon, colour and
 // whether it can be muted are in KIND_META (#lib/notices.js). README "Notifications".
 //
@@ -777,6 +777,30 @@ const swapApprove: ForYouSource = {
 	}
 };
 
+/** A new fault that is stopping someone: the overview's "Needs you" line, as an item. */
+const faultsStopping: ForYouSource = {
+	kind: 'fault',
+	cap: 'faults.manage',
+	async load(db) {
+		const { results } = await db
+			.prepare(
+				`SELECT f.id AS id, f.what AS what, f.created_at AS at, g.name AS gear FROM faults f
+				 LEFT JOIN gear g ON g.id = f.gear_id
+				 WHERE f.state = 'new' AND f.stopping = 1 AND f.archived_at IS NULL
+				 ORDER BY f.created_at DESC LIMIT 10`
+			)
+			.all<{ id: string; what: string; at: string; gear: string | null }>();
+		return results.map((r) => ({
+			kind: 'fault' as const,
+			key: `fault:${r.id}`,
+			at: r.at,
+			title: `${r.gear || 'A fault'} is stopping someone`,
+			detail: r.what,
+			href: '/admin/faults'
+		}));
+	}
+};
+
 /** Every kind, each with the capability it needs. */
 export const FOR_YOU_SOURCES: ForYouSource[] = [
 	asksForMe,
@@ -802,7 +826,8 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	swapAsked,
 	swapOpen,
 	swapNews,
-	swapApprove
+	swapApprove,
+	faultsStopping
 ];
 
 // ---------- read state and settings ----------
@@ -868,11 +893,12 @@ export async function noticePrefs(db: D1Database, key: string): Promise<NoticePr
 	const prefs = defaultPrefs();
 	if (!key) return prefs;
 	const { results } = await db
-		.prepare(`SELECT grp, hub, email FROM notification_prefs WHERE person = ?`)
+		.prepare(`SELECT grp, hub, email, push FROM notification_prefs WHERE person = ?`)
 		.bind(key)
-		.all<{ grp: string; hub: number; email: number }>();
+		.all<{ grp: string; hub: number; email: number; push: number }>();
 	for (const r of results)
-		if (r.grp in prefs) prefs[r.grp as NoticeGroup] = { hub: !!r.hub, email: !!r.email };
+		if (r.grp in prefs)
+			prefs[r.grp as NoticeGroup] = { hub: !!r.hub, email: !!r.email, push: !!r.push };
 	return prefs;
 }
 
@@ -888,11 +914,12 @@ export async function saveNoticePrefs(
 		GROUPS.map(({ id }) =>
 			db
 				.prepare(
-					`INSERT INTO notification_prefs (person, grp, hub, email, updated_at) VALUES (?, ?, ?, ?, ?)
-					 ON CONFLICT (person, grp) DO UPDATE SET
-						hub = excluded.hub, email = excluded.email, updated_at = excluded.updated_at`
+					`INSERT INTO notification_prefs (person, grp, hub, email, push, updated_at)
+					 VALUES (?, ?, ?, ?, ?, ?)
+					 ON CONFLICT (person, grp) DO UPDATE SET hub = excluded.hub,
+						email = excluded.email, push = excluded.push, updated_at = excluded.updated_at`
 				)
-				.bind(key, id, prefs[id].hub ? 1 : 0, prefs[id].email ? 1 : 0, now)
+				.bind(key, id, prefs[id].hub ? 1 : 0, prefs[id].email ? 1 : 0, prefs[id].push ? 1 : 0, now)
 		)
 	);
 }
@@ -916,7 +943,9 @@ const once = <T>(f: () => Promise<T>) => {
 export async function forYou(
 	db: D1Database,
 	v: ForYouViewer,
-	sources: ForYouSource[] = FOR_YOU_SOURCES
+	sources: ForYouSource[] = FOR_YOU_SOURCES,
+	/** `everything`: ignore "Show in the hub" (push has its own switch, push.ts). */
+	opts: { everything?: boolean } = {}
 ): Promise<ForYouList> {
 	const key = v.key ?? v.rota;
 	if (!key || !can(v.roles, 'notices.read')) return { items: [], unread: 0, badge: 0 };
@@ -948,7 +977,7 @@ export async function forYou(
 			priority: priority ?? kindMeta(i.kind).priority,
 			unread: !read && !reads.has(i.key) && (i.at === '' || i.at > cursor)
 		}))
-		.filter((i) => shownWith(prefs, i))
+		.filter((i) => opts.everything || shownWith(prefs, i))
 		.sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key));
 	// A long list is cut from the quiet end: nothing that needs an answer is ever dropped.
 	let room = MAX_ITEMS - all.filter((i) => i.priority === 'answer').length;

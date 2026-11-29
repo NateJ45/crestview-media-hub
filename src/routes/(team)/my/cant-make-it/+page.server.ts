@@ -4,6 +4,7 @@
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { getMeta, getService, listChecklists, todayIso } from '#lib/server/db.js';
+import { queuePush } from '#lib/server/push-run.js';
 import { cleanSuggestions, coverForPerson } from '#lib/server/requests.js';
 import { finishedToday } from '#lib/service-day.js';
 import { cantMakeIt } from '#lib/server/team-actions.js';
@@ -42,6 +43,7 @@ export const actions: Actions = {
 		const cover = (await coverForPerson(env.DB, locals.rota!, today))[id] ?? {};
 		const suggested = cleanSuggestions(f, cover);
 		const r = await cantMakeIt(teamDeps(), locals.rota!, id, note, today, suggested);
+		if (r.ok) queuePush(); // the coordinators have cover to find
 		if (!r.ok) return fail(409, { id, note, message: r.message, current: r.current ?? null });
 		return { id, sent: true, suggested: Object.values(suggested).length > 0 };
 	}

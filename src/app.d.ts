@@ -57,6 +57,11 @@ declare global {
 			ANTHROPIC_API_KEY?: string;
 			/** "on" uses a fake provider, in local development only. */
 			SEARCH_AI_FAKE?: string;
+			/** Web push (README "Install and push"). Both unset = notifications to phones are off. */
+			VAPID_PUBLIC_KEY?: string;
+			VAPID_PRIVATE_KEY?: string;
+			/** Optional "mailto:..." for the push services; PUBLIC_ORIGIN when unset. */
+			VAPID_SUBJECT?: string;
 		}
 	}
 }

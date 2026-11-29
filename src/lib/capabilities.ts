@@ -100,6 +100,8 @@ export const CAPABILITIES = {
 	 * Each kind of notification then names its own capability (src/lib/server/for-you.ts).
 	 */
 	'notices.read': ['volunteer', 'coordinator', 'admin', 'worship', 'worshipLead'],
+	/** Turn notifications to phones off, to a test phone or on, and send a test (/admin/setup). */
+	'push.manage': ['admin'],
 	/** Post, change and archive team meetings and rehearsals (/admin/meetings). */
 	'meetings.edit': ['coordinator', 'admin'],
 	/** Write and publish the First Sunday pack (/admin/first-sunday). */

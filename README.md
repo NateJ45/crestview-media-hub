@@ -52,7 +52,7 @@ The home page opens with the `reel` hero (video or stills, giant words the foota
 
 The Sheet and the app talk through `docs/sheet-contract.md` (contract v1, revision 1.3, HMAC-signed both ways).
 
-App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `newcomer_welcome`, `shadow_plans`, `feedback`, `for_you_seen`, `gear` and `faults` ("Gear, faults and panic cards" below), `notifications`, `notification_reads`, `notification_prefs`, `meeting_rsvps`, `xp_seen` (the game layer: level and badges already celebrated, reward choice), `pull_checks`, `swaps` and `swap_passes` (migration 0060), `profiles` (member profiles, migration 0036), `minors` and `media_people` ("Under 18s" below, migrations 0055 and 0056), `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*` and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
+App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `newcomer_welcome`, `shadow_plans`, `feedback`, `for_you_seen`, `gear` and `faults` ("Gear, faults and panic cards" below), `notifications`, `notification_reads`, `notification_prefs`, `meeting_rsvps`, `push_subscriptions`, `push_items`, `push_sends`, `push_settings` and `app_installs` ("Install and push"), `xp_seen` (the game layer: level and badges already celebrated, reward choice), `pull_checks`, `swaps` and `swap_passes` (migration 0060), `profiles` (member profiles, migration 0036), `minors` and `media_people` ("Under 18s" below, migrations 0055 and 0056), `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*` and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
 
 The later switch to "the hub is the front door" (short emails with one-tap links, hub forms instead of Google Forms) is prepared but off: `docs/SWITCH.md` lists every switch, the order to turn them on and the way back. `docs/OWNERSHIP.md` lists every account and secret by name and how each moves to church-owned accounts; `docs/ROTA-MASTER-PLAN.md` is the plan (no code) for the hub owning the rota one day.
 
@@ -120,7 +120,7 @@ Ported from the Design canvas artboards. The team area has three plainly named p
 
 Logic lives in `src/lib/server/team-sundays.ts`, `team-ticks.ts` and `team-actions.ts` (tested in `team.spec.ts` with a fake Apps Script); shared words and times in `src/lib/team.ts`; the get-ready steps in `src/lib/team-ready.ts`. Pages follow `docs/DESIGN.md` (Dashboard, Detail and Form templates). Writes always go through `callAction`; after a yes the app asks the realtime room for a fresh pull (`team-env.ts`), and a just-saved away date stays on screen until it lands.
 
-**Offline checklist:** `src/service-worker/` keeps the built files (cache first) and pages under `/my` and `/wiki` (network first, last good copy offline), and empties the saved pages on sign-in or sign-out. Ticks made offline wait in `localStorage` (`src/lib/tick-queue.ts`) and are sent when the phone is back online.
+**Offline checklist:** the service worker keeps the built files (cache first) and a short list of the signed-in person's own pages (network first, last good copy offline), and empties them on sign-in, sign-out or a change of person ("Install and push" below). Ticks made offline wait in `localStorage` (`src/lib/tick-queue.ts`) and are sent when the phone is back online.
 
 **Signed-in local dev (never production):** fixture mode, a local session for a placeholder volunteer.
 
@@ -176,9 +176,9 @@ Coordinators and admins only (the `(admin)` layout guard, and every form action 
 | `/admin/enquiries`    | "Try a Sunday" enquiries as a board (`StageBoard`): New, Contacted, Tried a Sunday, Joined, folded Not going ahead. Drag, or the card's Move menu; any stage to any stage, at once with Undo in a toast, nothing deleted or emailed. Contact details only in the card's panel; `stage` column from migration `0025`, audited (`moveEnquiry`, `enquiries.read`)                                                                                   | none (D1 only)                                               |
 | `/admin/training`     | Training matrix; each name links to the person's profile (`trainingProfiles`). `?view=board`: one job at a time as Not started, Learning, Trained; cards move up only, after a confirm, through the Sunday sign-off (`boardMove` in `src/lib/server/training-board.ts`)                                                                                                                                                                          | `setTraining`                                                |
 | `/admin/checklists`   | Checklists as hub documents: state (Live, Unpublished changes, Draft, From the Sheet), who edited last, Edit; "Bring them in" copies the Sheet once. `/admin/checklists/<service-job>` is the editor (below)                                                                                                                                                                                                                                     |                                                              |
-| `/admin/setup`        | Service times, swap date, coordinators, special services                                                                                                                                                                                                                                                                                                                                                                                         |                                                              |
+| `/admin/setup`        | Service times, swap date, coordinators, special services; "Notifications to phones" (switch and test, admins)                                                                                                                                                                                                                                                                                                                                    |                                                              |
 | `/admin/draft`        | Draft Rota tab, read-only                                                                                                                                                                                                                                                                                                                                                                                                                        |                                                              |
-| `/admin/report`       | Report: five headline numbers with the change since the period start, charts (30 days, 90 days, 1 year), a data table, "Print this report" (one US Letter page) and `/admin/report/csv` (one row per day). Counts only                                                                                                                                                                                                                           |                                                              |
+| `/admin/report`       | Report: "Reach to phones" counts, five headline numbers with the change since the period start, charts (30 days, 90 days, 1 year), a data table, "Print this report" (one US Letter page) and `/admin/report/csv` (one row per day). Counts only                                                                                                                                                                                                 |                                                              |
 | `/admin/emails`       | The three shorter emails (Wednesday, Friday reminder, monthly update) for a chosen person, from the real rota copy: subject, preview text, the email in a sandboxed frame, and the plain text. Nothing is sent. Real one-tap links only for your own row. "Change the words" opens `/admin/emails/<kind>`; "Send history" is `/admin/emails/history`                                                                                             | D1 `documents` kind `email`                                  |
 | `/admin/news`         | Team news (editors too): start one with a title, then `/admin/news/<slug>` (shared editor, who it is for, pin until a date, Save, Publish, Archive, history with Bring back)                                                                                                                                                                                                                                                                     | D1 `documents` kind `announcement`                           |
 | `/admin/logs`         | Problem, Join, Swap and Change logs, last 50 each                                                                                                                                                                                                                                                                                                                                                                                                |                                                              |
@@ -341,7 +341,7 @@ It reads only the first 128 KB of each picture and prints counts and ids, never 
 
 **One new dependency:** `marked`, used for its lexer only. Its HTML output is never used and guide content is never rendered with `{@html}`: `BlockBody` draws the parsed tree with Svelte elements.
 
-**Offline and print:** pages, search data and pictures under `/wiki` use the same network-first, last-good-copy rule as `/my` and are emptied on sign-out. Printing hides the frame, opens every expander and shows steps as empty boxes.
+**Offline and print:** pages, search data and pictures under `/wiki` use the same network-first, last-good-copy rule as My Sundays and are emptied on sign-out. Printing hides the frame, opens every expander and shows steps as empty boxes.
 
 ## Search (Ctrl+K, rebuilt 2026-11-29)
 
@@ -457,7 +457,7 @@ During a service a coordinator calls the order and every signed-in team member's
 
 ## Notifications (For you and the bell, rebuilt 2026-11-29)
 
-One list per person of what needs them or has changed, shown in two places: the bell in the top rail (a popover from 1024px, a bottom sheet on phones) and the inbox at `/my/for-you`. Who has it: `notices.read` (volunteers, coordinators, admins, worship roles). Church staff and editors off the rota have none. Built on request in `src/lib/server/for-you.ts`; `FOR_YOU_SOURCES` is the single registry (each kind's capability) and `KIND_META` in `src/lib/notices.ts` holds its group, priority, icon, colour key, word and whether it can be muted. Nothing here is emailed or pushed.
+One list per person of what needs them or has changed, shown in two places: the bell in the top rail (a popover from 1024px, a bottom sheet on phones) and the inbox at `/my/for-you`. Who has it: `notices.read` (volunteers, coordinators, admins, worship roles). Church staff and editors off the rota have none. Built on request in `src/lib/server/for-you.ts`; `FOR_YOU_SOURCES` is the single registry (each kind's capability) and `KIND_META` in `src/lib/notices.ts` holds its group, priority, icon, colour key, word and whether it can be muted. Nothing here is emailed; the kinds marked `push` can go to a phone once push is switched on ("Install and push").
 
 | Kind                                                        | From                                         | Capability       | Priority                  | One tap                        |
 | ----------------------------------------------------------- | -------------------------------------------- | ---------------- | ------------------------- | ------------------------------ |
@@ -489,6 +489,76 @@ One list per person of what needs them or has changed, shown in two places: the 
 - Tables (migration `0037`, all app-owned): `notifications`, `notification_reads`, `notification_prefs`, `meeting_rsvps`.
 - Tests: `for-you.spec.ts`, `schedule-notices.spec.ts`, `meetings.spec.ts`.
 
+## Install and push
+
+The hub installs to a phone's home screen, and can send web push notifications. Push is **off**
+until the two VAPID secrets exist **and** an admin switches it on (`docs/SWITCH.md`).
+
+### The installed app
+
+- `static/manifest.webmanifest`: standalone, starts at `/my`, brand navy (the dark bar colour is
+  in `src/app.html`), the icons in `static/icons`, shortcuts to My Sundays, This Sunday and the order.
+- Install guidance (`components/pwa/InstallSteps`, `src/lib/install.ts`): Android and desktop Chrome
+  or Edge get the browser's dialog behind "Add to home screen"; iPhone and iPad get drawn steps
+  (Share, Add to Home Screen, Add; there is no dialog); other browsers get words. It is in Settings
+  ("This phone"), in Get set up, and as one dismissible hint on My Sundays (`first_run` step
+  `install-hint`).
+- Signing in: on iPhone the email's link opens Safari, not the app, so the code screen says to type
+  the code there. The code signs in the window it is typed in.
+
+### The service worker (`src/service-worker`, rules in `src/lib/sw/cache.ts`)
+
+| Kept                                                                                                          | Never kept                                                                           |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Built files, three brand files, `static/offline.html`                                                         | Anything under `/admin` or `/worship`                                                |
+| The two Google fonts                                                                                          | The team directory, profiles, settings, notifications, calendar link, forms, courses |
+| One person's own copy of `/my`, the checklist, This Sunday and its order, `/my/help`, `/wiki`, `/search.json` | Posts, `/api`, media, other sites                                                    |
+
+The list of saved pages is shorter than before 2026-11-29 (it was everything under `/my`). Every
+signed-in response carries `x-cv-who` (an opaque mark, `hooks.server.ts`): a page is saved only
+with one, and a different mark, none, or any sign in or out empties the saved pages first. With no
+signal, an unsaved page shows the offline page. It is registered on every page, public ones too:
+there it only serves built files and the offline page.
+
+Updates never take over by themselves: the new worker waits and "New version ready, Reload"
+appears (`UpdateNotice`). It also looks for an update when the app comes back to the front.
+
+### Push
+
+- No dependency: VAPID (RFC 8292) and `aes128gcm` (RFC 8291, 8188) on Web Crypto,
+  `src/lib/server/push-crypto.ts`, checked byte for byte against RFC 8291's example.
+- `sendPush` (`src/lib/server/push.ts`) is the only way out. It runs in `waitUntil`
+  (`push-run.ts`) from the 5-minute `/api/pull` and from the actions that create a notice
+  (ask to cover, "I can't make it", publish a meeting, a fault that is stopping someone). Never
+  from a public endpoint; it never throws.
+- It reads the same sources as the bell, so what is read or answered in the hub is not pushed.
+  Kinds with `push: true` in `KIND_META`: cover ask, "Will you be there?", a change to your jobs
+  or times, meeting answer, check-in, training form; for coordinators "can't make it", an enquiry
+  email that failed, and a fault stopping someone (kind `fault`, new in the bell too). Everything
+  else is never pushed.
+- Quiet 9pm to 8am New York time, except Sunday 6am to 1pm. At most 4 a day per person. Several
+  things become one ("3 things need you"). Items held back go with a later run.
+- Words never name another person; coordinator items use fixed words (`src/lib/push-rules.ts`).
+- Switches per group in Settings: "Show in the hub", "Push to this phone", "Also email me"
+  (still stored only).
+- Devices: `push_subscriptions`, up to 10 a person, never on a shared computer. Signing out, "Sign
+  out other devices" or losing access removes them; two 404 or 410 answers remove a dead one.
+  Access is checked again before every send.
+- The hub posts only to known push services (`allowedEndpoint`). If a browser moves to a new one,
+  its people see "not supported" when switching on: add the host there.
+- Endpoints: `POST` and `DELETE /push/subscribe`, `POST /push/opened`, `POST /push/installed`
+  (all signed in, `notices.read`). Switch and test: `/admin/setup` (`push.manage`, admins).
+  Counts only on `/admin/report` ("Reach to phones").
+- D1 reads: one run looks at up to 15 people with a device (the rest next run), about 20 queries
+  each.
+
+Tests: `push-crypto.spec.ts`, `push.spec.ts`, `push-rules.spec.ts`, `sw/cache.spec.ts`,
+`install.spec.ts`. In a real browser, against a local build:
+
+```sh
+node scripts/pwa-check.mjs --url http://127.0.0.1:4173 --first <cookie> --second <cookie>
+```
+
 ## Calendar feed (2026-11-22)
 
 A signed, per-person address a calendar app polls: `/cal/<token>.ics` (also offered as `webcal://`), built in `src/lib/server/calendar-feed.ts`. It holds the person's OWN Sundays (28 days back, every row ahead): one event per job, from arrive-by (the checklist's minutes) to 75 minutes after the start, in church time with a VTIMEZONE, the room as the location. Never anyone else's name, never an away row. Read only, so the Sheet stays master.
@@ -500,7 +570,7 @@ A signed, per-person address a calendar app polls: `/cal/<token>.ics` (also offe
 
 ## Get set up (first run, 2026-11-22)
 
-A card on `/my` (`team/FirstRunCard`, under the lead) with a progress ring and five steps: set up your profile (`/my/details`), put your Sundays in your calendar (the feed's buttons; offered only while the feed is on), pick appearance and text size, open your job's learning path, add the hub to your home screen (ticked by itself when opened from the home screen). Remembered per person in D1, never on the device: `first_run` (migration 0029, `src/lib/server/first-run.ts`, steps in `src/lib/first-run.ts`), steps only ever added. It goes once every offered step is done or after "Not now". Actions: `POST /my/get-set-up?/step` (`step`, optional same-origin `next`, so the learning path step works without scripts) and `?/dismiss`. Tests: `src/lib/server/first-run.spec.ts`.
+A card on `/my` (`team/FirstRunCard`, under the lead) with a progress ring and five steps: set up your profile (`/my/details`), put your Sundays in your calendar (the feed's buttons; offered only while the feed is on), pick appearance and text size, open your job's learning path, put the hub on your phone (the install button or steps; ticked by itself when opened from the home screen, "Install and push"). Remembered per person in D1, never on the device: `first_run` (migration 0029, `src/lib/server/first-run.ts`, steps in `src/lib/first-run.ts`), steps only ever added. It goes once every offered step is done or after "Not now". Actions: `POST /my/get-set-up?/step` (`step`, optional same-origin `next`, so the learning path step works without scripts) and `?/dismiss`. Tests: `src/lib/server/first-run.spec.ts`.
 
 ## Profiles and team directory
 

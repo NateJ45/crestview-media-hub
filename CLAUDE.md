@@ -150,6 +150,14 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - A volunteer never sees another volunteer's schedule changes, contact details or away dates. Diff rows (`schedule-notices.ts`) are written only by the pull, never throw, and name only the reader's own jobs.
 - Meetings (`documents` kind `meeting`, `meetings.edit`) and answers stay in D1. "Also email me" is stored and read by nothing: sending anything needs SWITCH.md and Nathan's yes. Emails the script sends do not carry "View in the hub" yet.
 
+## Install and push (built 2026-11-29, push off)
+
+- README "Install and push"; `docs/SWITCH.md` "Notifications to phones". Push runs only with the VAPID secrets AND the admin switch (`push.manage`); never create, print or commit a key, and never send to a real person while testing.
+- The service worker keeps only `isSavedPath` (`src/lib/sw/cache.ts`), one person at a time (`x-cv-who`). A new signed-in page is NOT saved unless it is added there, with a test; never save contact details or anything under `/admin`. Updates wait for Reload: no `skipWaiting` on install.
+- `sendPush` is the only sender, in `waitUntil`, from the pull and server actions, never a public endpoint; it never throws and never logs an endpoint, key or payload. Subscriptions are the signed-in person's (`personKey`), never a form field.
+- A kind pushes only with `push: true` in `KIND_META`, and only for things that need the person. Its words go in `push-rules.ts`: no other person's name, no contacts, no rota detail beyond the reader's own. Keep quiet hours, the daily cap and their tests.
+- Workers' `fetch` has no `redirect: 'error'`. Check the worker in a built app (`scripts/pwa-check.mjs`), not only `npm run dev`.
+
 ## Rota health, For you, calendar feed, Get set up (built 2026-11-22)
 
 - `/admin/health` (`health.read`, not church staff): definitions only in `src/lib/rota-health.ts` (README "Rota health"). Staff see team numbers on `/admin/staff`, never names. Goal and decisions are `documents` rows, never repo content.

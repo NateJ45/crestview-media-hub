@@ -7,6 +7,7 @@
 	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
 	import CalendarSubscribe from '#lib/components/team/CalendarSubscribe.svelte';
 	import NotificationSettings from '#lib/components/notices/NotificationSettings.svelte';
+	import PhoneCard from '#lib/components/pwa/PhoneCard.svelte';
 	import { Badge, Button, Card, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { fmtAgo } from '../../../(admin)/admin/format.js';
 	import type { PageProps } from './$types';
@@ -32,6 +33,10 @@
 	     on the left; notifications and devices on the right. One column on a phone, same order. -->
 	<div class="cols-2">
 		<div class="stack">
+			<div id="phone">
+				<PhoneCard push={data.push} devices={data.pushDevices} shared={data.shared} />
+			</div>
+
 			<Card sem="appearance" title="How the hub looks">
 				<div class="stack">
 					<ThemeChoice />
@@ -74,7 +79,7 @@
 		<div class="stack">
 			<div id="notifications">
 				<Card sem="news" title="Notifications">
-					<NotificationSettings prefs={data.notices} />
+					<NotificationSettings prefs={data.notices} pushOn={data.push.on} />
 				</Card>
 			</div>
 

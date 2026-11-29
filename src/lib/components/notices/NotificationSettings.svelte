@@ -3,9 +3,10 @@
 	// show) and "Also email me", which is only stored: emails are not switched on.
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Button } from '../ui/index.js';
-	import { GROUPS, type NoticePrefs } from '#lib/notices.js';
+	import { groupCanPush, GROUPS, type NoticePrefs } from '#lib/notices.js';
+	import { NOT_ON_WORDS } from '#lib/push-rules.js';
 
-	let { prefs }: { prefs: NoticePrefs } = $props();
+	let { prefs, pushOn = false }: { prefs: NoticePrefs; pushOn?: boolean } = $props();
 	let busy = $state(false);
 </script>
 
@@ -15,8 +16,9 @@
 	use:busyEnhance={{ busy: (b) => (busy = b), toast: true, reset: false }}
 >
 	<p class="lede">
-		Anything that needs an answer always shows. Emails are not switched on yet: "Also email me" only
-		saves your choice for later.
+		Anything that needs an answer always shows in the hub. Emails are not switched on yet: "Also
+		email me" only saves your choice for later.
+		{#if !pushOn}{NOT_ON_WORDS} "Push to this phone" is saved for when they are.{/if}
 	</p>
 	<div class="grid">
 		{#each GROUPS as g (g.id)}
@@ -26,6 +28,14 @@
 					<input type="checkbox" name="hub:{g.id}" checked={prefs[g.id].hub} />
 					<span>Show in the hub</span>
 				</label>
+				{#if groupCanPush(g.id)}
+					<label>
+						<input type="checkbox" name="push:{g.id}" checked={prefs[g.id].push} />
+						<span>Push to this phone</span>
+					</label>
+				{:else}
+					<p class="none">Nothing here is pushed.</p>
+				{/if}
 				<label>
 					<input type="checkbox" name="email:{g.id}" checked={prefs[g.id].email} />
 					<span>Also email me</span>
@@ -63,6 +73,15 @@
 	legend {
 		font-weight: 700;
 		padding: 0 var(--s-1);
+	}
+	/* Same height as a switch row, so the cards' rows line up. */
+	.none {
+		display: flex;
+		align-items: center;
+		min-height: var(--btn-h);
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	label {
 		display: flex;

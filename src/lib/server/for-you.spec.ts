@@ -317,13 +317,21 @@ describe('settings', () => {
 		await ask('r1', 'Pat', '2026-11-20T12:00:00.000Z');
 		await offer('o1', 'accepted', new Date().toISOString());
 		const prefs = defaultPrefs();
-		prefs.requests = { hub: false, email: true };
+		prefs.requests = { hub: false, email: true, push: true };
 		await saveNoticePrefs(db, 'Pat', prefs);
 		const kinds = await kindsOf(pat());
 		expect(kinds).toContain('ask');
 		expect(kinds).not.toContain('offer');
-		expect((await noticePrefs(db, 'Pat')).requests).toEqual({ hub: false, email: true });
-		expect((await noticePrefs(db, 'Jordan')).requests).toEqual({ hub: true, email: false });
+		expect((await noticePrefs(db, 'Pat')).requests).toEqual({
+			hub: false,
+			email: true,
+			push: true
+		});
+		expect((await noticePrefs(db, 'Jordan')).requests).toEqual({
+			hub: true,
+			email: false,
+			push: true
+		});
 	});
 });
 

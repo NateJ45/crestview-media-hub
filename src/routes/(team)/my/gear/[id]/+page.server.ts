@@ -7,6 +7,7 @@ import { requireCan } from '#lib/server/guards.js';
 import { can } from '#lib/capabilities.js';
 import { libraryForGear, seesPrivate } from '#lib/server/library.js';
 import { openFaultsFor, reportFault } from '#lib/server/faults.js';
+import { queuePush } from '#lib/server/push-run.js';
 import { getGear } from '#lib/server/gear.js';
 import { loadPanicDeck } from '#lib/server/panic-cards.js';
 import { listPages } from '#lib/server/wiki.js';
@@ -54,6 +55,7 @@ export const actions: Actions = {
 			service: field('service'),
 			stopping: field('stopping')
 		});
+		if (r.ok && field('stopping') === 'yes') queuePush();
 		if (r.ok) return { message: "Reported. It is on the coordinators' list." };
 		if (r.reason === 'limited')
 			return fail(429, {

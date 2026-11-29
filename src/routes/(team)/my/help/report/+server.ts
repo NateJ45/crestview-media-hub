@@ -8,6 +8,7 @@ import { outcomeWords } from '#lib/panic.js';
 import { requireCan } from '#lib/server/guards.js';
 import { reportFault } from '#lib/server/faults.js';
 import { loadPanicDeck } from '#lib/server/panic-cards.js';
+import { queuePush } from '#lib/server/push-run.js';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request, locals, url }) => {
@@ -39,6 +40,7 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 			{ message: 'That did not log. Tell a coordinator in person.' },
 			{ status: r.reason === 'limited' ? 429 : 400 }
 		);
+	if (!fixed && body.stopping === true) queuePush();
 	return json({
 		message: fixed
 			? 'Good. It is noted, so we can see what keeps happening.'

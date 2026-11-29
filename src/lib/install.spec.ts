@@ -1,0 +1,86 @@
+// Which install and notification path a device gets, and the manifest and offline page
+// against the colour tokens.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { installState, platformOf, pushSupport } from './install';
+
+const IPHONE =
+	'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1';
+const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15';
+const ANDROID =
+	'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36';
+
+describe('install paths', () => {
+	it('knows an iPad that says it is a Mac', () => {
+		expect(platformOf(IPHONE, 5)).toBe('ios');
+		expect(platformOf(IPAD, 5)).toBe('ios');
+		expect(platformOf(IPAD, 0)).toBe('other');
+		expect(platformOf(ANDROID, 5)).toBe('android');
+	});
+
+	it('picks the right instructions', () => {
+		const s = (standalone: boolean, hasPrompt: boolean, platform: 'ios' | 'android' | 'other') =>
+			installState({ standalone, hasPrompt, platform });
+		expect(s(true, false, 'ios')).toBe('installed');
+		expect(s(false, true, 'android')).toBe('prompt');
+		expect(s(false, false, 'ios')).toBe('ios');
+		expect(s(false, false, 'android')).toBe('manual');
+		expect(s(false, false, 'other')).toBe('manual');
+	});
+
+	it('only offers notifications where they can work', () => {
+		const base = { apis: true, permission: 'default' as const, standalone: false };
+		expect(pushSupport({ ...base, platform: 'ios' })).toBe('needs-install');
+		expect(pushSupport({ ...base, platform: 'ios', standalone: true })).toBe('ok');
+		expect(pushSupport({ ...base, platform: 'android' })).toBe('ok');
+		expect(pushSupport({ ...base, platform: 'other', apis: false })).toBe('unsupported');
+		expect(pushSupport({ ...base, platform: 'android', permission: 'denied' })).toBe('blocked');
+	});
+});
+
+describe('the manifest and the offline page', () => {
+	const read = (f: string) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
+	const css = read('src/app.css');
+	/** The first (light) and the dark value of a token. */
+	const token = (name: string, dark = false) => {
+		const all = [...css.matchAll(new RegExp(`\\n\\s*--${name}:\\s*(#[0-9a-f]{6})`, 'g'))];
+		return (dark ? all[1] : all[0])[1];
+	};
+	const manifest = JSON.parse(read('static/manifest.webmanifest'));
+	const html = read('src/app.html');
+
+	it('installs full screen to the signed-in home, with three shortcuts', () => {
+		expect(manifest.display).toBe('standalone');
+		expect(manifest.start_url).toBe('/my');
+		expect(manifest.name).toBeTruthy();
+		expect(manifest.short_name.length).toBeLessThanOrEqual(12);
+		expect(manifest.shortcuts.map((s: { url: string }) => s.url)).toEqual([
+			'/my',
+			'/my/this-sunday',
+			'/my/this-sunday/order'
+		]);
+		const sizes = manifest.icons.map(
+			(i: { sizes: string; purpose: string }) => `${i.sizes} ${i.purpose}`
+		);
+		expect(sizes).toEqual(['192x192 any', '512x512 any', '512x512 maskable']);
+		for (const icon of manifest.icons) {
+			const png = readFileSync(`static${icon.src}`);
+			expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(icon.sizes);
+		}
+	});
+
+	it('uses the brand navy of the tokens, with the dark bar colour in the page head', () => {
+		expect(manifest.theme_color).toBe(token('acc'));
+		expect(manifest.background_color).toBe(token('acc'));
+		expect(html).toContain(`content="${token('acc')}" media="(prefers-color-scheme: light)"`);
+		expect(html).toMatch(/content="#0d1d3d" media="\(prefers-color-scheme: dark\)"/);
+	});
+
+	it('draws the offline page from the same tokens in both themes, with no outside files', () => {
+		const page = read('static/offline.html');
+		for (const name of ['bg', 'sf', 'ink', 'ink2', 'acc', 'ln'])
+			for (const dark of [false, true]) expect(page).toContain(`--${name}: ${token(name, dark)}`);
+		expect(page).not.toMatch(/https?:\/\//);
+		expect(page).toContain(":root[data-theme='dark']");
+	});
+});

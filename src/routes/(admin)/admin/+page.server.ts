@@ -10,6 +10,7 @@ import { todayIso } from '#lib/server/db.js';
 import { withoutGuardian } from '#lib/server/minors.js';
 import { countNewFeedback } from '#lib/server/feedback.js';
 import { requireCan } from '#lib/server/guards.js';
+import { queuePush } from '#lib/server/push-run.js';
 import { askToCover, withdrawRequest } from '#lib/server/requests.js';
 import { acceptOffer, offersForAdmin } from '#lib/server/slot-offers.js';
 import { overviewOnce } from '#lib/server/rail.js';
@@ -125,6 +126,7 @@ export const actions: Actions = {
 			today
 		);
 		const key = `${serviceId}:${slot}`;
+		if (r.ok) queuePush([r.request.asked]);
 		return r.ok ? { key, message: r.message } : fail(409, { key, message: r.message });
 	},
 	withdraw: async ({ request, locals, url }) => {

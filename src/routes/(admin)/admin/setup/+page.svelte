@@ -4,6 +4,7 @@
 	import { Card, DataTable, EmptyState } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
+	import PushAdminCard from '#lib/components/pwa/PushAdminCard.svelte';
 	import SearchSetup from '#lib/components/search/SearchSetup.svelte';
 	import { fmtAgo, fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
@@ -115,4 +116,5 @@
 		canSwitch={data.search.canSwitch}
 		message={form?.message ?? null}
 	/>
+	<PushAdminCard class="s-12 m-12" push={data.push} />
 </div>

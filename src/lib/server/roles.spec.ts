@@ -63,6 +63,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'team.directory': ['volunteer', 'coordinator', 'admin'],
 	'profiles.moderate': ['coordinator', 'admin'],
 	'notices.read': ['volunteer', 'coordinator', 'admin', 'worship', 'worshipLead'],
+	'push.manage': ['admin'],
 	'meetings.edit': ['coordinator', 'admin'],
 	'firstSunday.edit': ['coordinator', 'admin', 'editor'],
 	'newcomers.manage': ['coordinator', 'admin'],

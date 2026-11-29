@@ -20,6 +20,16 @@ export const EXTRA_ICONS = {
 		'M6 3h3l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3C9.7 21 3 14.3 3 6a3 3 0 0 1 3-3z'
 	],
 	flag: ['M5 21V4', 'M5 4h11l-2 4 2 4H5'],
+	smartphone: [
+		'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z',
+		'M11 18h2'
+	],
+	// The iPhone's Share button and its "Add to Home Screen" mark, for the install steps.
+	'share-up': ['M12 15V3', 'M8 7l4-4 4 4', 'M8 10H6v11h12V10h-2'],
+	'add-square': [
+		'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
+		'M12 8v8M8 12h8'
+	],
 	'user-plus': [
 		'M10 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8z',
 		'M3 21c0-4 3-7 7-7s7 3 7 7',

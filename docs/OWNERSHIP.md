@@ -58,6 +58,9 @@ manager item that two church people can open):
 | `ADMIN_EMAILS`       | Hub                 | Nothing; comma list of people who get the admin role                                                  |
 | `LINK_SECRET`        | Hub                 | Nothing; signs the one-tap `/go` email links. Changing it voids every link already sent               |
 | `FORMS_IN_APP`       | Hub (not set today) | Nothing; `on` shows the in-app check-in, training and problem screens. A switch, see `docs/SWITCH.md` |
+| `VAPID_PUBLIC_KEY`   | Hub (not set today) | `VAPID_PRIVATE_KEY` (one pair). Web push, `docs/SWITCH.md`                                            |
+| `VAPID_PRIVATE_KEY`  | Hub (not set today) | The public key. No copy is kept; a new pair means phones are switched on again                        |
+| `VAPID_SUBJECT`      | Hub (optional)      | Nothing; a `mailto:` the push services can reach. The hub address when unset                          |
 
 Moving to a church Cloudflare account. A Worker does not transfer between accounts: it is
 re-deployed into the new one. Membership is the easy route and the better first step.
@@ -258,6 +261,10 @@ domain before any account move so the address people use never changes twice.
 7. Move Cloudflare (new D1, new Workers, secrets). Keep the old Workers up for rollback.
 8. Rotate every secret to new values; record them only in the church vault.
 9. Remove the maintainer's personal logins and personal calendar links.
+
+Web push uses no account of its own: each browser's push service (Google, Apple, Mozilla,
+Microsoft) takes the messages, signed with the VAPID pair. Moving the Worker means entering a
+pair on the new one; with a new pair or a new address, people switch notifications on again.
 
 ## What to check afterwards
 

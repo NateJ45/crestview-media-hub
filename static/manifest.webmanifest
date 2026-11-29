@@ -1,7 +1,9 @@
 {
+	"id": "/my",
 	"name": "Crestview Media Team",
 	"short_name": "Media Team",
 	"description": "Your Sundays, your checklist and the Crestview Media Team rota.",
+	"lang": "en-US",
 	"start_url": "/my",
 	"scope": "/",
 	"display": "standalone",
@@ -15,6 +17,24 @@
 			"sizes": "512x512",
 			"type": "image/png",
 			"purpose": "maskable"
+		}
+	],
+	"shortcuts": [
+		{
+			"name": "My Sundays",
+			"url": "/my",
+			"icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+		},
+		{
+			"name": "This Sunday",
+			"url": "/my/this-sunday",
+			"icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+		},
+		{
+			"name": "Order of service",
+			"short_name": "The order",
+			"url": "/my/this-sunday/order",
+			"icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
 		}
 	]
 }

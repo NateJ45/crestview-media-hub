@@ -138,9 +138,66 @@ Only when nobody has used a form for a month and coordinators agree. Close it in
 Forms (Responses, stop accepting) rather than deleting it, and take its link out of
 `src/lib/team.ts` and the emails. The Join form is last.
 
-## Notifications by email or browser push (a plan only, nothing built)
+## Notifications to phones (built, off)
 
-The hub's notification centre sends nothing. To carry it further later:
+Web push is built and does nothing until both halves are on: the VAPID secrets on the Worker and
+the switch on `/admin/setup`. README "Install and push" says how it behaves.
+
+Before "On for everyone": **ask the coordinators about under-18 volunteers** (a message to a
+phone), and try it on your own iPhone and Android phone.
+
+### Step A: the database
+
+```powershell
+npm run db:migrate
+```
+
+Then deploy as usual. Until step B every screen says "Notifications to phones are not switched on
+yet" and nothing can subscribe. Installing to the home screen works from this deploy on.
+
+### Step B: the keys (once)
+
+From the repo folder, signed in to Wrangler. The first line only checks that a pair can be made.
+
+```powershell
+node scripts/vapid-setup.mjs --check
+```
+
+```powershell
+node scripts/vapid-setup.mjs
+```
+
+The script makes the pair and pipes it into `wrangler secret put` for `VAPID_PUBLIC_KEY` and
+`VAPID_PRIVATE_KEY`. Neither key is shown or written to a file. There is no copy to keep: if the
+Worker loses them, make a new pair (`--replace`) and people switch their phones on again.
+
+Optional: a contact address for the push services (without it they get the hub's own address).
+
+```powershell
+npx wrangler secret put VAPID_SUBJECT
+```
+
+(enter it as `mailto:` followed by an address a church person reads).
+
+### Step C: test on yourself
+
+1. `/admin/setup`, "Notifications to phones", choose **Test on my devices**.
+2. On your phone: add the hub to the home screen, open it from the icon, sign in with the code,
+   Settings, "Turn on notifications".
+3. Back on Setup, **Send me a test**. Tap the notification: it should open Settings.
+4. On an iPhone and an Android phone if you can. Nobody else can be sent anything in this mode.
+
+### Step D: on for everyone
+
+Choose **On for everyone**. Each person turns it on per phone. Watch the "Reach to phones" card
+on `/admin/report`.
+
+### Way back
+
+Choose **Off** on Setup: nothing more is sent and nothing subscribes (stored devices stay, unused).
+To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
+
+## Notifications by email (a plan only, nothing built)
 
 - **"View in the hub" in the emails**: pass `viewInHub` where `POST /api/emails` builds them
   (`email-api.ts`), after a test send to one address. The previews already show it.
@@ -149,10 +206,6 @@ The hub's notification centre sends nothing. To carry it further later:
   Sheet's script, as the other emails), an unsubscribe line, a sent-log so nothing goes twice, and
   a note to the people who ticked the box before the first one. Never email another person's name
   or contact details.
-- **Browser push**: a service-worker push handler, a subscription table (app-owned), VAPID keys as
-  Worker secrets, an opt-in button that asks only when tapped, and removal of dead subscriptions.
-  iPhones need the hub added to the home screen first.
-- Under-18 volunteers: check with the coordinators before any message goes to a phone.
 
 ## Search AI (built, off; costs money)
 

@@ -10,6 +10,7 @@
 	import WikiSearch from './wiki/WikiSearch.svelte';
 	import Landed from './search/Landed.svelte';
 	import SharedNotice from './SharedNotice.svelte';
+	import InstallWatch from './pwa/InstallWatch.svelte';
 	import ShortcutHelp from './ShortcutHelp.svelte';
 	import FeedbackSheet from './feedback/FeedbackSheet.svelte';
 	import { can } from '#lib/capabilities.js';
@@ -41,6 +42,7 @@
 <WikiSearch />
 <Landed />
 <ShortcutHelp />
+{#if who}<InstallWatch />{/if}
 {#if can(page.data.myRoles, 'feedback.send')}<FeedbackSheet />{/if}
 
 <style>

@@ -9,6 +9,7 @@
 	import TextSizeChoice from '../TextSizeChoice.svelte';
 	import { Button, Card, Meter } from '../ui/index.js';
 	import CalendarSubscribe from './CalendarSubscribe.svelte';
+	import InstallSteps from '../pwa/InstallSteps.svelte';
 	import { postAction } from '#lib/forms/enhance.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { firstRunSteps, type FirstRunState, type FirstRunStep } from '#lib/first-run.js';
@@ -101,9 +102,7 @@
 								</Button>
 							</form>
 						{:else if s.id === 'home-screen'}
-							<p class="how">
-								iPhone: tap Share, then Add to Home Screen. Android: the menu, then Install app.
-							</p>
+							<InstallSteps compact oninstalled={() => mark('home-screen')} />
 							<p>
 								<Button size="sm" variant="secondary" onclick={() => mark('home-screen')}>
 									I've added it
