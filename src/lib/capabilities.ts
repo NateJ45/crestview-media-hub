@@ -102,7 +102,6 @@ export const CAPABILITIES = {
 	'notices.read': ['volunteer', 'coordinator', 'admin', 'worship', 'worshipLead'],
 	/** Post, change and archive team meetings and rehearsals (/admin/meetings). */
 	'meetings.edit': ['coordinator', 'admin'],
-	'roles.manage': ['admin'],
 	/** Write and publish the First Sunday pack (/admin/first-sunday). */
 	'firstSunday.edit': ['coordinator', 'admin', 'editor'],
 	/** Plan someone's first Sunday and buddy, see New people and their "How was it?". */
@@ -110,7 +109,18 @@ export const CAPABILITIES = {
 	/** Send feedback about the hub. Not the worship-only roles. */
 	'feedback.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
 	/** Read and sort feedback (/admin/feedback). */
-	'feedback.triage': ['coordinator', 'admin']
+	'feedback.triage': ['coordinator', 'admin'],
+	// Gear, faults and panic cards (README). Never the worship-only roles.
+	/** The equipment list and the "Something's wrong" cards (/my/gear, /my/help, /g/<id>). */
+	'gear.read': ['volunteer', 'coordinator', 'admin'],
+	/** Report a fault on an item or from a help card. */
+	'faults.report': ['volunteer', 'coordinator', 'admin'],
+	/** Add, change and archive gear, its private notes and stickers (/admin/gear). */
+	'gear.manage': ['coordinator', 'admin'],
+	/** The fault list: who reported what, states and archive (/admin/faults). */
+	'faults.manage': ['coordinator', 'admin'],
+	/** Write the "Something's wrong" cards (/admin/panic). */
+	'panic.edit': ['coordinator', 'admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 
 export type Capability = keyof typeof CAPABILITIES;

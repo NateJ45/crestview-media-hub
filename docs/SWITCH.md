@@ -154,3 +154,7 @@ The hub's notification centre sends nothing. To carry it further later:
 - [ ] No "something went wrong" email from the script.
 - [ ] A coordinator, not only the maintainer, has tried the new path.
 - [ ] The step and its date are recorded in `AV Rota/CLAUDE.md` and this file.
+
+## Later: joining the fault log to the Sheet's problem report (not built, no switch)
+
+Gear faults (`faults` table, `/admin/faults`) and the Sheet's `reportProblem` form (`/my/problem`, `FORMS_IN_APP`) are separate on purpose: reporting a fault emails nobody and writes nothing to the Sheet. To join them: after storing a fault with "is it stopping you" = yes, call the existing `reportProblem` action in the background (`waitUntil`) with the item's name and the words, only while `FORMS_IN_APP` and the Sheet's `SITE_FORMS` are on; record "sent" or "failed" on the fault row (a new column); never make the reporter wait; never send for a repeat tap. Test with Nathan only.

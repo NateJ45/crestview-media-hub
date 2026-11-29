@@ -179,6 +179,14 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Enquiry-to-Roster matching stays on the server (`enquiryTodos`) and returns only the Roster name; it needs `enquiries.read` and `rota.read`. Never show it to anyone else.
 - The pack's starting wording in `src/lib/first-sunday.ts` stays generic (public repo): real directions are typed into `/admin/first-sunday`.
 - Feedback stays in the hub (`feedback.send`, `feedback.triage`, 10 a day each). Worship-only readers do not get these surfaces.
+## Gear, faults and panic cards
+
+- README "Gear, faults and panic cards". Gear and faults are app-owned D1 tables; panic cards are `documents` kind `panic` over the drafts in `src/lib/panic.ts`.
+- Never add fields for serial numbers, passwords, IP addresses or prices, and never put the real equipment list, names or network details in code, drafts, fixtures or tests. "Who to grab" is a role.
+- Capabilities `gear.read`, `faults.report`, `gear.manage`, `faults.manage`, `panic.edit`; never the worship-only roles. Private notes are read only by `listGearPrivate`.
+- A fault never touches the Sheet or sends an email; the person is `locals.rota`; keep the per-person limits. Archive, never delete.
+- `/g/<id>` ids are printed on stickers: permanent. The route only redirects. The QR holds only the hub URL.
+- Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
 
 ## Not built yet
 

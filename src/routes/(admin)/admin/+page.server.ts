@@ -4,6 +4,7 @@ import { can } from '#lib/server/access.js';
 import { fillOpenSlot } from '#lib/server/admin-actions.js';
 import { askableFor } from '#lib/server/admin-data.js';
 import { ENQUIRY_JOB_WORDS, listEnquiries, setEnquiryStatus } from '#lib/server/enquiries.js';
+import { stoppingFaults } from '#lib/server/faults.js';
 import { todayIso } from '#lib/server/db.js';
 import { countNewFeedback } from '#lib/server/feedback.js';
 import { requireCan } from '#lib/server/guards.js';
@@ -25,7 +26,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
 	const today = todayIso();
-	const [overview, waiting, offers, signOffs, feedback] = await Promise.all([
+	const [overview, waiting, offers, signOffs, feedback, faults] = await Promise.all([
 		overviewOnce(locals, env.DB, today),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
 		listEnquiries(env.DB, { status: 'new', limit: 20 }),
@@ -34,7 +35,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// For the queue: only someone who may sign off is asked to (rota.edit).
 		can(locals.roles, 'rota.edit') ? signOffsWaiting(env.DB) : [],
 		// New feedback about the hub, for those who sort it.
-		can(locals.roles, 'feedback.triage') ? countNewFeedback(env.DB) : 0
+		can(locals.roles, 'feedback.triage') ? countNewFeedback(env.DB) : 0,
+		// New faults that are stopping someone (faults.manage).
+		can(locals.roles, 'faults.manage') ? stoppingFaults(env.DB) : []
 	]);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
@@ -51,6 +54,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		offers,
 		signOffs,
 		feedback,
+		faults,
 		canEdit: can(locals.roles, 'rota.edit')
 	};
 };

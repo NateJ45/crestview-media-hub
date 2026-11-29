@@ -54,7 +54,10 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/logs': 'rota.read',
 			'/admin/new-people': 'newcomers.manage',
 			'/admin/first-sunday': 'firstSunday.edit',
-			'/admin/feedback': 'feedback.triage'
+			'/admin/feedback': 'feedback.triage',
+			'/admin/gear': 'gear.manage',
+			'/admin/faults': 'faults.manage',
+			'/admin/panic': 'panic.edit'
 		});
 		expect(adminPages).toHaveLength(Object.keys(caps).length);
 	});
@@ -89,7 +92,7 @@ describe('coordinator destinations and view tabs', () => {
 			'First Sunday'
 		]);
 		expect(tabs('insights')).toEqual(['Report', 'Rota health', 'Feedback']);
-		expect(tabs('setup')).toEqual(['Setup', 'Logs']);
+		expect(tabs('setup')).toEqual(['Setup', 'Gear', 'Faults', 'Help cards', 'Logs']);
 		for (const g of adminGroupsAll) expect(g.tabs.length).toBeLessThanOrEqual(5);
 	});
 

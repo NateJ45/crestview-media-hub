@@ -64,11 +64,16 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'profiles.moderate': ['coordinator', 'admin'],
 	'notices.read': ['volunteer', 'coordinator', 'admin', 'worship', 'worshipLead'],
 	'meetings.edit': ['coordinator', 'admin'],
-	'roles.manage': ['admin'],
 	'firstSunday.edit': ['coordinator', 'admin', 'editor'],
 	'newcomers.manage': ['coordinator', 'admin'],
 	'feedback.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
-	'feedback.triage': ['coordinator', 'admin']
+	'feedback.triage': ['coordinator', 'admin'],
+	'gear.read': ['volunteer', 'coordinator', 'admin'],
+	'faults.report': ['volunteer', 'coordinator', 'admin'],
+	'gear.manage': ['coordinator', 'admin'],
+	'faults.manage': ['coordinator', 'admin'],
+	'panic.edit': ['coordinator', 'admin'],
+	'roles.manage': ['admin']
 };
 const ALL: AnyRole[] = [
 	'volunteer',

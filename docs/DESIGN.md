@@ -886,6 +886,32 @@ profile cards beside the rota forms from 1280px.
 
 `/my/shoots`: `ui/Tabs` (Upcoming, Mine, Past, each with its count) over a `ui-list` of `ListRow`s, never columns. A row is a 48px date block (day over month), the shoot title, one meta line (day, time, place), then a status line of badges: the kind in its job colour (`photo` or `video` tone, always beside the words "Photo", "Video" or "Photo and video") and one state badge ("2 spots left", "Full", "You have a spot", "You uploaded"). The one action is a `Button` that opens a `Sheet` (shot list as plain lines, first names of who has a spot, Claim or "I can't now" or "I've uploaded"). Full and closed are neutral badges, never red. `/admin/shoots` is the content list template (`ContentList`: search, Coming up, Past, Archived, one "Post a shoot" primary) with one sheet for post and edit.
 
+## Gear and panic cards
+
+**Gear card** (`components/gear/GearGrid.svelte`): the kind's icon on a tint of its job's colour (`GearTile`, `GearIcon`), name, room and job words, then the state lamp and the open-fault count. The grid fills the width (`minmax(18rem, 1fr)`); filter chips by job and room; cards glide with `listFlip`.
+
+**State lamp** (`GearState`): a square-cornered shape plus the word, never red or green. Working is a blue tick, Watch it an amber triangle, Out of action a solid ink cross (its card also gets an ink outline). Colour changes fade.
+
+**Panic card** (`components/panic/PanicCard.svelte`), made for a dark, noisy booth: the symptom large with a job-colour edge; up to five numbered steps as full-width buttons you tick ("Tap when tried", then "Tried"); guide links outside the buttons; "Who to grab" (a role) beside "If all else fails"; linked gear last. Unchecked defaults say "Draft to check".
+
+**The `PanicCards` interface**, so the live Sunday mode can open it in a `Sheet` without changes:
+
+```ts
+// server, after requireCan(locals, 'gear.read', url)
+import { loadPanicDeck, viewerJobs } from '#lib/server/panic-cards.js';
+const deck = await loadPanicDeck(env.DB, { jobs: await viewerJobs(env.DB, rota, today) });
+```
+
+```svelte
+<!-- #lib/components/panic/PanicCards.svelte -->
+<PanicCards {deck} />
+```
+
+- `deck: PanicDeck` is `{ jobs, cards }` (`#lib/panic.js`). Cards arrive ordered: these jobs, then "any job", then the rest. A caller may pass other jobs, for example the job on duty now.
+- `start?: string` opens one card. `onselect?(slug | null)` says which is open.
+- `reportUrl` (default `/my/help/report`, needs `faults.report`) receives `PanicOutcome` as JSON: `{ card, step, fixed, stopping }`. `report?(outcome)` replaces the send and returns `{ ok, message }`.
+- It lays out by its own width (container query at 52rem): narrower shows the list or one card, wider shows both. It reads neither the page nor the address.
+
 ## Public pages and blocks
 
 The five public pages (home, learn, watch, try, creative) are built from a list of blocks, so the page editor ("Page editor" below) can reorder, hide and reword them without touching code. A page is `PageMeta` (`src/lib/blocks/types.ts`): `seo` (title, description, image) plus `blocks`, each with an `id`, a `type`, an optional `hidden` and plain-data fields (words, lines, `{label, href}` links, photos as `media:<id>`, and fixed choices such as `variant` or `span`). No markup or CSS is ever stored.

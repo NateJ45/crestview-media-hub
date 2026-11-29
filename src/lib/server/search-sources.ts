@@ -35,6 +35,9 @@ import { newsFor, readerFor } from './announcements.js';
 import { listShoots } from './shoots.js';
 import { KIND_WORDS, briefLines, spotsWords } from '#lib/shoots.js';
 import { parseWiki, plainText } from '#lib/editor/index.js';
+import { loadPanicDeck } from './panic-cards.js';
+import { listGear } from './gear.js';
+import { gearHref, GEAR_KIND_WORDS, jobWords } from '#lib/gear.js';
 
 export interface SearchViewer {
 	roles: readonly AnyRole[];
@@ -722,6 +725,56 @@ const lookSource: SearchSource = {
 	}
 };
 
+/**
+ * Gear and the "Something's wrong" cards (README "Gear, faults and panic cards"). A card is a
+ * "Fix it now" result that opens that card. Never an item's private notes or its faults.
+ */
+const gearSource: SearchSource = {
+	name: 'gear',
+	cap: 'gear.read',
+	async load(db) {
+		const [deck, gear] = await Promise.all([loadPanicDeck(db), listGear(db)]);
+		return [
+			...deck.cards.map((c) => ({
+				kind: 'fix' as const,
+				key: `panic:${c.slug}`,
+				href: `/my/help?card=${c.slug}`,
+				title: c.title,
+				where: `Something's wrong, ${jobWords(c.job)}`,
+				text: c.tries.map((t) => t.text).join(' '),
+				keywords: ['broken', 'help', 'problem', 'wrong', jobWords(c.job)]
+			})),
+			{
+				kind: 'screen' as const,
+				key: 'screen:/my/help',
+				href: '/my/help',
+				title: "Something's wrong",
+				where: 'Academy',
+				text: 'What to try when something breaks during a service.',
+				keywords: ['panic', 'broken', 'help', 'emergency', 'fault']
+			},
+			{
+				kind: 'screen' as const,
+				key: 'screen:/my/gear',
+				href: '/my/gear',
+				title: 'Gear',
+				where: 'Academy',
+				text: 'The equipment list and how each thing is doing.',
+				keywords: ['equipment', 'kit', 'fault', 'report']
+			},
+			...gear.map((g) => ({
+				kind: 'screen' as const,
+				key: `gear:${g.id}`,
+				href: gearHref(g.id),
+				title: g.name,
+				where: `Gear, ${g.room || GEAR_KIND_WORDS[g.kind]}`,
+				text: g.purpose,
+				keywords: ['gear', GEAR_KIND_WORDS[g.kind], jobWords(g.job)]
+			}))
+		];
+	}
+};
+
 /** Every source, in the order their items are listed (ties keep this order). */
 export const SOURCES: SearchSource[] = [
 	guidesSource,
@@ -739,7 +792,8 @@ export const SOURCES: SearchSource[] = [
 	teamSource,
 	videosSource,
 	pagesSource,
-	screensSource
+	screensSource,
+	gearSource
 ];
 
 /** The search list for one person: only sources their roles allow. A broken source is left out. */

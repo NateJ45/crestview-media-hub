@@ -101,6 +101,15 @@ export const teamWorkspace: readonly NavItem[] = [
 	{ href: '/my/team', label: 'Team directory', icon: 'user', section: 'team', bar: false },
 	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', bar: false },
 	{ href: '/my/shoots', label: 'Shoots', icon: 'camera', section: 'team', bar: false },
+	// The equipment list and the "Something's wrong" cards (README "Gear, faults and panic cards").
+	{
+		href: '/my/gear',
+		label: 'Gear',
+		icon: 'layers',
+		section: 'team',
+		bar: false,
+		also: ['/my/help']
+	},
 	{ href: '/my/details', label: 'My details', icon: 'user', section: 'team', bar: false },
 	{ href: '/my/settings', label: 'Settings', icon: 'wrench', section: 'team', bar: false }
 ];

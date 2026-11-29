@@ -129,6 +129,8 @@ describe('the three areas', () => {
 		const hrefs = (r: Parameters<typeof academyTabs>[0]) => academyTabs(r).map((t) => t.href);
 		expect(hrefs(['volunteer'])).toContain('/my/learn/paths');
 		expect(hrefs(['guest', 'worship'])).not.toContain('/my/learn/paths');
+		expect(hrefs(['volunteer'])).toContain('/my/gear');
+		expect(hrefs(['guest', 'worship'])).not.toContain('/my/gear');
 		expect(hasAcademy(['guest', 'worship'])).toBe(true);
 		expect(hasAcademy(['guest', 'viewer'])).toBe(false);
 	});

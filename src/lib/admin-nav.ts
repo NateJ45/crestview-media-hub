@@ -218,6 +218,31 @@ export const adminPages: AdminPage[] = [
 		title: 'Emails',
 		lede: 'The new, shorter emails: change their words and see them with real rota data. Nothing is sent from here.'
 	},
+	// Gear, faults and panic cards (README): all three live under Setup.
+	{
+		href: '/admin/gear',
+		cap: 'gear.manage',
+		icon: 'list',
+		label: 'Gear',
+		title: 'Gear',
+		lede: "The team's equipment, what each thing is for and how it is doing. Stickers print from here."
+	},
+	{
+		href: '/admin/faults',
+		cap: 'faults.manage',
+		icon: 'clock',
+		label: 'Faults',
+		title: 'Faults',
+		lede: 'What the team has reported as broken or playing up. Nothing here emails anyone or touches the Sheet.'
+	},
+	{
+		href: '/admin/panic',
+		cap: 'panic.edit',
+		icon: 'book',
+		label: 'Help cards',
+		title: 'Help cards',
+		lede: 'The cards operators open mid-service when something breaks. Keep each step to one short line.'
+	},
 	{
 		href: '/admin/logs',
 		cap: 'rota.read',
@@ -345,7 +370,13 @@ const GROUPS: GroupDef[] = [
 		label: 'Setup',
 		icon: 'wrench',
 		section: 'manage',
-		tabs: [{ href: '/admin/setup' }, { href: '/admin/logs' }]
+		tabs: [
+			{ href: '/admin/setup' },
+			{ href: '/admin/gear' },
+			{ href: '/admin/faults' },
+			{ href: '/admin/panic' },
+			{ href: '/admin/logs' }
+		]
 	}
 ];
 
