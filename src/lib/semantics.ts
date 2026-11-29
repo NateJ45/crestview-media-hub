@@ -226,6 +226,7 @@ export function sem(key: string): Semantic {
 const PATHS: Record<string, SemKey> = {
 	'/my': 'my-sundays',
 	'/my/this-sunday': 'this-sunday',
+	'/my/this-sunday/order': 'this-sunday',
 	'/my/for-you': 'for-you',
 	'/my/news': 'news',
 	'/my/shoots': 'shoots',
@@ -290,3 +291,42 @@ export const GROUP_SEM = {
 	insights: 'insights',
 	setup: 'setup'
 } as const satisfies Record<string, SemKey>;
+
+/**
+ * The tile for a headed card that did not name one: the first rule whose words appear in the
+ * title, else the page's own entry, else the plain info tile. Every headed card in the signed-in
+ * area carries an icon tile (docs/DESIGN.md "Card header"); name `sem` on the card to override.
+ */
+const TITLE_RULES: [RegExp, SemKey][] = [
+	[/histor|version|recent|changes|revision/i, 'changes'],
+	[/publish|preview|sees it|would see|as the team/i, 'pages'],
+	[/progress|your level|unlocks|\bxp\b|milestone|rhythm/i, 'progress'],
+	[/badge/i, 'progress'],
+	[/course|lesson|quiz|churchfront|watch on|good places to start/i, 'courses'],
+	[/learn|brush up|your learning|pick up where/i, 'learning'],
+	[/fault|wrong|problem|if something|likely places/i, 'faults'],
+	[/need something|help/i, 'help-cards'],
+	[/first sunday|your day|the ropes|how was it|your first/i, 'first-sunday'],
+	[/calendar|subscribe|reset the link|each app/i, 'calendar'],
+	[/notification|news|announcement/i, 'news'],
+	[/worship/i, 'worship-docs'],
+	[/picture|photo|video|media|still shown|image/i, 'media'],
+	[/open jobs|open roles|where to start/i, 'open-jobs'],
+	[/trained|training|path|steps|academy/i, 'training'],
+	[/who is|people|team|staff|new volunteers|coverage|stretched/i, 'people'],
+	[/answers|feedback|helped|did this guide/i, 'feedback'],
+	[/section|sharing|search/i, 'searches'],
+	[/archive/i, 'stage-closed'],
+	[/decision|target/i, 'target'],
+	[
+		/guide|about|what it is|good to know|on this page|this course|this guide|details|more to know|browse|why it|how to|what happens|what the|what teammates/i,
+		'guides'
+	],
+	[/this sunday|schedule|next sunday|also this week|running order|blocking/i, 'this-sunday'],
+	[/publish|basics|the card|the pack|title and/i, 'draft']
+];
+
+export function semForTitle(title: string, pathname: string): SemKey {
+	for (const [re, key] of TITLE_RULES) if (re.test(title)) return key;
+	return semKeyForPath(pathname) ?? 'fallback';
+}

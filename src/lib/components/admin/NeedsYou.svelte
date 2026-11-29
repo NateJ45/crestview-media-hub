@@ -49,9 +49,30 @@
 	.calm :global(svg) {
 		color: var(--ok);
 	}
-	/* Two or three across when there is room, one per row on a phone. */
+	/* Rows fill the card: as many across as fit, every row the same height, and the last row's
+		rows stretch to take the spare width (no empty cell). One per row on a phone. A title wraps to
+		two lines at most. Hairlines are the 1px gap showing the rail colour. */
 	.queue {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+		flex-direction: row;
+		flex-wrap: wrap;
+		gap: 1px;
+		background: var(--ln);
+	}
+	.queue > :global(li) {
+		flex: 1 1 22rem;
+		display: flex;
+		min-width: 0;
+		background: var(--sf);
+		border-top: 0;
+	}
+	.queue > :global(li > .row) {
+		flex: 1;
+	}
+	.queue :global(.title) {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
 	}
 </style>

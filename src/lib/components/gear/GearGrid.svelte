@@ -3,9 +3,10 @@
 	// (icon, name, state lamp with its word, room). Cards stretch to fill the width and glide
 	// to their new places when a filter changes (docs/DESIGN.md "Gear card").
 	import { fade } from 'svelte/transition';
-	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
-	import { Card, EmptyState } from '#lib/components/ui/index.js';
+
+	import { Card, Chip, ChipRow, EmptyState } from '#lib/components/ui/index.js';
 	import { gearHref, GEAR_JOBS, GEAR_JOB_WORDS, jobWords, type GearItem } from '#lib/gear.js';
+	import { sem } from '#lib/semantics.js';
 	import { listFlip, prefersReducedMotion } from '#lib/motion.js';
 	import GearState from './GearState.svelte';
 	import GearTile from './GearTile.svelte';
@@ -27,50 +28,39 @@
 {#if jobs.length > 1 || rooms.length > 1}
 	<div class="filters">
 		{#if jobs.length > 1}
-			<fieldset>
-				<legend>Job</legend>
-				<ChoiceChip
-					type="radio"
-					name="gear-job"
-					value=""
+			<ChipRow label="Job">
+				<Chip
 					label="All jobs"
-					checked={job === ''}
-					onchange={() => (job = '')}
+					icon="list"
+					count={items.length}
+					selected={job === ''}
+					onclick={() => (job = '')}
 				/>
 				{#each jobs as j (j)}
-					<ChoiceChip
-						type="radio"
-						name="gear-job"
-						value={j}
+					<Chip
 						label={GEAR_JOB_WORDS[j]}
-						checked={job === j}
-						onchange={() => (job = j)}
+						icon={sem('job-' + j).icon as never}
+						tone={j}
+						count={items.filter((i) => i.job === j).length}
+						selected={job === j}
+						onclick={() => (job = j)}
 					/>
 				{/each}
-			</fieldset>
+			</ChipRow>
 		{/if}
 		{#if rooms.length > 1}
-			<fieldset>
-				<legend>Room</legend>
-				<ChoiceChip
-					type="radio"
-					name="gear-room"
-					value=""
-					label="All rooms"
-					checked={room === ''}
-					onchange={() => (room = '')}
-				/>
+			<ChipRow label="Room">
+				<Chip label="All rooms" icon="home" selected={room === ''} onclick={() => (room = '')} />
 				{#each rooms as r (r)}
-					<ChoiceChip
-						type="radio"
-						name="gear-room"
-						value={r}
+					<Chip
 						label={r}
-						checked={room === r}
-						onchange={() => (room = r)}
+						icon="home"
+						count={items.filter((i) => i.room === r).length}
+						selected={room === r}
+						onclick={() => (room = r)}
 					/>
 				{/each}
-			</fieldset>
+			</ChipRow>
 		{/if}
 	</div>
 {/if}
@@ -106,55 +96,30 @@
 {/if}
 
 <style>
+	/* Job and room on ONE toolbar row from 900px; each is a scrolling ChipRow on a phone. */
 	.filters {
 		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-3) var(--s-6);
-	}
-	fieldset {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
+		flex-direction: column;
 		gap: var(--s-2);
 		min-width: 0;
-		margin: 0;
-		padding: 0;
-		border: 0;
 	}
-	legend {
-		float: left;
-		margin-right: var(--s-2);
-		font-size: var(--t-sm);
-		font-weight: 700;
-		line-height: var(--btn-h);
-		color: var(--ink2);
-	}
-	@media (max-width: 600px) {
+	@media (min-width: 900px) {
 		.filters {
-			flex-direction: column;
-			gap: var(--s-2);
+			flex-direction: row;
+			align-items: center;
+			gap: var(--s-4);
 		}
-		fieldset {
-			flex-wrap: nowrap;
-			overflow-x: auto;
-			padding: 3px;
-			scrollbar-width: none;
-			mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+		.filters > :global(*) {
+			flex: 1 1 0;
 		}
-		fieldset > :global(*) {
+		.filters > :global(*:first-child) {
 			flex: none;
-		}
-		legend {
-			position: absolute;
-			width: 1px;
-			height: 1px;
-			overflow: hidden;
-			clip-path: inset(50%);
+			max-width: 60%;
 		}
 	}
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
 		gap: var(--gutter);
 		margin: 0;
 		padding: 0;

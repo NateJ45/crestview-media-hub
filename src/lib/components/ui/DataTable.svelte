@@ -31,6 +31,7 @@
 		rowKey,
 		caption,
 		captionHidden = true,
+		sticky = true,
 		href,
 		onrowclick,
 		sort = $bindable(null),
@@ -46,6 +47,8 @@
 		/** What the table lists; spoken, and shown when `captionHidden` is false. */
 		caption: string;
 		captionHidden?: boolean;
+		/** Keep the head in view while a long table scrolls. Off for the short tables inside cards. */
+		sticky?: boolean;
 		/** Makes each row a link. */
 		href?: (row: T) => string | null | undefined;
 		/** Makes each row a button that does this (opening a DetailPanel). */
@@ -111,7 +114,7 @@
 {/snippet}
 
 <div class="dt">
-	<table class:roled>
+	<table class:roled class:flat={!sticky}>
 		<caption class:visually-hidden={captionHidden}>{caption}</caption>
 		<thead hidden={sorted.length === 0 && !!empty}>
 			<tr>
@@ -209,6 +212,9 @@
 		padding: var(--s-3) var(--s-4) var(--s-2);
 		font-size: var(--t-md);
 		font-weight: 650;
+	}
+	table.flat th {
+		position: static;
 	}
 	th {
 		position: sticky;

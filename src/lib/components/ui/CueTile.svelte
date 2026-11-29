@@ -111,7 +111,9 @@
 						<span class="visually-hidden">Selected. </span>
 					{:else if tag && !tagCompact}
 						<span class="tag">
-							{#if tagIcon}<Icon name={tagIcon} size={14} stroke={2.4} />{/if}{tag}
+							{#if tagIcon}<Icon name={tagIcon} size={14} stroke={2.4} />{/if}<span class="tt">
+								{tag}
+							</span>
 						</span>
 					{/if}
 				</span>
@@ -226,6 +228,7 @@
 		box-shadow: inset 0 4px 0 var(--group);
 	}
 	.corner {
+		container-type: inline-size;
 		flex: none;
 		display: flex;
 		align-items: center;
@@ -262,6 +265,20 @@
 		font-size: var(--t-xs);
 		font-weight: 700;
 		line-height: 1.5;
+	}
+	/* A narrow tile (a phone, two across) cannot hold the tag and the lamp word side by side: the
+	   tag keeps its icon and its word moves to screen readers, so nothing overlaps the name. */
+	@container (max-width: 11rem) {
+		.tag .tt {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		.corner .tag {
+			padding: 0 5px;
+		}
 	}
 	.tag {
 		padding: 0 8px 0 6px;

@@ -1,6 +1,7 @@
 // Faults: the words, shapes and checks shared by the server and the pages. Pure, no bindings.
 // A fault is a note in the hub only. It never goes to the Sheet and nobody is emailed.
 import { CHURCH_TZ } from './service-status.js';
+import { whenText } from './format.js';
 
 export const FAULT_STATES = ['new', 'looking', 'fixed'] as const;
 export type FaultState = (typeof FAULT_STATES)[number];
@@ -123,21 +124,7 @@ export function cleanFaultInput(
 }
 
 /** "Sun, Nov 29, 10:42 am" from the stored wall-clock time. */
-export function faultWhen(happenedAt: string): string {
-	const d = new Date(`${happenedAt}:00Z`);
-	if (Number.isNaN(d.getTime())) return happenedAt;
-	const day = d.toLocaleDateString('en-US', {
-		weekday: 'short',
-		month: 'short',
-		day: 'numeric',
-		timeZone: 'UTC'
-	});
-	const time = d
-		.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
-		.replace(' AM', ' am')
-		.replace(' PM', ' pm');
-	return `${day}, ${time}`;
-}
+export const faultWhen = whenText;
 
 /** How many live faults each item has had, most first: repeat offenders stand out. */
 export function faultCounts(faults: readonly Fault[]) {

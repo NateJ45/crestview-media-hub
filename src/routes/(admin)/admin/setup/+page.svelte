@@ -45,6 +45,7 @@
 	<div class="dash">
 		<Card class="s-6 m-12" sem="services" title="Services" level={3} pad="flush">
 			<DataTable
+				sticky={false}
 				columns={svcCols}
 				rows={data.setup.services}
 				rowKey={(s) => s.name}
@@ -69,6 +70,7 @@
 			figure={coordinators.length}
 		>
 			<DataTable
+				sticky={false}
 				columns={whoCols}
 				rows={coordinators}
 				rowKey={(c) => c.name}
@@ -88,6 +90,7 @@
 			pad="flush"
 		>
 			<DataTable
+				sticky={false}
 				columns={spCols}
 				rows={data.setup.specials}
 				rowKey={(s) => `${s.service}${s.when}${s.times}`}

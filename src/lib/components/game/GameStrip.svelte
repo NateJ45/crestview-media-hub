@@ -2,6 +2,7 @@
 	// The Academy home's game strip: your level with its XP gauge, your latest badges and Next up,
 	// side by side and the full width, each panel stretching to the row's height. Your own
 	// numbers only. A person at zero sees an invitation, never an empty bar.
+	import { pluralWord } from '#lib/format.js';
 	import Icon from '../Icon.svelte';
 	import AvatarRing from './AvatarRing.svelte';
 	import BadgeEmblem from './BadgeEmblem.svelte';
@@ -57,7 +58,10 @@
 			</div>
 		</div>
 		<ul class="stats">
-			<li><Icon name="calendar" size={18} /><strong>{xp.facts.sundays}</strong> Sundays served</li>
+			<li>
+				<Icon name="calendar" size={18} /><strong>{xp.facts.sundays}</strong>
+				{pluralWord(xp.facts.sundays, 'Sunday')} served
+			</li>
 			<li><Icon name="play" size={18} /><strong>{xp.facts.lessons}</strong> lessons done</li>
 			<li><Icon name="medal" size={18} /><strong>{xp.facts.trained}</strong> jobs trained</li>
 			<li>
@@ -86,6 +90,7 @@
 				<Icon name="medal" size={20} />
 				{hiddenLeft} badges to find. Your first lesson earns one.
 			</p>
+			<a class="go" href="/my/learn/paths">Start a lesson</a>
 		{/if}
 	</div>
 
@@ -208,6 +213,18 @@
 		text-align: center;
 		font-size: var(--t-sm);
 		line-height: 1.2;
+	}
+	.go {
+		align-self: flex-start;
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--btn-h);
+		padding: 0 var(--s-4);
+		border-radius: var(--r-btn);
+		box-shadow: inset 0 0 0 2px var(--acc);
+		color: var(--acc);
+		font-weight: 700;
+		text-decoration: none;
 	}
 	.inv {
 		margin: 0;

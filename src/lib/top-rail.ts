@@ -54,7 +54,7 @@ export interface RailPlan {
 	/** The "For you" bell. */
 	bell: boolean;
 	/** The one quick action slot. */
-	quick: 'cant' | 'needs' | null;
+	quick: 'cant' | null;
 	/** The rota sync state (coordinators). */
 	sync: boolean;
 	/** Where the Live or Next lamp goes on a Sunday, null = no lamp. */
@@ -78,12 +78,9 @@ export function railPlan(
 	return {
 		chip,
 		bell: can(roles, 'notices.read'),
-		quick:
-			workspace === 'team' && chip === 'sunday'
-				? 'cant'
-				: coordinator && data.needs !== null
-					? 'needs'
-					: null,
+		// Coordinators get no third copy of the "Needs you" count: the bell and the Today card
+		// carry it (one list, admin-queue.ts) and the rail shows the sync state alone.
+		quick: workspace === 'team' && chip === 'sunday' ? 'cant' : null,
 		sync: coordinator,
 		lampHref: sundays
 			? '/my/this-sunday'

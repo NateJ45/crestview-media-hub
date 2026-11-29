@@ -12,6 +12,8 @@
 		Avatar,
 		Badge,
 		Button,
+		Chip,
+		ChipRow,
 		EmptyState,
 		Field,
 		PageHeader,
@@ -95,29 +97,31 @@
 	{/if}
 
 	<div class="tools">
-		<div class="chips" role="group" aria-label="Show">
+		<ChipRow label="Show">
 			{#each chips as c (c.id)}
-				<button
-					type="button"
-					class="chip"
-					aria-pressed={filter === c.id}
-					style:--c="var(--{c.tone || 'acc'})"
-					style:--bg="var(--{c.tone || 'acc'}bg)"
+				<Chip
+					label={c.label}
+					selected={filter === c.id}
+					tone={c.tone || 'acc'}
+					icon={c.id in JOB_ICONS
+						? JOB_ICONS[c.id as keyof typeof JOB_ICONS]
+						: c.id === 'coordinators'
+							? 'medal'
+							: 'team'}
 					onclick={() => (filter = c.id)}
-				>
-					{#if filter === c.id}
-						<Icon name="check" size={16} stroke={2.6} />
-					{:else if c.id in JOB_ICONS}
-						<Icon name={JOB_ICONS[c.id as keyof typeof JOB_ICONS]} size={16} />
-					{:else}
-						<Icon name={c.id === 'coordinators' ? 'medal' : 'team'} size={16} />
-					{/if}
-					{c.label}
-				</button>
+				/>
 			{/each}
-		</div>
+		</ChipRow>
 		<div class="find">
-			<Field label="Find by name" id="find-name" type="search" icon="search" bind:value={query} />
+			<Field
+				hideLabel
+				label="Find by name"
+				placeholder="Find by name"
+				id="find-name"
+				type="search"
+				icon="search"
+				bind:value={query}
+			/>
 		</div>
 	</div>
 
@@ -144,7 +148,7 @@
 							</span>
 						</span>
 						<JobChips jobs={p.jobs} />
-						{#if p.does}<span class="does">{p.does}</span>{/if}
+						<span class="does">{p.does ?? ''}</span>
 					</a>
 				</li>
 			{/each}
@@ -183,40 +187,12 @@
 	.tools {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: var(--s-3);
-	}
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
-		min-width: 0;
-	}
-	.chip {
-		display: inline-flex;
 		align-items: center;
-		gap: 6px;
-		min-height: var(--btn-h);
-		padding: 0 var(--s-4);
-		border: 1.5px solid var(--ln2);
-		border-radius: var(--r-pill);
-		background: var(--sf);
-		color: var(--c);
-		font: inherit;
-		font-size: var(--t-sm);
-		font-weight: 650;
-		cursor: pointer;
-		transition:
-			background-color var(--dur-1) var(--ease-out),
-			border-color var(--dur-1) var(--ease-out);
+		justify-content: space-between;
+		gap: var(--s-3) var(--s-4);
 	}
-	.chip:hover {
-		border-color: var(--c);
-	}
-	.chip[aria-pressed='true'] {
-		border-color: var(--c);
-		background: var(--bg);
+	.tools > :global(.chips) {
+		flex: 1 1 360px;
 	}
 	.find {
 		flex: 0 1 260px;

@@ -192,17 +192,6 @@
 					<span class="hi" data-hue="orange"><Icon name="user-x" size={20} /></span>I can't make it
 				</a>
 			</li>
-		{:else if quick === 'needs' && rail && rail.needs !== null}
-			<li class="narrow-only">
-				<a href="/admin" class="row" aria-label={needsLabel(rail.needs)}>
-					<span class="hi" data-hue="orange"><Icon name="bell" size={20} /></span>Needs you{#if rail.needs > 0}<span
-							class="count"
-							aria-hidden="true"
-						>
-							{rail.needs}
-						</span>{/if}
-				</a>
-			</li>
 		{/if}
 		{#each rest as item, i (item.href)}
 			{@const e = look(item.href, item.icon)}

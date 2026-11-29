@@ -1,7 +1,7 @@
 <script lang="ts">
-	// Every badge as a compact tile in one flowing grid: an emblem (the plate follows the tier,
+	// Every badge as a compact tile in a block per group: an emblem (the plate follows the tier,
 	// job badges use the job's colour), the name, and the tier as a coloured word with a check or
-	// a lock. Group names run inline as small cells, so no row is left half empty. How to earn a
+	// a lock. A group never splits across rows. How to earn a
 	// badge is in one shared detail panel that follows click or keyboard focus (also on touch),
 	// not printed on every tile. Own badges only.
 	import Icon from '../Icon.svelte';
@@ -20,7 +20,11 @@
 		})).filter((g) => g.badges.length)
 	);
 
-	let picked = $state<string | null>(null);
+	// Opens on the latest badge you earned (the newest in registry order), never an empty prompt.
+	// svelte-ignore state_referenced_locally
+	let picked = $state<string | null>(
+		[...earned].reverse().find((id) => BADGES.some((b) => b.id === id)) ?? null
+	);
 	const sel = $derived(BADGES.find((b) => b.id === picked) ?? null);
 	const selState = $derived(sel ? stateOf(sel) : 'locked');
 	const tierVar = (b: Badge) => `var(--game-${TIERS[b.tier].hue})`;
@@ -54,11 +58,11 @@
 
 	<div class="grid">
 		{#each groups as g (g.id)}
-			<div class="grp">
-				<div class="gl" role="presentation">
-					<strong>{g.label}</strong>
+			<section class="grp" aria-labelledby="bg-{g.id}">
+				<header class="gl">
+					<strong id="bg-{g.id}">{g.label}</strong>
 					<small>{g.got} of {g.badges.length}</small>
-				</div>
+				</header>
 				<div class="row">
 					{#each g.badges as b (b.id)}
 						{@const st = stateOf(b)}
@@ -90,7 +94,7 @@
 						</button>
 					{/each}
 				</div>
-			</div>
+			</section>
 		{/each}
 	</div>
 </div>
@@ -140,56 +144,30 @@
 		font-weight: 700;
 		color: var(--t, var(--ink2));
 	}
-	/* Wide: one flowing grid (the group cells and rows dissolve into it). Phone: one sideways row per group. */
-	.grp,
-	.row {
-		display: contents;
-	}
+	/* Each group is its own block: a header (name, "n of m") over its tiles, which never split
+		across a neighbour. Blocks fill the row; on a phone each block's tiles scroll sideways. */
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+		gap: var(--gutter);
+	}
+	.grp {
+		display: flex;
+		flex-direction: column;
 		gap: var(--s-2);
-	}
-	@media (max-width: 47.99rem) {
-		.grid {
-			display: flex;
-			flex-direction: column;
-			gap: var(--s-2);
-		}
-		.grid .grp {
-			display: block;
-		}
-		.grid .gl {
-			flex-direction: row;
-			align-items: baseline;
-			gap: var(--s-2);
-			border-left: 0;
-			padding: 0 0 2px;
-			min-height: 0;
-		}
-		.grid .row {
-			display: grid;
-			grid-auto-flow: column;
-			grid-auto-columns: 5.4rem;
-			gap: var(--s-1);
-			overflow-x: auto;
-			scrollbar-width: none;
-			mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-		}
-	}
-	@media (min-width: 70rem) {
-		.grid {
-			grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr));
-		}
+		min-width: 0;
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--sf2);
+		box-shadow: inset 0 0 0 1px var(--ln);
+		break-inside: avoid;
 	}
 	.gl {
 		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		padding-left: var(--s-3);
-		border-left: 3px solid var(--ln2);
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--s-3);
 		line-height: 1.2;
-		min-height: 48px;
 	}
 	.gl strong {
 		font-size: var(--t-sm);
@@ -197,6 +175,22 @@
 	.gl small {
 		color: var(--ink2);
 		font-size: var(--t-xs);
+		font-variant-numeric: tabular-nums;
+	}
+	.row {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(4.9rem, 1fr));
+		gap: var(--s-1);
+	}
+	@media (max-width: 47.99rem) {
+		.row {
+			grid-auto-flow: column;
+			grid-template-columns: none;
+			grid-auto-columns: 5.4rem;
+			overflow-x: auto;
+			scrollbar-width: none;
+			mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+		}
 	}
 	.tile {
 		display: flex;

@@ -1156,6 +1156,23 @@ a {
 	gap: var(--s-4);
 	min-width: 0;
 }
+/* A sticky scrolling side column keeps every card whole (they scroll, they never squash). */
+.prof > .side > * {
+	flex: none;
+}
+/* Two stacks of cards side by side from 1100px, one after the other below it: a page that would
+   leave its right half empty fills its width instead. */
+.cols-2 {
+	display: grid;
+	gap: var(--gutter);
+	min-width: 0;
+	align-items: start;
+}
+@media (min-width: 1100px) {
+	.cols-2 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
 
 /* Simple grids: one column on phones, more from 1024px. New dashboards use .dash. */
 .grid-2,
