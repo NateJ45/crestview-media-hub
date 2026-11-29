@@ -1,27 +1,22 @@
 <script lang="ts">
 	// The Dock's Menu: a full-screen dark overlay (native <dialog>, so Esc closes, focus stays
-	// inside and goes back to the Menu button). Giant serif links that rise in one after
-	// another, the team link, a big "Try a Sunday", then Appearance, Text size and Close.
-	// Any link closes it. See docs/DESIGN.md "Public shell".
+	// inside and goes back to the Menu button). Giant serif links to the pages the Dock does not
+	// hold (hub.ts `morePages`), then "Team sign in" (or "Back to the hub") and "Try a Sunday", then Appearance, Text
+	// size and Close. Any link closes it. See docs/DESIGN.md "Public shell".
 	import { page } from '$app/state';
 	import { afterNavigate } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import ThemeChoice from '#lib/components/ThemeChoice.svelte';
 	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
-	import { navItems } from '#lib/content/hub.js';
+	import { morePages } from '#lib/content/hub.js';
 	import { tryHref } from '#lib/content/involved.js';
 	import { isCurrent } from './helpers.js';
 
-	let { open = $bindable(false) }: { open?: boolean } = $props();
+	let { open = $bindable(false), back = null }: { open?: boolean; back?: string | null } = $props();
 
 	let dialog = $state<HTMLDialogElement>();
-	const signedIn = $derived(Boolean(page.data.signedIn));
 	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
-	const places = [
-		...navItems.map((n) => ({ href: n.href, label: n.label })),
-		{ href: '/watch', label: 'Watch live' }
-	];
 
 	$effect(() => {
 		if (!dialog) return;
@@ -45,9 +40,9 @@
 		<div class="x">
 			<IconButton icon="close" label="Close the menu" onclick={() => (open = false)} />
 		</div>
-		<nav aria-label="Places" class="places">
+		<nav aria-label="More pages" class="places">
 			<ul>
-				{#each places as p, i (p.href)}
+				{#each morePages as p, i (p.href)}
 					<li style:--i={i}>
 						<a
 							href={p.href}
@@ -61,14 +56,11 @@
 			</ul>
 		</nav>
 
-		<div class="more" style:--i={places.length}>
-			<div class="small">
-				{#if signedIn}
-					<a href="/my" class="sm">My Sundays</a>
-				{:else}
-					<a href="/team" class="sm">For the team</a>
-				{/if}
-			</div>
+		<div class="more" style:--i={morePages.length}>
+			<a href={back ?? '/sign-in'} class="signin">
+				<Icon name={back ? 'arrow-left' : 'user'} size={22} />
+				{back ? 'Back to the hub' : 'Team sign in'}
+			</a>
 			<a href={tryHref} class="try">
 				Try a Sunday<Icon name="arrow-right" size={22} stroke={2.2} />
 			</a>
@@ -126,6 +118,12 @@
 		background: rgba(255, 255, 255, 0.14);
 		color: #ffffff;
 	}
+	/* Phones: the first giant link starts below the close button. */
+	@media (max-width: 719px) {
+		.in {
+			padding-top: calc(var(--tap) + var(--s-8));
+		}
+	}
 	.x :global(.ib:focus-visible) {
 		outline-color: #ffffff;
 	}
@@ -153,7 +151,7 @@
 		color: var(--side-mark);
 	}
 	.big:focus-visible,
-	.sm:focus-visible,
+	.signin:focus-visible,
 	.try:focus-visible,
 	.close:focus-visible {
 		outline-color: #ffffff;
@@ -164,14 +162,18 @@
 		align-items: center;
 		gap: var(--s-5);
 	}
-	.sm {
+	.signin {
 		display: inline-flex;
 		align-items: center;
-		min-height: var(--tap);
+		gap: var(--s-3);
+		min-height: 3.5rem;
+		padding: 0 var(--s-8);
+		border-radius: var(--r-pill);
+		box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--side-ink-strong) 50%, transparent);
+		color: var(--side-ink-strong);
 		font-size: var(--t-md);
-		font-weight: 600;
-		color: var(--side-ink);
-		text-underline-offset: 5px;
+		font-weight: 700;
+		text-decoration: none;
 	}
 	.try {
 		display: inline-flex;

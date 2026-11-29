@@ -78,44 +78,23 @@ export const verse = {
 		'Scripture quotations are from the New Revised Standard Version Bible, copyright © 1989 National Council of the Churches of Christ in the United States of America. Used by permission. All rights reserved worldwide.'
 };
 
-export type NewsItem = {
-	when: string;
-	tone: 'svcC' | JobKey;
-	text: string;
-	link?: { href: string; label: string };
-};
-
-export const news: NewsItem[] = [
-	{
-		when: 'From November 29',
-		tone: 'svcC',
-		text: 'New Sunday times. Contemporary moves to 9:00 and comes first; Traditional is at 11:00.'
-	},
-	{
-		when: 'Christmas Eve, 5:00 pm',
-		tone: 'stream',
-		text: 'The team for the Christmas Eve service is set. Thank you to everyone who said yes.'
-	},
-	{
-		when: 'December 27',
-		tone: 'sound',
-		text: "Pat's last Sunday on Sound. We'd love someone to learn the desk with Pat before then.",
-		link: { href: '/jobs', label: 'What does Sound involve?' }
-	}
-];
-
-/** The public places. `tab: false` shows in the top bar only; the phone bar shows the first three, the rest go in More. */
-export const navItems = [
-	{ href: '/', label: 'Home', icon: 'home', tab: true },
-	{ href: '/jobs', label: 'The jobs', icon: 'jobs', tab: true },
-	{ href: '/sunday', label: 'A Sunday', icon: 'route', tab: true },
-	{ href: '/learn', label: 'Learn', icon: 'book', tab: false },
-	{ href: '/creative', label: 'Creative', icon: 'camera', tab: false },
-	{ href: '/get-involved', label: 'Get involved', icon: 'plus', tab: true }
+/**
+ * The Dock: the sections of the one landing page. `section` is the block id on home
+ * ('' = the top). The other pages wait in the Menu (`morePages`), so the two never repeat.
+ */
+export const dockItems = [
+	{ href: '/', label: 'Home', icon: 'home', section: '' },
+	{ href: '/#jobs', label: 'Jobs', icon: 'jobs', section: 'jobs' },
+	{ href: '/#sunday', label: 'Sunday', icon: 'route', section: 'sunday' },
+	{ href: '/#join', label: 'Join', icon: 'plus', section: 'join' }
 ] as const;
 
-/** The tabbed places (the Dock shows the first three on a phone, the rest wait in the Menu). */
-export const tabItems = navItems.filter((n) => n.tab);
+/** The few pages beyond home, listed in the Menu. */
+export const morePages = [
+	{ href: '/creative', label: 'Creative team' },
+	{ href: '/watch', label: 'Watch live' },
+	{ href: '/learn', label: 'Learn the jobs' }
+] as const;
 
 /**
  * A calendar file with one event per service. Times are local to the church

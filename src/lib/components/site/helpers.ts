@@ -1,5 +1,6 @@
 // Pure helpers for the public shell (docs/DESIGN.md "Public shell"): which clicks open the
-// Try a Sunday dialog, how the top corners react to scrolling, and which Dock link is current.
+// Try a Sunday dialog, how the top corners react to scrolling, which Menu link is current and
+// which home section the Dock marks.
 
 /** The jobs a /try?job= link may name (the same keys as the form's radios). */
 export const TRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam', 'photo', 'video'] as const;
@@ -55,8 +56,18 @@ export function nextCorners(prev: Corners, lastY: number, y: number): Corners {
 	return prev === 'top' ? 'hidden' : prev;
 }
 
-/** Is this nav link the current page? Home only on `/`; others on their whole subtree. */
+/** Is this link the current page? Home only on `/`; others on their whole subtree. */
 export function isCurrent(pathname: string, href: string): boolean {
 	if (href === '/') return pathname === '/';
 	return pathname === href || pathname.startsWith(href + '/');
+}
+
+/**
+ * The home section in view: the last one (in page order) whose top has passed 40% of the
+ * viewport, or '' while the visitor is still above the first. Drives the Dock's pill.
+ */
+export function currentSection(sections: { id: string; top: number }[], viewport: number): string {
+	let here = '';
+	for (const s of sections) if (s.top <= viewport * 0.4) here = s.id;
+	return here;
 }

@@ -1,7 +1,8 @@
-// Public pages: the nine pages and where each stands. "Copy today's words in" makes and
-// publishes a page document from the code default for each page that has none (credited to
-// Import), so the live pages read from documents with no visible change. Each page opens in its
-// editor (/admin/pages/<slug>).
+// Public pages: each page and where it stands. "Copy today's words in" makes and publishes a
+// page document from the code default for each page that has none, and brings an untouched
+// Import copy of older words up to date (both credited to Import; visitors already see the
+// default for those). It never overwrites a page a person has saved or published. Each page
+// opens in its editor (/admin/pages/<slug>).
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
@@ -15,37 +16,42 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'pages.edit', url);
 	const pages = await listPages(env.DB);
 	const missing = pages.filter((p) => p.status === 'missing');
+	const toCopy = pages.filter((p) => p.status === 'missing' || p.stale);
 	return {
 		pages: pages.map((p) => ({
 			...p,
 			scheduledWhen: p.scheduledAt ? churchMoment(p.scheduledAt) : null
 		})),
 		allHere: missing.length === 0,
-		canSeed: can(locals.roles, 'pages.publish') && missing.length > 0,
+		canSeed: can(locals.roles, 'pages.publish') && toCopy.length > 0,
 		/** Home needs an admin; say so rather than hide it. */
 		homeNeedsAdmin:
-			missing.some((p) => p.slug === 'home') && !can(locals.roles, 'pages.publish.home')
+			toCopy.some((p) => p.slug === 'home') && !can(locals.roles, 'pages.publish.home')
 	};
 };
 
 export const actions: Actions = {
-	/** Creates and publishes any missing page from today's code; never overwrites one. */
+	/** Copies today's words into missing or untouched pages; never over a person's work. */
 	seed: async ({ locals, url }) => {
 		const { rota } = requireCan(locals, 'pages.publish', url);
 		const r = await seedPages(env.DB, (slug) =>
 			slug === 'home' ? can(locals.roles, 'pages.publish.home') : true
 		);
 		await audit(env.DB, rota, 'pages.seed', r);
-		if (!r.made.length) {
+		if (!r.made.length && !r.refreshed.length) {
 			return fail(400, {
 				message: r.skipped.length
 					? 'Only an admin can copy in the home page.'
 					: 'Nothing to copy in: every page is already here.'
 			});
 		}
-		const n = r.made.length;
-		return {
-			message: `Copied in ${n} page${n === 1 ? '' : 's'}, word for word. They are live and look the same as before.${r.skipped.length ? ' The home page needs an admin.' : ''}`
-		};
+		const count = (n: number) => `${n} page${n === 1 ? '' : 's'}`;
+		const done = [
+			r.made.length ? `Copied in ${count(r.made.length)}, word for word.` : '',
+			r.refreshed.length ? `Brought ${count(r.refreshed.length)} up to today's words.` : '',
+			'Visitors see no change.',
+			r.skipped.length ? 'The home page needs an admin.' : ''
+		];
+		return { message: done.filter(Boolean).join(' ') };
 	}
 };

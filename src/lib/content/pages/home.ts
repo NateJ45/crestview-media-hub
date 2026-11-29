@@ -1,10 +1,11 @@
-// Home, as blocks: today's page built from the content modules (hub.ts, jobs.ts, involved.ts).
+// Home, as blocks: the one landing page. Six blocks, one job each: the hero, the jobs
+// (#jobs), a Sunday (#sunday), pictures, open roles (#roles) and the sign-up form (#join).
+// The block ids are the page's anchors (the Dock and the old addresses land on them).
 import { mediaRef } from '#lib/blocks/photos.js';
 import type { PageMeta } from '#lib/blocks/types.js';
-import { news, verse } from '../hub';
-import { coordinators, tryHref } from '../involved';
+import { coordinatorList, tryHref } from '../involved';
 import { photos } from '../photos';
-import { facts, jobItems } from './shared';
+import { facts, jobItems, step, stepsExtras } from './shared';
 
 /**
  * The moments showcase's items: all 24 photos and 10 clips as uploaded to the live library,
@@ -25,7 +26,6 @@ function momentItems() {
 }
 
 export function homePage(): PageMeta {
-	const team = `${coordinators.slice(0, -1).join(', ')} and ${coordinators.at(-1)}`;
 	return {
 		seo: {
 			title: 'Crestview Media Team',
@@ -43,7 +43,7 @@ export function homePage(): PageMeta {
 				photo: mediaRef(photos.hero),
 				buttons: [
 					{ label: 'Try a Sunday', href: tryHref },
-					{ label: 'See the jobs', href: '/jobs' }
+					{ label: 'See the jobs', href: '#jobs' }
 				],
 				badges: [],
 				sunday: 'show',
@@ -62,23 +62,12 @@ export function homePage(): PageMeta {
 				jobs: 'show'
 			},
 			{
-				id: 'manifesto',
-				type: 'manifesto',
-				photo: mediaRef(photos.christmasEve),
-				lines: [
-					'Every Sunday, someone watches from a hospital bed.',
-					'Someone else hears the words to a song they have never sung.',
-					'None of that happens by itself. A handful of people make it happen, most of them learning as they go.',
-					'You could be one of them.'
-				]
-			},
-			{
 				id: 'jobs',
 				type: 'jobCards',
 				variant: 'fan',
-				title: 'Four AV jobs, and you can start any of them',
-				lede: 'Each one keeps a part of Sunday going. Pick the one that sounds like you.',
-				link: { label: 'All about the jobs', href: '/jobs' },
+				title: 'Four jobs on a Sunday, two behind a camera',
+				lede: 'The AV team runs the sound, the screens, the stream and the cameras. Open a card to see what it involves and the time it asks. The Creative team takes the photos and video.',
+				link: { label: 'Meet the Creative team', href: '/creative' },
 				timeNote: '',
 				jobs: jobItems(),
 				panels: [
@@ -88,22 +77,26 @@ export function homePage(): PageMeta {
 				]
 			},
 			{
-				id: 'creative',
-				type: 'photo',
-				variant: 'story',
-				photo: 'media:creative-action-kickball-run',
-				title: 'Photographers and film makers wanted',
-				text: 'The new Creative team shoots Sundays and events for our socials and website. No camera needed. Your phone is fine.',
-				rows: [
-					{
-						title: 'See the Creative team',
-						meta: 'Photo and video, Sundays and events',
-						href: '/creative'
-					}
+				id: 'sunday',
+				type: 'steps',
+				variant: 'facts',
+				title: 'What a Sunday is like',
+				items: [
+					step({
+						title: 'Before you arrive',
+						text: 'Slides are built during the week. On Friday everyone serving gets an email with their job, the time and their checklist.'
+					}),
+					step({
+						title: 'Setting up',
+						text: 'Desks go on, mics are checked, the slides are clicked through once and the camera finds its shots.'
+					}),
+					step({
+						title: 'During and after',
+						text: 'You do your one job with the checklist beside you while the service goes out live. Then everything is switched off.'
+					})
 				],
-				span: 's-12 m-12'
+				...stepsExtras
 			},
-			{ id: 'onair', type: 'thisSunday', variant: 'onAir' },
 			{
 				id: 'moments',
 				type: 'moments',
@@ -116,66 +109,19 @@ export function homePage(): PageMeta {
 				type: 'openRoles',
 				title: 'Where we need people',
 				figure: 'next 8 Sundays',
-				link: { label: 'How to start', href: '/get-involved' },
+				link: { label: 'How to start', href: '#join' },
 				coveredText:
 					'**Every job is covered for the next 8 Sundays.** New people are still welcome: more hands means fewer Sundays each.',
 				neededText:
 					'We need the most help on **{job}**. One Sunday a month makes a real difference, and you would never be on your own.',
-				button: { label: 'Try a Sunday', href: tryHref },
-				span: 's-5 m-12'
-			},
-			{
-				id: 'news',
-				type: 'news',
-				title: 'What the team is up to',
-				items: news.map((n) => ({
-					when: n.when,
-					tone: n.tone,
-					text: n.text,
-					link: n.link ? { label: n.link.label, href: n.link.href } : null
-				})),
-				span: 's-4 m-6'
-			},
-			{
-				id: 'verse',
-				type: 'verse',
-				title: 'Verse of the day',
-				text: verse.text,
-				reference: verse.reference,
-				span: 's-3 m-6'
-			},
-			{
-				id: 'story',
-				type: 'photo',
-				variant: 'story',
-				photo: mediaRef(photos.visitor),
-				title: `${team} will show you the ropes`,
-				text: 'They look after the rota and help everyone who joins. Your first Sunday, one of them, or someone they trust, sits right beside you. Ask anything, before, during or after the service.',
-				rows: [
-					{
-						title: 'How a Sunday comes together',
-						meta: "From Tuesday's slides to the live stream",
-						href: '/sunday'
-					}
-				],
-				span: 's-7 m-12'
-			},
-			{
-				id: 'starters',
-				type: 'guides',
-				variant: 'starters',
-				title: 'Learn it at home first',
-				lede: '',
-				figure: 'free',
-				link: { label: 'All the guides', href: '/learn' },
-				span: 's-5 m-12'
+				button: { label: 'Try a Sunday', href: tryHref }
 			},
 			{
 				id: 'join',
 				type: 'tryForm',
 				variant: 'home',
 				title: 'Come and try a Sunday',
-				lede: 'Nobody starts knowing how. You sit beside someone who does, and see if you like it.',
+				lede: `Nobody starts knowing how. ${coordinatorList()} will sit you beside someone who does, and you see if you like it.`,
 				items: facts(),
 				photo: null,
 				formTitle: ''

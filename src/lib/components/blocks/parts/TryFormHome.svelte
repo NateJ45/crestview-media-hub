@@ -8,7 +8,7 @@
 	const headId = $derived(`${block.id}-h`);
 </script>
 
-<section class="join" aria-labelledby={headId} use:reveal>
+<section class="join" id={block.id} aria-labelledby={headId} use:reveal>
 	<div class="join-words">
 		<h2 id={headId}>{block.title}</h2>
 		<p class="join-lede">{block.lede}</p>
@@ -29,6 +29,7 @@
 <style>
 	/* ---------- The way in ---------- */
 	.join {
+		scroll-margin-top: var(--sticky-top);
 		display: grid;
 		gap: var(--s-6);
 		padding: var(--s-6) var(--s-5);

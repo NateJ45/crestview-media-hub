@@ -20,68 +20,69 @@
 	const covered = $derived(roles.filter((r) => r.sundays === 0));
 </script>
 
-<Card
-	class={block.span ?? ''}
-	title={block.title}
-	figure={block.figure}
-	link={block.link ?? undefined}
->
-	{#if openTotal === 0}
-		<p class="roles-lede"><InlineText text={block.coveredText} /></p>
-		{#if roles.length}
-			<ul class="covered" role="list">
-				{#each roles as r (r.key)}
-					<li>
-						<span class="ok-tick" aria-hidden="true">
-							<Icon name="check" size={16} stroke={3} />
-						</span>
-						<span class="covered-words"><strong>{r.job}</strong> covered</span>
-					</li>
+<div class="roles-wrap {block.span ?? ''}" id={block.id}>
+	<Card title={block.title} figure={block.figure} link={block.link ?? undefined}>
+		{#if openTotal === 0}
+			<p class="roles-lede"><InlineText text={block.coveredText} /></p>
+			{#if roles.length}
+				<ul class="covered" role="list">
+					{#each roles as r (r.key)}
+						<li>
+							<span class="ok-tick" aria-hidden="true">
+								<Icon name="check" size={16} stroke={3} />
+							</span>
+							<span class="covered-words"><strong>{r.job}</strong> covered</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		{:else}
+			{#if busiest}
+				<p class="roles-lede">
+					<InlineText text={fillTokens(block.neededText, { job: busiest.job })} />
+				</p>
+			{/if}
+			<div class="roles">
+				{#each open as r (r.key)}
+					<ProgressBar
+						value={r.sundays}
+						max={OPEN_WEEKS}
+						label={r.job}
+						unit="Sundays still need someone"
+						tone={r.key}
+						status={r.sundays === busiest?.sundays ? 'Most needed' : 'Needed'}
+						statusTone="warn"
+					/>
 				{/each}
-			</ul>
+			</div>
+			{#if covered.length}
+				<ul class="covered" role="list">
+					{#each covered as r (r.key)}
+						<li>
+							<span class="ok-tick" aria-hidden="true">
+								<Icon name="check" size={16} stroke={3} />
+							</span>
+							<span class="covered-words"><strong>{r.job}</strong> covered</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
 		{/if}
-	{:else}
-		{#if busiest}
-			<p class="roles-lede">
-				<InlineText text={fillTokens(block.neededText, { job: busiest.job })} />
-			</p>
-		{/if}
-		<div class="roles">
-			{#each open as r (r.key)}
-				<ProgressBar
-					value={r.sundays}
-					max={OPEN_WEEKS}
-					label={r.job}
-					unit="Sundays still need someone"
-					tone={r.key}
-					status={r.sundays === busiest?.sundays ? 'Most needed' : 'Needed'}
-					statusTone="warn"
-				/>
-			{/each}
-		</div>
-		{#if covered.length}
-			<ul class="covered" role="list">
-				{#each covered as r (r.key)}
-					<li>
-						<span class="ok-tick" aria-hidden="true">
-							<Icon name="check" size={16} stroke={3} />
-						</span>
-						<span class="covered-words"><strong>{r.job}</strong> covered</span>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	{/if}
-	<!-- A text link, not a button: the hero and the closing form carry the strong
+		<!-- A text link, not a button: the hero and the closing form carry the strong
 	     "Try a Sunday" on the page (one strong call to action per band). -->
-	<p class="roles-act">
-		<a class="roles-link" href={block.button.href}>
-			{block.button.label}<Icon name="arrow-right" size={18} />
-		</a>
-	</p>
-</Card>
+		<p class="roles-act">
+			<a class="roles-link" href={block.button.href}>
+				{block.button.label}<Icon name="arrow-right" size={18} />
+			</a>
+		</p>
+	</Card>
+</div>
 
 <style>
+	.roles-wrap {
+		display: grid;
+		scroll-margin-top: var(--sticky-top);
+	}
 	/* ---------- Where we need people ---------- */
 	.roles {
 		display: flex;

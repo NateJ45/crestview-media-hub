@@ -115,10 +115,10 @@
 					The email never comes? Ask a coordinator: {coordinatorList()}.
 				</p>
 			</Card>
-			<Card href="/get-involved">
+			<Card href="/#join">
 				<p class="new-h">Not on the team yet?</p>
 				<p class="help">See what the jobs are and how to try a Sunday.</p>
-				<span class="new-link">How to get involved<Icon name="arrow-right" size={20} /></span>
+				<span class="new-link">How to try a Sunday<Icon name="arrow-right" size={20} /></span>
 			</Card>
 		</div>
 	</div>

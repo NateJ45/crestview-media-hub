@@ -4,6 +4,7 @@
 	// the "Try a Sunday" dialog any /try link opens, and the closing footer. No sidebar, no bar,
 	// no rounded panel. The signed-in areas use AppShell instead.
 	import { page } from '$app/state';
+	import { afterNavigate } from '$app/navigation';
 	import ShortcutHelp from '#lib/components/ShortcutHelp.svelte';
 	import type { Snippet } from 'svelte';
 	import Closing from './Closing.svelte';
@@ -11,9 +12,18 @@
 	import FullMenu from './FullMenu.svelte';
 	import TopLine from './TopLine.svelte';
 	import TryDialog from './TryDialog.svelte';
+	import { backHref, rememberHub } from './hub-return.js';
 	import { jobFromHref, shouldOpenTry, type TryJob } from './helpers.js';
 
 	let { children }: { children: Snippet } = $props();
+
+	// "Back to the hub" for anyone signed in: the hub page they came from, else their home.
+	let from = $state<string | null>(null);
+	afterNavigate((nav) => {
+		const url = nav.from?.url;
+		from = rememberHub(url ? url.pathname + url.search : null);
+	});
+	const back = $derived(backHref(from, page.data.hubHome));
 
 	let menuOpen = $state(false);
 	let tryOpen = $state(false);
@@ -40,14 +50,14 @@
 
 <a href="#main" class="skip">Skip to the page</a>
 <div class="shell">
-	<TopLine {onDark} />
+	<TopLine {onDark} {back} />
 	<main id="main" tabindex="-1" class:home={onDark}>
 		{@render children()}
 	</main>
-	<Closing />
+	<Closing {back} />
 </div>
 <Dock {menuOpen} onmenu={() => (menuOpen = true)} />
-<FullMenu bind:open={menuOpen} />
+<FullMenu bind:open={menuOpen} {back} />
 <TryDialog bind:open={tryOpen} job={tryJob} />
 <ShortcutHelp />
 
@@ -97,6 +107,12 @@
 	main > :global(.page-wrap[data-rhythm='inner']:first-child),
 	main > :global(.page-wrap:first-child) {
 		padding-top: calc(var(--topline-h) + var(--s-6));
+	}
+	/* Phones: while the Watch lamp sits under the brand, a light page starts below it. */
+	@media (max-width: 479px) {
+		.shell:has(:global(header.top:not(.dark) a.watch)) > main > :global(.page-wrap:first-child) {
+			padding-top: calc(var(--topline-h) + var(--tap) + var(--s-4));
+		}
 	}
 	/* The footer sits at the foot of a short page. */
 	.shell > :global(.foot) {

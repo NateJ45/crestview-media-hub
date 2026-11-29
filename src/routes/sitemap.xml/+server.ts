@@ -5,7 +5,7 @@ import type { RequestHandler } from './$types';
 
 export const prerender = false;
 
-const PATHS = ['/', '/jobs', '/sunday', '/learn', '/get-involved', '/try', '/watch', '/team'];
+const PATHS = ['/', '/creative', '/learn', '/try', '/watch'];
 
 export const GET: RequestHandler = ({ url }) => {
 	const origin = publicOrigin(env, url);

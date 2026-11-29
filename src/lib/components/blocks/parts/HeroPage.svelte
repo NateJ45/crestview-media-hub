@@ -19,12 +19,8 @@
 
 	type Key = keyof typeof photos;
 	const STRIPS: Record<string, Key[]> = {
-		'/jobs': ['sound', 'pp', 'stream'],
-		'/sunday': ['hero', 'christmasEve', 'stream'],
 		'/learn': ['pp', 'sound', 'stream'],
-		'/get-involved': ['visitor', 'christmasEve', 'hero'],
 		'/watch': ['stream', 'hero', 'christmasEve'],
-		'/team': ['visitor', 'hero', 'sound'],
 		'/try': ['visitor', 'hero', 'christmasEve']
 	};
 
