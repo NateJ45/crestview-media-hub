@@ -119,9 +119,27 @@ export const library: Indexer = {
 	}
 };
 
+/** Each live document as it is now, for text read from its file (the reads indexer). */
+export async function libraryNow(db: D1Database) {
+	const rows = (await exists(db)) ? await liveRows(db) : [];
+	return new Map(
+		rows.map((r) => [
+			r.id,
+			{ title: r.title, href: `/wiki/library/${r.id}`, cap: capOf(r.visibility) }
+		])
+	);
+}
+
 /** With reading-from-pictures on: queue the documents that have a file and no text. */
 export async function queueLibraryScans(db: D1Database): Promise<number> {
 	if (!(await exists(db))) return 0;
+	await db
+		.prepare(
+			`UPDATE search_reads SET state = 'dropped', text = '' WHERE source = 'library'
+			 AND state IN ('queued', 'read', 'failed') AND ref IN (SELECT id FROM library_items
+				WHERE trim(body) <> '' OR archived_at IS NOT NULL)`
+		)
+		.run();
 	let n = 0;
 	for (const r of await liveRows(db)) {
 		const scan = r.file_type.startsWith('image/') || r.file_type === 'application/pdf';

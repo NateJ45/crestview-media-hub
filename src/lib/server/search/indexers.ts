@@ -30,7 +30,7 @@ import { livePaths } from '../training-paths.js';
 import { loadDirectory } from '../profiles.js';
 import { pageText } from '../search-sources.js';
 import type { SearchUnit } from './units.js';
-import { library } from './library.js';
+import { library, libraryNow } from './library.js';
 
 export interface IndexContext {
 	today: string;
@@ -646,36 +646,54 @@ const screens: Indexer = {
 	}
 };
 
-/** Text read from pictures and scans (AI, off by default), marked until a person confirms. */
+/**
+ * Text read from pictures and scans (AI, off by default), marked until a person confirms.
+ * Who may see it, its title and its address come from the file as it is NOW, never from when
+ * it was read: an archived or restricted file takes its words with it. A source not known
+ * here shows nothing.
+ */
 const reads: Indexer = {
 	source: 'reads',
-	topics: ['reads'],
+	topics: ['reads', 'wiki'],
+	// A library document can be archived or restricted without anything of ours changing.
+	stamp: (db) => library.stamp!(db),
 	async build(db) {
 		const { results } = await db
 			.prepare(
-				`SELECT id, ref, title, href, cap, text, state FROM search_reads
+				`SELECT id, source, ref, text, state FROM search_reads
 				 WHERE state IN ('read', 'confirmed') AND text <> ''`
 			)
-			.all<{
-				id: string;
-				ref: string;
-				title: string;
-				href: string;
-				cap: string;
-				text: string;
-				state: string;
-			}>();
-		return results.map((r) => ({
-			uid: `read:${r.id}`,
-			kind: 'document',
-			ref: r.ref,
-			title: r.title,
-			heading: 'What it says',
-			body: r.text,
-			href: r.href,
-			cap: r.cap as SearchUnit['cap'],
-			note: r.state === 'confirmed' ? '' : 'Read automatically, may contain mistakes'
-		}));
+			.all<{ id: string; source: string; ref: string; text: string; state: string }>();
+		if (!results.length) return [];
+		const [pages, documents] = await Promise.all([wikiRows(db), libraryNow(db)]);
+		return results.flatMap((r): SearchUnit[] => {
+			const common = {
+				uid: `read:${r.id}`,
+				kind: 'document' as const,
+				heading: 'What it says',
+				body: r.text,
+				note: r.state === 'confirmed' ? '' : 'Read automatically, may contain mistakes'
+			};
+			if (r.source === 'library') {
+				const d = documents.get(r.ref);
+				return d ? [{ ...common, ...d, ref: `document:${r.ref}` }] : [];
+			}
+			if (r.source !== 'wiki') return [];
+			const page = pages.find(
+				(p) => p.area !== 'course' && !p.slug.startsWith('learn/') && p.body.includes(r.ref)
+			);
+			return page
+				? [
+						{
+							...common,
+							ref: `picture:${r.ref}`,
+							title: `Picture in ${page.title}`,
+							href: `/wiki/${page.slug}`,
+							cap: 'guides.read'
+						}
+					]
+				: [];
+		});
 	}
 };
 
