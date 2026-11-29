@@ -1,11 +1,13 @@
 <script lang="ts">
 	// The earned moment (docs/DESIGN.md "Game layer"): a level reached or a badge earned, shown
-	// once. A short console-style card: a press sweep across it, the XP counting up, the emblem
-	// drawing in, an optional sound if sounds are on. "Seen" is stored per person in D1 (the
-	// server derives the level and badges itself; this only says "I have seen them"). Under
-	// reduced motion it fades or just appears. Calm: nothing here ever expires or counts down.
+	// once. NON-BLOCKING: a small card that slides in at the top corner, never takes focus,
+	// covers nothing you are doing, and puts itself away after a few seconds (a hover or focus
+	// inside pauses the timer), on any navigation, or on the close button. A day-one catch-up
+	// is ONE summary card (the level, or the first badge, and a line counting the rest), all
+	// marked seen together. "Seen" is stored per person in D1 (the server derives the level and
+	// badges itself; this only says "I have seen them"). Under reduced motion it fades.
 	import { onMount } from 'svelte';
-	import { invalidate } from '$app/navigation';
+	import { afterNavigate, invalidate } from '$app/navigation';
 	import Icon from '../Icon.svelte';
 	import BadgeEmblem from './BadgeEmblem.svelte';
 	import LevelMark from './LevelMark.svelte';
@@ -17,23 +19,20 @@
 
 	let { level, badges, xp }: { level: number | null; badges: string[]; xp: number } = $props();
 
-	type Item = { kind: 'level'; level: number } | { kind: 'badge'; id: string };
-	// A person with lots of past work (day one) sees the level and a few badges; the rest are
-	// counted in a line and waiting on the Progress tab, all marked seen together.
+	const SHOW_MS = 7000;
 	const known = $derived(badges.filter((id) => badgeById(id)));
-	const MAX_BADGES = 3;
-	const more = $derived(Math.max(0, known.length - MAX_BADGES));
-	const items = $derived<Item[]>([
-		...(level && level > 1 ? [{ kind: 'level' as const, level }] : []),
-		...known.slice(0, MAX_BADGES).map((id) => ({ kind: 'badge' as const, id }))
-	]);
+	const hasLevel = $derived(!!level && level > 1);
+	// The lead is the level if there is one, else the first badge; everything else is counted.
+	const leadBadge = $derived(hasLevel ? null : (badgeById(known[0] ?? '') ?? null));
+	const more = $derived(Math.max(0, known.length - (hasLevel ? 0 : 1)));
+	const wanted = $derived(hasLevel || !!leadBadge);
 
-	let index = $state(0);
 	let gone = $state(false);
-	let dlg = $state<HTMLDialogElement>();
+	let paused = $state(false);
 	let count = $state(0);
-	const current = $derived(items[index]);
-	const open = $derived(!gone && items.length > 0);
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let booted = false;
+	const open = $derived(wanted && !gone);
 
 	function tween() {
 		if (prefersReducedMotion()) {
@@ -50,21 +49,10 @@
 		requestAnimationFrame(step);
 	}
 
-	$effect(() => {
-		if (open && dlg && !dlg.open) dlg.showModal();
-	});
-	$effect(() => {
-		const c = current;
-		if (!c) return;
-		if (c.kind === 'level') {
-			tween();
-			playSound('ready');
-		} else playSound('confirm');
-	});
-
 	async function finish() {
+		if (gone) return;
 		gone = true;
-		dlg?.close();
+		clearTimeout(timer);
 		try {
 			await fetch('/my/learn/xp', {
 				method: 'POST',
@@ -77,135 +65,167 @@
 		}
 	}
 
-	function next() {
-		if (index + 1 < items.length) index += 1;
-		else void finish();
+	function arm() {
+		clearTimeout(timer);
+		timer = setTimeout(() => {
+			if (paused) arm();
+			else void finish();
+		}, SHOW_MS);
 	}
 
-	onMount(() => () => dlg?.close());
+	$effect(() => {
+		if (!open) return;
+		if (hasLevel) {
+			tween();
+			playSound('ready');
+		} else playSound('confirm');
+		arm();
+		return () => clearTimeout(timer);
+	});
+
+	// Any navigation after the card is up puts it away (the first one is the page it came with).
+	afterNavigate(() => {
+		if (!booted) {
+			booted = true;
+			return;
+		}
+		if (open) void finish();
+	});
+	onMount(() => () => clearTimeout(timer));
 </script>
 
-{#if open && current}
-	<dialog
-		bind:this={dlg}
+{#if open}
+	<aside
 		class="moment"
-		aria-labelledby="moment-h"
-		oncancel={(e) => {
-			e.preventDefault();
-			void finish();
-		}}
+		role="status"
+		aria-live="polite"
+		onmouseenter={() => (paused = true)}
+		onmouseleave={() => (paused = false)}
+		onfocusin={() => (paused = true)}
+		onfocusout={() => (paused = false)}
 	>
-		{#key index}
-			<div class="card">
-				<span class="sweep" aria-hidden="true"></span>
-				{#if current.kind === 'level'}
-					{@const d = levelDef(current.level)}
-					<p class="kick"><Icon name="bolt" size={18} /> Level up</p>
-					<div class="mark" style:--g="var(--game-{d.hue})">
-						<LevelMark level={current.level} size={112} label="Level {current.level}" />
-					</div>
-					<h2 id="moment-h">Level {current.level}: {d.title}</h2>
-					<p class="line">{d.blurb}</p>
-					<p class="xp"><strong>{count}</strong> XP so far</p>
-				{:else}
-					{@const b = badgeById(current.id)!}
-					<p class="kick"><Icon name="medal" size={18} /> New badge, {TIERS[b.tier].label}</p>
-					<div class="mark">
-						<BadgeEmblem badge={b} size={112} draw />
-					</div>
-					<h2 id="moment-h">{b.name}</h2>
-					<p class="line">{b.how}</p>
-				{/if}
-				{#if more > 0 && index + 1 === items.length}
-					<p class="line">
-						{more} more {more === 1 ? 'badge is' : 'badges are'} waiting on your
-						<a href="/my/learn/progress">Progress page</a>.
-					</p>
-				{/if}
-				<div class="acts">
-					<button class="go" type="button" onclick={next}>
-						{index + 1 < items.length ? `Next (${index + 1} of ${items.length})` : 'Lovely'}
-					</button>
-				</div>
-			</div>
-		{/key}
-	</dialog>
+		<span class="sweep" aria-hidden="true"></span>
+		<div class="mark">
+			{#if hasLevel && level}
+				<span style:--g="var(--game-{levelDef(level).hue})">
+					<LevelMark {level} size={64} label="Level {level}" />
+				</span>
+			{:else if leadBadge}
+				<BadgeEmblem badge={leadBadge} size={64} draw />
+			{/if}
+		</div>
+		<div class="words">
+			{#if hasLevel && level}
+				{@const d = levelDef(level)}
+				<p class="kick"><Icon name="bolt" size={16} /> Level up</p>
+				<p class="h">Level {level}: {d.title}</p>
+				<p class="line"><strong>{count}</strong> XP so far</p>
+			{:else if leadBadge}
+				<p class="kick"><Icon name="medal" size={16} /> New badge, {TIERS[leadBadge.tier].label}</p>
+				<p class="h">{leadBadge.name}</p>
+				<p class="line">{leadBadge.how}</p>
+			{/if}
+			{#if more > 0}
+				<p class="line">
+					{hasLevel ? '' : '+ '}{more}
+					{hasLevel ? (more === 1 ? 'new badge' : 'new badges') : 'more'} on your
+					<a href="/my/learn/progress">Progress page</a>.
+				</p>
+			{/if}
+		</div>
+		<button class="x" type="button" aria-label="Dismiss" onclick={() => void finish()}>
+			<Icon name="close" size={18} />
+		</button>
+		<span class="bar" aria-hidden="true" style:--ms="{SHOW_MS}ms" class:paused></span>
+	</aside>
 {/if}
 
 <style>
 	.moment {
-		border: 0;
-		padding: 0;
-		background: transparent;
-		color: var(--ink);
-		max-width: min(92vw, 26rem);
-		width: 100%;
-		margin: auto;
-	}
-	.moment::backdrop {
-		background: var(--scrim);
-		animation: m-fade var(--dur-2) var(--ease-out) both;
-	}
-	.card {
-		position: relative;
-		overflow: hidden;
-		display: flex;
-		flex-direction: column;
+		position: fixed;
+		z-index: 40;
+		top: calc(var(--rail-h, 56px) + var(--s-3));
+		right: var(--s-3);
+		left: var(--s-3);
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
 		align-items: center;
-		gap: var(--s-3);
-		padding: var(--s-8) var(--s-6) var(--s-6);
+		gap: var(--s-4);
+		max-width: 26rem;
+		margin-left: auto;
+		padding: var(--s-4) var(--s-3) var(--s-4) var(--s-4);
+		overflow: hidden;
 		border-radius: var(--r-lg);
 		background: var(--sf);
-		box-shadow: 0 0 0 1px var(--ln);
-		text-align: center;
-		animation: m-rise 260ms var(--ease-out) both;
+		box-shadow:
+			0 0 0 1px var(--ln),
+			var(--e-3, 0 12px 32px rgb(0 0 0 / 0.28));
+		color: var(--ink);
+		animation: m-slide 320ms var(--ease-out) both;
+	}
+	@media (min-width: 1024px) {
+		.moment {
+			top: calc(var(--rail-h, 56px) + var(--s-4));
+			right: var(--s-5);
+			left: auto;
+			width: 26rem;
+		}
+	}
+	.mark {
+		display: grid;
+		place-items: center;
+	}
+	.words {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+	.words p {
+		margin: 0;
 	}
 	.kick {
-		margin: 0;
 		display: inline-flex;
 		align-items: center;
-		gap: var(--s-2);
-		font-size: var(--t-sm);
+		gap: var(--s-1);
+		font-size: var(--t-xs);
 		font-weight: 700;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
 		color: var(--ink2);
 	}
-	h2 {
-		margin: 0;
-		font-size: var(--t-xl);
-		line-height: 1.15;
+	.h {
+		font-size: var(--t-md);
+		font-weight: 700;
+		line-height: 1.25;
 	}
 	.line {
-		margin: 0;
+		font-size: var(--t-sm);
 		color: var(--ink2);
-	}
-	.xp {
-		margin: 0;
 		font-variant-numeric: tabular-nums;
-		color: var(--ink2);
 	}
-	.xp strong {
+	.line strong {
 		color: var(--ink);
-		font-size: var(--t-lg);
 	}
-	.acts {
-		margin-top: var(--s-2);
-	}
-	.go {
-		min-height: 44px;
-		padding: 0 var(--s-6);
+	.x {
+		align-self: start;
+		display: grid;
+		place-items: center;
+		width: var(--tap);
+		height: var(--tap);
+		margin: calc(-1 * var(--s-2)) 0 0;
 		border: 0;
-		border-radius: var(--r-btn);
-		background: var(--acc);
-		color: #fff;
-		font: inherit;
-		font-weight: 700;
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: var(--ink2);
 		cursor: pointer;
 	}
-	.go:focus-visible {
-		outline: 3px solid var(--sky);
-		outline-offset: 3px;
+	.x:hover {
+		background: var(--sf2);
+	}
+	.x:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 1px;
 	}
 	.sweep {
 		position: absolute;
@@ -218,17 +238,24 @@
 			transparent 70%
 		);
 		transform: translateX(-110%);
-		animation: m-sweep 700ms 120ms var(--ease-in-out) both;
+		animation: m-sweep 700ms 200ms var(--ease-in-out) both;
 	}
-	@keyframes m-fade {
+	/* The time left, drawn as a thin line that runs out; hovering holds it. */
+	.bar {
+		position: absolute;
+		inset: auto 0 0 0;
+		height: 3px;
+		background: var(--acc);
+		transform-origin: left;
+		animation: m-run var(--ms) linear both;
+	}
+	.bar.paused {
+		animation-play-state: paused;
+	}
+	@keyframes m-slide {
 		from {
 			opacity: 0;
-		}
-	}
-	@keyframes m-rise {
-		from {
-			opacity: 0;
-			transform: translateY(12px) scale(0.98);
+			transform: translateY(-12px) scale(0.98);
 		}
 	}
 	@keyframes m-sweep {
@@ -236,15 +263,23 @@
 			transform: translateX(110%);
 		}
 	}
+	@keyframes m-run {
+		to {
+			transform: scaleX(0);
+		}
+	}
+	@keyframes m-fade {
+		from {
+			opacity: 0;
+		}
+	}
 	@media (prefers-reduced-motion: reduce) {
-		.card {
+		.moment {
 			animation: m-fade 160ms linear both;
 		}
-		.sweep {
+		.sweep,
+		.bar {
 			display: none;
-		}
-		.moment::backdrop {
-			animation: none;
 		}
 	}
 </style>

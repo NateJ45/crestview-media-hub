@@ -15,7 +15,7 @@
 		label = 'Views'
 	}: {
 		/** `sem`: a key in #lib/semantics.ts; default, the entry for the tab's own page. */
-		items: { href: string; label: string; sem?: string }[];
+		items: { href: string; label: string; sem?: string; name?: string }[];
 		/** The href of the active tab. */
 		current: string;
 		/** Accessible name of the navigation. */
@@ -72,7 +72,14 @@
 		{#each items as item, n (item.href)}
 			{@const on = item.href === current}
 			{@const k = keys[n]}
-			<a href={item.href} class="tab" class:on aria-current={on ? 'page' : undefined} data-vt-tab>
+			<a
+				href={item.href}
+				class="tab"
+				class:on
+				aria-current={on ? 'page' : undefined}
+				aria-label={item.name}
+				data-vt-tab
+			>
 				{#if k}<span class="ti" data-hue={lookup(k).hue} aria-hidden="true">
 						<Icon name={lookup(k).icon} size={17} />
 					</span>{/if}

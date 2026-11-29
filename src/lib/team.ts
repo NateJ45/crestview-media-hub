@@ -175,7 +175,9 @@ export function academyTabs(roles: readonly AnyRole[] | undefined) {
 	return [
 		{ href: '/my/learn', label: 'Home' },
 		{ href: '/my/learn/courses', label: 'Courses' },
-		...(can(roles ?? [], 'team.enter') ? [{ href: '/my/learn/paths', label: 'Job paths' }] : []),
+		...(can(roles ?? [], 'team.enter')
+			? [{ href: '/my/learn/paths', label: 'Paths', name: 'Job paths' }]
+			: []),
 		{ href: '/my/learn/progress', label: 'Progress' },
 		{ href: '/wiki', label: 'Guides' }
 	];

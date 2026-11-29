@@ -5,7 +5,10 @@
 	// the page's inspector or a disclosure, never in a paragraph that pushes the content down.
 	// One h1 per page. docs/DESIGN.md "Cue grid and station tiles".
 	import type { Snippet } from 'svelte';
+	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
+	import IconTile from './IconTile.svelte';
+	import { semKeyForPath } from '#lib/semantics.js';
 
 	let {
 		title,
@@ -20,6 +23,7 @@
 		children?: Snippet;
 		end?: Snippet;
 	} = $props();
+	const tile = $derived(semKeyForPath(page.url.pathname));
 </script>
 
 <header class="sh">
@@ -29,6 +33,7 @@
 				<span class="flip"><Icon name="arrow-right" size={18} stroke={2.4} /></span>{back.label}
 			</a>
 		{/if}
+		{#if tile}<IconTile sem={tile} size="md" />{/if}
 		<h1>{title}</h1>
 		{#if status}<p class="status">{status}</p>{/if}
 		{#if children}{@render children()}{/if}

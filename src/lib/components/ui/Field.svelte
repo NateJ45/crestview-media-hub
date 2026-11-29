@@ -30,6 +30,7 @@
 		options,
 		rows = 4,
 		icon,
+		hideLabel = false,
 		children,
 		...rest
 	}: {
@@ -48,6 +49,8 @@
 		rows?: number;
 		/** A leading icon inside a text input, e.g. "search". Decorative: the label names it. */
 		icon?: IconName;
+		/** Keep the label for screen readers only (a search box in a toolbar). */
+		hideLabel?: boolean;
 		children?: Snippet<[ControlAttrs]>;
 	} & Omit<HTMLInputAttributes, 'value' | 'checked' | 'children' | 'type'> = $props();
 
@@ -71,7 +74,7 @@
 	</div>
 {:else}
 	<div class="field">
-		<label class="label" for={id}>{label}</label>
+		<label class="label" class:sr={hideLabel} for={id}>{label}</label>
 		{#if hint}<p class="hint" id="{id}-hint">{hint}</p>{/if}
 		{#if children}
 			{@render children(attrs)}
@@ -101,6 +104,14 @@
 		flex-direction: column;
 		gap: 6px;
 		min-width: 0;
+	}
+	.label.sr {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	.label {
 		font-size: var(--t-base);

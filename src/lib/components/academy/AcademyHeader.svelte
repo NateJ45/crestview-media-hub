@@ -10,7 +10,7 @@
 	let { current, lede, actions }: { current: string; lede: string; actions?: Snippet } = $props();
 </script>
 
-<PageHeader title="Academy" {lede} {actions}>
+<PageHeader title="Academy" sem="academy" {lede} {actions}>
 	{#snippet tabs()}
 		<Tabs items={academyTabs(page.data.myRoles)} {current} label="Academy" />
 	{/snippet}

@@ -312,27 +312,23 @@
 				data-stage={s.id}
 				aria-labelledby="{uid}-{s.id}"
 			>
-				<header
-					class="head"
-					class:tinted={!!s.sem}
-					data-hue={s.sem ? lookup(s.sem).hue : undefined}
-				>
-					{#if s.sem}<IconTile sem={s.sem} size="sm" />{/if}
+				<header class="head tinted" data-hue={lookup(s.sem ?? 'stage-closed').hue}>
+					<IconTile sem={s.sem ?? 'stage-closed'} size="sm" />
 					<h3 id="{uid}-{s.id}">{s.label}</h3>
 					<span class="count" aria-label="{list.length} {list.length === 1 ? 'card' : 'cards'}">
 						{list.length}
 					</span>
-					{#if s.collapsed && !narrow}
-						<button
-							type="button"
-							class="fold"
-							aria-expanded={!folded}
-							onclick={() => (open[s.id] = !open[s.id])}
-						>
-							{folded ? 'Show' : 'Hide'}<span class="visually-hidden"> {s.label}</span>
-						</button>
-					{/if}
 				</header>
+				{#if s.collapsed && !narrow}
+					<button
+						type="button"
+						class="fold"
+						aria-expanded={!folded}
+						onclick={() => (open[s.id] = !open[s.id])}
+					>
+						{folded ? 'Show' : 'Hide'}<span class="visually-hidden"> {s.label}</span>
+					</button>
+				{/if}
 				{#if s.hint}<p class="hint">{s.hint}</p>{/if}
 				{#if !folded}
 					<ul class="cards">
@@ -405,8 +401,8 @@
 		line-height: 1.25;
 		white-space: nowrap;
 	}
-	.head.tinted .fold {
-		flex-basis: 100%;
+	.col > .fold {
+		align-self: flex-start;
 	}
 	@media (max-width: 719.98px) and (prefers-reduced-motion: no-preference) {
 		.col.cur {
