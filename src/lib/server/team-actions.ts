@@ -62,6 +62,7 @@ async function happened(
 	rota: string
 ): Promise<boolean> {
 	if (s.date < today) return true;
+	if (s.date !== today) return false;
 	return finishedToday(d.now?.() ?? new Date(), s, (await getMeta(d.db))?.setup, rota);
 }
 

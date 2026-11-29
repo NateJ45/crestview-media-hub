@@ -1,7 +1,7 @@
 // Pull the Sheet into D1 and tell every open screen. Used by /api/hook (the Sheet's
 // "changed" ping) and /api/pull (the realtime Worker's 5-minute fallback cron).
 
-import { audit, currentCopy, diffSnapshot, getMeta, upsertSnapshot } from './db.js';
+import { audit, currentCopy, diffSnapshot, getMeta, recordCheck, upsertSnapshot } from './db.js';
 import { recordScheduleNotices } from './schedule-notices.js';
 import { pullSnapshot, sameData, verifyHook, type SheetEnv } from './sheet.js';
 
@@ -48,11 +48,13 @@ export async function syncFromSheet(
 	const snap = await pullSnapshot(env, opts.fetcher);
 	const meta = await getMeta(env.DB);
 	if (!opts.force && sameData(meta?.version, snap.version)) {
+		await recordCheck(env.DB);
 		return { changed: false, version: snap.version, notified: false };
 	}
 	const copy = await currentCopy(env.DB);
 	const diff = diffSnapshot(copy, snap);
 	const counts = await upsertSnapshot(env.DB, snap);
+	await recordCheck(env.DB);
 	// Who to tell about what changed (never throws; nothing on the very first sync).
 	await recordScheduleNotices(
 		env.DB,

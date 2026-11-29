@@ -65,6 +65,12 @@ Both halves of the form switch must be on for a hub form to work: with `FORMS_IN
 `SITE_FORMS` off, the hub page says the feature is not switched on yet and offers the Google
 Form.
 
+## Availability picker and swaps (rota tools)
+
+- **Before deploying:** apply migration `0060` (`npm run db:migrate`).
+- **Availability saving** (`/my/availability`) is read only until both are on, the same two switches as the in-app check-in: the Worker secret `FORMS_IN_APP` = `on`, and the Sheet's Script property `SITE_FORMS` = `on` (try with `SITE_FORMS_TEST` = `yes` first so any email goes to Nathan only). With them off it shows what the rota holds and points to the coordinators' check-in form and My details. The repo holds no address for the Google check-in form.
+- **Swaps and the draft rota helper** need no switch. They write the Sheet only through `setSlot` when a coordinator approves or accepts. No email is sent by the hub.
+
 ## Before step 1
 
 - The Apps Script changes (form actions and the slim email builders) must be in the live

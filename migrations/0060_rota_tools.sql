@@ -4,7 +4,8 @@
 -- When the hub last read the Sheet successfully, whether or not anything had changed. The mirror's
 -- meta.syncedAt says when the data last CHANGED; this says when it was last CHECKED.
 CREATE TABLE pull_checks (
-	id INTEGER PRIMARY KEY CHECK (id = 1),
+	-- Always 1: one row.
+	id INTEGER PRIMARY KEY,
 	checked_at TEXT NOT NULL
 );
 

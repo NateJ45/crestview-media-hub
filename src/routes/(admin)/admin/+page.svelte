@@ -4,6 +4,8 @@
 	// and gaps (fill, ask, put in, answer enquiries right here), then the numbers. Phones keep
 	// the source order, so the queue is the first screen.
 	import { onMount } from 'svelte';
+	import { invalidate } from '$app/navigation';
+	import { syncCheck, syncWords } from '#lib/sync-words.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
 	import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
@@ -70,13 +72,20 @@
 
 	// The queue: the same numbers as the cards below, one line each, most urgent first.
 	const live = adminLive();
+	const syncTimes = $derived({ checkedAt: data.checkedAt, changedAt: data.syncedAt });
+	const check = $derived(syncCheck(syncTimes, data.loadedAt));
+	// A check that finds nothing new sends no live message, so the page asks again itself.
+	onMount(() => {
+		const again = setInterval(() => void invalidate('rota:data'), 5 * 60_000);
+		return () => clearInterval(again);
+	});
 	const allGaps = $derived(data.weeks.flatMap((w) => w.slots));
 	const queue = $derived(
 		adminQueue(
 			queueInputFrom(data, {
 				enquiries: enquiries.length,
 				day: fmtDay,
-				sync: !data.syncedAt ? 'empty' : live?.status === 'offline' ? 'offline' : 'ok'
+				sync: live?.status === 'offline' ? 'offline' : check === 'unchecked' ? 'ok' : check
 			})
 		)
 	);
@@ -88,8 +97,8 @@
 	// The systems strip: sync, next Sunday's coverage, confirmations, the daily backup.
 	const lamps = $derived(
 		systemLamps({
-			sync: !data.syncedAt ? 'empty' : live?.status === 'offline' ? 'offline' : 'ok',
-			syncedWords: data.syncedAt ? 'Copy from ' + fmtAgo(data.syncedAt, now).toLowerCase() : '',
+			sync: check !== 'empty' && live?.status === 'offline' ? 'offline' : check,
+			syncedWords: syncWords(syncTimes, data.loadedAt),
 			next,
 			day: next ? fmtDay(next.date) : '',
 			confirm: data.confirmCard.date

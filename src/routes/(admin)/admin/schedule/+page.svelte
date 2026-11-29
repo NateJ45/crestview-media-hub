@@ -47,6 +47,7 @@
 		else u.searchParams.delete('view');
 		goto(u.search || u.pathname, { replace: true, reset: false });
 	}
+	let showEarlier = $state(false);
 	let selId = $state<string | null>(null);
 	let panelOpen = $state(false);
 
@@ -86,17 +87,15 @@
 
 	// Gaps are the six service jobs only: an empty Photo or Video is nobody doing it.
 	const gapsIn = (s: Svc) => SERVICE_SLOT_KEYS.filter((k) => s.slots[k] === '').length;
+	// Gaps are only ever counted on Sundays still to come.
 	const withGaps = $derived(data.services.filter((s) => gapsIn(s) > 0));
-	const shownServices = $derived(filter === 'gaps' ? withGaps : data.services);
-	const sel = $derived(data.services.find((s) => s.id === selId) ?? null);
+	const all = $derived(showEarlier ? [...data.earlier, ...data.services] : data.services);
+	const shownServices = $derived(filter === 'gaps' ? withGaps : all);
+	const sel = $derived(all.find((s) => s.id === selId) ?? null);
 	const selIdx = $derived(shownServices.findIndex((s) => s.id === selId));
 	// One anchor (and one shared-element name) per date, on its first service.
 	const firstOfDate = $derived(
-		new Set(
-			data.services
-				.filter((s, i, all) => all.findIndex((x) => x.date === s.date) === i)
-				.map((s) => s.id)
-		)
+		new Set(all.filter((s, i) => all.findIndex((x) => x.date === s.date) === i).map((s) => s.id))
 	);
 
 	/** What standby, learning, away and the note hold, in a few words. */
@@ -171,6 +170,17 @@
 						{ value: 'board', label: 'Board' }
 					]}
 				/>
+				{#if data.earlier.length && filter === 'all'}
+					<Button
+						size="sm"
+						variant="quiet"
+						icon="clock"
+						aria-pressed={showEarlier}
+						onclick={() => (showEarlier = !showEarlier)}
+					>
+						{showEarlier ? 'Hide earlier Sundays' : `Show earlier Sundays (${data.earlier.length})`}
+					</Button>
+				{/if}
 			{/snippet}
 		</Toolbar>
 		<p class="adm-meta">
@@ -188,6 +198,7 @@
 			<ScheduleBoard
 				services={shownServices}
 				states={data.states}
+				today={data.services[0]?.id ?? ''}
 				creative={data.creativeSlots}
 				{edits}
 				onopen={open}
@@ -221,7 +232,7 @@
 										onclick={(e) => (e.stopPropagation(), open(s.id))}
 									>
 										<strong style:view-transition-name={first ? vtName('week', s.date) : undefined}>
-											{rowLabel(s, data.services)}
+											{rowLabel(s, all)}
 										</strong>
 										<span class="tags">
 											{#if gaps > 0}
@@ -268,9 +279,9 @@
 		{/if}
 	</div>
 
-	<DetailPanel bind:open={panelOpen} title={sel ? rowLabel(sel, data.services) : 'Sunday'}>
+	<DetailPanel bind:open={panelOpen} title={sel ? rowLabel(sel, all) : 'Sunday'}>
 		{#if sel}
-			{@const day = rowLabel(sel, data.services)}
+			{@const day = rowLabel(sel, all)}
 			{@const addKey = cellKey.away(sel.id, '')}
 			<div class="panel">
 				{#if sel.special}<p><Badge tone="info">Special service</Badge></p>{/if}

@@ -204,13 +204,12 @@
 		<ul class="watch">
 			<li>
 				<strong>{h.jobsUnderThree}</strong>
-				{h.jobsUnderThree === 1 ? 'job has' : 'jobs have'} fewer than three people trained to do
-				it alone
+				{h.jobsUnderThree === 1 ? 'job has' : 'jobs have'} fewer than three people trained to do it alone
 			</li>
 			<li>
 				<strong>{h.peopleOverAsked}</strong>
-				{h.peopleOverAsked === 1 ? 'person is' : 'people are'} down for more than two Sundays in a
-				month, or more than they asked
+				{h.peopleOverAsked === 1 ? 'person is' : 'people are'} down for more than two Sundays in a month,
+				or more than they asked
 			</li>
 			<li>
 				<strong>{h.cannotFill}</strong>

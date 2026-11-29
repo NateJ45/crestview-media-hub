@@ -78,7 +78,8 @@ interface BackupInput {
  * words, so none relies on colour.
  */
 export function systemLamps(input: {
-	sync: 'ok' | 'offline' | 'empty';
+	sync: 'ok' | 'offline' | 'empty' | 'stale' | 'unchecked';
+	/** syncWords(): when it was checked and when the Sheet changed. */
 	syncedWords: string;
 	next: { date: string; needed: number; filled: number; open: number } | null;
 	day: string;
@@ -90,14 +91,22 @@ export function systemLamps(input: {
 	out.push({
 		key: 'sync',
 		label: 'Rota sync',
-		tone: input.sync === 'ok' ? 'ok' : 'warn',
-		readout: input.sync === 'ok' ? 'Up to date' : input.sync === 'offline' ? 'Offline' : 'No copy',
+		// "Up to date" means a recent check succeeded, not that this screen has a live link.
+		tone: input.sync === 'ok' ? 'ok' : input.sync === 'unchecked' ? 'quiet' : 'warn',
+		readout: {
+			ok: 'Up to date',
+			offline: 'Offline',
+			empty: 'No copy',
+			stale: 'Not checked',
+			unchecked: 'No check yet'
+		}[input.sync],
 		words:
-			input.sync === 'ok'
-				? input.syncedWords || 'Following the Sheet live'
-				: input.sync === 'offline'
-					? 'Not following the Sheet live right now'
-					: 'The hub has no copy of the Sheet yet',
+			input.sync === 'empty'
+				? 'The hub has no copy of the Sheet yet'
+				: input.syncedWords ||
+					(input.sync === 'offline'
+						? 'Not following the Sheet live right now'
+						: 'Following the Sheet live'),
 		gauge: null,
 		href: null
 	});

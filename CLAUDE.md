@@ -191,6 +191,15 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - `/g/<id>` ids are printed on stickers: permanent. The route only redirects. The QR holds only the hub URL.
 - Gear is a Team nav item (`/my/gear`, `/my/help` under it), not an Academy tab: the Academy has five tabs already. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
 
+## Rota tools (swaps, availability, draft helper)
+
+- README "Date boundaries", "Swaps", "Availability", "Draft rota helper". "Over" is decided only by `src/lib/service-day.ts`; never compare a service time anywhere else.
+- A swap changes nothing until a coordinator approves; approval is two `setSlot` with `expected` the current holders, undone if the second fails (`writeBoth`, keep its tests). The person is always `locals.rota`.
+- Away dates live in the Sheet only. The picker saves through `checkIn` behind `FORMS_IN_APP`; never add a D1 store of away dates.
+- The draft helper is a preview. Its rules live in `src/lib/rota-draft.ts` (pure, deterministic); accepting is `fillOpenSlot`, one job at a time.
+- "Up to date" means a recent successful check (`pull_checks`), never just a live screen or a recent change.
+- Never test any of this against a real Sheet.
+
 ## Not built yet
 
 Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; README has the routes). Still to do:

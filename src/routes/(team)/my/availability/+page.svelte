@@ -134,7 +134,12 @@
 				{#if data.on}
 					<ChoiceGroup
 						legend="How often"
-						hint={data.maxPerMonth ? `The rota says up to ${data.maxPerMonth} a month.` : ''}
+						hint={[
+							data.maxPerMonth ? `The rota says up to ${data.maxPerMonth} a month.` : '',
+							often ? '' : 'Pick one before sending.'
+						]
+							.filter(Boolean)
+							.join(' ')}
 					>
 						{#each data.often as o (o.value)}
 							<ChoiceChip

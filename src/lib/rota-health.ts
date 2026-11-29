@@ -455,7 +455,9 @@ export function heavyMonths(services: Service[], people: Person[], today: string
 			const beyondAsked = asked !== null && count > asked;
 			return count > MONTH_MAX || beyondAsked ? [{ name, month, count, asked, beyondAsked }] : [];
 		})
-		.sort((a, b) => a.month.localeCompare(b.month) || b.count - a.count || a.name.localeCompare(b.name));
+		.sort(
+			(a, b) => a.month.localeCompare(b.month) || b.count - a.count || a.name.localeCompare(b.name)
+		);
 }
 
 export { SHEET_TRAINING_JOBS };

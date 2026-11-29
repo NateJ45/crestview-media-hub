@@ -52,7 +52,7 @@
 	class="s-4 m-12"
 	sem="people"
 	title="Down for a lot"
-	figure={heavy.length ? plural(heavy.length, 'month', 'months') : 'Nobody'}
+	figure={heavy.length ? `${heavy.length} to look at` : 'Nobody'}
 	figureTone={heavy.length ? 'warn' : 'default'}
 	pad={heavy.length ? 'flush' : 'line'}
 >
@@ -79,7 +79,7 @@
 	title="Nobody fits"
 	figure={unfilled.length ? plural(unfilled.length, 'job', 'jobs') : 'None'}
 	figureTone={unfilled.length ? 'warn' : 'default'}
-	link={{ href: '/admin/draft?weeks=8', label: 'Draft rota' }}
+	link={{ href: '/admin/draft?weeks=8', label: 'Draft' }}
 	pad={unfilled.length ? 'flush' : 'line'}
 >
 	{#if unfilled.length === 0}
@@ -102,11 +102,15 @@
 		margin: 0;
 		padding: 0;
 	}
+	.solo li > :global(:first-child) {
+		grid-column: 1;
+		grid-row: 1;
+	}
 	.solo li {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto auto;
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
-		gap: var(--s-3);
+		gap: 0 var(--s-3);
 		min-height: var(--row-h, 44px);
 		padding: var(--s-2) var(--s-4);
 		border-top: 1px solid var(--ln);
@@ -115,12 +119,17 @@
 		border-top: 0;
 	}
 	.n {
+		grid-column: 1;
+		grid-row: 2;
+		padding-left: calc(5px + var(--s-3));
 		font-size: var(--t-sm);
 		color: var(--ink2);
 		font-variant-numeric: tabular-nums;
 	}
 	.flag,
 	.ok {
+		grid-column: 2;
+		grid-row: 1 / span 2;
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-1);

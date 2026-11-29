@@ -28,7 +28,7 @@ export interface QueueInput {
 	/** New feedback about the hub nobody has sorted (0 for anyone who cannot sort it). */
 	feedback?: number;
 	/** The live connection to the Sheet's copy is down, or there is no copy yet. */
-	sync: 'ok' | 'offline' | 'empty';
+	sync: 'ok' | 'offline' | 'empty' | 'stale';
 	/** New faults that are stopping someone: the item's name ('' when none) and the words. */
 	faults?: { title: string; what: string }[];
 	/** Swaps two people agreed, waiting on a coordinator (swaps.approve): the sentence for each. */
@@ -43,7 +43,11 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 		out.push({
 			key: 'sync',
 			title:
-				q.sync === 'empty' ? 'No rota copy from the Sheet yet' : 'Not hearing from the rota copy',
+				q.sync === 'empty'
+					? 'No rota copy from the Sheet yet'
+					: q.sync === 'stale'
+						? 'The Sheet has not been checked lately'
+						: 'Not hearing from the rota copy',
 			detail:
 				q.sync === 'empty'
 					? 'Nothing below is real until the first sync.'
@@ -84,7 +88,9 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 		out.push({
 			key: 'swaps',
 			title: one ? first.title : `${q.swaps.length} swaps to approve`,
-			detail: one ? 'Approve it to change the rota.' : 'People have agreed. Approve to change the rota.',
+			detail: one
+				? 'Approve it to change the rota.'
+				: 'People have agreed. Approve to change the rota.',
 			href: '#swaps',
 			icon: 'user'
 		});

@@ -578,6 +578,32 @@ export async function setTick(
 	}
 }
 
+// ---------- sync checks ----------
+
+/** A pull that read the Sheet, changed or not (pull_checks, migration 0060). Never throws. */
+export async function recordCheck(db: D1Database, at = new Date()): Promise<void> {
+	try {
+		await db
+			.prepare(
+				`INSERT INTO pull_checks (id, checked_at) VALUES (1, ?)
+				 ON CONFLICT (id) DO UPDATE SET checked_at = excluded.checked_at`
+			)
+			.bind(at.toISOString())
+			.run();
+	} catch (e) {
+		console.error('record check failed', e);
+	}
+}
+
+/** When the Sheet was last read successfully, '' if never recorded. */
+export async function lastChecked(db: D1Database): Promise<string> {
+	const r = await db
+		.prepare(`SELECT checked_at FROM pull_checks WHERE id = 1`)
+		.first<{ checked_at: string }>()
+		.catch(() => null);
+	return r?.checked_at ?? '';
+}
+
 // ---------- audit ----------
 
 export async function audit(

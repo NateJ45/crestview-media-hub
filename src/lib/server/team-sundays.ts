@@ -173,7 +173,9 @@ export async function loadMySundays(
 		)
 	).filter((c) => c.person === rota);
 	// A row whose services (yours, on it) are over today is history, not "next" or "Today".
-	const done = rows.filter((r) => finishedToday(now, r.service, setup, rota));
+	const done = rows.filter(
+		(r) => r.service.date === today && finishedToday(now, r.service, setup, rota)
+	);
 	const servedToday = done.some((r) => r.jobs.length > 0 && !r.away);
 	const ahead = rows.filter((r) => !done.includes(r));
 	const cards = ahead.map((r) =>

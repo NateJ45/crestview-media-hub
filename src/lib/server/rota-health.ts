@@ -12,6 +12,8 @@ import {
 	servedByDay,
 	soloTrained,
 	type BenchJob,
+	type HeavyMonth,
+	type SoloJob,
 	type LoadReport
 } from '#lib/rota-health.js';
 import { addDays, listPeople, listTraining, servicesInRange } from './db.js';
@@ -211,6 +213,10 @@ export async function archiveDecision(db: D1Database, id: string, by: string) {
 }
 
 export interface HealthData {
+	/** Per job, who can do it alone; months with a lot on; what the draft could not fill. */
+	solo: SoloJob[];
+	heavy: HeavyMonth[];
+	unfilled: { date: string; job: string; service: string; why: string }[];
 	today: string;
 	report: LoadReport;
 	bench: BenchJob[];
