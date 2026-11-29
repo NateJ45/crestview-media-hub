@@ -34,6 +34,19 @@ const kinds = (items: { kind: string }[]) => new Set(items.map((i) => i.kind));
 const everything = (items: unknown) => JSON.stringify(items);
 
 describe('buildSearchIndex', () => {
+	it('points at the Schedule, Academy and Team places', async () => {
+		const { items } = await index(['volunteer'], 'Pat');
+		const screens = new Map(items.filter((i) => i.kind === 'screen').map((i) => [i.href, i]));
+		expect(screens.get('/my')?.where).toBe('Schedule');
+		expect(screens.get('/my/this-sunday')?.where).toBe('Schedule');
+		expect(screens.get('/my/details')?.where).toBe('Team');
+		expect(screens.get('/my/learn')?.title).toBe('Academy');
+		expect(screens.get('/my/learn/courses')?.title).toBe('Courses');
+		expect(screens.get('/my/checklist')?.title).toBe('Checklist');
+		const keys = items.filter((i) => i.kind === 'screen').map((i) => i.key);
+		expect(keys.filter((k, i) => keys.indexOf(k) !== i)).toEqual([]);
+	});
+
 	it('gives a volunteer guides, their own Sundays, checklists and screens, never the Roster', async () => {
 		const { items, today } = await index(['volunteer'], 'Pat');
 		expect(today).toBe(TODAY);

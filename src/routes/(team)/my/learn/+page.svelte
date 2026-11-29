@@ -1,74 +1,191 @@
 <script lang="ts">
-	// Courses home: pick up where you left off, the Churchfront library, then every course.
+	// The Academy home. One lead (carry on with what you started), then the quick fixes, your
+	// jobs, and every kind of help as a tile. See docs/DESIGN.md "Academy".
+	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
+	import KindTiles, { type Kind } from '#lib/components/academy/KindTiles.svelte';
+	import JobProgress from '#lib/components/academy/JobProgress.svelte';
+	import LeadCard from '#lib/components/academy/LeadCard.svelte';
+	import ChurchfrontCard from '#lib/components/team/ChurchfrontCard.svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import CourseShelf from '#lib/components/courses/CourseShelf.svelte';
-	import { Button, EmptyState, PageHeader, SectionHeader, Tabs } from '#lib/components/ui/index.js';
-	import { groupByTeam } from '#lib/courses.js';
-	import LearnLead from '#lib/components/courses/LearnLead.svelte';
-	import LearningRhythm from '#lib/components/courses/LearningRhythm.svelte';
-	import Milestones from '#lib/components/courses/Milestones.svelte';
+	import { Button, Card, ListRow } from '#lib/components/ui/index.js';
+	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
+	import { can } from '#lib/capabilities.js';
+	import { PROBLEM_FORM_URL, shortDate } from '#lib/team.js';
+	import { relativeDate } from '#lib/wiki/reader.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const groups = $derived(groupByTeam(data.courses));
+
+	const onTeam = $derived(can(data.myRoles, 'team.enter'));
+	const problemHref = $derived(onTeam && data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL);
+	const stepHref = $derived(data.step ? `/my/learn/paths?job=${data.step.job}` : '');
+
+	// The one thing to do next: the course on the go, else your next path step, else a course
+	// you have not begun.
+	const lead = $derived(
+		data.resume
+			? {
+					heading: 'Continue where you left off',
+					title: data.resume.title,
+					note: 'Course',
+					bar: { value: data.resume.done, max: data.resume.total, label: 'Lessons done' },
+					href: data.resume.href,
+					action: data.resume.next
+				}
+			: data.step
+				? {
+						heading: 'Your next step',
+						title: data.step.title,
+						note: `${data.step.label} path, ${data.step.kind.toLowerCase()}. ${data.step.who}`,
+						bar: { value: data.step.done, max: data.step.total, label: `${data.step.label} path` },
+						href: stepHref,
+						action: 'Open my path'
+					}
+				: data.start
+					? {
+							heading: 'Start here',
+							title: data.start.title,
+							note: data.start.summary,
+							bar: null,
+							href: `/my/learn/c/${data.start.slug}`,
+							action: 'Start the course'
+						}
+					: null
+	);
+
+	const kinds = $derived<Kind[]>([
+		{
+			href: '/my/learn/courses',
+			title: 'Courses and quizzes',
+			meta: data.courses.total
+				? `${data.courses.passed} of ${data.courses.total} passed`
+				: 'Being written',
+			icon: 'play',
+			tone: 'info'
+		},
+		...(onTeam
+			? [
+					{
+						href: '/my/learn/paths',
+						title: 'Job paths',
+						meta: 'Step by step, one job at a time',
+						icon: 'route' as const,
+						tone: 'info' as const
+					}
+				]
+			: []),
+		{
+			href: '/wiki',
+			title: 'Guides',
+			meta: `${data.guides.count} ${data.guides.count === 1 ? 'guide' : 'guides'}`,
+			icon: 'book',
+			tone: 'neutral'
+		},
+		...(onTeam
+			? [
+					{
+						href: '/my/checklist',
+						title: 'Checklists',
+						meta: data.checklist?.steps
+							? `${shortDate(data.checklist.date)}: ${data.checklist.done} of ${data.checklist.steps} ticked`
+							: 'Your steps for a Sunday',
+						icon: 'list' as const,
+						tone: 'neutral' as const
+					}
+				]
+			: []),
+		{
+			href: data.guides.troubleHref,
+			title: 'Troubleshooting',
+			meta: data.guides.fixCount
+				? `${data.guides.fixCount} ${data.guides.fixCount === 1 ? 'fix' : 'fixes'}`
+				: 'When something is wrong',
+			icon: 'wrench',
+			tone: 'warn'
+		},
+		{
+			href: '/my/learn/churchfront',
+			title: 'Churchfront',
+			meta: 'Free video training library',
+			icon: 'video',
+			tone: 'neutral'
+		}
+	]);
 </script>
 
-<Seo title="Courses" noindex />
+<Seo title="Academy" noindex />
 
 <div class="page-wrap page-col">
-	<PageHeader
-		title="Learning"
-		lede="Short courses about our own booth and Sundays, each with a quiz at the end. Your place is saved, so do a lesson whenever you have ten minutes."
+	<AcademyHeader
+		current="/my/learn"
+		lede="Everything for learning the jobs: courses, guides, checklists and fixes."
 	>
-		{#snippet tabs()}
-			<Tabs items={[...data.tabs]} current="/my/learn" label="Learning" />
+		{#snippet actions()}
+			<Button variant="secondary" icon="search" onclick={() => openSearch()}>
+				Search the Academy
+			</Button>
 		{/snippet}
-	</PageHeader>
+	</AcademyHeader>
 
-	<LearnLead resume={data.resume} />
+	<div class="dash">
+		<div class="s-8 m-12 dash-col">
+			<LeadCard
+				{lead}
+				next={data.resume && data.step ? { label: data.step.label, href: stepHref } : null}
+			/>
+		</div>
 
-	<div class="grid-2">
-		<LearningRhythm
-			weeks={data.rhythm.weeks}
-			words={data.rhythm.words}
-			teamMonth={data.teamMonth}
-		/>
-		<Milestones items={data.milestones} show={2} />
-	</div>
+		<div class="s-4 m-12 dash-col">
+			<Card title="Something's wrong?" tone="warn" pad="flush">
+				<ul class="ui-list">
+					{#each data.guides.fixes as f (f.href)}
+						<ListRow title={f.title} href={f.href} />
+					{/each}
+					<ListRow
+						title="Every troubleshooting guide"
+						meta="Sound, slides, stream, cameras"
+						href={data.guides.troubleHref}
+					/>
+					<ListRow
+						title="Report a problem from Sunday"
+						meta={onTeam && data.formsInApp ? 'A short form' : 'A short form, opens in a new tab'}
+						href={problemHref}
+					/>
+				</ul>
+			</Card>
+		</div>
 
-	<section class="stack" aria-labelledby="courses-h">
-		<SectionHeader
-			id="courses-h"
-			title="Courses"
-			count={data.courses.length}
-			lede={data.passed
-				? `You have passed ${data.passed} of ${data.courses.length}.`
-				: data.tabs.length > 2
-					? 'Start with Media Team 101, then the course for your job.'
-					: 'Take them in order, or pick the one you need.'}
-		/>
-		{#if data.courses.length}
-			{#if groups.length > 1}
-				{#each groups as g (g.id)}
-					<div class="stack" role="group" aria-labelledby="team-{g.id}">
-						<SectionHeader id="team-{g.id}" level={3} title={g.label} count={g.courses.length} />
-						<CourseShelf courses={g.courses} />
-					</div>
-				{/each}
-			{:else}
-				<CourseShelf courses={data.courses} />
-			{/if}
-		{:else}
-			<EmptyState title="No courses yet" icon="book">
-				The coordinators are writing them. Your job path has guides and videos in the meantime.
-				{#snippet action()}
-					{#if data.tabs.length > 2}
-						<Button href="/my/learn/paths" variant="secondary">See your job path</Button>
-					{:else}
-						<Button href="/wiki" variant="secondary">Read the guides</Button>
-					{/if}
-				{/snippet}
-			</EmptyState>
+		<div class="s-12">
+			<KindTiles {kinds} />
+		</div>
+
+		{#if data.jobs.length}
+			<div class="s-8 m-12">
+				<Card title="Your progress by job" pad="flush">
+					{#snippet action()}
+						{#if data.formsInApp}
+							<Button variant="quiet" href="/my/training">Tell us what you can do</Button>
+						{/if}
+					{/snippet}
+					<JobProgress jobs={data.jobs} />
+				</Card>
+			</div>
 		{/if}
-	</section>
+
+		<div class="{data.jobs.length ? 's-4' : 's-12'} m-12 dash-col">
+			{#if data.guides.recent.length}
+				<Card title="New in the guides" pad="flush" link={{ href: '/wiki', label: 'All guides' }}>
+					<ul class="ui-list">
+						{#each data.guides.recent as p (p.slug)}
+							<ListRow title={p.title} meta={relativeDate(p.updatedAt)} href="/wiki/{p.slug}" />
+						{/each}
+					</ul>
+				</Card>
+			{/if}
+		</div>
+
+		{#if data.inviteChurchfront}
+			<div class="s-12"><ChurchfrontCard /></div>
+		{/if}
+	</div>
 </div>

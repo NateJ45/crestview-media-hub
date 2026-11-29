@@ -5,6 +5,8 @@
 	// and Sign out. The public pages have the Dock instead. See docs/DESIGN.md "Frame".
 	import { page } from '$app/state';
 	import {
+		NAV_SECTIONS,
+		guestWorkspace,
 		inWorship,
 		teamWorkspace,
 		workspaceCurrent,
@@ -42,6 +44,10 @@
 		label: string;
 		icon: IconName;
 		on: boolean;
+		/** Team and worship only: the bar's shorter label, whether it sits there, its area. */
+		short?: string;
+		bar?: boolean;
+		section?: string;
 	}
 
 	const roles = $derived(page.data.myRoles);
@@ -62,41 +68,37 @@
 	);
 	// Team workspace. Church staff off the rota: Overview and the guides.
 	const mine = $derived<Item[]>(
-		teamWorkspace.map((i) => ({
-			href: i.href,
-			label: i.label,
-			icon: i.icon,
-			on: workspaceCurrent(path, i.href)
-		}))
+		teamWorkspace.map((i) => ({ ...i, on: workspaceCurrent(path, i.href) }))
 	);
 	const staffBar = $derived<Item[]>([
 		{ href: '/admin', label: 'Overview', icon: 'home', on: false },
-		{ href: '/wiki', label: 'Guides', icon: 'book', on: workspaceCurrent(path, '/wiki') }
+		...guestWorkspace.map((i) => ({ ...i, on: workspaceCurrent(path, i.href) }))
 	]);
 
-	// Worship workspace: Overview, Order of service and News in the bar, Guides and Courses in More.
+	// Worship workspace: Overview, Order of service and the Academy in the bar, News in More.
 	// Someone with only a worship role has no Sundays, so every page outside the editors is this one.
 	const canWorship = $derived(can(roles, 'worship.enter'));
 	const worship = $derived(!admin && (inWorship(path) || (canWorship && !canTeam)));
 	const worshipItems = $derived<Item[]>(
-		worshipWorkspace.map((i) => ({
-			href: i.href,
-			label: i.label,
-			icon: i.icon,
-			on: worshipCurrent(path, i.href)
-		}))
+		worshipWorkspace.map((i) => ({ ...i, on: worshipCurrent(path, i.href) }))
 	);
 	const bar = $derived<Item[]>(
 		admin
 			? groups.slice(0, 3)
 			: worship
-				? worshipItems.slice(0, 3)
+				? worshipItems.filter((i) => i.bar)
 				: canTeam
-					? mine.slice(0, 3)
+					? mine.filter((i) => i.bar)
 					: staffBar
 	);
 	const rest = $derived<Item[]>(
-		admin ? groups.slice(3) : worship ? worshipItems.slice(3) : canTeam ? mine.slice(3) : []
+		admin
+			? groups.slice(3)
+			: worship
+				? worshipItems.filter((i) => !i.bar)
+				: canTeam
+					? mine.filter((i) => !i.bar)
+					: []
 	);
 	// The other workspaces this person can open, for the foot of More. The editors' workspace
 	// opens at its first page: a worship leader has no rota overview.
@@ -117,6 +119,8 @@
 				]
 			: [])
 	]);
+	// "More" names the area over its rows (Schedule, Team); the coordinator rows have none.
+	const areaName = (id: string | undefined) => NAV_SECTIONS.find((s) => s.id === id)?.label;
 	const moreOn = $derived(!bar.some((b) => b.on));
 
 	// Unread 'For you' items (team layout data): on the More button and the For you row.
@@ -143,7 +147,7 @@
 					{#if item.on}<span class="pill" aria-hidden="true"></span>{/if}
 					<Icon name={item.icon} />
 				</span>
-				<span class="lbl">{item.label}</span>
+				<span class="lbl">{item.short ?? item.label}</span>
 			</a>
 		{/each}
 		<button
@@ -167,7 +171,10 @@
 
 <Sheet bind:open={more} title="More">
 	<ul class="more-list">
-		{#each rest as item (item.href)}
+		{#each rest as item, i (item.href)}
+			{#if item.section && item.section !== rest[i - 1]?.section}
+				<li class="area">{areaName(item.section)}</li>
+			{/if}
 			<li>
 				<a href={item.href} class="row" aria-current={item.on ? 'page' : undefined}>
 					<Icon
@@ -209,6 +216,12 @@
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
+	}
+	.area {
+		padding: var(--s-3) var(--s-3) var(--s-1);
+		color: var(--ink3);
+		font-size: var(--t-sm);
+		font-weight: 600;
 	}
 	.theme-row {
 		padding: var(--s-3) var(--s-4);

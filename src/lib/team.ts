@@ -2,6 +2,7 @@
 // service times, and date words. Pure, no bindings.
 import type { Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { serviceWords } from '#lib/admin-info.js';
+import { can, type AnyRole } from '#lib/capabilities.js';
 
 export type ServiceName = 'Traditional' | 'Contemporary';
 /** A job's service: one of the two, or `Both services` for Photo and Video (one person, whole Sunday). */
@@ -28,85 +29,151 @@ export const JOBS: Record<SlotKey, JobInfo> = {
 	video: { slot: 'video', service: 'Both services', role: 'Video', tone: 'video' }
 };
 
-/** The team area's own navigation (phone tab bar and the sidebar's first group). */
-export const teamNav = [
-	{ href: '/my', label: 'My Sundays', icon: 'calendar' },
-	{ href: '/my/this-sunday', label: 'This Sunday', icon: 'team' },
-	{ href: '/my/checklist', label: 'Checklist', icon: 'list' },
-	{ href: '/my/details', label: 'My details', icon: 'user' }
+/** The three areas of the signed-in hub, in sidebar order. */
+export const NAV_SECTIONS = [
+	{ id: 'schedule', label: 'Schedule' },
+	{ id: 'academy', label: 'Academy' },
+	{ id: 'team', label: 'Team' }
 ] as const;
 
+export type NavSection = (typeof NAV_SECTIONS)[number]['id'];
+
+export interface NavItem {
+	href: string;
+	label: string;
+	/** A shorter label for the phone tab bar. */
+	short?: string;
+	icon:
+		| 'home'
+		| 'calendar'
+		| 'team'
+		| 'list'
+		| 'book'
+		| 'mail'
+		| 'user'
+		| 'inbox'
+		| 'camera'
+		| 'wrench';
+	section: NavSection;
+	/** One of the three places in the phone tab bar beside "More". */
+	bar: boolean;
+	/** Other pages this item stands for (they have no item of their own). */
+	also?: readonly string[];
+}
+
 /**
- * The team workspace in the sidebar (and the phone "More" sheet): the four above plus the
- * guides, the learning paths and the news. `section` groups them in the sidebar; `bar`
- * marks the three that sit in the phone tab bar beside "More".
+ * The team workspace in the sidebar and the phone bar, in three areas: Schedule, Academy,
+ * Team. The checklist has no item: it is reached from This Sunday and from the Academy, and
+ * `also` keeps This Sunday lit on it. The Academy's views (courses, job paths, guides,
+ * Churchfront) are tabs inside its pages (`academyTabs`), never more items. The phone bar is
+ * My Sundays, This Sunday and Academy: This Sunday is the page used in the booth on the
+ * morning itself (team, order of service, checklist).
  */
-export const teamWorkspace = [
-	{ href: '/my', label: 'My Sundays', icon: 'calendar', section: 'sundays', bar: true },
-	{ href: '/my/this-sunday', label: 'This Sunday', icon: 'team', section: 'sundays', bar: true },
-	{ href: '/my/checklist', label: 'Checklist', icon: 'list', section: 'sundays', bar: true },
+export const teamWorkspace: readonly NavItem[] = [
+	{ href: '/my', label: 'My Sundays', icon: 'calendar', section: 'schedule', bar: true },
+	{
+		href: '/my/this-sunday',
+		label: 'This Sunday',
+		icon: 'team',
+		section: 'schedule',
+		bar: true,
+		also: ['/my/checklist']
+	},
 	// Carries the unread count (layout data `forYou`); first in the phone "More" sheet.
-	{ href: '/my/for-you', label: 'For you', icon: 'inbox', section: 'sundays', bar: false },
-	{ href: '/wiki', label: 'Guides', icon: 'book', section: 'team', bar: false },
-	{ href: '/my/learn', label: 'Learn', icon: 'route', section: 'team', bar: false },
+	{ href: '/my/for-you', label: 'For you', icon: 'inbox', section: 'schedule', bar: false },
+	{
+		href: '/my/learn',
+		label: 'Academy home',
+		short: 'Academy',
+		icon: 'book',
+		section: 'academy',
+		bar: true,
+		also: ['/wiki', '/my/training', '/my/problem']
+	},
 	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', bar: false },
 	{ href: '/my/shoots', label: 'Shoots', icon: 'camera', section: 'team', bar: false },
 	{ href: '/my/details', label: 'My details', icon: 'user', section: 'team', bar: false },
 	{ href: '/my/settings', label: 'Settings', icon: 'wrench', section: 'team', bar: false }
-] as const;
+];
+
+/** Church staff and editors off the rota have no Sundays and no Academy: only the guides. */
+export const guestWorkspace: readonly NavItem[] = [
+	{ href: '/wiki', label: 'Guides', icon: 'book', section: 'academy', bar: true }
+];
 
 /**
- * The Worship workspace (README "Worship team"): the worship team's own sidebar and phone bar.
- * `bar` marks the three in the phone tab bar beside "More". Guides and Courses are the shared
- * pages (/wiki, /my/learn), opened from here so the worship team has one set of places.
+ * The Worship workspace (README "Worship team"): the worship team's own sidebar and phone bar,
+ * split the same way. The Academy is the shared one (/my/learn, with /wiki), which shows a
+ * worship-only reader their courses, the guides and Churchfront, and nothing from the rota.
  */
-export const worshipWorkspace = [
-	{ href: '/worship', label: 'Overview', icon: 'home', bar: true },
-	{ href: '/worship/order', label: 'Order of service', icon: 'list', bar: true },
-	{ href: '/worship/news', label: 'News', icon: 'mail', bar: true },
-	{ href: '/wiki', label: 'Guides', icon: 'book', bar: false },
-	{ href: '/my/learn', label: 'Courses', icon: 'route', bar: false }
-] as const;
+export const worshipWorkspace: readonly NavItem[] = [
+	{ href: '/worship', label: 'Overview', icon: 'home', section: 'schedule', bar: true },
+	{
+		href: '/worship/order',
+		label: 'Order of service',
+		short: 'Order',
+		icon: 'list',
+		section: 'schedule',
+		bar: true
+	},
+	{
+		href: '/my/learn',
+		label: 'Academy home',
+		short: 'Academy',
+		icon: 'book',
+		section: 'academy',
+		bar: true,
+		also: ['/wiki']
+	},
+	{ href: '/worship/news', label: 'News', icon: 'mail', section: 'team', bar: false }
+];
 
 /** The pathname is inside the Worship workspace's own pages. */
 export function inWorship(pathname: string): boolean {
 	return pathname === '/worship' || pathname.startsWith('/worship/');
 }
 
+const under = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
+const trimmed = (pathname: string) => pathname.replace(/\/$/, '') || '/';
+const owns = (item: NavItem, path: string) =>
+	under(path, item.href) || !!item.also?.some((a) => under(path, a));
+
 /** Is `href` the current page of the Worship workspace? "/worship" is its Overview only. */
 export function worshipCurrent(pathname: string, href: string): boolean {
-	const path = pathname.replace(/\/$/, '') || '/';
+	const path = trimmed(pathname);
 	if (href === '/worship') return path === '/worship';
-	return path === href || path.startsWith(`${href}/`);
+	const item = worshipWorkspace.find((i) => i.href === href);
+	return item ? owns(item, path) : under(path, href);
 }
 
-/** The views of Learn (ui/Tabs): courses, the job paths, and how to use Churchfront. */
-export const LEARN_TABS = [
-	{ href: '/my/learn', label: 'Courses' },
-	{ href: '/my/learn/paths', label: 'Job paths' },
-	{ href: '/my/learn/churchfront', label: 'Churchfront' }
-] as const;
+/**
+ * The views of the Academy (ui/Tabs): its home, the courses and quizzes, the job paths (team
+ * only: a worship-only reader has none), the guides and Churchfront.
+ */
+export function academyTabs(roles: readonly AnyRole[] | undefined) {
+	return [
+		{ href: '/my/learn', label: 'Home' },
+		{ href: '/my/learn/courses', label: 'Courses' },
+		...(can(roles ?? [], 'team.enter') ? [{ href: '/my/learn/paths', label: 'Job paths' }] : []),
+		{ href: '/wiki', label: 'Guides' },
+		{ href: '/my/learn/churchfront', label: 'Churchfront' }
+	];
+}
 
-/** Is `href` the current page of the team workspace? Exact sub-pages count; "/my" covers its untabbed pages. */
+/** Who has an Academy: the team and the worship team (church staff read the guides only). */
+export function hasAcademy(roles: readonly AnyRole[] | undefined): boolean {
+	return can(roles ?? [], 'team.enter') || can(roles ?? [], 'worship.enter');
+}
+
+/** Is `href` the current page of the team workspace? "/my" covers the pages no item owns. */
 export function workspaceCurrent(pathname: string, href: string): boolean {
-	const path = pathname.replace(/\/$/, '') || '/';
-	if (href !== '/my') return path === href || path.startsWith(`${href}/`);
+	const path = trimmed(pathname);
+	const item = teamWorkspace.find((i) => i.href === href);
+	if (!item) return under(path, href);
+	if (href !== '/my') return owns(item, path);
 	return (
 		path === '/my' ||
-		(path.startsWith('/my/') &&
-			!teamWorkspace.some(
-				(t) => t.href !== '/my' && (path === t.href || path.startsWith(`${t.href}/`))
-			))
-	);
-}
-
-/** Is `href` the current team page? "/my" also covers its sub-pages that have no tab. */
-export function teamCurrent(pathname: string, href: string): boolean {
-	const path = pathname.replace(/\/$/, '') || '/';
-	if (href !== '/my') return path === href || path.startsWith(`${href}/`);
-	if (path === '/my') return true;
-	return (
-		path.startsWith('/my/') && !teamNav.some((t) => t.href !== '/my' && path.startsWith(t.href))
+		(under(path, '/my') && !teamWorkspace.some((t) => t.href !== '/my' && owns(t, path)))
 	);
 }
 

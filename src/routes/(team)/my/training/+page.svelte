@@ -35,7 +35,7 @@
 	<PageHeader
 		title="My training"
 		lede="Tell the coordinators where you are with each job, so they can plan who shadows whom."
-		back={{ href: '/my', label: 'My Sundays' }}
+		back={{ href: '/my/learn/paths', label: 'Job paths' }}
 	/>
 	<div class="measure">
 		<Card pad="lg" label="My training">
@@ -43,7 +43,7 @@
 				<EmptyState title="Thank you, that's saved" icon="check">
 					The coordinators will see your answers on the Training tab.
 					{#snippet action()}
-						<Button variant="secondary" href="/my">Back to My Sundays</Button>
+						<Button variant="secondary" href="/my/learn">Back to the Academy</Button>
 					{/snippet}
 				</EmptyState>
 			{:else}

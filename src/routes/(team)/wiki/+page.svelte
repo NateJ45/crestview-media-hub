@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { can } from '#lib/capabilities.js';
-	// Guides home: search first, then what to do when something is wrong, then the sections
-	// and what changed lately.
+	// Guides home, an Academy view for the team and worship team (church staff off the rota
+	// get the plain "Guides" header): search first, then what to do when something is wrong, then
+	// the sections and what changed lately.
+	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import SectionIcon from '#lib/components/wiki/SectionIcon.svelte';
+	import { hasAcademy } from '#lib/team.js';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { sectionOf } from '#lib/wiki/sections.js';
 	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
@@ -17,22 +20,25 @@
 		all.filter((p) => p.area === 'troubleshooting' && !all.some((q) => q.parentId === p.id))
 	);
 	const recent = $derived(recentlyUpdated(all, 5));
+	const academy = $derived(hasAcademy(data.myRoles));
+	const lede = 'Step-by-step help for Sunday mornings, written by the people who run them.';
 	const canEdit = $derived(can(data.myRoles, 'worship.guides'));
 	const guideWord = (n: number) => `${n} ${n === 1 ? 'guide' : 'guides'}`;
 </script>
 
 <svelte:head><title>Guides · Crestview Media Team</title></svelte:head>
 
-<PageHeader
-	title="Guides"
-	lede="Step-by-step help for Sunday mornings, written by the people who run them."
->
-	{#snippet actions()}
-		{#if data.tree.length}
-			<Button icon="search" onclick={() => openSearch()}>Search the guides</Button>
-		{/if}
-	{/snippet}
-</PageHeader>
+{#snippet search()}
+	{#if data.tree.length}
+		<Button icon="search" onclick={() => openSearch()}>Search the guides</Button>
+	{/if}
+{/snippet}
+
+{#if academy}
+	<AcademyHeader current="/wiki" {lede} actions={search} />
+{:else}
+	<PageHeader title="Guides" {lede} actions={search} />
+{/if}
 
 {#if data.tree.length === 0}
 	<Card pad="lg" label="No guides">
@@ -42,7 +48,9 @@
 				{#if canEdit}
 					<Button href="/admin/wiki/new">Write the first guide</Button>
 				{:else}
-					<Button variant="secondary" href="/my">Back to My Sundays</Button>
+					<Button variant="secondary" href={academy ? '/my/learn' : '/my'}>
+						{academy ? 'Back to the Academy' : 'Back to My Sundays'}
+					</Button>
 				{/if}
 			{/snippet}
 		</EmptyState>

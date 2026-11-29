@@ -191,13 +191,18 @@ page, never a second menu.
     three stack one full-width option each (240px is too narrow for three). `/admin/**` is
     Coordinators and `/worship/**` is Worship; someone with only a worship role has no Sundays,
     so every page outside the editors (the guides and courses too) shows the Worship workspace.
-  - **Worship workspace** (`/worship`, `worshipWorkspace`, `src/lib/team.ts`): Overview, Order of
-    service, News, Guides, Courses. Phone bar: Overview, Order of service, News, then "More".
-    Same pages and components as the team's (`OrderSheet`, `NewsList`, `WorshipDocs`); names are
-    first names only.
-  - **Team workspace** (`/my`, `/wiki`, `/welcome`): My Sundays, This Sunday, Checklist, Guides,
-    Learn, News, My details, Settings (`teamWorkspace`, `src/lib/team.ts`). Church staff off the
-    rota see only Guides.
+  - **Three areas** (2026-11-28): the team and worship sidebars are grouped **Schedule**,
+    **Academy**, **Team** (`NAV_SECTIONS`, `teamWorkspace`, `worshipWorkspace`,
+    `src/lib/team.ts`). An item's `also` lists the pages it stands for, so one item is always
+    lit. The Academy is one sidebar item; its views are tabs (see "Academy").
+  - **Team workspace** (`/my`, `/wiki`, `/welcome`): Schedule: My Sundays, This Sunday, For you.
+    Academy: Academy home (also lit on `/wiki`, `/my/training`, `/my/problem`). Team: News,
+    Shoots, My details, Settings. The checklist has no item: it is reached from This Sunday (which
+    stays lit), the next-Sunday ticket and the Academy. Church staff off the rota see only Guides
+    (`guestWorkspace`).
+  - **Worship workspace** (`/worship`): Schedule: Overview, Order of service. Academy: Academy
+    home. Team: News. Phone bar: Overview, Order, Academy, then "More". Same pages and components
+    as the team's (`OrderSheet`, `NewsList`, `WorshipDocs`); names are first names only.
   - **Coordinator workspace:** Overview, Sundays, People, Church overview, Content, Report,
     Setup, each gated by the capability of its pages (`adminGroupsFor`, `src/lib/admin-nav.ts`).
 - **View tabs (`ui/Tabs`):** coordinator pages that are views of one destination share a row of
@@ -209,11 +214,14 @@ page, never a second menu.
 - **Signed-in, below 1024px (phone first):** `SiteHeader` on the chrome (56px: brand, Search and
   the person's initial, both 44px), the page panel with rounded top corners, and
   the `HubNav` tab bar (56px, frosted, active icon in a pill, `--tab-label` under each icon).
-  Three places and "More": My Sundays, This Sunday, Checklist (team); Overview, Sundays, People
-  (coordinators); Overview, Order of service, News (worship). "More" opens the `Sheet` with the other destinations, Appearance and Text size,
-  the other workspace, the public site and Sign out.
-- **For you** (`/my/for-you`): the team workspace's inbox, under Checklist in the sidebar and
-  first in "More". The unread count is a pill at the row's end (white on the navy sidebar, `--acc`
+  Three places and "More": My Sundays, This Sunday, Academy (team; This Sunday earns the third
+  place because it is the page used in the booth on the morning); Overview, Sundays, People
+  (coordinators); Overview, Order, Academy (worship). A team or worship item may carry `short`
+  for the bar and its `section`, which "More" writes as a small heading over its rows. "More"
+  opens the `Sheet` with the other destinations, Appearance and Text size, the other workspace,
+  the public site and Sign out.
+- **For you** (`/my/for-you`): the team workspace's inbox, last in the sidebar's Schedule group
+  and first in "More". The unread count is a pill at the row's end (white on the navy sidebar, `--acc`
   in the sheet) with "new" for screen readers; on the phone "More" carries a small dot and its
   label says the count. Rows (`team/ForYouList`; newest first, one link each, read state shown by
   weight, not colour): an icon in a circle per kind (tinted when new), the title, one line of
@@ -547,11 +555,27 @@ box) draws under it, outside the tick button. Checklists are edited in the hub
 {day}" and, for people who may edit, "Edit this checklist". Guides and checklists link both ways
 (`guideForJob`, `src/lib/wiki/sections.ts`; the "Something's wrong?" card).
 
-## Courses (Learn)
+## Academy
 
-Learn has view tabs (Courses, Job paths, Churchfront; `LEARN_TABS`). The Courses view leads
-with two cards side by side from 1024px: "Pick up where you left off" (progress bar, one lead
-button) and the Churchfront card (sky tone). Courses sit on a `.board` of `CourseCard`s: the
+The one place to learn (2026-11-28). Every view starts with `academy/AcademyHeader`: the title
+"Academy", the view's own line and the same tabs (`academyTabs`: Home, Courses, Job paths (team
+only), Guides (`/wiki`, URLs unchanged), Churchfront). Guide pages put "Academy" first in the
+breadcrumb; the guide tree shows while reading, not on the guides home. Church staff off the rota
+have no Academy: they get the plain Guides header and no breadcrumb to it.
+
+**Home** (`/my/learn`, `.dash`): one lead (`academy/LeadCard`: the course on the go, else the next
+path step, else a course to start) beside "Something's wrong?" (fixes for your jobs, every
+troubleshooting guide, Report a problem); "Browse" as one tile per kind (`academy/KindTiles`:
+courses and quizzes, job paths, guides, checklists, troubleshooting, Churchfront; two across on a
+phone); "Your progress by job" (`academy/JobProgress`, your jobs first with a bar, the rest name
+and links) beside "New in the guides"; and the Churchfront invitation until it is put away.
+"Search the Academy" opens the palette. A worship-only reader gets no job paths, checklists or
+rota.
+
+## Courses
+
+The Courses view (`/my/learn/courses`) leads with "Pick up where you left off" (`ResumeCard`,
+progress bar, one lead button) when a course is on the go. Courses sit on a `.board` of `CourseCard`s: the
 whole card is the link, the state is a word badge (Not started, In progress, Quiz to take,
 Passed), the job badge sits beside the job colour, and the bar is "Lessons done" with the best
 quiz score as its status. A course page is the paths layout (rail first): "Your progress" with
@@ -663,14 +687,15 @@ A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` 
 ## Page templates
 
 **`/my` board** (My Sundays): one lead, the next Sunday as a ticket (when, arrive by, job, where,
-then "I'll be there" / "I can't make it" on a phone's first screen, then who is beside you;
-`CoverAsks` on top when asked), whose `WeekNote` changes (Mon to Wed what's coming, Thu to Sat arrive by and
-checklist, the day "Open This Sunday"). Below, lower weight (`src/lib/components/team/`, foldable
-`BoardCard`s): checklist row, "Your year" (`YearStrip`, a pace line against their own "max per
-month", never red, never compared), "Open jobs you're trained for", "Your next learning step"
-(hidden when none), "Something's wrong?", "Need something?", then "Your next Sundays": a headed
-`Card` with `SundayList` (64px rows: date tile, service and time, `JobCell`, "In 8 days" and
-"Confirmed"; the row opens the details in place).
+then "I'll be there" / "I can't make it" on a phone's first screen, then who is beside you, the
+week's `WeekNote` and `TicketLinks`: checklist, who's on, order of service). Beside it from
+1024px (`.col-rail`; under it on a phone) only what needs an answer: `CoverAsks`, unread team
+news and, on a day you serve, "Something's wrong?". Then "Your next Sundays" (a headed `Card`
+with `SundayList`: 64px rows of date tile, service and time, `JobCell`, "In 8 days" and
+"Confirmed"; the row opens the details in place), "Get set up" until it is done or put away, and
+`team/MoreFold` (closed): open jobs you're trained for, "Your year" (`YearStrip`, a pace line
+against their own "max per month", never red, never compared), read news and "Dates and
+calendar". Nothing about learning sits here; that is the Academy.
 **Schedule** (`/admin/schedule`): Grid (a row per Sunday, a column per job; a cell is a name plus
 only the exception, "Confirmed" or "can't make it", or "Fill"; a name alone is not yet, said once
 in the Toolbar legend) and Board (`ScheduleBoard`, a card per Sunday). Opening a Sunday (the date

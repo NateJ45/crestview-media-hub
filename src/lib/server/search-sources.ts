@@ -11,7 +11,7 @@ import { defaultPage, PAGE_INFO } from '#lib/content/pages/index.js';
 import { guides as learnVideos, guideLength } from '#lib/content/learn.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
 import { checklistSlug } from '#lib/checklists.js';
-import { JOBS, jobsOf, PROBLEM_FORM_URL, teamNav } from '#lib/team.js';
+import { JOBS, jobsOf, NAV_SECTIONS, PROBLEM_FORM_URL, teamWorkspace } from '#lib/team.js';
 import { areaLabel } from '#lib/wiki/types.js';
 import { addDays, comingSunday, dateWords, shortDay } from '#lib/search/dates.js';
 import type { SearchIndex, SearchItem } from '#lib/search/types.js';
@@ -361,52 +361,76 @@ const screensSource: SearchSource = {
 	async load(_db, viewer) {
 		const out: SearchItem[] = [];
 		if (can(viewer.roles, 'team.enter')) {
-			for (const t of teamNav)
+			// Every sidebar place, named by its area. The Academy home and Shoots are written out
+			// below with their own words.
+			for (const t of teamWorkspace) {
+				if (t.href === '/my/learn' || t.href === '/my/shoots') continue;
 				out.push({
 					kind: 'screen',
 					key: `screen:${t.href}`,
 					href: t.href,
 					title: t.label,
-					where: 'Your Sundays',
+					where: NAV_SECTIONS.find((x) => x.id === t.section)!.label,
 					text: ''
 				});
+			}
+			out.push({
+				kind: 'screen',
+				key: 'screen:/my/checklist',
+				href: '/my/checklist',
+				title: 'Checklist',
+				where: 'Schedule and Academy',
+				text: 'Your steps for your next Sunday.',
+				keywords: ['steps', 'tick', 'setup']
+			});
 			if (can(viewer.roles, 'shoots.read'))
 				out.push({
 					kind: 'screen',
 					key: 'screen:/my/shoots',
 					href: '/my/shoots',
 					title: 'Shoots',
-					where: 'Creative team',
+					where: 'Team',
 					text: 'Photo and video shoots: take a spot, see the shot list, say you uploaded.',
 					keywords: ['photo', 'video', 'creative', 'shoot', 'claim']
 				});
-			out.push({
-				kind: 'screen',
-				key: 'screen:/my/learn',
-				href: '/my/learn',
-				title: 'Courses',
-				where: 'Learning',
-				text: 'Short courses about our booth and Sundays, each with a quiz.',
-				keywords: ['training', 'learning', 'course', 'quiz', 'lessons']
-			});
-			out.push({
-				kind: 'screen',
-				key: 'screen:/my/learn/paths',
-				href: '/my/learn/paths',
-				title: 'Learn a job',
-				where: 'Learning',
-				text: 'Your learning path: videos, guides and the Sundays alongside someone.',
-				keywords: ['training', 'learning', 'path']
-			});
-			out.push({
-				kind: 'screen',
-				key: 'screen:/my/learn/churchfront',
-				href: '/my/learn/churchfront',
-				title: 'Churchfront',
-				where: 'Learning',
-				text: 'Our video training library: how to join and use it.',
-				keywords: ['churchfront', 'videos', 'invite', 'training']
-			});
+			out.push(
+				{
+					kind: 'screen',
+					key: 'screen:/my/learn',
+					href: '/my/learn',
+					title: 'Academy',
+					where: 'Learning',
+					text: 'Courses, job paths, guides, checklists and fixes in one place.',
+					keywords: ['training', 'learning', 'learn', 'academy', 'tutorials']
+				},
+				{
+					kind: 'screen',
+					key: 'screen:/my/learn/courses',
+					href: '/my/learn/courses',
+					title: 'Courses',
+					where: 'Academy',
+					text: 'Short courses about our booth and Sundays, each with a quiz.',
+					keywords: ['training', 'learning', 'course', 'quiz', 'lessons']
+				},
+				{
+					kind: 'screen',
+					key: 'screen:/my/learn/paths',
+					href: '/my/learn/paths',
+					title: 'Learn a job',
+					where: 'Academy',
+					text: 'Your learning path: videos, guides and the Sundays alongside someone.',
+					keywords: ['training', 'learning', 'path']
+				},
+				{
+					kind: 'screen',
+					key: 'screen:/my/learn/churchfront',
+					href: '/my/learn/churchfront',
+					title: 'Churchfront',
+					where: 'Academy',
+					text: 'Our video training library: how to join and use it.',
+					keywords: ['churchfront', 'videos', 'invite', 'training']
+				}
+			);
 		}
 		// The Worship workspace. Someone with no Sundays also gets Courses and Churchfront, the
 		// two team pages that are open to the worship roles.
@@ -446,8 +470,17 @@ const screensSource: SearchSource = {
 						kind: 'screen',
 						key: 'screen:/my/learn',
 						href: '/my/learn',
-						title: 'Courses',
+						title: 'Academy',
 						where: 'Learning',
+						text: 'Courses, guides and fixes for the band and the booth.',
+						keywords: ['training', 'learning', 'learn', 'academy']
+					},
+					{
+						kind: 'screen',
+						key: 'screen:/my/learn/courses',
+						href: '/my/learn/courses',
+						title: 'Courses',
+						where: 'Academy',
 						text: 'Short courses for the band and booth, each with a quiz.',
 						keywords: ['training', 'learning', 'course', 'quiz', 'lessons']
 					},
@@ -456,7 +489,7 @@ const screensSource: SearchSource = {
 						key: 'screen:/my/learn/churchfront',
 						href: '/my/learn/churchfront',
 						title: 'Churchfront',
-						where: 'Learning',
+						where: 'Academy',
 						text: 'Our video training library: how to join and use it.',
 						keywords: ['churchfront', 'videos', 'invite', 'training']
 					}
@@ -467,7 +500,7 @@ const screensSource: SearchSource = {
 			key: 'screen:/wiki',
 			href: '/wiki',
 			title: 'Guides',
-			where: 'All the team guides',
+			where: 'Academy',
 			text: '',
 			keywords: ['wiki', 'help', 'how to']
 		});
