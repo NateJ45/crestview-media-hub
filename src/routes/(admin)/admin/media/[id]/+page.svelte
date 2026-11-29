@@ -12,6 +12,7 @@
 	import Notice from '#lib/components/content/Notice.svelte';
 	import TrimFields from '#lib/components/content/TrimFields.svelte';
 	import VideoEditor from '#lib/components/content/VideoEditor.svelte';
+	import PicturePeople from '#lib/components/minors/PicturePeople.svelte';
 	import { fmtAgo, fmtStamp } from '../../format.js';
 	import type { PageProps } from './$types';
 
@@ -177,10 +178,17 @@
 		</form>
 	</div>
 
+	{#if data.under18}
+		<PicturePeople {noun} {...data.under18} submit={done} {busy} />
+	{/if}
+
 	<Card title="Where it is used">
 		<p>
 			{#if archived}
 				<Badge>Archived</Badge>
+			{:else if m.held && m.releaseOnFile}
+				<Badge tone="warn">Held</Badge>
+				Public pages cannot use it yet: a coordinator needs to settle a permission or change its words.
 			{:else if data.ready}
 				<Badge tone="ok">Release on file</Badge>
 				Approved by {m.releaseBy}{m.releaseAt ? `, ${fmtStamp(m.releaseAt)}` : ''}

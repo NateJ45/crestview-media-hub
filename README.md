@@ -52,7 +52,7 @@ The home page opens with the `reel` hero (video or stills, giant words the foota
 
 The Sheet and the app talk through `docs/sheet-contract.md` (contract v1, revision 1.3, HMAC-signed both ways).
 
-App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `newcomer_welcome`, `shadow_plans`, `feedback`, `for_you_seen`, `gear` and `faults` ("Gear, faults and panic cards" below), `notifications`, `notification_reads`, `notification_prefs`, `meeting_rsvps`, `xp_seen` (the game layer: level and badges already celebrated, reward choice), `profiles` (member profiles, migration 0036), `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*` and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
+App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `newcomer_welcome`, `shadow_plans`, `feedback`, `for_you_seen`, `gear` and `faults` ("Gear, faults and panic cards" below), `notifications`, `notification_reads`, `notification_prefs`, `meeting_rsvps`, `xp_seen` (the game layer: level and badges already celebrated, reward choice), `profiles` (member profiles, migration 0036), `minors` and `media_people` ("Under 18s" below, migrations 0055 and 0056), `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*` and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
 
 The later switch to "the hub is the front door" (short emails with one-tap links, hub forms instead of Google Forms) is prepared but off: `docs/SWITCH.md` lists every switch, the order to turn them on and the way back. `docs/OWNERSHIP.md` lists every account and secret by name and how each moves to church-owned accounts; `docs/ROTA-MASTER-PLAN.md` is the plan (no code) for the hub owning the rota one day.
 
@@ -498,6 +498,42 @@ What a member says about themselves, and a page that shows who everyone is. Sign
 **Hide.** Archive style and audited (`profile.hide`, `profile.show`); nothing is deleted. The person sees a note, and a new picture or new words stay hidden until a coordinator shows them again.
 
 Search has a directory source (name, role and jobs only). "Set up your profile" is the first step of "Get set up". Tests: `profiles.spec.ts` (placeholder pictures from `avatar.testutil.ts`), `search-sources.spec.ts`, `roles.spec.ts`.
+
+## Under 18s
+
+Some of the team are minors. The hub holds a marker, a guardian contact and photo consent for them, and enforces a few rules in code. Nothing here writes to the Sheet, sends anything or deletes anything. This describes what the software does; it is not the church's policy and not legal advice.
+
+**Stored** (app-owned D1, in the nightly backup, so backups hold guardian contacts):
+
+- `minors` (migration `0055`): rota name, the month they turn 18 (never a date of birth), guardian name, relationship, phone, email, "wants a copy of important notices" (a preference only: nothing is sent), photo consent for the team area, church website and social media, the guardian's agreement to contact sharing, who recorded each and when. A row is ended, never deleted (`turned18` or `removed`).
+- `media_people` (migration `0056`): who is noted as being in a library picture or video.
+- Audit rows (`minor.*`, `media.person.*`) name the person, never the guardian.
+
+**Where.** Rules: `src/lib/minors.ts` (pure). Records: `src/lib/server/minors.ts`. Other features call these; they never read the tables themselves. `minors.read` and `minors.manage` are coordinators and admins only.
+
+| Screen                             | What it does                                                                                                                                                                                                                       |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/admin/people/<rota name>`        | The "Under 18" card: mark (month and year), guardian, consent, "Marked by mistake". Actions `minorMark`, `minorGuardian`, `minorConsent`, `minorRemove`; the person is the one in the address. Supervision prompts about them.     |
+| `/admin/people/under-18`           | Everyone under 18 (a chip on People): guardian on file or not, consent, sharing, the month they turn 18, the prompts, and a placeholder note on what the hub does. A marker whose rota name is no longer on the Roster is flagged. |
+| `/admin`                           | "Needs you" has a row while an under-18 has no guardian contact (a name plus a phone or email).                                                                                                                                    |
+| `/admin/media/<id>`                | "Who is in it" (`minors.read`): link people, why it is held (first names), the social media prompt. Editors without `minors.read` see only "Held".                                                                                 |
+| `/admin/schedule`                  | "Check supervision".                                                                                                                                                                                                               |
+| `/admin/shoots`, `/admin/meetings` | The under-18 marker beside claims and answers.                                                                                                                                                                                     |
+| `/my/details`                      | An under-18 sees their consent, "Guardian contact on file: yes or no", the locked switches and who to ask. Adults see nothing.                                                                                                     |
+
+**Enforced.**
+
+- Under 18 through the whole month they turn 18; from the next month every read treats them as an adult. The 5-minute pull ends the row (`maybeSweepAdults`, audit `minor.turned18`); nothing depends on it having run.
+- Email and phone sharing: switched off when marked, locked on My details, refused by `saveSharing` and left out of the directory, unless the guardian's agreement is recorded. Taking the agreement back switches them off again.
+- "Team area: not agreed" removes a photo avatar from the team area (`loadFaces`, `loadDirectory`, `/avatar`). Not recorded still shows it.
+- A library item linked to someone who was under 18 when it was added is not `isPublicReady` without website consent. The release rule is unchanged: consent never replaces it. After they turn 18 it stays held until website consent was recorded, or a coordinator records "Now 18 and agreed".
+- Words (description, caption, "Photo by") naming a linked under-18 hold the item; a save naming any under-18 is refused.
+
+**Only prompted.** Supervision: a service (next 8 weeks) where every name on the rota is under 18, and any first-Sunday pairing with an under-18 in it. Nothing is blocked. The prompts see only the rota and the first-Sunday plans, not who else is in the building, and not "learning" or standby names. Social media consent is a reminder: the hub posts nothing.
+
+**Limits.** The hub cannot tell who is in a picture: a person has to link them. People are keyed by rota name, so a rename on the Sheet leaves the marker behind. Sign-ins off the Roster (`guest:`) cannot be marked. A picture already cached publicly (released files are cached for a year) cannot be recalled by withdrawing consent. XP, feedback, shoots, meetings and everything else behave the same for everyone.
+
+Tests: `minors.spec.ts`, `server/minors.spec.ts` (invented guardian details, a fixed clock).
 
 ## Newcomer path (2026-11-29)
 

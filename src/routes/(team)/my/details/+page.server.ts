@@ -14,6 +14,7 @@ import { parseCoordinators } from '#lib/server/access.js';
 import { markStep } from '#lib/server/first-run.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
+import { ownMinorView, sharingIsLocked } from '#lib/server/minors.js';
 import {
 	AVATAR_PROBLEM_WORDS,
 	dismissNudge,
@@ -40,6 +41,7 @@ async function myProfile(locals: App.Locals, people: Awaited<ReturnType<typeof l
 	const key = personKey(locals);
 	const [p, meta] = await Promise.all([getProfile(env.DB, key), getMeta(env.DB)]);
 	const coordinator = parseCoordinators(meta?.setup?.coordinators).includes(faceKey(key));
+	const locked = await sharingIsLocked(env.DB, key);
 	return {
 		rota: key,
 		displayName: p.displayName,
@@ -53,10 +55,11 @@ async function myProfile(locals: App.Locals, people: Awaited<ReturnType<typeof l
 		pictureHidden: p.pictureHidden,
 		textHidden: p.textHidden,
 		phone: p.phone,
-		showEmail: p.showEmail,
-		showPhone: p.showPhone,
+		showEmail: p.showEmail && !locked,
+		showPhone: p.showPhone && !locked,
+		sharingLocked: locked,
 		email: people.find((x) => x.rota === key)?.email ?? '',
-		nudge: coordinator && !p.nudged && !p.showEmail && !p.showPhone
+		nudge: coordinator && !locked && !p.nudged && !p.showEmail && !p.showPhone
 	};
 }
 
@@ -92,6 +95,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	});
 	return {
 		profile: can(locals.roles, 'team.directory') ? await myProfile(locals, people) : null,
+		// Their own record only, with no guardian details; null for everyone 18 and over.
+		under18: await ownMinorView(env.DB, rota),
 		learning,
 		wishes: me ? wishesOf(me) : null,
 		choices: {

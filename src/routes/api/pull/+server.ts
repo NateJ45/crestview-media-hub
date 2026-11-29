@@ -7,6 +7,7 @@
 import { env, waitUntil } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
 import { maybeBackup } from '#lib/server/backup.js';
+import { maybeSweepAdults } from '#lib/server/minors.js';
 import { runDuePageSchedules } from '#lib/server/page-schedule.js';
 import { maybeRecordDailyStats } from '#lib/server/stats.js';
 import { indexAfterPull } from '#lib/server/search/pull.js';
@@ -24,6 +25,8 @@ export const POST: RequestHandler = async ({ request }) => {
 	// publishes ride the same 5-minute beat; runDuePageSchedules never throws either.
 	const record = () => {
 		waitUntil(maybeRecordDailyStats(env.DB));
+		// End the under-18 markers of anyone who has turned 18 (never throws).
+		waitUntil(maybeSweepAdults(env.DB));
 		waitUntil(runDuePageSchedules(env.DB, new Date(), env.ADMIN_EMAILS));
 	};
 	try {

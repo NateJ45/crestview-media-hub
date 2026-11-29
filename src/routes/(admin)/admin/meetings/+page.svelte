@@ -6,6 +6,7 @@
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
 	import { fmtDay } from '../format.js';
+	import MarkedNames from '#lib/components/minors/MarkedNames.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -51,6 +52,7 @@
 		{
 			key: 'answers',
 			label: 'Answers',
+			type: 'custom',
 			value: (m) =>
 				m.yes.length || m.no.length
 					? [
@@ -67,6 +69,29 @@
 	);
 </script>
 
+{#snippet cell(m: (typeof rows)[number])}
+	{#if m.yes.length || m.no.length}
+		{#if m.yes.length}
+			<MarkedNames
+				lead="Coming:"
+				join=","
+				under18={data.under18}
+				people={m.yes.map((name) => ({ name }))}
+			/>
+		{/if}
+		{#if m.no.length}
+			<MarkedNames
+				lead="Can't:"
+				join=","
+				under18={data.under18}
+				people={m.no.map((name) => ({ name }))}
+			/>
+		{/if}
+	{:else}
+		None yet
+	{/if}
+{/snippet}
+
 <ContentList
 	{status}
 	{rows}
@@ -77,6 +102,7 @@
 	searchLabel="Search meetings"
 	searchHint="Title or place"
 	searchText={(m) => `${m.title} ${m.place}`}
+	{cell}
 	views={[
 		{ value: 'upcoming', label: 'Coming up' },
 		{ value: 'past', label: 'Past' },

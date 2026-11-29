@@ -22,9 +22,11 @@ import {
 	type Faces,
 	type ProfileText
 } from '#lib/profiles.js';
+import { contactLocked, minorKey, teamPhotoAllowed } from '#lib/minors.js';
 import type { Person } from '#lib/rota-types.js';
 import { parseCoordinators } from './access.js';
-import { audit, getMeta, listPeople, listTraining } from './db.js';
+import { audit, getMeta, listPeople, listTraining, todayIso } from './db.js';
+import { minorsNow, sharingIsLocked, type MinorSummary } from './minors.js';
 import { listGrants } from './role-grants.js';
 import { trainingRow } from './training-paths.js';
 
@@ -146,7 +148,10 @@ export async function saveText(
 		.run();
 }
 
-/** The two contact switches and the person's own number. Saving also ends the nudge. */
+/**
+ * The two contact switches and the person's own number. Saving also ends the nudge. For an
+ * under-18 without a guardian's agreement the switches are stored OFF whatever was asked.
+ */
 export async function saveSharing(
 	db: D1Database,
 	person: string,
@@ -155,12 +160,13 @@ export async function saveSharing(
 ): Promise<void> {
 	const at = now.toISOString();
 	await ensureRow(db, person, at);
+	const locked = await sharingIsLocked(db, person, todayIso(now));
 	await db
 		.prepare(
 			`UPDATE profiles SET show_email = ?, show_phone = ?, phone = ?,
 			 nudged_at = COALESCE(nudged_at, ?), updated_at = ? WHERE person = ?`
 		)
-		.bind(s.showEmail, s.showPhone && !!s.phone, s.phone, at, at, person)
+		.bind(!locked && s.showEmail, !locked && s.showPhone && !!s.phone, s.phone, at, at, person)
 		.run();
 }
 
@@ -372,26 +378,42 @@ export function faceOf(p: Profile): Face | null {
 	return { kind: 'initial', tone: p.avatarTone };
 }
 
+/** The face as the team may see it: no photo where "team area" was answered not agreed. */
+function teamFace(p: Profile, minor: MinorSummary | undefined): Face | null {
+	const face = faceOf(p);
+	return face?.kind === 'photo' && !teamPhotoAllowed(minor && { team: minor.consent.team.value })
+		? null
+		: face;
+}
+
 /** Every chosen avatar, for signed-in team pages only (never a public page). */
-export async function loadFaces(db: D1Database): Promise<Faces> {
+export async function loadFaces(db: D1Database, today = todayIso()): Promise<Faces> {
 	const out: Faces = {};
-	for (const p of await listProfiles(db)) {
-		const face = faceOf(p);
+	const [profiles, minors] = await Promise.all([listProfiles(db), minorsNow(db, today)]);
+	for (const p of profiles) {
+		const face = teamFace(p, minors.get(minorKey(p.person)));
 		if (face) out[faceKey(p.person)] = face;
 	}
 	return out;
 }
 
 /** The stored file of a photo that may be shown just now; null when removed or hidden. */
-export async function visiblePhoto(db: D1Database, id: string): Promise<{ mime: string } | null> {
+export async function visiblePhoto(
+	db: D1Database,
+	id: string,
+	today = todayIso()
+): Promise<{ mime: string } | null> {
 	const r = await db
 		.prepare(
-			`SELECT avatar_mime AS mime FROM profiles
+			`SELECT person, avatar_mime AS mime FROM profiles
 			 WHERE avatar_ref = ? AND avatar_kind = 'photo' AND picture_hidden_at IS NULL`
 		)
 		.bind(id)
-		.first<{ mime: string }>();
-	return r ?? null;
+		.first<{ person: string; mime: string }>();
+	if (!r) return null;
+	const minor = (await minorsNow(db, today)).get(minorKey(r.person));
+	if (!teamPhotoAllowed(minor && { team: minor.consent.team.value })) return null;
+	return { mime: r.mime };
 }
 
 const onRota = (p: Person) => p.status.trim().toLowerCase() === 'on rota';
@@ -399,18 +421,21 @@ const onRota = (p: Person) => p.status.trim().toLowerCase() === 'on rota';
 /**
  * The team directory: Roster people On rota, plus anyone Setup names as a coordinator.
  * Contact details are included only where the person's own switch is on, for every viewer
- * (coordinators keep seeing the Roster on /admin/people). Never away dates.
+ * (coordinators keep seeing the Roster on /admin/people), and never for an under-18 whose
+ * sharing is locked. Nothing here says who is under 18. Never away dates.
  */
 export async function loadDirectory(
 	db: D1Database,
-	viewer: { person: string; moderate: boolean }
+	viewer: { person: string; moderate: boolean },
+	today = todayIso()
 ): Promise<DirectoryPerson[]> {
-	const [people, training, meta, profiles, grants] = await Promise.all([
+	const [people, training, meta, profiles, grants, minors] = await Promise.all([
 		listPeople(db),
 		listTraining(db),
 		getMeta(db),
 		listProfiles(db),
-		listGrants(db)
+		listGrants(db),
+		minorsNow(db, today)
 	]);
 	const coordinators = parseCoordinators(meta?.setup?.coordinators);
 	const byPerson = new Map(profiles.map((p) => [faceKey(p.person), p]));
@@ -432,6 +457,8 @@ export async function loadDirectory(
 				...(mine.some((g) => g.role === 'editor') ? ['Editor'] : [])
 			];
 			const words = prof.textHidden ? EMPTY_TEXT : prof;
+			const minor = minors.get(faceKey(p.rota));
+			const locked = contactLocked(minor && { sharing: minor.sharing.value });
 			return {
 				rota: p.rota,
 				name: words.displayName || p.rota,
@@ -447,8 +474,8 @@ export async function loadDirectory(
 				bio: words.bio,
 				does: words.does,
 				fact: words.fact,
-				email: prof.showEmail ? p.email.trim() : '',
-				phone: prof.showPhone ? prof.phone : '',
+				email: prof.showEmail && !locked ? p.email.trim() : '',
+				phone: prof.showPhone && !locked ? prof.phone : '',
 				hidden: viewer.moderate ? { picture: prof.pictureHidden, text: prof.textHidden } : null,
 				has: viewer.moderate
 					? {

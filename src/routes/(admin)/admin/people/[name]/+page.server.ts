@@ -9,6 +9,16 @@ import { cancelPlan, planDays, planFor, setPlan } from '#lib/server/newcomer.js'
 import { callAction } from '#lib/server/sheet.js';
 import { requestPull } from '#lib/server/sync.js';
 import { findPerson, profileData } from '#lib/server/people-profile.js';
+import { flagsFor } from '#lib/minors.js';
+import {
+	getMinor,
+	markMinor,
+	removeMark,
+	saveConsent,
+	saveGuardian,
+	supervisionFor,
+	type MinorOutcome
+} from '#lib/server/minors.js';
 import { isTrainingJob, signOff, undoSignOff } from '#lib/server/training-paths.js';
 import { listPages } from '#lib/server/wiki.js';
 import { buildProfile, loadXpFacts } from '#lib/server/xp.js';
@@ -48,8 +58,17 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 					.sort((a, b) => a.localeCompare(b))
 			}
 		: null;
+	// Under 18 (minors.read only): the record with its guardian, and prompts about them.
+	const under18 = can(locals.roles, 'minors.read')
+		? {
+				record: await getMinor(env.DB, profile.person.rota, today),
+				flags: flagsFor(await supervisionFor(env.DB, today), profile.person.rota),
+				today
+			}
+		: null;
 	return {
 		...profile,
+		under18,
 		game,
 		firstSunday,
 		guides: pages.map((p) => ({ slug: p.slug, title: p.title }))
@@ -62,7 +81,61 @@ async function who(db: D1Database, name: string) {
 	return person;
 }
 
+const answer = (r: MinorOutcome) =>
+	r.ok ? { ok: true, message: r.message } : fail(400, { ok: false, message: r.message });
+
+/** Every under-18 change: the capability, then the person from the address, never a field. */
+async function minorChange(locals: App.Locals, url: URL, name: string) {
+	const { rota: by } = requireCan(locals, 'minors.manage', url);
+	return { by, person: (await who(env.DB, name)).rota };
+}
+
 export const actions: Actions = {
+	minorMark: async ({ locals, url, params, request }) => {
+		const { by, person } = await minorChange(locals, url, params.name);
+		const f = await request.formData();
+		const turns18 = `${f.get('year') ?? ''}-${String(f.get('month') ?? '').padStart(2, '0')}`;
+		return answer(await markMinor(env.DB, person, turns18, by));
+	},
+	minorGuardian: async ({ locals, url, params, request }) => {
+		const { by, person } = await minorChange(locals, url, params.name);
+		const f = await request.formData();
+		return answer(
+			await saveGuardian(
+				env.DB,
+				person,
+				{
+					name: f.get('guardianName'),
+					relationship: f.get('relationship'),
+					phone: f.get('guardianPhone'),
+					email: f.get('guardianEmail'),
+					copy: f.has('copy')
+				},
+				by
+			)
+		);
+	},
+	minorConsent: async ({ locals, url, params, request }) => {
+		const { by, person } = await minorChange(locals, url, params.name);
+		const f = await request.formData();
+		return answer(
+			await saveConsent(
+				env.DB,
+				person,
+				{
+					team: f.get('team'),
+					website: f.get('website'),
+					social: f.get('social'),
+					sharing: f.get('sharing')
+				},
+				by
+			)
+		);
+	},
+	minorRemove: async ({ locals, url, params }) => {
+		const { by, person } = await minorChange(locals, url, params.name);
+		return answer(await removeMark(env.DB, person, by));
+	},
 	// The first (shadow) Sunday: the hub's own table. Nothing goes to the Sheet, no email.
 	plan: async ({ locals, url, params, request }) => {
 		const { rota } = requireCan(locals, 'newcomers.manage', url);

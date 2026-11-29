@@ -7,6 +7,7 @@ import { backupStatus } from '#lib/server/backup.js';
 import { ENQUIRY_JOB_WORDS, listEnquiries, setEnquiryStatus } from '#lib/server/enquiries.js';
 import { stoppingFaults } from '#lib/server/faults.js';
 import { todayIso } from '#lib/server/db.js';
+import { withoutGuardian } from '#lib/server/minors.js';
 import { countNewFeedback } from '#lib/server/feedback.js';
 import { requireCan } from '#lib/server/guards.js';
 import { askToCover, withdrawRequest } from '#lib/server/requests.js';
@@ -28,8 +29,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
 	const today = todayIso();
-	const [overview, waiting, offers, signOffs, feedback, faults, backup, misses] = await Promise.all(
-		[
+	const [overview, waiting, offers, signOffs, feedback, faults, backup, misses, noGuardian] =
+		await Promise.all([
 			overviewOnce(locals, env.DB, today),
 			// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
 			listEnquiries(env.DB, { status: 'new', limit: 20 }),
@@ -44,9 +45,10 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 			// For the "Backup" lamp (rota.read, checked above).
 			backupStatus(env.DB),
 			// Searches several people made and found nothing for (search.manage).
-			can(locals.roles, 'search.manage') ? repeatedMisses(env.DB, today) : []
-		]
-	);
+			can(locals.roles, 'search.manage') ? repeatedMisses(env.DB, today) : [],
+			// Under-18s with no guardian contact (minors.read).
+			can(locals.roles, 'minors.read') ? withoutGuardian(env.DB, today) : []
+		]);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
 		name: e.name,
@@ -65,6 +67,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		faults,
 		misses,
 		backup,
+		noGuardian,
 		canEdit: can(locals.roles, 'rota.edit')
 	};
 };

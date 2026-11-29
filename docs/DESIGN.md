@@ -885,6 +885,12 @@ plain text (`white-space: pre-line` for the bio), never linked.
 or a job colour (sizes 32, 40, 56 and 96; `face` overrides the lookup). Never use it, or a member's picture, on a public page. My details puts the three
 profile cards beside the rota forms from 1280px.
 
+## Under 18s (`src/lib/components/minors/`)
+
+- `Under18Mark` is the one marker (shield, "Under 18", info hue). `ConsentRow` and badges say "Agreed", "Not agreed" or "Not recorded" with an icon and colour; never red.
+- `SupervisionList` sits under a "Check supervision" heading; each row names its kind with the facts under it. `SupervisionCard` caps the list above a working page.
+- These components take data only from `minors.read` loads (`OwnRecord`: the person's own, no guardian details).
+
 ## Shoot board
 
 `/my/shoots`: `ui/Tabs` (Upcoming, Mine, Past, each with its count) over a `ui-list` of `ListRow`s, never columns. A row is a 48px date block (day over month), the shoot title, one meta line (day, time, place), then a status line of badges: the kind in its job colour (`photo` or `video` tone, always beside the words "Photo", "Video" or "Photo and video") and one state badge ("2 spots left", "Full", "You have a spot", "You uploaded"). The one action is a `Button` that opens a `Sheet` (shot list as plain lines, first names of who has a spot, Claim or "I can't now" or "I've uploaded"). Full and closed are neutral badges, never red. `/admin/shoots` is the content list template (`ContentList`: search, Coming up, Past, Archived, one "Post a shoot" primary) with one sheet for post and edit.

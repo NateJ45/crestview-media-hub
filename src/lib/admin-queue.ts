@@ -3,7 +3,16 @@
 // the overview already loads; nothing here decides what an open slot or an enquiry is.
 
 export type QueueKey =
-	'faults' | 'cant' | 'offers' | 'open' | 'enquiries' | 'signoffs' | 'feedback' | 'misses' | 'sync';
+	| 'faults'
+	| 'guardian'
+	| 'cant'
+	| 'offers'
+	| 'open'
+	| 'enquiries'
+	| 'signoffs'
+	| 'feedback'
+	| 'misses'
+	| 'sync';
 
 export interface QueueItem {
 	key: QueueKey;
@@ -33,6 +42,8 @@ export interface QueueInput {
 	faults?: { title: string; what: string }[];
 	/** Searches several people made and found nothing for (search.manage). */
 	misses?: { words: string; devices: number }[];
+	/** Under-18s with no guardian contact on file: rota names (`minors.read` only). */
+	noGuardian?: string[];
 }
 
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -63,6 +74,19 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: one ? first.what : 'New reports. Open the fault list.',
 			href: '/admin/faults',
 			icon: 'alert'
+		});
+	}
+	if (q.noGuardian?.length) {
+		const [first] = q.noGuardian;
+		const one = q.noGuardian.length === 1;
+		out.push({
+			key: 'guardian',
+			title: one
+				? `${first} has no guardian contact`
+				: `${q.noGuardian.length} under-18s have no guardian contact`,
+			detail: one ? 'Marked under 18. Add who to call.' : 'Add who to call for each.',
+			href: one ? `/admin/people/${encodeURIComponent(first)}#under-18` : '/admin/people/under-18',
+			icon: 'user'
 		});
 	}
 	if (q.cant.length) {
@@ -171,6 +195,8 @@ export interface QueueSource {
 	faults?: { title: string; what: string }[];
 	/** Only read for people with `search.manage`. */
 	misses?: { words: string; devices: number }[];
+	/** Only read for people with `minors.read`. */
+	noGuardian?: string[];
 }
 
 /**
@@ -212,6 +238,7 @@ export function queueInputFrom(
 		feedback: d.feedback ?? 0,
 		sync: o.sync,
 		faults: d.faults ?? [],
-		misses: d.misses ?? []
+		misses: d.misses ?? [],
+		noGuardian: d.noGuardian ?? []
 	};
 }

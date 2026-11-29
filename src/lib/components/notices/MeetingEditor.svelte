@@ -8,6 +8,7 @@
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
+	import MarkedNames from '#lib/components/minors/MarkedNames.svelte';
 	import { BlockEditor, SaveSheet, useUnsavedGuard } from '#lib/editor/index.js';
 	import { MEETING_BLOCKS, PLACE_MAX } from '#lib/meetings.js';
 	import { fmtAgo } from '../../../routes/(admin)/admin/format.js';
@@ -79,14 +80,6 @@
 					...(data.revisions.length ? [{ label: 'History', href: '#history' }] : []),
 					{ label: 'Archive', onselect: () => sendForm('archive-form'), danger: true }
 				]
-	);
-	const answerLine = $derived(
-		[
-			data.answers.yes.length ? `Coming: ${data.answers.yes.join(', ')}.` : '',
-			data.answers.no.length ? `Can't: ${data.answers.no.join(', ')}.` : ''
-		]
-			.filter(Boolean)
-			.join(' ') || 'Nobody has answered yet.'
 	);
 
 	const submit: SubmitFunction = () => {
@@ -225,7 +218,25 @@
 
 		{#if data.doc.published}
 			<Card title="Answers" figure={`${data.answers.yes.length} coming`}>
-				<p>{answerLine}</p>
+				{#if data.answers.yes.length}
+					<MarkedNames
+						lead="Coming:"
+						join=","
+						under18={data.under18}
+						people={data.answers.yes.map((name) => ({ name }))}
+					/>
+				{/if}
+				{#if data.answers.no.length}
+					<MarkedNames
+						lead="Can't:"
+						join=","
+						under18={data.under18}
+						people={data.answers.no.map((name) => ({ name }))}
+					/>
+				{/if}
+				{#if !data.answers.yes.length && !data.answers.no.length}
+					<p>Nobody has answered yet.</p>
+				{/if}
 			</Card>
 		{/if}
 	{/if}

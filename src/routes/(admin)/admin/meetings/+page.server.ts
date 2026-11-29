@@ -9,6 +9,8 @@ import { todayIso } from '#lib/server/db.js';
 import { DOC_PROBLEM_WORDS, listDocuments } from '#lib/server/documents.js';
 import { requireCan } from '#lib/server/guards.js';
 import { createMeeting, rsvpCounts } from '#lib/server/meetings.js';
+import { can } from '#lib/capabilities.js';
+import { minorsNow } from '#lib/server/minors.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -44,6 +46,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	// Soonest first; a draft with no day yet leads.
 	items.sort((a, b) => a.date.localeCompare(b.date));
 	return {
+		// Who gets the under-18 marker beside their answer (minors.read only).
+		under18: can(locals.roles, 'minors.read') ? [...(await minorsNow(env.DB, today)).keys()] : [],
 		upcoming: items.filter((i) => i.state !== 'archived' && !i.past),
 		past: items.filter((i) => i.state !== 'archived' && i.past).reverse(),
 		archived: items.filter((i) => i.state === 'archived')

@@ -170,6 +170,12 @@ export const SEMANTICS = {
 	'need-signoffs': s('medal', 'purple', 'Sign-offs'),
 	'need-sync': s('sync', 'warn', 'Rota sync'),
 	'need-misses': s('search', 'slate', 'Searches'),
+	'need-guardian': s('shield', 'indigo', 'Guardian contact'),
+	// Under 18s: calm hues, never red
+	'under-18': s('shield', 'indigo', 'Under 18'),
+	supervision: s('team', 'orange', 'Check supervision'),
+	consent: s('image', 'cyan', 'Photo consent'),
+	'in-picture': s('team', 'indigo', 'Who is in it'),
 	// For you items, by kind (server/for-you.ts ForYouKind)
 	// Board stages (enquiries and training)
 	'stage-new': s('user-plus', 'pink', 'New'),

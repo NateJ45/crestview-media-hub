@@ -27,6 +27,7 @@
 		Toolbar
 	} from '#lib/components/ui/index.js';
 	import AdminHeader from '../AdminHeader.svelte';
+	import SupervisionCard from '#lib/components/minors/SupervisionCard.svelte';
 	import EditCell from '../EditCell.svelte';
 	import ScheduleBoard from './ScheduleBoard.svelte';
 	import { rowLabel } from '../format.js';
@@ -141,6 +142,8 @@
 		{/if}
 	{/snippet}
 </AdminHeader>
+
+<SupervisionCard flags={data.supervision} />
 
 {#if data.services.length === 0}
 	<Card>
