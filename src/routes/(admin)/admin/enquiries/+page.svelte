@@ -55,6 +55,7 @@
 			job={c.job}
 			ago={c.when ? fmtAgo(c.when, now) : ''}
 			emailed={c.emailed}
+			todo={c.stage === 'tried' || c.stage === 'joined' ? c.todo : null}
 			onopen={() => open(c)}
 		/>
 	{/snippet}
@@ -77,5 +78,6 @@
 			? `${selected.movedBy}${selected.movedAt ? `, ${fmtStamp(selected.movedAt)}` : ''}`
 			: ''}
 		emailed={selected.emailed}
+		todo={selected.stage === 'tried' || selected.stage === 'joined' ? selected.todo : null}
 	/>
 {/if}

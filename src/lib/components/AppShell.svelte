@@ -10,6 +10,9 @@
 	import WikiSearch from './wiki/WikiSearch.svelte';
 	import SharedNotice from './SharedNotice.svelte';
 	import ShortcutHelp from './ShortcutHelp.svelte';
+	import FeedbackSheet from './feedback/FeedbackSheet.svelte';
+	import { can } from '#lib/capabilities.js';
+	import { page } from '$app/state';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -36,6 +39,7 @@
 </div>
 <WikiSearch />
 <ShortcutHelp />
+{#if can(page.data.myRoles, 'feedback.send')}<FeedbackSheet />{/if}
 
 <style>
 	.skip {

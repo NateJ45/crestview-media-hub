@@ -60,7 +60,11 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'emails.edit': ['coordinator', 'admin'],
 	'shoots.read': ['volunteer', 'coordinator', 'admin'],
 	'shoots.manage': ['coordinator', 'admin'],
-	'roles.manage': ['admin']
+	'roles.manage': ['admin'],
+	'firstSunday.edit': ['coordinator', 'admin', 'editor'],
+	'newcomers.manage': ['coordinator', 'admin'],
+	'feedback.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
+	'feedback.triage': ['coordinator', 'admin']
 };
 const ALL: AnyRole[] = [
 	'volunteer',
@@ -153,6 +157,7 @@ describe('the coordinator area sub-navigation', () => {
 	const hrefs = (roles: AnyRole[]) => adminPagesFor(roles).map((p) => p.href);
 	it('shows an editor only learning paths, courses, checklists, team news, guides, pictures and public pages', () => {
 		expect(hrefs(['volunteer', 'editor'])).toEqual([
+			'/admin/first-sunday',
 			'/admin/paths',
 			'/admin/courses',
 			'/admin/checklists',

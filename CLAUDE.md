@@ -157,6 +157,14 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - `/worship` shows the AV side by FIRST NAME only, through `worship-view.ts`, the one place that cuts the rota down. Never add contact details, away dates, standby or learning, the Roster, enquiries, health or anyone's Sundays to a worship page, search item or For you item.
 - Someone with only a worship role is keyed `guest:<sign-in id>` for course progress and the news marker (`personKey`), never by their typed name. Worship-only readers see only courses with `team: 'worship'` (`courseVisibleTo`).
 
+## Newcomer path and Feedback (built 2026-11-29)
+
+- README "Newcomer path" and "Feedback". Tables `newcomer_welcome`, `shadow_plans`, `feedback` are app-owned: nothing goes to the Sheet, nothing is emailed, nothing is deleted. The hub never writes the Roster.
+- The newcomer, buddy and sender are always `locals.rota` (or the person key), never a form field. Volunteers see buddy and coordinator by first name only; "How was it?" is for coordinators (`newcomers.manage`).
+- Enquiry-to-Roster matching stays on the server (`enquiryTodos`) and returns only the Roster name; it needs `enquiries.read` and `rota.read`. Never show it to anyone else.
+- The pack's starting wording in `src/lib/first-sunday.ts` stays generic (public repo): real directions are typed into `/admin/first-sunday`.
+- Feedback stays in the hub (`feedback.send`, `feedback.triage`, 10 a day each). Worship-only readers do not get these surfaces.
+
 ## Not built yet
 
 Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; README has the routes). Still to do:

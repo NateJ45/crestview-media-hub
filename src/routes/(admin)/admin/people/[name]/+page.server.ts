@@ -4,6 +4,8 @@ import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
 import { listPeople, listTraining, todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
+import { can } from '#lib/capabilities.js';
+import { cancelPlan, planDays, planFor, setPlan } from '#lib/server/newcomer.js';
 import { callAction } from '#lib/server/sheet.js';
 import { requestPull } from '#lib/server/sync.js';
 import { findPerson, profileData } from '#lib/server/people-profile.js';
@@ -19,7 +21,19 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		listPages(env.DB)
 	]);
 	if (!profile) error(404, 'Nobody on the Roster has that name.');
-	return { ...profile, guides: pages.map((p) => ({ slug: p.slug, title: p.title })) };
+	// The first (shadow) Sunday card: only for people who may plan one.
+	const today = todayIso();
+	const firstSunday = can(locals.roles, 'newcomers.manage')
+		? {
+				plan: await planFor(env.DB, profile.person.rota),
+				days: await planDays(env.DB, today),
+				buddies: (await listPeople(env.DB))
+					.filter((p) => p.status === 'On rota' && p.rota !== profile.person.rota)
+					.map((p) => p.rota)
+					.sort((a, b) => a.localeCompare(b))
+			}
+		: null;
+	return { ...profile, firstSunday, guides: pages.map((p) => ({ slug: p.slug, title: p.title })) };
 };
 
 async function who(db: D1Database, name: string) {
@@ -29,6 +43,26 @@ async function who(db: D1Database, name: string) {
 }
 
 export const actions: Actions = {
+	// The first (shadow) Sunday: the hub's own table. Nothing goes to the Sheet, no email.
+	plan: async ({ locals, url, params, request }) => {
+		const { rota } = requireCan(locals, 'newcomers.manage', url);
+		const person = await who(env.DB, params.name);
+		const f = await request.formData();
+		const field = (k: string) => String(f.get(k) ?? '');
+		const r = await setPlan(
+			env.DB,
+			{ person: person.rota, date: field('date'), job: field('job'), buddy: field('buddy') },
+			rota,
+			todayIso()
+		);
+		return r.ok ? { ok: true, message: r.message } : fail(r.status, { message: r.message });
+	},
+	cancelPlan: async ({ locals, url, params }) => {
+		const { rota } = requireCan(locals, 'newcomers.manage', url);
+		const person = await who(env.DB, params.name);
+		const r = await cancelPlan(env.DB, person.rota, rota);
+		return r.ok ? { ok: true, message: r.message } : fail(r.status, { message: r.message });
+	},
 	signOff: async ({ locals, url, params, request }) => {
 		const { rota } = requireCan(locals, 'rota.edit', url);
 		const person = await who(env.DB, params.name);

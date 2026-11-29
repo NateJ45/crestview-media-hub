@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
+	import FirstSundayPlan from '#lib/components/admin/FirstSundayPlan.svelte';
 	import {
 		Avatar,
 		Badge,
@@ -122,6 +123,13 @@
 	</aside>
 
 	<div class="stack">
+		{#if data.firstSunday}
+			<FirstSundayPlan
+				person={data.person.rota}
+				{...data.firstSunday}
+				suggested={data.paths.find((p) => p.level === 'Training')?.job}
+			/>
+		{/if}
 		<Card title="Learning" figure={`${path.done} of ${path.total} steps`}>
 			<div class="stack">
 				<Segmented

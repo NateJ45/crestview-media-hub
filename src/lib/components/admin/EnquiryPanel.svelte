@@ -1,6 +1,8 @@
 <script lang="ts">
 	// The enquiry's record beside the board: the only place its contact details appear.
 	import { DetailPanel } from '../ui/index.js';
+	import EnquiryTodo from './EnquiryTodo.svelte';
+	import type { EnquiryTodo as Todo } from '#lib/server/newcomer.js';
 
 	let {
 		open = $bindable(false),
@@ -10,8 +12,10 @@
 		asked,
 		stage,
 		movedBy,
-		emailed
+		emailed,
+		todo = null
 	}: {
+		todo?: Todo | null;
 		open?: boolean;
 		name: string;
 		contact: string;
@@ -46,6 +50,7 @@
 		<dt>Email to coordinators</dt>
 		<dd>{emailed === 'sent' ? 'Sent' : emailed === 'failed' ? 'Not sent' : 'Not tried'}</dd>
 	</dl>
+	{#if todo}<EnquiryTodo {todo} links />{/if}
 </DetailPanel>
 
 <style>

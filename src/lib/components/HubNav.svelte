@@ -16,6 +16,7 @@
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import Icon from './Icon.svelte';
 	import Sheet from './ui/Sheet.svelte';
+	import { openFeedback } from './feedback/feedback-state.svelte.js';
 	import ThemeChoice from './ThemeChoice.svelte';
 	import TextSizeChoice from './TextSizeChoice.svelte';
 	import { can } from '#lib/capabilities.js';
@@ -214,6 +215,20 @@
 				<a href={s.href} class="row switch"><Icon name={s.icon} size={22} />{s.label}</a>
 			</li>
 		{/each}
+		{#if can(roles, 'feedback.send')}
+			<li>
+				<button
+					type="button"
+					class="row quiet"
+					onclick={() => {
+						more = false;
+						openFeedback();
+					}}
+				>
+					<Icon name="mail" size={22} />Feedback
+				</button>
+			</li>
+		{/if}
 		<li>
 			<a href="/" class="row quiet"><Icon name="home" size={22} />Public site</a>
 		</li>

@@ -1302,3 +1302,11 @@ textarea.input {
 		min-width: 0;
 	}
 }
+
+/* A row of controls or an avatar beside its words, wrapping when there is no room. */
+.cluster {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--s-3);
+}

@@ -2,14 +2,19 @@
 	// One enquiry on the board: the name (opens the panel), what they are interested in, how
 	// long ago, and whether the coordinators were emailed. No contact details here.
 	import { Badge } from '../ui/index.js';
+	import EnquiryTodo from './EnquiryTodo.svelte';
+	import type { EnquiryTodo as Todo } from '#lib/server/newcomer.js';
 
 	let {
 		name,
 		job,
 		ago,
 		emailed,
+		todo = null,
 		onopen
 	}: {
+		/** Shown once they have tried or joined: what is left to do by hand. */
+		todo?: Todo | null;
 		name: string;
 		job: string;
 		ago: string;
@@ -26,6 +31,7 @@
 	{:else if emailed === 'failed'}
 		<Badge tone="warn" dot>Email not sent</Badge>
 	{/if}
+	{#if todo}<EnquiryTodo {todo} />{/if}
 </div>
 
 <style>

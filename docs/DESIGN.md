@@ -882,6 +882,14 @@ A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` 
   (re-checks content and capabilities). Public requests never write.
 - **History**: who, when, note, action, with Restore (working copy only; publishing stays a separate step; off while there are unsaved changes).
 
+## Welcome panel, First Sunday pack and feedback sheet (2026-11-29)
+
+- **Welcome panel** (`team/WelcomePanel`): leads `/my` while someone is new. Full width above the two columns. From 58rem of panel width: your day and your job paths side by side, Get set up in its own 20 to 24rem column; below that, one column in that order. Cards: first Sunday (the day, buddy, coordinators with the shared `Avatar`, and the one primary button, the pack) and one per job with its first three steps (icon, words, a "Done" / "To do" badge). With no Sunday on the rota the empty ticket, the empty list and "Your year" are not drawn. It rises in and out (fade only under reduced motion).
+- **Notes** (`team/FirstSundayNotes`): your day once the panel has gone, "Showing someone the ropes", and "How was it?" (`Segmented` 1 to 5 with words). They sit in the right column of `/my` from 1280px and after the ticket on a phone, so they never push Sunday down.
+- **First Sunday pack** (`/my/first-sunday`): a reading page, `PageAside first measure="52rem"`; the aside holds your day, buddy, who to ask and the actions. Parts are one card each with an icon and heading (`team/PackParts`), two up when there is room.
+- **Board checklist** (`admin/EnquiryTodo`): three rows on a Tried or Joined card; tick or clock icon, words, and a spoken ", done" / ", to do".
+- **Feedback sheet** (`feedback/FeedbackSheet`, one in `AppShell`): a `Sheet` opened from the name menu or More. Kinds are three radio tiles (icon, word, tick). Words stay until sent.
+
 ## Page templates
 
 **`/my` board** (My Sundays): one lead, the next Sunday as a ticket (when, arrive by, job, where,

@@ -15,6 +15,7 @@ import type { Shoot } from '#lib/shoots.js';
 import { myUpcomingShoots } from './shoots.js';
 import { addDays, getMeta, listChecklists, listPeople, sundaysFor } from './db.js';
 import { fromB64, hmacKey, toB64 } from './go-links.js';
+import { planEvents } from './newcomer.js';
 import { publicOrigin, type OriginEnv } from './origin.js';
 import { toCard } from './team-sundays.js';
 
@@ -239,7 +240,9 @@ export function feedCalendar(
 	lists: Checklist[],
 	today: string,
 	now = new Date(),
-	shoots: Shoot[] = []
+	shoots: Shoot[] = [],
+	/** Ready-made VEVENTs from other parts of the hub (a planned first Sunday: newcomer.ts). */
+	extra: string[] = []
 ): string {
 	const stamp = now
 		.toISOString()
@@ -263,7 +266,7 @@ export function feedCalendar(
 		'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
 		'X-PUBLISHED-TTL:PT6H',
 		...NEW_YORK,
-		...[...events, ...shootEvents].flatMap((e) => e.split('\r\n')),
+		...[...events, ...shootEvents, ...extra].flatMap((e) => e.split('\r\n')),
 		'END:VCALENDAR',
 		''
 	]
@@ -286,5 +289,10 @@ export async function buildFeed(
 		sundaysFor(db, rota, addDays(today, -PAST_DAYS), 80),
 		myUpcomingShoots(db, rota, today, PAST_DAYS)
 	]);
-	return feedCalendar(rows, rota, meta?.setup ?? null, lists, today, now, shoots);
+	const stamp = now
+		.toISOString()
+		.replace(/[-:]/g, '')
+		.replace(/\.\d+Z$/, 'Z');
+	const first = await planEvents(db, rota, addDays(today, -PAST_DAYS), stamp);
+	return feedCalendar(rows, rota, meta?.setup ?? null, lists, today, now, shoots, first);
 }

@@ -75,6 +75,30 @@ export const adminPages: AdminPage[] = [
 		lede: 'Everyone on the rota, one page each: jobs, learning, Sundays and how to reach them.'
 	},
 	{
+		href: '/admin/new-people',
+		cap: 'newcomers.manage',
+		icon: 'team',
+		label: 'New people',
+		title: 'New people',
+		lede: 'Everyone in their first eight weeks, and what would help each of them next.'
+	},
+	{
+		href: '/admin/first-sunday',
+		cap: 'firstSunday.edit',
+		icon: 'book',
+		label: 'First Sunday',
+		title: 'First Sunday pack',
+		lede: 'What a newcomer reads before they come: where to go, when, and what will happen.'
+	},
+	{
+		href: '/admin/feedback',
+		cap: 'feedback.triage',
+		icon: 'mail',
+		label: 'Feedback',
+		title: 'Feedback',
+		lede: 'What the team has said about the hub. Mark it noted or done, or archive it.'
+	},
+	{
 		href: '/admin/paths',
 		cap: 'training.edit',
 		icon: 'route',
@@ -268,6 +292,7 @@ const GROUPS: GroupDef[] = [
 		section: 'run',
 		tabs: [
 			{ href: '/admin/people', label: 'Everyone' },
+			{ href: '/admin/new-people' },
 			{ href: '/admin/roster' },
 			{ href: '/admin/enquiries' },
 			{ href: '/admin/people/roles' }
@@ -295,7 +320,8 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/pages' },
 			{ href: '/admin/media' },
 			{ href: '/admin/news' },
-			{ href: '/admin/emails', label: 'Email words' }
+			{ href: '/admin/emails', label: 'Email words' },
+			{ href: '/admin/first-sunday' }
 		]
 	},
 	{
@@ -303,7 +329,7 @@ const GROUPS: GroupDef[] = [
 		label: 'Insights',
 		icon: 'chart',
 		section: 'manage',
-		tabs: [{ href: '/admin/report' }, { href: '/admin/health' }]
+		tabs: [{ href: '/admin/report' }, { href: '/admin/health' }, { href: '/admin/feedback' }]
 	},
 	{
 		key: 'setup',
