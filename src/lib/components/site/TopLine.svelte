@@ -230,12 +230,16 @@
 		.cta {
 			display: none;
 		}
-		/* Under the brand, clear of the hero's Pause button at the top right. */
+		/* Under the brand, never beside the sign-in. */
 		.extras {
 			position: absolute;
 			left: var(--public-pad);
 			top: calc(var(--topline-h) + var(--s-1));
 			padding: 0;
+		}
+		/* A dark hero has its own row there (Skip intro and Pause), so one row lower. */
+		.dark .extras {
+			top: calc(var(--topline-h) + var(--tap) + var(--s-3));
 		}
 		.extras.bare {
 			display: none;

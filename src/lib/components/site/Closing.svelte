@@ -107,8 +107,8 @@
 		min-height: 3.5rem;
 		padding: 0 var(--s-8);
 		border-radius: var(--r-pill);
-		box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5);
-		color: #ffffff;
+		box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--side-ink-strong) 50%, transparent);
+		color: var(--side-ink-strong);
 		font-size: var(--t-md);
 	}
 	.church {

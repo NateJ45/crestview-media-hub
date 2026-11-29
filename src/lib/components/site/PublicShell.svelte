@@ -108,6 +108,12 @@
 	main > :global(.page-wrap:first-child) {
 		padding-top: calc(var(--topline-h) + var(--s-6));
 	}
+	/* Phones: while the Watch lamp sits under the brand, a light page starts below it. */
+	@media (max-width: 479px) {
+		.shell:has(:global(header.top:not(.dark) a.watch)) > main > :global(.page-wrap:first-child) {
+			padding-top: calc(var(--topline-h) + var(--tap) + var(--s-4));
+		}
+	}
 	/* The footer sits at the foot of a short page. */
 	.shell > :global(.foot) {
 		margin-top: auto;

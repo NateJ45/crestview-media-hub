@@ -310,8 +310,8 @@
 	}
 	@media (max-width: 479px) {
 		.join .item {
-			background: #ffffff;
-			color: #032868;
+			background: var(--side-ink-strong);
+			color: var(--chrome);
 			font-weight: 700;
 		}
 		.join .pill {
