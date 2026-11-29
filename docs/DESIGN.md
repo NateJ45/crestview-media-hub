@@ -1086,6 +1086,11 @@ part of `ui:budget` or CI.
   per toolbar, one radius and border weight per kind of thing.
 - Mark any other repeated trailing element with `data-align` so the check watches it.
 
+- Reuse the kit for grids and lists before writing page CSS: `AutoGrid` (equal columns that fill the width, tiles and short fields), `RowList` (padded rows with a rule between, inside a flush card), `Hidden` (hidden form values), `KpiStrip` for headline numbers, `SectionHeader`, and the `.fine` class for small muted text. `ui:budget` counts page-local CSS and raw controls, so a page that needs more moves it into a component.
+- A short "nothing yet" card (`pad="line"`) fills its area like any card: it stretches to the height of the card beside it and the width of its column, never sits narrower or shorter.
+- Badge blocks on Progress are as wide as their own tiles (`--n` of them), so a group is never split four and one.
+- A timestamp the server wrote (ends in `Z`) is shown with `instantText` (church time), never `whenText`, which is for wall-clock times from the Sheet.
+
 **Don't**
 
 - Right-align a column of cells of different widths by their text.
