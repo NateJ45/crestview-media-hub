@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The top of every coordinator page: the page's title and lede from nav.ts, the page's own
-	// meta and actions, and the view tabs for its destination (Sundays, People, Content,
-	// Setup) when there is more than one view. The rota sync state is in the shell (the
+	// meta and actions, and the view tabs for its destination (admin-nav.ts) when there
+	// is more than one view. The rota sync state is in the shell (the
 	// sidebar foot and the phone header), not here.
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';

@@ -14,6 +14,7 @@ import {
 	STEP_INFO,
 	isStepKind,
 	matrixAfterSignOff,
+	pathProgress,
 	selfTicked,
 	signedOff,
 	starterSteps,
@@ -21,7 +22,7 @@ import {
 	type ProgressMark
 } from '#lib/training-paths.js';
 import { createDocument, getBySlug, getPublished, isSlug, type Doc } from './documents.js';
-import { audit } from './db.js';
+import { audit, listPeople, listTraining } from './db.js';
 
 export const PATH_KIND = 'path';
 export const MAX_STEPS = 20;
@@ -391,4 +392,37 @@ export async function undoSignOff(
 		message:
 			'Sign-off taken back. The Training tab is unchanged: change it on the Training page if it needs it.'
 	};
+}
+
+/**
+ * People whose next step on a path they have started is a coordinator's sign-off (the
+ * overview's queue). Jobs the Training tab already calls Trained are left out, and so is
+ * anyone not on rota.
+ */
+export async function signOffsWaiting(db: D1Database): Promise<{ person: string; job: string }[]> {
+	const marks = await progressFor(db);
+	if (!marks.length) return [];
+	const [paths, people, training] = await Promise.all([
+		livePaths(db),
+		listPeople(db),
+		listTraining(db)
+	]);
+	const out: { person: string; job: string }[] = [];
+	for (const p of people) {
+		if (p.status !== 'On rota') continue;
+		const row = trainingRow(training, p);
+		for (const path of paths) {
+			const mine = marks.filter((m) => m.person === p.rota && m.job === path.job);
+			if (!mine.length) continue;
+			const level = String(row?.[path.job] ?? '')
+				.trim()
+				.toLowerCase();
+			if (level === 'trained') continue;
+			const next = pathProgress(path.steps, mine).next;
+			if (next && signedOff(next.kind)) {
+				out.push({ person: p.rota, job: TRAINING_INFO[path.job].job });
+			}
+		}
+	}
+	return out;
 }

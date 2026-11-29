@@ -163,6 +163,7 @@
 							class:primary={isPrimary}
 							class:num={col.type === 'number'}
 							class:second={col.role === 'secondary'}
+							class:phone-hide={col.phoneHide?.(row)}
 						>
 							{#if isPrimary && link}
 								<a class="rowlink" href={link}>
@@ -467,6 +468,9 @@
 		}
 		td.primary::before,
 		td.act::before {
+			display: none;
+		}
+		td.phone-hide {
 			display: none;
 		}
 		td.act {

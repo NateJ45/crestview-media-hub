@@ -399,3 +399,8 @@
 		transform: none;
 	}
 }
+
+/* A page's view switch, on its own row under the tabs, where filters live. */
+.adm-viewpick {
+	margin-bottom: var(--gutter);
+}

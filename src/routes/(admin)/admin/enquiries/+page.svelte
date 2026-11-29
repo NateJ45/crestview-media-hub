@@ -5,6 +5,7 @@
 	// Moving never emails anyone, and any column can go to any other, so a move happens at
 	// once with Undo in a toast.
 	import EnquiryCard from '#lib/components/admin/EnquiryCard.svelte';
+	import JoinLink from '#lib/components/admin/JoinLink.svelte';
 	import EnquiryPanel from '#lib/components/admin/EnquiryPanel.svelte';
 	import { EmptyState, StageBoard } from '#lib/components/ui/index.js';
 	import { postMove } from '#lib/stage-board-client.js';
@@ -34,7 +35,11 @@
 	};
 </script>
 
-<AdminHeader />
+<AdminHeader>
+	{#snippet actions()}
+		<JoinLink variant="primary" />
+	{/snippet}
+</AdminHeader>
 
 <StageBoard
 	label="Try a Sunday enquiries"
