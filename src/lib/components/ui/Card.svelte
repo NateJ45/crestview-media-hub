@@ -9,6 +9,9 @@
 	// stretches to its row and the body takes the spare height.
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
+	import IconTile from './IconTile.svelte';
+	import { sem as lookup } from '#lib/semantics.js';
+	import { changed } from '#lib/motion.js';
 
 	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	type FigureTone = 'default' | 'ok' | 'warn' | 'bad' | 'sky';
@@ -19,6 +22,7 @@
 		pad = 'md',
 		tone = 'default',
 		job,
+		sem,
 		label,
 		title,
 		level = 2,
@@ -36,6 +40,8 @@
 		pad?: 'md' | 'lg' | 'flush' | 'line';
 		tone?: 'default' | 'tint' | 'sky' | 'warn';
 		job?: Job;
+		/** A key in #lib/semantics.ts: the header gets that icon tile and a tint of its hue. */
+		sem?: string;
 		/** Accessible name for a section card without its own heading. */
 		label?: string;
 		/** Card header title (a heading at `level`). */
@@ -76,11 +82,12 @@
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 		aria-labelledby={hid}
 	>
-		<header class="ch">
+		<header class="ch" class:tinted={!!sem} data-hue={sem ? lookup(sem).hue : undefined}>
+			{#if sem}<IconTile {sem} size="sm" />{/if}
 			<svelte:element this={`h${level}`} class="ch-title" id={hid}>
 				{title}
 				{#if figure !== undefined && figure !== ''}
-					<span class="ch-fig fig-{figureTone}">{figure}</span>
+					<span class="ch-fig fig-{figureTone}" use:changed>{figure}</span>
 				{/if}
 			</svelte:element>
 			{#if link}
@@ -147,9 +154,17 @@
 		/* The link or control stays on the title's row, on phones too (Asana, Monarch);
 		   the title wraps inside its own box instead. */
 		gap: var(--s-2) var(--s-4);
-		min-height: 3.25rem;
-		padding: var(--s-2) var(--card-pad);
+		/* The same height with or without a link or button in it, in both text sizes. */
+		min-height: max(3.25rem, calc(var(--btn-h) + var(--s-2)));
+		/* 3px, so a 44px link plus the hairline still fits inside the minimum. */
+		padding: 3px var(--card-pad);
 		border-bottom: 1px solid var(--ln);
+	}
+	.ch.tinted {
+		justify-content: flex-start;
+		gap: var(--s-2) var(--s-3);
+		background: color-mix(in srgb, var(--huebg) 70%, transparent);
+		border-bottom-color: color-mix(in srgb, var(--hue) 28%, var(--ln));
 	}
 	.ch-title {
 		display: flex;

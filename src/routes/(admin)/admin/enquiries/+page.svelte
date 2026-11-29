@@ -18,11 +18,11 @@
 	type Card = (typeof data.enquiries)[number];
 
 	const stages: Stage[] = [
-		{ id: 'new', label: 'New' },
-		{ id: 'contacted', label: 'Contacted' },
-		{ id: 'tried', label: 'Tried a Sunday' },
-		{ id: 'joined', label: 'Joined' },
-		{ id: 'closed', label: 'Not going ahead', collapsed: true }
+		{ id: 'new', label: 'New', sem: 'stage-new' },
+		{ id: 'contacted', label: 'Contacted', sem: 'stage-contacted' },
+		{ id: 'tried', label: 'Tried a Sunday', sem: 'stage-tried' },
+		{ id: 'joined', label: 'Joined', sem: 'stage-joined' },
+		{ id: 'closed', label: 'Not going ahead', collapsed: true, sem: 'stage-closed' }
 	];
 	const stageWord = (id: string) => stages.find((s) => s.id === id)?.label ?? id;
 	const now = Date.now();

@@ -4,7 +4,8 @@
 	// coverage and who has said "I'll be there". Amber is "worth a look", never red; a lamp is
 	// always beside its words and number, so it never relies on colour.
 	import SegMeter from '../ui/SegMeter.svelte';
-	import { countUp } from '#lib/motion.js';
+	import IconTile from '../ui/IconTile.svelte';
+	import { changed, countUp } from '#lib/motion.js';
 	import type { SystemLamp } from '#lib/console-systems.js';
 
 	let { lamps, class: extra = '' }: { lamps: SystemLamp[]; class?: string } = $props();
@@ -21,11 +22,12 @@
 					class:link={!!l.href}
 				>
 					<span class="top">
+						<IconTile sem="lamp-{l.key === 'cover' ? 'coverage' : l.key}" size="sm" />
 						<i class="bulb" aria-hidden="true"></i>
 						<span class="lbl">{l.label}</span>
 					</span>
 					<span class="num readout" use:countUp>{l.readout}</span>
-					<span class="words">{l.words}</span>
+					<span class="words" use:changed>{l.words}</span>
 					{#if l.gauge}
 						<SegMeter
 							thin
@@ -85,6 +87,8 @@
 	}
 	.bulb {
 		flex: none;
+		order: 1;
+		margin-left: auto;
 		width: 11px;
 		height: 11px;
 		border-radius: 3px;

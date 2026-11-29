@@ -22,7 +22,7 @@
 		});
 </script>
 
-<BoardCard id="news" title="Team news" figure={unread ? `${unread} new` : undefined}>
+<BoardCard sem="news" id="news" title="Team news" figure={unread ? `${unread} new` : undefined}>
 	<ul class="rows">
 		{#each items as n (n.slug)}
 			<li>

@@ -258,6 +258,7 @@
 		{:else}
 			<Card
 				class="s-6 m-12"
+				sem="coverage"
 				title="Jobs filled over time"
 				figure={rateWords(data.current.weeks8.rate)}
 				figureTone="sky"
@@ -277,7 +278,7 @@
 				/>
 			</Card>
 
-			<Card class="s-6 m-12" title="People on the rota and trained">
+			<Card class="s-6 m-12" sem="people" title="People on the rota and trained">
 				<p class="reading">
 					On the rota: {thenNow(first.people.onRota, data.current.people.onRota)}. Trained on a job:
 					{thenNow(first.people.trainedAny, data.current.people.trainedAny)}.
@@ -306,7 +307,7 @@
 				</div>
 			</Card>
 
-			<Card class="s-5 m-12" title="Trained on each job">
+			<Card class="s-5 m-12" sem="training-by-job" title="Trained on each job">
 				<p class="reading">People trained on each job today. Striped means still learning.</p>
 				<BarChart
 					data={jobBars}
@@ -317,7 +318,7 @@
 				/>
 			</Card>
 
-			<Card class="s-7 m-12" title="Who confirmed, Sunday by Sunday">
+			<Card class="s-7 m-12" sem="confirm" title="Who confirmed, Sunday by Sunday">
 				<p class="reading">For each Sunday, the last count taken on or before that day.</p>
 				{#if sundayBars.length === 0}
 					<p class="calm">No Sunday has been counted yet.</p>
@@ -337,7 +338,7 @@
 				{/if}
 			</Card>
 
-			<Card class="s-12" title="Finding cover" figure="Last 90 days">
+			<Card class="s-12" sem="cover" title="Finding cover" figure="Last 90 days">
 				<p class="reading">
 					"I can't make it" sent from the hub, and asks made from the gaps card on the overview.
 					Time to fill runs from the "can't make it" (or the first ask) to the yes.
@@ -345,7 +346,7 @@
 				<KpiStrip label="Finding cover, last 90 days" items={coverItems} />
 			</Card>
 
-			<Card class="s-12" title="Enquiries and swaps each month">
+			<Card class="s-12" sem="enquiries" title="Enquiries and swaps each month">
 				<p class="reading">
 					Sign-ups from the Try a Sunday form, and swaps in the rota Sheet's Swap Log (which keeps
 					only its newest 50).
@@ -375,7 +376,7 @@
 				</div>
 			</Card>
 
-			<Card class="s-12" title="The numbers" pad="flush">
+			<Card class="s-12" sem="trend" title="The numbers" pad="flush">
 				<DataTable
 					columns={dayCols}
 					rows={tableRows}
@@ -388,6 +389,7 @@
 
 		<Card
 			class={quiet ? 's-12' : 's-6 m-12'}
+			sem="order"
 			title="The usual order"
 			figure="{use.views} {use.views === 1 ? 'open' : 'opens'}"
 		>
@@ -418,6 +420,7 @@
 
 		<Card
 			class="s-6 m-12"
+			sem="helped"
 			title="Did the guides help?"
 			figure={plural(answers, 'answer', 'answers')}
 			pad={answers === 0 ? 'line' : 'md'}
@@ -454,6 +457,7 @@
 
 		<Card
 			class={quiet ? 's-6 m-12' : 's-12'}
+			sem="searches"
 			title="Searched for, not found"
 			figure="Last 90 days"
 			pad={data.misses.length === 0 ? 'line' : 'md'}

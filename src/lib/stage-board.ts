@@ -9,6 +9,8 @@ export interface Stage {
 	hint?: string;
 	/** Starts folded (a "Not going ahead" column): the head stays, the cards show on open. */
 	collapsed?: boolean;
+	/** A key in #lib/semantics.ts for the column's icon and hue. */
+	sem?: string;
 }
 
 export interface BoardCard {

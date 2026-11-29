@@ -9,7 +9,7 @@
 	import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 	import { adminLive } from '#lib/live-context.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { listFlip, reveal, vtName } from '#lib/motion.js';
+	import { appear, leave, listFlip, reveal, vtName } from '#lib/motion.js';
 	import {
 		Badge,
 		Button,
@@ -151,6 +151,7 @@
 
 			{#if hasDetail}
 				<Card
+					sem="cover"
 					title="Cover and gaps"
 					titleId="cover"
 					figure={attention ? `${attention} to look at` : undefined}
@@ -160,6 +161,7 @@
 					<ul class="ui-list" aria-labelledby="cover">
 						{#each cants as p (p.person + p.slot)}
 							<ListRow
+								sem="need-cant"
 								title="{p.person} can't make it"
 								meta="{SLOT_INFO[p.slot].job}, {serviceWords(SLOT_INFO[p.slot].service)}, {fmtDay(
 									data.confirmCard.date ?? ''
@@ -186,7 +188,14 @@
 						{/each}
 						{#each weeks as w, i (w.date)}
 							{@const d = dateParts(w.date)}
-							<li class="att" class:soonest={i === 0} use:reveal={{ index: i }} animate:listFlip>
+							<li
+								class="att"
+								class:soonest={i === 0}
+								use:reveal={{ index: i }}
+								animate:listFlip
+								in:appear
+								out:leave
+							>
 								<span
 									class="adm-date warn"
 									style:view-transition-name={vtName('week', w.date)}
@@ -227,6 +236,7 @@
 						{/if}
 						{#each enquiries as e (e.id)}
 							<ListRow
+								sem="need-enquiries"
 								title="{e.name} asked to try a Sunday"
 								meta="{e.job}. {e.contact}{e.when ? `. ${fmtAgo(e.when, now)}` : ''}"
 							>
@@ -263,6 +273,7 @@
 			<ConfirmCard card={data.confirmCard} day={fmtDay(data.confirmCard.date ?? '')} />
 
 			<Card
+				sem="changes"
 				title="Recent changes"
 				figure={data.changes.length ? undefined : 'none yet'}
 				link={data.changes.length ? { href: '/admin/logs', label: 'See all' } : undefined}
@@ -294,6 +305,7 @@
 		items={[
 			{
 				label: 'Open slots',
+				sem: 'kpi-open',
 				value: data.openCount,
 				tone: data.openCount > 0 ? 'warn' : 'ok',
 				hint:
@@ -303,22 +315,25 @@
 			},
 			{
 				label: 'People on the rota',
+				sem: 'kpi-people',
 				value: data.onRotaCount,
 				tone: 'sky',
 				hint: 'From the Roster tab'
 			},
 			{
 				label: 'Signed in this month',
+				sem: 'kpi-signed-in',
 				value: data.signedInThisMonth,
 				tone: 'ok',
 				hint: `${data.signedIn} ${data.signedIn === 1 ? 'person has' : 'people have'} ever signed in`
 			},
-			{ label: 'Trained on a job', value: data.trainedCount, hint: trainedHint }
+			{ label: 'Trained on a job', sem: 'kpi-trained', value: data.trainedCount, hint: trainedHint }
 		]}
 	/>
 
 	<Card
 		class="s-7 m-12 level"
+		sem="coverage"
 		title="Jobs filled each Sunday"
 		figure="{filledPct}% filled"
 		figureTone={filledPct === 100 ? 'ok' : 'default'}
@@ -339,7 +354,7 @@
 		{/if}
 	</Card>
 
-	<Card class="s-5 m-12 level" title="Coverage by job" figure="{filled} of {needed}">
+	<Card class="s-5 m-12 level" sem="by-job" title="Coverage by job" figure="{filled} of {needed}">
 		<div class="bars">
 			{#each data.jobStats as j (j.job)}
 				<ProgressBar
@@ -355,7 +370,12 @@
 		</div>
 	</Card>
 
-	<Card class="s-9 m-12" title="Training by job" figure="{data.trainedCount} trained">
+	<Card
+		class="s-9 m-12 level"
+		sem="training-by-job"
+		title="Training by job"
+		figure="{data.trainedCount} trained"
+	>
 		<div class="bars wide">
 			{#each data.trainStats as t (t.job)}
 				<ProgressBar

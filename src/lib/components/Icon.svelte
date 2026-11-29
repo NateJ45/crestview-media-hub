@@ -1,6 +1,9 @@
 <script lang="ts">
 	// Inline stroke icons, one weight, decorative (labels always sit beside them).
+	// Newer ones are path data in #lib/icon-paths.ts.
+	import { EXTRA_ICONS, type ExtraIcon } from '#lib/icon-paths.js';
 	type Name =
+		| ExtraIcon
 		| 'home'
 		| 'jobs'
 		| 'route'
@@ -44,6 +47,7 @@
 		| 'bell'
 		| 'medal';
 	let { name, size = 22, stroke = 2 }: { name: Name; size?: number; stroke?: number } = $props();
+	const extra = $derived((EXTRA_ICONS as Record<string, readonly string[] | undefined>)[name]);
 </script>
 
 <svg
@@ -57,7 +61,9 @@
 	stroke-linejoin="round"
 	aria-hidden="true"
 >
-	{#if name === 'home'}
+	{#if extra}
+		{#each extra as d (d)}<path {d} />{/each}
+	{:else if name === 'home'}
 		<path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-6h4v6" />
 	{:else if name === 'jobs'}
 		<path d="M6 4v3M6 10v10M12 4v9M12 16v4M18 4v5M18 12v8" /><path

@@ -7,9 +7,14 @@ import type { StepKind } from './training-paths.js';
 export type TrainingStage = 'not' | 'learning' | 'trained';
 
 export const TRAINING_STAGES: Stage[] = [
-	{ id: 'not', label: 'Not started' },
-	{ id: 'learning', label: 'Learning', hint: 'Shadowing, or with someone beside them' },
-	{ id: 'trained', label: 'Trained', hint: 'Can do it alone' }
+	{ id: 'not', label: 'Not started', sem: 'stage-not' },
+	{
+		id: 'learning',
+		label: 'Learning',
+		sem: 'stage-learning',
+		hint: 'Shadowing, or with someone beside them'
+	},
+	{ id: 'trained', label: 'Trained', sem: 'stage-trained', hint: 'Can do it alone' }
 ];
 
 const RANK: Record<TrainingStage, number> = { not: 0, learning: 1, trained: 2 };

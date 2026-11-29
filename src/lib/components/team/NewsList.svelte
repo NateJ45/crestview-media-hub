@@ -37,7 +37,7 @@
 <div class="board">
 	{#each items as n, i (n.slug)}
 		<div id={n.slug} class="item" use:reveal={{ index: i }}>
-			<Card as="article" title={n.title} figure={day(n.publishedAt)}>
+			<Card as="article" sem="news" title={n.title} figure={day(n.publishedAt)}>
 				<div class="stack">
 					<p class="tags">
 						<span class="by">From {n.by}</span>

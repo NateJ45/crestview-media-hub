@@ -1,0 +1,254 @@
+// The one map of what things look like at a glance (docs/DESIGN.md "Icons and semantics"):
+// key to icon, hue and word. Components read it (ui/IconTile, Card `sem`, ListRow `sem`...)
+// so a destination, a card type or a kind of row looks the same everywhere. A hue never
+// carries meaning alone: the icon or tile always sits beside a word. Red and green are not
+// decoration here: `ok` is only for a finished or confirmed state.
+import type { ExtraIcon } from './icon-paths.js';
+
+export type BaseIcon =
+	| 'home'
+	| 'jobs'
+	| 'route'
+	| 'plus'
+	| 'camera'
+	| 'team'
+	| 'clock'
+	| 'slides'
+	| 'mail'
+	| 'heart'
+	| 'mic'
+	| 'video'
+	| 'live'
+	| 'calendar'
+	| 'list'
+	| 'user'
+	| 'check'
+	| 'book'
+	| 'chart'
+	| 'search'
+	| 'edit'
+	| 'info'
+	| 'alert'
+	| 'wrench'
+	| 'inbox'
+	| 'bell'
+	| 'medal';
+export type SemIcon = BaseIcon | ExtraIcon;
+
+/** Hues, drawn from tokens by `[data-hue]` in app.css: seven accents, then the job colours
+ *  (job things only), then the two state hues and plain grey. */
+export const HUES = [
+	'blue',
+	'indigo',
+	'purple',
+	'pink',
+	'orange',
+	'cyan',
+	'slate',
+	'sound',
+	'pp',
+	'cam',
+	'stream',
+	'photo',
+	'video',
+	'ok',
+	'warn',
+	'neutral'
+] as const;
+export type Hue = (typeof HUES)[number];
+
+export interface Semantic {
+	icon: SemIcon;
+	hue: Hue;
+	label: string;
+}
+
+const s = (icon: SemIcon, hue: Hue, label: string): Semantic => ({ icon, hue, label });
+
+export const SEMANTICS = {
+	// Destinations
+	'my-sundays': s('calendar', 'blue', 'My Sundays'),
+	'this-sunday': s('team', 'cyan', 'This Sunday'),
+	'for-you': s('inbox', 'pink', 'For you'),
+	academy: s('book', 'purple', 'Academy'),
+	paths: s('route', 'purple', 'Job paths'),
+	courses: s('medal', 'purple', 'Courses'),
+	guides: s('book', 'indigo', 'Guides'),
+	checklists: s('list', 'cyan', 'Checklists'),
+	news: s('megaphone', 'orange', 'News'),
+	shoots: s('camera', 'photo', 'Shoots'),
+	details: s('user', 'indigo', 'My details'),
+	settings: s('sliders', 'slate', 'Settings'),
+	today: s('sun', 'orange', 'Today'),
+	schedule: s('calendar', 'blue', 'Schedule'),
+	people: s('team', 'indigo', 'People'),
+	training: s('route', 'purple', 'Training'),
+	site: s('globe', 'cyan', 'Site and news'),
+	insights: s('chart', 'pink', 'Insights'),
+	setup: s('wrench', 'slate', 'Setup'),
+	overview: s('home', 'blue', 'Overview'),
+	order: s('list', 'purple', 'Order of service'),
+	staff: s('home', 'blue', 'Church overview'),
+	// Views of one thing (tabs)
+	draft: s('note', 'slate', 'Draft rota'),
+	'worship-docs': s('mic', 'purple', 'Worship documents'),
+	roster: s('list', 'cyan', 'Roster'),
+	enquiries: s('user-plus', 'pink', 'Enquiries'),
+	roles: s('shield', 'slate', 'Roles'),
+	pages: s('globe', 'cyan', 'Public pages'),
+	media: s('image', 'orange', 'Pictures'),
+	emails: s('mail', 'indigo', 'Email words'),
+	report: s('chart', 'pink', 'Report'),
+	health: s('heart', 'pink', 'Rota health'),
+	logs: s('history', 'slate', 'Logs'),
+	// Cards and sections
+	needs: s('bell', 'orange', 'Needs you'),
+	systems: s('live', 'cyan', 'Systems'),
+	cover: s('hand', 'orange', 'Cover and gaps'),
+	confirm: s('user-check', 'blue', 'Who has confirmed'),
+	'next-up': s('calendar', 'blue', 'Next up'),
+	changes: s('history', 'slate', 'Recent changes'),
+	coverage: s('chart', 'blue', 'Jobs filled'),
+	'by-job': s('jobs', 'cyan', 'Coverage by job'),
+	'training-by-job': s('route', 'purple', 'Training by job'),
+	'sign-ins': s('key', 'indigo', 'Hub sign-ins'),
+	'next-sundays': s('calendar', 'blue', 'Your next Sundays'),
+	year: s('chart', 'pink', 'Your year'),
+	path: s('route', 'purple', 'Your path'),
+	'get-set-up': s('flag', 'orange', 'Get set up'),
+	'open-jobs': s('plus', 'cyan', 'Open jobs'),
+	fixes: s('wrench', 'orange', "Something's wrong?"),
+	'cover-asks': s('hand', 'orange', 'Can you cover?'),
+	dates: s('calendar', 'cyan', 'Dates and calendar'),
+	away: s('user-x', 'orange', "Sundays I'm away"),
+	wishes: s('heart', 'pink', 'My wishes'),
+	learning: s('book', 'purple', 'Learning'),
+	appearance: s('sliders', 'indigo', 'How the hub looks'),
+	calendar: s('calendar', 'blue', 'Your calendar'),
+	devices: s('key', 'slate', 'Signed in on'),
+	services: s('clock', 'blue', 'Services'),
+	'swap-date': s('sync', 'cyan', 'Next swap date'),
+	coordinators: s('shield', 'indigo', 'Coordinators'),
+	specials: s('flag', 'orange', 'Special services'),
+	contact: s('phone', 'cyan', 'How to reach them'),
+	'on-hub': s('key', 'slate', 'On the hub'),
+	swaps: s('sync', 'orange', 'Swaps'),
+	trend: s('chart', 'blue', 'Trend'),
+	target: s('target', 'orange', 'Goal'),
+	searches: s('search', 'slate', 'Searches'),
+	helped: s('heart', 'pink', 'Did the guides help?'),
+	// "Needs you" rows, by kind (admin-queue.ts QueueKey)
+	'need-cant': s('user-x', 'orange', "Can't make it"),
+	'need-offers': s('hand', 'cyan', 'Offers to cover'),
+	'need-open': s('calendar', 'warn', 'Open jobs'),
+	'need-enquiries': s('user-plus', 'pink', 'New enquiries'),
+	'need-signoffs': s('medal', 'purple', 'Sign-offs'),
+	'need-sync': s('sync', 'warn', 'Rota sync'),
+	// For you items, by kind (server/for-you.ts ForYouKind)
+	'fy-ask': s('question', 'orange', 'Cover ask'),
+	'fy-offer': s('hand', 'cyan', 'Your offer'),
+	'fy-news': s('megaphone', 'orange', 'News'),
+	'fy-sunday': s('calendar', 'blue', 'Sunday changed'),
+	'fy-enquiry': s('user-plus', 'pink', 'Enquiry'),
+	'fy-open-offer': s('hand', 'indigo', 'Offer waiting'),
+	'fy-open-ask': s('clock', 'slate', 'Ask waiting'),
+	'fy-shoot': s('camera', 'photo', 'Shoot'),
+	// Board stages (enquiries and training)
+	'stage-new': s('user-plus', 'pink', 'New'),
+	'stage-contacted': s('phone', 'blue', 'Contacted'),
+	'stage-tried': s('flag', 'orange', 'Tried a Sunday'),
+	'stage-joined': s('user-check', 'ok', 'Joined'),
+	'stage-closed': s('archive', 'neutral', 'Not going ahead'),
+	'stage-not': s('plus', 'neutral', 'Not started'),
+	'stage-learning': s('book', 'purple', 'Learning'),
+	'stage-trained': s('medal', 'ok', 'Trained'),
+	// Jobs: their meaning and colour are fixed
+	'job-sound': s('mic', 'sound', 'Sound'),
+	'job-pp': s('slides', 'pp', 'ProPresenter'),
+	'job-cam': s('video', 'cam', 'Camera'),
+	'job-stream': s('live', 'stream', 'Stream'),
+	'job-photo': s('camera', 'photo', 'Photo'),
+	'job-video': s('video', 'video', 'Video'),
+	// Services, system lamps, states, headline numbers and actions
+	'service-contemporary': s('mic', 'cyan', 'Contemporary'),
+	'service-traditional': s('book', 'indigo', 'Traditional'),
+	'lamp-sync': s('sync', 'cyan', 'Rota sync'),
+	'lamp-coverage': s('jobs', 'blue', 'Coverage'),
+	'lamp-confirm': s('user-check', 'indigo', 'Confirmations'),
+	'state-confirmed': s('check', 'ok', 'Confirmed'),
+	'state-not-yet': s('clock', 'neutral', 'Not yet'),
+	'state-needed': s('alert', 'warn', 'Needed'),
+	'kpi-open': s('calendar', 'warn', 'Open slots'),
+	'kpi-people': s('team', 'indigo', 'People on the rota'),
+	'kpi-signed-in': s('key', 'cyan', 'Signed in this month'),
+	'kpi-trained': s('medal', 'purple', 'Trained on a job'),
+	'act-add': s('plus', 'blue', 'Add'),
+	'act-edit': s('edit', 'blue', 'Edit'),
+	'act-report': s('alert', 'orange', 'Report a problem'),
+	'act-guide': s('wrench', 'indigo', 'Guide'),
+	fallback: s('info', 'slate', 'Item')
+} as const satisfies Record<string, Semantic>;
+
+export type SemKey = keyof typeof SEMANTICS;
+
+/** Look a key up. A key nobody has mapped yet gets the plain fallback. */
+export function sem(key: string): Semantic {
+	return (SEMANTICS as Record<string, Semantic>)[key] ?? SEMANTICS.fallback;
+}
+
+const PATHS: Record<string, SemKey> = {
+	'/my': 'my-sundays',
+	'/my/this-sunday': 'this-sunday',
+	'/my/for-you': 'for-you',
+	'/my/news': 'news',
+	'/my/shoots': 'shoots',
+	'/my/details': 'details',
+	'/my/settings': 'settings',
+	'/my/learn': 'academy',
+	'/my/learn/courses': 'courses',
+	'/my/learn/paths': 'paths',
+	'/wiki': 'guides',
+	'/worship': 'overview',
+	'/worship/order': 'order',
+	'/worship/news': 'news',
+	'/admin': 'today',
+	'/admin/staff': 'staff',
+	'/admin/schedule': 'schedule',
+	'/admin/draft': 'draft',
+	'/admin/worship': 'worship-docs',
+	'/admin/shoots': 'shoots',
+	'/admin/people': 'people',
+	'/admin/roster': 'roster',
+	'/admin/enquiries': 'enquiries',
+	'/admin/people/roles': 'roles',
+	'/admin/training': 'training',
+	'/admin/paths': 'paths',
+	'/admin/courses': 'courses',
+	'/admin/wiki': 'guides',
+	'/admin/checklists': 'checklists',
+	'/admin/pages': 'pages',
+	'/admin/media': 'media',
+	'/admin/news': 'news',
+	'/admin/emails': 'emails',
+	'/admin/report': 'report',
+	'/admin/health': 'health',
+	'/admin/setup': 'setup',
+	'/admin/logs': 'logs'
+};
+
+/** The key for exactly this page (query, hash and a trailing slash ignored), else null. */
+export function semKeyForPath(href: string): SemKey | null {
+	const path = href.split(/[?#]/)[0].replace(/(.)\/+$/, '$1');
+	return PATHS[path] ?? null;
+}
+
+/** The coordinator area's destinations (admin-nav.ts group keys). */
+export const GROUP_SEM = {
+	today: 'today',
+	schedule: 'schedule',
+	people: 'people',
+	academy: 'academy',
+	site: 'site',
+	insights: 'insights',
+	setup: 'setup'
+} as const satisfies Record<string, SemKey>;

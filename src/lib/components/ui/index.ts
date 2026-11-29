@@ -41,3 +41,4 @@ export type { DumbbellRow } from './dumbbell.js';
 export type { Column, SortState } from './data-table.js';
 export { default as Toast } from './Toast.svelte';
 export { default as Skeleton } from './Skeleton.svelte';
+export { default as IconTile } from './IconTile.svelte';

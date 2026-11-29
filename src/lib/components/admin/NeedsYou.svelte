@@ -2,7 +2,7 @@
 	// The overview's first card: what is waiting on a coordinator, most urgent first, each row
 	// one link to the place that settles it. Nothing waiting is a calm "All clear".
 	import type { QueueItem } from '#lib/admin-queue.js';
-	import { Card, ListRow } from '#lib/components/ui/index.js';
+	import { Card, IconTile, ListRow } from '#lib/components/ui/index.js';
 	import Icon from '../Icon.svelte';
 
 	let { items, class: extra = '' }: { items: QueueItem[]; class?: string } = $props();
@@ -10,6 +10,7 @@
 
 <Card
 	class={extra}
+	sem="needs"
 	title="Needs you"
 	titleId="queue"
 	figure={items.length ? `${items.length} ${items.length === 1 ? 'thing' : 'things'}` : undefined}
@@ -27,7 +28,7 @@
 			{#each items as q, i (q.key)}
 				<ListRow title={q.title} meta={q.detail} href={q.href} current={i === 0}>
 					{#snippet leading()}
-						<span class="icon"><Icon name={q.icon} size={20} /></span>
+						<IconTile sem="need-{q.key}" />
 					{/snippet}
 				</ListRow>
 			{/each}
@@ -52,14 +53,5 @@
 	.queue {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-	}
-	.icon {
-		display: grid;
-		place-items: center;
-		width: 40px;
-		height: 40px;
-		border-radius: var(--r-pill);
-		background: var(--accbg);
-		color: var(--acc);
 	}
 </style>

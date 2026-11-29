@@ -1,0 +1,62 @@
+// More icons in the same drawn style as Icon.svelte (24px grid, round stroke, no fill), as
+// path data so a new one is a line here. Icon.svelte draws these first.
+export const EXTRA_ICONS = {
+	sun: [
+		'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z',
+		'M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19'
+	],
+	megaphone: ['M4 10v4h3l9 4V6l-9 4z', 'M8 14l1.5 5h2.5l-1-4', 'M19 9.5a3.5 3.5 0 0 1 0 5'],
+	hand: [
+		'M8 12V5.5a1.5 1.5 0 0 1 3 0V11',
+		'M11 11V4.5a1.5 1.5 0 0 1 3 0V11',
+		'M14 11V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7c-3 0-4-2-6-6l-1-2a1.5 1.5 0 0 1 2.5-1.5L8 14v-2'
+	],
+	question: [
+		'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z',
+		'M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7',
+		'M12 17v.01'
+	],
+	phone: [
+		'M6 3h3l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3C9.7 21 3 14.3 3 6a3 3 0 0 1 3-3z'
+	],
+	flag: ['M5 21V4', 'M5 4h11l-2 4 2 4H5'],
+	'user-plus': [
+		'M10 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8z',
+		'M3 21c0-4 3-7 7-7s7 3 7 7',
+		'M19 7v6M16 10h6'
+	],
+	'user-check': [
+		'M10 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8z',
+		'M3 21c0-4 3-7 7-7s7 3 7 7',
+		'M16 11l2 2 4-4'
+	],
+	'user-x': [
+		'M10 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8z',
+		'M3 21c0-4 3-7 7-7s7 3 7 7',
+		'M17 8l5 5M22 8l-5 5'
+	],
+	archive: ['M3 4h18v4H3z', 'M5 8v12h14V8', 'M10 12h4'],
+	globe: [
+		'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z',
+		'M3 12h18',
+		'M12 3c3 3 3 15 0 18c-3-3-3-15 0-18z'
+	],
+	sync: ['M4 11a8 8 0 0 1 14-5l2 2', 'M20 3v5h-5', 'M20 13a8 8 0 0 1-14 5l-2-2', 'M4 21v-5h5'],
+	shield: ['M12 3l8 3v5c0 5-3.5 8.5-8 10c-4.5-1.5-8-5-8-10V6z', 'M9 12l2 2 4-4'],
+	sliders: [
+		'M4 7h9M17 7h3M4 17h3M11 17h9',
+		'M15 5a2 2 0 1 0 0 4a2 2 0 0 0 0-4z',
+		'M9 15a2 2 0 1 0 0 4a2 2 0 0 0 0-4z'
+	],
+	history: ['M4 12a8 8 0 1 0 2.5-5.8L4 8.5', 'M4 4v4.5h4.5', 'M12 8v4l3 2'],
+	key: ['M8 11a4 4 0 1 0 0 8a4 4 0 0 0 0-8z', 'M11 12l9-9M16 7l3 3M14 9l2 2'],
+	image: ['M3 5h18v14H3z', 'M8.5 9a1 1 0 1 0 .01 0', 'M3 17l5-5 4 4 3-3 6 6'],
+	note: ['M5 3h10l4 4v14H5z', 'M15 3v4h4', 'M8 12h8M8 16h6'],
+	target: [
+		'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z',
+		'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z',
+		'M12 12v.01'
+	]
+} as const satisfies Record<string, readonly string[]>;
+
+export type ExtraIcon = keyof typeof EXTRA_ICONS;

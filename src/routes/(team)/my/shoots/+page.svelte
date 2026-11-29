@@ -26,6 +26,7 @@
 		type ShootJob,
 		type ShootKind
 	} from '#lib/shoots.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import DateTile from '#lib/components/team/DateTile.svelte';
 	import { fmtDay } from '../../../(admin)/admin/format.js';
@@ -37,9 +38,9 @@
 	const shown = $derived(data[data.tab] as Row[]);
 	const everything = $derived([...data.upcoming, ...data.mine, ...data.past]);
 	const tabs = $derived([
-		{ href: '/my/shoots', label: `Upcoming ${data.upcoming.length}` },
-		{ href: '/my/shoots?tab=mine', label: `Mine ${data.mine.length}` },
-		{ href: '/my/shoots?tab=past', label: `Past ${data.past.length}` }
+		{ href: '/my/shoots', label: `Upcoming ${data.upcoming.length}`, sem: 'next-sundays' },
+		{ href: '/my/shoots?tab=mine', label: `Mine ${data.mine.length}`, sem: 'details' },
+		{ href: '/my/shoots?tab=past', label: `Past ${data.past.length}`, sem: 'logs' }
 	]);
 	const currentHref = $derived(
 		data.tab === 'upcoming' ? '/my/shoots' : `/my/shoots?tab=${data.tab}`
@@ -103,7 +104,9 @@
 						<DateTile date={s.date} />
 					{/snippet}
 					{#snippet status()}
-						<Badge tone={tone(s.kind)}>{KIND_WORDS[s.kind]}</Badge>
+						<Badge tone={tone(s.kind)}>
+							<Icon name={s.kind === 'video' ? 'video' : 'camera'} size={14} />{KIND_WORDS[s.kind]}
+						</Badge>
 						{#if m?.uploadedAt}
 							<Badge tone="ok">You uploaded</Badge>
 						{:else if m}

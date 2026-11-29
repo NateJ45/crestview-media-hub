@@ -82,7 +82,7 @@ fills keep 3:1 on the card). Services: Contemporary `--svcC`, Traditional `--svc
 `bg`. Job text on its tint, the card and the page is 5.8:1 or better in light and 6.4:1 or better
 in dark (tints are 8% there; lowest is `--stream` on `--lead`, 7.2:1). Plum and violet sit close
 for some colour-blind readers, so the job name always goes with them. In tables and schedules a
-job is `JobCell` (solid stripe plus name).
+job is `JobCell` (solid stripe, job icon and name, one shared width).
 
 The Creative team (Photo and Video, `team: 'creative'` in `jobs`) has two warm hues, kept apart
 from the status colours by hue and by always sitting beside the job name: Photo is an olive ochre
@@ -100,6 +100,25 @@ Status lamps own red and green, the booth's tally language: red **Live**, green 
 **Off air**, a square-cornered solid chip with a shape and the word; a job is a round tinted pill
 with its name. Older names (`--band`, `--btn`, `--card`, `--team`, `--shadow`...) still map onto
 these; use the new names.
+
+**Accents (2026-11-29).** Seven hues beyond the brand navy say what a thing is (a destination, a
+card, a kind of row), never a state: `--a-{name}` (text and icons), `--a-{name}bg` (tint),
+`--n-{name}` (the same hue on the navy sidebar). Components never name a hue: they set
+`data-hue` from the map in "Icons and semantics" and read `--hue`, `--huebg`, `--huenav`. Job
+colours keep their meaning; red and green stay status only. Contrast, light then dark:
+
+| Accent | Light / dark      | On its tint | On the card | On the page | `--n-` on navy chrome |
+| ------ | ----------------- | ----------- | ----------- | ----------- | --------------------- |
+| blue   | #0a5ca8 / #85c2ff | 5.8 / 6.8   | 6.8 / 9.3   | 6.2 / 10.3  | 7.4                   |
+| indigo | #4338ca / #b0b8ff | 6.6 / 6.8   | 7.9 / 9.2   | 7.3 / 10.3  | 7.4                   |
+| purple | #7b2cbf / #d6abff | 6.0 / 6.8   | 7.1 / 9.2   | 6.6 / 10.2  | 7.4                   |
+| pink   | #a8235f / #ff9fc6 | 5.8 / 6.8   | 6.8 / 9.1   | 6.3 / 10.1  | 7.3                   |
+| orange | #9a4300 / #ffb170 | 5.7 / 7.1   | 6.6 / 9.8   | 6.1 / 10.8  | 7.8                   |
+| cyan   | #00687a / #5ed7e5 | 5.5 / 7.4   | 6.4 / 10.2  | 6.0 / 11.3  | 8.2                   |
+| slate  | #47546b / #bac5d9 | 6.5 / 7.2   | 7.6 / 10.0  | 7.1 / 11.1  | 8.0                   |
+
+All figures are ":1". `--ink` on any tint is 11.4:1 or better, and a `--n-` icon on its own 18%
+tile on the navy is 5.1:1 or better. Card headers and board column heads take the tint.
 
 ### Theme
 
@@ -438,6 +457,34 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   300ms of `loading`, shows grey blocks of its shape: a slow pulse, still under reduced motion,
   never a shimmer. Only for slow loads (the people profile, the health year).
 
+### State transitions (2026-11-29)
+
+Nothing that changes on screen should snap. The fix lives in the shared component or helper, so
+pages get it for free; no page invents its own durations.
+
+| Token / `motion.ts`       | Value | Use                                  |
+| ------------------------- | ----- | ------------------------------------ |
+| `--dur-1` / `DUR.press`   | 120ms | Press, a row leaving                 |
+| `--dur-swap` / `DUR.swap` | 160ms | A word, chip or tab panel changing   |
+| `--dur-move` / `DUR.move` | 220ms | A thumb sliding, a row arriving      |
+| `--ease-out` / `EASE_OUT` |       | Everything arriving (script and CSS) |
+
+| Change                                  | How                                                                     |
+| --------------------------------------- | ----------------------------------------------------------------------- |
+| View tab, also `?tab=` on the same page | View Transition, `data-nav="tab"` cross-fade (`navKind`, `data-vt-tab`) |
+| `Segmented`                             | `use:slideThumb`: one thumb slides (transform)                          |
+| Workspace switcher                      | Named element `ws-thumb`                                                |
+| Chip, lamp, card figure changes words   | `use:changed` (in `Badge`, `StatusMark`, `StatusLamp`, `Card`)          |
+| A number changes                        | `use:countUp` counts from the old number to the new                     |
+| Ring and meter                          | CSS transition on the stroke                                            |
+| Row added or removed                    | `in:appear`, `out:leave` (`ListRow`, For you, Sundays, gaps)            |
+| Board column on a phone                 | Short fade and rise on the chosen stage                                 |
+| `<details>` in signed-in areas          | `::details-content` height and fade (snaps where unsupported)           |
+
+`use:changed` must not sit on text that ticks every second (the service clock). Reduced motion
+keeps opacity fades only: thumbs and rows do not travel. Page changes, sheets, menus, toasts,
+board card moves (`cardCrossfade`, `listFlip`) and `Collapse` already followed these rules.
+
 ## Components (`src/lib/components/ui/`)
 
 Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.js';`
@@ -540,6 +587,22 @@ Every new piece of editable content (a public page, a checklist, an announcement
 **Pictures** come from the media library (`src/lib/server/media.ts`, README "Media library"), never a new upload path: refer to a picture as `media:<id>` in a document's meta or body so "Used on" finds it, render it with `mediaImage(m)` (`src`, `srcset`, `alt`, and `objectPosition` from the focal point for `object-fit: cover` slots), and only show pictures where `isPublicReady(m)` on public pages. **Videos** from the library come only through `resolveVideo(db, 'media:<id>')` (src, poster, size, alt, focal point as `objectPosition`; null when not released, so the block shows its stills instead). Draw them muted, `playsinline`, with the poster, and nothing plays by itself under `prefers-reduced-motion`. In the library a video tile (`PictureGrid` with `video`, `VideoPreview`) shows its poster, plays a silent preview on hover or focus, and has a play/pause `IconButton` beside the stretched link for touch and keyboard.
 
 The wiki's guides stay in their own tables (`wiki_pages`, `wiki_revisions`) with the same kinds of helpers; they move into `documents` only if a later feature needs it, after a backup and a lossless check.
+
+## Icons and semantics (2026-11-29)
+
+One map, `src/lib/semantics.ts`: key to icon, hue and word, so a thing looks the same wherever it
+appears. Destinations, card types, "Needs you" rows (`need-*`), For you kinds (`fy-*`), board
+stages (`stage-*`), jobs (`job-*`), system lamps (`lamp-*`), states and headline numbers all have
+entries. An icon and its hue always sit beside a word.
+
+- **Read it through components:** `ui/IconTile` (`sem`), `Card sem`, `ListRow sem`, `KpiStrip`
+  items' `sem`, a board stage's `sem`, `PageHeader` (its page's entry, automatically, from 480px),
+  `Tabs` (each tab's page), `Sidebar`, the tab bar and More sheet, `JobCell`, `EmptyState`.
+- **Add an entry:** a line in `SEMANTICS` (and in `PATHS` for a new page). A new drawing is a line
+  of path data in `src/lib/icon-paths.ts`, 24px grid, round stroke, no fill, no emoji.
+  `semantics.spec.ts` fails on a missing drawing, hue or page. An unmapped key shows a plain
+  slate "info" tile.
+- **Don't** pick a hue or an icon in a page; don't use `ok` or `warn` for decoration.
 
 ## Dashboard grid and card header
 
@@ -881,6 +944,37 @@ A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` 
   stored (`page_schedule`, one per page) and the 5-minute `/api/pull` runs `runDuePageSchedules`
   (re-checks content and capabilities). Public requests never write.
 - **History**: who, when, note, action, with Restore (working copy only; publishing stays a separate step; off while there are unsaved changes).
+
+## Alignment and rhythm (2026-11-29)
+
+Ragged columns and uneven spacing read as mistakes and slow people down. Fix them in the
+component, then check against a running local server (cookies from `npm run dev:session`):
+
+```sh
+npm run ui:align -- --url http://127.0.0.1:4391 --coord COOKIE --volunteer COOKIE
+```
+
+It checks trailing columns in lists, and cards side by side, at 1280 and 375, within 1px. It
+needs a browser (Playwright, from the project or the global install) and a server, so it is not
+part of `ui:budget` or CI.
+
+**Do**
+
+- Give a repeated trailing thing its own column: `JobCell` is `--job-w` wide with the stripe,
+  icon and name left-aligned inside it, so every stripe in a list sits on one line. Column heads
+  that are already a column may shrink it.
+- Space siblings with `--gutter` and the spacing tokens; cards in a grid row share top and height.
+- Keep card headers one height, with or without a link or button in them.
+- Use tabular figures for stacked numbers, one icon size and stroke per list, one control height
+  per toolbar, one radius and border weight per kind of thing.
+- Mark any other repeated trailing element with `data-align` so the check watches it.
+
+**Don't**
+
+- Right-align a column of cells of different widths by their text.
+- Let a trailing item follow a title of changing length on the same line.
+- Let a label wrap mid-phrase or leave one word on its own line in a heading or a column head.
+- Stretch a chip to the row's height.
 
 ## Page templates
 

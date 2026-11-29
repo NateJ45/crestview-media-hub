@@ -151,7 +151,7 @@
 
 <div class="stack">
 	{#if data.problems.length}
-		<Card title="A coordinator cannot sign in yet">
+		<Card sem="roles" title="A coordinator cannot sign in yet">
 			<ul class="problems">
 				{#each data.problems as p (p)}
 					<li class="adm-problem">{p}</li>

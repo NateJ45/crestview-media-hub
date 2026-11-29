@@ -74,6 +74,9 @@
 		stroke: var(--c);
 		stroke-linecap: round;
 		animation: fade var(--dur-3) var(--ease-out) both;
+		transition:
+			stroke-dashoffset var(--dur-3) var(--ease-out),
+			stroke var(--dur-swap) var(--press);
 	}
 	.mid {
 		position: absolute;

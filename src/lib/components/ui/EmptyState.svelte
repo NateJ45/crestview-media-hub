@@ -5,6 +5,7 @@
 	// column or a one-line card that keeps its structure visible.
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
+	import { SEMANTICS, type Hue } from '#lib/semantics.js';
 
 	type IconName = import('svelte').ComponentProps<typeof Icon>['name'];
 
@@ -12,19 +13,28 @@
 		title,
 		icon = 'calendar',
 		compact = false,
+		hue,
 		children,
 		action
 	}: {
 		title: string;
 		icon?: IconName;
 		compact?: boolean;
+		/** The ring's hue. Default: the first entry in #lib/semantics.ts that uses this icon. */
+		hue?: Hue;
 		children?: Snippet;
 		action?: Snippet;
 	} = $props();
+
+	const tone = $derived(
+		hue ?? Object.values(SEMANTICS).find((e) => e.icon === icon)?.hue ?? 'blue'
+	);
 </script>
 
 <div class="empty" class:compact>
-	<span class="ring" aria-hidden="true"><Icon name={icon} size={compact ? 18 : 28} /></span>
+	<span class="ring" data-hue={tone} aria-hidden="true">
+		<Icon name={icon} size={compact ? 18 : 28} />
+	</span>
 	<p class="title">{title}</p>
 	{#if children}<div class="body">{@render children()}</div>{/if}
 	{#if action}<div class="action">{@render action()}</div>{/if}
@@ -46,8 +56,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: var(--accbg);
-		color: var(--acc);
+		background: var(--huebg);
+		color: var(--hue);
 		margin-bottom: var(--s-2);
 	}
 	.title {

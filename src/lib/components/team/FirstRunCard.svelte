@@ -52,7 +52,7 @@
 </script>
 
 {#if !away && !all}
-	<Card title="Get set up" figure="{count} of {steps.length}">
+	<Card sem="get-set-up" title="Get set up" figure="{count} of {steps.length}">
 		{#snippet action()}
 			<Button size="sm" variant="quiet" onclick={notNow}>Not now</Button>
 		{/snippet}

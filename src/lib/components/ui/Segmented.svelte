@@ -2,6 +2,8 @@
 	// A short worded choice, two to four options, one picked at a time (radio semantics:
 	// arrow keys move, Tab leaves). For view switches and filters ("Upcoming | Past").
 	// Labels are words; wraps onto two rows rather than shrinking the targets.
+	import { slideThumb } from '#lib/motion.js';
+
 	type Option = { value: string; label: string };
 
 	let {
@@ -21,7 +23,8 @@
 	} = $props();
 </script>
 
-<fieldset class="seg">
+<fieldset class="seg" use:slideThumb={{ value, selected: 'input:checked + span' }}>
+	<span class="thumb" data-thumb aria-hidden="true"></span>
 	<legend class="visually-hidden">{legend}</legend>
 	{#each options as o (o.value)}
 		<label class="opt">
@@ -42,6 +45,8 @@
 
 <style>
 	.seg {
+		position: relative;
+		isolation: isolate;
 		display: inline-flex;
 		flex-wrap: wrap;
 		gap: 2px;
@@ -94,6 +99,25 @@
 		box-shadow:
 			0 0 0 1px var(--ln2),
 			0 1px 2px rgba(0, 0, 0, 0.12);
+	}
+	/* With script the fill is one thumb that slides between the options. */
+	.thumb {
+		position: absolute;
+		z-index: -1;
+		top: 0;
+		left: 0;
+		transform-origin: left center;
+		border-radius: var(--r-sm);
+		background: var(--sf);
+		box-shadow:
+			0 0 0 1px var(--ln2),
+			0 1px 2px rgba(0, 0, 0, 0.12);
+		opacity: 0;
+		pointer-events: none;
+	}
+	.seg:global([data-thumbed]) .opt input:checked + span {
+		background: transparent;
+		box-shadow: none;
 	}
 	.opt input:focus-visible + span {
 		outline: 3px solid var(--acc);

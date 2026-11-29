@@ -10,9 +10,11 @@
 	let {
 		id,
 		title,
+		sem,
 		figure,
 		children
-	}: { id: string; title: string; figure?: string | number; children: Snippet } = $props();
+	}: { id: string; title: string; sem?: string; figure?: string | number; children: Snippet } =
+		$props();
 
 	const uid = $props.id();
 	const key = $derived(`cv-board-${id}`);
@@ -36,7 +38,7 @@
 	}
 </script>
 
-<Card {title} {figure} pad="flush">
+<Card {title} {figure} {sem} pad="flush">
 	{#snippet action()}
 		<Button
 			variant="quiet"

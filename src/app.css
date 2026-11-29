@@ -123,6 +123,12 @@
 	--ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1); /* indicators and sheets, a small overshoot */
 	--press: cubic-bezier(0.2, 0.8, 0.2, 1);
 	--lift: -2px; /* hover lift for link cards */
+	/* State changes (DESIGN.md "State transitions"; mirrored in motion.ts `DUR`) */
+	/* The job column (JobCell): wide enough for "ProPresenter" with its stripe and icon, in em
+	   so Large text widens it too. Every job cell in a list starts on the same line. */
+	--job-w: 10em;
+	--dur-swap: 160ms; /* a word, chip or panel changing in place */
+	--dur-move: 220ms; /* a thumb or indicator sliding to its new place */
 
 	/* Layout */
 	--side-w: 240px;
@@ -142,6 +148,30 @@
 	--dock-clear: calc(var(--dock-h) + max(16px, env(safe-area-inset-bottom)) + 16px);
 	--public-max: 1320px;
 	--public-pad: clamp(16px, 4vw, 56px);
+
+	/* Accents (DESIGN.md "Colour"): what a thing is, never a state. Always beside an icon or a
+	   word. --a-* is text and icons, --a-*bg the tint, --n-* the same hue on the navy chrome. */
+	--a-blue: #0a5ca8;
+	--a-bluebg: #e2effb;
+	--n-blue: #85c2ff;
+	--a-indigo: #4338ca;
+	--a-indigobg: #e9e9fc;
+	--n-indigo: #b0b8ff;
+	--a-purple: #7b2cbf;
+	--a-purplebg: #f2e7fb;
+	--n-purple: #d6abff;
+	--a-pink: #a8235f;
+	--a-pinkbg: #fbe6ef;
+	--n-pink: #ff9fc6;
+	--a-orange: #9a4300;
+	--a-orangebg: #fdebdc;
+	--n-orange: #ffb170;
+	--a-cyan: #00687a;
+	--a-cyanbg: #dbf2f5;
+	--n-cyan: #5ed7e5;
+	--a-slate: #47546b;
+	--a-slatebg: #e9ecf2;
+	--n-slate: #bac5d9;
 
 	/* Job and service colours (meaning, always beside a label) */
 	/* Jobs keep to the cool side (2026-11-21): red, amber and green belong to status. */
@@ -258,6 +288,20 @@
 /* theme:dark-start */
 :root[data-theme='dark'] {
 	color-scheme: dark;
+	--a-blue: #85c2ff;
+	--a-bluebg: rgba(133, 194, 255, 0.15);
+	--a-indigo: #b0b8ff;
+	--a-indigobg: rgba(176, 184, 255, 0.15);
+	--a-purple: #d6abff;
+	--a-purplebg: rgba(214, 171, 255, 0.15);
+	--a-pink: #ff9fc6;
+	--a-pinkbg: rgba(255, 159, 198, 0.15);
+	--a-orange: #ffb170;
+	--a-orangebg: rgba(255, 177, 112, 0.15);
+	--a-cyan: #5ed7e5;
+	--a-cyanbg: rgba(94, 215, 229, 0.15);
+	--a-slate: #bac5d9;
+	--a-slatebg: rgba(186, 197, 217, 0.15);
 	--chrome: #0d1d3d;
 	--bg: #0c0e12;
 	--sf: #171a21;
@@ -342,6 +386,20 @@
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
 		color-scheme: dark;
+		--a-blue: #85c2ff;
+		--a-bluebg: rgba(133, 194, 255, 0.15);
+		--a-indigo: #b0b8ff;
+		--a-indigobg: rgba(176, 184, 255, 0.15);
+		--a-purple: #d6abff;
+		--a-purplebg: rgba(214, 171, 255, 0.15);
+		--a-pink: #ff9fc6;
+		--a-pinkbg: rgba(255, 159, 198, 0.15);
+		--a-orange: #ffb170;
+		--a-orangebg: rgba(255, 177, 112, 0.15);
+		--a-cyan: #5ed7e5;
+		--a-cyanbg: rgba(94, 215, 229, 0.15);
+		--a-slate: #bac5d9;
+		--a-slatebg: rgba(186, 197, 217, 0.15);
 		--chrome: #0d1d3d;
 		--bg: #0c0e12;
 		--sf: #171a21;
@@ -593,6 +651,132 @@ a {
 	animation-timing-function: var(--ease-spring);
 }
 
+/* A view tab on the same page (?tab=): the panel cross-fades, nothing slides. */
+:root[data-nav='tab']::view-transition-old(root) {
+	animation: vt-fade-out var(--dur-page-out) var(--ease-exit) both;
+}
+:root[data-nav='tab']::view-transition-new(root) {
+	animation: vt-fade-in var(--dur-swap) var(--ease-out) var(--dur-page-out) both;
+}
+::view-transition-group(ws-thumb) {
+	animation-duration: var(--dur-move);
+}
+@keyframes vt-fade-out {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes vt-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+/* In-place expanders in the signed-in areas open and close instead of snapping. Browsers
+   without ::details-content just snap, as before. */
+@media (prefers-reduced-motion: no-preference) {
+	.app {
+		interpolate-size: allow-keywords;
+	}
+	.app details::details-content {
+		block-size: 0;
+		overflow: clip;
+		opacity: 0;
+		transition:
+			block-size var(--dur-move) var(--ease-out),
+			opacity var(--dur-move) var(--ease-out),
+			content-visibility var(--dur-move) allow-discrete;
+	}
+	.app details[open]::details-content {
+		block-size: auto;
+		opacity: 1;
+	}
+}
+
+/* ---------- Hues (docs/DESIGN.md "Icons and semantics") ---------- */
+
+/* `data-hue` sets --hue, --huebg and --huenav for whatever reads them. */
+[data-hue='blue'] {
+	--hue: var(--a-blue);
+	--huebg: var(--a-bluebg);
+	--huenav: var(--n-blue);
+}
+[data-hue='indigo'] {
+	--hue: var(--a-indigo);
+	--huebg: var(--a-indigobg);
+	--huenav: var(--n-indigo);
+}
+[data-hue='purple'] {
+	--hue: var(--a-purple);
+	--huebg: var(--a-purplebg);
+	--huenav: var(--n-purple);
+}
+[data-hue='pink'] {
+	--hue: var(--a-pink);
+	--huebg: var(--a-pinkbg);
+	--huenav: var(--n-pink);
+}
+[data-hue='orange'] {
+	--hue: var(--a-orange);
+	--huebg: var(--a-orangebg);
+	--huenav: var(--n-orange);
+}
+[data-hue='cyan'] {
+	--hue: var(--a-cyan);
+	--huebg: var(--a-cyanbg);
+	--huenav: var(--n-cyan);
+}
+[data-hue='slate'] {
+	--hue: var(--a-slate);
+	--huebg: var(--a-slatebg);
+	--huenav: var(--n-slate);
+}
+[data-hue='sound'] {
+	--hue: var(--sound);
+	--huebg: var(--soundbg);
+	--huenav: #62d6d9;
+}
+[data-hue='pp'] {
+	--hue: var(--pp);
+	--huebg: var(--ppbg);
+	--huenav: #9fd3f7;
+}
+[data-hue='cam'] {
+	--hue: var(--cam);
+	--huebg: var(--cambg);
+	--huenav: #cdbdf7;
+}
+[data-hue='stream'] {
+	--hue: var(--stream);
+	--huebg: var(--streambg);
+	--huenav: #f29ad6;
+}
+[data-hue='photo'] {
+	--hue: var(--photo);
+	--huebg: var(--photobg);
+	--huenav: #e6c84f;
+}
+[data-hue='video'] {
+	--hue: var(--video);
+	--huebg: var(--videobg);
+	--huenav: #ffb08a;
+}
+[data-hue='ok'] {
+	--hue: var(--ok);
+	--huebg: var(--okbg);
+	--huenav: #86dda8;
+}
+[data-hue='warn'] {
+	--hue: var(--warn);
+	--huebg: var(--warnbg);
+	--huenav: #f6cd7e;
+}
+[data-hue='neutral'] {
+	--hue: var(--ink2);
+	--huebg: var(--sf2);
+	--huenav: #c5d2e8;
+}
+
 /* ---------- Console feel (docs/DESIGN.md "Console feel") ---------- */
 
 /* The readout numeral: times, counts and percentages in the hub's own sans with tabular figures,
@@ -734,7 +918,7 @@ a {
 	display: grid;
 	gap: var(--gutter);
 	grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-	align-items: start;
+	align-items: stretch;
 	min-width: 0;
 }
 .board > * {
@@ -830,6 +1014,11 @@ a {
 	}
 }
 .today > .level {
+	align-self: stretch;
+}
+/* Two short "nothing yet" cards side by side still match each other. */
+.dash > .card.line + .card.line,
+.dash > .card.line:has(+ .card.line) {
 	align-self: stretch;
 }
 .band {

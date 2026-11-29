@@ -84,7 +84,7 @@
 <div class="prof">
 	<aside class="stack side" aria-label="About {data.person.rota}">
 		<TrainingGlance paths={data.paths} selected={job} onpick={(j) => (job = j)} {levelTone} />
-		<Card title="How to reach them">
+		<Card sem="contact" title="How to reach them">
 			<dl class="facts">
 				<dt>Email</dt>
 				<dd>
@@ -96,7 +96,7 @@
 					<dd>{data.person.best}</dd>{/if}
 			</dl>
 		</Card>
-		<Card title="What they would like">
+		<Card sem="wishes" title="What they would like">
 			<dl class="facts">
 				<dt>Services</dt>
 				<dd>{data.person.services || 'Either'}</dd>
@@ -108,7 +108,7 @@
 					<dd>{longDate(data.person.until)}</dd>{/if}
 			</dl>
 		</Card>
-		<Card title="On the hub">
+		<Card sem="on-hub" title="On the hub">
 			<dl class="facts">
 				<dt>Last signed in</dt>
 				<dd>{data.lastSignIn ? fmtAgo(data.lastSignIn) : 'Not yet'}</dd>
@@ -122,7 +122,7 @@
 	</aside>
 
 	<div class="stack">
-		<Card title="Learning" figure={`${path.done} of ${path.total} steps`}>
+		<Card sem="learning" title="Learning" figure={`${path.done} of ${path.total} steps`}>
 			<div class="stack">
 				<Segmented
 					name="learn-job"
@@ -187,7 +187,7 @@
 		</Card>
 
 		<PersonCourses courses={data.courses} />
-		<Card title="Next Sundays" pad="flush">
+		<Card sem="next-sundays" title="Next Sundays" pad="flush">
 			{#if data.upcoming.length === 0}
 				<EmptyState title="Nothing on the rota yet" icon="calendar" />
 			{:else}
@@ -210,7 +210,7 @@
 			{/if}
 		</Card>
 
-		<Card title="Recent swaps and can't-make-its" pad="flush">
+		<Card sem="swaps" title="Recent swaps and can't-make-its" pad="flush">
 			{#if data.swaps.length === 0}
 				<EmptyState title="None recently" icon="check" />
 			{:else}

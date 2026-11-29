@@ -4,13 +4,14 @@
 	// meaning; the colour and icon are extra.
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
+	import { changed } from '#lib/motion.js';
 
 	let { tone = 'ok', children }: { tone?: 'ok' | 'neutral' | 'bad'; children: Snippet } = $props();
 
 	const icon = $derived(tone === 'ok' ? 'check' : tone === 'neutral' ? 'clock' : 'close');
 </script>
 
-<span class="mark {tone}">
+<span class="mark {tone}" use:changed>
 	<Icon name={icon} size={18} stroke={2.4} />
 	<span>{@render children()}</span>
 </span>
@@ -21,9 +22,11 @@
 		align-items: center;
 		gap: 6px;
 		min-width: 0;
+		vertical-align: middle;
 		font-size: var(--t-sm);
 		font-weight: 600;
 		line-height: 1.3;
+		transition: color var(--dur-swap) var(--press);
 	}
 	.mark span {
 		min-width: 0;
