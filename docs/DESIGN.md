@@ -1285,6 +1285,9 @@ XP never touches the Sheet, never changes the Training tab and never affects who
 | A job reaches Training                                            | 50                | route, bronze   |
 | A job reaches Trained                                             | 150               | medal, gold     |
 | Sunday served (a past service day on the rota)                    | 20                | calendar, slate |
+| Practice drill passed, once each                                  | 15                | target, bronze  |
+| Practice rounds, up to 3 a week                                   | 5 each            | play, sky       |
+| Thanks from a coordinator, by reason                              | 10 to 20          | medal, orchid   |
 
 Photo and Video are not on the Training tab, so a finished path is what "Trained" means for them
 (`trainedLevel`). Checklists ticked and "helpful" guides are not counted: ticks have no person link
@@ -1296,7 +1299,7 @@ of Production 3600. Original broadcast-crew titles. Each pair of levels shares a
 (disc, square, hexagon, octagon, crest) and a hue (slate, sky, iris, orchid, gold); `LevelMark`
 draws it. The gauge (`XpGauge`) counts up and fills by transform from where it was.
 
-**Badges** (`src/lib/badges.ts`, 29): a registry of id, name, how-to-earn, tier (bronze, silver,
+**Badges** (`src/lib/badges.ts`, 36, including the Practice and Thanks groups): a registry of id, name, how-to-earn, tier (bronze, silver,
 gold, crown), group, glyph (an Icon name) and a pure rule over derived facts, each tested in
 `badges.spec.ts`. Earned while the rule holds. Groups: firsts (step, lesson, quiz pass, signed off,
 Sunday), jobs (Trained on each of six, in the job's own colour), breadth (two, three, all four booth
@@ -1351,3 +1354,12 @@ longer), fades or nothing under `prefers-reduced-motion`. No GSAP.
 - One list component (`search/Results.svelte`): direct answer, answer card, then groups with a count, each row an `IconTile` from `find-<kind>` in `semantics.ts`, the hit words in `<mark>` by offset, job chips in the job colour with icon and word. One row per group is in the Tab order; arrows move through all.
 - `/search`: filters are `ui/Chip` in `ui/ChipRow`, groups side by side on wide screens.
 - A followed result is scrolled to and lit (`.cv-landed`, `search/Landed.svelte`); no animation under reduced motion. Docs: `docs/SEARCH.md`.
+
+## Practice drills (2026-11-29)
+
+- **Never nagged.** Practice is opt in. No notification, queue row, daily goal, streak or "not yet" line may mention it, and its XP sources stay out of the unpaid list.
+- **Drill card** (`PracticeGrid`): job hue as a top edge and icon tile, title, job, the one skill, then a foot line with a word state (Have a go, Tried, Passed) and your own best and last. Equal heights; five never leave one alone (five across, or three over two, by container width).
+- **Drill frame** (`DrillFrame`): one playing card with Play | Learn in its header, beside a rail of "How it works" (with the words version), "Your rounds" and any guide. One column on a phone, the play surface first. The result replaces the play surface: a ring with the number and "out of 100", a calm title (Clean run, Nicely done, Warmed up), one line, the XP chip, "Go again" and "All drills". Never red, never "failed".
+- **Controls:** everything by touch, mouse and keyboard; drag always has buttons beside it. Drawings are SVG or plain HTML with state in words; no GSAP, no canvas, no new dependency. The drawn desk is generic, not a copy of any product.
+- **Thanks** use the heart tile and the orchid game hue beside the reason's icon and words. The moment is the same corner card shape as the earned moment and shows after it, never with it.
+- **Recap** is a board: who served, checklists, faults, the run, thanks, then the words beside "Share it". "No reply" is neutral.

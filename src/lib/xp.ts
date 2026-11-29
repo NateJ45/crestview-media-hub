@@ -6,6 +6,10 @@
 // (xp.spec.ts). Only a person's OWN numbers are ever built from this; there is no ranking.
 import type { TrainingJob } from './admin-info.js';
 import { selfTicked, type StepKind } from './training-paths.js';
+import { reasonInfo } from './thanks.js';
+
+/** Practice drills: a one-off amount per drill passed, and a small capped amount each week. */
+export const PRACTICE_XP = { firstPass: 15, perRound: 5, roundsPerWeek: 3 } as const;
 
 // ---------- sources ----------
 
@@ -19,7 +23,10 @@ export type XpSource =
 	| 'path'
 	| 'training'
 	| 'trained'
-	| 'sunday';
+	| 'sunday'
+	| 'drill'
+	| 'practice'
+	| 'thanks';
 
 /** Where the points come from. `icon` and `hue` (a `--game-*` token) give each its look. */
 export const XP_SOURCES: Record<
@@ -83,6 +90,27 @@ export const XP_SOURCES: Record<
 		icon: 'calendar',
 		hue: 'slate',
 		how: 'Each Sunday you were on the rota'
+	},
+	drill: {
+		label: 'Drill passed',
+		points: PRACTICE_XP.firstPass,
+		icon: 'target',
+		hue: 'bronze',
+		how: 'Once for each practice drill'
+	},
+	practice: {
+		label: 'Practice',
+		points: PRACTICE_XP.perRound,
+		icon: 'play',
+		hue: 'sky',
+		how: 'Up to 3 rounds a week count'
+	},
+	thanks: {
+		label: 'Thanked',
+		points: 10,
+		icon: 'medal',
+		hue: 'orchid',
+		how: '10 to 20, from a coordinator'
 	}
 };
 
@@ -96,7 +124,10 @@ export const XP_SOURCE_ORDER: readonly XpSource[] = [
 	'quiz',
 	'step-signed',
 	'step-self',
-	'lesson'
+	'lesson',
+	'thanks',
+	'drill',
+	'practice'
 ];
 
 /** The `--game-*` colour tokens in src/app.css (both themes). */
@@ -128,6 +159,12 @@ export interface XpFacts {
 	training: Partial<Record<TrainingJob, string>>;
 	/** Distinct service days served (YYYY-MM-DD), past ones only. */
 	sundays: string[];
+	/** Practice drills played; `firstPassAt` and `cleanAt` are set once ('' until then). */
+	drills: { drill: string; firstPassAt: string; cleanAt: string }[];
+	/** Rounds finished per week (the Monday), for the capped weekly amount. */
+	practiceWeeks: { week: string; rounds: number }[];
+	/** Coordinator thanks that have not been archived. */
+	thanks: { id: string; reason: string; at: string }[];
 }
 
 export const emptyFacts = (): XpFacts => ({
@@ -136,7 +173,10 @@ export const emptyFacts = (): XpFacts => ({
 	lessons: [],
 	courses: [],
 	training: {},
-	sundays: []
+	sundays: [],
+	drills: [],
+	practiceWeeks: [],
+	thanks: []
 });
 
 /**
@@ -274,6 +314,36 @@ export function xpEvents(f: XpFacts): XpEvent[] {
 			points: XP_SOURCES.sunday.points,
 			at: d,
 			label: 'Sunday served'
+		});
+	}
+	for (const d of f.drills) {
+		if (!d.firstPassAt) continue;
+		out.push({
+			key: `drill:${d.drill}`,
+			source: 'drill',
+			points: PRACTICE_XP.firstPass,
+			at: d.firstPassAt,
+			label: 'Drill passed'
+		});
+	}
+	for (const w of f.practiceWeeks) {
+		const rounds = Math.min(Math.max(0, w.rounds), PRACTICE_XP.roundsPerWeek);
+		if (!rounds) continue;
+		out.push({
+			key: `practice:${w.week}`,
+			source: 'practice',
+			points: rounds * PRACTICE_XP.perRound,
+			at: w.week,
+			label: 'Practice'
+		});
+	}
+	for (const t of f.thanks) {
+		out.push({
+			key: `thanks:${t.id}`,
+			source: 'thanks',
+			points: reasonInfo(t.reason).xp,
+			at: t.at,
+			label: `Thanks: ${reasonInfo(t.reason).label}`
 		});
 	}
 	return out;

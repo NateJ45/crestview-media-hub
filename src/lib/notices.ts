@@ -18,6 +18,9 @@ export type ForYouKind =
 	// The game layer: a level or badge not yet shown.
 	| 'level'
 	| 'badge'
+	// A coordinator's thanks, and your own part of last Sunday.
+	| 'thanks'
+	| 'recap'
 	// Coordinators only.
 	| 'cant'
 	| 'open-jobs'
@@ -102,6 +105,8 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	course: meta('updates', 'fyi', 'book', 'video', 'Course'),
 	level: meta('updates', 'fyi', 'medal', 'acc', 'Level up'),
 	badge: meta('updates', 'fyi', 'medal', 'acc', 'New badge'),
+	thanks: meta('updates', 'heads', 'medal', 'video', 'Thanks'),
+	recap: meta('updates', 'fyi', 'calendar', 'acc', 'Your Sunday'),
 	cant: coord('requests', 'answer', 'user', 'warn', 'Needs cover', true),
 	'open-jobs': coord('schedule', 'heads', 'calendar', 'warn', 'Open jobs'),
 	enquiry: coord('requests', 'answer', 'user', 'sound', 'Enquiry'),

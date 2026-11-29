@@ -8,6 +8,8 @@ import { ENQUIRY_JOB_WORDS, listEnquiries, setEnquiryStatus } from '#lib/server/
 import { stoppingFaults } from '#lib/server/faults.js';
 import { todayIso } from '#lib/server/db.js';
 import { withoutGuardian } from '#lib/server/minors.js';
+import { recapDays } from '#lib/server/recap.js';
+import { sundayTeam } from '#lib/server/thanks.js';
 import { countNewFeedback } from '#lib/server/feedback.js';
 import { requireCan } from '#lib/server/guards.js';
 import { queuePush } from '#lib/server/push-run.js';
@@ -62,7 +64,11 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// Did the email to the three coordinators go? null = it was never tried.
 		emailed: e.notify
 	}));
+	// The Sunday just served (or today's), for "Thank the team" and its recap.
+	const [servedDay] = can(locals.roles, 'thanks.give') ? await recapDays(env.DB, today, 1) : [];
+	const served = servedDay ? { date: servedDay, team: await sundayTeam(env.DB, servedDay) } : null;
 	return {
+		served,
 		...overview,
 		enquiries,
 		offers,

@@ -211,6 +211,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'How the team is doing over time, in numbers you can print for the church leadership.'
 	},
 	{
+		href: '/admin/recap',
+		cap: 'recap.manage',
+		icon: 'calendar',
+		label: 'Sunday recap',
+		title: 'Sunday recap',
+		lede: 'What happened on a Sunday, to keep or to share as team news. Nothing is emailed.'
+	},
+	{
 		href: '/admin/health',
 		cap: 'health.read',
 		icon: 'chart',
@@ -320,7 +328,7 @@ const GROUPS: GroupDef[] = [
 		label: 'Today',
 		icon: 'home',
 		section: 'run',
-		tabs: [{ href: '/admin' }, { href: '/admin/staff' }]
+		tabs: [{ href: '/admin' }, { href: '/admin/staff' }, { href: '/admin/live' }]
 	},
 	{
 		key: 'schedule',
@@ -381,10 +389,10 @@ const GROUPS: GroupDef[] = [
 		section: 'manage',
 		tabs: [
 			{ href: '/admin/report' },
+			{ href: '/admin/recap', label: 'Recap' },
 			{ href: '/admin/health' },
 			{ href: '/admin/feedback' },
-			{ href: '/admin/search' },
-			{ href: '/admin/live' }
+			{ href: '/admin/search' }
 		]
 	},
 	{

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LastSunday from '#lib/components/recap/LastSunday.svelte';
 	// Coordinator overview, "needs you first" (docs/DESIGN.md "Coordinator overview"): the
 	// queue (one link per kind of work waiting), then the next Sunday at a glance, then cover
 	// and gaps (fill, ask, put in, answer enquiries right here), then the numbers. Phones keep
@@ -160,6 +161,9 @@
 	<div class="s-12 today-cols">
 		<div class="stack">
 			<NextUp week={next} day={next ? fmtDay(next.date) : ''} gaps={nextGaps} />
+			{#if data.served?.team.length}
+				<LastSunday date={data.served.date} team={data.served.team} />
+			{/if}
 
 			{#if data.swaps.length}
 				<SwapCard swaps={data.swaps} canApprove={data.canEdit} />

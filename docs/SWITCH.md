@@ -246,6 +246,10 @@ Nothing to turn on, no new secret, but deploy in this order:
 
 Then check on the live site with two devices on a service day: start, one Go, End. Nothing is emailed and the Sheet is not touched.
 
+## Sunday recap: online viewer numbers (nothing built, no switch)
+
+The recap has a box a coordinator types the number into; the hub calls no outside service. An automatic number would need: which video service the stream goes to, an API key or sign-in for the church's own channel held as a Worker secret, a read after the service ends (from the pull, never a public request), only a total stored (no viewer details), and the typed number winning over the automatic one. Check the service's terms and who owns the account first (`docs/OWNERSHIP.md`). Nothing in the recap, thanks or practice emails anyone.
+
 ## After each step
 
 - [ ] `/admin` and `/admin/report` look right the next morning.

@@ -296,6 +296,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/search': 'search-admin',
 	'/admin/health': 'health',
 	'/admin/live': 'live-runs',
+	'/admin/recap': 'report',
 	'/admin/setup': 'setup',
 	'/admin/logs': 'logs'
 };

@@ -36,6 +36,11 @@ export interface BadgeFacts {
 	sundays: number;
 	/** Served on a service day in December. */
 	advent: boolean;
+	/** Practice drills played at least once, passed once, and run cleanly. */
+	drillsTried: number;
+	drillsClean: number;
+	/** Coordinator thanks received, by reason id. */
+	thanks: Record<string, number>;
 }
 
 export function badgeFacts(f: XpFacts, xp: number): BadgeFacts {
@@ -66,12 +71,26 @@ export function badgeFacts(f: XpFacts, xp: number): BadgeFacts {
 		pathsDone: f.paths.filter((p) => p.total > 0 && p.done >= p.total).length,
 		trainedJobs: TRAINING_JOBS.filter((j) => f.training[j] === 'Trained'),
 		sundays: sundays.size,
-		advent: [...sundays].some((d) => d.slice(5, 7) === '12')
+		advent: [...sundays].some((d) => d.slice(5, 7) === '12'),
+		drillsTried: f.drills.length,
+		drillsClean: f.drills.filter((d) => d.cleanAt).length,
+		thanks: f.thanks.reduce<Record<string, number>>(
+			(n, t) => ((n[t.reason] = (n[t.reason] ?? 0) + 1), n),
+			{}
+		)
 	};
 }
 
 export type BadgeGroup =
-	'firsts' | 'jobs' | 'breadth' | 'learning' | 'service' | 'levels' | 'hidden';
+	| 'firsts'
+	| 'jobs'
+	| 'breadth'
+	| 'learning'
+	| 'service'
+	| 'levels'
+	| 'practice'
+	| 'thanks'
+	| 'hidden';
 
 export const BADGE_GROUPS: { id: BadgeGroup; label: string }[] = [
 	{ id: 'firsts', label: 'Firsts' },
@@ -80,6 +99,8 @@ export const BADGE_GROUPS: { id: BadgeGroup; label: string }[] = [
 	{ id: 'learning', label: 'Learning' },
 	{ id: 'service', label: 'Service' },
 	{ id: 'levels', label: 'Levels' },
+	{ id: 'practice', label: 'Practice' },
+	{ id: 'thanks', label: 'Thanks' },
 	{ id: 'hidden', label: 'Hidden' }
 ];
 
@@ -125,6 +146,10 @@ const trainedOn = (job: TrainingJob): Badge => ({
 	job,
 	rule: (f) => f.trainedJobs.includes(job)
 });
+
+/** Thanks received for the given reasons, or for any reason when none is named. */
+const thanked = (f: BadgeFacts, ...reasons: string[]) =>
+	(reasons.length ? reasons : Object.keys(f.thanks)).reduce((n, r) => n + (f.thanks[r] ?? 0), 0);
 
 const boothCount = (f: BadgeFacts) => f.trainedJobs.filter((j) => BOOTH_JOBS.includes(j)).length;
 
@@ -315,6 +340,71 @@ export const BADGES: readonly Badge[] = [
 		group: 'levels',
 		glyph: 'trophy',
 		rule: (f) => f.level >= 10
+	},
+	// Practice: warm-ups. Earned by playing; nothing ever asks anyone to.
+	{
+		id: 'drill-first',
+		name: 'Warmed up',
+		how: 'Finish any practice drill.',
+		tier: 'bronze',
+		group: 'practice',
+		glyph: 'play',
+		rule: (f) => f.drillsTried >= 1
+	},
+	{
+		id: 'drills-all',
+		name: 'Tried them all',
+		how: 'Try all five practice drills.',
+		tier: 'silver',
+		group: 'practice',
+		glyph: 'layers',
+		rule: (f) => f.drillsTried >= 5
+	},
+	{
+		id: 'drill-clean',
+		name: 'Clean run',
+		how: 'Get every part of a drill right in one round.',
+		tier: 'bronze',
+		group: 'practice',
+		glyph: 'target',
+		rule: (f) => f.drillsClean >= 1
+	},
+	{
+		id: 'drills-clean-all',
+		name: 'Clean sweep',
+		how: 'Have a clean run on each of the five drills.',
+		tier: 'gold',
+		group: 'practice',
+		glyph: 'trophy',
+		rule: (f) => f.drillsClean >= 5
+	},
+	// Thanks from coordinators
+	{
+		id: 'thanks-first',
+		name: 'Thanked',
+		how: 'Be thanked by a coordinator.',
+		tier: 'bronze',
+		group: 'thanks',
+		glyph: 'medal',
+		rule: (f) => thanked(f) >= 1
+	},
+	{
+		id: 'thanks-steady',
+		name: 'Steady hand',
+		how: 'Three thanks for stepping in or staying calm.',
+		tier: 'silver',
+		group: 'thanks',
+		glyph: 'target',
+		rule: (f) => thanked(f, 'stepped-in', 'calm') >= 3
+	},
+	{
+		id: 'thanks-team',
+		name: 'Team player',
+		how: 'Three thanks for helping others, great service or behind the scenes.',
+		tier: 'silver',
+		group: 'thanks',
+		glyph: 'team',
+		rule: (f) => thanked(f, 'taught', 'great', 'backstage') >= 3
 	},
 	// Hidden: shown as "Hidden" until earned
 	{

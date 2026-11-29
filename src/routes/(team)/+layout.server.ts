@@ -11,6 +11,7 @@ import { personKey } from '#lib/server/person-key.js';
 import { loadFaces } from '#lib/server/profiles.js';
 import { loadRail } from '#lib/server/rail.js';
 import { loadXp, railSlice } from '#lib/server/xp.js';
+import { thanksFor } from '#lib/server/thanks.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -72,6 +73,13 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			console.error('[xp] layout load failed', (e as Error).message);
 			return undefined;
 		});
+	// Thanks not yet shown, for the one gentle moment. The person's own only.
+	const newThanks =
+		can(locals.roles, 'thanks.receive') && locals.rota
+			? await thanksFor(env.DB, locals.rota, 10)
+					.then((t) => t.filter((x) => !x.seenAt))
+					.catch(() => [])
+			: [];
 	// Chosen avatars, for the shared Avatar. Only for people who have the team directory.
 	const faces = can(locals.roles, 'team.directory')
 		? await loadFaces(env.DB).catch(() => ({}))
@@ -79,6 +87,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	return {
 		...who,
 		xpRail,
+		newThanks,
 		version: meta?.version ?? null,
 		formsInApp: formsInApp(env),
 		forYou,

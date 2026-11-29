@@ -52,6 +52,7 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/search': 'search.manage',
 			'/admin/health': 'health.read',
 			'/admin/live': 'live.call',
+			'/admin/recap': 'recap.manage',
 			'/admin/setup': 'rota.read',
 			'/admin/logs': 'rota.read',
 			'/admin/new-people': 'newcomers.manage',
@@ -76,7 +77,7 @@ describe('coordinator destinations and view tabs', () => {
 		]);
 		const tabs = (key: string) =>
 			adminGroupsAll.find((g) => g.key === key)?.tabs.map((t) => t.label);
-		expect(tabs('today')).toEqual(['Overview', 'Church overview']);
+		expect(tabs('today')).toEqual(['Overview', 'Church overview', 'Live runs']);
 		expect(tabs('schedule')).toEqual([
 			'Sundays',
 			'Draft rota',
@@ -93,7 +94,7 @@ describe('coordinator destinations and view tabs', () => {
 			'Email words',
 			'First Sunday'
 		]);
-		expect(tabs('insights')).toEqual(['Report', 'Rota health', 'Feedback', 'Search', 'Live runs']);
+		expect(tabs('insights')).toEqual(['Report', 'Recap', 'Rota health', 'Feedback', 'Search']);
 		expect(tabs('setup')).toEqual(['Setup', 'Gear', 'Faults', 'Help cards', 'Logs']);
 		for (const g of adminGroupsAll) expect(g.tabs.length).toBeLessThanOrEqual(5);
 	});

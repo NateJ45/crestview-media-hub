@@ -12,6 +12,9 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import { Badge, Button, Card, PageAside, Ring, Segmented } from '#lib/components/ui/index.js';
 	import { pathNeeds, stepsLeftWords } from '#lib/page-aside.js';
+	import { can } from '#lib/capabilities.js';
+	import { drillsForPath } from '#lib/practice/drills.js';
+	import { page } from '$app/state';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
 	import type { PageProps } from './$types';
@@ -167,6 +170,16 @@
 					<p class="pa-text"><span>Next:</span> {needs.next.title}</p>
 				{/if}
 				{#if needs.signOff}<p class="pa-text">{needs.signOff}</p>{/if}
+				{#if can(page.data.myRoles, 'practice.play') && drillsForPath(path.job).length}
+					<div class="pa-links">
+						<p class="pa-with">Warm up, if you like</p>
+						<ul>
+							{#each drillsForPath(path.job) as d (d.id)}
+								<li><a href="/my/learn/practice/{d.id}">{d.title}</a></li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
 				{#if needs.courses.length}
 					<div class="pa-links">
 						<p class="pa-with">Courses on this path</p>

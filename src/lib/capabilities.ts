@@ -149,6 +149,17 @@ export const CAPABILITIES = {
 	'swaps.approve': ['coordinator', 'admin'],
 	/** The draft rota helper's suggestions on /admin/draft (each acceptance is a rota.edit write). */
 	'rota.draft': ['coordinator', 'admin'],
+	// Practice drills, thanks and the Sunday recap (README). Never the worship-only roles.
+	/** Play the practice drills and keep your own results (/my/learn/practice). */
+	'practice.play': ['volunteer', 'coordinator', 'admin'],
+	/** See the thanks sent to yourself. */
+	'thanks.receive': ['volunteer', 'coordinator', 'admin'],
+	/** Send, see and archive thanks (/admin/thanks). Coordinators only: no peer thanks. */
+	'thanks.give': ['coordinator', 'admin'],
+	/** Your own part of a Sunday's recap (/my/recap/<date>). */
+	'recap.own': ['volunteer', 'coordinator', 'admin'],
+	/** Make, edit and publish the Sunday recap (/admin/recap). */
+	'recap.manage': ['coordinator', 'admin'],
 	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 

@@ -10,6 +10,7 @@
 	import QuestList from '#lib/components/game/QuestList.svelte';
 	import RewardsPicker from '#lib/components/game/RewardsPicker.svelte';
 	import XpSources from '#lib/components/game/XpSources.svelte';
+	import ThanksList from '#lib/components/thanks/ThanksList.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { BarChart, Card } from '#lib/components/ui/index.js';
 	import { BADGES } from '#lib/badges.js';
@@ -73,6 +74,19 @@
 				<QuestList quests={data.quests} compact />
 			</Card>
 		</div>
+
+		{#if data.thanks}
+			<div class="s-12" id="thanks">
+				<Card
+					title="Thanks from your coordinators"
+					sem="helped"
+					pad="md"
+					figure={data.thanks.length || undefined}
+				>
+					<ThanksList thanks={data.thanks} />
+				</Card>
+			</div>
+		{/if}
 
 		<div class="s-12">
 			<Card label="The levels" pad="md">

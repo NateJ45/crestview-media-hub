@@ -48,7 +48,10 @@ const ROUTES = {
 		'/my/learn',
 		'/my/learn/progress',
 		'/wiki/library',
-		'/wiki/library/record'
+		'/wiki/library/record',
+		'/my/learn/practice',
+		'/my/learn/practice/signal-path',
+		'/my/recap/2026-11-22'
 	],
 	coord: [
 		'/my/for-you',
@@ -71,7 +74,8 @@ const ROUTES = {
 		'/admin/feedback',
 		'/admin/wiki/library',
 		'/admin/wiki/library/add',
-		'/admin/live'
+		'/admin/live',
+		'/admin/recap'
 	]
 };
 const TRAILING = ['.jc', '.chev', '.go', '.lv', '.jobs', '[data-align]'];

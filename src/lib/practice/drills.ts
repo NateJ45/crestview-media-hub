@@ -1,0 +1,132 @@
+// Practice drills (README "Practice", DESIGN.md "Practice drills"): the registry and the shared
+// scoring words. Original warm-ups for real booth skills. Opt in only: nothing asks anyone to
+// play, there is no daily goal and no streak. Pure, no bindings.
+import type { GameHue } from '#lib/xp.js';
+
+export const DRILL_IDS = [
+	'on-cue',
+	'frame-it',
+	'find-the-fault',
+	'signal-path',
+	'which-first'
+] as const;
+export type DrillId = (typeof DRILL_IDS)[number];
+
+export const isDrillId = (v: unknown): v is DrillId =>
+	(DRILL_IDS as readonly unknown[]).includes(v);
+
+/** A round at or above this passes (calmly worded; below it is just "keep going"). */
+export const PASS_SCORE = 70;
+
+export interface Drill {
+	id: DrillId;
+	title: string;
+	/** The job words shown on the card. */
+	job: string;
+	/** A job path this drill sits beside; 'all' shows on every path. */
+	paths: readonly string[];
+	/** The one real booth skill. */
+	skill: string;
+	icon: 'slides' | 'camera' | 'mic' | 'route' | 'live';
+	hue: GameHue;
+	/** How it is played, in one line. */
+	how: string;
+	/** The described alternative: what the screen shows, for someone who cannot see or time it. */
+	words: string;
+}
+
+export const DRILLS: readonly Drill[] = [
+	{
+		id: 'on-cue',
+		title: 'On cue',
+		job: 'ProPresenter',
+		paths: ['pro'],
+		skill: 'Move the slide just before the next line starts.',
+		icon: 'slides',
+		hue: 'iris',
+		how: 'Words light up as they are sung. Press Next slide a little before the line ends.',
+		words:
+			'Each line of words is highlighted one word at a time. Move to the next slide while the last words of the line are being sung. Learn mode lets you step through the words yourself with no clock.'
+	},
+	{
+		id: 'frame-it',
+		title: 'Frame it',
+		job: 'Camera',
+		paths: ['camera', 'photo', 'video'],
+		skill: 'Headroom, lead room, thirds and a level horizon.',
+		icon: 'camera',
+		hue: 'sky',
+		how: 'Move, zoom and level the frame on a drawn scene, then check it. No clock.',
+		words:
+			'A drawn stage with a speaker or a group. You move a rectangle over it, make it bigger or smaller and straighten it. Every check is also written in words, for example "headroom: a little too much".'
+	},
+	{
+		id: 'find-the-fault',
+		title: 'Find the fault',
+		job: 'Sound',
+		paths: ['sound'],
+		skill: 'Read a desk and find why something is silent.',
+		icon: 'mic',
+		hue: 'orchid',
+		how: 'Read the symptom, then tap the control on the desk that explains it. No clock.',
+		words:
+			'A simplified mixing desk: five channels with a mute button, a fader and a meter, a layer switch, a sends-on-faders button and a main fader. The state of every control is also listed in words.'
+	},
+	{
+		id: 'signal-path',
+		title: 'Signal path',
+		job: 'All jobs',
+		paths: ['sound', 'pro', 'stream', 'camera', 'photo', 'video'],
+		skill: 'Know the order a signal travels, so you know where to look.',
+		icon: 'route',
+		hue: 'bronze',
+		how: 'Put the stages in order by dragging or with the arrow buttons, then check. No clock.',
+		words:
+			'A list of stages in the wrong order. Move them with the up and down buttons until they run from the start of the signal to its end.'
+	},
+	{
+		id: 'which-first',
+		title: 'Which first?',
+		job: 'Stream and first checks',
+		paths: ['stream', 'sound'],
+		skill: 'Pick the quickest, most likely check before anything else.',
+		icon: 'live',
+		hue: 'gold',
+		how: 'Read what is wrong and pick the check you would do first. No clock.',
+		words: 'A symptom and four possible checks. Choose the one to do first.'
+	}
+];
+
+export const drillById = (id: string): Drill | undefined => DRILLS.find((d) => d.id === id);
+
+export const drillsForPath = (job: string): Drill[] => DRILLS.filter((d) => d.paths.includes(job));
+
+export const clampScore = (n: number): number =>
+	Number.isFinite(n) ? Math.min(100, Math.max(0, Math.round(n))) : 0;
+
+export const passed = (score: number): boolean => score >= PASS_SCORE;
+
+/** Calm words for a result. Nothing here says failed. */
+export function resultWords(score: number, clean: boolean): { title: string; line: string } {
+	if (clean) return { title: 'Clean run', line: 'Every one just right.' };
+	if (passed(score)) return { title: 'Nicely done', line: 'That is a good, steady round.' };
+	return { title: 'Warmed up', line: 'Learn mode walks through it with no clock, any time.' };
+}
+
+/** A small deterministic shuffle (so a round is repeatable in tests and never uses Math.random there). */
+export function shuffled<T>(items: readonly T[], seed: number): T[] {
+	const out = [...items];
+	// Mix the seed first: neighbouring seeds must not give neighbouring orders.
+	let s = Math.abs(Math.floor(seed)) >>> 0;
+	const next = () => {
+		s = (s + 0x6d2b79f5) >>> 0;
+		let t = Math.imul(s ^ (s >>> 15), 1 | s);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return (t ^ (t >>> 14)) >>> 0;
+	};
+	for (let i = out.length - 1; i > 0; i--) {
+		const j = next() % (i + 1);
+		[out[i], out[j]] = [out[j], out[i]];
+	}
+	return out;
+}

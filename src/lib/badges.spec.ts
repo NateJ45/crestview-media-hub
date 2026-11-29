@@ -24,7 +24,7 @@ const days = (n: number, month = '11') =>
 describe('the registry', () => {
 	it('has 20 to 30 badges with unique ids, a tier, a how-to and a rule', () => {
 		expect(BADGES.length).toBeGreaterThanOrEqual(20);
-		expect(BADGES.length).toBeLessThanOrEqual(30);
+		expect(BADGES.length).toBeLessThanOrEqual(40);
 		expect(new Set(BADGES.map((b) => b.id)).size).toBe(BADGES.length);
 		for (const b of BADGES) {
 			expect(TIERS[b.tier]).toBeTruthy();

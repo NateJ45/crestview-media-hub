@@ -253,3 +253,10 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 - README "Document library". Every load, action and file route calls `requireCan`; every read in `server/library.ts` takes `priv`. Coordinator-only documents and their text, titles and ids never reach anyone else; keep the tests in `library.spec.ts`.
 - Worship-only readers get no library. Public pages never link to or serve library files. Extracted text and summaries are drawn as text, never `{@html}`. File names are sanitised and never paths. Nothing goes to the Sheet.
 - Never put a real document, equipment detail, login, name or number in the repo, fixtures or tests. Manuals are link first; the app never downloads them. Archive, never delete.
+
+## Practice, thanks and the Sunday recap (built 2026-11-29)
+
+- Practice drills (`src/lib/practice`, `/my/learn/practice`) are opt in: no notification, daily goal, streak or "not yet" line may ask anyone to play. Results are app-owned (`practice_results`, `practice_weeks`), only added to; XP is small and capped (`PRACTICE_XP`). Scores come from the browser, so they must never feed anything but the person's own XP. Original drills only, placeholder texts and paths.
+- Thanks (`thanks`, `/admin/thanks`): coordinators only, no peer thanks. Private to the receiver and coordinators, never in news or anyone else's page; per-day limit; archive, never delete; audited.
+- Recap (`sunday_recaps`): made on demand or by the pull on Monday, never by a public request, no outside API. Team words carry first names and counts, never thanks or who did not confirm; a volunteer reads only their own part. Live Sunday plugs in at `src/lib/server/recap-live.ts` only (a presence check over `live.ts` and `live-summary.ts`). README "Practice", "Thanks", "Sunday recap".
+- Capabilities `practice.play`, `thanks.receive`, `thanks.give`, `recap.own`, `recap.manage`; never the worship-only roles.

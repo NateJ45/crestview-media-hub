@@ -37,6 +37,8 @@ import { listPeople, listTraining } from './db.js';
 import { jobPaths } from './people-profile.js';
 import { passedCourses, lessonTitles } from './courses.js';
 import { livePaths, progressFor, trainingRow } from './training-paths.js';
+import { drillResults, practiceWeeks } from './practice.js';
+import { thanksFor } from './thanks.js';
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 const SLOT_COLUMNS = SLOT_KEYS.map(snake);
@@ -135,6 +137,27 @@ export async function loadXpFacts(db: D1Database, who: XpWho): Promise<XpBundle>
 			});
 		}
 		facts.sundays = sundays;
+	}
+
+	// Practice and thanks: the person's own rows only. Neither ever touches training.
+	if (can(who.roles, 'practice.play')) {
+		const [drills, weeks] = await Promise.all([
+			drillResults(db, who.person),
+			practiceWeeks(db, who.person)
+		]);
+		facts.drills = drills.map((d) => ({
+			drill: d.drill,
+			firstPassAt: d.firstPassAt,
+			cleanAt: d.cleanAt
+		}));
+		facts.practiceWeeks = weeks;
+	}
+	if (who.rota && can(who.roles, 'thanks.receive')) {
+		facts.thanks = (await thanksFor(db, who.rota, 1000)).map((t) => ({
+			id: t.id,
+			reason: t.reason,
+			at: t.createdAt
+		}));
 	}
 
 	const titles = course.list.some((c) => c.progress.state === 'started')
