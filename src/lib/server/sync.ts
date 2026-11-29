@@ -2,6 +2,7 @@
 // "changed" ping) and /api/pull (the realtime Worker's 5-minute fallback cron).
 
 import { audit, currentCopy, diffSnapshot, getMeta, upsertSnapshot } from './db.js';
+import { recordScheduleNotices } from './schedule-notices.js';
 import { pullSnapshot, sameData, verifyHook, type SheetEnv } from './sheet.js';
 
 export interface SyncEnv extends SheetEnv {
@@ -49,8 +50,15 @@ export async function syncFromSheet(
 	if (!opts.force && sameData(meta?.version, snap.version)) {
 		return { changed: false, version: snap.version, notified: false };
 	}
-	const diff = diffSnapshot(await currentCopy(env.DB), snap);
+	const copy = await currentCopy(env.DB);
+	const diff = diffSnapshot(copy, snap);
 	const counts = await upsertSnapshot(env.DB, snap);
+	// Who to tell about what changed (never throws; nothing on the very first sync).
+	await recordScheduleNotices(
+		env.DB,
+		meta ? { services: copy.services, setup: meta.setup } : null,
+		snap
+	);
 	await audit(env.DB, opts.who ?? 'sheet', 'sync', {
 		version: snap.version,
 		was: meta?.version ?? null,

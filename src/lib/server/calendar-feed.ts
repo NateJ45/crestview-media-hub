@@ -13,6 +13,8 @@ import type { Checklist, Setup } from '#lib/rota-types.js';
 import { calendarEvents } from '#lib/team.js';
 import type { Shoot } from '#lib/shoots.js';
 import { myUpcomingShoots } from './shoots.js';
+import { liveMeetings, meetingsFor, personalReader, rsvpsFor, type Meeting } from './meetings.js';
+import { plainNote } from '#lib/meetings.js';
 import { addDays, getMeta, listChecklists, listPeople, sundaysFor } from './db.js';
 import { fromB64, hmacKey, toB64 } from './go-links.js';
 import { publicOrigin, type OriginEnv } from './origin.js';
@@ -231,6 +233,62 @@ export function shootEvent(s: Shoot, rota: string, stamp: string): string | null
 	].join('\r\n');
 }
 
+/** One VEVENT for a team meeting or rehearsal: its title, times, place and note. */
+export function meetingEvent(m: Meeting, stamp: string): string {
+	const at = (t: string) => `${m.date.replaceAll('-', '')}T${t.replace(':', '')}00`;
+	const esc = (v: string) => v.replace(/([,;\\])/g, '\\$1');
+	const note = plainNote(m.note);
+	return [
+		'BEGIN:VEVENT',
+		`UID:meeting-${m.slug}@crestview-media-hub`,
+		`DTSTAMP:${stamp}`,
+		`DTSTART;TZID=America/New_York:${at(m.start)}`,
+		`DTEND;TZID=America/New_York:${at(m.end)}`,
+		`SUMMARY:${esc(`Crestview Media: ${m.title}`)}`,
+		...(m.place ? [`LOCATION:${esc(m.place)}`] : []),
+		...(note ? [`DESCRIPTION:${esc(note)}`] : []),
+		'END:VEVENT'
+	].join('\r\n');
+}
+
+const stampOf = (now: Date) =>
+	now
+		.toISOString()
+		.replace(/[-:]/g, '')
+		.replace(/\.\d+Z$/, 'Z');
+
+/** One meeting as a download ("Add to my calendar"). */
+export function meetingCalendar(m: Meeting, now = new Date()): string {
+	return [
+		'BEGIN:VCALENDAR',
+		'VERSION:2.0',
+		'PRODID:-//Crestview Media Team//Hub//EN',
+		'CALSCALE:GREGORIAN',
+		'METHOD:PUBLISH',
+		...NEW_YORK,
+		...meetingEvent(m, stampOf(now)).split('\r\n'),
+		'END:VCALENDAR',
+		''
+	]
+		.map(fold)
+		.join('\r\n');
+}
+
+/** The meetings a person's feed carries: the ones meant for them, less any they declined,
+ *  plus any they said yes to. */
+async function feedMeetings(db: D1Database, rota: string, today: string): Promise<Meeting[]> {
+	const [mine, all, answers] = await Promise.all([
+		personalReader(db, rota, ['volunteer'], today).then((r) => meetingsFor(db, r, today)),
+		liveMeetings(db),
+		rsvpsFor(db, rota)
+	]);
+	const forMe = new Set(mine.map((m) => m.slug));
+	return all.filter((m) => {
+		const answer = answers.get(m.slug);
+		return m.date >= today && answer !== 'no' && (forMe.has(m.slug) || answer === 'yes');
+	});
+}
+
 /** The whole feed from already-loaded rows: pure, for tests. Away rows are left out. */
 export function feedCalendar(
 	rows: Awaited<ReturnType<typeof sundaysFor>>,
@@ -239,12 +297,10 @@ export function feedCalendar(
 	lists: Checklist[],
 	today: string,
 	now = new Date(),
-	shoots: Shoot[] = []
+	shoots: Shoot[] = [],
+	meetings: Meeting[] = []
 ): string {
-	const stamp = now
-		.toISOString()
-		.replace(/[-:]/g, '')
-		.replace(/\.\d+Z$/, 'Z');
+	const stamp = stampOf(now);
 	const events = rows
 		.map((r) => toCard(r.service, rota, setup, lists, today))
 		.filter((c) => c.jobs.length && !c.away)
@@ -263,7 +319,9 @@ export function feedCalendar(
 		'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
 		'X-PUBLISHED-TTL:PT6H',
 		...NEW_YORK,
-		...[...events, ...shootEvents].flatMap((e) => e.split('\r\n')),
+		...[...events, ...shootEvents, ...meetings.map((m) => meetingEvent(m, stamp))].flatMap((e) =>
+			e.split('\r\n')
+		),
 		'END:VCALENDAR',
 		''
 	]
@@ -280,11 +338,12 @@ export async function buildFeed(
 ): Promise<string | null> {
 	const people = await listPeople(db);
 	if (!people.some((p) => p.rota === rota)) return null;
-	const [meta, lists, rows, shoots] = await Promise.all([
+	const [meta, lists, rows, shoots, meetings] = await Promise.all([
 		getMeta(db),
 		listChecklists(db),
 		sundaysFor(db, rota, addDays(today, -PAST_DAYS), 80),
-		myUpcomingShoots(db, rota, today, PAST_DAYS)
+		myUpcomingShoots(db, rota, today, PAST_DAYS),
+		feedMeetings(db, rota, today)
 	]);
-	return feedCalendar(rows, rota, meta?.setup ?? null, lists, today, now, shoots);
+	return feedCalendar(rows, rota, meta?.setup ?? null, lists, today, now, shoots, meetings);
 }

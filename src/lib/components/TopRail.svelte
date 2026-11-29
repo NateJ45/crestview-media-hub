@@ -11,13 +11,13 @@
 	import AccountMenu from './AccountMenu.svelte';
 	import SyncState from './SyncState.svelte';
 	import IconButton from './ui/IconButton.svelte';
+	import NoticeBell from './notices/NoticeBell.svelte';
 	import ServiceClock from './ServiceClock.svelte';
 	import { openSearch } from './wiki/search-state.svelte.js';
 	import { hubHome } from '#lib/hub-home.js';
 	import {
 		CHIP_HREF,
 		badgeCount,
-		bellLabel,
 		beThereWords,
 		cantHref,
 		needsLabel,
@@ -99,15 +99,7 @@
 
 	{#if plan.bell}
 		<span class="rb bell">
-			<IconButton
-				icon="bell"
-				label={bellLabel(data.forYou)}
-				href="/my/for-you"
-				aria-current={onForYou ? 'page' : undefined}
-			/>
-			{#if data.forYou > 0}
-				<span class="badge" aria-hidden="true">{badgeCount(data.forYou)}</span>
-			{/if}
+			<NoticeBell count={data.forYou} items={data.notices ?? []} current={onForYou} />
 		</span>
 	{/if}
 
@@ -253,7 +245,6 @@
 	.rb :global(.ib:focus-visible) {
 		outline-color: var(--r-focus);
 	}
-	.badge,
 	.count {
 		min-width: 18px;
 		height: 18px;
@@ -266,14 +257,6 @@
 		line-height: 18px;
 		text-align: center;
 		font-variant-numeric: tabular-nums;
-	}
-	/* Dark theme: --acc is the light sky, so the badge flips to the sky with navy ink. */
-	.badge {
-		position: absolute;
-		top: 2px;
-		right: 0;
-		pointer-events: none;
-		box-shadow: 0 0 0 2px var(--chrome);
 	}
 
 	.quick {
@@ -423,11 +406,6 @@
 		.rb :global(.ib:hover) {
 			background: var(--sf2);
 			color: var(--ink);
-		}
-		.badge {
-			background: var(--btn);
-			color: var(--btnink);
-			box-shadow: 0 0 0 2px var(--bg);
 		}
 		.count {
 			background: var(--btn);

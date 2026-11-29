@@ -4,11 +4,11 @@ import { env } from 'cloudflare:workers';
 import { redirect } from '@sveltejs/kit';
 import { landingFor } from '#lib/server/access.js';
 import { requireCan, requireRole } from '#lib/server/guards.js';
-import { getMeta, todayIso } from '#lib/server/db.js';
+import { getMeta } from '#lib/server/db.js';
 import { can } from '#lib/capabilities.js';
-import { forYouCount } from '#lib/server/for-you.js';
 import { formsInApp } from '#lib/server/forms.js';
 import { loadRail } from '#lib/server/rail.js';
+import { personKey } from '#lib/server/person-key.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -26,7 +26,9 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 				p === '/my/learn/courses' ||
 				p === '/my/learn/churchfront' ||
 				p.startsWith('/my/learn/c/'));
-		const open = p === '/welcome' || p === '/wiki' || p.startsWith('/wiki/') || learn;
+		// And their own notifications (only the kinds their capabilities allow).
+		const notices = can(locals.roles, 'notices.read') && p.startsWith('/my/for-you');
+		const open = p === '/welcome' || p === '/wiki' || p.startsWith('/wiki/') || learn || notices;
 		if (!open) redirect(303, landingFor({ role: locals.role, roles: locals.roles }));
 	}
 	const who =
@@ -34,21 +36,18 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			? requireCan(locals, 'guides.read', url)
 			: requireRole(locals, 'volunteer', url);
 	depends('rota:data'); // ROTA_DEP in live.svelte.ts
+	depends('hub:notices'); // the bell: re-read on focus, navigation and after an answer
 	const meta = await getMeta(env.DB);
-	// The "For you" count beside its sidebar and More item. On /my/for-you itself the page
-	// moves the cursor, so the count there is 0.
-	const forYou =
-		who.rota && can(locals.roles, 'team.enter') && url.pathname !== '/my/for-you'
-			? await forYouCount(env.DB, {
-					rota: who.rota,
-					roles: locals.roles,
-					today: todayIso(),
-					now: new Date().toISOString()
-				}).catch(() => 0)
-			: 0;
 	// FORMS_IN_APP = "on": the in-app check-in, training and problem pages exist and the
 	// Google Form links point at them instead (the Google Form stays as a quiet fallback).
-	// The top rail (docs/DESIGN.md "Top rail"): read here so it is drawn with the page.
-	const rail = await loadRail(locals, env.DB, { rota: who.rota, roles: locals.roles }, { forYou });
+	// The top rail (docs/DESIGN.md "Top rail"): read here so it is drawn with the page. Its
+	// bell count is also the number beside For you in the sidebar and More.
+	const rail = await loadRail(
+		locals,
+		env.DB,
+		{ rota: who.rota, key: personKey(locals), roles: locals.roles },
+		{ formsInApp: formsInApp(env) }
+	);
+	const forYou = rail.forYou;
 	return { ...who, version: meta?.version ?? null, formsInApp: formsInApp(env), forYou, rail };
 };

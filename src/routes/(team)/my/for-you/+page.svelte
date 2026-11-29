@@ -1,42 +1,38 @@
 <script lang="ts">
-	// For you: cover asks for you, your offers, team news you have not read, your Sundays that
-	// changed and, for coordinators, new enquiries, open offers and unanswered asks. Newest
-	// first, one link each. Opening the page marks everything here as seen.
-	import { Card, EmptyState, PageHeader } from '#lib/components/ui/index.js';
-	import ForYouList from '#lib/components/team/ForYouList.svelte';
+	// For you: the full inbox (src/lib/components/notices/Inbox.svelte). Opening the page marks
+	// nothing; opening an item or "Mark all read" does.
+	import { busyEnhance } from '#lib/forms/enhance.js';
+	import Inbox from '#lib/components/notices/Inbox.svelte';
+	import { Button, PageHeader } from '#lib/components/ui/index.js';
+	import { can } from '#lib/capabilities.js';
+	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	let busy = $state(false);
+	const waiting = $derived(data.items.filter((i) => i.priority === 'answer').length);
 	const status = $derived(
-		data.unread
-			? `${data.unread} new since you last looked.`
-			: data.items.length
-				? 'Nothing new since you last looked.'
-				: ''
+		waiting || data.unread
+			? `${waiting} ${waiting === 1 ? 'needs' : 'need'} an answer, ${data.unread} not read yet.`
+			: 'Nothing waiting, nothing unread.'
 	);
 </script>
 
 <svelte:head><title>For you · Crestview Media Team</title></svelte:head>
 
 <div class="page-wrap page-col">
-	<PageHeader
-		title="For you"
-		lede="Things that need you, newest first. Nothing here is emailed."
-		{status}
-	/>
+	<PageHeader title="For you" lede="Everything that needs you or has changed." {status}>
+		{#snippet actions()}
+			{#if data.unread}
+				<form method="POST" action="?/readAll" use:busyEnhance={{ busy: (b) => (busy = b) }}>
+					<Button type="submit" variant="secondary" icon="check" {busy}>Mark all read</Button>
+				</form>
+			{/if}
+			{#if can(page.data.myRoles, 'team.enter')}
+				<Button href="/my/settings#notifications" variant="quiet" icon="wrench">Settings</Button>
+			{/if}
+		{/snippet}
+	</PageHeader>
 
-	{#if data.items.length}
-		<Card pad="flush" title="Newest first" figure={data.items.length}>
-			<ForYouList items={data.items} />
-		</Card>
-	{:else}
-		<Card>
-			<EmptyState title="Nothing for you right now" icon="inbox">
-				<p>
-					When a coordinator asks you to cover, posts team news or your Sundays change, it shows
-					here.
-				</p>
-			</EmptyState>
-		</Card>
-	{/if}
+	<Inbox items={data.items} coming={data.coming} />
 </div>

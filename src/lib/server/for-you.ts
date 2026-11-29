@@ -1,146 +1,193 @@
-// "For you" (/my/for-you, the sidebar and More count): one list of what needs this person,
-// newest first, built on request from tables that already exist. Nothing is emailed or
-// pushed. Each kind names the capability it needs, as search sources do; a kind the person
-// lacks is never read. README "For you".
+// The notification centre (the bell and /my/for-you): one list of what needs this person,
+// built on request. Almost everything is derived from tables that already exist; only the
+// pull's schedule diff is stored (`notifications`, schedule-notices.ts). Nothing here is
+// emailed or pushed. FOR_YOU_SOURCES is the single registry: each kind names the capability
+// it needs (a kind the person lacks is never read); its group, priority, icon, colour and
+// whether it can be muted are in KIND_META (#lib/notices.js). README "Notifications".
 //
-// Read cursor: for_you_seen.seen_at (migration 0027), forward only like news_seen. An item
-// is unread when it happened after that. "Your Sundays changed" compares the person's own
-// rows now with the copy stored when they last opened For you (their own part only, never
-// anyone else's name), so it shows until they have looked once.
+// Who is who: `rota` is the signed-in person's rota name and is used only by kinds behind a
+// capability that rota people hold. `key` (personKey) keys everything stored about the
+// viewer; someone off the rota is "guest:<id>", never their typed name.
+//
+// Read state: for_you_seen.seen_at is a forward-only cursor ("Mark all read");
+// notification_reads marks single items. Unread = neither.
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
-import { SLOT_KEYS, type SlotKey } from '#lib/rota-types.js';
+import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
+import {
+	badgeFor,
+	defaultPrefs,
+	GROUPS,
+	shownWith,
+	type NoticeGroup,
+	type NoticeItem,
+	type NoticePrefs,
+	type NoticePriority,
+	kindMeta
+} from '#lib/notices.js';
+import { isSlot, jobWords } from '#lib/part-words.js';
 import { shortDay } from '#lib/search/dates.js';
-import { JOBS } from '#lib/team.js';
-import { serviceWords } from '#lib/admin-info.js';
-import { addDays, getService, sundaysFor } from './db.js';
-import { newsFor, readerFor } from './announcements.js';
-import { ENQUIRY_JOB_WORDS, type EnquiryJob } from './enquiries.js';
-import { listShoots } from './shoots.js';
+import { answerWords, plainNote, timeRange } from '#lib/meetings.js';
+import { audienceWords } from '#lib/announcements.js';
+import { TRAINING_FORM_URL } from '#lib/team.js';
 import { KIND_WORDS, spotsLeft, spotsWords } from '#lib/shoots.js';
+import type { SlotKey } from '#lib/rota-types.js';
+import type { Reader } from '#lib/announcements.js';
+import { addDays, getService, listPeople, listTraining, sundaysFor } from './db.js';
+import { newsFor, readerFor } from './announcements.js';
+import { overviewData } from './admin-data.js';
+import { confirmationsFor, isConfirmed } from './confirmations.js';
+import { courseVisibleTo, liveCourses } from './courses.js';
+import { ENQUIRY_JOB_WORDS, type EnquiryJob } from './enquiries.js';
+import { meetingsFor, personalReader, rsvpsFor } from './meetings.js';
+import { listShoots } from './shoots.js';
+import { signOffsWaiting, trainingRow } from './training-paths.js';
 
-export type ForYouKind =
-	'ask' | 'offer' | 'news' | 'sunday' | 'enquiry' | 'open-offer' | 'open-ask' | 'shoot';
+export type { NoticeItem as ForYouItem } from '#lib/notices.js';
+export type { ForYouKind } from '#lib/notices.js';
+import type { ForYouKind } from '#lib/notices.js';
 
-export interface ForYouItem {
-	kind: ForYouKind;
-	/** Stable for one thing ("ask:<id>"). */
-	key: string;
-	/** ISO time it happened; the list is newest first. */
-	at: string;
-	title: string;
-	detail: string;
-	href: string;
-	unread: boolean;
+/** Where each form lives for this person; null = there is no such form, so no notice. */
+export interface FormLinks {
+	checkIn: string | null;
+	training: string | null;
 }
+
+/**
+ * The in-app forms when FORMS_IN_APP is on, else the church's Google Form. The check-in
+ * form's address is not in the repo, so without the in-app form there is no check-in notice.
+ */
+export const formLinks = (formsInApp: boolean): FormLinks => ({
+	checkIn: formsInApp ? '/my/check-in' : null,
+	training: formsInApp ? '/my/training' : TRAINING_FORM_URL
+});
 
 export interface ForYouViewer {
 	rota: string;
+	/** personKey(locals); defaults to the rota name. */
+	key?: string;
 	roles: readonly AnyRole[];
 	today: string;
 	/** ISO now. */
 	now: string;
+	forms?: FormLinks;
+	/** The overview's data if the caller already reads it (rail.ts), else read here. */
+	overview?: () => ReturnType<typeof overviewData>;
 }
 
-interface Seen {
-	seenAt: string;
-	sundays: Record<string, string>;
-	until: string;
-}
+/** What a source returns: the item before read state. `read` = already settled or seen. */
+export type Draft = Omit<NoticeItem, 'unread' | 'priority'> & {
+	priority?: NoticePriority;
+	read?: boolean;
+};
 
 interface Ctx {
-	seen: Seen | null;
-	/** This person's rows now (id to their part), for the next WINDOW_DAYS. */
-	mine: Record<string, string>;
+	key: string;
+	/** The viewer's own jobs, services and worship-team membership. */
+	personal: () => Promise<Reader>;
+	overview: () => ReturnType<typeof overviewData>;
 }
 
-interface ForYouSource {
+export interface ForYouSource {
 	kind: ForYouKind;
 	cap: Capability;
-	load: (db: D1Database, v: ForYouViewer, ctx: Ctx) => Promise<Omit<ForYouItem, 'unread'>[]>;
+	load: (db: D1Database, v: ForYouViewer, ctx: Ctx) => Promise<Draft[]>;
 }
 
-/** How far ahead "Your Sundays changed" looks: the Schedule's eight weeks. */
-export const WINDOW_DAYS = 56;
-/** Offers decided, and changes, older than this drop off the list. */
+/** Offers decided, sign-offs and new courses older than this drop off. */
 const RECENT_DAYS = 30;
-const MAX_ITEMS = 60;
+/** How far ahead "Will you be there?" and meetings look. */
+const CONFIRM_DAYS = 7;
+const MEETING_DAYS = 60;
+const MAX_ITEMS = 80;
 
-const jobWords = (slot: SlotKey) => `${JOBS[slot].role}, ${serviceWords(JOBS[slot].service)}`;
-const isSlot = (v: string): v is SlotKey => (SLOT_KEYS as readonly string[]).includes(v);
-const day = (serviceId: string) => shortDay(serviceId.slice(0, 10));
+const day = (id: string) => shortDay(id.slice(0, 10));
 const daysAgo = (now: string, n: number) =>
 	new Date(Date.parse(now) - n * 86_400_000).toISOString();
 
-// ---------- the person's own rows ----------
+// ---------- the person's own Sundays ----------
 
-/** "tradSound+contPro", "standby", "learning", "away", or "" (not on that row). */
-export function myPart(
-	slots: SlotKey[],
-	flags: { standby: boolean; learning: boolean; away: boolean }
-): string {
-	return [
-		...slots,
-		flags.standby ? 'standby' : '',
-		flags.learning ? 'learning' : '',
-		flags.away ? 'away' : ''
-	]
-		.filter(Boolean)
-		.join('+');
-}
-
-export async function myRowsNow(
-	db: D1Database,
-	rota: string,
-	today: string
-): Promise<Record<string, string>> {
-	const until = addDays(today, WINDOW_DAYS);
-	const rows = await sundaysFor(db, rota, today, 60);
-	const out: Record<string, string> = {};
-	for (const r of rows) {
-		if (r.service.date > until) continue;
-		const part = myPart(r.jobs, r);
-		if (part) out[r.service.id] = part;
+const confirmNext: ForYouSource = {
+	kind: 'confirm',
+	cap: 'team.enter',
+	async load(db, v) {
+		const rows = await sundaysFor(db, v.rota, v.today, 8);
+		const row = rows.find((r) => r.jobs.length > 0 && !r.away);
+		if (!row || row.service.date > addDays(v.today, CONFIRM_DAYS)) return [];
+		const id = row.service.id;
+		const mine = (await confirmationsFor(db, [id])).find((c) => c.person === v.rota);
+		const yes = isConfirmed(row.service, v.rota, mine);
+		const jobs = row.jobs.map(jobWords).join(' and ');
+		return [
+			{
+				kind: 'confirm',
+				key: `confirm:${id}`,
+				at: yes ? (mine?.at ?? '') : '',
+				title: yes ? `You said you'll be there, ${day(id)}` : `Will you be there ${day(id)}?`,
+				detail: `${jobs}.`,
+				href: '/my',
+				priority: yes ? 'fyi' : 'answer',
+				read: yes,
+				action: yes ? undefined : { type: 'confirm', serviceId: id },
+				lines: ["A tap on I'll be there tells the coordinators. Nothing is emailed."]
+			}
+		];
 	}
-	return out;
+};
+
+/** Rows the pull wrote for this person, or for the whole team (schedule-notices.ts). */
+async function stored(db: D1Database, person: string, kind: string, today: string) {
+	const { results } = await db
+		.prepare(
+			`SELECT id, date, ref, title, detail, created_at FROM notifications
+			 WHERE person = ? AND kind = ? AND date >= ? ORDER BY created_at DESC, id LIMIT 40`
+		)
+		.bind(person, kind, today)
+		.all<{
+			id: string;
+			date: string;
+			ref: string;
+			title: string;
+			detail: string;
+			created_at: string;
+		}>();
+	return results;
 }
 
-/** Words for one part: "Sound, Traditional and Stream, Traditional", "standing by". */
-export function partWords(part: string): string {
-	const bits = part.split('+').filter(Boolean);
-	const jobs = bits.filter(isSlot).map(jobWords);
-	if (bits.includes('away')) return 'away';
-	if (jobs.length) return jobs.join(' and ');
-	if (bits.includes('standby')) return 'standing by';
-	if (bits.includes('learning')) return 'learning alongside';
-	return '';
-}
-
-export interface SundayChange {
-	id: string;
-	before: string;
-	after: string;
-}
-
-/** Rows (today to the old `until`) where this person's part is not what they last saw. */
-export function sundayChanges(
-	before: Record<string, string>,
-	until: string,
-	now: Record<string, string>,
-	today: string
-): SundayChange[] {
-	const ids = new Set([...Object.keys(before), ...Object.keys(now)]);
-	const out: SundayChange[] = [];
-	for (const id of ids) {
-		const d = id.slice(0, 10);
-		if (d < today || !until || d > until) continue;
-		const a = before[id] ?? '';
-		const b = now[id] ?? '';
-		if (a !== b) out.push({ id, before: a, after: b });
+const sundayChanged: ForYouSource = {
+	kind: 'sunday',
+	cap: 'team.enter',
+	async load(db, v) {
+		// Only the latest word about each row.
+		const seen = new Set<string>();
+		return (await stored(db, v.rota, 'sunday', v.today))
+			.filter((r) => !seen.has(r.ref) && !!seen.add(r.ref))
+			.map((r) => ({
+				kind: 'sunday' as const,
+				key: `sunday:${r.id}`,
+				at: r.created_at,
+				title: r.title,
+				detail: r.detail,
+				href: '/my'
+			}));
 	}
-	return out.sort((x, y) => x.id.localeCompare(y.id));
-}
+};
 
-// ---------- sources ----------
+const newSundays: ForYouSource = {
+	kind: 'service',
+	cap: 'team.enter',
+	async load(db, v) {
+		return (await stored(db, '*', 'service', v.today)).map((r) => ({
+			kind: 'service' as const,
+			key: `service:${r.id}`,
+			at: r.created_at,
+			title: r.title,
+			detail: r.detail,
+			href: '/my'
+		}));
+	}
+};
+
+// ---------- requests ----------
 
 const asksForMe: ForYouSource = {
 	kind: 'ask',
@@ -160,7 +207,7 @@ const asksForMe: ForYouSource = {
 				asked_at: string;
 				expires_at: string;
 			}>();
-		const out: Omit<ForYouItem, 'unread'>[] = [];
+		const out: Draft[] = [];
 		for (const r of results) {
 			if (!isSlot(r.slot)) continue;
 			const s = await getService(db, r.service_id);
@@ -170,8 +217,10 @@ const asksForMe: ForYouSource = {
 				key: `ask:${r.id}`,
 				at: r.asked_at,
 				title: `Can you cover ${jobWords(r.slot)} on ${day(r.service_id)}?`,
-				detail: `${r.asked_by} asked you. Answer on My Sundays.`,
-				href: '/my'
+				detail: `${r.asked_by} asked you.`,
+				href: '/my',
+				action: { type: 'cover', requestId: r.id },
+				lines: ['Yes puts you on the rota. No hands it back to the coordinators.']
 			});
 		}
 		return out;
@@ -208,64 +257,330 @@ const myOffers: ForYouSource = {
 	}
 };
 
-const unseenNews: ForYouSource = {
-	kind: 'news',
-	cap: 'team.enter',
+/**
+ * New open shoots on the Creative board (src/lib/server/shoots.ts). The Training tab does not
+ * track Photo and Video, so we cannot tell who is trained or learning: every team member sees
+ * a new open shoot that still has a spot, unless they already hold one. Items are the shoot's
+ * title, day and spots only.
+ */
+const newShoots: ForYouSource = {
+	kind: 'shoot',
+	cap: 'shoots.read',
 	async load(db, v) {
-		const reader = await readerFor(db, v.rota, v.roles, v.today);
-		return (await newsFor(db, reader, v.rota, v.today))
-			.filter((n) => n.unread)
-			.map((n) => ({
-				kind: 'news' as const,
-				key: `news:${n.slug}`,
-				at: n.publishedAt,
-				title: n.title,
-				detail: `Team news from ${n.by}`,
-				href: `/my/news#${n.slug}`
+		const shoots = await listShoots(db);
+		return shoots
+			.filter(
+				(s) =>
+					s.status === 'open' &&
+					s.date >= v.today &&
+					spotsLeft(s) > 0 &&
+					!s.claims.some((c) => c.person === v.rota)
+			)
+			.map((s) => ({
+				kind: 'shoot' as const,
+				key: `shoot:${s.id}`,
+				at: s.createdAt,
+				title: `New shoot: ${s.title}`,
+				detail: `${day(s.date)}, ${KIND_WORDS[s.kind]}. ${spotsWords(s)}.`,
+				href: '/my/shoots'
 			}));
 	}
 };
 
-const sundaysChanged: ForYouSource = {
-	kind: 'sunday',
+// ---------- forms ----------
+
+/** The viewer's Roster row while they are On rota, else null. */
+async function rosterRow(db: D1Database, rota: string) {
+	const me = (await listPeople(db)).find((p) => p.rota === rota);
+	return me && me.status === 'On rota' ? me : null;
+}
+
+/**
+ * The check-in writes the Roster's services, how often and best way to reach, so any of them
+ * blank means there is no answer on file. The Sheet does not say when a round is open.
+ */
+const checkInDue: ForYouSource = {
+	kind: 'checkin',
 	cap: 'team.enter',
-	async load(_db, v, ctx) {
-		if (!ctx.seen) return [];
-		return sundayChanges(ctx.seen.sundays, ctx.seen.until, ctx.mine, v.today).map((c) => {
-			const now = partWords(c.after);
-			return {
-				kind: 'sunday' as const,
-				key: `sunday:${c.id}:${c.after}`,
-				// It changed after they last looked; the sync does not say exactly when.
-				at: v.now,
-				title: !c.after
-					? `${day(c.id)}: you're no longer on the rota`
-					: !c.before
-						? `${day(c.id)}: you're now ${now === 'away' ? 'marked away' : `on ${now}`}`
-						: `${day(c.id)} changed: now ${now === 'away' ? 'marked away' : now}`,
-				detail: c.before ? `Was ${partWords(c.before)}.` : 'New on your Sundays.',
-				href: '/my'
-			};
-		});
+	async load(db, v) {
+		const href = v.forms?.checkIn;
+		if (!href) return [];
+		const me = await rosterRow(db, v.rota);
+		if (!me || (me.services && me.maxPerMonth && me.best)) return [];
+		return [
+			{
+				kind: 'checkin',
+				key: 'checkin:roster',
+				at: '',
+				title: 'Your check-in is due',
+				detail: 'Which services, how often, and how to reach you.',
+				href,
+				external: !href.startsWith('/'),
+				lines: ['It goes away once your answers are on the Roster.']
+			}
+		];
 	}
 };
+
+/** No Training row, or one with every job blank: nobody knows what they can do yet. */
+const trainingAsked: ForYouSource = {
+	kind: 'training',
+	cap: 'team.enter',
+	async load(db, v) {
+		const href = v.forms?.training;
+		if (!href) return [];
+		const me = await rosterRow(db, v.rota);
+		if (!me) return [];
+		const rows = await listTraining(db);
+		if (!rows.length) return [];
+		const row = trainingRow(rows, me);
+		if (row && [row.camera, row.sound, row.pro, row.stream].some((x) => x?.trim())) return [];
+		return [
+			{
+				kind: 'training',
+				key: 'training:blank',
+				at: '',
+				title: 'Tell us what you can do',
+				detail: 'The training form has no answer from you yet.',
+				href,
+				external: !href.startsWith('/'),
+				lines: ['It goes away once the Training tab shows your answers.']
+			}
+		];
+	}
+};
+
+// ---------- updates ----------
+
+const teamNews: ForYouSource = {
+	kind: 'news',
+	cap: 'notices.read',
+	async load(db, v, ctx) {
+		const reader = await readerFor(db, v.rota, v.roles, v.today);
+		const href = can(v.roles, 'team.enter') ? '/my/news' : '/worship/news';
+		return (await newsFor(db, reader, ctx.key, v.today)).map((n) => ({
+			kind: 'news' as const,
+			key: `news:${n.slug}`,
+			at: n.publishedAt,
+			title: n.title,
+			detail: `Team news from ${n.by}`,
+			href: `${href}#${n.slug}`,
+			// Opening Team news marks it read there too.
+			read: !n.unread,
+			lines: [audienceWords(n.audience)]
+		}));
+	}
+};
+
+const meetings: ForYouSource = {
+	kind: 'meeting',
+	cap: 'notices.read',
+	async load(db, v, ctx) {
+		const until = addDays(v.today, MEETING_DAYS);
+		const [list, answers] = await Promise.all([
+			meetingsFor(db, await ctx.personal(), v.today),
+			rsvpsFor(db, ctx.key)
+		]);
+		return list
+			.filter((m) => m.date <= until)
+			.map((m) => {
+				const answer = answers.get(m.slug) ?? null;
+				return {
+					kind: 'meeting' as const,
+					key: `meeting:${m.slug}`,
+					at: m.publishedAt,
+					when: day(m.date),
+					title: m.title,
+					detail: `${day(m.date)}, ${timeRange(m)}${m.place ? `, ${m.place}` : ''}`,
+					href: `/my/for-you?item=${encodeURIComponent(`meeting:${m.slug}`)}`,
+					priority: answer ? ('fyi' as const) : ('answer' as const),
+					read: !!answer,
+					action: { type: 'rsvp' as const, meeting: m.slug, answer },
+					lines: [answerWords(answer), ...(m.note.trim() ? [plainNote(m.note)] : [])]
+				};
+			});
+	}
+};
+
+const signedOff: ForYouSource = {
+	kind: 'signedoff',
+	cap: 'team.enter',
+	async load(db, v) {
+		const { results } = await db
+			.prepare(
+				`SELECT id, job, done_at, done_by FROM training_progress
+				 WHERE person = ? AND undone_at IS NULL AND done_by != ? AND done_at >= ?
+				 ORDER BY done_at DESC LIMIT 10`
+			)
+			.bind(v.rota, v.rota, daysAgo(v.now, RECENT_DAYS))
+			.all<{ id: string; job: string; done_at: string; done_by: string }>();
+		const JOB: Record<string, string> = {
+			camera: 'Camera',
+			sound: 'Sound',
+			pro: 'ProPresenter',
+			stream: 'Stream'
+		};
+		return results.map((r) => ({
+			kind: 'signedoff' as const,
+			key: `signedoff:${r.id}`,
+			at: r.done_at,
+			title: `${JOB[r.job] ?? r.job}: a step was signed off`,
+			detail: `${r.done_by} signed it off.`,
+			href: '/my/learn'
+		}));
+	}
+};
+
+const newCourses: ForYouSource = {
+	kind: 'course',
+	cap: 'notices.read',
+	async load(db, v) {
+		// First published, so editing an old course does not make it new again.
+		const { results } = await db
+			.prepare(
+				`SELECT d.slug AS slug, MIN(r.edited_at) AS first FROM documents d
+				 JOIN document_revisions r ON r.document_id = d.id AND r.action = 'publish'
+				 WHERE d.kind = 'course' AND d.status = 'published'
+				 GROUP BY d.slug HAVING first >= ? ORDER BY first DESC LIMIT 6`
+			)
+			.bind(daysAgo(v.now, RECENT_DAYS))
+			.all<{ slug: string; first: string }>();
+		if (!results.length) return [];
+		const live = new Map((await liveCourses(db)).map((c) => [c.slug, c]));
+		return results
+			.flatMap((r) => {
+				const c = live.get(r.slug);
+				return c && courseVisibleTo(v.roles, c) ? [{ r, c }] : [];
+			})
+			.slice(0, 3)
+			.map(({ r, c }) => ({
+				kind: 'course' as const,
+				key: `course:${r.slug}`,
+				at: r.first,
+				title: `New course: ${c.title}`,
+				detail: 'In the Academy when you have a few minutes.',
+				href: `/my/learn/c/${r.slug}`
+			}));
+	}
+};
+
+// ---------- coordinators ----------
+
+/**
+ * The overview's own "Needs you" lines that have no item of their own: the same data and the
+ * same rules (admin-queue.ts), so /admin and the bell cannot disagree.
+ */
+async function queue(db: D1Database, v: ForYouViewer, ctx: Ctx) {
+	const [overview, signOffs] = await Promise.all([
+		ctx.overview(),
+		can(v.roles, 'rota.edit') ? signOffsWaiting(db) : []
+	]);
+	const input = queueInputFrom(
+		{ ...overview, offers: [], signOffs },
+		{ enquiries: 0, day: (iso) => iso, sync: 'ok' }
+	);
+	return { input, lines: adminQueue(input) };
+}
+
+const cantMakeIt: ForYouSource = {
+	kind: 'cant',
+	cap: 'rota.read',
+	async load(db, v, ctx) {
+		const { input } = await queue(db, v, ctx);
+		const seen = new Set<string>();
+		return input.cant
+			.filter((c) => {
+				const k = `${c.day}:${c.person}`;
+				return c.day >= v.today && !seen.has(k) && !!seen.add(k);
+			})
+			.map((c) => ({
+				kind: 'cant' as const,
+				key: `cant:${c.day}:${c.person}`,
+				at: '',
+				title: `${c.person} can't make ${shortDay(c.day)}`,
+				detail: 'Find cover from the overview.',
+				href: '/admin#cover'
+			}));
+	}
+};
+
+const openJobs: ForYouSource = {
+	kind: 'open-jobs',
+	cap: 'rota.read',
+	async load(db, v, ctx) {
+		const { input, lines } = await queue(db, v, ctx);
+		const line = lines.find((l) => l.key === 'open');
+		const soonest = input.weeks[0];
+		if (!line || !soonest) return [];
+		return [
+			{
+				kind: 'open-jobs' as const,
+				key: `open-jobs:${soonest.date}:${soonest.open}`,
+				at: '',
+				title: `${soonest.open} open ${soonest.open === 1 ? 'job' : 'jobs'} on ${shortDay(soonest.date)}`,
+				detail: line.detail,
+				href: line.href
+			}
+		];
+	}
+};
+
+const signOffsDue: ForYouSource = {
+	kind: 'signoff',
+	cap: 'rota.edit',
+	async load(db) {
+		return (await signOffsWaiting(db)).map((s) => ({
+			kind: 'signoff' as const,
+			key: `signoff:${s.person}:${s.job}`,
+			at: '',
+			title: `${s.person} is ready for a sign-off`,
+			detail: `${s.job}. Their next step is yours.`,
+			href: `/admin/people/${encodeURIComponent(s.person)}`
+		}));
+	}
+};
+
+async function waitingEnquiries(db: D1Database, failed: boolean) {
+	// Never the name or contact details here: those stay inside /admin/enquiries.
+	const { results } = await db
+		.prepare(
+			`SELECT id, created_at, job FROM enquiries
+			 WHERE stage = 'new' AND ${failed ? `notify = 'failed'` : `(notify IS NULL OR notify != 'failed')`}
+			 ORDER BY created_at DESC LIMIT 20`
+		)
+		.all<{ id: number; created_at: string; job: string }>();
+	return results.map((r) => ({
+		id: r.id,
+		at: r.created_at,
+		job: ENQUIRY_JOB_WORDS[r.job as EnquiryJob] ?? 'Not sure yet'
+	}));
+}
 
 const newEnquiries: ForYouSource = {
 	kind: 'enquiry',
 	cap: 'enquiries.read',
 	async load(db) {
-		// Never the name or contact details here: those stay inside /admin/enquiries.
-		const { results } = await db
-			.prepare(
-				`SELECT id, created_at, job FROM enquiries WHERE stage = 'new' ORDER BY created_at DESC LIMIT 20`
-			)
-			.all<{ id: number; created_at: string; job: string }>();
-		return results.map((r) => ({
+		return (await waitingEnquiries(db, false)).map((r) => ({
 			kind: 'enquiry' as const,
 			key: `enquiry:${r.id}`,
-			at: r.created_at,
+			at: r.at,
 			title: 'Someone wants to try a Sunday',
-			detail: `Interested in: ${ENQUIRY_JOB_WORDS[r.job as EnquiryJob] ?? 'Not sure yet'}`,
+			detail: `Interested in: ${r.job}`,
+			href: '/admin/enquiries'
+		}));
+	}
+};
+
+const emailFailed: ForYouSource = {
+	kind: 'email-failed',
+	cap: 'enquiries.read',
+	async load(db) {
+		return (await waitingEnquiries(db, true)).map((r) => ({
+			kind: 'email-failed' as const,
+			key: `email-failed:${r.id}`,
+			at: r.at,
+			title: 'A new enquiry, and its email did not send',
+			detail: `Interested in: ${r.job}. Nobody has been emailed about it.`,
 			href: '/admin/enquiries'
 		}));
 	}
@@ -290,7 +605,7 @@ const openOffers: ForYouSource = {
 				at: r.created_at,
 				title: `${r.person} offered to take ${jobWords(r.slot as SlotKey)}`,
 				detail: `${day(r.service_id)}. Put them in from the overview.`,
-				href: '/admin'
+				href: '/admin#cover'
 			}));
 	}
 };
@@ -321,37 +636,7 @@ const openAsks: ForYouSource = {
 				at: r.asked_at,
 				title: `${r.asked} has not answered yet`,
 				detail: `${jobWords(r.slot as SlotKey)}, ${day(r.service_id)}. Asked by ${r.asked_by}.`,
-				href: '/admin'
-			}));
-	}
-};
-
-/**
- * New open shoots on the Creative board (src/lib/server/shoots.ts). The Training tab does not
- * track Photo and Video, so we cannot tell who is trained or learning: every team member sees
- * a new open shoot that still has a spot, unless they already hold one. Items are the shoot's
- * title, day and spots only; the cursor makes an old shoot read as seen.
- */
-const newShoots: ForYouSource = {
-	kind: 'shoot',
-	cap: 'shoots.read',
-	async load(db, v) {
-		const shoots = await listShoots(db);
-		return shoots
-			.filter(
-				(s) =>
-					s.status === 'open' &&
-					s.date >= v.today &&
-					spotsLeft(s) > 0 &&
-					!s.claims.some((c) => c.person === v.rota)
-			)
-			.map((s) => ({
-				kind: 'shoot' as const,
-				key: `shoot:${s.id}`,
-				at: s.createdAt,
-				title: `New shoot: ${s.title}`,
-				detail: `${day(s.date)}, ${KIND_WORDS[s.kind]}. ${spotsWords(s)}.`,
-				href: '/my/shoots'
+				href: '/admin#cover'
 			}));
 	}
 };
@@ -359,108 +644,173 @@ const newShoots: ForYouSource = {
 /** Every kind, each with the capability it needs. */
 export const FOR_YOU_SOURCES: ForYouSource[] = [
 	asksForMe,
+	confirmNext,
 	myOffers,
-	unseenNews,
-	sundaysChanged,
+	sundayChanged,
+	newSundays,
+	newShoots,
+	checkInDue,
+	trainingAsked,
+	teamNews,
+	meetings,
+	signedOff,
+	newCourses,
+	cantMakeIt,
+	openJobs,
+	signOffsDue,
 	newEnquiries,
+	emailFailed,
 	openOffers,
-	openAsks,
-	newShoots
+	openAsks
 ];
 
-// ---------- the cursor ----------
+// ---------- read state and settings ----------
 
-export async function readSeen(db: D1Database, rota: string): Promise<Seen | null> {
+export async function readSeen(db: D1Database, key: string): Promise<{ seenAt: string } | null> {
 	const r = await db
-		.prepare(`SELECT seen_at, sundays, until FROM for_you_seen WHERE rota = ?`)
-		.bind(rota)
-		.first<{ seen_at: string; sundays: string; until: string }>();
-	if (!r) return null;
-	let sundays: Record<string, string> = {};
-	try {
-		const v = JSON.parse(r.sundays);
-		if (v && typeof v === 'object' && !Array.isArray(v)) sundays = v;
-	} catch {
-		// A spoiled copy: compare against nothing (no false "changed").
-	}
-	return { seenAt: r.seen_at, sundays, until: r.until };
+		.prepare(`SELECT seen_at FROM for_you_seen WHERE rota = ?`)
+		.bind(key)
+		.first<{ seen_at: string }>();
+	return r ? { seenAt: r.seen_at } : null;
 }
 
-/**
- * Store what the person has now seen. seen_at only moves forward; the Sundays copy is
- * always the latest. `seenAt` '' = a first visit stored as a baseline (everything before
- * it still counts as unread).
- */
-export async function writeSeen(
+async function readsFor(db: D1Database, key: string): Promise<Set<string>> {
+	const { results } = await db
+		.prepare(`SELECT item FROM notification_reads WHERE person = ?`)
+		.bind(key)
+		.all<{ item: string }>();
+	return new Set(results.map((r) => r.item));
+}
+
+/** Mark single items read. Keys longer than a key can be are ignored. */
+export async function markRead(
 	db: D1Database,
-	rota: string,
-	seenAt: string,
-	mine: Record<string, string>,
-	until: string
+	key: string,
+	items: readonly string[],
+	now = new Date().toISOString()
 ): Promise<void> {
+	const wanted = [...new Set(items)].filter((i) => i && i.length <= 300).slice(0, MAX_ITEMS);
+	if (!key || !wanted.length) return;
+	await db.batch(
+		wanted.map((i) =>
+			db
+				.prepare(
+					`INSERT INTO notification_reads (person, item, at) VALUES (?, ?, ?)
+					 ON CONFLICT (person, item) DO NOTHING`
+				)
+				.bind(key, i, now)
+		)
+	);
+}
+
+/** "Mark all read": every item now unread, and the cursor moves forward (never back). */
+export async function markAllRead(db: D1Database, v: ForYouViewer): Promise<void> {
+	const key = v.key ?? v.rota;
+	const { items } = await forYou(db, v);
+	await markRead(
+		db,
+		key,
+		items.filter((i) => i.unread).map((i) => i.key),
+		v.now
+	);
 	await db
 		.prepare(
-			`INSERT INTO for_you_seen (rota, seen_at, sundays, until) VALUES (?, ?, ?, ?)
-			 ON CONFLICT (rota) DO UPDATE SET
-				seen_at = CASE WHEN excluded.seen_at > for_you_seen.seen_at THEN excluded.seen_at ELSE for_you_seen.seen_at END,
-				sundays = excluded.sundays,
-				until = excluded.until`
+			`INSERT INTO for_you_seen (rota, seen_at) VALUES (?, ?)
+			 ON CONFLICT (rota) DO UPDATE SET seen_at = excluded.seen_at
+			 WHERE excluded.seen_at > for_you_seen.seen_at`
 		)
-		.bind(rota, seenAt, JSON.stringify(mine), until)
+		.bind(key, v.now)
 		.run();
+}
+
+export async function noticePrefs(db: D1Database, key: string): Promise<NoticePrefs> {
+	const prefs = defaultPrefs();
+	if (!key) return prefs;
+	const { results } = await db
+		.prepare(`SELECT grp, hub, email FROM notification_prefs WHERE person = ?`)
+		.bind(key)
+		.all<{ grp: string; hub: number; email: number }>();
+	for (const r of results)
+		if (r.grp in prefs) prefs[r.grp as NoticeGroup] = { hub: !!r.hub, email: !!r.email };
+	return prefs;
+}
+
+/** Save the settings. `email` is only a stored wish: nothing reads it to send anything. */
+export async function saveNoticePrefs(
+	db: D1Database,
+	key: string,
+	prefs: NoticePrefs,
+	now = new Date().toISOString()
+): Promise<void> {
+	if (!key) return;
+	await db.batch(
+		GROUPS.map(({ id }) =>
+			db
+				.prepare(
+					`INSERT INTO notification_prefs (person, grp, hub, email, updated_at) VALUES (?, ?, ?, ?, ?)
+					 ON CONFLICT (person, grp) DO UPDATE SET
+						hub = excluded.hub, email = excluded.email, updated_at = excluded.updated_at`
+				)
+				.bind(key, id, prefs[id].hub ? 1 : 0, prefs[id].email ? 1 : 0, now)
+		)
+	);
 }
 
 // ---------- building the list ----------
 
 export interface ForYouList {
-	items: ForYouItem[];
+	items: NoticeItem[];
+	/** Items not read yet. */
 	unread: number;
+	/** The bell's number: needs an answer, plus unread heads-ups. */
+	badge: number;
 }
 
-/** The list for one person. A broken source is left out, never the whole list. */
+const once = <T>(f: () => Promise<T>) => {
+	let p: Promise<T> | undefined;
+	return () => (p ??= f());
+};
+
+/** The list for one person, newest first. A broken source is left out, never the whole list. */
 export async function forYou(
 	db: D1Database,
 	v: ForYouViewer,
 	sources: ForYouSource[] = FOR_YOU_SOURCES
-): Promise<ForYouList & { mine: Record<string, string>; firstVisit: boolean }> {
-	const [seen, mine] = await Promise.all([
-		readSeen(db, v.rota),
-		can(v.roles, 'team.enter') ? myRowsNow(db, v.rota, v.today) : Promise.resolve({})
+): Promise<ForYouList> {
+	const key = v.key ?? v.rota;
+	if (!key || !can(v.roles, 'notices.read')) return { items: [], unread: 0, badge: 0 };
+	const [seen, reads, prefs] = await Promise.all([
+		readSeen(db, key),
+		readsFor(db, key),
+		noticePrefs(db, key)
 	]);
-	const ctx: Ctx = { seen, mine };
+	const ctx: Ctx = {
+		key,
+		personal: once(() => personalReader(db, v.rota, v.roles, v.today)),
+		overview: v.overview ?? once(() => overviewData(db, v.today))
+	};
 	const lists = await Promise.all(
 		sources
 			.filter((s) => can(v.roles, s.cap))
 			.map((s) =>
 				s.load(db, v, ctx).catch((e) => {
 					console.error(`for-you source "${s.kind}" failed`, e);
-					return [];
+					return [] as Draft[];
 				})
 			)
 	);
 	const cursor = seen?.seenAt ?? '';
-	const items = lists
+	const all: NoticeItem[] = lists
 		.flat()
-		.map((i) => ({ ...i, unread: i.kind === 'sunday' || i.at > cursor }))
-		.sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key))
-		.slice(0, MAX_ITEMS);
-	return { items, unread: items.filter((i) => i.unread).length, mine, firstVisit: !seen };
-}
-
-/**
- * The count for the sidebar and More. A person never seen before gets a baseline row
- * (their Sundays now, cursor empty) so a later change can be told apart from a first look.
- */
-export async function forYouCount(db: D1Database, v: ForYouViewer): Promise<number> {
-	const r = await forYou(db, v);
-	if (r.firstVisit && can(v.roles, 'team.enter'))
-		await writeSeen(db, v.rota, '', r.mine, addDays(v.today, WINDOW_DAYS));
-	return r.unread;
-}
-
-/** Opening For you: the list as it was (unread marked), then the cursor moves to now. */
-export async function openForYou(db: D1Database, v: ForYouViewer): Promise<ForYouList> {
-	const r = await forYou(db, v);
-	await writeSeen(db, v.rota, v.now, r.mine, addDays(v.today, WINDOW_DAYS));
-	return { items: r.items, unread: r.unread };
+		.map(({ read, priority, ...i }) => ({
+			...i,
+			priority: priority ?? kindMeta(i.kind).priority,
+			unread: !read && !reads.has(i.key) && (i.at === '' || i.at > cursor)
+		}))
+		.filter((i) => shownWith(prefs, i))
+		.sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key));
+	// A long list is cut from the quiet end: nothing that needs an answer is ever dropped.
+	let room = MAX_ITEMS - all.filter((i) => i.priority === 'answer').length;
+	const items = all.filter((i) => i.priority === 'answer' || room-- > 0);
+	return { items, unread: items.filter((i) => i.unread).length, badge: badgeFor(items) };
 }

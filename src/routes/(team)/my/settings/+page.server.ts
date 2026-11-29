@@ -9,6 +9,9 @@ import { feedLinks } from '#lib/server/calendar-feed.js';
 import { audit } from '#lib/server/db.js';
 import { listDevices } from '#lib/server/devices.js';
 import { firstRunFor, resetFirstRun } from '#lib/server/first-run.js';
+import { noticePrefs, saveNoticePrefs } from '#lib/server/for-you.js';
+import { personKey } from '#lib/server/person-key.js';
+import { defaultPrefs, GROUPS } from '#lib/notices.js';
 import { requireCan } from '#lib/server/guards.js';
 import { showFirstRun } from '#lib/first-run.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -34,6 +37,7 @@ export const load: PageServerLoad = async ({ locals, url, request }) => {
 	return {
 		links,
 		devices,
+		notices: await noticePrefs(env.DB, personKey(locals)),
 		setupShowing: showFirstRun(firstRun, !!links)
 	};
 };
@@ -50,6 +54,16 @@ export const actions: Actions = {
 		}
 		await audit(env.DB, rota, 'signOutOtherDevices', {});
 		return { message: 'Signed out of your other devices.' };
+	},
+	// Notification settings. "email" is a stored wish only: nothing reads it to send anything.
+	notices: async ({ locals, url, request }) => {
+		requireCan(locals, 'notices.read', url);
+		const f = await request.formData();
+		const prefs = defaultPrefs();
+		for (const { id } of GROUPS)
+			prefs[id] = { hub: f.has(`hub:${id}`), email: f.has(`email:${id}`) };
+		await saveNoticePrefs(env.DB, personKey(locals), prefs);
+		return { message: 'Notification settings saved.' };
 	},
 	resetSetup: async ({ locals, url }) => {
 		const { rota } = requireCan(locals, 'team.enter', url);

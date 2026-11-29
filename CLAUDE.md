@@ -136,10 +136,17 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - The planner's Wednesday attachments reach `POST /api/worship-docs` (signed, contract 1.5) from the Apps Script's Gmail import; `worship_docs` plus R2 `worship/<id>`; README "Worship documents". Store only the file and its Sunday, service and kind: never the email body, a phone number or the recipients. Never commit a real order of worship; tests build placeholder Word files (`docx.testutil.ts`).
 - This Sunday's order (`/my/this-sunday/order`) uses only headings found in the document (`parseOrder` for the 9:30 Word file, `parsePdfOrder` via `pdf-text.ts` for the Contemporary PDF); cues come from the usual order by `cuesFor`. Never invent an item: a PDF that does not read cleanly gives null and the page says so over the usual order. Tests build placeholder PDFs (`pdf.testutil.ts`). Archive, never delete (`worship.manage`).
 
+## Notifications (built 2026-11-29)
+
+- `FOR_YOU_SOURCES` (`for-you.ts`, capability per kind) plus `KIND_META` (`#lib/notices.js`) is the one model for the bell, the inbox and the counts. README "Notifications", DESIGN.md "Notifications".
+- The viewer is `locals` (`noticeViewer`), never a form field. Rota-based kinds need `team.enter`; off the rota the key is `guest:<id>` and the typed name never reads the rota.
+- A volunteer never sees another volunteer's schedule changes, contact details or away dates. Diff rows (`schedule-notices.ts`) are written only by the pull, never throw, and name only the reader's own jobs.
+- Meetings (`documents` kind `meeting`, `meetings.edit`) and answers stay in D1. "Also email me" is stored and read by nothing: sending anything needs SWITCH.md and Nathan's yes. Emails the script sends do not carry "View in the hub" yet.
+
 ## Rota health, For you, calendar feed, Get set up (built 2026-11-22)
 
 - `/admin/health` (`health.read`, not church staff): definitions only in `src/lib/rota-health.ts` (README "Rota health"). Staff see team numbers on `/admin/staff`, never names. Goal and decisions are `documents` rows, never repo content.
-- `/my/for-you` (`src/lib/server/for-you.ts`, README "For you"): one list from existing tables, each kind with its capability in `FOR_YOU_SOURCES` (never a role name). Seen moves forward only; the Sundays copy holds only the person's own part, never another name. Enquiries show the job only. Nothing is emailed.
+- `/my/for-you`: see "Notifications" above. Seen moves forward only. Enquiries show the job only. Nothing is emailed.
 - Calendar feed `/cal/<token>.ics` (`calendar-feed.ts`, README "Calendar feed"): signed with `LINK_SECRET` under its own `cal1.` domain plus a per-person salt (`calendar_feeds`); "Reset the link" swaps the salt. Only the person's own jobs, times and rooms; 404 unless the token is valid; the route never writes.
 - "Get set up" on `/my` (`first-run.ts`, README "Get set up"): steps per person in `first_run`, never localStorage; only ever added; gone when done or after "Not now".
 

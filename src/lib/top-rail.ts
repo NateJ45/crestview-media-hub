@@ -5,6 +5,7 @@
 import { can, type AnyRole } from './capabilities.js';
 import { inAdmin } from './admin-nav.js';
 import { inWorship } from './team.js';
+import type { NoticeItem } from './notices.js';
 
 /** The signed-in person's next Sunday with a job, cut down to what the chip shows. */
 export interface RailSunday {
@@ -27,8 +28,10 @@ export interface RailData {
 	hasSundays: boolean;
 	/** Their next Sunday, or null for "No Sundays coming up". */
 	sunday: RailSunday | null;
-	/** Unseen "For you" items; 0 when none or when the viewer has no Sundays. */
+	/** The bell's number: needs an answer plus unread heads-ups (badgeFor). */
 	forYou: number;
+	/** What the bell opens with: needs an answer first, then unread. */
+	notices?: NoticeItem[];
 	/** Lines in the coordinators' "Needs you" queue; null unless rota.read. */
 	needs: number | null;
 }
@@ -74,7 +77,7 @@ export function railPlan(
 	const chip = !sundays || workspace === 'worship' ? null : data.sunday ? 'sunday' : 'none';
 	return {
 		chip,
-		bell: sundays,
+		bell: can(roles, 'notices.read'),
 		quick:
 			workspace === 'team' && chip === 'sunday'
 				? 'cant'

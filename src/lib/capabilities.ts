@@ -91,6 +91,13 @@ export const CAPABILITIES = {
 	'shoots.read': ['volunteer', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin'],
+	/**
+	 * The notification centre (the bell and /my/for-you): everyone with a place to be told about.
+	 * Each kind of notification then names its own capability (src/lib/server/for-you.ts).
+	 */
+	'notices.read': ['volunteer', 'coordinator', 'admin', 'worship', 'worshipLead'],
+	/** Post, change and archive team meetings and rehearsals (/admin/meetings). */
+	'meetings.edit': ['coordinator', 'admin'],
 	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 

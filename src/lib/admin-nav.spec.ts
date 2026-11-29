@@ -34,6 +34,7 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/draft': 'rota.read',
 			'/admin/worship': 'staff.overview',
 			'/admin/shoots': 'shoots.manage',
+			'/admin/meetings': 'meetings.edit',
 			'/admin/people': 'rota.read',
 			'/admin/roster': 'rota.read',
 			'/admin/enquiries': 'enquiries.read',
@@ -68,7 +69,13 @@ describe('coordinator destinations and view tabs', () => {
 		const tabs = (key: string) =>
 			adminGroupsAll.find((g) => g.key === key)?.tabs.map((t) => t.label);
 		expect(tabs('today')).toEqual(['Overview', 'Church overview']);
-		expect(tabs('schedule')).toEqual(['Sundays', 'Draft rota', 'Worship documents', 'Shoots']);
+		expect(tabs('schedule')).toEqual([
+			'Sundays',
+			'Draft rota',
+			'Worship documents',
+			'Shoots',
+			'Meetings'
+		]);
 		expect(tabs('people')).toEqual(['Everyone', 'Roster', 'Enquiries', 'Roles']);
 		expect(tabs('academy')).toEqual(['Training', 'Job paths', 'Courses', 'Guides', 'Checklists']);
 		expect(tabs('site')).toEqual(['Public pages', 'Pictures', 'Team news', 'Email words']);

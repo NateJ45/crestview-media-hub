@@ -227,11 +227,8 @@ page, never a second menu.
   opens the `Sheet` with the other destinations, Appearance and Text size, the other workspace,
   the public site and Sign out.
 - **For you** (`/my/for-you`): the team workspace's inbox, last in the sidebar's Schedule group
-  and first in "More". The unread count is a pill at the row's end (white on the navy sidebar, `--acc`
-  in the sheet) with "new" for screen readers; on the phone "More" carries a small dot and its
-  label says the count. Rows (`team/ForYouList`; newest first, one link each, read state shown by
-  weight, not colour): an icon in a circle per kind (tinted when new), the title, one line of
-  detail, the day and a "New" badge in words; coordinator kinds add a "Coordinators" chip.
+  and first in "More". The count is a pill at the row's end with "new" for screen readers; on the
+  phone "More" carries a small dot and its label says the count. See "Notifications".
 - **Calendar feed:** `team/CalendarSubscribe` is "Subscribe in your calendar" (primary, the
   `webcal://` link) and "Copy link" (secondary, a toast says it worked) over one line of what it
   holds, in a "Your calendar" card on `/my` and on `/my/calendar` (how to add it per app, "Reset
@@ -266,8 +263,8 @@ Left to right:
    confirmed is `isConfirmed`. On a coordinator page it shows from 640px.
 2. **Search**: the Ctrl+K palette (`WikiSearch`), once. A field with the "Ctrl K" hint from a
    1360px window, an `IconButton` below that and on phones. The sidebar has no Search.
-3. **"For you" bell** (`team.enter`): an `IconButton` link to `/my/for-you` with the unseen count
-   (`forYouCount`, which already follows each source's capability), named "For you, 3 new".
+3. **"For you" bell** (`notices.read`): `notices/NoticeBell`, an `IconButton` with the badge count
+   (`badgeFor`), named "For you, 3 new". See "Notifications".
 4. **One quick action**: team workspace, "I can't make it" (a link to `/my/cant-make-it?id=`; it
    only navigates, nothing is sent until the form is); coordinators (`rota.read`), "Needs you" with
    the queue's line count (`queueInputFrom`, the same rule as the overview). From 700px; below that
@@ -283,6 +280,26 @@ Narrow rail (a container query, not the viewport): below 1100px Search is its ic
 chip is the short date. Below 480px the logo is the cross only and the chip the short date over
 "Not yet". Sticky page parts sit under the rail at `var(--rail-top)` (0 on phones, the rail's height
 from 1024px): use it for any new `position: sticky` in a signed-in page.
+
+## Notifications (`src/lib/components/notices/`)
+
+- **Bell** (`NoticeBell`): from 1024px a popover (a modal `<dialog>` under the bell), below that the
+  `Sheet`. Grouped "Needs an answer", "Heads up", "For your information". Focus stays inside,
+  Escape closes, arrows, Home and End move between rows. Without scripts the bell is a link to
+  the inbox.
+- **Row** (`NoticeRow`): coloured icon (`NoticeIcon`), a title (two lines at most), the kind in
+  words, "New" and "Needs an answer" in words, the day, then the one-tap buttons or a chevron.
+  A pending answer is amber, never red.
+- **Inbox** (`Inbox`): filter chips (All, Needs an answer, Schedule, Requests, Updates, Meetings),
+  "New and waiting" then "Earlier"; from 1024px two panes (list; details and "Coming up", sticky),
+  below that details open in a `Sheet`. The pick is `?item=`. Rows move with `listFlip`, appear
+  with `rise`; reduced motion gets none.
+- **One tap** (`NoticeActions`, `send.ts`): posts to the existing form actions; never new rules.
+- **How to add a kind**: add it to `ForYouKind` and one row in `KIND_META` (`src/lib/notices.ts`:
+  group, priority, icon, colour key, word; the only icon and colour map), write a source in
+  `src/lib/server/for-you.ts` with its capability and add it to `FOR_YOU_SOURCES`, keep keys
+  stable (`kind:id`), give `at` a real time or '', add a spec and a README table row. Derive from
+  existing tables; store a row only for what cannot be derived.
 
 ### Public shell (`src/lib/components/site/`)
 

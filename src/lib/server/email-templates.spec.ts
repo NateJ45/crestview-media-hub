@@ -203,6 +203,8 @@ describe('with the fixture rota', () => {
 		expect(emails[0].html).toContain('Hi Jordan');
 		expect(emails[0].html).toContain('/go/confirm/');
 		expect(emails[0].html).toContain('https://hub.example.test/my/news#');
+		// What the script would send is unchanged: the link is in the previews only.
+		expect(JSON.stringify(emails)).not.toContain('View in the hub');
 		// Riley stands by that day: only the "See this Sunday" link.
 		expect(emails[1].html).toContain('/go/sunday/');
 		expect(emails[1].html).not.toContain('/go/confirm/');

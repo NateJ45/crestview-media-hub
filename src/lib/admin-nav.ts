@@ -107,6 +107,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'Photo and video shoots for the Creative team: post one, see who has a spot and who has uploaded.'
 	},
 	{
+		href: '/admin/meetings',
+		cap: 'meetings.edit',
+		icon: 'calendar',
+		label: 'Meetings',
+		title: 'Meetings',
+		lede: 'Team meetings and rehearsals. People see them in For you and say whether they can come.'
+	},
+	{
 		href: '/admin/news',
 		cap: 'worship.news',
 		icon: 'mail',
@@ -258,7 +266,8 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/schedule', label: 'Sundays' },
 			{ href: '/admin/draft' },
 			{ href: '/admin/worship' },
-			{ href: '/admin/shoots' }
+			{ href: '/admin/shoots' },
+			{ href: '/admin/meetings' }
 		]
 	},
 	{

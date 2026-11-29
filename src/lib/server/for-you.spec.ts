@@ -1,24 +1,29 @@
-// "For you" over the real migrations (node:sqlite) and the fixture rota (placeholder names):
-// each kind is read only with its capability, the cursor only moves forward, and "Your
-// Sundays changed" stores and compares the person's own part, never anyone else's name.
+// "For you" (the notification centre) over the real migrations (node:sqlite) and the fixture
+// rota (placeholder names): each kind is read only with its capability, the badge counts what
+// the rule says, read state only moves forward, settings hide only the quieter things, and
+// nobody sees another person's own items.
 import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { AnyRole } from '#lib/capabilities.js';
+import { badgeFor, defaultPrefs, KIND_META, noticeLink, withFrom } from '#lib/notices.js';
+import { myPart, partWords } from '#lib/part-words.js';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
 import { createAnnouncement } from './announcements';
 import { publish, saveDraft } from './documents';
 import { claimShoot, createShoot } from './shoots';
+import { answerMeeting, createMeeting } from './meetings';
 import {
 	FOR_YOU_SOURCES,
 	forYou,
-	forYouCount,
-	myPart,
-	openForYou,
-	partWords,
+	formLinks,
+	markAllRead,
+	markRead,
+	noticePrefs,
 	readSeen,
-	sundayChanges
+	saveNoticePrefs,
+	type ForYouViewer
 } from './for-you';
 
 const TODAY = '2026-11-21';
@@ -29,12 +34,14 @@ beforeEach(async () => {
 	await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
 });
 
-const viewer = (rota: string, roles: AnyRole[], now = new Date().toISOString()) => ({
-	rota,
-	roles,
-	today: TODAY,
-	now
-});
+const viewer = (
+	rota: string,
+	roles: AnyRole[],
+	now = new Date().toISOString(),
+	extra: Partial<ForYouViewer> = {}
+): ForYouViewer => ({ rota, roles, today: TODAY, now, ...extra });
+const pat = (now?: string) => viewer('Pat', ['volunteer'], now);
+const kindsOf = async (v: ForYouViewer) => (await forYou(db, v)).items.map((i) => i.kind);
 
 async function ask(id: string, asked: string, at: string, row = '2026-11-29', slot = 'tradCamera') {
 	await db
@@ -56,20 +63,47 @@ async function offer(id: string, status: string, decidedAt: string | null) {
 		.run();
 }
 
-async function news(title: string) {
+async function enquiry(notify: string | null = null) {
+	await db
+		.prepare(
+			`INSERT INTO enquiries (created_at, name, contact, job, ip_hash, notify)
+			 VALUES ('2026-11-20', 'Visitor', 'v@example.com', 'sound', 'x', ?)`
+		)
+		.bind(notify)
+		.run();
+}
+
+async function news(title: string, audience = 'all') {
 	const made = await createAnnouncement(db, title, 'Sam');
 	if (!made.ok) throw new Error(made.problem);
 	await saveDraft(
 		db,
 		made.doc.id,
-		{ title, body: 'Placeholder.', meta: { audience: 'all', pinUntil: null } },
+		{ title, body: 'Placeholder.', meta: { audience, pinUntil: null } },
 		'Sam'
 	);
 	await publish(db, made.doc.id, 'Sam');
 }
 
+async function meeting(title: string, audience = 'all', date = '2026-11-28') {
+	const made = await createMeeting(db, title, 'Sam');
+	if (!made.ok) throw new Error(made.problem);
+	await saveDraft(
+		db,
+		made.doc.id,
+		{
+			title,
+			body: 'Bring **headphones**.',
+			meta: { date, start: '18:30', end: '20:00', place: 'Room 1', audience }
+		},
+		'Sam'
+	);
+	await publish(db, made.doc.id, 'Sam');
+	return made.doc.slug;
+}
+
 describe('the pieces', () => {
-	it('words a part and finds only real changes inside the old window', () => {
+	it("words only the person's own part", () => {
 		expect(myPart(['tradSound'], { standby: false, learning: false, away: false })).toBe(
 			'tradSound'
 		);
@@ -77,100 +111,217 @@ describe('the pieces', () => {
 			'Sound, Traditional and ProPresenter, Contemporary'
 		);
 		expect(partWords('standby')).toBe('standing by');
-		const before = { '2026-11-22': 'tradSound', '2026-12-06': 'standby', '2026-11-15': 'contPro' };
-		const now = { '2026-11-22': 'contSound', '2026-12-20': 'learning', '2027-03-01': 'tradPro' };
-		expect(sundayChanges(before, '2027-01-10', now, TODAY)).toEqual([
-			{ id: '2026-11-22', before: 'tradSound', after: 'contSound' },
-			{ id: '2026-12-06', before: 'standby', after: '' },
-			{ id: '2026-12-20', before: '', after: 'learning' }
-		]);
+	});
+
+	it('builds the one deep link and marks an own page as reached from a notice', () => {
+		expect(noticeLink('meeting:ab c', 'https://hub.example')).toBe(
+			'https://hub.example/my/for-you?item=meeting%3Aab%20c'
+		);
+		expect(withFrom('/my/news#abc')).toBe('/my/news?from=notice#abc');
+		expect(withFrom('/admin/schedule?x=1')).toBe('/admin/schedule?x=1&from=notice');
+		expect(withFrom('https://example.org/f')).toBe('https://example.org/f');
+	});
+
+	it('counts needs-an-answer and unread heads-ups, never FYI', () => {
+		expect(
+			badgeFor([
+				{ priority: 'answer', unread: false },
+				{ priority: 'heads', unread: true },
+				{ priority: 'heads', unread: false },
+				{ priority: 'fyi', unread: true }
+			])
+		).toBe(2);
+	});
+
+	it('declares a capability and how to draw every kind, and never mutes an answer', () => {
+		const kinds = FOR_YOU_SOURCES.map((s) => s.kind).sort();
+		expect(kinds).toEqual(Object.keys(KIND_META).sort());
+		for (const s of FOR_YOU_SOURCES) expect(s.cap).toBeTruthy();
+		for (const m of Object.values(KIND_META)) {
+			expect(m.icon && m.tone && m.word && m.group).toBeTruthy();
+			expect(m.mutable).toBe(m.priority !== 'answer');
+		}
+		expect(FOR_YOU_SOURCES.find((s) => s.kind === 'enquiry')!.cap).toBe('enquiries.read');
 	});
 });
 
 describe('forYou', () => {
-	it('gives a volunteer their own ask, offers and news, newest first, never coordinator kinds', async () => {
+	it('gives a volunteer their own ask, offers, Sunday and news, never coordinator kinds', async () => {
 		await ask('r1', 'Pat', '2026-11-20T12:00:00.000Z');
 		await ask('r2', 'Jordan', '2026-11-20T13:00:00.000Z', '2026-12-06', 'tradPro');
 		await offer('o1', 'accepted', new Date().toISOString());
-		await db
-			.prepare(
-				`INSERT INTO enquiries (created_at, name, contact, job, ip_hash) VALUES ('2026-11-20', 'Visitor', 'v@example.com', 'sound', 'x')`
-			)
-			.run();
+		await enquiry();
 		await news('Placeholder news');
-		const { items, unread } = await forYou(db, viewer('Pat', ['volunteer']));
+		const { items } = await forYou(db, pat());
 		const kinds = items.map((i) => i.kind);
-		expect(kinds).toContain('ask');
-		expect(kinds).toContain('offer');
-		expect(kinds).toContain('news');
-		expect(kinds).not.toContain('enquiry');
-		expect(kinds).not.toContain('open-ask');
-		// Only Pat's own ask.
+		expect(kinds).toEqual(expect.arrayContaining(['ask', 'offer', 'news', 'confirm']));
 		expect(items.filter((i) => i.kind === 'ask')).toHaveLength(1);
+		expect(items.find((i) => i.kind === 'ask')!.action).toEqual({
+			type: 'cover',
+			requestId: 'r1'
+		});
+		for (const k of ['enquiry', 'open-ask', 'cant', 'open-jobs']) expect(kinds).not.toContain(k);
 		expect(JSON.stringify(items)).not.toMatch(/Jordan|@example\.com/);
-		expect(unread).toBe(items.length);
-		const ats = items.map((i) => i.at);
-		expect([...ats].sort().reverse()).toEqual(ats);
 	});
 
-	it('gives a coordinator new enquiries (no name or contact), open offers and unanswered asks', async () => {
-		await ask('r2', 'Jordan', '2026-11-20T13:00:00.000Z', '2026-12-06', 'tradPro');
-		await offer('o2', 'open', null);
+	it("asks about the next Sunday until they have said they'll be there", async () => {
+		const before = (await forYou(db, pat())).items.find((i) => i.kind === 'confirm')!;
+		expect(before.priority).toBe('answer');
+		expect(before.action).toEqual({ type: 'confirm', serviceId: '2026-11-22' });
 		await db
 			.prepare(
-				`INSERT INTO enquiries (created_at, name, contact, job, ip_hash) VALUES ('2026-11-20', 'Visitor', 'v@example.com', 'sound', 'x')`
+				`INSERT INTO confirmations (person, service_id, slots, at, via)
+				 VALUES ('Pat', '2026-11-22', 'tradSound', '2026-11-21T09:00:00.000Z', 'app')`
 			)
 			.run();
+		const after = (await forYou(db, pat())).items.find((i) => i.kind === 'confirm')!;
+		expect(after.priority).toBe('fyi');
+		expect(after.action).toBeUndefined();
+	});
+
+	it('gives a coordinator enquiries (no name or contact), failed emails, offers and asks', async () => {
+		await ask('r2', 'Jordan', '2026-11-20T13:00:00.000Z', '2026-12-06', 'tradPro');
+		await offer('o2', 'open', null);
+		await enquiry();
+		await enquiry('failed');
 		const { items } = await forYou(db, viewer('Sam', ['coordinator']));
-		const kinds = new Set(items.map((i) => i.kind));
-		expect(kinds.has('enquiry')).toBe(true);
-		expect(kinds.has('open-offer')).toBe(true);
-		expect(kinds.has('open-ask')).toBe(true);
+		const kinds = items.map((i) => i.kind);
+		expect(kinds.filter((k) => k === 'enquiry')).toHaveLength(1);
+		expect(kinds.filter((k) => k === 'email-failed')).toHaveLength(1);
+		expect(kinds).toEqual(expect.arrayContaining(['open-offer', 'open-ask', 'open-jobs']));
 		const all = JSON.stringify(items);
 		expect(all).not.toMatch(/Visitor|@example\.com/);
 		expect(all).toContain('Jordan has not answered yet');
 	});
 
-	it('names a capability for every kind', () => {
-		for (const s of FOR_YOU_SOURCES) expect(s.cap).toBeTruthy();
-		expect(FOR_YOU_SOURCES.find((s) => s.kind === 'enquiry')!.cap).toBe('enquiries.read');
+	it('gives nothing to someone without a centre (church staff off the rota)', async () => {
+		await news('Placeholder news');
+		await enquiry();
+		expect((await forYou(db, viewer('Pat', ['guest', 'viewer']))).items).toEqual([]);
+	});
+
+	it('gives a worship-only reader news and meetings for them, and nothing from the rota', async () => {
+		await news('Band news', 'worship');
+		await meeting('Band practice', 'worship');
+		await meeting('Sound practice', 'Sound');
+		await ask('r1', 'Pat', '2026-11-20T12:00:00.000Z');
+		// Their typed name matches a Roster person: it must not borrow that person's anything.
+		const guest = viewer('Pat', ['guest', 'worship'], undefined, { key: 'guest:u1' });
+		const { items } = await forYou(db, guest);
+		expect([...new Set(items.map((i) => i.kind))].sort()).toEqual(['meeting', 'news']);
+		expect(items.map((i) => i.title)).not.toContain('Sound practice');
+		expect(items.find((i) => i.kind === 'news')!.href).toMatch(/^\/worship\/news#/);
+	});
+
+	it('offers the forms only when there is somewhere to send the person', async () => {
+		const snap = structuredClone(fixture) as Snapshot;
+		const me = snap.people.find((p) => p.rota === 'Pat')!;
+		me.best = '';
+		snap.training = snap.training.map((t) =>
+			t.name === me.full ? { ...t, camera: '', sound: '', pro: '', stream: '' } : t
+		);
+		await upsertSnapshot(db, snap);
+		expect(await kindsOf(pat())).not.toContain('checkin');
+		expect(await kindsOf(pat())).not.toContain('training');
+
+		const off = viewer('Pat', ['volunteer'], undefined, { forms: formLinks(false) });
+		const list = (await forYou(db, off)).items;
+		// No check-in form address in the repo: only the training form has a fallback.
+		expect(list.map((i) => i.kind)).not.toContain('checkin');
+		expect(list.find((i) => i.kind === 'training')).toMatchObject({ external: true });
+		expect(list.find((i) => i.kind === 'training')!.href).toContain('docs.google.com');
+
+		const on = viewer('Pat', ['volunteer'], undefined, { forms: formLinks(true) });
+		const inApp = (await forYou(db, on)).items;
+		expect(inApp.find((i) => i.kind === 'checkin')!.href).toBe('/my/check-in');
+		expect(inApp.find((i) => i.kind === 'training')!.href).toBe('/my/training');
+	});
+
+	it('shows a sign-off someone else gave, never one they ticked or one taken back', async () => {
+		const add = (id: string, by: string, undone: string | null) =>
+			db
+				.prepare(
+					`INSERT INTO training_progress (id, person, job, step_id, kind, done_at, done_by, undone_at)
+					 VALUES (?, 'Pat', 'sound', ?, 'beside', ?, ?, ?)`
+				)
+				.bind(id, id, new Date().toISOString(), by, undone)
+				.run();
+		await add('a', 'Sam', null);
+		await add('b', 'Pat', null);
+		await add('c', 'Sam', new Date().toISOString());
+		const items = (await forYou(db, pat())).items.filter((i) => i.kind === 'signedoff');
+		expect(items.map((i) => i.key)).toEqual(['signedoff:a']);
 	});
 });
 
-describe('the cursor', () => {
-	it('stores a baseline on first count, then marks seen on opening, forward only', async () => {
-		await ask('r1', 'Pat', '2026-11-20T12:00:00.000Z');
-		expect(await forYouCount(db, viewer('Pat', ['volunteer']))).toBe(1);
-		const base = await readSeen(db, 'Pat');
-		expect(base?.seenAt).toBe('');
-		expect(base?.sundays['2026-11-22']).toBe('tradSound');
-		// Only Pat's own part is stored: no other name.
-		expect(JSON.stringify(base)).not.toMatch(/Morgan|Robin|Jordan|Lee/);
+describe('meetings in the centre', () => {
+	it('asks for an answer, then keeps it quietly with the answer', async () => {
+		const slug = await meeting('Camera practice');
+		let item = (await forYou(db, pat())).items.find((i) => i.kind === 'meeting')!;
+		expect(item.priority).toBe('answer');
+		expect(item.detail).toContain('6:30 pm to 8:00 pm, Room 1');
+		const who = { key: 'Pat', rota: 'Pat', roles: ['volunteer'] as AnyRole[] };
+		expect((await answerMeeting(db, who, slug, 'maybe', TODAY)).ok).toBe(false);
+		expect((await answerMeeting(db, who, 'nothing', 'yes', TODAY)).ok).toBe(false);
+		expect((await answerMeeting(db, who, slug, 'yes', TODAY)).ok).toBe(true);
+		item = (await forYou(db, pat())).items.find((i) => i.kind === 'meeting')!;
+		expect(item.priority).toBe('fyi');
+		expect(item.action).toEqual({ type: 'rsvp', meeting: slug, answer: 'yes' });
+		await answerMeeting(db, who, slug, 'no', TODAY);
+		item = (await forYou(db, pat())).items.find((i) => i.kind === 'meeting')!;
+		expect(item.lines?.[0]).toBe("You can't make it");
+		expect(item.lines?.[1]).toBe('Bring headphones.');
+	});
 
-		const opened = await openForYou(db, viewer('Pat', ['volunteer'], '2026-11-21T10:00:00.000Z'));
-		expect(opened.items.find((i) => i.kind === 'ask')?.unread).toBe(true);
-		expect(await forYouCount(db, viewer('Pat', ['volunteer']))).toBe(0);
-		// An older "now" never moves the cursor back.
-		await openForYou(db, viewer('Pat', ['volunteer'], '2026-11-01T00:00:00.000Z'));
+	it('leaves out past meetings and ones for another team', async () => {
+		await meeting('Old one', 'all', '2026-11-01');
+		const band = await meeting('Band only', 'worship');
+		expect(await kindsOf(pat())).not.toContain('meeting');
+		const who = { key: 'Pat', rota: 'Pat', roles: ['volunteer'] as AnyRole[] };
+		expect((await answerMeeting(db, who, band, 'yes', TODAY)).ok).toBe(false);
+	});
+});
+
+describe('read state', () => {
+	it('marks one item, then all, and the cursor only moves forward', async () => {
+		await ask('r1', 'Pat', '2026-11-20T12:00:00.000Z');
+		await offer('o1', 'accepted', '2026-11-20T11:00:00.000Z');
+		const first = await forYou(db, pat('2026-11-21T10:00:00.000Z'));
+		expect(first.items.find((i) => i.kind === 'offer')!.unread).toBe(true);
+		await markRead(db, 'Pat', ['offer:o1']);
+		const second = await forYou(db, pat('2026-11-21T10:00:00.000Z'));
+		expect(second.items.find((i) => i.kind === 'offer')!.unread).toBe(false);
+		expect(second.badge).toBe(first.badge - 1);
+
+		await markAllRead(db, pat('2026-11-21T10:00:00.000Z'));
+		const after = await forYou(db, pat('2026-11-21T10:00:00.000Z'));
+		expect(after.unread).toBe(0);
+		// What needs an answer still counts once read.
+		expect(after.badge).toBe(after.items.filter((i) => i.priority === 'answer').length);
+		expect(after.badge).toBeGreaterThan(0);
+		await markAllRead(db, pat('2026-11-01T00:00:00.000Z'));
 		expect((await readSeen(db, 'Pat'))?.seenAt).toBe('2026-11-21T10:00:00.000Z');
 	});
 
-	it('tells the person once when their Sundays change in the Sheet', async () => {
-		await openForYou(db, viewer('Pat', ['volunteer'], '2026-11-21T10:00:00.000Z'));
-		const snap = structuredClone(fixture) as Snapshot;
-		const row = snap.services.find((s) => s.id === '2026-11-22')!;
-		(row.slots as Record<string, string>).tradSound = 'Jordan';
-		(row.slots as Record<string, string>).contPro = 'Pat';
-		await upsertSnapshot(db, snap);
-		expect(await forYouCount(db, viewer('Pat', ['volunteer']))).toBe(1);
-		const { items } = await openForYou(db, viewer('Pat', ['volunteer']));
-		const change = items.find((i) => i.kind === 'sunday')!;
-		expect(change.title).toContain('now ProPresenter, Contemporary');
-		expect(change.detail).toBe('Was Sound, Traditional.');
-		expect(JSON.stringify(change)).not.toContain('Jordan');
-		expect(
-			(await forYou(db, viewer('Pat', ['volunteer']))).items.some((i) => i.kind === 'sunday')
-		).toBe(false);
+	it("never marks another person's item", async () => {
+		await offer('o1', 'accepted', new Date().toISOString());
+		await markRead(db, 'Jordan', ['offer:o1']);
+		expect((await forYou(db, pat())).items.find((i) => i.kind === 'offer')!.unread).toBe(true);
+	});
+});
+
+describe('settings', () => {
+	it('hides a muted group, but never what needs an answer', async () => {
+		await ask('r1', 'Pat', '2026-11-20T12:00:00.000Z');
+		await offer('o1', 'accepted', new Date().toISOString());
+		const prefs = defaultPrefs();
+		prefs.requests = { hub: false, email: true };
+		await saveNoticePrefs(db, 'Pat', prefs);
+		const kinds = await kindsOf(pat());
+		expect(kinds).toContain('ask');
+		expect(kinds).not.toContain('offer');
+		expect((await noticePrefs(db, 'Pat')).requests).toEqual({ hub: false, email: true });
+		expect((await noticePrefs(db, 'Jordan')).requests).toEqual({ hub: true, email: false });
 	});
 });
 
@@ -189,27 +340,22 @@ describe('new shoots', () => {
 	it('tells a team member about an open shoot with a spot, until they take one', async () => {
 		const s = await shoot('Advent concert', '2026-12-06');
 		await shoot('Old shoot', '2026-11-01');
-		const list = await forYou(db, viewer('Pat', ['volunteer']));
+		const list = await forYou(db, pat());
 		const item = list.items.find((i) => i.kind === 'shoot')!;
 		expect(item.title).toBe('New shoot: Advent concert');
 		expect(item.detail).toContain('2 spots left');
 		expect(item.href).toBe('/my/shoots');
 		expect(list.items.filter((i) => i.kind === 'shoot')).toHaveLength(1);
 		await claimShoot(db, s.id, 'Pat', null, TODAY);
-		expect(
-			(await forYou(db, viewer('Pat', ['volunteer']))).items.some((i) => i.kind === 'shoot')
-		).toBe(false);
+		expect(await kindsOf(pat())).not.toContain('shoot');
 	});
 
 	it('stops listing a full shoot, and never to someone without the capability', async () => {
 		const s = await shoot('Choir day', '2026-12-13', 1);
 		await claimShoot(db, s.id, 'Sam', null, TODAY);
-		expect(
-			(await forYou(db, viewer('Pat', ['volunteer']))).items.some((i) => i.kind === 'shoot')
-		).toBe(false);
+		expect(await kindsOf(pat())).not.toContain('shoot');
 		await shoot('Another', '2026-12-20');
-		const staff = await forYou(db, viewer('Pat', ['viewer']));
-		expect(staff.items.some((i) => i.kind === 'shoot')).toBe(false);
+		expect(await kindsOf(viewer('Pat', ['viewer']))).not.toContain('shoot');
 		expect(FOR_YOU_SOURCES.find((x) => x.kind === 'shoot')?.cap).toBe('shoots.read');
 	});
 });
