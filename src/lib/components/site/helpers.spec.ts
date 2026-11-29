@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { currentSection, isCurrent, jobFromHref, nextCorners, shouldOpenTry } from './helpers.js';
+import {
+	currentSection,
+	dockOwner,
+	isCurrent,
+	jobFromHref,
+	nextCorners,
+	shouldOpenTry
+} from './helpers.js';
 
 const click = (over = {}) => ({
 	button: 0,
@@ -88,5 +95,14 @@ describe('currentSection', () => {
 
 	it('is empty when the page has none of the sections', () => {
 		expect(currentSection([], 1000)).toBe('');
+	});
+});
+
+describe('dockOwner', () => {
+	it('gives the pictures to Sunday and the open roles to Join, so only one item is marked', () => {
+		expect(dockOwner('moments')).toBe('sunday');
+		expect(dockOwner('roles')).toBe('join');
+		expect(dockOwner('jobs')).toBe('jobs');
+		expect(dockOwner('')).toBe('');
 	});
 });

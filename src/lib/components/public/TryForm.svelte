@@ -111,17 +111,14 @@
 							<span
 								class="ic"
 								style:color={c.key === 'any' ? 'var(--acc)' : `var(--${c.key})`}
-								style:background={c.key === 'any' ? 'var(--accbg)' : `var(--${c.key}bg)`}
 								aria-hidden="true"
 							>
 								<Icon name={c.key === 'any' ? 'heart' : jobIcon[c.key]} size={22} />
 							</span>
-							<span class="words">
-								<span class="nm">{c.name}</span>
-								<span class="hint">{c.hint}</span>
-							</span>
+							<span class="nm">{c.name}</span>
+							<span class="hint">{c.hint}</span>
 							<span class="tick" aria-hidden="true">
-								<Icon name="check" size={16} stroke={3} />
+								<Icon name="check" size={12} stroke={3} />
 							</span>
 						</label>
 					{/each}
@@ -150,7 +147,7 @@
 <style>
 	.form {
 		display: grid;
-		gap: var(--s-5);
+		gap: var(--s-4);
 	}
 	.problem {
 		display: flex;
@@ -181,7 +178,7 @@
 		color: var(--ink);
 	}
 	.grp + .grp {
-		margin-top: var(--s-4);
+		margin-top: var(--s-3);
 	}
 	.gh {
 		margin: 0 0 var(--s-2);
@@ -189,17 +186,20 @@
 		font-weight: 700;
 		color: var(--ink2);
 	}
+	/* Compact chips, as many to a row as fit (two on a phone, three on a wide form), so the form
+	   stays about one screen. The hint stays for screen readers. "Not sure yet" has a row of its own. */
 	.opts {
 		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
 		gap: var(--s-2);
 	}
 	.opt {
 		position: relative;
 		display: flex;
 		align-items: center;
-		gap: var(--s-3);
-		min-height: 64px;
-		padding: var(--s-2) var(--s-4) var(--s-2) var(--s-3);
+		gap: var(--s-2);
+		min-height: max(48px, var(--tap));
+		padding: var(--s-1) var(--s-3) var(--s-1) var(--s-2);
 		border: 2px solid var(--ln2);
 		border-radius: var(--r-md);
 		background: var(--sf);
@@ -208,6 +208,9 @@
 			border-color var(--dur-1) var(--press),
 			background-color var(--dur-1) var(--press),
 			transform var(--dur-1) var(--press);
+	}
+	.opt.any {
+		grid-column: 1 / -1;
 	}
 	.opt:hover {
 		border-color: var(--ink3);
@@ -223,7 +226,7 @@
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
 	}
-	/* The radio itself is the whole card; the tick on the right shows the choice. */
+	/* The radio itself is the whole chip; the tick on the right shows the choice. */
 	input[type='radio'] {
 		position: absolute;
 		inset: 0;
@@ -236,43 +239,67 @@
 	.ic {
 		display: grid;
 		place-items: center;
-		width: 44px;
-		height: 44px;
+		width: 24px;
+		height: 24px;
 		flex: none;
-		border-radius: var(--r-sm);
-	}
-	.words {
-		display: grid;
-		min-width: 0;
-		line-height: 1.3;
 	}
 	.nm {
+		min-width: 0;
 		font-weight: 700;
+		line-height: 1.2;
 		color: var(--ink);
+		overflow-wrap: break-word;
 	}
 	.hint {
-		font-size: var(--t-sm);
-		color: var(--ink2);
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
+	/* The tick sits on the chip's corner, so it takes no room from the name. */
 	.tick {
-		margin-left: auto;
+		position: absolute;
+		top: -7px;
+		right: -7px;
 		display: grid;
 		place-items: center;
-		width: 28px;
-		height: 28px;
+		width: 20px;
+		height: 20px;
 		flex: none;
 		border-radius: var(--r-pill);
-		box-shadow: inset 0 0 0 2px var(--ln2);
-		color: transparent;
+		background: var(--acc);
+		color: var(--sf);
+		opacity: 0;
+		transform: scale(0.6);
 		transition:
-			background-color var(--dur-1) var(--press),
+			opacity var(--dur-1) var(--press),
 			transform var(--dur-2) var(--ease-spring);
 	}
 	.opt:has(input:checked) .tick {
-		background: var(--acc);
-		box-shadow: none;
-		color: var(--sf);
-		transform: scale(1.08);
+		opacity: 1;
+		transform: none;
+	}
+	/* Phones: always two columns, so the icon steps aside and the names keep their room. */
+	@media (max-width: 479px) {
+		.opts {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.ic {
+			display: none;
+		}
+		.opt {
+			padding-inline: var(--s-3);
+		}
+		.nm {
+			font-size: var(--t-sm);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.tick {
+			transform: none;
+		}
 	}
 	.err {
 		margin-top: var(--s-2);

@@ -71,3 +71,11 @@ export function currentSection(sections: { id: string; top: number }[], viewport
 	for (const s of sections) if (s.top <= viewport * 0.4) here = s.id;
 	return here;
 }
+
+/**
+ * Home's sections that have no Dock item of their own belong to a neighbour, so exactly one
+ * Dock item is ever marked: the pictures belong to "Sunday", "Where we need people" leads
+ * into "Join".
+ */
+const OWNER: Record<string, string> = { moments: 'sunday', roles: 'join' };
+export const dockOwner = (section: string): string => OWNER[section] ?? section;

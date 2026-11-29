@@ -13,7 +13,6 @@
 	import { splitKnockout } from '#lib/blocks/fan.js';
 	import {
 		ZOOM,
-		cueAt,
 		fitLines,
 		guessWidth,
 		knockoutBox,
@@ -82,7 +81,6 @@
 	let video = $state<HTMLVideoElement>();
 	let zoomEl = $state<SVGGElement>();
 	let navyEl = $state<SVGRectElement>();
-	let cueEl = $state<HTMLElement>();
 
 	let resync: (() => void) | undefined;
 	let reel: { pause: (at?: number) => unknown; play: () => unknown } | undefined;
@@ -119,7 +117,7 @@
 		paused = !paused;
 		applyPause();
 	}
-	// "Skip intro" and "Scroll" are plain links to what follows the hero. With scripts the scroll
+	// "Skip intro" is a plain link to what follows the hero. With scripts the scroll
 	// is smooth (not under reduced motion) and focus goes along, with no history entry.
 	function skip(e: MouseEvent) {
 		if (!after || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -221,12 +219,6 @@
 
 						// One screen of runway over the sticky stage: the letters zoom and the navy fades.
 						// The scroll is the visitor's own, never pinned or snapped.
-						let cueOn = true;
-						const apply = (progress: number) => {
-							if (cueAt(progress) === cueOn) return;
-							cueOn = !cueOn;
-							gsap.to(cueEl!, { autoAlpha: cueOn ? 1 : 0, duration: 0.2, overwrite: 'auto' });
-						};
 						const tl = gsap.timeline({
 							defaults: { ease: 'none' },
 							scrollTrigger: {
@@ -234,8 +226,7 @@
 								start: 'top top',
 								end: 'bottom bottom',
 								scrub: 0.3,
-								invalidateOnRefresh: true,
-								onUpdate: (self) => apply(self.progress)
+								invalidateOnRefresh: true
 							}
 						});
 						tl.fromTo(
@@ -258,7 +249,6 @@
 							if (!st) return;
 							st.update();
 							tl.progress(st.progress);
-							apply(st.progress);
 						};
 						jump();
 						resync = () => {
@@ -407,8 +397,8 @@
 			</div>
 		</div>
 
-		<div class="ctrl">
-			<a class="pill skip tap" href="#{uid}-after" onclick={skip}>Skip intro</a>
+		<!-- One pill for both controls: pause the moving background, or skip to what follows. -->
+		<div class="ctrl" role="group" aria-label="Intro controls">
 			{#if canMove}
 				<span class="pause">
 					<IconButton
@@ -418,28 +408,14 @@
 						onclick={toggle}
 					/>
 				</span>
+				<span class="sep" aria-hidden="true"></span>
 			{/if}
+			<a class="skip tap" href="#{uid}-after" onclick={skip}>Skip intro</a>
 		</div>
-
-		<a class="pill cue" bind:this={cueEl} href="#{uid}-after" onclick={skip}>
-			Scroll
-			<span class="roll" aria-hidden="true">
-				<svg class="arrow" viewBox="0 0 16 16" width="16" height="16" focusable="false">
-					<path
-						d="M8 3v10M3.5 8.5 8 13l4.5-4.5"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-					/>
-				</svg>
-			</span>
-		</a>
 	</div>
 </section>
 
-<!-- Where "Skip intro" and "Scroll" land: the first thing after the hero. -->
+<!-- Where "Skip intro" lands: the first thing after the hero. -->
 <div class="after" id="{uid}-after" tabindex="-1" bind:this={after}>
 	{#if block.jobs !== 'hide'}
 		<ReelJobs />
@@ -545,15 +521,14 @@
 			);
 	}
 	.content {
-		--cue-room: 56px;
 		position: absolute;
 		z-index: 2;
 		inset: 0;
 		display: flex;
 		flex-direction: column;
 		justify-content: flex-end;
-		/* Clear of the floating nav pill and the Scroll pill at the bottom centre. */
-		padding: 0 var(--public-pad) calc(var(--dock-h, 64px) + 24px + var(--cue-room));
+		/* Clear of the floating nav pill at the bottom centre. */
+		padding: 0 var(--public-pad) calc(var(--dock-h, 64px) + 40px);
 		pointer-events: none;
 	}
 	.body {
@@ -578,16 +553,18 @@
 	}
 	.lede {
 		margin: 0;
-		max-width: 38rem;
-		font-size: clamp(1rem, 1.35vw, 1.25rem);
-		line-height: 1.4;
+		max-width: 40rem;
+		font-size: clamp(1.125rem, 1.7vw, 1.5rem);
+		line-height: 1.45;
 		color: #fff;
 	}
+	/* Clear space above the buttons: they never share a line with another control. */
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-2) var(--s-5);
+		margin-top: var(--s-3);
 	}
 	.actions :global(.btn.primary) {
 		background: #ffffff;
@@ -621,21 +598,22 @@
 		}
 	}
 
-	/* ---------- Skip, Pause and Scroll ---------- */
+	/* ---------- Pause and Skip: one pill, under the sign-in corner ---------- */
 	.ctrl {
 		position: absolute;
 		z-index: 3;
-		display: flex;
+		display: inline-flex;
 		align-items: center;
-		gap: var(--s-2);
 		right: var(--public-pad);
 		top: 76px;
+		border-radius: 999px;
+		background: rgba(2, 22, 60, 0.85);
+		box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
 	}
-	.pill {
+	.skip {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		gap: var(--s-2);
 		min-height: var(--tap);
 		padding: 0 var(--s-4);
 		border-radius: 999px;
@@ -643,39 +621,25 @@
 		font-weight: 600;
 		text-decoration: none;
 		color: #fff;
-		background: rgba(2, 22, 60, 0.85);
-		box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
 	}
-	.pill:hover {
+	.skip:hover {
 		color: #fff;
 		background: rgb(2, 22, 60);
 	}
-	.pill:focus-visible {
+	.skip:focus-visible {
 		outline: 3px solid #fff;
 		outline-offset: 3px;
 	}
+	.sep {
+		width: 1px;
+		align-self: stretch;
+		margin-block: var(--s-2);
+		background: rgba(255, 255, 255, 0.35);
+	}
 	@media (pointer: coarse) {
-		.pill {
+		.skip {
 			min-height: max(44px, var(--tap));
 		}
-	}
-	/* The Scroll pill: bottom centre, just above the floating Dock. */
-	.cue {
-		position: absolute;
-		z-index: 3;
-		left: 0;
-		right: 0;
-		margin-inline: auto;
-		width: fit-content;
-		bottom: calc(var(--dock-h, 64px) + 24px);
-	}
-	.roll {
-		display: inline-flex;
-		align-items: center;
-	}
-	.arrow {
-		display: block;
-		animation: roll 1.8s var(--ease-in-out, ease-in-out) infinite;
 	}
 	.pause {
 		--icon-btn: var(--tap);
@@ -683,12 +647,11 @@
 	}
 	.pause :global(.ib) {
 		border-radius: 999px;
-		background: rgba(2, 22, 60, 0.85);
+		background: transparent;
 		color: #fff;
-		box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
 	}
 	.pause :global(.ib:hover) {
-		background: rgba(2, 22, 60, 1);
+		background: rgb(2, 22, 60);
 		color: #fff;
 	}
 	.pause :global(.ib:focus-visible) {
@@ -702,24 +665,6 @@
 	@media (min-width: 1024px) {
 		h1 {
 			font-size: clamp(2.25rem, min(4.2vw, 7svh), 4rem);
-		}
-		.body {
-			grid-template-columns: minmax(0, 1fr) auto;
-			align-items: end;
-			gap: var(--s-6);
-		}
-		.ctrl {
-			top: auto;
-			bottom: var(--s-6);
-		}
-	}
-	/* Short screens: Skip does the job of the Scroll pill, and the words need its room. */
-	@media (max-height: 640px) {
-		.content {
-			--cue-room: 0px;
-		}
-		.cue {
-			display: none;
 		}
 	}
 	/* A phone on its side: the words on the left, the letters beside them. */
@@ -740,32 +685,7 @@
 		h1 {
 			font-size: 1.75rem;
 		}
-		.ctrl {
-			top: 76px;
-			bottom: auto;
-		}
 	}
-	/* Rolls down 6px and fades, jumps back above and returns. */
-	@keyframes roll {
-		0% {
-			transform: translateY(-6px);
-			opacity: 0;
-		}
-		25% {
-			transform: translateY(0);
-			opacity: 1;
-		}
-		60% {
-			transform: translateY(0);
-			opacity: 1;
-		}
-		85%,
-		100% {
-			transform: translateY(6px);
-			opacity: 0;
-		}
-	}
-
 	/* ---------- Reduced motion, or GSAP gone: a plain one-screen hero, nothing moving ---------- */
 	.reel.is-static {
 		height: var(--screen);
@@ -773,34 +693,12 @@
 	.reel.is-static .knock {
 		display: none;
 	}
-	.reel.is-static .arrow {
-		animation: none;
-	}
-	@media (max-width: 1023.98px) {
-		.reel.is-static .cue {
-			display: none;
-		}
-		.reel.is-static .content {
-			--cue-room: 0px;
-		}
-	}
 	@media (prefers-reduced-motion: reduce) {
 		.reel {
 			height: var(--screen);
 		}
 		.knock {
 			display: none;
-		}
-		.arrow {
-			animation: none;
-		}
-	}
-	@media (max-width: 1023.98px) and (prefers-reduced-motion: reduce) {
-		.cue {
-			display: none;
-		}
-		.content {
-			--cue-room: 0px;
 		}
 	}
 </style>
