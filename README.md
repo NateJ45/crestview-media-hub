@@ -394,6 +394,15 @@ The team's equipment list, a QR sticker for each item, a quiet fault log, and th
 
 **QR codes** are drawn on the server by `src/lib/qr.ts` (no dependency: byte mode, level M, versions 1 to 10) and hold only `PUBLIC_ORIGIN` + `/g/<id>`. `qr.spec.ts` reads the address back and pins matrices that an independent reader decoded. Stickers print on US Letter at actual size, 10 (4 x 2 in) or 30 (2 5/8 x 1 in) to a sheet. If the address moves (`docs/DOMAIN.md`), keep the old one in `EXTRA_ORIGINS` or print again.
 
+## Booth import
+
+`node scripts/booth-import.mjs <gear-register.json> [--panic <panic-cards.json>] [--local | --remote --yes-remote]` loads a gear register and panic cards into D1 for the Gear and "Something is wrong" features. The input files live outside the repo (the church's own drafts) and are never copied in; tests use placeholder rows only (Sam, Pat, Jordan, "Test mixer").
+
+- **Dry run by default**: prints rows valid and skipped, what is wrong with each skipped row, and any field the app has no column for (such as a serial number: it is dropped and reported, never stored). Nothing is written.
+- **`--local`** writes the local D1 through `wrangler d1 execute` (apply migrations first, as `scripts/dev-session.mjs` does). **`--remote`** is the live database: it refuses without `--yes-remote` as well, and needs Nathan's say-so first.
+- **Upserts only.** A gear row without an `id` gets a stable sticker id from its name and room, so a re-run finds the same row. Panic cards are `documents` rows of kind `panic`, keyed on their slug, put live with a revision. Rows this script wrote are updated when their words change; a row a coordinator has since edited or archived is left alone. Nothing is deleted.
+- The checks mirror `cleanGearInput` and `cleanPanic`; `src/lib/server/booth-import.spec.ts` runs both over the same rows, so a changed limit in `gear.ts` or `panic.ts` fails it until `scripts/booth-import-lib.mjs` follows.
+
 ## Notifications (For you and the bell, rebuilt 2026-11-29)
 
 One list per person of what needs them or has changed, shown in two places: the bell in the top rail (a popover from 1024px, a bottom sheet on phones) and the inbox at `/my/for-you`. Who has it: `notices.read` (volunteers, coordinators, admins, worship roles). Church staff and editors off the rota have none. Built on request in `src/lib/server/for-you.ts`; `FOR_YOU_SOURCES` is the single registry (each kind's capability) and `KIND_META` in `src/lib/notices.ts` holds its group, priority, icon, colour key, word and whether it can be muted. Nothing here is emailed or pushed.
