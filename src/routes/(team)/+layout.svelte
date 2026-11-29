@@ -6,6 +6,7 @@
 	import AppShell from '#lib/components/AppShell.svelte';
 	import Moment from '#lib/components/game/Moment.svelte';
 	import { LiveRota } from '#lib/live.svelte.js';
+	import { setLiveSocket } from '#lib/live-run-client.svelte.js';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -13,6 +14,8 @@
 	// The address never changes while the app is open, so the first value is enough.
 	// svelte-ignore state_referenced_locally
 	const live = new LiveRota({ url: data.realtimeUrl });
+	// Pages that follow a live run listen on the same socket.
+	setLiveSocket(live);
 	$effect(() => {
 		live.version = data.version;
 	});

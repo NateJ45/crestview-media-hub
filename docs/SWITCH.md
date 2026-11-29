@@ -177,6 +177,16 @@ Way back: "Switch off" in Setup stops it at once. To remove it altogether:
 Before step 5, tell the team that questions are sent to an outside company, and check with
 the coordinators because some volunteers are under 18.
 
+## Live Sunday mode (go-live order, no switch)
+
+Nothing to turn on, no new secret, but deploy in this order:
+
+1. `npm run db:migrate` (migration `0050_live_runs.sql`).
+2. `npm run deploy:realtime` (the sidecar's new `/live` route).
+3. Deploy the app.
+
+Then check on the live site with two devices on a service day: start, one Go, End. Nothing is emailed and the Sheet is not touched.
+
 ## After each step
 
 - [ ] `/admin` and `/admin/report` look right the next morning.

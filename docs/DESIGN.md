@@ -915,6 +915,21 @@ const deck = await loadPanicDeck(env.DB, { jobs: await viewerJobs(env.DB, rota, 
 - `reportUrl` (default `/my/help/report`, needs `faults.report`) receives `PanicOutcome` as JSON: `{ card, step, fixed, stopping }`. `report?(outcome)` replaces the send and returns `{ ok, message }`.
 - It lays out by its own width (container query at 52rem): narrower shows the list or one card, wider shows both. It reads neither the page nor the address.
 
+## Live Sunday
+
+Components in `src/lib/components/live/`. Used on the order page, This Sunday and `/worship/order`; with no run live those pages look as they did.
+
+- **Now panel** (`LiveNow`): a status bar (red Live lamp, service, who is calling, time since start, "Caller reconnecting" or "Reconnecting") with the device options; then two cards. "On now" is a word, a solid outline and first place; "Next" a word, a dashed outline and second place, with "Standby" when set. Your cue is the largest text. A job with nothing to do says so calmly. Titles and cues have fixed heights, so a new item never moves the page. Options sit beside the bar from 768px and under the cards on a phone.
+- **Caller strip** (`LiveDock`): sticky at the bottom, above the tab bar. Back, one big button, Something's wrong, End. Standby is outlined and dashed; Go is solid: word, icon and shape, not colour alone. Controls are 56px (64px in Large text). Followers get "Back to now" while browsing and Something's wrong; a dropped connection is repeated here. A worship-only follower has nothing to press, so there is no strip.
+- **Tiles and rows**: `CueTile mark="now" | "next"` (pill plus heavy solid or dashed outline); the run list and List view carry the same words.
+- **Pre-flight board**: the existing station boards. Lamps read Not here, Here (half lit), Ready; the header says "3 of 4 here, 2 ready, Camera not here yet" (never red); each tile shows its checklist count; your own tile is a button, with a full-width button under the board.
+- **Done board**: "Done" in place of the gauge, "Served" or "Was needed" lamps.
+- **Phones**: while live, a person with a job (and the caller) loses the page's view controls so the Now panel is first. The page scrolls to the current tile only once the Now panel is already scrolled away.
+- **Help sheet** (`LiveHelp`): `PanicCards` in a `Sheet`, your job's and the general cards first, "Show every card", and "Tell <caller> I have a problem". The caller sees an amber notice with job and first name and one tap to clear.
+- **Booth dim**: `:root[data-booth='dim']` in `app.css`, on top of the dark theme, only while a live page is open. AA is checked by `booth-dim.spec.ts`. Never red.
+- **Motion**: item changes use `rise` at 170ms; reduced motion gets none. No GSAP.
+- References (patterns only): stage-management standby and go calling, and broadcast tally practice (one caller, current and next, red only for Live).
+
 ## Public pages and blocks
 
 The five public pages (home, learn, watch, try, creative) are built from a list of blocks, so the page editor ("Page editor" below) can reorder, hide and reword them without touching code. A page is `PageMeta` (`src/lib/blocks/types.ts`): `seo` (title, description, image) plus `blocks`, each with an `id`, a `type`, an optional `hidden` and plain-data fields (words, lines, `{label, href}` links, photos as `media:<id>`, and fixed choices such as `variant` or `span`). No markup or CSS is ever stored.

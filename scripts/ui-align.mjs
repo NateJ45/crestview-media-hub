@@ -70,7 +70,8 @@ const ROUTES = {
 		'/admin/meetings',
 		'/admin/feedback',
 		'/admin/wiki/library',
-		'/admin/wiki/library/add'
+		'/admin/wiki/library/add',
+		'/admin/live'
 	]
 };
 const TRAILING = ['.jc', '.chev', '.go', '.lv', '.jobs', '[data-align]'];

@@ -5,10 +5,16 @@
 	// four sit two by two; every board is two tile rows, and every tile is the same height. Your
 	// own tile is outlined and tagged "Yours"; its checklist lives in the page's inspector. A lamp
 	// that changes because the rota did glows once. docs/DESIGN.md "Cue grid and station tiles".
+	// On the day (Live Sunday): during pre-flight the lamps say Not here, Here and Ready, with a
+	// go or no-go line and your own station to tap; a finished service reads as done ("Served",
+	// or "Was needed"), never "Not yet".
 	import Icon from '../Icon.svelte';
 	import Avatar from '../ui/Avatar.svelte';
 	import CueTile from '../ui/CueTile.svelte';
 	import SegMeter from '../ui/SegMeter.svelte';
+	import Button from '../ui/Button.svelte';
+	import { preflightSummary } from '#lib/live-run.js';
+	import type { ServiceDay } from '#lib/server/live-board.js';
 	import { JOB_ICON, boardColumns, lastSpan } from '#lib/cue-grid.js';
 	import { STATION_WORDS, stationState, stationSummary } from '#lib/console.js';
 	import type { JobTone } from '#lib/team.js';
@@ -28,7 +34,10 @@
 		room,
 		kind,
 		members,
-		lit = []
+		lit = [],
+		day,
+		busy = false,
+		onstation
 	}: {
 		title: string;
 		/** "9:00 am". */
@@ -40,7 +49,48 @@
 		members: Member[];
 		/** Roles whose lamp just changed. */
 		lit?: string[];
+		/** What the day's clock and the live run say about this service. */
+		day?: ServiceDay;
+		busy?: boolean;
+		/** Your own pre-flight tap. */
+		onstation?: (step: 'here' | 'ready' | 'not-ready') => void;
 	} = $props();
+
+	const done = $derived(day?.phase === 'done');
+	const preflight = $derived(day?.phase === 'preflight');
+	const check = $derived(
+		preflight
+			? preflightSummary(
+					members
+						.filter((m) => !m.needed)
+						.map((m) => ({ role: m.role, check: day!.stations[m.role] }))
+				)
+			: null
+	);
+	const mine = $derived(preflight ? members.find((m) => m.you) : undefined);
+	const myCheck = $derived(mine ? day!.stations[mine.role] : undefined);
+	const step = $derived(!myCheck?.here ? 'here' : !myCheck.ready ? 'ready' : 'not-ready');
+	const stepWords = {
+		here: "I'm here",
+		ready: 'Station ready',
+		'not-ready': 'Not ready after all'
+	};
+
+	function lamp(m: Member): {
+		word: string;
+		state: 'confirmed' | 'needed' | 'notyet' | 'here' | 'done';
+	} {
+		if (done)
+			return { word: m.needed ? 'Was needed' : 'Served', state: m.needed ? 'notyet' : 'done' };
+		if (preflight && !m.needed) {
+			const c = day!.stations[m.role];
+			if (c?.ready) return { word: 'Ready', state: 'confirmed' };
+			if (c?.here) return { word: 'Here', state: 'here' };
+			return { word: 'Not here', state: 'notyet' };
+		}
+		const state = stationState(m);
+		return { word: STATION_WORDS[state], state };
+	}
 
 	const sum = $derived(stationSummary(members));
 	const cols = $derived(boardColumns(members.length));
@@ -61,22 +111,34 @@
 		</div>
 		<p class="room">{room}</p>
 		<div class="gauge">
-			{#if sum.filled > 0}
+			{#if done}
+				<p class="line"><Icon name="check" size={16} stroke={2.6} />Done</p>
+			{:else if check}
+				<p class="line" class:go={check.go} aria-live="polite">
+					<Icon name={check.go ? 'check' : 'clock'} size={16} stroke={2.6} />{check.words}
+				</p>
+			{:else if sum.filled > 0}
 				<SegMeter thin value={sum.confirmed} max={sum.filled} label="Confirmed" unit="" />
 			{/if}
 		</div>
 	</header>
 	<ul class="stations">
 		{#each members as m, i (m.role + i)}
-			{@const state = stationState(m)}
+			{@const l = lamp(m)}
+			{@const c = preflight ? day!.stations[m.role] : undefined}
+			{@const own = preflight && m.you && !!onstation}
 			<li class="cell" style:--n={Math.min(i, 8)}>
 				<CueTile
-					as="div"
+					as={own ? 'button' : 'div'}
+					onclick={own ? () => onstation!(step) : undefined}
+					ariaLabel={own
+						? `Your station, ${m.role}: ${l.word}. Tap: ${stepWords[step]}`
+						: undefined}
 					color="var(--{m.tone})"
 					icon={JOB_ICON[m.tone]}
 					label={m.role}
-					lamp={STATION_WORDS[state]}
-					lampState={state}
+					lamp={l.word}
+					lampState={l.state}
 					tag={m.you ? 'Yours' : undefined}
 					tagIcon={m.you ? 'user' : undefined}
 					you={m.you}
@@ -85,13 +147,28 @@
 					<span class="who">
 						<Avatar name={m.needed ? '?' : m.name} size={32} />
 						<span class="nm">
-							{m.needed ? 'Someone needed' : m.you ? `You (${m.name})` : m.name}
+							{m.needed ? (done ? 'Nobody' : 'Someone needed') : m.you ? `You (${m.name})` : m.name}
 						</span>
 					</span>
+					{#if c?.steps}
+						<span class="steps">{c.ticked} of {c.steps} ticked</span>
+					{/if}
 				</CueTile>
 			</li>
 		{/each}
 	</ul>
+	{#if mine && onstation}
+		<Button
+			size="lg"
+			full
+			{busy}
+			variant={step === 'not-ready' ? 'secondary' : 'primary'}
+			icon={step === 'not-ready' ? 'close' : step === 'ready' ? 'check' : 'hand'}
+			onclick={() => onstation(step)}
+		>
+			{stepWords[step]}
+		</Button>
+	{/if}
 </section>
 
 <style>
@@ -157,6 +234,24 @@
 			min-height: 0;
 			padding-top: 0;
 		}
+	}
+	.line {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: 700;
+		line-height: 1.3;
+	}
+	.line.go {
+		color: var(--ok);
+	}
+	.steps {
+		font-size: var(--t-xs);
+		font-variant-numeric: tabular-nums;
+		opacity: 0.88;
 	}
 	.stations {
 		flex: 1;

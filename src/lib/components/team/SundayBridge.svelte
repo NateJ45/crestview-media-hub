@@ -3,7 +3,16 @@
 	// of equal height, the same tile as the order page's cue grid), a "Schedule of service" strip
 	// and one inspector with your part, who else is on this week and the worship documents.
 	// docs/DESIGN.md "Cue grid and station tiles".
+	import { onMount, untrack } from 'svelte';
+	import { invalidate } from '$app/navigation';
 	import WorshipDocs from '#lib/components/WorshipDocs.svelte';
+	import LiveNow from '#lib/components/live/LiveNow.svelte';
+	import LiveDock from '#lib/components/live/LiveDock.svelte';
+	import LiveStart from '#lib/components/live/LiveStart.svelte';
+	import LiveReport from '#lib/components/live/LiveReport.svelte';
+	import BoothDim from '#lib/components/live/BoothDim.svelte';
+	import { LiveRunClient, liveSocket } from '#lib/live-run-client.svelte.js';
+	import { serviceOfGroup } from '#lib/live-run.js';
 	import ServiceBoard from '#lib/components/team/ServiceBoard.svelte';
 	import ScheduleStrip from '#lib/components/team/ScheduleStrip.svelte';
 	import RunTimeline from '#lib/components/console/RunTimeline.svelte';
@@ -30,6 +39,27 @@
 
 	let { data }: { data: PageData } = $props();
 	const t = $derived(data.team);
+
+	// Live Sunday: while a service is being called, the Now panel leads the page.
+	// svelte-ignore state_referenced_locally
+	const lr = new LiveRunClient(data.live, liveSocket(), () => invalidate('live:data'));
+	$effect(() => {
+		const next = data.live;
+		untrack(() => lr.apply(next));
+	});
+	onMount(() => lr.start());
+	const run = $derived(lr.state.run?.state === 'live' ? lr.state.run : null);
+	// A run that starts or ends changes the boards.
+	let seen = '';
+	$effect(() => {
+		const now = `${lr.state.run?.id}:${lr.state.run?.state}`;
+		if (seen && now !== seen) void invalidate('live:data');
+		seen = now;
+	});
+	const dayOf = (rowId: string, kind: string) => data.day[rowId + '|' + serviceOfGroup(kind)];
+	const days = $derived(Object.values(data.day));
+	const allDone = $derived(days.length > 0 && days.every((d) => d.phase === 'done'));
+	const preflight = $derived(days.some((d) => d.phase === 'preflight'));
 	const serving = $derived(t.people.length);
 	const groups = $derived(t.rows.flatMap((r) => r.groups));
 	const gaps = $derived(groups.reduce((n, g) => n + g.members.filter((m) => m.needed).length, 0));
@@ -83,18 +113,18 @@
 			)
 		)
 	);
-	let seen: ReadonlyMap<string, StationState> | null = null;
+	let lamps: ReadonlyMap<string, StationState> | null = null;
 	let lit = $state<string[]>([]);
 	$effect(() => {
 		const now = states;
-		if (seen) {
-			const changed = changedStations(seen, now);
+		if (lamps) {
+			const changed = changedStations(lamps, now);
 			if (changed.length) {
 				lit = changed;
 				setTimeout(() => (lit = []), 900);
 			}
 		}
-		seen = now;
+		lamps = now;
 	});
 	/** The roles on one board whose lamp just changed. */
 	const litRoles = (rowId: string, g: string) =>
@@ -107,7 +137,7 @@
 			? [
 					longDate(t.date),
 					serving ? `${serving} serving` : '',
-					gaps ? `${gaps} ${gaps === 1 ? 'job' : 'jobs'} still needed` : ''
+					allDone ? 'Done' : gaps ? `${gaps} ${gaps === 1 ? 'job' : 'jobs'} still needed` : ''
 				]
 					.filter(Boolean)
 					.join(', ')
@@ -124,8 +154,11 @@
 				{status}
 			>
 				{#snippet end()}
+					<LiveStart {lr} services={data.starts} />
+					<LiveReport {lr} />
+					{#if preflight && !run}<BoothDim {lr} />{/if}
 					<!-- Beside the page these two are in the inspector: not twice. -->
-					{#if t.date}
+					{#if t.date && !run}
 						<span class="pa-folded-only pa-contents">
 							<Button variant="secondary" href={checklistHref} icon="check">My checklist</Button>
 							<Button variant="secondary" href="/my/this-sunday/order" icon="list">
@@ -147,7 +180,9 @@
 				</EmptyState>
 			</Card>
 		{:else}
-			{#if runFor}
+			{#if run}
+				<LiveNow {lr} jobs={lr.state.mine} orderHref="/my/this-sunday/order" />
+			{:else if runFor}
 				<section class="run" aria-label="Run of service for this Sunday">
 					<p class="run-h">
 						<Icon name="clock" size={18} stroke={2.3} />
@@ -168,10 +203,15 @@
 							kind={g.kind}
 							members={g.members}
 							lit={litRoles(row.id, g.title)}
+							day={dayOf(row.id, g.kind)}
+							busy={lr.busy}
+							onstation={(step) => lr.say(step, { service: serviceOfGroup(g.kind) })}
 						/>
 					{/each}
 				{/each}
 			</div>
+
+			{#if lr.message && !run}<p class="oops" role="alert">{lr.message}</p>{/if}
 
 			<ScheduleStrip
 				service={stripService}
@@ -179,6 +219,10 @@
 				{weekIn}
 				href="/my/this-sunday/order"
 			/>
+		{/if}
+
+		{#if run}
+			<LiveDock {lr} />
 		{/if}
 
 		{#snippet aside()}
@@ -221,7 +265,7 @@
 								<Button variant="secondary" full icon="list" href="/my/this-sunday/order">
 									{orderLabel}
 								</Button>
-								{#if data.mineId}
+								{#if data.mineId && !allDone}
 									<Button
 										variant="quiet"
 										full
@@ -299,6 +343,11 @@
 <style>
 	.ts {
 		padding-bottom: var(--gutter);
+	}
+	.oops {
+		margin: 0;
+		color: var(--warn);
+		font-weight: 700;
 	}
 	/* Wide: the main column is at least the window tall, so the boards stretch to fill it. */
 	@media (min-width: 1024px) {

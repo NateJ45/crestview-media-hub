@@ -1,0 +1,49 @@
+// What each person says for themselves, behind `team.enter`: "I'm here" and "Station ready"
+// before the service, and "I have a problem" during it. D1 only: nothing to the Sheet, no
+// email. The person is always `locals.rota`, and only for a service they are on today.
+import { env } from 'cloudflare:workers';
+import { json } from '@sveltejs/kit';
+import { requireCan } from '#lib/server/guards.js';
+import { clearFlag, currentRun, raiseFlag, setPreflight } from '#lib/server/live.js';
+import { plannedService } from '#lib/server/live-plan.js';
+import { jsonBody, pushLive } from '#lib/server/live-route.js';
+import { jobsOnService, liveState } from '#lib/server/live-view.js';
+import type { RequestHandler } from './$types';
+
+export const POST: RequestHandler = async ({ request, locals, url }) => {
+	const { rota } = requireCan(locals, 'team.enter', url);
+	const body = await jsonBody(request);
+	const viewer = { rota, roles: locals.roles };
+	const reply = async (ok: boolean, message = '') =>
+		json({ ok, message, state: await liveState(env.DB, viewer) });
+
+	switch (body.action) {
+		case 'here':
+		case 'ready':
+		case 'not-ready': {
+			const service = body.service === 'Contemporary' ? 'Contemporary' : 'Traditional';
+			const plan = await plannedService(env.DB, rota, service);
+			if (!plan?.members.some((m) => m.you))
+				return reply(false, 'You are not on that service today.');
+			await setPreflight(env.DB, rota, plan.date, service, body.action);
+			pushLive();
+			return reply(true);
+		}
+		case 'flag': {
+			const run = await currentRun(env.DB);
+			if (!run || run.state !== 'live') return reply(false, 'The service is not being called.');
+			const jobs = await jobsOnService(env.DB, viewer, run.serviceId, run.service);
+			const r = await raiseFlag(env.DB, rota, jobs.map((j) => j.role).join(' and '));
+			if (r.ok) pushLive();
+			return reply(r.ok);
+		}
+		case 'unflag': {
+			const flag = typeof body.flagId === 'string' ? body.flagId.slice(0, 80) : '';
+			const ok = await clearFlag(env.DB, rota, flag, true);
+			if (ok) pushLive();
+			return reply(ok);
+		}
+		default:
+			return reply(false, 'Unknown action.');
+	}
+};

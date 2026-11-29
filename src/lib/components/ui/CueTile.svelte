@@ -21,6 +21,7 @@
 		num,
 		group,
 		selected = false,
+		mark,
 		tag,
 		tagIcon,
 		tagColor,
@@ -50,6 +51,9 @@
 		/** The section's colour as a CSS value: a stripe along the top of the face. */
 		group?: string;
 		selected?: boolean;
+		/** Live Sunday: this item is on, or it is next. A word, an icon and an outline (solid for
+		 *  on, dashed for next), so it never rests on colour. */
+		mark?: 'now' | 'next';
 		/** A tag: a pill top left ("Yours"), or with `tagCompact` an icon circle top right (a cue). */
 		tag?: string;
 		tagIcon?: IconName;
@@ -57,7 +61,7 @@
 		tagCompact?: boolean;
 		/** A lamp word top right (Confirmed, Not yet, Needed) with its state. */
 		lamp?: string;
-		lampState?: 'confirmed' | 'needed' | 'notyet';
+		lampState?: 'confirmed' | 'needed' | 'notyet' | 'here' | 'done';
 		as?: 'button' | 'a' | 'div';
 		href?: string;
 		id?: string;
@@ -83,6 +87,8 @@
 	this={as}
 	class="tile"
 	class:sel={selected}
+	class:now={mark === 'now'}
+	class:upnext={mark === 'next'}
 	class:you
 	class:lit
 	class:sweep={as !== 'div'}
@@ -104,7 +110,16 @@
 		{#if reserve}
 			<span class="corner">
 				<span class="cl">
-					{#if selected && as === 'button'}
+					{#if mark}
+						<span class="onmark {mark}" in:rise={{ duration: 160, y: 4 }}>
+							<Icon
+								name={mark === 'now' ? 'play' : 'arrow-right'}
+								size={14}
+								stroke={2.8}
+							/>{mark === 'now' ? 'On now' : 'Next'}
+						</span>
+						{#if selected}<span class="visually-hidden">Selected. </span>{/if}
+					{:else if selected && as === 'button'}
 						<span class="pick" aria-hidden="true">
 							<Icon name="check" size={14} stroke={3.2} />
 						</span>
@@ -193,6 +208,34 @@
 	.you:focus-visible {
 		outline: 3px solid var(--acc);
 		outline-offset: 5px;
+	}
+	/* Live Sunday: on now is a heavy solid outline and a filled pill, next a dashed one. */
+	.tile.now {
+		outline: 5px solid var(--acc);
+		outline-offset: 0;
+	}
+	.tile.upnext {
+		outline: 3px dashed var(--acc);
+		outline-offset: 1px;
+	}
+	.onmark {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 0 8px 0 6px;
+		border-radius: var(--r-pill);
+		white-space: nowrap;
+		font-size: var(--t-xs);
+		font-weight: 800;
+		line-height: 1.5;
+	}
+	.onmark.now {
+		background: var(--faceink);
+		color: var(--face);
+	}
+	.onmark.next {
+		box-shadow: inset 0 0 0 2px var(--faceink);
+		color: var(--faceink);
 	}
 	.ring {
 		position: absolute;
@@ -322,6 +365,18 @@
 	}
 	.lamp[data-state='confirmed'] .bulb {
 		background: var(--ok);
+		box-shadow: none;
+	}
+	/* Pre-flight "Here" is half lit; a finished station is a quiet solid square. */
+	.lamp[data-state='here'] {
+		color: var(--acc);
+	}
+	.lamp[data-state='here'] .bulb {
+		background: linear-gradient(90deg, var(--acc) 50%, transparent 50%);
+		box-shadow: inset 0 0 0 2px var(--acc);
+	}
+	.lamp[data-state='done'] .bulb {
+		background: var(--ink3);
 		box-shadow: none;
 	}
 	.lamp[data-state='needed'] {

@@ -1,0 +1,157 @@
+<script lang="ts">
+	// The two-minute show report, for whoever can call: what went well, what did not, anything
+	// to fix, each optional, with the faults logged during the run already listed. Opens by
+	// itself when the service you were calling ends. docs/DESIGN.md "Live Sunday".
+	import Button from '../ui/Button.svelte';
+	import Field from '../ui/Field.svelte';
+	import Sheet from '../ui/Sheet.svelte';
+	import Icon from '../Icon.svelte';
+	import { REPORT_MAX } from '#lib/live-run.js';
+	import type { LiveRunClient } from '#lib/live-run-client.svelte.js';
+	import type { RunSummary } from '#lib/server/live-summary.js';
+
+	let { lr }: { lr: LiveRunClient } = $props();
+
+	const run = $derived(lr.state.run);
+	let open = $state(false);
+	let summary = $state<RunSummary | null>(null);
+	let failed = $state(false);
+	let saved = $state(false);
+	let good = $state('');
+	let bad = $state('');
+	let fix = $state('');
+
+	// Did this screen call the run that has just ended?
+	let calling = '';
+	$effect(() => {
+		if (run?.state === 'live') {
+			calling = run.youAreCaller ? run.id : '';
+		} else if (run && calling === run.id) {
+			calling = '';
+			void show();
+		}
+	});
+
+	async function show() {
+		open = true;
+		saved = false;
+		failed = false;
+		summary = null;
+		try {
+			const res = await fetch(`/live/report?run=${encodeURIComponent(run?.id ?? '')}`, {
+				headers: { accept: 'application/json' }
+			});
+			if (!res.ok) throw new Error(String(res.status));
+			const s = (await res.json()) as RunSummary;
+			summary = s;
+			good = s.report?.good ?? '';
+			bad = s.report?.bad ?? '';
+			fix = s.report?.fix ?? '';
+		} catch {
+			failed = true;
+		}
+	}
+
+	async function save() {
+		saved = await lr.call('report', { runId: summary?.id, good, bad, fix });
+		if (saved) open = false;
+	}
+</script>
+
+{#if lr.state.canCall && run?.state === 'ended'}
+	<Button variant="secondary" icon="clipboard" onclick={show}>
+		{run.service} show report
+	</Button>
+{/if}
+
+<Sheet bind:open title="Show report">
+	{#if summary}
+		<p>
+			{summary.service}: {summary.minutes} min, {summary.reached} of {summary.planned} items. Every box
+			is optional.
+		</p>
+		<div>
+			<h3>Faults logged during the service</h3>
+			{#if summary.faults.length}
+				<ul>
+					{#each summary.faults as f (f.id)}
+						<li>
+							<Icon name={f.fixed ? 'check' : 'wrench'} size={18} stroke={2.3} />
+							<span>
+								{f.what}
+								<small>
+									{f.itemTitle ? `During ${f.itemTitle}` : ''}{f.stopping
+										? ' · Was stopping them'
+										: ''}
+								</small>
+							</span>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p>None logged.</p>
+			{/if}
+		</div>
+		<Field
+			type="textarea"
+			rows={2}
+			id="live-good"
+			label="What went well"
+			bind:value={good}
+			maxlength={REPORT_MAX}
+		/>
+		<Field
+			type="textarea"
+			rows={2}
+			id="live-bad"
+			label="What did not"
+			bind:value={bad}
+			maxlength={REPORT_MAX}
+		/>
+		<Field
+			type="textarea"
+			rows={2}
+			id="live-fix"
+			label="Anything to fix"
+			bind:value={fix}
+			maxlength={REPORT_MAX}
+		/>
+		{#if lr.message}<p role="alert">{lr.message}</p>{/if}
+	{:else if failed}
+		<p role="alert">The report did not load. Check the connection and open it again.</p>
+	{:else}
+		<p>Loading the report...</p>
+	{/if}
+	{#snippet footer()}
+		<Button icon="check" busy={lr.busy} disabled={!summary} onclick={save}>Save report</Button>
+		<Button variant="secondary" onclick={() => (open = false)}>Not now</Button>
+	{/snippet}
+</Sheet>
+
+<style>
+	p,
+	h3 {
+		margin: 0;
+	}
+	h3 {
+		font-size: var(--t-base);
+		margin-bottom: var(--s-2);
+	}
+	ul {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	li {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+	}
+	small {
+		display: block;
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
+</style>

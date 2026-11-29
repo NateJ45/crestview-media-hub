@@ -523,6 +523,36 @@
 }
 /* theme:dark-end */
 
+/* ---------- Booth dim (docs/DESIGN.md "Live Sunday") ----------
+   On top of the dark theme, on the live pages only: near-black surfaces and softer ink so a
+   screen does not light the booth up. Never a red theme. Every text pair keeps AA
+   (booth-dim.spec.ts reads these values). */
+:root[data-booth='dim'] {
+	--chrome: #060a14;
+	--bar: #060a14;
+	--bg: #040507;
+	--sf: #0b0d11;
+	--sf2: #12151b;
+	--card: #0b0d11;
+	--ln: #222732;
+	--ln2: #3a4250;
+	--ink: #bfc5d0;
+	--ink2: #a9b0bd;
+	--ink3: #949ba9;
+	--acc: #6c9dbd;
+	--btnink: #020611;
+	--face: #0b1426;
+	--faceink: #c8ceda;
+	--kink: #04102a;
+	--k-song: #7b93d0;
+	--k-read: #bd9a4e;
+	--k-word: #7ea6c2;
+	--k-talk: #bd819f;
+	--side-ink: #93a0b8;
+	--side-label: #808da6;
+	--side-ink-strong: #c8ceda;
+}
+
 /* ---------- Base ---------- */
 
 *,
