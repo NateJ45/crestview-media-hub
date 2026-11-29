@@ -2,22 +2,13 @@
 	// The For you list: one row per item, newest first, with an icon for its kind, "New" in
 	// words (never colour alone) and one link. Coordinator kinds carry a "Coordinators" chip.
 	import Icon from '../Icon.svelte';
-	import { Badge } from '../ui/index.js';
+	import { Badge, IconTile } from '../ui/index.js';
+	import { sem } from '#lib/semantics.js';
 	import type { ForYouItem, ForYouKind } from '#lib/server/for-you.js';
-	import { listFlip } from '#lib/motion.js';
+	import { appear, leave, listFlip } from '#lib/motion.js';
 
 	let { items }: { items: ForYouItem[] } = $props();
 
-	const ICON = {
-		ask: 'team',
-		offer: 'check',
-		news: 'mail',
-		sunday: 'calendar',
-		enquiry: 'user',
-		'open-offer': 'plus',
-		'open-ask': 'clock',
-		shoot: 'camera'
-	} as const satisfies Record<ForYouKind, string>;
 	const COORD = new Set<ForYouKind>(['enquiry', 'open-offer', 'open-ask']);
 
 	const when = (iso: string) =>
@@ -31,15 +22,14 @@
 
 <ul class="fy">
 	{#each items as item (item.key)}
-		<li class:unread={item.unread} animate:listFlip>
+		<li class:unread={item.unread} animate:listFlip in:appear out:leave>
 			<a href={item.href} class="row">
-				<span class="ic k-{item.kind}" aria-hidden="true">
-					<Icon name={ICON[item.kind]} size={20} />
-				</span>
+				<IconTile sem="fy-{item.kind}" />
 				<span class="body">
 					<span class="title">{item.title}</span>
 					<span class="detail">{item.detail}</span>
 					<span class="meta">
+						<span class="kind">{sem(`fy-${item.kind}`).label}</span>
 						<span>{when(item.at)}</span>
 						{#if item.unread}<Badge tone="info">New</Badge>{/if}
 						{#if COORD.has(item.kind)}<Badge>Coordinators</Badge>{/if}
@@ -77,19 +67,12 @@
 		outline: 3px solid var(--acc);
 		outline-offset: -3px;
 	}
-	.ic {
-		flex: none;
-		display: grid;
-		place-items: center;
-		width: 36px;
-		height: 36px;
-		border-radius: 50%;
-		background: var(--sf2);
-		color: var(--ink2);
+	.unread {
+		background: color-mix(in srgb, var(--accbg) 55%, transparent);
 	}
-	.unread .ic {
-		background: var(--accbg);
-		color: var(--acc);
+	.kind {
+		font-weight: 700;
+		color: var(--ink2);
 	}
 	.body {
 		flex: 1;

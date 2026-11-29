@@ -5,6 +5,12 @@ import { cubicOut } from 'svelte/easing';
 import { crossfade, fade, type TransitionConfig } from 'svelte/transition';
 import { flip, type AnimationConfig } from 'svelte/animate';
 
+/** The CSS duration tokens, for the helpers that animate from script (motion.spec.ts keeps
+ *  them equal to app.css). `press`: --dur-1, `swap`: --dur-swap, `move`: --dur-move. */
+export const DUR = { press: 120, swap: 160, move: 220, sheet: 280, count: 520 } as const;
+/** --ease-out, as a string for the Web Animations API. */
+export const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
+
 /** True when the reader asked for reduced motion (always false on the server). */
 export function prefersReducedMotion(): boolean {
 	return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -94,48 +100,168 @@ export function rise(
 	};
 }
 
+/** Which transition a navigation gets: a slide for a new page, a cross-fade for a view tab
+ *  on the same page (a tap on a `[data-vt-tab]` link), nothing for other same-page changes. */
+export function navKind(
+	from: string | undefined,
+	to: string | undefined,
+	type: string,
+	delta: number | undefined,
+	onTab: boolean
+): 'forward' | 'back' | 'tab' | null {
+	if (from === to) return onTab ? 'tab' : null;
+	return navDirection(type, delta);
+}
+
+/** `use:changed`: when the words inside change (a chip, a lamp, a figure), the new ones fade
+ *  in. Opacity only, so reduced motion keeps it. Not for text that ticks every second. */
+export function changed(node: HTMLElement) {
+	if (typeof MutationObserver !== 'function' || typeof node.animate !== 'function') return {};
+	let last = node.textContent;
+	const mo = new MutationObserver(() => {
+		if (node.textContent === last) return;
+		last = node.textContent;
+		node.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: DUR.swap, easing: EASE_OUT });
+	});
+	mo.observe(node, { childList: true, characterData: true, subtree: true });
+	return { destroy: () => mo.disconnect() };
+}
+
+/**
+ * `use:slideThumb={{ value, selected }}` on a group with one `[data-thumb]` child (absolute,
+ * top left): the thumb sits behind the selected item and glides to the next one when `value`
+ * changes (transform only). The group gets `data-thumbed` so CSS can drop the static fill that
+ * a page without script keeps. Reduced motion: it moves at once.
+ */
+export function slideThumb(node: HTMLElement, opts: { value: unknown; selected: string }) {
+	const thumb = node.querySelector<HTMLElement>(':scope > [data-thumb]');
+	if (!thumb) return {};
+	let selected = opts.selected;
+	let value = opts.value;
+	let at: { x: number; y: number; w: number; h: number } | null = null;
+	function place(animate: boolean) {
+		const el = node.querySelector<HTMLElement>(selected);
+		if (!el || !el.offsetWidth) {
+			thumb!.style.opacity = '0';
+			delete node.dataset.thumbed;
+			at = null;
+			return;
+		}
+		const n = node.getBoundingClientRect();
+		const r = el.getBoundingClientRect();
+		const next = { x: r.left - n.left, y: r.top - n.top, w: r.width, h: r.height };
+		const was = at;
+		at = next;
+		node.dataset.thumbed = '';
+		Object.assign(thumb!.style, {
+			opacity: '1',
+			width: `${next.w}px`,
+			height: `${next.h}px`,
+			transform: `translate(${next.x}px, ${next.y}px)`
+		});
+		if (!animate || !was || prefersReducedMotion() || typeof thumb!.animate !== 'function') return;
+		thumb!.animate(
+			[
+				{ transform: `translate(${was.x}px, ${was.y}px) scaleX(${was.w / next.w})` },
+				{ transform: `translate(${next.x}px, ${next.y}px) scaleX(1)` }
+			],
+			{ duration: DUR.move, easing: EASE_OUT }
+		);
+	}
+	place(false);
+	const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => place(false)) : null;
+	ro?.observe(node);
+	return {
+		update(o: { value: unknown; selected: string }) {
+			selected = o.selected;
+			if (o.value === value) return;
+			value = o.value;
+			// After the DOM has the new checked state.
+			queueMicrotask(() => place(true));
+		},
+		destroy: () => ro?.disconnect()
+	};
+}
+
+/** `in:appear` for a row or card added to a list on screen: a short rise and fade. */
+export function appear(node: Element, params: { delay?: number } = {}): TransitionConfig {
+	return rise(node, { duration: DUR.move, y: 6, ...params });
+}
+
+/** `out:leave` for a row removed from a list: a quick fade (reduced motion keeps the fade). */
+export function leave(node: Element): TransitionConfig {
+	return fade(node, { duration: DUR.press });
+}
+
 /**
  * A number that counts up once, the first time it scrolls into view: `<span use:countUp>{n}</span>`
  * (one text child, a whole number, optionally with a trailing "%"). It runs over `--dur-count`
  * (about half a second, the one motion allowed to outlast the 250ms rule, because it is data, not
  * chrome), eased out, then leaves the real text in place. The width is held with `ch` so nothing
- * shifts while the digits change. Reduced motion, no IntersectionObserver or a value that is not
- * a whole number: does nothing, the number just is.
+ * shifts while the digits change. When the value later changes it counts from the old number to
+ * the new one. Reduced motion, no IntersectionObserver or a value that is not a whole number:
+ * does nothing, the number just is.
  */
 export function countUp(node: HTMLElement) {
 	const text = node.firstChild;
 	if (prefersReducedMotion() || typeof IntersectionObserver !== 'function') return {};
 	if (!text || text.nodeType !== Node.TEXT_NODE) return {};
-	const final = (text.nodeValue ?? '').trim();
-	const m = /^(\d{1,6})(%?)$/.exec(final);
-	if (!m || Number(m[1]) < 3) return {};
-	const target = Number(m[1]);
-	const suffix = m[2];
+	const parse = (v: string) => /^(\d{1,6})(%?)$/.exec(v.trim());
+	let shown = (text.nodeValue ?? '').trim();
+	if (!parse(shown)) return {};
 	const display = getComputedStyle(node).display;
 	if (display === 'inline') node.style.display = 'inline-block';
-	if (display === 'inline' || display === 'inline-block') node.style.minWidth = `${final.length}ch`;
+	const hold = (v: string) => {
+		if (display === 'inline' || display === 'inline-block') node.style.minWidth = `${v.length}ch`;
+	};
+	hold(shown);
 	let raf = 0;
 	let started = false;
+	let target = shown;
+	const mo = new MutationObserver(() => {
+		const next = (text.nodeValue ?? '').trim();
+		if (next === target) return;
+		const from = parse(shown);
+		target = next;
+		cancelAnimationFrame(raf);
+		const to = parse(next);
+		if (!from || !to) return void (shown = next);
+		hold(next);
+		run(Number(from[1]), next);
+	});
+	const write = (v: string) => {
+		shown = v;
+		text.nodeValue = v;
+		mo.takeRecords();
+	};
+	function run(from: number, final: string) {
+		const m = parse(final)!;
+		const to = Number(m[1]);
+		const t0 = performance.now();
+		write(`${from}${m[2]}`);
+		const step = (now: number) => {
+			const k = Math.min(1, (now - t0) / DUR.count);
+			if (k < 1) {
+				write(`${Math.round(from + (to - from) * (1 - (1 - k) ** 3))}${m[2]}`);
+				raf = requestAnimationFrame(step);
+			} else write(final);
+		};
+		raf = requestAnimationFrame(step);
+	}
 	const io = new IntersectionObserver((entries) => {
 		if (started || !entries.some((e) => e.isIntersecting)) return;
 		started = true;
 		io.disconnect();
-		const t0 = performance.now();
-		const ms = 520;
-		const step = (now: number) => {
-			const k = Math.min(1, (now - t0) / ms);
-			text.nodeValue = `${Math.round(target * (1 - (1 - k) ** 3))}${suffix}`;
-			if (k < 1) raf = requestAnimationFrame(step);
-			else text.nodeValue = final;
-		};
-		raf = requestAnimationFrame(step);
+		if (Number(parse(target)![1]) >= 3) run(0, target);
+		mo.observe(text, { characterData: true });
 	});
 	io.observe(node);
 	return {
 		destroy() {
 			io.disconnect();
+			mo.disconnect();
 			cancelAnimationFrame(raf);
-			if (text.nodeValue !== final) text.nodeValue = final;
+			if (text.nodeValue !== target) text.nodeValue = target;
 		}
 	};
 }

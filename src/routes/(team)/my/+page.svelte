@@ -364,6 +364,7 @@
 
 			<Card
 				class="o4"
+				sem="next-sundays"
 				title="Your next Sundays"
 				titleId="next-sundays"
 				figure={later.length ? `${later.length}` : undefined}
@@ -403,17 +404,19 @@
 			</div>
 			<div class="stack o3">
 				{#if morning && next}
-					<BoardCard id="fixes" title="Something's wrong?">
+					<BoardCard sem="fixes" id="fixes" title="Something's wrong?">
 						<ul class="ui-list">
 							{#each fixesFor([...new Set(next.jobs.map((j) => j.tone))]) as f (f.href)}
-								<ListRow title={f.title} href={f.href} />
+								<ListRow title={f.title} href={f.href} sem="act-guide" />
 							{/each}
 							<ListRow
+								sem="guides"
 								title="Every troubleshooting guide"
 								meta="Sound, slides, stream, cameras"
 								href={TROUBLESHOOTING_HREF}
 							/>
 							<ListRow
+								sem="act-report"
 								title="Report a problem from Sunday"
 								href={data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL}
 							/>
@@ -442,7 +445,7 @@
 		<div class="board">
 			<OpenJobs jobs={data.openJobs} result={offerResult} />
 			{#if data.news.items.length && data.news.unread === 0}<NewsCard {...data.news} />{/if}
-			<Card title="Dates and calendar" pad="flush">
+			<Card sem="dates" title="Dates and calendar" pad="flush">
 				<ul class="ui-list">
 					<ListRow
 						title="Tell us days you'll be away"

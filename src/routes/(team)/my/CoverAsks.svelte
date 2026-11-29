@@ -45,7 +45,7 @@
 </script>
 
 {#if shown.length}
-	<Card class="s-12" tone="sky" title="Can you cover?" pad="flush">
+	<Card class="s-12" tone="sky" sem="cover-asks" title="Can you cover?" pad="flush">
 		<ul class="asks">
 			{#each shown as r (r.id)}
 				{@const a = answered[r.id]}

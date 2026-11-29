@@ -7,6 +7,8 @@
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
+	import IconTile from './IconTile.svelte';
+	import { semKeyForPath } from '#lib/semantics.js';
 
 	let {
 		title,
@@ -17,7 +19,8 @@
 		meta,
 		actions,
 		tabs,
-		serif
+		serif,
+		sem
 	}: {
 		title: string;
 		lede?: string;
@@ -32,10 +35,20 @@
 		tabs?: Snippet;
 		/** Newsreader title. Default: on for public pages, off in the signed-in areas. */
 		serif?: boolean;
+		/** A key in #lib/semantics.ts for the tile beside the title. Default: this page's own,
+		 *  in the signed-in areas. */
+		sem?: string;
 	} = $props();
 
 	const signedIn = $derived(/^\/(my|admin|wiki|welcome)(\/|$)/.test(page.url.pathname));
 	const useSerif = $derived(serif ?? !signedIn);
+	// The Academy and This Sunday draw their own headers.
+	const tile = $derived(
+		sem ??
+			(signedIn && !/^\/my\/(learn|this-sunday)/.test(page.url.pathname)
+				? semKeyForPath(page.url.pathname)
+				: null)
+	);
 </script>
 
 <header class="ph">
@@ -56,15 +69,18 @@
 		</a>
 	{/if}
 	<div class="row">
-		<div class="text">
-			<h1 class:serif={useSerif}>{title}</h1>
-			{#if lede}<p class="lede">{lede}</p>{/if}
-			{#if status || meta}
-				<div class="meta">
-					{#if status}<p class="status">{status}</p>{/if}
-					{#if meta}{@render meta()}{/if}
-				</div>
-			{/if}
+		<div class="lead">
+			{#if tile}<span class="tile"><IconTile sem={tile} size="lg" /></span>{/if}
+			<div class="text">
+				<h1 class:serif={useSerif}>{title}</h1>
+				{#if lede}<p class="lede">{lede}</p>{/if}
+				{#if status || meta}
+					<div class="meta">
+						{#if status}<p class="status">{status}</p>{/if}
+						{#if meta}{@render meta()}{/if}
+					</div>
+				{/if}
+			</div>
 		</div>
 		{#if actions}<div class="actions">{@render actions()}</div>{/if}
 	</div>
@@ -72,6 +88,21 @@
 </header>
 
 <style>
+	/* The tile and the words travel together: the actions alone go to the far side. */
+	.lead {
+		display: flex;
+		gap: var(--s-4);
+		min-width: 0;
+	}
+	.tile {
+		flex: none;
+		align-self: flex-start;
+	}
+	@media (max-width: 479.98px) {
+		.tile {
+			display: none;
+		}
+	}
 	.ph {
 		display: flex;
 		flex-direction: column;

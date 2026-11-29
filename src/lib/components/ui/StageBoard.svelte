@@ -24,6 +24,8 @@
 	} from '#lib/stage-board.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { cardCrossfade, listFlip } from '#lib/motion.js';
+	import IconTile from './IconTile.svelte';
+	import { sem as lookup } from '#lib/semantics.js';
 	import Menu from './Menu.svelte';
 	import Segmented from './Segmented.svelte';
 
@@ -246,7 +248,7 @@
 	const cols = $derived(
 		stages
 			.map((s) =>
-				s.collapsed && !open[s.id] && !narrow ? 'minmax(170px, 0.85fr)' : 'minmax(200px, 1fr)'
+				s.collapsed && !open[s.id] && !narrow ? 'minmax(200px, 0.85fr)' : 'minmax(216px, 1fr)'
 			)
 			.join(' ')
 	);
@@ -310,7 +312,12 @@
 				data-stage={s.id}
 				aria-labelledby="{uid}-{s.id}"
 			>
-				<header class="head">
+				<header
+					class="head"
+					class:tinted={!!s.sem}
+					data-hue={s.sem ? lookup(s.sem).hue : undefined}
+				>
+					{#if s.sem}<IconTile sem={s.sem} size="sm" />{/if}
 					<h3 id="{uid}-{s.id}">{s.label}</h3>
 					<span class="count" aria-label="{list.length} {list.length === 1 ? 'card' : 'cards'}">
 						{list.length}
@@ -384,6 +391,34 @@
 </div>
 
 <style>
+	.head.tinted {
+		border-radius: var(--r-sm);
+		background: var(--huebg);
+		box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--hue) 55%, transparent);
+		padding: var(--s-1) var(--s-2);
+		min-height: 2.75rem;
+	}
+	/* Icon, name and count stay on one line in every column; only a Show button may drop. */
+	.head.tinted h3 {
+		flex: 1 1 0;
+		font-size: var(--t-sm);
+		line-height: 1.25;
+		white-space: nowrap;
+	}
+	.head.tinted .fold {
+		flex-basis: 100%;
+	}
+	@media (max-width: 719.98px) and (prefers-reduced-motion: no-preference) {
+		.col.cur {
+			animation: stage-in var(--dur-move) var(--ease-out);
+		}
+	}
+	@keyframes stage-in {
+		from {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+	}
 	.sb {
 		min-width: 0;
 	}
@@ -405,7 +440,8 @@
 		position: relative;
 		display: grid;
 		gap: var(--gutter);
-		align-items: start;
+		/* Columns share the row's height. */
+		align-items: stretch;
 		overflow-x: auto;
 		padding-bottom: var(--s-3);
 		scrollbar-color: var(--ln2) var(--sf2);

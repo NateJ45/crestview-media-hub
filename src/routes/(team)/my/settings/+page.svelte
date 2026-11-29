@@ -28,7 +28,7 @@
 	/>
 
 	<div class="stack">
-		<Card title="How the hub looks">
+		<Card sem="appearance" title="How the hub looks">
 			<div class="stack">
 				<ThemeChoice />
 				<TextSizeChoice />
@@ -36,6 +36,7 @@
 		</Card>
 
 		<Card
+			sem="calendar"
 			title="Your calendar"
 			link={data.links ? { href: '/my/calendar', label: 'Help and reset' } : undefined}
 		>
@@ -49,7 +50,7 @@
 			{/if}
 		</Card>
 
-		<Card title="Signed in on" pad="flush">
+		<Card sem="devices" title="Signed in on" pad="flush">
 			{#if data.devices.length}
 				<ul class="ui-list">
 					{#each data.devices as d (d.id)}
@@ -80,7 +81,7 @@
 			{/if}
 		</Card>
 
-		<Card title="Get set up">
+		<Card sem="get-set-up" title="Get set up">
 			{#if data.setupShowing}
 				<p>The Get set up card is on My Sundays now.</p>
 			{:else}

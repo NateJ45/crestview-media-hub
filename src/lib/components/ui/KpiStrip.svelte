@@ -6,6 +6,7 @@
 	// and is always amber; `warn` and `bad` draw it, every other tone draws nothing. Never a
 	// green "fine" dot, a red one or a decorative colour: the label carries the meaning.
 	import { countUp } from '#lib/motion.js';
+	import IconTile from './IconTile.svelte';
 	import { kpiDot, type KpiTone } from './kpi-dot.js';
 	type Item = {
 		label: string;
@@ -13,6 +14,8 @@
 		hint?: string;
 		tone?: KpiTone;
 		href?: string;
+		/** A key in #lib/semantics.ts: an icon tile beside the label. */
+		sem?: string;
 	};
 
 	let {
@@ -30,6 +33,7 @@
 				<svelte:element this={k.href ? 'a' : 'div'} href={k.href} class="kpi" class:link={!!k.href}>
 					<span class="value readout" use:countUp>{k.value}</span>
 					<span class="label">
+						{#if k.sem}<IconTile sem={k.sem} size="sm" />{/if}
 						{#if d}<span class="dot" style:background={d} aria-hidden="true"></span>{/if}
 						{k.label}
 					</span>

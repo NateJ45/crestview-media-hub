@@ -118,7 +118,7 @@
 
 	<div class="measure stack">
 		<div id="away">
-			<Card title="Sundays I'm away" pad="flush">
+			<Card sem="away" title="Sundays I'm away" pad="flush">
 				<p class="hint">
 					Mark the days you can't serve. On a day you already have a job, use "I can't make it" so
 					the coordinators find cover.
@@ -180,7 +180,7 @@
 			</Card>
 		</div>
 
-		<Card title="My wishes">
+		<Card sem="wishes" title="My wishes">
 			{#if !data.wishes}
 				<EmptyState title="We couldn't find you on the Roster" icon="user">
 					Ask a coordinator to check your name is there, then come back.
@@ -288,7 +288,7 @@
 			{/if}
 		</Card>
 
-		<Card title="My learning" pad="flush">
+		<Card sem="learning" title="My learning" pad="flush">
 			<ul class="ui-list">
 				{#each data.learning as l (l.job)}
 					<ListRow

@@ -6,7 +6,7 @@
 	// button's name says it in words) and standby is the title, never a chip as well.
 	import { Button, JobCell, StatusMark } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { listFlip } from '#lib/motion.js';
+	import { appear, listFlip } from '#lib/motion.js';
 	import { longDate, withAmPm } from '#lib/team.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 	import Collapse from './Collapse.svelte';
@@ -33,7 +33,7 @@
 	{#each sundays as c, i (c.id)}
 		{@const id = encodeURIComponent(c.id)}
 		{@const isOpen = open === c.id}
-		<li animate:listFlip>
+		<li animate:listFlip in:appear>
 			<button
 				type="button"
 				class="row"
@@ -43,17 +43,17 @@
 			>
 				<DateTile date={c.date} tone={c.away ? 'none' : (c.jobs[0]?.tone ?? 'none')} />
 				<span class="text">
-					<span class="line">
-						<strong>{title(c)}</strong>
-						{#if !c.away}
-							{#each c.jobs as j (j.slot)}<JobCell job={j.tone} name={j.role} />{/each}
-						{/if}
-					</span>
+					<strong>{title(c)}</strong>
 					<span class="meta">
 						<span class="visually-hidden">{longDate(c.date)}.</span>
 						{c.when}{#if c.learning && c.jobs.length}, someone learning beside you{/if}
 						{#if c.confirmed}<StatusMark>Confirmed</StatusMark>{/if}
 					</span>
+				</span>
+				<span class="jobs">
+					{#if !c.away}
+						{#each c.jobs as j (j.slot)}<JobCell job={j.tone} name={j.role} />{/each}
+					{/if}
 				</span>
 				<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
 			</button>
@@ -93,10 +93,14 @@
 	.sl > li + li {
 		border-top: 1px solid var(--ln);
 	}
+	/* Four columns, the same in every row: date, words, job, chevron. */
 	.row {
-		display: flex;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) var(--job-w) auto;
+		grid-template-areas: 'tile text jobs chev';
 		align-items: center;
-		gap: var(--s-3);
+		column-gap: var(--s-3);
+		row-gap: var(--s-1);
 		width: 100%;
 		min-height: 64px;
 		padding: var(--s-2) var(--card-pad);
@@ -121,25 +125,27 @@
 		height: 48px;
 	}
 	.text {
-		flex: 1;
+		grid-area: text;
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
 		min-width: 0;
 	}
-	.line {
+	.jobs {
+		grid-area: jobs;
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 2px var(--s-3);
+		flex-direction: column;
+		gap: var(--s-1);
 	}
-	/* The job sits on the title line: a shorter stripe so the row stays 64px. */
-	.line :global(.jc) {
+	.jobs :global(.jc) {
 		min-height: 22px;
 		gap: var(--s-2);
 	}
-	.line strong {
+	.text strong {
 		font-weight: 650;
+	}
+	.row :global(.tile) {
+		grid-area: tile;
 	}
 	.meta {
 		display: flex;
@@ -151,6 +157,7 @@
 		font-size: var(--t-sm);
 	}
 	.chev {
+		grid-area: chev;
 		display: inline-flex;
 		color: var(--ink3);
 		transform: rotate(90deg);
@@ -169,6 +176,18 @@
 		flex-wrap: wrap;
 		gap: var(--s-2);
 		margin-top: var(--s-1);
+	}
+	/* A narrow list: the job moves under the words, still on one line down the list. */
+	.sl {
+		container-type: inline-size;
+	}
+	@container (max-width: 30rem) {
+		.row {
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			grid-template-areas:
+				'tile text chev'
+				'tile jobs chev';
+		}
 	}
 	@media (max-width: 479.98px) {
 		.more {

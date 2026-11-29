@@ -8,7 +8,7 @@
 	let { step }: { step: NextStep } = $props();
 </script>
 
-<Card title="Your path" figure={step.label} job={step.tone}>
+<Card sem="path" title="Your path" figure={step.label} job={step.tone}>
 	<div class="row">
 		<Ring
 			value={step.done}

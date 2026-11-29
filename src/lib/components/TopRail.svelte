@@ -8,6 +8,7 @@
 	// load (`page.data.rail`), so it is drawn whole with the page. docs/DESIGN.md "Top rail".
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
+	import { changed } from '#lib/motion.js';
 	import AccountMenu from './AccountMenu.svelte';
 	import SyncState from './SyncState.svelte';
 	import IconButton from './ui/IconButton.svelte';
@@ -77,7 +78,7 @@
 				<span class="long">{chip.text}</span>
 				<span class="brief">{chip.short}</span>
 			</span>
-			<span class="there" data-tone={bethere.tone}>
+			<span class="there" data-tone={bethere.tone} use:changed>
 				<Icon name={bethere.tone === 'ok' ? 'check' : 'clock'} size={16} stroke={2.6} />
 				<span>{bethere.text}</span>
 			</span>

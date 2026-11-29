@@ -86,7 +86,7 @@
 </AdminHeader>
 
 <Skeleton loading={switching} variant="dash" label="Loading that year">
-	<div class="dash" style:align-items="start">
+	<div class="dash">
 		{#if !hasRows}
 			<Card class="s-12" label="Rota health">
 				<EmptyState title="No rota rows yet" icon="calendar">
@@ -98,34 +98,37 @@
 
 			<Card
 				class="s-7 m-12"
+				sem="people"
 				title="Sundays each person serves"
 				figure="{report.year} against {report.year - 1}"
 			>
 				<LoadBody {report} />
 			</Card>
 
-			<Card class="s-5 m-12" title="Longest runs">
+			<Card class="s-5 m-12" sem="trend" title="Longest runs">
 				<RunsBody people={report.people} year={report.year} />
 			</Card>
 
-			<Card class="s-7 m-12" title="Bench by job" figure="Trained of needed">
+			<Card class="s-7 m-12" sem="training-by-job" title="Bench by job" figure="Trained of needed">
 				<BenchBody bench={data.bench} awayRate={data.awayRate} />
 			</Card>
 
 			<Card
 				class="s-5 m-12"
+				sem="target"
 				title="Recruiting goal"
 				link={{ href: '/admin/enquiries', label: 'Enquiries' }}
 			>
 				<GoalBody goal={data.goal} {sound} {answer} today={data.today} />
 			</Card>
 
-			<Card class="s-5 m-12" title="What if">
+			<Card class="s-5 m-12" sem="swaps" title="What if">
 				<WhatIf teamSize={data.teamSize} {perSunday} awayRate={data.awayRate} />
 			</Card>
 
 			<Card
 				class="s-7 m-12"
+				sem="checklists"
 				title="Decisions"
 				figure={plural(data.decisions.length, 'item', 'items')}
 			>

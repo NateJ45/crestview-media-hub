@@ -4,12 +4,13 @@
 	// and a word, so it never reads as a job pill and never depends on colour alone.
 	// Only service-status.ts decides the state; never set "live" from anything else.
 	import type { LampState } from '#lib/service-status.js';
+	import { changed } from '#lib/motion.js';
 
 	let { state, label }: { state: LampState; label?: string } = $props();
 	const words: Record<LampState, string> = { live: 'Live', next: 'Next', off: 'Off air' };
 </script>
 
-<span class="lamp {state}">
+<span class="lamp {state}" use:changed>
 	<span class="mark" aria-hidden="true"></span>{label ?? words[state]}
 </span>
 
@@ -25,6 +26,9 @@
 		font-weight: 700;
 		line-height: 1.3;
 		white-space: nowrap;
+		transition:
+			background-color var(--dur-swap) var(--press),
+			color var(--dur-swap) var(--press);
 	}
 	.mark {
 		flex: none;

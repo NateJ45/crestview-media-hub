@@ -32,7 +32,7 @@
 	);
 </script>
 
-<Card title="Your year" figure={String(year.year)}>
+<Card sem="year" title="Your year" figure={String(year.year)}>
 	<div class="yy">
 		<dl class="nums">
 			<div>

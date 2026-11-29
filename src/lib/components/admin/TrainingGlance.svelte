@@ -24,7 +24,7 @@
 	} = $props();
 </script>
 
-<Card title="Training at a glance" pad="flush">
+<Card sem="training" title="Training at a glance" pad="flush">
 	<ul class="ui-list glance">
 		{#each paths as p (p.job)}
 			<li class:on={p.job === selected}>
@@ -53,7 +53,7 @@
 	}
 	.grow {
 		display: grid;
-		grid-template-columns: 1fr auto;
+		grid-template-columns: minmax(0, 1fr) 8.5em;
 		align-items: center;
 		gap: 0 var(--s-3);
 		width: 100%;
@@ -74,6 +74,7 @@
 	.lv {
 		grid-row: 1 / span 2;
 		grid-column: 2;
+		justify-self: start;
 	}
 	li.on .grow {
 		background: var(--skybg);

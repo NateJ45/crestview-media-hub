@@ -62,6 +62,7 @@
 
 {#if jobs.length}
 	<Card
+		sem="open-jobs"
 		title="Open jobs you're trained for"
 		figure={offered ? `${offered} offered` : `${jobs.length} open`}
 		pad="flush"

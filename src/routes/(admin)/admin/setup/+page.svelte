@@ -42,7 +42,7 @@
 	</Card>
 {:else}
 	<div class="dash">
-		<Card class="s-6 m-12" title="Services" level={3} pad="flush">
+		<Card class="s-6 m-12" sem="services" title="Services" level={3} pad="flush">
 			<DataTable
 				columns={svcCols}
 				rows={data.setup.services}
@@ -51,7 +51,7 @@
 			/>
 		</Card>
 
-		<Card class="s-6 m-12" title="Next swap date" level={3}>
+		<Card class="s-6 m-12" sem="swap-date" title="Next swap date" level={3}>
 			{#if data.setup.swapDate}
 				<p><strong>{fmtDay(data.setup.swapDate)}</strong></p>
 				<p>Service times change from this Sunday.</p>
@@ -60,7 +60,13 @@
 			{/if}
 		</Card>
 
-		<Card class="s-6 m-12" title="Coordinators" level={3} figure={coordinators.length}>
+		<Card
+			class="s-6 m-12"
+			sem="coordinators"
+			title="Coordinators"
+			level={3}
+			figure={coordinators.length}
+		>
 			<DataTable
 				columns={whoCols}
 				rows={coordinators}
@@ -74,6 +80,7 @@
 
 		<Card
 			class="s-6 m-12"
+			sem="specials"
 			title="Special services"
 			level={3}
 			figure={data.setup.specials.length}
