@@ -29,6 +29,7 @@ import {
 	type Doc
 } from './documents.js';
 import { listGear } from './gear.js';
+import { listLibrary } from './library.js';
 import { listPages } from './wiki.js';
 
 export interface PanicRecord extends PanicContent {
@@ -89,7 +90,13 @@ export async function getPanicRecord(db: D1Database, slug: string): Promise<Pani
 
 /** Looks up guide titles and gear names; a guide or item that has gone is simply left out. */
 export async function toViews(db: D1Database, records: PanicRecord[]): Promise<PanicCardView[]> {
-	const [pages, gear] = await Promise.all([listPages(db), listGear(db)]);
+	const [pages, gear, library] = await Promise.all([
+		listPages(db),
+		listGear(db),
+		// Cards are read by volunteers: only documents the whole team may open, always.
+		records.some((c) => c.docs?.length) ? listLibrary(db, { priv: false }) : []
+	]);
+	const documents = new Map(library.map((d) => [d.id, d]));
 	const guides = new Map(pages.map((p) => [p.slug, p.title]));
 	const items = new Map(gear.map((g) => [g.id, g]));
 	return records.map((c) => ({
@@ -106,7 +113,11 @@ export async function toViews(db: D1Database, records: PanicRecord[]): Promise<P
 			const g = items.get(id);
 			return g ? [{ id: g.id, name: g.name, room: g.room, state: g.state }] : [];
 		}),
-		fallback: c.fallback
+		fallback: c.fallback,
+		docs: (c.docs ?? []).flatMap((id) => {
+			const d = documents.get(id);
+			return d ? [{ id: d.id, title: d.title, old: d.status !== 'current' }] : [];
+		})
 	}));
 }
 
@@ -145,7 +156,8 @@ const metaOf = (c: PanicContent) => ({
 	tries: c.tries,
 	grab: c.grab,
 	gear: c.gear,
-	fallback: c.fallback
+	fallback: c.fallback,
+	...(c.docs?.length ? { docs: c.docs } : {})
 });
 
 const CHANGED = 'Someone else saved this card while you were writing. Reload to see theirs.';

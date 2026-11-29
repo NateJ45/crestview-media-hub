@@ -6,7 +6,15 @@
 import { GEAR_JOBS, type GearJob, type GearState } from './gear.js';
 
 export const PANIC_KIND = 'panic';
-export const PANIC_LIMITS = { title: 80, tries: 5, step: 110, grab: 60, fallback: 220, gear: 6 };
+export const PANIC_LIMITS = {
+	title: 80,
+	tries: 5,
+	step: 110,
+	grab: 60,
+	fallback: 220,
+	gear: 6,
+	docs: 3
+};
 
 export interface PanicTry {
 	text: string;
@@ -24,6 +32,8 @@ export interface PanicContent {
 	/** Gear ids. */
 	gear: string[];
 	fallback: string;
+	/** Library document ids (README "Document library"). */
+	docs?: string[];
 }
 
 export interface PanicDraft extends PanicContent {
@@ -41,6 +51,8 @@ export interface PanicCardView {
 	grab: string;
 	gear: { id: string; name: string; room: string; state: GearState }[];
 	fallback: string;
+	/** Linked documents the whole team may open. */
+	docs?: { id: string; title: string; old: boolean }[];
 }
 
 /** What `PanicCards` draws. */
@@ -230,7 +242,7 @@ export const isPanicSlug = (s: string) => s.length > 0 && s.length <= 60 && SLUG
 const line = (s: unknown) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : '');
 
 export type PanicProblems = Partial<
-	Record<'title' | 'job' | 'tries' | 'grab' | 'gear' | 'fallback', string>
+	Record<'title' | 'job' | 'tries' | 'grab' | 'gear' | 'fallback' | 'docs', string>
 >;
 
 /** Checks what the editor sent; empty step lines are dropped. */
@@ -261,8 +273,13 @@ export function cleanPanic(
 	if (!fallback) problems.fallback = 'Say the safe thing to do if nothing works.';
 	else if (fallback.length > PANIC_LIMITS.fallback) problems.fallback = 'Keep it to a sentence.';
 
+	const docs = [...new Set((input.docs ?? []).filter((d) => /^[a-z0-9]{12}$/.test(d)))];
+	if (docs.length > PANIC_LIMITS.docs) problems.docs = `Pick up to ${PANIC_LIMITS.docs}.`;
+
 	if (Object.keys(problems).length) return { ok: false, problems };
-	return { ok: true, value: { title, job: input.job, tries, grab, gear, fallback } };
+	// Left off when there are none, so cards saved before the library stay the same.
+	const value = { title, job: input.job, tries, grab, gear, fallback };
+	return { ok: true, value: docs.length ? { ...value, docs } : value };
 }
 
 /** A stored document's title and meta back into content; null when it does not hold a card. */
@@ -279,7 +296,10 @@ export function panicFromDoc(title: string, meta: Record<string, unknown>): Pani
 		gear: Array.isArray(meta.gear)
 			? meta.gear.filter((g): g is string => typeof g === 'string')
 			: [],
-		fallback: line(meta.fallback)
+		fallback: line(meta.fallback),
+		docs: Array.isArray(meta.docs)
+			? meta.docs.filter((d): d is string => typeof d === 'string')
+			: []
 	});
 	return r.ok ? r.value : null;
 }

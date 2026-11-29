@@ -208,3 +208,9 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 - XP, levels, badges, quests and moments in the Academy (`src/lib/xp.ts`, `badges.ts`, `rewards.ts`, `src/lib/server/xp.ts`, `components/game/`; DESIGN.md "Game layer"). XP is DERIVED from existing tables, never stored; the only stored thing is `xp_seen` (level and badges already celebrated, reward choice; only raised, never lowered).
 - **Never cross:** a volunteer sees only their own numbers (no leaderboard, ranking, comparison or feed of who earned what; do not build an opt-in board unasked). Nothing red for what a person has not done, nothing that expires, shames or counts down, no "you lost XP" (a failed quiz earns nothing and shows no loss). XP never touches the Sheet, the Training tab or who is on the rota: `signedOff` stays the only thing that moves training. Quizzes stay marked on the server.
 - Key people with `personKey` (worship-only `guest:<id>` get XP from worship courses only, no rota data). A new XP source or badge needs a row in `XP_SOURCES` or `BADGES` and a spec. Colours are the `--game-*` tokens beside an icon and a word; red and green stay status. Motion: transform, opacity and stroke only, fades under reduced motion, no GSAP.
+
+## Document library
+
+- README "Document library". Every load, action and file route calls `requireCan`; every read in `server/library.ts` takes `priv`. Coordinator-only documents and their text, titles and ids never reach anyone else; keep the tests in `library.spec.ts`.
+- Worship-only readers get no library. Public pages never link to or serve library files. Extracted text and summaries are drawn as text, never `{@html}`. File names are sanitised and never paths. Nothing goes to the Sheet.
+- Never put a real document, equipment detail, login, name or number in the repo, fixtures or tests. Manuals are link first; the app never downloads them. Archive, never delete.

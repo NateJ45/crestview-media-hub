@@ -121,6 +121,11 @@ export const CAPABILITIES = {
 	'faults.manage': ['coordinator', 'admin'],
 	/** Write the "Something's wrong" cards (/admin/panic). */
 	'panic.edit': ['coordinator', 'admin'],
+	// The document library (README "Document library"). Never the worship-only roles.
+	/** Browse, open and search the team's documents and manuals (/wiki/library). */
+	'library.read': ['volunteer', 'coordinator', 'admin'],
+	/** Add, change and archive documents, and see the coordinator-only ones. */
+	'library.manage': ['coordinator', 'admin'],
 	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 

@@ -158,7 +158,10 @@ beforeEach(async () => {
 describe('what is backed up', () => {
 	it('takes every table except the Sheet copies and the short-lived sign-in ones', async () => {
 		const names = (await discoverTables(db)).map((t) => t.name);
-		const skipped = tableNames(db.raw).filter((n) => !names.includes(n));
+		// The library's search index (virtual table and its parts) is rebuilt by triggers.
+		const skipped = tableNames(db.raw).filter(
+			(n) => !names.includes(n) && !n.startsWith('library_fts')
+		);
 		expect(skipped.sort()).toEqual(
 			[...MIRROR_TABLES, ...EPHEMERAL_TABLES, 'sqlite_sequence'].sort()
 		);

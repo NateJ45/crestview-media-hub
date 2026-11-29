@@ -31,7 +31,13 @@
 		{/snippet}
 	</PageHeader>
 	{#if sent}<Notice>{sent}</Notice>{/if}
-	<GearDetail item={data.item} guides={data.guides} faults={data.faults} cards={data.cards} />
+	<GearDetail
+		item={data.item}
+		guides={data.guides}
+		faults={data.faults}
+		cards={data.cards}
+		documents={data.documents}
+	/>
 </div>
 
 <FaultForm

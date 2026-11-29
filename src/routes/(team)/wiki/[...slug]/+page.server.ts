@@ -5,6 +5,7 @@ import { error } from '@sveltejs/kit';
 import { can } from '#lib/server/access.js';
 import { canEditGuideIn } from '#lib/worship-access.js';
 import { assetIdsIn, assetSizes, getPageBySlug } from '#lib/server/wiki.js';
+import { libraryForGuide, seesPrivate } from '#lib/server/library.js';
 import { parseWiki } from '#lib/editor/markdown.js';
 import { breadcrumb, findNode, prevNext } from '#lib/wiki/reader.js';
 import type { PageServerLoad } from './$types';
@@ -34,6 +35,10 @@ export const load: PageServerLoad = async ({ params, parent, locals }) => {
 		prev,
 		next,
 		archived: !!page.archivedAt,
+		// "Source documents": only for people who have the library, and only what they may see.
+		sources: can(locals.roles, 'library.read')
+			? await libraryForGuide(env.DB, page.slug, { priv: seesPrivate(locals.roles) })
+			: [],
 		canEdit
 	};
 };

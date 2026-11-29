@@ -20,6 +20,7 @@
 		expected={data.expected}
 		guides={data.guides}
 		gear={data.gear}
+		documents={data.documents}
 		problems={((form && 'problems' in form && form.problems) || {}) as PanicProblems}
 		message={form?.message ?? (data.saved ? 'Saved. Operators see this version now.' : null)}
 		bad={!!form}

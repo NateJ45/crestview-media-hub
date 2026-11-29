@@ -1,0 +1,164 @@
+<script lang="ts">
+	// One document in the grid: a whole-card link. Icon by kind, title, room and date, the
+	// status lamp with its word, what it is linked to, and the matching words when searching.
+	import Icon from '../Icon.svelte';
+	import { IconTile } from '#lib/components/ui/index.js';
+	import {
+		datedWords,
+		libraryHref,
+		LIBRARY_KIND_WORDS,
+		type LibraryCard,
+		type Piece
+	} from '#lib/library.js';
+	import LibraryStatus from './LibraryStatus.svelte';
+	import Snippet from './Snippet.svelte';
+
+	let {
+		doc,
+		linked = [],
+		snippet,
+		page = null
+	}: {
+		doc: LibraryCard;
+		/** Names of the gear it is about. */
+		linked?: string[];
+		snippet?: Piece[];
+		/** The PDF page the search words are on. */
+		page?: number | null;
+	} = $props();
+</script>
+
+<a class="doc {doc.status}" href={libraryHref(doc.id, page)}>
+	<span class="top">
+		<IconTile sem="lib-{doc.kind}" size="lg" />
+		<span class="head">
+			<span class="title">{doc.title}</span>
+			<span class="meta">{LIBRARY_KIND_WORDS[doc.kind]}</span>
+		</span>
+	</span>
+	<span class="meta">
+		{doc.room || 'Not tied to a room'} · {datedWords(doc.dated)}{page ? ` · page ${page}` : ''}
+	</span>
+	{#if snippet?.length}
+		<span class="found"><Snippet pieces={snippet} /></span>
+	{:else if doc.summary}
+		<span class="sum">{doc.summary}</span>
+	{/if}
+	<span class="foot">
+		<span class="lamps">
+			<LibraryStatus status={doc.status} />
+			{#if doc.visibility === 'coordinators'}
+				<span class="tag"><Icon name="user" size={14} /> Coordinators only</span>
+			{/if}
+			{#if !doc.hasText && doc.file}
+				<span class="tag"><Icon name="search" size={14} /> Not searchable inside yet</span>
+			{/if}
+		</span>
+		{#if linked.length}<span class="meta linked">Linked to: {linked.join(', ')}</span>{/if}
+	</span>
+</a>
+
+<style>
+	.doc {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+		min-width: 0;
+		height: 100%;
+		padding: var(--card-pad);
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--e-1);
+		color: var(--ink);
+		text-decoration: none;
+		transition:
+			box-shadow var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+	/* An old document must never look like today's instructions. */
+	.superseded,
+	.historical {
+		background: var(--sf2);
+		box-shadow: inset 0 0 0 1.5px var(--ln2);
+	}
+	@media (hover: hover) {
+		.doc:hover {
+			transform: translateY(-2px);
+			box-shadow: inset 0 0 0 1.5px var(--acc);
+		}
+	}
+	.doc:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.doc:hover {
+			transform: none;
+		}
+	}
+	.top {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+	.head {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.title {
+		font-weight: 700;
+		line-height: 1.3;
+		overflow-wrap: anywhere;
+	}
+	.meta {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+		overflow-wrap: anywhere;
+	}
+	.sum,
+	.found {
+		font-size: var(--t-sm);
+		line-height: 1.45;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		overflow: hidden;
+	}
+	.sum {
+		color: var(--ink2);
+	}
+	/* Two lines of gear names; the item page lists them all. */
+	.linked {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+	}
+	.foot {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		margin-top: auto;
+	}
+	.lamps {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+	.tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		min-height: 1.75rem;
+		padding: 2px 8px;
+		border-radius: 6px;
+		box-shadow: inset 0 0 0 1px var(--ln2);
+		font-size: var(--t-xs);
+		font-weight: 700;
+		color: var(--ink2);
+	}
+</style>

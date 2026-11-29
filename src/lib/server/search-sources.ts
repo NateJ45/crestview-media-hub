@@ -38,6 +38,8 @@ import { parseWiki, plainText } from '#lib/editor/index.js';
 import { loadPanicDeck } from './panic-cards.js';
 import { listGear } from './gear.js';
 import { gearHref, GEAR_KIND_WORDS, jobWords } from '#lib/gear.js';
+import { libraryForSearch, seesPrivate } from './library.js';
+import { datedWords, libraryHref, LIBRARY_KIND_WORDS, LIBRARY_STATUS_WORDS } from '#lib/library.js';
 
 export interface SearchViewer {
 	roles: readonly AnyRole[];
@@ -775,6 +777,53 @@ const gearSource: SearchSource = {
 	}
 };
 
+/**
+ * The document library: title, summary, model, the gear it is about and the start of the text
+ * inside. Coordinator-only documents are read only for library.manage. A document that is not
+ * current says so in the line under its title.
+ */
+const librarySource: SearchSource = {
+	name: 'library',
+	cap: 'library.read',
+	async load(db, viewer) {
+		const [docs, gear] = await Promise.all([
+			libraryForSearch(db, { priv: seesPrivate(viewer.roles) }),
+			listGear(db)
+		]);
+		const names = new Map(gear.map((g) => [g.id, g.name]));
+		return [
+			{
+				kind: 'screen' as const,
+				key: 'screen:library',
+				href: '/wiki/library',
+				title: 'Documents and manuals',
+				where: 'Academy',
+				text: 'The document library: manuals, wiring, procedures and the old paperwork.',
+				keywords: ['library', 'manual', 'pdf', 'archive', 'paper']
+			},
+			...docs.map((d) => ({
+				kind: 'document' as const,
+				key: `library:${d.id}`,
+				href: libraryHref(d.id),
+				title: d.title,
+				where: [
+					d.status === 'current' ? '' : LIBRARY_STATUS_WORDS[d.status].toUpperCase(),
+					LIBRARY_KIND_WORDS[d.kind],
+					d.room,
+					d.dated ? datedWords(d.dated) : ''
+				]
+					.filter(Boolean)
+					.join(', '),
+				text: [d.summary, d.model, d.gear.flatMap((id) => names.get(id) ?? []).join(', '), d.text]
+					.filter(Boolean)
+					.join(' '),
+				// Gear names are searched as text, not keywords: a title match must stay on top.
+				keywords: [LIBRARY_KIND_WORDS[d.kind], d.model].filter(Boolean)
+			}))
+		];
+	}
+};
+
 /** Every source, in the order their items are listed (ties keep this order). */
 export const SOURCES: SearchSource[] = [
 	guidesSource,
@@ -793,7 +842,8 @@ export const SOURCES: SearchSource[] = [
 	videosSource,
 	pagesSource,
 	screensSource,
-	gearSource
+	gearSource,
+	librarySource
 ];
 
 /** The search list for one person: only sources their roles allow. A broken source is left out. */

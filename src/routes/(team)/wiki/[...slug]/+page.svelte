@@ -15,6 +15,7 @@
 	import { isJobSection, sectionOf } from '#lib/wiki/sections.js';
 	import { JOBS, areaLabel } from '#lib/wiki/types.js';
 	import { hasAcademy } from '#lib/team.js';
+	import SourceDocs from '#lib/components/library/SourceDocs.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -190,6 +191,8 @@
 		<h2 id="help-h" class="help-h">Did this guide help?</h2>
 		{@render helpBody()}
 	</section>
+
+	<SourceDocs docs={data.sources} />
 
 	{#if data.children.length}
 		<section class="kids" aria-labelledby="kids-h">

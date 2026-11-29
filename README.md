@@ -547,3 +547,29 @@ table, levels, badge rules and the lines it never crosses. In short:
   earns before the attempt is stored (`quizPassPoints`) and returns only that number.
 - **Not counted (and why):** checklists ticked on a served Sunday (no cheap per-person link per
   request) and "did this guide help" (count-only by design).
+
+## Document library
+
+The team's original documents and equipment manuals: `/wiki/library` (a view inside the Academy's Guides tab, so no sixth tab), `/wiki/library/<id>`, `/wiki/library/record` (record of changes per room or gear item). Coordinators: `/admin/wiki/library`, `.../add` (phone path: photo or file, kind, room, save) and `.../<id>`.
+
+- Capabilities: `library.read` (volunteers, coordinators, admins) and `library.manage` (coordinators, admins). Never the worship-only roles.
+- Data: D1 `library_items` (migration `0041_library.sql`), app-owned and backed up. `library_fts` is an FTS5 index kept by triggers; the backup skips it and a restore rebuilds it. A database with virtual tables cannot be taken with `wrangler d1 export`.
+- Files: R2 `MEDIA` under `library/<id>/<random>/<name>`, served only by `/library-file/<id>` (private cache, ranges). A replaced file is kept. Not saved for offline by the service worker.
+- Takes PDF, PNG, JPG, WebP, DOCX, XLSX, PPTX and TXT up to 25 MB, checked by content. Text is read from text PDFs (not ones using object streams), Word, Excel, PowerPoint and text files. No OCR: scans and photos show "Not searchable inside yet" until someone types them.
+- Coordinator-only documents never reach anyone else (lists, search, palette, replacement pointers, help cards, files). Archive, never delete; changes are audited without the text.
+- Gear pages, guides ("Source documents") and help cards link to documents.
+
+### Search
+
+- The Library page calls one function, `searchLibrary(db, viewer, query, filters)` in `src/lib/server/library.ts`.
+- `librarySearchRows(db)` in the same file gives a hub-wide index its rows (one per document, plus one per PDF page where page text is known), each with the capability needed to see it: `library.read`, or `library.manage` for coordinator-only ones. An indexer must filter on it.
+- The Ctrl+K palette has its own source (`librarySource` in `search-sources.ts`).
+
+### Where things are
+
+- Rules and words: `src/lib/library.ts`. Data: `server/library.ts`. Files (checks, text, serving): `server/library-files.ts`. Forms: `server/library-form.ts`. Pages: `components/library/`.
+- Adding from a phone: open `/admin/wiki/library/add`, take a photo of the page, pick the kind and room, save. The kind and room stay for the next page. Type "What it says" afterwards so it can be searched.
+
+### Importing a folder
+
+`node scripts/library-import.mjs <manifest.json> [--local | --remote] [--gear <register.json>]` (dry run by default; apply migrations first; manifest and files stay outside the repo). The manifest is `{ "items": [...] }`; each entry has `key` (permanent), `title`, `kind` (manual, wiring, procedure, checklist, meeting, photo, paperwork, other) and any of `file`, `text` (typed sidecar; `--- page ---` splits pages), `room`, `jobs`, `date`, `from` (role or first name), `summary`, `status`, `supersededBy` (a key), `visibility`, `gear` (names), `guides`, `link`, `model`. Entries already imported are left alone.

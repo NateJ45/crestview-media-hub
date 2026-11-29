@@ -46,7 +46,9 @@ const ROUTES = {
 		'/my/this-sunday',
 		'/my/this-sunday/order',
 		'/my/learn',
-		'/my/learn/progress'
+		'/my/learn/progress',
+		'/wiki/library',
+		'/wiki/library/record'
 	],
 	coord: [
 		'/my/for-you',
@@ -66,7 +68,9 @@ const ROUTES = {
 		'/admin/faults',
 		'/admin/gear',
 		'/admin/meetings',
-		'/admin/feedback'
+		'/admin/feedback',
+		'/admin/wiki/library',
+		'/admin/wiki/library/add'
 	]
 };
 const TRAILING = ['.jc', '.chev', '.go', '.lv', '.jobs', '[data-align]'];

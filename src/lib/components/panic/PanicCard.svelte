@@ -75,6 +75,19 @@
 		</div>
 	</div>
 
+	{#if card.docs?.length}
+		<ul class="gear" aria-label="Documents on this card">
+			{#each card.docs as d (d.id)}
+				<li>
+					<a href="/wiki/library/{d.id}">
+						<Icon name="note" size={18} />
+						<span class="gname">{d.title}{d.old ? ' (not current)' : ''}</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+
 	{#if card.gear.length}
 		<ul class="gear" aria-label="Gear on this card">
 			{#each card.gear as g (g.id)}
