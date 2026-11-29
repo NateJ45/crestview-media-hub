@@ -96,7 +96,11 @@
 		}))
 	);
 	/** Columns for the tiles: balanced so the last row is not an orphan (see pickColumns). */
-	const cols = $derived(gridW > 0 ? pickColumns(items.length, gridW - 10, gridH - 10) : 0);
+	const cols = $derived(
+		gridW > 0
+			? pickColumns(items.length, gridW - 10, gridH - 10, { minTile: 150, niceTile: 160 })
+			: 0
+	);
 	const title = $derived(anyWeek ? "This Sunday's order" : 'The usual order');
 	const lede = $derived(
 		anyWeek
@@ -371,7 +375,7 @@
 				<!-- The run list: sections as coloured headers, items under them. -->
 				<nav class="runlist zone" aria-label="Run list">
 					{#each chips as c (c.title)}
-						<h2 class="rl-h" style:--bar="var(--g{c.tone})">
+						<h2 class="rl-h" style:--bar="var(--sec-{c.tone})">
 							<Icon name={sectionIcon(c.title)} size={18} stroke={2.2} />
 							<span>{c.title}</span>
 							<span class="rl-n">{c.count}</span>
@@ -410,7 +414,7 @@
 								class="chip sweep"
 								class:on={curSection === c.index}
 								aria-current={curSection === c.index ? 'true' : undefined}
-								style:--bar="var(--g{c.tone})"
+								style:--bar="var(--sec-{c.tone})"
 								onclick={() => pickChip(c.first)}
 							>
 								<Icon name={sectionIcon(c.title)} size={18} stroke={2.3} />
@@ -435,7 +439,7 @@
 										icon={KIND_ICON[i.kind]}
 										label={kindLabel(i.kind)}
 										num={i.n}
-										group="var(--g{chips[sectionOf(chips, idx)].tone})"
+										group="var(--sec-{chips[sectionOf(chips, idx)].tone})"
 										selected={at === idx}
 										tag={cue ? `Cue for ${JOB_NAMES[job]}` : undefined}
 										tagIcon={cue ? JOB_ICON[job] : undefined}

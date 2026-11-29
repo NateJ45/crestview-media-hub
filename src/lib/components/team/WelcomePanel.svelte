@@ -5,7 +5,7 @@
 	// with Undo. The pictures come from the shared Avatar. docs/DESIGN.md "Welcome panel".
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
-	import { Avatar, Badge, Button, Card, JobCell } from '../ui/index.js';
+	import { Avatar, Badge, Button, Card, IconTile, JobCell } from '../ui/index.js';
 	import { postAction } from '#lib/forms/enhance.js';
 	import { rise } from '#lib/motion.js';
 	import { longDate } from '#lib/team.js';
@@ -46,23 +46,22 @@
 	}
 </script>
 
-<section class="welcome" aria-labelledby="welcome-h" in:rise out:rise={{ duration: 160 }}>
-	<header class="head">
-		<div>
-			<h2 id="welcome-h">Welcome, {name}</h2>
-			<p>Everything for your first Sunday. You will be watching, with someone beside you.</p>
-		</div>
-		<Button variant="quiet" size="sm" icon="close" onclick={hide} {busy}>Hide this</Button>
-	</header>
-
-	<div class="cols">
-		<div class="cards">
-			<Card tone="sky" title="Your first Sunday">
+<div class="welcome" in:rise out:rise={{ duration: 160 }}>
+	<Card sem="get-set-up" title="Getting started" label="Getting started">
+		{#snippet action()}
+			<Button variant="quiet" size="sm" icon="close" onclick={hide} {busy}>Hide this</Button>
+		{/snippet}
+		<p class="lede">
+			Everything for your first Sunday. You will be watching, with someone beside you.
+		</p>
+		<div class="tiles">
+			<section class="tile" aria-labelledby="wp-sunday">
+				<h3 id="wp-sunday"><IconTile sem="first-sunday" size="sm" />Your first Sunday</h3>
 				{#if plan}
-					<p class="date"><Icon name="calendar" size={22} />{longDate(plan.date)}</p>
+					<p class="date"><Icon name="calendar" size={20} />{longDate(plan.date)}</p>
 					{#if plan.buddy}
 						<div class="who">
-							<Avatar name={plan.buddy} size={56} />
+							<Avatar name={plan.buddy} size={40} />
 							<p>You'll be with <strong>{plan.buddy}</strong> on {plan.jobLabel}.</p>
 						</div>
 					{:else}
@@ -72,29 +71,34 @@
 						</p>
 					{/if}
 				{:else}
-					<p class="date"><Icon name="clock" size={22} />Day to be picked</p>
+					<p class="date"><Icon name="clock" size={20} />Day to be picked</p>
 					<p>A coordinator will agree a day with you. Nothing to do yet.</p>
 				{/if}
-				<div class="coords">
+				<p class="muted">
 					{#if welcome.coordinators.length}
-						<h3>{welcome.coordinators.length === 1 ? 'Your coordinator' : 'Your coordinators'}</h3>
-						<ul class="people">
-							{#each welcome.coordinators as c (c)}
-								<li><Avatar name={c} size={32} /><span>{c}</span></li>
-							{/each}
-						</ul>
-						<p class="muted">Ask them anything, however small.</p>
+						{welcome.coordinators.length === 1 ? 'Your coordinator' : 'Your coordinators'}:
+						{welcome.coordinators.join(', ')}. Ask anything, however small.
 					{:else}
-						<p class="muted">Ask whoever invited you, however small the question.</p>
+						Ask whoever invited you, however small the question.
 					{/if}
-				</div>
+				</p>
 				<div class="foot">
-					<Button href="/my/first-sunday" iconEnd="arrow-right">Read the First Sunday pack</Button>
+					<Button full href="/my/first-sunday" iconEnd="arrow-right">
+						Read the First Sunday pack
+					</Button>
 				</div>
-			</Card>
+			</section>
 
 			{#each welcome.jobs as j (j.job)}
-				<Card title="Where to start" figure="{j.done} of {j.total}" job={j.tone as Tone}>
+				<section
+					class="tile"
+					aria-labelledby="wp-{j.job}"
+					style:--jobc={'var(--' + j.tone + 'solid)'}
+				>
+					<h3 id="wp-{j.job}">
+						<IconTile sem="path" size="sm" />Where to start
+						<span class="fig">{j.done} of {j.total}</span>
+					</h3>
 					<JobCell job={j.tone as Tone} name={j.label} />
 					<ol class="steps">
 						{#each j.steps as s (s.id)}
@@ -112,87 +116,61 @@
 							Open the {j.label} path
 						</Button>
 					</div>
-				</Card>
+				</section>
 			{:else}
-				<Card title="Where to start">
+				<section class="tile" aria-labelledby="wp-start">
+					<h3 id="wp-start"><IconTile sem="path" size="sm" />Where to start</h3>
 					<p>Not sure which job yet? That is normal. Watch first, then pick one that looks fun.</p>
 					<div class="foot">
 						<Button variant="secondary" full href="/my/learn/paths">See the job paths</Button>
 					</div>
-				</Card>
+				</section>
 			{/each}
+
+			{#if setup}{@render setup()}{/if}
 		</div>
-		{#if setup}<div class="slot">{@render setup()}</div>{/if}
-	</div>
-</section>
+	</Card>
+</div>
 
 <style>
 	.welcome {
-		container: welcome / inline-size;
+		min-width: 0;
+	}
+	.lede {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	/* One onboarding card: equal-height tiles that fill the row (your day, where to start, then
+		the Get set up steps), each with its button at the foot. */
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+		gap: var(--gutter);
+		align-items: stretch;
+	}
+	.tile {
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-3);
 		min-width: 0;
-	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: var(--s-2) var(--s-4);
-	}
-	h2 {
-		margin: 0;
-		font-size: var(--t-xl);
-		font-weight: 700;
-	}
-	p {
-		margin: 0;
-	}
-	.head p,
-	.muted {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	/* Wide: your day and your jobs side by side, Get set up in its own column beside them. */
-	.cols {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--gutter);
-		align-items: start;
-	}
-	@container welcome (min-width: 58rem) {
-		.cols:has(> .slot > :global(*)) {
-			grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
-		}
-	}
-	.cards {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-		gap: var(--gutter);
-		align-items: stretch;
-		min-width: 0;
-	}
-	.coords {
-		display: grid;
-		gap: var(--s-2);
-		padding-top: var(--s-3);
-		border-top: 1px solid var(--ln);
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sf2);
+		box-shadow: inset 0 0 0 1px var(--ln);
 	}
 	h3 {
-		margin: 0;
-		font-size: var(--t-sm);
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--t-md);
 		font-weight: 700;
-		color: var(--ink2);
 	}
-	.cards > :global(*) {
-		min-width: 0;
-	}
-	.slot {
-		min-width: 0;
-	}
-	.slot:empty {
-		display: none;
+	.fig {
+		margin-left: auto;
+		color: var(--ink3);
+		font-size: var(--t-sm);
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
 	}
 	.date {
 		display: flex;
@@ -210,24 +188,12 @@
 		margin-top: auto;
 		padding-top: var(--s-2);
 	}
-	.people,
 	.steps {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
 		gap: var(--s-2);
-	}
-	.people {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-3) var(--s-5);
-	}
-	.people li {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		font-weight: 600;
 	}
 	.steps li {
 		display: grid;
@@ -242,7 +208,7 @@
 		width: 28px;
 		height: 28px;
 		border-radius: var(--r-pill);
-		background: var(--sf2);
+		background: var(--sf);
 		color: var(--ink2);
 		transition:
 			background var(--dur-2) var(--ease-out),

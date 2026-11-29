@@ -289,9 +289,9 @@ Left to right:
 3. **"For you" bell** (`notices.read`): `notices/NoticeBell`, an `IconButton` with the badge count
    (`badgeFor`), named "For you, 3 new". See "Notifications".
 4. **One quick action**: team workspace, "I can't make it" (a link to `/my/cant-make-it?id=`; it
-   only navigates, nothing is sent until the form is); coordinators (`rota.read`), "Needs you" with
-   the queue's line count (`queueInputFrom`, the same rule as the overview). From 700px; below that
-   it is the first row of "More".
+   only navigates, nothing is sent until the form is); coordinators have none (the bell and the Today
+   card carry "Needs you", one list; the rail shows the sync state). From 700px; below that it is
+   the first row of "More".
 5. **Live or Next lamp** (`StatusLamp`) on the Sunday itself, only from `service-status.ts`, linking
    to This Sunday (Worship for worship-only people).
 6. **Sync state** (coordinators): `SyncState`, next to the logo on a phone.
@@ -1007,6 +1007,40 @@ A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` 
   (re-checks content and capabilities). Public requests never write.
 - **History**: who, when, note, action, with Restore (working copy only; publishing stays a separate step; off while there are unsaved changes).
 
+## One header, one chip, one card header (2026-11-29)
+
+Eight people built these pages, so the three things every page shares are single components.
+
+- **Page header** (`PageHeader`, and `SlimHeader` for the cue-grid pages, which draws the same
+  tile and title): on every signed-in page ONE line: the icon tile for the page (`md`, 36px), the
+  title (`--t-xl`), a short status or count beside it, and the actions at the right. A `lede` is a
+  single muted line under the title, only where it carries information; from 900px it ends in an
+  ellipsis (full text in the tooltip) and never wraps to two lines, on a phone it may wrap.
+  Reading and form pages may keep a longer lede. Public pages keep the big serif header.
+- **Chips** (`ui/Chip` in a `ui/ChipRow`): the only filter chip. An icon where the thing has one
+  (jobs, kinds), the words, a count where useful, one selected state (tinted fill, solid ring, a tick
+  in place of the icon). A button (`aria-pressed`) or a link (`aria-current`, for filters kept in
+  the address). A `ChipRow` is ONE row that scrolls sideways with a soft fade, never a second row;
+  Gear's job and room rows sit side by side in one toolbar row from 900px. Directory, Gear and For
+  you use it.
+- **Card header** (`Card title`): every headed card in the signed-in area has the icon tile, the
+  title, an optional count (`figure`) and an optional link or action, 52px or more, always the same
+  height. Name the tile with `sem`; with none given the card reads one from its title
+  (`semForTitle` in `semantics.ts`, else the page's own tile), so no card is ever plain.
+- **Counts and times** (`src/lib/format.ts`): `plural(n, 'Sunday')` for every "n things" and
+  `whenText` for every stored date-time (never an ISO string on screen).
+- **Sparse pages fill the row**: `.cols-2` puts two stacks side by side from 1100px (Settings), grids
+  use `auto-fit` so few cards widen (Gear), and an empty panel gets one inviting line and one action.
+- **Onboarding** (`WelcomePanel` with `FirstRunCard inline`): ONE card, "Getting started", of
+  equal-height tiles (your first Sunday, where to start, then each Get set up step); one greeting
+  (the page title becomes "Welcome, Name") and one "Hide this".
+- **The earned moment** (`Moment.svelte`) never blocks: it is a card that slides in at the top
+  corner under the rail, takes no focus, and goes after about 7 seconds (paused while hovered or
+  focused), on any navigation or on its close button. A day-one catch-up is ONE summary card (the
+  level, or the first badge, and a line counting the rest). Under reduced motion it fades.
+- **Rail**: coordinators get no "Needs you" quick action (the bell and the Today card carry it, from
+  the same `adminQueue`); the rail shows the sync state alone.
+
 ## Alignment and rhythm (2026-11-29)
 
 Ragged columns and uneven spacing read as mistakes and slow people down. Fix them in the
@@ -1016,7 +1050,7 @@ component, then check against a running local server (cookies from `npm run dev:
 npm run ui:align -- --url http://127.0.0.1:4391 --coord COOKIE --volunteer COOKIE
 ```
 
-It checks trailing columns in lists, and cards side by side, at 1280 and 375, within 1px. It
+It checks trailing columns in lists, cards side by side, toolbar control heights, rows of cards in a grid, the one-line page header and chip wrapping, over the main pages (directory, For you, Gear, faults, meetings, Progress, This Sunday, the order included) at 1280 and 375, within 1px. It
 needs a browser (Playwright, from the project or the global install) and a server, so it is not
 part of `ui:budget` or CI.
 
@@ -1266,7 +1300,7 @@ lesson, a quiz to take or try again, the next path step), each with its XP and a
 it. Nothing expires, nothing is "behind".
 
 **Moments** (`Moment.svelte`, mounted in the team layout): crossing a level or earning a badge shows
-once, as a console card (press sweep, count-up, the emblem drawing in, the `confirm` or `ready`
+once, as a non-blocking corner card (see "One header, one chip, one card header"), a console card (press sweep, count-up, the emblem drawing in, the `confirm` or `ready`
 sound if sounds are on). "Seen" is per person in D1 (`xp_seen`, written through `POST
 /my/learn/xp`, which derives the level and badges itself); the stored level only goes up and badges
 only join. Not shown on `/my/this-sunday` or `/my/checklist` (the booth), and a For you item ("Level
