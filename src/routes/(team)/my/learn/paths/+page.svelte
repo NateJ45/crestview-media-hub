@@ -5,6 +5,8 @@
 	import { BlockBody } from '#lib/editor/index.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
 	import PathTrack from '#lib/components/training/PathTrack.svelte';
+	import RankRail from '#lib/components/console/RankRail.svelte';
+	import { haptic } from '#lib/motion.js';
 	import { tick } from 'svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { Badge, Button, Card, PageAside, Ring, Segmented } from '#lib/components/ui/index.js';
@@ -23,6 +25,9 @@
 	const guideTitle = (slug: string) =>
 		data.guides.find((g) => g.slug === slug)?.title ?? 'the guide';
 	let busy = $state<string | null>(null);
+	// Goes up each time you tick a step here: the rank rail gives the earned moment.
+	let bump = $state(0);
+	let ticking = false;
 	const needs = $derived(pathNeeds(path.steps));
 	// A step the track opened (or the reader folded); the next step starts open.
 	let opened = $state<Record<string, boolean>>({});
@@ -79,6 +84,14 @@
 			</Card>
 		{/if}
 
+		<RankRail
+			level={path.level}
+			done={needs.done}
+			total={needs.total}
+			tone={path.tone as Tone}
+			{bump}
+		/>
+
 		<PathTrack steps={path.steps} nextId={path.nextId} onpick={pick} />
 
 		<PathSteps
@@ -95,7 +108,20 @@
 					<form
 						method="POST"
 						action="?/tick"
-						use:busyEnhance={{ busy: (b) => (busy = b ? s.id : null), reset: false }}
+						use:busyEnhance={{
+							busy: (b) => (busy = b ? s.id : null),
+							reset: false,
+							before: () => {
+								ticking = !s.mark;
+							},
+							after: (r) => {
+								// Only a tick counts as earned, not taking one off.
+								if (r.type === 'success' && ticking) {
+									bump += 1;
+									haptic('tap');
+								}
+							}
+						}}
 					>
 						<input type="hidden" name="job" value={path.job} />
 						<input type="hidden" name="step" value={s.id} />

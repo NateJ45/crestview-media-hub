@@ -21,6 +21,8 @@
 	} from '#lib/components/ui/index.js';
 	import ConfirmCard from '#lib/components/admin/ConfirmCard.svelte';
 	import CoverageStrip from '#lib/components/admin/CoverageStrip.svelte';
+	import SystemsStrip from '#lib/components/admin/SystemsStrip.svelte';
+	import { systemLamps } from '#lib/console-systems.js';
 	import JoinLink from '#lib/components/admin/JoinLink.svelte';
 	import NeedsYou from '#lib/components/admin/NeedsYou.svelte';
 	import NextUp from '#lib/components/admin/NextUp.svelte';
@@ -82,6 +84,22 @@
 	const next = $derived(data.weekStats.find((w) => w.date === data.confirmCard.date) ?? null);
 	const nextGaps = $derived(data.weeks.find((w) => w.date === next?.date)?.slots ?? []);
 	const hasGaps = $derived(data.weeks.length > 0);
+	// The systems strip: sync, next Sunday's coverage, confirmations (numbers already on this page).
+	const lamps = $derived(
+		systemLamps({
+			sync: !data.syncedAt ? 'empty' : live?.status === 'offline' ? 'offline' : 'ok',
+			syncedWords: data.syncedAt ? 'Copy from ' + fmtAgo(data.syncedAt, now).toLowerCase() : '',
+			next,
+			day: next ? fmtDay(next.date) : '',
+			confirm: data.confirmCard.date
+				? {
+						confirmed: data.confirmCard.confirmed.length,
+						notYet: data.confirmCard.notYet.length,
+						cant: data.confirmCard.cant.length
+					}
+				: null
+		})
+	);
 
 	const shortDay = (iso: string) => {
 		const p = dateParts(iso);
@@ -126,6 +144,7 @@
      "today": cards keep their own height (no empty white) and the charts row stays level. -->
 <div class="dash today">
 	<NeedsYou class="s-12" items={queue} />
+	<SystemsStrip class="s-12" {lamps} />
 	<div class="s-12 today-cols">
 		<div class="stack">
 			<NextUp week={next} day={next ? fmtDay(next.date) : ''} gaps={nextGaps} />

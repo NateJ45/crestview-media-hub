@@ -27,7 +27,8 @@
 		StatusMark
 	} from '#lib/components/ui/index.js';
 	import { inWords, serviceStatus, servicesOver } from '#lib/service-status.js';
-	import { rise, vtName } from '#lib/motion.js';
+	import { haptic, rise, vtName } from '#lib/motion.js';
+	import { playSound } from '#lib/sound.js';
 	import { TROUBLESHOOTING_HREF, arriveBy, fixesFor, servingToday } from '#lib/team-morning.js';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { PROBLEM_FORM_URL, longDate, withAmPm } from '#lib/team.js';
@@ -157,6 +158,10 @@
 			},
 			busy: (b: boolean) => (saying = b),
 			optimistic: () => {
+				if (yes) {
+					playSound('confirm');
+					haptic('done');
+				}
 				said = { id, yes };
 				void refocusAnswer();
 				return () => {

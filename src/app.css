@@ -111,6 +111,9 @@
 	--dur-1: 120ms; /* press, colour */
 	--dur-2: 200ms; /* hover lift, nav indicator, small reveals */
 	--dur-3: 280ms; /* sheets, section reveals, progress */
+	--dur-sweep: 220ms; /* the press sweep across a button, row or tab (console feel) */
+	--dur-count: 520ms; /* a number counting up once, the one motion that is allowed past 250ms */
+	--lamp-pulse: 2.4s; /* a live lamp breathing: only live things, never on a loop elsewhere */
 	--dur-page-out: 100ms; /* page change: the old page leaves first... */
 	--dur-page-in: 180ms; /* ...then the new one arrives */
 	--dur-page: 280ms; /* the whole page change (shared elements morph across it) */
@@ -588,6 +591,84 @@ a {
 ::view-transition-group(side-indicator) {
 	animation-duration: var(--dur-3);
 	animation-timing-function: var(--ease-spring);
+}
+
+/* ---------- Console feel (docs/DESIGN.md "Console feel") ---------- */
+
+/* The readout numeral: times, counts and percentages in the hub's own sans with tabular figures,
+   so digits never jiggle as they change. Original to the hub: no borrowed typeface. */
+.readout {
+	font-variant-numeric: tabular-nums lining-nums;
+	font-feature-settings: 'tnum' 1;
+	font-weight: 700;
+	letter-spacing: 0.01em;
+	line-height: 1.1;
+}
+
+/* A press sweeps a soft highlight across the thing you pressed, in --sweep-c (sky unless the
+   element is a job's). Transform and opacity only, so nothing shifts; reduced motion gets none. */
+@media (prefers-reduced-motion: no-preference) {
+	.btn,
+	.row.link,
+	.tab,
+	.sweep {
+		position: relative;
+		overflow: hidden;
+	}
+	.btn::after,
+	.row.link::after,
+	.tab::after,
+	.sweep::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		border-radius: inherit;
+		background: linear-gradient(
+			105deg,
+			transparent 32%,
+			color-mix(in srgb, var(--sweep-c, var(--sky)) 34%, transparent) 50%,
+			transparent 68%
+		);
+		opacity: 0;
+		transform: translateX(-110%);
+	}
+	.btn:not(:disabled):active::after,
+	.row.link:active::after,
+	.tab:active::after,
+	.sweep:active::after {
+		animation: console-sweep var(--dur-sweep) var(--ease-out) both;
+	}
+}
+@keyframes console-sweep {
+	from {
+		opacity: 1;
+		transform: translateX(-110%);
+	}
+	to {
+		opacity: 0;
+		transform: translateX(110%);
+	}
+}
+
+/* Guides frame, 1200 to 1439px: the guide tree starts folded so the page aside sits beside the
+   article instead of under it. "Show the guide list" (.wiki-dflt-row) brings it back and keeps it. */
+.wiki-dflt-row {
+	display: none !important;
+}
+@media (min-width: 1200px) and (max-width: 1439.98px) {
+	.wiki-dflt {
+		grid-template-columns: minmax(0, 1fr) !important;
+	}
+	.wiki-dflt .tree-col {
+		display: none !important;
+	}
+	.wiki-dflt .wiki-dflt-row {
+		display: flex !important;
+	}
+	.wiki-dflt.rail .aside-toc {
+		display: block !important;
+	}
 }
 
 .visually-hidden {

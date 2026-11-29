@@ -635,6 +635,80 @@ right; phones keep the one-column order by `order`), Today fills its row (`s-7` 
   text version. The Report already has its own 30 days, 90 days and 1 year switch and rota health
   its year switch; no new range switch was added to the other charts.
 
+## Console feel (2026-11-29)
+
+The signed-in team area should feel live, like a broadcast control room: stations with lamps, a
+clock that runs, numbers that settle, a press that answers. It must stay calm and legible for
+volunteers aged 14 to 50 on a phone during a service. **It is an original look, built from the
+hub's own navy, job colours, type and motion. It is not a copy of any film or TV interface** (no
+borrowed shapes, colours, typography or sounds, and nothing named after one); if a pattern starts to
+look like someone else's design, change it.
+
+References looked at (patterns only, never a clone): Details (`details.so/inspo`) and Mobbin
+dashboards and status pages for lamp-plus-label readouts, run-of-show timelines and segmented gauges;
+a broadcast switcher's tally idea (already the Live and Next lamp); Monarch's summary band for numbers.
+
+**The pieces** (`src/lib/console.ts` is the pure maths, tested in `console.spec.ts`):
+
+- **Bridge view (`/my/this-sunday`).** Each service is a `Card` of `StationPanel`s in `StationGrid`:
+  the job's name in its colour (top edge and tint), who is on it (first names), a labelled lamp
+  (Confirmed, Not yet, Needed) and, on your own station only, "Yours", your checklist as a thin
+  `SegMeter` and "Station ready" when it is done. A thin "Said I'll be there" rail sits above each
+  service. Above them, `RunTimeline` ("Your run" if you serve, else the first service): Arrive, Set up,
+  Live, Pack down, each as long as it is, a "now" needle from the church clock (`timeline`), and the
+  stages named in a list so colour is never the only cue. A lamp that changes because the rota did
+  (a person put in, a gap closed) glows once (`changedStations`); the first load never glows. The
+  usual-order page marks no "current item": its data has no times, and we never invent one.
+- **Lamp.** A small shape, a word and, where it has one, a number. States: Confirmed (`--ok`), Needed
+  (`--warn`, amber), Not yet (neutral ring: a blank answer is not a no, never red). Red and green stay
+  with `StatusLamp` and the service clock. Only a live thing pulses, once every `--lamp-pulse` (2.4s)
+  and gently: the Live lamp in the rail. Nothing else loops.
+- **Service clock (`ServiceClock`, top rail).** On a service day only: `Call` countdown to your call
+  time (your job's lead time from `ARRIVE_MINUTES`, else the first service's 60 minutes),
+  `Live in` the countdown to the start, `Live` with the time in (`runClock`), `Pack down` for 30
+  minutes after the live window, then nothing. It is a readout window (lamp shape, word, number), not
+  the old loud green button. The numbers tick each second under an hour and each half minute above;
+  screen readers hear the minute (`aria-label`), never the seconds.
+- **Readout numeral.** `.readout` in `src/app.css`: the hub's own sans with tabular, lining figures,
+  for times, counts and percentages, so digits never jiggle. `countUp` (`#lib/motion.js`) counts a
+  whole number up once on first view over `--dur-count` (520ms: the one motion allowed past 250ms,
+  because it is data) and leaves the real text; used by `Ring`, `StatTile`, `KpiStrip` and the
+  systems strip. Reduced motion: no count.
+- **Gauge.** `SegMeter thin`: one segment per step in the job's colour, the words always beside it.
+  Ticking a checklist step fills a segment (and ticks with a short `haptic`); the last step shows
+  `StationReady` for 3 seconds.
+- **Press.** Every `.btn`, linked `.row`, `.tab` and `.sweep` gets a soft highlight sweep in
+  `--sweep-c` (sky unless the element sets a job colour) over `--dur-sweep` (220ms), on top of the
+  existing `scale(0.97)` press. Transform and opacity only. Pages already slide and settle between
+  routes (View Transitions); station panels settle in with a 40ms stagger.
+- **Systems strip (`/admin`, `SystemsStrip`, `systemLamps`).** Rota sync, the next Sunday's coverage and
+  confirmations as three labelled lamps with their number and a thin gauge, from data the page
+  already loads. Amber is "worth a look", never red.
+- **Rank (`RankRail`, `pathRank`).** Shadowing, Training, Trained on the job path, in the Training
+  tab's own words, with the stage you are at named ("You are here"). A step you tick, or a sign-off
+  that lifts your level, gives the stage a short earned moment and a line saying so. Your own
+  place only: no leaderboard, no comparison.
+- **Interface sounds (`SoundChoice`, `src/lib/sound.ts`).** Off by default. A switch in the person's
+  menu beside Appearance and Text size, stored the same way (a readable `sound` cookie, per device).
+  Three short sine tones made with Web Audio (tick, confirm, ready): no audio files, nothing that
+  imitates any film or TV sound. Played only after a tap, on a ticked step, an "I'll be there", a
+  finished station, a step done on a path.
+- **Haptics.** `haptic('tap' | 'done')` where `navigator.vibrate` exists, never under reduced motion.
+- **Live updates.** The team layout already follows the realtime room (`LiveRota`): a Sheet change that
+  fills a slot re-runs the loads, so the gap closes and the lamp glows without a refresh. "I'll be there"
+  is D1 only and the sidecar carries no event for it, so a confirmation shows on the next load or
+  visit. Lighting a station the moment someone confirms needs a small new broadcast (the confirm action
+  telling the room `{type:"confirmed", id}` and the layout invalidating on it); not built here.
+  The realtime Worker, the Sheet and D1 writes are unchanged.
+
+**Do.** Pair every lamp and colour with a word. Keep numbers in `.readout`. Let only live things pulse.
+Use job colours from the tokens. Gate every animation on `prefers-reduced-motion` (fades or nothing).
+Keep 16px body and 13px as the smallest; use the density tokens so Large text works.
+
+**Don't.** Copy anyone's panel shapes, colours, fonts or sounds. Use red or green for anything but
+state and the status lamps. Loop an animation that is not a live lamp. Put a person's numbers beside
+anyone else's. Import GSAP into the signed-in areas. Play a sound without the person turning it on.
+
 ## Live and next
 
 `src/lib/service-status.ts` decides every lamp from the church clock (America/New_York) and the
@@ -644,6 +718,8 @@ Sunday only; **Next** earlier the same Sunday ("in 38 min"); **Off air** everywh
 `/my` lead swaps the answer buttons for "Open the checklist" and "Something's wrong?"; once your
 last service that day is over (`servicesOver`), "Thanks for serving today" sits over the next
 Sunday's ticket. The sync badge ("Up to date") never says "Live".
+
+Guides at 1200 to 1439px (console pass): the guide tree starts folded behind "Show the guide list" so the page aside sits beside the article; the choice is kept (`cv-wiki-tree-hidden`: `1` hidden, `0` kept open). From 1440px the tree and the aside show together as before.
 
 ## The usual order (This Sunday)
 

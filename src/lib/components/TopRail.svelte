@@ -6,16 +6,14 @@
 	// it" for the team, "Needs you" for coordinators), the Live or Next lamp on Sundays, the
 	// rota sync state (coordinators) and the person's menu. All of it comes from the layout
 	// load (`page.data.rail`), so it is drawn whole with the page. docs/DESIGN.md "Top rail".
-	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
 	import AccountMenu from './AccountMenu.svelte';
 	import SyncState from './SyncState.svelte';
 	import IconButton from './ui/IconButton.svelte';
-	import StatusLamp from './ui/StatusLamp.svelte';
+	import ServiceClock from './ServiceClock.svelte';
 	import { openSearch } from './wiki/search-state.svelte.js';
 	import { hubHome } from '#lib/hub-home.js';
-	import { serviceStatus } from '#lib/service-status.js';
 	import {
 		CHIP_HREF,
 		badgeCount,
@@ -48,20 +46,13 @@
 	const bethere = $derived(data.sunday ? beThereWords(data.sunday.confirmed) : null);
 	const adminSide = $derived(workspace === 'admin');
 
-	// The lamp is lit only by the church clock and the service times (service-status.ts): Live
-	// or Next on the Sunday itself, nothing on other days. Checked every 30 seconds.
-	let now = $state(new Date());
-	onMount(() => {
-		now = new Date();
-		const t = setInterval(() => (now = new Date()), 30_000);
-		return () => clearInterval(t);
-	});
-	const lamp = $derived.by(() => {
-		const day = page.data.sunday;
-		if (!plan.lampHref || !day) return null;
-		const s = serviceStatus(now, day);
-		return s.state === 'off' ? null : s.state;
-	});
+	// The service clock (ServiceClock.svelte) is lit only by the church clock and the service
+	// times; the rail just says whether it belongs here and what the person's own job is.
+	const clockMine = $derived(
+		data.sunday && page.data.sunday?.isoDate === data.sunday.date
+			? { role: data.sunday.role, time: data.sunday.time }
+			: null
+	);
 	const onForYou = $derived(path.startsWith('/my/for-you'));
 </script>
 
@@ -130,14 +121,8 @@
 		</a>
 	{/if}
 
-	{#if lamp && plan.lampHref}
-		<a
-			href={plan.lampHref}
-			class="lamp-link"
-			aria-label={lamp === 'live' ? 'Live now' : 'Next service'}
-		>
-			<StatusLamp state={lamp} />
-		</a>
+	{#if plan.lampHref}
+		<ServiceClock day={page.data.sunday ?? null} mine={clockMine} href={plan.lampHref} />
 	{/if}
 
 	{#if plan.sync}
@@ -308,12 +293,6 @@
 	}
 	.quick:hover {
 		background: var(--r-fill);
-	}
-	.lamp-link {
-		flex: none;
-		display: inline-flex;
-		border-radius: 6px;
-		text-decoration: none;
 	}
 
 	.sync-phone {
