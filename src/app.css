@@ -201,11 +201,20 @@
 	/* Order of service label bars (the usual order, /my/this-sunday/order): what kind of
 	   item a tile is, like a ProPresenter group colour. Kept apart from the job and status
 	   hues and always written as a word on the bar (--kink on each is 6:1 or better). */
-	--k-song: #032868;
-	--k-read: #6d5210;
-	--k-word: #3f3935;
-	--k-talk: #4d5d78;
+	--k-song: #2f4fd0;
+	--k-read: #8a5600;
+	--k-word: #032868;
+	--k-talk: #a3256a;
 	--kink: #ffffff;
+	/* Cue grid (order page, This Sunday): the tile face, and six section colours (g1..g6) that the group strip and run list cycle through. Ink on each is --kink, 4.8:1 or better in light and 8.7:1 in dark; always beside a word. */
+	--face: #0a2a66;
+	--faceink: #ffffff;
+	--g1: #1f5fbf;
+	--g2: #7a3fc2;
+	--g3: #b3541a;
+	--g4: #0e7d86;
+	--g5: #a3256a;
+	--g6: #5b6b1a;
 
 	/* Older names, mapped onto the tokens above */
 	--band: var(--chrome);
@@ -363,11 +372,20 @@
 	--svcCbg: rgba(159, 211, 247, 0.12);
 	--svcT: #f3f4f7;
 	--svcTbg: rgba(255, 255, 255, 0.07);
-	--k-song: #7fa6f0;
-	--k-read: #d9b65a;
-	--k-word: #c9d0da;
-	--k-talk: #9aa9c4;
+	--k-song: #8fb0ff;
+	--k-read: #f0bf55;
+	--k-word: #9fd3f7;
+	--k-talk: #f59ac6;
 	--kink: #04102a;
+	/* Cue grid (order page, This Sunday): the tile face, and six section colours (g1..g6) that the group strip and run list cycle through. Ink on each is --kink, 4.8:1 or better in light and 8.7:1 in dark; always beside a word. */
+	--face: #16294f;
+	--faceink: #f3f4f7;
+	--g1: #8fb3ff;
+	--g2: #c4a0f5;
+	--g3: #ffb07a;
+	--g4: #62d6d9;
+	--g5: #f59ac6;
+	--g6: #cddc7a;
 
 	--bar: #0d1d3d;
 	--avatar: #262b36;
@@ -456,11 +474,20 @@
 		--svcCbg: rgba(159, 211, 247, 0.12);
 		--svcT: #f3f4f7;
 		--svcTbg: rgba(255, 255, 255, 0.07);
-		--k-song: #7fa6f0;
-		--k-read: #d9b65a;
-		--k-word: #c9d0da;
-		--k-talk: #9aa9c4;
+		--k-song: #8fb0ff;
+		--k-read: #f0bf55;
+		--k-word: #9fd3f7;
+		--k-talk: #f59ac6;
 		--kink: #04102a;
+		/* Cue grid (order page, This Sunday): the tile face, and six section colours (g1..g6) that the group strip and run list cycle through. Ink on each is --kink, 4.8:1 or better in light and 8.7:1 in dark; always beside a word. */
+		--face: #16294f;
+		--faceink: #f3f4f7;
+		--g1: #8fb3ff;
+		--g2: #c4a0f5;
+		--g3: #ffb07a;
+		--g4: #62d6d9;
+		--g5: #f59ac6;
+		--g6: #cddc7a;
 		--bar: #0d1d3d;
 		--avatar: #262b36;
 		--card: #171a21;

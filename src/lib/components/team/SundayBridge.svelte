@@ -1,0 +1,404 @@
+<script lang="ts">
+	// This Sunday as a bridge: a slim header and run strip, one board per service (station tiles
+	// of equal height, the same tile as the order page's cue grid), a "Schedule of service" strip
+	// and one inspector with your part, who else is on this week and the worship documents.
+	// docs/DESIGN.md "Cue grid and station tiles".
+	import WorshipDocs from '#lib/components/WorshipDocs.svelte';
+	import ServiceBoard from '#lib/components/team/ServiceBoard.svelte';
+	import ScheduleStrip from '#lib/components/team/ScheduleStrip.svelte';
+	import RunTimeline from '#lib/components/console/RunTimeline.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import {
+		Avatar,
+		Badge,
+		Button,
+		Card,
+		EmptyState,
+		JobCell,
+		PageAside,
+		Ring,
+		SlimHeader
+	} from '#lib/components/ui/index.js';
+	import { ARRIVE_MINUTES } from '#lib/arrival.js';
+	import { ORDERS } from '#lib/content/order.js';
+	import { boardColumns } from '#lib/cue-grid.js';
+	import { callTime, changedStations, stationState, type StationState } from '#lib/console.js';
+	import { checklistRing } from '#lib/page-aside.js';
+	import { vtName } from '#lib/motion.js';
+	import { longDate, withAmPm } from '#lib/team.js';
+	import type { PageData } from '../../../routes/(team)/my/this-sunday/$types';
+
+	let { data }: { data: PageData } = $props();
+	const t = $derived(data.team);
+	const serving = $derived(t.people.length);
+	const groups = $derived(t.rows.flatMap((r) => r.groups));
+	const gaps = $derived(groups.reduce((n, g) => n + g.members.filter((m) => m.needed).length, 0));
+
+	// Your part: the jobs you are on, who is on beside you, how far the checklist is.
+	const mine = $derived(groups.filter((g) => g.members.some((m) => m.you)));
+	const beside = $derived(
+		mine.flatMap((g) => g.members.filter((m) => !m.you && !m.needed).map((m) => ({ ...m, g })))
+	);
+	const ring = $derived(checklistRing(data.ready));
+	const checklistHref = $derived(
+		data.mineId ? `/my/checklist?id=${encodeURIComponent(data.mineId)}` : '/my/checklist'
+	);
+	const orderLabel = $derived(
+		data.worship?.ordered.length ? "This Sunday's order" : 'The usual order'
+	);
+
+	// The run of service: yours if you serve (your job's call time), else the first service's.
+	const runFor = $derived.by(() => {
+		if (!t.date) return null;
+		const g = mine[0] ?? groups.find((x) => x.time);
+		if (!g?.time) return null;
+		const m = g.members.find((x) => x.you);
+		const arrive = m ? (ARRIVE_MINUTES[m.role as keyof typeof ARRIVE_MINUTES] ?? 45) : 60;
+		return {
+			isoDate: t.date.slice(0, 10),
+			time: g.time,
+			arrive,
+			tone: m?.tone ?? ('sky' as const)
+		};
+	});
+
+	// The schedule strip follows your service, else the first one on the page.
+	const stripService = $derived.by(() => {
+		const g = mine[0] ?? groups[0];
+		return g?.kind === 'svcC' ? ('Contemporary' as const) : ('Traditional' as const);
+	});
+	/** Station count per board, in page order, for the proportional columns. */
+	const boards = $derived(groups.map((g) => g.members.length));
+	const weekIn = $derived(data.worship?.ordered.includes(stripService) ?? false);
+
+	// A station lamp that changes because the rota did (a person put in, a confirmation, a gap
+	// closed by the Sheet) glows once. The first load never glows.
+	const keyOf = (rowId: string, g: string, role: string) => rowId + '|' + g + '|' + role;
+	const states = $derived(
+		new Map<string, StationState>(
+			t.rows.flatMap((r) =>
+				r.groups.flatMap((g) =>
+					g.members.map((m) => [keyOf(r.id, g.title, m.role), stationState(m)] as const)
+				)
+			)
+		)
+	);
+	let seen: ReadonlyMap<string, StationState> | null = null;
+	let lit = $state<string[]>([]);
+	$effect(() => {
+		const now = states;
+		if (seen) {
+			const changed = changedStations(seen, now);
+			if (changed.length) {
+				lit = changed;
+				setTimeout(() => (lit = []), 900);
+			}
+		}
+		seen = now;
+	});
+	/** The roles on one board whose lamp just changed. */
+	const litRoles = (rowId: string, g: string) =>
+		lit.filter((k) => k.startsWith(rowId + '|' + g + '|')).map((k) => k.split('|')[2]);
+
+	const label = (name: string) => (name === data.rota ? `You (${name})` : name);
+	const time = (v: string | null) => (v ? withAmPm(v) : 'Time in the note');
+	const status = $derived(
+		t.date
+			? [
+					longDate(t.date),
+					serving ? `${serving} serving` : '',
+					gaps ? `${gaps} ${gaps === 1 ? 'job' : 'jobs'} still needed` : ''
+				]
+					.filter(Boolean)
+					.join(', ')
+			: undefined
+	);
+</script>
+
+<div class="page-wrap page-col ts">
+	<PageAside label="Your part of this Sunday">
+		<div style:view-transition-name={t.date ? vtName('sunday', t.date) : undefined}>
+			<SlimHeader
+				title={t.date ? "This Sunday's team" : 'No services coming up'}
+				back={{ href: '/my', label: 'My Sundays' }}
+				{status}
+			>
+				{#snippet end()}
+					<!-- Beside the page these two are in the inspector: not twice. -->
+					{#if t.date}
+						<span class="pa-folded-only pa-contents">
+							<Button variant="secondary" href={checklistHref} icon="check">My checklist</Button>
+							<Button variant="secondary" href="/my/this-sunday/order" icon="list">
+								{orderLabel}
+							</Button>
+						</span>
+					{/if}
+				{/snippet}
+			</SlimHeader>
+		</div>
+
+		{#if !t.date}
+			<Card pad="lg" label="No services">
+				<EmptyState title="Nothing on the rota yet" icon="calendar">
+					When the coordinators add the next Sundays, the team shows here.
+					{#snippet action()}
+						<Button variant="secondary" href="/my">Back to My Sundays</Button>
+					{/snippet}
+				</EmptyState>
+			</Card>
+		{:else}
+			{#if runFor}
+				<section class="run" aria-label="Run of service for this Sunday">
+					<p class="run-h">
+						<Icon name="clock" size={18} stroke={2.3} />
+						<strong>{mine.length ? 'Your run' : 'Run of service'}</strong>
+						<span>Arrive by {withAmPm(callTime(runFor))}</span>
+					</p>
+					<div class="run-tl"><RunTimeline run={runFor} tone={runFor.tone} compact /></div>
+				</section>
+			{/if}
+
+			<div class="boards" style:--bc={boards.map((b) => boardColumns(b) + 'fr').join(' ')}>
+				{#each t.rows as row (row.id)}
+					{#each row.groups as g (g.title)}
+						<ServiceBoard
+							title={row.special && t.rows.length > 1 ? row.note || g.title : g.title}
+							time={time(g.time)}
+							room={g.room}
+							kind={g.kind}
+							members={g.members}
+							lit={litRoles(row.id, g.title)}
+						/>
+					{/each}
+				{/each}
+			</div>
+
+			<ScheduleStrip
+				service={stripService}
+				order={ORDERS[stripService]}
+				{weekIn}
+				href="/my/this-sunday/order"
+			/>
+		{/if}
+
+		{#snippet aside()}
+			{#if t.date}
+				<div class="insp">
+					{#if mine.length}
+						<section class="blk">
+							<h2><Icon name="user" size={18} stroke={2.3} />Your part</h2>
+							<ul class="pa-list">
+								{#each mine as g (g.title)}
+									{#each g.members.filter((m) => m.you) as m (m.role)}
+										<li>
+											<JobCell job={m.tone} name={m.role} />
+											<span class="pa-sub">{g.title}, {time(g.time)}, {g.room}</span>
+										</li>
+									{/each}
+								{/each}
+							</ul>
+							{#if ring}
+								<div class="pa-row">
+									<Ring
+										value={ring.value}
+										max={ring.max}
+										label="Checklist steps ticked for this Sunday"
+										unit="steps ticked"
+										size={56}
+									/>
+									<p class="pa-words">
+										<strong>
+											{ring.value === ring.max ? 'Checklist done' : 'Your checklist'}
+										</strong>
+										<span>{ring.value} of {ring.max} steps ticked</span>
+									</p>
+								</div>
+							{/if}
+							<div class="acts pa-beside-only">
+								<Button variant="secondary" full icon="check" href={checklistHref}>
+									Open my checklist
+								</Button>
+								<Button variant="secondary" full icon="list" href="/my/this-sunday/order">
+									{orderLabel}
+								</Button>
+								{#if data.mineId}
+									<Button
+										variant="quiet"
+										full
+										href="/my/cant-make-it?id={encodeURIComponent(data.mineId)}"
+									>
+										I can't make it
+									</Button>
+								{/if}
+							</div>
+							{#if beside.length}
+								<p class="pa-with with">With you</p>
+								<ul class="pa-list with">
+									{#each beside as m (m.role + m.g.title)}
+										<li class="pa-who">
+											<Avatar name={m.name} size={32} />
+											<span>{m.name}</span>
+											<span class="pa-sub">{m.role}</span>
+										</li>
+									{/each}
+								</ul>
+							{/if}
+						</section>
+					{:else}
+						<section class="blk pa-beside-only">
+							<h2><Icon name="list" size={18} stroke={2.3} />For this Sunday</h2>
+							<div class="acts">
+								<Button variant="secondary" full icon="list" href="/my/this-sunday/order">
+									{orderLabel}
+								</Button>
+							</div>
+						</section>
+					{/if}
+
+					{#each t.rows as row (row.id)}
+						{#if row.learning || row.standby || row.away.length}
+							<section class="blk">
+								<h2><Icon name="team" size={18} stroke={2.3} />Also this week</h2>
+								<ul class="pa-list">
+									{#if row.learning}
+										<li class="pa-who">
+											<Avatar name={row.learning} size={32} />
+											<span>{label(row.learning)}</span>
+											<Badge tone="info">Learning</Badge>
+										</li>
+									{/if}
+									{#if row.standby}
+										<li class="pa-who">
+											<Avatar name={row.standby} size={32} />
+											<span>{label(row.standby)}</span>
+											<Badge>On standby</Badge>
+										</li>
+									{/if}
+									{#if row.away.length}
+										<li><span class="pa-sub">Away this week: {row.away.join(', ')}</span></li>
+									{/if}
+								</ul>
+							</section>
+						{/if}
+					{/each}
+
+					{#if data.worship}
+						<section class="blk">
+							<WorshipDocs week={data.worship} orderHref="/my/this-sunday/order" bare />
+						</section>
+					{/if}
+
+					<p class="foot">Can't come? The coordinators sort it out.</p>
+					<div class="fade" aria-hidden="true"></div>
+				</div>
+			{/if}
+		{/snippet}
+	</PageAside>
+</div>
+
+<style>
+	.ts {
+		padding-bottom: var(--gutter);
+	}
+	/* Wide: the main column is at least the window tall, so the boards stretch to fill it. */
+	@media (min-width: 1024px) {
+		.ts :global(.main) {
+			min-height: calc(100dvh - 2 * var(--frame) - var(--rail-h) - 2 * var(--gutter));
+		}
+		.boards {
+			flex: 1 1 auto;
+		}
+	}
+	.run {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-5);
+		padding: var(--s-2) var(--s-4);
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--e-1);
+	}
+	.run-h {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.run-h strong {
+		color: var(--ink);
+		font-size: var(--t-base);
+	}
+	.run-tl {
+		flex: 1 1 18rem;
+		min-width: 0;
+	}
+	/* Boards side by side, widths in proportion to their columns (--bc: 1fr 2fr), every board two
+	   tile rows so they end level. Stacked below 40rem of page width. */
+	.boards {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--gutter);
+		align-items: stretch;
+	}
+	@container pa (min-width: 40rem) {
+		.boards {
+			grid-template-columns: var(--bc);
+		}
+	}
+	/* One inspector surface, blocks divided by hairlines. */
+	.insp {
+		display: flex;
+		flex-direction: column;
+		padding: var(--s-1) var(--s-4) var(--s-4);
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--e-1);
+	}
+	.blk {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-3) 0;
+	}
+	.blk + .blk {
+		border-top: 1px solid var(--ln);
+	}
+	.blk h2 {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0;
+		font-size: var(--t-base);
+		font-weight: 700;
+	}
+	.acts {
+		display: grid;
+		gap: var(--s-2);
+	}
+	.foot {
+		margin: 0;
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--ln);
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
+	/* On a phone the boards already show everyone on your job, so "With you" is left out. */
+	@container pa (max-width: 40rem) {
+		.with {
+			display: none;
+		}
+	}
+	.fade {
+		position: sticky;
+		bottom: 0;
+		height: 1.25rem;
+		margin-bottom: calc(-1 * var(--s-4));
+		background: linear-gradient(transparent, var(--sf));
+		pointer-events: none;
+	}
+	.blk :global(.pa-list) {
+		margin: 0;
+	}
+</style>

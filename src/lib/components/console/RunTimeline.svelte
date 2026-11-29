@@ -9,12 +9,15 @@
 	let {
 		run,
 		tone = 'sky',
-		label = 'Run of service'
+		label = 'Run of service',
+		compact = false
 	}: {
 		run: RunInput;
 		/** A job's colour for the lit part, or sky. */
 		tone?: 'sky' | 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 		label?: string;
+		/** A slim strip for a page header: the stages in one row, no sentence under them. */
+		compact?: boolean;
 	} = $props();
 
 	let now = $state(new Date());
@@ -40,7 +43,7 @@
 	);
 </script>
 
-<div class="tl" style:--c={colour}>
+<div class="tl" class:compact style:--c={colour}>
 	<div
 		class="bar"
 		role="img"
@@ -65,11 +68,11 @@
 			<li class:now={idx === i} class:past={idx > i} aria-current={idx === i ? 'step' : undefined}>
 				<span class="lbl">{s.label}</span>
 				<span class="at readout">{s.at}</span>
-				{#if idx === i}<span class="here">Now</span>{/if}
+				{#if idx === i}<span class={compact ? 'visually-hidden' : 'here'}>Now</span>{/if}
 			</li>
 		{/each}
 	</ol>
-	{#if nowWords}<p class="words" aria-live="off">{nowWords}</p>{/if}
+	{#if nowWords && !compact}<p class="words" aria-live="off">{nowWords}</p>{/if}
 </div>
 
 <style>
@@ -155,7 +158,32 @@
 		font-weight: 600;
 		color: var(--ink2);
 	}
+	.compact {
+		gap: var(--s-2);
+	}
+	.compact .stages {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		row-gap: 0;
+	}
+	.compact .stages li {
+		padding-top: var(--s-1);
+		border-top: 3px solid var(--ln2);
+		white-space: nowrap;
+	}
+	.compact .stages li.past {
+		border-top-color: color-mix(in srgb, var(--c) 55%, transparent);
+	}
+	.compact .stages li.now {
+		border-top-color: var(--c);
+		color: var(--ink);
+	}
+	.compact .at {
+		font-size: var(--t-sm);
+	}
 	@media (max-width: 420px) {
+		.compact .stages {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
 		.stages {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			row-gap: var(--s-3);

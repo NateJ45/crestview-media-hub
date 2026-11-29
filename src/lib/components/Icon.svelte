@@ -45,7 +45,12 @@
 		| 'more'
 		| 'inbox'
 		| 'bell'
-		| 'medal';
+		| 'medal'
+		| 'music'
+		| 'chat'
+		| 'cross'
+		| 'doc'
+		| 'image';
 	let { name, size = 22, stroke = 2 }: { name: Name; size?: number; stroke?: number } = $props();
 	const extra = $derived((EXTRA_ICONS as Record<string, readonly string[] | undefined>)[name]);
 </script>
@@ -165,5 +170,21 @@
 		<path d="M4 6h16M4 12h16M4 18h16" />
 	{:else if name === 'more'}
 		<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3" />
+	{:else if name === 'music'}
+		<path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle
+			cx="16.5"
+			cy="16"
+			r="2.5"
+		/>
+	{:else if name === 'chat'}
+		<path d="M4 5h16v11H9l-5 4z" /><path d="M8 9.5h8M8 12.5h5" />
+	{:else if name === 'cross'}
+		<path d="M12 3v18M6 9h12" />
+	{:else if name === 'doc'}
+		<path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4M9 12h6M9 16h6" />
+	{:else if name === 'image'}
+		<rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path
+			d="M3 17l5-4 4 3 3-2 6 4"
+		/>
 	{/if}
 </svg>
