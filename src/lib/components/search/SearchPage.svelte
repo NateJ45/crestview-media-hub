@@ -91,76 +91,78 @@
 	}
 </script>
 
-<PageHeader
-	title="Search"
-	sem="searches"
-	lede="Guides, checklists, help cards, gear, news and more, as far as you may see them."
-/>
+<div class="page-wrap page-col">
+	<PageHeader
+		title="Search"
+		sem="searches"
+		lede="Guides, checklists, help cards, gear, news and more, as far as you may see them."
+	/>
 
-<form class="find" action="/search" method="get" role="search" onsubmit={onSubmit}>
-	<Field label="Search for" id="search-q" name="q" type="search" bind:value={typed} />
-	<Button type="submit" icon="search">Search</Button>
-</form>
+	<form class="find" action="/search" method="get" role="search" onsubmit={onSubmit}>
+		<Field label="Search for" id="search-q" name="q" type="search" bind:value={typed} />
+		<Button type="submit" icon="search">Search</Button>
+	</form>
 
-{#if rows.length}
-	<div class="filters">
-		{#each rows as r (r.key)}
-			<fieldset>
-				<legend>{r.label}</legend>
-				<ChoiceChip
-					type="radio"
-					name="f-{r.key}"
-					value=""
-					label="All"
-					checked={!data.filters[r.key]}
-					onchange={() => pick(r.key, '')}
-				/>
-				{#each r.options as o (o.value)}
+	{#if rows.length}
+		<div class="filters">
+			{#each rows as r (r.key)}
+				<fieldset>
+					<legend>{r.label}</legend>
 					<ChoiceChip
 						type="radio"
 						name="f-{r.key}"
-						value={o.value}
-						label={o.text}
-						checked={data.filters[r.key] === o.value}
-						onchange={() => pick(r.key, o.value)}
+						value=""
+						label="All"
+						checked={!data.filters[r.key]}
+						onchange={() => pick(r.key, '')}
 					/>
-				{/each}
-			</fieldset>
-		{/each}
-	</div>
-{/if}
-
-{#if result?.corrected}
-	<p class="said" role="status">Showing results for "{result.corrected}"</p>
-{:else if result?.partial}
-	<p class="said" role="status">Nothing has every word. These have some of them.</p>
-{/if}
-{#if result}
-	<p class="visually-hidden" aria-live="polite">{result.total} results</p>
-{/if}
-
-<div class="out" bind:this={list} onkeydown={onKey} role="presentation">
-	{#if !data.q}
-		<EmptyState title="Type a word or two" icon="search">
-			Try "no sound", "who's on sound this Sunday" or the name of a guide.
-		</EmptyState>
-	{:else if nothing}
-		<EmptyState title={`Nothing found for "${data.q}"`} icon="search">
-			Try fewer words, or a different word for the same thing.
-		</EmptyState>
-	{:else if result}
-		<Results
-			{groups}
-			answer={result.answer}
-			structured={result.structured}
-			columns
-			onchoose={choose}
-			onmore={(kind) => (kind === 'wrong' ? href({ kind: 'help' }) : href({ kind }))}
-		/>
+					{#each r.options as o (o.value)}
+						<ChoiceChip
+							type="radio"
+							name="f-{r.key}"
+							value={o.value}
+							label={o.text}
+							checked={data.filters[r.key] === o.value}
+							onchange={() => pick(r.key, o.value)}
+						/>
+					{/each}
+				</fieldset>
+			{/each}
+		</div>
 	{/if}
-</div>
 
-<AskBox on={data.ask.on} canTurnOn={data.ask.canTurnOn} start={data.q} />
+	{#if result?.corrected}
+		<p class="said" role="status">Showing results for "{result.corrected}"</p>
+	{:else if result?.partial}
+		<p class="said" role="status">Nothing has every word. These have some of them.</p>
+	{/if}
+	{#if result}
+		<p class="visually-hidden" aria-live="polite">{result.total} results</p>
+	{/if}
+
+	<div class="out" bind:this={list} onkeydown={onKey} role="presentation">
+		{#if !data.q}
+			<EmptyState title="Type a word or two" icon="search">
+				Try "no sound", "who's on sound this Sunday" or the name of a guide.
+			</EmptyState>
+		{:else if nothing}
+			<EmptyState title={`Nothing found for "${data.q}"`} icon="search">
+				Try fewer words, or a different word for the same thing.
+			</EmptyState>
+		{:else if result}
+			<Results
+				{groups}
+				answer={result.answer}
+				structured={result.structured}
+				columns
+				onchoose={choose}
+				onmore={(kind) => (kind === 'wrong' ? href({ kind: 'help' }) : href({ kind }))}
+			/>
+		{/if}
+	</div>
+
+	<AskBox on={data.ask.on} canTurnOn={data.ask.canTurnOn} start={data.q} />
+</div>
 
 <style>
 	.find {

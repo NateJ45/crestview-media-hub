@@ -142,9 +142,12 @@ export function slotsFor(query: string, groups: SynonymGroup[]): Slot[] {
 const quote = (s: string) => `"${s.replace(/"/g, '')}"`;
 
 /** One slot as an FTS5 expression. Typed words also match as the start of a longer word. */
-function slotMatch(s: Slot): string {
+function slotMatch(s: Slot, alone: boolean): string {
 	const parts = s.alts.flatMap((a) =>
-		a.term.length >= 2 && (a.from === 'typed' || a.term.length >= 4)
+		// Two letters start too many words ("no" would find "November") unless they are all
+		// there is to go on.
+		(a.from === 'typed' && (a.term.length >= 3 || (alone && a.term.length === 2))) ||
+		a.term.length >= 4
 			? [quote(a.term), `${quote(a.term)} *`]
 			: [quote(a.term)]
 	);
@@ -152,7 +155,7 @@ function slotMatch(s: Slot): string {
 }
 
 export function matchFor(slots: Slot[], join: 'AND' | 'OR' = 'AND'): string {
-	return slots.map(slotMatch).join(` ${join} `);
+	return slots.map((s) => slotMatch(s, slots.length === 1)).join(` ${join} `);
 }
 
 const SNIPPET = 180;

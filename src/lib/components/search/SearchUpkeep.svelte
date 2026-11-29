@@ -252,14 +252,17 @@
 		color: var(--ink2);
 	}
 	.line {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
-		gap: var(--s-2);
+		column-gap: var(--s-3);
+	}
+	/* The button keeps one column, whether or not a row has a job or room chip. */
+	.line :global(> button) {
+		grid-column: 2;
+		grid-row: 1;
 	}
 	.line .term {
-		flex: 1;
-		min-width: 12rem;
 		font-weight: 600;
 	}
 	.acts,

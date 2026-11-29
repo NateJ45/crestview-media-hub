@@ -9,9 +9,9 @@ import { liveProviders, viewerOf } from '#lib/server/search/request.js';
 import { scopeFor } from '#lib/server/search/viewer.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
+// The team layout already marks these pages private and never cached.
+export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'guides.read', url);
-	setHeaders({ 'cache-control': 'private, no-store' });
 	const p = url.searchParams;
 	const q = (p.get('q') ?? '').trim().slice(0, 200);
 	const filters = {

@@ -34,7 +34,13 @@
 	const shown = $derived(
 		answer
 			? groups
-					.map((g) => ({ ...g, hits: g.hits.filter((h) => h.uid !== answer.hit.uid) }))
+					.map((g) => ({
+						...g,
+						// A help card is shown whole; elsewhere only the matched row is repeated.
+						hits: g.hits.filter((h) =>
+							answer.hit.kind === 'help' ? h.ref !== answer.hit.ref : h.uid !== answer.hit.uid
+						)
+					}))
 					.filter((g) => g.hits.length)
 			: groups
 	);
@@ -88,7 +94,10 @@
 			{#if answer.next.length}
 				<ol class="next">
 					{#each answer.next as n (n.href + n.heading)}
-						<li><strong>{n.heading}.</strong> {n.text}</li>
+						<li>
+							{#if !/^(Try|Step) d/.test(n.heading)}<strong>{n.heading}.</strong>{/if}
+							{n.text}
+						</li>
 					{/each}
 				</ol>
 			{/if}

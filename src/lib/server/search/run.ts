@@ -37,10 +37,10 @@ export async function runSearch(
 		searchUnits(db, scope, q, { ...opts, meaning })
 	]);
 	const { ranked: _ranked, ...rest } = found;
+	// A question the hub answered outright needs no list of pages that share its words.
 	return {
 		...rest,
-		// A direct answer takes the place of the answer card.
-		answer: structured ? null : rest.answer,
+		...(structured ? { groups: [], total: 0, partial: false, corrected: null, answer: null } : {}),
 		structured,
 		ms: Math.round((performance.now() - start) * 10) / 10
 	};

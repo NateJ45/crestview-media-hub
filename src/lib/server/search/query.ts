@@ -118,7 +118,11 @@ async function correct(db: D1Database, scope: Scope, slots: Slot[]): Promise<str
 			.all<{ word: string }>();
 		const near = results
 			.map((r) => ({ word: r.word, d: editDistance(w, r.word) }))
-			.filter((r) => r.d <= max)
+			// A slip rarely changes the first letter ("organ" is not a mistyped "Morgan"),
+			// though the first two are sometimes swapped.
+			.filter(
+				(r) => r.d <= max && (r.word[0] === w[0] || (r.word[0] === w[1] && r.word[1] === w[0]))
+			)
 			.sort((a, b) => a.d - b.d || a.word.localeCompare(b.word))
 			.slice(0, 3);
 		for (const n of near) slot.alts.push({ term: n.word, from: 'typo', room: '', job: '' });
@@ -416,14 +420,20 @@ export async function searchUnits(
 	const count = rows.length ? await counts(db, scope, match, f) : new Map<string, number>();
 	const perGroup = opts.perGroup ?? 4;
 	const groups: HitGroup[] = [];
-	const wrong = symptom ? kept.filter((k) => k.row.kind === 'help' || k.row.kind === 'fix') : [];
+	// One line per card here: its steps are read on the card itself.
+	const wrong = symptom
+		? kept
+				.filter((k) => k.row.kind === 'help' || k.row.kind === 'fix')
+				.filter((k, i, all) => all.findIndex((x) => x.row.ref === k.row.ref) === i)
+		: [];
 	if (wrong.length)
 		groups.push({
 			kind: 'wrong',
 			hits: wrong.slice(0, perGroup).map((k) => k.hit),
 			count: new Set(wrong.map((k) => k.row.ref)).size
 		});
-	const rest = kept.filter((k) => !wrong.includes(k));
+	const inWrong = new Set(wrong.map((k) => k.row.ref));
+	const rest = kept.filter((k) => !inWrong.has(k.row.ref));
 	for (const k of rest) {
 		const kind = k.row.kind as UnitKind;
 		let g = groups.find((x) => x.kind === kind);

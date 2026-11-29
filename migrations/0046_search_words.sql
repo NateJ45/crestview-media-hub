@@ -18,7 +18,7 @@ INSERT INTO search_synonyms (id, words, job, updated_by, updated_at) VALUES
 	('stream', 'stream, livestream, live stream, broadcast, online', 'stream', 'Seed', '2026-11-29T00:00:00.000Z'),
 	('mic', 'mic, microphone', 'sound', 'Seed', '2026-11-29T00:00:00.000Z'),
 	('screen', 'projector, screen, display', '', 'Seed', '2026-11-29T00:00:00.000Z'),
-	('camera', 'camera, PTZ, cam', 'camera', 'Seed', '2026-11-29T00:00:00.000Z'),
+	('camera', 'camera, PTZ, cam', 'cam', 'Seed', '2026-11-29T00:00:00.000Z'),
 	('noise', 'buzz, buzzing, hum, humming, hiss', 'sound', 'Seed', '2026-11-29T00:00:00.000Z'),
 	('feedback', 'feedback, squeal, squealing, howl, whistling, screech', 'sound', 'Seed', '2026-11-29T00:00:00.000Z'),
 	('frozen', 'frozen, freeze, stuck, hung', '', 'Seed', '2026-11-29T00:00:00.000Z'),
