@@ -3,14 +3,14 @@
 // the overview already loads; nothing here decides what an open slot or an enquiry is.
 
 export type QueueKey =
-	'faults' | 'cant' | 'offers' | 'open' | 'enquiries' | 'signoffs' | 'feedback' | 'sync';
+	'faults' | 'cant' | 'offers' | 'open' | 'enquiries' | 'signoffs' | 'feedback' | 'misses' | 'sync';
 
 export interface QueueItem {
 	key: QueueKey;
 	title: string;
 	detail: string;
 	href: string;
-	icon: 'user' | 'plus' | 'calendar' | 'mail' | 'route' | 'clock' | 'alert';
+	icon: 'user' | 'plus' | 'calendar' | 'mail' | 'route' | 'clock' | 'alert' | 'search';
 }
 
 export interface QueueInput {
@@ -31,6 +31,8 @@ export interface QueueInput {
 	sync: 'ok' | 'offline' | 'empty';
 	/** New faults that are stopping someone: the item's name ('' when none) and the words. */
 	faults?: { title: string; what: string }[];
+	/** Searches several people made and found nothing for (search.manage). */
+	misses?: { words: string; devices: number }[];
 }
 
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -131,6 +133,22 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'mail'
 		});
 	}
+	if (q.misses?.length) {
+		const [first] = q.misses;
+		out.push({
+			key: 'misses',
+			title:
+				q.misses.length === 1
+					? `People keep searching for "${first.words}"`
+					: `${q.misses.length} searches keep finding nothing`,
+			detail:
+				q.misses.length === 1
+					? `${first.devices} people in two weeks found nothing.`
+					: `Starting with "${first.words}".`,
+			href: '/admin/search',
+			icon: 'search'
+		});
+	}
 	return out;
 }
 
@@ -151,6 +169,8 @@ export interface QueueSource {
 	feedback?: number;
 	/** Only read for people with `faults.manage`. */
 	faults?: { title: string; what: string }[];
+	/** Only read for people with `search.manage`. */
+	misses?: { words: string; devices: number }[];
 }
 
 /**
@@ -191,6 +211,7 @@ export function queueInputFrom(
 		signOffs: d.signOffs,
 		feedback: d.feedback ?? 0,
 		sync: o.sync,
-		faults: d.faults ?? []
+		faults: d.faults ?? [],
+		misses: d.misses ?? []
 	};
 }

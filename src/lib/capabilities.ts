@@ -121,6 +121,10 @@ export const CAPABILITIES = {
 	'faults.manage': ['coordinator', 'admin'],
 	/** Write the "Something's wrong" cards (/admin/panic). */
 	'panic.edit': ['coordinator', 'admin'],
+	/** Search words, searches that found nothing, "reindex everything" (docs/SEARCH.md). */
+	'search.manage': ['coordinator', 'admin'],
+	/** Turn the search's AI features on or off (they can cost money). */
+	'search.ai': ['admin'],
 	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 

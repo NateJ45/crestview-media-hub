@@ -29,13 +29,22 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 			page: null,
 			choices,
 			limited,
-			parentId: choices.some((c) => c.id === parent) ? parent : ''
+			parentId: choices.some((c) => c.id === parent) ? parent : '',
+			// A missed search can start a guide with its words as the working title.
+			startTitle: (url.searchParams.get('title') ?? '').slice(0, 100)
 		};
 	}
 	const page = await getPageById(env.DB, params.id);
 	if (!page) error(404, 'That guide is not there. It may have been removed.');
 	if (!canEditGuideIn(locals.roles, page.area)) error(403, OUTSIDE);
-	return { mode: 'edit' as const, page, choices, limited, parentId: page.parentId ?? '' };
+	return {
+		mode: 'edit' as const,
+		page,
+		choices,
+		limited,
+		parentId: page.parentId ?? '',
+		startTitle: ''
+	};
 };
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '');

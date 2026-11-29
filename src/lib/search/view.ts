@@ -1,0 +1,104 @@
+// What the palette and the results page draw: the server's groups, with the destinations and
+// actions the browser matched instantly merged in; or, with no signal, the local list alone.
+// Pure (view.spec.ts).
+import { sem } from '#lib/semantics.js';
+import type { Hit, HitGroup, UnitKind } from './kinds.js';
+import type { Group } from './palette.js';
+import { queryWords } from './rank.js';
+import type { PaletteRun, SearchResult } from './types.js';
+
+export interface ViewHit extends Hit {
+	/** An action done in the browser (appearance, text size). */
+	run?: PaletteRun;
+	/** The small line under the title for rows from the local list. */
+	where?: string;
+}
+
+export interface ViewGroup {
+	kind: UnitKind | 'wrong';
+	label: string;
+	count: number;
+	hits: ViewHit[];
+}
+
+export const groupLabel = (kind: UnitKind | 'wrong') => sem(`find-${kind}`).label;
+
+/** The kinds the browser matches itself: they show at once, before the server answers. */
+const LOCAL: readonly string[] = ['action', 'screen'];
+
+export function fromLocal(r: SearchResult): ViewHit {
+	return {
+		uid: '',
+		ref: r.key,
+		kind: r.kind as UnitKind,
+		title: r.heading ?? r.title,
+		heading: '',
+		href: r.href,
+		snippet: { text: r.snippet, marks: r.marks },
+		titleMarks: [],
+		room: '',
+		jobs: [],
+		status: '',
+		date: r.date ?? '',
+		page: null,
+		note: '',
+		score: r.score,
+		run: r.run,
+		where: r.where
+	};
+}
+
+const localGroup = (g: Group): ViewGroup => ({
+	kind: g.kind as UnitKind,
+	label: groupLabel(g.kind as UnitKind),
+	count: g.hits.length,
+	hits: g.hits.slice(0, 5).map(fromLocal)
+});
+
+/** Does this row's title hold every word typed? */
+const named = (title: string, query: string) => {
+	const words = queryWords(title);
+	return queryWords(query).every((q) => words.some((w) => w.startsWith(q)));
+};
+
+export function viewGroups(server: HitGroup[] | null, local: Group[], query: string): ViewGroup[] {
+	// No server answer: everything the saved list has.
+	if (!server) return local.map(localGroup);
+	const out: ViewGroup[] = server
+		.filter((g) => !LOCAL.includes(g.kind))
+		.map((g) => ({ ...g, label: groupLabel(g.kind) }));
+	const quick = local.filter((g) => LOCAL.includes(g.kind)).map(localGroup);
+	// Screens only the index knows (found by their description) join the local ones.
+	for (const g of server.filter((x) => LOCAL.includes(x.kind))) {
+		let into = quick.find((q) => q.kind === g.kind);
+		if (!into) {
+			into = { kind: g.kind, label: groupLabel(g.kind), count: 0, hits: [] };
+			quick.push(into);
+		}
+		for (const h of g.hits)
+			if (into.hits.length < 5 && !into.hits.some((x) => x.href === h.href)) into.hits.push(h);
+		into.count = Math.max(into.count, into.hits.length);
+	}
+	// Someone typing the name of a place or an action wants it first, unless something is wrong.
+	const wrong = out.some((g) => g.kind === 'wrong');
+	const first = quick.filter((g) => !wrong && g.hits[0] && named(g.hits[0].title, query));
+	return [...first, ...out, ...quick.filter((g) => !first.includes(g))].filter(
+		(g) => g.hits.length
+	);
+}
+
+/** The words shown for a job key on a chip. */
+export const JOB_LABEL: Record<string, string> = {
+	sound: 'Sound',
+	pp: 'ProPresenter',
+	cam: 'Camera',
+	stream: 'Stream',
+	photo: 'Photo',
+	video: 'Video'
+};
+
+export const STATUS_LABEL: Record<string, string> = {
+	current: 'Current',
+	superseded: 'Superseded',
+	historical: 'Historical'
+};

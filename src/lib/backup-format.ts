@@ -26,6 +26,18 @@ export const MIRROR_TABLES = [
  */
 export const EPHEMERAL_TABLES = ['session', 'verification', 'rateLimit', 'signin_limits'] as const;
 
+/**
+ * Built from other tables and rebuilt on demand (the search index, docs/SEARCH.md), so not
+ * backed up. The full-text table and its shadow tables are skipped as a virtual table.
+ */
+export const DERIVED_TABLES = [
+	'search_units',
+	'search_vocab',
+	'search_changes',
+	'search_built',
+	'search_vectors'
+] as const;
+
 export const BACKUP_PREFIX = 'backups/';
 export const MANIFEST = 'manifest.json';
 export const FORMAT = 1;
@@ -116,7 +128,12 @@ export async function discoverTables(db: Reader, only?: Set<string>): Promise<Ta
 		db,
 		`SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name`
 	);
-	const skip = new Set<string>([...MIRROR_TABLES, ...EPHEMERAL_TABLES, 'd1_migrations']);
+	const skip = new Set<string>([
+		...MIRROR_TABLES,
+		...EPHEMERAL_TABLES,
+		...DERIVED_TABLES,
+		'd1_migrations'
+	]);
 	const virtual = all.filter((t) => /^\s*CREATE\s+VIRTUAL/i.test(t.sql ?? '')).map((t) => t.name);
 	const out: TableInfo[] = [];
 	for (const { name, sql } of all) {

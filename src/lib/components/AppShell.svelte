@@ -8,6 +8,7 @@
 	import HubNav from './HubNav.svelte';
 	import Sidebar from './Sidebar.svelte';
 	import WikiSearch from './wiki/WikiSearch.svelte';
+	import Landed from './search/Landed.svelte';
 	import SharedNotice from './SharedNotice.svelte';
 	import ShortcutHelp from './ShortcutHelp.svelte';
 	import FeedbackSheet from './feedback/FeedbackSheet.svelte';
@@ -38,6 +39,7 @@
 	</div>
 </div>
 <WikiSearch />
+<Landed />
 <ShortcutHelp />
 {#if can(page.data.myRoles, 'feedback.send')}<FeedbackSheet />{/if}
 

@@ -4,10 +4,11 @@
 	import { Card, DataTable, EmptyState } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
-	import { fmtDay } from '../format.js';
+	import SearchSetup from '#lib/components/search/SearchSetup.svelte';
+	import { fmtAgo, fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 
 	const coordinators = $derived(
 		(data.setup?.coordinators ?? '')
@@ -101,3 +102,14 @@
 		</Card>
 	</div>
 {/if}
+
+<div class="dash">
+	<SearchSetup
+		units={data.search.units}
+		built={data.search.builtAt ? fmtAgo(data.search.builtAt, Date.now()).toLowerCase() : ''}
+		ai={data.search.ai}
+		canReindex={data.search.canReindex}
+		canSwitch={data.search.canSwitch}
+		message={form?.message ?? null}
+	/>
+</div>

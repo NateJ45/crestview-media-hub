@@ -1,0 +1,349 @@
+<script lang="ts">
+	// Search results in groups, for the palette and /search: the direct answer, the answer
+	// card, then each kind with its count. Rows are links (class `row`); one per group is in
+	// the Tab order, so Tab moves between groups and the arrow keys move through the rows
+	// (the parent handles arrows with `moveRow`).
+	import type { AnswerCard, StructuredAnswer } from '#lib/search/kinds.js';
+	import type { ViewGroup, ViewHit } from '#lib/search/view.js';
+	import { sem } from '#lib/semantics.js';
+	import IconTile from '../ui/IconTile.svelte';
+	import Icon from '../Icon.svelte';
+	import Chips from './Chips.svelte';
+	import Marked from './Marked.svelte';
+
+	let {
+		groups,
+		answer = null,
+		structured = null,
+		columns = false,
+		onchoose,
+		onmore
+	}: {
+		groups: ViewGroup[];
+		answer?: AnswerCard | null;
+		structured?: StructuredAnswer | null;
+		/** Wide screens: groups side by side (the results page). */
+		columns?: boolean;
+		onchoose?: (e: MouseEvent, hit: ViewHit | null, href: string) => void;
+		/** A "See all" for a group that has more than it shows. */
+		onmore?: (kind: string) => string;
+	} = $props();
+
+	const external = (href: string) => /^https?:/.test(href);
+	// The card stands in for its own row.
+	const shown = $derived(
+		answer
+			? groups
+					.map((g) => ({ ...g, hits: g.hits.filter((h) => h.uid !== answer.hit.uid) }))
+					.filter((g) => g.hits.length)
+			: groups
+	);
+	const kindSem = (kind: string) => sem(`find-${kind}`);
+</script>
+
+{#if structured}
+	<section class="card direct" aria-labelledby="sr-direct">
+		<IconTile sem="find-sunday" icon="check" />
+		<div class="body">
+			<h2 id="sr-direct" class="c-title">{structured.title}</h2>
+			{#if structured.lines.length}
+				<dl>
+					{#each structured.lines as l, i (i)}
+						<div>
+							<dt>{l.label}</dt>
+							<dd>{l.value}</dd>
+						</div>
+					{/each}
+				</dl>
+			{:else if structured.empty}
+				<p>{structured.empty}</p>
+			{/if}
+			<a
+				class="row go"
+				href={structured.link.href}
+				onclick={(e) => onchoose?.(e, null, structured.link.href)}
+			>
+				{structured.link.label}<Icon name="arrow-right" size={16} />
+			</a>
+		</div>
+	</section>
+{/if}
+
+{#if answer}
+	<section class="card" aria-labelledby="sr-answer" data-hue={kindSem(answer.hit.kind).hue}>
+		<IconTile sem="find-{answer.hit.kind}" />
+		<div class="body">
+			<p class="kind">{answer.hit.kind === 'help' ? "Something's wrong?" : 'Best answer'}</p>
+			<h2 id="sr-answer" class="c-title">
+				{answer.hit.title}{#if answer.hit.heading && answer.hit.kind !== 'help'}<span class="sub">
+						{answer.hit.heading}
+					</span>{/if}
+			</h2>
+			{#if answer.text}<p>
+					<Marked
+						text={answer.text}
+						marks={answer.hit.snippet.text === answer.text ? answer.hit.snippet.marks : []}
+					/>
+				</p>{/if}
+			{#if answer.next.length}
+				<ol class="next">
+					{#each answer.next as n (n.href + n.heading)}
+						<li><strong>{n.heading}.</strong> {n.text}</li>
+					{/each}
+				</ol>
+			{/if}
+			<Chips jobs={answer.hit.jobs} room={answer.hit.room} page={answer.hit.page} />
+			<a
+				class="row go"
+				href={answer.open.href}
+				onclick={(e) => onchoose?.(e, answer.hit, answer.open.href)}
+			>
+				{answer.open.label}<Icon name="arrow-right" size={16} />
+			</a>
+		</div>
+	</section>
+{/if}
+
+<div class="groups" class:columns>
+	{#each shown as g (g.kind)}
+		<section aria-labelledby="sr-{g.kind}" class="group" class:wrong={g.kind === 'wrong'}>
+			<h2 id="sr-{g.kind}" class="g-head">
+				{g.label}<span class="n">{g.count}</span>
+				{#if onmore && g.count > g.hits.length}
+					<a class="more" href={onmore(g.kind)}>See all</a>
+				{/if}
+			</h2>
+			<ul>
+				{#each g.hits as h, i (h.uid || h.ref + h.href)}
+					<li>
+						<a
+							class="row hit"
+							href={h.href}
+							data-group={g.kind}
+							tabindex={i ? -1 : 0}
+							target={external(h.href) ? '_blank' : undefined}
+							rel={external(h.href) ? 'noopener' : undefined}
+							onclick={(e) => onchoose?.(e, h, h.href)}
+						>
+							<IconTile sem="find-{h.kind}" />
+							<span class="r-body">
+								<span class="r-title">
+									<Marked text={h.title} marks={h.titleMarks} />{#if external(h.href)}<span
+											class="visually-hidden"
+										>
+											(opens another site)
+										</span>{/if}
+									{#if h.heading}<span class="r-head">{h.heading}</span>{/if}
+								</span>
+								{#if h.where}<span class="r-note">{h.where}</span>{/if}
+								{#if h.note}<span class="r-note">{h.note}</span>{/if}
+								{#if h.snippet.text}
+									<span class="r-snip">
+										<Marked text={h.snippet.text} marks={h.snippet.marks} />
+									</span>
+								{/if}
+								<Chips jobs={h.jobs} room={h.room} status={h.status} page={h.page} />
+								{#if h.why}
+									<span class="r-why">
+										{h.score}: {h.why.map((w) => `${w.reason} ${w.points}`).join(', ')}
+									</span>
+								{/if}
+							</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/each}
+</div>
+
+<style>
+	.card {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sf2);
+		box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--hue, var(--acc)) 45%, transparent);
+	}
+	.direct {
+		--hue: var(--acc);
+	}
+	.body {
+		min-width: 0;
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+	}
+	.kind {
+		margin: 0;
+		font-size: var(--t-xs);
+		font-weight: 700;
+		color: var(--ink2);
+	}
+	.c-title {
+		margin: 0;
+		font-size: var(--t-md);
+		line-height: 1.3;
+		overflow-wrap: anywhere;
+	}
+	.sub {
+		display: block;
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	.body p {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+	dl {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+		gap: var(--s-2);
+		margin: 0;
+	}
+	dl div {
+		display: flex;
+		flex-direction: column;
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--sf);
+	}
+	dt {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	dd {
+		margin: 0;
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+	.next {
+		margin: 0;
+		padding-left: 1.25rem;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-1);
+	}
+	.go {
+		align-self: flex-start;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--btn-h);
+		padding: 0 var(--s-5);
+		border-radius: var(--r-pill);
+		background: var(--accbg);
+		color: var(--acc);
+		font-weight: 700;
+		text-decoration: none;
+	}
+	.groups {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+	}
+	.columns {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+		gap: var(--gutter, var(--s-4));
+		align-items: stretch;
+	}
+	.columns .group {
+		padding: var(--s-2);
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--e-1);
+	}
+	.g-head {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0;
+		padding: var(--s-2) var(--s-3) var(--s-1);
+		font-size: var(--t-sm);
+		font-weight: 700;
+		color: var(--ink2);
+	}
+	.wrong .g-head {
+		color: var(--ink);
+	}
+	.n {
+		padding: 0 var(--s-2);
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+		font-size: var(--t-xs);
+	}
+	.more {
+		margin-left: auto;
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--btn-h);
+		color: var(--acc);
+		font-weight: 700;
+	}
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.hit {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-3);
+		min-height: 56px;
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		color: var(--ink);
+		text-decoration: none;
+		transition: background-color var(--dur-1) var(--press);
+	}
+	.hit:hover,
+	.hit:focus-visible {
+		background: var(--sf2);
+	}
+	.row:focus-visible {
+		outline: 3px solid var(--sky);
+		outline-offset: -3px;
+	}
+	.r-body {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+	}
+	.r-title {
+		font-weight: 700;
+		line-height: 1.3;
+		overflow-wrap: anywhere;
+	}
+	.r-head {
+		font-weight: 600;
+		color: var(--ink2);
+	}
+	.r-head::before {
+		content: ' · ';
+	}
+	.r-note {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	.r-snip {
+		font-size: var(--t-sm);
+		line-height: 1.45;
+		color: var(--ink2);
+		overflow-wrap: anywhere;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+	.r-why {
+		font-size: var(--t-xs);
+		font-family: monospace;
+		color: var(--ink2);
+	}
+</style>

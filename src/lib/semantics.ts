@@ -148,6 +148,7 @@ export const SEMANTICS = {
 	trend: s('chart', 'blue', 'Trend'),
 	target: s('target', 'orange', 'Goal'),
 	searches: s('search', 'slate', 'Searches'),
+	'search-admin': s('search', 'slate', 'Search'),
 	helped: s('heart', 'pink', 'Did the guides help?'),
 	// "Needs you" rows, by kind (admin-queue.ts QueueKey)
 	'need-cant': s('user-x', 'orange', "Can't make it"),
@@ -156,6 +157,7 @@ export const SEMANTICS = {
 	'need-enquiries': s('user-plus', 'pink', 'New enquiries'),
 	'need-signoffs': s('medal', 'purple', 'Sign-offs'),
 	'need-sync': s('sync', 'warn', 'Rota sync'),
+	'need-misses': s('search', 'slate', 'Searches'),
 	// For you items, by kind (server/for-you.ts ForYouKind)
 	// Board stages (enquiries and training)
 	'stage-new': s('user-plus', 'pink', 'New'),
@@ -190,6 +192,27 @@ export const SEMANTICS = {
 	'act-edit': s('edit', 'blue', 'Edit'),
 	'act-report': s('alert', 'orange', 'Report a problem'),
 	'act-guide': s('wrench', 'indigo', 'Guide'),
+	// Search results, by kind (#lib/search/kinds.ts)
+	'find-wrong': s('alert', 'orange', "Something's wrong?"),
+	'find-help': s('question', 'orange', 'Help cards'),
+	'find-fix': s('wrench', 'orange', 'Fix it now'),
+	'find-sunday': s('calendar', 'blue', 'Sundays'),
+	'find-action': s('bolt', 'blue', 'Do something'),
+	'find-guide': s('book', 'indigo', 'Guides'),
+	'find-lesson': s('medal', 'purple', 'Lessons'),
+	'find-checklist': s('list', 'cyan', 'Checklists'),
+	'find-library': s('image', 'indigo', 'Documents'),
+	'find-gear': s('layers', 'cyan', 'Gear'),
+	'find-fault': s('alert', 'orange', 'Faults'),
+	'find-news': s('megaphone', 'orange', 'News'),
+	'find-meeting': s('clock', 'blue', 'Meetings'),
+	'find-shoot': s('camera', 'photo', 'Shoots'),
+	'find-course': s('medal', 'purple', 'Courses'),
+	'find-path': s('route', 'purple', 'Job paths'),
+	'find-person': s('user', 'indigo', 'People'),
+	'find-video': s('video', 'slate', 'Videos to learn from'),
+	'find-page': s('globe', 'cyan', 'Public pages'),
+	'find-screen': s('home', 'slate', 'Screens'),
 	fallback: s('info', 'slate', 'Item')
 } as const satisfies Record<string, Semantic>;
 
@@ -245,6 +268,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/news': 'news',
 	'/admin/emails': 'emails',
 	'/admin/report': 'report',
+	'/admin/search': 'search-admin',
 	'/admin/health': 'health',
 	'/admin/setup': 'setup',
 	'/admin/logs': 'logs'

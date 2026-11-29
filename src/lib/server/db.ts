@@ -171,6 +171,13 @@ export async function upsertSnapshot(db: D1Database, snap: Snapshot): Promise<Up
 	];
 	for (const [k, v] of meta) st.push(insert(db, 'meta', ['key', 'value'], [k, v]));
 
+	// The search index's rota rows are now stale (docs/SEARCH.md).
+	st.push(
+		db.prepare(
+			`INSERT INTO search_changes (topic) VALUES ('rota')
+			 ON CONFLICT (topic) DO UPDATE SET version = version + 1`
+		)
+	);
 	await db.batch(st);
 	return {
 		people: snap.people.length,

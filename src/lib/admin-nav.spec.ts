@@ -49,6 +49,7 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/news': 'worship.news',
 			'/admin/emails': 'emails.edit',
 			'/admin/report': 'report.read',
+			'/admin/search': 'search.manage',
 			'/admin/health': 'health.read',
 			'/admin/setup': 'rota.read',
 			'/admin/logs': 'rota.read',
@@ -91,7 +92,7 @@ describe('coordinator destinations and view tabs', () => {
 			'Email words',
 			'First Sunday'
 		]);
-		expect(tabs('insights')).toEqual(['Report', 'Rota health', 'Feedback']);
+		expect(tabs('insights')).toEqual(['Report', 'Rota health', 'Feedback', 'Search']);
 		expect(tabs('setup')).toEqual(['Setup', 'Gear', 'Faults', 'Help cards', 'Logs']);
 		for (const g of adminGroupsAll) expect(g.tabs.length).toBeLessThanOrEqual(5);
 	});

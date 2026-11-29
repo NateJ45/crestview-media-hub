@@ -50,6 +50,13 @@ declare global {
 			LINK_SECRET?: string;
 			/** "on" switches the in-app check-in, training and problem pages on (forms.ts). Unset = off. */
 			FORMS_IN_APP?: string;
+			// Search AI (docs/SEARCH.md, SWITCH.md). All absent = those features say "not switched on".
+			/** Workers AI binding, for meaning-based search. Not in wrangler.jsonc until switched on. */
+			AI?: { run(model: string, inputs: unknown): Promise<unknown> };
+			/** Claude API key, for "Ask the hub" and reading pictures. */
+			ANTHROPIC_API_KEY?: string;
+			/** "on" uses a fake provider, in local development only. */
+			SEARCH_AI_FAKE?: string;
 		}
 	}
 }

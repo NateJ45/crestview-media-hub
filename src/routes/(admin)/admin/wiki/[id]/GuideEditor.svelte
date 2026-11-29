@@ -58,7 +58,7 @@
 	const fromPage = (): DraftFields => {
 		const p = data.page;
 		return {
-			title: p?.title ?? '',
+			title: p?.title ?? data.startTitle,
 			summary: p?.summary ?? '',
 			area: p?.area ?? (data.limited ? 'worship' : ''),
 			jobs: p ? [...p.jobs] : [],

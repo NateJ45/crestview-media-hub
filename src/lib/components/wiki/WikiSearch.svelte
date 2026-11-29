@@ -1,25 +1,27 @@
 <script lang="ts">
-	// The hub search palette: one native <dialog>, full screen on phones, a centred panel
-	// from 640px. Opens from the Search buttons, Ctrl/Cmd+K anywhere, "/" outside a field, or
-	// openSearch() from any page. It searches everything this person may see (guides,
-	// checklists, Sundays, people, pages, videos, screens: /search.json, built for their
-	// roles) on every keystroke, in the browser, so it keeps working with no signal.
+	// The hub search palette: one native <dialog>, a full-height sheet under 1024px, a centred
+	// panel above. Opens from the Search buttons, Ctrl/Cmd+K anywhere, "/" outside a field, or
+	// openSearch() from any page. As someone types, destinations and actions are matched here
+	// at once (/search.json, built for their roles) and everything else comes from the server's
+	// index (/search.json/q). With no signal, or no answer in time, the saved list is searched
+	// instead and the palette says "Showing quick results". docs/SEARCH.md.
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import { PROBLEM_FORM_URL } from '#lib/team.js';
 	import { isTypingTarget, shortcutFor } from '#lib/shortcuts.js';
-	import { markSegments } from '#lib/wiki/reader.js';
-	import { KIND_LABEL, type SearchKind, type SearchResult } from '#lib/search/types.js';
+	import { viewGroups, type ViewGroup, type ViewHit } from '#lib/search/view.js';
+	import Results from '../search/Results.svelte';
+	import { landing } from '../search/landing.js';
+	import { moveRow } from '../search/keys.js';
+	import { createSearchLog, createServerSearch } from '../search/query.svelte.js';
 	import {
-		countResults,
 		pageTitle,
 		pushRecent,
 		resultsFor,
 		startGroups,
 		withoutCurrentLook,
-		type Group,
 		type LookNow,
 		type Recent
 	} from '#lib/search/palette.js';
@@ -33,31 +35,30 @@
 	let results = $state<HTMLElement>();
 	let online = $state(true);
 
-	const ICON = {
-		fix: 'wrench',
-		sunday: 'calendar',
-		action: 'arrow-right',
-		guide: 'book',
-		checklist: 'list',
-		news: 'mail',
-		shoot: 'camera',
-		person: 'user',
-		video: 'play',
-		page: 'home',
-		screen: 'slides'
-	} as const satisfies Record<SearchKind, string>;
-
 	const query = $derived(searchState.query.trim());
 	// The look now (read when the palette opens), so "Switch to dark" hides while dark.
 	let look = $state<LookNow>({ dark: false, large: false });
 	const items = $derived(withoutCurrentLook(searchState.index?.items ?? [], look));
 	const today = $derived(searchState.index?.today ?? new Date().toISOString().slice(0, 10));
-	const groups = $derived<Group[]>(
-		query && searchState.status !== 'failed' ? resultsFor(items, query, today) : []
-	);
-	const start = $derived<Group[]>(startGroups(items));
-	const total = $derived(query ? countResults(groups) : countResults(start));
+	const server = createServerSearch();
+	const log = createSearchLog();
 	const offline = $derived(searchState.offline || !online);
+	$effect(() => {
+		server.ask(searchState.open && !offline ? query : '');
+	});
+	// The server's answer for what is typed (or the last one, while the next is on its way).
+	const live = $derived(offline || server.state.failed ? null : server.state.result);
+	const quick = $derived(!!query && (offline || server.state.failed));
+	const local = $derived(query && searchState.index ? resultsFor(items, query, today) : []);
+	const groups = $derived<ViewGroup[]>(
+		query ? viewGroups(quick ? null : (live?.groups ?? []), local, query) : []
+	);
+	const start = $derived<ViewGroup[]>(viewGroups(null, startGroups(items), ''));
+	const waiting = $derived(!!query && !quick && server.state.busy && !live);
+	const total = $derived(groups.reduce((n, g) => n + g.hits.length, 0));
+	const nothing = $derived(
+		!!query && !waiting && !server.state.busy && !total && !live?.structured && !live?.answer
+	);
 
 	// ---- Recent pages: this browser only, per person, never on a shared computer ----
 	const RECENT_KEY = 'cv-search-recent';
@@ -92,21 +93,27 @@
 		}
 	});
 
-	// ---- Searches that found nothing: the words only, once each, after a pause ----
-	const sentMisses = new Set<string>();
+	// ---- What was searched, counts only: a miss after a pause, a find when it is over ----
 	$effect(() => {
 		const q = query;
-		const none = q.length >= 3 && searchState.status === 'ready' && groups.length === 0;
-		if (!none || offline || sentMisses.has(q.toLowerCase())) return;
-		const t = setTimeout(() => {
-			sentMisses.add(q.toLowerCase());
-			void fetch('/search.json/miss', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ q })
-			}).catch(() => {});
-		}, 1500);
+		if (q.length < 3 || !nothing || offline) return;
+		const t = setTimeout(() => log.miss(q), 1500);
 		return () => clearTimeout(t);
+	});
+	const settle = (opened?: ViewHit | null) => {
+		if (live && live.q === query && (live.total || live.answer || live.structured))
+			log.found(query, opened?.uid || undefined);
+	};
+
+	// The sheet follows the part of the screen the keyboard leaves, so results stay in view.
+	let viewHeight = $state(0);
+	$effect(() => {
+		const vv = window.visualViewport;
+		if (!vv || !searchState.open) return;
+		const size = () => (viewHeight = Math.round(vv.height));
+		size();
+		vv.addEventListener('resize', size);
+		return () => vv.removeEventListener('resize', size);
 	});
 
 	$effect(() => {
@@ -124,6 +131,7 @@
 	});
 
 	function closed() {
+		settle();
 		searchState.open = false;
 		const o = searchState.opener;
 		searchState.opener = null;
@@ -171,16 +179,8 @@
 	}
 
 	function onResultsKey(e: KeyboardEvent) {
-		if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-		e.preventDefault();
-		const list = links();
-		const i = list.indexOf(document.activeElement as HTMLAnchorElement);
-		if (e.key === 'ArrowDown') list[Math.min(i + 1, list.length - 1)]?.focus();
-		else if (i <= 0) input?.focus();
-		else list[i - 1]?.focus();
+		moveRow(e, links(), () => input?.focus());
 	}
-
-	const external = (href: string) => /^https?:/.test(href);
 
 	function lookNow(): LookNow {
 		const root = document.documentElement;
@@ -192,16 +192,21 @@
 	}
 
 	// A `run` action (appearance, text size) happens here, at once, and says so.
-	function choose(e: MouseEvent, h: SearchResult) {
-		if (h.run) {
+	function choose(e: MouseEvent, h: ViewHit | null) {
+		if (h?.run) {
 			e.preventDefault();
 			if (h.run === 'theme-dark' || h.run === 'theme-light')
 				setTheme(h.run === 'theme-dark' ? 'dark' : 'light');
 			else setTextSize(h.run === 'text-large' ? 'large' : 'standard');
 			toast.show({ message: `${h.title}: done.`, tone: 'ok' });
 		}
+		settle(h);
+		if (!h?.run) landing.expect();
 		closeSearch();
 	}
+
+	const allHref = (kind?: string) =>
+		`/search?q=${encodeURIComponent(query)}${kind && kind !== 'wrong' ? `&kind=${kind}` : ''}`;
 </script>
 
 <svelte:window
@@ -210,50 +215,11 @@
 	onoffline={() => (online = false)}
 />
 
-{#snippet row(h: SearchResult)}
-	<li>
-		<a
-			class="row"
-			href={h.href}
-			onclick={(e) => choose(e, h)}
-			target={external(h.href) ? '_blank' : undefined}
-			rel={external(h.href) ? 'noopener' : undefined}
-		>
-			<span class="r-icon k-{h.kind}" aria-hidden="true">
-				<Icon name={ICON[h.kind]} size={20} />
-			</span>
-			<span class="r-body">
-				<span class="r-title">
-					{h.heading ?? h.title}{#if external(h.href)}<span class="visually-hidden">
-							(opens another site)
-						</span>{/if}
-				</span>
-				{#if h.where}<span class="r-where">{h.where}</span>{/if}
-				{#if h.snippet}
-					<span class="r-snip">
-						{#each markSegments(h.snippet, h.marks) as s, j (j)}{#if s.mark}<mark>
-									{s.text}
-								</mark>{:else}{s.text}{/if}{/each}
-					</span>
-				{/if}
-			</span>
-		</a>
-	</li>
-{/snippet}
-
-{#snippet group(g: Group, id: string)}
-	<section aria-labelledby={id}>
-		<h2 {id} class="group">{KIND_LABEL[g.kind]}</h2>
-		<ul class="list">
-			{#each g.hits as h (h.key + (h.heading ?? '') + h.href)}{@render row(h)}{/each}
-		</ul>
-	</section>
-{/snippet}
-
 <dialog
 	bind:this={dialog}
 	class="search"
 	aria-label="Search the hub"
+	style:--view={viewHeight ? `${viewHeight}px` : undefined}
 	onclose={closed}
 	onclick={(e) => {
 		if (e.target === dialog) closeSearch();
@@ -279,20 +245,28 @@
 			<button type="button" class="close" onclick={() => closeSearch()}>Close</button>
 		</div>
 
-		{#if offline && searchState.index}
+		{#if quick || (offline && searchState.index)}
 			<p class="offline" role="status">
 				<Icon name="info" size={20} />
-				<span>No signal. Searching the copy saved on this phone.</span>
+				<span>
+					Showing quick results. {offline
+						? 'There is no signal, so this is the copy saved on this phone.'
+						: 'The full search did not answer.'}
+				</span>
 			</p>
+		{/if}
+		{#if live?.corrected && query}
+			<p class="said" role="status">Showing results for "{live.corrected}"</p>
+		{:else if live?.partial && query}
+			<p class="said" role="status">Nothing has every word. These have some of them.</p>
 		{/if}
 
 		<div class="results" bind:this={results} onkeydown={onResultsKey} role="presentation">
 			<p class="visually-hidden" aria-live="polite">
-				{#if query && searchState.status === 'ready'}{total}
-					{total === 1 ? 'result' : 'results'}{/if}
+				{#if query && !waiting}{total} {total === 1 ? 'result' : 'results'}{/if}
 			</p>
 
-			{#if searchState.status === 'failed'}
+			{#if searchState.status === 'failed' && !live && (!query || quick)}
 				<div class="note">
 					<p class="n-title">Search could not load</p>
 					<p>
@@ -311,7 +285,7 @@
 								<li>
 									<a class="row" href={r.href} onclick={() => closeSearch()}>
 										<span class="r-icon" aria-hidden="true"><Icon name="clock" size={20} /></span>
-										<span class="r-body"><span class="r-title">{r.title}</span></span>
+										<span class="r-title">{r.title}</span>
 									</a>
 								</li>
 							{/each}
@@ -321,30 +295,38 @@
 				{#if searchState.status === 'loading' && !start.length}
 					<p class="note-plain">Loading...</p>
 				{:else}
-					{#each start as g (g.kind)}{@render group(g, `s-start-${g.kind}`)}{/each}
+					<Results groups={start} onchoose={choose} />
 					{#if !start.length && !recent.length && searchState.status === 'ready'}
 						<p class="note-plain">Type a word or two. Everything is searched as you type.</p>
 					{/if}
 				{/if}
-			{:else if groups.length === 0}
-				{#if searchState.status === 'loading'}
-					<p class="note-plain">Searching...</p>
-				{:else}
-					<div class="note">
-						<p class="n-title">Nothing found for "{query}"</p>
-						<p>Try fewer words, or a different word for the same thing.</p>
-						<a class="again" href={PROBLEM_FORM_URL} target="_blank" rel="noopener">
-							Tell the coordinators what is missing
-						</a>
-					</div>
-				{/if}
+			{:else if nothing}
+				<div class="note">
+					<p class="n-title">Nothing found for "{query}"</p>
+					<p>Try fewer words, or a different word for the same thing.</p>
+					<a class="again" href={PROBLEM_FORM_URL} target="_blank" rel="noopener">
+						Tell the coordinators what is missing
+					</a>
+				</div>
 			{:else}
-				{#each groups as g (g.kind)}{@render group(g, `s-${g.kind}`)}{/each}
+				{#if waiting && !total}<p class="note-plain">Searching...</p>{/if}
+				<Results
+					{groups}
+					answer={live?.answer}
+					structured={live?.structured}
+					onchoose={choose}
+					onmore={quick ? undefined : allHref}
+				/>
+				{#if !quick}
+					<a class="row all" href={allHref()} onclick={(e) => choose(e, null)}>
+						<Icon name="search" size={20} />See all results and filters
+					</a>
+				{/if}
 			{/if}
 		</div>
 
 		<p class="keys">
-			<span>Up and down arrows to move, Enter to open, Esc to close</span>
+			<span>Arrows to move, Tab between groups, Enter to open, Esc to close</span>
 		</p>
 	</div>
 </dialog>
@@ -353,8 +335,8 @@
 	.search {
 		width: 100%;
 		max-width: 100%;
-		height: 100dvh;
-		max-height: 100dvh;
+		height: var(--view, 100dvh);
+		max-height: var(--view, 100dvh);
 		margin: 0;
 		padding: 0;
 		border: 0;
@@ -462,6 +444,9 @@
 		flex-direction: column;
 		gap: var(--s-3);
 	}
+	.results > :global(*) {
+		flex-shrink: 0;
+	}
 	.group {
 		padding: var(--s-3) var(--s-3) var(--s-1);
 		font-size: var(--t-sm);
@@ -477,10 +462,10 @@
 	}
 	.row {
 		display: flex;
-		align-items: flex-start;
+		align-items: center;
 		gap: var(--s-3);
-		min-height: 60px;
-		padding: var(--s-3) var(--s-4);
+		min-height: 56px;
+		padding: var(--s-2) var(--s-3);
 		border-radius: var(--r-md);
 		color: var(--ink);
 		text-decoration: none;
@@ -493,33 +478,28 @@
 	.row:focus-visible {
 		outline: 3px solid var(--sky);
 		outline-offset: -3px;
-		box-shadow: inset 4px 0 0 var(--sky);
+	}
+	.all {
+		justify-content: center;
+		color: var(--acc);
+		font-weight: 700;
+		box-shadow: inset 0 0 0 2px var(--ln2);
 	}
 	.r-icon {
 		flex-shrink: 0;
 		display: grid;
 		place-items: center;
-		width: 36px;
-		height: 36px;
-		margin-top: 2px;
-		border-radius: var(--r-md);
+		width: 2.25rem;
+		height: 2.25rem;
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 		color: var(--ink2);
 	}
-	.r-icon.k-fix {
-		background: var(--warnbg);
-		color: var(--ink);
-	}
-	.r-icon.k-sunday,
-	.r-icon.k-action {
-		background: var(--accbg);
-		color: var(--acc);
-	}
-	.r-body {
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
+	.said {
+		margin: 0;
+		padding: var(--s-2) var(--s-5);
+		font-size: var(--t-sm);
+		color: var(--ink2);
 	}
 	.offline {
 		display: flex;
@@ -536,28 +516,6 @@
 		font-weight: 700;
 		line-height: 1.3;
 		overflow-wrap: anywhere;
-	}
-	.r-where {
-		font-size: var(--t-sm);
-		color: var(--ink2);
-	}
-	.r-snip {
-		font-size: var(--t-sm);
-		line-height: 1.45;
-		color: var(--ink2);
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
-	}
-	mark {
-		background: var(--warnbg);
-		color: var(--ink);
-		font-weight: 700;
-		border-radius: 3px;
-		box-shadow: 0 1px 0 var(--warn);
-		padding: 0 1px;
 	}
 	.note {
 		display: flex;
@@ -595,18 +553,18 @@
 	.keys {
 		display: none;
 	}
-	@media (min-width: 640px) {
+	@media (min-width: 1024px) {
 		.search {
-			width: 640px;
+			width: min(760px, 90vw);
 			height: auto;
-			max-height: min(80dvh, 720px);
-			margin: 8vh auto auto;
+			max-height: min(82dvh, 760px);
+			margin: 7vh auto auto;
 			border-radius: var(--r-lg);
 			box-shadow: var(--e-3);
 			overflow: hidden;
 		}
 		.in {
-			max-height: min(80dvh, 720px);
+			max-height: min(82dvh, 760px);
 		}
 		.keys {
 			display: block;
