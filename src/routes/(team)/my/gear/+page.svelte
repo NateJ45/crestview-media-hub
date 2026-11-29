@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The Gear page (a Team item, not an Academy tab): every item as a card, filtered by job and room, with the way to
 	// the "Something's wrong" cards on top.
-		import GearGrid from '#lib/components/gear/GearGrid.svelte';
+	import GearGrid from '#lib/components/gear/GearGrid.svelte';
 	import { Button, PageHeader } from '#lib/components/ui/index.js';
 	import type { PageProps } from './$types';
 
@@ -11,7 +11,10 @@
 <svelte:head><title>Gear · Crestview Media Team</title></svelte:head>
 
 <div class="page-wrap page-col">
-	<PageHeader title="Gear" lede="What we use, what each thing is for and how it is doing. Scan a sticker to jump straight to one.">
+	<PageHeader
+		title="Gear"
+		lede="What we use, what each thing is for and how it is doing. Scan a sticker to jump straight to one."
+	>
 		{#snippet actions()}
 			<Button href="/my/help" icon="alert">Something's wrong</Button>
 		{/snippet}

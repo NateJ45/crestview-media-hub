@@ -1035,6 +1035,7 @@ part of `ui:budget` or CI.
 - Let a trailing item follow a title of changing length on the same line.
 - Let a label wrap mid-phrase or leave one word on its own line in a heading or a column head.
 - Stretch a chip to the row's height.
+
 ## Welcome panel, First Sunday pack and feedback sheet (2026-11-29)
 
 - **Welcome panel** (`team/WelcomePanel`): leads `/my` while someone is new. Full width above the two columns. From 58rem of panel width: your day and your job paths side by side, Get set up in its own 20 to 24rem column; below that, one column in that order. Cards: first Sunday (the day, buddy, coordinators with the shared `Avatar`, and the one primary button, the pack) and one per job with its first three steps (icon, words, a "Done" / "To do" badge). With no Sunday on the rota the empty ticket, the empty list and "Your year" are not drawn. It rises in and out (fade only under reduced motion).

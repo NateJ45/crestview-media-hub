@@ -464,7 +464,7 @@ Search has a directory source (name, role and jobs only). "Set up your profile" 
 
 ## Newcomer path (2026-11-29)
 
-From "Try a Sunday" to a confident first Sunday. Nothing here is written to the Sheet and nothing is emailed. Server: `src/lib/server/newcomer.ts` and `first-sunday.ts`; words: `src/lib/first-sunday.ts`; tables: `newcomer_welcome` and `shadow_plans` (migration 0040, app-owned).
+From "Try a Sunday" to a confident first Sunday. Nothing here is written to the Sheet and nothing is emailed. Server: `src/lib/server/newcomer.ts` and `first-sunday.ts`; words: `src/lib/first-sunday.ts`; tables: `newcomer_welcome` and `shadow_plans` (migration 0038, app-owned).
 
 - **First Sunday pack** (`/my/first-sunday?team=av|creative`): one `documents` row per team (kind `first-sunday`), six parts (parking and door, the booth, when to arrive, what to wear, what will happen, who meets you) in `meta.parts` plus an optional "More to know" body. The starting wording in the code shows until one is published, part by part, so the page is never blank. Edited on `/admin/first-sunday` (Site and news; `firstSunday.edit`): save, publish, history with "Bring back".
 - **Who is new**: never served (no past row on a job or learning), and either no learning step ticked and Trained on nothing, or a first day planned, or an enquiry used their Roster email. The first time `/my` sees that, it stores a row, so ticking a first step does not end the welcome.
@@ -476,7 +476,7 @@ From "Try a Sunday" to a confident first Sunday. Nothing here is written to the 
 
 ## Feedback (2026-11-29)
 
-"Feedback" in the name menu and the phone "More" sheet (not a floating button) opens a sheet: kind (Something broke, Confusing, Idea), what you were doing, what happened or would help, "This is about Sunday's service", and the page path (no query; signed links cut). It posts JSON to `/feedback` (`feedback.send`: not the worship-only roles) and is stored in D1 `feedback` (migration 0041, app-owned) with the person key, at most 10 a person in 24 hours. Coordinators sort it on `/admin/feedback` (Insights; `feedback.triage`): New, Noted, Done; archived, never deleted. New ones add a "Needs you" row. No email and no outside service.
+"Feedback" in the name menu and the phone "More" sheet (not a floating button) opens a sheet: kind (Something broke, Confusing, Idea), what you were doing, what happened or would help, "This is about Sunday's service", and the page path (no query; signed links cut). It posts JSON to `/feedback` (`feedback.send`: not the worship-only roles) and is stored in D1 `feedback` (migration 0039, app-owned) with the person key, at most 10 a person in 24 hours. Coordinators sort it on `/admin/feedback` (Insights; `feedback.triage`): New, Noted, Done; archived, never deleted. New ones add a "Needs you" row. No email and no outside service.
 
 ## Media library (`/admin/media`, "Pictures")
 

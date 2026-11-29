@@ -2,7 +2,10 @@
 	// Inline stroke icons, one weight, decorative (labels always sit beside them).
 	// Newer ones are path data in #lib/icon-paths.ts.
 	import { EXTRA_ICONS, type ExtraIcon } from '#lib/icon-paths.js';
-	type Name =| ExtraIcon| 'home'| 'jobs'
+	type Name =
+		| ExtraIcon
+		| 'home'
+		| 'jobs'
 		| 'route'
 		| 'plus'
 		| 'chevron'

@@ -1,6 +1,6 @@
 -- The newcomer path (src/lib/server/newcomer.ts, README "Newcomer path"). App-owned: the rota
 -- sync never touches these and nothing here goes to the Sheet. Nothing is deleted.
--- Numbers 0035 to 0039 are left for other branches in flight.
+-- Numbered 0038 in wave one (it was 0040 on its own branch).
 
 -- Who the hub has seen as new: when it first did, and whether they put the welcome away.
 CREATE TABLE newcomer_welcome (

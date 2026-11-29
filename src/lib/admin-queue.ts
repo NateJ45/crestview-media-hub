@@ -3,14 +3,7 @@
 // the overview already loads; nothing here decides what an open slot or an enquiry is.
 
 export type QueueKey =
-	| 'faults'
-	| 'cant'
-	| 'offers'
-	| 'open'
-	| 'enquiries'
-	| 'signoffs'
-	| 'feedback'
-	| 'sync';
+	'faults' | 'cant' | 'offers' | 'open' | 'enquiries' | 'signoffs' | 'feedback' | 'sync';
 
 export interface QueueItem {
 	key: QueueKey;

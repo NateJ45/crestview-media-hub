@@ -173,6 +173,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Contact switches default off; an unshared email or phone must never reach page data, search or a card. Search items carry no free text and no contacts. Never away dates.
 - Only the team and coordinator layouts return `faces`. Bio and the other words are plain text: no `{@html}`, no auto-links.
 - Never put a real photo, name or number in a test (`avatar.testutil.ts` makes placeholders). Nothing here writes to the Sheet.
+
 ## Newcomer path and Feedback (built 2026-11-29)
 
 - README "Newcomer path" and "Feedback". Tables `newcomer_welcome`, `shadow_plans`, `feedback` are app-owned: nothing goes to the Sheet, nothing is emailed, nothing is deleted. The hub never writes the Roster.
@@ -180,6 +181,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Enquiry-to-Roster matching stays on the server (`enquiryTodos`) and returns only the Roster name; it needs `enquiries.read` and `rota.read`. Never show it to anyone else.
 - The pack's starting wording in `src/lib/first-sunday.ts` stays generic (public repo): real directions are typed into `/admin/first-sunday`.
 - Feedback stays in the hub (`feedback.send`, `feedback.triage`, 10 a day each). Worship-only readers do not get these surfaces.
+
 ## Gear, faults and panic cards
 
 - README "Gear, faults and panic cards". Gear and faults are app-owned D1 tables; panic cards are `documents` kind `panic` over the drafts in `src/lib/panic.ts`.
