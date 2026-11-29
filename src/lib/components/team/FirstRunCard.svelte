@@ -72,7 +72,14 @@
 								{s.title}{#if ok}<span class="visually-hidden">, done</span>{/if}
 							</p>
 							{#if !ok}
-								{#if s.id === 'calendar' && calendar}
+								{#if s.id === 'profile'}
+									<p class="how">A picture and a line about you, so new people know who is who.</p>
+									<p>
+										<Button size="sm" variant="secondary" icon="user" href="/my/details#profile">
+											Set up my profile
+										</Button>
+									</p>
+								{:else if s.id === 'calendar' && calendar}
 									<CalendarSubscribe links={calendar} onused={() => mark('calendar')} />
 								{:else if s.id === 'appearance'}
 									<div class="choices">

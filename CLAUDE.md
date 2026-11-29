@@ -157,6 +157,14 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - `/worship` shows the AV side by FIRST NAME only, through `worship-view.ts`, the one place that cuts the rota down. Never add contact details, away dates, standby or learning, the Roster, enquiries, health or anyone's Sundays to a worship page, search item or For you item.
 - Someone with only a worship role is keyed `guest:<sign-in id>` for course progress and the news marker (`personKey`), never by their typed name. Worship-only readers see only courses with `team: 'worship'` (`courseVisibleTo`).
 
+## Profiles and team directory
+
+- README "Profiles and team directory". `/my/team` and avatars are signed-in team only (`team.directory`): never public, never in a public page block, never for the worship team or church staff.
+- The person edited is always `personKey(locals)`, never a form field (the hide action's `person` is the one moderation target, `profiles.moderate`, audited, nothing deleted: some members are minors).
+- Contact switches default off; an unshared email or phone must never reach page data, search or a card. Search items carry no free text and no contacts. Never away dates.
+- Only the team and coordinator layouts return `faces`. Bio and the other words are plain text: no `{@html}`, no auto-links.
+- Never put a real photo, name or number in a test (`avatar.testutil.ts` makes placeholders). Nothing here writes to the Sheet.
+
 ## Not built yet
 
 Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; README has the routes). Still to do:

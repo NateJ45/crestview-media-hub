@@ -786,6 +786,24 @@ audience shows as a badge only when the item is not for everyone. The email word
 (`/admin/emails/<kind>`) shows the words beside a sticky preview from 1200px, with the fixed live
 parts listed as "Filled in for each person, always there". Both use the content templates.
 
+## Team directory and profiles
+
+`/my/team` fills the width: `repeat(auto-fit, minmax(min(100%, 250px), 1fr))` with equal-height
+cards. A card is one link: 56px avatar, name, pronouns, role badges (`info`), job chips and the
+"what I do" line. A job chip (`profile/JobChips`) is the job's colour, an icon, the job's name and
+"Trained" (filled) or "Training" (dashed outline), so it never rests on colour. Filter chips are
+`aria-pressed` buttons with an icon that becomes a check; cards glide with `listFlip`.
+
+The profile panel is `ui/Sheet side="right"`: a bottom sheet on phones, a side panel from 1024px,
+open state in the address (`?who=`). Order: 96px avatar with pronouns and roles, jobs, what I do,
+about, fun fact, "Get in touch" (large tap-to-email and tap-to-call rows, only for switched-on
+fields, else one plain sentence), then the coordinator hide buttons under a hairline. Words are
+plain text (`white-space: pre-line` for the bio), never linked.
+
+`ui/Avatar` draws a photo, an emblem (`ui/Emblem`, original shapes) or the initial, on `--accbg`
+or a job colour (sizes 32, 40, 56 and 96; `face` overrides the lookup). Never use it, or a member's picture, on a public page. My details puts the three
+profile cards beside the rota forms from 1280px.
+
 ## Shoot board
 
 `/my/shoots`: `ui/Tabs` (Upcoming, Mine, Past, each with its count) over a `ui-list` of `ListRow`s, never columns. A row is a 48px date block (day over month), the shoot title, one meta line (day, time, place), then a status line of badges: the kind in its job colour (`photo` or `video` tone, always beside the words "Photo", "Video" or "Photo and video") and one state badge ("2 spots left", "Full", "You have a spot", "You uploaded"). The one action is a `Button` that opens a `Sheet` (shot list as plain lines, first names of who has a spot, Claim or "I can't now" or "I've uploaded"). Full and closed are neutral badges, never red. `/admin/shoots` is the content list template (`ContentList`: search, Coming up, Past, Archived, one "Post a shoot" primary) with one sheet for post and edit.

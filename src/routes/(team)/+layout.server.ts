@@ -8,6 +8,7 @@ import { getMeta, todayIso } from '#lib/server/db.js';
 import { can } from '#lib/capabilities.js';
 import { forYouCount } from '#lib/server/for-you.js';
 import { formsInApp } from '#lib/server/forms.js';
+import { loadFaces } from '#lib/server/profiles.js';
 import { loadRail } from '#lib/server/rail.js';
 import type { LayoutServerLoad } from './$types';
 
@@ -50,5 +51,16 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	// Google Form links point at them instead (the Google Form stays as a quiet fallback).
 	// The top rail (docs/DESIGN.md "Top rail"): read here so it is drawn with the page.
 	const rail = await loadRail(locals, env.DB, { rota: who.rota, roles: locals.roles }, { forYou });
-	return { ...who, version: meta?.version ?? null, formsInApp: formsInApp(env), forYou, rail };
+	// Chosen avatars, for the shared Avatar. Only for people who have the team directory.
+	const faces = can(locals.roles, 'team.directory')
+		? await loadFaces(env.DB).catch(() => ({}))
+		: {};
+	return {
+		...who,
+		version: meta?.version ?? null,
+		formsInApp: formsInApp(env),
+		forYou,
+		rail,
+		faces
+	};
 };

@@ -28,6 +28,7 @@ import {
 	sundaysFor
 } from './db.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
+import { loadDirectory } from './profiles.js';
 import { publishedPage } from './public-pages.js';
 import { searchEntriesFor } from './wiki.js';
 import { newsFor, readerFor } from './announcements.js';
@@ -348,6 +349,30 @@ const peopleSource: SearchSource = {
 				where: [p.status, jobs.join(', ')].filter(Boolean).join(', '),
 				text: p.full && p.full !== p.rota ? p.full : '',
 				keywords: [p.full, ...jobs]
+			};
+		});
+	}
+};
+
+/**
+ * The team directory: one row per person, to their profile. Name, role and jobs only: never an
+ * email, a phone number or anything they typed in free text (which could hold either).
+ */
+const teamSource: SearchSource = {
+	name: 'team',
+	cap: 'team.directory',
+	async load(db) {
+		const people = await loadDirectory(db, { person: '', moderate: false });
+		return people.map((p) => {
+			const jobs = p.jobs.map((j) => (j.level === 'trained' ? j.label : `${j.label} (learning)`));
+			return {
+				kind: 'person' as const,
+				key: `member:${p.rota}`,
+				href: `/my/team?who=${encodeURIComponent(p.rota)}`,
+				title: p.name,
+				where: ['Team directory', ...p.tags, jobs.join(', ')].filter(Boolean).join(', '),
+				text: p.name !== p.rota ? p.rota : '',
+				keywords: [p.rota, ...p.tags, ...p.jobs.map((j) => j.label), 'who is who', 'profile']
 			};
 		});
 	}
@@ -711,6 +736,7 @@ export const SOURCES: SearchSource[] = [
 	worshipNewsSource,
 	shootsSource,
 	peopleSource,
+	teamSource,
 	videosSource,
 	pagesSource,
 	screensSource

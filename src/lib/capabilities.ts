@@ -91,7 +91,11 @@ export const CAPABILITIES = {
 	'shoots.read': ['volunteer', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin'],
-	'roles.manage': ['admin']
+	'roles.manage': ['admin'],
+	/** The team directory (/my/team), member profiles and their pictures: the team only. */
+	'team.directory': ['volunteer', 'coordinator', 'admin'],
+	/** Hide a member's picture or words (archive style, audited), or show them again. */
+	'profiles.moderate': ['coordinator', 'admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 
 export type Capability = keyof typeof CAPABILITIES;

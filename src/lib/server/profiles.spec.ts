@@ -1,0 +1,219 @@
+// Member profiles over the real migrations (node:sqlite) and the fixture rota (placeholder
+// names): what is saved, what others may see, avatars, coordinator hides and the sync.
+import { beforeEach, describe, expect, it } from 'vitest';
+import fixture from '../../../fixtures/snapshot.json';
+import {
+	checkPhone,
+	checkText,
+	cropSquare,
+	EMPTY_TEXT,
+	filterPeople,
+	PROFILE_LIMITS
+} from '#lib/profiles.js';
+import type { Snapshot } from '#lib/rota-types.js';
+import { fakeJpeg, fakeWebp, memoryBucket } from './avatar.testutil';
+import { memoryD1 } from './d1-sqlite.testutil';
+import { listPeople, upsertSnapshot } from './db';
+import {
+	checkAvatarFile,
+	dismissNudge,
+	faceOf,
+	getProfile,
+	isEmptyProfile,
+	loadDirectory,
+	loadFaces,
+	nameTaken,
+	removePicture,
+	saveDrawn,
+	savePhoto,
+	saveSharing,
+	saveText,
+	setHidden,
+	visiblePhoto
+} from './profiles';
+
+let db: ReturnType<typeof memoryD1>;
+beforeEach(async () => {
+	db = memoryD1();
+	await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+	// The fixture's coordinators are not on its Roster: name one who is.
+	await db
+		.prepare(`UPDATE meta SET value = json_set(value, '$.coordinators', 'Pat') WHERE key = 'setup'`)
+		.run();
+});
+
+const directory = (person = 'Sam', moderate = false) => loadDirectory(db, { person, moderate });
+const card = async (rota: string, moderate = false) =>
+	(await directory('Sam', moderate)).find((p) => p.rota === rota)!;
+
+const photo = () => ({
+	big: { mime: 'image/webp', bytes: fakeWebp(256) },
+	small: { mime: 'image/jpeg', bytes: fakeJpeg(96) }
+});
+
+describe('the team directory', () => {
+	it('lists the team with no contact details by default, coordinators first', async () => {
+		const all = await directory();
+		expect(all.map((p) => p.rota)).not.toContain('Drew'); // Paused
+		expect(all.every((p) => p.email === '' && p.phone === '')).toBe(true);
+		expect(JSON.stringify(all)).not.toMatch(/@example\.com/);
+		expect(all[0]).toMatchObject({ rota: 'Pat', coordinator: true, tags: ['Coordinator'] });
+		const firstOther = all.findIndex((p) => !p.coordinator);
+		expect(all.slice(firstOther).some((p) => p.coordinator)).toBe(false);
+		expect(all.find((p) => p.rota === 'Sam')!.you).toBe(true);
+		expect(all.find((p) => p.rota === 'Sam')!.jobs.map((j) => `${j.label} ${j.level}`)).toContain(
+			'Sound trained'
+		);
+		// Nothing about hiding unless the viewer may hide.
+		expect(all.every((p) => p.hidden === null && p.has === null)).toBe(true);
+		// Never away dates.
+		expect(JSON.stringify(all)).not.toMatch(/away|2026-/i);
+	});
+
+	it('shows only the contact field a person switched on', async () => {
+		await saveSharing(db, 'Pat', { showEmail: true, showPhone: false, phone: '555 010 0000' });
+		expect(await card('Pat')).toMatchObject({ email: 'pat@example.com', phone: '' });
+		await saveSharing(db, 'Pat', { showEmail: false, showPhone: true, phone: '555 010 0000' });
+		expect(await card('Pat')).toMatchObject({ email: '', phone: '555 010 0000' });
+		// A switch with no number stays off.
+		await saveSharing(db, 'Pat', { showEmail: false, showPhone: true, phone: '' });
+		expect((await getProfile(db, 'Pat')).showPhone).toBe(false);
+	});
+
+	it('uses the display name and keeps the rota name', async () => {
+		await saveText(db, 'Pat', { ...EMPTY_TEXT, displayName: 'Patty', bio: 'Hello' });
+		expect(await card('Pat')).toMatchObject({ name: 'Patty', rota: 'Pat', bio: 'Hello' });
+		const people = await listPeople(db);
+		expect(nameTaken(people, 'Pat', 'sam')).toBe(true);
+		expect(nameTaken(people, 'Pat', 'Pat')).toBe(false);
+		expect(nameTaken(people, 'Pat', '')).toBe(false);
+	});
+
+	it('keeps profiles through a rota sync', async () => {
+		await saveText(db, 'Pat', { ...EMPTY_TEXT, bio: 'Still here' });
+		await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+		expect((await getProfile(db, 'Pat')).bio).toBe('Still here');
+	});
+
+	it('filters by job, by coordinators and by name', async () => {
+		const all = await directory();
+		expect(filterPeople(all, 'coordinators', '').every((p) => p.coordinator)).toBe(true);
+		const sound = filterPeople(all, 'sound', '');
+		expect(sound.length).toBeGreaterThan(0);
+		expect(sound.every((p) => p.jobs.some((j) => j.job === 'sound'))).toBe(true);
+		expect(filterPeople(all, 'all', ' pa ').map((p) => p.rota)).toContain('Pat');
+	});
+});
+
+describe('avatars', () => {
+	it('takes only square files of the right size with no camera details', () => {
+		const ok = (bytes: Uint8Array, mime: string) => checkAvatarFile({ mime, bytes }, 256, 1000);
+		expect(ok(fakeWebp(256), 'image/webp')).toBeNull();
+		expect(ok(fakeJpeg(256), 'image/jpeg')).toBeNull();
+		expect(ok(fakeJpeg(256), 'image/webp')).toBe('type');
+		expect(ok(new TextEncoder().encode('<svg/>'), 'image/svg+xml')).toBe('type');
+		expect(ok(fakeWebp(512), 'image/webp')).toBe('size');
+		expect(ok(fakeJpeg(256, 200), 'image/jpeg')).toBe('size');
+		expect(ok(fakeJpeg(256, 256, { exif: true }), 'image/jpeg')).toBe('metadata');
+		expect(ok(fakeWebp(256, 256, { exif: true }), 'image/webp')).toBe('metadata');
+		expect(ok(new Uint8Array(2000), 'image/jpeg')).toBe('too-big');
+		expect(checkAvatarFile(null, 256, 1000)).toBe('no-file');
+	});
+
+	it('stores both sizes, and replacing or removing drops the old files', async () => {
+		const { files, bucket } = memoryBucket();
+		const a = await savePhoto(db, bucket, 'Pat', photo());
+		if (!a.ok) throw new Error(a.problem);
+		expect([...files.keys()]).toEqual([`avatars/${a.id}/256`, `avatars/${a.id}/96`]);
+		expect(faceOf(await getProfile(db, 'Pat'))).toEqual({ kind: 'photo', id: a.id });
+		const b = await savePhoto(db, bucket, 'Pat', photo());
+		if (!b.ok) throw new Error(b.problem);
+		expect(files.size).toBe(2);
+		expect(await visiblePhoto(db, a.id)).toBeNull();
+		await removePicture(db, bucket, 'Pat');
+		expect(files.size).toBe(0);
+		expect(faceOf(await getProfile(db, 'Pat'))).toBeNull();
+	});
+
+	it('stores nothing when a file is wrong', async () => {
+		const { files, bucket } = memoryBucket();
+		const r = await savePhoto(db, bucket, 'Pat', { ...photo(), small: null });
+		expect(r).toEqual({ ok: false, problem: 'no-file' });
+		expect(files.size).toBe(0);
+		expect(isEmptyProfile(await getProfile(db, 'Pat'))).toBe(true);
+	});
+
+	it('offers drawn ones, and refuses anything else', async () => {
+		const { bucket } = memoryBucket();
+		const draw = (kind: string, emblem: string, tone: string) =>
+			saveDrawn(db, bucket, 'Pat', { kind, emblem, tone });
+		expect(await draw('emblem', 'peaks', 'sound')).toBe(true);
+		expect((await loadFaces(db)).pat).toEqual({ kind: 'emblem', emblem: 'peaks', tone: 'sound' });
+		expect(await draw('initial', '', 'video')).toBe(true);
+		expect((await loadFaces(db)).pat).toEqual({ kind: 'initial', tone: 'video' });
+		expect(await draw('photo', '', '')).toBe(false);
+		expect(await draw('emblem', 'skull', '')).toBe(false);
+		expect(await draw('initial', '', 'red')).toBe(false);
+	});
+});
+
+describe('a coordinator hide', () => {
+	it('hides the picture and words from everyone, deletes nothing and is audited', async () => {
+		const { files, bucket } = memoryBucket();
+		const a = await savePhoto(db, bucket, 'Pat', photo());
+		if (!a.ok) throw new Error(a.problem);
+		await saveText(db, 'Pat', { ...EMPTY_TEXT, displayName: 'Patty', bio: 'Words' });
+		expect(await setHidden(db, 'Sam', 'Pat', 'picture', true)).toBe(true);
+		expect(await setHidden(db, 'Sam', 'Pat', 'text', true)).toBe(true);
+		expect((await loadFaces(db)).pat).toBeUndefined();
+		expect(await visiblePhoto(db, a.id)).toBeNull();
+		expect(await card('Pat')).toMatchObject({ name: 'Pat', bio: '', hidden: null });
+		expect(await card('Pat', true)).toMatchObject({
+			bio: '',
+			hidden: { picture: true, text: true }
+		});
+		// A new picture does not get round the hide, and the hidden file is kept.
+		await savePhoto(db, bucket, 'Pat', photo());
+		await removePicture(db, bucket, 'Pat');
+		expect(files.has(`avatars/${a.id}/256`)).toBe(true);
+		expect((await getProfile(db, 'Pat')).pictureHidden).toBe(true);
+		await setHidden(db, 'Sam', 'Pat', 'text', false);
+		expect((await card('Pat')).bio).toBe('Words');
+		const log = await db.prepare(`SELECT who, action FROM audit ORDER BY id`).all();
+		expect(
+			log.results.map((r) => `${(r as { who: string }).who} ${(r as { action: string }).action}`)
+		).toEqual(['Sam profile.hide', 'Sam profile.hide', 'Sam profile.show']);
+	});
+
+	it('does nothing for someone with no profile', async () => {
+		expect(await setHidden(db, 'Sam', 'Lee', 'text', true)).toBe(false);
+	});
+});
+
+describe('words and numbers', () => {
+	it('keeps plain text within its limits', () => {
+		const r = checkText({ displayName: '  Pa‮t ', bio: 'a\r\n\r\n\r\n\r\nb' });
+		expect(r.ok && r.value).toMatchObject({ displayName: 'Pat', bio: 'a\n\nb' });
+		const long = checkText({ bio: 'x'.repeat(PROFILE_LIMITS.bio + 1) });
+		expect(long.ok).toBe(false);
+	});
+
+	it('takes a phone number or nothing', () => {
+		expect(checkPhone('')).toEqual({ ok: true, value: '' });
+		expect(checkPhone('(555) 010-0000').ok).toBe(true);
+		expect(checkPhone('ring me').ok).toBe(false);
+		expect(checkPhone('123').ok).toBe(false);
+	});
+
+	it('crops a square inside the picture', () => {
+		expect(cropSquare(400, 300, 1, 0.5, 0.5)).toEqual({ sx: 50, sy: 0, side: 300 });
+		expect(cropSquare(400, 300, 2, 1, 1)).toEqual({ sx: 250, sy: 150, side: 150 });
+		expect(cropSquare(400, 300, 9, -1, 2).side).toBe(75);
+	});
+
+	it('remembers the nudge was put away', async () => {
+		expect((await getProfile(db, 'Sam')).nudged).toBe(false);
+		await dismissNudge(db, 'Sam');
+		expect((await getProfile(db, 'Sam')).nudged).toBe(true);
+	});
+});

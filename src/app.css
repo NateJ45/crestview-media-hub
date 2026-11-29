@@ -1302,3 +1302,20 @@ textarea.input {
 		min-width: 0;
 	}
 }
+
+/* My details (profiles): two columns of forms side by side once there is room. */
+.profile-cols {
+	display: grid;
+	gap: var(--gutter);
+	align-items: start;
+	grid-template-columns: minmax(0, 720px);
+}
+.profile-cols > .stack {
+	min-width: 0;
+	gap: var(--gutter);
+}
+@media (min-width: 1280px) {
+	.profile-cols {
+		grid-template-columns: repeat(2, minmax(0, 720px));
+	}
+}

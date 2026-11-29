@@ -1,18 +1,53 @@
 <script lang="ts">
-	// A person's initial on a tint. Always sits beside the person's name (then it is
-	// decorative); pass `label` only where no name is shown, and it gets that accessible name.
+	// A person's avatar: their picture, emblem or coloured initial if they chose one (signed-in
+	// team pages only, see face-for.ts), else their initial on a tint. Always sits beside the
+	// person's name (then it is decorative); pass `label` only where no name is shown, and it
+	// gets that accessible name. `face` overrides the lookup (the editor's live preview);
+	// `face={null}` forces the plain initial.
+	import { avatarSrc, type Face } from '#lib/profiles.js';
 	import { initialOf } from './data-table.js';
+	import Emblem from './Emblem.svelte';
+	import { faceFor } from './face-for.js';
 
-	let { name, size = 40, label }: { name: string; size?: 32 | 40 | 56; label?: string } = $props();
+	let {
+		name,
+		size = 40,
+		label,
+		face
+	}: { name: string; size?: 32 | 40 | 56 | 96; label?: string; face?: Face | null } = $props();
+
+	const shown = $derived(face === undefined ? faceFor(name) : face);
+	const tone = $derived(shown && shown.kind !== 'photo' ? shown.tone : '');
+	// A picture that will not load (just removed or hidden) falls back to the initial.
+	let broken = $state('');
+	const photo = $derived(
+		shown?.kind === 'photo' && broken !== shown.id ? avatarSrc(shown.id, size) : null
+	);
 </script>
 
 <span
 	class="av s{size}"
+	class:toned={tone}
+	style:--avbg={tone ? `var(--${tone}bg)` : null}
+	style:--avink={tone ? `var(--${tone})` : null}
 	role={label ? 'img' : undefined}
 	aria-label={label}
 	aria-hidden={label ? undefined : 'true'}
 >
-	{initialOf(name)}
+	{#if photo}
+		<img
+			src={photo}
+			alt=""
+			width={size}
+			height={size}
+			decoding="async"
+			onerror={() => (broken = shown?.kind === 'photo' ? shown.id : '')}
+		/>
+	{:else if shown?.kind === 'emblem'}
+		<Emblem id={shown.emblem} />
+	{:else}
+		{initialOf(name)}
+	{/if}
 </span>
 
 <style>
@@ -20,12 +55,22 @@
 		flex-shrink: 0;
 		display: inline-grid;
 		place-items: center;
+		overflow: hidden;
 		border-radius: var(--r-pill);
-		background: var(--accbg);
-		color: var(--acc);
+		background: var(--avbg, var(--accbg));
+		color: var(--avink, var(--acc));
 		font-weight: 700;
 		line-height: 1;
 		user-select: none;
+	}
+	.toned {
+		box-shadow: inset 0 0 0 1.5px var(--avink);
+	}
+	img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		grid-area: 1 / 1;
 	}
 	.s32 {
 		width: 32px;
@@ -41,5 +86,10 @@
 		width: 56px;
 		height: 56px;
 		font-size: var(--t-lg);
+	}
+	.s96 {
+		width: 96px;
+		height: 96px;
+		font-size: var(--t-xl, 1.75rem);
 	}
 </style>
