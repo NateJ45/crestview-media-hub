@@ -15,6 +15,7 @@ import {
 	isPdf,
 	type LibraryCard,
 	type LibraryFile,
+	type LibraryHit,
 	type LibraryInput,
 	type LibraryItem,
 	type LibraryKind,
@@ -181,14 +182,6 @@ export async function libraryForGear(db: D1Database, gearId: string, opts: { pri
 
 export async function libraryForGuide(db: D1Database, slug: string, opts: { priv: boolean }) {
 	return (await listLibrary(db, opts)).filter((d) => d.guides.includes(slug));
-}
-
-export interface LibraryHit {
-	item: LibraryCard;
-	/** Marked words in context; the summary's start when only the title matched. */
-	snippet: Piece[];
-	/** The PDF page the words are on, when known. */
-	page: number | null;
 }
 
 /** Full-text search over title, summary and the text inside (FTS5). Current documents first. */

@@ -15,7 +15,7 @@
 	import { isJobSection, sectionOf } from '#lib/wiki/sections.js';
 	import { JOBS, areaLabel } from '#lib/wiki/types.js';
 	import { hasAcademy } from '#lib/team.js';
-	import DocRows from '#lib/components/library/DocRows.svelte';
+	import SourceDocs from '#lib/components/library/SourceDocs.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -192,13 +192,7 @@
 		{@render helpBody()}
 	</section>
 
-	{#if data.sources.length}
-		<section class="sources">
-			<Card title="Source documents" pad="flush">
-				<DocRows docs={data.sources} />
-			</Card>
-		</section>
-	{/if}
+	<SourceDocs docs={data.sources} />
 
 	{#if data.children.length}
 		<section class="kids" aria-labelledby="kids-h">
@@ -266,9 +260,6 @@
 </PageAside>
 
 <style>
-	.sources {
-		margin-top: var(--s-6);
-	}
 	/* Section colours for the cover band; the icon tile has its own. */
 	.gh {
 		--tone: var(--sf2);

@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { slide } from 'svelte/transition';
-	import Icon from '#lib/components/Icon.svelte';
+	import SavedList from '#lib/components/library/SavedList.svelte';
 	import LibraryForm from '#lib/components/library/LibraryForm.svelte';
 	import { prefersReducedMotion } from '#lib/motion.js';
 	import AdminHeader from '../../../AdminHeader.svelte';
@@ -17,22 +16,7 @@
 	back={{ href: '/admin/wiki/library', label: 'All documents' }}
 />
 
-{#if added.length}
-	<ul class="done" role="status">
-		{#each added as a (a.id)}
-			<li transition:slide={{ duration: prefersReducedMotion() ? 0 : 200 }}>
-				<Icon name="check" size={20} />
-				<span>
-					Saved <a href="/wiki/library/{a.id}">{a.title}</a>.
-					{#if !a.searchable}
-						Not searchable inside yet:
-						<a href="/admin/wiki/library/{a.id}">type what it says</a>.
-					{/if}
-				</span>
-			</li>
-		{/each}
-	</ul>
-{/if}
+<SavedList {added} />
 
 <LibraryForm
 	quick
@@ -44,23 +28,3 @@
 		window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
 	}}
 />
-
-<style>
-	.done {
-		margin: 0 0 var(--gutter);
-		padding: var(--s-3) var(--s-4);
-		list-style: none;
-		border-radius: var(--r-md);
-		background: var(--accbg);
-	}
-	.done li {
-		display: flex;
-		gap: var(--s-3);
-		min-width: 0;
-		overflow-wrap: anywhere;
-	}
-	.done :global(svg) {
-		flex: none;
-		color: var(--acc);
-	}
-</style>

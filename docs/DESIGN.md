@@ -1316,3 +1316,10 @@ Coordinators: Academy level and badges on a person's page, read-only, one person
 list reflow use `animate:flip`, the picker's ring cross-fades its stroke. Transform, opacity and
 stroke only, no layout shift, UI under about 250ms (the gauge, the count-up and the moments may run
 longer), fades or nothing under `prefers-reduced-motion`. No GSAP.
+
+## Document library
+
+- **Grid** (`components/library/Browse`): Academy header, the Guides or Documents chips, one search box, chip rows (kind; then room, job, status; folded behind "Filter" on phones), then `auto-fill` cards of 18rem: kind tile, title, room and date, summary or marked search snippet, status lamp with word, "Linked to".
+- **Status** (`LibraryStatus`): Current (blue tick), Superseded (amber arrows), Historical (grey clock). Never red or green. Old documents sort after current ones, sit on a tinted card and open under a warning with the replacement link.
+- **Item page** (`Document`): about, links, file, text. From 1280px the file stands beside the rest. PDFs open in the browser viewer from 700px (a button on phones); pictures zoom; other types download.
+- Search words are marked with `Snippet` (text pieces, never `{@html}`).

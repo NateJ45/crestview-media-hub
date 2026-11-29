@@ -97,6 +97,14 @@ export interface LibraryItem extends LibraryCard {
 	bodyFrom: '' | 'file' | 'typed';
 }
 
+export interface LibraryHit {
+	item: LibraryCard;
+	/** Marked words in context; the summary's start when only the title matched. */
+	snippet: Piece[];
+	/** The PDF page the words are on, when known. */
+	page: number | null;
+}
+
 export interface LibraryInput {
 	title: string;
 	kind: string;
