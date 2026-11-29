@@ -152,6 +152,10 @@ Built for future emails; nobody is sent these links yet. A signed, expiring link
 - `LINK_SECRET` (Worker secret, 1Password "Crestview Media hub"): unset means every `/go` route answers a plain 404 "This link is not switched on yet" (`hooks.server.ts`) and `/api/links` builds nothing.
 - `POST /api/links` builds links for the Apps Script, signed like `/api/hook` (see `docs/sheet-contract.md`, "links"). Code: `src/lib/server/go-links.ts`, `go-pages.ts`, `go-api.ts`; audit actions `go:confirm`, `go:unconfirm`, `go:cant`, `go:ticks`.
 
+## Page aside and charts (2026-11-29)
+
+Reading pages (guides, course lessons, This Sunday, job paths) use `ui/PageAside`, a sticky right column that folds below the page under about 60rem; the person page keeps a sticky details column. My Sundays is two columns from 1280px (ticket and next Sundays; cover asks, news, "Your year" by month and job, "Your path" ring). Today has a coverage strip (one cell per Sunday, each a link) and a confirmed ring; the Academy home has rings per path and course; job paths have an interactive track; bar charts show exact numbers on hover, focus and tap. Pure helpers: `src/lib/page-aside.ts`, `src/lib/chart-data.ts`. DESIGN.md "Page aside and interactive charts".
+
 ## Coordinator area (`/admin`)
 
 Coordinators and admins only (the `(admin)` layout guard, and every form action checks the role again in `src/lib/server/admin-route.ts`). The sidebar shows them a "Coordinators" link. Every page follows the Sheet live (`LiveRota` in the admin layout).

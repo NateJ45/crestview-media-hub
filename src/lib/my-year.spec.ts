@@ -79,13 +79,18 @@ describe('myYear', () => {
 		expect(myYear([row('2026-04-05')], '', TODAY).days[0].state).toBe('off');
 	});
 
+	it('names the job of a served day, the first of two on one day', () => {
+		const y = myYear([row('2026-03-01', { tradPro: 'Sam', tradSound: 'Sam' })], 'Sam', TODAY);
+		expect(y.days).toEqual([{ date: '2026-03-01', state: 'served', job: 'sound' }]);
+	});
+
 	it('merges rows on the same date', () => {
 		const y = myYear(
 			[row('2026-04-05', { tradSound: 'Pat' }), row('2026-04-05', { contSound: 'Sam' })],
 			'Sam',
 			TODAY
 		);
-		expect(y.days).toEqual([{ date: '2026-04-05', state: 'ahead' }]);
+		expect(y.days).toEqual([{ date: '2026-04-05', state: 'ahead', job: 'sound' }]);
 	});
 });
 

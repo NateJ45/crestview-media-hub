@@ -40,6 +40,7 @@
 	import OpenJobs from '#lib/components/team/OpenJobs.svelte';
 	import WeekNote from '#lib/components/team/WeekNote.svelte';
 	import YourYear from '#lib/components/team/YourYear.svelte';
+	import PathCard from '#lib/components/team/PathCard.svelte';
 	import FirstRunCard from '#lib/components/team/FirstRunCard.svelte';
 	import MoreFold from '#lib/components/team/MoreFold.svelte';
 	import TicketLinks from '#lib/components/team/TicketLinks.svelte';
@@ -211,212 +212,230 @@
 <div class="page-wrap page-col">
 	<PageHeader title="{hello}, {data.rota}" {status} />
 
-	<!-- One column, always, so the page never changes shape when something is waiting. A cover
-	     request is the urgent thing and sits above the ticket; fixes and news follow it. -->
-	<div class="stack">
-		<CoverAsks
-			requests={data.requests}
-			result={form && 'request' in form
-				? (form as { request?: string; filled?: boolean; message?: string })
-				: null}
-		/>
-		<div class="stack">
-			{#if next}
-				<Card tone="sky" pad="lg" label="Your next Sunday">
-					<div class="ticket" style:view-transition-name={vtName('sunday', next.date)}>
-						{#if thanks}
-							<p class="thanks" role="status">
-								<Icon name="heart" size={20} />Thanks for serving today. Here is your next Sunday.
-							</p>
-						{/if}
-						<div class="tk-head">
-							<h2 class="tk-date">{longDate(next.date)}</h2>
-							<p class="tk-when">
-								{#if daysTo !== null && daysTo > 1}
-									In {daysTo} days
-								{:else}
-									{daysTo === 0 ? 'Today' : 'Tomorrow'}
-								{/if}
-							</p>
-						</div>
-						{#if daysTo === 0 && onDay.service}
-							<p class="lamp" role="status">
-								<StatusLamp state={onDay.state} />
-								<span>
-									{onDay.state === 'live'
-										? `${onDay.service.name} should be on air now`
-										: `${onDay.service.name} in ${inWords(onDay.minutes)}`}
-								</span>
-							</p>
-						{/if}
-
-						<dl class="facts">
-							<div class="fact">
-								<dt>Arrive by</dt>
-								<dd class="big">{arrive ?? 'See the note'}</dd>
+	<!-- One column on a phone, in this order: a cover request (the urgent thing), the ticket, fixes
+	     and news, the Sundays after it, your year, your path, "Get set up". From 1280px two columns:
+	     the ticket and the Sundays on the left, what needs an answer and your numbers on the right. -->
+	<div class="my">
+		<div class="mainc">
+			<div class="stack o2">
+				{#if next}
+					<Card tone="sky" pad="lg" label="Your next Sunday">
+						<div class="ticket" style:view-transition-name={vtName('sunday', next.date)}>
+							{#if thanks}
+								<p class="thanks" role="status">
+									<Icon name="heart" size={20} />Thanks for serving today. Here is your next Sunday.
+								</p>
+							{/if}
+							<div class="tk-head">
+								<h2 class="tk-date">{longDate(next.date)}</h2>
+								<p class="tk-when">
+									{#if daysTo !== null && daysTo > 1}
+										In {daysTo} days
+									{:else}
+										{daysTo === 0 ? 'Today' : 'Tomorrow'}
+									{/if}
+								</p>
 							</div>
-							<div class="fact">
-								<dt>Your job</dt>
-								<dd>
-									<ul class="jobs">
-										{#each next.jobs as j (j.slot)}
-											<li class="jobblock" style:background={`var(--${j.tone}bg)`}>
-												<JobCell job={j.tone} name={j.role} />
-												<span class="sub">
-													{j.service}{j.time ? ` ${withAmPm(j.time)}` : ''}{j.also
-														? ` and ${withAmPm(j.also)}`
-														: ''}, {j.room}
-												</span>
-											</li>
-										{/each}
-									</ul>
-								</dd>
-							</div>
-						</dl>
+							{#if daysTo === 0 && onDay.service}
+								<p class="lamp" role="status">
+									<StatusLamp state={onDay.state} />
+									<span>
+										{onDay.state === 'live'
+											? `${onDay.service.name} should be on air now`
+											: `${onDay.service.name} in ${inWords(onDay.minutes)}`}
+									</span>
+								</p>
+							{/if}
 
-						<!-- The answer comes straight after the date, arrival and job, so it is on the first
+							<dl class="facts">
+								<div class="fact">
+									<dt>Arrive by</dt>
+									<dd class="big">{arrive ?? 'See the note'}</dd>
+								</div>
+								<div class="fact">
+									<dt>Your job</dt>
+									<dd>
+										<ul class="jobs">
+											{#each next.jobs as j (j.slot)}
+												<li class="jobblock" style:background={`var(--${j.tone}bg)`}>
+													<JobCell job={j.tone} name={j.role} />
+													<span class="sub">
+														{j.service}{j.time ? ` ${withAmPm(j.time)}` : ''}{j.also
+															? ` and ${withAmPm(j.also)}`
+															: ''}, {j.room}
+													</span>
+												</li>
+											{/each}
+										</ul>
+									</dd>
+								</div>
+							</dl>
+
+							<!-- The answer comes straight after the date, arrival and job, so it is on the first
 						     screen of a phone; who is beside you and the week's notes follow it. Both states
 						     take the same row height, so nothing moves when it flips. -->
-						<div class="say" id="answer" bind:this={sayEl}>
-							{#if live}
-								<Button href={checklistHref} icon="check">Open the checklist</Button>
-								<Button variant="secondary" href="#fixes">Something's wrong?</Button>
-							{:else if confirmed}
-								<div class="said" in:rise={{ duration: 140 }}>
-									<StatusMark>You've said you'll be there</StatusMark>
-									<form method="POST" action="?/unconfirm" use:busyEnhance={sayIt(next.id, false)}>
+							<div class="say" id="answer" bind:this={sayEl}>
+								{#if live}
+									<Button href={checklistHref} icon="check">Open the checklist</Button>
+									<Button variant="secondary" href="#fixes">Something's wrong?</Button>
+								{:else if confirmed}
+									<div class="said" in:rise={{ duration: 140 }}>
+										<StatusMark>You've said you'll be there</StatusMark>
+										<form
+											method="POST"
+											action="?/unconfirm"
+											use:busyEnhance={sayIt(next.id, false)}
+										>
+											<input type="hidden" name="id" value={next.id} />
+											<Button variant="secondary" type="submit">Change my mind</Button>
+										</form>
+									</div>
+								{:else}
+									<form method="POST" action="?/confirm" use:busyEnhance={sayIt(next.id, true)}>
 										<input type="hidden" name="id" value={next.id} />
-										<Button variant="secondary" type="submit">Change my mind</Button>
+										<Button type="submit" icon="check">I'll be there</Button>
 									</form>
-								</div>
-							{:else}
-								<form method="POST" action="?/confirm" use:busyEnhance={sayIt(next.id, true)}>
-									<input type="hidden" name="id" value={next.id} />
-									<Button type="submit" icon="check">I'll be there</Button>
-								</form>
+								{/if}
+								{#if !live}
+									<Button
+										variant="secondary"
+										href="/my/cant-make-it?id={encodeURIComponent(next.id)}"
+										onclick={(e: MouseEvent) => {
+											if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+											e.preventDefault();
+											sheetFor = next;
+										}}
+									>
+										I can't make it
+									</Button>
+								{/if}
+							</div>
+							{#if confirmProblem}<p class="problem" role="alert">{confirmProblem}</p>{/if}
+							{#if beside.length}
+								<dl class="fact beside">
+									<dt>Beside you</dt>
+									<dd>
+										<ul class="jobs">
+											{#each beside as m (m.role)}
+												<li>
+													<Avatar name={m.name} size={40} />
+													<span>{m.name}</span>
+													<span class="sub">{m.role}</span>
+												</li>
+											{/each}
+										</ul>
+									</dd>
+								</dl>
 							{/if}
-							{#if !live}
-								<Button
-									variant="secondary"
-									href="/my/cant-make-it?id={encodeURIComponent(next.id)}"
-									onclick={(e: MouseEvent) => {
-										if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-										e.preventDefault();
-										sheetFor = next;
-									}}
-								>
-									I can't make it
-								</Button>
+							<WeekNote {phase} jobs={next.jobs} orderIn={data.orderIn} {ready} {checklistHref} />
+							{#if next.note}<p class="sub">{next.note}</p>{/if}
+							{#if next.learning}
+								<p class="sub">Someone is learning alongside you this week.</p>
+							{/if}
+							{#if !thanks}
+								<TicketLinks
+									checklist={ready && ready.checklistSteps > 0
+										? {
+												href: checklistHref,
+												done: ready.checklistDone,
+												steps: ready.checklistSteps
+											}
+										: null}
+								/>
 							{/if}
 						</div>
-						{#if confirmProblem}<p class="problem" role="alert">{confirmProblem}</p>{/if}
-						{#if beside.length}
-							<dl class="fact beside">
-								<dt>Beside you</dt>
-								<dd>
-									<ul class="jobs">
-										{#each beside as m (m.role)}
-											<li>
-												<Avatar name={m.name} size={40} />
-												<span>{m.name}</span>
-												<span class="sub">{m.role}</span>
-											</li>
-										{/each}
-									</ul>
-								</dd>
-							</dl>
-						{/if}
-						<WeekNote {phase} jobs={next.jobs} orderIn={data.orderIn} {ready} {checklistHref} />
-						{#if next.note}<p class="sub">{next.note}</p>{/if}
-						{#if next.learning}
-							<p class="sub">Someone is learning alongside you this week.</p>
-						{/if}
-						{#if !thanks}
-							<TicketLinks
-								checklist={ready && ready.checklistSteps > 0
-									? { href: checklistHref, done: ready.checklistDone, steps: ready.checklistSteps }
-									: null}
-							/>
-						{/if}
-					</div>
-				</Card>
-			{:else}
-				<Card label="Your next Sunday">
-					<EmptyState title="No Sundays for you just yet" icon="calendar">
-						When the coordinators put you on the rota, it shows here straight away.
-						{#snippet action()}
-							<Button variant="secondary" href="/my/this-sunday">See who's on this Sunday</Button>
-						{/snippet}
-					</EmptyState>
-				</Card>
-			{/if}
+					</Card>
+				{:else}
+					<Card label="Your next Sunday">
+						<EmptyState title="No Sundays for you just yet" icon="calendar">
+							When the coordinators put you on the rota, it shows here straight away.
+							{#snippet action()}
+								<Button variant="secondary" href="/my/this-sunday">See who's on this Sunday</Button>
+							{/snippet}
+						</EmptyState>
+					</Card>
+				{/if}
+			</div>
+
+			<Card
+				class="o4"
+				title="Your next Sundays"
+				titleId="next-sundays"
+				figure={later.length ? `${later.length}` : undefined}
+				pad="flush"
+			>
+				{#if later.length}
+					<SundayList sundays={shown} />
+					{#if later.length > FIRST}
+						<p class="hint">
+							<Button
+								size="sm"
+								variant="secondary"
+								aria-expanded={showAll}
+								onclick={() => (showAll = !showAll)}
+							>
+								{showAll ? 'Show fewer Sundays' : `Show all ${later.length}`}
+							</Button>
+						</p>
+					{/if}
+				{:else}
+					<p class="hint">Nothing else on the rota for you yet.</p>
+				{/if}
+			</Card>
+
+			{#if showFirst}<div class="o7">
+					<FirstRunCard state={data.firstRun} calendar={data.calendar} />
+				</div>{/if}
 		</div>
+		<div class="sidec">
+			<div class="o1">
+				<CoverAsks
+					requests={data.requests}
+					result={form && 'request' in form
+						? (form as { request?: string; filled?: boolean; message?: string })
+						: null}
+				/>
+			</div>
+			<div class="stack o3">
+				{#if morning && next}
+					<BoardCard id="fixes" title="Something's wrong?">
+						<ul class="ui-list">
+							{#each fixesFor([...new Set(next.jobs.map((j) => j.tone))]) as f (f.href)}
+								<ListRow title={f.title} href={f.href} />
+							{/each}
+							<ListRow
+								title="Every troubleshooting guide"
+								meta="Sound, slides, stream, cameras"
+								href={TROUBLESHOOTING_HREF}
+							/>
+							<ListRow
+								title="Report a problem from Sunday"
+								href={data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL}
+							/>
+						</ul>
+						<p class="hint">
+							<Button variant="quiet" icon="search" onclick={() => openSearch()}>
+								Search the guides
+							</Button>
+						</p>
+					</BoardCard>
+				{/if}
 
-		<div class="stack">
-			{#if morning && next}
-				<BoardCard id="fixes" title="Something's wrong?">
-					<ul class="ui-list">
-						{#each fixesFor([...new Set(next.jobs.map((j) => j.tone))]) as f (f.href)}
-							<ListRow title={f.title} href={f.href} />
-						{/each}
-						<ListRow
-							title="Every troubleshooting guide"
-							meta="Sound, slides, stream, cameras"
-							href={TROUBLESHOOTING_HREF}
-						/>
-						<ListRow
-							title="Report a problem from Sunday"
-							href={data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL}
-						/>
-					</ul>
-					<p class="hint">
-						<Button variant="quiet" icon="search" onclick={() => openSearch()}>
-							Search the guides
-						</Button>
-					</p>
-				</BoardCard>
-			{/if}
-
-			{#if data.news.unread > 0}<NewsCard {...data.news} />{/if}
+				{#if data.news.unread > 0}<NewsCard {...data.news} />{/if}
+			</div>
+			<div class="o5"><YourYear {year} today={data.today} /></div>
+			{#if data.path}<div class="o6"><PathCard step={data.path} /></div>{/if}
 		</div>
 	</div>
-
-	<Card
-		title="Your next Sundays"
-		titleId="next-sundays"
-		figure={later.length ? `${later.length}` : undefined}
-		pad="flush"
-	>
-		{#if later.length}
-			<SundayList sundays={shown} />
-			{#if later.length > FIRST}
-				<p class="hint">
-					<Button
-						size="sm"
-						variant="secondary"
-						aria-expanded={showAll}
-						onclick={() => (showAll = !showAll)}
-					>
-						{showAll ? 'Show fewer Sundays' : `Show all ${later.length}`}
-					</Button>
-				</p>
-			{/if}
-		{:else}
-			<p class="hint">Nothing else on the rota for you yet.</p>
-		{/if}
-	</Card>
-
-	{#if showFirst}<FirstRunCard state={data.firstRun} calendar={data.calendar} />{/if}
 
 	<MoreFold
 		open={!!offerResult}
 		note={data.openJobs.length
-			? `${data.openJobs.length} open ${data.openJobs.length === 1 ? 'job' : 'jobs'}, your year, calendar and away days`
-			: 'Your year, calendar and away days'}
+			? `${data.openJobs.length} open ${data.openJobs.length === 1 ? 'job' : 'jobs'}, calendar and away days`
+			: 'Calendar and away days'}
 	>
 		<div class="board">
 			<OpenJobs jobs={data.openJobs} result={offerResult} />
-			<div class="span-2"><YourYear {year} today={data.today} /></div>
 			{#if data.news.items.length && data.news.unread === 0}<NewsCard {...data.news} />{/if}
 			<Card title="Dates and calendar" pad="flush">
 				<ul class="ui-list">

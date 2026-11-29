@@ -61,11 +61,20 @@
 	const top = $derived(max ?? niceMax(Math.max(0, ...data.map(total))));
 	const ticks = $derived([top, top / 2, 0]);
 	const words = (n: number, u = unit) => `${n} ${n === 1 ? u[0] : u[1]}`;
+	// Hover, focus or tap a bar for its exact numbers in words (the same text a screen reader gets
+	// from the focused bar; the table stays in the page as a plain-text version).
+	function describe(d: Item): string {
+		const what = d.long ?? `${d.label} ${d.sub ?? ''}`.trim();
+		if (d.parts)
+			return `${what}: ${d.parts.map((p) => `${p.name} ${p.value}`).join(', ') || 'none'}`;
+		return `${what}: ${words(d.value)}${overUnit ? `, ${words(d.over ?? 0, overUnit)}` : ''}`;
+	}
+	let active = $state(-1);
 </script>
 
 <figure class="bc" class:solid style:--h="{height}px" style:--c={color} style:--c2={overColor}>
-	<div class="plot" aria-hidden="true">
-		<div class="grid">
+	<div class="plot">
+		<div class="grid" aria-hidden="true">
 			{#each ticks as t (t)}
 				<div class="tick" style:bottom="{(t / top) * 100}%">
 					<span>{Number.isInteger(t) ? t : t.toFixed(1)}</span>
@@ -74,7 +83,22 @@
 		</div>
 		<div class="cols" style:--n={data.length}>
 			{#each data as d, i (i)}
-				<div class="col" class:current={i === current} style:--i={i} style:--c={d.color}>
+				<!-- A bar is a labelled image that takes focus, so a keyboard gets the same numbers. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<div
+					class="col"
+					class:current={i === current}
+					class:active={i === active}
+					style:--i={i}
+					style:--c={d.color}
+					role="img"
+					tabindex="0"
+					aria-label={describe(d)}
+					onpointerenter={() => (active = i)}
+					onpointerleave={() => (active = -1)}
+					onfocus={() => (active = i)}
+					onblur={() => (active = -1)}
+				>
 					<span class="val" class:zero={total(d) === 0 && !d.text}>{d.text ?? total(d)}</span>
 					<!-- Nothing to draw at zero: the number above says it, with no stray line. -->
 					{#if d.parts}
@@ -112,7 +136,8 @@
 			</span>
 		{/each}
 	</div>
-	<table class="visually-hidden">
+	<p class="read" aria-hidden="true">{active >= 0 ? describe(data[active]) : ''}</p>
+	<table class="visually-hidden" aria-hidden="true">
 		<caption>{caption}</caption>
 		<tbody>
 			{#each data as d, i (i)}
@@ -184,6 +209,24 @@
 		justify-content: flex-end;
 		height: 100%;
 		min-width: 0;
+	}
+	.read {
+		margin: 0;
+		min-height: 1.5em;
+		font-size: var(--t-sm);
+		font-weight: 600;
+		color: var(--ink);
+	}
+	.col {
+		border-radius: 6px;
+		transition: background-color var(--dur-1) var(--press);
+	}
+	.col.active {
+		background: color-mix(in srgb, var(--sky) 10%, transparent);
+	}
+	.col:focus-visible {
+		outline: 3px solid var(--sky);
+		outline-offset: 1px;
 	}
 	.bar {
 		display: block;

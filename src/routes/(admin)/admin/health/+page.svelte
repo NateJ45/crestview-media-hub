@@ -86,7 +86,7 @@
 </AdminHeader>
 
 <Skeleton loading={switching} variant="dash" label="Loading that year">
-	<div class="dash">
+	<div class="dash" style:align-items="start">
 		{#if !hasRows}
 			<Card class="s-12" label="Rota health">
 				<EmptyState title="No rota rows yet" icon="calendar">

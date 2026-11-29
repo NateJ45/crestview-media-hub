@@ -4,7 +4,7 @@
 	// scroll, can be hidden and stays hidden on this device) beside the article. The current
 	// guide's headings sit under its row in the tree, with scroll-spy, so "On this page" is
 	// always in view without squeezing the article. From 1600px (or 1280px with the tree
-	// hidden) they move to their own rail on the right. Under 1200px: a slim sticky bar with
+	// hidden) they move to the guide's page aside on the right (ui/PageAside, in the page). Under 1200px: a slim sticky bar with
 	// "All guides", "On this page" and "Search", each opening a sheet or the search.
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -13,6 +13,7 @@
 	import { Sheet } from '#lib/components/ui/index.js';
 	import GuideTree from '#lib/components/wiki/GuideTree.svelte';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
+	import { contentsOf } from '#lib/page-aside.js';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { wikiUi } from '#lib/components/wiki/wiki-ui.svelte.js';
 	import type { DocHeading } from '#lib/editor/types.js';
@@ -23,8 +24,7 @@
 	const TREE_KEY = 'cv-wiki-tree-hidden';
 
 	const headings = $derived<DocHeading[]>(
-		(page.data as { doc?: { headings: DocHeading[] } }).doc?.headings.filter((h) => h.level <= 3) ??
-			[]
+		contentsOf((page.data as { doc?: { headings: DocHeading[] } }).doc?.headings ?? [])
 	);
 	const currentId = $derived((page.data as { page?: { id: string } }).page?.id ?? null);
 	const reading = $derived(!!currentId);
@@ -131,15 +131,6 @@
 			{/if}
 			{@render children()}
 		</div>
-
-		{#if rail}
-			<aside class="rail-col" aria-label="On this page">
-				<div class="rail-box">
-					<p class="rail-h">On this page</p>
-					<OnThisPage {headings} />
-				</div>
-			</aside>
-		{/if}
 	</div>
 </div>
 
@@ -198,8 +189,12 @@
 		align-items: start;
 		min-width: 0;
 	}
-	.tree-col,
-	.rail-col {
+	.tree-col {
+		display: none;
+	}
+	/* "On this page" lives in the guide's page aside (ui/PageAside) and shows there only when the
+	   tree is not already listing the headings under the current guide (see below). */
+	.frame :global(.aside-toc) {
 		display: none;
 	}
 	.article {
@@ -208,10 +203,11 @@
 		flex-direction: column;
 		gap: var(--s-6);
 	}
-	/* A guide is a reading page: one calm column, never wider than a comfortable line. */
+	/* A guide is a reading page: the text keeps a comfortable line (the page sets its measure), the
+	   page aside sits beside it. */
 	.article.reading {
 		width: 100%;
-		max-width: 50rem;
+		max-width: 70rem;
 		justify-self: center;
 	}
 	.show-row {
@@ -235,8 +231,7 @@
 			border-right: 1px solid var(--ln);
 			margin-right: calc(-1 * var(--s-4));
 		}
-		.tree-box,
-		.rail-box {
+		.tree-box {
 			position: sticky;
 			top: calc(var(--rail-top, 0px) + var(--s-4));
 			max-height: calc(100dvh - var(--rail-top, 0px) - var(--s-8));
@@ -299,14 +294,11 @@
 			transform: scaleX(-1);
 		}
 	}
-	/* Room for the headings rail: wide screens, or narrower ones with the tree hidden. */
+	/* The headings leave the tree for the aside when there is room: wide screens, or narrower
+	   ones with the tree hidden. */
 	@media (min-width: 1280px) {
-		.frame.notree.rail {
-			grid-template-columns: minmax(0, 1fr) 232px;
-		}
-		.frame.notree.rail .rail-col {
+		.frame.notree.rail :global(.aside-toc) {
 			display: block;
-			align-self: stretch;
 		}
 	}
 	@media (min-width: 1440px) {
@@ -318,34 +310,26 @@
 		}
 	}
 	@media (min-width: 1600px) {
-		.frame.rail {
-			grid-template-columns: 300px minmax(0, 1fr) 232px;
-		}
-		.frame.rail .rail-col {
+		.frame.rail :global(.aside-toc) {
 			display: block;
-			align-self: stretch;
 		}
-		/* The rail shows the headings now, so the tree does not repeat them. */
+		/* The aside shows the headings now, so the tree does not repeat them. */
 		.frame.rail :global(.tree-toc) {
 			display: none;
 		}
 	}
-	.rail-h {
-		margin: 0;
-		padding: 0 var(--s-4) var(--s-2);
-		font-weight: 700;
-		color: var(--ink);
-	}
 	@media print {
 		.pbar,
 		.tree-col,
-		.rail-col,
 		.show-row {
 			display: none;
 		}
 		.frame,
 		.frame.rail {
 			display: block;
+		}
+		.frame :global(.aside-toc) {
+			display: none;
 		}
 	}
 </style>

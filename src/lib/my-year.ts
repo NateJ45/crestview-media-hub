@@ -5,12 +5,18 @@
 // name is in any of its six job cells; two jobs that day still count once, and standing by or
 // learning do not count. Days before today you were on are "served", today and later "ahead".
 import { NOT_NEEDED, SLOT_KEYS, type Service } from '#lib/rota-types.js';
+import { JOBS, type JobTone } from '#lib/team.js';
 
 export type YearState = 'served' | 'ahead' | 'away' | 'off';
 
 export interface YearDay {
 	date: string;
 	state: YearState;
+	/**
+	 * The job you are on that day (the first of your jobs, in the Sheet's column order), only for
+	 * served and ahead days. Two jobs the same day still make one day.
+	 */
+	job?: JobTone;
 }
 
 export interface OverMonth {
@@ -69,7 +75,10 @@ export function myYear(rows: Row[], rota: string, today: string, maxPerMonth?: s
 			day.some((r) => SLOT_KEYS.some((k) => (r.slots[k] ?? '') === name));
 		const away = !!name && day.some((r) => r.away.includes(name));
 		const state: YearState = on ? (date < today ? 'served' : 'ahead') : away ? 'away' : 'off';
-		return { date, state };
+		const slot = on
+			? SLOT_KEYS.find((k) => day.some((r) => (r.slots[k] ?? '') === name))
+			: undefined;
+		return slot ? { date, state, job: JOBS[slot].tone } : { date, state };
 	});
 
 	const max = parseMax(maxPerMonth);

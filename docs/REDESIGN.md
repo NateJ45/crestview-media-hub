@@ -81,3 +81,14 @@ signed-in areas: the next-Sunday chip with "I'll be there", Search, the "For you
 action ("I can't make it" for the team, "Needs you" for coordinators), the Live or Next lamp on
 Sundays, the sync state and the profile menu. It is status only: the sidebar and phone bar stay the
 one navigation. Detail: DESIGN.md "Top rail". Replaces the old phone `SiteHeader`.
+
+## Page aside and charts (2026-11-29)
+
+The empty right side of desktop pages now holds something. Reading pages (guide, lesson, This
+Sunday, job path) get a sticky page aside (`ui/PageAside`) that folds into the page below about
+60rem; dashboards use the width instead (My Sundays in two columns, Today rebalanced). Charts and
+touchable things: Your year by month and job, rings for paths and courses, the interactive path
+track, the Today coverage strip and a confirmed ring, and hover, focus and tap details on every
+bar chart. Not done: a person-by-job heat grid on People, new range switches (Report and rota health
+already have theirs), asides on the editors (guide, public page, news), and the Insights/Schedule rebalance
+beyond Rota health. Detail: DESIGN.md "Page aside and interactive charts".

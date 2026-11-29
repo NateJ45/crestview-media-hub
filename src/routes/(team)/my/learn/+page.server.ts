@@ -43,7 +43,15 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		start: fresh ? { slug: fresh.slug, title: fresh.title, summary: fresh.summary } : null,
 		courses: {
 			total: courses.list.length,
-			passed: courses.list.filter((c) => c.progress.passed).length
+			passed: courses.list.filter((c) => c.progress.passed).length,
+			// One ring each on the home: lessons done of lessons in the course.
+			rings: courses.list.map((c) => ({
+				slug: c.slug,
+				title: c.title,
+				done: c.progress.done,
+				total: c.progress.total,
+				passed: c.progress.passed
+			}))
 		},
 		jobs,
 		checklist:

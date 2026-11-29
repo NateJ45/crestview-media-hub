@@ -10,9 +10,12 @@
 		EmptyState,
 		JobCell,
 		ListRow,
+		PageAside,
 		PageHeader,
+		Ring,
 		StatusMark
 	} from '#lib/components/ui/index.js';
+	import { checklistRing } from '#lib/page-aside.js';
 	import { vtName } from '#lib/motion.js';
 	import { longDate, withAmPm } from '#lib/team.js';
 	import type { PageProps } from './$types';
@@ -22,6 +25,16 @@
 	const serving = $derived(t.people.length);
 	const groups = $derived(t.rows.flatMap((r) => r.groups));
 	const gaps = $derived(groups.reduce((n, g) => n + g.members.filter((m) => m.needed).length, 0));
+
+	// Your part: the jobs you are on, who is on beside you, how far the checklist is.
+	const mine = $derived(groups.filter((g) => g.members.some((m) => m.you)));
+	const beside = $derived(
+		mine.flatMap((g) => g.members.filter((m) => !m.you && !m.needed).map((m) => ({ ...m, g })))
+	);
+	const ring = $derived(checklistRing(data.ready));
+	const checklistHref = $derived(
+		data.mineId ? `/my/checklist?id=${encodeURIComponent(data.mineId)}` : '/my/checklist'
+	);
 
 	const label = (name: string) => (name === data.rota ? `You (${name})` : name);
 	const time = (v: string | null) => (v ? withAmPm(v) : 'Time in the note');
@@ -41,35 +54,38 @@
 <svelte:head><title>This Sunday · Crestview Media Team</title></svelte:head>
 
 <div class="page-wrap page-col">
-	<div style:view-transition-name={t.date ? vtName('sunday', t.date) : undefined}>
-		<PageHeader
-			title={t.date ? "This Sunday's team" : 'No services coming up'}
-			lede={t.date ? undefined : 'The rota has nothing in the next few weeks.'}
-			back={{ href: '/my', label: 'My Sundays' }}
-			{status}
-		>
-			{#snippet actions()}
-				{#if t.date}
-					<Button variant="secondary" href="/my/checklist" icon="check">My checklist</Button>
-					<Button variant="secondary" href="/my/this-sunday/order" icon="list">
-						{data.worship?.ordered.length ? "This Sunday's order" : 'The usual order'}
-					</Button>
-				{/if}
-			{/snippet}
-		</PageHeader>
-	</div>
-
-	{#if !t.date}
-		<Card pad="lg" label="No services">
-			<EmptyState title="Nothing on the rota yet" icon="calendar">
-				When the coordinators add the next Sundays, the team shows here.
-				{#snippet action()}
-					<Button variant="secondary" href="/my">Back to My Sundays</Button>
+	<PageAside label="Your part of this Sunday">
+		<div style:view-transition-name={t.date ? vtName('sunday', t.date) : undefined}>
+			<PageHeader
+				title={t.date ? "This Sunday's team" : 'No services coming up'}
+				lede={t.date ? undefined : 'The rota has nothing in the next few weeks.'}
+				back={{ href: '/my', label: 'My Sundays' }}
+				{status}
+			>
+				{#snippet actions()}
+					<!-- Beside the page these two are in the aside: not twice. -->
+					{#if t.date}
+						<span class="pa-folded-only pa-contents">
+							<Button variant="secondary" href={checklistHref} icon="check">My checklist</Button>
+							<Button variant="secondary" href="/my/this-sunday/order" icon="list">
+								{data.worship?.ordered.length ? "This Sunday's order" : 'The usual order'}
+							</Button>
+						</span>
+					{/if}
 				{/snippet}
-			</EmptyState>
-		</Card>
-	{:else}
-		<div class="col-rail">
+			</PageHeader>
+		</div>
+
+		{#if !t.date}
+			<Card pad="lg" label="No services">
+				<EmptyState title="Nothing on the rota yet" icon="calendar">
+					When the coordinators add the next Sundays, the team shows here.
+					{#snippet action()}
+						<Button variant="secondary" href="/my">Back to My Sundays</Button>
+					{/snippet}
+				</EmptyState>
+			</Card>
+		{:else}
 			<div class="stack">
 				{#each t.rows as row (row.id)}
 					{#each row.groups as g (g.title)}
@@ -96,8 +112,81 @@
 					{/each}
 				{/each}
 			</div>
-			<div class="rail">
-				<!-- The order is the header button and My Sundays the back link: said once each. -->
+		{/if}
+
+		{#snippet aside()}
+			{#if t.date}
+				{#if mine.length}
+					<Card title="Your part" pad="md" class="pa-beside-only">
+						<ul class="pa-list">
+							{#each mine as g (g.title)}
+								{#each g.members.filter((m) => m.you) as m (m.role)}
+									<li>
+										<JobCell job={m.tone} name={m.role} />
+										<span class="pa-sub">{g.title}, {time(g.time)}, {g.room}</span>
+									</li>
+								{/each}
+							{/each}
+						</ul>
+						{#if ring}
+							<div class="pa-row pa-rule">
+								<Ring
+									value={ring.value}
+									max={ring.max}
+									label="Checklist steps ticked for this Sunday"
+									unit="steps ticked"
+									size={84}
+								/>
+								<p class="pa-words">
+									<strong>
+										{ring.value === ring.max ? 'Checklist done' : 'Your checklist'}
+									</strong>
+									<span>{ring.value} of {ring.max} steps ticked</span>
+								</p>
+							</div>
+						{/if}
+						{#if beside.length}
+							<p class="pa-with">With you</p>
+							<ul class="pa-list">
+								{#each beside as m (m.role + m.g.title)}
+									<li class="pa-who">
+										<Avatar name={m.name} size={32} />
+										<span>{m.name}</span>
+										<span class="pa-sub">{m.role}</span>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+					</Card>
+					<Card title="For this Sunday" pad="md" class="pa-beside-only">
+						<div class="pa-acts">
+							<Button variant="secondary" full icon="check" href={checklistHref}>
+								My checklist
+							</Button>
+							<Button variant="secondary" full icon="list" href="/my/this-sunday/order">
+								{data.worship?.ordered.length ? "This Sunday's order" : 'The usual order'}
+							</Button>
+							{#if data.mineId}
+								<Button
+									variant="quiet"
+									full
+									href="/my/cant-make-it?id={encodeURIComponent(data.mineId)}"
+								>
+									I can't make it
+								</Button>
+							{/if}
+						</div>
+					</Card>
+				{:else}
+					<Card title="For this Sunday" pad="md" class="pa-beside-only">
+						<div class="pa-acts">
+							<Button variant="secondary" full icon="list" href="/my/this-sunday/order">
+								{data.worship?.ordered.length ? "This Sunday's order" : 'The usual order'}
+							</Button>
+						</div>
+					</Card>
+				{/if}
+
 				{#each t.rows as row (row.id)}
 					{#if row.learning || row.standby || row.away.length}
 						<Card title="Also this week" pad="flush">
@@ -130,9 +219,9 @@
 					Someone can't come? The coordinators sort it out, and you'll get an email if anything
 					changes for you.
 				</p>
-			</div>
-		</div>
-	{/if}
+			{/if}
+		{/snippet}
+	</PageAside>
 </div>
 
 <style>

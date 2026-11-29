@@ -4,8 +4,11 @@
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { BlockBody } from '#lib/editor/index.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
+	import PathTrack from '#lib/components/training/PathTrack.svelte';
+	import { tick } from 'svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { Badge, Button, Card, ProgressBar, Segmented } from '#lib/components/ui/index.js';
+	import { Badge, Button, Card, PageAside, Ring, Segmented } from '#lib/components/ui/index.js';
+	import { pathNeeds, stepsLeftWords } from '#lib/page-aside.js';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
 	import type { PageProps } from './$types';
@@ -20,6 +23,21 @@
 	const guideTitle = (slug: string) =>
 		data.guides.find((g) => g.slug === slug)?.title ?? 'the guide';
 	let busy = $state<string | null>(null);
+	const needs = $derived(pathNeeds(path.steps));
+	// A step the track opened (or the reader folded); the next step starts open.
+	let opened = $state<Record<string, boolean>>({});
+	$effect(() => {
+		void job;
+		opened = {};
+	});
+	async function pick(id: string) {
+		opened[id] = true;
+		await tick();
+		const el = document.getElementById(`step-${id}`);
+		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		el?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+		el?.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true });
+	}
 	type Tone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	const levelTone = (l: string) => (l === 'Trained' ? 'ok' : l === 'Training' ? 'info' : 'neutral');
 </script>
@@ -50,73 +68,88 @@
 		/>
 	</div>
 
-	<div class="col-rail rail-first">
-		<div class="rail">
-			{#if form?.message}
-				<p class={form.ok ? 'note-good' : 'note-bad'} role="status">{form.message}</p>
-			{/if}
+	<PageAside first label="This path at a glance">
+		{#if form?.message}
+			<p class={form.ok ? 'note-good' : 'note-bad'} role="status">{form.message}</p>
+		{/if}
 
-			<Card title={path.title} job={path.tone as Tone}>
-				<div class="stack">
-					<p class="lvl">
-						The Training tab says:
-						<Badge tone={levelTone(path.level)}>{path.level || 'Not filled in yet'}</Badge>
-					</p>
-					<ProgressBar
-						value={path.done}
-						max={path.total}
-						label="Steps done"
-						tone={path.tone as Tone}
-						status={path.done === path.total && path.total > 0 ? 'All done' : undefined}
-						statusTone="ok"
-					/>
-					{#if data.intros[path.job]?.blocks?.length}
-						<BlockBody doc={data.intros[path.job]} pageKey={`path-${path.job}`} />
-					{/if}
-				</div>
+		{#if data.intros[path.job]?.blocks?.length}
+			<Card title="About this path" job={path.tone as Tone}>
+				<BlockBody doc={data.intros[path.job]} pageKey={`path-${path.job}`} />
 			</Card>
-		</div>
-		<div class="stack">
-			<PathSteps
-				steps={path.steps}
-				nextId={path.nextId}
-				tone={path.tone}
-				{guideTitle}
-				courseTitle={(slug) => data.courses.find((c) => c.slug === slug)?.title ?? 'the course'}
-			>
-				{#snippet action(s)}
-					{#if STEP_INFO[s.kind].who === 'self'}
-						<form
-							method="POST"
-							action="?/tick"
-							use:busyEnhance={{ busy: (b) => (busy = b ? s.id : null), reset: false }}
-						>
-							<input type="hidden" name="job" value={path.job} />
-							<input type="hidden" name="step" value={s.id} />
-							<input type="hidden" name="done" value={s.mark ? '0' : '1'} />
-							{#if s.mark}
-								<Button type="submit" variant="quiet" busy={busy === s.id}>
-									Take the tick off
-								</Button>
-							{:else}
-								<Button type="submit" variant="secondary" icon="check" busy={busy === s.id}>
-									I've done this
-								</Button>
-							{/if}
-						</form>
-					{/if}
-				{/snippet}
-			</PathSteps>
-		</div>
-	</div>
-</div>
+		{/if}
 
-<style>
-	.lvl {
-		margin: 0;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2);
-	}
-</style>
+		<PathTrack steps={path.steps} nextId={path.nextId} onpick={pick} />
+
+		<PathSteps
+			interactive
+			bind:opened
+			steps={path.steps}
+			nextId={path.nextId}
+			tone={path.tone}
+			{guideTitle}
+			courseTitle={(slug) => data.courses.find((c) => c.slug === slug)?.title ?? 'the course'}
+		>
+			{#snippet action(s)}
+				{#if STEP_INFO[s.kind].who === 'self'}
+					<form
+						method="POST"
+						action="?/tick"
+						use:busyEnhance={{ busy: (b) => (busy = b ? s.id : null), reset: false }}
+					>
+						<input type="hidden" name="job" value={path.job} />
+						<input type="hidden" name="step" value={s.id} />
+						<input type="hidden" name="done" value={s.mark ? '0' : '1'} />
+						{#if s.mark}
+							<Button type="submit" variant="quiet" busy={busy === s.id}>Take the tick off</Button>
+						{:else}
+							<Button type="submit" variant="secondary" icon="check" busy={busy === s.id}>
+								I've done this
+							</Button>
+						{/if}
+					</form>
+				{/if}
+			{/snippet}
+		</PathSteps>
+
+		{#snippet aside()}
+			<Card title={path.title} job={path.tone as Tone}>
+				<div class="pa-row">
+					<Ring
+						value={needs.done}
+						max={needs.total}
+						label="Steps done on the {path.label} path"
+						unit="steps done"
+						size={96}
+						color="var(--{path.tone})"
+					/>
+					<div class="pa-words">
+						<strong>{stepsLeftWords(needs.left)}</strong>
+						<span class="pa-flex">
+							The Training tab says:
+							<Badge tone={levelTone(path.level)}>{path.level || 'Not filled in yet'}</Badge>
+						</span>
+					</div>
+				</div>
+				{#if needs.next}
+					<p class="pa-text"><span>Next:</span> {needs.next.title}</p>
+				{/if}
+				{#if needs.signOff}<p class="pa-text">{needs.signOff}</p>{/if}
+				{#if needs.courses.length}
+					<div class="pa-links">
+						<p class="pa-with">Courses on this path</p>
+						<ul>
+							{#each needs.courses as c (c)}
+								<li>
+									<a href="/my/learn/c/{c}">
+										{data.courses.find((x) => x.slug === c)?.title ?? 'The course'}
+									</a>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
+			</Card>
+		{/snippet}
+	</PageAside>
+</div>
