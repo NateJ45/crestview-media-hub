@@ -50,6 +50,7 @@
 		>
 			{#snippet actions()}
 				{#if t.date}
+					<Button variant="secondary" href="/my/checklist" icon="check">My checklist</Button>
 					<Button variant="secondary" href="/my/this-sunday/order" icon="list">
 						{data.worship?.ordered.length ? "This Sunday's order" : 'The usual order'}
 					</Button>

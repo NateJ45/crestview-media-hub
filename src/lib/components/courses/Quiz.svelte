@@ -74,7 +74,7 @@
 			</p>
 			<div class="row">
 				{#if marked.passed}
-					<Button href="/my/learn" iconEnd="arrow-right">Back to courses</Button>
+					<Button href="/my/learn/courses" iconEnd="arrow-right">Back to courses</Button>
 				{:else}
 					<Button onclick={again}>Try again</Button>
 					<Button href={base} variant="secondary">Back to the lessons</Button>

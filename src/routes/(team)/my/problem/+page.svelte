@@ -42,7 +42,7 @@
 	<PageHeader
 		title="Report a problem"
 		lede="Something went wrong on a Sunday? Tell the coordinators. It helps us fix it."
-		back={{ href: '/my', label: 'My Sundays' }}
+		back={{ href: '/my/learn', label: 'Academy' }}
 	/>
 	<div class="measure">
 		<Card pad="lg" label="Report a problem">
@@ -50,7 +50,7 @@
 				<EmptyState title="Thank you, we've got it" icon="check">
 					The coordinators have been told.
 					{#snippet action()}
-						<Button variant="secondary" href="/my">Back to My Sundays</Button>
+						<Button variant="secondary" href="/my/learn">Back to the Academy</Button>
 					{/snippet}
 				</EmptyState>
 			{:else}

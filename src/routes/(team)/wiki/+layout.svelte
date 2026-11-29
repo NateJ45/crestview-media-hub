@@ -1,5 +1,6 @@
 <script lang="ts">
-	// The guides frame (2026-11-22 polish). From 1200px: a calm guide tree (sticky, its own
+	// The guides frame (2026-11-22 polish). The guides home is an Academy view, full width under
+	// the Academy header; the tree appears while reading a guide. From 1200px: a calm guide tree (sticky, its own
 	// scroll, can be hidden and stays hidden on this device) beside the article. The current
 	// guide's headings sit under its row in the tree, with scroll-spy, so "On this page" is
 	// always in view without squeezing the article. From 1600px (or 1280px with the tree
@@ -104,8 +105,8 @@
 {/if}
 
 <div class="page-wrap">
-	<div class="frame" class:rail class:notree={wikiUi.treeHidden}>
-		{#if !wikiUi.treeHidden}
+	<div class="frame" class:rail class:notree={!reading || wikiUi.treeHidden}>
+		{#if reading && !wikiUi.treeHidden}
 			<aside class="tree-col" aria-label="Guides">
 				<div class="tree-box">
 					<div class="tree-head">
@@ -121,7 +122,7 @@
 		{/if}
 
 		<div class="article" class:reading>
-			{#if wikiUi.treeHidden}
+			{#if reading && wikiUi.treeHidden}
 				<div class="show-row">
 					<button type="button" class="show" onclick={() => setTreeHidden(false)}>
 						<Icon name="menu" size={20} />Show the guide list
