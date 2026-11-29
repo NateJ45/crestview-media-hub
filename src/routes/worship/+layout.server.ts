@@ -4,6 +4,7 @@
 import { env } from 'cloudflare:workers';
 import { requireCan } from '#lib/server/guards.js';
 import { getMeta } from '#lib/server/db.js';
+import { loadRail } from '#lib/server/rail.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -13,5 +14,6 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	const who = requireCan(locals, 'worship.enter', url);
 	depends('rota:data');
 	const meta = await getMeta(env.DB);
-	return { ...who, version: meta?.version ?? null };
+	const rail = await loadRail(locals, env.DB, { rota: who.rota, roles: locals.roles });
+	return { ...who, version: meta?.version ?? null, rail };
 };

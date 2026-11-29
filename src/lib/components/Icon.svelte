@@ -41,6 +41,7 @@
 		| 'menu'
 		| 'more'
 		| 'inbox'
+		| 'bell'
 		| 'medal';
 	let { name, size = 22, stroke = 2 }: { name: Name; size?: number; stroke?: number } = $props();
 </script>
@@ -102,6 +103,8 @@
 		<path d="M4 20V11M10 20V4M16 20v-7M2 20h20" />
 	{:else if name === 'inbox'}
 		<path d="M4 5h16l1 9v5H3v-5z" /><path d="M3 14h5l1.5 2.5h5L16 14h5" />
+	{:else if name === 'bell'}
+		<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z" /><path d="M10 21h4" />
 	{:else if name === 'mail'}
 		<path d="M3 6h18v12H3zM3 7l9 7 9-7" />
 	{:else if name === 'heart'}

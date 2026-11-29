@@ -1,0 +1,113 @@
+// What the top rail needs, read once in each signed-in layout load so the rail is drawn
+// whole with the page (no layout shift). Only existing helpers: the person is always
+// `locals.rota`; "I'll be there" is `isConfirmed`; the count of "For you" is `forYouCount`;
+// "Needs you" is the overview's own queue (`queueInputFrom`). docs/DESIGN.md "Top rail".
+import { can, type AnyRole } from '#lib/capabilities.js';
+import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
+import type { RailData, RailSunday } from '#lib/top-rail.js';
+import { confirmationsFor, isConfirmed } from './confirmations.js';
+import { getMeta, sundaysFor, todayIso } from './db.js';
+import { forYouCount } from './for-you.js';
+import { overviewData } from './admin-data.js';
+import { listEnquiries } from './enquiries.js';
+import { offersForAdmin } from './slot-offers.js';
+import { signOffsWaiting } from './training-paths.js';
+import { toCard } from './team-sundays.js';
+
+interface Viewer {
+	rota: string;
+	roles: readonly AnyRole[];
+}
+
+/** The next row with a job for this person (not away), cut down for the chip. */
+export async function railSunday(
+	db: D1Database,
+	rota: string,
+	today: string
+): Promise<RailSunday | null> {
+	const [meta, rows] = await Promise.all([getMeta(db), sundaysFor(db, rota, today, 8)]);
+	const row = rows.find((r) => r.jobs.length > 0 && !r.away);
+	if (!row) return null;
+	const mine = (await confirmationsFor(db, [row.service.id])).find((c) => c.person === rota);
+	const card = toCard(
+		row.service,
+		rota,
+		meta?.setup ?? null,
+		[],
+		today,
+		isConfirmed(row.service, rota, mine)
+	);
+	const [first] = card.jobs;
+	if (!first) return null;
+	return {
+		id: card.id,
+		date: card.date,
+		role: first.role,
+		more: card.jobs.length - 1,
+		time: first.time,
+		confirmed: card.confirmed
+	};
+}
+
+// The overview's data is read by `/admin` itself and by the rail's count in the same request:
+// keep the one read per request (locals is the same object for the layout and the page).
+const overviews = new WeakMap<object, ReturnType<typeof overviewData>>();
+export function overviewOnce(owner: object, db: D1Database, today: string) {
+	let p = overviews.get(owner);
+	if (!p) {
+		p = overviewData(db, today);
+		overviews.set(owner, p);
+	}
+	return p;
+}
+
+/** How many lines the coordinators' "Needs you" queue has right now. */
+export async function needsCount(
+	owner: object,
+	db: D1Database,
+	roles: readonly AnyRole[],
+	today: string
+): Promise<number> {
+	const [overview, waiting, offers, signOffs] = await Promise.all([
+		overviewOnce(owner, db, today),
+		listEnquiries(db, { status: 'new', limit: 20 }),
+		offersForAdmin(db, today),
+		can(roles, 'rota.edit') ? signOffsWaiting(db) : []
+	]);
+	return adminQueue(
+		queueInputFrom(
+			{ ...overview, offers, signOffs },
+			// The sync line is left out of the count: the rail shows the sync state itself.
+			{ enquiries: waiting.length, day: (iso) => iso, sync: 'ok' }
+		)
+	).length;
+}
+
+/**
+ * The rail's data for one request. `forYou` may be passed in by a layout that already read it
+ * (the team layout does); otherwise it is read here for people with Sundays.
+ */
+export async function loadRail(
+	owner: object,
+	db: D1Database,
+	who: Viewer,
+	opts: { forYou?: number } = {}
+): Promise<RailData> {
+	const today = todayIso();
+	const sundays = !!who.rota && can(who.roles, 'team.enter');
+	const wantsNeeds = can(who.roles, 'rota.read');
+	const [sunday, forYou, needs] = await Promise.all([
+		sundays ? railSunday(db, who.rota, today).catch(() => null) : null,
+		sundays
+			? (opts.forYou ??
+				forYouCount(db, {
+					rota: who.rota,
+					roles: who.roles,
+					today,
+					now: new Date().toISOString()
+				}).catch(() => 0))
+			: 0,
+		wantsNeeds ? needsCount(owner, db, who.roles, today).catch(() => null) : null
+	]);
+	return { hasSundays: sundays, sunday, forYou, needs };
+}

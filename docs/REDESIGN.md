@@ -73,3 +73,11 @@ The hub felt hard to find your way around, so the team and worship navigation is
 guides, checklists and troubleshooting, with tabs; My Sundays lost its learning and help cards.
 No address changed: courses moved from `/my/learn` to `/my/learn/courses`, and `/my/learn` is
 still the way in. The coordinator area was not part of this.
+
+## Top rail (2026-11-29)
+
+Search and the person's menu moved out of the sidebar into one utility bar across the top of the
+signed-in areas: the next-Sunday chip with "I'll be there", Search, the "For you" bell, one quick
+action ("I can't make it" for the team, "Needs you" for coordinators), the Live or Next lamp on
+Sundays, the sync state and the profile menu. It is status only: the sidebar and phone bar stay the
+one navigation. Detail: DESIGN.md "Top rail". Replaces the old phone `SiteHeader`.

@@ -1,7 +1,8 @@
 <script lang="ts">
-	// The sidebar foot: one compact row (avatar, name, role, chevron) that opens the person's
-	// menu: Appearance, Text size, My details, Public site, Sign out. A popover above the row
-	// with a mouse; a bottom Sheet on touch (`pointer: coarse`), where a small panel is fiddly.
+	// The person's menu, at the right of the top rail (placement "rail": avatar, first name,
+	// chevron, the popover opens below it) or as a full row (placement "sidebar": avatar, name,
+	// role, popover above it). It holds Appearance, Text size, My details, Public site, Sign out.
+	// A popover with a mouse; a bottom Sheet on touch (`pointer: coarse`), where a small panel is fiddly.
 	// Not role="menu": it holds radio groups, so it is a labelled panel and Tab moves through it.
 	// Esc closes and returns focus to the row (the popover does that; the Sheet is a dialog).
 	import { page } from '$app/state';
@@ -10,19 +11,35 @@
 	import TextSizeChoice from './TextSizeChoice.svelte';
 	import Sheet from './ui/Sheet.svelte';
 	import { can, roleLabel, type AnyRole } from '#lib/capabilities.js';
+	import { adminGroupsFor } from '#lib/admin-nav.js';
+	import { railWorkspace, switchOptions } from '#lib/top-rail.js';
 
-	let { who }: { who: { rota: string; role: string } } = $props();
+	let {
+		who,
+		placement = 'sidebar'
+	}: { who: { rota: string; role: string }; placement?: 'sidebar' | 'rail' } = $props();
+	const railed = $derived(placement === 'rail');
 
 	const uid = $props.id();
 	const roles = $derived(page.data.myRoles);
 	const canTeam = $derived(can(roles, 'team.enter'));
 	const role = $derived(roleLabel(roles ?? [who.role as AnyRole]));
+	// "Switch to ..." rows (the rail's menu only: the sidebar has its own switcher).
+	const switches = $derived(
+		placement === 'rail'
+			? switchOptions(
+					roles,
+					railWorkspace(roles, page.url.pathname),
+					can(roles, 'admin.enter') ? (adminGroupsFor(roles)[0]?.href ?? null) : null
+				)
+			: []
+	);
 
 	let btn = $state<HTMLButtonElement>();
 	let panel = $state<HTMLElement>();
 	let open = $state(false);
 	let sheetOpen = $state(false);
-	let pos = $state({ bottom: 0, left: 0, width: 0 });
+	let pos = $state({ top: 0, bottom: 0, left: 0, right: 0, width: 0 });
 
 	function coarse() {
 		return typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
@@ -36,7 +53,22 @@
 		if (!panel || !btn) return;
 		if (open) return panel.hidePopover();
 		const r = btn.getBoundingClientRect();
-		pos = { bottom: window.innerHeight - r.top + 8, left: r.left, width: Math.max(r.width, 264) };
+		// In the rail the panel hangs from the button's right edge; in the sidebar it sits above the row.
+		pos = railed
+			? {
+					top: r.bottom + 8,
+					bottom: 0,
+					left: 0,
+					right: Math.max(8, window.innerWidth - r.right),
+					width: 288
+				}
+			: {
+					top: 0,
+					bottom: window.innerHeight - r.top + 8,
+					left: r.left,
+					right: 0,
+					width: Math.max(r.width, 264)
+				};
 		panel.showPopover();
 	}
 
@@ -60,6 +92,9 @@
 		<TextSizeChoice compact />
 	</div>
 	<ul class="links">
+		{#each switches as s (s.href)}
+			<li><a href={s.href} class="row"><Icon name={s.icon} size={20} />{s.label}</a></li>
+		{/each}
 		{#if canTeam}
 			<li><a href="/my/details" class="row"><Icon name="user" size={20} />My details</a></li>
 		{/if}
@@ -77,6 +112,7 @@
 	bind:this={btn}
 	type="button"
 	class="who"
+	class:inrail={railed}
 	aria-haspopup="dialog"
 	aria-expanded={open || sheetOpen}
 	aria-controls="acct-{uid}"
@@ -84,8 +120,8 @@
 >
 	<span class="avatar" aria-hidden="true">{who.rota.slice(0, 1)}</span>
 	<span class="text">
-		<span class="name">{who.rota}</span>
-		<span class="role">{role}</span>
+		<span class="name">{railed ? who.rota.split(' ')[0] : who.rota}</span>
+		{#if !railed}<span class="role">{role}</span>{/if}
 	</span>
 	<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} stroke={2.4} /></span>
 	<span class="visually-hidden">: your settings and sign out</span>
@@ -98,8 +134,10 @@
 	role="dialog"
 	aria-label="You: {who.rota}"
 	popover="auto"
-	style:bottom="{pos.bottom}px"
-	style:left="{pos.left}px"
+	style:top={railed ? `${pos.top}px` : undefined}
+	style:bottom={railed ? undefined : `${pos.bottom}px`}
+	style:left={railed ? 'auto' : `${pos.left}px`}
+	style:right={railed ? `${pos.right}px` : undefined}
 	style:width="{pos.width}px"
 	ontoggle={(e) => {
 		open = (e as ToggleEvent).newState === 'open';
@@ -184,6 +222,44 @@
 	}
 	.who[aria-expanded='true'] .chev {
 		transform: rotate(90deg);
+	}
+	/* In the rail: the person's first name on the panel surface (the rail is not navy from 1024px). */
+	.who.inrail {
+		width: auto;
+		min-height: var(--btn-h);
+		padding: 4px var(--s-3) 4px 4px;
+		gap: var(--s-2);
+		background: var(--sf2);
+		box-shadow: inset 0 0 0 1px var(--ln2);
+		color: var(--ink);
+	}
+	.who.inrail:hover,
+	.who.inrail[aria-expanded='true'] {
+		background: var(--ln);
+	}
+	.who.inrail:focus-visible {
+		outline-color: var(--acc);
+	}
+	.who.inrail .avatar {
+		width: 32px;
+		height: 32px;
+		background: var(--btn);
+		box-shadow: none;
+		color: var(--btnink);
+	}
+	.who.inrail .text {
+		flex: none;
+	}
+	.who.inrail .name {
+		font-size: var(--t-sm);
+		max-width: 9ch;
+	}
+	.who.inrail .chev {
+		color: var(--ink2);
+		transform: rotate(90deg);
+	}
+	.who.inrail[aria-expanded='true'] .chev {
+		transform: rotate(-90deg);
 	}
 	.panel {
 		position: fixed;

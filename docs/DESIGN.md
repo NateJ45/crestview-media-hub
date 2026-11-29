@@ -113,7 +113,7 @@ Light, Dark or System (the default: follow the device), as the `data-theme` attr
 - **No flash:** the `theme` cookie (1 year, `SameSite=Lax`, readable by script), validated in
   `hooks.server.ts` (only `light` or `dark`), writes `data-theme` and `theme-color` into the
   server-rendered page (`%theme.attr%`, `src/lib/theme.ts`). No inline script, no CSP change.
-- **Control:** `ThemeChoice.svelte` (a `Segmented`, "Appearance") in `AccountMenu`, the phone
+- **Control:** `ThemeChoice.svelte` (a `Segmented`, "Appearance") in `AccountMenu` (the top rail), the phone
   "More" sheet, the public `FullMenu` and `Closing`; instant, and without JavaScript it posts to `/theme`.
 - **Rule:** a new dark style reads the tokens, or sits under the shared switch
   (`:root[data-theme='dark'] .x` plus the same in the media query), never a bare
@@ -181,10 +181,10 @@ page, never a second menu.
   `Closing` footer. Heroes and bands are full bleed; `.page-wrap` keeps reading content to
   `--public-max` (1320px) with `--public-pad`. Details in "Public shell".
 - **Signed-in areas from 1024px:** navy `Sidebar` (`--side-w` 240px, sticky): brand, a workspace
-  switcher, Search, the workspace's destinations in sentence-case groups (36px rows; the active
-  item has a lighter fill plus a sky bar), then a foot of `SyncState` (Coordinators only) and
-  `AccountMenu` (avatar, name, role) opening Appearance, Text size, My details, Public site and
-  Sign out (a `Sheet` on touch). Links scroll with an edge fade. The page is an inset panel.
+  switcher and the workspace's destinations in sentence-case groups (36px rows; the active item
+  has a lighter fill plus a sky bar). Links scroll with an edge fade. Search, the person's menu and
+  the sync state are not here: they are in the top rail (see "Top rail"). The page is an inset
+  panel with the rail across its top.
   - **Workspace switcher:** worded options for the workspaces someone can enter: "My Sundays"
     (`team.enter`), "Worship" (`worship.enter`) and "Coordinators" (`admin.enter`; "Editing" for
     the worship leader, who has no rota pages). Shown at two or more; two sit side by side,
@@ -218,8 +218,7 @@ page, never a second menu.
   scrolls, the edge fades). The focused editors keep their frameless screen. A page's own view
   switch and filters go on the row under the tabs, never in the header.
 
-- **Signed-in, below 1024px (phone first):** `SiteHeader` on the chrome (56px: brand, Search and
-  the person's initial, both 44px), the page panel with rounded top corners, and
+- **Signed-in, below 1024px (phone first):** the top rail as the navy header (56px; see "Top rail"), the page panel with rounded top corners, and
   the `HubNav` tab bar (56px, frosted, active icon in a pill, `--tab-label` under each icon).
   Three places and "More": My Sundays, This Sunday, Academy (team; This Sunday earns the third
   place because it is the page used in the booth on the morning); Today, Schedule, People
@@ -246,6 +245,44 @@ page, never a second menu.
   you are in (`src/lib/hub-home.ts`), never the public site. "Public site" is its own item in
   the account menu and under "More".
 - A "Skip to the page" link is the first focusable element; `main#main` takes focus. Tables, grids and dashboards run edge to edge; forms, detail and reading pages get a measure (about 62 to 72ch), never a full-width input. `.page-wrap` is the content box (the panel width, a `--gutter` all round). Public titles keep the serif; signed-in titles are Figtree semibold.
+
+### Top rail (`TopRail.svelte`, built 2026-11-29)
+
+The signed-in areas' utility bar: **status and quick actions, never destinations**. The sidebar and
+the phone bar stay the one navigation, so the rail never links to Schedule, Academy or Team. From
+1024px a slim sticky bar (`--rail-h`, 56px, 64px in Large text) across the top of the page panel,
+to the right of the sidebar, with the panel's top corners; below 1024px it is the navy header and
+the bottom tab bar is unchanged. Focused editors (guides, public pages) have no shell, so no rail.
+Everything comes from the layout load (`page.data.rail`, `src/lib/server/rail.ts`), so the rail is
+drawn whole with the page and nothing shifts. Words and per-role rules are pure functions in
+`src/lib/top-rail.ts` (`railPlan`, `sundayChip`, `switchOptions`), tested in `top-rail.spec.ts`.
+
+Left to right:
+
+1. **Next-Sunday chip** (`team.enter`; not in Worship): "Sun 6 Dec · Sound · 9:30" with "I'll be there"
+   or "Not yet" (check or clock icon plus the words; calm, never red) beside it on a wide screen and
+   under it on a phone. A link to My Sundays. No Sunday: a quiet "No Sundays coming up". People off
+   the rota (church staff, worship-only) get nothing. The person is always `locals.rota`;
+   confirmed is `isConfirmed`. On a coordinator page it shows from 640px.
+2. **Search**: the Ctrl+K palette (`WikiSearch`), once. A field with the "Ctrl K" hint from a
+   1360px window, an `IconButton` below that and on phones. The sidebar has no Search.
+3. **"For you" bell** (`team.enter`): an `IconButton` link to `/my/for-you` with the unseen count
+   (`forYouCount`, which already follows each source's capability), named "For you, 3 new".
+4. **One quick action**: team workspace, "I can't make it" (a link to `/my/cant-make-it?id=`; it
+   only navigates, nothing is sent until the form is); coordinators (`rota.read`), "Needs you" with
+   the queue's line count (`queueInputFrom`, the same rule as the overview). From 700px; below that
+   it is the first row of "More".
+5. **Live or Next lamp** (`StatusLamp`) on the Sunday itself, only from `service-status.ts`, linking
+   to This Sunday (Worship for worship-only people).
+6. **Sync state** (coordinators): `SyncState`, next to the logo on a phone.
+7. **Person's menu** (from 1024px; phones use "More"): `AccountMenu` `placement="rail"`, first
+   name and a chevron, opening Appearance, Text size, "Switch to ..." (the other workspaces),
+   My details, Public site and Sign out.
+
+Narrow rail (a container query, not the viewport): below 1100px Search is its icon, below 900px the
+chip is the short date. Below 480px the logo is the cross only and the chip the short date over
+"Not yet". Sticky page parts sit under the rail at `var(--rail-top)` (0 on phones, the rail's height
+from 1024px): use it for any new `position: sticky` in a signed-in page.
 
 ### Public shell (`src/lib/components/site/`)
 
@@ -455,7 +492,7 @@ shortcut also has a visible control. Add a shortcut to the registry first; the h
 
 Other shared pieces: `Icon` (inline stroke icons, a label always beside or on the button),
 `PhotoPlaceholder` (an approved photo, or a finished panel in the job's colour and no text), the
-frame pieces (`AppShell`, `PublicShell`, `TopLine`, `Dock`, `FullMenu`, `Closing`, `TryDialog`, `Sidebar`, `AccountMenu`, `SiteHeader`, `HubNav`,
+frame pieces (`AppShell`, `PublicShell`, `TopLine`, `Dock`, `FullMenu`, `Closing`, `TryDialog`, `Sidebar`, `AccountMenu`, `TopRail`, `HubNav`,
 `ThemeChoice`, `TextSizeChoice`), `CodeInput` (the 6-digit sign-in code over one real input,
 `autocomplete="one-time-code"`), `SharedNotice`, `TryForm` (posts to `/try`, works without
 scripts) and, on public pages, `JoinPrompt` and `GuideCard`. One wording per action: "I can't make
@@ -848,6 +885,8 @@ A link that has run out is a `GoNotice` in words with a sign-in button, never an
 
 Do:
 
+- Keep the top rail to status and quick actions (a chip, a count, one action, a lamp); a
+  destination belongs in the sidebar or phone bar.
 - Put the job or service name beside every colour; write buttons as what happens ("I can't make
   it"); keep one primary button per view.
 - Use `PageHeader` on every page, `Card` for every surface, `Button` for worded buttons,
@@ -861,6 +900,8 @@ Do:
 
 Don't:
 
+- Add a link to Schedule, Academy or Team to the top rail, a second bar under it, or a second
+  Search or account menu elsewhere. Never make "I can't make it" in the rail do more than navigate.
 - Hard-code 52px, 56px or 18px, or a pixel type size: read the tokens so Large keeps working. Use
   text below 14px except `--t-xs` (the NRSV notice is the one legal footnote exception).
 - Put navy banners inside the page panel in signed-in areas (use `PageHeader`), or show a

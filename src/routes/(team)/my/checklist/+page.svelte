@@ -335,7 +335,7 @@
 <style>
 	.pin {
 		position: sticky;
-		top: 0;
+		top: var(--rail-top, 0px);
 		z-index: 2;
 		display: grid;
 		gap: var(--s-1);

@@ -65,7 +65,7 @@
 <style>
 	.bar {
 		position: sticky;
-		top: 0;
+		top: var(--rail-top, 0px);
 		z-index: 7;
 		display: flex;
 		flex-wrap: wrap;

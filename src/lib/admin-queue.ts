@@ -106,3 +106,58 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 	}
 	return out;
 }
+
+/** The overview data the queue is built from (a subset of what `/admin` loads). */
+export interface QueueSource {
+	confirmCard: { date: string | null; cant: { person: string; slot: string }[] };
+	weeks: {
+		date: string;
+		slots: {
+			slot: string;
+			decline?: { person: string } | null;
+			request?: { status: string } | null;
+		}[];
+	}[];
+	offers: { status: string }[];
+	signOffs: { person: string; job: string }[];
+}
+
+/**
+ * The queue's input from the overview data: the one rule, used by the overview page and by the
+ * top rail's "Needs you" count so the two can never disagree. `day` writes a date in words
+ * (the page's `fmtDay`; the count does not use the words).
+ */
+export function queueInputFrom(
+	d: QueueSource,
+	o: {
+		/** New enquiries still unanswered (the page subtracts the ones answered this visit). */
+		enquiries: number;
+		day: (iso: string) => string;
+		sync: QueueInput['sync'];
+	}
+): QueueInput {
+	const gaps = d.weeks.flatMap((w) => w.slots.map((s) => ({ ...s, date: w.date })));
+	// People who said they can't make it, unless the gap list already says so.
+	const cants = d.confirmCard.cant.filter(
+		(p) =>
+			!d.weeks.some(
+				(w) =>
+					w.date === d.confirmCard.date &&
+					w.slots.some((s) => s.slot === p.slot && s.decline?.person === p.person)
+			)
+	);
+	return {
+		cant: [
+			...gaps
+				.filter((s) => s.decline)
+				.map((s) => ({ person: s.decline!.person, day: o.day(s.date) })),
+			...cants.map((p) => ({ person: p.person, day: o.day(d.confirmCard.date ?? '') }))
+		],
+		asked: gaps.filter((s) => s.request?.status === 'open').length,
+		offers: d.offers.filter((x) => x.status === 'open').length,
+		weeks: d.weeks.map((w) => ({ date: w.date, day: o.day(w.date), open: w.slots.length })),
+		enquiries: o.enquiries,
+		signOffs: d.signOffs,
+		sync: o.sync
+	};
+}

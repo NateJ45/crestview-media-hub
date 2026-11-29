@@ -8,6 +8,7 @@ import { getMeta, todayIso } from '#lib/server/db.js';
 import { can } from '#lib/capabilities.js';
 import { forYouCount } from '#lib/server/for-you.js';
 import { formsInApp } from '#lib/server/forms.js';
+import { loadRail } from '#lib/server/rail.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -47,5 +48,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			: 0;
 	// FORMS_IN_APP = "on": the in-app check-in, training and problem pages exist and the
 	// Google Form links point at them instead (the Google Form stays as a quiet fallback).
-	return { ...who, version: meta?.version ?? null, formsInApp: formsInApp(env), forYou };
+	// The top rail (docs/DESIGN.md "Top rail"): read here so it is drawn with the page.
+	const rail = await loadRail(locals, env.DB, { rota: who.rota, roles: locals.roles }, { forYou });
+	return { ...who, version: meta?.version ?? null, formsInApp: formsInApp(env), forYou, rail };
 };

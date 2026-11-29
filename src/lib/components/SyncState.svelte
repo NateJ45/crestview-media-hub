@@ -1,6 +1,7 @@
 <script lang="ts">
-	// The rota sync state, once, in the shell (sidebar foot and phone header) instead of in
-	// every coordinator page header. Words always; the dot is extra. Drawn for the navy chrome.
+	// The rota sync state, once, in the shell (the top rail) instead of in every coordinator page
+	// header. Words always; the dot is extra. Drawn for the navy chrome, or `onLight` on the page
+	// surface (the rail from 1024px).
 	// "Up to date", not "Live": red Live means a service on air (StatusLamp). This is the
 	// connection to the Sheet's copy.
 	import { page } from '$app/state';
@@ -8,7 +9,7 @@
 	import type { LiveStatus } from '#lib/live.svelte.js';
 	import { fmtStamp } from '../../routes/(admin)/admin/format.js';
 
-	let { compact = false }: { compact?: boolean } = $props();
+	let { compact = false, onLight = false }: { compact?: boolean; onLight?: boolean } = $props();
 
 	const live = adminLive();
 	const status = $derived<LiveStatus>(live?.status ?? 'idle');
@@ -26,6 +27,7 @@
 	role="status"
 	class="sync"
 	class:compact
+	class:light={onLight}
 	data-state={status}
 	title="Changes in the Sheet show up here at once"
 >
@@ -74,6 +76,23 @@
 	}
 	.sync[data-state='offline'] .dot {
 		background: #f6cd7e;
+	}
+	.light {
+		color: var(--ink2);
+	}
+	.light .word {
+		color: var(--ink);
+	}
+	.light .dot {
+		background: var(--sky);
+	}
+	.light[data-state='idle'] .dot,
+	.light[data-state='connecting'] .dot {
+		background: transparent;
+		box-shadow: inset 0 0 0 2px var(--ink2);
+	}
+	.light[data-state='offline'] .dot {
+		background: var(--warn);
 	}
 	.compact {
 		align-items: center;

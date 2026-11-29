@@ -2,12 +2,13 @@ import { env } from 'cloudflare:workers';
 import { fail, redirect } from '@sveltejs/kit';
 import { can } from '#lib/server/access.js';
 import { fillOpenSlot } from '#lib/server/admin-actions.js';
-import { askableFor, overviewData } from '#lib/server/admin-data.js';
+import { askableFor } from '#lib/server/admin-data.js';
 import { ENQUIRY_JOB_WORDS, listEnquiries, setEnquiryStatus } from '#lib/server/enquiries.js';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import { askToCover, withdrawRequest } from '#lib/server/requests.js';
 import { acceptOffer, offersForAdmin } from '#lib/server/slot-offers.js';
+import { overviewOnce } from '#lib/server/rail.js';
 import { requestPull } from '#lib/server/sync.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -24,7 +25,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	depends('rota:data');
 	const today = todayIso();
 	const [overview, waiting, offers, signOffs] = await Promise.all([
-		overviewData(env.DB, today),
+		overviewOnce(locals, env.DB, today),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
 		listEnquiries(env.DB, { status: 'new', limit: 20 }),
 		// "I can do this" offers from My Sundays (rota.read, checked above). Nobody was emailed.

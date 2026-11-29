@@ -1,0 +1,185 @@
+// The top rail of the signed-in areas (docs/DESIGN.md "Top rail"): status and quick actions,
+// never a second menu. Everything it needs to decide lives here as pure functions so the words
+// and the per-role rules have tests. The server fills `RailData` once per layout load
+// (`#lib/server/rail.ts`), so the rail never changes shape after the page paints.
+import { can, type AnyRole } from './capabilities.js';
+import { inAdmin } from './admin-nav.js';
+import { inWorship } from './team.js';
+
+/** The signed-in person's next Sunday with a job, cut down to what the chip shows. */
+export interface RailSunday {
+	/** The service row id (links and the "I can't make it" flow use it). */
+	id: string;
+	/** YYYY-MM-DD */
+	date: string;
+	/** The first job's role: "Sound". */
+	role: string;
+	/** Further jobs the same Sunday: 0 or more. */
+	more: number;
+	/** The first job's time ("9:30", the Sheet's 12-hour clock), null on a special service. */
+	time: string | null;
+	/** "I'll be there", and they still hold the jobs they said it for (isConfirmed). */
+	confirmed: boolean;
+}
+
+export interface RailData {
+	/** Someone with Sundays (team.enter): the chip, the bell and the quick action may show. */
+	hasSundays: boolean;
+	/** Their next Sunday, or null for "No Sundays coming up". */
+	sunday: RailSunday | null;
+	/** Unseen "For you" items; 0 when none or when the viewer has no Sundays. */
+	forYou: number;
+	/** Lines in the coordinators' "Needs you" queue; null unless rota.read. */
+	needs: number | null;
+}
+
+export type RailWorkspace = 'team' | 'worship' | 'admin';
+
+/** The workspace a path belongs to, the same rule the sidebar and phone bar use. */
+export function railWorkspace(
+	roles: readonly AnyRole[] | null | undefined,
+	pathname: string
+): RailWorkspace {
+	if (inAdmin(pathname)) return 'admin';
+	if (inWorship(pathname)) return 'worship';
+	return can(roles, 'worship.enter') && !can(roles, 'team.enter') ? 'worship' : 'team';
+}
+
+export interface RailPlan {
+	/** 'sunday' = the chip; 'none' = the quiet "No Sundays coming up"; null = nothing. */
+	chip: 'sunday' | 'none' | null;
+	/** The "For you" bell. */
+	bell: boolean;
+	/** The one quick action slot. */
+	quick: 'cant' | 'needs' | null;
+	/** The rota sync state (coordinators). */
+	sync: boolean;
+	/** Where the Live or Next lamp goes on a Sunday, null = no lamp. */
+	lampHref: string | null;
+}
+
+/**
+ * What the rail shows to this person here. One place for the per-role rules:
+ * - team workspace: chip, bell, "I can't make it" (only with a Sunday to miss), lamp;
+ * - coordinators: chip and bell for people who also have Sundays, "Needs you", sync, lamp;
+ * - worship workspace and church-staff guests: no chip and no quick action.
+ */
+export function railPlan(
+	roles: readonly AnyRole[] | null | undefined,
+	workspace: RailWorkspace,
+	data: Pick<RailData, 'sunday' | 'needs'>
+): RailPlan {
+	const sundays = can(roles, 'team.enter');
+	const coordinator = workspace === 'admin' && can(roles, 'rota.read');
+	const chip = !sundays || workspace === 'worship' ? null : data.sunday ? 'sunday' : 'none';
+	return {
+		chip,
+		bell: sundays,
+		quick:
+			workspace === 'team' && chip === 'sunday'
+				? 'cant'
+				: coordinator && data.needs !== null
+					? 'needs'
+					: null,
+		sync: coordinator,
+		lampHref: sundays
+			? '/my/this-sunday'
+			: can(roles, 'worship.enter')
+				? '/worship'
+				: can(roles, 'rota.read')
+					? '/admin'
+					: null
+	};
+}
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "Sun 6 Dec" from a YYYY-MM-DD date (a calendar date, no time zone involved). */
+export function chipDay(iso: string): string {
+	const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
+	if (Number.isNaN(d.getTime())) return iso;
+	return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+}
+
+export interface Chip {
+	/** "Sun 6 Dec · Sound · 9:30" */
+	text: string;
+	/** "Sun 6 Dec": what is left when the room is tight. */
+	short: string;
+	/** For screen readers: the whole thing in a sentence. */
+	label: string;
+}
+
+export function sundayChip(s: RailSunday): Chip {
+	const short = chipDay(s.date);
+	const job = s.more > 0 ? `${s.role} +${s.more}` : s.role;
+	const text = [short, job, s.time].filter(Boolean).join(' · ');
+	return {
+		text,
+		short,
+		label: `Your next Sunday: ${short}, ${job}${s.time ? `, ${s.time}` : ''}`
+	};
+}
+
+/** The "I'll be there" mark beside the chip. "Not yet" is calm and neutral, never red. */
+export function beThereWords(confirmed: boolean): { text: string; tone: 'ok' | 'neutral' } {
+	return confirmed ? { text: "I'll be there", tone: 'ok' } : { text: 'Not yet', tone: 'neutral' };
+}
+
+export interface SwitchOption {
+	href: string;
+	label: string;
+	icon: 'calendar' | 'mic' | 'jobs';
+}
+
+/**
+ * The other workspaces this person can open, for the profile menu ("Switch to ..."). The same
+ * rule as the phone "More" sheet. The editors' workspace opens at its first page (`adminHref`):
+ * a worship leader has no rota overview.
+ */
+export function switchOptions(
+	roles: readonly AnyRole[] | null | undefined,
+	workspace: RailWorkspace,
+	adminHref: string | null
+): SwitchOption[] {
+	const team = can(roles, 'team.enter');
+	const worship = can(roles, 'worship.enter');
+	const admin = can(roles, 'admin.enter');
+	return [
+		...(team && workspace !== 'team'
+			? [{ href: '/my', label: 'Switch to My Sundays', icon: 'calendar' as const }]
+			: []),
+		...(worship && workspace !== 'worship'
+			? [{ href: '/worship', label: 'Switch to Worship', icon: 'mic' as const }]
+			: []),
+		...(admin && workspace !== 'admin'
+			? [
+					{
+						href: adminHref ?? '/admin',
+						label: can(roles, 'rota.read') ? 'Switch to Coordinators' : 'Switch to editing',
+						icon: 'jobs' as const
+					}
+				]
+			: [])
+	];
+}
+
+/** Where the chip goes: that Sunday on My Sundays. */
+export const CHIP_HREF = '/my';
+
+/** The "I can't make it" flow for one Sunday (a form page: nothing happens until they send it). */
+export const cantHref = (id: string) => `/my/cant-make-it?id=${encodeURIComponent(id)}`;
+
+/** The bell's name: a count for screen readers, and the plain words when there is none. */
+export function bellLabel(count: number): string {
+	return count > 0 ? `For you, ${count} new` : 'For you';
+}
+
+/** The "Needs you" button's name. */
+export function needsLabel(count: number): string {
+	return count > 0 ? `Needs you, ${count} waiting` : 'Needs you, nothing waiting';
+}
+
+/** A count for the small badge: 99+ keeps the badge from growing. */
+export const badgeCount = (n: number) => (n > 99 ? '99+' : String(n));
