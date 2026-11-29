@@ -6,6 +6,7 @@ export type QueueKey =
 	| 'faults'
 	| 'guardian'
 	| 'cant'
+	| 'swaps'
 	| 'offers'
 	| 'open'
 	| 'enquiries'
@@ -37,13 +38,15 @@ export interface QueueInput {
 	/** New feedback about the hub nobody has sorted (0 for anyone who cannot sort it). */
 	feedback?: number;
 	/** The live connection to the Sheet's copy is down, or there is no copy yet. */
-	sync: 'ok' | 'offline' | 'empty';
+	sync: 'ok' | 'offline' | 'empty' | 'stale';
 	/** New faults that are stopping someone: the item's name ('' when none) and the words. */
 	faults?: { title: string; what: string }[];
 	/** Searches several people made and found nothing for (search.manage). */
 	misses?: { words: string; devices: number }[];
 	/** Under-18s with no guardian contact on file: rota names (`minors.read` only). */
 	noGuardian?: string[];
+	/** Swaps two people agreed, waiting on a coordinator (swaps.approve): the sentence for each. */
+	swaps?: { title: string }[];
 }
 
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -54,7 +57,11 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 		out.push({
 			key: 'sync',
 			title:
-				q.sync === 'empty' ? 'No rota copy from the Sheet yet' : 'Not hearing from the rota copy',
+				q.sync === 'empty'
+					? 'No rota copy from the Sheet yet'
+					: q.sync === 'stale'
+						? 'The Sheet has not been checked lately'
+						: 'Not hearing from the rota copy',
 			detail:
 				q.sync === 'empty'
 					? 'Nothing below is real until the first sync.'
@@ -99,6 +106,19 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 					: `${q.cant.length} people can't make it`,
 			detail: q.asked ? `Find cover. ${n(q.asked, 'ask')} waiting for an answer.` : 'Find cover.',
 			href: '#cover',
+			icon: 'user'
+		});
+	}
+	if (q.swaps?.length) {
+		const [first] = q.swaps;
+		const one = q.swaps.length === 1;
+		out.push({
+			key: 'swaps',
+			title: one ? first.title : `${q.swaps.length} swaps to approve`,
+			detail: one
+				? 'Approve it to change the rota.'
+				: 'People have agreed. Approve to change the rota.',
+			href: '#swaps',
 			icon: 'user'
 		});
 	}
@@ -197,6 +217,8 @@ export interface QueueSource {
 	misses?: { words: string; devices: number }[];
 	/** Only read for people with `minors.read`. */
 	noGuardian?: string[];
+	/** Only read for people with `swaps.approve`. */
+	swaps?: { title: string }[];
 }
 
 /**
@@ -239,6 +261,7 @@ export function queueInputFrom(
 		sync: o.sync,
 		faults: d.faults ?? [],
 		misses: d.misses ?? [],
-		noGuardian: d.noGuardian ?? []
+		noGuardian: d.noGuardian ?? [],
+		swaps: d.swaps ?? []
 	};
 }

@@ -12,6 +12,7 @@
 	import GoalBody from '#lib/components/health/GoalBody.svelte';
 	import LoadBody from '#lib/components/health/LoadBody.svelte';
 	import RunsBody from '#lib/components/health/RunsBody.svelte';
+	import WatchCards from '#lib/components/health/WatchCards.svelte';
 	import WhatIf from '#lib/components/health/WhatIf.svelte';
 	import type { Answer } from '#lib/components/health/answer.js';
 	import { plural } from '#lib/components/health/dates.js';
@@ -108,6 +109,8 @@
 			<Card class="s-5 m-12" sem="trend" title="Longest runs">
 				<RunsBody people={report.people} year={report.year} />
 			</Card>
+
+			<WatchCards solo={data.solo} heavy={data.heavy} unfilled={data.unfilled} />
 
 			<Card class="s-7 m-12" sem="training-by-job" title="Bench by job" figure="Trained of needed">
 				<BenchBody bench={data.bench} awayRate={data.awayRate} />

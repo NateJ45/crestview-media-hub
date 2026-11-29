@@ -43,6 +43,7 @@ import { courseVisibleTo, liveCourses } from './courses.js';
 import { ENQUIRY_JOB_WORDS, type EnquiryJob } from './enquiries.js';
 import { meetingsFor, personalReader, rsvpsFor } from './meetings.js';
 import { listShoots } from './shoots.js';
+import { jobName, offersFor, swapSentence, swapsForAdmin, swapsOf } from './swaps.js';
 import { signOffsWaiting, trainingRow } from './training-paths.js';
 
 export type { NoticeItem as ForYouItem } from '#lib/notices.js';
@@ -689,6 +690,93 @@ const xpMoments: ForYouSource = {
 	}
 };
 
+// ---------- swaps ----------
+
+const swapAsked: ForYouSource = {
+	kind: 'swap-ask',
+	cap: 'swaps.use',
+	async load(db, v) {
+		const list = await offersFor(db, v.rota, v.today, new Date(v.now));
+		return list
+			.filter((o) => o.swap.asked)
+			.map(({ swap: s }) => ({
+				kind: 'swap-ask' as const,
+				key: `swap-ask:${s.id}`,
+				at: s.createdAt,
+				title: `${s.person} asks to swap: your ${day(s.wantServiceId)} for ${day(s.serviceId)}`,
+				detail: `You would take ${jobName(s.slot)} on ${day(s.serviceId)}; ${s.person} takes your ${jobName(s.wantSlot || s.slot)} on ${day(s.wantServiceId)}.`,
+				href: '/my/swap',
+				action: { type: 'swap' as const, swapId: s.id },
+				lines: ['Nothing changes until a coordinator approves it.']
+			}));
+	}
+};
+
+const swapOpen: ForYouSource = {
+	kind: 'swap-open',
+	cap: 'swaps.use',
+	async load(db, v) {
+		const list = await offersFor(db, v.rota, v.today, new Date(v.now));
+		return list
+			.filter((o) => !o.swap.asked)
+			.map(({ swap: s }) => ({
+				kind: 'swap-open' as const,
+				key: `swap-open:${s.id}`,
+				at: s.createdAt,
+				title: `${s.person} would like to swap ${jobName(s.slot)}, ${day(s.serviceId)}`,
+				detail: 'Open to everyone trained. Pick one of your Sundays to give in return.',
+				href: '/my/swap'
+			}));
+	}
+};
+
+/** What happened to a swap you are part of, said calmly to both people. */
+const SWAP_NEWS: Record<string, string> = {
+	agreed: 'Agreed. Waiting for a coordinator',
+	approving: 'Agreed. Waiting for a coordinator',
+	done: 'Swapped. The rota is updated',
+	declined: 'Not this time',
+	refused: 'A coordinator kept the rota as it was',
+	withdrawn: 'Taken back',
+	expired: 'The offer lapsed',
+	stale: 'Not swapped: the rota had changed',
+	half: 'Ask a coordinator: check this swap'
+};
+
+const swapNews: ForYouSource = {
+	kind: 'swap-news',
+	cap: 'swaps.use',
+	async load(db, v) {
+		const swaps = await swapsOf(db, v.rota, daysAgo(v.now, 14));
+		return swaps
+			.filter((s) => s.status !== 'open' && (s.person === v.rota || s.taker === v.rota))
+			.map((s) => ({
+				kind: 'swap-news' as const,
+				key: `swap-news:${s.id}:${s.status}`,
+				at: s.decidedAt ?? s.agreedAt ?? s.createdAt,
+				title: `${SWAP_NEWS[s.status]}: ${day(s.serviceId)}`,
+				detail: `${swapSentence(s)}.`,
+				href: '/my/swap'
+			}));
+	}
+};
+
+const swapApprove: ForYouSource = {
+	kind: 'swap-approve',
+	cap: 'swaps.approve',
+	async load(db, v) {
+		const list = await swapsForAdmin(db, v.today, new Date(v.now));
+		return list.map((s) => ({
+			kind: 'swap-approve' as const,
+			key: `swap-approve:${s.id}`,
+			at: s.agreedAt ?? s.createdAt,
+			title: s.title,
+			detail: s.problem || 'Approve it to change the rota.',
+			href: '/admin#swaps'
+		}));
+	}
+};
+
 /** Every kind, each with the capability it needs. */
 export const FOR_YOU_SOURCES: ForYouSource[] = [
 	asksForMe,
@@ -710,7 +798,11 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	newEnquiries,
 	emailFailed,
 	openOffers,
-	openAsks
+	openAsks,
+	swapAsked,
+	swapOpen,
+	swapNews,
+	swapApprove
 ];
 
 // ---------- read state and settings ----------

@@ -8,9 +8,11 @@ import { repeatedMisses } from './search/loop.js';
 import type { RailData, RailSunday } from '#lib/top-rail.js';
 import { bellItems } from '#lib/notices.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
+import { finishedToday } from '#lib/service-day.js';
 import { getMeta, sundaysFor, todayIso } from './db.js';
 import { forYou, formLinks } from './for-you.js';
 import { overviewData } from './admin-data.js';
+import { swapsForAdmin } from './swaps.js';
 import { listEnquiries } from './enquiries.js';
 import { countNewFeedback } from './feedback.js';
 import { stoppingFaults } from './faults.js';
@@ -33,7 +35,10 @@ export async function railSunday(
 	today: string
 ): Promise<RailSunday | null> {
 	const [meta, rows] = await Promise.all([getMeta(db), sundaysFor(db, rota, today, 8)]);
-	const row = rows.find((r) => r.jobs.length > 0 && !r.away);
+	const now = new Date();
+	const row = rows.find(
+		(r) => r.jobs.length > 0 && !r.away && !finishedToday(now, r.service, meta?.setup, rota)
+	);
 	if (!row) return null;
 	const mine = (await confirmationsFor(db, [row.service.id])).find((c) => c.person === rota);
 	const card = toCard(
@@ -75,7 +80,7 @@ export async function needsCount(
 	roles: readonly AnyRole[],
 	today: string
 ): Promise<number> {
-	const [overview, waiting, offers, signOffs, feedback, faults, misses, noGuardian] = await Promise.all([
+	const [overview, waiting, offers, signOffs, feedback, faults, misses, noGuardian, swaps] = await Promise.all([
 		overviewOnce(owner, db, today),
 		listEnquiries(db, { status: 'new', limit: 20 }),
 		offersForAdmin(db, today),
@@ -83,11 +88,12 @@ export async function needsCount(
 		can(roles, 'feedback.triage') ? countNewFeedback(db) : 0,
 		can(roles, 'faults.manage') ? stoppingFaults(db) : [],
 		can(roles, 'search.manage') ? repeatedMisses(db, today) : [],
-		can(roles, 'minors.read') ? withoutGuardian(db, today) : []
+		can(roles, 'minors.read') ? withoutGuardian(db, today) : [],
+		can(roles, 'swaps.approve') ? swapsForAdmin(db, today) : []
 	]);
 	return adminQueue(
 		queueInputFrom(
-			{ ...overview, offers, signOffs, feedback, faults, misses, noGuardian },
+			{ ...overview, offers, signOffs, feedback, faults, misses, noGuardian, swaps },
 			// The sync line is left out of the count: the rail shows the sync state itself.
 			{ enquiries: waiting.length, day: (iso) => iso, sync: 'ok' }
 		)

@@ -52,7 +52,7 @@ The home page opens with the `reel` hero (video or stills, giant words the foota
 
 The Sheet and the app talk through `docs/sheet-contract.md` (contract v1, revision 1.3, HMAC-signed both ways).
 
-App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `newcomer_welcome`, `shadow_plans`, `feedback`, `for_you_seen`, `gear` and `faults` ("Gear, faults and panic cards" below), `notifications`, `notification_reads`, `notification_prefs`, `meeting_rsvps`, `xp_seen` (the game layer: level and badges already celebrated, reward choice), `profiles` (member profiles, migration 0036), `minors` and `media_people` ("Under 18s" below, migrations 0055 and 0056), `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*` and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
+App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `newcomer_welcome`, `shadow_plans`, `feedback`, `for_you_seen`, `gear` and `faults` ("Gear, faults and panic cards" below), `notifications`, `notification_reads`, `notification_prefs`, `meeting_rsvps`, `xp_seen` (the game layer: level and badges already celebrated, reward choice), `pull_checks`, `swaps` and `swap_passes` (migration 0060), `profiles` (member profiles, migration 0036), `minors` and `media_people` ("Under 18s" below, migrations 0055 and 0056), `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*` and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
 
 The later switch to "the hub is the front door" (short emails with one-tap links, hub forms instead of Google Forms) is prepared but off: `docs/SWITCH.md` lists every switch, the order to turn them on and the way back. `docs/OWNERSHIP.md` lists every account and secret by name and how each moves to church-owned accounts; `docs/ROTA-MASTER-PLAN.md` is the plan (no code) for the hub owning the rota one day.
 
@@ -71,6 +71,8 @@ A hook with reason `manual` always syncs and broadcasts, even when the data is t
 | Hook and fallback pull                 | `src/lib/server/sync.ts`, `src/routes/api/hook`, `src/routes/api/pull`              |
 | Realtime Worker                        | `workers/realtime/` (own `wrangler.jsonc`, types and tsconfig)                      |
 | Browser side                           | `src/lib/live.svelte.ts` (`LiveRota`)                                               |
+
+**Checked and changed are different times.** `meta.syncedAt` moves only when the Sheet's data differs. `pull_checks.checked_at` (migration `0060`) moves on every pull that read the Sheet. "Up to date" on `/admin` and the top rail goes by the check (stale after 30 minutes), and the words show both: "Checked 3 minutes ago. Sheet last changed Nov 23." (`src/lib/sync-words.ts`). Failed pulls record nothing.
 
 ### Photo and Video (whole-Sunday slots, contract 1.7, 2026-11-23)
 
@@ -205,6 +207,28 @@ Local sign-in as a coordinator (fixture mode, no bypass): put `ADMIN_EMAILS=sam@
 - Ticks are saved against a step id, not its position. Steps brought in from the Sheet keep their old position as their id ("0", "1"...), so ticks made before the move keep working; new steps get a letter-first id. Every save re-matches ids (`assignStepIds`): same words keep their id wherever they move, a step reworded in place keeps its id, anything else is new.
 - `/admin/checklists` (capability `checklists.edit`: editors, coordinators, admins) lists them and has the one-time "Bring them in" import (word for word, published, logged in `audit` as `checklists.import`; it refuses any step whose words would change). `/admin/checklists/<slug>` is the editor: arrive minutes, the guide, the block editor, Publish or Save as a draft with "What did you change?", and History with "Bring this back". No action deletes a checklist or a revision.
 - The Sheet's Checklists tab is now a copy: the Friday reminder still reads it (docs/SWITCH.md).
+
+## Date boundaries (what counts as over)
+
+One rule, `serviceState` in `src/lib/service-day.ts`: a day's services are `upcoming`, then `on` from the first start, then `over` once the last service's pack down ends (75 minutes live plus 30, `console.ts`), on the church clock. A special row has no regular time, so it is over at midnight. `rowState` judges a person by their own services on a row. Once over: My Sundays and the top rail move to the next date (today still counts as served), "Mark away" and "I can't make it" are neither offered nor accepted, open-job lists drop the day, and the Schedule grid leads with the next Sunday with earlier ones (35 days) behind "Show earlier Sundays". Lists that start at `today` only drop a row dated `today` (`finishedToday`). This Sunday (`/my/this-sunday`) is not changed by this.
+
+## Swaps (`/my/swap`)
+
+A volunteer offers one of their own upcoming jobs, either asking one person to trade a named Sunday or posting it to everyone trained. The other person answers in the notification centre or on the page. **Nothing changes on the rota until a coordinator approves** (`/admin` "Swaps to approve", and a "Needs you" row). Nobody is emailed. Rules: `src/lib/swaps.ts` (both on the rota; Trained or Training for the job they take; not away; never two jobs in one service). Server and state machine: `src/lib/server/swaps.ts`; tables `swaps`, `swap_passes` (migration `0060`, app-owned, nothing deleted). States: open, agreed, approving, done, declined, withdrawn, refused, expired, stale, half. One live swap per job. An unanswered offer lapses after 7 days or when its Sunday arrives.
+
+Sheet calls, only on approval: two `setSlot` with `by` = the coordinator and `expected` = the current holder, one after the other. The Sheet has no two-cell action, so if the second is refused (or a call never answers) whatever went through is written back. If writing back also fails the swap is marked `half` and the coordinator is told to check both Sundays. After success both people's "I'll be there" for those rows is removed so they are asked again. Capabilities `swaps.use`, `swaps.approve`.
+
+## Availability (`/my/availability`)
+
+The next twelve Sundays and special services as tiles; tap one to say you can't. Days already away are shown; a day you hold a job on links to "I can't make it" and cannot be ticked. Also "how often" and "never these weeks" (1st to 5th Sunday). Read only unless `FORMS_IN_APP` is `on`. Nothing is stored in the hub (`src/lib/server/availability.ts`).
+
+Sheet calls on "Send to the rota": one `checkIn` (services, how often, contact, away dates; never a note or "later"), then `setMyWishes` only if the never weeks changed, with the other wishes as they are. The Sheet's check-in emails the coordinators only on a clash, a note or "later"; the picker sends none, but a clash is still possible if the hub's copy is behind the Sheet. The check-in can only add away dates; taking one back is "Mark away" in My details (`setAway`).
+
+## Draft rota helper (`/admin/draft`)
+
+Suggestions for the open jobs in the next 4, 8 or 12 weeks, over the Sheet's own Draft Rota tab. A preview: nothing is stored or written until a coordinator accepts. Rules, in order, are written at the top of `src/lib/rota-draft.ts` (pure, deterministic, `rota-draft.spec.ts`): who is left out (not trained, away, already on that row, wrong service, past their last date, at their monthly maximum), then trained first, not a backup service, not a "never" week, rested, not beside someone they asked to avoid, with their buddy (live newcomer plans), least served in the last quarter, longest gap. Each suggestion shows its reasons and the next best; a job nobody fits says why.
+
+Sheet calls: each accepted suggestion is one `setSlot` with `expected ''` (`fillOpenSlot`), re-checked against the rules first. "Accept all" for a Sunday is the same calls one after another, never a bulk write. Capabilities `rota.draft` to see, `rota.edit` as well to accept.
 
 ## Finding cover: "I can't make it" to a filled slot (2026-11-22)
 
@@ -575,6 +599,8 @@ How many Sundays each person carries, live from the mirror (the whole Schedule t
 - **Decisions**: `documents` kind `decision` (title, owner, date, status open/agreed/done/dropped, note); archived, never deleted. Entered in the app, never in the repo. The goal and decisions are edited in a side `Sheet` (Edit, Add a decision), so the cards stay read-only.
 - **Trend**: `daily_stats` rows carry an optional `load.aheadShare` (average share of the next 52 weeks), no names, no version bump.
 - Who sees it: `health.read` (coordinators, admins). Church staff get team numbers, the goal and decision status on `/admin/staff`, never names.
+
+**Also on the page** (coordinators): **Rule of three**, people Trained (able to do it alone) per job, noted when under 3; **Down for a lot**, anyone on more than 2 Sundays in a month, or more than their Roster number, from this month to 8 weeks out; **Nobody fits**, open jobs in the next 8 weeks the draft helper could not suggest anyone for. Church staff see the three counts on `/admin/staff`, never names (`soloTrained`, `heavyMonths` in `rota-health.ts`).
 
 ## Backups and restore
 

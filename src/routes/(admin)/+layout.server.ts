@@ -3,7 +3,7 @@
 // Form actions are guarded again in #lib/server/admin-route.ts (layout loads do not cover them).
 import { env } from 'cloudflare:workers';
 import { requireCan } from '#lib/server/guards.js';
-import { getMeta } from '#lib/server/db.js';
+import { getMeta, lastChecked } from '#lib/server/db.js';
 import { loadRail } from '#lib/server/rail.js';
 import { loadFaces } from '#lib/server/profiles.js';
 import { can } from '#lib/capabilities.js';
@@ -29,5 +29,15 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	const faces = can(locals.roles, 'team.directory')
 		? await loadFaces(env.DB).catch(() => ({}))
 		: {};
-	return { ...who, version: meta?.version ?? null, syncedAt: meta?.syncedAt ?? '', rail, faces };
+	// Checked and changed are two different times (#lib/sync-words.js).
+	const checkedAt = await lastChecked(env.DB);
+	return {
+		...who,
+		version: meta?.version ?? null,
+		syncedAt: meta?.syncedAt ?? '',
+		checkedAt,
+		loadedAt: Date.now(),
+		rail,
+		faces
+	};
 };

@@ -31,7 +31,11 @@
 			disabled={!!busy}
 			onclick={() => go('yes')}
 		>
-			{action.type === 'cover' ? 'Yes, I can' : "I'll be there"}
+			{action.type === 'cover'
+				? 'Yes, I can'
+				: action.type === 'swap'
+					? 'Yes, swap'
+					: "I'll be there"}
 		</Button>
 		<Button
 			variant="secondary"
@@ -41,7 +45,7 @@
 			disabled={!!busy}
 			onclick={() => go('no')}
 		>
-			{action.type === 'cover' ? 'No' : "Can't"}
+			{action.type === 'cover' || action.type === 'swap' ? 'No' : "Can't"}
 		</Button>
 	{/if}
 </span>

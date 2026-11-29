@@ -7,7 +7,7 @@
 	import { page } from '$app/state';
 	import { adminLive } from '#lib/live-context.js';
 	import type { LiveStatus } from '#lib/live.svelte.js';
-	import { fmtStamp } from '../../routes/(admin)/admin/format.js';
+	import { syncCheck, syncWords } from '#lib/sync-words.js';
 
 	let { compact = false, onLight = false }: { compact?: boolean; onLight?: boolean } = $props();
 
@@ -19,8 +19,15 @@
 		live: 'Up to date',
 		offline: 'Offline, trying again'
 	};
-	// The (admin) layout load carries when the rota copy was last updated.
-	const synced = $derived(fmtStamp(String(page.data.syncedAt ?? '')));
+	// The (admin) layout load carries both times, judged at the moment it loaded.
+	const times = $derived({
+		checkedAt: String(page.data.checkedAt ?? ''),
+		changedAt: String(page.data.syncedAt ?? '')
+	});
+	const loadedAt = $derived(Number(page.data.loadedAt ?? 0));
+	const stale = $derived(status === 'live' && syncCheck(times, loadedAt) === 'stale');
+	const word = $derived(stale ? 'Not checked lately' : words[status]);
+	const detail = $derived(times.changedAt ? syncWords(times, loadedAt) : '');
 </script>
 
 <div
@@ -28,13 +35,13 @@
 	class="sync"
 	class:compact
 	class:light={onLight}
-	data-state={status}
-	title="Changes in the Sheet show up here at once"
+	data-state={stale ? 'offline' : status}
+	title={detail || 'Changes in the Sheet show up here at once'}
 >
 	<span class="dot" aria-hidden="true"></span>
 	<span class="text">
-		<span class="word">{words[status]}</span>
-		{#if synced && !compact}<span class="when">Rota copy from {synced}</span>{/if}
+		<span class="word">{word}</span>
+		{#if detail && !compact}<span class="when">{detail}</span>{/if}
 	</span>
 </div>
 

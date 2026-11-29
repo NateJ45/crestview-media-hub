@@ -77,7 +77,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'calendar',
 		section: 'schedule',
 		bar: true,
-		also: ['/my/first-sunday']
+		also: ['/my/first-sunday', '/my/swap', '/my/availability']
 	},
 	{
 		href: '/my/this-sunday',

@@ -13,7 +13,7 @@ import {
 	type Training
 } from '#lib/rota-types.js';
 import { SHEET_TRAINING_JOBS, SLOT_INFO, TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
-import { serviceDayFor } from '#lib/service-day.js';
+import { finishedToday, serviceDayFor } from '#lib/service-day.js';
 import {
 	addDays,
 	getMeta,
@@ -241,7 +241,12 @@ export async function overviewData(db: D1Database, today: string, now = new Date
 	]);
 	const sundaySteps = sundayStepCounts(progress);
 	// Everyone who could fill each gap (uncut, so an ask can be checked), then the best few.
-	const allOpen = fillCandidates(services, people, training, 99, sundaySteps);
+	// Nobody is asked to fill a service that is already over today (service-day.ts).
+	const clock = new Date(now);
+	const allOpen = fillCandidates(services, people, training, 99, sundaySteps).filter((g) => {
+		const row = services.find((s) => s.id === g.id);
+		return !row || row.date !== today || !finishedToday(clock, row, meta?.setup);
+	});
 	// "Who has confirmed" is about the service day that matters now (service-day.ts): today
 	// until its last service ends, then the next one.
 	const from = serviceDayFor(today, new Date(now), services, meta?.setup);
@@ -306,25 +311,40 @@ const EMPTY_CHOICES: Choices = {
 	slots: {}
 };
 
-export async function scheduleData(db: D1Database, today: string, weeks = ADMIN_WEEKS) {
-	const [services, people, meta] = await Promise.all([
-		servicesInRange(db, today, addDays(today, weeks * 7 - 1)),
+/** How far back "Show earlier Sundays" reaches. */
+export const SCHEDULE_BACK_DAYS = 35;
+
+export async function scheduleData(
+	db: D1Database,
+	today: string,
+	weeks = ADMIN_WEEKS,
+	now = new Date()
+) {
+	const [rows, people, meta] = await Promise.all([
+		servicesInRange(db, addDays(today, -SCHEDULE_BACK_DAYS), addDays(today, weeks * 7 - 1)),
 		listPeople(db),
 		getMeta(db)
 	]);
+	// The grid leads with what is still to come: a Sunday whose services are over goes to
+	// "earlier" (service-day.ts).
+	const past = (s: (typeof rows)[number]) =>
+		s.date < today || (s.date === today && finishedToday(now, s, meta?.setup));
+	const services = rows.filter((s) => !past(s));
+	const earlier = rows.filter(past);
 	const [confs, swaps] = await Promise.all([
 		confirmationsFor(
 			db,
-			services.map((s) => s.id)
+			rows.map((s) => s.id)
 		),
 		swapEntries(db)
 	]);
 	const states: Record<string, Partial<Record<SlotKey, SlotState>>> = {};
-	for (const s of services) states[s.id] = slotStates(s, confs, swaps);
+	for (const s of rows) states[s.id] = slotStates(s, confs, swaps);
 	return {
 		today,
 		weeks,
 		services,
+		earlier,
 		states,
 		names: onRota(people),
 		choices: meta?.choices ?? EMPTY_CHOICES,

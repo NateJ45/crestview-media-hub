@@ -6,6 +6,7 @@ import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { addDays, getMeta, listPeople, servicesInRange, todayIso } from '#lib/server/db.js';
 import { FAV_JOBS, NEVER_WEEKS, saveWishes, setAway, wishesOf } from '#lib/server/team-actions.js';
+import { finishedToday } from '#lib/service-day.js';
 import { teamDeps } from '#lib/server/team-env.js';
 import { jobsOf, jobWords } from '#lib/team.js';
 import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
@@ -107,13 +108,16 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			fav: [...FAV_JOBS]
 		},
 		others: people.filter((p) => p.rota !== rota && p.status === 'On rota').map((p) => p.rota),
-		away: rows.map((s) => ({
-			id: s.id,
-			date: s.date,
-			note: s.special ? s.note : '',
-			away: s.away.includes(rota),
-			jobs: jobWords(jobsOf(s, rota))
-		}))
+		// "Mark away" is not offered for a service that is already over.
+		away: rows
+			.filter((s) => !finishedToday(new Date(), s, meta?.setup, rota))
+			.map((s) => ({
+				id: s.id,
+				date: s.date,
+				note: s.special ? s.note : '',
+				away: s.away.includes(rota),
+				jobs: jobWords(jobsOf(s, rota))
+			}))
 	};
 };
 

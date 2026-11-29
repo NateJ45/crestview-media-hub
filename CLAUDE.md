@@ -213,6 +213,15 @@ README "Live Sunday mode", DESIGN.md "Live Sunday".
 - Anything new that shows a team member's contacts or photo, or puts a picture in public, must honour `contactLocked`, `teamPhotoAllowed` and `isPublicReady` (which includes the hold). Captions never name a minor.
 - Supervision is a calm prompt ("Check supervision"), never a block, never red, never worded as church policy. Never a real age, guardian or contact in code, fixtures, tests or commits.
 
+## Rota tools (swaps, availability, draft helper)
+
+- README "Date boundaries", "Swaps", "Availability", "Draft rota helper". "Over" is decided only by `src/lib/service-day.ts`; never compare a service time anywhere else.
+- A swap changes nothing until a coordinator approves; approval is two `setSlot` with `expected` the current holders, undone if the second fails (`writeBoth`, keep its tests). The person is always `locals.rota`.
+- Away dates live in the Sheet only. The picker saves through `checkIn` behind `FORMS_IN_APP`; never add a D1 store of away dates.
+- The draft helper is a preview. Its rules live in `src/lib/rota-draft.ts` (pure, deterministic); accepting is `fillOpenSlot`, one job at a time.
+- "Up to date" means a recent successful check (`pull_checks`), never just a live screen or a recent change.
+- Never test any of this against a real Sheet.
+
 ## Not built yet
 
 Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; README has the routes). Still to do:

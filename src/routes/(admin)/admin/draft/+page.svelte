@@ -1,11 +1,12 @@
 <script lang="ts">
-	// The Draft Rota tab, read only: nothing here goes on the Schedule until it is applied in the
-	// Sheet.
+	// Draft rota: the hub's helper suggests who could fill open jobs (nothing is written until a
+	// suggestion is accepted); under it the Sheet's Draft Rota tab, read only.
 	import { plural } from '#lib/format.js';
 	import { SERVICE_SLOT_KEYS } from '#lib/rota-types.js';
 	import { SLOT_INFO, shown } from '#lib/admin-info.js';
 	import { Badge, DataTable, EmptyState } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
+	import DraftHelper from '#lib/components/admin/DraftHelper.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import { fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
@@ -30,10 +31,21 @@
 </script>
 
 <AdminHeader
-	status={data.draft.length
-		? `Read only. ${plural(data.draft.length, 'Sunday')}, ${plural(gaps, 'job')} still needed.`
+	status={data.helper
+		? `${plural(data.helper.open, 'open job')} in the next ${data.helper.weeks} weeks.`
 		: 'Read only.'}
 />
+
+{#if data.helper}
+	<DraftHelper helper={data.helper} canEdit={data.canEdit} />
+{/if}
+
+<h2 class="sheet-title">The Sheet's own draft</h2>
+<p class="sheet-note">
+	{data.draft.length
+		? `Read only. ${plural(data.draft.length, 'Sunday')}, ${plural(gaps, 'job')} still needed.`
+		: 'Read only.'}
+</p>
 
 {#if data.draft.length === 0}
 	<EmptyState title="The Draft Rota tab is empty" icon="slides">
@@ -50,3 +62,15 @@
 		</DataTable>
 	</div>
 {/if}
+
+<style>
+	.sheet-title {
+		margin: var(--s-6) 0 var(--s-1);
+		font-size: var(--t-lg);
+	}
+	.sheet-note {
+		margin: 0 0 var(--s-3);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+</style>

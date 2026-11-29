@@ -140,6 +140,13 @@ export const CAPABILITIES = {
 	'minors.read': ['coordinator', 'admin'],
 	/** Mark someone under 18 and record the guardian, consent and who is in a picture. */
 	'minors.manage': ['coordinator', 'admin'],
+	// Rota tools (README "Swaps", "Availability", "Draft rota helper").
+	/** Offer one of your own jobs for a swap, and answer a swap asked of you (/my/swap). */
+	'swaps.use': ['volunteer', 'coordinator', 'admin'],
+	/** Approve or turn down an agreed swap: approving writes the Sheet. */
+	'swaps.approve': ['coordinator', 'admin'],
+	/** The draft rota helper's suggestions on /admin/draft (each acceptance is a rota.edit write). */
+	'rota.draft': ['coordinator', 'admin'],
 	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 
