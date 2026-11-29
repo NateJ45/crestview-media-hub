@@ -44,7 +44,8 @@
 		person: 'user',
 		video: 'play',
 		page: 'home',
-		screen: 'slides'
+		screen: 'slides',
+		document: 'list'
 	} as const satisfies Record<SearchKind, string>;
 
 	const query = $derived(searchState.query.trim());

@@ -4,6 +4,8 @@
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
+import { can } from '#lib/capabilities.js';
+import { libraryForGear, seesPrivate } from '#lib/server/library.js';
 import { openFaultsFor, reportFault } from '#lib/server/faults.js';
 import { getGear } from '#lib/server/gear.js';
 import { loadPanicDeck } from '#lib/server/panic-cards.js';
@@ -23,6 +25,10 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	return {
 		item,
 		faults,
+		// Its manual and papers, so a sticker leads to the manual in two taps.
+		documents: can(locals.roles, 'library.read')
+			? await libraryForGear(env.DB, item.id, { priv: seesPrivate(locals.roles) })
+			: [],
 		guides: item.guides.flatMap((slug) => {
 			const title = titles.get(slug);
 			return title ? [{ slug, title }] : [];

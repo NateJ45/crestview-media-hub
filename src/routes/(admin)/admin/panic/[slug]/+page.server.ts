@@ -8,6 +8,7 @@ import { requireCan } from '#lib/server/guards.js';
 import { listGear } from '#lib/server/gear.js';
 import { getPanicRecord, savePanicCard } from '#lib/server/panic-cards.js';
 import { listPages } from '#lib/server/wiki.js';
+import { listLibrary } from '#lib/server/library.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const EMPTY: PanicContent = { title: '', job: '', tries: [], grab: '', gear: [], fallback: '' };
@@ -18,7 +19,12 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const record = isNew ? null : await getPanicRecord(env.DB, params.slug);
 	if (!isNew && !record) error(404, 'That card is not there.');
 	if (record?.archived) redirect(303, '/admin/panic');
-	const [pages, gear] = await Promise.all([listPages(env.DB), listGear(env.DB)]);
+	const [pages, gear, library] = await Promise.all([
+		listPages(env.DB),
+		listGear(env.DB),
+		// Operators see the card, so only documents the whole team may open can be linked.
+		listLibrary(env.DB, { priv: false })
+	]);
 	return {
 		slug: params.slug,
 		card: record ?? EMPTY,
@@ -26,6 +32,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		expected: record?.updatedAt ?? '',
 		saved: url.searchParams.get('saved') === '1',
 		gear,
+		documents: library.map((d) => ({ id: d.id, title: d.title, old: d.status !== 'current' })),
 		guides: pages
 			.map((p) => ({ slug: p.slug, title: p.title }))
 			.sort((a, b) => a.title.localeCompare(b.title))
@@ -44,7 +51,8 @@ export const actions: Actions = {
 			tries: f.getAll('step').map((s, i) => ({ text: String(s), guide: guides[i] ?? '' })),
 			grab: field('grab'),
 			gear: f.getAll('gear').map(String),
-			fallback: field('fallback')
+			fallback: field('fallback'),
+			docs: f.getAll('docs').map(String)
 		};
 		const r = await savePanicCard(
 			env.DB,

@@ -11,6 +11,8 @@
 	import ContentList from '#lib/components/content/ContentList.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import { areaLabel, AREAS } from '#lib/wiki/types.js';
+	import LibrarySwitch from '#lib/components/library/LibrarySwitch.svelte';
+	import { can } from '#lib/capabilities.js';
 	import { guideCount, parentChoices, siblingsUnder, type FlatRow } from '#lib/wiki/tree-edit.js';
 	import { inSentence } from '#lib/wiki/when.js';
 	import { fmtAgo } from '../format.js';
@@ -157,6 +159,7 @@
 		<Button href="/admin/wiki/new" icon="plus">New guide</Button>
 	{/snippet}
 	{#snippet before()}
+		{#if can(page.data.myRoles, 'library.manage')}<LibrarySwitch current="guides" admin />{/if}
 		{#if result?.message}<Notice bad={!result.ok}>{result.message}</Notice>{/if}
 	{/snippet}
 	{#snippet cell(r)}

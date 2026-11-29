@@ -24,6 +24,7 @@
 		expected,
 		guides,
 		gear,
+		documents = [],
 		problems = {},
 		message = null,
 		bad = false
@@ -36,6 +37,8 @@
 		expected: string;
 		guides: { slug: string; title: string }[];
 		gear: GearItem[];
+		/** Library documents the whole team may open. */
+		documents?: { id: string; title: string; old: boolean }[];
 		problems?: PanicProblems;
 		message?: string | null;
 		bad?: boolean;
@@ -56,6 +59,10 @@
 	let linked = $state<string[]>([...card.gear]);
 	// svelte-ignore state_referenced_locally
 	let fallback = $state(card.fallback);
+	// svelte-ignore state_referenced_locally
+	let docs = $state<string[]>([...(card.docs ?? [])]);
+	const toggleDoc = (id: string) =>
+		(docs = docs.includes(id) ? docs.filter((d) => d !== id) : [...docs, id]);
 	let busy = $state(false);
 
 	const guideOptions = $derived([
@@ -76,7 +83,8 @@
 			}),
 		grab: grab || 'Who to grab',
 		gear: gear.filter((g) => linked.includes(g.id)),
-		fallback: fallback || 'The safe thing to do'
+		fallback: fallback || 'The safe thing to do',
+		docs: documents.filter((d) => docs.includes(d.id))
 	});
 
 	function move(i: number, by: number) {
@@ -234,6 +242,27 @@
 								hint={g.room || undefined}
 								checked={linked.includes(g.id)}
 								onchange={() => toggle(g.id)}
+							/>
+						{/each}
+					</fieldset>
+				</details>
+			{/if}
+
+			{#if documents.length}
+				<details open={!!problems.docs || undefined}>
+					<summary>Documents this card links ({docs.length} linked)</summary>
+					<fieldset class="gear">
+						<legend class="visually-hidden">Documents this card links</legend>
+						{#if problems.docs}<p class="err" role="alert">{problems.docs}</p>{/if}
+						{#each documents as d (d.id)}
+							<ChoiceChip
+								type="checkbox"
+								name="docs"
+								value={d.id}
+								label={d.title}
+								hint={d.old ? 'Not current' : undefined}
+								checked={docs.includes(d.id)}
+								onchange={() => toggleDoc(d.id)}
 							/>
 						{/each}
 					</fieldset>

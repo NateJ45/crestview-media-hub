@@ -9,12 +9,15 @@
 	import Icon from '../Icon.svelte';
 	import GearState from './GearState.svelte';
 	import GearTile from './GearTile.svelte';
+	import DocRows from '../library/DocRows.svelte';
+	import type { LibraryCard } from '#lib/library.js';
 
 	let {
 		item,
 		guides,
 		faults,
-		cards
+		cards,
+		documents = []
 	}: {
 		item: GearItem;
 		guides: { slug: string; title: string }[];
@@ -26,6 +29,8 @@
 			stopping: boolean;
 		}[];
 		cards: { slug: string; title: string }[];
+		/** Library documents that name this item. */
+		documents?: LibraryCard[];
 	} = $props();
 </script>
 
@@ -73,6 +78,19 @@
 					</li>
 				{/each}
 			</ul>
+		{/if}
+	</Card>
+
+	<Card
+		class="s-12"
+		title="Manual and documents"
+		link={{ href: `/wiki/library/record?gear=${item.id}`, label: 'Record of changes' }}
+		pad={documents.length ? 'flush' : 'line'}
+	>
+		{#if documents.length}
+			<DocRows docs={documents} />
+		{:else}
+			Nothing in the library names this item yet.
 		{/if}
 	</Card>
 

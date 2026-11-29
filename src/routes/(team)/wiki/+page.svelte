@@ -5,6 +5,7 @@
 	// the sections and what changed lately.
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import SectionIcon from '#lib/components/wiki/SectionIcon.svelte';
+	import LibrarySwitch from '#lib/components/library/LibrarySwitch.svelte';
 	import { hasAcademy } from '#lib/team.js';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { sectionOf } from '#lib/wiki/sections.js';
@@ -38,6 +39,10 @@
 	<AcademyHeader current="/wiki" {lede} actions={search} />
 {:else}
 	<PageHeader title="Guides" {lede} actions={search} />
+{/if}
+
+{#if can(data.myRoles, 'library.read')}
+	<LibrarySwitch current="guides" />
 {/if}
 
 {#if data.tree.length === 0}
