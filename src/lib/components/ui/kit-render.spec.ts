@@ -84,6 +84,15 @@ describe('kit markup', () => {
 		}).body;
 		expect(cb).toContain('type="checkbox"');
 		expect(cb).toContain('aria-describedby="r-hint"');
+		// Several boxes can share a name, so each must post its own value.
+		for (const value of ['1st', '3rd', 'Yes']) {
+			const box = render(Field, {
+				props: { label: value, id: value, type: 'checkbox', name: 'never', value }
+			}).body;
+			expect(box).toContain(`value="${value}"`);
+		}
+		// With no value the attribute is left off, so a single box still posts "on".
+		expect(cb).not.toContain('value=');
 		const email = render(Field, { props: { label: 'Email', id: 'e', type: 'email' } }).body;
 		expect(email).toContain('type="email"');
 	});
