@@ -30,6 +30,7 @@ import { livePaths } from '../training-paths.js';
 import { loadDirectory } from '../profiles.js';
 import { pageText } from '../search-sources.js';
 import type { SearchUnit } from './units.js';
+import { library } from './library.js';
 
 export interface IndexContext {
 	today: string;
@@ -41,6 +42,8 @@ export interface Indexer {
 	topics: string[];
 	/** Rebuilt when the day changes too (it only holds what is still ahead). */
 	daily?: boolean;
+	/** For a table with no trigger of ours: anything that changes when its rows do. */
+	stamp?: (db: D1Database) => Promise<string>;
 	build: (db: D1Database, ctx: IndexContext) => Promise<SearchUnit[]>;
 }
 
@@ -664,7 +667,7 @@ const reads: Indexer = {
 			}>();
 		return results.map((r) => ({
 			uid: `read:${r.id}`,
-			kind: 'library',
+			kind: 'document',
 			ref: r.ref,
 			title: r.title,
 			heading: 'What it says',
@@ -692,5 +695,6 @@ export const INDEXERS: Indexer[] = [
 	videos,
 	pages,
 	screens,
-	reads
+	reads,
+	library
 ];

@@ -40,6 +40,9 @@ Backups: the same R2 bucket as the media (`crestview-media-hub-media`), under `b
 written daily by the hub Worker (`docs/BACKUPS.md`). They hold real contact details and move with
 the account: after a move, download the latest first (`scripts/restore-backup.mjs --download-only`).
 
+Not set up, only needed for the search AI features (`docs/SWITCH.md`): the Workers AI binding
+`AI` (billed by Cloudflare) and the secret `ANTHROPIC_API_KEY` (billed by Anthropic).
+
 Settings (not secret, plain `vars` in `wrangler.jsonc`): `PUBLIC_ORIGIN`, `EXTRA_ORIGINS`,
 `REALTIME_URL`. Wrangler config also holds the D1 binding `DB` and the database ID.
 
@@ -65,8 +68,8 @@ re-deployed into the new one. Membership is the easy route and the better first 
    as an administrator. Nothing moves, nothing breaks. Use this while the church decides.
 3. To move for real: in the new account, make the D1 database
    (`wrangler d1 create`), then apply the migrations to it.
-4. The hub's own tables can also be moved with the daily backup (`docs/BACKUPS.md`). Or export the old data (`wrangler d1 export crestview-media-hub --remote`) and import it
-   into the new database. Only these tables hold things the Sheet cannot rebuild:
+4. The hub's own tables can also be moved with the daily backup (`docs/BACKUPS.md`). `wrangler d1 export` refuses a database with a full-text table, as this one has since
+   migration 0045, so use the backup (or drop `search_fts`, export, and re-run that migration). Only these tables hold things the Sheet cannot rebuild:
    `checklist_ticks`, `audit`, `enquiries`, `confirmations`, `daily_stats`, and the Better Auth tables (`user`, `session`,
    `account`, `verification`, `passkey`, `rateLimit`). The rota tables (`people`, `services`,
    `away`, `draft`, `training`, `checklists`, `logs`, `meta`) refill from the Sheet on the first pull.

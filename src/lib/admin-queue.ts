@@ -143,7 +143,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 					: `${q.misses.length} searches keep finding nothing`,
 			detail:
 				q.misses.length === 1
-					? `${first.devices} people in two weeks found nothing.`
+					? `Searched on ${first.devices} devices in two weeks, with nothing found.`
 					: `Starting with "${first.words}".`,
 			href: '/admin/search',
 			icon: 'search'

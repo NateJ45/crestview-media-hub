@@ -27,14 +27,17 @@ async function signatures(db: D1Database, indexers: Indexer[], today: string) {
 	]);
 	const version = new Map(changes.results.map((r) => [r.topic, r.version]));
 	const was = new Map(built.results.map((r) => [r.source, r.signature]));
-	return indexers.map((ix) => {
-		const signature = [
-			INDEX_VERSION,
-			ix.daily ? today : '',
-			...ix.topics.map((t) => version.get(t) ?? 0)
-		].join('|');
-		return { ix, signature, stale: was.get(ix.source) !== signature };
-	});
+	return Promise.all(
+		indexers.map(async (ix) => {
+			const signature = [
+				INDEX_VERSION,
+				ix.stamp ? await ix.stamp(db).catch(() => 'broken') : '',
+				ix.daily ? today : '',
+				...ix.topics.map((t) => version.get(t) ?? 0)
+			].join('|');
+			return { ix, signature, stale: was.get(ix.source) !== signature };
+		})
+	);
 }
 
 export async function refreshIndex(

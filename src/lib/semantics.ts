@@ -201,7 +201,7 @@ export const SEMANTICS = {
 	'find-guide': s('book', 'indigo', 'Guides'),
 	'find-lesson': s('medal', 'purple', 'Lessons'),
 	'find-checklist': s('list', 'cyan', 'Checklists'),
-	'find-library': s('image', 'indigo', 'Documents'),
+	'find-document': s('image', 'indigo', 'Documents'),
 	'find-gear': s('layers', 'cyan', 'Gear'),
 	'find-fault': s('alert', 'orange', 'Faults'),
 	'find-news': s('megaphone', 'orange', 'News'),

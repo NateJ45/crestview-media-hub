@@ -1316,3 +1316,10 @@ Coordinators: Academy level and badges on a person's page, read-only, one person
 list reflow use `animate:flip`, the picker's ring cross-fades its stroke. Transform, opacity and
 stroke only, no layout shift, UI under about 250ms (the gauge, the count-up and the moments may run
 longer), fades or nothing under `prefers-reduced-motion`. No GSAP.
+
+## Search (palette and results)
+
+- The palette is a full-height sheet under 1024px (it follows the visual viewport, so the keyboard never covers results) and a panel as tall as its content above. Rows 56px or more.
+- One list component (`search/Results.svelte`): direct answer, answer card, then groups with a count, each row an `IconTile` from `find-<kind>` in `semantics.ts`, the hit words in `<mark>` by offset, job chips in the job colour with icon and word. One row per group is in the Tab order; arrows move through all.
+- `/search`: filters are `ui/Chip` in `ui/ChipRow`, groups side by side on wide screens.
+- A followed result is scrolled to and lit (`.cv-landed`, `search/Landed.svelte`); no animation under reduced motion. Docs: `docs/SEARCH.md`.

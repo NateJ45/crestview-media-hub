@@ -95,7 +95,7 @@
 				<ol class="next">
 					{#each answer.next as n (n.href + n.heading)}
 						<li>
-							{#if !/^(Try|Step) d/.test(n.heading)}<strong>{n.heading}.</strong>{/if}
+							{#if !/^(Try|Step) \d/.test(n.heading)}<strong>{n.heading}.</strong>{/if}
 							{n.text}
 						</li>
 					{/each}

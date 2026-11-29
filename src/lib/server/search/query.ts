@@ -236,7 +236,7 @@ async function byUid(db: D1Database, scope: Scope, uids: string[]): Promise<Row[
 	return results;
 }
 
-const ANSWERABLE: readonly UnitKind[] = ['help', 'fix', 'guide', 'checklist', 'lesson', 'library'];
+const ANSWERABLE: readonly UnitKind[] = ['help', 'fix', 'guide', 'checklist', 'lesson', 'document'];
 
 /** The units that follow one inside the same thing. */
 export async function followingUnits(
@@ -283,7 +283,8 @@ async function answerCard(
 		})),
 		open: {
 			label: OPEN_WORDS[hit.kind] ?? 'Open the guide',
-			href: hit.href.split('#')[0].replace(/&step=\d+$/, '')
+			// The card is worked from its top; a section or step opens right at it.
+			href: card ? hit.href.replace(/&step=\d+$/, '') : hit.href
 		}
 	};
 }
@@ -414,10 +415,13 @@ export async function searchUnits(
 	const kept = scored.filter(({ row }) => {
 		const n = perRef.get(row.ref) ?? 0;
 		perRef.set(row.ref, n + 1);
-		return n < 2;
+		// A help card is one answer, however many of its lines match.
+		return n < (row.kind === 'help' ? 1 : 2);
 	});
 
-	const count = rows.length ? await counts(db, scope, match, f) : new Map<string, number>();
+	// A relaxed search counts only what it kept, not everything with any one word.
+	const count =
+		rows.length && !partial ? await counts(db, scope, match, f) : new Map<string, number>();
 	const perGroup = opts.perGroup ?? 4;
 	const groups: HitGroup[] = [];
 	// One line per card here: its steps are read on the card itself.

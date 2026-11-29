@@ -39,7 +39,7 @@ export const WEIGHTS = {
 		checklist: 5,
 		action: 4,
 		lesson: 3,
-		library: 2,
+		document: 2,
 		gear: 2,
 		screen: 2,
 		course: 1,

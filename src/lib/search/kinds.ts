@@ -10,7 +10,7 @@ export const UNIT_KINDS = [
 	'guide',
 	'lesson',
 	'checklist',
-	'library',
+	'document',
 	'gear',
 	'fault',
 	'news',

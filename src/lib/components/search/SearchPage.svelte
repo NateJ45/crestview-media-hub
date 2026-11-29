@@ -5,13 +5,15 @@
 	import type { Filters, QueryResponse } from '#lib/search/kinds.js';
 	import { groupLabel, JOB_LABEL, STATUS_LABEL, viewGroups } from '#lib/search/view.js';
 	import type { UnitKind } from '#lib/search/kinds.js';
-	import ChoiceChip from '../ChoiceChip.svelte';
+	import Chip from '../ui/Chip.svelte';
+	import ChipRow from '../ui/ChipRow.svelte';
 	import Button from '../ui/Button.svelte';
 	import EmptyState from '../ui/EmptyState.svelte';
 	import Field from '../ui/Field.svelte';
 	import PageHeader from '../ui/PageHeader.svelte';
 	import AskBox from './AskBox.svelte';
 	import Results from './Results.svelte';
+	import { sem } from '#lib/semantics.js';
 	import { moveRow } from './keys.js';
 	import { landing } from './landing.js';
 	import { createSearchLog } from './query.svelte.js';
@@ -49,9 +51,6 @@
 		for (const [k, v] of Object.entries(all)) if (v) p.set(k, v);
 		return `/search?${p}`;
 	}
-	const pick = (key: keyof Filters, value: string) =>
-		goto(href({ [key]: value }), { reset: false, replace: true });
-
 	const rows = $derived(
 		(
 			[
@@ -66,7 +65,8 @@
 				label,
 				options: (data.facets?.[key] ?? []).map((f) => ({
 					value: f.value,
-					text: `${words(f.value)} ${f.n}`
+					text: words(f.value),
+					n: f.n
 				}))
 			}))
 			// A filter with one choice filters nothing.
@@ -106,27 +106,27 @@
 	{#if rows.length}
 		<div class="filters">
 			{#each rows as r (r.key)}
-				<fieldset>
-					<legend>{r.label}</legend>
-					<ChoiceChip
-						type="radio"
-						name="f-{r.key}"
-						value=""
-						label="All"
-						checked={!data.filters[r.key]}
-						onchange={() => pick(r.key, '')}
-					/>
-					{#each r.options as o (o.value)}
-						<ChoiceChip
-							type="radio"
-							name="f-{r.key}"
-							value={o.value}
-							label={o.text}
-							checked={data.filters[r.key] === o.value}
-							onchange={() => pick(r.key, o.value)}
+				<div class="filter">
+					<span class="f-label" aria-hidden="true">{r.label}</span>
+					<ChipRow label={r.label}>
+						<Chip
+							label="All"
+							selected={!data.filters[r.key]}
+							href={href({ [r.key]: '' })}
+							replace
 						/>
-					{/each}
-				</fieldset>
+						{#each r.options as o (o.value)}
+							<Chip
+								label={o.text}
+								count={o.n}
+								icon={r.key === 'kind' ? sem(`find-${o.value}`).icon : undefined}
+								selected={data.filters[r.key] === o.value}
+								href={href({ [r.key]: o.value })}
+								replace
+							/>
+						{/each}
+					</ChipRow>
+				</div>
 			{/each}
 		</div>
 	{/if}
@@ -177,26 +177,21 @@
 	}
 	.filters {
 		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-3) var(--s-5);
-	}
-	fieldset {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
+		flex-direction: column;
 		gap: var(--s-2);
 		min-width: 0;
-		margin: 0;
-		padding: 0;
-		border: 0;
 	}
-	legend {
-		float: left;
-		margin-right: var(--s-2);
+	/* One line per filter: its name, then the chips, which scroll sideways if they must. */
+	.filter {
+		display: grid;
+		grid-template-columns: 4rem minmax(0, 1fr);
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.f-label {
 		font-size: var(--t-sm);
 		font-weight: 700;
 		color: var(--ink2);
-		line-height: var(--btn-h);
 	}
 	.said {
 		margin: 0;

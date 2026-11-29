@@ -319,16 +319,20 @@ It reads only the first 128 KB of each picture and prints counts and ids, never 
 
 **Offline and print:** pages, search data and pictures under `/wiki` use the same network-first, last-good-copy rule as `/my` and are emptied on sign-out. Printing hides the frame, opens every expander and shows steps as empty boxes.
 
-## Search (Ctrl+K, 2026-11-22)
+## Search (Ctrl+K, rebuilt 2026-11-29)
 
-One palette finds anything the signed-in person may see: guides and their sections (troubleshooting pages as "Fix it now"), checklists, Sundays ("Dec 24", "next Sunday", "Christmas Eve"), people (coordinators only), public pages, Learn videos, hub screens and a few actions ("Open this Sunday's schedule").
+One search answers what someone in the booth is asking. Full account: `docs/SEARCH.md`.
 
-- `GET /search.json` (`guides.read`, `private, max-age=60`) builds the list on request from the live tables: `SOURCES` in `src/lib/server/search-sources.ts`, each with the capability it needs, so a volunteer never receives the Roster, anyone else's Sundays or a coordinator screen. No stored index and no publish hooks, so nothing goes stale. Items never hold an email, phone number or away date. Team news is the `news` source (published items the viewer fits, same rule as `/my/news`, plus a "Write team news" action for `news.edit`). Adding a kind: write a source and add it to `SOURCES`.
-- The browser ranks on every keystroke (`src/lib/search/rank.ts`, no library): whole words, word starts and small typos; keywords (guide symptoms, a person's jobs) weigh most, then titles, headings, text. Groups by kind, "Fix it now" first, then by best match; a date in the query puts that Sunday first (`dates.ts`, `palette.ts`).
-- Offline: the service worker keeps the last `/search.json` (emptied at sign-in and sign-out) and marks a saved copy, so the palette says "No signal. Searching the copy saved on this phone."
-- With nothing typed: recent pages (this browser, per person, never on a shared computer), the troubleshooting fixes and the actions.
-- **Actions** (2026-11-22), each from a source with its capability: "Confirm my next Sunday" (`team.enter`, only while that Sunday has no yes for the slots held, goes to `/my`), "Open For you", "Subscribe to my calendar", "Ask someone to cover <job>" for the soonest open job (`rota.edit`, to `/admin#attn`), and "Switch to dark/light", "Large text", "Standard text" (`guides.read`). The look ones carry `run` instead of a link: the palette sets the theme or text size at once (`setTheme`, `setTextSize`), says so in a toast, and hides the one that would change nothing (`withoutCurrentLook`).
-- Searches that found nothing: after a pause the palette posts the words to `POST /search.json/miss`; `search_misses` (migration 0024, words and a count per day, never who) drops any word of a Roster name. `/admin/report` shows the top 15 of the last 90 days under "Searched for, not found".
+- **One index** in D1 (FTS5): a row per searchable unit (a guide or lesson section, a checklist step, a help card and its steps, gear, a fault, a person, news, a meeting, a shoot, a course, a path step, a Sunday, a screen, a video, a page; library documents when that table exists). Triggers mark what changed and it is rebuilt before the next search. Every read is filtered in SQL by the viewer's capabilities; no email, phone number or away date is ever in it.
+- **The palette** (Ctrl+K, "/", or the Search button): destinations and actions match at once in the browser from `GET /search.json`; everything else comes from `GET /search.json/q` as you type. A matching sentence or step with the words marked, job and room chips, and a link to the exact spot (scrolled to and lit). A sure match shows the step and the next two. Full height under 1024px. Arrows move, Tab jumps between groups.
+- **Offline or slow**: the saved list is searched instead and it says "Showing quick results". With nothing typed: recent pages, the troubleshooting pages and the actions (confirm my next Sunday, For you, calendar, ask for cover, appearance and text size).
+- **Vocabulary**: prefixes, typos ("Showing results for ..."), stems, and words that mean the same (`/admin/search`). "no sound" or "screen black" puts help cards first.
+- **Direct answers**: "my next Sunday", "who's on sound dec 6", "when is the next meeting", "what am I trained on", "open faults" (coordinators).
+- **Results page** `/search?q=`: every match with filters for kind, job, room and status.
+- **Misses** (`/admin/search`, in Insights): searches that found or opened nothing, words and counts only; add a word, pin a guide, start a guide, or ignore. Three devices puts it on "Needs you".
+- **AI** (read pictures, search by meaning, "Ask the hub"): built, off, and cost money if turned on (`docs/SWITCH.md`).
+- **Setup, Search**: "Reindex everything" and the AI switches.
+- Tests: the golden set and privacy tests in `src/lib/server/search`.
 
 ## Worship documents (2026-11-22)
 

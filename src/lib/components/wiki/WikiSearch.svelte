@@ -556,7 +556,8 @@
 	@media (min-width: 1024px) {
 		.search {
 			width: min(760px, 90vw);
-			height: auto;
+			/* As tall as what it holds: "auto" would stretch between the insets. */
+			height: fit-content;
 			max-height: min(82dvh, 760px);
 			margin: 7vh auto auto;
 			border-radius: var(--r-lg);
