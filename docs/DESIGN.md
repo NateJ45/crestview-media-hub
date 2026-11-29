@@ -590,6 +590,51 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`, `D
 - **Text stays HTML** (crisp at any width); screen readers get a table (`caption`, one row per
   item) and the drawing is hidden. Bars grow over `--dur-3`, 30ms apart; none under reduced motion.
 
+## Page aside and interactive charts (2026-11-29)
+
+**Page aside** (`ui/PageAside`): a sticky right column of info and actions for THIS page only, on
+pages that keep a reading measure. It never links to a destination (the sidebar and phone bar are
+the one navigation) and never moves an action that exists nowhere else on the page. Use it as
+`<PageAside label="...">` with the page as children and an `{#snippet aside()}`. From 62rem of
+page width (a container query, so a guide beside its tree folds sooner; `compact` is 54rem and
+17rem wide) it is a 20rem column under the rail (`--rail-top`), scrolling by itself when taller
+than the window; narrower it is a plain block after the page (`first` puts it before) and nothing
+is hidden. `measure="46rem"` keeps the page text to a reading line. A block that only makes sense
+beside the page takes `class="pa-beside-only"`; the same action in the page header takes
+`pa-folded-only` (so an action is on screen once, never twice). An aside with nothing left while
+folded drops its landmark. Words and numbers come from `src/lib/page-aside.ts` (contents from
+the parsed headings, path needs, checklist ring, lesson progress), tested in `page-aside.spec.ts`.
+Used on: guides (actions, "On this page" once the tree has stopped listing it, "Did this guide
+help?"), course lessons (ring, next lesson or quiz, contents), This Sunday (your part, checklist
+ring, order, "I can't make it", who is beside you), job paths (ring, next step, who signs off,
+courses). The coordinator person page keeps its details column but it is sticky and leads with
+"Training at a glance" (a button per job that opens that path). Editors keep their own frame.
+
+**Dashboards and lists do not get an aside**; they use the width: My Sundays is two columns from
+1280px (`.my`: ticket and next Sundays left; cover asks, fixes, news, Your year and Your path
+right; phones keep the one-column order by `order`), Today fills its row (`s-7` coverage next to
+`s-5`, training `s-9` with sign-ins `s-3`).
+
+**Charts for volunteers and coordinators** (all hand-made, tokens only):
+
+- `ui/Ring`: a small "x of y" ring (sweeps in over `--dur-3`, none under reduced motion), the
+  words in the middle and an "x of y" for screen readers; `Meter` stays the large one. Rings per job
+  path and per course on the Academy home, the current path and the checklist.
+- **Your year** is a `BarChart` by month of your own Sundays split by the job you did (job colours,
+  a Sunday counts once under its first job; still ahead hatched), a key with the numbers, then the
+  strip. Shaping: `chart-data.ts` (`yearByMonth`); `YearDay.job` comes from the same rows.
+- **Coverage strip** (`admin/CoverageStrip`, Today): one cell per Sunday of the next eight, "4/6",
+  "Full" or "2 open", a bar that fills with stripes on the open part; each cell links to that Sunday
+  on the Schedule. It replaced the filled-and-open bar chart (two charts of the same weeks are one
+  chart). A "confirmed so far" ring sits in "Who has confirmed".
+- **Path track** (`training/PathTrack`) over `PathSteps interactive`: a node per step (tick for
+  done, ring for next, a number and a word, never colour alone); a node opens its step and moves
+  focus there; each step folds to its title (a native `details`, so it works without script).
+- **Every `BarChart`** now has hover, focus and tap details: each bar is a focusable image whose
+  label is the exact numbers in words, mirrored in a line under the chart; the table stays as a
+  text version. The Report already has its own 30 days, 90 days and 1 year switch and rota health
+  its year switch; no new range switch was added to the other charts.
+
 ## Live and next
 
 `src/lib/service-status.ts` decides every lamp from the church clock (America/New_York) and the
@@ -885,6 +930,10 @@ A link that has run out is a `GoNotice` in words with a sign-in button, never an
 
 Do:
 
+- Put page-only info and actions in a `PageAside` on reading pages; never navigation, never a
+  second copy of an action the header already has beside it.
+- Give every chart a number and a word beside colour, a text version, keyboard focus on its
+  points, and no motion under reduced motion; show only the person's own numbers to a volunteer.
 - Keep the top rail to status and quick actions (a chip, a count, one action, a lamp); a
   destination belongs in the sidebar or phone bar.
 - Put the job or service name beside every colour; write buttons as what happens ("I can't make
