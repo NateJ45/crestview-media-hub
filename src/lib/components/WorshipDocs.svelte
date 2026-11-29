@@ -84,11 +84,11 @@
 		font-weight: 700;
 	}
 	.bare :global(.svc) {
-		padding-inline: 0;
+		padding: var(--s-1) 0;
 	}
 	.bare .foot,
 	.bare .calm {
-		padding-inline: 0;
+		padding: var(--s-1) 0;
 	}
 	.svc {
 		padding: var(--s-4) var(--s-5) 0;

@@ -44,3 +44,5 @@ export { default as Skeleton } from './Skeleton.svelte';
 export { default as IconTile } from './IconTile.svelte';
 export { default as CueTile } from './CueTile.svelte';
 export { default as SlimHeader } from './SlimHeader.svelte';
+export { default as Chip } from './Chip.svelte';
+export { default as ChipRow } from './ChipRow.svelte';

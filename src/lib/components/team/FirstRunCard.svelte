@@ -14,7 +14,16 @@
 	import { firstRunSteps, type FirstRunState, type FirstRunStep } from '#lib/first-run.js';
 	import type { FeedLinks } from '#lib/server/calendar-feed.js';
 
-	let { state: initial, calendar }: { state: FirstRunState; calendar: FeedLinks | null } = $props();
+	let {
+		state: initial,
+		calendar,
+		inline = false
+	}: {
+		state: FirstRunState;
+		calendar: FeedLinks | null;
+		/** Inside the Welcome card: the steps are tiles of its grid, with no card or ring of their own. */
+		inline?: boolean;
+	} = $props();
 
 	const steps = $derived(firstRunSteps(!!calendar));
 	// svelte-ignore state_referenced_locally
@@ -51,71 +60,79 @@
 	});
 </script>
 
-{#if !away && !all}
-	<Card sem="get-set-up" title="Get set up" figure="{count} of {steps.length}">
-		{#snippet action()}
-			<Button size="sm" variant="quiet" onclick={notNow}>Not now</Button>
-		{/snippet}
-		<div class="fr">
-			<div class="ring">
-				<Meter value={count} max={steps.length} label="Steps done" unit="done" size={96} />
-			</div>
-			<ol class="steps">
-				{#each steps as s, i (s.id)}
-					{@const ok = done.includes(s.id)}
-					<li class:ok>
-						<span class="mark" aria-hidden="true">
-							{#if ok}<Icon name="check" size={16} stroke={3} />{:else}{i + 1}{/if}
-						</span>
-						<div class="body">
-							<p class="t">
-								{s.title}{#if ok}<span class="visually-hidden">, done</span>{/if}
+{#snippet list()}
+	<ol class="steps" class:inline>
+		{#each steps as s, i (s.id)}
+			{@const ok = done.includes(s.id)}
+			<li class:ok>
+				<span class="mark" aria-hidden="true">
+					{#if ok}<Icon name="check" size={16} stroke={3} />{:else}{i + 1}{/if}
+				</span>
+				<div class="body">
+					<p class="t">
+						{s.title}{#if ok}<span class="visually-hidden">, done</span>{/if}
+					</p>
+					{#if !ok}
+						{#if s.id === 'profile'}
+							<p class="how">A picture and a line about you, so new people know who is who.</p>
+							<p>
+								<Button size="sm" variant="secondary" icon="user" href="/my/details#profile">
+									Set up my profile
+								</Button>
 							</p>
-							{#if !ok}
-								{#if s.id === 'profile'}
-									<p class="how">A picture and a line about you, so new people know who is who.</p>
-									<p>
-										<Button size="sm" variant="secondary" icon="user" href="/my/details#profile">
-											Set up my profile
-										</Button>
-									</p>
-								{:else if s.id === 'calendar' && calendar}
-									<CalendarSubscribe links={calendar} onused={() => mark('calendar')} />
-								{:else if s.id === 'appearance'}
-									<div class="choices">
-										<ThemeChoice compact />
-										<TextSizeChoice compact />
-									</div>
-									<p>
-										<Button size="sm" variant="secondary" onclick={() => mark('appearance')}>
-											That suits me
-										</Button>
-									</p>
-								{:else if s.id === 'learn'}
-									<form method="POST" action="/my/get-set-up?/step">
-										<input type="hidden" name="step" value="learn" />
-										<input type="hidden" name="next" value="/my/learn" />
-										<Button type="submit" size="sm" variant="secondary" icon="route">
-											Open my learning path
-										</Button>
-									</form>
-								{:else if s.id === 'home-screen'}
-									<p class="how">
-										iPhone: tap Share, then Add to Home Screen. Android: the menu, then Install app.
-									</p>
-									<p>
-										<Button size="sm" variant="secondary" onclick={() => mark('home-screen')}>
-											I've added it
-										</Button>
-									</p>
-								{/if}
-							{/if}
-						</div>
-					</li>
-				{/each}
-			</ol>
-		</div>
-	</Card>
+						{:else if s.id === 'calendar' && calendar}
+							<CalendarSubscribe links={calendar} onused={() => mark('calendar')} />
+						{:else if s.id === 'appearance'}
+							<div class="choices">
+								<ThemeChoice compact />
+								<TextSizeChoice compact />
+							</div>
+							<p>
+								<Button size="sm" variant="secondary" onclick={() => mark('appearance')}>
+									That suits me
+								</Button>
+							</p>
+						{:else if s.id === 'learn'}
+							<form method="POST" action="/my/get-set-up?/step">
+								<input type="hidden" name="step" value="learn" />
+								<input type="hidden" name="next" value="/my/learn" />
+								<Button type="submit" size="sm" variant="secondary" icon="route">
+									Open my learning path
+								</Button>
+							</form>
+						{:else if s.id === 'home-screen'}
+							<p class="how">
+								iPhone: tap Share, then Add to Home Screen. Android: the menu, then Install app.
+							</p>
+							<p>
+								<Button size="sm" variant="secondary" onclick={() => mark('home-screen')}>
+									I've added it
+								</Button>
+							</p>
+						{/if}
+					{/if}
+				</div>
+			</li>
+		{/each}
+	</ol>
+{/snippet}
+
+{#if !away && !all}
+	{#if inline}
+		{@render list()}
+	{:else}
+		<Card sem="get-set-up" title="Get set up" figure="{count} of {steps.length}">
+			{#snippet action()}
+				<Button size="sm" variant="quiet" onclick={notNow}>Not now</Button>
+			{/snippet}
+			<div class="fr">
+				<div class="ring">
+					<Meter value={count} max={steps.length} label="Steps done" unit="done" size={96} />
+				</div>
+				{@render list()}
+			</div>
+		</Card>
+	{/if}
 {/if}
 
 <style>
@@ -127,6 +144,16 @@
 	}
 	.ring {
 		flex: none;
+	}
+	/* Inline: each step is a tile of the Welcome card's grid (the list itself steps aside). */
+	.steps.inline {
+		display: contents;
+	}
+	.steps.inline li {
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sf2);
+		box-shadow: inset 0 0 0 1px var(--ln);
 	}
 	.steps {
 		flex: 1 1 260px;

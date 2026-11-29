@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Progress: your level, XP over time, every badge, where the XP came from and what your level
 	// unlocks. Your own numbers only; there is no one to compare with here. docs/DESIGN.md "Game layer".
+	import { plural } from '#lib/format.js';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import BadgeShelf from '#lib/components/game/BadgeShelf.svelte';
 	import Fold from '#lib/components/game/Fold.svelte';
@@ -46,8 +47,10 @@
 					level={data.level}
 					accent={data.reward.accent}
 					frame={data.reward.frame}
-					facts="{data.facts.sundays} Sundays, {data.facts.lessons} lessons, {data.facts
-						.courses} courses, {earnedCount} of {BADGES.length} badges."
+					facts="{plural(data.facts.sundays, 'Sunday')}, {plural(
+						data.facts.lessons,
+						'lesson'
+					)}, {plural(data.facts.courses, 'course')}, {earnedCount} of {BADGES.length} badges."
 				/>
 			</Card>
 		</div>

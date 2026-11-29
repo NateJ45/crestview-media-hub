@@ -51,7 +51,7 @@
 	);
 </script>
 
-<header class="ph">
+<header class="ph" class:compact={signedIn}>
 	{#if breadcrumb?.length}
 		<nav class="crumbs" aria-label="Breadcrumb">
 			<ol>
@@ -70,16 +70,18 @@
 	{/if}
 	<div class="row">
 		<div class="lead">
-			{#if tile}<span class="tile"><IconTile sem={tile} size="lg" /></span>{/if}
+			{#if tile}<span class="tile"><IconTile sem={tile} size={signedIn ? 'md' : 'lg'} /></span>{/if}
 			<div class="text">
-				<h1 class:serif={useSerif}>{title}</h1>
-				{#if lede}<p class="lede">{lede}</p>{/if}
-				{#if status || meta}
-					<div class="meta">
-						{#if status}<p class="status">{status}</p>{/if}
-						{#if meta}{@render meta()}{/if}
-					</div>
-				{/if}
+				<div class="line">
+					<h1 class:serif={useSerif}>{title}</h1>
+					{#if status || meta}
+						<div class="meta">
+							{#if status}<p class="status">{status}</p>{/if}
+							{#if meta}{@render meta()}{/if}
+						</div>
+					{/if}
+				</div>
+				{#if lede}<p class="lede" title={lede}>{lede}</p>{/if}
 			</div>
 		</div>
 		{#if actions}<div class="actions">{@render actions()}</div>{/if}
@@ -205,6 +207,58 @@
 			justify-content: space-between;
 		}
 		.actions {
+			flex-shrink: 0;
+		}
+	}
+
+	.line {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 var(--s-3);
+		min-width: 0;
+	}
+
+	/* App pages (signed in): ONE line, icon tile, title, a short status, actions at the right.
+	   The lede is a single muted line under it from 900px (it ends in an ellipsis rather than
+	   wrapping), and may wrap on a phone. docs/DESIGN.md "Page header". */
+	.compact .lead {
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.compact .tile {
+		align-self: center;
+	}
+	.compact h1 {
+		font-size: var(--t-xl);
+		line-height: 1.2;
+	}
+	.compact .text {
+		gap: 2px;
+	}
+	.compact .lede {
+		font-size: var(--t-sm);
+		line-height: 1.4;
+		color: var(--ink3);
+		max-width: none;
+	}
+	.compact .row {
+		gap: var(--s-2) var(--s-4);
+	}
+	@media (min-width: 900px) {
+		.compact .lede {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+	@media (min-width: 640px) {
+		.compact .row {
+			flex-direction: row;
+			align-items: center;
+			justify-content: space-between;
+		}
+		.compact .actions {
 			flex-shrink: 0;
 		}
 	}

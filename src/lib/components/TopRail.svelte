@@ -106,12 +106,6 @@
 
 	{#if plan.quick === 'cant' && data.sunday}
 		<a href={cantHref(data.sunday.id)} class="quick">I can't make it</a>
-	{:else if plan.quick === 'needs' && data.needs !== null}
-		<a href="/admin" class="quick" aria-label={needsLabel(data.needs)}>
-			Needs you{#if data.needs > 0}<span class="count" aria-hidden="true">
-					{badgeCount(data.needs)}
-				</span>{/if}
-		</a>
 	{/if}
 
 	{#if plan.lampHref}
@@ -246,20 +240,6 @@
 	.rb :global(.ib:focus-visible) {
 		outline-color: var(--r-focus);
 	}
-	.count {
-		min-width: 18px;
-		height: 18px;
-		padding: 0 5px;
-		border-radius: var(--r-pill);
-		background: #ffffff;
-		color: var(--acc);
-		font-size: var(--t-xs);
-		font-weight: 700;
-		line-height: 18px;
-		text-align: center;
-		font-variant-numeric: tabular-nums;
-	}
-
 	.quick {
 		display: none;
 		align-items: center;
@@ -407,10 +387,6 @@
 		.rb :global(.ib:hover) {
 			background: var(--sf2);
 			color: var(--ink);
-		}
-		.count {
-			background: var(--btn);
-			color: var(--btnink);
 		}
 		.quick {
 			background: var(--sf);

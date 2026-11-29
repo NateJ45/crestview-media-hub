@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Draft Rota tab, read only: nothing here goes on the Schedule until it is applied in the
 	// Sheet.
+	import { plural } from '#lib/format.js';
 	import { SERVICE_SLOT_KEYS } from '#lib/rota-types.js';
 	import { SLOT_INFO, shown } from '#lib/admin-info.js';
 	import { Badge, DataTable, EmptyState } from '#lib/components/ui/index.js';
@@ -30,7 +31,7 @@
 
 <AdminHeader
 	status={data.draft.length
-		? `Read only. ${data.draft.length} Sundays, ${gaps} ${gaps === 1 ? 'job' : 'jobs'} still needed.`
+		? `Read only. ${plural(data.draft.length, 'Sunday')}, ${plural(gaps, 'job')} still needed.`
 		: 'Read only.'}
 />
 

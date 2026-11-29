@@ -28,7 +28,7 @@
 	const MIN = 150;
 	const GAP = 8;
 	const fit = $derived(Math.max(1, Math.floor((width + GAP) / (MIN + GAP)) || 1));
-	const shown = $derived(items.slice(0, fit));
+	const shown = $derived(items.slice(0, width > 0 && width < 640 ? 8 : fit));
 </script>
 
 <section class="strip" aria-label="Schedule of service">
@@ -38,9 +38,7 @@
 			{service}, {weekIn ? "this week's order is in" : 'the usual order'}
 		</p>
 		<div class="go">
-			<Button variant="secondary" size="sm" {href} iconEnd="arrow-right">
-				Open the full order
-			</Button>
+			<Button variant="secondary" size="sm" {href} iconEnd="arrow-right">Full order</Button>
 		</div>
 	</header>
 	{#if weekIn}
@@ -114,20 +112,29 @@
 		display: grid;
 		gap: 8px;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.375rem), 1fr));
-		grid-auto-rows: 5.25rem;
+		grid-auto-rows: 6.25rem;
 	}
 	.cell {
 		display: flex;
 		min-width: 0;
 	}
-	/* On a phone the strip is just the header and its button: the tiles are one tap away. */
+	/* On a phone the tiles are one compact row that scrolls sideways (the whole order is one tap
+	   away in the header's button). */
 	@container pa (max-width: 40rem) {
 		.tiles {
-			display: none;
+			grid-auto-flow: column;
+			grid-template-columns: none;
+			grid-auto-columns: 8.5rem;
+			grid-auto-rows: 5rem;
+			overflow-x: auto;
+			scrollbar-width: none;
+			padding: 3px;
+			margin: -3px;
+			mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
 		}
 	}
 	:global(.strip .t-title) {
-		font-size: var(--t-md);
+		font-size: var(--t-base);
 		font-weight: 700;
 		line-height: 1.2;
 		display: -webkit-box;

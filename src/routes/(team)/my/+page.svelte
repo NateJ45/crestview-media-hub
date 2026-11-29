@@ -221,12 +221,12 @@
 <svelte:head><title>My Sundays · Crestview Media Team</title></svelte:head>
 
 <div class="page-wrap page-col">
-	<PageHeader title="{hello}, {data.rota}" {status} />
+	<PageHeader title={welcome ? `Welcome, ${data.rota}` : `${hello}, ${data.rota}`} {status} />
 
 	{#if welcome}
 		<WelcomePanel name={data.rota} {welcome} plan={data.newcomer.plan}>
 			{#snippet setup()}
-				{#if showFirst}<FirstRunCard state={data.firstRun} calendar={data.calendar} />{/if}
+				{#if showFirst}<FirstRunCard inline state={data.firstRun} calendar={data.calendar} />{/if}
 			{/snippet}
 		</WelcomePanel>
 	{/if}
@@ -254,6 +254,8 @@
 									{/if}
 								</p>
 							</div>
+							<!-- No arrival time on a special service: its note goes right under the date. -->
+							{#if !arrive && next.note}<p class="sub">{next.note}</p>{/if}
 							{#if daysTo === 0 && onDay.service}
 								<p class="lamp" role="status">
 									<StatusLamp state={onDay.state} />
@@ -266,10 +268,12 @@
 							{/if}
 
 							<dl class="facts">
-								<div class="fact">
-									<dt>Arrive by</dt>
-									<dd class="big">{arrive ?? 'See the note'}</dd>
-								</div>
+								{#if arrive}
+									<div class="fact">
+										<dt>Arrive by</dt>
+										<dd class="big">{arrive}</dd>
+									</div>
+								{/if}
 								<div class="fact">
 									<dt>Your job</dt>
 									<dd>
@@ -346,7 +350,7 @@
 								</dl>
 							{/if}
 							<WeekNote {phase} jobs={next.jobs} orderIn={data.orderIn} {ready} {checklistHref} />
-							{#if next.note}<p class="sub">{next.note}</p>{/if}
+							{#if arrive && next.note}<p class="sub">{next.note}</p>{/if}
 							{#if next.learning}
 								<p class="sub">Someone is learning alongside you this week.</p>
 							{/if}

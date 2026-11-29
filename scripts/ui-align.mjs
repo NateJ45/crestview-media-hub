@@ -34,7 +34,20 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base) || !cookies.coord) 
 }
 
 const ROUTES = {
-	volunteer: ['/my', '/my/for-you', '/my/news', '/my/shoots', '/my/details', '/my/settings'],
+	volunteer: [
+		'/my',
+		'/my/for-you',
+		'/my/news',
+		'/my/shoots',
+		'/my/details',
+		'/my/settings',
+		'/my/team',
+		'/my/gear',
+		'/my/this-sunday',
+		'/my/this-sunday/order',
+		'/my/learn',
+		'/my/learn/progress'
+	],
 	coord: [
 		'/my/for-you',
 		'/worship',
@@ -49,7 +62,11 @@ const ROUTES = {
 		'/admin/setup',
 		'/admin/logs',
 		'/admin/report',
-		'/admin/health'
+		'/admin/health',
+		'/admin/faults',
+		'/admin/gear',
+		'/admin/meetings',
+		'/admin/feedback'
 	]
 };
 const TRAILING = ['.jc', '.chev', '.go', '.lv', '.jobs', '[data-align]'];

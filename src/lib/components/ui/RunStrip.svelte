@@ -2,6 +2,7 @@
 	// A run of Sundays in a row as small blocks, one per Sunday, wrapping on phones. Blocks in
 	// the first year are solid, blocks in a later year hatched, named in the key, so the year
 	// is never colour alone. The label says it all in words; the blocks are one image.
+	import { plural } from '#lib/format.js';
 	let {
 		name,
 		days,
@@ -30,7 +31,7 @@
 
 <div class="run">
 	<p class="label">{label}</p>
-	<div class="blocks" role="img" aria-label="{days.length} Sundays: {perYear}">
+	<div class="blocks" role="img" aria-label="{plural(days.length, 'Sunday')}: {perYear}">
 		{#each days as d, i (d)}
 			<i class="b" class:later={d.slice(0, 4) !== firstYear} style:--i={Math.min(i, 60)}></i>
 		{/each}

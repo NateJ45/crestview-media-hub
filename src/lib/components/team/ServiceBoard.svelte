@@ -140,6 +140,24 @@
 		min-height: 2rem;
 		padding-top: var(--s-1);
 	}
+	@container pa (max-width: 40rem) {
+		.sboard {
+			gap: var(--s-2);
+		}
+		/* Name and time on one row, the room and the confirmed gauge on the next. */
+		.bh {
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
+			gap: 2px var(--s-3);
+		}
+		.l1 {
+			grid-column: 1 / -1;
+		}
+		.gauge {
+			min-height: 0;
+			padding-top: 0;
+		}
+	}
 	.stations {
 		flex: 1;
 		margin: 0;
@@ -148,7 +166,7 @@
 		display: grid;
 		gap: 8px;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		grid-auto-rows: minmax(7rem, 1fr);
+		grid-auto-rows: minmax(6rem, 1fr);
 		align-items: stretch;
 	}
 	.cell {

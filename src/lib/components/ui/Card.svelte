@@ -10,7 +10,8 @@
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import IconTile from './IconTile.svelte';
-	import { sem as lookup } from '#lib/semantics.js';
+	import { page } from '$app/state';
+	import { sem as lookup, semForTitle } from '#lib/semantics.js';
 	import { changed } from '#lib/motion.js';
 
 	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
@@ -62,6 +63,9 @@
 
 	const uid = $props.id();
 	const hid = $derived(titleId ?? `card-${uid}`);
+	// Every headed card has its icon tile: the named one, else one read from the title.
+	const signed = $derived(/^\/(my|admin|wiki|welcome|worship)(\/|$)/.test(page.url.pathname));
+	const tileSem = $derived(sem ?? (title ? semForTitle(title, page.url.pathname) : 'fallback'));
 </script>
 
 {#if href}
@@ -82,8 +86,8 @@
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 		aria-labelledby={hid}
 	>
-		<header class="ch" class:tinted={!!sem} data-hue={sem ? lookup(sem).hue : undefined}>
-			{#if sem}<IconTile {sem} size="sm" />{/if}
+		<header class="ch" class:tinted={signed} data-hue={signed ? lookup(tileSem).hue : undefined}>
+			{#if signed}<IconTile sem={tileSem} size="sm" />{/if}
 			<svelte:element this={`h${level}`} class="ch-title" id={hid}>
 				{title}
 				{#if figure !== undefined && figure !== ''}

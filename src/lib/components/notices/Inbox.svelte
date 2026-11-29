@@ -8,7 +8,7 @@
 	import { goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
-	import { Badge, Card, EmptyState, Sheet } from '../ui/index.js';
+	import { Badge, Card, Chip, ChipRow, EmptyState, Sheet } from '../ui/index.js';
 	import NoticeDetail from './NoticeDetail.svelte';
 	import NoticeRow from './NoticeRow.svelte';
 	import { postQuietly } from './send.js';
@@ -78,6 +78,14 @@
 		const s = q.toString();
 		return `/my/for-you${s ? `?${s}` : ''}`;
 	}
+	const FILTER_ICON = {
+		all: 'inbox',
+		answer: 'hand',
+		schedule: 'calendar',
+		requests: 'chat',
+		updates: 'megaphone',
+		meetings: 'team'
+	} as const;
 	const count = (g: (typeof FILTERS)[number]['id']) => items.filter((i) => inFilter(i, g)).length;
 	const close = () => goto(href({ item: null }), { replace: true, reset: false });
 
@@ -93,20 +101,18 @@
 	</EmptyState>
 {/snippet}
 
-<nav class="chips" aria-label="Show">
+<ChipRow label="Show">
 	{#each FILTERS as f (f.id)}
-		<a
+		<Chip
 			href={href({ g: f.id, item: null })}
-			class="chip"
-			aria-current={filter === f.id ? 'true' : undefined}
-			data-sveltekit-reset="false"
-			data-sveltekit-replacestate
-		>
-			{f.label}
-			<span class="n">{count(f.id)}</span>
-		</a>
+			label={f.label}
+			icon={FILTER_ICON[f.id]}
+			count={count(f.id)}
+			selected={filter === f.id}
+			replace
+		/>
 	{/each}
-</nav>
+</ChipRow>
 
 <div class="panes">
 	<div class="listpane">
@@ -203,45 +209,9 @@
 {/if}
 
 <style>
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
-	}
-	.chip {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: var(--btn-h);
-		padding: 0 var(--s-3);
-		border-radius: var(--r-pill);
-		background: var(--sf);
-		box-shadow: inset 0 0 0 1px var(--ln2);
-		color: var(--ink);
-		font-size: var(--t-sm);
-		font-weight: 600;
-		text-decoration: none;
-		transition:
-			background-color var(--dur-1) var(--press),
-			color var(--dur-1) var(--press);
-	}
-	.chip:hover {
-		background: var(--sf2);
-	}
-	.chip[aria-current='true'] {
-		background: var(--accbg);
-		color: var(--acc);
-		box-shadow: inset 0 0 0 2px var(--acc);
-	}
-	.chip:focus-visible,
 	.meet:focus-visible {
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
-	}
-	.n {
-		color: var(--ink3);
-		font-size: var(--t-xs);
-		font-weight: 700;
 	}
 	.panes {
 		display: grid;

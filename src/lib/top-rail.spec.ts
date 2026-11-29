@@ -77,7 +77,7 @@ describe('what each role sees in the rail', () => {
 	});
 	it('gives a coordinator "Needs you" and the sync state, not "I can\'t make it"', () => {
 		const p = railPlan(['coordinator'], 'admin', { sunday, needs: 3 });
-		expect(p).toMatchObject({ chip: 'sunday', bell: true, quick: 'needs', sync: true });
+		expect(p).toMatchObject({ chip: 'sunday', bell: true, quick: null, sync: true });
 		const team = railPlan(['coordinator'], 'team', { sunday, needs: 3 });
 		expect(team.quick).toBe('cant');
 		expect(team.sync).toBe(false);

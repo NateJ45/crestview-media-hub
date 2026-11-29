@@ -186,8 +186,8 @@
 				<div class="insp">
 					{#if mine.length}
 						<section class="blk">
-							<h2><Icon name="user" size={18} stroke={2.3} />Your part</h2>
-							<ul class="pa-list">
+							<h2 class="yp"><Icon name="user" size={18} stroke={2.3} />Your part</h2>
+							<ul class="pa-list yp">
 								{#each mine as g (g.title)}
 									{#each g.members.filter((m) => m.you) as m (m.role)}
 										<li>
@@ -384,10 +384,20 @@
 		color: var(--ink3);
 		font-size: var(--t-sm);
 	}
-	/* On a phone the boards already show everyone on your job, so "With you" is left out. */
+	/* On a phone your tile already says "Yours" and where: the repeat of it is left out, which keeps
+	   the page short enough to scan (the schedule tiles and "With you" stay in). */
 	@container pa (max-width: 40rem) {
-		.with {
+		.yp,
+		.foot {
 			display: none;
+		}
+	}
+	/* On a phone "With you" is one wrapping row of names instead of a column. */
+	@container pa (max-width: 40rem) {
+		.pa-list.with {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--s-2) var(--s-4);
 		}
 	}
 	.fade {

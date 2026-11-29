@@ -85,7 +85,6 @@
 
 <div class="prof">
 	<aside class="stack side" aria-label="About {data.person.rota}">
-		<TrainingGlance paths={data.paths} selected={job} onpick={(j) => (job = j)} {levelTone} />
 		<Card sem="contact" title="How to reach them">
 			<dl class="facts">
 				<dt>Email</dt>
@@ -98,6 +97,7 @@
 					<dd>{data.person.best}</dd>{/if}
 			</dl>
 		</Card>
+		<TrainingGlance paths={data.paths} selected={job} onpick={(j) => (job = j)} {levelTone} />
 		<Card sem="wishes" title="What they would like">
 			<dl class="facts">
 				<dt>Services</dt>
