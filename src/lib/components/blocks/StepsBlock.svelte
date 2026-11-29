@@ -27,9 +27,22 @@
 {/if}
 
 <style>
+	/* A light band (the card colour) running the full width of the screen, so the page changes
+	   surface here (DESIGN.md "Rhythm"). */
 	.with-head {
 		scroll-margin-top: var(--sticky-top);
+		position: relative;
+		isolation: isolate;
 		display: grid;
 		gap: var(--s-4);
+		padding-block: var(--s-8);
+	}
+	.with-head::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: 0 calc(50% - 50vw);
+		background: var(--sf);
+		border-block: 1px solid var(--ln);
 	}
 </style>

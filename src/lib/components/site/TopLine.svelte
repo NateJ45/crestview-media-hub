@@ -16,7 +16,8 @@
 
 	let { onDark = false, back = null }: { onDark?: boolean; back?: string | null } = $props();
 
-	const onTry = $derived(page.url.pathname.startsWith('/try'));
+	// On home the hero and the Dock's Join already carry "Try a Sunday", so the corner leaves it out.
+	const onTry = $derived(page.url.pathname.startsWith('/try') || page.url.pathname === '/');
 	const onSignIn = $derived(page.url.pathname.startsWith('/sign-in'));
 
 	let corners = $state<Corners>('top');

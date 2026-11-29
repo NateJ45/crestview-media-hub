@@ -111,7 +111,7 @@ export function homePage(): PageMeta {
 				figure: 'next 8 Sundays',
 				link: { label: 'How to start', href: '#join' },
 				coveredText:
-					'**Every job is covered for the next 8 Sundays.** New people are still welcome: more hands means fewer Sundays each.',
+					'**There is room for you.** Every job has someone for the next 8 Sundays, so you would start by shadowing: watch one Sunday, do a little the next, then take a turn. More hands means fewer Sundays each.',
 				neededText:
 					'We need the most help on **{job}**. One Sunday a month makes a real difference, and you would never be on your own.',
 				button: { label: 'Try a Sunday', href: tryHref }

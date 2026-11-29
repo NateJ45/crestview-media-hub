@@ -62,6 +62,10 @@
 <ShortcutHelp />
 
 <style>
+	/* A field or anchor scrolled into view stops above the Dock, never under it. */
+	:global(html:has(.shell)) {
+		scroll-padding-bottom: var(--dock-clear);
+	}
 	.skip {
 		position: absolute;
 		left: 12px;
@@ -89,6 +93,8 @@
 		flex-direction: column;
 		min-width: 0;
 		outline: none;
+		/* Full-bleed bands inside the page frame never make the page scroll sideways. */
+		overflow-x: clip;
 	}
 	/* Reading content keeps to --public-max in the middle; heroes and bands run full width.
 	   The first block clears the corners; on the home page the hero runs under them instead. */

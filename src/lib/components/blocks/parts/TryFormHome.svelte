@@ -28,14 +28,22 @@
 
 <style>
 	/* ---------- The way in ---------- */
+	/* A full-width sky band (light in the light theme), with the form on a white card. */
 	.join {
 		scroll-margin-top: var(--sticky-top);
+		position: relative;
+		isolation: isolate;
 		display: grid;
 		gap: var(--s-6);
-		padding: var(--s-6) var(--s-5);
-		border-radius: var(--r-xl);
+		padding-block: var(--s-8);
+	}
+	.join::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: 0 calc(50% - 50vw);
 		background: var(--skybg);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sky) 28%, transparent);
+		border-block: 1px solid color-mix(in srgb, var(--sky) 28%, transparent);
 	}
 	.join-words {
 		display: grid;
@@ -77,20 +85,26 @@
 		color: var(--ink2);
 	}
 	.join-form {
-		padding: var(--s-5);
+		padding: var(--s-4);
 		border-radius: var(--r-lg);
 		background: var(--sf);
 		box-shadow: var(--e-2);
 		min-width: 0;
 	}
+	@media (max-width: 479px) {
+		.join-form {
+			padding: var(--s-3);
+		}
+	}
 	@media (min-width: 1024px) {
 		.join {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+			grid-template-columns: minmax(0, 1fr) minmax(0, 32rem);
 			gap: var(--s-12);
-			padding: var(--s-12);
+			padding-block: var(--s-12);
+			align-items: start;
 		}
 		.join-form {
-			padding: var(--s-8);
+			padding: var(--s-6);
 		}
 	}
 </style>

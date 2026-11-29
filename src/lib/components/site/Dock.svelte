@@ -1,74 +1,39 @@
 <script lang="ts">
-	// The public navigation, at every width: a frosted navy pill floating at the bottom of the
-	// screen. It holds the sections of the one landing page (hub.ts `dockItems`) and "Menu",
-	// which holds the other pages, so the two never repeat. On a phone, items have an icon over
-	// a short label and "Join" is filled (the corner's "Try a Sunday" is hidden there). On home
-	// the lighter pill follows the section in view and glides between items (a named view
-	// transition element, like the team tab bar). While you scroll, a ruler of fine ticks opens
-	// above the links and folds away 1.6s after you stop. On a mouse, a link swipes: two panels
+	// The public navigation, at every width: one quiet frosted navy bar floating at the bottom
+	// of the screen (the tick-mark ruler and its caption strip were dropped 2026-11-29). It holds
+	// the sections of the one landing page (hub.ts `dockItems`) and "Menu", which holds the
+	// other pages, so the two never repeat. On a phone, items have an icon over a short label.
+	// On home exactly ONE item is marked: the section in view (a section with no item of its own
+	// belongs to a neighbour, `dockOwner`), and the lighter pill glides between items (a named
+	// view transition element, like the team tab bar). On a mouse, a link swipes: two panels
 	// rise behind it and the label rolls over. See docs/DESIGN.md "Public shell".
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import { dockItems } from '#lib/content/hub.js';
-	import { currentSection } from './helpers.js';
-	import { RULER_TICKS, activeTick, pickSection, scrollProgress, tickScales } from './ruler.js';
+	import { currentSection, dockOwner } from './helpers.js';
 
 	let { menuOpen = false, onmenu }: { menuOpen?: boolean; onmenu: () => void } = $props();
 
 	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
-	// The home section in view ('' = the top); nothing is current on other pages.
-	const SECTIONS: string[] = dockItems.map((d) => d.section).filter(Boolean);
+	// Every home block id, in page order; '' = above the first (the top).
+	const IDS = ['jobs', 'sunday', 'moments', 'roles', 'join'];
 	let here = $state('');
 
-	// The ruler. Scroll handlers only set a flag; one rAF per frame reads the page, moves the
-	// ticks (transform only) and updates the section name when it changes.
-	const IDLE_MS = 1600;
-	let open = $state(false);
-	let focused = $state(false);
-	let section = $state('');
-	let ticks: HTMLElement[] = [];
-	let lastActive = -1;
 	let frame = 0;
-	let idle: ReturnType<typeof setTimeout> | undefined;
-
 	function measure() {
 		frame = 0;
-		const main = document.querySelector('main');
-		here = currentSection(
-			SECTIONS.flatMap((id) => {
-				const el = document.getElementById(id);
-				return el ? [{ id, top: el.getBoundingClientRect().top }] : [];
-			}),
-			innerHeight
+		here = dockOwner(
+			currentSection(
+				IDS.flatMap((id) => {
+					const el = document.getElementById(id);
+					return el ? [{ id, top: el.getBoundingClientRect().top }] : [];
+				}),
+				innerHeight
+			)
 		);
-		const progress = scrollProgress(scrollY, document.documentElement.scrollHeight, innerHeight);
-		const active = activeTick(progress);
-		if (active !== lastActive) {
-			const scales = tickScales(active);
-			for (let i = 0; i < ticks.length; i++) {
-				ticks[i]?.style.setProperty('transform', `scaleY(${scales[i].toFixed(3)})`);
-				ticks[i]?.classList.toggle('on', i === active);
-			}
-			lastActive = active;
-		}
-		if (main) {
-			const h2s = [...main.querySelectorAll('h2')].map((h) => ({
-				text: h.textContent ?? '',
-				top: h.getBoundingClientRect().top
-			}));
-			section = pickSection(h2s, innerHeight, main.querySelector('h1')?.textContent ?? '');
-		}
 	}
 	function onscroll() {
-		if (scrollY > 32) {
-			open = true;
-			clearTimeout(idle);
-			idle = setTimeout(() => (open = false), IDLE_MS);
-		} else {
-			open = false;
-			clearTimeout(idle);
-		}
 		if (!frame) frame = requestAnimationFrame(measure);
 	}
 	onMount(() => {
@@ -77,15 +42,12 @@
 		return () => {
 			removeEventListener('scroll', onscroll);
 			cancelAnimationFrame(frame);
-			clearTimeout(idle);
 		};
 	});
-	// A new page starts at the top: fold the ruler and read the new headings.
+	// A new page starts at the top: read the new sections once they are drawn.
 	$effect(() => {
 		void path;
-		open = false;
 		here = '';
-		lastActive = -1;
 		const t = setTimeout(() => {
 			if (!frame) frame = requestAnimationFrame(measure);
 		}, 300);
@@ -93,26 +55,11 @@
 	});
 </script>
 
-<nav
-	class="dock"
-	aria-label="Hub"
-	onfocusin={() => (focused = true)}
-	onfocusout={() => (focused = false)}
->
-	<div class="ruler" class:open={open || focused} aria-hidden="true">
-		<div class="rin">
-			<div class="ticks">
-				{#each { length: RULER_TICKS } as _, i (i)}
-					<span class="tick" bind:this={ticks[i]}></span>
-				{/each}
-			</div>
-			<p class="sec" aria-live="off">{section}</p>
-		</div>
-	</div>
+<nav class="dock" aria-label="Hub">
 	<ul>
 		{#each dockItems as item (item.href)}
 			{@const on = path === '/' && here === item.section}
-			<li class:join={item.section === 'join'}>
+			<li>
 				<a
 					href={item.href}
 					class="item"
@@ -155,76 +102,19 @@
 		z-index: 25;
 		left: 0;
 		right: 0;
-		bottom: max(16px, env(safe-area-inset-bottom));
+		bottom: max(12px, env(safe-area-inset-bottom));
 		margin-inline: auto;
 		width: fit-content;
 		max-width: calc(100% - 16px);
-		padding: 6px;
+		padding: 4px;
 		border-radius: var(--r-pill);
 		/* Prefixed line first: the build's CSS minifier keeps only the last of the pair. */
 		-webkit-backdrop-filter: blur(16px) saturate(1.2);
 		backdrop-filter: blur(16px) saturate(1.2);
-		background: color-mix(in srgb, var(--chrome) 88%, transparent);
-		box-shadow:
-			0 0 0 1px rgba(255, 255, 255, 0.14),
-			0 14px 32px -10px rgba(2, 16, 40, 0.55);
+		background: color-mix(in srgb, var(--chrome) 90%, transparent);
+		box-shadow: 0 8px 22px -12px rgba(2, 16, 40, 0.5);
 		/* Named on the blurred element itself, never a wrapper (DESIGN.md "Page transitions"). */
 		view-transition-name: dock;
-	}
-	/* The ruler opens upward from the pill's bottom anchor: a grid row from 0fr to 1fr, so the
-	   page never shifts and nothing is measured in script. */
-	.ruler {
-		display: grid;
-		grid-template-rows: 0fr;
-		opacity: 0;
-		transition:
-			grid-template-rows var(--dur-3) var(--ease-out),
-			opacity var(--dur-3) var(--ease-out);
-	}
-	.ruler.open {
-		grid-template-rows: 1fr;
-		opacity: 1;
-	}
-	.rin {
-		overflow: hidden;
-		min-height: 0;
-		display: grid;
-		justify-items: center;
-		padding-inline: var(--s-4);
-	}
-	.ticks {
-		display: flex;
-		align-items: flex-end;
-		justify-content: space-between;
-		width: min(100%, 22rem);
-		height: 19px;
-		margin-top: 6px;
-		color: var(--side-ink);
-	}
-	.tick {
-		width: 1px;
-		height: 5px;
-		background: currentColor;
-		opacity: 0.4;
-		transform-origin: bottom;
-		transition:
-			transform 140ms var(--ease-out),
-			opacity 140ms var(--ease-out);
-	}
-	.tick:global(.on) {
-		background: var(--sky);
-		opacity: 1;
-	}
-	.sec {
-		max-width: 100%;
-		margin: 4px 0 6px;
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-		font-size: var(--t-xs);
-		font-weight: 600;
-		line-height: 1.3;
-		color: var(--side-ink);
 	}
 	ul {
 		display: flex;
@@ -247,7 +137,7 @@
 		justify-content: center;
 		gap: 2px;
 		min-width: 3.5rem;
-		min-height: 52px;
+		min-height: 48px;
 		padding: 4px 6px;
 		border: 0;
 		border-radius: var(--r-pill);
@@ -295,9 +185,7 @@
 		view-transition-name: dock-indicator;
 	}
 
-	/* Phones: Join is the filled action. */
-	/* Phones: one steady width, five equal places, so a label never squeezes when the ruler
-	   opens or closes. */
+	/* Phones: one steady width, five equal places. */
 	@media (max-width: 719px) {
 		.dock {
 			width: calc(100% - 16px);
@@ -306,19 +194,6 @@
 		.item {
 			min-width: 0;
 			padding-inline: 2px;
-		}
-	}
-	@media (max-width: 479px) {
-		.join .item {
-			background: var(--side-ink-strong);
-			color: var(--chrome);
-			font-weight: 700;
-		}
-		.join .pill {
-			display: none;
-		}
-		.join .item:focus-visible {
-			outline-color: var(--sky);
 		}
 	}
 
@@ -389,10 +264,6 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.ruler,
-		.tick {
-			transition: none;
-		}
 		.sw,
 		.t,
 		.t2 {
