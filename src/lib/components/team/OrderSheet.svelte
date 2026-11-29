@@ -31,7 +31,7 @@
 		columnsFromTops,
 		indexFromHash,
 		inspectorJobs,
-		isSectionStart,
+		pickColumns,
 		keyToStep,
 		sectionChips,
 		sectionIcon,
@@ -73,6 +73,8 @@
 	let dockH = $state(0);
 	let tabsH = $state(56);
 	let gridEl = $state<HTMLElement>();
+	let gridW = $state(0);
+	let gridH = $state(0);
 
 	// This Sunday's order when the planner's order of worship came in and could be read
 	// (#lib/worship.ts); otherwise the usual order, which says so.
@@ -93,6 +95,8 @@
 			label: `${JOB_NAMES[j]}${!worship && data.mine.includes(j) ? ' (your job)' : ''}`
 		}))
 	);
+	/** Columns for the tiles: balanced so the last row is not an orphan (see pickColumns). */
+	const cols = $derived(gridW > 0 ? pickColumns(items.length, gridW - 10, gridH - 10) : 0);
 	const title = $derived(anyWeek ? "This Sunday's order" : 'The usual order');
 	const lede = $derived(
 		anyWeek
@@ -309,7 +313,7 @@
 	style:--tabs-h="{tabsH}px"
 >
 	<SlimHeader {title} {status} {back}>
-		<details class="about" class:inins={view === 'grid'}>
+		<details class="about">
 			<summary><Icon name="info" size={18} stroke={2.2} />About this order</summary>
 			<p class="pop" in:rise={{ duration: 160, y: 4 }}>{lede}</p>
 		</details>
@@ -395,6 +399,7 @@
 							{/each}
 						</ol>
 					{/each}
+					<div class="rl-fade" aria-hidden="true"></div>
 				</nav>
 
 				<div class="centre">
@@ -414,8 +419,13 @@
 							</button>
 						{/each}
 					</div>
-					<div class="grid-scroll">
-						<ul class="cells" bind:this={gridEl} aria-label="Cue grid, {items.length} items">
+					<div class="grid-scroll" bind:clientWidth={gridW} bind:clientHeight={gridH}>
+						<ul
+							class="cells"
+							style:grid-template-columns={cols ? `repeat(${cols}, minmax(0, 1fr))` : undefined}
+							bind:this={gridEl}
+							aria-label="Cue grid, {items.length} items"
+						>
 							{#each items as i, idx (i.n)}
 								{@const cue = i.cues[job]}
 								<li class="cell">
@@ -425,18 +435,21 @@
 										icon={KIND_ICON[i.kind]}
 										label={kindLabel(i.kind)}
 										num={i.n}
-										section={isSectionStart(items, idx) ? i.section : undefined}
+										group="var(--g{chips[sectionOf(chips, idx)].tone})"
 										selected={at === idx}
 										tag={cue ? `Cue for ${JOB_NAMES[job]}` : undefined}
 										tagIcon={cue ? JOB_ICON[job] : undefined}
 										tagColor="var(--{job})"
 										tagCompact
+										ariaLabel="{i.n}. {i.title}, {kindLabel(i.kind)}, {i.section}{cue
+											? `, cue for ${JOB_NAMES[job]}`
+											: ''}"
 										tabindex={at === idx ? 0 : -1}
 										onclick={() => select(idx)}
 										onkeydown={(e) => onTileKey(e, idx)}
 										dataIndex={idx}
 									>
-										<span class="t-title">{i.title}</span>
+										<span class="t-title" class:long={i.title.length > 22}>{i.title}</span>
 										{#if i.detail}<span class="t-detail">{i.detail}</span>{/if}
 									</CueTile>
 								</li>
@@ -468,7 +481,6 @@
 									{@render cueRows(false)}
 								</div>
 							{/key}
-							<p class="ins-meta ins-lede">{lede}</p>
 							{#if !mineHere && data.mine.length && !worship}
 								<p class="ins-meta">
 									You are not on {JOB_NAMES[job]} this Sunday; the tile tags show that job's cues.
@@ -679,11 +691,6 @@
 	.about {
 		position: relative;
 	}
-	@media (min-width: 1024px) {
-		.about.inins {
-			display: none;
-		}
-	}
 	.about summary {
 		display: inline-flex;
 		align-items: center;
@@ -863,7 +870,7 @@
 		list-style: none;
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		grid-auto-rows: minmax(6.5rem, 1fr);
+		grid-auto-rows: minmax(7.5rem, 1fr);
 		gap: var(--s-2);
 		align-items: stretch;
 	}
@@ -878,11 +885,15 @@
 		line-height: 1.2;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
 		overflow: hidden;
 		overflow-wrap: break-word;
 		hyphens: auto;
+	}
+	/* A long title steps down to 16px (never lower) so it keeps its words. */
+	:global(.t-title.long) {
+		font-size: var(--t-base);
 	}
 	:global(.t-detail) {
 		font-size: var(--t-sm);
@@ -905,7 +916,7 @@
 	}
 	@media (min-width: 640px) {
 		.cells {
-			grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+			grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
 		}
 	}
 
@@ -1288,16 +1299,9 @@
 		.console {
 			flex: 1 1 0;
 			min-height: 26rem;
-			grid-template-columns: 14rem minmax(0, 1fr) 17rem;
+			grid-template-columns: minmax(0, 1fr) 17rem;
 			grid-template-rows: minmax(0, 1fr);
 			align-items: stretch;
-		}
-		.runlist {
-			display: block;
-			min-height: 0;
-			overflow-y: auto;
-			overscroll-behavior: contain;
-			padding: 0 0 var(--s-2);
 		}
 		.inspector {
 			display: flex;
@@ -1321,21 +1325,23 @@
 		}
 		.cells {
 			height: 100%;
-			grid-auto-rows: minmax(4.75rem, 1fr);
-			grid-template-columns: repeat(auto-fit, minmax(8.75rem, 1fr));
+			grid-auto-rows: minmax(7.5rem, 1fr);
+			grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
 		}
 		.pbtn {
 			padding: 0 var(--s-3);
 		}
 	}
-	@media (min-width: 1024px) and (max-width: 1279px) {
-		.console {
-			grid-template-columns: 13.5rem minmax(0, 1fr) 16rem;
-		}
-	}
+	/* The run list only from 1536px: below that the strip and the grid take its width. */
 	@media (min-width: 1536px) {
-		.cells {
-			grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+		.console {
+			grid-template-columns: 16.5rem minmax(0, 1fr) 18rem;
+		}
+		.runlist {
+			display: block;
+			min-height: 0;
+			overflow-y: auto;
+			overscroll-behavior: contain;
 		}
 	}
 
@@ -1406,9 +1412,15 @@
 	.rl-title {
 		flex: 1;
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		line-height: 1.25;
+		overflow-wrap: break-word;
+	}
+	.rl-fade {
+		position: sticky;
+		bottom: 0;
+		height: 1.5rem;
+		background: linear-gradient(transparent, var(--sf));
+		pointer-events: none;
 	}
 	.rl-kind {
 		flex: none;
@@ -1422,15 +1434,13 @@
 		font-size: var(--t-xs);
 		font-weight: 700;
 	}
-	@media (max-width: 1535px) {
-		.rl-word {
-			position: absolute;
-			width: 1px;
-			height: 1px;
-			overflow: hidden;
-			clip-path: inset(50%);
-			white-space: nowrap;
-		}
+	.rl-word {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	/* Inspector. */
@@ -1455,11 +1465,6 @@
 		margin: 0 0 var(--s-2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-	}
-	.ins-lede {
-		margin-top: var(--s-3);
-		padding-top: var(--s-3);
-		border-top: 1px solid var(--ln);
 	}
 	.ins-h {
 		margin: var(--s-3) 0 var(--s-2);

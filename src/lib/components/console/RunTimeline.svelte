@@ -68,7 +68,7 @@
 			<li class:now={idx === i} class:past={idx > i} aria-current={idx === i ? 'step' : undefined}>
 				<span class="lbl">{s.label}</span>
 				<span class="at readout">{s.at}</span>
-				{#if idx === i}<span class="here">Now</span>{/if}
+				{#if idx === i}<span class={compact ? 'visually-hidden' : 'here'}>Now</span>{/if}
 			</li>
 		{/each}
 	</ol>
@@ -166,12 +166,16 @@
 		row-gap: 0;
 	}
 	.compact .stages li {
-		flex-direction: row;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0 var(--s-2);
-		padding-top: 0;
-		border-top: 0;
+		padding-top: var(--s-1);
+		border-top: 3px solid var(--ln2);
+		white-space: nowrap;
+	}
+	.compact .stages li.past {
+		border-top-color: color-mix(in srgb, var(--c) 55%, transparent);
+	}
+	.compact .stages li.now {
+		border-top-color: var(--c);
+		color: var(--ink);
 	}
 	.compact .at {
 		font-size: var(--t-sm);
@@ -179,10 +183,6 @@
 	@media (max-width: 420px) {
 		.compact .stages {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
-		}
-		.compact .stages li {
-			flex-direction: column;
-			gap: 0;
 		}
 		.stages {
 			grid-template-columns: repeat(2, minmax(0, 1fr));

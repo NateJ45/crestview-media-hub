@@ -172,3 +172,39 @@ export function lastSpan(count: number, cols: number): number {
 	const rem = count % cols;
 	return rem === 0 ? 1 : cols - rem + 1;
 }
+
+/** A service board has one column per two stations, rounded up (2 stations: 1, 4: 2, 5: 3). */
+export function boardColumns(stations: number): number {
+	return Math.max(1, Math.ceil(stations / 2));
+}
+
+/**
+ * How many columns the cue grid uses: the most that keep a tile at least `minTile` wide, then
+ * the count that leaves the fewest empty cells while the rows still fit the height (so the
+ * last row is not a lone orphan and nothing scrolls), preferring tiles at least `niceTile`
+ * wide. Falls back to the widest count (the grid then scrolls inside itself).
+ */
+export function pickColumns(
+	n: number,
+	width: number,
+	height: number,
+	o: { minTile?: number; niceTile?: number; minRow?: number; gap?: number } = {}
+): number {
+	const { minTile = 120, niceTile = 128, minRow = 120, gap = 8 } = o;
+	const maxCols = Math.max(1, Math.floor((width + gap) / (minTile + gap)));
+	if (n <= 0) return maxCols;
+	let best = -1;
+	let bestScore = Infinity;
+	// Never fewer than 60% of the most that fit: narrow tiles are fine, a lone wide column is not.
+	for (let cols = maxCols; cols >= Math.max(1, Math.ceil(maxCols * 0.6)); cols--) {
+		const rows = Math.ceil(n / cols);
+		if (rows * minRow + (rows - 1) * gap > height) continue;
+		const tile = (width - (cols - 1) * gap) / cols;
+		const score = (rows * cols - n) * 10 + (tile < niceTile ? 5 : 0);
+		if (score < bestScore) {
+			best = cols;
+			bestScore = score;
+		}
+	}
+	return best === -1 ? maxCols : best;
+}

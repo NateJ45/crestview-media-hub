@@ -84,7 +84,7 @@
 	h1 {
 		font-family: var(--sans);
 		font-weight: 700;
-		font-size: var(--t-xl);
+		font-size: var(--t-lg);
 		line-height: 1.15;
 		letter-spacing: -0.015em;
 		color: var(--ink);

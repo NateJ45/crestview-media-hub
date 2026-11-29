@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+	boardColumns,
 	columnsFromTops,
 	indexFromHash,
 	inspectorJobs,
 	isSectionStart,
 	keyToStep,
+	pickColumns,
 	lastSpan,
 	sectionChips,
 	sectionIcon,
@@ -108,5 +110,33 @@ describe('last tile span', () => {
 		expect(lastSpan(4, 4)).toBe(1);
 		expect(lastSpan(7, 3)).toBe(3);
 		expect(lastSpan(3, 1)).toBe(1);
+	});
+});
+
+describe('board columns', () => {
+	it('is ceil(stations / 2), at least one', () => {
+		expect([0, 1, 2, 3, 4, 5, 6].map(boardColumns)).toEqual([1, 1, 1, 2, 2, 3, 3]);
+	});
+	it('keeps every board two rows of the same tiles', () => {
+		for (const n of [2, 3, 4, 5, 6]) expect(Math.ceil(n / boardColumns(n))).toBe(2);
+	});
+});
+
+describe('pickColumns', () => {
+	it('uses the widest count that fits when only the width limits it', () => {
+		expect(pickColumns(17, 320, 5000)).toBe(2);
+	});
+	it('avoids a lone orphan row when the height allows', () => {
+		// 800 wide: 6 columns of 120 leaves one empty cell in 3 rows
+		expect(pickColumns(17, 800, 560)).toBe(6);
+	});
+	it('keeps the widest count when fewer columns would need scrolling', () => {
+		expect(pickColumns(17, 710, 545)).toBe(5);
+	});
+	it('falls back to the widest count when nothing fits', () => {
+		expect(pickColumns(40, 700, 200)).toBe(5);
+	});
+	it('copes with no items', () => {
+		expect(pickColumns(0, 700, 400)).toBe(5);
 	});
 });

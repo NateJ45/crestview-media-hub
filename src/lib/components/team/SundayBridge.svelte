@@ -21,6 +21,7 @@
 	} from '#lib/components/ui/index.js';
 	import { ARRIVE_MINUTES } from '#lib/arrival.js';
 	import { ORDERS } from '#lib/content/order.js';
+	import { boardColumns } from '#lib/cue-grid.js';
 	import { callTime, changedStations, stationState, type StationState } from '#lib/console.js';
 	import { checklistRing } from '#lib/page-aside.js';
 	import { vtName } from '#lib/motion.js';
@@ -66,6 +67,8 @@
 		const g = mine[0] ?? groups[0];
 		return g?.kind === 'svcC' ? ('Contemporary' as const) : ('Traditional' as const);
 	});
+	/** Station count per board, in page order, for the proportional columns. */
+	const boards = $derived(groups.map((g) => g.members.length));
 	const weekIn = $derived(data.worship?.ordered.includes(stripService) ?? false);
 
 	// A station lamp that changes because the rota did (a person put in, a confirmation, a gap
@@ -103,7 +106,7 @@
 		t.date
 			? [
 					longDate(t.date),
-					serving ? `${serving} ${serving === 1 ? 'person' : 'people'} serving` : '',
+					serving ? `${serving} serving` : '',
 					gaps ? `${gaps} ${gaps === 1 ? 'job' : 'jobs'} still needed` : ''
 				]
 					.filter(Boolean)
@@ -155,12 +158,13 @@
 				</section>
 			{/if}
 
-			<div class="boards">
+			<div class="boards" style:--bc={boards.map((b) => boardColumns(b) + 'fr').join(' ')}>
 				{#each t.rows as row (row.id)}
 					{#each row.groups as g (g.title)}
 						<ServiceBoard
 							title={row.special && t.rows.length > 1 ? row.note || g.title : g.title}
-							figure="{time(g.time)}, {g.room}"
+							time={time(g.time)}
+							room={g.room}
 							kind={g.kind}
 							members={g.members}
 							lit={litRoles(row.id, g.title)}
@@ -200,7 +204,7 @@
 										max={ring.max}
 										label="Checklist steps ticked for this Sunday"
 										unit="steps ticked"
-										size={72}
+										size={56}
 									/>
 									<p class="pa-words">
 										<strong>
@@ -228,8 +232,8 @@
 								{/if}
 							</div>
 							{#if beside.length}
-								<p class="pa-with">With you</p>
-								<ul class="pa-list">
+								<p class="pa-with with">With you</p>
+								<ul class="pa-list with">
 									{#each beside as m (m.role + m.g.title)}
 										<li class="pa-who">
 											<Avatar name={m.name} size={32} />
@@ -284,10 +288,8 @@
 						</section>
 					{/if}
 
-					<p class="foot">
-						Someone can't come? The coordinators sort it out, and you'll get an email if anything
-						changes for you.
-					</p>
+					<p class="foot">Can't come? The coordinators sort it out.</p>
+					<div class="fade" aria-hidden="true"></div>
 				</div>
 			{/if}
 		{/snippet}
@@ -312,7 +314,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-2) var(--s-5);
-		padding: var(--s-3) var(--s-4);
+		padding: var(--s-2) var(--s-4);
 		border-radius: var(--r-lg);
 		background: var(--sf);
 		box-shadow: var(--e-1);
@@ -333,12 +335,18 @@
 		flex: 1 1 18rem;
 		min-width: 0;
 	}
-	/* Boards side by side when there is room, equal height, each filling its cell. */
+	/* Boards side by side, widths in proportion to their columns (--bc: 1fr 2fr), every board two
+	   tile rows so they end level. Stacked below 40rem of page width. */
 	.boards {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--gutter);
 		align-items: stretch;
+	}
+	@container pa (min-width: 40rem) {
+		.boards {
+			grid-template-columns: var(--bc);
+		}
 	}
 	/* One inspector surface, blocks divided by hairlines. */
 	.insp {
@@ -351,8 +359,8 @@
 	}
 	.blk {
 		display: grid;
-		gap: var(--s-3);
-		padding: var(--s-4) 0;
+		gap: var(--s-2);
+		padding: var(--s-3) 0;
 	}
 	.blk + .blk {
 		border-top: 1px solid var(--ln);
@@ -375,6 +383,20 @@
 		border-top: 1px solid var(--ln);
 		color: var(--ink3);
 		font-size: var(--t-sm);
+	}
+	/* On a phone the boards already show everyone on your job, so "With you" is left out. */
+	@container pa (max-width: 40rem) {
+		.with {
+			display: none;
+		}
+	}
+	.fade {
+		position: sticky;
+		bottom: 0;
+		height: 1.25rem;
+		margin-bottom: calc(-1 * var(--s-4));
+		background: linear-gradient(transparent, var(--sf));
+		pointer-events: none;
 	}
 	.blk :global(.pa-list) {
 		margin: 0;

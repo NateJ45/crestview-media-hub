@@ -59,8 +59,9 @@
 						icon={KIND_ICON[i.kind]}
 						label={kindLabel(i.kind)}
 						num={i.n}
+						reserve={false}
 					>
-						<span class="t-title">{i.title}</span>
+						<span class="t-title" class:long={i.title.length > 22}>{i.title}</span>
 					</CueTile>
 				</li>
 			{/each}
@@ -113,11 +114,17 @@
 		display: grid;
 		gap: 8px;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.375rem), 1fr));
-		grid-auto-rows: 5.75rem;
+		grid-auto-rows: 5.25rem;
 	}
 	.cell {
 		display: flex;
 		min-width: 0;
+	}
+	/* On a phone the strip is just the header and its button: the tiles are one tap away. */
+	@container pa (max-width: 40rem) {
+		.tiles {
+			display: none;
+		}
 	}
 	:global(.strip .t-title) {
 		font-size: var(--t-md);
@@ -125,8 +132,8 @@
 		line-height: 1.2;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
 		overflow: hidden;
 		overflow-wrap: break-word;
 	}
