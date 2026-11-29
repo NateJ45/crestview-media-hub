@@ -17,6 +17,7 @@ import { loadMyYear, nextLearningStep, orderArrived } from '#lib/server/my-dashb
 import { offerSlot, openJobsFor, withdrawOffer } from '#lib/server/slot-offers.js';
 import { feedLinks } from '#lib/server/calendar-feed.js';
 import { firstRunFor } from '#lib/server/first-run.js';
+import { newcomerFor } from '#lib/server/newcomer.js';
 import type { FirstRunState } from '#lib/first-run.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -43,7 +44,15 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		done: [],
 		dismissed: true
 	}));
+	// The newcomer path (newcomer.ts): the welcome, your first day, showing someone.
+	const newcomer = await newcomerFor(env.DB, rota, today).catch(() => ({
+		welcome: null,
+		plan: null,
+		showing: [],
+		howAsk: null
+	}));
 	return {
+		newcomer,
 		today,
 		sundays,
 		team,

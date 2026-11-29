@@ -2,7 +2,7 @@
 // urgent first, each a single link to the place that settles it. Counts come from the data
 // the overview already loads; nothing here decides what an open slot or an enquiry is.
 
-export type QueueKey = 'cant' | 'offers' | 'open' | 'enquiries' | 'signoffs' | 'sync';
+export type QueueKey = 'cant' | 'offers' | 'open' | 'enquiries' | 'signoffs' | 'feedback' | 'sync';
 
 export interface QueueItem {
 	key: QueueKey;
@@ -24,6 +24,8 @@ export interface QueueInput {
 	enquiries: number;
 	/** People whose next learning step is a coordinator's sign-off. */
 	signOffs: { person: string; job: string }[];
+	/** New feedback about the hub nobody has sorted (0 for anyone who cannot sort it). */
+	feedback?: number;
 	/** The live connection to the Sheet's copy is down, or there is no copy yet. */
 	sync: 'ok' | 'offline' | 'empty';
 }
@@ -104,6 +106,15 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'route'
 		});
 	}
+	if (q.feedback) {
+		out.push({
+			key: 'feedback',
+			title: n(q.feedback, 'new piece of feedback', 'new pieces of feedback'),
+			detail: 'About the hub, from the team.',
+			href: '/admin/feedback',
+			icon: 'mail'
+		});
+	}
 	return out;
 }
 
@@ -120,6 +131,8 @@ export interface QueueSource {
 	}[];
 	offers: { status: string }[];
 	signOffs: { person: string; job: string }[];
+	/** New feedback to sort. */
+	feedback?: number;
 }
 
 /**
@@ -158,6 +171,7 @@ export function queueInputFrom(
 		weeks: d.weeks.map((w) => ({ date: w.date, day: o.day(w.date), open: w.slots.length })),
 		enquiries: o.enquiries,
 		signOffs: d.signOffs,
+		feedback: d.feedback ?? 0,
 		sync: o.sync
 	};
 }

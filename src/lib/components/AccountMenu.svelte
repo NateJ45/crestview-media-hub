@@ -12,6 +12,7 @@
 	import SoundChoice from './SoundChoice.svelte';
 	import Sheet from './ui/Sheet.svelte';
 	import AvatarRing from './game/AvatarRing.svelte';
+	import { openFeedback } from './feedback/feedback-state.svelte.js';
 	import { can, roleLabel, type AnyRole } from '#lib/capabilities.js';
 	import { adminGroupsFor } from '#lib/admin-nav.js';
 	import { railWorkspace, switchOptions } from '#lib/top-rail.js';
@@ -116,6 +117,21 @@
 		{/each}
 		{#if canTeam}
 			<li><a href="/my/details" class="row"><Icon name="user" size={20} />My details</a></li>
+		{/if}
+		{#if can(roles, 'feedback.send')}
+			<li>
+				<button
+					type="button"
+					class="row"
+					onclick={() => {
+						panel?.hidePopover();
+						sheetOpen = false;
+						openFeedback();
+					}}
+				>
+					<Icon name="mail" size={20} />Feedback
+				</button>
+			</li>
 		{/if}
 		<li><a href="/" class="row"><Icon name="home" size={20} />Public site</a></li>
 		<li>

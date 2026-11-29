@@ -17,6 +17,7 @@ import { liveMeetings, meetingsFor, personalReader, rsvpsFor, type Meeting } fro
 import { plainNote } from '#lib/meetings.js';
 import { addDays, getMeta, listChecklists, listPeople, sundaysFor } from './db.js';
 import { fromB64, hmacKey, toB64 } from './go-links.js';
+import { planEvents } from './newcomer.js';
 import { publicOrigin, type OriginEnv } from './origin.js';
 import { toCard } from './team-sundays.js';
 
@@ -298,7 +299,9 @@ export function feedCalendar(
 	today: string,
 	now = new Date(),
 	shoots: Shoot[] = [],
-	meetings: Meeting[] = []
+	meetings: Meeting[] = [],
+	/** Ready-made VEVENTs from other parts of the hub (a planned first Sunday: newcomer.ts). */
+	extra: string[] = []
 ): string {
 	const stamp = stampOf(now);
 	const events = rows
@@ -319,8 +322,9 @@ export function feedCalendar(
 		'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
 		'X-PUBLISHED-TTL:PT6H',
 		...NEW_YORK,
-		...[...events, ...shootEvents, ...meetings.map((m) => meetingEvent(m, stamp))].flatMap((e) =>
-			e.split('\r\n')
+		...[...events, ...shootEvents, ...meetings.map((m) => meetingEvent(m, stamp)), ...extra].flatMap((e) =>
+			e.split('
+')
 		),
 		'END:VCALENDAR',
 		''
@@ -345,5 +349,10 @@ export async function buildFeed(
 		myUpcomingShoots(db, rota, today, PAST_DAYS),
 		feedMeetings(db, rota, today)
 	]);
-	return feedCalendar(rows, rota, meta?.setup ?? null, lists, today, now, shoots, meetings);
+	const stamp = now
+		.toISOString()
+		.replace(/[-:]/g, '')
+		.replace(/\.\d+Z$/, 'Z');
+	const first = await planEvents(db, rota, addDays(today, -PAST_DAYS), stamp);
+	return feedCalendar(rows, rota, meta?.setup ?? null, lists, today, now, shoots, meetings, first);
 }

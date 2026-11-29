@@ -70,7 +70,14 @@ export interface NavItem {
  * morning itself (team, order of service, checklist).
  */
 export const teamWorkspace: readonly NavItem[] = [
-	{ href: '/my', label: 'My Sundays', icon: 'calendar', section: 'schedule', bar: true },
+	{
+		href: '/my',
+		label: 'My Sundays',
+		icon: 'calendar',
+		section: 'schedule',
+		bar: true,
+		also: ['/my/first-sunday']
+	},
 	{
 		href: '/my/this-sunday',
 		label: 'This Sunday',

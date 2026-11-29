@@ -102,7 +102,15 @@ export const CAPABILITIES = {
 	'notices.read': ['volunteer', 'coordinator', 'admin', 'worship', 'worshipLead'],
 	/** Post, change and archive team meetings and rehearsals (/admin/meetings). */
 	'meetings.edit': ['coordinator', 'admin'],
-	'roles.manage': ['admin']
+	'roles.manage': ['admin'],
+	/** Write and publish the First Sunday pack (/admin/first-sunday). */
+	'firstSunday.edit': ['coordinator', 'admin', 'editor'],
+	/** Plan someone's first Sunday and buddy, see New people and their "How was it?". */
+	'newcomers.manage': ['coordinator', 'admin'],
+	/** Send feedback about the hub. Not the worship-only roles. */
+	'feedback.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
+	/** Read and sort feedback (/admin/feedback). */
+	'feedback.triage': ['coordinator', 'admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 
 export type Capability = keyof typeof CAPABILITIES;

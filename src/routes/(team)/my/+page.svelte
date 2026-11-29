@@ -44,6 +44,8 @@
 	import LevelChip from '#lib/components/game/LevelChip.svelte';
 	import PathCard from '#lib/components/team/PathCard.svelte';
 	import FirstRunCard from '#lib/components/team/FirstRunCard.svelte';
+	import WelcomePanel from '#lib/components/team/WelcomePanel.svelte';
+	import FirstSundayNotes from '#lib/components/team/FirstSundayNotes.svelte';
 	import MoreFold from '#lib/components/team/MoreFold.svelte';
 	import TicketLinks from '#lib/components/team/TicketLinks.svelte';
 	import { showFirstRun } from '#lib/first-run.js';
@@ -193,6 +195,9 @@
 	const ready = $derived(thanks ? null : s.ready);
 	// "Get set up" (first-run.ts): until every step is done or "Not now".
 	const showFirst = $derived(showFirstRun(data.firstRun, !!data.calendar));
+	// While someone is new the welcome leads, and an empty schedule is not drawn at all.
+	const welcome = $derived(data.newcomer.welcome);
+	const bare = $derived(!!welcome && !next);
 	// While your service is on air the answer buttons give way to the checklist.
 	const live = $derived(daysTo === 0 && onDay.state === 'live');
 	// Mon to Wed: what's coming; Thu to Sat: arrive by and the checklist; the day: This Sunday.
@@ -218,6 +223,13 @@
 <div class="page-wrap page-col">
 	<PageHeader title="{hello}, {data.rota}" {status} />
 
+	{#if welcome}
+		<WelcomePanel name={data.rota} {welcome} plan={data.newcomer.plan}>
+			{#snippet setup()}
+				{#if showFirst}<FirstRunCard state={data.firstRun} calendar={data.calendar} />{/if}
+			{/snippet}
+		</WelcomePanel>
+	{/if}
 	<!-- One column on a phone, in this order: a cover request (the urgent thing), the ticket, fixes
 	     and news, the Sundays after it, your year, your path, "Get set up". From 1280px two columns:
 	     the ticket and the Sundays on the left, what needs an answer and your numbers on the right. -->
@@ -351,7 +363,7 @@
 							{/if}
 						</div>
 					</Card>
-				{:else}
+				{:else if !bare}
 					<Card label="Your next Sunday">
 						<EmptyState title="No Sundays for you just yet" icon="calendar">
 							When the coordinators put you on the rota, it shows here straight away.
@@ -363,34 +375,34 @@
 				{/if}
 			</div>
 
-			<Card
-				class="o4"
-				sem="next-sundays"
-				title="Your next Sundays"
-				titleId="next-sundays"
-				figure={later.length ? `${later.length}` : undefined}
-				pad="flush"
-			>
-				{#if later.length}
-					<SundayList sundays={shown} />
-					{#if later.length > FIRST}
-						<p class="hint">
-							<Button
-								size="sm"
-								variant="secondary"
-								aria-expanded={showAll}
-								onclick={() => (showAll = !showAll)}
-							>
-								{showAll ? 'Show fewer Sundays' : `Show all ${later.length}`}
-							</Button>
-						</p>
+			{#if !bare}<Card
+					class="o4"
+					sem="next-sundays"
+					title="Your next Sundays"
+					titleId="next-sundays"
+					figure={later.length ? `${later.length}` : undefined}
+					pad="flush"
+				>
+					{#if later.length}
+						<SundayList sundays={shown} />
+						{#if later.length > FIRST}
+							<p class="hint">
+								<Button
+									size="sm"
+									variant="secondary"
+									aria-expanded={showAll}
+									onclick={() => (showAll = !showAll)}
+								>
+									{showAll ? 'Show fewer Sundays' : `Show all ${later.length}`}
+								</Button>
+							</p>
+						{/if}
+					{:else}
+						<p class="hint">Nothing else on the rota for you yet.</p>
 					{/if}
-				{:else}
-					<p class="hint">Nothing else on the rota for you yet.</p>
-				{/if}
-			</Card>
+				</Card>{/if}
 
-			{#if showFirst}<div class="o7">
+			{#if showFirst && !welcome}<div class="o7">
 					<FirstRunCard state={data.firstRun} calendar={data.calendar} />
 				</div>{/if}
 		</div>
@@ -430,14 +442,15 @@
 					</BoardCard>
 				{/if}
 
+				<FirstSundayNotes view={data.newcomer} />
 				{#if data.news.unread > 0}<NewsCard {...data.news} />{/if}
 			</div>
-			<div class="o5">
-				<YourYear {year} today={data.today} />
-				{#if data.xpRail && data.rota}
-					<LevelChip level={data.xpRail.level} title={data.xpRail.title} xp={data.xpRail.xp} />
-				{/if}
-			</div>
+			{#if !bare}<div class="o5">
+					<YourYear {year} today={data.today} />
+					{#if data.xpRail && data.rota}
+						<LevelChip level={data.xpRail.level} title={data.xpRail.title} xp={data.xpRail.xp} />
+					{/if}
+				</div>{/if}
 			{#if data.path}<div class="o6"><PathCard step={data.path} /></div>{/if}
 		</div>
 	</div>

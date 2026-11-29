@@ -17,6 +17,7 @@
 	import Icon from './Icon.svelte';
 	import { sem, semKeyForPath } from '#lib/semantics.js';
 	import Sheet from './ui/Sheet.svelte';
+	import { openFeedback } from './feedback/feedback-state.svelte.js';
 	import ThemeChoice from './ThemeChoice.svelte';
 	import TextSizeChoice from './TextSizeChoice.svelte';
 	import { can } from '#lib/capabilities.js';
@@ -224,6 +225,20 @@
 				</a>
 			</li>
 		{/each}
+		{#if can(roles, 'feedback.send')}
+			<li>
+				<button
+					type="button"
+					class="row quiet"
+					onclick={() => {
+						more = false;
+						openFeedback();
+					}}
+				>
+					<Icon name="mail" size={22} />Feedback
+				</button>
+			</li>
+		{/if}
 		<li>
 			<a href="/" class="row quiet">
 				<span class="hi" data-hue="cyan"><Icon name="globe" size={20} /></span>Public site

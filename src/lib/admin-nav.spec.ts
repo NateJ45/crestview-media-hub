@@ -51,7 +51,10 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/report': 'report.read',
 			'/admin/health': 'health.read',
 			'/admin/setup': 'rota.read',
-			'/admin/logs': 'rota.read'
+			'/admin/logs': 'rota.read',
+			'/admin/new-people': 'newcomers.manage',
+			'/admin/first-sunday': 'firstSunday.edit',
+			'/admin/feedback': 'feedback.triage'
 		});
 		expect(adminPages).toHaveLength(Object.keys(caps).length);
 	});
@@ -76,10 +79,16 @@ describe('coordinator destinations and view tabs', () => {
 			'Shoots',
 			'Meetings'
 		]);
-		expect(tabs('people')).toEqual(['Everyone', 'Roster', 'Enquiries', 'Roles']);
+		expect(tabs('people')).toEqual(['Everyone', 'New people', 'Roster', 'Enquiries', 'Roles']);
 		expect(tabs('academy')).toEqual(['Training', 'Job paths', 'Courses', 'Guides', 'Checklists']);
-		expect(tabs('site')).toEqual(['Public pages', 'Pictures', 'Team news', 'Email words']);
-		expect(tabs('insights')).toEqual(['Report', 'Rota health']);
+		expect(tabs('site')).toEqual([
+			'Public pages',
+			'Pictures',
+			'Team news',
+			'Email words',
+			'First Sunday'
+		]);
+		expect(tabs('insights')).toEqual(['Report', 'Rota health', 'Feedback']);
 		expect(tabs('setup')).toEqual(['Setup', 'Logs']);
 		for (const g of adminGroupsAll) expect(g.tabs.length).toBeLessThanOrEqual(5);
 	});
@@ -111,7 +120,7 @@ describe('coordinator destinations and view tabs', () => {
 		});
 		expect(shape(['volunteer', 'editor'])).toEqual({
 			Academy: ['/admin/paths', '/admin/courses', '/admin/wiki', '/admin/checklists'],
-			'Site and news': ['/admin/pages', '/admin/media', '/admin/news']
+			'Site and news': ['/admin/pages', '/admin/media', '/admin/news', '/admin/first-sunday']
 		});
 		expect(shape(['guest', 'worshipLead'])).toEqual({
 			Academy: ['/admin/wiki'],

@@ -52,7 +52,7 @@ The home page opens with the `reel` hero (video or stills, giant words the foota
 
 The Sheet and the app talk through `docs/sheet-contract.md` (contract v1, revision 1.3, HMAC-signed both ways).
 
-App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `for_you_seen`, `notifications`, `notification_reads`, `notification_prefs`, `meeting_rsvps`, `xp_seen` (the game layer: level and badges already celebrated, reward choice), `profiles` (member profiles, migration 0036), `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*` and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
+App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `newcomer_welcome`, `shadow_plans`, `feedback`, `for_you_seen`, `notifications`, `notification_reads`, `notification_prefs`, `meeting_rsvps`, `xp_seen` (the game layer: level and badges already celebrated, reward choice), `profiles` (member profiles, migration 0036), `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*` and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
 
 The later switch to "the hub is the front door" (short emails with one-tap links, hub forms instead of Google Forms) is prepared but off: `docs/SWITCH.md` lists every switch, the order to turn them on and the way back. `docs/OWNERSHIP.md` lists every account and secret by name and how each moves to church-owned accounts; `docs/ROTA-MASTER-PLAN.md` is the plan (no code) for the hub owning the rota one day.
 
@@ -439,6 +439,22 @@ What a member says about themselves, and a page that shows who everyone is. Sign
 **Hide.** Archive style and audited (`profile.hide`, `profile.show`); nothing is deleted. The person sees a note, and a new picture or new words stay hidden until a coordinator shows them again.
 
 Search has a directory source (name, role and jobs only). "Set up your profile" is the first step of "Get set up". Tests: `profiles.spec.ts` (placeholder pictures from `avatar.testutil.ts`), `search-sources.spec.ts`, `roles.spec.ts`.
+
+## Newcomer path (2026-11-29)
+
+From "Try a Sunday" to a confident first Sunday. Nothing here is written to the Sheet and nothing is emailed. Server: `src/lib/server/newcomer.ts` and `first-sunday.ts`; words: `src/lib/first-sunday.ts`; tables: `newcomer_welcome` and `shadow_plans` (migration 0040, app-owned).
+
+- **First Sunday pack** (`/my/first-sunday?team=av|creative`): one `documents` row per team (kind `first-sunday`), six parts (parking and door, the booth, when to arrive, what to wear, what will happen, who meets you) in `meta.parts` plus an optional "More to know" body. The starting wording in the code shows until one is published, part by part, so the page is never blank. Edited on `/admin/first-sunday` (Site and news; `firstSunday.edit`): save, publish, history with "Bring back".
+- **Who is new**: never served (no past row on a job or learning), and either no learning step ticked and Trained on nothing, or a first day planned, or an enquiry used their Roster email. The first time `/my` sees that, it stores a row, so ticking a first step does not end the welcome.
+- **Welcome** (`/my`): coordinators' first names (the one who planned their day, else all from Setup), the pack, the first three steps of up to two jobs (the planned job, the one on their enquiry, else the Training tab's "Training"), and "Get set up". It goes once they have served (or their planned day has passed) or they press "Hide this" (Undo in the toast).
+- **First (shadow) Sunday**: set on `/admin/people/<name>` (`newcomers.manage`): day, job, buddy (On rota, not themselves; may be left for later). One live plan per person; changes end the old row. The newcomer sees the day and buddy on `/my`; the buddy sees "You're showing <name> the ropes". Both are all-day events in the personal calendar feed.
+- **How was it?**: from the day after, for four weeks: 1 to 5 in words and an optional note, once. Read by coordinators only (the person's page and New people).
+- **Enquiry board**: a card in "Tried a Sunday" or "Joined" lists what is left by hand: on the Roster (On rota with an email, so they can sign in), day set, buddy picked. Each ticks itself. Matching is on the server: the Roster email, or for a phone enquiry the exact full name (marked "by name only"). The hub never writes the Roster.
+- **New people** (`/admin/new-people`, People tab; `newcomers.manage`): anyone On rota first seen as new or planned in the last eight weeks, plus anyone never recorded who has never served and is Trained on nothing (Setup coordinators are left out of that last rule, and are not welcomed unless a day is planned for them).
+
+## Feedback (2026-11-29)
+
+"Feedback" in the name menu and the phone "More" sheet (not a floating button) opens a sheet: kind (Something broke, Confusing, Idea), what you were doing, what happened or would help, "This is about Sunday's service", and the page path (no query; signed links cut). It posts JSON to `/feedback` (`feedback.send`: not the worship-only roles) and is stored in D1 `feedback` (migration 0041, app-owned) with the person key, at most 10 a person in 24 hours. Coordinators sort it on `/admin/feedback` (Insights; `feedback.triage`): New, Noted, Done; archived, never deleted. New ones add a "Needs you" row. No email and no outside service.
 
 ## Media library (`/admin/media`, "Pictures")
 
