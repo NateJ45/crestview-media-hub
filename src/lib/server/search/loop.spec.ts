@@ -108,6 +108,7 @@ describe('picture text', () => {
 
 	it('takes a document’s words with it when the document is restricted or archived', async () => {
 		const db = await seedSearch();
+		db.raw.exec('DROP TABLE IF EXISTS library_items');
 		db.raw.exec(`CREATE TABLE library_items (id TEXT PRIMARY KEY, title TEXT, kind TEXT,
 			room TEXT DEFAULT '', jobs TEXT DEFAULT '[]', dated TEXT DEFAULT '', summary TEXT DEFAULT '',
 			body TEXT DEFAULT '', model TEXT DEFAULT '', status TEXT DEFAULT 'current',

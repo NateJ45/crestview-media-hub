@@ -99,8 +99,13 @@ name no indexer owns.
 `library.ts` is the adapter for the library branch's `library_items` table (migration
 0041): one unit per document and one per page of its text (`?page=n`), coordinator
 documents under `library.manage`. It indexes nothing until the table exists, and needs no
-migration of its own (`stamp`). Its capabilities arrive with that branch. At the merge:
-check the page link opens the right page, remove that branch's `librarySource` from the
+migration of its own (`stamp`). Its capabilities arrive with that branch. Checked on
+2026-11-29 by a trial merge with `claude/doc-library-38eed7` (then undone): the whole test
+suite passed apart from two placeholder-table specs since fixed, the library's own writes
+gave the right page links and visibility, and a result opened `?page=2` on its page.
+Merge conflicts: `capabilities.ts` and `roles.spec.ts` (keep both sides), `backup.spec.ts`
+(skip both `search_fts` and `library_fts`), `WikiSearch.svelte` (keep the search side),
+`DESIGN.md` (keep both). At the merge: remove that branch's `librarySource` from the
 `/search.json` list only if it should not be in the offline copy, decide whether
 `library_fts` is still wanted, and add library rows to the golden and privacy tests.
 Documents with a file and no text are queued for reading when that AI switch is on.

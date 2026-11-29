@@ -259,7 +259,8 @@ export async function followingUnits(
 const OPEN_WORDS: Partial<Record<UnitKind, string>> = {
 	help: 'Open the card',
 	checklist: 'Open the checklist',
-	lesson: 'Open the lesson'
+	lesson: 'Open the lesson',
+	document: 'Open the document'
 };
 
 async function answerCard(
