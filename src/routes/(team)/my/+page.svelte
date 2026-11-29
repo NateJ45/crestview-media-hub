@@ -41,6 +41,7 @@
 	import OpenJobs from '#lib/components/team/OpenJobs.svelte';
 	import WeekNote from '#lib/components/team/WeekNote.svelte';
 	import YourYear from '#lib/components/team/YourYear.svelte';
+	import LevelChip from '#lib/components/game/LevelChip.svelte';
 	import PathCard from '#lib/components/team/PathCard.svelte';
 	import FirstRunCard from '#lib/components/team/FirstRunCard.svelte';
 	import MoreFold from '#lib/components/team/MoreFold.svelte';
@@ -431,7 +432,12 @@
 
 				{#if data.news.unread > 0}<NewsCard {...data.news} />{/if}
 			</div>
-			<div class="o5"><YourYear {year} today={data.today} /></div>
+			<div class="o5">
+				<YourYear {year} today={data.today} />
+				{#if data.xpRail && data.rota}
+					<LevelChip level={data.xpRail.level} title={data.xpRail.title} xp={data.xpRail.xp} />
+				{/if}
+			</div>
 			{#if data.path}<div class="o6"><PathCard step={data.path} /></div>{/if}
 		</div>
 	</div>

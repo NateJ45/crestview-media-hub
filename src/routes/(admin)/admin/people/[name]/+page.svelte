@@ -1,6 +1,7 @@
 <script lang="ts">
 	// One person: details and contact at the left (fixed width from 1024px), jobs, learning and
 	// Sundays at the right. Sunday steps are signed off here (Training tab, never down).
+	import PersonGame from '#lib/components/game/PersonGame.svelte';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
@@ -108,6 +109,11 @@
 					<dd>{longDate(data.person.until)}</dd>{/if}
 			</dl>
 		</Card>
+		{#if data.game}
+			<Card title="Academy level" figure="{data.game.xp} XP">
+				<PersonGame level={data.game.level} title={data.game.title} earned={data.game.earned} />
+			</Card>
+		{/if}
 		<Card sem="on-hub" title="On the hub">
 			<dl class="facts">
 				<dt>Last signed in</dt>

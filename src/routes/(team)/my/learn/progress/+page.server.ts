@@ -1,0 +1,57 @@
+// Progress, the Academy's game view: your level, XP over time, every badge, where the XP came
+// from and the rewards your level unlocks. Only your own numbers (personKey); no one else is
+// shown and nothing ranks anyone. Worship-only readers get XP from the worship courses only.
+import { env } from 'cloudflare:workers';
+import { fail } from '@sveltejs/kit';
+import { todayIso } from '#lib/server/db.js';
+import { requireCan } from '#lib/server/guards.js';
+import { personKey } from '#lib/server/person-key.js';
+import { loadXp, saveReward } from '#lib/server/xp.js';
+import type { Actions, PageServerLoad } from './$types';
+
+const who = (locals: App.Locals) => ({
+	person: personKey(locals),
+	rota: locals.rota ?? null,
+	roles: locals.roles,
+	today: todayIso()
+});
+
+export const load: PageServerLoad = async ({ locals, url, depends }) => {
+	requireCan(locals, 'guides.read', url);
+	depends('rota:data');
+	const p = await loadXp(locals, env.DB, who(locals));
+	return {
+		name: locals.rota ?? 'You',
+		total: p.total,
+		level: p.level,
+		totals: p.totals,
+		history: p.history,
+		earned: p.earned,
+		quests: p.quests,
+		reward: p.reward,
+		moment: p.moment,
+		facts: {
+			sundays: p.badgeFacts.sundays,
+			lessons: p.badgeFacts.lessons,
+			courses: p.badgeFacts.coursesFinished,
+			trained: p.badgeFacts.trainedJobs.length
+		}
+	};
+};
+
+export const actions: Actions = {
+	reward: async ({ locals, url, request }) => {
+		requireCan(locals, 'guides.read', url);
+		const p = await loadXp(locals, env.DB, who(locals));
+		const f = await request.formData();
+		const r = await saveReward(
+			env.DB,
+			personKey(locals),
+			p.level.def.level,
+			String(f.get('accent') ?? ''),
+			String(f.get('frame') ?? '')
+		);
+		if (!r.ok) return fail(400, { message: r.message });
+		return { message: 'Saved. Your ring looks like this now.' };
+	}
+};

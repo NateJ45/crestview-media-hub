@@ -52,7 +52,7 @@ The home page opens with the `reel` hero (video or stills, giant words the foota
 
 The Sheet and the app talk through `docs/sheet-contract.md` (contract v1, revision 1.3, HMAC-signed both ways).
 
-App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `for_you_seen`, `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*` and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
+App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `for_you_seen`, `xp_seen` (the game layer: level and badges already celebrated, reward choice), `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*` and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
 
 The later switch to "the hub is the front door" (short emails with one-tap links, hub forms instead of Google Forms) is prepared but off: `docs/SWITCH.md` lists every switch, the order to turn them on and the way back. `docs/OWNERSHIP.md` lists every account and secret by name and how each moves to church-owned accounts; `docs/ROTA-MASTER-PLAN.md` is the plan (no code) for the hub owning the rota one day.
 
@@ -423,3 +423,31 @@ How many Sundays each person carries, live from the mirror (the whole Schedule t
 ## Design rules
 
 Readers are mostly 60 to 80: 18px body text, buttons at least 52px tall, plain words, no eyebrow labels, nothing that only works by swiping, full motion (page transitions, hover and press feedback, sheets) that stops completely when the phone asks for reduced motion. Each job has a colour (Sound teal, ProPresenter blue, Stream plum, Camera violet; red and green are kept for the Live and Next status lamps) and each service has one (Contemporary sky, Traditional navy), always next to the name. Newsreader for page titles and story headlines only; Figtree for everything else. The full system (tokens, frame, motion, components, page templates) is in `docs/DESIGN.md`.
+
+## Game layer (XP, levels, badges, 2026-11-29)
+
+Training is gamified for each person's own progress; see docs/DESIGN.md "Game layer" for the XP
+table, levels, badge rules and the lines it never crosses. In short:
+
+- **Derived, never stored.** `src/lib/xp.ts` (events, levels, history, quests) and
+  `src/lib/badges.ts` (the registry and rules) are pure and tested (`xp.spec.ts`, `badges.spec.ts`,
+  `rewards.spec.ts`). `src/lib/server/xp.ts` builds the facts from `training_progress`,
+  `course_progress`, `course_attempts`, the Training tab and `services` (Sundays served), once per
+  request (`loadXp(locals, ...)` is memoised on `locals`, so the team layout, the For you count and
+  the page share one read). People are keyed by `personKey`; a worship-only reader (`guest:<id>`)
+  gets XP from the worship courses they can see and no rota data.
+- **The one stored table** is `xp_seen` (migration `0035`, app-owned, kept by every sync): per
+  person the highest level and the badge ids already celebrated, and the reward choice (accent and
+  ring). It is only ever raised, never lowered or deleted. `POST /my/learn/xp` ("I have seen them")
+  derives the level and badges on the server and ignores the body; the Progress page's `?/reward`
+  action saves a choice only if the level has unlocked it.
+- **Routes.** `/my/learn` (the game strip), `/my/learn/progress` (the Progress tab: level, XP by
+  month, badges, rewards, sources), `/my/learn/xp` (seen). The team layout carries a small `xp`
+  slice (level, title, ring, and any unseen moment) for the rail menu and the moment card. A For you
+  item of kind `level` or `badge` (capability `team.enter`) shows an unseen level or badge.
+- **Coordinators** see a person's level and badges on `/admin/people/<name>` (needs `rota.read`),
+  read-only. There is no ranking and no list of people by XP anywhere.
+- **Quizzes** are still marked only on the server; the quiz action works out the XP a first pass
+  earns before the attempt is stored (`quizPassPoints`) and returns only that number.
+- **Not counted (and why):** checklists ticked on a served Sunday (no cheap per-person link per
+  request) and "did this guide help" (count-only by design).

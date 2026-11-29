@@ -32,7 +32,8 @@ export type BaseIcon =
 	| 'wrench'
 	| 'inbox'
 	| 'bell'
-	| 'medal';
+	| 'medal'
+	| 'bolt';
 export type SemIcon = BaseIcon | ExtraIcon;
 
 /** Hues, drawn from tokens by `[data-hue]` in app.css: seven accents, then the job colours
@@ -153,6 +154,8 @@ export const SEMANTICS = {
 	'fy-open-offer': s('hand', 'indigo', 'Offer waiting'),
 	'fy-open-ask': s('clock', 'slate', 'Ask waiting'),
 	'fy-shoot': s('camera', 'photo', 'Shoot'),
+	'fy-level': s('bolt', 'purple', 'Level reached'),
+	'fy-badge': s('medal', 'indigo', 'Badge earned'),
 	// Board stages (enquiries and training)
 	'stage-new': s('user-plus', 'pink', 'New'),
 	'stage-contacted': s('phone', 'blue', 'Contacted'),

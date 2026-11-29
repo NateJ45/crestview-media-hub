@@ -14,7 +14,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		rota,
 		roles: locals.roles,
 		today: todayIso(),
-		now: new Date().toISOString()
+		now: new Date().toISOString(),
+		owner: locals
 	});
 	return list;
 };

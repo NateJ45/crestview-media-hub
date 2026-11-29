@@ -9,6 +9,7 @@ import { requestPull } from '#lib/server/sync.js';
 import { findPerson, profileData } from '#lib/server/people-profile.js';
 import { isTrainingJob, signOff, undoSignOff } from '#lib/server/training-paths.js';
 import { listPages } from '#lib/server/wiki.js';
+import { buildProfile, loadXpFacts } from '#lib/server/xp.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params, depends }) => {
@@ -19,7 +20,21 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		listPages(env.DB)
 	]);
 	if (!profile) error(404, 'Nobody on the Roster has that name.');
-	return { ...profile, guides: pages.map((p) => ({ slug: p.slug, title: p.title })) };
+	// Their level and badges, read-only (never a ranking: one person at a time).
+	const bundle = await loadXpFacts(env.DB, {
+		person: profile.person.rota,
+		rota: profile.person.rota,
+		roles: ['volunteer'],
+		today: todayIso()
+	}).catch(() => null);
+	const gp = bundle && buildProfile(bundle, null, todayIso());
+	const game = gp && {
+		level: gp.level.def.level,
+		title: gp.level.def.title,
+		xp: gp.total,
+		earned: gp.earned
+	};
+	return { ...profile, game, guides: pages.map((p) => ({ slug: p.slug, title: p.title })) };
 };
 
 async function who(db: D1Database, name: string) {

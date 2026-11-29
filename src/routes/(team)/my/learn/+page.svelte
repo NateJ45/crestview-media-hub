@@ -5,6 +5,7 @@
 	import KindTiles, { type Kind } from '#lib/components/academy/KindTiles.svelte';
 	import JobProgress from '#lib/components/academy/JobProgress.svelte';
 	import LeadCard from '#lib/components/academy/LeadCard.svelte';
+	import GameStrip from '#lib/components/game/GameStrip.svelte';
 	import ChurchfrontCard from '#lib/components/team/ChurchfrontCard.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { Button, Card, ListRow, Ring } from '#lib/components/ui/index.js';
@@ -132,6 +133,9 @@
 	</AcademyHeader>
 
 	<div class="dash">
+		{#if data.xp}
+			<div class="s-12"><GameStrip xp={data.xp} name={data.name} /></div>
+		{/if}
 		<div class="s-8 m-12 dash-col">
 			<LeadCard
 				{lead}

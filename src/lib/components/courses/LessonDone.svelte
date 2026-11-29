@@ -3,7 +3,9 @@
 	// you finished and how many are left, with the course as a segmented meter. It rises in
 	// (about 200ms; reduced motion gets it without movement) and nothing else on the page moves.
 	import Icon from '#lib/components/Icon.svelte';
+	import XpEarned from '#lib/components/game/XpEarned.svelte';
 	import { SegMeter } from '#lib/components/ui/index.js';
+	import { XP_SOURCES } from '#lib/xp.js';
 
 	let {
 		n,
@@ -28,6 +30,7 @@
 	<span class="mark" aria-hidden="true"><Icon name="check" size={22} stroke={2.5} /></span>
 	<div class="text">
 		<p class="head">Lesson {n} done. Nice work.</p>
+		<XpEarned points={XP_SOURCES.lesson.points} />
 		<p class="sub">{words}</p>
 		<SegMeter value={done} max={total} label="Lessons done" />
 	</div>

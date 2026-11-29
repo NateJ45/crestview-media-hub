@@ -1128,3 +1128,85 @@ Don't:
 - Rely on hover, swipe, drag or colour alone, or let a tooltip be the only place information lives.
 - Hard-code a new hue (add a token here first), write page-local CSS for what a kit component
   does, round a card past `--r-lg`, or use em-dashes in user-facing copy.
+
+## Game layer
+
+Added 2026-11-29. Training is gamified with XP, levels, badges, rewards, quests and short
+"moments", all in the Academy and the rail. It is a way to see your own progress, not a contest:
+**a volunteer sees only their own numbers. No leaderboard, no comparing people, no public feed of
+who earned what** (the data is shaped per person, so an opt-in board could be added later; do not
+build it unasked).
+
+**Derived, never stored.** `src/lib/xp.ts` (pure, `xp.spec.ts`) turns what a person has already
+done into events with points; `src/lib/server/xp.ts` reads the facts from existing tables
+(`training_progress`, `course_progress`, `course_attempts`, the Training tab, `services`). Everyone
+gets credit for past work on day one and nothing drifts. Undoing a step just stops it counting;
+there is no "you lost XP" anywhere, and a failed quiz earns nothing and is never shown as a loss.
+XP never touches the Sheet, never changes the Training tab and never affects who is on the rota:
+`signedOff` stays the only thing that moves training. Quizzes stay marked on the server.
+
+| Source                                                            | XP                | Icon, colour    |
+| ----------------------------------------------------------------- | ----------------- | --------------- |
+| Read or watch step (guide, video)                                 | 10                | book, sky       |
+| Coordinator-signed step: shadow 30, beside you 40, on your own 60 | 30 to 60          | clipboard, iris |
+| Course step on a path                                             | 0 (the quiz pays) |                 |
+| Lesson ticked                                                     | 5                 | play, sky       |
+| Quiz passed (first pass only)                                     | 30                | check, orchid   |
+| First-try pass bonus                                              | 20                | target, orchid  |
+| Course finished (every lesson and the quiz)                       | 40                | layers, orchid  |
+| Path finished (every step)                                        | 100               | flag, gold      |
+| A job reaches Training                                            | 50                | route, bronze   |
+| A job reaches Trained                                             | 150               | medal, gold     |
+| Sunday served (a past service day on the rota)                    | 20                | calendar, slate |
+
+Photo and Video are not on the Training tab, so a finished path is what "Trained" means for them
+(`trainedLevel`). Checklists ticked and "helpful" guides are not counted: ticks have no person link
+that is cheap to read per request, and "helpful" is count-only.
+
+**Levels** (`LEVELS`, ten, early ones quick): Runner 0, Cable Hand 50, Operator 150, Board Operator
+300, Senior Operator 500, Shift Lead 800, Technical Lead 1200, Show Caller 1800, Director 2600, Head
+of Production 3600. Original broadcast-crew titles. Each pair of levels shares a plate shape
+(disc, square, hexagon, octagon, crest) and a hue (slate, sky, iris, orchid, gold); `LevelMark`
+draws it. The gauge (`XpGauge`) counts up and fills by transform from where it was.
+
+**Badges** (`src/lib/badges.ts`, 29): a registry of id, name, how-to-earn, tier (bronze, silver,
+gold, crown), group, glyph (an Icon name) and a pure rule over derived facts, each tested in
+`badges.spec.ts`. Earned while the rule holds. Groups: firsts (step, lesson, quiz pass, signed off,
+Sunday), jobs (Trained on each of six, in the job's own colour), breadth (two, three, all four booth
+jobs), learning (first try, full marks, course, three courses, every course, path complete),
+service (5, 10, 25, 50 Sundays), levels (5, 10), and three hidden (Bookworm, Advent crew, Whole
+crew) that show "Hidden" until earned. `BadgeEmblem` draws each on its tier's plate from simple
+shapes; locked is an outline with a lock and the how-to, hidden an outline with a question mark.
+
+**Colour tokens.** `--g-slate`, `--g-bronze`, `--g-sky`, `--g-iris`, `--g-orchid`, `--g-gold`
+(light and dark, all at least 6:1 on the page), for tiers, levels, XP sources and quest types. They
+sit beside an icon and a word always, never carry meaning alone, and are never red or green (those
+stay status). Job badges use the job's own colour token. No hard-coded hues in components.
+
+**Rewards** (`src/lib/rewards.ts`): cosmetic and in-app only. The avatar ring (`AvatarRing`: ten
+segments, one lit per level; or a plain or double ring; or none) in the rail menu and on the
+Progress page; a console accent from the existing palette (seven, unlocked from level 1 to 7); the
+level title under the name. The choice is stored per person in `xp_seen` and a locked or unknown
+one folds back to the default. No money, prizes or anything a coordinator hands out.
+
+**Quests** ("Next up", `nextQuests`): up to three concrete next actions of different kinds (next
+lesson, a quiz to take or try again, the next path step), each with its XP and a link straight to
+it. Nothing expires, nothing is "behind".
+
+**Moments** (`Moment.svelte`, mounted in the team layout): crossing a level or earning a badge shows
+once, as a console card (press sweep, count-up, the emblem drawing in, the `confirm` or `ready`
+sound if sounds are on). "Seen" is per person in D1 (`xp_seen`, written through `POST
+/my/learn/xp`, which derives the level and badges itself); the stored level only goes up and badges
+only join. Not shown on `/my/this-sunday` or `/my/checklist` (the booth), and a For you item ("Level
+up", "New badge") covers it until seen. Under reduced motion it fades or just appears.
+
+**Where it shows.** Academy home: a full-width strip of three equal panels (level and gauge, latest
+badges, Next up) above the lead row. Progress tab (`/my/learn/progress`, the fifth Academy tab) on a 12-column grid: level (4), XP by month (5, `BarChart`, number and word beside colour, table version) and Next up (3); the ten-level ladder as one sideways row; the badge shelf full width as compact emblem tiles (plate shape by tier, job badges in the job colour, tier as a coloured word with a check or lock, group names as inline cells, how to earn in one shared detail panel that follows click or focus); then the rewards picker beside where the XP came from (one line a source, fixed right-hand numbers, unpaid sources folded into one "Not yet" line). On a phone the shelf is one sideways row per group and the rewards and sources fold (`Fold`). The tab row keeps `Tabs` own scroll, edge fade and active-tab reveal (checked at 320). Job paths: "+N XP" on
+each step and a one-line level link above the rank rail. Lessons and quizzes: "+N XP" on
+completion. My Sundays: one chip (`LevelChip`). Rail menu: ring, "Level N, Title" and XP.
+Coordinators: Academy level and badges on a person's page, read-only, one person at a time.
+
+**Motion.** State changes never snap: the gauge fills and counts, a tick or badge fades in, tabs and
+list reflow use `animate:flip`, the picker's ring cross-fades its stroke. Transform, opacity and
+stroke only, no layout shift, UI under about 250ms (the gauge, the count-up and the moments may run
+longer), fades or nothing under `prefers-reduced-motion`. No GSAP.

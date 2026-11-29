@@ -104,7 +104,8 @@ export async function loadRail(
 					rota: who.rota,
 					roles: who.roles,
 					today,
-					now: new Date().toISOString()
+					now: new Date().toISOString(),
+					owner
 				}).catch(() => 0))
 			: 0,
 		wantsNeeds ? needsCount(owner, db, who.roles, today).catch(() => null) : null
