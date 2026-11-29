@@ -10,4 +10,6 @@
 	{data}
 	back={{ href: '/my/this-sunday', label: 'This Sunday' }}
 	countUrl="/my/this-sunday/order/use"
+	live={data.live}
+	starts={data.starts}
 />

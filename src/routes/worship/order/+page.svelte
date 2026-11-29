@@ -6,4 +6,10 @@
 	let { data }: PageProps = $props();
 </script>
 
-<OrderSheet {data} back={{ href: '/worship', label: 'Overview' }} worship />
+<OrderSheet
+	{data}
+	back={{ href: '/worship', label: 'Overview' }}
+	worship
+	live={data.live}
+	starts={data.starts}
+/>

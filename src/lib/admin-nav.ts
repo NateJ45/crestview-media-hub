@@ -211,6 +211,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'How many Sundays each person carries, who could step in, and what would bring it down.'
 	},
 	{
+		href: '/admin/live',
+		cap: 'live.call',
+		icon: 'clock',
+		label: 'Live runs',
+		title: 'Live runs',
+		lede: 'Each service that was called: the planned order against the real times, the faults and the show report.'
+	},
+	{
 		href: '/admin/emails',
 		cap: 'emails.edit',
 		icon: 'mail',
@@ -363,7 +371,12 @@ const GROUPS: GroupDef[] = [
 		label: 'Insights',
 		icon: 'chart',
 		section: 'manage',
-		tabs: [{ href: '/admin/report' }, { href: '/admin/health' }, { href: '/admin/feedback' }]
+		tabs: [
+			{ href: '/admin/report' },
+			{ href: '/admin/health' },
+			{ href: '/admin/feedback' },
+			{ href: '/admin/live' }
+		]
 	},
 	{
 		key: 'setup',

@@ -29,6 +29,9 @@ export class LiveRota {
 	/** The rota version on screen. */
 	version = $state<string | null>(null);
 
+	/** Live Sunday mode listens here: a "live" push, and every (re)connect. */
+	#liveListeners = new Set<() => void>();
+
 	#url: string | null;
 	#ws: WebSocket | null = null;
 	#attempt = 0;
@@ -41,6 +44,16 @@ export class LiveRota {
 		this.version = opts.version ?? null;
 		this.#url = opts.url || null;
 		this.#refresh = opts.refresh ?? (() => invalidate(ROTA_DEP));
+	}
+
+	/** Called on every live-run push and every (re)connect. Returns the unsubscribe. */
+	onLive = (fn: () => void): (() => void) => {
+		this.#liveListeners.add(fn);
+		return () => this.#liveListeners.delete(fn);
+	};
+
+	#emitLive() {
+		for (const fn of this.#liveListeners) fn();
 	}
 
 	start = (): (() => void) => {
@@ -110,6 +123,9 @@ export class LiveRota {
 		} catch {
 			return;
 		}
+		if (msg.type === 'live') return this.#emitLive();
+		// A (re)connect may have missed a push: read the live run again.
+		if (msg.type === 'hello') this.#emitLive();
 		if (typeof msg.version !== 'string' || !msg.version) return;
 		// "hello" on (re)connect tells us if we missed a change while offline.
 		const missed = msg.type === 'hello' && this.version !== null && msg.version !== this.version;

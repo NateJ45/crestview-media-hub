@@ -3,9 +3,19 @@
 	// left, tiles in the middle (one per item, a coloured label bar saying what kind it is) and an
 	// inspector on the right with every job's cue for the item you picked. A List view keeps the
 	// old run sheet as the alternative. This week's items when the planner's order of worship was
-	// read, otherwise the usual order (it says so). Selection is the reader's own: the order has no
-	// times, so nothing here follows the service. Counts (no names) go to /admin/report.
-	import { onMount, tick } from 'svelte';
+	// read, otherwise the usual order (it says so). Selection is the reader's own, except while a
+	// coordinator is calling the service (Live Sunday): then the order is the run's, the item on
+	// now and the next are marked, and the screen follows until the reader looks elsewhere.
+	// Counts (no names) go to /admin/report.
+	import { onMount, tick, untrack } from 'svelte';
+	import { invalidate } from '$app/navigation';
+	import LiveNow from '#lib/components/live/LiveNow.svelte';
+	import LiveDock from '#lib/components/live/LiveDock.svelte';
+	import LiveStart from '#lib/components/live/LiveStart.svelte';
+	import LiveReport from '#lib/components/live/LiveReport.svelte';
+	import { LiveRunClient, liveSocket } from '#lib/live-run-client.svelte.js';
+	import { emptyLiveState, nextIndex, type LiveState } from '#lib/live-run.js';
+	import type { LiveStart as Start } from '#lib/server/live-page.js';
 	import {
 		Avatar,
 		Card,
@@ -53,13 +63,34 @@
 		data,
 		back,
 		countUrl,
-		worship = false
+		worship = false,
+		live,
+		starts = []
 	}: {
 		data: OrderPageData;
 		back: { href: string; label: string };
 		countUrl?: string;
 		worship?: boolean;
+		/** The live run as the page loaded it, and today's services a caller can start. */
+		live?: LiveState;
+		starts?: Start[];
 	} = $props();
+
+	// svelte-ignore state_referenced_locally
+	const lr = new LiveRunClient(live ?? emptyLiveState(), liveSocket(), () =>
+		invalidate('live:data')
+	);
+	$effect(() => {
+		const next = live;
+		if (next) untrack(() => lr.apply(next));
+	});
+	onMount(() => lr.start());
+	/** The run being called, or null. */
+	const run = $derived(lr.state.run?.state === 'live' ? lr.state.run : null);
+	/** A follower looking at another item stops following until "Back to now". */
+	let follow = $state(true);
+	/** The caller's tapped tile: the next Standby goes there. */
+	let picked = $state<number | null>(null);
 
 	const SERVICES: ServiceName[] = ['Traditional', 'Contemporary'];
 
@@ -80,7 +111,9 @@
 	// (#lib/worship.ts); otherwise the usual order, which says so.
 	const anyWeek = $derived(Object.keys(data.week).length > 0);
 	const real = $derived(data.week[service]);
-	const order = $derived(real?.order ?? ORDERS[service]);
+	// The run keeps the order as it was at Start.
+	const onService = $derived(!!run && run.service === service);
+	const order = $derived(onService ? run!.order : (real?.order ?? ORDERS[service]));
 	const items = $derived(numbered(order));
 	const chips = $derived(sectionChips(items));
 	const team = $derived(data.teams[service]);
@@ -89,6 +122,61 @@
 	const cur = $derived(items[at]);
 	const curSection = $derived(sectionOf(chips, at));
 	const jobsHere = $derived(inspectorJobs(order.jobs, data.mine, worship));
+	const nextAt = $derived(onService ? nextIndex(run!.current, run!.standby, items.length) : -1);
+	const liveJobs = $derived(lr.state.mine.length ? lr.state.mine : [job]);
+	const browsing = $derived(!!run && !run.youAreCaller && (!onService || !follow));
+	const markOf = (i: number) =>
+		onService && i === run!.current
+			? ('now' as const)
+			: i === nextAt
+				? ('next' as const)
+				: undefined;
+
+	// A run starting (or one already on when the page opens) shows its service and follows it.
+	let seenRun = '';
+	let seenAt = -1;
+	$effect(() => {
+		const r = run;
+		if (!r) {
+			seenRun = '';
+			seenAt = -1;
+			picked = null;
+			return;
+		}
+		const fresh = r.id !== seenRun;
+		const moved = r.current !== seenAt;
+		seenRun = r.id;
+		seenAt = r.current;
+		untrack(() => {
+			if (fresh) {
+				service = r.service;
+				if (lr.state.mine.length) job = lr.state.mine[0];
+				follow = true;
+				picked = null;
+			}
+			if (!(fresh || moved) || !follow || service !== r.service) return;
+			picked = null;
+			sel = r.current;
+			void tick().then(() => reveal(r.current));
+		});
+	});
+
+	/** Bring a tile into view inside the grid (or the page on a phone), without moving focus. */
+	function reveal(i: number) {
+		const el =
+			view === 'grid'
+				? gridEl?.querySelector<HTMLElement>(`[data-i="${i}"]`)
+				: document.getElementById(`item-${i + 1}`);
+		el?.scrollIntoView({ block: 'nearest', behavior: smooth() });
+	}
+
+	function backToNow() {
+		if (!run) return;
+		service = run.service;
+		follow = true;
+		sel = run.current;
+		void tick().then(() => reveal(run.current));
+	}
 	const jobOptions = $derived(
 		order.jobs.map((j) => ({
 			value: j,
@@ -177,6 +265,10 @@
 	/** Select an item (0-based): the ring moves, the inspector follows, the address keeps it. */
 	async function select(i: number, opts: { focus?: boolean; scroll?: boolean } = {}) {
 		sel = i;
+		if (run && run.service === service) {
+			if (run.youAreCaller) picked = i === run.current ? null : i;
+			else follow = i === run.current;
+		}
 		try {
 			history.replaceState(history.state, '', `#item-${i + 1}`);
 		} catch {
@@ -256,7 +348,7 @@
 </script>
 
 <svelte:head>
-	<title>{title} · Crestview Media Team</title>
+	<title>{run ? `Live: ${run.service}` : title} · Crestview Media Team</title>
 </svelte:head>
 
 {#snippet cueRows(compact: boolean)}
@@ -313,6 +405,7 @@
 <div
 	class="page-wrap page-col oc"
 	class:gridmode={view === 'grid'}
+	class:islive={!!run}
 	style:--oc-dock="{dockH}px"
 	style:--tabs-h="{tabsH}px"
 >
@@ -323,6 +416,8 @@
 		</details>
 		{#snippet end()}
 			<div class="controls" role="group" aria-label="Order options">
+				<LiveStart {lr} services={starts} />
+				<LiveReport {lr} />
 				<Segmented
 					name="order-service"
 					legend="Service"
@@ -353,7 +448,13 @@
 		{/snippet}
 	</SlimHeader>
 
-	{#if !real && data.unread.includes(service)}
+	{#if run}
+		<LiveNow {lr} jobs={liveJobs} />
+	{/if}
+
+	{#if run}
+		<!-- While live the panel above says what is on; the notes about the file are not needed. -->
+	{:else if !real && data.unread.includes(service)}
 		<p class="note">
 			This week's {service} order of worship came in, but it could not be read, so this is the usual order.
 			<a href={back.href}>Open the file from {back.label}</a>.
@@ -392,7 +493,14 @@
 										onclick={() => pickRail(i.n - 1)}
 									>
 										<span class="rl-num">{i.n}</span>
-										<span class="rl-title">{i.title}</span>
+										<span class="rl-title">
+											{i.title}
+											{#if markOf(i.n - 1)}
+												<span class="livemark {markOf(i.n - 1)}">
+													{markOf(i.n - 1) === 'now' ? 'On now' : 'Next'}
+												</span>
+											{/if}
+										</span>
 										<span class="rl-kind">
 											<Icon name={KIND_ICON[i.kind]} size={16} stroke={2.4} /><span class="rl-word">
 												{kindLabel(i.kind)}
@@ -441,11 +549,16 @@
 										num={i.n}
 										group="var(--sec-{chips[sectionOf(chips, idx)].tone})"
 										selected={at === idx}
+										mark={markOf(idx)}
 										tag={cue ? `Cue for ${JOB_NAMES[job]}` : undefined}
 										tagIcon={cue ? JOB_ICON[job] : undefined}
 										tagColor="var(--{job})"
 										tagCompact
-										ariaLabel="{i.n}. {i.title}, {kindLabel(i.kind)}, {i.section}{cue
+										ariaLabel="{markOf(idx) === 'now'
+											? 'On now. '
+											: markOf(idx) === 'next'
+												? 'Next. '
+												: ''}{i.n}. {i.title}, {kindLabel(i.kind)}, {i.section}{cue
 											? `, cue for ${JOB_NAMES[job]}`
 											: ''}"
 										tabindex={at === idx ? 0 : -1}
@@ -496,8 +609,9 @@
 			</div>
 		{/key}
 
-		<!-- Phone: the inspector docks above the tab bar. -->
-		{#if cur}
+		<!-- Phone: the inspector docks above the tab bar. While live the control strip takes
+		     its place. -->
+		{#if cur && !run}
 			<div
 				class="dock"
 				style:bottom="calc({tabsH}px + env(safe-area-inset-bottom))"
@@ -585,6 +699,11 @@
 												<div class="body">
 													<p class="what">
 														<strong>{i.title}</strong>
+														{#if markOf(i.n - 1)}
+															<span class="livemark {markOf(i.n - 1)}">
+																{markOf(i.n - 1) === 'now' ? 'On now' : 'Next'}
+															</span>
+														{/if}
 														<span class="kbadge" style:--k="var(--k-{i.kind})">
 															<Icon name={KIND_ICON[i.kind]} size={16} stroke={2.4} />{kindLabel(
 																i.kind
@@ -679,9 +798,55 @@
 			</p>
 		</Card>
 	{/if}
+
+	{#if run}
+		<LiveDock
+			{lr}
+			{picked}
+			onpicked={() => {
+				picked = null;
+				follow = true;
+			}}
+			{browsing}
+			onnow={backToNow}
+			peek={browsing && cur
+				? `Looking at ${cur.n}. ${cur.title}: ${cur.cues[job] ?? 'nothing new'}`
+				: ''}
+		/>
+	{/if}
 </div>
 
 <style>
+	/* ---- Live: the Now panel and the control strip take their room from the console. ---- */
+	.livemark {
+		display: inline-block;
+		margin-left: var(--s-2);
+		padding: 0 8px;
+		border-radius: var(--r-pill);
+		font-size: var(--t-xs);
+		font-weight: 800;
+		white-space: nowrap;
+	}
+	.livemark.now {
+		background: var(--acc);
+		color: var(--btnink);
+	}
+	.livemark.next {
+		box-shadow: inset 0 0 0 2px var(--acc);
+		color: var(--acc);
+	}
+	.islive.gridmode {
+		padding-bottom: var(--gutter);
+	}
+	@media (min-width: 1024px) {
+		.islive .console {
+			min-height: 17rem;
+		}
+		.islive .cells {
+			grid-auto-rows: minmax(7rem, 1fr);
+		}
+	}
+
 	/* ---- Header: title and status on one line, the lede in a disclosure, one row of controls. */
 	.oc {
 		--oc-gap: var(--s-3);

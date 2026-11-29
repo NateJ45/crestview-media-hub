@@ -18,6 +18,32 @@ export interface SyncResult {
 	slots?: number;
 }
 
+/**
+ * Tell every open screen the live run changed (Live Sunday mode). Only a counter goes over the
+ * wire: the sidecar's socket has no sign-in, so screens fetch the rest from /live/state.
+ * Never throws: screens also poll while a run is live.
+ */
+export async function notifyLive(
+	env: Pick<SyncEnv, 'REALTIME' | 'NOTIFY_SECRET'>,
+	rev: number
+): Promise<boolean> {
+	if (!env.REALTIME || !env.NOTIFY_SECRET) return false;
+	try {
+		const res = await env.REALTIME.fetch('https://realtime/live', {
+			method: 'POST',
+			headers: {
+				authorization: `Bearer ${env.NOTIFY_SECRET}`,
+				'content-type': 'application/json'
+			},
+			body: JSON.stringify({ rev })
+		});
+		return res.ok;
+	} catch (e) {
+		console.error('realtime live notify failed', e);
+		return false;
+	}
+}
+
 /** Tell the realtime room a new version is in D1. Never throws. */
 export async function notifyRealtime(env: SyncEnv, version: string): Promise<boolean> {
 	if (!env.REALTIME || !env.NOTIFY_SECRET) return false;

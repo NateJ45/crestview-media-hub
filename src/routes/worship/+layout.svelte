@@ -5,6 +5,7 @@
 	import { onMount } from 'svelte';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import { LiveRota } from '#lib/live.svelte.js';
+	import { setLiveSocket } from '#lib/live-run-client.svelte.js';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -12,6 +13,7 @@
 	// The address never changes while the app is open, so the first value is enough.
 	// svelte-ignore state_referenced_locally
 	const live = new LiveRota({ url: data.realtimeUrl });
+	setLiveSocket(live);
 	$effect(() => {
 		live.version = data.version;
 	});

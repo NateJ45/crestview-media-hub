@@ -121,6 +121,10 @@ export const CAPABILITIES = {
 	'faults.manage': ['coordinator', 'admin'],
 	/** Write the "Something's wrong" cards (/admin/panic). */
 	'panic.edit': ['coordinator', 'admin'],
+	// Live Sunday mode (README). Following is the team and the worship team; only coordinators
+	// and admins call: start, standby, go, back, jump, take over, end, and the show report.
+	'live.follow': ['volunteer', 'coordinator', 'admin', 'worship', 'worshipLead'],
+	'live.call': ['coordinator', 'admin'],
 	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 
