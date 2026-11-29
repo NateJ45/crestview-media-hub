@@ -1,0 +1,154 @@
+// The Academy's reads: the courses this person may see with their own progress (shared by the
+// Academy home and the Courses view), and the home's extras. Only ever the reader's own
+// progress; worship-only readers get their courses and the guides, nothing from the rota.
+import { TRAINING_INFO, TRAINING_JOBS, type TrainingJob } from '#lib/admin-info.js';
+import type { AnyRole } from '#lib/capabilities.js';
+import { courseTeam } from '#lib/courses.js';
+import { fixesFor, TROUBLESHOOTING_HREF } from '#lib/team-morning.js';
+import type { JobTone } from '#lib/team.js';
+import type { WikiPageSummary } from '#lib/wiki/types.js';
+import {
+	attempts,
+	courseVisibleTo,
+	lessonMarks,
+	liveCourses,
+	passedCourses,
+	progressByCourse
+} from './courses.js';
+import { listPeople, listTraining } from './db.js';
+import { jobPaths } from './people-profile.js';
+import { livePaths, progressFor, trainingRow } from './training-paths.js';
+import { listPages } from './wiki.js';
+
+export async function loadCourses(db: D1Database, roles: readonly AnyRole[], person: string) {
+	const [all, marks, tries] = await Promise.all([
+		liveCourses(db),
+		lessonMarks(db, person),
+		attempts(db, person)
+	]);
+	// Someone with only a worship role sees the worship courses; the team sees them all.
+	const courses = all.filter((c) => courseVisibleTo(roles, c));
+	const progress = progressByCourse(courses, marks, tries, person);
+	const list = courses.map((c) => ({
+		slug: c.slug,
+		title: c.title,
+		summary: c.meta.summary,
+		level: c.meta.level,
+		lessons: c.meta.lessons.length,
+		minutes: c.meta.lessons.reduce((s, l) => s + l.minutes, 0),
+		job: c.meta.job ?? null,
+		tone: c.meta.job ? (TRAINING_INFO[c.meta.job].tone as JobTone) : null,
+		jobLabel: c.meta.job ? TRAINING_INFO[c.meta.job].job : null,
+		team: courseTeam(c.slug, c.meta.job, c.meta.team),
+		progress: progress[c.slug]
+	}));
+	// The course touched most recently that is not passed yet.
+	const lastTouch = (slug: string) =>
+		[
+			...marks.filter((m) => m.course === slug).map((m) => m.doneAt),
+			...tries.filter((a) => a.course === slug).map((a) => a.at)
+		]
+			.sort()
+			.at(-1) ?? '';
+	const going = list
+		.filter((c) => c.progress.state === 'started' || c.progress.state === 'lessons-done')
+		.sort((a, b) => lastTouch(b.slug).localeCompare(lastTouch(a.slug)))[0];
+	const resume = going
+		? {
+				slug: going.slug,
+				title: going.title,
+				done: going.progress.done,
+				total: going.progress.total,
+				href: going.progress.nextId
+					? `/my/learn/c/${going.slug}/${going.progress.nextId}`
+					: `/my/learn/c/${going.slug}/quiz`,
+				next: going.progress.nextId ? 'Next lesson' : 'Take the quiz'
+			}
+		: null;
+	return { courses, marks, tries, progress, list, resume };
+}
+
+/** The guide section of each training job (slugs are permanent). */
+const GUIDE_SECTION: Record<TrainingJob, string> = {
+	camera: 'cameras',
+	sound: 'sound',
+	pro: 'slides',
+	stream: 'stream',
+	photo: 'creative',
+	video: 'creative'
+};
+
+export interface AcademyJob {
+	job: TrainingJob;
+	label: string;
+	tone: JobTone;
+	level: string;
+	done: number;
+	total: number;
+	/** On the Training tab as learning or trained, or a step already ticked. */
+	mine: boolean;
+	guideHref: string | null;
+	courses: { slug: string; title: string; passed: boolean }[];
+}
+
+/** Every job's path with this person's progress, theirs first. Team members only. */
+export async function academyJobs(
+	db: D1Database,
+	rota: string,
+	pages: WikiPageSummary[],
+	courses: Awaited<ReturnType<typeof loadCourses>>['list']
+): Promise<AcademyJob[]> {
+	const [people, training, paths, marks, passed] = await Promise.all([
+		listPeople(db),
+		listTraining(db),
+		livePaths(db),
+		progressFor(db, rota),
+		passedCourses(db, rota)
+	]);
+	const me = people.find((p) => p.rota === rota);
+	const row = me ? trainingRow(training, me) : undefined;
+	const levels = Object.fromEntries(TRAINING_JOBS.map((j) => [j, row?.[j] ?? '']));
+	const slugs = new Set(pages.map((p) => p.slug));
+	return jobPaths(paths, marks, levels, passed)
+		.map((p) => ({
+			job: p.job,
+			label: p.label,
+			tone: p.tone as JobTone,
+			level: p.level,
+			done: p.done,
+			total: p.total,
+			mine: p.level === 'Training' || p.level === 'Trained' || p.done > 0,
+			guideHref: slugs.has(GUIDE_SECTION[p.job]) ? `/wiki/${GUIDE_SECTION[p.job]}` : null,
+			courses: courses
+				.filter((c) => c.job === p.job)
+				.map((c) => ({ slug: c.slug, title: c.title, passed: c.progress.passed }))
+		}))
+		.sort((a, b) => Number(b.mine) - Number(a.mine));
+}
+
+/**
+ * The guides side of the home: how many there are, the quick fixes (for your jobs when we
+ * know them, else the first troubleshooting guides) and what changed lately.
+ */
+export async function academyGuides(db: D1Database, tones: JobTone[]) {
+	// Course lessons are read from their course, so they are not counted as guides.
+	const pages = (await listPages(db)).filter((p) => p.area !== 'course');
+	const slugs = new Set(pages.map((p) => p.slug));
+	const mine = fixesFor(tones).filter((f) => slugs.has(f.href.replace('/wiki/', '')));
+	const trouble = pages.filter(
+		(p) => p.area === 'troubleshooting' && p.slug.startsWith('troubleshooting/')
+	);
+	return {
+		pages,
+		count: pages.length,
+		fixCount: trouble.length,
+		fixes: mine.length
+			? mine
+			: trouble.slice(0, 3).map((p) => ({ title: p.title, href: `/wiki/${p.slug}` })),
+		troubleHref: slugs.has('troubleshooting') ? TROUBLESHOOTING_HREF : '/wiki',
+		recent: [...pages]
+			.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+			.slice(0, 4)
+			.map((p) => ({ slug: p.slug, title: p.title, updatedAt: p.updatedAt }))
+	};
+}

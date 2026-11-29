@@ -191,13 +191,18 @@ page, never a second menu.
     three stack one full-width option each (240px is too narrow for three). `/admin/**` is
     Coordinators and `/worship/**` is Worship; someone with only a worship role has no Sundays,
     so every page outside the editors (the guides and courses too) shows the Worship workspace.
-  - **Worship workspace** (`/worship`, `worshipWorkspace`, `src/lib/team.ts`): Overview, Order of
-    service, News, Guides, Courses. Phone bar: Overview, Order of service, News, then "More".
-    Same pages and components as the team's (`OrderSheet`, `NewsList`, `WorshipDocs`); names are
-    first names only.
-  - **Team workspace** (`/my`, `/wiki`, `/welcome`): My Sundays, This Sunday, Checklist, Guides,
-    Learn, News, My details, Settings (`teamWorkspace`, `src/lib/team.ts`). Church staff off the
-    rota see only Guides.
+  - **Three areas** (2026-11-28): the team and worship sidebars are grouped **Schedule**,
+    **Academy**, **Team** (`NAV_SECTIONS`, `teamWorkspace`, `worshipWorkspace`,
+    `src/lib/team.ts`). An item's `also` lists the pages it stands for, so one item is always
+    lit. The Academy is one sidebar item; its views are tabs (see "Academy").
+  - **Team workspace** (`/my`, `/wiki`, `/welcome`): Schedule: My Sundays, This Sunday, For you.
+    Academy: Academy home (also lit on `/wiki`, `/my/training`, `/my/problem`). Team: News,
+    Shoots, My details, Settings. The checklist has no item: it is reached from This Sunday (which
+    stays lit), the next-Sunday ticket and the Academy. Church staff off the rota see only Guides
+    (`guestWorkspace`).
+  - **Worship workspace** (`/worship`): Schedule: Overview, Order of service. Academy: Academy
+    home. Team: News. Phone bar: Overview, Order, Academy, then "More". Same pages and components
+    as the team's (`OrderSheet`, `NewsList`, `WorshipDocs`); names are first names only.
   - **Coordinator workspace** (`adminGroupsFor`, `src/lib/admin-nav.ts`): seven destinations,
     each gated by the capability of its pages, none shown empty. "Run the team": **Today**
     (Overview, Church overview), **Schedule** (Sundays, Draft rota, Worship documents, Shoots),
@@ -216,11 +221,14 @@ page, never a second menu.
 - **Signed-in, below 1024px (phone first):** `SiteHeader` on the chrome (56px: brand, Search and
   the person's initial, both 44px), the page panel with rounded top corners, and
   the `HubNav` tab bar (56px, frosted, active icon in a pill, `--tab-label` under each icon).
-  Three places and "More": My Sundays, This Sunday, Checklist (team); Today, Schedule, People
-  (coordinators: on a Sunday they check who is coming, fill a gap and reach a person); Overview, Order of service, News (worship). "More" opens the `Sheet` with the other destinations, Appearance and Text size,
-  the other workspace, the public site and Sign out.
-- **For you** (`/my/for-you`): the team workspace's inbox, under Checklist in the sidebar and
-  first in "More". The unread count is a pill at the row's end (white on the navy sidebar, `--acc`
+  Three places and "More": My Sundays, This Sunday, Academy (team; This Sunday earns the third
+  place because it is the page used in the booth on the morning); Today, Schedule, People
+  (coordinators: on a Sunday they check who is coming, fill a gap and reach a person); Overview, Order, Academy (worship). A team or worship item may carry `short`
+  for the bar and its `section`, which "More" writes as a small heading over its rows. "More"
+  opens the `Sheet` with the other destinations, Appearance and Text size, the other workspace,
+  the public site and Sign out.
+- **For you** (`/my/for-you`): the team workspace's inbox, last in the sidebar's Schedule group
+  and first in "More". The unread count is a pill at the row's end (white on the navy sidebar, `--acc`
   in the sheet) with "new" for screen readers; on the phone "More" carries a small dot and its
   label says the count. Rows (`team/ForYouList`; newest first, one link each, read state shown by
   weight, not colour): an icon in a circle per kind (tinted when new), the title, one line of
@@ -559,11 +567,27 @@ box) draws under it, outside the tick button. Checklists are edited in the hub
 {day}" and, for people who may edit, "Edit this checklist". Guides and checklists link both ways
 (`guideForJob`, `src/lib/wiki/sections.ts`; the "Something's wrong?" card).
 
-## Courses (Learn)
+## Academy
 
-Learn has view tabs (Courses, Job paths, Churchfront; `LEARN_TABS`). The Courses view leads
-with two cards side by side from 1024px: "Pick up where you left off" (progress bar, one lead
-button) and the Churchfront card (sky tone). Courses sit on a `.board` of `CourseCard`s: the
+The one place to learn (2026-11-28). Every view starts with `academy/AcademyHeader`: the title
+"Academy", the view's own line and the same tabs (`academyTabs`: Home, Courses, Job paths (team
+only), Guides (`/wiki`, URLs unchanged), Churchfront). Guide pages put "Academy" first in the
+breadcrumb; the guide tree shows while reading, not on the guides home. Church staff off the rota
+have no Academy: they get the plain Guides header and no breadcrumb to it.
+
+**Home** (`/my/learn`, `.dash`): one lead (`academy/LeadCard`: the course on the go, else the next
+path step, else a course to start) beside "Something's wrong?" (fixes for your jobs, every
+troubleshooting guide, Report a problem); "Browse" as one tile per kind (`academy/KindTiles`:
+courses and quizzes, job paths, guides, checklists, troubleshooting, Churchfront; two across on a
+phone); "Your progress by job" (`academy/JobProgress`, your jobs first with a bar, the rest name
+and links) beside "New in the guides"; and the Churchfront invitation until it is put away.
+"Search the Academy" opens the palette. A worship-only reader gets no job paths, checklists or
+rota.
+
+## Courses
+
+The Courses view (`/my/learn/courses`) leads with "Pick up where you left off" (`ResumeCard`,
+progress bar, one lead button) when a course is on the go. Courses sit on a `.board` of `CourseCard`s: the
 whole card is the link, the state is a word badge (Not started, In progress, Quiz to take,
 Passed), the job badge sits beside the job colour, and the bar is "Lessons done" with the best
 quiz score as its status. A course page is the paths layout (rail first): "Your progress" with
@@ -605,10 +629,15 @@ The nine public pages (home, jobs, sunday, get-involved, learn, watch, team, try
 
 - **`hero` variant `reel`** (`parts/HeroReel.svelte`): starts at the very top of the page (no bar; the corner controls and the bottom nav float over it, so keep their corners clear), `100svh` (min 560px), navy. Fields (all optional so stored pages still validate): `knockout` (the giant words, falls back to the title), `video` (16:9) and `videoTall` (9:16, used in portrait) as `media:<id>` of a library **video**, `stills` (up to 8 pictures), `jobs` (`show` adds the film strip of the four jobs, `parts/ReelJobs.svelte`). The h1 is the `title`; the knockout is `aria-hidden`.
 - **Media**: the video (poster from the library, else the first still), or with no ready video the stills as a reel: a hard cut every 1.6s, each pushing in 1.06 to 1.12. Videos go through the library's `resolveVideo` in `loadPage` (`libraryVideos` page data) and the same public-ready gate as photos; null means the stills play. The editor checks `video` and `videoTall` against ready library videos.
-- **Sequence**: the media opens from a centre window (`clip-path`, 1.6s), then the navy knockout (an SVG mask) lets the footage play through the letters. The words are uppercase Figtree 900, letter-spacing -0.02em, one `<text>` per line (`splitKnockout`, line count from `knockoutLineCount`: 3 lines for the default, 2 to 4 balanced lines for other text, more on portrait). Each line is measured (`getBBox` at font-size 100 once fonts are ready) and scaled on its own to 94% of the stage width (`fitLines` in `src/lib/blocks/reel-fit.ts`), stacked with a 2% gap, centred vertically and scaled down together if the stack passes 92% of the height; on portrait (aspect < 1) a short stack is then stretched vertically with one `scaleY` for all lines (cap 2.8) to about 84% of the height, centred between the corner controls (72px) and the Scroll pill; it refits on a rAF-debounced ResizeObserver. On scroll the letters zoom to 16x and the navy fades; then the title (SplitText lines), lede and a solid navy panel rise in on a dark scrim.
-- **Runway and snap** (phases in `reel-fit.ts`, one timeline on progress 0 to 1, `scrub: 0.8`): from 1024px the hero is pinned for `+=280%`: hold 0 to 0.12, zoom 0.12 to 0.62, full bleed with nothing over it 0.62 to 0.80, content rising 0.80 to 0.92, hold to 1. Below 1024px the section is 340svh with a sticky 100svh stage (no pin) and the same phases on the section's own progress: hold to 0.10, zoom to 0.55, full bleed to 0.72, content 0.72 to 0.85. ScrollTrigger `snap` (`directional`, `delay: 0.12`, `duration` 0.3 to 0.8s, `power2.inOut`) lands a flick on a resting point: [0, 0.70, 1] on desktop, [0, 0.635, 1] on phones (the middle of their full-bleed window). White text only sits on the panel or a scrim.
-- **Scroll button**: a 44px `<button>` pill ("Scroll" and a rolling down arrow, 1.8s loop; white on translucent navy with a backdrop blur) at bottom centre, `bottom: calc(var(--dock-h) + 24px)`, just above the Dock. Click or Enter smooth-scrolls to the next resting point (`nextRest`). It fades out once progress passes 0.03 and returns at the top. The small bottom-right "Scroll" label is gone.
-- **Reduced motion**: no clip, zoom, pin or snap (a plain 100svh hero with the footage, then headline, lede and CTA all visible; the Scroll arrow is static and shown from 1024px only); the finished state shows at once and nothing plays until the visitor presses Play. A visible **Pause/Play** button (`IconButton`, 44px; bottom right from 1024px, top right on phones) stops the video and the reel (WCAG 2.2.2). Without scripts the finished state shows.
+- **Usable first, effect second** (rebuilt 2026-11-28). The h1 (`title`), the lede and both buttons are plain HTML on screen from the server render: bottom of the stage, never hidden, never waiting on a script or an animation. Nothing is `aria-hidden` but the decoration. Below 720px (or under 620px tall) only the first sentence of the lede shows (`splitLede`); the rest stays for screen readers.
+- **Knockout**: uppercase Figtree 900, letter-spacing -0.02em, one `<text>` per line (`splitKnockout`), in the room `knockoutBox` leaves between the corner controls and the real words (on a short landscape screen, beside them), so the letters never sit over text. `knockoutLineCount` goes by the box's shape: the default is 3 lines in a tall box and 2 in a very wide one. Each line is measured (`getBBox` at font-size 100 once fonts are ready, without waiting for GSAP) and scaled to the box's width (`fitLines` in `src/lib/blocks/reel-fit.ts`), scaled down together if too tall, or stretched with one `scaleY` (cap 2.8 portrait, 1.35 otherwise). It refits on a rAF-debounced ResizeObserver on the stage and the words (size, orientation, text size).
+- **Opening**: the poster or first still is there at once; the navy letters settle over it in 450ms (opacity and a 1.06 scale, CSS). It blocks nothing, so there is nothing to interrupt.
+- **Runway** (one timeline, `scrub: 0.3`): the section is two screens tall (`2 * max(100svh, 360px)`) with a CSS sticky one-screen stage, at every width. Over that one screen of scroll the letters zoom to 16x (0 to 0.8), the navy fades (0.45 to 0.8) and the media eases in to 1.08; then the hero scrolls away. **Never pinned, never snapped**: no `pin`, no ScrollTrigger `snap`, wheel, swipe, Page Down, Space and End are the browser's own.
+- **Scrim**: navy up to where the real words reach (`--words`, set from the measurement) and clear above, so the letters stay bright; a light one behind the corner controls. A left-hand scrim on a short landscape screen. White text only sits on it.
+- **Skip intro** (`.skip`) is a link to the first thing after the hero (`.after`, which holds the film strip): a smooth scroll (instant under reduced motion), focus moves with it, no history entry. It stays for the whole hero, top right under the corner controls on phones, bottom right from 1024px beside Pause. The **Scroll** pill (bottom centre above the Dock) does exactly the same, fades once progress passes 0.03, and is left out under 640px tall. Tab order: the two buttons, Skip, Pause, Scroll. Both are 44px under a coarse pointer and work without scripts.
+- **Reduced motion, or GSAP not loading**: a plain one-screen hero with the footage (no knockout, zoom or runway), headline, lede and buttons as above; the Scroll arrow is static and shown from 1024px only. Under reduced motion nothing plays until the visitor presses Play. A visible **Pause/Play** button (`IconButton`, 44px) stops the video and the reel (WCAG 2.2.2). The no-script styles live in `app.html`, never in `<svelte:head>` (a client navigation would make them live).
+- **Design picks** (patterns only, 2026-11-28): Hazel (first frame carries headline, one line and two buttons), LEOLEO (short scrubbed runway, no snap), Cornerstone Church (native-length hero, headline and actions bottom left), NN/g "Scrolljacking 101" (keep effects short, never put the key content behind them). No good Skip example was found; ours is a plain link.
+
 - **`jobCards` variant `fan`** (`parts/JobCardsFan.svelte`, pure helpers in `src/lib/blocks/fan.ts`): the four job photo cards with solid job-colour panels between them (`panels`: a big figure and a short phrase, defaults in `DEFAULT_PANELS`), 3/4 cards overlapping by 6% of the row, fixed tilts (`FAN_TILTS`, never random so the server matches). From 1024px moving across the row raises the card under that slice (straight, 1.08x, neighbours step aside, GSAP `elastic.out(1, 0.75)` over 0.8s) and keyboard focus does the same; below 1024px it is a scroll-snap deck with Previous and Next buttons (WCAG 2.5.7) and no tilt. A photo card opens a quick look (`Sheet`): what it involves, the time it asks, "Try <job>" to `/try?job=<key>` and "Read more" to `/jobs#tab-<key>`.
 
 ### Inner pages (jobs, sunday, learn, get involved, watch, team, try, creative)
@@ -675,14 +704,15 @@ A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` 
 ## Page templates
 
 **`/my` board** (My Sundays): one lead, the next Sunday as a ticket (when, arrive by, job, where,
-then "I'll be there" / "I can't make it" on a phone's first screen, then who is beside you;
-`CoverAsks` on top when asked), whose `WeekNote` changes (Mon to Wed what's coming, Thu to Sat arrive by and
-checklist, the day "Open This Sunday"). Below, lower weight (`src/lib/components/team/`, foldable
-`BoardCard`s): checklist row, "Your year" (`YearStrip`, a pace line against their own "max per
-month", never red, never compared), "Open jobs you're trained for", "Your next learning step"
-(hidden when none), "Something's wrong?", "Need something?", then "Your next Sundays": a headed
-`Card` with `SundayList` (64px rows: date tile, service and time, `JobCell`, "In 8 days" and
-"Confirmed"; the row opens the details in place).
+then "I'll be there" / "I can't make it" on a phone's first screen, then who is beside you, the
+week's `WeekNote` and `TicketLinks`: checklist, who's on, order of service). Beside it from
+1024px (`.col-rail`; under it on a phone) only what needs an answer: `CoverAsks`, unread team
+news and, on a day you serve, "Something's wrong?". Then "Your next Sundays" (a headed `Card`
+with `SundayList`: 64px rows of date tile, service and time, `JobCell`, "In 8 days" and
+"Confirmed"; the row opens the details in place), "Get set up" until it is done or put away, and
+`team/MoreFold` (closed): open jobs you're trained for, "Your year" (`YearStrip`, a pace line
+against their own "max per month", never red, never compared), read news and "Dates and
+calendar". Nothing about learning sits here; that is the Academy.
 **Schedule** (`/admin/schedule`): Grid (a row per Sunday, a column per job; a cell is a name plus
 only the exception, "Confirmed" or "can't make it", or "Fill"; a name alone is not yet, said once
 in the Toolbar legend) and Board (`ScheduleBoard`, a card per Sunday). Opening a Sunday (the date

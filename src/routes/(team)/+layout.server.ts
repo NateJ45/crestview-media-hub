@@ -21,7 +21,10 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		// The worship team also reads the courses (their own group; the course pages check that).
 		const learn =
 			can(locals.roles, 'worship.enter') &&
-			(p === '/my/learn' || p === '/my/learn/churchfront' || p.startsWith('/my/learn/c/'));
+			(p === '/my/learn' ||
+				p === '/my/learn/courses' ||
+				p === '/my/learn/churchfront' ||
+				p.startsWith('/my/learn/c/'));
 		const open = p === '/welcome' || p === '/wiki' || p.startsWith('/wiki/') || learn;
 		if (!open) redirect(303, landingFor({ role: locals.role, roles: locals.roles }));
 	}

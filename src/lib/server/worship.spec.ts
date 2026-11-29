@@ -9,6 +9,7 @@ import type { Snapshot } from '#lib/rota-types.js';
 import { CAPABILITY_NAMES, can, rolesOf, type AnyRole, type Role } from '#lib/capabilities.js';
 import { fitsReader } from '#lib/announcements.js';
 import { courseTeam, groupByTeam } from '#lib/courses.js';
+import { academyTabs } from '#lib/team.js';
 import {
 	canEditGuideIn,
 	canEditNewsFor,
@@ -53,6 +54,7 @@ const guideEditor = await import('../../routes/(admin)/admin/wiki/[id]/+page.ser
 const guideHistory = await import('../../routes/(admin)/admin/wiki/[id]/history/+page.server.js');
 const guideRead = await import('../../routes/(team)/wiki/[...slug]/+page.server.js');
 const learnHome = await import('../../routes/(team)/my/learn/+page.server.js');
+const coursesPage = await import('../../routes/(team)/my/learn/courses/+page.server.js');
 const coursePage = await import('../../routes/(team)/my/learn/c/[course]/+page.server.js');
 const quizPage = await import('../../routes/(team)/my/learn/c/[course]/quiz/+page.server.js');
 const search = await import('../../routes/search.json/+server.js');
@@ -700,16 +702,25 @@ describe('worship courses', () => {
 	});
 
 	it('worship-only readers see the worship course and no other; the team sees all', async () => {
-		const home = await call(learnHome.load, { locals: band() });
+		const home = await call(coursesPage.load, { locals: band() });
 		expect(home.courses.map((c: { slug: string }) => c.slug)).toEqual(['band-and-booth']);
 		expect(home.courses[0].team).toBe('worship');
-		expect(home.tabs.map((t: { href: string }) => t.href)).not.toContain('/my/learn/paths');
-		const team = await call(learnHome.load, { locals: volunteer() });
+		expect(academyTabs(band().roles).map((t) => t.href)).not.toContain('/my/learn/paths');
+		const team = await call(coursesPage.load, { locals: volunteer() });
 		expect(team.courses.map((c: { slug: string }) => c.slug).sort()).toEqual([
 			'band-and-booth',
 			'booth-basics'
 		]);
-		expect(team.tabs.map((t: { href: string }) => t.href)).toContain('/my/learn/paths');
+		expect(academyTabs(volunteer().roles).map((t) => t.href)).toContain('/my/learn/paths');
+		// The Academy home gives a worship-only reader their course and nothing from the rota.
+		const guestHome = await call(learnHome.load, { locals: band(), url: url('/my/learn') });
+		expect(guestHome.jobs).toEqual([]);
+		expect(guestHome.checklist).toBeNull();
+		expect(guestHome.step).toBeNull();
+		expect(guestHome.courses.total).toBe(1);
+		const mine = await call(learnHome.load, { locals: volunteer(), url: url('/my/learn') });
+		expect(mine.courses.total).toBe(2);
+		expect(mine.jobs.length).toBeGreaterThan(0);
 		expect(courseVisibleTo(band().roles, (await liveCourse(env.DB, 'booth-basics'))!)).toBe(false);
 		expect(await liveCourseFor(env.DB, band().roles, 'booth-basics')).toBeNull();
 		expect(
@@ -730,7 +741,13 @@ describe('worship courses', () => {
 	});
 
 	it('the courses open to the worship roles through the team layout; the rest of /my does not', async () => {
-		for (const p of ['/my/learn', '/my/learn/churchfront', '/my/learn/c/band-and-booth', '/wiki'])
+		for (const p of [
+			'/my/learn',
+			'/my/learn/courses',
+			'/my/learn/churchfront',
+			'/my/learn/c/band-and-booth',
+			'/wiki'
+		])
 			expect(await status(call(teamLayout.load, { locals: band(), url: url(p) })), p).toBe('ok');
 		for (const p of ['/my/learn/paths', '/my/learn/c', '/my', '/my/news', '/my/for-you'])
 			expect(await status(call(teamLayout.load, { locals: band(), url: url(p) })), p).toBe(

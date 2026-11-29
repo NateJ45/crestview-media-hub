@@ -2,115 +2,105 @@ import { describe, expect, it } from 'vitest';
 import { splitKnockout } from './fan.js';
 import {
 	CAP,
-	DESKTOP_PHASES,
-	PHONE_PHASES,
+	ZOOM,
+	cueAt,
 	fitLines,
 	guessWidth,
-	isBlankHero,
+	knockoutBox,
 	knockoutLineCount,
-	nextRest,
-	phaseAt
+	splitLede
 } from './reel-fit.js';
 
 describe('knockoutLineCount', () => {
-	it('keeps the default three words on three lines, landscape or portrait', () => {
-		expect(knockoutLineCount('Make Sunday happen', false)).toBe(3);
-		expect(knockoutLineCount('Make Sunday happen', true)).toBe(3);
+	it('puts three words on three lines, or two in a very wide box', () => {
+		expect(knockoutLineCount('Make Sunday happen', 1.1)).toBe(3);
+		expect(knockoutLineCount('Make Sunday happen', 2.8)).toBe(2);
 		expect(splitKnockout('Make Sunday happen', 3)).toEqual(['Make', 'Sunday', 'happen']);
 	});
-	it('gives longer text 2 to 4 lines, more on portrait, never more than the words', () => {
+	it('gives longer text 2 to 4 lines, more in a tall box, never more than the words', () => {
 		const t = 'Serve the church every single Sunday morning';
-		const land = knockoutLineCount(t, false);
-		const port = knockoutLineCount(t, true);
-		expect(land).toBeGreaterThanOrEqual(2);
-		expect(land).toBeLessThanOrEqual(3);
-		expect(port).toBeGreaterThanOrEqual(land);
-		expect(port).toBeLessThanOrEqual(4);
-		expect(knockoutLineCount('Hello', true)).toBe(1);
-		expect(knockoutLineCount('Two words', false)).toBe(2);
+		const wide = knockoutLineCount(t, 2);
+		const tall = knockoutLineCount(t, 1);
+		expect(wide).toBeGreaterThanOrEqual(2);
+		expect(wide).toBeLessThanOrEqual(3);
+		expect(tall).toBeGreaterThanOrEqual(wide);
+		expect(tall).toBeLessThanOrEqual(4);
+		expect(knockoutLineCount('Hello', 1)).toBe(1);
+		expect(knockoutLineCount('Two words', 3)).toBe(2);
+	});
+});
+
+describe('knockoutBox', () => {
+	it('stops above the real words, on a phone and on a desktop', () => {
+		const phone = knockoutBox(390, 844, { top: 460, right: 370 });
+		expect(phone.y + phone.height).toBeLessThanOrEqual(460);
+		expect(phone.y).toBeGreaterThanOrEqual(120);
+		const desk = knockoutBox(1280, 800, { top: 500, right: 1232 });
+		expect(desk.y + desk.height).toBeLessThanOrEqual(500);
+		expect(desk.width).toBeGreaterThan(1200);
+	});
+	it('sits beside the words on a short landscape screen', () => {
+		const box = knockoutBox(844, 390, { top: 100, right: 480 });
+		expect(box.x).toBeGreaterThan(480);
+		expect(box.x + box.width).toBeLessThanOrEqual(844);
+	});
+	it('never collapses when the words take nearly everything', () => {
+		expect(knockoutBox(320, 560, { top: 90, right: 300 }).height).toBe(40);
 	});
 });
 
 describe('fitLines', () => {
-	it('scales each line on its own to 94% of the width when the stack fits', () => {
-		const out = fitLines([400, 800], 1000, 4000);
-		expect(out[0].size * 4).toBeCloseTo(940);
-		expect(out[1].size * 8).toBeCloseTo(940);
+	const box = { x: 20, y: 100, width: 1000, height: 4000 };
+	it('scales each line on its own to the width of the box when the stack fits', () => {
+		const out = fitLines([400, 800], box);
+		expect(out[0].size * 4).toBeCloseTo(1000);
+		expect(out[1].size * 8).toBeCloseTo(1000);
 	});
-	it('scales all lines down together when taller than 92% of the stage', () => {
-		const widths = [150, 300, 250];
-		const out = fitLines(widths, 1440, 900);
-		const caps = out.reduce((a, l) => a + l.size * CAP, 0);
-		expect(caps + 0.02 * 900 * 2).toBeLessThanOrEqual(0.92 * 900 + 0.001);
-		const spans = widths.map((w, i) => (out[i].size * w) / 100);
-		expect(spans[0]).toBeCloseTo(spans[1], 5);
-		expect(spans[1]).toBeCloseTo(spans[2], 5);
-		expect(spans[0]).toBeLessThan(0.94 * 1440);
+	it('scales all lines down together to stay inside the box', () => {
+		const short = { x: 0, y: 84, width: 1400, height: 400 };
+		const out = fitLines([150, 300, 250], short);
+		expect(out[0].baseline - out[0].size * CAP).toBeCloseTo(84, 5);
+		expect(out[2].baseline).toBeCloseTo(484, 5);
+		expect((out[0].size * 150) / 100).toBeLessThan(1400);
 	});
-	it('centres the block vertically with the gap between lines', () => {
-		const out = fitLines([500, 500], 1000, 1000);
-		const top = out[0].baseline - out[0].size * CAP;
-		const bottom = out[1].baseline;
-		expect(top).toBeCloseTo(1000 - bottom, 5);
-		expect(out[1].baseline - out[1].size * CAP - out[0].baseline).toBeCloseTo(20, 5);
-	});
-	it('stretches a short portrait stack by one factor, capped, centred in the free space', () => {
-		const stretch = { top: 72, bottom: 700 };
-		const out = fitLines([300, 400, 300], 390, 844, { stretch });
+	it('stretches a short stack by one factor, capped, centred in the box', () => {
+		const tall = { x: 0, y: 128, width: 360, height: 500 };
+		const out = fitLines([300, 400, 300], tall, { maxScale: 2.8 });
 		expect(out[0].scaleY).toBeGreaterThan(1);
 		expect(out[0].scaleY).toBeLessThanOrEqual(2.8);
-		expect(new Set(out.map((l) => l.scaleY)).size).toBe(1);
 		const top = out[0].baseline - out[0].size * CAP * out[0].scaleY;
-		expect(top - 72).toBeCloseTo(700 - out[2].baseline, 5);
-		expect(fitLines([300, 400, 300], 1440, 900)[0].scaleY).toBe(1);
+		expect(top - 128).toBeCloseTo(628 - out[2].baseline, 5);
+		expect(fitLines([300, 400, 300], tall)[0].scaleY).toBe(1);
 	});
 	it('handles no lines and a zero width', () => {
-		expect(fitLines([], 100, 100)).toEqual([]);
-		expect(fitLines([0], 100, 100)[0].size).toBeGreaterThan(0);
+		expect(fitLines([], box)).toEqual([]);
+		expect(fitLines([0], box)[0].size).toBeGreaterThan(0);
 	});
 	it('guesses a width from the letters', () => {
 		expect(guessWidth('ABCD')).toBeGreaterThan(guessWidth('AB'));
 	});
 });
 
-describe('phases', () => {
-	it('holds, zooms, goes full bleed, then rises in (desktop)', () => {
-		expect(phaseAt(0.05, DESKTOP_PHASES).zoom).toBe(0);
-		expect(phaseAt(0.37, DESKTOP_PHASES).zoom).toBeCloseTo(0.5, 5);
-		expect(phaseAt(0.7, DESKTOP_PHASES)).toMatchObject({ zoom: 1, content: 0 });
-		expect(phaseAt(0.86, DESKTOP_PHASES).content).toBeCloseTo(0.5, 5);
-		expect(phaseAt(1, DESKTOP_PHASES).content).toBe(1);
+describe('splitLede', () => {
+	it('splits after the first sentence', () => {
+		expect(splitLede('We run the sound. No experience needed: you learn it.')).toEqual([
+			'We run the sound.',
+			'No experience needed: you learn it.'
+		]);
 	});
-	it('uses the phone phases on the section progress, resting in the full-bleed window', () => {
-		expect(phaseAt(0.325, PHONE_PHASES).zoom).toBeCloseTo(0.5, 5);
-		for (const ph of [PHONE_PHASES, DESKTOP_PHASES]) {
-			expect(ph.snap[1]).toBeGreaterThan(ph.zoomEnd);
-			expect(ph.snap[1]).toBeLessThan(ph.contentStart);
-		}
-	});
-	it('shows the cue only at the top', () => {
-		expect(phaseAt(0.02, DESKTOP_PHASES).cue).toBe(true);
-		expect(phaseAt(0.04, DESKTOP_PHASES).cue).toBe(false);
-	});
-	it('finds the next resting point', () => {
-		expect(nextRest(0, DESKTOP_PHASES.snap)).toBe(0.7);
-		expect(nextRest(0.7, DESKTOP_PHASES.snap)).toBe(1);
-		expect(nextRest(1, DESKTOP_PHASES.snap)).toBe(1);
+	it('keeps one sentence, or a time with a dot in it, whole', () => {
+		expect(splitLede('Services at 9.30 and 11.')).toEqual(['Services at 9.30 and 11.', '']);
+		expect(splitLede('  No full stop  ')).toEqual(['No full stop', '']);
 	});
 });
 
-describe('isBlankHero', () => {
-	it('is blank only when neither the knockout nor the words show', () => {
-		expect(isBlankHero(0, 0)).toBe(true);
-		expect(isBlankHero(1, 0)).toBe(false); // letters, or full bleed footage by design
-		expect(isBlankHero(0, 1)).toBe(false); // finished state
-		expect(isBlankHero(1, 1)).toBe(false);
+describe('scroll', () => {
+	it('shows the cue only at the top', () => {
+		expect(cueAt(0.02)).toBe(true);
+		expect(cueAt(0.04)).toBe(false);
 	});
-
-	it('the phase state is right at progress 0 and 1 without a scroll event', () => {
-		for (const ph of [DESKTOP_PHASES, PHONE_PHASES]) {
-			expect(phaseAt(0, ph)).toEqual({ zoom: 0, content: 0, cue: true });
-			expect(phaseAt(1, ph)).toEqual({ zoom: 1, content: 1, cue: false });
-		}
+	it('finishes the zoom before the runway ends', () => {
+		expect(ZOOM.fadeFrom).toBeLessThan(ZOOM.end);
+		expect(ZOOM.end).toBeLessThan(1);
 	});
 });

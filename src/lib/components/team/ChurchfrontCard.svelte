@@ -1,5 +1,5 @@
 <script lang="ts">
-	// My Sundays: the way into Churchfront, until the person says they have joined (first_run
+	// Academy home: the way into Churchfront, until the person says they have joined (first_run
 	// step `churchfront`, the same store as Get set up). Works without scripts.
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Button, Card } from '#lib/components/ui/index.js';
@@ -11,8 +11,8 @@
 	<div class="cf">
 		<p>
 			Crestview has a Churchfront account with dozens of short videos on sound, cameras and
-			streaming. Look for your invite email from Churchfront, then use it alongside our courses on
-			Learn.
+			streaming. Look for your invite email from Churchfront, then use it alongside our courses
+			here.
 		</p>
 		<div class="actions">
 			<Button href="/my/learn/churchfront" iconEnd="arrow-right">How to join and use it</Button>
@@ -22,7 +22,7 @@
 				use:busyEnhance={{ busy: (b) => (busy = b), reset: false }}
 			>
 				<input type="hidden" name="step" value="churchfront" />
-				<input type="hidden" name="next" value="/my" />
+				<input type="hidden" name="next" value="/my/learn" />
 				<Button type="submit" variant="quiet" {busy}>I've joined, hide this</Button>
 			</form>
 		</div>

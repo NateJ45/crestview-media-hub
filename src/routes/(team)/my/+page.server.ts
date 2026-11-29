@@ -2,8 +2,8 @@
 // and the whole team for the next service day. Also "I'll be there" and its undo, which
 // live in D1 only (nothing goes to the Sheet, nobody is emailed), and "Can you cover?":
 // a coordinator's in-app ask, answered Yes (fills the slot through the Sheet) or No.
-// Below the lead: "Your year" (own numbers only), open jobs you are trained for ("I can do
-// this" stores an offer in D1; a coordinator puts you in) and your next learning step.
+// Below the lead: "Your year" (own numbers only) and open jobs you are trained for ("I can
+// do this" stores an offer in D1; a coordinator puts you in). Learning is on /my/learn.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { confirm, unconfirm } from '#lib/server/confirmations.js';
@@ -13,7 +13,7 @@ import { newsCard } from '#lib/server/announcements.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
 import { teamDeps } from '#lib/server/team-env.js';
 import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
-import { loadMyYear, nextLearningStep, orderArrived } from '#lib/server/my-dashboard.js';
+import { loadMyYear, orderArrived } from '#lib/server/my-dashboard.js';
 import { offerSlot, openJobsFor, withdrawOffer } from '#lib/server/slot-offers.js';
 import { feedLinks } from '#lib/server/calendar-feed.js';
 import { firstRunFor } from '#lib/server/first-run.js';
@@ -24,15 +24,14 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	depends('rota:data');
 	const today = todayIso();
 	const rota = locals.rota!;
-	const [sundays, team, requests, cover, news, year, openJobs, learnStep] = await Promise.all([
+	const [sundays, team, requests, cover, news, year, openJobs] = await Promise.all([
 		loadMySundays(env.DB, rota, today),
 		loadThisSunday(env.DB, rota, today),
 		myRequests(env.DB, rota, today),
 		coverForPerson(env.DB, rota, today),
 		newsCard(env.DB, rota, locals.roles, today),
 		loadMyYear(env.DB, rota, today),
-		openJobsFor(env.DB, rota, today),
-		nextLearningStep(env.DB, rota)
+		openJobsFor(env.DB, rota, today)
 	]);
 	const orderIn = await orderArrived(env.DB, sundays.next?.date ?? null);
 	// The personal calendar feed (null while LINK_SECRET is unset): calendar-feed.ts.
@@ -51,7 +50,6 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		news,
 		year,
 		openJobs,
-		learnStep,
 		orderIn,
 		calendar,
 		firstRun

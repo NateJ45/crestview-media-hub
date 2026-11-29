@@ -56,3 +56,11 @@ PR has merged and the live site has been looked at.
 - Coordinator view tabs (regrouped 2026-11-28, piece E; DESIGN.md "Frame" has the list). No URL
   moved.
 - Page bodies were not restyled in A; the later pieces do that.
+
+## Three areas (2026-11-28)
+
+The hub felt hard to find your way around, so the team and worship navigation is grouped
+**Schedule**, **Academy**, **Team**. The Academy is one home for courses, quizzes, job paths,
+guides, checklists and troubleshooting, with tabs; My Sundays lost its learning and help cards.
+No address changed: courses moved from `/my/learn` to `/my/learn/courses`, and `/my/learn` is
+still the way in. The coordinator area was not part of this.

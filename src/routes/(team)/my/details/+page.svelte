@@ -294,7 +294,7 @@
 					<ListRow
 						title={l.label}
 						meta="{l.level || 'Not started'}{l.total ? `, ${l.done} of ${l.total} steps` : ''}"
-						href="/my/learn"
+						href="/my/learn/paths?job={l.job}"
 					/>
 				{/each}
 			</ul>

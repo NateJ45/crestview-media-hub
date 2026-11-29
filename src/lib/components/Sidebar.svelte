@@ -11,6 +11,8 @@
 	import { can } from '#lib/capabilities.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
 	import {
+		NAV_SECTIONS,
+		guestWorkspace,
 		inWorship,
 		teamWorkspace,
 		workspaceCurrent,
@@ -57,22 +59,18 @@
 				]
 			: [])
 	]);
-	// Church staff off the rota have no Sundays: only the guides in the team workspace.
-	const teamItems = $derived(
-		canTeam ? teamWorkspace : teamWorkspace.filter((i) => i.href === '/wiki')
-	);
-	const teamSections = $derived(
-		canTeam
-			? [
-					{
-						id: 'sundays',
-						label: 'Your Sundays',
-						items: teamItems.filter((i) => i.section === 'sundays')
-					},
-					{ id: 'team', label: 'The team', items: teamItems.filter((i) => i.section === 'team') }
-				]
-			: [{ id: 'team', label: 'Read', items: teamItems }]
-	);
+	// The team and worship workspaces share one shape: Schedule, Academy, Team. Church staff
+	// off the rota have only the guides.
+	const worshipNow = $derived(workspace === 'worship');
+	const areas = $derived.by(() => {
+		const items = worshipNow ? worshipWorkspace : canTeam ? teamWorkspace : guestWorkspace;
+		return NAV_SECTIONS.map((s) => ({
+			id: s.id,
+			label: !worshipNow && !canTeam ? 'Read' : s.label,
+			items: items.filter((i) => i.section === s.id)
+		})).filter((s) => s.items.length);
+	});
+	const current = $derived(worshipNow ? worshipCurrent : workspaceCurrent);
 
 	// A fade at the edge with more links behind it, as Tabs does: a visible hint that it scrolls.
 	let scroller = $state<HTMLElement>();
@@ -149,29 +147,13 @@
 					</div>
 				{/if}
 			{/each}
-		{:else if workspace === 'worship'}
-			<div class="group">
-				<p class="group-label" id="g-worship">Worship team</p>
-				<ul aria-labelledby="g-worship">
-					{#each worshipWorkspace as item (item.href)}
-						{@const on = worshipCurrent(path, item.href)}
-						<li>
-							<a href={item.href} class="link" class:on aria-current={on ? 'page' : undefined}>
-								{#if on}<span class="mark" aria-hidden="true"></span>{/if}<Icon
-									name={item.icon}
-								/>{item.label}
-							</a>
-						</li>
-					{/each}
-				</ul>
-			</div>
 		{:else}
-			{#each teamSections as s (s.id)}
+			{#each areas as s (s.id)}
 				<div class="group">
 					<p class="group-label" id="g-{s.id}">{s.label}</p>
 					<ul aria-labelledby="g-{s.id}">
 						{#each s.items as item (item.href)}
-							{@const on = workspaceCurrent(path, item.href)}
+							{@const on = current(path, item.href)}
 							<li>
 								<a href={item.href} class="link" class:on aria-current={on ? 'page' : undefined}>
 									{#if on}<span class="mark" aria-hidden="true"></span>{/if}<Icon
