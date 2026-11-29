@@ -157,12 +157,12 @@
 					<LiveStart {lr} services={data.starts} />
 					<LiveReport {lr} />
 					{#if preflight && !run}<BoothDim {lr} />{/if}
-					<!-- Beside the page these two are in the inspector: not twice. -->
+					<!-- Beside the page the checklist is in the inspector: not twice. The order has its own
+						button on the schedule card below, so it is not repeated up here. -->
 					{#if t.date && !run}
 						<span class="pa-folded-only pa-contents">
-							<Button variant="secondary" href={checklistHref} icon="check">My checklist</Button>
-							<Button variant="secondary" href="/my/this-sunday/order" icon="list">
-								{orderLabel}
+							<Button variant="secondary" size="sm" href={checklistHref} icon="check">
+								My checklist
 							</Button>
 						</span>
 					{/if}

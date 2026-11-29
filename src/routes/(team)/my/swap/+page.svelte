@@ -101,7 +101,7 @@
 										{#if p.seats.length}
 											<form
 												method="POST"
-												action="?/offer"
+												action="?id={encodeURIComponent(data.id)}&/offer"
 												use:busyEnhance={watch(j.slot + p.name)}
 												class="cluster"
 											>
@@ -133,7 +133,7 @@
 										<form
 											class="cluster"
 											method="POST"
-											action="?/offer"
+											action="?id={encodeURIComponent(data.id)}&/offer"
 											use:busyEnhance={watch(j.slot)}
 										>
 											<Hidden fields={{ id: data.id, slot: j.slot }} />

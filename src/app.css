@@ -1203,6 +1203,10 @@ a {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
+/* Two cards side by side share a height (a stack of cards keeps its own). */
+.cols-2 > .card {
+	align-self: stretch;
+}
 
 /* Simple grids: one column on phones, more from 1024px. New dashboards use .dash. */
 .grid-2,

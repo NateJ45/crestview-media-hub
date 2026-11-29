@@ -58,7 +58,7 @@
 
 	<div class="grid">
 		{#each groups as g (g.id)}
-			<section class="grp" aria-labelledby="bg-{g.id}">
+			<section class="grp" style:--n={g.badges.length} aria-labelledby="bg-{g.id}">
 				<header class="gl">
 					<strong id="bg-{g.id}">{g.label}</strong>
 					<small>{g.got} of {g.badges.length}</small>
@@ -147,11 +147,15 @@
 	/* Each group is its own block: a header (name, "n of m") over its tiles, which never split
 		across a neighbour. Blocks fill the row; on a phone each block's tiles scroll sideways. */
 	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+		display: flex;
+		flex-wrap: wrap;
 		gap: var(--gutter);
 	}
+	/* A block is as wide as its own tiles (n of them), so a group of five is one row of five, never
+		four and one; blocks share what is left of the row by their size. */
 	.grp {
+		flex: var(--n) 1 calc(var(--n) * 4.9rem + var(--s-3) * 2 + var(--s-1) * (var(--n) - 1));
+		max-width: 100%;
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-2);
@@ -179,7 +183,7 @@
 	}
 	.row {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(4.9rem, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(4.9rem, 1fr));
 		gap: var(--s-1);
 	}
 	@media (max-width: 47.99rem) {

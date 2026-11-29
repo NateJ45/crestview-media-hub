@@ -12,6 +12,27 @@ export function pluralWord(n: number, one: string, many = `${one}s`): string {
 }
 
 /**
+ * "Sun, Nov 29, 5:42 pm" for an INSTANT (a timestamp the server wrote with a trailing `Z`: a
+ * gather, a publish), shown in the church's time. Wall-clock times the Sheet stored use
+ * `whenText`.
+ */
+export function instantText(iso: string, timeZone = 'America/New_York'): string {
+	const d = new Date(iso);
+	if (!iso || Number.isNaN(d.getTime())) return iso;
+	const day = d.toLocaleDateString('en-US', {
+		weekday: 'short',
+		month: 'short',
+		day: 'numeric',
+		timeZone
+	});
+	const time = d
+		.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone })
+		.replace(' AM', ' am')
+		.replace(' PM', ' pm');
+	return `${day}, ${time}`;
+}
+
+/**
  * "Sun, Nov 29, 10:42 am" from a stored wall-clock time in any of the shapes the app keeps:
  * `2026-11-22T10:15`, `2026-11-22T10:15:00`, `2026-11-22T10:15:00Z`, `2026-11-22 10:15`, with or
  * without a fraction. Wall-clock times are shown as stored (the church's time), never shifted.

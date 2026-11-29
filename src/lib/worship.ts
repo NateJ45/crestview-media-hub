@@ -553,6 +553,17 @@ const sentence = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
 export const headingLabel = (h: string) => sentence(h).replace(/\bon-line\b/i, 'On-line');
 
 /**
+ * A planner's line that is only a label ("Scripture:", "Reading: ") has nothing to say, so it is
+ * dropped; "Scripture: John 3" and a trailing empty label are kept or trimmed to what is there.
+ */
+export function withoutEmptyLabel(s: string): string {
+	return s
+		.trim()
+		.replace(/(^|\s*[·;,|-]\s*)[A-Za-z][A-Za-z ]{0,24}:\s*$/, '')
+		.trim();
+}
+
+/**
  * This week's order as the usual order's shape (one section), with the cues matched per item,
  * who leads and where from the blocking chart when one came. The stream's "go live" cue stays on
  * the first item that has it only.
@@ -587,7 +598,7 @@ export function weekOrder(
 			}
 		}
 		const title = headingLabel(line.heading) + (line.hymn ? ` (${line.hymn})` : '');
-		const detail = [line.title, ...line.notes].filter(Boolean).join(' · ');
+		const detail = [line.title, ...line.notes].map(withoutEmptyLabel).filter(Boolean).join(' · ');
 		return { title, kind: line.kind, cues, detail, who: line.who, where };
 	});
 	return {

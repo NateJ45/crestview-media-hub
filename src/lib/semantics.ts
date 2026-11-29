@@ -101,6 +101,7 @@ export const SEMANTICS = {
 	media: s('image', 'orange', 'Pictures'),
 	emails: s('mail', 'indigo', 'Email words'),
 	report: s('chart', 'pink', 'Report'),
+	recap: s('calendar', 'pink', 'Sunday recap'),
 	health: s('heart', 'pink', 'Rota health'),
 	'live-runs': s('history', 'pink', 'Live runs'),
 	logs: s('history', 'slate', 'Logs'),
@@ -296,7 +297,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/search': 'search-admin',
 	'/admin/health': 'health',
 	'/admin/live': 'live-runs',
-	'/admin/recap': 'report',
+	'/admin/recap': 'recap',
 	'/admin/setup': 'setup',
 	'/admin/logs': 'logs'
 };

@@ -2,6 +2,7 @@
 	// Add or edit one library document. `quick` is the phone path: a photo or file, what it is,
 	// which room, save; everything else folds under "More details". The server checks it all
 	// again (src/lib/server/library-form.ts).
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
 	import { Button, Card, Field, IconButton } from '#lib/components/ui/index.js';
@@ -84,7 +85,16 @@
 	const toggleJob = (j: string) =>
 		(v.jobs = v.jobs.includes(j) ? v.jobs.filter((x) => x !== j) : [...v.jobs, j]);
 
-	// Open the fold when something inside it needs fixing.
+	// Beside the basics (from 1280px) the rest has the room: it is open and needs no fold. Below
+	// that it folds, and opens when something inside it needs fixing.
+	let wide = $state(false);
+	onMount(() => {
+		const m = matchMedia('(min-width: 1280px)');
+		wide = m.matches;
+		const on = () => (wide = m.matches);
+		m.addEventListener('change', on);
+		return () => m.removeEventListener('change', on);
+	});
 	const folded = $derived(
 		Object.keys(problems).some((k) => !['file', 'kind', 'room', 'title'].includes(k))
 	);
@@ -210,7 +220,7 @@
 			</div>
 		</Card>
 
-		<details class="more" open={!quick || folded}>
+		<details class="more" open={!quick || folded || wide}>
 			<summary>More details</summary>
 			<div class="moregrid">
 				<Card title="Facts">
@@ -414,6 +424,11 @@
 	}
 	.cols:not(.quick) .more > summary {
 		display: none;
+	}
+	@media (min-width: 1280px) {
+		.more > summary {
+			display: none;
+		}
 	}
 	.moregrid {
 		display: grid;

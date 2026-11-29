@@ -19,7 +19,7 @@
 	import { checklistTotals, confirmedCount, firstName, type RecapData } from '#lib/recap.js';
 	import { FAULT_STATE_WORDS } from '#lib/faults.js';
 	import { longDate, shortDate } from '#lib/team.js';
-	import { plural, whenText } from '#lib/format.js';
+	import { instantText, plural } from '#lib/format.js';
 	import type { Thanks } from '#lib/thanks.js';
 
 	let {
@@ -222,7 +222,7 @@
 			<Card title="Share it" sem="news" pad="md">
 				{#if recap.newsSlug}
 					<p>
-						<Icon name="check" size={16} /> In Team news since {whenText(recap.publishedAt)}.
+						<Icon name="check" size={16} /> In Team news since {instantText(recap.publishedAt)}.
 					</p>
 					<p><a href="/admin/news/{recap.newsSlug}">Open the news item</a></p>
 				{:else}
@@ -258,7 +258,7 @@
 					class="form last"
 				>
 					<input type="hidden" name="date" value={date} />
-					<p class="muted">Facts gathered {whenText(recap.generatedAt)}.</p>
+					<p class="muted">Facts gathered {instantText(recap.generatedAt)}.</p>
 					<div>
 						<Button type="submit" variant="quiet" busy={busy === 'make'} icon="resume">
 							Gather the facts again

@@ -255,9 +255,6 @@
 		color: var(--ink3);
 		font-size: var(--t-sm);
 	}
-	.headed.line {
-		align-self: start;
-	}
 	@media (min-width: 1024px) {
 		.body.pad-lg {
 			padding: var(--s-6);

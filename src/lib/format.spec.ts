@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plural, pluralWord, whenText } from './format.js';
+import { instantText, plural, pluralWord, whenText } from './format.js';
 
 describe('plural', () => {
 	it('uses the singular only for exactly one', () => {
@@ -29,5 +29,16 @@ describe('whenText', () => {
 	});
 	it('gives back what it cannot read', () => {
 		expect(whenText('soon')).toBe('soon');
+	});
+});
+
+describe('instantText', () => {
+	it('shows an instant in the church time, not UTC', () => {
+		expect(instantText('2026-11-29T22:52:00.000Z')).toBe('Sun, Nov 29, 5:52 pm');
+		expect(instantText('2026-07-05T02:10:00Z')).toBe('Sat, Jul 4, 10:10 pm');
+	});
+	it('hands back what it cannot read', () => {
+		expect(instantText('')).toBe('');
+		expect(instantText('soon')).toBe('soon');
 	});
 });
