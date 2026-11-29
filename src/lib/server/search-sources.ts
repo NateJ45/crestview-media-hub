@@ -28,8 +28,7 @@ import {
 	sundaysFor
 } from './db.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
-import { getPublished } from './documents.js';
-import { PAGE_KIND } from './public-pages.js';
+import { publishedPage } from './public-pages.js';
 import { searchEntriesFor } from './wiki.js';
 import { newsFor, readerFor } from './announcements.js';
 import { listShoots } from './shoots.js';
@@ -227,7 +226,7 @@ const pagesSource: SearchSource = {
 			PAGE_INFO.map(async (p) => {
 				let meta = defaultPage(p.slug);
 				try {
-					const live = await getPublished(db, PAGE_KIND, p.slug);
+					const live = await publishedPage(db, p.slug);
 					const checked = live ? validatePageMeta(live.meta) : null;
 					if (checked?.ok) meta = checked.meta;
 				} catch {

@@ -324,3 +324,29 @@ describe('/admin/pages', () => {
 		});
 	});
 });
+
+describe('the editor on an untouched Import copy', () => {
+	/** Make the seeded learn page hold older words, still all by Import. */
+	async function olderWords() {
+		const meta = JSON.stringify(changed('learn', 'Old words'));
+		await env.DB.prepare(
+			"UPDATE documents SET meta = ?, published_meta = ? WHERE kind = 'page' AND slug = 'learn'"
+		)
+			.bind(meta, meta)
+			.run();
+	}
+	const today = defaultPage('learn').seo.title;
+
+	it('opens as today, which is what visitors see', async () => {
+		await olderWords();
+		const d = await call(editor.load, { params: { slug: 'learn' }, locals: editorPat });
+		expect(d.meta.seo.title).toBe(today);
+		expect(d.brokenCopy).toBe(false);
+	});
+
+	it('never publishes the older words', async () => {
+		await olderWords();
+		await call(editor.actions.publish, { params: { slug: 'learn' }, locals: editorPat });
+		expect(await live('learn')).toBe(today);
+	});
+});

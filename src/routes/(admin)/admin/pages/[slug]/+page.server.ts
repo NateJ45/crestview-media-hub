@@ -34,7 +34,7 @@ import {
 	publishCapsFor,
 	schedulePublish
 } from '#lib/server/page-schedule.js';
-import { PAGE_KIND } from '#lib/server/public-pages.js';
+import { PAGE_KIND, personTouched, refreshSeed } from '#lib/server/public-pages.js';
 import { churchMoment, churchTimeToUtc } from '#lib/service-status.js';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
@@ -89,7 +89,9 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const slug = slugOf(params.slug);
 	const info = PAGE_INFO.find((p) => p.slug === slug)!;
 	const doc = await getBySlug(env.DB, PAGE_KIND, slug);
-	const checked = doc ? validatePageMeta(doc.meta) : null;
+	// An untouched Import copy opens as today's page, which is what visitors see.
+	const worked = doc ? (await personTouched(env.DB, doc.id)).working : false;
+	const checked = doc && worked ? validatePageMeta(doc.meta) : null;
 	// A working copy that no longer passes the checks opens as today's code page, with a note.
 	const meta = checked?.ok ? checked.meta : defaultPage(slug);
 	const [revisions, schedule, lastProblem, photos] = await Promise.all([
@@ -177,6 +179,8 @@ async function editable(slug: PageSlug, rota: string): Promise<Doc | string> {
 
 async function publishNow(event: RequestEvent, slug: PageSlug, note: string) {
 	const { rota } = requirePublish(event.locals, slug, event.url);
+	// Never publish older words from an untouched copy: bring it up to what visitors see.
+	await refreshSeed(env.DB, slug);
 	const doc = await getBySlug(env.DB, PAGE_KIND, slug);
 	if (!doc) return fail(404, { message: 'Save the page first.' });
 	if (!validatePageMeta(doc.meta).ok)
@@ -257,6 +261,7 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const at = churchTimeToUtc(text(f, 'date'), text(f, 'time'));
 		if (!at) return fail(400, { message: 'Pick a day and a time.', field: 'when' });
+		await refreshSeed(env.DB, slug);
 		const doc = await getBySlug(env.DB, PAGE_KIND, slug);
 		if (!doc) return fail(404, { message: 'Save the page first.', field: 'when' });
 		const r = await schedulePublish(env.DB, doc, at, { rota, email: user.email });

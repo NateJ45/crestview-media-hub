@@ -13,6 +13,7 @@ import {
 	listPages,
 	loadPage,
 	loadWorkingPage,
+	refreshSeed,
 	seedPages
 } from './public-pages';
 import { resolvePhoto } from '#lib/blocks/photos.js';
@@ -254,12 +255,13 @@ describe('seedPages', () => {
 			const d = await getBySlug(db, PAGE_KIND, slug);
 			expect(d).toMatchObject({ status: 'published', updatedBy: IMPORT_BY, body: '' });
 			const p = await loadPage(db, slug);
-			expect(p.source).toBe('document');
+			// An Import copy nobody has touched counts as absent.
+			expect(p.source).toBe('code');
 			expect(p.meta).toEqual(defaultPage(slug));
 		}
 	});
 
-	it('never overwrites a page that is already there, and skips what is not allowed', async () => {
+	it('never overwrites a page a person made, and skips what is not allowed', async () => {
 		const meta = defaultPage('learn');
 		meta.seo.title = 'Mine';
 		await store('learn', meta, false);
@@ -271,6 +273,74 @@ describe('seedPages', () => {
 		});
 		expect((await listPages(db)).find((p) => p.slug === 'home')?.status).toBe('missing');
 		expect((await seedPages(db, () => true)).made).toEqual(['home']);
+	});
+});
+
+describe('untouched Import copies', () => {
+	/** A row as the old seed left it: yesterday's words, published, all by Import. */
+	async function oldSeed(slug: 'home' | 'learn') {
+		const meta = defaultPage(slug);
+		meta.seo.title = 'Old words';
+		const r = await createDocument(
+			db,
+			{ kind: PAGE_KIND, slug, title: slug, body: '', meta },
+			IMPORT_BY
+		);
+		if (!r.ok) throw new Error(r.problem);
+		await publish(db, r.doc.id, IMPORT_BY);
+		return r.doc;
+	}
+	const titleOf = async (slug: 'home' | 'learn') => (await loadPage(db, slug)).meta.seo.title;
+	const today = defaultPage('home').seo.title;
+
+	it('are shown as the code default, in the preview too', async () => {
+		await oldSeed('home');
+		expect(await loadPage(db, 'home')).toMatchObject({ source: 'code' });
+		expect(await titleOf('home')).toBe(today);
+		const preview = await loadWorkingPage(db, 'home');
+		expect([preview.saved, preview.meta.seo.title]).toEqual([false, today]);
+	});
+
+	it('stay absent when only the database says a person published them', async () => {
+		const doc = await oldSeed('home');
+		await db.prepare("UPDATE documents SET published_by = 'Pat' WHERE id = ?").bind(doc.id).run();
+		expect(await titleOf('home')).toBe(today);
+	});
+
+	it('a person publishing wins, exactly as before', async () => {
+		const doc = await oldSeed('home');
+		await publish(db, doc.id, 'Pat');
+		expect(await loadPage(db, 'home')).toMatchObject({ source: 'document' });
+		expect(await titleOf('home')).toBe('Old words');
+	});
+
+	it('a person saving without publishing changes nothing for visitors', async () => {
+		const doc = await oldSeed('home');
+		const meta = defaultPage('home');
+		meta.seo.title = 'Draft by Pat';
+		await saveDraft(db, doc.id, { title: 'Home', body: '', meta }, 'Pat');
+		expect(await titleOf('home')).toBe(today);
+		expect((await loadWorkingPage(db, 'home')).meta.seo.title).toBe('Draft by Pat');
+		expect(await refreshSeed(db, 'home')).toBe(false);
+		expect((await getBySlug(db, PAGE_KIND, 'home'))?.meta).toMatchObject({
+			seo: { title: 'Draft by Pat' }
+		});
+	});
+
+	it('are brought up to date by the seed action, once, still as Import', async () => {
+		await oldSeed('home');
+		await oldSeed('learn');
+		expect((await listPages(db)).find((p) => p.slug === 'home')?.stale).toBe(true);
+		const first = await seedPages(db, (slug) => slug !== 'home');
+		expect(first.refreshed).toEqual(['learn']);
+		expect(first.skipped).toEqual(['home']);
+		expect((await seedPages(db, () => true)).refreshed).toEqual(['home']);
+		const d = await getBySlug(db, PAGE_KIND, 'home');
+		expect(d).toMatchObject({ status: 'published', updatedBy: IMPORT_BY, hasChanges: false });
+		expect(d?.meta).toEqual(defaultPage('home'));
+		expect(d?.published?.meta).toEqual(defaultPage('home'));
+		expect((await seedPages(db, () => true)).refreshed).toEqual([]);
+		expect((await listPages(db)).some((p) => p.stale)).toBe(false);
 	});
 });
 

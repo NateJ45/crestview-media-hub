@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Public pages as a list template: one row per page with where it stands (published, draft
-	// changes, planned) and who changed it last, each opening its editor. The one-time "Copy
-	// today's words in" is the page's action, shown only while a page is still missing.
+	// changes, planned) and who changed it last, each opening its editor. "Copy today's words
+	// in" is the page's action, shown while a page is missing or still holds older words.
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { Button } from '#lib/components/ui/index.js';
@@ -80,9 +80,9 @@
 			: [])
 	]);
 	const status = $derived(
-		data.allHere
-			? `${data.pages.length} public pages.`
-			: `${data.pages.length} public pages. Until one is copied in, visitors see the words built into the hub; copying in publishes them word for word and never touches a page already here.${data.homeNeedsAdmin ? ' Only an admin can copy in the home page.' : ''}`
+		data.canSeed || !data.allHere
+			? `${data.pages.length} public pages. Visitors see the words built into the hub until someone publishes a page; copying today's words in never overwrites a page a person has edited.${data.homeNeedsAdmin ? ' Only an admin can copy in the home page.' : ''}`
+			: `${data.pages.length} public pages.`
 	);
 </script>
 

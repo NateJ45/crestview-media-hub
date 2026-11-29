@@ -3,19 +3,79 @@
 // whose body is empty. Readers only ever see the published copy, checked with
 // validatePageMeta; a missing, invalid or unreadable page falls back to the code default
 // (src/lib/content/pages), so a bad row or D1 being down never breaks or empties a page.
+//
+// A row no person has touched is only a copy of an older code default, so it counts as
+// absent: otherwise it would hide every later change to the defaults. "Touched" comes from the
+// history (document_revisions), which every save, restore and publish in the app writes; a
+// copy made by Import, or written straight into the database, has no such entry.
 import { mediaRefs, photoRefs, videoRefs } from '#lib/blocks/edit.js';
 import { builtInFromLibrary, isBuiltInPhoto, type LibraryPhotos } from '#lib/blocks/photos.js';
 import type { LibraryVideos } from '#lib/blocks/videos.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
 import type { PageMeta } from '#lib/blocks/types.js';
 import { defaultPage, PAGE_INFO, PAGE_SLUGS, type PageSlug } from '#lib/content/pages/index.js';
-import { createDocument, getBySlug, getPublished, publish } from './documents';
+import { createDocument, getBySlug, publish, saveDraft, type Doc } from './documents';
 import { getMedia, isPublicReady, isVideo, mediaImage, resolveVideo } from './media';
 import { pendingSchedules } from './page-schedule';
 
 export const PAGE_KIND = 'page';
 /** Who the first copy of a page is credited to. */
 export const IMPORT_BY = 'Import';
+
+/** Whether a person has saved or restored the page (`working`) or published it (`live`). */
+export async function personTouched(
+	db: D1Database,
+	documentId: string
+): Promise<{ working: boolean; live: boolean }> {
+	const r = await db
+		.prepare(
+			`SELECT SUM(action IN ('create', 'save', 'restore', 'publish')) AS working,
+			 SUM(action = 'publish') AS live
+			 FROM document_revisions WHERE document_id = ? AND edited_by <> ?`
+		)
+		.bind(documentId, IMPORT_BY)
+		.first<{ working: number | null; live: number | null }>();
+	return { working: !!r?.working, live: !!r?.live };
+}
+
+/** The published copy visitors are shown, or null when the code default stands in. */
+export async function publishedPage(db: D1Database, slug: PageSlug) {
+	const d = await getBySlug(db, PAGE_KIND, slug);
+	if (d?.status !== 'published' || !d.published) return null;
+	return (await personTouched(db, d.id)).live ? d.published : null;
+}
+
+/** An Import copy nobody has worked on that no longer matches today's code default. */
+async function isStale(db: D1Database, d: Doc, slug: PageSlug): Promise<boolean> {
+	if (d.status === 'archived' || (await personTouched(db, d.id)).working) return false;
+	const today = JSON.stringify(defaultPage(slug));
+	return JSON.stringify(d.meta) !== today || JSON.stringify(d.published?.meta) !== today;
+}
+
+/**
+ * Brings such a copy up to today's code default, working and live, still credited to Import.
+ * Visitors already see the default for it, so nothing changes for them. A page a person has
+ * worked on is left alone. Returns whether it wrote.
+ */
+export async function refreshSeed(
+	db: D1Database,
+	slug: PageSlug,
+	now = new Date()
+): Promise<boolean> {
+	const d = await getBySlug(db, PAGE_KIND, slug);
+	if (!d || !(await isStale(db, d, slug))) return false;
+	const info = PAGE_INFO.find((p) => p.slug === slug)!;
+	const saved = await saveDraft(
+		db,
+		d.id,
+		{ title: info.label, body: '', meta: defaultPage(slug), note: "Brought up to today's words" },
+		IMPORT_BY,
+		now
+	);
+	if (!saved.ok) throw new Error(`could not refresh ${slug}: ${saved.problem}`);
+	await publish(db, d.id, IMPORT_BY, "Brought up to today's words", now);
+	return true;
+}
 
 /** A page's own share picture, only when the library says it may be shown publicly. */
 export type ShareImage = { src: string; width: number; height: number; alt: string };
@@ -132,7 +192,7 @@ export async function loadPage(db: D1Database | undefined, slug: PageSlug): Prom
 	};
 	if (!db) return fallback();
 	try {
-		const live = await getPublished(db, PAGE_KIND, slug);
+		const live = await publishedPage(db, slug);
 		if (!live) return await fromCode();
 		const checked = validatePageMeta(live.meta);
 		if (!checked.ok) {
@@ -161,8 +221,10 @@ export async function loadWorkingPage(
 	slug: PageSlug
 ): Promise<LoadedPage & { saved: boolean }> {
 	const d = await getBySlug(db, PAGE_KIND, slug);
-	const checked = d && d.status !== 'archived' ? validatePageMeta(d.meta) : null;
-	if (!checked?.ok) return { ...(await loadPage(db, slug)), saved: false };
+	// An untouched Import copy is not anyone's working copy: preview what visitors see.
+	const worked = d && d.status !== 'archived' && (await personTouched(db, d.id)).working;
+	const checked = worked ? validatePageMeta(d.meta) : null;
+	if (!d || !checked?.ok) return { ...(await loadPage(db, slug)), saved: false };
 	const meta = checked.meta;
 	return {
 		meta,
@@ -185,6 +247,8 @@ export type PageRow = {
 	hasChanges: boolean;
 	/** When a planned publish goes live (UTC), if one is pending. */
 	scheduledAt: string | null;
+	/** An untouched copy of older words, which "Copy today's words in" would refresh. */
+	stale: boolean;
 };
 
 /** The public pages and where each stands, for /admin/pages. */
@@ -199,7 +263,8 @@ export async function listPages(db: D1Database): Promise<PageRow[]> {
 				editedBy: d?.updatedBy ?? null,
 				editedAt: d?.updatedAt ?? null,
 				hasChanges: d?.hasChanges ?? false,
-				scheduledAt: (d && plans.get(d.id)?.publishAt) || null
+				scheduledAt: (d && plans.get(d.id)?.publishAt) || null,
+				stale: !!d && (await isStale(db, d, p.slug))
 			};
 		})
 	);
@@ -207,20 +272,27 @@ export async function listPages(db: D1Database): Promise<PageRow[]> {
 
 /**
  * "Copy today's words in": makes and publishes a page document from the code default for
- * every page that has none, credited to Import. Never touches a page that already has a
- * document (draft, published or archived). `allowed` says which slugs this person may publish.
+ * every page that has none, and brings an untouched Import copy of older words up to date,
+ * credited to Import. Never overwrites a page a person has saved or published, or an
+ * archived one. `allowed` says which slugs this person may publish.
  */
 export async function seedPages(
 	db: D1Database,
 	allowed: (slug: PageSlug) => boolean,
 	now = new Date()
-): Promise<{ made: PageSlug[]; skipped: PageSlug[] }> {
+): Promise<{ made: PageSlug[]; refreshed: PageSlug[]; skipped: PageSlug[] }> {
 	const made: PageSlug[] = [];
+	const refreshed: PageSlug[] = [];
 	const skipped: PageSlug[] = [];
 	for (const slug of PAGE_SLUGS) {
-		if (await getBySlug(db, PAGE_KIND, slug)) continue;
+		const have = await getBySlug(db, PAGE_KIND, slug);
+		if (have && !(await isStale(db, have, slug))) continue;
 		if (!allowed(slug)) {
 			skipped.push(slug);
+			continue;
+		}
+		if (have) {
+			if (await refreshSeed(db, slug, now)) refreshed.push(slug);
 			continue;
 		}
 		const meta = defaultPage(slug);
@@ -235,5 +307,5 @@ export async function seedPages(
 		await publish(db, r.doc.id, IMPORT_BY, "Today's words copied in", now);
 		made.push(slug);
 	}
-	return { made, skipped };
+	return { made, refreshed, skipped };
 }
