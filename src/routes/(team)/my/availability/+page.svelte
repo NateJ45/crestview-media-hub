@@ -4,9 +4,9 @@
 	// the check-in (so it is read only while that is switched off), never kept in the hub.
 	import { untrack } from 'svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
-	import { dateTile, longDate } from '#lib/team.js';
-	import { Button, Card, Field, PageHeader } from '#lib/components/ui/index.js';
+	import { AutoGrid, Button, Card, Field, PageHeader } from '#lib/components/ui/index.js';
 	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
+	import AvailabilityTile from '#lib/components/team/AvailabilityTile.svelte';
 	import ChoiceGroup from '../ChoiceGroup.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { PageProps } from './$types';
@@ -58,7 +58,7 @@
 
 	{#if !data.on}
 		<Card tone="warn" label="Saving is switched off">
-			<p class="off">
+			<p class="cluster">
 				<Icon name="alert" size={20} />
 				<span>
 					Saving from this page isn't switched on yet, so it only shows what the rota has. Use the
@@ -70,64 +70,26 @@
 	{/if}
 
 	<form
+		class="stack"
 		method="POST"
 		use:busyEnhance={{ busy: (b) => (busy = b), reset: false, toast: true, after }}
 	>
-		<ul class="tiles" aria-label="The next Sundays">
+		<AutoGrid as="ul" min="9.5rem" label="The next Sundays">
 			{#each data.tiles as t (t.date)}
-				{@const d = dateTile(t.date)}
 				{@const marked = picked.includes(t.date)}
 				{@const sent = t.state === 'free' && waiting.includes(t.date)}
 				<li>
-					<label
-						class="tile"
-						class:marked={marked || sent}
-						class:away={t.state === 'away'}
-						class:mine={t.state === 'on'}
-						class:fixed={t.state !== 'free' || !data.on || sent}
-					>
-						{#if t.state === 'free' && data.on && !sent}
-							<input
-								type="checkbox"
-								name="away"
-								value={t.date}
-								checked={marked}
-								onchange={() => (picked = toggle(picked, t.date))}
-								aria-label="Can't do {longDate(t.date)}"
-							/>
-						{/if}
-						<span class="date">
-							<small>{d.month}</small>
-							<strong>{d.day}</strong>
-						</span>
-						<span class="what">
-							<span class="note">{t.note || d.weekday}</span>
-							<span class="state">
-								{#if t.state === 'on'}
-									<Icon name="calendar" size={18} /> You're on
-								{:else if t.state === 'away'}
-									<Icon name="close" size={18} /> Away
-								{:else if sent}
-									<Icon name="clock" size={18} /> Sent
-								{:else if marked}
-									<Icon name="close" size={18} /> Can't do
-								{:else if data.on}
-									<Icon name="check" size={18} /> Free
-								{:else}
-									<Icon name="check" size={18} /> Not marked
-								{/if}
-							</span>
-							{#if t.state === 'on'}
-								<span class="jobs">{t.jobs}</span>
-								<a href="/my/cant-make-it?id={encodeURIComponent(t.rowId)}">I can't make it</a>
-							{:else if t.week && never.includes(t.week)}
-								<span class="jobs">A {t.week} Sunday: you asked not to</span>
-							{/if}
-						</span>
-					</label>
+					<AvailabilityTile
+						tile={t}
+						on={data.on}
+						{marked}
+						{sent}
+						never={!!t.week && never.includes(t.week)}
+						ontoggle={() => (picked = toggle(picked, t.date))}
+					/>
 				</li>
 			{/each}
-		</ul>
+		</AutoGrid>
 
 		<div class="dash">
 			<Card class="s-6 m-12" title="How often I'd like to serve" sem="dates">
@@ -153,7 +115,7 @@
 						{/each}
 					</ChoiceGroup>
 				{:else}
-					<p class="said">
+					<p>
 						{data.maxPerMonth
 							? `Up to ${data.maxPerMonth} a month, on the rota now.`
 							: 'No number on the rota yet.'}
@@ -175,7 +137,7 @@
 						{/each}
 					</ChoiceGroup>
 				{:else}
-					<p class="said">
+					<p>
 						{data.never.length
 							? `Not on the ${data.never.join(' or ')} Sunday of a month.`
 							: 'No weeks ruled out.'}
@@ -186,7 +148,7 @@
 
 		{#if data.on}
 			<Card label="Send it">
-				<div class="send">
+				<AutoGrid min="14rem" gap="var(--s-4)" align="end">
 					<Field
 						type="select"
 						label="Which service can you help at?"
@@ -210,9 +172,9 @@
 						bind:value={contact}
 					/>
 					<Button type="submit" size="lg" icon="check" {busy}>Send to the rota</Button>
-				</div>
-				{#if form && 'input' in form}<p class="problem" role="alert">{form.message}</p>{/if}
-				<p class="small">
+				</AutoGrid>
+				{#if form && 'input' in form}<p class="note-bad" role="alert">{form.message}</p>{/if}
+				<p class="fine">
 					This is the team check-in. Taking an away day back is done in
 					<a href="/my/details#away">My details</a>.
 				</p>
@@ -220,154 +182,3 @@
 		{/if}
 	</form>
 </div>
-
-<style>
-	form {
-		display: flex;
-		flex-direction: column;
-		gap: var(--gutter, var(--s-4));
-		min-width: 0;
-	}
-	.off {
-		display: flex;
-		gap: var(--s-3);
-		margin: 0;
-	}
-	.tiles {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--s-3);
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	@media (min-width: 700px) {
-		.tiles {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-		}
-	}
-	@media (min-width: 1280px) {
-		.tiles {
-			grid-template-columns: repeat(6, minmax(0, 1fr));
-		}
-	}
-	.tiles li {
-		display: flex;
-		min-width: 0;
-	}
-	.tile {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-2);
-		width: 100%;
-		min-height: 9rem;
-		padding: var(--s-3);
-		border: 2px solid var(--ln);
-		border-radius: var(--r-lg);
-		background: var(--sf);
-		cursor: pointer;
-		transition:
-			background-color var(--dur-2) var(--press),
-			border-color var(--dur-2) var(--press),
-			transform var(--dur-1) var(--press);
-	}
-	@media (hover: hover) {
-		.tile:not(.fixed):hover {
-			border-color: var(--ln2);
-		}
-	}
-	.tile:not(.fixed):active {
-		transform: scale(0.98);
-	}
-	.tile:focus-within {
-		outline: 3px solid var(--acc);
-		outline-offset: 2px;
-	}
-	.tile.fixed {
-		cursor: default;
-	}
-	.tile.marked,
-	.tile.away {
-		border-color: var(--warn);
-		background: var(--warnbg);
-	}
-	.tile.mine {
-		border-color: var(--acc);
-		background: var(--accbg);
-	}
-	/* The checkbox covers the tile: one big target, still a real control. */
-	input {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		margin: 0;
-		opacity: 0;
-		cursor: pointer;
-	}
-	.date {
-		display: flex;
-		align-items: baseline;
-		gap: var(--s-2);
-		font-variant-numeric: tabular-nums;
-	}
-	.date small {
-		font-size: var(--t-sm);
-		font-weight: 700;
-		color: var(--ink2);
-		text-transform: uppercase;
-	}
-	.date strong {
-		font-size: var(--t-xl);
-		line-height: 1;
-	}
-	.what {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-1);
-		min-width: 0;
-	}
-	.note,
-	.jobs {
-		font-size: var(--t-sm);
-		color: var(--ink2);
-		overflow-wrap: anywhere;
-	}
-	.state {
-		display: flex;
-		align-items: center;
-		gap: var(--s-1);
-		font-weight: 700;
-	}
-	.what a {
-		position: relative;
-		font-size: var(--t-sm);
-		min-height: var(--tap);
-		display: inline-flex;
-		align-items: center;
-	}
-	.send {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-		gap: var(--s-4);
-		align-items: end;
-	}
-	.said {
-		margin: 0;
-	}
-	.problem {
-		color: var(--warn);
-		font-weight: 600;
-	}
-	.small {
-		margin: var(--s-3) 0 0;
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.tile {
-			transition: none;
-		}
-	}
-</style>

@@ -12,9 +12,11 @@
 		Chip,
 		ChipRow,
 		EmptyState,
+		Hidden,
 		PageHeader
 	} from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import RowList from '#lib/components/team/RowList.svelte';
 	import type { SwapStatus } from '#lib/swaps.js';
 	import type { PageProps } from './$types';
 
@@ -65,7 +67,7 @@
 	{/if}
 
 	<div class="dash">
-		<div class="s-8 m-12 col">
+		<div class="s-8 m-12 stack">
 			{#if !day}
 				<Card pad="lg" label="Nothing to swap">
 					<EmptyState title="You have no upcoming jobs to swap" icon="calendar">
@@ -77,16 +79,20 @@
 					{@const nobody = !j.partners.some((p) => p.seats.length)}
 					<Card title="{j.words}, {longDate(day.date)}" sem="cover" pad="flush">
 						{#if j.offered}
-							<p class="note">
-								<Icon name="check" size={18} /> This job is already offered. See "Your swaps".
-							</p>
+							<RowList>
+								<li class="fine cluster">
+									<Icon name="check" size={18} /> This job is already offered. See "Your swaps".
+								</li>
+							</RowList>
 						{:else if j.partners.length === 0}
-							<p class="note">Nobody else is trained for this job and free that day.</p>
+							<RowList>
+								<li class="fine">Nobody else is trained for this job and free that day.</li>
+							</RowList>
 						{:else}
-							<ul class="people" aria-label="Who could take {j.words}">
+							<RowList label="Who could take {j.words}">
 								{#each j.partners as p (p.name)}
 									<li>
-										<span class="who">
+										<span class="cluster">
 											<strong>{p.name}</strong>
 											<Badge tone={p.level === 'Trained' ? 'ok' : 'info'} dot>
 												{p.level === 'Trained' ? 'Trained' : 'Learning'}
@@ -97,12 +103,10 @@
 												method="POST"
 												action="?/offer"
 												use:busyEnhance={watch(j.slot + p.name)}
-												class="seats"
+												class="cluster"
 											>
-												<input type="hidden" name="id" value={data.id} />
-												<input type="hidden" name="slot" value={j.slot} />
-												<input type="hidden" name="asked" value={p.name} />
-												<span class="lead-in">Ask to trade for</span>
+												<Hidden fields={{ id: data.id, slot: j.slot, asked: p.name }} />
+												<span class="fine">Ask to trade for</span>
 												{#each p.seats.slice(0, 4) as s (s.serviceId + s.slot)}
 													<Button
 														type="submit"
@@ -118,20 +122,28 @@
 												{/each}
 											</form>
 										{:else}
-											<span class="none">Nothing of theirs you could take in return.</span>
+											<span class="fine">Nothing of theirs you could take in return.</span>
 										{/if}
 									</li>
 								{/each}
-							</ul>
+							</RowList>
 							{#if !nobody}
-								<form class="open" method="POST" action="?/offer" use:busyEnhance={watch(j.slot)}>
-									<input type="hidden" name="id" value={data.id} />
-									<input type="hidden" name="slot" value={j.slot} />
-									<Button type="submit" icon="team" busy={busy === j.slot}>
-										Post to everyone trained
-									</Button>
-									<span class="hint">The first to say yes picks which Sunday you take.</span>
-								</form>
+								<RowList>
+									<li>
+										<form
+											class="cluster"
+											method="POST"
+											action="?/offer"
+											use:busyEnhance={watch(j.slot)}
+										>
+											<Hidden fields={{ id: data.id, slot: j.slot }} />
+											<Button type="submit" icon="team" busy={busy === j.slot}>
+												Post to everyone trained
+											</Button>
+											<span class="fine">The first to say yes picks which Sunday you take.</span>
+										</form>
+									</li>
+								</RowList>
 							{/if}
 						{/if}
 					</Card>
@@ -139,7 +151,7 @@
 			{/if}
 		</div>
 
-		<div class="s-4 m-12 col">
+		<div class="s-4 m-12 stack">
 			<Card
 				title="Offered to you"
 				sem="cover"
@@ -147,17 +159,17 @@
 				pad={data.offers.length ? 'flush' : 'line'}
 			>
 				{#if data.offers.length === 0}
-					<p class="empty">Nobody has asked you to swap.</p>
+					<p class="fine">Nobody has asked you to swap.</p>
 				{:else}
-					<ul class="people">
+					<RowList>
 						{#each data.offers as o (o.id)}
 							<li animate:listFlip in:appear out:leave>
 								<strong>
 									{o.from}: {o.job}, {shortDate(o.date)}
 								</strong>
-								<form method="POST" action="?/answer" class="seats" use:busyEnhance={watch(o.id)}>
-									<input type="hidden" name="swap" value={o.id} />
-									<span class="lead-in">You give</span>
+								<form method="POST" action="?/answer" class="cluster" use:busyEnhance={watch(o.id)}>
+									<Hidden fields={{ swap: o.id }} />
+									<span class="fine">You give</span>
 									{#each o.seats as s (s.serviceId + s.slot)}
 										<Button
 											type="submit"
@@ -182,91 +194,32 @@
 								</form>
 							</li>
 						{/each}
-					</ul>
+					</RowList>
 				{/if}
 			</Card>
 
 			<Card title="Your swaps" sem="cover" pad={data.mine.length ? 'flush' : 'line'}>
 				{#if data.mine.length === 0}
-					<p class="empty">Nothing offered yet.</p>
+					<p class="fine">Nothing offered yet.</p>
 				{:else}
-					<ul class="people">
+					<RowList>
 						{#each data.mine as m (m.id)}
 							<li animate:listFlip in:appear out:leave>
 								<strong>{m.words}{m.status === 'open' ? `, ${shortDate(m.date)}` : ''}</strong>
-								<span class="who">
+								<span class="cluster">
 									<Badge tone={STATUS[m.status][1]} dot>{STATUS[m.status][0]}</Badge>
 									{#if m.canWithdraw}
 										<form method="POST" action="?/withdraw" use:busyEnhance={{ toast: true }}>
-											<input type="hidden" name="swap" value={m.id} />
+											<Hidden fields={{ swap: m.id }} />
 											<Button type="submit" size="sm" variant="quiet">Take it back</Button>
 										</form>
 									{/if}
 								</span>
 							</li>
 						{/each}
-					</ul>
+					</RowList>
 				{/if}
 			</Card>
 		</div>
 	</div>
 </div>
-
-<style>
-	.col {
-		display: flex;
-		flex-direction: column;
-		gap: var(--gutter, var(--s-4));
-		min-width: 0;
-	}
-	.people {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	.people > li {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-2);
-		padding: var(--s-3) var(--s-4);
-		border-top: 1px solid var(--ln);
-	}
-	.people > li:first-child {
-		border-top: 0;
-	}
-	.who,
-	.seats,
-	.open {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2);
-	}
-	.lead-in,
-	.none,
-	.hint,
-	.empty,
-	.note {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	.empty {
-		margin: 0;
-	}
-	.note {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		margin: 0;
-		padding: var(--s-3) var(--s-4);
-	}
-	.open {
-		padding: var(--s-3) var(--s-4);
-		border-top: 1px solid var(--ln);
-	}
-	@media (min-width: 1100px) {
-		.people > li .who {
-			justify-content: flex-start;
-		}
-	}
-</style>

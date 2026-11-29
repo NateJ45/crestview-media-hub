@@ -4,7 +4,7 @@
 	import { plural } from '#lib/format.js';
 	import { SERVICE_SLOT_KEYS } from '#lib/rota-types.js';
 	import { SLOT_INFO, shown } from '#lib/admin-info.js';
-	import { Badge, DataTable, EmptyState } from '#lib/components/ui/index.js';
+	import { Badge, DataTable, EmptyState, SectionHeader } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import DraftHelper from '#lib/components/admin/DraftHelper.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
@@ -40,8 +40,8 @@
 	<DraftHelper helper={data.helper} canEdit={data.canEdit} />
 {/if}
 
-<h2 class="sheet-title">The Sheet's own draft</h2>
-<p class="sheet-note">
+<SectionHeader title="The Sheet's own draft" />
+<p class="fine">
 	{data.draft.length
 		? `Read only. ${plural(data.draft.length, 'Sunday')}, ${plural(gaps, 'job')} still needed.`
 		: 'Read only.'}
@@ -62,15 +62,3 @@
 		</DataTable>
 	</div>
 {/if}
-
-<style>
-	.sheet-title {
-		margin: var(--s-6) 0 var(--s-1);
-		font-size: var(--t-lg);
-	}
-	.sheet-note {
-		margin: 0 0 var(--s-3);
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-</style>

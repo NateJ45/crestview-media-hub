@@ -201,21 +201,29 @@
 
 	<Card class="s-12" pad="lg" title="How stretched the team is">
 		<KpiStrip label="Rota health" items={[...healthKpis]} />
-		<ul class="watch">
-			<li>
-				<strong>{h.jobsUnderThree}</strong>
-				{h.jobsUnderThree === 1 ? 'job has' : 'jobs have'} fewer than three people trained to do it alone
-			</li>
-			<li>
-				<strong>{h.peopleOverAsked}</strong>
-				{h.peopleOverAsked === 1 ? 'person is' : 'people are'} down for more than two Sundays in a month,
-				or more than they asked
-			</li>
-			<li>
-				<strong>{h.cannotFill}</strong>
-				open {h.cannotFill === 1 ? 'job' : 'jobs'} in the next eight weeks with nobody who fits
-			</li>
-		</ul>
+		<KpiStrip
+			label="What to watch"
+			items={[
+				{
+					label: 'Jobs short of people',
+					value: h.jobsUnderThree,
+					hint: 'fewer than three people trained to do it alone',
+					tone: h.jobsUnderThree ? 'warn' : 'ok'
+				},
+				{
+					label: 'People over their share',
+					value: h.peopleOverAsked,
+					hint: 'down for more than two Sundays in a month, or more than they asked',
+					tone: h.peopleOverAsked ? 'warn' : 'ok'
+				},
+				{
+					label: 'Open jobs nobody fits',
+					value: h.cannotFill,
+					hint: 'in the next eight weeks',
+					tone: h.cannotFill ? 'warn' : 'ok'
+				}
+			]}
+		/>
 	</Card>
 
 	{#if h.goal}
@@ -261,22 +269,3 @@
 		</DataTable>
 	</Card>
 </div>
-
-<style>
-	.watch {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-		gap: var(--s-3);
-		margin: var(--s-4) 0 0;
-		padding: var(--s-4) 0 0;
-		border-top: 1px solid var(--ln);
-		list-style: none;
-		color: var(--ink2);
-	}
-	.watch strong {
-		display: block;
-		font-size: var(--t-xl);
-		color: var(--ink);
-		font-variant-numeric: tabular-nums;
-	}
-</style>
