@@ -16,7 +16,9 @@
 		enquiry: 'user',
 		'open-offer': 'plus',
 		'open-ask': 'clock',
-		shoot: 'camera'
+		shoot: 'camera',
+		level: 'bolt',
+		badge: 'medal'
 	} as const satisfies Record<ForYouKind, string>;
 	const COORD = new Set<ForYouKind>(['enquiry', 'open-offer', 'open-ask']);
 

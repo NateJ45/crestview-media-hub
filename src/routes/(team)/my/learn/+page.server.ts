@@ -10,6 +10,7 @@ import { firstRunFor } from '#lib/server/first-run.js';
 import { requireCan } from '#lib/server/guards.js';
 import { nextLearningStep } from '#lib/server/my-dashboard.js';
 import { personKey } from '#lib/server/person-key.js';
+import { loadXp } from '#lib/server/xp.js';
 import { loadMySundays } from '#lib/server/team-sundays.js';
 import { listPages } from '#lib/server/wiki.js';
 import type { PageServerLoad } from './$types';
@@ -22,6 +23,13 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const person = personKey(locals);
 	const rota = can(locals.roles, 'team.enter') ? (locals.rota ?? null) : null;
 	const courses = await loadCourses(env.DB, locals.roles, person);
+	const today = todayIso();
+	const xpFull = await loadXp(locals, env.DB, {
+		person,
+		rota: locals.rota ?? null,
+		roles: locals.roles,
+		today
+	}).catch(() => null);
 	const [jobs, step, sundays, firstRun] = await Promise.all([
 		rota
 			? listPages(env.DB).then((pages) => academyJobs(env.DB, rota, pages, courses.list))
@@ -37,6 +45,19 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const fresh = courses.list.find((c) => c.progress.state === 'not-started') ?? null;
 	const next = sundays?.next;
 	return {
+		xp: xpFull && {
+			total: xpFull.total,
+			level: xpFull.level,
+			reward: xpFull.reward,
+			earned: xpFull.earned,
+			quests: xpFull.quests,
+			facts: {
+				sundays: xpFull.badgeFacts.sundays,
+				lessons: xpFull.badgeFacts.lessons,
+				trained: xpFull.badgeFacts.trainedJobs.length
+			}
+		},
+		name: locals.rota ?? '',
 		resume: courses.resume,
 		step,
 		// "Start here" when nothing is on the go: the first course not begun.

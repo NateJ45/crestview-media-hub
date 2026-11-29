@@ -163,6 +163,13 @@
 	--video: #a8431c;
 	--videobg: #fcebe2;
 	--videosolid: #c4532a;
+	/* Game layer (DESIGN.md "Game layer"): badge tiers and level bands. Meaning is always carried by an icon and a word too; never red or green. */
+	--g-slate: #4a5b70;
+	--g-bronze: #8c4a17;
+	--g-sky: #1f5aa6;
+	--g-iris: #4b45c0;
+	--g-orchid: #9a2b8f;
+	--g-gold: #77590a;
 	--svcC: #0b6390;
 	--svcCbg: #e1f1fa;
 	--svcT: #032868;
@@ -315,6 +322,12 @@
 	--camsolid: #9a82e6;
 	--photosolid: #c9a82e;
 	--videosolid: #ee8157;
+	--g-slate: #b4c2d6;
+	--g-bronze: #f0a46e;
+	--g-sky: #8ec1ff;
+	--g-iris: #b5b0ff;
+	--g-orchid: #f0a0e4;
+	--g-gold: #f0cf6a;
 	--svcC: #9fd3f7;
 	--svcCbg: rgba(159, 211, 247, 0.12);
 	--svcT: #f3f4f7;
@@ -394,6 +407,12 @@
 		--camsolid: #9a82e6;
 		--photosolid: #c9a82e;
 		--videosolid: #ee8157;
+		--g-slate: #b4c2d6;
+		--g-bronze: #f0a46e;
+		--g-sky: #8ec1ff;
+		--g-iris: #b5b0ff;
+		--g-orchid: #f0a0e4;
+		--g-gold: #f0cf6a;
 		--svcC: #9fd3f7;
 		--svcCbg: rgba(159, 211, 247, 0.12);
 		--svcT: #f3f4f7;

@@ -10,6 +10,7 @@ import { upsertSnapshot } from './db';
 import { createAnnouncement } from './announcements';
 import { publish, saveDraft } from './documents';
 import { claimShoot, createShoot } from './shoots';
+import { loadXp, markXpSeen } from './xp';
 import {
 	FOR_YOU_SOURCES,
 	forYou,
@@ -137,8 +138,16 @@ describe('forYou', () => {
 	});
 });
 
+// The game layer's own items (a level or badge not yet shown) are tested below; the cursor
+// tests start with them already seen so they count only what they are about.
+async function seeGame(rota: string) {
+	const p = await loadXp({}, db, { person: rota, rota, roles: ['volunteer'], today: TODAY });
+	await markXpSeen(db, rota, p.level.def.level, p.earned);
+}
+
 describe('the cursor', () => {
 	it('stores a baseline on first count, then marks seen on opening, forward only', async () => {
+		await seeGame('Pat');
 		await ask('r1', 'Pat', '2026-11-20T12:00:00.000Z');
 		expect(await forYouCount(db, viewer('Pat', ['volunteer']))).toBe(1);
 		const base = await readSeen(db, 'Pat');
@@ -156,6 +165,7 @@ describe('the cursor', () => {
 	});
 
 	it('tells the person once when their Sundays change in the Sheet', async () => {
+		await seeGame('Pat');
 		await openForYou(db, viewer('Pat', ['volunteer'], '2026-11-21T10:00:00.000Z'));
 		const snap = structuredClone(fixture) as Snapshot;
 		const row = snap.services.find((s) => s.id === '2026-11-22')!;
@@ -211,5 +221,27 @@ describe('new shoots', () => {
 		const staff = await forYou(db, viewer('Pat', ['viewer']));
 		expect(staff.items.some((i) => i.kind === 'shoot')).toBe(false);
 		expect(FOR_YOU_SOURCES.find((x) => x.kind === 'shoot')?.cap).toBe('shoots.read');
+	});
+});
+
+describe('the game layer items', () => {
+	it('tells a person about a level or badge they have not been shown, until they have', async () => {
+		const list = await forYou(db, viewer('Pat', ['volunteer']));
+		const kinds = list.items.map((i) => i.kind);
+		expect(kinds).toContain('level');
+		expect(kinds).toContain('badge');
+		expect(list.items.find((i) => i.kind === 'level')?.href).toBe('/my/learn/progress');
+		await seeGame('Pat');
+		const after = await forYou(db, viewer('Pat', ['volunteer']));
+		expect(after.items.some((i) => i.kind === 'level' || i.kind === 'badge')).toBe(false);
+	});
+
+	it('is for people with Sundays only, and only ever their own', async () => {
+		const staff = await forYou(db, viewer('Pat', ['viewer']));
+		expect(staff.items.some((i) => i.kind === 'level' || i.kind === 'badge')).toBe(false);
+		expect(FOR_YOU_SOURCES.find((x) => x.kind === 'level')?.cap).toBe('team.enter');
+		await seeGame('Pat');
+		const other = await forYou(db, viewer('Sam', ['volunteer']));
+		expect(JSON.stringify(other.items)).not.toContain('Pat');
 	});
 });

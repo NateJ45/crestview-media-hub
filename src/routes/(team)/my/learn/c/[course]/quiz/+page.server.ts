@@ -6,6 +6,7 @@ import { doneParam, publicQuiz } from '#lib/courses.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { attempts, lessonMarks, liveCourseFor, submitQuiz } from '#lib/server/courses.js';
+import { quizPassPoints } from '#lib/xp.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
@@ -36,8 +37,20 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const answers: Record<string, unknown> = {};
 		for (const [k, v] of f) if (k.startsWith('q:')) answers[k.slice(2)] = Number(v);
+		// What this try earns, worked out before it is stored: only a first pass pays.
+		const course = await liveCourseFor(env.DB, locals.roles, params.course);
+		const before = (await attempts(env.DB, rota)).filter((a) => a.course === params.course);
+		const lessons = (await lessonMarks(env.DB, rota)).filter((m) => m.course === params.course);
 		const r = await submitQuiz(env.DB, rota, params.course, answers);
 		if (!r.ok) return fail(r.status, { message: r.message });
-		return { marked: r.marked };
+		const xp = r.marked.passed
+			? quizPassPoints({
+					attempts: before.length,
+					passedBefore: before.some((a) => a.passed),
+					lessonsDone: lessons.length,
+					lessonsTotal: course?.meta.lessons.length ?? 0
+				})
+			: 0;
+		return { marked: r.marked, xp };
 	}
 };

@@ -5,6 +5,7 @@
 	import { BlockBody } from '#lib/editor/index.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
 	import PathTrack from '#lib/components/training/PathTrack.svelte';
+	import LevelChip from '#lib/components/game/LevelChip.svelte';
 	import RankRail from '#lib/components/console/RankRail.svelte';
 	import { haptic } from '#lib/motion.js';
 	import { tick } from 'svelte';
@@ -84,6 +85,10 @@
 			</Card>
 		{/if}
 
+		{#if data.gameLevel}
+			<LevelChip level={data.gameLevel.level} title={data.gameLevel.title} xp={data.gameLevel.xp} />
+		{/if}
+
 		<RankRail
 			level={path.level}
 			done={needs.done}
@@ -95,6 +100,7 @@
 		<PathTrack steps={path.steps} nextId={path.nextId} onpick={pick} />
 
 		<PathSteps
+			xp
 			interactive
 			bind:opened
 			steps={path.steps}

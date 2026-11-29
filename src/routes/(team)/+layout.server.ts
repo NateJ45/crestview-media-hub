@@ -8,7 +8,9 @@ import { getMeta, todayIso } from '#lib/server/db.js';
 import { can } from '#lib/capabilities.js';
 import { forYouCount } from '#lib/server/for-you.js';
 import { formsInApp } from '#lib/server/forms.js';
+import { personKey } from '#lib/server/person-key.js';
 import { loadRail } from '#lib/server/rail.js';
+import { loadXp, railSlice } from '#lib/server/xp.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -25,6 +27,8 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			(p === '/my/learn' ||
 				p === '/my/learn/courses' ||
 				p === '/my/learn/churchfront' ||
+				p === '/my/learn/progress' ||
+				p === '/my/learn/xp' ||
 				p.startsWith('/my/learn/c/'));
 		const open = p === '/welcome' || p === '/wiki' || p.startsWith('/wiki/') || learn;
 		if (!open) redirect(303, landingFor({ role: locals.role, roles: locals.roles }));
@@ -43,12 +47,33 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 					rota: who.rota,
 					roles: locals.roles,
 					today: todayIso(),
-					now: new Date().toISOString()
+					now: new Date().toISOString(),
+					owner: locals
 				}).catch(() => 0)
 			: 0;
 	// FORMS_IN_APP = "on": the in-app check-in, training and problem pages exist and the
 	// Google Form links point at them instead (the Google Form stays as a quiet fallback).
 	// The top rail (docs/DESIGN.md "Top rail"): read here so it is drawn with the page.
 	const rail = await loadRail(locals, env.DB, { rota: who.rota, roles: locals.roles }, { forYou });
-	return { ...who, version: meta?.version ?? null, formsInApp: formsInApp(env), forYou, rail };
+	// The game layer: the level and ring for the rail, and any level or badge not yet celebrated.
+	// Own numbers only; a failure here never breaks the page.
+	const xpRail = await loadXp(locals, env.DB, {
+		person: personKey(locals),
+		rota: locals.rota ?? null,
+		roles: locals.roles,
+		today: todayIso()
+	})
+		.then((p) => ({ ...railSlice(p), moment: p.moment }))
+		.catch((e) => {
+			console.error('[xp] layout load failed', (e as Error).message);
+			return undefined;
+		});
+	return {
+		...who,
+		xpRail,
+		version: meta?.version ?? null,
+		formsInApp: formsInApp(env),
+		forYou,
+		rail
+	};
 };

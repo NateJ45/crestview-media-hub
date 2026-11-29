@@ -16,10 +16,22 @@ import { addDays, getService, sundaysFor } from './db.js';
 import { newsFor, readerFor } from './announcements.js';
 import { ENQUIRY_JOB_WORDS, type EnquiryJob } from './enquiries.js';
 import { listShoots } from './shoots.js';
+import { badgeById, TIERS } from '#lib/badges.js';
+import { levelDef } from '#lib/xp.js';
+import { loadXp } from './xp.js';
 import { KIND_WORDS, spotsLeft, spotsWords } from '#lib/shoots.js';
 
 export type ForYouKind =
-	'ask' | 'offer' | 'news' | 'sunday' | 'enquiry' | 'open-offer' | 'open-ask' | 'shoot';
+	| 'ask'
+	| 'offer'
+	| 'news'
+	| 'sunday'
+	| 'enquiry'
+	| 'open-offer'
+	| 'open-ask'
+	| 'shoot'
+	| 'level'
+	| 'badge';
 
 export interface ForYouItem {
 	kind: ForYouKind;
@@ -39,6 +51,8 @@ export interface ForYouViewer {
 	today: string;
 	/** ISO now. */
 	now: string;
+	/** The request (locals), so the game layer is derived once per request, not once a source. */
+	owner?: object;
 }
 
 interface Seen {
@@ -356,6 +370,49 @@ const newShoots: ForYouSource = {
 	}
 };
 
+/**
+ * A level reached or a badge earned that the person has not been shown yet (the Academy moment
+ * stores "seen" in xp_seen, so these drop off once it has been). Own numbers only, derived
+ * from existing tables; nothing here is ever red or counts down.
+ */
+const xpMoments: ForYouSource = {
+	kind: 'level',
+	cap: 'team.enter',
+	async load(db, v) {
+		const p = await loadXp(v.owner ?? {}, db, {
+			person: v.rota,
+			rota: v.rota,
+			roles: v.roles,
+			today: v.today
+		});
+		const out: Omit<ForYouItem, 'unread'>[] = [];
+		if (p.moment.level && p.moment.level > 1) {
+			const d = levelDef(p.moment.level);
+			out.push({
+				kind: 'level',
+				key: `level:${p.moment.level}`,
+				at: v.now,
+				title: `Level up: ${d.title}`,
+				detail: `You reached level ${p.moment.level} with ${p.total} XP.`,
+				href: '/my/learn/progress'
+			});
+		}
+		for (const id of p.moment.badges) {
+			const b = badgeById(id);
+			if (!b) continue;
+			out.push({
+				kind: 'badge',
+				key: `badge:${id}`,
+				at: v.now,
+				title: `New badge: ${b.name}`,
+				detail: `${TIERS[b.tier].label}. ${b.how}`,
+				href: '/my/learn/progress'
+			});
+		}
+		return out;
+	}
+};
+
 /** Every kind, each with the capability it needs. */
 export const FOR_YOU_SOURCES: ForYouSource[] = [
 	asksForMe,
@@ -365,7 +422,8 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	newEnquiries,
 	openOffers,
 	openAsks,
-	newShoots
+	newShoots,
+	xpMoments
 ];
 
 // ---------- the cursor ----------

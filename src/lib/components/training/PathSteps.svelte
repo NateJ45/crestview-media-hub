@@ -5,6 +5,7 @@
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { STEP_INFO, type PathStep } from '#lib/training-paths.js';
+	import { stepPoints } from '#lib/xp.js';
 
 	type Mark = { doneAt: string; doneBy: string; sunday: string | null; note?: string } | null;
 	type Step = PathStep & { mark?: Mark };
@@ -16,6 +17,7 @@
 		guideTitle = (slug: string) => slug,
 		courseTitle = (slug: string) => slug,
 		interactive = false,
+		xp = false,
 		opened = $bindable({}),
 		action
 	}: {
@@ -30,6 +32,8 @@
 		 * the track above the list, which opens a step and scrolls to it.
 		 */
 		interactive?: boolean;
+		/** Show the XP each step gives (the volunteer own path only). */
+		xp?: boolean;
 		opened?: Record<string, boolean>;
 		action?: Snippet<[Step]>;
 	} = $props();
@@ -46,6 +50,14 @@
 		return `Signed off by ${m.doneBy} for ${m.sunday ? fmt(m.sunday) : fmt(m.doneAt)}`;
 	};
 </script>
+
+{#snippet xpChip(s: Step)}
+	{#if xp && stepPoints(s.kind)}
+		<span class="xpchip" class:signed={STEP_INFO[s.kind].who === 'coordinator'}>
+			<Icon name="bolt" size={12} stroke={2.6} />{s.mark ? '' : '+'}{stepPoints(s.kind)} XP
+		</span>
+	{/if}
+{/snippet}
 
 {#snippet detail(s: Step)}
 	{#if s.kind === 'guide' && s.ref}
@@ -84,7 +96,7 @@
 							<span class="kind">
 								{STEP_INFO[s.kind].label}{#if s.id === nextId}<span class="up-next">
 										Next
-									</span>{/if}{#if s.mark}<span class="isdone">Done</span>{/if}
+									</span>{/if}{#if s.mark}<span class="isdone">Done</span>{/if}{@render xpChip(s)}
 							</span>
 							<span class="title">{s.title}</span>
 						</span>
@@ -95,7 +107,9 @@
 			{:else}
 				<div class="body">
 					<p class="kind">
-						{STEP_INFO[s.kind].label}{#if s.id === nextId}<span class="up-next">Next</span>{/if}
+						{STEP_INFO[s.kind].label}{#if s.id === nextId}<span class="up-next">
+								Next
+							</span>{/if}{@render xpChip(s)}
 					</p>
 					<h3 class="title">{s.title}</h3>
 					{@render detail(s)}
@@ -106,6 +120,24 @@
 </ol>
 
 <style>
+	.xpchip {
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+		margin-left: var(--s-2);
+		padding: 1px var(--s-2);
+		border-radius: var(--r-pill);
+		background: color-mix(in srgb, var(--g-sky) 14%, var(--sf));
+		color: var(--g-sky);
+		font-size: var(--t-xs);
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+	.xpchip.signed {
+		background: color-mix(in srgb, var(--g-iris) 14%, var(--sf));
+		color: var(--g-iris);
+	}
 	.path {
 		list-style: none;
 		margin: 0;
