@@ -11,6 +11,7 @@ import { requestPull } from '#lib/server/sync.js';
 import { findPerson, profileData } from '#lib/server/people-profile.js';
 import { isTrainingJob, signOff, undoSignOff } from '#lib/server/training-paths.js';
 import { listPages } from '#lib/server/wiki.js';
+import { thanksFor } from '#lib/server/thanks.js';
 import { buildProfile, loadXpFacts } from '#lib/server/xp.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -52,6 +53,9 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		...profile,
 		game,
 		firstSunday,
+		thanks: can(locals.roles, 'thanks.give')
+			? await thanksFor(env.DB, profile.person.rota, 20)
+			: null,
 		guides: pages.map((p) => ({ slug: p.slug, title: p.title }))
 	};
 };

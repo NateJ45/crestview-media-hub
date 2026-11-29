@@ -7,6 +7,8 @@ import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadXp, saveReward } from '#lib/server/xp.js';
+import { can } from '#lib/capabilities.js';
+import { thanksFor } from '#lib/server/thanks.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const who = (locals: App.Locals) => ({
@@ -21,6 +23,11 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
 	const p = await loadXp(locals, env.DB, who(locals));
 	return {
+		// Your own thanks only; null where there is no such thing (church staff, worship).
+		thanks:
+			can(locals.roles, 'thanks.receive') && locals.rota
+				? await thanksFor(env.DB, locals.rota)
+				: null,
 		name: locals.rota ?? 'You',
 		total: p.total,
 		level: p.level,

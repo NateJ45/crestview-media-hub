@@ -2,13 +2,15 @@
 // with the shared NOTIFY_SECRET: after a Sheet hook, and every 5 minutes from the cron.
 // Body {force?, who?}. Writes D1 only if the Sheet's data hash moved, or force. Also records
 // the day's counts for /admin/report (at most once an hour, see stats.ts) and publishes any
-// public page whose planned time has come (page-schedule.ts), and takes the day's backup once
+// public page whose planned time has come (page-schedule.ts), makes the Sunday recap on Monday
+// morning (recap.ts), and takes the day's backup once
 // after 03:00 (backup.ts).
 import { env, waitUntil } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
 import { maybeBackup } from '#lib/server/backup.js';
 import { runDuePageSchedules } from '#lib/server/page-schedule.js';
 import { maybeRecordDailyStats } from '#lib/server/stats.js';
+import { maybeGenerateRecap } from '#lib/server/recap.js';
 import { bearerMatches, syncFromSheet } from '#lib/server/sync.js';
 import type { RequestHandler } from './$types';
 
@@ -23,6 +25,8 @@ export const POST: RequestHandler = async ({ request }) => {
 	// publishes ride the same 5-minute beat; runDuePageSchedules never throws either.
 	const record = () => {
 		waitUntil(maybeRecordDailyStats(env.DB));
+		// Monday morning only: yesterday's Sunday recap, once (never throws).
+		waitUntil(maybeGenerateRecap(env.DB));
 		waitUntil(runDuePageSchedules(env.DB, new Date(), env.ADMIN_EMAILS));
 	};
 	try {

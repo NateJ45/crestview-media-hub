@@ -2,6 +2,8 @@
 	// One person: details and contact at the left (fixed width from 1024px), jobs, learning and
 	// Sundays at the right. Sunday steps are signed off here (Training tab, never down).
 	import PersonGame from '#lib/components/game/PersonGame.svelte';
+	import ThanksButton from '#lib/components/thanks/ThanksButton.svelte';
+	import ThanksList from '#lib/components/thanks/ThanksList.svelte';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
@@ -70,6 +72,14 @@
 				Email {data.person.rota}
 			</Button>
 		{/if}
+		{#if data.thanks && data.person.rota !== page.data.rota}
+			<ThanksButton
+				to={[data.person.rota]}
+				label="Say thanks"
+				heading="Thanks for {data.person.rota}"
+				who="It goes to {data.person.rota}."
+			/>
+		{/if}
 	{/snippet}
 	{#snippet meta()}
 		<Avatar name={data.person.rota} size={40} />
@@ -135,6 +145,11 @@
 				{...data.firstSunday}
 				suggested={data.paths.find((p) => p.level === 'Training')?.job}
 			/>
+		{/if}
+		{#if data.thanks}
+			<Card title="Thanks sent to them" figure={data.thanks.length || undefined}>
+				<ThanksList thanks={data.thanks} canArchive />
+			</Card>
 		{/if}
 		<Card sem="learning" title="Learning" figure={`${path.done} of ${path.total} steps`}>
 			<div class="stack">

@@ -7,7 +7,11 @@
 
 	let { totals }: { totals: XpTotals } = $props();
 	const rows = $derived(XP_SOURCE_ORDER.filter((s) => totals.bySource[s].count > 0));
-	const none = $derived(XP_SOURCE_ORDER.filter((s) => totals.bySource[s].count === 0));
+	// Practice and thanks are never listed as "not yet": nobody is asked to play or be thanked.
+	const quiet = ['practice', 'drill', 'thanks'];
+	const none = $derived(
+		XP_SOURCE_ORDER.filter((s) => totals.bySource[s].count === 0 && !quiet.includes(s))
+	);
 	const max = $derived(Math.max(1, ...rows.map((s) => totals.bySource[s].points)));
 </script>
 

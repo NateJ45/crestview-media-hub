@@ -99,6 +99,17 @@
 					}
 				]
 			: []),
+		...(can(data.myRoles, 'practice.play')
+			? [
+					{
+						href: '/my/learn/practice',
+						title: 'Practice',
+						meta: 'Short warm-ups, whenever you like',
+						icon: 'play' as const,
+						tone: 'neutral' as const
+					}
+				]
+			: []),
 		{
 			href: data.guides.troubleHref,
 			title: 'Troubleshooting',

@@ -43,6 +43,9 @@ import { courseVisibleTo, liveCourses } from './courses.js';
 import { ENQUIRY_JOB_WORDS, type EnquiryJob } from './enquiries.js';
 import { meetingsFor, personalReader, rsvpsFor } from './meetings.js';
 import { listShoots } from './shoots.js';
+import { thanksFor } from './thanks.js';
+import { myRecaps } from './recap.js';
+import { reasonInfo } from '#lib/thanks.js';
 import { signOffsWaiting, trainingRow } from './training-paths.js';
 
 export type { NoticeItem as ForYouItem } from '#lib/notices.js';
@@ -288,6 +291,48 @@ const newShoots: ForYouSource = {
 				title: `New shoot: ${s.title}`,
 				detail: `${day(s.date)}, ${KIND_WORDS[s.kind]}. ${spotsWords(s)}.`,
 				href: '/my/shoots'
+			}));
+	}
+};
+
+// ---------- thanks and the recap ----------
+
+/** A coordinator's thanks to this person, only ever their own. */
+const myThanks: ForYouSource = {
+	kind: 'thanks',
+	cap: 'thanks.receive',
+	async load(db, v) {
+		const since = daysAgo(v.now, RECENT_DAYS);
+		return (await thanksFor(db, v.rota, 10))
+			.filter((t) => t.createdAt >= since)
+			.map((t) => ({
+				kind: 'thanks' as const,
+				key: `thanks:${t.id}`,
+				at: t.createdAt,
+				title: `Thank you: ${reasonInfo(t.reason).label}`,
+				detail: t.note || `${t.from} sent you thanks.`,
+				href: '/my/learn/progress#thanks'
+			}));
+	}
+};
+
+/** "Your Sunday": your own part of a recap from the last two weeks. */
+const myRecapNotice: ForYouSource = {
+	kind: 'recap',
+	cap: 'recap.own',
+	async load(db, v) {
+		const since = addDays(v.today, -14);
+		return (await myRecaps(db, v.rota, 2))
+			.filter((r) => r.row.date >= since)
+			.map(({ row, part }) => ({
+				kind: 'recap' as const,
+				key: `recap:${row.date}`,
+				at: row.generatedAt,
+				title: `Your Sunday, ${day(row.date)}`,
+				detail: part.thanks.length
+					? 'What went well, and thanks for you.'
+					: 'What went well on your part.',
+				href: `/my/recap/${row.date}`
 			}));
 	}
 };
@@ -704,6 +749,8 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	meetings,
 	signedOff,
 	newCourses,
+	myThanks,
+	myRecapNotice,
 	cantMakeIt,
 	openJobs,
 	signOffsDue,

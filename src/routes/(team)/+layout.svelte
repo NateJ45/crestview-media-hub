@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import Moment from '#lib/components/game/Moment.svelte';
+	import ThanksMoment from '#lib/components/thanks/ThanksMoment.svelte';
 	import { LiveRota } from '#lib/live.svelte.js';
 	import type { LayoutProps } from './$types';
 
@@ -36,5 +37,7 @@
 			badges={data.xpRail.moment.badges}
 			xp={data.xpRail.xp}
 		/>
+	{:else if data.newThanks.length && !booth}
+		<ThanksMoment thanks={data.newThanks} />
 	{/if}
 </AppShell>

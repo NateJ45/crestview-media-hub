@@ -73,6 +73,11 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'gear.manage': ['coordinator', 'admin'],
 	'faults.manage': ['coordinator', 'admin'],
 	'panic.edit': ['coordinator', 'admin'],
+	'practice.play': ['volunteer', 'coordinator', 'admin'],
+	'thanks.receive': ['volunteer', 'coordinator', 'admin'],
+	'thanks.give': ['coordinator', 'admin'],
+	'recap.own': ['volunteer', 'coordinator', 'admin'],
+	'recap.manage': ['coordinator', 'admin'],
 	'roles.manage': ['admin']
 };
 const ALL: AnyRole[] = [

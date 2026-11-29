@@ -1,0 +1,68 @@
+<script lang="ts">
+	// One volunteer's own recap: what they did, what went well and any thanks. Nothing missing is
+	// listed, so nothing here can read as a telling-off.
+	import Icon from '../Icon.svelte';
+	import { Card } from '../ui/index.js';
+	import { reasonInfo } from '#lib/thanks.js';
+	import type { OwnPart } from '#lib/recap.js';
+
+	let { part }: { part: OwnPart } = $props();
+</script>
+
+<div class="dash">
+	<div class="{part.thanks.length ? 's-6' : 's-12'} m-12 dash-col">
+		<Card title="What went well" sem="fallback" pad="md">
+			<ul>
+				{#each part.wentWell as line, i (i)}
+					<li><span class="tick"><Icon name="check" size={16} /></span>{line}</li>
+				{/each}
+			</ul>
+		</Card>
+	</div>
+	{#if part.thanks.length}
+		<div class="s-6 m-12 dash-col">
+			<Card title="Thanks for you" sem="fallback" figure={part.thanks.length} pad="md">
+				<ul>
+					{#each part.thanks as t, i (i)}
+						<li>
+							<span class="tick heart"><Icon name={reasonInfo(t.reason).icon} size={16} /></span>
+							<span>
+								<strong>{t.label}</strong>
+								{#if t.note}<br />{t.note}{/if}
+							</span>
+						</li>
+					{/each}
+				</ul>
+			</Card>
+		</div>
+	{/if}
+</div>
+
+<style>
+	ul {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	li {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-3);
+	}
+	.tick {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--game-sky) 14%, var(--sf));
+		color: var(--game-sky);
+	}
+	.tick.heart {
+		background: color-mix(in srgb, var(--game-orchid) 14%, var(--sf));
+		color: var(--game-orchid);
+	}
+</style>
