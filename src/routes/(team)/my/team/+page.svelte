@@ -1,0 +1,11 @@
+<script lang="ts">
+	// Team directory (README "Profiles and team directory"): the page is profile/Directory.
+	import Directory from '#lib/components/profile/Directory.svelte';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+</script>
+
+<svelte:head><title>Team directory · Crestview Media Team</title></svelte:head>
+
+<Directory {data} />

@@ -5,6 +5,8 @@ import { env } from 'cloudflare:workers';
 import { requireCan } from '#lib/server/guards.js';
 import { getMeta } from '#lib/server/db.js';
 import { loadRail } from '#lib/server/rail.js';
+import { loadFaces } from '#lib/server/profiles.js';
+import { can } from '#lib/capabilities.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -15,5 +17,8 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	const who = requireCan(locals, 'admin.enter', url);
 	const meta = await getMeta(env.DB);
 	const rail = await loadRail(locals, env.DB, { rota: who.rota, roles: locals.roles });
-	return { ...who, version: meta?.version ?? null, syncedAt: meta?.syncedAt ?? '', rail };
+	const faces = can(locals.roles, 'team.directory')
+		? await loadFaces(env.DB).catch(() => ({}))
+		: {};
+	return { ...who, version: meta?.version ?? null, syncedAt: meta?.syncedAt ?? '', rail, faces };
 };

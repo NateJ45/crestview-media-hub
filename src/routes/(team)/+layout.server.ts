@@ -9,6 +9,7 @@ import { can } from '#lib/capabilities.js';
 import { forYouCount } from '#lib/server/for-you.js';
 import { formsInApp } from '#lib/server/forms.js';
 import { personKey } from '#lib/server/person-key.js';
+import { loadFaces } from '#lib/server/profiles.js';
 import { loadRail } from '#lib/server/rail.js';
 import { loadXp, railSlice } from '#lib/server/xp.js';
 import type { LayoutServerLoad } from './$types';
@@ -68,12 +69,17 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			console.error('[xp] layout load failed', (e as Error).message);
 			return undefined;
 		});
+	// Chosen avatars, for the shared Avatar. Only for people who have the team directory.
+	const faces = can(locals.roles, 'team.directory')
+		? await loadFaces(env.DB).catch(() => ({}))
+		: {};
 	return {
 		...who,
 		xpRail,
 		version: meta?.version ?? null,
 		formsInApp: formsInApp(env),
 		forYou,
-		rail
+		rail,
+		faces
 	};
 };

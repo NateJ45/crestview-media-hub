@@ -90,6 +90,8 @@ export const teamWorkspace: readonly NavItem[] = [
 		bar: true,
 		also: ['/wiki', '/my/training', '/my/problem']
 	},
+	// Who everyone is (README "Profiles and team directory"), capability team.directory.
+	{ href: '/my/team', label: 'Team directory', icon: 'user', section: 'team', bar: false },
 	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', bar: false },
 	{ href: '/my/shoots', label: 'Shoots', icon: 'camera', section: 'team', bar: false },
 	{ href: '/my/details', label: 'My details', icon: 'user', section: 'team', bar: false },

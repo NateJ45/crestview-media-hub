@@ -1,12 +1,33 @@
-// My details: wishes (Roster K:R through setMyWishes) and away dates (Schedule H through setAway).
+// My details: the profile (picture, about me, what teammates see: D1 and R2 only, README
+// "Profiles and team directory"), wishes (Roster K:R through setMyWishes) and away dates
+// (Schedule H through setAway). The person is always the viewer, never a form field.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
+import { can } from '#lib/capabilities.js';
 import { addDays, getMeta, listPeople, servicesInRange, todayIso } from '#lib/server/db.js';
 import { FAV_JOBS, NEVER_WEEKS, saveWishes, setAway, wishesOf } from '#lib/server/team-actions.js';
 import { teamDeps } from '#lib/server/team-env.js';
 import { jobsOf, jobWords } from '#lib/team.js';
 import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 import { pathProgress } from '#lib/training-paths.js';
+import { parseCoordinators } from '#lib/server/access.js';
+import { markStep } from '#lib/server/first-run.js';
+import { requireCan } from '#lib/server/guards.js';
+import { personKey } from '#lib/server/person-key.js';
+import {
+	AVATAR_PROBLEM_WORDS,
+	dismissNudge,
+	faceOf,
+	getProfile,
+	nameTaken,
+	removePicture,
+	saveDrawn,
+	savePhoto,
+	saveSharing,
+	saveText,
+	type AvatarFile
+} from '#lib/server/profiles.js';
+import { checkPhone, checkText, faceKey, PROFILE_LIMITS } from '#lib/profiles.js';
 import { listTraining } from '#lib/server/db.js';
 import { livePaths, progressFor, trainingRow } from '#lib/server/training-paths.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -14,7 +35,33 @@ import type { Actions, PageServerLoad } from './$types';
 /** How far ahead the away list goes. */
 const AWAY_WEEKS = 16;
 
-export const load: PageServerLoad = async ({ locals, depends }) => {
+/** The viewer's own profile, with what only they may see. */
+async function myProfile(locals: App.Locals, people: Awaited<ReturnType<typeof listPeople>>) {
+	const key = personKey(locals);
+	const [p, meta] = await Promise.all([getProfile(env.DB, key), getMeta(env.DB)]);
+	const coordinator = parseCoordinators(meta?.setup?.coordinators).includes(faceKey(key));
+	return {
+		rota: key,
+		displayName: p.displayName,
+		pronouns: p.pronouns,
+		bio: p.bio,
+		does: p.does,
+		fact: p.fact,
+		// What others see: a hidden picture is not drawn, here either.
+		face: faceOf(p),
+		avatarKind: p.avatarKind,
+		pictureHidden: p.pictureHidden,
+		textHidden: p.textHidden,
+		phone: p.phone,
+		showEmail: p.showEmail,
+		showPhone: p.showPhone,
+		email: people.find((x) => x.rota === key)?.email ?? '',
+		nudge: coordinator && !p.nudged && !p.showEmail && !p.showPhone
+	};
+}
+
+export const load: PageServerLoad = async ({ locals, url, depends }) => {
+	requireCan(locals, 'team.enter', url);
 	depends('rota:data');
 	const rota = locals.rota!;
 	const today = todayIso();
@@ -44,6 +91,7 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 		};
 	});
 	return {
+		profile: can(locals.roles, 'team.directory') ? await myProfile(locals, people) : null,
 		learning,
 		wishes: me ? wishesOf(me) : null,
 		choices: {
@@ -64,8 +112,94 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 	};
 };
 
+/** Every profile action: the capability, then the viewer's own key. */
+function own(locals: App.Locals, url: URL): string {
+	requireCan(locals, 'team.directory', url);
+	return personKey(locals);
+}
+
+const setUp = (person: string) => markStep(env.DB, person, 'profile');
+
+async function avatarFile(v: FormDataEntryValue | null, max: number): Promise<AvatarFile | null> {
+	if (!(v instanceof File) || v.size === 0) return null;
+	// Too large: do not even read it (checkAvatarFile says why).
+	if (v.size > max) return { mime: v.type, bytes: new Uint8Array(max + 1) };
+	return { mime: v.type, bytes: new Uint8Array(await v.arrayBuffer()) };
+}
+
 export const actions: Actions = {
-	wishes: async ({ locals, request }) => {
+	about: async ({ locals, url, request }) => {
+		const person = own(locals, url);
+		const f = await request.formData();
+		const check = checkText({
+			displayName: f.get('displayName'),
+			pronouns: f.get('pronouns'),
+			bio: f.get('bio'),
+			does: f.get('does'),
+			fact: f.get('fact')
+		});
+		if (!check.ok)
+			return fail(400, {
+				form: 'about',
+				errors: check.errors,
+				message: Object.values(check.errors)[0]
+			});
+		if (nameTaken(await listPeople(env.DB), person, check.value.displayName)) {
+			const errors = { displayName: 'That is someone else on the rota. Pick another.' };
+			return fail(400, { form: 'about', errors, message: errors.displayName });
+		}
+		await saveText(env.DB, person, check.value);
+		await setUp(person);
+		return { form: 'about', message: 'Saved. Your team can see it now.' };
+	},
+	sharing: async ({ locals, url, request }) => {
+		const person = own(locals, url);
+		const f = await request.formData();
+		const refuse = (message: string) => fail(400, { form: 'sharing', message });
+		const phone = checkPhone(f.get('phone'));
+		if (!phone.ok) return refuse(phone.message);
+		const showPhone = f.has('showPhone');
+		if (showPhone && !phone.value) return refuse('Add your number before switching it on.');
+		await saveSharing(env.DB, person, {
+			showEmail: f.has('showEmail'),
+			showPhone,
+			phone: phone.value
+		});
+		return { form: 'sharing', message: 'Saved.' };
+	},
+	nudge: async ({ locals, url }) => {
+		await dismissNudge(env.DB, own(locals, url));
+		return { form: 'nudge' };
+	},
+	photo: async ({ locals, url, request }) => {
+		const person = own(locals, url);
+		const f = await request.formData();
+		const r = await savePhoto(env.DB, env.MEDIA, person, {
+			big: await avatarFile(f.get('big'), PROFILE_LIMITS.bigBytes),
+			small: await avatarFile(f.get('small'), PROFILE_LIMITS.smallBytes)
+		});
+		if (!r.ok) return fail(400, { form: 'photo', message: AVATAR_PROBLEM_WORDS[r.problem] });
+		await setUp(person);
+		return { form: 'photo', message: 'Your picture is saved.' };
+	},
+	drawn: async ({ locals, url, request }) => {
+		const person = own(locals, url);
+		const f = await request.formData();
+		const ok = await saveDrawn(env.DB, env.MEDIA, person, {
+			kind: f.get('kind'),
+			emblem: f.get('emblem'),
+			tone: f.get('tone')
+		});
+		if (!ok) return fail(400, { form: 'drawn', message: 'Pick one of the shapes and colours.' });
+		await setUp(person);
+		return { form: 'drawn', message: 'Your picture is saved.' };
+	},
+	removePicture: async ({ locals, url }) => {
+		await removePicture(env.DB, env.MEDIA, own(locals, url));
+		return { form: 'drawn', message: 'Removed. Your initial shows again.' };
+	},
+	wishes: async ({ locals, url, request }) => {
+		requireCan(locals, 'team.enter', url);
 		const f = await request.formData();
 		const r = await saveWishes(teamDeps(), locals.rota!, {
 			services: String(f.get('services') ?? ''),
@@ -80,7 +214,8 @@ export const actions: Actions = {
 		if (!r.ok) return fail(409, { form: 'wishes', message: r.message, current: r.current ?? null });
 		return { form: 'wishes', message: r.message };
 	},
-	away: async ({ locals, request }) => {
+	away: async ({ locals, url, request }) => {
+		requireCan(locals, 'team.enter', url);
 		const f = await request.formData();
 		const id = String(f.get('id') ?? '');
 		const r = await setAway(teamDeps(), locals.rota!, id, f.get('away') === '1', todayIso());
