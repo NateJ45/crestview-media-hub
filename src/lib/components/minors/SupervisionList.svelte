@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "Check supervision": a prompt for a person to decide about. Calm (never red), no policy
+	// "Check supervision" (the heading): a prompt for a person to decide about. Calm (never red), no policy
 	// words, and each line links to where the day is looked after.
 	import { IconTile, ListRow } from '../ui/index.js';
 	import type { SupervisionFlag } from '#lib/minors.js';
@@ -14,7 +14,11 @@
 
 <ul class="ui-list">
 	{#each flags as f (f.key)}
-		<ListRow title="Check supervision" meta={f.text} href={link ? hrefOf(f) : undefined}>
+		<ListRow
+			title={f.kind === 'pair' ? 'First Sunday pairing' : 'On the rota'}
+			meta={f.text}
+			href={link ? hrefOf(f) : undefined}
+		>
 			{#snippet leading()}<IconTile sem="supervision" size="sm" />{/snippet}
 		</ListRow>
 	{/each}

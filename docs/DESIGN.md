@@ -888,7 +888,7 @@ profile cards beside the rota forms from 1280px.
 ## Under 18s (`src/lib/components/minors/`)
 
 - `Under18Mark` is the one marker (shield, "Under 18", info hue). `ConsentRow` and badges say "Agreed", "Not agreed" or "Not recorded" with an icon and colour; never red.
-- `SupervisionList` rows are titled "Check supervision" with the facts under it.
+- `SupervisionList` sits under a "Check supervision" heading; each row names its kind with the facts under it. `SupervisionCard` caps the list above a working page.
 - These components take data only from `minors.read` loads (`OwnRecord`: the person's own, no guardian details).
 
 ## Shoot board

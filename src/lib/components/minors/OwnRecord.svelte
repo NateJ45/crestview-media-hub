@@ -9,7 +9,11 @@
 
 	let { view }: { view: OwnMinorView } = $props();
 
-	const ask = $derived(view.coordinators.length ? view.coordinators.join(' or ') : 'a coordinator');
+	const ask = $derived(
+		view.coordinators.length
+			? new Intl.ListFormat('en-US', { type: 'disjunction' }).format(view.coordinators)
+			: 'a coordinator'
+	);
 </script>
 
 <Card sem="under-18" title="Because you're under 18">

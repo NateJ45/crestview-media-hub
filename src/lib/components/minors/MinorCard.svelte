@@ -161,15 +161,15 @@
 							action="?/minorGuardian"
 							use:busyEnhance={enhance('guardian')}
 						>
+							<Field
+								id="g-name"
+								name="guardianName"
+								label="Name"
+								autocomplete="off"
+								maxlength={GUARDIAN_LIMITS.name}
+								bind:value={name}
+							/>
 							<div class="two">
-								<Field
-									id="g-name"
-									name="guardianName"
-									label="Name"
-									autocomplete="off"
-									maxlength={GUARDIAN_LIMITS.name}
-									bind:value={name}
-								/>
 								<Field
 									id="g-rel"
 									name="relationship"
@@ -178,8 +178,6 @@
 									maxlength={GUARDIAN_LIMITS.relationship}
 									bind:value={relationship}
 								/>
-							</div>
-							<div class="two">
 								<Field
 									id="g-phone"
 									name="guardianPhone"
@@ -189,16 +187,16 @@
 									maxlength={GUARDIAN_LIMITS.phone}
 									bind:value={phone}
 								/>
-								<Field
-									id="g-email"
-									name="guardianEmail"
-									label="Email"
-									type="email"
-									autocomplete="off"
-									maxlength={GUARDIAN_LIMITS.email}
-									bind:value={email}
-								/>
 							</div>
+							<Field
+								id="g-email"
+								name="guardianEmail"
+								label="Email"
+								type="email"
+								autocomplete="off"
+								maxlength={GUARDIAN_LIMITS.email}
+								bind:value={email}
+							/>
 							<Field
 								id="g-copy"
 								name="copy"
@@ -261,7 +259,7 @@
 									type="select"
 									id="c-share"
 									name="sharing"
-									label="Share their email and phone"
+									label="Share contact details"
 									options={answers}
 									bind:value={sharing}
 								/>
