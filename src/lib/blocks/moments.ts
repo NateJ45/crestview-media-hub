@@ -200,6 +200,21 @@ export const stripMoments = (moments: readonly Moment[]): Moment[] =>
 /** The drift in pixels for a row that overflows by `overflow` px (never negative). */
 export const stripDrift = (overflow: number): number => Math.max(0, overflow) * STRIP_DRIFT;
 
+/** Fixed small tilts in degrees, repeated by index (never random): between -1.5 and 1.5. */
+export const STRIP_TILTS = [-1.5, 1.1, -0.8, 1.5, -1.2, 0.8] as const;
+export const stripTilt = (i: number): number =>
+	STRIP_TILTS[Math.abs(Math.trunc(i)) % STRIP_TILTS.length];
+
+/**
+ * How centred a tile is: 1 when its centre is at `mid`, easing to 0 one tile-width and a half
+ * away. Drives the straightening (rotation) and the fade (opacity) of the strip.
+ */
+export function stripFocus(centre: number, mid: number, width: number): number {
+	if (!(width > 0)) return 1;
+	const d = Math.min(1, Math.abs(centre - mid) / (width * 1.5));
+	return 1 - d * d * (3 - 2 * d);
+}
+
 /** The index of the tile whose centre is nearest `at` (the row's centre); 0 when there are none. */
 export function litTile(centres: readonly number[], at: number): number {
 	let best = 0;

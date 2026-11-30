@@ -235,9 +235,7 @@
 	.eyebrow {
 		margin: 0 0 var(--s-3);
 		font-size: var(--t-sm);
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		font-weight: 500;
 		color: var(--ink2);
 	}
 	.statement {
@@ -245,9 +243,9 @@
 		max-width: 14em;
 		font-family: var(--sans);
 		font-size: var(--pub-display-2);
-		font-weight: 700;
+		font-weight: 500;
 		letter-spacing: -0.025em;
-		line-height: 1.02;
+		line-height: 1.04;
 		color: var(--ink);
 		text-wrap: balance;
 	}
@@ -307,10 +305,12 @@
 		border-radius: 50%;
 	}
 	.ftitle {
-		font-family: var(--serif);
-		font-size: var(--t-xl);
-		font-weight: 600;
-		line-height: 1.2;
+		font-family: var(--sans);
+		font-size: clamp(1.25rem, 1.6vw, 1.625rem);
+		font-weight: 500;
+		line-height: 1.15;
+		letter-spacing: -0.015em;
+		text-wrap: balance;
 	}
 	.watch {
 		margin-top: auto;

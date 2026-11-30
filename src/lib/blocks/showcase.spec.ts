@@ -42,7 +42,9 @@ import {
 	STRIP_MAX,
 	stepIndex,
 	stripDrift,
-	stripMoments
+	stripFocus,
+	stripMoments,
+	stripTilt
 } from './moments';
 import { BLOCKS } from './registry';
 import { validatePageMeta } from './validate';
@@ -215,6 +217,13 @@ describe('moments block', () => {
 		expect(stripDrift(-50)).toBe(0);
 		expect(litTile([100, 400, 700], 380)).toBe(1);
 		expect(litTile([], 0)).toBe(0);
+		expect(stripTilt(0)).toBe(-1.5);
+		expect(stripTilt(6)).toBe(stripTilt(0));
+		for (let i = 0; i < 24; i++) expect(Math.abs(stripTilt(i))).toBeLessThanOrEqual(1.5);
+		expect(stripFocus(500, 500, 300)).toBe(1);
+		expect(stripFocus(1000, 500, 300)).toBe(0);
+		expect(stripFocus(650, 500, 300)).toBeGreaterThan(stripFocus(800, 500, 300));
+		expect(stripFocus(0, 0, 0)).toBe(1);
 	});
 
 	it('counts the featured items (default 8, 1 to 12, never more than there are)', () => {

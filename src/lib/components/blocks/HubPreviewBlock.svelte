@@ -4,12 +4,21 @@
 	// placeholder data. Previews are small presentational components, never the hub's own
 	// components or data. Everything is readable from the server render: with no script, or
 	// with reduced motion, the four screens are a row of small frames, each with its caption.
-	// Enhanced, desktop (from 1024px): three columns; the frame is sticky in the centre while
-	// the steps scroll past, and the screen cross-fades to the one whose marker is in view (an
-	// IntersectionObserver, no pin, no snap). Enhanced, phone: one frame, labelled dots plus
-	// Previous and Next, and a sideways swipe as an extra. The band bleeds from a pseudo-element
-	// (as TryFormClosing does), so PageBlocks needs no change.
+	// Enhanced, desktop (from 1024px): ONE sticky stage in a track of about 4 x 55vh. Left: the
+	// heading, the three steps as a row of small chips (context), then the driver, a numbered
+	// list of the four screens; right: the phone. How far the track has scrolled picks the
+	// active item, whose progress line fills; the items are buttons that scroll the track to
+	// them. No pin, no snap: the page scroll stays the browser's own. Enhanced, phone: heading,
+	// lede, the steps as a list, one frame, a segmented control of the four screen names with
+	// Previous and Next, then the caption (a sideways swipe is an extra). The band bleeds from a
+	// pseudo-element (as TryFormClosing does), so PageBlocks needs no change.
 	import { onMount, tick } from 'svelte';
+	import {
+		screenAt,
+		screenProgress,
+		scrollTargetFor,
+		trackProgress
+	} from '#lib/blocks/hub-preview.js';
 	import type { HubPreviewBlock, HubScreen } from '#lib/blocks/types.js';
 	import DeviceFrame from '#lib/components/public/DeviceFrame.svelte';
 	import PreviewBadges from '#lib/components/public/preview/PreviewBadges.svelte';
@@ -28,8 +37,11 @@
 	let enhanced = $state(false);
 	let wide = $state(false);
 	let active = $state(0);
+	let prog = $state(0);
 	let track = $state<HTMLElement>();
-	let dots = $state<HTMLElement>();
+	let pin = $state<HTMLElement>();
+	let drive = $state<HTMLElement>();
+	let segs = $state<HTMLElement>();
 	const cur = $derived(Math.max(0, Math.min(active, screens.length - 1)));
 	const curKind = $derived<HubScreen>(screens[cur]?.screen ?? 'path');
 
@@ -49,32 +61,73 @@
 		};
 	});
 
-	// Desktop: the marker crossing the middle of the window decides the screen.
+	// Desktop: the track's scroll position decides the screen and fills its line.
 	$effect(() => {
-		if (!enhanced || !wide || !track || typeof IntersectionObserver === 'undefined') return;
-		const io = new IntersectionObserver(
-			(entries) => {
-				for (const e of entries) {
-					if (e.isIntersecting) active = Number((e.target as HTMLElement).dataset.i ?? 0);
-				}
-			},
-			{ rootMargin: '-50% 0px -50% 0px', threshold: 0 }
-		);
-		track.querySelectorAll('.seg').forEach((m) => io.observe(m));
-		return () => io.disconnect();
+		if (!enhanced || !wide || !track || !pin) return;
+		const t = track;
+		const p = pin;
+		let raf = 0;
+		const read = () => {
+			raf = 0;
+			const stick = parseFloat(getComputedStyle(p).top) || 0;
+			const r = t.getBoundingClientRect();
+			const v = trackProgress(r.top, stick, r.height, p.offsetHeight);
+			active = screenAt(v, screens.length);
+			prog = screenProgress(v, screens.length);
+		};
+		const queue = () => {
+			if (!raf) raf = requestAnimationFrame(read);
+		};
+		read();
+		addEventListener('scroll', queue, { passive: true });
+		addEventListener('resize', queue);
+		return () => {
+			removeEventListener('scroll', queue);
+			removeEventListener('resize', queue);
+			if (raf) cancelAnimationFrame(raf);
+		};
 	});
 
 	function go(to: number) {
 		const n = screens.length;
 		if (n) active = ((to % n) + n) % n;
 	}
-	async function onDotKey(e: KeyboardEvent) {
+	// Desktop: scroll the track so screen i is the active one.
+	function jump(i: number) {
+		const n = screens.length;
+		if (!track || !pin || !n) return;
+		const stick = parseFloat(getComputedStyle(pin).top) || 0;
+		const r = track.getBoundingClientRect();
+		const y = scrollTargetFor(i, n, r.top + scrollY, stick, r.height - pin.offsetHeight);
+		active = i;
+		scrollTo({ top: y, behavior: 'smooth' });
+	}
+	async function onDriveKey(e: KeyboardEvent) {
+		const n = screens.length;
+		const to =
+			e.key === 'ArrowDown' || e.key === 'ArrowRight'
+				? cur + 1
+				: e.key === 'ArrowUp' || e.key === 'ArrowLeft'
+					? cur - 1
+					: e.key === 'Home'
+						? 0
+						: e.key === 'End'
+							? n - 1
+							: -1;
+		if (to < 0 && e.key !== 'ArrowUp' && e.key !== 'ArrowLeft') return;
+		e.preventDefault();
+		const next = Math.max(0, Math.min(n - 1, to));
+		jump(next);
+		await tick();
+		drive?.querySelectorAll<HTMLElement>('button')[next]?.focus();
+	}
+	async function onSegKey(e: KeyboardEvent) {
 		const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
 		if (!d) return;
 		e.preventDefault();
 		go(cur + d);
 		await tick();
-		dots?.querySelectorAll<HTMLElement>('button')[cur]?.focus();
+		segs?.querySelectorAll<HTMLElement>('button')[cur]?.focus();
 	}
 	let startX = 0;
 	function down(e: PointerEvent) {
@@ -114,89 +167,131 @@
 	</div>
 {/snippet}
 
+{#snippet words()}
+	<header class="words">
+		<h2 id={headId} class="pub-display-2">{block.title}</h2>
+		<p class="lede">{block.lede}</p>
+	</header>
+{/snippet}
+
 <section class="band" id={block.id} aria-labelledby={headId}>
 	<div class="in">
-		<header class="words">
-			<h2 id={headId} class="pub-display-2">{block.title}</h2>
-			<p class="lede">{block.lede}</p>
-		</header>
+		{#if enhanced && wide}
+			<div class="track" bind:this={track} style:--n={screens.length}>
+				<div class="pin" bind:this={pin}>
+					<div class="left">
+						{@render words()}
+						<ol class="chips">
+							{#each block.steps as step, i (i)}
+								<li>
+									<span class="cn" aria-hidden="true">{i + 1}</span>
+									<span class="ctext"><strong>{step.title}</strong> {step.text}</span>
+								</li>
+							{/each}
+						</ol>
+						<ol
+							class="drive"
+							bind:this={drive}
+							style:--p={prog}
+							aria-label="The hub, screen by screen"
+						>
+							{#each screens as s, i (i)}
+								<li class:on={i === cur}>
+									<button
+										type="button"
+										aria-current={i === cur ? 'true' : undefined}
+										onclick={() => jump(i)}
+										onkeydown={onDriveKey}
+									>
+										<span class="ind" aria-hidden="true">{i + 1}</span>
+										<span class="tx">
+											<span class="nm">{names[s.screen]}</span>
+											<span class="cp">{s.caption}</span>
+										</span>
+										<span class="bar" aria-hidden="true"><i></i></span>
+									</button>
+								</li>
+							{/each}
+						</ol>
+					</div>
+					<div class="right">{@render phone()}</div>
+				</div>
+			</div>
+		{:else}
+			{@render words()}
 
-		<div class="stage" class:enh={enhanced} class:dsk={enhanced && wide}>
-			<ol class="steps">
-				{#each block.steps as step, i (i)}
-					<li>
-						<span class="num" aria-hidden="true">{i + 1}</span>
-						<div>
-							<h3>{step.title}</h3>
-							<p>{step.text}</p>
-						</div>
-					</li>
-				{/each}
-			</ol>
-
-			{#if !enhanced}
-				<ul class="row">
-					{#each screens as s, i (i)}
+			<div class="stage" class:enh={enhanced}>
+				<ol class="steps">
+					{#each block.steps as step, i (i)}
 						<li>
-							<div class="small">
-								<DeviceFrame label={describe[s.screen]}>{@render screen(s.screen)}</DeviceFrame>
+							<span class="num" aria-hidden="true">{i + 1}</span>
+							<div>
+								<h3>{step.title}</h3>
+								<p>{step.text}</p>
 							</div>
-							<p class="eyebrow">{names[s.screen]}</p>
-							<p class="ct">{s.caption}</p>
 						</li>
 					{/each}
-				</ul>
-			{:else if wide}
-				<div class="track" bind:this={track} style:--n={screens.length}>
-					{#each screens as _, i (i)}
-						<span class="seg" data-i={i} style:--i={i} aria-hidden="true"></span>
-					{/each}
-					<div class="pin">{@render phone()}</div>
-				</div>
-				<div class="capcol">
-					<div class="capin">{@render caps()}</div>
-				</div>
-			{:else}
-				<div class="mob">
-					<!-- svelte-ignore a11y_no_static_element_interactions -->
-					<div class="swipe" onpointerdown={down} onpointerup={up}>{@render phone()}</div>
-					<div class="ctl">
-						<button
-							type="button"
-							class="step"
-							aria-label="Previous screen"
-							onclick={() => go(cur - 1)}
-						>
-							<Icon name="arrow-left" size={20} />
-						</button>
+				</ol>
+
+				{#if !enhanced}
+					<ul class="row">
+						{#each screens as s, i (i)}
+							<li>
+								<div class="small">
+									<DeviceFrame label={describe[s.screen]}>{@render screen(s.screen)}</DeviceFrame>
+								</div>
+								<p class="eyebrow">{names[s.screen]}</p>
+								<p class="ct">{s.caption}</p>
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<div class="mob">
+						<!-- svelte-ignore a11y_no_static_element_interactions -->
+						<div class="swipe" onpointerdown={down} onpointerup={up}>{@render phone()}</div>
 						<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 						<div
-							class="dots"
+							class="segs"
 							role="group"
 							aria-label="Screens"
-							bind:this={dots}
-							onkeydown={onDotKey}
+							bind:this={segs}
+							onkeydown={onSegKey}
 						>
 							{#each screens as s, i (i)}
 								<button
 									type="button"
-									class="dot"
-									aria-label="Show screen {i + 1} of {screens.length}: {names[s.screen]}"
+									class="seg"
 									aria-current={i === cur ? 'true' : undefined}
 									onclick={() => go(i)}
 								>
-									<span></span>
+									{names[s.screen]}
 								</button>
 							{/each}
 						</div>
-						<button type="button" class="step" aria-label="Next screen" onclick={() => go(cur + 1)}>
-							<Icon name="arrow-right" size={20} />
-						</button>
+						<div class="ctl">
+							<button
+								type="button"
+								class="step"
+								aria-label="Previous screen"
+								onclick={() => go(cur - 1)}
+							>
+								<Icon name="arrow-left" size={20} />
+							</button>
+							<span class="count" aria-hidden="true">{cur + 1} / {screens.length}</span>
+							<button
+								type="button"
+								class="step"
+								aria-label="Next screen"
+								onclick={() => go(cur + 1)}
+							>
+								<Icon name="arrow-right" size={20} />
+							</button>
+						</div>
+						{@render caps()}
 					</div>
-					{@render caps()}
-				</div>
-			{/if}
-		</div>
+				{/if}
+			</div>
+		{/if}
 
 		{#if block.note}<p class="note">{block.note}</p>{/if}
 	</div>
@@ -245,7 +340,7 @@
 		min-width: 0;
 	}
 
-	/* The three steps. */
+	/* The three steps (phone and no-script). */
 	.steps {
 		display: grid;
 		gap: var(--s-5);
@@ -263,7 +358,7 @@
 	.num {
 		min-width: 1.1em;
 		font-size: var(--pub-statement);
-		font-weight: 800;
+		font-weight: 600;
 		line-height: 1;
 		letter-spacing: -0.03em;
 		color: var(--pub-quiet-on-stage);
@@ -271,7 +366,7 @@
 	.steps h3 {
 		margin: 0;
 		font-size: var(--pub-lede);
-		font-weight: 800;
+		font-weight: 600;
 		line-height: 1.2;
 		color: var(--pub-on-stage);
 	}
@@ -280,12 +375,18 @@
 		color: var(--pub-quiet-on-stage);
 		line-height: 1.45;
 	}
+	.stage.enh .steps {
+		gap: var(--s-4);
+	}
+	.stage.enh .num {
+		font-size: var(--pub-lede);
+	}
 
 	/* Captions. */
 	.eyebrow {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: 600;
 		/* The sky on navy is for marks; as words it takes the lighter on-navy blue. */
 		color: var(--n-blue);
 	}
@@ -326,8 +427,32 @@
 		margin-bottom: var(--s-2);
 	}
 
+	/* The phone frame and its screens (all enhanced layouts). */
+	.frame {
+		display: flex;
+		justify-content: center;
+	}
+	.layer {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(8px);
+		transition:
+			opacity 300ms ease,
+			transform 300ms ease,
+			visibility 0s linear 300ms;
+	}
+	.layer.on {
+		opacity: 1;
+		visibility: visible;
+		transform: none;
+		transition-delay: 0s;
+	}
+
 	/* Enhanced, phone. */
 	.mob {
+		padding-bottom: var(--dock-clear);
 		display: grid;
 		justify-items: center;
 		gap: var(--s-4);
@@ -338,67 +463,63 @@
 		width: 100%;
 	}
 	.mob .frame {
-		--frame-w: min(78vw, 320px);
+		--frame-w: min(78vw, 320px, calc(min(62svh, 520px) * 9 / 19.5));
 	}
-	.frame {
-		display: flex;
-		justify-content: center;
+	.segs {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-2);
+		width: 100%;
+		max-width: 26rem;
 	}
-	.layer {
-		position: absolute;
-		inset: 0;
-		opacity: 0;
-		visibility: hidden;
+	.seg {
+		min-height: 44px;
+		padding: 0 var(--s-3);
+		border: 1px solid color-mix(in srgb, var(--pub-on-stage) 28%, transparent);
+		border-radius: 999px;
+		background: transparent;
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: 600;
+		white-space: nowrap;
+		color: var(--pub-quiet-on-stage);
+		cursor: pointer;
 		transition:
-			opacity 300ms ease,
-			visibility 0s linear 300ms;
+			background-color 200ms ease,
+			color 200ms ease;
 	}
-	.layer.on {
-		opacity: 1;
-		visibility: visible;
-		transition-delay: 0s;
+	.seg[aria-current='true'] {
+		background: var(--pub-on-stage);
+		color: var(--pub-stage);
 	}
 	.ctl {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: var(--s-1);
+		gap: var(--s-4);
 	}
-	.dots {
-		display: flex;
+	.count {
+		min-width: 4ch;
+		text-align: center;
+		font-size: var(--t-sm);
+		font-variant-numeric: tabular-nums;
+		color: var(--pub-quiet-on-stage);
 	}
-	.step,
-	.dot {
+	.step {
 		display: grid;
 		place-items: center;
 		width: 44px;
 		height: 44px;
 		padding: 0;
-		border: 0;
+		border: 1px solid color-mix(in srgb, var(--pub-on-stage) 40%, transparent);
 		border-radius: 50%;
 		background: transparent;
 		color: var(--pub-on-stage);
 		cursor: pointer;
 	}
-	.step {
-		border: 1px solid color-mix(in srgb, var(--pub-on-stage) 40%, transparent);
-	}
-	.dot span {
-		width: 10px;
-		height: 10px;
-		border-radius: 50%;
-		border: 2px solid var(--pub-quiet-on-stage);
-		transition:
-			background-color 200ms ease,
-			transform 200ms ease;
-	}
-	.dot[aria-current='true'] span {
-		background: var(--pub-on-stage);
-		border-color: var(--pub-on-stage);
-		transform: scale(1.25);
-	}
 	.step:focus-visible,
-	.dot:focus-visible {
+	.seg:focus-visible,
+	.drive button:focus-visible {
 		outline: 3px solid var(--pub-on-stage);
 		outline-offset: 2px;
 	}
@@ -444,48 +565,173 @@
 			width: auto;
 			max-width: 240px;
 		}
-		.stage.dsk {
-			grid-template-columns: minmax(0, 3fr) 360px minmax(0, 3fr);
-			gap: var(--s-8);
-			align-items: start;
-		}
-		.stage.dsk .steps {
-			gap: var(--s-8);
-			padding-top: 2vh;
-		}
+
+		/* Enhanced, desktop: one sticky stage in a tall track. */
 		.track {
 			position: relative;
-			height: calc(70vh * var(--n, 4));
-		}
-		.seg {
-			position: absolute;
-			left: 0;
-			right: 0;
-			top: calc(var(--i) * (100% / var(--n)));
-			height: calc(100% / var(--n));
-			pointer-events: none;
+			height: calc(55vh * var(--n, 4));
 		}
 		.pin {
 			position: sticky;
-			top: calc(var(--sticky-top) + 2vh);
+			top: var(--sticky-top);
+			height: calc(100svh - var(--sticky-top));
+			min-height: 30rem;
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) clamp(280px, 30vw, 400px);
+			gap: var(--s-10, 4rem);
+			align-items: center;
 		}
-		.pin .frame {
-			--frame-w: min(300px, calc((100svh - var(--sticky-top) - 6vh) * 9 / 19.5));
+		.left {
+			display: grid;
+			gap: var(--s-6);
+			align-content: center;
+			min-width: 0;
 		}
-		.capcol {
-			align-self: stretch;
+		.right {
+			display: grid;
+			place-items: center;
+			min-width: 0;
+			width: 100%;
 		}
-		.capin {
-			position: sticky;
-			top: calc(var(--sticky-top) + 2vh);
-			padding-top: 12vh;
+		.right .frame {
+			width: 100%;
+			/* a definite width: the height cap (stage minus 6rem) times the aspect ratio */
+			--frame-w: min(42vh, 400px, calc((100svh - var(--sticky-top) - 6rem) * 9 / 19.5));
+		}
+
+		/* The three steps: context, a compact row. */
+		.chips {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--s-4);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+		.chips li {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			gap: var(--s-2);
+			align-items: start;
+		}
+		.cn {
+			display: grid;
+			place-items: center;
+			width: 22px;
+			height: 22px;
+			border-radius: 50%;
+			border: 1px solid color-mix(in srgb, var(--pub-on-stage) 40%, transparent);
+			font-size: var(--t-xs);
+			line-height: 1;
+			color: var(--pub-on-stage);
+		}
+		.ctext {
+			font-size: var(--t-sm);
+			line-height: 1.4;
+			color: var(--pub-quiet-on-stage);
+		}
+		.ctext strong {
+			display: block;
+			font-weight: 600;
+			color: var(--pub-on-stage);
+		}
+
+		/* The driver: a numbered list of the four screens. */
+		.drive {
+			margin: 0;
+			padding: 0;
+			list-style: none;
+			border-bottom: 1px solid color-mix(in srgb, var(--pub-on-stage) 18%, transparent);
+		}
+		.drive li {
+			border-top: 1px dotted color-mix(in srgb, var(--pub-on-stage) 30%, transparent);
+		}
+		.drive button {
+			position: relative;
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			gap: var(--s-4);
+			align-items: start;
+			width: 100%;
+			padding: var(--s-3) 0;
+			border: 0;
+			background: transparent;
+			font: inherit;
+			text-align: left;
+			color: var(--pub-quiet-on-stage);
+			cursor: pointer;
+		}
+		.ind {
+			display: grid;
+			place-items: center;
+			width: 28px;
+			height: 28px;
+			border-radius: 50%;
+			border: 1.5px solid currentColor;
+			font-size: var(--t-sm);
+			font-weight: 600;
+			line-height: 1;
+			transition:
+				background-color 200ms ease,
+				color 200ms ease;
+		}
+		.tx {
+			display: grid;
+			gap: 2px;
+			min-width: 0;
+		}
+		.nm {
+			font-size: var(--pub-lede);
+			font-weight: 600;
+			line-height: 1.25;
+			letter-spacing: -0.01em;
+		}
+		.cp {
+			font-size: var(--t-sm);
+			line-height: 1.4;
+		}
+		.drive li.on button {
+			color: var(--pub-on-stage);
+		}
+		.drive li.on .ind {
+			background: var(--pub-on-stage);
+			border-color: var(--pub-on-stage);
+			color: var(--pub-stage);
+		}
+		.drive button:hover:not([aria-current='true']) {
+			color: color-mix(in srgb, var(--pub-on-stage) 80%, var(--pub-quiet-on-stage));
+		}
+		/* A slim line that fills while its item is the active one. */
+		.bar {
+			position: absolute;
+			inset: auto 0 0 0;
+			height: 2px;
+			background: color-mix(in srgb, var(--pub-on-stage) 14%, transparent);
+			opacity: 0;
+		}
+		.bar i {
+			display: block;
+			height: 100%;
+			background: var(--pub-on-stage);
+			transform: scaleX(0);
+			transform-origin: left;
+		}
+		.drive li.on .bar {
+			opacity: 1;
+		}
+		.drive li.on .bar i {
+			transform: scaleX(var(--p, 0));
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.layer,
 		.cap,
-		.dot span {
+		.seg,
+		.ind {
 			transition: none;
+		}
+		.layer {
+			transform: none;
 		}
 	}
 </style>

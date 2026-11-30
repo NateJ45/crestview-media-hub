@@ -119,7 +119,8 @@
 		align-items: center;
 		gap: var(--s-3);
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: 500;
+		letter-spacing: -0.015em;
 		color: var(--ink);
 	}
 	.count {

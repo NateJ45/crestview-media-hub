@@ -29,7 +29,7 @@
 	let { blocks, live = {} }: { blocks: Block[]; live?: LiveData } = $props();
 
 	type Run = { kind: 'one'; block: Block } | { kind: 'dash'; blocks: Block[] };
-	type Segment = { kind: 'bleed'; block: Block } | { kind: 'wrap'; runs: Run[] };
+	type Segment = { kind: 'bleed'; block: Block } | { kind: 'wrap'; runs: Run[]; flush?: boolean };
 
 	// The hero, in every style, and the join band run edge to edge, outside the page frame.
 	const bleeds = (b: Block) =>
@@ -46,6 +46,13 @@
 	// Inner pages get the roomier rhythm (PublicShell); the home page keeps its own.
 	const inner = $derived(!blocks.some((b) => !b.hidden && home(b)));
 	const spans = (b: Block) => 'span' in b && !!b.span;
+	// Sections that draw their own band and space (the dark staged statement, the jobs story, the
+	// hub preview): a frame holding one adds no padding or gap of its own, so no light strip shows
+	// above, below or between them and the spacing is never doubled.
+	const selfSpaced = (b: Block) =>
+		(b.type === 'statement' && !!b.photos?.length) ||
+		(b.type === 'jobCards' && b.variant === 'story') ||
+		b.type === 'hubPreview';
 
 	const segments = $derived.by(() => {
 		const out: Segment[] = [];
@@ -57,6 +64,7 @@
 			}
 			let seg = out.at(-1);
 			if (seg?.kind !== 'wrap') out.push((seg = { kind: 'wrap', runs: [] }));
+			if (selfSpaced(b)) seg.flush = true;
 			const run = seg.runs.at(-1);
 			if (!spans(b)) seg.runs.push({ kind: 'one', block: b });
 			else if (run?.kind === 'dash') run.blocks.push(b);
@@ -118,7 +126,11 @@
 	{#if seg.kind === 'bleed'}
 		{@render one(seg.block)}
 	{:else}
-		<div class="page-wrap" data-rhythm={inner ? 'inner' : undefined} use:scrollReveal>
+		<div
+			class="page-wrap"
+			data-rhythm={seg.flush ? 'flush' : inner ? 'inner' : undefined}
+			use:scrollReveal
+		>
 			{#each seg.runs as run, j (j)}
 				{#if run.kind === 'one'}
 					{@render one(run.block)}

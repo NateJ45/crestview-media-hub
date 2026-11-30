@@ -67,13 +67,15 @@
 		display: block;
 		font-family: var(--sans);
 		font-size: var(--pub-display-2);
-		font-weight: 700;
-		line-height: 1.02;
+		font-weight: 500;
+		line-height: 1.04;
 		letter-spacing: -0.025em;
 		overflow-wrap: break-word;
 		text-wrap: balance;
 	}
 	.display .lede {
+		letter-spacing: -0.01em;
+		text-wrap: pretty;
 		font-size: clamp(1.1875rem, 1.5vw, 1.375rem);
 		line-height: 1.5;
 		max-width: 40rem;

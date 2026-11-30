@@ -91,7 +91,7 @@
 	}
 	.num {
 		font-size: var(--pub-display-2);
-		font-weight: 700;
+		font-weight: 500;
 		line-height: 1;
 		letter-spacing: -0.025em;
 		color: var(--pub-quiet);
@@ -119,14 +119,18 @@
 	}
 	h3 {
 		margin: 0;
-		font-size: var(--t-lg);
-		font-weight: 700;
-		line-height: 1.25;
+		font-size: clamp(1.25rem, 1.6vw, 1.625rem);
+		font-weight: 500;
+		line-height: 1.15;
+		letter-spacing: -0.015em;
+		text-wrap: balance;
 		color: var(--pub-ink);
 		overflow-wrap: break-word;
 	}
 	p {
 		margin: 0;
+		letter-spacing: -0.01em;
+		text-wrap: pretty;
 		color: var(--pub-ink);
 		line-height: 1.5;
 		overflow-wrap: break-word;

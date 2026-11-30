@@ -143,6 +143,7 @@
 		max-width: 34rem;
 		font-size: clamp(1.1875rem, 1.6vw, 1.5rem);
 		line-height: 1.45;
+		letter-spacing: -0.01em;
 		color: var(--ink2);
 		text-wrap: pretty;
 	}

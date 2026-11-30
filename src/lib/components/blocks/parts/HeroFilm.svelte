@@ -6,6 +6,13 @@
 	// only (DESIGN.md "Motion"); if it fails nothing breaks. The video is muted and loops; it does
 	// not autoplay under reduced motion or Save-Data (the poster and a Play button stay), and it
 	// pauses whenever the hero is off screen.
+	//
+	// The opening (DESIGN.md "Film hero opening"): on the first visit of a session the film is seen
+	// through a short rounded window that opens to the full screen, then the headline lines rise
+	// and the lede and buttons fade up. Everything is in the server render and painted as usual
+	// (the poster stays the LCP); the opening starts in onMount, so it begins a frame after
+	// hydration. Reduced motion, a repeat visit, back or forward, a scrolled load and an anchor
+	// load get no opening at all; if GSAP fails, a timeout puts everything back.
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { splitLede } from '#lib/blocks/reel-fit.js';
@@ -15,6 +22,10 @@
 	import { loadMotion } from '#lib/components/public/gsap.js';
 	import { Button, IconButton } from '#lib/components/ui/index.js';
 	import { photos, photoSrc, photoSrcset } from '#lib/content/photos.js';
+
+	const OPEN_KEY = 'hub-film-open';
+	// The window the film is first seen through: about 16% of the screen tall, a little above centre.
+	const WINDOW = 'inset(38% 6% 46% 6% round 28px)';
 
 	let { block }: { block: HeroBlock } = $props();
 	const uid = $props.id();
@@ -34,6 +45,10 @@
 
 	let root = $state<HTMLElement>();
 	let media = $state<HTMLElement>();
+	let scrim = $state<HTMLElement>();
+	let h1 = $state<HTMLElement>();
+	let ledeEl = $state<HTMLElement>();
+	let actionsEl = $state<HTMLElement>();
 	let video = $state<HTMLVideoElement>();
 	let paused = $state(false); // the visitor's choice (or reduced motion / Save-Data): stays paused
 	let onScreen = true;
@@ -69,10 +84,44 @@
 		}
 		sync();
 
+		// Should the opening play? Once per session, never on back or forward, a scrolled load
+		// or an anchor load.
+		let opening = false;
+		if (!reduce && root && media && h1 && ledeEl && actionsEl && scrim) {
+			try {
+				const nav = performance.getEntriesByType('navigation')[0] as
+					PerformanceNavigationTiming | undefined;
+				opening =
+					scrollY < 4 &&
+					!location.hash &&
+					nav?.type !== 'back_forward' &&
+					!sessionStorage.getItem(OPEN_KEY);
+				if (opening) sessionStorage.setItem(OPEN_KEY, '1');
+			} catch {
+				opening = false;
+			}
+		}
+		const held = [h1, ledeEl, actionsEl];
+		const clearHold = () => {
+			media?.style.removeProperty('clip-path');
+			scrim?.style.removeProperty('opacity');
+			for (const el of held) el?.style.removeProperty('opacity');
+		};
+		let started = false;
+		let failsafe: ReturnType<typeof setTimeout> | undefined;
+		if (opening && media && scrim) {
+			media.style.clipPath = WINDOW;
+			scrim.style.opacity = '0';
+			for (const el of held) if (el) el.style.opacity = '0';
+			failsafe = setTimeout(() => {
+				if (!started) clearHold();
+			}, 3000);
+		}
+
 		// The settle: a scrubbed scale and radius over the first 60% of the scroll out.
 		if (!reduce) {
 			loadMotion()
-				.then(({ gsap }) => {
+				.then(({ gsap, SplitText }) => {
 					if (!alive || !root || !media) return;
 					const el = root;
 					const target = media;
@@ -80,6 +129,49 @@
 					const m = gsap.matchMedia();
 					mm = m;
 					m.add('(prefers-reduced-motion: no-preference)', () => {
+						if (opening && !started) {
+							started = true;
+							const split = SplitText.create(h1!, { type: 'lines', mask: 'lines' });
+							const fills = target.querySelectorAll('.fill');
+							const tl = gsap.timeline({
+								defaults: { ease: 'power3.out' },
+								onComplete: () => {
+									split.revert();
+									gsap.set([target, h1, ledeEl, actionsEl, scrim], {
+										clearProps: 'clipPath,opacity,y'
+									});
+									gsap.set(fills, { clearProps: 'scale' });
+								}
+							});
+							gsap.set(held, { opacity: 1 });
+							gsap.set(split.lines, { yPercent: 110 });
+							gsap.set([ledeEl, actionsEl], { opacity: 0, y: 14 });
+							tl.fromTo(
+								target,
+								{ clipPath: WINDOW },
+								{ clipPath: 'inset(0% 0% 0% 0% round 0px)', duration: 0.9, ease: 'expo.inOut' },
+								0
+							)
+								.fromTo(fills, { scale: 1.06 }, { scale: 1, duration: 0.9, ease: 'expo.inOut' }, 0)
+								.to(scrim!, { opacity: 1, duration: 0.7, ease: 'none' }, 0.2)
+								.to(split.lines, { yPercent: 0, duration: 0.55, stagger: 0.06 }, 0.7)
+								.to([ledeEl, actionsEl], { opacity: 1, y: 0, duration: 0.4, stagger: 0.05 }, 0.95);
+							// Any move by the visitor finishes it at once; nothing blocks input.
+							const skip = () => tl.progress(1);
+							addEventListener('scroll', skip, { once: true, passive: true });
+							addEventListener('wheel', skip, { once: true, passive: true });
+							addEventListener('touchstart', skip, { once: true, passive: true });
+							addEventListener('keydown', skip, { once: true });
+							return () => {
+								removeEventListener('scroll', skip);
+								removeEventListener('wheel', skip);
+								removeEventListener('touchstart', skip);
+								removeEventListener('keydown', skip);
+								tl.kill();
+								split.revert();
+							};
+						}
+
 						gsap.fromTo(
 							target,
 							{ scale: 1, borderRadius: '0px' },
@@ -98,11 +190,12 @@
 						);
 					});
 				})
-				.catch(() => {});
+				.catch(() => clearHold());
 		}
 
 		return () => {
 			alive = false;
+			clearTimeout(failsafe);
 			io?.disconnect();
 			mm?.revert();
 		};
@@ -144,17 +237,17 @@
 		{/if}
 	</div>
 
-	<div class="scrim" aria-hidden="true"></div>
+	<div class="scrim" bind:this={scrim} aria-hidden="true"></div>
 
 	<div class="content">
 		<div class="words">
-			<h1 id="{uid}-h" class="pub-display-1">{block.title}</h1>
-			<p class="lede">
+			<h1 id="{uid}-h" class="pub-display-1" bind:this={h1}>{block.title}</h1>
+			<p class="lede" bind:this={ledeEl}>
 				{lede[0]}
 				{#if lede[1]}<span class="more">{lede[1]}</span>{/if}
 			</p>
 		</div>
-		<div class="actions">
+		<div class="actions" bind:this={actionsEl}>
 			{#if primary}
 				<Button href={primary.href} size="lg" iconEnd="arrow-right">{primary.label}</Button>
 			{/if}
@@ -308,23 +401,6 @@
 	@media (min-width: 1024px) {
 		.content {
 			gap: var(--s-6);
-		}
-	}
-
-	/* On load the words rise once; content is visible without it. */
-	@media (prefers-reduced-motion: no-preference) {
-		.words {
-			animation: film-rise 560ms var(--ease-out, ease-out) both;
-		}
-		@keyframes film-rise {
-			from {
-				opacity: 0;
-				transform: translateY(16px);
-			}
-			to {
-				opacity: 1;
-				transform: none;
-			}
 		}
 	}
 </style>

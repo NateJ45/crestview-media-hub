@@ -16,8 +16,7 @@ export function learnPage(): PageMeta {
 		blocks: [
 			pageHero(
 				'Learn the jobs',
-				"Curious what it's like in the booth? Watch one short video before you decide. Everything here is free, and none of it is homework.",
-				['Free', 'Watch at home, at your own pace']
+				"Curious what it's like in the booth? Watch one short video before you decide. Everything here is free, and none of it is homework. Watch at home, at your own pace."
 			),
 			{
 				id: 'start',

@@ -43,10 +43,7 @@ export function homePage(): PageMeta {
 				title: 'Help Sunday happen',
 				lede: 'The Media Team runs the sound, the screens, the live stream and the cameras at Crestview. No experience needed: you learn it one Sunday at a time, with someone beside you.',
 				photo: mediaRef(photos.hero),
-				buttons: [
-					{ label: 'Try a Sunday', href: tryHref },
-					{ label: 'See the jobs', href: '#jobs' }
-				],
+				buttons: [{ label: 'Try a Sunday', href: tryHref }],
 				badges: [],
 				sunday: 'show',
 				knockout: 'Make Sunday happen',
@@ -73,7 +70,7 @@ export function homePage(): PageMeta {
 					'A family who could not come **still shares the service.**'
 				],
 				closing: 'That is the Media Team.',
-				photos: []
+				photos: [photos.sound, photos.pp, photos.stream].map((p) => ({ photo: mediaRef(p) }))
 			},
 			{
 				id: 'jobs',

@@ -61,5 +61,6 @@ describe('hub content', () => {
 		expect(morePages.map((p) => p.href)).toEqual(['/creative', '/watch', '/learn']);
 		const dock = new Set<string>(dockItems.map((d) => d.href));
 		expect(morePages.some((p) => dock.has(p.href))).toBe(false);
+		for (const p of morePages) expect(p.blurb.length).toBeGreaterThan(0);
 	});
 });

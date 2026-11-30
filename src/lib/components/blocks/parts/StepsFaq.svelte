@@ -44,9 +44,10 @@
 		padding-block: var(--s-4);
 		cursor: pointer;
 		list-style: none;
-		font-weight: 600;
+		font-weight: 500;
 		font-size: 1.125rem;
 		line-height: 1.3;
+		letter-spacing: -0.01em;
 		color: var(--ink);
 	}
 	summary::-webkit-details-marker {
