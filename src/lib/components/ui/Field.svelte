@@ -63,6 +63,18 @@
 		'aria-invalid': error ? 'true' : undefined
 	});
 	const inputRest = $derived({ ...rest, ...(type ? { type } : {}) } as HTMLInputAttributes);
+	// An empty field must not read as switched off: every text field carries a placeholder (a caller's
+	// own wins) and a find field a leading search icon.
+	const ph = $derived.by(() => {
+		if (rest.placeholder !== undefined) return rest.placeholder;
+		if (type === undefined || type === 'text' || type === 'textarea') return 'Type here';
+		if (type === 'email') return 'you@example.com';
+		if (type === 'tel') return 'Phone number';
+		if (type === 'url') return 'https://';
+		if (type === 'search') return /^find /i.test(label) ? `Type ${label.slice(5)}` : 'Search';
+		return undefined;
+	});
+	const leadIcon = $derived(icon ?? (type === 'search' ? 'search' : undefined));
 	const ownValue = $derived(value ? { value } : {});
 </script>
 
@@ -89,14 +101,15 @@
 				{/each}
 			</select>
 		{:else if type === 'textarea'}
-			<textarea class="input" {rows} bind:value {...attrs} {...rest as object}></textarea>
-		{:else if icon}
+			<textarea class="input" {rows} bind:value {...attrs} {...rest as object} placeholder={ph}
+			></textarea>
+		{:else if leadIcon}
 			<span class="lead">
-				<span class="lead-icon" aria-hidden="true"><Icon name={icon} size={18} /></span>
-				<input class="input" bind:value {...attrs} {...inputRest} />
+				<span class="lead-icon" aria-hidden="true"><Icon name={leadIcon} size={18} /></span>
+				<input class="input" bind:value {...attrs} {...inputRest} placeholder={ph} />
 			</span>
 		{:else}
-			<input class="input" bind:value {...attrs} {...inputRest} />
+			<input class="input" bind:value {...attrs} {...inputRest} placeholder={ph} />
 		{/if}
 		{#if error}<p class="err" id="{id}-err">{error}</p>{/if}
 	</div>

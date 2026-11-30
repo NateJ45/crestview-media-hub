@@ -192,6 +192,13 @@ Large), `--lh-head` 1.2. Tabular numerals everywhere.
 - Elevation: see "Depth and surfaces" below (`--e-1` raised cards, `--e-2` lifted, `--e-3`
   overlays and sheets). Motion tokens: see "Motion".
 
+### Fields and placeholders (2026-11-30)
+
+An empty well must not look switched off. `ui/Field` gives every text field a placeholder ("Type here",
+`you@example.com` for email, "Search" or "Type a name" for a find field; a caller's own wins) in `--ink3`
+(6.5:1 on the light well, 8.4 dark, 7.1 dim), and a `type="search"` field a leading search icon. No
+lighter field token: inputs stay wells.
+
 ### Depth and surfaces (2026-11-30)
 
 The signed-in areas (`/my`, `/admin`, `/worship`, `/wiki`) are layered so a card reads as a sheet on
@@ -205,18 +212,24 @@ already used `--e-1`; no page sets its own shadow.
   shadow, plus a 1px lighter inner top edge `--hi`. All live in `--e-1`.
 - **Sunken wells.** `--well` (light #ece9e2, dark #0f1217, booth dim #070a0d) with `--well-shadow` (a faint
   inner top shadow) is for what is set INTO a card: input fields (`.input`, `Field`), `ProgressBar`
-  and `SegMeter` tracks, the `Ring` track, the plot area of `AreaChart` and `BarChart` (gridlines use
-  `--grid`, a 14% ink mix) and `EmptyState`. A well is never a card and never holds a card. Input
+  and `SegMeter` tracks, the `Ring` track, the plot area of `BarChart` (gridlines use
+  `--grid`, a 14% ink mix) and `EmptyState`. `AreaChart` is NOT a well (see Charts). A well is never a card and never holds a card. Input
   borders at rest are `--ctl` (4.4:1 on a card, 3.7:1 on a well, dark 3.7 and 4.0), because a field's
   boundary must be 3:1 (WCAG 1.4.11); the old `--ln2` border was 1.5:1.
 - **Lead-card tint.** A lifted `Card` takes a wash of a job or hue background from the existing tokens:
   `wash="cam"` (a job, `--cambg`) or a hue (`--a-orangebg`); a headed lifted card with no `wash` takes
-  its header's hue (Needs you is orange, the Academy lead its own). `NextShift` and `ShadowHero` pass the
+  its header's hue (Needs you is orange, the Academy lead its own). Only lifted cards take hue: a normal
+  card's header band is neutral (below). `NextShift` and `ShadowHero` pass the
   person's job. `--wash-k` is the strength (60% light, 100% dark, where the backgrounds are 8 to 15%
   alphas). Never green, red, amber or grey (status), and the job's name still sits beside its colour.
   Worst measured pair: `--ink3` on the wash is 6.6:1 light and 4.6:1 dark (a cyan hue on the lead sky;
   job tones are higher), `--ink2` 9.6 and 7.1, links 11.7 and 5.9.
-- **Faceplate.** `--plate`: 1px lines every 4px at 5% ink (4% dark), CSS only, on the tinted header
+- **Header bands (2026-11-30).** A headed `Card` band on a signed-in page is neutral: `--sf2` with the
+  faceplate lines. The card's hue lives in its `IconTile` only, so five or six cards on a screen no
+  longer shout in five or six colours. The lifted lead card keeps its hue wash and tints its band with
+  the hue. Ink and `--ink3` on `--sf2`: 15+ and 6.9:1 light, 6.9:1 dark (6.6 dim); links 12.2 light,
+  8.7 dark.
+- **Faceplate.** `--plate`: 1px lines every 4px at 5% ink (4% dark), CSS only, on the header
   band of a headed `Card` and nowhere else (not the body, `PageHeader`, sidebar or public pages). It
   is dropped under `data-text="large"` and below 360px wide. No image, noise, blur or glow.
 - **Do.** Put a card on the page, a field or track IN a card, and one lifted element per screen. Take
@@ -712,6 +725,10 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`, `D
   hatched and stacked on top with a key, jobs use their job colour; the current point is darker.
   A `BarChart` item may carry `parts` (named segments, bottom first) and its own `color`; a segment
   writes its number inside only when it is not the whole bar (say each number once).
+- **Line and area charts sit on the card (2026-11-30).** `AreaChart` has no well: gridlines in `--grid`
+  on the card surface, a thin line, and a vertical gradient fill (12% of the line colour at the top to
+  0 at the baseline); the current and lowest values stay written on their points. `BarChart` keeps its
+  well. `DumbbellChart` never draws red: over the line is `--warn` amber beside its words.
 - **Text stays HTML** (crisp at any width); screen readers get a table (`caption`, one row per
   item) and the drawing is hidden. Bars grow over `--dur-3`, 30ms apart; none under reduced motion.
 

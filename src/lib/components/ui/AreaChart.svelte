@@ -23,6 +23,8 @@
 		current?: number;
 	} = $props();
 
+	const uid = $props.id();
+	const gid = `ac-fill-${uid}`;
 	const n = $derived(Math.max(1, data.length));
 	const xs = $derived(data.map((_, i) => ((i + 0.5) / n) * 100));
 	const ys = $derived(data.map((d) => 100 - (Math.min(max, Math.max(0, d.value)) / max) * 100));
@@ -44,7 +46,13 @@
 		{/each}
 		<div class="draw">
 			<svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
-				<path class="area" d={area} />
+				<defs>
+					<linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+						<stop offset="0" stop-color="var(--c)" stop-opacity="0.12" />
+						<stop offset="1" stop-color="var(--c)" stop-opacity="0" />
+					</linearGradient>
+				</defs>
+				<path class="area" d={area} fill="url(#{gid})" />
 				<path class="line" d={line} />
 			</svg>
 			{#each data as d, i (i)}
@@ -98,16 +106,8 @@
 		height: var(--h);
 		margin-top: var(--s-6);
 	}
-	/* The plot area is a well: sunk a little below the card, the axis labels stay on the card. */
-	.plot::before {
-		content: '';
-		position: absolute;
-		inset: 0 0 0 var(--axis);
-		z-index: -1;
-		border-radius: var(--r-sm);
-		background: var(--well);
-		box-shadow: var(--well-shadow);
-	}
+	/* The plot sits on the card surface (no well): gridlines and a soft vertical fill, like Mixpanel and
+	   Origin. Bar charts keep their well. */
 	.tick {
 		position: absolute;
 		left: 0;
@@ -138,7 +138,6 @@
 		overflow: visible;
 	}
 	.area {
-		fill: color-mix(in srgb, var(--c) 18%, transparent);
 		animation: fade var(--dur-3) var(--ease-out) both;
 	}
 	.line {
