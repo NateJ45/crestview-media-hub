@@ -475,18 +475,19 @@
 		min-width: 0;
 	}
 	.pic3d {
-		/* The same dim and ring as the picture view (DeskExplore). */
-		--desk-dim: rgb(10 14 22 / 0.32);
+		/* The same ring as the picture view (DeskExplore), with a lighter dim: the lit room and the
+		   control's own glow already pick it out. */
+		--desk-dim: rgb(10 14 22 / 0.14);
 		position: relative;
 		margin: 0;
 		min-width: 0;
 	}
 	:global(:root[data-theme='dark']) .pic3d {
-		--desk-dim: rgb(10 14 22 / 0.5);
+		--desk-dim: rgb(10 14 22 / 0.2);
 	}
 	@media (prefers-color-scheme: dark) {
 		:global(:root:not([data-theme='light'])) .pic3d {
-			--desk-dim: rgb(10 14 22 / 0.5);
+			--desk-dim: rgb(10 14 22 / 0.2);
 		}
 	}
 	.frame3d {

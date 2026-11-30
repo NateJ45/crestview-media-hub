@@ -4,21 +4,26 @@
 // moves, nothing in between), pauses off screen, caps the pixel ratio at 2 and frees every
 // geometry, texture and the renderer on leave. The maths lives in #lib/desk3d.ts.
 import {
-	AmbientLight,
+	AgXToneMapping,
+	BackSide,
 	Box3,
+	BoxGeometry,
+	CanvasTexture,
 	Color,
 	DirectionalLight,
 	HemisphereLight,
 	Mesh,
 	MeshStandardMaterial,
-	NeutralToneMapping,
 	Object3D,
+	PCFSoftShadowMap,
 	PMREMGenerator,
 	PerspectiveCamera,
 	Quaternion,
 	Raycaster,
+	RepeatWrapping,
 	SRGBColorSpace,
 	Scene,
+	SpotLight,
 	Vector2,
 	Vector3,
 	WebGLRenderer,
@@ -91,36 +96,105 @@ export interface DeskScene {
 const v3 = (a: Vec3) => new Vector3(a[0], a[1], a[2]);
 const arr = (v: Vector3): Vec3 => [v.x, v.y, v.z];
 
-/** The lighting sets: close to the dark studio renders, and to the light-backdrop renders. */
+/**
+ * The room round the desk (2026-11-30, Nathan: "like it's in an actual room on a desk with real
+ * light hitting it"). The desk sits on a wooden table in a plain room; a ceiling spot casts soft
+ * shadows, a window-side fill and a cool rim give black knobs and buttons their edges, and the
+ * room's own reflections (three's RoomEnvironment) light the metal. Evening room in the dark
+ * theme, daylight in the light one; the desk is lit about the same in both, so it always reads.
+ */
+/**
+ * The desk's shell in real-time light. The model keeps the colours the Cycles renders were made
+ * with (about 0.18, mid grey), which only looked dark under the renders' dim studio light; in a
+ * lit room the real desk is charcoal, so the viewer sets these surfaces to it (linear RGB).
+ * Buttons, legends, lamps and screens keep the model's own colours.
+ */
+const SHELL: Record<string, [number, number, number]> = {
+	x32_panel: [0.042, 0.041, 0.04],
+	x32_bezel: [0.042, 0.041, 0.04],
+	x32_pad: [0.042, 0.041, 0.04],
+	x32_cheek: [0.042, 0.041, 0.04],
+	x32_strip_dark: [0.036, 0.035, 0.034],
+	x32_strip_light: [0.05, 0.049, 0.048],
+	x32_plate: [0.05, 0.049, 0.048],
+	x32_body: [0.04, 0.039, 0.038],
+	x32_rear_plate: [0.045, 0.044, 0.043],
+	x32_endcap: [0.03, 0.03, 0.03]
+};
+
 const LOOK = {
 	dark: {
-		bg: 0x24272c,
-		hemiSky: 0xbfc8d6,
-		hemiGround: 0x101215,
-		hemi: 0.18,
-		key: 1.1,
-		rim: 0.7,
-		env: 0.14,
-		exposure: 0.72
+		wall: 0x3b3934,
+		floor: 0x2b2a2c,
+		table: 0x5a3f2b,
+		sky: 0xfff1dc,
+		ground: 0x3a2c22,
+		hemi: 0.32,
+		spot: 0xffe6c4,
+		spotI: 14,
+		fill: 0xffe9d0,
+		fillI: 0.45,
+		rimI: 0.7,
+		env: 0.35,
+		exposure: 0.95
 	},
 	light: {
-		bg: 0xe8eaee,
-		hemiSky: 0xffffff,
-		hemiGround: 0x8a9099,
-		hemi: 0.3,
-		key: 1.4,
-		rim: 0.5,
-		env: 0.25,
-		exposure: 0.85
+		wall: 0xe4e0d8,
+		floor: 0x8f8a84,
+		table: 0x7a5a3e,
+		sky: 0xffffff,
+		ground: 0x6e5a48,
+		hemi: 0.45,
+		spot: 0xfff6ea,
+		spotI: 13,
+		fill: 0xeef4ff,
+		fillI: 0.6,
+		rimI: 0.6,
+		env: 0.45,
+		exposure: 0.95
 	}
 } as const;
+
+/** A subtle wood grain, drawn once (no image to download). */
+function woodTexture(): CanvasTexture | null {
+	if (typeof document === 'undefined') return null;
+	const c = document.createElement('canvas');
+	c.width = 512;
+	c.height = 512;
+	const g = c.getContext('2d');
+	if (!g) return null;
+	g.fillStyle = '#c9a27c';
+	g.fillRect(0, 0, 512, 512);
+	let seed = 7;
+	const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+	for (let i = 0; i < 140; i++) {
+		const y = rnd() * 512;
+		g.strokeStyle = `rgba(90, 60, 35, ${0.06 + rnd() * 0.12})`;
+		g.lineWidth = 1 + rnd() * 3;
+		g.beginPath();
+		g.moveTo(0, y);
+		for (let x = 0; x <= 512; x += 32)
+			g.lineTo(x, y + Math.sin(x / 60 + i) * 4 + (rnd() - 0.5) * 2);
+		g.stroke();
+	}
+	const t = new CanvasTexture(c);
+	t.colorSpace = SRGBColorSpace;
+	t.wrapS = t.wrapT = RepeatWrapping;
+	t.repeat.set(2, 1);
+	return t;
+}
 
 export async function createDeskScene(o: SceneOptions): Promise<DeskScene> {
 	const { canvas, set } = o;
 	const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
 	renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 	renderer.outputColorSpace = SRGBColorSpace;
-	renderer.toneMapping = NeutralToneMapping;
+	renderer.toneMapping = AgXToneMapping;
+	// Soft shadows, worked out only when something moves (a knob, a fader), never per frame:
+	// turning the camera does not change where shadows fall.
+	renderer.shadowMap.enabled = true;
+	renderer.shadowMap.type = PCFSoftShadowMap;
+	renderer.shadowMap.autoUpdate = false;
 
 	const scene = new Scene();
 	const pmrem = new PMREMGenerator(renderer);
@@ -130,16 +204,54 @@ export async function createDeskScene(o: SceneOptions): Promise<DeskScene> {
 	scene.environment = envMap;
 
 	const hemi = new HemisphereLight();
-	const ambient = new AmbientLight(0xffffff, 0.04);
-	const key = new DirectionalLight(0xffffff);
-	key.position.set(-0.6, 1.4, 1.0);
+	// The ceiling light over the desk: the one that casts shadows.
+	const spot = new SpotLight(0xffffff, 1, 0, Math.PI / 5, 0.75, 2);
+	spot.position.set(0.5, 2.3, 1.2);
+	spot.castShadow = true;
+	spot.shadow.mapSize.setScalar(window.innerWidth < 700 ? 1024 : 2048);
+	spot.shadow.bias = -0.0002;
+	spot.shadow.normalBias = 0.008;
+	spot.shadow.camera.near = 0.8;
+	spot.shadow.camera.far = 5;
+	// Daylight from a window to the left, and a cool light from behind for the knobs' edges.
+	const fill = new DirectionalLight(0xffffff);
+	fill.position.set(-1.6, 1.3, 0.7);
 	const rim = new DirectionalLight(0xdfe8ff);
-	rim.position.set(0.8, 0.6, -1.2);
-	scene.add(hemi, ambient, key, rim);
+	rim.position.set(0.7, 1.1, -1.6);
+	scene.add(hemi, spot, spot.target, fill, rim);
 
 	const gltf = await new GLTFLoader().parseAsync(o.glb, '');
 	const model = gltf.scene;
+	model.traverse((n) => {
+		if (!(n instanceof Mesh)) return;
+		n.castShadow = true;
+		n.receiveShadow = true;
+		for (const m of Array.isArray(n.material) ? n.material : [n.material]) {
+			const tone = SHELL[m.name];
+			if (tone !== undefined && m instanceof MeshStandardMaterial)
+				m.color.setRGB(tone[0], tone[1], tone[2]);
+		}
+	});
 	scene.add(model);
+	const deskBox = new Box3().setFromObject(model);
+	const top = deskBox.min.y;
+	const mid = deskBox.getCenter(new Vector3());
+	spot.target.position.copy(mid);
+	// A wooden table under the desk, the floor, and the walls and ceiling round them.
+	const wood = woodTexture();
+	const tableMat = new MeshStandardMaterial({ map: wood, roughness: 0.55, metalness: 0 });
+	const table = new Mesh(new BoxGeometry(1.7, 0.04, 1.05), tableMat);
+	table.position.set(mid.x, top - 0.02, mid.z + 0.08);
+	table.receiveShadow = true;
+	const floorY = top - 0.75;
+	const roomMat = new MeshStandardMaterial({ side: BackSide, roughness: 0.95 });
+	const walls = new Mesh(new BoxGeometry(7, 3.5, 6), roomMat);
+	walls.position.set(0, floorY + 1.75, 0);
+	const floorMat = new MeshStandardMaterial({ roughness: 0.9 });
+	const floor = new Mesh(new BoxGeometry(7, 0.01, 6), floorMat);
+	floor.position.set(0, floorY, 0);
+	floor.receiveShadow = true;
+	scene.add(table, walls, floor);
 
 	// Controls by node name, their rest pose, and the meshes under each (for the light).
 	const nodes = new Map<string, Object3D>();
@@ -176,14 +288,22 @@ export async function createDeskScene(o: SceneOptions): Promise<DeskScene> {
 
 	function applyLook(dark: boolean) {
 		const l = dark ? LOOK.dark : LOOK.light;
-		scene.background = new Color(l.bg);
-		hemi.color.setHex(l.hemiSky);
-		hemi.groundColor.setHex(l.hemiGround);
+		scene.background = new Color(l.wall);
+		roomMat.color.setHex(l.wall);
+		floorMat.color.setHex(l.floor);
+		tableMat.color.setHex(wood ? 0xffffff : l.table);
+		if (wood) tableMat.color.setHex(dark ? 0x9a8070 : 0xffffff);
+		hemi.color.setHex(l.sky);
+		hemi.groundColor.setHex(l.ground);
 		hemi.intensity = l.hemi;
-		key.intensity = l.key;
-		rim.intensity = l.rim;
+		spot.color.setHex(l.spot);
+		spot.intensity = l.spotI;
+		fill.color.setHex(l.fill);
+		fill.intensity = l.fillI;
+		rim.intensity = l.rimI;
 		scene.environmentIntensity = l.env;
 		renderer.toneMappingExposure = l.exposure;
+		renderer.shadowMap.needsUpdate = true;
 	}
 	applyLook(o.dark);
 
@@ -283,11 +403,19 @@ export async function createDeskScene(o: SceneOptions): Promise<DeskScene> {
 	// ---- screen maths ----
 	const size = new Vector2();
 	const ndc = (v: Vector3) => v.clone().project(camera);
+	// Every control rests with its local +y along the panel's normal, so a control faces the
+	// camera when that normal points towards it: cheap enough to check every frame, and it keeps
+	// the ring off a control on the far side of the desk.
+	const up = new Vector3();
+	const faces = (n: Object3D) => {
+		up.set(0, 1, 0).applyQuaternion(n.getWorldQuaternion(new Quaternion()));
+		return up.dot(camera.position.clone().sub(n.getWorldPosition(new Vector3()))) > 0;
+	};
 	function project(ids: readonly string[]): Box | null {
 		const box = new Box3();
 		for (const id of ids) {
 			const n = nodes.get(id);
-			if (n) box.expandByObject(n);
+			if (n && faces(n)) box.expandByObject(n);
 		}
 		if (box.isEmpty()) return null;
 		let x0 = Infinity;
@@ -398,6 +526,7 @@ export async function createDeskScene(o: SceneOptions): Promise<DeskScene> {
 				.copy(r.quat)
 				.multiply(new Quaternion().setFromAxisAngle(axis, (-v * Math.PI) / 180));
 		}
+		renderer.shadowMap.needsUpdate = true;
 		request();
 	}
 
