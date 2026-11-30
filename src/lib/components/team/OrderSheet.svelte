@@ -478,7 +478,9 @@
 				</details>
 				{#if phone}
 					<span class="optbtn">
-						<Button variant="quiet" icon="list" onclick={() => (optionsOpen = true)}>Options</Button>
+						<Button variant="quiet" icon="list" onclick={() => (optionsOpen = true)}>
+							Options
+						</Button>
 					</span>
 				{/if}
 				{#snippet end()}

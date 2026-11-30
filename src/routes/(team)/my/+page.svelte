@@ -251,7 +251,9 @@
 					title="Your next Sundays"
 					titleId="next-sundays"
 					figure={later.length ? `${later.length}` : undefined}
-					link={next ? { href: '/my/swap', label: 'Offer a swap' } : undefined}
+					link={next && (shadow || !next.jobs.length)
+						? { href: '/my/swap', label: 'Offer a swap' }
+						: undefined}
 					pad="flush"
 				>
 					{#if later.length}

@@ -28,15 +28,7 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 			if (!plan?.members.some((m) => m.you))
 				return reply(false, 'You are not on that service today.');
 			// One "I'm here": with ARRIVALS on, the station tap also records today's arrival.
-			await stationTap(
-				env.DB,
-				rota,
-				plan.date,
-				service,
-				body.action,
-				new Date(),
-				arrivalsOn(env)
-			);
+			await stationTap(env.DB, rota, plan.date, service, body.action, new Date(), arrivalsOn(env));
 			pushLive();
 			return reply(true);
 		}

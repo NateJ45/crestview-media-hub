@@ -1624,7 +1624,6 @@ Patterns borrowed from a commercial church dashboard (patterns only).
 - **Sign-up steps** (`admin/SignupSteps`): a read-only Sheet on `/admin/enquiries` listing what really happens to a Try a Sunday enquiry and whether the email step is on (no Sheet connected means it is off). It names no address.
 - **Roles**: each row says when the person last signed in ("Not yet" for nobody), and people who have never signed in are their own table.
 
-
 ## Boards and the stats header (fix-s3-boards, 2026-11-30)
 
 - **Board bar** (`admin/BoardBar`): a meter with words above a board ("7 of 12 joined or closed" on Enquiries, "4 of 11 trained" per job on Training), counted from the cards as the screen shows them (`StageBoard` `onshown`), so a move updates it at once. Each column carries one quiet `hint` line saying what the step means.

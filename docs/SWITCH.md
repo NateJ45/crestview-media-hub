@@ -11,15 +11,15 @@ the rota itself is `docs/ROTA-MASTER-PLAN.md`; who owns which account is `docs/O
 
 ## Already live (no switch)
 
-| What                                                                                              | Where                                                     |
-| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| "I'll be there" and "Change my mind" on My Sundays; who has confirmed on `/admin` and in Schedule | `confirmations` table, `src/lib/server/confirmations.ts`  |
-| Daily counts and the coordinators' Report page with a print version and CSV                       | `daily_stats`, `src/lib/server/stats.ts`, `/admin/report` |
-| One `PUBLIC_ORIGIN` setting, share tags, home-screen icons                                        | `docs/DOMAIN.md`                                          |
-| Previews of the short emails, with real rota data, for coordinators                               | `/admin/emails` (nothing is sent from it)                 |
-| Checklists edited and published in the hub; volunteers' checklists read the published version     | `/admin/checklists`, `src/lib/server/checklist-docs.ts`   |
-| Team news on My Sundays and `/my/news`, posted by coordinators and editors (nothing is emailed)   | `/admin/news`, `src/lib/server/announcements.ts`          |
-| The short emails' words (subject, opening, closing) edited in the hub, with live previews         | `/admin/emails/<kind>`, `src/lib/email-templates.ts`      |
+| What                                                                                             | Where                                                     |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| "I'll be there" and "Change answer" on My Sundays; who has confirmed on `/admin` and in Schedule | `confirmations` table, `src/lib/server/confirmations.ts`  |
+| Daily counts and the coordinators' Report page with a print version and CSV                      | `daily_stats`, `src/lib/server/stats.ts`, `/admin/report` |
+| One `PUBLIC_ORIGIN` setting, share tags, home-screen icons                                       | `docs/DOMAIN.md`                                          |
+| Previews of the short emails, with real rota data, for coordinators                              | `/admin/emails` (nothing is sent from it)                 |
+| Checklists edited and published in the hub; volunteers' checklists read the published version    | `/admin/checklists`, `src/lib/server/checklist-docs.ts`   |
+| Team news on My Sundays and `/my/news`, posted by coordinators and editors (nothing is emailed)  | `/admin/news`, `src/lib/server/announcements.ts`          |
+| The short emails' words (subject, opening, closing) edited in the hub, with live previews        | `/admin/emails/<kind>`, `src/lib/email-templates.ts`      |
 
 **The Sheet's Checklists tab is now a copy** (2026-11-22). Once a checklist is published in the
 hub, the hub never reads that Sheet row again, and nothing writes hub edits back to the Sheet.
