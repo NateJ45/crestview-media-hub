@@ -177,15 +177,15 @@ export const teamTours: Tour[] = [
 		routes: ['/my/learn'],
 		steps: [
 			{
-				target: 'game-strip',
-				title: 'Your level',
-				body: 'You earn XP by learning. Only you see your numbers.',
-				place: 'bottom'
-			},
-			{
 				target: 'next-up',
 				title: 'Your next step',
 				body: 'One good thing to do now. Start here if you are not sure.',
+				place: 'bottom'
+			},
+			{
+				target: 'game-strip',
+				title: 'Your level',
+				body: 'You earn XP by learning. Only you see your numbers.',
 				place: 'bottom'
 			},
 			{

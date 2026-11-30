@@ -156,7 +156,7 @@
 					>
 						<input type="hidden" name="id" value={c.id} />
 						<Button type="submit" variant={yes(c) ? 'secondary' : 'primary'} icon="check" full>
-							{yes(c) ? 'Change my mind' : "I'll be there"}
+							{yes(c) ? 'Change answer' : "I'll be there"}
 						</Button>
 					</form>
 					<Button
