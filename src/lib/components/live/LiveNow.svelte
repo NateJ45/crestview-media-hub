@@ -78,7 +78,7 @@
 				<span class="visually-hidden">since the service started</span>
 			</p>
 		</div>
-		<div class="opts" use:edgeFade>
+		<div class="opts">
 			<span class="flag wake">
 				<Icon name={lr.wake === 'on' ? 'sun' : 'clock'} size={16} stroke={2.4} />
 				{lr.wake === 'on' ? 'Screen stays on' : 'Screen may sleep'}
@@ -310,24 +310,16 @@
 		gap: 6px;
 		color: var(--ink2);
 	}
-	/* The options: one row that scrolls sideways on a phone (End service is the last of them,
-	   away from Back and Go); wrapping beside the top row from 768px. */
+	/* The options wrap, so every control (End service included) is on screen at 320 and 390 wide,
+	   never off to the side. */
 	.opts {
 		order: 3;
 		display: flex;
 		flex: 1 1 100%;
-		flex-wrap: nowrap;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-2);
 		padding: 2px var(--s-3) var(--s-2);
-		overflow-x: auto;
-		scrollbar-width: none;
-	}
-	.opts::-webkit-scrollbar {
-		display: none;
-	}
-	.opts > :global(*) {
-		flex: none;
 	}
 	/* The progress strip: where the service is, along the whole width. */
 	.prog {
@@ -346,10 +338,8 @@
 		.opts {
 			order: 0;
 			flex: 0 1 auto;
-			flex-wrap: wrap;
 			justify-content: flex-end;
 			padding: var(--s-2) var(--s-3);
-			overflow: visible;
 		}
 	}
 	.flag {
@@ -363,6 +353,11 @@
 	.flag.wake {
 		color: var(--ink3);
 		font-weight: 600;
+	}
+	@media (max-width: 767px) {
+		.flag.wake {
+			display: none;
+		}
 	}
 	/* Who is on the screen: a dot, the job, the first name and a word. Never red, never colour
 	   alone ("Following", "Not on yet", "Needed"). */

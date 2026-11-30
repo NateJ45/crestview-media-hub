@@ -10,6 +10,7 @@ import { createContext } from 'svelte';
 import {
 	HEARTBEAT_MS,
 	IDLE_POLL_MS,
+	FAST_POLL_MS,
 	POLL_MS,
 	RESUME_WINDOW_MS,
 	type LiveState
@@ -86,6 +87,8 @@ export class LiveRunClient {
 		if (!next?.now || next.now < this.state.now) return;
 		const before = this.state.run;
 		this.state = next;
+		// A run is on again (taken back, or another started): an old "Service ended" has no Undo left.
+		if (next.run?.state === 'live') this.dismissEnd();
 		this.offset = Date.parse(next.now) - Date.now();
 		const run = next.run;
 		const moved =
@@ -115,9 +118,10 @@ export class LiveRunClient {
 			void this.refresh();
 			this.#onPush?.();
 		});
-		this.#timers = [setInterval(this.#tick, 1000)];
+		this.#timers = [setInterval(this.#tick, 250)];
 		document.addEventListener('visibilitychange', this.#visible);
 		window.addEventListener('online', this.#visible);
+		window.addEventListener('focus', this.#visible);
 		window.addEventListener('offline', this.#gone);
 		void this.#syncWake();
 		return this.stop;
@@ -131,21 +135,29 @@ export class LiveRunClient {
 		if (!browser) return;
 		document.removeEventListener('visibilitychange', this.#visible);
 		window.removeEventListener('online', this.#visible);
+		window.removeEventListener('focus', this.#visible);
 		window.removeEventListener('offline', this.#gone);
 		void this.#release();
 	};
 
 	#tick = () => {
 		const now = Date.now();
-		if (this.live) this.clock = now;
+		if (this.live && now - this.clock >= 900) this.clock = now;
 		if (document.visibilityState !== 'visible') return;
 		if (this.live && this.state.run!.youAreCaller && now - this.#beatAt >= HEARTBEAT_MS) {
 			this.#beatAt = now;
 			void this.#beat();
 			return;
 		}
-		if (now - this.#polledAt >= (this.live ? POLL_MS : IDLE_POLL_MS)) void this.refresh();
+		// A little under the interval, so the quarter-second timer never skips a beat.
+		if (now - this.#polledAt >= this.#pollEvery() - 150) void this.refresh();
 	};
+
+	/** A live run is read about twice a second while no push socket is open, every 8 seconds with one. */
+	#pollEvery(): number {
+		if (!this.live) return IDLE_POLL_MS;
+		return this.#socket?.status === 'live' ? POLL_MS : FAST_POLL_MS;
+	}
 
 	#visible = () => {
 		if (document.visibilityState === 'visible') {
@@ -234,17 +246,32 @@ export class LiveRunClient {
 	say = (action: string, extra: Record<string, unknown> = {}): Promise<boolean> =>
 		this.#act('/live/me', { action, ...extra });
 
-	/** After the service ends, however it was ended: a toast whose Undo puts the run back. */
-	announceEnd = (runId: string | undefined): void => {
-		toast.show({
+	/** The show-report sheet is open: a toast would sit under it, so none is raised. */
+	reportOpen = false;
+	#endToast: number | null = null;
+
+	/**
+	 * After the service ends, however it was ended: a toast whose Undo puts the run back, for what
+	 * is left of the two minutes. Never while the report sheet is open (the sheet carries the same
+	 * "Take the End back"); it comes back when the sheet closes.
+	 */
+	announceEnd = (runId: string | undefined, ms = RESUME_WINDOW_MS): void => {
+		this.dismissEnd();
+		if (this.reportOpen || ms < 1000) return;
+		this.#endToast = toast.show({
 			message: 'Service ended.',
-			duration: RESUME_WINDOW_MS,
+			duration: ms,
 			undo: async () => {
 				if (!(await this.call('resume', { runId }))) {
 					throw new Error(this.message || 'That could not be taken back.');
 				}
 			}
 		});
+	};
+
+	dismissEnd = (): void => {
+		if (this.#endToast !== null) toast.dismiss(this.#endToast);
+		this.#endToast = null;
 	};
 
 	setPref = (key: LivePref, on: boolean): void => {

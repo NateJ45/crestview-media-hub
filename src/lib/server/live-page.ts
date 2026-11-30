@@ -5,8 +5,9 @@ import { preflightSummary, serviceOfGroup, type LiveState } from '#lib/live-run.
 import type { ServiceName } from '#lib/team.js';
 import { todayIso } from './db.js';
 import { loadServiceDays } from './live-board.js';
+import { currentRun } from './live.js';
 import { liveState, type LiveViewer } from './live-view.js';
-import { loadThisSunday, type ThisSundayData } from './team-sundays.js';
+import { currentTeamDay, loadThisSunday, type ThisSundayData } from './team-sundays.js';
 
 export interface LiveStart {
 	service: ServiceName;
@@ -63,4 +64,19 @@ export async function loadLivePage(
 	if (!live.canCall) return { live, starts: [] };
 	const team = pre?.team ?? (await loadThisSunday(db, viewer.rota ?? '', todayIso(now)));
 	return { live, starts: await liveStarts(db, team, now, pre?.days) };
+}
+
+/**
+ * The service day a This Sunday page describes. A run being called wins: its own date, whatever
+ * the clock says about the services being over (their Setup times can be early). Otherwise the
+ * day moves on once every service today is packed down. One answer for the header, the boards,
+ * the order and the live card.
+ */
+export async function liveTeamDay(
+	db: D1Database,
+	today: string,
+	now = new Date()
+): Promise<string> {
+	const run = await currentRun(db, now);
+	return run?.state === 'live' ? run.date : currentTeamDay(db, today, now);
 }
