@@ -21,6 +21,7 @@
 		num,
 		group,
 		selected = false,
+		past = false,
 		mark,
 		tag,
 		tagIcon,
@@ -52,6 +53,8 @@
 		/** The section's colour as a CSS value: a stripe along the top of the face. */
 		group?: string;
 		selected?: boolean;
+		/** Live run: this item is already done. Quieter, with the word "Done". */
+		past?: boolean;
 		/** Live Sunday: this item is on, or it is next. A word, an icon and an outline (solid for
 		 *  on, dashed for next), so it never rests on colour. */
 		mark?: 'now' | 'next';
@@ -92,6 +95,7 @@
 	class:sel={selected}
 	class:now={mark === 'now'}
 	class:upnext={mark === 'next'}
+	class:past={past && !mark}
 	class:you
 	class:lit
 	class:sweep={as !== 'div'}
@@ -119,7 +123,12 @@
 								name={mark === 'now' ? 'play' : 'arrow-right'}
 								size={14}
 								stroke={2.8}
-							/>{mark === 'now' ? 'On now' : 'Next'}
+							/>{mark === 'now' ? 'Now' : 'Next'}
+						</span>
+						{#if selected}<span class="visually-hidden">Selected. </span>{/if}
+					{:else if past}
+						<span class="onmark done">
+							<Icon name="check" size={14} stroke={2.8} />Done
 						</span>
 						{#if selected}<span class="visually-hidden">Selected. </span>{/if}
 					{:else if selected && as === 'button'}
@@ -219,8 +228,31 @@
 	}
 	/* Live Sunday: on now is a heavy solid outline and a filled pill, next a dashed one. */
 	.tile.now {
-		outline: 5px solid var(--acc);
+		outline: 3px solid var(--acc);
 		outline-offset: 0;
+		box-shadow:
+			inset 0 0 0 1px var(--side-line),
+			var(--elev-lifted);
+		transform: translateY(-2px);
+	}
+	/* Done: the same tile, calmer. Text keeps its ink (contrast holds); the colour washes go. */
+	.tile.past .face {
+		background: var(--face);
+		box-shadow: inset 0 4px 0 color-mix(in srgb, var(--group) 40%, var(--face));
+	}
+	.tile.past .bar {
+		background: var(--face);
+		box-shadow: inset 0 3px 0 color-mix(in srgb, var(--bar) 35%, var(--face));
+	}
+	.tile.past .bar :global(svg) {
+		color: var(--faceink);
+	}
+	.onmark.done {
+		color: var(--faceink);
+		opacity: 0.85;
+	}
+	.inner :global(.t-title) {
+		hyphens: manual;
 	}
 	.tile.upnext {
 		outline: 3px dashed var(--acc);
@@ -403,8 +435,11 @@
 		height: 2rem;
 		padding: 0 var(--s-3);
 		overflow: hidden;
-		background: var(--bar);
-		color: var(--kink);
+		/* A quiet footer: a tint of the kind colour with a line of it on top; the icon carries the
+		   hue and the kind word stays in plain ink. */
+		background: color-mix(in srgb, var(--bar) 26%, var(--face));
+		box-shadow: inset 0 3px 0 var(--bar);
+		color: var(--faceink);
 		font-size: var(--t-sm);
 		font-weight: 700;
 		text-align: left;
@@ -412,6 +447,7 @@
 	}
 	.bar :global(svg) {
 		flex: none;
+		color: color-mix(in srgb, var(--bar) 55%, var(--faceink));
 	}
 	.n {
 		font-variant-numeric: tabular-nums lining-nums;

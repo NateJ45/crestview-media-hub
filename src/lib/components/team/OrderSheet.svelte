@@ -456,20 +456,18 @@
 							]}
 							onchange={pickView}
 						/>
-						<label class="cuefield">
-							<span class="jchip" style:--jc="var(--{job})">
-								<Icon name={JOB_ICON[job]} size={16} stroke={2.4} />
-							</span>
-							<span class="cuelabel">Show cues for</span>
-							<select
-								class="input"
-								id="cue-job"
-								bind:value={job}
-								onchange={() => count('order.job')}
-							>
-								{#each jobOptions as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
-							</select>
-						</label>
+						<div class="cuefield">
+							<Segmented
+								name="order-cue-job"
+								legend="Show cues for"
+								value={job}
+								options={jobOptions}
+								onchange={(v) => {
+									job = v as typeof job;
+									count('order.job');
+								}}
+							/>
+						</div>
 					</div>
 				{/snippet}
 			</SlimHeader>
@@ -562,6 +560,12 @@
 									</button>
 								{/each}
 							</div>
+							<p class="cuekey">
+								<span class="cuekey-i" style:--jc="var(--{job})">
+									<Icon name={JOB_ICON[job]} size={14} stroke={2.4} />
+								</span>
+								A cue for {JOB_NAMES[job]} on this item
+							</p>
 							<div class="grid-scroll" bind:clientWidth={gridW} bind:clientHeight={gridH}>
 								<ul
 									class="cells"
@@ -582,6 +586,7 @@
 												group="var(--sec-{chips[sectionOf(chips, idx)].tone})"
 												selected={at === idx}
 												mark={markOf(idx)}
+												past={onService && idx < run!.current}
 												tag={cue ? `Cue for ${JOB_NAMES[job]}` : undefined}
 												tagIcon={cue ? JOB_ICON[job] : undefined}
 												tagColor="var(--{job})"
@@ -976,7 +981,15 @@
 		font-weight: 600;
 		color: var(--ink2);
 	}
-	.jchip {
+	.cuekey {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0 0 var(--s-2);
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	.cuekey-i {
 		display: inline-grid;
 		place-items: center;
 		width: 1.5rem;
@@ -984,10 +997,6 @@
 		border-radius: 50%;
 		background: var(--jc);
 		color: var(--kink);
-	}
-	.cuefield .input {
-		width: auto;
-		min-width: 11rem;
 	}
 	.note {
 		margin: 0;
@@ -1752,19 +1761,13 @@
 			width: 100%;
 		}
 		.cuefield {
-			flex: 1 1 11rem;
+			flex: 1 1 100%;
 			min-width: 0;
 		}
-		.cuefield .input {
-			width: 100%;
-			min-width: 0;
-		}
-		.cuelabel {
-			position: absolute;
-			width: 1px;
-			height: 1px;
-			overflow: hidden;
-			clip-path: inset(50%);
+		.cuefield :global(fieldset) {
+			flex: 1;
+			display: grid;
+			grid-template-columns: 1fr 1fr;
 		}
 	}
 </style>
