@@ -2,7 +2,7 @@
 // whole with the page (no layout shift). Only existing helpers: the person is always
 // `locals.rota`; "I'll be there" is `isConfirmed`; the bell's list and count are `forYou`;
 // "Needs you" is the overview's own queue (`queueInputFrom`). docs/DESIGN.md "Top rail".
-import { can, type AnyRole } from '#lib/capabilities.js';
+import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 import { openFlagCount } from './library-flags.js';
 import { repeatedMisses } from './search/loop.js';
@@ -22,6 +22,7 @@ import { withoutGuardian } from './minors.js';
 import { offersForAdmin } from './slot-offers.js';
 import { signOffsWaiting } from './training-paths.js';
 import { toCard } from './team-sundays.js';
+import { shortCached } from './short-cache.js';
 
 interface Viewer {
 	rota: string;
@@ -31,8 +32,8 @@ interface Viewer {
 }
 
 /** The run that is live right now, cut down for the rail's clock (null when none is on). */
-export async function railLive(db: D1Database): Promise<RailLive | null> {
-	const run = await currentRun(db);
+export async function railLive(db: D1Database, now = new Date()): Promise<RailLive | null> {
+	const run = await currentRun(db, now);
 	if (!run || run.state !== 'live') return null;
 	const count = run.order.sections.reduce((n, sec) => n + sec.items.length, 0);
 	if (!count) return null;
@@ -74,18 +75,46 @@ export async function railSunday(
 
 // The overview's data is read by `/admin` itself and by the rail's count in the same request:
 // keep the one read per request (locals is the same object for the layout and the page).
-const overviews = new WeakMap<object, ReturnType<typeof overviewData>>();
-export function overviewOnce(owner: object, db: D1Database, today: string) {
-	let p = overviews.get(owner);
-	if (!p) {
-		p = overviewData(db, today);
-		overviews.set(owner, p);
-	}
+const overviews = new WeakMap<object, { p: ReturnType<typeof overviewData>; fresh: boolean }>();
+export function overviewOnce(
+	owner: object,
+	db: D1Database,
+	today: string,
+	opts: { fresh?: boolean } = {}
+) {
+	const have = overviews.get(owner);
+	// A few seconds of memory (short-cache.ts) so the rail does not rebuild the whole overview on
+	// every page; /admin itself asks for a fresh one, which replaces a remembered one.
+	if (have && (have.fresh || !opts.fresh)) return have.p;
+	const p = shortCached(db, `overview:${today}`, () => overviewData(db, today), opts);
+	overviews.set(owner, { p, fresh: !!opts.fresh });
 	return p;
 }
 
+const NEEDS_CAPS: Capability[] = [
+	'rota.edit',
+	'feedback.triage',
+	'faults.manage',
+	'search.manage',
+	'minors.read',
+	'swaps.approve',
+	'library.manage'
+];
+
 /** How many lines the coordinators' "Needs you" queue has right now. */
-export async function needsCount(
+export function needsCount(
+	owner: object,
+	db: D1Database,
+	roles: readonly AnyRole[],
+	today: string
+): Promise<number> {
+	// The count is the same for everyone with the same capabilities, so it is held for a few
+	// seconds (short-cache.ts) instead of rebuilt on every page. Any write clears it.
+	const sig = NEEDS_CAPS.filter((c) => can(roles, c)).join(',');
+	return shortCached(db, `needs:${today}:${sig}`, () => countNeeds(owner, db, roles, today));
+}
+
+async function countNeeds(
 	owner: object,
 	db: D1Database,
 	roles: readonly AnyRole[],
@@ -126,16 +155,18 @@ export async function loadRail(
 	const [sunday, list, needs, live] = await Promise.all([
 		sundays ? railSunday(db, who.rota, today).catch(() => null) : null,
 		can(who.roles, 'notices.read')
-			? forYou(db, {
-					rota: who.rota,
-					key: who.key,
-					roles: who.roles,
-					today,
-					now: new Date().toISOString(),
-					forms: formLinks(!!opts.formsInApp),
-					overview: () => overviewOnce(owner, db, today),
-					owner
-				}).catch(() => null)
+			? shortCached(db, `for-you:${who.key}:${who.rota}:${who.roles.join(',')}:${today}`, () =>
+					forYou(db, {
+						rota: who.rota,
+						key: who.key,
+						roles: who.roles,
+						today,
+						now: new Date().toISOString(),
+						forms: formLinks(!!opts.formsInApp),
+						overview: () => overviewOnce(owner, db, today),
+						owner
+					})
+				).catch(() => null)
 			: null,
 		wantsNeeds ? needsCount(owner, db, who.roles, today).catch(() => null) : null,
 		// Only people the clock shows for (the same rule as the rail's lamp), so a page load for

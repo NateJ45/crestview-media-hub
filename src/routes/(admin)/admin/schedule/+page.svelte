@@ -51,6 +51,9 @@
 		goto(u.search || u.pathname, { replace: true, reset: false });
 	}
 	let showEarlier = $state(false);
+	// A phone shows the next few Sundays, the rest one tap away (the grid has them all).
+	const PHONE_ROWS = 4;
+	let allOnPhone = $state(false);
 	let selId = $state<string | null>(null);
 	let panelOpen = $state(false);
 
@@ -236,14 +239,18 @@
 							{/each}
 						</tr>
 					</thead>
-					<tbody>
-						{#each shownServices as s (s.id)}
+					<tbody class:fewer={!allOnPhone}>
+						{#each shownServices as s, i (s.id)}
 							{@const gaps = gapsIn(s)}
 							{@const t = tally(s)}
 							{@const first = firstOfDate.has(s.id)}
 							<!-- Clicking anywhere on the row is a mouse shortcut; the date button is the real control. -->
 							<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-							<tr id={first ? `week-${s.date}` : undefined} onclick={() => open(s.id)}>
+							<tr
+								id={first ? `week-${s.date}` : undefined}
+								class:late={i >= PHONE_ROWS}
+								onclick={() => open(s.id)}
+							>
 								<th scope="row">
 									<button
 										type="button"
@@ -301,6 +308,15 @@
 					</tbody>
 				</table>
 			</div>
+			{#if shownServices.length > PHONE_ROWS}
+				<div class="phone-more">
+					<Button variant="secondary" onclick={() => (allOnPhone = !allOnPhone)}>
+						{allOnPhone
+							? 'Show fewer Sundays'
+							: `Show ${shownServices.length - PHONE_ROWS} more Sundays`}
+					</Button>
+				</div>
+			{/if}
 		{/if}
 	</div>
 
@@ -574,12 +590,15 @@
 	.add {
 		align-items: flex-start;
 	}
+	.phone-more {
+		display: none;
+	}
+	/* A phone: one row a Sunday (date and how it stands); the jobs are in the panel it opens. */
 	@media (max-width: 719px) {
 		table,
 		tbody,
 		tr,
-		th,
-		td {
+		th {
 			display: block;
 		}
 		thead {
@@ -588,37 +607,26 @@
 			width: 1px;
 			height: 1px;
 		}
-		tbody {
-			display: flex;
-			flex-direction: column;
-			gap: var(--s-3);
+		td,
+		tbody.fewer tr.late {
+			display: none;
 		}
-		tr {
-			background: var(--sf);
+		tbody {
 			border-radius: var(--r-lg);
+			background: var(--sf);
 			box-shadow: var(--e-1);
 			overflow: clip;
 		}
-		td {
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-			gap: var(--s-3);
-			min-height: 52px;
-			text-align: right;
+		tbody th {
+			padding: var(--s-1) var(--s-4);
 		}
-		td::before {
-			content: attr(data-label);
-			font-size: var(--t-sm);
-			font-weight: 600;
-			color: var(--ink3);
-			text-align: left;
+		.day {
+			width: 100%;
+			min-height: 60px;
+			justify-content: center;
 		}
-		.edge {
-			border-left: 0;
-		}
-		td.quiet {
-			display: none;
+		.phone-more {
+			display: block;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

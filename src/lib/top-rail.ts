@@ -40,6 +40,27 @@ export function liveRailWords(l: RailLive): { word: string; readout: string; ari
 	};
 }
 
+/** Pages that follow the live run over the socket themselves (SundayBridge, the worship order). */
+const LIVE_BRIDGED = /^\/(my\/this-sunday|worship\/order)(\/|$)/;
+
+/** How often the rail re-reads the run on pages that have no socket of their own. */
+export const LIVE_POLL_MS = 20_000;
+
+/**
+ * Whether the rail should keep asking the server about the live run: on a service day while the
+ * clock is anywhere in its window (a run can start early), and while a run is on (it can end),
+ * except on the pages that already hear the caller over the socket. Without this a follower on
+ * another page keeps the schedule's "Live in 3:26" after the run has started.
+ */
+export function shouldPollLive(
+	phase: 'off' | 'wait' | 'setup' | 'live' | 'pack' | 'done',
+	live: RailLive | null,
+	pathname: string
+): boolean {
+	if (LIVE_BRIDGED.test(pathname)) return false;
+	return !!live || (phase !== 'off' && phase !== 'done');
+}
+
 export interface RailData {
 	/** Someone with Sundays (team.enter): the chip, the bell and the quick action may show. */
 	hasSundays: boolean;

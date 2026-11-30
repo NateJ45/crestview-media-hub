@@ -46,7 +46,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		swaps,
 		flags
 	] = await Promise.all([
-		overviewOnce(locals, env.DB, today),
+		overviewOnce(locals, env.DB, today, { fresh: true }),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
 		listEnquiries(env.DB, { status: 'new', limit: 20 }),
 		// "I can do this" offers from My Sundays (rota.read, checked above). Nobody was emailed.

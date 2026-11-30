@@ -24,6 +24,7 @@
 	} from '#lib/components/ui/index.js';
 	import ConfirmCard from '#lib/components/admin/ConfirmCard.svelte';
 	import CoverageStrip from '#lib/components/admin/CoverageStrip.svelte';
+	import Fold from '#lib/components/admin/Fold.svelte';
 	import SystemsStrip from '#lib/components/admin/SystemsStrip.svelte';
 	import { systemLamps } from '#lib/console-systems.js';
 	import JoinLink from '#lib/components/admin/JoinLink.svelte';
@@ -145,7 +146,7 @@
 	const logDay = (d: string) => fmtDay(/^\d{4}-\d{2}-\d{2}T/.test(d) ? d.slice(0, 10) : d);
 
 	// The lead stays short: the soonest Sundays with gaps, the rest one tap away.
-	const WEEKS_SHOWN = 3;
+	const WEEKS_SHOWN = 2;
 	let allWeeks = $state(false);
 	const moreWeeks = $derived(
 		laterWeeks.length > WEEKS_SHOWN + 1 ? laterWeeks.length - WEEKS_SHOWN : 0
@@ -170,7 +171,9 @@
 		<div class="stack">
 			<NextUp week={next} day={next ? fmtDay(next.date) : ''} gaps={nextGaps} />
 			{#if data.served?.team.length}
-				<LastSunday date={data.served.date} team={data.served.team} />
+				<Fold title="Served {fmtDay(data.served.date)}" figure="{data.served.team.length} people">
+					<LastSunday date={data.served.date} team={data.served.team} />
+				</Fold>
 			{/if}
 
 			{#if data.swaps.length}
@@ -292,136 +295,168 @@
 			{/if}
 		</div>
 		<div class="stack">
-			<ConfirmCard card={data.confirmCard} day={fmtDay(data.confirmCard.date ?? '')} />
-
-			<Card
-				sem="changes"
-				title="Recent changes"
-				figure={data.changes.length ? undefined : 'none yet'}
-				link={data.changes.length ? { href: '/admin/logs', label: 'See all' } : undefined}
-				pad="flush"
+			<Fold
+				title="Who has confirmed"
+				figure="{data.confirmCard.confirmed.length} of {data.confirmCard.total}"
 			>
-				{#if data.changes.length === 0}
-					<p class="quiet pad">Changes to the Schedule show up here as they happen.</p>
-				{:else}
-					<ul class="ui-list">
-						{#each data.changes.slice(0, 3) as c, i (i)}
-							<ListRow
-								title="{c.job || 'A job'}, {logDay(c.date ?? '')}"
-								meta="{shownValue(c.was, c.job ?? '')} to {shownValue(c.now, c.job ?? '')}{c.by
-									? `, by ${c.by}`
-									: ''}{c.when ? `. ${fmtAgo(c.when, now)}` : ''}"
-							/>
-						{/each}
-					</ul>
-				{/if}
-			</Card>
+				<ConfirmCard card={data.confirmCard} day={fmtDay(data.confirmCard.date ?? '')} />
+			</Fold>
+
+			<Fold title="Recent changes" figure={data.changes.length ? 'See all' : 'none yet'}>
+				<Card
+					sem="changes"
+					title="Recent changes"
+					figure={data.changes.length ? undefined : 'none yet'}
+					link={data.changes.length ? { href: '/admin/logs', label: 'See all' } : undefined}
+					pad="flush"
+				>
+					{#if data.changes.length === 0}
+						<p class="quiet pad">Changes to the Schedule show up here as they happen.</p>
+					{:else}
+						<ul class="ui-list">
+							{#each data.changes.slice(0, 3) as c, i (i)}
+								<ListRow
+									title="{c.job || 'A job'}, {logDay(c.date ?? '')}"
+									meta="{shownValue(c.was, c.job ?? '')} to {shownValue(c.now, c.job ?? '')}{c.by
+										? `, by ${c.by}`
+										: ''}{c.when ? `. ${fmtAgo(c.when, now)}` : ''}"
+								/>
+							{/each}
+						</ul>
+					{/if}
+				</Card>
+			</Fold>
 		</div>
 	</div>
 
-	<h2 class="band s-12" data-tour="team-numbers">How the team is doing</h2>
-
-	<KpiStrip
+	<Fold
+		tour="team-numbers"
 		class="s-12"
-		label="This rota at a glance"
-		items={[
-			{
-				label: 'Open slots',
-				sem: 'kpi-open',
-				value: data.openCount,
-				tone: data.openCount > 0 ? 'warn' : 'ok',
-				hint:
-					data.openCount > 0
-						? `Next 8 weeks, on ${data.weeks.length} ${data.weeks.length === 1 ? 'Sunday' : 'Sundays'}`
-						: 'All filled for 8 weeks'
-			},
-			{
-				label: 'People on the rota',
-				sem: 'kpi-people',
-				value: data.onRotaCount,
-				tone: 'sky',
-				hint: 'From the Roster tab'
-			},
-			{
-				label: 'Signed in this month',
-				sem: 'kpi-signed-in',
-				value: data.signedInThisMonth,
-				tone: 'ok',
-				hint: `${data.signedIn} ${data.signedIn === 1 ? 'person has' : 'people have'} ever signed in`
-			},
-			{ label: 'Trained on a job', sem: 'kpi-trained', value: data.trainedCount, hint: trainedHint }
-		]}
-	/>
-
-	<Card
-		class="s-7 m-12 level"
-		sem="coverage"
-		title="Jobs filled each Sunday"
-		figure="{filledPct}% filled"
-		figureTone={filledPct === 100 ? 'ok' : 'default'}
+		title="How the team is doing"
+		figure="{data.openCount} open, {filledPct}% filled"
 	>
-		{#if data.weekStats.length === 0}
-			<EmptyState title="No Sundays in the rota copy yet" icon="calendar">
-				They show up here after the next sync from the Sheet.
-			</EmptyState>
-		{:else}
-			<CoverageStrip weeks={data.weekStats} day={shortDay} />
-			<p class="quiet">
-				{#if worst}
-					Striped means still open. Most on {fmtDay(worst.date)}: {worst.open} of {worst.needed}.
+		<div class="dash nums">
+			<h2 class="band s-12 nums-head">How the team is doing</h2>
+
+			<KpiStrip
+				class="s-12"
+				label="This rota at a glance"
+				items={[
+					{
+						label: 'Open slots',
+						sem: 'kpi-open',
+						value: data.openCount,
+						tone: data.openCount > 0 ? 'warn' : 'ok',
+						hint:
+							data.openCount > 0
+								? `Next 8 weeks, on ${data.weeks.length} ${data.weeks.length === 1 ? 'Sunday' : 'Sundays'}`
+								: 'All filled for 8 weeks'
+					},
+					{
+						label: 'People on the rota',
+						sem: 'kpi-people',
+						value: data.onRotaCount,
+						tone: 'sky',
+						hint: 'From the Roster tab'
+					},
+					{
+						label: 'Signed in this month',
+						sem: 'kpi-signed-in',
+						value: data.signedInThisMonth,
+						tone: 'ok',
+						hint: `${data.signedIn} ${data.signedIn === 1 ? 'person has' : 'people have'} ever signed in`
+					},
+					{
+						label: 'Trained on a job',
+						sem: 'kpi-trained',
+						value: data.trainedCount,
+						hint: trainedHint
+					}
+				]}
+			/>
+
+			<Card
+				class="s-7 m-12 level"
+				sem="coverage"
+				title="Jobs filled each Sunday"
+				figure="{filledPct}% filled"
+				figureTone={filledPct === 100 ? 'ok' : 'default'}
+			>
+				{#if data.weekStats.length === 0}
+					<EmptyState title="No Sundays in the rota copy yet" icon="calendar">
+						They show up here after the next sync from the Sheet.
+					</EmptyState>
 				{:else}
-					Every job is filled for the next eight weeks.
+					<CoverageStrip weeks={data.weekStats} day={shortDay} />
+					<p class="quiet">
+						{#if worst}
+							Striped means still open. Most on {fmtDay(worst.date)}: {worst.open} of {worst.needed}.
+						{:else}
+							Every job is filled for the next eight weeks.
+						{/if}
+					</p>
 				{/if}
-			</p>
-		{/if}
-	</Card>
+			</Card>
 
-	<Card class="s-5 m-12 level" sem="by-job" title="Coverage by job" figure="{filled} of {needed}">
-		<div class="bars">
-			{#each data.jobStats as j (j.job)}
-				<ProgressBar
-					value={j.filled}
-					max={j.needed}
-					label={j.job}
-					unit="filled"
-					tone={j.tone}
-					status={j.filled >= j.needed ? 'Full' : `${j.needed - j.filled} open`}
-					statusTone={j.filled >= j.needed ? 'ok' : 'warn'}
-				/>
-			{/each}
+			<Card
+				class="s-5 m-12 level"
+				sem="by-job"
+				title="Coverage by job"
+				figure="{filled} of {needed}"
+			>
+				<div class="bars">
+					{#each data.jobStats as j (j.job)}
+						<ProgressBar
+							value={j.filled}
+							max={j.needed}
+							label={j.job}
+							unit="filled"
+							tone={j.tone}
+							status={j.filled >= j.needed ? 'Full' : `${j.needed - j.filled} open`}
+							statusTone={j.filled >= j.needed ? 'ok' : 'warn'}
+						/>
+					{/each}
+				</div>
+			</Card>
+
+			<Card
+				class="s-9 m-12 level"
+				sem="training-by-job"
+				title="Training by job"
+				figure="{data.trainedCount} trained"
+			>
+				<div class="bars wide">
+					{#each data.trainStats as t (t.job)}
+						<ProgressBar
+							value={t.trained}
+							max={trainMax}
+							label={t.job}
+							unit={t.learning > 0 ? `trained, and ${t.learning} learning` : 'trained'}
+							tone={t.tone}
+						/>
+					{/each}
+				</div>
+			</Card>
+
+			<SignInCard
+				class="s-3 m-12 level"
+				signedIn={data.signedIn}
+				onRota={data.onRotaCount}
+				thisMonth={data.signedInThisMonth}
+				recent={data.signIns.slice(0, 2)}
+				ago={(iso) => fmtAgo(iso, now)}
+			/>
 		</div>
-	</Card>
-
-	<Card
-		class="s-9 m-12 level"
-		sem="training-by-job"
-		title="Training by job"
-		figure="{data.trainedCount} trained"
-	>
-		<div class="bars wide">
-			{#each data.trainStats as t (t.job)}
-				<ProgressBar
-					value={t.trained}
-					max={trainMax}
-					label={t.job}
-					unit={t.learning > 0 ? `trained, and ${t.learning} learning` : 'trained'}
-					tone={t.tone}
-				/>
-			{/each}
-		</div>
-	</Card>
-
-	<SignInCard
-		class="s-3 m-12 level"
-		signedIn={data.signedIn}
-		onRota={data.onRotaCount}
-		thisMonth={data.signedInThisMonth}
-		recent={data.signIns.slice(0, 2)}
-		ago={(iso) => fmtAgo(iso, now)}
-	/>
+	</Fold>
 </div>
 
 <style>
+	/* The fold's bar already says it on a phone. */
+	@media (max-width: 899px) {
+		.nums-head {
+			display: none;
+		}
+	}
 	.quiet {
 		margin: 0;
 		color: var(--ink2);
