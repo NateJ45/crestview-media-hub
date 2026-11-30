@@ -13,6 +13,7 @@
 		lede,
 		status,
 		back,
+		hideTabs = false,
 		meta: metaExtra,
 		actions
 	}: {
@@ -20,6 +21,8 @@
 		status?: string;
 		/** A link to the list this page belongs to. */
 		back?: { href: string; label: string };
+		/** A page with tabs of its own (the person page) leaves out the destination's tabs. */
+		hideTabs?: boolean;
 		/** No longer shown here (the shell carries the sync state); pages may still pass it. */
 		syncedAt?: string;
 		/** Overrides the title from nav.ts on screen (the overview's greeting). */
@@ -52,7 +55,7 @@
 	{actions}
 	meta={metaExtra}
 />
-{#if tabs.length > 1}
+{#if tabs.length > 1 && !hideTabs}
 	<div class="adm-tabs">
 		<Tabs
 			tour="page-tabs"

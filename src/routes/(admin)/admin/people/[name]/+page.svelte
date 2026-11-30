@@ -78,6 +78,7 @@
 	title={data.person.rota}
 	lede={data.person.full}
 	back={{ href: '/admin/people', label: 'Everyone' }}
+	hideTabs
 >
 	{#snippet actions()}
 		{#if data.person.email}
@@ -108,6 +109,7 @@
 {/if}
 
 <PhoneTabs
+	tour="person-tabs"
 	name="person-tab"
 	legend="Which part of {data.person.rota}'s page"
 	{tabs}

@@ -45,6 +45,10 @@
 	);
 	const current = $derived(step !== null && step < shown.length ? shown[step] : null);
 	const gapsFor = (date?: string) => weeks.find((w) => w.date === date)?.slots ?? [];
+	// Rows about covering a job open the cover list in place: the open-job row, "can't make it"
+	// and offers to cover. They are buttons, never links to somewhere else on the page.
+	const COVERS = ['open', 'cant', 'offers'];
+	const covers = (q: QueueItem) => COVERS.includes(q.key) && !!q.date;
 	const rowId = (i: QueueItem) => `${i.key}:${i.date ?? ''}`;
 	const toggleFilter = (w: QueueWhen) => {
 		only = only === w ? null : w;
@@ -152,7 +156,7 @@
 							<p class="quiet">{current.detail}</p>
 						</div>
 					</div>
-					{#if current.key === 'open'}
+					{#if covers(current)}
 						{@render gapBody(current)}
 					{:else}
 						<p>
@@ -191,8 +195,8 @@
 						{#if g.rows.length === 0}<p class="nothing">Nothing here.</p>{/if}
 						<ul class="queue" aria-label={g.label}>
 							{#each rowsOf(g) as q (rowId(q))}
-								{#if q.key === 'open'}
-									<li class="gaprow" class:openrow={openKey === rowId(q)}>
+								{#if covers(q)}
+									<li class="gaprow" data-cover-row={q.key} class:openrow={openKey === rowId(q)}>
 										<button
 											type="button"
 											class="qrow"
