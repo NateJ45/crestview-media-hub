@@ -10,7 +10,9 @@ import { memoryD1 } from './d1-sqlite.testutil.js';
 import { todayIso, upsertSnapshot } from './db.js';
 import { addEnquiry } from './enquiries.js';
 import { endRun, go, startRun } from './live.js';
-import { loadRail, needsCount, railLive } from './rail.js';
+import { loadRail, needsCount, railLive, railSunday } from './rail.js';
+import { setPlan } from './newcomer.js';
+import { chipDay, sundayChip } from '#lib/top-rail.js';
 import { clearShortCache } from './short-cache.js';
 
 const now = new Date();
@@ -102,5 +104,42 @@ describe('loadRail and the short cache', () => {
 		// A volunteer never gets the coordinators' count, cached or not.
 		expect(patAlone.needs).toBeNull();
 		expect(typeof samAlone.needs).toBe('number');
+	});
+});
+
+describe('railSunday and a planned first Sunday', () => {
+	// The chip names the same "next Sunday" the home hero leads with.
+	const services = (fixture as unknown as Snapshot).services;
+	const ahead = services.filter((s) => s.date > '2026-11-30');
+	const mine = ahead.find((s) => Object.values(s.slots).some((v) => v === 'Jordan'));
+
+	it('leads with the planned Sunday when it comes before the first rota Sunday', async () => {
+		const first = mine!.date;
+		const earlier = ahead.map((s) => s.date).filter((d) => d < first)[0];
+		expect(earlier).toBeTruthy();
+		await setPlan(
+			db,
+			{ person: 'Jordan', date: earlier, job: 'camera', buddy: 'Sam' },
+			'Pat',
+			'2026-11-30'
+		);
+		const chip = await railSunday(db, 'Jordan', '2026-11-30');
+		expect(chip).toMatchObject({ date: earlier, role: 'Camera', shadow: true, confirmed: false });
+		expect(sundayChip(chip!).text).toBe(`${chipDay(earlier)} · Shadowing Camera`);
+	});
+
+	it('keeps the rota Sunday when the planned one is later or there is no plan', async () => {
+		const first = mine!.date;
+		expect((await railSunday(db, 'Jordan', '2026-11-30'))?.shadow).toBeUndefined();
+		const later = ahead.map((s) => s.date).filter((d) => d > first)[0];
+		await setPlan(
+			db,
+			{ person: 'Jordan', date: later, job: 'camera', buddy: 'Sam' },
+			'Pat',
+			'2026-11-30'
+		);
+		const chip = await railSunday(db, 'Jordan', '2026-11-30');
+		expect(chip?.date).toBe(first);
+		expect(chip?.shadow).toBeUndefined();
 	});
 });

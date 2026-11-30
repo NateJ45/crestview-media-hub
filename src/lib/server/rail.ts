@@ -23,6 +23,8 @@ import { offersForAdmin } from './slot-offers.js';
 import { signOffsWaiting } from './training-paths.js';
 import { toCard } from './team-sundays.js';
 import { shortCached } from './short-cache.js';
+import { planFor } from './newcomer.js';
+import { TRAINING_INFO } from '#lib/admin-info.js';
 
 interface Viewer {
 	rota: string;
@@ -40,17 +42,37 @@ export async function railLive(db: D1Database, now = new Date()): Promise<RailLi
 	return { service: run.service, item: Math.min(run.current + 1, count), count };
 }
 
-/** The next row with a job for this person (not away), cut down for the chip. */
+/**
+ * The person's next Sunday, cut down for the chip: the next row with a job (not away), unless a
+ * planned first (shadowing) Sunday comes before it, which is the same "next Sunday" the home
+ * hero leads with (`shadow` in /my).
+ */
 export async function railSunday(
 	db: D1Database,
 	rota: string,
 	today: string
 ): Promise<RailSunday | null> {
-	const [meta, rows] = await Promise.all([getMeta(db), sundaysFor(db, rota, today, 8)]);
+	const [meta, rows, plan] = await Promise.all([
+		getMeta(db),
+		sundaysFor(db, rota, today, 8),
+		planFor(db, rota).catch(() => null)
+	]);
 	const now = new Date();
 	const row = rows.find(
 		(r) => r.jobs.length > 0 && !r.away && !finishedToday(now, r.service, meta?.setup, rota)
 	);
+	const planDate = plan?.date.slice(0, 10);
+	if (plan && planDate && planDate >= today && (!row || planDate < row.service.date.slice(0, 10))) {
+		return {
+			id: `first:${planDate}`,
+			date: planDate,
+			role: TRAINING_INFO[plan.job].job,
+			more: 0,
+			time: null,
+			confirmed: false,
+			shadow: true
+		};
+	}
 	if (!row) return null;
 	const mine = (await confirmationsFor(db, [row.service.id])).find((c) => c.person === rota);
 	const card = toCard(

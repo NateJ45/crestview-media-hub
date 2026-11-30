@@ -21,6 +21,8 @@ export interface RailSunday {
 	time: string | null;
 	/** "I'll be there", and they still hold the jobs they said it for (isConfirmed). */
 	confirmed: boolean;
+	/** A newcomer's planned first Sunday: they are watching the job, there is nothing to confirm. */
+	shadow?: boolean;
 }
 
 /** A live run right now (live-run.ts), cut down for the rail: the run, not the schedule. */
@@ -153,6 +155,13 @@ export interface Chip {
 
 export function sundayChip(s: RailSunday): Chip {
 	const short = chipDay(s.date);
+	if (s.shadow) {
+		return {
+			text: `${short} · Shadowing ${s.role}`,
+			short,
+			label: `Your first Sunday: ${short}, shadowing ${s.role}`
+		};
+	}
 	const job = s.more > 0 ? `${s.role} +${s.more}` : s.role;
 	const when = s.time ? timeWords(s.time) : null;
 	const text = [short, job, when].filter(Boolean).join(' · ');

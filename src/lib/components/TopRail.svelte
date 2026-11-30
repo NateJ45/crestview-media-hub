@@ -44,7 +44,9 @@
 	const workspace = $derived(railWorkspace(roles, path));
 	const plan = $derived(railPlan(roles, workspace, data));
 	const chip = $derived(data.sunday ? sundayChip(data.sunday) : null);
-	const bethere = $derived(data.sunday ? beThereWords(data.sunday.confirmed) : null);
+	const bethere = $derived(
+		data.sunday && !data.sunday.shadow ? beThereWords(data.sunday.confirmed) : null
+	);
 	const adminSide = $derived(workspace === 'admin');
 
 	// The service clock (ServiceClock.svelte) is lit only by the church clock and the service
@@ -111,7 +113,7 @@
 		</span>
 	{/if}
 
-	{#if plan.quick === 'cant' && data.sunday && path !== CHIP_HREF}
+	{#if plan.quick === 'cant' && data.sunday && !data.sunday.shadow && path !== CHIP_HREF}
 		<a href={cantHref(data.sunday.id)} class="quick">I can't make it</a>
 	{/if}
 
