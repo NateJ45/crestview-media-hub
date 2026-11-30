@@ -1,6 +1,6 @@
 # Public pages: redesign plan (recruitment site)
 
-Status: **approved 2026-11-30, building locally** (stage 1, then stages 2 and 8; nothing is live).
+Status: **built and live 2026-11-30** (all eleven stages, PR #119).
 The ten decisions in section 14 were all decided as recommended. It covers home, `/creative`,
 `/watch`, `/learn`, `/try` and sign in. Wireframes:
 [`docs/public-redesign/home-phone.html`](public-redesign/home-phone.html) and
