@@ -486,7 +486,7 @@ One list per person of what needs them or has changed, shown in two places: the 
 - **Forms**: the in-app form when `FORMS_IN_APP` is on, else the church's training Google Form. The check-in form's address is not in the repo, so the check-in kind hides while the in-app forms are off. The Sheet does not say when a check-in round is open: blank Roster answers are the signal.
 - **Meetings** (`/admin/meetings`, `meetings.edit`, a tab under Schedule): `documents` kind `meeting` (title, day, start, end, place, audience, short note; draft, publish, history, archive). People see the ones for them (their own jobs and services, even coordinators), answer in D1 only (`meeting_rsvps`), get "Coming up" in the inbox, a one-meeting `.ics` (`/my/for-you/meeting.ics?id=`) and the meeting in their calendar feed unless they said they can't.
 - **Deep links** (`noticeLink`): `/my/for-you?item=<key>`. The previews on `/admin/emails` add "View in the hub"; `POST /api/emails` does not.
-- **Settings** (`/my/settings`, "Notifications"): per group, "Show in the hub" (never hides what needs an answer) and "Also email me" (stored only; nothing reads it).
+- **Settings** (`/my/settings`, "Notifications"): one grid, a row per group and columns "In the hub" (never hides what needs an answer), "This phone" and "Email" (stored only; nothing reads it).
 - **Freshness**: a rota change reloads it through the live connection; it is also re-read on window focus and navigation (at most every 15 seconds).
 - Tables (migration `0037`, all app-owned): `notifications`, `notification_reads`, `notification_prefs`, `meeting_rsvps`.
 - Tests: `for-you.spec.ts`, `schedule-notices.spec.ts`, `meetings.spec.ts`.
@@ -541,7 +541,7 @@ appears (`UpdateNotice`). It also looks for an update when the app comes back to
 - Quiet 9pm to 8am New York time, except Sunday 6am to 1pm. At most 4 a day per person. Several
   things become one ("3 things need you"). Items held back go with a later run.
 - Words never name another person; coordinator items use fixed words (`src/lib/push-rules.ts`).
-- Switches per group in Settings: "Show in the hub", "Push to this phone", "Also email me"
+- Switches per group in Settings (one grid): "In the hub", "This phone", "Email"
   (still stored only).
 - Devices: `push_subscriptions`, up to 10 a person, never on a shared computer. Signing out, "Sign
   out other devices" or losing access removes them; two 404 or 410 answers remove a dead one.

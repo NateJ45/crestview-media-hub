@@ -21,7 +21,12 @@
 		if (form?.shared !== undefined) shared = form.shared;
 	});
 	let passkeyProblem = $state('');
-	onMount(async () => (canPasskey = await passkeysWork()));
+	onMount(async () => {
+		// A mouse or trackpad: the cursor goes straight to the email. Not on a phone, where it
+		// would only throw the keyboard up over the page.
+		if (matchMedia('(pointer: fine)').matches) document.getElementById('email')?.focus();
+		canPasskey = await passkeysWork();
+	});
 
 	async function withPasskey() {
 		passkeyProblem = '';
@@ -70,6 +75,7 @@
 					type="email"
 					inputmode="email"
 					autocomplete="email"
+					placeholder="you@example.com"
 					autocapitalize="off"
 					spellcheck="false"
 					required

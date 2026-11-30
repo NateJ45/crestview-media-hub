@@ -1,13 +1,21 @@
 <script lang="ts">
-	// Notification settings, per group: show it in the hub (things that need an answer always
-	// show) and "Also email me", which is only stored: emails are not switched on.
+	// Notification settings: one grid, a row per kind of notice and a column per way of being told
+	// ("In the hub", "This phone", "Email"). Hub and email are stored; push and email are not
+	// switched on yet, said once under the grid. Presentation only: the three checkboxes keep the
+	// names the form action reads (hub:/push:/email:<group>).
 	import { busyEnhance } from '#lib/forms/enhance.js';
+	import Icon from '../Icon.svelte';
 	import { Button } from '../ui/index.js';
 	import { groupCanPush, GROUPS, type NoticePrefs } from '#lib/notices.js';
-	import { NOT_ON_WORDS } from '#lib/push-rules.js';
 
 	let { prefs, pushOn = false }: { prefs: NoticePrefs; pushOn?: boolean } = $props();
 	let busy = $state(false);
+	// The columns, in order: the checkbox name prefix and the words above it.
+	const COLS = [
+		{ key: 'hub', label: 'In the hub' },
+		{ key: 'push', label: 'This phone' },
+		{ key: 'email', label: 'Email' }
+	] as const;
 </script>
 
 <form
@@ -15,34 +23,64 @@
 	action="?/notices"
 	use:busyEnhance={{ busy: (b) => (busy = b), toast: true, reset: false }}
 >
-	<p class="lede">
-		Anything that needs an answer always shows in the hub. Emails are not switched on yet: "Also
-		email me" only saves your choice for later.
-		{#if !pushOn}{NOT_ON_WORDS} "Push to this phone" is saved for when they are.{/if}
-	</p>
-	<div class="grid">
-		{#each GROUPS as g (g.id)}
-			<fieldset>
-				<legend>{g.label}</legend>
-				<label>
-					<input type="checkbox" name="hub:{g.id}" checked={prefs[g.id].hub} />
-					<span>Show in the hub</span>
-				</label>
-				{#if groupCanPush(g.id)}
-					<label>
-						<input type="checkbox" name="push:{g.id}" checked={prefs[g.id].push} />
-						<span>Push to this phone</span>
-					</label>
-				{:else}
-					<p class="none">Nothing here is pushed.</p>
-				{/if}
-				<label>
-					<input type="checkbox" name="email:{g.id}" checked={prefs[g.id].email} />
-					<span>Also email me</span>
-				</label>
-			</fieldset>
-		{/each}
+	<div class="scroll">
+		<table>
+			<caption class="visually-hidden">How you are told about each kind of notice</caption>
+			<thead>
+				<tr>
+					<th scope="col"><span class="visually-hidden">Kind of notice</span></th>
+					{#each COLS as c (c.key)}
+						<th scope="col">{c.label}</th>
+					{/each}
+				</tr>
+			</thead>
+			<tbody>
+				{#each GROUPS as g (g.id)}
+					<tr>
+						<th scope="row">{g.label}</th>
+						{#each COLS as c (c.key)}
+							<td>
+								{#if c.key === 'push' && !groupCanPush(g.id)}
+									<span class="none">None</span>
+								{:else}
+									<label class="sw">
+										<input
+											type="checkbox"
+											name="{c.key}:{g.id}"
+											checked={prefs[g.id][c.key]}
+											aria-label="{g.label}, {c.label.toLowerCase()}"
+										/>
+										<span class="track" aria-hidden="true">
+											<span class="knob">
+												<Icon name="check" size={12} stroke={3} />
+											</span>
+										</span>
+									</label>
+								{/if}
+							</td>
+						{/each}
+					</tr>
+				{/each}
+			</tbody>
+		</table>
 	</div>
+
+	<details class="why">
+		<summary>
+			<span>
+				{pushOn ? 'Emails are not on yet.' : 'Phone notices and emails are not on yet.'}
+			</span>
+			<span class="q">Why?</span>
+		</summary>
+		<p>
+			Anything that needs an answer always shows in the hub. {pushOn
+				? 'Your Email choices are'
+				: 'Your "This phone" and Email choices are'} saved for when {pushOn
+				? 'emails are'
+				: 'they are'} switched on. "None" means nothing of that kind is ever pushed.
+		</p>
+	</details>
+
 	<Button type="submit" variant="secondary" {busy}>Save notification settings</Button>
 </form>
 
@@ -53,50 +91,127 @@
 		align-items: flex-start;
 		gap: var(--s-3);
 	}
-	.lede {
-		max-width: 62ch;
-		color: var(--ink2);
-	}
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-		gap: var(--s-3);
+	/* A last resort: if a column ever got too wide the grid scrolls inside, never the page. */
+	.scroll {
 		width: 100%;
+		overflow-x: auto;
 	}
-	fieldset {
-		min-width: 0;
-		margin: 0;
-		padding: var(--s-2) var(--s-3);
-		border: 1px solid var(--ln);
-		border-radius: var(--r-sm);
+	table {
+		width: 100%;
+		border-collapse: collapse;
 	}
-	legend {
+	thead th {
+		padding: 0 var(--s-1) var(--s-2);
+		color: var(--ink2);
+		font-size: var(--t-sm);
 		font-weight: 700;
-		padding: 0 var(--s-1);
+		line-height: 1.2;
+		text-align: center;
+		vertical-align: bottom;
 	}
-	/* Same height as a switch row, so the cards' rows line up. */
+	tbody th {
+		padding-right: var(--s-2);
+		font-weight: 700;
+		text-align: left;
+	}
+	tbody tr + tr > * {
+		border-top: 1px solid var(--ln);
+	}
+	td {
+		padding: 0;
+		text-align: center;
+	}
 	.none {
-		display: flex;
-		align-items: center;
-		min-height: var(--btn-h);
-		margin: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
-	label {
-		display: flex;
+	/* A switch: the whole cell is the touch target (44px; the page's coarse token), the knob
+	   carries a tick when on so colour is never the only cue. */
+	.sw {
+		position: relative;
+		display: inline-flex;
 		align-items: center;
-		gap: var(--s-2);
-		min-height: var(--btn-h);
+		justify-content: center;
+		min-width: var(--tap);
+		min-height: var(--tap);
 		cursor: pointer;
 	}
-	input {
+	.sw input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+	.track {
+		width: 46px;
+		height: 26px;
+		padding: 3px;
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+		box-shadow: inset 0 0 0 2px var(--ln2);
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+	.knob {
+		display: grid;
+		place-items: center;
 		width: 20px;
 		height: 20px;
-		accent-color: var(--acc);
+		border-radius: 50%;
+		background: var(--ink2);
+		color: var(--sf);
+		transition: transform var(--dur-2) var(--ease-out);
 	}
-	input:focus-visible {
+	.knob :global(svg) {
+		opacity: 0;
+	}
+	input:checked + .track {
+		background: var(--accbg);
+		box-shadow: inset 0 0 0 2px var(--acc);
+	}
+	input:checked + .track .knob {
+		transform: translateX(20px);
+		background: var(--acc);
+	}
+	input:checked + .track .knob :global(svg) {
+		opacity: 1;
+	}
+	input:focus-visible + .track {
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
+	}
+	.why {
+		width: 100%;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.why summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		min-height: var(--tap);
+		cursor: pointer;
+	}
+	.q {
+		color: var(--acc);
+		font-weight: 700;
+		text-decoration: underline;
+	}
+	.why summary:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.why p {
+		max-width: 62ch;
+		margin: 0 0 var(--s-2);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.track,
+		.knob {
+			transition: none;
+		}
 	}
 </style>

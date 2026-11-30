@@ -18,7 +18,7 @@
 	<span class="words">
 		<span class="name">Turn off tips and tours</span>
 		<span class="note">
-			{off ? 'Off. Nothing pops up. You can still replay a tour.' : 'On. Small prompts can show.'}
+			{off ? 'Nothing pops up. You can still replay a tour.' : 'Small prompts can show.'}
 		</span>
 	</span>
 	<span class="state" aria-hidden="true">
@@ -65,12 +65,10 @@
 	.state {
 		flex: none;
 		display: flex;
-		flex-direction: column;
 		align-items: center;
-		gap: 2px;
-		min-width: 5.5rem;
+		gap: var(--s-2);
 		color: var(--ink2);
-		font-size: var(--t-xs);
+		font-size: var(--t-sm);
 		font-weight: 700;
 	}
 	.track {
