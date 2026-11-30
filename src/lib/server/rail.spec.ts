@@ -78,9 +78,9 @@ describe('needsCount', () => {
 });
 
 // The bell's timestamps are the moment of the read; nothing else may differ.
-const same = <T extends { notices: object[] }>(r: T) => ({
+const same = <T extends { notices?: object[] }>(r: T) => ({
 	...r,
-	notices: r.notices.map((n) => ({ ...n, at: '' }))
+	notices: (r.notices ?? []).map((n) => ({ ...n, at: '' }))
 });
 
 describe('loadRail and the short cache', () => {
