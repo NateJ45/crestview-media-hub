@@ -4,7 +4,7 @@
 import { env } from 'cloudflare:workers';
 import { redirect } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
-import { academyGuides, academyJobs, loadCourses } from '#lib/server/academy.js';
+import { academyGuides, academyJobs, jobsFrom, loadCourses } from '#lib/server/academy.js';
 import { todayIso } from '#lib/server/db.js';
 import { firstRunFor } from '#lib/server/first-run.js';
 import { requireCan } from '#lib/server/guards.js';
@@ -23,8 +23,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const rota = can(locals.roles, 'team.enter') ? (locals.rota ?? null) : null;
 	// Everything that does not depend on another read starts together.
 	const pages = rota ? listPages(env.DB) : null;
-	const [courses, xpFull, firstRun] = await Promise.all([
-		loadCourses(env.DB, locals.roles, person),
+	const [xpFull, firstRun] = await Promise.all([
 		loadXp(locals, env.DB, {
 			person,
 			rota: locals.rota ?? null,
@@ -33,6 +32,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		}).catch(() => null),
 		rota ? firstRunFor(env.DB, rota).catch(() => null) : Promise.resolve(null)
 	]);
+	// The courses are the ones the XP read already loaded (the layout asked for it too); only if
+	// that read failed are they read here.
+	const courses = xpFull?.courseRead ?? (await loadCourses(env.DB, locals.roles, person));
 	// The next step comes from the paths the XP read already worked out; only if that read
 	// failed is it read again.
 	const step = !rota
@@ -40,10 +42,17 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		: xpFull
 			? nextStepFrom(xpFull.paths)
 			: await nextLearningStep(env.DB, rota);
-	const jobs = rota && pages ? await academyJobs(env.DB, rota, await pages, courses.list) : [];
+	const live = pages ? await pages : undefined;
+	const jobs =
+		rota && live
+			? xpFull
+				? jobsFrom(xpFull.paths, live, courses.list)
+				: await academyJobs(env.DB, rota, live, courses.list)
+			: [];
 	const guides = await academyGuides(
 		env.DB,
-		jobs.filter((j) => j.mine).map((j) => j.tone)
+		jobs.filter((j) => j.mine).map((j) => j.tone),
+		live
 	);
 	const fresh = courses.list.find((c) => c.progress.state === 'not-started') ?? null;
 	return {

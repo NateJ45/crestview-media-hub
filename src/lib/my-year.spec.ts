@@ -46,10 +46,22 @@ describe('myYear', () => {
 		expect(y.days[0].state).toBe('ahead');
 	});
 
-	it('leaves out special rows, other years, standby and learning', () => {
+	it('counts a special service you are on, and none you are not', () => {
 		const y = myYear(
 			[
 				row('2026-12-24', { tradSound: 'Sam' }, { special: true }),
+				row('2026-12-31', { tradSound: 'Pat' }, { special: true })
+			],
+			'Sam',
+			TODAY
+		);
+		expect(y.days).toEqual([{ date: '2026-12-24', state: 'ahead', job: 'sound' }]);
+		expect(y.ahead).toBe(1);
+	});
+
+	it('leaves out other years, standby and learning', () => {
+		const y = myYear(
+			[
 				row('2025-12-28', { tradSound: 'Sam' }),
 				row('2027-01-03', { tradSound: 'Sam' }),
 				row('2026-04-05', {}, { standby: 'Sam', learning: 'Sam' })

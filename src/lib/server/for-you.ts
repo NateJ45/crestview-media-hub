@@ -94,6 +94,8 @@ interface Ctx {
 	/** The viewer's own jobs, services and worship-team membership. */
 	personal: () => Promise<Reader>;
 	overview: () => ReturnType<typeof overviewData>;
+	/** The swap offers to this person, read once for both swap kinds. */
+	offers: () => ReturnType<typeof offersFor>;
 }
 
 export interface ForYouSource {
@@ -740,8 +742,8 @@ const xpMoments: ForYouSource = {
 const swapAsked: ForYouSource = {
 	kind: 'swap-ask',
 	cap: 'swaps.use',
-	async load(db, v) {
-		const list = await offersFor(db, v.rota, v.today, new Date(v.now));
+	async load(_db, _v, ctx) {
+		const list = await ctx.offers();
 		return list
 			.filter((o) => o.swap.asked)
 			.map(({ swap: s }) => ({
@@ -760,8 +762,8 @@ const swapAsked: ForYouSource = {
 const swapOpen: ForYouSource = {
 	kind: 'swap-open',
 	cap: 'swaps.use',
-	async load(db, v) {
-		const list = await offersFor(db, v.rota, v.today, new Date(v.now));
+	async load(_db, _v, ctx) {
+		const list = await ctx.offers();
 		return list
 			.filter((o) => !o.swap.asked)
 			.map(({ swap: s }) => ({
@@ -1026,7 +1028,8 @@ async function buildForYou(
 	const ctx: Ctx = {
 		key,
 		personal: once(() => personalReader(db, v.rota, v.roles, v.today)),
-		overview: v.overview ?? once(() => overviewData(db, v.today))
+		overview: v.overview ?? once(() => overviewData(db, v.today)),
+		offers: once(() => offersFor(db, v.rota, v.today, new Date(v.now)))
 	};
 	const lists = await Promise.all(
 		sources

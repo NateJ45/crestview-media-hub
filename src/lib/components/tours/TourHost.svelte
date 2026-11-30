@@ -58,7 +58,8 @@
 				const later = () => {
 					if (++tries < 40) timer = setTimeout(consider, 800);
 				};
-				if (state.off || state.live) return;
+				if (state.off || state.live || (page.data as { rail?: { live?: unknown } }).rail?.live)
+					return;
 				const welcome = autoWelcome(here, workspace, roles, state);
 				if (welcome) {
 					// Wait for a moment card, a toast or a dialog to go.

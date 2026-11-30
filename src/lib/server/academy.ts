@@ -108,8 +108,20 @@ export async function academyJobs(
 	const me = people.find((p) => p.rota === rota);
 	const row = me ? trainingRow(training, me) : undefined;
 	const levels = Object.fromEntries(TRAINING_JOBS.map((j) => [j, row?.[j] ?? '']));
+	return jobsFrom(jobPaths(paths, marks, levels, passed), pages, courses);
+}
+
+/**
+ * The Academy's job rows from job paths already worked out (the XP read has them), so the
+ * home does not read people, training, paths, marks and passed courses a second time.
+ */
+export function jobsFrom(
+	jobPathList: ReturnType<typeof jobPaths>,
+	pages: WikiPageSummary[],
+	courses: Awaited<ReturnType<typeof loadCourses>>['list']
+): AcademyJob[] {
 	const slugs = new Set(pages.map((p) => p.slug));
-	return jobPaths(paths, marks, levels, passed)
+	return jobPathList
 		.map((p) => ({
 			job: p.job,
 			label: p.label,
@@ -130,9 +142,14 @@ export async function academyJobs(
  * The guides side of the home: how many there are, the quick fixes (for your jobs when we
  * know them, else the first troubleshooting guides) and what changed lately.
  */
-export async function academyGuides(db: D1Database, tones: JobTone[]) {
+export async function academyGuides(
+	db: D1Database,
+	tones: JobTone[],
+	/** The live pages, when the caller has them already. */
+	live?: WikiPageSummary[]
+) {
 	// Course lessons are read from their course, so they are not counted as guides.
-	const pages = (await listPages(db)).filter((p) => p.area !== 'course');
+	const pages = (live ?? (await listPages(db))).filter((p) => p.area !== 'course');
 	const slugs = new Set(pages.map((p) => p.slug));
 	const mine = fixesFor(tones).filter((f) => slugs.has(f.href.replace('/wiki/', '')));
 	const trouble = pages.filter(

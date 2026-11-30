@@ -33,6 +33,7 @@
 	import FirstSundayNotes from '#lib/components/team/FirstSundayNotes.svelte';
 	import MoreFold from '#lib/components/team/MoreFold.svelte';
 	import NextShift from '#lib/components/team/NextShift.svelte';
+	import ShadowHero from '#lib/components/team/ShadowHero.svelte';
 	import { Answers } from '#lib/components/team/answers.svelte.js';
 	import { showFirstRun } from '#lib/first-run.js';
 	import { paceLine, withTodayServed } from '#lib/my-year.js';
@@ -135,7 +136,36 @@
 	);
 	// While someone is new the welcome leads, and an empty schedule is not drawn at all.
 	const welcome = $derived(data.newcomer.welcome);
-	const bare = $derived(!!welcome && !next);
+	// A planned first Sunday that comes before any Sunday of your own leads as "shadowing": one
+	// next Sunday everywhere (the welcome panel and the pack name the same date).
+	const shadow = $derived.by(() => {
+		const p = data.newcomer.plan;
+		if (!p || p.date.slice(0, 10) < data.today) return null;
+		return !next || p.date.slice(0, 10) < next.date.slice(0, 10) ? p : null;
+	});
+	const shadowDays = $derived(
+		shadow
+			? Math.round(
+					(Date.parse(`${shadow.date.slice(0, 10)}T12:00:00Z`) -
+						Date.parse(`${data.today}T12:00:00Z`)) /
+						864e5
+				)
+			: 0
+	);
+	const bare = $derived(!!welcome && !next && !shadow);
+	// "Showing someone the ropes" only for a Sunday you are on yourself, with that day's job.
+	const notesView = $derived({
+		...data.newcomer,
+		showing: data.newcomer.showing.filter((sh) =>
+			[s.next, ...s.upcoming].some(
+				(c) =>
+					!!c &&
+					!c.away &&
+					c.date.slice(0, 10) === sh.date.slice(0, 10) &&
+					c.jobs.some((j) => j.tone === sh.tone)
+			)
+		)
+	});
 	// While your service is on air the answer buttons give way to the checklist.
 	const live = $derived(daysTo === 0 && onDay.state === 'live');
 	const lamp = $derived(
@@ -177,7 +207,9 @@
 	<div class="my">
 		<div class="mainc">
 			<div class="o1">
-				{#if next}
+				{#if shadow}
+					<ShadowHero plan={shadow} daysTo={shadowDays} />
+				{:else if next}
 					<NextShift
 						{next}
 						{answers}
@@ -282,7 +314,7 @@
 					</BoardCard>
 				{/if}
 
-				<FirstSundayNotes view={data.newcomer} today={data.today} />
+				<FirstSundayNotes view={notesView} today={data.today} />
 				{#if data.news.unread > 0}<NewsCard {...data.news} />{/if}
 			</div>
 			<!-- Phone: one compact "You" card. From 720px the three full cards. -->

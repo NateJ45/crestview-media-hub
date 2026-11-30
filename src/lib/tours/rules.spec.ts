@@ -77,26 +77,37 @@ describe('never nag', () => {
 		expect(offerFor('/my', 'team', ['volunteer'], answered)).toBeNull();
 	});
 
-	it("offers a newer version again as What's new", () => {
+	it('invites on the area home only, once, and never again after it is answered', () => {
+		const after = seen('tour:welcome-team');
+		// Home: offered while never met.
+		expect(offerFor('/my', 'team', ['volunteer'], after)?.tour.id).toBe('my-sundays');
+		// Any other page: no invitation, even for a tour never met (the "?" button is its way in).
+		for (const p of ['/my/team', '/my/learn/progress', '/my/this-sunday', '/my/gear']) {
+			expect(offerFor(p, 'team', ['volunteer'], after)).toBeNull();
+		}
+		expect(
+			offerFor('/admin/people', 'admin', ['coordinator'], seen('tour:welcome-admin'))
+		).toBeNull();
+		// Taken or dismissed once, then a newer version: still no card.
 		const old: TourState = {
 			...fresh,
-			seen: { 'tour:progress': { version: 0, outcomes: ['finished'] } }
+			seen: {
+				'tour:welcome-team': { version: 1, outcomes: ['finished'] },
+				'tour:my-sundays': { version: 0, outcomes: ['dismissed'] }
+			}
 		};
-		const o = offerFor('/my/learn/progress', 'team', ['volunteer'], old);
-		expect(o?.changed).toBe(true);
-		expect(offerFor('/my/learn/progress', 'team', ['volunteer'], fresh)?.changed).toBe(false);
+		expect(offerFor('/my', 'team', ['volunteer'], old)).toBeNull();
+		// While a live run is on, nothing at all.
+		expect(offerFor('/my', 'team', ['volunteer'], { ...after, live: true })).toBeNull();
 	});
 
-	it("offers the caller's tour only while the Call button is on screen", () => {
+	it('never invites to the caller\'s tour: the "?" button is its only way in', () => {
 		const s = seen('tour:welcome-team');
 		const roles = ['coordinator' as const];
-		expect(offerFor('/my/this-sunday', 'team', roles, s)?.tour.id).toBe('this-sunday');
-		expect(offerFor('/my/this-sunday', 'team', roles, s, (k) => k === 'call-start')?.tour.id).toBe(
-			'live-call'
-		);
-		expect(offerFor('/my/this-sunday', 'team', ['volunteer'], s, () => true)?.tour.id).toBe(
-			'this-sunday'
-		);
+		expect(offerFor('/my/this-sunday', 'team', roles, s)).toBeNull();
+		expect(offerFor('/my/this-sunday', 'team', roles, s, () => true)).toBeNull();
+		// The tours stay listed for the help button.
+		expect(toursFor('/my/this-sunday', roles).length).toBeGreaterThan(0);
 	});
 
 	it('keeps one prompt a view and a few seconds between prompts', () => {
