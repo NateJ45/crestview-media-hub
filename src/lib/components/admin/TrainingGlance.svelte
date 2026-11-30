@@ -24,7 +24,7 @@
 	} = $props();
 </script>
 
-<Card sem="training" title="Training at a glance" pad="flush">
+<Card tour="person-training" sem="training" title="Training at a glance" pad="flush">
 	<ul class="ui-list glance">
 		{#each paths as p (p.job)}
 			<li class:on={p.job === selected}>

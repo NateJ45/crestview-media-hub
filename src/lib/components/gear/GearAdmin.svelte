@@ -100,7 +100,7 @@
 		</EmptyState>
 	</Card>
 {:else}
-	<ul class="grid">
+	<ul class="grid" data-tour="gear-admin-list">
 		{#each shown as item (item.id)}
 			<li animate:listFlip in:fade={{ duration: prefersReducedMotion() ? 0 : 160 }}>
 				<Card as="article" label={item.name}>

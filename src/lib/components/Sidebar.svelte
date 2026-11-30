@@ -128,7 +128,7 @@
 		{#if workspace === 'admin'}
 			{#each sections as s (s.id)}
 				{#if s.items.length}
-					<div class="group">
+					<div class="group" data-tour={s.id === 'run' ? 'admin-run' : 'admin-manage'}>
 						<p class="group-label" id="g-{s.id}">{s.label}</p>
 						<ul aria-labelledby="g-{s.id}">
 							{#each s.items as g (g.key)}

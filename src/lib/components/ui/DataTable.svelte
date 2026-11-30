@@ -113,7 +113,7 @@
 	{/if}
 {/snippet}
 
-<div class="dt">
+<div class="dt" data-tour="data-table">
 	<table class:roled class:flat={!sticky}>
 		<caption class:visually-hidden={captionHidden}>{caption}</caption>
 		<thead hidden={sorted.length === 0 && !!empty}>

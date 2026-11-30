@@ -104,7 +104,13 @@
 {#if message}<Notice>{message}</Notice>{/if}
 
 <div class="dash">
-	<Card class="s-7 m-12" title="Looked for and not found" sem="searches" level={2}>
+	<Card
+		tour="search-misses"
+		class="s-7 m-12"
+		title="Looked for and not found"
+		sem="searches"
+		level={2}
+	>
 		<p>The last two weeks. Words and counts only: who searched is never kept.</p>
 		{#if !data.misses.length}
 			<EmptyState title="Nothing missing" icon="check">

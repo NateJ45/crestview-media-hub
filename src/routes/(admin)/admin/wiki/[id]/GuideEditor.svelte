@@ -11,6 +11,7 @@
 	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import Seo from '#lib/components/Seo.svelte';
+	import TourSlot from '#lib/components/tours/TourSlot.svelte';
 	import BlockEditor from '#lib/editor/BlockEditor.svelte';
 	import SaveSheet from '#lib/editor/SaveSheet.svelte';
 	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
@@ -314,7 +315,13 @@
 		</a>
 		<div class="fx-id">
 			<span class="fx-title">{pageTitle}</span>
-			<span class="fx-state" class:dirty={ss === 'unsaved'} role="status" title={stateMore}>
+			<span
+				class="fx-state"
+				class:dirty={ss === 'unsaved'}
+				role="status"
+				title={stateMore}
+				data-tour="guide-state"
+			>
 				<i class="dot" aria-hidden="true"></i>{stateWords}{#if stateMore}<span
 						class="visually-hidden"
 					>
@@ -325,6 +332,7 @@
 		<button
 			type="button"
 			class="fx-btn fx-preview"
+			data-tour="guide-preview"
 			class:always={mode === 'rich'}
 			aria-pressed={tab === 'preview'}
 			onclick={() => (tab = tab === 'preview' ? 'write' : 'preview')}
@@ -335,6 +343,7 @@
 		<button
 			type="button"
 			class="fx-btn fx-save"
+			data-tour="guide-save"
 			class:quiet={ss === 'saved'}
 			disabled={submitting || (!isNew && !dirty)}
 			data-tip="Save ({shortcut('s', apple)})"
@@ -346,10 +355,12 @@
 					<Icon name="check" size={20} />Saved
 				</span><span class="fx-save-word">Save</span>{:else}Save{/if}
 		</button>
+		<TourSlot part="help" />
 		<div class="fx-menu" bind:this={menuWrap}>
 			<button
 				type="button"
 				class="fx-btn fx-more"
+				data-tour="guide-more"
 				aria-haspopup="menu"
 				aria-expanded={menuOpen}
 				onclick={() => (menuOpen = !menuOpen)}
@@ -397,6 +408,7 @@
 			{/if}
 		</div>
 	</header>
+	<TourSlot part="card" />
 
 	<BlockEditor
 		bind:this={editor}

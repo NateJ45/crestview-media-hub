@@ -30,7 +30,7 @@
 	} = $props();
 </script>
 
-<ul class="grid">
+<ul class="grid" data-tour="picture-grid">
 	{#each items as m (m.id)}
 		{#if m.video}
 			<li

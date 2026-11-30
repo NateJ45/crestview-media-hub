@@ -228,7 +228,7 @@
 </div>
 
 <div class="stack screen-only">
-	<Toolbar label="Report period">
+	<Toolbar tour="report-period" label="Report period">
 		{#snippet end()}
 			<Segmented
 				options={periodOptions}
@@ -241,6 +241,7 @@
 
 	<div class="dash">
 		<KpiStrip
+			tour="team-report"
 			label="Headline numbers for today"
 			items={heads.map((h) => ({
 				label: h.label,
@@ -251,7 +252,7 @@
 		/>
 
 		{#if !hasTrend}
-			<Card class="s-12" label="Trends">
+			<Card tour="report-trends" class="s-12" label="Trends">
 				<p class="calm">
 					Trends appear here as the days add up. Counting since {dayWordsYear(since)}.
 				</p>

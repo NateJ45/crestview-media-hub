@@ -73,6 +73,7 @@
 		<Card
 			class="s-6 m-12"
 			sem="coordinators"
+			tour="setup-coordinators"
 			title="Coordinators"
 			level={3}
 			figure={coordinators.length}

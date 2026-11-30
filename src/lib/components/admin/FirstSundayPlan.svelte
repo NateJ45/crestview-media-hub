@@ -49,7 +49,7 @@
 </script>
 
 <div id="first-sunday" class="anchor">
-	<Card title="First Sunday">
+	<Card tour="person-first-sunday" title="First Sunday">
 		{#snippet action()}
 			{#if plan}
 				<Badge tone={plan.buddy ? 'ok' : 'warn'} dot>

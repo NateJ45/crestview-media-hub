@@ -55,6 +55,7 @@
 {#if tabs.length > 1}
 	<div class="adm-tabs">
 		<Tabs
+			tour="page-tabs"
 			items={tabs.map((t) => ({ ...t, tour: t.href === '/admin/draft' ? 'tab-draft' : undefined }))}
 			current={current.href}
 			label="Views"

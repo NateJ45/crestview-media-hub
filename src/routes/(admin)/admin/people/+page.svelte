@@ -64,7 +64,7 @@
 	{#if data.under18 !== null}
 		<PeopleChips on="everyone" count={data.under18} />
 	{/if}
-	<Toolbar label="Find someone">
+	<Toolbar tour="list-tools" label="Find someone">
 		{#snippet search()}
 			<div style="max-width: 420px">
 				<Field

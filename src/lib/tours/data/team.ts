@@ -141,6 +141,12 @@ export const teamTours: Tour[] = [
 				place: 'bottom'
 			},
 			{
+				target: 'station-board',
+				title: 'Pre-flight',
+				body: 'Stations tap their tile as they get ready. It is a reminder and never blocks you.',
+				place: 'bottom'
+			},
+			{
 				title: 'Standby, then Go',
 				body: 'Standby warns the team about the next item. Go moves everyone on to it.'
 			},
@@ -155,6 +161,10 @@ export const teamTours: Tour[] = [
 			{
 				title: 'End',
 				body: 'End stops the run when the service is done. It asks first.'
+			},
+			{
+				title: 'The show report',
+				body: 'Afterwards, jot down what went well. It is kept under Live runs.'
 			}
 		]
 	},

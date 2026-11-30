@@ -58,7 +58,7 @@
 	</EmptyState>
 {:else}
 	<div class="stack">
-		<Toolbar label="Find people">
+		<Toolbar tour="list-tools" label="Find people">
 			{#snippet start()}
 				<Segmented
 					name="roster-show"

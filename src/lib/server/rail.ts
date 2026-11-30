@@ -80,17 +80,18 @@ export async function needsCount(
 	roles: readonly AnyRole[],
 	today: string
 ): Promise<number> {
-	const [overview, waiting, offers, signOffs, feedback, faults, misses, noGuardian, swaps] = await Promise.all([
-		overviewOnce(owner, db, today),
-		listEnquiries(db, { status: 'new', limit: 20 }),
-		offersForAdmin(db, today),
-		can(roles, 'rota.edit') ? signOffsWaiting(db) : [],
-		can(roles, 'feedback.triage') ? countNewFeedback(db) : 0,
-		can(roles, 'faults.manage') ? stoppingFaults(db) : [],
-		can(roles, 'search.manage') ? repeatedMisses(db, today) : [],
-		can(roles, 'minors.read') ? withoutGuardian(db, today) : [],
-		can(roles, 'swaps.approve') ? swapsForAdmin(db, today) : []
-	]);
+	const [overview, waiting, offers, signOffs, feedback, faults, misses, noGuardian, swaps] =
+		await Promise.all([
+			overviewOnce(owner, db, today),
+			listEnquiries(db, { status: 'new', limit: 20 }),
+			offersForAdmin(db, today),
+			can(roles, 'rota.edit') ? signOffsWaiting(db) : [],
+			can(roles, 'feedback.triage') ? countNewFeedback(db) : 0,
+			can(roles, 'faults.manage') ? stoppingFaults(db) : [],
+			can(roles, 'search.manage') ? repeatedMisses(db, today) : [],
+			can(roles, 'minors.read') ? withoutGuardian(db, today) : [],
+			can(roles, 'swaps.approve') ? swapsForAdmin(db, today) : []
+		]);
 	return adminQueue(
 		queueInputFrom(
 			{ ...overview, offers, signOffs, feedback, faults, misses, noGuardian, swaps },

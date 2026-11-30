@@ -10,8 +10,11 @@
 		title,
 		lede,
 		children,
-		actions
+		actions,
+		tour
 	}: {
+		/** A `data-tour` key (#lib/tours). */
+		tour?: string;
 		wide?: boolean;
 		/** A heading for the group of fields (an h2). */
 		title?: string;
@@ -22,7 +25,7 @@
 	} = $props();
 </script>
 
-<div class="fl" class:measure={!wide} class:measure-wide={wide}>
+<div class="fl" class:measure={!wide} class:measure-wide={wide} data-tour={tour}>
 	{#if title || lede}
 		<div class="head">
 			{#if title}<h2>{title}</h2>{/if}

@@ -198,7 +198,7 @@
 		<input type="hidden" name="meta" value={metaJson} />
 		<input type="hidden" name="updatedAt" value={data.doc.updatedAt} />
 
-		<Card title="The basics">
+		<Card tour="course-basics" title="The basics">
 			<div class="stack">
 				<Field id="course-title" label="Title" name="title" bind:value={title} maxlength={120} />
 				<Field
@@ -241,7 +241,7 @@
 			</div>
 		</Card>
 
-		<Card title="Lessons" figure={`${lessons.length}`}>
+		<Card tour="course-lessons" title="Lessons" figure={`${lessons.length}`}>
 			<p class="adm-muted">
 				Each lesson is a guide. Write or change the text in the guide itself; the course only
 				decides which guides come in what order.
@@ -357,7 +357,7 @@
 			</div>
 		</Card>
 
-		<Card title="Quiz" figure={`${questions.length}`}>
+		<Card tour="course-quiz" title="Quiz" figure={`${questions.length}`}>
 			<div class="stack">
 				<Field
 					id="course-pass"

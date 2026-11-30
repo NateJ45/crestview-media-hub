@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CAPABILITY_NAMES } from '#lib/capabilities.js';
+import { adminTours } from './data/admin.js';
 import { tips, tours } from './registry.js';
 import type { StepWords } from './types.js';
 
@@ -63,6 +64,25 @@ describe('tour registry', () => {
 			if (t.kind === 'welcome') expect(t.workspace, t.id).toBeTruthy();
 		}
 		for (const t of tips) expect(CAPABILITY_NAMES, t.id).toContain(t.cap);
+	});
+
+	it('gives every coordinator tour five to seven steps, with its own titles', () => {
+		for (const t of adminTours) {
+			expect(t.steps.length, t.id).toBeGreaterThanOrEqual(5);
+			expect(t.steps.length, t.id).toBeLessThanOrEqual(7);
+		}
+		for (const t of tours) {
+			expect(new Set(t.steps.map((s) => s.title)).size, t.id).toBe(t.steps.length);
+		}
+	});
+
+	it('invites a tap only where a tap changes nothing', () => {
+		// Pages that email people or write the rota must never ask someone to press something:
+		// only opening a cue tile and opening a help card are allowed.
+		const invited = tours.flatMap((t) =>
+			t.steps.filter((s) => s.advance).map((s) => `${t.id}:${s.target}`)
+		);
+		expect(invited).toEqual(['order:cue-tile', 'help-cards:help-cards']);
 	});
 
 	it('keeps the copy short: two sentences a step at most, no long dashes', () => {

@@ -343,9 +343,16 @@
 
 	<TwoColumns>
 		{#snippet left()}
-			<Card pad="flush" title="Sections" figure="{meta.blocks.length} on this page">
+			<Card
+				tour="page-sections"
+				pad="flush"
+				title="Sections"
+				figure="{meta.blocks.length} on this page"
+			>
 				{#snippet action()}
-					<Button type="button" variant="quiet" icon="plus" onclick={openAdd}>Add a section</Button>
+					<Button data-tour="page-add" type="button" variant="quiet" icon="plus" onclick={openAdd}>
+						Add a section
+					</Button>
 				{/snippet}
 				<DataTable {columns} {rows} rowKey={(r) => r.id} caption="Sections of {label}">
 					{#snippet actions(r)}
@@ -430,7 +437,7 @@
 			</div>
 
 			<div bind:this={previewEl}>
-				<Card pad="lg" title="Preview">
+				<Card tour="page-preview" pad="lg" title="Preview">
 					{#snippet action()}
 						<Segmented
 							options={[
@@ -471,7 +478,7 @@
 			</div>
 
 			{#if data.canPublish}
-				<div id="publish-later">
+				<div id="publish-later" data-tour="page-later">
 					<Card pad="lg" title="Publish later">
 						{#if data.schedule}
 							<p>

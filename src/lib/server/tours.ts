@@ -1,6 +1,7 @@
 // Tour and tip progress per person in D1 (tour_marks, migration 0075), never in the browser.
 // Only ever added to. The person is always the signed-in viewer's key. Coordinators get counts
 // only, never who.
+import { WEEK_ITEMS } from '#lib/coordinator-week.js';
 import { tours, tips, tipKey, tourKey, versionOf } from '#lib/tours/registry.js';
 import type { Outcome, Seen, TourState } from '#lib/tours/types.js';
 
@@ -103,7 +104,7 @@ export async function setToursOff(
 export interface TourCount {
 	item: string;
 	name: string;
-	kind: 'tour' | 'tip';
+	kind: 'tour' | 'tip' | 'week';
 	finished: number;
 	skipped: number;
 	notNow: number;
@@ -141,7 +142,7 @@ export async function tourCounts(db: D1Database): Promise<TourCounts> {
 			.first<{ n: number }>()
 	]);
 	const by = new Map(rows.results.map((r) => [r.item, r]));
-	const row = (item: string, name: string, kind: 'tour' | 'tip'): TourCount => ({
+	const row = (item: string, name: string, kind: TourCount['kind']): TourCount => ({
 		item,
 		name,
 		kind,
@@ -152,7 +153,10 @@ export async function tourCounts(db: D1Database): Promise<TourCounts> {
 	return {
 		items: [
 			...tours.map((t) => row(tourKey(t.id), t.name, 'tour')),
-			...tips.map((t) => row(tipKey(t.id), t.title, 'tip'))
+			...tips.map((t) => row(tipKey(t.id), t.title, 'tip')),
+			// Coordinator's first week: done per item, and how many put the card away.
+			...WEEK_ITEMS.map((i) => row(`week:${i.id}`, i.title, 'week')),
+			row('week:card', 'The card itself', 'week')
 		],
 		off: Number(off?.n ?? 0)
 	};

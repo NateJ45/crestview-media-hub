@@ -36,7 +36,7 @@
 	const waiting = (d: DraftDay) => d.slots.filter((s) => s.pick && !saved.includes(key(s)));
 </script>
 
-<section class="helper" aria-label="Suggestions for open jobs">
+<section class="helper" aria-label="Suggestions for open jobs" data-tour="draft-helper">
 	<div class="bar">
 		<ChipRow label="How far ahead">
 			{#each DRAFT_WEEK_CHOICES as n (n)}
@@ -62,7 +62,7 @@
 			</EmptyState>
 		</Card>
 	{:else}
-		<div class="days">
+		<div class="days" data-tour="draft-days">
 			{#each helper.days as d (d.date)}
 				{@const todo = waiting(d)}
 				<Card

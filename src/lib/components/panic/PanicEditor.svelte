@@ -107,7 +107,7 @@
 {/if}
 
 <div class="dash">
-	<Card class="s-7 m-12" title="The card">
+	<Card tour="panic-card" class="s-7 m-12" title="The card">
 		<form
 			method="post"
 			action="?/save"

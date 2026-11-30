@@ -74,60 +74,61 @@ export const welcomeTours: Tour[] = [
 		routes: ['/admin'],
 		steps: [
 			{
-				target: 'nav-admin-today',
-				title: 'Today',
-				body: 'Your starting point. It shows how Sunday is looking.',
+				target: 'workspace-switch',
+				title: 'Three sides of the hub',
+				body: "My Sundays is your own rota, Worship is the band's view, Coordinators runs the team.",
 				place: 'right',
-				narrow: { place: 'top' }
+				narrow: {
+					target: 'nav-more',
+					body: 'Switch between My Sundays, Worship and Coordinators in More.',
+					place: 'top'
+				}
+			},
+			{
+				target: 'admin-run',
+				title: 'Run the team',
+				body: 'Today is your start, Schedule is who is on, People is everyone, Academy is all training.',
+				place: 'right',
+				narrow: {
+					body: 'Today is your start, Schedule is who is on, and People is everyone.',
+					place: 'top'
+				}
+			},
+			{
+				target: 'admin-manage',
+				title: 'Look after it',
+				body: 'Site and news is what people read, Insights is how it goes, Setup is gear and settings.',
+				place: 'right',
+				narrow: {
+					target: 'nav-more',
+					title: 'The rest is in More',
+					body: 'Academy for training, Site and news, Insights for how it goes, and Setup.',
+					place: 'top'
+				}
 			},
 			{
 				target: 'needs-you',
 				title: 'Needs you',
-				body: 'Anything waiting on a coordinator gets a row here. Work down the list.',
+				body: 'Cover gaps, sign-offs, enquiries, swaps, faults, feedback, search misses and missing guardians.',
 				place: 'bottom'
 			},
 			{
-				target: 'nav-admin-schedule',
-				title: 'Schedule',
-				body: 'Every Sunday and who is on. Fill gaps from here.',
-				place: 'right',
-				narrow: { place: 'top' }
+				target: 'systems',
+				title: 'Is it all working?',
+				body: 'Rota sync, coverage, confirmations and backup, at a glance.',
+				place: 'bottom'
 			},
 			{
-				target: 'nav-admin-people',
-				title: 'People',
-				body: 'One page for each person, plus enquiries and the Roster.',
-				place: 'right',
-				narrow: { place: 'top' }
-			},
-			{
-				target: 'workspace-switch',
-				title: 'Two sides of the hub',
-				body: 'Switch between your own Sundays and the coordinator area here.',
-				place: 'right',
-				narrow: {
-					target: 'nav-more',
-					body: 'Open More to switch to My Sundays and back. The rest of the pages are there too.',
-					place: 'top'
-				}
+				target: 'bell',
+				title: 'The bell',
+				body: 'Questions and news meant for you land here too.',
+				place: 'bottom'
 			},
 			{
 				target: 'sync-state',
-				title: 'Rota check',
-				body: 'This says when the hub last read the rota Sheet. Green and recent is good.',
+				title: 'The Sheet is the master',
+				body: 'The rota lives in the Google Sheet and the hub reads it. Replay this from Tours and help.',
 				place: 'bottom'
-			},
-			{
-				target: 'profile-menu',
-				title: 'Help and settings',
-				body: 'Your menu has settings and "Tours and help". Replay any tour from there.',
-				place: 'bottom',
-				narrow: {
-					target: 'nav-more',
-					title: 'Help and tours',
-					body: '"Tours and help" is in More as well. Replay any tour from there.',
-					place: 'top'
-				}
 			}
 		]
 	},

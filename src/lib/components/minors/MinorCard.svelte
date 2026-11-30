@@ -126,6 +126,7 @@
 
 <div id="under-18" class="anchor">
 	<Card
+		tour="person-under18"
 		sem="under-18"
 		title="Under 18"
 		figure={record ? `turns 18 in ${monthWords(record.turns18)}` : undefined}

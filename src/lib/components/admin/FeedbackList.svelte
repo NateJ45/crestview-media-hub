@@ -34,7 +34,13 @@
 </script>
 
 <div class="stack">
-	<Segmented name="fb-view" legend="Which feedback" bind:value={view} options={views} />
+	<Segmented
+		tour="feedback-views"
+		name="fb-view"
+		legend="Which feedback"
+		bind:value={view}
+		options={views}
+	/>
 
 	{#if shown.length === 0}
 		<Card>

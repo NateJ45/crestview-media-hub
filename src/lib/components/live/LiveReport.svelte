@@ -59,7 +59,7 @@
 </script>
 
 {#if lr.state.canCall && run?.state === 'ended'}
-	<Button variant="secondary" icon="clipboard" onclick={show}>
+	<Button data-tour="show-report" variant="secondary" icon="clipboard" onclick={show}>
 		{run.service} show report
 	</Button>
 {/if}

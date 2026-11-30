@@ -10,8 +10,11 @@
 		start,
 		search,
 		end,
-		label
+		label,
+		tour
 	}: {
+		/** A `data-tour` key (#lib/tours). */
+		tour?: string;
 		start?: Snippet;
 		search?: Snippet;
 		end?: Snippet;
@@ -23,7 +26,7 @@
 	let filtersOpen = $state(false);
 </script>
 
-<div class="tb" role="group" aria-label={label}>
+<div class="tb" role="group" aria-label={label} data-tour={tour}>
 	{#if start}<div class="start">{@render start()}</div>{/if}
 	{#if search}<div class="mid">{@render search()}</div>{/if}
 	{#if end}

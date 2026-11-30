@@ -27,7 +27,7 @@
 		</EmptyState>
 	</Card>
 {:else}
-	<ul class="grid">
+	<ul class="grid" data-tour="new-people-list">
 		{#each people as p, i (p.rota)}
 			<li use:reveal={{ index: i }}>
 				<Card>

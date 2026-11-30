@@ -27,6 +27,8 @@ describe('routes', () => {
 		expect(matchRoute('/my', '/my/team')).toBe(false);
 		expect(matchRoute('/admin/people/[name]', '/admin/people/Jordan')).toBe(true);
 		expect(matchRoute('/admin/people/[name]', '/admin/people/roles')).toBe(false);
+		expect(matchRoute('/admin/wiki/[id]', '/admin/wiki/library')).toBe(false);
+		expect(matchRoute('/admin/emails/[kind]', '/admin/emails/history')).toBe(false);
 	});
 
 	it('gives nothing on one-tap, sign-in, sign-out and checklist pages', () => {
@@ -39,6 +41,8 @@ describe('routes', () => {
 	it('goes by capability, not by role name', () => {
 		expect(toursFor('/admin', ['viewer'])).toEqual([]);
 		expect(toursFor('/admin', ['coordinator']).map((t) => t.id)).toEqual(['admin-today']);
+		// Roles are for admins: the capability decides, as on the page itself.
+		expect(toursFor('/admin/people/roles', ['coordinator'])).toEqual([]);
 		expect(toursFor('/wiki/library', ['worship'])).toEqual([]);
 	});
 });

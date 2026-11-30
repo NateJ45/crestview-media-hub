@@ -33,7 +33,9 @@
 				<tbody>
 					{#each used as c (c.item)}
 						<tr>
-							<th scope="row">{c.name}{c.kind === 'tip' ? ' (tip)' : ''}</th>
+							<th scope="row">
+								{c.name}{c.kind === 'tip' ? ' (tip)' : c.kind === 'week' ? ' (first week)' : ''}
+							</th>
 							<td>{c.finished}</td>
 							<td>{c.skipped}</td>
 							<td>{c.notNow}</td>

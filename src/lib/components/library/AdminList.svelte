@@ -55,7 +55,7 @@
 
 {#if message}<Notice>{message}</Notice>{/if}
 
-<div class="views">
+<div class="views" data-tour="library-views">
 	<ChipRow label="Which documents">
 		{#each VIEWS as v (v.id)}
 			<Chip
@@ -68,6 +68,7 @@
 </div>
 
 <Card
+	tour="library-docs"
 	title={VIEWS.find((v) => v.id === view)?.label ?? 'All'}
 	figure={shown.length}
 	pad={shown.length ? 'flush' : 'md'}

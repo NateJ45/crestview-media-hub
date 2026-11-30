@@ -15,10 +15,16 @@ export function trimPath(path: string): string {
 	return path.replace(/\/+$/, '') || '/';
 }
 
+const FIXED: Record<string, string[]> = {
+	'/admin/people/[name]': ['/admin/people/roles', '/admin/people/under-18'],
+	'/admin/wiki/[id]': ['/admin/wiki/library'],
+	'/admin/emails/[kind]': ['/admin/emails/history']
+};
+
 export function matchRoute(pattern: string, path: string): boolean {
 	const re = new RegExp(`^${pattern.replace(/\[[^\]]+\]/g, '[^/]+')}$`);
-	// Roles and New people sit beside /admin/people/<name> and are not a person.
-	if (pattern === '/admin/people/[name]' && path === '/admin/people/roles') return false;
+	// A fixed page beside a [param] one is not a value of it.
+	if (FIXED[pattern]?.includes(trimPath(path))) return false;
 	return re.test(trimPath(path));
 }
 

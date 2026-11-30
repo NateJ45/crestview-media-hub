@@ -18,6 +18,9 @@
 	import { toast } from '#lib/toast.svelte.js';
 	import type { TourState } from '#lib/tours/types.js';
 
+	/** Focused editors have no page header: the "?" sits in their bar and the card under it. */
+	let { part = 'both' }: { part?: 'both' | 'help' | 'card' } = $props();
+
 	const server = $derived(page.data.tours as TourState | undefined);
 	const roles = $derived(page.data.myRoles);
 	const path = $derived(page.url.pathname);
@@ -84,7 +87,7 @@
 			offerKind(view.seen, tourKey(offer.tour.id), offer.tour.version) !== null
 	);
 	$effect(() => {
-		if (showing) untrack(() => tourStore.prompted(path));
+		if (showing && part !== 'help') untrack(() => tourStore.prompted(path));
 	});
 
 	// The "?" replays this page's own tour (the caller's one has its own card).
@@ -98,13 +101,20 @@
 </script>
 
 {#if view && !view.off}
-	{#if hasTour}
+	{#if hasTour && part !== 'card'}
 		<span class="ask">
 			<IconButton icon="help" label="Tour of this page" onclick={help} />
 		</span>
 	{/if}
-	{#if showing && offer}
-		<span class="offer" role="group" aria-label="Page tour" data-tour-offer out:leave>
+	{#if showing && offer && part !== 'help'}
+		<span
+			class:card-row={part === 'card'}
+			class="offer"
+			role="group"
+			aria-label="Page tour"
+			data-tour-offer
+			out:leave
+		>
 			<span class="words">
 				<Icon name="info" size={18} stroke={2.4} />
 				<span>
@@ -123,6 +133,10 @@
 {/if}
 
 <style>
+	.offer.card-row {
+		display: flex;
+		margin: var(--s-2) var(--gutter) 0;
+	}
 	/* The "?" sits on the title's line without making it any taller. */
 	.ask {
 		display: inline-flex;

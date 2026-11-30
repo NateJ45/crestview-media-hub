@@ -151,7 +151,7 @@
 </script>
 
 <nav aria-label={admin ? 'Coordinators' : worship ? 'Worship' : 'Team'} class="bar">
-	<div class="inner">
+	<div class="inner" data-tour={admin ? 'admin-run' : undefined}>
 		{#each bar as item (item.href)}
 			{@const e = look(item.href, item.icon)}
 			<a

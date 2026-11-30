@@ -21,11 +21,12 @@
 	let {
 		items,
 		label,
-		class: extra = ''
-	}: { items: Item[]; label: string; class?: string } = $props();
+		class: extra = '',
+		tour
+	}: { items: Item[]; label: string; class?: string; tour?: string } = $props();
 </script>
 
-<section class="kpis {extra}" aria-label={label} style:--n={items.length}>
+<section class="kpis {extra}" aria-label={label} style:--n={items.length} data-tour={tour}>
 	<ul>
 		{#each items as k (k.label)}
 			{@const d = kpiDot(k.tone)}

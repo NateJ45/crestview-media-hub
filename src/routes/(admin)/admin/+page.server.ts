@@ -20,6 +20,8 @@ import { approveSwap, refuseSwap, swapsForAdmin } from '#lib/server/swaps.js';
 import { requestPull } from '#lib/server/sync.js';
 import { repeatedMisses } from '#lib/server/search/loop.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
+import { coordinatorWeek } from '#lib/server/coordinator-week.js';
+import { personKey } from '#lib/server/person-key.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
@@ -68,6 +70,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const [servedDay] = can(locals.roles, 'thanks.give') ? await recapDays(env.DB, today, 1) : [];
 	const served = servedDay ? { date: servedDay, team: await sundayTeam(env.DB, servedDay) } : null;
 	return {
+		// "Your first week as a coordinator" (null once done or put away).
+		week: await coordinatorWeek(env.DB, personKey(locals), locals.rota ?? '').catch(() => null),
 		served,
 		...overview,
 		enquiries,

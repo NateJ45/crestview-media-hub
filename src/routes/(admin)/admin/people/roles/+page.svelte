@@ -191,7 +191,7 @@
 	</p>
 
 	<form method="POST" action="?/grant" use:enhance={done}>
-		<FormLayout wide title="Give someone a role">
+		<FormLayout tour="role-form" wide title="Give someone a role">
 			<Field
 				type="select"
 				id="role-person"

@@ -530,7 +530,7 @@
 
 <div class="ed" class:previewing={tab === 'preview'}>
 	<div class="tools" bind:this={barEl}>
-		<div class="toolbar" role="toolbar" aria-label="Formatting">
+		<div class="toolbar" role="toolbar" aria-label="Formatting" data-tour="editor-toolbar">
 			{#each BAR as b (b.tool.id)}
 				{#if b.gap}<span class="sep" aria-hidden="true"></span>{/if}
 				<button
@@ -702,7 +702,7 @@
 		{/if}
 	</div>
 
-	<div class="split" class:rich={isRich}>
+	<div class="split" class:rich={isRich} data-tour="editor-body">
 		<div class="pane write" id="{uid}-write">
 			{@render lead?.()}
 			{#if richNote}

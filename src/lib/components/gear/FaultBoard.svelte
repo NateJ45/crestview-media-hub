@@ -55,7 +55,7 @@
 <ContentHeader {status} />
 {#if message}<Notice>{message}</Notice>{/if}
 
-<div class="bar">
+<div class="bar" data-tour="fault-views">
 	<Segmented
 		options={[
 			{ value: 'open', label: 'Open' },
@@ -158,7 +158,12 @@
 		{/if}
 	</div>
 
-	<Card class="s-4 m-12" title="By item" pad={counts.length ? 'flush' : 'line'}>
+	<Card
+		tour="fault-by-item"
+		class="s-4 m-12"
+		title="By item"
+		pad={counts.length ? 'flush' : 'line'}
+	>
 		{#if counts.length}
 			<ul class="ui-list">
 				{#each counts as c (c.id)}

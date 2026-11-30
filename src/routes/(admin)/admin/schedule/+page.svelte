@@ -189,7 +189,7 @@
 				{/if}
 			{/snippet}
 		</Toolbar>
-		<p class="adm-meta">
+		<p class="adm-meta" data-tour="schedule-legend">
 			Open a Sunday to change it.{' '}<span class="kbd-only">Enter saves, Esc puts it back.</span>
 			<StatusMark>Confirmed</StatusMark> means they said "I'll be there"; a name alone is not yet.
 		</p>

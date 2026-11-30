@@ -100,6 +100,7 @@
 	<div class="dash">
 		<div class="s-6 m-12 dash-col">
 			<Card
+				tour="recap-served"
 				title="Who served"
 				sem="this-sunday"
 				figure="{confirmedCount(d)} of {d.served.length} confirmed"
@@ -191,7 +192,7 @@
 		</div>
 
 		<div class="s-8 m-12 dash-col">
-			<Card title="Your words" sem="act-edit" pad="md">
+			<Card tour="recap-words" title="Your words" sem="act-edit" pad="md">
 				<form method="POST" action="?/save&date={date}" use:enhance={submit('save')} class="form">
 					<input type="hidden" name="date" value={date} />
 					<Field
@@ -219,7 +220,7 @@
 		</div>
 
 		<div class="s-4 m-12 dash-col">
-			<Card title="Share it" sem="news" pad="md">
+			<Card tour="recap-share" title="Share it" sem="news" pad="md">
 				{#if recap.newsSlug}
 					<p>
 						<Icon name="check" size={16} /> In Team news since {instantText(recap.publishedAt)}.

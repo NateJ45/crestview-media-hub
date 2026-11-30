@@ -45,6 +45,7 @@
 </script>
 
 <Card
+	tour="who-confirmed"
 	class={extra}
 	sem="confirm"
 	title="Who has confirmed"

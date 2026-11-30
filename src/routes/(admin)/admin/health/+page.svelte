@@ -95,11 +95,12 @@
 				</EmptyState>
 			</Card>
 		{:else}
-			<KpiStrip label="Rota health for {report.year}" items={kpis} />
+			<KpiStrip tour="health-kpis" label="Rota health for {report.year}" items={kpis} />
 
 			<Card
 				class="s-7 m-12"
 				sem="people"
+				tour="health-load"
 				title="Sundays each person serves"
 				figure="{report.year} against {report.year - 1}"
 			>
@@ -112,7 +113,13 @@
 
 			<WatchCards solo={data.solo} heavy={data.heavy} unfilled={data.unfilled} />
 
-			<Card class="s-7 m-12" sem="training-by-job" title="Bench by job" figure="Trained of needed">
+			<Card
+				tour="health-bench"
+				class="s-7 m-12"
+				sem="training-by-job"
+				title="Bench by job"
+				figure="Trained of needed"
+			>
 				<BenchBody bench={data.bench} awayRate={data.awayRate} />
 			</Card>
 

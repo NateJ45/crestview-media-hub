@@ -98,7 +98,7 @@
 		<input type="hidden" name="steps" value={JSON.stringify(steps)} />
 		<input type="hidden" name="updatedAt" value={data.doc.updatedAt} />
 
-		<Card title="Title and introduction">
+		<Card tour="path-intro" title="Title and introduction">
 			<Field id="path-title" label="Title" name="title" bind:value={title} maxlength={120} />
 			<p class="lab">A few words before the steps (optional)</p>
 			<BlockEditor
@@ -107,7 +107,7 @@
 			/>
 		</Card>
 
-		<Card title="Steps" figure={`${steps.length}`}>
+		<Card tour="path-edit-steps" title="Steps" figure={`${steps.length}`}>
 			<p class="adm-muted">
 				Volunteers tick the guide and video steps themselves. A coordinator signs off the Sunday
 				steps on the person's page, and that also updates the Training tab.

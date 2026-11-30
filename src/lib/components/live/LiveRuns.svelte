@@ -62,7 +62,7 @@
 		</EmptyState>
 	</Card>
 {:else}
-	<div class="dash">
+	<div class="dash" data-tour="live-runs">
 		<div class="s-4 m-4 col">
 			<Card title="Runs" figure={runs.length} pad="flush">
 				<ul class="ui-list">

@@ -86,7 +86,7 @@
 				{#if lede}<p class="lede" title={lede}>{lede}</p>{/if}
 			</div>
 		</div>
-		{#if actions}<div class="actions">{@render actions()}</div>{/if}
+		{#if actions}<div class="actions" data-tour="page-actions">{@render actions()}</div>{/if}
 	</div>
 	{#if tabs}<div class="tabs">{@render tabs()}</div>{/if}
 </header>

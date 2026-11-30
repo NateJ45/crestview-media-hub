@@ -168,7 +168,12 @@
 			/>
 		{/if}
 		{#if data.thanks}
-			<Card sem="helped" title="Thanks sent to them" figure={data.thanks.length || undefined}>
+			<Card
+				tour="person-thanks"
+				sem="helped"
+				title="Thanks sent to them"
+				figure={data.thanks.length || undefined}
+			>
 				<ThanksList thanks={data.thanks} canArchive />
 			</Card>
 		{/if}
