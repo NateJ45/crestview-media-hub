@@ -3,6 +3,10 @@
 // set's control ids (src/lib/desk.ts). Facts only, checked against the maker's public quick
 // start guide and written in our own words: never the maker's text, diagrams or lessons, and
 // nothing about this church's own wiring, network, logins or serial numbers.
+// The booth runs the LATEST firmware (Nathan, 2026-11-30), not the desk as first released: since
+// 4.0 any input can reach any channel (user routing and each channel's own source), so never
+// say a socket number equals a channel number, and check routing, DCA and mute group wording
+// against the current release notes.
 // Nathan checks every line against the real desk: until then `deskTrainerChecked` stays false
 // and the page says "Being checked".
 import { idRange } from '#lib/desk.js';
@@ -306,7 +310,7 @@ export const DESK_CONTROLS: readonly DeskControl[] = [
 		name: 'Bus and DCA faders',
 		does: 'Eight faders that show either the bus mixes or the DCA groups, picked by the layer buttons beside them.',
 		sunday:
-			'If the desk is set up with DCAs, one of these brings a whole group, like all the singers, up or down.',
+			'A DCA brings a whole group, like all the singers, up or down; press its Select to see that group on the left faders.',
 		step: null,
 		area: 'right',
 		view: 'top-down'
@@ -383,10 +387,10 @@ export const DESK_CONTROLS: readonly DeskControl[] = [
 		key: 'mic-inputs',
 		ids: idRange('rear_in_', 1, 32, 2),
 		name: 'Mic inputs',
-		does: 'Thirty-two sockets for microphone cables, each feeding the channel with the same number unless the routing changes it.',
+		does: 'Thirty-two microphone sockets; the routing decides which channel each reaches, so trust the name screen, not the number.',
 		sunday: 'Usually nothing: if a mic is silent, check its cable is pushed in until it clicks.',
 		leave:
-			'Leave the cables where they are unless a coordinator asks: moving one moves that voice to another channel.',
+			'Leave the cables where they are unless a coordinator asks: moving one can put that voice on the wrong channel.',
 		step: 'mic',
 		area: 'rear',
 		view: 'rear-panel'

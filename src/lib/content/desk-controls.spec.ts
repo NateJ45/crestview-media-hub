@@ -52,6 +52,10 @@ describe('desk controls', () => {
 		expect(text).not.toMatch(/behringer|midas|x32|churchfront/i); // no maker or brand text
 		expect(text).not.toMatch(/—|–/);
 	});
+	it('never ties a socket number to a channel: since firmware 4.0 any input can reach any channel', () => {
+		const text = JSON.stringify(DESK_CONTROLS);
+		expect(text).not.toMatch(/same number|blocks? of (8|eight)|input 1 (is|goes to) channel 1/i);
+	});
 	it('uses only known areas, views and signal steps', () => {
 		const areas = new Set(DESK_AREAS.map((a) => a.id));
 		const views = new Set(DESK_VIEWS.map((v) => v.id));
