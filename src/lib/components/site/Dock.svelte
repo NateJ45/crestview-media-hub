@@ -6,7 +6,9 @@
 	// On home exactly ONE item is marked: the section in view (a section with no item of its own
 	// belongs to a neighbour, `dockOwner`), and the lighter pill glides between items (a named
 	// view transition element, like the team tab bar). On a mouse, a link swipes: two panels
-	// rise behind it and the label rolls over. See docs/DESIGN.md "Public shell".
+	// rise behind it and the label rolls over. "Join" is the one filled item (white pill, navy
+	// text): on home once the visitor is past the hero and until the Join section is on screen, on
+	// other pages always (never on /try, which is the form). See docs/DESIGN.md "Public shell".
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
@@ -19,19 +21,26 @@
 	// Every home block id, in page order; '' = above the first (the top).
 	const IDS = ['jobs', 'sunday', 'moments', 'roles', 'join'];
 	let here = $state('');
+	// Home only: scrolled past the hero (some section is in view), and the Join section not yet.
+	let pastHero = $state(false);
+	let joinInView = $state(false);
+	/** Join is the filled call to action: always off home (except on /try), on home between the two. */
+	const joinFilled = $derived(
+		path === '/' ? pastHero && !joinInView : path !== '/try' && !path.startsWith('/try/')
+	);
 
 	let frame = 0;
 	function measure() {
 		frame = 0;
-		here = dockOwner(
-			currentSection(
-				IDS.flatMap((id) => {
-					const el = document.getElementById(id);
-					return el ? [{ id, top: el.getBoundingClientRect().top }] : [];
-				}),
-				innerHeight
-			)
-		);
+		const tops = IDS.flatMap((id) => {
+			const el = document.getElementById(id);
+			return el ? [{ id, top: el.getBoundingClientRect().top }] : [];
+		});
+		const section = currentSection(tops, innerHeight);
+		here = dockOwner(section);
+		pastHero = section !== '';
+		const join = tops.find((t) => t.id === 'join');
+		joinInView = !!join && join.top < innerHeight * 0.75;
 	}
 	function onscroll() {
 		if (!frame) frame = requestAnimationFrame(measure);
@@ -48,6 +57,8 @@
 	$effect(() => {
 		void path;
 		here = '';
+		pastHero = false;
+		joinInView = false;
 		const t = setTimeout(() => {
 			if (!frame) frame = requestAnimationFrame(measure);
 		}, 300);
@@ -63,6 +74,7 @@
 				<a
 					href={item.href}
 					class="item"
+					class:fill={item.section === 'join' && joinFilled}
 					aria-current={on ? (item.section ? 'location' : 'page') : undefined}
 				>
 					{#if on}<span class="pill" aria-hidden="true"></span>{/if}
@@ -157,6 +169,29 @@
 	.item:focus-visible {
 		outline: 3px solid #ffffff;
 		outline-offset: -3px;
+	}
+	/* The call to action: a white pill with navy text, at every width. */
+	.item.fill,
+	.item.fill[aria-current] {
+		background: #ffffff;
+		color: var(--chrome);
+		font-weight: 700;
+	}
+	.item.fill:focus-visible {
+		outline-offset: 2px;
+	}
+	.item.fill .sw {
+		display: none !important;
+	}
+	@media (hover: hover) {
+		.item.fill:hover {
+			background: var(--skybg);
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.item {
+			transition: background-color var(--dur-1) var(--press);
+		}
 	}
 	.lbl {
 		position: relative;

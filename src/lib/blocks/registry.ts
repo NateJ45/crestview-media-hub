@@ -112,7 +112,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		label: 'Page top',
 		help: 'The title and opening words. "Photo" is the big home picture; "Page" is a plain header.',
 		fields: [
-			sel('variant', 'Style', ['photo', 'page', 'reel']),
+			sel('variant', 'Style', ['photo', 'page', 'reel', 'film']),
 			t('title', 'Title'),
 			long(
 				'lede',
@@ -189,6 +189,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		label: 'Where we need people',
 		help: 'Live from the rota: how many of the next eight Sundays each job still needs someone.',
 		fields: [
+			sel('variant', 'Style', ['card', 'line'], true),
 			t('title', 'Heading'),
 			t('figure', 'Beside the heading'),
 			link('link', 'Link beside the heading', true),
@@ -278,7 +279,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		label: 'Try a Sunday form',
 		help: 'The sign-up form with words beside it.',
 		fields: [
-			sel('variant', 'Style', ['home', 'page']),
+			sel('variant', 'Style', ['home', 'page', 'closing']),
 			t('title', 'Heading'),
 			long('lede', 'Words under the heading'),
 			items('items', 'Facts (home) or steps (page)', fact),

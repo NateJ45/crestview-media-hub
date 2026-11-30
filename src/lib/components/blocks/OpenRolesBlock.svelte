@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Where we need people: live counts from the rota (per job, never names), bars only when
-	// there are gaps. The words come from the block; {job} is the job most in need.
+	// there are gaps. The words come from the block; {job} is the job most in need. Variant "line"
+	// draws only one sentence of it, as the eyebrow of the closing band.
 	import { fillTokens } from '#lib/blocks/tokens.js';
 	import type { LiveData, OpenRolesBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
@@ -20,59 +21,109 @@
 	const covered = $derived(roles.filter((r) => r.sundays === 0));
 </script>
 
-<div class="roles-wrap {block.span ?? ''}" id={block.id}>
-	<Card title={block.title} figure={block.figure} link={block.link ?? undefined}>
-		{#if openTotal === 0}
-			<p class="roles-lede"><InlineText text={block.coveredText} /></p>
-			{#if roles.length}
-				<ul class="shadow" role="list" aria-label="Pick a job to shadow">
-					{#each roles as r (r.key)}
-						<li>
-							<a href="/try?job={r.key}" style:--tone="var(--{r.key})">
-								<span class="dot" aria-hidden="true"></span>
-								<span class="shadow-words">Shadow <strong>{r.job}</strong></span>
-							</a>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		{:else}
-			{#if busiest}
-				<p class="roles-lede">
+{#if block.variant === 'line'}
+	<!-- One quiet sentence, the eyebrow of the dark closing band that follows (no card, no chips). -->
+	<section class="eyebrow" id={block.id} aria-label="Where help is needed">
+		<p>
+			<span
+				class="eye-dot"
+				style:--tone={openTotal > 0 && busiest ? `var(--${busiest.key})` : 'var(--pub-accent)'}
+				aria-hidden="true"
+			></span>
+			<span class="eye-words">
+				{#if openTotal === 0}
+					<InlineText text={block.coveredText} />
+				{:else if busiest}
 					<InlineText text={fillTokens(block.neededText, { job: busiest.job })} />
-				</p>
-			{/if}
-			<div class="roles">
-				{#each open as r (r.key)}
-					<ProgressBar
-						value={r.sundays}
-						max={OPEN_WEEKS}
-						label={r.job}
-						unit="Sundays still need someone"
-						tone={r.key}
-						status={r.sundays === busiest?.sundays ? 'Most needed' : 'Needed'}
-						statusTone="warn"
-					/>
-				{/each}
-			</div>
-			{#if covered.length}
-				<p class="covered-line">
-					Covered for now: {covered.map((r) => r.job).join(', ')}. Newcomers still start there by
-					shadowing.
-				</p>
-			{/if}
-		{/if}
-		<!-- A text link, not a button: the hero and the closing form carry the strong
-	     "Try a Sunday" on the page (one strong call to action per band). -->
-		<p class="roles-act">
-			<a class="roles-link" href={block.button.href}>
-				{block.button.label}<Icon name="arrow-right" size={18} />
-			</a>
+				{/if}
+			</span>
 		</p>
-	</Card>
-</div>
+	</section>
+{:else}
+	<div class="roles-wrap {block.span ?? ''}" id={block.id}>
+		<Card title={block.title} figure={block.figure} link={block.link ?? undefined}>
+			{#if openTotal === 0}
+				<p class="roles-lede"><InlineText text={block.coveredText} /></p>
+				{#if roles.length}
+					<ul class="shadow" role="list" aria-label="Pick a job to shadow">
+						{#each roles as r (r.key)}
+							<li>
+								<a href="/try?job={r.key}" style:--tone="var(--{r.key})">
+									<span class="dot" aria-hidden="true"></span>
+									<span class="shadow-words">Shadow <strong>{r.job}</strong></span>
+								</a>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			{:else}
+				{#if busiest}
+					<p class="roles-lede">
+						<InlineText text={fillTokens(block.neededText, { job: busiest.job })} />
+					</p>
+				{/if}
+				<div class="roles">
+					{#each open as r (r.key)}
+						<ProgressBar
+							value={r.sundays}
+							max={OPEN_WEEKS}
+							label={r.job}
+							unit="Sundays still need someone"
+							tone={r.key}
+							status={r.sundays === busiest?.sundays ? 'Most needed' : 'Needed'}
+							statusTone="warn"
+						/>
+					{/each}
+				</div>
+				{#if covered.length}
+					<p class="covered-line">
+						Covered for now: {covered.map((r) => r.job).join(', ')}. Newcomers still start there by
+						shadowing.
+					</p>
+				{/if}
+			{/if}
+			<!-- A text link, not a button: the hero and the closing form carry the strong
+	     "Try a Sunday" on the page (one strong call to action per band). -->
+			<p class="roles-act">
+				<a class="roles-link" href={block.button.href}>
+					{block.button.label}<Icon name="arrow-right" size={18} />
+				</a>
+			</p>
+		</Card>
+	</div>
+{/if}
 
 <style>
+	/* Variant line: the eyebrow of the closing band. */
+	.eyebrow {
+		max-width: 46em;
+		padding-block: var(--s-12) var(--s-6);
+		scroll-margin-top: var(--sticky-top);
+	}
+	.eyebrow p {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-2);
+		margin: 0;
+		font-size: var(--t-md);
+		font-weight: 600;
+		line-height: 1.4;
+		color: var(--pub-ink);
+	}
+	.eyebrow :global(strong) {
+		font-weight: 700;
+	}
+	.eye-dot {
+		flex: none;
+		width: 10px;
+		height: 10px;
+		margin-top: 0.5em;
+		border-radius: var(--r-pill);
+		background: var(--tone);
+	}
+	.eye-words {
+		min-width: 0;
+	}
 	.roles-wrap {
 		display: grid;
 		scroll-margin-top: var(--sticky-top);

@@ -1,7 +1,8 @@
 # Public pages: redesign plan (recruitment site)
 
-Status: **plan only, waiting for approval** (written 2026-11-30). Nothing in this document is
-built. It covers home, `/creative`, `/watch`, `/learn`, `/try` and sign in. Wireframes:
+Status: **approved 2026-11-30, building locally** (stage 1, then stages 2 and 8; nothing is live).
+The ten decisions in section 14 were all decided as recommended. It covers home, `/creative`,
+`/watch`, `/learn`, `/try` and sign in. Wireframes:
 [`docs/public-redesign/home-phone.html`](public-redesign/home-phone.html) and
 [`docs/public-redesign/home-desktop.html`](public-redesign/home-desktop.html).
 
@@ -578,9 +579,10 @@ wait until home has settled.
 - The hub preview reuses signed-in components. If one of them pulls in page data or a store, the
   preview gets a small presentational copy instead; the console components are not changed for it.
 
-## 14. Open decisions
+## 14. Decisions (all decided 2026-11-30)
 
-Each has a recommendation. None blocks stage 1 except the first two.
+Every recommendation below was accepted on 2026-11-30 ("go with them"): the recommended option in
+each item is the decision, and the alternatives are kept only as a record of what was weighed.
 
 1. **Headline typeface.** Recommended: Figtree (the sans already loaded) for all public
    headlines, heavy and tight, with the serif kept for quotes and the verse. Alternatives: keep

@@ -37,8 +37,8 @@ export function homePage(): PageMeta {
 			{
 				id: 'hero',
 				type: 'hero',
-				variant: 'reel',
-				title: 'Help every Sunday reach everyone',
+				variant: 'film',
+				title: 'Help Sunday happen',
 				lede: 'The Media Team runs the sound, the screens, the live stream and the cameras at Crestview. No experience needed: you learn it one Sunday at a time, with someone beside you.',
 				photo: mediaRef(photos.hero),
 				buttons: [
@@ -107,6 +107,7 @@ export function homePage(): PageMeta {
 			{
 				id: 'roles',
 				type: 'openRoles',
+				variant: 'line',
 				title: 'Where we need people',
 				figure: 'next 8 Sundays',
 				link: { label: 'How to start', href: '#join' },
@@ -119,9 +120,9 @@ export function homePage(): PageMeta {
 			{
 				id: 'join',
 				type: 'tryForm',
-				variant: 'home',
+				variant: 'closing',
 				title: 'Come and try a Sunday',
-				lede: `Nobody starts knowing how. ${coordinatorList()} will sit you beside someone who does, and you see if you like it.`,
+				lede: `Nothing to sign, and no pressure to come back. ${coordinatorList()} will sit you beside someone who knows the job, and you see if you like it.`,
 				items: facts(),
 				photo: null,
 				formTitle: ''

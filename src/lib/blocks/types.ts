@@ -75,8 +75,9 @@ export type PanelItem = { big: string; text: string };
 
 export type HeroBlock = Base & {
 	type: 'hero';
-	/** photo: the full-bleed home hero; page: the plain page header; reel: the cinematic video hero. */
-	variant: 'photo' | 'page' | 'reel';
+	/** photo: the full-bleed home hero; page: the plain page header; reel: the cinematic video hero;
+	 * film: the dark full-screen film hero (public redesign; uses title, lede, buttons, photo, video, videoTall). */
+	variant: 'photo' | 'page' | 'reel' | 'film';
 	title: string;
 	lede: string;
 	photo: PhotoRef;
@@ -116,6 +117,8 @@ export type JobCardsBlock = Base & {
 
 export type OpenRolesBlock = Base & {
 	type: 'openRoles';
+	/** card: the boxed card; line: one quiet line (public redesign). Missing = card. */
+	variant?: 'card' | 'line';
 	title: string;
 	figure: string;
 	link: Link | null;
@@ -196,8 +199,8 @@ export type CtaBlock = Base & {
 
 export type TryFormBlock = Base & {
 	type: 'tryForm';
-	/** home: words and facts beside the form; page: the /try page with its three steps. */
-	variant: 'home' | 'page';
+	/** home: words and facts beside the form; page: the /try page with its three steps; closing: the dark closing form (public redesign). */
+	variant: 'home' | 'page' | 'closing';
 	title: string;
 	lede: string;
 	/** home: the facts; page: the numbered steps. */

@@ -18,6 +18,7 @@
 		problem = null,
 		job = 'any',
 		idPrefix = 'try',
+		layout = 'card',
 		onresult
 	}: {
 		values?: { name?: string; contact?: string; job?: string };
@@ -27,6 +28,8 @@
 		job?: Choice;
 		/** Unique per page when two forms could share one. */
 		idPrefix?: string;
+		/** card: the white form card (home, /try, the dialog). closing: two numbered steps on the dark closing band. */
+		layout?: 'card' | 'closing';
 		/** In a dialog: the caller draws the answer itself (no navigation) and hears every result. */
 		onresult?: (result: ActionResult) => void;
 	} = $props();
@@ -59,6 +62,7 @@
 	method="POST"
 	action="/try"
 	class="form"
+	class:closing={layout === 'closing'}
 	novalidate
 	use:busyEnhance={{
 		busy: (b) => (sending = b),
@@ -67,81 +71,155 @@
 		after: onresult
 	}}
 >
-	{#if problem}
-		<p class="problem" role="alert"><Icon name="clock" size={20} />{problem}</p>
-	{/if}
+	{#if layout === 'closing'}
+		{#if problem}
+			<p class="problem" role="alert"><Icon name="clock" size={20} />{problem}</p>
+		{/if}
 
-	<Field
-		label="Your name"
-		id="{idPrefix}-name"
-		name="name"
-		autocomplete="name"
-		maxlength={80}
-		required
-		bind:value={name}
-		error={errors.name}
-	/>
-	<Field
-		label="Email or phone"
-		id="{idPrefix}-contact"
-		name="contact"
-		hint="Whichever you would rather we use."
-		autocomplete="email"
-		inputmode="email"
-		autocapitalize="off"
-		maxlength={120}
-		required
-		bind:value={contact}
-		error={errors.contact}
-	/>
-
-	<fieldset class="jobs" aria-describedby={errors.job ? `${idPrefix}-job-err` : undefined}>
-		<legend>Which job would you like to try?</legend>
-		{#each groups as g (g.id)}
-			<div
-				class="grp"
-				role={g.title ? 'group' : undefined}
-				aria-labelledby={g.title ? `${idPrefix}-grp-${g.id}` : undefined}
-			>
-				{#if g.title}<p class="gh" id="{idPrefix}-grp-{g.id}">{g.title}</p>{/if}
-				<div class="opts">
-					{#each g.items as c (c.key)}
-						<label class="opt" class:any={c.key === 'any'}>
-							<input type="radio" name="job" value={c.key} bind:group={picked} />
-							<span
-								class="ic"
-								style:color={c.key === 'any' ? 'var(--acc)' : `var(--${c.key})`}
-								aria-hidden="true"
-							>
-								<Icon name={c.key === 'any' ? 'heart' : jobIcon[c.key]} size={22} />
-							</span>
-							<span class="nm">{c.name}</span>
-							<span class="hint">{c.hint}</span>
-							<span class="tick" aria-hidden="true">
-								<Icon name="check" size={12} stroke={3} />
-							</span>
-						</label>
-					{/each}
-				</div>
+		<fieldset class="step" aria-describedby={errors.job ? `${idPrefix}-job-err` : undefined}>
+			<legend><span class="num" aria-hidden="true">1</span>Which sounds like you?</legend>
+			<div class="tiles">
+				{#each choices as c (c.key)}
+					<label class="tile" class:any={c.key === 'any'}>
+						<input type="radio" name="job" value={c.key} bind:group={picked} />
+						<span
+							class="tic"
+							style:color={c.key === 'any' ? 'var(--acc)' : `var(--${c.key})`}
+							aria-hidden="true"
+						>
+							<Icon name={c.key === 'any' ? 'heart' : jobIcon[c.key]} size={24} />
+						</span>
+						<span class="tnm">{c.name}</span>
+						<span class="hint">{c.hint}</span>
+						<span class="ttick" aria-hidden="true">
+							<Icon name="check" size={14} stroke={3} />
+						</span>
+					</label>
+				{/each}
 			</div>
-		{/each}
-		{#if errors.job}<p class="err" id="{idPrefix}-job-err">{errors.job}</p>{/if}
-	</fieldset>
+			{#if errors.job}<p class="cerr" id="{idPrefix}-job-err">{errors.job}</p>{/if}
+		</fieldset>
 
-	<div class="trap" aria-hidden="true">
-		<label>
-			Leave this one empty
-			<input type="text" name="website" tabindex="-1" autocomplete="off" />
-		</label>
-	</div>
+		<fieldset class="step">
+			<legend><span class="num" aria-hidden="true">2</span>How do we reach you?</legend>
+			<div class="pair">
+				<Field
+					label="Your name"
+					id="{idPrefix}-name"
+					name="name"
+					autocomplete="name"
+					maxlength={80}
+					required
+					bind:value={name}
+					error={errors.name}
+				/>
+				<Field
+					label="Email or phone"
+					id="{idPrefix}-contact"
+					name="contact"
+					hint="Whichever you would rather we use."
+					autocomplete="email"
+					inputmode="email"
+					autocapitalize="off"
+					maxlength={120}
+					required
+					bind:value={contact}
+					error={errors.contact}
+				/>
+			</div>
+		</fieldset>
 
-	<div class="send">
-		<Button type="submit" size="lg" iconEnd="arrow-right" full busy={sending}>Send it</Button>
-		<p class="small">
-			We only use this to get in touch about the Media Team. Nothing to sign, and no pressure to
-			come back.
-		</p>
-	</div>
+		<div class="trap" aria-hidden="true">
+			<label>
+				Leave this one empty
+				<input type="text" name="website" tabindex="-1" autocomplete="off" />
+			</label>
+		</div>
+
+		<div class="send">
+			<Button type="submit" size="lg" iconEnd="arrow-right" full busy={sending}>Send it</Button>
+			<p class="small">
+				We only use this to get in touch about the Media Team. Nothing to sign, and no pressure to
+				come back.
+			</p>
+		</div>
+	{:else}
+		{#if problem}
+			<p class="problem" role="alert"><Icon name="clock" size={20} />{problem}</p>
+		{/if}
+
+		<Field
+			label="Your name"
+			id="{idPrefix}-name"
+			name="name"
+			autocomplete="name"
+			maxlength={80}
+			required
+			bind:value={name}
+			error={errors.name}
+		/>
+		<Field
+			label="Email or phone"
+			id="{idPrefix}-contact"
+			name="contact"
+			hint="Whichever you would rather we use."
+			autocomplete="email"
+			inputmode="email"
+			autocapitalize="off"
+			maxlength={120}
+			required
+			bind:value={contact}
+			error={errors.contact}
+		/>
+
+		<fieldset class="jobs" aria-describedby={errors.job ? `${idPrefix}-job-err` : undefined}>
+			<legend>Which job would you like to try?</legend>
+			{#each groups as g (g.id)}
+				<div
+					class="grp"
+					role={g.title ? 'group' : undefined}
+					aria-labelledby={g.title ? `${idPrefix}-grp-${g.id}` : undefined}
+				>
+					{#if g.title}<p class="gh" id="{idPrefix}-grp-{g.id}">{g.title}</p>{/if}
+					<div class="opts">
+						{#each g.items as c (c.key)}
+							<label class="opt" class:any={c.key === 'any'}>
+								<input type="radio" name="job" value={c.key} bind:group={picked} />
+								<span
+									class="ic"
+									style:color={c.key === 'any' ? 'var(--acc)' : `var(--${c.key})`}
+									aria-hidden="true"
+								>
+									<Icon name={c.key === 'any' ? 'heart' : jobIcon[c.key]} size={22} />
+								</span>
+								<span class="nm">{c.name}</span>
+								<span class="hint">{c.hint}</span>
+								<span class="tick" aria-hidden="true">
+									<Icon name="check" size={12} stroke={3} />
+								</span>
+							</label>
+						{/each}
+					</div>
+				</div>
+			{/each}
+			{#if errors.job}<p class="err" id="{idPrefix}-job-err">{errors.job}</p>{/if}
+		</fieldset>
+
+		<div class="trap" aria-hidden="true">
+			<label>
+				Leave this one empty
+				<input type="text" name="website" tabindex="-1" autocomplete="off" />
+			</label>
+		</div>
+
+		<div class="send">
+			<Button type="submit" size="lg" iconEnd="arrow-right" full busy={sending}>Send it</Button>
+			<p class="small">
+				We only use this to get in touch about the Media Team. Nothing to sign, and no pressure to
+				come back.
+			</p>
+		</div>
+	{/if}
 </form>
 
 <style>
@@ -321,5 +399,218 @@
 		font-size: var(--t-sm);
 		line-height: 1.5;
 		color: var(--ink2);
+	}
+
+	/* ---------- Layout "closing": two numbered steps on the dark closing band ---------- */
+	/* No card. Tiles are light faces on the navy (job colours are drawn for light surfaces);
+	   fields keep the light well. Everything that sits straight on the band uses the stage tokens. */
+	.closing {
+		gap: var(--s-8);
+	}
+	.closing .step {
+		display: grid;
+		gap: var(--s-4);
+	}
+	.closing legend {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		margin: 0 0 var(--s-4);
+		font-size: var(--t-lg);
+		font-weight: 700;
+		line-height: 1.2;
+		color: var(--pub-on-stage);
+	}
+	.num {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 2rem;
+		height: 2rem;
+		border-radius: var(--r-pill);
+		background: var(--pub-on-stage);
+		color: var(--pub-stage);
+		font-size: var(--t-base);
+		font-weight: 800;
+	}
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-2);
+	}
+	.tile {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--s-2);
+		min-height: 5rem;
+		min-width: 0;
+		padding: var(--s-3);
+		border: 3px solid transparent;
+		border-radius: var(--r-md);
+		background: var(--sf);
+		color: var(--ink);
+		cursor: pointer;
+		transition:
+			border-color var(--dur-1) var(--press),
+			background-color var(--dur-1) var(--press),
+			transform var(--dur-1) var(--press);
+	}
+	.tile.any {
+		grid-column: 1 / -1;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-start;
+		min-height: 4rem;
+		gap: var(--s-3);
+	}
+	@media (hover: hover) {
+		.tile:hover {
+			border-color: var(--ink3);
+		}
+	}
+	.tile:active {
+		transform: scale(0.99);
+	}
+	.tile:has(input:checked) {
+		border-color: var(--acc);
+		background: var(--accbg);
+	}
+	.tile:has(input:focus-visible) {
+		outline: 3px solid var(--pub-on-stage);
+		outline-offset: 3px;
+	}
+	.tile input[type='radio'] {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+	.tic {
+		display: grid;
+		place-items: center;
+		width: 24px;
+		height: 24px;
+		flex: none;
+	}
+	.tnm {
+		min-width: 0;
+		font-size: var(--t-base);
+		font-weight: 700;
+		line-height: 1.2;
+		overflow-wrap: break-word;
+	}
+	/* The tick is the checked state's second signal beside the thicker, coloured border. */
+	.ttick {
+		position: absolute;
+		top: var(--s-2);
+		right: var(--s-2);
+		display: grid;
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		border-radius: var(--r-pill);
+		background: var(--acc);
+		color: var(--sf);
+		opacity: 0;
+		transform: scale(0.6);
+		transition:
+			opacity var(--dur-1) var(--press),
+			transform var(--dur-2) var(--ease-spring);
+	}
+	.tile:has(input:checked) .ttick {
+		opacity: 1;
+		transform: none;
+	}
+	.pair {
+		display: grid;
+		gap: var(--s-4);
+	}
+	/* Field (ui/Field.svelte) draws ink text for a light page: restate it for the band. */
+	.closing .step :global(.label) {
+		color: var(--pub-on-stage);
+	}
+	.closing .step :global(.hint) {
+		color: var(--pub-quiet-on-stage);
+	}
+	.closing .step :global(.input) {
+		background: var(--sf);
+		border-color: transparent;
+	}
+	.closing .step :global(.input:focus-visible) {
+		outline-color: var(--pub-on-stage);
+		border-color: transparent;
+	}
+	.closing .step :global(.input[aria-invalid='true']) {
+		border-color: var(--badbg);
+	}
+	/* Errors: the status tint pair (light on the light theme, dark on the dark one) so the words
+	   keep their contrast on the navy. */
+	.closing .step :global(.err),
+	.cerr {
+		align-self: start;
+		padding: var(--s-1) var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--badbg);
+		color: var(--badink);
+		font-size: var(--t-sm);
+		font-weight: 600;
+	}
+	.cerr {
+		margin: 0;
+		justify-self: start;
+	}
+	.closing .send {
+		justify-items: stretch;
+	}
+	.closing .send :global(.btn.primary) {
+		background: var(--pub-on-stage);
+		color: var(--pub-stage);
+	}
+	@media (hover: hover) {
+		.closing .send :global(.btn.primary:hover) {
+			background: color-mix(in srgb, var(--pub-on-stage) 88%, var(--pub-stage));
+		}
+	}
+	.closing .send :global(.btn:focus-visible) {
+		outline: 3px solid var(--pub-on-stage);
+		outline-offset: 3px;
+	}
+	.closing .small {
+		color: var(--pub-quiet-on-stage);
+	}
+	@media (min-width: 720px) {
+		.closing .send {
+			justify-items: start;
+		}
+		.closing .send :global(.btn) {
+			width: auto;
+		}
+	}
+	@media (min-width: 1024px) {
+		/* "Not sure yet" keeps its full-width row; the six jobs are 3 by 2. */
+		.tiles {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.pair {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			align-items: end;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ttick {
+			transform: none;
+		}
+		.tile {
+			transition: none;
+		}
+		.tile:active {
+			transform: none;
+		}
 	}
 </style>

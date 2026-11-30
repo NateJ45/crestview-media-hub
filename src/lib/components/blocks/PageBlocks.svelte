@@ -32,7 +32,10 @@
 	const bleeds = (b: Block) =>
 		b.type === 'hero' || b.type === 'cta' || b.type === 'moments' || b.type === 'manifesto';
 	const home = (b: Block) =>
-		b.type === 'hero' && (b.variant === 'reel' || (b.variant === 'photo' && b.sunday === 'show'));
+		b.type === 'hero' &&
+		(b.variant === 'reel' ||
+			b.variant === 'film' ||
+			(b.variant === 'photo' && b.sunday === 'show'));
 	// Inner pages get the roomier rhythm (PublicShell); the home page keeps its own.
 	const inner = $derived(!blocks.some((b) => !b.hidden && home(b)));
 	const spans = (b: Block) => 'span' in b && !!b.span;

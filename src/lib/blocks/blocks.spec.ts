@@ -141,6 +141,61 @@ describe('validatePageMeta', () => {
 	});
 });
 
+describe('public redesign variants', () => {
+	const link = { label: 'Go', href: '/try' };
+	const hero = {
+		id: 'h',
+		type: 'hero',
+		variant: 'film',
+		title: 'T',
+		lede: 'L',
+		photo: null,
+		buttons: [link],
+		badges: [],
+		sunday: 'hide',
+		video: null,
+		videoTall: null
+	};
+	const roles = {
+		id: 'r',
+		type: 'openRoles',
+		title: 'T',
+		figure: '',
+		link: null,
+		coveredText: 'C',
+		neededText: 'N {job}',
+		button: link
+	};
+	const form = {
+		id: 'f',
+		type: 'tryForm',
+		variant: 'closing',
+		title: 'T',
+		lede: 'L',
+		items: [{ title: 'A', text: 'B' }],
+		photo: null,
+		formTitle: 'F'
+	};
+	const ok = (b: unknown) => validatePageMeta(page([b])).ok;
+
+	it('accepts the film hero and rejects a bad hero style', () => {
+		expect(ok(hero)).toBe(true);
+		expect(ok({ ...hero, variant: 'movie' })).toBe(false);
+	});
+
+	it('accepts openRoles card and line, with or without a style', () => {
+		expect(ok(roles)).toBe(true);
+		expect(ok({ ...roles, variant: 'card' })).toBe(true);
+		expect(ok({ ...roles, variant: 'line' })).toBe(true);
+		expect(ok({ ...roles, variant: 'strip' })).toBe(false);
+	});
+
+	it('accepts the closing try form and rejects a bad style', () => {
+		expect(ok(form)).toBe(true);
+		expect(ok({ ...form, variant: 'footer' })).toBe(false);
+	});
+});
+
 describe('registry', () => {
 	it('describes every block type in plain words', () => {
 		for (const type of BLOCK_TYPES) {

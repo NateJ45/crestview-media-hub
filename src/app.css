@@ -271,6 +271,28 @@
 	--teamink: var(--acc);
 	--youbg: #f2f7fc;
 	--scrim: rgba(2, 16, 40, 0.42);
+
+	/* Public pages (redesign, 2026-11-30; docs/PUBLIC-REDESIGN-PLAN.md). Aliases of the tokens
+	   above, no new hues, so the public renderers say "stage" and "paper" and the theme still
+	   follows. They live here, outside the theme markers, because each one reads a token the
+	   dark block already redefines. The stage is navy in both themes (--chrome). */
+	--pub-stage: var(--chrome); /* the dark section background */
+	--pub-on-stage: var(--side-ink-strong); /* text on the stage (white) */
+	--pub-quiet-on-stage: var(
+		--side-ink
+	); /* secondary text on the stage; AA on --chrome in light, dark and dim */
+	--pub-paper: var(--bg);
+	--pub-tint: var(--sf2); /* the pale band tint (the Card tone="tint" fill) */
+	--pub-ink: var(--ink);
+	--pub-quiet: var(--ink3); /* the lightest text allowed; AA on --bg */
+	--pub-accent: var(--sky);
+	--pub-rule: var(--ln); /* hairlines */
+	/* Public type scale. rem clamps, so the Large text setting never shrinks them. */
+	--pub-display-1: clamp(2.75rem, 8.2vw, 7rem);
+	--pub-display-2: clamp(2.125rem, 5.2vw, 4.5rem);
+	--pub-statement: clamp(1.75rem, 4.4vw, 4rem);
+	--pub-lede: clamp(1.125rem, 1.7vw, 1.5rem);
+	--pub-section: clamp(4.5rem, 10vw, 10rem); /* section rhythm: space above and below a section */
 }
 
 /* Density (2026-11-22). Wide screens get roomier cards; touch screens get 44px controls
@@ -323,6 +345,26 @@
 	--top-h: 76px;
 	--rail-h: 4rem;
 	--tab-label: 0.8125rem;
+}
+
+/* Public display type (redesign): used by the public block renderers only. */
+.pub-display-1,
+.pub-display-2 {
+	margin: 0;
+	font-family: var(--sans);
+	text-wrap: balance;
+}
+.pub-display-1 {
+	font-size: var(--pub-display-1);
+	font-weight: 800;
+	line-height: 0.98;
+	letter-spacing: -0.03em;
+}
+.pub-display-2 {
+	font-size: var(--pub-display-2);
+	font-weight: 700;
+	line-height: 1.02;
+	letter-spacing: -0.025em;
 }
 
 /* Dark theme (2026-11-22): neutral cool greys in a navy frame. The page is darkest, then

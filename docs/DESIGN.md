@@ -425,7 +425,7 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   link. **Exactly one item is marked** (2026-11-29): the lighter pill follows the section in view
   (`currentSection`, then `dockOwner`: the pictures belong to Sunday and "Where we need people"
   to Join, so Sunday is never lit at the form) and glides between items (a view transition element,
-  `dock-indicator`, springy); on other pages nothing is marked. Join is no longer filled on phones.
+  `dock-indicator`, springy); on other pages nothing is marked. Join is the one filled item (white pill, navy text) while the call to action is due: on home from the moment the first section after the hero is in view until the Join section is 25% on screen; on every other page except `/try`. See "Closing form, roles line and filled Join (2026-11-30)".
   On a mouse (`hover: hover` and `pointer: fine`, also on keyboard focus) a link swipes: a sky
   panel then a white one rise behind it and the label rolls to a navy copy, about 450ms. Reduced
   motion: a plain fill, no movement. `view-transition-name: dock` sits on the blurred element
@@ -441,10 +441,9 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   tab order). Any link closes it.
 - **`Closing`** (the `<footer>`): navy in both themes, and short, so it repeats neither the Dock
   nor the Menu: "Team sign in" (or "Back to the hub") and the church's own site, the fine print with
-  Appearance and Text size, and "Crestview Media" at poster size with room under it for the Dock,
-  dealt up letter by letter when it scrolls into view (visual letters are `aria-hidden`, the real
-  text is read once; no movement for reduced motion). The sign-up ask is the page's own last
-  section, never the footer.
+  Appearance and Text size, and bottom padding that clears the Dock. The poster wordmark and its
+  letter-deal animation were removed (2026-11-30): the last big thing a visitor reads is the
+  page's own sign-up section, never the footer or the name.
 - **Back to the hub** (`site/hub-return.ts`): anyone signed in, church staff included, gets it in
   the corner, the Menu and the footer instead of "Team sign in". It returns to the hub page they
   came from (`/my`, `/admin`, `/worship`, `/wiki`; kept for this tab), else their workspace home
@@ -455,6 +454,34 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   It posts to the same `/try` action; a refusal shows its words in the form and a save shows the
   thanks in the dialog (`TryForm`'s `onresult` prop keeps the page from navigating). Without
   scripts the links go to `/try`.
+
+### Closing form, roles line and filled Join (2026-11-30)
+
+Stage 8 of `docs/PUBLIC-REDESIGN-PLAN.md` (sections 5.9, 5.10).
+
+- **`tryForm` variant `closing`** (`blocks/parts/TryFormClosing.svelte`): the dark closing band.
+  Full bleed from inside the component (a `::before` at `inset: 0 calc(50% - 50vw)` in
+  `--pub-stage`, clipped by the shell's `overflow-x: clip`; `PageBlocks` needs no `bleeds`
+  entry), `min-height: 100svh` (90vh from 1024px), padding `--pub-section`, bottom padding
+  clear of the Dock. `block.title` is an `h2.pub-display-1` (rises by lines), `block.lede` at
+  `--pub-lede` in `--pub-quiet-on-stage`; `items` are not drawn. From 1024px words 5fr, form 7fr.
+- **`TryForm` `layout` prop** (`'card'` default, `'closing'`): `card` is the white form as
+  before (home card, `/try`, `TryDialog`). `closing` is no card, two numbered steps: "1. Which
+  sounds like you?" (the same radios, "Not sure yet" chosen first; light tiles with the job icon
+  and colour, 2 columns on phones with "Not sure yet" full width, 4 + 3 from 1024px; a checked
+  tile gets a thick coloured border and a tick, focus is a white ring) then "2. How do we reach
+  you?" (name and email or phone, side by side from 1024px) and one white "Send it" (full width on
+  phones). Field names, the trap field, validation, the `/try` action, `onresult` and the error
+  and thanks states are shared with `card`. Field text on the band is restated with `:global`
+  rules in `TryForm.svelte`; errors use the `--badbg` / `--badink` pair.
+- **`openRoles` variant `line`:** one sentence (`coveredText` or `neededText` with `{job}`)
+  with a job-colour dot (accent dot when every job is covered), 16px weight 600, no card, chips or
+  button, keeping `id`. It sits on the page colour as the eyebrow of the band after it. No variant
+  or `card` is today's card.
+- **Dock Join:** `joinFilled` in `Dock.svelte`. On home it is true once some home section is in
+  view (the hero is behind, `currentSection` is not '') and until `#join` has risen above 75% of
+  the viewport height; on other pages always, except `/try`. No transition for reduced motion. The
+  one-marked-item rule is unchanged: the indicator keeps following the section in view.
 
 ## Motion
 
@@ -1065,6 +1092,14 @@ The five public pages (home, learn, watch, try, creative) are built from a list 
 - **Reduced motion, or GSAP not loading**: a plain one-screen hero with the footage (no knockout, zoom or runway), headline, lede and buttons as above; Under reduced motion nothing plays until the visitor presses Play. A visible **Pause/Play** button (`IconButton`, 44px) stops the video and the reel (WCAG 2.2.2). The no-script styles live in `app.html`, never in `<svelte:head>` (a client navigation would make them live).
 - **Design picks** (patterns only, 2026-11-28): Hazel (first frame carries headline, one line and two buttons), LEOLEO (short scrubbed runway, no snap), Cornerstone Church (native-length hero, headline and actions bottom left), NN/g "Scrolljacking 101" (keep effects short, never put the key content behind them). No good Skip example was found; ours is a plain link.
 
+### The film hero (2026-11-30)
+
+- **`hero` variant `film`** (`parts/HeroFilm.svelte`) replaces the reel for the public redesign (`docs/PUBLIC-REDESIGN-PLAN.md` 5.1). It uses `title`, `lede`, `buttons`, `photo`, `video` and `videoTall`; `sunday`, `knockout`, `stills`, `jobs` and `badges` are ignored. No knockout, no zoom runway and no Skip pill. `PageBlocks` treats it like the reel (full bleed, outside `.page-wrap`); the white top corners come from `PublicShell` (`onDark` on `/` and `/creative`), so nothing is keyed off the variant.
+- **Frame**: one section, `100svh` (min 560px), `--pub-stage`, starting under the floating corners. The film is `object-fit: cover`, `videoTall` in portrait and `video` in landscape (`pickVideo` over `libraryVideos`, the same public-ready gate as the reel). The poster is the library poster, else `block.photo`, else the hub's first still, painted at once as an `img` under the `video`. With no ready video the still is the hero, full bleed.
+- **Words** (server-rendered, never hidden): bottom left, `h1` in `.pub-display-1`, lede at `--pub-lede` (max 34em; under 720px only the first sentence shows, `splitLede`, the rest stays for screen readers), then one row: a filled white button, a plain underlined link, and the Pause/Play `IconButton` (44px) at the end of the same row. On phones the button is full width and the link and Pause share the next line. Content clears the top corners (`--topline-h`) and the Dock (`--dock-clear`). A bottom-up scrim of `--pub-stage` sits behind the words, and a light one behind the corners.
+- **Motion**: the words rise 16px and fade in once on load (CSS, 560ms, only under `prefers-reduced-motion: no-preference`). On scroll the media scales 1 to 0.96 and gains `--r-xl` over the first 60% of the hero's scroll out (GSAP ScrollTrigger via `loadMotion()` in `onMount`, `gsap.matchMedia()`, `scrub`, reverted on destroy; no pin, no snap). If GSAP fails to load nothing changes.
+- **Video**: muted, `playsinline`, `loop`, `preload="metadata"`, started after mount. Under reduced motion or Save-Data it does not play (poster plus Play). It pauses when the hero is off screen (IntersectionObserver) and resumes on return unless the visitor paused it. The Pause/Play button is drawn only when a video resolves.
+
 - **`jobCards` variant `fan`** (`parts/JobCardsFan.svelte`, polished 2026-11-29; the name is kept so stored pages still validate): home's `#jobs` section. The figures (`panels`: a big numeral and a short phrase, defaults in `DEFAULT_PANELS` in `src/lib/blocks/fan.ts`) have their OWN row of three white cards above the jobs; then the four AV jobs as plain cards, one column, two from 640px, four from 1024px: photo (4:3), colour bar, name, ALL of the words (never clamped), the time it asks and "What it involves". No tilt, no overlap, no GSAP (the old fan overlapped its cards and cut their text). A card opens a quick look (`Sheet`): what it involves, what a Sunday asks, what you need to start, the time, "Try <job>" to `/try?job=<key>` and "Watch a video first" to `/learn`. The section's link goes to `/creative` for the two Creative jobs. The reel hero's film strip links to `#jobs`. `fanCards`, `aside` and `portionIndex` in `fan.ts` are no longer drawn (kept, with their tests, for stored fan pages).
 
 ### Inner pages (learn, watch, try, creative)
@@ -1099,6 +1134,14 @@ Three blocks: `moments` is home's one proof section (a calm lead-and-two band si
 - **`manifesto`** (`ManifestoBlock.svelte`; fields `photo`, `lines` up to 5). A 100svh photo sticks inside a 180svh track, so the pale panel rises over a still picture. The panel's crest is an overlay clipped by a 121-point polygon, y = 100 - 100 A / (1 + d^2)^1.5 with A = 1 - (1 - p)^2.2, d = (x - 50) / (12 + 310 p^4) (the divisor doubled below 768px) and p = clamp((innerHeight - sectionTop) / (0.72 innerHeight)): a small centred hump that spreads and flattens, and runs backwards on the way up. The sentences are Newsreader, `clamp(2.1rem, 1.7rem + 1.7vw, 3rem)`, in a 14em centred column, split into per-letter spans under a visually-hidden full sentence (the letters are `aria-hidden`). Per paragraph: 40 units fading in to faint (0.2), then (letters + 10) units in which each letter darkens 0.2 to 1 over 10 overlapping units, left to right; the next paragraph follows. Scroll maps from the first paragraph's top to the last one's bottom, each 80% down the screen; opacities are quantised to 0.02 and written only when they change. Reduced motion: a flat edge (no crest), a 100svh track and every letter fully dark.
 - **`guides` variant `fly`** (`parts/GuidesFly.svelte`; optional `statement`, default "Learn the jobs at home, at your own pace."). It shows the free YouTube videos (the ones with a still). A tall track with a 100vh sticky stage and 1400px perspective: the centred statement holds, then blurs to 6px, fades and shrinks to 0.82, while the cards fly in from above, below and the sides along slightly curved paths (start scale 0.9, depth -160px, tilt 14, swing 16, bank 9 degrees, a 3px blur that sharpens) in rank order (the centre top first, then its neighbours, outward), 0.06 progress units apart with a quartic ease-out, into a 3-column grid that then drifts up to show the last row. Progress is smoothed (blend = 1 - 0.82^dt). Only above 1000px with 6 or more cards; below that, under reduced motion, and as soon as keyboard focus enters the grid, it is a normal flowing grid. Card hover or focus: a thin border appears and "Watch" underlines. `/learn` uses it for its top block (`start`).
 - **New field kinds** for these: `media` (a library photo or video ref, shown as a text box like `video`) and `number` (a whole number from `min` to `max`, optional); `lines` and `items` also take a `max`. A stored page only gains a new block when someone adds it in the page editor (or the page is re-seeded): the code defaults apply only to a page with no published copy.
+
+### Public redesign (in progress, 2026-11-30)
+
+The plan is `docs/PUBLIC-REDESIGN-PLAN.md`. Stage 1 lays the schema and tokens; the renderers and page defaults land in the next stages, so until then these variants validate and show in the page editor but nothing draws them.
+
+- **Tokens** (`src/app.css`, group "Public pages", aliases of existing tokens, no new hues): `--pub-stage` (= `--chrome`, dark navy in both themes), `--pub-on-stage` (= `--side-ink-strong`), `--pub-quiet-on-stage` (= `--side-ink`, AA on the stage), `--pub-paper` (= `--bg`), `--pub-tint` (= `--sf2`), `--pub-ink` (= `--ink`), `--pub-quiet` (= `--ink3`), `--pub-accent` (= `--sky`), `--pub-rule` (= `--ln`).
+- **Type scale**: `--pub-display-1` `clamp(2.75rem, 8.2vw, 7rem)`, `--pub-display-2` `clamp(2.125rem, 5.2vw, 4.5rem)`, `--pub-statement` `clamp(1.75rem, 4.4vw, 4rem)`, `--pub-lede` `clamp(1.125rem, 1.7vw, 1.5rem)` and `--pub-section` `clamp(4.5rem, 10vw, 10rem)` (section rhythm). All in rem, so Large text never shrinks them. Two classes for the public renderers: `.pub-display-1` (Figtree 800, line height 0.98, tracking -0.03em) and `.pub-display-2` (700, 1.02, -0.025em), both balanced and with no margin.
+- **New variants**: `hero` style `film` (existing fields only: title, lede, buttons, photo, video, videoTall); `openRoles` optional `variant` `card` or `line` (missing means `card`, so stored pages still validate); `tryForm` style `closing`. Their editor words are in `CHOICE_WORDS` (`edit.ts`). Renderers: not built yet.
 
 ### How to add a block
 
@@ -1622,7 +1665,6 @@ Patterns borrowed from a commercial church dashboard (patterns only).
 - **Share panel** (`SharePanel`): the address in words, Copy link, and a QR code drawn in the page by `#lib/qr` (the encoder the gear stickers use; no service, no dependency). `secret` is for a private link (the calendar feed): the address stays hidden until "Show the address", and the panel says it is yours alone. On a guide it sits in the page aside, and in a Sheet from "Share" when the aside is folded.
 - **Sign-up steps** (`admin/SignupSteps`): a read-only Sheet on `/admin/enquiries` listing what really happens to a Try a Sunday enquiry and whether the email step is on (no Sheet connected means it is off). It names no address.
 - **Roles**: each row says when the person last signed in ("Not yet" for nobody), and people who have never signed in are their own table.
-
 
 ## Boards and the stats header (fix-s3-boards, 2026-11-30)
 
