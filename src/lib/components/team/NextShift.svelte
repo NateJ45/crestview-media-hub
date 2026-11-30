@@ -105,7 +105,7 @@
 	};
 </script>
 
-<Card tone="sky" pad="lg" label="Your next Sunday">
+<Card tone="sky" elevation="lifted" wash={next.jobs[0]?.tone} pad="lg" label="Your next Sunday">
 	<div class="ticket" style:view-transition-name={vtName('sunday', next.date)}>
 		{#if thanks}
 			<p class="thanks" role="status">

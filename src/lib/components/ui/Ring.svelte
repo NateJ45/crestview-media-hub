@@ -85,7 +85,7 @@
 		stroke-width: 10;
 	}
 	.track {
-		stroke: var(--sf2);
+		stroke: var(--well);
 	}
 	.fill {
 		stroke: var(--c);

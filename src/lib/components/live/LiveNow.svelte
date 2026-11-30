@@ -284,7 +284,7 @@
 		min-width: 0;
 		border-radius: var(--r-lg);
 		background: var(--sf);
-		box-shadow: var(--e-1);
+		box-shadow: var(--elev-lifted);
 		overflow: hidden;
 	}
 	.top {

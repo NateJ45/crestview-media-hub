@@ -82,8 +82,10 @@
 	.track {
 		height: 10px;
 		border-radius: var(--r-pill);
-		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		background: var(--well);
+		box-shadow:
+			var(--well-shadow),
+			inset 0 0 0 1px var(--ln);
 		overflow: hidden;
 	}
 	.fill {

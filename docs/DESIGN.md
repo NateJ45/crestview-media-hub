@@ -62,7 +62,8 @@ Nobody gets a lesser version:
 | Token                   | Light                     | Dark                      | Use                                                         |
 | ----------------------- | ------------------------- | ------------------------- | ----------------------------------------------------------- |
 | `--chrome`              | #032868                   | #0d1d3d (navy)            | Sidebar, phone header, frame around the page                |
-| `--bg`                  | #f7f6f3                   | #0c0e12                   | Page panel                                                  |
+| `--bg`                  | #f7f6f3                   | #0c0e12                   | Public pages (inside `.app` it is remapped to `--page`)     |
+| `--page`                | #efece6                   | #0c0e12 (= `--bg`)        | Signed-in page panel: a step darker than the cards          |
 | `--sf`                  | #ffffff                   | #171a21                   | Cards                                                       |
 | `--sf2`                 | #f2f0ec                   | #21252f                   | Inset areas, table heads, quiet fills                       |
 | `--ln` / `--ln2`        | #e5e1da / #d6d0c7         | #343a47 / #525a6b         | Hairlines / input borders                                   |
@@ -188,8 +189,48 @@ Large), `--lh-head` 1.2. Tabular numerals everywhere.
 - Dark mode steps: navy chrome around neutral cool greys: page `--bg`, card `--sf`, inset `--sf2`
   (1.11 and 1.14:1), hairline 1.5:1 on the card. The one lead card (`Card tone="sky"`) sits on
   `--lead`, a sky-tinted grey. Never put `--sf` on `--sf`.
-- Elevation: `--e-1` hairline ring plus a 2px shadow (cards), `--e-2` lifted (hover on link
-  cards), `--e-3` overlays and sheets. Dark mode uses rings only. Motion tokens: see "Motion".
+- Elevation: see "Depth and surfaces" below (`--e-1` raised cards, `--e-2` lifted, `--e-3`
+  overlays and sheets). Motion tokens: see "Motion".
+
+### Depth and surfaces (2026-11-30)
+
+The signed-in areas (`/my`, `/admin`, `/worship`, `/wiki`) are layered so a card reads as a sheet on
+a panel, not as white on white. One token pass, applied in `ui/Card` and every component that
+already used `--e-1`; no page sets its own shadow.
+
+- **Page step.** Inside `.app`, `--bg` is remapped to `--page`: light #efece6 against the card
+  `--sf` #ffffff (8 points of lightness, same warm hue). Dark and the booth dim already had the
+  step (page darkest, card, then inset), so `--page` there is `--bg`. Public pages keep `--bg`.
+- **Card edge.** Two parts: a hairline ring in `--edge` (a touch firmer than `--ln`) and a soft low
+  shadow, plus a 1px lighter inner top edge `--hi`. All live in `--e-1`.
+- **Sunken wells.** `--well` (light #ece9e2, dark #0f1217, booth dim #070a0d) with `--well-shadow` (a faint
+  inner top shadow) is for what is set INTO a card: input fields (`.input`, `Field`), `ProgressBar`
+  and `SegMeter` tracks, the `Ring` track, the plot area of `AreaChart` and `BarChart` (gridlines use
+  `--grid`, a 14% ink mix) and `EmptyState`. A well is never a card and never holds a card. Input
+  borders at rest are `--ctl` (4.4:1 on a card, 3.7:1 on a well, dark 3.7 and 4.0), because a field's
+  boundary must be 3:1 (WCAG 1.4.11); the old `--ln2` border was 1.5:1.
+- **Lead-card tint.** A lifted `Card` takes a wash of a job or hue background from the existing tokens:
+  `wash="cam"` (a job, `--cambg`) or a hue (`--a-orangebg`); a headed lifted card with no `wash` takes
+  its header's hue (Needs you is orange, the Academy lead its own). `NextShift` and `ShadowHero` pass the
+  person's job. `--wash-k` is the strength (60% light, 100% dark, where the backgrounds are 8 to 15%
+  alphas). Never green, red, amber or grey (status), and the job's name still sits beside its colour.
+  Worst measured pair: `--ink3` on the wash is 6.6:1 light and 4.6:1 dark (a cyan hue on the lead sky;
+  job tones are higher), `--ink2` 9.6 and 7.1, links 11.7 and 5.9.
+- **Faceplate.** `--plate`: 1px lines every 4px at 5% ink (4% dark), CSS only, on the tinted header
+  band of a headed `Card` and nowhere else (not the body, `PageHeader`, sidebar or public pages). It
+  is dropped under `data-text="large"` and below 360px wide. No image, noise, blur or glow.
+- **Do.** Put a card on the page, a field or track IN a card, and one lifted element per screen. Take
+  every shadow, edge and well from the tokens. **Don't.** Add a `box-shadow` of your own, put a card
+  on a card, use a well as a button, tint with green, red or amber, or lift two things on one screen.
+- **Three elevation levels**, named tokens: `--elev-flat` (hairline only: wells, table bodies, quiet
+  `tone="tint"` cards), `--elev-raised` (a normal card; `--e-1` is its older name) and `--elev-lifted`
+  (the one lead element on a screen; `--e-2`). `--e-3` stays for overlays and sheets. `Card` takes
+  `elevation="flat|raised|lifted"`; lifted is set on the next-shift hero (`NextShift`, `ShadowHero`),
+  the Academy lead (`LeadCard`), "Needs you" on `/admin` and the live caller bar (`LiveNow`, same token).
+  One lifted element per screen; if two compete, one is not the lead.
+- **Hover and press.** A card with an `href` rises one level on hover (flat to raised, raised to
+  lifted, plus the 2px translate) and sinks back on press (rest shadow, scale 0.985). Transform and
+  shadow only, 120 to 200ms, no layout shift; `prefers-reduced-motion` removes the transitions.
 
 ## Frame
 

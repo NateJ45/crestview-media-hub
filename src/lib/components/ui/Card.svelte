@@ -1,6 +1,8 @@
 <script lang="ts">
 	// The basic surface. `href` makes the whole card one link (keep only one link
-	// inside). `job` adds a coloured top edge for that job; the job's name must still
+	// inside). `elevation` is the depth level (app.css "Elevation"): raised is a normal card, lifted
+	// is the ONE lead element on a screen, flat is a quiet card (tone tint defaults to it); a
+	// card with an `href` rises one level on hover and sinks on press. `job` adds a coloured top edge for that job; the job's name must still
 	// appear in the card. `flush` drops the padding for cards holding lists or tables.
 	//
 	// Dashboard cards: pass `title` for the card header row (title, an inline `figure`
@@ -23,6 +25,8 @@
 		href,
 		pad = 'md',
 		tone = 'default',
+		elevation,
+		wash,
 		job,
 		sem,
 		label,
@@ -43,6 +47,11 @@
 		/** `line`: a headed card with nothing to show yet, its header plus one sentence. */
 		pad?: 'md' | 'lg' | 'flush' | 'line';
 		tone?: 'default' | 'tint' | 'sky' | 'warn';
+		/** Depth: 'flat' | 'raised' (the default; 'flat' for tone tint) | 'lifted' (the one lead card). */
+		elevation?: 'flat' | 'raised' | 'lifted';
+		/** A job (`sound`...) or hue (`orange`...) whose soft background washes a LIFTED card. A headed lifted
+		 *  card with none takes its header's hue. Never green, red or grey: those are status. */
+		wash?: string;
 		job?: Job;
 		/** A key in #lib/semantics.ts: the header gets that icon tile and a tint of its hue. */
 		sem?: string;
@@ -66,6 +75,14 @@
 
 	const uid = $props.id();
 	const hid = $derived(titleId ?? `card-${uid}`);
+	const elev = $derived(elevation ?? (tone === 'tint' ? 'flat' : 'raised'));
+	const JOBS = ['sound', 'pp', 'stream', 'cam', 'photo', 'video'];
+	const washBg = $derived.by(() => {
+		if (elev !== 'lifted') return undefined;
+		const k = wash ?? (title && signed ? lookup(tileSem).hue : undefined);
+		if (!k || ['ok', 'warn', 'neutral', 'slate'].includes(k)) return undefined;
+		return JOBS.includes(k) ? `var(--${k}bg)` : `var(--a-${k}bg)`;
+	});
 	// Every headed card has its icon tile: the named one, else one read from the title.
 	const signed = $derived(/^\/(my|admin|wiki|welcome|worship)(\/|$)/.test(page.url.pathname));
 	const tileSem = $derived(sem ?? (title ? semForTitle(title, page.url.pathname) : 'fallback'));
@@ -113,8 +130,10 @@
 	<a
 		{href}
 		data-tour={tour}
-		class="card link pad-{pad} tone-{tone} {extra}"
+		class="card link pad-{pad} tone-{tone} elev-{elev} {extra}"
 		class:job={!!job}
+		class:washed={!!washBg}
+		style:--washbg={washBg}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 	>
 		{@render children()}
@@ -123,9 +142,11 @@
 	<svelte:element
 		this={as}
 		data-tour={tour}
-		class="card headed tone-{tone} {extra}"
+		class="card headed tone-{tone} elev-{elev} {extra}"
 		class:line={pad === 'line'}
 		class:job={!!job}
+		class:washed={!!washBg}
+		style:--washbg={washBg}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 		aria-labelledby={hid}
 	>
@@ -159,8 +180,10 @@
 {:else}
 	<svelte:element
 		this={as}
-		class="card pad-{pad} tone-{tone} {extra}"
+		class="card pad-{pad} tone-{tone} elev-{elev} {extra}"
 		class:job={!!job}
+		class:washed={!!washBg}
+		style:--washbg={washBg}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 		aria-label={label}
 		data-tour={tour}
@@ -178,9 +201,22 @@
 		min-width: 0;
 		background: var(--sf);
 		border-radius: var(--r-lg);
-		box-shadow: var(--e-1);
+		box-shadow: var(--card-elev);
 		color: var(--ink);
 		overflow: hidden;
+	}
+	/* Depth: --card-elev is what it rests at, --card-up what hover rises to (one level). */
+	.elev-flat {
+		--card-elev: var(--elev-flat);
+		--card-up: var(--elev-raised);
+	}
+	.elev-raised {
+		--card-elev: var(--elev-raised);
+		--card-up: var(--elev-lifted);
+	}
+	.elev-lifted {
+		--card-elev: var(--elev-lifted);
+		--card-up: var(--elev-lifted);
 	}
 	.pad-md {
 		padding: var(--card-pad);
@@ -218,8 +254,17 @@
 	.ch.tinted {
 		justify-content: flex-start;
 		gap: var(--s-2) var(--s-3);
-		background: color-mix(in srgb, var(--huebg) 70%, transparent);
+		background: var(--plate), color-mix(in srgb, var(--huebg) 70%, transparent);
 		border-bottom-color: color-mix(in srgb, var(--hue) 28%, var(--ln));
+	}
+	/* The faceplate lines are for Standard text on a normal phone and up. */
+	@media (max-width: 359px) {
+		.ch.tinted {
+			background: color-mix(in srgb, var(--huebg) 70%, transparent);
+		}
+	}
+	:global(:root[data-text='large']) .ch.tinted {
+		background: color-mix(in srgb, var(--huebg) 70%, transparent);
 	}
 	.ch-tile {
 		display: inline-flex;
@@ -351,18 +396,39 @@
 
 	.tone-tint {
 		background: var(--sf2);
-		box-shadow: none;
 	}
 	.tone-sky {
 		background: var(--lead);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sky) 30%, transparent);
+		box-shadow:
+			var(--card-elev),
+			inset 0 0 0 1px color-mix(in srgb, var(--sky) 30%, transparent);
 	}
 	.tone-sky .ch {
 		border-color: color-mix(in srgb, var(--sky) 25%, transparent);
 	}
+	/* Lead-card tint: a wash of the job or hue over the card (or the lead sky), strong enough to see,
+	   light enough that ink and --ink3 keep AA (measured in DESIGN.md "Depth and surfaces"). */
+	.elev-lifted.washed {
+		background:
+			linear-gradient(
+				color-mix(in srgb, var(--washbg) var(--wash-k), transparent),
+				color-mix(in srgb, var(--washbg) var(--wash-k), transparent)
+			),
+			var(--sf);
+	}
+	.elev-lifted.washed.tone-sky {
+		background:
+			linear-gradient(
+				color-mix(in srgb, var(--washbg) var(--wash-k), transparent),
+				color-mix(in srgb, var(--washbg) var(--wash-k), transparent)
+			),
+			var(--lead);
+	}
 	.tone-warn {
 		background: var(--warnbg);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 30%, transparent);
+		box-shadow:
+			var(--card-elev),
+			inset 0 0 0 1px color-mix(in srgb, var(--warn) 30%, transparent);
 	}
 	.job::before {
 		content: '';
@@ -379,11 +445,13 @@
 	}
 	@media (hover: hover) {
 		.link:hover {
-			box-shadow: var(--e-2);
+			box-shadow: var(--card-up);
 			transform: translateY(var(--lift));
 		}
 	}
+	/* Press sinks: back down to the rest level, no shadow growth, and a hair smaller. */
 	.link:active {
-		transform: scale(0.985);
+		box-shadow: var(--card-elev);
+		transform: translateY(0) scale(0.985);
 	}
 </style>
