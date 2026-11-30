@@ -62,6 +62,7 @@ export const GOLDEN: [string, RegExp, Who?][] = [
 	['welcome slide', /checklist:traditional-propresenter/],
 	['go live five minutes before', /checklist:traditional-stream/],
 	['training', /screen:|path:/],
+	['practise streaming', /screen:\/my\/learn\/stream/],
 	// coordinators
 	['balcony flickers', /^fault:f1/, 'c'],
 	['enquiries', /screen:\/admin\/enquiries/, 'c'],

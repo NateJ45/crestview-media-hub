@@ -9,7 +9,8 @@ export const DRILL_IDS = [
 	'find-the-fault',
 	'signal-path',
 	'which-first',
-	'find-the-control'
+	'find-the-control',
+	'stream-check'
 ] as const;
 export type DrillId = (typeof DRILL_IDS)[number];
 
@@ -111,6 +112,18 @@ export const DRILLS: readonly Drill[] = [
 		words:
 			'A sentence describes a moment on a Sunday. Under the picture is a list of every control on the desk, grouped by where it sits: choose the one you would reach for, then read why.',
 		href: '/my/learn/desk?mode=check'
+	},
+	{
+		id: 'stream-check',
+		title: 'Stream check',
+		job: 'Stream and Camera',
+		paths: ['stream', 'camera'],
+		skill: 'Know what to check, in what order, and which shot fits.',
+		icon: 'live',
+		hue: 'sky',
+		how: 'Five short questions on going live, sound at home and shots. No clock.',
+		words:
+			'Five questions about the stream. Most have four answers to pick from; one asks you to put steps in order with up and down buttons.'
 	}
 ];
 

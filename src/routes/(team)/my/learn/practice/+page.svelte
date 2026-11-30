@@ -24,5 +24,8 @@
 			with Find the control.
 		</p>
 	</Card>
+	<Card href="/my/learn/stream" title="Stream" job="stream" pad="line">
+		<p>Practise going live, watching the stream and choosing shots, for both services.</p>
+	</Card>
 	<PracticeRounds results={data.results} />
 </div>

@@ -1824,6 +1824,17 @@ A page whose cards end more than about 300px above the fold at 1440x900 is fille
 - **Drawing:** on demand only (no frame when nothing moves), paused off screen and in a hidden tab, pixel ratio at most 2, everything freed on leave (geometry, textures, environment, renderer and its context).
 - **Don't:** load three.js anywhere but this view; add post-processing or helper libraries; show a canvas before the model is ready; colour a control's state red or green; let a tap turn the desk.
 
+## Stream trainer (2026-11-30)
+
+`components/stream/` on `/my/learn/stream` (README "Stream trainer"). The same shape as the sound desk trainer: an `AcademyHeader` on the Job paths tab, a `Segmented` set-up switch with the "where it goes next" line under it, a `Segmented` mode switch (Explore, Try it, Check yourself), and no tab of its own.
+
+- **The practice screen** (`StreamScreen`) is a console-face panel (`--face`, `--faceink`) with a "Practice version of ..., not the real app" tag. It keeps the real regions but our own drawing: Traditional is scenes, preview, program, meter, transition, start and status (on a phone: preview and program side by side, the scene list wrapping under them; from 900px the scene list is a column on the left); Contemporary is the stream output, meter, clear, start and status. In Explore the lit region has a gold outline and the rest dim; in Try it the controls work. Pictures are `StreamScene` drawings in fixed monitor colours (the same in both themes), with "Picture frozen" and "No picture" written on the picture.
+- **Meter** (`StreamMeter`): a word beside the bar ("Good level", "Too quiet", "Too loud", "No sound"), the top zone hatched, amber only for too loud; the bar moves only without reduced motion.
+- **Status** uses `StatusLamp` with practice words ("Sending (practice)", "Not sending"). This is the one place a lamp is driven by something other than `service-status.ts`: a closed simulation, always worded as practice.
+- **At home** (`FarEnd`): a drawn phone showing nothing yet, on its way (three dots, still under reduced motion), arrived, still showing, or ended. It teaches checking the far end, not only the button.
+- **Calm marks:** a step out of order says what comes first and changes nothing; a wrong response says what would have happened and what is better; "Not this time" and dashed borders, never red.
+- **Layout:** from 1100px the screen and At home sit side by side with the words in a column on the right; below that everything stacks. Every target is 44px or more.
+
 ## Tours and tips (`src/lib/tours/`, `components/tours/`)
 
 One engine, no dependency. A step points at an element by `data-tour="<key>"` (space-separated when one element serves two), never by class or text.

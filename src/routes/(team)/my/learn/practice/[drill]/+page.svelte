@@ -4,6 +4,7 @@
 	import FrameIt from '#lib/components/practice/FrameIt.svelte';
 	import OnCue from '#lib/components/practice/OnCue.svelte';
 	import SignalPath from '#lib/components/practice/SignalPath.svelte';
+	import StreamCheck from '#lib/components/practice/StreamCheck.svelte';
 	import WhichFirst from '#lib/components/practice/WhichFirst.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { PageHeader } from '#lib/components/ui/index.js';
@@ -36,6 +37,8 @@
 					<FindFault {learn} round={turn} guides={data.guides} {finish} />
 				{:else if data.id === 'signal-path'}
 					<SignalPath {learn} round={turn} {finish} />
+				{:else if data.id === 'stream-check'}
+					<StreamCheck {learn} round={turn} {finish} />
 				{:else}
 					<WhichFirst {learn} round={turn} cards={data.cards} {finish} />
 				{/if}
