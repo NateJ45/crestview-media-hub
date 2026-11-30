@@ -151,7 +151,7 @@ export interface SignInRow {
 }
 
 /** Better Auth's D1 dates can come back as ISO text or as epoch numbers. */
-function toIso(v: unknown): string {
+export function toIso(v: unknown): string {
 	if (typeof v === 'number') return new Date(v < 1e12 ? v * 1000 : v).toISOString();
 	const n = Number(v);
 	if (typeof v === 'string' && v !== '' && Number.isFinite(n)) return toIso(n);

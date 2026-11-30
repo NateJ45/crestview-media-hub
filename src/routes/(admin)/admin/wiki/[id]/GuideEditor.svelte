@@ -31,9 +31,11 @@
 	import { detailsLine } from '#lib/wiki/details-line.js';
 	import { uploadWikiPicture } from '#lib/wiki/upload.js';
 	import { suggestSlug } from '#lib/wiki/tree-edit.js';
-	import { inSentence } from '#lib/wiki/when.js';
-	import { AREAS, JOBS, WIKI_LIMITS } from '#lib/wiki/types.js';
-	import { fmtAgo, fmtStamp } from '../../format.js';
+	import { AREAS, JOBS, WIKI_LIMITS, areaLabel } from '#lib/wiki/types.js';
+	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
+	import SharePanel from '#lib/components/SharePanel.svelte';
+	import { page } from '$app/state';
+	import { fmtStamp, lastSaved } from '../../format.js';
 	import type { PageProps } from './$types';
 
 	type FormShape = {
@@ -228,10 +230,26 @@
 	onMount(() => (apple = isApple(navigator.platform || navigator.userAgent)));
 
 	const ss = $derived(saveState({ dirty, submitting, isNew }));
+	// "Last saved 5 minutes ago": from this session's save, else from when the guide was last saved.
+	const savedIso = $derived(
+		savedAt ? new Date(savedAt).toISOString() : isNew ? '' : (data.page?.updatedAt ?? '')
+	);
 	const stateWords = $derived(
-		ss === 'saved' && savedAt
-			? `Saved ${inSentence(fmtAgo(new Date(savedAt).toISOString(), now))}`
-			: SAVE_WORDS[ss]
+		ss === 'saved' ? lastSaved(savedIso, now) || SAVE_WORDS.saved : SAVE_WORDS[ss]
+	);
+	const frameState = $derived(
+		isNew
+			? { label: 'Not created yet', tone: 'neutral' as const }
+			: data.page!.archivedAt
+				? { label: 'Archived', tone: 'neutral' as const }
+				: { label: 'Live', tone: 'ok' as const }
+	);
+	const seen = $derived(
+		isNew
+			? 'Once created, everyone on the team who signs in can read it.'
+			: data.page!.archivedAt
+				? 'Nobody on the team sees it while it is archived.'
+				: `Everyone on the team who signs in can read it${areaLabel(area) ? `, under ${areaLabel(area)}` : ''}.`
 	);
 	const stateMore = $derived(
 		ss === 'unsaved' && draftKept ? 'A copy is kept on this computer.' : ''
@@ -410,90 +428,109 @@
 	</header>
 	<TourSlot part="card" />
 
-	<BlockEditor
-		bind:this={editor}
-		bind:value={body}
-		bind:tab
-		bind:mode
-		{links}
-		upload={uploadWikiPicture}
-		maxImageBytes={WIKI_LIMITS.assetBytes}
-		error={errors.body}
-		previewTitle={title}
-		previewSummary={summary}
+	<EditorFrame
+		wide={mode !== 'rich'}
+		bare
+		state={frameState}
+		saved={isNew ? 'Not saved yet' : lastSaved(savedIso, now)}
+		by={data.page?.updatedBy ?? ''}
+		visibility={seen}
+		label="About this guide"
 	>
-		{#snippet lead()}
-			<div class="lead">
-				{#if !isNew && data.page!.archivedAt}
-					<p class="banner warn" role="status">
-						This guide is archived, so the team cannot see it. Bring it back from Archived guides on
-						the list.
-					</p>
-				{/if}
-				{#if pending}
-					<div class="banner" role="status">
-						<p>
-							You have changes from {fmtStamp(new Date(pending.draft.savedAt).toISOString())} that were
-							not saved.
-							{#if pending.older}
-								They were started from an older version of this guide, so check them before you
-								save.
-							{/if}
-						</p>
-						<div class="row">
-							<Button type="button" onclick={keepDraft}>Keep them</Button>
-							<Button type="button" variant="secondary" onclick={dropDraft}>Throw them away</Button>
-						</div>
-					</div>
-				{/if}
-				{#if f?.message && !f.ok}
-					<p class="banner {f.stale ? 'warn' : 'bad'}" role="alert">{f.message}</p>
-				{/if}
-
-				<label class="lbl" for="g-title">Title</label>
-				<!-- Textareas that grow, so a long title or summary wraps instead of being cut off. -->
-				<textarea
-					id="g-title"
-					name="title"
-					class="t-in"
-					rows="1"
-					use:autogrow={title}
-					bind:value={title}
-					maxlength={WIKI_LIMITS.title}
-					required
-					autocomplete="off"
-					placeholder="What is this guide for?"
-					aria-invalid={errors.title ? 'true' : undefined}
-					aria-describedby={errors.title ? 'g-title-err' : undefined}></textarea>
-				{#if errors.title}<p class="ferr" id="g-title-err">{errors.title}</p>{/if}
-				<label class="lbl" for="g-summary">One-line summary</label>
-				<textarea
-					id="g-summary"
-					name="summary"
-					class="s-in"
-					rows="1"
-					use:autogrow={summary}
-					bind:value={summary}
-					maxlength={WIKI_LIMITS.summary}
-					autocomplete="off"
-					placeholder="Shown under the title, so people know it is the right guide"
-					aria-invalid={errors.summary ? 'true' : undefined}></textarea>
-				{#if errors.summary}<p class="ferr">{errors.summary}</p>{/if}
-				<button
-					type="button"
-					class="details"
-					class:bad={detailErrors}
-					onclick={() => (detailsOpen = true)}
-				>
-					<Icon name="list" size={20} />
-					<span class="d-words">
-						<span class="d-title">Page details</span><span class="d-sub">{details}</span>
-					</span>
-					<span class="d-chev" aria-hidden="true"><Icon name="chevron" size={18} /></span>
-				</button>
-			</div>
+		{#snippet sharing()}
+			{#if isNew}
+				<p>Create the guide to get a link to share.</p>
+			{:else}
+				<SharePanel url="{page.url.origin}/wiki/{data.page!.slug}" name={title || 'this guide'} />
+			{/if}
 		{/snippet}
-	</BlockEditor>
+		<BlockEditor
+			bind:this={editor}
+			bind:value={body}
+			bind:tab
+			bind:mode
+			{links}
+			upload={uploadWikiPicture}
+			maxImageBytes={WIKI_LIMITS.assetBytes}
+			error={errors.body}
+			previewTitle={title}
+			previewSummary={summary}
+		>
+			{#snippet lead()}
+				<div class="lead">
+					{#if !isNew && data.page!.archivedAt}
+						<p class="banner warn" role="status">
+							This guide is archived, so the team cannot see it. Bring it back from Archived guides
+							on the list.
+						</p>
+					{/if}
+					{#if pending}
+						<div class="banner" role="status">
+							<p>
+								You have changes from {fmtStamp(new Date(pending.draft.savedAt).toISOString())} that were
+								not saved.
+								{#if pending.older}
+									They were started from an older version of this guide, so check them before you
+									save.
+								{/if}
+							</p>
+							<div class="row">
+								<Button type="button" onclick={keepDraft}>Keep them</Button>
+								<Button type="button" variant="secondary" onclick={dropDraft}>
+									Throw them away
+								</Button>
+							</div>
+						</div>
+					{/if}
+					{#if f?.message && !f.ok}
+						<p class="banner {f.stale ? 'warn' : 'bad'}" role="alert">{f.message}</p>
+					{/if}
+
+					<label class="lbl" for="g-title">Title</label>
+					<!-- Textareas that grow, so a long title or summary wraps instead of being cut off. -->
+					<textarea
+						id="g-title"
+						name="title"
+						class="t-in"
+						rows="1"
+						use:autogrow={title}
+						bind:value={title}
+						maxlength={WIKI_LIMITS.title}
+						required
+						autocomplete="off"
+						placeholder="What is this guide for?"
+						aria-invalid={errors.title ? 'true' : undefined}
+						aria-describedby={errors.title ? 'g-title-err' : undefined}></textarea>
+					{#if errors.title}<p class="ferr" id="g-title-err">{errors.title}</p>{/if}
+					<label class="lbl" for="g-summary">One-line summary</label>
+					<textarea
+						id="g-summary"
+						name="summary"
+						class="s-in"
+						rows="1"
+						use:autogrow={summary}
+						bind:value={summary}
+						maxlength={WIKI_LIMITS.summary}
+						autocomplete="off"
+						placeholder="Shown under the title, so people know it is the right guide"
+						aria-invalid={errors.summary ? 'true' : undefined}></textarea>
+					{#if errors.summary}<p class="ferr">{errors.summary}</p>{/if}
+					<button
+						type="button"
+						class="details"
+						class:bad={detailErrors}
+						onclick={() => (detailsOpen = true)}
+					>
+						<Icon name="list" size={20} />
+						<span class="d-words">
+							<span class="d-title">Page details</span><span class="d-sub">{details}</span>
+						</span>
+						<span class="d-chev" aria-hidden="true"><Icon name="chevron" size={18} /></span>
+					</button>
+				</div>
+			{/snippet}
+		</BlockEditor>
+	</EditorFrame>
 
 	<Sheet bind:open={detailsOpen} side="right" title="Page details">
 		<p class="sheet-p">Where the guide sits and how people find it. Saved with the guide.</p>

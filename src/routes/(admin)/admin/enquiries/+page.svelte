@@ -7,7 +7,8 @@
 	import EnquiryCard from '#lib/components/admin/EnquiryCard.svelte';
 	import JoinLink from '#lib/components/admin/JoinLink.svelte';
 	import EnquiryPanel from '#lib/components/admin/EnquiryPanel.svelte';
-	import { EmptyState, StageBoard } from '#lib/components/ui/index.js';
+	import SignupSteps from '#lib/components/admin/SignupSteps.svelte';
+	import { Button, EmptyState, StageBoard } from '#lib/components/ui/index.js';
 	import { postMove } from '#lib/stage-board-client.js';
 	import type { Stage } from '#lib/stage-board.js';
 	import AdminHeader from '../AdminHeader.svelte';
@@ -27,6 +28,7 @@
 	const stageWord = (id: string) => stages.find((s) => s.id === id)?.label ?? id;
 	const now = Date.now();
 
+	let stepsOpen = $state(false);
 	let selected = $state<Card | null>(null);
 	let panel = $state(false);
 	const open = (c: Card) => {
@@ -37,9 +39,14 @@
 
 <AdminHeader>
 	{#snippet actions()}
+		<Button variant="quiet" size="sm" icon="info" onclick={() => (stepsOpen = true)}>
+			What happens when someone signs up
+		</Button>
 		<JoinLink variant="primary" />
 	{/snippet}
 </AdminHeader>
+
+<SignupSteps bind:open={stepsOpen} emailOn={data.emailOn} />
 
 <StageBoard
 	tour="enquiry-board"

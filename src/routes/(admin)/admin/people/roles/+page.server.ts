@@ -9,18 +9,19 @@ import { isGrantRole } from '#lib/server/access.js';
 import { getMeta, listPeople } from '#lib/server/db.js';
 import { grantRole, listGrants, revokeGrant } from '#lib/server/role-grants.js';
 import { requireCan } from '#lib/server/guards.js';
-import { addPerson, ROLE_SAID, rolesScreen } from '#lib/server/roles-screen.js';
+import { addPerson, ROLE_SAID, rolesScreen, signInTimes } from '#lib/server/roles-screen.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'roles.manage', url);
 	depends('rota:data');
-	const [people, meta, grants] = await Promise.all([
+	const [people, meta, grants, signIns] = await Promise.all([
 		listPeople(env.DB),
 		getMeta(env.DB),
-		listGrants(env.DB)
+		listGrants(env.DB),
+		signInTimes(env.DB)
 	]);
-	return rolesScreen(people, meta?.setup?.coordinators, env.ADMIN_EMAILS, grants);
+	return rolesScreen(people, meta?.setup?.coordinators, env.ADMIN_EMAILS, grants, signIns);
 };
 
 export const actions: Actions = {
