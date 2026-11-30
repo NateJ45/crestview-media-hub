@@ -26,6 +26,7 @@ import {
 	type Doc
 } from '#lib/server/documents.js';
 import { requireCan } from '#lib/server/guards.js';
+import { videoChoices, type VideoChoice } from '#lib/server/page-video-choices.js';
 import { isPublicReady, listMedia, mediaImage } from '#lib/server/media.js';
 import {
 	cancelSchedule,
@@ -38,6 +39,7 @@ import { PAGE_KIND, personTouched, refreshSeed } from '#lib/server/public-pages.
 import { churchMoment, churchTimeToUtc } from '#lib/service-status.js';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
+export type { VideoChoice };
 export type PhotoChoice = { ref: string; src: string; alt: string; library: boolean };
 
 function slugOf(raw: string): PageSlug {
@@ -94,11 +96,12 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const checked = doc && worked ? validatePageMeta(doc.meta) : null;
 	// A working copy that no longer passes the checks opens as today's code page, with a note.
 	const meta = checked?.ok ? checked.meta : defaultPage(slug);
-	const [revisions, schedule, lastProblem, photos] = await Promise.all([
+	const [revisions, schedule, lastProblem, photos, videos] = await Promise.all([
 		revisionsOf(env.DB, doc),
 		doc ? pendingSchedule(env.DB, doc.id) : null,
 		doc ? lastScheduleProblem(env.DB, doc.id) : null,
-		photoChoices(env.DB, meta)
+		photoChoices(env.DB, meta),
+		videoChoices(env.DB)
 	]);
 	return {
 		slug,
@@ -126,6 +129,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 			? { when: churchMoment(lastProblem.publishAt), problem: lastProblem.problem ?? '' }
 			: null,
 		photos,
+		videos,
 		canPublish: mayPublish(locals, slug),
 		metaLimit: DOC_LIMITS.meta
 	};

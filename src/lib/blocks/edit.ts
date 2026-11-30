@@ -25,7 +25,7 @@ export function emptyValue(f: Field): unknown {
 		case 'video':
 			return null;
 		case 'media':
-			return '';
+			return f.leaveOut ? undefined : '';
 		case 'number':
 			return undefined;
 		case 'select':
@@ -202,6 +202,10 @@ export const CHOICE_WORDS: Record<string, string> = {
 	photo: 'Big photo',
 	page: 'Plain header',
 	reel: 'Video with giant words',
+	film: 'Full-screen film',
+	card: 'Boxed card',
+	line: 'One quiet line',
+	closing: 'Dark closing form',
 	fan: 'Fanned cards',
 	show: 'Show it',
 	hide: 'Leave it out',
@@ -209,6 +213,15 @@ export const CHOICE_WORDS: Record<string, string> = {
 	tabs: 'Tabs, one per job',
 	onAir: 'On air card',
 	story: 'Picture beside the words',
+	day: 'A morning, hour by hour',
+	band: 'Lead and two',
+	strip: 'Swipe strip',
+	open: 'In full',
+	folded: 'Behind one row, closed',
+	path: 'Learning path',
+	lesson: 'A lesson',
+	badges: 'Badges',
+	thisSunday: 'This Sunday',
 	tint: 'Tinted card',
 	timeline: 'Timeline of the week',
 	accordion: 'Open one at a time',

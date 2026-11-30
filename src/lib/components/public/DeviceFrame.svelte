@@ -1,0 +1,61 @@
+<script lang="ts">
+	// A generic phone drawn in CSS (docs/PUBLIC-REDESIGN-PLAN.md section 8): a rounded rectangle,
+	// a 10px near-black bezel, 9:19.5, and nothing else (no notch, island, buttons, logo or
+	// status bar). It holds live components, so it stays sharp and follows the theme. The screen
+	// is decorative-plus-described: `label` says what it shows (the figure's name), the content
+	// inside is inert (no focus, no taps) and gets its own small type scale in container units.
+	import type { Snippet } from 'svelte';
+
+	let { label, children }: { label: string; children: Snippet } = $props();
+</script>
+
+<figure class="device" aria-label={label}>
+	<div class="screen" inert>
+		{@render children()}
+	</div>
+</figure>
+
+<style>
+	.device {
+		/* The parent sets --frame-w; the frame never passes its column. */
+		box-sizing: border-box;
+		position: relative;
+		width: min(100%, var(--frame-w, 100%));
+		aspect-ratio: 9 / 19.5;
+		margin: 0;
+		padding: 10px;
+		border-radius: 40px;
+		background: #0b0d12;
+		box-shadow:
+			0 0 0 1px color-mix(in srgb, var(--pub-on-stage) 18%, transparent),
+			0 30px 60px -24px rgb(0 0 0 / 0.6);
+	}
+	.screen {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		border-radius: 30px;
+		container-type: size;
+		/* The signed-in console look: a deeper navy with quiet raised tiles. */
+		--ps-bg: color-mix(in srgb, var(--pub-stage), #000 38%);
+		--ps-tile: color-mix(in srgb, var(--pub-on-stage) 9%, var(--ps-bg));
+		--ps-line: color-mix(in srgb, var(--pub-on-stage) 24%, transparent);
+		--ps-ink: var(--pub-on-stage);
+		--ps-quiet: var(--pub-quiet-on-stage);
+		/* The screen's own type scale, in container widths so a small frame is a small phone. */
+		--ps-title: 6.4cqw;
+		--ps-text: 4.4cqw;
+		--ps-small: 3.7cqw;
+		--ps-pad: 5.5cqw;
+		background: var(--ps-bg);
+		color: var(--ps-ink);
+		font-family: var(--sans);
+		font-size: var(--ps-text);
+		line-height: 1.3;
+		text-align: left;
+		/* Let the panel lines of the preview be crisp, never selectable. */
+		user-select: none;
+		-webkit-user-select: none;
+	}
+</style>

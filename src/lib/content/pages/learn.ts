@@ -1,4 +1,6 @@
-// "Learn the jobs", as blocks. The guides themselves stay in learn.ts.
+// "Learn the jobs", as blocks. The guides themselves stay in learn.ts. The page is short on
+// purpose (redesign 2026-11-30): one starter video per Sunday job, then everything else sits
+// closed behind one row each (`fold: 'folded'`), so it never reads as homework.
 import type { PageMeta } from '#lib/blocks/types.js';
 import { churchfrontChannel, churchfrontCourses } from '../learn';
 import { cta, pageHero } from './shared';
@@ -20,27 +22,28 @@ export function learnPage(): PageMeta {
 			{
 				id: 'start',
 				type: 'guides',
-				variant: 'fly',
+				variant: 'startHere',
 				title: 'Start here',
-				lede: 'One video per job. No account, no sign-up: press play and see.',
+				lede: 'One video for each Sunday job. No account, no sign-up: press play and see.',
 				figure: '',
-				link: null,
-				statement: 'Learn the jobs at home, at your own pace.'
+				link: null
 			},
 			{
 				id: 'desk',
 				type: 'deskTour',
 				title: 'A tour of the desk',
-				lede: 'The three things on the booth table, drawn simply. Tap a number to see what it does.'
+				lede: 'The three things on the booth table, drawn simply. Tap a number to see what it does.',
+				fold: 'folded'
 			},
 			{
 				id: 'deep',
 				type: 'guides',
 				variant: 'byJob',
-				title: 'Go deeper, whenever you like',
+				title: 'Go deeper, job by job',
 				lede: "Next steps for each job. Churchfront's courses need a free account, made with just your email.",
 				figure: '',
-				link: null
+				link: null,
+				fold: 'folded'
 			},
 			{
 				id: 'creative',
@@ -49,7 +52,8 @@ export function learnPage(): PageMeta {
 				title: 'Photo and video',
 				lede: 'Never shot in a church before? Start here. These free lessons go deeper than we can on a Sunday. They are optional, and none of them is needed to start. Each one opens in its own tab.',
 				figure: '',
-				link: null
+				link: null,
+				fold: 'folded'
 			},
 			{
 				id: 'room',
@@ -58,7 +62,8 @@ export function learnPage(): PageMeta {
 				title: 'How the room fits together',
 				lede: 'For anyone who likes to know where the cables go.',
 				figure: '',
-				link: null
+				link: null,
+				fold: 'folded'
 			},
 			{
 				id: 'credit',

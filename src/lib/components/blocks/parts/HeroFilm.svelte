@@ -1,0 +1,330 @@
+<script lang="ts">
+	// The home hero (variant "film"): one screen of film, edge to edge, with the words bottom
+	// left. The headline, the line under it and the buttons are plain server-rendered HTML, never
+	// hidden or waiting on a script. No pin, no snap, no runway: on scroll the film only settles
+	// (scale 1 to 0.96, a rounded edge) as the next section rises. GSAP is loaded in onMount
+	// only (DESIGN.md "Motion"); if it fails nothing breaks. The video is muted and loops; it does
+	// not autoplay under reduced motion or Save-Data (the poster and a Play button stay), and it
+	// pauses whenever the hero is off screen.
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { splitLede } from '#lib/blocks/reel-fit.js';
+	import { resolvePhoto } from '#lib/blocks/photos.js';
+	import type { HeroBlock } from '#lib/blocks/types.js';
+	import { pickVideo } from '#lib/blocks/videos.js';
+	import { loadMotion } from '#lib/components/public/gsap.js';
+	import { Button, IconButton } from '#lib/components/ui/index.js';
+	import { photos, photoSrc, photoSrcset } from '#lib/content/photos.js';
+
+	let { block }: { block: HeroBlock } = $props();
+	const uid = $props.id();
+
+	const wide = $derived(pickVideo(block.video, page.data.libraryVideos));
+	const tall = $derived(pickVideo(block.videoTall, page.data.libraryVideos));
+	const hasVideo = $derived(!!(wide ?? tall));
+	// The still: the block's own photo, else the hub's first approved still.
+	const still = $derived(
+		resolvePhoto(block.photo, page.data.libraryPhotos) ??
+			resolvePhoto(`media:${photos.hero.stem}`, page.data.libraryPhotos)
+	);
+	const poster = $derived((wide ?? tall)?.poster ?? (still ? photoSrc(still, 1200) : undefined));
+	const primary = $derived(block.buttons[0]);
+	const second = $derived(block.buttons[1]);
+	const lede = $derived(splitLede(block.lede));
+
+	let root = $state<HTMLElement>();
+	let media = $state<HTMLElement>();
+	let video = $state<HTMLVideoElement>();
+	let paused = $state(false); // the visitor's choice (or reduced motion / Save-Data): stays paused
+	let onScreen = true;
+
+	function sync() {
+		if (!video) return;
+		if (paused || !onScreen) video.pause();
+		else video.play().catch(() => {});
+	}
+	function toggle() {
+		paused = !paused;
+		sync();
+	}
+
+	onMount(() => {
+		let alive = true;
+		let mm: { revert: () => void } | undefined;
+		let io: IntersectionObserver | undefined;
+
+		const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (reduce || nav.connection?.saveData) paused = true;
+
+		if (root && video) {
+			io = new IntersectionObserver(
+				(entries) => {
+					onScreen = entries.some((e) => e.isIntersecting);
+					sync();
+				},
+				{ threshold: 0.1 }
+			);
+			io.observe(root);
+		}
+		sync();
+
+		// The settle: a scrubbed scale and radius over the first 60% of the scroll out.
+		if (!reduce) {
+			loadMotion()
+				.then(({ gsap }) => {
+					if (!alive || !root || !media) return;
+					const el = root;
+					const target = media;
+					const radius = getComputedStyle(el).getPropertyValue('--r-xl').trim() || '28px';
+					const m = gsap.matchMedia();
+					mm = m;
+					m.add('(prefers-reduced-motion: no-preference)', () => {
+						gsap.fromTo(
+							target,
+							{ scale: 1, borderRadius: '0px' },
+							{
+								scale: 0.96,
+								borderRadius: radius,
+								ease: 'none',
+								scrollTrigger: {
+									trigger: el,
+									start: 'top top',
+									end: () => `+=${Math.round(el.offsetHeight * 0.6)}`,
+									scrub: true,
+									invalidateOnRefresh: true
+								}
+							}
+						);
+					});
+				})
+				.catch(() => {});
+		}
+
+		return () => {
+			alive = false;
+			io?.disconnect();
+			mm?.revert();
+		};
+	});
+</script>
+
+<section class="film" bind:this={root} aria-labelledby="{uid}-h">
+	<div class="media" bind:this={media} aria-hidden="true">
+		{#if still}
+			<img
+				class="fill"
+				src={photoSrc(still, 1200)}
+				srcset={photoSrcset(still)}
+				sizes="100vw"
+				alt=""
+				width={still.width}
+				height={still.height}
+				fetchpriority="high"
+				decoding="async"
+				style:object-position={still.position}
+			/>
+		{/if}
+		{#if hasVideo}
+			<video
+				class="fill"
+				bind:this={video}
+				muted
+				playsinline
+				loop
+				preload="metadata"
+				{poster}
+				tabindex="-1"
+			>
+				{#if wide && tall}
+					<source media="(orientation: portrait)" src={tall.src} type="video/mp4" />
+				{/if}
+				<source src={(wide ?? tall)!.src} type="video/mp4" />
+			</video>
+		{/if}
+	</div>
+
+	<div class="scrim" aria-hidden="true"></div>
+
+	<div class="content">
+		<div class="words">
+			<h1 id="{uid}-h" class="pub-display-1">{block.title}</h1>
+			<p class="lede">
+				{lede[0]}
+				{#if lede[1]}<span class="more">{lede[1]}</span>{/if}
+			</p>
+		</div>
+		<div class="actions">
+			{#if primary}
+				<Button href={primary.href} size="lg" iconEnd="arrow-right">{primary.label}</Button>
+			{/if}
+			{#if second}
+				<a class="plain tap" href={second.href}>{second.label}</a>
+			{/if}
+			{#if hasVideo}
+				<span class="pause">
+					<IconButton
+						icon={paused ? 'resume' : 'pause'}
+						label={paused ? 'Play the film' : 'Pause the film'}
+						aria-pressed={paused}
+						onclick={toggle}
+					/>
+				</span>
+			{/if}
+		</div>
+	</div>
+</section>
+
+<style>
+	.film {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		height: 100svh;
+		min-height: 560px;
+		overflow: hidden;
+		background: var(--pub-stage);
+		color: var(--pub-on-stage);
+		isolation: isolate;
+	}
+	.media {
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+		overflow: hidden;
+		transform-origin: 50% 50%;
+		will-change: transform;
+	}
+	.fill {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	/* Dark from the bottom up behind the words, clear at the top; a light one behind the corners. */
+	.scrim {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		pointer-events: none;
+		background:
+			linear-gradient(
+				180deg,
+				color-mix(in srgb, var(--pub-stage) 60%, transparent) 0,
+				transparent calc(var(--topline-h) + 48px)
+			),
+			linear-gradient(
+				0deg,
+				color-mix(in srgb, var(--pub-stage) 94%, transparent) 0,
+				color-mix(in srgb, var(--pub-stage) 82%, transparent) 30%,
+				color-mix(in srgb, var(--pub-stage) 40%, transparent) 55%,
+				transparent 80%
+			);
+	}
+	.content {
+		position: relative;
+		z-index: 2;
+		display: grid;
+		gap: var(--s-5);
+		width: 100%;
+		max-width: var(--public-max);
+		margin-inline: auto;
+		padding: calc(var(--topline-h) + var(--s-6)) var(--public-pad) var(--dock-clear);
+	}
+	.words {
+		display: grid;
+		gap: var(--s-4);
+	}
+	h1 {
+		max-width: 12em;
+		color: var(--pub-on-stage);
+	}
+	.lede {
+		margin: 0;
+		max-width: 34em;
+		font-size: var(--pub-lede);
+		line-height: 1.4;
+		color: var(--pub-on-stage);
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-5);
+	}
+	.actions :global(.btn.primary) {
+		background: #ffffff;
+		color: var(--pub-stage);
+	}
+	.actions :global(.btn:focus-visible),
+	.plain:focus-visible,
+	.pause :global(.ib:focus-visible) {
+		outline-color: var(--pub-on-stage);
+	}
+	.plain {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		color: var(--pub-on-stage);
+		font-weight: 700;
+		text-decoration: underline;
+		text-underline-offset: 4px;
+		text-decoration-thickness: 2px;
+	}
+	.pause {
+		--icon-btn: max(44px, var(--tap));
+		display: inline-flex;
+		margin-inline-start: auto;
+	}
+	.pause :global(.ib) {
+		border-radius: 999px;
+		background: transparent;
+		color: var(--pub-on-stage);
+		box-shadow: 0 0 0 1px var(--pub-quiet-on-stage);
+	}
+	.pause :global(.ib:hover) {
+		background: color-mix(in srgb, var(--pub-stage) 70%, transparent);
+		color: var(--pub-on-stage);
+	}
+
+	/* Phones: the first sentence only (the rest is still read out); the button is full width and
+	   the link and Pause share the line below. */
+	@media (max-width: 719.98px) {
+		.more {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+		.actions :global(.btn.primary) {
+			flex: 1 0 100%;
+			justify-content: center;
+		}
+	}
+	@media (min-width: 1024px) {
+		.content {
+			gap: var(--s-6);
+		}
+	}
+
+	/* On load the words rise once; content is visible without it. */
+	@media (prefers-reduced-motion: no-preference) {
+		.words {
+			animation: film-rise 560ms var(--ease-out, ease-out) both;
+		}
+		@keyframes film-rise {
+			from {
+				opacity: 0;
+				transform: translateY(16px);
+			}
+			to {
+				opacity: 1;
+				transform: none;
+			}
+		}
+	}
+</style>

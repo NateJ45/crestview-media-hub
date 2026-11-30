@@ -1,9 +1,8 @@
 <script lang="ts">
-	// The foot of every public page, navy in both themes: the way in for the team, the church,
-	// the fine print, and "Crestview Media" at poster size, cropped by the bottom edge and dealt
-	// up letter by letter when it scrolls into view. It repeats neither the Dock nor the Menu.
+	// The foot of every public page, navy in both themes and short: the way in for the team, the
+	// church and the fine print, with room under it for the Dock. The last big thing a visitor
+	// reads is the page's own invitation, not a wordmark. It repeats neither the Dock nor the Menu.
 	// See docs/DESIGN.md "Public shell".
-	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import ThemeChoice from '#lib/components/ThemeChoice.svelte';
 	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
@@ -14,29 +13,6 @@
 	const onSignIn = $derived(
 		page.url.pathname === '/sign-in' || page.url.pathname.startsWith('/sign-in/')
 	);
-	// The poster's two words, as letters, so each can be dealt up on its own.
-	const words = ['Crestview', 'Media'];
-	let poster = $state<HTMLElement>();
-	let armed = $state(false);
-	let shown = $state(false);
-	onMount(() => {
-		armed = true;
-		if (!poster || typeof IntersectionObserver === 'undefined') {
-			shown = true;
-			return;
-		}
-		const io = new IntersectionObserver(
-			(entries) => {
-				if (entries.some((e) => e.isIntersecting)) {
-					shown = true;
-					io.disconnect();
-				}
-			},
-			{ threshold: 0.2 }
-		);
-		io.observe(poster);
-		return () => io.disconnect();
-	});
 </script>
 
 <footer class="foot">
@@ -61,19 +37,6 @@
 			<div class="choices"><ThemeChoice onDark /><TextSizeChoice onDark /></div>
 		</div>
 	</div>
-
-	<div class="poster" class:armed class:shown bind:this={poster}>
-		<span class="visually-hidden">Crestview Media</span>
-		<div class="letters" aria-hidden="true">
-			{#each words as w, wi (w)}
-				<span class="word">
-					{#each w.split('') as ch, i (i)}
-						<span class="ch" style:--i={wi * 9 + i}><span>{ch}</span></span>
-					{/each}
-				</span>
-			{/each}
-		</div>
-	</div>
 </footer>
 
 <style>
@@ -83,13 +46,17 @@
 		color: #ffffff;
 		overflow: clip;
 	}
+	/* A closing band ends the page: the footer meets it with no light strip between. */
+	:global(main:has(> .pub-closing-band:last-child)) ~ .foot {
+		margin-top: 0;
+	}
 	.inner {
 		display: grid;
 		gap: var(--s-8);
 		width: 100%;
 		max-width: var(--public-max);
 		margin-inline: auto;
-		padding: var(--s-12) var(--public-pad) var(--s-8);
+		padding: var(--s-12) var(--public-pad) calc(var(--s-8) + var(--dock-clear));
 	}
 	.team-row {
 		display: flex;
@@ -148,67 +115,5 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-4) var(--s-8);
-	}
-
-	/* The poster: huge, tight, and cut off by the foot of the page. */
-	.poster {
-		overflow: hidden;
-		padding: 0 var(--public-pad);
-		/* Two lines on a phone, one from 720px, with room below for the Dock to float. */
-		height: calc(var(--poster-size) * 1.72 + var(--dock-clear) + var(--s-8));
-		--poster-size: 19vw;
-		font-family: var(--sans);
-		font-weight: 700;
-		font-size: var(--poster-size);
-		line-height: 0.86;
-		letter-spacing: -0.045em;
-		color: #ffffff;
-		user-select: none;
-	}
-	.letters {
-		transform: translateY(0.04em);
-	}
-	.word {
-		display: block;
-		white-space: nowrap;
-	}
-	.ch {
-		display: inline-block;
-		overflow: clip;
-		overflow-clip-margin: 0;
-		/* Clip each letter to its own line box so the deal-up has an edge to rise from. */
-		padding-block: 0.06em;
-		margin-block: -0.06em;
-	}
-	.ch > span {
-		display: inline-block;
-	}
-	.armed .ch > span {
-		transform: translateY(105%);
-	}
-	.armed.shown .ch > span {
-		transform: none;
-		transition: transform 700ms var(--ease-out);
-		transition-delay: calc(var(--i) * 30ms);
-	}
-	@media (min-width: 720px) {
-		.poster {
-			--poster-size: 12.2vw;
-			height: calc(var(--poster-size) * 0.86 + var(--dock-clear));
-		}
-		.word {
-			display: inline;
-		}
-		.word + .word {
-			margin-left: 0.22em;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.armed .ch > span {
-			transform: none;
-		}
-		.armed.shown .ch > span {
-			transition: none;
-		}
 	}
 </style>

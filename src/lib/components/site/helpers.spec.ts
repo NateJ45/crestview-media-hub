@@ -102,6 +102,10 @@ describe('dockOwner', () => {
 	it('gives the pictures to Sunday and the open roles to Join, so only one item is marked', () => {
 		expect(dockOwner('moments')).toBe('sunday');
 		expect(dockOwner('roles')).toBe('join');
+		expect(dockOwner('team')).toBe('sunday');
+		expect(dockOwner('questions')).toBe('join');
+		expect(dockOwner('why')).toBe('');
+		expect(dockOwner('path')).toBe('path');
 		expect(dockOwner('jobs')).toBe('jobs');
 		expect(dockOwner('')).toBe('');
 	});

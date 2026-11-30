@@ -2,11 +2,13 @@
 	// The public navigation, at every width: one quiet frosted navy bar floating at the bottom
 	// of the screen (the tick-mark ruler and its caption strip were dropped 2026-11-29). It holds
 	// the sections of the one landing page (hub.ts `dockItems`) and "Menu", which holds the
-	// other pages, so the two never repeat. On a phone, items have an icon over a short label.
-	// On home exactly ONE item is marked: the section in view (a section with no item of its own
+	// other pages, so the two never repeat (no Home item: the wordmark goes home). On a phone, items have an icon over a short label.
+	// On home at most ONE item is marked (none at the very top or in 'why it matters'): the section in view (a section with no item of its own
 	// belongs to a neighbour, `dockOwner`), and the lighter pill glides between items (a named
 	// view transition element, like the team tab bar). On a mouse, a link swipes: two panels
-	// rise behind it and the label rolls over. See docs/DESIGN.md "Public shell".
+	// rise behind it and the label rolls over. "Join" is the one filled item (white pill, navy
+	// text): on home once the visitor is past the hero and until the Join section is on screen, on
+	// other pages always (never on /try, which is the form). On a touch screen the Dock steps aside while a field in the closing form has focus, so it never sits over what is being typed. See docs/DESIGN.md "Public shell".
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
@@ -17,30 +19,56 @@
 
 	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
 	// Every home block id, in page order; '' = above the first (the top).
-	const IDS = ['jobs', 'sunday', 'moments', 'roles', 'join'];
+	const IDS = ['why', 'jobs', 'path', 'sunday', 'moments', 'team', 'questions', 'roles', 'join'];
 	let here = $state('');
+	// Home only: scrolled past the hero (some section is in view), and the Join section not yet.
+	let pastHero = $state(false);
+	let joinInView = $state(false);
+	/** Join is the filled call to action: always off home (except on /try), on home between the two. */
+	const joinFilled = $derived(
+		path === '/' ? pastHero && !joinInView : path !== '/try' && !path.startsWith('/try/')
+	);
+
+	// Touch screens: out of the way while a closing-form field has focus (the on-screen keyboard
+	// and the Dock would otherwise cover the field). Back on blur.
+	let away = $state(false);
+	const inClosingField = (t: EventTarget | null) =>
+		t instanceof HTMLElement &&
+		!!t.closest('.pub-closing-band') &&
+		/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+	const coarse = () => matchMedia('(pointer: coarse)').matches;
+	function onfocusin(e: FocusEvent) {
+		if (coarse() && inClosingField(e.target)) away = true;
+	}
+	function onfocusout(e: FocusEvent) {
+		if (!inClosingField(e.relatedTarget)) away = false;
+	}
 
 	let frame = 0;
 	function measure() {
 		frame = 0;
-		here = dockOwner(
-			currentSection(
-				IDS.flatMap((id) => {
-					const el = document.getElementById(id);
-					return el ? [{ id, top: el.getBoundingClientRect().top }] : [];
-				}),
-				innerHeight
-			)
-		);
+		const tops = IDS.flatMap((id) => {
+			const el = document.getElementById(id);
+			return el ? [{ id, top: el.getBoundingClientRect().top }] : [];
+		});
+		const section = currentSection(tops, innerHeight);
+		here = dockOwner(section);
+		pastHero = section !== '';
+		const join = tops.find((t) => t.id === 'join');
+		joinInView = !!join && join.top < innerHeight * 0.75;
 	}
 	function onscroll() {
 		if (!frame) frame = requestAnimationFrame(measure);
 	}
 	onMount(() => {
 		addEventListener('scroll', onscroll, { passive: true });
+		document.addEventListener('focusin', onfocusin);
+		document.addEventListener('focusout', onfocusout);
 		measure();
 		return () => {
 			removeEventListener('scroll', onscroll);
+			document.removeEventListener('focusin', onfocusin);
+			document.removeEventListener('focusout', onfocusout);
 			cancelAnimationFrame(frame);
 		};
 	});
@@ -48,6 +76,8 @@
 	$effect(() => {
 		void path;
 		here = '';
+		pastHero = false;
+		joinInView = false;
 		const t = setTimeout(() => {
 			if (!frame) frame = requestAnimationFrame(measure);
 		}, 300);
@@ -55,7 +85,7 @@
 	});
 </script>
 
-<nav class="dock" aria-label="Hub">
+<nav class="dock" class:away aria-label="Hub" inert={away || undefined}>
 	<ul>
 		{#each dockItems as item (item.href)}
 			{@const on = path === '/' && here === item.section}
@@ -63,6 +93,7 @@
 				<a
 					href={item.href}
 					class="item"
+					class:fill={item.section === 'join' && joinFilled}
 					aria-current={on ? (item.section ? 'location' : 'page') : undefined}
 				>
 					{#if on}<span class="pill" aria-hidden="true"></span>{/if}
@@ -116,6 +147,15 @@
 		/* Named on the blurred element itself, never a wrapper (DESIGN.md "Page transitions"). */
 		view-transition-name: dock;
 	}
+	.dock.away {
+		opacity: 0;
+		pointer-events: none;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.dock {
+			transition: opacity var(--dur-1) var(--press);
+		}
+	}
 	ul {
 		display: flex;
 		margin: 0;
@@ -157,6 +197,29 @@
 	.item:focus-visible {
 		outline: 3px solid #ffffff;
 		outline-offset: -3px;
+	}
+	/* The call to action: a white pill with navy text, at every width. */
+	.item.fill,
+	.item.fill[aria-current] {
+		background: #ffffff;
+		color: var(--chrome);
+		font-weight: 700;
+	}
+	.item.fill:focus-visible {
+		outline-offset: 2px;
+	}
+	.item.fill .sw {
+		display: none !important;
+	}
+	@media (hover: hover) {
+		.item.fill:hover {
+			background: var(--skybg);
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.item {
+			transition: background-color var(--dur-1) var(--press);
+		}
 	}
 	.lbl {
 		position: relative;

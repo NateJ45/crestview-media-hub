@@ -132,13 +132,13 @@ describe('video refs', () => {
 });
 
 describe('the home default', () => {
-	it('uses the reel hero and the fan, and validates', () => {
+	it('uses the film hero (2026-11-30) and the story jobs, and validates', () => {
 		const home = defaultPage('home');
 		const h = home.blocks.find((b) => b.type === 'hero');
 		const j = home.blocks.find((b) => b.type === 'jobCards');
-		expect(h).toMatchObject({ variant: 'reel', knockout: 'Make Sunday happen', jobs: 'show' });
+		expect(h).toMatchObject({ variant: 'film', title: 'Help Sunday happen' });
 		expect(h).toMatchObject({ video: 'media:hub-hero-16x9', videoTall: 'media:hub-hero-9x16' });
-		expect(j).toMatchObject({ variant: 'fan' });
+		expect(j).toMatchObject({ variant: 'story' });
 		expect(validatePageMeta(home).ok).toBe(true);
 	});
 });

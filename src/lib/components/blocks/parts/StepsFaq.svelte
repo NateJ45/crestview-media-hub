@@ -3,14 +3,13 @@
 	// with no script). From 1024px the heading sits left and the rows right. Each step's title
 	// is the question and its words the answer. Opens in 200ms; reduced motion: instantly.
 	import type { StepsBlock } from '#lib/blocks/types.js';
-	import { SectionHeader } from '#lib/components/ui/index.js';
 
 	let { block }: { block: StepsBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
 </script>
 
 <section class="faq" aria-labelledby={headId}>
-	<SectionHeader display id={headId} title={block.title ?? 'Questions'} />
+	<h2 id={headId} class="pub-display-2">{block.title ?? 'Questions'}</h2>
 	<div class="rows">
 		{#each block.items as q (q.title)}
 			<details>
@@ -45,8 +44,8 @@
 		padding-block: var(--s-4);
 		cursor: pointer;
 		list-style: none;
-		font-weight: 700;
-		font-size: var(--t-md);
+		font-weight: 600;
+		font-size: 1.125rem;
 		line-height: 1.3;
 		color: var(--ink);
 	}

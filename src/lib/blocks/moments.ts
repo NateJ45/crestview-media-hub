@@ -187,3 +187,23 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t:
 
 /** The arrival's column curve, cubic-bezier(0.8, 0, 0.1, 1). */
 export const ARRIVE_EASE = cubicBezier(0.8, 0, 0.1, 1);
+
+/** The strip layout shows at most this many tiles. */
+export const STRIP_MAX = 12;
+/** The strip's sideways drift with the page scroll never exceeds this share of the row's overflow. */
+export const STRIP_DRIFT = 0.12;
+
+/** The strip's tiles: every moment that has a still or a clip, in order, up to STRIP_MAX. */
+export const stripMoments = (moments: readonly Moment[]): Moment[] =>
+	moments.filter((m) => m.still || m.video).slice(0, STRIP_MAX);
+
+/** The drift in pixels for a row that overflows by `overflow` px (never negative). */
+export const stripDrift = (overflow: number): number => Math.max(0, overflow) * STRIP_DRIFT;
+
+/** The index of the tile whose centre is nearest `at` (the row's centre); 0 when there are none. */
+export function litTile(centres: readonly number[], at: number): number {
+	let best = 0;
+	for (let i = 1; i < centres.length; i++)
+		if (Math.abs(centres[i] - at) < Math.abs(centres[best] - at)) best = i;
+	return best;
+}

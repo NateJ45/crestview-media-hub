@@ -62,9 +62,21 @@
 		display: grid;
 		gap: var(--s-5);
 	}
+	/* Phone: a swipe row, so four videos take one screen, not four. */
 	.start {
-		display: grid;
+		display: flex;
 		gap: var(--s-4);
+		margin-inline: calc(-1 * var(--public-pad));
+		padding: 0 var(--public-pad) var(--s-2);
+		overflow-x: auto;
+		scroll-snap-type: x proximity;
+		scroll-padding-inline: var(--public-pad);
+		overscroll-behavior-x: contain;
+	}
+	.start > :global(*) {
+		flex: none;
+		width: min(80vw, 320px);
+		scroll-snap-align: start;
 	}
 	.thumb {
 		display: block;
@@ -99,9 +111,9 @@
 		color: var(--ink);
 	}
 	.start-title {
-		font-family: var(--serif);
-		font-weight: 600;
-		font-size: var(--t-xl);
+		font-family: var(--sans);
+		font-weight: 700;
+		font-size: var(--t-lg);
 		line-height: 1.2;
 		color: var(--ink);
 	}
@@ -142,12 +154,19 @@
 		}
 	}
 
-	@media (min-width: 640px) {
+	@media (min-width: 768px) {
 		.start {
+			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));
+			margin-inline: 0;
+			padding: 0;
+			overflow: visible;
+		}
+		.start > :global(*) {
+			width: auto;
 		}
 	}
-	@media (min-width: 1440px) {
+	@media (min-width: 1280px) {
 		.start {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}

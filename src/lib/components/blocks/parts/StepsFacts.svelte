@@ -35,8 +35,8 @@
 		color: var(--sky);
 	}
 	dt {
-		font-family: var(--serif);
-		font-weight: 600;
+		font-family: var(--sans);
+		font-weight: 700;
 		font-size: clamp(1.5rem, 2.6vw, 2.25rem);
 		line-height: 1.12;
 		color: var(--ink);

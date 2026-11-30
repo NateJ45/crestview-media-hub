@@ -73,9 +73,16 @@ export function currentSection(sections: { id: string; top: number }[], viewport
 }
 
 /**
- * Home's sections that have no Dock item of their own belong to a neighbour, so exactly one
- * Dock item is ever marked: the pictures belong to "Sunday", "Where we need people" leads
- * into "Join".
+ * Home's sections that have no Dock item of their own belong to a neighbour, so at most one
+ * Dock item is ever marked: "why it matters" belongs to none (the pill appears at Jobs), the
+ * pictures and the voices belong to "Sunday", the questions and the open roles lead into
+ * "Join". There is no Home item, so nothing is marked at the top of the page.
  */
-const OWNER: Record<string, string> = { moments: 'sunday', roles: 'join' };
+const OWNER: Record<string, string> = {
+	why: '',
+	moments: 'sunday',
+	team: 'sunday',
+	questions: 'join',
+	roles: 'join'
+};
 export const dockOwner = (section: string): string => OWNER[section] ?? section;

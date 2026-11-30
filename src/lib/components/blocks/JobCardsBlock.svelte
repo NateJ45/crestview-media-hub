@@ -3,6 +3,7 @@
 	import type { JobCardsBlock } from '#lib/blocks/types.js';
 	import JobCardsFan from './parts/JobCardsFan.svelte';
 	import JobCardsGrid from './parts/JobCardsGrid.svelte';
+	import JobCardsStory from './parts/JobCardsStory.svelte';
 	import JobCardsTabs from './parts/JobCardsTabs.svelte';
 
 	let { block }: { block: JobCardsBlock } = $props();
@@ -10,6 +11,8 @@
 
 {#if block.variant === 'tabs'}
 	<JobCardsTabs {block} />
+{:else if block.variant === 'story'}
+	<JobCardsStory {block} />
 {:else if block.variant === 'fan'}
 	<JobCardsFan {block} />
 {:else}

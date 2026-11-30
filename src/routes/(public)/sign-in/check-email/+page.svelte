@@ -73,8 +73,8 @@
 		}
 	}
 	.card-h {
-		font-family: var(--serif);
-		font-weight: 600;
+		font-family: var(--sans);
+		font-weight: 700;
 		font-size: var(--t-lg);
 	}
 	.card-h.small {

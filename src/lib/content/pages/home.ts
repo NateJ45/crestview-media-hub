@@ -1,11 +1,13 @@
-// Home, as blocks: the one landing page. Six blocks, one job each: the hero, the jobs
-// (#jobs), a Sunday (#sunday), pictures, open roles (#roles) and the sign-up form (#join).
-// The block ids are the page's anchors (the Dock and the old addresses land on them).
+// Home, as blocks: the one landing page, ten blocks in a story: the hero, why it matters
+// (#why), the six jobs (#jobs), the hub's path (#path), a first Sunday (#sunday), pictures
+// (#moments), voices (#team, hidden until there are quotes), questions (#questions), open
+// roles (#roles) and the sign-up form (#join). The block ids are the page's anchors (the Dock
+// and the old addresses land on them): jobs, sunday, roles and join must stay.
 import { mediaRef } from '#lib/blocks/photos.js';
 import type { PageMeta } from '#lib/blocks/types.js';
 import { coordinatorList, tryHref } from '../involved';
 import { photos } from '../photos';
-import { facts, jobItems, step, stepsExtras } from './shared';
+import { facts, step, stepsExtras, storyJobItems } from './shared';
 
 /**
  * The moments showcase's items: all 24 photos and 10 clips as uploaded to the live library,
@@ -37,8 +39,8 @@ export function homePage(): PageMeta {
 			{
 				id: 'hero',
 				type: 'hero',
-				variant: 'reel',
-				title: 'Help every Sunday reach everyone',
+				variant: 'film',
+				title: 'Help Sunday happen',
 				lede: 'The Media Team runs the sound, the screens, the live stream and the cameras at Crestview. No experience needed: you learn it one Sunday at a time, with someone beside you.',
 				photo: mediaRef(photos.hero),
 				buttons: [
@@ -62,37 +64,71 @@ export function homePage(): PageMeta {
 				jobs: 'show'
 			},
 			{
+				id: 'why',
+				type: 'statement',
+				eyebrow: 'Why it matters',
+				lines: [
+					'Someone at home **hears every word** because of the sound desk.',
+					'The room **sings together** because the words are on the screen.',
+					'A family who could not come **still shares the service.**'
+				],
+				closing: 'That is the Media Team.',
+				photos: []
+			},
+			{
 				id: 'jobs',
 				type: 'jobCards',
-				variant: 'fan',
-				title: 'Four jobs on a Sunday, two behind a camera',
-				lede: 'The AV team runs the sound, the screens, the stream and the cameras. Open a card to see what it involves and the time it asks. The Creative team takes the photos and video.',
+				variant: 'story',
+				title: 'Six jobs. Pick the one that sounds like you.',
+				lede: 'Every job starts the same way: beside someone who already does it.',
 				link: { label: 'Meet the Creative team', href: '/creative' },
 				timeNote: '',
-				jobs: jobItems(),
-				panels: [
-					{ big: '4', text: 'AV jobs' },
-					{ big: '0', text: 'experience needed' },
-					{ big: '1', text: 'Sunday at a time' }
-				]
+				// The story cards draw name, text, why, learn, time and picture only; the fan and tab
+				// fields stay empty so the stored page stays small.
+				jobs: storyJobItems().map((j) => ({ ...j, when: '', need: '', cta: '' }))
+			},
+			{
+				id: 'path',
+				type: 'hubPreview',
+				title: 'You will never be guessing.',
+				lede: 'There is a path for every job, and the team has its own app that walks you through it.',
+				steps: [
+					{ title: 'Watch', text: 'A short lesson at home, whenever suits you.' },
+					{ title: 'Shadow', text: 'A few Sundays beside someone who knows the job.' },
+					{ title: 'Run it', text: 'Your turn, with the checklist beside you.' }
+				],
+				screens: [
+					{ screen: 'path', caption: 'Your path lights up as you go.' },
+					{
+						screen: 'lesson',
+						caption: 'Short lessons, one idea each, with a quick question at the end.'
+					},
+					{ screen: 'badges', caption: 'Badges for what you have learned. Nobody is ranked.' },
+					{
+						screen: 'thisSunday',
+						caption: 'On the day: your job, your time and your checklist.'
+					}
+				],
+				note: "What you see here is the team's own hub, shown with made-up names."
 			},
 			{
 				id: 'sunday',
 				type: 'steps',
-				variant: 'facts',
-				title: 'What a Sunday is like',
+				variant: 'day',
+				title: 'Your first Sunday',
 				items: [
 					step({
-						title: 'Before you arrive',
-						text: 'Slides are built during the week. On Friday everyone serving gets an email with their job, the time and their checklist.'
+						title: 'Before',
+						text: 'Send the form. A coordinator replies, and you pick a Sunday that suits you.'
 					}),
 					step({
-						title: 'Setting up',
-						text: 'Desks go on, mics are checked, the slides are clicked through once and the camera finds its shots.'
+						title: 'On the day',
+						text: 'Sit beside the person doing the job. Watch, ask anything, and try one small thing.',
+						time: '{streamTimes}'
 					}),
 					step({
-						title: 'During and after',
-						text: 'You do your one job with the checklist beside you while the service goes out live. Then everything is switched off.'
+						title: 'After',
+						text: 'No pressure. If you liked it, you get your own sign-in and your path.'
 					})
 				],
 				...stepsExtras
@@ -102,11 +138,49 @@ export function homePage(): PageMeta {
 				type: 'moments',
 				title: 'Sundays at Crestview',
 				items: momentItems(),
-				featured: 8
+				featured: 8,
+				layout: 'strip'
+			},
+			{
+				id: 'team',
+				type: 'voices',
+				hidden: true,
+				title: 'You would be in good company.',
+				items: []
+			},
+			{
+				id: 'questions',
+				type: 'steps',
+				variant: 'faq',
+				title: 'Questions',
+				items: [
+					step({
+						title: 'Do I need experience?',
+						text: 'No. Everyone on the team started by sitting beside someone. If you can follow a service, you can learn a job.'
+					}),
+					step({
+						title: 'How much time is it?',
+						text: 'A few Sundays a quarter, one service each time. You pick the Sundays.'
+					}),
+					step({
+						title: 'What if I get it wrong?',
+						text: 'Everyone has, and the service carries on. You are never on your own, and every job has a checklist.'
+					}),
+					step({
+						title: 'I am under 18. Can I join?',
+						text: 'Yes. A parent or guardian says yes first, and you always work beside an adult on the team.'
+					}),
+					step({
+						title: 'What happens after I send the form?',
+						text: 'A coordinator gets in touch within a few days to find a Sunday that suits you. Nothing to sign.'
+					})
+				],
+				...stepsExtras
 			},
 			{
 				id: 'roles',
 				type: 'openRoles',
+				variant: 'line',
 				title: 'Where we need people',
 				figure: 'next 8 Sundays',
 				link: { label: 'How to start', href: '#join' },
@@ -119,9 +193,9 @@ export function homePage(): PageMeta {
 			{
 				id: 'join',
 				type: 'tryForm',
-				variant: 'home',
+				variant: 'closing',
 				title: 'Come and try a Sunday',
-				lede: `Nobody starts knowing how. ${coordinatorList()} will sit you beside someone who does, and you see if you like it.`,
+				lede: `Nothing to sign, and no pressure to come back. ${coordinatorList()} will sit you beside someone who knows the job, and you see if you like it.`,
 				items: facts(),
 				photo: null,
 				formTitle: ''

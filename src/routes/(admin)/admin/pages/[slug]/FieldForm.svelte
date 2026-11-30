@@ -5,12 +5,13 @@
 	// nothing is drag-only. `problems` holds the server's plain-words messages by field path.
 	import FieldForm from './FieldForm.svelte';
 	import PhotoPicker from './PhotoPicker.svelte';
+	import VideoPicker from './VideoPicker.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { safeHref } from '#lib/blocks/inline.js';
 	import type { Field } from '#lib/blocks/registry.js';
 	import { ADDRESS_HELP, choiceWords, emptyItem, INLINE_BLOCKS, moved } from '#lib/blocks/edit.js';
 	import { BlockEditor } from '#lib/editor/index.js';
-	import type { PhotoChoice } from './+page.server.js';
+	import type { PhotoChoice, VideoChoice } from './+page.server.js';
 
 	type Obj = Record<string, unknown>;
 	type Link = { label: string; href: string };
@@ -21,7 +22,8 @@
 		prefix = '',
 		idBase,
 		problems,
-		photos
+		photos,
+		videos
 	}: {
 		obj: Obj;
 		fields: Field[];
@@ -29,6 +31,7 @@
 		idBase: string;
 		problems: Map<string, string>;
 		photos: PhotoChoice[];
+		videos: VideoChoice[];
 	} = $props();
 
 	const idOf = (path: string) => `${idBase}-${path.replace(/[^a-z0-9]+/gi, '-')}`;
@@ -133,7 +136,7 @@
 					/>
 				</div>
 			</div>
-		{:else if f.kind === 'text' || f.kind === 'video' || f.kind === 'media' || f.kind === 'number'}
+		{:else if f.kind === 'text' || f.kind === 'number'}
 			{@const hint = f.help}
 			{@const addr = f.address && typeof obj[f.name] === 'string' && badHref(obj[f.name] as string)}
 			{@const shown = e ?? (addr ? `That address will not work. ${ADDRESS_HELP}` : null)}
@@ -153,7 +156,7 @@
 							// A whole number, or empty (the field is left out).
 							if (raw.trim() === '') delete obj[f.name];
 							else obj[f.name] = Number(raw);
-						} else obj[f.name] = f.kind === 'video' ? raw.trim() || null : raw;
+						} else obj[f.name] = raw;
 					}}
 					aria-invalid={shown ? 'true' : undefined}
 					aria-describedby={describe(id, !!hint, !!shown)}
@@ -197,6 +200,23 @@
 				</select>
 				{#if e}<p class="err" id="{id}-err">{e}</p>{/if}
 			</div>
+		{:else if f.kind === 'video' || f.kind === 'media'}
+			<VideoPicker
+				label={f.label}
+				{id}
+				{videos}
+				photos={f.kind === 'media' ? photos : null}
+				error={e}
+				help={f.help ?? null}
+				none={f.kind === 'media' ? 'Nothing chosen: pick a picture or a clip.' : undefined}
+				value={(obj[f.name] as string | null | undefined) || null}
+				onpick={(ref) => {
+					if (ref) obj[f.name] = ref;
+					else if (f.kind === 'video') obj[f.name] = null;
+					else if (f.leaveOut) delete obj[f.name];
+					else obj[f.name] = '';
+				}}
+			/>
 		{:else if f.kind === 'photo'}
 			<PhotoPicker
 				label={f.label}
@@ -306,6 +326,7 @@
 								idBase="{idBase}-{f.name}-{i}"
 								{problems}
 								{photos}
+								{videos}
 							/>
 							{@render rowTools(f.name, i, items.length, 'item')}
 						</li>

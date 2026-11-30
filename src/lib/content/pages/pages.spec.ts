@@ -6,7 +6,7 @@ import type { PageMeta } from '#lib/blocks/types.js';
 import { DOC_LIMITS } from '#lib/server/documents.js';
 import { coordinatorList, joinFacts } from '../involved';
 import { jobsByTeam } from '../hub';
-import { jobDetails, jobTime } from '../jobs';
+import { jobDetails, jobLearn, jobTime, jobWhy } from '../jobs';
 import { defaultPage, PAGE_SLUGS, type PageSlug } from './index';
 
 /** Every string in the page, in order (keys in the order the defaults write them). */
@@ -32,35 +32,77 @@ function inOrder(hay: string, needles: string[]) {
 }
 
 const facts = joinFacts.flatMap((f) => [f.label, f.text]);
-// The home page shows the AV jobs; the Creative page shows the other two.
+// The Creative page shows the two Creative jobs in full.
 const copyOf = (team: 'av' | 'creative') => {
 	const keys: string[] = jobsByTeam(team).map((j) => j.key);
 	return jobDetails
 		.filter((j) => keys.includes(j.key))
 		.flatMap((j) => [j.name, j.text, jobTime[j.key], j.when, j.need, j.cta]);
 };
-const jobCopy = copyOf('av');
 const creativeCopy = copyOf('creative');
+// Home tells all six jobs as a story: name, text, time, why and what you learn (AV first).
+const storyCopy = ['av', 'creative'].flatMap((team) => {
+	const keys: string[] = jobsByTeam(team as 'av' | 'creative').map((j) => j.key);
+	return jobDetails
+		.filter((j) => keys.includes(j.key))
+		.flatMap((j) => [j.name, j.text, jobTime[j.key], jobWhy[j.key], jobLearn[j.key]]);
+});
 
 // What each page shows from the content modules.
 const fromModules: Record<PageSlug, string[]> = {
-	home: [...jobCopy, ...facts],
+	home: [...storyCopy, ...facts],
 	learn: facts,
 	watch: facts,
-	try: [`${coordinatorList()} gets in touch`],
+	try: [`${coordinatorList()} will find a Sunday`],
 	creative: creativeCopy
 };
 
 describe('public page defaults', () => {
-	it('keeps home to one landing page of six blocks, each section with its anchor', () => {
+	it('keeps home to one landing page of ten blocks in a story, each section with its anchor', () => {
 		expect(defaultPage('home').blocks.map((b) => [b.id, b.type])).toEqual([
 			['hero', 'hero'],
+			['why', 'statement'],
 			['jobs', 'jobCards'],
+			['path', 'hubPreview'],
 			['sunday', 'steps'],
 			['moments', 'moments'],
+			['team', 'voices'],
+			['questions', 'steps'],
 			['roles', 'openRoles'],
 			['join', 'tryForm']
 		]);
+	});
+
+	it('leads Creative with pictures: hero, the gallery second, jobs, how, questions, join', () => {
+		expect(defaultPage('creative').blocks.map((b) => b.id)).toEqual([
+			'top',
+			'gallery',
+			'jobs',
+			'how',
+			'faq',
+			'join'
+		]);
+	});
+
+	it('keeps Learn short: one starter row, then every deeper block folded behind a row', () => {
+		const blocks = defaultPage('learn').blocks;
+		expect(blocks.map((b) => b.id)).toEqual([
+			'top',
+			'start',
+			'desk',
+			'deep',
+			'creative',
+			'room',
+			'credit',
+			'join'
+		]);
+		const folded = blocks.filter((b) => 'fold' in b && b.fold === 'folded').map((b) => b.id);
+		expect(folded).toEqual(['desk', 'deep', 'creative', 'room']);
+	});
+
+	it('uses the closing band for /try, the same as home', () => {
+		const [b] = defaultPage('try').blocks;
+		expect(b.type === 'tryForm' && b.variant).toBe('closing');
 	});
 
 	it.each(PAGE_SLUGS)('%s validates (known types, right fields, unique ids)', (slug) => {
@@ -106,7 +148,7 @@ describe('public page defaults', () => {
 	});
 
 	// Pages are stored whole in documents.meta (capped at DOC_LIMITS.meta, 20,000 characters).
-	// Largest today: home, about 5,300. Keep every default under half the cap so editors have room.
+	// Largest today: home, about 9,800. Keep every default under half the cap so editors have room.
 	it.each(PAGE_SLUGS)('%s fits in a document meta with room to spare', (slug) => {
 		expect(JSON.stringify(defaultPage(slug)).length).toBeLessThan(DOC_LIMITS.meta / 2);
 	});
