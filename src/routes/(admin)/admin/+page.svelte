@@ -22,6 +22,7 @@
 		KpiStrip,
 		ProgressBar
 	} from '#lib/components/ui/index.js';
+	import ArrivalsCard from '#lib/components/admin/ArrivalsCard.svelte';
 	import ConfirmCard from '#lib/components/admin/ConfirmCard.svelte';
 	import CoverageStrip from '#lib/components/admin/CoverageStrip.svelte';
 	import Fold from '#lib/components/admin/Fold.svelte';
@@ -305,6 +306,15 @@
 			>
 				<ConfirmCard card={data.confirmCard} day={fmtDay(data.confirmCard.date ?? '')} />
 			</Fold>
+
+			{#if data.arrivals}
+				<Fold
+					title="Here at the booth"
+					figure="{data.arrivals.checkedIn} of {data.arrivals.expected}"
+				>
+					<ArrivalsCard board={data.arrivals} day={fmtDay(data.arrivals.date)} />
+				</Fold>
+			{/if}
 
 			<Fold title="Recent changes" figure={data.changes.length ? 'See all' : 'none yet'}>
 				<Card

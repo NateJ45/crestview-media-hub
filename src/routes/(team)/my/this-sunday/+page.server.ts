@@ -5,6 +5,8 @@ import { todayIso } from '#lib/server/db.js';
 import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
 import { helpFor } from '#lib/server/help-links.js';
+import { arrivalsOn } from '#lib/arrivals.js';
+import { hereState } from '#lib/server/arrivals.js';
 import { requireCan } from '#lib/server/guards.js';
 import { loadServiceDays } from '#lib/server/live-board.js';
 import { liveTeamDay, loadLivePage } from '#lib/server/live-page.js';
@@ -37,6 +39,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			)
 		: [];
 	return {
+		here: arrivalsOn(env) ? await hereState(env.DB, rota).catch(() => null) : null,
 		help,
 		team,
 		day: days.day,

@@ -19,6 +19,7 @@
 	import ServiceBoard from '#lib/components/team/ServiceBoard.svelte';
 	import ScheduleStrip from '#lib/components/team/ScheduleStrip.svelte';
 	import HelpLinks from '#lib/components/team/HelpLinks.svelte';
+	import HereButton from '#lib/components/team/HereButton.svelte';
 	import RunTimeline from '#lib/components/console/RunTimeline.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
@@ -215,6 +216,10 @@
 							</p>
 							<div class="run-tl"><RunTimeline run={runFor} tone={runFor.tone} compact /></div>
 						</section>
+					{/if}
+
+					{#if data.here && data.here.date === t.date?.slice(0, 10)}
+						<HereButton here={data.here} full={false} label="I've arrived" />
 					{/if}
 
 					<div
