@@ -1386,3 +1386,32 @@ A page whose cards end more than about 300px above the fold at 1440x900 is fille
 - **Controls:** everything by touch, mouse and keyboard; drag always has buttons beside it. Drawings are SVG or plain HTML with state in words; no GSAP, no canvas, no new dependency. The drawn desk is generic, not a copy of any product.
 - **Thanks** use the heart tile and the orchid game hue beside the reason's icon and words. The moment is the same corner card shape as the earned moment and shows after it, never with it.
 - **Recap** is a board: who served, checklists, faults, the run, thanks, then the words beside "Share it". "No reply" is neutral.
+
+## Tours and tips (`src/lib/tours/`, `components/tours/`)
+
+One engine, no dependency. A step points at an element by `data-tour="<key>"` (space-separated when one element serves two), never by class or text.
+
+- **Spotlight** (`Spotlight.svelte`): the page dims (`--scrim`), the target is lit with a 3px `--acc` ring and a 2px `--sf` halo (so it reads on navy and on white), rounded to the target's own radius. The card never covers what is lit. From 700px it sits below, above, right or left of the target (the step's `place` first); narrower, it is a sheet above the tab bar, or at the top when the target is low. A target too tall to light whole is narrowed to its heading or first row.
+- **Card:** "Step 2 of 5" with an icon and a bar of dashes, a title, one or two short sentences, Skip tour, Back, Next (Done last).
+- **Do it steps** (`advance: 'click'`): the real control stays usable and using it moves on. Next always works too.
+- **Missing target** (capability, empty state, hidden at this width): the step is left out silently.
+- **Keys and focus:** focus goes into the labelled dialog and returns where it was; Tab stays in it; Escape skips; arrows move; Enter on the dialog moves on. The lit element is described by the step's words.
+- **Motion:** the light glides and the card fades (`DUR.swap`, `EASE_OUT`); under reduced motion both only fade. No GSAP.
+- **Tip** (`TipPointer.svelte`): a small bordered pointer with a close `IconButton`; no dimming, no focus.
+- **Header:** `TourSlot` (inside `PageHeader` and `SlimHeader`) draws the "?" beside the title and the offer card after the status. The card is drawn with the page, so nothing shifts.
+
+### Never nag
+
+1. The welcome tour starts by itself once, ever, and only on its workspace's home.
+2. A page tour never starts by itself: one small card, gone for good after Start or "Not now".
+3. One prompt per page view at most, and none within 5 seconds of another (`PROMPT_GAP_MS`).
+4. Nothing unasked while a service is being called, on the checklist, `/go`, sign-in or public pages, or over a level, badge or thanks card, a toast or an open dialog. A running tour hides while one is up.
+5. "Skip tour" ends it and is remembered. "Turn off tips and tours" stops every prompt and the "?"; replaying from "Tours and help" still works.
+
+### How to add a tour
+
+1. Put `data-tour="<key>"` on the elements (shared parts take a `tour` prop: `Card`, `Chip`, `ChipRow`, `Segmented`, `Tabs`, `FilterBar`, `AutoGrid`, `StageBoard`). Pick the smallest thing that shows the point.
+2. Add an object to `src/lib/tours/data/`: `id`, `version: 1`, `kind: 'page'`, `name`, `cap` (a capability, never a role), `routes`, and five to seven `steps` at most (`target`, `title`, `body`, `place`, optional `advance` and `narrow` for below 1024px). No engine code.
+3. Copy: warm and plain, two sentences a step at most, no long dashes, readable at 14 and at 50.
+4. Raise `version` when the page changes enough that people should hear: they get the card again, "What's new here".
+5. `npm test` checks every key and route exists.

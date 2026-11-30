@@ -95,7 +95,7 @@
 		</div>
 
 		<div class="s-12">
-			<Card tour="badges" title="Badges" pad="md" figure="{earnedCount} of {BADGES.length}">
+			<Card title="Badges" pad="md" figure="{earnedCount} of {BADGES.length}">
 				<BadgeShelf earned={data.earned} />
 			</Card>
 		</div>

@@ -58,7 +58,12 @@
 
 	<div class="grid">
 		{#each groups as g (g.id)}
-			<section class="grp" style:--n={g.badges.length} aria-labelledby="bg-{g.id}">
+			<section
+				class="grp"
+				style:--n={g.badges.length}
+				aria-labelledby="bg-{g.id}"
+				data-tour={g === groups[0] ? 'badges' : undefined}
+			>
 				<header class="gl">
 					<strong id="bg-{g.id}">{g.label}</strong>
 					<small>{g.got} of {g.badges.length}</small>

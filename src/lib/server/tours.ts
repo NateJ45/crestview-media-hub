@@ -76,7 +76,7 @@ export async function markTour(
 	return true;
 }
 
-/** "Turn off tips and tours", and back on. A new row each time; the newest counts. */
+/** "Turn off tips and tours", and back on. A new row each change; the newest counts. */
 export async function setToursOff(
 	db: D1Database,
 	person: string,
@@ -84,6 +84,14 @@ export async function setToursOff(
 	now = new Date()
 ): Promise<void> {
 	if (!person) return;
+	const last = await db
+		.prepare(
+			`SELECT outcome FROM tour_marks WHERE person = ? AND item = 'switch' ORDER BY id DESC LIMIT 1`
+		)
+		.bind(person)
+		.first<{ outcome: string }>();
+	// Already that way: nothing to add.
+	if ((last?.outcome ?? 'on') === (off ? 'off' : 'on')) return;
 	await db
 		.prepare(
 			`INSERT INTO tour_marks (person, item, version, outcome, at) VALUES (?, 'switch', 0, ?, ?)`

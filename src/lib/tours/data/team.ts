@@ -174,7 +174,7 @@ export const teamTours: Tour[] = [
 			},
 			{
 				target: 'next-up',
-				title: 'Next up',
+				title: 'Your next step',
 				body: 'One good thing to do now. Start here if you are not sure.',
 				place: 'bottom'
 			},
@@ -255,7 +255,7 @@ export const teamTours: Tour[] = [
 			{
 				target: 'badges',
 				title: 'Badges',
-				body: 'Earned ones are in colour. The rest are there when you want them.',
+				body: 'Earned ones are in colour. Pick any badge to see how to get it.',
 				place: 'top'
 			},
 			{
@@ -305,7 +305,7 @@ export const teamTours: Tour[] = [
 			{
 				target: 'library-switch',
 				title: 'Guides and documents',
-				body: 'Switch to the library for manuals and files.',
+				body: 'Manuals and files are here, under Documents.',
 				place: 'bottom'
 			},
 			{
@@ -333,7 +333,7 @@ export const teamTours: Tour[] = [
 			{
 				target: 'library-switch',
 				title: 'Guides and documents',
-				body: 'You are in the library. Guides are one tap away.',
+				body: 'You are in Documents. The guides are right beside it.',
 				place: 'bottom'
 			},
 			{

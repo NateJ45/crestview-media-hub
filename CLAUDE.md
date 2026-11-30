@@ -242,6 +242,15 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 - Not yet run live on purpose (they email the coordinators): "I can't make it" and "Mark away". The first real use proves them.
 - Offline checklist ticks are tested in Playwright only (the Chrome extension cannot go offline).
 
+## Tours and tips (built 2026-11-29)
+
+README "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules and how to add a tour).
+
+- Tours are data in `src/lib/tours/data/`; adding one needs no engine code. Anchors are `data-tour` keys only. Renaming or removing an element: keep its key, or `registry.spec.ts` fails.
+- **Never nag:** welcome tour auto-starts once; page tours are only offered; one prompt a view; nothing unasked during a live run, nothing on the checklist, `/go`, sign-in or public pages, or over a moment, toast or dialog; the off switch stops every prompt.
+- Progress is `tour_marks` (app-owned, rows only added), never localStorage. The person is always `personKey(locals)`; `/tours/mark` calls `requireCan`. Counts only, never who.
+- Changed a page a tour points at in a way people should hear about: raise that tour's `version`.
+
 ## Game layer (built 2026-11-29)
 
 - XP, levels, badges, quests and moments in the Academy (`src/lib/xp.ts`, `badges.ts`, `rewards.ts`, `src/lib/server/xp.ts`, `components/game/`; DESIGN.md "Game layer"). XP is DERIVED from existing tables, never stored; the only stored thing is `xp_seen` (level and badges already celebrated, reward choice; only raised, never lowered).

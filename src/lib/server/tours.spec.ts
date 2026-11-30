@@ -37,7 +37,8 @@ describe('tour progress', () => {
 		expect(await rows()).toBe(0);
 	});
 
-	it('turns everything off and on again, adding a row each time', async () => {
+	it('turns everything off and on again, adding a row each change', async () => {
+		await setToursOff(db, 'Pat', true);
 		await setToursOff(db, 'Pat', true);
 		expect((await tourStateFor(db, 'Pat')).off).toBe(true);
 		await setToursOff(db, 'Pat', false);

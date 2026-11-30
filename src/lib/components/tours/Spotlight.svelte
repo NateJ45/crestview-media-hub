@@ -76,6 +76,7 @@
 		if (was === null) el.removeAttribute('aria-describedby');
 		else el.setAttribute('aria-describedby', was);
 		el.removeEventListener('click', used, true);
+		el.removeAttribute('data-tour-lit');
 		described = null;
 	}
 
@@ -83,6 +84,7 @@
 		undescribe();
 		described = { el, was: el.getAttribute('aria-describedby') };
 		el.setAttribute('aria-describedby', 'tour-body');
+		el.setAttribute('data-tour-lit', '');
 		if (invite) el.addEventListener('click', used, true);
 	}
 
@@ -118,6 +120,47 @@
 		if (JSON.stringify(next) !== JSON.stringify(box)) box = next;
 	}
 
+	/** Scroll so the thing is in the clear, with room for the card. */
+	function bring(el: HTMLElement) {
+		if (inChrome(el) || !pop) return;
+		// Nested scrollers (a chip row, a console panel) first, then the window.
+		el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+		const s = screenNow();
+		const dy = scrollNeeded(rectOf(el), { h: pop.offsetHeight }, s, s.w < PHONE);
+		if (dy) window.scrollBy({ top: dy, behavior: 'instant' });
+	}
+
+	/** The top part of something too tall to light whole: a card's heading, a list's first row.
+	 *  A step that asks for a tap keeps to the rows, so there is still something to tap. */
+	function smaller(el: HTMLElement): HTMLElement | null {
+		const wide = Math.min(120, el.getBoundingClientRect().width * 0.5);
+		const shown = (n: Element) => {
+			const r = n.getBoundingClientRect();
+			return r.height >= 28 && r.width >= wide && n.checkVisibility();
+		};
+		const head = invite ? null : el.querySelector<HTMLElement>(':scope > header');
+		if (head && shown(head)) return head;
+		if (invite) return [...el.querySelectorAll<HTMLElement>('li')].find(shown) ?? null;
+		if (el.matches('a, button, header, summary, h1, h2, h3, p, li > *')) return null;
+		return ([...el.children] as HTMLElement[]).find(shown) ?? null;
+	}
+
+	/** Light the whole thing if the card can stand clear of it, else the top of it. */
+	function settle(el: HTMLElement) {
+		let node = el;
+		for (let n = 0; n < 5; n++) {
+			target = node;
+			bring(node);
+			const p = layout();
+			const tall = node.getBoundingClientRect().height;
+			if (!p?.spot || p.spot.h >= tall) break;
+			const inner = smaller(node);
+			if (!inner) break;
+			node = inner;
+		}
+		describe(target!);
+	}
+
 	/** Bring step `at` up, moving past any whose target is not there. */
 	async function show(at: number, dir: 1 | -1) {
 		const mine = ++turn;
@@ -146,16 +189,7 @@
 		lit = el ? nameOf(el) : '';
 		await tick();
 		if (mine !== turn || !pop) return;
-		if (el) {
-			describe(el);
-			if (!inChrome(el)) {
-				// Nested scrollers (a chip row, a console panel) first, then the window.
-				el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-				const s = screenNow();
-				const dy = scrollNeeded(rectOf(el), { h: pop.offsetHeight }, s, s.w < PHONE);
-				if (dy) window.scrollBy({ top: dy, behavior: 'instant' });
-			}
-		}
+		if (el) settle(el);
 		apply();
 		ready = true;
 		await tick();
@@ -211,8 +245,7 @@
 		if (key && (!target?.isConnected || !target.checkVisibility())) {
 			const found = findTarget(key);
 			if (!found) return void show(i, 1);
-			target = found;
-			describe(found);
+			settle(found);
 		}
 		apply();
 	}
@@ -308,7 +341,15 @@
 	});
 </script>
 
-<div class="tour" class:ready class:paused data-tour-own data-side={box.side}>
+<div
+	class="tour"
+	class:ready
+	class:paused
+	data-tour-own
+	data-side={box.side}
+	data-step={step?.target}
+	data-tour-id={run.tour.id}
+>
 	{#each panes as p, n (n)}
 		<div
 			class="pane"

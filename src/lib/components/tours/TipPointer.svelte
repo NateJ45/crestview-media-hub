@@ -6,7 +6,7 @@
 	import Icon from '../Icon.svelte';
 	import { appear, leave } from '#lib/motion.js';
 	import { placeBeside, type Placed } from '#lib/tours/place.js';
-	import { busyScreen, findTarget, onAir, rectOf, screenNow } from '#lib/tours/screen.js';
+	import { busyScreen, findTarget, inChrome, onAir, rectOf, screenNow } from '#lib/tours/screen.js';
 	import type { Tip } from '#lib/tours/types.js';
 
 	let { tip, onclose }: { tip: Tip; onclose: (by: 'button' | 'use') => void } = $props();
@@ -29,7 +29,8 @@
 			}
 			const s = screenNow();
 			const r = target ? rectOf(target) : null;
-			const gone = !r || r.y + r.h < s.top || r.y > s.h - s.bottom;
+			// Scrolled out of sight (never true of the rail or the tab bar, which stay put).
+			const gone = !r || (!inChrome(target!) && (r.y + r.h < s.top || r.y > s.h - s.bottom));
 			away = gone || busyScreen() || onAir();
 			if (!r || gone || !el) return;
 			const p = placeBeside(r, { w: el.offsetWidth, h: el.offsetHeight }, s, tip.place);

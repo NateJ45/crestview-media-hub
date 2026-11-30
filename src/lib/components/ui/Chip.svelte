@@ -15,8 +15,11 @@
 		tone = 'acc',
 		href,
 		onclick,
-		replace = false
+		replace = false,
+		tour
 	}: {
+		/** A `data-tour` key (#lib/tours). */
+		tour?: string;
 		label: string;
 		selected?: boolean;
 		icon?: IconName;
@@ -46,6 +49,7 @@
 	<a
 		{href}
 		class="chip"
+		data-tour={tour}
 		aria-current={selected ? 'true' : undefined}
 		data-sveltekit-reset="false"
 		data-sveltekit-replacestate={replace ? '' : undefined}
@@ -58,6 +62,7 @@
 	<button
 		type="button"
 		class="chip"
+		data-tour={tour}
 		aria-pressed={selected}
 		{onclick}
 		style:--c="var(--{tone})"

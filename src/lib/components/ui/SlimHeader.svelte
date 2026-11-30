@@ -36,8 +36,8 @@
 		{/if}
 		{#if tile}<IconTile sem={tile} size="md" />{/if}
 		<h1>{title}</h1>
-		{#if status}<p class="status">{status}</p>{/if}
 		<TourSlot />
+		{#if status}<p class="status">{status}</p>{/if}
 		{#if children}{@render children()}{/if}
 	</div>
 	{#if end}<div class="r">{@render end()}</div>{/if}

@@ -25,7 +25,7 @@
 		<span class="track">
 			<span class="knob"><Icon name={off ? 'check' : 'close'} size={12} stroke={3} /></span>
 		</span>
-		<span class="word">{off ? 'Turned off' : 'Not off'}</span>
+		<span class="word">{off ? 'Turned off' : 'Showing'}</span>
 	</span>
 </button>
 

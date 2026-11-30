@@ -12,10 +12,16 @@
 	const base = $derived(admin ? '/admin/wiki' : '/wiki');
 </script>
 
-<div class="switch" class:inline data-tour="library-switch">
+<div class="switch" class:inline>
 	<ChipRow label="Guides or documents">
 		<Chip label="Guides" icon="book" href={base} selected={current === 'guides'} />
-		<Chip label="Documents" icon="note" href="{base}/library" selected={current === 'documents'} />
+		<Chip
+			label="Documents"
+			icon="note"
+			href="{base}/library"
+			selected={current === 'documents'}
+			tour="library-switch"
+		/>
 	</ChipRow>
 </div>
 

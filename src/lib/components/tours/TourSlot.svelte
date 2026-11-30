@@ -130,6 +130,7 @@
 		margin-block: calc(-1 * var(--s-3));
 	}
 	.offer {
+		order: 1;
 		display: inline-flex;
 		flex-wrap: wrap;
 		align-items: center;

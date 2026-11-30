@@ -54,7 +54,7 @@ export function placeSheet(target: Rect, pop: { w: number; h: number }, screen: 
 	const x = Math.max(EDGE, (screen.w - pop.w) / 2);
 	const low = screen.h - screen.bottom - EDGE - pop.h;
 	// A target inside the tab bar itself: the sheet sits just above the bar.
-	if (target.y + target.h + EDGE <= low || target.y >= low + pop.h + EDGE) {
+	if (target.y + target.h + EDGE <= low || target.y >= low + pop.h) {
 		return { x, y: low, side: 'sheet-bottom', spot: target };
 	}
 	const high = screen.top + EDGE;

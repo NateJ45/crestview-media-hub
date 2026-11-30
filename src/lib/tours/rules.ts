@@ -4,8 +4,9 @@ import { can, type AnyRole } from '#lib/capabilities.js';
 import { tipKey, tips, tourKey, tours } from './registry.js';
 import type { Outcome, Seen, Tip, Tour, TourState, Workspace } from './types.js';
 
-/** None of these ever shows a prompt, a tip or a tour button. */
-const NEVER = [/^\/go(\/|$)/, /^\/sign-in(\/|$)/, /^\/sign-out(\/|$)/];
+/** None of these ever shows a prompt, a tip or a tour button. The checklist is on the list
+ *  because it is the page in use while a service is on. */
+const NEVER = [/^\/go(\/|$)/, /^\/sign-in(\/|$)/, /^\/sign-out(\/|$)/, /^\/my\/checklist(\/|$)/];
 
 /** A few seconds between one prompt and the next. */
 export const PROMPT_GAP_MS = 5000;

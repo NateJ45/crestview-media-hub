@@ -75,13 +75,13 @@
 			<div class="text">
 				<div class="line">
 					<h1 class:serif={useSerif}>{title}</h1>
+					<TourSlot />
 					{#if status || meta}
 						<div class="meta">
 							{#if status}<p class="status">{status}</p>{/if}
 							{#if meta}{@render meta()}{/if}
 						</div>
 					{/if}
-					<TourSlot />
 				</div>
 				{#if lede}<p class="lede" title={lede}>{lede}</p>{/if}
 			</div>

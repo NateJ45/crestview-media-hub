@@ -29,8 +29,8 @@ describe('routes', () => {
 		expect(matchRoute('/admin/people/[name]', '/admin/people/roles')).toBe(false);
 	});
 
-	it('gives nothing on one-tap, sign-in and sign-out pages', () => {
-		for (const p of ['/go/confirm/abc', '/sign-in', '/sign-out']) {
+	it('gives nothing on one-tap, sign-in, sign-out and checklist pages', () => {
+		for (const p of ['/go/confirm/abc', '/sign-in', '/sign-out', '/my/checklist']) {
 			expect(toursFor(p, ['admin'])).toEqual([]);
 			expect(tipsFor(p, ['admin'], fresh, true)).toEqual([]);
 		}
@@ -163,6 +163,10 @@ describe('placing the popover', () => {
 		const bar = placeSheet({ x: 100, y: 755, w: 80, h: 52 }, wide, phone);
 		expect(bar.side).toBe('sheet-bottom');
 		expect(bar.y + wide.h).toBeLessThanOrEqual(755);
+		// A tab item with its ring pokes a few pixels above the bar: the sheet stays low.
+		const tab = placeSheet({ x: 2, y: 746, w: 94, h: 62 }, wide, phone);
+		expect(tab.side).toBe('sheet-bottom');
+		expect(tab.y + wide.h).toBeLessThanOrEqual(746);
 	});
 
 	it('scrolls only when the target is out of the clear', () => {

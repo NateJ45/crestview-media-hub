@@ -52,8 +52,8 @@ export const adminTours: Tour[] = [
 			},
 			{
 				target: 'schedule-board',
-				title: 'The grid',
-				body: 'A Sunday per column, a job per row. Open one to change who is on.',
+				title: 'The Sundays',
+				body: 'Every Sunday and who is on each job. Open a Sunday to change it.',
 				place: 'top'
 			},
 			{
