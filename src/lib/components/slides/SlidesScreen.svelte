@@ -1,0 +1,464 @@
+<script lang="ts">
+	// The slides trainer's practice screen (DESIGN.md "Slides trainer"): an ORIGINAL, simplified
+	// slides computer, never a copy of the real app. It keeps the regions a volunteer meets: the
+	// playlist down one side, the grid of slides for the picked item, Next up and Live, and the
+	// four actions that matter. State lives in the parent (`screen`); every change goes through
+	// `act` in #lib/slides.ts. `lit` dims everything but one region (Explore).
+	import Icon from '../Icon.svelte';
+	import { sem } from '#lib/semantics.js';
+	import { act, liveOf, nextTarget, type Screen, type ScreenAction } from '#lib/slides.js';
+	import { SERVICE, type PartKey } from '#lib/content/slides-trainer.js';
+
+	let {
+		screen = $bindable(),
+		lit = null,
+		onact
+	}: {
+		screen: Screen;
+		/** Explore: the one region to light. */
+		lit?: PartKey | null;
+		/** Called after every action with the new screen. */
+		onact?: (s: Screen, a: ScreenAction) => void;
+	} = $props();
+
+	const live = $derived(liveOf(screen));
+	const next = $derived(nextTarget(screen));
+	const viewItem = $derived(SERVICE[screen.view]);
+
+	function run(a: ScreenAction) {
+		screen = act(screen, a);
+		onact?.(screen, a);
+	}
+
+	const isLive = (item: number, slide: number) =>
+		screen.live === 'slide' && screen.cursor?.item === item && screen.cursor.slide === slide;
+	const isNext = (item: number, slide: number) => next?.item === item && next.slide === slide;
+	const itemLive = (item: number) => screen.live === 'slide' && screen.cursor?.item === item;
+
+	// Explore: which regions a part lights.
+	const dim = (...keys: PartKey[]) => (lit ? !keys.includes(lit) : false);
+	const on = (...keys: PartKey[]) => (lit ? keys.includes(lit) : false);
+
+	const ACTIONS = [
+		{ key: 'previous', sem: 'slides-prev', a: { type: 'previous' }, kbd: 'Left arrow' },
+		{ key: 'next', sem: 'slides-next', a: { type: 'next' }, kbd: 'Right arrow' },
+		{ key: 'clear', sem: 'slides-clear', a: { type: 'clear' } },
+		{ key: 'logo', sem: 'slides-logo', a: { type: 'logo' } }
+	] as const;
+
+	const liveWords = $derived(
+		live.kind === 'logo'
+			? 'The logo'
+			: live.kind === 'clear'
+				? 'Clear: nothing on the screens'
+				: `${SERVICE[screen.cursor!.item].title}, ${SERVICE[screen.cursor!.item].slides[screen.cursor!.slide].group}`
+	);
+</script>
+
+{#snippet face(
+	item: number | null,
+	slide: number | null,
+	kind: 'slide' | 'logo' | 'clear',
+	big = false
+)}
+	<div class="face" class:big aria-hidden="true">
+		{#if kind === 'logo'}
+			<span class="logo"><Icon name="image" size={big ? 28 : 18} /> Logo</span>
+		{:else if kind === 'slide' && item !== null && slide !== null}
+			{#each SERVICE[item].slides[slide].lines as l, i (i)}
+				<span class="line">{l}</span>
+			{/each}
+		{/if}
+	</div>
+{/snippet}
+
+<div class="wrap">
+	<div class="screen" class:exploring={!!lit}>
+		<p class="practice"><Icon name="info" size={16} /> Practice version, not the real app</p>
+
+		<nav
+			class="playlist region"
+			class:dim={dim('playlist')}
+			class:on={on('playlist')}
+			aria-label="Playlist"
+		>
+			<h3 class="rh"><Icon name="list" size={16} /> Playlist</h3>
+			<ol>
+				{#each SERVICE as it, i (it.id)}
+					<li>
+						<button
+							type="button"
+							class:picked={screen.view === i}
+							aria-current={screen.view === i ? 'true' : undefined}
+							onclick={() => run({ type: 'select', item: i })}
+						>
+							<span class="it">{it.title}</span>
+							{#if itemLive(i)}<span class="tag live-tag">
+									<Icon name="live" size={14} /> Live
+								</span>{/if}
+						</button>
+					</li>
+				{/each}
+			</ol>
+		</nav>
+
+		<section
+			class="grid region"
+			class:dim={dim('grid', 'group')}
+			class:on={on('grid', 'group')}
+			aria-label="Slides: {viewItem.title}"
+		>
+			<h3 class="rh"><Icon name="slides" size={16} /> {viewItem.title}</h3>
+			<ol class="tiles">
+				{#each viewItem.slides as sl, j (sl.id)}
+					<li>
+						<button
+							type="button"
+							class="tile"
+							class:is-live={isLive(screen.view, j)}
+							aria-label="{sl.group}: {sl.lines.join(' ')}{isLive(screen.view, j)
+								? ' (live)'
+								: ''}{isNext(screen.view, j) ? ' (next up)' : ''}"
+							onclick={() => run({ type: 'pick', item: screen.view, slide: j })}
+						>
+							<span class="num">{j + 1}</span>
+							{@render face(screen.view, j, 'slide')}
+							<span class="group" class:on={on('group')}>
+								{sl.group}
+								{#if isLive(screen.view, j)}<span class="tag live-tag">
+										<Icon name="live" size={14} /> Live
+									</span>
+								{:else if isNext(screen.view, j)}<span class="tag">Next</span>{/if}
+							</span>
+						</button>
+					</li>
+				{/each}
+			</ol>
+		</section>
+
+		<section class="outputs" aria-label="Next up and Live">
+			<div class="out region" class:dim={dim('next-up')} class:on={on('next-up')}>
+				<h3 class="rh"><Icon name="arrow-right" size={16} /> Next up</h3>
+				{#if next}
+					{@render face(next.item, next.slide, 'slide')}
+					<p class="cap">
+						{SERVICE[next.item].slides[next.slide].group}, {SERVICE[next.item].title}
+					</p>
+				{:else}
+					{@render face(null, null, 'clear')}
+					<p class="cap">Nothing after this slide</p>
+				{/if}
+			</div>
+			<div class="out region live-out" class:dim={dim('live')} class:on={on('live')}>
+				<h3 class="rh"><Icon name="live" size={16} /> Live</h3>
+				{@render face(
+					live.kind === 'slide' ? screen.cursor!.item : null,
+					live.kind === 'slide' ? screen.cursor!.slide : null,
+					live.kind,
+					true
+				)}
+				<p class="cap" aria-live="polite">{liveWords}</p>
+			</div>
+		</section>
+
+		<div class="actions" role="group" aria-label="Slide actions">
+			{#each ACTIONS as b (b.key)}
+				{@const m = sem(b.sem)}
+				<button
+					type="button"
+					class="act region"
+					class:dim={dim(b.key)}
+					class:on={on(b.key)}
+					aria-keyshortcuts={b.key === 'next'
+						? 'ArrowRight Space'
+						: b.key === 'previous'
+							? 'ArrowLeft'
+							: undefined}
+					onclick={() => run(b.a)}
+				>
+					<span class="lbl"><Icon name={m.icon} size={18} /> {m.label}</span>
+					{#if 'kbd' in b}<span class="kbd kbd-only">{b.kbd}</span>{/if}
+				</button>
+			{/each}
+		</div>
+	</div>
+</div>
+
+<style>
+	.wrap {
+		container: slides / inline-size;
+	}
+	.screen {
+		display: grid;
+		gap: var(--s-3);
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas: 'practice' 'outputs' 'actions' 'grid' 'playlist';
+		padding: var(--s-3);
+		border-radius: var(--r-lg);
+		background: var(--sf2);
+		border: 1px solid var(--ln);
+	}
+	@container slides (min-width: 700px) {
+		.screen {
+			grid-template-columns: minmax(11rem, 0.8fr) minmax(0, 2fr);
+			grid-template-areas:
+				'practice practice'
+				'playlist outputs'
+				'playlist actions'
+				'grid grid';
+			grid-template-rows: auto auto 1fr auto;
+		}
+	}
+	@container slides (min-width: 1000px) {
+		.screen {
+			grid-template-columns: minmax(12rem, 0.75fr) minmax(0, 2fr) minmax(15rem, 1fr);
+			grid-template-areas:
+				'practice practice practice'
+				'playlist grid outputs'
+				'playlist grid actions';
+			grid-template-rows: auto auto 1fr;
+		}
+	}
+	.practice {
+		grid-area: practice;
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0;
+		font-size: var(--t-sm);
+		font-weight: 600;
+		color: var(--ink2);
+	}
+	.playlist {
+		grid-area: playlist;
+	}
+	.grid {
+		grid-area: grid;
+		min-width: 0;
+	}
+	.outputs {
+		grid-area: outputs;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+		gap: var(--s-3);
+		align-items: start;
+	}
+	@container slides (min-width: 1000px) {
+		.outputs {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	.actions {
+		grid-area: actions;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-2);
+		align-content: start;
+	}
+	@container slides (min-width: 460px) and (max-width: 999px) {
+		.actions {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+	.region {
+		border-radius: var(--r-md);
+		transition:
+			opacity var(--dur-2) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out);
+	}
+	.region.dim {
+		opacity: 0.35;
+	}
+	.region.on {
+		box-shadow:
+			0 0 0 2px var(--sf2),
+			0 0 0 5px var(--acc);
+	}
+	.rh {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0 0 var(--s-2);
+		font-size: var(--t-sm);
+		font-weight: 700;
+		color: var(--ink2);
+	}
+	ol {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.playlist ol {
+		display: grid;
+		gap: 2px;
+	}
+	.playlist button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+		width: 100%;
+		min-height: var(--tap);
+		padding: var(--s-2) var(--s-3);
+		border: 0;
+		border-left: 4px solid transparent;
+		border-radius: 6px;
+		background: var(--sf);
+		color: var(--ink);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.playlist button.picked {
+		border-left-color: var(--pp);
+		background: var(--ppbg);
+		font-weight: 700;
+	}
+	.it {
+		min-width: 0;
+	}
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+		gap: var(--s-2);
+	}
+	.tile {
+		position: relative;
+		display: grid;
+		width: 100%;
+		padding: 0;
+		border: 2px solid var(--ln);
+		border-radius: 8px;
+		overflow: hidden;
+		background: var(--sf);
+		color: var(--ink);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			transform var(--dur-1) var(--press);
+	}
+	.tile:active,
+	.act:active {
+		transform: scale(0.98);
+	}
+	.tile.is-live {
+		border-color: var(--acc);
+		box-shadow: 0 0 0 2px var(--acc);
+	}
+	.num {
+		position: absolute;
+		top: 4px;
+		left: 6px;
+		font-size: var(--t-xs);
+		font-weight: 700;
+		color: var(--faceink);
+		opacity: 0.8;
+	}
+	.group {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+		min-height: 2rem;
+		padding: 2px var(--s-2);
+		border-top: 4px solid var(--pp);
+		font-size: var(--t-xs);
+		font-weight: 700;
+	}
+	.group.on {
+		background: var(--ppbg);
+	}
+	.face {
+		display: grid;
+		place-content: center;
+		gap: 2px;
+		aspect-ratio: 16 / 9;
+		padding: var(--s-2);
+		background: var(--face);
+		color: var(--faceink);
+		text-align: center;
+		font-size: var(--t-xs);
+		line-height: 1.25;
+	}
+	.face.big {
+		font-size: var(--t-sm);
+		border-radius: 8px;
+	}
+	.out .face {
+		border-radius: 8px;
+	}
+	.logo {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		font-weight: 700;
+		letter-spacing: 0.04em;
+	}
+	.cap {
+		margin: var(--s-1) 0 0;
+		font-size: var(--t-xs);
+		color: var(--ink2);
+	}
+	.live-out .cap {
+		font-size: var(--t-sm);
+		font-weight: 600;
+		color: var(--ink);
+	}
+	.tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 3px;
+		padding: 0 6px;
+		border-radius: 999px;
+		background: var(--sf2);
+		font-size: var(--t-xs);
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	.live-tag {
+		background: var(--acc);
+		color: var(--sf);
+	}
+	.act {
+		display: grid;
+		place-content: center;
+		justify-items: center;
+		gap: 2px;
+		min-height: var(--tap);
+		padding: var(--s-2);
+		border: 2px solid var(--ln);
+		background: var(--sf);
+		color: var(--ink);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.act :global(svg) {
+		color: var(--pp);
+	}
+	.lbl {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.kbd {
+		text-align: center;
+		font-size: var(--t-xs);
+		font-weight: 500;
+		color: var(--ink3);
+	}
+	@media (pointer: coarse) {
+		.playlist button,
+		.act {
+			min-height: 44px;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.region,
+		.tile {
+			transition: none;
+		}
+	}
+</style>
