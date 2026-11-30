@@ -129,6 +129,12 @@
 			list.scrollTop = top + btn.offsetHeight - list.clientHeight;
 	});
 
+	// Rotate in 3D (DESIGN.md "Desk trainer, 3D view"): Desk3D and three.js load only on the press.
+	// A device or download that cannot show it hands back a sentence and the pictures stay.
+	let in3d = $state(false);
+	let why3d = $state<string | null>(null);
+	const owner = new Map(DESK_CONTROLS.flatMap((d) => d.ids.map((id) => [id, d.key] as const)));
+
 	const stepLabel = (id: string | null) => SIGNAL_STEPS.find((s) => s.id === id)?.label;
 	// The name tag sits above the ring, or below it near the top edge; kept off the sides.
 	// Near a side it hangs from the ring's edge towards the middle, so a long name never clips.
@@ -146,7 +152,51 @@
 
 <div class="explore">
 	<section class="stage" aria-label="The desk">
-		{#if pictures && views.length > 1}
+		{#if pictures && set}
+			<div class="mode3d">
+				<button
+					type="button"
+					class="rotate"
+					aria-pressed={in3d}
+					onclick={() => {
+						in3d = !in3d;
+						why3d = null;
+					}}
+				>
+					<Icon name={in3d ? 'image' : 'sync'} size={16} />{in3d
+						? 'Back to pictures'
+						: 'Rotate in 3D'}
+				</button>
+				{#if why3d}
+					<p class="why3d" role="status"><Icon name="info" size={16} />{why3d}</p>
+				{/if}
+			</div>
+		{/if}
+
+		{#if in3d && set}
+			{#await import('./Desk3D.svelte') then { default: Desk3D }}
+				<Desk3D
+					version={set.version}
+					ids={ctrl.ids}
+					name={ctrl.name}
+					best={ctrl.view}
+					{views}
+					{owner}
+					onpick={(key) => {
+						const i = DESK_CONTROLS.findIndex((d) => d.key === key);
+						if (i >= 0) index = i;
+					}}
+					onfallback={(sentence) => {
+						in3d = false;
+						why3d = sentence;
+					}}
+				/>
+			{:catch}
+				<p class="why3d" role="status">
+					<Icon name="info" size={16} />The 3D view did not load. Press "Back to pictures".
+				</p>
+			{/await}
+		{:else if pictures && views.length > 1}
 			<Segmented
 				name="desk-view"
 				legend="Which view of the desk"
@@ -155,7 +205,9 @@
 			/>
 		{/if}
 
-		{#if pictures && set}
+		{#if in3d && set}
+			<!-- The 3D view above stands in for the picture. -->
+		{:else if pictures && set}
 			<figure class="pic">
 				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 				<!-- The list of controls is the keyboard path; a tap here is a shortcut for pointers. -->
@@ -427,6 +479,42 @@
 		:global(:root:not([data-theme='light'])) .lightpic {
 			display: none;
 		}
+	}
+	.mode3d {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+	}
+	.rotate {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 44px;
+		padding: 0 var(--s-3);
+		border: 1px solid var(--ctl);
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.rotate[aria-pressed='true'] {
+		border-color: var(--acc);
+	}
+	.rotate:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.why3d {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.booth {
 		position: absolute;
