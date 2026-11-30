@@ -11,23 +11,15 @@
 	import { Badge, Card, Chip, ChipRow, EmptyState, Sheet } from '../ui/index.js';
 	import NoticeDetail from './NoticeDetail.svelte';
 	import NoticeRow from './NoticeRow.svelte';
+	import DayGroups from '../team/DayGroups.svelte';
 	import { postQuietly } from './send.js';
 	import { listFlip, rise } from '#lib/motion.js';
 	import { FILTERS, inFilter, isFilter, sortForBell, type NoticeItem } from '#lib/notices.js';
-	import { answerWords, timeRange, type RsvpAnswer } from '#lib/meetings.js';
-	import { shortDay } from '#lib/search/dates.js';
+	import { answerWords } from '#lib/meetings.js';
+	import type { ComingItem } from '#lib/coming-up.js';
 
-	interface Coming {
-		slug: string;
-		title: string;
-		date: string;
-		start: string;
-		end: string;
-		place: string;
-		answer: RsvpAnswer | null;
-	}
-
-	let { items, coming }: { items: NoticeItem[]; coming: Coming[] } = $props();
+	let { items, coming, today }: { items: NoticeItem[]; coming: ComingItem[]; today: string } =
+		$props();
 
 	const asked = $derived(page.url.searchParams.get('g'));
 	const filter = $derived(isFilter(asked) ? asked : 'all');
@@ -165,29 +157,31 @@
 
 		<Card tour="coming-up" pad="flush" title="Coming up" figure={coming.length}>
 			{#if coming.length}
-				<ul>
-					{#each coming as c (c.slug)}
+				<DayGroups items={coming} {today} label="Coming up, by day">
+					{#snippet row(c)}
 						<li>
 							<a
 								class="meet"
-								href={href({ g: filter, item: `meeting:${c.slug}` })}
+								href={c.kind === 'meeting' ? href({ g: filter, item: c.key }) : c.href}
 								data-sveltekit-reset="false"
 							>
 								<span class="what">
 									<span class="t">{c.title}</span>
-									<span class="m">
-										{shortDay(c.date)}, {timeRange(c)}{c.place ? `, ${c.place}` : ''}
-									</span>
+									{#if c.meta}<span class="m">{c.meta}</span>{/if}
 								</span>
-								<Badge tone={c.answer === 'yes' ? 'ok' : 'neutral'}>
-									{c.answer ? answerWords(c.answer) : 'Not yet'}
-								</Badge>
+								{#if c.kind === 'meeting'}
+									<Badge tone={c.answer === 'yes' ? 'ok' : 'neutral'}>
+										{c.answer ? answerWords(c.answer) : 'Not yet'}
+									</Badge>
+								{:else}
+									<Badge tone="info">{c.kind === 'sunday' ? 'Sunday' : 'Shoot'}</Badge>
+								{/if}
 							</a>
 						</li>
-					{/each}
-				</ul>
+					{/snippet}
+				</DayGroups>
 			{:else}
-				<p class="none">No meetings are planned.</p>
+				<p class="none">Nothing is planned yet.</p>
 			{/if}
 		</Card>
 	</div>

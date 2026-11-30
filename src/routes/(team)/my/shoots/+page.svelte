@@ -28,7 +28,7 @@
 	} from '#lib/shoots.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
-	import DateTile from '#lib/components/team/DateTile.svelte';
+	import DayGroups from '#lib/components/team/DayGroups.svelte';
 	import { fmtDay } from '../../../(admin)/admin/format.js';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -102,16 +102,10 @@
 	<Tabs items={tabs} current={currentHref} label="Shoot views" />
 
 	{#if shown.length}
-		<ul class="ui-list">
-			{#each shown as s (s.id)}
+		<DayGroups items={shown} today={data.today} label="Shoots, by day">
+			{#snippet row(s)}
 				{@const m = mine(s)}
-				<ListRow
-					title={s.title}
-					meta={`${fmtDay(s.date)}, ${timeWords(s)}${s.place ? `. ${s.place}` : ''}`}
-				>
-					{#snippet leading()}
-						<DateTile date={s.date} />
-					{/snippet}
+				<ListRow title={s.title} meta={`${timeWords(s)}${s.place ? `. ${s.place}` : ''}`}>
 					{#snippet status()}
 						<Badge tone={tone(s.kind)}>
 							<Icon name={s.kind === 'video' ? 'video' : 'camera'} size={14} />{KIND_WORDS[s.kind]}
@@ -142,8 +136,8 @@
 						</Button>
 					{/snippet}
 				</ListRow>
-			{/each}
-		</ul>
+			{/snippet}
+		</DayGroups>
 	{:else}
 		<EmptyState
 			title={data.tab === 'mine'

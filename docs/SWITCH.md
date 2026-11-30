@@ -48,6 +48,8 @@ maintainer only:
 
 ## The switches
 
+The hub's `/admin/setup` (admins) shows a "Switching it on" card for phone notifications, the in-app forms and the short emails: these steps in short, each with a link to its screen. The cards switch nothing; "Not now" puts one away for that person.
+
 | Switch                                                            | Kind                                  | Today             | When on                                                                                                                                                                                                                                                                                                                                                                    |
 | ----------------------------------------------------------------- | ------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `LINK_SECRET`                                                     | Hub Worker secret                     | set               | `/go/<confirm\|cant\|checklist\|sunday>/<token>` links work. Nobody has been sent one                                                                                                                                                                                                                                                                                      |
