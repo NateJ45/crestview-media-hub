@@ -1,0 +1,904 @@
+{
+	"note": "Placeholder control map for tests: the trainer ids only, boxes rounded. Same shape as a render set's controls.json.",
+	"controls": [
+		{
+			"id": "bus1_fader",
+			"views": {
+				"hero-three-quarter": { "x": 0.549, "y": 0.518, "w": 0.065, "h": 0.078, "visible": true },
+				"operator-seat": { "x": 0.521, "y": 0.536, "w": 0.026, "h": 0.117, "visible": true },
+				"top-down": { "x": 0.522, "y": 0.605, "w": 0.022, "h": 0.158, "visible": true }
+			}
+		},
+		{
+			"id": "bus2_fader",
+			"views": {
+				"hero-three-quarter": { "x": 0.563, "y": 0.511, "w": 0.065, "h": 0.077, "visible": true },
+				"operator-seat": { "x": 0.544, "y": 0.536, "w": 0.029, "h": 0.117, "visible": true },
+				"top-down": { "x": 0.547, "y": 0.605, "w": 0.022, "h": 0.158, "visible": true }
+			}
+		},
+		{
+			"id": "bus3_fader",
+			"views": {
+				"hero-three-quarter": { "x": 0.577, "y": 0.503, "w": 0.065, "h": 0.076, "visible": true },
+				"operator-seat": { "x": 0.568, "y": 0.536, "w": 0.031, "h": 0.117, "visible": true },
+				"top-down": { "x": 0.571, "y": 0.605, "w": 0.022, "h": 0.158, "visible": true }
+			}
+		},
+		{
+			"id": "bus4_fader",
+			"views": {
+				"hero-three-quarter": { "x": 0.591, "y": 0.496, "w": 0.065, "h": 0.075, "visible": true },
+				"operator-seat": { "x": 0.591, "y": 0.536, "w": 0.034, "h": 0.117, "visible": true },
+				"top-down": { "x": 0.596, "y": 0.605, "w": 0.022, "h": 0.158, "visible": true }
+			}
+		},
+		{
+			"id": "bus5_fader",
+			"views": {
+				"hero-three-quarter": { "x": 0.604, "y": 0.489, "w": 0.065, "h": 0.074, "visible": true },
+				"operator-seat": { "x": 0.614, "y": 0.536, "w": 0.036, "h": 0.117, "visible": true },
+				"top-down": { "x": 0.62, "y": 0.605, "w": 0.022, "h": 0.158, "visible": true }
+			}
+		},
+		{
+			"id": "bus6_fader",
+			"views": {
+				"hero-three-quarter": { "x": 0.617, "y": 0.483, "w": 0.064, "h": 0.073, "visible": true },
+				"operator-seat": { "x": 0.637, "y": 0.536, "w": 0.039, "h": 0.117, "visible": true },
+				"top-down": { "x": 0.645, "y": 0.605, "w": 0.022, "h": 0.158, "visible": true }
+			}
+		},
+		{
+			"id": "bus7_fader",
+			"views": {
+				"hero-three-quarter": { "x": 0.63, "y": 0.476, "w": 0.064, "h": 0.072, "visible": true },
+				"operator-seat": { "x": 0.66, "y": 0.536, "w": 0.041, "h": 0.117, "visible": true },
+				"top-down": { "x": 0.669, "y": 0.605, "w": 0.022, "h": 0.158, "visible": true }
+			}
+		},
+		{
+			"id": "bus8_fader",
+			"views": {
+				"hero-three-quarter": { "x": 0.643, "y": 0.469, "w": 0.064, "h": 0.071, "visible": true },
+				"operator-seat": { "x": 0.684, "y": 0.536, "w": 0.044, "h": 0.117, "visible": true },
+				"top-down": { "x": 0.694, "y": 0.605, "w": 0.022, "h": 0.158, "visible": true }
+			}
+		},
+		{
+			"id": "ch01_fader",
+			"views": {
+				"hero-three-quarter": { "x": 0.25, "y": 0.672, "w": 0.064, "h": 0.103, "visible": true },
+				"operator-seat": { "x": 0.072, "y": 0.536, "w": 0.064, "h": 0.117, "visible": true },
+				"top-down": { "x": 0.093, "y": 0.605, "w": 0.022, "h": 0.158, "visible": true },
+				"closeup-faders": { "x": 0.121, "y": 0.436, "w": 0.125, "h": 0.473, "visible": true }
+			}
+		},
+		{
+			"id": "ch01_meter",
+			"views": {
+				"hero-three-quarter": { "x": 0.216, "y": 0.58, "w": 0.013, "h": 0.022, "visible": true },
+				"operator-seat": { "x": 0.158, "y": 0.43, "w": 0.012, "h": 0.022, "visible": true },
+				"top-down": { "x": 0.107, "y": 0.424, "w": 0.004, "h": 0.04, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.114,
+					"y": 0.834,
+					"w": 0.019,
+					"h": 0.087,
+					"visible": true
+				},
+				"closeup-faders": { "x": 0.242, "y": 0.019, "w": 0.02, "h": 0.085, "visible": true }
+			}
+		},
+		{
+			"id": "ch01_mute",
+			"views": {
+				"hero-three-quarter": { "x": 0.236, "y": 0.635, "w": 0.018, "h": 0.022, "visible": true },
+				"operator-seat": { "x": 0.127, "y": 0.492, "w": 0.02, "h": 0.018, "visible": true },
+				"top-down": { "x": 0.097, "y": 0.54, "w": 0.015, "h": 0.022, "visible": true },
+				"closeup-faders": { "x": 0.189, "y": 0.26, "w": 0.057, "h": 0.066, "visible": true }
+			}
+		},
+		{
+			"id": "ch01_scribble",
+			"views": {
+				"hero-three-quarter": { "x": 0.225, "y": 0.619, "w": 0.022, "h": 0.018, "visible": true },
+				"operator-seat": { "x": 0.134, "y": 0.476, "w": 0.023, "h": 0.01, "visible": true },
+				"top-down": { "x": 0.094, "y": 0.506, "w": 0.022, "h": 0.016, "visible": true },
+				"closeup-faders": { "x": 0.189, "y": 0.194, "w": 0.074, "h": 0.039, "visible": true }
+			}
+		},
+		{
+			"id": "ch01_select",
+			"views": {
+				"hero-three-quarter": { "x": 0.2, "y": 0.56, "w": 0.017, "h": 0.02, "visible": true },
+				"operator-seat": { "x": 0.158, "y": 0.41, "w": 0.018, "h": 0.015, "visible": true },
+				"top-down": { "x": 0.097, "y": 0.392, "w": 0.015, "h": 0.022, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.102,
+					"y": 0.762,
+					"w": 0.04,
+					"h": 0.05,
+					"visible": true
+				},
+				"closeup-faders": { "x": 0.221, "y": 0, "w": 0.05, "h": 0.001, "visible": true }
+			}
+		},
+		{
+			"id": "ch01_solo",
+			"views": {
+				"hero-three-quarter": { "x": 0.219, "y": 0.599, "w": 0.018, "h": 0.021, "visible": true },
+				"operator-seat": { "x": 0.142, "y": 0.452, "w": 0.019, "h": 0.017, "visible": true },
+				"top-down": { "x": 0.097, "y": 0.472, "w": 0.015, "h": 0.022, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.084,
+					"y": 0.934,
+					"w": 0.043,
+					"h": 0.053,
+					"visible": true
+				},
+				"closeup-faders": { "x": 0.205, "y": 0.105, "w": 0.054, "h": 0.062, "visible": true }
+			}
+		},
+		{
+			"id": "layer_aux_usb",
+			"views": {
+				"hero-three-quarter": { "x": 0.238, "y": 0.696, "w": 0.017, "h": 0.022, "visible": true },
+				"operator-seat": { "x": 0.08, "y": 0.551, "w": 0.021, "h": 0.018, "visible": true },
+				"top-down": { "x": 0.071, "y": 0.631, "w": 0.014, "h": 0.021, "visible": true },
+				"closeup-faders": { "x": 0.073, "y": 0.491, "w": 0.06, "h": 0.07, "visible": true }
+			}
+		},
+		{
+			"id": "layer_bus_master",
+			"views": {
+				"hero-three-quarter": { "x": 0.249, "y": 0.718, "w": 0.018, "h": 0.023, "visible": true },
+				"operator-seat": { "x": 0.069, "y": 0.577, "w": 0.021, "h": 0.019, "visible": true },
+				"top-down": { "x": 0.071, "y": 0.67, "w": 0.014, "h": 0.021, "visible": true },
+				"closeup-faders": { "x": 0.059, "y": 0.599, "w": 0.062, "h": 0.073, "visible": true }
+			}
+		},
+		{
+			"id": "layer_ch_17_32",
+			"views": {
+				"hero-three-quarter": { "x": 0.228, "y": 0.675, "w": 0.017, "h": 0.022, "visible": true },
+				"operator-seat": { "x": 0.09, "y": 0.525, "w": 0.02, "h": 0.018, "visible": true },
+				"top-down": { "x": 0.071, "y": 0.593, "w": 0.014, "h": 0.021, "visible": true },
+				"closeup-faders": { "x": 0.086, "y": 0.39, "w": 0.058, "h": 0.067, "visible": true }
+			}
+		},
+		{
+			"id": "layer_ch_1_16",
+			"views": {
+				"hero-three-quarter": { "x": 0.218, "y": 0.654, "w": 0.017, "h": 0.021, "visible": true },
+				"operator-seat": { "x": 0.1, "y": 0.501, "w": 0.019, "h": 0.017, "visible": true },
+				"top-down": { "x": 0.071, "y": 0.555, "w": 0.014, "h": 0.021, "visible": true },
+				"closeup-faders": { "x": 0.098, "y": 0.294, "w": 0.056, "h": 0.064, "visible": true }
+			}
+		},
+		{
+			"id": "main_fader",
+			"views": {
+				"hero-three-quarter": { "x": 0.657, "y": 0.462, "w": 0.064, "h": 0.07, "visible": true },
+				"operator-seat": { "x": 0.709, "y": 0.536, "w": 0.047, "h": 0.117, "visible": true },
+				"top-down": { "x": 0.72, "y": 0.605, "w": 0.022, "h": 0.158, "visible": true }
+			}
+		},
+		{
+			"id": "mute_group_1",
+			"views": {
+				"hero-three-quarter": { "x": 0.71, "y": 0.48, "w": 0.013, "h": 0.014, "visible": true },
+				"operator-seat": { "x": 0.774, "y": 0.59, "w": 0.018, "h": 0.016, "visible": true },
+				"top-down": { "x": 0.775, "y": 0.687, "w": 0.014, "h": 0.018, "visible": true }
+			}
+		},
+		{
+			"id": "mute_group_2",
+			"views": {
+				"hero-three-quarter": { "x": 0.725, "y": 0.472, "w": 0.013, "h": 0.013, "visible": true },
+				"operator-seat": { "x": 0.804, "y": 0.59, "w": 0.019, "h": 0.016, "visible": true },
+				"top-down": { "x": 0.804, "y": 0.687, "w": 0.014, "h": 0.018, "visible": true }
+			}
+		},
+		{
+			"id": "mute_group_3",
+			"views": {
+				"hero-three-quarter": { "x": 0.723, "y": 0.493, "w": 0.013, "h": 0.014, "visible": true },
+				"operator-seat": { "x": 0.781, "y": 0.617, "w": 0.019, "h": 0.017, "visible": true },
+				"top-down": { "x": 0.775, "y": 0.723, "w": 0.014, "h": 0.018, "visible": true }
+			}
+		},
+		{
+			"id": "mute_group_4",
+			"views": {
+				"hero-three-quarter": { "x": 0.737, "y": 0.485, "w": 0.013, "h": 0.014, "visible": true },
+				"operator-seat": { "x": 0.811, "y": 0.617, "w": 0.019, "h": 0.017, "visible": true },
+				"top-down": { "x": 0.804, "y": 0.723, "w": 0.014, "h": 0.018, "visible": true }
+			}
+		},
+		{
+			"id": "mute_group_5",
+			"views": {
+				"hero-three-quarter": { "x": 0.735, "y": 0.508, "w": 0.013, "h": 0.014, "visible": true },
+				"operator-seat": { "x": 0.788, "y": 0.646, "w": 0.02, "h": 0.018, "visible": true },
+				"top-down": { "x": 0.775, "y": 0.759, "w": 0.014, "h": 0.018, "visible": true }
+			}
+		},
+		{
+			"id": "mute_group_6",
+			"views": {
+				"hero-three-quarter": { "x": 0.749, "y": 0.499, "w": 0.013, "h": 0.014, "visible": true },
+				"operator-seat": { "x": 0.819, "y": 0.646, "w": 0.02, "h": 0.018, "visible": true },
+				"top-down": { "x": 0.804, "y": 0.759, "w": 0.014, "h": 0.018, "visible": true }
+			}
+		},
+		{
+			"id": "phones_level",
+			"views": {
+				"hero-three-quarter": { "x": 0.592, "y": 0.32, "w": 0.021, "h": 0.021, "visible": true },
+				"operator-seat": { "x": 0.735, "y": 0.337, "w": 0.024, "h": 0.023, "visible": true },
+				"top-down": { "x": 0.804, "y": 0.244, "w": 0.024, "h": 0.036, "visible": true }
+			}
+		},
+		{
+			"id": "rear_aes50_a",
+			"views": { "rear-panel": { "x": 0.546, "y": 0.582, "w": 0.022, "h": 0.038, "visible": true } }
+		},
+		{
+			"id": "rear_aes50_b",
+			"views": { "rear-panel": { "x": 0.571, "y": 0.582, "w": 0.022, "h": 0.038, "visible": true } }
+		},
+		{
+			"id": "rear_ethernet",
+			"views": { "rear-panel": { "x": 0.407, "y": 0.588, "w": 0.018, "h": 0.026, "visible": true } }
+		},
+		{
+			"id": "rear_in_01",
+			"views": { "rear-panel": { "x": 0.631, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_02",
+			"views": { "rear-panel": { "x": 0.604, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_03",
+			"views": { "rear-panel": { "x": 0.577, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_04",
+			"views": { "rear-panel": { "x": 0.549, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_05",
+			"views": { "rear-panel": { "x": 0.522, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_06",
+			"views": { "rear-panel": { "x": 0.495, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_07",
+			"views": { "rear-panel": { "x": 0.468, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_08",
+			"views": { "rear-panel": { "x": 0.441, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_09",
+			"views": { "rear-panel": { "x": 0.868, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_10",
+			"views": { "rear-panel": { "x": 0.84, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_11",
+			"views": { "rear-panel": { "x": 0.813, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_12",
+			"views": { "rear-panel": { "x": 0.786, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_13",
+			"views": { "rear-panel": { "x": 0.759, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_14",
+			"views": { "rear-panel": { "x": 0.732, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_15",
+			"views": { "rear-panel": { "x": 0.705, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_16",
+			"views": { "rear-panel": { "x": 0.678, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_17",
+			"views": { "rear-panel": { "x": 0.631, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_18",
+			"views": { "rear-panel": { "x": 0.604, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_19",
+			"views": { "rear-panel": { "x": 0.577, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_20",
+			"views": { "rear-panel": { "x": 0.549, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_21",
+			"views": { "rear-panel": { "x": 0.522, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_22",
+			"views": { "rear-panel": { "x": 0.495, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_23",
+			"views": { "rear-panel": { "x": 0.468, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_24",
+			"views": { "rear-panel": { "x": 0.441, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_25",
+			"views": { "rear-panel": { "x": 0.868, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_26",
+			"views": { "rear-panel": { "x": 0.84, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_27",
+			"views": { "rear-panel": { "x": 0.813, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_28",
+			"views": { "rear-panel": { "x": 0.786, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_29",
+			"views": { "rear-panel": { "x": 0.759, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_30",
+			"views": { "rear-panel": { "x": 0.732, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_31",
+			"views": { "rear-panel": { "x": 0.705, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_in_32",
+			"views": { "rear-panel": { "x": 0.678, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_out_01",
+			"views": { "rear-panel": { "x": 0.393, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_out_02",
+			"views": { "rear-panel": { "x": 0.366, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_out_03",
+			"views": { "rear-panel": { "x": 0.339, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_out_04",
+			"views": { "rear-panel": { "x": 0.312, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_out_05",
+			"views": { "rear-panel": { "x": 0.285, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_out_06",
+			"views": { "rear-panel": { "x": 0.258, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_out_07",
+			"views": { "rear-panel": { "x": 0.231, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_out_08",
+			"views": { "rear-panel": { "x": 0.203, "y": 0.462, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_out_09",
+			"views": { "rear-panel": { "x": 0.393, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_out_10",
+			"views": { "rear-panel": { "x": 0.366, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_out_11",
+			"views": { "rear-panel": { "x": 0.339, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_out_12",
+			"views": { "rear-panel": { "x": 0.312, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_out_13",
+			"views": { "rear-panel": { "x": 0.285, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_out_14",
+			"views": { "rear-panel": { "x": 0.258, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_out_15",
+			"views": { "rear-panel": { "x": 0.231, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "rear_out_16",
+			"views": { "rear-panel": { "x": 0.203, "y": 0.523, "w": 0.024, "h": 0.037, "visible": true } }
+		},
+		{
+			"id": "scene_go",
+			"views": {
+				"hero-three-quarter": { "x": 0.668, "y": 0.357, "w": 0.016, "h": 0.015, "visible": true },
+				"operator-seat": { "x": 0.813, "y": 0.413, "w": 0.02, "h": 0.018, "visible": true },
+				"top-down": { "x": 0.874, "y": 0.4, "w": 0.017, "h": 0.026, "visible": true }
+			}
+		},
+		{
+			"id": "scene_next",
+			"views": {
+				"hero-three-quarter": { "x": 0.638, "y": 0.373, "w": 0.011, "h": 0.011, "visible": true },
+				"operator-seat": { "x": 0.758, "y": 0.416, "w": 0.013, "h": 0.012, "visible": true },
+				"top-down": { "x": 0.807, "y": 0.403, "w": 0.012, "h": 0.016, "visible": true }
+			}
+		},
+		{
+			"id": "scene_prev",
+			"views": {
+				"hero-three-quarter": { "x": 0.625, "y": 0.379, "w": 0.011, "h": 0.011, "visible": true },
+				"operator-seat": { "x": 0.735, "y": 0.416, "w": 0.013, "h": 0.012, "visible": true },
+				"top-down": { "x": 0.78, "y": 0.403, "w": 0.012, "h": 0.016, "visible": true }
+			}
+		},
+		{
+			"id": "scene_undo",
+			"views": {
+				"hero-three-quarter": { "x": 0.651, "y": 0.366, "w": 0.012, "h": 0.012, "visible": true },
+				"operator-seat": { "x": 0.783, "y": 0.415, "w": 0.016, "h": 0.013, "visible": true },
+				"top-down": { "x": 0.837, "y": 0.402, "w": 0.014, "h": 0.018, "visible": true }
+			}
+		},
+		{
+			"id": "scene_view",
+			"views": {
+				"hero-three-quarter": { "x": 0.691, "y": 0.357, "w": 0.007, "h": 0.007, "visible": true },
+				"operator-seat": { "x": 0.851, "y": 0.424, "w": 0.01, "h": 0.009, "visible": true },
+				"top-down": { "x": 0.914, "y": 0.417, "w": 0.008, "h": 0.011, "visible": true }
+			}
+		},
+		{
+			"id": "screen",
+			"views": {
+				"hero-three-quarter": { "x": 0.441, "y": 0.299, "w": 0.116, "h": 0.084, "visible": true },
+				"operator-seat": { "x": 0.536, "y": 0.279, "w": 0.126, "h": 0.068, "visible": true },
+				"top-down": { "x": 0.547, "y": 0.161, "w": 0.155, "h": 0.131, "visible": true }
+			}
+		},
+		{
+			"id": "screen_enc_1",
+			"views": {
+				"hero-three-quarter": { "x": 0.483, "y": 0.381, "w": 0.015, "h": 0.019, "visible": true },
+				"operator-seat": { "x": 0.543, "y": 0.351, "w": 0.013, "h": 0.019, "visible": true },
+				"top-down": { "x": 0.554, "y": 0.313, "w": 0.015, "h": 0.025, "visible": true }
+			}
+		},
+		{
+			"id": "screen_enc_2",
+			"views": {
+				"hero-three-quarter": { "x": 0.497, "y": 0.376, "w": 0.015, "h": 0.019, "visible": true },
+				"operator-seat": { "x": 0.564, "y": 0.351, "w": 0.013, "h": 0.019, "visible": true },
+				"top-down": { "x": 0.579, "y": 0.313, "w": 0.015, "h": 0.025, "visible": true }
+			}
+		},
+		{
+			"id": "screen_enc_3",
+			"views": {
+				"hero-three-quarter": { "x": 0.511, "y": 0.37, "w": 0.015, "h": 0.018, "visible": true },
+				"operator-seat": { "x": 0.585, "y": 0.351, "w": 0.013, "h": 0.019, "visible": true },
+				"top-down": { "x": 0.605, "y": 0.313, "w": 0.015, "h": 0.025, "visible": true }
+			}
+		},
+		{
+			"id": "screen_enc_4",
+			"views": {
+				"hero-three-quarter": { "x": 0.525, "y": 0.364, "w": 0.015, "h": 0.018, "visible": true },
+				"operator-seat": { "x": 0.605, "y": 0.351, "w": 0.014, "h": 0.019, "visible": true },
+				"top-down": { "x": 0.63, "y": 0.313, "w": 0.015, "h": 0.025, "visible": true }
+			}
+		},
+		{
+			"id": "screen_enc_5",
+			"views": {
+				"hero-three-quarter": { "x": 0.538, "y": 0.359, "w": 0.015, "h": 0.018, "visible": true },
+				"operator-seat": { "x": 0.626, "y": 0.351, "w": 0.014, "h": 0.019, "visible": true },
+				"top-down": { "x": 0.656, "y": 0.313, "w": 0.015, "h": 0.025, "visible": true }
+			}
+		},
+		{
+			"id": "screen_enc_6",
+			"views": {
+				"hero-three-quarter": { "x": 0.551, "y": 0.354, "w": 0.014, "h": 0.018, "visible": true },
+				"operator-seat": { "x": 0.646, "y": 0.351, "w": 0.014, "h": 0.019, "visible": true },
+				"top-down": { "x": 0.681, "y": 0.313, "w": 0.015, "h": 0.025, "visible": true }
+			}
+		},
+		{
+			"id": "strip_48v",
+			"views": {
+				"hero-three-quarter": { "x": 0.166, "y": 0.493, "w": 0.015, "h": 0.016, "visible": true },
+				"operator-seat": { "x": 0.185, "y": 0.339, "w": 0.014, "h": 0.011, "visible": true },
+				"top-down": { "x": 0.096, "y": 0.24, "w": 0.014, "h": 0.018, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.132,
+					"y": 0.473,
+					"w": 0.034,
+					"h": 0.036,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_bus_send_1",
+			"views": {
+				"hero-three-quarter": { "x": 0.345, "y": 0.393, "w": 0.024, "h": 0.025, "visible": true },
+				"operator-seat": { "x": 0.402, "y": 0.313, "w": 0.02, "h": 0.022, "visible": true },
+				"top-down": { "x": 0.371, "y": 0.188, "w": 0.024, "h": 0.036, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.685,
+					"y": 0.383,
+					"w": 0.052,
+					"h": 0.068,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_bus_send_2",
+			"views": {
+				"hero-three-quarter": { "x": 0.356, "y": 0.41, "w": 0.024, "h": 0.025, "visible": true },
+				"operator-seat": { "x": 0.399, "y": 0.333, "w": 0.021, "h": 0.023, "visible": true },
+				"top-down": { "x": 0.371, "y": 0.235, "w": 0.024, "h": 0.036, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.69,
+					"y": 0.463,
+					"w": 0.053,
+					"h": 0.07,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_bus_send_3",
+			"views": {
+				"hero-three-quarter": { "x": 0.367, "y": 0.426, "w": 0.024, "h": 0.026, "visible": true },
+				"operator-seat": { "x": 0.397, "y": 0.352, "w": 0.021, "h": 0.024, "visible": true },
+				"top-down": { "x": 0.371, "y": 0.279, "w": 0.024, "h": 0.036, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.694,
+					"y": 0.542,
+					"w": 0.055,
+					"h": 0.071,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_bus_send_4",
+			"views": {
+				"hero-three-quarter": { "x": 0.378, "y": 0.444, "w": 0.025, "h": 0.026, "visible": true },
+				"operator-seat": { "x": 0.394, "y": 0.374, "w": 0.022, "h": 0.025, "visible": true },
+				"top-down": { "x": 0.371, "y": 0.325, "w": 0.024, "h": 0.036, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.699,
+					"y": 0.631,
+					"w": 0.056,
+					"h": 0.074,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_bus_sendsel_13_16",
+			"views": {
+				"hero-three-quarter": { "x": 0.401, "y": 0.437, "w": 0.012, "h": 0.013, "visible": true },
+				"operator-seat": { "x": 0.427, "y": 0.375, "w": 0.011, "h": 0.011, "visible": true },
+				"top-down": { "x": 0.41, "y": 0.321, "w": 0.012, "h": 0.016, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.78,
+					"y": 0.621,
+					"w": 0.03,
+					"h": 0.035,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_bus_sendsel_1_4",
+			"views": {
+				"hero-three-quarter": { "x": 0.376, "y": 0.4, "w": 0.011, "h": 0.012, "visible": true },
+				"operator-seat": { "x": 0.431, "y": 0.329, "w": 0.01, "h": 0.01, "visible": true },
+				"top-down": { "x": 0.41, "y": 0.219, "w": 0.012, "h": 0.016, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.766,
+					"y": 0.436,
+					"w": 0.028,
+					"h": 0.032,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_bus_sendsel_5_8",
+			"views": {
+				"hero-three-quarter": { "x": 0.385, "y": 0.412, "w": 0.011, "h": 0.012, "visible": true },
+				"operator-seat": { "x": 0.43, "y": 0.345, "w": 0.01, "h": 0.011, "visible": true },
+				"top-down": { "x": 0.41, "y": 0.254, "w": 0.012, "h": 0.016, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.77,
+					"y": 0.497,
+					"w": 0.029,
+					"h": 0.033,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_bus_sendsel_9_12",
+			"views": {
+				"hero-three-quarter": { "x": 0.393, "y": 0.425, "w": 0.011, "h": 0.012, "visible": true },
+				"operator-seat": { "x": 0.428, "y": 0.36, "w": 0.01, "h": 0.011, "visible": true },
+				"top-down": { "x": 0.41, "y": 0.289, "w": 0.012, "h": 0.016, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.775,
+					"y": 0.561,
+					"w": 0.029,
+					"h": 0.034,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_comp_btn",
+			"views": {
+				"hero-three-quarter": { "x": 0.246, "y": 0.516, "w": 0.014, "h": 0.016, "visible": true },
+				"operator-seat": { "x": 0.228, "y": 0.387, "w": 0.015, "h": 0.012, "visible": true },
+				"top-down": { "x": 0.171, "y": 0.346, "w": 0.014, "h": 0.018, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.272,
+					"y": 0.67,
+					"w": 0.034,
+					"h": 0.038,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_comp_threshold",
+			"views": {
+				"hero-three-quarter": { "x": 0.23, "y": 0.488, "w": 0.026, "h": 0.029, "visible": true },
+				"operator-seat": { "x": 0.23, "y": 0.357, "w": 0.024, "h": 0.024, "visible": true },
+				"top-down": { "x": 0.165, "y": 0.29, "w": 0.024, "h": 0.036, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.267,
+					"y": 0.564,
+					"w": 0.055,
+					"h": 0.072,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_eq_band_high",
+			"views": {
+				"hero-three-quarter": { "x": 0.326, "y": 0.419, "w": 0.011, "h": 0.012, "visible": true },
+				"operator-seat": { "x": 0.37, "y": 0.329, "w": 0.011, "h": 0.01, "visible": true },
+				"top-down": { "x": 0.331, "y": 0.217, "w": 0.012, "h": 0.016, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.608,
+					"y": 0.433,
+					"w": 0.026,
+					"h": 0.032,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_eq_band_himid",
+			"views": {
+				"hero-three-quarter": { "x": 0.335, "y": 0.432, "w": 0.012, "h": 0.013, "visible": true },
+				"operator-seat": { "x": 0.367, "y": 0.345, "w": 0.011, "h": 0.011, "visible": true },
+				"top-down": { "x": 0.331, "y": 0.254, "w": 0.012, "h": 0.016, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.61,
+					"y": 0.497,
+					"w": 0.027,
+					"h": 0.033,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_eq_band_lomid",
+			"views": {
+				"hero-three-quarter": { "x": 0.343, "y": 0.446, "w": 0.012, "h": 0.013, "visible": true },
+				"operator-seat": { "x": 0.365, "y": 0.36, "w": 0.011, "h": 0.011, "visible": true },
+				"top-down": { "x": 0.331, "y": 0.289, "w": 0.012, "h": 0.016, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.612,
+					"y": 0.561,
+					"w": 0.027,
+					"h": 0.034,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_eq_band_low",
+			"views": {
+				"hero-three-quarter": { "x": 0.351, "y": 0.458, "w": 0.012, "h": 0.013, "visible": true },
+				"operator-seat": { "x": 0.362, "y": 0.375, "w": 0.011, "h": 0.011, "visible": true },
+				"top-down": { "x": 0.331, "y": 0.321, "w": 0.012, "h": 0.016, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.613,
+					"y": 0.621,
+					"w": 0.028,
+					"h": 0.035,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_eq_freq",
+			"views": {
+				"hero-three-quarter": { "x": 0.303, "y": 0.435, "w": 0.025, "h": 0.026, "visible": true },
+				"operator-seat": { "x": 0.332, "y": 0.336, "w": 0.022, "h": 0.023, "visible": true },
+				"top-down": { "x": 0.286, "y": 0.244, "w": 0.024, "h": 0.036, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.519,
+					"y": 0.479,
+					"w": 0.051,
+					"h": 0.07,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_eq_gain",
+			"views": {
+				"hero-three-quarter": { "x": 0.284, "y": 0.467, "w": 0.025, "h": 0.028, "visible": true },
+				"operator-seat": { "x": 0.291, "y": 0.359, "w": 0.023, "h": 0.024, "visible": true },
+				"top-down": { "x": 0.241, "y": 0.293, "w": 0.024, "h": 0.036, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.426,
+					"y": 0.57,
+					"w": 0.052,
+					"h": 0.072,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_eq_q",
+			"views": {
+				"hero-three-quarter": { "x": 0.27, "y": 0.415, "w": 0.024, "h": 0.026, "visible": true },
+				"operator-seat": { "x": 0.318, "y": 0.307, "w": 0.021, "h": 0.022, "visible": true },
+				"top-down": { "x": 0.261, "y": 0.174, "w": 0.024, "h": 0.036, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.468,
+					"y": 0.359,
+					"w": 0.048,
+					"h": 0.067,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_gain",
+			"views": {
+				"hero-three-quarter": { "x": 0.162, "y": 0.461, "w": 0.026, "h": 0.028, "visible": true },
+				"operator-seat": { "x": 0.199, "y": 0.312, "w": 0.024, "h": 0.022, "visible": true },
+				"top-down": { "x": 0.105, "y": 0.185, "w": 0.024, "h": 0.036, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.159,
+					"y": 0.378,
+					"w": 0.054,
+					"h": 0.068,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_gate_btn",
+			"views": {
+				"hero-three-quarter": { "x": 0.196, "y": 0.537, "w": 0.015, "h": 0.016, "visible": true },
+				"operator-seat": { "x": 0.174, "y": 0.387, "w": 0.015, "h": 0.012, "visible": true },
+				"top-down": { "x": 0.105, "y": 0.346, "w": 0.014, "h": 0.018, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.131,
+					"y": 0.67,
+					"w": 0.036,
+					"h": 0.038,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_gate_threshold",
+			"views": {
+				"hero-three-quarter": { "x": 0.181, "y": 0.508, "w": 0.027, "h": 0.03, "visible": true },
+				"operator-seat": { "x": 0.178, "y": 0.357, "w": 0.025, "h": 0.024, "visible": true },
+				"top-down": { "x": 0.101, "y": 0.29, "w": 0.024, "h": 0.036, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.131,
+					"y": 0.564,
+					"w": 0.057,
+					"h": 0.072,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_lowcut",
+			"views": {
+				"hero-three-quarter": { "x": 0.222, "y": 0.47, "w": 0.014, "h": 0.015, "visible": true },
+				"operator-seat": { "x": 0.243, "y": 0.339, "w": 0.014, "h": 0.011, "visible": true },
+				"top-down": { "x": 0.171, "y": 0.24, "w": 0.014, "h": 0.018, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.284,
+					"y": 0.473,
+					"w": 0.032,
+					"h": 0.036,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_lowcut_freq",
+			"views": {
+				"hero-three-quarter": { "x": 0.207, "y": 0.444, "w": 0.025, "h": 0.027, "visible": true },
+				"operator-seat": { "x": 0.245, "y": 0.312, "w": 0.023, "h": 0.022, "visible": true },
+				"top-down": { "x": 0.165, "y": 0.185, "w": 0.024, "h": 0.036, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.279,
+					"y": 0.378,
+					"w": 0.052,
+					"h": 0.068,
+					"visible": true
+				}
+			}
+		},
+		{
+			"id": "strip_pan",
+			"views": {
+				"hero-three-quarter": { "x": 0.415, "y": 0.407, "w": 0.024, "h": 0.025, "visible": true },
+				"operator-seat": { "x": 0.459, "y": 0.353, "w": 0.02, "h": 0.024, "visible": true },
+				"top-down": { "x": 0.449, "y": 0.281, "w": 0.024, "h": 0.036, "visible": true },
+				"closeup-channel-strip-section": {
+					"x": 0.855,
+					"y": 0.548,
+					"w": 0.058,
+					"h": 0.072,
+					"visible": true
+				}
+			}
+		}
+	]
+}

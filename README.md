@@ -763,6 +763,24 @@ The team's original documents and equipment manuals: `/wiki/library` (a view ins
 
 `node scripts/library-import.mjs <manifest.json> [--local | --remote] [--gear <register.json>]` (dry run by default; apply migrations first; manifest and files stay outside the repo). The manifest is `{ "items": [...] }`; each entry has `key` (permanent), `title`, `kind` (manual, wiring, procedure, checklist, meeting, photo, paperwork, other) and any of `file`, `text` (typed sidecar; `--- page ---` splits pages), `room`, `jobs`, `date`, `from` (role or first name), `summary`, `status`, `supersededBy` (a key), `visibility`, `gear` (names), `guides`, `link`, `model`. Entries already imported are left alone.
 
+## Sound desk trainer (`/my/learn/desk`, 2026-11-30)
+
+Explore mode of the sound desk trainer: one control at a time on pictures of the desk, with what it does, when you touch it on a Sunday, "leave it alone unless..." where that is the honest advice, and its place on the signal line. Reached from the Sound job path ("Get to know the desk") and from Practice; it lights the Job paths tab and is never a tab of its own. Capability `practice.play` on the page and on every picture (worship-only readers and church staff get neither). Try it and Check yourself come later.
+
+- **Words:** `src/lib/content/desk-controls.ts` (29 controls, each tied to the model's control ids, one sentence a line). Facts only, in our own words, checked against the maker's public quick start guide; no maker text or diagrams, no wiring, network, logins or serial numbers. `deskTrainerChecked` stays false (the page says "Being checked against the booth") until Nathan has checked it at the desk.
+- **Pictures:** a render set lives in R2 `MEDIA` under `desk/`, never in git: `desk/<version>/<view>.webp`, `desk/<version>/controls.json` (each control's box in each view, fractions of the picture), `set.json`, and `desk/current.json` naming the version in use. `GET /my/learn/desk/img/<version>/<view>.webp` serves them (`private`, cached a year: a new set is a new version). Anything missing or malformed, or a picture that fails to load, shows the flat drawing (`DeskSketch`, shared with the public desk tour) and the same words.
+- **Import** (renders on G:, `03 Projects/Crestview/media-hub-desk-3d`):
+
+  ```sh
+  node scripts/desk-import.mjs "<folder>" --version v1                 # dry run: checks only
+  node scripts/desk-import.mjs "<folder>" --version v1 --local         # local R2 for wrangler dev
+  node scripts/desk-import.mjs "<folder>" --version v2 --images web-v2 --controls controls-v2.json --local
+  ```
+
+  It checks every id the words need is in the control map and that each picture is a WebP, writes the set, then moves `current.json` last. `--remote` needs `--yes-remote` too, and Nathan's say-so.
+
+- **Maths:** pure in `src/lib/desk.ts` (`controlBox`, `viewFor`, `ringPlace`, `pickAt`); specs `desk.spec.ts`, `content/desk-controls.spec.ts` (against the placeholder map `fixtures/desk-controls.json`) and `server/desk-set.spec.ts` (loader, fallback, guards, import checks).
+
 ## Practice (2026-11-29)
 
 Five opt-in warm-ups at `/my/learn/practice`, reached from the Academy home and from a job path's page (there is no sixth tab). Capability `practice.play` (volunteers, coordinators, admins). Nothing asks anyone to play: no notification, no daily goal, no streak.

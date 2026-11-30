@@ -186,6 +186,14 @@
 						</ul>
 					</div>
 				{/if}
+				{#if path.job === 'sound' && can(page.data.myRoles, 'practice.play')}
+					<div class="pa-links">
+						<p class="pa-with">Get to know the desk</p>
+						<ul>
+							<li><a href="/my/learn/desk">Sound desk, one control at a time</a></li>
+						</ul>
+					</div>
+				{/if}
 				{#if needs.courses.length}
 					<div class="pa-links">
 						<p class="pa-with">Courses on this path</p>

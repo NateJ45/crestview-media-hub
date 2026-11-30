@@ -4,6 +4,7 @@
 	// it reads without tapping. The one button that matters wears a ring. Phone first: the
 	// drawing, then the list; from 900px the list sits beside the drawing.
 	import { Badge } from '#lib/components/ui/index.js';
+	import DeskSketch from '#lib/components/desk/DeskSketch.svelte';
 	import { desks, deskTourChecked, type DeskKey } from '#lib/content/desk-tour.js';
 
 	let current = $state<DeskKey>('pp');
@@ -92,26 +93,7 @@
 						<rect x="320" y="218" width="64" height="26" rx="6" class="btn" />
 					</svg>
 				{:else if current === 'x32'}
-					<svg viewBox="0 0 400 320" aria-hidden="true">
-						<rect x="1" y="1" width="398" height="318" rx="12" class="case" />
-						<!-- one channel strip, drawn large -->
-						<rect x="40" y="14" width="100" height="296" rx="8" class="well" />
-						<rect x="52" y="24" width="76" height="34" rx="4" class="scribble" />
-						<rect x="62" y="36" width="56" height="8" rx="2" class="words" />
-						<rect x="58" y="86" width="64" height="28" rx="6" class="btn" />
-						<rect x="58" y="136" width="64" height="28" rx="6" class="solo" />
-						<rect x="58" y="186" width="64" height="28" rx="6" class="mute" />
-						<rect x="86" y="228" width="8" height="76" rx="4" class="track" />
-						<rect x="72" y="256" width="36" height="18" rx="3" class="cap" />
-						<!-- the other strips, faint -->
-						{#each [0, 1] as i (i)}
-							<rect x={208 + i * 46} y="14" width="38" height="296" rx="6" class="ghost" />
-						{/each}
-						<!-- main -->
-						<rect x="318" y="14" width="68" height="296" rx="8" class="well" />
-						<rect x="348" y="228" width="8" height="76" rx="4" class="track" />
-						<rect x="334" y="240" width="36" height="18" rx="3" class="cap" />
-					</svg>
+					<DeskSketch />
 				{:else}
 					<svg viewBox="0 0 400 250" aria-hidden="true">
 						<rect x="1" y="1" width="398" height="248" rx="12" class="case" />

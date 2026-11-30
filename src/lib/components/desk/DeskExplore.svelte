@@ -1,0 +1,658 @@
+<script lang="ts">
+	// The sound desk trainer, Explore mode (DESIGN.md "Sound desk trainer"). One picture of the
+	// desk at a time with the current control in a ring and the rest dimmed, the four lines about
+	// it, Previous and Next, the signal line, and the list of controls, which is the keyboard and
+	// screen-reader path (arrow keys move through it). A tap on the picture picks the nearest
+	// control, with a 44px hit area however small the real one is. No pictures (or one that
+	// fails to load) shows the flat drawing instead; the words work the same.
+	import { onMount } from 'svelte';
+	import Icon from '../Icon.svelte';
+	import { Button, Segmented } from '#lib/components/ui/index.js';
+	import DeskSketch from './DeskSketch.svelte';
+	import {
+		controlBox,
+		deskImageUrl,
+		pickAt,
+		ringPlace,
+		viewFor,
+		type Box,
+		type DeskSet
+	} from '#lib/desk.js';
+	import {
+		DEFAULT_VIEW,
+		DESK_AREAS,
+		DESK_CONTROLS,
+		DESK_VIEWS,
+		SIGNAL_STEPS,
+		type DeskViewId
+	} from '#lib/content/desk-controls.js';
+
+	let { set, start = null }: { set: DeskSet | null; start?: string | null } = $props();
+
+	const first = Math.max(
+		0,
+		DESK_CONTROLS.findIndex((d) => d.key === start)
+	);
+	let index = $state(first);
+	const ctrl = $derived(DESK_CONTROLS[index]);
+
+	// The views this set has pictures for, in the trainer's order.
+	const views = $derived(set ? DESK_VIEWS.filter((v) => set.views.includes(v.id)) : []);
+	// Open on the seat view, or the first view that shows the starting control (a `?c=` link to
+	// something on the back opens on the back). Worked out once, the same on server and browser.
+	const opening = (): DeskViewId => {
+		if (!set) return DEFAULT_VIEW;
+		const d = DESK_CONTROLS[first];
+		const v = viewFor(d.ids, set.boxes, set.views, DEFAULT_VIEW, d.view) ?? set.views[0];
+		return (v as DeskViewId) ?? DEFAULT_VIEW;
+	};
+	let view = $state<DeskViewId>(opening());
+	let broken = $state<Record<string, boolean>>({});
+	const pictures = $derived(!!set && views.length > 0 && !broken[view]);
+	const viewInfo = $derived(DESK_VIEWS.find((v) => v.id === view)!);
+
+	const box = $derived(set ? controlBox(ctrl.ids, set.boxes, view) : null);
+	const ring = $derived(box ? ringPlace(box) : null);
+	// Every control this picture shows, for taps.
+	const spots = $derived(
+		set
+			? DESK_CONTROLS.map((d) => ({ key: d.key, box: controlBox(d.ids, set.boxes, view) })).filter(
+					(s): s is { key: string; box: Box } => s.box !== null
+				)
+			: []
+	);
+
+	// On a phone the whole desk is too small to read, so each control opens in its best view.
+	const narrow = () => typeof matchMedia === 'function' && matchMedia('(max-width: 699px)').matches;
+	onMount(() => {
+		if (!set || !narrow()) return;
+		const v = viewFor(ctrl.ids, set.boxes, set.views, ctrl.view, ctrl.view);
+		if (v) view = v as DeskViewId;
+	});
+
+	/** Picks a control and, when this picture cannot show it, the view that shows it best. */
+	function go(i: number) {
+		index = (i + DESK_CONTROLS.length) % DESK_CONTROLS.length;
+		const d = DESK_CONTROLS[index];
+		if (!set) return;
+		const v = viewFor(d.ids, set.boxes, set.views, narrow() ? d.view : view, d.view);
+		if (v) view = v as DeskViewId;
+	}
+
+	let frame = $state<HTMLElement>();
+	function tap(e: MouseEvent) {
+		if (!frame) return;
+		const r = frame.getBoundingClientRect();
+		const key = pickAt(
+			(e.clientX - r.left) / r.width,
+			(e.clientY - r.top) / r.height,
+			spots,
+			44 / r.width,
+			44 / r.height
+		);
+		const i = DESK_CONTROLS.findIndex((d) => d.key === key);
+		if (i >= 0) index = i;
+	}
+
+	// The list: arrow keys, Home and End move through the controls and pick as they go.
+	let list = $state<HTMLElement>();
+	function keys(e: KeyboardEvent) {
+		const moves: Record<string, number> = {
+			ArrowDown: index + 1,
+			ArrowRight: index + 1,
+			ArrowUp: index - 1,
+			ArrowLeft: index - 1,
+			Home: 0,
+			End: DESK_CONTROLS.length - 1
+		};
+		const to = moves[e.key];
+		if (to === undefined) return;
+		e.preventDefault();
+		go(to);
+		const btn = list?.querySelector<HTMLElement>(`[data-key="${DESK_CONTROLS[index].key}"]`);
+		btn?.focus();
+	}
+	// Keep the picked control in sight inside the list's own scroll box (wide screens); the
+	// page itself never moves, so opening the page or pressing Next never jumps.
+	$effect(() => {
+		const btn = list?.querySelector<HTMLElement>(`[data-key="${ctrl.key}"]`);
+		if (!list || !btn || list.scrollHeight <= list.clientHeight + 1) return;
+		const top = btn.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+		if (top < list.scrollTop) list.scrollTop = top;
+		else if (top + btn.offsetHeight > list.scrollTop + list.clientHeight)
+			list.scrollTop = top + btn.offsetHeight - list.clientHeight;
+	});
+
+	const stepLabel = (id: string | null) => SIGNAL_STEPS.find((s) => s.id === id)?.label;
+	// The name tag sits above the ring, or below it near the top edge; kept off the sides.
+	const tagLeft = $derived(ring ? Math.min(88, Math.max(12, ring.cx)) : 50);
+	const tagBelow = $derived(ring ? ring.cy - ring.h / 2 < 14 : false);
+</script>
+
+<div class="explore">
+	<section class="stage" aria-label="The desk">
+		{#if pictures && views.length > 1}
+			<Segmented
+				name="desk-view"
+				legend="Which view of the desk"
+				options={views.map((v) => ({ value: v.id, label: v.label }))}
+				bind:value={view}
+			/>
+		{/if}
+
+		{#if pictures && set}
+			<figure class="pic">
+				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+				<!-- The list of controls is the keyboard path; a tap here is a shortcut for pointers. -->
+				<div class="frame" bind:this={frame} onclick={tap}>
+					{#key view}
+						<img
+							src={deskImageUrl(set.version, view)}
+							alt={viewInfo.alt}
+							width="1600"
+							height="1067"
+							decoding="async"
+							onerror={() => (broken = { ...broken, [view]: true })}
+						/>
+					{/key}
+					{#each spots as s (s.key)}
+						{#if s.key !== ctrl.key}
+							<span
+								class="dot"
+								aria-hidden="true"
+								style:left="{(s.box.x + s.box.w / 2) * 100}%"
+								style:top="{(s.box.y + s.box.h / 2) * 100}%"
+							></span>
+						{/if}
+					{/each}
+					{#if ring}
+						<span
+							class="ring"
+							aria-hidden="true"
+							style:left="{ring.cx}%"
+							style:top="{ring.cy}%"
+							style:width="max(1.5rem, {ring.w}%)"
+							style:height="max(1.5rem, {ring.h}%)"
+						></span>
+						<span
+							class="tag"
+							class:below={tagBelow}
+							aria-hidden="true"
+							style:left="{tagLeft}%"
+							style:top="{tagBelow ? ring.cy + ring.h / 2 : ring.cy - ring.h / 2}%"
+						>
+							{ctrl.name}
+						</span>
+					{/if}
+				</div>
+				<figcaption class="visually-hidden">
+					{ring ? `${ctrl.name} is lit in this picture.` : `${ctrl.name} is not in this view.`}
+				</figcaption>
+			</figure>
+			{#if !ring}
+				{@const better = viewFor(ctrl.ids, set.boxes, set.views, ctrl.view, ctrl.view)}
+				<p class="missing">
+					<Icon name="info" size={16} />
+					<span>{ctrl.name} is not in this view.</span>
+					{#if better}
+						<button type="button" class="link" onclick={() => (view = better as DeskViewId)}>
+							Show {DESK_VIEWS.find((v) => v.id === better)?.label.toLowerCase()} view
+						</button>
+					{/if}
+				</p>
+			{/if}
+		{:else}
+			<figure class="pic sketch">
+				<div class="sketch-frame"><DeskSketch /></div>
+				<figcaption>
+					The pictures of the desk are not here yet, so this is a simple drawing of one channel
+					strip and the main fader. The words below are the same.
+				</figcaption>
+			</figure>
+		{/if}
+
+		<div class="signal">
+			<p class="signal-head">
+				<Icon name="route" size={16} />
+				{#if ctrl.step}
+					Where it sits on the signal line
+				{:else}
+					{ctrl.name} is not on the signal line: it helps you find, hear or set things.
+				{/if}
+			</p>
+			<ol aria-label="Signal line, from the microphone to the room and the stream">
+				{#each SIGNAL_STEPS as s (s.id)}
+					<li class:on={s.id === ctrl.step} aria-current={s.id === ctrl.step ? 'step' : undefined}>
+						<span class="pip" aria-hidden="true">
+							{#if s.id === ctrl.step}<Icon name="arrow-down" size={12} />{/if}
+						</span>
+						<span class="word">{s.label}</span>
+						{#if s.id === ctrl.step}<span class="visually-hidden">(this control)</span>{/if}
+					</li>
+				{/each}
+			</ol>
+		</div>
+	</section>
+
+	<section class="detail" aria-labelledby="desk-control-name">
+		<p class="count readout">{index + 1} of {DESK_CONTROLS.length}</p>
+		<h2 id="desk-control-name">{ctrl.name}</h2>
+		<p class="visually-hidden" aria-live="polite">{ctrl.name}: {ctrl.does}</p>
+		<dl>
+			<div>
+				<dt><Icon name="info" size={16} />What it does</dt>
+				<dd>{ctrl.does}</dd>
+			</div>
+			<div>
+				<dt><Icon name="calendar" size={16} />On a Sunday</dt>
+				<dd>{ctrl.sunday}</dd>
+			</div>
+			{#if ctrl.leave}
+				<div class="leave">
+					<dt><Icon name="lock" size={16} />Careful</dt>
+					<dd>{ctrl.leave}</dd>
+				</div>
+			{/if}
+			<div>
+				<dt><Icon name="route" size={16} />Signal line</dt>
+				<dd>{ctrl.step ? stepLabel(ctrl.step) : 'Not on the line'}</dd>
+			</div>
+		</dl>
+		<div class="steps">
+			<Button variant="secondary" icon="arrow-left" onclick={() => go(index - 1)}>Previous</Button>
+			<Button iconEnd="arrow-right" onclick={() => go(index + 1)}>Next</Button>
+		</div>
+	</section>
+
+	<section class="list" aria-labelledby="desk-list-head">
+		<h2 id="desk-list-head" class="list-head">Controls</h2>
+		<p class="hint">Arrow keys move through the list.</p>
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="groups" bind:this={list} onkeydown={keys}>
+			{#each DESK_AREAS as a (a.id)}
+				<div class="group" role="group" aria-labelledby="desk-area-{a.id}">
+					<h3 id="desk-area-{a.id}">{a.label}</h3>
+					<ul>
+						{#each DESK_CONTROLS as d, i (d.key)}
+							{#if d.area === a.id}
+								<li>
+									<button
+										type="button"
+										data-key={d.key}
+										aria-current={i === index ? 'true' : undefined}
+										onclick={() => go(i)}
+									>
+										<span class="name">{d.name}</span>
+										{#if d.step}<span class="step">{stepLabel(d.step)}</span>{/if}
+									</button>
+								</li>
+							{/if}
+						{/each}
+					</ul>
+				</div>
+			{/each}
+		</div>
+	</section>
+</div>
+
+<style>
+	.explore {
+		container-type: inline-size;
+		display: grid;
+		gap: var(--gutter);
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas: 'stage' 'detail' 'list';
+	}
+	.stage {
+		container: stage / inline-size;
+		grid-area: stage;
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		min-width: 0;
+	}
+	.detail {
+		grid-area: detail;
+	}
+	.list {
+		grid-area: list;
+	}
+	@media (min-width: 1100px) {
+		.explore {
+			grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+			grid-template-areas: 'stage detail' 'stage list';
+			grid-template-rows: auto minmax(0, 1fr);
+		}
+		.stage,
+		.detail {
+			align-self: start;
+		}
+		/* The list fills what the picture leaves beside it and scrolls inside, so the page
+		   is as tall as the picture, not as the list. */
+		.list {
+			display: flex;
+			flex-direction: column;
+			min-height: 0;
+		}
+		.list .groups {
+			flex: 1 1 0;
+			min-height: 12rem;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+		}
+	}
+
+	/* The picture: a dark well like the renders' own backdrop, the ring and the dim on top. */
+	.pic {
+		margin: 0;
+		min-width: 0;
+	}
+	.frame {
+		position: relative;
+		aspect-ratio: 1600 / 1067;
+		overflow: hidden;
+		border-radius: var(--r-lg);
+		background: #24272c;
+		box-shadow: var(--elev-raised);
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+	.frame img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		user-select: none;
+		-webkit-user-drag: none;
+	}
+	/* A new view fades in over the dark well (CSS, so it never waits on a frame). */
+	@media (prefers-reduced-motion: no-preference) {
+		.frame img {
+			animation: desk-in var(--dur-swap) var(--ease-out);
+		}
+	}
+	@keyframes desk-in {
+		from {
+			opacity: 0;
+		}
+	}
+	.dot {
+		position: absolute;
+		width: 8px;
+		height: 8px;
+		margin: -4px 0 0 -4px;
+		border-radius: 50%;
+		background: #fff;
+		box-shadow: 0 0 0 2px rgb(20 24 31 / 0.7);
+		opacity: 0.55;
+		pointer-events: none;
+	}
+	/* Too small to help on a narrow picture: the list and the ring carry it there. */
+	@container stage (max-width: 37rem) {
+		.dot {
+			display: none;
+		}
+	}
+	.ring {
+		position: absolute;
+		transform: translate(-50%, -50%);
+		border-radius: var(--r-sm);
+		/* The page's own focus colour with a light halo, and a soft dim over everything else. */
+		box-shadow:
+			0 0 0 2px #fff,
+			0 0 0 5px var(--acc),
+			0 0 0 100vmax rgb(10 14 22 / 0.5);
+		pointer-events: none;
+	}
+	.tag {
+		position: absolute;
+		transform: translate(-50%, calc(-100% - 10px));
+		max-width: 60%;
+		padding: 2px 8px;
+		border-radius: var(--r-pill);
+		background: var(--acc);
+		color: var(--btnink);
+		font-size: var(--t-xs);
+		font-weight: 650;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		pointer-events: none;
+	}
+	.tag.below {
+		transform: translate(-50%, 10px);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.ring,
+		.tag {
+			transition:
+				left var(--dur-swap) var(--ease-out),
+				top var(--dur-swap) var(--ease-out),
+				width var(--dur-swap) var(--ease-out),
+				height var(--dur-swap) var(--ease-out);
+		}
+	}
+	.missing {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.link {
+		min-height: 44px;
+		padding: 0 var(--s-2);
+		border: 0;
+		background: none;
+		color: var(--acc);
+		font: inherit;
+		font-weight: 600;
+		text-decoration: underline;
+		cursor: pointer;
+	}
+	.sketch-frame {
+		aspect-ratio: 400 / 320;
+		max-width: 26rem;
+		margin-inline: auto;
+	}
+	.sketch figcaption {
+		margin-top: var(--s-3);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		text-align: center;
+	}
+
+	/* The signal line: seven labelled steps, the current one lifted with an arrow and a word. */
+	.signal-head {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0 0 var(--s-2);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.signal ol {
+		display: grid;
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.signal li {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		gap: 4px;
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		text-align: center;
+	}
+	.signal li::before {
+		content: '';
+		position: absolute;
+		top: 9px;
+		left: 0;
+		right: 0;
+		height: 2px;
+		background: var(--ln2);
+	}
+	.signal li:first-child::before {
+		left: 50%;
+	}
+	.signal li:last-child::before {
+		right: 50%;
+	}
+	.pip {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 20px;
+		height: 20px;
+		border-radius: 50%;
+		background: var(--sf);
+		box-shadow: inset 0 0 0 2px var(--ln2);
+	}
+	.signal li.on {
+		color: var(--ink);
+		font-weight: 700;
+	}
+	.signal li.on .pip {
+		background: var(--acc);
+		color: var(--btnink);
+		box-shadow: 0 0 0 3px var(--accbg);
+	}
+	.word {
+		overflow-wrap: anywhere;
+	}
+
+	/* The details: the four lines, then Previous and Next. */
+	.detail {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--card-pad);
+		border-radius: var(--r-lg);
+		background: var(--card);
+		box-shadow: var(--elev-raised);
+	}
+	.count {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.detail h2 {
+		margin: 0;
+		font-size: var(--t-xl);
+		line-height: var(--lh-head);
+	}
+	dl {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+	}
+	dt {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: 650;
+	}
+	dd {
+		margin: 2px 0 0;
+		line-height: var(--lh-body);
+	}
+	.leave {
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--warnbg);
+		box-shadow: inset 3px 0 0 var(--warn);
+	}
+	.leave dt {
+		color: var(--ink);
+	}
+	.steps {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-2);
+	}
+
+	/* The list: real buttons, grouped by where they are on the desk. */
+	.list {
+		min-width: 0;
+		padding: var(--card-pad);
+		border-radius: var(--r-lg);
+		background: var(--card);
+		box-shadow: var(--elev-raised);
+	}
+	.list-head {
+		margin: 0;
+		font-size: var(--t-lg);
+	}
+	.hint {
+		margin: 2px 0 var(--s-2);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.groups {
+		display: grid;
+		gap: var(--s-3);
+	}
+	@container (min-width: 36rem) {
+		.groups {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1100px) {
+		.groups {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	h3 {
+		margin: 0 0 4px;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: 650;
+	}
+	ul {
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	li button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+		width: 100%;
+		min-height: var(--row-list);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: none;
+		color: var(--ink);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	li button:hover {
+		background: var(--sf2);
+	}
+	li button[aria-current='true'] {
+		background: var(--accbg);
+		box-shadow: inset 3px 0 0 var(--acc);
+		font-weight: 650;
+	}
+	.step {
+		flex: none;
+		padding: 1px 8px;
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: 500;
+	}
+</style>
