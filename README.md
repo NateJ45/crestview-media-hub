@@ -786,3 +786,8 @@ Coordinators say thanks (`thanks.give`) from a person's page ("Say thanks"), fro
 - Coordinators edit the words, type the online viewer number (no outside service is called) and either keep it private or publish it once as a Team news item for an audience. The team words carry first names and counts: never thanks, never who did not confirm, never who reported a fault.
 - A volunteer who served gets "Your Sunday" in For you and `/my/recap/<date>`: their own jobs, what went well and their own thanks. Gathering again keeps the coordinator's words.
 - Live Sunday: `src/lib/server/recap-live.ts` is the only seam. When `live.ts` (`runsOn`) and `live-summary.ts` (`summarise`) are in the build their ended runs feed the timeline and report; otherwise the recap works without them.
+
+## Library flags and the cover list (2026-11-29)
+
+- "Flag as out of date" on `/wiki/library/<id>` writes `library_flags` (migration `0095_library_flags.sql`, app-owned): one open flag per person and document, a short optional note, nothing emailed and nothing sent to the Sheet. Coordinators see the count in "Needs you" (`flags` in `admin-queue.ts`, counted for `library.manage` only, also in `rail.ts`) and answer on `/admin/wiki/library` ("It is still right" stamps the Checked date). Code: `src/lib/server/library-flags.ts`.
+- The cover list (ask or put in) is one component (`GapCover`) over the three actions in `src/lib/server/gap-actions.ts` (`ask`, `withdraw`, `fillNow`); `/admin` and `/admin/schedule` both mount them. Candidates carry `monthAfter`, `monthMax`, `lastServed` and `offered` (`admin-fill.ts`, `coverHistory` in `admin-data.ts`: past 12 weeks of the rota copy and `slot_offers` counts, never who asked whom).

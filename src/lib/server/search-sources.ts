@@ -862,5 +862,30 @@ export async function buildSearchIndex(
 				})
 			)
 	);
-	return { today: viewer.today, items: lists.flat() };
+	return { today: viewer.today, items: dedupeByHref(lists.flat()) };
+}
+
+/**
+ * Two sources can name the same thing (a gear item and the library's copy of it): one row per
+ * address and heading, the first source winning, its searched words widened by the later one's.
+ * Browser-run actions have no address and are never merged.
+ */
+export function dedupeByHref(items: SearchItem[]): SearchItem[] {
+	const seen = new Map<string, SearchItem>();
+	const out: SearchItem[] = [];
+	for (const it of items) {
+		if (it.run || !it.href) {
+			out.push(it);
+			continue;
+		}
+		const k = `${it.href}|${it.title}|${it.heading ?? ''}`;
+		const first = seen.get(k);
+		if (!first) {
+			seen.set(k, it);
+			out.push(it);
+		} else if (it.keywords?.length) {
+			first.keywords = [...new Set([...(first.keywords ?? []), ...it.keywords])];
+		}
+	}
+	return out;
 }

@@ -31,7 +31,7 @@ export const adminTours: Tour[] = [
 			at(
 				'needs-you',
 				'Work the top row',
-				'Open it, do the thing, and the row leaves the list by itself.'
+				'Tap a gap to see who could cover and why, then ask or put them in right there. Catch up walks through them one at a time.'
 			),
 			at(
 				'cover-gaps',
@@ -485,6 +485,12 @@ export const adminTours: Tour[] = [
 				'library-docs',
 				'Change or archive',
 				'Open a document to edit it. Archive, never delete.',
+				'top'
+			),
+			at(
+				'library-flags',
+				'Flagged as out of date',
+				'When a volunteer flags a document it lands here. Say it is still right, or fix it.',
 				'top'
 			)
 		]

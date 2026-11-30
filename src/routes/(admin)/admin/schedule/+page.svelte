@@ -29,6 +29,7 @@
 	import AdminHeader from '../AdminHeader.svelte';
 	import SupervisionCard from '#lib/components/minors/SupervisionCard.svelte';
 	import EditCell from '../EditCell.svelte';
+	import GapCover from '#lib/components/admin/GapCover.svelte';
 	import ScheduleBoard from './ScheduleBoard.svelte';
 	import { rowLabel } from '../format.js';
 	import type { PageProps } from './$types';
@@ -37,6 +38,7 @@
 	type Svc = (typeof data.services)[number];
 
 	let { data }: PageProps = $props();
+	const now = Date.now();
 
 	const edits = new CellEdits();
 	let filter = $state('all');
@@ -98,6 +100,16 @@
 	const firstOfDate = $derived(
 		new Set(all.filter((s, i) => all.findIndex((x) => x.date === s.date) === i).map((s) => s.id))
 	);
+
+	/** How the Sunday's filled jobs stand: said "I'll be there", not yet, and still needed. */
+	function tally(s: Svc) {
+		const st = Object.values(data.states[s.id] ?? {});
+		return {
+			confirmed: st.filter((x) => x?.status === 'confirmed').length,
+			notYet: st.filter((x) => x?.status === 'not-yet').length,
+			needed: gapsIn(s)
+		};
+	}
 
 	/** What standby, learning, away and the note hold, in a few words. */
 	function extras(s: Svc): string {
@@ -227,6 +239,7 @@
 					<tbody>
 						{#each shownServices as s (s.id)}
 							{@const gaps = gapsIn(s)}
+							{@const t = tally(s)}
 							{@const first = firstOfDate.has(s.id)}
 							<!-- Clicking anywhere on the row is a mouse shortcut; the date button is the real control. -->
 							<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
@@ -242,10 +255,12 @@
 										</strong>
 										<span class="tags">
 											{#if gaps > 0}
-												<Badge tone="warn">{gaps} {gaps === 1 ? 'gap' : 'gaps'}</Badge>
+												<Badge tone="warn">{t.needed} needed</Badge>
 											{:else}
 												<Badge tone="ok">All filled</Badge>
 											{/if}
+											{#if t.confirmed}<Badge tone="ok">{t.confirmed} confirmed</Badge>{/if}
+											{#if t.notYet}<Badge tone="neutral">{t.notYet} not yet</Badge>{/if}
 											{#if s.special}<Badge tone="info">Special</Badge>{/if}
 										</span>
 										{#if extras(s)}<span class="adm-meta">{extras(s)}</span>{/if}
@@ -262,7 +277,11 @@
 										class:quiet={v === NOT_NEEDED || (v === '' && isCreativeSlot(k))}
 									>
 										{#if v === ''}
-											<span class="fill">{isCreativeSlot(k) ? 'Add' : 'Fill'}</span>
+											{#if isCreativeSlot(k)}
+												<span class="fill">Add</span>
+											{:else}
+												<span class="fill"><Badge tone="warn">Needed</Badge></span>
+											{/if}
 										{:else}
 											<strong class:muted={v === NOT_NEEDED}>{shown(v)}</strong>
 											{#if unsavedCell(key, s.slots[k] ?? '')}
@@ -293,6 +312,7 @@
 				{#if sel.special}<p><Badge tone="info">Special service</Badge></p>{/if}
 				{#each slotKeys as k (k)}
 					{@const st = data.states[sel.id]?.[k]}
+					{@const gap = data.gaps[`${sel.id}:${k}`]}
 					<div class="slot">
 						<span class="slot-head">
 							<JobCell job={SLOT_INFO[k].tone as Job} name={SLOT_INFO[k].job} />
@@ -318,6 +338,9 @@
 							needed={!isCreativeSlot(k)}
 							shownValue={isCreativeSlot(k) ? (v) => v || 'Nobody' : shown}
 						/>
+						{#if gap && !(sel.slots[k] ?? '')}
+							<GapCover {gap} canEdit={data.canEdit} showJob={false} {now} lead />
+						{/if}
 					</div>
 				{/each}
 

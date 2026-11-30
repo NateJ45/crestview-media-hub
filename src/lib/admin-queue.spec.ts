@@ -12,6 +12,36 @@ const quiet: QueueInput = {
 };
 
 describe('the overview queue', () => {
+	it('groups each thing by when: today, this Sunday or later, with a kind chip', () => {
+		const items = adminQueue({
+			...quiet,
+			sync: 'offline',
+			nextDate: '2026-11-29',
+			cant: [{ person: 'Pat', day: 'Sun, Nov 29' }],
+			weeks: [
+				{ date: '2026-11-29', day: 'Sun, Nov 29', open: 1 },
+				{ date: '2026-12-06', day: 'Sun, Dec 6', open: 3 }
+			],
+			enquiries: 1,
+			flags: 2
+		});
+		const by = Object.fromEntries(items.map((i) => [i.key, [i.when, i.kind]]));
+		expect(by.sync).toEqual(['today', 'Sheet']);
+		expect(by.cant).toEqual(['sunday', 'Cover']);
+		expect(by.open).toEqual(['sunday', 'Gap']);
+		expect(by.enquiries).toEqual(['later', 'Enquiry']);
+		expect(by.flags).toEqual(['later', 'Document']);
+		// The gap row carries its Sunday, so the cover list can open in place.
+		expect(items.find((i) => i.key === 'open')?.date).toBe('2026-11-29');
+		// A gap on a later Sunday than the next service day waits.
+		const later = adminQueue({
+			...quiet,
+			nextDate: '2026-11-22',
+			weeks: [{ date: '2026-11-29', day: 'Sun, Nov 29', open: 1 }]
+		});
+		expect(later[0].when).toBe('later');
+	});
+
 	it('is empty when nothing is waiting', () => {
 		expect(adminQueue(quiet)).toEqual([]);
 	});

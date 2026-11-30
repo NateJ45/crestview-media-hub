@@ -11,7 +11,13 @@ import { createAnnouncement } from './announcements';
 import { publish, saveDraft } from './documents';
 import { saveSharing, saveText } from './profiles';
 import { claimShoot, createShoot, setShootStatus } from './shoots';
-import { buildSearchIndex, pageText, SOURCES, type SearchSource } from './search-sources';
+import {
+	buildSearchIndex,
+	dedupeByHref,
+	pageText,
+	SOURCES,
+	type SearchSource
+} from './search-sources';
 
 const TODAY = '2026-11-21';
 let db: ReturnType<typeof memoryD1>;
@@ -285,5 +291,38 @@ describe('palette actions', () => {
 		const staff = await index(['guest', 'viewer'], null);
 		const runs = staff.items.filter((i) => i.run).map((i) => i.run);
 		expect(runs).toEqual(['theme-dark', 'theme-light', 'text-large', 'text-standard']);
+	});
+});
+
+describe('dedupeByHref', () => {
+	const item = (over: Record<string, unknown>) =>
+		({
+			kind: 'gear',
+			key: 'k',
+			href: '/my/gear/abc',
+			title: 'Main sound board',
+			text: '',
+			...over
+		}) as never;
+	it('keeps one row for the same address and title, widening its searched words', () => {
+		const out = dedupeByHref([
+			item({ keywords: ['x32'] }),
+			item({ keywords: ['mixer'] }),
+			item({ title: 'Another thing' })
+		]);
+		expect(out.map((i: { title: string }) => i.title)).toEqual([
+			'Main sound board',
+			'Another thing'
+		]);
+		expect((out[0] as { keywords: string[] }).keywords).toEqual(['x32', 'mixer']);
+	});
+	it('never merges two guide sections or two browser actions', () => {
+		const out = dedupeByHref([
+			item({ href: '/wiki/a', heading: 'One' }),
+			item({ href: '/wiki/a', heading: 'Two' }),
+			item({ href: '', run: { kind: 'text-size' } }),
+			item({ href: '', run: { kind: 'appearance' } })
+		]);
+		expect(out).toHaveLength(4);
 	});
 });

@@ -12,15 +12,47 @@ export type QueueKey =
 	| 'enquiries'
 	| 'signoffs'
 	| 'feedback'
+	| 'flags'
 	| 'misses'
 	| 'sync';
 
+/** When a thing needs settling: now, for the next Sunday, or later. */
+export type QueueWhen = 'today' | 'sunday' | 'later';
+
+export const QUEUE_WHEN: { when: QueueWhen; label: string }[] = [
+	{ when: 'today', label: 'Today' },
+	{ when: 'sunday', label: 'This Sunday' },
+	{ when: 'later', label: 'Later' }
+];
+
+/** The kind chip on a row, and when each kind usually needs settling. */
+const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
+	sync: { kind: 'Sheet', when: 'today' },
+	faults: { kind: 'Fault', when: 'today' },
+	guardian: { kind: 'Under 18', when: 'today' },
+	cant: { kind: 'Cover', when: 'sunday' },
+	swaps: { kind: 'Swap', when: 'sunday' },
+	offers: { kind: 'Offer', when: 'sunday' },
+	open: { kind: 'Gap', when: 'sunday' },
+	enquiries: { kind: 'Enquiry', when: 'later' },
+	signoffs: { kind: 'Sign-off', when: 'later' },
+	feedback: { kind: 'Feedback', when: 'later' },
+	flags: { kind: 'Document', when: 'later' },
+	misses: { kind: 'Search', when: 'later' }
+};
+
 export interface QueueItem {
 	key: QueueKey;
+	/** The chip on the row: Gap, Cover, Fault... */
+	kind: string;
+	/** Today, this Sunday or later (the groups in Needs you). */
+	when: QueueWhen;
+	/** A gap row: the Sunday it is about, so the cover list can open in place. */
+	date?: string;
 	title: string;
 	detail: string;
 	href: string;
-	icon: 'user' | 'plus' | 'calendar' | 'mail' | 'route' | 'clock' | 'alert' | 'search';
+	icon: 'user' | 'plus' | 'calendar' | 'mail' | 'route' | 'clock' | 'alert' | 'search' | 'book';
 }
 
 export interface QueueInput {
@@ -37,6 +69,10 @@ export interface QueueInput {
 	signOffs: { person: string; job: string }[];
 	/** New feedback about the hub nobody has sorted (0 for anyone who cannot sort it). */
 	feedback?: number;
+	/** Library documents flagged as out of date (0 for anyone who cannot answer them). */
+	flags?: number;
+	/** The next service day, so gap rows and cover asks on it count as "this Sunday". */
+	nextDate?: string;
 	/** The live connection to the Sheet's copy is down, or there is no copy yet. */
 	sync: 'ok' | 'offline' | 'empty' | 'stale';
 	/** New faults that are stopping someone: the item's name ('' when none) and the words. */
@@ -51,8 +87,10 @@ export interface QueueInput {
 
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
+type Pushed = Omit<QueueItem, 'kind' | 'when'>;
+
 export function adminQueue(q: QueueInput): QueueItem[] {
-	const out: QueueItem[] = [];
+	const out: Pushed[] = [];
 	if (q.sync !== 'ok') {
 		out.push({
 			key: 'sync',
@@ -141,6 +179,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				? `${later} more on later Sundays. Open the schedule.`
 				: 'Open the schedule to fill it.',
 			href: `/admin/schedule#week-${soonest.date}`,
+			date: soonest.date,
 			icon: 'calendar'
 		});
 	}
@@ -177,6 +216,15 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'mail'
 		});
 	}
+	if (q.flags) {
+		out.push({
+			key: 'flags',
+			title: n(q.flags, 'document flagged as out of date', 'documents flagged as out of date'),
+			detail: 'Someone says it looks wrong or old. Check it.',
+			href: '/admin/wiki/library',
+			icon: 'book'
+		});
+	}
 	if (q.misses?.length) {
 		const [first] = q.misses;
 		out.push({
@@ -193,7 +241,12 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'search'
 		});
 	}
-	return out;
+	return out.map((i) => {
+		const base = KIND[i.key];
+		// A gap on a later Sunday waits; one on the next service day is this Sunday's.
+		const when = i.key === 'open' && q.nextDate && i.date !== q.nextDate ? 'later' : base.when;
+		return { ...i, kind: base.kind, when };
+	});
 }
 
 /** The overview data the queue is built from (a subset of what `/admin` loads). */
@@ -211,6 +264,8 @@ export interface QueueSource {
 	signOffs: { person: string; job: string }[];
 	/** New feedback to sort. */
 	feedback?: number;
+	/** Only read for people with `library.manage`. */
+	flags?: number;
 	/** Only read for people with `faults.manage`. */
 	faults?: { title: string; what: string }[];
 	/** Only read for people with `search.manage`. */
@@ -258,6 +313,8 @@ export function queueInputFrom(
 		enquiries: o.enquiries,
 		signOffs: d.signOffs,
 		feedback: d.feedback ?? 0,
+		flags: d.flags ?? 0,
+		nextDate: d.confirmCard.date ?? undefined,
 		sync: o.sync,
 		faults: d.faults ?? [],
 		misses: d.misses ?? [],

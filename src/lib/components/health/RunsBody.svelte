@@ -32,18 +32,31 @@
 			<RunStrip name={p.rota} days={p.run!.days} />
 		{/each}
 	</div>
-	<h3 class="hl-h">Everyone, longest run first</h3>
-	<div class="flush">
-		<DataTable
-			columns={cols}
-			rows={withRuns}
-			rowKey={(p) => p.rota}
-			caption="Everyone's longest run and next Sunday off"
-		/>
-	</div>
+	<details class="all">
+		<summary>Everyone, longest run first ({withRuns.length})</summary>
+		<div class="flush">
+			<DataTable
+				columns={cols}
+				rows={withRuns}
+				rowKey={(p) => p.rota}
+				caption="Everyone's longest run and next Sunday off"
+			/>
+		</div>
+	</details>
 {/if}
 
 <style>
+	.all > summary {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.all > summary:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
 	.runs {
 		display: flex;
 		flex-direction: column;

@@ -1,13 +1,17 @@
 <script lang="ts">
-	// The Library: search inside every document, filter by kind, room, job and status, and a
-	// grid that fills the width. DESIGN.md "Document library".
+	// The Library: search inside every document, filter by kind, room, job and status. With no
+	// search or filter the documents are grouped by kind (the first group open, the rest folded
+	// to a count), so the first useful item is on the first screen; a search groups its hits by
+	// kind. An empty box offers recent and suggested searches. DESIGN.md "Document library".
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { flip } from 'svelte/animate';
 	import { fade } from 'svelte/transition';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import DocCard from './DocCard.svelte';
+	import DocRows from './DocRows.svelte';
 	import LibrarySwitch from './LibrarySwitch.svelte';
-	import { Button, Card, EmptyState, FilterBar } from '#lib/components/ui/index.js';
+	import { Button, Card, Chip, ChipRow, EmptyState, FilterBar } from '#lib/components/ui/index.js';
 	import { GEAR_JOB_WORDS } from '#lib/gear.js';
 	import {
 		LIBRARY_JOBS,
@@ -107,6 +111,30 @@
 	);
 	const ms = $derived(prefersReducedMotion() ? 0 : 200);
 
+	// Grouped by kind, in the usual order of kinds; only kinds that have a document.
+	const grouped = $derived(
+		LIBRARY_KINDS.map((k) => ({
+			kind: k,
+			label: LIBRARY_KIND_WORDS[k],
+			entries: shown.filter((e) => e.item.kind === k)
+		})).filter((g) => g.entries.length > 0)
+	);
+	const searching = $derived(!!data.q || on > 0);
+
+	// What people usually look for, and what this person looked for last (kept in this browser).
+	const SUGGESTED = ['wireless mic', 'sound desk', 'projector', 'camera', 'wiring', 'stream'];
+	let recent = $state<string[]>([]);
+	onMount(() => {
+		try {
+			const kept: string[] = JSON.parse(localStorage.getItem('library-recent') ?? '[]');
+			const now = data.q ? [data.q, ...kept.filter((x) => x !== data.q)].slice(0, 5) : kept;
+			if (data.q) localStorage.setItem('library-recent', JSON.stringify(now));
+			recent = now.filter((x) => x !== data.q);
+		} catch {
+			recent = [];
+		}
+	});
+
 	let q = $state('');
 	$effect(() => {
 		q = data.q;
@@ -142,19 +170,49 @@
 	{#snippet lead()}<LibrarySwitch current="documents" inline />{/snippet}
 </FilterBar>
 
-{#if shown.length}
-	<ul class="grid" data-tour="library-list">
-		{#each shown as e (e.item.id)}
-			<li animate:flip={{ duration: ms }} in:fade={{ duration: ms }}>
-				<DocCard
-					doc={e.item}
-					linked={linked(e.item.gear)}
-					snippet={'snippet' in e ? e.snippet : undefined}
-					page={'page' in e ? e.page : null}
-				/>
-			</li>
+{#if !searching}
+	<ChipRow label="Search suggestions" tour="library-suggest">
+		{#each recent as r (r)}
+			<Chip label={r} icon="clock" href="/wiki/library?q={encodeURIComponent(r)}" />
 		{/each}
-	</ul>
+		{#each SUGGESTED as t (t)}
+			<Chip label={t} icon="search" href="/wiki/library?q={encodeURIComponent(t)}" />
+		{/each}
+	</ChipRow>
+{/if}
+
+{#if shown.length && !searching}
+	<div class="folds" data-tour="library-list">
+		{#each grouped as g, i (g.kind)}
+			<details class="fold" open={i === 0}>
+				<summary>
+					<span class="gt">{g.label}</span>
+					<span class="gn">{g.entries.length}</span>
+				</summary>
+				<DocRows docs={g.entries.map((e) => e.item)} />
+			</details>
+		{/each}
+	</div>
+{:else if shown.length}
+	<div class="folds" data-tour="library-list">
+		{#each grouped as g (g.kind)}
+			<section class="hits" aria-label={g.label}>
+				<h2>{g.label} <span class="gn">{g.entries.length}</span></h2>
+				<ul class="grid">
+					{#each g.entries as e (e.item.id)}
+						<li animate:flip={{ duration: ms }} in:fade={{ duration: ms }}>
+							<DocCard
+								doc={e.item}
+								linked={linked(e.item.gear)}
+								snippet={'snippet' in e ? e.snippet : undefined}
+								page={'page' in e ? e.page : null}
+							/>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/each}
+	</div>
 {:else}
 	<Card pad="lg" label="Nothing found">
 		<EmptyState title={data.docs.length ? 'Nothing matches' : 'No documents yet'} icon="search">
@@ -171,6 +229,49 @@
 {/if}
 
 <style>
+	.folds {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+	}
+	.fold {
+		background: var(--sf);
+		border-radius: var(--r-lg);
+		box-shadow: var(--e-1);
+		overflow: hidden;
+	}
+	.fold > summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		min-height: 52px;
+		padding: 0 var(--s-4);
+		font-weight: 700;
+		cursor: pointer;
+		list-style-position: inside;
+	}
+	.fold[open] > summary {
+		border-bottom: 1px solid var(--ln);
+	}
+	.fold > summary:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
+	}
+	.gn {
+		color: var(--ink3);
+		font-size: var(--t-sm);
+		font-weight: 600;
+	}
+	.hits {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+	}
+	.hits h2 {
+		margin: 0;
+		font-size: var(--t-md);
+	}
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));

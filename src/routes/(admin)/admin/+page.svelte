@@ -66,7 +66,9 @@
 		answered = [...answered, id];
 		return () => (answered = answered.filter((x) => x !== id));
 	}
-	const gapCount = $derived(data.weeks.reduce((n, w) => n + w.slots.length, 0));
+	// The soonest Sunday's gaps open in place in Needs you, so this card keeps the later ones.
+	const laterWeeks = $derived(data.weeks.slice(1));
+	const gapCount = $derived(laterWeeks.reduce((n, w) => n + w.slots.length, 0));
 	// Open offers count; ones filled another way show for a week but ask nothing of anyone.
 	const openOffers = $derived(data.offers.filter((o) => o.status === 'open').length);
 	const attention = $derived(cants.length + gapCount + openOffers + enquiries.length);
@@ -97,7 +99,8 @@
 	const nextGaps = $derived(data.weeks.find((w) => w.date === next?.date)?.slots ?? []);
 	const hasGaps = $derived(data.weeks.length > 0);
 	// The systems strip: sync, next Sunday's coverage, confirmations, the daily backup.
-	const lamps = $derived(
+	// The sync state is already a Needs-you row while it is a problem: not shown twice.
+	const allLamps = $derived(
 		systemLamps({
 			sync: check !== 'empty' && live?.status === 'offline' ? 'offline' : check,
 			syncedWords: syncWords(syncTimes, data.loadedAt),
@@ -113,6 +116,9 @@
 			backup: data.backup,
 			now: new Date(now)
 		})
+	);
+	const lamps = $derived(
+		queue.some((q) => q.key === 'sync') ? allLamps.filter((l) => l.key !== 'sync') : allLamps
 	);
 
 	const shortDay = (iso: string) => {
@@ -142,9 +148,9 @@
 	const WEEKS_SHOWN = 3;
 	let allWeeks = $state(false);
 	const moreWeeks = $derived(
-		data.weeks.length > WEEKS_SHOWN + 1 ? data.weeks.length - WEEKS_SHOWN : 0
+		laterWeeks.length > WEEKS_SHOWN + 1 ? laterWeeks.length - WEEKS_SHOWN : 0
 	);
-	const weeks = $derived(allWeeks || !moreWeeks ? data.weeks : data.weeks.slice(0, WEEKS_SHOWN));
+	const weeks = $derived(allWeeks || !moreWeeks ? laterWeeks : laterWeeks.slice(0, WEEKS_SHOWN));
 </script>
 
 <AdminHeader title="{hello}, {data.rota}">
@@ -157,7 +163,7 @@
      then who has confirmed and recent changes, then the numbers under their own heading.
      "today": cards keep their own height (no empty white) and the charts row stays level. -->
 <div class="dash today">
-	<NeedsYou class="s-12" items={queue} />
+	<NeedsYou class="s-12" items={queue} weeks={data.weeks} canEdit={data.canEdit} {now} />
 	{#if data.week}<CoordinatorWeekCard class="s-12" week={data.week} />{/if}
 	<SystemsStrip class="s-12" {lamps} />
 	<div class="s-12 today-cols">
@@ -211,14 +217,7 @@
 						{/each}
 						{#each weeks as w, i (w.date)}
 							{@const d = dateParts(w.date)}
-							<li
-								class="att"
-								class:soonest={i === 0}
-								use:reveal={{ index: i }}
-								animate:listFlip
-								in:appear
-								out:leave
-							>
+							<li class="att" use:reveal={{ index: i }} animate:listFlip in:appear out:leave>
 								<span
 									class="adm-date warn"
 									style:view-transition-name={vtName('week', w.date)}
@@ -239,8 +238,8 @@
 											Fill<span class="visually-hidden"> {fmtDay(w.date)} in the Schedule</span>
 										</Button>
 									</div>
-									{#each w.slots as s, j (`${s.id}:${s.slot}`)}
-										<GapAsk {s} canEdit={data.canEdit} {now} lead={i === 0 && j === 0} />
+									{#each w.slots as s (`${s.id}:${s.slot}`)}
+										<GapAsk {s} canEdit={data.canEdit} {now} lead={false} />
 									{/each}
 								</div>
 							</li>
@@ -455,10 +454,6 @@
 		gap: var(--s-3) var(--s-4);
 		padding: var(--s-3) var(--s-4);
 		border-top: 1px solid var(--ln);
-	}
-	.att.soonest {
-		background: color-mix(in srgb, var(--warnbg) 55%, var(--sf));
-		box-shadow: inset 4px 0 0 var(--warn);
 	}
 	/* Phones: the heading already names the day, so the date tile goes. */
 	.att > .adm-date {

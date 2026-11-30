@@ -22,7 +22,7 @@ import {
 	listTraining,
 	servicesInRange
 } from './db.js';
-import { fillCandidates, type FillSlot } from './admin-fill.js';
+import { fillCandidates, lastServedFrom, type CoverHistory, type FillSlot } from './admin-fill.js';
 import { progressFor, trainingProfiles } from './training-paths.js';
 import {
 	declinesFor,
@@ -93,6 +93,56 @@ function byDate(slots: GapSlot[]): WeekGroup[] {
 		else out.push({ date: s.date, slots: [s] });
 	}
 	return out;
+}
+
+/** How many weeks back "last served" and "offered lately" look. */
+const HISTORY_DAYS = 84;
+
+/** What the past says about each person, for the reason beside a name in a cover list. */
+export async function coverHistory(db: D1Database, today: string): Promise<CoverHistory> {
+	const since = addDays(today, -HISTORY_DAYS);
+	const [past, offered] = await Promise.all([
+		servicesInRange(db, since, addDays(today, -1)),
+		db
+			.prepare(
+				`SELECT person, COUNT(*) AS n FROM slot_offers WHERE created_at >= ? GROUP BY person`
+			)
+			.bind(`${since}T00:00:00.000Z`)
+			.all<{ person: string; n: number }>()
+			.catch(() => ({ results: [] as { person: string; n: number }[] }))
+	]);
+	return {
+		lastServed: lastServedFrom(past),
+		offers: new Map(offered.results.map((r) => [r.person, Number(r.n)]))
+	};
+}
+
+/** Open slots with who could fill each and how asking for cover is going (overview and Schedule). */
+async function gapSlotsFor(
+	db: D1Database,
+	all: FillSlot[],
+	serviceIds: string[],
+	now: string
+): Promise<GapSlot[]> {
+	const [declines, requests] = await Promise.all([
+		declinesFor(db, serviceIds),
+		(async () => {
+			await expireRequests(db, now);
+			return requestsFor(db, serviceIds);
+		})()
+	]);
+	const info = gapInfo(declines, requests);
+	return all.map((s) => {
+		const g = info.get(`${s.id}:${s.slot}`);
+		const latest = g?.latest ?? null;
+		return {
+			...s,
+			candidates: s.candidates.slice(0, 4),
+			decline: g?.decline ?? null,
+			request: latest && latest.status !== 'yes' ? latest : null,
+			declined: g?.declined ?? []
+		};
+	});
 }
 
 export interface SignInRow {
@@ -230,20 +280,31 @@ export interface ConfirmCard extends DayConfirmation {
 }
 
 export async function overviewData(db: D1Database, today: string, now = new Date().toISOString()) {
-	const [services, people, training, signIns, meta, changes, progress] = await Promise.all([
-		servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)),
-		listPeople(db),
-		listTraining(db),
-		recentSignIns(db, 500),
-		getMeta(db),
-		listLog(db, 'changes', 6),
-		progressFor(db)
-	]);
+	const [services, people, training, signIns, meta, changes, progress, history] = await Promise.all(
+		[
+			servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)),
+			listPeople(db),
+			listTraining(db),
+			recentSignIns(db, 500),
+			getMeta(db),
+			listLog(db, 'changes', 6),
+			progressFor(db),
+			coverHistory(db, today)
+		]
+	);
 	const sundaySteps = sundayStepCounts(progress);
 	// Everyone who could fill each gap (uncut, so an ask can be checked), then the best few.
 	// Nobody is asked to fill a service that is already over today (service-day.ts).
 	const clock = new Date(now);
-	const allOpen = fillCandidates(services, people, training, 99, sundaySteps).filter((g) => {
+	const allOpen = fillCandidates(
+		services,
+		people,
+		training,
+		99,
+		sundaySteps,
+		undefined,
+		history
+	).filter((g) => {
 		const row = services.find((s) => s.id === g.id);
 		return !row || row.date !== today || !finishedToday(clock, row, meta?.setup);
 	});
@@ -320,10 +381,13 @@ export async function scheduleData(
 	weeks = ADMIN_WEEKS,
 	now = new Date()
 ) {
-	const [rows, people, meta] = await Promise.all([
+	const [rows, people, meta, training, progress, history] = await Promise.all([
 		servicesInRange(db, addDays(today, -SCHEDULE_BACK_DAYS), addDays(today, weeks * 7 - 1)),
 		listPeople(db),
-		getMeta(db)
+		getMeta(db),
+		listTraining(db),
+		progressFor(db),
+		coverHistory(db, today)
 	]);
 	// The grid leads with what is still to come: a Sunday whose services are over goes to
 	// "earlier" (service-day.ts).
@@ -340,12 +404,32 @@ export async function scheduleData(
 	]);
 	const states: Record<string, Partial<Record<SlotKey, SlotState>>> = {};
 	for (const s of rows) states[s.id] = slotStates(s, confs, swaps);
+	// Who could fill each open job, so the week editor can show a cover list at the gap.
+	const open = fillCandidates(
+		services,
+		people,
+		training,
+		99,
+		sundayStepCounts(progress),
+		undefined,
+		history
+	);
+	const gapList = await gapSlotsFor(
+		db,
+		open,
+		services.map((s) => s.id),
+		now.toISOString()
+	);
+	const gaps: Record<string, GapSlot> = Object.fromEntries(
+		gapList.map((g) => [`${g.id}:${g.slot}`, g])
+	);
 	return {
 		today,
 		weeks,
 		services,
 		earlier,
 		states,
+		gaps,
 		names: onRota(people),
 		choices: meta?.choices ?? EMPTY_CHOICES,
 		/** The whole-Sunday slots the Sheet has columns for (contract 1.7): the grid shows only these. */

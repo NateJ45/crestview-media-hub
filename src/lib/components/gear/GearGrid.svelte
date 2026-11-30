@@ -1,12 +1,14 @@
 <script lang="ts">
-	// The volunteers' equipment grid: filter chips by job and room, then one card per item
-	// (icon, name, state lamp with its word, room). Cards stretch to fill the width and glide
-	// to their new places when a filter changes (docs/DESIGN.md "Gear card").
+	// The volunteers' equipment list: filters by job, room and "Needs attention", then rows
+	// grouped by room (icon, name, job, and a status only when something is wrong: a Working item
+	// says nothing). 56px rows, the first useful item on the first screen (docs/DESIGN.md
+	// "Gear list"). Rows glide to their places when a filter changes.
 	import { fade } from 'svelte/transition';
 
 	import { Card, EmptyState, FilterBar } from '#lib/components/ui/index.js';
 	import { gearHref, GEAR_JOBS, GEAR_JOB_WORDS, jobWords, type GearItem } from '#lib/gear.js';
 	import { listFlip, prefersReducedMotion } from '#lib/motion.js';
+	import Icon from '../Icon.svelte';
 	import GearState from './GearState.svelte';
 	import GearTile from './GearTile.svelte';
 
@@ -14,8 +16,10 @@
 
 	let job = $state('');
 	let room = $state('');
+	let attention = $state('');
 	let q = $state('');
 
+	const wrong = (i: GearItem) => i.state !== 'working' || !!faults[i.id];
 	const jobs = $derived(GEAR_JOBS.filter((j) => items.some((i) => i.job === j)));
 	const rooms = $derived([...new Set(items.map((i) => i.room).filter(Boolean))].sort());
 	const shown = $derived(
@@ -23,10 +27,35 @@
 			(i) =>
 				(!job || i.job === job) &&
 				(!room || i.room === room) &&
+				(!attention || wrong(i)) &&
 				(!q.trim() || i.name.toLowerCase().includes(q.trim().toLowerCase()))
 		)
 	);
+	// One section per room, the unplaced items last; items with trouble first inside it.
+	const groups = $derived.by(() => {
+		const by = new Map<string, GearItem[]>();
+		for (const i of shown) by.set(i.room, [...(by.get(i.room) ?? []), i]);
+		return [...by.entries()]
+			.sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)))
+			.map(([name, rows]) => ({
+				name: name || 'No room set',
+				rows: [...rows].sort((x, y) => Number(wrong(y)) - Number(wrong(x)))
+			}));
+	});
+	const needing = $derived(items.filter(wrong).length);
 	const filters = $derived([
+		...(needing
+			? [
+					{
+						key: 'attention',
+						label: 'Status',
+						any: 'Everything',
+						value: attention,
+						onpick: (v: string) => (attention = v),
+						options: [{ value: 'yes', label: 'Has a fault', count: needing }]
+					}
+				]
+			: []),
 		...(jobs.length > 1
 			? [
 					{
@@ -84,82 +113,107 @@
 		</EmptyState>
 	</Card>
 {:else}
-	<ul class="grid">
-		{#each shown as item, n (item.id)}
-			<li
-				data-tour={n === 0 ? 'gear-item' : undefined}
-				animate:listFlip
-				in:fade={{ duration: quick() }}
-			>
-				<a class="gc sweep" class:out={item.state === 'out'} href={gearHref(item.id)}>
-					<GearTile kind={item.kind} job={item.job} />
-					<span class="text">
-						<span class="name">{item.name}</span>
-						<span class="meta">{item.room || 'No room set'} · {jobWords(item.job)}</span>
-						<span class="lamps">
-							<GearState state={item.state} />
-							{#if faults[item.id]}<span class="open">{openWords(faults[item.id])}</span>{/if}
-						</span>
-					</span>
-				</a>
-			</li>
-		{/each}
-	</ul>
+	{#each groups as g, gi (g.name)}
+		<section class="room" aria-labelledby="room-{gi}">
+			<h2 id="room-{gi}">{g.name} <span class="n">{g.rows.length}</span></h2>
+			<ul class="rows">
+				{#each g.rows as item, n (item.id)}
+					<li
+						data-tour={gi === 0 && n === 0 ? 'gear-item' : undefined}
+						animate:listFlip
+						in:fade={{ duration: quick() }}
+					>
+						<a class="gc" class:out={item.state === 'out'} href={gearHref(item.id)}>
+							<GearTile kind={item.kind} job={item.job} size={40} />
+							<span class="text">
+								<span class="name">{item.name}</span>
+								<span class="meta">{jobWords(item.job)}</span>
+							</span>
+							{#if wrong(item)}
+								<span class="lamps">
+									{#if item.state !== 'working'}<GearState state={item.state} />{/if}
+									{#if faults[item.id]}<span class="open">{openWords(faults[item.id])}</span>{/if}
+								</span>
+							{/if}
+							<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/each}
 {/if}
 
 <style>
-	.grid {
+	.room {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+	}
+	.room h2 {
+		margin: 0;
+		font-size: var(--t-md);
+	}
+	.n {
+		margin-left: var(--s-1);
+		color: var(--ink3);
+		font-weight: 600;
+		font-size: var(--t-sm);
+	}
+	/* Rows fill the width: as many columns as fit, every row 56px tall. */
+	.rows {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-		gap: var(--gutter);
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+		gap: 1px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
+		background: var(--ln);
+		border-radius: var(--r-lg);
+		overflow: hidden;
+		box-shadow: var(--e-1);
 	}
 	li {
 		display: flex;
 		min-width: 0;
+		background: var(--sf);
 	}
 	.gc {
 		flex: 1;
 		display: flex;
-		align-items: flex-start;
-		gap: var(--s-4);
+		align-items: center;
+		gap: var(--s-3);
 		min-width: 0;
-		padding: var(--card-pad);
-		border-radius: var(--r-lg);
-		background: var(--sf);
-		box-shadow: var(--e-1);
+		min-height: 56px;
+		padding: var(--s-2) var(--s-3);
 		color: var(--ink);
 		text-decoration: none;
-		transition:
-			box-shadow var(--dur-2) var(--press),
-			transform var(--dur-1) var(--press);
+		transition: background-color var(--dur-2) var(--press);
 	}
 	.gc.out {
-		box-shadow:
-			inset 0 0 0 2px var(--ink),
-			var(--e-1);
+		box-shadow: inset 4px 0 0 var(--ink);
 	}
 	@media (hover: hover) {
 		.gc:hover {
-			box-shadow: var(--e-2);
-			transform: translateY(var(--lift));
+			background: var(--sf2);
 		}
 	}
 	.gc:active {
-		transform: scale(0.985);
+		background: var(--sf2);
+	}
+	.gc:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
 	}
 	.text {
 		display: flex;
 		flex-direction: column;
-		gap: var(--s-1);
+		flex: 1;
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
 	.name {
-		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: 650;
 		line-height: 1.25;
 	}
 	.meta {
@@ -168,14 +222,22 @@
 	}
 	.lamps {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2) var(--s-3);
-		margin-top: var(--s-2);
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 2px;
 	}
 	.open {
 		font-size: var(--t-sm);
 		font-weight: 700;
 		color: var(--warn);
+	}
+	.chev {
+		display: inline-flex;
+		color: var(--ink3);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.gc {
+			transition: none;
+		}
 	}
 </style>

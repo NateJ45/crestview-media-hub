@@ -24,6 +24,8 @@
 		Segmented
 	} from '#lib/components/ui/index.js';
 	import TrainingGlance from '#lib/components/admin/TrainingGlance.svelte';
+	import PhoneTabs from '#lib/components/admin/PhoneTabs.svelte';
+	import TabPanel from '#lib/components/admin/TabPanel.svelte';
 	import PersonCourses from '#lib/components/courses/PersonCourses.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
 	import { longDate } from '#lib/team.js';
@@ -36,6 +38,14 @@
 	const guideTitle = (slug: string) =>
 		data.guides.find((g) => g.slug === slug)?.title ?? 'the guide';
 
+	// Below 1024px the page is tabs; from 1024px everything shows in two columns.
+	let tab = $state('overview');
+	const tabs = $derived([
+		{ value: 'overview', label: 'Overview' },
+		{ value: 'training', label: 'Training' },
+		...(data.under18 ? [{ value: 'under18', label: 'Under 18' }] : []),
+		{ value: 'history', label: 'History' }
+	]);
 	let job = $state('');
 	$effect.pre(() => {
 		if (!job || !data.paths.some((p) => p.job === job))
@@ -97,198 +107,233 @@
 	</p>
 {/if}
 
+<PhoneTabs
+	name="person-tab"
+	legend="Which part of {data.person.rota}'s page"
+	{tabs}
+	bind:value={tab}
+/>
+
 <div class="prof">
 	<aside class="stack side" aria-label="About {data.person.rota}">
-		<Card tour="person-contact" sem="contact" title="How to reach them">
-			<dl class="facts">
-				<dt>Email</dt>
-				<dd>
-					{#if data.person.email}<a href={`mailto:${data.person.email}`}>
-							{data.person.email}
-						</a>{:else}Not on the Roster{/if}
-				</dd>
-				{#if data.person.best}<dt>Best way</dt>
-					<dd>{data.person.best}</dd>{/if}
-			</dl>
-		</Card>
-		<TrainingGlance paths={data.paths} selected={job} onpick={(j) => (job = j)} {levelTone} />
-		<Card tour="person-wishes" sem="wishes" title="What they would like">
-			<dl class="facts">
-				<dt>Services</dt>
-				<dd>{data.person.services || 'Either'}</dd>
-				<dt>How often</dt>
-				<dd>{data.person.maxPerMonth || 'Not said'}</dd>
-				{#each prefs as [k, v] (k)}<dt>{k}</dt>
-					<dd>{v}</dd>{/each}
-				{#if data.person.until}<dt>Paused until</dt>
-					<dd>{longDate(data.person.until)}</dd>{/if}
-			</dl>
-		</Card>
-		{#if data.game}
-			<Card title="Academy level" figure="{data.game.xp} XP">
-				<PersonGame level={data.game.level} title={data.game.title} earned={data.game.earned} />
+		<TabPanel id="overview" current={tab}>
+			<Card tour="person-contact" sem="contact" title="How to reach them">
+				<dl class="facts">
+					<dt>Email</dt>
+					<dd>
+						{#if data.person.email}<a href={`mailto:${data.person.email}`}>
+								{data.person.email}
+							</a>{:else}Not on the Roster{/if}
+					</dd>
+					{#if data.person.best}<dt>Best way</dt>
+						<dd>{data.person.best}</dd>{/if}
+				</dl>
 			</Card>
-		{/if}
-		<Card sem="on-hub" title="On the hub">
-			<dl class="facts">
-				<dt>Last signed in</dt>
-				<dd>{data.lastSignIn ? fmtAgo(data.lastSignIn) : 'Not yet'}</dd>
-				<dt>Said "I'll be there"</dt>
-				<dd>
-					{rate}{#if data.confirm.of}, {data.confirm.yes} of {data.confirm.of} Sundays in the last
-						{data.confirm.weeks} weeks{/if}
-				</dd>
-			</dl>
-		</Card>
+		</TabPanel>
+		<TabPanel id="training" current={tab}>
+			<TrainingGlance paths={data.paths} selected={job} onpick={(j) => (job = j)} {levelTone} />
+		</TabPanel>
+		<TabPanel id="overview" current={tab}>
+			<Card tour="person-wishes" sem="wishes" title="What they would like">
+				<dl class="facts">
+					<dt>Services</dt>
+					<dd>{data.person.services || 'Either'}</dd>
+					<dt>How often</dt>
+					<dd>{data.person.maxPerMonth || 'Not said'}</dd>
+					{#each prefs as [k, v] (k)}<dt>{k}</dt>
+						<dd>{v}</dd>{/each}
+					{#if data.person.until}<dt>Paused until</dt>
+						<dd>{longDate(data.person.until)}</dd>{/if}
+				</dl>
+			</Card>
+		</TabPanel>
+		<TabPanel id="training" current={tab}>
+			{#if data.game}
+				<Card title="Academy level" figure="{data.game.xp} XP">
+					<PersonGame level={data.game.level} title={data.game.title} earned={data.game.earned} />
+				</Card>
+			{/if}
+		</TabPanel>
+		<TabPanel id="history" current={tab}>
+			<Card sem="on-hub" title="On the hub">
+				<dl class="facts">
+					<dt>Last signed in</dt>
+					<dd>{data.lastSignIn ? fmtAgo(data.lastSignIn) : 'Not yet'}</dd>
+					<dt>Said "I'll be there"</dt>
+					<dd>
+						{rate}{#if data.confirm.of}, {data.confirm.yes} of {data.confirm.of} Sundays in the last
+							{data.confirm.weeks} weeks{/if}
+					</dd>
+				</dl>
+			</Card>
+		</TabPanel>
 	</aside>
 
 	<div class="stack">
-		{#if data.under18?.record}
-			<MinorCard
-				person={data.person.rota}
-				{...data.under18}
-				editable={can(page.data.myRoles, 'minors.manage')}
-			/>
-		{/if}
-		{#if data.under18?.flags.length}
-			<Card
-				sem="supervision"
-				title="Check supervision"
-				figure={data.under18.flags.length}
-				pad="flush"
-			>
-				<SupervisionList flags={data.under18.flags} />
-			</Card>
-		{/if}
-		{#if data.firstSunday}
-			<FirstSundayPlan
-				person={data.person.rota}
-				{...data.firstSunday}
-				suggested={data.paths.find((p) => p.level === 'Training')?.job}
-			/>
-		{/if}
-		{#if data.thanks}
-			<Card
-				tour="person-thanks"
-				sem="helped"
-				title="Thanks sent to them"
-				figure={data.thanks.length || undefined}
-			>
-				<ThanksList thanks={data.thanks} canArchive />
-			</Card>
-		{/if}
-		<Card
-			tour="person-learning"
-			sem="learning"
-			title="Learning"
-			figure={`${path.done} of ${path.total} steps`}
-		>
-			<div class="stack">
-				<Segmented
-					name="learn-job"
-					legend="Which job"
-					bind:value={job}
-					options={data.paths.map((p) => ({ value: p.job, label: p.label }))}
+		<TabPanel id="under18" current={tab}>
+			{#if data.under18?.record}
+				<MinorCard
+					person={data.person.rota}
+					{...data.under18}
+					editable={can(page.data.myRoles, 'minors.manage')}
 				/>
-				<p class="lvl">
-					<JobCell
-						job={path.tone as 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video'}
-						name={path.label}
+			{/if}
+
+			{#if data.under18?.flags.length}
+				<Card
+					sem="supervision"
+					title="Check supervision"
+					figure={data.under18.flags.length}
+					pad="flush"
+				>
+					<SupervisionList flags={data.under18.flags} />
+				</Card>
+			{/if}
+		</TabPanel>
+		<TabPanel id="training" current={tab}>
+			{#if data.firstSunday}
+				<FirstSundayPlan
+					person={data.person.rota}
+					{...data.firstSunday}
+					suggested={data.paths.find((p) => p.level === 'Training')?.job}
+				/>
+			{/if}
+		</TabPanel>
+		<TabPanel id="history" current={tab}>
+			{#if data.thanks}
+				<Card
+					tour="person-thanks"
+					sem="helped"
+					title="Thanks sent to them"
+					figure={data.thanks.length || undefined}
+				>
+					<ThanksList thanks={data.thanks} canArchive />
+				</Card>
+			{/if}
+		</TabPanel>
+		<TabPanel id="training" current={tab}>
+			<Card
+				tour="person-learning"
+				sem="learning"
+				title="Learning"
+				figure={`${path.done} of ${path.total} steps`}
+			>
+				<div class="stack">
+					<Segmented
+						name="learn-job"
+						legend="Which job"
+						bind:value={job}
+						options={data.paths.map((p) => ({ value: p.job, label: p.label }))}
 					/>
-					Training tab:
-					<Badge tone={levelTone(path.level)}>{path.level || 'Not filled in'}</Badge>
-					{#if !data.trainingName}<span class="adm-muted">(no row on the Training tab)</span>{/if}
-				</p>
-				<PathSteps steps={path.steps} nextId={path.nextId} tone={path.tone} {guideTitle}>
-					{#snippet action(s)}
-						{#if canSign && STEP_INFO[s.kind].who === 'coordinator'}
-							{#if s.mark}
-								<form method="POST" action="?/undo" use:enhance={() => done(s.id)}>
-									<input type="hidden" name="job" value={path.job} />
-									<input type="hidden" name="step" value={s.id} />
-									<Button type="submit" variant="quiet" disabled={busy === s.id}>
-										Take the sign-off back
-									</Button>
-								</form>
-							{:else}
-								<form
-									class="stack sign"
-									method="POST"
-									action="?/signOff"
-									use:enhance={() => done(s.id)}
-								>
-									<input type="hidden" name="job" value={path.job} />
-									<input type="hidden" name="step" value={s.id} />
-									<Field
-										type="select"
-										id={`sun-${s.id}`}
-										label="Which Sunday"
-										name="sunday"
-										required
-										options={data.sundays.map((d) => ({ value: d, label: longDate(d) }))}
-									/>
-									<Field id={`note-${s.id}`} label="Note (optional)" name="note" maxlength={200} />
-									<div>
-										<Button
-											type="submit"
-											icon="check"
-											variant={s.id === path.nextId ? 'primary' : 'secondary'}
-											disabled={busy === s.id}
-										>
-											Sign off
-										</Button>
-									</div>
-								</form>
-							{/if}
-						{/if}
-					{/snippet}
-				</PathSteps>
-			</div>
-		</Card>
-
-		<PersonCourses courses={data.courses} />
-		<Card sem="next-sundays" title="Next Sundays" pad="flush">
-			{#if data.upcoming.length === 0}
-				<EmptyState title="Nothing on the rota yet" icon="calendar" />
-			{:else}
-				<ul class="ui-list">
-					{#each data.upcoming as u (u.id)}
-						<ListRow
-							title={longDate(u.date)}
-							meta="{u.away
-								? 'Away'
-								: u.jobs.length
-									? u.jobs
-									: u.standby
-										? 'Standby'
-										: u.learning
-											? 'Learning'
-											: ''}{u.note ? `, ${u.note}` : ''}"
+					<p class="lvl">
+						<JobCell
+							job={path.tone as 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video'}
+							name={path.label}
 						/>
-					{/each}
-				</ul>
-			{/if}
-		</Card>
+						Training tab:
+						<Badge tone={levelTone(path.level)}>{path.level || 'Not filled in'}</Badge>
+						{#if !data.trainingName}<span class="adm-muted">(no row on the Training tab)</span>{/if}
+					</p>
+					<PathSteps steps={path.steps} nextId={path.nextId} tone={path.tone} {guideTitle}>
+						{#snippet action(s)}
+							{#if canSign && STEP_INFO[s.kind].who === 'coordinator'}
+								{#if s.mark}
+									<form method="POST" action="?/undo" use:enhance={() => done(s.id)}>
+										<input type="hidden" name="job" value={path.job} />
+										<input type="hidden" name="step" value={s.id} />
+										<Button type="submit" variant="quiet" disabled={busy === s.id}>
+											Take the sign-off back
+										</Button>
+									</form>
+								{:else}
+									<form
+										class="stack sign"
+										method="POST"
+										action="?/signOff"
+										use:enhance={() => done(s.id)}
+									>
+										<input type="hidden" name="job" value={path.job} />
+										<input type="hidden" name="step" value={s.id} />
+										<Field
+											type="select"
+											id={`sun-${s.id}`}
+											label="Which Sunday"
+											name="sunday"
+											required
+											options={data.sundays.map((d) => ({ value: d, label: longDate(d) }))}
+										/>
+										<Field
+											id={`note-${s.id}`}
+											label="Note (optional)"
+											name="note"
+											maxlength={200}
+										/>
+										<div>
+											<Button
+												type="submit"
+												icon="check"
+												variant={s.id === path.nextId ? 'primary' : 'secondary'}
+												disabled={busy === s.id}
+											>
+												Sign off
+											</Button>
+										</div>
+									</form>
+								{/if}
+							{/if}
+						{/snippet}
+					</PathSteps>
+				</div>
+			</Card>
 
-		{#if data.under18 && !data.under18.record}
-			<MinorCard
-				person={data.person.rota}
-				{...data.under18}
-				editable={can(page.data.myRoles, 'minors.manage')}
-			/>
-		{/if}
-
-		<Card sem="swaps" title="Recent swaps and can't-make-its" pad="flush">
-			{#if data.swaps.length === 0}
-				<EmptyState title="None recently" icon="check" />
-			{:else}
-				<ul class="ui-list">
-					{#each data.swaps as s, i (i)}
-						<ListRow title={s.date ?? ''} meta="{s.freed ?? ''}{s.note ? `, ${s.note}` : ''}" />
-					{/each}
-				</ul>
+			<PersonCourses courses={data.courses} />
+		</TabPanel>
+		<TabPanel id="overview" current={tab}>
+			<Card sem="next-sundays" title="Next Sundays" pad="flush">
+				{#if data.upcoming.length === 0}
+					<EmptyState title="Nothing on the rota yet" icon="calendar" />
+				{:else}
+					<ul class="ui-list">
+						{#each data.upcoming as u (u.id)}
+							<ListRow
+								title={longDate(u.date)}
+								meta="{u.away
+									? 'Away'
+									: u.jobs.length
+										? u.jobs
+										: u.standby
+											? 'Standby'
+											: u.learning
+												? 'Learning'
+												: ''}{u.note ? `, ${u.note}` : ''}"
+							/>
+						{/each}
+					</ul>
+				{/if}
+			</Card>
+		</TabPanel>
+		<TabPanel id="under18" current={tab}>
+			{#if data.under18 && !data.under18.record}
+				<MinorCard
+					person={data.person.rota}
+					{...data.under18}
+					editable={can(page.data.myRoles, 'minors.manage')}
+				/>
 			{/if}
-		</Card>
+		</TabPanel>
+		<TabPanel id="history" current={tab}>
+			<Card sem="swaps" title="Recent swaps and can't-make-its" pad="flush">
+				{#if data.swaps.length === 0}
+					<EmptyState title="None recently" icon="check" />
+				{:else}
+					<ul class="ui-list">
+						{#each data.swaps as s, i (i)}
+							<ListRow title={s.date ?? ''} meta="{s.freed ?? ''}{s.note ? `, ${s.note}` : ''}" />
+						{/each}
+					</ul>
+				{/if}
+			</Card>
+		</TabPanel>
 	</div>
 </div>
 

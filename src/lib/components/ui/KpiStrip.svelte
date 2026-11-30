@@ -93,8 +93,13 @@
 	.link:active {
 		background: var(--sf2);
 	}
+	@media (max-width: 599px) {
+		.kpi {
+			padding: var(--s-3) var(--s-4);
+		}
+	}
 	.value {
-		font-size: clamp(30px, 2.4vw, 40px);
+		font-size: clamp(26px, 2.4vw, 40px);
 		font-weight: 700;
 		line-height: 1.15;
 		letter-spacing: -0.01em;
@@ -107,8 +112,9 @@
 		font-size: var(--t-base);
 		font-weight: 700;
 	}
-	/* Narrow phones: one figure per row, the number on the left of its words. */
-	@media (max-width: 479px) {
+	/* Very narrow phones (under 360px): one figure per row, the number on the left of its words.
+		From 360px two across, so four figures are a 2 by 2 block, not four stacked rows. */
+	@media (max-width: 359px) {
 		ul {
 			grid-template-columns: minmax(0, 1fr);
 		}

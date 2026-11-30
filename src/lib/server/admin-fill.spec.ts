@@ -137,12 +137,41 @@ describe('fillCandidates', () => {
 			],
 			[trained('Busy'), trained('Free'), trained('Backup'), trained('Standby')]
 		);
-		expect(out[0].candidates).toEqual([
+		expect(
+			out[0].candidates.map(({ name, standby, backup, load, beside }) => ({
+				name,
+				standby,
+				backup,
+				load,
+				beside
+			}))
+		).toEqual([
 			{ name: 'Standby', standby: true, backup: false, load: 0, beside: false },
 			{ name: 'Free', standby: false, backup: false, load: 0, beside: false },
 			{ name: 'Busy', standby: false, backup: false, load: 2, beside: false },
 			{ name: 'Backup', standby: false, backup: true, load: 0, beside: false }
 		]);
+	});
+
+	it('says what putting each person in would mean, and what the past says about them', () => {
+		const out = fillCandidates(
+			[
+				service('a', '2026-12-06', { contSound: '' }),
+				service('b', '2026-12-13', { tradSound: 'Pat' }),
+				service('c', '2026-12-20', { tradPro: 'Pat' })
+			],
+			[person('Pat', { maxPerMonth: '4' }), person('Jordan')],
+			[trained('Pat'), trained('Jordan')],
+			4,
+			new Map(),
+			undefined,
+			{ lastServed: new Map([['Pat', '2026-11-22']]), offers: new Map([['Jordan', 2]]) }
+		);
+		const pat = out[0].candidates.find((c) => c.name === 'Pat');
+		const jordan = out[0].candidates.find((c) => c.name === 'Jordan');
+		// Pat already serves two Sundays in December: this would be the third.
+		expect(pat).toMatchObject({ monthAfter: 3, monthMax: 4, lastServed: '2026-11-22', offered: 0 });
+		expect(jordan).toMatchObject({ monthAfter: 1, monthMax: 0, lastServed: null, offered: 2 });
 	});
 
 	it('puts people still Training after the trained, furthest along their path first', () => {
