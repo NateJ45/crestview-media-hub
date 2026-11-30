@@ -9,12 +9,15 @@
 
 	/* Frame and surfaces */
 	--chrome: #032868; /* sidebar, phone header, the frame around the page panel */
-	--bg: #f7f6f3; /* page panel */
+	--bg: #f7f6f3; /* public pages */
+	--page: #efece6; /* the signed-in page panel: a clear step darker than --sf (8% lighter-to-darker) so cards read as sheets on it */
 	--sf: #ffffff; /* cards */
 	--sf2: #f2f0ec; /* inset areas, table heads, quiet fills */
 	--lead: var(--skybg); /* the one lead card on a screen (Card tone="sky") */
 	--ln: #e5e1da; /* hairlines */
 	--ln2: #d6d0c7; /* stronger lines, input borders at rest */
+	--edge: #dbd6cc; /* a card's outer hairline: a touch firmer than --ln so a white card holds its edge on --page */
+	--hi: rgba(255, 255, 255, 0.9); /* the 1px lighter inner top edge of a card */
 
 	/* Text: every pair passes WCAG AA on --bg and --sf; --ink and --ink2 pass AAA */
 	--ink: #1d1a18;
@@ -89,9 +92,12 @@
 	--r-pill: 999px;
 
 	/* Elevation: a hairline ring plus soft shadow, never a heavy drop */
-	--e-1: 0 0 0 1px var(--ln), 0 1px 2px rgba(29, 26, 24, 0.06);
+	--e-1:
+		0 0 0 1px var(--edge), 0 1px 2px rgba(29, 26, 24, 0.08), 0 3px 8px -3px rgba(29, 26, 24, 0.1),
+		inset 0 1px 0 var(--hi);
 	--e-2:
-		0 0 0 1px var(--ln), 0 2px 4px rgba(29, 26, 24, 0.06), 0 12px 24px -12px rgba(29, 26, 24, 0.18);
+		0 0 0 1px var(--edge), 0 2px 4px rgba(29, 26, 24, 0.08),
+		0 12px 24px -12px rgba(29, 26, 24, 0.2), inset 0 1px 0 var(--hi);
 	--e-3: 0 0 0 1px var(--ln), 0 24px 48px -16px rgba(2, 16, 40, 0.35);
 
 	/* Targets */
@@ -328,11 +334,14 @@
 	--a-slatebg: rgba(186, 197, 217, 0.15);
 	--chrome: #0d1d3d;
 	--bg: #0c0e12;
+	--page: var(--bg);
 	--sf: #171a21;
 	--sf2: #21252f;
 	--lead: #1c2a3a;
 	--ln: #343a47;
 	--ln2: #525a6b;
+	--edge: #2b303b;
+	--hi: rgba(255, 255, 255, 0.07);
 
 	--ink: #f3f4f7;
 	--ink2: #d3d7df;
@@ -360,8 +369,8 @@
 	--side-on: rgba(140, 203, 245, 0.14);
 	--side-line: rgba(255, 255, 255, 0.08);
 
-	--e-1: 0 0 0 1px var(--ln);
-	--e-2: 0 0 0 1px var(--ln2), 0 16px 32px -16px rgba(0, 0, 0, 0.7);
+	--e-1: 0 0 0 1px var(--edge), 0 2px 4px rgba(0, 0, 0, 0.4), inset 0 1px 0 var(--hi);
+	--e-2: 0 0 0 1px var(--ln), 0 16px 32px -16px rgba(0, 0, 0, 0.8), inset 0 1px 0 var(--hi);
 	--e-3: 0 0 0 1px var(--ln2), 0 24px 48px -16px rgba(0, 0, 0, 0.8);
 
 	--sound: #62d6d9;
@@ -441,11 +450,14 @@
 		--a-slatebg: rgba(186, 197, 217, 0.15);
 		--chrome: #0d1d3d;
 		--bg: #0c0e12;
+		--page: var(--bg);
 		--sf: #171a21;
 		--sf2: #21252f;
 		--lead: #1c2a3a;
 		--ln: #343a47;
 		--ln2: #525a6b;
+		--edge: #2b303b;
+		--hi: rgba(255, 255, 255, 0.07);
 		--ink: #f3f4f7;
 		--ink2: #d3d7df;
 		--ink3: #a7aebb;
@@ -469,8 +481,8 @@
 		--side-hover: rgba(255, 255, 255, 0.06);
 		--side-on: rgba(140, 203, 245, 0.14);
 		--side-line: rgba(255, 255, 255, 0.08);
-		--e-1: 0 0 0 1px var(--ln);
-		--e-2: 0 0 0 1px var(--ln2), 0 16px 32px -16px rgba(0, 0, 0, 0.7);
+		--e-1: 0 0 0 1px var(--edge), 0 2px 4px rgba(0, 0, 0, 0.4), inset 0 1px 0 var(--hi);
+		--e-2: 0 0 0 1px var(--ln), 0 16px 32px -16px rgba(0, 0, 0, 0.8), inset 0 1px 0 var(--hi);
 		--e-3: 0 0 0 1px var(--ln2), 0 24px 48px -16px rgba(0, 0, 0, 0.8);
 		--sound: #62d6d9;
 		--soundbg: rgba(98, 214, 217, 0.08);
@@ -663,11 +675,19 @@ a {
 ::view-transition {
 	background: var(--bg);
 }
+:root:has(.app)::view-transition {
+	background: var(--page);
+}
+/* The signed-in areas sit on --page, a step darker than the cards; everything inside (page
+   fills, badge cut-out rings, chips) that reads --bg gets that surface. Public pages keep --bg. */
+.app {
+	--bg: var(--page);
+}
 @media (min-width: 1024px) {
 	/* Signed-in areas: keep the navy frame around the panel while the page changes. */
 	:root:has(.app.team)::view-transition {
 		background:
-			linear-gradient(var(--bg), var(--bg)) var(--side-w) var(--frame) /
+			linear-gradient(var(--page), var(--page)) var(--side-w) var(--frame) /
 				calc(100% - var(--side-w) - var(--frame)) calc(100% - 2 * var(--frame)) no-repeat,
 			var(--chrome);
 	}

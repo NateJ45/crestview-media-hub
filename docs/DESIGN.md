@@ -62,7 +62,8 @@ Nobody gets a lesser version:
 | Token                   | Light                     | Dark                      | Use                                                         |
 | ----------------------- | ------------------------- | ------------------------- | ----------------------------------------------------------- |
 | `--chrome`              | #032868                   | #0d1d3d (navy)            | Sidebar, phone header, frame around the page                |
-| `--bg`                  | #f7f6f3                   | #0c0e12                   | Page panel                                                  |
+| `--bg`                  | #f7f6f3                   | #0c0e12                   | Public pages (inside `.app` it is remapped to `--page`)     |
+| `--page`                | #efece6                   | #0c0e12 (= `--bg`)        | Signed-in page panel: a step darker than the cards          |
 | `--sf`                  | #ffffff                   | #171a21                   | Cards                                                       |
 | `--sf2`                 | #f2f0ec                   | #21252f                   | Inset areas, table heads, quiet fills                       |
 | `--ln` / `--ln2`        | #e5e1da / #d6d0c7         | #343a47 / #525a6b         | Hairlines / input borders                                   |
@@ -188,8 +189,20 @@ Large), `--lh-head` 1.2. Tabular numerals everywhere.
 - Dark mode steps: navy chrome around neutral cool greys: page `--bg`, card `--sf`, inset `--sf2`
   (1.11 and 1.14:1), hairline 1.5:1 on the card. The one lead card (`Card tone="sky"`) sits on
   `--lead`, a sky-tinted grey. Never put `--sf` on `--sf`.
-- Elevation: `--e-1` hairline ring plus a 2px shadow (cards), `--e-2` lifted (hover on link
-  cards), `--e-3` overlays and sheets. Dark mode uses rings only. Motion tokens: see "Motion".
+- Elevation: see "Depth and surfaces" below (`--e-1` raised cards, `--e-2` lifted, `--e-3`
+  overlays and sheets). Motion tokens: see "Motion".
+
+### Depth and surfaces (2026-11-30)
+
+The signed-in areas (`/my`, `/admin`, `/worship`, `/wiki`) are layered so a card reads as a sheet on
+a panel, not as white on white. One token pass, applied in `ui/Card` and every component that
+already used `--e-1`; no page sets its own shadow.
+
+- **Page step.** Inside `.app`, `--bg` is remapped to `--page`: light #efece6 against the card
+  `--sf` #ffffff (8 points of lightness, same warm hue). Dark and the booth dim already had the
+  step (page darkest, card, then inset), so `--page` there is `--bg`. Public pages keep `--bg`.
+- **Card edge.** Two parts: a hairline ring in `--edge` (a touch firmer than `--ln`) and a soft low
+  shadow, plus a 1px lighter inner top edge `--hi`. All live in `--e-1`.
 
 ## Frame
 

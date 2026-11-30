@@ -56,7 +56,7 @@
 <style>
 	.focus-page {
 		min-height: 100dvh;
-		background: var(--bg);
+		background: var(--page);
 		outline: none;
 	}
 </style>
