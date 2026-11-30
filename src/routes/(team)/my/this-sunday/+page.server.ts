@@ -2,11 +2,11 @@
 // worship documents (orders of worship, blocking chart) when they have come in.
 import { env } from 'cloudflare:workers';
 import { todayIso } from '#lib/server/db.js';
-import { currentTeamDay, loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
+import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
 import { requireCan } from '#lib/server/guards.js';
 import { loadServiceDays } from '#lib/server/live-board.js';
-import { loadLivePage } from '#lib/server/live-page.js';
+import { liveTeamDay, loadLivePage } from '#lib/server/live-page.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
@@ -14,7 +14,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data', 'live:data');
 	const today = todayIso();
 	// Once every service today is over (packed down) the page moves on to the next Sunday.
-	const from = await currentTeamDay(env.DB, today);
+	const from = await liveTeamDay(env.DB, today);
 	const [team, mine] = await Promise.all([
 		loadThisSunday(env.DB, locals.rota!, from),
 		// Your own checklist progress for the aside's ring (only when this is your next Sunday).

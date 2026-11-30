@@ -146,7 +146,13 @@
 			? [
 					longDate(t.date),
 					serving ? `${serving} serving` : '',
-					allDone ? 'Done' : gaps ? `${gaps} ${gaps === 1 ? 'job' : 'jobs'} still needed` : ''
+					run
+						? `${run.service} is live`
+						: allDone
+							? 'Done'
+							: gaps
+								? `${gaps} ${gaps === 1 ? 'job' : 'jobs'} still needed`
+								: ''
 				]
 					.filter(Boolean)
 					.join(', ')

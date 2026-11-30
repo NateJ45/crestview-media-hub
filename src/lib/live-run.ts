@@ -10,6 +10,8 @@ export const HEARTBEAT_MS = 8_000;
 export const CALLER_AWAY_MS = 20_000;
 /** Screens re-read the state this often while a run is live, in case a push was missed. */
 export const POLL_MS = 8_000;
+/** With no push socket open, a live run is read this often (a follower is never more than a second behind). */
+export const FAST_POLL_MS = 600;
 /** With nothing live, an open screen looks again this often on the day. */
 export const IDLE_POLL_MS = 60_000;
 /** Pre-flight opens this long before the service starts. */

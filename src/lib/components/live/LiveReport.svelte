@@ -2,6 +2,7 @@
 	// The two-minute show report, for whoever can call: what went well, what did not, anything
 	// to fix, each optional, with the faults logged during the run already listed. Opens by
 	// itself when the service you were calling ends. docs/DESIGN.md "Live Sunday".
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import Button from '../ui/Button.svelte';
@@ -41,7 +42,7 @@
 	// The End can be taken back for two minutes: the report sheet says so while that is true.
 	let resumable = $state(false);
 	function watchResume() {
-		const ended = run?.endedAt ? Date.parse(run.endedAt) + lr.offset : 0;
+		const ended = run?.endedAt ? Date.parse(run.endedAt) - lr.offset : 0;
 		const left = ended + RESUME_WINDOW_MS - Date.now();
 		resumable = left > 0 && run?.endReason !== 'stale';
 		if (resumable) setTimeout(() => (resumable = false), left);
@@ -50,6 +51,25 @@
 	async function resume() {
 		if (await lr.call('resume', { runId: run?.id })) open = false;
 	}
+
+	// While the sheet is open the Undo toast would sit under it: the sheet carries the same control,
+	// and the toast comes back (for what is left of the two minutes) when the sheet closes.
+	$effect(() => {
+		const isOpen = open;
+		const ended = run?.state === 'ended' ? run.id : '';
+		untrack(() => {
+			lr.reportOpen = isOpen;
+			if (isOpen) {
+				lr.dismissEnd();
+				return;
+			}
+			// Closed with a recent End still takeable (and not already on screen as a toast).
+			if (!ended || !lr.state.canCall || run?.endReason === 'stale') return;
+			const at = run?.endedAt ? Date.parse(run.endedAt) - lr.offset : 0;
+			const left = at + RESUME_WINDOW_MS - Date.now();
+			if (left > 1000) lr.announceEnd(ended, left);
+		});
+	});
 
 	async function show() {
 		watchResume();
