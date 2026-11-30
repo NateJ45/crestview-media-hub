@@ -2,11 +2,17 @@
 	// The one-row toolbar of a page of cards: an optional lead (a view switch), a search box and
 	// the filters as compact dropdowns ("Kind", "Room", "Job"), all on ONE row from 52rem of page
 	// width. Narrower, the filters drop to a second row that scrolls sideways, never a third. A
-	// dropdown shows what it holds ("Room: Sanctuary") and is marked on. Search has no heading of
+	// dropdown shows what it holds ("Room: Sanctuary") and is marked on. Under 640px the
+	// filters leave the row: one "Filter (n)" button, beside the lead, opens a Sheet that lists
+	// every filter as a group of chips (n = filters in force). Search has no heading of
 	// its own: the placeholder and the accessible label carry it, Enter searches and the only
 	// button is an icon. With `action` it is a GET form (the library, searched on the server);
 	// without, it filters as you type. docs/DESIGN.md "One-row toolbar".
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
+	import Chip from './Chip.svelte';
+	import ChipRow from './ChipRow.svelte';
+	import Icon from '../Icon.svelte';
+	import Sheet from './Sheet.svelte';
 	import Field from './Field.svelte';
 	import IconButton from './IconButton.svelte';
 	import Menu from './Menu.svelte';
@@ -79,12 +85,37 @@
 			onselect: () => g.onpick?.(o.value)
 		}))
 	];
+	const inForce = $derived(filters.filter((g) => g.value !== '').length);
+	let narrow = $state(false);
+	let sheetOpen = $state(false);
+	onMount(() => {
+		const mq = matchMedia('(max-width: 639px)');
+		const sync = () => {
+			narrow = mq.matches;
+			if (!narrow) sheetOpen = false;
+		};
+		sync();
+		mq.addEventListener('change', sync);
+		return () => mq.removeEventListener('change', sync);
+	});
 	const word = (g: Group) => g.options.find((o) => o.value === g.value)?.label ?? '';
 </script>
 
 <div class="fbw" data-tour={tour}>
-	<div class="fb" role="group" aria-label={label}>
+	<div class="fb" class:haslead={!!lead} role="group" aria-label={label}>
 		{#if lead}<div class="lead">{@render lead()}</div>{/if}
+		{#if filters.length}
+			<button
+				type="button"
+				class="fbtn"
+				aria-haspopup="dialog"
+				aria-label={inForce ? `Filters, ${inForce} in force` : 'Filters'}
+				onclick={() => (sheetOpen = true)}
+			>
+				<Icon name="list" size={18} stroke={2.2} />
+				<span>Filter{inForce ? ` (${inForce})` : ''}</span>
+			</button>
+		{/if}
 		{#if searchLabel}
 			{#snippet box()}
 				<div class="field">
@@ -120,7 +151,7 @@
 				<div class="q" role="search" data-tour={qTour}>{@render box()}</div>
 			{/if}
 		{/if}
-		{#if filters.length || clearHref}
+		{#if (filters.length || clearHref) && !narrow}
 			<div class="flt" role="group" aria-label="Filters" data-tour={filtersTour}>
 				{#each filters as g (g.key)}
 					<Menu label={g.label} value={word(g)} items={items(g)} align="start" />
@@ -132,6 +163,51 @@
 		{/if}
 	</div>
 </div>
+
+{#if narrow && (filters.length || clearHref)}
+	<Sheet bind:open={sheetOpen} title="Filters">
+		<div class="sheetbody">
+			{#each filters as g (g.key)}
+				<section class="grp" aria-label={g.label}>
+					<h3>{g.label}</h3>
+					<div class="wrapchips">
+						<Chip
+							label={g.any}
+							selected={g.value === ''}
+							href={g.anyHref}
+							replace
+							onclick={g.anyHref
+								? () => (sheetOpen = false)
+								: () => (g.onpick?.(''), (sheetOpen = false))}
+						/>
+						{#each g.options as o (o.value)}
+							<Chip
+								label={o.label}
+								count={o.count}
+								selected={g.value === o.value}
+								href={o.href}
+								replace
+								onclick={o.href
+									? () => (sheetOpen = false)
+									: () => (g.onpick?.(o.value), (sheetOpen = false))}
+							/>
+						{/each}
+					</div>
+				</section>
+			{/each}
+			{#if clearHref}
+				<a
+					class="clear"
+					href={clearHref}
+					data-sveltekit-replacestate
+					onclick={() => (sheetOpen = false)}
+				>
+					Clear all
+				</a>
+			{/if}
+		</div>
+	</Sheet>
+{/if}
 
 <style>
 	.fbw {
@@ -199,6 +275,57 @@
 	.clear:focus-visible {
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
+	}
+	.fbtn {
+		display: none;
+		align-items: center;
+		gap: 6px;
+		min-height: var(--btn-h);
+		padding: 0 var(--s-4);
+		border: 0;
+		border-radius: var(--r-btn);
+		background: var(--sf);
+		color: var(--acc);
+		box-shadow: inset 0 0 0 2px var(--ln2);
+		font: inherit;
+		font-size: var(--t-base);
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.sheetbody {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-5);
+		padding-bottom: var(--s-4);
+	}
+	.grp h3 {
+		margin: 0 0 var(--s-2);
+		font-size: var(--t-base);
+	}
+	.wrapchips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+	/* Phone: the lead (view switch) and the Filter button share the first row, then search. */
+	@media (max-width: 639px) {
+		.fbtn {
+			display: inline-flex;
+			order: 2;
+			margin-left: auto;
+		}
+		.lead {
+			order: 1;
+		}
+		.q {
+			order: 3;
+		}
+		.haslead .q {
+			flex-basis: 100%;
+		}
+		.q {
+			flex-basis: 8rem;
+		}
 	}
 	@container fb (min-width: 52rem) {
 		.flt {

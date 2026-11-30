@@ -1,7 +1,9 @@
 <script lang="ts">
-	// A row of `Chip`s: one line that scrolls sideways when it does not fit (a soft fade shows
-	// there is more), never a second row. docs/DESIGN.md "Chips and filters".
+	// A row of `Chip`s: one line that scrolls sideways when it does not fit, never a second row.
+	// An edge fade appears only on the side that has more (`edgeFade`), and not at all when
+	// everything fits. docs/DESIGN.md "Chips and filters".
 	import type { Snippet } from 'svelte';
+	import { edgeFade } from '#lib/edge-fade.js';
 
 	let {
 		label,
@@ -19,6 +21,7 @@
 	class="chips"
 	role="group"
 	aria-label={label}
+	use:edgeFade
 	data-tour={tour ? `chip-row ${tour}` : 'chip-row'}
 >
 	{@render children()}
@@ -37,13 +40,6 @@
 		margin: -4px;
 		scrollbar-width: none;
 		overscroll-behavior-x: contain;
-		mask-image: linear-gradient(
-			to right,
-			transparent 0,
-			#000 6px,
-			#000 calc(100% - 24px),
-			transparent 100%
-		);
 	}
 	.chips::-webkit-scrollbar {
 		display: none;
