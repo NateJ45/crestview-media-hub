@@ -280,3 +280,10 @@ export function haptic(kind: 'tap' | 'done' = 'tap'): void {
 		/* some browsers refuse without a recent tap: nothing to do */
 	}
 }
+
+/** The public pages (home, Creative, Watch, Learn, Try, sign in): a navigation between two of
+ *  them gets the framed page transition (`data-vt="public"`, app.css "Public page transitions"). */
+export function isPublicPath(path: string | undefined): boolean {
+	if (!path) return false;
+	return path === '/' || /^\/(creative|watch|learn|try|sign-in)(\/|$)/.test(path);
+}

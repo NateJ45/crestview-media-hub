@@ -66,21 +66,26 @@
 				<Button variant="secondary" onclick={() => (open = false)}>Close</Button>
 			</div>
 		{:else}
-			{#key nonce}
-				<TryForm
-					idPrefix="trydlg"
-					{job}
-					values={answer.values}
-					errors={answer.errors}
-					problem={answer.problem ?? null}
-					{onresult}
-				/>
-			{/key}
+			<div class="pub-btns">
+				{#key nonce}
+					<TryForm
+						idPrefix="trydlg"
+						{job}
+						values={answer.values}
+						errors={answer.errors}
+						problem={answer.problem ?? null}
+						{onresult}
+					/>
+				{/key}
+			</div>
 		{/if}
 	{/if}
 </Sheet>
 
 <style>
+	.pub-btns {
+		display: contents;
+	}
 	.done {
 		display: grid;
 		gap: var(--s-4);

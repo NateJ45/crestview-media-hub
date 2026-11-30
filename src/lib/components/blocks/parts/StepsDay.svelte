@@ -1,9 +1,12 @@
 <script lang="ts">
-	// "Your first Sunday" (home): a few steps along a line, each with a quiet numeral, an
-	// optional 16:9 picture, a title, its words and (when set) the time as a small pill. From
-	// 1024px the steps are equal cards in a row joined by a hairline through the numerals; on a
-	// phone a 2px line runs down the left. No picture = the numeral on a tint card, a finished
-	// design. Times may use {streamTimes} (live from the rota, as the hero does). Nothing moves.
+	// "Your first Sunday" (home): a few steps on one hairline. Each step has a large quiet
+	// numeral, its title, its words, the time as a small pill and, when set, a 4:3 picture above.
+	// The line fills as the section scrolls past (scroll-linked scaleX on desktop, scaleY down the
+	// left on a phone); the step the line has reached, or the one you hover or focus, is in full
+	// ink and the others a little quieter (still AA). No picture = no frame, a finished design.
+	// Times may use {streamTimes} (live from the rota). Without script, or with reduced motion,
+	// the line is complete and every step is in full ink.
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import { fillTokens } from '#lib/blocks/tokens.js';
@@ -11,6 +14,7 @@
 	import { thisSunday as fallbackSunday } from '#lib/content/hub.js';
 	import { photoSrc, photoSrcset } from '#lib/content/photos.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import { loadMotion } from '#lib/components/public/gsap.js';
 
 	let { block }: { block: StepsBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
@@ -27,20 +31,94 @@
 			photo: resolvePhoto(it.photo, page.data.libraryPhotos)
 		}))
 	);
+
+	let root = $state<HTMLElement>();
+	let armed = $state(false);
+	let progress = $state(0);
+	let pointed = $state<number | null>(null);
+	const active = $derived(
+		pointed ?? Math.min(steps.length - 1, Math.floor(progress * steps.length))
+	);
+
+	onMount(() => {
+		const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches || nav.connection?.saveData) return;
+		let alive = true;
+		let mm: { revert: () => void } | undefined;
+		loadMotion()
+			.then(({ gsap }) => {
+				if (!alive || !root) return;
+				const el = root;
+				const m = gsap.matchMedia();
+				mm = m;
+				m.add('(prefers-reduced-motion: no-preference)', () => {
+					armed = true;
+					gsap.to(
+						{},
+						{
+							scrollTrigger: {
+								trigger: el,
+								start: 'top 72%',
+								end: 'bottom 62%',
+								scrub: true,
+								onUpdate: (self) => {
+									progress = self.progress;
+									el.style.setProperty('--p', self.progress.toFixed(4));
+								}
+							}
+						}
+					);
+					return () => {
+						armed = false;
+						el.style.removeProperty('--p');
+					};
+				});
+				// Gentle parallax on the pictures, desktop only (the frame clips the extra height).
+				m.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+					el.querySelectorAll<HTMLElement>('[data-par]').forEach((img) => {
+						gsap.fromTo(
+							img,
+							{ yPercent: -5 },
+							{
+								yPercent: 5,
+								ease: 'none',
+								scrollTrigger: {
+									trigger: img.parentElement,
+									start: 'top bottom',
+									end: 'bottom top',
+									scrub: true
+								}
+							}
+						);
+					});
+				});
+			})
+			.catch(() => {});
+		return () => {
+			alive = false;
+			mm?.revert();
+		};
+	});
 </script>
 
-<section class="day" id={block.id} aria-labelledby={headId}>
+<section class="day" id={block.id} aria-labelledby={headId} bind:this={root}>
 	{#if block.title}<h2 id={headId} class="pub-display-2">{block.title}</h2>{/if}
-	<ol style:--n={steps.length}>
+	<ol class:armed style:--n={steps.length}>
 		{#each steps as s, i (i)}
-			<li>
-				<span class="num" aria-hidden="true">{s.num}</span>
-				<div class="card">
-					{#if s.photo}
+			<li
+				class:on={armed && active === i}
+				onmouseenter={() => (pointed = i)}
+				onmouseleave={() => (pointed = null)}
+				onfocusin={() => (pointed = i)}
+				onfocusout={() => (pointed = null)}
+			>
+				{#if s.photo}
+					<div class="frame">
 						<img
+							data-par
 							src={photoSrc(s.photo, 1200)}
 							srcset={photoSrcset(s.photo)}
-							sizes="(min-width: 1024px) 30vw, 90vw"
+							sizes="(min-width: 1024px) 30vw, 80vw"
 							alt={s.photo.alt}
 							width={s.photo.width}
 							height={s.photo.height}
@@ -48,15 +126,14 @@
 							decoding="async"
 							style:object-position={s.photo.position}
 						/>
-					{/if}
-					<div class="words">
-						<h3>{s.title}</h3>
-						<p>{s.text}</p>
-						{#if s.time}
-							<span class="pill"><Icon name="clock" size={16} />{s.time}</span>
-						{/if}
 					</div>
-				</div>
+				{/if}
+				<span class="num" aria-hidden="true">{s.num}</span>
+				<h3 class="pub-title">{s.title}</h3>
+				<p>{s.text}</p>
+				{#if s.time}
+					<span class="pill"><Icon name="clock" size={16} />{s.time}</span>
+				{/if}
 			</li>
 		{/each}
 	</ol>
@@ -70,68 +147,97 @@
 		scroll-margin-top: var(--sticky-top);
 		min-width: 0;
 	}
+	/* Before script runs the line is drawn empty (never a jump), and only when script and motion
+	   are both on. */
+	:global(html.js:not(.calm)) .day {
+		--p: 0;
+	}
 	h2 {
 		color: var(--pub-ink);
 		overflow-wrap: break-word;
 	}
 	ol {
+		position: relative;
 		list-style: none;
 		margin: 0;
-		padding: 0;
+		padding: 0 0 0 var(--s-6);
 		display: grid;
-		gap: var(--s-8);
-		border-left: 2px solid var(--pub-rule);
+		gap: var(--s-10);
+	}
+	/* The line: a quiet track and an ink fill. Phone: down the left. */
+	ol::before,
+	ol::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 0;
+		bottom: 0;
+		width: 2px;
+		border-radius: 2px;
+	}
+	ol::before {
+		background: var(--pub-rule);
+	}
+	ol::after {
+		background: var(--pub-ink);
+		transform: scaleY(var(--p, 1));
+		transform-origin: top;
 	}
 	li {
 		position: relative;
 		display: grid;
 		gap: var(--s-3);
+		align-content: start;
 		min-width: 0;
-		padding-left: var(--s-5);
+		color: var(--pub-ink);
+		transition: color var(--dur-3) var(--ease-out);
+	}
+	/* A node where each step meets the line. */
+	li::before {
+		content: '';
+		position: absolute;
+		left: calc(-1 * var(--s-6) - 4px);
+		top: 6px;
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background: var(--pub-quiet);
+		transition: background-color var(--dur-3) var(--ease-out);
+	}
+	.frame {
+		overflow: hidden;
+		border-radius: var(--r-xl);
+		position: relative;
+		aspect-ratio: 4 / 3;
+		background: var(--pub-tint);
+		margin-bottom: var(--s-2);
+	}
+	img {
+		position: absolute;
+		left: 0;
+		top: -8%;
+		width: 100%;
+		height: 116%;
+		object-fit: cover;
 	}
 	.num {
 		font-size: var(--pub-display-2);
 		font-weight: 500;
 		line-height: 1;
-		letter-spacing: -0.025em;
-		color: var(--pub-quiet);
+		letter-spacing: -0.03em;
+		color: inherit;
 		font-variant-numeric: tabular-nums;
 	}
-	.card {
-		display: grid;
-		gap: var(--s-4);
-		min-width: 0;
-		overflow: hidden;
-		border-radius: var(--r-xl);
-		background: var(--pub-tint);
-	}
-	img {
-		display: block;
-		width: 100%;
-		aspect-ratio: 16 / 9;
-		object-fit: cover;
-	}
-	.words {
-		display: grid;
-		gap: var(--s-2);
-		align-content: start;
-		padding: var(--s-4) var(--s-5) var(--s-5);
-	}
 	h3 {
-		margin: 0;
-		font-size: clamp(1.25rem, 1.6vw, 1.625rem);
-		font-weight: 500;
-		line-height: 1.15;
-		letter-spacing: -0.015em;
-		text-wrap: balance;
-		color: var(--pub-ink);
+		color: inherit;
 		overflow-wrap: break-word;
 	}
 	p {
 		margin: 0;
+		max-width: 28em;
 		letter-spacing: -0.01em;
 		text-wrap: pretty;
-		color: var(--pub-ink);
+		color: inherit;
 		line-height: 1.5;
 		overflow-wrap: break-word;
 	}
@@ -144,55 +250,49 @@
 		padding: var(--s-1) var(--s-3);
 		border: 1px solid var(--pub-rule);
 		border-radius: 999px;
-		background: var(--pub-paper);
 		color: var(--pub-ink);
 		font-size: var(--t-sm);
 		font-weight: 600;
 	}
-	/* A dot where each phone step meets the line. */
-	li::before {
-		content: '';
-		position: absolute;
-		left: -7px;
-		top: calc(var(--pub-display-2) / 2 - 6px);
-		width: 12px;
-		height: 12px;
-		border-radius: 50%;
-		background: var(--pub-quiet);
+	/* The step the line has reached (or you point at) stays in full ink; the others are a little
+	   quieter. --pub-quiet is the lightest text allowed (AA). Phone line too. */
+	:global(html.js:not(.calm)) ol:not(.armed) li:not(:first-child),
+	ol.armed li:not(.on) {
+		color: var(--pub-quiet);
+	}
+	:global(html.js:not(.calm)) ol:not(.armed) li:first-child::before,
+	ol.armed li.on::before {
+		background: var(--pub-ink);
+	}
+	:global(html.js:not(.calm)) ol:not(.armed) li:not(:first-child) .pill,
+	ol.armed li:not(.on) .pill {
+		color: var(--pub-quiet);
 	}
 	@media (min-width: 1024px) {
 		ol {
 			grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
-			gap: var(--s-6);
-			border-left: 0;
+			gap: var(--s-8);
+			padding: var(--s-8) 0 0;
 		}
-		li {
-			padding-left: 0;
-			grid-template-rows: auto 1fr;
-			gap: var(--s-4);
+		ol::before,
+		ol::after {
+			inset: 0 0 auto 0;
+			width: auto;
+			height: 2px;
+		}
+		ol::after {
+			transform: scaleX(var(--p, 1));
+			transform-origin: left;
 		}
 		li::before {
-			display: none;
+			left: 0;
+			top: calc(-1 * var(--s-8) - 4px);
 		}
-		/* The hairline runs from each numeral to the next card. */
-		.num {
-			display: flex;
-			align-items: center;
-			gap: var(--s-4);
-		}
-		.num::after {
-			content: '';
-			flex: 1;
-			height: 2px;
-			background: var(--pub-rule);
-			margin-right: calc(-1 * var(--s-6));
-		}
-		li:last-child .num::after {
-			display: none;
-		}
-		.card {
-			height: 100%;
-			align-content: start;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		li,
+		li::before {
+			transition: none;
 		}
 	}
 </style>

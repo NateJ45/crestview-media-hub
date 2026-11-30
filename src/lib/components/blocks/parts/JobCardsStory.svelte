@@ -260,7 +260,7 @@
 	});
 </script>
 
-<section class="story" class:enh={enhanced} id={block.id} aria-labelledby={headId}>
+<section class="story" id={block.id} aria-labelledby={headId}>
 	<div class="top">
 		<h2 class="pub-display-2" id={headId}>{block.title}</h2>
 		{#if block.lede}<p class="lede">{block.lede}</p>{/if}
@@ -676,10 +676,12 @@
 			gap: var(--s-8);
 			align-items: center;
 		}
-		.story:not(.enh) .chapter:nth-child(even) {
+		:global(html:not(.js)) .story .chapter:nth-child(even),
+		:global(html.calm) .story .chapter:nth-child(even) {
 			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 		}
-		.story:not(.enh) .chapter:nth-child(even) .media {
+		:global(html:not(.js)) .story .chapter:nth-child(even) .media,
+		:global(html.calm) .story .chapter:nth-child(even) .media {
 			order: 2;
 		}
 		.media {
@@ -711,11 +713,11 @@
 		}
 
 		/* ---------- Desktop, enhanced: one sticky stage ---------- */
-		.enh .track {
+		:global(html.js:not(.calm)) .story .track {
 			--stage-h: max(34rem, calc(100svh - var(--sticky-top) - var(--s-4)));
 			height: calc(var(--stage-h) + var(--n) * 60vh);
 		}
-		.enh .stage {
+		:global(html.js:not(.calm)) .story .stage {
 			position: sticky;
 			top: var(--sticky-top);
 			height: var(--stage-h);
@@ -724,34 +726,34 @@
 			gap: var(--s-6);
 			align-items: center;
 		}
-		.enh .chapters {
+		:global(html.js:not(.calm)) .story .chapters {
 			height: 100%;
 			gap: 0;
 			align-items: stretch;
 		}
-		.enh .chapter {
+		:global(html.js:not(.calm)) .story .chapter {
 			grid-area: 1 / 1;
 			position: relative;
 			grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
 			gap: var(--s-8);
 			pointer-events: none;
 		}
-		.enh .chapter.cur {
+		:global(html.js:not(.calm)) .story .chapter.cur {
 			z-index: 2;
 			pointer-events: auto;
 		}
-		.enh .media {
+		:global(html.js:not(.calm)) .story .media {
 			order: 2;
 			max-height: var(--stage-h);
 			opacity: 0;
 			/* The old panel stays under the new one while it opens, then goes. */
 			transition: opacity 0s linear 700ms;
 		}
-		.enh .chapter.cur .media {
+		:global(html.js:not(.calm)) .story .chapter.cur .media {
 			opacity: 1;
 			transition: none;
 		}
-		.enh .words {
+		:global(html.js:not(.calm)) .story .words {
 			order: 1;
 			opacity: 0;
 			transform: translateY(14px);
@@ -759,20 +761,20 @@
 				opacity 160ms var(--ease-out),
 				transform 160ms var(--ease-out);
 		}
-		.enh .chapter.cur .words {
+		:global(html.js:not(.calm)) .story .chapter.cur .words {
 			opacity: 1;
 			transform: none;
 			transition-duration: 420ms;
 			transition-delay: 160ms;
 		}
 
-		.enh .rail {
+		:global(html.js:not(.calm)) .story .rail {
 			display: grid;
 			gap: var(--s-4);
 			align-content: center;
 			margin: 0;
 		}
-		.enh .thumbs {
+		:global(html.js:not(.calm)) .story .thumbs {
 			display: block;
 		}
 		.thumbs ol {
@@ -829,10 +831,10 @@
 			color: var(--pub-ink);
 			font-weight: 600;
 		}
-		.enh .pager {
+		:global(html.js:not(.calm)) .story .pager {
 			justify-content: space-between;
 		}
-		.enh .count {
+		:global(html.js:not(.calm)) .story .count {
 			margin-right: 0;
 		}
 	}

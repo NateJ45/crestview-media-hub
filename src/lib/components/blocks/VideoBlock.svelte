@@ -60,10 +60,12 @@
 <style>
 	.player {
 		position: relative;
+		width: 100%;
+		max-width: 80rem;
 		aspect-ratio: 16 / 9;
 		border-radius: var(--r-xl);
 		overflow: hidden;
-		background: var(--chrome);
+		background: var(--pub-stage);
 		box-shadow: var(--e-2);
 	}
 	iframe {
@@ -81,9 +83,11 @@
 		justify-content: center;
 		gap: var(--s-3);
 		padding: var(--s-6);
+		width: 100%;
+		max-width: 80rem;
 		border-radius: var(--r-xl);
-		background: var(--chrome);
-		color: var(--side-ink-strong);
+		background: var(--pub-stage);
+		color: var(--pub-on-stage);
 		text-align: center;
 		text-decoration: none;
 	}
@@ -104,19 +108,23 @@
 	}
 	.stage-title {
 		font-family: var(--sans);
-		font-weight: 700;
-		font-size: clamp(2rem, 5vw, 3.5rem);
-		line-height: 1.05;
-		letter-spacing: -0.025em;
+		font-weight: 600;
+		font-size: var(--pub-display-2);
+		line-height: 1.04;
+		letter-spacing: -0.03em;
+		text-wrap: balance;
 	}
 	.stage-sub {
 		max-width: 28rem;
-		color: var(--side-ink);
+		color: var(--pub-quiet-on-stage);
+		font-size: var(--pub-lede);
+		line-height: 1.4;
 	}
 	.side-h {
 		font-family: var(--sans);
-		font-weight: 700;
+		font-weight: 600;
 		font-size: var(--t-2xl);
+		letter-spacing: -0.02em;
 	}
 	.side-text {
 		line-height: 1.5;

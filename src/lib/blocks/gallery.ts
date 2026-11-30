@@ -64,3 +64,6 @@ export function swipeStep(dx: number, dy: number): -1 | 1 | null {
 	if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return null;
 	return dx < 0 ? 1 : -1;
 }
+
+/** Delay (ms) before tile `i` rises in as the grid enters: 70ms apart, never more than 560. */
+export const riseDelay = (i: number) => Math.min(Math.max(0, Math.floor(i)), 8) * 70;

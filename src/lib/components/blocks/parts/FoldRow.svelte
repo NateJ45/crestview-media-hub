@@ -31,7 +31,7 @@
 
 <details class="fold pub-fold" bind:this={el}>
 	<summary>
-		<h2 class="fold-h">{title}</h2>
+		<h2 class="fold-h pub-title">{title}</h2>
 		<span class="mark" aria-hidden="true"></span>
 	</summary>
 	<div class="body">{@render children()}</div>
@@ -39,10 +39,40 @@
 
 <style>
 	.fold {
-		border-top: 1px solid var(--pub-rule);
+		/* Rows sit a little inside the column so the open tint has room; text stays aligned. */
+		position: relative;
+		margin-inline: calc(-1 * var(--s-4));
+		border-radius: var(--r-lg);
+		transition: background-color var(--dur-2) var(--ease-out);
 	}
-	.fold:not(:has(+ .fold)) {
-		border-bottom: 1px solid var(--pub-rule);
+	/* Straight 1px separators (pseudo-elements, so the rounded row never curves them). */
+	.fold::before,
+	.fold:not(:has(+ .fold))::after {
+		content: '';
+		position: absolute;
+		inset: 0 0 auto;
+		height: 1px;
+		background: var(--pub-rule);
+		pointer-events: none;
+	}
+	.fold::after {
+		inset: auto 0 0;
+	}
+	@media (hover: hover) {
+		.fold:not([open]):hover {
+			background: color-mix(in srgb, var(--pub-tint) 55%, transparent);
+		}
+	}
+	.fold:not([open]):has(summary:focus-visible) {
+		background: color-mix(in srgb, var(--pub-tint) 55%, transparent);
+	}
+	.fold[open] {
+		background: var(--pub-tint);
+	}
+	.fold[open]::before,
+	.fold[open]::after,
+	:global(.pub-fold[open] + .pub-fold)::before {
+		opacity: 0;
 	}
 	/* Stacked rows read as one list: cancel the page's big gap between blocks. */
 	:global(.pub-fold + .pub-fold) {
@@ -54,7 +84,7 @@
 		justify-content: space-between;
 		gap: var(--s-4);
 		min-height: 3.5rem;
-		padding-block: var(--s-4);
+		padding: var(--s-4);
 		cursor: pointer;
 		list-style: none;
 		color: var(--pub-ink);
@@ -74,10 +104,6 @@
 	}
 	.fold-h {
 		margin: 0;
-		font-family: var(--sans);
-		font-weight: 600;
-		font-size: 1.125rem;
-		line-height: 1.3;
 	}
 	.mark {
 		position: relative;
@@ -92,17 +118,19 @@
 		inset: 8px 0 auto;
 		height: 2px;
 		border-radius: 2px;
-		background: var(--ink2);
-		transition: transform var(--dur-2) var(--ease-out);
+		background: var(--pub-ink);
 	}
 	.mark::after {
 		transform: rotate(90deg);
 	}
-	.fold[open] .mark::after {
-		transform: rotate(0deg);
+	.mark {
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.fold[open] .mark {
+		transform: rotate(45deg);
 	}
 	.body {
-		padding-block: var(--s-2) var(--s-8);
+		padding: var(--s-2) var(--s-4) var(--s-8);
 	}
 	/* The row already says the heading: keep it for structure, show only the words under it. */
 	.body :global(.sh .title) {
@@ -131,8 +159,8 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.fold::details-content,
-		.mark::before,
-		.mark::after {
+		.fold,
+		.mark {
 			transition: none;
 		}
 	}

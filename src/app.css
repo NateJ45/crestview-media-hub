@@ -839,6 +839,70 @@ a {
 	animation-timing-function: var(--ease-spring);
 }
 
+/* Public page transitions (data-vt="public", set in the root layout when BOTH ends are public
+   pages). Forward: the old page steps back (scale .96, dims over the navy) while the new one
+   opens from a rounded frame to full screen (clip-path, 420ms). Back: the page on top closes
+   into the frame and the one beneath comes forward. The Dock and the corners keep their own
+   names (above) and hold still. Reduced motion never starts a transition. */
+:root[data-vt='public']::view-transition {
+	background: var(--chrome);
+}
+:root[data-vt='public']::view-transition-group(root) {
+	animation-duration: 0s;
+}
+:root[data-vt='public']::view-transition-old(root),
+:root[data-vt='public']::view-transition-new(root) {
+	transform-origin: 50% 50%;
+	animation-duration: 420ms;
+	animation-timing-function: var(--ease-out);
+	animation-delay: 0s;
+	animation-fill-mode: both;
+}
+:root[data-vt='public']::view-transition-old(root) {
+	z-index: 1;
+	animation-name: vt-pub-away;
+}
+:root[data-vt='public']::view-transition-new(root) {
+	z-index: 2;
+	animation-name: vt-pub-open;
+}
+:root[data-vt='public'][data-nav='back']::view-transition-old(root) {
+	z-index: 2;
+	animation-name: vt-pub-close;
+}
+:root[data-vt='public'][data-nav='back']::view-transition-new(root) {
+	z-index: 1;
+	animation-name: vt-pub-come;
+}
+@keyframes vt-pub-away {
+	to {
+		transform: scale(0.96);
+		opacity: 0.55;
+	}
+}
+@keyframes vt-pub-open {
+	from {
+		clip-path: inset(6% 5% round 28px);
+	}
+	to {
+		clip-path: inset(0% 0% round 0px);
+	}
+}
+@keyframes vt-pub-close {
+	from {
+		clip-path: inset(0% 0% round 0px);
+	}
+	to {
+		clip-path: inset(6% 5% round 28px);
+	}
+}
+@keyframes vt-pub-come {
+	from {
+		transform: scale(0.96);
+		opacity: 0.55;
+	}
+}
+
 /* A view tab on the same page (?tab=): the panel cross-fades, nothing slides. */
 :root[data-nav='tab']::view-transition-old(root) {
 	animation: vt-fade-out var(--dur-page-out) var(--ease-exit) both;
@@ -1813,4 +1877,70 @@ textarea.input {
 	margin: 0;
 	color: var(--ink2);
 	font-size: var(--t-sm);
+}
+
+/* Public buttons and links (DESIGN.md "Public buttons and links"). Public shell only (and the Try dialog, which sits outside it: .pub-btns); the
+   signed-in Button is untouched. A primary button with a trailing arrow: on hover and keyboard
+   focus (fine pointers) the arrow leaves to the right while a copy comes in from the left, the
+   label nudges 1px. The icon box clips both. Press scale is the Button's own. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+	:is(.shell, .pub-btns) .btn.primary.primary .end {
+		position: relative;
+		overflow: hidden;
+		transform: none;
+	}
+	:is(.shell, .pub-btns) .btn.primary.primary .end > svg {
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	:is(.shell, .pub-btns) .btn.primary.primary .end::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: currentColor;
+		-webkit-mask: var(--pub-arrow) center / 18px 18px no-repeat;
+		mask: var(--pub-arrow) center / 18px 18px no-repeat;
+		transform: translateX(-130%);
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	:is(.shell, .pub-btns) .btn.primary.primary > span:not(.end) {
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	:is(.shell, .pub-btns) .btn.primary.primary:is(:hover, :focus-visible) .end > svg {
+		transform: translateX(130%);
+	}
+	:is(.shell, .pub-btns) .btn.primary.primary:is(:hover, :focus-visible) .end::before {
+		transform: translateX(0);
+	}
+	:is(.shell, .pub-btns) .btn.primary.primary:is(:hover, :focus-visible) > span:not(.end) {
+		transform: translateX(1px);
+	}
+}
+.shell,
+.pub-btns {
+	--pub-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M12 5l7 7-7 7'/%3E%3C/svg%3E");
+}
+
+/* Text links draw their underline from the left on hover (background-size), fine pointers only. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+	.shell :is(main, .foot) :is(a:not([class]), a.pub-link) {
+		text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+		background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat;
+		transition: background-size var(--dur-3) var(--ease-out);
+	}
+	.shell :is(main, .foot) :is(a:not([class]), a.pub-link):is(:hover, :focus-visible) {
+		background-size: 100% 1px;
+	}
+}
+
+/* Display headings wait for their line rise, only while script is on and motion is allowed.
+   scroll-reveal.ts marks each one data-lr when it takes over; the 3s animation is the failsafe
+   if script never arrives. Headings inside a data-no-reveal stage are never hidden. */
+html.js:not(.calm) .page-wrap h2.pub-display-2:not([data-lr]):not([data-no-reveal] *) {
+	opacity: 0;
+	animation: pub-lr-failsafe 1ms 3s forwards;
+}
+@keyframes pub-lr-failsafe {
+	to {
+		opacity: 1;
+	}
 }
