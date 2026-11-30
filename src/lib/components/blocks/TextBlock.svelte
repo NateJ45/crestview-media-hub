@@ -13,6 +13,7 @@
 
 <style>
 	.credit {
+		max-width: 40rem;
 		font-size: var(--t-base);
 		line-height: 1.55;
 		color: var(--ink2);

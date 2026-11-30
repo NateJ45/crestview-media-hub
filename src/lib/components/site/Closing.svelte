@@ -51,9 +51,9 @@
 		display: grid;
 		gap: var(--s-6);
 		width: 100%;
-		max-width: var(--public-max);
+		max-width: var(--pub-max);
 		margin-inline: auto;
-		padding: var(--s-10) var(--public-pad) var(--s-6);
+		padding: var(--pub-stack-3) var(--pub-gutter) var(--s-6);
 		border-top: 1px solid var(--pub-rule);
 	}
 	.row {
@@ -67,7 +67,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--s-1) var(--s-6);
+		gap: var(--s-2) var(--s-6);
 	}
 	.link {
 		display: inline-flex;
@@ -109,7 +109,7 @@
 	.word {
 		display: block;
 		height: 0.8em;
-		padding-inline: var(--public-pad);
+		padding-inline: var(--pub-gutter);
 		overflow: hidden;
 		font-family: var(--sans);
 		font-weight: 600;

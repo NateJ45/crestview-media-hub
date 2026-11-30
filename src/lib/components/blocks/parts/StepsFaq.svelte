@@ -28,7 +28,7 @@
 <style>
 	.faq {
 		display: grid;
-		gap: var(--s-6);
+		gap: var(--pub-stack-2);
 		align-items: start;
 		min-width: 0;
 		interpolate-size: allow-keywords;
@@ -152,7 +152,7 @@
 	@media (min-width: 1024px) {
 		.faq {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-			gap: var(--s-12);
+			gap: var(--pub-stack-3);
 		}
 		h2 {
 			position: sticky;

@@ -229,7 +229,7 @@
 	}
 	.side {
 		display: grid;
-		gap: var(--s-4);
+		gap: var(--pub-grid-gap);
 	}
 	.steps {
 		list-style: none;

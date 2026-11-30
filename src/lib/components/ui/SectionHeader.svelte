@@ -63,6 +63,10 @@
 		line-height: 1.25;
 		color: var(--ink);
 	}
+	/* Public headings: heading to lede is one step (--pub-stack-1) wherever it is used. */
+	.display .text {
+		gap: var(--pub-stack-1);
+	}
 	.display .title {
 		display: block;
 		font-family: var(--sans);

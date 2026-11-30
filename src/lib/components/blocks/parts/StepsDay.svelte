@@ -142,9 +142,9 @@
 <style>
 	.day {
 		display: grid;
-		gap: var(--s-8);
+		gap: var(--pub-stack-2);
 		padding-block: var(--pub-section);
-		scroll-margin-top: var(--sticky-top);
+		scroll-margin-top: var(--pub-anchor);
 		min-width: 0;
 	}
 	/* Before script runs the line is drawn empty (never a jump), and only when script and motion

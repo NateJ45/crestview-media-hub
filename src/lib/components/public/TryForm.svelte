@@ -406,7 +406,7 @@
 	   the chosen one is white: the brightest thing in the group. Icons take the tile's ink (job
 	   colours are drawn for light surfaces and do not hold 3:1 on navy). Fields keep the light well. */
 	.closing {
-		gap: var(--s-8);
+		gap: var(--pub-stack-2);
 	}
 	.closing .step {
 		display: grid;
@@ -437,7 +437,7 @@
 	.tiles {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--s-2);
+		gap: var(--pub-grid-gap);
 	}
 	.tile {
 		position: relative;
@@ -448,7 +448,7 @@
 		gap: var(--s-2);
 		min-height: 5rem;
 		min-width: 0;
-		padding: var(--s-3);
+		padding: var(--s-4);
 		border: 1px solid var(--side-line);
 		border-radius: var(--r-md);
 		background: color-mix(in srgb, var(--pub-stage) 82%, var(--pub-on-stage));
@@ -535,7 +535,7 @@
 	}
 	.pair {
 		display: grid;
-		gap: var(--s-4);
+		gap: var(--pub-grid-gap);
 	}
 	/* Field (ui/Field.svelte) draws ink text for a light page: restate it for the band. */
 	.closing .step :global(.label) {
@@ -588,6 +588,7 @@
 		outline-offset: 3px;
 	}
 	.closing .small {
+		max-width: 34rem;
 		color: var(--pub-quiet-on-stage);
 	}
 	@media (min-width: 720px) {

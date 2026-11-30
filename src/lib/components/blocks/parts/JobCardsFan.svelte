@@ -91,9 +91,9 @@
 
 <style>
 	.jobs-block {
-		scroll-margin-top: var(--sticky-top);
+		scroll-margin-top: var(--pub-anchor);
 		display: grid;
-		gap: var(--s-6);
+		gap: var(--pub-stack-2);
 	}
 	/* ---------- The figures: their own row ---------- */
 	.figures {

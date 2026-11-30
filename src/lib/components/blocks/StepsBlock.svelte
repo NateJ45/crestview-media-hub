@@ -33,12 +33,12 @@
 	/* A light band (the card colour) running the full width of the screen, so the page changes
 	   surface here (DESIGN.md "Rhythm"). */
 	.with-head {
-		scroll-margin-top: var(--sticky-top);
+		scroll-margin-top: var(--pub-anchor);
 		position: relative;
 		isolation: isolate;
 		display: grid;
-		gap: var(--s-4);
-		padding-block: var(--s-8);
+		gap: var(--pub-stack-2);
+		padding-block: var(--pub-section);
 	}
 	.with-head::before {
 		content: '';

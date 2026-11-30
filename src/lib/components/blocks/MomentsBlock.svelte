@@ -292,15 +292,15 @@
 
 <style>
 	.mo {
-		scroll-margin-top: var(--sticky-top);
+		scroll-margin-top: var(--pub-anchor);
 		background: var(--chrome);
 		color: #ffffff;
-		padding: var(--s-12) var(--public-pad);
+		padding: var(--pub-section) var(--pub-gutter);
 	}
 	.in {
 		display: grid;
-		gap: var(--s-6);
-		max-width: var(--public-max);
+		gap: var(--pub-stack-2);
+		max-width: var(--pub-max);
 		margin-inline: auto;
 	}
 	.mo h2 {
@@ -317,7 +317,7 @@
 	.board {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--s-3);
+		gap: var(--pub-grid-gap);
 	}
 	figure,
 	.gap {
@@ -343,13 +343,9 @@
 		border-radius: 0;
 	}
 	@media (min-width: 768px) {
-		.mo {
-			padding-block: clamp(var(--s-12), 8vw, 7rem);
-		}
 		.board {
 			grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
 			grid-template-rows: repeat(2, minmax(0, 1fr));
-			gap: var(--s-4);
 		}
 		.lead {
 			grid-column: 1;
@@ -364,20 +360,20 @@
 
 	/* Strip layout. Own class names (sx-), so the band above is untouched. */
 	.sx {
-		--edge: max(var(--public-pad), calc((100% - var(--public-max)) / 2 + var(--public-pad)));
-		scroll-margin-top: var(--sticky-top);
+		--edge: max(var(--pub-gutter), calc((100% - var(--pub-max)) / 2 + var(--pub-gutter)));
+		scroll-margin-top: var(--pub-anchor);
 		background: var(--pub-tint);
 		color: var(--ink);
 		padding-block: var(--pub-section);
 		display: grid;
-		gap: var(--s-6);
+		gap: var(--pub-stack-2);
 		overflow-x: clip; /* the drifting track never widens the page */
 	}
 	.sx-frame {
 		width: 100%;
-		max-width: var(--public-max);
+		max-width: var(--pub-max);
 		margin-inline: auto;
-		padding-inline: var(--public-pad);
+		padding-inline: var(--pub-gutter);
 		box-sizing: border-box;
 	}
 	.sx-frame h2 {
@@ -392,7 +388,7 @@
 	}
 	.sx-track {
 		display: flex;
-		gap: var(--s-3);
+		gap: var(--pub-grid-gap);
 		margin: 0;
 		padding: var(--s-4) var(--edge);
 		list-style: none;

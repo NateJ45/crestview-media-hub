@@ -38,13 +38,6 @@
 		b.type === 'moments' ||
 		b.type === 'manifesto' ||
 		(b.type === 'tryForm' && b.variant === 'closing');
-	const home = (b: Block) =>
-		b.type === 'hero' &&
-		(b.variant === 'reel' ||
-			b.variant === 'film' ||
-			(b.variant === 'photo' && b.sunday === 'show'));
-	// Inner pages get the roomier rhythm (PublicShell); the home page keeps its own.
-	const inner = $derived(!blocks.some((b) => !b.hidden && home(b)));
 	const spans = (b: Block) => 'span' in b && !!b.span;
 	// Sections that draw their own band and space (the dark staged statement, the jobs story, the
 	// hub preview): a frame holding one adds no padding or gap of its own, so no light strip shows
@@ -126,11 +119,7 @@
 	{#if seg.kind === 'bleed'}
 		{@render one(seg.block)}
 	{:else}
-		<div
-			class="page-wrap"
-			data-rhythm={seg.flush ? 'flush' : inner ? 'inner' : undefined}
-			use:scrollReveal
-		>
+		<div class="page-wrap" data-rhythm={seg.flush ? 'flush' : 'sections'} use:scrollReveal>
 			{#each seg.runs as run, j (j)}
 				{#if run.kind === 'one'}
 					{@render one(run.block)}

@@ -80,17 +80,17 @@
 <style>
 	.hero {
 		display: grid;
-		gap: var(--s-8);
+		gap: var(--pub-stack-2);
 		width: 100%;
-		max-width: var(--public-max);
+		max-width: var(--pub-max);
 		margin-inline: auto;
-		padding: calc(var(--topline-h) + var(--s-8)) var(--public-pad) var(--s-4);
+		padding: calc(var(--topline-h) + var(--pub-section-tight)) var(--pub-gutter) var(--s-4);
 		background: var(--bg);
 		color: var(--ink);
 	}
 	.head {
 		display: grid;
-		gap: var(--s-5);
+		gap: var(--pub-stack-1);
 		align-items: end;
 	}
 	h1 {
@@ -99,7 +99,7 @@
 	}
 	.side {
 		display: grid;
-		gap: var(--s-4);
+		gap: var(--pub-stack-1);
 		justify-items: start;
 	}
 	.lede {
@@ -118,7 +118,7 @@
 
 	.media {
 		display: grid;
-		gap: var(--s-2);
+		gap: var(--pub-grid-gap);
 	}
 	.single {
 		aspect-ratio: 4 / 3;
@@ -153,13 +153,12 @@
 
 	@media (min-width: 1024px) {
 		.hero {
-			gap: var(--s-12);
-			padding-top: calc(var(--topline-h) + var(--s-12));
+			gap: var(--pub-stack-3);
 			padding-bottom: var(--s-6);
 		}
 		.head {
 			grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-			gap: var(--s-10);
+			gap: var(--pub-stack-3);
 		}
 		.single {
 			aspect-ratio: 21 / 9;
@@ -167,7 +166,7 @@
 		/* A staircase: tall, shorter, shortest, all standing on one line. */
 		.strip {
 			grid-template-columns: 5fr 4fr 3fr;
-			gap: var(--s-4);
+			gap: var(--pub-grid-gap);
 			align-items: end;
 			height: clamp(340px, 36vw, 540px);
 		}

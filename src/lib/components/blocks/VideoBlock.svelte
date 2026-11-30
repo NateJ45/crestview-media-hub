@@ -81,8 +81,8 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: var(--s-3);
-		padding: var(--s-6);
+		gap: var(--pub-stack-1);
+		padding: var(--pub-card-pad);
 		width: 100%;
 		max-width: 80rem;
 		border-radius: var(--r-xl);
@@ -132,7 +132,7 @@
 	}
 	.side-act {
 		display: grid;
-		gap: var(--s-3);
+		gap: var(--pub-grid-gap);
 	}
 	.small {
 		font-size: var(--t-base);

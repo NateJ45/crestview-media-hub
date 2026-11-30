@@ -271,7 +271,7 @@
 <style>
 	.st {
 		padding-block: var(--pub-section);
-		scroll-margin-top: var(--sticky-top);
+		scroll-margin-top: var(--pub-anchor);
 		background: var(--pub-paper);
 		color: var(--pub-ink);
 		min-width: 0;
@@ -372,7 +372,7 @@
 	}
 	.staged .eyebrow {
 		margin: 0 0 var(--s-6);
-		padding-inline: var(--public-pad);
+		padding-inline: var(--pub-gutter);
 		font-size: 1rem;
 		font-weight: 500;
 		letter-spacing: 0;
@@ -385,7 +385,7 @@
 		display: grid;
 		align-items: center;
 		min-height: 70svh;
-		padding: var(--s-12) var(--public-pad);
+		padding: var(--s-12) var(--pub-gutter);
 		font-family: var(--sans);
 	}
 	.beat .bg {

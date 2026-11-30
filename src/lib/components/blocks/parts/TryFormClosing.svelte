@@ -46,21 +46,19 @@
 
 <style>
 	.band {
-		margin-top: clamp(var(--s-8), 6vw, var(--s-16));
-		padding-inline: var(--gutter);
-		padding-bottom: var(--gutter);
-		scroll-margin-top: var(--sticky-top);
+		padding-inline: var(--pub-panel-inset);
+		padding-bottom: var(--pub-panel-inset);
+		scroll-margin-top: var(--pub-anchor);
 	}
 	/* /try: the panel is the page, so it starts under the corner controls (they sit over it). */
 	.band:first-child {
-		margin-top: 0;
-		padding-top: var(--gutter);
+		padding-top: var(--pub-panel-inset);
 	}
 	.panel {
 		display: flex;
 		align-items: center;
-		min-height: calc(100svh - 2 * var(--gutter));
-		padding-block: var(--pub-section) calc(var(--pub-section) / 2 + var(--dock-clear));
+		min-height: calc(100svh - 2 * var(--pub-panel-inset));
+		padding-block: var(--pub-section) max(var(--pub-section), var(--dock-clear));
 		border-radius: 24px;
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
@@ -80,16 +78,16 @@
 	}
 	.in {
 		display: grid;
-		gap: var(--s-8);
+		gap: var(--pub-stack-2);
 		width: 100%;
-		max-width: var(--public-max);
+		max-width: var(--pub-max);
 		margin-inline: auto;
-		padding-inline: max(var(--s-5), var(--public-pad));
+		padding-inline: var(--pub-panel-pad);
 		min-width: 0;
 	}
 	.words {
 		display: grid;
-		gap: var(--s-4);
+		gap: var(--pub-stack-1);
 		align-content: start;
 		min-width: 0;
 	}
@@ -117,7 +115,7 @@
 		}
 		.in {
 			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-			gap: var(--s-12);
+			gap: var(--pub-stack-3);
 			align-items: start;
 		}
 	}

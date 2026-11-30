@@ -167,7 +167,7 @@
 	--moment-bottom: calc(
 		var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 8px + var(--strip-clear)
 	);
-	/* Public pages (no sidebar, no bar): reading content keeps to --public-max in the
+	/* Public pages (no sidebar, no bar): reading content keeps to --pub-max in the
 	   middle, heroes and bands run edge to edge. The top is two corners laid over the page
 	   (--topline-h clears them), the Dock floats at the bottom (--dock-clear keeps content
 	   above it) and a sticky card sits --sticky-top from the top. */
@@ -176,8 +176,6 @@
 	--sticky-top: 76px;
 	--dock-h: 64px;
 	--dock-clear: calc(var(--dock-h) + max(16px, env(safe-area-inset-bottom)) + 16px);
-	--public-max: 1320px;
-	--public-pad: clamp(16px, 4vw, 56px);
 
 	/* Accents (DESIGN.md "Colour"): what a thing is, never a state. Always beside an icon or a
 	   word. --a-* is text and icons, --a-*bg the tint, --n-* the same hue on the navy chrome. */
@@ -292,7 +290,57 @@
 	--pub-display-2: clamp(2.125rem, 5.2vw, 4.5rem);
 	--pub-statement: clamp(1.75rem, 4.4vw, 4rem);
 	--pub-lede: clamp(1.125rem, 1.7vw, 1.5rem);
-	--pub-section: clamp(4.5rem, 10vw, 10rem); /* section rhythm: space above and below a section */
+	/* Public spacing system (2026-11-30; DESIGN.md "Spacing system and the spacing audit"). One scale,
+	   every public renderer reads it, scripts/ui-space.mjs proves it. Steps come from --s-*. */
+	--pub-gutter: 16px; /* the page's side padding: where every section's text starts (24px from 480, a clamp from 1024) */
+	--pub-max: 1280px; /* widest a section's box gets, gutters included; wider screens centre it */
+	--pub-section: clamp(
+		5rem,
+		10vw,
+		10rem
+	); /* space above and below a section's content (80px on a phone) */
+	--pub-section-tight: calc(
+		var(--pub-section) / 2
+	); /* a section that continues the one before it (roles line into the closing panel) */
+	--pub-stack-1: clamp(1rem, 1.6vw, 1.25rem); /* heading to its lede (16 to 20px) */
+	--pub-stack-2: clamp(2rem, 4vw, 3rem); /* heading or lede to the content under it (32 to 48px) */
+	--pub-stack-3: clamp(
+		3rem,
+		6vw,
+		4.5rem
+	); /* between major groups inside one section (48 to 72px) */
+	--pub-card-pad: clamp(
+		1.25rem,
+		2.2vw,
+		2rem
+	); /* inside a filled, rounded box: 20px on a phone, up to 32px */
+	--pub-panel-inset: 8px; /* a big inset dark panel's distance from the screen edge (12px from 640, 16px from 1024) */
+	--pub-panel-pad: 24px; /* the panel's side padding; its text starts panel-inset + panel-pad in (32px on a phone) */
+	--pub-anchor: calc(
+		var(--topline-h) + var(--s-4)
+	); /* scroll-margin-top of an anchored section: its heading lands clear of the two corners */
+	--pub-grid-gap: 12px; /* between cards and tiles (16px from 640, 20px from 1024) */
+}
+
+/* Public spacing steps by width (tokens above). */
+@media (min-width: 480px) {
+	:root {
+		--pub-gutter: 24px;
+	}
+}
+@media (min-width: 640px) {
+	:root {
+		--pub-panel-inset: 12px;
+		--pub-grid-gap: 16px;
+	}
+}
+@media (min-width: 1024px) {
+	:root {
+		--pub-gutter: clamp(32px, 5vw, 80px);
+		--pub-panel-inset: 16px;
+		--pub-panel-pad: clamp(32px, 4vw, 64px);
+		--pub-grid-gap: 20px;
+	}
 }
 
 /* Density (2026-11-22). Wide screens get roomier cards; touch screens get 44px controls
@@ -366,6 +414,18 @@
 	font-weight: 500;
 	line-height: 1.04;
 	letter-spacing: -0.025em;
+}
+/* Public pages: the shared card grids use the one grid gap, and every Card the one inner padding
+   (the signed-in pages keep --gutter and --card-pad). */
+.shell main :is(.grid-main, .grid-auto) {
+	gap: var(--pub-grid-gap);
+}
+.shell main :is(.pad-md, .pad-lg) {
+	padding: var(--pub-card-pad);
+}
+/* Fields are at least 44px tall on every public page, touch or not (including the Try dialog). */
+:is(.shell main, .pub-btns) .input {
+	min-height: max(var(--btn-h), var(--tap));
 }
 /* Item titles inside a section (cards, steps): one clear step below a section title. */
 .pub-title {

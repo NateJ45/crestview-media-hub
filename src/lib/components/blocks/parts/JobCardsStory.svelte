@@ -427,9 +427,9 @@
 		position: relative;
 		isolation: isolate;
 		padding-block: var(--pub-section);
-		scroll-margin-top: var(--sticky-top);
+		scroll-margin-top: var(--pub-anchor);
 		display: grid;
-		gap: var(--s-6);
+		gap: var(--pub-stack-2);
 		color: var(--pub-ink);
 	}
 	.story::before {
@@ -441,7 +441,7 @@
 	}
 	.top {
 		display: grid;
-		gap: var(--s-3);
+		gap: var(--pub-stack-1);
 		max-width: 48rem;
 		min-width: 0;
 	}
@@ -499,7 +499,7 @@
 		grid-template-columns: minmax(0, 1fr);
 		align-content: start;
 		gap: var(--s-3);
-		scroll-margin-top: var(--sticky-top);
+		scroll-margin-top: var(--pub-anchor);
 		min-width: 0;
 	}
 	/* The name sits over the picture's lower edge: both in grid cell 1/1. */
@@ -656,7 +656,7 @@
 	/* ---------- Desktop, plain (no script or reduced motion): six chapters, alternating ---------- */
 	@media (min-width: 1024px) {
 		.story {
-			gap: var(--s-8);
+			gap: var(--pub-stack-3);
 		}
 		.rail {
 			display: none;

@@ -116,15 +116,16 @@
 	}
 	.hero-in {
 		display: grid;
-		gap: var(--s-6);
+		gap: var(--pub-stack-2);
 		width: 100%;
-		max-width: var(--public-max);
+		max-width: var(--pub-max);
 		margin-inline: auto;
-		padding: 140px var(--gutter) var(--s-5);
+		padding: calc(var(--topline-h) + var(--pub-stack-3)) var(--pub-gutter)
+			max(var(--pub-stack-2), var(--dock-clear));
 	}
 	.hero-body {
 		display: grid;
-		gap: var(--s-4);
+		gap: var(--pub-stack-1);
 		max-width: 52rem;
 	}
 	.hero-lede {
@@ -167,7 +168,7 @@
 	.sunday {
 		display: grid;
 		gap: var(--s-3);
-		padding: var(--s-5);
+		padding: var(--pub-card-pad);
 		border-radius: var(--r-lg);
 		background: var(--sf);
 		color: var(--ink);
@@ -233,8 +234,8 @@
 		.hero-in {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
 			align-items: end;
-			gap: var(--s-10);
-			padding: 120px var(--public-pad) var(--s-10);
+			gap: var(--pub-stack-3);
+			padding: calc(var(--topline-h) + var(--pub-stack-3)) var(--pub-gutter) var(--pub-stack-2);
 		}
 	}
 </style>
