@@ -8,7 +8,8 @@ export const DRILL_IDS = [
 	'frame-it',
 	'find-the-fault',
 	'signal-path',
-	'which-first'
+	'which-first',
+	'screens-on-cue'
 ] as const;
 export type DrillId = (typeof DRILL_IDS)[number];
 
@@ -94,6 +95,18 @@ export const DRILLS: readonly Drill[] = [
 		hue: 'gold',
 		how: 'Read what is wrong and pick the check you would do first. No clock.',
 		words: 'A symptom and four possible checks. Choose the one to do first.'
+	},
+	{
+		id: 'screens-on-cue',
+		title: 'Screens on cue',
+		job: 'ProPresenter',
+		paths: ['pro'],
+		skill: 'Know what to press when the service does something unexpected.',
+		icon: 'slides',
+		hue: 'iris',
+		how: 'Read what is happening in the service and pick what you would press. No clock.',
+		words:
+			'A moment from a service, such as the band repeating a chorus, and four things you could press. Every choice says in words what the screens would then show.'
 	}
 ];
 

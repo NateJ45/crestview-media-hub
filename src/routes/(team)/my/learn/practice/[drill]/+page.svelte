@@ -3,6 +3,7 @@
 	import FindFault from '#lib/components/practice/FindFault.svelte';
 	import FrameIt from '#lib/components/practice/FrameIt.svelte';
 	import OnCue from '#lib/components/practice/OnCue.svelte';
+	import ScreensOnCue from '#lib/components/practice/ScreensOnCue.svelte';
 	import SignalPath from '#lib/components/practice/SignalPath.svelte';
 	import WhichFirst from '#lib/components/practice/WhichFirst.svelte';
 	import Seo from '#lib/components/Seo.svelte';
@@ -34,6 +35,8 @@
 					<FrameIt {learn} {finish} />
 				{:else if data.id === 'find-the-fault'}
 					<FindFault {learn} round={turn} guides={data.guides} {finish} />
+				{:else if data.id === 'screens-on-cue'}
+					<ScreensOnCue {learn} round={turn} {finish} />
 				{:else if data.id === 'signal-path'}
 					<SignalPath {learn} round={turn} {finish} />
 				{:else}

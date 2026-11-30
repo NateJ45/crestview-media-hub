@@ -1784,7 +1784,7 @@ A page whose cards end more than about 300px above the fold at 1440x900 is fille
 ## Practice drills (2026-11-29)
 
 - **Never nagged.** Practice is opt in. No notification, queue row, daily goal, streak or "not yet" line may mention it, and its XP sources stay out of the unpaid list.
-- **Drill card** (`PracticeGrid`): job hue as a top edge and icon tile, title, job, the one skill, then a foot line with a word state (Have a go, Tried, Passed) and your own best and last. Equal heights; five never leave one alone (five across, or three over two, by container width).
+- **Drill card** (`PracticeGrid`): job hue as a top edge and icon tile, title, job, the one skill, then a foot line with a word state (Have a go, Tried, Passed) and your own best and last. Equal heights; five never leave one alone (five across, or three over two, by container width), and six sit three over three.
 - **Drill frame** (`DrillFrame`): one playing card with Play | Learn in its header, beside a rail of "How it works" (with the words version), "Your rounds" and any guide. One column on a phone, the play surface first. The result replaces the play surface: a ring with the number and "out of 100", a calm title (Clean run, Nicely done, Warmed up), one line, the XP chip, "Go again" and "All drills". Never red, never "failed".
 - **Controls:** everything by touch, mouse and keyboard; drag always has buttons beside it. Drawings are SVG or plain HTML with state in words; no GSAP, no canvas, no new dependency. The drawn desk is generic, not a copy of any product.
 - **Thanks** use the heart tile and the orchid game hue beside the reason's icon and words. The moment is the same corner card shape as the earned moment and shows after it, never with it.
@@ -1821,6 +1821,15 @@ A page whose cards end more than about 300px above the fold at 1440x900 is fille
 - **Moving controls (a visual aid only):** when the current control is a knob or a fader, a row under the buttons: a down or left button, a readout that is a `role="slider"` (arrows, Page Up and Down, Home and End; "66% of the way up", "30 degrees left") with a thin `--acc` bar, and an up or right button. Dragging the lit knob or fader on the canvas moves it too. No sound, nothing saved, nothing scored. `values` and `onvalue` are the props for Try it to drive the same parts.
 - **Drawing:** on demand only (no frame when nothing moves), paused off screen and in a hidden tab, pixel ratio at most 2, everything freed on leave (geometry, textures, environment, renderer and its context).
 - **Don't:** load three.js anywhere but this view; add post-processing or helper libraries; show a canvas before the model is ready; colour a control's state red or green; let a tap turn the desk.
+
+## Slides trainer (2026-11-30)
+
+`slides/SlidesExplore`, `slides/SlidesFollow` and `slides/SlidesScreen` on `/my/learn/slides` (README "Slides trainer"). A practice slides computer for distance training, drawn with our own components: it keeps the regions a volunteer meets on a Sunday and teaches the Sunday task, never the vendor's screens.
+
+- **Screen:** one rounded `--sf2` panel with "Practice version, not the real app" across the top. Slides, Next up and Live are console faces (`--face`, `--faceink`, 16:9). Regions sit by the panel's own width (container queries, not the viewport): one column on a phone (Live and Next up, the actions, the slides, the playlist); playlist beside outputs and actions from 700px with the slides under them; three columns (playlist, slides, outputs and actions) from 1000px. The live slide and playlist item carry a "Live" tag with the live icon, never colour alone; the group label is a `--pp` bar with the group's word. Actions take icon, hue and word from `semantics.ts` (`slides-next`, `slides-prev`, `slides-clear`, `slides-logo`), are at least 44px, and show their key under the word for keyboards only.
+- **Explore:** the lit region gets the accent ring (2px halo, 3px `--acc`) and the rest drop to 35% opacity, both on `--dur-2` (none under reduced motion). Details card: "1 of 9", name as h2, What it does, On a Sunday, Key, Careful (the amber `--warnbg` wash with a lock, never red), Previous and Next. From 1100px the screen and the details sit side by side.
+- **Try it:** the leader's line on a console face, words dimmed until said, the current word underlined; "Then:" shows the next line. Calm words only (A little early, On time, A little late, Missed that one) with an arrow or check icon; hints have the bulb. No countdown, no score: the end card gives counts and "Go again".
+- **Don't:** copy the real app's layout pixel for pixel, its icons, colours, logo or words; show a real song, reading or order of worship; make a timer that shames; add sound without its own decision; use GSAP.
 
 ## Tours and tips (`src/lib/tours/`, `components/tours/`)
 
