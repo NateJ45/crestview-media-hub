@@ -159,11 +159,11 @@
 		font-weight: 700;
 		color: var(--ink2);
 	}
-	/* The step's number, big, in the serif; it takes the step's colour once the line passes. */
+	/* The step's number, big, in the sans; it takes the step's colour once the line passes. */
 	.num {
-		font-family: var(--serif);
+		font-family: var(--sans);
 		font-size: clamp(3.5rem, 9vw, 6.5rem);
-		font-weight: 600;
+		font-weight: 500;
 		line-height: 0.9;
 		letter-spacing: -0.03em;
 		color: var(--ink3);
@@ -173,11 +173,11 @@
 		color: var(--ink);
 	}
 	.title {
-		font-family: var(--serif);
-		font-weight: 600;
+		font-family: var(--sans);
+		font-weight: 500;
 		font-size: clamp(1.75rem, 4.2vw, 3rem);
 		line-height: 1.1;
-		letter-spacing: -0.01em;
+		letter-spacing: -0.03em;
 		text-wrap: balance;
 	}
 	.text {
@@ -202,8 +202,8 @@
 	}
 
 	.side-h {
-		font-family: var(--serif);
-		font-weight: 600;
+		font-family: var(--sans);
+		font-weight: 500;
 		font-size: var(--t-lg);
 	}
 	.svc {

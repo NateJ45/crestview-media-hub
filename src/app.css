@@ -349,22 +349,30 @@
 
 /* Public display type (redesign): used by the public block renderers only. */
 .pub-display-1,
-.pub-display-2 {
+.pub-display-2,
+.pub-title {
 	margin: 0;
 	font-family: var(--sans);
 	text-wrap: balance;
 }
 .pub-display-1 {
 	font-size: var(--pub-display-1);
-	font-weight: 800;
-	line-height: 0.98;
+	font-weight: 600;
+	line-height: 1;
 	letter-spacing: -0.03em;
 }
 .pub-display-2 {
 	font-size: var(--pub-display-2);
-	font-weight: 700;
-	line-height: 1.02;
+	font-weight: 500;
+	line-height: 1.04;
 	letter-spacing: -0.025em;
+}
+/* Item titles inside a section (cards, steps): one clear step below a section title. */
+.pub-title {
+	font-size: clamp(1.25rem, 1.6vw, 1.625rem);
+	font-weight: 500;
+	line-height: 1.15;
+	letter-spacing: -0.015em;
 }
 
 /* Dark theme (2026-11-22): neutral cool greys in a navy frame. The page is darkest, then

@@ -91,9 +91,9 @@ export const dockItems = [
 
 /** The few pages beyond home, listed in the Menu. */
 export const morePages = [
-	{ href: '/creative', label: 'Creative team' },
-	{ href: '/watch', label: 'Watch live' },
-	{ href: '/learn', label: 'Learn the jobs' }
+	{ href: '/creative', label: 'Creative team', blurb: 'Photo and video' },
+	{ href: '/watch', label: 'Watch live', blurb: 'The service, as it goes out' },
+	{ href: '/learn', label: 'Learn the jobs', blurb: 'One short video per job' }
 ] as const;
 
 /**

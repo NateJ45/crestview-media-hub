@@ -27,8 +27,11 @@
 		border-radius: 40px;
 		background: #0b0d12;
 		box-shadow:
+			/* a 1px highlight just inside the bezel's edge, then the outline, then a soft lift */
+			inset 0 0 0 1px color-mix(in srgb, var(--pub-on-stage) 16%, transparent),
 			0 0 0 1px color-mix(in srgb, var(--pub-on-stage) 18%, transparent),
-			0 30px 60px -24px rgb(0 0 0 / 0.6);
+			0 12px 28px -12px color-mix(in srgb, var(--pub-stage), #000 60%),
+			0 40px 80px -28px rgb(0 0 0 / 0.7);
 	}
 	.screen {
 		position: relative;

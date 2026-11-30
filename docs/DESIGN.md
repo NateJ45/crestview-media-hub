@@ -138,7 +138,7 @@ Light, Dark or System (the default: follow the device), as the `data-theme` attr
   `hooks.server.ts` (only `light` or `dark`), writes `data-theme` and `theme-color` into the
   server-rendered page (`%theme.attr%`, `src/lib/theme.ts`). No inline script, no CSP change.
 - **Control:** `ThemeChoice.svelte` (a `Segmented`, "Appearance") in `AccountMenu` (the top rail), the phone
-  "More" sheet, the public `FullMenu` and `Closing`; instant, and without JavaScript it posts to `/theme`.
+  "More" sheet, the public Dock menu and `Closing`; instant, and without JavaScript it posts to `/theme`.
 - **Rule:** a new dark style reads the tokens, or sits under the shared switch
   (`:root[data-theme='dark'] .x` plus the same in the media query), never a bare
   `prefers-color-scheme`. Theme colour transitions: under 200ms, off for reduced motion.
@@ -154,7 +154,7 @@ the density tokens below (type, heights, rows, padding, bar sizes), never colour
 ### Type
 
 Figtree (variable, 400 to 700) for everything you read and press, including page titles in
-/my, /admin, /wiki (700). Newsreader (600) for public page titles and story headlines only. All
+/my, /admin, /wiki (700). Public pages set everything in Figtree too (headlines 500 to 600, tight tracking); Newsreader is kept only for real quotations there (volunteer quotes, the verse). All
 sizes are rem, so browser font settings still scale.
 
 | Token         | Standard   | Large      | Use                                   |
@@ -254,8 +254,8 @@ below). **One navigation** at any size: the sidebar (wide) or the tab bar and it
 page, never a second menu.
 
 - **Public pages, every width:** no bar and no sidebar. Two corners over the page (`TopLine`),
-  a floating `Dock` at the bottom, the full-screen `FullMenu` behind its Menu button, and the
-  `Closing` footer. Heroes and bands are full bleed; `.page-wrap` keeps reading content to
+  a floating `Dock` at the bottom that grows into the menu panel (its Menu button), and the
+  quiet `Closing` footer. Heroes and bands are full bleed; `.page-wrap` keeps reading content to
   `--public-max` (1320px) with `--public-pad`. Details in "Public shell".
 - **Signed-in areas from 1024px:** navy `Sidebar` (`--side-w` 240px, sticky): brand, a workspace
   switcher and the workspace's destinations in sentence-case groups (36px rows; the active item
@@ -435,17 +435,8 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   `PublicShell` sets `scroll-padding-bottom: var(--dock-clear)` on the page, so an anchor or a
   focused field scrolls to above the Dock, never under it. On a touch screen the Dock also steps
   aside (opacity 0, `inert`) while a field in the closing form has focus and returns on blur.
-- **`FullMenu`:** a native `<dialog>` opened by the Menu button (Esc closes, focus is trapped and
-  returns to the button). Only what the Dock does not hold: giant stacked serif links (Creative
-  team, Watch live, Learn the jobs; `morePages`; `clamp(2.5rem, 11vw, 6rem)`) that rise in 40ms
-  apart, then "Team sign in" (or "Back to the hub"), a big "Try a Sunday", Appearance, Text size and a
-  labelled Close, plus a 44px "Close the menu" icon button fixed at the top right (first in the
-  tab order). Any link closes it.
-- **`Closing`** (the `<footer>`): navy in both themes, and short, so it repeats neither the Dock
-  nor the Menu: "Team sign in" (or "Back to the hub") and the church's own site, the fine print with
-  Appearance and Text size, and bottom padding that clears the Dock. The poster wordmark and its
-  letter-deal animation were removed (2026-11-30): the last big thing a visitor reads is the
-  page's own sign-up section, never the footer or the name.
+- **Menu panel:** part of the Dock (it grows into it; see "The Dock grows into the menu" below), a native modal `<dialog>` (Esc closes, focus is trapped and returns to the Menu button, the page behind is held still). It holds only what the Dock does not: Creative team, Watch live, Learn the jobs (`morePages`), then "Team sign in" (or "Back to the hub"), "Try a Sunday", Appearance and Text size. Any link closes it.
+- **`Closing`** (the `<footer>`): on the page colour (`--bg`, light or dark with the theme) and quiet, so it repeats neither the Dock nor the Menu: "Team sign in" (or "Back to the hub") and the church's own site, Appearance and Text size, the fine print, a faint oversized wordmark, and bottom padding that clears the Dock. The last big thing a visitor reads is the sign-up panel, never the footer.
 - **Back to the hub** (`site/hub-return.ts`): anyone signed in, church staff included, gets it in
   the corner, the Menu and the footer instead of "Team sign in". It returns to the hub page they
   came from (`/my`, `/admin`, `/worship`, `/wiki`; kept for this tab), else their workspace home
@@ -461,7 +452,7 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
 
 Stage 8 of `docs/PUBLIC-REDESIGN-PLAN.md` (sections 5.9, 5.10).
 
-- **`tryForm` variant `closing`** (`blocks/parts/TryFormClosing.svelte`): the dark closing band.
+- **`tryForm` variant `closing`** (`blocks/parts/TryFormClosing.svelte`): the dark closing panel (inset and rounded, see "Closing panel and the quiet footer").
   Full bleed from inside the component (a `::before` at `inset: 0 calc(50% - 50vw)` in
   `--pub-stage`, clipped by the shell's `overflow-x: clip`; `PageBlocks` needs no `bleeds`
   entry), `min-height: 100svh` (90vh from 1024px), padding `--pub-section`, bottom padding
@@ -657,7 +648,7 @@ shortcut also has a visible control. Add a shortcut to the registry first; the h
 
 Other shared pieces: `Icon` (inline stroke icons, a label always beside or on the button),
 `PhotoPlaceholder` (an approved photo, or a finished panel in the job's colour and no text), the
-frame pieces (`AppShell`, `PublicShell`, `TopLine`, `Dock`, `FullMenu`, `Closing`, `TryDialog`, `Sidebar`, `AccountMenu`, `TopRail`, `HubNav`,
+frame pieces (`AppShell`, `PublicShell`, `TopLine`, `Dock`, `Closing`, `TryDialog`, `Sidebar`, `AccountMenu`, `TopRail`, `HubNav`,
 `ThemeChoice`, `TextSizeChoice`), `CodeInput` (the 6-digit sign-in code over one real input,
 `autocomplete="one-time-code"`), `SharedNotice`, `TryForm` (posts to `/try`, works without
 scripts) and, on public pages, `JoinPrompt` and `GuideCard`. One wording per action: "I can't make
@@ -1115,7 +1106,7 @@ The inner pages share one look, built in the renderers so the published `documen
 - **`steps` variant `timeline`** (no default page uses it since `/sunday` moved to home): a rail whose sky fill grows with the scroll (`timelineMotion`; full without motion), each step rising in, its number in the serif at `clamp(3.5rem, 9vw, 6.5rem)` going from grey to ink once the line has passed it. `facts` is three numbered columns between hairlines, no boxes (home's compact "What a Sunday is like", `#sunday`).
 - **`guides`** (`/learn`): cards with sans titles; a YouTube guide shows its own still (`guideThumb`, linked from i.ytimg.com, never re-hosted) at 16/9 with a play badge, which leans in on hover, and the arrow nudges 4px.
 - **`photo`, `quote`, `verse` without a `span`** (inner pages; with a `span` the home card look is unchanged): the photo big (4/3, 7fr beside 5fr words from 1024px, clip reveal), the quote a serif pull quote `clamp(2rem, 5.5vw, 4.25rem)` under a sky rule (its lines rise), the verse the same size on navy.
-- **`cta`** (`public/JoinPrompt.svelte`): a full-bleed navy band: headline in `pub-display-1` with the line reveal, the lede, the three facts as numbered columns, a white button (an outline when `emphasis` is `secondary`) and the line beside it. Optional `marquee` (a short phrase; empty or missing = none; `public/Marquee.svelte`) drifts across the top of the band in 70 seconds, pauses on hover or focus anywhere in the band, stops under reduced motion, and is `aria-hidden` with the words read once. The default for Get involved carries it; a stored copy gets it by adding the field in the page editor.
+- **`cta`** (`public/JoinPrompt.svelte`): an inset rounded navy panel (the same panel as the closing, see "Closing panel and the quiet footer"): headline in `pub-display-1` with the line reveal, the lede, the three facts as numbered columns, a white button (an outline when `emphasis` is `secondary`) and the line beside it. Optional `marquee` (a short phrase; empty or missing = none; `public/Marquee.svelte`) drifts across the top of the band in 70 seconds, pauses on hover or focus anywhere in the band, stops under reduced motion, and is `aria-hidden` with the words read once. The default for Get involved carries it; a stored copy gets it by adding the field in the page editor.
 - **`video`, `tryForm` page:** the player or stage opens with a clip reveal. `/try` itself now uses `tryForm` style `closing` (see "Public redesign"); the `page` style remains for stored pages.
 - **`fold`** (optional on `guides` variants `byJob`, `creative`, `general` and on `deskTour`; `folded` or missing = `open`): the block sits closed behind one ruled row (`parts/FoldRow.svelte`, native `<details>`, the block's title as an h2 inside the summary at 18px/600, 56px tall, 60px on coarse pointers, 200ms open). The block's own heading is hidden inside so it is not said twice; adjacent rows stack as one list. A link to an anchor inside (`/learn#creative`, `#learn-sound`) opens the row first (on load, `hashchange`, after client navigation).
 
@@ -1143,10 +1134,10 @@ Three blocks: `moments` is home's one proof section (a calm lead-and-two band si
 The plan is `docs/PUBLIC-REDESIGN-PLAN.md`.
 
 - **Tokens** (`src/app.css`, group "Public pages", aliases of existing tokens, no new hues): `--pub-stage` (= `--chrome`, dark navy in both themes), `--pub-on-stage` (= `--side-ink-strong`), `--pub-quiet-on-stage` (= `--side-ink`, AA on the stage), `--pub-paper` (= `--bg`), `--pub-tint` (= `--sf2`), `--pub-ink` (= `--ink`), `--pub-quiet` (= `--ink3`), `--pub-accent` (= `--sky`), `--pub-rule` (= `--ln`).
-- **Type scale**: `--pub-display-1` `clamp(2.75rem, 8.2vw, 7rem)`, `--pub-display-2` `clamp(2.125rem, 5.2vw, 4.5rem)`, `--pub-statement` `clamp(1.75rem, 4.4vw, 4rem)`, `--pub-lede` `clamp(1.125rem, 1.7vw, 1.5rem)` and `--pub-section` `clamp(4.5rem, 10vw, 10rem)` (section rhythm). All in rem, so Large text never shrinks them. Two classes for the public renderers: `.pub-display-1` (Figtree 800, line height 0.98, tracking -0.03em) and `.pub-display-2` (700, 1.02, -0.025em), both balanced and with no margin.
+- **Type scale**: `--pub-display-1` `clamp(2.75rem, 8.2vw, 7rem)`, `--pub-display-2` `clamp(2.125rem, 5.2vw, 4.5rem)`, `--pub-statement` `clamp(1.75rem, 4.4vw, 4rem)`, `--pub-lede` `clamp(1.125rem, 1.7vw, 1.5rem)` and `--pub-section` `clamp(4.5rem, 10vw, 10rem)` (section rhythm). All in rem, so Large text never shrinks them. Two classes for the public renderers: `.pub-display-1` (Figtree 600, line height 1, tracking -0.03em) and `.pub-display-2` (500, 1.04, -0.025em), both balanced and with no margin.
 - **New variants**: `hero` style `film` (existing fields only: title, lede, buttons, photo, video, videoTall); `openRoles` optional `variant` `card` or `line` (missing means `card`, so stored pages still validate); `tryForm` style `closing`. Their editor words are in `CHOICE_WORDS` (`edit.ts`).
 
-The five story renderers below are built and home uses them (2026-11-30). `PageBlocks` needs no bleed for them: the hub preview, the voices tint and the closing band draw their own full-width band from a pseudo-element, the moments strip is in the `bleeds` list, and a `voices` block with no quotes is skipped, so it leaves no gap.
+The five story renderers below are built and home uses them (2026-11-30). `PageBlocks` marks a frame that holds the staged statement, the jobs story or the hub preview `data-rhythm="flush"` (no padding or gap of its own, so no light strip shows between their bands); those sections and the voices tint draw their own full-width band, the moments strip is in the `bleeds` list, and a `voices` block with no quotes is skipped, so it leaves no gap.
 
 #### Polish and inner pages (2026-11-30)
 
@@ -1206,6 +1197,88 @@ The path section of home ("there is a path, and it is fun"): `components/blocks/
 The row is a native scroller (`scroll-snap-type: x proximity`, focusable, Left and Right step one tile) with a count ("3 / 12") and Previous and Next buttons under it, as in the gallery. The centred tile is at full opacity and the others at 0.7 (opacity only; all full under reduced motion, and until scripts run). From 1024px with motion allowed, GSAP scrubs the inner track's `x` by at most 12% of the row's overflow (`stripDrift`), never `scrollLeft`, so buttons, keys and swipes are unaffected; it is reverted on destroy.
 
 `play-in-view.ts` (`createClipController`): a clip plays only while at least half is on screen, and across one controller only ONE plays, the most centred (`chooseClip`, pure and tested). Reduced motion, Save-Data and 2g never autoplay: the poster shows with a 44px Play button, a manual Play works and stops when the clip leaves the screen. Every clip tile has a Pause or Play button (WCAG 2.2.2). A clip loads (`preload` from none to metadata) once it is within one screen. A paused-by-the-visitor clip stays paused.
+
+#### Elevate pass (2026-11-30)
+
+One round of polish over the whole public page: one family of type, a Dock that grows into the menu, a film opening, a staged statement, one jobs stage, a list-driven hub glimpse, a tilted strip, an inset closing panel. Sections below.
+
+##### Type, one family and lighter headlines (2026-11-30)
+
+The public pages use the sans for everything except real quotations (volunteer quotes, the Bible verse), which keep the serif. Three steps carry the hierarchy, all in `src/app.css`:
+
+- `.pub-display-1`: weight 600, line height 1.0, tracking -0.03em (page and band headlines).
+- `.pub-display-2`: weight 500, line height 1.04, tracking -0.025em (section titles, also `SectionHeader` display).
+- `.pub-title`: weight 500, `clamp(1.25rem, 1.6vw, 1.625rem)`, line height 1.15, tracking -0.015em (item titles: step, day and guide cards), so a card title sits one clear step below a section title.
+
+Numerals (`StepsFacts`, `JoinPrompt`, `StepsDay`) are sans, weight 500, tabular. No all-caps letter-spaced labels: small labels are sentence case with normal tracking. Headings use `text-wrap: balance`, paragraphs `text-wrap: pretty` with -0.01em tracking, set inside the public components only, so signed-in pages are untouched. Weight dropped only on large type, so AA contrast is unchanged; small text keeps 600.
+
+The `/learn` hero no longer carries badges: "free" and "at your own pace" are in the lede.
+
+##### The Dock grows into the menu (2026-11-30)
+
+`FullMenu` is gone: the Dock owns its Menu. Pressing Menu opens a native modal `<dialog>` whose `.panel` is the same frosted navy surface as the pill (radius 28px, 35rem wide from 720px; on phones the pill's own width, `calc(100% - 16px)` up to 26rem, so the row lands exactly where the pill was). The morph is a `clip-path` from the pill's rectangle to the panel's (320ms, `--ease-out`; 200ms back), never width or height. The real pill hides (`visibility`, `inert`) while the panel is up, and its `view-transition-name`s stay on the pill only; the panel's copy of the row (a shared `row` snippet) has none.
+
+Inside: the three other pages (`morePages`, each with a one-line `blurb`) as large sans medium links (`clamp(1.75rem, 6vw, 2.5rem)`, -0.03em) that rise in 35ms apart; a divider; "Team sign in" (or "Back to the hub", `hub-return` unchanged) and the white "Try a Sunday"; Appearance and Text size. The Dock's row is the bottom of the panel with Menu turned into "Close". The page behind dims and blurs (`::backdrop`); a click on it closes.
+
+Behaviour kept: Esc closes (`cancel` is routed through the same exit), any plain link click or navigation closes, focus returns to the Menu button after close, 44px targets, one item marked and Join filled logic untouched. The panel is at most the viewport minus the top corner and scrolls inside; its Dock row stays fixed. Reduced motion: the panel simply appears and goes, no clip or rise. There is still no no-script Menu (the button needs JavaScript, as before).
+
+Draws on the Dobre nav (a small dark panel that grows into a bigger one) and the Apple product page's local nav (a pill that expands into a rounded panel with one action, page blurred behind).
+
+##### Film hero opening (2026-11-30)
+
+- On the first visit of a session, `HeroFilm` opens like a shutter: the film (or its poster) is first seen through a short rounded window (inset 38% 6% 46% 6%, radius 28px, about 16% of the screen tall, a little above centre) on the dark stage; over 0.9s the `clip-path` opens to the full screen while the media scales 1.06 to 1 and the scrim fades in. The headline lines then rise from a mask (SplitText, 60ms stagger, from 0.7s), and the lede and buttons fade up (from 0.95s). All of it is done by 1.4s.
+- Everything is in the server render and the poster paints at once, so it stays the LCP. The opening starts in `onMount` (a frame after hydration) and only then hides the words and sets the window; a 3s failsafe (and a GSAP load failure) clears those inline styles. The film settle on scroll-out is unchanged.
+- Plays once per session (`sessionStorage` key `hub-film-open`, try/catch). Never on back or forward, when the page loads scrolled, or at an anchor. Reduced motion: no opening, nothing hidden, the old 16px word rise is gone too. Any scroll, wheel, touch or key finishes it at once; nothing blocks input.
+- Phones use the same window (percent insets), so it is a wide strip across the 390px screen.
+- Pattern: Kaleida (a brief opening, then full-screen footage revealed, headline low on the frame) and Studio Alphonse (a narrow media strip that grows into a wide video).
+
+##### Statement over film with the column hand-off (2026-11-30)
+
+- `statement` with at least one `photos` entry that resolves becomes a dark, full-bleed, media-backed section (it draws its own 100vw track inside the page frame). With no resolving photo it keeps the light layout unchanged. Layout: a CSS-sticky `100svh` stage in a track of (0.6 x sentences + 1.5) viewports, never pinned or snapped; one beat at a time (each sentence over its own photo, then the closing line in `pub-display-2` over the last photo), cross-fading in 500ms (the inactive beats are `inert`). Eyebrow is a plain sentence-case line at the top of the stage.
+- Words keep the word-by-word lighting, now by scroll through the sentence's slot (`sentenceLevel`): unlit `--pub-quiet-on-stage`, lit `--pub-on-stage`, over an 84% `--pub-stage` scrim (quiet text is above 4.5:1 on it even over a white pixel, in all three themes).
+- Hand-off: after the closing line, 5 columns (3 under 720px) of `--pub-tint`, the next section's colour, rise from the bottom, stepped left to right with a cubic ease-out, scrubbed by scroll (`columnRise`, `handoff`), until they cover the stage, so the jobs section seems to grow up over the photo.
+- Maths in `statement.ts` (`stageBeat`, `sentenceLevel`, `handoff`, `columnRise`, `trackProgress`), tested. One rAF-coalesced scroll handler, quantised writes, no GSAP.
+- No script or reduced motion: a plain dark section, each sentence stacked on its dimmed photo band, all words lit, no sticky, no columns.
+- Pattern: PrimeAsia Leather (large white text over a dimmed full-width photograph, then a stepped off-white field rising in columns to reveal the next section) and NRG (a dark overlay under large text blocks that appear over the image).
+
+##### Jobs story: one stage, thumbnails that open (2026-11-30)
+
+- `parts/JobCardsStory.svelte` keeps one list of six chapters (`li#job-<key>`) and restyles it three ways. Maths for the stage lives in `blocks/job-story.ts` (`jobIndexAt`, `anchorOffset`, `jobFromHash`, with a spec).
+- **Desktop, enhanced** (from 1024px, set in `onMount` when motion is allowed): one CSS-sticky stage (`top: var(--sticky-top)`, height about 100svh) in a track of stage height plus `6 x 60vh`, so the section is about 4,000px. Left, a narrow text column for the current job (colour bar, icon, name at `clamp(1.75rem, 3.4vw, 3rem)` weight 500, four facts as a quiet list with sentence-case labels, "Try <job>", "Meet the Creative team" for Photo and Video); centre, one 16:10 `--r-xl` panel; far right, six thumbnails with names, the current one enlarged and ringed in its job colour, then "1 / 6" with Previous and Next.
+- Scroll progress picks the job. The new job's panel opens with a `clip-path` animation from its thumbnail's rectangle to the panel's (WAAPI, about 620ms), the old panel stays beneath then goes, and the words swap with a short rise. Only `transform`, `opacity` and `clip-path` move; nothing is pinned or snapped.
+- Thumbnails, Previous and Next are real buttons: they scroll the track to that job (smooth; a lock stops flicker through the jobs in between). Arrow keys, Home and End work on the thumbnails; `aria-current` marks the current one. `#job-<key>` (on load and hashchange) scrolls to the middle of that job's share.
+- All six jobs' words stay in the DOM and the accessibility tree; off-stage chapters are only transparent and their links and buttons are taken out of the tab order. Only the current job's clip plays; the Pause button sits on the panel.
+- **Reduced motion or no script**: no stage; six plain chapters stacked, media and words alternating sides, everything visible. The stage switches on at mount, so a first paint of the plain layout is possible before it.
+- **Phone**: swipe row of cards `min(84vw, 360px)`, media 4:5 with the name on a scrim, facts in the quiet list, the next card peeking, count with Previous and Next under the row (44px on touch), arrow keys on the row.
+- Fact text is 1px under the lede (`--pub-lede`), dropping to the base size on screens shorter than 800px so the column fits. Pattern draws on Joby Aviation (small cards that open into one large centred panel beside compact copy) and Mastercard's case-study view (narrow text column beside a large rounded panel that changes with scroll).
+
+##### Hub glimpse: the screen list drives the frame (2026-11-30)
+
+- From 1024px with motion allowed, `HubPreviewBlock` is ONE sticky stage (`top: var(--sticky-top)`, height `100svh - --sticky-top`) in a track of `55vh` per screen (about 2,300px). Left: heading and lede, the three steps as a row of small numbered chips (context only), then the driver, a numbered list of the four screens (name as title, the screen's caption as its text), dotted rules between items. Right: the phone, `min(42vh, 400px)` wide, capped so it fits the stage.
+- The track's scroll position picks the active item (`src/lib/blocks/hub-preview.ts`: `trackProgress`, `screenAt`, `screenProgress`, tested). The active item is `--pub-on-stage` with a filled circular indicator and a 2px line that fills (`scaleX`) while it is active; the others are `--pub-quiet-on-stage`. The screen cross-fades with an 8px rise (opacity and transform only). Nothing pins or snaps the page.
+- The items are buttons with `aria-current`: a click scrolls the track to that screen (`scrollTargetFor`), Up/Down/Left/Right/Home/End move between them and the focus follows.
+- Phone: heading, lede, the three steps as a list, the frame at `min(78vw, 320px)`, then the four names as a scrollable segmented control (44px, active filled), Previous and Next with a count, and the caption. Swipe stays as an extra.
+- Reduced motion or no script: no sticky; four small frames in a row, each with its title and caption (a scroll row on phones).
+- `DeviceFrame` gains a 1px inner highlight on the bezel and a softer layered shadow, all from `--pub-on-stage` and `--pub-stage` through `color-mix`.
+- Pattern from the Details piece "Ponder" (a numbered step list with an active indicator driving a demonstration area), rebuilt with our words, tokens and frame.
+
+##### Moments strip: tilted, curved tiles (2026-11-30)
+
+- The strip's tiles are taller (`4 / 5.2`, `min(74vw, 320px)` on phones, `clamp(290px, 26vw, 400px)` from 1024px), with a shallow arc top and bottom (`border-radius: 50% / 3.4%`) and a fixed small tilt by index (`STRIP_TILTS`, between -1.5 and 1.5 degrees, `stripTilt`, never random).
+- Scroll-linked: the script sets `--k` (how centred, `stripFocus`) and `--o` on each tile from its drawn position (so the desktop drift counts, and the drift's GSAP `onUpdate` re-reads it). Rotation is `tilt * (1 - k)`, so the centred tile straightens to 0 degrees; opacity runs 0.7 to 1. Transform and opacity only.
+- Reduced motion, Save-Data and 2g: the script never sets `--k` or `--o`, so tiles keep their fixed tilt at full opacity and nothing changes on scroll; no drift. Before scripts run the tiles are already tilted (no shift on hydration).
+- The heading is `.pub-display-2`; the count, Previous and Next, play-in-view, the one-video rule and the Pause buttons are unchanged (the Pause button sits 20px in, clear of the arc). The `band` layout is untouched.
+- Pattern from the Details piece "Meech213" (a row of tall, slightly tilted and curved panels cropped at the viewport edges), kept to a few degrees and a shallow arc.
+
+##### Closing panel and the quiet footer (2026-11-30)
+
+- **Every page ends the same way:** one wide rounded navy panel (`--pub-stage`), inset from the viewport by `--gutter`, radius 36px (24px under 640px). On home and `/creative` it is the `tryForm` closing variant (`TryFormClosing.svelte`, still the `pub-closing-band` section the Dock watches for focus); on inner pages it is `JoinPrompt`. No light strip shows between the panel and the footer.
+- **Closing panel:** `.pub-display-1` heading, lede, two-step form; it still fills about a screen on phones. On `/try` the section is the first child, so the panel starts one gutter from the top with the corner controls over it (white on navy).
+- **Hover:** on pointer devices, and on focus-within, the panel background moves 7% toward `--pub-on-stage` in 200ms (`color-mix`, no new colour); none under reduced motion.
+- **Tiles (closing layout):** unchosen tiles are a lighter navy face with a 1px `--side-line` rule and `--pub-on-stage` text; the chosen tile is white with navy text, a tick and the word "Chosen", so it is the brightest thing in the group. Job icons take the tile ink, because the job colours do not hold 3:1 on navy.
+- **Settle:** `panel-settle.ts` (`use:panelSettle`) scales the panel from 0.96 to 1 and eases its corners from 8px to full radius as it comes up the screen (`clip-path` and `transform`, ScrollTrigger scrub, never pinned). Reduced motion: nothing, the panel is drawn final.
+- **Footer (`Closing`):** on the page colour (`--bg`, light or dark with the theme). Left: "Team sign in" (or "Back to the hub") and the church's site; right: Appearance and Text size; one line of fine print; then "Crestview Media" as a decorative wordmark (`aria-hidden`, `clamp(2.5rem, 12.5vw, 15rem)`, 7% ink, clipped just under the baseline, no animation). Its frame is at least `--dock-clear` tall so the Dock never covers a control.
+- **References:** ChoChoi Creative (one wide rounded panel, colour change on hover, quiet footer on the page colour) and Antimetal (calm footer, theme switch, oversized faint wordmark).
 
 ### How to add a block
 
@@ -1396,7 +1469,7 @@ path (`#path`, hub preview); "Your first Sunday" (`#sunday`, day variant); the m
 where we need people (`#roles`, live); the closing sign-up form (`#join`). A new section has to earn its place by replacing one.
 **Rhythm** (2026-11-29): the page alternates surfaces so it is never one dark slab. Navy hero and
 film strip; `--bg` for the jobs; a full-width `--sf` band for Sunday; the navy moments band;
-`--bg` for the roles; a full-width `--skybg` band for the sign-up; the navy footer. Bands inside
+`--bg` for the roles; a full-width `--skybg` band for the sign-up; the quiet page-coloured footer. Bands inside
 the page frame use `::before { inset: 0 calc(50% - 50vw) }` (and `main` clips overflow-x), tokens
 only, so the dark theme steps up (`--sf` and `--skybg` over a near-black `--bg`) with no new colour.
 **Roles when every job is covered** (`OpenRolesBlock`): an invitation, never a wall of green ticks:

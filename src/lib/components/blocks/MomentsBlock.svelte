@@ -16,7 +16,9 @@
 		planMoments,
 		resolveMoments,
 		stripDrift,
+		stripFocus,
 		stripMoments,
+		stripTilt,
 		type Moment
 	} from '#lib/blocks/moments.js';
 	import type { MomentsBlock } from '#lib/blocks/types.js';
@@ -69,6 +71,22 @@
 			mid
 		);
 		clips.evaluate();
+		focus();
+	}
+	// The centred tile straightens and comes to full opacity (transform and opacity only, set
+	// as two custom properties per tile). Uses the drawn position, so the drift counts too.
+	// Reduced motion never sets them: tiles keep their fixed tilt at full opacity.
+	let live = false;
+	function focus() {
+		if (!live || !row || !track) return;
+		const box = row.getBoundingClientRect();
+		const mid = box.left + box.width / 2;
+		for (const k of track.children as HTMLCollectionOf<HTMLElement>) {
+			const r = k.getBoundingClientRect();
+			const f = stripFocus(r.left + r.width / 2, mid, r.width);
+			k.style.setProperty('--k', f.toFixed(3));
+			k.style.setProperty('--o', (0.7 + 0.3 * f).toFixed(3));
+		}
 	}
 	function onScroll() {
 		if (!frame) frame = requestAnimationFrame(measure);
@@ -99,6 +117,8 @@
 		const calm =
 			matchMedia('(prefers-reduced-motion: reduce)').matches || !!nav.connection?.saveData;
 		if (strip.length && !calm) {
+			live = true;
+			focus();
 			loadMotion()
 				.then(({ gsap }) => {
 					if (!alive || !root || !row || !track) return;
@@ -120,7 +140,8 @@
 									start: 'top bottom',
 									end: 'bottom top',
 									scrub: true,
-									invalidateOnRefresh: true
+									invalidateOnRefresh: true,
+									onUpdate: () => onScroll()
 								}
 							}
 						);
@@ -162,7 +183,7 @@
 			>
 				<ul class="sx-track" bind:this={track}>
 					{#each strip as m, i (i)}
-						<li class="sx-tile" class:lit={i === lit}>
+						<li class="sx-tile" class:lit={i === lit} style:--tilt="{stripTilt(i)}deg">
 							{#if m.video}
 								<video
 									src={m.video.src}
@@ -282,7 +303,7 @@
 		max-width: var(--public-max);
 		margin-inline: auto;
 	}
-	h2 {
+	.mo h2 {
 		margin: 0;
 		max-width: 20ch;
 		font-family: var(--serif);
@@ -373,20 +394,24 @@
 		display: flex;
 		gap: var(--s-3);
 		margin: 0;
-		padding: 0 var(--edge);
+		padding: var(--s-4) var(--edge);
 		list-style: none;
 		width: max-content;
 		position: relative;
 	}
+	/* Tall tiles with a shallow arc top and bottom, each at a fixed small tilt (--tilt, by index)
+	   that eases to 0 as the tile reaches the centre (--k from the script, 0 until then). */
 	.sx-tile {
 		position: relative;
 		flex: none;
-		width: min(78vw, 340px);
-		aspect-ratio: 4 / 5;
+		width: min(74vw, 320px);
+		aspect-ratio: 4 / 5.2;
 		overflow: hidden;
-		border-radius: var(--r-xl);
+		border-radius: 50% / 3.4%;
 		background: var(--chrome);
 		scroll-snap-align: start;
+		transform: rotate(calc(var(--tilt, 0deg) * (1 - var(--k, 0))));
+		opacity: var(--o, 1);
 	}
 	.sx-tile img,
 	.sx-tile video {
@@ -395,16 +420,9 @@
 		height: 100%;
 		object-fit: cover;
 	}
-	.sx.ready .sx-tile {
-		opacity: 0.7;
-		transition: opacity var(--dur-3) var(--ease-out);
-	}
-	.sx.ready .sx-tile.lit {
-		opacity: 1;
-	}
 	.sx-pp {
 		position: absolute;
-		inset: auto auto var(--s-3) var(--s-3);
+		inset: auto auto var(--s-5) var(--s-5);
 		display: inline-grid;
 		place-items: center;
 		width: var(--tap);
@@ -456,16 +474,17 @@
 	}
 	@media (min-width: 1024px) {
 		.sx-tile {
-			width: clamp(300px, 28vw, 420px);
+			width: clamp(290px, 26vw, 400px);
 		}
 		.sx-track {
 			gap: var(--s-4);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.sx.ready .sx-tile {
+		/* Fixed small tilt, full opacity, nothing changes with scroll. */
+		.sx-tile {
+			transform: rotate(var(--tilt, 0deg));
 			opacity: 1;
-			transition: none;
 		}
 		.sx-pp,
 		.sx-btn {

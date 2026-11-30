@@ -82,17 +82,13 @@
 				{#each choices as c (c.key)}
 					<label class="tile" class:any={c.key === 'any'}>
 						<input type="radio" name="job" value={c.key} bind:group={picked} />
-						<span
-							class="tic"
-							style:color={c.key === 'any' ? 'var(--acc)' : `var(--${c.key})`}
-							aria-hidden="true"
-						>
+						<span class="tic" aria-hidden="true">
 							<Icon name={c.key === 'any' ? 'heart' : jobIcon[c.key]} size={24} />
 						</span>
 						<span class="tnm">{c.name}</span>
 						<span class="hint">{c.hint}</span>
 						<span class="ttick" aria-hidden="true">
-							<Icon name="check" size={14} stroke={3} />
+							<Icon name="check" size={14} stroke={3} />Chosen
 						</span>
 					</label>
 				{/each}
@@ -320,6 +316,10 @@
 		width: 24px;
 		height: 24px;
 		flex: none;
+		color: var(--pub-on-stage);
+	}
+	.tile:has(input:checked) .tic {
+		color: var(--pub-stage);
 	}
 	.nm {
 		min-width: 0;
@@ -402,8 +402,9 @@
 	}
 
 	/* ---------- Layout "closing": two numbered steps on the dark closing band ---------- */
-	/* No card. Tiles are light faces on the navy (job colours are drawn for light surfaces);
-	   fields keep the light well. Everything that sits straight on the band uses the stage tokens. */
+	/* No card. On the navy panel the tiles are dark-on-dark (a lighter navy face, a hairline), and
+	   the chosen one is white: the brightest thing in the group. Icons take the tile's ink (job
+	   colours are drawn for light surfaces and do not hold 3:1 on navy). Fields keep the light well. */
 	.closing {
 		gap: var(--s-8);
 	}
@@ -448,10 +449,10 @@
 		min-height: 5rem;
 		min-width: 0;
 		padding: var(--s-3);
-		border: 3px solid transparent;
+		border: 1px solid var(--side-line);
 		border-radius: var(--r-md);
-		background: var(--sf);
-		color: var(--ink);
+		background: color-mix(in srgb, var(--pub-stage) 82%, var(--pub-on-stage));
+		color: var(--pub-on-stage);
 		cursor: pointer;
 		transition:
 			border-color var(--dur-1) var(--press),
@@ -468,15 +469,16 @@
 	}
 	@media (hover: hover) {
 		.tile:hover {
-			border-color: var(--ink3);
+			border-color: color-mix(in srgb, var(--pub-on-stage) 55%, transparent);
 		}
 	}
 	.tile:active {
 		transform: scale(0.99);
 	}
 	.tile:has(input:checked) {
-		border-color: var(--acc);
-		background: var(--accbg);
+		border-color: var(--pub-on-stage);
+		background: var(--pub-on-stage);
+		color: var(--pub-stage);
 	}
 	.tile:has(input:focus-visible) {
 		outline: 3px solid var(--pub-on-stage);
@@ -505,18 +507,22 @@
 		line-height: 1.2;
 		overflow-wrap: break-word;
 	}
-	/* The tick is the checked state's second signal beside the thicker, coloured border. */
+	/* The chosen state is the white tile, plus a tick and the word "Chosen" (never colour alone). */
 	.ttick {
 		position: absolute;
 		top: var(--s-2);
 		right: var(--s-2);
-		display: grid;
-		place-items: center;
-		width: 22px;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
 		height: 22px;
+		padding: 0 var(--s-2) 0 var(--s-1);
 		border-radius: var(--r-pill);
-		background: var(--acc);
-		color: var(--sf);
+		background: var(--pub-stage);
+		color: var(--pub-on-stage);
+		font-size: var(--t-xs);
+		font-weight: 600;
+		line-height: 1;
 		opacity: 0;
 		transform: scale(0.6);
 		transition:

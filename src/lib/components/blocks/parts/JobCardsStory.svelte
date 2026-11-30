@@ -1,13 +1,18 @@
 <script lang="ts">
-	// The jobs as a story (public redesign): one chapter per job, each with its clip or
-	// picture, why it matters, how long it takes to learn and what a Sunday asks. From 1024px
-	// the names sit in a sticky list on the left and the chapters stack on the right; below
-	// that the chapters are a swipe row with Previous and Next. It is one list in the markup,
-	// readable with no script (just six stacked chapters). Nothing is pinned or snapped on the
-	// page axis. Clips play only while on screen, never under reduced motion or Save-Data.
-	import { onMount } from 'svelte';
+	// The jobs as a story (public redesign, elevated 2026-11-30). One list in the markup, six
+	// chapters, readable with no script. Three layouts from the same list:
+	//  - Desktop with motion allowed ("enhanced", set in onMount): ONE sticky stage inside a tall
+	//    track. A narrow text column for the current job, one large rounded panel, and a column
+	//    of six thumbnails. Scroll progress picks the job; the next thumbnail opens into the panel
+	//    (a clip-path from its rectangle to the panel's). Nothing is pinned or snapped: the stage
+	//    is CSS sticky and the page scrolls as the browser wants.
+	//  - Desktop with reduced motion (or no script): six plain chapters stacked, alternating.
+	//  - Below 1024px: a swipe row of cards with Previous and Next.
+	// Only the current job's clip plays. Every job's words stay in the DOM in all modes.
+	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
+	import { anchorOffset, clampIndex, jobFromHash, jobIndexAt } from '#lib/blocks/job-story.js';
 	import type { JobCardsBlock } from '#lib/blocks/types.js';
 	import { pickVideo } from '#lib/blocks/videos.js';
 	import Icon from '#lib/components/Icon.svelte';
@@ -23,39 +28,92 @@
 
 	let current = $state(0);
 	let phone = $state(false);
+	let reduce = $state(false);
+	let mounted = $state(false);
+	const enhanced = $derived(mounted && !phone && !reduce);
 	// The visitor's choice per clip; until they choose, reduced motion or Save-Data holds all.
 	let choice = $state<Record<string, boolean>>({});
 	let held = $state(false);
 	const visible = new Set<string>();
 	let row = $state<HTMLElement>();
+	let track = $state<HTMLElement>();
+	let stage = $state<HTMLElement>();
+	const thumbs: HTMLButtonElement[] = [];
 	const total = $derived(block.jobs.length);
 
 	const video = (ref: string | undefined) => pickVideo(ref, page.data.libraryVideos);
 	const isPaused = (key: string) => choice[key] ?? held;
 
+	function shouldPlay(key: string) {
+		if (isPaused(key) || !visible.has(key)) return false;
+		return !enhanced || block.jobs[current]?.key === key;
+	}
 	function syncClip(key: string) {
 		const v = document.querySelector<HTMLVideoElement>(`#${block.id} video[data-clip="${key}"]`);
 		if (!v) return;
-		if (isPaused(key) || !visible.has(key)) v.pause();
-		else v.play().catch(() => {});
+		if (shouldPlay(key)) v.play().catch(() => {});
+		else v.pause();
 	}
 	function toggle(key: string) {
 		choice[key] = !isPaused(key);
 		syncClip(key);
 	}
 
+	// ---- Scroll position <-> current job (enhanced desktop) ----
+	let lockUntil = 0;
+	let lockTimer: ReturnType<typeof setTimeout> | undefined;
+	let raf = 0;
+
+	function metrics() {
+		const t = track!.getBoundingClientRect();
+		const top = parseFloat(getComputedStyle(stage!).top) || 0;
+		return {
+			offset: top - t.top,
+			scrollable: track!.offsetHeight - stage!.offsetHeight,
+			trackTop: t.top + scrollY,
+			top
+		};
+	}
+	function syncFromScroll() {
+		if (!enhanced || !track || !stage) return;
+		const m = metrics();
+		current = jobIndexAt(m.offset, m.scrollable, total);
+	}
+	function onScroll() {
+		if (raf || performance.now() < lockUntil) return;
+		raf = requestAnimationFrame(() => {
+			raf = 0;
+			if (performance.now() >= lockUntil) syncFromScroll();
+		});
+	}
+	function scrollToJob(i: number, smooth: boolean) {
+		const m = metrics();
+		current = i;
+		// While the page glides there, scroll does not re-pick (no flicker through the jobs between).
+		lockUntil = performance.now() + (smooth ? 900 : 60);
+		clearTimeout(lockTimer);
+		lockTimer = setTimeout(syncFromScroll, smooth ? 950 : 100);
+		scrollTo({
+			top: m.trackTop - m.top + anchorOffset(i, total, m.scrollable),
+			behavior: smooth ? 'smooth' : 'auto'
+		});
+	}
+
 	function go(i: number) {
-		const n = Math.min(total - 1, Math.max(0, i));
+		const n = clampIndex(i, total);
+		if (enhanced && track && stage) {
+			scrollToJob(n, !matchMedia('(prefers-reduced-motion: reduce)').matches);
+			return;
+		}
 		const li = row?.children[n] as HTMLElement | undefined;
-		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		li?.scrollIntoView({
-			behavior: reduce ? 'auto' : 'smooth',
+			behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
 			inline: 'start',
 			block: 'nearest'
 		});
 		current = n;
 	}
-	function onKey(e: KeyboardEvent) {
+	function onRowKey(e: KeyboardEvent) {
 		if (!phone) return;
 		if (e.key === 'ArrowRight') {
 			e.preventDefault();
@@ -65,13 +123,81 @@
 			go(current - 1);
 		}
 	}
+	function onThumbKey(e: KeyboardEvent) {
+		const k = e.key;
+		let n = -1;
+		if (k === 'ArrowDown' || k === 'ArrowRight') n = current + 1;
+		else if (k === 'ArrowUp' || k === 'ArrowLeft') n = current - 1;
+		else if (k === 'Home') n = 0;
+		else if (k === 'End') n = total - 1;
+		if (n < 0 && k !== 'Home') return;
+		e.preventDefault();
+		n = clampIndex(n, total);
+		go(n);
+		thumbs[n]?.focus({ preventScroll: true });
+	}
+	function applyHash(smooth: boolean) {
+		const i = jobFromHash(
+			location.hash,
+			block.jobs.map((j) => j.key)
+		);
+		if (i >= 0 && enhanced && track && stage) scrollToJob(i, smooth);
+	}
+
+	// ---- Effects: which clip plays, what is reachable by keyboard ----
+	$effect(() => {
+		void current;
+		void enhanced;
+		for (const j of block.jobs) syncClip(j.key);
+		// Off-stage chapters stay readable but are not tab stops.
+		const lis = document.querySelectorAll<HTMLElement>(`#${block.id} .chapter`);
+		lis.forEach((li, i) => {
+			const hide = enhanced && i !== current;
+			li.querySelectorAll<HTMLElement>('a, button').forEach((el) => {
+				if (hide) el.setAttribute('tabindex', '-1');
+				else el.removeAttribute('tabindex');
+			});
+		});
+	});
+
+	// The next thumbnail opens into the panel: a clip-path from its rectangle to the panel's.
+	let shown = 0;
+	$effect(() => {
+		const i = current;
+		const on = enhanced;
+		if (!on) {
+			shown = i;
+			return;
+		}
+		if (i === shown) return;
+		shown = i;
+		const panel = document.querySelector<HTMLElement>(
+			`#${block.id} .chapter:nth-child(${i + 1}) .media`
+		);
+		const thumb = thumbs[i];
+		if (!panel || !thumb || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		const p = panel.getBoundingClientRect();
+		const t = thumb.querySelector('.tmb')?.getBoundingClientRect() ?? thumb.getBoundingClientRect();
+		if (!p.width || !p.height) return;
+		const r = parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 28;
+		const px = (n: number) => `${Math.max(0, Math.round(n))}px`;
+		const from = `inset(${px(t.top - p.top)} ${px(p.right - t.right)} ${px(p.bottom - t.bottom)} ${px(t.left - p.left)} round 12px)`;
+		const to = `inset(0px 0px 0px 0px round ${r}px)`;
+		panel.animate([{ clipPath: from }, { clipPath: to }], {
+			duration: 620,
+			easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
+		});
+	});
 
 	onMount(() => {
 		const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
-		held = matchMedia('(prefers-reduced-motion: reduce)').matches || !!nav.connection?.saveData;
+		const rm = matchMedia('(prefers-reduced-motion: reduce)');
+		held = rm.matches || !!nav.connection?.saveData;
+		reduce = rm.matches;
 
 		const mq = matchMedia('(max-width: 1023.98px)');
 		phone = mq.matches;
+		mounted = true;
 
 		// Which clip is on screen (a row card clipped by the row counts as off screen).
 		const media = new IntersectionObserver(
@@ -89,172 +215,209 @@
 			.querySelectorAll<HTMLElement>(`#${block.id} [data-clipbox]`)
 			.forEach((el) => media.observe(el));
 
-		// Which chapter is in view: the one crossing the middle (desktop) or the card in the row.
+		// Phone: the card in the row is the current job.
 		let io: IntersectionObserver | undefined;
 		function watch() {
 			phone = mq.matches;
+			reduce = rm.matches;
 			io?.disconnect();
-			io = new IntersectionObserver(
-				(entries) => {
-					for (const e of entries) {
-						if (e.isIntersecting) current = Number((e.target as HTMLElement).dataset.i);
-					}
-				},
-				phone ? { root: row, threshold: 0.6 } : { rootMargin: '-45% 0px -45% 0px', threshold: 0 }
-			);
-			document
-				.querySelectorAll<HTMLElement>(`#${block.id} [data-chapter]`)
-				.forEach((el) => io!.observe(el));
+			io = undefined;
+			if (phone && row) {
+				io = new IntersectionObserver(
+					(entries) => {
+						for (const e of entries) {
+							if (e.isIntersecting) current = Number((e.target as HTMLElement).dataset.i);
+						}
+					},
+					{ root: row, threshold: 0.6 }
+				);
+				document
+					.querySelectorAll<HTMLElement>(`#${block.id} [data-chapter]`)
+					.forEach((el) => io!.observe(el));
+			}
+			tick().then(syncFromScroll);
 		}
 		watch();
 		mq.addEventListener('change', watch);
+		rm.addEventListener('change', watch);
+		const onHash = () => applyHash(true);
+		addEventListener('hashchange', onHash);
+		addEventListener('scroll', onScroll, { passive: true });
+		addEventListener('resize', onScroll, { passive: true });
+		tick().then(() => applyHash(false));
 
 		return () => {
 			mq.removeEventListener('change', watch);
+			rm.removeEventListener('change', watch);
+			removeEventListener('hashchange', onHash);
+			removeEventListener('scroll', onScroll);
+			removeEventListener('resize', onScroll);
+			cancelAnimationFrame(raf);
+			clearTimeout(lockTimer);
 			media.disconnect();
 			io?.disconnect();
 		};
 	});
 </script>
 
-<section class="story" id={block.id} aria-labelledby={headId}>
+<section class="story" class:enh={enhanced} id={block.id} aria-labelledby={headId}>
 	<div class="top">
 		<h2 class="pub-display-2" id={headId}>{block.title}</h2>
 		{#if block.lede}<p class="lede">{block.lede}</p>{/if}
 		{#if block.link}<a class="more" href={block.link.href}>{block.link.label}</a>{/if}
 	</div>
 
-	<div class="cols">
-		<nav class="names" aria-label="The jobs">
-			<ol>
+	<div class="track" bind:this={track} style:--n={total}>
+		<div class="stage" bind:this={stage}>
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+			<ul
+				class="chapters"
+				bind:this={row}
+				aria-label="The jobs, one after another"
+				tabindex={phone ? 0 : undefined}
+				onkeydown={onRowKey}
+			>
 				{#each block.jobs as job, i (job.key)}
-					<li>
-						<a
-							href="#job-{job.key}"
-							class:on={i === current}
-							aria-current={i === current ? 'true' : undefined}
-						>
-							{job.name}
-						</a>
+					{@const clip = video(job.clip)}
+					<li
+						class="chapter"
+						class:cur={i === current}
+						id="job-{job.key}"
+						data-chapter
+						data-i={i}
+						style:--c="var(--{job.key})"
+						aria-label={job.name}
+					>
+						<div class="media" data-clipbox data-key={job.key}>
+							<PhotoPlaceholder
+								tone={job.key}
+								icon={jobIcon[job.key]}
+								photo={resolvePhoto(job.photo, page.data.libraryPhotos)}
+								sizes="(min-width: 1024px) 60vw, 84vw"
+							/>
+							{#if clip}
+								<video
+									data-clip={job.key}
+									muted
+									playsinline
+									loop
+									preload="none"
+									poster={clip.poster}
+									aria-hidden="true"
+									tabindex="-1"
+								>
+									<source src={clip.src} type="video/mp4" />
+								</video>
+								<button
+									type="button"
+									class="pp"
+									aria-label={isPaused(job.key)
+										? `Play the ${job.name} clip`
+										: `Pause the ${job.name} clip`}
+									onclick={() => toggle(job.key)}
+								>
+									<Icon name={isPaused(job.key) ? 'play' : 'pause'} size={18} />
+								</button>
+							{/if}
+						</div>
+
+						<div class="words">
+							<h3 class="head">
+								<span class="bar" aria-hidden="true"></span>
+								<Icon name={jobIcon[job.key]} size={28} />
+								<span class="nm">{job.name}</span>
+							</h3>
+
+							<dl class="facts">
+								{#if job.text}
+									<div>
+										<dt>What you do</dt>
+										<dd>{job.text}</dd>
+									</div>
+								{/if}
+								{#if job.why}
+									<div>
+										<dt>Why it matters</dt>
+										<dd>{job.why}</dd>
+									</div>
+								{/if}
+								{#if job.learn}
+									<div>
+										<dt>How long to learn</dt>
+										<dd>{job.learn}</dd>
+									</div>
+								{/if}
+								{#if job.time}
+									<div>
+										<dt>What a Sunday asks</dt>
+										<dd>{job.time}</dd>
+									</div>
+								{/if}
+							</dl>
+
+							<div class="act">
+								<Button href="{tryHref}?job={job.key}" iconEnd="arrow-right">Try {job.name}</Button>
+								{#if teamOf(job.key) === 'creative'}
+									<a class="meet" href="/creative">Meet the Creative team</a>
+								{/if}
+							</div>
+						</div>
 					</li>
 				{/each}
-			</ol>
-		</nav>
+			</ul>
 
-		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-		<ul
-			class="chapters"
-			bind:this={row}
-			aria-label="The jobs, one after another"
-			tabindex={phone ? 0 : undefined}
-			onkeydown={onKey}
-		>
-			{#each block.jobs as job, i (job.key)}
-				{@const clip = video(job.clip)}
-				<li
-					class="chapter"
-					id="job-{job.key}"
-					data-chapter
-					data-i={i}
-					style:--c="var(--{job.key})"
-					aria-label={job.name}
-				>
-					<div class="media" data-clipbox data-key={job.key}>
-						<PhotoPlaceholder
-							tone={job.key}
-							icon={jobIcon[job.key]}
-							photo={resolvePhoto(job.photo, page.data.libraryPhotos)}
-							sizes="(min-width: 1024px) 60vw, 80vw"
-						/>
-						{#if clip}
-							<video
-								data-clip={job.key}
-								muted
-								playsinline
-								loop
-								preload="none"
-								poster={clip.poster}
-								aria-hidden="true"
-								tabindex="-1"
-							>
-								<source src={clip.src} type="video/mp4" />
-							</video>
-							<button
-								type="button"
-								class="pp"
-								aria-label={isPaused(job.key)
-									? `Play the ${job.name} clip`
-									: `Pause the ${job.name} clip`}
-								onclick={() => toggle(job.key)}
-							>
-								<Icon name={isPaused(job.key) ? 'play' : 'pause'} size={18} />
-							</button>
-						{/if}
-					</div>
+			<div class="rail">
+				<nav class="thumbs" aria-label="Choose a job">
+					<ol>
+						{#each block.jobs as job, i (job.key)}
+							<li>
+								<button
+									type="button"
+									class="thumb"
+									class:on={i === current}
+									aria-current={i === current ? 'true' : undefined}
+									style:--c="var(--{job.key})"
+									bind:this={thumbs[i]}
+									onclick={() => go(i)}
+									onkeydown={onThumbKey}
+								>
+									<span class="tmb" aria-hidden="true">
+										<PhotoPlaceholder
+											tone={job.key}
+											icon={jobIcon[job.key]}
+											photo={resolvePhoto(job.photo, page.data.libraryPhotos)}
+											sizes="120px"
+										/>
+									</span>
+									<span class="lbl">{job.name}</span>
+								</button>
+							</li>
+						{/each}
+					</ol>
+				</nav>
 
-					<h3 class="head pub-display-2">
-						<span class="bar" aria-hidden="true"></span>
-						<Icon name={jobIcon[job.key]} size={28} />
-						<span class="nm">{job.name}</span>
-					</h3>
-
-					<dl class="facts">
-						{#if job.text}
-							<div>
-								<dt>What you do</dt>
-								<dd>{job.text}</dd>
-							</div>
-						{/if}
-						{#if job.why}
-							<div>
-								<dt>Why it matters</dt>
-								<dd>{job.why}</dd>
-							</div>
-						{/if}
-						{#if job.learn}
-							<div>
-								<dt>How long to learn</dt>
-								<dd>{job.learn}</dd>
-							</div>
-						{/if}
-						{#if job.time}
-							<div>
-								<dt>What a Sunday asks</dt>
-								<dd>{job.time}</dd>
-							</div>
-						{/if}
-					</dl>
-
-					<div class="act">
-						<Button href="{tryHref}?job={job.key}" iconEnd="arrow-right">Try {job.name}</Button>
-						{#if teamOf(job.key) === 'creative'}
-							<a class="meet" href="/creative">Meet the Creative team</a>
-						{/if}
-					</div>
-				</li>
-			{/each}
-		</ul>
-
-		<div class="pager">
-			<span class="count" aria-live="polite">{current + 1} / {total}</span>
-			<button
-				type="button"
-				class="step"
-				aria-label="Previous job"
-				disabled={current === 0}
-				onclick={() => go(current - 1)}
-			>
-				<Icon name="arrow-left" size={20} />
-			</button>
-			<button
-				type="button"
-				class="step"
-				aria-label="Next job"
-				disabled={current >= total - 1}
-				onclick={() => go(current + 1)}
-			>
-				<Icon name="arrow-right" size={20} />
-			</button>
+				<div class="pager">
+					<span class="count" aria-live="polite">{current + 1} / {total}</span>
+					<button
+						type="button"
+						class="step"
+						aria-label="Previous job"
+						disabled={current === 0}
+						onclick={() => go(current - 1)}
+					>
+						<Icon name="arrow-left" size={20} />
+					</button>
+					<button
+						type="button"
+						class="step"
+						aria-label="Next job"
+						disabled={current >= total - 1}
+						onclick={() => go(current + 1)}
+					>
+						<Icon name="arrow-right" size={20} />
+					</button>
+				</div>
+			</div>
 		</div>
 	</div>
 </section>
@@ -266,7 +429,7 @@
 		padding-block: var(--pub-section);
 		scroll-margin-top: var(--sticky-top);
 		display: grid;
-		gap: var(--s-8);
+		gap: var(--s-6);
 		color: var(--pub-ink);
 	}
 	.story::before {
@@ -294,30 +457,25 @@
 	.more,
 	.meet {
 		justify-self: start;
-		font-weight: 700;
+		font-weight: 600;
 		color: var(--pub-ink);
 		text-underline-offset: 0.2em;
 	}
 	.more:focus-visible,
 	.meet:focus-visible,
-	.names a:focus-visible,
+	.thumb:focus-visible .tmb,
 	.pp:focus-visible,
 	.step:focus-visible,
 	.chapters:focus-visible {
 		outline: 3px solid var(--acc);
 		outline-offset: 3px;
 	}
-
-	.cols {
-		display: grid;
-		gap: var(--s-4);
+	.track,
+	.stage {
 		min-width: 0;
 	}
-	.names {
-		display: none;
-	}
 
-	/* ---------- Phone: a swipe row ---------- */
+	/* ---------- Phone: a swipe row, the next card peeking ---------- */
 	.chapters {
 		list-style: none;
 		margin: 0 calc(50% - 50vw);
@@ -335,7 +493,7 @@
 	}
 	.chapter {
 		flex: none;
-		width: min(80vw, 340px);
+		width: min(84vw, 360px);
 		scroll-snap-align: start;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
@@ -370,6 +528,9 @@
 		background: linear-gradient(to top, rgb(0 0 0 / 0.72), transparent);
 		pointer-events: none;
 	}
+	.words {
+		display: contents;
+	}
 	.head {
 		grid-area: 1 / 1;
 		align-self: end;
@@ -380,7 +541,11 @@
 		gap: var(--s-2);
 		padding: var(--s-4);
 		margin: 0;
-		font-size: var(--t-xl, 1.5rem);
+		font-family: var(--sans);
+		font-size: clamp(1.75rem, 3.4vw, 3rem);
+		font-weight: 500;
+		line-height: 1.05;
+		letter-spacing: -0.03em;
 		color: #fff;
 		min-width: 0;
 		overflow-wrap: anywhere;
@@ -420,27 +585,32 @@
 	}
 	.facts > div {
 		display: grid;
-		gap: var(--s-1);
-		padding-block: var(--s-3);
+		gap: 2px;
+		padding-block: var(--s-2);
 		border-top: 1px solid var(--pub-rule);
 	}
 	dt {
-		font-size: var(--t-xs);
-		font-weight: 700;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
+		font-size: var(--t-sm);
+		font-weight: 600;
 		color: var(--pub-quiet);
 	}
 	dd {
 		margin: 0;
-		font-size: var(--t-base);
-		line-height: 1.5;
+		font-size: calc(var(--pub-lede) - 1px);
+		line-height: 1.4;
 		overflow-wrap: break-word;
 	}
 	.act {
 		display: grid;
 		justify-items: start;
 		gap: var(--s-3);
+	}
+	.rail {
+		display: block;
+		margin-top: var(--s-3);
+	}
+	.thumbs {
+		display: none;
 	}
 	.pager {
 		display: flex;
@@ -449,7 +619,7 @@
 	}
 	.count {
 		margin-right: auto;
-		font-weight: 700;
+		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 	}
 	.step {
@@ -483,46 +653,15 @@
 		}
 	}
 
-	/* ---------- Desktop: sticky names, stacked chapters ---------- */
+	/* ---------- Desktop, plain (no script or reduced motion): six chapters, alternating ---------- */
 	@media (min-width: 1024px) {
-		.cols {
-			grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+		.story {
 			gap: var(--s-8);
-			align-items: start;
 		}
-		.names {
-			display: block;
-			position: sticky;
-			top: var(--sticky-top);
-			padding-top: var(--s-4);
-		}
-		.names ol {
-			list-style: none;
-			margin: 0;
-			padding: 0;
-			display: grid;
-			gap: var(--s-2);
-		}
-		.names a {
-			display: block;
-			padding-block: var(--s-1);
-			font-size: var(--t-lg);
-			font-weight: 700;
-			line-height: 1.15;
-			text-decoration: none;
-			color: var(--pub-quiet);
-			transition:
-				color var(--dur-2) var(--ease-out),
-				font-size var(--dur-2) var(--ease-out);
-		}
-		.names a.on {
-			font-size: var(--pub-display-2);
-			letter-spacing: -0.025em;
-			color: var(--pub-ink);
+		.rail {
+			display: none;
 		}
 		.chapters {
-			grid-column: 2;
-			grid-row: 1;
 			margin: 0;
 			padding: 0;
 			display: grid;
@@ -533,63 +672,179 @@
 		.chapter {
 			width: auto;
 			scroll-snap-align: none;
-			gap: var(--s-4);
+			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+			gap: var(--s-8);
+			align-items: center;
 		}
-		.head {
-			grid-area: auto;
-			order: 1;
-			color: var(--pub-ink);
-			padding: 0;
-			font-size: var(--t-base);
-			pointer-events: auto;
+		.story:not(.enh) .chapter:nth-child(even) {
+			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 		}
-		/* The sticky list beside it already says the job name large: the heading stays for
-		   structure, and only the colour bar and icon show, as a small label. */
-		.head .nm {
-			position: absolute;
-			width: 1px;
-			height: 1px;
-			margin: -1px;
-			padding: 0;
-			overflow: hidden;
-			clip-path: inset(50%);
-			white-space: nowrap;
-		}
-		.bar {
-			position: static;
-			flex: none;
-			width: 2.5rem;
-			height: 6px;
-			border-radius: 4px;
+		.story:not(.enh) .chapter:nth-child(even) .media {
+			order: 2;
 		}
 		.media {
 			grid-area: auto;
-			order: 2;
-			aspect-ratio: 16 / 9;
-			max-height: 56vh;
+			aspect-ratio: 16 / 10;
 			width: 100%;
 		}
 		.media::after {
 			display: none;
 		}
-		.facts {
-			order: 3;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			column-gap: var(--s-6);
+		.words {
+			display: grid;
+			gap: var(--s-4);
+			align-content: center;
+			min-width: 0;
 		}
-		.act {
-			order: 4;
-			grid-auto-flow: column;
-			justify-content: start;
+		.head {
+			grid-area: auto;
+			padding: 0;
+			color: var(--pub-ink);
+			pointer-events: auto;
+		}
+		.bar {
+			position: static;
+			flex: none;
+			width: 2rem;
+			height: 6px;
+			border-radius: 4px;
+		}
+
+		/* ---------- Desktop, enhanced: one sticky stage ---------- */
+		.enh .track {
+			--stage-h: max(34rem, calc(100svh - var(--sticky-top) - var(--s-4)));
+			height: calc(var(--stage-h) + var(--n) * 60vh);
+		}
+		.enh .stage {
+			position: sticky;
+			top: var(--sticky-top);
+			height: var(--stage-h);
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) 7rem;
+			gap: var(--s-6);
 			align-items: center;
-			gap: var(--s-5);
 		}
-		.pager {
-			display: none;
+		.enh .chapters {
+			height: 100%;
+			gap: 0;
+			align-items: stretch;
+		}
+		.enh .chapter {
+			grid-area: 1 / 1;
+			position: relative;
+			grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+			gap: var(--s-8);
+			pointer-events: none;
+		}
+		.enh .chapter.cur {
+			z-index: 2;
+			pointer-events: auto;
+		}
+		.enh .media {
+			order: 2;
+			max-height: var(--stage-h);
+			opacity: 0;
+			/* The old panel stays under the new one while it opens, then goes. */
+			transition: opacity 0s linear 700ms;
+		}
+		.enh .chapter.cur .media {
+			opacity: 1;
+			transition: none;
+		}
+		.enh .words {
+			order: 1;
+			opacity: 0;
+			transform: translateY(14px);
+			transition:
+				opacity 160ms var(--ease-out),
+				transform 160ms var(--ease-out);
+		}
+		.enh .chapter.cur .words {
+			opacity: 1;
+			transform: none;
+			transition-duration: 420ms;
+			transition-delay: 160ms;
+		}
+
+		.enh .rail {
+			display: grid;
+			gap: var(--s-4);
+			align-content: center;
+			margin: 0;
+		}
+		.enh .thumbs {
+			display: block;
+		}
+		.thumbs ol {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+			display: grid;
+			gap: var(--s-3);
+		}
+		.thumb {
+			display: grid;
+			gap: var(--s-1);
+			width: 100%;
+			padding: 0;
+			border: 0;
+			background: none;
+			text-align: left;
+			font: inherit;
+			font-size: var(--t-sm);
+			line-height: 1.2;
+			color: var(--pub-quiet);
+			cursor: pointer;
+		}
+		.tmb {
+			position: relative;
+			display: block;
+			aspect-ratio: 4 / 3;
+			overflow: hidden;
+			border-radius: var(--r-lg);
+			background: var(--sf2);
+			transition:
+				transform var(--dur-2) var(--ease-out),
+				box-shadow var(--dur-2) var(--ease-out);
+		}
+		.tmb :global(.photo),
+		.tmb :global(.ph) {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			border-radius: 0;
+			object-fit: cover;
+		}
+		.thumb:hover .tmb {
+			transform: scale(1.03);
+		}
+		.thumb.on .tmb {
+			transform: scale(1.07);
+			box-shadow:
+				0 0 0 2px var(--pub-tint),
+				0 0 0 5px var(--c);
+		}
+		.thumb.on .lbl {
+			color: var(--pub-ink);
+			font-weight: 600;
+		}
+		.enh .pager {
+			justify-content: space-between;
+		}
+		.enh .count {
+			margin-right: 0;
+		}
+	}
+	@media (min-width: 1024px) and (max-height: 800px) {
+		dd {
+			font-size: var(--t-base);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.names a {
+		.tmb,
+		.words,
+		.media {
 			transition: none;
 		}
 	}

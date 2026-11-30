@@ -48,7 +48,8 @@
 	h3 {
 		margin: 0 0 var(--s-2);
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: 500;
+		letter-spacing: -0.015em;
 		color: var(--ink);
 	}
 	ul {

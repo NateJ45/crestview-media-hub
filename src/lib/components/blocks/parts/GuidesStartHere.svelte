@@ -112,9 +112,11 @@
 	}
 	.start-title {
 		font-family: var(--sans);
-		font-weight: 700;
-		font-size: var(--t-lg);
-		line-height: 1.2;
+		font-weight: 500;
+		font-size: clamp(1.25rem, 1.6vw, 1.625rem);
+		line-height: 1.15;
+		letter-spacing: -0.015em;
+		text-wrap: balance;
 		color: var(--ink);
 	}
 	.start-blurb {

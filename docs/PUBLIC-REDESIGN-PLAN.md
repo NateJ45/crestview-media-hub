@@ -615,3 +615,17 @@ each item is the decision, and the alternatives are kept only as a record of wha
    rebuild's components).
 10. **Collapsing "Where we need people" into one line above the form.** Recommended: yes.
     Alternative: keep the card with its per-job chips.
+
+## 15. Elevate pass (2026-11-30)
+
+A last polish over the finished page, one reference pair per part. Patterns only: nothing of their text, images, fonts, colours or code was used.
+
+- **Nav:** https://www.details.so/inspo/dobre-72a8f6 and https://www.details.so/inspo/apple-9f281c. A small bar that grows into the full menu panel instead of opening a separate screen.
+- **Hero:** https://www.details.so/inspo/wearekaleida-amubtq and https://www.details.so/inspo/studioalphonse-cwnije. A film opening with one big headline and one action, calm type over moving picture.
+- **Why:** https://www.details.so/inspo/primeasialeather-y6rrvl and https://www.details.so/inspo/nrg-c19f22. One sentence at a time over a dimmed full-bleed photo, ending with the next section rising over it.
+- **Jobs:** https://www.details.so/inspo/jobyaviation-rl4al6 and https://www.details.so/inspo/mastercard-cyligq. One sticky stage with a column of thumbnails, the next opening into the big panel.
+- **Path:** https://www.details.so/inspo/ponder-317708. A numbered list that drives one device frame as the page scrolls.
+- **Strip:** https://www.details.so/inspo/meech213-100470. A row of slightly tilted, curved tiles in a sideways scroller.
+- **Closing and footer:** https://www.details.so/inspo/chochoicreative-9434db and https://www.details.so/inspo/antimetal-3b5a52. One wide inset rounded panel for the invitation, then a quiet footer on the page colour with a faint oversized wordmark.
+
+Built notes are in `docs/DESIGN.md` "Elevate pass (2026-11-30)". This plan's earlier lines about `FullMenu` and the navy footer describe the plan at the time, not the code now.

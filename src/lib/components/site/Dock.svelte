@@ -9,13 +9,107 @@
 	// rise behind it and the label rolls over. "Join" is the one filled item (white pill, navy
 	// text): on home once the visitor is past the hero and until the Join section is on screen, on
 	// other pages always (never on /try, which is the form). On a touch screen the Dock steps aside while a field in the closing form has focus, so it never sits over what is being typed. See docs/DESIGN.md "Public shell".
-	import { onMount } from 'svelte';
+	//
+	// The Menu (2026-11-30): the pill GROWS into a rounded panel instead of a full-screen takeover.
+	// The panel is a native modal <dialog> (Esc, focus trap, focus back to Menu) holding the other
+	// pages, the corner actions and a copy of the Dock's own row, whose Menu turns into "Close".
+	// The morph is a clip-path from the pill's rectangle to the panel's; the page behind dims and
+	// blurs (::backdrop, a click closes). While it is up the real pill is hidden under it.
+	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
+	import { afterNavigate } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
-	import { dockItems } from '#lib/content/hub.js';
-	import { currentSection, dockOwner } from './helpers.js';
+	import ThemeChoice from '#lib/components/ThemeChoice.svelte';
+	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
+	import { dockItems, morePages } from '#lib/content/hub.js';
+	import { tryHref } from '#lib/content/involved.js';
+	import { currentSection, dockOwner, isCurrent } from './helpers.js';
 
-	let { menuOpen = false, onmenu }: { menuOpen?: boolean; onmenu: () => void } = $props();
+	let { menuOpen = $bindable(false), back = null }: { menuOpen?: boolean; back?: string | null } =
+		$props();
+
+	let dialog = $state<HTMLDialogElement>();
+	let panel = $state<HTMLDivElement>();
+	let navEl = $state<HTMLElement>();
+	let menuBtn = $state<HTMLButtonElement>();
+	/** The panel is up: the real pill is hidden beneath it. */
+	let shown = $state(false);
+	let busy = false;
+	const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const MORPH = { duration: 320, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' };
+
+	/** The pill's rectangle as a clip-path inside the panel (both end at the same bottom edge). */
+	function pillClip(): string {
+		const p = panel!.getBoundingClientRect();
+		const n = navEl!.getBoundingClientRect();
+		const top = Math.max(0, p.height - n.height);
+		const left = Math.max(0, n.left - p.left);
+		const right = Math.max(0, p.right - n.right);
+		return `inset(${top}px ${right}px 0px ${left}px round 28px)`;
+	}
+	// A modal <dialog> does not stop the page behind it scrolling, so hold the root still while the
+	// menu is open and give it back on close (or if the Dock goes away mid-open).
+	let rootOverflow: string | null = null;
+	function lockScroll() {
+		if (rootOverflow !== null) return;
+		const el = document.documentElement;
+		rootOverflow = el.style.overflow;
+		el.style.overflow = 'hidden';
+	}
+	function unlockScroll() {
+		if (rootOverflow === null) return;
+		document.documentElement.style.overflow = rootOverflow;
+		rootOverflow = null;
+	}
+	$effect(() => unlockScroll);
+	function openPanel() {
+		if (!dialog || !panel || !navEl) return;
+		shown = true;
+		lockScroll();
+		dialog.showModal();
+		if (!reduced()) {
+			panel.animate(
+				[{ clipPath: pillClip() }, { clipPath: 'inset(0px 0px 0px 0px round 28px)' }],
+				MORPH
+			);
+		}
+	}
+	async function closePanel() {
+		if (!dialog || !panel || busy) return;
+		busy = true;
+		if (!reduced()) {
+			const a = panel.animate(
+				[{ clipPath: 'inset(0px 0px 0px 0px round 28px)' }, { clipPath: pillClip() }],
+				{ duration: 200, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
+			);
+			await a.finished.catch(() => {});
+		}
+		shown = false;
+		await tick();
+		dialog.close();
+		unlockScroll();
+		menuBtn?.focus();
+		busy = false;
+	}
+	$effect(() => {
+		if (!dialog) return;
+		if (menuOpen && !dialog.open) openPanel();
+		else if (!menuOpen && dialog.open) void closePanel();
+	});
+	afterNavigate(() => {
+		menuOpen = false;
+	});
+	// A plain click on any link closes the menu (a modified click opens elsewhere, so it stays);
+	// a click on the dimmed page (the dialog's own box) closes it too.
+	function ondialogclick(e: MouseEvent) {
+		if (e.target === dialog) {
+			menuOpen = false;
+			return;
+		}
+		const a = (e.target as Element).closest('a');
+		if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+		menuOpen = false;
+	}
 
 	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
 	// Every home block id, in page order; '' = above the first (the top).
@@ -85,7 +179,7 @@
 	});
 </script>
 
-<nav class="dock" class:away aria-label="Hub" inert={away || undefined}>
+{#snippet row(inPanel: boolean)}
 	<ul>
 		{#each dockItems as item (item.href)}
 			{@const on = path === '/' && here === item.section}
@@ -108,24 +202,96 @@
 			</li>
 		{/each}
 		<li>
-			<button
-				type="button"
-				class="item"
-				aria-haspopup="dialog"
-				aria-expanded={menuOpen}
-				onclick={onmenu}
-			>
-				<span class="sw s1" aria-hidden="true"></span>
-				<span class="sw s2" aria-hidden="true"></span>
-				<span class="ic"><Icon name="menu" size={22} /></span>
-				<span class="lbl">
-					<span class="t">Menu</span>
-					<span class="t2" aria-hidden="true">Menu</span>
-				</span>
-			</button>
+			{#if inPanel}
+				<button type="button" class="item closer" onclick={() => (menuOpen = false)}>
+					<span class="sw s1" aria-hidden="true"></span>
+					<span class="sw s2" aria-hidden="true"></span>
+					<span class="ic"><Icon name="close" size={22} /></span>
+					<span class="lbl">
+						<span class="t">Close</span>
+						<span class="t2" aria-hidden="true">Close</span>
+					</span>
+				</button>
+			{:else}
+				<button
+					type="button"
+					class="item"
+					bind:this={menuBtn}
+					aria-haspopup="dialog"
+					aria-expanded={menuOpen}
+					onclick={() => (menuOpen = true)}
+				>
+					<span class="sw s1" aria-hidden="true"></span>
+					<span class="sw s2" aria-hidden="true"></span>
+					<span class="ic"><Icon name="menu" size={22} /></span>
+					<span class="lbl">
+						<span class="t">Menu</span>
+						<span class="t2" aria-hidden="true">Menu</span>
+					</span>
+				</button>
+			{/if}
 		</li>
 	</ul>
+{/snippet}
+
+<nav
+	class="dock"
+	class:away
+	class:under={shown}
+	aria-label="Hub"
+	inert={away || shown || undefined}
+	bind:this={navEl}
+>
+	{@render row(false)}
 </nav>
+
+<dialog
+	bind:this={dialog}
+	class="menu"
+	aria-label="Menu"
+	oncancel={(e) => {
+		e.preventDefault();
+		menuOpen = false;
+	}}
+	onclose={() => (menuOpen = false)}
+	onclick={ondialogclick}
+>
+	<div class="panel" bind:this={panel}>
+		<div class="scroll">
+			<nav aria-label="More pages">
+				<ul class="places">
+					{#each morePages as p, i (p.href)}
+						<li class="rise" style:--i={i}>
+							<a
+								href={p.href}
+								class="big"
+								aria-current={isCurrent(path, p.href) ? 'page' : undefined}
+							>
+								<span class="bt">{p.label}</span>
+								<span class="bd">{p.blurb}</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</nav>
+			<div class="more rise" style:--i={morePages.length}>
+				<div class="acts">
+					<a href={back ?? '/sign-in'} class="signin">
+						<Icon name={back ? 'arrow-left' : 'user'} size={20} />
+						{back ? 'Back to the hub' : 'Team sign in'}
+					</a>
+					<a href={tryHref} class="try">
+						Try a Sunday<Icon name="arrow-right" size={20} stroke={2.2} />
+					</a>
+				</div>
+				<div class="choices"><ThemeChoice onDark /><TextSizeChoice onDark /></div>
+			</div>
+		</div>
+		<nav class="row" aria-label="Sections">
+			{@render row(true)}
+		</nav>
+	</div>
+</dialog>
 
 <style>
 	.dock {
@@ -324,6 +490,188 @@
 		}
 		.item:focus-visible {
 			outline-offset: -5px;
+		}
+	}
+	/* ---- The Menu: the pill grown into a panel ---- */
+	.dock.under {
+		visibility: hidden;
+	}
+	.menu {
+		width: 100%;
+		height: 100%;
+		max-width: none;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: #ffffff;
+		overflow: hidden;
+	}
+	/* The page behind dims and blurs a little; a click on it closes the menu. */
+	.menu::backdrop {
+		background: color-mix(in srgb, var(--chrome) 48%, transparent);
+		-webkit-backdrop-filter: blur(6px);
+		backdrop-filter: blur(6px);
+	}
+	.panel {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: max(12px, env(safe-area-inset-bottom));
+		margin-inline: auto;
+		/* Phones: the pill's own width, so the row sits exactly where the pill was. */
+		width: calc(100% - 16px);
+		max-width: 26rem;
+		display: flex;
+		flex-direction: column;
+		max-height: calc(100dvh - var(--topline-h) - 24px);
+		border-radius: 28px;
+		-webkit-backdrop-filter: blur(16px) saturate(1.2);
+		backdrop-filter: blur(16px) saturate(1.2);
+		background: color-mix(in srgb, var(--chrome) 94%, transparent);
+		box-shadow: 0 18px 44px -16px rgba(2, 16, 40, 0.6);
+	}
+	@media (min-width: 720px) {
+		.panel {
+			width: min(35rem, calc(100% - 24px));
+			max-width: none;
+		}
+	}
+	.row {
+		flex: none;
+		padding: 4px;
+	}
+	.row ul {
+		justify-content: center;
+	}
+	.scroll {
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: var(--s-5) var(--s-5) var(--s-2);
+	}
+	.places {
+		display: block;
+	}
+	.places li {
+		display: block;
+		flex: none;
+	}
+	.big {
+		display: block;
+		min-height: var(--tap);
+		padding: var(--s-2) 0;
+		color: #ffffff;
+		text-decoration: none;
+	}
+	.bt {
+		display: block;
+		font-weight: 500;
+		font-size: clamp(1.75rem, 6vw, 2.5rem);
+		line-height: 1.1;
+		letter-spacing: -0.03em;
+	}
+	.bd {
+		display: block;
+		margin-top: 2px;
+		font-size: var(--t-sm);
+		color: var(--side-ink);
+	}
+	.big[aria-current='page'] .bt {
+		color: var(--side-mark);
+	}
+	.big:focus-visible,
+	.signin:focus-visible,
+	.try:focus-visible {
+		outline: 3px solid #ffffff;
+		outline-offset: 2px;
+		border-radius: var(--r-md, 12px);
+	}
+	.more {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+		margin-top: var(--s-4);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--side-line);
+	}
+	.acts {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	.signin,
+	.try {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--tap);
+		padding: 0 var(--s-5);
+		border-radius: var(--r-pill);
+		font-size: var(--t-sm);
+		font-weight: 700;
+		text-decoration: none;
+	}
+	.signin {
+		box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--side-ink-strong) 45%, transparent);
+		color: var(--side-ink-strong);
+	}
+	.try {
+		background: #ffffff;
+		color: #032868;
+	}
+	.choices {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3) var(--s-6);
+	}
+	/* Close is a plain item, never the call to action: a small x before the word, a quiet hover. */
+	@media (min-width: 720px) {
+		.item.closer {
+			gap: var(--s-2);
+		}
+		.item.closer .ic {
+			display: inline-flex;
+		}
+	}
+	.item.closer .sw,
+	.item.closer .t2 {
+		display: none !important;
+	}
+	.item.closer .t {
+		transform: none !important;
+	}
+	@media (hover: hover) {
+		.item.closer:hover {
+			background: rgba(255, 255, 255, 0.14);
+		}
+	}
+	.panel .pill {
+		view-transition-name: none;
+	}
+	/* The links rise in 35ms apart, alongside the 320ms morph. */
+	@media (prefers-reduced-motion: no-preference) {
+		.menu[open] .rise {
+			animation: rise 200ms var(--ease-out) backwards;
+			animation-delay: calc(40ms + var(--i, 0) * 35ms);
+		}
+		.menu[open]::backdrop {
+			animation: scrim 240ms var(--ease-out);
+		}
+	}
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(16px);
+		}
+	}
+	@keyframes scrim {
+		from {
+			opacity: 0;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

@@ -131,7 +131,7 @@
 	}
 	h1 {
 		font-family: var(--sans);
-		font-weight: 800;
+		font-weight: 600;
 		font-size: clamp(40px, 5.6vw, 84px);
 		line-height: 1;
 		letter-spacing: -0.03em;
@@ -141,6 +141,8 @@
 		max-width: 38rem;
 		font-size: clamp(20px, 1.5vw, 23px);
 		line-height: 1.45;
+		letter-spacing: -0.01em;
+		text-wrap: pretty;
 		color: var(--side-ink-strong);
 	}
 	.hero-act {

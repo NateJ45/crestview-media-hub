@@ -9,7 +9,6 @@
 	import type { Snippet } from 'svelte';
 	import Closing from './Closing.svelte';
 	import Dock from './Dock.svelte';
-	import FullMenu from './FullMenu.svelte';
 	import TopLine from './TopLine.svelte';
 	import TryDialog from './TryDialog.svelte';
 	import { backHref, rememberHub } from './hub-return.js';
@@ -57,8 +56,7 @@
 	</main>
 	<Closing {back} />
 </div>
-<Dock {menuOpen} onmenu={() => (menuOpen = true)} />
-<FullMenu bind:open={menuOpen} {back} />
+<Dock bind:menuOpen {back} />
 <TryDialog bind:open={tryOpen} job={tryJob} />
 <ShortcutHelp />
 
@@ -110,6 +108,11 @@
 	main > :global(.page-wrap[data-rhythm='inner']) {
 		gap: clamp(var(--s-12), 8vw, 7rem);
 		padding-block: var(--s-12) clamp(var(--s-12), 8vw, 7rem);
+	}
+	/* Self-spaced bands (staged statement, jobs story, hub preview) carry their own padding. */
+	main > :global(.page-wrap[data-rhythm='flush']) {
+		gap: 0;
+		padding-block: 0;
 	}
 	main > :global(.page-wrap[data-rhythm='inner']:first-child),
 	main > :global(.page-wrap:first-child) {

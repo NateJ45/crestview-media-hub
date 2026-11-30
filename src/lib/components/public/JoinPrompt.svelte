@@ -1,11 +1,13 @@
 <script lang="ts">
-	// The "come and try it" band at the foot of an inner page: full bleed navy, a big headline
+	// The "come and try it" panel at the foot of an inner page: one inset rounded navy panel (the same
+	// ending as the closing form, so every page ends alike), a big headline
 	// (lines rise), the facts as numbered columns and one clear next step. `primary` false
 	// makes the button an outline on a page whose own primary action sits higher up. An
 	// optional `marquee` drifts a short phrase across the top of the band.
 	import { Button } from '#lib/components/ui/index.js';
 	import { coordinatorList, joinFacts, tryHref } from '#lib/content/involved.js';
 	import { lineReveal } from './page-motion.js';
+	import { panelSettle } from './panel-settle.js';
 	import Marquee from './Marquee.svelte';
 
 	let {
@@ -32,34 +34,51 @@
 </script>
 
 <section class="band" aria-labelledby={id}>
-	{#if marquee}<Marquee text={marquee} />{/if}
-	<div class="in">
-		<div class="head">
-			<h2 {id} class="pub-display-1" use:lineReveal>{title}</h2>
-			<p class="lede">{lede}</p>
-		</div>
-		<dl class="facts">
-			{#each facts as f, i (f.title)}
-				<div class="fact">
-					<span class="n" aria-hidden="true">{i + 1}</span>
-					<dt>{f.title}</dt>
-					<dd>{f.text}</dd>
-				</div>
-			{/each}
-		</dl>
-		<div class="act" class:ghost={!primary}>
-			<Button href={button.href} size="lg" iconEnd="arrow-right">{button.label}</Button>
-			{#if ask}<p class="ask">{ask}</p>{/if}
+	<div class="panel" use:panelSettle>
+		{#if marquee}<Marquee text={marquee} />{/if}
+		<div class="in">
+			<div class="head">
+				<h2 {id} class="pub-display-1" use:lineReveal>{title}</h2>
+				<p class="lede">{lede}</p>
+			</div>
+			<dl class="facts">
+				{#each facts as f, i (f.title)}
+					<div class="fact">
+						<span class="n" aria-hidden="true">{i + 1}</span>
+						<dt>{f.title}</dt>
+						<dd>{f.text}</dd>
+					</div>
+				{/each}
+			</dl>
+			<div class="act" class:ghost={!primary}>
+				<Button href={button.href} size="lg" iconEnd="arrow-right">{button.label}</Button>
+				{#if ask}<p class="ask">{ask}</p>{/if}
+			</div>
 		</div>
 	</div>
 </section>
 
 <style>
+	/* The section only insets the panel by the page gutter; no light strip is left under it (the
+	   footer is on the page colour and takes its own space). */
 	.band {
 		width: 100%;
-		background: var(--chrome);
+		padding: 0 var(--gutter) var(--gutter);
+	}
+	.panel {
+		overflow: clip;
+		border-radius: 24px;
+		background: var(--pub-stage);
 		color: var(--side-ink-strong);
-		margin-bottom: var(--s-12);
+		transition: background-color var(--dur-2) var(--press);
+	}
+	@media (hover: hover) {
+		.panel:hover {
+			background: color-mix(in srgb, var(--pub-stage) 93%, var(--pub-on-stage));
+		}
+	}
+	.panel:focus-within {
+		background: color-mix(in srgb, var(--pub-stage) 93%, var(--pub-on-stage));
 	}
 	.in {
 		display: grid;
@@ -67,7 +86,7 @@
 		width: 100%;
 		max-width: var(--public-max);
 		margin-inline: auto;
-		padding: var(--s-12) var(--public-pad);
+		padding: var(--s-12) max(var(--s-5), var(--public-pad));
 	}
 	.head {
 		display: grid;
@@ -81,6 +100,8 @@
 		max-width: 38rem;
 		font-size: clamp(1.1875rem, 1.6vw, 1.5rem);
 		line-height: 1.45;
+		letter-spacing: -0.01em;
+		text-wrap: pretty;
 		color: var(--side-ink);
 	}
 	.facts {
@@ -95,18 +116,24 @@
 		border-top: 1px solid var(--side-line);
 	}
 	.n {
-		font-family: var(--serif);
+		font-family: var(--sans);
 		font-size: clamp(2.5rem, 4vw, 3.5rem);
+		font-weight: 500;
 		line-height: 1;
+		letter-spacing: -0.03em;
+		font-variant-numeric: tabular-nums;
 		color: var(--side-label);
 	}
 	dt {
-		font-weight: 700;
-		font-size: var(--t-md);
+		font-weight: 500;
+		font-size: var(--t-lg);
+		letter-spacing: -0.015em;
 		color: var(--side-ink-strong);
 	}
 	dd {
 		margin: 0;
+		letter-spacing: -0.01em;
+		text-wrap: pretty;
 		line-height: 1.5;
 		color: var(--side-ink);
 	}
@@ -134,9 +161,19 @@
 		color: var(--side-ink);
 	}
 	/* Hover or focus anywhere in the band holds the drifting words still. */
-	.band:hover :global(.track),
-	.band:focus-within :global(.track) {
+	.panel:hover :global(.track),
+	.panel:focus-within :global(.track) {
 		animation-play-state: paused;
+	}
+	@media (min-width: 640px) {
+		.panel {
+			border-radius: 36px;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.panel {
+			transition: none;
+		}
 	}
 	@media (min-width: 1024px) {
 		.in {
