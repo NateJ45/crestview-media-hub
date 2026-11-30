@@ -28,6 +28,9 @@ describe('arriveBy', () => {
 		);
 		expect(arriveBy([job({ arrive: null })])).toBe('11:00 am');
 		expect(arriveBy([job({ arrive: null, time: null })])).toBeNull();
+		// An evening service on a 24-hour clock reads 6:45 pm, never 18:45 pm or 6:45 am.
+		expect(arriveBy([job({ time: '19:30', arrive: '18:45' })])).toBe('6:45 pm');
+		expect(arriveBy([job({ time: '19:30', arrive: null })])).toBe('7:30 pm');
 	});
 });
 

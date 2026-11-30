@@ -106,7 +106,7 @@
 			}
 		}}
 	>
-		<FormLayout>
+		<FormLayout sticky={!!onclose}>
 			<p class="p">That's fine. We'll find someone to cover.</p>
 
 			<dl class="box">

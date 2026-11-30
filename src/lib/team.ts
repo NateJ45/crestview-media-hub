@@ -238,21 +238,51 @@ export function serviceTime(
 	return setup.swapDate && date >= setup.swapDate ? s.after : s.before;
 }
 
-/** "11:00" minus 45 minutes -> "10:15". Times are the Sheet's 12-hour clock without am/pm. */
+/**
+ * "11:00" minus 45 minutes -> "10:15". Times are the Sheet's 12-hour clock without am/pm; an
+ * hour of 13 or more means the Sheet (or a copy of it) used a 24-hour clock, and the answer
+ * stays on that clock ("19:30" minus 45 -> "18:45").
+ */
 export function minusMinutes(time: string, minutes: number): string {
 	const m = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
 	if (!m) return time;
 	let total = Number(m[1]) * 60 + Number(m[2]) - minutes;
+	if (Number(m[1]) >= 13) {
+		total = ((total % 1440) + 1440) % 1440;
+		return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+	}
 	total = ((total % 720) + 720) % 720;
 	const h = Math.floor(total / 60) || 12;
 	return `${h}:${String(total % 60).padStart(2, '0')}`;
 }
 
-/** "9:00" -> "9:00 am"; services run in the morning unless the hour is 12 or 1 to 8. */
+/** Minutes past midnight for a service time on either clock; null when it is not a time. */
+export function timeMinutes(time: string): number | null {
+	const m = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
+	if (!m) return null;
+	const h = Number(m[1]);
+	const min = Number(m[2]);
+	// The Sheet's rule: 7:00 to 11:59 is morning, 12:00 to 6:59 is afternoon. 13 and up is 24-hour.
+	return (h >= 1 && h <= 6 ? h + 12 : h) * 60 + min;
+}
+
+/**
+ * The ONE way a service or arrival time is written for people: "9:30 am", "7:40 pm", "12:15 pm".
+ * Takes the Sheet's 12-hour clock without am/pm or a 24-hour time ("19:40"), so "19:40 pm" can
+ * never appear. Anything that is not a time comes back as it was.
+ */
+export function timeWords(time: string): string {
+	const total = timeMinutes(time);
+	if (total === null) return time;
+	const h24 = Math.floor(total / 60) % 24;
+	const min = String(total % 60).padStart(2, '0');
+	const h = h24 % 12 || 12;
+	return `${h}:${min} ${h24 >= 12 ? 'pm' : 'am'}`;
+}
+
+/** "9:00" -> "9:00 am" (same as timeWords; kept for the many callers). */
 export function withAmPm(time: string): string {
-	const h = Number(time.split(':')[0]);
-	// Same rule as the Sheet's 12-hour times: 7:00 to 11:59 is morning, 12:00 to 6:59 afternoon.
-	return `${time} ${h >= 7 && h <= 11 ? 'am' : 'pm'}`;
+	return timeWords(time);
 }
 
 const DATE_UTC = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`);

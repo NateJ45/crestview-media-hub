@@ -1,21 +1,57 @@
 <script lang="ts">
-	// "Your next Sundays" on /my: one list of rows (56 to 64px), each the date tile, the service
-	// and time, the job as a JobCell on the same line, and "In 8 days" (plus "Confirmed" when
-	// said). The whole row is one button that opens the details in place: every job's time and
-	// room, the note, and that Sunday's actions. The date shows once (the tile is the date; the
-	// button's name says it in words) and standby is the title, never a chip as well.
-	import { Button, JobCell, StatusMark } from '#lib/components/ui/index.js';
+	// "Your next Sundays" on /my, grouped by what is left to do: Pending (you hold a job and have
+	// not said yet), Confirmed, and Standby and away (nothing to answer). Each group has a count.
+	// A pending row carries "Confirm" in the row itself (the same answer as the lead's, shared
+	// through `Answers`, D1 only); tapping the rest of the row opens that Sunday's details in a
+	// bottom sheet on phones (a dialog on wide screens): every job's time and room, the note and
+	// that Sunday's actions. The date shows once (the tile is the date; the button's name says
+	// it in words) and standby is the title, never a chip as well.
+	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { Button, JobCell, Sheet, StatusMark } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { appear, listFlip } from '#lib/motion.js';
+	import { appear } from '#lib/motion.js';
 	import { longDate, withAmPm } from '#lib/team.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
-	import Collapse from './Collapse.svelte';
+	import type { Answers } from './answers.svelte.js';
 	import DateTile from './DateTile.svelte';
 
-	let { sundays }: { sundays: SundayCard[] } = $props();
+	let {
+		sundays,
+		answers,
+		oncant
+	}: {
+		sundays: SundayCard[];
+		answers: Answers;
+		/** Open the "I can't make it" sheet for a Sunday. */
+		oncant: (c: SundayCard) => void;
+	} = $props();
+
+	const yes = (c: SundayCard) => answers.isYes(c.id, c.confirmed);
+	const holds = (c: SundayCard) => c.jobs.length > 0 && !c.away;
+	const groups = $derived(
+		[
+			{ key: 'pending', title: 'Pending', rows: sundays.filter((c) => holds(c) && !yes(c)) },
+			{ key: 'confirmed', title: 'Confirmed', rows: sundays.filter((c) => holds(c) && yes(c)) },
+			{ key: 'other', title: 'Standby and away', rows: sundays.filter((c) => !holds(c)) }
+		].filter((g) => g.rows.length)
+	);
 
 	const uid = $props.id();
-	let open = $state<string | null>(null);
+	let openId = $state<string | null>(null);
+	const card = $derived(sundays.find((c) => c.id === openId) ?? null);
+	// Keep the last card while the sheet slides away, so its content does not vanish mid-close.
+	let shown = $state<SundayCard | null>(null);
+	let sheet = $state(false);
+	$effect(() => {
+		if (card) shown = card;
+	});
+	$effect(() => {
+		if (!sheet) openId = null;
+	});
+	function open(c: SundayCard) {
+		openId = c.id;
+		sheet = true;
+	}
 
 	function title(c: SundayCard): string {
 		const first = c.jobs[0];
@@ -29,81 +65,167 @@
 	}
 </script>
 
-<ul class="sl">
-	{#each sundays as c, i (c.id)}
-		{@const id = encodeURIComponent(c.id)}
-		{@const isOpen = open === c.id}
-		<li animate:listFlip in:appear>
-			<button
-				type="button"
-				class="row"
-				aria-expanded={isOpen}
-				aria-controls="sl-{uid}-{i}"
-				onclick={() => (open = isOpen ? null : c.id)}
-			>
-				<DateTile date={c.date} tone={c.away ? 'none' : (c.jobs[0]?.tone ?? 'none')} />
-				<span class="text">
-					<strong>{title(c)}</strong>
-					<span class="meta">
-						<span class="visually-hidden">{longDate(c.date)}.</span>
-						{c.when}{#if c.learning && c.jobs.length}, someone learning beside you{/if}
-						{#if c.confirmed}<StatusMark>Confirmed</StatusMark>{/if}
-					</span>
-				</span>
-				<span class="jobs">
-					{#if !c.away}
-						{#each c.jobs as j (j.slot)}<JobCell job={j.tone} name={j.role} />{/each}
-					{/if}
-				</span>
-				<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
-			</button>
-			<Collapse open={isOpen} id="sl-{uid}-{i}">
-				<div class="more">
-					{#each c.jobs as j (j.slot)}
-						<p class="meta">
-							{j.role}: {j.service}{j.time ? ` ${withAmPm(j.time)}` : ''}, {j.room}{j.arrive
-								? `. Arrive by ${j.arrive}`
-								: ''}
-						</p>
-					{/each}
-					{#if c.note && !(c.special && c.jobs.length)}<p class="meta">{c.note}</p>{/if}
-					<div class="acts">
-						{#if c.jobs.length && !c.away}
-							<Button size="sm" variant="secondary" href="/my/cant-make-it?id={id}">
-								I can't make it
-							</Button>
-							<Button size="sm" variant="quiet" href="/my/checklist?id={id}">Checklist</Button>
+{#each groups as g (g.key)}
+	<section class="grp" aria-labelledby="sl-{uid}-{g.key}">
+		<h3 class="gh" id="sl-{uid}-{g.key}">
+			{g.title}<span class="n">{g.rows.length}</span>
+		</h3>
+		<ul class="sl">
+			{#each g.rows as c (c.id)}
+				<li in:appear class="li">
+					<button type="button" class="row" aria-haspopup="dialog" onclick={() => open(c)}>
+						<DateTile date={c.date} tone={c.away ? 'none' : (c.jobs[0]?.tone ?? 'none')} />
+						<span class="text">
+							<strong>{title(c)}</strong>
+							<span class="meta">
+								<span class="visually-hidden">{longDate(c.date)}.</span>
+								{c.when}{#if c.learning && c.jobs.length}, someone learning beside you{/if}
+							</span>
+						</span>
+						<span class="jobs">
+							{#if !c.away}
+								{#each c.jobs as j (j.slot)}<JobCell job={j.tone} name={j.role} />{/each}
+							{/if}
+						</span>
+					</button>
+					<span class="act">
+						{#if holds(c) && !yes(c)}
+							<form
+								method="POST"
+								action="/my?/confirm"
+								use:busyEnhance={answers.enhance(c.id, c.date, true)}
+							>
+								<input type="hidden" name="id" value={c.id} />
+								<Button type="submit" size="sm" variant="secondary">
+									Confirm<span class="visually-hidden"> {longDate(c.date)}</span>
+								</Button>
+							</form>
+						{:else if holds(c)}
+							<StatusMark>Confirmed</StatusMark>
 						{/if}
-						<Button size="sm" variant="quiet" href="/my/calendar.ics?id={id}" download>
-							Add to my calendar
+						<button
+							type="button"
+							class="chev"
+							aria-label="Details for {longDate(c.date)}"
+							aria-haspopup="dialog"
+							onclick={() => open(c)}
+						>
+							<Icon name="chevron" size={20} />
+						</button>
+					</span>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/each}
+
+<Sheet bind:open={sheet} title={shown ? longDate(shown.date) : 'This Sunday'}>
+	{#if shown}
+		{@const c = shown}
+		{@const id = encodeURIComponent(c.id)}
+		<div class="more">
+			<p class="meta">{title(c)}, {c.when.toLowerCase()}</p>
+			{#each c.jobs as j (j.slot)}
+				<p class="job">
+					<JobCell job={j.tone} name={j.role} />
+					<span class="meta">
+						{j.service}{j.time ? ` ${withAmPm(j.time)}` : ''}, {j.room}{j.arrive
+							? `. Arrive by ${withAmPm(j.arrive)}`
+							: ''}
+					</span>
+				</p>
+			{/each}
+			{#if c.note && !(c.special && c.jobs.length)}<p class="meta">{c.note}</p>{/if}
+			{#if holds(c)}
+				<p class="state">
+					{#if yes(c)}<StatusMark>You've said you'll be there</StatusMark>{:else}<StatusMark
+							tone="neutral"
+						>
+							Not yet answered
+						</StatusMark>{/if}
+				</p>
+			{/if}
+			<div class="acts">
+				{#if holds(c)}
+					<form
+						method="POST"
+						action={yes(c) ? '/my?/unconfirm' : '/my?/confirm'}
+						use:busyEnhance={answers.enhance(c.id, c.date, !yes(c))}
+					>
+						<input type="hidden" name="id" value={c.id} />
+						<Button type="submit" variant={yes(c) ? 'secondary' : 'primary'} icon="check" full>
+							{yes(c) ? 'Change my mind' : "I'll be there"}
 						</Button>
-					</div>
-				</div>
-			</Collapse>
-		</li>
-	{/each}
-</ul>
+					</form>
+					<Button
+						variant="secondary"
+						full
+						href="/my/cant-make-it?id={id}"
+						onclick={(e: MouseEvent) => {
+							if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+							e.preventDefault();
+							sheet = false;
+							oncant(c);
+						}}
+					>
+						I can't make it
+					</Button>
+					<Button variant="quiet" href="/my/checklist?id={id}" icon="list">Checklist</Button>
+				{/if}
+				<Button variant="quiet" href="/my/calendar.ics?id={id}" download icon="calendar">
+					Add to my calendar
+				</Button>
+			</div>
+		</div>
+	{/if}
+</Sheet>
 
 <style>
+	.grp + .grp {
+		border-top: 1px solid var(--ln);
+	}
+	.gh {
+		display: flex;
+		align-items: baseline;
+		gap: var(--s-2);
+		margin: 0;
+		padding: var(--s-3) var(--card-pad) var(--s-1);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: 700;
+	}
+	.n {
+		color: var(--ink3);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
 	.sl {
 		list-style: none;
 		margin: 0;
 		padding: 0;
+		container-type: inline-size;
 	}
 	.sl > li + li {
 		border-top: 1px solid var(--ln);
 	}
-	/* Four columns, the same in every row: date, words, job, chevron. */
+	/* The row is the open button and, beside it, the answer and a chevron. */
+	.li {
+		display: flex;
+		align-items: center;
+		min-height: 64px;
+	}
+	/* Three columns, the same in every row: date, words, job. */
 	.row {
+		flex: 1 1 auto;
+		min-width: 0;
+		align-self: stretch;
 		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) var(--job-w) auto;
-		grid-template-areas: 'tile text jobs chev';
+		grid-template-columns: auto minmax(0, 1fr) var(--job-w);
+		grid-template-areas: 'tile text jobs';
 		align-items: center;
 		column-gap: var(--s-3);
 		row-gap: var(--s-1);
-		width: 100%;
-		min-height: 64px;
-		padding: var(--s-2) var(--card-pad);
+		padding: var(--s-2) var(--s-2) var(--s-2) var(--card-pad);
 		border: 0;
 		background: transparent;
 		color: var(--ink);
@@ -115,12 +237,14 @@
 	.row:hover {
 		background: var(--sf2);
 	}
-	.row:focus-visible {
+	.row:focus-visible,
+	.chev:focus-visible {
 		outline: 3px solid var(--acc);
 		outline-offset: -3px;
 	}
 	/* The tile is a little smaller in a row than on its own. */
 	.row :global(.tile) {
+		grid-area: tile;
 		width: 48px;
 		height: 48px;
 	}
@@ -130,6 +254,9 @@
 		flex-direction: column;
 		gap: 2px;
 		min-width: 0;
+	}
+	.text strong {
+		font-weight: 650;
 	}
 	.jobs {
 		grid-area: jobs;
@@ -141,12 +268,6 @@
 		min-height: 22px;
 		gap: var(--s-2);
 	}
-	.text strong {
-		font-weight: 650;
-	}
-	.row :global(.tile) {
-		grid-area: tile;
-	}
 	.meta {
 		display: flex;
 		flex-wrap: wrap;
@@ -156,47 +277,77 @@
 		color: var(--ink3);
 		font-size: var(--t-sm);
 	}
+	.act {
+		flex: none;
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+		padding-right: var(--s-1);
+	}
+	.act form {
+		display: contents;
+	}
 	.chev {
-		grid-area: chev;
-		display: inline-flex;
+		display: grid;
+		place-items: center;
+		width: var(--tap);
+		min-height: var(--tap);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
 		color: var(--ink3);
-		transform: rotate(90deg);
+		cursor: pointer;
+	}
+	.chev :global(svg) {
 		transition: transform var(--dur-2) var(--ease-out);
 	}
-	.row[aria-expanded='true'] .chev {
-		transform: rotate(-90deg);
+	.chev:hover :global(svg) {
+		transform: translateX(2px);
+	}
+	/* A narrow list: the job moves under the words, still on one line down the list. */
+	@container (max-width: 34rem) {
+		.row {
+			grid-template-columns: auto minmax(0, 1fr);
+			grid-template-areas:
+				'tile text'
+				'tile jobs';
+		}
+		/* The whole row opens the details, so the chevron is left out and the answer keeps the room. */
+		.act {
+			padding-right: var(--card-pad);
+		}
+		.chev {
+			display: none;
+		}
 	}
 	.more {
 		display: grid;
-		gap: var(--s-2);
-		padding: 0 var(--card-pad) var(--s-4) calc(var(--card-pad) + 48px + var(--s-3));
+		gap: var(--s-3);
 	}
-	.acts {
+	.job {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-3);
+		margin: 0;
+	}
+	.state {
+		margin: 0;
+	}
+	.acts {
+		display: grid;
 		gap: var(--s-2);
 		margin-top: var(--s-1);
 	}
-	/* A narrow list: the job moves under the words, still on one line down the list. */
-	.sl {
-		container-type: inline-size;
-	}
-	@container (max-width: 30rem) {
-		.row {
-			grid-template-columns: auto minmax(0, 1fr) auto;
-			grid-template-areas:
-				'tile text chev'
-				'tile jobs chev';
-		}
-	}
-	@media (max-width: 479.98px) {
-		.more {
-			padding-left: var(--card-pad);
-		}
+	.acts form {
+		display: contents;
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.chev {
+		.chev :global(svg) {
 			transition: none;
+		}
+		.chev:hover :global(svg) {
+			transform: none;
 		}
 	}
 </style>

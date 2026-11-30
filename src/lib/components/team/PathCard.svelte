@@ -15,7 +15,7 @@
 			max={step.total}
 			label="Steps done on the {step.label} path"
 			unit="steps done"
-			size={88}
+			size={64}
 			color="var(--{step.tone})"
 		/>
 		<p class="words">
@@ -23,7 +23,7 @@
 			<span>Next: {step.title}</span>
 		</p>
 	</div>
-	<Button variant="secondary" full href="/my/learn/paths?job={step.job}">Open my path</Button>
+	<Button variant="secondary" href="/my/learn/paths?job={step.job}">Open my path</Button>
 </Card>
 
 <style>
@@ -31,6 +31,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-4);
+		margin-bottom: var(--s-3);
 	}
 	.words {
 		margin: 0;

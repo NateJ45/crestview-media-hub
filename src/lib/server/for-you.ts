@@ -987,12 +987,34 @@ const once = <T>(f: () => Promise<T>) => {
 };
 
 /** The list for one person, newest first. A broken source is left out, never the whole list. */
-export async function forYou(
+// The layout's rail and the page under it both ask for the same list in one request: the list is
+// built once per request (keyed by `owner`, the request's locals), which halves /my/for-you.
+const perRequest = new WeakMap<object, Promise<ForYouList>>();
+
+export function forYou(
 	db: D1Database,
 	v: ForYouViewer,
 	sources: ForYouSource[] = FOR_YOU_SOURCES,
-	/** `everything`: ignore "Show in the hub" (push has its own switch, push.ts). */
 	opts: { everything?: boolean } = {}
+): Promise<ForYouList> {
+	if (!v.owner || sources !== FOR_YOU_SOURCES || opts.everything)
+		return buildForYou(db, v, sources, opts);
+	let p = perRequest.get(v.owner);
+	if (!p) {
+		p = buildForYou(db, v, sources, opts);
+		perRequest.set(v.owner, p);
+		// A failure is not remembered: the next ask tries again.
+		p.catch(() => perRequest.delete(v.owner!));
+	}
+	return p;
+}
+
+async function buildForYou(
+	db: D1Database,
+	v: ForYouViewer,
+	sources: ForYouSource[],
+	/** `everything`: ignore "Show in the hub" (push has its own switch, push.ts). */
+	opts: { everything?: boolean }
 ): Promise<ForYouList> {
 	const key = v.key ?? v.rota;
 	if (!key || !can(v.roles, 'notices.read')) return { items: [], unread: 0, badge: 0 };

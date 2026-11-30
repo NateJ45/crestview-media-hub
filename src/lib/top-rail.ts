@@ -4,7 +4,7 @@
 // (`#lib/server/rail.ts`), so the rail never changes shape after the page paints.
 import { can, type AnyRole } from './capabilities.js';
 import { inAdmin } from './admin-nav.js';
-import { inWorship } from './team.js';
+import { inWorship, timeWords } from './team.js';
 import type { NoticeItem } from './notices.js';
 
 /** The signed-in person's next Sunday with a job, cut down to what the chip shows. */
@@ -23,6 +23,23 @@ export interface RailSunday {
 	confirmed: boolean;
 }
 
+/** A live run right now (live-run.ts), cut down for the rail: the run, not the schedule. */
+export interface RailLive {
+	service: string;
+	/** 1-based item the run is on. */
+	item: number;
+	count: number;
+}
+
+/** What the service clock says while a run is live: it follows the run's own item. */
+export function liveRailWords(l: RailLive): { word: string; readout: string; aria: string } {
+	return {
+		word: 'Live',
+		readout: `${l.item} of ${l.count}`,
+		aria: `${l.service} is live, item ${l.item} of ${l.count}`
+	};
+}
+
 export interface RailData {
 	/** Someone with Sundays (team.enter): the chip, the bell and the quick action may show. */
 	hasSundays: boolean;
@@ -34,6 +51,8 @@ export interface RailData {
 	notices?: NoticeItem[];
 	/** Lines in the coordinators' "Needs you" queue; null unless rota.read. */
 	needs: number | null;
+	/** The live run, when one is on (the clock then follows it); undefined or null otherwise. */
+	live?: RailLive | null;
 }
 
 export type RailWorkspace = 'team' | 'worship' | 'admin';
@@ -114,11 +133,12 @@ export interface Chip {
 export function sundayChip(s: RailSunday): Chip {
 	const short = chipDay(s.date);
 	const job = s.more > 0 ? `${s.role} +${s.more}` : s.role;
-	const text = [short, job, s.time].filter(Boolean).join(' · ');
+	const when = s.time ? timeWords(s.time) : null;
+	const text = [short, job, when].filter(Boolean).join(' · ');
 	return {
 		text,
 		short,
-		label: `Your next Sunday: ${short}, ${job}${s.time ? `, ${s.time}` : ''}`
+		label: `Your next Sunday: ${short}, ${job}${when ? `, ${when}` : ''}`
 	};
 }
 

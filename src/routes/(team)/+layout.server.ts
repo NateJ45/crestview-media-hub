@@ -49,6 +49,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			: requireRole(locals, 'volunteer', url);
 	depends('rota:data'); // ROTA_DEP in live.svelte.ts
 	depends('hub:notices'); // the bell: re-read on focus, navigation and after an answer
+	depends('live:data'); // the rail's clock follows a live run
 	const meta = await getMeta(env.DB);
 	// FORMS_IN_APP = "on": the in-app check-in, training and problem pages exist and the
 	// Google Form links point at them instead (the Google Form stays as a quiet fallback).

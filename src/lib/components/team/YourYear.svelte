@@ -3,12 +3,22 @@
 	// job's colour, the ones still ahead hatched, a key with the numbers, and the year as a strip
 	// of service days. A gentle pace line against your own "max per month". Never red, never
 	// anyone else's numbers. The chart is the BarChart (its hidden table is the text version).
+	// On My Sundays the two numbers and the pace line show; the chart and the strip are one tap
+	// away under "By month" (they are not on the Academy's Progress page, so they stay here).
 	import { Button, Card, BarChart, YearStrip } from '#lib/components/ui/index.js';
+	import { appear } from '#lib/motion.js';
 	import { JOB_WORDS, monthWords, yearByMonth } from '#lib/chart-data.js';
 	import type { MyYearCard } from '#lib/server/my-dashboard.js';
 
 	let { year, today }: { year: MyYearCard; today: string } = $props();
-	const sundays = (n: number) => (n === 1 ? 'Sunday' : 'Sundays');
+	// "Sundays" while every day counted is a Sunday; a Christmas Eve service makes it "services".
+	const allSundays = $derived(
+		year.days.every((d) => new Date(`${d.date.slice(0, 10)}T12:00:00Z`).getUTCDay() === 0)
+	);
+	const sundays = (n: number) =>
+		allSundays ? (n === 1 ? 'Sunday' : 'Sundays') : n === 1 ? 'service' : 'services';
+	const uid = $props.id();
+	let more = $state(false);
 	const chart = $derived(yearByMonth(year.days, year.year));
 	const thisMonth = $derived(chart.months.findIndex((m) => m.month === today.slice(0, 7)));
 	const bars = $derived(
@@ -44,38 +54,55 @@
 				<dd><strong>{year.ahead}</strong> {sundays(year.ahead)}</dd>
 			</div>
 		</dl>
-		{#if year.served + year.ahead > 0}
-			<BarChart
-				data={bars}
-				caption="Your Sundays by month in {year.year}, by job"
-				unit={['Sunday', 'Sundays']}
-				height={150}
-				current={thisMonth}
-				solid
-			/>
-			<ul class="key" aria-label="Key: your Sundays by job">
-				{#each chart.jobs as j (j.job)}
-					<li>
-						<span class="sw" style:background="var(--{j.job}solid)" aria-hidden="true"></span>
-						{JOB_WORDS[j.job]}, {j.count}
-					</li>
-				{/each}
-				{#if chart.aheadTotal}
-					<li><span class="sw ahead" aria-hidden="true"></span>Still ahead, {chart.aheadTotal}</li>
-				{/if}
-			</ul>
-		{/if}
-		{#if year.days.length}
-			<YearStrip days={year.days} {today} label="Your service days in {year.year}" />
-		{:else}
-			<p class="sub">No Sundays on the rota for {year.year} yet.</p>
-		{/if}
 		{#if year.pace}
 			<div class="pace">
 				<p>{year.pace.text}</p>
 				{#if year.pace.over}
 					<Button variant="secondary" href="/my/details#away">Tell us days you'll be away</Button>
 				{/if}
+			</div>
+		{/if}
+		{#if year.days.length}
+			<div>
+				<Button
+					variant="quiet"
+					size="sm"
+					aria-expanded={more}
+					aria-controls="yy-{uid}"
+					onclick={() => (more = !more)}
+				>
+					{more ? 'Hide the months' : 'See it by month'}
+				</Button>
+			</div>
+		{:else}
+			<p class="sub">No Sundays on the rota for {year.year} yet.</p>
+		{/if}
+		{#if more}
+			<div class="yy" id="yy-{uid}" in:appear>
+				{#if year.served + year.ahead > 0}
+					<BarChart
+						data={bars}
+						caption="Your Sundays by month in {year.year}, by job"
+						unit={['Sunday', 'Sundays']}
+						height={130}
+						current={thisMonth}
+						solid
+					/>
+					<ul class="key" aria-label="Key: your Sundays by job">
+						{#each chart.jobs as j (j.job)}
+							<li>
+								<span class="sw" style:background="var(--{j.job}solid)" aria-hidden="true"></span>
+								{JOB_WORDS[j.job]}, {j.count}
+							</li>
+						{/each}
+						{#if chart.aheadTotal}
+							<li>
+								<span class="sw ahead" aria-hidden="true"></span>Still ahead, {chart.aheadTotal}
+							</li>
+						{/if}
+					</ul>
+				{/if}
+				<YearStrip days={year.days} {today} label="Your service days in {year.year}" />
 			</div>
 		{/if}
 	</div>

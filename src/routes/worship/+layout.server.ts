@@ -17,6 +17,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	const who = requireCan(locals, 'worship.enter', url);
 	depends('rota:data');
 	depends('hub:notices');
+	depends('live:data'); // the rail's clock follows a live run
 	const meta = await getMeta(env.DB);
 	const rail = await loadRail(
 		locals,

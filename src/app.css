@@ -105,7 +105,7 @@
 	--row-list: 3rem; /* ListRow, 48px */
 	--side-row: 2.25rem; /* sidebar item, 36px */
 	--card-pad: 1rem; /* 16px, 20px from 1024px */
-	--tab-label: 0.75rem; /* 12px phone tab bar labels (13px Large); the one size under 13px */
+	--tab-label: 0.8125rem; /* 13px phone tab bar labels, the same as the smallest text anywhere */
 
 	/* Motion (DESIGN.md "Motion"): fast, under 300ms for UI; fades or nothing when reduced */
 	--dur-1: 120ms; /* press, colour */
@@ -1587,7 +1587,9 @@ textarea.input {
 	order: 7;
 }
 .my .o1:not(:has(*)),
-.my .o3:not(:has(*)) {
+.my .o2:not(:has(*)),
+.my .o3:not(:has(*)),
+.my .o5:not(:has(*)) {
 	display: none;
 }
 @media (min-width: 1280px) {
