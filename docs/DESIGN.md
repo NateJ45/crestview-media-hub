@@ -936,6 +936,15 @@ under "Other jobs, n" so six cards of links never bury the page) beside "Somethi
 "Search the Academy" opens the palette. A worship-only reader gets no job paths, checklists or
 rota.
 
+### Ways into the sound desk (2026-11-30)
+
+Nathan: it was not clear from the Academy how to reach the sound desk trainer, and it should be more prominent for Sound. It stays out of the tabs (no sixth tab, no second menu or pill strip); instead it is a card, a lead block, an aside link and a search row, all behind the page's own capability (`practice.play`) and all saying "Being checked against the booth" until `deskTrainerChecked` is set (README "Ways into the trainer").
+
+- **Home card** (`academy/DeskCard`): a headed `Card` "Sound desk", `sem="job-sound"` (mic icon, Sound hue, word), a picture of the desk in a rounded well (top-down render, light twin in the light theme through the shared switch, the flat `DeskSketch` if the set or a picture is missing), one line and one primary "Open the desk". Lead version: straight under the bento, full width, picture and words side by side from 720px, the line in `--t-lg`; it is raised, not lifted (the bento's lead tile is the screen's one lifted element). Normal version: slim (a 9rem picture beside the words) in the side column under "Something's wrong?", beside "Your progress by job", so it uses width instead of adding a row. Who gets which is `deskLeadFor` over the person's own `jobs` (learning, trained or a ticked Sound step), never anyone else's numbers.
+- **Sound path lead** (`academy/DeskPathLead`): "Start at the desk" above the steps, header link "Open the desk", then a `ListRow` per mode; a mode with no address (Rotate in 3D) is a plain row, never a second link to the same place.
+- **Aside link** (`academy/DeskAsideLink`): one card in the aside of a Sound guide or lesson about the desk; never inside the guide text.
+- **Don't:** add the trainer to `academyTabs`, put a desk link on My Sundays (learning lives in the Academy), or show a red or "not yet" state for anyone who has not opened it.
+
 ### Bento (2026-11-30, fix-bento)
 
 The owner asked for "a bento touch" on the Academy home and on "Your year" (`team/YourYear`, on `/my` from 720px and on `/my/learn/progress`). Everything else in the signed-in hub stays a grid of headed cards. A bento is a small composed block of FIXED, glanceable tiles of mixed sizes that tile into a clean rectangle with no holes; each tile shows one thing big (a number with its word, a ring, medallions, the next step) under a small caption, with no header band, and one tile is clearly the largest. Lists that grow stay in normal cards below it.

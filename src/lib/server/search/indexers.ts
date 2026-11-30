@@ -29,6 +29,7 @@ import { liveMeetings } from '../meetings.js';
 import { livePaths } from '../training-paths.js';
 import { loadDirectory } from '../profiles.js';
 import { DRILLS } from '#lib/practice/drills.js';
+import { DESK_CAP, DESK_HREF, DESK_KEYWORDS } from '#lib/desk-entry.js';
 import { pageText } from '../search-sources.js';
 import type { SearchUnit } from './units.js';
 import { library, libraryNow } from './library.js';
@@ -659,6 +660,16 @@ const screens: Indexer = {
 				'practice.play',
 				'Academy',
 				'drills games warm up practise'
+			),
+			// The sound desk trainer (an Academy page with no tab of its own), by every name the
+			// booth calls the desk. Same capability as the page: never worship-only or church staff.
+			screen(
+				DESK_HREF,
+				'Sound desk trainer',
+				'Every control on the sound desk, one at a time, then try the gain, EQ and fader. Explore, Rotate in 3D and Try it.',
+				DESK_CAP,
+				'Academy, Sound',
+				DESK_KEYWORDS
 			),
 			...DRILLS.map((d) =>
 				screen(

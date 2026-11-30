@@ -12,6 +12,7 @@ import { guides as learnVideos, guideLength } from '#lib/content/learn.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
 import { checklistSlug } from '#lib/checklists.js';
 import { JOBS, jobsOf, NAV_SECTIONS, PROBLEM_FORM_URL, teamWorkspace } from '#lib/team.js';
+import { DESK_HREF, DESK_KEYWORDS, mayOpenDesk } from '#lib/desk-entry.js';
 import { areaLabel } from '#lib/wiki/types.js';
 import { addDays, comingSunday, dateWords, shortDay } from '#lib/search/dates.js';
 import type { SearchIndex, SearchItem } from '#lib/search/types.js';
@@ -460,6 +461,17 @@ const screensSource: SearchSource = {
 					keywords: ['churchfront', 'videos', 'invite', 'training']
 				}
 			);
+			// The sound desk trainer: an Academy page with no tab, found by any name for the desk.
+			if (mayOpenDesk(viewer.roles))
+				out.push({
+					kind: 'screen',
+					key: `screen:${DESK_HREF}`,
+					href: DESK_HREF,
+					title: 'Sound desk trainer',
+					where: 'Academy',
+					text: 'Every control on the sound desk, then try the gain, EQ and fader.',
+					keywords: DESK_KEYWORDS.split(' ')
+				});
 		}
 		// The Worship workspace. Someone with no Sundays also gets Courses and Churchfront, the
 		// two team pages that are open to the worship roles.

@@ -12,6 +12,9 @@
 	import { tick } from 'svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { Badge, Button, Card, PageAside, Ring } from '#lib/components/ui/index.js';
+	import DeskPathLead from '#lib/components/academy/DeskPathLead.svelte';
+	import { mayOpenDesk } from '#lib/desk-entry.js';
+	import { deskTrainerChecked } from '#lib/content/desk-controls.js';
 	import { pathNeeds, stepsLeftWords } from '#lib/page-aside.js';
 	import { can } from '#lib/capabilities.js';
 	import { drillsForPath } from '#lib/practice/drills.js';
@@ -58,7 +61,7 @@
 <div class="page-wrap page-col">
 	<AcademyHeader
 		current="/my/learn/paths"
-		lede="One job at a time, in small steps. Tick the guides and videos as you go; a coordinator signs off the Sundays."
+		lede="One job at a time, in small steps. Tick the guides and videos as you go; a coordinator signs off the Sundays. Sound starts at the sound desk trainer."
 	>
 		{#snippet actions()}
 			{#if data.formsInApp}
@@ -74,6 +77,12 @@
 	<PageAside first label="This path at a glance">
 		{#if form?.message}
 			<p class={form.ok ? 'note-good' : 'note-bad'} role="status">{form.message}</p>
+		{/if}
+
+		<!-- Sound starts at the desk: the trainer's modes, above the steps (DESIGN.md "Ways into
+		     the sound desk"). Behind the trainer's own capability. -->
+		{#if path.job === 'sound' && mayOpenDesk(page.data.myRoles)}
+			<DeskPathLead checked={deskTrainerChecked} />
 		{/if}
 
 		{#if data.intros[path.job]?.blocks?.length}
@@ -183,14 +192,6 @@
 							{#each drillsForPath(path.job) as d (d.id)}
 								<li><a href="/my/learn/practice/{d.id}">{d.title}</a></li>
 							{/each}
-						</ul>
-					</div>
-				{/if}
-				{#if path.job === 'sound' && can(page.data.myRoles, 'practice.play')}
-					<div class="pa-links">
-						<p class="pa-with">Get to know the desk</p>
-						<ul>
-							<li><a href="/my/learn/desk">Sound desk, one control at a time</a></li>
 						</ul>
 					</div>
 				{/if}

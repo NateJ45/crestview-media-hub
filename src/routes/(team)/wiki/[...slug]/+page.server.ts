@@ -7,6 +7,7 @@ import { canEditGuideIn } from '#lib/worship-access.js';
 import { assetIdsIn, assetSizes, getPageBySlug } from '#lib/server/wiki.js';
 import { libraryForGuide, seesPrivate } from '#lib/server/library.js';
 import { parseWiki } from '#lib/editor/markdown.js';
+import { guideLinksDesk, mayOpenDesk } from '#lib/desk-entry.js';
 import { breadcrumb, findNode, prevNext } from '#lib/wiki/reader.js';
 import type { PageServerLoad } from './$types';
 
@@ -39,6 +40,11 @@ export const load: PageServerLoad = async ({ params, parent, locals }) => {
 		sources: can(locals.roles, 'library.read')
 			? await libraryForGuide(env.DB, page.slug, { priv: seesPrivate(locals.roles) })
 			: [],
-		canEdit
+		canEdit,
+		// One "Open the desk trainer" link in the aside for a Sound guide about the desk, for
+		// people who may open the trainer. The guide's own words are never touched.
+		desk:
+			mayOpenDesk(locals.roles) &&
+			guideLinksDesk({ area: full.area, jobs: full.jobs, title: full.title, body })
 	};
 };

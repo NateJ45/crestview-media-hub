@@ -11,6 +11,8 @@ import { requireCan } from '#lib/server/guards.js';
 import { nextLearningStep, nextStepFrom } from '#lib/server/my-dashboard.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadXp } from '#lib/server/xp.js';
+import { loadDeskPicture } from '#lib/server/desk-entry.js';
+import { deskLeadFor, mayOpenDesk } from '#lib/desk-entry.js';
 import { listPages } from '#lib/server/wiki.js';
 import type { PageServerLoad } from './$types';
 
@@ -23,6 +25,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const rota = can(locals.roles, 'team.enter') ? (locals.rota ?? null) : null;
 	// Everything that does not depend on another read starts together.
 	const pages = rota ? listPages(env.DB) : null;
+	// The "Sound desk" card: only for people who may open the trainer (its own capability).
+	const deskPic = mayOpenDesk(locals.roles) ? loadDeskPicture(env.MEDIA) : null;
 	const [xpFull, firstRun] = await Promise.all([
 		loadXp(locals, env.DB, {
 			person,
@@ -93,6 +97,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			troubleHref: guides.troubleHref,
 			recent: guides.recent
 		},
+		// The sound desk trainer's card: a lead card for someone whose own Sound path or training
+		// includes Sound, a normal card lower down for everyone else on the team.
+		desk: deskPic ? { lead: deskLeadFor(jobs), picture: await deskPic } : null,
 		// The invitation to join Churchfront, until the person says they have.
 		inviteChurchfront: !!firstRun && !firstRun.done.includes('churchfront')
 	};

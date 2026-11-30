@@ -170,7 +170,8 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'academy',
-		version: 1,
+		// 2: the "Sound desk" card (2026-11-30).
+		version: 2,
 		kind: 'page',
 		name: 'Academy home',
 		cap: 'team.enter',
@@ -187,6 +188,12 @@ export const teamTours: Tour[] = [
 				title: 'Your level',
 				body: 'You earn XP by learning. Only you see your numbers.',
 				place: 'bottom'
+			},
+			{
+				target: 'desk-card',
+				title: 'The sound desk',
+				body: 'The real desk, one control at a time. Open it whenever you like.',
+				place: 'top'
 			},
 			{
 				target: 'academy-tabs',
