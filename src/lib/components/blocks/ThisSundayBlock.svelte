@@ -9,10 +9,11 @@
 	const thisSunday = $derived(page.data.sunday ?? fallbackSunday);
 </script>
 
-<div class="onair-wrap {block.span ?? ''}"><OnAir day={thisSunday} /></div>
+<div class="onair-wrap {block.span ?? ''}" data-joined><OnAir day={thisSunday} /></div>
 
 <style>
+	/* The status row belongs to the player under it: pull that block up to one --pub-stack-2. */
 	.onair-wrap {
-		margin-bottom: var(--s-6);
+		margin-bottom: calc(var(--pub-stack-2) - var(--pub-section));
 	}
 </style>

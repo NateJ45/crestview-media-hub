@@ -30,7 +30,7 @@
 	/* ---------- The way in ---------- */
 	/* A full-width sky band (light in the light theme), with the form on a white card. */
 	.join {
-		scroll-margin-top: var(--sticky-top);
+		scroll-margin-top: var(--pub-anchor);
 		position: relative;
 		isolation: isolate;
 		display: grid;

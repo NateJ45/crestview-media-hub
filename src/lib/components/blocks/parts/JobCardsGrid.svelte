@@ -63,16 +63,16 @@
 
 <style>
 	.jobs-block {
-		scroll-margin-top: var(--s-12);
+		scroll-margin-top: var(--pub-anchor);
 		display: grid;
-		gap: var(--s-6);
+		gap: var(--pub-stack-2);
 	}
 	.jobs {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: var(--s-8) var(--gutter);
+		gap: var(--pub-stack-2) var(--pub-grid-gap);
 	}
 	.jobs li {
 		display: grid;

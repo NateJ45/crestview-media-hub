@@ -29,6 +29,6 @@
 <style>
 	.block {
 		display: grid;
-		gap: var(--s-5);
+		gap: var(--pub-stack-2);
 	}
 </style>

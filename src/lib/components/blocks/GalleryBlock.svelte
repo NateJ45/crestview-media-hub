@@ -248,7 +248,7 @@
 <style>
 	.gallery {
 		display: grid;
-		gap: var(--s-5);
+		gap: var(--pub-stack-2);
 		min-width: 0;
 	}
 	.row {
@@ -256,15 +256,15 @@
 		margin: 0;
 		padding: 0;
 		display: flex;
-		gap: 12px;
+		gap: var(--pub-grid-gap);
 		overflow-x: auto;
 		scroll-snap-type: x mandatory;
 		scrollbar-width: none;
 		overscroll-behavior-x: contain;
 		/* The next tile peeks past the edge: the page gutter is bled through. */
-		margin-inline: calc(var(--public-pad) * -1);
-		padding-inline: var(--public-pad);
-		scroll-padding-inline: var(--public-pad);
+		margin-inline: calc(var(--pub-gutter) * -1);
+		padding-inline: var(--pub-gutter);
+		scroll-padding-inline: var(--pub-gutter);
 	}
 	.row::-webkit-scrollbar {
 		display: none;
@@ -352,7 +352,7 @@
 			grid-template-columns: repeat(12, minmax(0, 1fr));
 			grid-auto-rows: clamp(170px, 15vw, 250px);
 			grid-auto-flow: dense;
-			gap: 14px;
+			gap: var(--pub-grid-gap);
 			overflow: visible;
 			margin-inline: 0;
 			padding-inline: 0;

@@ -379,9 +379,9 @@
 		display: grid;
 		gap: var(--s-5);
 		width: 100%;
-		max-width: var(--public-max);
+		max-width: var(--pub-max);
 		margin-inline: auto;
-		padding: calc(var(--topline-h) + var(--s-6)) var(--public-pad) var(--dock-clear);
+		padding: calc(var(--topline-h) + var(--s-6)) var(--pub-gutter) var(--dock-clear);
 	}
 	.words {
 		display: grid;

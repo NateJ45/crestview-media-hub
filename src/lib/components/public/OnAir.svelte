@@ -87,7 +87,7 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: var(--s-3);
+		gap: var(--pub-grid-gap);
 	}
 	@media (min-width: 720px) {
 		ul {
@@ -98,7 +98,7 @@
 		display: flex;
 		align-items: flex-start;
 		gap: var(--s-4);
-		padding: var(--s-4) var(--s-5);
+		padding: var(--pub-card-pad);
 		border-radius: var(--r-md);
 		background: var(--sf);
 		box-shadow: var(--e-1);

@@ -30,7 +30,7 @@
 		display: grid;
 		gap: var(--s-2);
 		justify-items: start;
-		padding: var(--s-4) var(--s-5);
+		padding: var(--pub-card-pad);
 	}
 	.news p {
 		line-height: 1.5;

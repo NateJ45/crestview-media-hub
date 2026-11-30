@@ -38,8 +38,8 @@
 <style>
 	.block {
 		display: grid;
-		gap: var(--s-5);
-		scroll-margin-top: var(--s-12);
+		gap: var(--pub-stack-2);
+		scroll-margin-top: var(--pub-anchor);
 	}
 	.groups {
 		display: grid;

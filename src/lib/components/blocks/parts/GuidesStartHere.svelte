@@ -80,17 +80,17 @@
 <style>
 	.block {
 		display: grid;
-		gap: var(--s-5);
+		gap: var(--pub-stack-2);
 	}
 	/* Phone: a swipe row, so four videos take one screen, not four. */
 	.start {
 		display: flex;
-		gap: var(--s-4);
-		margin-inline: calc(-1 * var(--public-pad));
-		padding-inline: var(--public-pad);
+		gap: var(--pub-grid-gap);
+		margin-inline: calc(-1 * var(--pub-gutter));
+		padding-inline: var(--pub-gutter);
 		overflow-x: auto;
 		scroll-snap-type: x mandatory;
-		scroll-padding-inline: var(--public-pad);
+		scroll-padding-inline: var(--pub-gutter);
 		scrollbar-width: none;
 		overscroll-behavior-x: contain;
 	}
@@ -146,7 +146,7 @@
 		.start {
 			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: var(--s-8) var(--s-5);
+			gap: var(--pub-stack-2) var(--pub-grid-gap);
 			margin-inline: 0;
 			padding-inline: 0;
 			overflow: visible;

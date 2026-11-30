@@ -95,14 +95,15 @@
 	.eyebrow {
 		max-width: 34em;
 		margin-inline: auto;
-		padding-block: var(--s-16, 64px) var(--s-10);
+		/* It leads into the closing panel: pulled up to it by half a section (--pub-section-tight). */
+		margin-bottom: calc(-1 * var(--pub-section-tight));
 		text-align: center;
-		scroll-margin-top: var(--sticky-top);
+		scroll-margin-top: var(--pub-anchor);
 	}
 	.eyebrow p {
 		display: grid;
 		justify-items: center;
-		gap: var(--s-4);
+		gap: var(--pub-stack-1);
 		margin: 0;
 		font-size: var(--pub-lede);
 		font-weight: 500;
@@ -146,7 +147,7 @@
 	}
 	.roles-wrap {
 		display: grid;
-		scroll-margin-top: var(--sticky-top);
+		scroll-margin-top: var(--pub-anchor);
 	}
 	/* ---------- Where we need people ---------- */
 	.roles {

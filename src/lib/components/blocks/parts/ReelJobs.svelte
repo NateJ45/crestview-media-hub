@@ -61,13 +61,13 @@
 	ul {
 		list-style: none;
 		margin: 0 auto;
-		padding: 0 var(--public-pad);
-		max-width: calc(var(--public-max) + 2 * var(--public-pad));
+		padding: 0 var(--pub-gutter);
+		max-width: calc(var(--pub-max) + 2 * var(--pub-gutter));
 		display: flex;
 		gap: var(--gutter);
 		overflow-x: auto;
 		scroll-snap-type: x mandatory;
-		scroll-padding-inline: var(--public-pad);
+		scroll-padding-inline: var(--pub-gutter);
 		scrollbar-width: thin;
 	}
 	li {

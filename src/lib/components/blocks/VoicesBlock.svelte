@@ -47,9 +47,9 @@
 		position: relative;
 		isolation: isolate;
 		display: grid;
-		gap: var(--s-8);
+		gap: var(--pub-stack-2);
 		padding-block: var(--pub-section);
-		scroll-margin-top: var(--sticky-top);
+		scroll-margin-top: var(--pub-anchor);
 		min-width: 0;
 	}
 	/* No picture: a full-width tint band behind the quotes. */
@@ -66,7 +66,7 @@
 	}
 	.body {
 		display: grid;
-		gap: var(--s-6);
+		gap: var(--pub-stack-2);
 		min-width: 0;
 	}
 	img {
@@ -78,7 +78,7 @@
 	}
 	.quotes {
 		display: grid;
-		gap: var(--s-8);
+		gap: var(--pub-stack-3);
 		align-content: center;
 		min-width: 0;
 	}
@@ -110,7 +110,7 @@
 		}
 		.with-photo {
 			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-			gap: var(--s-10, var(--s-8));
+			gap: var(--pub-stack-3);
 			align-items: center;
 		}
 		.with-photo img {
@@ -118,7 +118,7 @@
 		}
 		.quotes.two {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: var(--s-10, var(--s-8));
+			gap: var(--pub-stack-3);
 		}
 	}
 </style>

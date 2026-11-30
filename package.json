@@ -29,7 +29,8 @@
 		"db:migrate": "wrangler d1 migrations apply crestview-media-hub --remote",
 		"dev:session": "node scripts/dev-session.mjs",
 		"ui:budget": "node scripts/ui-budget.mjs",
-		"ui:align": "node scripts/ui-align.mjs"
+		"ui:align": "node scripts/ui-align.mjs",
+		"ui:space": "node scripts/ui-space.mjs"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-cloudflare": "^8.0.2",

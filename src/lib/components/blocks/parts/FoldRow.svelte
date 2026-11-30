@@ -76,7 +76,7 @@
 	}
 	/* Stacked rows read as one list: cancel the page's big gap between blocks. */
 	:global(.pub-fold + .pub-fold) {
-		margin-top: calc(-1 * clamp(var(--s-12), 8vw, 7rem));
+		margin-top: calc(-1 * var(--pub-section));
 	}
 	summary {
 		display: flex;

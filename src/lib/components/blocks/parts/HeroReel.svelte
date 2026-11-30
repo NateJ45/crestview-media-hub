@@ -528,7 +528,7 @@
 		flex-direction: column;
 		justify-content: flex-end;
 		/* Clear of the floating nav pill at the bottom centre. */
-		padding: 0 var(--public-pad) calc(var(--dock-h, 64px) + 40px);
+		padding: 0 var(--pub-gutter) calc(var(--dock-h, 64px) + 40px);
 		pointer-events: none;
 	}
 	.body {
@@ -604,7 +604,7 @@
 		z-index: 3;
 		display: inline-flex;
 		align-items: center;
-		right: var(--public-pad);
+		right: var(--pub-gutter);
 		top: 76px;
 		border-radius: 999px;
 		background: rgba(2, 22, 60, 0.85);

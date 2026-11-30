@@ -38,7 +38,7 @@
 		display: grid;
 		gap: var(--s-3);
 		margin: 0;
-		padding: var(--s-6) var(--s-5);
+		padding: var(--pub-card-pad);
 		border-left: 4px solid var(--sky);
 		border-radius: var(--r-lg);
 		background: var(--sf);

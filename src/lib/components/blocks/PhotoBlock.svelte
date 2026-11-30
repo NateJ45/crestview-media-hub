@@ -56,9 +56,9 @@
 	}
 	.story-body {
 		display: grid;
-		gap: var(--s-4);
+		gap: var(--pub-stack-1);
 		align-content: center;
-		padding: var(--s-6) var(--s-5);
+		padding: var(--pub-card-pad);
 	}
 	.story-h {
 		font-family: var(--sans);
@@ -107,7 +107,7 @@
 	@media (min-width: 1024px) {
 		.big {
 			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-			gap: var(--s-12);
+			gap: var(--pub-stack-3);
 			align-items: center;
 		}
 		.big .story-photo {
@@ -127,7 +127,7 @@
 			min-height: 100%;
 		}
 		.story-body {
-			padding: var(--s-10) var(--s-8);
+			padding: var(--pub-card-pad);
 		}
 	}
 </style>

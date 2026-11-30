@@ -256,7 +256,7 @@ page, never a second menu.
 - **Public pages, every width:** no bar and no sidebar. Two corners over the page (`TopLine`),
   a floating `Dock` at the bottom that grows into the menu panel (its Menu button), and the
   quiet `Closing` footer. Heroes and bands are full bleed; `.page-wrap` keeps reading content to
-  `--public-max` (1320px) with `--public-pad`. Details in "Public shell".
+  ``--pub-max`(1280px) with`--pub-gutter`. Details in "Public shell".
 - **Signed-in areas from 1024px:** navy `Sidebar` (`--side-w` 240px, sticky): brand, a workspace
   switcher and the workspace's destinations in sentence-case groups (36px rows; the active item
   has a lighter fill plus a sky bar). Links scroll with an edge fade. Search, the person's menu and
@@ -1338,6 +1338,41 @@ Variant `line` of the open-roles block is a centred lead-in to the closing panel
 - The rounded hand-off selectors in `round-edge.css` are written out one by one: a pseudo-element cannot sit inside `:is()`, so the path band's `::before` rules never matched until then. The "why" track's corners did animate, but the film's dark foot is the same navy, so a hairline (`inset 0 1px`, `--pub-on-stage` at 26%) follows the curve to show it.
 - Questions and folded rows draw their separators as straight 1px `--pub-rule` pseudo-elements, never a rounded border. The open row alone has the `--pub-tint` panel and hides the lines above and below; hover and focus-visible show it at about half strength. The faq section carries `id={block.id}` so the Dock marks Join (via `dockOwner`) while it is in view.
 - The Try dialog sits outside `.shell`, so its form is wrapped in `.pub-btns` to get the same arrow shift as the page buttons.
+
+### Spacing system and the spacing audit (2026-11-30)
+
+The public pages were built quickly by several hands, so paddings and gaps drifted. There is now one scale, in the "Public pages" group of `src/app.css`; every public renderer reads it and `npm run ui:space` proves it.
+
+| Token                                  | Value                                                            | Use                                                                                                                                     |
+| -------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `--pub-gutter`                         | 16px under 480, 24px to 1023, `clamp(32px, 5vw, 80px)` from 1024 | The page's side padding: where every section's text starts.                                                                             |
+| `--pub-max`                            | 1280px                                                           | Widest a section's box gets, gutters included. Wider screens centre it, so the left edge is `max(gutter, (width - max) / 2 + gutter)`.  |
+| `--pub-section`                        | `clamp(5rem, 10vw, 10rem)` (80px on a phone)                     | Space above and below a section's content, and between two sections on one background.                                                  |
+| `--pub-section-tight`                  | half of `--pub-section`                                          | A section that continues the one before (the roles line into the closing panel), and the first block's space under the corners.         |
+| `--pub-stack-1`                        | 16 to 20px                                                       | Heading to its lede.                                                                                                                    |
+| `--pub-stack-2`                        | 32 to 48px                                                       | Heading or lede to the content under it.                                                                                                |
+| `--pub-stack-3`                        | 48 to 72px                                                       | Between major groups inside one section.                                                                                                |
+| `--pub-card-pad`                       | 20px phone, up to 32px                                           | Inner padding of every filled, rounded box (`Card` is set to it on public pages). Small selectable tiles keep 16px.                     |
+| `--pub-panel-inset`, `--pub-panel-pad` | 8, 12, 16px and 24px to 64px                                     | A big inset dark panel's distance from the screen edge, and its side padding. Its text starts inset + pad in, the same for every panel. |
+| `--pub-grid-gap`                       | 12px phone, 16px from 640, 20px from 1024                        | Between cards and tiles.                                                                                                                |
+| `--pub-anchor`                         | `--topline-h` + 16px                                             | `scroll-margin-top` of an anchored section, so its heading lands clear of the two corners.                                              |
+
+Rules:
+
+- Spacing only ever comes from these tokens (or `--s-*` for the small gaps inside a control). A section's text starts on `--pub-gutter` (panels: the panel's inner edge); a full-bleed band inside a centred frame uses the same `max(gutter, (100% - max) / 2 + gutter)` recipe as `--edge` in the moments strip.
+- A band or panel pads `--pub-section` above and below its content; a frame of plain sections (`.page-wrap[data-rhythm='sections']`) pads and gaps `--pub-section`. Two sections on one background are one `--pub-section` apart, never two paddings added up: pull the second one up (`data-joined` on the first, or a negative margin, as the Watch status row and the roles line do). Fold rows stack as one list.
+- Heading to lede is `--pub-stack-1`, lede or heading to content `--pub-stack-2` (`SectionHeader display` and the section blocks use them). Hand-built pages (sign in) use `--pub-stack-2` between heading and content.
+- Nothing a person reads sits closer than 16px to the screen edge on a phone. The last section and the footer clear the fixed Dock with `--dock-clear`; the first block clears the corners with `--topline-h`.
+- Public form fields are at least 44px tall, and text in a button keeps 12px from its edge.
+- Sticky and staged sections keep their inner layout, but their text edges still follow `--pub-gutter`. Large text (`data-text="large"`) uses the same tokens.
+
+Run it against a local preview (`npm run build`, then `npx wrangler dev .svelte-kit/cloudflare/_worker.js --port 5393` with the three dummy `--var` secrets):
+
+```sh
+npm run ui:space -- --url http://127.0.0.1:5393 [--only /,/learn] [--json]
+```
+
+It loads home, `/creative`, `/learn`, `/watch`, `/try` and `/sign-in` at 320, 390, 768, 1024, 1440 and 1920 (and 390 and 1440 again in Large text) and prints one line per distinct problem with the widths it shows at, then per-kind counts: `rhythm`, `gutter`, `measure`, `inset`, `pair`, `grid`, `button`, `anchor`, `end` and `target`. Exit code 1 on any problem. The header of `scripts/ui-space.mjs` says what each kind checks and why each threshold is what it is. Run it after any public UI change; a fix is a token, not a bigger number.
 
 ### How to add a block
 

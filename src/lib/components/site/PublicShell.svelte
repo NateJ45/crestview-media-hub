@@ -67,7 +67,7 @@
 	}
 	.skip {
 		position: absolute;
-		left: 12px;
+		left: var(--pub-gutter);
 		top: -100px;
 		z-index: 50;
 		padding: 12px 18px;
@@ -95,33 +95,34 @@
 		/* Full-bleed bands inside the page frame never make the page scroll sideways. */
 		overflow-x: clip;
 	}
-	/* Reading content keeps to --public-max in the middle; heroes and bands run full width.
-	   The first block clears the corners; on the home page the hero runs under them instead. */
+	/* Reading content keeps to --pub-max in the middle; heroes and bands run full width. One
+	   rhythm (DESIGN.md "Spacing system"): a --pub-section above, below and between sections, text
+	   starting --pub-gutter in. The first block clears the corners; on the home page the hero runs
+	   under them instead. */
 	main > :global(.page-wrap) {
 		width: 100%;
-		max-width: var(--public-max);
+		max-width: var(--pub-max);
 		margin-inline: auto;
-		padding: var(--s-10) var(--public-pad) var(--s-12);
-		gap: var(--s-8);
+		padding: var(--pub-section) var(--pub-gutter);
+		gap: var(--pub-stack-2);
 	}
-	/* Inner pages breathe: big sections, a lot of space between them. */
-	main > :global(.page-wrap[data-rhythm='inner']) {
-		gap: clamp(var(--s-12), 8vw, 7rem);
-		padding-block: var(--s-12) clamp(var(--s-12), 8vw, 7rem);
+	/* A page of blocks: sections one --pub-section apart. Hand-built pages (sign in) keep the
+	   closer --pub-stack-2 between their heading and their content. */
+	main > :global(.page-wrap[data-rhythm='sections']) {
+		gap: var(--pub-section);
 	}
 	/* Self-spaced bands (staged statement, jobs story, hub preview) carry their own padding. */
 	main > :global(.page-wrap[data-rhythm='flush']) {
 		gap: 0;
 		padding-block: 0;
 	}
-	main > :global(.page-wrap[data-rhythm='inner']:first-child),
 	main > :global(.page-wrap:first-child) {
-		padding-top: calc(var(--topline-h) + var(--s-6));
+		padding-top: calc(var(--topline-h) + var(--pub-section-tight));
 	}
 	/* Phones: while the Watch lamp sits under the brand, a light page starts below it. */
 	@media (max-width: 479px) {
 		.shell:has(:global(header.top:not(.dark) a.watch)) > main > :global(.page-wrap:first-child) {
-			padding-top: calc(var(--topline-h) + var(--tap) + var(--s-4));
+			padding-top: calc(var(--topline-h) + var(--tap) + var(--pub-section-tight));
 		}
 	}
 	/* The footer sits at the foot of a short page. */

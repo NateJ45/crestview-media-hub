@@ -305,7 +305,7 @@
 		position: relative;
 		isolation: isolate;
 		padding-block: var(--pub-section);
-		scroll-margin-top: var(--sticky-top);
+		scroll-margin-top: var(--pub-anchor);
 		color: var(--pub-on-stage);
 	}
 	.band::before {
@@ -317,13 +317,13 @@
 	}
 	.in {
 		display: grid;
-		gap: var(--s-8);
+		gap: var(--pub-stack-2);
 		width: 100%;
 		min-width: 0;
 	}
 	.words {
 		display: grid;
-		gap: var(--s-4);
+		gap: var(--pub-stack-1);
 		min-width: 0;
 	}
 	h2 {

@@ -63,7 +63,7 @@
 	   footer is on the page colour and takes its own space). */
 	.band {
 		width: 100%;
-		padding: 0 var(--gutter) var(--gutter);
+		padding: 0 var(--pub-panel-inset) var(--pub-panel-inset);
 	}
 	.panel {
 		overflow: clip;
@@ -82,15 +82,15 @@
 	}
 	.in {
 		display: grid;
-		gap: var(--s-10);
+		gap: var(--pub-stack-2);
 		width: 100%;
-		max-width: var(--public-max);
+		max-width: var(--pub-max);
 		margin-inline: auto;
-		padding: var(--s-12) max(var(--s-5), var(--public-pad));
+		padding: var(--pub-section) var(--pub-panel-pad) max(var(--pub-section), var(--dock-clear));
 	}
 	.head {
 		display: grid;
-		gap: var(--s-4);
+		gap: var(--pub-stack-1);
 		max-width: 56rem;
 	}
 	h2 {
@@ -177,8 +177,7 @@
 	}
 	@media (min-width: 1024px) {
 		.in {
-			gap: var(--s-12);
-			padding-block: var(--s-16);
+			gap: var(--pub-stack-3);
 		}
 		.facts {
 			grid-template-columns: repeat(3, minmax(0, 1fr));

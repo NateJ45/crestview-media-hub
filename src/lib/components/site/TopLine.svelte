@@ -89,7 +89,7 @@
 		align-items: flex-start;
 		justify-content: space-between;
 		gap: var(--s-3);
-		padding: var(--s-3) var(--public-pad);
+		padding: var(--s-3) var(--pub-gutter);
 		pointer-events: none;
 		color: var(--ink);
 	}
@@ -234,7 +234,7 @@
 		/* Under the brand, never beside the sign-in. */
 		.extras {
 			position: absolute;
-			left: var(--public-pad);
+			left: var(--pub-gutter);
 			top: calc(var(--topline-h) + var(--s-1));
 			padding: 0;
 		}
