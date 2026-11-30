@@ -1,11 +1,24 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
+import DeskCheck from '#lib/components/desk/DeskCheck.svelte';
 import FindFault from '#lib/components/practice/FindFault.svelte';
 import FrameIt from '#lib/components/practice/FrameIt.svelte';
 import OnCue from '#lib/components/practice/OnCue.svelte';
 import SignalPath from '#lib/components/practice/SignalPath.svelte';
 import WhichFirst from '#lib/components/practice/WhichFirst.svelte';
 import { FAULTS } from './find-fault.js';
+import { parseControlMap } from '#lib/desk.js';
+import { DESK_VIEWS } from '#lib/content/desk-controls.js';
+
+// The placeholder control map (no renders): enough for the drill to draw its dots.
+const deskSet = {
+	version: 'v1',
+	views: DESK_VIEWS.map((v) => v.id),
+	light: [],
+	booth: [],
+	boxes: parseControlMap(JSON.parse(readFileSync('fixtures/desk-controls.json', 'utf8')))!
+};
 
 // A curious player reads the inspector: before an answer is chosen, nothing in the markup of a
 // round may mark the right option. The answers are checked in functions, never printed.
@@ -21,6 +34,8 @@ const MARKERS = [
 describe('an unanswered round carries no marker on the right option', () => {
 	const drills: [string, unknown, Record<string, unknown>][] = [
 		['Find the fault', FindFault, props],
+		['Find the control', DeskCheck, { set: null, plays: 0 }],
+		['Find the control, with pictures', DeskCheck, { set: deskSet, plays: 3 }],
 		['Signal path', SignalPath, props],
 		['On cue', OnCue, props],
 		['Frame it', FrameIt, props],
