@@ -1439,6 +1439,7 @@ The focused editors have no shell: they draw `TourSlot part="help"` in their bar
 - **"Your year"** keeps the two numbers and the pace line; the chart and strip sit under "See it by month" (they are not on the Academy Progress page, which another stream owns). It says "services" when a day counted is not a Sunday.
 - **Time words**: `timeWords()` in `src/lib/team.ts` is the one formatter (`withAmPm` calls it). It takes the Sheet's 12-hour clock or a 24-hour time, so "19:40 pm" cannot appear; `minusMinutes` and `arriveBy` agree. The rail chip uses it too.
 - **The rail follows a live run**: `RailData.live` (`railLive` in `server/rail.ts`, `depends('live:data')` in the three layouts) makes `ServiceClock` say "Live, 3 of 17" from the run instead of the schedule. The rail's "I can't make it" is hidden on `/my` itself, where the lead has it.
+- **The rail chip and the home hero agree**: `railSunday` (`server/rail.ts`) leads with a newcomer's planned first Sunday ("Shadowing Camera", `RailSunday.shadow`, no "I'll be there" or "I can't make it") when it comes before their first rota Sunday, the same rule as `shadow` in `/my`.
 - **Toast**: a thin draining bar on undo toasts (paused on hover and focus), and the "Press Control Z" hint is left out on touch-only devices. `--tab-label` is 13px. `Card` keeps its figure on the title line. `FormLayout` has `sticky` (the can't-make-it sheet keeps its submit in view).
 
 ## Learner journey fixes (2026-11-29, fix-learner)
