@@ -6,13 +6,25 @@
 	// On My Sundays the two numbers and the pace line show; the chart and the strip are one tap
 	// away under "By month" (they are not on the Academy's Progress page, so they stay here).
 	import { Button, Card, BarChart, YearStrip } from '#lib/components/ui/index.js';
+	import LevelMark from '../game/LevelMark.svelte';
 	import { appear } from '#lib/motion.js';
 	import { JOB_WORDS, monthWords, yearByMonth } from '#lib/chart-data.js';
 	import type { MyYearCard } from '#lib/server/my-dashboard.js';
 
 	// `open`: the chart and the strip show at once (the Progress page); on My Sundays they are one
 	// tap away.
-	let { year, today, open = false }: { year: MyYearCard; today: string; open?: boolean } = $props();
+	// `level`: your level as the card's last row (a link to Progress), so it is not a sliver card of its own.
+	let {
+		year,
+		today,
+		open = false,
+		level = null
+	}: {
+		year: MyYearCard;
+		today: string;
+		open?: boolean;
+		level?: { level: number; title: string; xp: number } | null;
+	} = $props();
 	// "Sundays" while every day counted is a Sunday; a Christmas Eve service makes it "services".
 	const allSundays = $derived(
 		year.days.every(
@@ -112,6 +124,15 @@
 				<YearStrip days={year.days} {today} label="Your service days in {year.year}" />
 			</div>
 		{/if}
+		{#if level}
+			<a class="lvl" href="/my/learn/progress">
+				<LevelMark level={level.level} size={28} />
+				<span>
+					<strong>Level {level.level}, {level.title}</strong>
+					<small>{level.xp} XP. See your progress</small>
+				</span>
+			</a>
+		{/if}
 	</div>
 </Card>
 
@@ -172,6 +193,32 @@
 		gap: var(--s-3);
 		padding-block-start: var(--s-3);
 		border-block-start: 1px solid var(--ln);
+	}
+	.lvl {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: var(--tap);
+		padding-block-start: var(--s-3);
+		border-block-start: 1px solid var(--ln);
+		color: var(--ink);
+		text-decoration: none;
+	}
+	.lvl span {
+		display: flex;
+		flex-direction: column;
+		line-height: 1.25;
+	}
+	.lvl small {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.lvl:hover strong {
+		text-decoration: underline;
+	}
+	.lvl:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
 	}
 	.pace p,
 	.sub {
