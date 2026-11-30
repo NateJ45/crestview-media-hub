@@ -871,6 +871,10 @@ One tile anatomy for both console pages, `ui/CueTile.svelte`, identical on every
 - **Motion.** Selection ring, inspector content, Grid and List, service switch, lamp words and the phone dock use the existing `rise` helper and tokens (160 to 200ms, transform and opacity); reduced motion gets no movement.
 - Design references (patterns only): Details picks Ledger (panels beside a layer index), Offforum (a schedule list that drives a preview) and Better Off (a tile row on a timeline scale). The look is the hub's own.
 
+### Tile states in a live run (2026-11-30)
+
+`CueTile` has three states from the run position: **done** (`past`: the washes go, the word "Done" with a check), **now** (`mark="now"`: the "Now" lamp word, a 3px accent outline, `--elev-lifted` and a 2px rise, never pulsing: the run is live only while it is on) and **upcoming** (normal; next keeps its dashed outline and "Next"). Outside a live run no tile is done or now. The kind footer is a quiet tint of the kind colour with a line of it on top, the icon carries the hue and the kind word stays in plain ink (contrast holds). Titles never auto-hyphenate (`hyphens: manual`). The cue badge shows only when the chosen job has a cue on that item, and a one-line key above the grid says what it means. "Show cues for" is a `ui/Segmented`, not a native select.
+
 ## Checklist
 
 `/my/checklist`: progress is a `SegMeter`, one segment per step in the job's colour (sky when
