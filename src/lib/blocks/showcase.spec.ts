@@ -36,9 +36,13 @@ import {
 	cubicBezier,
 	fallbackMoments,
 	featuredCount,
+	litTile,
 	planMoments,
 	resolveMoments,
-	stepIndex
+	STRIP_MAX,
+	stepIndex,
+	stripDrift,
+	stripMoments
 } from './moments';
 import { BLOCKS } from './registry';
 import { validatePageMeta } from './validate';
@@ -86,7 +90,12 @@ describe('moments block', () => {
 	};
 
 	it('is in the registry, so the editor gets its form', () => {
-		expect(BLOCKS.moments.fields.map((f) => f.name)).toEqual(['title', 'items', 'featured']);
+		expect(BLOCKS.moments.fields.map((f) => f.name)).toEqual([
+			'title',
+			'items',
+			'featured',
+			'layout'
+		]);
 		const b = emptyBlock('moments', []);
 		expect(b).toMatchObject({ type: 'moments', title: '', items: [] });
 		expect('featured' in b).toBe(false);
@@ -186,6 +195,26 @@ describe('moments block', () => {
 		);
 		expect(planMoments(two).mode).toBe('grid');
 		expect(planMoments([]).mode).toBe('none');
+	});
+
+	it('strip: tiles with a still or a clip, at most 12, in order; drift capped at 12% of overflow', () => {
+		const m = (id: string, still: boolean, video: boolean) => ({
+			id,
+			kind: video ? ('video' as const) : ('photo' as const),
+			caption: id,
+			alt: id,
+			still: still ? { src: id, position: '50% 50%' } : null,
+			...(video ? { video: { src: id, poster: null, position: '50% 50%' } } : {})
+		});
+		const many = Array.from({ length: 15 }, (_, i) => m(`m${i}`, true, false));
+		expect(stripMoments(many)).toHaveLength(STRIP_MAX);
+		expect(STRIP_MAX).toBe(12);
+		const out = stripMoments([m('a', false, false), m('b', false, true), m('c', true, false)]);
+		expect(out.map((x) => x.id)).toEqual(['b', 'c']);
+		expect(stripDrift(1000)).toBeCloseTo(120);
+		expect(stripDrift(-50)).toBe(0);
+		expect(litTile([100, 400, 700], 380)).toBe(1);
+		expect(litTile([], 0)).toBe(0);
 	});
 
 	it('counts the featured items (default 8, 1 to 12, never more than there are)', () => {

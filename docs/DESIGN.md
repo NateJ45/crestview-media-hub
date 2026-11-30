@@ -420,11 +420,12 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   `nextCorners` in `site/helpers.ts`.
 - **`Dock`:** the public navigation at every width, one quiet frosted navy bar fixed bottom-centre
   (`bottom: max(12px, safe-area)`, a soft shadow, no ring). It holds home's own sections
-  (`dockItems` in `hub.ts`: Home, Jobs, Sunday, Join) and "Menu". Below 720px it has one steady width
+  (`dockItems` in `hub.ts`: Jobs, Path, Sunday, Join; no Home, the wordmark goes home) and "Menu". Below 720px it has one steady width
   with five equal places, an icon over a short label (48px tall); from 720px every item is a text
-  link. **Exactly one item is marked** (2026-11-29): the lighter pill follows the section in view
-  (`currentSection`, then `dockOwner`: the pictures belong to Sunday and "Where we need people"
-  to Join, so Sunday is never lit at the form) and glides between items (a view transition element,
+  link. **At most one item is marked** (2026-11-29, redone 2026-11-30): the lighter pill follows the
+  section in view (`currentSection`, then `dockOwner`: "why it matters" belongs to no item, so
+  nothing is marked at the top or until Jobs; Path lights Path; the pictures and the voices belong
+  to Sunday; the questions and "Where we need people" to Join, so Sunday is never lit at the form) and glides between items (a view transition element,
   `dock-indicator`, springy); on other pages nothing is marked. Join is the one filled item (white pill, navy text) while the call to action is due: on home from the moment the first section after the hero is in view until the Join section is 25% on screen; on every other page except `/try`. See "Closing form, roles line and filled Join (2026-11-30)".
   On a mouse (`hover: hover` and `pointer: fine`, also on keyboard focus) a link swipes: a sky
   panel then a white one rise behind it and the label rolls to a navy copy, about 450ms. Reduced
@@ -432,7 +433,8 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   itself. It stays at the foot of the page (the footer repeats none of its links). The tick-mark
   ruler and its caption strip were dropped (2026-11-29): they covered the pictures and the form.
   `PublicShell` sets `scroll-padding-bottom: var(--dock-clear)` on the page, so an anchor or a
-  focused field scrolls to above the Dock, never under it.
+  focused field scrolls to above the Dock, never under it. On a touch screen the Dock also steps
+  aside (opacity 0, `inert`) while a field in the closing form has focus and returns on blur.
 - **`FullMenu`:** a native `<dialog>` opened by the Menu button (Esc closes, focus is trapped and
   returns to the button). Only what the Dock does not hold: giant stacked serif links (Creative
   team, Watch live, Learn the jobs; `morePages`; `clamp(2.5rem, 11vw, 6rem)`) that rise in 40ms
@@ -1064,7 +1066,7 @@ Components in `src/lib/components/live/`. Used on the order page, This Sunday an
 
 The five public pages (home, learn, watch, try, creative) are built from a list of blocks, so the page editor ("Page editor" below) can reorder, hide and reword them without touching code. A page is `PageMeta` (`src/lib/blocks/types.ts`): `seo` (title, description, image) plus `blocks`, each with an `id`, a `type`, an optional `hidden` and plain-data fields (words, lines, `{label, href}` links, photos as `media:<id>`, and fixed choices such as `variant` or `span`). No markup or CSS is ever stored.
 
-- **Block types**: `hero` (photo, page header or reel), `jobCards` (home cards, fan or jobs tabs), `openRoles` (live), `thisSunday` (live), `photo`, `text`, `steps` (timeline, accordion, facts, faq), `gallery`, `quote`, `cta` (`JoinPrompt`), `tryForm` (`TryForm`), `video`, `verse` (the NRSV notice is never a field), `guides` (starters, startHere, byJob, general, fly, creative), `deskTour`, `news`, `signIn`, `moments`, `manifesto`. Where one type looks different on two pages it has a `variant` from a fixed list, never free CSS. The `deskTour` block (`components/public/DeskTour.svelte`, words in `src/lib/content/desk-tour.ts`) draws SVG desks from the app tokens, never screenshots; "Being checked" stays until `deskTourChecked` is set.
+- **Block types**: `hero` (photo, page header or reel), `jobCards` (home cards, fan or jobs tabs), `openRoles` (live), `thisSunday` (live), `photo`, `text`, `steps` (timeline, accordion, facts, faq), `gallery`, `quote`, `cta` (`JoinPrompt`), `tryForm` (`TryForm`), `video`, `verse` (the NRSV notice is never a field), `guides` (starters, startHere, byJob, general, fly, creative), `deskTour`, `news`, `signIn`, `moments` (layouts band and strip), `manifesto`, `statement`, `hubPreview`, `voices` (plus `jobCards` variant `story` and `steps` variant `day`). Where one type looks different on two pages it has a `variant` from a fixed list, never free CSS. The `deskTour` block (`components/public/DeskTour.svelte`, words in `src/lib/content/desk-tour.ts`) draws SVG desks from the app tokens, never screenshots; "Being checked" stays until `deskTourChecked` is set.
 - **Renderers**: `src/lib/components/blocks/<Type>Block.svelte` (variant markup in `parts/`), drawn in order by `PageBlocks.svelte`, which skips hidden blocks, puts the photo hero outside `.page-wrap` and gives a run of blocks with a `span` (`s-3 m-6` to `s-12 m-12`) one `.dash` grid. Each renderer carries the section's own scoped CSS; anything reaching into a child component uses `:global(...)`.
 - **Inline formatting**: `inline` fields take `[text](href)`, `*em*` and `**strong**` only, drawn by `InlineText.svelte` from marked's inline lexer as Svelte elements, never `{@html}`. Links starting `http` open in a new tab.
 - **Links** (every `link`, `links`, address field and inline link): only `/...` (never `//`), `#...`, `https://`, `http://` or `mailto:`. `validatePageMeta` rejects anything else; `InlineText` shows an unsafe link as plain words.
@@ -1137,11 +1139,67 @@ Three blocks: `moments` is home's one proof section (a calm lead-and-two band si
 
 ### Public redesign (in progress, 2026-11-30)
 
-The plan is `docs/PUBLIC-REDESIGN-PLAN.md`. Stage 1 lays the schema and tokens; the renderers and page defaults land in the next stages, so until then these variants validate and show in the page editor but nothing draws them.
+The plan is `docs/PUBLIC-REDESIGN-PLAN.md`.
 
 - **Tokens** (`src/app.css`, group "Public pages", aliases of existing tokens, no new hues): `--pub-stage` (= `--chrome`, dark navy in both themes), `--pub-on-stage` (= `--side-ink-strong`), `--pub-quiet-on-stage` (= `--side-ink`, AA on the stage), `--pub-paper` (= `--bg`), `--pub-tint` (= `--sf2`), `--pub-ink` (= `--ink`), `--pub-quiet` (= `--ink3`), `--pub-accent` (= `--sky`), `--pub-rule` (= `--ln`).
 - **Type scale**: `--pub-display-1` `clamp(2.75rem, 8.2vw, 7rem)`, `--pub-display-2` `clamp(2.125rem, 5.2vw, 4.5rem)`, `--pub-statement` `clamp(1.75rem, 4.4vw, 4rem)`, `--pub-lede` `clamp(1.125rem, 1.7vw, 1.5rem)` and `--pub-section` `clamp(4.5rem, 10vw, 10rem)` (section rhythm). All in rem, so Large text never shrinks them. Two classes for the public renderers: `.pub-display-1` (Figtree 800, line height 0.98, tracking -0.03em) and `.pub-display-2` (700, 1.02, -0.025em), both balanced and with no margin.
-- **New variants**: `hero` style `film` (existing fields only: title, lede, buttons, photo, video, videoTall); `openRoles` optional `variant` `card` or `line` (missing means `card`, so stored pages still validate); `tryForm` style `closing`. Their editor words are in `CHOICE_WORDS` (`edit.ts`). Renderers: not built yet.
+- **New variants**: `hero` style `film` (existing fields only: title, lede, buttons, photo, video, videoTall); `openRoles` optional `variant` `card` or `line` (missing means `card`, so stored pages still validate); `tryForm` style `closing`. Their editor words are in `CHOICE_WORDS` (`edit.ts`).
+
+The five story renderers below are built and home uses them (2026-11-30). `PageBlocks` needs no bleed for them: the hub preview, the voices tint and the closing band draw their own full-width band from a pseudo-element, the moments strip is in the `bleeds` list, and a `voices` block with no quotes is skipped, so it leaves no gap.
+
+#### Statement block (why it matters)
+
+`statement` (`StatementBlock.svelte`, maths in `src/lib/blocks/statement.ts`): an eyebrow, up to four sentences and a closing `h2` (`pub-display-2`) on `--pub-paper`, padded by `--pub-section`. Sentences are Figtree 600 at `--pub-statement`, line-height 1.1, tracking -0.02em, drawn from `block.lines` (`**strong**` works).
+
+- Default (no script, reduced motion): every word is `--pub-ink`. With motion and script, `.live` is added and each word is `--pub-quiet` (AA on paper, grey not invisible) until it crosses 65% of the viewport height, then eases to ink over 6% of a screen; words in a line light left to right (a 10% of a screen stagger); strong phrases light at 85%. It reverses on scroll up because it only reads the position.
+- One rAF-coalesced scroll handler, no GSAP, no pin. `litLevel` is quantised to quarters, so a word's `--lit` (0 to 100, mixed with `color-mix`) is written only when it changes.
+- Accessibility: each sentence is one visually hidden text plus `aria-hidden` word spans. A line holding a link is drawn whole through `InlineText` (no splitting, always ink) so the link stays focusable.
+- Layout: phone left aligned with 40vh after each line, so a sentence reads per screen. From 1024px a 16em centred column, 30vh between lines, and `block.photos[i]` sits behind sentence i at opacity 0.12 (`resolvePhoto`, decorative `alt=""`, `display: none` below 1024px so it never loads on phones); a missing photo draws nothing.
+
+#### Jobs story (jobCards variant story)
+
+- `jobCards` with `variant: 'story'` (`parts/JobCardsStory.svelte`) is the home jobs section of the redesign: all six jobs, AV then Creative (`storyJobItems()` in `content/pages/shared.ts`), each a chapter. `JobItem.why`, `learn` and `clip` are optional; the words live in `jobWhy` and `jobLearn` (`content/jobs.ts`). The `learn` figures are drafts for the coordinators to correct.
+- Background `--pub-tint` (full bleed), padding `--pub-section`, heading `pub-display-2`, id stays `jobs` (an anchor). Each chapter has id `job-<key>`.
+- A chapter: media, the job name with its icon and colour bar, then facts in order "What you do", "Why it matters", "How long to learn", "What a Sunday asks" (empty ones left out), then "Try <name>" (`/try?job=<key>`, opens the Try dialog). Photo and Video also link "Meet the Creative team" to `/creative`.
+- Media: the `clip` if `pickVideo` resolves it from `page.data.libraryVideos`, else the photo via `resolvePhoto`, else the `PhotoPlaceholder` panel in the job colour. Clips are muted, looped and play only while at least half on screen. A Pause or Play button sits on each clip; reduced motion and Save-Data start paused.
+- From 1024px: columns 4fr / 8fr. Left, a sticky list of real anchor links (`--sticky-top`); the chapter in view is large and `--pub-ink`, the rest `--pub-quiet`, with `aria-current`. Right, chapters stacked (80vh minimum), media 16:10, facts in a 2x2 grid under `--pub-rule` hairlines. Nothing is pinned or snapped on the page axis.
+- Below 1024px: the same list becomes a scroll-snap row of cards `min(80vw, 340px)`, media 4:5 with the name over a scrim, the next card peeking, then "1 / 6" with Previous and Next (44px on touch) and arrow keys when the row has focus.
+- With no script every word is in the server render (desktop: six stacked chapters; phone: a swipe row that still scrolls by touch). Do not add a second render for phone: one list, restyled by CSS.
+
+#### Hub glimpse (hubPreview block) and DeviceFrame
+
+The path section of home ("there is a path, and it is fun"): `components/blocks/HubPreviewBlock.svelte`, a dark band (`--pub-stage`, bleeding with the `::before` at `inset: 0 calc(50% - 50vw)`) with heading, lede, three steps, one phone and a closing note. It is the one place the console look appears in public.
+
+- **`public/DeviceFrame.svelte`**: a generic phone in CSS (radius 40px, 10px near-black bezel, 9:19.5, no notch, island, buttons, logo or status bar). It is a `figure` with an `aria-label` (what the screen shows, from `describe` in the fixture); the screen is `inert`, clips its content and is a size container, so the previews set type in `cqw` through `--ps-title`, `--ps-text`, `--ps-small` (a small phone is a small phone; the words are also in the caption and label).
+- **Four previews** in `public/preview/` (`PreviewPath`, `PreviewLesson`, `PreviewBadges`, `PreviewThisSunday`): presentational, fed only by `src/lib/content/preview-fixture.ts` (Sam, Pat, Jordan; no email, number, date; `preview-fixture.spec.ts` checks it and that it imports nothing). They import `Icon` only: no signed-in route, store, page data or server module. Colours: the on-navy set (`--n-cyan` and friends, lit in every theme), `--pub-accent` for done and current marks. State is always icon plus word (Done, Now, Next, Correct, Not yet); never red or green.
+- **Desktop, enhanced** (from 1024px): columns 3fr / 360px / 3fr. Steps scroll on the left; the frame is sticky (`top: calc(var(--sticky-top) + 2vh)`) in a track of 70vh per screen; four invisible markers and an IntersectionObserver (`rootMargin -50% 0`) pick the screen, which cross-fades (opacity, 300ms); the right column holds the matching caption, sticky. Nothing pins or snaps the page.
+- **Phone, enhanced**: frame at `min(78vw, 320px)`, labelled dot buttons, Previous and Next (44px), arrow keys on the dots, sideways swipe as an extra, caption under the controls.
+- **No script or reduced motion**: all four screens as a row of small frames with captions (a scroll row on phones, four columns on desktop). The enhanced mode is switched on in `onMount` only when motion is allowed.
+- Add a fifth screen by adding a name to `HUB_SCREENS`, a fixture entry, a `describe` line and a `Preview*` component.
+
+#### Steps variant day (your first Sunday)
+
+- `steps` with `variant: 'day'` (`parts/StepsDay.svelte`), the `sunday` anchor kept (`id={block.id}`). Page colour, `--pub-section` padding, heading `block.title` in `pub-display-2` (no lede field is used).
+- Each step: optional 16:9 picture (`resolvePhoto`, `--r-xl` card), a quiet numeral (01, 02...) at `--pub-display-2` size in `--pub-quiet`, the title, its words, and a pill with the clock icon when `time` is set.
+- `time` goes through `fillTokens` with `streamTimes` built exactly as `HeroBlock` does (`page.data.sunday` services, `Name at time` joined by " and "), so `{streamTimes}` stays live.
+- From 1024px: equal cards in a row, a 2px `--pub-rule` hairline running through the numerals. Phone: a 2px line down the left with the steps stacked along it, a dot at each numeral.
+- No picture: the card is just the numeral and words on `--pub-tint`; never a placeholder panel. Nothing animates (the page's `scrollReveal` only), so reduced motion needs no branch.
+
+#### Voices block (the people)
+
+- `voices` (`VoicesBlock.svelte`): `title` (`pub-display-2`), optional `photo`, up to 4 `items` of `quote` and `role` (a job and how long, never a name). No items (or only blank quotes) renders nothing, not even the section.
+- Quotes are `figure` > `blockquote` + `figcaption`: the serif at 22px phone / 28px desktop inside typed curly quote marks, the role at 14px `--pub-quiet`.
+- With a resolving photo: desktop 7fr photo (3:2, `--r-xl`) beside 5fr quotes; phone photo full width at 4:3, then the quotes.
+- Without a photo: the quotes sit alone on a full-bleed `--pub-tint` band, in up to two columns from 1024px.
+- Static: no motion, no scripts needed.
+
+#### Moments layout strip and play-in-view
+
+`moments` takes an optional `layout: 'band' | 'strip'`; missing or `band` is the lead picture and two beside it, unchanged. `strip` (home's "Sundays at Crestview", redesign 2026-11-30) is a full-bleed row of large 4:5 tiles on `--pub-tint`, with `block.title` as `.pub-display-2` inside the page frame. It shows up to 12 resolved items (`stripMoments`): photos as `img` (library `srcset`, eager for the first three), clips as `video` (poster, muted, looped, `playsinline`, `preload="none"`). The first tile lines up with the frame's left edge (`--edge`); the rest bleed off the right. Tiles are 340px or `78vw` on phones and `clamp(300px, 28vw, 420px)` from 1024px. No captions are drawn and tiles are not interactive (this block has no bigger view).
+
+The row is a native scroller (`scroll-snap-type: x proximity`, focusable, Left and Right step one tile) with a count ("3 / 12") and Previous and Next buttons under it, as in the gallery. The centred tile is at full opacity and the others at 0.7 (opacity only; all full under reduced motion, and until scripts run). From 1024px with motion allowed, GSAP scrubs the inner track's `x` by at most 12% of the row's overflow (`stripDrift`), never `scrollLeft`, so buttons, keys and swipes are unaffected; it is reverted on destroy.
+
+`play-in-view.ts` (`createClipController`): a clip plays only while at least half is on screen, and across one controller only ONE plays, the most centred (`chooseClip`, pure and tested). Reduced motion, Save-Data and 2g never autoplay: the poster shows with a 44px Play button, a manual Play works and stops when the clip leaves the screen. Every clip tile has a Pause or Play button (WCAG 2.2.2). A clip loads (`preload` from none to metadata) once it is within one screen. A paused-by-the-visitor clip stays paused.
 
 ### How to add a block
 
@@ -1324,10 +1382,11 @@ with one sentence answering "are we covered?" and a `KpiStrip`; "Who is serving"
 someone without the name) beside "Open jobs, next 8 weeks"; training counts. Never emails, phones,
 away dates or enquirer names.
 
-**Home** (the landing page, six blocks, one job each, one call to action, "Try a Sunday"): the
-reel hero; the jobs (`#jobs`: figures row, then four readable cards); "What a Sunday is like"
-as three numbered facts (`#sunday`); one moments band as the proof (`#moments`); where we need
-people (`#roles`, live); the sign-up form with the three join facts (`#join`). A new section has to earn its place by replacing one.
+**Home** (the landing page, ten blocks in a story, one call to action, "Try a Sunday"): the
+film hero; why it matters (`#why`, statement); the six jobs (`#jobs`, story chapters); the hub's
+path (`#path`, hub preview); "Your first Sunday" (`#sunday`, day variant); the moments strip
+(`#moments`); voices (`#team`, hidden until there are quotes); questions (`#questions`, faq);
+where we need people (`#roles`, live); the closing sign-up form (`#join`). A new section has to earn its place by replacing one.
 **Rhythm** (2026-11-29): the page alternates surfaces so it is never one dark slab. Navy hero and
 film strip; `--bg` for the jobs; a full-width `--sf` band for Sunday; the navy moments band;
 `--bg` for the roles; a full-width `--skybg` band for the sign-up; the navy footer. Bands inside

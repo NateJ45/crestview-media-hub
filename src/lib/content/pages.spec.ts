@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { jobs, streamedService, thisSunday } from './hub';
-import { jobDetails, nextTab, placeholderAlt } from './jobs';
+import { jobDetails, jobLearn, jobWhy, nextTab, placeholderAlt } from './jobs';
+import { storyJobItems } from './pages/shared';
 import { coordinatorList, toggleOpen } from './involved';
 
 const allCopy = jobDetails.flatMap((j) => [j.text, j.when, j.need, j.cta, j.photoLabel]);
@@ -49,6 +50,18 @@ describe('page copy', () => {
 		for (const text of allCopy) {
 			expect(text).not.toContain('—');
 			expect(text).not.toMatch(/\[[^\]]*\]/);
+		}
+	});
+});
+
+describe('story jobs', () => {
+	it('lists all six jobs, AV then Creative, each with why and learn words and no em-dashes', () => {
+		const items = storyJobItems();
+		expect(items.map((j) => j.key)).toEqual(['sound', 'pp', 'stream', 'cam', 'photo', 'video']);
+		for (const j of items) {
+			expect(j.why).toBe(jobWhy[j.key]);
+			expect(j.learn).toBe(jobLearn[j.key]);
+			expect(`${j.why}${j.learn}`).not.toContain('—');
 		}
 	});
 });

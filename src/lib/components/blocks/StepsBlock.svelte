@@ -5,6 +5,7 @@
 	import { SectionHeader } from '#lib/components/ui/index.js';
 	import StepsAccordion from './parts/StepsAccordion.svelte';
 	import StepsFaq from './parts/StepsFaq.svelte';
+	import StepsDay from './parts/StepsDay.svelte';
 	import StepsFacts from './parts/StepsFacts.svelte';
 	import StepsTimeline from './parts/StepsTimeline.svelte';
 
@@ -15,6 +16,8 @@
 	<StepsTimeline {block} />
 {:else if block.variant === 'accordion'}
 	<StepsAccordion {block} />
+{:else if block.variant === 'day'}
+	<StepsDay {block} />
 {:else if block.variant === 'faq'}
 	<StepsFaq {block} />
 {:else if block.title}

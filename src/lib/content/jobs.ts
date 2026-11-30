@@ -127,3 +127,25 @@ export function tabFromHash(hash: string, keys: string[]): number | null {
 	const i = keys.indexOf(hash.replace(/^#(tab-)?/, ''));
 	return i === -1 ? null : i;
 }
+
+/*
+ * Story variant words (public redesign). The "learn" figures are DRAFTS: the coordinators
+ * will correct how many Sundays each job really takes before this goes live.
+ */
+export const jobWhy: Record<JobKey, string> = {
+	sound: 'Everyone in the room and everyone at home hears every word because of you.',
+	pp: 'The room sings together because the words are there at the right moment.',
+	stream: 'People who cannot be there still share the service.',
+	cam: 'You decide what people at home get to see.',
+	photo: 'Your pictures are how the church remembers its year.',
+	video: 'A few seconds of film can show a newcomer what Crestview feels like.'
+};
+
+export const jobLearn: Record<JobKey, string> = {
+	sound: 'Running it yourself after about six Sundays beside someone.',
+	pp: 'Running it yourself after about three Sundays beside someone.',
+	stream: 'Running it yourself after about three Sundays beside someone.',
+	cam: 'Running it yourself after about two Sundays beside someone.',
+	photo: 'Shooting on your own after two or three Sundays or events beside someone.',
+	video: 'Shooting on your own after two or three Sundays or events beside someone.'
+};

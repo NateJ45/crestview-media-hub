@@ -3,7 +3,7 @@ import { mediaRef } from '#lib/blocks/photos.js';
 import type { CtaBlock, Fact, HeroBlock, JobItem, StepItem } from '#lib/blocks/types.js';
 import { coordinatorList, joinFacts, tryHref } from '../involved';
 import { jobsByTeam, type TeamKey } from '../hub';
-import { jobDetails, jobTime } from '../jobs';
+import { jobDetails, jobLearn, jobTime, jobWhy } from '../jobs';
 
 export const facts = (): Fact[] => joinFacts.map((f) => ({ title: f.label, text: f.text }));
 
@@ -27,6 +27,10 @@ export const jobItems = (teams: TeamKey[] = ['av']): JobItem[] =>
 			cta: j.cta,
 			photo: mediaRef(j.photo) ?? libraryJobPhotos[j.key] ?? null
 		}));
+
+/** All six jobs, AV then Creative, with the story variant's "why" and "learn" words. */
+export const storyJobItems = (): JobItem[] =>
+	jobItems(['av', 'creative']).map((j) => ({ ...j, why: jobWhy[j.key], learn: jobLearn[j.key] }));
 
 /** A step with only the fields it uses filled. */
 export const step = ({

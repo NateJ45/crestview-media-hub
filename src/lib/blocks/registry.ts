@@ -1,7 +1,15 @@
 // Every block type in plain words, with its fields: the page editor builds its form
 // from this, and validate.ts checks stored pages against it. Add a row here with every new
 // block type (DESIGN.md "How to add a block").
-import { CREWS, GALLERY_SIZES, JOB_KEYS, NEWS_TONES, SPANS, type BlockType } from './types';
+import {
+	CREWS,
+	GALLERY_SIZES,
+	HUB_SCREENS,
+	JOB_KEYS,
+	NEWS_TONES,
+	SPANS,
+	type BlockType
+} from './types';
 
 export type FieldKind =
 	| 'text'
@@ -155,7 +163,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		label: 'The jobs',
 		help: 'Cards that open the jobs page, or the jobs page tabs with a few guides below.',
 		fields: [
-			sel('variant', 'Style', ['cards', 'fan', 'tabs']),
+			sel('variant', 'Style', ['cards', 'fan', 'tabs', 'story']),
 			t(
 				'title',
 				'Heading',
@@ -172,7 +180,16 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				long('when', 'On a Sunday'),
 				long('need', 'What you need to know'),
 				t('cta', 'Button'),
-				photo('photo', 'Picture')
+				photo('photo', 'Picture'),
+				later(long('why', 'Why people do it (story style)', 'One or two sentences.')),
+				later(long('learn', 'What you learn (story style)', 'One or two sentences.')),
+				later(
+					media(
+						'clip',
+						'Short clip (story style)',
+						'media:<id> of a ready library video. Leave out to show the picture.'
+					)
+				)
 			]),
 			later(
 				items(
@@ -233,7 +250,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		label: 'Steps',
 		help: 'A timeline of the week, an open-one-at-a-time list, a row of facts, or questions and answers.',
 		fields: [
-			sel('variant', 'Style', ['timeline', 'accordion', 'facts', 'faq']),
+			sel('variant', 'Style', ['timeline', 'accordion', 'facts', 'faq', 'day']),
 			later(t('title', 'Heading (row of facts and questions styles)')),
 			items('items', 'Steps', [
 				t('title', 'Title'),
@@ -242,7 +259,14 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				t('icon', 'Icon'),
 				{ name: 'tags', label: 'Who (the first sets the colour)', kind: 'lines', options: CREWS },
 				photo('photo', 'Picture'),
-				link('link', 'Button', true)
+				link('link', 'Button', true),
+				later(
+					t(
+						'time',
+						'Time of day (day style)',
+						'For example 9:15. {streamTimes} fills in by itself.'
+					)
+				)
 			]),
 			t('asideTitle', 'Side card heading (timeline style only)'),
 			long('asideText', 'Side card words (timeline style only)'),
@@ -343,7 +367,8 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				1,
 				12,
 				'The first few items. Leave empty for 8.'
-			)
+			),
+			later(sel('layout', 'How it looks', ['band', 'strip'], true))
 		]
 	},
 	manifesto: {
@@ -393,6 +418,53 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 					sel('size', 'Shape on a computer', GALLERY_SIZES)
 				],
 				9
+			)
+		]
+	},
+	statement: {
+		label: 'Big statement',
+		help: 'A small label, up to four big lines and a closing line, with up to four pictures.',
+		fields: [
+			t('eyebrow', 'Small label above'),
+			{ name: 'lines', label: 'Lines (up to 4)', kind: 'lines', max: 4 },
+			t('closing', 'Closing line'),
+			later(items('photos', 'Pictures (up to 4)', [photo('photo', 'Picture')], 4))
+		]
+	},
+	hubPreview: {
+		label: 'A look inside the hub',
+		help: 'Up to three short steps and up to four drawn screens of the signed-in hub. Nothing real is shown.',
+		fields: [
+			t('title', 'Heading'),
+			long('lede', 'Words under the heading'),
+			items('steps', 'Steps (up to 3)', fact, 3),
+			items(
+				'screens',
+				'Screens (up to 4)',
+				[sel('screen', 'Which screen', HUB_SCREENS), t('caption', 'Caption')],
+				4
+			),
+			t('note', 'Small note below')
+		]
+	},
+	voices: {
+		label: 'What volunteers say',
+		help: 'Up to four short quotes from people on the team. Never a name, never a child.',
+		fields: [
+			t('title', 'Heading'),
+			later(photo('photo', 'Picture')),
+			items(
+				'items',
+				'Quotes (up to 4)',
+				[
+					long('quote', 'Quote'),
+					t(
+						'role',
+						'Their job and how long',
+						'A job and how long, for example "On Sound for two years". Never a name, never a child.'
+					)
+				],
+				4
 			)
 		]
 	},

@@ -1,6 +1,6 @@
 <script lang="ts">
-	// Draws a public page from its blocks, in order, skipping hidden ones. The heroes and the
-	// join band sit outside the page frame; everything else goes in `.page-wrap`, and a run of blocks with a `span` shares one `.dash` grid (the home dashboard).
+	// Draws a public page from its blocks, in order, skipping hidden ones. The heroes, the
+	// strip of moments and the join band sit outside the page frame; everything else goes in `.page-wrap` (the hub preview, voices and closing band draw their own full-width band from a pseudo-element, so they need no bleed here), and a run of blocks with a `span` shares one `.dash` grid (the home dashboard).
 	import type { Block, LiveData } from '#lib/blocks/types.js';
 	import { scrollReveal } from '#lib/components/public/scroll-reveal.js';
 	import CtaBlock from './CtaBlock.svelte';
@@ -8,6 +8,7 @@
 	import GalleryBlock from './GalleryBlock.svelte';
 	import GuidesBlock from './GuidesBlock.svelte';
 	import HeroBlock from './HeroBlock.svelte';
+	import HubPreviewBlock from './HubPreviewBlock.svelte';
 	import ManifestoBlock from './ManifestoBlock.svelte';
 	import MomentsBlock from './MomentsBlock.svelte';
 	import JobCardsBlock from './JobCardsBlock.svelte';
@@ -16,12 +17,14 @@
 	import PhotoBlock from './PhotoBlock.svelte';
 	import QuoteBlock from './QuoteBlock.svelte';
 	import SignInBlock from './SignInBlock.svelte';
+	import StatementBlock from './StatementBlock.svelte';
 	import StepsBlock from './StepsBlock.svelte';
 	import TextBlock from './TextBlock.svelte';
 	import ThisSundayBlock from './ThisSundayBlock.svelte';
 	import TryFormBlock from './TryFormBlock.svelte';
 	import VerseBlock from './VerseBlock.svelte';
 	import VideoBlock from './VideoBlock.svelte';
+	import VoicesBlock from './VoicesBlock.svelte';
 
 	let { blocks, live = {} }: { blocks: Block[]; live?: LiveData } = $props();
 
@@ -43,7 +46,7 @@
 	const segments = $derived.by(() => {
 		const out: Segment[] = [];
 		for (const b of blocks) {
-			if (b.hidden) continue;
+			if (b.hidden || (b.type === 'voices' && !b.items.some((v) => v.quote.trim()))) continue;
 			if (bleeds(b)) {
 				out.push({ kind: 'bleed', block: b });
 				continue;
@@ -98,6 +101,12 @@
 		<MomentsBlock {block} />
 	{:else if block.type === 'manifesto'}
 		<ManifestoBlock {block} />
+	{:else if block.type === 'statement'}
+		<StatementBlock {block} />
+	{:else if block.type === 'hubPreview'}
+		<HubPreviewBlock {block} />
+	{:else if block.type === 'voices'}
+		<VoicesBlock {block} />
 	{/if}
 {/snippet}
 

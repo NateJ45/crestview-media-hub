@@ -57,7 +57,7 @@ describe('hub content', () => {
 	});
 
 	it('gives the Dock home sections and the Menu the other pages, with no repeats', () => {
-		expect(dockItems.map((d) => d.href)).toEqual(['/', '/#jobs', '/#sunday', '/#join']);
+		expect(dockItems.map((d) => d.href)).toEqual(['/#jobs', '/#path', '/#sunday', '/#join']);
 		expect(morePages.map((p) => p.href)).toEqual(['/creative', '/watch', '/learn']);
 		const dock = new Set<string>(dockItems.map((d) => d.href));
 		expect(morePages.some((p) => dock.has(p.href))).toBe(false);

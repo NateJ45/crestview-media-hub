@@ -196,6 +196,157 @@ describe('public redesign variants', () => {
 	});
 });
 
+describe('public redesign, second schema stage', () => {
+	const ok = (b: unknown) => validatePageMeta(page([b])).ok;
+	const job = {
+		key: 'sound',
+		name: 'Sound',
+		text: 'T',
+		time: '1h',
+		when: 'W',
+		need: 'N',
+		cta: 'Try it',
+		photo: null
+	};
+	const jobCards = {
+		id: 'j',
+		type: 'jobCards',
+		variant: 'cards',
+		title: 'T',
+		lede: 'L',
+		link: null,
+		timeNote: '',
+		jobs: [job]
+	};
+	const step = { title: 'T', text: 'W', meta: '', icon: '', tags: [], photo: null, link: null };
+	const steps = {
+		id: 's',
+		type: 'steps',
+		variant: 'timeline',
+		items: [step],
+		asideTitle: '',
+		asideText: '',
+		endText: '',
+		note: '',
+		ask: ''
+	};
+	const moments = {
+		id: 'm',
+		type: 'moments',
+		title: 'T',
+		items: [{ media: 'media:moment-01', caption: '' }]
+	};
+
+	it('accepts old-shape jobCards, steps and moments without the new fields', () => {
+		expect(ok(jobCards)).toBe(true);
+		expect(ok({ ...jobCards, variant: 'tabs' })).toBe(true);
+		expect(ok(steps)).toBe(true);
+		expect(ok(moments)).toBe(true);
+	});
+
+	it('accepts the story jobCards with why, learn and a clip, and rejects bad ones', () => {
+		const story = {
+			...jobCards,
+			variant: 'story',
+			jobs: [
+				{ ...job, why: 'It is a quiet way to serve.', learn: 'Mixing.', clip: 'media:sound-clip' }
+			]
+		};
+		expect(ok(story)).toBe(true);
+		expect(ok({ ...story, jobs: [job] })).toBe(true);
+		expect(ok({ ...story, jobs: [{ ...job, clip: 'sound.mp4' }] })).toBe(false);
+		expect(ok({ ...story, jobs: [{ ...job, why: 4 }] })).toBe(false);
+		expect(ok({ ...jobCards, variant: 'poster' })).toBe(false);
+	});
+
+	it('accepts the day steps with a time and a picture, and rejects bad ones', () => {
+		const day = {
+			...steps,
+			variant: 'day',
+			items: [
+				{ ...step, time: '{streamTimes}', photo: 'media:6-visitor-welcome' },
+				{ ...step, time: '9:15' }
+			]
+		};
+		expect(ok(day)).toBe(true);
+		expect(ok({ ...day, items: [{ ...step, time: 915 }] })).toBe(false);
+		expect(ok({ ...day, items: [{ ...step, photo: '/x.jpg' }] })).toBe(false);
+		expect(ok({ ...steps, variant: 'hourly' })).toBe(false);
+	});
+
+	it('accepts the moments layouts and rejects a bad one', () => {
+		expect(ok({ ...moments, layout: 'band' })).toBe(true);
+		expect(ok({ ...moments, layout: 'strip' })).toBe(true);
+		expect(ok({ ...moments, layout: 'grid' })).toBe(false);
+	});
+
+	it('accepts the statement block and rejects bad fields', () => {
+		const statement = {
+			id: 'st',
+			type: 'statement',
+			eyebrow: 'Why it matters',
+			lines: ['Nobody starts knowing how.', 'Everyone starts somewhere.'],
+			closing: 'Come and see.',
+			photos: [{ photo: null }, { photo: 'media:6-visitor-welcome' }]
+		};
+		expect(ok(statement)).toBe(true);
+		const { photos: _p, ...bare } = statement;
+		expect(ok(bare)).toBe(true);
+		expect(ok({ ...statement, lines: ['a', 'b', 'c', 'd', 'e'] })).toBe(false);
+		expect(ok({ ...statement, eyebrow: 3 })).toBe(false);
+		expect(ok({ ...statement, photos: Array.from({ length: 5 }, () => ({ photo: null })) })).toBe(
+			false
+		);
+		expect(ok({ ...statement, photos: [{ photo: '/x.jpg' }] })).toBe(false);
+	});
+
+	it('accepts the hub preview and rejects bad fields', () => {
+		const hub = {
+			id: 'hp',
+			type: 'hubPreview',
+			title: 'A look inside',
+			lede: 'What the team sees.',
+			steps: [{ title: 'Sign in', text: 'With your email.' }],
+			screens: [
+				{ screen: 'path', caption: 'Your path' },
+				{ screen: 'thisSunday', caption: 'This Sunday' }
+			],
+			note: 'Drawn, not real.'
+		};
+		expect(ok(hub)).toBe(true);
+		for (const screen of ['path', 'lesson', 'badges', 'thisSunday'])
+			expect(ok({ ...hub, screens: [{ screen, caption: '' }] }), screen).toBe(true);
+		expect(ok({ ...hub, screens: [{ screen: 'inbox', caption: '' }] })).toBe(false);
+		const five = Array.from({ length: 5 }, () => ({ screen: 'path', caption: '' }));
+		expect(ok({ ...hub, screens: five })).toBe(false);
+		const four = Array.from({ length: 4 }, () => ({ title: 'T', text: 'W' }));
+		expect(ok({ ...hub, steps: four })).toBe(false);
+		expect(ok({ ...hub, note: null })).toBe(false);
+	});
+
+	it('accepts the voices block and rejects bad fields', () => {
+		const voices = {
+			id: 'v',
+			type: 'voices',
+			title: 'From the team',
+			photo: null,
+			items: [{ quote: 'I was nervous at first.', role: 'On Sound for two years' }]
+		};
+		expect(ok(voices)).toBe(true);
+		const { photo: _p, ...bare } = voices;
+		expect(ok(bare)).toBe(true);
+		const five = Array.from({ length: 5 }, () => voices.items[0]);
+		expect(ok({ ...voices, items: five })).toBe(false);
+		expect(ok({ ...voices, items: [{ quote: 'Hi' }] })).toBe(false);
+		expect(ok({ ...voices, photo: '/x.jpg' })).toBe(false);
+	});
+
+	it('gives every new block a plain-words entry', () => {
+		for (const type of ['statement', 'hubPreview', 'voices'] as const)
+			expect(BLOCKS[type].fields.length).toBeGreaterThan(0);
+	});
+});
+
 describe('registry', () => {
 	it('describes every block type in plain words', () => {
 		for (const type of BLOCK_TYPES) {

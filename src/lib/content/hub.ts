@@ -83,9 +83,9 @@ export const verse = {
  * ('' = the top). The other pages wait in the Menu (`morePages`), so the two never repeat.
  */
 export const dockItems = [
-	{ href: '/', label: 'Home', icon: 'home', section: '' },
 	{ href: '/#jobs', label: 'Jobs', icon: 'jobs', section: 'jobs' },
-	{ href: '/#sunday', label: 'Sunday', icon: 'route', section: 'sunday' },
+	{ href: '/#path', label: 'Path', icon: 'route', section: 'path' },
+	{ href: '/#sunday', label: 'Sunday', icon: 'calendar', section: 'sunday' },
 	{ href: '/#join', label: 'Join', icon: 'plus', section: 'join' }
 ] as const;
 
