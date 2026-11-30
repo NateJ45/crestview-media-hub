@@ -21,6 +21,7 @@
 	--well: #ece9e2; /* sunken wells on a card: input fields, progress tracks, chart plots, empty states */
 	--well-shadow: inset 0 1px 3px rgba(29, 26, 24, 0.14); /* the faint inner shadow that makes a well read as sunk */
 	--ctl: #7d776e; /* control boundary at rest: 4.4:1 on a card, 3.7:1 on a well (WCAG 1.4.11 asks 3:1) */
+	--wash-k: 60%; /* how much of a job or hue background washes a lifted lead card (Card wash) */
 	--grid: color-mix(in srgb, var(--ink) 14%, transparent); /* chart gridlines on a well */
 
 	/* Text: every pair passes WCAG AA on --bg and --sf; --ink and --ink2 pass AAA */
@@ -354,6 +355,7 @@
 	--well: #0f1217;
 	--well-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
 	--ctl: #6b7385;
+	--wash-k: 100%; /* the dark job and hue backgrounds are already 8 to 15% alphas */
 
 	--ink: #f3f4f7;
 	--ink2: #d3d7df;
@@ -475,6 +477,7 @@
 		--well: #0f1217;
 		--well-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
 		--ctl: #6b7385;
+		--wash-k: 100%; /* the dark job and hue backgrounds are already 8 to 15% alphas */
 		--ink: #f3f4f7;
 		--ink2: #d3d7df;
 		--ink3: #a7aebb;

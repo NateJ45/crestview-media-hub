@@ -20,7 +20,7 @@
 	type Tone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 </script>
 
-<Card tone="sky" elevation="lifted" pad="lg" label="Your first Sunday">
+<Card tone="sky" elevation="lifted" wash={plan.tone} pad="lg" label="Your first Sunday">
 	<div class="shadow">
 		<div class="head">
 			<h2 class="date">{longDate(plan.date)}</h2>

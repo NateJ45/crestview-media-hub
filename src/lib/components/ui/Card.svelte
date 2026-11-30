@@ -26,6 +26,7 @@
 		pad = 'md',
 		tone = 'default',
 		elevation,
+		wash,
 		job,
 		sem,
 		label,
@@ -48,6 +49,9 @@
 		tone?: 'default' | 'tint' | 'sky' | 'warn';
 		/** Depth: 'flat' | 'raised' (the default; 'flat' for tone tint) | 'lifted' (the one lead card). */
 		elevation?: 'flat' | 'raised' | 'lifted';
+		/** A job (`sound`...) or hue (`orange`...) whose soft background washes a LIFTED card. A headed lifted
+		 *  card with none takes its header's hue. Never green, red or grey: those are status. */
+		wash?: string;
 		job?: Job;
 		/** A key in #lib/semantics.ts: the header gets that icon tile and a tint of its hue. */
 		sem?: string;
@@ -72,6 +76,13 @@
 	const uid = $props.id();
 	const hid = $derived(titleId ?? `card-${uid}`);
 	const elev = $derived(elevation ?? (tone === 'tint' ? 'flat' : 'raised'));
+	const JOBS = ['sound', 'pp', 'stream', 'cam', 'photo', 'video'];
+	const washBg = $derived.by(() => {
+		if (elev !== 'lifted') return undefined;
+		const k = wash ?? (title && signed ? lookup(tileSem).hue : undefined);
+		if (!k || ['ok', 'warn', 'neutral', 'slate'].includes(k)) return undefined;
+		return JOBS.includes(k) ? `var(--${k}bg)` : `var(--a-${k}bg)`;
+	});
 	// Every headed card has its icon tile: the named one, else one read from the title.
 	const signed = $derived(/^\/(my|admin|wiki|welcome|worship)(\/|$)/.test(page.url.pathname));
 	const tileSem = $derived(sem ?? (title ? semForTitle(title, page.url.pathname) : 'fallback'));
@@ -121,6 +132,8 @@
 		data-tour={tour}
 		class="card link pad-{pad} tone-{tone} elev-{elev} {extra}"
 		class:job={!!job}
+		class:washed={!!washBg}
+		style:--washbg={washBg}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 	>
 		{@render children()}
@@ -132,6 +145,8 @@
 		class="card headed tone-{tone} elev-{elev} {extra}"
 		class:line={pad === 'line'}
 		class:job={!!job}
+		class:washed={!!washBg}
+		style:--washbg={washBg}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 		aria-labelledby={hid}
 	>
@@ -167,6 +182,8 @@
 		this={as}
 		class="card pad-{pad} tone-{tone} elev-{elev} {extra}"
 		class:job={!!job}
+		class:washed={!!washBg}
+		style:--washbg={washBg}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 		aria-label={label}
 		data-tour={tour}
@@ -379,6 +396,24 @@
 	}
 	.tone-sky .ch {
 		border-color: color-mix(in srgb, var(--sky) 25%, transparent);
+	}
+	/* Lead-card tint: a wash of the job or hue over the card (or the lead sky), strong enough to see,
+	   light enough that ink and --ink3 keep AA (measured in DESIGN.md "Depth and surfaces"). */
+	.elev-lifted.washed {
+		background:
+			linear-gradient(
+				color-mix(in srgb, var(--washbg) var(--wash-k), transparent),
+				color-mix(in srgb, var(--washbg) var(--wash-k), transparent)
+			),
+			var(--sf);
+	}
+	.elev-lifted.washed.tone-sky {
+		background:
+			linear-gradient(
+				color-mix(in srgb, var(--washbg) var(--wash-k), transparent),
+				color-mix(in srgb, var(--washbg) var(--wash-k), transparent)
+			),
+			var(--lead);
 	}
 	.tone-warn {
 		background: var(--warnbg);

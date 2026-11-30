@@ -209,6 +209,13 @@ already used `--e-1`; no page sets its own shadow.
   `--grid`, a 14% ink mix) and `EmptyState`. A well is never a card and never holds a card. Input
   borders at rest are `--ctl` (4.4:1 on a card, 3.7:1 on a well, dark 3.7 and 4.0), because a field's
   boundary must be 3:1 (WCAG 1.4.11); the old `--ln2` border was 1.5:1.
+- **Lead-card tint.** A lifted `Card` takes a wash of a job or hue background from the existing tokens:
+  `wash="cam"` (a job, `--cambg`) or a hue (`--a-orangebg`); a headed lifted card with no `wash` takes
+  its header's hue (Needs you is orange, the Academy lead its own). `NextShift` and `ShadowHero` pass the
+  person's job. `--wash-k` is the strength (60% light, 100% dark, where the backgrounds are 8 to 15%
+  alphas). Never green, red, amber or grey (status), and the job's name still sits beside its colour.
+  Worst measured pair: `--ink3` on the wash is 6.6:1 light and 4.6:1 dark (a cyan hue on the lead sky;
+  job tones are higher), `--ink2` 9.6 and 7.1, links 11.7 and 5.9.
 - **Three elevation levels**, named tokens: `--elev-flat` (hairline only: wells, table bodies, quiet
   `tone="tint"` cards), `--elev-raised` (a normal card; `--e-1` is its older name) and `--elev-lifted`
   (the one lead element on a screen; `--e-2`). `--e-3` stays for overlays and sheets. `Card` takes
