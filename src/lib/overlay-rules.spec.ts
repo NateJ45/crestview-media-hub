@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import {
+	MOMENT_DELAY_MS,
+	MOMENT_FIRST_VISIT_DELAY_MS,
+	OVERLAY_PRIORITY,
+	momentReady,
+	pickVisible,
+	type OverlayKind
+} from './overlay-rules.js';
+
+const every = (...on: OverlayKind[]) => Object.fromEntries(on.map((k) => [k, true]));
+
+describe('one overlay at a time', () => {
+	it('shows nothing when nothing asks', () => {
+		expect(pickVisible({})).toBeNull();
+	});
+
+	it('shows exactly one kind whatever combination asks', () => {
+		const kinds = OVERLAY_PRIORITY;
+		for (let mask = 1; mask < 1 << kinds.length; mask++) {
+			const asking = kinds.filter((_, i) => mask & (1 << i));
+			const shown = pickVisible(every(...asking));
+			expect(shown).not.toBeNull();
+			expect(asking).toContain(shown);
+			// Never anything of lower priority than another asker.
+			expect(shown).toBe(asking[0]);
+		}
+	});
+
+	it('lets a moment wait for a tour, an invitation and a toast', () => {
+		expect(pickVisible(every('moment', 'tour'))).toBe('tour');
+		expect(pickVisible(every('moment', 'invite'))).toBe('invite');
+		expect(pickVisible(every('moment', 'toast'))).toBe('toast');
+		expect(pickVisible(every('moment'))).toBe('moment');
+	});
+
+	it('puts a toast over a tour step, and a tour over an invitation', () => {
+		expect(pickVisible(every('toast', 'tour'))).toBe('toast');
+		expect(pickVisible(every('tour', 'invite'))).toBe('tour');
+	});
+});
+
+describe('a moment is never quick', () => {
+	it('waits a few seconds after the app opens', () => {
+		expect(momentReady(0, false)).toBe(false);
+		expect(momentReady(MOMENT_DELAY_MS - 1, false)).toBe(false);
+		expect(momentReady(MOMENT_DELAY_MS, false)).toBe(true);
+	});
+
+	it('waits longer on a first-ever visit', () => {
+		expect(momentReady(MOMENT_DELAY_MS, true)).toBe(false);
+		expect(momentReady(MOMENT_FIRST_VISIT_DELAY_MS - 1, true)).toBe(false);
+		expect(momentReady(MOMENT_FIRST_VISIT_DELAY_MS, true)).toBe(true);
+	});
+});

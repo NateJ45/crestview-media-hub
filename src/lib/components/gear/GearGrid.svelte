@@ -3,6 +3,7 @@
 	// grouped by room (icon, name, job, and a status only when something is wrong: a Working item
 	// says nothing). 56px rows, the first useful item on the first screen (docs/DESIGN.md
 	// "Gear list"). Rows glide to their places when a filter changes.
+	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
 
 	import { Card, EmptyState, FilterBar } from '#lib/components/ui/index.js';
@@ -18,6 +19,14 @@
 	let room = $state('');
 	let attention = $state('');
 	let q = $state('');
+	// On a phone the rooms fold (47 items are 2,700px): every room starts folded unless the list is
+	// short (the first room opens with its first eight rows), and a closed room still says how many items need attention. Every room is open while
+	// searching or filtering; the person's own taps win.
+	let phone = $state(false);
+	let toggled = $state<Record<string, boolean>>({});
+	onMount(() => {
+		phone = matchMedia('(max-width: 47.99rem)').matches;
+	});
 
 	const wrong = (i: GearItem) => i.state !== 'working' || !!faults[i.id];
 	const jobs = $derived(GEAR_JOBS.filter((j) => items.some((i) => i.job === j)));
@@ -43,6 +52,16 @@
 			}));
 	});
 	const needing = $derived(items.filter(wrong).length);
+	const filtering = $derived(!!(job || room || attention || q.trim()));
+	const isOpen = (g: { name: string; rows: GearItem[] }, gi: number) =>
+		!phone || filtering || (toggled[g.name] ?? (items.length <= 12 || gi === 0));
+	// An open room on a phone shows its first rows; "Show all" opens the rest.
+	const FIRST = 8;
+	let all = $state<Record<string, boolean>>({});
+	const rowsOf = (g: { name: string; rows: GearItem[] }) =>
+		!phone || filtering || all[g.name] || g.rows.length <= FIRST + 2
+			? g.rows
+			: g.rows.slice(0, FIRST);
 	const filters = $derived([
 		...(needing
 			? [
@@ -114,10 +133,22 @@
 	</Card>
 {:else}
 	{#each groups as g, gi (g.name)}
-		<section class="room" aria-labelledby="room-{gi}">
-			<h2 id="room-{gi}">{g.name} <span class="n">{g.rows.length}</span></h2>
+		<details
+			class="room"
+			open={isOpen(g, gi)}
+			ontoggle={(e) => {
+				if (phone && !filtering) toggled[g.name] = e.currentTarget.open;
+			}}
+		>
+			<summary>
+				<h2 id="room-{gi}">{g.name} <span class="n">{g.rows.length}</span></h2>
+				{#if g.rows.some(wrong) && !isOpen(g, gi)}
+					<span class="open">{g.rows.filter(wrong).length} need attention</span>
+				{/if}
+				<span class="fold" aria-hidden="true"><Icon name="chevron" size={20} /></span>
+			</summary>
 			<ul class="rows">
-				{#each g.rows as item, n (item.id)}
+				{#each rowsOf(g) as item, n (item.id)}
 					<li
 						data-tour={gi === 0 && n === 0 ? 'gear-item' : undefined}
 						animate:listFlip
@@ -140,19 +171,71 @@
 					</li>
 				{/each}
 			</ul>
-		</section>
+			{#if rowsOf(g).length < g.rows.length}
+				<button type="button" class="more" onclick={() => (all[g.name] = true)}>
+					Show all {g.rows.length} in {g.name}
+				</button>
+			{/if}
+		</details>
 	{/each}
 {/if}
 
 <style>
-	.room {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-2);
-	}
 	.room h2 {
 		margin: 0;
 		font-size: var(--t-md);
+	}
+	summary {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: var(--tap);
+		list-style: none;
+		cursor: default;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	.fold {
+		margin-left: auto;
+		display: none;
+		color: var(--ink3);
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.room[open] .fold {
+		transform: rotate(90deg);
+	}
+	/* Phone: a room is a tappable header with its count. */
+	@media (max-width: 47.99rem) {
+		summary {
+			cursor: pointer;
+		}
+		.fold {
+			display: inline-flex;
+		}
+		.room:not([open]) summary {
+			border-radius: var(--r-lg);
+			background: var(--sf);
+			box-shadow: var(--e-1);
+			padding-inline: var(--s-4);
+		}
+	}
+	.more {
+		display: block;
+		width: 100%;
+		min-height: var(--tap);
+		margin-top: var(--s-2);
+		border: 0;
+		border-radius: var(--r-btn);
+		background: var(--sf);
+		box-shadow: var(--e-1);
+		color: var(--acc);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.room > .rows {
+		margin-top: var(--s-2);
 	}
 	.n {
 		margin-left: var(--s-1);

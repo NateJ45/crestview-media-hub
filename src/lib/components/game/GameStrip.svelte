@@ -180,6 +180,17 @@
 		font-size: var(--t-base);
 		font-variant-numeric: tabular-nums;
 	}
+	/* Phone: the level panel keeps the ring, the title and the gauge (the four counts are on
+	   Progress); every panel is tighter. */
+	@media (max-width: 719.98px) {
+		.panel {
+			gap: var(--s-3);
+			padding: var(--s-4);
+		}
+		.stats {
+			display: none;
+		}
+	}
 	.hd {
 		display: flex;
 		align-items: baseline;

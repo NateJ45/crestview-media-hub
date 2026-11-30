@@ -65,4 +65,9 @@
 		align-items: center;
 		gap: var(--s-3);
 	}
+	@media (max-width: 719.98px) {
+		.title {
+			font-size: var(--t-xl);
+		}
+	}
 </style>

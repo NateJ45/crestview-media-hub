@@ -15,7 +15,7 @@
 	import { tourKey } from '#lib/tours/registry.js';
 	import { findTarget } from '#lib/tours/screen.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
-	import { toast } from '#lib/toast.svelte.js';
+	import { overlays } from '#lib/overlays.svelte.js';
 	import type { TourState } from '#lib/tours/types.js';
 
 	/** Focused editors have no page header: the "?" sits in their bar and the card under it. */
@@ -26,18 +26,8 @@
 	const path = $derived(page.url.pathname);
 	const view = $derived(server ? tourStore.view(server) : null);
 
-	/** A level, badge or thanks card is on its way in: no second prompt beside it. */
-	function momentDue() {
-		const d = page.data as {
-			xpRail?: { moment?: { level?: unknown; badges?: unknown[] } };
-			newThanks?: unknown[];
-		};
-		const m = d.xpRail?.moment;
-		return !!(m?.level || m?.badges?.length || d.newThanks?.length);
-	}
-
 	function decide(present: (key: string) => boolean): Offer | null {
-		if (!server || momentDue() || (browser && toast.items.length)) return null;
+		if (!server) return null;
 		if (browser && !promptAllowed(Date.now(), page.url.pathname, tourStore.last)) return null;
 		const now = tourStore.view(server);
 		return offerFor(
@@ -90,6 +80,13 @@
 		if (showing && part !== 'help') untrack(() => tourStore.prompted(path));
 	});
 
+	// A place in the overlay queue while the card wants to show; it yields (keeping its room, so
+	// nothing shifts) to a toast or a tour step, and a moment waits for it.
+	$effect(() => {
+		if (showing && part !== 'help') return overlays.claim('invite');
+	});
+	const yielding = $derived(overlays.visible !== 'invite');
+
 	// The "?" replays this page's own tour (the caller's one has its own card).
 	function help() {
 		const here = toursFor(path, roles).filter((t) =>
@@ -109,6 +106,8 @@
 	{#if showing && offer && part !== 'help'}
 		<span
 			class:card-row={part === 'card'}
+			class:yield={yielding}
+			inert={yielding || undefined}
 			class="offer"
 			role="group"
 			aria-label="Page tour"
@@ -133,6 +132,9 @@
 {/if}
 
 <style>
+	.offer.yield {
+		visibility: hidden;
+	}
 	.offer.card-row {
 		display: flex;
 		margin: var(--s-2) var(--gutter) 0;

@@ -69,6 +69,44 @@
 	// Every headed card has its icon tile: the named one, else one read from the title.
 	const signed = $derived(/^\/(my|admin|wiki|welcome|worship)(\/|$)/.test(page.url.pathname));
 	const tileSem = $derived(sem ?? (title ? semForTitle(title, page.url.pathname) : 'fallback'));
+
+	// The header is ONE line at every width: the icon tile, the title (which truncates to two
+	// lines), the figure, then the link. When the link's words would not fit beside the title,
+	// the link drops to its arrow alone (it keeps its words as its accessible name and tooltip).
+	function fit(header: HTMLElement) {
+		const run = () => {
+			const link = header.querySelector<HTMLElement>('.ch-link');
+			const text = header.querySelector<HTMLElement>('.ch-text');
+			if (!link || !text) return;
+			const label = link.querySelector<HTMLElement>('.ch-link-label');
+			if (!label) return;
+			const cs = getComputedStyle(header);
+			const avail = header.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+			const gap = parseFloat(cs.columnGap) || 0;
+			const tile = header.querySelector<HTMLElement>('.ch-tile');
+			const fig = header.querySelector<HTMLElement>('.ch-fig');
+			const linkFull = link.offsetWidth - label.offsetWidth + label.scrollWidth;
+			// The title on one line (it may be wrapping or clamped now).
+			const kept = text.style.cssText;
+			text.style.cssText =
+				'display:inline-block;white-space:nowrap;position:absolute;visibility:hidden';
+			const natural = text.offsetWidth;
+			text.style.cssText = kept;
+			const parts = [
+				tile ? tile.offsetWidth : 0,
+				natural + (fig ? fig.offsetWidth + 12 : 0),
+				linkFull
+			].filter((w) => w > 0);
+			const need = parts.reduce((a, b) => a + b, 0) + gap * (parts.length - 1);
+			if (need > avail) header.dataset.tight = '';
+			else delete header.dataset.tight;
+		};
+		const ro = new ResizeObserver(run);
+		ro.observe(header);
+		void document.fonts?.ready.then(run);
+		run();
+		return { destroy: () => ro.disconnect() };
+	}
 </script>
 
 {#if href}
@@ -91,17 +129,24 @@
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 		aria-labelledby={hid}
 	>
-		<header class="ch" class:tinted={signed} data-hue={signed ? lookup(tileSem).hue : undefined}>
-			{#if signed}<IconTile sem={tileSem} size="sm" />{/if}
+		<header
+			class="ch"
+			class:tinted={signed}
+			data-hue={signed ? lookup(tileSem).hue : undefined}
+			use:fit
+		>
+			{#if signed}<span class="ch-tile"><IconTile sem={tileSem} size="sm" /></span>{/if}
 			<svelte:element this={`h${level}`} class="ch-title" id={hid}>
-				{title}
+				<span class="ch-text">{title}</span>
 				{#if figure !== undefined && figure !== ''}
 					<span class="ch-fig fig-{figureTone}" use:changed>{figure}</span>
 				{/if}
 			</svelte:element>
 			{#if link}
-				<a class="ch-link" href={link.href}>
-					{link.label}<span class="ch-chev"><Icon name="chevron" size={18} /></span>
+				<a class="ch-link" href={link.href} title={link.label}>
+					<span class="ch-link-label">{link.label}</span><span class="ch-chev">
+						<Icon name="chevron" size={18} />
+					</span>
 				</a>
 			{:else if action}
 				<div class="ch-action">{@render action()}</div>
@@ -176,10 +221,14 @@
 		background: color-mix(in srgb, var(--huebg) 70%, transparent);
 		border-bottom-color: color-mix(in srgb, var(--hue) 28%, var(--ln));
 	}
+	.ch-tile {
+		display: inline-flex;
+		flex: none;
+	}
 	.ch-title {
 		display: flex;
 		align-items: baseline;
-		flex-wrap: wrap;
+		flex-wrap: nowrap;
 		gap: 0 var(--s-3);
 		flex: 1 1 auto;
 		min-width: 0;
@@ -188,7 +237,26 @@
 		line-height: 1.3;
 		color: var(--ink);
 	}
+	.ch-text {
+		min-width: 0;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+	}
+	/* Wider than a phone, the title is one line (an ellipsis if it must), so side-by-side cards keep
+	   equal header heights. */
+	@media (min-width: 720px) {
+		.ch-text {
+			display: block;
+			white-space: nowrap;
+			text-overflow: ellipsis;
+		}
+	}
 	.ch-fig {
+		flex: none;
 		font-size: var(--t-base);
 		font-weight: 500;
 		color: var(--ink3);
@@ -224,6 +292,20 @@
 		white-space: nowrap;
 		text-decoration: none;
 		transition: background-color var(--dur-2) var(--press);
+	}
+	.ch-link-label {
+		display: inline-block;
+		max-width: 24ch;
+		overflow: hidden;
+		white-space: nowrap;
+	}
+	.ch:global([data-tight]) .ch-link-label {
+		max-width: 0;
+	}
+	.ch:global([data-tight]) .ch-link {
+		padding-left: var(--s-2);
+		min-width: var(--tap);
+		justify-content: center;
 	}
 	@media (hover: hover) {
 		.ch-link:hover {

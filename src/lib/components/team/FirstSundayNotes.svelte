@@ -10,11 +10,22 @@
 	import { longDate } from '#lib/team.js';
 	import type { NewcomerView } from '#lib/server/newcomer.js';
 
-	let { view }: { view: NewcomerView } = $props();
+	let { view, today = '' }: { view: NewcomerView; today?: string } = $props();
 
 	type Tone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	const own = $derived(view.welcome ? null : view.plan);
-	const any = $derived(!!own || view.showing.length > 0 || !!view.howAsk);
+	// "Showing someone the ropes" only in the week it applies (from today to 7 days ahead).
+	const showing = $derived(
+		today
+			? view.showing.filter((s) => {
+					const days =
+						(Date.parse(`${s.date.slice(0, 10)}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) /
+						864e5;
+					return days >= 0 && days <= 7;
+				})
+			: view.showing
+	);
+	const any = $derived(!!own || showing.length > 0 || !!view.howAsk);
 	let feel = $state('');
 	let note = $state('');
 	let busy = $state(false);
@@ -88,11 +99,11 @@
 			</div>
 		{/if}
 
-		{#each view.showing as s (s.person + s.date)}
+		{#each showing as s (s.person + s.date)}
 			<div class="cell" in:rise>
 				<Card title="Showing someone the ropes" job={s.tone as Tone}>
 					<div class="who">
-						<Avatar name={s.person} size={40} />
+						<Avatar name={s.person} size={40} face={null} />
 						<p>
 							You're showing <strong>{s.person}</strong> the ropes on
 							<strong>{longDate(s.date)}</strong> ({s.jobLabel}).

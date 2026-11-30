@@ -5,6 +5,7 @@
 	import IconButton from '../ui/IconButton.svelte';
 	import Icon from '../Icon.svelte';
 	import { appear, leave } from '#lib/motion.js';
+	import { overlays } from '#lib/overlays.svelte.js';
 	import { placeBeside, type Placed } from '#lib/tours/place.js';
 	import { busyScreen, findTarget, inChrome, onAir, rectOf, screenNow } from '#lib/tours/screen.js';
 	import type { Tip } from '#lib/tours/types.js';
@@ -14,6 +15,11 @@
 	let el = $state<HTMLElement>();
 	let at = $state<{ x: number; y: number; side: Placed['side']; point: number } | null>(null);
 	let away = $state(false);
+
+	// A tip is an invitation in the overlay queue: it waits for a toast or a tour step, and a
+	// moment waits for it.
+	const yielding = $derived(overlays.visible !== 'invite');
+	onMount(() => overlays.claim('invite'));
 
 	onMount(() => {
 		let frame = 0;
@@ -54,7 +60,7 @@
 <aside
 	bind:this={el}
 	class="tip"
-	class:away
+	class:away={away || yielding}
 	class:placed={!!at}
 	data-tour-own
 	data-tour-tip

@@ -37,6 +37,9 @@
 		if (fresh.length) done = [...untrack(() => done), ...fresh];
 	});
 	let away = $state(false);
+	// On a phone the steps start folded behind "Show steps" (the card is one 56px row until the
+	// person wants it); from 720px they are always open.
+	let open = $state(false);
 	const count = $derived(steps.filter((s) => done.includes(s.id)).length);
 	const all = $derived(count === steps.length);
 
@@ -139,21 +142,62 @@
 	{#if inline}
 		{@render list()}
 	{:else}
-		<Card sem="get-set-up" title="Get set up" figure="{count} of {steps.length}">
+		<Card sem="get-set-up" title="Get set up" figure="{count} of {steps.length}" pad="flush">
 			{#snippet action()}
-				<Button size="sm" variant="quiet" onclick={notNow}>Not now</Button>
+				<span class="wide">
+					<Button size="sm" variant="quiet" onclick={notNow}>Not now</Button>
+				</span>
+				<span class="narrow">
+					<Button
+						size="sm"
+						variant="quiet"
+						aria-expanded={open}
+						aria-controls="fr-body"
+						onclick={() => (open = !open)}
+					>
+						{open ? 'Hide steps' : 'Show steps'}
+					</Button>
+				</span>
 			{/snippet}
-			<div class="fr">
-				<div class="ring">
-					<Meter value={count} max={steps.length} label="Steps done" unit="done" size={96} />
+			<div class="fr-body" class:open id="fr-body">
+				<div class="fr">
+					<div class="ring">
+						<Meter value={count} max={steps.length} label="Steps done" unit="done" size={96} />
+					</div>
+					{@render list()}
 				</div>
-				{@render list()}
+				<p class="narrow away">
+					<Button size="sm" variant="quiet" onclick={notNow}>Not now</Button>
+				</p>
 			</div>
 		</Card>
 	{/if}
 {/if}
 
 <style>
+	.fr-body {
+		padding: var(--s-5);
+	}
+	.narrow {
+		display: none;
+	}
+	.away {
+		margin: var(--s-3) 0 0;
+	}
+	@media (max-width: 719.98px) {
+		.wide {
+			display: none;
+		}
+		.narrow {
+			display: contents;
+		}
+		.away {
+			display: block;
+		}
+		.fr-body:not(.open) {
+			display: none;
+		}
+	}
 	.fr {
 		display: flex;
 		flex-wrap: wrap;
@@ -182,6 +226,15 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-4);
+	}
+	/* Wide: the steps sit in two columns, so the card is half as tall. */
+	@media (min-width: 1024px) {
+		.steps:not(.inline) {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-4) var(--s-6);
+			align-items: start;
+		}
 	}
 	.steps li {
 		display: flex;

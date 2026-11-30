@@ -17,7 +17,7 @@
 <nav class="ways" aria-label="For this Sunday">
 	{#if checklist}
 		<Button variant="quiet" href={checklist.href} icon="list">
-			My checklist{checklist.steps > 0 ? `, ${checklist.done} of ${checklist.steps}` : ''}
+			Checklist{checklist.steps > 0 ? `, ${checklist.done} of ${checklist.steps}` : ''}
 		</Button>
 	{/if}
 	<Button variant="quiet" href="/my/this-sunday" icon="team">Who's on</Button>

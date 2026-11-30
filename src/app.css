@@ -137,11 +137,12 @@
 	--frame: 10px; /* gap between chrome and the page panel from 1024px */
 	--rail-h: 3.5rem; /* the signed-in top rail, 56px (64px in Large text) */
 	--rail-top: 0px; /* how far down sticky page parts sit: the rail's height from 1024px */
-	/* Moments (level, badge, thanks) sit at the bottom right, above the tab bar on a phone and above
-	   any live control strip (`--strip-clear`, set by LiveDock), never over a page header's actions. */
+	/* The moment dock (level, badge, thanks; MomentDock): just above the tab bar on a phone, the
+	   bottom right corner from 1024px, above any live control strip (`--strip-clear`, set by
+	   LiveDock). The same spot a toast uses: only one of them is ever on screen. */
 	--strip-clear: 0px;
 	--moment-bottom: calc(
-		var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 4.75rem + var(--strip-clear)
+		var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 8px + var(--strip-clear)
 	);
 	/* Public pages (no sidebar, no bar): reading content keeps to --public-max in the
 	   middle, heroes and bands run edge to edge. The top is two corners laid over the page
@@ -261,7 +262,7 @@
 	:root {
 		--card-pad: 1.25rem;
 		--rail-top: var(--rail-h);
-		--moment-bottom: calc(var(--frame) + var(--gutter) + 4.75rem + var(--strip-clear));
+		--moment-bottom: calc(var(--frame) + var(--gutter) + var(--strip-clear));
 	}
 }
 @media (pointer: coarse) {
@@ -1591,6 +1592,27 @@ textarea.input {
 .my .o3:not(:has(*)),
 .my .o5:not(:has(*)) {
 	display: none;
+}
+/* Secondary content a phone leaves out (its page or tab is one tap away): hidden below 720px. */
+@media (max-width: 719.98px) {
+	.phone-hide {
+		display: none !important;
+	}
+}
+/* "You" on My Sundays: one compact card on a phone, the three full cards from 720px. */
+.my .you-narrow {
+	display: block;
+}
+.my .you-wide {
+	display: none;
+}
+@media (min-width: 720px) {
+	.my .you-narrow {
+		display: none;
+	}
+	.my .you-wide {
+		display: block;
+	}
 }
 @media (min-width: 1280px) {
 	.my {

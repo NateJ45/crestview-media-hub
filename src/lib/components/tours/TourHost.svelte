@@ -8,6 +8,7 @@
 	import Spotlight from './Spotlight.svelte';
 	import TipPointer from './TipPointer.svelte';
 	import HelpSheet from './HelpSheet.svelte';
+	import { overlays } from '#lib/overlays.svelte.js';
 	import { railWorkspace } from '#lib/top-rail.js';
 	import { autoWelcome, promptAllowed, tipsFor } from '#lib/tours/rules.js';
 	import { busyScreen, findTarget, onAir } from '#lib/tours/screen.js';
@@ -19,6 +20,11 @@
 
 	let tip = $state<Tip | null>(null);
 	let ranOn = '';
+
+	// Nothing recorded for this person yet: the overlay queue keeps moments away longer.
+	$effect(() => {
+		if (server) overlays.firstEver = Object.keys(tourStore.view(server).seen).length === 0;
+	});
 
 	// A tour belongs to the page it started on.
 	$effect(() => {

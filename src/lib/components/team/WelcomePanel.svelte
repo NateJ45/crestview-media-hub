@@ -113,7 +113,9 @@
 		{#snippet action()}
 			<IconButton icon="close" label="Hide Getting started" onclick={hide} disabled={busy} />
 		{/snippet}
-		<ProgressBar value={count} max={steps.length} label="Steps done" unit="steps" />
+		<div class="wbar">
+			<ProgressBar value={count} max={steps.length} label="Steps done" unit="steps" />
+		</div>
 		<ol class="steps">
 			{#each steps as s, i (s.id)}
 				<li class:done={s.done}>
@@ -159,6 +161,12 @@
 {/snippet}
 
 <style>
+	/* The percent is in the header; on a phone the bar is dropped to save 60px. */
+	@media (max-width: 719.98px) {
+		.wbar {
+			display: none;
+		}
+	}
 	.welcome {
 		min-width: 0;
 	}

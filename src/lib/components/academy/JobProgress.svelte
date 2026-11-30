@@ -82,6 +82,27 @@
 		background: var(--sf);
 		box-shadow: inset 4px 0 0 var(--stripe);
 	}
+	/* Phone: the name, then its links on the same line, then the bar (about 100px a job). */
+	@media (max-width: 719.98px) {
+		li {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-areas:
+				'head links'
+				'bar bar';
+			align-items: center;
+			padding-block: var(--s-2);
+		}
+		.head {
+			grid-area: head;
+		}
+		.links {
+			grid-area: links;
+		}
+		li > :global(.pb) {
+			grid-area: bar;
+		}
+	}
 	.head {
 		display: flex;
 		flex-wrap: wrap;
