@@ -187,6 +187,13 @@ export const adminTours: Tour[] = [
 		['/admin/people/[name]'],
 		[
 			at('person-contact', 'How to reach them', 'Email and phone, for coordinators only.', 'right'),
+			at('person-wishes', 'What they would like', 'How often, and what suits them.', 'right'),
+			at(
+				'person-tabs',
+				'The other tabs',
+				'Training, Under 18 and History each have their own tab on a phone.',
+				'bottom'
+			),
 			at('person-training', 'Jobs and training', 'Where they are on each job.', 'right'),
 			at(
 				'person-learning',
@@ -194,15 +201,13 @@ export const adminTours: Tour[] = [
 				'Sign off a Sunday step only when it happened. It moves their training up.',
 				'left'
 			),
-			at('person-first-sunday', 'First Sunday', 'Pick a day and a buddy for someone new.', 'left'),
 			at(
 				'person-under18',
 				'Under 18',
 				'Guardian contact and consent. Never shared with volunteers.',
 				'left'
 			),
-			at('person-thanks', 'Thanks', 'Say thank you. Only they and coordinators see it.', 'left'),
-			at('person-wishes', 'What they would like', 'How often, and what suits them.', 'right')
+			at('person-thanks', 'Thanks', 'Say thank you. Only they and coordinators see it.', 'left')
 		]
 	),
 	tour(

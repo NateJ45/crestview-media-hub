@@ -144,6 +144,8 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 					: `${q.cant.length} people can't make it`,
 			detail: q.asked ? `Find cover. ${n(q.asked, 'ask')} waiting for an answer.` : 'Find cover.',
 			href: '#cover',
+			// The Sunday whose cover list opens in place (NeedsYou).
+			date: q.nextDate ?? q.weeks[0]?.date,
 			icon: 'user'
 		});
 	}
@@ -166,6 +168,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			title: n(q.offers, 'offer to cover', 'offers to cover'),
 			detail: 'Someone says they can do it. Put them in.',
 			href: '#cover',
+			date: q.nextDate ?? q.weeks[0]?.date,
 			icon: 'plus'
 		});
 	}

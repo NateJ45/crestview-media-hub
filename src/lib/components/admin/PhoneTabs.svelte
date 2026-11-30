@@ -8,8 +8,11 @@
 		tabs,
 		value = $bindable(''),
 		name,
-		legend
+		legend,
+		tour
 	}: {
+		/** A `data-tour` key (phones only: the tabs are hidden from 1024px). */
+		tour?: string;
 		tabs: { value: string; label: string }[];
 		value?: string;
 		name: string;
@@ -17,7 +20,7 @@
 	} = $props();
 </script>
 
-<div class="pt">
+<div class="pt" data-tour={tour}>
 	<Segmented {name} {legend} options={tabs} bind:value />
 </div>
 

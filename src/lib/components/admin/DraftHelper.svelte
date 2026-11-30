@@ -53,6 +53,12 @@
 				? `${plural(helper.open, 'open job')}, ${helper.suggested} with a suggestion. Nothing is saved until you accept it.`
 				: 'Nothing is open in these weeks.'}
 		</p>
+		{#if canEdit && helper.suggested}
+			<p class="writes">
+				Accept puts the name straight into the rota Sheet. You can change it afterwards in the
+				Sheet.
+			</p>
+		{/if}
 	</div>
 
 	{#if helper.days.length === 0}
@@ -212,6 +218,21 @@
 		justify-content: flex-end;
 		padding: var(--s-3) var(--s-4);
 		border-top: 1px solid var(--ln);
+		background: var(--sf);
+	}
+	/* On a phone "Accept all" stays just above the tab bar while its day is on screen. */
+	@media (max-width: 1023px) {
+		.all {
+			position: sticky;
+			bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + var(--s-2));
+			z-index: 2;
+			box-shadow: 0 -6px 12px -8px rgb(0 0 0 / 0.18);
+		}
+	}
+	.writes {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	@media (max-width: 560px) {
 		.slots li {
