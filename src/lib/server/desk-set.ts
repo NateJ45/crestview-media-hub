@@ -33,7 +33,10 @@ export async function loadDeskSet(
 		} | null;
 		const version = current?.version;
 		if (typeof version !== 'string' || !VERSION_RE.test(version)) return null;
-		const set = (await json(bucket, deskKey(version, 'set.json'))) as { views?: unknown } | null;
+		const set = (await json(bucket, deskKey(version, 'set.json'))) as {
+			views?: unknown;
+			variants?: { light?: unknown; booth?: unknown };
+		} | null;
 		if (!Array.isArray(set?.views)) return null;
 		const views = set.views.filter(
 			(v): v is string => typeof v === 'string' && VIEW_RE.test(v) && known.includes(v)
@@ -41,8 +44,17 @@ export async function loadDeskSet(
 		if (!views.length) return null;
 		const boxes = parseControlMap(await json(bucket, deskKey(version, 'controls.json')), keep);
 		if (!boxes) return null;
-		// Keep the trainer's order of views, not the import's.
-		return { version, views: known.filter((v) => views.includes(v)), boxes };
+		// Keep the trainer's order of views, not the import's. A twin needs its base picture.
+		const order = known.filter((v) => views.includes(v));
+		const twins = (list: unknown) =>
+			Array.isArray(list) ? order.filter((v) => list.includes(v)) : [];
+		return {
+			version,
+			views: order,
+			light: twins(set.variants?.light),
+			booth: twins(set.variants?.booth),
+			boxes
+		};
 	} catch {
 		return null;
 	}

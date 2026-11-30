@@ -48,21 +48,29 @@ export const isWebp = (buf) =>
 
 /**
  * Plans the import: which files become which views, and whether the control map covers every
- * id the trainer's words point at. `files` is [{ name, bytes }]; light-backdrop variants and
- * views the trainer has no words for are left out.
+ * id the trainer's words point at. `files` is [{ name, bytes }]: <view>.webp is the dark studio
+ * picture, <view>-light.webp and <view>-booth.webp its twins (same camera, same boxes; a twin
+ * without its base picture is left out), and views the trainer has no words for are left out.
  */
 export function planDeskImport({ files, controls, knownViews, neededIds }) {
 	const errors = [];
-	const views = [];
+	const pictures = [];
 	for (const f of files) {
-		const view = /^([a-z0-9-]+)\.webp$/.exec(f.name)?.[1];
-		if (!view || !knownViews.includes(view)) continue;
+		const m = /^([a-z0-9-]+?)(?:-(light|booth))?\.webp$/.exec(f.name);
+		if (!m || !knownViews.includes(m[1])) continue;
 		if (!isWebp(f.bytes)) {
 			errors.push(`${f.name} is not a WebP picture.`);
 			continue;
 		}
-		views.push({ view, name: f.name });
+		pictures.push({ view: m[1], variant: m[2] ?? 'dark', name: f.name });
 	}
+	const views = pictures.filter((p) => p.variant === 'dark');
+	const has = (v) => views.some((p) => p.view === v);
+	const twins = pictures.filter((p) => p.variant !== 'dark' && has(p.view));
+	const variants = {
+		light: twins.filter((p) => p.variant === 'light').map((p) => p.view),
+		booth: twins.filter((p) => p.variant === 'booth').map((p) => p.view)
+	};
 	if (!views.length) errors.push(`No pictures named ${knownViews.join(', ')} (.webp) found.`);
 	const list = controls && Array.isArray(controls.controls) ? controls.controls : null;
 	if (!list) errors.push('controls.json has no "controls" list.');
@@ -76,5 +84,5 @@ export function planDeskImport({ files, controls, knownViews, neededIds }) {
 		const seen = (list ?? []).some((c) => c?.views?.[view]);
 		if (list && !seen) errors.push(`controls.json has no boxes for the ${view} view.`);
 	}
-	return { views, errors };
+	return { views, twins, variants, errors };
 }

@@ -119,4 +119,8 @@ it('numbers runs of ids and builds the picture address', () => {
 	expect(idRange('rear_in_', 1, 3, 2)).toEqual(['rear_in_01', 'rear_in_02', 'rear_in_03']);
 	expect(idRange('bus', 7, 8, 0, '_fader')).toEqual(['bus7_fader', 'bus8_fader']);
 	expect(deskImageUrl('v2', 'top-down')).toBe('/my/learn/desk/img/v2/top-down.webp');
+	expect(deskImageUrl('v5', 'top-down', 'light')).toBe('/my/learn/desk/img/v5/top-down-light.webp');
+	expect(deskImageUrl('v5', 'closeup-faders', 'booth')).toBe(
+		'/my/learn/desk/img/v5/closeup-faders-booth.webp'
+	);
 });

@@ -9,7 +9,7 @@
 //   node scripts/desk-import.mjs <folder> --version v1 --remote --yes-remote   # live: Nathan's say-so only
 //
 // <folder> holds controls.json and a web/ folder of 1600px WebP views (operator-seat.webp,
-// top-down.webp...); --images and --controls name others inside it. Needs Node 23.6+.
+// top-down.webp..., with optional -light and -booth twins from the same camera); --images and --controls name others inside it. Needs Node 23.6+.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
@@ -62,7 +62,9 @@ if (plan.errors.length) {
 	for (const e of plan.errors) console.error(e);
 	process.exit(1);
 }
-console.log(`${args.version}: ${plan.views.map((v) => v.view).join(', ')} and the control map.`);
+console.log(
+	`${args.version}: ${plan.views.map((v) => v.view).join(', ')}; light twins ${plan.variants.light.length}, booth twins ${plan.variants.booth.length}; and the control map.`
+);
 if (args.mode === 'dry') {
 	console.log('Dry run: nothing was written. Add --local to import into local R2.');
 	process.exit(0);
@@ -71,7 +73,8 @@ if (args.mode === 'dry') {
 const where = `--${args.mode}`;
 // Paths on G: have spaces and the shell joins arguments, so quote any that need it.
 const quote = (a) => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
-const put = (key, file, type) =>
+// One retry: a local wrangler put now and then fails on its first go (seen 2026-11-30).
+const putOnce = (key, file, type) =>
 	execFileSync(
 		'npx',
 		[
@@ -88,6 +91,13 @@ const put = (key, file, type) =>
 		].map(quote),
 		{ stdio: ['ignore', 'pipe', 'inherit'], shell: true }
 	);
+const put = (key, file, type) => {
+	try {
+		putOnce(key, file, type);
+	} catch {
+		putOnce(key, file, type);
+	}
+};
 const tmp = (name, value) => {
 	const file = join(tmpdir(), `desk-import-${Date.now()}-${name}`);
 	writeFileSync(file, JSON.stringify(value));
@@ -95,9 +105,10 @@ const tmp = (name, value) => {
 };
 
 const prefix = `desk/${args.version}`;
-for (const v of plan.views) {
-	put(`${prefix}/${v.view}.webp`, join(imagesDir, v.name), 'image/webp');
-	console.log(`put ${prefix}/${v.view}.webp`);
+for (const v of [...plan.views, ...plan.twins]) {
+	const key = `${prefix}/${v.view}${v.variant === 'dark' ? '' : `-${v.variant}`}.webp`;
+	put(key, join(imagesDir, v.name), 'image/webp');
+	console.log(`put ${key}`);
 }
 const temps = [
 	[`${prefix}/controls.json`, tmp('controls.json', controls)],
@@ -106,6 +117,7 @@ const temps = [
 		tmp('set.json', {
 			version: args.version,
 			views: plan.views.map((v) => v.view),
+			variants: plan.variants,
 			importedAt: new Date().toISOString()
 		})
 	],

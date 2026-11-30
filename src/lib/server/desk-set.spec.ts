@@ -42,7 +42,11 @@ const controls = {
 };
 const good = () => ({
 	'desk/current.json': enc({ version: 'v2' }),
-	'desk/v2/set.json': enc({ version: 'v2', views: ['top-down', 'operator-seat', 'hero'] }),
+	'desk/v2/set.json': enc({
+		version: 'v2',
+		views: ['top-down', 'operator-seat', 'hero'],
+		variants: { light: ['operator-seat', 'rear-panel'], booth: ['top-down', 'hero'] }
+	}),
 	'desk/v2/controls.json': enc(controls),
 	'desk/v2/operator-seat.webp': webp
 });
@@ -55,6 +59,9 @@ describe('loadDeskSet', () => {
 		expect(set).toEqual({
 			version: 'v2',
 			views: ['operator-seat', 'top-down'],
+			// A twin counts only beside its own base picture.
+			light: ['operator-seat'],
+			booth: ['top-down'],
 			boxes: {
 				ch01_fader: {
 					'operator-seat': { x: 0.1, y: 0.5, w: 0.05, h: 0.1, visible: true }
@@ -167,13 +174,17 @@ describe('the import script checks', () => {
 			files: [
 				{ name: 'operator-seat.webp', bytes: webp },
 				{ name: 'operator-seat-light.webp', bytes: webp },
-				{ name: 'top-down.webp', bytes: new Uint8Array(20) }
+				{ name: 'top-down.webp', bytes: new Uint8Array(20) },
+				{ name: 'rear-panel-booth.webp', bytes: webp }
 			],
 			controls,
 			knownViews: known,
 			neededIds: ['ch01_fader']
 		});
 		expect(plan.views.map((v) => v.view)).toEqual(['operator-seat']);
+		// The light twin rides with its base; a booth picture with no base picture is left out.
+		expect(plan.twins.map((v) => v.name)).toEqual(['operator-seat-light.webp']);
+		expect(plan.variants).toEqual({ light: ['operator-seat'], booth: [] });
 		expect(plan.errors).toEqual(['top-down.webp is not a WebP picture.']);
 		const lacking = planDeskImport({
 			files: [{ name: 'operator-seat.webp', bytes: webp }],

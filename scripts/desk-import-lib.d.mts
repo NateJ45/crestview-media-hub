@@ -13,4 +13,9 @@ export function planDeskImport(input: {
 	controls: unknown;
 	knownViews: readonly string[];
 	neededIds: Iterable<string>;
-}): { views: { view: string; name: string }[]; errors: string[] };
+}): {
+	views: { view: string; variant: 'dark'; name: string }[];
+	twins: { view: string; variant: 'light' | 'booth'; name: string }[];
+	variants: { light: string[]; booth: string[] };
+	errors: string[];
+};

@@ -44,12 +44,12 @@ export const DESK_VIEWS: readonly DeskView[] = [
 	{
 		id: 'closeup-faders',
 		label: 'Faders',
-		alt: 'A close look at the first channel strips: select, meter, solo, name screen, mute and fader on each.'
+		alt: 'A close look at the first eleven channel strips, with the layer buttons on their left: meter, solo, name screen, mute and fader on each.'
 	},
 	{
 		id: 'rear-panel',
 		label: 'Back',
-		alt: 'The back of the desk: power on the left, then the sixteen outputs, the thirty-two microphone inputs across the middle and right, and below them the card slot, digital, network and aux sockets.'
+		alt: 'The back of the desk: power and the monitor outputs on the left, then the sixteen outputs and the thirty-two microphone inputs in two rows, with the card slot, network, MIDI, digital and AES50 sockets and the aux sockets underneath.'
 	}
 ];
 
@@ -237,7 +237,7 @@ export const DESK_CONTROLS: readonly DeskControl[] = [
 			'Often: press it before you touch gain, EQ or the bus sends, and check the screen shows the right name.',
 		step: null,
 		area: 'channel',
-		view: 'closeup-faders'
+		view: 'closeup-channel-strip-section'
 	}),
 	c({
 		key: 'meter',
@@ -300,7 +300,7 @@ export const DESK_CONTROLS: readonly DeskControl[] = [
 			'When the channel you need is not in front of you: press a layer, then read the name screens.',
 		step: null,
 		area: 'channel',
-		view: 'operator-seat'
+		view: 'closeup-faders'
 	}),
 
 	// The right-hand side: the parts that work on the whole desk.

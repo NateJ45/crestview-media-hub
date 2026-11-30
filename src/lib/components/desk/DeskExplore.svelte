@@ -49,6 +49,12 @@
 	let view = $state<DeskViewId>(opening());
 	let broken = $state<Record<string, boolean>>({});
 	const pictures = $derived(!!set && views.length > 0 && !broken[view]);
+	// The light-backdrop twin, when this view has one that loads.
+	const hasLight = $derived(!!set?.light.includes(view) && !broken[`${view}-light`]);
+	// "Booth lights": the dim-room twin, as the desk looks on a Sunday, where a view has one.
+	let boothOn = $state(false);
+	const boothHere = $derived(!!set?.booth.includes(view) && !broken[`${view}-booth`]);
+	const booth = $derived(boothOn && boothHere);
 	const viewInfo = $derived(DESK_VIEWS.find((v) => v.id === view)!);
 
 	const box = $derived(set ? controlBox(ctrl.ids, set.boxes, view) : null);
@@ -125,7 +131,16 @@
 
 	const stepLabel = (id: string | null) => SIGNAL_STEPS.find((s) => s.id === id)?.label;
 	// The name tag sits above the ring, or below it near the top edge; kept off the sides.
-	const tagLeft = $derived(ring ? Math.min(88, Math.max(12, ring.cx)) : 50);
+	// Near a side it hangs from the ring's edge towards the middle, so a long name never clips.
+	const tagPlace = $derived(
+		!ring
+			? { left: 50, x: '-50%' }
+			: ring.cx < 25
+				? { left: ring.cx - ring.w / 2, x: '0%' }
+				: ring.cx > 75
+					? { left: ring.cx + ring.w / 2, x: '-100%' }
+					: { left: ring.cx, x: '-50%' }
+	);
 	const tagBelow = $derived(ring ? ring.cy - ring.h / 2 < 14 : false);
 </script>
 
@@ -145,15 +160,41 @@
 				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 				<!-- The list of controls is the keyboard path; a tap here is a shortcut for pointers. -->
 				<div class="frame" bind:this={frame} onclick={tap}>
-					{#key view}
-						<img
-							src={deskImageUrl(set.version, view)}
-							alt={viewInfo.alt}
-							width="1600"
-							height="1067"
-							decoding="async"
-							onerror={() => (broken = { ...broken, [view]: true })}
-						/>
+					{#key `${view}-${booth}`}
+						{#if booth}
+							<img
+								src={deskImageUrl(set.version, view, 'booth')}
+								alt="{viewInfo.alt} The room is dim and the desk's own lights are on, as on a Sunday."
+								width="1600"
+								height="1067"
+								decoding="async"
+								onerror={() => (broken = { ...broken, [`${view}-booth`]: true })}
+							/>
+						{:else}
+							<!-- The studio picture for the dark theme; its light-backdrop twin for the light
+							     theme (same camera, same boxes). Only one is displayed, by the shared switch. -->
+							<img
+								class="studio"
+								class:paired={hasLight}
+								src={deskImageUrl(set.version, view)}
+								alt={viewInfo.alt}
+								width="1600"
+								height="1067"
+								decoding="async"
+								onerror={() => (broken = { ...broken, [view]: true })}
+							/>
+							{#if hasLight}
+								<img
+									class="lightpic"
+									src={deskImageUrl(set.version, view, 'light')}
+									alt={viewInfo.alt}
+									width="1600"
+									height="1067"
+									decoding="async"
+									onerror={() => (broken = { ...broken, [`${view}-light`]: true })}
+								/>
+							{/if}
+						{/if}
 					{/key}
 					{#each spots as s (s.key)}
 						{#if s.key !== ctrl.key}
@@ -178,13 +219,25 @@
 							class="tag"
 							class:below={tagBelow}
 							aria-hidden="true"
-							style:left="{tagLeft}%"
+							style:left="{tagPlace.left}%"
+							style:--tx={tagPlace.x}
 							style:top="{tagBelow ? ring.cy + ring.h / 2 : ring.cy - ring.h / 2}%"
 						>
 							{ctrl.name}
 						</span>
 					{/if}
 				</div>
+				{#if boothHere}
+					<!-- Over the picture's corner, so it never moves the page when a view lacks it. -->
+					<button
+						type="button"
+						class="booth"
+						aria-pressed={boothOn}
+						onclick={() => (boothOn = !boothOn)}
+					>
+						<Icon name="bulb" size={16} />Booth lights
+					</button>
+				{/if}
 				<figcaption class="visually-hidden">
 					{ring ? `${ctrl.name} is lit in this picture.` : `${ctrl.name} is not in this view.`}
 				</figcaption>
@@ -344,8 +397,62 @@
 
 	/* The picture: a dark well like the renders' own backdrop, the ring and the dim on top. */
 	.pic {
+		/* The dim over the rest of the picture: lighter over the light backdrop, deeper in dark. */
+		--desk-dim: rgb(10 14 22 / 0.32);
+		position: relative;
 		margin: 0;
 		min-width: 0;
+	}
+	/* Light theme shows the light-backdrop twin where there is one; dark shows the studio picture.
+	   The shared theme switch (DESIGN.md "Theme"), never a bare prefers-color-scheme. */
+	.studio.paired {
+		display: none;
+	}
+	:global(:root[data-theme='dark']) .studio.paired {
+		display: block;
+	}
+	:global(:root[data-theme='dark']) .pic {
+		--desk-dim: rgb(10 14 22 / 0.5);
+	}
+	:global(:root[data-theme='dark']) .lightpic {
+		display: none;
+	}
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme='light'])) .studio.paired {
+			display: block;
+		}
+		:global(:root:not([data-theme='light'])) .pic {
+			--desk-dim: rgb(10 14 22 / 0.5);
+		}
+		:global(:root:not([data-theme='light'])) .lightpic {
+			display: none;
+		}
+	}
+	.booth {
+		position: absolute;
+		right: var(--s-3);
+		bottom: var(--s-3);
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 44px;
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: rgb(16 20 28 / 0.78);
+		color: #fff;
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.booth[aria-pressed='true'] {
+		background: var(--acc);
+		color: var(--btnink);
+	}
+	.booth:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
 	}
 	.frame {
 		position: relative;
@@ -402,13 +509,13 @@
 		box-shadow:
 			0 0 0 2px #fff,
 			0 0 0 5px var(--acc),
-			0 0 0 100vmax rgb(10 14 22 / 0.5);
+			0 0 0 100vmax var(--desk-dim);
 		pointer-events: none;
 	}
 	.tag {
 		position: absolute;
-		transform: translate(-50%, calc(-100% - 10px));
-		max-width: 60%;
+		transform: translate(var(--tx, -50%), calc(-100% - 10px));
+		max-width: 70%;
 		padding: 2px 8px;
 		border-radius: var(--r-pill);
 		background: var(--acc);
@@ -421,7 +528,7 @@
 		pointer-events: none;
 	}
 	.tag.below {
-		transform: translate(-50%, 10px);
+		transform: translate(var(--tx, -50%), 10px);
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.ring,

@@ -23,8 +23,15 @@ export type ControlMap = Record<string, Record<string, ViewBox>>;
 export interface DeskSet {
 	version: string;
 	views: string[];
+	/** Views that also have a light-backdrop picture (shown in the light theme). */
+	light: string[];
+	/** Views that also have a "booth" picture (dim room, the desk's own lights on). */
+	booth: string[];
 	boxes: ControlMap;
 }
+
+/** A picture of a view: the dark studio one, or its light or booth twin (same camera, same boxes). */
+export type DeskVariant = 'dark' | 'light' | 'booth';
 
 /** Where a set lives in R2 `MEDIA`: desk/current.json names the version in use. */
 export const DESK_PREFIX = 'desk/';
@@ -32,8 +39,8 @@ export const VERSION_RE = /^v\d{1,3}$/;
 export const VIEW_RE = /^[a-z0-9-]{1,60}$/;
 export const deskKey = (version: string, file: string) => `${DESK_PREFIX}${version}/${file}`;
 /** The picture's address in the hub (the image route re-checks who may see it). */
-export const deskImageUrl = (version: string, view: string) =>
-	`/my/learn/desk/img/${version}/${view}.webp`;
+export const deskImageUrl = (version: string, view: string, variant: DeskVariant = 'dark') =>
+	`/my/learn/desk/img/${version}/${view}${variant === 'dark' ? '' : `-${variant}`}.webp`;
 
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
