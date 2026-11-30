@@ -1784,7 +1784,7 @@ A page whose cards end more than about 300px above the fold at 1440x900 is fille
 ## Practice drills (2026-11-29)
 
 - **Never nagged.** Practice is opt in. No notification, queue row, daily goal, streak or "not yet" line may mention it, and its XP sources stay out of the unpaid list.
-- **Drill card** (`PracticeGrid`): job hue as a top edge and icon tile, title, job, the one skill, then a foot line with a word state (Have a go, Tried, Passed) and your own best and last. Equal heights; the cards never leave one alone (six make two rows of three, seven three over two over two, then four over three, by container width). A drill played somewhere else names its `href` (`drillHref`): Find the control opens the sound desk trainer's Check yourself.
+- **Drill card** (`PracticeGrid`): job hue as a top edge and icon tile, title, job, the one skill, then a foot line with a word state (Have a go, Tried, Passed) and your own best and last. Equal heights; the cards never leave one alone (six make two rows of three, seven three over two over two, then four over three, eight two across, then four over four, by container width). A drill played somewhere else names its `href` (`drillHref`): Find the control opens the sound desk trainer's Check yourself.
 - **Drill frame** (`DrillFrame`): one playing card with Play | Learn in its header, beside a rail of "How it works" (with the words version), "Your rounds" and any guide. One column on a phone, the play surface first. The result replaces the play surface: a ring with the number and "out of 100", a calm title (Clean run, Nicely done, Warmed up), one line, the XP chip, "Go again" and "All drills". Never red, never "failed".
 - **Controls:** everything by touch, mouse and keyboard; drag always has buttons beside it. Drawings are SVG or plain HTML with state in words; no GSAP, no canvas, no new dependency. The drawn desk is generic, not a copy of any product.
 - **Thanks** use the heart tile and the orchid game hue beside the reason's icon and words. The moment is the same corner card shape as the earned moment and shows after it, never with it.
@@ -1832,6 +1832,17 @@ A page whose cards end more than about 300px above the fold at 1440x900 is fille
 - **Explore:** the lit region gets the accent ring (2px halo, 3px `--acc`) and the rest drop to 35% opacity, both on `--dur-2` (none under reduced motion). Details card: "1 of 9", name as h2, What it does, On a Sunday, Key, Careful (the amber `--warnbg` wash with a lock, never red), Previous and Next. From 1100px the screen and the details sit side by side.
 - **Try it:** the leader's line on a console face, words dimmed until said, the current word underlined; "Then:" shows the next line. Calm words only (A little early, On time, A little late, Missed that one) with an arrow or check icon; hints have the bulb. No countdown, no score: the end card gives counts and "Go again".
 - **Don't:** copy the real app's layout pixel for pixel, its icons, colours, logo or words; show a real song, reading or order of worship; make a timer that shames; add sound without its own decision; use GSAP.
+
+## Stream trainer (2026-11-30)
+
+`components/stream/` on `/my/learn/stream` (README "Stream trainer"). The same shape as the sound desk trainer: an `AcademyHeader` on the Job paths tab, a `Segmented` set-up switch with the "where it goes next" line under it, a `Segmented` mode switch (Explore, Try it, Check yourself), and no tab of its own.
+
+- **The practice screen** (`StreamScreen`) is a console-face panel (`--face`, `--faceink`) with a "Practice version of ..., not the real app" tag. It keeps the real regions but our own drawing: Traditional is scenes, preview, program, meter, transition, start and status (on a phone: preview and program side by side, the scene list wrapping under them; from 900px the scene list is a column on the left); Contemporary is the stream output, meter, clear, start and status. In Explore the lit region has a gold outline and the rest dim; in Try it the controls work. Pictures are `StreamScene` drawings in fixed monitor colours (the same in both themes), with "Picture frozen" and "No picture" written on the picture.
+- **Meter** (`StreamMeter`): a word beside the bar ("Good level", "Too quiet", "Too loud", "No sound"), the top zone hatched, amber only for too loud; the bar moves only without reduced motion.
+- **Status** uses `StatusLamp` with practice words ("Sending (practice)", "Not sending"). This is the one place a lamp is driven by something other than `service-status.ts`: a closed simulation, always worded as practice.
+- **At home** (`FarEnd`): a drawn phone showing nothing yet, on its way (three dots, still under reduced motion), arrived, still showing, or ended. It teaches checking the far end, not only the button.
+- **Calm marks:** a step out of order says what comes first and changes nothing; a wrong response says what would have happened and what is better; "Not this time" and dashed borders, never red.
+- **Layout:** from 1100px the screen and At home sit side by side with the words in a column on the right; below that everything stacks. Every target is 44px or more.
 
 ## Tours and tips (`src/lib/tours/`, `components/tours/`)
 

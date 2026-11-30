@@ -10,7 +10,8 @@ export const DRILL_IDS = [
 	'signal-path',
 	'which-first',
 	'find-the-control',
-	'screens-on-cue'
+	'screens-on-cue',
+	'stream-check'
 ] as const;
 export type DrillId = (typeof DRILL_IDS)[number];
 
@@ -124,6 +125,18 @@ export const DRILLS: readonly Drill[] = [
 		how: 'Read what is happening in the service and pick what you would press. No clock.',
 		words:
 			'A moment from a service, such as the band repeating a chorus, and four things you could press. Every choice says in words what the screens would then show.'
+	},
+	{
+		id: 'stream-check',
+		title: 'Stream check',
+		job: 'Stream and Camera',
+		paths: ['stream', 'camera'],
+		skill: 'Know what to check, in what order, and which shot fits.',
+		icon: 'live',
+		hue: 'sky',
+		how: 'Five short questions on going live, sound at home and shots. No clock.',
+		words:
+			'Five questions about the stream. Most have four answers to pick from; one asks you to put steps in order with up and down buttons.'
 	}
 ];
 

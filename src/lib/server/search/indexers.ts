@@ -655,10 +655,18 @@ const screens: Indexer = {
 			screen(
 				'/my/learn/practice',
 				'Practice',
-				'Six short warm-ups for the booth. Opt in, never timed against anyone.',
+				'Short warm-ups for the booth. Opt in, never timed against anyone.',
 				'practice.play',
 				'Academy',
 				'drills games warm up practise'
+			),
+			screen(
+				'/my/learn/stream',
+				'Stream practice',
+				'Practise going live, watching the stream and choosing shots on a practice screen, for both services.',
+				'practice.play',
+				'Academy',
+				'stream trainer obs propresenter subsplash practise going live shots streaming'
 			),
 			...DRILLS.map((d) =>
 				screen(

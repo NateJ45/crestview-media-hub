@@ -197,6 +197,10 @@ describe('worship only', () => {
 		}
 		expect(await refs('worship', 'choir microphones')).toContain('guide:sound/desk-basics');
 	});
+	it('never get the stream trainer (practice.play)', async () => {
+		const hits = (await ask('worship', 'practise streaming obs')).groups.flatMap((g) => g.hits);
+		expect(hits.map((h) => h.href)).not.toContain('/my/learn/stream');
+	});
 });
 
 describe('church staff and signed out', () => {

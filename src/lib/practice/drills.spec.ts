@@ -24,7 +24,7 @@ import { inPlace, move, PATHS, scorePaths, startOrder } from './signal-path';
 import { questionsFrom, scoreQuestions } from './which-first';
 
 describe('the registry', () => {
-	it('has the seven drills, each with words as a text alternative', () => {
+	it('has the eight drills, each with words as a text alternative', () => {
 		expect(DRILLS.map((d) => d.id)).toEqual([...DRILL_IDS]);
 		for (const d of DRILLS) expect(d.words.length).toBeGreaterThan(40);
 		expect(drillsForPath('sound').map((d) => d.id)).toContain('find-the-fault');
@@ -37,7 +37,8 @@ describe('the registry', () => {
 			'/my/learn/practice/signal-path',
 			'/my/learn/practice/which-first',
 			'/my/learn/desk?mode=check',
-			'/my/learn/practice/screens-on-cue'
+			'/my/learn/practice/screens-on-cue',
+			'/my/learn/practice/stream-check'
 		]);
 	});
 	it('never says failed', () => {
