@@ -38,7 +38,7 @@ export function creativePage(): PageMeta {
 				type: 'hero',
 				variant: 'photo',
 				title: 'Help people see what happens at Crestview',
-				lede: 'The Creative team takes the photos and films the short clips that show our church to the people who could not be there, and to the people who have not come yet. No camera needed. Your phone is fine.',
+				lede: 'The Creative team takes the photos and films the short clips that show our church to the people who could not be there, and to the people who have not come yet. No camera needed, no experience needed, and your phone is fine. Anyone from 14 up.',
 				photo: 'media:creative-hero-kickball',
 				buttons: [
 					{ label: 'Try a Sunday', href: tryHref },
@@ -48,10 +48,11 @@ export function creativePage(): PageMeta {
 				sunday: 'hide'
 			},
 			{
-				id: 'what',
-				type: 'text',
-				variant: 'tint',
-				text: '**What you would do.** You would be one of the people with a camera at a Sunday service or a church event. Your pictures and clips end up on our socials, the website and sometimes in print. Most Sundays you shoot for about an hour. Event days are longer, and you pick the ones you can do.'
+				id: 'gallery',
+				type: 'gallery',
+				title: 'What it looks like',
+				lede: 'A few frames from our own Sundays and events.',
+				items: creativeGallery
 			},
 			{
 				id: 'jobs',
@@ -62,28 +63,6 @@ export function creativePage(): PageMeta {
 				link: { label: 'The AV jobs', href: '/#jobs' },
 				timeNote: '',
 				jobs: jobItems(['creative'])
-			},
-			{
-				id: 'who',
-				type: 'photo',
-				variant: 'story',
-				photo: 'media:creative-candid-welcome',
-				title: "Who it's for",
-				text: "You do not need a camera. Your phone is fine, and so is an entry-level camera if you already own one. You're anywhere from 14 to 50 (or older, we won't check). You notice things: the small moment, the good light, the funny face. And if you have never done this before, that's fine: we teach the church part, like where to stand, what to leave alone and how to shoot in a dim room.",
-				rows: []
-			},
-			{
-				id: 'under18',
-				type: 'text',
-				variant: 'tint',
-				text: '**Under 18?** You are welcome. A parent signs off first, and an adult shoots beside you.'
-			},
-			{
-				id: 'gallery',
-				type: 'gallery',
-				title: 'What it looks like',
-				lede: 'A few frames from our own Sundays and events.',
-				items: creativeGallery
 			},
 			{
 				id: 'how',
@@ -112,6 +91,18 @@ export function creativePage(): PageMeta {
 				variant: 'faq',
 				title: 'Questions',
 				items: [
+					step({
+						title: 'What would I do?',
+						text: 'You would be one of the people with a camera at a Sunday service or a church event. Your pictures and clips end up on our socials, the website and sometimes in print. Most Sundays you shoot for about an hour. Event days are longer, and you pick the ones you can do.'
+					}),
+					step({
+						title: 'Who is it for?',
+						text: 'You do not need a camera: your phone is fine, and so is an entry-level camera if you already own one. You notice things, like the small moment, the good light, the funny face. And if you have never done this before, that is fine: we teach the church part, like where to stand, what to leave alone and how to shoot in a dim room.'
+					}),
+					step({
+						title: 'Can I join if I am under 18?',
+						text: 'You are welcome. A parent signs off first, and an adult shoots beside you.'
+					}),
 					step({
 						title: 'Do I need a good camera?',
 						text: 'No. A recent phone does most of it. If you have an entry-level camera, bring it. We will show you how to get the best from either.'

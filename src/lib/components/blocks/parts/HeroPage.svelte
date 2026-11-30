@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The top of an inner page: a big serif title (lines rise from a mask), the lede and the
+	// The top of an inner page: a big sans title (lines rise from a mask), the lede and the
 	// badges, then one large picture opening from the bottom with a gentle drift. With no photo
 	// on the block, a staircase of three approved pictures chosen for the page. The corners
 	// are ink here, so the top of the band is plain page colour. On a first visit the hero opens
@@ -75,7 +75,7 @@
 
 <section class="hero" aria-labelledby={headId}>
 	<div class="head">
-		<h1 id={headId} use:lineReveal={{ delay: titleDelay }}>{block.title}</h1>
+		<h1 id={headId} class="pub-display-1" use:lineReveal={{ delay: titleDelay }}>{block.title}</h1>
 		<div class="side">
 			{#if block.lede}<p class="lede">{block.lede}</p>{/if}
 			{#if block.badges.length}
@@ -131,12 +131,6 @@
 		align-items: end;
 	}
 	h1 {
-		font-family: var(--serif);
-		font-weight: 600;
-		font-size: clamp(2.75rem, 9vw, 7rem);
-		line-height: 1.06;
-		letter-spacing: -0.02em;
-		text-wrap: balance;
 		overflow-wrap: break-word;
 		hyphens: manual;
 	}

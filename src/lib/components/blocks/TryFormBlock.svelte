@@ -17,7 +17,7 @@
 {#if block.variant === 'page'}
 	<TryFormPage {block} {form} {job} />
 {:else if block.variant === 'closing'}
-	<TryFormClosing {block} />
+	<TryFormClosing {block} {form} {job} />
 {:else}
 	<TryFormHome {block} />
 {/if}

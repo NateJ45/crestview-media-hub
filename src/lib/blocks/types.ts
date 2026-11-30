@@ -240,6 +240,10 @@ export type VerseBlock = Base & {
 	span?: Span;
 };
 
+/** Whether a block shows in full or sits closed behind one row (`public/FoldRow`). */
+export const FOLDS = ['open', 'folded'] as const;
+export type Fold = (typeof FOLDS)[number];
+
 export type GuidesBlock = Base & {
 	type: 'guides';
 	/** starters: a home card; startHere: one video per job; byJob: filtered by job chips; general: the room; creative: the free photo and video lessons (links only). */
@@ -250,6 +254,8 @@ export type GuidesBlock = Base & {
 	link: Link | null;
 	/** fly: the centred statement that blurs away as the cards fly in. */
 	statement?: string;
+	/** `folded`: the block sits behind one ruled row, closed until opened. Missing = `open`. */
+	fold?: Fold;
 	span?: Span;
 };
 
@@ -284,6 +290,7 @@ export type DeskTourBlock = Base & {
 	type: 'deskTour';
 	title: string;
 	lede: string;
+	fold?: Fold;
 };
 
 export type SignInBlock = Base & {

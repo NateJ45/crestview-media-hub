@@ -216,6 +216,8 @@ export const CHOICE_WORDS: Record<string, string> = {
 	day: 'A morning, hour by hour',
 	band: 'Lead and two',
 	strip: 'Swipe strip',
+	open: 'In full',
+	folded: 'Behind one row, closed',
 	path: 'Learning path',
 	lesson: 'A lesson',
 	badges: 'Badges',

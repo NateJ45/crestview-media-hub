@@ -2,6 +2,7 @@
 	// Free guides from learn.ts (link-out only). The list itself stays in code; the block
 	// holds the heading words and which list to show.
 	import type { GuidesBlock } from '#lib/blocks/types.js';
+	import FoldRow from './parts/FoldRow.svelte';
 	import GuidesFly from './parts/GuidesFly.svelte';
 	import GuidesByJob from './parts/GuidesByJob.svelte';
 	import GuidesCreative from './parts/GuidesCreative.svelte';
@@ -12,16 +13,24 @@
 	let { block }: { block: GuidesBlock } = $props();
 </script>
 
-{#if block.variant === 'fly'}
-	<GuidesFly {block} />
-{:else if block.variant === 'starters'}
-	<GuidesStarters {block} />
-{:else if block.variant === 'startHere'}
-	<GuidesStartHere {block} />
-{:else if block.variant === 'byJob'}
-	<GuidesByJob {block} />
-{:else if block.variant === 'creative'}
-	<GuidesCreative {block} />
+{#snippet body()}
+	{#if block.variant === 'fly'}
+		<GuidesFly {block} />
+	{:else if block.variant === 'starters'}
+		<GuidesStarters {block} />
+	{:else if block.variant === 'startHere'}
+		<GuidesStartHere {block} />
+	{:else if block.variant === 'byJob'}
+		<GuidesByJob {block} />
+	{:else if block.variant === 'creative'}
+		<GuidesCreative {block} />
+	{:else}
+		<GuidesGeneral {block} />
+	{/if}
+{/snippet}
+
+{#if block.fold === 'folded' && ['byJob', 'creative', 'general'].includes(block.variant)}
+	<FoldRow title={block.title}>{@render body()}</FoldRow>
 {:else}
-	<GuidesGeneral {block} />
+	{@render body()}
 {/if}

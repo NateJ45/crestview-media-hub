@@ -20,7 +20,7 @@
 		link?: { href: string; label: string };
 		action?: Snippet;
 		id?: string;
-		/** Public pages: a big serif section heading. */
+		/** Public pages: a big sans section heading (the public display-2 style). */
 		display?: boolean;
 	} = $props();
 </script>
@@ -65,11 +65,11 @@
 	}
 	.display .title {
 		display: block;
-		font-family: var(--serif);
-		font-size: clamp(2.25rem, 5.5vw, 4.25rem);
-		font-weight: 600;
-		line-height: 1.08;
-		letter-spacing: -0.02em;
+		font-family: var(--sans);
+		font-size: var(--pub-display-2);
+		font-weight: 700;
+		line-height: 1.02;
+		letter-spacing: -0.025em;
 		overflow-wrap: break-word;
 		text-wrap: balance;
 	}

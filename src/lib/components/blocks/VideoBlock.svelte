@@ -103,19 +103,19 @@
 		}
 	}
 	.stage-title {
-		font-family: var(--serif);
-		font-weight: 600;
+		font-family: var(--sans);
+		font-weight: 700;
 		font-size: clamp(2rem, 5vw, 3.5rem);
-		line-height: 1.08;
-		letter-spacing: -0.015em;
+		line-height: 1.05;
+		letter-spacing: -0.025em;
 	}
 	.stage-sub {
 		max-width: 28rem;
 		color: var(--side-ink);
 	}
 	.side-h {
-		font-family: var(--serif);
-		font-weight: 600;
+		font-family: var(--sans);
+		font-weight: 700;
 		font-size: var(--t-2xl);
 	}
 	.side-text {

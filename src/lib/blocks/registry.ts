@@ -3,6 +3,7 @@
 // block type (DESIGN.md "How to add a block").
 import {
 	CREWS,
+	FOLDS,
 	GALLERY_SIZES,
 	HUB_SCREENS,
 	JOB_KEYS,
@@ -344,6 +345,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 					'Holds in the middle of the screen, then fades as the video cards fly in. Empty = the usual words.'
 				)
 			),
+			later(sel('fold', 'How it shows', FOLDS, true)),
 			span
 		]
 	},
@@ -401,7 +403,11 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 	deskTour: {
 		label: 'Tour of the desk',
 		help: 'The drawings of the booth table.',
-		fields: [t('title', 'Heading'), long('lede', 'Words under the heading')]
+		fields: [
+			t('title', 'Heading'),
+			long('lede', 'Words under the heading'),
+			later(sel('fold', 'How it shows', FOLDS, true))
+		]
 	},
 	gallery: {
 		label: 'Photo gallery',

@@ -421,10 +421,9 @@ describe('guides fly variant', () => {
 		expect(problems([{ ...guide, variant: 'swoop' }]).length).toBe(1);
 	});
 
-	it('/learn uses it for its top block, with the default statement', () => {
+	it('/learn no longer uses it (one starter video per job since 2026-11-30); the variant stays for stored pages', () => {
 		const b = defaultPage('learn').blocks.find((x) => x.id === 'start');
-		expect(b?.type === 'guides' && b.variant).toBe('fly');
-		expect(b?.type === 'guides' && b.statement).toBe('Learn the jobs at home, at your own pace.');
+		expect(b?.type === 'guides' && b.variant).toBe('startHere');
 	});
 
 	it('orders cards from the centre top, then its neighbours, outward', () => {

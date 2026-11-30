@@ -243,10 +243,11 @@
 	.statement {
 		margin: 0 auto;
 		max-width: 14em;
-		font-family: var(--serif);
-		font-size: clamp(2.25rem, 5.5vw, 4.25rem);
-		font-weight: 500;
-		line-height: 1.08;
+		font-family: var(--sans);
+		font-size: var(--pub-display-2);
+		font-weight: 700;
+		letter-spacing: -0.025em;
+		line-height: 1.02;
 		color: var(--ink);
 		text-wrap: balance;
 	}

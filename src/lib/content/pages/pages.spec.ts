@@ -53,7 +53,7 @@ const fromModules: Record<PageSlug, string[]> = {
 	home: [...storyCopy, ...facts],
 	learn: facts,
 	watch: facts,
-	try: [`${coordinatorList()} gets in touch`],
+	try: [`${coordinatorList()} will find a Sunday`],
 	creative: creativeCopy
 };
 
@@ -71,6 +71,38 @@ describe('public page defaults', () => {
 			['roles', 'openRoles'],
 			['join', 'tryForm']
 		]);
+	});
+
+	it('leads Creative with pictures: hero, the gallery second, jobs, how, questions, join', () => {
+		expect(defaultPage('creative').blocks.map((b) => b.id)).toEqual([
+			'top',
+			'gallery',
+			'jobs',
+			'how',
+			'faq',
+			'join'
+		]);
+	});
+
+	it('keeps Learn short: one starter row, then every deeper block folded behind a row', () => {
+		const blocks = defaultPage('learn').blocks;
+		expect(blocks.map((b) => b.id)).toEqual([
+			'top',
+			'start',
+			'desk',
+			'deep',
+			'creative',
+			'room',
+			'credit',
+			'join'
+		]);
+		const folded = blocks.filter((b) => 'fold' in b && b.fold === 'folded').map((b) => b.id);
+		expect(folded).toEqual(['desk', 'deep', 'creative', 'room']);
+	});
+
+	it('uses the closing band for /try, the same as home', () => {
+		const [b] = defaultPage('try').blocks;
+		expect(b.type === 'tryForm' && b.variant).toBe('closing');
 	});
 
 	it.each(PAGE_SLUGS)('%s validates (known types, right fields, unique ids)', (slug) => {

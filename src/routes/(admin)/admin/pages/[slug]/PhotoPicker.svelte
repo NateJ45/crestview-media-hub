@@ -3,7 +3,8 @@
 	// thumbnail with its description, and "Choose a picture" opening a sheet of the pictures
 	// a public page may show (ready library pictures, with the hub's own approved photos the
 	// page already uses), plus "No picture". Stores `media:<id>`, or null for the drawn panel.
-	import { Button, Sheet } from '#lib/components/ui/index.js';
+	import { Button } from '#lib/components/ui/index.js';
+	import MediaChoiceSheet from '#lib/components/content/MediaChoiceSheet.svelte';
 	import type { PhotoChoice } from './+page.server.js';
 
 	let {
@@ -49,35 +50,15 @@
 	{#if error}<p class="err" id="{id}-err">{error}</p>{/if}
 </div>
 
-<Sheet bind:open title="Choose a picture for “{label}”">
-	{#if !photos.length}
-		<p class="adm-muted">
-			No pictures are ready for public pages yet. A picture is ready once its release is ticked in
-			Pictures, with who approved it.
-		</p>
-	{/if}
-	<ul class="choices">
-		<li>
-			<button type="button" class="choice" aria-pressed={value === null} onclick={() => pick(null)}>
-				<span class="blank" aria-hidden="true"></span>
-				<span>No picture</span>
-			</button>
-		</li>
-		{#each photos as p (p.ref)}
-			<li>
-				<button
-					type="button"
-					class="choice"
-					aria-pressed={value === p.ref}
-					onclick={() => pick(p.ref)}
-				>
-					<img src={p.src} alt="" width="120" height="80" loading="lazy" />
-					<span>{p.alt}</span>
-				</button>
-			</li>
-		{/each}
-	</ul>
-</Sheet>
+<MediaChoiceSheet
+	bind:open
+	title="Choose a picture for “{label}”"
+	items={photos.map((p) => ({ ref: p.ref, src: p.src, title: p.alt }))}
+	{value}
+	none="No picture"
+	empty="No pictures are ready for public pages yet. A picture is ready once its release is ticked in Pictures, with who approved it."
+	onpick={pick}
+/>
 
 <style>
 	.pp {
@@ -86,8 +67,11 @@
 		align-items: flex-start;
 		gap: var(--s-2);
 	}
-	.pp-l {
+	.pp-l,
+	.pp-now p {
 		margin: 0;
+	}
+	.pp-l {
 		font-weight: 700;
 	}
 	.pp-now {
@@ -95,11 +79,7 @@
 		align-items: center;
 		gap: var(--s-3);
 	}
-	.pp-now p {
-		margin: 0;
-	}
 	img {
-		flex-shrink: 0;
 		object-fit: cover;
 		border-radius: var(--r-sm);
 		background: var(--sf2);
@@ -108,52 +88,5 @@
 		margin: 0;
 		color: var(--badink);
 		font-weight: 600;
-	}
-	.choices {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: var(--s-2);
-	}
-	.choice {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		width: 100%;
-		min-height: var(--btn-h);
-		padding: var(--s-2);
-		border: 2px solid var(--ln);
-		border-radius: var(--r-md);
-		background: var(--sf);
-		color: var(--ink);
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-		transition: border-color var(--dur-1) var(--press);
-	}
-	.choice:hover {
-		border-color: var(--ink3);
-	}
-	.choice[aria-pressed='true'] {
-		border-color: var(--acc);
-		background: var(--accbg);
-		font-weight: 700;
-	}
-	.choice:focus-visible {
-		outline: 3px solid var(--acc);
-		outline-offset: 2px;
-	}
-	.blank {
-		width: 120px;
-		height: 80px;
-		flex-shrink: 0;
-		border-radius: var(--r-sm);
-		background: repeating-linear-gradient(135deg, var(--sf2) 0 10px, var(--ln) 10px 12px);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.choice {
-			transition: none;
-		}
 	}
 </style>

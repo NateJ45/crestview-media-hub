@@ -130,11 +130,11 @@
 		max-width: 46rem;
 	}
 	h1 {
-		font-family: var(--serif);
-		font-weight: 600;
+		font-family: var(--sans);
+		font-weight: 800;
 		font-size: clamp(40px, 5.6vw, 84px);
-		line-height: 1.02;
-		letter-spacing: -0.015em;
+		line-height: 1;
+		letter-spacing: -0.03em;
 		text-wrap: balance;
 	}
 	.hero-lede {

@@ -61,8 +61,8 @@
 		padding: var(--s-6) var(--s-5);
 	}
 	.story-h {
-		font-family: var(--serif);
-		font-weight: 600;
+		font-family: var(--sans);
+		font-weight: 700;
 		font-size: var(--t-2xl);
 		line-height: 1.15;
 		text-wrap: balance;

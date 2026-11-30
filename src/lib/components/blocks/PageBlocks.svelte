@@ -33,7 +33,11 @@
 
 	// The hero, in every style, and the join band run edge to edge, outside the page frame.
 	const bleeds = (b: Block) =>
-		b.type === 'hero' || b.type === 'cta' || b.type === 'moments' || b.type === 'manifesto';
+		b.type === 'hero' ||
+		b.type === 'cta' ||
+		b.type === 'moments' ||
+		b.type === 'manifesto' ||
+		(b.type === 'tryForm' && b.variant === 'closing');
 	const home = (b: Block) =>
 		b.type === 'hero' &&
 		(b.variant === 'reel' ||

@@ -47,7 +47,7 @@
 		overflow: clip;
 	}
 	/* A closing band ends the page: the footer meets it with no light strip between. */
-	:global(main:has(> .page-wrap:last-child > .pub-closing-band:last-child)) ~ .foot {
+	:global(main:has(> .pub-closing-band:last-child)) ~ .foot {
 		margin-top: 0;
 	}
 	.inner {

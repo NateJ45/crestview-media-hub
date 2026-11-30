@@ -195,7 +195,7 @@
 					<h3 class="head pub-display-2">
 						<span class="bar" aria-hidden="true"></span>
 						<Icon name={jobIcon[job.key]} size={28} />
-						<span>{job.name}</span>
+						<span class="nm">{job.name}</span>
 					</h3>
 
 					<dl class="facts">
@@ -532,7 +532,6 @@
 		}
 		.chapter {
 			width: auto;
-			min-height: 80vh;
 			scroll-snap-align: none;
 			gap: var(--s-4);
 		}
@@ -541,20 +540,34 @@
 			order: 1;
 			color: var(--pub-ink);
 			padding: 0;
-			font-size: var(--pub-display-2);
+			font-size: var(--t-base);
 			pointer-events: auto;
+		}
+		/* The sticky list beside it already says the job name large: the heading stays for
+		   structure, and only the colour bar and icon show, as a small label. */
+		.head .nm {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			margin: -1px;
+			padding: 0;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
 		}
 		.bar {
 			position: static;
 			flex: none;
-			width: 8px;
-			height: 1em;
+			width: 2.5rem;
+			height: 6px;
 			border-radius: 4px;
 		}
 		.media {
 			grid-area: auto;
 			order: 2;
-			aspect-ratio: 16 / 10;
+			aspect-ratio: 16 / 9;
+			max-height: 56vh;
+			width: 100%;
 		}
 		.media::after {
 			display: none;

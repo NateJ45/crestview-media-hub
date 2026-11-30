@@ -1,0 +1,139 @@
+<script lang="ts">
+	// A block folded behind one ruled row (native details, so keyboard and screen readers work
+	// with no script). The row's title is the block's own heading, drawn as an h2 inside the
+	// summary; the block's inner heading is hidden so it is not said twice. Closed by default.
+	// A link to an anchor inside it (/learn#creative, #learn-sound) opens it first: on load, on
+	// a hash change and after a client-side navigation. Adjacent rows stack as one list.
+	import { onMount, type Snippet } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
+
+	let { title, children }: { title: string; children: Snippet } = $props();
+	let el = $state<HTMLDetailsElement>();
+
+	function openFor(hash: string) {
+		if (!el || hash.length < 2) return;
+		let target: Element | null = null;
+		try {
+			target = document.getElementById(decodeURIComponent(hash.slice(1)));
+		} catch {
+			return;
+		}
+		if (!target || !el.contains(target)) return;
+		if (!el.open) el.open = true;
+		target.scrollIntoView();
+	}
+
+	onMount(() => openFor(location.hash));
+	afterNavigate(() => openFor(location.hash));
+</script>
+
+<svelte:window onhashchange={() => openFor(location.hash)} />
+
+<details class="fold pub-fold" bind:this={el}>
+	<summary>
+		<h2 class="fold-h">{title}</h2>
+		<span class="mark" aria-hidden="true"></span>
+	</summary>
+	<div class="body">{@render children()}</div>
+</details>
+
+<style>
+	.fold {
+		border-top: 1px solid var(--pub-rule);
+	}
+	.fold:not(:has(+ .fold)) {
+		border-bottom: 1px solid var(--pub-rule);
+	}
+	/* Stacked rows read as one list: cancel the page's big gap between blocks. */
+	:global(.pub-fold + .pub-fold) {
+		margin-top: calc(-1 * clamp(var(--s-12), 8vw, 7rem));
+	}
+	summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+		min-height: 3.5rem;
+		padding-block: var(--s-4);
+		cursor: pointer;
+		list-style: none;
+		color: var(--pub-ink);
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	summary:focus-visible {
+		outline: 3px solid var(--focus, var(--acc));
+		outline-offset: 2px;
+		border-radius: var(--r-sm);
+	}
+	@media (pointer: coarse) {
+		summary {
+			min-height: 3.75rem;
+		}
+	}
+	.fold-h {
+		margin: 0;
+		font-family: var(--sans);
+		font-weight: 600;
+		font-size: 1.125rem;
+		line-height: 1.3;
+	}
+	.mark {
+		position: relative;
+		flex: none;
+		width: 18px;
+		height: 18px;
+	}
+	.mark::before,
+	.mark::after {
+		content: '';
+		position: absolute;
+		inset: 8px 0 auto;
+		height: 2px;
+		border-radius: 2px;
+		background: var(--ink2);
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.mark::after {
+		transform: rotate(90deg);
+	}
+	.fold[open] .mark::after {
+		transform: rotate(0deg);
+	}
+	.body {
+		padding-block: var(--s-2) var(--s-8);
+	}
+	/* The row already says the heading: keep it for structure, show only the words under it. */
+	.body :global(.sh .title) {
+		display: none;
+	}
+	.body :global(.sh:not(:has(.lede)):not(:has(.link))) {
+		display: none;
+	}
+	.body :global(.block) {
+		margin-bottom: 0;
+	}
+	@supports (interpolate-size: allow-keywords) {
+		.fold {
+			interpolate-size: allow-keywords;
+		}
+		.fold::details-content {
+			block-size: 0;
+			overflow: clip;
+			transition:
+				block-size var(--dur-2) var(--ease-out),
+				content-visibility var(--dur-2) allow-discrete;
+		}
+		.fold[open]::details-content {
+			block-size: auto;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.fold::details-content,
+		.mark::before,
+		.mark::after {
+			transition: none;
+		}
+	}
+</style>

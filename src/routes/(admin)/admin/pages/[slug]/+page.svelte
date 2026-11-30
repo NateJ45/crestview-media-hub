@@ -438,6 +438,7 @@
 									idBase="b-{b.id}"
 									problems={selProblems}
 									photos={data.photos}
+									videos={data.videos}
 								/>
 							{/key}
 						{:else}

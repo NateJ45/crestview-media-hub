@@ -35,7 +35,7 @@
 	{#if marquee}<Marquee text={marquee} />{/if}
 	<div class="in">
 		<div class="head">
-			<h2 {id} use:lineReveal>{title}</h2>
+			<h2 {id} class="pub-display-1" use:lineReveal>{title}</h2>
 			<p class="lede">{lede}</p>
 		</div>
 		<dl class="facts">
@@ -75,12 +75,6 @@
 		max-width: 56rem;
 	}
 	h2 {
-		font-family: var(--serif);
-		font-weight: 600;
-		font-size: clamp(2.5rem, 7.5vw, 5.75rem);
-		line-height: 1.06;
-		letter-spacing: -0.02em;
-		text-wrap: balance;
 		overflow-wrap: break-word;
 	}
 	.lede {
