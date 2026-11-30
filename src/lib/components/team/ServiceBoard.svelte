@@ -202,9 +202,10 @@
 	}
 	.l1 {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: baseline;
 		justify-content: space-between;
-		gap: var(--s-3);
+		gap: 0 var(--s-2);
 	}
 	h2 {
 		margin: 0;
@@ -222,24 +223,37 @@
 		font-size: var(--t-sm);
 		white-space: nowrap;
 	}
+	/* Tall enough for the confirmed meter (words over a bar), so a board that says only "Done"
+	   starts its tiles on the same line as its neighbour. */
 	.gauge {
-		min-height: 2rem;
+		min-height: 2.75rem;
 		padding-top: var(--s-1);
 	}
 	@container pa (max-width: 40rem) {
 		.sboard {
 			gap: var(--s-2);
 		}
-		/* Name and time on one row, the room and the confirmed gauge on the next. */
+		/* One line: service, time and the confirmed count (the room is in the board's name for a
+		   screen reader and in the inspector). A long preflight sentence wraps under. */
+		.sboard {
+			padding: var(--s-3);
+		}
 		.bh {
-			grid-template-columns: auto minmax(0, 1fr);
+			display: flex;
+			flex-wrap: wrap;
 			align-items: center;
 			gap: 2px var(--s-3);
+			padding-top: 0;
 		}
 		.l1 {
-			grid-column: 1 / -1;
+			display: contents;
+		}
+		.room {
+			display: none;
 		}
 		.gauge {
+			flex: 1 1 auto;
+			min-width: 0;
 			min-height: 0;
 			padding-top: 0;
 		}
@@ -270,7 +284,7 @@
 		display: grid;
 		gap: 8px;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		grid-auto-rows: minmax(6rem, 1fr);
+		grid-auto-rows: minmax(5.25rem, 1fr);
 		align-items: stretch;
 	}
 	.cell {

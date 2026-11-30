@@ -11,6 +11,7 @@
 	import LiveStart from '#lib/components/live/LiveStart.svelte';
 	import LiveReport from '#lib/components/live/LiveReport.svelte';
 	import BoothDim from '#lib/components/live/BoothDim.svelte';
+	import { fitFrame } from '#lib/fit-frame.js';
 	import { LiveRunClient, liveSocket } from '#lib/live-run-client.svelte.js';
 	import { serviceOfGroup } from '#lib/live-run.js';
 	import ServiceBoard from '#lib/components/team/ServiceBoard.svelte';
@@ -147,83 +148,89 @@
 
 <div class="page-wrap page-col ts">
 	<PageAside label="Your part of this Sunday">
-		<div style:view-transition-name={t.date ? vtName('sunday', t.date) : undefined}>
-			<SlimHeader
-				title={t.date ? "This Sunday's team" : 'No services coming up'}
-				back={{ href: '/my', label: 'My Sundays' }}
-				{status}
-			>
-				{#snippet end()}
-					<LiveStart {lr} services={data.starts} />
-					<LiveReport {lr} />
-					{#if preflight && !run}<BoothDim {lr} />{/if}
-					<!-- Beside the page the checklist is in the inspector: not twice. The order has its own
+		<div class="frame" class:live={!!run} use:fitFrame={!!run}>
+			<div class="fscroll">
+				<div style:view-transition-name={t.date ? vtName('sunday', t.date) : undefined}>
+					<SlimHeader
+						title={t.date ? "This Sunday's team" : 'No services coming up'}
+						back={{ href: '/my', label: 'My Sundays' }}
+						{status}
+					>
+						{#snippet end()}
+							<LiveStart {lr} services={data.starts} />
+							<LiveReport {lr} />
+							{#if preflight && !run}<BoothDim {lr} />{/if}
+							<!-- Beside the page the checklist is in the inspector: not twice. The order has its own
 						button on the schedule card below, so it is not repeated up here. -->
-					{#if t.date && !run}
-						<span class="pa-folded-only pa-contents">
-							<Button variant="secondary" size="sm" href={checklistHref} icon="check">
-								My checklist
-							</Button>
-						</span>
+							{#if t.date && !run}
+								<span class="pa-folded-only pa-contents">
+									<Button variant="secondary" size="sm" href={checklistHref} icon="check">
+										My checklist
+									</Button>
+								</span>
+							{/if}
+						{/snippet}
+					</SlimHeader>
+				</div>
+
+				{#if !t.date}
+					<Card pad="lg" label="No services">
+						<EmptyState title="Nothing on the rota yet" icon="calendar">
+							When the coordinators add the next Sundays, the team shows here.
+							{#snippet action()}
+								<Button variant="secondary" href="/my">Back to My Sundays</Button>
+							{/snippet}
+						</EmptyState>
+					</Card>
+				{:else}
+					{#if run}
+						<LiveNow {lr} jobs={lr.state.mine} orderHref="/my/this-sunday/order" />
+					{:else if runFor}
+						<section class="run" aria-label="Run of service for this Sunday">
+							<p class="run-h">
+								<Icon name="clock" size={18} stroke={2.3} />
+								<strong>{mine.length ? 'Your run' : 'Run of service'}</strong>
+								<span>Arrive by {withAmPm(callTime(runFor))}</span>
+							</p>
+							<div class="run-tl"><RunTimeline run={runFor} tone={runFor.tone} compact /></div>
+						</section>
 					{/if}
-				{/snippet}
-			</SlimHeader>
-		</div>
 
-		{#if !t.date}
-			<Card pad="lg" label="No services">
-				<EmptyState title="Nothing on the rota yet" icon="calendar">
-					When the coordinators add the next Sundays, the team shows here.
-					{#snippet action()}
-						<Button variant="secondary" href="/my">Back to My Sundays</Button>
-					{/snippet}
-				</EmptyState>
-			</Card>
-		{:else}
-			{#if run}
-				<LiveNow {lr} jobs={lr.state.mine} orderHref="/my/this-sunday/order" />
-			{:else if runFor}
-				<section class="run" aria-label="Run of service for this Sunday">
-					<p class="run-h">
-						<Icon name="clock" size={18} stroke={2.3} />
-						<strong>{mine.length ? 'Your run' : 'Run of service'}</strong>
-						<span>Arrive by {withAmPm(callTime(runFor))}</span>
-					</p>
-					<div class="run-tl"><RunTimeline run={runFor} tone={runFor.tone} compact /></div>
-				</section>
-			{/if}
+					<div
+						class="boards"
+						style:--bc={boards.map((b) => 'minmax(16rem, ' + boardColumns(b) + 'fr)').join(' ')}
+					>
+						{#each t.rows as row (row.id)}
+							{#each row.groups as g (g.title)}
+								<ServiceBoard
+									title={row.special && t.rows.length > 1 ? row.note || g.title : g.title}
+									time={time(g.time)}
+									room={g.room}
+									kind={g.kind}
+									members={g.members}
+									lit={litRoles(row.id, g.title)}
+									day={dayOf(row.id, g.kind)}
+									busy={lr.busy}
+									onstation={(step) => lr.say(step, { service: serviceOfGroup(g.kind) })}
+								/>
+							{/each}
+						{/each}
+					</div>
 
-			<div class="boards" style:--bc={boards.map((b) => boardColumns(b) + 'fr').join(' ')}>
-				{#each t.rows as row (row.id)}
-					{#each row.groups as g (g.title)}
-						<ServiceBoard
-							title={row.special && t.rows.length > 1 ? row.note || g.title : g.title}
-							time={time(g.time)}
-							room={g.room}
-							kind={g.kind}
-							members={g.members}
-							lit={litRoles(row.id, g.title)}
-							day={dayOf(row.id, g.kind)}
-							busy={lr.busy}
-							onstation={(step) => lr.say(step, { service: serviceOfGroup(g.kind) })}
-						/>
-					{/each}
-				{/each}
+					{#if lr.message && !run}<p class="oops" role="alert">{lr.message}</p>{/if}
+
+					<ScheduleStrip
+						service={stripService}
+						order={ORDERS[stripService]}
+						{weekIn}
+						href="/my/this-sunday/order"
+					/>
+				{/if}
 			</div>
-
-			{#if lr.message && !run}<p class="oops" role="alert">{lr.message}</p>{/if}
-
-			<ScheduleStrip
-				service={stripService}
-				order={ORDERS[stripService]}
-				{weekIn}
-				href="/my/this-sunday/order"
-			/>
-		{/if}
-
-		{#if run}
-			<LiveDock {lr} />
-		{/if}
+			{#if run}
+				<LiveDock {lr} />
+			{/if}
+		</div>
 
 		{#snippet aside()}
 			{#if t.date}
@@ -344,6 +351,32 @@
 	.ts {
 		padding-bottom: var(--gutter);
 	}
+	/* Off the air the frame is invisible: the page flows as before. Live, it is a column that ends
+	   above the tab bar (height from `fitFrame`): the content scrolls in it and the control strip is
+	   its last row, so the strip never covers a tile. */
+	.frame,
+	.fscroll {
+		display: contents;
+	}
+	.frame.live {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gutter);
+		height: var(--fit-h, auto);
+		min-height: 0;
+	}
+	.frame.live .fscroll {
+		display: flex;
+		flex-direction: column;
+		flex: 1 1 0;
+		gap: var(--gutter);
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		/* Room for focus rings and shadows at the scroller's edge. */
+		padding: 4px;
+		margin: -4px;
+	}
 	.oops {
 		margin: 0;
 		color: var(--warn);
@@ -437,6 +470,7 @@
 	   the page short enough to scan (the schedule tiles and "With you" stay in). */
 	@container pa (max-width: 40rem) {
 		.yp,
+		.blk h2.yp,
 		.foot {
 			display: none;
 		}

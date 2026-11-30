@@ -17,5 +17,5 @@
 		lede="{longDate(data.part.date)}. Your part only; nobody else sees this page as you."
 		back={{ href: '/my/for-you', label: 'For you' }}
 	/>
-	<RecapOwn part={data.part} />
+	<RecapOwn part={data.part} earlier={data.earlier} recentThanks={data.recentThanks} />
 </div>

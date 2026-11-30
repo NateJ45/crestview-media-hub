@@ -137,6 +137,12 @@
 	--frame: 10px; /* gap between chrome and the page panel from 1024px */
 	--rail-h: 3.5rem; /* the signed-in top rail, 56px (64px in Large text) */
 	--rail-top: 0px; /* how far down sticky page parts sit: the rail's height from 1024px */
+	/* Moments (level, badge, thanks) sit at the bottom right, above the tab bar on a phone and above
+	   any live control strip (`--strip-clear`, set by LiveDock), never over a page header's actions. */
+	--strip-clear: 0px;
+	--moment-bottom: calc(
+		var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 4.75rem + var(--strip-clear)
+	);
 	/* Public pages (no sidebar, no bar): reading content keeps to --public-max in the
 	   middle, heroes and bands run edge to edge. The top is two corners laid over the page
 	   (--topline-h clears them), the Dock floats at the bottom (--dock-clear keeps content
@@ -255,6 +261,7 @@
 	:root {
 		--card-pad: 1.25rem;
 		--rail-top: var(--rail-h);
+		--moment-bottom: calc(var(--frame) + var(--gutter) + 4.75rem + var(--strip-clear));
 	}
 }
 @media (pointer: coarse) {
@@ -987,6 +994,15 @@ a {
 }
 .page-col.narrow {
 	max-width: calc(720px + 2 * var(--gutter));
+}
+/* A page whose last row of cards takes the rest of the panel's height (From 1024px the panel is
+   the window less the frame and the rail), so a short page is filled, not a strip of cards over
+   a blank area. Give that row `flex: 1 1 auto`. Reading pages and forms never use it. */
+@media (min-width: 1024px) {
+	.page-col.fill {
+		min-height: calc(100dvh - 2 * var(--frame) - var(--rail-h));
+		padding-bottom: var(--gutter);
+	}
 }
 /* The board: cards fill the panel in as many 320px-plus columns as fit. A last row keeps the
    column width (auto-fill), so one card is never stretched across the page. */

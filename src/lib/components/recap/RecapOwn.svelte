@@ -3,14 +3,25 @@
 	// listed, so nothing here can read as a telling-off.
 	import Icon from '../Icon.svelte';
 	import { Card } from '../ui/index.js';
+	import RecapNext from './RecapNext.svelte';
+	import ThanksList from '../thanks/ThanksList.svelte';
+	import type { Thanks } from '#lib/thanks.js';
 	import { reasonInfo } from '#lib/thanks.js';
 	import type { OwnPart } from '#lib/recap.js';
 
-	let { part }: { part: OwnPart } = $props();
+	let {
+		part,
+		earlier = [],
+		recentThanks = []
+	}: {
+		part: OwnPart;
+		earlier?: { date: string; jobs: string }[];
+		recentThanks?: Thanks[];
+	} = $props();
 </script>
 
 <div class="dash">
-	<div class="{part.thanks.length ? 's-6' : 's-12'} m-12 dash-col">
+	<div class="s-6 m-12 dash-col">
 		<Card title="What went well" sem="state-confirmed" pad="md">
 			<ul>
 				{#each part.wentWell as line, i (i)}
@@ -33,6 +44,22 @@
 						</li>
 					{/each}
 				</ul>
+			</Card>
+		</div>
+	{/if}
+	<div
+		class="{part.thanks.length && recentThanks.length
+			? 's-6'
+			: part.thanks.length
+				? 's-12'
+				: 's-6'} m-12 dash-col"
+	>
+		<RecapNext {earlier} />
+	</div>
+	{#if recentThanks.length}
+		<div class="{part.thanks.length ? 's-6' : 's-12'} m-12 dash-col">
+			<Card title="Recent thanks" sem="helped" figure={recentThanks.length} pad="md">
+				<ThanksList thanks={recentThanks} />
 			</Card>
 		</div>
 	{/if}

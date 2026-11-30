@@ -279,8 +279,10 @@
 		background: var(--strip);
 		min-width: 0;
 	}
+	/* The Main strip looks like the others (a tint read as "this is the answer" on every fault);
+	   only a gap sets it apart. */
 	.strip.main {
-		background: #26304a;
+		margin-left: var(--s-2);
 	}
 	.name {
 		text-align: center;

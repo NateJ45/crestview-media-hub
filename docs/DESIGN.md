@@ -808,6 +808,7 @@ One tile anatomy for both console pages, `ui/CueTile.svelte`, identical on every
 
 - **Order page** (`OrderSheet.svelte`, desktop from 1024px): zones that fill the window height, so a normal service needs no page scroll at 1280x800 or 1440x900. Group strip over the cue grid on the left, the inspector on the right; the **run list** joins on its left only from 1536px (below that it would repeat the grid), its titles wrapping to two lines and the list scrolling inside with a fade edge. The grid picks its column count (`pickColumns`: the most columns that keep a tile at least 120px wide, then the count that leaves the fewest empty cells while the rows still fit the height), so the last row is not a lone orphan; it scrolls inside itself only when nothing fits. The inspector shows number, kind, title, detail, who, where, then every job's cue with the job icon and colour (your job first and marked "Your job", never on `/worship/order`). The lede lives in an "About this order" disclosure. Tiles are buttons with roving tabindex (arrows, Home, End), `aria-pressed` and a hidden "Selected"; Previous and Next buttons and "3 of 17" are visible; `#item-N` selects item N. The cue marker (a circle with the job's icon, top right) means the chosen job has a cue there, and the same circle sits beside "Show cues for". Grid or List is remembered per device (`cv-order-view`). Phone: the strip scrolls sideways, two tile columns (one in Large text under 380px), and the inspector is a docked panel above the tab bar. There is no time data, so nothing follows the service.
 - **This Sunday** (`SundayBridge`, `ServiceBoard`, `ScheduleStrip`, `SlimHeader`): a board has `boardColumns` = ceil(stations / 2) columns, so two stations stack in one column and four sit two by two, every board is two tile rows and every tile on the page is the same height; board widths are in proportion to their columns (`--bc`, 1fr 2fr) and they end level. Every board header has the same three rows (service and time, room, "Confirmed" gauge) aligned to the tile edges. Your tile is outlined and tagged "Yours"; its checklist and "Open my checklist" live in the inspector. The run strip is fixed two-line cells (label over time) with "Now" as the marker on the bar. The schedule strip shows as many of the usual order's first tiles as fit one row (read-only links to `#item-N`); when this week's order has come in it says so and leaves the items to the order page. Both pages fit above the fold at 1280x800 (This Sunday: the schedule strip included).
+- **This Sunday on a phone** (2026-11-29, under 1,500px tall in Standard text for a volunteer and a coordinator, nothing hidden): the run strip's four stages are one row; a board's header is ONE line (service, time, the confirmed count; the room is in its accessible name and in the inspector); tiles stay two across with 84px faces (they grow in Large text); "Schedule of service" is a single row that scrolls sideways, its heading first and then the tiles. Do not shrink text or controls to save height: take it from gaps and repeats.
 - **Fill rule** (reusable): grids use `repeat(auto-fit, minmax(<min>, 1fr))` or a computed column count so tiles widen to fill the row; rows and boards stretch to equal height (`align-items: stretch`, the card at `height: 100%`); page headers are a `SlimHeader` (title and status on one line, the lede in a disclosure). Checked at 320, 375, 768, 1024, 1180, 1280, 1440, 1680 and 1920 with no overflow.
 - **Motion.** Selection ring, inspector content, Grid and List, service switch, lamp words and the phone dock use the existing `rise` helper and tokens (160 to 200ms, transform and opacity); reduced motion gets no movement.
 - Design references (patterns only): Details picks Ledger (panels beside a layer index), Offforum (a schedule list that drives a preview) and Better Off (a tile row on a timeline scale). The look is the hub's own.
@@ -872,8 +873,8 @@ parts listed as "Filled in for each person, always there". Both use the content 
 `/my/team` fills the width: `repeat(auto-fit, minmax(min(100%, 250px), 1fr))` with equal-height
 cards. A card is one link: 56px avatar, name, pronouns, role badges (`info`), job chips and the
 "what I do" line. A job chip (`profile/JobChips`) is the job's colour, an icon, the job's name and
-"Trained" (filled) or "Training" (dashed outline), so it never rests on colour. Filter chips are
-`aria-pressed` buttons with an icon that becomes a check; cards glide with `listFlip`.
+"Trained" (filled) or "Training" (dashed outline), so it never rests on colour. The toolbar is the same one-row `FilterBar` (find by name, a "Show" dropdown: Everyone, Coordinators, a job);
+cards glide with `listFlip`.
 
 The profile panel is `ui/Sheet side="right"`: a bottom sheet on phones, a side panel from 1024px,
 open state in the address (`?who=`). Order: 96px avatar with pronouns and roles, jobs, what I do,
@@ -897,7 +898,7 @@ profile cards beside the rota forms from 1280px.
 
 ## Gear and panic cards
 
-**Gear card** (`components/gear/GearGrid.svelte`): the kind's icon on a tint of its job's colour (`GearTile`, `GearIcon`), name, room and job words, then the state lamp and the open-fault count. The grid fills the width (`minmax(18rem, 1fr)`); filter chips by job and room; cards glide with `listFlip`.
+**Gear card** (`components/gear/GearGrid.svelte`): the kind's icon on a tint of its job's colour (`GearTile`, `GearIcon`), name, room and job words, then the state lamp and the open-fault count. The grid fills the width (`minmax(18rem, 1fr)`); one `FilterBar` row (find by name, Job and Room dropdowns, the count in the header); cards glide with `listFlip`.
 
 **State lamp** (`GearState`): a square-cornered shape plus the word, never red or green. Working is a blue tick, Watch it an amber triangle, Out of action a solid ink cross (its card also gets an ink outline). Colour changes fade.
 
@@ -926,7 +927,7 @@ const deck = await loadPanicDeck(env.DB, { jobs: await viewerJobs(env.DB, rota, 
 Components in `src/lib/components/live/`. Used on the order page, This Sunday and `/worship/order`; with no run live those pages look as they did.
 
 - **Now panel** (`LiveNow`): a status bar (red Live lamp, service, who is calling, time since start, "Caller reconnecting" or "Reconnecting") with the device options; then two cards. "On now" is a word, a solid outline and first place; "Next" a word, a dashed outline and second place, with "Standby" when set. Your cue is the largest text. A job with nothing to do says so calmly. Titles and cues have fixed heights, so a new item never moves the page. Options sit beside the bar from 768px and under the cards on a phone.
-- **Caller strip** (`LiveDock`): sticky at the bottom, above the tab bar. Back, one big button, Something's wrong, End. Standby is outlined and dashed; Go is solid: word, icon and shape, not colour alone. Controls are 56px (64px in Large text). Followers get "Back to now" while browsing and Something's wrong; a dropped connection is repeated here. A worship-only follower has nothing to press, so there is no strip.
+- **Caller strip** (`LiveDock`): the last row of a frame that ends above the tab bar (see "Fixed strips never cover content"), not an overlay. Back, one big button, Something's wrong, End. Standby is outlined and dashed; Go is solid: word, icon and shape, not colour alone. Controls are 56px (64px in Large text). Followers get "Back to now" while browsing and Something's wrong; a dropped connection is repeated here. A worship-only follower has nothing to press, so there is no strip.
 - **Tiles and rows**: `CueTile mark="now" | "next"` (pill plus heavy solid or dashed outline); the run list and List view carry the same words.
 - **Pre-flight board**: the existing station boards. Lamps read Not here, Here (half lit), Ready; the header says "3 of 4 here, 2 ready, Camera not here yet" (never red); each tile shows its checklist count; your own tile is a button, with a full-width button under the board.
 - **Done board**: "Done" in place of the gauge, "Served" or "Was needed" lamps.
@@ -1055,8 +1056,8 @@ Eight people built these pages, so the three things every page shares are single
 - **Onboarding** (`WelcomePanel` with `FirstRunCard inline`): ONE card, "Getting started", of
   equal-height tiles (your first Sunday, where to start, then each Get set up step); one greeting
   (the page title becomes "Welcome, Name") and one "Hide this".
-- **The earned moment** (`Moment.svelte`) never blocks: it is a card that slides in at the top
-  corner under the rail, takes no focus, and goes after about 7 seconds (paused while hovered or
+- **The earned moment** (`Moment.svelte`) never blocks: it is a card that slides in at the bottom
+  right (above the tab bar on a phone, and above a live control strip: `--moment-bottom`, `--strip-clear`), never over a page header's actions, takes no focus, and goes after about 7 seconds (paused while hovered or
   focused), on any navigation or on its close button. A day-one catch-up is ONE summary card (the
   level, or the first badge, and a line counting the rest). Under reduced motion it fades.
 - **Rail**: coordinators get no "Needs you" quick action (the bell and the Today card carry it, from
@@ -1071,7 +1072,7 @@ component, then check against a running local server (cookies from `npm run dev:
 npm run ui:align -- --url http://127.0.0.1:4391 --coord COOKIE --volunteer COOKIE
 ```
 
-It checks trailing columns in lists, cards side by side, toolbar control heights, rows of cards in a grid, the one-line page header and chip wrapping, over the main pages (directory, For you, Gear, faults, meetings, Progress, This Sunday, the order included) at 1280 and 375, within 1px. It
+It checks trailing columns in lists, cards side by side, toolbar control heights, rows of cards in a grid, the one-line page header and chip wrapping, over the main pages (directory, For you, Gear, faults, meetings, Progress, This Sunday, the order included) at 1280 and 375, within 1px, and that a bottom control strip (`data-strip`) never covers a tile's label bar (`data-bar`). It
 needs a browser (Playwright, from the project or the global install) and a server, so it is not
 part of `ui:budget` or CI.
 
@@ -1346,9 +1347,26 @@ list reflow use `animate:flip`, the picker's ring cross-fades its stroke. Transf
 stroke only, no layout shift, UI under about 250ms (the gauge, the count-up and the moments may run
 longer), fades or nothing under `prefers-reduced-motion`. No GSAP.
 
+## One-row toolbar (2026-11-29)
+
+A page of cards has ONE toolbar row, never a heading, a search row and two chip rows (`ui/FilterBar`; the library, Gear and the Team directory all use it, so they look like one design).
+
+- **Row:** an optional lead (a view switch such as Guides | Documents), the search box, then the filters as compact dropdowns (`ui/Menu` with `value`: "Kind", or "Kind: Manual" when one is picked, ticked in the list, with a first item that clears it). From 52rem of page width it is one line. Narrower, the dropdowns drop to a second row that scrolls sideways, never a third.
+- **Search** has no heading of its own: the placeholder and the accessible label carry it. Enter searches; the only button is an icon button ("Search") and exists only when the search is submitted to the server (`action`, the library). Gear and the directory filter as you type.
+- **Count** ("34 documents", "47 items", "11 people") is the header's `status`, not a line of its own. "Clear" appears at the end of the row only while something is in force.
+- Filters that are addresses (the library) are links, so the back button and a shared link keep them; the others call `onpick`.
+
+## Fixed strips never cover content (2026-11-29)
+
+A control strip at the bottom of a live page (`LiveDock`, tagged `data-strip`) is the LAST ROW of a frame, not an overlay. The page's content sits in a scroller above it inside `.frame` (This Sunday, `SundayBridge`) or `.oframe` (the order page in the list view and on a phone), whose height is what is left of the window under its top edge and above the tab bar (`fitFrame`, `src/lib/fit-frame.ts`). Off the air the wrappers are `display: contents`, so the page flows as before. The order page's desktop grid is its own console and already ends with the strip as a row. Nothing scrolls under the strip, so no tile's label bar is ever hidden behind it; `ui:align` checks it (`data-strip` against `data-bar`). Anything else fixed to the bottom (toasts, moments) stays above the strip through `--strip-clear`, which `LiveDock` sets from its own height.
+
+## Short pages fill the panel (2026-11-29)
+
+A page whose cards end more than about 300px above the fold at 1440x900 is filled, not left as a strip of cards over a blank area: `page-col fill` (from 1024px the page is as tall as the panel) and its last row of cards takes the rest (`flex: 1 1 auto`, cards stretch). The practice page carries "Your rounds" (your own best per drill) and "How practice works" under the drills; a volunteer's own recap carries "Where next" (and "Recent thanks" when there are some) beside "What went well". Reading pages and forms are not stretched. A table with few rows is data, not dead space.
+
 ## Document library
 
-- **Grid** (`components/library/Browse`): Academy header, the Guides or Documents chips, one search box, chip rows (kind; then room, job, status; folded behind "Filter" on phones), then `auto-fill` cards of 18rem: kind tile, title, room and date, summary or marked search snippet, status lamp with word, "Linked to".
+- **Grid** (`components/library/Browse`): Academy header (the count, "34 documents", is its status), then ONE `FilterBar` row (the Guides or Documents switch, the search box with only an icon button, and the Kind, Room, Job and Status dropdowns; see "One-row toolbar"), then `auto-fill` cards of 18rem. The first row of cards starts above 400px at 1440x900: kind tile, title, room and date, summary or marked search snippet, status lamp with word, "Linked to".
 - **Status** (`LibraryStatus`): Current (blue tick), Superseded (amber arrows), Historical (grey clock). Never red or green. Old documents sort after current ones, sit on a tinted card and open under a warning with the replacement link.
 - **Item page** (`Document`): about, links, file, text. From 1280px the file stands beside the rest. PDFs open in the browser viewer from 700px (a button on phones); pictures zoom; other types download.
 - Search words are marked with `Snippet` (text pieces, never `{@html}`).

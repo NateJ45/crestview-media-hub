@@ -80,7 +80,7 @@
 	.moment {
 		position: fixed;
 		z-index: 40;
-		top: calc(var(--rail-h, 56px) + var(--s-3));
+		bottom: var(--moment-bottom);
 		right: var(--s-3);
 		left: var(--s-3);
 		display: grid;
@@ -97,7 +97,7 @@
 	}
 	@media (min-width: 1024px) {
 		.moment {
-			right: var(--s-5);
+			right: calc(var(--frame) + var(--gutter));
 			left: auto;
 			width: 26rem;
 		}

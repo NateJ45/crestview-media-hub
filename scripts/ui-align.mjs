@@ -64,6 +64,8 @@ const ROUTES = {
 	],
 	coord: [
 		'/my/for-you',
+		'/my/this-sunday',
+		'/my/this-sunday/order',
 		'/worship',
 		'/admin',
 		'/admin/schedule',
@@ -146,6 +148,40 @@ function measure(selectors) {
 					out.push(`${pair}: header heights ${Math.round(a.head)} and ${Math.round(b.head)}`);
 			}
 		}
+	}
+	// 3. A strip fixed or sticky to the bottom (data-strip) never covers a tile's label bar
+	// (data-bar), at the top, the middle and the end of the page.
+	const strips = [...document.querySelectorAll('[data-strip]')].filter(seen);
+	if (strips.length) {
+		const start = window.scrollY;
+		const max = document.documentElement.scrollHeight - window.innerHeight;
+		for (const at of [0, max / 2, max]) {
+			window.scrollTo(0, at);
+			for (const strip of strips) {
+				const s = strip.getBoundingClientRect();
+				for (const bar of document.querySelectorAll('[data-bar]')) {
+					const b = bar.getBoundingClientRect();
+					const x = b.left + b.width / 2;
+					const y = b.top + b.height / 2;
+					if (y < s.top || y > s.bottom || x < s.left || x > s.right) continue;
+					// A bar scrolled out of a scroller above the strip is clipped, not covered.
+					let clipped = false;
+					for (let el = bar.parentElement; el && el !== document.body; el = el.parentElement) {
+						if (getComputedStyle(el).overflowY === 'visible') continue;
+						const c = el.getBoundingClientRect();
+						if (!c.width && !c.height) continue; // display: contents
+						if (y < c.top || y > c.bottom || x < c.left || x > c.right) clipped = true;
+					}
+					if (clipped) continue;
+					const top = document.elementFromPoint(x, y);
+					if (top && strip.contains(top)) {
+						out.push(`control strip covers the label bar "${bar.textContent.trim().slice(0, 24)}"`);
+						break;
+					}
+				}
+			}
+		}
+		window.scrollTo(0, start);
 	}
 	return [...new Set(out)];
 }

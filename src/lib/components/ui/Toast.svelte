@@ -102,7 +102,9 @@
 		position: fixed;
 		z-index: 60;
 		left: 50%;
-		bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 8px);
+		bottom: calc(
+			var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 8px + var(--strip-clear, 0px)
+		);
 		transform: translateX(-50%);
 		width: min(440px, calc(100vw - 24px));
 		display: flex;
@@ -116,8 +118,8 @@
 	@media (min-width: 1024px) {
 		.stack {
 			left: auto;
-			right: 24px;
-			bottom: 24px;
+			right: calc(var(--frame) + var(--gutter));
+			bottom: calc(var(--frame) + var(--gutter) + var(--strip-clear, 0px));
 			transform: none;
 			width: 400px;
 		}

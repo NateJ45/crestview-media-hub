@@ -4,24 +4,27 @@
 	// coordinator side. Render it only for someone with library.read (library.manage for admin).
 	import { Chip, ChipRow } from '#lib/components/ui/index.js';
 
-	let { current, admin = false }: { current: 'guides' | 'documents'; admin?: boolean } = $props();
+	let {
+		current,
+		admin = false,
+		inline = false
+	}: { current: 'guides' | 'documents'; admin?: boolean; inline?: boolean } = $props();
 	const base = $derived(admin ? '/admin/wiki' : '/wiki');
 </script>
 
-<div class="switch" data-tour="library-switch">
+<div class="switch" class:inline data-tour="library-switch">
 	<ChipRow label="Guides or documents">
 		<Chip label="Guides" icon="book" href={base} selected={current === 'guides'} />
-		<Chip
-			label="Documents and manuals"
-			icon="note"
-			href="{base}/library"
-			selected={current === 'documents'}
-		/>
+		<Chip label="Documents" icon="note" href="{base}/library" selected={current === 'documents'} />
 	</ChipRow>
 </div>
 
 <style>
 	.switch {
 		margin-bottom: var(--s-4);
+	}
+	/* Inside a toolbar row: no margin of its own. */
+	.switch.inline {
+		margin-bottom: 0;
 	}
 </style>

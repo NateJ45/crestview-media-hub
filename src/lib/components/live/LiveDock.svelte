@@ -88,7 +88,16 @@
 		if (e.type === 'keydown' && !e.repeat) void primary();
 	}
 
+	let dockEl = $state<HTMLElement>();
+
 	onMount(() => {
+		// Toasts and moments sit above the strip, never over it (--strip-clear, app.css).
+		const root = document.documentElement;
+		const ro = new ResizeObserver(() => {
+			const h = dockEl && !dockEl.hidden ? dockEl.offsetHeight : 0;
+			root.style.setProperty('--strip-clear', h ? `${h + 12}px` : '0px');
+		});
+		if (dockEl) ro.observe(dockEl);
 		const measure = () => {
 			const t = document.querySelector<HTMLElement>('.tabs');
 			tabsH = t && getComputedStyle(t).display !== 'none' ? t.offsetHeight : 0;
@@ -98,6 +107,8 @@
 		addEventListener('keydown', onKey, true);
 		addEventListener('keyup', onKey, true);
 		return () => {
+			ro.disconnect();
+			root.style.removeProperty('--strip-clear');
 			removeEventListener('resize', measure);
 			removeEventListener('keydown', onKey, true);
 			removeEventListener('keyup', onKey, true);
@@ -105,7 +116,14 @@
 	});
 </script>
 
-<div class="dock" class:caller={run.youAreCaller} hidden={!useful} style:--tabs-h="{tabsH}px">
+<div
+	class="dock"
+	data-strip
+	bind:this={dockEl}
+	class:caller={run.youAreCaller}
+	hidden={!useful}
+	style:--tabs-h="{tabsH}px"
+>
 	{#if lr.message}<p class="msg" role="alert">{lr.message}</p>{/if}
 	{#if lr.offline || run.callerAway}
 		<p class="msg" role="status">
@@ -300,16 +318,19 @@
 		.dock:has(.peek, .msg) {
 			flex-wrap: wrap;
 		}
+		/* The big button keeps room for its word whatever the column: the others are as narrow as
+		   their words allow (Something's wrong takes two lines). */
 		.go {
 			order: 0;
 			flex: 3 1 0;
+			min-width: 12rem;
 		}
 		.back,
 		.end {
-			flex: 0 0 9rem;
+			flex: 0 0 6.5rem;
 		}
 		.help {
-			flex: 0 0 15rem;
+			flex: 0 1 11rem;
 		}
 		.dock:not(.caller) .help,
 		.dock .now {
