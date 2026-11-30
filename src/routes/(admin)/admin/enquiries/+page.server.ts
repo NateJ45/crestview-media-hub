@@ -5,6 +5,7 @@ import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { ENQUIRY_JOB_WORDS, listEnquiries, moveEnquiry } from '#lib/server/enquiries.js';
 import { requireCan } from '#lib/server/guards.js';
+import { isFake } from '#lib/server/sheet.js';
 import { can } from '#lib/capabilities.js';
 import { listPeople } from '#lib/server/db.js';
 import { enquiryTodos, livePlans } from '#lib/server/newcomer.js';
@@ -18,6 +19,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		? enquiryTodos(rows, await listPeople(env.DB), await livePlans(env.DB))
 		: null;
 	return {
+		// The email to the coordinators is sent by the Sheet's script: no Sheet, no email.
+		emailOn: !isFake(env),
 		enquiries: rows.map((e) => ({
 			todo: todos?.get(e.id) ?? null,
 			id: String(e.id),

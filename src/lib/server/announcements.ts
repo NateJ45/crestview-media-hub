@@ -4,6 +4,7 @@
 // file only reads them. Nothing here sends anything.
 import {
 	ANNOUNCEMENT_KIND,
+	AUDIENCES,
 	fitsReader,
 	isAudience,
 	isPinned,
@@ -15,7 +16,10 @@ import {
 	type Reader
 } from '#lib/announcements.js';
 import { can, type AnyRole } from '#lib/capabilities.js';
+import type { Person, Service, Training } from '#lib/rota-types.js';
+import { isEligible, parseCoordinators, parseEmails } from './access.js';
 import { addDays, listPeople, listTraining, servicesInRange } from './db.js';
+import { listGrants } from './role-grants.js';
 import { createDocument, listDocuments, type DocResult } from './documents.js';
 import { jobsOf } from '#lib/team.js';
 
@@ -50,6 +54,19 @@ export async function readerFor(
 		listPeople(db),
 		listTraining(db)
 	]);
+	collectJobs(rota, rows, people, training, jobs, services);
+	return { seesAll, jobs, services, worship };
+}
+
+/** Adds one person's jobs and services (from the rota rows, the Roster and Training) to the two sets. */
+function collectJobs(
+	rota: string,
+	rows: Service[],
+	people: Person[],
+	training: Training[],
+	jobs: Set<string>,
+	services: Set<string>
+) {
 	for (const row of rows)
 		for (const j of jobsOf(row, rota)) {
 			jobs.add(j.role);
@@ -66,7 +83,63 @@ export async function readerFor(
 			const v = (t[col] ?? '').trim().toLowerCase();
 			if (v && v !== 'not trained') jobs.add(job);
 		}
-	return { seesAll, jobs, services, worship };
+}
+
+/**
+ * How many people each audience reaches, for the composer ("Everyone (14)"). Counts only, never
+ * names. Uses the same `fitsReader` rule as the team's News page, over the Roster's On rota
+ * people with the jobs and services `readerFor` finds for them, plus anyone off the rota who
+ * holds a live Worship team or Worship leader role. Coordinators and admins are in Worship
+ * (they see its news) but never widen a job or service audience: they see everything anyway.
+ */
+export async function audienceSizes(
+	db: D1Database,
+	today: string,
+	coordinatorsText: string | null | undefined,
+	adminEmailsText: string | null | undefined
+): Promise<Record<Audience, number>> {
+	const [rows, people, training, grants] = await Promise.all([
+		servicesInRange(db, today, addDays(today, 120)),
+		listPeople(db),
+		listTraining(db),
+		listGrants(db)
+	]);
+	const coordinators = new Set(parseCoordinators(coordinatorsText));
+	const admins = new Set(parseEmails(adminEmailsText));
+	const live = grants.filter(
+		(g) => !g.revokedAt && (g.role === 'worship' || g.role === 'worshipLead')
+	);
+	const worshipRota = new Set(
+		live.filter((g) => g.kind === 'rota').map((g) => g.subject.toLowerCase())
+	);
+	const rosterEmails = new Set(people.map((p) => p.email.trim().toLowerCase()).filter(Boolean));
+	const rosterNames = new Set(people.map((p) => p.rota.trim().toLowerCase()));
+	const out = Object.fromEntries(AUDIENCES.map((a) => [a.value, 0])) as Record<Audience, number>;
+	for (const p of people.filter(isEligible)) {
+		const jobs = new Set<string>();
+		const services = new Set<string>();
+		collectJobs(p.rota, rows, people, training, jobs, services);
+		const key = p.rota.trim().toLowerCase();
+		const reader: Reader = {
+			seesAll: false,
+			jobs,
+			services,
+			worship:
+				worshipRota.has(key) || coordinators.has(key) || admins.has(p.email.trim().toLowerCase())
+		};
+		for (const a of AUDIENCES) if (fitsReader(a.value, reader)) out[a.value]++;
+	}
+	// Worship people off the rota (a guest with a live grant by email, or by a name not on the Roster).
+	const offRota = new Set(
+		live
+			.filter((g) =>
+				g.kind === 'email' ? !rosterEmails.has(g.subject) : !rosterNames.has(g.subject)
+			)
+			.map((g) => g.subject)
+	);
+	out.all += offRota.size;
+	out.worship += offRota.size;
+	return out;
 }
 
 export async function lastSeen(db: D1Database, rota: string): Promise<string | null> {

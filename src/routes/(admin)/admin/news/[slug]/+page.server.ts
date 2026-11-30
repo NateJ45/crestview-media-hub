@@ -8,10 +8,11 @@ import { ANNOUNCEMENT_KIND, AUDIENCES, readAnnouncementMeta } from '#lib/announc
 import { parseWiki } from '#lib/editor/index.js';
 import {
 	announcementMeta,
+	audienceSizes,
 	checkAnnouncement,
 	type AnnouncementInput
 } from '#lib/server/announcements.js';
-import { todayIso } from '#lib/server/db.js';
+import { getMeta, todayIso } from '#lib/server/db.js';
 import {
 	archive,
 	DOC_LIMITS,
@@ -52,14 +53,24 @@ async function itemFor(locals: App.Locals, url: URL, slug: string) {
 }
 
 export const load: PageServerLoad = async ({ params, locals, url }) => {
-	const [{ doc }, pages] = await Promise.all([
+	const [{ doc }, pages, meta0] = await Promise.all([
 		itemFor(locals, url, params.slug),
-		listPages(env.DB)
+		listPages(env.DB),
+		getMeta(env.DB)
 	]);
+	// How many people each audience reaches: numbers only, from the same rule the News page uses.
+	const sizes = await audienceSizes(
+		env.DB,
+		todayIso(),
+		meta0?.setup?.coordinators,
+		env.ADMIN_EMAILS
+	);
 	const meta = readAnnouncementMeta(doc.meta);
 	return {
 		slug: doc.slug,
 		today: todayIso(),
+		sizes,
+		titleLimit: DOC_LIMITS.title,
 		audiences: newsLimitedToWorship(locals.roles)
 			? AUDIENCES.filter((a) => a.value === WORSHIP_AUDIENCE)
 			: AUDIENCES,

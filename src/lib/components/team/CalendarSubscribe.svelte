@@ -9,8 +9,9 @@
 	let {
 		links,
 		onused,
-		manage = true
-	}: { links: FeedLinks; onused?: () => void; manage?: boolean } = $props();
+		manage = true,
+		copy: showCopy = true
+	}: { links: FeedLinks; onused?: () => void; manage?: boolean; copy?: boolean } = $props();
 
 	async function copy() {
 		try {
@@ -28,7 +29,7 @@
 		<Button href={links.webcal} icon="calendar" onclick={() => onused?.()}>
 			Subscribe in your calendar
 		</Button>
-		<Button variant="secondary" icon="link" onclick={copy}>Copy link</Button>
+		{#if showCopy}<Button variant="secondary" icon="link" onclick={copy}>Copy link</Button>{/if}
 	</div>
 	<p class="hint">
 		Your own Sundays, with your job and when to arrive. It updates by itself when the rota changes.

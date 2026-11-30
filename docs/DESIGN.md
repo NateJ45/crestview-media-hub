@@ -1586,3 +1586,13 @@ The focused editors have no shell: they draw `TourSlot part="help"` in their bar
 - **Directory columns** (`profile/Directory`): from 1024px a `DataTable` with fixed columns (name, jobs as three chips at most then "+n", role, note), so rows line up. Below it the compact list shows each job as an icon in its colour (the words are in `title` and for screen readers, the profile has them in full). Privacy is unchanged: only what a person shares.
 - **`/my` finish**: open jobs lead with the `DateTile` like "Your next Sundays" (the title is the job, the date is in the tile and read aloud); the level is the last row of "Your year" (`YourYear` `level`), not a card of its own; the job strip fills the hero when there is no arrival time; "Change my mind" on the lead is "Change answer" so it stays on one line at 390.
 - **Gear item**: one report button ("Report a fault"); the help cards card is the way to "something's wrong".
+
+## One editor frame, share panel, sign-up steps (2026-11-30, fix-s1-editors)
+
+Patterns borrowed from a commercial church dashboard (patterns only).
+
+- **One editor frame** (`content/EditorFrame`): the page editor, guide editor and checklist editor put the writing in the main column and a side column of three cards in view: Status (a worded badge, "Last saved 5 minutes ago", who saved it, who published it), Who sees it (one sentence) and Sharing (a `SharePanel`, where there is a link). The header still carries the same "Last saved ..." words beside Save (`lastSaved()` in `admin/format.ts`). Side by side from 1100px; below that the side column folds under the main one. The guide editor passes `wide` while it shows Markdown with the preview beside it, so its side column waits for 1536px. `TwoColumns` now splits by its own width (a container query), so the page editor's two columns still fit beside the side column.
+- **Share panel** (`SharePanel`): the address in words, Copy link, and a QR code drawn in the page by `#lib/qr` (the encoder the gear stickers use; no service, no dependency). `secret` is for a private link (the calendar feed): the address stays hidden until "Show the address", and the panel says it is yours alone. On a guide it sits in the page aside, and in a Sheet from "Share" when the aside is folded.
+- **Sign-up steps** (`admin/SignupSteps`): a read-only Sheet on `/admin/enquiries` listing what really happens to a Try a Sunday enquiry and whether the email step is on (no Sheet connected means it is off). It names no address.
+- **Roles**: each row says when the person last signed in ("Not yet" for nobody), and people who have never signed in are their own table.
+

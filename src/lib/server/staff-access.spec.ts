@@ -128,7 +128,8 @@ describe('a coordinator named in Setup C10 but not On rota (the Jess case)', () 
 		expect(screen.people.find((p) => p.rota === 'Drew')).toEqual({
 			rota: 'Drew',
 			sheet: 'coordinator',
-			onRota: false
+			onRota: false,
+			lastSignIn: null
 		});
 	});
 

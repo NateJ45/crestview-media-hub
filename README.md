@@ -793,3 +793,13 @@ Coordinators say thanks (`thanks.give`) from a person's page ("Say thanks"), fro
 
 - "Flag as out of date" on `/wiki/library/<id>` writes `library_flags` (migration `0095_library_flags.sql`, app-owned): one open flag per person and document, a short optional note, nothing emailed and nothing sent to the Sheet. Coordinators see the count in "Needs you" (`flags` in `admin-queue.ts`, counted for `library.manage` only, also in `rail.ts`) and answer on `/admin/wiki/library` ("It is still right" stamps the Checked date). Code: `src/lib/server/library-flags.ts`.
 - The cover list (ask or put in) is one component (`GapCover`) over the three actions in `src/lib/server/gap-actions.ts` (`ask`, `withdraw`, `fillNow`); `/admin` and `/admin/schedule` both mount them. Candidates carry `monthAfter`, `monthMax`, `lastServed` and `offered` (`admin-fill.ts`, `coverHistory` in `admin-data.ts`: past 12 weeks of the rota copy and `slot_offers` counts, never who asked whom).
+
+## Editors, audience sizes, sharing and sign-ins (2026-11-30)
+
+- **Editor frame**: `src/lib/components/content/EditorFrame.svelte` wraps the page, guide and checklist editors (docs/DESIGN.md "One editor frame"). It changes layout only: saves, history and capability checks are as before.
+- **Team news audience size**: the composer's "Who is it for?" shows "Everyone on the team (11)" and "N people will see this". `audienceSizes` in `src/lib/server/announcements.ts` counts with the same `fitsReader` rule as the News page over the people On rota (plus off-rota Worship grants); counts only, never names. Tests: `audience-sizes.spec.ts`.
+- **Roles**: `signInTimes` (`src/lib/server/roles-screen.ts`) reads each account's newest session (a time, nothing else) for the "Last signed in" column and the "Not signed in yet" table. Needs `roles.manage` as before. Tests: `roles-signin.spec.ts`.
+- **Sharing**: `SharePanel` (copy link and a QR code drawn locally) is on guide pages and on `/my/calendar`, where the address is hidden until shown and "Reset the link" sits in the panel.
+- **Enquiries**: "What happens when someone signs up" is a read-only Sheet (`admin/SignupSteps`); the email step shows as on only when the Sheet is connected.
+- No migration.
+

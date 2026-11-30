@@ -11,7 +11,6 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import {
-		Badge,
 		Button,
 		Card,
 		DataTable,
@@ -40,7 +39,10 @@
 	} from '#lib/blocks/edit.js';
 	import FieldForm from './FieldForm.svelte';
 	import PhotoPicker from './PhotoPicker.svelte';
-	import { fmtAgo } from '../../format.js';
+	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
+	import SharePanel from '#lib/components/SharePanel.svelte';
+	import { page as route } from '$app/state';
+	import { fmtAgo, lastSaved } from '../../format.js';
 	import type { PageProps } from './$types';
 
 	type Then = 'save' | 'preview' | 'publish';
@@ -94,16 +96,15 @@
 					? { label: 'Draft changes not live yet', tone: 'warn' as const }
 					: { label: 'Live', tone: 'ok' as const }
 	);
+	const savedWords = $derived(data.doc ? lastSaved(data.doc.updatedAt) : '');
 	const stateWords = $derived(
 		submitting
 			? 'Saving...'
 			: dirty
 				? 'Changes not saved'
-				: notLive
-					? 'Saved, not live yet'
-					: live
-						? 'Everything here is live'
-						: 'Saved'
+				: [notLive ? 'Saved, not live yet' : live ? 'Everything here is live' : 'Saved', savedWords]
+						.filter(Boolean)
+						.join('. ')
 	);
 
 	const blockProblems = (i: number) => problems.filter((p) => p.block === i);
@@ -316,217 +317,234 @@
 	{primary}
 	{menu}
 >
-	<p>
-		<Badge tone={status.tone}>{status.label}</Badge>
-		{#if data.doc}
-			Last edited by {data.doc.updatedBy}, {fmtAgo(data.doc.updatedAt)}{#if data.doc.published}.
-				Published by {data.doc.published.by}, {fmtAgo(data.doc.published.at)}{/if}.
-		{:else}
-			Not saved yet. Visitors see the words built into the hub.
-		{/if}
-	</p>
-	{#if data.brokenCopy}
-		<Notice bad>
-			The saved copy of this page did not pass the checks, so the editor opened today's page
-			instead. Saving replaces the broken copy.
-		</Notice>
-	{/if}
-	{#if flash}<Notice bad={flash.bad}>{flash.text}</Notice>{/if}
-	{#each pageProblems as p, i (i)}<Notice bad>{p.message}</Notice>{/each}
-	{#if !data.canPublish}
-		<p class="measure">
-			{isHome
-				? 'Only an admin can publish Home. Save your changes and an admin can publish them.'
-				: 'Save your changes and someone who can publish pages will make them live.'}
-		</p>
-	{/if}
-
-	<TwoColumns>
-		{#snippet left()}
-			<Card
-				tour="page-sections"
-				pad="flush"
-				title="Sections"
-				figure="{meta.blocks.length} on this page"
-			>
-				{#snippet action()}
-					<Button data-tour="page-add" type="button" variant="quiet" icon="plus" onclick={openAdd}>
-						Add a section
-					</Button>
-				{/snippet}
-				<DataTable {columns} {rows} rowKey={(r) => r.id} caption="Sections of {label}">
-					{#snippet actions(r)}
-						<Button
-							type="button"
-							variant="secondary"
-							id="edit-{r.i}"
-							aria-pressed={selected === r.i}
-							aria-label="Edit section {r.name}"
-							onclick={() => edit(r.i)}
-						>
-							Edit
-						</Button>
-						<Menu label="More" items={rowMenu(r)} />
-					{/snippet}
-					{#snippet empty()}
-						<p>No sections yet. Add one to start.</p>
-					{/snippet}
-				</DataTable>
-			</Card>
-
-			<Card pad="lg" title="Search and sharing">
-				<Field
-					label="Page title"
-					id="seo-title"
-					bind:value={meta.seo.title}
-					hint="Shown on the browser tab and in search results."
-					error={seoProblems.get('seo.title') ?? null}
-				/>
-				<Field
-					type="textarea"
-					label="Description"
-					id="seo-desc"
-					rows={3}
-					bind:value={meta.seo.description}
-					hint={descHint}
-				/>
-				<PhotoPicker
-					label="Share picture"
-					id="seo-image"
-					photos={data.photos}
-					value={meta.seo.image}
-					error={seoProblems.get('seo.image') ?? null}
-					none="No picture: the hub's usual share card shows."
-					onpick={(ref) => (meta.seo.image = ref)}
-				/>
-			</Card>
+	<EditorFrame
+		state={status}
+		saved={data.doc ? savedWords : 'Nothing saved yet'}
+		by={data.doc?.updatedBy ?? ''}
+		published={data.doc?.published
+			? { by: data.doc.published.by, when: fmtAgo(data.doc.published.at) }
+			: null}
+		visibility={live
+			? 'Everyone who visits the site sees the published copy. Saved changes stay here until you publish.'
+			: 'Visitors see the words built into the hub until a copy is published.'}
+		label="About this page"
+	>
+		{#snippet sharing()}
+			<SharePanel url="{route.url.origin}{data.info.path}" name={label} />
 		{/snippet}
+		{#if data.brokenCopy}
+			<Notice bad>
+				The saved copy of this page did not pass the checks, so the editor opened today's page
+				instead. Saving replaces the broken copy.
+			</Notice>
+		{/if}
+		{#if flash}<Notice bad={flash.bad}>{flash.text}</Notice>{/if}
+		{#each pageProblems as p, i (i)}<Notice bad>{p.message}</Notice>{/each}
+		{#if !data.canPublish}
+			<p class="measure">
+				{isHome
+					? 'Only an admin can publish Home. Save your changes and an admin can publish them.'
+					: 'Save your changes and someone who can publish pages will make them live.'}
+			</p>
+		{/if}
 
-		{#snippet right()}
-			<div bind:this={fieldsEl} tabindex="-1">
+		<TwoColumns>
+			{#snippet left()}
 				<Card
-					pad="lg"
-					title={selected !== null && meta.blocks[selected]
-						? `Section ${selected + 1}: ${BLOCKS[meta.blocks[selected].type].label}`
-						: 'Change the words'}
+					tour="page-sections"
+					pad="flush"
+					title="Sections"
+					figure="{meta.blocks.length} on this page"
 				>
 					{#snippet action()}
-						{#if selected !== null}
-							<Button type="button" variant="quiet" onclick={done}>Done</Button>
-						{/if}
-					{/snippet}
-					{#if selected !== null && meta.blocks[selected]}
-						{@const b = meta.blocks[selected]}
-						<p>{BLOCKS[b.type].help}</p>
-						{#key b.id}
-							<FieldForm
-								obj={b as unknown as Record<string, unknown>}
-								fields={BLOCKS[b.type].fields}
-								idBase="b-{b.id}"
-								problems={selProblems}
-								photos={data.photos}
-							/>
-						{/key}
-					{:else}
-						<p>
-							Pick Edit on a section to change its words, links and pictures. Nothing goes live
-							until you publish.
-						</p>
-					{/if}
-				</Card>
-			</div>
-
-			<div bind:this={previewEl}>
-				<Card tour="page-preview" pad="lg" title="Preview">
-					{#snippet action()}
-						<Segmented
-							options={[
-								{ value: 'phone', label: 'Phone' },
-								{ value: 'desktop', label: 'Desktop' }
-							]}
-							bind:value={device}
-							name="pe-device"
-							legend="Preview size"
-						/>
-					{/snippet}
-					<p>
-						{dirty
-							? 'The preview shows the last saved copy. Save and preview to see your changes.'
-							: 'The saved copy, exactly as visitors would see it once published.'}
-					</p>
-					{#key previewKey}
-						<PreviewFrame
-							src="/preview/{data.slug}?v={previewKey}"
-							title="Preview of {label}"
-							device={device === 'phone' ? 'phone' : 'desktop'}
-						/>
-					{/key}
-					<div class="form-row">
 						<Button
+							data-tour="page-add"
 							type="button"
-							variant="secondary"
-							onclick={() => ask('preview')}
-							disabled={submitting || !dirty}
+							variant="quiet"
+							icon="plus"
+							onclick={openAdd}
 						>
-							Save and preview
+							Add a section
 						</Button>
-						<Button type="button" variant="quiet" onclick={() => previewKey++}>
-							Reload the preview
-						</Button>
-					</div>
-				</Card>
-			</div>
-
-			{#if data.canPublish}
-				<div id="publish-later" data-tour="page-later">
-					<Card pad="lg" title="Publish later">
-						{#if data.schedule}
-							<p>
-								<strong>Goes live on {data.schedule.when}.</strong>
-								Planned by {data.schedule.by}. Changes saved after it was planned wait for the next
-								publish.
-							</p>
-							<form method="POST" action="?/cancelSchedule" use:enhance={submit}>
-								<Button type="submit" variant="secondary" disabled={submitting}>
-									Cancel the plan
-								</Button>
-							</form>
-						{/if}
-						{#if data.lastProblem && !data.schedule}
-							<Notice bad>
-								The publish planned for {data.lastProblem.when} did not happen. {data.lastProblem
-									.problem}
-							</Notice>
-						{/if}
-						<form method="POST" action="?/schedule" use:enhance={submit}>
-							<p>
-								{data.schedule ? 'Pick a new time to replace the plan. ' : ''}The saved copy goes
-								live by itself at the time you pick, on the church's clock (Eastern time).
-							</p>
-							<div class="form-row">
-								<Field label="Day" id="pl-date" name="date" type="date" required />
-								<Field label="Time" id="pl-time" name="time" type="time" required />
-							</div>
-							{#if dirty}<p>Save your changes first: the plan takes the saved copy.</p>{/if}
-							<Button type="submit" variant="secondary" disabled={submitting || dirty || !data.doc}>
-								Publish at that time
+					{/snippet}
+					<DataTable {columns} {rows} rowKey={(r) => r.id} caption="Sections of {label}">
+						{#snippet actions(r)}
+							<Button
+								type="button"
+								variant="secondary"
+								id="edit-{r.i}"
+								aria-pressed={selected === r.i}
+								aria-label="Edit section {r.name}"
+								onclick={() => edit(r.i)}
+							>
+								Edit
 							</Button>
-						</form>
+							<Menu label="More" items={rowMenu(r)} />
+						{/snippet}
+						{#snippet empty()}
+							<p>No sections yet. Add one to start.</p>
+						{/snippet}
+					</DataTable>
+				</Card>
+
+				<Card pad="lg" title="Search and sharing">
+					<Field
+						label="Page title"
+						id="seo-title"
+						bind:value={meta.seo.title}
+						hint="Shown on the browser tab and in search results."
+						error={seoProblems.get('seo.title') ?? null}
+					/>
+					<Field
+						type="textarea"
+						label="Description"
+						id="seo-desc"
+						rows={3}
+						bind:value={meta.seo.description}
+						hint={descHint}
+					/>
+					<PhotoPicker
+						label="Share picture"
+						id="seo-image"
+						photos={data.photos}
+						value={meta.seo.image}
+						error={seoProblems.get('seo.image') ?? null}
+						none="No picture: the hub's usual share card shows."
+						onpick={(ref) => (meta.seo.image = ref)}
+					/>
+				</Card>
+			{/snippet}
+
+			{#snippet right()}
+				<div bind:this={fieldsEl} tabindex="-1">
+					<Card
+						pad="lg"
+						title={selected !== null && meta.blocks[selected]
+							? `Section ${selected + 1}: ${BLOCKS[meta.blocks[selected].type].label}`
+							: 'Change the words'}
+					>
+						{#snippet action()}
+							{#if selected !== null}
+								<Button type="button" variant="quiet" onclick={done}>Done</Button>
+							{/if}
+						{/snippet}
+						{#if selected !== null && meta.blocks[selected]}
+							{@const b = meta.blocks[selected]}
+							<p>{BLOCKS[b.type].help}</p>
+							{#key b.id}
+								<FieldForm
+									obj={b as unknown as Record<string, unknown>}
+									fields={BLOCKS[b.type].fields}
+									idBase="b-{b.id}"
+									problems={selProblems}
+									photos={data.photos}
+								/>
+							{/key}
+						{:else}
+							<p>
+								Pick Edit on a section to change its words, links and pictures. Nothing goes live
+								until you publish.
+							</p>
+						{/if}
 					</Card>
 				</div>
-			{/if}
 
-			<HistoryTable
-				revisions={data.revisions}
-				words={actionWords}
-				{submit}
-				busy={submitting || dirty}
-			/>
-			{#if dirty && data.revisions.length}
-				<p>Save your changes before bringing back an older version.</p>
-			{/if}
-		{/snippet}
-	</TwoColumns>
+				<div bind:this={previewEl}>
+					<Card tour="page-preview" pad="lg" title="Preview">
+						{#snippet action()}
+							<Segmented
+								options={[
+									{ value: 'phone', label: 'Phone' },
+									{ value: 'desktop', label: 'Desktop' }
+								]}
+								bind:value={device}
+								name="pe-device"
+								legend="Preview size"
+							/>
+						{/snippet}
+						<p>
+							{dirty
+								? 'The preview shows the last saved copy. Save and preview to see your changes.'
+								: 'The saved copy, exactly as visitors would see it once published.'}
+						</p>
+						{#key previewKey}
+							<PreviewFrame
+								src="/preview/{data.slug}?v={previewKey}"
+								title="Preview of {label}"
+								device={device === 'phone' ? 'phone' : 'desktop'}
+							/>
+						{/key}
+						<div class="form-row">
+							<Button
+								type="button"
+								variant="secondary"
+								onclick={() => ask('preview')}
+								disabled={submitting || !dirty}
+							>
+								Save and preview
+							</Button>
+							<Button type="button" variant="quiet" onclick={() => previewKey++}>
+								Reload the preview
+							</Button>
+						</div>
+					</Card>
+				</div>
+
+				{#if data.canPublish}
+					<div id="publish-later" data-tour="page-later">
+						<Card pad="lg" title="Publish later">
+							{#if data.schedule}
+								<p>
+									<strong>Goes live on {data.schedule.when}.</strong>
+									Planned by {data.schedule.by}. Changes saved after it was planned wait for the
+									next publish.
+								</p>
+								<form method="POST" action="?/cancelSchedule" use:enhance={submit}>
+									<Button type="submit" variant="secondary" disabled={submitting}>
+										Cancel the plan
+									</Button>
+								</form>
+							{/if}
+							{#if data.lastProblem && !data.schedule}
+								<Notice bad>
+									The publish planned for {data.lastProblem.when} did not happen. {data.lastProblem
+										.problem}
+								</Notice>
+							{/if}
+							<form method="POST" action="?/schedule" use:enhance={submit}>
+								<p>
+									{data.schedule ? 'Pick a new time to replace the plan. ' : ''}The saved copy goes
+									live by itself at the time you pick, on the church's clock (Eastern time).
+								</p>
+								<div class="form-row">
+									<Field label="Day" id="pl-date" name="date" type="date" required />
+									<Field label="Time" id="pl-time" name="time" type="time" required />
+								</div>
+								{#if dirty}<p>Save your changes first: the plan takes the saved copy.</p>{/if}
+								<Button
+									type="submit"
+									variant="secondary"
+									disabled={submitting || dirty || !data.doc}
+								>
+									Publish at that time
+								</Button>
+							</form>
+						</Card>
+					</div>
+				{/if}
+
+				<HistoryTable
+					revisions={data.revisions}
+					words={actionWords}
+					{submit}
+					busy={submitting || dirty}
+				/>
+				{#if dirty && data.revisions.length}
+					<p>Save your changes before bringing back an older version.</p>
+				{/if}
+			{/snippet}
+		</TwoColumns>
+	</EditorFrame>
 
 	<form method="POST" action="?/save" use:enhance={submit}>
 		<input type="hidden" name="meta" value={json} />

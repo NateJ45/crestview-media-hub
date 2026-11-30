@@ -17,7 +17,8 @@
 	import { uploadWikiPicture } from '#lib/wiki/upload.js';
 	import { WIKI_LIMITS } from '#lib/wiki/types.js';
 	import { CHECKLIST_BLOCKS, parseChecklist, stepsToMarkdown } from '#lib/checklists.js';
-	import { fmtAgo } from '../../format.js';
+	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
+	import { fmtAgo, lastSaved } from '../../format.js';
 	import type { PageProps } from './$types';
 
 	type FormShape = {
@@ -73,10 +74,19 @@
 			dirty
 				? 'You have changes that are not saved.'
 				: data.doc
-					? `Last edited by ${data.doc.updatedBy}, ${fmtAgo(data.doc.updatedAt)}.`
+					? `${lastSaved(data.doc.updatedAt)}.`
 					: ''
 		}`
 	);
+	const frameState = $derived({
+		label: stateLabel,
+		tone:
+			!data.doc || data.doc.status === 'draft'
+				? ('neutral' as const)
+				: data.doc.hasChanges
+					? ('warn' as const)
+					: ('ok' as const)
+	});
 	const menu = $derived([
 		...(clean ? [] : [{ label: 'Save as a draft', onselect: () => openSave(false) }]),
 		...(data.doc?.hasChanges && !dirty
@@ -144,72 +154,83 @@
 	{primary}
 	{menu}
 >
-	{#if f?.message}<Notice bad={!!f.field || f.stale}>{f.message}</Notice>{/if}
+	<EditorFrame
+		state={frameState}
+		saved={data.doc ? lastSaved(data.doc.updatedAt) : ''}
+		by={data.doc?.updatedBy ?? ''}
+		published={data.doc?.published
+			? { by: data.doc.published.by, when: fmtAgo(data.doc.published.at) }
+			: null}
+		visibility="Volunteers doing {name} see it as their checklist once it is published. A draft is seen only here."
+		label="About this checklist"
+	>
+		{#if f?.message}<Notice bad={!!f.field || f.stale}>{f.message}</Notice>{/if}
 
-	<form method="POST" action="?/save" use:enhance={submit}>
-		<input type="hidden" name="baseUpdatedAt" value={base} />
-		<input type="hidden" name="body" value={body} />
-		<input type="hidden" name="publish" value={goLive ? '1' : '0'} />
+		<form method="POST" action="?/save" use:enhance={submit}>
+			<input type="hidden" name="baseUpdatedAt" value={base} />
+			<input type="hidden" name="body" value={body} />
+			<input type="hidden" name="publish" value={goLive ? '1' : '0'} />
 
-		<FormLayout
-			wide
-			lede="The numbered steps are what volunteers tick. Write anything extra inside a step: why it matters, a picture, or what to do if it goes wrong."
-		>
-			<div class="form-row">
-				<Field
-					label="Arrive how many minutes before the service?"
-					id="ck-minutes"
-					name="minutes"
-					inputmode="numeric"
-					bind:value={minutes}
-					error={f?.field === 'minutes' ? f.message : null}
-					hint="Leave it empty if there is no set time."
+			<FormLayout
+				wide
+				lede="The numbered steps are what volunteers tick. Write anything extra inside a step: why it matters, a picture, or what to do if it goes wrong."
+			>
+				<div class="form-row">
+					<Field
+						label="Arrive how many minutes before the service?"
+						id="ck-minutes"
+						name="minutes"
+						inputmode="numeric"
+						bind:value={minutes}
+						error={f?.field === 'minutes' ? f.message : null}
+						hint="Leave it empty if there is no set time."
+					/>
+					<Field
+						type="select"
+						label="The guide this checklist goes with"
+						id="ck-guide"
+						name="guide"
+						bind:value={guide}
+						options={[
+							{ value: '', label: 'No guide' },
+							...data.guides.map((g) => ({ value: g.slug, label: g.title }))
+						]}
+						error={f?.field === 'guide' ? f.message : null}
+					/>
+				</div>
+
+				<BlockEditor
+					bind:value={body}
+					bind:tab
+					bind:mode
+					blocks={CHECKLIST_BLOCKS}
+					{links}
+					upload={uploadWikiPicture}
+					maxImageBytes={WIKI_LIMITS.assetBytes}
+					previewTitle="{name} checklist"
 				/>
-				<Field
-					type="select"
-					label="The guide this checklist goes with"
-					id="ck-guide"
-					name="guide"
-					bind:value={guide}
-					options={[
-						{ value: '', label: 'No guide' },
-						...data.guides.map((g) => ({ value: g.slug, label: g.title }))
-					]}
-					error={f?.field === 'guide' ? f.message : null}
-				/>
-			</div>
 
-			<BlockEditor
-				bind:value={body}
-				bind:tab
-				bind:mode
-				blocks={CHECKLIST_BLOCKS}
-				{links}
-				upload={uploadWikiPicture}
-				maxImageBytes={WIKI_LIMITS.assetBytes}
-				previewTitle="{name} checklist"
+				<p aria-live="polite">
+					{parsed.steps.length} step{parsed.steps.length === 1 ? '' : 's'}{parsed.steps.some(
+						(s) => !s.text
+					)
+						? '. A step with no words of its own cannot be ticked: start each step with a sentence.'
+						: ''}
+				</p>
+			</FormLayout>
+
+			<SaveSheet
+				bind:open={saveOpen}
+				bind:note
+				{submitting}
+				error={f?.field === 'note' ? f.message : null}
+				id="ck-note"
+				submitLabel={goLive ? 'Publish' : 'Save the draft'}
 			/>
+		</form>
 
-			<p aria-live="polite">
-				{parsed.steps.length} step{parsed.steps.length === 1 ? '' : 's'}{parsed.steps.some(
-					(s) => !s.text
-				)
-					? '. A step with no words of its own cannot be ticked: start each step with a sentence.'
-					: ''}
-			</p>
-		</FormLayout>
+		<form id="pub-form" method="POST" action="?/publish" use:enhance={submit} hidden></form>
 
-		<SaveSheet
-			bind:open={saveOpen}
-			bind:note
-			{submitting}
-			error={f?.field === 'note' ? f.message : null}
-			id="ck-note"
-			submitLabel={goLive ? 'Publish' : 'Save the draft'}
-		/>
-	</form>
-
-	<form id="pub-form" method="POST" action="?/publish" use:enhance={submit} hidden></form>
-
-	<HistoryTable revisions={data.revisions} words={actionWords} {submit} busy={submitting} />
+		<HistoryTable revisions={data.revisions} words={actionWords} {submit} busy={submitting} />
+	</EditorFrame>
 </ContentEditor>

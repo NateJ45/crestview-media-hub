@@ -63,3 +63,13 @@ export function fmtAgo(iso: string, now = Date.now()): string {
 	if (h < 48) return 'Yesterday';
 	return fmtStamp(iso);
 }
+
+/** "Last saved 5 minutes ago", "Last saved just now", "Last saved on Nov 21, 2:05 PM"; empty with no time. */
+export function lastSaved(iso: string, now = Date.now()): string {
+	const phrase = fmtAgo(iso, now);
+	if (!phrase) return '';
+	const mid = /^[A-Z][a-z]{2} \d/.test(phrase)
+		? `on ${phrase}`
+		: phrase.charAt(0).toLowerCase() + phrase.slice(1);
+	return `Last saved ${mid}`;
+}
