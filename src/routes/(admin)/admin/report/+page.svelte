@@ -31,6 +31,7 @@
 		type PeriodDays
 	} from '#lib/report.js';
 	import { orderUse } from '#lib/order-use.js';
+	import { reportTiles } from '#lib/report-tiles.js';
 	import { helpfulSummary } from '#lib/wiki/helpful.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import ReachCard from '#lib/components/pwa/ReachCard.svelte';
@@ -60,6 +61,21 @@
 	const since = $derived(countingSince(data.rows) ?? data.today);
 	const sentences = $derived(reportSentences(data.current));
 	const first = $derived(inP[0]);
+	// The stats header: up to three tiles per view, each with its change on the period before.
+	const tiles = $derived(
+		reportTiles({
+			view,
+			days,
+			today: data.today,
+			current: data.current,
+			rows: data.rows,
+			since,
+			...data.periods,
+			usage: data.usage,
+			helpful: data.helpful,
+			guides: data.guides
+		})
+	);
 
 	const tone = {
 		sound: 'var(--soundsolid)',
@@ -183,9 +199,6 @@
 		"Can't make it"
 	];
 	const coverItems = $derived([
-		{ label: "Can't make it", value: data.cover.declines },
-		{ label: 'Asks sent', value: data.cover.sent },
-		{ label: 'Filled by an ask', value: data.cover.filled },
 		{ label: 'Said no', value: data.cover.saidNo },
 		{ label: 'No answer in 48 hours', value: data.cover.noAnswer },
 		{
@@ -268,16 +281,7 @@
 	</Toolbar>
 
 	<div class="dash">
-		<KpiStrip
-			tour="team-report"
-			label="Headline numbers for today"
-			items={heads.map((h) => ({
-				label: h.label,
-				value: h.value,
-				hint: h.change || h.hint,
-				tone: h.key === 'open' ? (data.current.weeks8.open > 0 ? 'warn' : 'ok') : 'neutral'
-			}))}
-		/>
+		<KpiStrip tour="team-report" label="Headline numbers, {period.words}" items={tiles} />
 
 		{#if view === 'trends'}
 			{#if !hasTrend}

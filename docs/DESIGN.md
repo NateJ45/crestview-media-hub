@@ -1623,3 +1623,10 @@ Patterns borrowed from a commercial church dashboard (patterns only).
 - **Sign-up steps** (`admin/SignupSteps`): a read-only Sheet on `/admin/enquiries` listing what really happens to a Try a Sunday enquiry and whether the email step is on (no Sheet connected means it is off). It names no address.
 - **Roles**: each row says when the person last signed in ("Not yet" for nobody), and people who have never signed in are their own table.
 
+
+## Boards and the stats header (fix-s3-boards, 2026-11-30)
+
+- **Board bar** (`admin/BoardBar`): a meter with words above a board ("7 of 12 joined or closed" on Enquiries, "4 of 11 trained" per job on Training), counted from the cards as the screen shows them (`StageBoard` `onshown`), so a move updates it at once. Each column carries one quiet `hint` line saying what the step means.
+- **Mine** (Enquiries only, `StageBoard` `filter`): cards you last moved (`stage_changed_by`); a card has no other owner. The Training board has no owner of a card, so it has no Mine.
+- **Stats header** (`/admin/report`, `report-tiles.ts`): up to three tiles per view, each a value, a word and the change on the period of the same length before it, in words ("up 3 since the 30 days before"; readings on one day say "since 30 days ago"). No arrows, no red or green. Compared only when the counting reaches back that far, else the tile says what it counts. `countByPeriod` (`server/report-data.ts`) is the one added query.
+- **Who has passed** (the course grid at `/admin/training?view=courses`) is linked from `/admin/courses`, with a "Courses" back link.

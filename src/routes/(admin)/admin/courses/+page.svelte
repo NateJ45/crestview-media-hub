@@ -57,6 +57,9 @@
 	searchText={(c) => c.title}
 >
 	{#snippet primary()}
+		<Button variant="secondary" icon="check" href="/admin/training?view=courses">
+			Who has passed
+		</Button>
 		<Button type="button" icon="plus" onclick={() => (startOpen = true)}>New course</Button>
 	{/snippet}
 	{#snippet before()}

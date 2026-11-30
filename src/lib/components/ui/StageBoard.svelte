@@ -41,6 +41,8 @@
 		label,
 		empty = 'Nothing here',
 		nothingYet,
+		filter,
+		onshown,
 		tour
 	}: {
 		/** A `data-tour` key (#lib/tours). */
@@ -65,6 +67,10 @@
 		/** Shown in the first column when the whole board is empty (a compact EmptyState).
 		 *  The columns are always drawn, so the flow is learnt before the first card. */
 		nothingYet?: Snippet;
+		/** Show only the cards this keeps (a "Mine" view); the others stay on the board, hidden. */
+		filter?: (card: T) => boolean;
+		/** Told the whole list as the screen shows it (moves in flight counted), for a progress meter. */
+		onshown?: (cards: T[]) => void;
 	} = $props();
 
 	const uid = $props.id();
@@ -75,7 +81,8 @@
 		overrides = {};
 	});
 	const shown = $derived(withOverrides(cards, overrides));
-	const by = $derived(groupByStage(stages, shown));
+	const by = $derived(groupByStage(stages, filter ? shown.filter(filter) : shown));
+	$effect(() => onshown?.(shown));
 
 	let current = $state('');
 	const currentStage = $derived(stages.some((s) => s.id === current) ? current : stages[0]?.id);

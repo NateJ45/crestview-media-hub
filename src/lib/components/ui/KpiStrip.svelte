@@ -63,6 +63,12 @@
 		gap: 1px;
 		background: var(--ln);
 	}
+	/* An odd one out on a two-across phone row takes the whole row, never a blank cell. */
+	@media (max-width: 899.98px) {
+		li:last-child:nth-child(odd) {
+			grid-column: 1 / -1;
+		}
+	}
 	@media (min-width: 900px) {
 		ul {
 			grid-template-columns: repeat(var(--n), minmax(0, 1fr));

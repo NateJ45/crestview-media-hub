@@ -16,6 +16,7 @@
 	} from '#lib/admin-info.js';
 	import { CellEdits } from '#lib/admin-cells.svelte.js';
 	import { edgeFade } from '#lib/edge-fade.js';
+	import BoardBar from '#lib/components/admin/BoardBar.svelte';
 	import CoursesGrid from '#lib/components/courses/CoursesGrid.svelte';
 	import TrainingCard from '#lib/components/admin/TrainingCard.svelte';
 	import {
@@ -104,6 +105,9 @@
 			};
 		})
 	);
+	// The board as it shows (a move counts at once), for the meter above it.
+	let shown = $state<Card[]>([]);
+	const trainedNow = $derived(shown.filter((c) => c.stage === 'trained').length);
 	const canMove = (c: Card, to: string) => !!c.rota && canMoveUp(c.stage, to as TrainingStage);
 
 	// Ask first: a move writes the rota Sheet.
@@ -129,7 +133,9 @@
 	const toWord = $derived(TRAINING_STAGES.find((s) => s.id === ask?.to)?.label ?? '');
 </script>
 
-<AdminHeader>
+<AdminHeader
+	back={data.view === 'courses' ? { href: '/admin/courses', label: 'Courses' } : undefined}
+>
 	{#snippet meta()}
 		{#if edits.unsaved > 0}<Badge tone="warn" dot>{edits.unsaved} not saved yet</Badge>{/if}
 	{/snippet}
@@ -194,6 +200,12 @@
 {:else}
 	<div class="stack">
 		{#if data.view === 'board'}
+			<BoardBar
+				label="{jobWord} training"
+				value={trainedNow}
+				max={shown.length || cards.length}
+				unit="trained"
+			/>
 			<StageBoard
 				tour="training-main"
 				label="{jobWord} training"
@@ -201,6 +213,7 @@
 				{cards}
 				{canMove}
 				{confirm}
+				onshown={(all: Card[]) => (shown = all)}
 				cardLabel={(c: Card) => c.name}
 				onmove={(c: Card, to: string) => postMove('?/board', { name: c.name, job, to, sunday })}
 			>

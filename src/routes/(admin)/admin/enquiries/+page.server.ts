@@ -33,6 +33,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			// Did the email to the three coordinators go? null = it was never tried.
 			emailed: e.notify,
 			movedBy: e.stageChangedBy,
+			// Did this coordinator make the last move? (The Mine choice; a card has no other owner.)
+			mine: !!locals.rota && e.stageChangedBy === locals.rota,
 			movedAt: e.stageChangedAt
 		}))
 	};
