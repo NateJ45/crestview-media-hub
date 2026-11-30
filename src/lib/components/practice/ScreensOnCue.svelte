@@ -125,6 +125,10 @@
 		font-size: var(--t-md);
 		font-weight: 700;
 	}
+	.situation :global(svg) {
+		flex-shrink: 0;
+		margin-top: 4px;
+	}
 	.count {
 		font-size: var(--t-sm);
 		color: var(--ink3);

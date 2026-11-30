@@ -243,8 +243,8 @@ export const SEMANTICS = {
 	'desk-eq': s('sliders', 'sound', 'EQ'),
 	'desk-fader': s('sliders', 'sound', 'Fader'),
 	// The slides trainer's actions (README "Slides trainer"), in the ProPresenter job hue.
-	'slides-next': s('arrow-right', 'pp', 'Next slide'),
-	'slides-prev': s('arrow-left', 'pp', 'Previous slide'),
+	'slides-next': s('arrow-right', 'pp', 'Next'),
+	'slides-prev': s('arrow-left', 'pp', 'Previous'),
 	'slides-clear': s('close', 'pp', 'Clear'),
 	'slides-logo': s('image', 'pp', 'Logo'),
 	'slides-live': s('live', 'pp', 'Live'),

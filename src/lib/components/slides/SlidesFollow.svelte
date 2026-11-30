@@ -106,7 +106,8 @@
 		raf = requestAnimationFrame(frame);
 	}
 	function stop() {
-		cancelAnimationFrame(raf);
+		if (raf) cancelAnimationFrame(raf);
+		raf = 0;
 		then = 0;
 	}
 
@@ -236,7 +237,10 @@
 			{/if}
 			{#if lastLine && phase === 'playing'}
 				<p class="hint">
-					<Icon name="bulb" size={16} /> The leader has reached the last line of this slide.
+					<Icon name="bulb" size={16} />
+					{cur.expect.kind === 'rest'
+						? 'The next words are about to start.'
+						: 'The leader has reached the last line of this slide.'}
 				</p>
 			{/if}
 			{#if hint && phase !== 'ready'}
@@ -359,8 +363,12 @@
 		display: grid;
 		gap: var(--s-2);
 	}
-	.say p {
+	.say p,
+	.then,
+	.done p,
+	.done h3 {
 		margin: 0;
+		color: var(--faceink);
 	}
 	.hint,
 	.band {

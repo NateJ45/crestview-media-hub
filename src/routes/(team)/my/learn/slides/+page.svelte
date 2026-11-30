@@ -31,7 +31,7 @@
 		lede="A practice version of the slides computer, not the real app. Look round it, then follow a practice service and change the words on cue."
 		status={slidesTrainerChecked ? undefined : 'Being checked against the booth'}
 	/>
-	<div class="modes">
+	<div class="cluster">
 		<Segmented
 			name="slides-mode"
 			legend="How to use the slides trainer"
@@ -49,13 +49,3 @@
 		<SlidesExplore />
 	{/if}
 </div>
-
-<style>
-	.modes {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-2);
-	}
-</style>

@@ -176,8 +176,7 @@
 							: undefined}
 					onclick={() => run(b.a)}
 				>
-					<Icon name={m.icon} size={18} />
-					<span>{m.label}</span>
+					<span class="lbl"><Icon name={m.icon} size={18} /> {m.label}</span>
 					{#if 'kbd' in b}<span class="kbd kbd-only">{b.kbd}</span>{/if}
 				</button>
 			{/each}
@@ -207,6 +206,7 @@
 				'playlist outputs'
 				'playlist actions'
 				'grid grid';
+			grid-template-rows: auto auto 1fr auto;
 		}
 	}
 	@container slides (min-width: 1000px) {
@@ -216,7 +216,7 @@
 				'practice practice practice'
 				'playlist grid outputs'
 				'playlist grid actions';
-			grid-template-rows: auto 1fr auto;
+			grid-template-rows: auto auto 1fr;
 		}
 	}
 	.practice {
@@ -319,7 +319,7 @@
 	}
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
 		gap: var(--s-2);
 	}
 	.tile {
@@ -422,11 +422,10 @@
 		color: var(--sf);
 	}
 	.act {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: center;
-		gap: 2px var(--s-2);
+		display: grid;
+		place-content: center;
+		justify-items: center;
+		gap: 2px;
 		min-height: var(--tap);
 		padding: var(--s-2);
 		border: 2px solid var(--ln);
@@ -439,8 +438,12 @@
 	.act :global(svg) {
 		color: var(--pp);
 	}
+	.lbl {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
 	.kbd {
-		flex-basis: 100%;
 		text-align: center;
 		font-size: var(--t-xs);
 		font-weight: 500;
