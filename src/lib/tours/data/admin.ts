@@ -1,0 +1,859 @@
+// Page tours of the coordinator area: how a coordinator learns the admin side. Five to seven
+// steps each, gated by the capability of the page. Several of these pages email people or
+// write to the rota Sheet, so a step here only ever points and explains: never `advance`
+// (registry.spec.ts holds that).
+import type { Capability } from '#lib/capabilities.js';
+import type { Place, Tour, TourStep } from '../types.js';
+
+/** One step. No target: a card in the middle of the screen, for things that are not a spot. */
+function at(target: string | null, title: string, body: string, place: Place = 'bottom'): TourStep {
+	return target ? { target, title, body, place } : { title, body };
+}
+
+function tour(
+	id: string,
+	name: string,
+	cap: Capability,
+	routes: string[],
+	steps: TourStep[]
+): Tour {
+	return { id, version: 1, kind: 'page', name, cap, routes, steps };
+}
+
+export const adminTours: Tour[] = [
+	// Today.
+	tour(
+		'admin-today',
+		'Today',
+		'rota.read',
+		['/admin'],
+		[
+			at(
+				'needs-you',
+				'Work the top row',
+				'Tap a gap to see who could cover and why, then ask or put them in right there. Catch up walks through them one at a time.'
+			),
+			at(
+				'cover-gaps',
+				'Cover and gaps',
+				'Fill puts a name on an open job. It goes straight into the rota Sheet.',
+				'top'
+			),
+			at(
+				'cover-gaps',
+				'Asking someone',
+				'Ask sends a question in the hub, with no email. Their yes is what puts them on.',
+				'top'
+			),
+			at(
+				'who-confirmed',
+				'Who has confirmed',
+				'Who has said "I\'ll be there". "Not yet" is not a no.',
+				'left'
+			),
+			at('systems', 'Is everything working?', 'Rota sync, coverage, confirmations and backup.'),
+			at('admin-next-up', 'The next Sunday', 'Who is on and what is still open.', 'right'),
+			at('team-numbers', 'How the team is doing', 'The headline numbers.', 'top')
+		]
+	),
+
+	// Schedule.
+	tour(
+		'admin-schedule',
+		'Schedule',
+		'rota.read',
+		['/admin/schedule'],
+		[
+			at(
+				'schedule-view',
+				'Change the view',
+				'All Sundays or just the ones with gaps, as a grid or a board.'
+			),
+			at('schedule-board', 'The Sundays', 'Every Sunday and who is on each job.', 'top'),
+			at(
+				'schedule-legend',
+				'The legend',
+				'"Confirmed" means they said they will be there. A name alone is not yet.'
+			),
+			at(
+				'schedule-board',
+				'Filling a job',
+				'Open a Sunday and pick a name. Saving writes it into the rota Sheet.',
+				'top'
+			),
+			at('fill-gap', 'Fill the next gap', 'Jumps to the first open job.'),
+			at('page-tabs', 'The other views', 'Draft rota, worship documents, shoots and meetings.')
+		]
+	),
+	tour(
+		'admin-draft',
+		'Draft rota helper',
+		'rota.draft',
+		['/admin/draft'],
+		[
+			at(
+				'draft-helper',
+				'Suggestions only',
+				'This is a preview. Nothing changes until you accept a name.',
+				'top'
+			),
+			at('chip-row', 'How far ahead', 'Pick how many weeks to look at.'),
+			at(
+				'draft-days',
+				'Why that name',
+				'Each suggestion says why: trained, not away, not used too often.',
+				'top'
+			),
+			at(
+				'draft-days',
+				'One at a time',
+				'Accepting puts that one job into the rota Sheet. Check it first.',
+				'top'
+			),
+			at(
+				null,
+				'The Sheet keeps its own draft',
+				'The Draft Rota tab is shown further down. The helper does not change it.'
+			)
+		]
+	),
+	tour(
+		'admin-worship',
+		'Worship documents',
+		'staff.overview',
+		['/admin/worship'],
+		[
+			at(
+				'page-head',
+				'From the planner',
+				"The planner's Wednesday attachments arrive here by themselves."
+			),
+			at('list-tools', 'Which files', 'Switch between what is current and what was archived.'),
+			at('data-table', 'One row per file', 'Each has its Sunday, service and kind.', 'top'),
+			at(null, 'Filed wrong?', 'Move it to the right Sunday, or archive it. Nothing is deleted.'),
+			at(null, 'Who sees them', "The team finds this week's files on This Sunday.")
+		]
+	),
+	tour(
+		'admin-shoots',
+		'Shoots',
+		'shoots.manage',
+		['/admin/shoots'],
+		[
+			at('page-actions', 'Post a shoot', 'A day, a time, a place and how many people you need.'),
+			at('list-tools', 'Find one', 'Switch between coming and past shoots.'),
+			at(null, 'Who has a spot', 'Each shoot shows who claimed it, by first name to the team.'),
+			at(null, 'Uploaded', 'People mark when their pictures are up.'),
+			at(null, 'No emails', 'Posting or changing a shoot emails nobody and leaves the rota alone.')
+		]
+	),
+	tour(
+		'admin-meetings',
+		'Meetings',
+		'meetings.edit',
+		['/admin/meetings'],
+		[
+			at('page-actions', 'Post a meeting', 'Meetings and rehearsals start here.'),
+			at('data-table', 'What is coming', 'Open one to change it.', 'top'),
+			at(null, 'Where people see it', 'It shows in their "For you" list, and they answer there.'),
+			at(null, 'Who is coming', 'The meeting shows who said yes, no or has not answered.'),
+			at(null, 'Nothing is emailed', 'If it is urgent, tell people yourself as well.')
+		]
+	),
+
+	// People.
+	tour(
+		'admin-people',
+		'Everyone',
+		'rota.read',
+		['/admin/people'],
+		[
+			at('list-tools', 'Find someone', 'Search by name or filter by job.'),
+			at(
+				'data-table',
+				'One line each',
+				'Jobs and training at a glance. Open a name for their page.',
+				'top'
+			),
+			at('chip-row', 'Under 18s', 'Their own list. Only coordinators can see it.'),
+			at('page-actions', 'Invite someone', 'The join link lets a newcomer ask to try a Sunday.'),
+			at('page-tabs', 'The other views', 'New people, the Roster, enquiries and roles.')
+		]
+	),
+	tour(
+		'person',
+		'A person page',
+		'rota.read',
+		['/admin/people/[name]'],
+		[
+			at('person-contact', 'How to reach them', 'Email and phone, for coordinators only.', 'right'),
+			at('person-wishes', 'What they would like', 'How often, and what suits them.', 'right'),
+			at(
+				'person-tabs',
+				'The other tabs',
+				'Training, Under 18 and History each have their own tab on a phone.',
+				'bottom'
+			),
+			at('person-training', 'Jobs and training', 'Where they are on each job.', 'right'),
+			at(
+				'person-learning',
+				'Sign-offs',
+				'Sign off a Sunday step only when it happened. It moves their training up.',
+				'left'
+			),
+			at(
+				'person-under18',
+				'Under 18',
+				'Guardian contact and consent. Never shared with volunteers.',
+				'left'
+			),
+			at('person-thanks', 'Thanks', 'Say thank you. Only they and coordinators see it.', 'left')
+		]
+	),
+	tour(
+		'new-people',
+		'New people',
+		'newcomers.manage',
+		['/admin/new-people'],
+		[
+			at(null, 'The first eight weeks', 'Everyone who is new, and what would help each one next.'),
+			at(
+				'new-people-list',
+				'One card each',
+				'Their first day, buddy and what is left to do.',
+				'top'
+			),
+			at(null, 'A buddy helps', 'Plan a first Sunday from their person page.'),
+			at(null, 'How was it?', 'Their answer shows here. Only coordinators read it.'),
+			at('page-tabs', 'Related views', 'Enquiries and the Roster are next door.')
+		]
+	),
+	tour(
+		'admin-roster',
+		'Roster',
+		'rota.read',
+		['/admin/roster'],
+		[
+			at('list-tools', 'Find people', 'Filter by who is on the rota, or search a name.'),
+			at(
+				'data-table',
+				'From the Sheet',
+				'This is the Roster tab, with how each person likes to be reached.',
+				'top'
+			),
+			at(null, 'Change it in the Sheet', 'The hub reads the Roster and never writes to it.'),
+			at(null, 'Who can sign in', 'Someone needs to be "On rota" with an email address.'),
+			at(null, 'Phone numbers', 'They stay in the Sheet.')
+		]
+	),
+	tour(
+		'enquiries',
+		'Enquiries board',
+		'enquiries.read',
+		['/admin/enquiries'],
+		[
+			at(
+				'enquiry-board',
+				'From hello to joined',
+				'People who asked to try a Sunday. Each column is a stage.',
+				'top'
+			),
+			at('enquiry-card', 'A card', 'Open it for what they wrote and how to reach them.', 'right'),
+			at(
+				null,
+				'The ticks on a card',
+				'What is left by hand: on the Roster, a first day set, a buddy picked.'
+			),
+			at(
+				'enquiry-card',
+				'Moving a card',
+				'Drag it or use its menu. Moving a card emails nobody.',
+				'right'
+			),
+			at(null, 'Not going ahead', 'Park it there. Nothing is ever deleted.'),
+			at('join-link', 'Invite someone', 'Copy this link so people can ask to try a Sunday.')
+		]
+	),
+	tour(
+		'admin-roles',
+		'Roles',
+		'roles.manage',
+		['/admin/people/roles'],
+		[
+			at(
+				'data-table',
+				'Who has a role',
+				'Extra access on top of what the rota Sheet gives.',
+				'top'
+			),
+			at(
+				'role-form',
+				'Giving a role',
+				'Pick a person and a role. Read the line under it first.',
+				'top'
+			),
+			at(
+				null,
+				'What each can see',
+				'Editors write guides and pages. Church staff read the report, never contacts.'
+			),
+			at(
+				null,
+				'Worship roles',
+				'The band sees first names. Their leader also writes worship news.'
+			),
+			at(null, 'Taking one back', '"Take away" removes that extra access. The rota stays as it is.')
+		]
+	),
+
+	// Academy.
+	tour(
+		'training',
+		'Training board',
+		'rota.read',
+		['/admin/training'],
+		[
+			at(
+				'training-view',
+				'Table or board',
+				'Two ways to look at who can do what. Courses are on their own tab.'
+			),
+			at('training-main', 'Who can do what', 'This is the Training tab of the rota Sheet.', 'top'),
+			at(
+				null,
+				'The board only goes up',
+				'Moving someone up signs off their step. Moving down is not allowed here.'
+			),
+			at('sign-off', 'Sign off a Sunday', 'Use it once someone has really done the step.'),
+			at('page-tabs', 'The rest of learning', 'Job paths, courses, guides and checklists.')
+		]
+	),
+	tour(
+		'admin-paths',
+		'Job paths',
+		'training.edit',
+		['/admin/paths'],
+		[
+			at(
+				'page-head',
+				'One path per job',
+				'A path is the steps from a first video to running the job alone.'
+			),
+			at('data-table', 'The jobs', 'Open one to change its steps.', 'top'),
+			at(null, 'Who sees them', 'Volunteers follow them in the Academy.'),
+			at(
+				null,
+				'Sign-off steps',
+				'Sunday steps are signed off by a coordinator, on the person page or the board.'
+			),
+			at('page-tabs', 'Next door', 'Courses, guides and checklists.')
+		]
+	),
+	tour(
+		'path-editor',
+		'Editing a job path',
+		'training.edit',
+		['/admin/paths/[job]'],
+		[
+			at('path-intro', 'The introduction', 'A few lines on what the job is.', 'right'),
+			at('path-edit-steps', 'The steps', 'Videos, guides, courses and Sundays, in order.', 'top'),
+			at(
+				null,
+				'Sign-off steps',
+				'Mark a step for sign-off when a coordinator should see it happen.'
+			),
+			at(null, 'Ticks are kept', 'Changing words keeps what people have already ticked.'),
+			at(null, 'Publishing', 'Volunteers see nothing new until you publish.')
+		]
+	),
+	tour(
+		'admin-courses',
+		'Courses',
+		'training.edit',
+		['/admin/courses'],
+		[
+			at('page-actions', 'New course', 'Start one from here.'),
+			at('page-head', 'Courses and quizzes', 'Short lessons with a few questions at the end.'),
+			at(null, 'Open to edit', 'Each course has its basics, lessons and quiz.'),
+			at(null, 'Drafts are private', 'Volunteers see only what you publish.'),
+			at('page-tabs', 'Next door', 'Job paths, guides and checklists.')
+		]
+	),
+	tour(
+		'course-editor',
+		'Editing a course',
+		'training.edit',
+		['/admin/courses/[slug]'],
+		[
+			at('course-basics', 'The basics', 'Name, team and a short description.', 'right'),
+			at(
+				'course-lessons',
+				'Lessons',
+				'Short ones work best. Link to a video rather than copying it.',
+				'top'
+			),
+			at(
+				'course-quiz',
+				'The quiz',
+				'A few questions. A miss is never shown in red, and people can try again.',
+				'top'
+			),
+			at(null, 'Save as you go', 'Save keeps your draft. Nobody sees it yet.'),
+			at(null, 'Publish', 'Publishing puts your version in the Academy.')
+		]
+	),
+	tour(
+		'admin-guides',
+		'Guides',
+		'worship.guides',
+		['/admin/wiki'],
+		[
+			at('page-actions', 'New guide', 'Start one from here.'),
+			at('list-tools', 'Find a guide', 'Search, or switch to what is archived.'),
+			at('data-table', 'Open to edit', 'The row menu moves or archives a guide.', 'top'),
+			at(
+				null,
+				'Archive, never delete',
+				'An archived guide is hidden from the team and can come back.'
+			),
+			at(null, 'Links keep working', 'Renaming or moving a guide does not break links to it.')
+		]
+	),
+	tour(
+		'guide-editor',
+		'Guide editor',
+		'worship.guides',
+		['/admin/wiki/[id]'],
+		[
+			at(
+				'editor-toolbar',
+				'Format as you type',
+				'Headings, lists, pictures and tables. No codes to learn.'
+			),
+			at('editor-body', 'Write here', 'What you see is close to what the team reads.', 'top'),
+			at('guide-state', 'Saved or not', 'This tells you if your changes are safe yet.'),
+			at('guide-preview', 'Preview', 'See the page as it will look.'),
+			at('guide-save', 'Save', 'Keeps your changes. Older versions are kept too.'),
+			at(
+				'guide-more',
+				'History and archive',
+				'Go back to an old version, move the guide or archive it.'
+			)
+		]
+	),
+	tour(
+		'admin-checklists',
+		'Checklists',
+		'checklists.edit',
+		['/admin/checklists'],
+		[
+			at('page-head', 'One per job and service', 'The steps people tick on a Sunday.'),
+			at('data-table', 'The lists', 'Open one to change its steps.', 'top'),
+			at(
+				null,
+				'The Sheet is a copy',
+				'Once published here, the hub list wins over the Checklists tab.'
+			),
+			at(null, 'Who sees them', 'Whoever is on that job, in "My checklist".'),
+			at('page-tabs', 'Next door', 'Job paths, courses and guides.')
+		]
+	),
+	tour(
+		'checklist-editor',
+		'Editing a checklist',
+		'checklists.edit',
+		['/admin/checklists/[slug]'],
+		[
+			at(
+				'editor-body',
+				'Edit in place',
+				"Change a step's words where it is, so ticks people made still count.",
+				'top'
+			),
+			at('editor-toolbar', 'Formatting', 'Notes can go inside a step.'),
+			at(null, 'Replacing a step', 'Deleting a step and typing a new one starts its ticks again.'),
+			at('page-actions', 'Publish', 'The team sees your version once you publish it.'),
+			at('history', 'History', 'Every change is kept and can be brought back.', 'top')
+		]
+	),
+	tour(
+		'admin-library',
+		'Document library',
+		'library.manage',
+		['/admin/wiki/library', '/admin/wiki/library/add'],
+		[
+			at('page-actions', 'Add a document', 'It works from a phone too: add a link or a file.'),
+			at('library-views', 'Which documents', 'All, needs typing, coordinators only or archived.'),
+			at(
+				null,
+				'Current or Superseded',
+				'Mark the old one Superseded so nobody follows it by mistake.'
+			),
+			at(null, 'Coordinators only', 'Choose it for anything volunteers should not see.'),
+			at(
+				'library-docs',
+				'Change or archive',
+				'Open a document to edit it. Archive, never delete.',
+				'top'
+			),
+			at(
+				'library-flags',
+				'Flagged as out of date',
+				'When a volunteer flags a document it lands here. Say it is still right, or fix it.',
+				'top'
+			)
+		]
+	),
+
+	// Site and news.
+	tour(
+		'admin-pages',
+		'Public pages',
+		'pages.edit',
+		['/admin/pages'],
+		[
+			at('data-table', 'What everyone sees', 'The public pages, from Home to Try a Sunday.', 'top'),
+			at(null, 'Open to edit', 'Your changes are a working copy until published.'),
+			at(null, 'Preview first', 'The preview shows the working copy to editors only.'),
+			at(null, 'The home page', 'Only an admin can publish Home.'),
+			at('page-tabs', 'Also here', 'Pictures, team news, email words and the First Sunday pack.')
+		]
+	),
+	tour(
+		'page-editor',
+		'Page editor',
+		'pages.edit',
+		['/admin/pages/[slug]'],
+		[
+			at(
+				'page-sections',
+				'Sections',
+				'A page is a stack of blocks. Edit, move or remove them here.',
+				'right'
+			),
+			at('page-add', 'Add a section', 'Pick a kind of block and fill in its words.'),
+			at('page-preview', 'Preview', 'See it as a visitor would, before anyone else does.', 'left'),
+			at(
+				'editor-actions',
+				'Save and publish',
+				'Save keeps your draft. Publish puts it live for everyone.'
+			),
+			at(
+				'page-later',
+				'Publish later',
+				'Choose a time and the hub publishes the saved copy then.',
+				'top'
+			),
+			at(null, 'Who can publish Home', 'Only an admin can publish the home page.'),
+			at('history', 'History', 'Every published version can be brought back.', 'top')
+		]
+	),
+	tour(
+		'admin-media',
+		'Pictures',
+		'media.upload',
+		['/admin/media'],
+		[
+			at('page-actions', 'Add a picture or video', 'Everything the public pages show starts here.'),
+			at('list-tools', 'Find one', 'Search or filter the library.'),
+			at('picture-grid', 'The badges', 'Release on file, needs a release, or held.', 'top'),
+			at(
+				null,
+				'The release tick',
+				'A public page can show it only with a release ticked and who approved it.'
+			),
+			at(null, 'Children', 'Never caption a child by name. Hold a picture if unsure.')
+		]
+	),
+	tour(
+		'admin-news',
+		'Team news',
+		'worship.news',
+		['/admin/news'],
+		[
+			at('page-actions', 'Write news', 'A short update beats a long email chain.'),
+			at('data-table', 'What is out', 'Open one to change or archive it.', 'top'),
+			at(null, 'Who it is for', 'Pick the audience. Others never see it.'),
+			at(null, 'Where it shows', 'On My Sundays and in "For you".'),
+			at(null, 'Nothing is emailed', 'Publishing sends no email or push.')
+		]
+	),
+	tour(
+		'news-editor',
+		'Editing a news item',
+		'worship.news',
+		['/admin/news/[slug]'],
+		[
+			at('page-head', 'One item', 'Title, audience and the words.'),
+			at('editor-body', 'The words', 'Keep it short. Say what to do and by when.', 'top'),
+			at(null, 'Pin it', 'Pinned news stays at the top until the date you pick.'),
+			at('page-actions', 'Publish', 'It shows to that audience as soon as you publish.'),
+			at(null, 'Archive, never delete', 'Old news can be put away and brought back.')
+		]
+	),
+	tour(
+		'admin-emails',
+		'Email words',
+		'emails.edit',
+		['/admin/emails'],
+		[
+			at(
+				'page-head',
+				'The short emails',
+				'The words for the new emails. Nothing is sent from here.'
+			),
+			at('list-tools', 'Preview as someone', 'Pick a person to see what they would get.'),
+			at('page-actions', 'Edit the words', 'Only the subject, opening and closing can change.'),
+			at(null, 'The live parts', 'Dates, jobs and buttons are filled in for each person.'),
+			at(null, 'Off for now', 'These emails stay off until they are switched on.')
+		]
+	),
+	tour(
+		'email-editor',
+		'Editing an email',
+		'emails.edit',
+		['/admin/emails/[kind]'],
+		[
+			at('page-head', 'One email', 'Its subject, opening and closing.'),
+			at(null, 'The fixed part', 'The middle is filled in for each person and cannot be edited.'),
+			at(null, 'Preview', 'Check it as a real person before publishing.'),
+			at('page-actions', 'Publish', 'The next email built uses your words.'),
+			at('history', 'History', 'Older wording can be brought back.', 'top')
+		]
+	),
+	tour(
+		'admin-first-sunday',
+		'First Sunday pack',
+		'firstSunday.edit',
+		['/admin/first-sunday'],
+		[
+			at(null, 'What a newcomer reads', 'Parking, the door, when to arrive and what happens.'),
+			at('page-actions', 'Which team', 'The media team and the creative team have their own.'),
+			at('editor-body', 'Make it real', 'Type true directions here, in plain words.', 'top'),
+			at(null, 'Save, then publish', 'Newcomers see only what is published.'),
+			at(null, 'Never blank', 'Parts you leave alone show the starting words.')
+		]
+	),
+
+	// Insights.
+	tour(
+		'admin-report',
+		'Report',
+		'report.read',
+		['/admin/report'],
+		[
+			at('report-period', 'Pick the period', 'The numbers change to match.'),
+			at('team-report', 'Headline numbers', 'Counts only. No names anywhere in this report.'),
+			at(
+				'report-view',
+				'Four views',
+				'Trends, cover and enquiries, the numbers table, and how the team uses the hub.'
+			),
+			at('report-trends', 'Trends', 'How things move over time.', 'top'),
+			at(
+				'page-actions',
+				'Print or download',
+				'Take it to the church leadership as a page or a spreadsheet.'
+			),
+			at(null, 'It builds up daily', 'Charts fill in as days pass. Early on they look thin.')
+		]
+	),
+	tour(
+		'admin-recap',
+		'Sunday recap',
+		'recap.manage',
+		['/admin/recap'],
+		[
+			at(
+				'page-head',
+				'After a Sunday',
+				'A short look back: who served, checklists, faults and thanks.'
+			),
+			at('recap-served', 'Who served', 'Taken from the rota.', 'right'),
+			at('recap-words', 'Your words', 'Add or change the note before sharing.', 'top'),
+			at(
+				'recap-share',
+				'Share or keep',
+				'Publish it as team news, or keep it private. Nothing is emailed.',
+				'top'
+			),
+			at(null, 'Their own part', 'A volunteer sees only their own part of a recap.')
+		]
+	),
+	tour(
+		'admin-health',
+		'Rota health',
+		'health.read',
+		['/admin/health'],
+		[
+			at('health-kpis', 'The headlines', 'How much the team carries this year.'),
+			at(
+				'health-view',
+				'Load or planning',
+				'Load is who carries what. Planning is the goal and your decisions.'
+			),
+			at('health-load', 'Sundays each', 'Who serves most. Aim to spread it out.', 'top'),
+			at(null, 'Longest runs', 'Weeks in a row without a break. Long runs wear people out.'),
+			at(
+				'health-bench',
+				'Bench by job',
+				'Trained people compared with how many a job needs.',
+				'top'
+			),
+			at(null, 'Names stay here', 'Church staff see team numbers only, never names.'),
+			at(
+				null,
+				'Goals and decisions',
+				'Open Planning to write down what you will try, and check back.'
+			)
+		]
+	),
+	tour(
+		'admin-feedback',
+		'Feedback',
+		'feedback.triage',
+		['/admin/feedback'],
+		[
+			at('feedback-views', 'Sort it', 'New, noted, done and archived.'),
+			at(null, 'From the team', 'Anyone signed in can send it from their menu.'),
+			at(null, 'Noted or done', 'Mark each one so others know it was seen.'),
+			at(null, 'Archive, never delete', 'Old ones stay findable.'),
+			at(null, 'Tour numbers', 'Below, how many people finished or skipped each tour. Never who.')
+		]
+	),
+	tour(
+		'admin-search',
+		'Search misses',
+		'search.manage',
+		['/admin/search'],
+		[
+			at(
+				'search-misses',
+				'Looked for, not found',
+				'Words people searched that gave nothing. Never who searched.',
+				'right'
+			),
+			at(null, 'Add a word', 'Teach search that two words mean the same thing.'),
+			at(null, 'Link a guide', 'Point the words at a guide that already answers them.'),
+			at(null, 'Start a guide', 'No answer yet? Begin one with those words.'),
+			at(null, 'Ignore it', 'Not worth fixing? Ignore takes it off the list.')
+		]
+	),
+
+	// Setup.
+	tour(
+		'admin-setup',
+		'Setup',
+		'rota.read',
+		['/admin/setup'],
+		[
+			at(
+				'setup-services',
+				'Service times',
+				'Read from the Setup tab of the Sheet. Change them there.',
+				'right'
+			),
+			at('setup-swap', 'Next swap date', 'When the services change over.', 'left'),
+			at(
+				'setup-coordinators',
+				'Coordinators',
+				'Only these people can change the Schedule from the hub.',
+				'right'
+			),
+			at(
+				'setup-more',
+				'Search and phones',
+				'Search upkeep and phone notifications are switched here.',
+				'top'
+			),
+			at(
+				null,
+				'Off until switched on',
+				'The new emails, phone notifications and AI search all start off.'
+			),
+			at('page-tabs', 'Also in Setup', 'Gear, faults, help cards and logs.')
+		]
+	),
+	tour(
+		'admin-gear',
+		'Gear',
+		'gear.manage',
+		['/admin/gear'],
+		[
+			at('page-actions', 'Add or print', 'Add gear, or print stickers to scan.'),
+			at('gear-admin-list', 'The list', 'What each thing is for and how it is doing.', 'top'),
+			at(null, 'Never on a card', 'No serial numbers, passwords, network details or prices.'),
+			at(null, 'Stickers last', "A sticker's address never changes, so print once."),
+			at(null, 'Archive, never delete', 'Old gear is put away, not erased.')
+		]
+	),
+	tour(
+		'admin-faults',
+		'Faults',
+		'faults.manage',
+		['/admin/faults'],
+		[
+			at('fault-views', 'Which faults', 'Open ones first.'),
+			at(null, 'What people reported', 'Each says the item, what happened and how bad it is.'),
+			at(null, 'Move it on', 'Change its state as you look into it, or archive it.'),
+			at('fault-by-item', 'By item', 'Gear that keeps breaking stands out here.', 'left'),
+			at(null, 'No emails', 'A fault emails nobody and leaves the rota alone.')
+		]
+	),
+	tour(
+		'admin-panic',
+		'Help cards',
+		'panic.edit',
+		['/admin/panic'],
+		[
+			at('page-actions', 'New or view', 'Add a card, or see them as operators do.'),
+			at('panic-list', 'The cards', 'Each is one thing that goes wrong.', 'top'),
+			at(
+				null,
+				'Check the drafts',
+				'The starting cards are drafts. Read each and fix what is wrong.'
+			),
+			at(null, 'Who opens them', 'Someone in the booth, mid-service, on a phone.'),
+			at(null, 'Never include', 'No passwords, network details or names.')
+		]
+	),
+	tour(
+		'panic-editor',
+		'Editing a help card',
+		'panic.edit',
+		['/admin/panic/[slug]'],
+		[
+			at('page-head', 'One card', 'What is wrong, then what to try.'),
+			at('panic-card', 'Keep it short', 'One short line a step.', 'right'),
+			at(null, 'Who to grab', 'Name a role, not a person.'),
+			at(null, 'Never include', 'No passwords, network details or names.'),
+			at(null, 'Save it', 'Saving marks the card as checked by you.')
+		]
+	),
+	tour(
+		'admin-logs',
+		'Logs',
+		'rota.read',
+		['/admin/logs'],
+		[
+			at(null, 'What has happened', 'Problem reports, join requests, swaps and Schedule changes.'),
+			at('list-tools', 'Pick a log', 'Switch between them here.'),
+			at('data-table', 'Newest first', 'The latest entries, to check what changed.', 'top'),
+			at(null, 'Read only', 'Nothing here changes the rota.'),
+			at('page-tabs', 'Also in Setup', 'Gear, faults and help cards.')
+		]
+	),
+	tour(
+		'admin-live',
+		'Live runs',
+		'live.call',
+		['/admin/live'],
+		[
+			at(null, 'Every called service', 'The planned order against the real times.'),
+			at('live-runs', 'One row a run', 'Open one for its faults and show report.', 'top'),
+			at(null, 'How to call one', 'On the day, open This Sunday and press "Call the service".'),
+			at(null, 'The show report', 'A few optional boxes after End, while it is fresh.'),
+			at(null, 'No names shared', 'The summary others see carries no names.')
+		]
+	)
+];

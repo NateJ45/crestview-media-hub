@@ -9,6 +9,10 @@ import { feedLinks } from '#lib/server/calendar-feed.js';
 import { audit } from '#lib/server/db.js';
 import { listDevices } from '#lib/server/devices.js';
 import { firstRunFor, resetFirstRun } from '#lib/server/first-run.js';
+import { noticePrefs, saveNoticePrefs } from '#lib/server/for-you.js';
+import { personKey } from '#lib/server/person-key.js';
+import { devicesFor, pushStatus, removeOtherSessions } from '#lib/server/push.js';
+import { defaultPrefs, groupCanPush, GROUPS } from '#lib/notices.js';
 import { requireCan } from '#lib/server/guards.js';
 import { showFirstRun } from '#lib/first-run.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -31,9 +35,14 @@ export const load: PageServerLoad = async ({ locals, url, request }) => {
 		currentSessionId(url.origin, request.headers)
 	]);
 	const devices = userId ? await listDevices(env.DB, userId, current).catch(() => []) : [];
+	const person = personKey(locals);
 	return {
 		links,
 		devices,
+		notices: await noticePrefs(env.DB, person),
+		push: await pushStatus(env.DB, env, person),
+		pushDevices: await devicesFor(env.DB, person),
+		shared: locals.shared,
 		setupShowing: showFirstRun(firstRun, !!links)
 	};
 };
@@ -42,7 +51,9 @@ export const actions: Actions = {
 	signOutOthers: async ({ locals, url, request }) => {
 		const { rota } = requireCan(locals, 'team.enter', url);
 		try {
+			const current = await currentSessionId(url.origin, request.headers);
 			await getAuth(url.origin).api.revokeOtherSessions({ headers: request.headers });
+			if (current) await removeOtherSessions(env.DB, locals.user!.id, current);
 		} catch {
 			return fail(400, {
 				message: 'That did not work. Sign out and in again on this device, then try once more.'
@@ -50,6 +61,21 @@ export const actions: Actions = {
 		}
 		await audit(env.DB, rota, 'signOutOtherDevices', {});
 		return { message: 'Signed out of your other devices.' };
+	},
+	// Notification settings. "email" is a stored wish only: nothing reads it to send anything.
+	notices: async ({ locals, url, request }) => {
+		requireCan(locals, 'notices.read', url);
+		const f = await request.formData();
+		const prefs = defaultPrefs();
+		for (const { id } of GROUPS)
+			prefs[id] = {
+				hub: f.has(`hub:${id}`),
+				email: f.has(`email:${id}`),
+				// A group with nothing to push has no switch: leave its stored wish on.
+				push: !groupCanPush(id) || f.has(`push:${id}`)
+			};
+		await saveNoticePrefs(env.DB, personKey(locals), prefs);
+		return { message: 'Notification settings saved.' };
 	},
 	resetSetup: async ({ locals, url }) => {
 		const { rota } = requireCan(locals, 'team.enter', url);

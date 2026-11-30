@@ -7,7 +7,7 @@ import { parseRange } from './media-video';
 export async function mediaResponse(
 	bucket: R2Bucket,
 	key: string,
-	opts: { range: string | null; type: string; cache: string }
+	opts: { range: string | null; type: string; cache: string; ranged?: boolean }
 ): Promise<Response | null> {
 	const head = await bucket.head(key);
 	if (!head) return null;
@@ -18,7 +18,8 @@ export async function mediaResponse(
 		'x-content-type-options': 'nosniff'
 	});
 	if (head.httpEtag) headers.set('etag', head.httpEtag);
-	const ranged = opts.type.startsWith('video/');
+	// Videos, and anything the caller asks (the document library's large PDFs).
+	const ranged = opts.ranged ?? opts.type.startsWith('video/');
 	if (ranged) headers.set('accept-ranges', 'bytes');
 	const r = ranged ? parseRange(opts.range, size) : null;
 	if (r === 'unsatisfiable') {

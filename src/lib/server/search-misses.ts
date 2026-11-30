@@ -30,16 +30,22 @@ export async function rosterNameWords(db: D1Database): Promise<Set<string>> {
 }
 
 /** Count one miss for today. Returns false (stores nothing) when no word is left. */
-export async function recordMiss(db: D1Database, query: unknown, day: string): Promise<boolean> {
+export async function recordMiss(
+	db: D1Database,
+	query: unknown,
+	day: string,
+	/** The browser's word that this device has not reported it in two weeks (never who). */
+	first = false
+): Promise<boolean> {
 	if (typeof query !== 'string') return false;
 	const words = cleanMiss(query, await rosterNameWords(db));
 	if (!words) return false;
 	await db
 		.prepare(
-			`INSERT INTO search_misses (day, words, n) VALUES (?, ?, 1)
-			 ON CONFLICT (day, words) DO UPDATE SET n = n + 1`
+			`INSERT INTO search_misses (day, words, n, devices) VALUES (?1, ?2, 1, ?3)
+			 ON CONFLICT (day, words) DO UPDATE SET n = n + 1, devices = devices + ?3`
 		)
-		.bind(day, words)
+		.bind(day, words, first ? 1 : 0)
 		.run();
 	return true;
 }

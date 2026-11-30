@@ -1,0 +1,73 @@
+<script lang="ts">
+	// The Progress tab's level panel: ring, title, XP gauge and a line of your own totals.
+	import AvatarRing from './AvatarRing.svelte';
+	import XpGauge from './XpGauge.svelte';
+	import { accentColor, type AccentId, type FrameId } from '#lib/rewards.js';
+	import type { LevelInfo } from '#lib/xp.js';
+
+	let {
+		name,
+		level,
+		accent,
+		frame,
+		facts
+	}: {
+		name: string;
+		level: LevelInfo;
+		accent: AccentId;
+		frame: FrameId;
+		facts: string;
+	} = $props();
+	const colour = $derived(accentColor(accent, level.def.level));
+</script>
+
+<div class="lvl">
+	<div class="who">
+		<AvatarRing {name} level={level.def.level} {accent} {frame} size={56} />
+		<div>
+			<p class="kick">Level {level.def.level}</p>
+			<h2>{level.def.title}</h2>
+			<p class="small">{level.def.blurb}</p>
+		</div>
+	</div>
+	<XpGauge {level} {colour} />
+	<p class="small facts">{facts}</p>
+</div>
+
+<style>
+	@media (max-width: 30rem) {
+		.facts {
+			display: none;
+		}
+	}
+	.lvl {
+		flex: 1;
+		justify-content: space-between;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+	}
+	.who {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+	}
+	.kick {
+		margin: 0;
+		font-size: var(--t-sm);
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.03em;
+		color: var(--ink2);
+	}
+	h2 {
+		margin: 0;
+		font-size: var(--t-xl);
+		line-height: 1.1;
+	}
+	.small {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+</style>

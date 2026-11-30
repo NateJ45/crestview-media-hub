@@ -5,6 +5,9 @@
 //                 without waking the Durable Object.
 //   POST /notify  {version}, Bearer NOTIFY_SECRET. Called by the hub app (service binding)
 //                 after it writes a new snapshot to D1.
+//   POST /live    {rev}, Bearer NOTIFY_SECRET. Live Sunday mode: sends {type:"live",rev} to
+//                 every open screen. A counter only: /ws has no sign-in, so nothing about a
+//                 service ever goes through here; screens ask the hub (/live/state).
 //   POST /pull    {force?, who?}, Bearer NOTIFY_SECRET. The hub app's hook asks for a pull.
 //   cron */5      Asks for a pull too, in case a Sheet hook was missed.
 //
@@ -13,6 +16,7 @@
 // arrive while one is waiting fold into it.
 
 import { DurableObject } from 'cloudflare:workers';
+import { liveMessage } from './messages';
 
 interface Env {
 	ROOM: DurableObjectNamespace<RotaRoom>;
@@ -46,6 +50,20 @@ export class RotaRoom extends DurableObject<Env> {
 		for (const ws of this.ctx.getWebSockets()) {
 			try {
 				ws.send(msg);
+				sent++;
+			} catch {
+				// Socket already gone; the runtime cleans it up.
+			}
+		}
+		return sent;
+	}
+
+	/** RPC: the live run changed. Nothing is stored: D1 in the hub is the truth. */
+	async live(message: string): Promise<number> {
+		let sent = 0;
+		for (const ws of this.ctx.getWebSockets()) {
+			try {
+				ws.send(message);
 				sent++;
 			} catch {
 				// Socket already gone; the runtime cleans it up.
@@ -130,6 +148,14 @@ export default {
 			}
 			const sent = await room(env).broadcast(body.version);
 			return Response.json({ sent });
+		}
+		if (url.pathname === '/live' && request.method === 'POST') {
+			if (!(await bearerMatches(request.headers.get('authorization'), env.NOTIFY_SECRET))) {
+				return new Response('Unauthorized', { status: 401 });
+			}
+			const message = liveMessage(await request.json().catch(() => null));
+			if (!message) return new Response('Bad request', { status: 400 });
+			return Response.json({ sent: await room(env).live(message) });
 		}
 		if (url.pathname === '/pull' && request.method === 'POST') {
 			if (!(await bearerMatches(request.headers.get('authorization'), env.NOTIFY_SECRET))) {

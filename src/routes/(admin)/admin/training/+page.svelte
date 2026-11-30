@@ -1,6 +1,8 @@
 <script lang="ts">
-	// Training: who can do which job. The table has one row per person and a level for each job
-	// that is saved from the row (EditCell: choose, then Save; Enter saves, Esc puts it back).
+	// Training: who can do which job. The table has one row per person and a level for each job,
+	// a quiet chip until pressed, then saved from the cell (TrainingCell and EditCell: choose, then
+	// Save; Enter saves, Esc puts it back). One Toolbar row under the tabs holds the view switch,
+	// "Find someone" and, on the board, the job.
 	// ?view=board shows one job at a time as a board (Not started, Learning, Trained): cards move
 	// up only, each move asks first, and it is a Sunday sign-off that writes the Training tab
 	// (server/training-board.ts), never a second write path.
@@ -13,6 +15,8 @@
 		type TrainingJob
 	} from '#lib/admin-info.js';
 	import { CellEdits } from '#lib/admin-cells.svelte.js';
+	import { edgeFade } from '#lib/edge-fade.js';
+	import BoardBar from '#lib/components/admin/BoardBar.svelte';
 	import CoursesGrid from '#lib/components/courses/CoursesGrid.svelte';
 	import TrainingCard from '#lib/components/admin/TrainingCard.svelte';
 	import {
@@ -36,6 +40,7 @@
 		type TrainingStage
 	} from '#lib/training-board.js';
 	import AdminHeader from '../AdminHeader.svelte';
+	import TrainingCell from '#lib/components/admin/TrainingCell.svelte';
 	import EditCell from '../EditCell.svelte';
 	import type { PageProps } from './$types';
 
@@ -69,9 +74,7 @@
 	const job = $derived(data.job as Job);
 	const jobWord = $derived(TRAINING_INFO[job].job);
 	const go = (view: string, j: string) =>
-		goto(view === 'board' ? `?view=board&job=${j}` : view === 'courses' ? '?view=courses' : '?', {
-			reset: false
-		});
+		goto(view === 'board' ? `?view=board&job=${j}` : '?', { reset: false });
 	let view = $state('table');
 	let jobPick = $state('sound');
 	$effect(() => {
@@ -102,6 +105,9 @@
 			};
 		})
 	);
+	// The board as it shows (a move counts at once), for the meter above it.
+	let shown = $state<Card[]>([]);
+	const trainedNow = $derived(shown.filter((c) => c.stage === 'trained').length);
 	const canMove = (c: Card, to: string) => !!c.rota && canMoveUp(c.stage, to as TrainingStage);
 
 	// Ask first: a move writes the rota Sheet.
@@ -127,28 +133,61 @@
 	const toWord = $derived(TRAINING_STAGES.find((s) => s.id === ask?.to)?.label ?? '');
 </script>
 
-<AdminHeader>
+<AdminHeader
+	back={data.view === 'courses' ? { href: '/admin/courses', label: 'Courses' } : undefined}
+>
 	{#snippet meta()}
 		{#if edits.unsaved > 0}<Badge tone="warn" dot>{edits.unsaved} not saved yet</Badge>{/if}
 	{/snippet}
 	{#snippet actions()}
 		{#if data.view === 'table' && data.training.length}
-			<Button icon="check" href="?view=board&job={jobPick}">Sign off a Sunday</Button>
+			<Button data-tour="sign-off" icon="check" href="?view=board&job={jobPick}">
+				Sign off a Sunday
+			</Button>
 		{/if}
 	{/snippet}
 </AdminHeader>
 
-<div class="adm-viewpick">
+{#snippet viewSwitch()}
 	<Segmented
 		name="training-view"
+		tour="training-view"
 		legend="How to show training"
 		options={[
 			{ value: 'table', label: 'Table' },
-			{ value: 'board', label: 'Board' },
-			{ value: 'courses', label: 'Courses' }
+			{ value: 'board', label: 'Board' }
 		]}
 		bind:value={view}
 		onchange={(v) => go(v, jobPick)}
+	/>
+{/snippet}
+{#snippet findSomeone()}
+	<Field
+		id="training-q"
+		label="Find someone"
+		type="search"
+		placeholder="Type a name"
+		bind:value={q}
+	/>
+{/snippet}
+{#snippet jobPicker()}
+	<Segmented
+		name="training-job"
+		legend="Job to show"
+		options={SHEET_TRAINING_JOBS.map((j) => ({ value: j, label: TRAINING_INFO[j].job }))}
+		bind:value={jobPick}
+		onchange={(v) => go('board', v)}
+	/>
+{/snippet}
+
+<div class="adm-viewpick">
+	<Toolbar
+		label="Training view"
+		sheetTitle="Job to show"
+		start={viewSwitch}
+		search={data.view === 'table' && data.training.length ? findSomeone : undefined}
+		end={data.view === 'board' && data.training.length ? jobPicker : undefined}
+		active={data.view === 'board' ? 1 : 0}
 	/>
 </div>
 
@@ -161,19 +200,20 @@
 {:else}
 	<div class="stack">
 		{#if data.view === 'board'}
-			<Segmented
-				name="training-job"
-				legend="Job to show"
-				options={SHEET_TRAINING_JOBS.map((j) => ({ value: j, label: TRAINING_INFO[j].job }))}
-				bind:value={jobPick}
-				onchange={(v) => go('board', v)}
+			<BoardBar
+				label="{jobWord} training"
+				value={trainedNow}
+				max={shown.length || cards.length}
+				unit="trained"
 			/>
 			<StageBoard
+				tour="training-main"
 				label="{jobWord} training"
 				stages={TRAINING_STAGES}
 				{cards}
 				{canMove}
 				{confirm}
+				onshown={(all: Card[]) => (shown = all)}
 				cardLabel={(c: Card) => c.name}
 				onmove={(c: Card, to: string) => postMove('?/board', { name: c.name, job, to, sunday })}
 			>
@@ -191,16 +231,11 @@
 		{:else}
 			<div class="dash">
 				<div class="s-12 stack">
-					<Toolbar label="Find someone">
-						{#snippet search()}
-							<Field id="training-q" label="Find a name" type="search" bind:value={q} />
-						{/snippet}
-					</Toolbar>
 					<p class="adm-meta">
 						Choose a level, then Save. Trained can do it alone; Training is learning.
 					</p>
 
-					<div class="adm-grid">
+					<div class="adm-grid adm-levels" data-tour="training-main" use:edgeFade={{ left: false }}>
 						<DataTable {columns} rows={list} rowKey={(t) => t.name} caption="Training matrix">
 							{#snippet cell(t, col)}
 								{#if col.key === 'name'}
@@ -214,16 +249,25 @@
 								{:else}
 									{@const j = col.key as Job}
 									{@const key = cellKey.training(t.name, j)}
-									<EditCell
+									<TrainingCell
 										{edits}
 										{key}
 										server={t[j] ?? ''}
-										action="?/training"
 										label="{TRAINING_INFO[j].job}, {t.name}"
-										fields={{ name: t.name, job: j }}
-										{options}
-										tone={lvl(edits.value(key, t[j] ?? ''))}
-									/>
+									>
+										{#snippet edit()}
+											<EditCell
+												{edits}
+												{key}
+												server={t[j] ?? ''}
+												action="?/training"
+												label="{TRAINING_INFO[j].job}, {t.name}"
+												fields={{ name: t.name, job: j }}
+												{options}
+												tone={lvl(edits.value(key, t[j] ?? ''))}
+											/>
+										{/snippet}
+									</TrainingCell>
 								{/if}
 							{/snippet}
 							{#snippet empty()}

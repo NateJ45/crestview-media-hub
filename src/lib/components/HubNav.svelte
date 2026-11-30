@@ -15,7 +15,11 @@
 	} from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import Icon from './Icon.svelte';
+	import { navTour } from '#lib/tours/nav-keys.js';
+	import { tourStore } from '#lib/tours/store.svelte.js';
+	import { sem, semKeyForPath } from '#lib/semantics.js';
 	import Sheet from './ui/Sheet.svelte';
+	import { openFeedback } from './feedback/feedback-state.svelte.js';
 	import ThemeChoice from './ThemeChoice.svelte';
 	import TextSizeChoice from './TextSizeChoice.svelte';
 	import { can } from '#lib/capabilities.js';
@@ -33,6 +37,7 @@
 		| 'jobs'
 		| 'chart'
 		| 'wrench'
+		| 'layers'
 		| 'plus'
 		| 'slides'
 		| 'clock'
@@ -131,6 +136,12 @@
 	const rail = $derived((page.data as { rail?: RailData }).rail);
 	const quick = $derived(rail ? railPlan(roles, railWorkspace(roles, path), rail).quick : null);
 
+	// Icon and hue from the one map; the nav lists keep their own icon as the fallback.
+	const look = (href: string, icon: IconName) => {
+		const key = semKeyForPath(href);
+		return key ? sem(key) : { icon, hue: 'slate' as const };
+	};
+
 	let more = $state(false);
 	// A link in the sheet navigates inside the app, so close it then.
 	$effect(() => {
@@ -140,17 +151,19 @@
 </script>
 
 <nav aria-label={admin ? 'Coordinators' : worship ? 'Worship' : 'Team'} class="bar">
-	<div class="inner">
+	<div class="inner" data-tour={admin ? 'admin-run' : undefined}>
 		{#each bar as item (item.href)}
+			{@const e = look(item.href, item.icon)}
 			<a
 				href={item.href}
 				class="tap item"
 				class:on={item.on}
 				aria-current={item.on ? 'page' : undefined}
+				data-tour={navTour(item.href)}
 			>
-				<span class="icon">
+				<span class="icon" data-hue={e.hue}>
 					{#if item.on}<span class="pill" aria-hidden="true"></span>{/if}
-					<Icon name={item.icon} />
+					<Icon name={e.icon} />
 				</span>
 				<span class="lbl">{item.short ?? item.label}</span>
 			</a>
@@ -160,6 +173,7 @@
 			class="tap item more"
 			class:on={moreOn}
 			aria-haspopup="dialog"
+			data-tour="nav-more"
 			onclick={() => (more = true)}
 		>
 			<span class="icon">
@@ -179,31 +193,20 @@
 		{#if quick === 'cant' && rail?.sunday}
 			<li class="narrow-only">
 				<a href={cantHref(rail.sunday.id)} class="row">
-					<Icon name="user" size={22} />I can't make it
-				</a>
-			</li>
-		{:else if quick === 'needs' && rail && rail.needs !== null}
-			<li class="narrow-only">
-				<a href="/admin" class="row" aria-label={needsLabel(rail.needs)}>
-					<Icon name="inbox" size={22} />Needs you{#if rail.needs > 0}<span
-							class="count"
-							aria-hidden="true"
-						>
-							{rail.needs}
-						</span>{/if}
+					<span class="hi" data-hue="orange"><Icon name="user-x" size={20} /></span>I can't make it
 				</a>
 			</li>
 		{/if}
 		{#each rest as item, i (item.href)}
+			{@const e = look(item.href, item.icon)}
 			{#if item.section && item.section !== rest[i - 1]?.section}
 				<li class="area">{areaName(item.section)}</li>
 			{/if}
 			<li>
 				<a href={item.href} class="row" aria-current={item.on ? 'page' : undefined}>
-					<Icon
-						name={item.icon}
-						size={22}
-					/>{item.label}{#if item.href === '/my/for-you' && forYou > 0}<span class="count">
+					<span class="hi" data-hue={e.hue}>
+						<Icon name={e.icon} size={20} />
+					</span>{item.label}{#if item.href === '/my/for-you' && forYou > 0}<span class="count">
 							{forYou}<span class="visually-hidden"> new</span>
 						</span>{/if}
 				</a>
@@ -211,11 +214,43 @@
 		{/each}
 		{#each switches as s (s.href)}
 			<li>
-				<a href={s.href} class="row switch"><Icon name={s.icon} size={22} />{s.label}</a>
+				<a href={s.href} class="row switch">
+					<span class="hi" data-hue="indigo"><Icon name={s.icon} size={20} /></span>{s.label}
+				</a>
 			</li>
 		{/each}
+		{#if page.data.tours}
+			<li>
+				<button
+					type="button"
+					class="row quiet"
+					onclick={() => {
+						more = false;
+						tourStore.helpOpen = true;
+					}}
+				>
+					<span class="hi" data-hue="orange"><Icon name="help" size={20} /></span>Tours and help
+				</button>
+			</li>
+		{/if}
+		{#if can(roles, 'feedback.send')}
+			<li>
+				<button
+					type="button"
+					class="row quiet"
+					onclick={() => {
+						more = false;
+						openFeedback();
+					}}
+				>
+					<Icon name="mail" size={22} />Feedback
+				</button>
+			</li>
+		{/if}
 		<li>
-			<a href="/" class="row quiet"><Icon name="home" size={22} />Public site</a>
+			<a href="/" class="row quiet">
+				<span class="hi" data-hue="cyan"><Icon name="globe" size={20} /></span>Public site
+			</a>
 		</li>
 		<li class="theme-row"><ThemeChoice /></li>
 		<li class="theme-row"><TextSizeChoice /></li>
@@ -223,7 +258,7 @@
 			<li>
 				<form method="POST" action="/sign-out">
 					<button type="submit" class="row quiet">
-						<Icon name="user" size={22} />Sign out
+						<span class="hi" data-hue="slate"><Icon name="arrow-right" size={20} /></span>Sign out
 					</button>
 				</form>
 			</li>
@@ -272,17 +307,20 @@
 		text-decoration: none;
 		cursor: pointer;
 	}
-	.row :global(svg) {
+	.hi {
 		flex: none;
-		color: var(--ink3);
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border-radius: var(--r-sm);
+		background: var(--huebg);
+		color: var(--hue);
 	}
 	.row[aria-current='page'] {
 		background: var(--accbg);
 		color: var(--acc);
 		font-weight: 700;
-	}
-	.row[aria-current='page'] :global(svg) {
-		color: var(--acc);
 	}
 	.row.switch {
 		margin-top: var(--s-2);
@@ -390,8 +428,11 @@
 		background: var(--accbg);
 		view-transition-name: tab-indicator;
 	}
-	.on .icon {
-		color: var(--acc);
+	.icon {
+		color: var(--hue, var(--ink3));
+	}
+	.pill {
+		background: var(--huebg, var(--accbg));
 	}
 	.item:active .icon {
 		transform: scale(0.92);

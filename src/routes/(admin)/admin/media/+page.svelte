@@ -68,6 +68,8 @@
 					{@const m = byId.get(t.id)!}
 					{#if m.archived}
 						<Badge>Archived</Badge>
+					{:else if m.held}
+						<Badge tone="warn">Held</Badge>
 					{:else if m.ready}
 						<Badge tone="ok">Release on file</Badge>
 					{:else}

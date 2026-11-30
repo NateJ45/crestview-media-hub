@@ -28,12 +28,18 @@ import {
 	sundaysFor
 } from './db.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
+import { loadDirectory } from './profiles.js';
 import { publishedPage } from './public-pages.js';
 import { searchEntriesFor } from './wiki.js';
 import { newsFor, readerFor } from './announcements.js';
 import { listShoots } from './shoots.js';
 import { KIND_WORDS, briefLines, spotsWords } from '#lib/shoots.js';
 import { parseWiki, plainText } from '#lib/editor/index.js';
+import { loadPanicDeck } from './panic-cards.js';
+import { listGear } from './gear.js';
+import { gearHref, GEAR_KIND_WORDS, jobWords } from '#lib/gear.js';
+import { libraryForSearch, seesPrivate } from './library.js';
+import { datedWords, libraryHref, LIBRARY_KIND_WORDS, LIBRARY_STATUS_WORDS } from '#lib/library.js';
 
 export interface SearchViewer {
 	roles: readonly AnyRole[];
@@ -353,6 +359,30 @@ const peopleSource: SearchSource = {
 	}
 };
 
+/**
+ * The team directory: one row per person, to their profile. Name, role and jobs only: never an
+ * email, a phone number or anything they typed in free text (which could hold either).
+ */
+const teamSource: SearchSource = {
+	name: 'team',
+	cap: 'team.directory',
+	async load(db) {
+		const people = await loadDirectory(db, { person: '', moderate: false });
+		return people.map((p) => {
+			const jobs = p.jobs.map((j) => (j.level === 'trained' ? j.label : `${j.label} (learning)`));
+			return {
+				kind: 'person' as const,
+				key: `member:${p.rota}`,
+				href: `/my/team?who=${encodeURIComponent(p.rota)}`,
+				title: p.name,
+				where: ['Team directory', ...p.tags, jobs.join(', ')].filter(Boolean).join(', '),
+				text: p.name !== p.rota ? p.rota : '',
+				keywords: [p.rota, ...p.tags, ...p.jobs.map((j) => j.label), 'who is who', 'profile']
+			};
+		});
+	}
+};
+
 /** The hub's own screens: the team pages and every admin page this person may open. */
 const screensSource: SearchSource = {
 	name: 'screens',
@@ -360,10 +390,10 @@ const screensSource: SearchSource = {
 	async load(_db, viewer) {
 		const out: SearchItem[] = [];
 		if (can(viewer.roles, 'team.enter')) {
-			// Every sidebar place, named by its area. The Academy home and Shoots are written out
+			// Every sidebar place, named by its area. The Academy home, Shoots and Gear are written out
 			// below with their own words.
 			for (const t of teamWorkspace) {
-				if (t.href === '/my/learn' || t.href === '/my/shoots') continue;
+				if (t.href === '/my/learn' || t.href === '/my/shoots' || t.href === '/my/gear') continue;
 				out.push({
 					kind: 'screen',
 					key: `screen:${t.href}`,
@@ -697,6 +727,103 @@ const lookSource: SearchSource = {
 	}
 };
 
+/**
+ * Gear and the "Something's wrong" cards (README "Gear, faults and panic cards"). A card is a
+ * "Fix it now" result that opens that card. Never an item's private notes or its faults.
+ */
+const gearSource: SearchSource = {
+	name: 'gear',
+	cap: 'gear.read',
+	async load(db) {
+		const [deck, gear] = await Promise.all([loadPanicDeck(db), listGear(db)]);
+		return [
+			...deck.cards.map((c) => ({
+				kind: 'fix' as const,
+				key: `panic:${c.slug}`,
+				href: `/my/help?card=${c.slug}`,
+				title: c.title,
+				where: `Something's wrong, ${jobWords(c.job)}`,
+				text: c.tries.map((t) => t.text).join(' '),
+				keywords: ['broken', 'help', 'problem', 'wrong', jobWords(c.job)]
+			})),
+			{
+				kind: 'screen' as const,
+				key: 'screen:/my/help',
+				href: '/my/help',
+				title: "Something's wrong",
+				where: 'Academy',
+				text: 'What to try when something breaks during a service.',
+				keywords: ['panic', 'broken', 'help', 'emergency', 'fault']
+			},
+			{
+				kind: 'screen' as const,
+				key: 'screen:/my/gear',
+				href: '/my/gear',
+				title: 'Gear',
+				where: 'Team',
+				text: 'The equipment list and how each thing is doing.',
+				keywords: ['equipment', 'kit', 'fault', 'report']
+			},
+			...gear.map((g) => ({
+				kind: 'screen' as const,
+				key: `gear:${g.id}`,
+				href: gearHref(g.id),
+				title: g.name,
+				where: `Gear, ${g.room || GEAR_KIND_WORDS[g.kind]}`,
+				text: g.purpose,
+				keywords: ['gear', GEAR_KIND_WORDS[g.kind], jobWords(g.job)]
+			}))
+		];
+	}
+};
+
+/**
+ * The document library: title, summary, model, the gear it is about and the start of the text
+ * inside. Coordinator-only documents are read only for library.manage. A document that is not
+ * current says so in the line under its title.
+ */
+const librarySource: SearchSource = {
+	name: 'library',
+	cap: 'library.read',
+	async load(db, viewer) {
+		const [docs, gear] = await Promise.all([
+			libraryForSearch(db, { priv: seesPrivate(viewer.roles) }),
+			listGear(db)
+		]);
+		const names = new Map(gear.map((g) => [g.id, g.name]));
+		return [
+			{
+				kind: 'screen' as const,
+				key: 'screen:library',
+				href: '/wiki/library',
+				title: 'Documents and manuals',
+				where: 'Academy',
+				text: 'The document library: manuals, wiring, procedures and the old paperwork.',
+				keywords: ['library', 'manual', 'pdf', 'archive', 'paper']
+			},
+			...docs.map((d) => ({
+				kind: 'document' as const,
+				key: `library:${d.id}`,
+				href: libraryHref(d.id),
+				title: d.title,
+				where: [
+					d.status === 'current' ? '' : LIBRARY_STATUS_WORDS[d.status].toUpperCase(),
+					LIBRARY_KIND_WORDS[d.kind],
+					d.room,
+					d.dated ? datedWords(d.dated) : ''
+				]
+					.filter(Boolean)
+					.join(', '),
+				text: [d.summary, d.model, d.gear.flatMap((id) => names.get(id) ?? []).join(', '), d.text]
+					.filter(Boolean)
+					.join(' '),
+				// Gear names are searched as text, not keywords: a title match must stay on top.
+				keywords: [LIBRARY_KIND_WORDS[d.kind], d.model].filter(Boolean)
+			}))
+		];
+	}
+};
+
 /** Every source, in the order their items are listed (ties keep this order). */
 export const SOURCES: SearchSource[] = [
 	guidesSource,
@@ -711,9 +838,12 @@ export const SOURCES: SearchSource[] = [
 	worshipNewsSource,
 	shootsSource,
 	peopleSource,
+	teamSource,
 	videosSource,
 	pagesSource,
-	screensSource
+	screensSource,
+	gearSource,
+	librarySource
 ];
 
 /** The search list for one person: only sources their roles allow. A broken source is left out. */
@@ -732,5 +862,30 @@ export async function buildSearchIndex(
 				})
 			)
 	);
-	return { today: viewer.today, items: lists.flat() };
+	return { today: viewer.today, items: dedupeByHref(lists.flat()) };
+}
+
+/**
+ * Two sources can name the same thing (a gear item and the library's copy of it): one row per
+ * address and heading, the first source winning, its searched words widened by the later one's.
+ * Browser-run actions have no address and are never merged.
+ */
+export function dedupeByHref(items: SearchItem[]): SearchItem[] {
+	const seen = new Map<string, SearchItem>();
+	const out: SearchItem[] = [];
+	for (const it of items) {
+		if (it.run || !it.href) {
+			out.push(it);
+			continue;
+		}
+		const k = `${it.href}|${it.title}|${it.heading ?? ''}`;
+		const first = seen.get(k);
+		if (!first) {
+			seen.set(k, it);
+			out.push(it);
+		} else if (it.keywords?.length) {
+			first.keywords = [...new Set([...(first.keywords ?? []), ...it.keywords])];
+		}
+	}
+	return out;
 }

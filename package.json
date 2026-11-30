@@ -28,7 +28,8 @@
 		"deploy:realtime": "wrangler deploy --config workers/realtime/wrangler.jsonc",
 		"db:migrate": "wrangler d1 migrations apply crestview-media-hub --remote",
 		"dev:session": "node scripts/dev-session.mjs",
-		"ui:budget": "node scripts/ui-budget.mjs"
+		"ui:budget": "node scripts/ui-budget.mjs",
+		"ui:align": "node scripts/ui-align.mjs"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-cloudflare": "^8.0.2",
@@ -44,6 +45,7 @@
 		"wrangler": "^4.162.0"
 	},
 	"dependencies": {
+		"@anthropic-ai/sdk": "^1.14.0",
 		"@better-auth/core": "^1.7.27",
 		"@better-auth/passkey": "^1.7.27",
 		"@better-auth/utils": "^0.5.1",

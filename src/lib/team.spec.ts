@@ -10,6 +10,8 @@ import {
 	academyTabs,
 	hasAcademy,
 	teamWorkspace,
+	timeMinutes,
+	timeWords,
 	withAmPm,
 	workspaceCurrent,
 	worshipCurrent,
@@ -53,6 +55,20 @@ describe('times and dates', () => {
 		expect(withAmPm('8:30')).toBe('8:30 am');
 		expect(withAmPm('12:15')).toBe('12:15 pm');
 	});
+	it('never writes 19:40 pm: a 24-hour time is converted first', () => {
+		expect(timeWords('19:40')).toBe('7:40 pm');
+		expect(timeWords('19:30')).toBe('7:30 pm');
+		expect(timeWords('13:05')).toBe('1:05 pm');
+		expect(timeWords('9:30')).toBe('9:30 am');
+		expect(timeWords('09:30')).toBe('9:30 am');
+		expect(timeWords('12:00')).toBe('12:00 pm');
+		expect(timeWords('0:15')).toBe('12:15 am');
+		expect(timeWords('not a time')).toBe('not a time');
+		expect(minusMinutes('19:30', 45)).toBe('18:45');
+		expect(withAmPm(minusMinutes('19:30', 45))).toBe('6:45 pm');
+		expect(timeMinutes('7:30')).toBe(450);
+		expect(timeMinutes('19:30')).toBe(1170);
+	});
 	it('says dates in words', () => {
 		expect(longDate('2026-11-29')).toBe('Sunday, November 29');
 		expect(inDays('2026-11-21', '2026-11-29')).toBe('In 8 days');
@@ -82,7 +98,14 @@ describe('the three areas', () => {
 	it('groups the sidebar into Schedule, Academy and Team', () => {
 		expect(area('schedule')).toEqual(['/my', '/my/this-sunday', '/my/for-you']);
 		expect(area('academy')).toEqual(['/my/learn']);
-		expect(area('team')).toEqual(['/my/news', '/my/shoots', '/my/details', '/my/settings']);
+		expect(area('team')).toEqual([
+			'/my/team',
+			'/my/news',
+			'/my/shoots',
+			'/my/gear',
+			'/my/details',
+			'/my/settings'
+		]);
 		expect(teamWorkspace.some((i) => i.href === '/my/checklist' || i.href === '/wiki')).toBe(false);
 	});
 
@@ -123,6 +146,9 @@ describe('the three areas', () => {
 		const hrefs = (r: Parameters<typeof academyTabs>[0]) => academyTabs(r).map((t) => t.href);
 		expect(hrefs(['volunteer'])).toContain('/my/learn/paths');
 		expect(hrefs(['guest', 'worship'])).not.toContain('/my/learn/paths');
+		// Gear is a Team item, not an Academy tab: five is the most an Academy may have.
+		expect(hrefs(['volunteer'])).not.toContain('/my/gear');
+		expect(hrefs(['volunteer'])).toHaveLength(5);
 		expect(hasAcademy(['guest', 'worship'])).toBe(true);
 		expect(hasAcademy(['guest', 'viewer'])).toBe(false);
 	});

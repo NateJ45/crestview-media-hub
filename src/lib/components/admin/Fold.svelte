@@ -1,0 +1,118 @@
+<script lang="ts">
+	// A section that is one tidy bar on a phone and the whole thing from 900px. The bar names
+	// it and says in a few words what is inside; a tap opens it in place. On a wide screen the
+	// bar is gone and the content shows as usual, so nothing is hidden where there is room.
+	// Hidden content is display:none, so the tours skip a step that points inside a closed fold.
+	import type { Snippet } from 'svelte';
+	import Icon from '../Icon.svelte';
+
+	let {
+		title,
+		figure = '',
+		open = $bindable(false),
+		id,
+		tour,
+		class: extra = '',
+		children
+	}: {
+		title: string;
+		/** A few words or a number beside the title: what is inside. */
+		figure?: string;
+		open?: boolean;
+		id?: string;
+		/** A `data-tour` key for the whole section (the bar on a phone, the content when wide). */
+		tour?: string;
+		class?: string;
+		children: Snippet;
+	} = $props();
+
+	const uid = $props.id();
+	const bodyId = $derived(`${id ?? 'fold-' + uid}-body`);
+</script>
+
+<div class="fold {extra}" class:open {id} data-tour={tour}>
+	<button
+		type="button"
+		class="bar"
+		aria-expanded={open}
+		aria-controls={bodyId}
+		onclick={() => (open = !open)}
+	>
+		<span class="t">{title}</span>
+		{#if figure}<span class="f">{figure}</span>{/if}
+		<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
+	</button>
+	<div class="body" id={bodyId}>
+		{@render children()}
+	</div>
+</div>
+
+<style>
+	.bar {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		width: 100%;
+		min-height: 56px;
+		padding: var(--s-2) var(--s-4);
+		border: 0;
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--e-1);
+		color: var(--ink);
+		font: inherit;
+		font-weight: 700;
+		text-align: left;
+		cursor: pointer;
+		transition: background-color var(--dur-1) var(--press);
+	}
+	.bar:active {
+		background: var(--sf2);
+	}
+	.bar:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.t {
+		flex: 1;
+		min-width: 0;
+	}
+	.f {
+		flex: none;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: 600;
+	}
+	.chev {
+		flex: none;
+		display: inline-flex;
+		color: var(--ink3);
+		transition: transform var(--dur-2) var(--press);
+	}
+	.open .chev {
+		transform: rotate(90deg);
+	}
+	.body {
+		display: none;
+		margin-top: var(--s-3);
+	}
+	.open .body {
+		display: block;
+	}
+	/* Room for it all: no bar, always open. */
+	@media (min-width: 900px) {
+		.bar {
+			display: none;
+		}
+		.body {
+			display: block;
+			margin-top: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.chev,
+		.bar {
+			transition: none;
+		}
+	}
+</style>

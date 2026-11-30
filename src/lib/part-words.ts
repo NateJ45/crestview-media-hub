@@ -1,0 +1,47 @@
+// One person's part on one Schedule row, as a short string and as words. Only ever built from
+// the viewer's own cells, so it can never carry another name. Pure.
+import { SLOT_KEYS, type Service, type SlotKey } from '#lib/rota-types.js';
+import { serviceWords } from '#lib/admin-info.js';
+import { JOBS } from '#lib/team.js';
+
+export const jobWords = (slot: SlotKey) =>
+	`${JOBS[slot].role}, ${serviceWords(JOBS[slot].service)}`;
+export const isSlot = (v: string): v is SlotKey => (SLOT_KEYS as readonly string[]).includes(v);
+
+/** "tradSound+contPro", "standby", "learning", "away", or "" (not on that row). */
+export function myPart(
+	slots: SlotKey[],
+	flags: { standby: boolean; learning: boolean; away: boolean }
+): string {
+	return [
+		...slots,
+		flags.standby ? 'standby' : '',
+		flags.learning ? 'learning' : '',
+		flags.away ? 'away' : ''
+	]
+		.filter(Boolean)
+		.join('+');
+}
+
+export function partOf(row: Service | undefined, person: string): string {
+	if (!row) return '';
+	return myPart(
+		SLOT_KEYS.filter((k) => row.slots[k] === person),
+		{
+			standby: row.standby === person,
+			learning: row.learning === person,
+			away: (row.away ?? []).includes(person)
+		}
+	);
+}
+
+/** Words for one part: "Sound, Traditional and Stream, Traditional", "standing by". */
+export function partWords(part: string): string {
+	const bits = part.split('+').filter(Boolean);
+	const jobs = bits.filter(isSlot).map(jobWords);
+	if (bits.includes('away')) return 'away';
+	if (jobs.length) return jobs.join(' and ');
+	if (bits.includes('standby')) return 'standing by';
+	if (bits.includes('learning')) return 'learning alongside';
+	return '';
+}

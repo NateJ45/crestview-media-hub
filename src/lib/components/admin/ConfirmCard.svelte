@@ -45,7 +45,9 @@
 </script>
 
 <Card
+	tour="who-confirmed"
 	class={extra}
+	sem="confirm"
 	title="Who has confirmed"
 	titleId="conf"
 	figure={card.date ? `${card.confirmed.length} of ${card.total}` : undefined}

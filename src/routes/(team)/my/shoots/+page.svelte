@@ -26,9 +26,12 @@
 		type ShootJob,
 		type ShootKind
 	} from '#lib/shoots.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
-	import DateTile from '#lib/components/team/DateTile.svelte';
+	import DayGroups from '#lib/components/team/DayGroups.svelte';
 	import { fmtDay } from '../../../(admin)/admin/format.js';
+	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -37,9 +40,9 @@
 	const shown = $derived(data[data.tab] as Row[]);
 	const everything = $derived([...data.upcoming, ...data.mine, ...data.past]);
 	const tabs = $derived([
-		{ href: '/my/shoots', label: `Upcoming ${data.upcoming.length}` },
-		{ href: '/my/shoots?tab=mine', label: `Mine ${data.mine.length}` },
-		{ href: '/my/shoots?tab=past', label: `Past ${data.past.length}` }
+		{ href: '/my/shoots', label: `Upcoming ${data.upcoming.length}`, sem: 'next-sundays' },
+		{ href: '/my/shoots?tab=mine', label: `Mine ${data.mine.length}`, sem: 'details' },
+		{ href: '/my/shoots?tab=past', label: `Past ${data.past.length}`, sem: 'logs' }
 	]);
 	const currentHref = $derived(
 		data.tab === 'upcoming' ? '/my/shoots' : `/my/shoots?tab=${data.tab}`
@@ -52,6 +55,13 @@
 	let note = $state('');
 	let albumUrl = $state('');
 	let busy = $state(false);
+
+	// A search result links here with ?open=<id>.
+	afterNavigate(() => {
+		const id = page.url.searchParams.get('open');
+		const row = id ? everything.find((s) => s.id === id) : undefined;
+		if (row) show(row);
+	});
 
 	function show(s: Row) {
 		selectedId = s.id;
@@ -92,18 +102,14 @@
 	<Tabs items={tabs} current={currentHref} label="Shoot views" />
 
 	{#if shown.length}
-		<ul class="ui-list">
-			{#each shown as s (s.id)}
+		<DayGroups items={shown} today={data.today} label="Shoots, by day">
+			{#snippet row(s)}
 				{@const m = mine(s)}
-				<ListRow
-					title={s.title}
-					meta={`${fmtDay(s.date)}, ${timeWords(s)}${s.place ? `. ${s.place}` : ''}`}
-				>
-					{#snippet leading()}
-						<DateTile date={s.date} />
-					{/snippet}
+				<ListRow title={s.title} meta={`${timeWords(s)}${s.place ? `. ${s.place}` : ''}`}>
 					{#snippet status()}
-						<Badge tone={tone(s.kind)}>{KIND_WORDS[s.kind]}</Badge>
+						<Badge tone={tone(s.kind)}>
+							<Icon name={s.kind === 'video' ? 'video' : 'camera'} size={14} />{KIND_WORDS[s.kind]}
+						</Badge>
 						{#if m?.uploadedAt}
 							<Badge tone="ok">You uploaded</Badge>
 						{:else if m}
@@ -130,8 +136,8 @@
 						</Button>
 					{/snippet}
 				</ListRow>
-			{/each}
-		</ul>
+			{/snippet}
+		</DayGroups>
 	{:else}
 		<EmptyState
 			title={data.tab === 'mine'

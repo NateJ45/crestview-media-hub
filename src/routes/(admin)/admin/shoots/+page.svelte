@@ -17,6 +17,7 @@
 		type ShootKind
 	} from '#lib/shoots.js';
 	import { fmtDay } from '../format.js';
+	import MarkedNames from '#lib/components/minors/MarkedNames.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -68,7 +69,7 @@
 		{
 			key: 'who',
 			label: 'Who has a spot',
-			type: 'text',
+			type: 'custom',
 			value: (s) =>
 				s.claims.length
 					? s.claims
@@ -143,6 +144,19 @@
 >
 	{#snippet primary()}
 		<Button type="button" icon="plus" onclick={openNew}>Post a shoot</Button>
+	{/snippet}
+	{#snippet cell(s: Shoot)}
+		{#if s.claims.length}
+			<MarkedNames
+				under18={data.under18}
+				people={s.claims.map((c) => ({
+					name: c.person,
+					note: `(${c.job})${c.uploadedAt ? ', uploaded' : ''}`
+				}))}
+			/>
+		{:else}
+			Nobody yet
+		{/if}
 	{/snippet}
 	{#snippet actions(s: Shoot)}
 		<Button

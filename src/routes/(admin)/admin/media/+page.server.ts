@@ -58,6 +58,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				...(await tileOf(m)),
 				caption: m.caption,
 				ready: isPublicReady(m),
+				// Released, but waiting on a coordinator (never says for whom).
+				held: m.held && m.releaseOnFile,
 				archived: m.status === 'archived',
 				releaseBy: m.releaseBy,
 				usedOn: usage[m.id] ?? [],

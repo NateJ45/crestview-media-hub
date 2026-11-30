@@ -1,0 +1,246 @@
+<script lang="ts">
+	// The coordinators' add and edit form for one item, inside a Sheet. There are on purpose no
+	// boxes for serial numbers, passwords, network addresses or prices, and the form says so.
+	import { enhance } from '$app/forms';
+	import { Button, Field, IconButton, Sheet } from '#lib/components/ui/index.js';
+	import {
+		GEAR_JOB_WORDS,
+		GEAR_JOBS,
+		GEAR_KIND_WORDS,
+		GEAR_KINDS,
+		GEAR_LIMITS,
+		GEAR_ROOMS,
+		GEAR_STATE_WORDS,
+		GEAR_STATES,
+		type GearItemPrivate,
+		type GearProblems
+	} from '#lib/gear.js';
+
+	let {
+		open = $bindable(false),
+		item,
+		guides,
+		onsaved
+	}: {
+		open?: boolean;
+		/** null = a new item. */
+		item: GearItemPrivate | null;
+		guides: { slug: string; title: string }[];
+		onsaved: (message: string) => void;
+	} = $props();
+
+	let name = $state('');
+	let kind = $state('mic');
+	let job = $state('');
+	let room = $state('');
+	let purpose = $state('');
+	let gearState = $state('working');
+	let notes = $state('');
+	let linked = $state<string[]>([]);
+	let adding = $state('');
+	let busy = $state(false);
+	let problems = $state<GearProblems>({});
+
+	$effect(() => {
+		if (!open) return;
+		name = item?.name ?? '';
+		kind = item?.kind ?? 'mic';
+		job = item?.job ?? '';
+		room = item?.room ?? '';
+		purpose = item?.purpose ?? '';
+		gearState = item?.state ?? 'working';
+		notes = item?.notes ?? '';
+		linked = [...(item?.guides ?? [])];
+		problems = {};
+	});
+
+	const titleOf = (slug: string) => guides.find((g) => g.slug === slug)?.title ?? slug;
+	const options = (list: readonly string[], words: Record<string, string>) =>
+		list.map((v) => ({ value: v, label: words[v] }));
+
+	function addGuide() {
+		if (adding && !linked.includes(adding)) linked = [...linked, adding];
+		adding = '';
+	}
+</script>
+
+<Sheet bind:open title={item ? `Edit ${item.name}` : 'Add gear'} side="right">
+	<form
+		method="post"
+		action="?/save"
+		novalidate
+		use:enhance={() => {
+			busy = true;
+			return async ({ result, update }) => {
+				busy = false;
+				if (result.type === 'failure') {
+					problems = (result.data?.problems ?? {}) as GearProblems;
+					return;
+				}
+				await update({ reset: false });
+				if (result.type === 'success') {
+					open = false;
+					onsaved(String(result.data?.message ?? 'Saved.'));
+				}
+			};
+		}}
+	>
+		<input type="hidden" name="id" value={item?.id ?? ''} />
+		<Field
+			label="Name"
+			id="gear-name"
+			name="name"
+			maxlength={GEAR_LIMITS.name}
+			placeholder="For example: Handheld mic 2"
+			error={problems.name}
+			bind:value={name}
+		/>
+		<div class="two">
+			<Field
+				label="Kind"
+				id="gear-kind"
+				name="kind"
+				type="select"
+				options={options(GEAR_KINDS, GEAR_KIND_WORDS)}
+				error={problems.kind}
+				bind:value={kind}
+			/>
+			<Field
+				label="Which job uses it?"
+				id="gear-job"
+				name="job"
+				type="select"
+				options={[{ value: '', label: 'Any job' }, ...options(GEAR_JOBS, GEAR_JOB_WORDS)]}
+				error={problems.job}
+				bind:value={job}
+			/>
+			<Field
+				label="Room"
+				id="gear-room"
+				name="room"
+				list="gear-rooms"
+				maxlength={GEAR_LIMITS.room}
+				error={problems.room}
+				bind:value={room}
+			/>
+			<Field
+				label="State"
+				id="gear-state"
+				name="state"
+				type="select"
+				options={options(GEAR_STATES, GEAR_STATE_WORDS)}
+				error={problems.state}
+				bind:value={gearState}
+			/>
+		</div>
+		<datalist id="gear-rooms">
+			{#each GEAR_ROOMS as r (r)}<option value={r}></option>{/each}
+		</datalist>
+		<Field
+			label="What is it for?"
+			id="gear-purpose"
+			name="purpose"
+			type="textarea"
+			rows={3}
+			maxlength={GEAR_LIMITS.purpose}
+			hint="A sentence or two, in the words you would say to a new person."
+			error={problems.purpose}
+			bind:value={purpose}
+		/>
+
+		<div class="guides">
+			<Field
+				label="Guides"
+				id="gear-guide"
+				type="select"
+				options={[
+					{ value: '', label: linked.length ? 'Add another guide' : 'Pick a guide to link' },
+					...guides
+						.filter((g) => !linked.includes(g.slug))
+						.map((g) => ({ value: g.slug, label: g.title }))
+				]}
+				error={problems.guides}
+				bind:value={adding}
+				onchange={addGuide}
+			/>
+			{#if linked.length}
+				<ul>
+					{#each linked as slug (slug)}
+						<li>
+							<input type="hidden" name="guides" value={slug} />
+							<span>{titleOf(slug)}</span>
+							<IconButton
+								icon="close"
+								label="Unlink {titleOf(slug)}"
+								onclick={() => (linked = linked.filter((s) => s !== slug))}
+							/>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+
+		<Field
+			label="Coordinator notes"
+			id="gear-notes"
+			name="notes"
+			type="textarea"
+			rows={3}
+			maxlength={GEAR_LIMITS.notes}
+			hint="Only coordinators see these."
+			error={problems.notes}
+			bind:value={notes}
+		/>
+		<p class="never">
+			Do not put serial numbers, passwords, network or IP addresses, or prices in the hub. They do
+			not belong here, not even in the notes.
+		</p>
+		<Button type="submit" size="lg" full {busy}>{item ? 'Save changes' : 'Add it'}</Button>
+	</form>
+</Sheet>
+
+<style>
+	form {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+		min-width: 0;
+	}
+	.two {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+		gap: var(--s-3);
+	}
+	.guides {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		min-width: 0;
+	}
+	ul {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+		padding-left: var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--sf2);
+		overflow-wrap: anywhere;
+	}
+	.never {
+		margin: 0;
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--warnbg);
+		font-size: var(--t-sm);
+		font-weight: 600;
+	}
+</style>

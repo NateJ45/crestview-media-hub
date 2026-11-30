@@ -7,7 +7,10 @@ import { isAuthPath } from 'better-auth/svelte-kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { getAuth } from '#lib/server/auth-instance.js';
 import { goHeaders, notSwitchedOn } from '#lib/server/go-links.js';
+import { ownerMark } from '#lib/server/owner-mark.js';
+import { OWNER_HEADER } from '#lib/sw/cache.js';
 import { resolveViewer } from '#lib/server/viewer.js';
+import { clearShortCache } from '#lib/server/short-cache.js';
 
 import { HINT_COOKIE } from '#lib/team-hint.js';
 import { TEXT_COOKIE, applyTextSizeToHtml, parseTextSize } from '#lib/text-size.js';
@@ -29,7 +32,14 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (isGo && !env.LINK_SECRET) return notSwitchedOn();
 
 	const auth = getAuth(event.url.origin);
-	if (isAuthPath(event.url.toString(), auth.options)) return auth.handler(event.request);
+	if (isAuthPath(event.url.toString(), auth.options)) {
+		// Sign-in and sign-out change the sign-in list the overview counts: forget the short cache.
+		const authWrite = event.request.method !== 'GET' && event.request.method !== 'HEAD';
+		if (authWrite) clearShortCache();
+		const res = await auth.handler(event.request);
+		if (authWrite) clearShortCache();
+		return res;
+	}
 
 	const viewer = await resolveViewer(auth, env.DB, event.request.headers, env.ADMIN_EMAILS);
 	if (viewer) {
@@ -57,9 +67,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.theme = theme;
 	const text = parseTextSize(event.cookies.get(TEXT_COOKIE));
 	event.locals.text = text;
+	// A write may change what the rail counts: forget the few seconds it remembers, before and
+	// after, so the next page load (the form's own re-render included) reads fresh numbers.
+	const writes = event.request.method !== 'GET' && event.request.method !== 'HEAD';
+	if (writes) clearShortCache();
 	const res = await resolve(event, {
 		transformPageChunk: ({ html }) => applyTextSizeToHtml(applyThemeToHtml(html, theme), text)
 	});
+	if (writes) clearShortCache();
 	if (isGo) goHeaders(res.headers);
+	// Whose page this is, for the service worker: it never shows one person's saved pages to
+	// another (src/lib/sw/cache.ts). An opaque mark, not an id, name or email.
+	if (viewer) res.headers.set(OWNER_HEADER, await ownerMark(viewer.user.id));
 	return res;
 };

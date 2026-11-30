@@ -5,13 +5,21 @@ import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
+import { can } from '#lib/capabilities.js';
+import { minorsNow } from '#lib/server/minors.js';
 import { createShoot, listShoots, setShootStatus, updateShoot } from '#lib/server/shoots.js';
 import { SHOOT_PROBLEM_WORDS, type ShootStatus } from '#lib/shoots.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'shoots.manage', url);
-	return { shoots: await listShoots(env.DB, { includeArchived: true }), today: todayIso() };
+	const today = todayIso();
+	return {
+		shoots: await listShoots(env.DB, { includeArchived: true }),
+		today,
+		// Who gets the under-18 marker beside their claim (minors.read only).
+		under18: can(locals.roles, 'minors.read') ? [...(await minorsNow(env.DB, today)).keys()] : []
+	};
 };
 
 const STATUSES: ShootStatus[] = ['open', 'done', 'archived'];

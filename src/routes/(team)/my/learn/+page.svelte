@@ -1,16 +1,16 @@
 <script lang="ts">
-	// The Academy home. One lead (carry on with what you started), then the quick fixes, your
-	// jobs, and every kind of help as a tile. See docs/DESIGN.md "Academy".
+	// The Academy home. One lead (carry on with what you started), your level, the quick fixes
+	// and your jobs. The tabs above are the way to every other kind of help, so there is no second
+	// grid of them here. See docs/DESIGN.md "Academy".
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
-	import KindTiles, { type Kind } from '#lib/components/academy/KindTiles.svelte';
+	import AcademyBento from '#lib/components/academy/AcademyBento.svelte';
 	import JobProgress from '#lib/components/academy/JobProgress.svelte';
-	import LeadCard from '#lib/components/academy/LeadCard.svelte';
 	import ChurchfrontCard from '#lib/components/team/ChurchfrontCard.svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { Button, Card, ListRow, Ring } from '#lib/components/ui/index.js';
+	import { Button, Card, ListRow } from '#lib/components/ui/index.js';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { can } from '#lib/capabilities.js';
-	import { PROBLEM_FORM_URL, shortDate } from '#lib/team.js';
+	import { PROBLEM_FORM_URL } from '#lib/team.js';
 	import { relativeDate } from '#lib/wiki/reader.js';
 	import type { PageProps } from './$types';
 
@@ -56,74 +56,12 @@
 						}
 					: null
 	);
-
-	const kinds = $derived<Kind[]>([
-		{
-			href: '/my/learn/courses',
-			title: 'Courses and quizzes',
-			meta: data.courses.total
-				? `${data.courses.passed} of ${data.courses.total} passed`
-				: 'Being written',
-			icon: 'play',
-			tone: 'info'
-		},
-		...(onTeam
-			? [
-					{
-						href: '/my/learn/paths',
-						title: 'Job paths',
-						meta: 'Step by step, one job at a time',
-						icon: 'route' as const,
-						tone: 'info' as const
-					}
-				]
-			: []),
-		{
-			href: '/wiki',
-			title: 'Guides',
-			meta: `${data.guides.count} ${data.guides.count === 1 ? 'guide' : 'guides'}`,
-			icon: 'book',
-			tone: 'neutral'
-		},
-		...(onTeam
-			? [
-					{
-						href: '/my/checklist',
-						title: 'Checklists',
-						meta: data.checklist?.steps
-							? `${shortDate(data.checklist.date)}: ${data.checklist.done} of ${data.checklist.steps} ticked`
-							: 'Your steps for a Sunday',
-						icon: 'list' as const,
-						tone: 'neutral' as const
-					}
-				]
-			: []),
-		{
-			href: data.guides.troubleHref,
-			title: 'Troubleshooting',
-			meta: data.guides.fixCount
-				? `${data.guides.fixCount} ${data.guides.fixCount === 1 ? 'fix' : 'fixes'}`
-				: 'When something is wrong',
-			icon: 'wrench',
-			tone: 'warn'
-		},
-		{
-			href: '/my/learn/churchfront',
-			title: 'Churchfront',
-			meta: 'Free video training library',
-			icon: 'video',
-			tone: 'neutral'
-		}
-	]);
 </script>
 
 <Seo title="Academy" noindex />
 
 <div class="page-wrap page-col">
-	<AcademyHeader
-		current="/my/learn"
-		lede="Everything for learning the jobs: courses, guides, checklists and fixes."
-	>
+	<AcademyHeader current="/my/learn" lede="Your next step, your level and the quick fixes.">
 		{#snippet actions()}
 			<Button variant="secondary" icon="search" onclick={() => openSearch()}>
 				Search the Academy
@@ -132,15 +70,32 @@
 	</AcademyHeader>
 
 	<div class="dash">
-		<div class="s-8 m-12 dash-col">
-			<LeadCard
+		<div class="s-12">
+			<AcademyBento
 				{lead}
 				next={data.resume && data.step ? { label: data.step.label, href: stepHref } : null}
+				wash={data.resume ? undefined : data.step?.tone}
+				xp={data.xp}
+				courses={data.courses}
+				coursesHref={data.hasCourses === false ? null : '/my/learn/courses'}
 			/>
 		</div>
 
-		<div class="s-4 m-12 dash-col">
-			<Card title="Something's wrong?" tone="warn" pad="flush">
+		{#if data.jobs.length}
+			<div class="s-8 m-12">
+				<Card tour="job-progress" title="Your progress by job" pad="flush">
+					{#snippet action()}
+						{#if data.formsInApp}
+							<Button variant="quiet" href="/my/training">Tell us what you can do</Button>
+						{/if}
+					{/snippet}
+					<JobProgress jobs={shownJobs} others={otherJobs} />
+				</Card>
+			</div>
+		{/if}
+
+		<div class="{data.jobs.length ? 's-4' : 's-12'} m-12 stack">
+			<Card tour="academy-help" title="Something's wrong?" tone="warn" pad="flush">
 				<ul class="ui-list">
 					{#each data.guides.fixes as f (f.href)}
 						<ListRow title={f.title} href={f.href} />
@@ -157,77 +112,16 @@
 					/>
 				</ul>
 			</Card>
-		</div>
-
-		<div class="s-12">
-			<KindTiles {kinds} />
-		</div>
-
-		{#if data.jobs.length}
-			<div class="s-8 m-12">
-				<Card title="Your progress by job" pad="flush">
-					{#snippet action()}
-						{#if data.formsInApp}
-							<Button variant="quiet" href="/my/training">Tell us what you can do</Button>
-						{/if}
-					{/snippet}
-					<JobProgress jobs={shownJobs} others={otherJobs} />
-				</Card>
-			</div>
-		{/if}
-
-		<div class="{data.jobs.length ? 's-4' : 's-12'} m-12 dash-col">
-			{#if shownJobs.length || data.courses.rings.length}
-				<Card title="Progress at a glance" pad="md">
-					{#if shownJobs.length}
-						<p class="ring-h">Job paths</p>
-						<ul class="ring-list">
-							{#each shownJobs as j (j.job)}
-								<li>
-									<a href="/my/learn/paths?job={j.job}" class="ring-link">
-										<Ring
-											value={j.done}
-											max={j.total}
-											label="{j.label} path"
-											unit="steps done"
-											size={64}
-											color="var(--{j.tone})"
-											sub={j.label}
-										/>
-									</a>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-					{#if data.courses.rings.length}
-						<p class="ring-h">Courses</p>
-						<ul class="ring-list">
-							{#each data.courses.rings as c (c.slug)}
-								<li>
-									<a href="/my/learn/c/{c.slug}" class="ring-link">
-										<Ring
-											value={c.done}
-											max={c.total}
-											label="{c.title} lessons"
-											unit="lessons done"
-											size={64}
-											sub={c.passed ? `${c.title}, passed` : c.title}
-										/>
-									</a>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-				</Card>
-			{/if}
 			{#if data.guides.recent.length}
-				<Card title="New in the guides" pad="flush" link={{ href: '/wiki', label: 'All guides' }}>
-					<ul class="ui-list">
-						{#each data.guides.recent as p (p.slug)}
-							<ListRow title={p.title} meta={relativeDate(p.updatedAt)} href="/wiki/{p.slug}" />
-						{/each}
-					</ul>
-				</Card>
+				<div class="phone-hide dash-col">
+					<Card title="New in the guides" pad="flush" link={{ href: '/wiki', label: 'All guides' }}>
+						<ul class="ui-list">
+							{#each data.guides.recent.slice(0, 3) as p (p.slug)}
+								<ListRow title={p.title} meta={relativeDate(p.updatedAt)} href="/wiki/{p.slug}" />
+							{/each}
+						</ul>
+					</Card>
+				</div>
 			{/if}
 		</div>
 

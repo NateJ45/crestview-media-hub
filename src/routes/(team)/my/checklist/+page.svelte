@@ -34,6 +34,8 @@
 		tickedNow,
 		type QueuedTick
 	} from '#lib/tick-queue.js';
+	import HelpLinks from '#lib/components/team/HelpLinks.svelte';
+	import ChecklistPeek from '#lib/components/search/ChecklistPeek.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -166,7 +168,11 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title={c.card ? `${roles || 'Your'} checklist` : 'My checklist'}
-		lede={c.card ? undefined : "Your job's steps for Sunday show here when you're on the rota."}
+		lede={c.card
+			? c.servedToday
+				? "Today's services are over, so this is your next Sunday."
+				: undefined
+			: "Your job's steps for Sunday show here when you're on the rota."}
 		back={{ href: '/my/this-sunday', label: 'This Sunday' }}
 		status={c.card
 			? [
@@ -179,6 +185,8 @@
 					.join(', ')
 			: undefined}
 	/>
+
+	{#if data.peek}<ChecklistPeek list={data.peek} />{/if}
 
 	{#if !c.card}
 		<Card pad="lg" label="No checklist yet">
@@ -310,6 +318,7 @@
 				{/if}
 			</div>
 			<div class="rail">
+				<HelpLinks links={data.help} />
 				{#if brush.length}
 					<Card title="Brush up before Sunday" figure="free" pad="flush">
 						<ul class="ui-list">

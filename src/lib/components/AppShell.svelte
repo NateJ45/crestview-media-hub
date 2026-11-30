@@ -8,8 +8,14 @@
 	import HubNav from './HubNav.svelte';
 	import Sidebar from './Sidebar.svelte';
 	import WikiSearch from './wiki/WikiSearch.svelte';
+	import Landed from './search/Landed.svelte';
 	import SharedNotice from './SharedNotice.svelte';
+	import InstallWatch from './pwa/InstallWatch.svelte';
 	import ShortcutHelp from './ShortcutHelp.svelte';
+	import FeedbackSheet from './feedback/FeedbackSheet.svelte';
+	import TourHost from './tours/TourHost.svelte';
+	import { can } from '#lib/capabilities.js';
+	import { page } from '$app/state';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -31,11 +37,15 @@
 			{#if who?.shared}<SharedNotice />{/if}
 			{@render children()}
 		</main>
-		<div class="tabs"><HubNav /></div>
+		<div class="tabs" data-tour-inset="bottom"><HubNav /></div>
 	</div>
 </div>
 <WikiSearch />
+<Landed />
 <ShortcutHelp />
+{#if who}<InstallWatch />{/if}
+{#if can(page.data.myRoles, 'feedback.send')}<FeedbackSheet />{/if}
+{#if who}<TourHost />{/if}
 
 <style>
 	.skip {

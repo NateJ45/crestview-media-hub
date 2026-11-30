@@ -1,0 +1,138 @@
+<script lang="ts">
+	// "Tours and help": the tours of this page and the welcome tour, each replayable any time,
+	// "Something's wrong", Feedback and the off switch. Opened from the name menu and More.
+	import { tick } from 'svelte';
+	import { page } from '$app/state';
+	import Sheet from '../ui/Sheet.svelte';
+	import Icon from '../Icon.svelte';
+	import TourSwitch from './TourSwitch.svelte';
+	import { openFeedback } from '../feedback/feedback-state.svelte.js';
+	import { can } from '#lib/capabilities.js';
+	import { railWorkspace } from '#lib/top-rail.js';
+	import { toursFor, welcomeFor } from '#lib/tours/rules.js';
+	import { findTarget } from '#lib/tours/screen.js';
+	import { tourStore } from '#lib/tours/store.svelte.js';
+	import type { Tour } from '#lib/tours/types.js';
+
+	const roles = $derived(page.data.myRoles);
+	const path = $derived(page.url.pathname);
+
+	// Read when the sheet opens: only tours whose first steps are on this screen.
+	let here = $state<Tour[]>([]);
+	$effect(() => {
+		if (!tourStore.helpOpen) return;
+		here = toursFor(path, roles).filter((t) =>
+			t.steps.some((s) => s.target && findTarget(s.target))
+		);
+	});
+	const welcome = $derived(welcomeFor(railWorkspace(roles, path), roles));
+
+	async function replay(id: string) {
+		tourStore.helpOpen = false;
+		await tick();
+		// Let the sheet finish closing, so focus has gone home first.
+		setTimeout(() => tourStore.start(id), 60);
+	}
+</script>
+
+<Sheet bind:open={tourStore.helpOpen} title="Tours and help">
+	<ul class="list">
+		{#each here as t (t.id)}
+			<li>
+				<button type="button" class="row" onclick={() => replay(t.id)}>
+					<Icon name="play" size={20} />
+					<span>Tour of this page<small>{t.name}</small></span>
+				</button>
+			</li>
+		{:else}
+			<li class="none">There is no tour for this page.</li>
+		{/each}
+		{#if welcome}
+			<li>
+				<button type="button" class="row" onclick={() => replay(welcome.id)}>
+					<Icon name="home" size={20} />
+					<span>{welcome.name}<small>A quick walk round the hub</small></span>
+				</button>
+			</li>
+		{/if}
+		{#if can(roles, 'gear.read')}
+			<li>
+				<a class="row" href="/my/help" onclick={() => (tourStore.helpOpen = false)}>
+					<Icon name="alert" size={20} />
+					<span>Something's wrong<small>Quick help cards for gear</small></span>
+				</a>
+			</li>
+		{/if}
+		{#if can(roles, 'feedback.send')}
+			<li>
+				<button
+					type="button"
+					class="row"
+					onclick={() => {
+						tourStore.helpOpen = false;
+						openFeedback();
+					}}
+				>
+					<Icon name="mail" size={20} />
+					<span>Feedback<small>Tell us what is confusing</small></span>
+				</button>
+			</li>
+		{/if}
+	</ul>
+	<TourSwitch />
+</Sheet>
+
+<style>
+	.list {
+		list-style: none;
+		margin: 0;
+		padding: 0 0 var(--s-2);
+		display: grid;
+		gap: 2px;
+		border-bottom: 1px solid var(--ln);
+	}
+	.row {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		width: 100%;
+		min-height: var(--btn-h-lg);
+		padding: var(--s-2) var(--s-3);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: var(--ink);
+		font: inherit;
+		font-weight: 600;
+		text-align: left;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.row :global(svg) {
+		flex: none;
+		color: var(--acc);
+	}
+	.row:hover {
+		background: var(--sf2);
+	}
+	.row:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
+	}
+	span {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		line-height: 1.3;
+	}
+	small {
+		color: var(--ink3);
+		font-size: var(--t-sm);
+		font-weight: 400;
+	}
+	.none {
+		padding: var(--s-2) var(--s-3);
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
+</style>

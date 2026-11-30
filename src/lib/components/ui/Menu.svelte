@@ -14,18 +14,29 @@
 		onselect?: () => void;
 		/** Removing or giving something up. */
 		danger?: boolean;
+		/** The one in force, in a list that picks a value: ticked and said aloud. */
+		selected?: boolean;
+		/** A quiet figure at the right (a count). */
+		meta?: string | number;
 	};
 
 	let {
 		label = 'More',
 		items,
-		icon
+		icon,
+		value,
+		align = 'end'
 	}: {
 		/** Worded trigger text; with `icon`, the accessible name and tooltip instead. */
 		label?: string;
 		items: Item[];
 		/** Icon-only trigger, e.g. "more" for the row-actions dots. */
 		icon?: IconName;
+		/** A worded trigger that picks a value shows it after the label ("Kind: Manual") and is
+		 *  marked as on. Leave empty when nothing is picked. */
+		value?: string;
+		/** Which edge of the trigger the list lines up with. */
+		align?: 'start' | 'end';
 	} = $props();
 
 	const uid = $props.id();
@@ -39,7 +50,8 @@
 		const r = btn.getBoundingClientRect();
 		const w = Math.max(r.width, 208);
 		const h = items.length * 48 + 12;
-		const left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
+		const edge = align === 'start' ? r.left : r.right - w;
+		const left = Math.min(Math.max(8, edge), window.innerWidth - w - 8);
 		const below = r.bottom + 6;
 		const top = below + h > window.innerHeight && r.top - 6 - h > 0 ? r.top - 6 - h : below;
 		pos = { top, left, minWidth: w };
@@ -55,13 +67,13 @@
 	}
 
 	function focusItem(i: number) {
-		const els = list?.querySelectorAll<HTMLElement>('[role="menuitem"]');
+		const els = list?.querySelectorAll<HTMLElement>('[role^="menuitem"]');
 		if (!els?.length) return;
 		els[(i + els.length) % els.length].focus();
 	}
 
 	function current(): number {
-		const els = Array.from(list?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+		const els = Array.from(list?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? []);
 		return els.indexOf(document.activeElement as HTMLElement);
 	}
 
@@ -99,11 +111,21 @@
 
 <svelte:window onresize={() => open && list?.hidePopover()} />
 
+{#snippet body(it: Item)}
+	<span class="tick" aria-hidden="true">
+		{#if it.selected}<Icon name="check" size={16} stroke={2.6} />{/if}
+	</span>
+	<span class="txt">{it.label}</span>
+	{#if it.selected}<span class="visually-hidden">, chosen</span>{/if}
+	{#if it.meta !== undefined}<span class="meta">{it.meta}</span>{/if}
+{/snippet}
+
 {#snippet trigger()}
 	<button
 		bind:this={btn}
 		type="button"
 		class={icon ? 'mi' : 'mb'}
+		class:on={!!value}
 		aria-label={icon ? label : undefined}
 		aria-haspopup="menu"
 		aria-expanded={open}
@@ -114,7 +136,7 @@
 		{#if icon}
 			<Icon name={icon} size={18} stroke={2.2} />
 		{:else}
-			<span>{label}</span>
+			<span>{label}{value ? `: ${value}` : ''}</span>
 			<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} stroke={2.4} /></span>
 		{/if}
 	</button>
@@ -150,9 +172,12 @@
 				class="it"
 				class:danger={it.danger}
 				href={it.href}
+				aria-current={it.selected ? 'true' : undefined}
+				data-sveltekit-replacestate
+				data-sveltekit-reset="false"
 				onclick={() => list?.hidePopover()}
 			>
-				{it.label}
+				{@render body(it)}
 			</a>
 		{:else}
 			<button
@@ -160,9 +185,10 @@
 				type="button"
 				class="it"
 				class:danger={it.danger}
+				aria-current={it.selected ? 'true' : undefined}
 				onclick={() => pick(it)}
 			>
-				{it.label}
+				{@render body(it)}
 			</button>
 		{/if}
 	{/each}
@@ -189,8 +215,16 @@
 			box-shadow var(--dur-1) var(--press),
 			transform var(--dur-1) var(--press);
 	}
-	.mb:hover {
+	.mb:hover,
+	.mb.on {
 		box-shadow: inset 0 0 0 2px var(--acc);
+	}
+	.mb.on {
+		background: var(--accbg);
+	}
+	.mb:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
 	}
 	.mb:active {
 		transform: scale(0.98);
@@ -270,6 +304,21 @@
 		text-align: left;
 		text-decoration: none;
 		cursor: pointer;
+	}
+	.tick {
+		display: inline-flex;
+		flex: none;
+		width: 22px;
+		color: var(--acc);
+	}
+	.txt {
+		flex: 1;
+	}
+	.meta {
+		margin-left: var(--s-4);
+		color: var(--ink3);
+		font-size: var(--t-sm);
+		font-variant-numeric: tabular-nums;
 	}
 	.it:hover,
 	.it:focus-visible {

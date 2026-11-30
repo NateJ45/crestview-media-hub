@@ -11,6 +11,9 @@
 	import TextSizeChoice from './TextSizeChoice.svelte';
 	import SoundChoice from './SoundChoice.svelte';
 	import Sheet from './ui/Sheet.svelte';
+	import AvatarRing from './game/AvatarRing.svelte';
+	import { openFeedback } from './feedback/feedback-state.svelte.js';
+	import { tourStore } from '#lib/tours/store.svelte.js';
 	import { can, roleLabel, type AnyRole } from '#lib/capabilities.js';
 	import { adminGroupsFor } from '#lib/admin-nav.js';
 	import { railWorkspace, switchOptions } from '#lib/top-rail.js';
@@ -24,6 +27,8 @@
 	const uid = $props.id();
 	const roles = $derived(page.data.myRoles);
 	const canTeam = $derived(can(roles, 'team.enter'));
+	// The game layer's level and ring (the team layout carries it; the admin layout does not).
+	const xp = $derived(page.data.xpRail as import('#lib/server/xp.js').XpRail | undefined);
 	const role = $derived(roleLabel(roles ?? [who.role as AnyRole]));
 	// "Switch to ..." rows (the rail's menu only: the sidebar has its own switcher).
 	const switches = $derived(
@@ -88,6 +93,20 @@
 <svelte:window onresize={() => open && panel?.hidePopover()} />
 
 {#snippet body()}
+	{#if xp}
+		<a class="gameline" href="/my/learn/progress">
+			<AvatarRing
+				name={who.rota}
+				level={xp.level}
+				accent={xp.accent as never}
+				frame={xp.frame as never}
+				size={40}
+			/>
+			<span class="gl">
+				<strong>Level {xp.level}, {xp.title}</strong><small>{xp.xp} XP. See your progress</small>
+			</span>
+		</a>
+	{/if}
 	<div class="prefs">
 		<ThemeChoice compact />
 		<TextSizeChoice compact />
@@ -99,6 +118,36 @@
 		{/each}
 		{#if canTeam}
 			<li><a href="/my/details" class="row"><Icon name="user" size={20} />My details</a></li>
+		{/if}
+		{#if page.data.tours}
+			<li>
+				<button
+					type="button"
+					class="row"
+					onclick={() => {
+						panel?.hidePopover();
+						sheetOpen = false;
+						tourStore.helpOpen = true;
+					}}
+				>
+					<Icon name="help" size={20} />Tours and help
+				</button>
+			</li>
+		{/if}
+		{#if can(roles, 'feedback.send')}
+			<li>
+				<button
+					type="button"
+					class="row"
+					onclick={() => {
+						panel?.hidePopover();
+						sheetOpen = false;
+						openFeedback();
+					}}
+				>
+					<Icon name="mail" size={20} />Feedback
+				</button>
+			</li>
 		{/if}
 		<li><a href="/" class="row"><Icon name="home" size={20} />Public site</a></li>
 		<li>
@@ -120,10 +169,22 @@
 	aria-controls="acct-{uid}"
 	onclick={toggle}
 >
-	<span class="avatar" aria-hidden="true">{who.rota.slice(0, 1)}</span>
+	{#if xp}
+		<span class="ringed" data-tour={railed ? 'level-ring' : undefined}>
+			<AvatarRing
+				name={who.rota}
+				level={xp.level}
+				accent={xp.accent as never}
+				frame={xp.frame as never}
+				size={railed ? 32 : 40}
+			/>
+		</span>
+	{:else}
+		<span class="avatar" aria-hidden="true">{who.rota.slice(0, 1)}</span>
+	{/if}
 	<span class="text">
 		<span class="name">{railed ? who.rota.split(' ')[0] : who.rota}</span>
-		{#if !railed}<span class="role">{role}</span>{/if}
+		{#if !railed}<span class="role">{xp ? `Level ${xp.level}, ${xp.title}` : role}</span>{/if}
 	</span>
 	<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} stroke={2.4} /></span>
 	<span class="visually-hidden">: your settings and sign out</span>
@@ -178,6 +239,11 @@
 		cursor: pointer;
 		transition: background-color var(--dur-1) var(--press);
 	}
+	.ringed {
+		display: inline-flex;
+		flex: none;
+		border-radius: var(--r-pill);
+	}
 	.who:hover,
 	.who[aria-expanded='true'] {
 		background: var(--side-hover);
@@ -197,6 +263,29 @@
 		align-items: center;
 		justify-content: center;
 		font-weight: 700;
+	}
+	.gameline {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--sf2);
+		color: var(--ink);
+		text-decoration: none;
+		min-height: 44px;
+	}
+	.gameline:hover {
+		background: var(--accbg);
+	}
+	.gl {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.gl small {
+		color: var(--ink2);
+		font-size: var(--t-xs);
 	}
 	.text {
 		flex: 1;

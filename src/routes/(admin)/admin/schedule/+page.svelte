@@ -14,6 +14,7 @@
 	import { SLOT_INFO, cellKey, shown } from '#lib/admin-info.js';
 	import { CellEdits } from '#lib/admin-cells.svelte.js';
 	import { rise, vtName } from '#lib/motion.js';
+	import { edgeFade } from '#lib/edge-fade.js';
 	import {
 		Badge,
 		Button,
@@ -27,7 +28,9 @@
 		Toolbar
 	} from '#lib/components/ui/index.js';
 	import AdminHeader from '../AdminHeader.svelte';
+	import SupervisionCard from '#lib/components/minors/SupervisionCard.svelte';
 	import EditCell from '../EditCell.svelte';
+	import GapCover from '#lib/components/admin/GapCover.svelte';
 	import ScheduleBoard from './ScheduleBoard.svelte';
 	import { rowLabel } from '../format.js';
 	import type { PageProps } from './$types';
@@ -36,6 +39,7 @@
 	type Svc = (typeof data.services)[number];
 
 	let { data }: PageProps = $props();
+	const now = Date.now();
 
 	const edits = new CellEdits();
 	let filter = $state('all');
@@ -47,6 +51,10 @@
 		else u.searchParams.delete('view');
 		goto(u.search || u.pathname, { replace: true, reset: false });
 	}
+	let showEarlier = $state(false);
+	// A phone shows the next few Sundays, the rest one tap away (the grid has them all).
+	const PHONE_ROWS = 4;
+	let allOnPhone = $state(false);
 	let selId = $state<string | null>(null);
 	let panelOpen = $state(false);
 
@@ -86,26 +94,35 @@
 
 	// Gaps are the six service jobs only: an empty Photo or Video is nobody doing it.
 	const gapsIn = (s: Svc) => SERVICE_SLOT_KEYS.filter((k) => s.slots[k] === '').length;
+	// Gaps are only ever counted on Sundays still to come.
 	const withGaps = $derived(data.services.filter((s) => gapsIn(s) > 0));
-	const shownServices = $derived(filter === 'gaps' ? withGaps : data.services);
-	const sel = $derived(data.services.find((s) => s.id === selId) ?? null);
+	const all = $derived(showEarlier ? [...data.earlier, ...data.services] : data.services);
+	const shownServices = $derived(filter === 'gaps' ? withGaps : all);
+	const sel = $derived(all.find((s) => s.id === selId) ?? null);
 	const selIdx = $derived(shownServices.findIndex((s) => s.id === selId));
 	// One anchor (and one shared-element name) per date, on its first service.
 	const firstOfDate = $derived(
-		new Set(
-			data.services
-				.filter((s, i, all) => all.findIndex((x) => x.date === s.date) === i)
-				.map((s) => s.id)
-		)
+		new Set(all.filter((s, i) => all.findIndex((x) => x.date === s.date) === i).map((s) => s.id))
 	);
 
-	/** What standby, learning, away and the note hold, in a few words. */
-	function extras(s: Svc): string {
+	/** How the Sunday's filled jobs stand: said "I'll be there", not yet, and still needed. */
+	function tally(s: Svc) {
+		const st = Object.values(data.states[s.id] ?? {});
+		return {
+			confirmed: st.filter((x) => x?.status === 'confirmed').length,
+			notYet: st.filter((x) => x?.status === 'not-yet').length,
+			needed: gapsIn(s)
+		};
+	}
+
+	/** The one quiet line under a Sunday's date: how its filled jobs stand. Standby, learning,
+	 *  away and the note are in the Sunday's panel, not here. */
+	function summary(s: Svc): string {
+		const t = tally(s);
 		const out: string[] = [];
-		if (s.standby) out.push(`Standby ${s.standby}`);
-		if (s.learning) out.push(`Learning ${s.learning}`);
-		if (s.away.length) out.push(`${s.away.length} away`);
-		if (s.note) out.push(s.note);
+		if (s.special) out.push('Special');
+		if (t.confirmed) out.push(`${t.confirmed} confirmed`);
+		if (t.notYet) out.push(`${t.notYet} not yet`);
 		return out.join(', ');
 	}
 	const open = (id: string) => {
@@ -130,7 +147,9 @@
 <AdminHeader>
 	{#snippet actions()}
 		{#if withGaps.length}
-			<Button icon="calendar" onclick={() => open(withGaps[0].id)}>Fill the next gap</Button>
+			<Button data-tour="fill-gap" icon="calendar" onclick={() => open(withGaps[0].id)}>
+				Fill the next gap
+			</Button>
 		{/if}
 	{/snippet}
 	{#snippet meta()}
@@ -141,6 +160,8 @@
 		{/if}
 	{/snippet}
 </AdminHeader>
+
+<SupervisionCard flags={data.supervision} />
 
 {#if data.services.length === 0}
 	<Card>
@@ -154,6 +175,7 @@
 			{#snippet start()}
 				<Segmented
 					name="sched-view"
+					tour="schedule-view"
 					legend="Which Sundays to show"
 					bind:value={filter}
 					options={[
@@ -171,9 +193,20 @@
 						{ value: 'board', label: 'Board' }
 					]}
 				/>
+				{#if data.earlier.length && filter === 'all'}
+					<Button
+						size="sm"
+						variant="quiet"
+						icon="clock"
+						aria-pressed={showEarlier}
+						onclick={() => (showEarlier = !showEarlier)}
+					>
+						{showEarlier ? 'Hide earlier Sundays' : `Show earlier Sundays (${data.earlier.length})`}
+					</Button>
+				{/if}
 			{/snippet}
 		</Toolbar>
-		<p class="adm-meta">
+		<p class="adm-meta" data-tour="schedule-legend">
 			Open a Sunday to change it.{' '}<span class="kbd-only">Enter saves, Esc puts it back.</span>
 			<StatusMark>Confirmed</StatusMark> means they said "I'll be there"; a name alone is not yet.
 		</p>
@@ -188,12 +221,13 @@
 			<ScheduleBoard
 				services={shownServices}
 				states={data.states}
+				today={data.services[0]?.id ?? ''}
 				creative={data.creativeSlots}
 				{edits}
 				onopen={open}
 			/>
 		{:else}
-			<div class="adm-grid">
+			<div class="adm-grid" data-tour="schedule-board" use:edgeFade={{ left: false }}>
 				<table>
 					<caption class="visually-hidden">Schedule, next {data.weeks} weeks</caption>
 					<thead>
@@ -207,13 +241,18 @@
 							{/each}
 						</tr>
 					</thead>
-					<tbody>
-						{#each shownServices as s (s.id)}
+					<tbody class:fewer={!allOnPhone}>
+						{#each shownServices as s, i (s.id)}
 							{@const gaps = gapsIn(s)}
+							{@const t = tally(s)}
 							{@const first = firstOfDate.has(s.id)}
 							<!-- Clicking anywhere on the row is a mouse shortcut; the date button is the real control. -->
 							<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-							<tr id={first ? `week-${s.date}` : undefined} onclick={() => open(s.id)}>
+							<tr
+								id={first ? `week-${s.date}` : undefined}
+								class:late={i >= PHONE_ROWS}
+								onclick={() => open(s.id)}
+							>
 								<th scope="row">
 									<button
 										type="button"
@@ -221,17 +260,16 @@
 										onclick={(e) => (e.stopPropagation(), open(s.id))}
 									>
 										<strong style:view-transition-name={first ? vtName('week', s.date) : undefined}>
-											{rowLabel(s, data.services)}
+											{rowLabel(s, all)}
 										</strong>
 										<span class="tags">
 											{#if gaps > 0}
-												<Badge tone="warn">{gaps} {gaps === 1 ? 'gap' : 'gaps'}</Badge>
+												<Badge tone="warn">{t.needed} needed</Badge>
 											{:else}
 												<Badge tone="ok">All filled</Badge>
 											{/if}
-											{#if s.special}<Badge tone="info">Special</Badge>{/if}
 										</span>
-										{#if extras(s)}<span class="adm-meta">{extras(s)}</span>{/if}
+										{#if summary(s)}<span class="adm-meta">{summary(s)}</span>{/if}
 									</button>
 								</th>
 								{#each slotKeys as k (k)}
@@ -245,7 +283,11 @@
 										class:quiet={v === NOT_NEEDED || (v === '' && isCreativeSlot(k))}
 									>
 										{#if v === ''}
-											<span class="fill">{isCreativeSlot(k) ? 'Add' : 'Fill'}</span>
+											{#if isCreativeSlot(k)}
+												<span class="adm-opt">Add</span>
+											{:else}
+												<span class="adm-fill">Needed</span>
+											{/if}
 										{:else}
 											<strong class:muted={v === NOT_NEEDED}>{shown(v)}</strong>
 											{#if unsavedCell(key, s.slots[k] ?? '')}
@@ -265,17 +307,27 @@
 					</tbody>
 				</table>
 			</div>
+			{#if shownServices.length > PHONE_ROWS}
+				<div class="phone-more">
+					<Button variant="secondary" onclick={() => (allOnPhone = !allOnPhone)}>
+						{allOnPhone
+							? 'Show fewer Sundays'
+							: `Show ${shownServices.length - PHONE_ROWS} more Sundays`}
+					</Button>
+				</div>
+			{/if}
 		{/if}
 	</div>
 
-	<DetailPanel bind:open={panelOpen} title={sel ? rowLabel(sel, data.services) : 'Sunday'}>
+	<DetailPanel bind:open={panelOpen} title={sel ? rowLabel(sel, all) : 'Sunday'}>
 		{#if sel}
-			{@const day = rowLabel(sel, data.services)}
+			{@const day = rowLabel(sel, all)}
 			{@const addKey = cellKey.away(sel.id, '')}
 			<div class="panel">
 				{#if sel.special}<p><Badge tone="info">Special service</Badge></p>{/if}
 				{#each slotKeys as k (k)}
 					{@const st = data.states[sel.id]?.[k]}
+					{@const gap = data.gaps[`${sel.id}:${k}`]}
 					<div class="slot">
 						<span class="slot-head">
 							<JobCell job={SLOT_INFO[k].tone as Job} name={SLOT_INFO[k].job} />
@@ -301,6 +353,9 @@
 							needed={!isCreativeSlot(k)}
 							shownValue={isCreativeSlot(k) ? (v) => v || 'Nobody' : shown}
 						/>
+						{#if gap && !(sel.slots[k] ?? '')}
+							<GapCover {gap} canEdit={data.canEdit} showJob={false} {now} lead />
+						{/if}
 					</div>
 				{/each}
 
@@ -456,6 +511,13 @@
 	.edge {
 		border-left: 1px solid var(--ln2);
 	}
+	/* The date reads on one line where it can (the sticky first column). */
+	tbody th {
+		min-width: 9.5rem;
+	}
+	tbody th strong {
+		white-space: nowrap;
+	}
 	td > strong {
 		display: block;
 	}
@@ -465,16 +527,6 @@
 	}
 	.gapcell {
 		background: var(--warnbg);
-	}
-	.fill {
-		display: inline-flex;
-		align-items: center;
-		min-height: 40px;
-		padding: 0 var(--s-4);
-		border: 2px dashed var(--warn);
-		border-radius: var(--r-pill);
-		color: var(--warn);
-		font-weight: 700;
 	}
 	.day {
 		display: flex;
@@ -534,12 +586,15 @@
 	.add {
 		align-items: flex-start;
 	}
+	.phone-more {
+		display: none;
+	}
+	/* A phone: one row a Sunday (date and how it stands); the jobs are in the panel it opens. */
 	@media (max-width: 719px) {
 		table,
 		tbody,
 		tr,
-		th,
-		td {
+		th {
 			display: block;
 		}
 		thead {
@@ -548,37 +603,26 @@
 			width: 1px;
 			height: 1px;
 		}
-		tbody {
-			display: flex;
-			flex-direction: column;
-			gap: var(--s-3);
+		td,
+		tbody.fewer tr.late {
+			display: none;
 		}
-		tr {
-			background: var(--sf);
+		tbody {
 			border-radius: var(--r-lg);
+			background: var(--sf);
 			box-shadow: var(--e-1);
 			overflow: clip;
 		}
-		td {
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-			gap: var(--s-3);
-			min-height: 52px;
-			text-align: right;
+		tbody th {
+			padding: var(--s-1) var(--s-4);
 		}
-		td::before {
-			content: attr(data-label);
-			font-size: var(--t-sm);
-			font-weight: 600;
-			color: var(--ink3);
-			text-align: left;
+		.day {
+			width: 100%;
+			min-height: 60px;
+			justify-content: center;
 		}
-		.edge {
-			border-left: 0;
-		}
-		td.quiet {
-			display: none;
+		.phone-more {
+			display: block;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

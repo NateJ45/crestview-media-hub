@@ -1,0 +1,489 @@
+// Member profiles over D1 (table `profiles`, migration 0036) and avatar files in R2 (binding
+// MEDIA, prefix `avatars/`). README "Profiles and team directory".
+//
+// These helpers do not check who is asking: every load and action calls requireCan first.
+// `person` is always the viewer's own key (personKey(locals)), never a form field, except in
+// `setHidden`, where a coordinator (profiles.moderate) names whose picture or words to hide.
+// Nothing here writes to the Sheet.
+import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
+import { imageSize } from '#lib/editor/image-size.js';
+import {
+	AVATAR_MIMES,
+	byDirectoryOrder,
+	EMPTY_TEXT,
+	faceKey,
+	isEmblem,
+	isTone,
+	PROFILE_LIMITS,
+	type AvatarMime,
+	type AvatarTone,
+	type DirectoryPerson,
+	type Face,
+	type Faces,
+	type ProfileText
+} from '#lib/profiles.js';
+import { contactLocked, minorKey, teamPhotoAllowed } from '#lib/minors.js';
+import type { Person } from '#lib/rota-types.js';
+import { parseCoordinators } from './access.js';
+import { audit, getMeta, listPeople, listTraining, todayIso } from './db.js';
+import { minorsNow, sharingIsLocked, type MinorSummary } from './minors.js';
+import { listGrants } from './role-grants.js';
+import { trainingRow } from './training-paths.js';
+
+export interface Profile extends ProfileText {
+	person: string;
+	phone: string;
+	showEmail: boolean;
+	showPhone: boolean;
+	avatarKind: '' | 'initial' | 'emblem' | 'photo';
+	avatarRef: string;
+	avatarTone: AvatarTone;
+	avatarMime: string;
+	pictureHidden: boolean;
+	textHidden: boolean;
+	nudged: boolean;
+}
+
+interface Row {
+	person: string;
+	display_name: string;
+	pronouns: string;
+	bio: string;
+	does: string;
+	fact: string;
+	phone: string;
+	show_email: number;
+	show_phone: number;
+	avatar_kind: Profile['avatarKind'];
+	avatar_ref: string;
+	avatar_tone: string;
+	avatar_mime: string;
+	picture_hidden_at: string | null;
+	text_hidden_at: string | null;
+	nudged_at: string | null;
+}
+
+const toProfile = (r: Row): Profile => ({
+	person: r.person,
+	displayName: r.display_name,
+	pronouns: r.pronouns,
+	bio: r.bio,
+	does: r.does,
+	fact: r.fact,
+	phone: r.phone,
+	showEmail: !!r.show_email,
+	showPhone: !!r.show_phone,
+	avatarKind: r.avatar_kind,
+	avatarRef: r.avatar_ref,
+	avatarTone: isTone(r.avatar_tone) ? r.avatar_tone : '',
+	avatarMime: r.avatar_mime,
+	pictureHidden: !!r.picture_hidden_at,
+	textHidden: !!r.text_hidden_at,
+	nudged: !!r.nudged_at
+});
+
+export const blankProfile = (person: string): Profile => ({
+	...EMPTY_TEXT,
+	person,
+	phone: '',
+	showEmail: false,
+	showPhone: false,
+	avatarKind: '',
+	avatarRef: '',
+	avatarTone: '',
+	avatarMime: '',
+	pictureHidden: false,
+	textHidden: false,
+	nudged: false
+});
+
+export async function getProfile(db: D1Database, person: string): Promise<Profile> {
+	const r = await db.prepare(`SELECT * FROM profiles WHERE person = ?`).bind(person).first<Row>();
+	return r ? toProfile(r) : blankProfile(person);
+}
+
+export async function listProfiles(db: D1Database): Promise<Profile[]> {
+	const { results } = await db.prepare(`SELECT * FROM profiles`).all<Row>();
+	return results.map(toProfile);
+}
+
+/** Has this person said anything about themselves yet? Drives the gentle prompts. */
+export const isEmptyProfile = (p: Profile): boolean =>
+	!p.displayName && !p.pronouns && !p.bio && !p.does && !p.fact && !p.avatarKind;
+
+async function ensureRow(db: D1Database, person: string, now: string): Promise<void> {
+	if (!person) throw new Error('No person to save a profile for.');
+	await db
+		.prepare(
+			`INSERT INTO profiles (person, updated_at) VALUES (?, ?) ON CONFLICT (person) DO NOTHING`
+		)
+		.bind(person, now)
+		.run();
+}
+
+/** A display name may not be another Roster person's rota name (nobody poses as someone). */
+export function nameTaken(people: readonly Person[], person: string, displayName: string): boolean {
+	const wanted = faceKey(displayName);
+	return (
+		!!wanted &&
+		wanted !== faceKey(person) &&
+		people.some((p) => faceKey(p.rota) === wanted && faceKey(p.rota) !== faceKey(person))
+	);
+}
+
+export async function saveText(
+	db: D1Database,
+	person: string,
+	t: ProfileText,
+	now = new Date()
+): Promise<void> {
+	const at = now.toISOString();
+	await ensureRow(db, person, at);
+	await db
+		.prepare(
+			`UPDATE profiles SET display_name = ?, pronouns = ?, bio = ?, does = ?, fact = ?, updated_at = ?
+			 WHERE person = ?`
+		)
+		.bind(t.displayName, t.pronouns, t.bio, t.does, t.fact, at, person)
+		.run();
+}
+
+/**
+ * The two contact switches and the person's own number. Saving also ends the nudge. For an
+ * under-18 without a guardian's agreement the switches are stored OFF whatever was asked.
+ */
+export async function saveSharing(
+	db: D1Database,
+	person: string,
+	s: { showEmail: boolean; showPhone: boolean; phone: string },
+	now = new Date()
+): Promise<void> {
+	const at = now.toISOString();
+	await ensureRow(db, person, at);
+	const locked = await sharingIsLocked(db, person, todayIso(now));
+	await db
+		.prepare(
+			`UPDATE profiles SET show_email = ?, show_phone = ?, phone = ?,
+			 nudged_at = COALESCE(nudged_at, ?), updated_at = ? WHERE person = ?`
+		)
+		.bind(!locked && s.showEmail, !locked && s.showPhone && !!s.phone, s.phone, at, at, person)
+		.run();
+}
+
+export async function dismissNudge(
+	db: D1Database,
+	person: string,
+	now = new Date()
+): Promise<void> {
+	const at = now.toISOString();
+	await ensureRow(db, person, at);
+	await db
+		.prepare(`UPDATE profiles SET nudged_at = COALESCE(nudged_at, ?) WHERE person = ?`)
+		.bind(at, person)
+		.run();
+}
+
+// ---- Avatar files ----
+
+export const avatarKey = (id: string, size: number) => `avatars/${id}/${size}`;
+
+export interface AvatarFile {
+	mime: string;
+	bytes: Uint8Array;
+}
+
+export type AvatarProblem = 'no-file' | 'type' | 'too-big' | 'size' | 'metadata';
+export const AVATAR_PROBLEM_WORDS: Record<AvatarProblem, string> = {
+	'no-file': 'No picture came through. Please pick it again.',
+	type: 'That file is not a picture we can use. Try a JPEG, PNG or WebP photo.',
+	'too-big': 'That picture came out too large. Try another one.',
+	size: 'That picture came out the wrong shape. Please crop it again.',
+	metadata: 'That picture still carries camera details. Please crop it here before saving.'
+};
+
+const has = (b: Uint8Array, text: string, from = 0, to = b.length): boolean => {
+	const end = Math.min(to, b.length) - text.length;
+	for (let i = from; i <= end; i++) {
+		let j = 0;
+		while (j < text.length && b[i + j] === text.charCodeAt(j)) j++;
+		if (j === text.length) return true;
+	}
+	return false;
+};
+
+/** What the bytes really are; the declared type is never trusted on its own. */
+export function sniffAvatar(b: Uint8Array): AvatarMime | null {
+	if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+	if (has(b, 'RIFF', 0, 4) && has(b, 'WEBP', 8, 12)) return 'image/webp';
+	return null;
+}
+
+/**
+ * Camera details (EXIF, XMP: where and when) must not be stored. A canvas writes neither.
+ * Walks the file's own parts, so compressed picture data can never look like one.
+ */
+export function hasMetadata(b: Uint8Array): boolean {
+	if (sniffAvatar(b) === 'image/webp') {
+		for (let i = 12; i + 8 <= b.length;) {
+			if (has(b, 'EXIF', i, i + 4) || has(b, 'XMP ', i, i + 4)) return true;
+			const len = (b[i + 4] | (b[i + 5] << 8) | (b[i + 6] << 16) | (b[i + 7] << 24)) >>> 0;
+			i += 8 + len + (len % 2);
+		}
+		return false;
+	}
+	// JPEG: any APP1 segment (EXIF or XMP) before the picture data starts.
+	for (let i = 2; i + 4 <= b.length && b[i] === 0xff;) {
+		const marker = b[i + 1];
+		if (marker === 0xda || marker === 0xd9) break;
+		if (marker === 0xe1) return true;
+		i += 2 + ((b[i + 2] << 8) | b[i + 3]);
+	}
+	return false;
+}
+
+export function checkAvatarFile(
+	file: AvatarFile | null,
+	side: number,
+	maxBytes: number
+): AvatarProblem | null {
+	if (!file || file.bytes.byteLength === 0) return 'no-file';
+	if (file.bytes.byteLength > maxBytes) return 'too-big';
+	const real = sniffAvatar(file.bytes);
+	if (!real || real !== file.mime || !(AVATAR_MIMES as readonly string[]).includes(file.mime))
+		return 'type';
+	const dim = imageSize(real, file.bytes);
+	if (!dim || dim.width !== side || dim.height !== side) return 'size';
+	if (hasMetadata(file.bytes)) return 'metadata';
+	return null;
+}
+
+async function dropFiles(bucket: R2Bucket, p: Profile): Promise<void> {
+	// A picture a coordinator hid is kept (nothing is deleted by or around a hide).
+	if (p.avatarKind !== 'photo' || !p.avatarRef || p.pictureHidden) return;
+	await bucket.delete([
+		avatarKey(p.avatarRef, PROFILE_LIMITS.big),
+		avatarKey(p.avatarRef, PROFILE_LIMITS.small)
+	]);
+}
+
+async function setAvatarColumns(
+	db: D1Database,
+	person: string,
+	kind: Profile['avatarKind'],
+	ref: string,
+	tone: AvatarTone,
+	mime: string,
+	now: Date
+): Promise<void> {
+	const at = now.toISOString();
+	await ensureRow(db, person, at);
+	await db
+		.prepare(
+			`UPDATE profiles SET avatar_kind = ?, avatar_ref = ?, avatar_tone = ?, avatar_mime = ?,
+			 updated_at = ? WHERE person = ?`
+		)
+		.bind(kind, ref, tone, mime, at, person)
+		.run();
+}
+
+export async function savePhoto(
+	db: D1Database,
+	bucket: R2Bucket,
+	person: string,
+	files: { big: AvatarFile | null; small: AvatarFile | null },
+	now = new Date()
+): Promise<{ ok: true; id: string } | { ok: false; problem: AvatarProblem }> {
+	const problem =
+		checkAvatarFile(files.big, PROFILE_LIMITS.big, PROFILE_LIMITS.bigBytes) ??
+		checkAvatarFile(files.small, PROFILE_LIMITS.small, PROFILE_LIMITS.smallBytes);
+	if (problem) return { ok: false, problem };
+	const before = await getProfile(db, person);
+	const id = crypto.randomUUID().replaceAll('-', '');
+	const put = (side: number, f: AvatarFile) =>
+		bucket.put(avatarKey(id, side), f.bytes, { httpMetadata: { contentType: f.mime } });
+	await put(PROFILE_LIMITS.big, files.big!);
+	await put(PROFILE_LIMITS.small, files.small!);
+	await setAvatarColumns(db, person, 'photo', id, '', files.big!.mime, now);
+	await dropFiles(bucket, before);
+	return { ok: true, id };
+}
+
+/** A drawn avatar instead of a photo: the initial on a job colour, or an emblem. */
+export async function saveDrawn(
+	db: D1Database,
+	bucket: R2Bucket,
+	person: string,
+	choice: { kind: unknown; emblem: unknown; tone: unknown },
+	now = new Date()
+): Promise<boolean> {
+	if (!isTone(choice.tone)) return false;
+	if (choice.kind !== 'initial' && choice.kind !== 'emblem') return false;
+	if (choice.kind === 'emblem' && !isEmblem(choice.emblem)) return false;
+	const before = await getProfile(db, person);
+	await setAvatarColumns(
+		db,
+		person,
+		choice.kind,
+		choice.kind === 'emblem' ? String(choice.emblem) : '',
+		choice.tone,
+		'',
+		now
+	);
+	await dropFiles(bucket, before);
+	return true;
+}
+
+/** "Remove my picture": back to the plain initial. */
+export async function removePicture(
+	db: D1Database,
+	bucket: R2Bucket,
+	person: string,
+	now = new Date()
+): Promise<void> {
+	const before = await getProfile(db, person);
+	await setAvatarColumns(db, person, '', '', '', '', now);
+	await dropFiles(bucket, before);
+}
+
+// ---- Coordinators: hide and show again ----
+
+export async function setHidden(
+	db: D1Database,
+	by: string,
+	person: string,
+	what: 'picture' | 'text',
+	hidden: boolean,
+	now = new Date()
+): Promise<boolean> {
+	const at = what === 'picture' ? 'picture_hidden_at' : 'text_hidden_at';
+	const who = what === 'picture' ? 'picture_hidden_by' : 'text_hidden_by';
+	const r = await db
+		.prepare(`UPDATE profiles SET ${at} = ?, ${who} = ? WHERE person = ?`)
+		.bind(hidden ? now.toISOString() : null, hidden ? by : null, person)
+		.run();
+	if (!r.meta.changes) return false;
+	await audit(db, by, hidden ? 'profile.hide' : 'profile.show', { person, what });
+	return true;
+}
+
+// ---- Reading ----
+
+export function faceOf(p: Profile): Face | null {
+	if (p.pictureHidden || !p.avatarKind) return null;
+	if (p.avatarKind === 'photo') return p.avatarRef ? { kind: 'photo', id: p.avatarRef } : null;
+	if (p.avatarKind === 'emblem')
+		return isEmblem(p.avatarRef)
+			? { kind: 'emblem', emblem: p.avatarRef, tone: p.avatarTone }
+			: null;
+	return { kind: 'initial', tone: p.avatarTone };
+}
+
+/** The face as the team may see it: no photo where "team area" was answered not agreed. */
+function teamFace(p: Profile, minor: MinorSummary | undefined): Face | null {
+	const face = faceOf(p);
+	return face?.kind === 'photo' && !teamPhotoAllowed(minor && { team: minor.consent.team.value })
+		? null
+		: face;
+}
+
+/** Every chosen avatar, for signed-in team pages only (never a public page). */
+export async function loadFaces(db: D1Database, today = todayIso()): Promise<Faces> {
+	const out: Faces = {};
+	const [profiles, minors] = await Promise.all([listProfiles(db), minorsNow(db, today)]);
+	for (const p of profiles) {
+		const face = teamFace(p, minors.get(minorKey(p.person)));
+		if (face) out[faceKey(p.person)] = face;
+	}
+	return out;
+}
+
+/** The stored file of a photo that may be shown just now; null when removed or hidden. */
+export async function visiblePhoto(
+	db: D1Database,
+	id: string,
+	today = todayIso()
+): Promise<{ mime: string } | null> {
+	const r = await db
+		.prepare(
+			`SELECT person, avatar_mime AS mime FROM profiles
+			 WHERE avatar_ref = ? AND avatar_kind = 'photo' AND picture_hidden_at IS NULL`
+		)
+		.bind(id)
+		.first<{ person: string; mime: string }>();
+	if (!r) return null;
+	const minor = (await minorsNow(db, today)).get(minorKey(r.person));
+	if (!teamPhotoAllowed(minor && { team: minor.consent.team.value })) return null;
+	return { mime: r.mime };
+}
+
+const onRota = (p: Person) => p.status.trim().toLowerCase() === 'on rota';
+
+/**
+ * The team directory: Roster people On rota, plus anyone Setup names as a coordinator.
+ * Contact details are included only where the person's own switch is on, for every viewer
+ * (coordinators keep seeing the Roster on /admin/people), and never for an under-18 whose
+ * sharing is locked. Nothing here says who is under 18. Never away dates.
+ */
+export async function loadDirectory(
+	db: D1Database,
+	viewer: { person: string; moderate: boolean },
+	today = todayIso()
+): Promise<DirectoryPerson[]> {
+	const [people, training, meta, profiles, grants, minors] = await Promise.all([
+		listPeople(db),
+		listTraining(db),
+		getMeta(db),
+		listProfiles(db),
+		listGrants(db),
+		minorsNow(db, today)
+	]);
+	const coordinators = parseCoordinators(meta?.setup?.coordinators);
+	const byPerson = new Map(profiles.map((p) => [faceKey(p.person), p]));
+	const live = grants.filter((g) => !g.revokedAt);
+	return people
+		.filter((p) => onRota(p) || coordinators.includes(faceKey(p.rota)))
+		.map((p): DirectoryPerson => {
+			const prof = byPerson.get(faceKey(p.rota)) ?? blankProfile(p.rota);
+			const row = trainingRow(training, p);
+			const coordinator = coordinators.includes(faceKey(p.rota));
+			const mine = live.filter((g) =>
+				g.kind === 'rota'
+					? faceKey(g.subject) === faceKey(p.rota)
+					: !!p.email && faceKey(g.subject) === faceKey(p.email)
+			);
+			const tags = [
+				...(coordinator ? ['Coordinator'] : []),
+				...(mine.some((g) => g.role === 'worshipLead') ? ['Worship leader'] : []),
+				...(mine.some((g) => g.role === 'editor') ? ['Editor'] : [])
+			];
+			const words = prof.textHidden ? EMPTY_TEXT : prof;
+			const minor = minors.get(faceKey(p.rota));
+			const locked = contactLocked(minor && { sharing: minor.sharing.value });
+			return {
+				rota: p.rota,
+				name: words.displayName || p.rota,
+				you: faceKey(p.rota) === faceKey(viewer.person),
+				coordinator,
+				tags,
+				jobs: TRAINING_JOBS.flatMap((job) => {
+					const level = (row?.[job] ?? '').trim().toLowerCase();
+					if (level !== 'trained' && level !== 'training') return [];
+					return [{ job, label: TRAINING_INFO[job].job, tone: TRAINING_INFO[job].tone, level }];
+				}),
+				pronouns: words.pronouns,
+				bio: words.bio,
+				does: words.does,
+				fact: words.fact,
+				email: prof.showEmail && !locked ? p.email.trim() : '',
+				phone: prof.showPhone && !locked ? prof.phone : '',
+				hidden: viewer.moderate ? { picture: prof.pictureHidden, text: prof.textHidden } : null,
+				has: viewer.moderate
+					? {
+							picture: !!prof.avatarKind,
+							text: !!(prof.displayName || prof.pronouns || prof.bio || prof.does || prof.fact)
+						}
+					: null
+			};
+		})
+		.sort(byDirectoryOrder);
+}

@@ -4,11 +4,25 @@ import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
 import { listPeople, listTraining, todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
+import { can } from '#lib/capabilities.js';
+import { cancelPlan, planDays, planFor, setPlan } from '#lib/server/newcomer.js';
 import { callAction } from '#lib/server/sheet.js';
 import { requestPull } from '#lib/server/sync.js';
 import { findPerson, profileData } from '#lib/server/people-profile.js';
+import { flagsFor } from '#lib/minors.js';
+import {
+	getMinor,
+	markMinor,
+	removeMark,
+	saveConsent,
+	saveGuardian,
+	supervisionFor,
+	type MinorOutcome
+} from '#lib/server/minors.js';
 import { isTrainingJob, signOff, undoSignOff } from '#lib/server/training-paths.js';
 import { listPages } from '#lib/server/wiki.js';
+import { thanksFor } from '#lib/server/thanks.js';
+import { buildProfile, loadXpFacts } from '#lib/server/xp.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params, depends }) => {
@@ -19,7 +33,50 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		listPages(env.DB)
 	]);
 	if (!profile) error(404, 'Nobody on the Roster has that name.');
-	return { ...profile, guides: pages.map((p) => ({ slug: p.slug, title: p.title })) };
+	// Their level and badges, read-only (never a ranking: one person at a time).
+	const bundle = await loadXpFacts(env.DB, {
+		person: profile.person.rota,
+		rota: profile.person.rota,
+		roles: ['volunteer'],
+		today: todayIso()
+	}).catch(() => null);
+	const gp = bundle && buildProfile(bundle, null, todayIso());
+	const game = gp && {
+		level: gp.level.def.level,
+		title: gp.level.def.title,
+		xp: gp.total,
+		earned: gp.earned
+	};
+	// The first (shadow) Sunday card: only for people who may plan one.
+	const today = todayIso();
+	const firstSunday = can(locals.roles, 'newcomers.manage')
+		? {
+				plan: await planFor(env.DB, profile.person.rota),
+				days: await planDays(env.DB, today),
+				buddies: (await listPeople(env.DB))
+					.filter((p) => p.status === 'On rota' && p.rota !== profile.person.rota)
+					.map((p) => p.rota)
+					.sort((a, b) => a.localeCompare(b))
+			}
+		: null;
+	// Under 18 (minors.read only): the record with its guardian, and prompts about them.
+	const under18 = can(locals.roles, 'minors.read')
+		? {
+				record: await getMinor(env.DB, profile.person.rota, today),
+				flags: flagsFor(await supervisionFor(env.DB, today), profile.person.rota),
+				today
+			}
+		: null;
+	return {
+		...profile,
+		under18,
+		game,
+		firstSunday,
+		thanks: can(locals.roles, 'thanks.give')
+			? await thanksFor(env.DB, profile.person.rota, 20)
+			: null,
+		guides: pages.map((p) => ({ slug: p.slug, title: p.title }))
+	};
 };
 
 async function who(db: D1Database, name: string) {
@@ -28,7 +85,81 @@ async function who(db: D1Database, name: string) {
 	return person;
 }
 
+const answer = (r: MinorOutcome) =>
+	r.ok ? { ok: true, message: r.message } : fail(400, { ok: false, message: r.message });
+
+/** Every under-18 change: the capability, then the person from the address, never a field. */
+async function minorChange(locals: App.Locals, url: URL, name: string) {
+	const { rota: by } = requireCan(locals, 'minors.manage', url);
+	return { by, person: (await who(env.DB, name)).rota };
+}
+
 export const actions: Actions = {
+	minorMark: async ({ locals, url, params, request }) => {
+		const { by, person } = await minorChange(locals, url, params.name);
+		const f = await request.formData();
+		const turns18 = `${f.get('year') ?? ''}-${String(f.get('month') ?? '').padStart(2, '0')}`;
+		return answer(await markMinor(env.DB, person, turns18, by));
+	},
+	minorGuardian: async ({ locals, url, params, request }) => {
+		const { by, person } = await minorChange(locals, url, params.name);
+		const f = await request.formData();
+		return answer(
+			await saveGuardian(
+				env.DB,
+				person,
+				{
+					name: f.get('guardianName'),
+					relationship: f.get('relationship'),
+					phone: f.get('guardianPhone'),
+					email: f.get('guardianEmail'),
+					copy: f.has('copy')
+				},
+				by
+			)
+		);
+	},
+	minorConsent: async ({ locals, url, params, request }) => {
+		const { by, person } = await minorChange(locals, url, params.name);
+		const f = await request.formData();
+		return answer(
+			await saveConsent(
+				env.DB,
+				person,
+				{
+					team: f.get('team'),
+					website: f.get('website'),
+					social: f.get('social'),
+					sharing: f.get('sharing')
+				},
+				by
+			)
+		);
+	},
+	minorRemove: async ({ locals, url, params }) => {
+		const { by, person } = await minorChange(locals, url, params.name);
+		return answer(await removeMark(env.DB, person, by));
+	},
+	// The first (shadow) Sunday: the hub's own table. Nothing goes to the Sheet, no email.
+	plan: async ({ locals, url, params, request }) => {
+		const { rota } = requireCan(locals, 'newcomers.manage', url);
+		const person = await who(env.DB, params.name);
+		const f = await request.formData();
+		const field = (k: string) => String(f.get(k) ?? '');
+		const r = await setPlan(
+			env.DB,
+			{ person: person.rota, date: field('date'), job: field('job'), buddy: field('buddy') },
+			rota,
+			todayIso()
+		);
+		return r.ok ? { ok: true, message: r.message } : fail(r.status, { message: r.message });
+	},
+	cancelPlan: async ({ locals, url, params }) => {
+		const { rota } = requireCan(locals, 'newcomers.manage', url);
+		const person = await who(env.DB, params.name);
+		const r = await cancelPlan(env.DB, person.rota, rota);
+		return r.ok ? { ok: true, message: r.message } : fail(r.status, { message: r.message });
+	},
 	signOff: async ({ locals, url, params, request }) => {
 		const { rota } = requireCan(locals, 'rota.edit', url);
 		const person = await who(env.DB, params.name);

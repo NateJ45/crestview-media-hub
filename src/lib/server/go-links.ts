@@ -257,7 +257,7 @@ export function notSwitchedOn(): Response {
 export function goHeaders(h: Headers): void {
 	h.set('cache-control', 'no-store');
 	// same-origin, not no-referrer: no-referrer makes the browser send `Origin: null` on the page's
-	// own form POST ("Change my mind"), which SvelteKit refuses as cross-site. same-origin still
+	// own form POST ("Change answer"), which SvelteKit refuses as cross-site. same-origin still
 	// keeps the token out of any request to another site.
 	h.set('referrer-policy', 'same-origin');
 	h.set('x-robots-tag', 'noindex');

@@ -2,14 +2,57 @@
 // urgent first, each a single link to the place that settles it. Counts come from the data
 // the overview already loads; nothing here decides what an open slot or an enquiry is.
 
-export type QueueKey = 'cant' | 'offers' | 'open' | 'enquiries' | 'signoffs' | 'sync';
+export type QueueKey =
+	| 'faults'
+	| 'guardian'
+	| 'cant'
+	| 'swaps'
+	| 'offers'
+	| 'open'
+	| 'enquiries'
+	| 'signoffs'
+	| 'feedback'
+	| 'flags'
+	| 'misses'
+	| 'sync';
+
+/** When a thing needs settling: now, for the next Sunday, or later. */
+export type QueueWhen = 'today' | 'sunday' | 'later';
+
+export const QUEUE_WHEN: { when: QueueWhen; label: string }[] = [
+	{ when: 'today', label: 'Today' },
+	{ when: 'sunday', label: 'This Sunday' },
+	{ when: 'later', label: 'Later' }
+];
+
+/** The kind chip on a row, and when each kind usually needs settling. */
+const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
+	sync: { kind: 'Sheet', when: 'today' },
+	faults: { kind: 'Fault', when: 'today' },
+	guardian: { kind: 'Under 18', when: 'today' },
+	cant: { kind: 'Cover', when: 'sunday' },
+	swaps: { kind: 'Swap', when: 'sunday' },
+	offers: { kind: 'Offer', when: 'sunday' },
+	open: { kind: 'Gap', when: 'sunday' },
+	enquiries: { kind: 'Enquiry', when: 'later' },
+	signoffs: { kind: 'Sign-off', when: 'later' },
+	feedback: { kind: 'Feedback', when: 'later' },
+	flags: { kind: 'Document', when: 'later' },
+	misses: { kind: 'Search', when: 'later' }
+};
 
 export interface QueueItem {
 	key: QueueKey;
+	/** The chip on the row: Gap, Cover, Fault... */
+	kind: string;
+	/** Today, this Sunday or later (the groups in Needs you). */
+	when: QueueWhen;
+	/** A gap row: the Sunday it is about, so the cover list can open in place. */
+	date?: string;
 	title: string;
 	detail: string;
 	href: string;
-	icon: 'user' | 'plus' | 'calendar' | 'mail' | 'route' | 'clock';
+	icon: 'user' | 'plus' | 'calendar' | 'mail' | 'route' | 'clock' | 'alert' | 'search' | 'book';
 }
 
 export interface QueueInput {
@@ -24,25 +67,71 @@ export interface QueueInput {
 	enquiries: number;
 	/** People whose next learning step is a coordinator's sign-off. */
 	signOffs: { person: string; job: string }[];
+	/** New feedback about the hub nobody has sorted (0 for anyone who cannot sort it). */
+	feedback?: number;
+	/** Library documents flagged as out of date (0 for anyone who cannot answer them). */
+	flags?: number;
+	/** The next service day, so gap rows and cover asks on it count as "this Sunday". */
+	nextDate?: string;
 	/** The live connection to the Sheet's copy is down, or there is no copy yet. */
-	sync: 'ok' | 'offline' | 'empty';
+	sync: 'ok' | 'offline' | 'empty' | 'stale';
+	/** New faults that are stopping someone: the item's name ('' when none) and the words. */
+	faults?: { title: string; what: string }[];
+	/** Searches several people made and found nothing for (search.manage). */
+	misses?: { words: string; devices: number }[];
+	/** Under-18s with no guardian contact on file: rota names (`minors.read` only). */
+	noGuardian?: string[];
+	/** Swaps two people agreed, waiting on a coordinator (swaps.approve): the sentence for each. */
+	swaps?: { title: string }[];
 }
 
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
+type Pushed = Omit<QueueItem, 'kind' | 'when'>;
+
 export function adminQueue(q: QueueInput): QueueItem[] {
-	const out: QueueItem[] = [];
+	const out: Pushed[] = [];
 	if (q.sync !== 'ok') {
 		out.push({
 			key: 'sync',
 			title:
-				q.sync === 'empty' ? 'No rota copy from the Sheet yet' : 'Not hearing from the rota copy',
+				q.sync === 'empty'
+					? 'No rota copy from the Sheet yet'
+					: q.sync === 'stale'
+						? 'The Sheet has not been checked lately'
+						: 'Not hearing from the rota copy',
 			detail:
 				q.sync === 'empty'
 					? 'Nothing below is real until the first sync.'
 					: 'Changes in the Sheet may be missing. It keeps trying.',
 			href: '/admin/setup',
 			icon: 'clock'
+		});
+	}
+	if (q.faults?.length) {
+		const [first] = q.faults;
+		const one = q.faults.length === 1;
+		out.push({
+			key: 'faults',
+			title: one
+				? `${first.title || 'A fault'} is stopping someone`
+				: `${q.faults.length} faults are stopping people`,
+			detail: one ? first.what : 'New reports. Open the fault list.',
+			href: '/admin/faults',
+			icon: 'alert'
+		});
+	}
+	if (q.noGuardian?.length) {
+		const [first] = q.noGuardian;
+		const one = q.noGuardian.length === 1;
+		out.push({
+			key: 'guardian',
+			title: one
+				? `${first} has no guardian contact`
+				: `${q.noGuardian.length} under-18s have no guardian contact`,
+			detail: one ? 'Marked under 18. Add who to call.' : 'Add who to call for each.',
+			href: one ? `/admin/people/${encodeURIComponent(first)}#under-18` : '/admin/people/under-18',
+			icon: 'user'
 		});
 	}
 	if (q.cant.length) {
@@ -55,6 +144,21 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 					: `${q.cant.length} people can't make it`,
 			detail: q.asked ? `Find cover. ${n(q.asked, 'ask')} waiting for an answer.` : 'Find cover.',
 			href: '#cover',
+			// The Sunday whose cover list opens in place (NeedsYou).
+			date: q.nextDate ?? q.weeks[0]?.date,
+			icon: 'user'
+		});
+	}
+	if (q.swaps?.length) {
+		const [first] = q.swaps;
+		const one = q.swaps.length === 1;
+		out.push({
+			key: 'swaps',
+			title: one ? first.title : `${q.swaps.length} swaps to approve`,
+			detail: one
+				? 'Approve it to change the rota.'
+				: 'People have agreed. Approve to change the rota.',
+			href: '#swaps',
 			icon: 'user'
 		});
 	}
@@ -64,6 +168,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			title: n(q.offers, 'offer to cover', 'offers to cover'),
 			detail: 'Someone says they can do it. Put them in.',
 			href: '#cover',
+			date: q.nextDate ?? q.weeks[0]?.date,
 			icon: 'plus'
 		});
 	}
@@ -77,6 +182,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				? `${later} more on later Sundays. Open the schedule.`
 				: 'Open the schedule to fill it.',
 			href: `/admin/schedule#week-${soonest.date}`,
+			date: soonest.date,
 			icon: 'calendar'
 		});
 	}
@@ -104,7 +210,46 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'route'
 		});
 	}
-	return out;
+	if (q.feedback) {
+		out.push({
+			key: 'feedback',
+			title: n(q.feedback, 'new piece of feedback', 'new pieces of feedback'),
+			detail: 'About the hub, from the team.',
+			href: '/admin/feedback',
+			icon: 'mail'
+		});
+	}
+	if (q.flags) {
+		out.push({
+			key: 'flags',
+			title: n(q.flags, 'document flagged as out of date', 'documents flagged as out of date'),
+			detail: 'Someone says it looks wrong or old. Check it.',
+			href: '/admin/wiki/library',
+			icon: 'book'
+		});
+	}
+	if (q.misses?.length) {
+		const [first] = q.misses;
+		out.push({
+			key: 'misses',
+			title:
+				q.misses.length === 1
+					? `People keep searching for "${first.words}"`
+					: `${q.misses.length} searches keep finding nothing`,
+			detail:
+				q.misses.length === 1
+					? `Searched on ${first.devices} devices in two weeks, with nothing found.`
+					: `Starting with "${first.words}".`,
+			href: '/admin/search',
+			icon: 'search'
+		});
+	}
+	return out.map((i) => {
+		const base = KIND[i.key];
+		// A gap on a later Sunday waits; one on the next service day is this Sunday's.
+		const when = i.key === 'open' && q.nextDate && i.date !== q.nextDate ? 'later' : base.when;
+		return { ...i, kind: base.kind, when };
+	});
 }
 
 /** The overview data the queue is built from (a subset of what `/admin` loads). */
@@ -120,6 +265,18 @@ export interface QueueSource {
 	}[];
 	offers: { status: string }[];
 	signOffs: { person: string; job: string }[];
+	/** New feedback to sort. */
+	feedback?: number;
+	/** Only read for people with `library.manage`. */
+	flags?: number;
+	/** Only read for people with `faults.manage`. */
+	faults?: { title: string; what: string }[];
+	/** Only read for people with `search.manage`. */
+	misses?: { words: string; devices: number }[];
+	/** Only read for people with `minors.read`. */
+	noGuardian?: string[];
+	/** Only read for people with `swaps.approve`. */
+	swaps?: { title: string }[];
 }
 
 /**
@@ -158,6 +315,13 @@ export function queueInputFrom(
 		weeks: d.weeks.map((w) => ({ date: w.date, day: o.day(w.date), open: w.slots.length })),
 		enquiries: o.enquiries,
 		signOffs: d.signOffs,
-		sync: o.sync
+		feedback: d.feedback ?? 0,
+		flags: d.flags ?? 0,
+		nextDate: d.confirmCard.date ?? undefined,
+		sync: o.sync,
+		faults: d.faults ?? [],
+		misses: d.misses ?? [],
+		noGuardian: d.noGuardian ?? [],
+		swaps: d.swaps ?? []
 	};
 }

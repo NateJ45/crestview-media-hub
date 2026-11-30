@@ -8,6 +8,8 @@ import {
 	needsLabel,
 	railPlan,
 	railWorkspace,
+	liveRailWords,
+	shouldPollLive,
 	sundayChip,
 	switchOptions,
 	type RailSunday
@@ -27,7 +29,8 @@ const none = { sunday: null, needs: null };
 describe('the next-Sunday chip words', () => {
 	it('writes the day, the job and the time', () => {
 		expect(chipDay('2026-12-06')).toBe('Sun 6 Dec');
-		expect(sundayChip(sunday).text).toBe('Sun 6 Dec · Sound · 9:30');
+		expect(sundayChip(sunday).text).toBe('Sun 6 Dec · Sound · 9:30 am');
+		expect(sundayChip({ ...sunday, time: '19:40' }).text).toBe('Sun 6 Dec · Sound · 7:40 pm');
 		expect(sundayChip(sunday).short).toBe('Sun 6 Dec');
 	});
 	it('counts a second job and drops a missing time', () => {
@@ -77,7 +80,7 @@ describe('what each role sees in the rail', () => {
 	});
 	it('gives a coordinator "Needs you" and the sync state, not "I can\'t make it"', () => {
 		const p = railPlan(['coordinator'], 'admin', { sunday, needs: 3 });
-		expect(p).toMatchObject({ chip: 'sunday', bell: true, quick: 'needs', sync: true });
+		expect(p).toMatchObject({ chip: 'sunday', bell: true, quick: null, sync: true });
 		const team = railPlan(['coordinator'], 'team', { sunday, needs: 3 });
 		expect(team.quick).toBe('cant');
 		expect(team.sync).toBe(false);
@@ -88,9 +91,9 @@ describe('what each role sees in the rail', () => {
 		expect(p.quick).toBeNull();
 		expect(p.bell).toBe(true);
 	});
-	it('gives a worship-only or church-staff guest only search and the profile', () => {
+	it('gives a worship-only guest the bell too, and church staff only search and the profile', () => {
 		const worship = railPlan(['guest', 'worship'], 'worship', none);
-		expect(worship).toMatchObject({ chip: null, bell: false, quick: null, sync: false });
+		expect(worship).toMatchObject({ chip: null, bell: true, quick: null, sync: false });
 		expect(worship.lampHref).toBe('/worship');
 		const staff = railPlan(['guest', 'viewer'], 'team', none);
 		expect(staff).toMatchObject({ chip: null, bell: false, quick: null, sync: false });
@@ -119,5 +122,31 @@ describe('the workspace switch in the profile menu', () => {
 		expect(switchOptions(['coordinator'], 'team', '/admin/schedule')[1].href).toBe(
 			'/admin/schedule'
 		);
+	});
+});
+
+describe('liveRailWords', () => {
+	it('says the item of the run, not the schedule', () => {
+		const w = liveRailWords({ service: 'Traditional', item: 3, count: 17 });
+		expect(w.word).toBe('Live');
+		expect(w.readout).toBe('3 of 17');
+		expect(w.aria).toBe('Traditional is live, item 3 of 17');
+	});
+});
+
+describe('shouldPollLive', () => {
+	const live = { service: 'Traditional', item: 1, count: 17 };
+	it('keeps asking on a service day, early start included, and while a run is on', () => {
+		expect(shouldPollLive('wait', null, '/my')).toBe(true);
+		expect(shouldPollLive('setup', null, '/admin')).toBe(true);
+		expect(shouldPollLive('live', null, '/my/learn')).toBe(true);
+		expect(shouldPollLive('done', live, '/my')).toBe(true);
+	});
+	it('is quiet on other days and on pages that follow the run over the socket', () => {
+		expect(shouldPollLive('off', null, '/my')).toBe(false);
+		expect(shouldPollLive('done', null, '/admin')).toBe(false);
+		expect(shouldPollLive('live', live, '/my/this-sunday')).toBe(false);
+		expect(shouldPollLive('live', live, '/my/this-sunday/order')).toBe(false);
+		expect(shouldPollLive('live', live, '/worship/order')).toBe(false);
 	});
 });

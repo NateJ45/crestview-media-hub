@@ -75,6 +75,30 @@ export const adminPages: AdminPage[] = [
 		lede: 'Everyone on the rota, one page each: jobs, learning, Sundays and how to reach them.'
 	},
 	{
+		href: '/admin/new-people',
+		cap: 'newcomers.manage',
+		icon: 'team',
+		label: 'New people',
+		title: 'New people',
+		lede: 'Everyone in their first eight weeks, and what would help each of them next.'
+	},
+	{
+		href: '/admin/first-sunday',
+		cap: 'firstSunday.edit',
+		icon: 'book',
+		label: 'First Sunday',
+		title: 'First Sunday pack',
+		lede: 'What a newcomer reads before they come: where to go, when, and what will happen.'
+	},
+	{
+		href: '/admin/feedback',
+		cap: 'feedback.triage',
+		icon: 'mail',
+		label: 'Feedback',
+		title: 'Feedback',
+		lede: 'What the team has said about the hub. Mark it noted or done, or archive it.'
+	},
+	{
 		href: '/admin/paths',
 		cap: 'training.edit',
 		icon: 'route',
@@ -107,6 +131,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'Photo and video shoots for the Creative team: post one, see who has a spot and who has uploaded.'
 	},
 	{
+		href: '/admin/meetings',
+		cap: 'meetings.edit',
+		icon: 'calendar',
+		label: 'Meetings',
+		title: 'Meetings',
+		lede: 'Team meetings and rehearsals. People see them in For you and say whether they can come.'
+	},
+	{
 		href: '/admin/news',
 		cap: 'worship.news',
 		icon: 'mail',
@@ -128,7 +160,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'slides',
 		label: 'Draft rota',
 		title: 'Draft rota',
-		lede: 'The draft the Sheet has made. Apply it from the Sheet when it looks right.'
+		lede: 'Suggestions for open jobs, and the draft the Sheet has made.'
 	},
 	{
 		href: '/admin/worship',
@@ -163,12 +195,28 @@ export const adminPages: AdminPage[] = [
 		lede: 'The pages everyone sees, from Home to Try a Sunday. Visitors see the published copy.'
 	},
 	{
+		href: '/admin/search',
+		cap: 'search.manage',
+		icon: 'chart',
+		label: 'Search',
+		title: 'Search',
+		lede: 'What people looked for and did not find, and the words that mean the same thing.'
+	},
+	{
 		href: '/admin/report',
 		cap: 'report.read',
 		icon: 'chart',
 		label: 'Report',
 		title: 'Report',
 		lede: 'How the team is doing over time, in numbers you can print for the church leadership.'
+	},
+	{
+		href: '/admin/recap',
+		cap: 'recap.manage',
+		icon: 'calendar',
+		label: 'Sunday recap',
+		title: 'Sunday recap',
+		lede: 'What happened on a Sunday, to keep or to share as team news. Nothing is emailed.'
 	},
 	{
 		href: '/admin/health',
@@ -179,12 +227,45 @@ export const adminPages: AdminPage[] = [
 		lede: 'How many Sundays each person carries, who could step in, and what would bring it down.'
 	},
 	{
+		href: '/admin/live',
+		cap: 'live.call',
+		icon: 'clock',
+		label: 'Live runs',
+		title: 'Live runs',
+		lede: 'Each service that was called: the planned order against the real times, the faults and the show report.'
+	},
+	{
 		href: '/admin/emails',
 		cap: 'emails.edit',
 		icon: 'mail',
 		label: 'Emails',
 		title: 'Emails',
 		lede: 'The new, shorter emails: change their words and see them with real rota data. Nothing is sent from here.'
+	},
+	// Gear, faults and panic cards (README): all three live under Setup.
+	{
+		href: '/admin/gear',
+		cap: 'gear.manage',
+		icon: 'list',
+		label: 'Gear',
+		title: 'Gear',
+		lede: "The team's equipment, what each thing is for and how it is doing. Stickers print from here."
+	},
+	{
+		href: '/admin/faults',
+		cap: 'faults.manage',
+		icon: 'clock',
+		label: 'Faults',
+		title: 'Faults',
+		lede: 'What the team has reported as broken or playing up. Nothing here emails anyone or touches the Sheet.'
+	},
+	{
+		href: '/admin/panic',
+		cap: 'panic.edit',
+		icon: 'book',
+		label: 'Help cards',
+		title: 'Help cards',
+		lede: 'The cards operators open mid-service when something breaks. Keep each step to one short line.'
 	},
 	{
 		href: '/admin/logs',
@@ -237,7 +318,7 @@ interface GroupDef {
 	/** Sidebar section: the weekly running of the team, or looking after the hub. */
 	section: 'run' | 'manage';
 	/** The pages, in tab order. `label` overrides the page's own label on the tab. */
-	tabs: { href: string; label?: string }[];
+	tabs: { href: string; label?: string; hideFrom?: Capability }[];
 }
 
 const GROUPS: GroupDef[] = [
@@ -247,7 +328,14 @@ const GROUPS: GroupDef[] = [
 		label: 'Today',
 		icon: 'home',
 		section: 'run',
-		tabs: [{ href: '/admin' }, { href: '/admin/staff' }]
+		// Church overview is a tab only for people who cannot read the rota (church staff): for
+		// them it is the landing page. Coordinators reach it by link or search.
+		tabs: [
+			{ href: '/admin' },
+			{ href: '/admin/staff', hideFrom: 'rota.read' },
+			{ href: '/admin/live' },
+			{ href: '/admin/recap', label: 'Recap' }
+		]
 	},
 	{
 		key: 'schedule',
@@ -258,7 +346,8 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/schedule', label: 'Sundays' },
 			{ href: '/admin/draft' },
 			{ href: '/admin/worship' },
-			{ href: '/admin/shoots' }
+			{ href: '/admin/shoots' },
+			{ href: '/admin/meetings' }
 		]
 	},
 	{
@@ -268,6 +357,7 @@ const GROUPS: GroupDef[] = [
 		section: 'run',
 		tabs: [
 			{ href: '/admin/people', label: 'Everyone' },
+			{ href: '/admin/new-people' },
 			{ href: '/admin/roster' },
 			{ href: '/admin/enquiries' },
 			{ href: '/admin/people/roles' }
@@ -295,7 +385,8 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/pages' },
 			{ href: '/admin/media' },
 			{ href: '/admin/news' },
-			{ href: '/admin/emails', label: 'Email words' }
+			{ href: '/admin/emails', label: 'Email words' },
+			{ href: '/admin/first-sunday' }
 		]
 	},
 	{
@@ -303,14 +394,25 @@ const GROUPS: GroupDef[] = [
 		label: 'Insights',
 		icon: 'chart',
 		section: 'manage',
-		tabs: [{ href: '/admin/report' }, { href: '/admin/health' }]
+		tabs: [
+			{ href: '/admin/report' },
+			{ href: '/admin/health' },
+			{ href: '/admin/feedback' },
+			{ href: '/admin/search' }
+		]
 	},
 	{
 		key: 'setup',
 		label: 'Setup',
 		icon: 'wrench',
 		section: 'manage',
-		tabs: [{ href: '/admin/setup' }, { href: '/admin/logs' }]
+		tabs: [
+			{ href: '/admin/setup' },
+			{ href: '/admin/gear' },
+			{ href: '/admin/faults' },
+			{ href: '/admin/panic' },
+			{ href: '/admin/logs' }
+		]
 	}
 ];
 
@@ -318,6 +420,8 @@ export interface AdminTab {
 	href: string;
 	label: string;
 	cap: Capability;
+	/** Not a tab for anyone who has this capability (they have a better way in). */
+	hideFrom?: Capability;
 }
 
 export interface AdminGroup {
@@ -338,7 +442,7 @@ export const adminGroupsAll: AdminGroup[] = GROUPS.map((g) => {
 	const tabs = g.tabs.map((t) => {
 		const p = pageByHref.get(t.href);
 		if (!p) throw new Error(`admin-nav: no page for ${t.href}`);
-		return { href: p.href, label: t.label ?? p.label, cap: p.cap };
+		return { href: p.href, label: t.label ?? p.label, cap: p.cap, hideFrom: t.hideFrom };
 	});
 	return { key: g.key, label: g.label, icon: g.icon, section: g.section, href: tabs[0].href, tabs };
 });
@@ -347,7 +451,9 @@ export const adminGroupsAll: AdminGroup[] = GROUPS.map((g) => {
 export function adminGroupsFor(roles: Parameters<typeof can>[0]): AdminGroup[] {
 	return adminGroupsAll
 		.map((g) => {
-			const tabs = g.tabs.filter((t) => can(roles, t.cap));
+			const tabs = g.tabs.filter(
+				(t) => can(roles, t.cap) && !(t.hideFrom && can(roles, t.hideFrom))
+			);
 			return { ...g, tabs, href: tabs[0]?.href ?? g.href };
 		})
 		.filter((g) => g.tabs.length > 0);

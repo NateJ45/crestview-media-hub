@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AnyRole } from './capabilities';
+import { can, type AnyRole } from './capabilities';
 import {
 	adminGroupOf,
 	adminGroupsAll,
@@ -34,6 +34,7 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/draft': 'rota.read',
 			'/admin/worship': 'staff.overview',
 			'/admin/shoots': 'shoots.manage',
+			'/admin/meetings': 'meetings.edit',
 			'/admin/people': 'rota.read',
 			'/admin/roster': 'rota.read',
 			'/admin/enquiries': 'enquiries.read',
@@ -48,9 +49,18 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/news': 'worship.news',
 			'/admin/emails': 'emails.edit',
 			'/admin/report': 'report.read',
+			'/admin/search': 'search.manage',
 			'/admin/health': 'health.read',
+			'/admin/live': 'live.call',
+			'/admin/recap': 'recap.manage',
 			'/admin/setup': 'rota.read',
-			'/admin/logs': 'rota.read'
+			'/admin/logs': 'rota.read',
+			'/admin/new-people': 'newcomers.manage',
+			'/admin/first-sunday': 'firstSunday.edit',
+			'/admin/feedback': 'feedback.triage',
+			'/admin/gear': 'gear.manage',
+			'/admin/faults': 'faults.manage',
+			'/admin/panic': 'panic.edit'
 		});
 		expect(adminPages).toHaveLength(Object.keys(caps).length);
 	});
@@ -67,23 +77,38 @@ describe('coordinator destinations and view tabs', () => {
 		]);
 		const tabs = (key: string) =>
 			adminGroupsAll.find((g) => g.key === key)?.tabs.map((t) => t.label);
-		expect(tabs('today')).toEqual(['Overview', 'Church overview']);
-		expect(tabs('schedule')).toEqual(['Sundays', 'Draft rota', 'Worship documents', 'Shoots']);
-		expect(tabs('people')).toEqual(['Everyone', 'Roster', 'Enquiries', 'Roles']);
+		expect(tabs('today')).toEqual(['Overview', 'Church overview', 'Live runs', 'Recap']);
+		expect(tabs('schedule')).toEqual([
+			'Sundays',
+			'Draft rota',
+			'Worship documents',
+			'Shoots',
+			'Meetings'
+		]);
+		expect(tabs('people')).toEqual(['Everyone', 'New people', 'Roster', 'Enquiries', 'Roles']);
 		expect(tabs('academy')).toEqual(['Training', 'Job paths', 'Courses', 'Guides', 'Checklists']);
-		expect(tabs('site')).toEqual(['Public pages', 'Pictures', 'Team news', 'Email words']);
-		expect(tabs('insights')).toEqual(['Report', 'Rota health']);
-		expect(tabs('setup')).toEqual(['Setup', 'Logs']);
+		expect(tabs('site')).toEqual([
+			'Public pages',
+			'Pictures',
+			'Team news',
+			'Email words',
+			'First Sunday'
+		]);
+		expect(tabs('insights')).toEqual(['Report', 'Rota health', 'Feedback', 'Search']);
+		expect(tabs('setup')).toEqual(['Setup', 'Gear', 'Faults', 'Help cards', 'Logs']);
 		for (const g of adminGroupsAll) expect(g.tabs.length).toBeLessThanOrEqual(5);
 	});
 
 	it('shows a coordinator every page and opens each destination on its first tab', () => {
 		const roles: AnyRole[] = ['volunteer', 'coordinator'];
+		// Every page but the church overview: a coordinator reaches that by link or search.
 		expect(tabHrefs(roles).sort()).toEqual(
 			adminPagesFor(roles)
 				.map((p) => p.href)
+				.filter((h) => h !== '/admin/staff')
 				.sort()
 		);
+		expect(adminPagesFor(roles).map((p) => p.href)).toContain('/admin/staff');
 		const opens = Object.fromEntries(adminGroupsFor(roles).map((g) => [g.key, g.href]));
 		expect(opens.today).toBe('/admin');
 		expect(opens.schedule).toBe('/admin/schedule');
@@ -104,7 +129,7 @@ describe('coordinator destinations and view tabs', () => {
 		});
 		expect(shape(['volunteer', 'editor'])).toEqual({
 			Academy: ['/admin/paths', '/admin/courses', '/admin/wiki', '/admin/checklists'],
-			'Site and news': ['/admin/pages', '/admin/media', '/admin/news']
+			'Site and news': ['/admin/pages', '/admin/media', '/admin/news', '/admin/first-sunday']
 		});
 		expect(shape(['guest', 'worshipLead'])).toEqual({
 			Academy: ['/admin/wiki'],
@@ -119,9 +144,20 @@ describe('coordinator destinations and view tabs', () => {
 		);
 	});
 
+	it('shows Church overview as a tab only to people who cannot read the rota', () => {
+		const staff: AnyRole[] = ['guest', 'viewer'];
+		const coord: AnyRole[] = ['volunteer', 'coordinator'];
+		expect(tabHrefs(staff)).toContain('/admin/staff');
+		expect(tabHrefs(coord)).not.toContain('/admin/staff');
+		// The page itself and its capability are unchanged: still openable and still searchable.
+		expect(can(coord, 'staff.overview')).toBe(true);
+	});
+
 	it('finds the destination of any admin path, including sub-pages', () => {
 		expect(adminGroupOf('/admin')).toBe('today');
 		expect(adminGroupOf('/admin/staff')).toBe('today');
+		expect(adminGroupOf('/admin/recap')).toBe('today');
+		expect(adminGroupOf('/admin/live')).toBe('today');
 		expect(adminGroupOf('/admin/draft')).toBe('schedule');
 		expect(adminGroupOf('/admin/shoots')).toBe('schedule');
 		expect(adminGroupOf('/admin/people/Sam')).toBe('people');

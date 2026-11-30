@@ -6,13 +6,21 @@ import {
 	aheadShare,
 	awayRate,
 	bench,
+	heavyMonths,
 	loadReport,
 	onRotaFrom,
 	servedByDay,
+	soloTrained,
 	type BenchJob,
+	type HeavyMonth,
+	type SoloJob,
 	type LoadReport
 } from '#lib/rota-health.js';
 import { addDays, listPeople, listTraining, servicesInRange } from './db.js';
+import { draftHelper } from './rota-draft.js';
+
+/** How far ahead "down for a lot" and "nobody fits" look. */
+export const HEALTH_DRAFT_WEEKS = 8;
 import {
 	archive,
 	createDocument,
@@ -205,6 +213,10 @@ export async function archiveDecision(db: D1Database, id: string, by: string) {
 }
 
 export interface HealthData {
+	/** Per job, who can do it alone; months with a lot on; what the draft could not fill. */
+	solo: SoloJob[];
+	heavy: HeavyMonth[];
+	unfilled: { date: string; job: string; service: string; why: string }[];
 	today: string;
 	report: LoadReport;
 	bench: BenchJob[];
@@ -233,8 +245,21 @@ export async function healthData(
 	const past = days.filter((d) => d < today && d >= addDays(today, -364));
 	const q = awayRate(services, past, teamSize);
 	const yearDays = days.filter((d) => d.startsWith(String(report.year)));
+	const draft = await draftHelper(db, today, HEALTH_DRAFT_WEEKS);
 	return {
 		today,
+		solo: soloTrained(training, people, today),
+		heavy: heavyMonths(
+			services.filter((s) => s.date <= addDays(today, HEALTH_DRAFT_WEEKS * 7)),
+			people,
+			today
+		),
+		/** Open jobs in the next weeks with nobody the draft helper could suggest, and why. */
+		unfilled: draft.days.flatMap((d) =>
+			d.slots
+				.filter((x) => !x.pick)
+				.map((x) => ({ date: d.date, job: x.job, service: x.service, why: x.gap }))
+		),
 		report,
 		bench: bench(services, training, people, yearDays, q, from),
 		awayRate: q,
@@ -245,7 +270,7 @@ export async function healthData(
 
 /** The no-names numbers for church staff and the daily stats. */
 export async function teamHealth(db: D1Database, today: string) {
-	const { report, bench: b, goal } = await healthData(db, today);
+	const { report, bench: b, goal, solo, heavy, unfilled } = await healthData(db, today);
 	const sound = b.find((j) => j.job === 'sound');
 	return {
 		year: report.year,
@@ -255,6 +280,10 @@ export async function teamHealth(db: D1Database, today: string) {
 		serviceDays: report.team.serviceDays,
 		soundTrained: sound?.trained ?? 0,
 		soundNeeded: sound?.needed ?? 0,
+		// Counts only: church staff never see a name here.
+		jobsUnderThree: solo.filter((j) => j.under).length,
+		peopleOverAsked: new Set(heavy.map((h) => h.name)).size,
+		cannotFill: unfilled.length,
 		goal
 	};
 }

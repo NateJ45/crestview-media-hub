@@ -3,8 +3,13 @@
 // Form actions are guarded again in #lib/server/admin-route.ts (layout loads do not cover them).
 import { env } from 'cloudflare:workers';
 import { requireCan } from '#lib/server/guards.js';
-import { getMeta } from '#lib/server/db.js';
+import { getMeta, lastChecked } from '#lib/server/db.js';
 import { loadRail } from '#lib/server/rail.js';
+import { loadTourState } from '#lib/server/tours.js';
+import { loadFaces } from '#lib/server/profiles.js';
+import { can } from '#lib/capabilities.js';
+import { formsInApp } from '#lib/server/forms.js';
+import { personKey } from '#lib/server/person-key.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -12,8 +17,30 @@ export const prerender = false;
 export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends }) => {
 	setHeaders({ 'cache-control': 'private, no-store' });
 	depends('rota:data');
+	depends('hub:notices');
+	depends('live:data'); // the rail's clock follows a live run
 	const who = requireCan(locals, 'admin.enter', url);
 	const meta = await getMeta(env.DB);
-	const rail = await loadRail(locals, env.DB, { rota: who.rota, roles: locals.roles });
-	return { ...who, version: meta?.version ?? null, syncedAt: meta?.syncedAt ?? '', rail };
+	const rail = await loadRail(
+		locals,
+		env.DB,
+		{ rota: who.rota, key: personKey(locals), roles: locals.roles },
+		{ formsInApp: formsInApp(env) }
+	);
+	// Chosen avatars, for the shared Avatar. Only for people who have the team directory.
+	const faces = can(locals.roles, 'team.directory')
+		? await loadFaces(env.DB).catch(() => ({}))
+		: {};
+	// Checked and changed are two different times (#lib/sync-words.js).
+	const checkedAt = await lastChecked(env.DB);
+	return {
+		...who,
+		version: meta?.version ?? null,
+		syncedAt: meta?.syncedAt ?? '',
+		checkedAt,
+		loadedAt: Date.now(),
+		rail,
+		tours: await loadTourState(env.DB, personKey(locals)),
+		faces
+	};
 };

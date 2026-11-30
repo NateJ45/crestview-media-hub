@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { systemLamps } from './console-systems';
+import { backupWhen, systemLamps } from './console-systems';
 
 describe('systemLamps', () => {
 	const base = {
@@ -41,5 +41,42 @@ describe('systemLamps', () => {
 		const none = systemLamps({ ...base, next: null, confirm: null });
 		expect(none[1]).toMatchObject({ tone: 'quiet', readout: 'None', gauge: null, href: null });
 		expect(none[2].readout).toBe('None');
+	});
+});
+
+describe('the backup lamp', () => {
+	const now = new Date('2026-11-29T16:00:00Z');
+	const base = { sync: 'ok' as const, syncedWords: '', next: null, day: '', confirm: null, now };
+	const lamp = (state: 'ok' | 'failed' | 'late' | 'none', lastOk: string | null, gone = 0) =>
+		systemLamps({ ...base, backup: { state, lastOk, gone } })[3];
+
+	it('says when the last one was, on the church clock', () => {
+		expect(backupWhen('2026-11-29T08:10:00Z', now)).toBe('today 03:10');
+		expect(backupWhen('2026-11-28T08:10:00Z', now)).toBe('yesterday 03:10');
+		expect(backupWhen('2026-11-21T08:10:00Z', now)).toBe('Nov 21, 03:10');
+		expect(lamp('ok', '2026-11-29T08:10:00Z')).toMatchObject({
+			tone: 'ok',
+			readout: 'Saved',
+			words: 'Last backup: today 03:10'
+		});
+	});
+	it('is amber, never red, when it failed, is overdue or files went missing', () => {
+		expect(lamp('failed', null)).toMatchObject({ tone: 'warn', words: 'Backup failed' });
+		expect(lamp('failed', '2026-11-28T08:10:00Z').words).toBe(
+			'Backup failed. Last good: yesterday 03:10'
+		);
+		expect(lamp('late', '2026-11-21T08:10:00Z')).toMatchObject({
+			tone: 'warn',
+			readout: 'Overdue'
+		});
+		expect(lamp('ok', '2026-11-29T08:10:00Z', 2)).toMatchObject({
+			tone: 'warn',
+			readout: 'Check',
+			words: 'Last backup: today 03:10, 2 files missing'
+		});
+		expect(lamp('none', null)).toMatchObject({ tone: 'quiet', readout: 'None yet' });
+	});
+	it('is left out when no backup state is given', () => {
+		expect(systemLamps(base)).toHaveLength(3);
 	});
 });

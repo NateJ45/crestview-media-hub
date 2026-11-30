@@ -5,6 +5,9 @@ import { env } from 'cloudflare:workers';
 import { requireCan } from '#lib/server/guards.js';
 import { getMeta } from '#lib/server/db.js';
 import { loadRail } from '#lib/server/rail.js';
+import { formsInApp } from '#lib/server/forms.js';
+import { personKey } from '#lib/server/person-key.js';
+import { loadTourState } from '#lib/server/tours.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -13,7 +16,19 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	setHeaders({ 'cache-control': 'private, no-store' });
 	const who = requireCan(locals, 'worship.enter', url);
 	depends('rota:data');
+	depends('hub:notices');
+	depends('live:data'); // the rail's clock follows a live run
 	const meta = await getMeta(env.DB);
-	const rail = await loadRail(locals, env.DB, { rota: who.rota, roles: locals.roles });
-	return { ...who, version: meta?.version ?? null, rail };
+	const rail = await loadRail(
+		locals,
+		env.DB,
+		{ rota: who.rota, key: personKey(locals), roles: locals.roles },
+		{ formsInApp: formsInApp(env) }
+	);
+	return {
+		...who,
+		version: meta?.version ?? null,
+		rail,
+		tours: await loadTourState(env.DB, personKey(locals))
+	};
 };

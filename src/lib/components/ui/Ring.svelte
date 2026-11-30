@@ -85,12 +85,15 @@
 		stroke-width: 10;
 	}
 	.track {
-		stroke: var(--sf2);
+		stroke: var(--well);
 	}
 	.fill {
 		stroke: var(--c);
 		stroke-linecap: round;
 		animation: sweep var(--dur-3) var(--ease-out) both;
+		transition:
+			stroke-dashoffset var(--dur-3) var(--ease-out),
+			stroke var(--dur-swap) var(--press);
 	}
 	.mid {
 		position: absolute;

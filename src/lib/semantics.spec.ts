@@ -1,0 +1,43 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { adminGroupsAll, adminPages } from './admin-nav.js';
+import { EXTRA_ICONS } from './icon-paths.js';
+import { GROUP_SEM, HUES, SEMANTICS, sem, semKeyForPath } from './semantics.js';
+import { teamWorkspace, worshipWorkspace } from './team.js';
+
+const css = readFileSync('src/app.css', 'utf8');
+const icons = readFileSync('src/lib/components/Icon.svelte', 'utf8');
+
+describe('semantics', () => {
+	it('gives every entry a drawn icon, a hue with tokens and a word', () => {
+		for (const [key, e] of Object.entries(SEMANTICS)) {
+			expect(e.label.length, key).toBeGreaterThan(0);
+			expect(HUES, key).toContain(e.hue);
+			const drawn = e.icon in EXTRA_ICONS || icons.includes(`name === '${e.icon}'`);
+			expect(drawn, `${key}: no drawing for ${e.icon}`).toBe(true);
+		}
+		for (const hue of HUES) expect(css, hue).toContain(`[data-hue='${hue}']`);
+	});
+
+	it('maps every nav destination, tab and coordinator page', () => {
+		for (const p of adminPages) expect(semKeyForPath(p.href), p.href).not.toBeNull();
+		for (const g of adminGroupsAll) expect(SEMANTICS[GROUP_SEM[g.key]]).toBeDefined();
+		for (const i of [...teamWorkspace, ...worshipWorkspace]) {
+			expect(semKeyForPath(i.href), i.href).not.toBeNull();
+		}
+	});
+
+	it('reads a path without its query or trailing slash, and never guesses', () => {
+		expect(semKeyForPath('/my/shoots?tab=mine')).toBe('shoots');
+		expect(semKeyForPath('/admin/')).toBe('today');
+		expect(semKeyForPath('/admin/people/Pat')).toBeNull();
+	});
+
+	it('falls back for a kind nobody has mapped', () => {
+		expect(sem('fy-something-new')).toBe(SEMANTICS.fallback);
+	});
+
+	it('keeps "Not yet" neutral, never a state colour', () => {
+		expect(SEMANTICS['state-not-yet'].hue).toBe('neutral');
+	});
+});

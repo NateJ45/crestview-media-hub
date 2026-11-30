@@ -1,7 +1,8 @@
 // "Your year" on My Sundays: one person's own numbers for the calendar year, never anyone
 // else's. Pure, so the rules are tested without a page (my-year.spec.ts).
 //
-// A service day is a date with a regular (non-special) row. You are "on" a day when your rota
+// A service day is a date with a regular (non-special) row, or a special service you are on
+// (Christmas Eve counts for you, and is not counted for people who are not on it). You are "on" a day when your rota
 // name is in any of its six job cells; two jobs that day still count once, and standing by or
 // learning do not count. Days before today you were on are "served", today and later "ahead".
 import { NOT_NEEDED, SLOT_KEYS, type Service } from '#lib/rota-types.js';
@@ -61,12 +62,15 @@ export function myYear(rows: Row[], rota: string, today: string, maxPerMonth?: s
 	const year = Number(today.slice(0, 4));
 	const prefix = `${year}-`;
 	const byDate = new Map<string, Row[]>();
+	const name = rota.trim();
+	const isOn = (r: Row) =>
+		!!name && name !== NOT_NEEDED && SLOT_KEYS.some((k) => (r.slots[k] ?? '') === name);
 	for (const r of rows) {
 		const date = r.date.slice(0, 10);
-		if (r.special || !date.startsWith(prefix)) continue;
+		// A special service is a day only for the people on it.
+		if (!date.startsWith(prefix) || (r.special && !isOn(r))) continue;
 		byDate.set(date, [...(byDate.get(date) ?? []), r]);
 	}
-	const name = rota.trim();
 	const days: YearDay[] = [...byDate.keys()].sort().map((date) => {
 		const day = byDate.get(date)!;
 		const on =

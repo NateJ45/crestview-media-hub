@@ -9,8 +9,15 @@ import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
 import { createAnnouncement } from './announcements';
 import { publish, saveDraft } from './documents';
+import { saveSharing, saveText } from './profiles';
 import { claimShoot, createShoot, setShootStatus } from './shoots';
-import { buildSearchIndex, pageText, SOURCES, type SearchSource } from './search-sources';
+import {
+	buildSearchIndex,
+	dedupeByHref,
+	pageText,
+	SOURCES,
+	type SearchSource
+} from './search-sources';
 
 const TODAY = '2026-11-21';
 let db: ReturnType<typeof memoryD1>;
@@ -53,7 +60,10 @@ describe('buildSearchIndex', () => {
 		const k = kinds(items);
 		expect(k.has('fix')).toBe(true);
 		expect(k.has('checklist')).toBe(true);
-		expect(k.has('person')).toBe(false);
+		// The only people a volunteer finds are team directory cards, never the Roster screens.
+		const found = items.filter((i) => i.kind === 'person');
+		expect(found.length).toBeGreaterThan(0);
+		expect(found.every((i) => i.href.startsWith('/my/team?who='))).toBe(true);
 		// Their own rows only, and no one else's name in them.
 		const sundays = items.filter((i) => i.kind === 'sunday');
 		expect(sundays.length).toBeGreaterThan(0);
@@ -81,6 +91,24 @@ describe('buildSearchIndex', () => {
 			expect(all).not.toMatch(/@example\.com/);
 			expect(all).not.toMatch(/Text message/);
 		}
+	});
+
+	it('keeps shared contact details and typed words out of the people it finds', async () => {
+		await saveSharing(db, 'Pat', { showEmail: true, showPhone: true, phone: '555 010 0000' });
+		await saveText(db, 'Pat', {
+			displayName: 'Patty',
+			pronouns: '',
+			bio: 'Text me on 555 010 0000',
+			does: 'mail pat@example.com',
+			fact: ''
+		});
+		const { items } = await index(['volunteer'], 'Sam');
+		const pat = items.find((i) => i.key === 'member:Pat')!;
+		expect(pat.title).toBe('Patty');
+		expect(everything(items)).not.toMatch(/555|@example\.com/);
+		// The worship team has no directory at all.
+		const worship = (await index(['guest', 'worship'], 'Robin')).items;
+		expect(worship.some((i) => i.kind === 'person')).toBe(false);
 	});
 
 	it('gives church staff off the rota guides and pages, no team screens or Sundays', async () => {
@@ -263,5 +291,38 @@ describe('palette actions', () => {
 		const staff = await index(['guest', 'viewer'], null);
 		const runs = staff.items.filter((i) => i.run).map((i) => i.run);
 		expect(runs).toEqual(['theme-dark', 'theme-light', 'text-large', 'text-standard']);
+	});
+});
+
+describe('dedupeByHref', () => {
+	const item = (over: Record<string, unknown>) =>
+		({
+			kind: 'gear',
+			key: 'k',
+			href: '/my/gear/abc',
+			title: 'Main sound board',
+			text: '',
+			...over
+		}) as never;
+	it('keeps one row for the same address and title, widening its searched words', () => {
+		const out = dedupeByHref([
+			item({ keywords: ['x32'] }),
+			item({ keywords: ['mixer'] }),
+			item({ title: 'Another thing' })
+		]);
+		expect(out.map((i: { title: string }) => i.title)).toEqual([
+			'Main sound board',
+			'Another thing'
+		]);
+		expect((out[0] as { keywords: string[] }).keywords).toEqual(['x32', 'mixer']);
+	});
+	it('never merges two guide sections or two browser actions', () => {
+		const out = dedupeByHref([
+			item({ href: '/wiki/a', heading: 'One' }),
+			item({ href: '/wiki/a', heading: 'Two' }),
+			item({ href: '', run: { kind: 'text-size' } }),
+			item({ href: '', run: { kind: 'appearance' } })
+		]);
+		expect(out).toHaveLength(4);
 	});
 });

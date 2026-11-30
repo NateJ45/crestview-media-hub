@@ -1,6 +1,9 @@
 <script lang="ts">
 	// Inline stroke icons, one weight, decorative (labels always sit beside them).
+	// Newer ones are path data in #lib/icon-paths.ts.
+	import { EXTRA_ICONS, type ExtraIcon } from '#lib/icon-paths.js';
 	type Name =
+		| ExtraIcon
 		| 'home'
 		| 'jobs'
 		| 'route'
@@ -42,8 +45,23 @@
 		| 'more'
 		| 'inbox'
 		| 'bell'
-		| 'medal';
+		| 'medal'
+		| 'music'
+		| 'chat'
+		| 'cross'
+		| 'doc'
+		| 'image'
+		| 'bolt'
+		| 'trophy'
+		| 'clipboard'
+		| 'target'
+		| 'layers'
+		| 'flag'
+		| 'lock'
+		| 'help'
+		| 'palette';
 	let { name, size = 22, stroke = 2 }: { name: Name; size?: number; stroke?: number } = $props();
+	const extra = $derived((EXTRA_ICONS as Record<string, readonly string[] | undefined>)[name]);
 </script>
 
 <svg
@@ -57,7 +75,9 @@
 	stroke-linejoin="round"
 	aria-hidden="true"
 >
-	{#if name === 'home'}
+	{#if extra}
+		{#each extra as d (d)}<path {d} />{/each}
+	{:else if name === 'home'}
 		<path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-6h4v6" />
 	{:else if name === 'jobs'}
 		<path d="M6 4v3M6 10v10M12 4v9M12 16v4M18 4v5M18 12v8" /><path
@@ -159,5 +179,37 @@
 		<path d="M4 6h16M4 12h16M4 18h16" />
 	{:else if name === 'more'}
 		<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3" />
+	{:else if name === 'music'}
+		<path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle
+			cx="16.5"
+			cy="16"
+			r="2.5"
+		/>
+	{:else if name === 'chat'}
+		<path d="M4 5h16v11H9l-5 4z" /><path d="M8 9.5h8M8 12.5h5" />
+	{:else if name === 'cross'}
+		<path d="M12 3v18M6 9h12" />
+	{:else if name === 'doc'}
+		<path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4M9 12h6M9 16h6" />
+	{:else if name === 'bolt'}
+		<path d="M13 3L5 14h6l-1 7 8-11h-6z" />
+	{:else if name === 'trophy'}
+		<path
+			d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 21h8M10 17h4"
+		/>
+	{:else if name === 'clipboard'}
+		<rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1M9 13l2 2 4-4" />
+	{:else if name === 'layers'}
+		<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5" />
+	{:else if name === 'lock'}
+		<rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
+	{:else if name === 'help'}
+		<circle cx="12" cy="12" r="9" /><path
+			d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"
+		/>
+	{:else if name === 'palette'}
+		<path
+			d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2-.6-1.2.2-2.5 1.5-2.5H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"
+		/><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01" stroke-width="3" />
 	{/if}
 </svg>

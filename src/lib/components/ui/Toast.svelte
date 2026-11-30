@@ -35,6 +35,9 @@
 	const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 	const keyWords = mac ? 'Command Z' : 'Control Z';
 	const keyShort = mac ? '⌘Z' : 'Ctrl Z';
+	// A phone has no Ctrl Z: its screen reader is not told about a shortcut it cannot press.
+	const touchOnly =
+		typeof matchMedia === 'function' && matchMedia('(pointer: coarse) and (hover: none)').matches;
 
 	function onkeydown(e: KeyboardEvent) {
 		toast.lastInput = 'keyboard';
@@ -65,7 +68,7 @@
 	>
 		<span class="ic" aria-hidden="true"><Icon name={icons[t.tone]} size={18} stroke={2.4} /></span>
 		<p class="msg">
-			{t.message}{#if t.undo}<span class="visually-hidden">
+			{t.message}{#if t.undo && !touchOnly}<span class="visually-hidden">
 					Press {keyWords} to {t.undoLabel.toLowerCase()}.
 				</span>{/if}
 		</p>
@@ -85,6 +88,10 @@
 		<button type="button" class="x" aria-label="Close" onclick={() => toast.dismiss(t.id)}>
 			<Icon name="close" size={16} stroke={2.4} />
 		</button>
+		<!-- The time left, as a thin bar that drains (stops while hovered or focused). -->
+		{#if t.undo && t.duration > 0}
+			<span class="drain" style:animation-duration="{t.duration}ms" aria-hidden="true"></span>
+		{/if}
 	</div>
 {/snippet}
 
@@ -102,7 +109,9 @@
 		position: fixed;
 		z-index: 60;
 		left: 50%;
-		bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 8px);
+		bottom: calc(
+			var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 8px + var(--strip-clear, 0px)
+		);
 		transform: translateX(-50%);
 		width: min(440px, calc(100vw - 24px));
 		display: flex;
@@ -116,8 +125,8 @@
 	@media (min-width: 1024px) {
 		.stack {
 			left: auto;
-			right: 24px;
-			bottom: 24px;
+			right: calc(var(--frame) + var(--gutter));
+			bottom: calc(var(--frame) + var(--gutter) + var(--strip-clear, 0px));
 			transform: none;
 			width: 400px;
 		}
@@ -134,6 +143,24 @@
 		color: var(--ink);
 		box-shadow: var(--e-3);
 		font-size: var(--t-base);
+	}
+	.drain {
+		position: absolute;
+		inset: auto 0 0 0;
+		height: 3px;
+		background: var(--acc);
+		opacity: 0.55;
+		transform-origin: left center;
+		animation: drain linear forwards;
+	}
+	.toast:hover .drain,
+	.toast:focus-within .drain {
+		animation-play-state: paused;
+	}
+	@keyframes drain {
+		to {
+			transform: scaleX(0);
+		}
 	}
 	.toast.error {
 		background: var(--badbg);

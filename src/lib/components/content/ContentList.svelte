@@ -99,7 +99,7 @@
 {#if before}{@render before()}{/if}
 
 {#if searchText || views || onsearch || start}
-	<Toolbar label="Filter the list" {start}>
+	<Toolbar tour="list-tools" label="Filter the list" {start}>
 		{#snippet search()}
 			{#if onsearch}
 				<form

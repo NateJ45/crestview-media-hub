@@ -5,13 +5,24 @@ import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { ENQUIRY_JOB_WORDS, listEnquiries, moveEnquiry } from '#lib/server/enquiries.js';
 import { requireCan } from '#lib/server/guards.js';
+import { isFake } from '#lib/server/sheet.js';
+import { can } from '#lib/capabilities.js';
+import { listPeople } from '#lib/server/db.js';
+import { enquiryTodos, livePlans } from '#lib/server/newcomer.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'enquiries.read', url);
 	const rows = await listEnquiries(env.DB, { limit: 200 });
+	// What is still to do by hand. Matching an enquiry to the Roster needs rota.read as well.
+	const todos = can(locals.roles, 'rota.read')
+		? enquiryTodos(rows, await listPeople(env.DB), await livePlans(env.DB))
+		: null;
 	return {
+		// The email to the coordinators is sent by the Sheet's script: no Sheet, no email.
+		emailOn: !isFake(env),
 		enquiries: rows.map((e) => ({
+			todo: todos?.get(e.id) ?? null,
 			id: String(e.id),
 			stage: e.stage,
 			name: e.name,
@@ -22,6 +33,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			// Did the email to the three coordinators go? null = it was never tried.
 			emailed: e.notify,
 			movedBy: e.stageChangedBy,
+			// Did this coordinator make the last move? (The Mine choice; a card has no other owner.)
+			mine: !!locals.rota && e.stageChangedBy === locals.rota,
 			movedAt: e.stageChangedAt
 		}))
 	};

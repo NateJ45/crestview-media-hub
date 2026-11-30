@@ -2,6 +2,7 @@
 	import { onMount, setContext } from 'svelte';
 	import { navigating, page } from '$app/state';
 	import AppShell from '#lib/components/AppShell.svelte';
+	import TourHost from '#lib/components/tours/TourHost.svelte';
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import { LiveRota } from '#lib/live.svelte.js';
 	import { ADMIN_LIVE } from './admin/live-context.js';
@@ -41,6 +42,7 @@
 	<main id="main" class="focus-page" tabindex="-1">
 		{@render children()}
 	</main>
+	<TourHost />
 {:else}
 	<AppShell who={{ rota: data.rota, role: data.role, shared: data.shared }}>
 		<div class="page-wrap adm-page">
@@ -54,7 +56,7 @@
 <style>
 	.focus-page {
 		min-height: 100dvh;
-		background: var(--bg);
+		background: var(--page);
 		outline: none;
 	}
 </style>

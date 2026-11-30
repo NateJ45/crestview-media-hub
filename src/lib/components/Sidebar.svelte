@@ -6,6 +6,7 @@
 	// "Frame" and "Top rail".
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
+	import { navTour } from '#lib/tours/nav-keys.js';
 	import { can } from '#lib/capabilities.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
 	import {
@@ -19,6 +20,7 @@
 	} from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import { hubHome } from '#lib/hub-home.js';
+	import { GROUP_SEM, sem, semKeyForPath } from '#lib/semantics.js';
 
 	const path = $derived(page.url.pathname);
 	const roles = $derived(page.data.myRoles);
@@ -66,6 +68,7 @@
 		})).filter((s) => s.items.length);
 	});
 	const current = $derived(worshipNow ? worshipCurrent : workspaceCurrent);
+	const entryFor = (href: string) => sem(semKeyForPath(href) ?? 'fallback');
 
 	// A fade at the edge with more links behind it, as Tabs does: a visible hint that it scrolls.
 	let scroller = $state<HTMLElement>();
@@ -83,14 +86,19 @@
 	});
 </script>
 
-<aside class="side">
+<aside class="side" data-tour-chrome>
 	<a href={hubHome(roles, path)} class="brand" aria-label="Media Team, hub home">
 		<img src={logo} alt="Crestview Presbyterian Church" width="200" height="48" />
 		<span class="team">Media Team</span>
 	</a>
 
 	{#if options.length > 1}
-		<nav aria-label="Workspace" class="switch" class:three={options.length > 2}>
+		<nav
+			aria-label="Workspace"
+			class="switch"
+			class:three={options.length > 2}
+			data-tour="workspace-switch"
+		>
 			{#each options as o (o.id)}
 				<a
 					href={o.href}
@@ -98,6 +106,7 @@
 					class:on={workspace === o.id}
 					aria-current={workspace === o.id ? 'true' : undefined}
 				>
+					{#if workspace === o.id}<span class="thumb" aria-hidden="true"></span>{/if}
 					{o.label}
 				</a>
 			{/each}
@@ -119,16 +128,26 @@
 		{#if workspace === 'admin'}
 			{#each sections as s (s.id)}
 				{#if s.items.length}
-					<div class="group">
+					<div class="group" data-tour={s.id === 'run' ? 'admin-run' : 'admin-manage'}>
 						<p class="group-label" id="g-{s.id}">{s.label}</p>
 						<ul aria-labelledby="g-{s.id}">
 							{#each s.items as g (g.key)}
 								{@const on = g.key === currentGroup}
+								{@const e = sem(GROUP_SEM[g.key])}
 								<li>
-									<a href={g.href} class="link" class:on aria-current={on ? 'page' : undefined}>
-										{#if on}<span class="mark" aria-hidden="true"></span>{/if}<Icon
-											name={g.icon}
-										/>{g.label}
+									<a
+										href={g.href}
+										class="link"
+										class:on
+										aria-current={on ? 'page' : undefined}
+										data-tour={navTour(g.href)}
+									>
+										{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
+											class="ni"
+											data-hue={e.hue}
+										>
+											<Icon name={e.icon} size={18} />
+										</span>{g.label}
 									</a>
 								</li>
 							{/each}
@@ -143,11 +162,23 @@
 					<ul aria-labelledby="g-{s.id}">
 						{#each s.items as item (item.href)}
 							{@const on = current(path, item.href)}
+							{@const e = entryFor(item.href)}
 							<li>
-								<a href={item.href} class="link" class:on aria-current={on ? 'page' : undefined}>
-									{#if on}<span class="mark" aria-hidden="true"></span>{/if}<Icon
-										name={item.icon}
-									/>{item.label}{#if item.href === '/my/for-you' && forYou > 0}<span class="count">
+								<a
+									href={item.href}
+									class="link"
+									class:on
+									aria-current={on ? 'page' : undefined}
+									data-tour={navTour(item.href)}
+								>
+									{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
+										class="ni"
+										data-hue={e.hue}
+									>
+										<Icon name={e.icon} size={18} />
+									</span>{item.label}{#if item.href === '/my/for-you' && forYou > 0}<span
+											class="count"
+										>
 											{forYou}<span class="visually-hidden"> new</span>
 										</span>{/if}
 								</a>
@@ -203,9 +234,37 @@
 		color: var(--side-ink-strong);
 	}
 	.opt.on {
-		background: #ffffff;
 		color: #032868;
 		font-weight: 700;
+	}
+	/* The filled option is one named element, so it slides when the workspace changes. */
+	.opt {
+		position: relative;
+		isolation: isolate;
+	}
+	.thumb {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border-radius: inherit;
+		background: #ffffff;
+		view-transition-name: ws-thumb;
+		pointer-events: none;
+	}
+	/* The destination's icon on a tile of its own hue, bright enough for the navy. */
+	.ni {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		margin-left: -4px;
+		border-radius: 8px;
+		background: color-mix(in srgb, var(--huenav) 18%, transparent);
+		color: var(--huenav);
+	}
+	.link.on .ni {
+		background: color-mix(in srgb, var(--huenav) 30%, transparent);
 	}
 	.opt:focus-visible {
 		outline: 3px solid #ffffff;

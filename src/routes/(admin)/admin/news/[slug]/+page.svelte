@@ -50,6 +50,11 @@
 	let goLive = $state(false);
 	let submitting = $state(false);
 
+	const sizeOf = (a: string) => data.sizes[a as keyof typeof data.sizes] ?? 0;
+	const reach = $derived(sizeOf(audience));
+	const audienceOptions = $derived(
+		data.audiences.map((a) => ({ value: a.value, label: `${a.label} (${sizeOf(a.value)})` }))
+	);
 	const archived = $derived(data.doc.status === 'archived');
 	const dirty = $derived(
 		title !== saved.title ||
@@ -174,7 +179,8 @@
 					label="Title"
 					id="news-title"
 					name="title"
-					maxlength={120}
+					maxlength={data.titleLimit}
+					hint="{title.length} of {data.titleLimit} letters"
 					bind:value={title}
 					onkeydown={(e) => e.key === 'Enter' && e.preventDefault()}
 					error={f?.field === 'title' ? f.message : null}
@@ -186,8 +192,10 @@
 						id="news-audience"
 						name="audience"
 						bind:value={audience}
-						options={data.audiences}
-						hint="Coordinators and editors always see everything."
+						options={audienceOptions}
+						hint="{reach === 1
+							? '1 person'
+							: `${reach} people`} will see this. Coordinators and editors always see everything."
 						error={f?.field === 'audience' ? f.message : null}
 					/>
 					<div>

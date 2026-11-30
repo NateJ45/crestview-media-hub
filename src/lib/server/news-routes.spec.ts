@@ -1,7 +1,7 @@
 // The Team news and email-words routes over the real migrations: who may open and use them,
 // start, save, publish, archive and bring back an item, the team's /my/news (only items for
 // them, clears "New"), the email words editor and the send history. Placeholder content only.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
@@ -62,10 +62,15 @@ async function start(roles: AnyRole[], title = 'New cables') {
 	throw new Error('no redirect');
 }
 
+// The email preview reads "this week" from the clock, and the fixture rota runs from late
+// November 2026: fix the clock to a fixture Wednesday so the test never depends on the day it runs.
 beforeEach(async () => {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	vi.setSystemTime(new Date('2026-11-25T12:00:00Z'));
 	env.DB = memoryD1();
 	await upsertSnapshot(env.DB, structuredClone(fixture) as Snapshot);
 });
+afterEach(() => vi.useRealTimers());
 
 describe('/admin/news', () => {
 	it('is closed to a volunteer and church staff, load and actions alike', async () => {

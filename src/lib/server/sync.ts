@@ -1,7 +1,8 @@
 // Pull the Sheet into D1 and tell every open screen. Used by /api/hook (the Sheet's
 // "changed" ping) and /api/pull (the realtime Worker's 5-minute fallback cron).
 
-import { audit, currentCopy, diffSnapshot, getMeta, upsertSnapshot } from './db.js';
+import { audit, currentCopy, diffSnapshot, getMeta, recordCheck, upsertSnapshot } from './db.js';
+import { recordScheduleNotices } from './schedule-notices.js';
 import { pullSnapshot, sameData, verifyHook, type SheetEnv } from './sheet.js';
 
 export interface SyncEnv extends SheetEnv {
@@ -15,6 +16,32 @@ export interface SyncResult {
 	version: string;
 	notified: boolean;
 	slots?: number;
+}
+
+/**
+ * Tell every open screen the live run changed (Live Sunday mode). Only a counter goes over the
+ * wire: the sidecar's socket has no sign-in, so screens fetch the rest from /live/state.
+ * Never throws: screens also poll while a run is live.
+ */
+export async function notifyLive(
+	env: Pick<SyncEnv, 'REALTIME' | 'NOTIFY_SECRET'>,
+	rev: number
+): Promise<boolean> {
+	if (!env.REALTIME || !env.NOTIFY_SECRET) return false;
+	try {
+		const res = await env.REALTIME.fetch('https://realtime/live', {
+			method: 'POST',
+			headers: {
+				authorization: `Bearer ${env.NOTIFY_SECRET}`,
+				'content-type': 'application/json'
+			},
+			body: JSON.stringify({ rev })
+		});
+		return res.ok;
+	} catch (e) {
+		console.error('realtime live notify failed', e);
+		return false;
+	}
 }
 
 /** Tell the realtime room a new version is in D1. Never throws. */
@@ -47,10 +74,19 @@ export async function syncFromSheet(
 	const snap = await pullSnapshot(env, opts.fetcher);
 	const meta = await getMeta(env.DB);
 	if (!opts.force && sameData(meta?.version, snap.version)) {
+		await recordCheck(env.DB);
 		return { changed: false, version: snap.version, notified: false };
 	}
-	const diff = diffSnapshot(await currentCopy(env.DB), snap);
+	const copy = await currentCopy(env.DB);
+	const diff = diffSnapshot(copy, snap);
 	const counts = await upsertSnapshot(env.DB, snap);
+	await recordCheck(env.DB);
+	// Who to tell about what changed (never throws; nothing on the very first sync).
+	await recordScheduleNotices(
+		env.DB,
+		meta ? { services: copy.services, setup: meta.setup } : null,
+		snap
+	);
 	await audit(env.DB, opts.who ?? 'sheet', 'sync', {
 		version: snap.version,
 		was: meta?.version ?? null,

@@ -20,7 +20,14 @@
 	} = $props();
 </script>
 
-<Card class={extra} title="Hub sign-ins" titleId="who" figure="{thisMonth} this month" pad="flush">
+<Card
+	class={extra}
+	sem="sign-ins"
+	title="Hub sign-ins"
+	titleId="who"
+	figure="{thisMonth} this month"
+	pad="flush"
+>
 	<div class="ring">
 		<Meter
 			value={Math.min(signedIn, onRota)}

@@ -3,18 +3,20 @@
 	// tools (folded into "More" on phones), the section's cover band and icon, the title, the
 	// summary and one meta line; then the body, "Did this guide help?", the guides under it,
 	// and previous / next in reading order.
-	import { onDestroy } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import GuideBody from '#lib/editor/BlockBody.svelte';
 	import SectionIcon from '#lib/components/wiki/SectionIcon.svelte';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
-	import { Badge, Button, Card, PageAside } from '#lib/components/ui/index.js';
+	import { Badge, Button, Card, PageAside, Sheet } from '#lib/components/ui/index.js';
 	import { contentsOf, worthContents } from '#lib/page-aside.js';
 	import { editedLine } from '#lib/wiki/reader.js';
 	import { isJobSection, sectionOf } from '#lib/wiki/sections.js';
 	import { JOBS, areaLabel } from '#lib/wiki/types.js';
 	import { hasAcademy } from '#lib/team.js';
+	import SourceDocs from '#lib/components/library/SourceDocs.svelte';
+	import SharePanel from '#lib/components/SharePanel.svelte';
+	import { page as route } from '$app/state';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -26,16 +28,14 @@
 	const checklist = $derived(isJobSection(p.slug));
 	const headings = $derived(contentsOf(data.doc.headings));
 
-	let copied = $state(false);
+	let shareOpen = $state(false);
 	let helped = $state<'yes' | 'no' | null>(null);
 	let more = $state<HTMLDetailsElement>();
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	onDestroy(() => clearTimeout(timer));
 
-	// A new guide: forget the copied state and the answer to "did this help?".
+	// A new guide: close the share sheet and forget the answer to "did this help?".
 	$effect(() => {
 		void p.id;
-		copied = false;
+		shareOpen = false;
 		helped = null;
 	});
 
@@ -55,16 +55,10 @@
 		}
 	}
 
-	async function copyLink() {
-		try {
-			await navigator.clipboard.writeText(location.href.split('#')[0]);
-		} catch {
-			/* no clipboard: the address bar has it */
-		}
-		copied = true;
-		clearTimeout(timer);
-		timer = setTimeout(() => (copied = false), 2200);
+	/** Copy link and the QR code, in a sheet (the aside holds the same panel when it is beside the guide). */
+	function share() {
 		if (more) more.open = false;
+		shareOpen = true;
 	}
 	function print() {
 		if (more) more.open = false;
@@ -105,6 +99,10 @@
 	{/if}
 {/snippet}
 
+<Sheet bind:open={shareOpen} title="Share this guide">
+	<SharePanel url="{route.url.origin}/wiki/{p.slug}" name={p.title} />
+</Sheet>
+
 <PageAside compact measure="50rem" label="About this guide">
 	<header class="gh tone-{look.tone}">
 		<div class="bar">
@@ -122,8 +120,8 @@
 
 			<!-- With the aside beside the guide the same actions are there: no second copy here. -->
 			<div class="tools pa-folded-only">
-				<button type="button" class="tool wide-only" onclick={copyLink}>
-					<Icon name={copied ? 'check' : 'link'} size={18} />{copied ? 'Link copied' : 'Copy link'}
+				<button type="button" class="tool wide-only" onclick={share}>
+					<Icon name="link" size={18} />Share
 				</button>
 				<button type="button" class="tool wide-only" onclick={print}>
 					<Icon name="print" size={18} />Print
@@ -141,10 +139,8 @@
 				<details class="more" bind:this={more}>
 					<summary class="tool"><Icon name="menu" size={18} />More</summary>
 					<div class="menu">
-						<button type="button" class="mi" onclick={copyLink}>
-							<Icon name={copied ? 'check' : 'link'} size={20} />{copied
-								? 'Link copied'
-								: 'Copy link'}
+						<button type="button" class="mi" onclick={share}>
+							<Icon name="link" size={20} />Share
 						</button>
 						<button type="button" class="mi" onclick={print}>
 							<Icon name="print" size={20} />Print
@@ -191,6 +187,8 @@
 		{@render helpBody()}
 	</section>
 
+	<SourceDocs docs={data.sources} />
+
 	{#if data.children.length}
 		<section class="kids" aria-labelledby="kids-h">
 			<h2 id="kids-h" class="h2">In this section</h2>
@@ -229,9 +227,6 @@
 	{#snippet aside()}
 		<Card class="pa-beside-only" title="This guide" pad="md">
 			<div class="pa-acts">
-				<Button variant="secondary" full icon={copied ? 'check' : 'link'} onclick={copyLink}>
-					{copied ? 'Link copied' : 'Copy link'}
-				</Button>
 				<Button variant="secondary" full icon="print" onclick={print}>Print</Button>
 				{#if checklist}
 					<Button variant="secondary" full icon="list" href="/my/checklist">My checklist</Button>
@@ -242,6 +237,9 @@
 					</Button>
 				{/if}
 			</div>
+		</Card>
+		<Card class="pa-beside-only" title="Share this guide" pad="md">
+			<SharePanel url="{route.url.origin}/wiki/{p.slug}" name={p.title} />
 		</Card>
 		{#if worthContents(headings)}
 			<div class="aside-toc">

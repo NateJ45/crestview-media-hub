@@ -1,10 +1,10 @@
-// The coordinators' "systems" strip on Today (docs/DESIGN.md "Console feel"): three lamps made
+// The coordinators' "systems" strip on Today (docs/DESIGN.md "Console feel"): lamps made
 // from numbers the page already loads. Pure, tested in console-systems.spec.ts.
 
 export type SystemTone = 'ok' | 'warn' | 'quiet';
 
 export interface SystemLamp {
-	key: 'sync' | 'cover' | 'confirm';
+	key: 'sync' | 'cover' | 'confirm' | 'backup';
 	label: string;
 	tone: SystemTone;
 	/** The number beside the lamp ("4/6", "Up to date"), drawn as a readout. */
@@ -16,30 +16,97 @@ export interface SystemLamp {
 	href: string | null;
 }
 
+/** "today 03:10", "yesterday 03:10" or "Nov 21, 03:10", on the church's clock. */
+export function backupWhen(iso: string, now: Date): string {
+	const zone = 'America/New_York';
+	const day = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(d);
+	const at = new Date(iso);
+	const time = new Intl.DateTimeFormat('en-GB', {
+		timeZone: zone,
+		hour: '2-digit',
+		minute: '2-digit'
+	}).format(at);
+	if (day(at) === day(now)) return `today ${time}`;
+	if (day(at) === day(new Date(now.getTime() - 86_400_000))) return `yesterday ${time}`;
+	const date = new Intl.DateTimeFormat('en-US', {
+		timeZone: zone,
+		month: 'short',
+		day: 'numeric'
+	}).format(at);
+	return `${date}, ${time}`;
+}
+
+function backupLamp(b: BackupInput, now: Date): SystemLamp {
+	const last = b.lastOk ? backupWhen(b.lastOk, now) : '';
+	const gone = b.gone === 1 ? '1 file missing' : `${b.gone} files missing`;
+	const bad = b.state === 'failed' || b.state === 'late';
+	return {
+		key: 'backup',
+		label: 'Backup',
+		tone: bad || b.gone > 0 ? 'warn' : b.state === 'ok' ? 'ok' : 'quiet',
+		readout:
+			b.state === 'failed'
+				? 'Failed'
+				: b.state === 'late'
+					? 'Overdue'
+					: b.state === 'none'
+						? 'None yet'
+						: b.gone > 0
+							? 'Check'
+							: 'Saved',
+		words:
+			b.state === 'failed'
+				? `Backup failed${last ? `. Last good: ${last}` : ''}`
+				: b.state === 'none'
+					? 'The first one runs after 03:00'
+					: `Last backup: ${last}${b.gone > 0 ? `, ${gone}` : ''}`,
+		gauge: null,
+		href: null
+	};
+}
+
+interface BackupInput {
+	state: 'ok' | 'failed' | 'late' | 'none';
+	lastOk: string | null;
+	gone: number;
+}
+
 /**
- * Three lamps: the rota copy (sync), the next Sunday's coverage and who has said "I'll be there".
+ * Up to four lamps: the rota copy (sync), the next Sunday's coverage, who has said "I'll be there"
+ * and, when given, the daily backup.
  * Amber means "worth a look", never red; "Not yet" confirmations are neutral. Every lamp has its
  * words, so none relies on colour.
  */
 export function systemLamps(input: {
-	sync: 'ok' | 'offline' | 'empty';
+	sync: 'ok' | 'offline' | 'empty' | 'stale' | 'unchecked';
+	/** syncWords(): when it was checked and when the Sheet changed. */
 	syncedWords: string;
 	next: { date: string; needed: number; filled: number; open: number } | null;
 	day: string;
 	confirm: { confirmed: number; notYet: number; cant: number } | null;
+	backup?: BackupInput;
+	now?: Date;
 }): SystemLamp[] {
 	const out: SystemLamp[] = [];
 	out.push({
 		key: 'sync',
 		label: 'Rota sync',
-		tone: input.sync === 'ok' ? 'ok' : 'warn',
-		readout: input.sync === 'ok' ? 'Up to date' : input.sync === 'offline' ? 'Offline' : 'No copy',
+		// "Up to date" means a recent check succeeded, not that this screen has a live link.
+		tone: input.sync === 'ok' ? 'ok' : input.sync === 'unchecked' ? 'quiet' : 'warn',
+		readout: {
+			ok: 'Up to date',
+			offline: 'Offline',
+			empty: 'No copy',
+			stale: 'Not checked',
+			unchecked: 'No check yet'
+		}[input.sync],
 		words:
-			input.sync === 'ok'
-				? input.syncedWords || 'Following the Sheet live'
-				: input.sync === 'offline'
-					? 'Not following the Sheet live right now'
-					: 'The hub has no copy of the Sheet yet',
+			input.sync === 'empty'
+				? 'The hub has no copy of the Sheet yet'
+				: input.syncedWords ||
+					(input.sync === 'offline'
+						? 'Not following the Sheet live right now'
+						: 'Following the Sheet live'),
 		gauge: null,
 		href: null
 	});
@@ -72,5 +139,6 @@ export function systemLamps(input: {
 		gauge: c && total > 0 ? { value: c.confirmed, max: total } : null,
 		href: '#conf'
 	});
+	if (input.backup) out.push(backupLamp(input.backup, input.now ?? new Date()));
 	return out;
 }

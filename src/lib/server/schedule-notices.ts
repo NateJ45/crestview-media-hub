@@ -1,0 +1,242 @@
+// Schedule changes and new Sundays, found by comparing the copy in D1 with a new snapshot.
+// Runs ONLY inside the pull (sync.ts), never on a page or public request. The rows go in the
+// app-owned `notifications` table: words about the reader's own jobs only, never another
+// name. It must never slow or break the pull: `recordScheduleNotices` never throws, a run is
+// capped, and rows older than 90 days are pruned. README "Notifications".
+import { partOf, partWords } from '#lib/part-words.js';
+import type { Service, Setup, Snapshot } from '#lib/rota-types.js';
+import { shortDay } from '#lib/search/dates.js';
+import { JOBS, serviceTime, type ServiceName } from '#lib/team.js';
+import { addDays, todayIso } from './db.js';
+
+/** The most rows one pull may write, and the most for one person. */
+export const RUN_CAP = 200;
+export const PERSON_CAP = 10;
+export const KEEP_DAYS = 90;
+/** The team-wide "person" of a new-Sundays row. */
+export const EVERYONE = '*';
+
+export interface NoticeRow {
+	person: string;
+	kind: 'sunday' | 'service';
+	date: string;
+	ref: string;
+	title: string;
+	detail: string;
+	/** What changed, in a form that is the same if the same change is seen twice. */
+	change: string;
+}
+
+export interface RotaSide {
+	services: Service[];
+	setup: Setup | null;
+}
+
+const isSlotBit = (b: string) => b in JOBS;
+
+/**
+ * A short opaque id (FNV-1a, two seeds): the same change on the same hour gives the same id,
+ * and a rota name never ends up in a link.
+ */
+export function rowId(parts: string[]): string {
+	const text = parts.join('|');
+	return [0x811c9dc5, 0x01000193]
+		.map((seed) => {
+			let h = seed;
+			for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+			return (h >>> 0).toString(16).padStart(8, '0');
+		})
+		.join('');
+}
+
+/** "Sun 29 Nov, Sun 6 Dec and 3 more" */
+function dayList(dates: string[], max = 4): string {
+	const days = dates.map(shortDay);
+	if (days.length <= max) {
+		return days.length < 2 ? days.join('') : `${days.slice(0, -1).join(', ')} and ${days.at(-1)}`;
+	}
+	return `${days.slice(0, max).join(', ')} and ${days.length - max} more`;
+}
+
+/** Pure: the rows a change from `prev` to `next` deserves. No rows without a previous copy. */
+export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): NoticeRow[] {
+	if (!prev.services.length) return [];
+	const before = new Map(prev.services.map((s) => [s.id, s]));
+	const after = new Map(next.services.map((s) => [s.id, s]));
+	const added = next.services.filter((s) => s.date >= today && !before.has(s.id));
+	const people = next.people.map((p) => p.rota).filter(Boolean);
+	const out: NoticeRow[] = [];
+
+	// New Sundays and special services: one team-wide item per special, one for the rest.
+	const newDates = new Set(prev.services.map((s) => s.date));
+	const fresh = added.filter((s) => s.special || !newDates.has(s.date));
+	for (const s of fresh.filter((x) => x.special)) {
+		out.push({
+			person: EVERYONE,
+			kind: 'service',
+			date: s.date,
+			ref: s.id,
+			title: `New special service: ${shortDay(s.date)}`,
+			detail: 'It is on the rota now. Open jobs show on My Sundays.',
+			change: 'special'
+		});
+	}
+	const sundays = [...new Set(fresh.filter((x) => !x.special).map((x) => x.date))].sort();
+	if (sundays.length) {
+		out.push({
+			person: EVERYONE,
+			kind: 'service',
+			date: sundays.at(-1)!,
+			ref: `new:${sundays[0]}`,
+			title:
+				sundays.length === 1
+					? `New Sunday on the rota: ${shortDay(sundays[0])}`
+					: `${sundays.length} new Sundays on the rota`,
+			detail: `${dayList(sundays)}.`,
+			change: `${sundays.length}:${sundays.at(-1)}`
+		});
+	}
+
+	const ids = [...new Set([...before.keys(), ...after.keys()])].sort();
+	const addedIds = new Set(added.map((s) => s.id));
+	for (const person of people) {
+		const mine: NoticeRow[] = [];
+		const onNew: { date: string; ref: string; part: string }[] = [];
+		const timeMoves = new Map<
+			string,
+			{ date: string; ref: string; count: number; service: string; was: string; now: string }
+		>();
+		for (const id of ids) {
+			const a = before.get(id);
+			const b = after.get(id);
+			const date = (b ?? a)!.date;
+			if (date < today) continue;
+			const was = partOf(a, person);
+			const now = partOf(b, person);
+			if (addedIds.has(id)) {
+				if (now && now !== 'away') onNew.push({ date, ref: id, part: now });
+				continue;
+			}
+			if (was !== now) {
+				const words = partWords(now);
+				// Marking yourself away on a day you had nothing is not news.
+				if (!was && now === 'away') continue;
+				if (was === 'away' && !now) continue;
+				mine.push({
+					person,
+					kind: 'sunday',
+					date,
+					ref: id,
+					title: !now
+						? `${shortDay(date)}: you are off the rota`
+						: !was
+							? `${shortDay(date)}: you are now ${words === 'away' ? 'marked away' : `on ${words}`}`
+							: `${shortDay(date)} changed: now ${words === 'away' ? 'marked away' : words}`,
+					detail: was ? `Was ${partWords(was)}.` : 'New on your Sundays.',
+					change: `${was}>${now}`
+				});
+				continue;
+			}
+			if (!a || !b) continue;
+			// Same jobs: did the time of a service they are in move?
+			const services = new Set(
+				now
+					.split('+')
+					.filter(isSlotBit)
+					.map((k) => JOBS[k as keyof typeof JOBS].service)
+					.filter((s): s is ServiceName => s !== 'Both services')
+			);
+			for (const service of services) {
+				const t0 = serviceTime(prev.setup, service, date, a.special);
+				const t1 = serviceTime(next.setup, service, date, b.special);
+				if (!t0 || !t1 || t0 === t1) continue;
+				const k = `${service}|${t0}|${t1}`;
+				const m = timeMoves.get(k);
+				if (m) m.count++;
+				else timeMoves.set(k, { date, ref: id, count: 1, service, was: t0, now: t1 });
+			}
+		}
+		for (const m of timeMoves.values()) {
+			mine.push({
+				person,
+				kind: 'sunday',
+				date: m.date,
+				ref: m.ref,
+				title: `${m.service} now starts at ${m.now}`,
+				detail:
+					m.count > 1
+						? `Was ${m.was}. This changes ${m.count} of your Sundays, from ${shortDay(m.date)}.`
+						: `Was ${m.was}, on ${shortDay(m.date)}.`,
+				change: `time:${m.service}:${m.was}>${m.now}`
+			});
+		}
+		if (onNew.length === 1) {
+			const [o] = onNew;
+			mine.push({
+				person,
+				kind: 'sunday',
+				date: o.date,
+				ref: o.ref,
+				title: `${shortDay(o.date)}: you are now on ${partWords(o.part)}`,
+				detail: 'New on your Sundays.',
+				change: `new:${o.part}`
+			});
+		} else if (onNew.length) {
+			mine.push({
+				person,
+				kind: 'sunday',
+				date: onNew.at(-1)!.date,
+				ref: onNew[0].ref,
+				title: `You are on ${onNew.length} new Sundays`,
+				detail: `${dayList(onNew.map((o) => o.date))}. See My Sundays.`,
+				change: `new:${onNew.length}:${onNew.at(-1)!.date}`
+			});
+		}
+		out.push(...mine.sort((x, y) => x.date.localeCompare(y.date)).slice(0, PERSON_CAP));
+	}
+	return out.slice(0, RUN_CAP);
+}
+
+/**
+ * Write the rows for one pull and prune old ones. NEVER throws: a failure is logged and the
+ * pull carries on. `before` null = no previous copy (the first sync): nothing is written.
+ */
+export async function recordScheduleNotices(
+	db: D1Database,
+	before: RotaSide | null,
+	next: Snapshot,
+	now = new Date()
+): Promise<number> {
+	try {
+		const at = now.toISOString();
+		const rows = before ? scheduleNotices(before, next, todayIso(now)) : [];
+		// The same change seen twice in a day (two pulls at once) is stored once.
+		const statements = rows.map((r) =>
+			db
+				.prepare(
+					`INSERT OR IGNORE INTO notifications (id, person, kind, date, ref, title, detail, created_at)
+					 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+				)
+				.bind(
+					rowId([r.person, r.kind, r.ref, r.change, at.slice(0, 13)]),
+					r.person,
+					r.kind,
+					r.date,
+					r.ref,
+					r.title,
+					r.detail,
+					at
+				)
+		);
+		const old = addDays(at.slice(0, 10), -KEEP_DAYS);
+		await db.batch([
+			...statements,
+			db.prepare(`DELETE FROM notifications WHERE created_at < ?`).bind(old),
+			db.prepare(`DELETE FROM notification_reads WHERE at < ?`).bind(old)
+		]);
+		return rows.length;
+	} catch (e) {
+		console.error('schedule notices failed', e);
+		return 0;
+	}
+}

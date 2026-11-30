@@ -27,12 +27,14 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - **The Google Sheet is the master** for the rota. This app reads a synced copy; any write-back goes through the existing forms (v1) or an Apps Script `doPost` (v2), never straight into Sheet cells a feature owns.
 - **Audience 14 to 50, phone first** (Nathan, 2026-11-22; replaces the 60 to 80 rules). 16px body, 14px secondary, 13px (`--t-xs`) for table meta and chips only; controls 40px, 44px under `pointer: coarse`; table rows 44px, `ListRow` 48px. Always AA contrast, visible focus, reduced motion, colour beside a label, keyboard reachable. Icon-only buttons need a label (`IconButton`: aria-label plus tooltip); hover actions also show on focus and touch; drag needs a button or menu alternative (WCAG 2.2, 2.5.7). The "Large" text size (`data-text="large"`: 18px, 52px, 56px) must keep working: read the density tokens, never hard-code those sizes.
 - **Full motion** (Nathan, 2026-11-21): hover and press states, page, section and element transitions, phone as rich as desktop, per the motion system in `docs/DESIGN.md`. Fast (UI under about 250ms), no layout shift, and `prefers-reduced-motion` gets fades or nothing.
-- **Design references before designing anything** (Nathan, 2026-11-21): look at Mobbin (mobbin.com, signed in on a free account in Nathan's Chrome: browse only, never upgrade), Details (details.so/inspo, the Details MCP), pixlpin.com and anything else useful in his Chrome. Take patterns from several sources, never a clone of one product, and record the picks in the PR or the session note.
+- **Design references before designing anything** (Nathan, 2026-11-21): search the local UI reference library first (the ui-catalogue clone in the G: library, `03 Projects/_UI-Reference`: filter its `data/*.jsonl`, never run its scripts), then look at Mobbin (mobbin.com, signed in on a free account in Nathan's Chrome: browse only, never upgrade), Details (details.so/inspo, the Details MCP), pixlpin.com and anything else useful in his Chrome. Take patterns from several sources, never a clone of one product, and record the picks in the PR or the session note.
 - **Design system: `docs/DESIGN.md`** (tokens, frame, components, page templates, do and don't). Read it before any UI work. Build pages from `src/lib/components/ui/` (`PageHeader`, `Card`, `Button`, `Field`...) and the tokens in `src/app.css`; change DESIGN.md in the same commit.
 - **Public pages are one landing page, not a dashboard** (shell redone 2026-11-23, one-page shape 2026-11-28): home plus `/creative`, `/watch`, `/learn`, `/try` and sign in; `/jobs`, `/sunday`, `/get-involved` and `/team` are 308s (`src/lib/content/moved.ts`) to home's `#jobs`, `#sunday`, `#join` and to `/sign-in`, so home's block ids are anchors: keep them. Two corners over the page (`TopLine`), the `Dock` holds home's sections, the `FullMenu` holds the other pages, the short navy `Closing` footer repeats neither. "Team sign in" is in the corner at every width and never hides. Any `/try` link opens `TryDialog`. One lead element per screen; signed-in people see "Back to the hub" instead (`site/hub-return.ts`: the hub page they came from, else their workspace home). `docs/DESIGN.md` "Public shell".
 - **Dashboard feel, edge to edge, in the signed-in areas** (`/my`, `/admin`; benchmark Monarch Money): from 1024px a navy sidebar and the page as an inset rounded panel whose cards fill the width with one `--gutter` (12 to 20px). Dashboards use the 12-column `.dash` grid of headed `Card`s and the chart components; dense through layout, never small text. Below 1024px: navy header, bottom tab bar. Edge to edge is for tables, grids and dashboards; forms, detail and reading pages get a measure (2026-11-22).
-- **One navigation** (2026-11-22, `docs/REDESIGN.md`): a workspace-aware sidebar (My Sundays or Coordinators) and a phone bar of three places plus "More" (a `Sheet`). Views of one thing are `ui/Tabs`, defined once in `src/lib/admin-nav.ts` (a `cap` per tab) or, for the Academy, `academyTabs` (`src/lib/team.ts`). **Team and worship nav is three areas, Schedule, Academy, Team** (`NAV_SECTIONS`, `teamWorkspace`, `worshipWorkspace`): anything about learning goes in the Academy (`/my/learn`, guides at `/wiki`), never on My Sundays; a page with no item of its own goes in an item's `also`. Coordinator destinations (2026-11-28): Today, Schedule, People, Academy, Site and news, Insights, Setup; a new admin page goes in exactly one, at most five tabs, and the first three are the phone bar. `/admin` leads with "Needs you" (`src/lib/admin-queue.ts`): new work waiting on a coordinator gets a row there. Never add a second menu or a pill strip inside a page. The rota sync state lives in the top rail (`SyncState`). The top rail (`TopRail`, `src/lib/top-rail.ts`) is a utility bar only: status and quick actions, never links that duplicate the sidebar or phone bar.
-- **Console feel** (2026-11-29): the signed-in team area is an original broadcast-console look (station lamps, the rail's service clock, readouts, gauges, a press sweep), never a copy of any film or TV interface. Lamps always carry a word, only live things pulse, "Not yet" is never red, sounds are off by default, every animation honours reduced motion, and GSAP stays out of it. DESIGN.md "Console feel".
+- **One navigation** (2026-11-22, `docs/REDESIGN.md`): a workspace-aware sidebar (My Sundays or Coordinators) and a phone bar of three places plus "More" (a `Sheet`). Views of one thing are `ui/Tabs`, defined once in `src/lib/admin-nav.ts` (a `cap` per tab) or, for the Academy, `academyTabs` (`src/lib/team.ts`). **Team and worship nav is three areas, Schedule, Academy, Team** (`NAV_SECTIONS`, `teamWorkspace`, `worshipWorkspace`): anything about learning goes in the Academy (`/my/learn`, guides at `/wiki`), never on My Sundays; a page with no item of its own goes in an item's `also`. Coordinator destinations (2026-11-28): Today, Schedule, People, Academy, Site and news, Insights, Setup; a new admin page goes in exactly one, at most five tabs, and the first three are the phone bar (wave two: Insights is Report, Rota health, Feedback, Search; Today is Overview, Live runs, Recap, and Church overview shows as a tab only to people who cannot `rota.read`, via `hideFrom` in `admin-nav.ts`). `/admin` leads with "Needs you" (`src/lib/admin-queue.ts`): new work waiting on a coordinator gets a row there. Never add a second menu or a pill strip inside a page. The rota sync state lives in the top rail (`SyncState`). The top rail (`TopRail`, `src/lib/top-rail.ts`) is a utility bar only: status and quick actions, never links that duplicate the sidebar or phone bar.
+- **Icons, colour and state changes** (2026-11-29): take icon, hue and word from `src/lib/semantics.ts` (never pick them in a page), and let shared components and `src/lib/motion.ts` animate state changes. DESIGN.md "Icons and semantics", "Colour" and "State transitions".
+- **Console feel** (2026-11-29): the signed-in team area is an original broadcast-console look (station lamps, the rail's service clock, readouts, gauges, a press sweep), never a copy of any film or TV interface. Lamps always carry a word, only live things pulse, "Not yet" is never red, sounds are off by default, every animation honours reduced motion, and GSAP stays out of it. Console pages share one tile (`CueTile`: dark face, saturated label bar with icon and word) in the order page's cue grid and This Sunday's boards, fill the window height without page scroll on desktop, and move state with the motion tokens only; DESIGN.md "Console feel" and "Cue grid and station tiles".
+- **One overlay at a time** (2026-11-30, `src/lib/overlay-rules.ts`): a toast, a tour step, a tour invitation and a moment (level, badge, thanks) are never on screen together; new overlays claim a place in `overlays` (`overlays.svelte.ts`) instead of checking the others, and a moment draws only inside `MomentDock`. Card headers keep title, figure and action on one line. DESIGN.md "One overlay at a time".
 - **Page aside** (2026-11-29): reading pages put page-only info and actions in `ui/PageAside` (never navigation, never an action twice: header copies take `pa-folded-only`); dashboards use the width and get no aside. Charts show a number and a word beside colour, have a text version and keyboard focus, and a volunteer sees only their own numbers. DESIGN.md "Page aside and interactive charts".
 - **No placeholders live**: a slot with no approved photo gets `PhotoPlaceholder`'s drawn panel (job colour, icon, no text). Never "photo to come" wording.
 - **Sign-up form** (`/try`, `TryForm`): stores an enquiry in D1 (`enquiries`), limited per sender and per day, with a trap field; coordinators read it on `/admin` and move it across the `/admin/enquiries` board (`stage`: new, contacted, tried, joined, closed; any to any, `moveEnquiry`, `enquiries.read`, audited; a move emails nobody, nothing is deleted). Then, in the background (`waitUntil`, `src/lib/server/enquiry-notify.ts`), the Sheet's script emails the three coordinators (contract action `notifyEnquiry`); the row records `sent` or `failed` and `/admin` says "Coordinators emailed" or "Email not sent". The visitor never waits on it, and only a newly stored row can cause an email. Never put real enquiries in fixtures or tests. To test the email live, set the Script property `SITE_ENQUIRY_TEST` = `yes` first (it then goes to Nathan only) and delete it after: never send Josh or Jess a test.
@@ -60,6 +62,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Contract: `docs/sheet-contract.md` (copy in `AV Rota/SHEET-CONTRACT.md`; change both and bump `contract`). README "Rota sync" has the flow.
 - Photo and Video (contract 1.7) are OPTIONAL whole-Sunday slots: older snapshots lack them, so read `slots.photo` as possibly undefined, never as a gap (use `SERVICE_SLOT_KEYS` for needed and open), and send `setTraining` for them only when `meta.trainingJobs` lists them. README "Photo and Video".
 - D1 is a mirror: each sync replaces it from the Sheet. Only the app-owned tables (list in README "Rota sync"; for example `checklist_ticks`, `confirmations`, `audit`, `usage_counts`, `daily_stats`, `slot_offers`, `enquiries`, `media*`, `wiki_*`) survive it. `usage_counts` is feature counters, never who; `daily_stats` is counts only (written by the 5-minute pull via `stats.ts`): never put a name in either. Rota data reaches D1 only via `upsertSnapshot`; changes go to the Sheet with `callAction`.
+- Backups (`docs/BACKUPS.md`): a new app-owned table is backed up automatically; a new mirror table goes in `MIRROR_TABLES` (`src/lib/backup-format.ts`), which the sync also reads. Never commit a backup file.
 - Bindings: `import { env, waitUntil } from 'cloudflare:workers'` (SvelteKit 3 has no `platform`). Secret types live in `src/app.d.ts`.
 - POSTs from other machines must be `application/json`: SvelteKit forbids cross-site text/plain or untyped POSTs. `trustedOrigins: ['*']` is not the fix.
 - Public endpoints never write to D1 before the caller is verified.
@@ -72,6 +75,8 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - "I can't make it" lists who could cover first; coordinators "Ask <name>" on `/admin`; the person answers on `/my` (`src/lib/server/requests.ts`, `declines` and `slot_requests`, README "Finding cover"). In-app only: no email or text (SWITCH.md says how the Wednesday email would carry it later).
 - A yes fills the slot ONLY through `setSlot` with `expected ''` and `by` = the coordinator who asked; keep the claim (`answering`), the one-open-ask unique index and the 48-hour expiry, and their tests. A Sheet-accepted yes also stores "I'll be there" for that slot (`storeConfirmation`). The cover list is one component, `CoverPicker` (`/my` and `/go/cant`). Never test with a real "I can't make it" (it emails the coordinators).
 - "I'll be there" is D1 only (`confirmations`, `src/lib/server/confirmations.ts`): nothing goes to the Sheet and no email is sent. A yes counts only while the stored slots equal the person's slots on that row (`isConfirmed`); the person is always `locals.rota`, never a form field. "Not yet" is a calm neutral state, never red: a blank answer is not a no.
+- **"I'm here"** (2026-11-30, off unless the Worker secret `ARRIVALS` is exactly `on`; `arrivalsOn`, `src/lib/arrivals.ts`; SWITCH.md): a booth check-in in D1 only (`arrivals`, `src/lib/server/arrivals.ts`), no Sheet write, no email. Person is `locals.rota`, date is the church's today, window and slot re-checked on the server; one live row per person per date, undo marks `undone_at`. It is ONE "I'm here" tap with the station's pre-flight "here" (`imHere` and `stationTap` in `arrivals.ts`; undo clears both; with the switch off only the station part exists); never reword it to "I've arrived".
+- Off means a 404 on `/my/here` and `/admin/setup/booth-code` and no button anywhere (`requireArrivalsOn`). A GET (the QR link) never records; only the POST does. Coordinators see names (`rota.read`); `daily_stats.arrivals` holds two counts. "Not here yet" is neutral, never red. README "I'm here".
 
 ## Accounts (built 2026-11-21)
 
@@ -127,19 +132,39 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Email words are `documents` kind `email` (`src/lib/email-templates.ts`): only subject, opening and closing are editable; the live parts stay fixed in `email-previews.ts`. `POST /api/emails` (contract 1.6) builds emails for the script and never sends; `email_sends` holds counts only, never who. The script side (`slim_rendered_`) is committed, not pushed: SWITCH.md.
 - Shoot board: D1 only (`shoots`, `shoot_claims`; `src/lib/shoots.ts`, `src/lib/server/shoots.ts`), nothing to the Sheet, no email. `shoots.manage` posts, edits and archives; `shoots.read` claims, gives back and marks uploaded. README "Shoot board". The claimant is always `locals.rota`, never a form field. A claim is one guarded INSERT (open, not past, fewer live claims than `needs`); keep it and the one-live-claim index. Unclaim archives the row; nothing is deleted. Volunteers see first names only. Never put real shoots, names or albums in fixtures or tests.
 
-## Search (built 2026-11-22)
+## Search (rebuilt 2026-11-29)
 
-- One palette (Ctrl+K, `WikiSearch.svelte`) over `GET /search.json`, built per request from `SOURCES` in `src/lib/server/search-sources.ts`; each source names its capability, so the server never sends a volunteer the Roster, contact details or other people's Sundays. Never put an email, phone or away date in an item. A new kind = a source plus a test in `search-sources.spec.ts`. Palette actions are `kind: action` items; appearance and text size use `run`, never a link. Ranking is in the browser (`src/lib/search`). Misses: `search_misses` (words and counts only, Roster names dropped). README "Search".
+- `docs/SEARCH.md` first. One index in D1 (`search_units` plus FTS5); only `search/units.ts` writes it, `search/indexers.ts` decides what goes in and who sees it. New content table: an indexer plus a trigger (or `stamp`); new or changed row shape: bump `INDEX_VERSION`.
+- **Never cross:** every read goes through `visibleUnit` (results, counts, snippets, answer card, spelling, AI retrieval); no email, phone, away date, private note or fault reporter in a row; rows about a person, Sunday or fault are never sent to a model; no free-form SQL from typed words; never `{@html}`.
+- `GET /search.json` (`search-sources.ts`) stays: the instant and offline list, same privacy contract and tests.
+- Ranking weights only in `search/weights.ts`. `golden.spec.ts` must stay green; a new kind adds a golden query and a privacy case.
+- Misses and opens: words and counts only, Roster names dropped, never who.
+- AI features are off: two things are needed (an admin switch and a binding or key). Never add the binding to `wrangler.jsonc`, create a key or switch one on without Nathan.
 
 ## Worship documents (built 2026-11-22)
 
 - The planner's Wednesday attachments reach `POST /api/worship-docs` (signed, contract 1.5) from the Apps Script's Gmail import; `worship_docs` plus R2 `worship/<id>`; README "Worship documents". Store only the file and its Sunday, service and kind: never the email body, a phone number or the recipients. Never commit a real order of worship; tests build placeholder Word files (`docx.testutil.ts`).
 - This Sunday's order (`/my/this-sunday/order`) uses only headings found in the document (`parseOrder` for the 9:30 Word file, `parsePdfOrder` via `pdf-text.ts` for the Contemporary PDF); cues come from the usual order by `cuesFor`. Never invent an item: a PDF that does not read cleanly gives null and the page says so over the usual order. Tests build placeholder PDFs (`pdf.testutil.ts`). Archive, never delete (`worship.manage`).
 
+## Notifications (built 2026-11-29)
+
+- `FOR_YOU_SOURCES` (`for-you.ts`, capability per kind) plus `KIND_META` (`#lib/notices.js`) is the one model for the bell, the inbox and the counts. README "Notifications", DESIGN.md "Notifications".
+- The viewer is `locals` (`noticeViewer`), never a form field. Rota-based kinds need `team.enter`; off the rota the key is `guest:<id>` and the typed name never reads the rota.
+- A volunteer never sees another volunteer's schedule changes, contact details or away dates. Diff rows (`schedule-notices.ts`) are written only by the pull, never throw, and name only the reader's own jobs.
+- Meetings (`documents` kind `meeting`, `meetings.edit`) and answers stay in D1. "Also email me" is stored and read by nothing: sending anything needs SWITCH.md and Nathan's yes. Emails the script sends do not carry "View in the hub" yet.
+
+## Install and push (built 2026-11-29, push off)
+
+- README "Install and push"; `docs/SWITCH.md` "Notifications to phones". Push runs only with the VAPID secrets AND the admin switch (`push.manage`); never create, print or commit a key, and never send to a real person while testing.
+- The service worker keeps only `isSavedPath` (`src/lib/sw/cache.ts`), one person at a time (`x-cv-who`). A new signed-in page is NOT saved unless it is added there, with a test; never save contact details or anything under `/admin`. Updates wait for Reload: no `skipWaiting` on install.
+- `sendPush` is the only sender, in `waitUntil`, from the pull and server actions, never a public endpoint; it never throws and never logs an endpoint, key or payload. Subscriptions are the signed-in person's (`personKey`), never a form field.
+- A kind pushes only with `push: true` in `KIND_META`, and only for things that need the person. Its words go in `push-rules.ts`: no other person's name, no contacts, no rota detail beyond the reader's own. Keep quiet hours, the daily cap and their tests.
+- Workers' `fetch` has no `redirect: 'error'`. Check the worker in a built app (`scripts/pwa-check.mjs`), not only `npm run dev`.
+
 ## Rota health, For you, calendar feed, Get set up (built 2026-11-22)
 
 - `/admin/health` (`health.read`, not church staff): definitions only in `src/lib/rota-health.ts` (README "Rota health"). Staff see team numbers on `/admin/staff`, never names. Goal and decisions are `documents` rows, never repo content.
-- `/my/for-you` (`src/lib/server/for-you.ts`, README "For you"): one list from existing tables, each kind with its capability in `FOR_YOU_SOURCES` (never a role name). Seen moves forward only; the Sundays copy holds only the person's own part, never another name. Enquiries show the job only. Nothing is emailed.
+- `/my/for-you`: see "Notifications" above. Seen moves forward only. Enquiries show the job only. Nothing is emailed.
 - Calendar feed `/cal/<token>.ics` (`calendar-feed.ts`, README "Calendar feed"): signed with `LINK_SECRET` under its own `cal1.` domain plus a per-person salt (`calendar_feeds`); "Reset the link" swaps the salt. Only the person's own jobs, times and rooms; 404 unless the token is valid; the route never writes.
 - "Get set up" on `/my` (`first-run.ts`, README "Get set up"): steps per person in `first_run`, never localStorage; only ever added; gone when done or after "Not now".
 
@@ -157,6 +182,57 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - `/worship` shows the AV side by FIRST NAME only, through `worship-view.ts`, the one place that cuts the rota down. Never add contact details, away dates, standby or learning, the Roster, enquiries, health or anyone's Sundays to a worship page, search item or For you item.
 - Someone with only a worship role is keyed `guest:<sign-in id>` for course progress and the news marker (`personKey`), never by their typed name. Worship-only readers see only courses with `team: 'worship'` (`courseVisibleTo`).
 
+## Profiles and team directory
+
+- README "Profiles and team directory". `/my/team` and avatars are signed-in team only (`team.directory`): never public, never in a public page block, never for the worship team or church staff.
+- The person edited is always `personKey(locals)`, never a form field (the hide action's `person` is the one moderation target, `profiles.moderate`, audited, nothing deleted: some members are minors).
+- Contact switches default off; an unshared email or phone must never reach page data, search or a card. Search items carry no free text and no contacts. Never away dates.
+- Only the team and coordinator layouts return `faces`. Bio and the other words are plain text: no `{@html}`, no auto-links.
+- Never put a real photo, name or number in a test (`avatar.testutil.ts` makes placeholders). Nothing here writes to the Sheet.
+
+## Newcomer path and Feedback (built 2026-11-29)
+
+- README "Newcomer path" and "Feedback". Tables `newcomer_welcome`, `shadow_plans`, `feedback` are app-owned: nothing goes to the Sheet, nothing is emailed, nothing is deleted. The hub never writes the Roster.
+- The newcomer, buddy and sender are always `locals.rota` (or the person key), never a form field. Volunteers see buddy and coordinator by first name only; "How was it?" is for coordinators (`newcomers.manage`).
+- Enquiry-to-Roster matching stays on the server (`enquiryTodos`) and returns only the Roster name; it needs `enquiries.read` and `rota.read`. Never show it to anyone else.
+- The pack's starting wording in `src/lib/first-sunday.ts` stays generic (public repo): real directions are typed into `/admin/first-sunday`.
+- Feedback stays in the hub (`feedback.send`, `feedback.triage`, 10 a day each). Worship-only readers do not get these surfaces.
+
+## Gear, faults and panic cards
+
+- README "Gear, faults and panic cards". Gear and faults are app-owned D1 tables; panic cards are `documents` kind `panic` over the drafts in `src/lib/panic.ts`.
+- Never add fields for serial numbers, passwords, IP addresses or prices, and never put the real equipment list, names or network details in code, drafts, fixtures or tests. "Who to grab" is a role.
+- Capabilities `gear.read`, `faults.report`, `gear.manage`, `faults.manage`, `panic.edit`; never the worship-only roles. Private notes are read only by `listGearPrivate`.
+- A fault never touches the Sheet or sends an email; the person is `locals.rota`; keep the per-person limits. Archive, never delete.
+- `/g/<id>` ids are printed on stickers: permanent. The route only redirects. The QR holds only the hub URL.
+- Gear is a Team nav item (`/my/gear`, `/my/help` under it), not an Academy tab: the Academy has five tabs already. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
+
+## Live Sunday mode (built 2026-11-29)
+
+README "Live Sunday mode", DESIGN.md "Live Sunday".
+
+- `live.call` to start, advance, jump, take over or end; `live.follow` to read; `team.enter` for pre-flight and "I have a problem". The person is always `locals.rota`.
+- D1 is the truth. The sidecar's `/ws` has no sign-in: its live message is a counter only. Never put names, order items or anything else on it.
+- Every change of item is one guarded write that names the item it is leaving: keep that and its tests (a retry must never skip). One live run at a time; stale runs end at pack-down.
+- Nothing here writes to the rota, confirmations, training or the Sheet, and nothing is emailed or deleted.
+- `lastRunSummary` carries no names. The worship team sees first names and has no flags, help or report.
+
+## Under 18s
+
+- README "Under 18s". Ask `src/lib/minors.ts` and `server/minors.ts`; never read `minors` elsewhere. Only the birth MONTH of turning 18 is held, never a date of birth. Nothing goes to the Sheet or is emailed; rows are ended, never deleted.
+- `minors.read` / `minors.manage` (coordinators, admins) on every load and action. Guardian details come only from `getMinor`: never into search, notices, the directory, exports, audit rows or any volunteer, worship, editor or church-staff page. Volunteers never learn who is under 18.
+- Anything new that shows a team member's contacts or photo, or puts a picture in public, must honour `contactLocked`, `teamPhotoAllowed` and `isPublicReady` (which includes the hold). Captions never name a minor.
+- Supervision is a calm prompt ("Check supervision"), never a block, never red, never worded as church policy. Never a real age, guardian or contact in code, fixtures, tests or commits.
+
+## Rota tools (swaps, availability, draft helper)
+
+- README "Date boundaries", "Swaps", "Availability", "Draft rota helper". "Over" is decided only by `src/lib/service-day.ts`; never compare a service time anywhere else.
+- A swap changes nothing until a coordinator approves; approval is two `setSlot` with `expected` the current holders, undone if the second fails (`writeBoth`, keep its tests). The person is always `locals.rota`.
+- Away dates live in the Sheet only. The picker saves through `checkIn` behind `FORMS_IN_APP`; never add a D1 store of away dates.
+- The draft helper is a preview. Its rules live in `src/lib/rota-draft.ts` (pure, deterministic); accepting is `fillOpenSlot`, one job at a time.
+- "Up to date" means a recent successful check (`pull_checks`), never just a live screen or a recent change.
+- Never test any of this against a real Sheet.
+
 ## Not built yet
 
 Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; README has the routes). Still to do:
@@ -168,3 +244,32 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 - Phones reach `/admin` from My Sundays, "Open the coordinator area", or from More ("Switch to Coordinators"); the team tab bar has no Admin tab.
 - Not yet run live on purpose (they email the coordinators): "I can't make it" and "Mark away". The first real use proves them.
 - Offline checklist ticks are tested in Playwright only (the Chrome extension cannot go offline).
+
+## Tours and tips (built 2026-11-29)
+
+README "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules and how to add a tour).
+
+- Tours are data in `src/lib/tours/data/`; adding one needs no engine code. Anchors are `data-tour` keys only. Renaming or removing an element: keep its key, or `registry.spec.ts` fails.
+- **Never nag:** welcome tour auto-starts once; page tours are only offered; one prompt a view; nothing unasked during a live run, nothing on the checklist, `/go`, sign-in or public pages, or over a moment, toast or dialog; the off switch stops every prompt.
+- Coordinator tours (`data/admin.ts`) and the first-week card never invite a press on anything that emails or writes the rota. A new admin page gets a tour there.
+- Progress is `tour_marks` (app-owned, rows only added), never localStorage. The person is always `personKey(locals)`; `/tours/mark` calls `requireCan`. Counts only, never who.
+- Changed a page a tour points at in a way people should hear about: raise that tour's `version`.
+
+## Game layer (built 2026-11-29)
+
+- XP, levels, badges, quests and moments in the Academy (`src/lib/xp.ts`, `badges.ts`, `rewards.ts`, `src/lib/server/xp.ts`, `components/game/`; DESIGN.md "Game layer"). XP is DERIVED from existing tables, never stored; the only stored thing is `xp_seen` (level and badges already celebrated, reward choice; only raised, never lowered).
+- **Never cross:** a volunteer sees only their own numbers (no leaderboard, ranking, comparison or feed of who earned what; do not build an opt-in board unasked). Nothing red for what a person has not done, nothing that expires, shames or counts down, no "you lost XP" (a failed quiz earns nothing and shows no loss). XP never touches the Sheet, the Training tab or who is on the rota: `signedOff` stays the only thing that moves training. Quizzes stay marked on the server.
+- Key people with `personKey` (worship-only `guest:<id>` get XP from worship courses only, no rota data). A new XP source or badge needs a row in `XP_SOURCES` or `BADGES` and a spec. Colours are the `--game-*` tokens beside an icon and a word; red and green stay status. Motion: transform, opacity and stroke only, fades under reduced motion, no GSAP.
+
+## Document library
+
+- README "Document library". Every load, action and file route calls `requireCan`; every read in `server/library.ts` takes `priv`. Coordinator-only documents and their text, titles and ids never reach anyone else; keep the tests in `library.spec.ts`.
+- Worship-only readers get no library. Public pages never link to or serve library files. Extracted text and summaries are drawn as text, never `{@html}`. File names are sanitised and never paths. Nothing goes to the Sheet.
+- Never put a real document, equipment detail, login, name or number in the repo, fixtures or tests. Manuals are link first; the app never downloads them. Archive, never delete.
+
+## Practice, thanks and the Sunday recap (built 2026-11-29)
+
+- Practice drills (`src/lib/practice`, `/my/learn/practice`) are opt in: no notification, daily goal, streak or "not yet" line may ask anyone to play. Results are app-owned (`practice_results`, `practice_weeks`), only added to; XP is small and capped (`PRACTICE_XP`). Scores come from the browser, so they must never feed anything but the person's own XP. Original drills only, placeholder texts and paths.
+- Thanks (`thanks`, `/admin/thanks`): coordinators only, no peer thanks. Private to the receiver and coordinators, never in news or anyone else's page; per-day limit; archive, never delete; audited.
+- Recap (`sunday_recaps`): made on demand or by the pull on Monday, never by a public request, no outside API. Team words carry first names and counts, never thanks or who did not confirm; a volunteer reads only their own part. Live Sunday plugs in at `src/lib/server/recap-live.ts` only (a presence check over `live.ts` and `live-summary.ts`). README "Practice", "Thanks", "Sunday recap".
+- Capabilities `practice.play`, `thanks.receive`, `thanks.give`, `recap.own`, `recap.manage`; never the worship-only roles.

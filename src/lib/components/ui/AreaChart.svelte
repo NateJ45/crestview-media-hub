@@ -23,6 +23,8 @@
 		current?: number;
 	} = $props();
 
+	const uid = $props.id();
+	const gid = `ac-fill-${uid}`;
 	const n = $derived(Math.max(1, data.length));
 	const xs = $derived(data.map((_, i) => ((i + 0.5) / n) * 100));
 	const ys = $derived(data.map((d) => 100 - (Math.min(max, Math.max(0, d.value)) / max) * 100));
@@ -44,7 +46,13 @@
 		{/each}
 		<div class="draw">
 			<svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
-				<path class="area" d={area} />
+				<defs>
+					<linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+						<stop offset="0" stop-color="var(--c)" stop-opacity="0.12" />
+						<stop offset="1" stop-color="var(--c)" stop-opacity="0" />
+					</linearGradient>
+				</defs>
+				<path class="area" d={area} fill="url(#{gid})" />
 				<path class="line" d={line} />
 			</svg>
 			{#each data as d, i (i)}
@@ -94,14 +102,17 @@
 	}
 	.plot {
 		position: relative;
+		isolation: isolate;
 		height: var(--h);
 		margin-top: var(--s-6);
 	}
+	/* The plot sits on the card surface (no well): gridlines and a soft vertical fill, like Mixpanel and
+	   Origin. Bar charts keep their well. */
 	.tick {
 		position: absolute;
 		left: 0;
 		right: 0;
-		border-top: 1px solid var(--ln);
+		border-top: 1px solid var(--grid);
 	}
 	.tick span {
 		position: absolute;
@@ -127,7 +138,6 @@
 		overflow: visible;
 	}
 	.area {
-		fill: color-mix(in srgb, var(--c) 18%, transparent);
 		animation: fade var(--dur-3) var(--ease-out) both;
 	}
 	.line {

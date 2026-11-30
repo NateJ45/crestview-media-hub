@@ -2,11 +2,19 @@
 // with the shared NOTIFY_SECRET: after a Sheet hook, and every 5 minutes from the cron.
 // Body {force?, who?}. Writes D1 only if the Sheet's data hash moved, or force. Also records
 // the day's counts for /admin/report (at most once an hour, see stats.ts) and publishes any
-// public page whose planned time has come (page-schedule.ts).
+// public page whose planned time has come (page-schedule.ts), makes the Sunday recap on Monday
+// morning (recap.ts), and takes the day's backup once
+// after 03:00 (backup.ts).
 import { env, waitUntil } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
+import { maybeBackup } from '#lib/server/backup.js';
+import { maybeSweepAdults } from '#lib/server/minors.js';
 import { runDuePageSchedules } from '#lib/server/page-schedule.js';
+import { queuePush } from '#lib/server/push-run.js';
+import { arrivalsOn } from '#lib/arrivals.js';
 import { maybeRecordDailyStats } from '#lib/server/stats.js';
+import { indexAfterPull } from '#lib/server/search/pull.js';
+import { maybeGenerateRecap } from '#lib/server/recap.js';
 import { bearerMatches, syncFromSheet } from '#lib/server/sync.js';
 import type { RequestHandler } from './$types';
 
@@ -20,19 +28,32 @@ export const POST: RequestHandler = async ({ request }) => {
 	// asks, but maybeRecordDailyStats writes at most once an hour and never throws. Planned page
 	// publishes ride the same 5-minute beat; runDuePageSchedules never throws either.
 	const record = () => {
-		waitUntil(maybeRecordDailyStats(env.DB));
+		waitUntil(maybeRecordDailyStats(env.DB, new Date(), { arrivals: arrivalsOn(env) }));
+		// End the under-18 markers of anyone who has turned 18 (never throws).
+		waitUntil(maybeSweepAdults(env.DB));
+		// Monday morning only: yesterday's Sunday recap, once (never throws).
+		waitUntil(maybeGenerateRecap(env.DB));
 		waitUntil(runDuePageSchedules(env.DB, new Date(), env.ADMIN_EMAILS));
+		// Notifications to phones (off unless switched on): after the sync, so a change it just
+		// noticed goes now. Never throws.
+		queuePush();
 	};
 	try {
 		const body = (await request.json().catch(() => ({}))) as { force?: unknown; who?: unknown };
 		const who = typeof body.who === 'string' ? body.who.slice(0, 40) : 'cron';
 		const result = await syncFromSheet(env, { force: body.force === true, who });
 		record();
+		// The search index follows the new copy (and the day) here; never throws.
+		await indexAfterPull(env);
+		// Awaited, not waitUntil (which is cut off after 30 s): the caller is the realtime room's
+		// alarm, which has minutes, and the sync above is already written. It never throws.
+		await maybeBackup(env.DB, env.MEDIA);
 		return json(result);
 	} catch (e) {
 		record(); // the rota copy in D1 is still the last good one
 
 		console.error('cron pull failed', e);
+		await maybeBackup(env.DB, env.MEDIA); // a Sheet outage must not stop the backup
 		return json({ error: (e as Error).name, message: (e as Error).message }, { status: 502 });
 	}
 };

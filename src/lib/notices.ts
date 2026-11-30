@@ -1,0 +1,303 @@
+// The notification centre's pure parts, shared by the server (for-you.ts), the bell and the
+// inbox: what each kind is (group, priority, icon, colour key, word), the one deep-link
+// builder, and the counting and grouping rules. No bindings. docs/DESIGN.md "Notifications".
+
+export type ForYouKind =
+	| 'ask'
+	| 'offer'
+	| 'confirm'
+	| 'sunday'
+	| 'service'
+	| 'shoot'
+	| 'checkin'
+	| 'training'
+	| 'news'
+	| 'meeting'
+	| 'signedoff'
+	| 'course'
+	// The game layer: a level or badge not yet shown.
+	| 'level'
+	| 'badge'
+	// A coordinator's thanks, and your own part of last Sunday.
+	| 'thanks'
+	| 'recap'
+	// Coordinators only.
+	| 'cant'
+	| 'open-jobs'
+	| 'enquiry'
+	| 'email-failed'
+	| 'signoff'
+	| 'open-offer'
+	| 'open-ask'
+	// Swaps (README "Swaps"): asked of you, open to you, news of yours, waiting on a coordinator.
+	| 'swap-ask'
+	| 'swap-open'
+	| 'swap-news'
+	| 'swap-approve'
+	| 'fault';
+
+export type NoticeGroup = 'schedule' | 'requests' | 'updates' | 'meetings';
+/** Needs an answer / heads up / FYI. */
+export type NoticePriority = 'answer' | 'heads' | 'fyi';
+
+export const GROUPS: { id: NoticeGroup; label: string }[] = [
+	{ id: 'schedule', label: 'Schedule' },
+	{ id: 'requests', label: 'Requests' },
+	{ id: 'updates', label: 'Updates' },
+	{ id: 'meetings', label: 'Meetings' }
+];
+
+export const PRIORITY_WORDS: Record<NoticePriority, string> = {
+	answer: 'Needs an answer',
+	heads: 'Heads up',
+	fyi: 'For your information'
+};
+
+/** Colour keys: token stems in app.css (--<tone> and --<tone>bg). Never red, never "ok". */
+export type NoticeTone = 'acc' | 'warn' | 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
+
+export type NoticeIcon =
+	| 'team'
+	| 'check'
+	| 'calendar'
+	| 'plus'
+	| 'camera'
+	| 'edit'
+	| 'route'
+	| 'mail'
+	| 'clock'
+	| 'medal'
+	| 'book'
+	| 'user'
+	| 'alert';
+
+export interface KindMeta {
+	group: NoticeGroup;
+	priority: NoticePriority;
+	icon: NoticeIcon;
+	tone: NoticeTone;
+	/** Said beside the icon, so colour is never the only signal. */
+	word: string;
+	/** May be hidden by turning its group off. Never true for things that need an answer. */
+	mutable: boolean;
+	/** Shown with a "Coordinators" mark. */
+	coordinator?: boolean;
+	/**
+	 * May be sent to a phone (push-rules.ts). Only things that need the person: asks, a change
+	 * to their own jobs, a meeting answer, and a coordinator item that is stopping someone.
+	 */
+	push: boolean;
+}
+
+/** The one icon and colour map for notification kinds. */
+export const KIND_META: Record<ForYouKind, KindMeta> = {
+	ask: meta('requests', 'answer', 'team', 'warn', 'Cover', true),
+	offer: meta('requests', 'heads', 'check', 'acc', 'Your offer'),
+	confirm: meta('schedule', 'answer', 'calendar', 'acc', 'Your Sunday', true),
+	sunday: meta('schedule', 'heads', 'calendar', 'pp', 'Change', true),
+	service: meta('schedule', 'fyi', 'plus', 'pp', 'New Sundays'),
+	shoot: meta('requests', 'heads', 'camera', 'photo', 'Shoot'),
+	checkin: meta('requests', 'answer', 'edit', 'cam', 'Check-in', true),
+	training: meta('requests', 'answer', 'route', 'cam', 'Training form', true),
+	news: meta('updates', 'heads', 'mail', 'sound', 'News'),
+	meeting: meta('meetings', 'answer', 'clock', 'stream', 'Meeting', true),
+	signedoff: meta('updates', 'heads', 'medal', 'video', 'Sign-off'),
+	course: meta('updates', 'fyi', 'book', 'video', 'Course'),
+	level: meta('updates', 'fyi', 'medal', 'acc', 'Level up'),
+	badge: meta('updates', 'fyi', 'medal', 'acc', 'New badge'),
+	thanks: meta('updates', 'heads', 'medal', 'video', 'Thanks'),
+	recap: meta('updates', 'fyi', 'calendar', 'acc', 'Your Sunday'),
+	cant: coord('requests', 'answer', 'user', 'warn', 'Needs cover', true),
+	'open-jobs': coord('schedule', 'heads', 'calendar', 'warn', 'Open jobs'),
+	enquiry: coord('requests', 'answer', 'user', 'sound', 'Enquiry'),
+	'email-failed': coord('requests', 'answer', 'alert', 'warn', 'Email not sent', true),
+	signoff: coord('requests', 'answer', 'route', 'cam', 'Sign-off due'),
+	'open-offer': coord('requests', 'answer', 'plus', 'acc', 'Offer'),
+	'open-ask': coord('requests', 'fyi', 'clock', 'acc', 'Waiting'),
+	'swap-ask': meta('requests', 'answer', 'team', 'pp', 'Swap'),
+	'swap-open': meta('requests', 'heads', 'team', 'pp', 'Swap offered'),
+	'swap-news': meta('requests', 'heads', 'check', 'pp', 'Your swap'),
+	'swap-approve': coord('requests', 'answer', 'team', 'pp', 'Swap to approve'),
+	fault: coord('requests', 'answer', 'alert', 'warn', 'Fault', true)
+};
+
+function meta(
+	group: NoticeGroup,
+	priority: NoticePriority,
+	icon: NoticeIcon,
+	tone: NoticeTone,
+	word: string,
+	push = false
+): KindMeta {
+	return { group, priority, icon, tone, word, mutable: priority !== 'answer', push };
+}
+function coord(...a: Parameters<typeof meta>): KindMeta {
+	return { ...meta(...a), coordinator: true };
+}
+
+/** A kind this build does not know yet still draws (calm, in Updates). */
+export function kindMeta(kind: string): KindMeta {
+	return (
+		(KIND_META as Record<string, KindMeta>)[kind] ??
+		meta('updates', 'heads', 'mail', 'acc', 'Notice')
+	);
+}
+
+/** One tap that settles it, through an action that already exists. */
+export type NoticeAction =
+	| { type: 'confirm'; serviceId: string }
+	| { type: 'cover'; requestId: string }
+	| { type: 'swap'; swapId: string }
+	| { type: 'rsvp'; meeting: string; answer: 'yes' | 'no' | null };
+
+export interface NoticeItem {
+	kind: ForYouKind;
+	/** Stable for one thing ("ask:<id>"). */
+	key: string;
+	/** ISO time it happened ('' when the thing has no time of its own). */
+	at: string;
+	title: string;
+	detail: string;
+	/** The page where it is settled or read. */
+	href: string;
+	/** `href` leaves the hub (a Google Form). */
+	external?: boolean;
+	unread: boolean;
+	priority: NoticePriority;
+	action?: NoticeAction;
+	/** More for the detail pane, one line each. */
+	lines?: string[];
+	/** The day the thing is about, in words, shown instead of when it was posted. */
+	when?: string;
+}
+
+// ---------- links ----------
+
+/** The page the inbox lives on. */
+export const INBOX_PATH = '/my/for-you';
+
+/**
+ * The one canonical deep link to a notification: the inbox with that item open. Emails (later)
+ * use it for "View in the hub"; pass the hub's public origin for a full address.
+ */
+export function noticeLink(key: string, origin = ''): string {
+	return `${origin}${INBOX_PATH}?item=${encodeURIComponent(key)}`;
+}
+
+/** The item's own page, marked as reached from a notification. */
+export function withFrom(href: string): string {
+	if (!href.startsWith('/')) return href;
+	const [path, hash] = href.split('#', 2);
+	const joined = `${path}${path.includes('?') ? '&' : '?'}from=notice`;
+	return hash === undefined ? joined : `${joined}#${hash}`;
+}
+
+// ---------- counting and grouping ----------
+
+/** The badge: everything that needs an answer, plus unread heads-ups. Never FYI. */
+export function badgeFor(items: readonly Pick<NoticeItem, 'priority' | 'unread'>[]): number {
+	return items.filter((i) => i.priority === 'answer' || (i.priority === 'heads' && i.unread))
+		.length;
+}
+
+const RANK: Record<NoticePriority, number> = { answer: 0, heads: 1, fyi: 2 };
+
+/** Among things that need an answer, the ones a Sunday hangs on come first. */
+const URGENT: readonly ForYouKind[] = [
+	'ask',
+	'swap-ask',
+	'confirm',
+	'cant',
+	'swap-approve',
+	'email-failed',
+	'enquiry',
+	'open-offer',
+	'signoff'
+];
+const urgency = (i: NoticeItem) => {
+	const at = i.priority === 'answer' ? URGENT.indexOf(i.kind) : -1;
+	return at < 0 ? URGENT.length : at;
+};
+
+/** Needs an answer first, then newest. */
+export function sortForBell<T extends NoticeItem>(items: readonly T[]): T[] {
+	return [...items].sort(
+		(a, b) =>
+			RANK[a.priority] - RANK[b.priority] ||
+			urgency(a) - urgency(b) ||
+			b.at.localeCompare(a.at) ||
+			a.key.localeCompare(b.key)
+	);
+}
+
+/** What the bell opens with: whatever needs an answer, and whatever is unread. */
+export function bellItems<T extends NoticeItem>(items: readonly T[], max = 20): T[] {
+	return sortForBell(items.filter((i) => i.priority === 'answer' || i.unread)).slice(0, max);
+}
+
+export function byPriority<T extends NoticeItem>(
+	items: readonly T[]
+): { priority: NoticePriority; label: string; items: T[] }[] {
+	return (['answer', 'heads', 'fyi'] as const)
+		.map((priority) => ({
+			priority,
+			label: PRIORITY_WORDS[priority],
+			items: items.filter((i) => i.priority === priority)
+		}))
+		.filter((g) => g.items.length > 0);
+}
+
+export type InboxFilter = 'all' | 'answer' | NoticeGroup;
+
+export const FILTERS: { id: InboxFilter; label: string }[] = [
+	{ id: 'all', label: 'All' },
+	{ id: 'answer', label: 'Needs an answer' },
+	...GROUPS
+];
+
+export const isFilter = (v: unknown): v is InboxFilter => FILTERS.some((f) => f.id === v);
+
+export function inFilter(i: Pick<NoticeItem, 'kind' | 'priority'>, f: InboxFilter): boolean {
+	if (f === 'all') return true;
+	if (f === 'answer') return i.priority === 'answer';
+	return kindMeta(i.kind).group === f;
+}
+
+/** "Fri, Nov 27" in the church's time zone, '' for an item with no time. */
+export function noticeWhen(iso: string): string {
+	const t = Date.parse(iso);
+	if (!iso || Number.isNaN(t)) return '';
+	return new Date(t).toLocaleDateString('en-US', {
+		weekday: 'short',
+		month: 'short',
+		day: 'numeric',
+		timeZone: 'America/New_York'
+	});
+}
+
+// ---------- settings ----------
+
+export interface GroupPref {
+	/** Show the group's quieter items in the hub (things needing an answer always show). */
+	hub: boolean;
+	/** "Also email me": stored only. Emails are not switched on. */
+	email: boolean;
+	/** "Push to this phone", for the kinds that declare `push` (once push is switched on). */
+	push: boolean;
+}
+export type NoticePrefs = Record<NoticeGroup, GroupPref>;
+
+export const defaultPrefs = (): NoticePrefs =>
+	Object.fromEntries(
+		GROUPS.map((g) => [g.id, { hub: true, email: false, push: true }])
+	) as NoticePrefs;
+
+/** The groups with something that can be pushed at all. */
+export const groupCanPush = (g: NoticeGroup): boolean =>
+	Object.values(KIND_META).some((m) => m.group === g && m.push);
+
+export function shownWith(prefs: NoticePrefs, i: Pick<NoticeItem, 'kind' | 'priority'>): boolean {
+	// An item may be calmer than its kind (a meeting already answered): then it can be muted.
+	if (i.priority === 'answer') return true;
+	return prefs[kindMeta(i.kind).group].hub;
+}

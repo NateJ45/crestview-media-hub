@@ -7,11 +7,13 @@
 	import { goto } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import { Card, EmptyState, KpiStrip, Segmented, Skeleton } from '#lib/components/ui/index.js';
+	import Fold from '#lib/components/admin/Fold.svelte';
 	import BenchBody from '#lib/components/health/BenchBody.svelte';
 	import Decisions from '#lib/components/health/Decisions.svelte';
 	import GoalBody from '#lib/components/health/GoalBody.svelte';
 	import LoadBody from '#lib/components/health/LoadBody.svelte';
 	import RunsBody from '#lib/components/health/RunsBody.svelte';
+	import WatchCards from '#lib/components/health/WatchCards.svelte';
 	import WhatIf from '#lib/components/health/WhatIf.svelte';
 	import type { Answer } from '#lib/components/health/answer.js';
 	import { plural } from '#lib/components/health/dates.js';
@@ -29,9 +31,26 @@
 	const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 	const yearOptions = $derived(report.years.map((y) => ({ value: String(y), label: String(y) })));
-	const pickYear = (y: string) => goto(`?year=${y}`);
+	// The two views are URL-driven (?view=planning), like the Training views; the year rides along.
+	const view = $derived(page.url.searchParams.get('view') === 'planning' ? 'planning' : 'load');
+	let viewValue = $state('load');
+	$effect(() => {
+		viewValue = view;
+	});
+	const href = (v: string, year: string | null) => {
+		const q = new URLSearchParams();
+		if (v === 'planning') q.set('view', v);
+		if (year) q.set('year', year);
+		return q.size ? `?${q}` : page.url.pathname;
+	};
+	const pickYear = (y: string) => goto(href(view, y), { reset: false });
+	const pickView = (v: string) =>
+		goto(href(v, page.url.searchParams.get('year')), { reset: false });
 	// Another year reloads the whole report from the mirror: a Skeleton stands in meanwhile.
-	const switching = $derived(navigating.to?.route.id === page.route.id);
+	const switching = $derived(
+		navigating.to?.route.id === page.route.id &&
+			navigating.to.url.searchParams.get('year') !== page.url.searchParams.get('year')
+	);
 
 	const sound = $derived(data.bench.find((b) => b.job === 'sound'));
 	const kpis = $derived([
@@ -85,8 +104,22 @@
 	{/snippet}
 </AdminHeader>
 
+<div class="adm-viewpick">
+	<Segmented
+		name="health-view"
+		tour="health-view"
+		legend="What to show"
+		options={[
+			{ value: 'load', label: 'Load' },
+			{ value: 'planning', label: 'Planning' }
+		]}
+		bind:value={viewValue}
+		onchange={pickView}
+	/>
+</div>
+
 <Skeleton loading={switching} variant="dash" label="Loading that year">
-	<div class="dash" style:align-items="start">
+	<div class="dash">
 		{#if !hasRows}
 			<Card class="s-12" label="Rota health">
 				<EmptyState title="No rota rows yet" icon="calendar">
@@ -94,43 +127,75 @@
 				</EmptyState>
 			</Card>
 		{:else}
-			<KpiStrip label="Rota health for {report.year}" items={kpis} />
+			<KpiStrip tour="health-kpis" label="Rota health for {report.year}" items={kpis} />
 
-			<Card
-				class="s-7 m-12"
-				title="Sundays each person serves"
-				figure="{report.year} against {report.year - 1}"
-			>
-				<LoadBody {report} />
-			</Card>
+			{#if view === 'load'}
+				<!-- On a phone each question is a bar that opens in place (the first is open); from 900px
+				     they are the cards they always were. -->
+				<Fold
+					class="s-7 m-12"
+					tour="health-load"
+					title="Sundays each person serves"
+					figure="{report.year} against {report.year - 1}"
+					open
+				>
+					<Card
+						sem="people"
+						title="Sundays each person serves"
+						figure="{report.year} against {report.year - 1}"
+					>
+						<LoadBody {report} />
+					</Card>
+				</Fold>
 
-			<Card class="s-5 m-12" title="Longest runs">
-				<RunsBody people={report.people} year={report.year} />
-			</Card>
+				<Fold class="s-5 m-12" title="Longest runs">
+					<Card sem="trend" title="Longest runs">
+						<RunsBody people={report.people} year={report.year} />
+					</Card>
+				</Fold>
 
-			<Card class="s-7 m-12" title="Bench by job" figure="Trained of needed">
-				<BenchBody bench={data.bench} awayRate={data.awayRate} />
-			</Card>
+				<Fold
+					class="s-12"
+					title="Worth a look"
+					figure={plural(
+						data.solo.length + data.heavy.length + data.unfilled.length,
+						'thing',
+						'things'
+					)}
+				>
+					<div class="dash">
+						<WatchCards solo={data.solo} heavy={data.heavy} unfilled={data.unfilled} />
+					</div>
+				</Fold>
 
-			<Card
-				class="s-5 m-12"
-				title="Recruiting goal"
-				link={{ href: '/admin/enquiries', label: 'Enquiries' }}
-			>
-				<GoalBody goal={data.goal} {sound} {answer} today={data.today} />
-			</Card>
+				<Fold class="s-7 m-12" tour="health-bench" title="Bench by job" figure="Trained of needed">
+					<Card sem="training-by-job" title="Bench by job" figure="Trained of needed">
+						<BenchBody bench={data.bench} awayRate={data.awayRate} />
+					</Card>
+				</Fold>
+			{:else}
+				<Card
+					class="s-6 m-12"
+					sem="target"
+					title="Recruiting goal"
+					link={{ href: '/admin/enquiries', label: 'Enquiries' }}
+				>
+					<GoalBody goal={data.goal} {sound} {answer} today={data.today} />
+				</Card>
 
-			<Card class="s-5 m-12" title="What if">
-				<WhatIf teamSize={data.teamSize} {perSunday} awayRate={data.awayRate} />
-			</Card>
+				<Card class="s-6 m-12" sem="swaps" title="What if">
+					<WhatIf teamSize={data.teamSize} {perSunday} awayRate={data.awayRate} />
+				</Card>
 
-			<Card
-				class="s-7 m-12"
-				title="Decisions"
-				figure={plural(data.decisions.length, 'item', 'items')}
-			>
-				<Decisions decisions={data.decisions} {answer} />
-			</Card>
+				<Card
+					class="s-12"
+					sem="checklists"
+					title="Decisions"
+					figure={plural(data.decisions.length, 'item', 'items')}
+				>
+					<Decisions decisions={data.decisions} {answer} />
+				</Card>
+			{/if}
 		{/if}
 	</div>
 </Skeleton>

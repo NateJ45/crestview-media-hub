@@ -91,6 +91,80 @@ export const CAPABILITIES = {
 	'shoots.read': ['volunteer', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin'],
+	/** The team directory (/my/team), member profiles and their pictures: the team only. */
+	'team.directory': ['volunteer', 'coordinator', 'admin'],
+	/** Hide a member's picture or words (archive style, audited), or show them again. */
+	'profiles.moderate': ['coordinator', 'admin'],
+	/**
+	 * The notification centre (the bell and /my/for-you): everyone with a place to be told about.
+	 * Each kind of notification then names its own capability (src/lib/server/for-you.ts).
+	 */
+	'notices.read': ['volunteer', 'coordinator', 'admin', 'worship', 'worshipLead'],
+	/** Turn notifications to phones off, to a test phone or on, and send a test (/admin/setup). */
+	'push.manage': ['admin'],
+	/** Post, change and archive team meetings and rehearsals (/admin/meetings). */
+	'meetings.edit': ['coordinator', 'admin'],
+	/** Write and publish the First Sunday pack (/admin/first-sunday). */
+	'firstSunday.edit': ['coordinator', 'admin', 'editor'],
+	/** Plan someone's first Sunday and buddy, see New people and their "How was it?". */
+	'newcomers.manage': ['coordinator', 'admin'],
+	/** Send feedback about the hub. Not the worship-only roles. */
+	'feedback.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
+	/** Read and sort feedback (/admin/feedback). */
+	'feedback.triage': ['coordinator', 'admin'],
+	// Gear, faults and panic cards (README). Never the worship-only roles.
+	/** The equipment list and the "Something's wrong" cards (/my/gear, /my/help, /g/<id>). */
+	'gear.read': ['volunteer', 'coordinator', 'admin'],
+	/** Report a fault on an item or from a help card. */
+	'faults.report': ['volunteer', 'coordinator', 'admin'],
+	/** Add, change and archive gear, its private notes and stickers (/admin/gear). */
+	'gear.manage': ['coordinator', 'admin'],
+	/** The fault list: who reported what, states and archive (/admin/faults). */
+	'faults.manage': ['coordinator', 'admin'],
+	/** Write the "Something's wrong" cards (/admin/panic). */
+	'panic.edit': ['coordinator', 'admin'],
+	// The document library (README "Document library"). Never the worship-only roles.
+	/** Browse, open and search the team's documents and manuals (/wiki/library). */
+	'library.read': ['volunteer', 'coordinator', 'admin'],
+	/** Add, change and archive documents, and see the coordinator-only ones. */
+	'library.manage': ['coordinator', 'admin'],
+	/** Search words, searches that found nothing, "reindex everything" (docs/SEARCH.md). */
+	'search.manage': ['coordinator', 'admin'],
+	/** Turn the search's AI features on or off (they can cost money). */
+	'search.ai': ['admin'],
+	// Live Sunday mode (README). Following is the team and the worship team; only coordinators
+	// and admins call: start, standby, go, back, jump, take over, end, and the show report.
+	'live.follow': ['volunteer', 'coordinator', 'admin', 'worship', 'worshipLead'],
+	'live.call': ['coordinator', 'admin'],
+	// Under 18s (README). Guardian details and who is under 18: coordinators and admins only,
+	// never volunteers, the worship team, editors or church staff.
+	/** See who is under 18, their guardian contact, consent and the supervision prompts. */
+	'minors.read': ['coordinator', 'admin'],
+	/** Mark someone under 18 and record the guardian, consent and who is in a picture. */
+	'minors.manage': ['coordinator', 'admin'],
+	// Rota tools (README "Swaps", "Availability", "Draft rota helper").
+	/** Offer one of your own jobs for a swap, and answer a swap asked of you (/my/swap). */
+	'swaps.use': ['volunteer', 'coordinator', 'admin'],
+	/** Approve or turn down an agreed swap: approving writes the Sheet. */
+	'swaps.approve': ['coordinator', 'admin'],
+	/** The draft rota helper's suggestions on /admin/draft (each acceptance is a rota.edit write). */
+	'rota.draft': ['coordinator', 'admin'],
+	// Practice drills, thanks and the Sunday recap (README). Never the worship-only roles.
+	/** Play the practice drills and keep your own results (/my/learn/practice). */
+	'practice.play': ['volunteer', 'coordinator', 'admin'],
+	/** See the thanks sent to yourself. */
+	'thanks.receive': ['volunteer', 'coordinator', 'admin'],
+	/** Send, see and archive thanks (/admin/thanks). Coordinators only: no peer thanks. */
+	'thanks.give': ['coordinator', 'admin'],
+	/** Your own part of a Sunday's recap (/my/recap/<date>). */
+	'recap.own': ['volunteer', 'coordinator', 'admin'],
+	/** Make, edit and publish the Sunday recap (/admin/recap). */
+	'recap.manage': ['coordinator', 'admin'],
+	// Tours and tips (README "Tours and tips").
+	/** Be shown tours and tips, and have what you did with them remembered. */
+	'tours.use': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer', 'worship', 'worshipLead'],
+	/** How many people finished or skipped each tour (counts only, never who). */
+	'tours.counts': ['coordinator', 'admin'],
 	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 

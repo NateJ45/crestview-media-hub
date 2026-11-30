@@ -1,32 +1,78 @@
 // What the top rail needs, read once in each signed-in layout load so the rail is drawn
 // whole with the page (no layout shift). Only existing helpers: the person is always
-// `locals.rota`; "I'll be there" is `isConfirmed`; the count of "For you" is `forYouCount`;
+// `locals.rota`; "I'll be there" is `isConfirmed`; the bell's list and count are `forYou`;
 // "Needs you" is the overview's own queue (`queueInputFrom`). docs/DESIGN.md "Top rail".
-import { can, type AnyRole } from '#lib/capabilities.js';
+import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
-import type { RailData, RailSunday } from '#lib/top-rail.js';
+import { openFlagCount } from './library-flags.js';
+import { repeatedMisses } from './search/loop.js';
+import type { RailData, RailLive, RailSunday } from '#lib/top-rail.js';
+import { currentRun } from './live.js';
+import { bellItems } from '#lib/notices.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
+import { finishedToday } from '#lib/service-day.js';
 import { getMeta, sundaysFor, todayIso } from './db.js';
-import { forYouCount } from './for-you.js';
+import { forYou, formLinks } from './for-you.js';
 import { overviewData } from './admin-data.js';
+import { swapsForAdmin } from './swaps.js';
 import { listEnquiries } from './enquiries.js';
+import { countNewFeedback } from './feedback.js';
+import { stoppingFaults } from './faults.js';
+import { withoutGuardian } from './minors.js';
 import { offersForAdmin } from './slot-offers.js';
 import { signOffsWaiting } from './training-paths.js';
 import { toCard } from './team-sundays.js';
+import { shortCached } from './short-cache.js';
+import { planFor } from './newcomer.js';
+import { TRAINING_INFO } from '#lib/admin-info.js';
 
 interface Viewer {
 	rota: string;
+	/** personKey(locals): keys everything stored about the viewer. */
+	key: string;
 	roles: readonly AnyRole[];
 }
 
-/** The next row with a job for this person (not away), cut down for the chip. */
+/** The run that is live right now, cut down for the rail's clock (null when none is on). */
+export async function railLive(db: D1Database, now = new Date()): Promise<RailLive | null> {
+	const run = await currentRun(db, now);
+	if (!run || run.state !== 'live') return null;
+	const count = run.order.sections.reduce((n, sec) => n + sec.items.length, 0);
+	if (!count) return null;
+	return { service: run.service, item: Math.min(run.current + 1, count), count };
+}
+
+/**
+ * The person's next Sunday, cut down for the chip: the next row with a job (not away), unless a
+ * planned first (shadowing) Sunday comes before it, which is the same "next Sunday" the home
+ * hero leads with (`shadow` in /my).
+ */
 export async function railSunday(
 	db: D1Database,
 	rota: string,
 	today: string
 ): Promise<RailSunday | null> {
-	const [meta, rows] = await Promise.all([getMeta(db), sundaysFor(db, rota, today, 8)]);
-	const row = rows.find((r) => r.jobs.length > 0 && !r.away);
+	const [meta, rows, plan] = await Promise.all([
+		getMeta(db),
+		sundaysFor(db, rota, today, 8),
+		planFor(db, rota).catch(() => null)
+	]);
+	const now = new Date();
+	const row = rows.find(
+		(r) => r.jobs.length > 0 && !r.away && !finishedToday(now, r.service, meta?.setup, rota)
+	);
+	const planDate = plan?.date.slice(0, 10);
+	if (plan && planDate && planDate >= today && (!row || planDate < row.service.date.slice(0, 10))) {
+		return {
+			id: `first:${planDate}`,
+			date: planDate,
+			role: TRAINING_INFO[plan.job].job,
+			more: 0,
+			time: null,
+			confirmed: false,
+			shadow: true
+		};
+	}
 	if (!row) return null;
 	const mine = (await confirmationsFor(db, [row.service.id])).find((c) => c.person === rota);
 	const card = toCard(
@@ -51,63 +97,110 @@ export async function railSunday(
 
 // The overview's data is read by `/admin` itself and by the rail's count in the same request:
 // keep the one read per request (locals is the same object for the layout and the page).
-const overviews = new WeakMap<object, ReturnType<typeof overviewData>>();
-export function overviewOnce(owner: object, db: D1Database, today: string) {
-	let p = overviews.get(owner);
-	if (!p) {
-		p = overviewData(db, today);
-		overviews.set(owner, p);
-	}
+const overviews = new WeakMap<object, { p: ReturnType<typeof overviewData>; fresh: boolean }>();
+export function overviewOnce(
+	owner: object,
+	db: D1Database,
+	today: string,
+	opts: { fresh?: boolean } = {}
+) {
+	const have = overviews.get(owner);
+	// A few seconds of memory (short-cache.ts) so the rail does not rebuild the whole overview on
+	// every page; /admin itself asks for a fresh one, which replaces a remembered one.
+	if (have && (have.fresh || !opts.fresh)) return have.p;
+	const p = shortCached(db, `overview:${today}`, () => overviewData(db, today), opts);
+	overviews.set(owner, { p, fresh: !!opts.fresh });
 	return p;
 }
 
+const NEEDS_CAPS: Capability[] = [
+	'rota.edit',
+	'feedback.triage',
+	'faults.manage',
+	'search.manage',
+	'minors.read',
+	'swaps.approve',
+	'library.manage'
+];
+
 /** How many lines the coordinators' "Needs you" queue has right now. */
-export async function needsCount(
+export function needsCount(
 	owner: object,
 	db: D1Database,
 	roles: readonly AnyRole[],
 	today: string
 ): Promise<number> {
-	const [overview, waiting, offers, signOffs] = await Promise.all([
-		overviewOnce(owner, db, today),
-		listEnquiries(db, { status: 'new', limit: 20 }),
-		offersForAdmin(db, today),
-		can(roles, 'rota.edit') ? signOffsWaiting(db) : []
-	]);
+	// The count is the same for everyone with the same capabilities, so it is held for a few
+	// seconds (short-cache.ts) instead of rebuilt on every page. Any write clears it.
+	const sig = NEEDS_CAPS.filter((c) => can(roles, c)).join(',');
+	return shortCached(db, `needs:${today}:${sig}`, () => countNeeds(owner, db, roles, today));
+}
+
+async function countNeeds(
+	owner: object,
+	db: D1Database,
+	roles: readonly AnyRole[],
+	today: string
+): Promise<number> {
+	const [overview, waiting, offers, signOffs, feedback, faults, misses, noGuardian, swaps, flags] =
+		await Promise.all([
+			overviewOnce(owner, db, today),
+			listEnquiries(db, { status: 'new', limit: 20 }),
+			offersForAdmin(db, today),
+			can(roles, 'rota.edit') ? signOffsWaiting(db) : [],
+			can(roles, 'feedback.triage') ? countNewFeedback(db) : 0,
+			can(roles, 'faults.manage') ? stoppingFaults(db) : [],
+			can(roles, 'search.manage') ? repeatedMisses(db, today) : [],
+			can(roles, 'minors.read') ? withoutGuardian(db, today) : [],
+			can(roles, 'swaps.approve') ? swapsForAdmin(db, today) : [],
+			can(roles, 'library.manage') ? openFlagCount(db) : 0
+		]);
 	return adminQueue(
 		queueInputFrom(
-			{ ...overview, offers, signOffs },
+			{ ...overview, offers, signOffs, feedback, faults, misses, noGuardian, swaps, flags },
 			// The sync line is left out of the count: the rail shows the sync state itself.
 			{ enquiries: waiting.length, day: (iso) => iso, sync: 'ok' }
 		)
 	).length;
 }
 
-/**
- * The rail's data for one request. `forYou` may be passed in by a layout that already read it
- * (the team layout does); otherwise it is read here for people with Sundays.
- */
+/** The rail's data for one request, the bell's list included. */
 export async function loadRail(
 	owner: object,
 	db: D1Database,
 	who: Viewer,
-	opts: { forYou?: number } = {}
+	opts: { formsInApp?: boolean } = {}
 ): Promise<RailData> {
 	const today = todayIso();
 	const sundays = !!who.rota && can(who.roles, 'team.enter');
 	const wantsNeeds = can(who.roles, 'rota.read');
-	const [sunday, forYou, needs] = await Promise.all([
+	const [sunday, list, needs, live] = await Promise.all([
 		sundays ? railSunday(db, who.rota, today).catch(() => null) : null,
-		sundays
-			? (opts.forYou ??
-				forYouCount(db, {
-					rota: who.rota,
-					roles: who.roles,
-					today,
-					now: new Date().toISOString()
-				}).catch(() => 0))
-			: 0,
-		wantsNeeds ? needsCount(owner, db, who.roles, today).catch(() => null) : null
+		can(who.roles, 'notices.read')
+			? shortCached(db, `for-you:${who.key}:${who.rota}:${who.roles.join(',')}:${today}`, () =>
+					forYou(db, {
+						rota: who.rota,
+						key: who.key,
+						roles: who.roles,
+						today,
+						now: new Date().toISOString(),
+						forms: formLinks(!!opts.formsInApp),
+						overview: () => overviewOnce(owner, db, today),
+						owner
+					})
+				).catch(() => null)
+			: null,
+		wantsNeeds ? needsCount(owner, db, who.roles, today).catch(() => null) : null,
+		// Only people the clock shows for (the same rule as the rail's lamp), so a page load for
+		// anyone else never touches the run table.
+		sundays || wantsNeeds || can(who.roles, 'worship.enter') ? railLive(db).catch(() => null) : null
 	]);
-	return { hasSundays: sundays, sunday, forYou, needs };
+	return {
+		hasSundays: sundays,
+		sunday,
+		forYou: list?.badge ?? 0,
+		notices: bellItems(list?.items ?? []),
+		needs,
+		live
+	};
 }

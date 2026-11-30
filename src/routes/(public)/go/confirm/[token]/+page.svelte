@@ -1,6 +1,6 @@
 <script lang="ts">
 	// "I'll be there" from an email link. One lead card: the thanks (or the big yes button
-	// when a robot fetched the link), the job, and a quiet "Change my mind".
+	// when a robot fetched the link), the job, and a quiet "Change answer".
 	import Icon from '#lib/components/Icon.svelte';
 	import GoNotice from '#lib/components/go/GoNotice.svelte';
 	import GoPage from '#lib/components/go/GoPage.svelte';
@@ -83,7 +83,7 @@
 
 				{#if data.confirmed}
 					<form method="POST" action="?/unconfirm" use:busyEnhance={{ busy }}>
-						<Button type="submit" variant="quiet" full busy={saving}>Change my mind</Button>
+						<Button type="submit" variant="quiet" full busy={saving}>Change answer</Button>
 					</form>
 				{:else}
 					<form method="POST" action="?/confirm" use:busyEnhance={{ busy }}>

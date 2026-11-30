@@ -110,7 +110,7 @@
 	</EmptyState>
 {:else}
 	<div class="stack">
-		<Toolbar label="Which files">
+		<Toolbar tour="list-tools" label="Which files">
 			{#snippet start()}
 				<Segmented
 					name="worship-view"

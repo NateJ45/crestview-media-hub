@@ -3,11 +3,14 @@
 	// "Not going ahead". Drag a card, or use its Move menu. A card shows the name, what they
 	// are interested in and when; the contact details are only in the panel a card opens.
 	// Moving never emails anyone, and any column can go to any other, so a move happens at
-	// once with Undo in a toast.
+	// once with Undo in a toast. Above the board: how many are joined or closed (a meter with
+	// words) and an All or Mine choice (Mine = cards you last moved; a card has no other owner).
 	import EnquiryCard from '#lib/components/admin/EnquiryCard.svelte';
 	import JoinLink from '#lib/components/admin/JoinLink.svelte';
 	import EnquiryPanel from '#lib/components/admin/EnquiryPanel.svelte';
-	import { EmptyState, StageBoard } from '#lib/components/ui/index.js';
+	import SignupSteps from '#lib/components/admin/SignupSteps.svelte';
+	import BoardBar from '#lib/components/admin/BoardBar.svelte';
+	import { Button, EmptyState, Segmented, StageBoard } from '#lib/components/ui/index.js';
 	import { postMove } from '#lib/stage-board-client.js';
 	import type { Stage } from '#lib/stage-board.js';
 	import AdminHeader from '../AdminHeader.svelte';
@@ -18,14 +21,42 @@
 	type Card = (typeof data.enquiries)[number];
 
 	const stages: Stage[] = [
-		{ id: 'new', label: 'New' },
-		{ id: 'contacted', label: 'Contacted' },
-		{ id: 'tried', label: 'Tried a Sunday' },
-		{ id: 'joined', label: 'Joined' },
-		{ id: 'closed', label: 'Not going ahead', collapsed: true }
+		{ id: 'new', label: 'New', sem: 'stage-new', hint: 'Waiting for a first reply' },
+		{
+			id: 'contacted',
+			label: 'Contacted',
+			sem: 'stage-contacted',
+			hint: 'A coordinator has replied'
+		},
+		{
+			id: 'tried',
+			label: 'Tried a Sunday',
+			sem: 'stage-tried',
+			hint: 'Came and saw the team'
+		},
+		{ id: 'joined', label: 'Joined', sem: 'stage-joined', hint: 'On the team now' },
+		{
+			id: 'closed',
+			label: 'Not going ahead',
+			collapsed: true,
+			sem: 'stage-closed',
+			hint: 'Not now, or no reply'
+		}
 	];
 	const stageWord = (id: string) => stages.find((s) => s.id === id)?.label ?? id;
 	const now = Date.now();
+
+	let stepsOpen = $state(false);
+	// The whole board as it shows (a move counts at once), for the meter.
+	let shown = $state<Card[]>([]);
+	let moved = $state<string[]>([]);
+	let who = $state('all');
+	const isMine = (c: Card) => c.mine || moved.includes(c.id);
+	const done = $derived(shown.filter((c) => c.stage === 'joined' || c.stage === 'closed').length);
+	const save = async (c: Card, to: string) => {
+		await postMove('?/move', { id: c.id, stage: to });
+		if (!moved.includes(c.id)) moved = [...moved, c.id];
+	};
 
 	let selected = $state<Card | null>(null);
 	let panel = $state(false);
@@ -37,17 +68,43 @@
 
 <AdminHeader>
 	{#snippet actions()}
+		<Button variant="quiet" size="sm" icon="info" onclick={() => (stepsOpen = true)}>
+			What happens when someone signs up
+		</Button>
 		<JoinLink variant="primary" />
 	{/snippet}
 </AdminHeader>
 
+<SignupSteps bind:open={stepsOpen} emailOn={data.emailOn} />
+{#if data.enquiries.length}
+	<BoardBar
+		label="Enquiries dealt with"
+		value={done}
+		max={shown.length || data.enquiries.length}
+		unit="joined or closed"
+	>
+		<Segmented
+			name="enquiry-who"
+			legend="Which enquiries to show"
+			options={[
+				{ value: 'all', label: 'All' },
+				{ value: 'mine', label: 'Mine' }
+			]}
+			bind:value={who}
+		/>
+	</BoardBar>
+{/if}
+
 <StageBoard
+	tour="enquiry-board"
 	label="Try a Sunday enquiries"
 	{stages}
 	cards={data.enquiries}
 	undo
 	cardLabel={(c: Card) => c.name}
-	onmove={(c: Card, to: string) => postMove('?/move', { id: c.id, stage: to })}
+	onmove={save}
+	onshown={(all: Card[]) => (shown = all)}
+	filter={who === 'mine' ? isMine : undefined}
 >
 	{#snippet card(c: Card)}
 		<EnquiryCard
@@ -55,6 +112,7 @@
 			job={c.job}
 			ago={c.when ? fmtAgo(c.when, now) : ''}
 			emailed={c.emailed}
+			todo={c.stage === 'tried' || c.stage === 'joined' ? c.todo : null}
 			onopen={() => open(c)}
 		/>
 	{/snippet}
@@ -77,5 +135,6 @@
 			? `${selected.movedBy}${selected.movedAt ? `, ${fmtStamp(selected.movedAt)}` : ''}`
 			: ''}
 		emailed={selected.emailed}
+		todo={selected.stage === 'tried' || selected.stage === 'joined' ? selected.todo : null}
 	/>
 {/if}

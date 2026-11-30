@@ -33,6 +33,8 @@ interface Run {
 }
 
 const LIMITS = { bytes: 5_000_000, pages: 12, objects: 5_000, ops: 400_000 };
+/** The defaults suit an order of worship; the document library asks for more. */
+export type PdfLimits = Partial<typeof LIMITS>;
 
 const isRef = (v: unknown): v is Ref => typeof v === 'object' && v !== null && 'ref' in v;
 const isName = (v: unknown): v is Name => typeof v === 'object' && v !== null && 'name' in v;
@@ -227,13 +229,16 @@ class Doc {
 	private cache = new Map<number, Uint8Array>();
 	private s: string;
 
-	constructor(s: string, bytes: Uint8Array) {
+	private limits: typeof LIMITS;
+
+	constructor(s: string, bytes: Uint8Array, limits: typeof LIMITS) {
 		this.s = s;
+		this.limits = limits;
 		const re = /(\d+)\s+(\d+)\s+obj\b/g;
 		let m: RegExpExecArray | null;
 		let count = 0;
 		while ((m = re.exec(s))) {
-			if (++count > LIMITS.objects) throw new Error('objects');
+			if (++count > limits.objects) throw new Error('objects');
 			const num = Number(m[1]);
 			const lx = new Lexer(s, re.lastIndex);
 			const value = readValue(lx);
@@ -301,7 +306,7 @@ class Doc {
 		const out: Record<string, Val>[] = [];
 		const walk = (node: Val | undefined, res: Val | undefined, depth: number) => {
 			const d = this.dict(node);
-			if (!d || depth > 10 || out.length >= LIMITS.pages) return;
+			if (!d || depth > 10 || out.length >= this.limits.pages) return;
 			const r = d.Resources ?? res;
 			const type = this.get(d.Type);
 			if (isName(type) && type.name === 'Page') out.push({ ...d, Resources: r ?? null });
@@ -665,15 +670,19 @@ export function linesOf(runs: Run[], gapEm = 1.5): PdfTextLine[] {
 }
 
 /** The text lines of a PDF, page by page, top to bottom. Null when it cannot be read. */
-export async function readPdfLines(bytes: Uint8Array): Promise<PdfTextLine[] | null> {
+export async function readPdfLines(
+	bytes: Uint8Array,
+	more: PdfLimits = {}
+): Promise<PdfTextLine[] | null> {
+	const limits = { ...LIMITS, ...more };
 	try {
-		if (bytes.length > LIMITS.bytes) return null;
+		if (bytes.length > limits.bytes) return null;
 		const s = latin1(bytes);
 		if (!s.startsWith('%PDF-') || /\/Encrypt\b/.test(s)) return null;
-		const doc = new Doc(s, bytes);
+		const doc = new Doc(s, bytes, limits);
 		const pages = doc.pages();
 		if (!pages.length) return null;
-		const budget = { ops: LIMITS.ops };
+		const budget = { ops: limits.ops };
 		const runs: Run[] = [];
 		for (let i = 0; i < pages.length; i++)
 			runs.push(...(await pageRuns(doc, pages[i], i + 1, budget)));

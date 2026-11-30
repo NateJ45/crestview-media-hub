@@ -1,0 +1,143 @@
+<script lang="ts">
+	// The earned moment (docs/DESIGN.md "Game layer"): a level reached or a badge earned, shown
+	// once. NON-BLOCKING: a compact card in the moment dock (MomentDock: one overlay at a time,
+	// never over a primary action, a countdown line) that never takes focus and puts itself away
+	// after a few seconds, on any navigation, or on the close button. A day-one catch-up is ONE
+	// summary card (the level, or the first badge, and a line counting the rest), all marked
+	// seen together. "Seen" is stored per person in D1 (the server derives the level and badges
+	// itself; this only says "I have seen them"). Under reduced motion it fades.
+	import { afterNavigate, invalidate } from '$app/navigation';
+	import Icon from '../Icon.svelte';
+	import BadgeEmblem from './BadgeEmblem.svelte';
+	import LevelMark from './LevelMark.svelte';
+	import MomentDock from './MomentDock.svelte';
+	import { badgeById, TIERS } from '#lib/badges.js';
+	import { countAt } from '#lib/console.js';
+	import { prefersReducedMotion } from '#lib/motion.js';
+	import { overlays } from '#lib/overlays.svelte.js';
+	import { playSound } from '#lib/sound.js';
+	import { levelDef } from '#lib/xp.js';
+
+	let { level, badges, xp }: { level: number | null; badges: string[]; xp: number } = $props();
+
+	const SHOW_MS = 7000;
+	const known = $derived(badges.filter((id) => badgeById(id)));
+	const hasLevel = $derived(!!level && level > 1);
+	// The lead is the level if there is one, else the first badge; everything else is counted.
+	const leadBadge = $derived(hasLevel ? null : (badgeById(known[0] ?? '') ?? null));
+	const more = $derived(Math.max(0, known.length - (hasLevel ? 0 : 1)));
+	const wanted = $derived(hasLevel || !!leadBadge);
+
+	let gone = $state(false);
+	let count = $state(0);
+	let booted = false;
+	const open = $derived(wanted && !gone);
+
+	function tween() {
+		if (prefersReducedMotion()) {
+			count = xp;
+			return;
+		}
+		const t0 = performance.now();
+		const step = (now: number) => {
+			const t = Math.min(1, (now - t0) / 900);
+			count = countAt(xp, t);
+			if (t < 1) requestAnimationFrame(step);
+		};
+		count = 0;
+		requestAnimationFrame(step);
+	}
+
+	async function finish() {
+		if (gone) return;
+		gone = true;
+		try {
+			await fetch('/my/learn/xp', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ seen: true })
+			});
+			await invalidate('rota:data');
+		} catch {
+			// Not saved: it will show again next time, which is harmless.
+		}
+	}
+
+	// The sound and the count-up belong to the moment it is actually on screen.
+	let played = false;
+	$effect(() => {
+		if (!open || overlays.visible !== 'moment' || played) return;
+		played = true;
+		if (hasLevel) {
+			tween();
+			playSound('ready');
+		} else playSound('confirm');
+	});
+
+	// Any navigation after the card is up puts it away (the first one is the page it came with).
+	afterNavigate(() => {
+		if (!booted) {
+			booted = true;
+			return;
+		}
+		if (open && overlays.visible === 'moment') void finish();
+	});
+</script>
+
+<MomentDock wanted={open} ms={SHOW_MS} ondone={() => void finish()}>
+	{#snippet mark()}
+		{#if hasLevel && level}
+			<span style:--g="var(--game-{levelDef(level).hue})">
+				<LevelMark {level} size={44} label="Level {level}" />
+			</span>
+		{:else if leadBadge}
+			<BadgeEmblem badge={leadBadge} size={44} draw />
+		{/if}
+	{/snippet}
+	{#if hasLevel && level}
+		{@const d = levelDef(level)}
+		<p class="kick"><Icon name="bolt" size={16} /> Level up</p>
+		<p class="h">Level {level}: {d.title}</p>
+		<p class="line">
+			<strong>{count}</strong> XP{#if more > 0}, {more}
+				{more === 1 ? 'new badge' : 'new badges'}: <a href="/my/learn/progress">Progress</a>{/if}
+		</p>
+	{:else if leadBadge}
+		<p class="kick"><Icon name="medal" size={16} /> New badge, {TIERS[leadBadge.tier].label}</p>
+		<p class="h">{leadBadge.name}</p>
+		<p class="line">
+			{leadBadge.how}{#if more > 0}
+				+ {more} more: <a href="/my/learn/progress">Progress</a>{/if}
+		</p>
+	{/if}
+</MomentDock>
+
+<style>
+	.kick {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		font-size: var(--t-xs);
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--ink2);
+	}
+	.h {
+		font-size: var(--t-base);
+		font-weight: 700;
+		line-height: 1.25;
+	}
+	.line {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+		font-variant-numeric: tabular-nums;
+	}
+	.line strong {
+		color: var(--ink);
+	}
+	.line a {
+		color: var(--acc);
+		font-weight: 600;
+	}
+</style>

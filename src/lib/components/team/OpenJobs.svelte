@@ -8,6 +8,7 @@
 	import { Badge, Button, Card, ListRow } from '#lib/components/ui/index.js';
 	import { rise } from '#lib/motion.js';
 	import { longDate } from '#lib/team.js';
+	import DateTile from './DateTile.svelte';
 	import type { OpenJob } from '#lib/server/slot-offers.js';
 
 	let {
@@ -19,7 +20,7 @@
 		result?: { offerKey?: string; message?: string } | null;
 	} = $props();
 
-	const FIRST = 4;
+	const FIRST = 2;
 	let all = $state(false);
 	const shown = $derived(all ? jobs : jobs.slice(0, FIRST));
 	const offered = $derived(jobs.filter((j) => j.offer).length);
@@ -44,7 +45,9 @@
 				}
 				if (r.type !== 'success') return;
 				toast.show({
-					message: message || (offering ? 'Offer sent.' : 'Offer taken back.'),
+					message:
+						message ||
+						(offering ? 'Offer sent. A coordinator will put you in.' : 'Offer taken back.'),
 					tone: 'ok',
 					// Undo an offer = take it back; the offer's id is only known after the reload.
 					undo: offering
@@ -62,24 +65,24 @@
 
 {#if jobs.length}
 	<Card
-		title="Open jobs you're trained for"
-		figure={offered ? `${offered} offered` : `${jobs.length} open`}
+		sem="open-jobs"
+		title="Open jobs you could do"
+		figure={offered ? `${jobs.length} open, ${offered} offered` : `${jobs.length} open`}
 		pad="flush"
 	>
-		<p class="lede">
-			Free that day and trained for it? Offer, and a coordinator puts you in. Nobody is emailed.
-		</p>
+		<p class="lede">Offering is not a yes: a coordinator puts you in.</p>
 		<ul class="ui-list">
 			{#each shown as j (keyOf(j))}
 				{@const key = keyOf(j)}
 				<ListRow
-					title={longDate(j.date)}
+					title={j.job}
 					meta={j.special ? j.note || 'Special service' : `${j.service} service`}
 				>
 					{#snippet leading()}
-						<Badge tone={j.tone} dot>{j.job}</Badge>
+						<DateTile date={j.date} tone={j.tone} />
 					{/snippet}
 					{#snippet status()}
+						<span class="visually-hidden">{longDate(j.date)}</span>
 						{#if j.offer}<Badge tone="info">You offered</Badge>{/if}
 						{#if !js && result?.offerKey === key && result.message}
 							<span class="said" role="status" in:rise>{result.message}</span>
@@ -91,7 +94,9 @@
 								<input type="hidden" name="offer" value={j.offer.id} />
 								<input type="hidden" name="key" value={key} />
 								<Button type="submit" variant="quiet" busy={busy[key]}>
-									Take it back<span class="visually-hidden"> , {j.job} on {longDate(j.date)}</span>
+									Take back my offer<span class="visually-hidden">
+										, {j.job} on {longDate(j.date)}
+									</span>
 								</Button>
 							</form>
 						{:else}
@@ -99,7 +104,9 @@
 								<input type="hidden" name="id" value={j.serviceId} />
 								<input type="hidden" name="slot" value={j.slot} />
 								<Button type="submit" variant="secondary" busy={busy[key]}>
-									I can do this<span class="visually-hidden">: {j.job} on {longDate(j.date)}</span>
+									Offer to do this<span class="visually-hidden">
+										: {j.job} on {longDate(j.date)}
+									</span>
 								</Button>
 							</form>
 						{/if}

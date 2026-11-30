@@ -1,0 +1,185 @@
+// What the service worker may keep, and how it answers. Plain functions over a given
+// `caches` and `fetch`, so the rules are unit tested (cache.spec.ts). src/service-worker
+// wires them to the real events. README "Install and push".
+//
+// Kept: the app's built files, a few brand files and the offline page; the two web fonts; and,
+// for booth Sundays with no signal, ONE signed-in person's own copy of the pages in
+// `isSavedPath`. Everything else signed in goes straight to the network and is never stored.
+//
+// One person only: every signed-in response carries OWNER_HEADER (an opaque mark, set in
+// hooks.server.ts). A page is saved only when it carries one; a different mark, a response
+// with none, or any sign in or out empties the saved pages first.
+
+export const OWNER_HEADER = 'x-cv-who';
+export const OFFLINE_PAGE = '/offline.html';
+export const APP_PREFIX = 'cv-app-';
+export const PAGES = 'cv-team-pages-2';
+export const FONTS = 'cv-fonts';
+/** The cache of earlier builds, which kept more: removed. */
+export const OLD_CACHES = ['cv-team-pages'];
+const OWNER_KEY = '/__sw/owner';
+
+export const BRAND_FILES = ['/icons/icon-192.png', '/favicon.png', '/manifest.webmanifest'];
+const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+
+const DATA = '/__data.json';
+
+/** The page a request is for: SvelteKit asks for a page's data at <page>/__data.json. */
+export const pagePath = (pathname: string): string =>
+	pathname.endsWith(DATA) ? pathname.slice(0, -DATA.length) || '/' : pathname;
+
+/**
+ * The only signed-in things kept: My Sundays, the checklist, This Sunday and its order, the
+ * "Something's wrong" cards, the guides and the search list. Not the team directory, profiles,
+ * settings, notifications, the calendar link or anything under /admin.
+ */
+export function isSavedPath(pathname: string): boolean {
+	const p = pagePath(pathname);
+	if (p === '/search.json') return true;
+	if (p === '/wiki' || p.startsWith('/wiki/')) return true;
+	if (p === '/my' || p === '/my/help') return true;
+	if (p === '/my/this-sunday' || p === '/my/this-sunday/order') return true;
+	return (
+		(p === '/my/checklist' || p.startsWith('/my/checklist/')) &&
+		!p.startsWith('/my/checklist/ticks')
+	);
+}
+
+/** Requests that sign someone in or out: the saved pages go first. */
+export function isAuthChange(pathname: string): boolean {
+	return (
+		pathname.startsWith('/sign-out') ||
+		pathname.startsWith('/sign-in') ||
+		/^\/api\/auth\/(sign-in|sign-out|sign-up|magic-link|email-otp|passkey\/verify|revoke)/.test(
+			pathname
+		)
+	);
+}
+
+/** One cache entry per page and its data, whatever SvelteKit adds to the query. */
+export function pageKey(url: URL): string {
+	const u = new URL(url);
+	u.searchParams.delete('x-sveltekit-invalidated');
+	u.searchParams.delete('x-sveltekit-trailing-slash');
+	u.searchParams.sort();
+	return u.toString();
+}
+
+export interface CacheLike {
+	match(key: string | Request): Promise<Response | undefined>;
+	put(key: string | Request, res: Response): Promise<void>;
+}
+export interface CachesLike {
+	open(name: string): Promise<CacheLike>;
+	delete(name: string): Promise<boolean>;
+}
+
+export interface SwDeps {
+	caches: CachesLike;
+	fetch: (req: Request) => Promise<Response>;
+	origin: string;
+	/** This build's cache name. */
+	app: string;
+	/** Paths of the built files (leading slash). */
+	build: ReadonlySet<string>;
+}
+
+export interface SwRequest {
+	url: string;
+	method: string;
+	mode: string;
+}
+
+export interface Answer {
+	respond?: Promise<Response>;
+	/** Work to keep the worker alive for. */
+	wait?: Promise<unknown>;
+}
+
+/** A saved copy, marked so the page can say it is not fresh (the search palette does). */
+function offlineCopy(hit: Response): Response {
+	const headers = new Headers(hit.headers);
+	headers.set('x-cv-offline', '1');
+	return new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers });
+}
+
+async function cached(deps: SwDeps, name: string, key: string | Request) {
+	return (await deps.caches.open(name)).match(key);
+}
+
+async function offlinePage(deps: SwDeps): Promise<Response> {
+	const hit = await cached(deps, deps.app, deps.origin + OFFLINE_PAGE);
+	return (
+		hit ??
+		new Response('<h1>You are offline</h1>', {
+			status: 503,
+			headers: { 'content-type': 'text/html; charset=utf-8' }
+		})
+	);
+}
+
+/** Empty the saved pages when this response belongs to someone else, or to nobody. */
+async function reconcile(deps: SwDeps, res: Response, saved: boolean): Promise<string | null> {
+	const who = res.headers.get(OWNER_HEADER);
+	const owner = await (await cached(deps, PAGES, deps.origin + OWNER_KEY))?.text();
+	const someoneElse = !!who && !!owner && who !== owner;
+	const nobody = !who && res.ok && saved;
+	if (someoneElse || nobody) await deps.caches.delete(PAGES);
+	return who;
+}
+
+/** A signed-in page or its data: network first, the person's own saved copy offline. */
+async function teamRequest(deps: SwDeps, req: Request & SwRequest, url: URL): Promise<Response> {
+	const saved = isSavedPath(url.pathname);
+	const key = pageKey(url);
+	try {
+		const res = await deps.fetch(req);
+		const who = await reconcile(deps, res, saved);
+		// Keep only real pages, not a redirect to sign-in or an error.
+		if (saved && who && res.ok && !res.redirected) {
+			const cache = await deps.caches.open(PAGES);
+			await cache.put(deps.origin + OWNER_KEY, new Response(who));
+			await cache.put(key, res.clone());
+		}
+		return res;
+	} catch (e) {
+		const hit = saved ? await cached(deps, PAGES, key) : undefined;
+		if (hit) return offlineCopy(hit);
+		if (req.mode === 'navigate') return offlinePage(deps);
+		throw e;
+	}
+}
+
+async function cacheFirst(deps: SwDeps, name: string, req: Request): Promise<Response> {
+	const cache = await deps.caches.open(name);
+	const hit = await cache.match(req);
+	if (hit) return hit;
+	const res = await deps.fetch(req);
+	if (name === FONTS && (res.ok || res.type === 'opaque')) await cache.put(req, res.clone());
+	return res;
+}
+
+/** What to do with one request. An empty answer = the worker is not involved at all. */
+export function answer(deps: SwDeps, req: Request & SwRequest): Answer {
+	const url = new URL(req.url);
+	if (url.origin !== deps.origin) {
+		return req.method === 'GET' && FONT_HOSTS.includes(url.hostname)
+			? { respond: cacheFirst(deps, FONTS, req) }
+			: {};
+	}
+	if (isAuthChange(url.pathname)) {
+		const wipe = deps.caches.delete(PAGES);
+		// Offline on the sign-in page: say so rather than show the browser's error.
+		return req.method === 'GET' && req.mode === 'navigate'
+			? { respond: wipe.then(() => deps.fetch(req).catch(() => offlinePage(deps))), wait: wipe }
+			: { wait: wipe };
+	}
+	if (req.method !== 'GET') return {};
+	if (deps.build.has(url.pathname) || BRAND_FILES.includes(url.pathname))
+		return { respond: cacheFirst(deps, deps.app, req) };
+	// Pages, their data and the search list. Pictures, files, calendars and the /api routes
+	// are left to the browser (guide pictures are under /wiki, so a saved guide keeps them).
+	if (req.mode === 'navigate' || url.pathname.endsWith(DATA) || isSavedPath(url.pathname))
+		return { respond: teamRequest(deps, req, url) };
+	return {};
+}

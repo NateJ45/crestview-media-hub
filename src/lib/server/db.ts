@@ -3,6 +3,7 @@
 // upsertSnapshot replaces every mirrored table in one D1 batch (a single transaction),
 // so readers never see half a sync. checklist_ticks, confirmations, daily_stats, enquiries and audit are app-owned and kept.
 
+import { MIRROR_TABLES } from '../backup-format.js';
 import {
 	CREATIVE_SLOT_KEYS,
 	LOG_KINDS,
@@ -76,16 +77,7 @@ export interface UpsertCounts {
 /** Replace the mirrored tables with the snapshot, in one batch. Ticks, confirmations and audit are kept. */
 export async function upsertSnapshot(db: D1Database, snap: Snapshot): Promise<UpsertCounts> {
 	const st: D1PreparedStatement[] = [];
-	for (const t of [
-		'people',
-		'services',
-		'away',
-		'draft',
-		'training',
-		'checklists',
-		'logs',
-		'meta'
-	]) {
+	for (const t of MIRROR_TABLES) {
 		st.push(db.prepare(`DELETE FROM ${t}`));
 	}
 
@@ -179,6 +171,13 @@ export async function upsertSnapshot(db: D1Database, snap: Snapshot): Promise<Up
 	];
 	for (const [k, v] of meta) st.push(insert(db, 'meta', ['key', 'value'], [k, v]));
 
+	// The search index's rota rows are now stale (docs/SEARCH.md).
+	st.push(
+		db.prepare(
+			`INSERT INTO search_changes (topic) VALUES ('rota')
+			 ON CONFLICT (topic) DO UPDATE SET version = version + 1`
+		)
+	);
 	await db.batch(st);
 	return {
 		people: snap.people.length,
@@ -455,13 +454,14 @@ export async function personByEmail(db: D1Database, email: string): Promise<Pers
 }
 
 export async function listTraining(db: D1Database): Promise<Training[]> {
+	// Sorted here, not by SQL: an `ORDER BY sort` on this table made the local database take ~150ms
+	// (a temp-file sort on Windows) for eleven rows, on every Academy and People page.
 	const { results } = await db
-		.prepare(
-			`SELECT name, camera, sound, pro, stream, note, photo, video FROM training ORDER BY sort`
-		)
-		.all<Training & { photo: string | null; video: string | null }>();
+		.prepare(`SELECT name, camera, sound, pro, stream, note, photo, video, sort FROM training`)
+		.all<Training & { photo: string | null; video: string | null; sort: number }>();
+	results.sort((a, b) => a.sort - b.sort);
 	// Photo and Video are only on a row when the Training tab has the column (NULL otherwise).
-	return results.map(({ photo, video, ...t }) => ({
+	return results.map(({ photo, video, sort: _sort, ...t }) => ({
 		...t,
 		...(photo === null || photo === undefined ? {} : { photo }),
 		...(video === null || video === undefined ? {} : { video })
@@ -584,6 +584,32 @@ export async function setTick(
 			.bind(person, serviceId, step)
 			.run();
 	}
+}
+
+// ---------- sync checks ----------
+
+/** A pull that read the Sheet, changed or not (pull_checks, migration 0060). Never throws. */
+export async function recordCheck(db: D1Database, at = new Date()): Promise<void> {
+	try {
+		await db
+			.prepare(
+				`INSERT INTO pull_checks (id, checked_at) VALUES (1, ?)
+				 ON CONFLICT (id) DO UPDATE SET checked_at = excluded.checked_at`
+			)
+			.bind(at.toISOString())
+			.run();
+	} catch (e) {
+		console.error('record check failed', e);
+	}
+}
+
+/** When the Sheet was last read successfully, '' if never recorded. */
+export async function lastChecked(db: D1Database): Promise<string> {
+	const r = await db
+		.prepare(`SELECT checked_at FROM pull_checks WHERE id = 1`)
+		.first<{ checked_at: string }>()
+		.catch(() => null);
+	return r?.checked_at ?? '';
 }
 
 // ---------- audit ----------

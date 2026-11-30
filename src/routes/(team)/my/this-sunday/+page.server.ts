@@ -4,21 +4,50 @@ import { env } from 'cloudflare:workers';
 import { todayIso } from '#lib/server/db.js';
 import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
+import { helpFor } from '#lib/server/help-links.js';
+import { arrivalsOn } from '#lib/arrivals.js';
+import { hereState } from '#lib/server/arrivals.js';
+import { requireCan } from '#lib/server/guards.js';
+import { loadServiceDays } from '#lib/server/live-board.js';
+import { liveTeamDay, loadLivePage } from '#lib/server/live-page.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, depends }) => {
-	depends('rota:data');
+export const load: PageServerLoad = async ({ locals, url, depends }) => {
+	const { rota } = requireCan(locals, 'live.follow', url);
+	depends('rota:data', 'live:data');
 	const today = todayIso();
+	// Once every service today is over (packed down) the page moves on to the next Sunday.
+	const from = await liveTeamDay(env.DB, today);
 	const [team, mine] = await Promise.all([
-		loadThisSunday(env.DB, locals.rota!, today),
+		loadThisSunday(env.DB, locals.rota!, from),
 		// Your own checklist progress for the aside's ring (only when this is your next Sunday).
 		loadMySundays(env.DB, locals.rota!, today)
 	]);
 	const yours = !!mine.next && mine.next.date === team.date;
+	const viewer = { rota, roles: locals.roles };
+	// The day's boards load once and serve the page and the "Call the service" buttons.
+	const days = await loadServiceDays(env.DB, team);
+	const [live, worship] = await Promise.all([
+		loadLivePage(env.DB, viewer, new Date(), { team, days }),
+		team.date ? worshipWeek(env.DB, team.date) : Promise.resolve(null)
+	]);
+	// "Help for this job": only for the viewer's own job on this Sunday.
+	const help = yours
+		? await helpFor(
+				env.DB,
+				mine.next!.jobs.map((j) => j.tone)
+			)
+		: [];
 	return {
+		here: arrivalsOn(env) ? await hereState(env.DB, rota).catch(() => null) : null,
+		help,
 		team,
-		worship: team.date ? await worshipWeek(env.DB, team.date) : null,
+		day: days.day,
+		...live,
+		worship,
 		ready: yours ? mine.ready : null,
-		mineId: yours ? mine.next!.id : null
+		mineId: yours ? mine.next!.id : null,
+		// Today's services are over and this is the next Sunday: the recap of today stays one tap away.
+		afterToday: from !== today ? today : null
 	};
 };

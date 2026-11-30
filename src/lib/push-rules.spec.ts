@@ -1,0 +1,152 @@
+// Quiet hours with a fixed clock, which kinds may be pushed, what the words may say and
+// which push services the hub talks to. Placeholder names only.
+import { describe, expect, it } from 'vitest';
+import { KIND_META, type ForYouKind, type NoticeItem } from './notices';
+import { allowedEndpoint, churchTime, isQuiet, messageFor, pushable } from './push-rules';
+
+const at = (iso: string) => new Date(iso);
+
+describe('quiet hours, church time (New York)', () => {
+	it('reads the church clock, not the server clock', () => {
+		// 02:30 UTC on Monday is 21:30 on Sunday in winter.
+		expect(churchTime(at('2026-11-30T02:30:00Z'))).toEqual({
+			day: '2026-11-29',
+			weekday: 0,
+			hour: 21
+		});
+	});
+
+	it('is quiet from 9pm to 8am on weekdays', () => {
+		expect(isQuiet(at('2026-12-02T01:59:00Z'))).toBe(false); // Tue 20:59
+		expect(isQuiet(at('2026-12-02T02:00:00Z'))).toBe(true); // Tue 21:00
+		expect(isQuiet(at('2026-12-02T08:00:00Z'))).toBe(true); // Wed 03:00
+		expect(isQuiet(at('2026-12-02T12:59:00Z'))).toBe(true); // Wed 07:59
+		expect(isQuiet(at('2026-12-02T13:00:00Z'))).toBe(false); // Wed 08:00
+	});
+
+	it('always allows Sunday morning around the services', () => {
+		expect(isQuiet(at('2026-11-29T10:30:00Z'))).toBe(true); // Sun 05:30
+		expect(isQuiet(at('2026-11-29T11:00:00Z'))).toBe(false); // Sun 06:00
+		expect(isQuiet(at('2026-11-29T12:30:00Z'))).toBe(false); // Sun 07:30
+		expect(isQuiet(at('2026-11-30T02:00:00Z'))).toBe(true); // Sun 21:00
+	});
+
+	it('follows summer time', () => {
+		expect(isQuiet(at('2026-07-01T12:00:00Z'))).toBe(false); // Wed 08:00 EDT
+		expect(isQuiet(at('2026-07-01T11:59:00Z'))).toBe(true);
+	});
+});
+
+const item = (kind: ForYouKind, extra: Partial<NoticeItem> = {}): NoticeItem => ({
+	kind,
+	key: `${kind}:1`,
+	at: '',
+	title: 'A title',
+	detail: 'A line',
+	href: '/my',
+	unread: true,
+	priority: KIND_META[kind].priority,
+	...extra
+});
+
+describe('what may be pushed', () => {
+	it('is on only for the kinds that need the person', () => {
+		const on = (Object.keys(KIND_META) as ForYouKind[]).filter((k) => KIND_META[k].push).sort();
+		expect(on).toEqual(
+			[
+				'ask',
+				'cant',
+				'checkin',
+				'confirm',
+				'email-failed',
+				'fault',
+				'meeting',
+				'sunday',
+				'training'
+			].sort()
+		);
+		// Nothing quiet ever goes.
+		for (const k of Object.keys(KIND_META) as ForYouKind[])
+			if (KIND_META[k].priority === 'fyi') expect(KIND_META[k].push).toBe(false);
+	});
+
+	it('drops what is read, answered or only for information', () => {
+		expect(pushable(item('ask'))).toBe(true);
+		expect(pushable(item('ask', { unread: false }))).toBe(false);
+		expect(pushable(item('sunday'))).toBe(true);
+		expect(pushable(item('meeting', { priority: 'fyi' }))).toBe(false); // answered
+		expect(pushable(item('confirm', { priority: 'fyi' }))).toBe(false); // said yes
+		expect(pushable(item('news'))).toBe(false);
+		expect(pushable(item('service'))).toBe(false);
+		expect(pushable(item('badge'))).toBe(false);
+	});
+});
+
+describe('the words', () => {
+	const NAMES = /Jordan|Sam/;
+
+	it('keeps another person out of the title and line, and links to the item', () => {
+		const m = messageFor(
+			[item('ask', { title: 'Can you cover Sound on Sun, Dec 6?', detail: 'Sam asked you.' })],
+			1
+		);
+		expect(m.title).toBe('Can you cover Sound on Sun, Dec 6?');
+		expect(m.body).not.toMatch(NAMES);
+		expect(m.url).toBe('/my/for-you?item=ask%3A1');
+	});
+
+	it('never repeats a name from a coordinator item', () => {
+		const cant = messageFor(
+			[item('cant', { key: 'cant:2026-12-06:Jordan', title: "Jordan can't make Sun, Dec 6" })],
+			1
+		);
+		const fault = messageFor(
+			[item('fault', { title: 'Desk is stopping someone', detail: 'Sam says it hums' })],
+			1
+		);
+		const meeting = messageFor(
+			[item('meeting', { title: 'Plan with Jordan', when: 'Fri, Dec 4' })],
+			1
+		);
+		for (const m of [cant, fault, meeting])
+			expect(`${m.title} ${m.body} ${m.url}`).not.toMatch(NAMES);
+		expect(cant.body).toBe('Find cover for Sun, Dec 6.');
+		expect(cant.url).toBe('/admin#cover');
+		expect(meeting.body).toBe('Fri, Dec 4. Open the hub to reply.');
+	});
+
+	it('folds several things into one', () => {
+		const many = messageFor([item('ask'), item('sunday')], 2);
+		expect(many.title).toBe('2 things need you');
+		expect(many.url).toBe('/my/for-you?g=answer');
+		// One new thing while two more still wait: the count, so nothing is lost on replace.
+		expect(messageFor([item('ask')], 3).title).toBe('3 things need you');
+	});
+});
+
+describe('push services', () => {
+	it('talks to the browsers’ push services only', () => {
+		for (const ok of [
+			'https://fcm.googleapis.com/fcm/send/abc',
+			'https://jmt17.google.com/fcm/send/abc',
+			'https://updates.push.services.mozilla.com/wpush/v2/abc',
+			'https://web.push.apple.com/abc',
+			'https://wns2-par02p.notify.windows.com/w/?token=abc'
+		])
+			expect(allowedEndpoint(ok)).toBe(true);
+		for (const bad of [
+			'http://fcm.googleapis.com/fcm/send/abc',
+			'https://example.com/send',
+			'https://mail.google.com/x',
+			'https://fcm.googleapis.com.example.com/x',
+			'https://notpush.apple.com.evil.test/x',
+			'https://user:pw@fcm.googleapis.com/x',
+			'https://fcm.googleapis.com:8443/x',
+			'https://127.0.0.1/x',
+			'not a url',
+			'',
+			null
+		])
+			expect(allowedEndpoint(bad)).toBe(false);
+	});
+});

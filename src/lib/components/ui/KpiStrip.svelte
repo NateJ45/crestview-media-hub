@@ -6,6 +6,7 @@
 	// and is always amber; `warn` and `bad` draw it, every other tone draws nothing. Never a
 	// green "fine" dot, a red one or a decorative colour: the label carries the meaning.
 	import { countUp } from '#lib/motion.js';
+	import IconTile from './IconTile.svelte';
 	import { kpiDot, type KpiTone } from './kpi-dot.js';
 	type Item = {
 		label: string;
@@ -13,16 +14,19 @@
 		hint?: string;
 		tone?: KpiTone;
 		href?: string;
+		/** A key in #lib/semantics.ts: an icon tile beside the label. */
+		sem?: string;
 	};
 
 	let {
 		items,
 		label,
-		class: extra = ''
-	}: { items: Item[]; label: string; class?: string } = $props();
+		class: extra = '',
+		tour
+	}: { items: Item[]; label: string; class?: string; tour?: string } = $props();
 </script>
 
-<section class="kpis {extra}" aria-label={label} style:--n={items.length}>
+<section class="kpis {extra}" aria-label={label} style:--n={items.length} data-tour={tour}>
 	<ul>
 		{#each items as k (k.label)}
 			{@const d = kpiDot(k.tone)}
@@ -30,6 +34,7 @@
 				<svelte:element this={k.href ? 'a' : 'div'} href={k.href} class="kpi" class:link={!!k.href}>
 					<span class="value readout" use:countUp>{k.value}</span>
 					<span class="label">
+						{#if k.sem}<IconTile sem={k.sem} size="sm" />{/if}
 						{#if d}<span class="dot" style:background={d} aria-hidden="true"></span>{/if}
 						{k.label}
 					</span>
@@ -57,6 +62,12 @@
 		/* The hairlines are the 1px gaps showing the line colour behind the cells. */
 		gap: 1px;
 		background: var(--ln);
+	}
+	/* An odd one out on a two-across phone row takes the whole row, never a blank cell. */
+	@media (max-width: 899.98px) {
+		li:last-child:nth-child(odd) {
+			grid-column: 1 / -1;
+		}
 	}
 	@media (min-width: 900px) {
 		ul {
@@ -88,8 +99,13 @@
 	.link:active {
 		background: var(--sf2);
 	}
+	@media (max-width: 599px) {
+		.kpi {
+			padding: var(--s-3) var(--s-4);
+		}
+	}
 	.value {
-		font-size: clamp(30px, 2.4vw, 40px);
+		font-size: clamp(26px, 2.4vw, 40px);
 		font-weight: 700;
 		line-height: 1.15;
 		letter-spacing: -0.01em;
@@ -102,8 +118,9 @@
 		font-size: var(--t-base);
 		font-weight: 700;
 	}
-	/* Narrow phones: one figure per row, the number on the left of its words. */
-	@media (max-width: 479px) {
+	/* Very narrow phones (under 360px): one figure per row, the number on the left of its words.
+		From 360px two across, so four figures are a 2 by 2 block, not four stacked rows. */
+	@media (max-width: 359px) {
 		ul {
 			grid-template-columns: minmax(0, 1fr);
 		}

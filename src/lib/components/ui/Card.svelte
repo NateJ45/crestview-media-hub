@@ -1,6 +1,8 @@
 <script lang="ts">
 	// The basic surface. `href` makes the whole card one link (keep only one link
-	// inside). `job` adds a coloured top edge for that job; the job's name must still
+	// inside). `elevation` is the depth level (app.css "Elevation"): raised is a normal card, lifted
+	// is the ONE lead element on a screen, flat is a quiet card (tone tint defaults to it); a
+	// card with an `href` rises one level on hover and sinks on press. `job` adds a coloured top edge for that job; the job's name must still
 	// appear in the card. `flush` drops the padding for cards holding lists or tables.
 	//
 	// Dashboard cards: pass `title` for the card header row (title, an inline `figure`
@@ -9,16 +11,24 @@
 	// stretches to its row and the body takes the spare height.
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
+	import IconTile from './IconTile.svelte';
+	import { page } from '$app/state';
+	import { sem as lookup, semForTitle } from '#lib/semantics.js';
+	import { changed } from '#lib/motion.js';
 
 	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	type FigureTone = 'default' | 'ok' | 'warn' | 'bad' | 'sky';
 
 	let {
 		as = 'section',
+		tour,
 		href,
 		pad = 'md',
 		tone = 'default',
+		elevation,
+		wash,
 		job,
+		sem,
 		label,
 		title,
 		level = 2,
@@ -30,12 +40,21 @@
 		class: extra = '',
 		children
 	}: {
+		/** A `data-tour` key: what a tour step points at (#lib/tours). */
+		tour?: string;
 		as?: 'section' | 'article' | 'div' | 'li';
 		href?: string;
 		/** `line`: a headed card with nothing to show yet, its header plus one sentence. */
 		pad?: 'md' | 'lg' | 'flush' | 'line';
 		tone?: 'default' | 'tint' | 'sky' | 'warn';
+		/** Depth: 'flat' | 'raised' (the default; 'flat' for tone tint) | 'lifted' (the one lead card). */
+		elevation?: 'flat' | 'raised' | 'lifted';
+		/** A job (`sound`...) or hue (`orange`...) whose soft background washes a LIFTED card. A headed lifted
+		 *  card with none takes its header's hue. Never green, red or grey: those are status. */
+		wash?: string;
 		job?: Job;
+		/** A key in #lib/semantics.ts: the header gets that icon tile and a tint of its hue. */
+		sem?: string;
 		/** Accessible name for a section card without its own heading. */
 		label?: string;
 		/** Card header title (a heading at `level`). */
@@ -56,13 +75,65 @@
 
 	const uid = $props.id();
 	const hid = $derived(titleId ?? `card-${uid}`);
+	const elev = $derived(elevation ?? (tone === 'tint' ? 'flat' : 'raised'));
+	const JOBS = ['sound', 'pp', 'stream', 'cam', 'photo', 'video'];
+	const washBg = $derived.by(() => {
+		if (elev !== 'lifted') return undefined;
+		const k = wash ?? (title && signed ? lookup(tileSem).hue : undefined);
+		if (!k || ['ok', 'warn', 'neutral', 'slate'].includes(k)) return undefined;
+		return JOBS.includes(k) ? `var(--${k}bg)` : `var(--a-${k}bg)`;
+	});
+	// Every headed card has its icon tile: the named one, else one read from the title.
+	const signed = $derived(/^\/(my|admin|wiki|welcome|worship)(\/|$)/.test(page.url.pathname));
+	const tileSem = $derived(sem ?? (title ? semForTitle(title, page.url.pathname) : 'fallback'));
+
+	// The header is ONE line at every width: the icon tile, the title (which truncates to two
+	// lines), the figure, then the link. When the link's words would not fit beside the title,
+	// the link drops to its arrow alone (it keeps its words as its accessible name and tooltip).
+	function fit(header: HTMLElement) {
+		const run = () => {
+			const link = header.querySelector<HTMLElement>('.ch-link');
+			const text = header.querySelector<HTMLElement>('.ch-text');
+			if (!link || !text) return;
+			const label = link.querySelector<HTMLElement>('.ch-link-label');
+			if (!label) return;
+			const cs = getComputedStyle(header);
+			const avail = header.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+			const gap = parseFloat(cs.columnGap) || 0;
+			const tile = header.querySelector<HTMLElement>('.ch-tile');
+			const fig = header.querySelector<HTMLElement>('.ch-fig');
+			const linkFull = link.offsetWidth - label.offsetWidth + label.scrollWidth;
+			// The title on one line (it may be wrapping or clamped now).
+			const kept = text.style.cssText;
+			text.style.cssText =
+				'display:inline-block;white-space:nowrap;position:absolute;visibility:hidden';
+			const natural = text.offsetWidth;
+			text.style.cssText = kept;
+			const parts = [
+				tile ? tile.offsetWidth : 0,
+				natural + (fig ? fig.offsetWidth + 12 : 0),
+				linkFull
+			].filter((w) => w > 0);
+			const need = parts.reduce((a, b) => a + b, 0) + gap * (parts.length - 1);
+			if (need > avail) header.dataset.tight = '';
+			else delete header.dataset.tight;
+		};
+		const ro = new ResizeObserver(run);
+		ro.observe(header);
+		void document.fonts?.ready.then(run);
+		run();
+		return { destroy: () => ro.disconnect() };
+	}
 </script>
 
 {#if href}
 	<a
 		{href}
-		class="card link pad-{pad} tone-{tone} {extra}"
+		data-tour={tour}
+		class="card link pad-{pad} tone-{tone} elev-{elev} {extra}"
 		class:job={!!job}
+		class:washed={!!washBg}
+		style:--washbg={washBg}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 	>
 		{@render children()}
@@ -70,22 +141,33 @@
 {:else if title}
 	<svelte:element
 		this={as}
-		class="card headed tone-{tone} {extra}"
+		data-tour={tour}
+		class="card headed tone-{tone} elev-{elev} {extra}"
 		class:line={pad === 'line'}
 		class:job={!!job}
+		class:washed={!!washBg}
+		style:--washbg={washBg}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 		aria-labelledby={hid}
 	>
-		<header class="ch">
+		<header
+			class="ch"
+			class:tinted={signed}
+			data-hue={signed ? lookup(tileSem).hue : undefined}
+			use:fit
+		>
+			{#if signed}<span class="ch-tile"><IconTile sem={tileSem} size="sm" /></span>{/if}
 			<svelte:element this={`h${level}`} class="ch-title" id={hid}>
-				{title}
+				<span class="ch-text">{title}</span>
 				{#if figure !== undefined && figure !== ''}
-					<span class="ch-fig fig-{figureTone}">{figure}</span>
+					<span class="ch-fig fig-{figureTone}" use:changed>{figure}</span>
 				{/if}
 			</svelte:element>
 			{#if link}
-				<a class="ch-link" href={link.href}>
-					{link.label}<span class="ch-chev"><Icon name="chevron" size={18} /></span>
+				<a class="ch-link" href={link.href} title={link.label}>
+					<span class="ch-link-label">{link.label}</span><span class="ch-chev">
+						<Icon name="chevron" size={18} />
+					</span>
 				</a>
 			{:else if action}
 				<div class="ch-action">{@render action()}</div>
@@ -98,10 +180,13 @@
 {:else}
 	<svelte:element
 		this={as}
-		class="card pad-{pad} tone-{tone} {extra}"
+		class="card pad-{pad} tone-{tone} elev-{elev} {extra}"
 		class:job={!!job}
+		class:washed={!!washBg}
+		style:--washbg={washBg}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 		aria-label={label}
+		data-tour={tour}
 	>
 		{@render children()}
 	</svelte:element>
@@ -116,9 +201,22 @@
 		min-width: 0;
 		background: var(--sf);
 		border-radius: var(--r-lg);
-		box-shadow: var(--e-1);
+		box-shadow: var(--card-elev);
 		color: var(--ink);
 		overflow: hidden;
+	}
+	/* Depth: --card-elev is what it rests at, --card-up what hover rises to (one level). */
+	.elev-flat {
+		--card-elev: var(--elev-flat);
+		--card-up: var(--elev-raised);
+	}
+	.elev-raised {
+		--card-elev: var(--elev-raised);
+		--card-up: var(--elev-lifted);
+	}
+	.elev-lifted {
+		--card-elev: var(--elev-lifted);
+		--card-up: var(--elev-lifted);
 	}
 	.pad-md {
 		padding: var(--card-pad);
@@ -147,14 +245,46 @@
 		/* The link or control stays on the title's row, on phones too (Asana, Monarch);
 		   the title wraps inside its own box instead. */
 		gap: var(--s-2) var(--s-4);
-		min-height: 3.25rem;
-		padding: var(--s-2) var(--card-pad);
+		/* The same height with or without a link or button in it, in both text sizes. */
+		min-height: max(3.25rem, calc(var(--btn-h) + var(--s-2)));
+		/* 3px, so a 44px link plus the hairline still fits inside the minimum. */
+		padding: 3px var(--card-pad);
 		border-bottom: 1px solid var(--ln);
+	}
+	/* The band is neutral (the faceplate lines on --sf2); the hue lives in the icon tile. Only the one
+	   lifted lead card tints its band with the hue, over its wash. */
+	.ch.tinted {
+		justify-content: flex-start;
+		gap: var(--s-2) var(--s-3);
+		background: var(--plate), var(--sf2);
+	}
+	.elev-lifted .ch.tinted {
+		background: var(--plate), color-mix(in srgb, var(--huebg) 70%, transparent);
+		border-bottom-color: color-mix(in srgb, var(--hue) 28%, var(--ln));
+	}
+	/* The faceplate lines are for Standard text on a normal phone and up. */
+	@media (max-width: 359px) {
+		.ch.tinted {
+			background: var(--sf2);
+		}
+		.elev-lifted .ch.tinted {
+			background: color-mix(in srgb, var(--huebg) 70%, transparent);
+		}
+	}
+	:global(:root[data-text='large']) .ch.tinted {
+		background: var(--sf2);
+	}
+	:global(:root[data-text='large']) .elev-lifted .ch.tinted {
+		background: color-mix(in srgb, var(--huebg) 70%, transparent);
+	}
+	.ch-tile {
+		display: inline-flex;
+		flex: none;
 	}
 	.ch-title {
 		display: flex;
 		align-items: baseline;
-		flex-wrap: wrap;
+		flex-wrap: nowrap;
 		gap: 0 var(--s-3);
 		flex: 1 1 auto;
 		min-width: 0;
@@ -163,7 +293,26 @@
 		line-height: 1.3;
 		color: var(--ink);
 	}
+	.ch-text {
+		min-width: 0;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+	}
+	/* Wider than a phone, the title is one line (an ellipsis if it must), so side-by-side cards keep
+	   equal header heights. */
+	@media (min-width: 720px) {
+		.ch-text {
+			display: block;
+			white-space: nowrap;
+			text-overflow: ellipsis;
+		}
+	}
 	.ch-fig {
+		flex: none;
 		font-size: var(--t-base);
 		font-weight: 500;
 		color: var(--ink3);
@@ -199,6 +348,20 @@
 		white-space: nowrap;
 		text-decoration: none;
 		transition: background-color var(--dur-2) var(--press);
+	}
+	.ch-link-label {
+		display: inline-block;
+		max-width: 24ch;
+		overflow: hidden;
+		white-space: nowrap;
+	}
+	.ch:global([data-tight]) .ch-link-label {
+		max-width: 0;
+	}
+	.ch:global([data-tight]) .ch-link {
+		padding-left: var(--s-2);
+		min-width: var(--tap);
+		justify-content: center;
 	}
 	@media (hover: hover) {
 		.ch-link:hover {
@@ -236,9 +399,6 @@
 		color: var(--ink3);
 		font-size: var(--t-sm);
 	}
-	.headed.line {
-		align-self: start;
-	}
 	@media (min-width: 1024px) {
 		.body.pad-lg {
 			padding: var(--s-6);
@@ -247,18 +407,39 @@
 
 	.tone-tint {
 		background: var(--sf2);
-		box-shadow: none;
 	}
 	.tone-sky {
 		background: var(--lead);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sky) 30%, transparent);
+		box-shadow:
+			var(--card-elev),
+			inset 0 0 0 1px color-mix(in srgb, var(--sky) 30%, transparent);
 	}
 	.tone-sky .ch {
 		border-color: color-mix(in srgb, var(--sky) 25%, transparent);
 	}
+	/* Lead-card tint: a wash of the job or hue over the card (or the lead sky), strong enough to see,
+	   light enough that ink and --ink3 keep AA (measured in DESIGN.md "Depth and surfaces"). */
+	.elev-lifted.washed {
+		background:
+			linear-gradient(
+				color-mix(in srgb, var(--washbg) var(--wash-k), transparent),
+				color-mix(in srgb, var(--washbg) var(--wash-k), transparent)
+			),
+			var(--sf);
+	}
+	.elev-lifted.washed.tone-sky {
+		background:
+			linear-gradient(
+				color-mix(in srgb, var(--washbg) var(--wash-k), transparent),
+				color-mix(in srgb, var(--washbg) var(--wash-k), transparent)
+			),
+			var(--lead);
+	}
 	.tone-warn {
 		background: var(--warnbg);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 30%, transparent);
+		box-shadow:
+			var(--card-elev),
+			inset 0 0 0 1px color-mix(in srgb, var(--warn) 30%, transparent);
 	}
 	.job::before {
 		content: '';
@@ -275,11 +456,13 @@
 	}
 	@media (hover: hover) {
 		.link:hover {
-			box-shadow: var(--e-2);
+			box-shadow: var(--card-up);
 			transform: translateY(var(--lift));
 		}
 	}
+	/* Press sinks: back down to the rest level, no shadow growth, and a hair smaller. */
 	.link:active {
-		transform: scale(0.985);
+		box-shadow: var(--card-elev);
+		transform: translateY(0) scale(0.985);
 	}
 </style>

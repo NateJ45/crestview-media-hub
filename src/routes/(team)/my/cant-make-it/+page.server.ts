@@ -4,16 +4,21 @@
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { getMeta, getService, listChecklists, todayIso } from '#lib/server/db.js';
+import { queuePush } from '#lib/server/push-run.js';
 import { cleanSuggestions, coverForPerson } from '#lib/server/requests.js';
+import { finishedToday } from '#lib/service-day.js';
 import { cantMakeIt } from '#lib/server/team-actions.js';
 import { teamDeps } from '#lib/server/team-env.js';
-import { toCard } from '#lib/server/team-sundays.js';
+import { loadMySundays, toCard } from '#lib/server/team-sundays.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
-	const id = url.searchParams.get('id') ?? '';
 	const today = todayIso();
+	// No ?id= (a bare link, the rail's old address): the Sunday you are next on, so the page is
+	// about the job that is coming up and not an empty "nothing".
+	const asked = url.searchParams.get('id') ?? '';
+	const id = asked || ((await loadMySundays(env.DB, locals.rota!, today)).next?.id ?? '');
 	const [row, meta, lists, cover] = await Promise.all([
 		getService(env.DB, id),
 		getMeta(env.DB),
@@ -23,7 +28,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	return {
 		id,
 		card:
-			row && row.date >= today
+			row && row.date >= today && !finishedToday(new Date(), row, meta?.setup, locals.rota!)
 				? toCard(row, locals.rota!, meta?.setup ?? null, lists, today)
 				: null,
 		coordinators: meta?.setup?.coordinators ?? '',
@@ -41,6 +46,7 @@ export const actions: Actions = {
 		const cover = (await coverForPerson(env.DB, locals.rota!, today))[id] ?? {};
 		const suggested = cleanSuggestions(f, cover);
 		const r = await cantMakeIt(teamDeps(), locals.rota!, id, note, today, suggested);
+		if (r.ok) queuePush(); // the coordinators have cover to find
 		if (!r.ok) return fail(409, { id, note, message: r.message, current: r.current ?? null });
 		return { id, sent: true, suggested: Object.values(suggested).length > 0 };
 	}

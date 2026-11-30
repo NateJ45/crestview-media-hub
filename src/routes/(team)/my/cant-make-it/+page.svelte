@@ -17,10 +17,7 @@
 <svelte:head><title>Can't make it · Crestview Media Team</title></svelte:head>
 
 <div class="page-wrap page-col narrow">
-	<PageHeader
-		title={canSwap ? "Can't make it?" : 'Nothing to swap'}
-		back={{ href: '/my', label: 'My Sundays' }}
-	/>
+	<PageHeader title={"Can't make it?"} back={{ href: '/my', label: 'My Sundays' }} />
 	<div class="measure stack">
 		<Card pad="lg" label={canSwap ? 'Tell the coordinators' : undefined}>
 			{#if data.card && canSwap}
@@ -31,10 +28,10 @@
 					result={form}
 				/>
 			{:else}
-				<EmptyState title="There's nothing to tell the coordinators" icon="calendar">
+				<EmptyState title="No Sunday to miss" icon="calendar">
 					{data.card
-						? "You're not on a job that day any more."
-						: 'That Sunday is not on the rota, or it has already happened.'}
+						? "You're not on a job that day any more, so there is nothing to tell the coordinators."
+						: 'You have no job coming up, or that Sunday has already happened.'}
 					{#snippet action()}
 						<Button variant="secondary" href="/my">Back to My Sundays</Button>
 					{/snippet}

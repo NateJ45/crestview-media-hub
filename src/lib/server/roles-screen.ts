@@ -2,6 +2,7 @@
 // ADMIN_EMAILS and role_grants, so the rules are tested without a page.
 import type { Person } from '#lib/rota-types.js';
 import { cleanEmail, isEligible, isGrantRole, parseCoordinators, parseEmails } from './access.js';
+import { toIso } from './admin-data.js';
 import { listPeople } from './db.js';
 import { grantRole, type Grant } from './role-grants.js';
 
@@ -11,6 +12,8 @@ export interface ScreenPerson {
 	sheet: 'admin' | 'coordinator' | null;
 	/** On rota on the Roster. A coordinator may be listed while not on the rota just now. */
 	onRota: boolean;
+	/** When they last used the hub (their newest session), or null if they never signed in. */
+	lastSignIn: string | null;
 }
 
 export interface ScreenGrant {
@@ -20,6 +23,8 @@ export interface ScreenGrant {
 	name: string | null;
 	/** The email, for someone off the Roster (admins only see this screen). */
 	email: string | null;
+	/** Last sign-in of the person this belongs to (by email), or null. */
+	lastSignIn: string | null;
 	/** True when it belongs to nobody on the Roster: an off-rota person. */
 	offRota: boolean;
 	grantedBy: string;
@@ -30,11 +35,31 @@ export interface ScreenGrant {
 
 const norm = (s: string) => s.trim().toLowerCase();
 
+/**
+ * When each account last used the hub, by lower-case email: its newest session, as an ISO time.
+ * Times only; never a session id, address or device. An account with no session is absent.
+ */
+export async function signInTimes(db: D1Database): Promise<Map<string, string>> {
+	const { results } = await db
+		.prepare(
+			`SELECT u.email AS email, MAX(s.updatedAt) AS seen
+			 FROM "session" s JOIN "user" u ON u.id = s.userId GROUP BY u.email`
+		)
+		.all<{ email: string; seen: unknown }>();
+	const out = new Map<string, string>();
+	for (const r of results) {
+		const at = toIso(r.seen);
+		if (at) out.set(norm(r.email), at);
+	}
+	return out;
+}
+
 export function rolesScreen(
 	people: Person[],
 	coordinatorsText: string | null | undefined,
 	adminEmailsText: string | null | undefined,
-	grants: Grant[]
+	grants: Grant[],
+	signIns: ReadonlyMap<string, string> = new Map()
 ) {
 	const coordinators = parseCoordinators(coordinatorsText);
 	const admins = parseEmails(adminEmailsText);
@@ -47,13 +72,21 @@ export function rolesScreen(
 	// On rota, plus anyone Setup C10 or ADMIN_EMAILS names, whatever their Roster status.
 	const listed = people
 		.filter((p) => isEligible(p) || sheetRole(p))
-		.map((p) => ({ rota: p.rota, sheet: sheetRole(p), onRota: isEligible(p) }));
+		.map((p) => ({
+			rota: p.rota,
+			sheet: sheetRole(p),
+			onRota: isEligible(p),
+			lastSignIn: signIns.get(norm(p.email)) ?? null
+		}));
 
 	const byRota = new Map(people.map((p) => [norm(p.rota), p.rota]));
 	const byEmail = new Map(people.filter((p) => p.email.trim()).map((p) => [norm(p.email), p.rota]));
+	const emailOf = new Map(people.map((p) => [norm(p.rota), p.email]));
 	const out: ScreenGrant[] = grants.map((g) => {
 		const roster = g.kind === 'rota' ? byRota.get(g.subject) : byEmail.get(g.subject);
+		const email = g.kind === 'email' ? g.subject : (emailOf.get(g.subject) ?? '');
 		return {
+			lastSignIn: signIns.get(norm(email)) ?? null,
 			id: g.id,
 			role: g.role,
 			name: roster ?? g.name ?? null,

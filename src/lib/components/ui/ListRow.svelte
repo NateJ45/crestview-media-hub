@@ -6,12 +6,15 @@
 	// (sent, failed) when the right-hand side already holds the row's one action.
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
+	import IconTile from './IconTile.svelte';
+	import { appear, leave } from '#lib/motion.js';
 
 	let {
 		title,
 		meta,
 		href,
 		current = false,
+		sem,
 		leading,
 		trailing,
 		status
@@ -21,6 +24,8 @@
 		href?: string;
 		/** Highlights the row (the signed-in person, the next Sunday). */
 		current?: boolean;
+		/** A key in #lib/semantics.ts: an icon tile for this kind of row (unless `leading`). */
+		sem?: string;
 		leading?: Snippet;
 		trailing?: Snippet;
 		status?: Snippet;
@@ -29,7 +34,7 @@
 	const external = $derived(!!href && /^https?:\/\//.test(href));
 </script>
 
-<li class="li" class:current>
+<li class="li" class:current in:appear out:leave>
 	<svelte:element
 		this={href ? 'a' : 'div'}
 		{href}
@@ -38,7 +43,8 @@
 		class="row"
 		class:link={!!href}
 	>
-		{#if leading}<span class="lead">{@render leading()}</span>{/if}
+		{#if leading}<span class="lead">{@render leading()}</span>
+		{:else if sem}<span class="lead"><IconTile {sem} /></span>{/if}
 		<span class="text">
 			<span class="title">{title}</span>
 			{#if meta}<span class="meta">{meta}</span>{/if}
@@ -127,6 +133,7 @@
 		margin-left: auto;
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		justify-content: flex-end;
 		gap: var(--s-2);
 	}

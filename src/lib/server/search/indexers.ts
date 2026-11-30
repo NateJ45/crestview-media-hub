@@ -1,0 +1,762 @@
+// What goes into the search index, one indexer per source (docs/SEARCH.md "How to add a
+// kind"). Each names the topics that make it stale (bumped by the triggers in migration 0045
+// and by the rota sync) and returns every row it owns; refresh.ts writes only the changes.
+// Visibility is set HERE, per row (cap, aud, owner), and enforced in SQL by query.ts.
+// Never an email, phone number, away date, private gear note or quiz answer.
+import { adminPages } from '#lib/admin-nav.js';
+import { NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
+import { JOBS, NAV_SECTIONS, ROOMS, jobsOf, teamWorkspace } from '#lib/team.js';
+import { serviceWords } from '#lib/admin-info.js';
+import { checklistSlug } from '#lib/checklists.js';
+import { parseWiki, plainText, sections } from '#lib/editor/markdown.js';
+import { GEAR_ROOMS, GEAR_KIND_WORDS, gearHref, jobWords } from '#lib/gear.js';
+import { KIND_WORDS, briefLines, spotsWords } from '#lib/shoots.js';
+import { validatePageMeta } from '#lib/blocks/validate.js';
+import { defaultPage, PAGE_INFO } from '#lib/content/pages/index.js';
+import { guides as learnVideos, guideLength } from '#lib/content/learn.js';
+import { areaLabel } from '#lib/wiki/types.js';
+import { addDays, dateWords, shortDay } from '#lib/search/dates.js';
+import { listChecklists, listPeople, listTraining, servicesInRange } from '../db.js';
+import { publishedPage } from '../public-pages.js';
+import { liveCourses } from '../courses.js';
+import { listPanicRecords } from '../panic-cards.js';
+import { listGear } from '../gear.js';
+import { listFaults } from '../faults.js';
+import { listShoots } from '../shoots.js';
+import { listDocuments } from '../documents.js';
+import { ANNOUNCEMENT_KIND, readAnnouncementMeta, audienceWords } from '#lib/announcements.js';
+import { liveMeetings } from '../meetings.js';
+import { livePaths } from '../training-paths.js';
+import { loadDirectory } from '../profiles.js';
+import { DRILLS } from '#lib/practice/drills.js';
+import { pageText } from '../search-sources.js';
+import type { SearchUnit } from './units.js';
+import { library, libraryNow } from './library.js';
+
+export interface IndexContext {
+	today: string;
+}
+
+export interface Indexer {
+	source: string;
+	/** Topics in search_changes that make this source stale. */
+	topics: string[];
+	/** Rebuilt when the day changes too (it only holds what is still ahead). */
+	daily?: boolean;
+	/** For a table with no trigger of ours: anything that changes when its rows do. */
+	stamp?: (db: D1Database) => Promise<string>;
+	build: (db: D1Database, ctx: IndexContext) => Promise<SearchUnit[]>;
+}
+
+/** Weeks of Sundays kept, the same window as the Schedule. */
+const WEEKS = 8;
+
+const roomIn = (s: string): string =>
+	GEAR_ROOMS.find((r) => s.toLowerCase().includes(r.toLowerCase())) ??
+	(/\bmain (sanctuary|room)\b|\btraditional\b/i.test(s)
+		? ROOMS.Traditional
+		: /\bmiddle (sanctuary|room)\b|\bcontemporary\b/i.test(s)
+			? ROOMS.Contemporary
+			: '');
+
+/** Job keys as the guides use them: sound, pp, stream, cam, photo, video. */
+export function jobKey(job: string): string {
+	const j = job.toLowerCase();
+	if (/^(pro ?presenter|pp|slides)$/.test(j)) return 'pp';
+	if (/^(camera|cam)$/.test(j)) return 'cam';
+	return ['sound', 'stream', 'photo', 'video'].includes(j) ? j : '';
+}
+
+const jobList = (jobs: readonly string[]) => [...new Set(jobs.map(jobKey).filter(Boolean))];
+
+interface WikiRow {
+	slug: string;
+	title: string;
+	summary: string;
+	area: string;
+	jobs: string;
+	symptoms: string;
+	body: string;
+	updated_at: string;
+}
+
+const strings = (json: string): string[] => {
+	try {
+		const v = JSON.parse(json);
+		return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+	} catch {
+		return [];
+	}
+};
+
+async function wikiRows(db: D1Database): Promise<WikiRow[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT slug, title, summary, area, jobs, symptoms, body, updated_at
+			 FROM wiki_pages WHERE archived_at IS NULL`
+		)
+		.all<WikiRow>();
+	return results;
+}
+
+/** One unit per page (summary and intro) and one per h2 / h3 section. */
+function pageUnits(
+	p: WikiRow,
+	base: Omit<SearchUnit, 'uid' | 'seq' | 'href' | 'body' | 'heading'> & { path: string },
+	prefix: string
+): SearchUnit[] {
+	const { path, ...rest } = base;
+	const secs = sections(parseWiki(p.body));
+	return secs.map((s, i) => ({
+		...rest,
+		uid: `${prefix}:${p.slug}:${s.anchor ?? ''}`,
+		seq: i,
+		heading: i ? s.heading : '',
+		body: i ? s.text : `${p.summary} ${s.text}`,
+		// "What it looks like" belongs to the page, so only its first unit is found by it.
+		keywords: i ? '' : [...strings(p.symptoms), rest.keywords ?? ''].join(' '),
+		href: s.anchor && i ? `${path}#${s.anchor}` : path
+	}));
+}
+
+const guides: Indexer = {
+	source: 'guides',
+	topics: ['wiki'],
+	async build(db) {
+		const rows = await wikiRows(db);
+		return rows
+			.filter((p) => p.area !== 'course' && !p.slug.startsWith('learn/'))
+			.flatMap((p) =>
+				pageUnits(
+					p,
+					{
+						kind: p.area === 'troubleshooting' ? 'fix' : 'guide',
+						ref: `guide:${p.slug}`,
+						title: p.title,
+						path: `/wiki/${p.slug}`,
+						cap: 'guides.read',
+						room: roomIn(`${p.title} ${p.slug.replace(/-/g, ' ')}`),
+						jobs: jobList(strings(p.jobs)),
+						status: 'current',
+						date: p.updated_at.slice(0, 10),
+						note: areaLabel(p.area)
+					},
+					'guide'
+				)
+			);
+	}
+};
+
+/** Courses, and the lesson text of each, to the lesson's own address. */
+const courses: Indexer = {
+	source: 'courses',
+	topics: ['wiki', 'doc:course'],
+	async build(db) {
+		const [list, rows] = await Promise.all([liveCourses(db), wikiRows(db)]);
+		const bySlug = new Map(rows.map((r) => [r.slug, r]));
+		return list.flatMap((c) => {
+			const aud = c.meta.team === 'worship' ? [] : ['has:team.enter'];
+			const jobs = jobList(c.meta.job ? [c.meta.job] : []);
+			const units: SearchUnit[] = [
+				{
+					uid: `course:${c.slug}`,
+					kind: 'course',
+					ref: `course:${c.slug}`,
+					title: c.title,
+					body: c.meta.summary,
+					keywords: 'course training quiz learn',
+					href: `/my/learn/c/${c.slug}`,
+					cap: 'guides.read',
+					aud,
+					jobs,
+					note: `${c.meta.lessons.length} lessons`
+				}
+			];
+			c.meta.lessons.forEach((l) => {
+				const page = bySlug.get(l.guide);
+				if (!page) return;
+				units.push(
+					...pageUnits(
+						page,
+						{
+							kind: 'lesson',
+							ref: `lesson:${c.slug}/${l.id}`,
+							title: page.title,
+							path: `/my/learn/c/${c.slug}/${l.id}`,
+							cap: 'guides.read',
+							aud,
+							jobs,
+							status: 'current',
+							note: c.title
+						},
+						`lesson:${c.slug}/${l.id}`
+					)
+				);
+			});
+			return units;
+		});
+	}
+};
+
+/** One unit per step. Editors land on the editor, the team on the step in their checklist view. */
+const checklists: Indexer = {
+	source: 'checklists',
+	topics: ['rota', 'doc:checklist'],
+	async build(db) {
+		const lists = await listChecklists(db);
+		return lists.flatMap((c) => {
+			const slug = checklistSlug(c.service, c.role);
+			const title = `${c.service} ${c.role} checklist`;
+			const common = {
+				kind: 'checklist' as const,
+				ref: `checklist:${slug}`,
+				title,
+				keywords: `${c.role} ${c.service}`,
+				cap: 'guides.read' as const,
+				room: roomIn(c.service),
+				jobs: jobList([c.role]),
+				status: 'current' as const
+			};
+			return c.steps.flatMap((step, i): SearchUnit[] => {
+				const id = c.ids?.[i] ?? String(i);
+				const more = c.more?.[i]?.length ? plainText({ blocks: c.more[i], headings: [] }) : '';
+				const unit = {
+					...common,
+					seq: i,
+					heading: `Step ${i + 1} of ${c.steps.length}`,
+					body: `${step} ${more}`
+				};
+				return [
+					{
+						...unit,
+						uid: `checklist:${slug}:${id}:edit`,
+						href: `/admin/checklists/${slug}`,
+						aud: ['has:checklists.edit']
+					},
+					{
+						...unit,
+						uid: `checklist:${slug}:${id}:team`,
+						href: `/my/checklist?show=${slug}#step-${encodeURIComponent(id)}`,
+						aud: ['lacks:checklists.edit', 'has:team.enter']
+					},
+					{
+						...unit,
+						uid: `checklist:${slug}:${id}:read`,
+						href: c.guide ? `/wiki/${c.guide}` : '/wiki',
+						aud: ['lacks:checklists.edit', 'lacks:team.enter']
+					}
+				];
+			});
+		});
+	}
+};
+
+/** The "Something's wrong" cards: the card, and each thing to try. */
+const help: Indexer = {
+	source: 'help',
+	topics: ['doc:panic'],
+	async build(db) {
+		const records = (await listPanicRecords(db)).filter((r) => !r.archived);
+		return records.flatMap((c) => {
+			const jobs = jobList([c.job]);
+			const room = roomIn(`${c.title} ${c.slug.replace(/-/g, ' ')}`);
+			const common = {
+				kind: 'help' as const,
+				ref: `help:${c.slug}`,
+				title: c.title,
+				cap: 'gear.read' as const,
+				jobs,
+				room,
+				status: 'current' as const,
+				note: `Something's wrong, ${jobWords(c.job)}`
+			};
+			return [
+				{
+					...common,
+					uid: `help:${c.slug}`,
+					seq: 0,
+					body: c.tries.map((t) => t.text).join(' '),
+					keywords: `${c.slug.replace(/-/g, ' ')} broken problem wrong help ${jobWords(c.job)}`,
+					href: `/my/help?card=${c.slug}`
+				},
+				...c.tries.map((t, i): SearchUnit => ({
+					...common,
+					uid: `help:${c.slug}:${i + 1}`,
+					seq: i + 1,
+					heading: `Try ${i + 1}`,
+					body: t.text,
+					href: `/my/help?card=${c.slug}&step=${i + 1}`
+				}))
+			];
+		});
+	}
+};
+
+const gear: Indexer = {
+	source: 'gear',
+	topics: ['gear'],
+	async build(db) {
+		const items = await listGear(db);
+		return items.map((g) => ({
+			uid: `gear:${g.id}`,
+			kind: 'gear',
+			ref: `gear:${g.id}`,
+			title: g.name,
+			body: g.purpose,
+			keywords: `gear equipment ${GEAR_KIND_WORDS[g.kind]} ${jobWords(g.job)} ${g.room}`,
+			href: gearHref(g.id),
+			cap: 'gear.read',
+			room: g.room,
+			jobs: jobList(g.job ? [g.job] : []),
+			date: g.updatedAt.slice(0, 10)
+		}));
+	}
+};
+
+/** Coordinators only: the words of each open or recent fault. Never who reported it. */
+const faults: Indexer = {
+	source: 'faults',
+	topics: ['faults', 'gear'],
+	async build(db) {
+		const list = await listFaults(db);
+		return list
+			.filter((f) => !f.archivedAt)
+			.map((f) => ({
+				uid: `fault:${f.id}`,
+				kind: 'fault',
+				ref: `fault:${f.id}`,
+				title: f.gearName || 'A fault',
+				heading: f.state === 'fixed' ? 'Fixed' : f.state === 'looking' ? 'Being looked at' : 'New',
+				body: f.what,
+				keywords: 'fault problem broken report',
+				href: `/admin/faults?item=${f.id}`,
+				cap: 'faults.manage',
+				room: f.room,
+				status: f.state === 'fixed' ? 'historical' : 'current',
+				date: f.createdAt.slice(0, 10)
+			}));
+	}
+};
+
+/** First name and jobs. Coordinators land on the person's page, the team on the directory. */
+const people: Indexer = {
+	source: 'people',
+	topics: ['rota', 'profiles'],
+	async build(db) {
+		const [roster, training, directory] = await Promise.all([
+			listPeople(db),
+			listTraining(db),
+			loadDirectory(db, { person: '', moderate: false })
+		]);
+		const out: SearchUnit[] = [];
+		for (const p of roster) {
+			const t = training.find((x) => x.name === p.full || x.name === p.rota);
+			const jobs = t
+				? (
+						[
+							['Camera', t.camera],
+							['Sound', t.sound],
+							['ProPresenter', t.pro],
+							['Stream', t.stream]
+						] as const
+					)
+						.filter(([, v]) => /^(trained|training)$/i.test(v.trim()))
+						.map(([j, v]) => (/^trained$/i.test(v.trim()) ? j : `${j} (learning)`))
+				: [];
+			out.push({
+				uid: `person:${p.rota}:admin`,
+				kind: 'person',
+				ref: `person:${p.rota}`,
+				title: p.rota,
+				body: [p.status, jobs.join(', ')].filter(Boolean).join(', '),
+				keywords: jobs.join(' '),
+				href: `/admin/people/${encodeURIComponent(p.rota)}`,
+				cap: 'rota.read',
+				jobs: jobList(jobs.map((j) => j.replace(' (learning)', '')))
+			});
+		}
+		for (const p of directory) {
+			const jobs = p.jobs.map((j) => (j.level === 'trained' ? j.label : `${j.label} (learning)`));
+			out.push({
+				uid: `person:${p.rota}:team`,
+				kind: 'person',
+				ref: `person:${p.rota}`,
+				title: p.name,
+				body: [...p.tags, jobs.join(', ')].filter(Boolean).join(', '),
+				keywords: `${p.rota} ${p.jobs.map((j) => j.label).join(' ')} who is who profile`,
+				href: `/my/team?who=${encodeURIComponent(p.rota)}`,
+				cap: 'team.directory',
+				aud: ['lacks:rota.read'],
+				jobs: jobList(p.jobs.map((j) => j.label))
+			});
+		}
+		return out;
+	}
+};
+
+const news: Indexer = {
+	source: 'news',
+	topics: [`doc:${ANNOUNCEMENT_KIND}`],
+	async build(db) {
+		const docs = await listDocuments(db, ANNOUNCEMENT_KIND);
+		return docs.flatMap((d): SearchUnit[] => {
+			if (d.status !== 'published' || !d.published) return [];
+			const m = readAnnouncementMeta(d.published.meta);
+			const unit = {
+				kind: 'news' as const,
+				ref: `news:${d.slug}`,
+				title: d.published.title,
+				body: plainText(parseWiki(d.published.body)),
+				keywords: 'news announcement update',
+				date: d.published.at.slice(0, 10),
+				note: audienceWords(m.audience)
+			};
+			return [
+				{
+					...unit,
+					uid: `news:${d.slug}`,
+					href: `/my/news#${d.slug}`,
+					cap: 'team.enter',
+					aud: [`news:${m.audience}`]
+				},
+				{
+					...unit,
+					uid: `news:${d.slug}:worship`,
+					href: `/worship/news#${d.slug}`,
+					cap: 'worship.enter',
+					aud: [`news:${m.audience}`, 'lacks:team.enter']
+				}
+			];
+		});
+	}
+};
+
+const meetings: Indexer = {
+	source: 'meetings',
+	topics: ['doc:meeting'],
+	daily: true,
+	async build(db, { today }) {
+		const list = (await liveMeetings(db)).filter((m) => m.date >= today);
+		return list.map((m) => ({
+			uid: `meeting:${m.slug}`,
+			kind: 'meeting',
+			ref: `meeting:${m.slug}`,
+			title: m.title,
+			body: `${shortDay(m.date)}, ${m.start} to ${m.end}. ${m.place}. ${plainText(parseWiki(m.note))}`,
+			keywords: `meeting rehearsal ${dateWords(m.date).join(' ')}`,
+			href: `/my/for-you?g=meetings&item=${encodeURIComponent(`meeting:${m.slug}`)}`,
+			cap: 'notices.read',
+			aud: [`meeting:${m.audience}`],
+			room: roomIn(m.place),
+			date: m.date,
+			until: m.date
+		}));
+	}
+};
+
+const shoots: Indexer = {
+	source: 'shoots',
+	topics: ['shoots'],
+	daily: true,
+	async build(db, { today }) {
+		const list = await listShoots(db);
+		return list
+			.filter((s) => s.status === 'open' && s.date >= today)
+			.map((s) => ({
+				uid: `shoot:${s.id}`,
+				kind: 'shoot',
+				ref: `shoot:${s.id}`,
+				title: s.title,
+				body: `${shortDay(s.date)}, ${KIND_WORDS[s.kind]}${s.place ? `, ${s.place}` : ''}. ${spotsWords(s)}. ${briefLines(s.brief).join('. ')}`,
+				keywords: `shoot photo video creative ${dateWords(s.date).join(' ')}`,
+				href: `/my/shoots?open=${s.id}`,
+				cap: 'shoots.read',
+				jobs: s.kind === 'both' ? ['photo', 'video'] : [s.kind],
+				date: s.date,
+				until: s.date
+			}));
+	}
+};
+
+const paths: Indexer = {
+	source: 'paths',
+	topics: ['doc:path'],
+	async build(db) {
+		const list = await livePaths(db);
+		return list.flatMap((p) =>
+			p.steps.map((s, i) => ({
+				uid: `path:${p.job}:${s.id}`,
+				kind: 'path' as const,
+				ref: `path:${p.job}`,
+				seq: i,
+				title: p.title,
+				heading: `Step ${i + 1}`,
+				body: s.title,
+				keywords: `${p.job} learn training path`,
+				href: `/my/learn/paths?job=${encodeURIComponent(String(p.job))}#step-${s.id}`,
+				cap: 'team.enter' as const,
+				jobs: jobList([String(p.job)])
+			}))
+		);
+	}
+};
+
+const SLOT_KEYS = Object.keys(JOBS) as SlotKey[];
+
+/** Coordinators: every row ahead with who is on. Everyone else: only their own Sundays. */
+const sundays: Indexer = {
+	source: 'sundays',
+	topics: ['rota'],
+	daily: true,
+	async build(db, { today }) {
+		const rows = await servicesInRange(db, today, addDays(today, WEEKS * 7 - 1));
+		const out: SearchUnit[] = [];
+		for (const s of rows) {
+			const title = s.special && s.note ? `${shortDay(s.date)}, ${s.note}` : shortDay(s.date);
+			const who = SLOT_KEYS.filter((k) => s.slots[k] && s.slots[k] !== NOT_NEEDED);
+			const open = SLOT_KEYS.filter((k) => !isCreativeSlot(k) && !s.slots[k]).length;
+			const common = {
+				kind: 'sunday' as const,
+				ref: `sunday:${s.id}`,
+				title,
+				keywords: `${dateWords(s.date).join(' ')} ${s.note}`,
+				date: s.date,
+				until: s.date
+			};
+			out.push({
+				...common,
+				uid: `sunday:${s.id}`,
+				heading: open ? `${open} job${open === 1 ? '' : 's'} open` : 'Every job filled',
+				body: who
+					.map((k) => `${JOBS[k].role}, ${serviceWords(JOBS[k].service)}: ${s.slots[k]}`)
+					.join('. '),
+				href: `/admin/schedule#week-${s.date}`,
+				cap: 'rota.read'
+			});
+			for (const name of new Set(who.map((k) => s.slots[k] as string))) {
+				const mine = jobsOf(s, name);
+				out.push({
+					...common,
+					uid: `sunday:${s.id}:${name}`,
+					body: `You: ${mine.map((j) => `${j.role}, ${j.service}`).join(' and ')}`,
+					href: `/my/checklist?id=${encodeURIComponent(s.id)}`,
+					cap: 'team.enter',
+					aud: ['lacks:rota.read'],
+					owner: name,
+					jobs: jobList(mine.map((j) => j.role))
+				});
+			}
+		}
+		return out;
+	}
+};
+
+const videos: Indexer = {
+	source: 'videos',
+	topics: ['code'],
+	async build() {
+		return learnVideos.map((g) => ({
+			uid: `video:${g.href}`,
+			kind: 'video',
+			ref: `video:${g.href}`,
+			title: g.title,
+			body: g.blurb,
+			keywords: g.jobs.filter((j) => j !== 'general').join(' '),
+			href: g.href,
+			cap: 'guides.read',
+			jobs: jobList(g.jobs),
+			note: [g.source, g.kind, guideLength(g.minutes)].filter(Boolean).join(', ')
+		}));
+	}
+};
+
+const pages: Indexer = {
+	source: 'pages',
+	topics: ['doc:page'],
+	async build(db) {
+		return Promise.all(
+			PAGE_INFO.map(async (p): Promise<SearchUnit> => {
+				let meta = defaultPage(p.slug);
+				try {
+					const live = await publishedPage(db, p.slug);
+					const checked = live ? validatePageMeta(live.meta) : null;
+					if (checked?.ok) meta = checked.meta;
+				} catch {
+					// The code default stands in, as on the page itself.
+				}
+				return {
+					uid: `page:${p.slug}`,
+					kind: 'page',
+					ref: `page:${p.slug}`,
+					title: p.label,
+					body: [meta.seo.description, ...pageText(meta.blocks)].join(' '),
+					keywords: meta.seo.title,
+					href: p.path,
+					cap: 'guides.read',
+					note: 'Public page'
+				};
+			})
+		);
+	}
+};
+
+/** The hub's own screens. The palette also matches these in the browser, instantly. */
+const screens: Indexer = {
+	source: 'screens',
+	topics: ['code'],
+	async build() {
+		const screen = (
+			href: string,
+			title: string,
+			body: string,
+			cap: SearchUnit['cap'],
+			note: string,
+			keywords = ''
+		): SearchUnit => ({
+			uid: `screen:${cap}:${href}`,
+			kind: 'screen',
+			ref: `screen:${href}`,
+			title,
+			body,
+			keywords,
+			href,
+			cap,
+			note
+		});
+		return [
+			...teamWorkspace.map((t) =>
+				screen(
+					t.href,
+					t.label,
+					'',
+					'team.enter',
+					NAV_SECTIONS.find((x) => x.id === t.section)!.label
+				)
+			),
+			...adminPages.map((p) => screen(p.href, p.label, p.lede, p.cap, 'Coordinator area', p.title)),
+			screen('/wiki', 'Guides', '', 'guides.read', 'Academy', 'wiki help how to'),
+			// Pages that sit inside another destination (an `also` of My Sundays or the Academy).
+			screen(
+				'/my/swap',
+				'Swap a Sunday',
+				'Trade a job with someone. The rota changes only when a coordinator approves.',
+				'swaps.use',
+				'Schedule',
+				'swap trade exchange give away cover'
+			),
+			screen(
+				'/my/availability',
+				"When I can't serve",
+				"Tap the Sundays you can't do, so nobody puts you on.",
+				'team.enter',
+				'Schedule',
+				'availability away holiday unavailable busy'
+			),
+			screen(
+				'/my/learn/practice',
+				'Practice',
+				'Five short warm-ups for the booth. Opt in, never timed against anyone.',
+				'practice.play',
+				'Academy',
+				'drills games warm up practise'
+			),
+			...DRILLS.map((d) =>
+				screen(
+					`/my/learn/practice/${d.id}`,
+					d.title,
+					`${d.skill} ${d.how}`,
+					'practice.play',
+					`Practice, ${d.job}`,
+					`drill practice ${d.job}`
+				)
+			),
+			screen(
+				'/wiki/library',
+				'Documents and manuals',
+				'',
+				'library.read',
+				'Academy',
+				'library manual pdf equipment'
+			),
+			screen(
+				'/worship',
+				'Worship overview',
+				'This Sunday for the band.',
+				'worship.enter',
+				'Worship'
+			),
+			screen('/worship/order', 'Order of service', '', 'worship.enter', 'Worship', 'run sheet cues')
+		];
+	}
+};
+
+/**
+ * Text read from pictures and scans (AI, off by default), marked until a person confirms.
+ * Who may see it, its title and its address come from the file as it is NOW, never from when
+ * it was read: an archived or restricted file takes its words with it. A source not known
+ * here shows nothing.
+ */
+const reads: Indexer = {
+	source: 'reads',
+	topics: ['reads', 'wiki'],
+	// A library document can be archived or restricted without anything of ours changing.
+	stamp: (db) => library.stamp!(db),
+	async build(db) {
+		const { results } = await db
+			.prepare(
+				`SELECT id, source, ref, text, state FROM search_reads
+				 WHERE state IN ('read', 'confirmed') AND text <> ''`
+			)
+			.all<{ id: string; source: string; ref: string; text: string; state: string }>();
+		if (!results.length) return [];
+		const [pages, documents] = await Promise.all([wikiRows(db), libraryNow(db)]);
+		return results.flatMap((r): SearchUnit[] => {
+			const common = {
+				uid: `read:${r.id}`,
+				kind: 'document' as const,
+				heading: 'What it says',
+				body: r.text,
+				note: r.state === 'confirmed' ? '' : 'Read automatically, may contain mistakes'
+			};
+			if (r.source === 'library') {
+				const d = documents.get(r.ref);
+				return d ? [{ ...common, ...d, ref: `document:${r.ref}` }] : [];
+			}
+			if (r.source !== 'wiki') return [];
+			const page = pages.find(
+				(p) => p.area !== 'course' && !p.slug.startsWith('learn/') && p.body.includes(r.ref)
+			);
+			return page
+				? [
+						{
+							...common,
+							ref: `picture:${r.ref}`,
+							title: `Picture in ${page.title}`,
+							href: `/wiki/${page.slug}`,
+							cap: 'guides.read'
+						}
+					]
+				: [];
+		});
+	}
+};
+
+export const INDEXERS: Indexer[] = [
+	guides,
+	courses,
+	checklists,
+	help,
+	gear,
+	faults,
+	people,
+	news,
+	meetings,
+	shoots,
+	paths,
+	sundays,
+	videos,
+	pages,
+	screens,
+	reads,
+	library
+];

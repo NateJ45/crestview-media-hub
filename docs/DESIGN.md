@@ -62,7 +62,8 @@ Nobody gets a lesser version:
 | Token                   | Light                     | Dark                      | Use                                                         |
 | ----------------------- | ------------------------- | ------------------------- | ----------------------------------------------------------- |
 | `--chrome`              | #032868                   | #0d1d3d (navy)            | Sidebar, phone header, frame around the page                |
-| `--bg`                  | #f7f6f3                   | #0c0e12                   | Page panel                                                  |
+| `--bg`                  | #f7f6f3                   | #0c0e12                   | Public pages (inside `.app` it is remapped to `--page`)     |
+| `--page`                | #efece6                   | #0c0e12 (= `--bg`)        | Signed-in page panel: a step darker than the cards          |
 | `--sf`                  | #ffffff                   | #171a21                   | Cards                                                       |
 | `--sf2`                 | #f2f0ec                   | #21252f                   | Inset areas, table heads, quiet fills                       |
 | `--ln` / `--ln2`        | #e5e1da / #d6d0c7         | #343a47 / #525a6b         | Hairlines / input borders                                   |
@@ -75,6 +76,8 @@ Nobody gets a lesser version:
 | `--live` / `--liveink`  | #c4281c / #ffffff         | #d93526 / #ffffff         | Status lamp "Live" (5.7:1, dark 4.7:1)                      |
 | `--next` / `--nextink`  | #1a7340 / #ffffff         | #3ddc84 / #062412         | Status lamp "Next" (5.9:1, dark 9.3:1)                      |
 
+**Section and game tokens** (wave one): the cue grid's six section colours are `--sec-1` to `--sec-6` and the game layer's are `--game-slate`, `--game-bronze`, `--game-sky`, `--game-iris`, `--game-orchid`, `--game-gold` (on their own branches they were `--g1` to `--g6` and `--g-*`). The accents from the motion pass are `--a-*` and `--n-*`. Pick by meaning: sections for the cue grid only, game for XP, levels and badges only, accents for icon tiles and cards.
+
 AV team job colours keep to the cool side so red, amber and green mean status and nothing else: Sound
 teal `--sound`, ProPresenter blue `--pp`, Camera violet `--cam`, Stream plum `--stream`. Each has
 `--{job}` (text), `--{job}bg` (tint) and `--{job}solid` (dots, bars, stripes; brighter in dark so
@@ -82,7 +85,7 @@ fills keep 3:1 on the card). Services: Contemporary `--svcC`, Traditional `--svc
 `bg`. Job text on its tint, the card and the page is 5.8:1 or better in light and 6.4:1 or better
 in dark (tints are 8% there; lowest is `--stream` on `--lead`, 7.2:1). Plum and violet sit close
 for some colour-blind readers, so the job name always goes with them. In tables and schedules a
-job is `JobCell` (solid stripe plus name).
+job is `JobCell` (solid stripe, job icon and name, one shared width).
 
 The Creative team (Photo and Video, `team: 'creative'` in `jobs`) has two warm hues, kept apart
 from the status colours by hue and by always sitting beside the job name: Photo is an olive ochre
@@ -96,10 +99,31 @@ rest. Add a job to `Badge`, `JobCell`, `ProgressBar`, `SegMeter` and `SectionIco
 `--{job}` trio. Photo and Video have no rota slots yet, so the Schedule and the bench skip them,
 and their Training level is hub-only until the Sheet has a column (never sent to the Sheet).
 
+**Cue grid tokens** (both themes, `src/app.css`): item kinds `--k-song` (blue, Music), `--k-read` (ochre, Reading), `--k-word` (navy, Sermon), `--k-talk` (rose, Spoken) with ink `--kink` (white in light, deep navy in dark): 6.2:1 to 13.9:1 in light, 8.8:1 to 11.8:1 in dark. Section colours `--sec-1` to `--sec-6` (blue, violet, burnt orange, teal, magenta, olive) cycle through a service's sections: 4.9:1 or better on `--kink` in light, 8.7:1 or better in dark. Tile surfaces `--face` and `--faceink`. A label bar in a job colour uses `--{job}` with `--kink`. None is red or green, none stands without its word and icon.
+
 Status lamps own red and green, the booth's tally language: red **Live**, green **Next**, grey
 **Off air**, a square-cornered solid chip with a shape and the word; a job is a round tinted pill
 with its name. Older names (`--band`, `--btn`, `--card`, `--team`, `--shadow`...) still map onto
 these; use the new names.
+
+**Accents (2026-11-29).** Seven hues beyond the brand navy say what a thing is (a destination, a
+card, a kind of row), never a state: `--a-{name}` (text and icons), `--a-{name}bg` (tint),
+`--n-{name}` (the same hue on the navy sidebar). Components never name a hue: they set
+`data-hue` from the map in "Icons and semantics" and read `--hue`, `--huebg`, `--huenav`. Job
+colours keep their meaning; red and green stay status only. Contrast, light then dark:
+
+| Accent | Light / dark      | On its tint | On the card | On the page | `--n-` on navy chrome |
+| ------ | ----------------- | ----------- | ----------- | ----------- | --------------------- |
+| blue   | #0a5ca8 / #85c2ff | 5.8 / 6.8   | 6.8 / 9.3   | 6.2 / 10.3  | 7.4                   |
+| indigo | #4338ca / #b0b8ff | 6.6 / 6.8   | 7.9 / 9.2   | 7.3 / 10.3  | 7.4                   |
+| purple | #7b2cbf / #d6abff | 6.0 / 6.8   | 7.1 / 9.2   | 6.6 / 10.2  | 7.4                   |
+| pink   | #a8235f / #ff9fc6 | 5.8 / 6.8   | 6.8 / 9.1   | 6.3 / 10.1  | 7.3                   |
+| orange | #9a4300 / #ffb170 | 5.7 / 7.1   | 6.6 / 9.8   | 6.1 / 10.8  | 7.8                   |
+| cyan   | #00687a / #5ed7e5 | 5.5 / 7.4   | 6.4 / 10.2  | 6.0 / 11.3  | 8.2                   |
+| slate  | #47546b / #bac5d9 | 6.5 / 7.2   | 7.6 / 10.0  | 7.1 / 11.1  | 8.0                   |
+
+All figures are ":1". `--ink` on any tint is 11.4:1 or better, and a `--n-` icon on its own 18%
+tile on the navy is 5.1:1 or better. Card headers and board column heads take the tint.
 
 ### Theme
 
@@ -133,17 +157,17 @@ Figtree (variable, 400 to 700) for everything you read and press, including page
 /my, /admin, /wiki (700). Newsreader (600) for public page titles and story headlines only. All
 sizes are rem, so browser font settings still scale.
 
-| Token         | Standard   | Large      | Use                                                            |
-| ------------- | ---------- | ---------- | -------------------------------------------------------------- |
-| `--t-display` | 36 to 56px | 38 to 56px | Public story hero only                                         |
-| `--t-2xl`     | 28 to 32px | 32 to 40px | Page title (`PageHeader`)                                      |
-| `--t-xl`      | 26px       | 30px       | Big numbers in hero cards                                      |
-| `--t-lg`      | 20px       | 24px       | Section and card titles                                        |
-| `--t-md`      | 18px       | 20px       | Ledes, card titles on wide screens                             |
-| `--t-base`    | 16px       | 18px       | Body and controls                                              |
-| `--t-sm`      | 14px       | 16px       | Secondary text, labels, hints                                  |
-| `--t-xs`      | 13px       | 14px       | Table meta, chips, timestamps only                             |
-| `--tab-label` | 12px       | 13px       | Tab bar labels (icon above, ellipsis); the one size under 13px |
+| Token         | Standard   | Large      | Use                                   |
+| ------------- | ---------- | ---------- | ------------------------------------- |
+| `--t-display` | 36 to 56px | 38 to 56px | Public story hero only                |
+| `--t-2xl`     | 28 to 32px | 32 to 40px | Page title (`PageHeader`)             |
+| `--t-xl`      | 26px       | 30px       | Big numbers in hero cards             |
+| `--t-lg`      | 20px       | 24px       | Section and card titles               |
+| `--t-md`      | 18px       | 20px       | Ledes, card titles on wide screens    |
+| `--t-base`    | 16px       | 18px       | Body and controls                     |
+| `--t-sm`      | 14px       | 16px       | Secondary text, labels, hints         |
+| `--t-xs`      | 13px       | 14px       | Table meta, chips, timestamps only    |
+| `--tab-label` | 13px       | 13px       | Tab bar labels (icon above, ellipsis) |
 
 Hierarchy is weight and colour, one clear step each: page title 700 `--ink` at `--t-2xl`; card
 and form-group titles and labels 650; body 400 `--ink` at `--t-base`; meta (dates, counts, status
@@ -165,8 +189,61 @@ Large), `--lh-head` 1.2. Tabular numerals everywhere.
 - Dark mode steps: navy chrome around neutral cool greys: page `--bg`, card `--sf`, inset `--sf2`
   (1.11 and 1.14:1), hairline 1.5:1 on the card. The one lead card (`Card tone="sky"`) sits on
   `--lead`, a sky-tinted grey. Never put `--sf` on `--sf`.
-- Elevation: `--e-1` hairline ring plus a 2px shadow (cards), `--e-2` lifted (hover on link
-  cards), `--e-3` overlays and sheets. Dark mode uses rings only. Motion tokens: see "Motion".
+- Elevation: see "Depth and surfaces" below (`--e-1` raised cards, `--e-2` lifted, `--e-3`
+  overlays and sheets). Motion tokens: see "Motion".
+
+### Fields and placeholders (2026-11-30)
+
+An empty well must not look switched off. `ui/Field` gives every text field a placeholder ("Type here",
+`you@example.com` for email, "Search" or "Type a name" for a find field; a caller's own wins) in `--ink3`
+(6.5:1 on the light well, 8.4 dark, 7.1 dim), and a `type="search"` field a leading search icon. No
+lighter field token: inputs stay wells.
+
+### Depth and surfaces (2026-11-30)
+
+The signed-in areas (`/my`, `/admin`, `/worship`, `/wiki`) are layered so a card reads as a sheet on
+a panel, not as white on white. One token pass, applied in `ui/Card` and every component that
+already used `--e-1`; no page sets its own shadow.
+
+- **Page step.** Inside `.app`, `--bg` is remapped to `--page`: light #efece6 against the card
+  `--sf` #ffffff (8 points of lightness, same warm hue). Dark and the booth dim already had the
+  step (page darkest, card, then inset), so `--page` there is `--bg`. Public pages keep `--bg`.
+- **Card edge.** Two parts: a hairline ring in `--edge` (a touch firmer than `--ln`) and a soft low
+  shadow, plus a 1px lighter inner top edge `--hi`. All live in `--e-1`.
+- **Sunken wells.** `--well` (light #ece9e2, dark #0f1217, booth dim #070a0d) with `--well-shadow` (a faint
+  inner top shadow) is for what is set INTO a card: input fields (`.input`, `Field`), `ProgressBar`
+  and `SegMeter` tracks, the `Ring` track, the plot area of `BarChart` (gridlines use
+  `--grid`, a 14% ink mix) and `EmptyState`. `AreaChart` is NOT a well (see Charts). A well is never a card and never holds a card. Input
+  borders at rest are `--ctl` (4.4:1 on a card, 3.7:1 on a well, dark 3.7 and 4.0), because a field's
+  boundary must be 3:1 (WCAG 1.4.11); the old `--ln2` border was 1.5:1.
+- **Lead-card tint.** A lifted `Card` takes a wash of a job or hue background from the existing tokens:
+  `wash="cam"` (a job, `--cambg`) or a hue (`--a-orangebg`); a headed lifted card with no `wash` takes
+  its header's hue (Needs you is orange, the Academy lead its own). Only lifted cards take hue: a normal
+  card's header band is neutral (below). `NextShift` and `ShadowHero` pass the
+  person's job. `--wash-k` is the strength (60% light, 100% dark, where the backgrounds are 8 to 15%
+  alphas). Never green, red, amber or grey (status), and the job's name still sits beside its colour.
+  Worst measured pair: `--ink3` on the wash is 6.6:1 light and 4.6:1 dark (a cyan hue on the lead sky;
+  job tones are higher), `--ink2` 9.6 and 7.1, links 11.7 and 5.9.
+- **Header bands (2026-11-30).** A headed `Card` band on a signed-in page is neutral: `--sf2` with the
+  faceplate lines. The card's hue lives in its `IconTile` only, so five or six cards on a screen no
+  longer shout in five or six colours. The lifted lead card keeps its hue wash and tints its band with
+  the hue. Ink and `--ink3` on `--sf2`: 15+ and 6.9:1 light, 6.9:1 dark (6.6 dim); links 12.2 light,
+  8.7 dark.
+- **Faceplate.** `--plate`: 1px lines every 4px at 5% ink (4% dark), CSS only, on the header
+  band of a headed `Card` and nowhere else (not the body, `PageHeader`, sidebar or public pages). It
+  is dropped under `data-text="large"` and below 360px wide. No image, noise, blur or glow.
+- **Do.** Put a card on the page, a field or track IN a card, and one lifted element per screen. Take
+  every shadow, edge and well from the tokens. **Don't.** Add a `box-shadow` of your own, put a card
+  on a card, use a well as a button, tint with green, red or amber, or lift two things on one screen.
+- **Three elevation levels**, named tokens: `--elev-flat` (hairline only: wells, table bodies, quiet
+  `tone="tint"` cards), `--elev-raised` (a normal card; `--e-1` is its older name) and `--elev-lifted`
+  (the one lead element on a screen; `--e-2`). `--e-3` stays for overlays and sheets. `Card` takes
+  `elevation="flat|raised|lifted"`; lifted is set on the next-shift hero (`NextShift`, `ShadowHero`),
+  the Academy lead tile (`academy/AcademyBento`), "Needs you" on `/admin` and the live caller bar (`LiveNow`, same token).
+  One lifted element per screen; if two compete, one is not the lead.
+- **Hover and press.** A card with an `href` rises one level on hover (flat to raised, raised to
+  lifted, plus the 2px translate) and sinks back on press (rest shadow, scale 0.985). Transform and
+  shadow only, 120 to 200ms, no layout shift; `prefers-reduced-motion` removes the transitions.
 
 ## Frame
 
@@ -208,7 +285,7 @@ page, never a second menu.
     (Overview, Church overview), **Schedule** (Sundays, Draft rota, Worship documents, Shoots),
     **People** (Everyone, Roster, Enquiries, Roles), **Academy** (Training, Job paths, Courses,
     Guides, Checklists: all learning in one place, as on the team side). "Manage": **Site and
-    news** (Public pages, Pictures, Team news, Email words), **Insights** (Report, Rota health),
+    news** (Public pages, Pictures, Team news, Email words), **Insights** (Report, Rota health, Feedback, Search),
     **Setup** (Setup, Logs). Church staff see Today, Schedule (worship documents) and Insights
     (report).
 - **View tabs (`ui/Tabs`):** coordinator pages that are views of one destination share a row of
@@ -227,11 +304,8 @@ page, never a second menu.
   opens the `Sheet` with the other destinations, Appearance and Text size, the other workspace,
   the public site and Sign out.
 - **For you** (`/my/for-you`): the team workspace's inbox, last in the sidebar's Schedule group
-  and first in "More". The unread count is a pill at the row's end (white on the navy sidebar, `--acc`
-  in the sheet) with "new" for screen readers; on the phone "More" carries a small dot and its
-  label says the count. Rows (`team/ForYouList`; newest first, one link each, read state shown by
-  weight, not colour): an icon in a circle per kind (tinted when new), the title, one line of
-  detail, the day and a "New" badge in words; coordinator kinds add a "Coordinators" chip.
+  and first in "More". The count is a pill at the row's end with "new" for screen readers; on the
+  phone "More" carries a small dot and its label says the count. See "Notifications".
 - **Calendar feed:** `team/CalendarSubscribe` is "Subscribe in your calendar" (primary, the
   `webcal://` link) and "Copy link" (secondary, a toast says it worked) over one line of what it
   holds, in a "Your calendar" card on `/my` and on `/my/calendar` (how to add it per app, "Reset
@@ -266,12 +340,12 @@ Left to right:
    confirmed is `isConfirmed`. On a coordinator page it shows from 640px.
 2. **Search**: the Ctrl+K palette (`WikiSearch`), once. A field with the "Ctrl K" hint from a
    1360px window, an `IconButton` below that and on phones. The sidebar has no Search.
-3. **"For you" bell** (`team.enter`): an `IconButton` link to `/my/for-you` with the unseen count
-   (`forYouCount`, which already follows each source's capability), named "For you, 3 new".
+3. **"For you" bell** (`notices.read`): `notices/NoticeBell`, an `IconButton` with the badge count
+   (`badgeFor`), named "For you, 3 new". See "Notifications".
 4. **One quick action**: team workspace, "I can't make it" (a link to `/my/cant-make-it?id=`; it
-   only navigates, nothing is sent until the form is); coordinators (`rota.read`), "Needs you" with
-   the queue's line count (`queueInputFrom`, the same rule as the overview). From 700px; below that
-   it is the first row of "More".
+   only navigates, nothing is sent until the form is); coordinators have none (the bell and the Today
+   card carry "Needs you", one list; the rail shows the sync state). From 700px; below that it is
+   the first row of "More".
 5. **Live or Next lamp** (`StatusLamp`) on the Sunday itself, only from `service-status.ts`, linking
    to This Sunday (Worship for worship-only people).
 6. **Sync state** (coordinators): `SyncState`, next to the logo on a phone.
@@ -283,6 +357,40 @@ Narrow rail (a container query, not the viewport): below 1100px Search is its ic
 chip is the short date. Below 480px the logo is the cross only and the chip the short date over
 "Not yet". Sticky page parts sit under the rail at `var(--rail-top)` (0 on phones, the rail's height
 from 1024px): use it for any new `position: sticky` in a signed-in page.
+
+## Notifications (`src/lib/components/notices/`)
+
+- **Bell** (`NoticeBell`): from 1024px a popover (a modal `<dialog>` under the bell), below that the
+  `Sheet`. Grouped "Needs an answer", "Heads up", "For your information". Focus stays inside,
+  Escape closes, arrows, Home and End move between rows. Without scripts the bell is a link to
+  the inbox.
+- **Row** (`NoticeRow`): coloured icon (`NoticeIcon`), a title (two lines at most), the kind in
+  words, "New" and "Needs an answer" in words, the day, then the one-tap buttons or a chevron.
+  A pending answer is amber, never red.
+- **Inbox** (`Inbox`): filter chips (All, Needs an answer, Schedule, Requests, Updates, Meetings),
+  "New and waiting" then "Earlier"; from 1024px two panes (list; details and "Coming up", sticky),
+  below that details open in a `Sheet`. The pick is `?item=`. Rows move with `listFlip`, appear
+  with `rise`; reduced motion gets none.
+- **One tap** (`NoticeActions`, `send.ts`): posts to the existing form actions; never new rules.
+- **How to add a kind**: add it to `ForYouKind` and one row in `KIND_META` (`src/lib/notices.ts`:
+  group, priority, icon, colour key, word; the only icon and colour map), write a source in
+  `src/lib/server/for-you.ts` with its capability and add it to `FOR_YOU_SOURCES`, keep keys
+  stable (`kind:id`), give `at` a real time or '', add a spec and a README table row. Derive from
+  existing tables; store a row only for what cannot be derived.
+
+### Settings grid and sign-in page (2026-11-30)
+
+- **Notification settings** (`NotificationSettings`): one table, a row per kind (Schedule, Requests,
+  Updates, Meetings) and a column per way of being told ("In the hub", "This phone", "Email"), each
+  cell a switch with a 44px target, a tick in the knob when on, and an `aria-label` naming row and
+  column. A kind with nothing to push says "None". What is switched on is unchanged (push and email
+  stay off); the "not switched on yet" words appear once, behind a "Why?" summary under the grid. The
+  table scrolls inside its wrapper if it ever got too wide, never the page; it holds at 320px.
+- **Settings rows** (`TourSwitch`): label left, switch right, the state word beside the switch.
+- **Sign-in** (`/sign-in`): the email field has the placeholder `you@example.com` (generic, never a
+  Roster address) and takes focus for a fine pointer only, never on a phone. The footer
+  (`Closing`) leaves out its "Team sign in" button on `/sign-in` and `/sign-in/*`; the corner button
+  stays at every width.
 
 ### Public shell (`src/lib/components/site/`)
 
@@ -417,7 +525,7 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   polite `status` region, errors in an `alert` one. Bottom right from 1024px, bottom centre above
   the tab bar on phones; 200ms rise, 120ms fade, no movement under reduced motion.
 - **Undo over confirm.** If a step can go back, do it at once with Undo in the toast (`undo` on
-  `StageBoard`; "I'll be there" and "Change my mind" undo each other; "I can do this" undoes to a
+  `StageBoard`; "I'll be there" and "Change answer" undo each other; "I can do this" undoes to a
   withdrawn offer, via `postAction`); a `Sheet` confirm only where it cannot (the Training board).
   Never an Undo on anything that emails people ("I can't make it", "Mark away").
 - **Undo from the keyboard** (WCAG 2.2.1). The toast is last in the tab order, so Ctrl+Z (Cmd+Z)
@@ -425,18 +533,46 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   (`isUndoShortcut`, `toast.undoNewest`). The message carries "Press Control Z to undo" and the
   button `aria-keyshortcuts`; a toast raised from the keyboard (`toast.lastInput`) stays 8 s, not 5,
   and shows a "Ctrl Z" key beside Undo.
-- **Focus stays put.** An action that swaps its own button (I'll be there / Change my mind, an
+- **Focus stays put.** An action that swaps its own button (I'll be there / Change answer, an
   Undo) moves focus to the replacement after `tick()`, never to the page top. Menus and the palette
   return focus to what opened them.
 - **Optimistic, D1 only.** An action that only writes D1 shows its result at once, no spinner:
   `busyEnhance` `optimistic` changes the page and returns the put-back, run with an error toast on
-  a refusal (`rollbackWords`). "I'll be there"/"Change my mind", "Answered" on `/admin`, checklist
+  a refusal (`rollbackWords`). "I'll be there"/"Change answer", "Answered" on `/admin`, checklist
   ticks (queued; a lasting refusal drops them: `refusedStatus`) and `StageBoard` work this way. A
   Sheet write never does: it keeps `Button busy`.
 - **Loading bar.** `NavProgress` (root layout): a 3px `--sky` bar while a page loads, after 150ms.
 - **Skeletons.** `ui/Skeleton` (`variant` lines, block, dash, profile) wraps content and, after
   300ms of `loading`, shows grey blocks of its shape: a slow pulse, still under reduced motion,
   never a shimmer. Only for slow loads (the people profile, the health year).
+
+### State transitions (2026-11-29)
+
+Nothing that changes on screen should snap. The fix lives in the shared component or helper, so
+pages get it for free; no page invents its own durations.
+
+| Token / `motion.ts`       | Value | Use                                  |
+| ------------------------- | ----- | ------------------------------------ |
+| `--dur-1` / `DUR.press`   | 120ms | Press, a row leaving                 |
+| `--dur-swap` / `DUR.swap` | 160ms | A word, chip or tab panel changing   |
+| `--dur-move` / `DUR.move` | 220ms | A thumb sliding, a row arriving      |
+| `--ease-out` / `EASE_OUT` |       | Everything arriving (script and CSS) |
+
+| Change                                  | How                                                                     |
+| --------------------------------------- | ----------------------------------------------------------------------- |
+| View tab, also `?tab=` on the same page | View Transition, `data-nav="tab"` cross-fade (`navKind`, `data-vt-tab`) |
+| `Segmented`                             | `use:slideThumb`: one thumb slides (transform)                          |
+| Workspace switcher                      | Named element `ws-thumb`                                                |
+| Chip, lamp, card figure changes words   | `use:changed` (in `Badge`, `StatusMark`, `StatusLamp`, `Card`)          |
+| A number changes                        | `use:countUp` counts from the old number to the new                     |
+| Ring and meter                          | CSS transition on the stroke                                            |
+| Row added or removed                    | `in:appear`, `out:leave` (`ListRow`, For you, Sundays, gaps)            |
+| Board column on a phone                 | Short fade and rise on the chosen stage                                 |
+| `<details>` in signed-in areas          | `::details-content` height and fade (snaps where unsupported)           |
+
+`use:changed` must not sit on text that ticks every second (the service clock). Reduced motion
+keeps opacity fades only: thumbs and rows do not travel. Page changes, sheets, menus, toasts,
+board card moves (`cardCrossfade`, `listFlip`) and `Collapse` already followed these rules.
 
 ## Components (`src/lib/components/ui/`)
 
@@ -465,7 +601,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `RunStrip`          | `name`, `days`, `showKey?`                                                                                                                                                                                                                    | A run of Sundays in a row, one small block per Sunday, wrapping; a later year is hatched, named in a key. The label says it in words ("Sam: 79 Sundays in a row, Jun 28 2026 to Dec 26 2027").                                                                                                                                                                                                                                                                                                                                                                   |
 | `Sheet`             | `bind:open`, `title`, children, `footer?` snippet                                                                                                                                                                                             | Short tasks in a bottom sheet (phones) or a dialog (wide). `side="right"`: a full-height drawer from the right from 1024px (Page details, the editor's help). See Motion.                                                                                                                                                                                                                                                                                                                                                                                        |
 | `DataTable`         | `columns: Column[]` (`role? primary\|secondary`), `rows`, `rowKey`, `caption`, `href?`, `onrowclick?`, `bind:sort?`, `empty?`, `cell?`, `actions?`, `rowActions?`                                                                             | Every list of records. Typed columns (text, person, chip, job, date, number, actions, custom). From 720px a full-width table (44px rows, 52 on touch) with a sticky head; below, compact cards: two lines where a `primary` and `secondary` column are marked, label and value lines otherwise. A row is one link or button; sorting is a worded header button. `phoneHide(row)` on a column leaves a cell that says nothing out of the phone card. `rowActions` (IconButtons or an icon `Menu`) show on row hover and focus-within, always on touch and phones. |
-| `Toolbar`           | `start?`, `search?`, `end?` snippets, `label?`                                                                                                                                                                                                | Above a table: primary action, search `Field`, filters. Under 640px the `end` filters fold behind one worded "Filter" button.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `Toolbar`           | `start?`, `search?`, `end?` snippets, `label?`                                                                                                                                                                                                | Above a table: `start`, `search`, `end` filters, `trail`. Under 640px `end` folds behind "Filter (n)" and a `Sheet`.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `Segmented`         | `options`, `bind:value`, `name`, `legend`                                                                                                                                                                                                     | Two to four worded views or filters, radio semantics.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `StageBoard`        | `stages`, `cards`, `card` snippet, `canMove`, `onmove`, `confirm?`, `undo?`, `cardLabel`, `label`                                                                                                                                             | A kanban, a column per stage with a count. Drag (touch: press and hold) or the card's "Move" menu (keyboard); optimistic move, rolled back with a worded error; `undo` offers Undo in a toast. Columns always show; `nothingYet` (a compact `EmptyState`) fills the first when empty. Under 720px one stage at a time behind a `Segmented` strip that always marks the stage shown; no drag there, the menu moves. Rules in `stage-board.ts`.                                                                                                                    |
 | `Avatar`, `JobCell` | `name`, `size? 32\|40\|56`, `label?`; `job`, `name?`                                                                                                                                                                                          | A person's initial beside their name; a job as a solid stripe plus its name. Colour never alone.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -541,6 +677,22 @@ Every new piece of editable content (a public page, a checklist, an announcement
 
 The wiki's guides stay in their own tables (`wiki_pages`, `wiki_revisions`) with the same kinds of helpers; they move into `documents` only if a later feature needs it, after a backup and a lossless check.
 
+## Icons and semantics (2026-11-29)
+
+One map, `src/lib/semantics.ts`: key to icon, hue and word, so a thing looks the same wherever it
+appears. Destinations, card types, "Needs you" rows (`need-*`), For you kinds (`fy-*`), board
+stages (`stage-*`), jobs (`job-*`), system lamps (`lamp-*`), states and headline numbers all have
+entries. An icon and its hue always sit beside a word.
+
+- **Read it through components:** `ui/IconTile` (`sem`), `Card sem`, `ListRow sem`, `KpiStrip`
+  items' `sem`, a board stage's `sem`, `PageHeader` (its page's entry, automatically, from 480px),
+  `Tabs` (each tab's page), `Sidebar`, the tab bar and More sheet, `JobCell`, `EmptyState`.
+- **Add an entry:** a line in `SEMANTICS` (and in `PATHS` for a new page). A new drawing is a line
+  of path data in `src/lib/icon-paths.ts`, 24px grid, round stroke, no fill, no emoji.
+  `semantics.spec.ts` fails on a missing drawing, hue or page. An unmapped key shows a plain
+  slate "info" tile.
+- **Don't** pick a hue or an icon in a page; don't use `ok` or `warn` for decoration.
+
 ## Dashboard grid and card header
 
 `.dash` is a 12-column grid with `--gutter` gaps and rows that stretch, so cards side by side are
@@ -587,6 +739,10 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`, `D
   hatched and stacked on top with a key, jobs use their job colour; the current point is darker.
   A `BarChart` item may carry `parts` (named segments, bottom first) and its own `color`; a segment
   writes its number inside only when it is not the whole bar (say each number once).
+- **Line and area charts sit on the card (2026-11-30).** `AreaChart` has no well: gridlines in `--grid`
+  on the card surface, a thin line, and a vertical gradient fill (12% of the line colour at the top to
+  0 at the baseline); the current and lowest values stay written on their points. `BarChart` keeps its
+  well. `DumbbellChart` never draws red: over the line is `--warn` amber beside its words.
 - **Text stays HTML** (crisp at any width); screen readers get a table (`caption`, one row per
   item) and the drawing is hidden. Bars grow over `--dur-3`, 30ms apart; none under reduced motion.
 
@@ -650,15 +806,7 @@ a broadcast switcher's tally idea (already the Live and Next lamp); Monarch's su
 
 **The pieces** (`src/lib/console.ts` is the pure maths, tested in `console.spec.ts`):
 
-- **Bridge view (`/my/this-sunday`).** Each service is a `Card` of `StationPanel`s in `StationGrid`:
-  the job's name in its colour (top edge and tint), who is on it (first names), a labelled lamp
-  (Confirmed, Not yet, Needed) and, on your own station only, "Yours", your checklist as a thin
-  `SegMeter` and "Station ready" when it is done. A thin "Said I'll be there" rail sits above each
-  service. Above them, `RunTimeline` ("Your run" if you serve, else the first service): Arrive, Set up,
-  Live, Pack down, each as long as it is, a "now" needle from the church clock (`timeline`), and the
-  stages named in a list so colour is never the only cue. A lamp that changes because the rota did
-  (a person put in, a gap closed) glows once (`changedStations`); the first load never glows. The
-  usual-order page marks no "current item": its data has no times, and we never invent one.
+- **Bridge view (`/my/this-sunday`).** One `ServiceBoard` per service (a header bar with time, room and a "said I'll be there" gauge, then `CueTile` stations of equal height), a slim `RunTimeline compact` strip, one inspector (your part, also this week, the worship documents) and a "Schedule of service" strip. Detail: "Cue grid and station tiles". The usual-order page marks no "current item": its data has no times, and we never invent one.
 - **Lamp.** A small shape, a word and, where it has one, a number. States: Confirmed (`--ok`), Needed
   (`--warn`, amber), Not yet (neutral ring: a blank answer is not a no, never red). Red and green stay
   with `StatusLamp` and the service clock. Only a live thing pulses, once every `--lamp-pulse` (2.4s)
@@ -681,9 +829,10 @@ a broadcast switcher's tally idea (already the Live and Next lamp); Monarch's su
   `--sweep-c` (sky unless the element sets a job colour) over `--dur-sweep` (220ms), on top of the
   existing `scale(0.97)` press. Transform and opacity only. Pages already slide and settle between
   routes (View Transitions); station panels settle in with a 40ms stagger.
-- **Systems strip (`/admin`, `SystemsStrip`, `systemLamps`).** Rota sync, the next Sunday's coverage and
-  confirmations as three labelled lamps with their number and a thin gauge, from data the page
-  already loads. Amber is "worth a look", never red.
+- **Systems strip (`/admin`, `SystemsStrip`, `systemLamps`).** Rota sync, the next Sunday's coverage,
+  confirmations and the daily backup as four labelled lamps with their number (and a thin gauge for
+  counts), from data the page loads. The backup lamp says "Saved", "Failed", "Overdue", "None yet" or
+  "Check" (files missing), with when the last good one ran. Amber is "worth a look", never red.
 - **Rank (`RankRail`, `pathRank`).** Shadowing, Training, Trained on the job path, in the Training
   tab's own words, with the stage you are at named ("You are here"). A step you tick, or a sign-off
   that lifts your level, gives the stage a short earned moment and a line saying so. Your own
@@ -723,13 +872,22 @@ Guides at 1200 to 1439px (console pass): the guide tree starts folded behind "Sh
 
 ## The usual order (This Sunday)
 
-`/my/this-sunday/order`: a running order, the items as tiles each with a label bar saying what kind
-of item it is, and who is on each job beside it. A fixed template per service, never this week's
-order, said once in the lede (the status adds "Still being checked" until `orderChecked`). The service switch sits above the jump list. Kind colours are their
-own tokens (`--k-song`, `--k-read`, `--k-word`, `--k-talk`, `--kink`) and the bar always carries
-the word. When the planner's Word or PDF order has come in, its headings replace the template
-(`cuesFor`, `#lib/worship.ts`); never invent an item. `WorshipDocs.svelte` lists one row per file;
-none yet reads "Usually here by Wednesday evening", never a warning. Opens are counted, never who.
+`/my/this-sunday/order`: a cue grid, see "Cue grid and station tiles". A fixed template per service, never this week's order, said once in the inspector and the "About this order" disclosure (the status adds "Still being checked" until `orderChecked`). When the planner's Word or PDF order has come in, its headings replace the template (`cuesFor`, `#lib/worship.ts`); never invent an item. `WorshipDocs.svelte` lists one row per file (`bare` inside a panel); none yet reads "Usually here by Wednesday evening", never a warning. Opens are counted, never who.
+
+## Cue grid and station tiles (2026-11-29)
+
+One tile anatomy for both console pages, `ui/CueTile.svelte`, identical on every tile: a navy **face** (`--face`, washed 20% by the bar colour) with a stripe of the section's colour (`--sec-1` to `--sec-6`) along its top, a fixed 24px **corner row** (selected tick or "Yours" tag on the left; a cue marker or a lamp on the right), the title or person centred under it, and a **label bar** of one fixed 32px height with an icon, the number and the word on a single line (ink `--kink`). Item titles wrap to three lines at 18px, step down to 16px when long (never lower) and only clamp with an ellipsis beyond three lines; the full title is the tile's accessible name and sits in the inspector. A tile fills its cell. Selected or own: a 3px accent outline outside plus a two-band ring inside (same weight in both themes); focus is a separate outline further out. Icons: `KIND_ICON`, `JOB_ICON`, `sectionIcon` in `src/lib/cue-grid.ts`; colour, icon and word always together. A scripted check keeps every bar the same height and the same distance from its tile's bottom.
+
+- **Order page** (`OrderSheet.svelte`, desktop from 1024px): zones that fill the window height, so a normal service needs no page scroll at 1280x800 or 1440x900. Group strip over the cue grid on the left, the inspector on the right; the **run list** joins on its left only from 1536px (below that it would repeat the grid), its titles wrapping to two lines and the list scrolling inside with a fade edge. The grid picks its column count (`pickColumns`: the most columns that keep a tile at least 120px wide, then the count that leaves the fewest empty cells while the rows still fit the height), so the last row is not a lone orphan; it scrolls inside itself only when nothing fits. The inspector shows number, kind, title, detail, who, where, then every job's cue with the job icon and colour (your job first and marked "Your job", never on `/worship/order`). The lede lives in an "About this order" disclosure. Tiles are buttons with roving tabindex (arrows, Home, End), `aria-pressed` and a hidden "Selected"; Previous and Next buttons and "3 of 17" are visible; `#item-N` selects item N. The cue marker (a circle with the job's icon, top right) means the chosen job has a cue there, and the same circle sits beside "Show cues for". Grid or List is remembered per device (`cv-order-view`). Phone: the strip scrolls sideways, two tile columns (one in Large text under 380px), and the inspector is a docked panel above the tab bar. There is no time data, so nothing follows the service.
+- **This Sunday** (`SundayBridge`, `ServiceBoard`, `ScheduleStrip`, `SlimHeader`): a board has `boardColumns` = ceil(stations / 2) columns, so two stations stack in one column and four sit two by two, every board is two tile rows and every tile on the page is the same height; board widths are in proportion to their columns (`--bc`, 1fr 2fr) and they end level. Every board header has the same three rows (service and time, room, "Confirmed" gauge) aligned to the tile edges. Your tile is outlined and tagged "Yours"; its checklist and "Open my checklist" live in the inspector. The run strip is fixed two-line cells (label over time) with "Now" as the marker on the bar. The schedule strip shows as many of the usual order's first tiles as fit one row (read-only links to `#item-N`); when this week's order has come in it says so and leaves the items to the order page. Both pages fit above the fold at 1280x800 (This Sunday: the schedule strip included).
+- **This Sunday on a phone** (2026-11-29, under 1,500px tall in Standard text for a volunteer and a coordinator, nothing hidden): the run strip's four stages are one row; a board's header is ONE line (service, time, the confirmed count; the room is in its accessible name and in the inspector); tiles stay two across with 84px faces (they grow in Large text); "Schedule of service" is a single row that scrolls sideways, its heading first and then the tiles. Do not shrink text or controls to save height: take it from gaps and repeats.
+- **Fill rule** (reusable): grids use `repeat(auto-fit, minmax(<min>, 1fr))` or a computed column count so tiles widen to fill the row; rows and boards stretch to equal height (`align-items: stretch`, the card at `height: 100%`); page headers are a `SlimHeader` (title and status on one line, the lede in a disclosure). Checked at 320, 375, 768, 1024, 1180, 1280, 1440, 1680 and 1920 with no overflow.
+- **Motion.** Selection ring, inspector content, Grid and List, service switch, lamp words and the phone dock use the existing `rise` helper and tokens (160 to 200ms, transform and opacity); reduced motion gets no movement.
+- Design references (patterns only): Details picks Ledger (panels beside a layer index), Offforum (a schedule list that drives a preview) and Better Off (a tile row on a timeline scale). The look is the hub's own.
+
+### Tile states in a live run (2026-11-30)
+
+`CueTile` has three states from the run position: **done** (`past`: the washes go, the word "Done" with a check), **now** (`mark="now"`: the "Now" lamp word, a 3px accent outline, `--elev-lifted` and a 2px rise, never pulsing: the run is live only while it is on) and **upcoming** (normal; next keeps its dashed outline and "Next"). Outside a live run no tile is done or now. The kind footer is a quiet tint of the kind colour with a line of it on top, the icon carries the hue and the kind word stays in plain ink (contrast holds). Titles never auto-hyphenate (`hyphens: manual`). The cue badge shows only when the chosen job has a cue on that item, and a one-line key above the grid says what it means. "Show cues for" is a `ui/Segmented`, not a native select.
 
 ## Checklist
 
@@ -744,22 +902,29 @@ box) draws under it, outside the tick button. Checklists are edited in the hub
 
 ## Academy
 
-The one place to learn (2026-11-28). Every view starts with `academy/AcademyHeader`: the title
-"Academy", the view's own line and the same tabs (`academyTabs`: Home, Courses, Job paths (team
-only) and Guides (`/wiki`, URLs unchanged): four tabs, so the row fits a phone (2026-11-29;
+The one place to learn (2026-11-28). Every view starts with `academy/AcademyHeader`: the view's own
+title as the one h1 ("Academy" is the breadcrumb above it, except on the home), the view's own line and the same tabs (`academyTabs`: Home, Courses, Job paths (team
+only) and Guides (`/wiki`, URLs unchanged): Courses shows only once a course is published (layout data `hasCourses`); four tabs, so the row fits a phone (2026-11-29;
 Churchfront was a fifth, now a tile and a card on the home and a link under the courses, and its
 page lights "Courses"). Guide pages put "Academy" first in the
 breadcrumb; the guide tree shows while reading, not on the guides home. Church staff off the rota
 have no Academy: they get the plain Guides header and no breadcrumb to it.
 
-**Home** (`/my/learn`, `.dash`): one lead (`academy/LeadCard`: the course on the go, else the next
-path step, else a course to start) beside "Something's wrong?" (fixes for your jobs, every
-troubleshooting guide, Report a problem); "Browse" as one tile per kind (`academy/KindTiles`:
-courses and quizzes, job paths, guides, checklists, troubleshooting, Churchfront; two across on a
-phone); "Your progress by job" (`academy/JobProgress`: your jobs with a bar, the rest folded
-under "Other jobs, n" so six cards of links never bury the page) beside "New in the guides"; and the Churchfront invitation until it is put away.
+**Home** (`/my/learn`, `.dash`): a bento block at the top (`academy/AcademyBento`, see "Bento": the lead tile is the course on the go, else the next
+path step, else a course to start; then your level in its ring, your badges and your courses); there is no "Browse" grid, the tabs are the way to everything else (2026-11-29); "Your progress by job" (`academy/JobProgress`: your jobs with a bar, the rest folded
+under "Other jobs, n" so six cards of links never bury the page) beside "Something's wrong?" (fixes for your jobs, every troubleshooting guide, Report a problem) and "New in the guides"; and the Churchfront invitation until it is put away.
 "Search the Academy" opens the palette. A worship-only reader gets no job paths, checklists or
 rota.
+
+### Bento (2026-11-30, fix-bento)
+
+The owner asked for "a bento touch" on the Academy home and on "Your year" (`team/YourYear`, on `/my` from 720px and on `/my/learn/progress`). Everything else in the signed-in hub stays a grid of headed cards. A bento is a small composed block of FIXED, glanceable tiles of mixed sizes that tile into a clean rectangle with no holes; each tile shows one thing big (a number with its word, a ring, medallions, the next step) under a small caption, with no header band, and one tile is clearly the largest. Lists that grow stay in normal cards below it.
+
+- **Components.** `ui/Bento` takes a named `layout` and answers to its OWN width (a container query), so it works full width on a page and inside a narrow card. `ui/BentoTile` takes the `area` letter (a is the lead), a `label`, `value` and `unit` (a whole number counts up once, `use:countUp`), `hint`, `children`, `row`, and `href` (the whole tile is one link: rises on hover, sinks on press, 3px focus ring). Surfaces: `raised` (normal), `lead` (the one lifted tile on a screen, with the job wash or the lead sky) and `inset` (a hairline, no shadow, for tiles inside a card: a card never holds a card). Styles live in the two components, never in a page.
+- **Layouts.** `academy-4` (lead 2x2, level wide, badges and courses small), `academy-3` (no courses tile: badges wide), `year-4` and `year-3` (three equal thirds, a number and its unit on one line, the level as a wide last tile), `solo`. Collapse: from 40rem the Academy block is four columns; from 15rem two (lead first, then wide, then pairs); under 15rem one stack. The year block is one row from 44rem, three columns from 19rem (the level under them), two columns below. There are no holes at any width from 320 to 1440; a tile that does not apply (no published course) switches the layout, never leaves a gap.
+- **Academy home.** Lead tile (`tour="next-up"`), level tile (`game/LevelRing`: the emblem in an XP ring that draws once in 200ms, a link to Progress; `tour="game-strip"`), badges (the latest three, or six when there is no courses tile) and courses passed (a `Ring`). The lead card and the level strip are gone, so nothing shows twice. "Something's wrong?" and "New in the guides" sit beside "Your progress by job".
+- **Your year.** Sundays served, still ahead, jobs covered (named), and the level line as the last tile; "See it by month" and the pace line stay. Your own numbers only; a zero is calm ("Your first Sunday adds one"), never red.
+- **Rules that bite.** No leaderboard, streak or comparison. Every number carries its word. Counting and the ring run once, under about 250ms per element, and not at all under reduced motion. 16px body and 13px minimum, 44px targets on touch, both themes, Large text (tile rows are `minmax(rem, auto)`, never fixed heights). At most one lifted tile per screen: `/my` already has the next-shift hero, so Your year uses `inset` tiles. References: the paper-widgets bento (a dot-free caption over one big figure), the running-app bento (a tall lead beside stacked stat tiles), BRIK (a progress figure, two stat tiles, achievements), a habit tracker (a small count ring), the OKR dashboard (a big percentage with its bar), the in-car 2x2 (one gauge per tile).
 
 ## Courses
 
@@ -786,9 +951,87 @@ audience shows as a badge only when the item is not for everyone. The email word
 (`/admin/emails/<kind>`) shows the words beside a sticky preview from 1200px, with the fixed live
 parts listed as "Filled in for each person, always there". Both use the content templates.
 
+## Team directory and profiles
+
+`/my/team` fills the width: `repeat(auto-fit, minmax(min(100%, 250px), 1fr))` with equal-height
+cards. A card is one link: 56px avatar, name, pronouns, role badges (`info`), job chips and the
+"what I do" line. A job chip (`profile/JobChips`) is the job's colour, an icon, the job's name and
+"Trained" (filled) or "Training" (dashed outline), so it never rests on colour. The toolbar is the same one-row `FilterBar` (find by name, a "Show" dropdown: Everyone, Coordinators, a job);
+cards glide with `listFlip`.
+
+The profile panel is `ui/Sheet side="right"`: a bottom sheet on phones, a side panel from 1024px,
+open state in the address (`?who=`). Order: 96px avatar with pronouns and roles, jobs, what I do,
+about, fun fact, "Get in touch" (large tap-to-email and tap-to-call rows, only for switched-on
+fields, else one plain sentence), then the coordinator hide buttons under a hairline. Words are
+plain text (`white-space: pre-line` for the bio), never linked.
+
+`ui/Avatar` draws a photo, an emblem (`ui/Emblem`, original shapes) or the initial, on `--accbg`
+or a job colour (sizes 32, 40, 56 and 96; `face` overrides the lookup). Never use it, or a member's picture, on a public page. My details puts the three
+profile cards beside the rota forms from 1280px.
+
+## Under 18s (`src/lib/components/minors/`)
+
+- `Under18Mark` is the one marker (shield, "Under 18", info hue). `ConsentRow` and badges say "Agreed", "Not agreed" or "Not recorded" with an icon and colour; never red.
+- `SupervisionList` sits under a "Check supervision" heading; each row names its kind with the facts under it. `SupervisionCard` caps the list above a working page.
+- These components take data only from `minors.read` loads (`OwnRecord`: the person's own, no guardian details).
+
 ## Shoot board
 
 `/my/shoots`: `ui/Tabs` (Upcoming, Mine, Past, each with its count) over a `ui-list` of `ListRow`s, never columns. A row is a 48px date block (day over month), the shoot title, one meta line (day, time, place), then a status line of badges: the kind in its job colour (`photo` or `video` tone, always beside the words "Photo", "Video" or "Photo and video") and one state badge ("2 spots left", "Full", "You have a spot", "You uploaded"). The one action is a `Button` that opens a `Sheet` (shot list as plain lines, first names of who has a spot, Claim or "I can't now" or "I've uploaded"). Full and closed are neutral badges, never red. `/admin/shoots` is the content list template (`ContentList`: search, Coming up, Past, Archived, one "Post a shoot" primary) with one sheet for post and edit.
+
+## Gear and panic cards
+
+**Gear card** (`components/gear/GearGrid.svelte`): the kind's icon on a tint of its job's colour (`GearTile`, `GearIcon`), name, room and job words, then the state lamp and the open-fault count. The grid fills the width (`minmax(18rem, 1fr)`); one `FilterBar` row (find by name, Job and Room dropdowns, the count in the header); cards glide with `listFlip`.
+
+**State lamp** (`GearState`): a square-cornered shape plus the word, never red or green. Working is a blue tick, Watch it an amber triangle, Out of action a solid ink cross (its card also gets an ink outline). Colour changes fade.
+
+**Panic card** (`components/panic/PanicCard.svelte`), made for a dark, noisy booth: the symptom large with a job-colour edge; up to five numbered steps as full-width buttons you tick ("Tap when tried", then "Tried"); guide links outside the buttons; "Who to grab" (a role) beside "If all else fails"; linked gear last. Unchecked defaults say "Draft to check".
+
+**The `PanicCards` interface**, so the live Sunday mode can open it in a `Sheet` without changes:
+
+```ts
+// server, after requireCan(locals, 'gear.read', url)
+import { loadPanicDeck, viewerJobs } from '#lib/server/panic-cards.js';
+const deck = await loadPanicDeck(env.DB, { jobs: await viewerJobs(env.DB, rota, today) });
+```
+
+```svelte
+<!-- #lib/components/panic/PanicCards.svelte -->
+<PanicCards {deck} />
+```
+
+- `deck: PanicDeck` is `{ jobs, cards }` (`#lib/panic.js`). Cards arrive ordered: these jobs, then "any job", then the rest. A caller may pass other jobs, for example the job on duty now.
+- `start?: string` opens one card. `onselect?(slug | null)` says which is open.
+- `reportUrl` (default `/my/help/report`, needs `faults.report`) receives `PanicOutcome` as JSON: `{ card, step, fixed, stopping }`. `report?(outcome)` replaces the send and returns `{ ok, message }`.
+- It lays out by its own width (container query at 52rem): narrower shows the list or one card, wider shows both. It reads neither the page nor the address.
+
+## Live Sunday
+
+Components in `src/lib/components/live/`. Used on the order page, This Sunday and `/worship/order`; with no run live those pages look as they did.
+
+- **Now panel** (`LiveNow`): a status bar (red Live lamp, service, who is calling, time since start, "Caller reconnecting" or "Reconnecting") with the device options; then two cards. "On now" is a word, a solid outline and first place; "Next" a word, a dashed outline and second place, with "Standby" when set. Your cue is the largest text. A job with nothing to do says so calmly. Titles and cues have fixed heights, so a new item never moves the page. Options sit beside the bar from 768px and under the cards on a phone.
+- **Caller strip** (`LiveDock`): the last row of a frame that ends above the tab bar (see "Fixed strips never cover content"), not an overlay. Back, one big button, Something's wrong, End. Standby is outlined and dashed; Go is solid: word, icon and shape, not colour alone. Controls are 56px (64px in Large text). Followers get "Back to now" while browsing and Something's wrong; a dropped connection is repeated here. A worship-only follower has nothing to press, so there is no strip.
+- **Tiles and rows**: `CueTile mark="now" | "next"` (pill plus heavy solid or dashed outline); the run list and List view carry the same words.
+- **Pre-flight board**: the existing station boards. Lamps read Not here, Here (half lit), Ready; the header says "3 of 4 here, 2 ready, Camera not here yet" (never red); each tile shows its checklist count; your own tile is a button, with a full-width button under the board.
+- **Done board**: "Done" in place of the gauge, "Served" or "Was needed" lamps.
+- **Phones**: while live, a person with a job (and the caller) loses the page's view controls so the Now panel is first. The page scrolls to the current tile only once the Now panel is already scrolled away.
+- **Help sheet** (`LiveHelp`): `PanicCards` in a `Sheet`, your job's and the general cards first, "Show every card", and "Tell <caller> I have a problem". The caller sees an amber notice with job and first name and one tap to clear.
+- **Booth dim**: `:root[data-booth='dim']` in `app.css`, on top of the dark theme, only while a live page is open. AA is checked by `booth-dim.spec.ts`. Never red.
+- **Motion**: item changes use `rise` at 170ms; reduced motion gets none. No GSAP.
+- References (patterns only): stage-management standby and go calling, and broadcast tally practice (one caller, current and next, red only for Live).
+
+### Live Sunday, journey pass (2026-11-30)
+
+- **One bar** (`LiveNow`): lamp, service, who is calling and the clock on the top row; the options (Big cue, One-tap Go or Buzz on change, Booth dim, the wake word, Take over, **End service**) on a second row that wraps (never scrolls sideways: every control is on screen at 320 and 390 wide) and sits beside the top row from 768px; a 6px **progress strip** along the foot ("Item 5 of 17" for screen readers). One "Reconnecting" word, in the dock, never twice.
+- **Stations strip** (caller only, `lr.state.stations`): a pill per job on the service, "Sound Jordan Following" / "Not on yet" / "Needed": green dot plus a word for following, a hollow dot for the rest, never red. "Following" means that person's screen asked for the state in the last 30 seconds (`live_presence`, written by `liveState`, only for people with a job on the run's service).
+- **Before, now, next**: the item before is one quiet line (a phone only), "On now" is the dominant card, "Next" the dashed one. A person's own cue sits in a box with the job's colour as a bar and a wash and the job's name above it. A caller with no job on the service sees every job's cue, one line each (four lines of room, so nothing moves).
+- **Big cue** (`BigCue`, a native `<dialog>`): the job colour bar, the job name ("Your cue, Sound"), the cue in type from 2.75rem to 5.5rem (7rem wide), then On now and Next in a box of fixed height. It follows the run; Close or Esc leaves it. A cue changing uses `cueIn` (a 170ms rise and fade, a plain fade under reduced motion).
+- **The dock**: the big button is the whole top row (Standby, then Go; on the last item the Go reads "End service"), Back and Something's wrong under it. **End is never beside Back**: it lives in the options row (`LiveEnd`), behind a confirm, and every way of ending (that, or the last Go) raises a two-minute **Undo** toast (never under the report sheet: the sheet carries "Take the End back" and the toast returns when it closes); the report sheet offers "Take the End back" and "Make the recap" (a coordinator) while it is true. The server action is `resume` (`resumeRun`, only a run ended by hand or by the last Go, within two minutes, nothing else live).
+- **Run list and tiles**: the row on now is filled, the row next is tinted, each with its word ("On now", "Next").
+- **Phone order dock** (not live): two lines (where you are and the title, then your cue and "All jobs"), 67px against about 110px; the section chip row fades at an edge that has more.
+- **One day for the page**: while a run is live, This Sunday and the order describe that run's date (`liveTeamDay`), the header says "<service> is live", never "Done"; otherwise the day moves on once every service is packed down.
+- **Sync**: with no push socket open a live run is read once a second (`FAST_POLL_MS`, followers about a second behind; a window focus and the person's own actions still read at once); with the sidecar's socket open a push moves them at once and the poll is the 8 second safety net. A screen also reads on window focus.
+- **After the day**: This Sunday, the order and the checklist move to the next Sunday once every service today is packed down (`currentTeamDay`, `finishedToday`), with a one-line note and, for a coordinator, a link to today's recap.
 
 ## Public pages and blocks
 
@@ -882,6 +1125,84 @@ A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` 
   (re-checks content and capabilities). Public requests never write.
 - **History**: who, when, note, action, with Restore (working copy only; publishing stays a separate step; off while there are unsaved changes).
 
+## One header, one chip, one card header (2026-11-29)
+
+Eight people built these pages, so the three things every page shares are single components.
+
+- **Page header** (`PageHeader`, and `SlimHeader` for the cue-grid pages, which draws the same
+  tile and title): on every signed-in page ONE line: the icon tile for the page (`md`, 36px), the
+  title (`--t-xl`), a short status or count beside it, and the actions at the right. A `lede` is a
+  single muted line under the title, only where it carries information; from 900px it ends in an
+  ellipsis (full text in the tooltip) and never wraps to two lines, on a phone it may wrap.
+  Reading and form pages may keep a longer lede. Public pages keep the big serif header.
+- **Chips** (`ui/Chip` in a `ui/ChipRow`): the only filter chip. An icon where the thing has one
+  (jobs, kinds), the words, a count where useful, one selected state (tinted fill, solid ring, a tick
+  in place of the icon). A button (`aria-pressed`) or a link (`aria-current`, for filters kept in
+  the address). A `ChipRow` is ONE row that scrolls sideways with a soft fade, never a second row;
+  Gear's job and room rows sit side by side in one toolbar row from 900px. Directory, Gear and For
+  you use it.
+- **Card header** (`Card title`): every headed card in the signed-in area has the icon tile, the
+  title, an optional count (`figure`) and an optional link or action, 52px or more, always the same
+  height. Name the tile with `sem`; with none given the card reads one from its title
+  (`semForTitle` in `semantics.ts`, else the page's own tile), so no card is ever plain.
+- **Counts and times** (`src/lib/format.ts`): `plural(n, 'Sunday')` for every "n things" and
+  `whenText` for every stored date-time (never an ISO string on screen).
+- **Sparse pages fill the row**: `.cols-2` puts two stacks side by side from 1100px (Settings), grids
+  use `auto-fit` so few cards widen (Gear), and an empty panel gets one inviting line and one action.
+- **Onboarding** (`WelcomePanel` with `FirstRunCard inline`): ONE card, "Getting started", of
+  equal-height tiles (your first Sunday, where to start, then each Get set up step); one greeting
+  (the page title becomes "Welcome, Name") and one "Hide this".
+- **The earned moment** (`Moment.svelte`) never blocks: it is a card that slides in at the bottom
+  right (above the tab bar on a phone, and above a live control strip: `--moment-bottom`, `--strip-clear`), never over a page header's actions, takes no focus, and goes after about 7 seconds (paused while hovered or
+  focused), on any navigation or on its close button. A day-one catch-up is ONE summary card (the
+  level, or the first badge, and a line counting the rest). Under reduced motion it fades.
+- **Rail**: coordinators get no "Needs you" quick action (the bell and the Today card carry it, from
+  the same `adminQueue`); the rail shows the sync state alone.
+
+## Alignment and rhythm (2026-11-29)
+
+Ragged columns and uneven spacing read as mistakes and slow people down. Fix them in the
+component, then check against a running local server (cookies from `npm run dev:session`):
+
+```sh
+npm run ui:align -- --url http://127.0.0.1:4391 --coord COOKIE --volunteer COOKIE
+```
+
+It checks trailing columns in lists, cards side by side, toolbar control heights, rows of cards in a grid, the one-line page header and chip wrapping, over the main pages (directory, For you, Gear, faults, meetings, Progress, This Sunday, the order included) at 1280 and 375, within 1px, and that a bottom control strip (`data-strip`) never covers a tile's label bar (`data-bar`). It
+needs a browser (Playwright, from the project or the global install) and a server, so it is not
+part of `ui:budget` or CI.
+
+**Do**
+
+- Give a repeated trailing thing its own column: `JobCell` is `--job-w` wide with the stripe,
+  icon and name left-aligned inside it, so every stripe in a list sits on one line. Column heads
+  that are already a column may shrink it.
+- Space siblings with `--gutter` and the spacing tokens; cards in a grid row share top and height.
+- Keep card headers one height, with or without a link or button in them.
+- Use tabular figures for stacked numbers, one icon size and stroke per list, one control height
+  per toolbar, one radius and border weight per kind of thing.
+- Mark any other repeated trailing element with `data-align` so the check watches it.
+
+- Reuse the kit for grids and lists before writing page CSS: `AutoGrid` (equal columns that fill the width, tiles and short fields), `RowList` (padded rows with a rule between, inside a flush card), `Hidden` (hidden form values), `KpiStrip` for headline numbers, `SectionHeader`, and the `.fine` class for small muted text. `ui:budget` counts page-local CSS and raw controls, so a page that needs more moves it into a component.
+- A short "nothing yet" card (`pad="line"`) fills its area like any card: it stretches to the height of the card beside it and the width of its column, never sits narrower or shorter.
+- Badge blocks on Progress are as wide as their own tiles (`--n` of them), so a group is never split four and one.
+- A timestamp the server wrote (ends in `Z`) is shown with `instantText` (church time), never `whenText`, which is for wall-clock times from the Sheet.
+
+**Don't**
+
+- Right-align a column of cells of different widths by their text.
+- Let a trailing item follow a title of changing length on the same line.
+- Let a label wrap mid-phrase or leave one word on its own line in a heading or a column head.
+- Stretch a chip to the row's height.
+
+## Welcome panel, First Sunday pack and feedback sheet (2026-11-29)
+
+- **Welcome panel** (`team/WelcomePanel`): leads `/my` while someone is new. Full width above the two columns. From 58rem of panel width: your day and your job paths side by side, Get set up in its own 20 to 24rem column; below that, one column in that order. Cards: first Sunday (the day, buddy, coordinators with the shared `Avatar`, and the one primary button, the pack) and one per job with its first three steps (icon, words, a "Done" / "To do" badge). With no Sunday on the rota the empty ticket, the empty list and "Your year" are not drawn. It rises in and out (fade only under reduced motion).
+- **Notes** (`team/FirstSundayNotes`): your day once the panel has gone, "Showing someone the ropes", and "How was it?" (`Segmented` 1 to 5 with words). They sit in the right column of `/my` from 1280px and after the ticket on a phone, so they never push Sunday down.
+- **First Sunday pack** (`/my/first-sunday`): a reading page, `PageAside first measure="52rem"`; the aside holds your day, buddy, who to ask and the actions. Parts are one card each with an icon and heading (`team/PackParts`), two up when there is room.
+- **Board checklist** (`admin/EnquiryTodo`): three rows on a Tried or Joined card; tick or clock icon, words, and a spoken ", done" / ", to do".
+- **Feedback sheet** (`feedback/FeedbackSheet`, one in `AppShell`): a `Sheet` opened from the name menu or More. Kinds are three radio tiles (icon, word, tick). Words stay until sent.
+
 ## Page templates
 
 **`/my` board** (My Sundays): one lead, the next Sunday as a ticket (when, arrive by, job, where,
@@ -936,13 +1257,23 @@ crops beside the form.
 
 **Report** (`/admin/report`): CSV beside Print in the header, five numbers with their change, a
 period switch, a `Card` per question (lines for time, bars, no pies), a data table; print is one
-page; under two days it says so.
-**Rota health** (`/admin/health`): a year `Segmented`, a `KpiStrip`, then headed cards: Sundays each
+page; under two days it says so. Four views (`?view=`: Trends, Cover, Numbers, Hub use), see
+"Long pages in views".
+**Rota health** (`/admin/health`): a year `Segmented`, a view picker (Load, Planning), a `KpiStrip`, then headed cards: Sundays each
 person serves (`DumbbellChart`) beside the longest runs (`RunStrip`, `DataTable`); the bench with
 the chance a Sunday is short (the away-rate caveat once, one sentence when no job is at risk); the
 goal; a what-if; decisions (`src/lib/components/health`). Cards read, never edit: Edit or Add opens
 a right `Sheet` that closes on save with a toast. Pace (`PACE_TONE`): sky "1 in 3 or less", amber
 "Up to 1 in 2", red "Over 1 in 2", with the words.
+
+**Long pages in views** (2026-11-30): a coordinator page over about 2,500px at 390 wide is split into
+views with the one view picker, never a second pattern: `.adm-viewpick` over a `Segmented`
+(`legend`, `tour`), URL-driven with `?view=` so a view is linkable and Back works, state kept
+(`goto(..., { reset: false })`). Report: Trends, Cover, Numbers, Hub use (print is a separate
+`print-only` article and always holds the whole report). Rota health: Load, Planning (the planning
+fold is gone). Training: Table, Board, Courses. Live runs is not a picker: below 640px it is the list
+of runs, then one run at a time (`?run=`, "All runs" back). Church overview is a tab only for people
+who cannot `rota.read` (`hideFrom` in `admin-nav.ts`).
 
 **Church overview** (`/admin/staff`, church staff): read only. A lead card "This Sunday, <date>"
 with one sentence answering "are we covered?" and a `KpiStrip`; "Who is serving" (Will be there
@@ -1036,3 +1367,270 @@ Don't:
 - Rely on hover, swipe, drag or colour alone, or let a tooltip be the only place information lives.
 - Hard-code a new hue (add a token here first), write page-local CSS for what a kit component
   does, round a card past `--r-lg`, or use em-dashes in user-facing copy.
+
+## Game layer
+
+Added 2026-11-29. Training is gamified with XP, levels, badges, rewards, quests and short
+"moments", all in the Academy and the rail. It is a way to see your own progress, not a contest:
+**a volunteer sees only their own numbers. No leaderboard, no comparing people, no public feed of
+who earned what** (the data is shaped per person, so an opt-in board could be added later; do not
+build it unasked).
+
+**Derived, never stored.** `src/lib/xp.ts` (pure, `xp.spec.ts`) turns what a person has already
+done into events with points; `src/lib/server/xp.ts` reads the facts from existing tables
+(`training_progress`, `course_progress`, `course_attempts`, the Training tab, `services`). Everyone
+gets credit for past work on day one and nothing drifts. Undoing a step just stops it counting;
+there is no "you lost XP" anywhere, and a failed quiz earns nothing and is never shown as a loss.
+XP never touches the Sheet, never changes the Training tab and never affects who is on the rota:
+`signedOff` stays the only thing that moves training. Quizzes stay marked on the server.
+
+| Source                                                            | XP                | Icon, colour    |
+| ----------------------------------------------------------------- | ----------------- | --------------- |
+| Read or watch step (guide, video)                                 | 10                | book, sky       |
+| Coordinator-signed step: shadow 30, beside you 40, on your own 60 | 30 to 60          | clipboard, iris |
+| Course step on a path                                             | 0 (the quiz pays) |                 |
+| Lesson ticked                                                     | 5                 | play, sky       |
+| Quiz passed (first pass only)                                     | 30                | check, orchid   |
+| First-try pass bonus                                              | 20                | target, orchid  |
+| Course finished (every lesson and the quiz)                       | 40                | layers, orchid  |
+| Path finished (every step)                                        | 100               | flag, gold      |
+| A job reaches Training                                            | 50                | route, bronze   |
+| A job reaches Trained                                             | 150               | medal, gold     |
+| Sunday served (a past service day on the rota)                    | 20                | calendar, slate |
+| Practice drill passed, once each                                  | 15                | target, bronze  |
+| Practice rounds, up to 3 a week                                   | 5 each            | play, sky       |
+| Thanks from a coordinator, by reason                              | 10 to 20          | medal, orchid   |
+
+Photo and Video are not on the Training tab, so a finished path is what "Trained" means for them
+(`trainedLevel`). Checklists ticked and "helpful" guides are not counted: ticks have no person link
+that is cheap to read per request, and "helpful" is count-only.
+
+**Levels** (`LEVELS`, ten, early ones quick): Runner 0, Cable Hand 50, Operator 150, Board Operator
+300, Senior Operator 500, Shift Lead 800, Technical Lead 1200, Show Caller 1800, Director 2600, Head
+of Production 3600. Original broadcast-crew titles. Each pair of levels shares a plate shape
+(disc, square, hexagon, octagon, crest) and a hue (slate, sky, iris, orchid, gold); `LevelMark`
+draws it. The gauge (`XpGauge`) counts up and fills by transform from where it was.
+
+**Badges** (`src/lib/badges.ts`, 36, including the Practice and Thanks groups): a registry of id, name, how-to-earn, tier (bronze, silver,
+gold, crown), group, glyph (an Icon name) and a pure rule over derived facts, each tested in
+`badges.spec.ts`. Earned while the rule holds. Groups: firsts (step, lesson, quiz pass, signed off,
+Sunday), jobs (Trained on each of six, in the job's own colour), breadth (two, three, all four booth
+jobs), learning (first try, full marks, course, three courses, every course, path complete),
+service (5, 10, 25, 50 Sundays), levels (5, 10), and three hidden (Bookworm, Advent crew, Whole
+crew) that show "Hidden" until earned. `BadgeEmblem` draws each on its tier's plate from simple
+shapes; locked is an outline with a lock and the how-to, hidden an outline with a question mark.
+
+**Colour tokens.** `--game-slate`, `--game-bronze`, `--game-sky`, `--game-iris`, `--game-orchid`, `--game-gold`
+(light and dark, all at least 6:1 on the page), for tiers, levels, XP sources and quest types. They
+sit beside an icon and a word always, never carry meaning alone, and are never red or green (those
+stay status). Job badges use the job's own colour token. No hard-coded hues in components.
+
+**Rewards** (`src/lib/rewards.ts`): cosmetic and in-app only. The avatar ring (`AvatarRing`: ten
+segments, one lit per level; or a plain or double ring; or none) in the rail menu and on the
+Progress page; a console accent from the existing palette (seven, unlocked from level 1 to 7); the
+level title under the name. The choice is stored per person in `xp_seen` and a locked or unknown
+one folds back to the default. No money, prizes or anything a coordinator hands out.
+
+**Quests** ("Next up", `nextQuests`): up to three concrete next actions of different kinds (next
+lesson, a quiz to take or try again, the next path step), each with its XP and a link straight to
+it. Nothing expires, nothing is "behind".
+
+**Moments** (`Moment.svelte`, mounted in the team layout): crossing a level or earning a badge shows
+once, as a non-blocking corner card (see "One header, one chip, one card header"), a console card (press sweep, count-up, the emblem drawing in, the `confirm` or `ready`
+sound if sounds are on). "Seen" is per person in D1 (`xp_seen`, written through `POST
+/my/learn/xp`, which derives the level and badges itself); the stored level only goes up and badges
+only join. Not shown on `/my/this-sunday` or `/my/checklist` (the booth), and a For you item ("Level
+up", "New badge") covers it until seen. Under reduced motion it fades or just appears.
+
+**Where it shows.** Academy home: a full-width strip of three equal panels (level and gauge, latest
+badges, Next up) above the lead row. Progress tab (`/my/learn/progress`, the fifth Academy tab) on a 12-column grid: level (4), XP by month (5, `BarChart`, number and word beside colour, table version) and Next up (3); the ten-level ladder as one sideways row; the badge shelf full width as compact emblem tiles (plate shape by tier, job badges in the job colour, tier as a coloured word with a check or lock, group names as inline cells, how to earn in one shared detail panel that follows click or focus); then the rewards picker beside where the XP came from (one line a source, fixed right-hand numbers, unpaid sources folded into one "Not yet" line). On a phone the shelf is one sideways row per group and the rewards and sources fold (`Fold`). The tab row keeps `Tabs` own scroll, edge fade and active-tab reveal (checked at 320). Job paths: "+N XP" on
+each step and a one-line level link above the rank rail. Lessons and quizzes: "+N XP" on
+completion. My Sundays: one chip (`LevelChip`). Rail menu: ring, "Level N, Title" and XP.
+Coordinators: Academy level and badges on a person's page, read-only, one person at a time.
+
+**Motion.** State changes never snap: the gauge fills and counts, a tick or badge fades in, tabs and
+list reflow use `animate:flip`, the picker's ring cross-fades its stroke. Transform, opacity and
+stroke only, no layout shift, UI under about 250ms (the gauge, the count-up and the moments may run
+longer), fades or nothing under `prefers-reduced-motion`. No GSAP.
+
+## One-row toolbar (2026-11-29)
+
+A page of cards has ONE toolbar row, never a heading, a search row and two chip rows (`ui/FilterBar`; the library, Gear and the Team directory all use it, so they look like one design).
+
+- **Row:** an optional lead (a view switch such as Guides | Documents), the search box, then the filters as compact dropdowns (`ui/Menu` with `value`: "Kind", or "Kind: Manual" when one is picked, ticked in the list, with a first item that clears it). From 52rem of page width it is one line. Narrower, the dropdowns drop to a second row that scrolls sideways, never a third.
+- **Search** has no heading of its own: the placeholder and the accessible label carry it. Enter searches; the only button is an icon button ("Search") and exists only when the search is submitted to the server (`action`, the library). Gear and the directory filter as you type.
+- **Count** ("34 documents", "47 items", "11 people") is the header's `status`, not a line of its own. "Clear" appears at the end of the row only while something is in force.
+- Filters that are addresses (the library) are links, so the back button and a shared link keep them; the others call `onpick`.
+
+## Toolbar row, edge fades, sticky first column (2026-11-30)
+
+One row of controls under the page tabs, never a stack of rows (library audit item 3, 15).
+
+- **`ui/Toolbar`:** `start` (the view switch or primary action, left), `search`, `trail` (always visible, right: the report period), `end` (the filters), `active` (how many filters are in force) and `sheetTitle`. From 640px everything is one row. Under 640px `end` leaves the row and sits behind one worded "Filter (n)" button that opens a `Sheet` (`end` is rendered once, inline or in the sheet, never both); `trail` stays in view.
+- **`ui/FilterBar`** does the same with its dropdowns: under 640px the lead and the "Filter (n)" button (n counts the dropdowns with a pick) share one row, the search sits under them, and the Sheet lists each filter as a group of wrapping `Chip`s (links keep their addresses and close the sheet). Dropdowns still show from 640px.
+- **`/admin/report`:** Trends, Cover, Numbers, Hub use on the left and 30 days, 90 days, 1 year on the right in one row from 640px. A phone keeps two rows: four views need the whole width, and a period folded into a sheet would hide the one control that changes every number.
+- **The order page on a phone** (`team/OrderSheet`): two rows of controls above the first item, the service and the section strip. The view (Grid, List) and "Show cues for" sit behind one "Options" button beside "About this order" and open in a `Sheet`; from 640px they are inline in the header as before. They are rendered once (`viewAndJob`), never both places.
+- **Edge fade:** `ui/ChipRow`, `ui/Table` and the order page's section strip use `edgeFade` (`#lib/edge-fade.js`): a fade only on the side that has more to scroll, none when everything fits. `edgeFade(node, { left: false })` fades only the right edge (tables). Never a tip for "swipe".
+- **`ui/Table`:** a wide table scrolls inside its own box with the first column sticky and a hairline once it has moved. `DataTable` is cards under 720px and fills the width above, so it does not scroll sideways (and a scroll box would break its sticky head).
+
+## Coordinator pages, quieter (2026-11-30)
+
+Library audit 3, items 2, 7, 8, 9 (coordinator half), 15 and 16.
+
+- **Training table:** each level is a quiet chip (`TrainingCell`: Trained, Learning, or a faint dash with the words kept for screen readers) and a chevron. Pressing it opens the same `EditCell` (choose, then Save; Enter saves, Esc puts it back) and folds back, with focus on the chip, once the pick is saved or undone. Writes are unchanged: `?/training`, `setTraining`, `expected`. On a phone a person's card holds the jobs two across (`.adm-levels`). The view switch (Table, Board), "Find someone" and, on the board, the job are one `ui/Toolbar` row; Courses is its own tab, not a third view (`?view=courses` still opens the grid by address).
+- **Schedule grid:** a Sunday's cell is the date, one status pill (N needed, or All filled) and one quiet line (Special, N confirmed, N not yet). Standby, learning, away and the note live in the opened Sunday. A needed job is one dashed outline with the word (`.adm-fill`); an optional Photo or Video "Add" is a quiet grey word (`.adm-opt`), never amber. The grid box fades its right edge while there is more to scroll (`edgeFade`, first column sticky).
+- **No box that scrolls inside a card** and cuts a row in half: "Check supervision" shows three whole rows and "Show all N"; the person page's side column no longer sticks and scrolls.
+- **Needs you** drops its count tiles from 1100px, where the three lane headers carry the counts; the tiles stay on narrower screens as the filter.
+- **First week (as a coordinator)** is one card titled "Your first week" with a segmented meter and a row per job (number, title, note, one action), open on a first visit on a wide screen and folded to its header once a job is done and always on a phone ("Show steps"), the same fold as `team/FirstRunCard`. The Today page no longer wraps it in a second `Fold`.
+
+## Fixed strips never cover content (2026-11-29)
+
+A control strip at the bottom of a live page (`LiveDock`, tagged `data-strip`) is the LAST ROW of a frame, not an overlay. The page's content sits in a scroller above it inside `.frame` (This Sunday, `SundayBridge`) or `.oframe` (the order page in the list view and on a phone), whose height is what is left of the window under its top edge and above the tab bar (`fitFrame`, `src/lib/fit-frame.ts`). Off the air the wrappers are `display: contents`, so the page flows as before. The order page's desktop grid is its own console and already ends with the strip as a row. Nothing scrolls under the strip, so no tile's label bar is ever hidden behind it; `ui:align` checks it (`data-strip` against `data-bar`). Anything else fixed to the bottom (toasts, moments) stays above the strip through `--strip-clear`, which `LiveDock` sets from its own height.
+
+## Short pages fill the panel (2026-11-29)
+
+A page whose cards end more than about 300px above the fold at 1440x900 is filled, not left as a strip of cards over a blank area: `page-col fill` (from 1024px the page is as tall as the panel) and its last row of cards takes the rest (`flex: 1 1 auto`, cards stretch). The practice page carries "Your rounds" (your own best per drill) and "How practice works" under the drills; a volunteer's own recap carries "Where next" (and "Recent thanks" when there are some) beside "What went well". Reading pages and forms are not stretched. A table with few rows is data, not dead space.
+
+## Document library
+
+- **Grid** (`components/library/Browse`): Academy header (the count, "34 documents", is its status), then ONE `FilterBar` row (the Guides or Documents switch, the search box with only an icon button, and the Kind, Room, Job and Status dropdowns; see "One-row toolbar"), then `auto-fill` cards of 18rem. The first row of cards starts above 400px at 1440x900: kind tile, title, room and date, summary or marked search snippet, status lamp with word, "Linked to".
+- **Status** (`LibraryStatus`): Current (blue tick), Superseded (amber arrows), Historical (grey clock). Never red or green. Old documents sort after current ones, sit on a tinted card and open under a warning with the replacement link.
+- **Item page** (`Document`): about, links, file, text. From 1280px the file stands beside the rest. PDFs open in the browser viewer from 700px (a button on phones); pictures zoom; other types download.
+- Search words are marked with `Snippet` (text pieces, never `{@html}`).
+
+## Search (palette and results)
+
+- The palette is a full-height sheet under 1024px (it follows the visual viewport, so the keyboard never covers results) and a panel as tall as its content above. Rows 56px or more.
+- One list component (`search/Results.svelte`): direct answer, answer card, then groups with a count, each row an `IconTile` from `find-<kind>` in `semantics.ts`, the hit words in `<mark>` by offset, job chips in the job colour with icon and word. One row per group is in the Tab order; arrows move through all.
+- `/search`: filters are `ui/Chip` in `ui/ChipRow`, groups side by side on wide screens.
+- A followed result is scrolled to and lit (`.cv-landed`, `search/Landed.svelte`); no animation under reduced motion. Docs: `docs/SEARCH.md`.
+
+## Practice drills (2026-11-29)
+
+- **Never nagged.** Practice is opt in. No notification, queue row, daily goal, streak or "not yet" line may mention it, and its XP sources stay out of the unpaid list.
+- **Drill card** (`PracticeGrid`): job hue as a top edge and icon tile, title, job, the one skill, then a foot line with a word state (Have a go, Tried, Passed) and your own best and last. Equal heights; five never leave one alone (five across, or three over two, by container width).
+- **Drill frame** (`DrillFrame`): one playing card with Play | Learn in its header, beside a rail of "How it works" (with the words version), "Your rounds" and any guide. One column on a phone, the play surface first. The result replaces the play surface: a ring with the number and "out of 100", a calm title (Clean run, Nicely done, Warmed up), one line, the XP chip, "Go again" and "All drills". Never red, never "failed".
+- **Controls:** everything by touch, mouse and keyboard; drag always has buttons beside it. Drawings are SVG or plain HTML with state in words; no GSAP, no canvas, no new dependency. The drawn desk is generic, not a copy of any product.
+- **Thanks** use the heart tile and the orchid game hue beside the reason's icon and words. The moment is the same corner card shape as the earned moment and shows after it, never with it.
+- **Recap** is a board: who served, checklists, faults, the run, thanks, then the words beside "Share it". "No reply" is neutral.
+
+## Tours and tips (`src/lib/tours/`, `components/tours/`)
+
+One engine, no dependency. A step points at an element by `data-tour="<key>"` (space-separated when one element serves two), never by class or text.
+
+- **Spotlight** (`Spotlight.svelte`): the page dims (`--scrim`), the target is lit with a 3px `--acc` ring and a 2px `--sf` halo (so it reads on navy and on white), rounded to the target's own radius. The card never covers what is lit. From 700px it sits below, above, right or left of the target (the step's `place` first); narrower, it is a sheet above the tab bar, or at the top when the target is low. A target too tall to light whole is narrowed to its heading or first row.
+- **Card:** "Step 2 of 5" with an icon and a bar of dashes, a title, one or two short sentences, Skip tour, Back, Next (Done last).
+- **Do it steps** (`advance: 'click'`): the real control stays usable and using it moves on. Next always works too.
+- **Missing target** (capability, empty state, hidden at this width): the step is left out silently.
+- **Keys and focus:** focus goes into the labelled dialog and returns where it was; Tab stays in it; Escape skips; arrows move; Enter on the dialog moves on. The lit element is described by the step's words.
+- **Motion:** the light glides and the card fades (`DUR.swap`, `EASE_OUT`); under reduced motion both only fade. No GSAP.
+- **Tip** (`TipPointer.svelte`): a small bordered pointer with a close `IconButton`; no dimming, no focus.
+- **Tip placement** (2026-11-30): a tip is a `popover="manual"` element, so it sits in the browser's top layer above every page layer. `placeClear` (`place.ts`) tries each side and refuses any that covers a heading, button, link, field or tab beside the target (`contentRects`); if none is clear the tip is skipped and not marked shown, never drawn over work. At most one tip a view, and none while the tour offer card (`data-tour-offer`) shows (`tipAllowed`). The `chip-swipe` tip is gone: a row that scrolls sideways shows an edge fade instead.
+- **Header:** `TourSlot` (inside `PageHeader` and `SlimHeader`) draws the "?" beside the title and the offer card after the status. The card is drawn with the page, so nothing shifts.
+
+### Never nag
+
+1. The welcome tour starts by itself once, ever, and only on its workspace's home.
+2. A page tour never starts by itself. The "New here?" card is offered on an area's HOME only (`/my`, `/admin`, `/worship`), for a tour never met, and is gone for good after Start or "Not now": a newer version never brings it back. Every other page offers its tour only through the "?" button (`offerFor` in `rules.ts`, tested in `rules.spec.ts`).
+3. One prompt per page view at most, and none within 5 seconds of another (`PROMPT_GAP_MS`).
+4. Nothing tour-related is drawn while a live run is on screen (`rail.live` hides the card, the "?" and tips). Nothing unasked while a service is being called, on the checklist, `/go`, sign-in or public pages, or over a level, badge or thanks card, a toast or an open dialog. A running tour hides while one is up.
+5. "Skip tour" ends it and is remembered. "Turn off tips and tours" stops every prompt and the "?"; replaying from "Tours and help" still works.
+
+### How to add a tour
+
+1. Put `data-tour="<key>"` on the elements (shared parts take a `tour` prop: `Card`, `Chip`, `ChipRow`, `Segmented`, `Tabs`, `FilterBar`, `AutoGrid`, `StageBoard`). Pick the smallest thing that shows the point.
+2. Add an object to `src/lib/tours/data/`: `id`, `version: 1`, `kind: 'page'`, `name`, `cap` (a capability, never a role), `routes`, and five to seven `steps` at most (`target`, `title`, `body`, `place`, optional `advance` and `narrow` for below 1024px). No engine code.
+3. Copy: warm and plain, two sentences a step at most, no long dashes, readable at 14 and at 50.
+4. Raise `version` when the page changes enough that people should hear (the card is no longer re-offered; the "?" is how people find the tour again).
+5. `npm test` checks every key and route exists, that coordinator tours have five to seven steps, and that only a cue tile and a help card ever invite a tap. Never add `advance` on a control that emails someone or writes the rota.
+
+The focused editors have no shell: they draw `TourSlot part="help"` in their bar and `part="card"` under it, and the admin layout adds `TourHost`.
+
+**Coordinator's first week** (`CoordinatorWeekCard`): a card on Today with six tiles (rows on a phone), each with one button; done is a green tick and the word.
+
+## My Sundays home, time words, rail and toast (2026-11-29, fix-home)
+
+- **The lead is a next-shift card** (`team/NextShift.svelte`): date, arrive by, the job (a link to `/my/learn/paths?job=`), then the same two-button row in every state (`I'll be there` or `Change answer`, plus `I can't make it`; live: checklist and `Something's wrong?`), checklist percent, "N cover requests are waiting" (anchor `#requests`), who is beside you, the week's note and `TicketLinks`. The ways into the day (checklist, who's on, order, swap) are always there, also in "Thanks for serving today" mode, when they point at the next Sunday.
+- **Order on a phone**: lead, requests (`CoverAsks`, with a count), open jobs (`OpenJobs`, a visible card with a count and "Offer to do this": it offers, a coordinator commits), your next Sundays, fixes and news, your year, your path, "Get set up". From 1280px: lead and Sundays left, what needs you and your numbers right (`.my .o1` to `.o7` in `app.css`).
+- **"Your next Sundays"** is grouped Pending, Confirmed, Standby and away, each with a count. A pending row has "Confirm" in the row; the rest of the row opens that Sunday's details in a `Sheet`. All answers go through one `Answers` object (`team/answers.svelte.ts`): D1 only, optimistic, an Undo toast that names the Sunday. Taking an answer back is never red.
+- **"Your year"** keeps the two numbers and the pace line; the chart and strip sit under "See it by month" (they are not on the Academy Progress page, which another stream owns). It says "services" when a day counted is not a Sunday.
+- **Time words**: `timeWords()` in `src/lib/team.ts` is the one formatter (`withAmPm` calls it). It takes the Sheet's 12-hour clock or a 24-hour time, so "19:40 pm" cannot appear; `minusMinutes` and `arriveBy` agree. The rail chip uses it too.
+- **The rail follows a live run**: `RailData.live` (`railLive` in `server/rail.ts`, `depends('live:data')` in the three layouts) makes `ServiceClock` say "Live, 3 of 17" from the run instead of the schedule. The rail's "I can't make it" is hidden on `/my` itself, where the lead has it.
+- **The rail chip and the home hero agree**: `railSunday` (`server/rail.ts`) leads with a newcomer's planned first Sunday ("Shadowing Camera", `RailSunday.shadow`, no "I'll be there" or "I can't make it") when it comes before their first rota Sunday, the same rule as `shadow` in `/my`.
+- **Toast**: a thin draining bar on undo toasts (paused on hover and focus), and the "Press Control Z" hint is left out on touch-only devices. `--tab-label` is 13px. `Card` keeps its figure on the title line. `FormLayout` has `sticky` (the can't-make-it sheet keeps its submit in view).
+
+## Learner journey fixes (2026-11-29, fix-learner)
+
+- **Directory** (`profile/Directory`): one compact 64px row per person, the whole row a link; phones show the main job and "n more", from 900px the job chips and the "what I do" line in aligned columns. The profile opens in `Sheet side="right"`: a bottom sheet on phones, a side drawer on desktop. Opening pushes history (Back closes it); closing replaces. SvelteKit 3 has no `noScroll`/`keepFocus` on `goto`: use `reset: false` (`goto-options.spec.ts` guards it).
+- **My details** has two views as `ui/Tabs`: Profile (picture, then About me and "What teammates can see" in ONE form with ONE sticky "Save my profile", action `?/profile`) and Availability (away days, wishes, learning). Settings stays the one home for look, calendar, devices and Get set up.
+- **Getting started** (`team/WelcomePanel`) is one short card under the hero on /my: percent, a progress bar, four whole-row steps (tour, profile, First Sunday pack, first path; `pack` is a first-run extra step), a close button. The rest of Get set up is the card that follows once it is hidden. A newcomer's planned first Sunday also appears in "Your next Sundays" (`withFirstSunday`, a row with nothing to confirm), and "first Sunday" notes show only to people who have not served.
+- **Progress**: "Close to earning" (`game/CloseToEarning`, `closeToEarning` in `badges.ts`): started, counted badges nearest first with "3 of 5 Sundays" and a bar, above the shelf. Own numbers, no ranking.
+- **Job path**: a trail (a line joins the steps; only the next step is lit in the job's solid colour), "n of m steps to sign-off", and `training/NextStepFab`, "Back to my next step", while the next step is off screen.
+- **Lessons and quizzes**: "Up next" (`courses/UpNext`) under a lesson; the quiz's lead button waits for an answer. Answers are marked on the server only, so a miss is shown on the calm results card, not per question.
+- **Speed**: `loadXpFacts` starts its reads together and also returns the job paths, so the Academy home takes its next step from them. The team layout shows a `Skeleton` for `/my/learn` and `/my/learn/progress` only after 300ms. Errors inside the team area use `(team)/+error.svelte` (inside the hub frame).
+
+## Filling a gap, Needs you and the long lists (2026-11-29, journey audit fixes)
+
+- **Cover list** (`admin/GapCover.svelte`): who could cover one open job, best first, with the reason for each name (trained or still learning, free that day or standby, last served, offered lately) and what it would mean ("Pat would then be on 3 Sundays this month"). "Ask" is the in-app request; "Put in" is `fillNow` (`fillOpenSlot`, setSlot with expected ''). Both actions come from `gap-actions.ts`, used by `/admin` and `/admin/schedule`, so there is one write path. It shows in a Needs-you gap row (opens in place) and under a Needed job in the Schedule's week editor.
+- **Needs you** (`admin/NeedsYou.svelte`): rows grouped Today, This Sunday, Later (`QueueItem.when`, set in `admin-queue.ts`), each with a kind chip. The three count tiles filter the list (`aria-pressed`). "Catch up" walks the queue one thing at a time and ends on "Nothing waiting"; nothing is dismissed by it. The soonest Sunday's gaps open there, so "Cover and gaps" lists later Sundays only. A flagged library document is a row too (kind Document).
+- **Schedule**: each Sunday carries its counts (needed, confirmed, not yet) and an unfilled job is a "Needed" chip. Phones already show one card per Sunday, no sideways scroll.
+- **Person page** (`PhoneTabs` + `TabPanel`): below 1024px four tabs (Overview, Training, Under 18 when it applies, History); from 1024px every panel shows in two columns as before. Training at a glance labels its two numbers: "Path" is steps ticked in the hub, "Sheet" is the Training tab.
+- **Gear list**: rows (56px) grouped by room; a status shows only when the item is not Working or has an open fault; a "Has a fault" filter. A gear page with no linked help card or guide shows the ones for its job (titled "<Job> help cards") and the guides those cards point at.
+- **Library**: grouped by kind, the first group open and the others folded to a count; a search groups its hits by kind; an empty box offers recent searches (this browser only) and suggested ones. A document says "Checked <date>" (its last edit or the day a coordinator answered a flag) and has "Flag as out of date": D1 only (`library_flags`, migration 0095), nobody is emailed, one open flag per person, answered on `/admin/wiki/library` with "It is still right".
+- KPI strips are two across from 360px; a data table's row link is a 44px target.
+
+## One overlay at a time, and the phone home (2026-11-30, fix-r2-team)
+
+- **Overlay queue** (`src/lib/overlay-rules.ts`, `src/lib/overlays.svelte.ts`; shared, so the coordinator area gets it too). Four things can sit over a signed-in page: a toast, a running tour step, a tour invitation (the header's "New here?" card or a tip pointer) and a moment (level, badge, thanks). Exactly one is visible. Priority, highest first: toast, tour, invitation, moment. A lower one that wants to show waits (the invitation card keeps its room, hidden, so nothing shifts; a moment is not drawn and its countdown has not started). A moment also waits 3 seconds after the app opens, and 12 seconds on a first-ever visit (no tour or tip recorded for the person). Components claim a place with `overlays.claim('invite' | 'moment')` and draw only while `overlays.visible` names their kind. A new overlay kind goes in `OVERLAY_PRIORITY` with a case in `overlay-rules.spec.ts`.
+- **Moment dock** (`components/game/MomentDock.svelte`, used by `Moment` and `ThanksMoment`): one compact card in the toast's own spot (phone: just above the tab bar; from 1024px: bottom right over the page gutter), a draining line as the countdown, never takes focus. It can still sit over the foot of a page; it is gone in 7 to 8 seconds.
+- **Card header** (`ui/Card.svelte`): title, figure and link or action share ONE line at every width. On a phone the title truncates to two lines; from 720px to one. When the link's words would not fit beside the title, the link drops to its arrow (its words stay as name and tooltip).
+- **Phone home** (about 1,450px for a long-serving volunteer): the hero holds date, job (one 56px row, linking to what the job involves), the two answer buttons and four 44px links; Next Sundays rows are 56px (the days away stay for screen readers unless the row has a first-Sunday note); one compact "You" card (`team/YouCard.svelte`: the two numbers, the level, the next step) replaces Your year, the level chip and Your path, which are shown from 720px; "Get set up" is a one-line card with "Show steps"; "Showing someone the ropes" shows only in the 7 days before the day. The year chart lives on Progress (`#year`). Secondary content a phone drops is `class="phone-hide"` (app.css).
+- **Other tall phone pages**: Gear rooms fold (the first opens with its first 8 rows, a closed room says how many items need attention); Library kinds are all folded; Progress folds the badge shelves; the Academy home drops "New in the guides" (the Guides tab is one tap away), the level stats and the Churchfront text; Job paths drop the level chip and the rank strip. For you and My details are lists and forms that need their height.
+
+## Coordinator pages, second pass (2026-11-29, round two)
+
+- **Needs you** (`NeedsYou.svelte`): a row is one line, 56px on a phone (icon, title of two lines at most, kind word, chevron), and from 640px the detail sits under the title. Each group shows its first three rows and "Show n more". From 1100px the three groups are lanes side by side under the three count tiles (every row edge lines up, rows in a lane share a height, an empty lane says "Nothing here"); on a phone they stack and an empty one is left out. The tiles are raised buttons across the card, the one in use is filled and a line says "Showing Today only" with "Show everything". A gap row opens its cover list in its own lane.
+- **Fold** (`admin/Fold.svelte`): a 56px bar on a phone (title and a few words of what is inside) that opens the content in place; from 900px the bar is gone and the content shows as before. Used on /admin (last Sunday, who has confirmed, recent changes, the team numbers) and /admin/health (every question but the first). Content in a closed fold is `display: none`, so a tour step that points inside it is skipped, not shown wrongly; the team numbers carry their tour key on the fold itself.
+- **People** on a phone (`PeopleList.svelte`): a 60px row per person (face, name, "Trained on 2, learning 1"), the whole row a link; the table takes over from 640px.
+- **Schedule** on a phone: one row per Sunday (date and how it stands), four shown, "Show n more Sundays"; the jobs are in the panel a row opens. The grid is unchanged from 720px.
+- **Rail speed**: the "Needs you" count, the overview it reads and the bell's list are remembered for 20 seconds per isolate (`server/short-cache.ts`). `hooks.server.ts` clears the memory before and after any request that is not a GET or HEAD, so whoever just changed something sees it at once. `/admin` itself asks for a fresh overview. The live run is never remembered.
+- **Rail and a live run**: `ServiceClock` asks the server again every 20 seconds (and when the tab comes back) on a service day, and while a run is on, except on pages that follow the run over the socket (`shouldPollLive` in `top-rail.ts`). Without it a follower on another page kept the schedule's "Live in 3:26" after the run had started.
+
+- **Round three (2026-11-30)**: a planned first Sunday that comes before any Sunday of your own leads My Sundays as `ShadowHero` ("shadowing": nothing to confirm, who you are with, the First Sunday pack). "Showing someone the ropes" shows only on a Sunday the viewer is on, with that job. `myYear` counts a special service you are on, so "Sundays ahead" says "services" when one is not a Sunday. `/my/cant-make-it` without `?id=` takes the next Sunday you are on. Academy home reuses the courses and job paths the XP read already loaded (`XpProfile.courseRead`, `jobsFrom`), and For you builds its swap offers once.
+
+## Team pages, third audit (2026-11-30, fix-e-team)
+
+- **Getting started, folded** (`team/WelcomePanel`, `team/FirstRunCard`): a segmented meter (`SegMeter`, thin) replaces the bar and the ring. While nothing is done all steps show; once one step is done the card shows only the next step with "Show all n steps" (Welcome panel) or folds to its header row and "Show steps" (Get set up). A phone starts folded either way.
+- **Academy job cells** (`academy/JobProgress`): one grid of cells that answers to its card's width and fills every row for one to six jobs: full rows when narrow, two across from 30rem (an odd last cell spans the row), three across only from 56rem, where a name and its badge still fit (never a column with a hole). The whole cell links to the job's path (the name's link stretches over it); Guides and Course stay as small links above it. The meter's words are "3 of 5 steps"; "Path steps" is its accessible name.
+- **Path picker** (`academy/PathPicker`): one cell per job (`JobCell`, a thin meter and "n of m"), pressed state in the job colour. A grid from 720px; one row that scrolls sideways, with an edge fade, on a phone.
+- **Directory columns** (`profile/Directory`): from 1024px a `DataTable` with fixed columns (name, jobs as three chips at most then "+n", role, note), so rows line up. Below it the compact list shows each job as an icon in its colour (the words are in `title` and for screen readers, the profile has them in full). Privacy is unchanged: only what a person shares.
+- **`/my` finish**: open jobs lead with the `DateTile` like "Your next Sundays" (the title is the job, the date is in the tile and read aloud); the level is the last row of "Your year" (`YourYear` `level`), not a card of its own; the job strip fills the hero when there is no arrival time; "Change my mind" on the lead is "Change answer" so it stays on one line at 390.
+- **Gear item**: one report button ("Report a fault"); the help cards card is the way to "something's wrong".
+
+## Help beside the work, day groups and setup cards (2026-11-30, fix-s2-team)
+
+Three patterns borrowed from a commercial church dashboard (patterns only, the hub's own look and words).
+
+- **Help for this job** (`team/HelpLinks`, `src/lib/help-links.ts`, `server/help-links.ts`): at most three links, help cards (panic cards) for the job and Academy guides tagged for it or filed in its section, taken turn about. Nothing is hard-coded and nothing shows when nothing matches. It sits in the rail on `/my/checklist` (the checklist's own setup guide is left out, it is linked in the card) and under "Your part" in the This Sunday `PageAside`. From 720px the list is open; on a phone it is one header row with the count and "Show help" opens it, so it never pushes the checklist down.
+- **Day groups** (`team/DayGroups`, `src/lib/day-groups.ts`): dated rows under one small heading per day, "Today" marked by the word plus an accent edge, "Tomorrow" beside its date. Used on For you "Coming up" (`src/lib/coming-up.ts`: your Sundays, meetings and shoots you hold a spot on, in one list) and on the Shoots board (several shoots on a day, which the old date tiles repeated). Not used on `SundayList`, which already groups by Sunday.
+- **Setup cards** (`ui/SetupSteps`, `src/lib/setup-steps.ts`): up to three numbered steps, each one line and one action that goes to the screen where it is done, a meter of the steps the hub can see for itself (a Sheet script setting stays open), and "Not now". Shown on `/admin/setup` to admins for phone notifications, the in-app forms and the short emails, matching `docs/SWITCH.md`. They switch nothing on. "Not now" is stored per person in `first_run.done` under `setup-push`, `setup-forms`, `setup-emails` (no new table; "Show Get set up again" brings them back). Folded on phones like the Get set up card.
+
+## One editor frame, share panel, sign-up steps (2026-11-30, fix-s1-editors)
+
+Patterns borrowed from a commercial church dashboard (patterns only).
+
+- **One editor frame** (`content/EditorFrame`): the page editor, guide editor and checklist editor put the writing in the main column and a side column of three cards in view: Status (a worded badge, "Last saved 5 minutes ago", who saved it, who published it), Who sees it (one sentence) and Sharing (a `SharePanel`, where there is a link). The header still carries the same "Last saved ..." words beside Save (`lastSaved()` in `admin/format.ts`). Side by side from 1100px; below that the side column folds under the main one. The guide editor passes `wide` while it shows Markdown with the preview beside it, so its side column waits for 1536px. `TwoColumns` now splits by its own width (a container query), so the page editor's two columns still fit beside the side column.
+- **Share panel** (`SharePanel`): the address in words, Copy link, and a QR code drawn in the page by `#lib/qr` (the encoder the gear stickers use; no service, no dependency). `secret` is for a private link (the calendar feed): the address stays hidden until "Show the address", and the panel says it is yours alone. On a guide it sits in the page aside, and in a Sheet from "Share" when the aside is folded.
+- **Sign-up steps** (`admin/SignupSteps`): a read-only Sheet on `/admin/enquiries` listing what really happens to a Try a Sunday enquiry and whether the email step is on (no Sheet connected means it is off). It names no address.
+- **Roles**: each row says when the person last signed in ("Not yet" for nobody), and people who have never signed in are their own table.
+
+## Boards and the stats header (fix-s3-boards, 2026-11-30)
+
+- **Board bar** (`admin/BoardBar`): a meter with words above a board ("7 of 12 joined or closed" on Enquiries, "4 of 11 trained" per job on Training), counted from the cards as the screen shows them (`StageBoard` `onshown`), so a move updates it at once. Each column carries one quiet `hint` line saying what the step means.
+- **Mine** (Enquiries only, `StageBoard` `filter`): cards you last moved (`stage_changed_by`); a card has no other owner. The Training board has no owner of a card, so it has no Mine.
+- **Stats header** (`/admin/report`, `report-tiles.ts`): up to three tiles per view, each a value, a word and the change on the period of the same length before it, in words ("up 3 since the 30 days before"; readings on one day say "since 30 days ago"). No arrows, no red or green. Compared only when the counting reaches back that far, else the tile says what it counts. `countByPeriod` (`server/report-data.ts`) is the one added query.
+- **Who has passed** (the course grid at `/admin/training?view=courses`) is linked from `/admin/courses`, with a "Courses" back link.
+
+## "I'm here" (2026-11-30, feat-here)
+
+One quiet button, not a form. `team/HereButton` is a secondary full-width `Button` with the check icon under the answer row of the next-shift card, a compact one above the boards on This Sunday, and the whole of `/my/here` (the booth QR's page). It draws nothing outside the window; after the tap it becomes a `StatusMark` "You're checked in, 8:10 AM" with a quiet Undo that goes away after 5 minutes. The clock is read every 15 seconds so the button appears when the window opens without a reload. Coordinators get `admin/ArrivalsCard` ("Here at the booth", a `Ring` and two labelled rows, Here and "Not here yet" in the neutral tone: never red, the word always beside the mark) in the Today column under "Who has confirmed", and a printable `admin/BoothCode` sheet (one big QR, a line of words) at `/admin/setup/booth-code`. It is ONE tap labelled "I'm here" everywhere: the station "I'm here" in the live boards (pre-flight) and this arrival button are two stores behind one control, so the label never changes ("I've arrived" is retired). README "I'm here".

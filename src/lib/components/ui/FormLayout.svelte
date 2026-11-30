@@ -10,8 +10,12 @@
 		title,
 		lede,
 		children,
-		actions
+		actions,
+		sticky = false,
+		tour
 	}: {
+		/** A `data-tour` key (#lib/tours). */
+		tour?: string;
 		wide?: boolean;
 		/** A heading for the group of fields (an h2). */
 		title?: string;
@@ -19,10 +23,12 @@
 		children: Snippet;
 		/** The buttons: one primary, then the quiet ones. */
 		actions?: Snippet;
+		/** In a scrolling sheet: the buttons stay at its foot, so the submit is never off-screen. */
+		sticky?: boolean;
 	} = $props();
 </script>
 
-<div class="fl" class:measure={!wide} class:measure-wide={wide}>
+<div class="fl" class:measure={!wide} class:measure-wide={wide} data-tour={tour}>
 	{#if title || lede}
 		<div class="head">
 			{#if title}<h2>{title}</h2>{/if}
@@ -30,7 +36,7 @@
 		</div>
 	{/if}
 	<div class="fields">{@render children()}</div>
-	{#if actions}<div class="actions">{@render actions()}</div>{/if}
+	{#if actions}<div class="actions" class:sticky>{@render actions()}</div>{/if}
 </div>
 
 <style>
@@ -68,6 +74,14 @@
 		gap: var(--s-3);
 		padding-top: var(--s-4);
 		border-top: 1px solid var(--ln);
+	}
+	.actions.sticky {
+		position: sticky;
+		bottom: calc(-1 * var(--s-5));
+		z-index: 1;
+		margin-inline: calc(-1 * var(--s-5));
+		padding: var(--s-3) var(--s-5);
+		background: var(--sf);
 	}
 	@media (max-width: 479px) {
 		.actions > :global(*) {

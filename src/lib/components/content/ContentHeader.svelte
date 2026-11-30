@@ -33,6 +33,11 @@
 
 <PageHeader title={title ?? current.title} lede={lede ?? current.lede} {status} actions={primary}>
 	{#snippet tabs()}
-		{#if viewTabs.length > 1}<Tabs items={viewTabs} current={current.href} label="Views" />{/if}
+		{#if viewTabs.length > 1}<Tabs
+				tour="page-tabs"
+				items={viewTabs}
+				current={current.href}
+				label="Views"
+			/>{/if}
 	{/snippet}
 </PageHeader>

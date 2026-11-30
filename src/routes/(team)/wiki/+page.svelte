@@ -5,6 +5,7 @@
 	// the sections and what changed lately.
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import SectionIcon from '#lib/components/wiki/SectionIcon.svelte';
+	import LibrarySwitch from '#lib/components/library/LibrarySwitch.svelte';
 	import { hasAcademy } from '#lib/team.js';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { sectionOf } from '#lib/wiki/sections.js';
@@ -30,7 +31,9 @@
 
 {#snippet search()}
 	{#if data.tree.length}
-		<Button icon="search" onclick={() => openSearch()}>Search the guides</Button>
+		<Button data-tour="guides-search" icon="search" onclick={() => openSearch()}>
+			Search the guides
+		</Button>
 	{/if}
 {/snippet}
 
@@ -38,6 +41,10 @@
 	<AcademyHeader current="/wiki" {lede} actions={search} />
 {:else}
 	<PageHeader title="Guides" {lede} actions={search} />
+{/if}
+
+{#if can(data.myRoles, 'library.read')}
+	<LibrarySwitch current="guides" />
 {/if}
 
 {#if data.tree.length === 0}
@@ -67,7 +74,7 @@
 			</Card>
 		{/if}
 
-		<Card title="Browse by section" pad="flush">
+		<Card tour="guide-sections" title="Browse by section" pad="flush">
 			<ul class="ui-list">
 				{#each data.tree as n (n.id)}
 					{@const count = descendantCount(n)}
@@ -79,11 +86,18 @@
 						{#snippet leading()}<SectionIcon look={sectionOf(n)} />{/snippet}
 					</ListRow>
 				{/each}
+				{#if academy}
+					<ListRow
+						title="Churchfront video library"
+						meta="Free video training for church sound, camera and stream teams"
+						href="/my/learn/churchfront"
+					/>
+				{/if}
 			</ul>
 		</Card>
 
 		{#if recent.length}
-			<Card title="Recently updated" pad="flush">
+			<Card tour="guides-recent" title="Recently updated" pad="flush">
 				<ul class="ui-list">
 					{#each recent as p (p.id)}
 						<ListRow

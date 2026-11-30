@@ -50,6 +50,20 @@ declare global {
 			LINK_SECRET?: string;
 			/** "on" switches the in-app check-in, training and problem pages on (forms.ts). Unset = off. */
 			FORMS_IN_APP?: string;
+			/** "on" switches the booth "I'm here" check-in on (arrivals.ts). Unset = off. */
+			ARRIVALS?: string;
+			// Search AI (docs/SEARCH.md, SWITCH.md). All absent = those features say "not switched on".
+			/** Workers AI binding, for meaning-based search. Not in wrangler.jsonc until switched on. */
+			AI?: { run(model: string, inputs: unknown): Promise<unknown> };
+			/** Claude API key, for "Ask the hub" and reading pictures. */
+			ANTHROPIC_API_KEY?: string;
+			/** "on" uses a fake provider, in local development only. */
+			SEARCH_AI_FAKE?: string;
+			/** Web push (README "Install and push"). Both unset = notifications to phones are off. */
+			VAPID_PUBLIC_KEY?: string;
+			VAPID_PRIVATE_KEY?: string;
+			/** Optional "mailto:..." for the push services; PUBLIC_ORIGIN when unset. */
+			VAPID_SUBJECT?: string;
 		}
 	}
 }

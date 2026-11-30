@@ -3,6 +3,7 @@
 	// worded Earlier and Later buttons. A column holds a card per job (grouped by service), a
 	// dashed "Fill" card for a gap, and standby, learning and away at the foot. A card or the
 	// column head only opens the Sunday in the page's DetailPanel; nothing is saved here.
+	import { untrack } from 'svelte';
 	import { rise } from '#lib/motion.js';
 	import { SERVICE_SLOT_KEYS, NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
 	import { SLOT_INFO, cellKey, shown } from '#lib/admin-info.js';
@@ -29,8 +30,11 @@
 		states,
 		creative = [],
 		edits,
-		onopen
+		onopen,
+		today = ''
 	}: {
+		/** The next Sunday's row id: the board opens there, with earlier ones behind "Earlier". */
+		today?: string;
 		services: Svc[];
 		states: Record<string, Partial<Record<string, State>>>;
 		/** Photo and Video, when the Sheet has those columns (shown as a third group). */
@@ -41,6 +45,17 @@
 
 	let width = $state(0);
 	let start = $state(0);
+	// Showing or hiding earlier Sundays keeps the next one in front.
+	// Only when the first row changes: a data refresh must not move someone who has paged.
+	const firstId = $derived(services[0]?.id);
+	$effect.pre(() => {
+		const id = today;
+		void firstId;
+		untrack(() => {
+			const at = services.findIndex((s) => s.id === id);
+			start = at > 0 ? at : 0;
+		});
+	});
 	// Before the width is known (server render) four columns are drawn and the grid clips the
 	// ones that do not fit; below 720px it is one Sunday at a time.
 	const cols = $derived(boardColumns(width));
@@ -58,7 +73,7 @@
 	const gapsIn = (s: Svc) => SERVICE_SLOT_KEYS.filter((k) => s.slots[k] === '').length;
 </script>
 
-<div class="board" bind:clientWidth={width}>
+<div class="board" data-tour="schedule-board" bind:clientWidth={width}>
 	<div class="pager">
 		<Button
 			variant="secondary"

@@ -31,6 +31,7 @@
 		rowKey,
 		caption,
 		captionHidden = true,
+		sticky = true,
 		href,
 		onrowclick,
 		sort = $bindable(null),
@@ -46,6 +47,8 @@
 		/** What the table lists; spoken, and shown when `captionHidden` is false. */
 		caption: string;
 		captionHidden?: boolean;
+		/** Keep the head in view while a long table scrolls. Off for the short tables inside cards. */
+		sticky?: boolean;
 		/** Makes each row a link. */
 		href?: (row: T) => string | null | undefined;
 		/** Makes each row a button that does this (opening a DetailPanel). */
@@ -110,8 +113,8 @@
 	{/if}
 {/snippet}
 
-<div class="dt">
-	<table class:roled>
+<div class="dt" data-tour="data-table">
+	<table class:roled class:flat={!sticky}>
 		<caption class:visually-hidden={captionHidden}>{caption}</caption>
 		<thead hidden={sorted.length === 0 && !!empty}>
 			<tr>
@@ -210,6 +213,9 @@
 		font-size: var(--t-md);
 		font-weight: 650;
 	}
+	table.flat th {
+		position: static;
+	}
 	th {
 		position: sticky;
 		top: var(--sticky-top, 0px);
@@ -295,8 +301,11 @@
 	tr {
 		position: relative;
 	}
+	/* The link itself is a full-height target (44px), not just the text line inside the row. */
 	.rowlink {
-		display: block;
+		display: flex;
+		align-items: center;
+		min-height: 2.75rem;
 		width: 100%;
 		margin: 0;
 		padding: 0;
@@ -422,6 +431,7 @@
 		td.primary {
 			grid-column: 1;
 			grid-row: 1;
+			min-height: 2.75rem;
 		}
 		td.second {
 			grid-column: 1;

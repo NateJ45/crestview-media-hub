@@ -8,6 +8,7 @@
 	import type { Snippet } from 'svelte';
 	import { Menu, PageHeader } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import TourSlot from '#lib/components/tours/TourSlot.svelte';
 
 	type Item = { label: string; href?: string; onselect?: () => void; danger?: boolean };
 
@@ -52,8 +53,9 @@
 			<h1>{title}</h1>
 			{#if status}<p class="state">{status}</p>{/if}
 		</div>
-		<div class="acts">{@render acts()}</div>
+		<div class="acts" data-tour="editor-actions"><TourSlot part="help" />{@render acts()}</div>
 	</header>
+	<TourSlot part="card" />
 	<p class="visually-hidden" aria-live="polite">{status ?? ''}</p>
 	<div class="page-wrap body">{@render children()}</div>
 {:else}

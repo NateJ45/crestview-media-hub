@@ -52,9 +52,12 @@ export async function nextLearningStep(db: D1Database, rota: string): Promise<Ne
 	const me = people.find((p) => p.rota === rota);
 	const row = me ? trainingRow(training, me) : undefined;
 	const levels = Object.fromEntries(TRAINING_JOBS.map((j) => [j, row?.[j] ?? '']));
-	const list = jobPaths(paths, marks, levels, await passedCourses(db, rota)).filter(
-		(p) => p.nextId && p.level !== 'Trained'
-	);
+	return nextStepFrom(jobPaths(paths, marks, levels, await passedCourses(db, rota)));
+}
+
+/** The one step to carry on with, from paths already worked out (the Academy shares the XP read). */
+export function nextStepFrom(all: ReturnType<typeof jobPaths>): NextStep | null {
+	const list = all.filter((p) => p.nextId && p.level !== 'Trained');
 	const pick =
 		list.find((p) => p.level === 'Training') ?? list.find((p) => p.done > 0 && p.done < p.total);
 	if (!pick) return null;

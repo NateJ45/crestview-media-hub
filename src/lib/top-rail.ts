@@ -4,7 +4,8 @@
 // (`#lib/server/rail.ts`), so the rail never changes shape after the page paints.
 import { can, type AnyRole } from './capabilities.js';
 import { inAdmin } from './admin-nav.js';
-import { inWorship } from './team.js';
+import { inWorship, timeWords } from './team.js';
+import type { NoticeItem } from './notices.js';
 
 /** The signed-in person's next Sunday with a job, cut down to what the chip shows. */
 export interface RailSunday {
@@ -20,6 +21,46 @@ export interface RailSunday {
 	time: string | null;
 	/** "I'll be there", and they still hold the jobs they said it for (isConfirmed). */
 	confirmed: boolean;
+	/** A newcomer's planned first Sunday: they are watching the job, there is nothing to confirm. */
+	shadow?: boolean;
+}
+
+/** A live run right now (live-run.ts), cut down for the rail: the run, not the schedule. */
+export interface RailLive {
+	service: string;
+	/** 1-based item the run is on. */
+	item: number;
+	count: number;
+}
+
+/** What the service clock says while a run is live: it follows the run's own item. */
+export function liveRailWords(l: RailLive): { word: string; readout: string; aria: string } {
+	return {
+		word: 'Live',
+		readout: `${l.item} of ${l.count}`,
+		aria: `${l.service} is live, item ${l.item} of ${l.count}`
+	};
+}
+
+/** Pages that follow the live run over the socket themselves (SundayBridge, the worship order). */
+const LIVE_BRIDGED = /^\/(my\/this-sunday|worship\/order)(\/|$)/;
+
+/** How often the rail re-reads the run on pages that have no socket of their own. */
+export const LIVE_POLL_MS = 20_000;
+
+/**
+ * Whether the rail should keep asking the server about the live run: on a service day while the
+ * clock is anywhere in its window (a run can start early), and while a run is on (it can end),
+ * except on the pages that already hear the caller over the socket. Without this a follower on
+ * another page keeps the schedule's "Live in 3:26" after the run has started.
+ */
+export function shouldPollLive(
+	phase: 'off' | 'wait' | 'setup' | 'live' | 'pack' | 'done',
+	live: RailLive | null,
+	pathname: string
+): boolean {
+	if (LIVE_BRIDGED.test(pathname)) return false;
+	return !!live || (phase !== 'off' && phase !== 'done');
 }
 
 export interface RailData {
@@ -27,10 +68,14 @@ export interface RailData {
 	hasSundays: boolean;
 	/** Their next Sunday, or null for "No Sundays coming up". */
 	sunday: RailSunday | null;
-	/** Unseen "For you" items; 0 when none or when the viewer has no Sundays. */
+	/** The bell's number: needs an answer plus unread heads-ups (badgeFor). */
 	forYou: number;
+	/** What the bell opens with: needs an answer first, then unread. */
+	notices?: NoticeItem[];
 	/** Lines in the coordinators' "Needs you" queue; null unless rota.read. */
 	needs: number | null;
+	/** The live run, when one is on (the clock then follows it); undefined or null otherwise. */
+	live?: RailLive | null;
 }
 
 export type RailWorkspace = 'team' | 'worship' | 'admin';
@@ -51,7 +96,7 @@ export interface RailPlan {
 	/** The "For you" bell. */
 	bell: boolean;
 	/** The one quick action slot. */
-	quick: 'cant' | 'needs' | null;
+	quick: 'cant' | null;
 	/** The rota sync state (coordinators). */
 	sync: boolean;
 	/** Where the Live or Next lamp goes on a Sunday, null = no lamp. */
@@ -74,13 +119,10 @@ export function railPlan(
 	const chip = !sundays || workspace === 'worship' ? null : data.sunday ? 'sunday' : 'none';
 	return {
 		chip,
-		bell: sundays,
-		quick:
-			workspace === 'team' && chip === 'sunday'
-				? 'cant'
-				: coordinator && data.needs !== null
-					? 'needs'
-					: null,
+		bell: can(roles, 'notices.read'),
+		// Coordinators get no third copy of the "Needs you" count: the bell and the Today card
+		// carry it (one list, admin-queue.ts) and the rail shows the sync state alone.
+		quick: workspace === 'team' && chip === 'sunday' ? 'cant' : null,
 		sync: coordinator,
 		lampHref: sundays
 			? '/my/this-sunday'
@@ -113,12 +155,20 @@ export interface Chip {
 
 export function sundayChip(s: RailSunday): Chip {
 	const short = chipDay(s.date);
+	if (s.shadow) {
+		return {
+			text: `${short} · Shadowing ${s.role}`,
+			short,
+			label: `Your first Sunday: ${short}, shadowing ${s.role}`
+		};
+	}
 	const job = s.more > 0 ? `${s.role} +${s.more}` : s.role;
-	const text = [short, job, s.time].filter(Boolean).join(' · ');
+	const when = s.time ? timeWords(s.time) : null;
+	const text = [short, job, when].filter(Boolean).join(' · ');
 	return {
 		text,
 		short,
-		label: `Your next Sunday: ${short}, ${job}${s.time ? `, ${s.time}` : ''}`
+		label: `Your next Sunday: ${short}, ${job}${when ? `, ${when}` : ''}`
 	};
 }
 

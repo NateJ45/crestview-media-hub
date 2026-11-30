@@ -257,6 +257,22 @@ describe('checklist ticks', () => {
 	});
 });
 
+describe('the checklist after your services are over', () => {
+	it("starts from the next Sunday once today's packed down, and says so", async () => {
+		const day = '2026-11-22';
+		// 9:00 am church time: the day is still on, so the checklist is today's.
+		const morning = await loadChecklist(db, 'Pat', day, null, new Date('2026-11-22T14:00:00Z'));
+		expect(morning.card?.id).toBe(day);
+		expect(morning.servedToday).toBeUndefined();
+		// 6:00 pm: both services are over, so it moves on, and asking for today's by id still works.
+		const evening = new Date('2026-11-22T23:00:00Z');
+		const after = await loadChecklist(db, 'Pat', day, null, evening);
+		expect(after.card?.id).not.toBe(day);
+		expect(after.servedToday).toBe(true);
+		expect((await loadChecklist(db, 'Pat', day, day, evening)).card?.id).toBe(day);
+	});
+});
+
 describe('cantMakeIt', () => {
 	it('sends the action as the signed-in person, then refreshes', async () => {
 		const f = fakeSheet();

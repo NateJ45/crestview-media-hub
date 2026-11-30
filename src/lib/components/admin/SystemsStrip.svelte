@@ -1,16 +1,17 @@
 <script lang="ts">
-	// The coordinators' "systems" strip on Today (docs/DESIGN.md "Console feel"): three labelled
+	// The coordinators' "systems" strip on Today (docs/DESIGN.md "Console feel"): labelled
 	// lamps with their numbers, from data the page already loads. Rota sync, the next Sunday's
-	// coverage and who has said "I'll be there". Amber is "worth a look", never red; a lamp is
+	// coverage, who has said "I'll be there" and the daily backup. Amber is "worth a look", never red; a lamp is
 	// always beside its words and number, so it never relies on colour.
 	import SegMeter from '../ui/SegMeter.svelte';
-	import { countUp } from '#lib/motion.js';
+	import IconTile from '../ui/IconTile.svelte';
+	import { changed, countUp } from '#lib/motion.js';
 	import type { SystemLamp } from '#lib/console-systems.js';
 
 	let { lamps, class: extra = '' }: { lamps: SystemLamp[]; class?: string } = $props();
 </script>
 
-<section class="systems {extra}" aria-label="Systems">
+<section class="systems {extra}" aria-label="Systems" data-tour="systems">
 	<ul>
 		{#each lamps as l, i (l.key)}
 			<li style:--i={i}>
@@ -21,11 +22,12 @@
 					class:link={!!l.href}
 				>
 					<span class="top">
+						<IconTile sem="lamp-{l.key === 'cover' ? 'coverage' : l.key}" size="sm" />
 						<i class="bulb" aria-hidden="true"></i>
 						<span class="lbl">{l.label}</span>
 					</span>
 					<span class="num readout" use:countUp>{l.readout}</span>
-					<span class="words">{l.words}</span>
+					<span class="words" use:changed>{l.words}</span>
 					{#if l.gauge}
 						<SegMeter
 							thin
@@ -49,7 +51,7 @@
 		padding: 0;
 		display: grid;
 		gap: var(--s-3);
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
 	}
 	.sys {
 		display: flex;
@@ -85,6 +87,8 @@
 	}
 	.bulb {
 		flex: none;
+		order: 1;
+		margin-left: auto;
 		width: 11px;
 		height: 11px;
 		border-radius: 3px;
@@ -107,6 +111,27 @@
 		color: var(--ink2);
 		font-weight: 600;
 		margin-bottom: var(--s-1);
+	}
+	/* Phone: four small tiles, two across, not four tall ones. */
+	@media (max-width: 639px) {
+		.systems ul {
+			gap: var(--s-2);
+		}
+		.sys {
+			padding: var(--s-2) var(--s-3);
+			gap: 0;
+		}
+		.num {
+			font-size: var(--t-lg, 1.125rem);
+		}
+		.words {
+			margin-bottom: 0;
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			overflow: hidden;
+		}
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		li {

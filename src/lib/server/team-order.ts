@@ -3,7 +3,7 @@
 // planner's order of worship for that Sunday has come in (worship-docs.ts), its items replace
 // the template for that service, with the template's cues matched per item (#lib/worship.ts).
 import type { JobTone, ServiceName } from '#lib/team.js';
-import { loadThisSunday, type TeamMember } from './team-sundays.js';
+import { loadThisSunday, type ThisSundayData, type TeamMember } from './team-sundays.js';
 import { docsForSunday, weekDocs } from './worship-docs.js';
 import { weekOrder, type ParsedBlocking, type ParsedOrder } from '#lib/worship.js';
 import type { ServiceOrder } from '#lib/content/order.js';
@@ -28,9 +28,11 @@ export interface OrderPageData {
 export async function loadOrder(
 	db: D1Database,
 	rota: string,
-	today: string
+	today: string,
+	/** The team for that day, when the page has already loaded it. */
+	team?: ThisSundayData
 ): Promise<OrderPageData> {
-	const t = await loadThisSunday(db, rota, today);
+	const t = team ?? (await loadThisSunday(db, rota, today));
 	const teams: OrderPageData['teams'] = { Traditional: null, Contemporary: null };
 	for (const row of t.rows) {
 		for (const g of row.groups) {

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// A small label pill: status, job, service. Always has words; the dot is extra.
 	import type { Snippet } from 'svelte';
+	import { changed } from '#lib/motion.js';
 
 	type Tone =
 		| 'neutral'
@@ -40,7 +41,7 @@
 	};
 </script>
 
-<span class="badge" style:color={map[tone][0]} style:background={map[tone][1]}>
+<span class="badge" use:changed style:color={map[tone][0]} style:background={map[tone][1]}>
 	{#if dot}<span class="dot" aria-hidden="true"></span>{/if}{@render children()}
 </span>
 
@@ -56,6 +57,9 @@
 		font-weight: 600;
 		line-height: 1.3;
 		white-space: nowrap;
+		transition:
+			background-color var(--dur-swap) var(--press),
+			color var(--dur-swap) var(--press);
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
 	}
 	.dot {

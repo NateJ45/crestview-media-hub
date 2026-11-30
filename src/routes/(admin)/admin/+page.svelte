@@ -1,15 +1,18 @@
 <script lang="ts">
+	import LastSunday from '#lib/components/recap/LastSunday.svelte';
 	// Coordinator overview, "needs you first" (docs/DESIGN.md "Coordinator overview"): the
 	// queue (one link per kind of work waiting), then the next Sunday at a glance, then cover
 	// and gaps (fill, ask, put in, answer enquiries right here), then the numbers. Phones keep
 	// the source order, so the queue is the first screen.
 	import { onMount } from 'svelte';
+	import { invalidate } from '$app/navigation';
+	import { syncCheck, syncWords } from '#lib/sync-words.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
 	import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 	import { adminLive } from '#lib/live-context.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { listFlip, reveal, vtName } from '#lib/motion.js';
+	import { appear, leave, listFlip, reveal, vtName } from '#lib/motion.js';
 	import {
 		Badge,
 		Button,
@@ -19,15 +22,19 @@
 		KpiStrip,
 		ProgressBar
 	} from '#lib/components/ui/index.js';
+	import ArrivalsCard from '#lib/components/admin/ArrivalsCard.svelte';
 	import ConfirmCard from '#lib/components/admin/ConfirmCard.svelte';
 	import CoverageStrip from '#lib/components/admin/CoverageStrip.svelte';
+	import Fold from '#lib/components/admin/Fold.svelte';
 	import SystemsStrip from '#lib/components/admin/SystemsStrip.svelte';
 	import { systemLamps } from '#lib/console-systems.js';
 	import JoinLink from '#lib/components/admin/JoinLink.svelte';
 	import NeedsYou from '#lib/components/admin/NeedsYou.svelte';
+	import CoordinatorWeekCard from '#lib/components/tours/CoordinatorWeekCard.svelte';
 	import NextUp from '#lib/components/admin/NextUp.svelte';
 	import OfferRow from '#lib/components/admin/OfferRow.svelte';
 	import SignInCard from '#lib/components/admin/SignInCard.svelte';
+	import SwapCard from '#lib/components/admin/SwapCard.svelte';
 	import AdminHeader from './AdminHeader.svelte';
 	import GapAsk from './GapAsk.svelte';
 	import { dateParts, fmtAgo, fmtDay } from './format.js';
@@ -61,7 +68,9 @@
 		answered = [...answered, id];
 		return () => (answered = answered.filter((x) => x !== id));
 	}
-	const gapCount = $derived(data.weeks.reduce((n, w) => n + w.slots.length, 0));
+	// The soonest Sunday's gaps open in place in Needs you, so this card keeps the later ones.
+	const laterWeeks = $derived(data.weeks.slice(1));
+	const gapCount = $derived(laterWeeks.reduce((n, w) => n + w.slots.length, 0));
 	// Open offers count; ones filled another way show for a week but ask nothing of anyone.
 	const openOffers = $derived(data.offers.filter((o) => o.status === 'open').length);
 	const attention = $derived(cants.length + gapCount + openOffers + enquiries.length);
@@ -69,13 +78,20 @@
 
 	// The queue: the same numbers as the cards below, one line each, most urgent first.
 	const live = adminLive();
+	const syncTimes = $derived({ checkedAt: data.checkedAt, changedAt: data.syncedAt });
+	const check = $derived(syncCheck(syncTimes, data.loadedAt));
+	// A check that finds nothing new sends no live message, so the page asks again itself.
+	onMount(() => {
+		const again = setInterval(() => void invalidate('rota:data'), 5 * 60_000);
+		return () => clearInterval(again);
+	});
 	const allGaps = $derived(data.weeks.flatMap((w) => w.slots));
 	const queue = $derived(
 		adminQueue(
 			queueInputFrom(data, {
 				enquiries: enquiries.length,
 				day: fmtDay,
-				sync: !data.syncedAt ? 'empty' : live?.status === 'offline' ? 'offline' : 'ok'
+				sync: live?.status === 'offline' ? 'offline' : check === 'unchecked' ? 'ok' : check
 			})
 		)
 	);
@@ -84,11 +100,12 @@
 	const next = $derived(data.weekStats.find((w) => w.date === data.confirmCard.date) ?? null);
 	const nextGaps = $derived(data.weeks.find((w) => w.date === next?.date)?.slots ?? []);
 	const hasGaps = $derived(data.weeks.length > 0);
-	// The systems strip: sync, next Sunday's coverage, confirmations (numbers already on this page).
-	const lamps = $derived(
+	// The systems strip: sync, next Sunday's coverage, confirmations, the daily backup.
+	// The sync state is already a Needs-you row while it is a problem: not shown twice.
+	const allLamps = $derived(
 		systemLamps({
-			sync: !data.syncedAt ? 'empty' : live?.status === 'offline' ? 'offline' : 'ok',
-			syncedWords: data.syncedAt ? 'Copy from ' + fmtAgo(data.syncedAt, now).toLowerCase() : '',
+			sync: check !== 'empty' && live?.status === 'offline' ? 'offline' : check,
+			syncedWords: syncWords(syncTimes, data.loadedAt),
 			next,
 			day: next ? fmtDay(next.date) : '',
 			confirm: data.confirmCard.date
@@ -97,8 +114,13 @@
 						notYet: data.confirmCard.notYet.length,
 						cant: data.confirmCard.cant.length
 					}
-				: null
+				: null,
+			backup: data.backup,
+			now: new Date(now)
 		})
+	);
+	const lamps = $derived(
+		queue.some((q) => q.key === 'sync') ? allLamps.filter((l) => l.key !== 'sync') : allLamps
 	);
 
 	const shortDay = (iso: string) => {
@@ -125,12 +147,12 @@
 	const logDay = (d: string) => fmtDay(/^\d{4}-\d{2}-\d{2}T/.test(d) ? d.slice(0, 10) : d);
 
 	// The lead stays short: the soonest Sundays with gaps, the rest one tap away.
-	const WEEKS_SHOWN = 3;
+	const WEEKS_SHOWN = 2;
 	let allWeeks = $state(false);
 	const moreWeeks = $derived(
-		data.weeks.length > WEEKS_SHOWN + 1 ? data.weeks.length - WEEKS_SHOWN : 0
+		laterWeeks.length > WEEKS_SHOWN + 1 ? laterWeeks.length - WEEKS_SHOWN : 0
 	);
-	const weeks = $derived(allWeeks || !moreWeeks ? data.weeks : data.weeks.slice(0, WEEKS_SHOWN));
+	const weeks = $derived(allWeeks || !moreWeeks ? laterWeeks : laterWeeks.slice(0, WEEKS_SHOWN));
 </script>
 
 <AdminHeader title="{hello}, {data.rota}">
@@ -143,14 +165,29 @@
      then who has confirmed and recent changes, then the numbers under their own heading.
      "today": cards keep their own height (no empty white) and the charts row stays level. -->
 <div class="dash today">
-	<NeedsYou class="s-12" items={queue} />
+	<NeedsYou class="s-12" items={queue} weeks={data.weeks} canEdit={data.canEdit} {now} />
+	{#if data.week}
+		<!-- The card folds itself (a header row with its count; "Show steps" opens the six jobs). -->
+		<CoordinatorWeekCard class="s-12" week={data.week} />
+	{/if}
 	<SystemsStrip class="s-12" {lamps} />
 	<div class="s-12 today-cols">
 		<div class="stack">
 			<NextUp week={next} day={next ? fmtDay(next.date) : ''} gaps={nextGaps} />
+			{#if data.served?.team.length}
+				<Fold title="Served {fmtDay(data.served.date)}" figure="{data.served.team.length} people">
+					<LastSunday date={data.served.date} team={data.served.team} />
+				</Fold>
+			{/if}
+
+			{#if data.swaps.length}
+				<SwapCard swaps={data.swaps} canApprove={data.canEdit} />
+			{/if}
 
 			{#if hasDetail}
 				<Card
+					tour="cover-gaps"
+					sem="cover"
 					title="Cover and gaps"
 					titleId="cover"
 					figure={attention ? `${attention} to look at` : undefined}
@@ -160,6 +197,7 @@
 					<ul class="ui-list" aria-labelledby="cover">
 						{#each cants as p (p.person + p.slot)}
 							<ListRow
+								sem="need-cant"
 								title="{p.person} can't make it"
 								meta="{SLOT_INFO[p.slot].job}, {serviceWords(SLOT_INFO[p.slot].service)}, {fmtDay(
 									data.confirmCard.date ?? ''
@@ -186,7 +224,7 @@
 						{/each}
 						{#each weeks as w, i (w.date)}
 							{@const d = dateParts(w.date)}
-							<li class="att" class:soonest={i === 0} use:reveal={{ index: i }} animate:listFlip>
+							<li class="att" use:reveal={{ index: i }} animate:listFlip in:appear out:leave>
 								<span
 									class="adm-date warn"
 									style:view-transition-name={vtName('week', w.date)}
@@ -207,8 +245,8 @@
 											Fill<span class="visually-hidden"> {fmtDay(w.date)} in the Schedule</span>
 										</Button>
 									</div>
-									{#each w.slots as s, j (`${s.id}:${s.slot}`)}
-										<GapAsk {s} canEdit={data.canEdit} {now} lead={i === 0 && j === 0} />
+									{#each w.slots as s (`${s.id}:${s.slot}`)}
+										<GapAsk {s} canEdit={data.canEdit} {now} lead={false} />
 									{/each}
 								</div>
 							</li>
@@ -227,6 +265,7 @@
 						{/if}
 						{#each enquiries as e (e.id)}
 							<ListRow
+								sem="need-enquiries"
 								title="{e.name} asked to try a Sunday"
 								meta="{e.job}. {e.contact}{e.when ? `. ${fmtAgo(e.when, now)}` : ''}"
 							>
@@ -260,126 +299,178 @@
 			{/if}
 		</div>
 		<div class="stack">
-			<ConfirmCard card={data.confirmCard} day={fmtDay(data.confirmCard.date ?? '')} />
-
-			<Card
-				title="Recent changes"
-				figure={data.changes.length ? undefined : 'none yet'}
-				link={data.changes.length ? { href: '/admin/logs', label: 'See all' } : undefined}
-				pad="flush"
+			<Fold
+				tour="who-confirmed"
+				title="Who has confirmed"
+				figure="{data.confirmCard.confirmed.length} of {data.confirmCard.total}"
 			>
-				{#if data.changes.length === 0}
-					<p class="quiet pad">Changes to the Schedule show up here as they happen.</p>
-				{:else}
-					<ul class="ui-list">
-						{#each data.changes.slice(0, 3) as c, i (i)}
-							<ListRow
-								title="{c.job || 'A job'}, {logDay(c.date ?? '')}"
-								meta="{shownValue(c.was, c.job ?? '')} to {shownValue(c.now, c.job ?? '')}{c.by
-									? `, by ${c.by}`
-									: ''}{c.when ? `. ${fmtAgo(c.when, now)}` : ''}"
-							/>
-						{/each}
-					</ul>
-				{/if}
-			</Card>
+				<ConfirmCard card={data.confirmCard} day={fmtDay(data.confirmCard.date ?? '')} />
+			</Fold>
+
+			{#if data.arrivals}
+				<Fold
+					title="Here at the booth"
+					figure="{data.arrivals.checkedIn} of {data.arrivals.expected}"
+				>
+					<ArrivalsCard board={data.arrivals} day={fmtDay(data.arrivals.date)} />
+				</Fold>
+			{/if}
+
+			<Fold title="Recent changes" figure={data.changes.length ? 'See all' : 'none yet'}>
+				<Card
+					sem="changes"
+					title="Recent changes"
+					figure={data.changes.length ? undefined : 'none yet'}
+					link={data.changes.length ? { href: '/admin/logs', label: 'See all' } : undefined}
+					pad="flush"
+				>
+					{#if data.changes.length === 0}
+						<p class="quiet pad">Changes to the Schedule show up here as they happen.</p>
+					{:else}
+						<ul class="ui-list">
+							{#each data.changes.slice(0, 3) as c, i (i)}
+								<ListRow
+									title="{c.job || 'A job'}, {logDay(c.date ?? '')}"
+									meta="{shownValue(c.was, c.job ?? '')} to {shownValue(c.now, c.job ?? '')}{c.by
+										? `, by ${c.by}`
+										: ''}{c.when ? `. ${fmtAgo(c.when, now)}` : ''}"
+								/>
+							{/each}
+						</ul>
+					{/if}
+				</Card>
+			</Fold>
 		</div>
 	</div>
 
-	<h2 class="band s-12">How the team is doing</h2>
-
-	<KpiStrip
+	<Fold
+		tour="team-numbers"
 		class="s-12"
-		label="This rota at a glance"
-		items={[
-			{
-				label: 'Open slots',
-				value: data.openCount,
-				tone: data.openCount > 0 ? 'warn' : 'ok',
-				hint:
-					data.openCount > 0
-						? `Next 8 weeks, on ${data.weeks.length} ${data.weeks.length === 1 ? 'Sunday' : 'Sundays'}`
-						: 'All filled for 8 weeks'
-			},
-			{
-				label: 'People on the rota',
-				value: data.onRotaCount,
-				tone: 'sky',
-				hint: 'From the Roster tab'
-			},
-			{
-				label: 'Signed in this month',
-				value: data.signedInThisMonth,
-				tone: 'ok',
-				hint: `${data.signedIn} ${data.signedIn === 1 ? 'person has' : 'people have'} ever signed in`
-			},
-			{ label: 'Trained on a job', value: data.trainedCount, hint: trainedHint }
-		]}
-	/>
-
-	<Card
-		class="s-7 m-12 level"
-		title="Jobs filled each Sunday"
-		figure="{filledPct}% filled"
-		figureTone={filledPct === 100 ? 'ok' : 'default'}
+		title="How the team is doing"
+		figure="{data.openCount} open, {filledPct}% filled"
 	>
-		{#if data.weekStats.length === 0}
-			<EmptyState title="No Sundays in the rota copy yet" icon="calendar">
-				They show up here after the next sync from the Sheet.
-			</EmptyState>
-		{:else}
-			<CoverageStrip weeks={data.weekStats} day={shortDay} />
-			<p class="quiet">
-				{#if worst}
-					Striped means still open. Most on {fmtDay(worst.date)}: {worst.open} of {worst.needed}.
+		<div class="dash nums">
+			<h2 class="band s-12 nums-head">How the team is doing</h2>
+
+			<KpiStrip
+				class="s-12"
+				label="This rota at a glance"
+				items={[
+					{
+						label: 'Open slots',
+						sem: 'kpi-open',
+						value: data.openCount,
+						tone: data.openCount > 0 ? 'warn' : 'ok',
+						hint:
+							data.openCount > 0
+								? `Next 8 weeks, on ${data.weeks.length} ${data.weeks.length === 1 ? 'Sunday' : 'Sundays'}`
+								: 'All filled for 8 weeks'
+					},
+					{
+						label: 'People on the rota',
+						sem: 'kpi-people',
+						value: data.onRotaCount,
+						tone: 'sky',
+						hint: 'From the Roster tab'
+					},
+					{
+						label: 'Signed in this month',
+						sem: 'kpi-signed-in',
+						value: data.signedInThisMonth,
+						tone: 'ok',
+						hint: `${data.signedIn} ${data.signedIn === 1 ? 'person has' : 'people have'} ever signed in`
+					},
+					{
+						label: 'Trained on a job',
+						sem: 'kpi-trained',
+						value: data.trainedCount,
+						hint: trainedHint
+					}
+				]}
+			/>
+
+			<Card
+				class="s-7 m-12 level"
+				sem="coverage"
+				title="Jobs filled each Sunday"
+				figure="{filledPct}% filled"
+				figureTone={filledPct === 100 ? 'ok' : 'default'}
+			>
+				{#if data.weekStats.length === 0}
+					<EmptyState title="No Sundays in the rota copy yet" icon="calendar">
+						They show up here after the next sync from the Sheet.
+					</EmptyState>
 				{:else}
-					Every job is filled for the next eight weeks.
+					<CoverageStrip weeks={data.weekStats} day={shortDay} />
+					<p class="quiet">
+						{#if worst}
+							Striped means still open. Most on {fmtDay(worst.date)}: {worst.open} of {worst.needed}.
+						{:else}
+							Every job is filled for the next eight weeks.
+						{/if}
+					</p>
 				{/if}
-			</p>
-		{/if}
-	</Card>
+			</Card>
 
-	<Card class="s-5 m-12 level" title="Coverage by job" figure="{filled} of {needed}">
-		<div class="bars">
-			{#each data.jobStats as j (j.job)}
-				<ProgressBar
-					value={j.filled}
-					max={j.needed}
-					label={j.job}
-					unit="filled"
-					tone={j.tone}
-					status={j.filled >= j.needed ? 'Full' : `${j.needed - j.filled} open`}
-					statusTone={j.filled >= j.needed ? 'ok' : 'warn'}
-				/>
-			{/each}
+			<Card
+				class="s-5 m-12 level"
+				sem="by-job"
+				title="Coverage by job"
+				figure="{filled} of {needed}"
+			>
+				<div class="bars">
+					{#each data.jobStats as j (j.job)}
+						<ProgressBar
+							value={j.filled}
+							max={j.needed}
+							label={j.job}
+							unit="filled"
+							tone={j.tone}
+							status={j.filled >= j.needed ? 'Full' : `${j.needed - j.filled} open`}
+							statusTone={j.filled >= j.needed ? 'ok' : 'warn'}
+						/>
+					{/each}
+				</div>
+			</Card>
+
+			<Card
+				class="s-9 m-12 level"
+				sem="training-by-job"
+				title="Training by job"
+				figure="{data.trainedCount} trained"
+			>
+				<div class="bars wide">
+					{#each data.trainStats as t (t.job)}
+						<ProgressBar
+							value={t.trained}
+							max={trainMax}
+							label={t.job}
+							unit={t.learning > 0 ? `trained, and ${t.learning} learning` : 'trained'}
+							tone={t.tone}
+						/>
+					{/each}
+				</div>
+			</Card>
+
+			<SignInCard
+				class="s-3 m-12 level"
+				signedIn={data.signedIn}
+				onRota={data.onRotaCount}
+				thisMonth={data.signedInThisMonth}
+				recent={data.signIns.slice(0, 2)}
+				ago={(iso) => fmtAgo(iso, now)}
+			/>
 		</div>
-	</Card>
-
-	<Card class="s-9 m-12" title="Training by job" figure="{data.trainedCount} trained">
-		<div class="bars wide">
-			{#each data.trainStats as t (t.job)}
-				<ProgressBar
-					value={t.trained}
-					max={trainMax}
-					label={t.job}
-					unit={t.learning > 0 ? `trained, and ${t.learning} learning` : 'trained'}
-					tone={t.tone}
-				/>
-			{/each}
-		</div>
-	</Card>
-
-	<SignInCard
-		class="s-3 m-12 level"
-		signedIn={data.signedIn}
-		onRota={data.onRotaCount}
-		thisMonth={data.signedInThisMonth}
-		recent={data.signIns.slice(0, 2)}
-		ago={(iso) => fmtAgo(iso, now)}
-	/>
+	</Fold>
 </div>
 
 <style>
+	/* The fold's bar already says it on a phone. */
+	@media (max-width: 899px) {
+		.nums-head {
+			display: none;
+		}
+	}
 	.quiet {
 		margin: 0;
 		color: var(--ink2);
@@ -412,10 +503,6 @@
 		gap: var(--s-3) var(--s-4);
 		padding: var(--s-3) var(--s-4);
 		border-top: 1px solid var(--ln);
-	}
-	.att.soonest {
-		background: color-mix(in srgb, var(--warnbg) 55%, var(--sf));
-		box-shadow: inset 4px 0 0 var(--warn);
 	}
 	/* Phones: the heading already names the day, so the date tile goes. */
 	.att > .adm-date {

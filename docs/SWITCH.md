@@ -11,15 +11,15 @@ the rota itself is `docs/ROTA-MASTER-PLAN.md`; who owns which account is `docs/O
 
 ## Already live (no switch)
 
-| What                                                                                              | Where                                                     |
-| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| "I'll be there" and "Change my mind" on My Sundays; who has confirmed on `/admin` and in Schedule | `confirmations` table, `src/lib/server/confirmations.ts`  |
-| Daily counts and the coordinators' Report page with a print version and CSV                       | `daily_stats`, `src/lib/server/stats.ts`, `/admin/report` |
-| One `PUBLIC_ORIGIN` setting, share tags, home-screen icons                                        | `docs/DOMAIN.md`                                          |
-| Previews of the short emails, with real rota data, for coordinators                               | `/admin/emails` (nothing is sent from it)                 |
-| Checklists edited and published in the hub; volunteers' checklists read the published version     | `/admin/checklists`, `src/lib/server/checklist-docs.ts`   |
-| Team news on My Sundays and `/my/news`, posted by coordinators and editors (nothing is emailed)   | `/admin/news`, `src/lib/server/announcements.ts`          |
-| The short emails' words (subject, opening, closing) edited in the hub, with live previews         | `/admin/emails/<kind>`, `src/lib/email-templates.ts`      |
+| What                                                                                             | Where                                                     |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| "I'll be there" and "Change answer" on My Sundays; who has confirmed on `/admin` and in Schedule | `confirmations` table, `src/lib/server/confirmations.ts`  |
+| Daily counts and the coordinators' Report page with a print version and CSV                      | `daily_stats`, `src/lib/server/stats.ts`, `/admin/report` |
+| One `PUBLIC_ORIGIN` setting, share tags, home-screen icons                                       | `docs/DOMAIN.md`                                          |
+| Previews of the short emails, with real rota data, for coordinators                              | `/admin/emails` (nothing is sent from it)                 |
+| Checklists edited and published in the hub; volunteers' checklists read the published version    | `/admin/checklists`, `src/lib/server/checklist-docs.ts`   |
+| Team news on My Sundays and `/my/news`, posted by coordinators and editors (nothing is emailed)  | `/admin/news`, `src/lib/server/announcements.ts`          |
+| The short emails' words (subject, opening, closing) edited in the hub, with live previews        | `/admin/emails/<kind>`, `src/lib/email-templates.ts`      |
 
 **The Sheet's Checklists tab is now a copy** (2026-11-22). Once a checklist is published in the
 hub, the hub never reads that Sheet row again, and nothing writes hub edits back to the Sheet.
@@ -48,6 +48,8 @@ maintainer only:
 
 ## The switches
 
+The hub's `/admin/setup` (admins) shows a "Switching it on" card for phone notifications, the in-app forms and the short emails: these steps in short, each with a link to its screen. The cards switch nothing; "Not now" puts one away for that person.
+
 | Switch                                                            | Kind                                  | Today             | When on                                                                                                                                                                                                                                                                                                                                                                    |
 | ----------------------------------------------------------------- | ------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `LINK_SECRET`                                                     | Hub Worker secret                     | set               | `/go/<confirm\|cant\|checklist\|sunday>/<token>` links work. Nobody has been sent one                                                                                                                                                                                                                                                                                      |
@@ -64,6 +66,18 @@ maintainer only:
 Both halves of the form switch must be on for a hub form to work: with `FORMS_IN_APP` on and
 `SITE_FORMS` off, the hub page says the feature is not switched on yet and offers the Google
 Form.
+
+## "I'm here": booth check-in (built, off)
+
+One switch, `ARRIVALS`, a Hub Worker secret that is either exactly `on` or absent (read by `arrivalsOn`, `src/lib/arrivals.ts`; not in `wrangler.jsonc`, like `FORMS_IN_APP`). Absent: no button on My Sundays or This Sunday, no "Here at the booth" card for coordinators, and `/my/here` and `/admin/setup/booth-code` are a plain 404.
+
+To turn it on: apply migration `0105`, then `wrangler secret put ARRIVALS` and enter `on`. Print the code from `/admin/setup` ("Booth check-in code") and put it up in the booth. Nothing else is needed: the Sheet is never written and nobody is emailed. Way back: delete the secret; the `arrivals` rows stay, unseen.
+
+## Availability picker and swaps (rota tools)
+
+- **Before deploying:** apply migration `0060` (`npm run db:migrate`).
+- **Availability saving** (`/my/availability`) is read only until both are on, the same two switches as the in-app check-in: the Worker secret `FORMS_IN_APP` = `on`, and the Sheet's Script property `SITE_FORMS` = `on` (try with `SITE_FORMS_TEST` = `yes` first so any email goes to Nathan only). With them off it shows what the rota holds and points to the coordinators' check-in form and My details. The repo holds no address for the Google check-in form.
+- **Swaps and the draft rota helper** need no switch. They write the Sheet only through `setSlot` when a coordinator approves or accepts. No email is sent by the hub.
 
 ## Before step 1
 
@@ -132,9 +146,125 @@ Only when nobody has used a form for a month and coordinators agree. Close it in
 Forms (Responses, stop accepting) rather than deleting it, and take its link out of
 `src/lib/team.ts` and the emails. The Join form is last.
 
+## Notifications to phones (built, off)
+
+Web push is built and does nothing until both halves are on: the VAPID secrets on the Worker and
+the switch on `/admin/setup`. README "Install and push" says how it behaves.
+
+Before "On for everyone": **ask the coordinators about under-18 volunteers** (a message to a
+phone), and try it on your own iPhone and Android phone.
+
+### Step A: the database
+
+```powershell
+npm run db:migrate
+```
+
+Then deploy as usual. Until step B every screen says "Notifications to phones are not switched on
+yet" and nothing can subscribe. Installing to the home screen works from this deploy on.
+
+### Step B: the keys (once)
+
+From the repo folder, signed in to Wrangler. The first line only checks that a pair can be made.
+
+```powershell
+node scripts/vapid-setup.mjs --check
+```
+
+```powershell
+node scripts/vapid-setup.mjs
+```
+
+The script makes the pair and pipes it into `wrangler secret put` for `VAPID_PUBLIC_KEY` and
+`VAPID_PRIVATE_KEY`. Neither key is shown or written to a file. There is no copy to keep: if the
+Worker loses them, make a new pair (`--replace`) and people switch their phones on again.
+
+Optional: a contact address for the push services (without it they get the hub's own address).
+
+```powershell
+npx wrangler secret put VAPID_SUBJECT
+```
+
+(enter it as `mailto:` followed by an address a church person reads).
+
+### Step C: test on yourself
+
+1. `/admin/setup`, "Notifications to phones", choose **Test on my devices**.
+2. On your phone: add the hub to the home screen, open it from the icon, sign in with the code,
+   Settings, "Turn on notifications".
+3. Back on Setup, **Send me a test**. Tap the notification: it should open Settings.
+4. On an iPhone and an Android phone if you can. Nobody else can be sent anything in this mode.
+
+### Step D: on for everyone
+
+Choose **On for everyone**. Each person turns it on per phone. Watch the "Reach to phones" card
+on `/admin/report`.
+
+### Way back
+
+Choose **Off** on Setup: nothing more is sent and nothing subscribes (stored devices stay, unused).
+To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
+
+## Notifications by email (a plan only, nothing built)
+
+- **"View in the hub" in the emails**: pass `viewInHub` where `POST /api/emails` builds them
+  (`email-api.ts`), after a test send to one address. The previews already show it.
+- **"Also email me"** is only a stored wish (`notification_prefs.email`). Sending would need: a
+  decision on which kinds and how often (a daily digest, not one email per change), a sender (the
+  Sheet's script, as the other emails), an unsubscribe line, a sent-log so nothing goes twice, and
+  a note to the people who ticked the box before the first one. Never email another person's name
+  or contact details.
+
+## Search AI (built, off; costs money)
+
+Nothing is set up: no AI binding, no key. `docs/SEARCH.md` says what each feature sends
+and the estimate (under $1 a month typical, about $2 at the ceiling, for about 30 people).
+Turn on only what is wanted. Reading pictures and "Ask the hub" need the Claude key;
+"Search by meaning" needs the Workers AI binding.
+
+1. Decide who is billed. For Claude: an Anthropic account with a spend limit set.
+2. Claude key: `npx wrangler secret put ANTHROPIC_API_KEY`.
+3. Workers AI: add to `wrangler.jsonc`, beside the other bindings:
+
+   ```jsonc
+   "ai": { "binding": "AI" }
+   ```
+
+   then delete the `AI?:` line from `src/app.d.ts` (the generated types replace it), delete
+   `.svelte-kit`, run `npm run gen`, and commit `worker-configuration.d.ts`. Local
+   development calls the real service and is billed.
+
+4. Run the gates and deploy.
+5. An admin opens Setup, Search, and presses "Switch on" for each feature wanted.
+6. Check: a question on `/search`, and the day's counts in `search_ai_counts`.
+
+Way back: "Switch off" in Setup stops it at once. To remove it altogether:
+`npx wrangler secret delete ANTHROPIC_API_KEY` and take the binding out again.
+
+Before step 5, tell the team that questions are sent to an outside company, and check with
+the coordinators because some volunteers are under 18.
+
+## Live Sunday mode (go-live order, no switch)
+
+Nothing to turn on, no new secret, but deploy in this order:
+
+1. `npm run db:migrate` (migration `0050_live_runs.sql`).
+2. `npm run deploy:realtime` (the sidecar's new `/live` route).
+3. Deploy the app.
+
+Then check on the live site with two devices on a service day: start, one Go, End. Nothing is emailed and the Sheet is not touched.
+
+## Sunday recap: online viewer numbers (nothing built, no switch)
+
+The recap has a box a coordinator types the number into; the hub calls no outside service. An automatic number would need: which video service the stream goes to, an API key or sign-in for the church's own channel held as a Worker secret, a read after the service ends (from the pull, never a public request), only a total stored (no viewer details), and the typed number winning over the automatic one. Check the service's terms and who owns the account first (`docs/OWNERSHIP.md`). Nothing in the recap, thanks or practice emails anyone.
+
 ## After each step
 
 - [ ] `/admin` and `/admin/report` look right the next morning.
 - [ ] No "something went wrong" email from the script.
 - [ ] A coordinator, not only the maintainer, has tried the new path.
 - [ ] The step and its date are recorded in `AV Rota/CLAUDE.md` and this file.
+
+## Later: joining the fault log to the Sheet's problem report (not built, no switch)
+
+Gear faults (`faults` table, `/admin/faults`) and the Sheet's `reportProblem` form (`/my/problem`, `FORMS_IN_APP`) are separate on purpose: reporting a fault emails nobody and writes nothing to the Sheet. To join them: after storing a fault with "is it stopping you" = yes, call the existing `reportProblem` action in the background (`waitUntil`) with the item's name and the words, only while `FORMS_IN_APP` and the Sheet's `SITE_FORMS` are on; record "sent" or "failed" on the fault row (a new column); never make the reporter wait; never send for a repeat tap. Test with Nathan only.

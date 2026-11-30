@@ -5,11 +5,16 @@ import { env } from 'cloudflare:workers';
 import { feedLinks, resetSalt } from '#lib/server/calendar-feed.js';
 import { audit } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
+import { todayIso } from '#lib/server/db.js';
+import { loadMySundays } from '#lib/server/team-sundays.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const { rota } = requireCan(locals, 'team.enter', url);
-	return { links: await feedLinks(env, env.DB, rota, url) };
+	const links = await feedLinks(env, env.DB, rota, url);
+	// Without a feed, the one-off file for the next Sunday is the way: the empty state links to it.
+	const nextId = links ? null : ((await loadMySundays(env.DB, rota, todayIso())).next?.id ?? null);
+	return { links, nextId };
 };
 
 export const actions: Actions = {

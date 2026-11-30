@@ -5,6 +5,7 @@
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { STEP_INFO, type PathStep } from '#lib/training-paths.js';
+	import { stepPoints } from '#lib/xp.js';
 
 	type Mark = { doneAt: string; doneBy: string; sunday: string | null; note?: string } | null;
 	type Step = PathStep & { mark?: Mark };
@@ -16,6 +17,7 @@
 		guideTitle = (slug: string) => slug,
 		courseTitle = (slug: string) => slug,
 		interactive = false,
+		xp = false,
 		opened = $bindable({}),
 		action
 	}: {
@@ -30,6 +32,8 @@
 		 * the track above the list, which opens a step and scrolls to it.
 		 */
 		interactive?: boolean;
+		/** Show the XP each step gives (the volunteer own path only). */
+		xp?: boolean;
 		opened?: Record<string, boolean>;
 		action?: Snippet<[Step]>;
 	} = $props();
@@ -46,6 +50,14 @@
 		return `Signed off by ${m.doneBy} for ${m.sunday ? fmt(m.sunday) : fmt(m.doneAt)}`;
 	};
 </script>
+
+{#snippet xpChip(s: Step)}
+	{#if xp && stepPoints(s.kind)}
+		<span class="xpchip" class:signed={STEP_INFO[s.kind].who === 'coordinator'}>
+			<Icon name="bolt" size={12} stroke={2.6} />{s.mark ? '' : '+'}{stepPoints(s.kind)} XP
+		</span>
+	{/if}
+{/snippet}
 
 {#snippet detail(s: Step)}
 	{#if s.kind === 'guide' && s.ref}
@@ -67,7 +79,13 @@
 	{#if action}<div class="act">{@render action(s)}</div>{/if}
 {/snippet}
 
-<ol class="path" style:--job={`var(--${tone})`} style:--jobbg={`var(--${tone}bg)`}>
+<ol
+	class="path"
+	style:--job={`var(--${tone})`}
+	style:--jobbg={`var(--${tone}bg)`}
+	style:--jobsolid={`var(--${tone}solid)`}
+	data-tour="path-steps"
+>
 	{#each steps as s, i (s.id)}
 		<li class="step" class:done={!!s.mark} class:next={s.id === nextId} id="step-{s.id}">
 			<span class="num" aria-hidden="true">
@@ -84,7 +102,7 @@
 							<span class="kind">
 								{STEP_INFO[s.kind].label}{#if s.id === nextId}<span class="up-next">
 										Next
-									</span>{/if}{#if s.mark}<span class="isdone">Done</span>{/if}
+									</span>{/if}{#if s.mark}<span class="isdone">Done</span>{/if}{@render xpChip(s)}
 							</span>
 							<span class="title">{s.title}</span>
 						</span>
@@ -95,7 +113,9 @@
 			{:else}
 				<div class="body">
 					<p class="kind">
-						{STEP_INFO[s.kind].label}{#if s.id === nextId}<span class="up-next">Next</span>{/if}
+						{STEP_INFO[s.kind].label}{#if s.id === nextId}<span class="up-next">
+								Next
+							</span>{/if}{@render xpChip(s)}
 					</p>
 					<h3 class="title">{s.title}</h3>
 					{@render detail(s)}
@@ -106,6 +126,24 @@
 </ol>
 
 <style>
+	.xpchip {
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+		margin-left: var(--s-2);
+		padding: 1px var(--s-2);
+		border-radius: var(--r-pill);
+		background: color-mix(in srgb, var(--game-sky) 14%, var(--sf));
+		color: var(--game-sky);
+		font-size: var(--t-xs);
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+	.xpchip.signed {
+		background: color-mix(in srgb, var(--game-iris) 14%, var(--sf));
+		color: var(--game-iris);
+	}
 	.path {
 		list-style: none;
 		margin: 0;
@@ -113,7 +151,10 @@
 		display: grid;
 		gap: var(--s-3);
 	}
+	/* A trail: a short line joins one step to the next, filled once the step is done. Only the
+	   next step is lit (the job's colour, solid); done steps are ticked, the rest are quiet. */
 	.step {
+		position: relative;
 		display: grid;
 		grid-template-columns: 56px 1fr;
 		gap: var(--s-4);
@@ -124,6 +165,18 @@
 		transition:
 			background-color var(--dur-2) var(--ease-out),
 			border-color var(--dur-2) var(--ease-out);
+	}
+	.step:not(:last-child)::after {
+		content: '';
+		position: absolute;
+		top: 100%;
+		left: calc(var(--s-4) + 27px);
+		width: 3px;
+		height: var(--s-3);
+		background: var(--ln2);
+	}
+	.step.done:not(:last-child)::after {
+		background: var(--ok);
 	}
 	.step.next {
 		border-color: var(--job);
@@ -140,9 +193,13 @@
 		place-items: center;
 		font-size: var(--t-xl);
 		font-weight: 700;
-		color: var(--job);
-		background: var(--jobbg);
+		color: var(--ink2);
+		background: var(--sf2);
 		font-variant-numeric: tabular-nums;
+	}
+	.next .num {
+		color: var(--sf);
+		background: var(--jobsolid);
 	}
 	.done .num {
 		color: var(--ok);
@@ -241,6 +298,9 @@
 			width: 44px;
 			height: 44px;
 			font-size: 1.25rem;
+		}
+		.step:not(:last-child)::after {
+			left: calc(var(--s-4) + 21px);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

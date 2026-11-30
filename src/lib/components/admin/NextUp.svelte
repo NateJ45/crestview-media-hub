@@ -21,7 +21,9 @@
 </script>
 
 <Card
+	tour="admin-next-up"
 	class={extra}
+	sem="next-up"
 	title={week ? `Next up, ${day}` : 'Next up'}
 	figure={week ? `${week.filled} of ${week.needed} filled` : undefined}
 	figureTone={week && week.open === 0 ? 'ok' : 'default'}

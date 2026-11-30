@@ -201,6 +201,29 @@
 
 	<Card class="s-12" pad="lg" title="How stretched the team is">
 		<KpiStrip label="Rota health" items={[...healthKpis]} />
+		<KpiStrip
+			label="What to watch"
+			items={[
+				{
+					label: 'Jobs short of people',
+					value: h.jobsUnderThree,
+					hint: 'fewer than three people trained to do it alone',
+					tone: h.jobsUnderThree ? 'warn' : 'ok'
+				},
+				{
+					label: 'People over their share',
+					value: h.peopleOverAsked,
+					hint: 'down for more than two Sundays in a month, or more than they asked',
+					tone: h.peopleOverAsked ? 'warn' : 'ok'
+				},
+				{
+					label: 'Open jobs nobody fits',
+					value: h.cannotFill,
+					hint: 'in the next eight weeks',
+					tone: h.cannotFill ? 'warn' : 'ok'
+				}
+			]}
+		/>
 	</Card>
 
 	{#if h.goal}

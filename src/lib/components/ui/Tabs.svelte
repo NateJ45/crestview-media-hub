@@ -6,13 +6,19 @@
 	// narrow screen it scrolls sideways, with a fade at the edge that has more behind it,
 	// and the active tab is brought into view. Every tab is a link, so nothing is swipe-only.
 	import { onMount } from 'svelte';
+	import Icon from '../Icon.svelte';
+	import { sem as lookup, semKeyForPath } from '#lib/semantics.js';
 
 	let {
 		items,
 		current,
-		label = 'Views'
+		label = 'Views',
+		tour
 	}: {
-		items: { href: string; label: string }[];
+		/** A `data-tour` key for the whole row; an item may carry its own `tour`. */
+		tour?: string;
+		/** `sem`: a key in #lib/semantics.ts; default, the entry for the tab's own page. */
+		items: { href: string; label: string; sem?: string; name?: string; tour?: string }[];
 		/** The href of the active tab. */
 		current: string;
 		/** Accessible name of the navigation. */
@@ -41,6 +47,16 @@
 		measure();
 	}
 
+	// Views of one page (?tab=) share a path: only give them icons when asked, so three tabs
+	// never wear the same one.
+	const keys = $derived.by(() => {
+		const paths = items.map((i) => i.href.split('?')[0]);
+		return items.map((i, n) => {
+			if (i.sem) return i.sem;
+			return paths.indexOf(paths[n]) === paths.lastIndexOf(paths[n]) ? semKeyForPath(i.href) : null;
+		});
+	});
+
 	onMount(() => {
 		reveal();
 		const ro = new ResizeObserver(measure);
@@ -54,11 +70,29 @@
 	});
 </script>
 
-<nav aria-label={label} class="tabs" class:more-left={more.left} class:more-right={more.right}>
+<nav
+	aria-label={label}
+	class="tabs"
+	class:more-left={more.left}
+	class:more-right={more.right}
+	data-tour={tour}
+>
 	<div class="row" bind:this={scroller} onscroll={measure}>
-		{#each items as item (item.href)}
+		{#each items as item, n (item.href)}
 			{@const on = item.href === current}
-			<a href={item.href} class="tab" class:on aria-current={on ? 'page' : undefined}>
+			{@const k = keys[n]}
+			<a
+				href={item.href}
+				class="tab"
+				class:on
+				aria-current={on ? 'page' : undefined}
+				aria-label={item.name}
+				data-vt-tab
+				data-tour={item.tour}
+			>
+				{#if k}<span class="ti" data-hue={lookup(k).hue} aria-hidden="true">
+						<Icon name={lookup(k).icon} size={17} />
+					</span>{/if}
 				{item.label}
 				{#if on}<span class="mark" aria-hidden="true"></span>{/if}
 			</a>
@@ -104,6 +138,7 @@
 		display: flex;
 		align-items: center;
 		min-height: var(--btn-h);
+		gap: var(--s-2);
 		padding: 0 var(--s-4);
 		color: var(--ink2);
 		font-size: var(--t-base);
@@ -122,6 +157,10 @@
 		outline: 3px solid var(--acc);
 		outline-offset: -3px;
 		border-radius: var(--r-sm);
+	}
+	.ti {
+		display: inline-flex;
+		color: var(--hue);
 	}
 	.tab.on {
 		color: var(--acc);

@@ -31,7 +31,8 @@
 
 	const pos = (n: number) => `${max > 0 ? Math.min(100, Math.max(0, (n / max) * 100)) : 0}%`;
 	const days = (n: number) => `${n} ${n === 1 ? 'Sunday' : 'Sundays'}`;
-	const tone = { info: 'var(--sky)', warn: 'var(--warn)', bad: 'var(--bad)' };
+	// Over the line is amber with its words, never red: red is for status (Live) only.
+	const tone = { info: 'var(--sky)', warn: 'var(--warn)', bad: 'var(--warn)' };
 </script>
 
 <div class="dd">

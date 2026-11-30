@@ -41,7 +41,7 @@
 </script>
 
 {#if revisions.length}
-	<section id="history">
+	<section id="history" data-tour="history">
 		<Card
 			pad="flush"
 			title="History"

@@ -12,6 +12,7 @@ import {
 	receivedLabel,
 	sundayOnOrAfter,
 	weekOrder,
+	withoutEmptyLabel,
 	type ParsedBlocking,
 	type ParsedOrder
 } from './worship';
@@ -239,5 +240,15 @@ describe('receivedLabel', () => {
 	it('says the weekday within a week, the date after', () => {
 		expect(receivedLabel(WED, new Date('2026-11-20T12:00:00Z'))).toBe('Wednesday 1:13pm');
 		expect(receivedLabel(WED, new Date('2026-12-20T12:00:00Z'))).toBe('Nov 18, 1:13pm');
+	});
+});
+
+describe('withoutEmptyLabel', () => {
+	it('drops a label with nothing after it and keeps real words', () => {
+		expect(withoutEmptyLabel('Scripture:')).toBe('');
+		expect(withoutEmptyLabel('Scripture: ')).toBe('');
+		expect(withoutEmptyLabel('Message · Scripture:')).toBe('Message');
+		expect(withoutEmptyLabel('Scripture: John 3:16')).toBe('Scripture: John 3:16');
+		expect(withoutEmptyLabel('Prayer of confession')).toBe('Prayer of confession');
 	});
 });

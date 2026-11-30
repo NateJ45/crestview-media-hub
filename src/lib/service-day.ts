@@ -4,7 +4,13 @@
 // /admin/staff), so none of them is left on a Sunday that ended hours ago while My Sundays has
 // moved on. Pure, so the rule is tested with a fixed clock (service-day.spec.ts).
 import type { Service, Setup } from '#lib/rota-types.js';
-import { churchClock, servicesOver, type ServiceLike } from '#lib/service-status.js';
+import { PACK_MINUTES } from '#lib/console.js';
+import {
+	LIVE_MINUTES,
+	churchClock,
+	serviceMinutes,
+	type ServiceLike
+} from '#lib/service-status.js';
 import { jobsOf, serviceTime, type ServiceName } from '#lib/team.js';
 
 const NAMES: ServiceName[] = ['Contemporary', 'Traditional'];
@@ -43,10 +49,58 @@ export function servicesOn(
 	return [...out].map(([name, time]) => ({ name, time }));
 }
 
+/** Where a day's services stand: still to start, on now, or over (packed down). */
+export type ServiceState = 'upcoming' | 'on' | 'over';
+
+/**
+ * The one rule for "has this happened yet": on from the first start until the last service's
+ * pack down ends (console.ts), then over. A day with no timed service (a special row) stays
+ * upcoming on the day itself and is over at midnight.
+ */
+export function serviceState(now: Date, date: string, services: ServiceLike[]): ServiceState {
+	const clock = churchClock(now);
+	const day = date.slice(0, 10);
+	if (day !== clock.date) return day < clock.date ? 'over' : 'upcoming';
+	if (!services.length) return 'upcoming';
+	const starts = services.map((s) => serviceMinutes(s.time));
+	if (clock.minutes < Math.min(...starts)) return 'upcoming';
+	return clock.minutes >= Math.max(...starts) + LIVE_MINUTES + PACK_MINUTES ? 'over' : 'on';
+}
+
+type Row = Pick<Service, 'date' | 'special' | 'slots'>;
+
+/** `serviceState` for one row: the person's own services when they have a job on it, else all. */
+export function rowState(
+	now: Date,
+	row: Row,
+	setup: Setup | null | undefined,
+	rota?: string
+): ServiceState {
+	const date = row.date.slice(0, 10);
+	let services = rota ? servicesOn([row], setup, date, rota) : [];
+	if (!services.length) services = servicesOn([row], setup, date);
+	return serviceState(now, date, services);
+}
+
+/**
+ * True only for a row dated today whose services are over. Lists that already start at `today`
+ * use this, so an older date is left to the query (and a test's fixed `today` stays itself).
+ */
+export function finishedToday(
+	now: Date,
+	row: Row,
+	setup: Setup | null | undefined,
+	rota?: string
+): boolean {
+	return (
+		row.date.slice(0, 10) === churchClock(now).date && rowState(now, row, setup, rota) === 'over'
+	);
+}
+
 /** Today's date on the church clock, or the next day once all of `services` (today's) are over. */
 export function currentServiceDay(now: Date, services: ServiceLike[]): string {
 	const { date } = churchClock(now);
-	return servicesOver(now, { isoDate: date, services }) ? nextDay(date) : date;
+	return serviceState(now, date, services) === 'over' ? nextDay(date) : date;
 }
 
 /**

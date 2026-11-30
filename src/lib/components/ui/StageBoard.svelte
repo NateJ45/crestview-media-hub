@@ -24,6 +24,8 @@
 	} from '#lib/stage-board.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { cardCrossfade, listFlip } from '#lib/motion.js';
+	import IconTile from './IconTile.svelte';
+	import { sem as lookup } from '#lib/semantics.js';
 	import Menu from './Menu.svelte';
 	import Segmented from './Segmented.svelte';
 
@@ -38,8 +40,13 @@
 		cardLabel,
 		label,
 		empty = 'Nothing here',
-		nothingYet
+		nothingYet,
+		filter,
+		onshown,
+		tour
 	}: {
+		/** A `data-tour` key (#lib/tours). */
+		tour?: string;
 		stages: Stage[];
 		cards: T[];
 		/** Draws one card's content (no wrapper, no move control: the board adds those). */
@@ -60,6 +67,10 @@
 		/** Shown in the first column when the whole board is empty (a compact EmptyState).
 		 *  The columns are always drawn, so the flow is learnt before the first card. */
 		nothingYet?: Snippet;
+		/** Show only the cards this keeps (a "Mine" view); the others stay on the board, hidden. */
+		filter?: (card: T) => boolean;
+		/** Told the whole list as the screen shows it (moves in flight counted), for a progress meter. */
+		onshown?: (cards: T[]) => void;
 	} = $props();
 
 	const uid = $props.id();
@@ -70,7 +81,8 @@
 		overrides = {};
 	});
 	const shown = $derived(withOverrides(cards, overrides));
-	const by = $derived(groupByStage(stages, shown));
+	const by = $derived(groupByStage(stages, filter ? shown.filter(filter) : shown));
+	$effect(() => onshown?.(shown));
 
 	let current = $state('');
 	const currentStage = $derived(stages.some((s) => s.id === current) ? current : stages[0]?.id);
@@ -246,7 +258,7 @@
 	const cols = $derived(
 		stages
 			.map((s) =>
-				s.collapsed && !open[s.id] && !narrow ? 'minmax(170px, 0.85fr)' : 'minmax(200px, 1fr)'
+				s.collapsed && !open[s.id] && !narrow ? 'minmax(200px, 0.85fr)' : 'minmax(216px, 1fr)'
 			)
 			.join(' ')
 	);
@@ -271,7 +283,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="sb" class:dragging={!!drag}>
+<div class="sb" class:dragging={!!drag} data-tour={tour}>
 	<p class="visually-hidden" role="status" aria-live="polite">{said}</p>
 	{#if error}
 		<p class="err" role="alert">{error}</p>
@@ -310,22 +322,23 @@
 				data-stage={s.id}
 				aria-labelledby="{uid}-{s.id}"
 			>
-				<header class="head">
+				<header class="head tinted" data-hue={lookup(s.sem ?? 'stage-closed').hue}>
+					<IconTile sem={s.sem ?? 'stage-closed'} size="sm" />
 					<h3 id="{uid}-{s.id}">{s.label}</h3>
 					<span class="count" aria-label="{list.length} {list.length === 1 ? 'card' : 'cards'}">
 						{list.length}
 					</span>
-					{#if s.collapsed && !narrow}
-						<button
-							type="button"
-							class="fold"
-							aria-expanded={!folded}
-							onclick={() => (open[s.id] = !open[s.id])}
-						>
-							{folded ? 'Show' : 'Hide'}<span class="visually-hidden"> {s.label}</span>
-						</button>
-					{/if}
 				</header>
+				{#if s.collapsed && !narrow}
+					<button
+						type="button"
+						class="fold"
+						aria-expanded={!folded}
+						onclick={() => (open[s.id] = !open[s.id])}
+					>
+						{folded ? 'Show' : 'Hide'}<span class="visually-hidden"> {s.label}</span>
+					</button>
+				{/if}
 				{#if s.hint}<p class="hint">{s.hint}</p>{/if}
 				{#if !folded}
 					<ul class="cards">
@@ -384,6 +397,34 @@
 </div>
 
 <style>
+	.head.tinted {
+		border-radius: var(--r-sm);
+		background: var(--huebg);
+		box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--hue) 55%, transparent);
+		padding: var(--s-1) var(--s-2);
+		min-height: 2.75rem;
+	}
+	/* Icon, name and count stay on one line in every column; only a Show button may drop. */
+	.head.tinted h3 {
+		flex: 1 1 0;
+		font-size: var(--t-sm);
+		line-height: 1.25;
+		white-space: nowrap;
+	}
+	.col > .fold {
+		align-self: flex-start;
+	}
+	@media (max-width: 719.98px) and (prefers-reduced-motion: no-preference) {
+		.col.cur {
+			animation: stage-in var(--dur-move) var(--ease-out);
+		}
+	}
+	@keyframes stage-in {
+		from {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+	}
 	.sb {
 		min-width: 0;
 	}
@@ -405,7 +446,8 @@
 		position: relative;
 		display: grid;
 		gap: var(--gutter);
-		align-items: start;
+		/* Columns share the row's height. */
+		align-items: stretch;
 		overflow-x: auto;
 		padding-bottom: var(--s-3);
 		scrollbar-color: var(--ln2) var(--sf2);

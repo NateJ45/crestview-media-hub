@@ -5,14 +5,23 @@
 	import { Badge, Card } from '#lib/components/ui/index.js';
 	import { kindName, receivedLabel, WORSHIP_SERVICES, type WorshipWeek } from '#lib/worship.js';
 
-	let { week, orderHref }: { week: WorshipWeek; orderHref?: string } = $props();
+	let {
+		week,
+		orderHref,
+		bare = false
+	}: {
+		week: WorshipWeek;
+		orderHref?: string;
+		/** No card around it: for a panel that already has its own surface (This Sunday's inspector). */
+		bare?: boolean;
+	} = $props();
 
 	const any = $derived(WORSHIP_SERVICES.some((s) => week.files[s].length));
 	const fileKind = (ext: string) =>
 		ext === 'pdf' ? 'PDF, opens here' : ext === 'docx' || ext === 'doc' ? 'Word file' : 'File';
 </script>
 
-<Card title="This week's worship documents" pad="flush">
+{#snippet body()}
 	{#if any}
 		{#each WORSHIP_SERVICES.filter((s) => week.files[s].length) as s (s)}
 			<div class="svc">
@@ -54,9 +63,33 @@
 			This Sunday's orders of worship are not here yet. Usually here by Wednesday evening.
 		</p>
 	{/if}
-</Card>
+{/snippet}
+
+{#if bare}
+	<h2 class="bare-h">
+		<Icon name="book" size={18} stroke={2.3} />This week's worship documents
+	</h2>
+	<div class="bare">{@render body()}</div>
+{:else}
+	<Card title="This week's worship documents" pad="flush">{@render body()}</Card>
+{/if}
 
 <style>
+	.bare-h {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0 0 var(--s-2);
+		font-size: var(--t-base);
+		font-weight: 700;
+	}
+	.bare :global(.svc) {
+		padding: var(--s-1) 0;
+	}
+	.bare .foot,
+	.bare .calm {
+		padding: var(--s-1) 0;
+	}
 	.svc {
 		padding: var(--s-4) var(--s-5) 0;
 	}

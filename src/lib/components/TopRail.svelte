@@ -8,16 +8,17 @@
 	// load (`page.data.rail`), so it is drawn whole with the page. docs/DESIGN.md "Top rail".
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
+	import { changed } from '#lib/motion.js';
 	import AccountMenu from './AccountMenu.svelte';
 	import SyncState from './SyncState.svelte';
 	import IconButton from './ui/IconButton.svelte';
+	import NoticeBell from './notices/NoticeBell.svelte';
 	import ServiceClock from './ServiceClock.svelte';
 	import { openSearch } from './wiki/search-state.svelte.js';
 	import { hubHome } from '#lib/hub-home.js';
 	import {
 		CHIP_HREF,
 		badgeCount,
-		bellLabel,
 		beThereWords,
 		cantHref,
 		needsLabel,
@@ -43,7 +44,13 @@
 	const workspace = $derived(railWorkspace(roles, path));
 	const plan = $derived(railPlan(roles, workspace, data));
 	const chip = $derived(data.sunday ? sundayChip(data.sunday) : null);
-	const bethere = $derived(data.sunday ? beThereWords(data.sunday.confirmed) : null);
+	const bethere = $derived(
+		data.sunday
+			? data.sunday.shadow
+				? { text: 'Watching', tone: 'neutral' as const }
+				: beThereWords(data.sunday.confirmed)
+			: null
+	);
 	const adminSide = $derived(workspace === 'admin');
 
 	// The service clock (ServiceClock.svelte) is lit only by the church clock and the service
@@ -56,7 +63,7 @@
 	const onForYou = $derived(path.startsWith('/my/for-you'));
 </script>
 
-<header class="toprail" data-workspace={workspace}>
+<header class="toprail" data-workspace={workspace} data-tour-inset="top">
 	<a href={hubHome(roles, path)} class="logo" aria-label="Media Team, hub home">
 		<img src={logo} alt="Crestview Presbyterian Church" width="133" height="32" />
 	</a>
@@ -69,6 +76,7 @@
 		<a
 			href={CHIP_HREF}
 			class="chip"
+			data-tour="next-sunday"
 			class:wide-only={adminSide}
 			aria-label="{chip.label}. {bethere.text}."
 			aria-current={path === CHIP_HREF ? 'page' : undefined}
@@ -77,7 +85,7 @@
 				<span class="long">{chip.text}</span>
 				<span class="brief">{chip.short}</span>
 			</span>
-			<span class="there" data-tone={bethere.tone}>
+			<span class="there" data-tone={bethere.tone} use:changed>
 				<Icon name={bethere.tone === 'ok' ? 'check' : 'clock'} size={16} stroke={2.6} />
 				<span>{bethere.text}</span>
 			</span>
@@ -88,48 +96,45 @@
 
 	<span class="gap"></span>
 
-	<button type="button" class="find" data-search-opener onclick={() => openSearch()}>
+	<button
+		type="button"
+		class="find"
+		data-search-opener
+		data-tour="search"
+		onclick={() => openSearch()}
+	>
 		<Icon name="search" size={20} />
 		<span class="find-word">Search</span>
 		<span class="kbd" aria-hidden="true">Ctrl K</span>
 	</button>
-	<span class="rb find-icon">
+	<span class="rb find-icon" data-tour="search">
 		<IconButton icon="search" label="Search" data-search-opener onclick={() => openSearch()} />
 	</span>
 
 	{#if plan.bell}
-		<span class="rb bell">
-			<IconButton
-				icon="bell"
-				label={bellLabel(data.forYou)}
-				href="/my/for-you"
-				aria-current={onForYou ? 'page' : undefined}
-			/>
-			{#if data.forYou > 0}
-				<span class="badge" aria-hidden="true">{badgeCount(data.forYou)}</span>
-			{/if}
+		<span class="rb bell" data-tour="bell">
+			<NoticeBell count={data.forYou} items={data.notices ?? []} current={onForYou} />
 		</span>
 	{/if}
 
-	{#if plan.quick === 'cant' && data.sunday}
+	{#if plan.quick === 'cant' && data.sunday && !data.sunday.shadow && path !== CHIP_HREF}
 		<a href={cantHref(data.sunday.id)} class="quick">I can't make it</a>
-	{:else if plan.quick === 'needs' && data.needs !== null}
-		<a href="/admin" class="quick" aria-label={needsLabel(data.needs)}>
-			Needs you{#if data.needs > 0}<span class="count" aria-hidden="true">
-					{badgeCount(data.needs)}
-				</span>{/if}
-		</a>
 	{/if}
 
 	{#if plan.lampHref}
-		<ServiceClock day={page.data.sunday ?? null} mine={clockMine} href={plan.lampHref} />
+		<ServiceClock
+			day={page.data.sunday ?? null}
+			mine={clockMine}
+			live={data.live ?? null}
+			href={plan.lampHref}
+		/>
 	{/if}
 
 	{#if plan.sync}
 		<div class="sync-wide"><SyncState compact onLight /></div>
 	{/if}
 
-	<div class="me"><AccountMenu {who} placement="rail" /></div>
+	<div class="me" data-tour="profile-menu"><AccountMenu {who} placement="rail" /></div>
 </header>
 
 <style>
@@ -253,29 +258,6 @@
 	.rb :global(.ib:focus-visible) {
 		outline-color: var(--r-focus);
 	}
-	.badge,
-	.count {
-		min-width: 18px;
-		height: 18px;
-		padding: 0 5px;
-		border-radius: var(--r-pill);
-		background: #ffffff;
-		color: var(--acc);
-		font-size: var(--t-xs);
-		font-weight: 700;
-		line-height: 18px;
-		text-align: center;
-		font-variant-numeric: tabular-nums;
-	}
-	/* Dark theme: --acc is the light sky, so the badge flips to the sky with navy ink. */
-	.badge {
-		position: absolute;
-		top: 2px;
-		right: 0;
-		pointer-events: none;
-		box-shadow: 0 0 0 2px var(--chrome);
-	}
-
 	.quick {
 		display: none;
 		align-items: center;
@@ -423,15 +405,6 @@
 		.rb :global(.ib:hover) {
 			background: var(--sf2);
 			color: var(--ink);
-		}
-		.badge {
-			background: var(--btn);
-			color: var(--btnink);
-			box-shadow: 0 0 0 2px var(--bg);
-		}
-		.count {
-			background: var(--btn);
-			color: var(--btnink);
 		}
 		.quick {
 			background: var(--sf);

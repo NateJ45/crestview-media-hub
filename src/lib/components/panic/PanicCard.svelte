@@ -1,0 +1,299 @@
+<script lang="ts">
+	// One "Something's wrong" card, drawn for a dark, noisy booth: the symptom, up to five
+	// big numbered steps to tick off, who to grab, and the safe fallback. Used by PanicCards
+	// and as the live preview in the editor (docs/DESIGN.md "Panic cards").
+	import Badge from '#lib/components/ui/Badge.svelte';
+	import { jobWords } from '#lib/gear.js';
+	import type { PanicCardView } from '#lib/panic.js';
+	import GearState from '../gear/GearState.svelte';
+	import Icon from '../Icon.svelte';
+
+	let {
+		card,
+		tried = [],
+		ontry,
+		headingId,
+		level = 2
+	}: {
+		card: PanicCardView;
+		/** Step numbers (1 to 5) already tried. */
+		tried?: number[];
+		/** Leave out for a read-only preview. */
+		ontry?: (step: number) => void;
+		headingId?: string;
+		level?: 2 | 3;
+	} = $props();
+</script>
+
+<article class="pc" style:--jobc={card.job ? `var(--${card.job}solid)` : 'var(--sky)'}>
+	<header>
+		<span class="tags">
+			<Badge tone={card.job || 'neutral'} dot>{jobWords(card.job)}</Badge>
+			{#if card.draft}<Badge tone="warn">Draft to check</Badge>{/if}
+		</span>
+		<svelte:element this={`h${level}`} class="symptom" id={headingId} tabindex="-1">
+			{card.title}
+		</svelte:element>
+	</header>
+
+	{#if ontry}<p class="how">Tap a step when you have tried it.</p>{/if}
+	<ol class="steps">
+		{#each card.tries as t, i (i)}
+			{@const done = tried.includes(i + 1)}
+			<li class:done data-find="step-{i + 1}">
+				{#if ontry}
+					<button type="button" class="step" aria-pressed={done} onclick={() => ontry(i + 1)}>
+						<span class="num" aria-hidden="true">
+							{#if done}<Icon name="check" size={22} stroke={3} />{:else}{i + 1}{/if}
+						</span>
+						<span class="words">{t.text}</span>
+						<span class="tag">{done ? 'Tried' : 'Tap when tried'}</span>
+					</button>
+				{:else}
+					<span class="step">
+						<span class="num" aria-hidden="true">{i + 1}</span>
+						<span class="words">{t.text}</span>
+					</span>
+				{/if}
+				{#if t.guide}
+					<a class="guide" href="/wiki/{t.guide.slug}">
+						<Icon name="book" size={18} />Guide: {t.guide.title}
+					</a>
+				{/if}
+			</li>
+		{/each}
+	</ol>
+
+	<div class="after">
+		<div class="box grab">
+			<Icon name="team" size={26} />
+			<p><strong>Who to grab</strong>{card.grab}</p>
+		</div>
+		<div class="box fall">
+			<Icon name="alert" size={26} />
+			<p><strong>If all else fails</strong>{card.fallback}</p>
+		</div>
+	</div>
+
+	{#if card.docs?.length}
+		<ul class="gear" aria-label="Documents on this card">
+			{#each card.docs as d (d.id)}
+				<li>
+					<a href="/wiki/library/{d.id}">
+						<Icon name="note" size={18} />
+						<span class="gname">{d.title}{d.old ? ' (not current)' : ''}</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+
+	{#if card.gear.length}
+		<ul class="gear" aria-label="Gear on this card">
+			{#each card.gear as g (g.id)}
+				<li>
+					<a href="/my/gear/{g.id}">
+						<span class="gname">{g.name}{g.room ? `, ${g.room}` : ''}</span>
+						<GearState state={g.state} />
+					</a>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+</article>
+
+<style>
+	.pc {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	header {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		padding-left: var(--s-4);
+		border-left: 6px solid var(--jobc);
+	}
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+	.symptom {
+		margin: 0;
+		font-size: var(--t-2xl);
+		font-weight: 700;
+		line-height: 1.15;
+	}
+	.symptom:focus {
+		outline: none;
+	}
+	.how {
+		display: none;
+		margin: 0;
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	.steps,
+	.gear {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.step {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		width: 100%;
+		min-height: calc(var(--btn-h-lg) + var(--s-4));
+		padding: var(--s-3) var(--s-4);
+		border: 0;
+		border-radius: var(--r-md);
+		background: var(--sf);
+		box-shadow: inset 0 0 0 2px var(--ln2);
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-lg);
+		font-weight: 600;
+		line-height: 1.35;
+		text-align: left;
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out),
+			transform var(--dur-1) var(--press);
+	}
+	button.step {
+		cursor: pointer;
+	}
+	button.step:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.num {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 50%;
+		background: var(--accbg);
+		color: var(--acc);
+		font-variant-numeric: tabular-nums;
+		font-weight: 700;
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			color var(--dur-2) var(--ease-out);
+	}
+	.words {
+		flex: 1;
+		min-width: 0;
+	}
+	.tag {
+		flex: none;
+		font-size: var(--t-xs);
+		font-weight: 700;
+		color: var(--ink3);
+	}
+	.done .step {
+		background: var(--accbg);
+		box-shadow: inset 0 0 0 2px var(--acc);
+	}
+	.done .num {
+		background: var(--acc);
+		color: var(--sf);
+	}
+	.done .tag {
+		color: var(--acc);
+	}
+	.guide {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--tap);
+		padding: 0 var(--s-4);
+		font-weight: 600;
+	}
+	.after {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+		gap: var(--s-3);
+	}
+	.box {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-3);
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		font-size: var(--t-md);
+		line-height: 1.4;
+	}
+	.box :global(svg) {
+		flex: none;
+	}
+	.box p {
+		margin: 0;
+		min-width: 0;
+	}
+	.box strong {
+		display: block;
+		font-size: var(--t-sm);
+	}
+	.grab {
+		background: var(--accbg);
+	}
+	.grab :global(svg) {
+		color: var(--acc);
+	}
+	.fall {
+		background: var(--warnbg);
+	}
+	.fall :global(svg) {
+		color: var(--warn);
+	}
+	.gear {
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+	.gear a {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: var(--tap);
+		padding: var(--s-1) var(--s-2) var(--s-1) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sf2);
+		color: var(--ink);
+		text-decoration: none;
+		font-size: var(--t-sm);
+		font-weight: 600;
+	}
+	@media (max-width: 480px) {
+		.how {
+			display: block;
+		}
+		.step {
+			gap: var(--s-3);
+			padding-inline: var(--s-3);
+			font-size: var(--t-md);
+		}
+		.num {
+			width: 2.25rem;
+			height: 2.25rem;
+		}
+		/* The tick and the colour show it; the button still says pressed to a screen reader. */
+		.tag {
+			display: none;
+		}
+		.symptom {
+			font-size: var(--t-xl, var(--t-2xl));
+		}
+	}
+</style>

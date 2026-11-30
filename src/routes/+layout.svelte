@@ -3,7 +3,8 @@
 	import { onNavigate } from '$app/navigation';
 	import NavProgress from '#lib/components/NavProgress.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
-	import { navDirection, prefersReducedMotion } from '#lib/motion.js';
+	import UpdateNotice from '#lib/components/pwa/UpdateNotice.svelte';
+	import { navKind, prefersReducedMotion } from '#lib/motion.js';
 	import { syncTextSizeFromCookie } from '#lib/text-size.js';
 	import { syncThemeFromCookie } from '#lib/theme.js';
 	import type { LayoutProps } from './$types';
@@ -18,14 +19,20 @@
 
 	// Page changes: a View Transition (DESIGN.md "Motion"). The sidebar, phone header and tab
 	// bar are named in their components so they hold still while the page slides and fades.
-	// Same-page changes (query strings, form re-renders) and reduced motion get no transition.
+	// A view tab on the same page cross-fades; other same-page changes (filters, form
+	// re-renders) and reduced motion get no transition.
 	onNavigate((navigation) => {
 		if (!document.startViewTransition || prefersReducedMotion()) return;
-		if (navigation.from?.url.pathname === navigation.to?.url.pathname) return;
-		document.documentElement.dataset.nav = navDirection(
+		const target = 'event' in navigation ? (navigation.event?.target as Element | null) : null;
+		const kind = navKind(
+			navigation.from?.url.pathname,
+			navigation.to?.url.pathname,
 			navigation.type,
-			'delta' in navigation ? (navigation.delta as number) : undefined
+			'delta' in navigation ? (navigation.delta as number) : undefined,
+			!!target?.closest?.('[data-vt-tab]')
 		);
+		if (!kind) return;
+		document.documentElement.dataset.nav = kind;
 		return new Promise((resolve) => {
 			document.startViewTransition(async () => {
 				resolve();
@@ -47,3 +54,4 @@
 <!-- Feedback for every area (DESIGN.md "Feedback"): the loading bar and the toast stack. -->
 <NavProgress />
 <Toast />
+<UpdateNotice />

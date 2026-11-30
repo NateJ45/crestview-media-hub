@@ -6,9 +6,14 @@ import { landingFor } from '#lib/server/access.js';
 import { requireCan, requireRole } from '#lib/server/guards.js';
 import { getMeta, todayIso } from '#lib/server/db.js';
 import { can } from '#lib/capabilities.js';
-import { forYouCount } from '#lib/server/for-you.js';
 import { formsInApp } from '#lib/server/forms.js';
+import { courseVisibleTo, liveCourses } from '#lib/server/courses.js';
+import { personKey } from '#lib/server/person-key.js';
+import { loadFaces } from '#lib/server/profiles.js';
 import { loadRail } from '#lib/server/rail.js';
+import { loadTourState } from '#lib/server/tours.js';
+import { loadXp, railSlice } from '#lib/server/xp.js';
+import { thanksFor } from '#lib/server/thanks.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -25,8 +30,18 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			(p === '/my/learn' ||
 				p === '/my/learn/courses' ||
 				p === '/my/learn/churchfront' ||
+				p === '/my/learn/progress' ||
+				p === '/my/learn/xp' ||
 				p.startsWith('/my/learn/c/'));
-		const open = p === '/welcome' || p === '/wiki' || p.startsWith('/wiki/') || learn;
+		// And their own notifications (only the kinds their capabilities allow).
+		const notices = can(locals.roles, 'notices.read') && p.startsWith('/my/for-you');
+		const open =
+			p === '/welcome' ||
+			p === '/wiki' ||
+			p.startsWith('/wiki/') ||
+			p === '/search' ||
+			learn ||
+			notices;
 		if (!open) redirect(303, landingFor({ role: locals.role, roles: locals.roles }));
 	}
 	const who =
@@ -34,21 +49,58 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			? requireCan(locals, 'guides.read', url)
 			: requireRole(locals, 'volunteer', url);
 	depends('rota:data'); // ROTA_DEP in live.svelte.ts
+	depends('hub:notices'); // the bell: re-read on focus, navigation and after an answer
+	depends('live:data'); // the rail's clock follows a live run
 	const meta = await getMeta(env.DB);
-	// The "For you" count beside its sidebar and More item. On /my/for-you itself the page
-	// moves the cursor, so the count there is 0.
-	const forYou =
-		who.rota && can(locals.roles, 'team.enter') && url.pathname !== '/my/for-you'
-			? await forYouCount(env.DB, {
-					rota: who.rota,
-					roles: locals.roles,
-					today: todayIso(),
-					now: new Date().toISOString()
-				}).catch(() => 0)
-			: 0;
 	// FORMS_IN_APP = "on": the in-app check-in, training and problem pages exist and the
 	// Google Form links point at them instead (the Google Form stays as a quiet fallback).
-	// The top rail (docs/DESIGN.md "Top rail"): read here so it is drawn with the page.
-	const rail = await loadRail(locals, env.DB, { rota: who.rota, roles: locals.roles }, { forYou });
-	return { ...who, version: meta?.version ?? null, formsInApp: formsInApp(env), forYou, rail };
+	// The top rail (docs/DESIGN.md "Top rail"): read here so it is drawn with the page. Its
+	// bell count is also the number beside For you in the sidebar and More.
+	const rail = await loadRail(
+		locals,
+		env.DB,
+		{ rota: who.rota, key: personKey(locals), roles: locals.roles },
+		{ formsInApp: formsInApp(env) }
+	);
+	const forYou = rail.forYou;
+	// The game layer: the level and ring for the rail, and any level or badge not yet celebrated.
+	// Own numbers only; a failure here never breaks the page.
+	const xpRail = await loadXp(locals, env.DB, {
+		person: personKey(locals),
+		rota: locals.rota ?? null,
+		roles: locals.roles,
+		today: todayIso()
+	})
+		.then((p) => ({ ...railSlice(p), moment: p.moment }))
+		.catch((e) => {
+			console.error('[xp] layout load failed', (e as Error).message);
+			return undefined;
+		});
+	// Thanks not yet shown, for the one gentle moment. The person's own only.
+	const newThanks =
+		can(locals.roles, 'thanks.receive') && locals.rota
+			? await thanksFor(env.DB, locals.rota, 10)
+					.then((t) => t.filter((x) => !x.seenAt))
+					.catch(() => [])
+			: [];
+	// Chosen avatars, for the shared Avatar. Only for people who have the team directory.
+	const faces = can(locals.roles, 'team.directory')
+		? await loadFaces(env.DB).catch(() => ({}))
+		: {};
+	// Is there a course this person can open? The Academy hides its Courses tab until there is.
+	const hasCourses = await liveCourses(env.DB)
+		.then((all) => all.some((c) => courseVisibleTo(locals.roles, c)))
+		.catch(() => true);
+	return {
+		...who,
+		hasCourses,
+		xpRail,
+		newThanks,
+		version: meta?.version ?? null,
+		formsInApp: formsInApp(env),
+		forYou,
+		rail,
+		tours: await loadTourState(env.DB, personKey(locals)),
+		faces
+	};
 };

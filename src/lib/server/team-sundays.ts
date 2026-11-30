@@ -3,6 +3,7 @@
 import type { Checklist, Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { NOT_NEEDED } from '#lib/rota-types.js';
 import { ARRIVE_MINUTES } from '#lib/arrival.js';
+import { finishedToday, serviceDayFor } from '#lib/service-day.js';
 import { serviceMinutes } from '#lib/service-status.js';
 import {
 	JOBS,
@@ -54,6 +55,8 @@ export interface SundayCard {
 	when: string;
 	/** They said "I'll be there" and still hold the jobs they said it for. */
 	confirmed: boolean;
+	/** A newcomer's planned first Sunday (no rota job yet): what they will watch, and with whom. */
+	shadow?: { job: string; buddy: string };
 }
 
 function checklistFor(lists: Checklist[], service: string, role: string) {
@@ -125,6 +128,39 @@ export function toCard(
 	};
 }
 
+/**
+ * A newcomer's planned first Sunday as a row in "Your next Sundays", so the date the Getting
+ * started card names is a date the list shows too (they are not on the rota for it yet, so it
+ * is never the ticket: there is nothing to confirm). Skipped when the rota already has a row
+ * for that day, or the day has gone.
+ */
+export function withFirstSunday(
+	data: MySundaysData,
+	plan: { date: string; jobLabel: string; buddy: string } | null,
+	today: string
+): MySundaysData {
+	if (!plan || plan.date < today) return data;
+	const all = [...(data.next ? [data.next] : []), ...data.upcoming];
+	if (all.some((c) => c.date === plan.date)) return data;
+	const card: SundayCard = {
+		id: `first:${plan.date}`,
+		date: plan.date,
+		special: false,
+		note: '',
+		jobs: [],
+		standby: false,
+		learning: true,
+		away: false,
+		when: inDays(today, plan.date),
+		confirmed: false,
+		shadow: { job: plan.jobLabel, buddy: plan.buddy }
+	};
+	return {
+		...data,
+		upcoming: [...data.upcoming, card].sort((a, b) => a.date.localeCompare(b.date))
+	};
+}
+
 export interface ReadyCard {
 	/** Total checklist steps for the next Sunday's jobs, and how many are ticked. */
 	checklistSteps: number;
@@ -139,12 +175,25 @@ export interface MySundaysData {
 	upcoming: SundayCard[];
 	coordinators: string;
 	version: string;
+	/** You had a job today and your services are over (packed down): today has left the lists. */
+	servedToday: boolean;
+}
+
+/** The team's current service day: today, or tomorrow once every service today is over. */
+export async function currentTeamDay(
+	db: D1Database,
+	today: string,
+	now = new Date()
+): Promise<string> {
+	const [meta, rows] = await Promise.all([getMeta(db), servicesInRange(db, today, today)]);
+	return serviceDayFor(today, now, rows, meta?.setup);
 }
 
 export async function loadMySundays(
 	db: D1Database,
 	rota: string,
-	today: string
+	today: string,
+	now = new Date()
 ): Promise<MySundaysData> {
 	const [meta, lists, rows] = await Promise.all([
 		getMeta(db),
@@ -158,7 +207,13 @@ export async function loadMySundays(
 			rows.map((r) => r.service.id)
 		)
 	).filter((c) => c.person === rota);
-	const cards = rows.map((r) =>
+	// A row whose services (yours, on it) are over today is history, not "next" or "Today".
+	const done = rows.filter(
+		(r) => r.service.date === today && finishedToday(now, r.service, setup, rota)
+	);
+	const servedToday = done.some((r) => r.jobs.length > 0 && !r.away);
+	const ahead = rows.filter((r) => !done.includes(r));
+	const cards = ahead.map((r) =>
 		toCard(
 			r.service,
 			rota,
@@ -196,7 +251,8 @@ export async function loadMySundays(
 		ready,
 		upcoming: cards.filter((c) => c !== next),
 		coordinators: setup?.coordinators ?? '',
-		version: meta?.version ?? ''
+		version: meta?.version ?? '',
+		servedToday
 	};
 }
 

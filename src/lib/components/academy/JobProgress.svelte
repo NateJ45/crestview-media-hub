@@ -1,8 +1,9 @@
 <script lang="ts">
 	// Progress job by job, yours first: the job's name and level, how far along its path you
-	// are, and the ways into that job (path, guides, course). A job you have not started is just
-	// its name and links.
-	import { Badge, ProgressBar } from '../ui/index.js';
+	// are, and the ways into that job. The whole cell is the link to the job's path (the name's
+	// link stretches over it); Guides and Course are small links above it. A job you have not
+	// started is just its name.
+	import { Badge, IconTile, SegMeter } from '../ui/index.js';
 	import Self from './JobProgress.svelte';
 	import type { AcademyJob } from '#lib/server/academy.js';
 
@@ -13,32 +14,51 @@
 		j.level === 'Trained' ? 'Trained' : j.level === 'Training' ? 'Learning' : '';
 </script>
 
-<ul class="jobs" role="list">
-	{#each jobs as j (j.job)}
-		<li style:--stripe="var(--{j.tone}solid)">
-			<div class="head">
-				<h3>{j.label}</h3>
-				{#if levelWords(j)}<Badge tone={levelTone(j.level)}>{levelWords(j)}</Badge>{/if}
-			</div>
-			{#if j.mine}
-				<ProgressBar value={j.done} max={j.total} label="Path steps" tone={j.tone} />
-			{/if}
-			<p class="links">
-				<a href="/my/learn/paths?job={j.job}">
-					Job path<span class="visually-hidden">, {j.label}</span>
-				</a>
-				{#if j.guideHref}
-					<a href={j.guideHref}>Guides<span class="visually-hidden">, {j.label}</span></a>
-				{/if}
-				{#each j.courses as c (c.slug)}
-					<a href="/my/learn/c/{c.slug}">
-						{c.passed ? 'Course passed' : 'Course'}<span class="visually-hidden">, {c.title}</span>
-					</a>
-				{/each}
-			</p>
-		</li>
-	{/each}
-</ul>
+<div class="pad">
+	<!-- One to six jobs all fill their rows (see the style): no hole. -->
+	<ul class="jobs" data-n={Math.min(jobs.length, 6)}>
+		{#each jobs as j (j.job)}
+			<li style:--stripe="var(--{j.tone}solid)">
+				<div class="cell">
+					<div class="head">
+						<IconTile sem="job-{j.tone}" />
+						<h3>
+							<a class="whole" href="/my/learn/paths?job={j.job}">{j.label}</a>
+						</h3>
+						{#if levelWords(j)}<Badge tone={levelTone(j.level)}>{levelWords(j)}</Badge>{/if}
+					</div>
+					{#if j.mine}
+						<div class="prog">
+							<SegMeter
+								value={j.done}
+								max={j.total}
+								label="Path steps"
+								tone={j.tone}
+								hideLabel
+								thin
+							/>
+							<span class="words" aria-hidden="true">{j.done} of {j.total} steps</span>
+						</div>
+					{/if}
+					{#if j.guideHref || j.courses.length}
+						<p class="links">
+							{#if j.guideHref}
+								<a href={j.guideHref}>Guides<span class="visually-hidden">, {j.label}</span></a>
+							{/if}
+							{#each j.courses as c (c.slug)}
+								<a href="/my/learn/c/{c.slug}">
+									{c.passed ? 'Course passed' : 'Course'}<span class="visually-hidden">
+										, {c.title}
+									</span>
+								</a>
+							{/each}
+						</p>
+					{/if}
+				</div>
+			</li>
+		{/each}
+	</ul>
+</div>
 
 {#if others.length}
 	<details class="others">
@@ -64,43 +84,111 @@
 		outline: 3px solid var(--acc);
 		outline-offset: -3px;
 	}
+	.pad {
+		padding: var(--card-pad);
+		container-type: inline-size;
+	}
+	/* The grid answers to its card's width: full rows, then two across, then three across, and an
+	   odd last cell spans the row, so any count of jobs tiles with no hole. */
 	.jobs {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-		gap: 1px;
+		gap: var(--s-3);
+		grid-template-columns: minmax(0, 1fr);
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		background: var(--ln);
+	}
+	@container (min-width: 30rem) {
+		.jobs[data-n='2'],
+		.jobs[data-n='4'],
+		.jobs[data-n='5'],
+		.jobs[data-n='6'] {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.jobs[data-n='5'] li:last-child {
+			grid-column: 1 / -1;
+		}
+	}
+	@container (min-width: 56rem) {
+		.jobs[data-n='3'],
+		.jobs[data-n='6'] {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
 	}
 	li {
 		display: flex;
+		min-width: 0;
+	}
+	.cell {
+		position: relative;
+		display: flex;
 		flex-direction: column;
+		flex: 1;
 		gap: var(--s-2);
 		min-width: 0;
-		padding: var(--s-4) var(--card-pad);
+		padding: var(--s-4);
+		border-radius: var(--r-md);
 		background: var(--sf);
-		box-shadow: inset 4px 0 0 var(--stripe);
+		box-shadow:
+			inset 0 0 0 1px var(--ln),
+			inset 4px 0 0 var(--stripe);
+		transition: background var(--dur-1) var(--ease-out);
+	}
+	.cell:hover,
+	.cell:has(.whole:focus-visible) {
+		background: var(--accbg);
 	}
 	.head {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-2);
+		gap: var(--s-3);
+		min-width: 0;
 	}
 	h3 {
+		flex: 1;
+		min-width: 0;
 		margin: 0;
 		font-size: var(--t-base);
 		font-weight: 700;
 	}
+	.whole {
+		color: var(--ink);
+		text-decoration: none;
+	}
+	.whole::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+	}
+	.whole:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
+		border-radius: var(--r-md);
+	}
+	.prog {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.prog :global(.sm) {
+		flex: 1;
+		min-width: 0;
+	}
+	.words {
+		flex: none;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-variant-numeric: tabular-nums;
+	}
 	.links {
+		position: relative;
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0 var(--s-4);
 		margin: 0;
 	}
-	a {
+	a:not(.whole) {
 		display: inline-flex;
 		align-items: center;
 		min-height: var(--tap);
@@ -110,7 +198,7 @@
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
-	a:focus-visible {
+	a:not(.whole):focus-visible {
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
 	}

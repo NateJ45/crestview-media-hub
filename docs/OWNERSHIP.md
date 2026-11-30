@@ -36,6 +36,13 @@ order of moves at the bottom.
 | `workers.dev` address                     | Today's public address and the sidecar's WebSocket address                                                                                                        | Named in `vars` in `wrangler.jsonc`                                    |
 | Custom domain                             | Planned address on a church domain                                                                                                                                | Not set up yet; plan in `docs/DOMAIN.md`                               |
 
+Backups: the same R2 bucket as the media (`crestview-media-hub-media`), under `backups/<date>/`,
+written daily by the hub Worker (`docs/BACKUPS.md`). They hold real contact details and move with
+the account: after a move, download the latest first (`scripts/restore-backup.mjs --download-only`).
+
+Not set up, only needed for the search AI features (`docs/SWITCH.md`): the Workers AI binding
+`AI` (billed by Cloudflare) and the secret `ANTHROPIC_API_KEY` (billed by Anthropic).
+
 Settings (not secret, plain `vars` in `wrangler.jsonc`): `PUBLIC_ORIGIN`, `EXTRA_ORIGINS`,
 `REALTIME_URL`. Wrangler config also holds the D1 binding `DB` and the database ID.
 
@@ -51,6 +58,9 @@ manager item that two church people can open):
 | `ADMIN_EMAILS`       | Hub                 | Nothing; comma list of people who get the admin role                                                  |
 | `LINK_SECRET`        | Hub                 | Nothing; signs the one-tap `/go` email links. Changing it voids every link already sent               |
 | `FORMS_IN_APP`       | Hub (not set today) | Nothing; `on` shows the in-app check-in, training and problem screens. A switch, see `docs/SWITCH.md` |
+| `VAPID_PUBLIC_KEY`   | Hub (not set today) | `VAPID_PRIVATE_KEY` (one pair). Web push, `docs/SWITCH.md`                                            |
+| `VAPID_PRIVATE_KEY`  | Hub (not set today) | The public key. No copy is kept; a new pair means phones are switched on again                        |
+| `VAPID_SUBJECT`      | Hub (optional)      | Nothing; a `mailto:` the push services can reach. The hub address when unset                          |
 
 Moving to a church Cloudflare account. A Worker does not transfer between accounts: it is
 re-deployed into the new one. Membership is the easy route and the better first step.
@@ -61,8 +71,8 @@ re-deployed into the new one. Membership is the easy route and the better first 
    as an administrator. Nothing moves, nothing breaks. Use this while the church decides.
 3. To move for real: in the new account, make the D1 database
    (`wrangler d1 create`), then apply the migrations to it.
-4. Export the old data (`wrangler d1 export crestview-media-hub --remote`) and import it
-   into the new database. Only these tables hold things the Sheet cannot rebuild:
+4. The hub's own tables can also be moved with the daily backup (`docs/BACKUPS.md`). `wrangler d1 export` refuses a database with a full-text table, as this one has since
+   migration 0045, so use the backup (or drop `search_fts`, export, and re-run that migration). Only these tables hold things the Sheet cannot rebuild:
    `checklist_ticks`, `audit`, `enquiries`, `confirmations`, `daily_stats`, and the Better Auth tables (`user`, `session`,
    `account`, `verification`, `passkey`, `rateLimit`). The rota tables (`people`, `services`,
    `away`, `draft`, `training`, `checklists`, `logs`, `meta`) refill from the Sheet on the first pull.
@@ -251,6 +261,10 @@ domain before any account move so the address people use never changes twice.
 7. Move Cloudflare (new D1, new Workers, secrets). Keep the old Workers up for rollback.
 8. Rotate every secret to new values; record them only in the church vault.
 9. Remove the maintainer's personal logins and personal calendar links.
+
+Web push uses no account of its own: each browser's push service (Google, Apple, Mozilla,
+Microsoft) takes the messages, signed with the VAPID pair. Moving the Worker means entering a
+pair on the new one; with a new pair or a new address, people switch notifications on again.
 
 ## What to check afterwards
 

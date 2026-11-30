@@ -168,6 +168,14 @@ describe('loadEmailPreview', () => {
 		expect(other.preview?.html).not.toContain('/go/');
 		expect(other.preview?.html).toContain('href="#"');
 	});
+	it('links "View in the hub" to the exact item, in the previews', async () => {
+		const own = await load({ viewerRota: 'Pat', person: 'Pat', kind: 'friday' });
+		expect(own.preview?.text).toContain(
+			'View in the hub: https://hub.example.test/my/for-you?item=confirm%3A2026-11-22'
+		);
+		const monthly = await load({ viewerRota: 'Pat', person: 'Pat', kind: 'monthly' });
+		expect(monthly.preview?.text).toContain('View in the hub: https://hub.example.test/my/for-you');
+	});
 	it('notes when the secret is not set', async () => {
 		const d = await load({ viewerRota: 'Pat', person: 'Pat', kind: 'wednesday' }, {
 			PUBLIC_ORIGIN: ENV.PUBLIC_ORIGIN

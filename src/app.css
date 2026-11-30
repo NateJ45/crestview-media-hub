@@ -9,12 +9,27 @@
 
 	/* Frame and surfaces */
 	--chrome: #032868; /* sidebar, phone header, the frame around the page panel */
-	--bg: #f7f6f3; /* page panel */
+	--bg: #f7f6f3; /* public pages */
+	--page: #efece6; /* the signed-in page panel: a clear step darker than --sf (8% lighter-to-darker) so cards read as sheets on it */
 	--sf: #ffffff; /* cards */
 	--sf2: #f2f0ec; /* inset areas, table heads, quiet fills */
 	--lead: var(--skybg); /* the one lead card on a screen (Card tone="sky") */
 	--ln: #e5e1da; /* hairlines */
 	--ln2: #d6d0c7; /* stronger lines, input borders at rest */
+	--edge: #dbd6cc; /* a card's outer hairline: a touch firmer than --ln so a white card holds its edge on --page */
+	--hi: rgba(255, 255, 255, 0.9); /* the 1px lighter inner top edge of a card */
+	--well: #ece9e2; /* sunken wells on a card: input fields, progress tracks, chart plots, empty states */
+	--well-shadow: inset 0 1px 3px rgba(29, 26, 24, 0.14); /* the faint inner shadow that makes a well read as sunk */
+	--ctl: #7d776e; /* control boundary at rest: 4.4:1 on a card, 3.7:1 on a well (WCAG 1.4.11 asks 3:1) */
+	/* Faceplate: fine 1px lines every 4px on a card's header band only (Card .ch), like a panel seam. */
+	--plate-a: 5%;
+	--plate: repeating-linear-gradient(
+		0deg,
+		color-mix(in srgb, var(--ink) var(--plate-a), transparent) 0 1px,
+		transparent 1px 4px
+	);
+	--wash-k: 60%; /* how much of a job or hue background washes a lifted lead card (Card wash) */
+	--grid: color-mix(in srgb, var(--ink) 14%, transparent); /* chart gridlines on a well */
 
 	/* Text: every pair passes WCAG AA on --bg and --sf; --ink and --ink2 pass AAA */
 	--ink: #1d1a18;
@@ -88,10 +103,18 @@
 	--r-xl: 28px;
 	--r-pill: 999px;
 
-	/* Elevation: a hairline ring plus soft shadow, never a heavy drop */
-	--e-1: 0 0 0 1px var(--ln), 0 1px 2px rgba(29, 26, 24, 0.06);
-	--e-2:
-		0 0 0 1px var(--ln), 0 2px 4px rgba(29, 26, 24, 0.06), 0 12px 24px -12px rgba(29, 26, 24, 0.18);
+	/* Three levels (DESIGN.md "Depth and surfaces"): flat (wells, table bodies), raised (a normal
+	   card), lifted (the one lead element on a screen). --e-1 and --e-2 are the older names for
+	   raised and lifted; --e-3 is for overlays. */
+	--elev-flat: 0 0 0 1px var(--edge);
+	--elev-raised:
+		0 0 0 1px var(--edge), 0 1px 2px rgba(29, 26, 24, 0.08), 0 3px 8px -3px rgba(29, 26, 24, 0.1),
+		inset 0 1px 0 var(--hi);
+	--elev-lifted:
+		0 0 0 1px var(--edge), 0 2px 4px rgba(29, 26, 24, 0.08),
+		0 14px 28px -10px rgba(29, 26, 24, 0.24), inset 0 1px 0 var(--hi);
+	--e-1: var(--elev-raised);
+	--e-2: var(--elev-lifted);
 	--e-3: 0 0 0 1px var(--ln), 0 24px 48px -16px rgba(2, 16, 40, 0.35);
 
 	/* Targets */
@@ -105,7 +128,7 @@
 	--row-list: 3rem; /* ListRow, 48px */
 	--side-row: 2.25rem; /* sidebar item, 36px */
 	--card-pad: 1rem; /* 16px, 20px from 1024px */
-	--tab-label: 0.75rem; /* 12px phone tab bar labels (13px Large); the one size under 13px */
+	--tab-label: 0.8125rem; /* 13px phone tab bar labels, the same as the smallest text anywhere */
 
 	/* Motion (DESIGN.md "Motion"): fast, under 300ms for UI; fades or nothing when reduced */
 	--dur-1: 120ms; /* press, colour */
@@ -123,6 +146,12 @@
 	--ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1); /* indicators and sheets, a small overshoot */
 	--press: cubic-bezier(0.2, 0.8, 0.2, 1);
 	--lift: -2px; /* hover lift for link cards */
+	/* State changes (DESIGN.md "State transitions"; mirrored in motion.ts `DUR`) */
+	/* The job column (JobCell): wide enough for "ProPresenter" with its stripe and icon, in em
+	   so Large text widens it too. Every job cell in a list starts on the same line. */
+	--job-w: 10em;
+	--dur-swap: 160ms; /* a word, chip or panel changing in place */
+	--dur-move: 220ms; /* a thumb or indicator sliding to its new place */
 
 	/* Layout */
 	--side-w: 240px;
@@ -131,6 +160,13 @@
 	--frame: 10px; /* gap between chrome and the page panel from 1024px */
 	--rail-h: 3.5rem; /* the signed-in top rail, 56px (64px in Large text) */
 	--rail-top: 0px; /* how far down sticky page parts sit: the rail's height from 1024px */
+	/* The moment dock (level, badge, thanks; MomentDock): just above the tab bar on a phone, the
+	   bottom right corner from 1024px, above any live control strip (`--strip-clear`, set by
+	   LiveDock). The same spot a toast uses: only one of them is ever on screen. */
+	--strip-clear: 0px;
+	--moment-bottom: calc(
+		var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 8px + var(--strip-clear)
+	);
 	/* Public pages (no sidebar, no bar): reading content keeps to --public-max in the
 	   middle, heroes and bands run edge to edge. The top is two corners laid over the page
 	   (--topline-h clears them), the Dock floats at the bottom (--dock-clear keeps content
@@ -142,6 +178,30 @@
 	--dock-clear: calc(var(--dock-h) + max(16px, env(safe-area-inset-bottom)) + 16px);
 	--public-max: 1320px;
 	--public-pad: clamp(16px, 4vw, 56px);
+
+	/* Accents (DESIGN.md "Colour"): what a thing is, never a state. Always beside an icon or a
+	   word. --a-* is text and icons, --a-*bg the tint, --n-* the same hue on the navy chrome. */
+	--a-blue: #0a5ca8;
+	--a-bluebg: #e2effb;
+	--n-blue: #85c2ff;
+	--a-indigo: #4338ca;
+	--a-indigobg: #e9e9fc;
+	--n-indigo: #b0b8ff;
+	--a-purple: #7b2cbf;
+	--a-purplebg: #f2e7fb;
+	--n-purple: #d6abff;
+	--a-pink: #a8235f;
+	--a-pinkbg: #fbe6ef;
+	--n-pink: #ff9fc6;
+	--a-orange: #9a4300;
+	--a-orangebg: #fdebdc;
+	--n-orange: #ffb170;
+	--a-cyan: #00687a;
+	--a-cyanbg: #dbf2f5;
+	--n-cyan: #5ed7e5;
+	--a-slate: #47546b;
+	--a-slatebg: #e9ecf2;
+	--n-slate: #bac5d9;
 
 	/* Job and service colours (meaning, always beside a label) */
 	/* Jobs keep to the cool side (2026-11-21): red, amber and green belong to status. */
@@ -163,6 +223,13 @@
 	--video: #a8431c;
 	--videobg: #fcebe2;
 	--videosolid: #c4532a;
+	/* Game layer (DESIGN.md "Game layer"): badge tiers and level bands. Meaning is always carried by an icon and a word too; never red or green. */
+	--game-slate: #4a5b70;
+	--game-bronze: #8c4a17;
+	--game-sky: #1f5aa6;
+	--game-iris: #4b45c0;
+	--game-orchid: #9a2b8f;
+	--game-gold: #77590a;
 	--svcC: #0b6390;
 	--svcCbg: #e1f1fa;
 	--svcT: #032868;
@@ -171,11 +238,20 @@
 	/* Order of service label bars (the usual order, /my/this-sunday/order): what kind of
 	   item a tile is, like a ProPresenter group colour. Kept apart from the job and status
 	   hues and always written as a word on the bar (--kink on each is 6:1 or better). */
-	--k-song: #032868;
-	--k-read: #6d5210;
-	--k-word: #3f3935;
-	--k-talk: #4d5d78;
+	--k-song: #2f4fd0;
+	--k-read: #8a5600;
+	--k-word: #032868;
+	--k-talk: #a3256a;
 	--kink: #ffffff;
+	/* Cue grid (order page, This Sunday): the tile face, and six section colours (g1..g6) that the group strip and run list cycle through. Ink on each is --kink, 4.8:1 or better in light and 8.7:1 in dark; always beside a word. */
+	--face: #0a2a66;
+	--faceink: #ffffff;
+	--sec-1: #1f5fbf;
+	--sec-2: #7a3fc2;
+	--sec-3: #b3541a;
+	--sec-4: #0e7d86;
+	--sec-5: #a3256a;
+	--sec-6: #5b6b1a;
 
 	/* Older names, mapped onto the tokens above */
 	--band: var(--chrome);
@@ -209,6 +285,7 @@
 	:root {
 		--card-pad: 1.25rem;
 		--rail-top: var(--rail-h);
+		--moment-bottom: calc(var(--frame) + var(--gutter) + var(--strip-clear));
 	}
 }
 @media (pointer: coarse) {
@@ -258,13 +335,35 @@
 /* theme:dark-start */
 :root[data-theme='dark'] {
 	color-scheme: dark;
+	--a-blue: #85c2ff;
+	--a-bluebg: rgba(133, 194, 255, 0.15);
+	--a-indigo: #b0b8ff;
+	--a-indigobg: rgba(176, 184, 255, 0.15);
+	--a-purple: #d6abff;
+	--a-purplebg: rgba(214, 171, 255, 0.15);
+	--a-pink: #ff9fc6;
+	--a-pinkbg: rgba(255, 159, 198, 0.15);
+	--a-orange: #ffb170;
+	--a-orangebg: rgba(255, 177, 112, 0.15);
+	--a-cyan: #5ed7e5;
+	--a-cyanbg: rgba(94, 215, 229, 0.15);
+	--a-slate: #bac5d9;
+	--a-slatebg: rgba(186, 197, 217, 0.15);
 	--chrome: #0d1d3d;
 	--bg: #0c0e12;
+	--page: var(--bg);
 	--sf: #171a21;
 	--sf2: #21252f;
 	--lead: #1c2a3a;
 	--ln: #343a47;
 	--ln2: #525a6b;
+	--edge: #2b303b;
+	--hi: rgba(255, 255, 255, 0.07);
+	--well: #0f1217;
+	--well-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+	--ctl: #6b7385;
+	--wash-k: 100%; /* the dark job and hue backgrounds are already 8 to 15% alphas */
+	--plate-a: 4%;
 
 	--ink: #f3f4f7;
 	--ink2: #d3d7df;
@@ -292,8 +391,10 @@
 	--side-on: rgba(140, 203, 245, 0.14);
 	--side-line: rgba(255, 255, 255, 0.08);
 
-	--e-1: 0 0 0 1px var(--ln);
-	--e-2: 0 0 0 1px var(--ln2), 0 16px 32px -16px rgba(0, 0, 0, 0.7);
+	--elev-flat: 0 0 0 1px var(--edge);
+	--elev-raised: 0 0 0 1px var(--edge), 0 2px 4px rgba(0, 0, 0, 0.4), inset 0 1px 0 var(--hi);
+	--drop: 0 16px 32px -14px rgba(0, 0, 0, 0.85);
+	--elev-lifted: 0 0 0 1px var(--ln), var(--drop), inset 0 1px 0 var(--hi);
 	--e-3: 0 0 0 1px var(--ln2), 0 24px 48px -16px rgba(0, 0, 0, 0.8);
 
 	--sound: #62d6d9;
@@ -315,15 +416,30 @@
 	--camsolid: #9a82e6;
 	--photosolid: #c9a82e;
 	--videosolid: #ee8157;
+	--game-slate: #b4c2d6;
+	--game-bronze: #f0a46e;
+	--game-sky: #8ec1ff;
+	--game-iris: #b5b0ff;
+	--game-orchid: #f0a0e4;
+	--game-gold: #f0cf6a;
 	--svcC: #9fd3f7;
 	--svcCbg: rgba(159, 211, 247, 0.12);
 	--svcT: #f3f4f7;
 	--svcTbg: rgba(255, 255, 255, 0.07);
-	--k-song: #7fa6f0;
-	--k-read: #d9b65a;
-	--k-word: #c9d0da;
-	--k-talk: #9aa9c4;
+	--k-song: #8fb0ff;
+	--k-read: #f0bf55;
+	--k-word: #9fd3f7;
+	--k-talk: #f59ac6;
 	--kink: #04102a;
+	/* Cue grid (order page, This Sunday): the tile face, and six section colours (g1..g6) that the group strip and run list cycle through. Ink on each is --kink, 4.8:1 or better in light and 8.7:1 in dark; always beside a word. */
+	--face: #16294f;
+	--faceink: #f3f4f7;
+	--sec-1: #8fb3ff;
+	--sec-2: #c4a0f5;
+	--sec-3: #ffb07a;
+	--sec-4: #62d6d9;
+	--sec-5: #f59ac6;
+	--sec-6: #cddc7a;
 
 	--bar: #0d1d3d;
 	--avatar: #262b36;
@@ -342,13 +458,35 @@
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
 		color-scheme: dark;
+		--a-blue: #85c2ff;
+		--a-bluebg: rgba(133, 194, 255, 0.15);
+		--a-indigo: #b0b8ff;
+		--a-indigobg: rgba(176, 184, 255, 0.15);
+		--a-purple: #d6abff;
+		--a-purplebg: rgba(214, 171, 255, 0.15);
+		--a-pink: #ff9fc6;
+		--a-pinkbg: rgba(255, 159, 198, 0.15);
+		--a-orange: #ffb170;
+		--a-orangebg: rgba(255, 177, 112, 0.15);
+		--a-cyan: #5ed7e5;
+		--a-cyanbg: rgba(94, 215, 229, 0.15);
+		--a-slate: #bac5d9;
+		--a-slatebg: rgba(186, 197, 217, 0.15);
 		--chrome: #0d1d3d;
 		--bg: #0c0e12;
+		--page: var(--bg);
 		--sf: #171a21;
 		--sf2: #21252f;
 		--lead: #1c2a3a;
 		--ln: #343a47;
 		--ln2: #525a6b;
+		--edge: #2b303b;
+		--hi: rgba(255, 255, 255, 0.07);
+		--well: #0f1217;
+		--well-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+		--ctl: #6b7385;
+		--wash-k: 100%; /* the dark job and hue backgrounds are already 8 to 15% alphas */
+		--plate-a: 4%;
 		--ink: #f3f4f7;
 		--ink2: #d3d7df;
 		--ink3: #a7aebb;
@@ -372,8 +510,10 @@
 		--side-hover: rgba(255, 255, 255, 0.06);
 		--side-on: rgba(140, 203, 245, 0.14);
 		--side-line: rgba(255, 255, 255, 0.08);
-		--e-1: 0 0 0 1px var(--ln);
-		--e-2: 0 0 0 1px var(--ln2), 0 16px 32px -16px rgba(0, 0, 0, 0.7);
+		--elev-flat: 0 0 0 1px var(--edge);
+		--elev-raised: 0 0 0 1px var(--edge), 0 2px 4px rgba(0, 0, 0, 0.4), inset 0 1px 0 var(--hi);
+		--drop: 0 16px 32px -14px rgba(0, 0, 0, 0.85);
+		--elev-lifted: 0 0 0 1px var(--ln), var(--drop), inset 0 1px 0 var(--hi);
 		--e-3: 0 0 0 1px var(--ln2), 0 24px 48px -16px rgba(0, 0, 0, 0.8);
 		--sound: #62d6d9;
 		--soundbg: rgba(98, 214, 217, 0.08);
@@ -394,15 +534,30 @@
 		--camsolid: #9a82e6;
 		--photosolid: #c9a82e;
 		--videosolid: #ee8157;
+		--game-slate: #b4c2d6;
+		--game-bronze: #f0a46e;
+		--game-sky: #8ec1ff;
+		--game-iris: #b5b0ff;
+		--game-orchid: #f0a0e4;
+		--game-gold: #f0cf6a;
 		--svcC: #9fd3f7;
 		--svcCbg: rgba(159, 211, 247, 0.12);
 		--svcT: #f3f4f7;
 		--svcTbg: rgba(255, 255, 255, 0.07);
-		--k-song: #7fa6f0;
-		--k-read: #d9b65a;
-		--k-word: #c9d0da;
-		--k-talk: #9aa9c4;
+		--k-song: #8fb0ff;
+		--k-read: #f0bf55;
+		--k-word: #9fd3f7;
+		--k-talk: #f59ac6;
 		--kink: #04102a;
+		/* Cue grid (order page, This Sunday): the tile face, and six section colours (g1..g6) that the group strip and run list cycle through. Ink on each is --kink, 4.8:1 or better in light and 8.7:1 in dark; always beside a word. */
+		--face: #16294f;
+		--faceink: #f3f4f7;
+		--sec-1: #8fb3ff;
+		--sec-2: #c4a0f5;
+		--sec-3: #ffb07a;
+		--sec-4: #62d6d9;
+		--sec-5: #f59ac6;
+		--sec-6: #cddc7a;
 		--bar: #0d1d3d;
 		--avatar: #262b36;
 		--card: #171a21;
@@ -418,6 +573,39 @@
 	}
 }
 /* theme:dark-end */
+
+/* ---------- Booth dim (docs/DESIGN.md "Live Sunday") ----------
+   On top of the dark theme, on the live pages only: near-black surfaces and softer ink so a
+   screen does not light the booth up. Never a red theme. Every text pair keeps AA
+   (booth-dim.spec.ts reads these values). */
+:root[data-booth='dim'] {
+	--chrome: #060a14;
+	--bar: #060a14;
+	--bg: #040507;
+	--sf: #0b0d11;
+	--sf2: #12151b;
+	--card: #0b0d11;
+	--ln: #222732;
+	--ln2: #3a4250;
+	--edge: #1c212b;
+	--well: #070a0d;
+	--ctl: #58606f;
+	--ink: #bfc5d0;
+	--ink2: #a9b0bd;
+	--ink3: #949ba9;
+	--acc: #6c9dbd;
+	--btnink: #020611;
+	--face: #0b1426;
+	--faceink: #c8ceda;
+	--kink: #04102a;
+	--k-song: #7b93d0;
+	--k-read: #bd9a4e;
+	--k-word: #7ea6c2;
+	--k-talk: #bd819f;
+	--side-ink: #93a0b8;
+	--side-label: #808da6;
+	--side-ink-strong: #c8ceda;
+}
 
 /* ---------- Base ---------- */
 
@@ -521,11 +709,19 @@ a {
 ::view-transition {
 	background: var(--bg);
 }
+:root:has(.app)::view-transition {
+	background: var(--page);
+}
+/* The signed-in areas sit on --page, a step darker than the cards; everything inside (page
+   fills, badge cut-out rings, chips) that reads --bg gets that surface. Public pages keep --bg. */
+.app {
+	--bg: var(--page);
+}
 @media (min-width: 1024px) {
 	/* Signed-in areas: keep the navy frame around the panel while the page changes. */
 	:root:has(.app.team)::view-transition {
 		background:
-			linear-gradient(var(--bg), var(--bg)) var(--side-w) var(--frame) /
+			linear-gradient(var(--page), var(--page)) var(--side-w) var(--frame) /
 				calc(100% - var(--side-w) - var(--frame)) calc(100% - 2 * var(--frame)) no-repeat,
 			var(--chrome);
 	}
@@ -591,6 +787,132 @@ a {
 ::view-transition-group(side-indicator) {
 	animation-duration: var(--dur-3);
 	animation-timing-function: var(--ease-spring);
+}
+
+/* A view tab on the same page (?tab=): the panel cross-fades, nothing slides. */
+:root[data-nav='tab']::view-transition-old(root) {
+	animation: vt-fade-out var(--dur-page-out) var(--ease-exit) both;
+}
+:root[data-nav='tab']::view-transition-new(root) {
+	animation: vt-fade-in var(--dur-swap) var(--ease-out) var(--dur-page-out) both;
+}
+::view-transition-group(ws-thumb) {
+	animation-duration: var(--dur-move);
+}
+@keyframes vt-fade-out {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes vt-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+/* In-place expanders in the signed-in areas open and close instead of snapping. Browsers
+   without ::details-content just snap, as before. */
+@media (prefers-reduced-motion: no-preference) {
+	.app {
+		interpolate-size: allow-keywords;
+	}
+	.app details::details-content {
+		block-size: 0;
+		overflow: clip;
+		opacity: 0;
+		transition:
+			block-size var(--dur-move) var(--ease-out),
+			opacity var(--dur-move) var(--ease-out),
+			content-visibility var(--dur-move) allow-discrete;
+	}
+	.app details[open]::details-content {
+		block-size: auto;
+		opacity: 1;
+	}
+}
+
+/* ---------- Hues (docs/DESIGN.md "Icons and semantics") ---------- */
+
+/* `data-hue` sets --hue, --huebg and --huenav for whatever reads them. */
+[data-hue='blue'] {
+	--hue: var(--a-blue);
+	--huebg: var(--a-bluebg);
+	--huenav: var(--n-blue);
+}
+[data-hue='indigo'] {
+	--hue: var(--a-indigo);
+	--huebg: var(--a-indigobg);
+	--huenav: var(--n-indigo);
+}
+[data-hue='purple'] {
+	--hue: var(--a-purple);
+	--huebg: var(--a-purplebg);
+	--huenav: var(--n-purple);
+}
+[data-hue='pink'] {
+	--hue: var(--a-pink);
+	--huebg: var(--a-pinkbg);
+	--huenav: var(--n-pink);
+}
+[data-hue='orange'] {
+	--hue: var(--a-orange);
+	--huebg: var(--a-orangebg);
+	--huenav: var(--n-orange);
+}
+[data-hue='cyan'] {
+	--hue: var(--a-cyan);
+	--huebg: var(--a-cyanbg);
+	--huenav: var(--n-cyan);
+}
+[data-hue='slate'] {
+	--hue: var(--a-slate);
+	--huebg: var(--a-slatebg);
+	--huenav: var(--n-slate);
+}
+[data-hue='sound'] {
+	--hue: var(--sound);
+	--huebg: var(--soundbg);
+	--huenav: #62d6d9;
+}
+[data-hue='pp'] {
+	--hue: var(--pp);
+	--huebg: var(--ppbg);
+	--huenav: #9fd3f7;
+}
+[data-hue='cam'] {
+	--hue: var(--cam);
+	--huebg: var(--cambg);
+	--huenav: #cdbdf7;
+}
+[data-hue='stream'] {
+	--hue: var(--stream);
+	--huebg: var(--streambg);
+	--huenav: #f29ad6;
+}
+[data-hue='photo'] {
+	--hue: var(--photo);
+	--huebg: var(--photobg);
+	--huenav: #e6c84f;
+}
+[data-hue='video'] {
+	--hue: var(--video);
+	--huebg: var(--videobg);
+	--huenav: #ffb08a;
+}
+[data-hue='ok'] {
+	--hue: var(--ok);
+	--huebg: var(--okbg);
+	--huenav: #86dda8;
+}
+[data-hue='warn'] {
+	--hue: var(--warn);
+	--huebg: var(--warnbg);
+	--huenav: #f6cd7e;
+}
+[data-hue='neutral'] {
+	--hue: var(--ink2);
+	--huebg: var(--sf2);
+	--huenav: #c5d2e8;
 }
 
 /* ---------- Console feel (docs/DESIGN.md "Console feel") ---------- */
@@ -728,13 +1050,22 @@ a {
 .page-col.narrow {
 	max-width: calc(720px + 2 * var(--gutter));
 }
+/* A page whose last row of cards takes the rest of the panel's height (From 1024px the panel is
+   the window less the frame and the rail), so a short page is filled, not a strip of cards over
+   a blank area. Give that row `flex: 1 1 auto`. Reading pages and forms never use it. */
+@media (min-width: 1024px) {
+	.page-col.fill {
+		min-height: calc(100dvh - 2 * var(--frame) - var(--rail-h));
+		padding-bottom: var(--gutter);
+	}
+}
 /* The board: cards fill the panel in as many 320px-plus columns as fit. A last row keeps the
    column width (auto-fill), so one card is never stretched across the page. */
 .board {
 	display: grid;
 	gap: var(--gutter);
 	grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-	align-items: start;
+	align-items: stretch;
 	min-width: 0;
 }
 .board > * {
@@ -832,6 +1163,11 @@ a {
 .today > .level {
 	align-self: stretch;
 }
+/* Two short "nothing yet" cards side by side still match each other. */
+.dash > .card.line + .card.line,
+.dash > .card.line:has(+ .card.line) {
+	align-self: stretch;
+}
 .band {
 	margin: var(--s-4) 0 calc(var(--s-2) * -1);
 	font-size: var(--t-lg);
@@ -921,6 +1257,27 @@ a {
 	gap: var(--s-4);
 	min-width: 0;
 }
+/* A sticky scrolling side column keeps every card whole (they scroll, they never squash). */
+.prof > .side > * {
+	flex: none;
+}
+/* Two stacks of cards side by side from 1100px, one after the other below it: a page that would
+   leave its right half empty fills its width instead. */
+.cols-2 {
+	display: grid;
+	gap: var(--gutter);
+	min-width: 0;
+	align-items: start;
+}
+@media (min-width: 1100px) {
+	.cols-2 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+/* Two cards side by side share a height (a stack of cards keeps its own). */
+.cols-2 > .card {
+	align-self: stretch;
+}
 
 /* Simple grids: one column on phones, more from 1024px. New dashboards use .dash. */
 .grid-2,
@@ -981,13 +1338,20 @@ a {
 	width: 100%;
 	min-height: var(--input-h);
 	padding: 0 var(--s-4);
-	border: 2px solid var(--ln2);
+	border: 1px solid var(--ctl);
 	border-radius: var(--r-sm);
-	background: var(--sf);
+	background: var(--well);
+	box-shadow: var(--well-shadow);
 	color: var(--ink);
 	font: inherit;
 	font-size: var(--t-base);
 	transition: border-color var(--dur-1) var(--press);
+}
+/* A placeholder says what to type; --ink3 is the lightest text allowed (AA on the well). */
+.input::placeholder,
+.field-input::placeholder {
+	color: var(--ink3);
+	opacity: 1;
 }
 .input:hover,
 .field-input:hover {
@@ -1285,8 +1649,31 @@ textarea.input {
 	order: 7;
 }
 .my .o1:not(:has(*)),
-.my .o3:not(:has(*)) {
+.my .o2:not(:has(*)),
+.my .o3:not(:has(*)),
+.my .o5:not(:has(*)) {
 	display: none;
+}
+/* Secondary content a phone leaves out (its page or tab is one tap away): hidden below 720px. */
+@media (max-width: 719.98px) {
+	.phone-hide {
+		display: none !important;
+	}
+}
+/* "You" on My Sundays: one compact card on a phone, the three full cards from 720px. */
+.my .you-narrow {
+	display: block;
+}
+.my .you-wide {
+	display: none;
+}
+@media (min-width: 720px) {
+	.my .you-narrow {
+		display: none;
+	}
+	.my .you-wide {
+		display: block;
+	}
 }
 @media (min-width: 1280px) {
 	.my {
@@ -1301,4 +1688,79 @@ textarea.input {
 		gap: var(--gutter);
 		min-width: 0;
 	}
+}
+
+/* My details (profiles): two columns of forms side by side once there is room. */
+.profile-cols {
+	display: grid;
+	gap: var(--gutter);
+	align-items: start;
+	grid-template-columns: minmax(0, 720px);
+}
+.profile-cols > .stack {
+	min-width: 0;
+	gap: var(--gutter);
+}
+@media (min-width: 1280px) {
+	.profile-cols {
+		grid-template-columns: repeat(2, minmax(0, 720px));
+	}
+}
+
+/* A row of controls or an avatar beside its words, wrapping when there is no room. */
+.cluster {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--s-3);
+}
+
+/* ---------- Gear and panic cards (docs/DESIGN.md "Gear and panic cards") ---------- */
+@media (max-width: 700px) {
+	.panic-head.away a {
+		display: none;
+	}
+	.panic-head.away h1 {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+@media print {
+	.screen-only {
+		display: none !important;
+	}
+}
+
+/* A search result landed here (components/search/Landed.svelte). */
+.cv-landed {
+	outline: 3px solid var(--sky);
+	outline-offset: 4px;
+	border-radius: var(--r-sm);
+	animation: cv-landed 2.4s var(--ease-out) both;
+}
+@keyframes cv-landed {
+	0%,
+	60% {
+		outline-color: var(--sky);
+		background-color: var(--accbg);
+	}
+	100% {
+		outline-color: transparent;
+		background-color: transparent;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.cv-landed {
+		animation: none;
+	}
+}
+
+/* Small muted text (a lead-in, a hint, an empty line): one look everywhere. */
+.fine {
+	margin: 0;
+	color: var(--ink2);
+	font-size: var(--t-sm);
 }

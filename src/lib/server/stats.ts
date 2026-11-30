@@ -16,6 +16,7 @@ import {
 	weekStats
 } from './admin-data.js';
 import { confirmationsFor, dayConfirmation } from './confirmations.js';
+import { arrivalBoard } from './arrivals.js';
 import { addDays, listPeople, listTraining, servicesInRange, todayIso } from './db.js';
 
 /** Bump when the shape of `data` changes; readers ignore rows with a version they do not know. */
@@ -62,6 +63,11 @@ export interface DailyStats {
 	 * stored before it existed still load; never a name.
 	 */
 	load?: { aheadShare: number | null };
+	/**
+	 * "I'm here" (ARRIVALS = on only): on a service day, how many people holding a job checked in
+	 * at the booth and how many were expected. Two counts, never a name.
+	 */
+	arrivals?: { date: string; checkedIn: number; expected: number };
 }
 
 function coverage(needed: number, filled: number): Coverage {
@@ -79,7 +85,11 @@ const perJob = (rows: { tone: JobTone; v: number }[]): PerJob => {
 	return out;
 };
 
-export async function computeStats(db: D1Database, today: string): Promise<DailyStats> {
+export async function computeStats(
+	db: D1Database,
+	today: string,
+	opts: { arrivals?: boolean } = {}
+): Promise<DailyStats> {
 	const cutoffTs = `${addDays(today, -30)}T00:00:00.000Z`;
 	const cutoffMs = Date.parse(cutoffTs);
 	const [services, people, training, signIns] = await Promise.all([
@@ -132,6 +142,7 @@ export async function computeStats(db: D1Database, today: string): Promise<Daily
 	]);
 
 	const train = trainStats(training);
+	const arr = opts.arrivals ? await arrivalBoard(db, today).catch(() => null) : null;
 	return {
 		v: STATS_VERSION,
 		day: today,
@@ -154,7 +165,10 @@ export async function computeStats(db: D1Database, today: string): Promise<Daily
 		enquiries: { waiting: enq?.waiting ?? 0, last30: enq?.last30 ?? 0, total: enq?.total ?? 0 },
 		swaps: { last30: swapsLast30 },
 		checklist,
-		load: { aheadShare: ahead }
+		load: { aheadShare: ahead },
+		...(arr && arr.expected > 0
+			? { arrivals: { date: arr.date, checkedIn: arr.checkedIn, expected: arr.expected } }
+			: {})
 	};
 }
 
@@ -208,9 +222,10 @@ async function checklistUse(db: D1Database, today: string): Promise<DailyStats['
 export async function recordDailyStats(
 	db: D1Database,
 	today: string,
-	now = new Date()
+	now = new Date(),
+	opts: { arrivals?: boolean } = {}
 ): Promise<DailyStats> {
-	const stats = await computeStats(db, today);
+	const stats = await computeStats(db, today, opts);
 	await db
 		.prepare(
 			`INSERT INTO daily_stats (day, data, at) VALUES (?, ?, ?)
@@ -227,7 +242,8 @@ export async function recordDailyStats(
  */
 export async function maybeRecordDailyStats(
 	db: D1Database,
-	now = new Date()
+	now = new Date(),
+	opts: { arrivals?: boolean } = {}
 ): Promise<'written' | 'fresh' | 'failed'> {
 	try {
 		const today = todayIso(now);
@@ -237,7 +253,7 @@ export async function maybeRecordDailyStats(
 			.first<{ at: string }>();
 		const last = row ? Date.parse(row.at) : NaN;
 		if (Number.isFinite(last) && now.getTime() - last < MIN_WRITE_GAP_MS) return 'fresh';
-		await recordDailyStats(db, today, now);
+		await recordDailyStats(db, today, now, opts);
 		return 'written';
 	} catch (e) {
 		console.error('daily stats failed', e);

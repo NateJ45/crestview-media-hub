@@ -5,12 +5,18 @@
 	import { BlockBody } from '#lib/editor/index.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
 	import PathTrack from '#lib/components/training/PathTrack.svelte';
+	import NextStepFab from '#lib/components/training/NextStepFab.svelte';
+	import LevelChip from '#lib/components/game/LevelChip.svelte';
 	import RankRail from '#lib/components/console/RankRail.svelte';
 	import { haptic } from '#lib/motion.js';
 	import { tick } from 'svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { Badge, Button, Card, PageAside, Ring, Segmented } from '#lib/components/ui/index.js';
+	import { Badge, Button, Card, PageAside, Ring } from '#lib/components/ui/index.js';
 	import { pathNeeds, stepsLeftWords } from '#lib/page-aside.js';
+	import { can } from '#lib/capabilities.js';
+	import { drillsForPath } from '#lib/practice/drills.js';
+	import { page } from '$app/state';
+	import PathPicker from '#lib/components/academy/PathPicker.svelte';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
 	import type { PageProps } from './$types';
@@ -61,16 +67,8 @@
 		{/snippet}
 	</AcademyHeader>
 
-	<div class="jobs">
-		<Segmented
-			name="learn-job"
-			legend="Which job"
-			bind:value={job}
-			options={data.paths.map((p) => ({
-				value: p.job,
-				label: `${p.label}, ${p.done} of ${p.total}`
-			}))}
-		/>
+	<div class="jobs" data-tour="path-jobs">
+		<PathPicker paths={data.paths} bind:value={job} />
 	</div>
 
 	<PageAside first label="This path at a glance">
@@ -79,22 +77,37 @@
 		{/if}
 
 		{#if data.intros[path.job]?.blocks?.length}
-			<Card title="About this path" job={path.tone as Tone}>
+			<Card tour="path-about" title="About this path" job={path.tone as Tone}>
 				<BlockBody doc={data.intros[path.job]} pageKey={`path-${path.job}`} />
 			</Card>
 		{/if}
 
-		<RankRail
-			level={path.level}
-			done={needs.done}
-			total={needs.total}
-			tone={path.tone as Tone}
-			{bump}
-		/>
-
+		<!-- Phone: the level and the rank strip are on Progress and in the card (about 190px). -->
+		{#if data.gameLevel}
+			<div class="phone-hide">
+				<LevelChip
+					level={data.gameLevel.level}
+					title={data.gameLevel.title}
+					xp={data.gameLevel.xp}
+				/>
+			</div>
+		{/if}
+		<div class="phone-hide">
+			<RankRail
+				level={path.level}
+				done={needs.done}
+				total={needs.total}
+				tone={path.tone as Tone}
+				{bump}
+			/>
+		</div>
+		<p class="pa-text mastery">
+			<strong>{needs.done} of {needs.total}</strong> steps to sign-off
+		</p>
 		<PathTrack steps={path.steps} nextId={path.nextId} onpick={pick} />
 
 		<PathSteps
+			xp
 			interactive
 			bind:opened
 			steps={path.steps}
@@ -138,6 +151,8 @@
 			{/snippet}
 		</PathSteps>
 
+		<NextStepFab stepId={path.nextId} onjump={pick} />
+
 		{#snippet aside()}
 			<Card title={path.title} job={path.tone as Tone}>
 				<div class="pa-row">
@@ -161,6 +176,16 @@
 					<p class="pa-text"><span>Next:</span> {needs.next.title}</p>
 				{/if}
 				{#if needs.signOff}<p class="pa-text">{needs.signOff}</p>{/if}
+				{#if can(page.data.myRoles, 'practice.play') && drillsForPath(path.job).length}
+					<div class="pa-links">
+						<p class="pa-with">Warm up, if you like</p>
+						<ul>
+							{#each drillsForPath(path.job) as d (d.id)}
+								<li><a href="/my/learn/practice/{d.id}">{d.title}</a></li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
 				{#if needs.courses.length}
 					<div class="pa-links">
 						<p class="pa-with">Courses on this path</p>

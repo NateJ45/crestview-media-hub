@@ -1,0 +1,206 @@
+<script lang="ts">
+	// The full results page: the search box, filter chips for kind, room, job and status (each
+	// with how many), the groups side by side, and "Ask the hub".
+	import { goto } from '$app/navigation';
+	import type { Filters, QueryResponse } from '#lib/search/kinds.js';
+	import { groupLabel, JOB_LABEL, STATUS_LABEL, viewGroups } from '#lib/search/view.js';
+	import type { UnitKind } from '#lib/search/kinds.js';
+	import Chip from '../ui/Chip.svelte';
+	import ChipRow from '../ui/ChipRow.svelte';
+	import Button from '../ui/Button.svelte';
+	import EmptyState from '../ui/EmptyState.svelte';
+	import Field from '../ui/Field.svelte';
+	import PageHeader from '../ui/PageHeader.svelte';
+	import AskBox from './AskBox.svelte';
+	import Results from './Results.svelte';
+	import { sem } from '#lib/semantics.js';
+	import { moveRow } from './keys.js';
+	import { landing } from './landing.js';
+	import { createSearchLog } from './query.svelte.js';
+
+	type Facet = { value: string; n: number };
+	let {
+		data
+	}: {
+		data: {
+			q: string;
+			filters: Required<Filters>;
+			result: QueryResponse | null;
+			facets: { kind: Facet[]; room: Facet[]; job: Facet[]; status: Facet[] } | null;
+			ask: { on: boolean; canTurnOn: boolean };
+		};
+	} = $props();
+
+	let typed = $state('');
+	$effect(() => {
+		typed = data.q;
+	});
+
+	const log = createSearchLog();
+	const result = $derived(data.result);
+	const groups = $derived(result ? viewGroups(result.groups, [], data.q) : []);
+	const nothing = $derived(!!result && !groups.length && !result.answer && !result.structured);
+	$effect(() => {
+		if (nothing && data.q.length >= 3 && !Object.values(data.filters).some(Boolean))
+			log.miss(data.q);
+	});
+
+	function href(next: Partial<Filters> & { q?: string }) {
+		const p = new URLSearchParams();
+		const all = { q: data.q, ...data.filters, ...next };
+		for (const [k, v] of Object.entries(all)) if (v) p.set(k, v);
+		return `/search?${p}`;
+	}
+	const rows = $derived(
+		(
+			[
+				['kind', 'Kind', (v: string) => groupLabel(v as UnitKind)],
+				['job', 'Job', (v: string) => JOB_LABEL[v] ?? v],
+				['room', 'Room', (v: string) => v],
+				['status', 'Status', (v: string) => STATUS_LABEL[v] ?? v]
+			] as const
+		)
+			.map(([key, label, words]) => ({
+				key,
+				label,
+				options: (data.facets?.[key] ?? []).map((f) => ({
+					value: f.value,
+					text: words(f.value),
+					n: f.n
+				}))
+			}))
+			// A filter with one choice filters nothing.
+			.filter((r) => r.options.length > 1 || data.filters[r.key])
+	);
+
+	function onSubmit(e: SubmitEvent) {
+		e.preventDefault();
+		void goto(`/search?q=${encodeURIComponent(typed.trim())}`);
+	}
+
+	let list = $state<HTMLElement>();
+	function onKey(e: KeyboardEvent) {
+		moveRow(e, Array.from(list?.querySelectorAll<HTMLElement>('a.row') ?? []), () =>
+			document.getElementById('search-q')?.focus()
+		);
+	}
+
+	function choose(_e: MouseEvent, h: { uid: string } | null) {
+		landing.expect();
+		log.found(data.q, h?.uid || undefined);
+	}
+</script>
+
+<div class="page-wrap page-col">
+	<PageHeader
+		title="Search"
+		sem="searches"
+		lede="Guides, checklists, help cards, gear, news and more, as far as you may see them."
+	/>
+
+	<form class="find" action="/search" method="get" role="search" onsubmit={onSubmit}>
+		<Field label="Search for" id="search-q" name="q" type="search" bind:value={typed} />
+		<Button type="submit" icon="search">Search</Button>
+	</form>
+
+	{#if rows.length}
+		<div class="filters">
+			{#each rows as r (r.key)}
+				<div class="filter">
+					<span class="f-label" aria-hidden="true">{r.label}</span>
+					<ChipRow label={r.label}>
+						<Chip
+							label="All"
+							selected={!data.filters[r.key]}
+							href={href({ [r.key]: '' })}
+							replace
+						/>
+						{#each r.options as o (o.value)}
+							<Chip
+								label={o.text}
+								count={o.n}
+								icon={r.key === 'kind' ? sem(`find-${o.value}`).icon : undefined}
+								selected={data.filters[r.key] === o.value}
+								href={href({ [r.key]: o.value })}
+								replace
+							/>
+						{/each}
+					</ChipRow>
+				</div>
+			{/each}
+		</div>
+	{/if}
+
+	{#if result?.corrected}
+		<p class="said" role="status">Showing results for "{result.corrected}"</p>
+	{:else if result?.partial}
+		<p class="said" role="status">Nothing has every word. These have some of them.</p>
+	{/if}
+	{#if result}
+		<p class="visually-hidden" aria-live="polite">{result.total} results</p>
+	{/if}
+
+	<div class="out" bind:this={list} onkeydown={onKey} role="presentation">
+		{#if !data.q}
+			<EmptyState title="Type a word or two" icon="search">
+				Try "no sound", "who's on sound this Sunday" or the name of a guide.
+			</EmptyState>
+		{:else if nothing}
+			<EmptyState title={`Nothing found for "${data.q}"`} icon="search">
+				Try fewer words, or a different word for the same thing.
+			</EmptyState>
+		{:else if result}
+			<Results
+				{groups}
+				answer={result.answer}
+				structured={result.structured}
+				columns
+				onchoose={choose}
+				onmore={(kind) => (kind === 'wrong' ? href({ kind: 'help' }) : href({ kind }))}
+			/>
+		{/if}
+	</div>
+
+	<AskBox on={data.ask.on} canTurnOn={data.ask.canTurnOn} start={data.q} />
+</div>
+
+<style>
+	.find {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: var(--s-3);
+	}
+	.find > :global(:first-child) {
+		flex: 1;
+		min-width: 12rem;
+	}
+	.filters {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		min-width: 0;
+	}
+	/* One line per filter: its name, then the chips, which scroll sideways if they must. */
+	.filter {
+		display: grid;
+		grid-template-columns: 4rem minmax(0, 1fr);
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.f-label {
+		font-size: var(--t-sm);
+		font-weight: 700;
+		color: var(--ink2);
+	}
+	.said {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.out {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+	}
+</style>

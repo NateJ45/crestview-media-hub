@@ -2,7 +2,8 @@
 	// Roles (admins only): who has a role beyond Media Team in one table, then two forms at a
 	// reading width: give someone on the Roster a role, or add someone off the rota (church
 	// staff or worship team) by name and email. Roles from the Sheet show but change in the Sheet. Roles taken
-	// away stay listed below.
+	// away stay listed below. Each row says when the person last signed in; people who have
+	// not signed in yet are their own table, so a coordinator can see who still needs a nudge.
 	import { enhance } from '$app/forms';
 	import {
 		Badge,
@@ -51,6 +52,8 @@
 		sheet?: keyof typeof SHEET_WORDS;
 		paused: boolean;
 		grants: Grant[];
+		/** Last sign-in (ISO), or null when they never have. */
+		signedIn: string | null;
 	};
 
 	const live = $derived(data.grants.filter((g) => !g.revokedAt));
@@ -69,7 +72,8 @@
 				sub: '',
 				sheet: p.sheet ?? undefined,
 				paused: !p.onRota,
-				grants: grantsOf(p.rota)
+				grants: grantsOf(p.rota),
+				signedIn: p.lastSignIn
 			}));
 		// Grants for people on the Roster but not listed above (Not on rota and not a
 		// coordinator, e.g. the worship leader or a pastor) get their own row too, so a grant
@@ -83,16 +87,26 @@
 				name: g.name ?? g.email ?? '',
 				sub: g.email ?? '',
 				paused: !g.offRota,
-				grants: []
+				grants: [],
+				signedIn: g.lastSignIn
 			};
 			row.grants.push(g);
 			by.set(key, row);
 		}
 		return [...onRoster, ...[...by.values()].sort((a, b) => a.name.localeCompare(b.name))];
 	});
+	const signedRows = $derived(rows.filter((r) => r.signedIn));
+	const waitingRows = $derived(rows.filter((r) => !r.signedIn));
+	const now = Date.now();
 	const columns: Column<Row>[] = [
 		{ key: 'name', label: 'Person', type: 'person', sub: (r) => r.sub || null },
 		{ key: 'roles', label: 'Roles', type: 'custom' },
+		{
+			key: 'seen',
+			label: 'Last signed in',
+			type: 'text',
+			value: (r) => (r.signedIn ? fmtAgo(r.signedIn, now) : 'Not yet')
+		},
 		{
 			key: 'given',
 			label: 'Given',
@@ -151,7 +165,7 @@
 
 <div class="stack">
 	{#if data.problems.length}
-		<Card title="A coordinator cannot sign in yet">
+		<Card sem="roles" title="A coordinator cannot sign in yet">
 			<ul class="problems">
 				{#each data.problems as p (p)}
 					<li class="adm-problem">{p}</li>
@@ -160,30 +174,49 @@
 		</Card>
 	{/if}
 
-	<DataTable {columns} {rows} rowKey={(r) => r.key} caption="Who has a role">
-		{#snippet cell(r)}
-			<span class="badges">
-				{#if r.sheet}<Badge tone="info">{SHEET_WORDS[r.sheet]}</Badge>{/if}
-				{#if r.paused}<Badge>Not on the rota just now</Badge>{/if}
-				{#each r.grants as g (g.id)}
-					<span class="granted">
-						<Badge tone={g.role === 'editor' ? 'ok' : 'neutral'}>{ROLE_WORDS[g.role]}</Badge>
-						<form method="POST" action="?/revoke" use:enhance={done}>
-							<input type="hidden" name="id" value={g.id} />
-							<Button type="submit" variant="quiet" disabled={busy}>
-								Take away<span class="visually-hidden"> {ROLE_WORDS[g.role]} from {r.name}</span>
-							</Button>
-						</form>
-					</span>
-				{/each}
-			</span>
-		{/snippet}
+	{#snippet roleCell(r: Row)}
+		<span class="badges">
+			{#if r.sheet}<Badge tone="info">{SHEET_WORDS[r.sheet]}</Badge>{/if}
+			{#if r.paused}<Badge>Not on the rota just now</Badge>{/if}
+			{#each r.grants as g (g.id)}
+				<span class="granted">
+					<Badge tone={g.role === 'editor' ? 'ok' : 'neutral'}>{ROLE_WORDS[g.role]}</Badge>
+					<form method="POST" action="?/revoke" use:enhance={done}>
+						<input type="hidden" name="id" value={g.id} />
+						<Button type="submit" variant="quiet" disabled={busy}>
+							Take away<span class="visually-hidden"> {ROLE_WORDS[g.role]} from {r.name}</span>
+						</Button>
+					</form>
+				</span>
+			{/each}
+		</span>
+	{/snippet}
+
+	<DataTable
+		{columns}
+		rows={signedRows}
+		rowKey={(r) => r.key}
+		caption="Who has a role"
+		captionHidden={waitingRows.length === 0}
+	>
+		{#snippet cell(r)}{@render roleCell(r)}{/snippet}
 		{#snippet empty()}
-			<EmptyState title="Nobody has a role yet" icon="team">
+			<EmptyState title="Nobody with a role has signed in yet" icon="team">
 				Coordinators come from the Setup tab of the Sheet.
 			</EmptyState>
 		{/snippet}
 	</DataTable>
+	{#if waitingRows.length}
+		<DataTable
+			{columns}
+			rows={waitingRows}
+			rowKey={(r) => r.key}
+			caption="Not signed in yet"
+			captionHidden={false}
+		>
+			{#snippet cell(r)}{@render roleCell(r)}{/snippet}
+		</DataTable>
+	{/if}
 	<p class="adm-muted measure-wide">
 		Admin and Coordinator come from the Sheet (Setup tab) and the hub's settings, so change them
 		there. A role given here only adds; it never takes away what the Sheet gives. Someone off the
@@ -191,7 +224,7 @@
 	</p>
 
 	<form method="POST" action="?/grant" use:enhance={done}>
-		<FormLayout wide title="Give someone a role">
+		<FormLayout tour="role-form" wide title="Give someone a role">
 			<Field
 				type="select"
 				id="role-person"

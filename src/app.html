@@ -7,6 +7,15 @@
 		<meta name="theme-color" content="#032868" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="#0d1d3d" media="(prefers-color-scheme: dark)" />
 		<link rel="manifest" href="/manifest.webmanifest" />
+		<!-- Chrome offers "install" once, often before the app has loaded: keep the offer for the
+		     button in Settings and Get set up (src/lib/install.svelte.ts). -->
+		<script>
+			addEventListener('beforeinstallprompt', function (e) {
+				e.preventDefault();
+				window.cvInstallPrompt = e;
+				dispatchEvent(new Event('cv-install'));
+			});
+		</script>
 		<meta name="apple-mobile-web-app-title" content="Media Team" />
 		<meta name="mobile-web-app-capable" content="yes" />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />

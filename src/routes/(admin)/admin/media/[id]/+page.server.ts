@@ -24,6 +24,16 @@ import {
 	type PosterInput
 } from '#lib/server/media.js';
 import { photoUsage } from '#lib/content/photos.js';
+import { can } from '#lib/capabilities.js';
+import { listPeople, todayIso } from '#lib/server/db.js';
+import {
+	adultAgreed,
+	linkPerson,
+	mediaHolds,
+	mediaPeople,
+	unlinkPerson,
+	type MinorOutcome
+} from '#lib/server/minors.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
@@ -37,7 +47,17 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		video ? videoPoster(env.DB, m) : null,
 		video ? listMedia(env.DB, { kind: 'image' }) : []
 	]);
+	// Who is in it, and whose permission is missing: names, so minors.read only. Anyone else
+	// who edits pictures learns no more than `media.held`.
+	const under18 = can(locals.roles, 'minors.read')
+		? {
+				people: await mediaPeople(env.DB, m, todayIso()),
+				holds: (await mediaHolds(env.DB, [m])).get(m.id) ?? [],
+				roster: (await listPeople(env.DB)).map((p) => p.rota).sort((a, b) => a.localeCompare(b))
+			}
+		: null;
 	return {
+		under18,
 		media: m,
 		image: video
 			? { src: poster?.src ?? '', srcset: '', alt: m.alt, width: m.width, height: m.height }
@@ -60,7 +80,28 @@ const answer = (r: MediaResult, saved: string) =>
 		? { saved }
 		: fail(r.problem === 'conflict' ? 409 : 400, { problem: MEDIA_PROBLEM_WORDS[r.problem] });
 
+const said = (r: MinorOutcome) => (r.ok ? { saved: r.message } : fail(400, { problem: r.message }));
+
+/** Who is in the picture: minors.manage, and the person must be on the Roster. */
+async function whoAction(
+	locals: App.Locals,
+	url: URL,
+	request: Request,
+	id: string,
+	run: typeof linkPerson
+) {
+	const { rota } = requireCan(locals, 'minors.manage', url);
+	const person = String((await request.formData()).get('person') ?? '');
+	return said(await run(env.DB, id, person, rota));
+}
+
 export const actions: Actions = {
+	addPerson: ({ request, locals, url, params }) =>
+		whoAction(locals, url, request, params.id, linkPerson),
+	removePerson: ({ request, locals, url, params }) =>
+		whoAction(locals, url, request, params.id, unlinkPerson),
+	adultAgreed: ({ request, locals, url, params }) =>
+		whoAction(locals, url, request, params.id, adultAgreed),
 	save: async ({ request, locals, url, params }) => {
 		requireCan(locals, 'media.upload', url);
 		const f = await request.formData();
