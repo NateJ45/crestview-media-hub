@@ -97,6 +97,7 @@
 	tour="needs-you"
 	class={extra}
 	sem="needs"
+	elevation="lifted"
 	title="Needs you"
 	titleId="queue"
 	figure={items.length ? `${items.length} ${items.length === 1 ? 'thing' : 'things'}` : undefined}

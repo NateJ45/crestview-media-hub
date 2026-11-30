@@ -1,6 +1,8 @@
 <script lang="ts">
 	// The basic surface. `href` makes the whole card one link (keep only one link
-	// inside). `job` adds a coloured top edge for that job; the job's name must still
+	// inside). `elevation` is the depth level (app.css "Elevation"): raised is a normal card, lifted
+	// is the ONE lead element on a screen, flat is a quiet card (tone tint defaults to it); a
+	// card with an `href` rises one level on hover and sinks on press. `job` adds a coloured top edge for that job; the job's name must still
 	// appear in the card. `flush` drops the padding for cards holding lists or tables.
 	//
 	// Dashboard cards: pass `title` for the card header row (title, an inline `figure`
@@ -23,6 +25,7 @@
 		href,
 		pad = 'md',
 		tone = 'default',
+		elevation,
 		job,
 		sem,
 		label,
@@ -43,6 +46,8 @@
 		/** `line`: a headed card with nothing to show yet, its header plus one sentence. */
 		pad?: 'md' | 'lg' | 'flush' | 'line';
 		tone?: 'default' | 'tint' | 'sky' | 'warn';
+		/** Depth: 'flat' | 'raised' (the default; 'flat' for tone tint) | 'lifted' (the one lead card). */
+		elevation?: 'flat' | 'raised' | 'lifted';
 		job?: Job;
 		/** A key in #lib/semantics.ts: the header gets that icon tile and a tint of its hue. */
 		sem?: string;
@@ -66,6 +71,7 @@
 
 	const uid = $props.id();
 	const hid = $derived(titleId ?? `card-${uid}`);
+	const elev = $derived(elevation ?? (tone === 'tint' ? 'flat' : 'raised'));
 	// Every headed card has its icon tile: the named one, else one read from the title.
 	const signed = $derived(/^\/(my|admin|wiki|welcome|worship)(\/|$)/.test(page.url.pathname));
 	const tileSem = $derived(sem ?? (title ? semForTitle(title, page.url.pathname) : 'fallback'));
@@ -113,7 +119,7 @@
 	<a
 		{href}
 		data-tour={tour}
-		class="card link pad-{pad} tone-{tone} {extra}"
+		class="card link pad-{pad} tone-{tone} elev-{elev} {extra}"
 		class:job={!!job}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 	>
@@ -123,7 +129,7 @@
 	<svelte:element
 		this={as}
 		data-tour={tour}
-		class="card headed tone-{tone} {extra}"
+		class="card headed tone-{tone} elev-{elev} {extra}"
 		class:line={pad === 'line'}
 		class:job={!!job}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
@@ -159,7 +165,7 @@
 {:else}
 	<svelte:element
 		this={as}
-		class="card pad-{pad} tone-{tone} {extra}"
+		class="card pad-{pad} tone-{tone} elev-{elev} {extra}"
 		class:job={!!job}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 		aria-label={label}
@@ -178,9 +184,22 @@
 		min-width: 0;
 		background: var(--sf);
 		border-radius: var(--r-lg);
-		box-shadow: var(--e-1);
+		box-shadow: var(--card-elev);
 		color: var(--ink);
 		overflow: hidden;
+	}
+	/* Depth: --card-elev is what it rests at, --card-up what hover rises to (one level). */
+	.elev-flat {
+		--card-elev: var(--elev-flat);
+		--card-up: var(--elev-raised);
+	}
+	.elev-raised {
+		--card-elev: var(--elev-raised);
+		--card-up: var(--elev-lifted);
+	}
+	.elev-lifted {
+		--card-elev: var(--elev-lifted);
+		--card-up: var(--elev-lifted);
 	}
 	.pad-md {
 		padding: var(--card-pad);
@@ -351,18 +370,21 @@
 
 	.tone-tint {
 		background: var(--sf2);
-		box-shadow: none;
 	}
 	.tone-sky {
 		background: var(--lead);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sky) 30%, transparent);
+		box-shadow:
+			var(--card-elev),
+			inset 0 0 0 1px color-mix(in srgb, var(--sky) 30%, transparent);
 	}
 	.tone-sky .ch {
 		border-color: color-mix(in srgb, var(--sky) 25%, transparent);
 	}
 	.tone-warn {
 		background: var(--warnbg);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 30%, transparent);
+		box-shadow:
+			var(--card-elev),
+			inset 0 0 0 1px color-mix(in srgb, var(--warn) 30%, transparent);
 	}
 	.job::before {
 		content: '';
@@ -379,11 +401,13 @@
 	}
 	@media (hover: hover) {
 		.link:hover {
-			box-shadow: var(--e-2);
+			box-shadow: var(--card-up);
 			transform: translateY(var(--lift));
 		}
 	}
+	/* Press sinks: back down to the rest level, no shadow growth, and a hair smaller. */
 	.link:active {
-		transform: scale(0.985);
+		box-shadow: var(--card-elev);
+		transform: translateY(0) scale(0.985);
 	}
 </style>

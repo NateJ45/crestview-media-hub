@@ -203,6 +203,15 @@ already used `--e-1`; no page sets its own shadow.
   step (page darkest, card, then inset), so `--page` there is `--bg`. Public pages keep `--bg`.
 - **Card edge.** Two parts: a hairline ring in `--edge` (a touch firmer than `--ln`) and a soft low
   shadow, plus a 1px lighter inner top edge `--hi`. All live in `--e-1`.
+- **Three elevation levels**, named tokens: `--elev-flat` (hairline only: wells, table bodies, quiet
+  `tone="tint"` cards), `--elev-raised` (a normal card; `--e-1` is its older name) and `--elev-lifted`
+  (the one lead element on a screen; `--e-2`). `--e-3` stays for overlays and sheets. `Card` takes
+  `elevation="flat|raised|lifted"`; lifted is set on the next-shift hero (`NextShift`, `ShadowHero`),
+  the Academy lead (`LeadCard`), "Needs you" on `/admin` and the live caller bar (`LiveNow`, same token).
+  One lifted element per screen; if two compete, one is not the lead.
+- **Hover and press.** A card with an `href` rises one level on hover (flat to raised, raised to
+  lifted, plus the 2px translate) and sinks back on press (rest shadow, scale 0.985). Transform and
+  shadow only, 120 to 200ms, no layout shift; `prefers-reduced-motion` removes the transitions.
 
 ## Frame
 
