@@ -10,6 +10,7 @@ export const DRILL_IDS = [
 	'signal-path',
 	'which-first',
 	'find-the-control',
+	'screens-on-cue',
 	'stream-check'
 ] as const;
 export type DrillId = (typeof DRILL_IDS)[number];
@@ -112,6 +113,18 @@ export const DRILLS: readonly Drill[] = [
 		words:
 			'A sentence describes a moment on a Sunday. Under the picture is a list of every control on the desk, grouped by where it sits: choose the one you would reach for, then read why.',
 		href: '/my/learn/desk?mode=check'
+	},
+	{
+		id: 'screens-on-cue',
+		title: 'Screens on cue',
+		job: 'ProPresenter',
+		paths: ['pro'],
+		skill: 'Know what to press when the service does something unexpected.',
+		icon: 'slides',
+		hue: 'iris',
+		how: 'Read what is happening in the service and pick what you would press. No clock.',
+		words:
+			'A moment from a service, such as the band repeating a chorus, and four things you could press. Every choice says in words what the screens would then show.'
 	},
 	{
 		id: 'stream-check',

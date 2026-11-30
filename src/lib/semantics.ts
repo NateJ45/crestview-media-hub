@@ -34,7 +34,10 @@ export type BaseIcon =
 	| 'bell'
 	| 'medal'
 	| 'bolt'
-	| 'layers';
+	| 'layers'
+	| 'arrow-right'
+	| 'arrow-left'
+	| 'close';
 export type SemIcon = BaseIcon | ExtraIcon;
 
 /** Hues, drawn from tokens by `[data-hue]` in app.css: seven accents, then the job colours
@@ -239,6 +242,12 @@ export const SEMANTICS = {
 	'desk-gain': s('mic', 'sound', 'Gain'),
 	'desk-eq': s('sliders', 'sound', 'EQ'),
 	'desk-fader': s('sliders', 'sound', 'Fader'),
+	// The slides trainer's actions (README "Slides trainer"), in the ProPresenter job hue.
+	'slides-next': s('arrow-right', 'pp', 'Next'),
+	'slides-prev': s('arrow-left', 'pp', 'Previous'),
+	'slides-clear': s('close', 'pp', 'Clear'),
+	'slides-logo': s('image', 'pp', 'Logo'),
+	'slides-live': s('live', 'pp', 'Live'),
 	fallback: s('info', 'slate', 'Item')
 } as const satisfies Record<string, Semantic>;
 

@@ -196,6 +196,14 @@
 					</div>
 				{/if}
 
+				{#if path.job === 'pro' && can(page.data.myRoles, 'practice.play')}
+					<div class="pa-links">
+						<p class="pa-with">Practise away from the booth</p>
+						<ul>
+							<li><a href="/my/learn/slides">Slides, a practice version</a></li>
+						</ul>
+					</div>
+				{/if}
 				{#if (path.job === 'stream' || path.job === 'camera') && can(page.data.myRoles, 'practice.play')}
 					<div class="pa-links">
 						<p class="pa-with">Practise the stream</p>

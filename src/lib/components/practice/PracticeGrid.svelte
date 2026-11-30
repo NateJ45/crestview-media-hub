@@ -21,6 +21,8 @@
 		class="grid"
 		class:five={drills.length === 5}
 		class:six={drills.length === 6}
+		class:seven={drills.length === 7}
+		class:eight={drills.length === 8}
 		data-tour="drills"
 	>
 		{#each drills as d, i (d.id)}
@@ -86,6 +88,40 @@
 	@container (min-width: 40rem) {
 		.grid.six {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	/* Eight: two across, then four over four. */
+	@container (min-width: 40rem) {
+		.grid.eight {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@container (min-width: 62rem) {
+		.grid.eight {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+	/* Seven: three over two over two, then four over three; no row is left with one. */
+	@container (min-width: 40rem) {
+		.grid.seven {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+		}
+		.grid.seven li {
+			grid-column: span 3;
+		}
+		.grid.seven li:nth-child(-n + 3) {
+			grid-column: span 2;
+		}
+	}
+	@container (min-width: 62rem) {
+		.grid.seven {
+			grid-template-columns: repeat(12, minmax(0, 1fr));
+		}
+		.grid.seven li {
+			grid-column: span 4;
+		}
+		.grid.seven li:nth-child(-n + 4) {
+			grid-column: span 3;
 		}
 	}
 	@container (min-width: 62rem) {
