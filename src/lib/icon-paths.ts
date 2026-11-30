@@ -2,7 +2,7 @@
 // path data so a new one is a line here. Icon.svelte draws these first.
 export const EXTRA_ICONS = {
 	// A circled minus, the pair of Icon's circled plus.
-	minus: ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z', 'M8 12h8'],
+	'minus-circle': ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z', 'M8 12h8'],
 	sun: [
 		'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z',
 		'M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19'

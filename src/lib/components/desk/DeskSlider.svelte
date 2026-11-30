@@ -108,7 +108,7 @@
 	</div>
 	<div class="ds-row">
 		<IconButton
-			icon="minus"
+			icon="minus-circle"
 			label="Lower {name}"
 			disabled={index <= 0}
 			onclick={() => set(index - 1)}
