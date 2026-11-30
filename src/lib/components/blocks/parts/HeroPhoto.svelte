@@ -37,7 +37,7 @@
 	<div class="scrim" aria-hidden="true"></div>
 	<div class="hero-in">
 		<div class="hero-body">
-			<h1 id="hero-h">{block.title}</h1>
+			<h1 id="hero-h" class="pub-display-1">{block.title}</h1>
 			<p class="hero-lede">{block.lede}</p>
 			<div class="hero-act">
 				{#if primary}
@@ -87,10 +87,10 @@
 		display: flex;
 		flex-direction: column;
 		justify-content: flex-end;
-		min-height: 560px;
+		min-height: max(560px, 100svh);
 		overflow: hidden;
-		background: var(--chrome);
-		color: var(--side-ink-strong);
+		background: var(--pub-stage);
+		color: var(--pub-on-stage);
 		isolation: isolate;
 	}
 	.hero-img {
@@ -102,19 +102,17 @@
 		object-position: 50% 30%;
 		z-index: -2;
 	}
-	/* Navy from the bottom and the left, so the words read on any part of the photo. */
+	/* Stage colour rising from the bottom, so the words read on any part of the photo. */
 	.scrim {
 		position: absolute;
 		inset: 0;
 		z-index: -1;
-		background:
-			linear-gradient(
-				180deg,
-				rgba(3, 40, 104, 0) 10%,
-				rgba(3, 40, 104, 0.62) 42%,
-				rgba(2, 22, 60, 0.96) 100%
-			),
-			linear-gradient(90deg, rgba(2, 22, 60, 0.55), rgba(2, 22, 60, 0) 70%);
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--pub-stage) 18%, transparent) 0%,
+			color-mix(in srgb, var(--pub-stage) 30%, transparent) 38%,
+			color-mix(in srgb, var(--pub-stage) 94%, transparent) 100%
+		);
 	}
 	.hero-in {
 		display: grid;
@@ -127,23 +125,16 @@
 	.hero-body {
 		display: grid;
 		gap: var(--s-4);
-		max-width: 46rem;
-	}
-	h1 {
-		font-family: var(--sans);
-		font-weight: 600;
-		font-size: clamp(40px, 5.6vw, 84px);
-		line-height: 1;
-		letter-spacing: -0.03em;
-		text-wrap: balance;
+		max-width: 52rem;
 	}
 	.hero-lede {
+		margin: 0;
 		max-width: 38rem;
-		font-size: clamp(20px, 1.5vw, 23px);
-		line-height: 1.45;
+		font-size: var(--pub-lede);
+		line-height: 1.4;
 		letter-spacing: -0.01em;
 		text-wrap: pretty;
-		color: var(--side-ink-strong);
+		color: var(--pub-on-stage);
 	}
 	.hero-act {
 		display: flex;
@@ -239,9 +230,6 @@
 		gap: var(--s-2) var(--s-3);
 	}
 	@media (min-width: 1024px) {
-		.hero {
-			min-height: clamp(560px, calc(100dvh - 120px), 780px);
-		}
 		.hero-in {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
 			align-items: end;

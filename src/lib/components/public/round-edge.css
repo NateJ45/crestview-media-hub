@@ -1,0 +1,61 @@
+/* Rounded hand-offs between full-width sections (DESIGN.md "Rounded hand-offs between sections").
+   A dark band that rises over what is above it has its top corners at --r-xl until its top edge
+   has travelled one screen up, then square; one that leaves into a light section rounds its
+   bottom corners as its bottom edge comes up the screen. Border-radius only, tied to scroll by a
+   CSS view timeline: no script, no pin. Where view timelines are unsupported, or under reduced
+   motion (html.calm), or with scripts off, the edges simply stay square.
+   A pseudo-element cannot sit inside :is(), so every selector is written out.
+   Classes go on the band, or on a band whose ::before draws the background (-before). */
+@supports (animation-timeline: view()) {
+	@keyframes edge-top {
+		from {
+			border-top-left-radius: var(--r-xl);
+			border-top-right-radius: var(--r-xl);
+		}
+		to {
+			border-top-left-radius: 0;
+			border-top-right-radius: 0;
+		}
+	}
+	@keyframes edge-bottom {
+		from {
+			border-bottom-left-radius: 0;
+			border-bottom-right-radius: 0;
+		}
+		to {
+			border-bottom-left-radius: var(--r-xl);
+			border-bottom-right-radius: var(--r-xl);
+		}
+	}
+	html.js:not(.calm) .edge-top,
+	html.js:not(.calm) .edge-both,
+	html.js:not(.calm) .edge-top-before::before,
+	html.js:not(.calm) .edge-both-before::before {
+		animation-name: edge-top;
+		animation-duration: 1ms;
+		animation-timing-function: linear;
+		animation-fill-mode: both;
+		animation-timeline: view();
+		animation-range: cover 0px cover 100svh;
+	}
+	html.js:not(.calm) .edge-bottom,
+	html.js:not(.calm) .edge-bottom-before::before {
+		animation-name: edge-bottom;
+		animation-duration: 1ms;
+		animation-timing-function: linear;
+		animation-fill-mode: both;
+		animation-timeline: view();
+		animation-range: cover calc(100% - 100svh) cover calc(100% - 50svh);
+	}
+	html.js:not(.calm) .edge-both,
+	html.js:not(.calm) .edge-both-before::before {
+		animation-name: edge-top, edge-bottom;
+		animation-duration: 1ms, 1ms;
+		animation-timing-function: linear, linear;
+		animation-fill-mode: both, both;
+		animation-timeline: view(), view();
+		animation-range:
+			cover 0px cover 100svh,
+			cover calc(100% - 100svh) cover calc(100% - 50svh);
+	}
+}

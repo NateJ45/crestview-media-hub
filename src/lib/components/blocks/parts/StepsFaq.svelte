@@ -1,20 +1,22 @@
 <script lang="ts">
-	// Questions and answers as ruled rows (native details, so keyboard and screen readers work
-	// with no script). From 1024px the heading sits left and the rows right. Each step's title
-	// is the question and its words the answer. Opens in 200ms; reduced motion: instantly.
+	// Questions and answers as quiet rows (native details, so keyboard and screen readers work
+	// with no script). From 1024px the heading sits left and stays put while the rows scroll
+	// past on the right. One row open at a time (the `name` group; browsers without it allow
+	// several). The open row gets a soft tint; its plus turns into a cross and the answer grows
+	// in height where the browser supports it (instantly elsewhere and under reduced motion).
 	import type { StepsBlock } from '#lib/blocks/types.js';
 
 	let { block }: { block: StepsBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
 </script>
 
-<section class="faq" aria-labelledby={headId}>
+<section class="faq" id={block.id} aria-labelledby={headId}>
 	<h2 id={headId} class="pub-display-2">{block.title ?? 'Questions'}</h2>
 	<div class="rows">
 		{#each block.items as q (q.title)}
-			<details>
+			<details name="{block.id}-q">
 				<summary>
-					<span class="q">{q.title}</span>
+					<span class="q pub-title">{q.title}</span>
 					<span class="mark" aria-hidden="true"></span>
 				</summary>
 				<p class="a">{q.text}</p>
@@ -28,12 +30,53 @@
 		display: grid;
 		gap: var(--s-6);
 		align-items: start;
+		min-width: 0;
+		interpolate-size: allow-keywords;
+	}
+	h2 {
+		color: var(--pub-ink);
+		overflow-wrap: break-word;
 	}
 	.rows {
-		border-bottom: 1px solid var(--ln);
+		display: grid;
+		min-width: 0;
+		position: relative;
+	}
+	/* Straight 1px separators drawn by pseudo-elements, so a rounded row never curves them. */
+	.rows::after,
+	details::before {
+		content: '';
+		position: absolute;
+		inset: 0 0 auto;
+		height: 1px;
+		background: var(--pub-rule);
+		pointer-events: none;
+	}
+	.rows::after {
+		inset: auto 0 0;
 	}
 	details {
-		border-top: 1px solid var(--ln);
+		position: relative;
+		border-radius: var(--r-xl);
+		padding-inline: var(--s-4);
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+	@media (hover: hover) {
+		details:not([open]):hover {
+			background: color-mix(in srgb, var(--pub-tint) 55%, transparent);
+		}
+	}
+	details:not([open]):has(summary:focus-visible) {
+		background: color-mix(in srgb, var(--pub-tint) 55%, transparent);
+	}
+	/* The open row is a soft tinted panel: the lines above and below it step aside. */
+	details[open] {
+		background: var(--pub-tint);
+	}
+	details[open]::before,
+	details[open] + details::before,
+	.rows:has(> details:last-child[open])::after {
+		opacity: 0;
 	}
 	summary {
 		display: flex;
@@ -44,11 +87,7 @@
 		padding-block: var(--s-4);
 		cursor: pointer;
 		list-style: none;
-		font-weight: 500;
-		font-size: 1.125rem;
-		line-height: 1.3;
-		letter-spacing: -0.01em;
-		color: var(--ink);
+		color: var(--pub-ink);
 	}
 	summary::-webkit-details-marker {
 		display: none;
@@ -56,64 +95,78 @@
 	summary:focus-visible {
 		outline: 3px solid var(--focus, var(--acc));
 		outline-offset: 2px;
-		border-radius: var(--r-sm);
+		border-radius: var(--r-md);
+	}
+	.q {
+		min-width: 0;
+		overflow-wrap: break-word;
 	}
 	.mark {
 		position: relative;
 		flex: none;
-		width: 18px;
-		height: 18px;
+		width: 20px;
+		height: 20px;
+		transition: transform var(--dur-3) var(--ease-out);
 	}
 	.mark::before,
 	.mark::after {
 		content: '';
 		position: absolute;
-		inset: 8px 0 auto;
+		inset: 9px 0 auto;
 		height: 2px;
 		border-radius: 2px;
-		background: var(--ink2);
-		transition: transform var(--dur-2) var(--ease-out);
+		background: var(--pub-ink);
 	}
 	.mark::after {
 		transform: rotate(90deg);
 	}
-	details[open] .mark::after {
-		transform: rotate(0deg);
+	details[open] .mark {
+		transform: rotate(45deg);
 	}
 	.a {
 		margin: 0;
-		padding: 0 0 var(--s-5);
+		padding: 0 var(--s-8) var(--s-5) 0;
 		max-width: 40rem;
-		font-size: var(--t-base);
 		line-height: 1.55;
-		color: var(--ink2);
+		letter-spacing: -0.01em;
+		text-wrap: pretty;
+		color: var(--pub-ink);
 	}
 	@supports (interpolate-size: allow-keywords) {
 		details::details-content {
 			block-size: 0;
 			overflow: clip;
 			transition:
-				block-size var(--dur-2) var(--ease-out),
-				content-visibility var(--dur-2) allow-discrete;
+				block-size var(--dur-3) var(--ease-out),
+				content-visibility var(--dur-3) allow-discrete;
 		}
 		details[open]::details-content {
 			block-size: auto;
 		}
-		.faq {
-			interpolate-size: allow-keywords;
+	}
+	@media (hover: hover) {
+		details:not([open]) summary:hover .mark {
+			transform: rotate(90deg);
 		}
 	}
 	@media (min-width: 1024px) {
 		.faq {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
 			gap: var(--s-12);
+		}
+		h2 {
+			position: sticky;
+			top: calc(var(--sticky-top, 0px) + var(--s-8));
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
+		details,
 		details::details-content,
-		.mark::before,
-		.mark::after {
+		.mark {
 			transition: none;
+		}
+		details:not([open]) summary:hover .mark {
+			transform: none;
 		}
 	}
 </style>

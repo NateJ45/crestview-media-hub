@@ -25,11 +25,7 @@
 	<!-- One quiet sentence, the eyebrow of the dark closing band that follows (no card, no chips). -->
 	<section class="eyebrow" id={block.id} aria-label="Where help is needed">
 		<p>
-			<span
-				class="eye-dot"
-				style:--tone={openTotal > 0 && busiest ? `var(--${busiest.key})` : 'var(--pub-accent)'}
-				aria-hidden="true"
-			></span>
+			<span class="eye-dot" aria-hidden="true"></span>
 			<span class="eye-words">
 				{#if openTotal === 0}
 					<InlineText text={block.coveredText} />
@@ -94,32 +90,56 @@
 {/if}
 
 <style>
-	/* Variant line: the eyebrow of the closing band. */
+	/* Variant line: the lead-in to the dark closing panel. One centred, larger sentence with a
+	   small live dot (a slow pulse only when motion is allowed). No card, no button. */
 	.eyebrow {
-		max-width: 46em;
-		padding-block: var(--s-12) var(--s-6);
+		max-width: 34em;
+		margin-inline: auto;
+		padding-block: var(--s-16, 64px) var(--s-10);
+		text-align: center;
 		scroll-margin-top: var(--sticky-top);
 	}
 	.eyebrow p {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--s-2);
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
 		margin: 0;
-		font-size: var(--t-md);
-		font-weight: 600;
+		font-size: var(--pub-lede);
+		font-weight: 500;
 		line-height: 1.4;
+		letter-spacing: -0.015em;
+		text-wrap: balance;
 		color: var(--pub-ink);
 	}
 	.eyebrow :global(strong) {
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.eye-dot {
-		flex: none;
+		position: relative;
 		width: 10px;
 		height: 10px;
-		margin-top: 0.5em;
 		border-radius: var(--r-pill);
-		background: var(--tone);
+		background: var(--pub-accent);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.eye-dot::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			border-radius: inherit;
+			background: var(--pub-accent);
+			animation: eye-pulse 2.8s var(--ease-out) infinite;
+		}
+	}
+	@keyframes eye-pulse {
+		from {
+			opacity: 0.5;
+			transform: scale(1);
+		}
+		to {
+			opacity: 0;
+			transform: scale(2.6);
+		}
 	}
 	.eye-words {
 		min-width: 0;

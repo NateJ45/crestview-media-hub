@@ -43,6 +43,8 @@
 	const second = $derived(block.buttons[1]);
 	const lede = $derived(splitLede(block.lede));
 
+	let wrap = $state<HTMLElement>();
+	let dim = $state<HTMLElement>();
 	let root = $state<HTMLElement>();
 	let media = $state<HTMLElement>();
 	let scrim = $state<HTMLElement>();
@@ -84,18 +86,15 @@
 		}
 		sync();
 
-		// Should the opening play? Once per session, never on back or forward, a scrolled load
-		// or an anchor load.
+		// Should the opening play? app.html decided before first paint (once per session, never
+		// on back or forward, a scrolled load or an anchor load) and left `hero-open` on <html>,
+		// whose CSS below already holds the window. Here we only check it still holds, take the
+		// same state inline, then drop the class: nothing changes on screen.
+		const html = document.documentElement;
 		let opening = false;
 		if (!reduce && root && media && h1 && ledeEl && actionsEl && scrim) {
 			try {
-				const nav = performance.getEntriesByType('navigation')[0] as
-					PerformanceNavigationTiming | undefined;
-				opening =
-					scrollY < 4 &&
-					!location.hash &&
-					nav?.type !== 'back_forward' &&
-					!sessionStorage.getItem(OPEN_KEY);
+				opening = html.classList.contains('hero-open') && scrollY < 4 && !location.hash;
 				if (opening) sessionStorage.setItem(OPEN_KEY, '1');
 			} catch {
 				opening = false;
@@ -117,6 +116,7 @@
 				if (!started) clearHold();
 			}, 3000);
 		}
+		html.classList.remove('hero-open');
 
 		// The settle: a scrubbed scale and radius over the first 60% of the scroll out.
 		if (!reduce) {
@@ -129,6 +129,20 @@
 					const m = gsap.matchMedia();
 					mm = m;
 					m.add('(prefers-reduced-motion: no-preference)', () => {
+						// The hand-off to "why": the film dims a little as the next section rises over it.
+						if (dim && wrap) {
+							gsap.to(dim, {
+								opacity: 0.5,
+								ease: 'none',
+								scrollTrigger: {
+									trigger: wrap,
+									start: 'top top',
+									end: () => `+=${Math.round(el.offsetHeight)}`,
+									scrub: true,
+									invalidateOnRefresh: true
+								}
+							});
+						}
 						if (opening && !started) {
 							started = true;
 							const split = SplitText.create(h1!, { type: 'lines', mask: 'lines' });
@@ -180,7 +194,7 @@
 								borderRadius: radius,
 								ease: 'none',
 								scrollTrigger: {
-									trigger: el,
+									trigger: wrap ?? el,
 									start: 'top top',
 									end: () => `+=${Math.round(el.offsetHeight * 0.6)}`,
 									scrub: true,
@@ -202,71 +216,74 @@
 	});
 </script>
 
-<section class="film" bind:this={root} aria-labelledby="{uid}-h">
-	<div class="media" bind:this={media} aria-hidden="true">
-		{#if still}
-			<img
-				class="fill"
-				src={photoSrc(still, 1200)}
-				srcset={photoSrcset(still)}
-				sizes="100vw"
-				alt=""
-				width={still.width}
-				height={still.height}
-				fetchpriority="high"
-				decoding="async"
-				style:object-position={still.position}
-			/>
-		{/if}
-		{#if hasVideo}
-			<video
-				class="fill"
-				bind:this={video}
-				muted
-				playsinline
-				loop
-				preload="metadata"
-				{poster}
-				tabindex="-1"
-			>
-				{#if wide && tall}
-					<source media="(orientation: portrait)" src={tall.src} type="video/mp4" />
-				{/if}
-				<source src={(wide ?? tall)!.src} type="video/mp4" />
-			</video>
-		{/if}
-	</div>
-
-	<div class="scrim" bind:this={scrim} aria-hidden="true"></div>
-
-	<div class="content">
-		<div class="words">
-			<h1 id="{uid}-h" class="pub-display-1" bind:this={h1}>{block.title}</h1>
-			<p class="lede" bind:this={ledeEl}>
-				{lede[0]}
-				{#if lede[1]}<span class="more">{lede[1]}</span>{/if}
-			</p>
-		</div>
-		<div class="actions" bind:this={actionsEl}>
-			{#if primary}
-				<Button href={primary.href} size="lg" iconEnd="arrow-right">{primary.label}</Button>
-			{/if}
-			{#if second}
-				<a class="plain tap" href={second.href}>{second.label}</a>
+<div class="film-wrap" bind:this={wrap}>
+	<section class="film" bind:this={root} aria-labelledby="{uid}-h">
+		<div class="media" bind:this={media} aria-hidden="true">
+			{#if still}
+				<img
+					class="fill"
+					src={photoSrc(still, 1200)}
+					srcset={photoSrcset(still)}
+					sizes="100vw"
+					alt=""
+					width={still.width}
+					height={still.height}
+					fetchpriority="high"
+					decoding="async"
+					style:object-position={still.position}
+				/>
 			{/if}
 			{#if hasVideo}
-				<span class="pause">
-					<IconButton
-						icon={paused ? 'resume' : 'pause'}
-						label={paused ? 'Play the film' : 'Pause the film'}
-						aria-pressed={paused}
-						onclick={toggle}
-					/>
-				</span>
+				<video
+					class="fill"
+					bind:this={video}
+					muted
+					playsinline
+					loop
+					preload="metadata"
+					{poster}
+					tabindex="-1"
+				>
+					{#if wide && tall}
+						<source media="(orientation: portrait)" src={tall.src} type="video/mp4" />
+					{/if}
+					<source src={(wide ?? tall)!.src} type="video/mp4" />
+				</video>
 			{/if}
 		</div>
-	</div>
-</section>
+
+		<div class="scrim" bind:this={scrim} aria-hidden="true"></div>
+
+		<div class="content">
+			<div class="words">
+				<h1 id="{uid}-h" class="pub-display-1" bind:this={h1}>{block.title}</h1>
+				<p class="lede" bind:this={ledeEl}>
+					{lede[0]}
+					{#if lede[1]}<span class="more">{lede[1]}</span>{/if}
+				</p>
+			</div>
+			<div class="actions" bind:this={actionsEl}>
+				{#if primary}
+					<Button href={primary.href} size="lg" iconEnd="arrow-right">{primary.label}</Button>
+				{/if}
+				{#if second}
+					<a class="plain tap" href={second.href}>{second.label}</a>
+				{/if}
+				{#if hasVideo}
+					<span class="pause">
+						<IconButton
+							icon={paused ? 'resume' : 'pause'}
+							label={paused ? 'Play the film' : 'Pause the film'}
+							aria-pressed={paused}
+							onclick={toggle}
+						/>
+					</span>
+				{/if}
+			</div>
+		</div>
+		<div class="dim" bind:this={dim} aria-hidden="true"></div>
+	</section>
+</div>
 
 <style>
 	.film {
@@ -280,6 +297,34 @@
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
 		isolation: isolate;
+	}
+	/* The hand-off to "why" (DESIGN.md "Rounded hand-offs between sections"): with script and motion,
+	   the film sticks to the top for the last 40svh of its leave while the next section rises over
+	   it (that section is pulled up by the same amount and sits above). All CSS from first paint. */
+	.film-wrap {
+		--hand: 40svh;
+	}
+	:global(html.js:not(.calm)) .film-wrap::after {
+		content: '';
+		display: block;
+		height: var(--hand);
+	}
+	:global(html.js:not(.calm)) .film {
+		position: sticky;
+		top: 0;
+	}
+	:global(html.js:not(.calm)) .film-wrap + :global(.page-wrap) {
+		position: relative;
+		z-index: 1;
+		margin-top: calc(-1 * 40svh);
+	}
+	.dim {
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		background: var(--pub-stage);
+		opacity: 0;
+		pointer-events: none;
 	}
 	.media {
 		position: absolute;
@@ -297,6 +342,18 @@
 		object-fit: cover;
 	}
 	/* Dark from the bottom up behind the words, clear at the top; a light one behind the corners. */
+	/* The opening, from first paint: app.html puts `hero-open` on <html> (script on, motion allowed,
+	   first visit of the session, top of the page); the film starts in the window and the words
+	   wait. The component takes the same state inline and removes the class. */
+	:global(html.js:not(.calm).hero-open) .media {
+		clip-path: inset(38% 6% 46% 6% round 28px);
+	}
+	:global(html.js:not(.calm).hero-open) .scrim,
+	:global(html.js:not(.calm).hero-open) h1,
+	:global(html.js:not(.calm).hero-open) .lede,
+	:global(html.js:not(.calm).hero-open) .actions {
+		opacity: 0;
+	}
 	.scrim {
 		position: absolute;
 		inset: 0;

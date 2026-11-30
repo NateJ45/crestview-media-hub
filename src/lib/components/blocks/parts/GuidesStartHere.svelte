@@ -1,16 +1,38 @@
 <script lang="ts">
-	// Learn: one start-here video per job, as big cards.
+	// Learn: one start-here video per job, as big cards. A swipe row with buttons on a phone,
+	// four across from 1024px.
 	import type { GuidesBlock } from '#lib/blocks/types.js';
+	import { nearestTile } from '#lib/blocks/gallery.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Card, SectionHeader } from '#lib/components/ui/index.js';
+	import GuideCard from '#lib/components/public/GuideCard.svelte';
+	import { SectionHeader } from '#lib/components/ui/index.js';
 	import { jobsByTeam } from '#lib/content/hub.js';
-	import { jobIcon } from '#lib/content/jobs.js';
-	import { guideLength, guideThumb, startHere } from '#lib/content/learn.js';
+	import { startHere } from '#lib/content/learn.js';
 
 	let { block }: { block: GuidesBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
 	// The public guides still cover the AV team; the Creative team comes with its own pages.
-	const avJobs = jobsByTeam('av');
+	const cards = jobsByTeam('av')
+		.map((job) => ({ job, guide: startHere(job.key) }))
+		.filter((c) => c.guide);
+
+	let row = $state<HTMLElement>();
+	let current = $state(0);
+	const offsets = () => {
+		const kids = [...(row?.children ?? [])] as HTMLElement[];
+		return kids.map((k) => k.offsetLeft - kids[0].offsetLeft);
+	};
+	const onScroll = () => {
+		if (row) current = nearestTile(offsets(), row.scrollLeft);
+	};
+	function step(by: -1 | 1) {
+		if (!row) return;
+		onScroll();
+		const o = offsets();
+		const to = Math.max(0, Math.min(o.length - 1, current + by));
+		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		row.scrollTo({ left: o[to], behavior: calm ? 'auto' : 'smooth' });
+	}
 </script>
 
 <section class="block" aria-labelledby={headId}>
@@ -21,40 +43,38 @@
 		lede={block.lede}
 		link={block.link ?? undefined}
 	/>
-	<div class="start">
-		{#each avJobs as job (job.key)}
-			{@const g = startHere(job.key)}
-			{#if g}
-				<Card href={g.href} job={job.key}>
-					{@const thumb = guideThumb(g.href)}
-					{#if thumb}
-						<span class="thumb" aria-hidden="true">
-							<img src={thumb} alt="" loading="lazy" decoding="async" width="480" height="360" />
-						</span>
-					{/if}
-					<div class="start-top">
-						<span
-							class="job-ic"
-							style:color="var(--{job.key})"
-							style:background="var(--{job.key}bg)"
-						>
-							<Icon name={jobIcon[job.key]} size={26} />
-						</span>
-						<span class="job-name">{job.name}</span>
-					</div>
-					<h3 class="start-title">
-						{g.title}<span class="visually-hidden"> (opens YouTube in a new tab)</span>
-					</h3>
-					<p class="start-blurb">{g.blurb}</p>
-					<p class="start-meta">
-						<span class="play" aria-hidden="true"><Icon name="play" size={18} /></span>
-						Watch, {guideLength(g.minutes)}
-						<span class="out"><Icon name="external" size={18} /></span>
-					</p>
-				</Card>
-			{/if}
+	<div class="start" bind:this={row} onscroll={onScroll} role="list">
+		{#each cards as c (c.job.key)}
+			<div class="cell" role="listitem">
+				<GuideCard guide={c.guide!} job={c.job.key} />
+			</div>
 		{/each}
 	</div>
+	{#if cards.length > 1}
+		<div class="pager">
+			<p class="count" aria-live="polite">{current + 1} / {cards.length}</p>
+			<div class="pager-btns">
+				<button
+					type="button"
+					class="pbtn"
+					aria-label="Previous video"
+					disabled={current === 0}
+					onclick={() => step(-1)}
+				>
+					<Icon name="arrow-left" size={20} stroke={2.2} />
+				</button>
+				<button
+					type="button"
+					class="pbtn"
+					aria-label="Next video"
+					disabled={current >= cards.length - 1}
+					onclick={() => step(1)}
+				>
+					<Icon name="arrow-right" size={20} stroke={2.2} />
+				</button>
+			</div>
+		</div>
+	{/if}
 </section>
 
 <style>
@@ -67,110 +87,85 @@
 		display: flex;
 		gap: var(--s-4);
 		margin-inline: calc(-1 * var(--public-pad));
-		padding: 0 var(--public-pad) var(--s-2);
+		padding-inline: var(--public-pad);
 		overflow-x: auto;
-		scroll-snap-type: x proximity;
+		scroll-snap-type: x mandatory;
 		scroll-padding-inline: var(--public-pad);
+		scrollbar-width: none;
 		overscroll-behavior-x: contain;
 	}
-	.start > :global(*) {
+	.start::-webkit-scrollbar {
+		display: none;
+	}
+	.cell {
+		display: flex;
 		flex: none;
-		width: min(80vw, 320px);
+		width: min(82vw, 340px);
 		scroll-snap-align: start;
 	}
-	.thumb {
-		display: block;
-		aspect-ratio: 16 / 9;
-		overflow: hidden;
-		border-radius: var(--r-md);
-		background: var(--sf2);
-	}
-	.thumb img {
-		display: block;
+	.cell > :global(a) {
 		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		transition: transform var(--dur-3) var(--ease-out);
 	}
-	.start-top {
+	.pager {
 		display: flex;
 		align-items: center;
+		justify-content: space-between;
 		gap: var(--s-3);
-		padding-top: var(--s-1);
 	}
-	.job-ic {
-		display: inline-grid;
-		place-items: center;
-		width: 48px;
-		height: 48px;
-		border-radius: var(--r-md);
+	.count {
+		margin: 0;
+		font-size: var(--t-sm);
+		color: var(--pub-quiet);
+		font-variant-numeric: tabular-nums;
 	}
-	.job-name {
-		font-weight: 700;
-		font-size: var(--t-md);
-		color: var(--ink);
-	}
-	.start-title {
-		font-family: var(--sans);
-		font-weight: 500;
-		font-size: clamp(1.25rem, 1.6vw, 1.625rem);
-		line-height: 1.15;
-		letter-spacing: -0.015em;
-		text-wrap: balance;
-		color: var(--ink);
-	}
-	.start-blurb {
-		font-size: var(--t-base);
-		line-height: 1.5;
-		color: var(--ink2);
-	}
-	.start-meta {
-		margin-top: auto;
+	.pager-btns {
 		display: flex;
-		align-items: center;
 		gap: var(--s-2);
-		font-weight: 700;
-		color: var(--acc);
 	}
-	.play {
+	.pbtn {
 		display: inline-grid;
 		place-items: center;
-		width: 36px;
-		height: 36px;
+		width: var(--tap);
+		height: var(--tap);
+		border: 1px solid var(--pub-rule);
 		border-radius: var(--r-pill);
-		background: var(--acc);
-		color: var(--sf);
-		transition: transform var(--dur-2) var(--ease-spring);
+		background: var(--sf);
+		color: var(--pub-ink);
+		cursor: pointer;
+		transition: transform 100ms var(--ease-out);
 	}
-	.out {
-		margin-left: auto;
-		display: inline-flex;
-		color: var(--ink3);
+	.pbtn:active:not(:disabled) {
+		transform: scale(0.96);
 	}
-	@media (hover: hover) {
-		.start :global(a:hover .play) {
-			transform: scale(1.08);
-		}
-		.start :global(a:hover .thumb img) {
-			transform: scale(1.05);
-		}
+	.pbtn:disabled {
+		opacity: 0.4;
+		cursor: default;
 	}
 
 	@media (min-width: 768px) {
 		.start {
 			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-8) var(--s-5);
 			margin-inline: 0;
-			padding: 0;
+			padding-inline: 0;
 			overflow: visible;
 		}
-		.start > :global(*) {
+		.cell {
 			width: auto;
 		}
+		.pager {
+			display: none;
+		}
 	}
-	@media (min-width: 1280px) {
+	@media (min-width: 1024px) {
 		.start {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pbtn {
+			transition: none;
 		}
 	}
 </style>

@@ -1,11 +1,12 @@
 <script lang="ts">
-	// The jobs as cards (Creative page): each opens "Try a Sunday" with that job picked.
+	// The jobs as cards (Creative page): the home job look. A tall picture with the job's name on
+	// a scrim, a quiet fact list, and one button that opens "Try a Sunday" with that job picked.
 	import { page } from '$app/state';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { JobCardsBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
-	import { Card, SectionHeader } from '#lib/components/ui/index.js';
+	import { Button, SectionHeader } from '#lib/components/ui/index.js';
 	import { jobIcon } from '#lib/content/jobs.js';
 	import { reveal, vtName } from '#lib/motion.js';
 
@@ -15,123 +16,159 @@
 </script>
 
 <section class="jobs-block" id={block.id} aria-labelledby={headId}>
-	<SectionHeader id={headId} title={block.title} lede={block.lede} link={block.link ?? undefined} />
+	<SectionHeader
+		display
+		id={headId}
+		title={block.title}
+		lede={block.lede}
+		link={block.link ?? undefined}
+	/>
 	<ul class="jobs" role="list">
 		{#each block.jobs as job, i (job.key)}
 			<li use:reveal={{ index: i }}>
-				<Card href="/try?job={job.key}" pad="flush" job={job.key}>
+				<article class="job" style:--job="var(--{job.key})">
 					<div class="media" style:view-transition-name={vtName('job', job.key)}>
 						<PhotoPlaceholder
 							tone={job.key}
 							icon={jobIcon[job.key]}
 							photo={resolvePhoto(job.photo, page.data.libraryPhotos)}
-							sizes="(min-width: 1280px) 22vw, (min-width: 640px) 45vw, 100vw"
+							sizes="(min-width: 640px) 45vw, 100vw"
 						/>
-					</div>
-					<div class="job-body">
+						<div class="scrim" aria-hidden="true"></div>
 						<h3 class="job-name">
-							<span
-								class="job-ic"
-								style:color="var(--{job.key})"
-								style:background="var(--{job.key}bg)"
-								aria-hidden="true"
-							>
-								<Icon name={jobIcon[job.key]} size={22} />
-							</span>{job.name}
+							<span class="job-ic" aria-hidden="true">
+								<Icon name={jobIcon[job.key]} size={20} />
+							</span>
+							{job.name}
 						</h3>
-						<p class="job-text">{firstSentence(job.text)}</p>
-						<p class="job-meta"><Icon name="clock" size={18} />{job.time}</p>
-						<p class="job-go">{job.cta}<Icon name="arrow-right" size={18} /></p>
 					</div>
-				</Card>
+					<dl class="facts">
+						<div>
+							<dt>What you do</dt>
+							<dd>{firstSentence(job.text)}</dd>
+						</div>
+						<div>
+							<dt>What it asks</dt>
+							<dd>{job.time}</dd>
+						</div>
+					</dl>
+					<div class="go">
+						<Button href="/try?job={job.key}" iconEnd="arrow-right">{job.cta}</Button>
+					</div>
+				</article>
 			</li>
 		{/each}
 	</ul>
 </section>
 
 <style>
-	/* ---------- Jobs ---------- */
 	.jobs-block {
 		scroll-margin-top: var(--s-12);
 		display: grid;
-		gap: var(--s-5);
+		gap: var(--s-6);
 	}
 	.jobs {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: var(--gutter);
+		gap: var(--s-8) var(--gutter);
 	}
 	.jobs li {
 		display: grid;
+		min-width: 0;
+	}
+	.job {
+		display: grid;
+		align-content: start;
+		gap: var(--s-5);
 	}
 	.media {
-		aspect-ratio: 3 / 2;
+		position: relative;
+		aspect-ratio: 4 / 5;
 		overflow: hidden;
+		border-radius: var(--r-xl);
+		background: var(--pub-stage);
+		isolation: isolate;
 	}
 	.media :global(.photo),
 	.media :global(.ph) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
 		border-radius: 0;
-		transition: transform var(--dur-3) var(--ease-out);
+		transition: transform 700ms var(--ease-out);
 	}
 	@media (hover: hover) {
-		.jobs :global(a:hover .photo) {
+		.job:hover .media :global(.photo) {
 			transform: scale(1.03);
 		}
 	}
-	.job-body {
-		display: grid;
-		gap: var(--s-3);
-		padding: var(--s-5);
+	.scrim {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			180deg,
+			transparent 45%,
+			color-mix(in srgb, var(--pub-stage) 92%, transparent) 100%
+		);
 	}
 	.job-name {
+		position: absolute;
+		inset: auto var(--s-5) var(--s-5);
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
-		font-size: var(--t-md);
-		font-weight: 700;
-		color: var(--ink);
+		margin: 0;
+		font-family: var(--sans);
+		font-weight: 500;
+		font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+		line-height: 1.05;
+		letter-spacing: -0.03em;
+		color: var(--pub-on-stage);
 	}
 	.job-ic {
 		display: inline-grid;
 		place-items: center;
+		flex: none;
 		width: 40px;
 		height: 40px;
-		border-radius: var(--r-sm);
+		border-radius: var(--r-pill);
+		background: var(--pub-on-stage);
+		color: var(--pub-stage);
 	}
-	.job-text {
-		line-height: 1.5;
-		color: var(--ink2);
+	.facts {
+		display: grid;
+		margin: 0;
 	}
-	.job-meta {
+	.facts > div {
+		display: grid;
+		gap: var(--s-1);
+		padding-block: var(--s-3);
+		border-top: 1px solid var(--pub-rule);
+	}
+	dt {
+		font-size: var(--t-sm);
+		font-weight: 600;
+		color: var(--pub-quiet);
+	}
+	dd {
+		margin: 0;
+		font-size: var(--t-md);
+		line-height: 1.45;
+		letter-spacing: -0.01em;
+		text-wrap: pretty;
+		color: var(--pub-ink);
+	}
+	.go {
 		display: flex;
-		align-items: flex-start;
-		gap: var(--s-2);
-		font-size: var(--t-base);
-		color: var(--ink);
-	}
-	.job-meta :global(svg) {
-		flex: none;
-		margin-top: 3px;
-		color: var(--ink3);
 	}
 
 	@media (min-width: 640px) {
 		.jobs {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+			grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 30rem));
+			justify-content: center;
 		}
-	}
-	@media (min-width: 1280px) {
-		.jobs {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-		}
-	}
-	.job-go {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		font-weight: 700;
-		color: var(--acc);
 	}
 </style>

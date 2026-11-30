@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { creativeGallery, creativePage } from '#lib/content/pages/creative.js';
-import { galleryTiles, keyStep, nearestTile, openable, stepIndex, swipeStep } from './gallery';
+import {
+	galleryTiles,
+	keyStep,
+	nearestTile,
+	openable,
+	riseDelay,
+	stepIndex,
+	swipeStep
+} from './gallery';
 import { BLOCKS } from './registry';
 import type { GalleryItem } from './types';
 import { validatePageMeta } from './validate';
@@ -114,5 +122,14 @@ describe('phone row count', () => {
 		expect(nearestTile(offsets, 340)).toBe(1);
 		expect(nearestTile(offsets, 1000)).toBe(3);
 		expect(nearestTile([], 0)).toBe(0);
+	});
+});
+
+describe('tile rise', () => {
+	it('staggers tiles and caps the wait', () => {
+		expect(riseDelay(0)).toBe(0);
+		expect(riseDelay(3)).toBe(210);
+		expect(riseDelay(40)).toBe(560);
+		expect(riseDelay(-2)).toBe(0);
 	});
 });

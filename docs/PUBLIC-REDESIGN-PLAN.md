@@ -629,3 +629,15 @@ A last polish over the finished page, one reference pair per part. Patterns only
 - **Closing and footer:** https://www.details.so/inspo/chochoicreative-9434db and https://www.details.so/inspo/antimetal-3b5a52. One wide inset rounded panel for the invitation, then a quiet footer on the page colour with a faint oversized wordmark.
 
 Built notes are in `docs/DESIGN.md` "Elevate pass (2026-11-30)". This plan's earlier lines about `FullMenu` and the navy footer describe the plan at the time, not the code now.
+
+### Round two
+
+Patterns only, no copying:
+
+- First Sunday: https://www.details.so/inspo/trionn-3c815b
+- Questions: https://www.details.so/vault/accordion
+- Gallery captions: https://www.details.so/inspo/oliverbernotat-5d8e5d
+- Cards: https://www.details.so/inspo/butter-e4fb2f
+- Page transitions: https://www.details.so/vault/page-transition-08 and https://www.details.so/vault/page-transition-13
+- Buttons: https://www.details.so/vault/button-05 and https://www.details.so/vault/button-01
+- Headline reveal: https://www.details.so/vault/text-reveal-01

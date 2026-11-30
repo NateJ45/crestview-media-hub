@@ -12,6 +12,7 @@
 	// the word spans are aria-hidden); a line holding a link is drawn whole so the link stays real.
 	// DESIGN.md "Statement over film with the column hand-off".
 	import { onMount } from 'svelte';
+	import '../public/round-edge.css';
 	import { page } from '$app/state';
 	import { parseInline } from '#lib/blocks/inline.js';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
@@ -85,7 +86,6 @@
 		const schedule = () => {
 			if (!frame) frame = requestAnimationFrame(update);
 		};
-		host.classList.add('live');
 		update();
 		addEventListener('scroll', schedule, { passive: true });
 		addEventListener('resize', schedule);
@@ -93,7 +93,6 @@
 			cancelAnimationFrame(frame);
 			removeEventListener('scroll', schedule);
 			removeEventListener('resize', schedule);
-			host.classList.remove('live');
 		};
 	}
 
@@ -157,7 +156,6 @@
 			setCols();
 			schedule();
 		};
-		host.classList.add('live');
 		setCols();
 		update();
 		addEventListener('scroll', schedule, { passive: true });
@@ -166,7 +164,6 @@
 			cancelAnimationFrame(frame);
 			removeEventListener('scroll', schedule);
 			removeEventListener('resize', resize);
-			host.classList.remove('live');
 			beats.forEach((el) => {
 				el.classList.remove('on');
 				el.removeAttribute('inert');
@@ -218,16 +215,17 @@
 {#if staged}
 	<section
 		class="st staged"
+		data-no-reveal
 		id={block.id}
 		aria-labelledby={headId}
 		bind:this={root}
 		style:--tv={trackVh(n)}
 	>
-		<div class="track" bind:this={track}>
+		<div class="track edge-top" bind:this={track}>
 			<div class="stage">
 				<p class="eyebrow">{block.eyebrow}</p>
 				{#each items as item, i (i)}
-					<div class="beat" data-beat={i}>
+					<div class="beat" class:on={i === 0} data-beat={i}>
 						{#if item.photo}{@render backdrop(item.photo)}{/if}
 						<div class="sentence">{@render sentence(item)}</div>
 					</div>
@@ -311,7 +309,7 @@
 		color: var(--pub-ink);
 	}
 	/* Script on and motion allowed: grey until the scroll lights the word (--lit, 0 to 100). */
-	:global(.st.live) .w {
+	:global(html.js:not(.calm)) .st .w {
 		color: color-mix(in srgb, var(--pub-ink) calc(var(--lit, 0) * 1%), var(--pub-quiet));
 	}
 	.ph {
@@ -431,17 +429,29 @@
 		display: none;
 	}
 
-	/* Script on and motion allowed: the stage sticks inside a tall track, one beat at a time. */
-	.staged:global(.live) .track {
+	/* Script allowed and motion allowed (html.js, not .calm: set before first paint in app.html): the stage sticks inside a tall track, one beat at a time. */
+	:global(html.js:not(.calm)) .staged .track {
+		overflow: clip;
 		height: calc(var(--tv, 5.5) * 100svh);
 	}
-	.staged:global(.live) .stage {
+	/* The rounded top (round-edge.css) rises over the film's dark foot, which is the same navy as
+	   this section, so a light hairline follows the curve to keep the corners visible. */
+	:global(html.js:not(.calm)) .staged .track::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		border-radius: inherit;
+		box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pub-on-stage) 26%, transparent);
+		pointer-events: none;
+	}
+	:global(html.js:not(.calm)) .staged .stage {
 		position: sticky;
 		top: 0;
 		height: 100svh;
 		padding: 0;
 	}
-	.staged:global(.live) .eyebrow {
+	:global(html.js:not(.calm)) .staged .eyebrow {
 		position: absolute;
 		z-index: 2;
 		top: calc(var(--topline-h, 64px) + var(--s-4));
@@ -449,7 +459,7 @@
 		right: 0;
 		margin: 0;
 	}
-	.staged:global(.live) .beat {
+	:global(html.js:not(.calm)) .staged .beat {
 		position: absolute;
 		inset: 0;
 		min-height: 0;
@@ -457,11 +467,11 @@
 		pointer-events: none;
 		transition: opacity 500ms var(--ease-out, ease-out);
 	}
-	.staged:global(.live) .beat:global(.on) {
+	:global(html.js:not(.calm)) .staged .beat.on {
 		opacity: 1;
 		pointer-events: auto;
 	}
-	.staged:global(.live) .w {
+	:global(html.js:not(.calm)) .staged .w {
 		color: color-mix(
 			in srgb,
 			var(--pub-on-stage) calc(var(--lit, 0) * 1%),
@@ -469,7 +479,7 @@
 		);
 	}
 	/* The hand-off: columns of the next section's colour rise from the bottom (set by script). */
-	.staged:global(.live) .cols {
+	:global(html.js:not(.calm)) .staged .cols {
 		position: absolute;
 		inset: 0;
 		z-index: 4;

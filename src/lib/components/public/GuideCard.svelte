@@ -1,117 +1,154 @@
 <script lang="ts">
-	// One free guide, linked out (never re-hosted). Whole card is the link; the job
-	// badge, kind, length and whether it needs an account sit in words.
+	// One free guide, linked out (never re-hosted). The whole card is the link: a big picture with
+	// the length and a play mark over it, then the job as a coloured dot and a word, the title,
+	// a line, and what it needs (kind, free, account) in words.
 	import Icon from '#lib/components/Icon.svelte';
-	import { Badge, Card } from '#lib/components/ui/index.js';
 	import { jobs } from '#lib/content/hub.js';
-	import { guideMeta, guideThumb, type Guide } from '#lib/content/learn.js';
+	import { guideLength, guideMeta, guideThumb, type Guide } from '#lib/content/learn.js';
 
-	let { guide, showJobs = true }: { guide: Guide; showJobs?: boolean } = $props();
+	let {
+		guide,
+		showJobs = true,
+		job
+	}: { guide: Guide; showJobs?: boolean; job?: string } = $props();
 
 	const jobName = (k: string) =>
 		k === 'general' ? 'Any job' : (jobs.find((j) => j.key === k)?.name ?? k);
 	const thumb = $derived(guideThumb(guide.href));
-	const primaryJob = $derived(guide.jobs.find((j) => j !== 'general'));
+	const primaryJob = $derived(job ?? guide.jobs.find((j) => j !== 'general') ?? 'general');
+	const isVideo = $derived(guide.kind === 'Video');
+	const length = $derived(guideLength(guide.minutes));
 </script>
 
-<Card href={guide.href} job={showJobs ? primaryJob : undefined}>
-	{#if thumb}
-		<span class="thumb" aria-hidden="true">
-			<img src={thumb} alt="" loading="lazy" decoding="async" width="480" height="360" />
-			<span class="play"><Icon name="play" size={22} /></span>
-		</span>
-	{/if}
-	<div class="top">
-		{#if showJobs}
-			<span class="badges">
-				{#each guide.jobs as j (j)}
-					<Badge tone={j === 'general' ? 'neutral' : j} dot={j !== 'general'}>{jobName(j)}</Badge>
-				{/each}
-			</span>
+<a
+	class="gc"
+	href={guide.href}
+	target="_blank"
+	rel="noopener noreferrer"
+	style:--dot={primaryJob === 'general' ? 'var(--pub-quiet)' : `var(--${primaryJob})`}
+>
+	<span class="thumb" aria-hidden="true">
+		{#if thumb}
+			<img src={thumb} alt="" loading="lazy" decoding="async" width="480" height="300" />
 		{/if}
-		<span class="src">{guide.source}</span>
-	</div>
-	<h3 class="title">
+		<span class="shade"></span>
+		{#if isVideo || thumb}
+			<span class="play"><Icon name="play" size={22} /></span>
+		{/if}
+		{#if length}<span class="len">{length}</span>{/if}
+	</span>
+	{#if showJobs}
+		<span class="job"><span class="dot" aria-hidden="true"></span>{jobName(primaryJob)}</span>
+	{/if}
+	<h3 class="title pub-title">
 		{guide.title}<span class="visually-hidden"> (opens {guide.source} in a new tab)</span>
 	</h3>
 	<p class="blurb">{guide.blurb}</p>
 	<p class="meta">
-		<Icon name={guide.kind === 'Video' ? 'play' : 'book'} size={18} />
 		<span>{guideMeta(guide)}</span>
-		<span class="out"><Icon name="external" size={18} /></span>
+		<span class="out" aria-hidden="true"><Icon name="external" size={18} /></span>
 	</p>
-</Card>
+</a>
 
 <style>
-	.top {
+	.gc {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
+		flex-direction: column;
 		gap: var(--s-2);
+		min-width: 0;
+		color: var(--pub-ink);
+		text-decoration: none;
 	}
-	.badges {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
+	.gc:focus-visible {
+		outline: 3px solid var(--focus, var(--acc));
+		outline-offset: 4px;
+		border-radius: var(--r-xl);
 	}
-	.src {
-		font-size: var(--t-sm);
-		color: var(--ink3);
-	}
-	/* The video still, large; it leans in on hover. */
 	.thumb {
 		position: relative;
 		display: block;
-		aspect-ratio: 16 / 9;
+		aspect-ratio: 16 / 10;
 		overflow: hidden;
-		border-radius: var(--r-md);
-		background: var(--sf2);
+		border-radius: var(--r-xl);
+		background: var(--pub-stage);
+		margin-bottom: var(--s-2);
+		isolation: isolate;
 	}
 	.thumb img {
 		display: block;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		transition: transform var(--dur-3) var(--ease-out);
+		transition: transform 700ms var(--ease-out);
+	}
+	.shade {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			180deg,
+			transparent 55%,
+			color-mix(in srgb, var(--pub-stage) 70%, transparent) 100%
+		);
 	}
 	.play {
 		position: absolute;
-		left: var(--s-3);
-		bottom: var(--s-3);
+		left: var(--s-4);
+		bottom: var(--s-4);
 		display: grid;
 		place-items: center;
-		width: 44px;
-		height: 44px;
+		width: 48px;
+		height: 48px;
 		border-radius: var(--r-pill);
-		background: var(--acc);
-		color: #ffffff;
+		background: var(--pub-on-stage);
+		color: var(--pub-stage);
+		transition: transform var(--dur-2) var(--ease-spring);
 	}
-	.title {
-		font-family: var(--serif);
-		font-size: var(--t-xl);
+	.len {
+		position: absolute;
+		right: var(--s-4);
+		bottom: var(--s-4);
+		padding: 4px 10px;
+		border-radius: var(--r-pill);
+		background: color-mix(in srgb, var(--pub-stage) 82%, transparent);
+		color: var(--pub-on-stage);
+		font-size: var(--t-sm);
 		font-weight: 600;
-		line-height: 1.2;
-		color: var(--ink);
+		font-variant-numeric: tabular-nums;
 	}
-	.blurb {
-		font-size: var(--t-base);
-		line-height: 1.5;
-		color: var(--ink2);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.thumb img {
-			transition: none;
-		}
-	}
-	.meta {
-		margin-top: auto;
-		display: flex;
+	.job {
+		display: inline-flex;
 		align-items: center;
 		gap: var(--s-2);
 		font-size: var(--t-sm);
 		font-weight: 600;
-		color: var(--acc);
+		color: var(--pub-quiet);
+	}
+	.dot {
+		width: 10px;
+		height: 10px;
+		border-radius: var(--r-pill);
+		background: var(--dot);
+	}
+	.title {
+		margin: 0;
+		color: var(--pub-ink);
+	}
+	.blurb {
+		margin: 0;
+		font-size: var(--t-base);
+		line-height: 1.5;
+		letter-spacing: -0.01em;
+		text-wrap: pretty;
+		color: var(--pub-quiet);
+	}
+	.meta {
+		margin: auto 0 0;
+		padding-top: var(--s-2);
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--t-sm);
+		color: var(--pub-quiet);
 	}
 	.out {
 		margin-left: auto;
@@ -119,11 +156,26 @@
 		transition: transform var(--dur-2) var(--ease-out);
 	}
 	@media (hover: hover) {
-		:global(a:hover) > .meta .out {
+		.gc:hover .thumb img {
+			transform: scale(1.04);
+		}
+		.gc:hover .play {
+			transform: scale(1.08);
+		}
+		.gc:hover .out {
 			transform: translate(4px, -4px);
 		}
-		:global(a:hover) > .thumb img {
-			transform: scale(1.05);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.thumb img,
+		.play,
+		.out {
+			transition: none;
+		}
+		.gc:hover .thumb img,
+		.gc:hover .play,
+		.gc:hover .out {
+			transform: none;
 		}
 	}
 </style>

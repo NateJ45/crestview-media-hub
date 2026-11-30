@@ -4,7 +4,7 @@
 	import NavProgress from '#lib/components/NavProgress.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import UpdateNotice from '#lib/components/pwa/UpdateNotice.svelte';
-	import { navKind, prefersReducedMotion } from '#lib/motion.js';
+	import { isPublicPath, navKind, prefersReducedMotion } from '#lib/motion.js';
 	import { syncTextSizeFromCookie } from '#lib/text-size.js';
 	import { syncThemeFromCookie } from '#lib/theme.js';
 	import type { LayoutProps } from './$types';
@@ -32,12 +32,21 @@
 			!!target?.closest?.('[data-vt-tab]')
 		);
 		if (!kind) return;
-		document.documentElement.dataset.nav = kind;
+		const root = document.documentElement;
+		root.dataset.nav = kind;
+		// Both ends public: the framed page transition (app.css). Signed-in changes keep theirs.
+		const framed =
+			kind !== 'tab' &&
+			isPublicPath(navigation.from?.url.pathname) &&
+			isPublicPath(navigation.to?.url.pathname);
+		if (framed) root.dataset.vt = 'public';
+		else delete root.dataset.vt;
 		return new Promise((resolve) => {
-			document.startViewTransition(async () => {
+			const vt = document.startViewTransition(async () => {
 				resolve();
 				await navigation.complete;
 			});
+			void vt.finished.finally(() => delete root.dataset.vt);
 		});
 	});
 </script>

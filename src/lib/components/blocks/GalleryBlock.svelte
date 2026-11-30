@@ -10,6 +10,7 @@
 		keyStep,
 		nearestTile,
 		openable,
+		riseDelay,
 		stepIndex,
 		swipeStep
 	} from '#lib/blocks/gallery.js';
@@ -51,7 +52,27 @@
 		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		row.scrollTo({ left, behavior: calm ? 'auto' : 'smooth' });
 	}
-	onMount(onScroll);
+	// The grid rises in once, as it enters. The hidden start state is CSS under html.js:not(.calm),
+	// so without script or under reduced motion every tile is simply there.
+	let entered = $state(false);
+	onMount(() => {
+		onScroll();
+		if (!row || typeof IntersectionObserver === 'undefined') {
+			entered = true;
+			return;
+		}
+		const io = new IntersectionObserver(
+			(es) => {
+				if (es.some((e) => e.isIntersecting)) {
+					entered = true;
+					io.disconnect();
+				}
+			},
+			{ rootMargin: '0px 0px -12% 0px' }
+		);
+		io.observe(row);
+		return () => io.disconnect();
+	});
 
 	async function open(shown: number, el: HTMLElement) {
 		if (shown < 0) return;
@@ -89,9 +110,20 @@
 	<section class="gallery" aria-labelledby={headId} use:reveal>
 		<SectionHeader display id={headId} title={block.title} lede={block.lede} />
 
-		<ul class="row" bind:this={row} onscroll={onScroll} aria-label="{block.title}, pictures">
+		<ul
+			class="row"
+			class:entered
+			bind:this={row}
+			onscroll={onScroll}
+			aria-label="{block.title}, pictures"
+		>
 			{#each tiles as t (t.index)}
-				<li class="tile" data-size={t.index === 0 ? 'lead' : t.size} style:--i={t.index}>
+				<li
+					class="tile"
+					data-size={t.index === 0 ? 'lead' : t.size}
+					style:--i={t.index}
+					style:--d="{riseDelay(t.index)}ms"
+				>
 					<figure>
 						{#if t.photo}
 							<button
@@ -318,9 +350,9 @@
 		.row {
 			display: grid;
 			grid-template-columns: repeat(12, minmax(0, 1fr));
-			grid-auto-rows: clamp(150px, 13vw, 200px);
+			grid-auto-rows: clamp(170px, 15vw, 250px);
 			grid-auto-flow: dense;
-			gap: 8px;
+			gap: 14px;
 			overflow: visible;
 			margin-inline: 0;
 			padding-inline: 0;
@@ -340,22 +372,65 @@
 			grid-row: span 2;
 		}
 		figure {
+			position: relative;
 			height: 100%;
-			grid-template-rows: minmax(0, 1fr) auto;
 		}
 		.frame {
 			aspect-ratio: auto;
 			height: 100%;
+			border-radius: var(--r-xl);
+		}
+		.frame img {
+			transition: transform 700ms var(--ease-out);
 		}
 		.tile:hover .frame img,
 		.tile:focus-within .frame img {
-			transform: scale(1.02);
+			transform: scale(1.03);
 		}
+		/* The caption is a small bar inside the tile's lower edge, on a scrim. */
 		figcaption {
-			font-size: var(--t-xs);
+			position: absolute;
+			inset: auto 0 0;
+			padding: var(--s-8) var(--s-4) var(--s-3);
+			border-radius: 0 0 var(--r-xl) var(--r-xl);
+			background: linear-gradient(
+				180deg,
+				transparent,
+				color-mix(in srgb, var(--pub-stage) 88%, transparent)
+			);
+			color: var(--pub-on-stage);
+			font-size: var(--t-sm);
+			letter-spacing: -0.005em;
+			opacity: 0;
+			transform: translateY(6px);
+			transition:
+				opacity var(--dur-2) var(--ease-out),
+				transform var(--dur-2) var(--ease-out);
+			pointer-events: none;
+		}
+		.tile:hover figcaption,
+		.tile:focus-within figcaption {
+			opacity: 1;
+			transform: none;
+		}
+		@media (hover: none) {
+			figcaption {
+				opacity: 1;
+				transform: none;
+			}
 		}
 		.pager {
 			display: none;
+		}
+		/* Rise in as the grid enters; the start state exists only with script and motion allowed. */
+		:global(html.js:not(.calm)) .row:not(.entered) .tile {
+			opacity: 0;
+			transform: translateY(28px);
+		}
+		:global(html.js:not(.calm)) .row .tile {
+			transition:
+				opacity 700ms var(--ease-out) var(--d, 0ms),
+				transform 700ms var(--ease-out) var(--d, 0ms);
 		}
 	}
 
@@ -520,7 +595,8 @@
 		.lightbox,
 		.frame img,
 		.pbtn,
-		.lb {
+		.lb,
+		figcaption {
 			transition: none;
 		}
 		.tile:hover .frame img,

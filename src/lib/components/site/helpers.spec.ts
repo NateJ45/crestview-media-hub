@@ -109,4 +109,11 @@ describe('dockOwner', () => {
 		expect(dockOwner('jobs')).toBe('jobs');
 		expect(dockOwner('')).toBe('');
 	});
+	it('marks Join, not Sunday, while the questions and the open roles are in view', () => {
+		const ids = ['why', 'jobs', 'path', 'sunday', 'moments', 'team', 'questions', 'roles', 'join'];
+		const at = (here: string) => ids.map((id, i) => ({ id, top: (i - ids.indexOf(here)) * 400 }));
+		expect(dockOwner(currentSection(at('questions'), 1000))).toBe('join');
+		expect(dockOwner(currentSection(at('roles'), 1000))).toBe('join');
+		expect(dockOwner(currentSection(at('moments'), 1000))).toBe('sunday');
+	});
 });
