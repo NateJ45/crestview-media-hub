@@ -29,7 +29,6 @@
 	import { systemLamps } from '#lib/console-systems.js';
 	import JoinLink from '#lib/components/admin/JoinLink.svelte';
 	import NeedsYou from '#lib/components/admin/NeedsYou.svelte';
-	import { WEEK_ITEMS } from '#lib/coordinator-week.js';
 	import CoordinatorWeekCard from '#lib/components/tours/CoordinatorWeekCard.svelte';
 	import NextUp from '#lib/components/admin/NextUp.svelte';
 	import OfferRow from '#lib/components/admin/OfferRow.svelte';
@@ -167,14 +166,8 @@
 <div class="dash today">
 	<NeedsYou class="s-12" items={queue} weeks={data.weeks} canEdit={data.canEdit} {now} />
 	{#if data.week}
-		<!-- A phone sees one bar with the progress; a tap opens the six jobs. -->
-		<Fold
-			class="s-12"
-			title="Your first week as a coordinator"
-			figure="{data.week.done.length} of {WEEK_ITEMS.length} done"
-		>
-			<CoordinatorWeekCard week={data.week} />
-		</Fold>
+		<!-- The card folds itself (a header row with its count; "Show steps" opens the six jobs). -->
+		<CoordinatorWeekCard class="s-12" week={data.week} />
 	{/if}
 	<SystemsStrip class="s-12" {lamps} />
 	<div class="s-12 today-cols">

@@ -400,6 +400,46 @@
 	}
 }
 
+/* A grid cell nobody fills (Schedule): a job that is needed is ONE dashed outline and the word;
+   an optional job (Photo, Video) is a quiet grey "Add", never the amber of a real gap. */
+.adm-fill {
+	display: inline-flex;
+	align-items: center;
+	min-height: 36px;
+	padding: 0 var(--s-4);
+	border: 2px dashed var(--warn);
+	border-radius: var(--r-pill);
+	color: var(--warn);
+	font-weight: 700;
+}
+.adm-opt {
+	display: inline-flex;
+	align-items: center;
+	min-height: 36px;
+	padding: 0 var(--s-2);
+	color: var(--ink3);
+	font-weight: 600;
+}
+
+/* Training matrix on a phone: each person's card holds their jobs two across, the job above its
+   level chip, so a card is about 200px tall instead of 340. */
+@media (max-width: 719px) {
+	.adm-levels .dt tbody tr {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.adm-levels .dt tbody td.primary {
+		grid-column: 1 / -1;
+	}
+	.adm-levels .dt tbody td:not(.primary) {
+		grid-column: auto;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: flex-start;
+		gap: 0;
+		text-align: left;
+	}
+}
+
 /* A page's view switch, on its own row under the tabs, where filters live. */
 .adm-viewpick {
 	margin-bottom: var(--gutter);

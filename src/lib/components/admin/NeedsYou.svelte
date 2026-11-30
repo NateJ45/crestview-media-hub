@@ -371,6 +371,11 @@
 		font-size: var(--t-sm);
 	}
 	@media (min-width: 1100px) {
+		/* The lane headers carry the counts here, so the strip would say each number twice. It stays
+			on narrower screens, where it is the filter. */
+		.tiles {
+			display: none;
+		}
 		.lanes {
 			display: grid;
 			grid-template-columns: repeat(3, minmax(0, 1fr));

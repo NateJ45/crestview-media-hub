@@ -349,14 +349,10 @@
 		.prof {
 			grid-template-columns: 340px minmax(0, 1fr);
 		}
-		/* The details stay in view beside the long learning list. */
+		/* The details sit beside the long learning list. They do not stick or scroll inside
+		   themselves: a box that scrolls cuts a row in half (library audit 3, item 7). */
 		.side {
-			position: sticky;
-			top: calc(var(--rail-top, 0px) + var(--gutter));
-			max-height: calc(100dvh - var(--rail-top, 0px) - 2 * var(--gutter));
-			overflow-y: auto;
-			padding: 4px;
-			margin: -4px;
+			min-width: 0;
 		}
 	}
 	.facts {
