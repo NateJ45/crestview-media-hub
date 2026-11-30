@@ -1,7 +1,8 @@
 // What /admin/report loads: today's live counts, the stored daily rows for up to a year, and
 // enquiries and swaps per month (those two are real history in their own tables, so they need
 // no back-filling). Counts only.
-import { shiftDay } from '#lib/report.js';
+import { PERIODS, shiftDay } from '#lib/report.js';
+import type { ByPeriod } from '#lib/report-tiles.js';
 import type { UsageDay } from '#lib/order-use.js';
 import { computeStats, listDailyStats, type DailyStats } from './stats.js';
 import { requestStats, type RequestStats } from './requests.js';
@@ -32,6 +33,15 @@ export interface ReportData {
 	guides: GuideRef[];
 	/** "Can't make it" and in-app asks for cover, the last 90 days. Counts only. */
 	cover: RequestStats;
+	/** Counts in each report period and the period of the same length before it (stats header). */
+	periods: PeriodCounts;
+}
+
+export interface PeriodCounts {
+	enquiries: ByPeriod;
+	declines: ByPeriod;
+	asks: ByPeriod;
+	fills: ByPeriod;
 }
 
 /** yyyy-MM for the n months ending at today's month, oldest first. */
@@ -80,19 +90,66 @@ async function monthCounts(db: D1Database, today: string): Promise<MonthCount[]>
 	}));
 }
 
+// Each source is a table, its time column and an optional filter: constants, never user input.
+const SOURCES = {
+	enquiries: { table: 'enquiries', col: 'created_at', where: '' },
+	declines: { table: 'declines', col: 'at', where: '' },
+	asks: { table: 'slot_requests', col: 'asked_at', where: '' },
+	fills: { table: 'slot_requests', col: 'asked_at', where: "AND status = 'yes'" }
+} as const;
+
+/**
+ * Rows of one source in each report period and in the period of the same length just before
+ * it, from one query (six conditional sums). Counts only. A period is its last N days up to
+ * and including today.
+ */
+export async function countByPeriod(
+	db: D1Database,
+	source: keyof typeof SOURCES,
+	today: string
+): Promise<ByPeriod> {
+	const { table, col, where } = SOURCES[source];
+	const at = (n: number) => `${shiftDay(today, n)}T00:00:00.000Z`;
+	const sums: string[] = [];
+	const binds: string[] = [];
+	for (const p of PERIODS) {
+		const bounds = [
+			[at(-p.days + 1), at(1)],
+			[at(-2 * p.days + 1), at(-p.days + 1)]
+		];
+		for (const [from, to] of bounds) {
+			sums.push(`SUM(CASE WHEN ${col} >= ? AND ${col} < ? THEN 1 ELSE 0 END) AS c${sums.length}`);
+			binds.push(from, to);
+		}
+	}
+	const row = await db
+		.prepare(`SELECT ${sums.join(', ')} FROM ${table} WHERE 1 = 1 ${where}`)
+		.bind(...binds)
+		.first<Record<string, number | null>>();
+	const v = sums.map((_, k) => row?.[`c${k}`] ?? 0);
+	return Object.fromEntries(
+		PERIODS.map((p, k) => [p.days, { now: v[2 * k] ?? 0, before: v[2 * k + 1] ?? 0 }])
+	) as ByPeriod;
+}
+
 export async function reportData(db: D1Database, today: string): Promise<ReportData> {
-	const [current, stored, months, usage, helpful, guides, cover] = await Promise.all([
-		computeStats(db, today),
-		listDailyStats(db, shiftDay(today, -366)),
-		monthCounts(db, today),
-		listUsage(db, shiftDay(today, -366)),
-		listHelpful(db, shiftDay(today, -366)),
-		db
-			.prepare(`SELECT id, title, slug FROM wiki_pages WHERE archived_at IS NULL`)
-			.all<GuideRef>()
-			.then((r) => r.results),
-		requestStats(db, `${shiftDay(today, -90)}T00:00:00.000Z`, new Date().toISOString())
-	]);
+	const [current, stored, months, usage, helpful, guides, cover, enquiries, declines, asks, fills] =
+		await Promise.all([
+			computeStats(db, today),
+			listDailyStats(db, shiftDay(today, -366)),
+			monthCounts(db, today),
+			listUsage(db, shiftDay(today, -366)),
+			listHelpful(db, shiftDay(today, -366)),
+			db
+				.prepare(`SELECT id, title, slug FROM wiki_pages WHERE archived_at IS NULL`)
+				.all<GuideRef>()
+				.then((r) => r.results),
+			requestStats(db, `${shiftDay(today, -90)}T00:00:00.000Z`, new Date().toISOString()),
+			countByPeriod(db, 'enquiries', today),
+			countByPeriod(db, 'declines', today),
+			countByPeriod(db, 'asks', today),
+			countByPeriod(db, 'fills', today)
+		]);
 	return {
 		today,
 		current,
@@ -101,6 +158,7 @@ export async function reportData(db: D1Database, today: string): Promise<ReportD
 		usage,
 		helpful,
 		guides,
-		cover
+		cover,
+		periods: { enquiries, declines, asks, fills }
 	};
 }

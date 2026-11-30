@@ -7,7 +7,7 @@ import type { StepKind } from './training-paths.js';
 export type TrainingStage = 'not' | 'learning' | 'trained';
 
 export const TRAINING_STAGES: Stage[] = [
-	{ id: 'not', label: 'Not started', sem: 'stage-not' },
+	{ id: 'not', label: 'Not started', sem: 'stage-not', hint: 'Not on a Sunday with this job yet' },
 	{
 		id: 'learning',
 		label: 'Learning',
