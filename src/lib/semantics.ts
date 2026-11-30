@@ -235,6 +235,10 @@ export const SEMANTICS = {
 	'find-video': s('video', 'slate', 'Videos to learn from'),
 	'find-page': s('globe', 'cyan', 'Public pages'),
 	'find-screen': s('home', 'slate', 'Screens'),
+	// The sound desk trainer's Try it cards: sound things take the Sound job hue.
+	'desk-gain': s('mic', 'sound', 'Gain'),
+	'desk-eq': s('sliders', 'sound', 'EQ'),
+	'desk-fader': s('sliders', 'sound', 'Fader'),
 	fallback: s('info', 'slate', 'Item')
 } as const satisfies Record<string, Semantic>;
 
