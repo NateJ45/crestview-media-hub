@@ -781,6 +781,28 @@ Explore mode of the sound desk trainer: one control at a time on pictures of the
 
 - **Maths:** pure in `src/lib/desk.ts` (`controlBox`, `viewFor`, `ringPlace`, `pickAt`); specs `desk.spec.ts`, `content/desk-controls.spec.ts` (against the placeholder map `fixtures/desk-controls.json`) and `server/desk-set.spec.ts` (loader, fallback, guards, import checks).
 
+### The 3D view ("Rotate in 3D", 2026-11-30)
+
+A real-time model of the desk you can turn, zoom and tap, on the same page and the same words (DESIGN.md "Desk trainer, 3D view"). three.js (pinned, the one dependency it needs) loads only when someone presses the button.
+
+- **Model:** made from the hand-built Blender file on G: (`x32-v5.blend`, never overwritten) by `v5_web_export.py` beside it, which saves `x32-v5-web.blend` and writes `web3d-v5/x32-v5.glb` (every control a named node, static parts merged per panel, plain PBR materials, screen and scribble strips as WebP) and `web3d-v5/x32-v5-3d.json` (the sidecar: each control's node, kind, centre, size, turn range or fader travel, best view; the camera presets):
+
+  ```sh
+  blender -b x32-v5.blend --python v5_web_export.py -- "<folder>/web3d-v5"
+  ```
+
+- **Import** (beside the pictures of the same version; `current.json` does not move):
+
+  ```sh
+  node scripts/desk3d-import.mjs "<folder>/web3d-v5" --version v5            # dry run: checks only
+  node scripts/desk3d-import.mjs "<folder>/web3d-v5" --version v5 --local    # local R2 for wrangler dev
+  ```
+
+  It checks the glb, that every control id the words need is a node in it and in the sidecar, that the hub can read the sidecar, and that the download is under 6 MB gzipped; then puts `desk/<version>/3d/model.glb.gz` (gzipped here, unpacked in the browser) and `desk/<version>/3d/model.json`. `--remote` needs `--yes-remote` too, and Nathan's say-so.
+
+- **Route:** `GET /my/learn/desk/3d/<version>/<model.glb.gz|model.json>`, `practice.play` like the page and pictures, `private`, cached a year (a new model is a new version). Anything else is a 404.
+- **Code:** pure parts in `src/lib/desk3d.ts` (sidecar parsing, fallback decision, orbit and camera maths, picking, control values; `desk3d.spec.ts`), three.js in `components/desk/desk3d-scene.ts`, the view in `components/desk/Desk3D.svelte`; route and import checks in `server/desk3d.spec.ts` with a generated placeholder glb, never the model.
+
 ## Practice (2026-11-29)
 
 Five opt-in warm-ups at `/my/learn/practice`, reached from the Academy home and from a job path's page (there is no sixth tab). Capability `practice.play` (volunteers, coordinators, admins). Nothing asks anyone to play: no notification, no daily goal, no streak.
