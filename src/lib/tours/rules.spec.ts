@@ -1,11 +1,19 @@
 // Who is offered what, the never-nag rules and where the popover goes.
 import { describe, expect, it } from 'vitest';
-import { overlaps, placeBeside, placeSheet, scrollNeeded, type Screen } from './place.js';
+import {
+	overlaps,
+	placeBeside,
+	placeClear,
+	placeSheet,
+	scrollNeeded,
+	type Screen
+} from './place.js';
 import {
 	autoWelcome,
 	matchRoute,
 	offerFor,
 	promptAllowed,
+	tipAllowed,
 	stepsFor,
 	tipsFor,
 	toursFor,
@@ -122,9 +130,8 @@ describe('never nag', () => {
 		const ids = (s: TourState, wide: boolean) =>
 			tipsFor('/my/for-you', ['volunteer'], s, wide).map((t) => t.id);
 		expect(ids(fresh, true)).toContain('search-keys');
-		expect(ids(fresh, true)).not.toContain('chip-swipe');
-		expect(ids(fresh, false)).toContain('chip-swipe');
-		expect(ids(seen('tip:chip-swipe'), false)).toEqual([]);
+		expect(ids(fresh, false)).not.toContain('chip-swipe');
+		expect(ids(seen('tip:search-keys'), true)).not.toContain('search-keys');
 	});
 
 	it('records marks without losing earlier ones', () => {
@@ -188,5 +195,36 @@ describe('placing the popover', () => {
 		expect(scrollNeeded({ x: 0, y: 200, w: 100, h: 40 }, pop, desk, false)).toBe(0);
 		expect(scrollNeeded({ x: 0, y: 1500, w: 100, h: 40 }, pop, desk, false)).toBeGreaterThan(0);
 		expect(scrollNeeded({ x: 0, y: -300, w: 100, h: 40 }, pop, desk, false)).toBeLessThan(0);
+	});
+});
+
+describe('one tip a view, kept off content', () => {
+	it('allows a tip only once a view and never while a tour offer shows', () => {
+		const last = { path: '/my', at: 1000 };
+		const later = 1000 + PROMPT_GAP_MS * 3;
+		expect(tipAllowed(later, '/my/team', last, false)).toBe(true);
+		expect(tipAllowed(later, '/my/team', last, true)).toBe(false);
+		expect(tipAllowed(later, '/my', last, false)).toBe(false);
+		expect(tipAllowed(0, '/my', { path: '', at: 0 }, false)).toBe(true);
+	});
+
+	it('never lists the dropped chip-swipe tip', () => {
+		for (const wide of [true, false]) {
+			expect(tipsFor('/my/for-you', ['volunteer'], fresh, wide).map((t) => t.id)).not.toContain(
+				'chip-swipe'
+			);
+		}
+	});
+
+	it('picks a side that covers no header or control, or none', () => {
+		const screen: Screen = { w: 1440, h: 900, top: 64, bottom: 0 };
+		const pop = { w: 288, h: 80 };
+		const target = { x: 600, y: 200, w: 200, h: 40 };
+		const below = { x: 560, y: 254, w: 300, h: 60 };
+		const p = placeClear(target, pop, screen, 'bottom', [below])!;
+		expect(p.side).not.toBe('bottom');
+		expect(overlaps({ x: p.x, y: p.y, ...pop }, below)).toBe(false);
+		const everywhere = [{ x: 0, y: 64, w: 1440, h: 836 }];
+		expect(placeClear(target, pop, screen, 'bottom', everywhere)).toBeNull();
 	});
 });

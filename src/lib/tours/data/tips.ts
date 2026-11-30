@@ -13,17 +13,6 @@ export const tips: Tip[] = [
 		width: 'wide'
 	},
 	{
-		id: 'chip-swipe',
-		version: 1,
-		cap: 'notices.read',
-		target: 'chip-row',
-		title: 'More this way',
-		body: 'Slide this row sideways to see the rest.',
-		place: 'bottom',
-		width: 'narrow',
-		overflowing: true
-	},
-	{
 		id: 'inspector-titles',
 		version: 1,
 		cap: 'worship.read',

@@ -6,15 +6,34 @@
 	import Icon from '../Icon.svelte';
 	import { appear, leave } from '#lib/motion.js';
 	import { overlays } from '#lib/overlays.svelte.js';
-	import { placeBeside, type Placed } from '#lib/tours/place.js';
-	import { busyScreen, findTarget, inChrome, onAir, rectOf, screenNow } from '#lib/tours/screen.js';
+	import { placeClear, type Placed } from '#lib/tours/place.js';
+	import {
+		busyScreen,
+		contentRects,
+		findTarget,
+		inChrome,
+		offerShowing,
+		onAir,
+		rectOf,
+		screenNow
+	} from '#lib/tours/screen.js';
 	import type { Tip } from '#lib/tours/types.js';
 
-	let { tip, onclose }: { tip: Tip; onclose: (by: 'button' | 'use') => void } = $props();
+	let {
+		tip,
+		onclose,
+		onshown
+	}: { tip: Tip; onclose: (by: 'button' | 'use' | 'skip') => void; onshown: () => void } = $props();
 
 	let el = $state<HTMLElement>();
 	let at = $state<{ x: number; y: number; side: Placed['side']; point: number } | null>(null);
 	let away = $state(false);
+	let shown = false;
+
+	// The browser's top layer sits above every stacking context on the page.
+	function topLayer(node: HTMLElement) {
+		node.showPopover();
+	}
 
 	// A tip is an invitation in the overlay queue: it waits for a toast or a tour step, and a
 	// moment waits for it.
@@ -37,9 +56,25 @@
 			const r = target ? rectOf(target) : null;
 			// Scrolled out of sight (never true of the rail or the tab bar, which stay put).
 			const gone = !r || (!inChrome(target!) && (r.y + r.h < s.top || r.y > s.h - s.bottom));
-			away = gone || busyScreen() || onAir();
+			away = gone || busyScreen() || onAir() || offerShowing();
 			if (!r || gone || !el) return;
-			const p = placeBeside(r, { w: el.offsetWidth, h: el.offsetHeight }, s, tip.place);
+			const p = placeClear(
+				r,
+				{ w: el.offsetWidth, h: el.offsetHeight },
+				s,
+				tip.place ?? 'bottom',
+				contentRects(target!)
+			);
+			// Every side lands on a header or control: skip it, never draw it over work.
+			if (!p) {
+				if (!shown) return onclose('skip');
+				away = true;
+				return;
+			}
+			if (!shown) {
+				shown = true;
+				onshown();
+			}
 			// The arrow points at the middle of the target.
 			const mid =
 				p.side === 'left' || p.side === 'right' ? r.y + r.h / 2 - p.y : r.x + r.w / 2 - p.x;
@@ -59,6 +94,8 @@
 
 <aside
 	bind:this={el}
+	popover="manual"
+	use:topLayer
 	class="tip"
 	class:away={away || yielding}
 	class:placed={!!at}
@@ -78,6 +115,10 @@
 <style>
 	.tip {
 		position: fixed;
+		inset: auto;
+		margin: 0;
+		border: 0;
+		overflow: visible;
 		z-index: 40;
 		display: flex;
 		align-items: flex-start;
