@@ -1,5 +1,6 @@
-// The caller's actions, all behind `live.call`: start, standby, go, back, take over, end, the
-// heartbeat, clearing a problem flag and the show report. The person is always `locals.rota`.
+// The caller's actions, all behind `live.call`: start, standby, go, back, take over, end (and
+// taking an End back within two minutes), the heartbeat, clearing a problem flag and the show
+// report. The person is always `locals.rota`.
 // Go and standby say which item the screen believed was on, so a double tap or a retry cannot
 // skip one. Nothing here touches the rota, confirmations, training or the Sheet.
 import { env } from 'cloudflare:workers';
@@ -11,6 +12,7 @@ import {
 	endRun,
 	go,
 	heartbeat,
+	resumeRun,
 	saveReport,
 	setStandby,
 	startRun,
@@ -57,6 +59,8 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 			return done(await takeOver(env.DB, rota, id, text(body.expected)));
 		case 'end':
 			return done(await endRun(env.DB, rota, id));
+		case 'resume':
+			return done(await resumeRun(env.DB, rota, id));
 		case 'report':
 			return done(await saveReport(env.DB, rota, id, body));
 		case 'beat': {

@@ -2,10 +2,10 @@
 // worship documents (orders of worship, blocking chart) when they have come in.
 import { env } from 'cloudflare:workers';
 import { todayIso } from '#lib/server/db.js';
-import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
+import { currentTeamDay, loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
 import { requireCan } from '#lib/server/guards.js';
-import { loadServiceDay } from '#lib/server/live-board.js';
+import { loadServiceDays } from '#lib/server/live-board.js';
 import { loadLivePage } from '#lib/server/live-page.js';
 import type { PageServerLoad } from './$types';
 
@@ -13,23 +13,29 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const { rota } = requireCan(locals, 'live.follow', url);
 	depends('rota:data', 'live:data');
 	const today = todayIso();
+	// Once every service today is over (packed down) the page moves on to the next Sunday.
+	const from = await currentTeamDay(env.DB, today);
 	const [team, mine] = await Promise.all([
-		loadThisSunday(env.DB, locals.rota!, today),
+		loadThisSunday(env.DB, locals.rota!, from),
 		// Your own checklist progress for the aside's ring (only when this is your next Sunday).
 		loadMySundays(env.DB, locals.rota!, today)
 	]);
 	const yours = !!mine.next && mine.next.date === team.date;
 	const viewer = { rota, roles: locals.roles };
-	const [day, live] = await Promise.all([
-		loadServiceDay(env.DB, team),
-		loadLivePage(env.DB, viewer)
+	// The day's boards load once and serve the page and the "Call the service" buttons.
+	const days = await loadServiceDays(env.DB, team);
+	const [live, worship] = await Promise.all([
+		loadLivePage(env.DB, viewer, new Date(), { team, days }),
+		team.date ? worshipWeek(env.DB, team.date) : Promise.resolve(null)
 	]);
 	return {
 		team,
-		day,
+		day: days.day,
 		...live,
-		worship: team.date ? await worshipWeek(env.DB, team.date) : null,
+		worship,
 		ready: yours ? mine.ready : null,
-		mineId: yours ? mine.next!.id : null
+		mineId: yours ? mine.next!.id : null,
+		// Today's services are over and this is the next Sunday: the recap of today stays one tap away.
+		afterToday: from !== today ? today : null
 	};
 };

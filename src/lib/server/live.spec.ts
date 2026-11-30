@@ -4,7 +4,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ORDERS } from '#lib/content/order.js';
 import { runItems } from '#lib/live-run.js';
+import fixture from '../../../fixtures/snapshot.json';
+import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil.js';
+import { upsertSnapshot } from './db.js';
 import { phaseOf } from './live-board.js';
 import { lastRunSummary } from './live-summary.js';
 import { liveState } from './live-view.js';
@@ -19,6 +22,7 @@ import {
 	heartbeat,
 	preflightOn,
 	raiseFlag,
+	resumeRun,
 	saveReport,
 	setPreflight,
 	setStandby,
@@ -154,6 +158,36 @@ describe('one caller at a time', () => {
 		expect((await endRun(db, 'Pat', id, at(2))).ok).toBe(false);
 	});
 
+	it('takes an End back within two minutes, on the item it was on', async () => {
+		expect((await go(db, 'Sam', id, 0, 3, at(1))).ok).toBe(true);
+		expect((await endRun(db, 'Sam', id, at(2))).ok).toBe(true);
+		const back = await resumeRun(db, 'Pat', id, at(3));
+		expect(back.ok).toBe(true);
+		const r = await run(at(3));
+		expect([r.state, r.current, r.caller, r.endedAt, r.endReason]).toEqual([
+			'live',
+			3,
+			'Pat',
+			null,
+			null
+		]);
+		const visits = await visitsOf(db, id);
+		expect(visits.at(-1)?.leftAt).toBeNull();
+		// A second take-back, or one after two minutes, does nothing.
+		expect((await resumeRun(db, 'Pat', id, at(3, 10))).ok).toBe(false);
+		await endRun(db, 'Pat', id, at(4));
+		const late = await resumeRun(db, 'Pat', id, at(7));
+		expect(late.ok === false && late.reason).toBe('invalid');
+	});
+
+	it('will not take an End back while another service is live', async () => {
+		await endRun(db, 'Sam', id, at(1));
+		const other = await startRun(db, 'Pat', { ...plan, service: 'Contemporary' }, at(2));
+		expect(other.ok).toBe(true);
+		const r = await resumeRun(db, 'Sam', id, at(2, 30));
+		expect(r.ok === false && r.reason).toBe('busy');
+	});
+
 	it('knows when the caller has gone quiet and come back', async () => {
 		const seen = async (now: Date) =>
 			(await liveState(db, { rota: 'Jordan', roles: ['volunteer'] }, now)).run!.callerAway;
@@ -272,5 +306,31 @@ describe('afterwards', () => {
 		await setPreflight(db, 'Sam', DATE, 'Traditional', 'ready', at(1));
 		await endRun(db, 'Sam', id, at(2));
 		expect(await before()).toEqual(was);
+	});
+});
+
+describe('the strip of stations', () => {
+	it('lists every job on the service for the caller, following once a screen has asked', async () => {
+		const rota = memoryD1();
+		await upsertSnapshot(rota, structuredClone(fixture) as unknown as Snapshot);
+		const started = await startRun(rota, 'Sam', plan, at(0));
+		if (!started.ok) throw new Error(started.message);
+		const caller = { rota: 'Sam', roles: ['coordinator'] as ('coordinator' | 'volunteer')[] };
+		const first = await liveState(rota, caller, at(1));
+		// Nobody has a screen open yet; the open job shows as needed, with no name.
+		expect(first.stations.map((s) => [s.role, s.first, s.following])).toEqual([
+			['Stream', 'Lee', false],
+			['Sound', 'Jordan', false],
+			['ProPresenter', 'Alex', false],
+			['Camera', '', false]
+		]);
+		// Jordan's screen asks for the state: Sound is following. A volunteer never gets the strip.
+		const jordan = await liveState(rota, { rota: 'Jordan', roles: ['volunteer'] }, at(2, 40));
+		expect(jordan.stations).toEqual([]);
+		const next = await liveState(rota, caller, at(3));
+		expect(next.stations.find((s) => s.role === 'Sound')?.following).toBe(true);
+		// Half a minute of silence and the lamp goes out again.
+		const later = await liveState(rota, caller, at(4));
+		expect(later.stations.find((s) => s.role === 'Sound')?.following).toBe(false);
 	});
 });

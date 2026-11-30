@@ -7,9 +7,16 @@
 //   $effect(() => lr.apply(data.live));
 import { browser } from '$app/env';
 import { createContext } from 'svelte';
-import { HEARTBEAT_MS, IDLE_POLL_MS, POLL_MS, type LiveState } from '#lib/live-run.js';
+import {
+	HEARTBEAT_MS,
+	IDLE_POLL_MS,
+	POLL_MS,
+	RESUME_WINDOW_MS,
+	type LiveState
+} from '#lib/live-run.js';
 import type { LiveRota } from '#lib/live.svelte.js';
 import { playSound } from '#lib/sound.js';
+import { toast } from '#lib/toast.svelte.js';
 
 /** The (team) and worship layouts share their socket with the pages under them. */
 export const [getLiveSocket, setLiveSocket] = createContext<LiveRota>();
@@ -226,6 +233,19 @@ export class LiveRunClient {
 	/** Something the person says for themselves (team.enter). */
 	say = (action: string, extra: Record<string, unknown> = {}): Promise<boolean> =>
 		this.#act('/live/me', { action, ...extra });
+
+	/** After the service ends, however it was ended: a toast whose Undo puts the run back. */
+	announceEnd = (runId: string | undefined): void => {
+		toast.show({
+			message: 'Service ended.',
+			duration: RESUME_WINDOW_MS,
+			undo: async () => {
+				if (!(await this.call('resume', { runId }))) {
+					throw new Error(this.message || 'That could not be taken back.');
+				}
+			}
+		});
+	};
 
 	setPref = (key: LivePref, on: boolean): void => {
 		this[key] = on;

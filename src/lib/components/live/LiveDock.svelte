@@ -1,14 +1,14 @@
 <script lang="ts">
-	// The strip at the bottom of a live view, in reach of a thumb. The caller: Back, one big
-	// Standby / Go button (two taps unless "One-tap Go"), Something's wrong and End. Space or
-	// Enter presses the big button. A follower: Back to now (when browsing) and Something's
-	// wrong. Every control is 56px on a phone. docs/DESIGN.md "Live Sunday".
+	// The strip at the bottom of a live view, in reach of a thumb. The caller: one big Standby /
+	// Go button (two taps unless "One-tap Go"; on the last item it says "End service"), then Back
+	// and Something's wrong beneath it. End lives up in the Now panel (LiveEnd), never beside Back.
+	// Space or Enter presses the big button. A follower: Back to now (when browsing) and
+	// Something's wrong, once. Every control is 56px on a phone. docs/DESIGN.md "Live Sunday".
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import Icon from '../Icon.svelte';
 	import Button from '../ui/Button.svelte';
-	import Sheet from '../ui/Sheet.svelte';
 	import LiveHelp from './LiveHelp.svelte';
 	import { primaryAction, primaryWords, runItems } from '#lib/live-run.js';
 	import type { LiveRunClient } from '#lib/live-run-client.svelte.js';
@@ -44,13 +44,13 @@
 			single: lr.single
 		})
 	);
+	const ending = $derived(action.kind === 'go' && action.target >= items.length);
 	const words = $derived(
 		primaryWords(
 			action,
 			items.map((i) => i.title)
 		)
 	);
-	let confirmEnd = $state(false);
 	// A worship-team follower has nothing to press: no empty strip for them.
 	const useful = $derived(
 		run.youAreCaller ||
@@ -66,12 +66,16 @@
 
 	async function primary() {
 		const from = run.current;
+		const runId = run.id;
 		const { kind, target } = action;
 		const done =
 			kind === 'standby'
 				? await lr.call('standby', { from, target })
 				: await lr.call('go', { from, to: target });
-		if (done) onpicked?.();
+		if (!done) return;
+		onpicked?.();
+		// The last Go ends the service: say so, with the same two-minute Undo as End.
+		if (kind === 'go' && target >= items.length) lr.announceEnd(runId);
 	}
 
 	/** Space or Enter from the page or a cue tile; any other control keeps its own keys. */
@@ -153,16 +157,15 @@
 			onclick={primary}
 		>
 			<span class="verb">
-				<Icon name={action.kind === 'go' ? 'play' : 'hand'} size={22} stroke={2.4} />{words.verb}
+				<Icon
+					name={action.kind === 'standby' ? 'hand' : ending ? 'check' : 'play'}
+					size={22}
+					stroke={2.4}
+				/>{words.verb}
 			</span>
 			<span class="what">{words.what}</span>
 		</button>
 		<div class="help"><LiveHelp {lr} /></div>
-		<div class="end">
-			<Button variant="secondary" size="lg" full icon="close" onclick={() => (confirmEnd = true)}>
-				End
-			</Button>
-		</div>
 	{:else}
 		{#if browsing}
 			<div class="now">
@@ -170,32 +173,8 @@
 			</div>
 		{/if}
 		<div class="help"><LiveHelp {lr} /></div>
-		{#if lr.state.canCall}
-			<div class="end">
-				<Button variant="secondary" size="lg" full icon="close" onclick={() => (confirmEnd = true)}>
-					End
-				</Button>
-			</div>
-		{/if}
 	{/if}
 </div>
-
-<Sheet bind:open={confirmEnd} title="End the service?">
-	<p>This finishes the call for everyone. The timeline and the show report are kept.</p>
-	{#snippet footer()}
-		<Button
-			icon="check"
-			busy={lr.busy}
-			onclick={async () => {
-				await lr.call('end');
-				confirmEnd = false;
-			}}
-		>
-			End the service
-		</Button>
-		<Button variant="secondary" onclick={() => (confirmEnd = false)}>Keep going</Button>
-	{/snippet}
-</Sheet>
 
 <style>
 	.dock {
@@ -244,7 +223,6 @@
 	}
 	.back,
 	.help,
-	.end,
 	.now {
 		display: flex;
 		flex: 1 1 0;
@@ -325,8 +303,7 @@
 			flex: 3 1 0;
 			min-width: 12rem;
 		}
-		.back,
-		.end {
+		.back {
 			flex: 0 0 6.5rem;
 		}
 		.help {
@@ -341,8 +318,7 @@
 		.dock {
 			padding: var(--s-1);
 		}
-		.back,
-		.end {
+		.back {
 			flex-basis: calc(50% - var(--s-1));
 		}
 		.help {

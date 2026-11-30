@@ -15,6 +15,8 @@ export const IDLE_POLL_MS = 60_000;
 /** Pre-flight opens this long before the service starts. */
 export const PREFLIGHT_MINUTES = 120;
 export const REPORT_MAX = 1000;
+/** After End, a coordinator can take it back for this long (mirrors RESUME_MS on the server). */
+export const RESUME_WINDOW_MS = 2 * 60_000;
 
 export type RunState = 'not_started' | 'live' | 'ended';
 export type EndReason = 'last' | 'ended' | 'stale';
@@ -61,6 +63,17 @@ export interface LiveFlag {
 	mine: boolean;
 }
 
+/** One job on the service being called, for the caller's strip: who holds it and whether their screen is on. */
+export interface LiveStation {
+	/** "Sound", "Camera"... */
+	role: string;
+	tone: JobTone;
+	/** First name; '' while the job is still needed. */
+	first: string;
+	/** Their screen asked for the state in the last half minute (the caller's own always counts). */
+	following: boolean;
+}
+
 export interface LiveState {
 	/** The server's clock, so every screen counts from the same time. */
 	now: string;
@@ -70,6 +83,8 @@ export interface LiveState {
 	canCall: boolean;
 	/** Your jobs on the run's service. */
 	mine: JobTone[];
+	/** The jobs on the service and who is following, for a caller only (else empty). */
+	stations: LiveStation[];
 }
 
 export const emptyLiveState = (canCall = false): LiveState => ({
@@ -77,7 +92,8 @@ export const emptyLiveState = (canCall = false): LiveState => ({
 	run: null,
 	flags: [],
 	canCall,
-	mine: []
+	mine: [],
+	stations: []
 });
 
 /**
@@ -109,13 +125,18 @@ export function primaryAction(o: {
 	return { kind: single || standby === target ? 'go' : 'standby', target };
 }
 
-/** "Standby: Opening hymn", "Go: Opening hymn", "Go: end the service". */
+/**
+ * "Standby: Opening hymn", "Go: Opening hymn". On the last item the Go becomes the one place
+ * the big button ends the service: "End service".
+ */
 export function primaryWords(
 	p: Primary,
 	titles: readonly string[]
 ): { verb: string; what: string } {
-	const what = p.target >= titles.length ? 'End of service' : titles[p.target];
-	return { verb: p.kind === 'standby' ? 'Standby' : 'Go', what };
+	const end = p.target >= titles.length;
+	if (end)
+		return { verb: p.kind === 'standby' ? 'Standby' : 'End service', what: 'End of service' };
+	return { verb: p.kind === 'standby' ? 'Standby' : 'Go', what: titles[p.target] };
 }
 
 /** Your cue on an item: every job you hold, in order; null when none of them has one. */
