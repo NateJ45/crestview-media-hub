@@ -1790,6 +1790,18 @@ A page whose cards end more than about 300px above the fold at 1440x900 is fille
 - **Thanks** use the heart tile and the orchid game hue beside the reason's icon and words. The moment is the same corner card shape as the earned moment and shows after it, never with it.
 - **Recap** is a board: who served, checklists, faults, the run, thanks, then the words beside "Share it". "No reply" is neutral.
 
+## Sound desk trainer (2026-11-30)
+
+`desk/DeskExplore` on `/my/learn/desk` (README "Sound desk trainer"). Nathan liked pointing at the real controls, not a glossy poster with generic tips, so the page is one real-looking picture with one thing lit.
+
+- **Picture:** one render at a time in a rounded well. The light theme shows the light-backdrop twin where a view has one and the dark theme the studio picture, through the shared theme switch (never a bare `prefers-color-scheme`); the close-ups have only the studio picture. "Booth lights" (a pill over the picture's corner, `aria-pressed`, shown only where a booth twin exists, so it never moves the page) swaps in the dim-room picture, as the desk looks on a Sunday. The dim is `--desk-dim`, lighter over the light backdrop. The current control wears a ring (2px white halo, 3px `--acc`) and everything else is dimmed by the ring's own wide shadow; a short name tag sits above it (below it near the top edge; near a side it hangs from the ring's edge towards the middle so a long name never clips). Ring and tag glide on `--dur-swap`; a new view fades in with CSS. Reduced motion: no glide, no fade. Positions come from the control map's fractional boxes, as percentages, so they stay right at any size.
+- **Views:** `Segmented` (Seat, Above, Knobs, Faders, Back). The desk opens on the seat view (or the first view that shows a `?c=` control). Picking a control the current view cannot show switches to its best view; switching view by hand never switches back, and says "<control> is not in this view" with a button to the view that shows it. On a phone (under 700px) each control opens in its best view, because the whole desk is too small to read there.
+- **Taps:** a tap on the picture picks the nearest control, each with at least a 44px hit area round its centre (`pickAt`). Faint dots mark the controls in view from about 600px; the list is the keyboard and screen-reader path, so the picture itself takes no focus.
+- **Details:** "1 of 29", the name as h2, then What it does, On a Sunday, Careful (amber wash with a lock icon, never red) and Signal line, then Previous and Next. A polite live line reads the name and what it does when the control changes.
+- **Signal line:** seven labelled steps (Mic, Gain, EQ, Fader, Main, Room, Stream); the current step is the accent pip with an arrow, bold word and `aria-current="step"`. Gate, compressor and low cut sit at EQ. A control off the line says so in words and marks nothing.
+- **List:** real buttons grouped by where they sit on the desk, `aria-current` on the picked one, arrows, Home and End move and pick. From 1100px the page is two columns (picture and signal line; details, then the list scrolling inside the height the picture leaves); below, picture, signal line, details, list (two columns of list from 36rem).
+- **Don't:** copy the maker's panel artwork, words or lesson order into the page; colour a control's state red or green; put the renders in `static/`.
+
 ## Tours and tips (`src/lib/tours/`, `components/tours/`)
 
 One engine, no dependency. A step points at an element by `data-tour="<key>"` (space-separated when one element serves two), never by class or text.

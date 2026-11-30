@@ -763,6 +763,24 @@ The team's original documents and equipment manuals: `/wiki/library` (a view ins
 
 `node scripts/library-import.mjs <manifest.json> [--local | --remote] [--gear <register.json>]` (dry run by default; apply migrations first; manifest and files stay outside the repo). The manifest is `{ "items": [...] }`; each entry has `key` (permanent), `title`, `kind` (manual, wiring, procedure, checklist, meeting, photo, paperwork, other) and any of `file`, `text` (typed sidecar; `--- page ---` splits pages), `room`, `jobs`, `date`, `from` (role or first name), `summary`, `status`, `supersededBy` (a key), `visibility`, `gear` (names), `guides`, `link`, `model`. Entries already imported are left alone.
 
+## Sound desk trainer (`/my/learn/desk`, 2026-11-30)
+
+Explore mode of the sound desk trainer: one control at a time on pictures of the desk, with what it does, when you touch it on a Sunday, "leave it alone unless..." where that is the honest advice, and its place on the signal line. Reached from the Sound job path ("Get to know the desk") and from Practice; it lights the Job paths tab and is never a tab of its own. Capability `practice.play` on the page and on every picture (worship-only readers and church staff get neither). Try it and Check yourself come later.
+
+- **Words:** `src/lib/content/desk-controls.ts` (29 controls, each tied to the model's control ids, one sentence a line). Facts only, in our own words, checked against the maker's public quick start guide; no maker text or diagrams, no wiring, network, logins or serial numbers. `deskTrainerChecked` stays false (the page says "Being checked against the booth") until Nathan has checked it at the desk. The booth runs the latest firmware (Nathan, 2026-11-30), so the words follow 4.x behaviour: any input can reach any channel (user routing and each channel's own source, since 4.0), and a DCA's Select spills its channels onto the faders (4.04). Check new wording against the current release notes, not the original manual.
+- **Pictures:** a render set lives in R2 `MEDIA` under `desk/`, never in git: `desk/<version>/<view>.webp` (the dark studio picture) with optional `<view>-light.webp` (light backdrop, shown in the light theme) and `<view>-booth.webp` (dim room, the desk's own lights on: the "Booth lights" toggle) twins from the same camera and so the same boxes, `desk/<version>/controls.json` (each control's box in each view, fractions of the picture), `set.json`, and `desk/current.json` naming the version in use. `GET /my/learn/desk/img/<version>/<view>.webp` serves them (`private`, cached a year: a new set is a new version). Anything missing or malformed, or a picture that fails to load, shows the flat drawing (`DeskSketch`, shared with the public desk tour) and the same words.
+- **Import** (renders on G:, `03 Projects/Crestview/media-hub-desk-3d`):
+
+  ```sh
+  node scripts/desk-import.mjs "<folder>" --version v1                 # dry run: checks only
+  node scripts/desk-import.mjs "<folder>" --version v1 --local         # local R2 for wrangler dev
+  node scripts/desk-import.mjs "<folder>" --version v5 --images web-v5 --controls controls-v5.json --local   # the set in use locally
+  ```
+
+  It checks every id the words need is in the control map and that each picture is a WebP, keeps a twin only beside its base picture, writes the set, then moves `current.json` last. Never mix versions: each set's pictures and map share one camera framing (v5, 2026-11-30, is the one to use; v1 to v4 boxes differ). `--remote` needs `--yes-remote` too, and Nathan's say-so.
+
+- **Maths:** pure in `src/lib/desk.ts` (`controlBox`, `viewFor`, `ringPlace`, `pickAt`); specs `desk.spec.ts`, `content/desk-controls.spec.ts` (against the placeholder map `fixtures/desk-controls.json`) and `server/desk-set.spec.ts` (loader, fallback, guards, import checks).
+
 ## Practice (2026-11-29)
 
 Five opt-in warm-ups at `/my/learn/practice`, reached from the Academy home and from a job path's page (there is no sixth tab). Capability `practice.play` (volunteers, coordinators, admins). Nothing asks anyone to play: no notification, no daily goal, no streak.
