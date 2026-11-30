@@ -28,7 +28,7 @@ import { ANNOUNCEMENT_KIND, readAnnouncementMeta, audienceWords } from '#lib/ann
 import { liveMeetings } from '../meetings.js';
 import { livePaths } from '../training-paths.js';
 import { loadDirectory } from '../profiles.js';
-import { DRILLS } from '#lib/practice/drills.js';
+import { DRILLS, drillHref } from '#lib/practice/drills.js';
 import { pageText } from '../search-sources.js';
 import type { SearchUnit } from './units.js';
 import { library, libraryNow } from './library.js';
@@ -655,14 +655,14 @@ const screens: Indexer = {
 			screen(
 				'/my/learn/practice',
 				'Practice',
-				'Five short warm-ups for the booth. Opt in, never timed against anyone.',
+				'Six short warm-ups for the booth. Opt in, never timed against anyone.',
 				'practice.play',
 				'Academy',
 				'drills games warm up practise'
 			),
 			...DRILLS.map((d) =>
 				screen(
-					`/my/learn/practice/${d.id}`,
+					drillHref(d),
 					d.title,
 					`${d.skill} ${d.how}`,
 					'practice.play',

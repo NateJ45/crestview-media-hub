@@ -19,7 +19,10 @@
 	/>
 	<PracticeGrid results={data.results} />
 	<Card href="/my/learn/desk" title="Sound desk" job="sound" pad="line">
-		<p>Look round the sound desk one control at a time: what it does and when you touch it.</p>
+		<p>
+			Look round the sound desk one control at a time, try the gain, EQ and fader, or check yourself
+			with Find the control.
+		</p>
 	</Card>
 	<PracticeRounds results={data.results} />
 </div>

@@ -8,7 +8,8 @@ export const DRILL_IDS = [
 	'frame-it',
 	'find-the-fault',
 	'signal-path',
-	'which-first'
+	'which-first',
+	'find-the-control'
 ] as const;
 export type DrillId = (typeof DRILL_IDS)[number];
 
@@ -27,12 +28,14 @@ export interface Drill {
 	paths: readonly string[];
 	/** The one real booth skill. */
 	skill: string;
-	icon: 'slides' | 'camera' | 'mic' | 'route' | 'live';
+	icon: 'slides' | 'camera' | 'mic' | 'route' | 'live' | 'target';
 	hue: GameHue;
 	/** How it is played, in one line. */
 	how: string;
 	/** The described alternative: what the screen shows, for someone who cannot see or time it. */
 	words: string;
+	/** Where it is played, when that is not its own page under Practice. */
+	href?: string;
 }
 
 export const DRILLS: readonly Drill[] = [
@@ -94,8 +97,26 @@ export const DRILLS: readonly Drill[] = [
 		hue: 'gold',
 		how: 'Read what is wrong and pick the check you would do first. No clock.',
 		words: 'A symptom and four possible checks. Choose the one to do first.'
+	},
+	{
+		// The sound desk trainer's Check yourself mode (src/lib/practice/find-control.ts).
+		id: 'find-the-control',
+		title: 'Find the control',
+		job: 'Sound desk',
+		paths: ['sound'],
+		skill: 'Know which control on the desk does the job in front of you.',
+		icon: 'target',
+		hue: 'orchid',
+		how: 'Read what needs doing, then tap the control on the picture or pick it from the list. Six a round, no clock.',
+		words:
+			'A sentence describes a moment on a Sunday. Under the picture is a list of every control on the desk, grouped by where it sits: choose the one you would reach for, then read why.',
+		href: '/my/learn/desk?mode=check'
 	}
 ];
+
+/** Where a drill is played: its own page under Practice unless it names another. */
+export const drillHref = (d: Pick<Drill, 'id' | 'href'>): string =>
+	d.href ?? `/my/learn/practice/${d.id}`;
 
 export const drillById = (id: string): Drill | undefined => DRILLS.find((d) => d.id === id);
 
