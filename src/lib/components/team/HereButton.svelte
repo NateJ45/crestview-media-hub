@@ -13,14 +13,11 @@
 	let {
 		here,
 		source = 'button',
-		full = true,
-		label = "I'm here"
+		full = true
 	}: {
 		here: HereState | null;
 		source?: ArrivalSource;
 		full?: boolean;
-		/** This Sunday already has a station "I'm here" in the live boards, so it says "I've arrived". */
-		label?: string;
 	} = $props();
 
 	let now = $state(Date.now());
@@ -67,7 +64,7 @@
 		use:busyEnhance={{ toast: true, busy: (b) => (busy = b) }}
 	>
 		<input type="hidden" name="source" value={source} />
-		<Button type="submit" variant="secondary" icon="check" {full} disabled={busy}>{label}</Button>
+		<Button type="submit" variant="secondary" icon="check" {full} disabled={busy}>I'm here</Button>
 	</form>
 {/if}
 

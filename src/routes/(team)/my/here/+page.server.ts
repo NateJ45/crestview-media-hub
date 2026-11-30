@@ -4,7 +4,7 @@
 // `locals.rota`, never a form field.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
-import { checkIn, hereState, requireArrivalsOn, undoCheckIn } from '#lib/server/arrivals.js';
+import { hereState, imHere, requireArrivalsOn, undoCheckIn } from '#lib/server/arrivals.js';
 import { requireRole } from '#lib/server/guards.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -22,7 +22,7 @@ export const actions: Actions = {
 		requireArrivalsOn(env);
 		const { rota } = requireRole(locals, 'volunteer', url);
 		const source = (await request.formData()).get('source') === 'qr' ? 'qr' : 'button';
-		const r = await checkIn(env.DB, rota, new Date(), source);
+		const r = await imHere(env.DB, rota, new Date(), source);
 		return r.ok ? { message: r.message } : fail(409, { message: r.message });
 	},
 	undo: async ({ locals, url }) => {

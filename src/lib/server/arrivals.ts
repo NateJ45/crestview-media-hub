@@ -19,9 +19,11 @@ import {
 } from '#lib/arrivals.js';
 import { NOT_NEEDED, SLOT_KEYS, type SlotKey } from '#lib/rota-types.js';
 import { CHURCH_TZ, churchClock, churchTimeToUtc } from '#lib/service-status.js';
-import { serviceTime, timeMinutes, withAmPm } from '#lib/team.js';
+import { serviceOfGroup } from '#lib/live-run.js';
+import { serviceTime, timeMinutes, withAmPm, type ServiceName } from '#lib/team.js';
 import { audit, getMeta, listChecklists, servicesInRange } from './db.js';
-import { toCard } from './team-sundays.js';
+import { setPreflight, type PreflightStep } from './live.js';
+import { loadThisSunday, toCard } from './team-sundays.js';
 
 /** The route guard: with the switch off these routes do not exist (a plain 404). */
 export function requireArrivalsOn(env: { ARRIVALS?: string }): void {
@@ -206,6 +208,53 @@ export async function checkIn(
 	return { ok: true, message: `You're checked in, ${clockWords(new Date(mine.at))}.` };
 }
 
+/**
+ * ONE "I'm here" (2026-11-30). Two stores sit behind the one tap: the day's arrival (above) and
+ * the station's pre-flight "here" (live.ts, live_preflight). This is the arrival side: it checks
+ * in, then also says "here" at every station the person holds today, so a live run (now or later
+ * that day) already counts them without a second tap. Only called with ARRIVALS on.
+ */
+export async function imHere(
+	db: D1Database,
+	person: string,
+	now: Date,
+	source: ArrivalSource = 'button'
+): Promise<ArrivalOutcome> {
+	const r = await checkIn(db, person, now, source);
+	if (!r.ok) return r;
+	const { date } = churchClock(now);
+	const mine = await liveArrival(db, person, date);
+	if (!mine) return r;
+	const team = await loadThisSunday(db, person, date);
+	if (team.date !== date) return r;
+	const services = new Set<ServiceName>();
+	for (const row of team.rows)
+		for (const g of row.groups)
+			if (g.members.some((m) => m.you && !m.needed)) services.add(serviceOfGroup(g.kind));
+	for (const service of services)
+		await setPreflight(db, person, date, service, 'here', new Date(mine.at));
+	return r;
+}
+
+/**
+ * The station side of the same tap (live/me: "here" or "ready" on a station). Always records the
+ * station's pre-flight step as before; with ARRIVALS on it also records today's arrival when
+ * there is none yet and the window allows it. Outside the window the arrival is simply not
+ * stored and the station tap still counts. With ARRIVALS off nothing but the station changes.
+ */
+export async function stationTap(
+	db: D1Database,
+	person: string,
+	date: string,
+	service: ServiceName,
+	step: PreflightStep,
+	now: Date,
+	arrivals: boolean
+): Promise<void> {
+	await setPreflight(db, person, date, service, step, now);
+	if (arrivals && step !== 'not-ready') await checkIn(db, person, now, 'button');
+}
+
 /** Take a check-in back, within UNDO_MINUTES. The row is marked, not deleted. */
 export async function undoCheckIn(
 	db: D1Database,
@@ -222,6 +271,18 @@ export async function undoCheckIn(
 		.bind(now.toISOString(), date, person, cutoff)
 		.run();
 	if (r.meta.changes) {
+		// The station "here" this tap made (same moment, not yet "ready") goes with it.
+		const was = await db
+			.prepare(`SELECT checked_in_at FROM arrivals WHERE date = ? AND person = ? AND undone_at = ?`)
+			.bind(date, person, now.toISOString())
+			.first<{ checked_in_at: string }>();
+		if (was)
+			await db
+				.prepare(
+					`DELETE FROM live_preflight WHERE date = ? AND person = ? AND here_at = ? AND ready_at IS NULL`
+				)
+				.bind(date, person, was.checked_in_at)
+				.run();
 		await audit(db, person, 'arrive.undo', { date });
 		return { ok: true, message: 'Undone. Tap "I\'m here" again when you arrive.' };
 	}

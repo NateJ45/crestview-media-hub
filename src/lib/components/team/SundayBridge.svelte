@@ -219,7 +219,7 @@
 					{/if}
 
 					{#if data.here && data.here.date === t.date?.slice(0, 10)}
-						<HereButton here={data.here} full={false} label="I've arrived" />
+						<HereButton here={data.here} full={false} />
 					{/if}
 
 					<div

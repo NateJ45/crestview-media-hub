@@ -11,8 +11,10 @@ import {
 	arrivalBoard,
 	checkIn,
 	hereState,
+	imHere,
 	liveArrival,
 	requireArrivalsOn,
+	stationTap,
 	undoCheckIn,
 	windowFor
 } from './arrivals';
@@ -252,5 +254,69 @@ describe('daily counts', () => {
 		expect(on.arrivals!.expected).toBeGreaterThan(1);
 		expect(JSON.stringify(on)).not.toContain('Pat');
 		expect((await computeStats(db, DAY)).arrivals).toBeUndefined();
+	});
+});
+
+describe('one "I\'m here": the arrival and the station presence', () => {
+	const station = () =>
+		db.raw.prepare(`SELECT service, person, here_at, ready_at FROM live_preflight`).all() as {
+			service: string;
+			person: string;
+			here_at: string;
+			ready_at: string | null;
+		}[];
+
+	it('one tap records the arrival and says here at the station, with no second tap', async () => {
+		expect(await imHere(db, 'Pat', at(OPEN + 10))).toMatchObject({ ok: true });
+		expect(live()).toHaveLength(1);
+		expect(station().map((r) => [r.person, r.service, r.ready_at])).toEqual([
+			['Pat', 'Traditional', null]
+		]);
+		// A second tap changes nothing.
+		await imHere(db, 'Pat', at(OPEN + 12));
+		expect(live()).toHaveLength(1);
+		expect(station()).toHaveLength(1);
+	});
+
+	it('records nothing at all outside the window', async () => {
+		expect(await imHere(db, 'Pat', at(OPEN - 1))).toMatchObject({ ok: false });
+		expect(live()).toHaveLength(0);
+		expect(station()).toHaveLength(0);
+	});
+
+	it('with ARRIVALS off the station tap behaves as before and stores no arrival', async () => {
+		await stationTap(db, 'Pat', DAY, 'Traditional', 'here', at(OPEN + 10), false);
+		expect(live()).toHaveLength(0);
+		expect(station()).toHaveLength(1);
+	});
+
+	it('a station tap inside the window also records the arrival; outside it does not', async () => {
+		await stationTap(db, 'Pat', DAY, 'Traditional', 'here', at(OPEN + 10), true);
+		expect(live()).toHaveLength(1);
+		await db.raw.exec(`DELETE FROM arrivals; DELETE FROM live_preflight`);
+		await stationTap(db, 'Pat', DAY, 'Traditional', 'here', at(OPEN - 30), true);
+		expect(live()).toHaveLength(0);
+		expect(station()).toHaveLength(1);
+	});
+
+	it('undo clears the arrival and the station here it made, but not a ready station', async () => {
+		const t = at(OPEN + 10);
+		await imHere(db, 'Pat', t);
+		expect(await undoCheckIn(db, 'Pat', at(OPEN + 12))).toMatchObject({ ok: true });
+		expect(live()).toHaveLength(0);
+		expect(station()).toHaveLength(0);
+		await imHere(db, 'Pat', at(OPEN + 20));
+		await stationTap(db, 'Pat', DAY, 'Traditional', 'ready', at(OPEN + 21), true);
+		await undoCheckIn(db, 'Pat', at(OPEN + 22));
+		expect(live()).toHaveLength(0);
+		expect(station()).toHaveLength(1);
+	});
+
+	it('a station tap made before the arrival is not undone with it', async () => {
+		await stationTap(db, 'Pat', DAY, 'Traditional', 'here', at(OPEN - 30), true);
+		await imHere(db, 'Pat', at(OPEN + 10));
+		await undoCheckIn(db, 'Pat', at(OPEN + 11));
+		expect(live()).toHaveLength(0);
+		expect(station()).toHaveLength(1);
 	});
 });
