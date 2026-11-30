@@ -5,6 +5,8 @@
 	// docs/DESIGN.md "Cue grid and station tiles".
 	import { onMount, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
+	import { page } from '$app/state';
+	import { can } from '#lib/capabilities.js';
 	import WorshipDocs from '#lib/components/WorshipDocs.svelte';
 	import LiveNow from '#lib/components/live/LiveNow.svelte';
 	import LiveDock from '#lib/components/live/LiveDock.svelte';
@@ -133,6 +135,12 @@
 
 	const label = (name: string) => (name === data.rota ? `You (${name})` : name);
 	const time = (v: string | null) => (v ? withAmPm(v) : 'Time in the note');
+	// Today's services are over: the page has moved on, and a coordinator keeps the recap in reach.
+	const recapHref = $derived(
+		data.afterToday && can(page.data.myRoles ?? [], 'recap.manage')
+			? `/admin/recap?date=${data.afterToday}`
+			: ''
+	);
 	const status = $derived(
 		t.date
 			? [
@@ -183,6 +191,12 @@
 						</EmptyState>
 					</Card>
 				{:else}
+					{#if data.afterToday}
+						<p class="after" role="status">
+							Today's services are over, so this is the next Sunday.
+							{#if recapHref}<a href={recapHref}>Today's recap</a>{/if}
+						</p>
+					{/if}
 					{#if run}
 						<LiveNow {lr} jobs={lr.state.mine} orderHref="/my/this-sunday/order" />
 					{:else if runFor}
@@ -376,6 +390,21 @@
 		/* Room for focus rings and shadows at the scroller's edge. */
 		padding: 4px;
 		margin: -4px;
+	}
+	.after {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-3);
+		margin: 0;
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--sf2);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.after a {
+		color: var(--acc);
+		font-weight: 700;
 	}
 	.oops {
 		margin: 0;

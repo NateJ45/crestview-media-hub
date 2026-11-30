@@ -91,9 +91,18 @@ describe('the big button', () => {
 		const last = { ...base, current: 4 };
 		expect(primaryAction(last)).toEqual({ kind: 'standby', target: 5 });
 		expect(primaryAction({ ...last, standby: 5 })).toEqual({ kind: 'go', target: 5 });
+		// On the last item the Go is the one place the big button ends the service.
 		expect(primaryWords({ kind: 'go', target: 5 }, ['a', 'b', 'c', 'd', 'e'])).toEqual({
-			verb: 'Go',
+			verb: 'End service',
 			what: 'End of service'
+		});
+		expect(primaryWords({ kind: 'standby', target: 5 }, ['a', 'b', 'c', 'd', 'e'])).toEqual({
+			verb: 'Standby',
+			what: 'End of service'
+		});
+		expect(primaryWords({ kind: 'go', target: 1 }, ['a', 'b', 'c'])).toEqual({
+			verb: 'Go',
+			what: 'b'
 		});
 		expect(nextIndex(4, null, 5)).toBe(5);
 	});

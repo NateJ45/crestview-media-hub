@@ -2,11 +2,13 @@
 	// The two-minute show report, for whoever can call: what went well, what did not, anything
 	// to fix, each optional, with the faults logged during the run already listed. Opens by
 	// itself when the service you were calling ends. docs/DESIGN.md "Live Sunday".
+	import { page } from '$app/state';
+	import { can } from '#lib/capabilities.js';
 	import Button from '../ui/Button.svelte';
 	import Field from '../ui/Field.svelte';
 	import Sheet from '../ui/Sheet.svelte';
 	import Icon from '../Icon.svelte';
-	import { REPORT_MAX } from '#lib/live-run.js';
+	import { REPORT_MAX, RESUME_WINDOW_MS } from '#lib/live-run.js';
 	import type { LiveRunClient } from '#lib/live-run-client.svelte.js';
 	import type { RunSummary } from '#lib/server/live-summary.js';
 
@@ -17,6 +19,10 @@
 	let summary = $state<RunSummary | null>(null);
 	let failed = $state(false);
 	let saved = $state(false);
+	// The recap is its own page for coordinators: one tap from here, for today's service.
+	const recapHref = $derived(
+		run && can(page.data.myRoles ?? [], 'recap.manage') ? `/admin/recap?date=${run.date}` : ''
+	);
 	let good = $state('');
 	let bad = $state('');
 	let fix = $state('');
@@ -32,7 +38,21 @@
 		}
 	});
 
+	// The End can be taken back for two minutes: the report sheet says so while that is true.
+	let resumable = $state(false);
+	function watchResume() {
+		const ended = run?.endedAt ? Date.parse(run.endedAt) + lr.offset : 0;
+		const left = ended + RESUME_WINDOW_MS - Date.now();
+		resumable = left > 0 && run?.endReason !== 'stale';
+		if (resumable) setTimeout(() => (resumable = false), left);
+	}
+
+	async function resume() {
+		if (await lr.call('resume', { runId: run?.id })) open = false;
+	}
+
 	async function show() {
+		watchResume();
 		open = true;
 		saved = false;
 		failed = false;
@@ -124,7 +144,13 @@
 	{/if}
 	{#snippet footer()}
 		<Button icon="check" busy={lr.busy} disabled={!summary} onclick={save}>Save report</Button>
-		<Button variant="secondary" onclick={() => (open = false)}>Not now</Button>
+		{#if recapHref}
+			<Button variant="secondary" icon="note" href={recapHref}>Make the recap</Button>
+		{/if}
+		{#if resumable}
+			<Button variant="quiet" busy={lr.busy} onclick={resume}>Take the End back</Button>
+		{/if}
+		<Button variant="quiet" onclick={() => (open = false)}>Not now</Button>
 	{/snippet}
 </Sheet>
 

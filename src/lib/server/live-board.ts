@@ -39,17 +39,21 @@ export function phaseOf(
 	return c.seconds >= start - PREFLIGHT_MINUTES * 60 ? 'preflight' : 'before';
 }
 
-/** One entry per (row, service) on This Sunday, keyed `rowId|service`. */
-export async function loadServiceDay(
+/**
+ * One entry per (row, service) on This Sunday, keyed `rowId|service`, plus the same days by the
+ * clock alone (`byClock`: a run ended by mistake does not count, so it can be called again).
+ * One set of queries serves both, so a caller's page does not load the day three times.
+ */
+export async function loadServiceDays(
 	db: D1Database,
 	team: ThisSundayData,
-	now = new Date(),
-	opts: { ignoreRuns?: boolean } = {}
-): Promise<Record<string, ServiceDay>> {
-	const out: Record<string, ServiceDay> = {};
-	if (!team.date) return out;
+	now = new Date()
+): Promise<{ day: Record<string, ServiceDay>; byClock: Record<string, ServiceDay> }> {
+	const day: Record<string, ServiceDay> = {};
+	const byClock: Record<string, ServiceDay> = {};
+	if (!team.date) return { day, byClock };
 	const [runs, checks, lists] = await Promise.all([
-		opts.ignoreRuns ? Promise.resolve([]) : runsOn(db, team.date, now),
+		runsOn(db, team.date, now),
 		preflightOn(db, team.date),
 		listChecklists(db)
 	]);
@@ -81,8 +85,21 @@ export async function loadServiceDay(
 					};
 				}
 			}
-			out[row.id + '|' + service] = { service, phase, stations };
+			const k = row.id + '|' + service;
+			day[k] = { service, phase, stations };
+			byClock[k] = { service, phase: phaseOf(now, team.date, g.time, null), stations: {} };
 		}
 	}
-	return out;
+	return { day, byClock };
+}
+
+/** One entry per (row, service) on This Sunday, keyed `rowId|service`. */
+export async function loadServiceDay(
+	db: D1Database,
+	team: ThisSundayData,
+	now = new Date(),
+	opts: { ignoreRuns?: boolean } = {}
+): Promise<Record<string, ServiceDay>> {
+	const { day, byClock } = await loadServiceDays(db, team, now);
+	return opts.ignoreRuns ? byClock : day;
 }

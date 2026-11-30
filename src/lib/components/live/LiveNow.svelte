@@ -1,14 +1,20 @@
 <script lang="ts">
-	// The "Now" panel while a service is being called: who is calling, the clocks, the item that
-	// is on with your cue large, and the one that is next. "On now" is a word, a solid outline and
-	// first place; "Next" a word, a dashed outline and second place: never colour alone. Fixed
-	// heights, so a new item never moves the page. docs/DESIGN.md "Live Sunday".
+	// The "Now" panel while a service is being called: one bar (who is calling, the clocks, End for
+	// a coordinator, and a progress strip across the foot of it), the stations strip for a caller,
+	// then the item before (a phone only), the item that is on with your cue large, and the one
+	// that is next. "On now" is a word, a solid outline and first place; "Next" a word, a dashed
+	// outline and second place: never colour alone. Fixed heights, so a new item never moves the
+	// page. docs/DESIGN.md "Live Sunday".
 	import Icon from '../Icon.svelte';
 	import Button from '../ui/Button.svelte';
 	import Chip from '../ui/Chip.svelte';
 	import StatusLamp from '../ui/StatusLamp.svelte';
 	import Sheet from '../ui/Sheet.svelte';
+	import BigCue from './BigCue.svelte';
 	import BoothDim from './BoothDim.svelte';
+	import LiveEnd from './LiveEnd.svelte';
+	import { cueIn } from './cue-motion.js';
+	import { edgeFade } from '#lib/edge-fade.js';
 	import { cueFor, runItems, secondsSince, nextIndex } from '#lib/live-run.js';
 	import { readoutTime } from '#lib/console.js';
 	import { JOB_ICON, JOB_NAMES, KIND_ICON } from '#lib/cue-grid.js';
@@ -32,16 +38,26 @@
 	const run = $derived(lr.state.run!);
 	const items = $derived(runItems(run.order));
 	const current = $derived(items[run.current]);
+	const before = $derived(run.current > 0 ? items[run.current - 1] : undefined);
 	const upNext = $derived(nextIndex(run.current, run.standby, items.length));
 	const next = $derived(items[upNext]);
 	const mine = $derived(lr.state.mine.length > 0);
 	const jobWord = $derived(jobs.map((j) => JOB_NAMES[j]).join(' and '));
 	const nowCue = $derived(cueFor(current, jobs));
 	const nextCue = $derived(cueFor(next, jobs));
+	const pct = $derived(items.length ? Math.round(((run.current + 1) / items.length) * 100) : 0);
+	/** Every job's cue on the item on now, for a screen with no job of its own (the caller). */
+	const allCues = $derived(
+		run.order.jobs
+			.map((j) => ({ job: j, cue: current?.cues[j] ?? null }))
+			.filter((c): c is { job: JobTone; cue: string } => !!c.cue)
+	);
 	const total = $derived(readoutTime(secondsSince(run.startedAt, lr.clock, lr.offset)));
 	const onItem = $derived(readoutTime(secondsSince(run.itemStartedAt, lr.clock, lr.offset)));
-	const lost = $derived(lr.offline ? 'Reconnecting' : run.callerAway ? 'Caller reconnecting' : '');
+	const stations = $derived(lr.state.stations);
+	const followers = $derived(stations.filter((x) => x.following).length);
 	let confirmTake = $state(false);
+	let big = $state(false);
 
 	async function take() {
 		await lr.call('takeover', { expected: run.caller });
@@ -50,49 +66,80 @@
 </script>
 
 <section class="live" aria-label="Live service" data-tour="live-now" data-tour-quiet>
-	<div class="top">
-		<StatusLamp state="live" />
-		<p class="who">
-			<strong>{run.service}</strong>
-			<span>{run.youAreCaller ? 'You are calling' : `${run.caller} is calling`}</span>
-		</p>
-		<p class="since">
-			<Icon name="clock" size={16} stroke={2.3} /><span class="readout">{total}</span>
-			<span class="visually-hidden">since the service started</span>
-		</p>
-		<p class="lost" role="status">
-			{#if lost}
-				<span class="flag warn"><Icon name="alert" size={16} stroke={2.4} />{lost}</span>
+	<div class="bar">
+		<div class="top">
+			<StatusLamp state="live" />
+			<p class="who">
+				<strong>{run.service}</strong>
+				<span>{run.youAreCaller ? 'You are calling' : `${run.caller} is calling`}</span>
+			</p>
+			<p class="since">
+				<Icon name="clock" size={16} stroke={2.3} /><span class="readout">{total}</span>
+				<span class="visually-hidden">since the service started</span>
+			</p>
+		</div>
+		<div class="opts" use:edgeFade>
+			<span class="flag wake">
+				<Icon name={lr.wake === 'on' ? 'sun' : 'clock'} size={16} stroke={2.4} />
+				{lr.wake === 'on' ? 'Screen stays on' : 'Screen may sleep'}
+			</span>
+			<BoothDim {lr} />
+			{#if jobs.length}
+				<Chip label="Big cue" icon="megaphone" onclick={() => (big = true)} />
 			{/if}
-		</p>
+			{#if run.youAreCaller}
+				<Chip
+					label="One-tap Go"
+					icon="bolt"
+					selected={lr.single}
+					onclick={() => lr.setPref('single', !lr.single)}
+				/>
+			{:else}
+				<Chip
+					label="Buzz on change"
+					icon="phone"
+					selected={lr.haptic}
+					onclick={() => lr.setPref('haptic', !lr.haptic)}
+				/>
+			{/if}
+			{#if lr.state.canCall && !run.youAreCaller}
+				<Button variant="secondary" icon="hand" onclick={() => (confirmTake = true)}>
+					Take over
+				</Button>
+			{/if}
+			<LiveEnd {lr} />
+		</div>
+		<div
+			class="prog"
+			role="progressbar"
+			aria-label="Where the service is"
+			aria-valuemin={1}
+			aria-valuemax={items.length}
+			aria-valuenow={run.current + 1}
+			aria-valuetext="Item {run.current + 1} of {items.length}"
+		>
+			<span class="fill" style:width="{pct}%"></span>
+		</div>
 	</div>
-	<div class="opts">
-		<span class="flag wake">
-			<Icon name={lr.wake === 'on' ? 'sun' : 'clock'} size={16} stroke={2.4} />
-			{lr.wake === 'on' ? 'Screen stays on' : 'Screen may sleep'}
-		</span>
-		<BoothDim {lr} />
-		{#if run.youAreCaller}
-			<Chip
-				label="One-tap Go"
-				icon="bolt"
-				selected={lr.single}
-				onclick={() => lr.setPref('single', !lr.single)}
-			/>
-		{:else}
-			<Chip
-				label="Buzz on change"
-				icon="phone"
-				selected={lr.haptic}
-				onclick={() => lr.setPref('haptic', !lr.haptic)}
-			/>
-		{/if}
-		{#if lr.state.canCall && !run.youAreCaller}
-			<Button variant="secondary" icon="hand" onclick={() => (confirmTake = true)}>
-				Take over
-			</Button>
-		{/if}
-	</div>
+
+	{#if stations.length}
+		<div
+			class="stations"
+			role="group"
+			aria-label="Stations: {followers} of {stations.length} following"
+		>
+			<ul use:edgeFade>
+				{#each stations as x (x.role)}
+					<li class:on={x.following} class:open={!x.first}>
+						<span class="dot" aria-hidden="true"></span>
+						<strong>{x.role}</strong>
+						{#if x.first}<span class="nm">{x.first}</span>{/if}
+						<span class="st">{!x.first ? 'Needed' : x.following ? 'Following' : 'Not on yet'}</span>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
 
 	{#if lr.state.flags.length}
 		<ul class="flags" aria-label="Problems told to the caller">
@@ -123,6 +170,10 @@
 	{/if}
 
 	<div class="cards">
+		<article class="prev" aria-label="Before">
+			<span class="word bf">Before</span>
+			<span class="pt">{before ? `${before.n}. ${before.title}` : 'Start of the service'}</span>
+		</article>
 		<article class="now" aria-label="On now">
 			<p class="tag">
 				<span class="word on"><Icon name="play" size={14} stroke={2.6} />On now</span>
@@ -130,7 +181,7 @@
 				<span class="el"><span class="readout">{onItem}</span> on this</span>
 			</p>
 			{#key `${run.id}-${run.current}`}
-				<div class="body" in:rise={{ duration: 170, y: 10 }}>
+				<div class="body" in:cueIn>
 					<h2>{current.title}</h2>
 					<p class="kind" style:--k="var(--k-{current.kind})">
 						<span>
@@ -141,15 +192,27 @@
 						{current.section}
 					</p>
 					{#if jobs.length}
-						<p class="cuelabel" style:--jc="var(--{jobs[0]})">
-							<Icon name={JOB_ICON[jobs[0]]} size={16} stroke={2.4} />
-							{mine ? 'Your cue, ' : 'Cue for '}{jobWord}
-						</p>
-						<p class="cue" class:calm={!nowCue}>
-							{nowCue ?? `Nothing new for ${jobWord} on this one. Stay as you are.`}
-						</p>
+						<div class="cuebox" style:--jc="var(--{jobs[0]})">
+							<p class="cuelabel">
+								<Icon name={JOB_ICON[jobs[0]]} size={16} stroke={2.4} />
+								{mine ? 'Your cue, ' : 'Cue for '}{jobWord}
+							</p>
+							<p class="cue" class:calm={!nowCue}>
+								{nowCue ?? `Nothing new for ${jobWord} on this one. Stay as you are.`}
+							</p>
+						</div>
 					{:else}
-						<p class="cue calm">You have no job on this service.</p>
+						<ul class="allcues" aria-label="Every job's cue on this item">
+							{#each allCues.slice(0, 4) as c (c.job)}
+								<li style:--jc="var(--{c.job})">
+									<span class="jn">
+										<Icon name={JOB_ICON[c.job]} size={16} stroke={2.4} />{JOB_NAMES[c.job]}
+									</span>
+									<span class="jt">{c.cue}</span>
+								</li>
+							{/each}
+							{#if !allCues.length}<li class="none">No job has a cue on this one.</li>{/if}
+						</ul>
 					{/if}
 				</div>
 			{/key}
@@ -166,7 +229,7 @@
 				{/if}
 			</p>
 			{#key `${run.id}-${upNext}`}
-				<div class="body" in:rise={{ duration: 170, y: 10 }}>
+				<div class="body" in:cueIn>
 					<h2>{next?.title ?? 'End of service'}</h2>
 					{#if jobs.length && next}
 						<p class="cue sm" class:calm={!nextCue}>
@@ -188,6 +251,8 @@
 	<p class="visually-hidden" aria-live="assertive">On now: {current.title}</p>
 </section>
 
+<BigCue {lr} {jobs} bind:open={big} />
+
 <Sheet bind:open={confirmTake} title="Take over the call?">
 	<p>
 		{run.caller} is calling the {run.service} service. If you take over, your Go moves everyone's screens
@@ -208,18 +273,27 @@
 		gap: var(--s-3);
 		min-width: 0;
 	}
+	p {
+		margin: 0;
+	}
+	/* One surface: the top row, the options and, along the foot, the progress strip. */
+	.bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		min-width: 0;
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--e-1);
+		overflow: hidden;
+	}
 	.top {
 		display: flex;
+		flex: 1 1 auto;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-2) var(--s-3);
 		padding: var(--s-2) var(--s-3);
-		border-radius: var(--r-lg);
-		background: var(--sf);
-		box-shadow: var(--e-1);
-	}
-	p {
-		margin: 0;
 	}
 	.who {
 		display: flex;
@@ -236,48 +310,46 @@
 		gap: 6px;
 		color: var(--ink2);
 	}
-	.lost:empty {
-		display: none;
-	}
+	/* The options: one row that scrolls sideways on a phone (End service is the last of them,
+	   away from Back and Go); wrapping beside the top row from 768px. */
 	.opts {
 		order: 3;
 		display: flex;
-		flex-wrap: wrap;
+		flex: 1 1 100%;
+		flex-wrap: nowrap;
 		align-items: center;
 		gap: var(--s-2);
+		padding: 2px var(--s-3) var(--s-2);
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.opts::-webkit-scrollbar {
+		display: none;
+	}
+	.opts > :global(*) {
+		flex: none;
+	}
+	/* The progress strip: where the service is, along the whole width. */
+	.prog {
+		order: 4;
+		flex: 1 1 100%;
+		height: 6px;
+		background: var(--sf2);
+	}
+	.fill {
+		display: block;
+		height: 100%;
+		background: var(--acc);
+		transition: width var(--dur-move) var(--ease-out);
 	}
 	@media (min-width: 768px) {
-		.live {
-			grid-template-columns: auto minmax(0, 1fr);
-			column-gap: 0;
-		}
-		.live > :global(*) {
-			grid-column: 1 / -1;
-		}
-		/* One bar behind both halves of the top row. */
-		.live::before {
-			content: '';
-			grid-column: 1 / -1;
-			grid-row: 1;
-			border-radius: var(--r-lg);
-			background: var(--sf);
-			box-shadow: var(--e-1);
-		}
-		.live > .top {
-			grid-column: 1;
-			grid-row: 1;
-			position: relative;
-			background: none;
-			box-shadow: none;
-		}
-		.live > .opts {
-			grid-column: 2;
-			grid-row: 1;
-			position: relative;
+		.opts {
 			order: 0;
-			align-content: center;
+			flex: 0 1 auto;
+			flex-wrap: wrap;
 			justify-content: flex-end;
 			padding: var(--s-2) var(--s-3);
+			overflow: visible;
 		}
 	}
 	.flag {
@@ -288,15 +360,58 @@
 		font-weight: 700;
 		white-space: nowrap;
 	}
-	.flag.warn {
-		padding: 4px 10px;
-		border-radius: var(--r-pill);
-		background: var(--warnbg);
-		color: var(--warn);
-	}
 	.flag.wake {
 		color: var(--ink3);
 		font-weight: 600;
+	}
+	/* Who is on the screen: a dot, the job, the first name and a word. Never red, never colour
+	   alone ("Following", "Not on yet", "Needed"). */
+	.stations ul {
+		display: flex;
+		flex-wrap: nowrap;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 2px;
+		list-style: none;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.stations ul::-webkit-scrollbar {
+		display: none;
+	}
+	.stations li {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		gap: 6px;
+		padding: 4px 12px 4px 10px;
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		box-shadow: inset 0 0 0 1px var(--ln2);
+		font-size: var(--t-xs);
+		color: var(--ink2);
+		white-space: nowrap;
+	}
+	.stations li strong {
+		color: var(--ink);
+	}
+	.stations .dot {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		box-shadow: inset 0 0 0 2px var(--ink3);
+	}
+	.stations li.on .dot {
+		background: var(--ok);
+		box-shadow: none;
+	}
+	.stations li.on {
+		background: var(--okbg);
+		box-shadow: inset 0 0 0 1px var(--ok);
+	}
+	.stations .st {
+		font-weight: 700;
+		color: var(--ink);
 	}
 	/* A problem someone told the caller about: amber, a hand and words. Never red. */
 	.flags {
@@ -323,12 +438,16 @@
 	.cards {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: var(--s-3);
+		gap: var(--s-2);
 		min-width: 0;
 	}
 	@media (min-width: 768px) {
 		.cards {
 			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+			gap: var(--s-3);
+		}
+		.prev {
+			display: none;
 		}
 	}
 	article {
@@ -339,6 +458,22 @@
 		padding: var(--s-3) var(--s-4) var(--s-4);
 		border-radius: var(--r-lg);
 		background: var(--sf);
+	}
+	/* The item before: one quiet line, so the three read in order (before, now, next). */
+	.prev {
+		flex-direction: row;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-2) var(--s-3);
+		background: var(--sf2);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.prev .pt {
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 	.now {
 		box-shadow: inset 0 0 0 3px var(--acc);
@@ -368,9 +503,11 @@
 		background: var(--acc);
 		color: var(--btnink);
 	}
-	.word.nx {
+	.word.nx,
+	.word.bf {
 		box-shadow: inset 0 0 0 2px var(--ln2);
 		color: var(--ink);
+		font-size: var(--t-xs);
 	}
 	.stby {
 		background: var(--warnbg);
@@ -420,13 +557,23 @@
 		font-size: var(--t-xs);
 		font-weight: 700;
 	}
+	/* Your station's cue, called out: the job's colour as a bar and a wash, its name above. */
+	.cuebox {
+		margin-top: var(--s-1);
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-md);
+		border-left: 6px solid var(--jc);
+		background: color-mix(in srgb, var(--jc) 11%, var(--sf));
+	}
 	.cuelabel {
 		display: flex;
 		align-items: center;
 		gap: 6px;
-		margin-top: var(--s-1);
 		font-size: var(--t-sm);
 		font-weight: 700;
+		color: var(--ink);
+	}
+	.cuelabel :global(svg) {
 		color: var(--jc);
 	}
 	.cue {
@@ -457,6 +604,44 @@
 		font-size: var(--t-base);
 		height: 2.5em;
 	}
+	/* The caller has no job on the service: every job's cue, one line each, four lines of room. */
+	.allcues {
+		display: grid;
+		grid-template-rows: repeat(4, 1.6em);
+		gap: var(--s-1);
+		margin: var(--s-1) 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--t-sm);
+	}
+	.allcues li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-width: 0;
+		white-space: nowrap;
+	}
+	.allcues .jn {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		gap: 5px;
+		min-width: 8.5rem;
+		font-weight: 700;
+		color: var(--ink);
+	}
+	.allcues .jn :global(svg) {
+		color: var(--jc);
+	}
+	.allcues .jt {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		color: var(--ink2);
+	}
+	.allcues .none {
+		color: var(--ink3);
+	}
 	.more {
 		margin-top: auto;
 	}
@@ -483,6 +668,10 @@
 		.cue.sm.calm {
 			font-size: var(--t-base);
 			height: 1.4em;
+		}
+		.allcues {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			grid-template-rows: repeat(2, 1.6em);
 		}
 	}
 	@media (max-width: 767px) {

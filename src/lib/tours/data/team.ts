@@ -160,7 +160,7 @@ export const teamTours: Tour[] = [
 			},
 			{
 				title: 'End',
-				body: 'End stops the run when the service is done. It asks first.'
+				body: 'End service sits up with the options, away from Go. It asks first, and you can take it back for two minutes.'
 			},
 			{
 				title: 'The show report',

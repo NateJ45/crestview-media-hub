@@ -3,11 +3,18 @@
 // `live.follow`. Names are cut to first names for everyone; flags go to callers, and to the
 // person who raised one.
 import { can, type AnyRole } from '#lib/capabilities.js';
-import { runItems, type LiveState } from '#lib/live-run.js';
+import { runItems, type LiveState, type LiveStation } from '#lib/live-run.js';
 import { JOBS, type JobTone, type ServiceName } from '#lib/team.js';
-import type { SlotKey } from '#lib/rota-types.js';
+import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import { getService } from './db.js';
-import { callerAway, currentRun, openFlags, visitsOf } from './live.js';
+import {
+	callerAway,
+	currentRun,
+	followingNow,
+	openFlags,
+	touchPresence,
+	visitsOf
+} from './live.js';
 import { firstName } from './worship-view.js';
 
 export interface LiveViewer {
@@ -38,12 +45,18 @@ export async function liveState(
 	const canCall = can(viewer.roles, 'live.call');
 	const run = await currentRun(db, now);
 	const base = { now: now.toISOString(), canCall };
-	if (!run) return { ...base, run: null, flags: [], mine: [] };
+	if (!run) return { ...base, run: null, flags: [], mine: [], stations: [] };
 	const [visits, flags, mine] = await Promise.all([
 		visitsOf(db, run.id),
 		run.state === 'live' ? openFlags(db, run.id) : Promise.resolve([]),
 		jobsOnService(db, viewer, run.serviceId, run.service)
 	]);
+	// Someone with a job on this service who has the screen open counts as following; the caller
+	// reads the strip. Church staff and the worship team have no job here, so nothing is stored.
+	if (run.state === 'live' && mine.length && viewer.rota)
+		await touchPresence(db, run.id, viewer.rota, now);
+	const stations =
+		canCall && run.state === 'live' ? await stationsOf(db, run, now) : ([] as LiveStation[]);
 	const count = runItems(run.order).length;
 	// Church staff and the worship team are keyed apart from the Roster: their typed name must
 	// never match a flag or a caller.
@@ -51,6 +64,7 @@ export async function liveState(
 	return {
 		...base,
 		mine: mine.map((m) => m.tone),
+		stations,
 		run: {
 			id: run.id,
 			rev: run.rev,
@@ -78,4 +92,28 @@ export async function liveState(
 				mine: f.person === rota
 			}))
 	};
+}
+
+/** Every job on the run's service, with its person's first name and whether their screen is on. */
+async function stationsOf(
+	db: D1Database,
+	run: { id: string; serviceId: string; service: ServiceName; caller: string },
+	now: Date
+): Promise<LiveStation[]> {
+	const [row, seen] = await Promise.all([
+		getService(db, run.serviceId),
+		followingNow(db, run.id, now)
+	]);
+	if (!row) return [];
+	return (Object.keys(row.slots) as SlotKey[])
+		.filter((k) => JOBS[k].service === run.service && row.slots[k] !== NOT_NEEDED)
+		.map((k) => {
+			const name = row.slots[k] ?? '';
+			return {
+				role: JOBS[k].role,
+				tone: JOBS[k].tone,
+				first: firstName(name),
+				following: !!name && (name === run.caller || seen.has(name))
+			};
+		});
 }

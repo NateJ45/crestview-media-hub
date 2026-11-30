@@ -935,6 +935,17 @@ Components in `src/lib/components/live/`. Used on the order page, This Sunday an
 - **Motion**: item changes use `rise` at 170ms; reduced motion gets none. No GSAP.
 - References (patterns only): stage-management standby and go calling, and broadcast tally practice (one caller, current and next, red only for Live).
 
+### Live Sunday, journey pass (2026-11-30)
+
+- **One bar** (`LiveNow`): lamp, service, who is calling and the clock on the top row; the options (Big cue, One-tap Go or Buzz on change, Booth dim, the wake word, Take over, **End service**) on a second row that scrolls sideways on a phone with an edge fade (`#lib/edge-fade.ts`) and wraps beside the top row from 768px; a 6px **progress strip** along the foot ("Item 5 of 17" for screen readers). One "Reconnecting" word, in the dock, never twice.
+- **Stations strip** (caller only, `lr.state.stations`): a pill per job on the service, "Sound Jordan Following" / "Not on yet" / "Needed": green dot plus a word for following, a hollow dot for the rest, never red. "Following" means that person's screen asked for the state in the last 30 seconds (`live_presence`, written by `liveState`, only for people with a job on the run's service).
+- **Before, now, next**: the item before is one quiet line (a phone only), "On now" is the dominant card, "Next" the dashed one. A person's own cue sits in a box with the job's colour as a bar and a wash and the job's name above it. A caller with no job on the service sees every job's cue, one line each (four lines of room, so nothing moves).
+- **Big cue** (`BigCue`, a native `<dialog>`): the job colour bar, the job name ("Your cue, Sound"), the cue in type from 2.75rem to 5.5rem (7rem wide), then On now and Next in a box of fixed height. It follows the run; Close or Esc leaves it. A cue changing uses `cueIn` (a 170ms rise and fade, a plain fade under reduced motion).
+- **The dock**: the big button is the whole top row (Standby, then Go; on the last item the Go reads "End service"), Back and Something's wrong under it. **End is never beside Back**: it lives in the options row (`LiveEnd`), behind a confirm, and every way of ending (that, or the last Go) raises a two-minute **Undo** toast; the report sheet offers "Take the End back" and "Make the recap" (a coordinator) while it is true. The server action is `resume` (`resumeRun`, only a run ended by hand or by the last Go, within two minutes, nothing else live).
+- **Run list and tiles**: the row on now is filled, the row next is tinted, each with its word ("On now", "Next").
+- **Phone order dock** (not live): two lines (where you are and the title, then your cue and "All jobs"), 67px against about 110px; the section chip row fades at an edge that has more.
+- **After the day**: This Sunday, the order and the checklist move to the next Sunday once every service today is packed down (`currentTeamDay`, `finishedToday`), with a one-line note and, for a coordinator, a link to today's recap.
+
 ## Public pages and blocks
 
 The five public pages (home, learn, watch, try, creative) are built from a list of blocks, so the page editor ("Page editor" below) can reorder, hide and reword them without touching code. A page is `PageMeta` (`src/lib/blocks/types.ts`): `seo` (title, description, image) plus `blocks`, each with an `id`, a `type`, an optional `hidden` and plain-data fields (words, lines, `{label, href}` links, photos as `media:<id>`, and fixed choices such as `variant` or `span`). No markup or CSS is ever stored.

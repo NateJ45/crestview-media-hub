@@ -5,7 +5,13 @@
 // App-owned tables only: nothing here touches the rota, confirmations, training or the Sheet.
 import { LIVE_MINUTES, serviceMinutes } from '#lib/service-status.js';
 import { PACK_MINUTES, churchSecondsOfDay } from '#lib/console.js';
-import { CALLER_AWAY_MS, REPORT_MAX, runItems, type EndReason } from '#lib/live-run.js';
+import {
+	CALLER_AWAY_MS,
+	REPORT_MAX,
+	RESUME_WINDOW_MS,
+	runItems,
+	type EndReason
+} from '#lib/live-run.js';
 import type { ServiceOrder } from '#lib/content/order.js';
 import type { ServiceName } from '#lib/team.js';
 import { audit, todayIso } from './db.js';
@@ -429,6 +435,50 @@ export async function endRun(
 	return finish(db, runId, by, 'ended', now);
 }
 
+/** How long after End a coordinator can take it back (a mis-tap, or the last Go pressed early). */
+export const RESUME_MS = RESUME_WINDOW_MS;
+
+/**
+ * Takes an End back: the run goes live again on the item it was on, with the person who took it
+ * back calling. Only a run ended by hand or by the last Go, only within two minutes, and only
+ * while nothing else is live. Flags cleared by the End stay cleared.
+ */
+export async function resumeRun(
+	db: D1Database,
+	by: string,
+	runId: string,
+	now = new Date()
+): Promise<LiveResult> {
+	await endStale(db, now);
+	const run = await rowById(db, runId);
+	if (!run || run.state !== 'ended' || !run.endedAt || run.endReason === 'stale')
+		return no('gone', 'That service is not ended.');
+	if (now.getTime() - Date.parse(run.endedAt) > RESUME_MS)
+		return no('invalid', 'It is too late to take that back. Call the service again.');
+	const iso = now.toISOString();
+	const token = crypto.randomUUID();
+	const done = await db.batch([
+		db
+			.prepare(
+				`UPDATE live_runs SET state = 'live', ended_at = NULL, ended_by = NULL, end_reason = NULL,
+				 standby = NULL, caller = ?3, caller_seen_at = ?4, rev = rev + 1, move_token = ?5
+				 WHERE id = ?1 AND state = 'ended' AND ended_at = ?2
+				 AND NOT EXISTS (SELECT 1 FROM live_runs WHERE state = 'live')`
+			)
+			.bind(runId, run.endedAt, by, iso, token),
+		db
+			.prepare(
+				`UPDATE live_visits SET left_at = NULL WHERE run_id = ?1 AND left_at = ?3
+				 AND seq = (SELECT MAX(seq) FROM live_visits WHERE run_id = ?1)
+				 AND EXISTS (SELECT 1 FROM live_runs WHERE id = ?1 AND move_token = ?2)`
+			)
+			.bind(runId, token, run.endedAt)
+	]);
+	if (!done[0].meta.changes) return no('busy', 'Another service is being called.');
+	await audit(db, by, 'live.resume', { run: runId });
+	return { ok: true, run: (await rowById(db, runId))! };
+}
+
 /**
  * Takes the call over. `expected` is the caller the screen showed when the person confirmed, so
  * two takeovers cannot cross. Recorded on the run and in the audit log.
@@ -458,6 +508,47 @@ export async function takeOver(
 	if (!r.meta.changes) return no('moved', 'The call changed hands while you were deciding.');
 	await audit(db, by, 'live.takeover', { run: runId, from: run.caller });
 	return { ok: true, run: (await rowById(db, runId))! };
+}
+
+/** A follower's screen counts as "following" for this long after it last asked for the state. */
+export const FOLLOWING_MS = 30_000;
+/** Seen-at is written at most this often per person, so a poll is not a write every time. */
+const PRESENCE_WRITE_MS = 5_000;
+
+/** Notes that this person has a screen open on the run (only for people with a job on it). */
+export async function touchPresence(
+	db: D1Database,
+	runId: string,
+	person: string,
+	now = new Date()
+): Promise<void> {
+	if (!person) return;
+	await db
+		.prepare(
+			`INSERT INTO live_presence (run_id, person, seen_at) VALUES (?1, ?2, ?3)
+			 ON CONFLICT (run_id, person) DO UPDATE SET seen_at = excluded.seen_at
+			 WHERE live_presence.seen_at <= ?4`
+		)
+		.bind(
+			runId,
+			person,
+			now.toISOString(),
+			new Date(now.getTime() - PRESENCE_WRITE_MS).toISOString()
+		)
+		.run();
+}
+
+/** People whose screen asked for the state within the last half minute. */
+export async function followingNow(
+	db: D1Database,
+	runId: string,
+	now = new Date()
+): Promise<Set<string>> {
+	const { results } = await db
+		.prepare(`SELECT person FROM live_presence WHERE run_id = ? AND seen_at >= ?`)
+		.bind(runId, new Date(now.getTime() - FOLLOWING_MS).toISOString())
+		.all<{ person: string }>();
+	return new Set(results.map((r) => r.person));
 }
 
 /** The caller's screen saying it is still there. Returns whether followers had lost it. */

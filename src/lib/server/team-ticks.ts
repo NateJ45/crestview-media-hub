@@ -2,6 +2,7 @@
 // (app-owned, D1 checklist_ticks). Ticks can arrive late from a phone that was offline,
 // so each change carries the time it was made and only a newer change wins.
 import type { Service } from '#lib/rota-types.js';
+import { finishedToday } from '#lib/service-day.js';
 import { jobsOf, type JobTone } from '#lib/team.js';
 import { STEP_ID_RE } from '#lib/checklists.js';
 import type { Block } from '#lib/editor/types.js';
@@ -45,6 +46,8 @@ export interface ChecklistData {
 	lists: RoleChecklist[];
 	/** Other upcoming Sundays with a job, to switch to. */
 	others: { id: string; date: string }[];
+	/** Your services today are over, so the list has moved on to your next Sunday. */
+	servedToday?: boolean;
 }
 
 const STEP_RE =
@@ -126,13 +129,15 @@ export async function applyTicks(
 
 /**
  * The checklist page: `id` if given and the person has a job on it, else their next Sunday
- * with a job (not away).
+ * with a job (not away). A Sunday whose services are over today (packed down) is history, so
+ * the page starts from the next one; asking for it by `id` still works.
  */
 export async function loadChecklist(
 	db: D1Database,
 	rota: string,
 	today: string,
-	id: string | null
+	id: string | null,
+	now = new Date()
 ): Promise<ChecklistData> {
 	const [meta, lists, mine] = await Promise.all([
 		getMeta(db),
@@ -141,8 +146,11 @@ export async function loadChecklist(
 	]);
 	const setup = meta?.setup ?? null;
 	const withJobs = mine.filter((m) => m.jobs.length > 0 && !m.away).map((m) => m.service);
-	const row = withJobs.find((s) => s.id === id) ?? withJobs[0] ?? null;
-	if (!row) return { card: null, lists: [], others: [] };
+	const over = withJobs.filter((s) => finishedToday(now, s, setup, rota));
+	const ahead = withJobs.filter((s) => !over.includes(s));
+	const row = withJobs.find((s) => s.id === id) ?? ahead[0] ?? null;
+	if (!row)
+		return { card: null, lists: [], others: [], ...(over.length ? { servedToday: true } : {}) };
 	const card = toCard(row, rota, setup, lists, today);
 	const ticked = await tickedSteps(db, rota, row.id);
 	const out: RoleChecklist[] = [];
@@ -179,6 +187,7 @@ export async function loadChecklist(
 	return {
 		card,
 		lists: out,
-		others: withJobs.filter((s) => s.id !== row.id).map((s) => ({ id: s.id, date: s.date }))
+		others: ahead.filter((s) => s.id !== row.id).map((s) => ({ id: s.id, date: s.date })),
+		...(over.length && !over.includes(row) ? { servedToday: true } : {})
 	};
 }

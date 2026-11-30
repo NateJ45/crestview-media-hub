@@ -9,6 +9,7 @@
 	// Counts (no names) go to /admin/report.
 	import { onMount, tick, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
+	import { edgeFade } from '#lib/edge-fade.js';
 	import { fitFrame } from '#lib/fit-frame.js';
 	import LiveNow from '#lib/components/live/LiveNow.svelte';
 	import LiveDock from '#lib/components/live/LiveDock.svelte';
@@ -514,6 +515,8 @@
 												type="button"
 												class="rl-row sweep"
 												class:on={at === i.n - 1}
+												class:now={markOf(i.n - 1) === 'now'}
+												class:upnext={markOf(i.n - 1) === 'next'}
 												aria-current={at === i.n - 1 ? 'true' : undefined}
 												style:--k="var(--k-{i.kind})"
 												onclick={() => pickRail(i.n - 1)}
@@ -543,7 +546,7 @@
 						</nav>
 
 						<div class="centre">
-							<div class="strip" role="group" aria-label="Sections">
+							<div class="strip" role="group" aria-label="Sections" use:edgeFade>
 								{#each chips as c (c.title)}
 									<button
 										type="button"
@@ -660,19 +663,21 @@
 							>
 								<span class="dock-top">
 									<span class="readout">{at + 1} of {items.length}</span>
+									<span class="dock-title">{cur.title}</span>
 									<span class="dock-kind" style:--k="var(--k-{cur.kind})">
 										<Icon name={KIND_ICON[cur.kind]} size={16} stroke={2.4} />{kindLabel(cur.kind)}
 									</span>
 								</span>
-								<span class="dock-title">{cur.title}</span>
-								<span class="dock-cue" style:--jc="var(--{job})">
-									<Icon name={JOB_ICON[job]} size={16} stroke={2.4} />
-									{cur.cues[job] ?? `Nothing new for ${JOB_NAMES[job]}`}
-								</span>
-								<span class="dock-more-hint">
-									<span class="chev" class:open={expanded}>
-										<Icon name="chevron" size={16} stroke={2.4} />
-									</span>{expanded ? 'Hide other jobs' : 'All jobs'}
+								<span class="dock-line">
+									<span class="dock-cue" style:--jc="var(--{job})">
+										<Icon name={JOB_ICON[job]} size={16} stroke={2.4} />
+										{cur.cues[job] ?? `Nothing new for ${JOB_NAMES[job]}`}
+									</span>
+									<span class="dock-more-hint">
+										<span class="chev" class:open={expanded}>
+											<Icon name="chevron" size={16} stroke={2.4} />
+										</span>{expanded ? 'Hide' : 'All jobs'}
+									</span>
 								</span>
 							</button>
 							<div class="dock-btns">
@@ -1215,25 +1220,32 @@
 		font-weight: 700;
 	}
 	.dock-title {
+		flex: 1;
+		min-width: 0;
 		font-size: var(--t-base);
 		font-weight: 700;
 		line-height: 1.2;
+		color: var(--ink);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.dock-cue {
+	/* Two lines in all: where you are and the title, then your cue and the way to the other jobs. */
+	.dock-line {
 		display: flex;
-		align-items: flex-start;
+		align-items: center;
 		gap: var(--s-2);
+		min-width: 0;
+	}
+	.dock-cue {
+		flex: 1;
+		min-width: 0;
 		font-size: var(--t-sm);
 		color: var(--ink2);
 		line-height: 1.3;
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
 		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.dock-cue :global(svg) {
 		color: var(--jc);
@@ -1241,6 +1253,7 @@
 		margin-right: 4px;
 	}
 	.dock-more-hint {
+		flex: none;
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
@@ -1630,6 +1643,25 @@
 		background: var(--accbg);
 		border-left-color: var(--k);
 		font-weight: 700;
+	}
+	/* Live: the row on now is filled, the one next is tinted (a word beside each: "On now", "Next"). */
+	.rl-row.upnext {
+		background: var(--accbg);
+		border-left-color: var(--acc);
+	}
+	.rl-row.now {
+		background: var(--acc);
+		border-left-color: var(--k);
+		color: var(--btnink);
+		font-weight: 700;
+	}
+	.rl-row.now .rl-num {
+		color: inherit;
+	}
+	.rl-row.now :global(.livemark.now),
+	.rl-row.now .livemark.now {
+		background: var(--btnink);
+		color: var(--acc);
 	}
 	.rl-row:focus-visible {
 		outline: 3px solid var(--acc);
