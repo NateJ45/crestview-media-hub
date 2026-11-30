@@ -354,7 +354,7 @@ export const BADGES: readonly Badge[] = [
 	{
 		id: 'drills-all',
 		name: 'Tried them all',
-		how: 'Try five of the practice drills.',
+		how: 'Try five different practice drills.',
 		tier: 'silver',
 		group: 'practice',
 		glyph: 'layers',
@@ -372,7 +372,7 @@ export const BADGES: readonly Badge[] = [
 	{
 		id: 'drills-clean-all',
 		name: 'Clean sweep',
-		how: 'Have a clean run on five of the drills.',
+		how: 'Have a clean run on five different drills.',
 		tier: 'gold',
 		group: 'practice',
 		glyph: 'trophy',

@@ -83,6 +83,14 @@ describe('practice results', () => {
 			practiceWeeks: await practiceWeeks(db, 'Sam')
 		};
 		expect(xpEvents(facts).reduce((n, e) => n + e.points, 0)).toBe(cap);
+		// Find the control (the desk trainer's Check yourself) shares the same week: no more XP.
+		const extra = await recordRound(db, 'Sam', 'find-the-control', 50, later(200_000));
+		expect(extra.ok && extra.xp).toBe(0);
+		// A new week pays the small round XP again, and a round under the pass mark earns no pass XP.
+		const week2 = await recordRound(db, 'Sam', 'find-the-control', 50, later(8 * 86_400_000));
+		expect(week2.ok && week2.xp).toBe(PRACTICE_XP.perRound);
+		const pass = await recordRound(db, 'Sam', 'find-the-control', 83, later(8 * 86_400_000 + 9000));
+		expect(pass.ok && pass.xp).toBe(PRACTICE_XP.perRound + PRACTICE_XP.firstPass);
 		expect(weekOf('2027-03-07')).toBe('2027-03-01');
 		expect(weekOf('2027-03-01')).toBe('2027-03-01');
 	});

@@ -1,6 +1,14 @@
 // Scoring for each practice drill, and that every drill can be finished cleanly.
 import { describe, expect, it } from 'vitest';
-import { DRILL_IDS, DRILLS, drillsForPath, passed, resultWords, shuffled } from './drills';
+import {
+	DRILL_IDS,
+	DRILLS,
+	drillHref,
+	drillsForPath,
+	passed,
+	resultWords,
+	shuffled
+} from './drills';
 import { bandForOffset, bandForWord, CUE_TEXTS, CUE_WINDOW, scoreCue } from './on-cue';
 import {
 	checkFrame,
@@ -16,10 +24,21 @@ import { inPlace, move, PATHS, scorePaths, startOrder } from './signal-path';
 import { questionsFrom, scoreQuestions } from './which-first';
 
 describe('the registry', () => {
-	it('has the five drills, each with words as a text alternative', () => {
+	it('has the seven drills, each with words as a text alternative', () => {
 		expect(DRILLS.map((d) => d.id)).toEqual([...DRILL_IDS]);
 		for (const d of DRILLS) expect(d.words.length).toBeGreaterThan(40);
 		expect(drillsForPath('sound').map((d) => d.id)).toContain('find-the-fault');
+		expect(drillsForPath('sound').map((d) => d.id)).toContain('find-the-control');
+		// Find the control is played on the sound desk trainer; the rest on their own pages.
+		expect(DRILLS.map(drillHref)).toEqual([
+			'/my/learn/practice/on-cue',
+			'/my/learn/practice/frame-it',
+			'/my/learn/practice/find-the-fault',
+			'/my/learn/practice/signal-path',
+			'/my/learn/practice/which-first',
+			'/my/learn/desk?mode=check',
+			'/my/learn/practice/stream-check'
+		]);
 	});
 	it('never says failed', () => {
 		for (const s of [0, 50, 70, 100])
