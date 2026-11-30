@@ -1,7 +1,7 @@
 // One drill: your own result, the guides that exist for it, and for "Which first?" the help
 // cards, read through their own loader (no booth detail lives in the drill).
 import { env } from 'cloudflare:workers';
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { FAULTS } from '#lib/practice/find-fault.js';
 import { drillById } from '#lib/practice/drills.js';
@@ -17,6 +17,8 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 	depends('rota:data');
 	const drill = drillById(params.drill);
 	if (!drill) error(404, 'There is no drill by that name.');
+	// A drill played somewhere else (Find the control lives on the sound desk trainer).
+	if (drill.href) redirect(307, drill.href);
 	const [results, pages, records] = await Promise.all([
 		drillResults(env.DB, personKey(locals)),
 		listPages(env.DB),

@@ -14,7 +14,7 @@
 	import { Badge, Button, Card, PageAside, Ring } from '#lib/components/ui/index.js';
 	import { pathNeeds, stepsLeftWords } from '#lib/page-aside.js';
 	import { can } from '#lib/capabilities.js';
-	import { drillsForPath } from '#lib/practice/drills.js';
+	import { drillHref, drillsForPath } from '#lib/practice/drills.js';
 	import { page } from '$app/state';
 	import PathPicker from '#lib/components/academy/PathPicker.svelte';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
@@ -181,7 +181,7 @@
 						<p class="pa-with">Warm up, if you like</p>
 						<ul>
 							{#each drillsForPath(path.job) as d (d.id)}
-								<li><a href="/my/learn/practice/{d.id}">{d.title}</a></li>
+								<li><a href={drillHref(d)}>{d.title}</a></li>
 							{/each}
 						</ul>
 					</div>

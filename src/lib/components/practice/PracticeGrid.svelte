@@ -2,7 +2,7 @@
 	// The drill cards (DESIGN.md "Practice drills"): one equal tile each, filling the width, with
 	// only your own best and last. No daily goal, no streak, nothing that asks you to come back.
 	import Icon from '../Icon.svelte';
-	import { DRILLS, passed, type Drill } from '#lib/practice/drills.js';
+	import { DRILLS, drillHref, passed, type Drill } from '#lib/practice/drills.js';
 	import { reveal } from '#lib/motion.js';
 
 	let {
@@ -21,12 +21,13 @@
 		class="grid"
 		class:five={drills.length === 5}
 		class:six={drills.length === 6}
+		class:seven={drills.length === 7}
 		data-tour="drills"
 	>
 		{#each drills as d, i (d.id)}
 			{@const r = of(d.id)}
 			<li use:reveal={{ index: i }} data-tour={i === 0 ? 'drill' : undefined}>
-				<a href="/my/learn/practice/{d.id}" style:--c="var(--game-{d.hue})">
+				<a href={drillHref(d)} style:--c="var(--game-{d.hue})">
 					<span class="head">
 						<span class="tile"><Icon name={d.icon} size={22} /></span>
 						<span>
@@ -82,10 +83,33 @@
 			grid-column: span 3;
 		}
 	}
-	/* Six: three over three. */
+	/* Six make two even rows of three (never five and one). */
 	@container (min-width: 40rem) {
 		.grid.six {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	/* Seven: three over two over two, then four over three; no row is left with one. */
+	@container (min-width: 40rem) {
+		.grid.seven {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+		}
+		.grid.seven li {
+			grid-column: span 3;
+		}
+		.grid.seven li:nth-child(-n + 3) {
+			grid-column: span 2;
+		}
+	}
+	@container (min-width: 62rem) {
+		.grid.seven {
+			grid-template-columns: repeat(12, minmax(0, 1fr));
+		}
+		.grid.seven li {
+			grid-column: span 4;
+		}
+		.grid.seven li:nth-child(-n + 4) {
+			grid-column: span 3;
 		}
 	}
 	@container (min-width: 62rem) {
