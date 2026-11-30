@@ -76,6 +76,8 @@ export interface XpBundle {
 	quests: Quest[];
 	/** The person's job paths, worked out once here so the Academy does not read them again. */
 	paths: JobPath[];
+	/** The courses read the game layer already did, so the Academy does not read them again. */
+	courseRead: Awaited<ReturnType<typeof loadCourses>>;
 }
 
 /** Everything the game layer reads for one person, read-only. */
@@ -194,7 +196,7 @@ export async function loadXpFacts(db: D1Database, who: XpWho): Promise<XpBundle>
 			};
 		})
 	});
-	return { facts, quests, paths: pathList };
+	return { facts, quests, paths: pathList, courseRead: course };
 }
 
 // ---------- stored ----------
@@ -291,6 +293,7 @@ export interface XpProfile {
 	earned: string[];
 	quests: Quest[];
 	paths: JobPath[];
+	courseRead: XpBundle['courseRead'];
 	reward: RewardChoice;
 	/** What to celebrate once: a level reached, and badges not yet shown. */
 	moment: { level: number | null; badges: string[] };
@@ -314,6 +317,7 @@ export function buildProfile(bundle: XpBundle, seen: SeenRow | null, today: stri
 		earned,
 		quests: bundle.quests,
 		paths: bundle.paths,
+		courseRead: bundle.courseRead,
 		reward: effectiveReward(seen, level.def.level),
 		moment: {
 			level: level.def.level > seenLevel ? level.def.level : null,

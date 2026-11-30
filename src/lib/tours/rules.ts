@@ -98,6 +98,10 @@ export interface Offer {
 /**
  * The one "New here?" card of this page view, if any. `present` says whether a key is on screen
  * (for tours that wait for one); before the page is drawn it answers false.
+ *
+ * The invitation is for an area's HOME page only (/my, /admin, /worship), and only while the
+ * person has never met that tour: once dismissed or taken it never returns on its own (no
+ * "What's new" card either). Every other page offers its tour only through the "?" help button.
  */
 export function offerFor(
 	path: string,
@@ -111,12 +115,13 @@ export function offerFor(
 	if (autoWelcome(path, workspace, roles, state)) return null;
 	const welcome = welcomeFor(workspace, roles);
 	const candidates = toursFor(path, roles);
-	// A new version of the welcome tour is a card on its home, never an auto start.
-	if (welcome && trimPath(path) === welcome.routes[0]) candidates.push(welcome);
+	if (!welcome || trimPath(path) !== welcome.routes[0]) return null;
 	for (const tour of candidates) {
 		if (tour.needs && !present(tour.needs)) continue;
-		const kind = offerKind(state.seen, tourKey(tour.id), tour.version);
-		if (kind) return { tour, changed: kind === 'changed' };
+		// Only a tour never met: a newer version of a tour already answered stays quiet.
+		if (offerKind(state.seen, tourKey(tour.id), tour.version) === 'new') {
+			return { tour, changed: false };
+		}
 	}
 	return null;
 }

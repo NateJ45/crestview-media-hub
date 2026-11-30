@@ -21,7 +21,11 @@
 	} = $props();
 
 	const allSundays = $derived(
-		year.days.every((d) => new Date(`${d.date.slice(0, 10)}T12:00:00Z`).getUTCDay() === 0)
+		year.days.every(
+			(d) =>
+				(d.state !== 'served' && d.state !== 'ahead') ||
+				new Date(`${d.date.slice(0, 10)}T12:00:00Z`).getUTCDay() === 0
+		)
 	);
 	const unit = (n: number) =>
 		allSundays ? (n === 1 ? 'Sunday' : 'Sundays') : n === 1 ? 'service' : 'services';

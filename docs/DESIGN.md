@@ -1414,9 +1414,9 @@ One engine, no dependency. A step points at an element by `data-tour="<key>"` (s
 ### Never nag
 
 1. The welcome tour starts by itself once, ever, and only on its workspace's home.
-2. A page tour never starts by itself: one small card, gone for good after Start or "Not now".
+2. A page tour never starts by itself. The "New here?" card is offered on an area's HOME only (`/my`, `/admin`, `/worship`), for a tour never met, and is gone for good after Start or "Not now": a newer version never brings it back. Every other page offers its tour only through the "?" button (`offerFor` in `rules.ts`, tested in `rules.spec.ts`).
 3. One prompt per page view at most, and none within 5 seconds of another (`PROMPT_GAP_MS`).
-4. Nothing unasked while a service is being called, on the checklist, `/go`, sign-in or public pages, or over a level, badge or thanks card, a toast or an open dialog. A running tour hides while one is up.
+4. Nothing tour-related is drawn while a live run is on screen (`rail.live` hides the card, the "?" and tips). Nothing unasked while a service is being called, on the checklist, `/go`, sign-in or public pages, or over a level, badge or thanks card, a toast or an open dialog. A running tour hides while one is up.
 5. "Skip tour" ends it and is remembered. "Turn off tips and tours" stops every prompt and the "?"; replaying from "Tours and help" still works.
 
 ### How to add a tour
@@ -1424,7 +1424,7 @@ One engine, no dependency. A step points at an element by `data-tour="<key>"` (s
 1. Put `data-tour="<key>"` on the elements (shared parts take a `tour` prop: `Card`, `Chip`, `ChipRow`, `Segmented`, `Tabs`, `FilterBar`, `AutoGrid`, `StageBoard`). Pick the smallest thing that shows the point.
 2. Add an object to `src/lib/tours/data/`: `id`, `version: 1`, `kind: 'page'`, `name`, `cap` (a capability, never a role), `routes`, and five to seven `steps` at most (`target`, `title`, `body`, `place`, optional `advance` and `narrow` for below 1024px). No engine code.
 3. Copy: warm and plain, two sentences a step at most, no long dashes, readable at 14 and at 50.
-4. Raise `version` when the page changes enough that people should hear: they get the card again, "What's new here".
+4. Raise `version` when the page changes enough that people should hear (the card is no longer re-offered; the "?" is how people find the tour again).
 5. `npm test` checks every key and route exists, that coordinator tours have five to seven steps, and that only a cue tile and a help card ever invite a tap. Never add `advance` on a control that emails someone or writes the rota.
 
 The focused editors have no shell: they draw `TourSlot part="help"` in their bar and `part="card"` under it, and the admin layout adds `TourHost`.
@@ -1477,3 +1477,5 @@ The focused editors have no shell: they draw `TourSlot part="help"` in their bar
 - **Schedule** on a phone: one row per Sunday (date and how it stands), four shown, "Show n more Sundays"; the jobs are in the panel a row opens. The grid is unchanged from 720px.
 - **Rail speed**: the "Needs you" count, the overview it reads and the bell's list are remembered for 20 seconds per isolate (`server/short-cache.ts`). `hooks.server.ts` clears the memory before and after any request that is not a GET or HEAD, so whoever just changed something sees it at once. `/admin` itself asks for a fresh overview. The live run is never remembered.
 - **Rail and a live run**: `ServiceClock` asks the server again every 20 seconds (and when the tab comes back) on a service day, and while a run is on, except on pages that follow the run over the socket (`shouldPollLive` in `top-rail.ts`). Without it a follower on another page kept the schedule's "Live in 3:26" after the run had started.
+
+- **Round three (2026-11-30)**: a planned first Sunday that comes before any Sunday of your own leads My Sundays as `ShadowHero` ("shadowing": nothing to confirm, who you are with, the First Sunday pack). "Showing someone the ropes" shows only on a Sunday the viewer is on, with that job. `myYear` counts a special service you are on, so "Sundays ahead" says "services" when one is not a Sunday. `/my/cant-make-it` without `?id=` takes the next Sunday you are on. Academy home reuses the courses and job paths the XP read already loaded (`XpProfile.courseRead`, `jobsFrom`), and For you builds its swap offers once.

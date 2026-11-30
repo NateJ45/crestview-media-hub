@@ -25,6 +25,8 @@
 	const roles = $derived(page.data.myRoles);
 	const path = $derived(page.url.pathname);
 	const view = $derived(server ? tourStore.view(server) : null);
+	// Nothing tour-related is drawn while a live run is on screen, the "?" included.
+	const runOn = $derived(!!(page.data as { rail?: { live?: unknown } }).rail?.live || !!view?.live);
 
 	function decide(present: (key: string) => boolean): Offer | null {
 		if (!server) return null;
@@ -97,7 +99,7 @@
 	}
 </script>
 
-{#if view && !view.off}
+{#if view && !view.off && !runOn}
 	{#if hasTour && part !== 'card'}
 		<span class="ask">
 			<IconButton icon="help" label="Tour of this page" onclick={help} />
