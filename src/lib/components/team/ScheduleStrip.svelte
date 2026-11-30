@@ -25,13 +25,14 @@
 
 	const items = $derived(numbered(order));
 	let width = $state(0);
+	const PAD = 32;
 	const MIN = 150;
 	const GAP = 8;
-	const fit = $derived(Math.max(1, Math.floor((width + GAP) / (MIN + GAP)) || 1));
-	const shown = $derived(items.slice(0, width > 0 && width < 640 ? 8 : fit));
+	const fit = $derived(Math.max(1, Math.floor((width - PAD + GAP) / (MIN + GAP)) || 1));
+	const shown = $derived(items.slice(0, width > 0 && width < 640 + PAD ? 8 : fit));
 </script>
 
-<section class="strip" aria-label="Schedule of service">
+<section class="strip" aria-label="Schedule of service" bind:clientWidth={width}>
 	<header class="sh">
 		<h2><Icon name="list" size={18} stroke={2.3} />Schedule of service</h2>
 		<p class="svc">
@@ -47,7 +48,7 @@
 			cues.
 		</p>
 	{:else}
-		<ul class="tiles" bind:clientWidth={width}>
+		<ul class="tiles">
 			{#each shown as i (i.n)}
 				<li class="cell">
 					<CueTile
@@ -121,16 +122,40 @@
 	/* On a phone the tiles are one compact row that scrolls sideways (the whole order is one tap
 	   away in the header's button). */
 	@container pa (max-width: 40rem) {
-		.tiles {
-			grid-auto-flow: column;
-			grid-template-columns: none;
-			grid-auto-columns: 8.5rem;
-			grid-auto-rows: 5rem;
+		/* The whole strip is ONE row that scrolls sideways: the heading first, then the tiles. */
+		.strip {
+			flex-direction: row;
+			align-items: stretch;
+			gap: var(--s-2);
 			overflow-x: auto;
 			scrollbar-width: none;
-			padding: 3px;
-			margin: -3px;
+			overscroll-behavior-x: contain;
+			padding: var(--s-3);
 			mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+		}
+		.sh {
+			flex: none;
+			width: 12.5rem;
+			flex-direction: column;
+			align-items: flex-start;
+			justify-content: space-between;
+		}
+		.go {
+			margin-left: 0;
+		}
+		.note {
+			flex: none;
+			width: 14rem;
+		}
+		.tiles {
+			display: flex;
+			flex: none;
+			gap: 8px;
+		}
+		.cell {
+			flex: none;
+			width: 8.5rem;
+			height: 5rem;
 		}
 	}
 	:global(.strip .t-title) {
