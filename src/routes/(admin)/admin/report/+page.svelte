@@ -240,28 +240,28 @@
 </div>
 
 <div class="stack screen-only">
-	<div class="adm-viewpick">
-		<Segmented
-			name="report-view"
-			tour="report-view"
-			legend="What to show"
-			options={[
-				{ value: 'trends', label: 'Trends' },
-				{ value: 'cover', label: 'Cover' },
-				{ value: 'numbers', label: 'Numbers' },
-				{ value: 'hub', label: 'Hub use' }
-			]}
-			bind:value={viewValue}
-			onchange={goView}
-		/>
-	</div>
-
-	<Toolbar tour="report-period" label="Report period">
-		{#snippet end()}
+	<Toolbar label="Report view and period">
+		{#snippet start()}
+			<Segmented
+				name="report-view"
+				tour="report-view"
+				legend="What to show"
+				options={[
+					{ value: 'trends', label: 'Trends' },
+					{ value: 'cover', label: 'Cover' },
+					{ value: 'numbers', label: 'Numbers' },
+					{ value: 'hub', label: 'Hub use' }
+				]}
+				bind:value={viewValue}
+				onchange={goView}
+			/>
+		{/snippet}
+		{#snippet trail()}
 			<Segmented
 				options={periodOptions}
 				bind:value={periodValue}
 				name="report-period"
+				tour="report-period"
 				legend="Period"
 			/>
 		{/snippet}

@@ -1,15 +1,21 @@
 <script lang="ts">
-	// The strip above a table or list: the primary action on the left, a search Field in the
-	// middle, filters and a Segmented control on the right (the `end` snippet). Below 640px the
-	// `end` controls fold behind one worded "Filter" button (a disclosure, closed by default),
-	// so the strip stays one or two lines: action, search, Filter.
-	import type { Snippet } from 'svelte';
+	// The one row under the tabs: the view switch or primary action on the left (`start`), a
+	// search Field in the middle (`search`), the period or other always-on picks on the right
+	// (`trail`), and the filters (`end`). Under 640px the `end` filters leave the row and sit
+	// behind one worded "Filter (n)" button that opens a `Sheet`; `trail` stays in view.
+	// `active` is how many filters are in force (the number in the button). docs/DESIGN.md
+	// "Toolbar row, edge fades, sticky first column".
+	import { onMount, type Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
+	import Sheet from './Sheet.svelte';
 
 	let {
 		start,
 		search,
 		end,
+		trail,
+		active = 0,
+		sheetTitle = 'Filters',
 		label,
 		tour
 	}: {
@@ -17,32 +23,59 @@
 		tour?: string;
 		start?: Snippet;
 		search?: Snippet;
+		/** Filters: inline from 640px, in a Sheet behind "Filter" below. */
 		end?: Snippet;
+		/** Always visible, right-aligned: the period, a count, a small switch. */
+		trail?: Snippet;
+		/** How many filters are in force, shown as "Filter (2)". */
+		active?: number;
+		sheetTitle?: string;
 		/** Spoken name of the group of controls, e.g. "Filter people". */
 		label?: string;
 	} = $props();
 
-	const uid = $props.id();
-	let filtersOpen = $state(false);
+	let narrow = $state(false);
+	let open = $state(false);
+	onMount(() => {
+		const mq = matchMedia('(max-width: 639px)');
+		const sync = () => {
+			narrow = mq.matches;
+			if (!narrow) open = false;
+		};
+		sync();
+		mq.addEventListener('change', sync);
+		return () => mq.removeEventListener('change', sync);
+	});
 </script>
 
 <div class="tb" role="group" aria-label={label} data-tour={tour}>
 	{#if start}<div class="start">{@render start()}</div>{/if}
 	{#if search}<div class="mid">{@render search()}</div>{/if}
-	{#if end}
-		<button
-			type="button"
-			class="fbtn"
-			aria-expanded={filtersOpen}
-			aria-controls="tb-end-{uid}"
-			onclick={() => (filtersOpen = !filtersOpen)}
-		>
-			<Icon name="list" size={18} stroke={2.2} />
-			<span>Filter</span>
-		</button>
-		<div class="end" class:open={filtersOpen} id="tb-end-{uid}">{@render end()}</div>
+	{#if end || trail}
+		<div class="right">
+			{#if end}
+				<button
+					type="button"
+					class="fbtn"
+					aria-haspopup="dialog"
+					aria-label={active ? `${sheetTitle}, ${active} in force` : sheetTitle}
+					onclick={() => (open = true)}
+				>
+					<Icon name="list" size={18} stroke={2.2} />
+					<span>Filter{active ? ` (${active})` : ''}</span>
+				</button>
+				{#if !narrow}<div class="end">{@render end()}</div>{/if}
+			{/if}
+			{#if trail}<div class="trail">{@render trail()}</div>{/if}
+		</div>
 	{/if}
 </div>
+
+{#if end && narrow}
+	<Sheet bind:open title={sheetTitle}>
+		<div class="sheetbody">{@render end()}</div>
+	</Sheet>
+{/if}
 
 <style>
 	.tb {
@@ -53,7 +86,9 @@
 		min-width: 0;
 	}
 	.start,
-	.end {
+	.end,
+	.trail,
+	.right {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -64,7 +99,7 @@
 		flex: 1 1 16rem;
 		min-width: 0;
 	}
-	.end {
+	.right {
 		margin-left: auto;
 	}
 	.fbtn {
@@ -83,8 +118,12 @@
 		font-weight: 700;
 		cursor: pointer;
 	}
-	.fbtn[aria-expanded='true'] {
-		box-shadow: inset 0 0 0 2px var(--acc);
+	.sheetbody {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		gap: var(--s-4);
+		padding-bottom: var(--s-4);
 	}
 	@media (max-width: 639px) {
 		.tb {
@@ -92,7 +131,6 @@
 		}
 		.start {
 			flex: 1 1 100%;
-			margin-left: 0;
 		}
 		.start > :global(*) {
 			flex: 1 1 auto;
@@ -100,16 +138,14 @@
 		.mid {
 			flex: 1 1 8rem;
 		}
+		.right {
+			flex: 0 1 auto;
+		}
 		.fbtn {
 			display: inline-flex;
 		}
 		.end {
 			display: none;
-			flex: 1 1 100%;
-			margin-left: 0;
-		}
-		.end.open {
-			display: flex;
 		}
 	}
 </style>

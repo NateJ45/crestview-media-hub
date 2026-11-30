@@ -3,10 +3,12 @@
 // <div use:edgeFade>. Sets the mask on the element itself, so no class has to be styled.
 const FADE = '1.75rem';
 
-export function edgeFade(node: HTMLElement) {
+export function edgeFade(node: HTMLElement, opts: { left?: boolean } = {}) {
+	// `left: false` for a table with a sticky first column: only the right edge fades.
+	const leftOk = opts.left !== false;
 	const set = () => {
 		const more = node.scrollWidth - node.clientWidth > 2;
-		const left = more && node.scrollLeft > 2;
+		const left = leftOk && more && node.scrollLeft > 2;
 		const right = more && node.scrollLeft + node.clientWidth < node.scrollWidth - 2;
 		const mask =
 			left || right

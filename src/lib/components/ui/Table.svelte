@@ -1,8 +1,12 @@
 <script lang="ts">
 	// A styled table. Write normal <thead>/<tbody> inside. `stack` turns each row into a
 	// small card under 640px: give every <td> a data-label="Column name".
-	// Wide tables without `stack` scroll sideways inside their own box, never the page.
+	// Wide tables without `stack` scroll sideways inside their own box, never the page: the first
+	// column stays put (sticky) and the right edge fades while there is more to scroll, so a cut
+	// column reads as "scroll", not as the end. docs/DESIGN.md "Toolbar row, edge fades, sticky
+	// first column".
 	import type { Snippet } from 'svelte';
+	import { edgeFade } from '#lib/edge-fade.js';
 
 	let {
 		caption,
@@ -10,21 +14,34 @@
 		stack = false,
 		children
 	}: { caption: string; captionHidden?: boolean; stack?: boolean; children: Snippet } = $props();
+
+	let moved = $state(false);
 </script>
 
 <div class="wrap" class:stack>
-	<table>
-		<caption class:visually-hidden={captionHidden}>{caption}</caption>
-		{@render children()}
-	</table>
+	<div
+		class="scroll"
+		class:moved
+		use:edgeFade={{ left: false }}
+		onscroll={(e) => (moved = e.currentTarget.scrollLeft > 2)}
+	>
+		<table>
+			<caption class:visually-hidden={captionHidden}>{caption}</caption>
+			{@render children()}
+		</table>
+	</div>
 </div>
 
 <style>
 	.wrap {
-		overflow-x: auto;
+		overflow: hidden;
 		border-radius: var(--r-lg);
 		box-shadow: var(--e-1);
 		background: var(--sf);
+	}
+	.scroll {
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
 	}
 	table {
 		width: 100%;
@@ -63,6 +80,23 @@
 	.wrap :global(tbody tr:hover td) {
 		background: color-mix(in srgb, var(--sf2) 50%, transparent);
 	}
+	/* The first column stays while the rest scrolls (a `stack` table is cards on a phone, so only
+	   from 640px); a hairline shows once it has moved. */
+	.wrap :global(tr > :first-child) {
+		position: sticky;
+		left: 0;
+		z-index: 1;
+		background: var(--sf);
+	}
+	.wrap :global(thead tr > :first-child) {
+		background: var(--sf2);
+	}
+	.wrap :global(tbody tr:hover td:first-child) {
+		background: color-mix(in srgb, var(--sf2) 50%, var(--sf));
+	}
+	.moved :global(tr > :first-child) {
+		box-shadow: 1px 0 0 var(--ln);
+	}
 	@media (max-width: 639px) {
 		.stack {
 			background: transparent;
@@ -79,6 +113,11 @@
 			display: flex;
 			flex-direction: column;
 			gap: var(--s-3);
+		}
+		.stack :global(tr > :first-child) {
+			position: static;
+			background: transparent;
+			box-shadow: none;
 		}
 		.stack :global(tr) {
 			display: block;
