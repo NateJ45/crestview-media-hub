@@ -1347,6 +1347,12 @@ a {
 	font-size: var(--t-base);
 	transition: border-color var(--dur-1) var(--press);
 }
+/* A placeholder says what to type; --ink3 is the lightest text allowed (AA on the well). */
+.input::placeholder,
+.field-input::placeholder {
+	color: var(--ink3);
+	opacity: 1;
+}
 .input:hover,
 .field-input:hover {
 	border-color: var(--ink3);

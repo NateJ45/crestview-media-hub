@@ -251,19 +251,30 @@
 		padding: 3px var(--card-pad);
 		border-bottom: 1px solid var(--ln);
 	}
+	/* The band is neutral (the faceplate lines on --sf2); the hue lives in the icon tile. Only the one
+	   lifted lead card tints its band with the hue, over its wash. */
 	.ch.tinted {
 		justify-content: flex-start;
 		gap: var(--s-2) var(--s-3);
+		background: var(--plate), var(--sf2);
+	}
+	.elev-lifted .ch.tinted {
 		background: var(--plate), color-mix(in srgb, var(--huebg) 70%, transparent);
 		border-bottom-color: color-mix(in srgb, var(--hue) 28%, var(--ln));
 	}
 	/* The faceplate lines are for Standard text on a normal phone and up. */
 	@media (max-width: 359px) {
 		.ch.tinted {
+			background: var(--sf2);
+		}
+		.elev-lifted .ch.tinted {
 			background: color-mix(in srgb, var(--huebg) 70%, transparent);
 		}
 	}
 	:global(:root[data-text='large']) .ch.tinted {
+		background: var(--sf2);
+	}
+	:global(:root[data-text='large']) .elev-lifted .ch.tinted {
 		background: color-mix(in srgb, var(--huebg) 70%, transparent);
 	}
 	.ch-tile {
