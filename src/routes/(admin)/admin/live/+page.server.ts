@@ -13,6 +13,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const runs = await listRuns(env.DB);
 	const picked = runs.find((r) => r.id === url.searchParams.get('run')) ?? runs[0];
 	return {
+		// A run named in the address: a phone then opens that run, not the list.
+		opened: runs.some((r) => r.id === url.searchParams.get('run')),
 		runs: runs.map((r) => ({
 			id: r.id,
 			date: r.date,

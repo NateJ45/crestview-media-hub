@@ -12,6 +12,7 @@
 		DataTable,
 		KpiStrip,
 		Segmented,
+		Table,
 		Toolbar,
 		type Column
 	} from '#lib/components/ui/index.js';
@@ -34,9 +35,21 @@
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import ReachCard from '#lib/components/pwa/ReachCard.svelte';
 	import { dateParts, fmtDay } from '../format.js';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	// The three views are URL-driven (?view=trends|cover|numbers|hub), like the Training views.
+	const VIEWS = ['trends', 'cover', 'numbers', 'hub'] as const;
+	const view = $derived(VIEWS.find((v) => v === page.url.searchParams.get('view')) ?? 'trends');
+	let viewValue = $state('trends');
+	$effect(() => {
+		viewValue = view;
+	});
+	const goView = (v: string) =>
+		goto(v === 'trends' ? page.url.pathname : `?view=${v}`, { reset: false });
 
 	let days = $state<PeriodDays>(90);
 	const period = $derived(PERIODS.find((p) => p.days === days)!);
@@ -158,17 +171,16 @@
 		`${dayWords(since > periodStart(data.today, days) ? since : periodStart(data.today, days))} to ${dayWordsYear(data.today)}`
 	);
 
-	type Day = (typeof tableRows)[number];
-	const dayCols: Column<Day>[] = [
-		{ key: 'day', label: 'Day', value: (r) => fmtDay(r.day) },
-		{ key: 'rate', label: 'Jobs filled', type: 'number', value: (r) => rateWords(r.weeks8.rate) },
-		{ key: 'open', label: 'Open slots', type: 'number', value: (r) => r.weeks8.open },
-		{ key: 'rota', label: 'On the rota', type: 'number', value: (r) => r.people.onRota },
-		{ key: 'trained', label: 'Trained', type: 'number', value: (r) => r.people.trainedAny },
-		{ key: 'signed', label: 'Signed in (30 days)', type: 'number', value: (r) => r.signIns.last30 },
-		{ key: 'yes', label: 'Confirmed', type: 'number', value: (r) => r.confirmations.confirmed },
-		{ key: 'notyet', label: 'Not yet', type: 'number', value: (r) => r.confirmations.notYet },
-		{ key: 'cant', label: "Can't make it", type: 'number', value: (r) => r.confirmations.cant }
+	// The numbers table: one line a day, scrolling sideways inside its own box on a phone.
+	const dayHeads = [
+		'Jobs filled',
+		'Open slots',
+		'On the rota',
+		'Trained',
+		'Signed in (30 days)',
+		'Confirmed',
+		'Not yet',
+		"Can't make it"
 	];
 	const coverItems = $derived([
 		{ label: "Can't make it", value: data.cover.declines },
@@ -228,6 +240,22 @@
 </div>
 
 <div class="stack screen-only">
+	<div class="adm-viewpick">
+		<Segmented
+			name="report-view"
+			tour="report-view"
+			legend="What to show"
+			options={[
+				{ value: 'trends', label: 'Trends' },
+				{ value: 'cover', label: 'Cover' },
+				{ value: 'numbers', label: 'Numbers' },
+				{ value: 'hub', label: 'Hub use' }
+			]}
+			bind:value={viewValue}
+			onchange={goView}
+		/>
+	</div>
+
 	<Toolbar tour="report-period" label="Report period">
 		{#snippet end()}
 			<Segmented
@@ -251,236 +279,277 @@
 			}))}
 		/>
 
-		{#if !hasTrend}
-			<Card tour="report-trends" class="s-12" label="Trends">
-				<p class="calm">
-					Trends appear here as the days add up. Counting since {dayWordsYear(since)}.
-				</p>
-			</Card>
-		{:else}
-			<Card
-				class="s-6 m-12"
-				sem="coverage"
-				title="Jobs filled over time"
-				figure={rateWords(data.current.weeks8.rate)}
-				figureTone="sky"
-			>
-				<p class="reading">
-					The share of jobs in the next eight weeks that have someone on them:
-					{rateWords(first.weeks8.rate)} on {dayWords(first.day)}, {rateWords(
-						data.current.weeks8.rate
-					)} now.
-				</p>
-				<AreaChart
-					data={fillPts}
-					caption="Share of the next eight weeks' jobs that have someone on them, by day"
-					max={100}
-					current={fillPts.length - 1}
-					color="var(--sky)"
-				/>
-			</Card>
-
-			<Card class="s-6 m-12" sem="people" title="People on the rota and trained">
-				<p class="reading">
-					On the rota: {thenNow(first.people.onRota, data.current.people.onRota)}. Trained on a job:
-					{thenNow(first.people.trainedAny, data.current.people.trainedAny)}.
-				</p>
-				<div class="stackcharts">
-					<h3>On the rota</h3>
+		{#if view === 'trends'}
+			{#if !hasTrend}
+				<Card tour="report-trends" class="s-12" label="Trends">
+					<p class="calm">
+						Trends appear here as the days add up. Counting since {dayWordsYear(since)}.
+					</p>
+				</Card>
+			{:else}
+				<Card
+					tour="report-trends"
+					class="s-6 m-12"
+					sem="coverage"
+					title="Jobs filled over time"
+					figure={rateWords(data.current.weeks8.rate)}
+					figureTone="sky"
+				>
+					<p class="reading">
+						The share of jobs in the next eight weeks that have someone on them:
+						{rateWords(first.weeks8.rate)} on {dayWords(first.day)}, {rateWords(
+							data.current.weeks8.rate
+						)} now.
+					</p>
 					<AreaChart
-						data={rotaPts}
-						caption="People on the rota, by day"
-						max={peopleMax}
-						format={(v) => String(v)}
-						height={110}
-						current={rotaPts.length - 1}
+						data={fillPts}
+						caption="Share of the next eight weeks' jobs that have someone on them, by day"
+						max={100}
+						current={fillPts.length - 1}
 						color="var(--sky)"
 					/>
-					<h3>Trained on at least one job</h3>
-					<AreaChart
-						data={trainedPts}
-						caption="People trained on at least one job, by day"
-						max={peopleMax}
-						format={(v) => String(v)}
-						height={110}
-						current={trainedPts.length - 1}
-						color="var(--ok)"
-					/>
-				</div>
-			</Card>
+				</Card>
 
-			<Card class="s-5 m-12" sem="training-by-job" title="Trained on each job">
-				<p class="reading">People trained on each job today. Striped means still learning.</p>
-				<BarChart
-					data={jobBars}
-					caption="People trained and still learning, by job"
-					unit={['person', 'people']}
-					solid
-					height={190}
-				/>
-			</Card>
+				<Card class="s-6 m-12" sem="people" title="People on the rota and trained">
+					<p class="reading">
+						On the rota: {thenNow(first.people.onRota, data.current.people.onRota)}. Trained on a
+						job:
+						{thenNow(first.people.trainedAny, data.current.people.trainedAny)}.
+					</p>
+					<div class="stackcharts">
+						<h3>On the rota</h3>
+						<AreaChart
+							data={rotaPts}
+							caption="People on the rota, by day"
+							max={peopleMax}
+							format={(v) => String(v)}
+							height={110}
+							current={rotaPts.length - 1}
+							color="var(--sky)"
+						/>
+						<h3>Trained on at least one job</h3>
+						<AreaChart
+							data={trainedPts}
+							caption="People trained on at least one job, by day"
+							max={peopleMax}
+							format={(v) => String(v)}
+							height={110}
+							current={trainedPts.length - 1}
+							color="var(--ok)"
+						/>
+					</div>
+				</Card>
 
-			<Card class="s-7 m-12" sem="confirm" title="Who confirmed, Sunday by Sunday">
-				<p class="reading">For each Sunday, the last count taken on or before that day.</p>
-				{#if sundayBars.length === 0}
-					<p class="calm">No Sunday has been counted yet.</p>
-				{:else}
+				<Card class="s-12" sem="training-by-job" title="Trained on each job">
+					<p class="reading">People trained on each job today. Striped means still learning.</p>
 					<BarChart
-						data={sundayBars}
-						caption="Confirmed, not yet and can't make it, by Sunday"
+						data={jobBars}
+						caption="People trained and still learning, by job"
 						unit={['person', 'people']}
 						solid
 						height={190}
 					/>
-					<p class="key">
-						<span><i class="sw" style:background="var(--ok)"></i>Confirmed</span>
-						<span><i class="sw hatch" style:--c="var(--sky)"></i>Not yet</span>
-						<span><i class="sw" style:background="var(--bad)"></i>Can't make it</span>
+				</Card>
+			{/if}
+		{:else if view === 'cover'}
+			{#if !hasTrend}
+				<Card class="s-12" label="Cover and enquiries">
+					<p class="calm">
+						Cover and enquiries appear here as the days add up. Counting since {dayWordsYear(
+							since
+						)}.
 					</p>
-				{/if}
-			</Card>
-
-			<Card class="s-12" sem="cover" title="Finding cover" figure="Last 90 days">
-				<p class="reading">
-					"I can't make it" sent from the hub, and asks made from the gaps card on the overview.
-					Time to fill runs from the "can't make it" (or the first ask) to the yes.
-				</p>
-				<KpiStrip label="Finding cover, last 90 days" items={coverItems} />
-			</Card>
-
-			<Card class="s-12" sem="enquiries" title="Enquiries and swaps each month">
-				<p class="reading">
-					Sign-ups from the Try a Sunday form, and swaps in the rota Sheet's Swap Log (which keeps
-					only its newest 50).
-				</p>
-				<div class="pair">
-					<div>
-						<h3>Enquiries</h3>
+				</Card>
+			{:else}
+				<Card class="s-12" sem="confirm" title="Who confirmed, Sunday by Sunday">
+					<p class="reading">For each Sunday, the last count taken on or before that day.</p>
+					{#if sundayBars.length === 0}
+						<p class="calm">No Sunday has been counted yet.</p>
+					{:else}
 						<BarChart
-							data={monthBars('enquiries')}
-							caption="Try a Sunday enquiries, by month"
-							unit={['enquiry', 'enquiries']}
+							data={sundayBars}
+							caption="Confirmed, not yet and can't make it, by Sunday"
+							unit={['person', 'people']}
 							solid
-							height={140}
+							height={190}
 						/>
-					</div>
-					<div>
-						<h3>Swaps</h3>
-						<BarChart
-							data={monthBars('swaps')}
-							caption="Swap Log entries, by month"
-							unit={['swap', 'swaps']}
-							color="var(--warn)"
-							solid
-							height={140}
-						/>
-					</div>
-				</div>
-			</Card>
+						<p class="key">
+							<span><i class="sw" style:background="var(--ok)"></i>Confirmed</span>
+							<span><i class="sw hatch" style:--c="var(--sky)"></i>Not yet</span>
+							<span><i class="sw" style:background="var(--bad)"></i>Can't make it</span>
+						</p>
+					{/if}
+				</Card>
 
-			<Card class="s-12" sem="trend" title="The numbers" pad="flush">
-				<DataTable
-					columns={dayCols}
-					rows={tableRows}
-					rowKey={(r) => r.day}
-					caption="Counts across {period.words}, a few days spread across it. The CSV has every day."
-					captionHidden={false}
+				<Card class="s-12" sem="cover" title="Finding cover" figure="Last 90 days">
+					<p class="reading">
+						"I can't make it" sent from the hub, and asks made from the gaps card on the overview.
+						Time to fill runs from the "can't make it" (or the first ask) to the yes.
+					</p>
+					<KpiStrip label="Finding cover, last 90 days" items={coverItems} />
+				</Card>
+
+				<Card class="s-12" sem="enquiries" title="Enquiries and swaps each month">
+					<p class="reading">
+						Sign-ups from the Try a Sunday form, and swaps in the rota Sheet's Swap Log (which keeps
+						only its newest 50).
+					</p>
+					<div class="pair">
+						<div>
+							<h3>Enquiries</h3>
+							<BarChart
+								data={monthBars('enquiries')}
+								caption="Try a Sunday enquiries, by month"
+								unit={['enquiry', 'enquiries']}
+								solid
+								height={140}
+							/>
+						</div>
+						<div>
+							<h3>Swaps</h3>
+							<BarChart
+								data={monthBars('swaps')}
+								caption="Swap Log entries, by month"
+								unit={['swap', 'swaps']}
+								color="var(--warn)"
+								solid
+								height={140}
+							/>
+						</div>
+					</div>
+				</Card>
+			{/if}
+		{:else if view === 'numbers'}
+			{#if !hasTrend}
+				<Card class="s-12" sem="trend" title="The numbers">
+					<p class="calm">
+						The numbers appear here as the days add up. Counting since {dayWordsYear(since)}.
+					</p>
+				</Card>
+			{:else}
+				<Card class="s-12" sem="trend" title="The numbers" figure="Sampled days" pad="flush">
+					<Table
+						caption="Counts across {period.words}, a few days spread across it. The CSV has every day."
+						captionHidden
+					>
+						<thead>
+							<tr>
+								<th scope="col">Day</th>
+								{#each dayHeads as h (h)}<th scope="col" class="num">{h}</th>{/each}
+							</tr>
+						</thead>
+						<tbody>
+							{#each tableRows as r (r.day)}
+								<tr>
+									<th scope="row">{fmtDay(r.day)}</th>
+									<td class="num">{rateWords(r.weeks8.rate)}</td>
+									<td class="num">{r.weeks8.open}</td>
+									<td class="num">{r.people.onRota}</td>
+									<td class="num">{r.people.trainedAny}</td>
+									<td class="num">{r.signIns.last30}</td>
+									<td class="num">{r.confirmations.confirmed}</td>
+									<td class="num">{r.confirmations.notYet}</td>
+									<td class="num">{r.confirmations.cant}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</Table>
+				</Card>
+			{/if}
+		{:else}
+			<Card
+				class={quiet ? 's-12' : 's-6 m-12'}
+				sem="order"
+				title="The usual order"
+				figure="{use.views} {use.views === 1 ? 'open' : 'opens'}"
+			>
+				<p class="reading">
+					{#if use.views === 0}
+						Nobody has opened the usual order in {period.words} yet. It counts opens and taps only, never
+						who.
+					{:else}
+						Opened {times(use.views)} on {use.days}
+						{use.days === 1 ? 'day' : 'different days'} in {period.words}, with
+						{use.interactions}
+						{use.interactions === 1 ? 'tap' : 'taps'} on a service, a job's cues or the running order.
+						Counts only, never who.
+					{/if}
+				</p>
+				<BarChart
+					data={useBars}
+					caption="Opens of the usual order and taps inside it, by week"
+					unit={['time', 'times']}
+					solid
+					height={140}
 				/>
+				<p class="key">
+					<span><i class="sw" style:background="var(--sky)"></i>Opened</span>
+					<span><i class="sw hatch" style:--c="var(--sky)"></i>Switched or jumped</span>
+				</p>
 			</Card>
-		{/if}
 
-		<Card
-			class={quiet ? 's-12' : 's-6 m-12'}
-			sem="order"
-			title="The usual order"
-			figure="{use.views} {use.views === 1 ? 'open' : 'opens'}"
-		>
-			<p class="reading">
-				{#if use.views === 0}
-					Nobody has opened the usual order in {period.words} yet. It counts opens and taps only, never
-					who.
+			<Card
+				class="s-6 m-12"
+				sem="helped"
+				title="Did the guides help?"
+				figure={plural(answers, 'answer', 'answers')}
+				pad={answers === 0 ? 'line' : 'md'}
+			>
+				{#if answers === 0}
+					<p>No answers in {period.words} yet. Counts Yes and No taps only, never who.</p>
 				{:else}
-					Opened {times(use.views)} on {use.days}
-					{use.days === 1 ? 'day' : 'different days'} in {period.words}, with
-					{use.interactions}
-					{use.interactions === 1 ? 'tap' : 'taps'} on a service, a job's cues or the running order. Counts
-					only, never who.
+					<p class="reading">
+						{plural(helped.yes, 'Yes', 'Yes answers')} and {plural(helped.no, 'No', 'No answers')} in
+						{period.words}. Counts only, never who, and one tap per guide per day from each place.
+					</p>
+					{#if helped.improve.length}
+						<DataTable
+							columns={improveCols}
+							rows={helped.improve}
+							rowKey={(g) => g.id}
+							href={(g) => `/admin/wiki/${g.id}`}
+							caption="Guides to improve"
+							captionHidden={false}
+						/>
+					{/if}
+					{#if helped.helpful.length}
+						<DataTable
+							columns={helpfulCols}
+							rows={helped.helpful}
+							rowKey={(g) => g.id}
+							href={(g) => `/wiki/${g.slug}`}
+							caption="Most helpful"
+							captionHidden={false}
+						/>
+					{/if}
 				{/if}
-			</p>
-			<BarChart
-				data={useBars}
-				caption="Opens of the usual order and taps inside it, by week"
-				unit={['time', 'times']}
-				solid
-				height={140}
-			/>
-			<p class="key">
-				<span><i class="sw" style:background="var(--sky)"></i>Opened</span>
-				<span><i class="sw hatch" style:--c="var(--sky)"></i>Switched or jumped</span>
-			</p>
-		</Card>
+			</Card>
 
-		<Card
-			class="s-6 m-12"
-			sem="helped"
-			title="Did the guides help?"
-			figure={plural(answers, 'answer', 'answers')}
-			pad={answers === 0 ? 'line' : 'md'}
-		>
-			{#if answers === 0}
-				<p>No answers in {period.words} yet. Counts Yes and No taps only, never who.</p>
-			{:else}
-				<p class="reading">
-					{plural(helped.yes, 'Yes', 'Yes answers')} and {plural(helped.no, 'No', 'No answers')} in
-					{period.words}. Counts only, never who, and one tap per guide per day from each place.
-				</p>
-				{#if helped.improve.length}
+			<Card
+				class={quiet ? 's-6 m-12' : 's-12'}
+				sem="searches"
+				title="Searched for, not found"
+				figure="Last 90 days"
+				pad={data.misses.length === 0 ? 'line' : 'md'}
+			>
+				{#if data.misses.length === 0}
+					<p>Every search found something. Only the words are kept, never who.</p>
+				{:else}
+					<p class="reading">
+						What people typed into search that found nothing, most often first. These are the guides
+						worth writing next. Only the words are kept, never who searched, and names are left out.
+					</p>
 					<DataTable
-						columns={improveCols}
-						rows={helped.improve}
-						rowKey={(g) => g.id}
-						href={(g) => `/admin/wiki/${g.id}`}
-						caption="Guides to improve"
-						captionHidden={false}
+						columns={missCols}
+						rows={data.misses}
+						rowKey={(m) => m.words}
+						caption="Searched for, not found"
 					/>
 				{/if}
-				{#if helped.helpful.length}
-					<DataTable
-						columns={helpfulCols}
-						rows={helped.helpful}
-						rowKey={(g) => g.id}
-						href={(g) => `/wiki/${g.slug}`}
-						caption="Most helpful"
-						captionHidden={false}
-					/>
-				{/if}
-			{/if}
-		</Card>
+			</Card>
 
-		<Card
-			class={quiet ? 's-6 m-12' : 's-12'}
-			sem="searches"
-			title="Searched for, not found"
-			figure="Last 90 days"
-			pad={data.misses.length === 0 ? 'line' : 'md'}
-		>
-			{#if data.misses.length === 0}
-				<p>Every search found something. Only the words are kept, never who.</p>
-			{:else}
-				<p class="reading">
-					What people typed into search that found nothing, most often first. These are the guides
-					worth writing next. Only the words are kept, never who searched, and names are left out.
-				</p>
-				<DataTable
-					columns={missCols}
-					rows={data.misses}
-					rowKey={(m) => m.words}
-					caption="Searched for, not found"
-				/>
-			{/if}
-		</Card>
-
-		<ReachCard class="s-12" reach={data.reach} />
+			<ReachCard class="s-12" reach={data.reach} />
+		{/if}
 	</div>
 </div>
 

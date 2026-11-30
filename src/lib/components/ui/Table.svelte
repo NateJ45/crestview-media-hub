@@ -52,6 +52,11 @@
 		border-bottom: 1px solid var(--ln);
 		vertical-align: middle;
 	}
+	/* A number column: add class="num" to its th and td. */
+	.wrap :global(.num) {
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
 	.wrap :global(tbody tr:last-child td) {
 		border-bottom: 0;
 	}
