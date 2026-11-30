@@ -45,7 +45,11 @@
 	const plan = $derived(railPlan(roles, workspace, data));
 	const chip = $derived(data.sunday ? sundayChip(data.sunday) : null);
 	const bethere = $derived(
-		data.sunday && !data.sunday.shadow ? beThereWords(data.sunday.confirmed) : null
+		data.sunday
+			? data.sunday.shadow
+				? { text: 'Watching', tone: 'neutral' as const }
+				: beThereWords(data.sunday.confirmed)
+			: null
 	);
 	const adminSide = $derived(workspace === 'admin');
 
