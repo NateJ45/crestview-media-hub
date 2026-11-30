@@ -318,7 +318,7 @@ interface GroupDef {
 	/** Sidebar section: the weekly running of the team, or looking after the hub. */
 	section: 'run' | 'manage';
 	/** The pages, in tab order. `label` overrides the page's own label on the tab. */
-	tabs: { href: string; label?: string }[];
+	tabs: { href: string; label?: string; hideFrom?: Capability }[];
 }
 
 const GROUPS: GroupDef[] = [
@@ -328,7 +328,14 @@ const GROUPS: GroupDef[] = [
 		label: 'Today',
 		icon: 'home',
 		section: 'run',
-		tabs: [{ href: '/admin' }, { href: '/admin/staff' }, { href: '/admin/live' }]
+		// Church overview is a tab only for people who cannot read the rota (church staff): for
+		// them it is the landing page. Coordinators reach it by link or search.
+		tabs: [
+			{ href: '/admin' },
+			{ href: '/admin/staff', hideFrom: 'rota.read' },
+			{ href: '/admin/live' },
+			{ href: '/admin/recap', label: 'Recap' }
+		]
 	},
 	{
 		key: 'schedule',
@@ -389,7 +396,6 @@ const GROUPS: GroupDef[] = [
 		section: 'manage',
 		tabs: [
 			{ href: '/admin/report' },
-			{ href: '/admin/recap', label: 'Recap' },
 			{ href: '/admin/health' },
 			{ href: '/admin/feedback' },
 			{ href: '/admin/search' }
@@ -414,6 +420,8 @@ export interface AdminTab {
 	href: string;
 	label: string;
 	cap: Capability;
+	/** Not a tab for anyone who has this capability (they have a better way in). */
+	hideFrom?: Capability;
 }
 
 export interface AdminGroup {
@@ -434,7 +442,7 @@ export const adminGroupsAll: AdminGroup[] = GROUPS.map((g) => {
 	const tabs = g.tabs.map((t) => {
 		const p = pageByHref.get(t.href);
 		if (!p) throw new Error(`admin-nav: no page for ${t.href}`);
-		return { href: p.href, label: t.label ?? p.label, cap: p.cap };
+		return { href: p.href, label: t.label ?? p.label, cap: p.cap, hideFrom: t.hideFrom };
 	});
 	return { key: g.key, label: g.label, icon: g.icon, section: g.section, href: tabs[0].href, tabs };
 });
@@ -443,7 +451,7 @@ export const adminGroupsAll: AdminGroup[] = GROUPS.map((g) => {
 export function adminGroupsFor(roles: Parameters<typeof can>[0]): AdminGroup[] {
 	return adminGroupsAll
 		.map((g) => {
-			const tabs = g.tabs.filter((t) => can(roles, t.cap));
+			const tabs = g.tabs.filter((t) => can(roles, t.cap) && !(t.hideFrom && can(roles, t.hideFrom)));
 			return { ...g, tabs, href: tabs[0]?.href ?? g.href };
 		})
 		.filter((g) => g.tabs.length > 0);

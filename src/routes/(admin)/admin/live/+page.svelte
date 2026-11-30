@@ -8,4 +8,4 @@
 </script>
 
 <AdminHeader />
-<LiveRuns runs={data.runs} summary={data.summary} people={data.people} />
+<LiveRuns runs={data.runs} summary={data.summary} people={data.people} opened={data.opened} />

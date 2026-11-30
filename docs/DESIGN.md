@@ -231,7 +231,7 @@ page, never a second menu.
     (Overview, Church overview), **Schedule** (Sundays, Draft rota, Worship documents, Shoots),
     **People** (Everyone, Roster, Enquiries, Roles), **Academy** (Training, Job paths, Courses,
     Guides, Checklists: all learning in one place, as on the team side). "Manage": **Site and
-    news** (Public pages, Pictures, Team news, Email words), **Insights** (Report, Rota health),
+    news** (Public pages, Pictures, Team news, Email words), **Insights** (Report, Rota health, Feedback, Search),
     **Setup** (Setup, Logs). Church staff see Today, Schedule (worship documents) and Insights
     (report).
 - **View tabs (`ui/Tabs`):** coordinator pages that are views of one destination share a row of
@@ -1172,13 +1172,23 @@ crops beside the form.
 
 **Report** (`/admin/report`): CSV beside Print in the header, five numbers with their change, a
 period switch, a `Card` per question (lines for time, bars, no pies), a data table; print is one
-page; under two days it says so.
-**Rota health** (`/admin/health`): a year `Segmented`, a `KpiStrip`, then headed cards: Sundays each
+page; under two days it says so. Four views (`?view=`: Trends, Cover, Numbers, Hub use), see
+"Long pages in views".
+**Rota health** (`/admin/health`): a year `Segmented`, a view picker (Load, Planning), a `KpiStrip`, then headed cards: Sundays each
 person serves (`DumbbellChart`) beside the longest runs (`RunStrip`, `DataTable`); the bench with
 the chance a Sunday is short (the away-rate caveat once, one sentence when no job is at risk); the
 goal; a what-if; decisions (`src/lib/components/health`). Cards read, never edit: Edit or Add opens
 a right `Sheet` that closes on save with a toast. Pace (`PACE_TONE`): sky "1 in 3 or less", amber
 "Up to 1 in 2", red "Over 1 in 2", with the words.
+
+**Long pages in views** (2026-11-30): a coordinator page over about 2,500px at 390 wide is split into
+views with the one view picker, never a second pattern: `.adm-viewpick` over a `Segmented`
+(`legend`, `tour`), URL-driven with `?view=` so a view is linkable and Back works, state kept
+(`goto(..., { reset: false })`). Report: Trends, Cover, Numbers, Hub use (print is a separate
+`print-only` article and always holds the whole report). Rota health: Load, Planning (the planning
+fold is gone). Training: Table, Board, Courses. Live runs is not a picker: below 640px it is the list
+of runs, then one run at a time (`?run=`, "All runs" back). Church overview is a tab only for people
+who cannot `rota.read` (`hideFrom` in `admin-nav.ts`).
 
 **Church overview** (`/admin/staff`, church staff): read only. A lead card "This Sunday, <date>"
 with one sentence answering "are we covered?" and a `KpiStrip`; "Who is serving" (Will be there

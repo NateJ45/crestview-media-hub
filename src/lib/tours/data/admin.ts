@@ -640,6 +640,11 @@ export const adminTours: Tour[] = [
 		[
 			at('report-period', 'Pick the period', 'The numbers change to match.'),
 			at('team-report', 'Headline numbers', 'Counts only. No names anywhere in this report.'),
+			at(
+				'report-view',
+				'Four views',
+				'Trends, cover and enquiries, the numbers table, and how the team uses the hub.'
+			),
 			at('report-trends', 'Trends', 'How things move over time.', 'top'),
 			at(
 				'page-actions',
@@ -678,6 +683,11 @@ export const adminTours: Tour[] = [
 		['/admin/health'],
 		[
 			at('health-kpis', 'The headlines', 'How much the team carries this year.'),
+			at(
+				'health-view',
+				'Load or planning',
+				'Load is who carries what. Planning is the goal and your decisions.'
+			),
 			at('health-load', 'Sundays each', 'Who serves most. Aim to spread it out.', 'top'),
 			at(null, 'Longest runs', 'Weeks in a row without a break. Long runs wear people out.'),
 			at(
@@ -687,7 +697,11 @@ export const adminTours: Tour[] = [
 				'top'
 			),
 			at(null, 'Names stay here', 'Church staff see team numbers only, never names.'),
-			at(null, 'Goals and decisions', 'Write down what you will try, and check back.')
+			at(
+				null,
+				'Goals and decisions',
+				'Open Planning to write down what you will try, and check back.'
+			)
 		]
 	),
 	tour(
