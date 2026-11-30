@@ -48,3 +48,4 @@ export { default as CueTile } from './CueTile.svelte';
 export { default as SlimHeader } from './SlimHeader.svelte';
 export { default as Chip } from './Chip.svelte';
 export { default as ChipRow } from './ChipRow.svelte';
+export { default as FilterBar } from './FilterBar.svelte';

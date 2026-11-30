@@ -12,10 +12,8 @@
 		Avatar,
 		Badge,
 		Button,
-		Chip,
-		ChipRow,
 		EmptyState,
-		Field,
+		FilterBar,
 		PageHeader,
 		Sheet
 	} from '#lib/components/ui/index.js';
@@ -96,34 +94,22 @@
 		</div>
 	{/if}
 
-	<div class="tools">
-		<ChipRow label="Show">
-			{#each chips as c (c.id)}
-				<Chip
-					label={c.label}
-					selected={filter === c.id}
-					tone={c.tone || 'acc'}
-					icon={c.id in JOB_ICONS
-						? JOB_ICONS[c.id as keyof typeof JOB_ICONS]
-						: c.id === 'coordinators'
-							? 'medal'
-							: 'team'}
-					onclick={() => (filter = c.id)}
-				/>
-			{/each}
-		</ChipRow>
-		<div class="find">
-			<Field
-				hideLabel
-				label="Find by name"
-				placeholder="Find by name"
-				id="find-name"
-				type="search"
-				icon="search"
-				bind:value={query}
-			/>
-		</div>
-	</div>
+	<FilterBar
+		label="Search and filter the team"
+		searchLabel="Find by name"
+		placeholder="Find by name"
+		bind:q={query}
+		filters={[
+			{
+				key: 'show',
+				label: 'Show',
+				any: 'Everyone',
+				value: filter === 'all' ? '' : filter,
+				onpick: (v) => (filter = (v || 'all') as DirectoryFilter),
+				options: chips.filter((c) => c.id !== 'all').map((c) => ({ value: c.id, label: c.label }))
+			}
+		]}
+	/>
 
 	<p class="visually-hidden" role="status">
 		{shown.length}
@@ -183,20 +169,6 @@
 	.prompt p {
 		flex: 1 1 240px;
 		margin: 0;
-	}
-	.tools {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-3) var(--s-4);
-	}
-	.tools > :global(.chips) {
-		flex: 1 1 360px;
-	}
-	.find {
-		flex: 0 1 260px;
-		min-width: min(100%, 200px);
 	}
 	.grid {
 		display: grid;

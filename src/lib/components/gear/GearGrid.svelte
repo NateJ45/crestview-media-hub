@@ -4,9 +4,8 @@
 	// to their new places when a filter changes (docs/DESIGN.md "Gear card").
 	import { fade } from 'svelte/transition';
 
-	import { Card, Chip, ChipRow, EmptyState } from '#lib/components/ui/index.js';
+	import { Card, EmptyState, FilterBar } from '#lib/components/ui/index.js';
 	import { gearHref, GEAR_JOBS, GEAR_JOB_WORDS, jobWords, type GearItem } from '#lib/gear.js';
-	import { sem } from '#lib/semantics.js';
 	import { listFlip, prefersReducedMotion } from '#lib/motion.js';
 	import GearState from './GearState.svelte';
 	import GearTile from './GearTile.svelte';
@@ -15,55 +14,63 @@
 
 	let job = $state('');
 	let room = $state('');
+	let q = $state('');
 
 	const jobs = $derived(GEAR_JOBS.filter((j) => items.some((i) => i.job === j)));
 	const rooms = $derived([...new Set(items.map((i) => i.room).filter(Boolean))].sort());
 	const shown = $derived(
-		items.filter((i) => (!job || i.job === job) && (!room || i.room === room))
+		items.filter(
+			(i) =>
+				(!job || i.job === job) &&
+				(!room || i.room === room) &&
+				(!q.trim() || i.name.toLowerCase().includes(q.trim().toLowerCase()))
+		)
 	);
+	const filters = $derived([
+		...(jobs.length > 1
+			? [
+					{
+						key: 'job',
+						label: 'Job',
+						any: 'Any job',
+						value: job,
+						onpick: (v: string) => (job = v),
+						options: jobs.map((j) => ({
+							value: j,
+							label: GEAR_JOB_WORDS[j],
+							count: items.filter((i) => i.job === j).length
+						}))
+					}
+				]
+			: []),
+		...(rooms.length > 1
+			? [
+					{
+						key: 'room',
+						label: 'Room',
+						any: 'Any room',
+						value: room,
+						onpick: (v: string) => (room = v),
+						options: rooms.map((r) => ({
+							value: r,
+							label: r,
+							count: items.filter((i) => i.room === r).length
+						}))
+					}
+				]
+			: [])
+	]);
 	const quick = () => (prefersReducedMotion() ? 0 : 160);
 	const openWords = (n: number) => `${n} open ${n === 1 ? 'fault' : 'faults'}`;
 </script>
 
-{#if jobs.length > 1 || rooms.length > 1}
-	<div class="filters">
-		{#if jobs.length > 1}
-			<ChipRow label="Job">
-				<Chip
-					label="All jobs"
-					icon="list"
-					count={items.length}
-					selected={job === ''}
-					onclick={() => (job = '')}
-				/>
-				{#each jobs as j (j)}
-					<Chip
-						label={GEAR_JOB_WORDS[j]}
-						icon={sem('job-' + j).icon as never}
-						tone={j}
-						count={items.filter((i) => i.job === j).length}
-						selected={job === j}
-						onclick={() => (job = j)}
-					/>
-				{/each}
-			</ChipRow>
-		{/if}
-		{#if rooms.length > 1}
-			<ChipRow label="Room">
-				<Chip label="All rooms" icon="home" selected={room === ''} onclick={() => (room = '')} />
-				{#each rooms as r (r)}
-					<Chip
-						label={r}
-						icon="home"
-						count={items.filter((i) => i.room === r).length}
-						selected={room === r}
-						onclick={() => (room = r)}
-					/>
-				{/each}
-			</ChipRow>
-		{/if}
-	</div>
-{/if}
+<FilterBar
+	label="Search and filter the gear"
+	searchLabel="Find gear by name"
+	placeholder="Find gear by name"
+	bind:q
+	{filters}
+/>
 
 <p class="visually-hidden" role="status">{shown.length} items shown</p>
 
@@ -71,7 +78,7 @@
 	<Card>
 		<EmptyState title={items.length ? 'Nothing matches' : 'No gear listed yet'} icon="list">
 			{items.length
-				? 'Try another job or room.'
+				? 'Try another name, job or room.'
 				: 'A coordinator adds the equipment under Setup, then it shows here.'}
 		</EmptyState>
 	</Card>
@@ -96,27 +103,6 @@
 {/if}
 
 <style>
-	/* Job and room on ONE toolbar row from 900px; each is a scrolling ChipRow on a phone. */
-	.filters {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-2);
-		min-width: 0;
-	}
-	@media (min-width: 900px) {
-		.filters {
-			flex-direction: row;
-			align-items: center;
-			gap: var(--s-4);
-		}
-		.filters > :global(*) {
-			flex: 1 1 0;
-		}
-		.filters > :global(*:first-child) {
-			flex: none;
-			max-width: 60%;
-		}
-	}
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));

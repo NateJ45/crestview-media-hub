@@ -1,0 +1,197 @@
+<script lang="ts">
+	// The one-row toolbar of a page of cards: an optional lead (a view switch), a search box and
+	// the filters as compact dropdowns ("Kind", "Room", "Job"), all on ONE row from 52rem of page
+	// width. Narrower, the filters drop to a second row that scrolls sideways, never a third. A
+	// dropdown shows what it holds ("Room: Sanctuary") and is marked on. Search has no heading of
+	// its own: the placeholder and the accessible label carry it, Enter searches and the only
+	// button is an icon. With `action` it is a GET form (the library, searched on the server);
+	// without, it filters as you type. docs/DESIGN.md "One-row toolbar".
+	import type { Snippet } from 'svelte';
+	import Field from './Field.svelte';
+	import IconButton from './IconButton.svelte';
+	import Menu from './Menu.svelte';
+
+	type Option = { value: string; label: string; count?: number; href?: string };
+	type Group = {
+		key: string;
+		/** The dropdown's name: "Kind". */
+		label: string;
+		/** The first item, which clears it: "Any kind". */
+		any: string;
+		/** The option in force, '' for none. */
+		value: string;
+		options: Option[];
+		/** The address with no option picked (links) . */
+		anyHref?: string;
+		/** Without links: called with the value ('' to clear). */
+		onpick?: (value: string) => void;
+	};
+
+	let {
+		label,
+		lead,
+		filters = [],
+		q = $bindable(''),
+		searchLabel,
+		placeholder,
+		action,
+		name = 'q',
+		hidden = {},
+		clearHref
+	}: {
+		/** Spoken name of the group of controls: "Search and filter the documents". */
+		label: string;
+		lead?: Snippet;
+		filters?: Group[];
+		q?: string;
+		/** Accessible name of the search box. Leave out for a bar with no search. */
+		searchLabel?: string;
+		placeholder?: string;
+		/** A GET address: the search is submitted there (Enter or the icon button). */
+		action?: string;
+		name?: string;
+		/** Values kept when the form is submitted (the filters in force). */
+		hidden?: Record<string, string>;
+		/** Where "Clear" goes; shown only when given (something is in force). */
+		clearHref?: string;
+	} = $props();
+
+	const uid = $props.id();
+	const items = (g: Group) => [
+		{
+			label: g.any,
+			selected: g.value === '',
+			href: g.anyHref,
+			onselect: () => g.onpick?.('')
+		},
+		...g.options.map((o) => ({
+			label: o.label,
+			selected: g.value === o.value,
+			meta: o.count,
+			href: o.href,
+			onselect: () => g.onpick?.(o.value)
+		}))
+	];
+	const word = (g: Group) => g.options.find((o) => o.value === g.value)?.label ?? '';
+</script>
+
+<div class="fbw">
+	<div class="fb" role="group" aria-label={label}>
+		{#if lead}<div class="lead">{@render lead()}</div>{/if}
+		{#if searchLabel}
+			{#snippet box()}
+				<div class="field">
+					<Field
+						hideLabel
+						label={searchLabel}
+						id="fb-q-{uid}"
+						type="search"
+						{name}
+						icon="search"
+						{placeholder}
+						maxlength={100}
+						bind:value={q}
+					/>
+				</div>
+			{/snippet}
+			{#if action}
+				<form class="q" method="GET" {action} role="search" data-sveltekit-keepfocus>
+					{#each Object.entries(hidden) as [k, v] (k)}
+						{#if v}<input type="hidden" name={k} value={v} />{/if}
+					{/each}
+					{@render box()}
+					<IconButton type="submit" icon="search" label="Search" />
+				</form>
+			{:else}
+				<div class="q" role="search">{@render box()}</div>
+			{/if}
+		{/if}
+		{#if filters.length || clearHref}
+			<div class="flt" role="group" aria-label="Filters">
+				{#each filters as g (g.key)}
+					<Menu label={g.label} value={word(g)} items={items(g)} align="start" />
+				{/each}
+				{#if clearHref}
+					<a class="clear" href={clearHref} data-sveltekit-replacestate>Clear</a>
+				{/if}
+			</div>
+		{/if}
+	</div>
+</div>
+
+<style>
+	.fbw {
+		container: fb / inline-size;
+		min-width: 0;
+	}
+	.fb {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+		min-width: 0;
+	}
+	.lead {
+		flex: none;
+		max-width: 100%;
+		min-width: 0;
+	}
+	.q {
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+		flex: 1 1 14rem;
+		min-width: 0;
+	}
+	.field {
+		flex: 1;
+		min-width: 0;
+	}
+	/* Narrow: its own row, one line that scrolls sideways (the room for focus rings is padding). */
+	.flt {
+		display: flex;
+		flex-wrap: nowrap;
+		align-items: center;
+		gap: var(--s-2);
+		flex: 1 1 100%;
+		min-width: 0;
+		overflow-x: auto;
+		padding: 4px;
+		margin: -4px;
+		scrollbar-width: none;
+		overscroll-behavior-x: contain;
+	}
+	.flt::-webkit-scrollbar {
+		display: none;
+	}
+	.flt > :global(.mb) {
+		flex: none;
+		white-space: nowrap;
+	}
+	.clear {
+		display: inline-flex;
+		align-items: center;
+		flex: none;
+		min-height: var(--btn-h);
+		padding: 0 var(--s-2);
+		color: var(--acc);
+		font-weight: 700;
+		text-decoration: none;
+		border-radius: var(--r-sm);
+	}
+	.clear:hover {
+		text-decoration: underline;
+	}
+	.clear:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	@container fb (min-width: 52rem) {
+		.flt {
+			flex: none;
+			overflow: visible;
+			padding: 0;
+			margin: 0;
+		}
+	}
+</style>

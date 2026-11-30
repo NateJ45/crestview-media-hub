@@ -7,16 +7,7 @@
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import DocCard from './DocCard.svelte';
 	import LibrarySwitch from './LibrarySwitch.svelte';
-	import {
-		Button,
-		Card,
-		Chip,
-		ChipRow,
-		EmptyState,
-		Field,
-		Toolbar
-	} from '#lib/components/ui/index.js';
-	import { sem } from '#lib/semantics.js';
+	import { Button, Card, EmptyState, FilterBar } from '#lib/components/ui/index.js';
 	import { GEAR_JOB_WORDS } from '#lib/gear.js';
 	import {
 		LIBRARY_JOBS,
@@ -62,20 +53,60 @@
 	const jobs = $derived(LIBRARY_JOBS.filter((j) => data.docs.some((d) => d.jobs.includes(j))));
 	const statuses = $derived(LIBRARY_STATUSES.filter((s) => data.docs.some((d) => d.status === s)));
 
-	/** The address with one filter switched on, or off when it already is. */
-	function toggle(key: keyof LibraryFilters, value: string) {
+	/** The address with one filter set to a value (or cleared with ''); the search is kept. */
+	function href(key: keyof LibraryFilters, value: string) {
 		const p = new URLSearchParams(page.url.searchParams.toString());
-		if (p.get(key) === value) p.delete(key);
-		else p.set(key, value);
+		if (value) p.set(key, value);
+		else p.delete(key);
 		const s = p.toString();
 		return s ? `/wiki/library?${s}` : '/wiki/library';
 	}
 
+	const groups = $derived([
+		{
+			key: 'kind',
+			label: 'Kind',
+			any: 'Any kind',
+			value: filters.kind,
+			anyHref: href('kind', ''),
+			options: kinds.map((k) => ({ value: k, label: LIBRARY_KIND_WORDS[k], href: href('kind', k) }))
+		},
+		{
+			key: 'room',
+			label: 'Room',
+			any: 'Any room',
+			value: filters.room,
+			anyHref: href('room', ''),
+			options: LIBRARY_ROOMS.map((r) => ({ value: r, label: r, href: href('room', r) }))
+		},
+		{
+			key: 'job',
+			label: 'Job',
+			any: 'Any job',
+			value: filters.job,
+			anyHref: href('job', ''),
+			options: jobs.map((j) => ({ value: j, label: GEAR_JOB_WORDS[j], href: href('job', j) }))
+		},
+		{
+			key: 'status',
+			label: 'Status',
+			any: 'Any status',
+			value: filters.status,
+			anyHref: href('status', ''),
+			options: statuses.map((st) => ({
+				value: st,
+				label: LIBRARY_STATUS_WORDS[st],
+				href: href('status', st)
+			}))
+		}
+	]);
+
 	const linked = (ids: string[]) => ids.flatMap((id) => data.gearNames[id] ?? []);
-	const count = $derived(`${shown.length} ${shown.length === 1 ? 'document' : 'documents'}`);
+	const count = $derived(
+		`${shown.length} ${shown.length === 1 ? 'document' : 'documents'}${data.q ? ` matching "${data.q}"` : ''}`
+	);
 	const ms = $derived(prefersReducedMotion() ? 0 : 200);
 
-	let open = $state(false);
 	let q = $state('');
 	$effect(() => {
 		q = data.q;
@@ -92,95 +123,22 @@
 <AcademyHeader
 	current="/wiki"
 	lede="Manuals, wiring, procedures and the paperwork behind them, all in one place."
+	status={count}
 	{actions}
 />
-<LibrarySwitch current="documents" />
 
-<form class="search" method="GET" action="/wiki/library" role="search" data-sveltekit-keepfocus>
-	{#each Object.entries(filters) as [k, v] (k)}
-		{#if v}<input type="hidden" name={k} value={v} />{/if}
-	{/each}
-	<Toolbar label="Search and filter the documents">
-		{#snippet search()}
-			<div class="box">
-				<div class="field">
-					<Field
-						id="lib-q"
-						label="Search inside documents"
-						type="search"
-						name="q"
-						icon="search"
-						bind:value={q}
-						placeholder="Model or cable"
-						maxlength={100}
-					/>
-				</div>
-				<Button type="submit" variant="secondary">Search</Button>
-			</div>
-		{/snippet}
-	</Toolbar>
-</form>
-
-<!-- On a phone the chip rows fold behind one worded button, so the documents start sooner. -->
-<div class="fold">
-	<Button
-		type="button"
-		variant="secondary"
-		icon="list"
-		full
-		aria-expanded={open}
-		aria-controls="lib-filters"
-		onclick={() => (open = !open)}
-	>
-		Filter{on ? ` (${on} on)` : ''}
-	</Button>
-</div>
-<div class="filters" class:open id="lib-filters">
-	<div class="wide">
-		<ChipRow label="Kind">
-			{#each kinds as k (k)}
-				<Chip
-					label={LIBRARY_KIND_WORDS[k]}
-					icon={sem('lib-' + k).icon as never}
-					href={toggle('kind', k)}
-					selected={filters.kind === k}
-				/>
-			{/each}
-		</ChipRow>
-	</div>
-	<ChipRow label="Room">
-		{#each LIBRARY_ROOMS as r (r)}
-			<Chip label={r} icon="home" href={toggle('room', r)} selected={filters.room === r} />
-		{/each}
-	</ChipRow>
-	<ChipRow label="Job">
-		{#each jobs as j (j)}
-			<Chip
-				label={GEAR_JOB_WORDS[j]}
-				icon={sem('job-' + j).icon as never}
-				tone={j}
-				href={toggle('job', j)}
-				selected={filters.job === j}
-			/>
-		{/each}
-	</ChipRow>
-	<ChipRow label="Status">
-		{#each statuses as st (st)}
-			<Chip
-				label={LIBRARY_STATUS_WORDS[st]}
-				href={toggle('status', st)}
-				selected={filters.status === st}
-			/>
-		{/each}
-	</ChipRow>
-</div>
-
-<p class="count" role="status">
-	{count}{data.q ? ` matching "${data.q}"` : ''}
-	{#if data.q || on}
-		<a href="/wiki/library">Clear search and filters</a>
-	{/if}
-</p>
+<FilterBar
+	label="Search and filter the documents"
+	searchLabel="Search inside documents"
+	placeholder="Search inside documents"
+	action="/wiki/library"
+	hidden={{ ...filters }}
+	bind:q
+	filters={groups}
+	clearHref={data.q || on ? '/wiki/library' : undefined}
+>
+	{#snippet lead()}<LibrarySwitch current="documents" inline />{/snippet}
+</FilterBar>
 
 {#if shown.length}
 	<ul class="grid">
@@ -211,59 +169,6 @@
 {/if}
 
 <style>
-	.search {
-		margin-bottom: var(--s-3);
-	}
-	.box {
-		display: flex;
-		align-items: flex-end;
-		gap: var(--s-2);
-		min-width: 0;
-	}
-	.field {
-		flex: 1;
-		min-width: 0;
-	}
-	/* Kind takes its own line; room, job and status share the next from 900px. Each is one
-	   scrolling row, never a second one. */
-	.fold {
-		display: none;
-	}
-	.filters {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2) var(--s-6);
-		min-width: 0;
-	}
-	.filters > :global(*) {
-		max-width: 100%;
-		min-width: 0;
-	}
-	.wide {
-		flex: 1 1 100%;
-	}
-	@media (max-width: 639px) {
-		.fold {
-			display: block;
-		}
-		.filters {
-			display: none;
-			flex-direction: column;
-			margin-top: var(--s-3);
-		}
-		.filters.open {
-			display: flex;
-		}
-	}
-	.count {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2) var(--s-4);
-		margin: var(--s-3) 0;
-		font-size: var(--t-sm);
-		color: var(--ink2);
-	}
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));

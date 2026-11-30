@@ -13,6 +13,7 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Gear"
+		status="{data.items.length} {data.items.length === 1 ? 'item' : 'items'}"
 		lede="What we use, what each thing is for and how it is doing. Scan a sticker to jump straight to one."
 	>
 		{#snippet actions()}

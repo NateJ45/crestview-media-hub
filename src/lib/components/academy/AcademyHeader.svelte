@@ -7,10 +7,15 @@
 	import { PageHeader, Tabs } from '#lib/components/ui/index.js';
 	import { academyTabs } from '#lib/team.js';
 
-	let { current, lede, actions }: { current: string; lede: string; actions?: Snippet } = $props();
+	let {
+		current,
+		lede,
+		status,
+		actions
+	}: { current: string; lede: string; status?: string; actions?: Snippet } = $props();
 </script>
 
-<PageHeader title="Academy" sem="academy" {lede} {actions}>
+<PageHeader title="Academy" sem="academy" {lede} {status} {actions}>
 	{#snippet tabs()}
 		<Tabs items={academyTabs(page.data.myRoles)} {current} label="Academy" />
 	{/snippet}
