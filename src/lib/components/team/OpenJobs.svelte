@@ -8,6 +8,7 @@
 	import { Badge, Button, Card, ListRow } from '#lib/components/ui/index.js';
 	import { rise } from '#lib/motion.js';
 	import { longDate } from '#lib/team.js';
+	import DateTile from './DateTile.svelte';
 	import type { OpenJob } from '#lib/server/slot-offers.js';
 
 	let {
@@ -74,13 +75,14 @@
 			{#each shown as j (keyOf(j))}
 				{@const key = keyOf(j)}
 				<ListRow
-					title={longDate(j.date)}
+					title={j.job}
 					meta={j.special ? j.note || 'Special service' : `${j.service} service`}
 				>
 					{#snippet leading()}
-						<Badge tone={j.tone} dot>{j.job}</Badge>
+						<DateTile date={j.date} tone={j.tone} />
 					{/snippet}
 					{#snippet status()}
+						<span class="visually-hidden">{longDate(j.date)}</span>
 						{#if j.offer}<Badge tone="info">You offered</Badge>{/if}
 						{#if !js && result?.offerKey === key && result.message}
 							<span class="said" role="status" in:rise>{result.message}</span>

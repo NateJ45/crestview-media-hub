@@ -6,17 +6,18 @@
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import { faceFor } from '#lib/components/ui/face-for.js';
-	import JobChips from './JobChips.svelte';
 	import ProfilePanel from './ProfilePanel.svelte';
 	import {
 		Avatar,
 		Badge,
 		Button,
+		DataTable,
 		EmptyState,
 		FilterBar,
 		PageHeader,
 		Sheet
 	} from '#lib/components/ui/index.js';
+	import type { Column } from '#lib/components/ui/index.js';
 	import { listFlip, rise } from '#lib/motion.js';
 	import {
 		faceKey,
@@ -64,6 +65,25 @@
 		if (selected) last = selected;
 	});
 	const panel = $derived(selected ?? last);
+
+	// From 1024px the team is a table with fixed columns: name, jobs (three chips at most, then
+	// "+n"), role and note. Narrower, it is the compact list, whose jobs are a row of icons.
+	const MAX_JOBS = 3;
+	const columns: Column<DirectoryPerson>[] = [
+		{
+			key: 'name',
+			label: 'Name',
+			type: 'custom',
+			role: 'primary',
+			value: (p) => p.name,
+			sortable: true
+		},
+		{ key: 'jobs', label: 'Jobs', type: 'custom' },
+		{ key: 'role', label: 'Role', type: 'custom' },
+		{ key: 'does', label: 'Note', type: 'text', value: (p) => p.does ?? '' }
+	];
+	const levelWord = (j: DirectoryPerson['jobs'][number]) =>
+		j.level === 'trained' ? 'trained' : 'training';
 
 	const hrefFor = (p: DirectoryPerson) => `/my/team?who=${encodeURIComponent(p.rota)}`;
 	// SvelteKit 3: `reset: false` replaces noScroll and keepFocus. Opening adds a history
@@ -122,6 +142,60 @@
 	</p>
 
 	{#if shown.length}
+		<div class="table" data-tour="person-card">
+			<DataTable
+				{columns}
+				rows={shown}
+				rowKey={(p) => p.rota}
+				caption="Team directory"
+				sticky={false}
+				onrowclick={(p) => void goto(hrefFor(p), stay)}
+			>
+				{#snippet cell(p, col)}
+					{#if col.key === 'name'}
+						<span class="who">
+							<Avatar name={p.name} face={faceFor(p.rota)} size={40} />
+							<span class="names">
+								<span class="name">{p.name}{p.you ? ' (you)' : ''}</span>
+								{#if p.pronouns}<span class="sub">{p.pronouns}</span>{/if}
+							</span>
+						</span>
+					{:else if col.key === 'jobs'}
+						{#if p.jobs.length}
+							<span class="jchips">
+								{#each p.jobs.slice(0, MAX_JOBS) as j (j.job)}
+									<span
+										class="jchip"
+										class:learning={j.level === 'training'}
+										style:--c="var(--{j.tone})"
+										style:--bg="var(--{j.tone}bg)"
+									>
+										<Icon name={JOB_ICONS[j.job]} size={14} stroke={2.2} />
+										{j.label}<span class="visually-hidden">, {levelWord(j)}</span>
+									</span>
+								{/each}
+								{#if p.jobs.length > MAX_JOBS}
+									<span class="jchip more">
+										+{p.jobs.length - MAX_JOBS}<span class="visually-hidden">
+											more: {p.jobs
+												.slice(MAX_JOBS)
+												.map((j) => j.label)
+												.join(', ')}
+										</span>
+									</span>
+								{/if}
+							</span>
+						{:else}
+							<span class="sub">No jobs yet</span>
+						{/if}
+					{:else if col.key === 'role'}
+						<span class="tags">
+							{#each p.tags as t (t)}<Badge tone="info">{t}</Badge>{/each}
+						</span>
+					{/if}
+				{/snippet}
+			</DataTable>
+		</div>
 		<ul class="rows">
 			{#each shown as p, n (p.rota)}
 				<li
@@ -134,25 +208,32 @@
 						<span class="names">
 							<span class="name">{p.name}{p.you ? ' (you)' : ''}</span>
 							<span class="sub">
-								<span class="main-job">
-									{#if p.jobs.length}
-										{p.jobs[0].label}{p.jobs.length > 1
-											? ' and ' + (p.jobs.length - 1) + ' more'
-											: ''}
-									{:else}
-										No jobs yet
-									{/if}
-								</span>
+								{#if p.jobs.length}
+									<span class="icons">
+										{#each p.jobs as j (j.job)}
+											<span
+												class="ji"
+												class:learning={j.level === 'training'}
+												style:--c="var(--{j.tone})"
+												style:--bg="var(--{j.tone}bg)"
+												title="{j.label}, {levelWord(j)}"
+											>
+												<Icon name={JOB_ICONS[j.job]} size={14} stroke={2.2} />
+												<span class="visually-hidden">{j.label}, {levelWord(j)}</span>
+											</span>
+										{/each}
+									</span>
+								{:else}
+									No jobs yet
+								{/if}
 								{#if p.pronouns}<span class="dot" aria-hidden="true">
 										&middot;
 									</span>{p.pronouns}{/if}
 							</span>
 						</span>
-						<span class="chips"><JobChips jobs={p.jobs} /></span>
 						<span class="tags">
 							{#each p.tags as t (t)}<Badge tone="info">{t}</Badge>{/each}
 						</span>
-						<span class="does">{p.does ?? ''}</span>
 						<span class="go" aria-hidden="true"><Icon name="chevron" size={18} /></span>
 					</a>
 				</li>
@@ -245,34 +326,83 @@
 		justify-content: flex-end;
 		gap: 4px;
 	}
-	.does,
-	.chips {
-		display: none;
-	}
 	.go {
 		color: var(--ink3);
 		display: grid;
 		place-items: center;
 	}
-	@media (min-width: 900px) {
-		.person {
-			grid-template-columns: 40px minmax(160px, 0.7fr) minmax(0, 1.5fr) auto minmax(0, 1fr) 18px;
+	/* Compact list: the jobs are a row of icons in their colours (words for screen readers and on
+	   hover), so a person with four jobs still shows four. */
+	.sub {
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+	}
+	.icons {
+		display: inline-flex;
+		gap: 4px;
+	}
+	.ji {
+		display: inline-grid;
+		place-items: center;
+		width: 24px;
+		height: 24px;
+		border-radius: var(--r-sm);
+		border: 1.5px solid transparent;
+		background: var(--bg);
+		color: var(--c);
+	}
+	.ji.learning {
+		background: transparent;
+		border: 1.5px dashed var(--c);
+	}
+	/* Wide: a table with fixed columns, so every row lines up. */
+	.table {
+		display: none;
+	}
+	.table .tags {
+		justify-content: flex-start;
+	}
+	.jchips {
+		display: flex;
+		flex-wrap: nowrap;
+		gap: 6px;
+	}
+	.jchip {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		min-height: 26px;
+		padding: 0 10px;
+		border: 1.5px solid transparent;
+		border-radius: var(--r-pill);
+		background: var(--bg);
+		color: var(--c);
+		font-size: var(--t-xs);
+		font-weight: 650;
+		line-height: 1.2;
+		white-space: nowrap;
+	}
+	.jchip.learning {
+		background: transparent;
+		border: 1.5px dashed var(--c);
+	}
+	.jchip.more {
+		background: var(--sf2);
+		color: var(--ink2);
+	}
+	.who {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+	@media (min-width: 1024px) {
+		.table {
+			display: block;
 		}
-		.main-job,
-		.dot {
+		.rows {
 			display: none;
-		}
-		.chips {
-			display: block;
-			min-width: 0;
-		}
-		.does {
-			display: block;
-			color: var(--ink2);
-			font-size: var(--t-sm);
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

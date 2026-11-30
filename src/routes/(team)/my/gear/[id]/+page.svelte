@@ -27,7 +27,6 @@
 			>
 				Report a fault
 			</Button>
-			<Button href="/my/help" variant="secondary" icon="bulb">Something's wrong</Button>
 		{/snippet}
 	</PageHeader>
 	{#if sent}<Notice>{sent}</Notice>{/if}

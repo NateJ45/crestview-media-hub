@@ -11,11 +11,12 @@
 	import { haptic } from '#lib/motion.js';
 	import { tick } from 'svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { Badge, Button, Card, PageAside, Ring, Segmented } from '#lib/components/ui/index.js';
+	import { Badge, Button, Card, PageAside, Ring } from '#lib/components/ui/index.js';
 	import { pathNeeds, stepsLeftWords } from '#lib/page-aside.js';
 	import { can } from '#lib/capabilities.js';
 	import { drillsForPath } from '#lib/practice/drills.js';
 	import { page } from '$app/state';
+	import PathPicker from '#lib/components/academy/PathPicker.svelte';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
 	import type { PageProps } from './$types';
@@ -67,15 +68,7 @@
 	</AcademyHeader>
 
 	<div class="jobs" data-tour="path-jobs">
-		<Segmented
-			name="learn-job"
-			legend="Which job"
-			bind:value={job}
-			options={data.paths.map((p) => ({
-				value: p.job,
-				label: `${p.label}, ${p.done} of ${p.total}`
-			}))}
-		/>
+		<PathPicker paths={data.paths} bind:value={job} />
 	</div>
 
 	<PageAside first label="This path at a glance">

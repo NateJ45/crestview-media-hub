@@ -24,7 +24,6 @@
 	import NewsCard from './NewsCard.svelte';
 	import OpenJobs from '#lib/components/team/OpenJobs.svelte';
 	import YourYear from '#lib/components/team/YourYear.svelte';
-	import LevelChip from '#lib/components/game/LevelChip.svelte';
 	import PathCard from '#lib/components/team/PathCard.svelte';
 	import YouCard from '#lib/components/team/YouCard.svelte';
 	import FirstRunCard from '#lib/components/team/FirstRunCard.svelte';
@@ -328,10 +327,13 @@
 					/>
 				</div>{/if}
 			{#if !bare}<div class="o6 you-wide">
-					<YourYear {year} today={data.today} />
-					{#if data.xpRail && data.rota}
-						<LevelChip level={data.xpRail.level} title={data.xpRail.title} xp={data.xpRail.xp} />
-					{/if}
+					<YourYear
+						{year}
+						today={data.today}
+						level={data.xpRail && data.rota
+							? { level: data.xpRail.level, title: data.xpRail.title, xp: data.xpRail.xp }
+							: null}
+					/>
 				</div>{/if}
 			{#if data.path}<div class="o7 you-wide"><PathCard step={data.path} /></div>{/if}
 		</div>

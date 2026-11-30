@@ -7,7 +7,7 @@
 	import Icon from '../Icon.svelte';
 	import ThemeChoice from '../ThemeChoice.svelte';
 	import TextSizeChoice from '../TextSizeChoice.svelte';
-	import { Button, Card, Meter } from '../ui/index.js';
+	import { Button, Card, SegMeter } from '../ui/index.js';
 	import CalendarSubscribe from './CalendarSubscribe.svelte';
 	import InstallSteps from '../pwa/InstallSteps.svelte';
 	import { postAction } from '#lib/forms/enhance.js';
@@ -37,10 +37,14 @@
 		if (fresh.length) done = [...untrack(() => done), ...fresh];
 	});
 	let away = $state(false);
-	// On a phone the steps start folded behind "Show steps" (the card is one 56px row until the
-	// person wants it); from 720px they are always open.
-	let open = $state(false);
 	const count = $derived(steps.filter((s) => done.includes(s.id)).length);
+	// Folded as soon as one step is done, and always on a phone until asked: the card is then one
+	// header row with its count, and "Show steps" opens the list.
+	// svelte-ignore state_referenced_locally
+	let open = $state(
+		count === 0 &&
+			(typeof matchMedia === 'undefined' || !matchMedia('(max-width: 719.98px)').matches)
+	);
 	const all = $derived(count === steps.length);
 
 	async function mark(step: FirstRunStep) {
@@ -147,22 +151,20 @@
 				<span class="wide">
 					<Button size="sm" variant="quiet" onclick={notNow}>Not now</Button>
 				</span>
-				<span class="narrow">
-					<Button
-						size="sm"
-						variant="quiet"
-						aria-expanded={open}
-						aria-controls="fr-body"
-						onclick={() => (open = !open)}
-					>
-						{open ? 'Hide steps' : 'Show steps'}
-					</Button>
-				</span>
+				<Button
+					size="sm"
+					variant="quiet"
+					aria-expanded={open}
+					aria-controls="fr-body"
+					onclick={() => (open = !open)}
+				>
+					{open ? 'Hide steps' : 'Show steps'}
+				</Button>
 			{/snippet}
 			<div class="fr-body" class:open id="fr-body">
 				<div class="fr">
-					<div class="ring">
-						<Meter value={count} max={steps.length} label="Steps done" unit="done" size={96} />
+					<div class="meter">
+						<SegMeter value={count} max={steps.length} label="Steps done" unit="done" thin />
 					</div>
 					{@render list()}
 				</div>
@@ -184,6 +186,9 @@
 	.away {
 		margin: var(--s-3) 0 0;
 	}
+	.fr-body:not(.open) {
+		display: none;
+	}
 	@media (max-width: 719.98px) {
 		.wide {
 			display: none;
@@ -194,9 +199,6 @@
 		.away {
 			display: block;
 		}
-		.fr-body:not(.open) {
-			display: none;
-		}
 	}
 	.fr {
 		display: flex;
@@ -204,8 +206,9 @@
 		gap: var(--s-4) var(--s-5);
 		align-items: flex-start;
 	}
-	.ring {
-		flex: none;
+	.meter {
+		flex: 1 1 100%;
+		min-width: 0;
 	}
 	/* Inline: each step is a tile of the Welcome card's grid (the list itself steps aside). */
 	.steps.inline {

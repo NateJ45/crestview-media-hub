@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The lead of My Sundays: the next shift as one card. When, arrive by, the job (a link to what
-	// it involves), the answer ("I'll be there" or "Change my mind", and "I can't make it", in
+	// it involves), the answer ("I'll be there" or "Change answer", and "I can't make it", in
 	// the same two-button row in every state), how ready you are (checklist) and what is waiting
 	// for you (cover asks), who is beside you, the week's note and the ways into the day. The
 	// ways are there all week and after today's services end, when they point at the next Sunday.
@@ -178,7 +178,7 @@
 							use:busyEnhance={answers.enhance(next.id, next.date, false, hooks)}
 						>
 							<input type="hidden" name="id" value={next.id} />
-							<Button variant="secondary" type="submit" full>Change my mind</Button>
+							<Button variant="secondary" type="submit" full>Change answer</Button>
 						</form>
 					{:else}
 						<form
@@ -399,6 +399,10 @@
 	@media (min-width: 720px) {
 		.facts {
 			grid-template-columns: auto 1fr;
+		}
+		/* No arrival time: the job strip is the whole row, not the first two thirds. */
+		.facts:not(:has(.big)) {
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 	.note::before {

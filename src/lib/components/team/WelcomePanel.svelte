@@ -9,7 +9,7 @@
 	import { page } from '$app/state';
 	import { tourStore } from '#lib/tours/store.svelte.js';
 	import type { TourState } from '#lib/tours/types.js';
-	import { Card, IconButton, ProgressBar } from '../ui/index.js';
+	import { Button, Card, IconButton, SegMeter } from '../ui/index.js';
 	import { postAction } from '#lib/forms/enhance.js';
 	import { rise } from '#lib/motion.js';
 	import { shortDate } from '#lib/team.js';
@@ -81,6 +81,11 @@
 	]);
 	const count = $derived(steps.filter((s) => s.done).length);
 	const pct = $derived(Math.round((count / steps.length) * 100));
+	// All four rows while nothing is done; once one step is, only the next step shows and
+	// "Show all" opens the rest. The count and the meter stay in view either way.
+	// svelte-ignore state_referenced_locally
+	let all = $state(count === 0);
+	const shown = $derived(all ? steps : steps.filter((s) => !s.done).slice(0, 1));
 
 	async function hide() {
 		busy = true;
@@ -114,10 +119,11 @@
 			<IconButton icon="close" label="Hide Getting started" onclick={hide} disabled={busy} />
 		{/snippet}
 		<div class="wbar">
-			<ProgressBar value={count} max={steps.length} label="Steps done" unit="steps" />
+			<SegMeter value={count} max={steps.length} label="Steps done" unit="steps" thin />
 		</div>
 		<ol class="steps">
-			{#each steps as s, i (s.id)}
+			{#each shown as s (s.id)}
+				{@const i = steps.indexOf(s)}
 				<li class:done={s.done}>
 					{#if s.kind === 'post'}
 						<form method="POST" action="/my/get-set-up?/step">
@@ -137,6 +143,13 @@
 				</li>
 			{/each}
 		</ol>
+		{#if count > 0 && count < steps.length}
+			<p class="more">
+				<Button size="sm" variant="quiet" aria-expanded={all} onclick={() => (all = !all)}>
+					{all ? 'Show only the next step' : `Show all ${steps.length} steps`}
+				</Button>
+			</p>
+		{/if}
 		<p class="ask">
 			{#if welcome.coordinators.length}
 				Questions? Ask {welcome.coordinators.join(' or ')}. Nothing is too small.
@@ -234,6 +247,9 @@
 	}
 	.go {
 		color: var(--ink3);
+	}
+	.more {
+		margin: var(--s-1) 0 0;
 	}
 	.ask {
 		margin: var(--s-3) 0 0;
