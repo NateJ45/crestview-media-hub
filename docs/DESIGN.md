@@ -945,7 +945,7 @@ Components in `src/lib/components/live/`. Used on the order page, This Sunday an
 - **Run list and tiles**: the row on now is filled, the row next is tinted, each with its word ("On now", "Next").
 - **Phone order dock** (not live): two lines (where you are and the title, then your cue and "All jobs"), 67px against about 110px; the section chip row fades at an edge that has more.
 - **One day for the page**: while a run is live, This Sunday and the order describe that run's date (`liveTeamDay`), the header says "<service> is live", never "Done"; otherwise the day moves on once every service is packed down.
-- **Sync**: with no push socket open a live run is read about twice a second (`FAST_POLL_MS`, followers about 0.6 to 1s behind); with the sidecar's socket open a push moves them at once and the poll is the 8 second safety net. A screen also reads on window focus.
+- **Sync**: with no push socket open a live run is read once a second (`FAST_POLL_MS`, followers about a second behind; a window focus and the person's own actions still read at once); with the sidecar's socket open a push moves them at once and the poll is the 8 second safety net. A screen also reads on window focus.
 - **After the day**: This Sunday, the order and the checklist move to the next Sunday once every service today is packed down (`currentTeamDay`, `finishedToday`), with a one-line note and, for a coordinator, a link to today's recap.
 
 ## Public pages and blocks
