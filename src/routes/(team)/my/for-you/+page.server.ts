@@ -4,6 +4,13 @@
 // one (locals), never a form field.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
+import { mergeComing, type ComingItem } from '#lib/coming-up.js';
+import { can } from '#lib/capabilities.js';
+import { timeRange } from '#lib/meetings.js';
+import { timeWords } from '#lib/shoots.js';
+import { JOBS } from '#lib/team.js';
+import { sundaysFor } from '#lib/server/db.js';
+import { myUpcomingShoots } from '#lib/server/shoots.js';
 import { forYou, markAllRead, markRead } from '#lib/server/for-you.js';
 import { requireCan } from '#lib/server/guards.js';
 import { answerMeeting, meetingsFor, personalReader, rsvpsFor } from '#lib/server/meetings.js';
@@ -20,16 +27,47 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		personalReader(env.DB, v.rota, v.roles, v.today),
 		rsvpsFor(env.DB, v.key)
 	]);
-	const coming = (await meetingsFor(env.DB, reader, v.today)).slice(0, 4).map((m) => ({
+	const meetings = await meetingsFor(env.DB, reader, v.today);
+	const items: ComingItem[] = meetings.map((m) => ({
+		kind: 'meeting',
+		key: `meeting:${m.slug}`,
 		slug: m.slug,
 		title: m.title,
 		date: m.date,
-		start: m.start,
-		end: m.end,
-		place: m.place,
+		meta: [timeRange(m), m.place].filter(Boolean).join(', '),
 		answer: answers.get(m.slug) ?? null
 	}));
-	return { ...list, coming };
+	// Your own Sundays and shoots join them, so the list reads as one week-by-week agenda.
+	if (v.rota) {
+		for (const r of await sundaysFor(env.DB, v.rota, v.today, 8)) {
+			if (!r.jobs.length || r.away) continue;
+			const roles = r.jobs.map((slot) => JOBS[slot].role);
+			const at = items.find((i) => i.kind === 'sunday' && i.date === r.service.date);
+			if (at) at.meta = [...new Set([...at.meta.split(', '), ...roles])].join(', ');
+			else
+				items.push({
+					kind: 'sunday',
+					key: `sunday:${r.service.date}`,
+					date: r.service.date,
+					title: 'Your Sunday',
+					meta: [...new Set(roles)].join(', '),
+					href: '/my'
+				});
+		}
+	}
+	if (v.rota && can(v.roles, 'shoots.read')) {
+		for (const sh of await myUpcomingShoots(env.DB, v.rota, v.today))
+			items.push({
+				kind: 'shoot',
+				key: `shoot:${sh.id}`,
+				date: sh.date,
+				title: sh.title,
+				meta: [timeWords(sh), sh.place].filter(Boolean).join(', '),
+				href: `/my/shoots?open=${encodeURIComponent(sh.id)}`
+			});
+	}
+	const coming = mergeComing(items);
+	return { ...list, coming, today: v.today };
 };
 
 export const actions: Actions = {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The Sheet's Setup tab, read only: service times (before and after the swap), the next
 	// swap date, who the coordinators are and any special services, as tables.
-	import { Card, DataTable, EmptyState } from '#lib/components/ui/index.js';
+	import { Card, DataTable, EmptyState, SetupSteps } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import PushAdminCard from '#lib/components/pwa/PushAdminCard.svelte';
@@ -116,6 +116,20 @@
 {/if}
 
 <div class="dash" data-tour="setup-more">
+	{#each data.cards as c (c.id)}
+		<SetupSteps
+			class={data.cards.length >= 3
+				? 's-4 m-12'
+				: data.cards.length === 2
+					? 's-6 m-12'
+					: 's-12 m-12'}
+			id={c.id}
+			title={c.title}
+			lede={c.lede}
+			steps={c.steps}
+			dismissAction="/admin/setup?/setupAway"
+		/>
+	{/each}
 	<SearchSetup
 		units={data.search.units}
 		built={data.search.builtAt ? fmtAgo(data.search.builtAt, Date.now()).toLowerCase() : ''}

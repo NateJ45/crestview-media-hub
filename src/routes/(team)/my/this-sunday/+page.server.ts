@@ -4,6 +4,7 @@ import { env } from 'cloudflare:workers';
 import { todayIso } from '#lib/server/db.js';
 import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
+import { helpFor } from '#lib/server/help-links.js';
 import { requireCan } from '#lib/server/guards.js';
 import { loadServiceDays } from '#lib/server/live-board.js';
 import { liveTeamDay, loadLivePage } from '#lib/server/live-page.js';
@@ -28,7 +29,15 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		loadLivePage(env.DB, viewer, new Date(), { team, days }),
 		team.date ? worshipWeek(env.DB, team.date) : Promise.resolve(null)
 	]);
+	// "Help for this job": only for the viewer's own job on this Sunday.
+	const help = yours
+		? await helpFor(
+				env.DB,
+				mine.next!.jobs.map((j) => j.tone)
+			)
+		: [];
 	return {
+		help,
 		team,
 		day: days.day,
 		...live,

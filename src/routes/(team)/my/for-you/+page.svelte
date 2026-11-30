@@ -34,5 +34,5 @@
 		{/snippet}
 	</PageHeader>
 
-	<Inbox items={data.items} coming={data.coming} />
+	<Inbox items={data.items} coming={data.coming} today={data.today} />
 </div>

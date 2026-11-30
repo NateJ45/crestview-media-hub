@@ -26,7 +26,7 @@
 	);
 </script>
 
-<Card class={extra} sem="phone-push" title="Notifications to phones" level={3}>
+<Card class={extra} sem="phone-push" title="Notifications to phones" titleId="push-card" level={3}>
 	{#snippet action()}
 		<Badge tone={word === 'On' ? 'ok' : word === 'Testing' ? 'warn' : 'neutral'}>
 			<Icon

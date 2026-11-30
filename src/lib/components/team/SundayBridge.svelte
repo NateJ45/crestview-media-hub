@@ -18,6 +18,7 @@
 	import { serviceOfGroup } from '#lib/live-run.js';
 	import ServiceBoard from '#lib/components/team/ServiceBoard.svelte';
 	import ScheduleStrip from '#lib/components/team/ScheduleStrip.svelte';
+	import HelpLinks from '#lib/components/team/HelpLinks.svelte';
 	import RunTimeline from '#lib/components/console/RunTimeline.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
@@ -324,6 +325,10 @@
 								</Button>
 							</div>
 						</section>
+					{/if}
+
+					{#if data.help?.length}
+						<section class="blk help"><HelpLinks links={data.help} id="help-sunday" /></section>
 					{/if}
 
 					{#each t.rows as row (row.id)}

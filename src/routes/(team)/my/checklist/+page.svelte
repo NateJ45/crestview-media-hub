@@ -34,6 +34,7 @@
 		tickedNow,
 		type QueuedTick
 	} from '#lib/tick-queue.js';
+	import HelpLinks from '#lib/components/team/HelpLinks.svelte';
 	import ChecklistPeek from '#lib/components/search/ChecklistPeek.svelte';
 	import type { PageProps } from './$types';
 
@@ -317,6 +318,7 @@
 				{/if}
 			</div>
 			<div class="rail">
+				<HelpLinks links={data.help} />
 				{#if brush.length}
 					<Card title="Brush up before Sunday" figure="free" pad="flush">
 						<ul class="ui-list">

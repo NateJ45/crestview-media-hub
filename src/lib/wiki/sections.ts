@@ -38,7 +38,7 @@ export function sectionOf(page: { slug: string; area?: string }): SectionLook {
 }
 
 /** The guide section for each checklist job key. */
-const JOB_AREA: Record<string, string> = {
+export const JOB_AREA: Record<string, string> = {
 	sound: 'sound',
 	pp: 'slides',
 	stream: 'stream',

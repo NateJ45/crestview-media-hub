@@ -6,6 +6,7 @@ import { listChecklists, todayIso } from '#lib/server/db.js';
 import { checklistSlug } from '#lib/checklists.js';
 import { applyTicks, cleanOp, loadChecklist } from '#lib/server/team-ticks.js';
 import { listPages } from '#lib/server/wiki.js';
+import { helpFor } from '#lib/server/help-links.js';
 import { guideForJob } from '#lib/wiki/sections.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -30,7 +31,14 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			? { slug: own.slug, title: own.title }
 			: guideForJob(pages, l.tone, l.service);
 	}
-	return { checklist, guides, peek };
+	// "Help for this job": the guides and help cards for these jobs, not the guide already linked.
+	const exclude = Object.values(guides).flatMap((g) => (g ? [g.slug] : []));
+	const help = await helpFor(
+		env.DB,
+		checklist.lists.map((l) => l.tone),
+		{ exclude, pages }
+	);
+	return { checklist, guides, peek, help };
 };
 
 export const actions: Actions = {

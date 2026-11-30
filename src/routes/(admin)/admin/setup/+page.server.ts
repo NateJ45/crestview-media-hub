@@ -3,8 +3,12 @@ import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { isPushMode } from '#lib/push-rules.js';
+import { isSetupCardId, visibleSetupCards } from '#lib/setup-steps.js';
 import { setupData } from '#lib/server/admin-data.js';
+import { listSends } from '#lib/server/email-api.js';
 import { audit, todayIso } from '#lib/server/db.js';
+import { firstRunFor, markStep } from '#lib/server/first-run.js';
+import { formsInApp } from '#lib/server/forms.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { pushSetting, pushStatus, sendTest, setPushMode } from '#lib/server/push.js';
@@ -19,15 +23,31 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
 	const person = personKey(locals);
-	const [setup, index, ai, setting, status] = await Promise.all([
+	const [setup, index, ai, setting, status, mine, sends] = await Promise.all([
 		setupData(env.DB),
 		indexStatus(env.DB),
 		providers().then((p) => aiStates(env.DB, p)),
 		pushSetting(env.DB),
-		pushStatus(env.DB, env, person)
+		pushStatus(env.DB, env, person),
+		firstRunFor(env.DB, person),
+		listSends(env.DB, 1)
 	]);
+	// "Switching it on" cards: only for the people who can switch these on (admins), and only
+	// the ones this person has not put away.
+	const cards = can(locals.roles, 'push.manage')
+		? visibleSetupCards(
+				{
+					pushKeys: status.keys,
+					pushMode: setting.mode,
+					formsInApp: formsInApp(env),
+					emailsTried: sends.length > 0
+				},
+				mine.done
+			)
+		: [];
 	return {
 		...setup,
+		cards,
 		search: {
 			...index,
 			ai,
@@ -63,6 +83,14 @@ export const actions: Actions = {
 		const on = f.get('on') === '1';
 		await setAi(env.DB, feature, on, rota);
 		return { message: on ? 'Switched on.' : 'Switched off.' };
+	},
+	// "Not now" on a Switching-it-on card: remembered per person, nothing is switched.
+	setupAway: async ({ request, locals, url }) => {
+		requireCan(locals, 'push.manage', url);
+		const step = (await request.formData()).get('step');
+		if (!isSetupCardId(step)) return fail(400, { message: 'That card is not on the list.' });
+		await markStep(env.DB, personKey(locals), step);
+		return { message: 'Put away.' };
 	},
 	// Notifications to phones: the Sheet's Setup stays read only; this switch lives in the hub.
 	pushMode: async ({ locals, url, request }) => {
