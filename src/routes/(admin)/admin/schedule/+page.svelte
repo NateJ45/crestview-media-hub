@@ -14,6 +14,7 @@
 	import { SLOT_INFO, cellKey, shown } from '#lib/admin-info.js';
 	import { CellEdits } from '#lib/admin-cells.svelte.js';
 	import { rise, vtName } from '#lib/motion.js';
+	import { edgeFade } from '#lib/edge-fade.js';
 	import {
 		Badge,
 		Button,
@@ -114,13 +115,14 @@
 		};
 	}
 
-	/** What standby, learning, away and the note hold, in a few words. */
-	function extras(s: Svc): string {
+	/** The one quiet line under a Sunday's date: how its filled jobs stand. Standby, learning,
+	 *  away and the note are in the Sunday's panel, not here. */
+	function summary(s: Svc): string {
+		const t = tally(s);
 		const out: string[] = [];
-		if (s.standby) out.push(`Standby ${s.standby}`);
-		if (s.learning) out.push(`Learning ${s.learning}`);
-		if (s.away.length) out.push(`${s.away.length} away`);
-		if (s.note) out.push(s.note);
+		if (s.special) out.push('Special');
+		if (t.confirmed) out.push(`${t.confirmed} confirmed`);
+		if (t.notYet) out.push(`${t.notYet} not yet`);
 		return out.join(', ');
 	}
 	const open = (id: string) => {
@@ -225,7 +227,7 @@
 				onopen={open}
 			/>
 		{:else}
-			<div class="adm-grid" data-tour="schedule-board">
+			<div class="adm-grid" data-tour="schedule-board" use:edgeFade={{ left: false }}>
 				<table>
 					<caption class="visually-hidden">Schedule, next {data.weeks} weeks</caption>
 					<thead>
@@ -266,11 +268,8 @@
 											{:else}
 												<Badge tone="ok">All filled</Badge>
 											{/if}
-											{#if t.confirmed}<Badge tone="ok">{t.confirmed} confirmed</Badge>{/if}
-											{#if t.notYet}<Badge tone="neutral">{t.notYet} not yet</Badge>{/if}
-											{#if s.special}<Badge tone="info">Special</Badge>{/if}
 										</span>
-										{#if extras(s)}<span class="adm-meta">{extras(s)}</span>{/if}
+										{#if summary(s)}<span class="adm-meta">{summary(s)}</span>{/if}
 									</button>
 								</th>
 								{#each slotKeys as k (k)}
@@ -285,9 +284,9 @@
 									>
 										{#if v === ''}
 											{#if isCreativeSlot(k)}
-												<span class="fill">Add</span>
+												<span class="adm-opt">Add</span>
 											{:else}
-												<span class="fill"><Badge tone="warn">Needed</Badge></span>
+												<span class="adm-fill">Needed</span>
 											{/if}
 										{:else}
 											<strong class:muted={v === NOT_NEEDED}>{shown(v)}</strong>
@@ -512,6 +511,13 @@
 	.edge {
 		border-left: 1px solid var(--ln2);
 	}
+	/* The date reads on one line where it can (the sticky first column). */
+	tbody th {
+		min-width: 9.5rem;
+	}
+	tbody th strong {
+		white-space: nowrap;
+	}
 	td > strong {
 		display: block;
 	}
@@ -521,16 +527,6 @@
 	}
 	.gapcell {
 		background: var(--warnbg);
-	}
-	.fill {
-		display: inline-flex;
-		align-items: center;
-		min-height: 40px;
-		padding: 0 var(--s-4);
-		border: 2px dashed var(--warn);
-		border-radius: var(--r-pill);
-		color: var(--warn);
-		font-weight: 700;
 	}
 	.day {
 		display: flex;

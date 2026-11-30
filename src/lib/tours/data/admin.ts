@@ -313,7 +313,11 @@ export const adminTours: Tour[] = [
 		'rota.read',
 		['/admin/training'],
 		[
-			at('training-view', 'Table, board, courses', 'Three ways to look at who can do what.'),
+			at(
+				'training-view',
+				'Table or board',
+				'Two ways to look at who can do what. Courses are on their own tab.'
+			),
 			at('training-main', 'Who can do what', 'This is the Training tab of the rota Sheet.', 'top'),
 			at(
 				null,
