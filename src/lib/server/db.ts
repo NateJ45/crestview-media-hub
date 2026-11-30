@@ -454,13 +454,14 @@ export async function personByEmail(db: D1Database, email: string): Promise<Pers
 }
 
 export async function listTraining(db: D1Database): Promise<Training[]> {
+	// Sorted here, not by SQL: an `ORDER BY sort` on this table made the local database take ~150ms
+	// (a temp-file sort on Windows) for eleven rows, on every Academy and People page.
 	const { results } = await db
-		.prepare(
-			`SELECT name, camera, sound, pro, stream, note, photo, video FROM training ORDER BY sort`
-		)
-		.all<Training & { photo: string | null; video: string | null }>();
+		.prepare(`SELECT name, camera, sound, pro, stream, note, photo, video, sort FROM training`)
+		.all<Training & { photo: string | null; video: string | null; sort: number }>();
+	results.sort((a, b) => a.sort - b.sort);
 	// Photo and Video are only on a row when the Training tab has the column (NULL otherwise).
-	return results.map(({ photo, video, ...t }) => ({
+	return results.map(({ photo, video, sort: _sort, ...t }) => ({
 		...t,
 		...(photo === null || photo === undefined ? {} : { photo }),
 		...(video === null || video === undefined ? {} : { video })

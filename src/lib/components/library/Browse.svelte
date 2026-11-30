@@ -122,6 +122,7 @@
 
 <AcademyHeader
 	current="/wiki"
+	title="Documents"
 	lede="Manuals, wiring, procedures and the paperwork behind them, all in one place."
 	status={count}
 	{actions}

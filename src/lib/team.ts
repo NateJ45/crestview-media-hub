@@ -171,10 +171,11 @@ export function worshipCurrent(pathname: string, href: string): boolean {
  * the home and a link under the courses (decided 2026-11-29). Progress is the fifth tab (the game
  * layer, DESIGN.md "Game layer"); five is the most an Academy may have.
  */
-export function academyTabs(roles: readonly AnyRole[] | undefined) {
+export function academyTabs(roles: readonly AnyRole[] | undefined, hasCourses = true) {
 	return [
 		{ href: '/my/learn', label: 'Home' },
-		{ href: '/my/learn/courses', label: 'Courses' },
+		// Courses show up once one is published; an empty tab is a dead end.
+		...(hasCourses ? [{ href: '/my/learn/courses', label: 'Courses' }] : []),
 		...(can(roles ?? [], 'team.enter')
 			? [{ href: '/my/learn/paths', label: 'Paths', name: 'Job paths' }]
 			: []),

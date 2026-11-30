@@ -86,6 +86,13 @@
 						{#snippet leading()}<SectionIcon look={sectionOf(n)} />{/snippet}
 					</ListRow>
 				{/each}
+				{#if academy}
+					<ListRow
+						title="Churchfront video library"
+						meta="Free video training for church sound, camera and stream teams"
+						href="/my/learn/churchfront"
+					/>
+				{/if}
 			</ul>
 		</Card>
 

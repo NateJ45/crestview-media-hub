@@ -4,6 +4,7 @@
 	import { plural } from '#lib/format.js';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import BadgeShelf from '#lib/components/game/BadgeShelf.svelte';
+	import CloseToEarning from '#lib/components/game/CloseToEarning.svelte';
 	import Fold from '#lib/components/game/Fold.svelte';
 	import LevelCard from '#lib/components/game/LevelCard.svelte';
 	import LevelLadder from '#lib/components/game/LevelLadder.svelte';
@@ -96,6 +97,7 @@
 
 		<div class="s-12">
 			<Card title="Badges" pad="md" figure="{earnedCount} of {BADGES.length}">
+				<CloseToEarning goals={data.close} />
 				<BadgeShelf earned={data.earned} />
 			</Card>
 		</div>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Team directory: a card per person filling the width, filter chips by job and for
+	// Team directory: one compact row per person filling the width, filter chips by job and for
 	// coordinators, a name box, and one person's profile in a sheet or side panel. The open
 	// person is in the address (?who=), so search results and links can point at them.
 	import { goto } from '$app/navigation';
@@ -66,14 +66,17 @@
 	const panel = $derived(selected ?? last);
 
 	const hrefFor = (p: DirectoryPerson) => `/my/team?who=${encodeURIComponent(p.rota)}`;
-	const stay = { noScroll: true, keepFocus: true, replaceState: true };
+	// SvelteKit 3: `reset: false` replaces noScroll and keepFocus. Opening adds a history
+	// entry so the browser's Back button closes the profile; closing replaces it, so
+	// Back never reopens it.
+	const stay = { reset: false };
 	function openPerson(e: MouseEvent, p: DirectoryPerson) {
 		if (e.metaKey || e.ctrlKey || e.shiftKey) return;
 		e.preventDefault();
 		void goto(hrefFor(p), stay);
 	}
 	function setOpen(open: boolean) {
-		if (!open && who) void goto('/my/team', stay);
+		if (!open && who) void goto('/my/team', { ...stay, replaceState: true });
 	}
 </script>
 
@@ -119,7 +122,7 @@
 	</p>
 
 	{#if shown.length}
-		<ul class="grid">
+		<ul class="rows">
 			{#each shown as p, n (p.rota)}
 				<li
 					data-tour={n === 0 ? 'person-card' : undefined}
@@ -127,20 +130,30 @@
 					in:rise={{ duration: 160 }}
 				>
 					<a class="person" href={hrefFor(p)} onclick={(e) => openPerson(e, p)}>
-						<span class="top">
-							<Avatar name={p.name} face={faceFor(p.rota)} size={56} />
-							<span class="names">
-								<span class="name">{p.name}{p.you ? ' (you)' : ''}</span>
-								{#if p.pronouns}<span class="sub">{p.pronouns}</span>{/if}
-								{#if p.tags.length}
-									<span class="tags">
-										{#each p.tags as t (t)}<Badge tone="info">{t}</Badge>{/each}
-									</span>
-								{/if}
+						<Avatar name={p.name} face={faceFor(p.rota)} size={40} />
+						<span class="names">
+							<span class="name">{p.name}{p.you ? ' (you)' : ''}</span>
+							<span class="sub">
+								<span class="main-job">
+									{#if p.jobs.length}
+										{p.jobs[0].label}{p.jobs.length > 1
+											? ' and ' + (p.jobs.length - 1) + ' more'
+											: ''}
+									{:else}
+										No jobs yet
+									{/if}
+								</span>
+								{#if p.pronouns}<span class="dot" aria-hidden="true">
+										&middot;
+									</span>{p.pronouns}{/if}
 							</span>
 						</span>
-						<JobChips jobs={p.jobs} />
+						<span class="chips"><JobChips jobs={p.jobs} /></span>
+						<span class="tags">
+							{#each p.tags as t (t)}<Badge tone="info">{t}</Badge>{/each}
+						</span>
 						<span class="does">{p.does ?? ''}</span>
+						<span class="go" aria-hidden="true"><Icon name="chevron" size={18} /></span>
 					</a>
 				</li>
 			{/each}
@@ -176,49 +189,34 @@
 		flex: 1 1 240px;
 		margin: 0;
 	}
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-		gap: var(--gutter);
+	.rows {
 		margin: 0;
 		padding: 0;
 		list-style: none;
-	}
-	li {
-		display: flex;
-		min-width: 0;
-	}
-	.person {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-3);
-		min-width: 0;
-		padding: var(--s-4);
 		border: 1px solid var(--ln);
 		border-radius: var(--r-lg);
 		background: var(--sf);
-		color: var(--ink);
-		text-decoration: none;
-		box-shadow: var(--e-1);
-		transition:
-			border-color var(--dur-1) var(--ease-out),
-			box-shadow var(--dur-2) var(--ease-out),
-			transform var(--dur-2) var(--ease-out);
+		overflow: clip;
 	}
-	.person:hover {
-		border-color: var(--acc);
-		box-shadow: var(--e-2);
-		transform: translateY(-2px);
+	li + li {
+		border-top: 1px solid var(--ln);
 	}
-	.person:active {
-		transform: translateY(0);
-	}
-	.top {
-		display: flex;
+	.person {
+		display: grid;
+		grid-template-columns: 40px minmax(0, 1fr) auto 18px;
 		align-items: center;
 		gap: var(--s-3);
-		min-width: 0;
+		min-height: 64px;
+		padding: var(--s-2) var(--s-4);
+		color: var(--ink);
+		text-decoration: none;
+		transition: background var(--dur-1) var(--ease-out);
+	}
+	.person:hover {
+		background: var(--accbg);
+	}
+	.person:active {
+		background: var(--accbg);
 	}
 	.names {
 		display: grid;
@@ -226,30 +224,60 @@
 		min-width: 0;
 	}
 	.name {
-		font-size: var(--t-lg);
 		font-weight: 700;
-		overflow-wrap: anywhere;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.sub {
 		color: var(--ink3);
 		font-size: var(--t-sm);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.dot {
+		margin: 0 2px;
 	}
 	.tags {
 		display: flex;
 		flex-wrap: wrap;
+		justify-content: flex-end;
 		gap: 4px;
 	}
-	.does {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-		overflow-wrap: anywhere;
+	.does,
+	.chips {
+		display: none;
+	}
+	.go {
+		color: var(--ink3);
+		display: grid;
+		place-items: center;
+	}
+	@media (min-width: 900px) {
+		.person {
+			grid-template-columns: 40px minmax(160px, 0.7fr) minmax(0, 1.5fr) auto minmax(0, 1fr) 18px;
+		}
+		.main-job,
+		.dot {
+			display: none;
+		}
+		.chips {
+			display: block;
+			min-width: 0;
+		}
+		.does {
+			display: block;
+			color: var(--ink2);
+			font-size: var(--t-sm);
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.person {
 			transition: none;
-		}
-		.person:hover {
-			transform: none;
 		}
 	}
 </style>

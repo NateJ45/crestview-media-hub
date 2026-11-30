@@ -60,8 +60,7 @@
 		({ displayName, pronouns, bio, does, fact, phone, showEmail, showPhone } = p);
 	});
 
-	let savingAbout = $state(false);
-	let savingShare = $state(false);
+	let saving = $state(false);
 	let dismissing = $state(false);
 </script>
 
@@ -76,12 +75,28 @@
 	</Card>
 </div>
 
+<!-- One card, one form, one Save: the words, then what teammates can see. -->
 <Card title="About me" link={{ href: '/my/team', label: 'See the team' }}>
+	{#if profile.nudge}
+		<div class="nudge" transition:rise>
+			<p>
+				<strong>New people need a way to reach a coordinator.</strong> Think about turning on your email
+				or phone below.
+			</p>
+			<form
+				method="POST"
+				action="?/nudge"
+				use:busyEnhance={{ busy: (b) => (dismissing = b), toast: true }}
+			>
+				<Button type="submit" size="sm" variant="quiet" busy={dismissing}>Not now</Button>
+			</form>
+		</div>
+	{/if}
 	<form
 		method="POST"
-		action="?/about"
+		action="?/profile"
 		class="stack"
-		use:busyEnhance={{ busy: (b) => (savingAbout = b), toast: true, reset: false }}
+		use:busyEnhance={{ busy: (b) => (saving = b), toast: true, reset: false }}
 	>
 		{#if profile.textHidden}
 			<p class="note-bad" role="status">
@@ -135,28 +150,8 @@
 			error={errors.fact}
 			bind:value={fact}
 		/>
-		<div><Button type="submit" busy={savingAbout}>Save about me</Button></div>
-	</form>
-</Card>
-
-<div id="sharing">
-	<Card title="What teammates can see">
-		<div class="stack">
-			{#if profile.nudge}
-				<div class="nudge" transition:rise>
-					<p>
-						<strong>New people need a way to reach a coordinator.</strong> Think about turning on your
-						email or phone below.
-					</p>
-					<form
-						method="POST"
-						action="?/nudge"
-						use:busyEnhance={{ busy: (b) => (dismissing = b), toast: true }}
-					>
-						<Button type="submit" size="sm" variant="quiet" busy={dismissing}>Not now</Button>
-					</form>
-				</div>
-			{/if}
+		<div id="sharing" class="share">
+			<h3>What teammates can see</h3>
 			<p class="who">
 				Whatever you switch on is shown to signed-in Media Team members on the team directory.
 				Coordinators can already see the Roster.
@@ -170,47 +165,62 @@
 					</span>
 				</p>
 			{/if}
-			<form
-				method="POST"
-				action="?/sharing"
-				class="stack"
-				use:busyEnhance={{ busy: (b) => (savingShare = b), toast: true, reset: false }}
-			>
-				<Field
-					label="Show my email to teammates"
-					id="p-show-email"
-					type="checkbox"
-					name="showEmail"
-					disabled={profile.sharingLocked}
-					hint={profile.email ? profile.email : 'There is no email for you on the Roster.'}
-					bind:checked={showEmail}
-				/>
-				<Field
-					label="My phone number (optional)"
-					id="p-phone"
-					name="phone"
-					type="tel"
-					autocomplete="tel"
-					maxlength={PROFILE_LIMITS.phone}
-					hint="The hub does not copy numbers from the rota, so add yours if you want to share it."
-					error={sharingError || undefined}
-					bind:value={phone}
-				/>
-				<Field
-					label="Show my phone number to teammates"
-					id="p-show-phone"
-					type="checkbox"
-					name="showPhone"
-					disabled={profile.sharingLocked}
-					bind:checked={showPhone}
-				/>
-				<div><Button type="submit" busy={savingShare}>Save sharing</Button></div>
-			</form>
+			<Field
+				label="Show my email to teammates"
+				id="p-show-email"
+				type="checkbox"
+				name="showEmail"
+				disabled={profile.sharingLocked}
+				hint={profile.email ? profile.email : 'There is no email for you on the Roster.'}
+				bind:checked={showEmail}
+			/>
+			<Field
+				label="My phone number (optional)"
+				id="p-phone"
+				name="phone"
+				type="tel"
+				autocomplete="tel"
+				maxlength={PROFILE_LIMITS.phone}
+				hint="The hub does not copy numbers from the rota, so add yours if you want to share it."
+				error={sharingError || undefined}
+				bind:value={phone}
+			/>
+			<Field
+				label="Show my phone number to teammates"
+				id="p-show-phone"
+				type="checkbox"
+				name="showPhone"
+				disabled={profile.sharingLocked}
+				bind:checked={showPhone}
+			/>
 		</div>
-	</Card>
-</div>
+		<div class="save"><Button type="submit" busy={saving}>Save my profile</Button></div>
+	</form>
+</Card>
 
 <style>
+	.share {
+		display: grid;
+		gap: var(--s-4);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--ln);
+	}
+	.share h3 {
+		margin: 0;
+		font-size: var(--t-md);
+	}
+	.save {
+		position: sticky;
+		bottom: 8px;
+		padding: var(--s-3) 0 0;
+		background: linear-gradient(to bottom, transparent, var(--sf) 30%);
+	}
+	/* Below 1024px the tab bar sits at the bottom: keep the Save above it. */
+	@media (max-width: 1023px) {
+		.save {
+			bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 8px);
+		}
+	}
 	.who {
 		margin: 0;
 		color: var(--ink2);

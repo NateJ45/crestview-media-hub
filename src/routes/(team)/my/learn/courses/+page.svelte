@@ -50,7 +50,7 @@
 			{/if}
 		{:else}
 			<EmptyState title="No courses yet" icon="book">
-				The coordinators are writing them. Your job path has guides and videos in the meantime.
+				Courses are being written; your job path has guides and videos in the meantime.
 				{#snippet action()}
 					{#if can(page.data.myRoles, 'team.enter')}
 						<Button href="/my/learn/paths" variant="secondary">See your job path</Button>
@@ -63,14 +63,16 @@
 	</section>
 
 	<!-- The courses are what you came for; the rhythm and milestones come after them. -->
-	<div class="grid-2">
-		<LearningRhythm
-			weeks={data.rhythm.weeks}
-			words={data.rhythm.words}
-			teamMonth={data.teamMonth}
-		/>
-		<Milestones items={data.milestones} show={2} />
-	</div>
+	{#if data.courses.length}
+		<div class="grid-2">
+			<LearningRhythm
+				weeks={data.rhythm.weeks}
+				words={data.rhythm.words}
+				teamMonth={data.teamMonth}
+			/>
+			<Milestones items={data.milestones} show={2} />
+		</div>
+	{/if}
 
 	<p class="more-link">
 		Want more video? <a href="/my/learn/churchfront">Churchfront has a free training library</a>.

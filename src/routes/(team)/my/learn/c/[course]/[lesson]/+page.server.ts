@@ -6,7 +6,13 @@ import { doneParam, lessonSlug } from '#lib/courses.js';
 import { parseWiki } from '#lib/editor/markdown.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
-import { lessonMarks, liveCourse, liveCourseFor, markLesson } from '#lib/server/courses.js';
+import {
+	lessonMarks,
+	lessonTitles,
+	liveCourse,
+	liveCourseFor,
+	markLesson
+} from '#lib/server/courses.js';
 import { assetIdsIn, assetSizes, getPageBySlug } from '#lib/server/wiki.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -27,7 +33,19 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 	const done = new Set(marks.map((m) => m.lessonId));
 	const next = course.meta.lessons[i + 1];
 	const prev = course.meta.lessons[i - 1];
+	// The next three lessons, with their titles, for the "Up next" list under the lesson.
+	const titles = await lessonTitles(env.DB);
+	const ahead = course.meta.lessons.slice(i + 1, i + 4);
 	return {
+		upNext: {
+			lessons: ahead.map((x, k) => ({
+				id: x.id,
+				n: i + 2 + k,
+				title: titles.get(x.guide)?.title ?? 'Lesson',
+				minutes: x.minutes
+			})),
+			quiz: i + 4 >= course.meta.lessons.length
+		},
 		course: { slug: course.slug, title: course.title },
 		lesson: {
 			id: lesson.id,

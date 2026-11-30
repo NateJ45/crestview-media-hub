@@ -170,13 +170,6 @@
 <div class="page-wrap page-col">
 	<PageHeader title={welcome ? `Welcome, ${data.rota}` : `${hello}, ${data.rota}`} {status} />
 
-	{#if welcome}
-		<WelcomePanel name={data.rota} {welcome} plan={data.newcomer.plan}>
-			{#snippet setup()}
-				{#if showFirst}<FirstRunCard inline state={data.firstRun} calendar={data.calendar} />{/if}
-			{/snippet}
-		</WelcomePanel>
-	{/if}
 	<!-- One column on a phone, in this order: the next shift, what needs you (cover asks, open jobs),
 	     your next Sundays, fixes and news, your year, your path, "Get set up". From 1280px two
 	     columns: the shift and the Sundays on the left, what needs you and your numbers on the right. -->
@@ -211,6 +204,12 @@
 					</Card>
 				{/if}
 			</div>
+
+			<!-- Getting started comes second on a phone: the hero (your next Sunday and "I'll be
+			     there") is always the first thing. -->
+			{#if welcome}<div style="order: 2">
+					<WelcomePanel {welcome} plan={data.newcomer.plan} firstRun={data.firstRun} />
+				</div>{/if}
 
 			{#if !bare}<Card
 					class="o4"

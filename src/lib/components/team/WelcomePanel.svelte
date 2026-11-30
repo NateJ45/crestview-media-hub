@@ -1,48 +1,93 @@
 <script lang="ts">
-	// What My Sundays leads with while someone is new (newcomer.ts): their first Sunday and the
-	// pack, their coordinator, the first steps of the job they were curious about, and Get set up
-	// (passed in as `setup`). Cards stretch to fill the row. "Hide this" is remembered in D1,
-	// with Undo. The pictures come from the shared Avatar. docs/DESIGN.md "Welcome panel".
-	import type { Snippet } from 'svelte';
+	// "Getting started" while someone is new (newcomer.ts): ONE short card of four steps with a
+	// percent and a close button, under the hero (their next Sunday and "I'll be there"), never
+	// above it. Each step is a whole row you can tap: the tour, your profile, the First Sunday
+	// pack and the first path. The rest of "Get set up" (calendar, look, phone) lives in
+	// Settings and the Get set up card that follows once this is hidden. "Hide this" is
+	// remembered in D1, with Undo. docs/DESIGN.md "Welcome panel".
 	import Icon from '../Icon.svelte';
 	import { page } from '$app/state';
 	import { tourStore } from '#lib/tours/store.svelte.js';
 	import type { TourState } from '#lib/tours/types.js';
-	import { Avatar, Badge, Button, Card, IconTile, JobCell } from '../ui/index.js';
+	import { Card, IconButton, ProgressBar } from '../ui/index.js';
 	import { postAction } from '#lib/forms/enhance.js';
 	import { rise } from '#lib/motion.js';
-	import { longDate } from '#lib/team.js';
+	import { shortDate } from '#lib/team.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import type { FirstRunState } from '#lib/first-run.js';
 	import type { NewcomerView } from '#lib/server/newcomer.js';
 
 	let {
-		name,
 		welcome,
 		plan,
-		setup
+		firstRun
 	}: {
-		name: string;
 		welcome: NonNullable<NewcomerView['welcome']>;
 		plan: NewcomerView['plan'];
-		setup?: Snippet;
+		firstRun: FirstRunState;
 	} = $props();
 
-	type Tone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	let busy = $state(false);
 
 	const toured = $derived.by(() => {
 		const server = page.data.tours as TourState | undefined;
 		return (
-			!!server && !!tourStore.view(server).seen['tour:welcome-team']?.outcomes.includes('finished')
+			firstRun.done.includes('tour') ||
+			(!!server &&
+				!!tourStore.view(server).seen['tour:welcome-team']?.outcomes.includes('finished'))
 		);
 	});
+
+	const job = $derived(welcome.jobs[0] ?? null);
+	const pathHref = $derived(job ? `/my/learn/paths?job=${job.job}` : '/my/learn/paths');
+
+	// The four steps, in the order a first week goes.
+	const steps = $derived([
+		{
+			id: 'tour',
+			title: 'Take the 30-second tour',
+			meta: 'Where your Sundays, the booth page and the lessons are.',
+			done: toured,
+			kind: 'tour' as const
+		},
+		{
+			id: 'profile',
+			title: 'Add a picture and a line about you',
+			meta: 'So the team knows who is who.',
+			done: firstRun.done.includes('profile'),
+			kind: 'link' as const,
+			href: '/my/details#profile'
+		},
+		{
+			id: 'pack',
+			title: 'Read the First Sunday pack',
+			meta: plan
+				? `Your day is ${shortDate(plan.date)}${plan.buddy ? ` with ${plan.buddy}` : ''}.`
+				: 'What the morning is like, and who to ask.',
+			done: firstRun.done.includes('pack'),
+			kind: 'post' as const,
+			next: '/my/first-sunday'
+		},
+		{
+			id: 'learn',
+			title: job ? `Open the ${job.label} path` : 'Pick a job path',
+			meta: job
+				? `${job.done} of ${job.total} steps done.`
+				: 'Watch first, then pick one that looks fun.',
+			done: firstRun.done.includes('learn'),
+			kind: 'post' as const,
+			next: pathHref
+		}
+	]);
+	const count = $derived(steps.filter((s) => s.done).length);
+	const pct = $derived(Math.round((count / steps.length) * 100));
 
 	async function hide() {
 		busy = true;
 		try {
 			await postAction('/my/first-sunday?/hide', {});
 			toast.show({
-				message: plan ? 'Welcome hidden. Your day still shows here.' : 'Welcome hidden.',
+				message: plan ? 'Hidden. Your day still shows here.' : 'Hidden.',
 				tone: 'ok',
 				undo: async () => {
 					await postAction('/my/first-sunday?/show', {});
@@ -57,178 +102,95 @@
 </script>
 
 <div class="welcome" in:rise out:rise={{ duration: 160 }}>
-	<Card sem="get-set-up" title="Getting started" label="Getting started">
+	<Card
+		sem="get-set-up"
+		tour="first-run"
+		title="Getting started"
+		label="Getting started"
+		figure="{pct}%"
+		figureTone={pct === 100 ? 'ok' : 'default'}
+	>
 		{#snippet action()}
-			<Button variant="quiet" size="sm" icon="close" onclick={hide} {busy}>Hide this</Button>
+			<IconButton icon="close" label="Hide Getting started" onclick={hide} disabled={busy} />
 		{/snippet}
-		<p class="lede">
-			Everything for your first Sunday. You will be watching, with someone beside you.
-		</p>
-		<div class="tiles">
-			<section class="tile" aria-labelledby="wp-tour">
-				<h3 id="wp-tour">
-					<IconTile sem="get-set-up" size="sm" />Take the tour
-					{#if toured}<span class="fig"><Badge tone="ok">Done</Badge></span>{/if}
-				</h3>
-				<p>Thirty seconds to see where your Sundays, the booth page and the lessons are.</p>
-				<div class="foot">
-					<Button
-						full
-						variant="secondary"
-						icon="play"
-						onclick={() => tourStore.start('welcome-team')}
-					>
-						{toured ? 'Take it again' : 'Start the tour'}
-					</Button>
-				</div>
-			</section>
-
-			<section class="tile" aria-labelledby="wp-sunday">
-				<h3 id="wp-sunday"><IconTile sem="first-sunday" size="sm" />Your first Sunday</h3>
-				{#if plan}
-					<p class="date"><Icon name="calendar" size={20} />{longDate(plan.date)}</p>
-					{#if plan.buddy}
-						<div class="who">
-							<Avatar name={plan.buddy} size={40} />
-							<p>You'll be with <strong>{plan.buddy}</strong> on {plan.jobLabel}.</p>
-						</div>
+		<ProgressBar value={count} max={steps.length} label="Steps done" unit="steps" />
+		<ol class="steps">
+			{#each steps as s, i (s.id)}
+				<li class:done={s.done}>
+					{#if s.kind === 'post'}
+						<form method="POST" action="/my/get-set-up?/step">
+							<input type="hidden" name="step" value={s.id} />
+							<input type="hidden" name="next" value={s.next} />
+							<button type="submit" class="row">
+								{@render body(s, i)}
+							</button>
+						</form>
+					{:else if s.kind === 'link'}
+						<a class="row" href={s.href}>{@render body(s, i)}</a>
 					{:else}
-						<p>
-							You'll be watching <strong>{plan.jobLabel}</strong>. A coordinator is picking who you
-							sit with.
-						</p>
+						<button type="button" class="row" onclick={() => tourStore.start('welcome-team')}>
+							{@render body(s, i)}
+						</button>
 					{/if}
-				{:else}
-					<p class="date"><Icon name="clock" size={20} />Day to be picked</p>
-					<p>A coordinator will agree a day with you. Nothing to do yet.</p>
-				{/if}
-				<p class="muted">
-					{#if welcome.coordinators.length}
-						{welcome.coordinators.length === 1 ? 'Your coordinator' : 'Your coordinators'}:
-						{welcome.coordinators.join(', ')}. Ask anything, however small.
-					{:else}
-						Ask whoever invited you, however small the question.
-					{/if}
-				</p>
-				<div class="foot">
-					<Button full href="/my/first-sunday" iconEnd="arrow-right">
-						Read the First Sunday pack
-					</Button>
-				</div>
-			</section>
-
-			{#each welcome.jobs as j (j.job)}
-				<section
-					class="tile"
-					aria-labelledby="wp-{j.job}"
-					style:--jobc={'var(--' + j.tone + 'solid)'}
-				>
-					<h3 id="wp-{j.job}">
-						<IconTile sem="path" size="sm" />Where to start
-						<span class="fig">{j.done} of {j.total}</span>
-					</h3>
-					<JobCell job={j.tone as Tone} name={j.label} />
-					<ol class="steps">
-						{#each j.steps as s (s.id)}
-							<li class:done={s.done}>
-								<span class="mark" aria-hidden="true">
-									<Icon name={s.done ? 'check' : 'route'} size={16} stroke={2.4} />
-								</span>
-								<span class="t">{s.title}<small>{s.kind}</small></span>
-								<Badge tone={s.done ? 'ok' : 'neutral'}>{s.done ? 'Done' : 'To do'}</Badge>
-							</li>
-						{/each}
-					</ol>
-					<div class="foot">
-						<Button variant="secondary" full href="/my/learn/paths?job={j.job}">
-							Open the {j.label} path
-						</Button>
-					</div>
-				</section>
-			{:else}
-				<section class="tile" aria-labelledby="wp-start">
-					<h3 id="wp-start"><IconTile sem="path" size="sm" />Where to start</h3>
-					<p>Not sure which job yet? That is normal. Watch first, then pick one that looks fun.</p>
-					<div class="foot">
-						<Button variant="secondary" full href="/my/learn/paths">See the job paths</Button>
-					</div>
-				</section>
+				</li>
 			{/each}
-
-			{#if setup}{@render setup()}{/if}
-		</div>
+		</ol>
+		<p class="ask">
+			{#if welcome.coordinators.length}
+				Questions? Ask {welcome.coordinators.join(' or ')}. Nothing is too small.
+			{:else}
+				Ask whoever invited you, however small the question.
+			{/if}
+		</p>
 	</Card>
 </div>
+
+{#snippet body(s: (typeof steps)[number], i: number)}
+	<span class="mark" aria-hidden="true">
+		{#if s.done}<Icon name="check" size={16} stroke={3} />{:else}{i + 1}{/if}
+	</span>
+	<span class="t">
+		<strong>
+			{s.title}{#if s.done}<span class="visually-hidden">, done</span>{/if}
+		</strong>
+		<small>{s.meta}</small>
+	</span>
+	<span class="go" aria-hidden="true"><Icon name="chevron" size={18} /></span>
+{/snippet}
 
 <style>
 	.welcome {
 		min-width: 0;
 	}
-	.lede {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	/* One onboarding card: equal-height tiles that fill the row (your day, where to start, then
-		the Get set up steps), each with its button at the foot. */
-	.tiles {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-		gap: var(--gutter);
-		align-items: stretch;
-	}
-	.tile {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-3);
-		min-width: 0;
-		padding: var(--s-4);
-		border-radius: var(--r-md);
-		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
-	}
-	h3 {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		font-size: var(--t-md);
-		font-weight: 700;
-	}
-	.fig {
-		margin-left: auto;
-		color: var(--ink3);
-		font-size: var(--t-sm);
-		font-weight: 500;
-		font-variant-numeric: tabular-nums;
-	}
-	.date {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		font-size: var(--t-lg);
-		font-weight: 700;
-	}
-	.who {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-	}
-	.foot {
-		margin-top: auto;
-		padding-top: var(--s-2);
-	}
 	.steps {
 		list-style: none;
-		margin: 0;
+		margin: var(--s-3) 0 0;
 		padding: 0;
-		display: grid;
-		gap: var(--s-2);
 	}
-	.steps li {
+	.steps li + li {
+		border-top: 1px solid var(--ln);
+	}
+	form {
+		margin: 0;
+	}
+	.row {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;
 		align-items: center;
 		gap: var(--s-3);
-		min-height: 44px;
+		width: 100%;
+		min-height: 56px;
+		padding: var(--s-2) 0;
+		border: 0;
+		background: none;
+		color: var(--ink);
+		font: inherit;
+		text-align: left;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.row:hover .t strong {
+		text-decoration: underline;
 	}
 	.mark {
 		display: grid;
@@ -236,22 +198,43 @@
 		width: 28px;
 		height: 28px;
 		border-radius: var(--r-pill);
-		background: var(--sf);
+		box-shadow: inset 0 0 0 2px var(--ln);
 		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: 700;
 		transition:
 			background var(--dur-2) var(--ease-out),
 			color var(--dur-2) var(--ease-out);
 	}
 	.done .mark {
-		background: var(--okbg);
-		color: var(--ok);
+		background: var(--ok);
+		box-shadow: none;
+		color: var(--sf);
 	}
 	.t {
 		display: grid;
+		gap: 2px;
 		line-height: 1.3;
+	}
+	.done .t strong {
+		color: var(--ink2);
+		font-weight: 500;
 	}
 	small {
 		color: var(--ink3);
 		font-size: var(--t-sm);
+	}
+	.go {
+		color: var(--ink3);
+	}
+	.ask {
+		margin: var(--s-3) 0 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.mark {
+			transition: none;
+		}
 	}
 </style>

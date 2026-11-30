@@ -181,17 +181,20 @@
 					{#if step > 0}
 						<Button type="button" variant="quiet" onclick={() => go(step - 1)}>Back</Button>
 					{/if}
+					<!-- The one lead button waits for an answer; the strip above can still jump about. -->
 					{#if last}
-						<Button type="submit" size="lg" {busy}>Check my answers</Button>
+						<Button type="submit" size="lg" {busy} disabled={chosen[current.id] === undefined}>
+							Check my answers
+						</Button>
 					{:else}
 						<Button
 							type="button"
 							size="lg"
-							variant={chosen[current.id] !== undefined ? 'primary' : 'secondary'}
 							iconEnd="arrow-right"
+							disabled={chosen[current.id] === undefined}
 							onclick={() => go(step + 1)}
 						>
-							{chosen[current.id] !== undefined ? 'Next question' : 'Skip for now'}
+							Next question
 						</Button>
 					{/if}
 				</div>
