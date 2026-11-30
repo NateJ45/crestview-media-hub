@@ -7,6 +7,7 @@
 	import { goto } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import { Card, EmptyState, KpiStrip, Segmented, Skeleton } from '#lib/components/ui/index.js';
+	import Fold from '#lib/components/admin/Fold.svelte';
 	import BenchBody from '#lib/components/health/BenchBody.svelte';
 	import HealthFold from '#lib/components/health/HealthFold.svelte';
 	import Decisions from '#lib/components/health/Decisions.svelte';
@@ -98,31 +99,49 @@
 		{:else}
 			<KpiStrip tour="health-kpis" label="Rota health for {report.year}" items={kpis} />
 
-			<Card
+			<!-- On a phone each question is a bar that opens in place (the first is open); from 900px
+			     they are the cards they always were. -->
+			<Fold
 				class="s-7 m-12"
-				sem="people"
 				tour="health-load"
 				title="Sundays each person serves"
 				figure="{report.year} against {report.year - 1}"
+				open
 			>
-				<LoadBody {report} />
-			</Card>
+				<Card
+					sem="people"
+					title="Sundays each person serves"
+					figure="{report.year} against {report.year - 1}"
+				>
+					<LoadBody {report} />
+				</Card>
+			</Fold>
 
-			<Card class="s-5 m-12" sem="trend" title="Longest runs">
-				<RunsBody people={report.people} year={report.year} />
-			</Card>
+			<Fold class="s-5 m-12" title="Longest runs">
+				<Card sem="trend" title="Longest runs">
+					<RunsBody people={report.people} year={report.year} />
+				</Card>
+			</Fold>
 
-			<WatchCards solo={data.solo} heavy={data.heavy} unfilled={data.unfilled} />
-
-			<Card
-				tour="health-bench"
-				class="s-7 m-12"
-				sem="training-by-job"
-				title="Bench by job"
-				figure="Trained of needed"
+			<Fold
+				class="s-12"
+				title="Worth a look"
+				figure={plural(
+					data.solo.length + data.heavy.length + data.unfilled.length,
+					'thing',
+					'things'
+				)}
 			>
-				<BenchBody bench={data.bench} awayRate={data.awayRate} />
-			</Card>
+				<div class="dash">
+					<WatchCards solo={data.solo} heavy={data.heavy} unfilled={data.unfilled} />
+				</div>
+			</Fold>
+
+			<Fold class="s-7 m-12" tour="health-bench" title="Bench by job" figure="Trained of needed">
+				<Card sem="training-by-job" title="Bench by job" figure="Trained of needed">
+					<BenchBody bench={data.bench} awayRate={data.awayRate} />
+				</Card>
+			</Fold>
 
 			<!-- What is looked at now comes first; planning waits in a fold (open when there are decisions). -->
 			<HealthFold

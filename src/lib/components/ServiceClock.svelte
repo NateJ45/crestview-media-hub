@@ -6,7 +6,9 @@
 	import { onMount } from 'svelte';
 	import { ARRIVE_MINUTES } from '#lib/arrival.js';
 	import { focusService, runClock, type RunInput } from '#lib/console.js';
-	import { liveRailWords, type RailLive } from '#lib/top-rail.js';
+	import { LIVE_POLL_MS, liveRailWords, shouldPollLive, type RailLive } from '#lib/top-rail.js';
+	import { invalidate } from '$app/navigation';
+	import { page } from '$app/state';
 	import type { JobInfo } from '#lib/team.js';
 
 	let {
@@ -60,6 +62,24 @@
 	});
 	$effect(() => {
 		schedule(clock.tick === 'second' ? 1000 : 30_000);
+	});
+
+	// A run can start (or end) while this page is somewhere else: ask the server now and then, on
+	// a service day only, and not on the pages that already follow the run over the socket.
+	// (A boolean, so the timer is not restarted by the clock's own ticks.)
+	const watching = $derived(shouldPollLive(scheduled.phase, live, page.url.pathname));
+	$effect(() => {
+		if (!watching) return;
+		const look = () => {
+			if (document.visibilityState === 'visible') void invalidate('live:data');
+		};
+		const poll = setInterval(look, LIVE_POLL_MS);
+		// Coming back to the tab asks at once, so a run that started meanwhile shows straight away.
+		document.addEventListener('visibilitychange', look);
+		return () => {
+			clearInterval(poll);
+			document.removeEventListener('visibilitychange', look);
+		};
 	});
 
 	// Words for screen readers change only when the minute does, so nothing chatters.

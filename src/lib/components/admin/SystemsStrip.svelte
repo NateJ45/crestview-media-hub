@@ -112,6 +112,27 @@
 		font-weight: 600;
 		margin-bottom: var(--s-1);
 	}
+	/* Phone: four small tiles, two across, not four tall ones. */
+	@media (max-width: 639px) {
+		.systems ul {
+			gap: var(--s-2);
+		}
+		.sys {
+			padding: var(--s-2) var(--s-3);
+			gap: 0;
+		}
+		.num {
+			font-size: var(--t-lg, 1.125rem);
+		}
+		.words {
+			margin-bottom: 0;
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			overflow: hidden;
+		}
+	}
 	@media (prefers-reduced-motion: no-preference) {
 		li {
 			animation: lamp-in var(--dur-3) var(--ease-out) both;

@@ -9,6 +9,7 @@ import {
 	railPlan,
 	railWorkspace,
 	liveRailWords,
+	shouldPollLive,
 	sundayChip,
 	switchOptions,
 	type RailSunday
@@ -130,5 +131,22 @@ describe('liveRailWords', () => {
 		expect(w.word).toBe('Live');
 		expect(w.readout).toBe('3 of 17');
 		expect(w.aria).toBe('Traditional is live, item 3 of 17');
+	});
+});
+
+describe('shouldPollLive', () => {
+	const live = { service: 'Traditional', item: 1, count: 17 };
+	it('keeps asking on a service day, early start included, and while a run is on', () => {
+		expect(shouldPollLive('wait', null, '/my')).toBe(true);
+		expect(shouldPollLive('setup', null, '/admin')).toBe(true);
+		expect(shouldPollLive('live', null, '/my/learn')).toBe(true);
+		expect(shouldPollLive('done', live, '/my')).toBe(true);
+	});
+	it('is quiet on other days and on pages that follow the run over the socket', () => {
+		expect(shouldPollLive('off', null, '/my')).toBe(false);
+		expect(shouldPollLive('done', null, '/admin')).toBe(false);
+		expect(shouldPollLive('live', live, '/my/this-sunday')).toBe(false);
+		expect(shouldPollLive('live', live, '/my/this-sunday/order')).toBe(false);
+		expect(shouldPollLive('live', live, '/worship/order')).toBe(false);
 	});
 });
