@@ -88,10 +88,12 @@
 		if (invite) el.addEventListener('click', used, true);
 	}
 
-	/** The person did the thing a step asked for. */
-	function used() {
-		const at = i;
-		setTimeout(() => at === i && next(), 80);
+	/** The person did the thing a step asked for: a real control, not the space round it. */
+	function used(e: Event) {
+		if (!(e.target as Element).closest('a, button, input, select, label, summary')) return;
+		// Compare the step itself: what was tapped may hide, and its step be dropped meanwhile.
+		const was = step;
+		setTimeout(() => step === was && next(), 80);
 	}
 
 	function layout(): Placed | null {
@@ -244,7 +246,8 @@
 		const key = step?.target;
 		if (key && (!target?.isConnected || !target.checkVisibility())) {
 			const found = findTarget(key);
-			if (!found) return void show(i, 1);
+			// A do-it step whose control hid itself was done: move on, keeping the count.
+			if (!found) return void show(invite && !last ? i + 1 : i, 1);
 			settle(found);
 		}
 		apply();
