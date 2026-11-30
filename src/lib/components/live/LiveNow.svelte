@@ -49,7 +49,7 @@
 	}
 </script>
 
-<section class="live" aria-label="Live service">
+<section class="live" aria-label="Live service" data-tour="live-now" data-tour-quiet>
 	<div class="top">
 		<StatusLamp state="live" />
 		<p class="who">

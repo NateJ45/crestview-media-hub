@@ -96,7 +96,14 @@
 />
 <LibrarySwitch current="documents" />
 
-<form class="search" method="GET" action="/wiki/library" role="search" data-sveltekit-keepfocus>
+<form
+	class="search"
+	method="GET"
+	action="/wiki/library"
+	role="search"
+	data-sveltekit-keepfocus
+	data-tour="library-tools"
+>
 	{#each Object.entries(filters) as [k, v] (k)}
 		{#if v}<input type="hidden" name={k} value={v} />{/if}
 	{/each}
@@ -183,7 +190,7 @@
 </p>
 
 {#if shown.length}
-	<ul class="grid">
+	<ul class="grid" data-tour="library-list">
 		{#each shown as e (e.item.id)}
 			<li animate:flip={{ duration: ms }} in:fade={{ duration: ms }}>
 				<DocCard

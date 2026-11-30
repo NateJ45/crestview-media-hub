@@ -22,7 +22,7 @@
 	const words = { done: 'done', next: 'the next one', todo: 'still to do' } as const;
 </script>
 
-<nav class="track" aria-label="Steps in this path">
+<nav class="track" aria-label="Steps in this path" data-tour="path-track">
 	<ol>
 		{#each steps as s, i (s.id)}
 			{@const st = state(s)}

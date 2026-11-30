@@ -10,6 +10,7 @@ import { formsInApp } from '#lib/server/forms.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadFaces } from '#lib/server/profiles.js';
 import { loadRail } from '#lib/server/rail.js';
+import { loadTourState } from '#lib/server/tours.js';
 import { loadXp, railSlice } from '#lib/server/xp.js';
 import { thanksFor } from '#lib/server/thanks.js';
 import type { LayoutServerLoad } from './$types';
@@ -92,6 +93,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		formsInApp: formsInApp(env),
 		forYou,
 		rail,
+		tours: await loadTourState(env.DB, personKey(locals)),
 		faces
 	};
 };

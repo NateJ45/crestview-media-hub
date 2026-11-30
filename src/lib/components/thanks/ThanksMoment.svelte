@@ -51,6 +51,7 @@
 {#if first && !gone}
 	<aside
 		class="moment"
+		data-tour-blocker
 		role="status"
 		in:appear
 		out:leave

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Feedback triage.
 	import FeedbackList from '#lib/components/admin/FeedbackList.svelte';
+	import TourCounts from '#lib/components/tours/TourCounts.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
@@ -11,3 +12,4 @@
 <AdminHeader status={fresh ? `${fresh} new` : 'Nothing new'} />
 
 <FeedbackList items={data.items} />
+{#if data.tourCounts}<TourCounts counts={data.tourCounts} />{/if}

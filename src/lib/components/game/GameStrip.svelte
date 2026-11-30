@@ -38,7 +38,7 @@
 </script>
 
 <section class="strip" aria-label="Your level, badges and next steps">
-	<div class="panel level" style:--c={colour}>
+	<div class="panel level" style:--c={colour} data-tour="game-strip">
 		<div class="who">
 			{#if name}
 				<AvatarRing

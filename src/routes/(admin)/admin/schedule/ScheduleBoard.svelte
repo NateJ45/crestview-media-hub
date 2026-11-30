@@ -73,7 +73,7 @@
 	const gapsIn = (s: Svc) => SERVICE_SLOT_KEYS.filter((k) => s.slots[k] === '').length;
 </script>
 
-<div class="board" bind:clientWidth={width}>
+<div class="board" data-tour="schedule-board" bind:clientWidth={width}>
 	<div class="pager">
 		<Button
 			variant="secondary"

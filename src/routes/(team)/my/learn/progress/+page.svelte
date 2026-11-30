@@ -42,7 +42,7 @@
 
 	<div class="dash">
 		<div class="s-4 m-12 dash-col">
-			<Card title="Your level" pad="md" tone="sky">
+			<Card tour="level-card" title="Your level" pad="md" tone="sky">
 				<LevelCard
 					name={data.name}
 					level={data.level}
@@ -70,7 +70,7 @@
 		</div>
 
 		<div class="s-3 m-12 dash-col">
-			<Card title="Next up" pad="md">
+			<Card tour="next-quests" title="Next up" pad="md">
 				<QuestList quests={data.quests} compact />
 			</Card>
 		</div>
@@ -95,13 +95,13 @@
 		</div>
 
 		<div class="s-12">
-			<Card title="Badges" pad="md" figure="{earnedCount} of {BADGES.length}">
+			<Card tour="badges" title="Badges" pad="md" figure="{earnedCount} of {BADGES.length}">
 				<BadgeShelf earned={data.earned} />
 			</Card>
 		</div>
 
 		<div class="s-6 m-12 dash-col">
-			<Card title="What your level unlocks" pad="md">
+			<Card tour="rewards" title="What your level unlocks" pad="md">
 				<Fold label="Choose your ring and accent">
 					<RewardsPicker
 						name={data.name}

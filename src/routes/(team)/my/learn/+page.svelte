@@ -155,7 +155,7 @@
 		</div>
 
 		<div class="s-4 m-12 dash-col">
-			<Card title="Something's wrong?" tone="warn" pad="flush">
+			<Card tour="academy-help" title="Something's wrong?" tone="warn" pad="flush">
 				<ul class="ui-list">
 					{#each data.guides.fixes as f (f.href)}
 						<ListRow title={f.title} href={f.href} />
@@ -180,7 +180,7 @@
 
 		{#if data.jobs.length}
 			<div class="s-8 m-12">
-				<Card title="Your progress by job" pad="flush">
+				<Card tour="job-progress" title="Your progress by job" pad="flush">
 					{#snippet action()}
 						{#if data.formsInApp}
 							<Button variant="quiet" href="/my/training">Tell us what you can do</Button>

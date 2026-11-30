@@ -12,7 +12,7 @@
 </script>
 
 <details class="extra" {open}>
-	<summary>
+	<summary data-tour="more-fold">
 		<span class="sum-title">More</span>
 		<span class="sum-note">{note}</span>
 		<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>

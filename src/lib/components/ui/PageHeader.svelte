@@ -8,6 +8,7 @@
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
 	import IconTile from './IconTile.svelte';
+	import TourSlot from '../tours/TourSlot.svelte';
 	import { semKeyForPath } from '#lib/semantics.js';
 
 	let {
@@ -80,6 +81,7 @@
 							{#if meta}{@render meta()}{/if}
 						</div>
 					{/if}
+					<TourSlot />
 				</div>
 				{#if lede}<p class="lede" title={lede}>{lede}</p>{/if}
 			</div>

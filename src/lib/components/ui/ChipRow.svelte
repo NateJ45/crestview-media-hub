@@ -3,10 +3,26 @@
 	// there is more), never a second row. docs/DESIGN.md "Chips and filters".
 	import type { Snippet } from 'svelte';
 
-	let { label, children }: { label: string; children: Snippet } = $props();
+	let {
+		label,
+		tour,
+		children
+	}: {
+		label: string;
+		/** A `data-tour` key (#lib/tours). */
+		tour?: string;
+		children: Snippet;
+	} = $props();
 </script>
 
-<div class="chips" role="group" aria-label={label}>{@render children()}</div>
+<div
+	class="chips"
+	role="group"
+	aria-label={label}
+	data-tour={tour ? `chip-row ${tour}` : 'chip-row'}
+>
+	{@render children()}
+</div>
 
 <style>
 	.chips {

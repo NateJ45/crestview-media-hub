@@ -28,6 +28,7 @@
 		tagCompact = false,
 		lamp,
 		lampState = 'notyet',
+		lampTour,
 		as = 'div',
 		href,
 		id,
@@ -62,6 +63,8 @@
 		/** A lamp word top right (Confirmed, Not yet, Needed) with its state. */
 		lamp?: string;
 		lampState?: 'confirmed' | 'needed' | 'notyet' | 'here' | 'done';
+		/** A `data-tour` key on the lamp (#lib/tours). */
+		lampTour?: string;
 		as?: 'button' | 'a' | 'div';
 		href?: string;
 		id?: string;
@@ -135,7 +138,12 @@
 				<span class="cr">
 					{#if lamp}
 						{#key lamp}
-							<span class="lamp" data-state={lampState} in:rise={{ duration: 160, y: 4 }}>
+							<span
+								class="lamp"
+								data-state={lampState}
+								data-tour={lampTour}
+								in:rise={{ duration: 160, y: 4 }}
+							>
 								<i class="bulb" aria-hidden="true"></i>{lamp}
 							</span>
 						{/key}

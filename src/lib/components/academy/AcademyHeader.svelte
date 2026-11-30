@@ -12,6 +12,6 @@
 
 <PageHeader title="Academy" sem="academy" {lede} {actions}>
 	{#snippet tabs()}
-		<Tabs items={academyTabs(page.data.myRoles)} {current} label="Academy" />
+		<Tabs items={academyTabs(page.data.myRoles)} {current} label="Academy" tour="academy-tabs" />
 	{/snippet}
 </PageHeader>

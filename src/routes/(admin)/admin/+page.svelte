@@ -317,7 +317,7 @@
 		</div>
 	</div>
 
-	<h2 class="band s-12">How the team is doing</h2>
+	<h2 class="band s-12" data-tour="team-numbers">How the team is doing</h2>
 
 	<KpiStrip
 		class="s-12"

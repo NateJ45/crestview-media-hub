@@ -101,7 +101,7 @@
 	</EmptyState>
 {/snippet}
 
-<ChipRow label="Show">
+<ChipRow label="Show" tour="notice-filters">
 	{#each FILTERS as f (f.id)}
 		<Chip
 			href={href({ g: f.id, item: null })}
@@ -115,7 +115,7 @@
 </ChipRow>
 
 <div class="panes">
-	<div class="listpane">
+	<div class="listpane" data-tour="notice-list">
 		{#if !sections.length}
 			<div in:fade={{ duration: 160 }}>
 				<Card>
@@ -163,7 +163,7 @@
 			</Card>
 		</div>
 
-		<Card pad="flush" title="Coming up" figure={coming.length}>
+		<Card tour="coming-up" pad="flush" title="Coming up" figure={coming.length}>
 			{#if coming.length}
 				<ul>
 					{#each coming as c (c.slug)}

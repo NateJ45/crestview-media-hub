@@ -9,8 +9,11 @@
 		as = 'div',
 		align = 'stretch',
 		label,
+		tour,
 		children
 	}: {
+		/** A `data-tour` key (#lib/tours). */
+		tour?: string;
 		/** The narrowest a column may be (a CSS length). */
 		min?: string;
 		gap?: string;
@@ -26,6 +29,7 @@
 	class="ag"
 	class:list={as === 'ul'}
 	aria-label={label}
+	data-tour={tour}
 	style:--min={min}
 	style:--gap={gap}
 	style:align-items={align === 'stretch' ? undefined : align === 'end' ? 'end' : 'start'}

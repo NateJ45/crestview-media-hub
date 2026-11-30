@@ -120,7 +120,7 @@
 
 	<div class="profile-cols">
 		{#if data.profile}
-			<div class="stack">
+			<div class="stack" data-tour="profile-cards">
 				<ProfileCards
 					profile={data.profile}
 					errors={form?.form === 'about' && 'errors' in form ? form.errors : {}}
@@ -131,7 +131,7 @@
 		<div class="stack">
 			{#if data.under18}<OwnRecord view={data.under18} />{/if}
 			<div id="away">
-				<Card sem="away" title="Sundays I'm away" pad="flush">
+				<Card tour="away-dates" sem="away" title="Sundays I'm away" pad="flush">
 					<p class="hint">
 						Mark the days you can't serve. On a day you already have a job, use "I can't make it" so
 						the coordinators find cover.
@@ -194,7 +194,7 @@
 				</Card>
 			</div>
 
-			<Card sem="wishes" title="My wishes">
+			<Card tour="my-wishes" sem="wishes" title="My wishes">
 				{#if !data.wishes}
 					<EmptyState title="We couldn't find you on the Roster" icon="user">
 						Ask a coordinator to check your name is there, then come back.

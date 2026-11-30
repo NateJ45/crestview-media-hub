@@ -1,0 +1,563 @@
+// Page tours of the team area and the Academy. Five to seven steps at most; a step whose
+// target is not on screen is left out, so empty states and capabilities look after themselves.
+import type { Tour } from '../types.js';
+
+export const teamTours: Tour[] = [
+	{
+		id: 'my-sundays',
+		version: 1,
+		kind: 'page',
+		name: 'My Sundays',
+		cap: 'team.enter',
+		routes: ['/my'],
+		steps: [
+			{
+				target: 'ticket-when',
+				title: 'Your next Sunday',
+				body: 'When to arrive and your job. The date is just above.',
+				place: 'bottom'
+			},
+			{
+				target: 'answer',
+				title: 'Can you make it?',
+				body: 'Tap "I\'ll be there" so the team knows. If you can\'t, say so early.',
+				place: 'bottom'
+			},
+			{
+				target: 'next-sundays',
+				title: 'What comes after',
+				body: 'Your later Sundays. You can offer a swap from here too.',
+				place: 'top'
+			},
+			{
+				target: 'first-run',
+				title: 'Get set up',
+				body: 'A few quick things to do once. It goes away when you are done.',
+				place: 'top'
+			},
+			{
+				target: 'more-fold',
+				title: 'Everything else',
+				body: 'Open jobs, your calendar and the days you are away.',
+				place: 'top'
+			}
+		]
+	},
+	{
+		id: 'this-sunday',
+		version: 1,
+		kind: 'page',
+		name: 'This Sunday',
+		cap: 'team.enter',
+		routes: ['/my/this-sunday'],
+		steps: [
+			{
+				target: 'station-board',
+				title: 'One board per service',
+				body: 'Each tile is a station in the booth: sound, slides, cameras and stream.',
+				place: 'bottom'
+			},
+			{
+				target: 'station-tile',
+				title: 'A station',
+				body: 'The colour and icon say which job. The name says who has it.',
+				place: 'right'
+			},
+			{
+				target: 'station-lamp',
+				title: 'The lamp',
+				body: 'A word next to the light says where that station is. "Not yet" is fine.',
+				place: 'top'
+			},
+			{
+				target: 'your-tile',
+				title: 'This one is you',
+				body: 'Your tile is marked so you can find it fast.',
+				place: 'right'
+			},
+			{
+				target: 'sunday-inspector',
+				title: 'Your part',
+				body: 'Your job, who is beside you and your checklist.',
+				place: 'left'
+			}
+		]
+	},
+	{
+		id: 'order',
+		version: 1,
+		kind: 'page',
+		name: 'Order of service',
+		cap: 'worship.read',
+		routes: ['/my/this-sunday/order', '/worship/order'],
+		steps: [
+			{
+				target: 'cue-grid',
+				title: 'The service as tiles',
+				body: 'Read left to right, top to bottom. Each tile is one item.',
+				place: 'top'
+			},
+			{
+				target: 'cue-tile',
+				title: 'Tap a tile',
+				body: 'The bar names the kind of item. Tap the tile to see more.',
+				place: 'right',
+				advance: 'click',
+				narrow: { place: 'bottom' }
+			},
+			{
+				target: 'order-inspector',
+				title: 'The details',
+				body: 'What happens on this item and what your job does.',
+				place: 'left'
+			},
+			{
+				target: 'order-view',
+				title: 'Grid or list',
+				body: 'Switch to List if you would rather read it top to bottom.',
+				place: 'bottom'
+			},
+			{
+				target: 'live-now',
+				title: 'Now',
+				body: 'While the service is called, this shows what is on and what is next.',
+				place: 'bottom'
+			}
+		]
+	},
+	{
+		id: 'live-call',
+		version: 1,
+		kind: 'page',
+		name: 'Calling a service',
+		cap: 'live.call',
+		routes: ['/my/this-sunday', '/my/this-sunday/order'],
+		needs: 'call-start',
+		steps: [
+			{
+				target: 'call-start',
+				title: 'Call the service',
+				body: "Press this when you are ready. Everyone's screens will follow you.",
+				place: 'bottom'
+			},
+			{
+				title: 'Standby, then Go',
+				body: 'Standby warns the team about the next item. Go moves everyone on to it.'
+			},
+			{
+				title: 'Back',
+				body: 'Pressed Go too soon? Back takes everyone to the item before.'
+			},
+			{
+				title: 'Take over',
+				body: 'If the caller has to step away, another coordinator can take over.'
+			},
+			{
+				title: 'End',
+				body: 'End stops the run when the service is done. It asks first.'
+			}
+		]
+	},
+	{
+		id: 'academy',
+		version: 1,
+		kind: 'page',
+		name: 'Academy home',
+		cap: 'team.enter',
+		routes: ['/my/learn'],
+		steps: [
+			{
+				target: 'game-strip',
+				title: 'Your level',
+				body: 'You earn XP by learning. Only you see your numbers.',
+				place: 'bottom'
+			},
+			{
+				target: 'next-up',
+				title: 'Next up',
+				body: 'One good thing to do now. Start here if you are not sure.',
+				place: 'bottom'
+			},
+			{
+				target: 'academy-tabs',
+				title: 'Ways to learn',
+				body: 'Courses, job paths, your progress and the guides.',
+				place: 'bottom'
+			},
+			{
+				target: 'job-progress',
+				title: 'Job by job',
+				body: 'How far along you are in each job.',
+				place: 'top'
+			},
+			{
+				target: 'academy-help',
+				title: "Something's wrong?",
+				body: 'Quick fixes for when gear misbehaves on a Sunday.',
+				place: 'left'
+			}
+		]
+	},
+	{
+		id: 'job-path',
+		version: 1,
+		kind: 'page',
+		name: 'Job paths',
+		cap: 'team.enter',
+		routes: ['/my/learn/paths'],
+		steps: [
+			{
+				target: 'path-jobs',
+				title: 'Pick a job',
+				body: 'Each job has its own path.',
+				place: 'bottom'
+			},
+			{
+				target: 'path-track',
+				title: 'The path',
+				body: 'Steps from the first video to running it alone.',
+				place: 'bottom'
+			},
+			{
+				target: 'path-steps',
+				title: 'Tick as you go',
+				body: 'Do a step, then tick it. Some Sunday steps are signed off by a coordinator.',
+				place: 'top'
+			},
+			{
+				target: 'path-about',
+				title: 'At a glance',
+				body: 'Where you are on this job, and what to do next.',
+				place: 'left'
+			}
+		]
+	},
+	{
+		id: 'progress',
+		version: 1,
+		kind: 'page',
+		name: 'Progress',
+		cap: 'team.enter',
+		routes: ['/my/learn/progress'],
+		steps: [
+			{
+				target: 'level-card',
+				title: 'Your level',
+				body: 'XP adds up from courses, paths and practice. Nothing is ever taken away.',
+				place: 'right'
+			},
+			{
+				target: 'next-quests',
+				title: 'Next up',
+				body: 'Easy ways to earn some more.',
+				place: 'left'
+			},
+			{
+				target: 'badges',
+				title: 'Badges',
+				body: 'Earned ones are in colour. The rest are there when you want them.',
+				place: 'top'
+			},
+			{
+				target: 'rewards',
+				title: 'What you unlock',
+				body: 'Higher levels give you new rings and colours.',
+				place: 'top'
+			}
+		]
+	},
+	{
+		id: 'practice',
+		version: 1,
+		kind: 'page',
+		name: 'Practice',
+		cap: 'practice.play',
+		routes: ['/my/learn/practice'],
+		steps: [
+			{
+				target: 'drills',
+				title: 'Short drills',
+				body: 'Quick games that practise real booth skills. Play only if you want to.',
+				place: 'top'
+			},
+			{
+				target: 'drill',
+				title: 'One drill',
+				body: 'Your best score is shown here. Only you see it.',
+				place: 'bottom'
+			}
+		]
+	},
+	{
+		id: 'guides',
+		version: 1,
+		kind: 'page',
+		name: 'Guides',
+		cap: 'guides.read',
+		routes: ['/wiki'],
+		steps: [
+			{
+				target: 'guides-search',
+				title: 'Search the guides',
+				body: 'The quickest way to an answer.',
+				place: 'bottom'
+			},
+			{
+				target: 'library-switch',
+				title: 'Guides and documents',
+				body: 'Switch to the library for manuals and files.',
+				place: 'bottom'
+			},
+			{
+				target: 'guide-sections',
+				title: 'Browse by section',
+				body: 'Everything, grouped by topic.',
+				place: 'top'
+			},
+			{
+				target: 'guides-recent',
+				title: 'Recently updated',
+				body: 'What has changed lately.',
+				place: 'top'
+			}
+		]
+	},
+	{
+		id: 'library',
+		version: 1,
+		kind: 'page',
+		name: 'Document library',
+		cap: 'library.read',
+		routes: ['/wiki/library'],
+		steps: [
+			{
+				target: 'library-switch',
+				title: 'Guides and documents',
+				body: 'You are in the library. Guides are one tap away.',
+				place: 'bottom'
+			},
+			{
+				target: 'library-tools',
+				title: 'Find a document',
+				body: 'Search, or filter by kind.',
+				place: 'bottom'
+			},
+			{
+				target: 'library-list',
+				title: 'Open one',
+				body: 'Manuals and handouts open from here.',
+				place: 'top'
+			}
+		]
+	},
+	{
+		id: 'for-you',
+		version: 1,
+		kind: 'page',
+		name: 'For you',
+		cap: 'notices.read',
+		routes: ['/my/for-you'],
+		steps: [
+			{
+				target: 'notice-filters',
+				title: 'Filter the list',
+				body: 'Show just what needs an answer, or just schedule changes.',
+				place: 'bottom'
+			},
+			{
+				target: 'notice-list',
+				title: 'New and waiting',
+				body: 'Anything waiting on you is at the top.',
+				place: 'top'
+			},
+			{
+				target: 'notice-actions',
+				title: 'Answer right here',
+				body: 'One tap replies. No need to open anything else.',
+				place: 'top'
+			},
+			{
+				target: 'coming-up',
+				title: 'Coming up',
+				body: 'Meetings and dates ahead of you.',
+				place: 'left'
+			}
+		]
+	},
+	{
+		id: 'directory',
+		version: 1,
+		kind: 'page',
+		name: 'Team directory',
+		cap: 'team.directory',
+		routes: ['/my/team'],
+		steps: [
+			{
+				target: 'directory-filters',
+				title: 'Filter by job',
+				body: 'See who does what.',
+				place: 'bottom'
+			},
+			{
+				target: 'directory-find',
+				title: 'Find someone',
+				body: 'Type a name to jump to them.',
+				place: 'bottom'
+			},
+			{
+				target: 'person-card',
+				title: 'Say hello',
+				body: 'Open a card to see more. People choose what they share.',
+				place: 'right'
+			},
+			{
+				target: 'my-profile-prompt',
+				title: 'Your turn',
+				body: 'Add a picture and a line about you.',
+				place: 'bottom'
+			}
+		]
+	},
+	{
+		id: 'my-details',
+		version: 1,
+		kind: 'page',
+		name: 'Your profile',
+		cap: 'team.enter',
+		routes: ['/my/details'],
+		steps: [
+			{
+				target: 'profile-cards',
+				title: 'Your profile',
+				body: 'What the team sees about you. Contact details are only shared if you switch them on.',
+				place: 'right',
+				narrow: { place: 'bottom' }
+			},
+			{
+				target: 'away-dates',
+				title: 'Days away',
+				body: 'Sundays you have said you cannot serve.',
+				place: 'left'
+			},
+			{
+				target: 'my-wishes',
+				title: 'Your wishes',
+				body: 'How often you would like to serve, and what suits you.',
+				place: 'left'
+			}
+		]
+	},
+	{
+		id: 'gear',
+		version: 1,
+		kind: 'page',
+		name: 'Gear',
+		cap: 'gear.read',
+		routes: ['/my/gear'],
+		steps: [
+			{
+				target: 'gear-wrong',
+				title: "Something's wrong",
+				body: 'Gear playing up? Start here for the help cards.',
+				place: 'bottom'
+			},
+			{
+				target: 'gear-filters',
+				title: 'Filter the list',
+				body: 'By job or by room.',
+				place: 'bottom'
+			},
+			{
+				target: 'gear-item',
+				title: 'One item',
+				body: 'What it is for and how it is doing. Open it to report a fault.',
+				place: 'right'
+			}
+		]
+	},
+	{
+		id: 'help-cards',
+		version: 1,
+		kind: 'page',
+		name: 'Help cards',
+		cap: 'gear.read',
+		routes: ['/my/help'],
+		steps: [
+			{
+				target: 'help-cards',
+				title: 'What is happening?',
+				body: 'Tap the one that matches. Try it now if you like.',
+				place: 'right',
+				advance: 'click'
+			},
+			{
+				target: 'help-open',
+				title: 'The card',
+				body: 'Short steps to try. It also says who to grab.',
+				place: 'left'
+			}
+		]
+	},
+	{
+		id: 'availability',
+		version: 1,
+		kind: 'page',
+		name: 'Days you are away',
+		cap: 'team.enter',
+		routes: ['/my/availability'],
+		steps: [
+			{
+				target: 'away-tiles',
+				title: 'Tap the Sundays',
+				body: 'Mark the ones you cannot do.',
+				place: 'bottom'
+			},
+			{
+				target: 'how-often',
+				title: 'How often',
+				body: 'Tell us how much you would like to serve.',
+				place: 'top'
+			},
+			{
+				target: 'never-weeks',
+				title: 'Never these weeks',
+				body: 'For regular clashes, like every first Sunday.',
+				place: 'top'
+			},
+			{
+				target: 'away-send',
+				title: 'Send it',
+				body: 'Nothing changes until you press send.',
+				place: 'top'
+			}
+		]
+	},
+	{
+		id: 'swap',
+		version: 1,
+		kind: 'page',
+		name: 'Offering a swap',
+		cap: 'swaps.use',
+		routes: ['/my/swap'],
+		steps: [
+			{
+				target: 'swap-sundays',
+				title: 'Which Sunday?',
+				body: 'Pick the one you want to swap.',
+				place: 'bottom'
+			},
+			{
+				target: 'swap-people',
+				title: 'Who could take it',
+				body: 'Ask one person, or offer it to everyone trained.',
+				place: 'top'
+			},
+			{
+				target: 'swap-mine',
+				title: 'Your swaps',
+				body: 'Nothing changes on the rota until a coordinator says yes.',
+				place: 'left'
+			}
+		]
+	}
+];

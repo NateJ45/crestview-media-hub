@@ -13,6 +13,7 @@
 	import Sheet from './ui/Sheet.svelte';
 	import AvatarRing from './game/AvatarRing.svelte';
 	import { openFeedback } from './feedback/feedback-state.svelte.js';
+	import { tourStore } from '#lib/tours/store.svelte.js';
 	import { can, roleLabel, type AnyRole } from '#lib/capabilities.js';
 	import { adminGroupsFor } from '#lib/admin-nav.js';
 	import { railWorkspace, switchOptions } from '#lib/top-rail.js';
@@ -118,6 +119,21 @@
 		{#if canTeam}
 			<li><a href="/my/details" class="row"><Icon name="user" size={20} />My details</a></li>
 		{/if}
+		{#if page.data.tours}
+			<li>
+				<button
+					type="button"
+					class="row"
+					onclick={() => {
+						panel?.hidePopover();
+						sheetOpen = false;
+						tourStore.helpOpen = true;
+					}}
+				>
+					<Icon name="help" size={20} />Tours and help
+				</button>
+			</li>
+		{/if}
 		{#if can(roles, 'feedback.send')}
 			<li>
 				<button
@@ -154,13 +170,15 @@
 	onclick={toggle}
 >
 	{#if xp}
-		<AvatarRing
-			name={who.rota}
-			level={xp.level}
-			accent={xp.accent as never}
-			frame={xp.frame as never}
-			size={railed ? 32 : 40}
-		/>
+		<span class="ringed" data-tour={railed ? 'level-ring' : undefined}>
+			<AvatarRing
+				name={who.rota}
+				level={xp.level}
+				accent={xp.accent as never}
+				frame={xp.frame as never}
+				size={railed ? 32 : 40}
+			/>
+		</span>
 	{:else}
 		<span class="avatar" aria-hidden="true">{who.rota.slice(0, 1)}</span>
 	{/if}
@@ -220,6 +238,11 @@
 		text-align: left;
 		cursor: pointer;
 		transition: background-color var(--dur-1) var(--press);
+	}
+	.ringed {
+		display: inline-flex;
+		flex: none;
+		border-radius: var(--r-pill);
 	}
 	.who:hover,
 	.who[aria-expanded='true'] {

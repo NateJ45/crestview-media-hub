@@ -8,7 +8,7 @@
 	const base = $derived(admin ? '/admin/wiki' : '/wiki');
 </script>
 
-<div class="switch">
+<div class="switch" data-tour="library-switch">
 	<ChipRow label="Guides or documents">
 		<Chip label="Guides" icon="book" href={base} selected={current === 'guides'} />
 		<Chip

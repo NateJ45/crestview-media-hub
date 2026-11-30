@@ -12,10 +12,13 @@
 	let {
 		items,
 		current,
-		label = 'Views'
+		label = 'Views',
+		tour
 	}: {
+		/** A `data-tour` key for the whole row; an item may carry its own `tour`. */
+		tour?: string;
 		/** `sem`: a key in #lib/semantics.ts; default, the entry for the tab's own page. */
-		items: { href: string; label: string; sem?: string; name?: string }[];
+		items: { href: string; label: string; sem?: string; name?: string; tour?: string }[];
 		/** The href of the active tab. */
 		current: string;
 		/** Accessible name of the navigation. */
@@ -67,7 +70,13 @@
 	});
 </script>
 
-<nav aria-label={label} class="tabs" class:more-left={more.left} class:more-right={more.right}>
+<nav
+	aria-label={label}
+	class="tabs"
+	class:more-left={more.left}
+	class:more-right={more.right}
+	data-tour={tour}
+>
 	<div class="row" bind:this={scroller} onscroll={measure}>
 		{#each items as item, n (item.href)}
 			{@const on = item.href === current}
@@ -79,6 +88,7 @@
 				aria-current={on ? 'page' : undefined}
 				aria-label={item.name}
 				data-vt-tab
+				data-tour={item.tour}
 			>
 				{#if k}<span class="ti" data-hue={lookup(k).hue} aria-hidden="true">
 						<Icon name={lookup(k).icon} size={17} />

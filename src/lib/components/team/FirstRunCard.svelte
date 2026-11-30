@@ -3,7 +3,7 @@
 	// getting-started card, DESIGN.md "References"). Each step has its own control; a done step
 	// folds to its title and a tick. Remembered in D1 per person (first_run), never on the
 	// device. "Not now" puts the card away; it also goes once every step is done.
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import ThemeChoice from '../ThemeChoice.svelte';
 	import TextSizeChoice from '../TextSizeChoice.svelte';
@@ -13,6 +13,7 @@
 	import { postAction } from '#lib/forms/enhance.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { firstRunSteps, type FirstRunState, type FirstRunStep } from '#lib/first-run.js';
+	import { tourStore } from '#lib/tours/store.svelte.js';
 	import type { FeedLinks } from '#lib/server/calendar-feed.js';
 
 	let {
@@ -26,9 +27,15 @@
 		inline?: boolean;
 	} = $props();
 
-	const steps = $derived(firstRunSteps(!!calendar));
+	// Inside the welcome panel the tour is its own first tile, so it is not listed twice.
+	const steps = $derived(firstRunSteps(!!calendar).filter((s) => !inline || s.id !== 'tour'));
 	// svelte-ignore state_referenced_locally
 	let done = $state<FirstRunStep[]>([...initial.done]);
+	// What the server ticks while the page is open (finishing the welcome tour).
+	$effect(() => {
+		const fresh = initial.done.filter((s) => !untrack(() => done).includes(s));
+		if (fresh.length) done = [...untrack(() => done), ...fresh];
+	});
 	let away = $state(false);
 	const count = $derived(steps.filter((s) => done.includes(s.id)).length);
 	const all = $derived(count === steps.length);
@@ -74,7 +81,19 @@
 						{s.title}{#if ok}<span class="visually-hidden">, done</span>{/if}
 					</p>
 					{#if !ok}
-						{#if s.id === 'profile'}
+						{#if s.id === 'tour'}
+							<p class="how">Thirty seconds: where everything is.</p>
+							<p>
+								<Button
+									size="sm"
+									variant="secondary"
+									icon="play"
+									onclick={() => tourStore.start('welcome-team')}
+								>
+									Start the tour
+								</Button>
+							</p>
+						{:else if s.id === 'profile'}
 							<p class="how">A picture and a line about you, so new people know who is who.</p>
 							<p>
 								<Button size="sm" variant="secondary" icon="user" href="/my/details#profile">

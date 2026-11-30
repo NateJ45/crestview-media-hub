@@ -9,6 +9,7 @@
 </script>
 
 <Card
+	tour="needs-you"
 	class={extra}
 	sem="needs"
 	title="Needs you"

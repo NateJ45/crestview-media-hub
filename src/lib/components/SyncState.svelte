@@ -33,6 +33,7 @@
 <div
 	role="status"
 	class="sync"
+	data-tour="sync-state"
 	class:compact
 	class:light={onLight}
 	data-state={stale ? 'offline' : status}

@@ -7,6 +7,7 @@ import { getMeta } from '#lib/server/db.js';
 import { loadRail } from '#lib/server/rail.js';
 import { formsInApp } from '#lib/server/forms.js';
 import { personKey } from '#lib/server/person-key.js';
+import { loadTourState } from '#lib/server/tours.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -23,5 +24,10 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		{ rota: who.rota, key: personKey(locals), roles: locals.roles },
 		{ formsInApp: formsInApp(env) }
 	);
-	return { ...who, version: meta?.version ?? null, rail };
+	return {
+		...who,
+		version: meta?.version ?? null,
+		rail,
+		tours: await loadTourState(env.DB, personKey(locals))
+	};
 };

@@ -5,6 +5,9 @@
 	// with Undo. The pictures come from the shared Avatar. docs/DESIGN.md "Welcome panel".
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
+	import { page } from '$app/state';
+	import { tourStore } from '#lib/tours/store.svelte.js';
+	import type { TourState } from '#lib/tours/types.js';
 	import { Avatar, Badge, Button, Card, IconTile, JobCell } from '../ui/index.js';
 	import { postAction } from '#lib/forms/enhance.js';
 	import { rise } from '#lib/motion.js';
@@ -26,6 +29,13 @@
 
 	type Tone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	let busy = $state(false);
+
+	const toured = $derived.by(() => {
+		const server = page.data.tours as TourState | undefined;
+		return (
+			!!server && !!tourStore.view(server).seen['tour:welcome-team']?.outcomes.includes('finished')
+		);
+	});
 
 	async function hide() {
 		busy = true;
@@ -55,6 +65,24 @@
 			Everything for your first Sunday. You will be watching, with someone beside you.
 		</p>
 		<div class="tiles">
+			<section class="tile" aria-labelledby="wp-tour">
+				<h3 id="wp-tour">
+					<IconTile sem="get-set-up" size="sm" />Take the tour
+					{#if toured}<span class="fig"><Badge tone="ok">Done</Badge></span>{/if}
+				</h3>
+				<p>Thirty seconds to see where your Sundays, the booth page and the lessons are.</p>
+				<div class="foot">
+					<Button
+						full
+						variant="secondary"
+						icon="play"
+						onclick={() => tourStore.start('welcome-team')}
+					>
+						{toured ? 'Take it again' : 'Start the tour'}
+					</Button>
+				</div>
+			</section>
+
 			<section class="tile" aria-labelledby="wp-sunday">
 				<h3 id="wp-sunday"><IconTile sem="first-sunday" size="sm" />Your first Sunday</h3>
 				{#if plan}

@@ -11,7 +11,8 @@
 		value = $bindable(''),
 		name,
 		legend,
-		onchange
+		onchange,
+		tour
 	}: {
 		options: Option[];
 		value?: string;
@@ -20,10 +21,12 @@
 		/** Spoken name of the group, not shown. */
 		legend: string;
 		onchange?: (value: string) => void;
+		/** A `data-tour` key (#lib/tours). */
+		tour?: string;
 	} = $props();
 </script>
 
-<fieldset class="seg" use:slideThumb={{ value, selected: 'input:checked + span' }}>
+<fieldset class="seg" data-tour={tour} use:slideThumb={{ value, selected: 'input:checked + span' }}>
 	<span class="thumb" data-thumb aria-hidden="true"></span>
 	<legend class="visually-hidden">{legend}</legend>
 	{#each options as o (o.value)}

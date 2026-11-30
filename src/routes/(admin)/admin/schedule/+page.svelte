@@ -130,7 +130,9 @@
 <AdminHeader>
 	{#snippet actions()}
 		{#if withGaps.length}
-			<Button icon="calendar" onclick={() => open(withGaps[0].id)}>Fill the next gap</Button>
+			<Button data-tour="fill-gap" icon="calendar" onclick={() => open(withGaps[0].id)}>
+				Fill the next gap
+			</Button>
 		{/if}
 	{/snippet}
 	{#snippet meta()}
@@ -156,6 +158,7 @@
 			{#snippet start()}
 				<Segmented
 					name="sched-view"
+					tour="schedule-view"
 					legend="Which Sundays to show"
 					bind:value={filter}
 					options={[
@@ -207,7 +210,7 @@
 				onopen={open}
 			/>
 		{:else}
-			<div class="adm-grid">
+			<div class="adm-grid" data-tour="schedule-board">
 				<table>
 					<caption class="visually-hidden">Schedule, next {data.weeks} weeks</caption>
 					<thead>

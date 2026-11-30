@@ -74,7 +74,7 @@
 		method="POST"
 		use:busyEnhance={{ busy: (b) => (busy = b), reset: false, toast: true, after }}
 	>
-		<AutoGrid as="ul" min="9.5rem" label="The next Sundays">
+		<AutoGrid as="ul" min="9.5rem" label="The next Sundays" tour="away-tiles">
 			{#each data.tiles as t (t.date)}
 				{@const marked = picked.includes(t.date)}
 				{@const sent = t.state === 'free' && waiting.includes(t.date)}
@@ -92,7 +92,7 @@
 		</AutoGrid>
 
 		<div class="dash">
-			<Card class="s-6 m-12" title="How often I'd like to serve" sem="dates">
+			<Card tour="how-often" class="s-6 m-12" title="How often I'd like to serve" sem="dates">
 				{#if data.on}
 					<ChoiceGroup
 						legend="How often"
@@ -122,7 +122,7 @@
 					</p>
 				{/if}
 			</Card>
-			<Card class="s-6 m-12" title="Never these weeks" sem="dates">
+			<Card tour="never-weeks" class="s-6 m-12" title="Never these weeks" sem="dates">
 				{#if data.on}
 					<ChoiceGroup legend="Never on these Sundays of the month">
 						{#each data.neverWeeks as w (w)}
@@ -147,7 +147,7 @@
 		</div>
 
 		{#if data.on}
-			<Card label="Send it">
+			<Card tour="away-send" label="Send it">
 				<AutoGrid min="14rem" gap="var(--s-4)" align="end">
 					<Field
 						type="select"

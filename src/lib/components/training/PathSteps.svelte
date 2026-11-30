@@ -79,7 +79,12 @@
 	{#if action}<div class="act">{@render action(s)}</div>{/if}
 {/snippet}
 
-<ol class="path" style:--job={`var(--${tone})`} style:--jobbg={`var(--${tone}bg)`}>
+<ol
+	class="path"
+	style:--job={`var(--${tone})`}
+	style:--jobbg={`var(--${tone}bg)`}
+	data-tour="path-steps"
+>
 	{#each steps as s, i (s.id)}
 		<li class="step" class:done={!!s.mark} class:next={s.id === nextId} id="step-{s.id}">
 			<span class="num" aria-hidden="true">

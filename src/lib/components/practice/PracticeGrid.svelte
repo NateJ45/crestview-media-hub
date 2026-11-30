@@ -17,10 +17,10 @@
 </script>
 
 <div class="wrap">
-	<ul class="grid" class:five={drills.length === 5}>
+	<ul class="grid" class:five={drills.length === 5} data-tour="drills">
 		{#each drills as d, i (d.id)}
 			{@const r = of(d.id)}
-			<li use:reveal={{ index: i }}>
+			<li use:reveal={{ index: i }} data-tour={i === 0 ? 'drill' : undefined}>
 				<a href="/my/learn/practice/{d.id}" style:--c="var(--game-{d.hue})">
 					<span class="head">
 						<span class="tile"><Icon name={d.icon} size={22} /></span>

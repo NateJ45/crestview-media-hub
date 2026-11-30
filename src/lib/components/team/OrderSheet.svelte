@@ -432,6 +432,7 @@
 				/>
 				<Segmented
 					name="order-view"
+					tour="order-view"
 					legend="View"
 					value={view}
 					options={[
@@ -539,13 +540,14 @@
 					<div class="grid-scroll" bind:clientWidth={gridW} bind:clientHeight={gridH}>
 						<ul
 							class="cells"
+							data-tour="cue-grid"
 							style:grid-template-columns={cols ? `repeat(${cols}, minmax(0, 1fr))` : undefined}
 							bind:this={gridEl}
 							aria-label="Cue grid, {items.length} items"
 						>
 							{#each items as i, idx (i.n)}
 								{@const cue = i.cues[job]}
-								<li class="cell">
+								<li class="cell" data-tour={idx === 0 ? 'cue-tile' : undefined}>
 									<CueTile
 										as="button"
 										color="var(--k-{i.kind})"
@@ -580,7 +582,7 @@
 					</div>
 				</div>
 
-				<aside class="inspector zone" aria-label="Selected item">
+				<aside class="inspector zone" aria-label="Selected item" data-tour="order-inspector">
 					{@render pager()}
 					{#if cur}
 						<div class="ins-body">
@@ -627,7 +629,7 @@
 						{#key at}{@render cueRows(true)}{/key}
 					</div>
 				{/if}
-				<div class="dock-bar">
+				<div class="dock-bar" data-tour="order-inspector">
 					<button
 						type="button"
 						class="dock-main"

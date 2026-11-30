@@ -8,6 +8,7 @@
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
 	import IconTile from './IconTile.svelte';
+	import TourSlot from '../tours/TourSlot.svelte';
 	import { semKeyForPath } from '#lib/semantics.js';
 
 	let {
@@ -36,6 +37,7 @@
 		{#if tile}<IconTile sem={tile} size="md" />{/if}
 		<h1>{title}</h1>
 		{#if status}<p class="status">{status}</p>{/if}
+		<TourSlot />
 		{#if children}{@render children()}{/if}
 	</div>
 	{#if end}<div class="r">{@render end()}</div>{/if}

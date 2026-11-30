@@ -16,7 +16,7 @@
 		lede="What we use, what each thing is for and how it is doing. Scan a sticker to jump straight to one."
 	>
 		{#snippet actions()}
-			<Button href="/my/help" icon="alert">Something's wrong</Button>
+			<Button data-tour="gear-wrong" href="/my/help" icon="alert">Something's wrong</Button>
 		{/snippet}
 	</PageHeader>
 	<GearGrid items={data.items} faults={data.faults} />

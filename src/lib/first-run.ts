@@ -1,6 +1,7 @@
 // The "Get set up" steps on My Sundays, shared by the card and the server (first-run.ts).
 // Pure, no bindings. The order here is the order on the card.
 export const FIRST_RUN_STEPS = [
+	{ id: 'tour', title: 'Take the tour' },
 	{ id: 'profile', title: 'Set up your profile' },
 	{ id: 'calendar', title: 'Put your Sundays in your calendar' },
 	{ id: 'appearance', title: 'Pick how the hub looks' },

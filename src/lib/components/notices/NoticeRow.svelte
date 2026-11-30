@@ -55,7 +55,9 @@
 		{#if !act}<span class="go" aria-hidden="true"><Icon name="chevron" size={18} /></span>{/if}
 	</a>
 	{#if act}
-		<div class="quick"><NoticeActions action={act} title={item.title} /></div>
+		<div class="quick" data-tour="notice-actions">
+			<NoticeActions action={act} title={item.title} />
+		</div>
 	{/if}
 </div>
 

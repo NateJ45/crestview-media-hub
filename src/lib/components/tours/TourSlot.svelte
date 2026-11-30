@@ -1,0 +1,169 @@
+<script lang="ts">
+	// What a page header carries for tours: the "?" that starts this page's tour, and the one
+	// small "New here?" card the first time (or "What's new here" after the page changed). The
+	// card is part of the header, drawn with the page, so it covers nothing and nothing shifts.
+	// It is decided once per view: it can go, but it never pops up later.
+	import { onMount, untrack } from 'svelte';
+	import { browser } from '$app/env';
+	import { page } from '$app/state';
+	import Button from '../ui/Button.svelte';
+	import IconButton from '../ui/IconButton.svelte';
+	import Icon from '../Icon.svelte';
+	import { leave } from '#lib/motion.js';
+	import { railWorkspace } from '#lib/top-rail.js';
+	import { offerFor, offerKind, promptAllowed, toursFor, type Offer } from '#lib/tours/rules.js';
+	import { tourKey } from '#lib/tours/registry.js';
+	import { findTarget } from '#lib/tours/screen.js';
+	import { tourStore } from '#lib/tours/store.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
+	import type { TourState } from '#lib/tours/types.js';
+
+	const server = $derived(page.data.tours as TourState | undefined);
+	const roles = $derived(page.data.myRoles);
+	const path = $derived(page.url.pathname);
+	const view = $derived(server ? tourStore.view(server) : null);
+
+	/** A level, badge or thanks card is on its way in: no second prompt beside it. */
+	function momentDue() {
+		const d = page.data as {
+			xpRail?: { moment?: { level?: unknown; badges?: unknown[] } };
+			newThanks?: unknown[];
+		};
+		const m = d.xpRail?.moment;
+		return !!(m?.level || m?.badges?.length || d.newThanks?.length);
+	}
+
+	function decide(present: (key: string) => boolean): Offer | null {
+		if (!server || momentDue() || (browser && toast.items.length)) return null;
+		if (browser && !promptAllowed(Date.now(), page.url.pathname, tourStore.last)) return null;
+		const now = tourStore.view(server);
+		return offerFor(
+			page.url.pathname,
+			railWorkspace(page.data.myRoles, page.url.pathname),
+			page.data.myRoles,
+			now,
+			present
+		);
+	}
+
+	let offer = $state.raw<Offer | null>(untrack(() => decide(() => false)));
+	let hasTour = $state(false);
+
+	function look() {
+		const here = toursFor(path, roles);
+		hasTour = here.some((t) => t.steps.some((s) => s.target && findTarget(s.target)));
+	}
+
+	onMount(() => {
+		// Once the page is drawn: the caller's tour needs its button on screen.
+		const t = setTimeout(() => {
+			look();
+			const better = untrack(() => decide((key) => !!findTarget(key)));
+			if (better?.tour.needs && better.tour.id !== offer?.tour.id) offer = better;
+		}, 80);
+		return () => clearTimeout(t);
+	});
+
+	let seenPath = untrack(() => page.url.pathname);
+	$effect(() => {
+		const now = path;
+		untrack(() => {
+			if (now === seenPath) return;
+			seenPath = now;
+			offer = decide((key) => !!findTarget(key));
+			setTimeout(look, 80);
+		});
+	});
+
+	const showing = $derived(
+		!!offer &&
+			!!view &&
+			!view.off &&
+			!view.live &&
+			!tourStore.running &&
+			offerKind(view.seen, tourKey(offer.tour.id), offer.tour.version) !== null
+	);
+	$effect(() => {
+		if (showing) untrack(() => tourStore.prompted(path));
+	});
+
+	// The "?" replays this page's own tour (the caller's one has its own card).
+	function help() {
+		const here = toursFor(path, roles).filter((t) =>
+			t.steps.some((s) => s.target && findTarget(s.target))
+		);
+		const t = here.find((x) => !x.needs) ?? here[0];
+		if (t) tourStore.start(t.id);
+	}
+</script>
+
+{#if view && !view.off}
+	{#if hasTour}
+		<span class="ask">
+			<IconButton icon="help" label="Tour of this page" onclick={help} />
+		</span>
+	{/if}
+	{#if showing && offer}
+		<span class="offer" role="group" aria-label="Page tour" data-tour-offer out:leave>
+			<span class="words">
+				<Icon name="info" size={18} stroke={2.4} />
+				<span>
+					<strong>{offer.changed ? "What's new here" : 'New here?'}</strong>
+					Take the 30-second tour
+				</span>
+			</span>
+			<span class="acts">
+				<Button size="sm" onclick={() => offer && tourStore.start(offer.tour.id)}>Start</Button>
+				<Button size="sm" variant="quiet" onclick={() => offer && tourStore.notNow(offer.tour.id)}>
+					Not now
+				</Button>
+			</span>
+		</span>
+	{/if}
+{/if}
+
+<style>
+	/* The "?" sits on the title's line without making it any taller. */
+	.ask {
+		display: inline-flex;
+		align-self: center;
+		margin-block: calc(-1 * var(--s-3));
+	}
+	.offer {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		align-self: center;
+		gap: var(--s-1) var(--s-3);
+		min-width: 0;
+		padding: 2px 2px 2px var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--accbg);
+		color: var(--ink);
+		font-size: var(--t-sm);
+		margin-block: calc(-1 * var(--s-1));
+	}
+	.words {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-width: 0;
+	}
+	.words :global(svg) {
+		flex: none;
+		color: var(--acc);
+	}
+	.acts {
+		display: inline-flex;
+		gap: var(--s-1);
+		margin-left: auto;
+	}
+	@media (max-width: 639.98px) {
+		/* A row of its own under the title, the whole width. */
+		.offer {
+			flex-basis: 100%;
+			margin-block: var(--s-1) 0;
+			padding: var(--s-1) var(--s-1) var(--s-1) var(--s-3);
+		}
+	}
+</style>

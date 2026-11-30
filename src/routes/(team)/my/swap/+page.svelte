@@ -53,7 +53,7 @@
 	/>
 
 	{#if data.days.length > 1}
-		<ChipRow label="Which of your Sundays">
+		<ChipRow label="Which of your Sundays" tour="swap-sundays">
 			{#each data.days as d (d.id)}
 				<Chip
 					label={dayDate(d.date)}
@@ -77,7 +77,12 @@
 			{:else}
 				{#each data.jobs as j (data.id + j.slot)}
 					{@const nobody = !j.partners.some((p) => p.seats.length)}
-					<Card title="{j.words}, {longDate(day.date)}" sem="cover" pad="flush">
+					<Card
+						tour={j === data.jobs[0] ? 'swap-people' : undefined}
+						title="{j.words}, {longDate(day.date)}"
+						sem="cover"
+						pad="flush"
+					>
 						{#if j.offered}
 							<RowList>
 								<li class="fine cluster">
@@ -151,7 +156,7 @@
 			{/if}
 		</div>
 
-		<div class="s-4 m-12 stack">
+		<div class="s-4 m-12 stack" data-tour="swap-mine">
 			<Card
 				title="Offered to you"
 				sem="cover"

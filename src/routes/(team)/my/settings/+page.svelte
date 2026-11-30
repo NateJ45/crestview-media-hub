@@ -8,6 +8,7 @@
 	import CalendarSubscribe from '#lib/components/team/CalendarSubscribe.svelte';
 	import NotificationSettings from '#lib/components/notices/NotificationSettings.svelte';
 	import PhoneCard from '#lib/components/pwa/PhoneCard.svelte';
+	import ToursCard from '#lib/components/tours/ToursCard.svelte';
 	import { Badge, Button, Card, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { fmtAgo } from '../../../(admin)/admin/format.js';
 	import type { PageProps } from './$types';
@@ -58,6 +59,8 @@
 					</p>
 				{/if}
 			</Card>
+
+			<ToursCard />
 
 			<Card sem="get-set-up" title="Get set up">
 				{#if data.setupShowing}

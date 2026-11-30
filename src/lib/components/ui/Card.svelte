@@ -19,6 +19,7 @@
 
 	let {
 		as = 'section',
+		tour,
 		href,
 		pad = 'md',
 		tone = 'default',
@@ -35,6 +36,8 @@
 		class: extra = '',
 		children
 	}: {
+		/** A `data-tour` key: what a tour step points at (#lib/tours). */
+		tour?: string;
 		as?: 'section' | 'article' | 'div' | 'li';
 		href?: string;
 		/** `line`: a headed card with nothing to show yet, its header plus one sentence. */
@@ -71,6 +74,7 @@
 {#if href}
 	<a
 		{href}
+		data-tour={tour}
 		class="card link pad-{pad} tone-{tone} {extra}"
 		class:job={!!job}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
@@ -80,6 +84,7 @@
 {:else if title}
 	<svelte:element
 		this={as}
+		data-tour={tour}
 		class="card headed tone-{tone} {extra}"
 		class:line={pad === 'line'}
 		class:job={!!job}
@@ -113,6 +118,7 @@
 		class:job={!!job}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 		aria-label={label}
+		data-tour={tour}
 	>
 		{@render children()}
 	</svelte:element>

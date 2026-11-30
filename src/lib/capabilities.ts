@@ -160,6 +160,11 @@ export const CAPABILITIES = {
 	'recap.own': ['volunteer', 'coordinator', 'admin'],
 	/** Make, edit and publish the Sunday recap (/admin/recap). */
 	'recap.manage': ['coordinator', 'admin'],
+	// Tours and tips (README "Tours and tips").
+	/** Be shown tours and tips, and have what you did with them remembered. */
+	'tours.use': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer', 'worship', 'worshipLead'],
+	/** How many people finished or skipped each tour (counts only, never who). */
+	'tours.counts': ['coordinator', 'admin'],
 	'roles.manage': ['admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 

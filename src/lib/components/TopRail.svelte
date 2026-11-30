@@ -57,7 +57,7 @@
 	const onForYou = $derived(path.startsWith('/my/for-you'));
 </script>
 
-<header class="toprail" data-workspace={workspace}>
+<header class="toprail" data-workspace={workspace} data-tour-inset="top">
 	<a href={hubHome(roles, path)} class="logo" aria-label="Media Team, hub home">
 		<img src={logo} alt="Crestview Presbyterian Church" width="133" height="32" />
 	</a>
@@ -70,6 +70,7 @@
 		<a
 			href={CHIP_HREF}
 			class="chip"
+			data-tour="next-sunday"
 			class:wide-only={adminSide}
 			aria-label="{chip.label}. {bethere.text}."
 			aria-current={path === CHIP_HREF ? 'page' : undefined}
@@ -89,17 +90,23 @@
 
 	<span class="gap"></span>
 
-	<button type="button" class="find" data-search-opener onclick={() => openSearch()}>
+	<button
+		type="button"
+		class="find"
+		data-search-opener
+		data-tour="search"
+		onclick={() => openSearch()}
+	>
 		<Icon name="search" size={20} />
 		<span class="find-word">Search</span>
 		<span class="kbd" aria-hidden="true">Ctrl K</span>
 	</button>
-	<span class="rb find-icon">
+	<span class="rb find-icon" data-tour="search">
 		<IconButton icon="search" label="Search" data-search-opener onclick={() => openSearch()} />
 	</span>
 
 	{#if plan.bell}
-		<span class="rb bell">
+		<span class="rb bell" data-tour="bell">
 			<NoticeBell count={data.forYou} items={data.notices ?? []} current={onForYou} />
 		</span>
 	{/if}
@@ -116,7 +123,7 @@
 		<div class="sync-wide"><SyncState compact onLight /></div>
 	{/if}
 
-	<div class="me"><AccountMenu {who} placement="rail" /></div>
+	<div class="me" data-tour="profile-menu"><AccountMenu {who} placement="rail" /></div>
 </header>
 
 <style>

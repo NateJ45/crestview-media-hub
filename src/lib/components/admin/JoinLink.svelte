@@ -20,4 +20,4 @@
 	}
 </script>
 
-<Button {variant} size="sm" icon="link" onclick={copy}>Copy join link</Button>
+<Button data-tour="join-link" {variant} size="sm" icon="link" onclick={copy}>Copy join link</Button>

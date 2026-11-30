@@ -6,6 +6,7 @@
 	// "Frame" and "Top rail".
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
+	import { navTour } from '#lib/tours/nav-keys.js';
 	import { can } from '#lib/capabilities.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
 	import {
@@ -85,14 +86,19 @@
 	});
 </script>
 
-<aside class="side">
+<aside class="side" data-tour-chrome>
 	<a href={hubHome(roles, path)} class="brand" aria-label="Media Team, hub home">
 		<img src={logo} alt="Crestview Presbyterian Church" width="200" height="48" />
 		<span class="team">Media Team</span>
 	</a>
 
 	{#if options.length > 1}
-		<nav aria-label="Workspace" class="switch" class:three={options.length > 2}>
+		<nav
+			aria-label="Workspace"
+			class="switch"
+			class:three={options.length > 2}
+			data-tour="workspace-switch"
+		>
 			{#each options as o (o.id)}
 				<a
 					href={o.href}
@@ -129,7 +135,13 @@
 								{@const on = g.key === currentGroup}
 								{@const e = sem(GROUP_SEM[g.key])}
 								<li>
-									<a href={g.href} class="link" class:on aria-current={on ? 'page' : undefined}>
+									<a
+										href={g.href}
+										class="link"
+										class:on
+										aria-current={on ? 'page' : undefined}
+										data-tour={navTour(g.href)}
+									>
 										{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
 											class="ni"
 											data-hue={e.hue}
@@ -152,7 +164,13 @@
 							{@const on = current(path, item.href)}
 							{@const e = entryFor(item.href)}
 							<li>
-								<a href={item.href} class="link" class:on aria-current={on ? 'page' : undefined}>
+								<a
+									href={item.href}
+									class="link"
+									class:on
+									aria-current={on ? 'page' : undefined}
+									data-tour={navTour(item.href)}
+								>
 									{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
 										class="ni"
 										data-hue={e.hue}

@@ -4,11 +4,17 @@ import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { listFeedback, setFeedbackArchived, setFeedbackState } from '#lib/server/feedback.js';
 import { requireCan } from '#lib/server/guards.js';
+import { tourCounts } from '#lib/server/tours.js';
+import { can } from '#lib/capabilities.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'feedback.triage', url);
-	return { items: await listFeedback(env.DB) };
+	return {
+		items: await listFeedback(env.DB),
+		// Counts only, never who.
+		tourCounts: can(locals.roles, 'tours.counts') ? await tourCounts(env.DB) : null
+	};
 };
 
 export const actions: Actions = {

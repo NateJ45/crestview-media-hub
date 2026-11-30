@@ -31,7 +31,9 @@
 
 {#snippet search()}
 	{#if data.tree.length}
-		<Button icon="search" onclick={() => openSearch()}>Search the guides</Button>
+		<Button data-tour="guides-search" icon="search" onclick={() => openSearch()}>
+			Search the guides
+		</Button>
 	{/if}
 {/snippet}
 
@@ -72,7 +74,7 @@
 			</Card>
 		{/if}
 
-		<Card title="Browse by section" pad="flush">
+		<Card tour="guide-sections" title="Browse by section" pad="flush">
 			<ul class="ui-list">
 				{#each data.tree as n (n.id)}
 					{@const count = descendantCount(n)}
@@ -88,7 +90,7 @@
 		</Card>
 
 		{#if recent.length}
-			<Card title="Recently updated" pad="flush">
+			<Card tour="guides-recent" title="Recently updated" pad="flush">
 				<ul class="ui-list">
 					{#each recent as p (p.id)}
 						<ListRow

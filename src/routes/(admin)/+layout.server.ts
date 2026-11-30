@@ -5,6 +5,7 @@ import { env } from 'cloudflare:workers';
 import { requireCan } from '#lib/server/guards.js';
 import { getMeta, lastChecked } from '#lib/server/db.js';
 import { loadRail } from '#lib/server/rail.js';
+import { loadTourState } from '#lib/server/tours.js';
 import { loadFaces } from '#lib/server/profiles.js';
 import { can } from '#lib/capabilities.js';
 import { formsInApp } from '#lib/server/forms.js';
@@ -38,6 +39,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		checkedAt,
 		loadedAt: Date.now(),
 		rail,
+		tours: await loadTourState(env.DB, personKey(locals)),
 		faces
 	};
 };

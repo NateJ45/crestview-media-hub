@@ -133,7 +133,9 @@
 	{/snippet}
 	{#snippet actions()}
 		{#if data.view === 'table' && data.training.length}
-			<Button icon="check" href="?view=board&job={jobPick}">Sign off a Sunday</Button>
+			<Button data-tour="sign-off" icon="check" href="?view=board&job={jobPick}">
+				Sign off a Sunday
+			</Button>
 		{/if}
 	{/snippet}
 </AdminHeader>
@@ -141,6 +143,7 @@
 <div class="adm-viewpick">
 	<Segmented
 		name="training-view"
+		tour="training-view"
 		legend="How to show training"
 		options={[
 			{ value: 'table', label: 'Table' },
@@ -169,6 +172,7 @@
 				onchange={(v) => go('board', v)}
 			/>
 			<StageBoard
+				tour="training-main"
 				label="{jobWord} training"
 				stages={TRAINING_STAGES}
 				{cards}
@@ -200,7 +204,7 @@
 						Choose a level, then Save. Trained can do it alone; Training is learning.
 					</p>
 
-					<div class="adm-grid">
+					<div class="adm-grid" data-tour="training-main">
 						<DataTable {columns} rows={list} rowKey={(t) => t.name} caption="Training matrix">
 							{#snippet cell(t, col)}
 								{#if col.key === 'name'}

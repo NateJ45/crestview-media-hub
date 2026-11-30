@@ -44,7 +44,14 @@
 	</Card>
 {:else}
 	<div class="dash">
-		<Card class="s-6 m-12" sem="services" title="Services" level={3} pad="flush">
+		<Card
+			tour="setup-services"
+			class="s-6 m-12"
+			sem="services"
+			title="Services"
+			level={3}
+			pad="flush"
+		>
 			<DataTable
 				sticky={false}
 				columns={svcCols}
@@ -54,7 +61,7 @@
 			/>
 		</Card>
 
-		<Card class="s-6 m-12" sem="swap-date" title="Next swap date" level={3}>
+		<Card tour="setup-swap" class="s-6 m-12" sem="swap-date" title="Next swap date" level={3}>
 			{#if data.setup.swapDate}
 				<p><strong>{fmtDay(data.setup.swapDate)}</strong></p>
 				<p>Service times change from this Sunday.</p>
@@ -107,7 +114,7 @@
 	</div>
 {/if}
 
-<div class="dash">
+<div class="dash" data-tour="setup-more">
 	<SearchSetup
 		units={data.search.units}
 		built={data.search.builtAt ? fmtAgo(data.search.builtAt, Date.now()).toLowerCase() : ''}

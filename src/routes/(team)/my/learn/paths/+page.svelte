@@ -65,7 +65,7 @@
 		{/snippet}
 	</AcademyHeader>
 
-	<div class="jobs">
+	<div class="jobs" data-tour="path-jobs">
 		<Segmented
 			name="learn-job"
 			legend="Which job"
@@ -83,7 +83,7 @@
 		{/if}
 
 		{#if data.intros[path.job]?.blocks?.length}
-			<Card title="About this path" job={path.tone as Tone}>
+			<Card tour="path-about" title="About this path" job={path.tone as Tone}>
 				<BlockBody doc={data.intros[path.job]} pageKey={`path-${path.job}`} />
 			</Card>
 		{/if}

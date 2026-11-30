@@ -278,7 +278,7 @@
 								</p>
 							{/if}
 
-							<dl class="facts">
+							<dl class="facts" data-tour="ticket-when">
 								{#if arrive}
 									<div class="fact">
 										<dt>Arrive by</dt>
@@ -307,7 +307,7 @@
 							<!-- The answer comes straight after the date, arrival and job, so it is on the first
 						     screen of a phone; who is beside you and the week's notes follow it. Both states
 						     take the same row height, so nothing moves when it flips. -->
-							<div class="say" id="answer" bind:this={sayEl}>
+							<div class="say" id="answer" data-tour="answer" bind:this={sayEl}>
 								{#if live}
 									<Button href={checklistHref} icon="check">Open the checklist</Button>
 									<Button variant="secondary" href="#fixes">Something's wrong?</Button>
@@ -393,6 +393,7 @@
 
 			{#if !bare}<Card
 					class="o4"
+					tour="next-sundays"
 					sem="next-sundays"
 					title="Your next Sundays"
 					titleId="next-sundays"
@@ -419,7 +420,7 @@
 					{/if}
 				</Card>{/if}
 
-			{#if showFirst && !welcome}<div class="o7">
+			{#if showFirst && !welcome}<div class="o7" data-tour="first-run">
 					<FirstRunCard state={data.firstRun} calendar={data.calendar} />
 				</div>{:else if !welcome && installHint}<div class="o7"><InstallHint /></div>{/if}
 		</div>

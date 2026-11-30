@@ -104,7 +104,7 @@
 	style:--span-narrow={lastSpan(members.length, 2)}
 	aria-label="{title}, {time}, {room}"
 >
-	<header class="bh">
+	<header class="bh" data-tour="station-board">
 		<div class="l1">
 			<h2>{title}</h2>
 			<p class="time"><Icon name="clock" size={16} stroke={2.3} />{time}</p>
@@ -127,7 +127,15 @@
 			{@const l = lamp(m)}
 			{@const c = preflight ? day!.stations[m.role] : undefined}
 			{@const own = preflight && m.you && !!onstation}
-			<li class="cell" style:--n={Math.min(i, 8)}>
+			<li
+				class="cell"
+				style:--n={Math.min(i, 8)}
+				data-tour={m.you
+					? 'your-tile'
+					: i === members.findIndex((x) => !x.you)
+						? 'station-tile'
+						: undefined}
+			>
 				<CueTile
 					as={own ? 'button' : 'div'}
 					onclick={own ? () => onstation!(step) : undefined}
@@ -138,6 +146,7 @@
 					icon={JOB_ICON[m.tone]}
 					label={m.role}
 					lamp={l.word}
+					lampTour={i === 0 ? 'station-lamp' : undefined}
 					lampState={l.state}
 					tag={m.you ? 'Yours' : undefined}
 					tagIcon={m.you ? 'user' : undefined}

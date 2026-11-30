@@ -18,7 +18,7 @@
 		$props();
 </script>
 
-<Card tone="sky" pad="lg" title={lead ? lead.heading : "You're up to date"}>
+<Card tour="next-up" tone="sky" pad="lg" title={lead ? lead.heading : "You're up to date"}>
 	<div class="lead">
 		{#if lead}
 			<p class="title">{lead.title}</p>

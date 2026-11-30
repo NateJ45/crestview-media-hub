@@ -23,7 +23,7 @@
 	} = $props();
 </script>
 
-<div class="ec">
+<div class="ec" data-tour="enquiry-card">
 	<button type="button" class="name" onclick={onopen}>{name}</button>
 	<p class="meta">{job}{ago ? `. ${ago}` : ''}</p>
 	{#if emailed === 'sent'}

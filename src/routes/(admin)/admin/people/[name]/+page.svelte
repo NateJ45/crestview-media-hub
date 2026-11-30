@@ -99,7 +99,7 @@
 
 <div class="prof">
 	<aside class="stack side" aria-label="About {data.person.rota}">
-		<Card sem="contact" title="How to reach them">
+		<Card tour="person-contact" sem="contact" title="How to reach them">
 			<dl class="facts">
 				<dt>Email</dt>
 				<dd>
@@ -112,7 +112,7 @@
 			</dl>
 		</Card>
 		<TrainingGlance paths={data.paths} selected={job} onpick={(j) => (job = j)} {levelTone} />
-		<Card sem="wishes" title="What they would like">
+		<Card tour="person-wishes" sem="wishes" title="What they would like">
 			<dl class="facts">
 				<dt>Services</dt>
 				<dd>{data.person.services || 'Either'}</dd>
@@ -172,7 +172,12 @@
 				<ThanksList thanks={data.thanks} canArchive />
 			</Card>
 		{/if}
-		<Card sem="learning" title="Learning" figure={`${path.done} of ${path.total} steps`}>
+		<Card
+			tour="person-learning"
+			sem="learning"
+			title="Learning"
+			figure={`${path.done} of ${path.total} steps`}
+		>
 			<div class="stack">
 				<Segmented
 					name="learn-job"

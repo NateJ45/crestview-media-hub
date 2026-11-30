@@ -87,7 +87,7 @@
 	/>
 
 	{#if data.mineEmpty}
-		<div class="prompt" transition:rise>
+		<div class="prompt" data-tour="my-profile-prompt" transition:rise>
 			<p>
 				<strong>Your card is only your initial so far.</strong> Add a picture or a line about you, so
 				new people know who is who.
@@ -97,7 +97,7 @@
 	{/if}
 
 	<div class="tools">
-		<ChipRow label="Show">
+		<ChipRow label="Show" tour="directory-filters">
 			{#each chips as c (c.id)}
 				<Chip
 					label={c.label}
@@ -112,7 +112,7 @@
 				/>
 			{/each}
 		</ChipRow>
-		<div class="find">
+		<div class="find" data-tour="directory-find">
 			<Field
 				hideLabel
 				label="Find by name"
@@ -132,8 +132,12 @@
 
 	{#if shown.length}
 		<ul class="grid">
-			{#each shown as p (p.rota)}
-				<li animate:listFlip in:rise={{ duration: 160 }}>
+			{#each shown as p, n (p.rota)}
+				<li
+					data-tour={n === 0 ? 'person-card' : undefined}
+					animate:listFlip
+					in:rise={{ duration: 160 }}
+				>
 					<a class="person" href={hrefFor(p)} onclick={(e) => openPerson(e, p)}>
 						<span class="top">
 							<Avatar name={p.name} face={faceFor(p.rota)} size={56} />

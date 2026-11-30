@@ -97,6 +97,7 @@
 {#if open}
 	<aside
 		class="moment"
+		data-tour-blocker
 		role="status"
 		aria-live="polite"
 		onmouseenter={() => (paused = true)}

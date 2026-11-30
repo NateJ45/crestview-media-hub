@@ -115,7 +115,7 @@
 		</EmptyState>
 	{:else}
 		<div class="cols" class:open={!!card}>
-			<nav class="list" aria-label="What is wrong" bind:this={list}>
+			<nav class="list" aria-label="What is wrong" data-tour="help-cards" bind:this={list}>
 				{#each groups as g, gi (g.title)}
 					<h2 class="group" id="{uid}-g{gi}">{g.title}</h2>
 					<ul aria-labelledby="{uid}-g{gi}">
@@ -144,7 +144,7 @@
 			<div class="pane" bind:this={pane}>
 				{#if card}
 					{#key card.slug}
-						<div class="one" in:rise={{ y: 12 }}>
+						<div class="one" data-tour="help-open" in:rise={{ y: 12 }}>
 							<div class="back">
 								<Button
 									type="button"

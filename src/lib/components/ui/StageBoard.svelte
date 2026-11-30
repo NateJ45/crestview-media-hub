@@ -40,8 +40,11 @@
 		cardLabel,
 		label,
 		empty = 'Nothing here',
-		nothingYet
+		nothingYet,
+		tour
 	}: {
+		/** A `data-tour` key (#lib/tours). */
+		tour?: string;
 		stages: Stage[];
 		cards: T[];
 		/** Draws one card's content (no wrapper, no move control: the board adds those). */
@@ -273,7 +276,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="sb" class:dragging={!!drag}>
+<div class="sb" class:dragging={!!drag} data-tour={tour}>
 	<p class="visually-hidden" role="status" aria-live="polite">{said}</p>
 	{#if error}
 		<p class="err" role="alert">{error}</p>

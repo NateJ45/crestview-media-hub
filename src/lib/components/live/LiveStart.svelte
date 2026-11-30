@@ -33,6 +33,7 @@
 		<Button
 			variant="secondary"
 			icon="play"
+			data-tour="call-start"
 			onclick={() => {
 				asking = s;
 				open = true;

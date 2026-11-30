@@ -42,6 +42,7 @@
 </AdminHeader>
 
 <StageBoard
+	tour="enquiry-board"
 	label="Try a Sunday enquiries"
 	{stages}
 	cards={data.enquiries}

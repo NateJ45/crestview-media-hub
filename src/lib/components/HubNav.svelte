@@ -15,6 +15,8 @@
 	} from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import Icon from './Icon.svelte';
+	import { navTour } from '#lib/tours/nav-keys.js';
+	import { tourStore } from '#lib/tours/store.svelte.js';
 	import { sem, semKeyForPath } from '#lib/semantics.js';
 	import Sheet from './ui/Sheet.svelte';
 	import { openFeedback } from './feedback/feedback-state.svelte.js';
@@ -157,6 +159,7 @@
 				class="tap item"
 				class:on={item.on}
 				aria-current={item.on ? 'page' : undefined}
+				data-tour={navTour(item.href)}
 			>
 				<span class="icon" data-hue={e.hue}>
 					{#if item.on}<span class="pill" aria-hidden="true"></span>{/if}
@@ -170,6 +173,7 @@
 			class="tap item more"
 			class:on={moreOn}
 			aria-haspopup="dialog"
+			data-tour="nav-more"
 			onclick={() => (more = true)}
 		>
 			<span class="icon">
@@ -215,6 +219,20 @@
 				</a>
 			</li>
 		{/each}
+		{#if page.data.tours}
+			<li>
+				<button
+					type="button"
+					class="row quiet"
+					onclick={() => {
+						more = false;
+						tourStore.helpOpen = true;
+					}}
+				>
+					<span class="hi" data-hue="orange"><Icon name="help" size={20} /></span>Tours and help
+				</button>
+			</li>
+		{/if}
 		{#if can(roles, 'feedback.send')}
 			<li>
 				<button

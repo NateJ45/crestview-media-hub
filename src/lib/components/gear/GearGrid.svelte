@@ -26,7 +26,7 @@
 </script>
 
 {#if jobs.length > 1 || rooms.length > 1}
-	<div class="filters">
+	<div class="filters" data-tour="gear-filters">
 		{#if jobs.length > 1}
 			<ChipRow label="Job">
 				<Chip
@@ -77,8 +77,12 @@
 	</Card>
 {:else}
 	<ul class="grid">
-		{#each shown as item (item.id)}
-			<li animate:listFlip in:fade={{ duration: quick() }}>
+		{#each shown as item, n (item.id)}
+			<li
+				data-tour={n === 0 ? 'gear-item' : undefined}
+				animate:listFlip
+				in:fade={{ duration: quick() }}
+			>
 				<a class="gc sweep" class:out={item.state === 'out'} href={gearHref(item.id)}>
 					<GearTile kind={item.kind} job={item.job} />
 					<span class="text">

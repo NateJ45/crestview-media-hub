@@ -11,7 +11,7 @@
 	let { lamps, class: extra = '' }: { lamps: SystemLamp[]; class?: string } = $props();
 </script>
 
-<section class="systems {extra}" aria-label="Systems">
+<section class="systems {extra}" aria-label="Systems" data-tour="systems">
 	<ul>
 		{#each lamps as l, i (l.key)}
 			<li style:--i={i}>

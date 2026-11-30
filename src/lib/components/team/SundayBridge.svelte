@@ -227,7 +227,7 @@
 
 		{#snippet aside()}
 			{#if t.date}
-				<div class="insp">
+				<div class="insp" data-tour="sunday-inspector">
 					{#if mine.length}
 						<section class="blk">
 							<h2 class="yp"><Icon name="user" size={18} stroke={2.3} />Your part</h2>
