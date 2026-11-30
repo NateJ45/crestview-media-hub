@@ -150,7 +150,7 @@
 		{/if}
 		<span class="inner">{@render children()}</span>
 	</span>
-	<span class="bar">
+	<span class="bar" data-bar>
 		<Icon name={icon} size={18} stroke={2.2} />
 		{#if num !== undefined}<span class="n">{num}</span>{/if}
 		<span class="word">{label}</span>

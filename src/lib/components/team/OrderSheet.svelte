@@ -9,6 +9,7 @@
 	// Counts (no names) go to /admin/report.
 	import { onMount, tick, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
+	import { fitFrame } from '#lib/fit-frame.js';
 	import LiveNow from '#lib/components/live/LiveNow.svelte';
 	import LiveDock from '#lib/components/live/LiveDock.svelte';
 	import LiveStart from '#lib/components/live/LiveStart.svelte';
@@ -99,6 +100,17 @@
 	// svelte-ignore state_referenced_locally
 	let job = $state<JobTone>(firstJob(ORDERS[firstService(data.served)], data.mine));
 	let view = $state<'grid' | 'list'>('grid');
+	// The desktop grid is its own console (the strip is its last row); every other live view is a
+	// frame that ends above the strip, so the strip never covers a tile.
+	let wide = $state(false);
+	onMount(() => {
+		const mq = matchMedia('(min-width: 1024px)');
+		const set = () => (wide = mq.matches);
+		set();
+		mq.addEventListener('change', set);
+		return () => mq.removeEventListener('change', set);
+	});
+	const framed = $derived(!!run && !(wide && view === 'grid'));
 	let sel = $state(0);
 	let expanded = $state(false);
 	let dockH = $state(0);
@@ -414,415 +426,457 @@
 	style:--oc-dock="{dockH}px"
 	style:--tabs-h="{tabsH}px"
 >
-	<SlimHeader {title} {status} {back}>
-		<details class="about">
-			<summary><Icon name="info" size={18} stroke={2.2} />About this order</summary>
-			<p class="pop" in:rise={{ duration: 160, y: 4 }}>{lede}</p>
-		</details>
-		{#snippet end()}
-			<div class="controls" role="group" aria-label="Order options">
-				<LiveStart {lr} services={starts} />
-				<LiveReport {lr} />
-				<Segmented
-					name="order-service"
-					legend="Service"
-					value={service}
-					options={SERVICES.map((s) => ({ value: s, label: s }))}
-					onchange={pickService}
-				/>
-				<Segmented
-					name="order-view"
-					legend="View"
-					value={view}
-					options={[
-						{ value: 'grid', label: 'Grid' },
-						{ value: 'list', label: 'List' }
-					]}
-					onchange={pickView}
-				/>
-				<label class="cuefield">
-					<span class="jchip" style:--jc="var(--{job})">
-						<Icon name={JOB_ICON[job]} size={16} stroke={2.4} />
-					</span>
-					<span class="cuelabel">Show cues for</span>
-					<select class="input" id="cue-job" bind:value={job} onchange={() => count('order.job')}>
-						{#each jobOptions as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
-					</select>
-				</label>
-			</div>
-		{/snippet}
-	</SlimHeader>
-
-	{#if run}
-		<LiveNow {lr} jobs={liveJobs} />
-	{/if}
-
-	{#if run}
-		<!-- While live the panel above says what is on; the notes about the file are not needed. -->
-	{:else if !real && data.unread.includes(service)}
-		<p class="note">
-			This week's {service} order of worship came in, but it could not be read, so this is the usual order.
-			<a href={back.href}>Open the file from {back.label}</a>.
-		</p>
-	{:else if real}
-		<p class="note">
-			{real.header.length ? `${real.header.slice(1).join(' · ')}. ` : ''}The items are this week's.
-			The cues come from the usual order, so check anything new.
-		</p>
-	{:else if anyWeek}
-		<p class="note">
-			This service's order of worship has not come in yet, so this is the usual order.
-		</p>
-	{/if}
-
-	{#if view === 'grid'}
-		{#key service}
-			<div class="console" in:rise={{ duration: 160, y: 6 }}>
-				<!-- The run list: sections as coloured headers, items under them. -->
-				<nav class="runlist zone" aria-label="Run list">
-					{#each chips as c (c.title)}
-						<h2 class="rl-h" style:--bar="var(--sec-{c.tone})">
-							<Icon name={sectionIcon(c.title)} size={18} stroke={2.2} />
-							<span>{c.title}</span>
-							<span class="rl-n">{c.count}</span>
-						</h2>
-						<ol class="rl">
-							{#each items.slice(c.first, c.first + c.count) as i (i.n)}
-								<li>
-									<button
-										type="button"
-										class="rl-row sweep"
-										class:on={at === i.n - 1}
-										aria-current={at === i.n - 1 ? 'true' : undefined}
-										style:--k="var(--k-{i.kind})"
-										onclick={() => pickRail(i.n - 1)}
-									>
-										<span class="rl-num">{i.n}</span>
-										<span class="rl-title">
-											{i.title}
-											{#if markOf(i.n - 1)}
-												<span class="livemark {markOf(i.n - 1)}">
-													{markOf(i.n - 1) === 'now' ? 'On now' : 'Next'}
-												</span>
-											{/if}
-										</span>
-										<span class="rl-kind">
-											<Icon name={KIND_ICON[i.kind]} size={16} stroke={2.4} /><span class="rl-word">
-												{kindLabel(i.kind)}
-											</span>
-										</span>
-									</button>
-								</li>
-							{/each}
-						</ol>
-					{/each}
-					<div class="rl-fade" aria-hidden="true"></div>
-				</nav>
-
-				<div class="centre">
-					<div class="strip" role="group" aria-label="Sections">
-						{#each chips as c (c.title)}
-							<button
-								type="button"
-								class="chip sweep"
-								class:on={curSection === c.index}
-								aria-current={curSection === c.index ? 'true' : undefined}
-								style:--bar="var(--sec-{c.tone})"
-								onclick={() => pickChip(c.first)}
-							>
-								<Icon name={sectionIcon(c.title)} size={18} stroke={2.3} />
-								<span>{c.title}</span>
-								<span class="chip-n">{c.count}</span>
-							</button>
-						{/each}
-					</div>
-					<div class="grid-scroll" bind:clientWidth={gridW} bind:clientHeight={gridH}>
-						<ul
-							class="cells"
-							style:grid-template-columns={cols ? `repeat(${cols}, minmax(0, 1fr))` : undefined}
-							bind:this={gridEl}
-							aria-label="Cue grid, {items.length} items"
-						>
-							{#each items as i, idx (i.n)}
-								{@const cue = i.cues[job]}
-								<li class="cell">
-									<CueTile
-										as="button"
-										color="var(--k-{i.kind})"
-										icon={KIND_ICON[i.kind]}
-										label={kindLabel(i.kind)}
-										num={i.n}
-										group="var(--sec-{chips[sectionOf(chips, idx)].tone})"
-										selected={at === idx}
-										mark={markOf(idx)}
-										tag={cue ? `Cue for ${JOB_NAMES[job]}` : undefined}
-										tagIcon={cue ? JOB_ICON[job] : undefined}
-										tagColor="var(--{job})"
-										tagCompact
-										ariaLabel="{markOf(idx) === 'now'
-											? 'On now. '
-											: markOf(idx) === 'next'
-												? 'Next. '
-												: ''}{i.n}. {i.title}, {kindLabel(i.kind)}, {i.section}{cue
-											? `, cue for ${JOB_NAMES[job]}`
-											: ''}"
-										tabindex={at === idx ? 0 : -1}
-										onclick={() => select(idx)}
-										onkeydown={(e) => onTileKey(e, idx)}
-										dataIndex={idx}
-									>
-										<span class="t-title" class:long={i.title.length > 22}>{i.title}</span>
-										{#if i.detail}<span class="t-detail">{i.detail}</span>{/if}
-									</CueTile>
-								</li>
-							{/each}
-						</ul>
-					</div>
-				</div>
-
-				<aside class="inspector zone" aria-label="Selected item">
-					{@render pager()}
-					{#if cur}
-						<div class="ins-body">
-							{#key `${service}-${at}`}
-								<div in:rise={{ duration: 170, y: 6 }}>
-									<p class="ins-kind" style:--k="var(--k-{cur.kind})">
-										<span class="kbadge">
-											<Icon name={KIND_ICON[cur.kind]} size={16} stroke={2.4} />{kindLabel(
-												cur.kind
-											)}
-										</span>
-										<span class="ins-sec">{cur.n}. {cur.section}</span>
-									</p>
-									<h2 class="ins-title">{cur.title}</h2>
-									{#if cur.detail}<p class="ins-meta">{cur.detail}</p>{/if}
-									{#if cur.who || cur.where}
-										<p class="ins-meta">{[cur.who, cur.where].filter(Boolean).join(' · ')}</p>
-									{/if}
-									<h3 class="ins-h">What each job does here</h3>
-									{@render cueRows(false)}
-								</div>
-							{/key}
-							{#if !mineHere && data.mine.length && !worship}
-								<p class="ins-meta">
-									You are not on {JOB_NAMES[job]} this Sunday; the tile tags show that job's cues.
-								</p>
-							{/if}
-						</div>
-					{/if}
-				</aside>
-			</div>
-		{/key}
-
-		<!-- Phone: the inspector docks above the tab bar. While live the control strip takes
-		     its place. -->
-		{#if cur && !run}
-			<div
-				class="dock"
-				style:bottom="calc({tabsH}px + env(safe-area-inset-bottom))"
-				bind:clientHeight={dockH}
-			>
-				{#if expanded}
-					<div class="dock-more" in:rise={{ duration: 170, y: 10 }}>
-						{#key at}{@render cueRows(true)}{/key}
-					</div>
-				{/if}
-				<div class="dock-bar">
-					<button
-						type="button"
-						class="dock-main"
-						aria-expanded={expanded}
-						onclick={() => (expanded = !expanded)}
-					>
-						<span class="dock-top">
-							<span class="readout">{at + 1} of {items.length}</span>
-							<span class="dock-kind" style:--k="var(--k-{cur.kind})">
-								<Icon name={KIND_ICON[cur.kind]} size={16} stroke={2.4} />{kindLabel(cur.kind)}
+	<div class="oframe" class:live={framed} use:fitFrame={framed}>
+		<div class="oscroll">
+			<SlimHeader {title} {status} {back}>
+				<details class="about">
+					<summary><Icon name="info" size={18} stroke={2.2} />About this order</summary>
+					<p class="pop" in:rise={{ duration: 160, y: 4 }}>{lede}</p>
+				</details>
+				{#snippet end()}
+					<div class="controls" role="group" aria-label="Order options">
+						<LiveStart {lr} services={starts} />
+						<LiveReport {lr} />
+						<Segmented
+							name="order-service"
+							legend="Service"
+							value={service}
+							options={SERVICES.map((s) => ({ value: s, label: s }))}
+							onchange={pickService}
+						/>
+						<Segmented
+							name="order-view"
+							legend="View"
+							value={view}
+							options={[
+								{ value: 'grid', label: 'Grid' },
+								{ value: 'list', label: 'List' }
+							]}
+							onchange={pickView}
+						/>
+						<label class="cuefield">
+							<span class="jchip" style:--jc="var(--{job})">
+								<Icon name={JOB_ICON[job]} size={16} stroke={2.4} />
 							</span>
-						</span>
-						<span class="dock-title">{cur.title}</span>
-						<span class="dock-cue" style:--jc="var(--{job})">
-							<Icon name={JOB_ICON[job]} size={16} stroke={2.4} />
-							{cur.cues[job] ?? `Nothing new for ${JOB_NAMES[job]}`}
-						</span>
-						<span class="dock-more-hint">
-							<span class="chev" class:open={expanded}>
-								<Icon name="chevron" size={16} stroke={2.4} />
-							</span>{expanded ? 'Hide other jobs' : 'All jobs'}
-						</span>
-					</button>
-					<div class="dock-btns">
-						<button
-							type="button"
-							class="pbtn icon sweep"
-							disabled={at === 0}
-							onclick={() => stepTo('prev')}
-							aria-label="Previous item"
-						>
-							<span class="flip"><Icon name="arrow-right" size={20} stroke={2.4} /></span>
-						</button>
-						<button
-							type="button"
-							class="pbtn icon sweep"
-							disabled={at === items.length - 1}
-							onclick={() => stepTo('next')}
-							aria-label="Next item"
-						>
-							<Icon name="arrow-right" size={20} stroke={2.4} />
-						</button>
+							<span class="cuelabel">Show cues for</span>
+							<select
+								class="input"
+								id="cue-job"
+								bind:value={job}
+								onchange={() => count('order.job')}
+							>
+								{#each jobOptions as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
+							</select>
+						</label>
 					</div>
-				</div>
-			</div>
-		{/if}
-	{:else}
-		<div class="stack" in:rise={{ duration: 160, y: 6 }}>
-			{#key service}
-				<div class="stack" in:rise={{ duration: 140 }}>
-					<div class="listlayout">
-						<nav class="jumpcard" aria-label="Running order">
-							<Card title="Running order" figure="{items.length} items, tap to jump" pad="flush">
-								<ol class="jump">
-									{#each items as i (i.n)}
+				{/snippet}
+			</SlimHeader>
+
+			{#if run}
+				<LiveNow {lr} jobs={liveJobs} />
+			{/if}
+
+			{#if run}
+				<!-- While live the panel above says what is on; the notes about the file are not needed. -->
+			{:else if !real && data.unread.includes(service)}
+				<p class="note">
+					This week's {service} order of worship came in, but it could not be read, so this is the usual
+					order.
+					<a href={back.href}>Open the file from {back.label}</a>.
+				</p>
+			{:else if real}
+				<p class="note">
+					{real.header.length ? `${real.header.slice(1).join(' · ')}. ` : ''}The items are this
+					week's. The cues come from the usual order, so check anything new.
+				</p>
+			{:else if anyWeek}
+				<p class="note">
+					This service's order of worship has not come in yet, so this is the usual order.
+				</p>
+			{/if}
+
+			{#if view === 'grid'}
+				{#key service}
+					<div class="console" in:rise={{ duration: 160, y: 6 }}>
+						<!-- The run list: sections as coloured headers, items under them. -->
+						<nav class="runlist zone" aria-label="Run list">
+							{#each chips as c (c.title)}
+								<h2 class="rl-h" style:--bar="var(--sec-{c.tone})">
+									<Icon name={sectionIcon(c.title)} size={18} stroke={2.2} />
+									<span>{c.title}</span>
+									<span class="rl-n">{c.count}</span>
+								</h2>
+								<ol class="rl">
+									{#each items.slice(c.first, c.first + c.count) as i (i.n)}
 										<li>
-											<a href="#item-{i.n}" class="tap" onclick={(e) => jump(e, i.n)}>
-												<span class="num" aria-hidden="true">{i.n}</span>
-												<span>{i.title}</span>
-											</a>
+											<button
+												type="button"
+												class="rl-row sweep"
+												class:on={at === i.n - 1}
+												aria-current={at === i.n - 1 ? 'true' : undefined}
+												style:--k="var(--k-{i.kind})"
+												onclick={() => pickRail(i.n - 1)}
+											>
+												<span class="rl-num">{i.n}</span>
+												<span class="rl-title">
+													{i.title}
+													{#if markOf(i.n - 1)}
+														<span class="livemark {markOf(i.n - 1)}">
+															{markOf(i.n - 1) === 'now' ? 'On now' : 'Next'}
+														</span>
+													{/if}
+												</span>
+												<span class="rl-kind">
+													<Icon name={KIND_ICON[i.kind]} size={16} stroke={2.4} /><span
+														class="rl-word"
+													>
+														{kindLabel(i.kind)}
+													</span>
+												</span>
+											</button>
 										</li>
 									{/each}
 								</ol>
-							</Card>
-						</nav>
-						<div class="stack">
-							{#each order.sections as sec (sec.title)}
-								<Card title={sec.title} pad="flush">
-									<ol class="ui-list sheet">
-										{#each items.filter((i) => i.section === sec.title) as i (i.n)}
-											{@const cue = i.cues[job]}
-											<li class="item" id="item-{i.n}" tabindex="-1">
-												<span class="num" aria-hidden="true">{i.n}</span>
-												<div class="body">
-													<p class="what">
-														<strong>{i.title}</strong>
-														{#if markOf(i.n - 1)}
-															<span class="livemark {markOf(i.n - 1)}">
-																{markOf(i.n - 1) === 'now' ? 'On now' : 'Next'}
-															</span>
-														{/if}
-														<span class="kbadge" style:--k="var(--k-{i.kind})">
-															<Icon name={KIND_ICON[i.kind]} size={16} stroke={2.4} />{kindLabel(
-																i.kind
-															)}
-														</span>
-													</p>
-													{#if i.detail}<p class="meta">{i.detail}</p>{/if}
-													{#if i.who || i.where}
-														<p class="meta">{[i.who, i.where].filter(Boolean).join(' · ')}</p>
-													{/if}
-													{#if cue}
-														<p class="cue-line" style:--jc="var(--{job})">
-															<span class="jtag">
-																<Icon name={JOB_ICON[job]} size={16} stroke={2.4} />{JOB_NAMES[job]}
-															</span>
-															<span>{cue}</span>
-														</p>
-													{:else}
-														<p class="meta">Nothing new for {JOB_NAMES[job]}</p>
-													{/if}
-												</div>
-											</li>
-										{/each}
-									</ol>
-								</Card>
 							{/each}
-							{#if !mineHere && data.mine.length && !worship}
-								<p class="meta">
-									You are not on {JOB_NAMES[job]} this Sunday; these are that job's cues.
-								</p>
-							{/if}
-							<Card
-								title="On the team"
-								figure={data.date ? longDate(data.date) : undefined}
-								pad="flush"
-							>
-								{#if team}
-									<ul class="ui-list">
-										{#each team as m (m.role)}
-											<li class="item team">
-												<Avatar name={m.needed ? '?' : m.name} size={32} />
-												<span class="name">
-													{m.needed ? 'Someone needed' : m.you ? `You (${m.name})` : m.name}
+							<div class="rl-fade" aria-hidden="true"></div>
+						</nav>
+
+						<div class="centre">
+							<div class="strip" role="group" aria-label="Sections">
+								{#each chips as c (c.title)}
+									<button
+										type="button"
+										class="chip sweep"
+										class:on={curSection === c.index}
+										aria-current={curSection === c.index ? 'true' : undefined}
+										style:--bar="var(--sec-{c.tone})"
+										onclick={() => pickChip(c.first)}
+									>
+										<Icon name={sectionIcon(c.title)} size={18} stroke={2.3} />
+										<span>{c.title}</span>
+										<span class="chip-n">{c.count}</span>
+									</button>
+								{/each}
+							</div>
+							<div class="grid-scroll" bind:clientWidth={gridW} bind:clientHeight={gridH}>
+								<ul
+									class="cells"
+									style:grid-template-columns={cols ? `repeat(${cols}, minmax(0, 1fr))` : undefined}
+									bind:this={gridEl}
+									aria-label="Cue grid, {items.length} items"
+								>
+									{#each items as i, idx (i.n)}
+										{@const cue = i.cues[job]}
+										<li class="cell">
+											<CueTile
+												as="button"
+												color="var(--k-{i.kind})"
+												icon={KIND_ICON[i.kind]}
+												label={kindLabel(i.kind)}
+												num={i.n}
+												group="var(--sec-{chips[sectionOf(chips, idx)].tone})"
+												selected={at === idx}
+												mark={markOf(idx)}
+												tag={cue ? `Cue for ${JOB_NAMES[job]}` : undefined}
+												tagIcon={cue ? JOB_ICON[job] : undefined}
+												tagColor="var(--{job})"
+												tagCompact
+												ariaLabel="{markOf(idx) === 'now'
+													? 'On now. '
+													: markOf(idx) === 'next'
+														? 'Next. '
+														: ''}{i.n}. {i.title}, {kindLabel(i.kind)}, {i.section}{cue
+													? `, cue for ${JOB_NAMES[job]}`
+													: ''}"
+												tabindex={at === idx ? 0 : -1}
+												onclick={() => select(idx)}
+												onkeydown={(e) => onTileKey(e, idx)}
+												dataIndex={idx}
+											>
+												<span class="t-title" class:long={i.title.length > 22}>{i.title}</span>
+												{#if i.detail}<span class="t-detail">{i.detail}</span>{/if}
+											</CueTile>
+										</li>
+									{/each}
+								</ul>
+							</div>
+						</div>
+
+						<aside class="inspector zone" aria-label="Selected item">
+							{@render pager()}
+							{#if cur}
+								<div class="ins-body">
+									{#key `${service}-${at}`}
+										<div in:rise={{ duration: 170, y: 6 }}>
+											<p class="ins-kind" style:--k="var(--k-{cur.kind})">
+												<span class="kbadge">
+													<Icon name={KIND_ICON[cur.kind]} size={16} stroke={2.4} />{kindLabel(
+														cur.kind
+													)}
 												</span>
-												<JobCell job={m.tone} name={m.role} />
-											</li>
-										{/each}
-									</ul>
-								{:else}
-									<p class="note pad">
-										{data.date
-											? `No ${service} service on the rota for ${longDate(data.date)}.`
-											: 'Nothing on the rota in the next few weeks.'}
-									</p>
-								{/if}
-							</Card>
+												<span class="ins-sec">{cur.n}. {cur.section}</span>
+											</p>
+											<h2 class="ins-title">{cur.title}</h2>
+											{#if cur.detail}<p class="ins-meta">{cur.detail}</p>{/if}
+											{#if cur.who || cur.where}
+												<p class="ins-meta">{[cur.who, cur.where].filter(Boolean).join(' · ')}</p>
+											{/if}
+											<h3 class="ins-h">What each job does here</h3>
+											{@render cueRows(false)}
+										</div>
+									{/key}
+									{#if !mineHere && data.mine.length && !worship}
+										<p class="ins-meta">
+											You are not on {JOB_NAMES[job]} this Sunday; the tile tags show that job's cues.
+										</p>
+									{/if}
+								</div>
+							{/if}
+						</aside>
+					</div>
+				{/key}
+
+				<!-- Phone: the inspector docks above the tab bar. While live the control strip takes
+		     its place. -->
+				{#if cur && !run}
+					<div
+						class="dock"
+						style:bottom="calc({tabsH}px + env(safe-area-inset-bottom))"
+						bind:clientHeight={dockH}
+					>
+						{#if expanded}
+							<div class="dock-more" in:rise={{ duration: 170, y: 10 }}>
+								{#key at}{@render cueRows(true)}{/key}
+							</div>
+						{/if}
+						<div class="dock-bar">
+							<button
+								type="button"
+								class="dock-main"
+								aria-expanded={expanded}
+								onclick={() => (expanded = !expanded)}
+							>
+								<span class="dock-top">
+									<span class="readout">{at + 1} of {items.length}</span>
+									<span class="dock-kind" style:--k="var(--k-{cur.kind})">
+										<Icon name={KIND_ICON[cur.kind]} size={16} stroke={2.4} />{kindLabel(cur.kind)}
+									</span>
+								</span>
+								<span class="dock-title">{cur.title}</span>
+								<span class="dock-cue" style:--jc="var(--{job})">
+									<Icon name={JOB_ICON[job]} size={16} stroke={2.4} />
+									{cur.cues[job] ?? `Nothing new for ${JOB_NAMES[job]}`}
+								</span>
+								<span class="dock-more-hint">
+									<span class="chev" class:open={expanded}>
+										<Icon name="chevron" size={16} stroke={2.4} />
+									</span>{expanded ? 'Hide other jobs' : 'All jobs'}
+								</span>
+							</button>
+							<div class="dock-btns">
+								<button
+									type="button"
+									class="pbtn icon sweep"
+									disabled={at === 0}
+									onclick={() => stepTo('prev')}
+									aria-label="Previous item"
+								>
+									<span class="flip"><Icon name="arrow-right" size={20} stroke={2.4} /></span>
+								</button>
+								<button
+									type="button"
+									class="pbtn icon sweep"
+									disabled={at === items.length - 1}
+									onclick={() => stepTo('next')}
+									aria-label="Next item"
+								>
+									<Icon name="arrow-right" size={20} stroke={2.4} />
+								</button>
+							</div>
 						</div>
 					</div>
+				{/if}
+			{:else}
+				<div class="stack" in:rise={{ duration: 160, y: 6 }}>
+					{#key service}
+						<div class="stack" in:rise={{ duration: 140 }}>
+							<div class="listlayout">
+								<nav class="jumpcard" aria-label="Running order">
+									<Card
+										title="Running order"
+										figure="{items.length} items, tap to jump"
+										pad="flush"
+									>
+										<ol class="jump">
+											{#each items as i (i.n)}
+												<li>
+													<a href="#item-{i.n}" class="tap" onclick={(e) => jump(e, i.n)}>
+														<span class="num" aria-hidden="true">{i.n}</span>
+														<span>{i.title}</span>
+													</a>
+												</li>
+											{/each}
+										</ol>
+									</Card>
+								</nav>
+								<div class="stack">
+									{#each order.sections as sec (sec.title)}
+										<Card title={sec.title} pad="flush">
+											<ol class="ui-list sheet">
+												{#each items.filter((i) => i.section === sec.title) as i (i.n)}
+													{@const cue = i.cues[job]}
+													<li class="item" id="item-{i.n}" tabindex="-1">
+														<span class="num" aria-hidden="true">{i.n}</span>
+														<div class="body">
+															<p class="what">
+																<strong>{i.title}</strong>
+																{#if markOf(i.n - 1)}
+																	<span class="livemark {markOf(i.n - 1)}">
+																		{markOf(i.n - 1) === 'now' ? 'On now' : 'Next'}
+																	</span>
+																{/if}
+																<span class="kbadge" style:--k="var(--k-{i.kind})">
+																	<Icon
+																		name={KIND_ICON[i.kind]}
+																		size={16}
+																		stroke={2.4}
+																	/>{kindLabel(i.kind)}
+																</span>
+															</p>
+															{#if i.detail}<p class="meta">{i.detail}</p>{/if}
+															{#if i.who || i.where}
+																<p class="meta">{[i.who, i.where].filter(Boolean).join(' · ')}</p>
+															{/if}
+															{#if cue}
+																<p class="cue-line" style:--jc="var(--{job})">
+																	<span class="jtag">
+																		<Icon name={JOB_ICON[job]} size={16} stroke={2.4} />{JOB_NAMES[
+																			job
+																		]}
+																	</span>
+																	<span>{cue}</span>
+																</p>
+															{:else}
+																<p class="meta">Nothing new for {JOB_NAMES[job]}</p>
+															{/if}
+														</div>
+													</li>
+												{/each}
+											</ol>
+										</Card>
+									{/each}
+									{#if !mineHere && data.mine.length && !worship}
+										<p class="meta">
+											You are not on {JOB_NAMES[job]} this Sunday; these are that job's cues.
+										</p>
+									{/if}
+									<Card
+										title="On the team"
+										figure={data.date ? longDate(data.date) : undefined}
+										pad="flush"
+									>
+										{#if team}
+											<ul class="ui-list">
+												{#each team as m (m.role)}
+													<li class="item team">
+														<Avatar name={m.needed ? '?' : m.name} size={32} />
+														<span class="name">
+															{m.needed ? 'Someone needed' : m.you ? `You (${m.name})` : m.name}
+														</span>
+														<JobCell job={m.tone} name={m.role} />
+													</li>
+												{/each}
+											</ul>
+										{:else}
+											<p class="note pad">
+												{data.date
+													? `No ${service} service on the rota for ${longDate(data.date)}.`
+													: 'Nothing on the rota in the next few weeks.'}
+											</p>
+										{/if}
+									</Card>
+								</div>
+							</div>
+						</div>
+					{/key}
 				</div>
-			{/key}
-		</div>
-	{/if}
+			{/if}
 
-	{#if service === 'Traditional' && data.blocking}
-		{@const chart = data.blocking.chart}
-		{@const cols = chart.head
-			.map((h, i) => ({ h, i }))
-			.filter(({ i }) => chart.rows.some((r) => r[i]))}
-		<Card title="Blocking chart" figure="Received {receivedLabel(data.blocking.receivedAt)}">
-			<Table caption="Blocking chart" captionHidden stack>
-				<thead>
-					<tr>
-						{#each cols as c (c.i)}<th scope="col">{c.h}</th>{/each}
-					</tr>
-				</thead>
-				<tbody>
-					{#each chart.rows as r, ri (ri)}
-						<tr>
-							{#each cols as c (c.i)}
-								{#if c.i === 0}
-									<th scope="row">{r[c.i]}</th>
-								{:else}
-									<td data-label={c.h}>{r[c.i]}</td>
-								{/if}
+			{#if service === 'Traditional' && data.blocking}
+				{@const chart = data.blocking.chart}
+				{@const cols = chart.head
+					.map((h, i) => ({ h, i }))
+					.filter(({ i }) => chart.rows.some((r) => r[i]))}
+				<Card title="Blocking chart" figure="Received {receivedLabel(data.blocking.receivedAt)}">
+					<Table caption="Blocking chart" captionHidden stack>
+						<thead>
+							<tr>
+								{#each cols as c (c.i)}<th scope="col">{c.h}</th>{/each}
+							</tr>
+						</thead>
+						<tbody>
+							{#each chart.rows as r, ri (ri)}
+								<tr>
+									{#each cols as c (c.i)}
+										{#if c.i === 0}
+											<th scope="row">{r[c.i]}</th>
+										{:else}
+											<td data-label={c.h}>{r[c.i]}</td>
+										{/if}
+									{/each}
+								</tr>
 							{/each}
-						</tr>
-					{/each}
-				</tbody>
-			</Table>
-			<p class="meta">
-				<a href="/worship/{data.blocking.id}?download">Download the Word file</a>
-			</p>
-		</Card>
-	{/if}
-
-	{#if run}
-		<LiveDock
-			{lr}
-			{picked}
-			onpicked={() => {
-				picked = null;
-				follow = true;
-			}}
-			{browsing}
-			onnow={backToNow}
-			peek={browsing && cur
-				? `Looking at ${cur.n}. ${cur.title}: ${cur.cues[job] ?? 'nothing new'}`
-				: ''}
-		/>
-	{/if}
+						</tbody>
+					</Table>
+					<p class="meta">
+						<a href="/worship/{data.blocking.id}?download">Download the Word file</a>
+					</p>
+				</Card>
+			{/if}
+		</div>
+		{#if run}
+			<LiveDock
+				{lr}
+				{picked}
+				onpicked={() => {
+					picked = null;
+					follow = true;
+				}}
+				{browsing}
+				onnow={backToNow}
+				peek={browsing && cur
+					? `Looking at ${cur.n}. ${cur.title}: ${cur.cues[job] ?? 'nothing new'}`
+					: ''}
+			/>
+		{/if}
+	</div>
 </div>
 
 <style>
 	/* ---- Live: the Now panel and the control strip take their room from the console. ---- */
+	/* A live list view or phone: the content scrolls in a frame that ends above the strip. */
+	.oframe,
+	.oscroll {
+		display: contents;
+	}
+	.oframe.live {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gutter);
+		height: var(--fit-h, auto);
+		min-height: 0;
+	}
+	.oframe.live .oscroll {
+		display: flex;
+		flex-direction: column;
+		flex: 1 1 0;
+		gap: var(--gutter);
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 4px;
+		margin: -4px;
+	}
 	.livemark {
 		display: inline-block;
 		margin-left: var(--s-2);

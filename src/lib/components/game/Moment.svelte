@@ -144,7 +144,7 @@
 	.moment {
 		position: fixed;
 		z-index: 40;
-		top: calc(var(--rail-h, 56px) + var(--s-3));
+		bottom: var(--moment-bottom);
 		right: var(--s-3);
 		left: var(--s-3);
 		display: grid;
@@ -165,8 +165,7 @@
 	}
 	@media (min-width: 1024px) {
 		.moment {
-			top: calc(var(--rail-h, 56px) + var(--s-4));
-			right: var(--s-5);
+			right: calc(var(--frame) + var(--gutter));
 			left: auto;
 			width: 26rem;
 		}
@@ -255,7 +254,7 @@
 	@keyframes m-slide {
 		from {
 			opacity: 0;
-			transform: translateY(-12px) scale(0.98);
+			transform: translateY(12px) scale(0.98);
 		}
 	}
 	@keyframes m-sweep {
