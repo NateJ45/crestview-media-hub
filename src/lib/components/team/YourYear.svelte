@@ -1,11 +1,13 @@
 <script lang="ts">
-	// "Your year" on My Sundays: your own Sundays served by month, split by the job you did in the
+	// "Your year" on My Sundays: a small bento of your own numbers (Sundays served, still ahead,
+	// jobs covered, your level), then your Sundays by month, split by the job you did in the
 	// job's colour, the ones still ahead hatched, a key with the numbers, and the year as a strip
 	// of service days. A gentle pace line against your own "max per month". Never red, never
 	// anyone else's numbers. The chart is the BarChart (its hidden table is the text version).
-	// On My Sundays the two numbers and the pace line show; the chart and the strip are one tap
+	// On My Sundays the tiles and the pace line show; the chart and the strip are one tap
 	// away under "By month" (they are not on the Academy's Progress page, so they stay here).
-	import { Button, Card, BarChart, YearStrip } from '#lib/components/ui/index.js';
+	import { Bento, BentoTile, Button, Card, BarChart, YearStrip } from '#lib/components/ui/index.js';
+	import { pluralWord } from '#lib/format.js';
 	import LevelMark from '../game/LevelMark.svelte';
 	import { appear } from '#lib/motion.js';
 	import { JOB_WORDS, monthWords, yearByMonth } from '#lib/chart-data.js';
@@ -13,7 +15,7 @@
 
 	// `open`: the chart and the strip show at once (the Progress page); on My Sundays they are one
 	// tap away.
-	// `level`: your level as the card's last row (a link to Progress), so it is not a sliver card of its own.
+	// `level`: your level as the bento's last tile (a link to Progress), so it is not a sliver card of its own.
 	let {
 		year,
 		today,
@@ -63,16 +65,41 @@
 
 <Card sem="year" title="Your year" figure={String(year.year)}>
 	<div class="yy">
-		<dl class="nums">
-			<div>
-				<dt>Served so far</dt>
-				<dd><strong>{year.served}</strong> {sundays(year.served)}</dd>
-			</div>
-			<div>
-				<dt>Still ahead in {year.year}</dt>
-				<dd><strong>{year.ahead}</strong> {sundays(year.ahead)}</dd>
-			</div>
-		</dl>
+		<Bento layout={level ? 'year-4' : 'year-3'} label="Your year in numbers">
+			<BentoTile
+				area="a"
+				surface="inset"
+				label="Served so far"
+				value={year.served}
+				unit={sundays(year.served)}
+			/>
+			<BentoTile
+				area="b"
+				surface="inset"
+				label="Still ahead"
+				value={year.ahead}
+				unit={sundays(year.ahead)}
+			/>
+			<BentoTile
+				area="c"
+				surface="inset"
+				label="Jobs covered"
+				value={chart.jobs.length}
+				unit={pluralWord(chart.jobs.length, 'job')}
+				hint={chart.jobs.length
+					? chart.jobs.map((j) => JOB_WORDS[j.job]).join(', ')
+					: 'Your first Sunday adds one'}
+			/>
+			{#if level}
+				<BentoTile area="d" surface="inset" href="/my/learn/progress" row>
+					<LevelMark level={level.level} size={36} />
+					<span class="lvl">
+						<strong>Level {level.level}, {level.title}</strong>
+						<small>{level.xp} XP. See your progress</small>
+					</span>
+				</BentoTile>
+			{/if}
+		</Bento>
 		{#if year.pace}
 			<div class="pace">
 				<p>{year.pace.text}</p>
@@ -124,15 +151,6 @@
 				<YearStrip days={year.days} {today} label="Your service days in {year.year}" />
 			</div>
 		{/if}
-		{#if level}
-			<a class="lvl" href="/my/learn/progress">
-				<LevelMark level={level.level} size={28} />
-				<span>
-					<strong>Level {level.level}, {level.title}</strong>
-					<small>{level.xp} XP. See your progress</small>
-				</span>
-			</a>
-		{/if}
 	</div>
 </Card>
 
@@ -140,26 +158,6 @@
 	.yy {
 		display: grid;
 		gap: var(--s-4);
-	}
-	.nums {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-3) var(--s-8);
-		margin: 0;
-	}
-	.nums dt {
-		color: var(--ink3);
-		font-size: var(--t-sm);
-	}
-	.nums dd {
-		margin: var(--s-1) 0 0;
-		color: var(--ink2);
-	}
-	.nums strong {
-		color: var(--ink);
-		font-size: var(--t-2xl);
-		font-weight: 700;
-		font-variant-numeric: tabular-nums;
 	}
 	.key {
 		list-style: none;
@@ -196,29 +194,13 @@
 	}
 	.lvl {
 		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		min-height: var(--tap);
-		padding-block-start: var(--s-3);
-		border-block-start: 1px solid var(--ln);
-		color: var(--ink);
-		text-decoration: none;
-	}
-	.lvl span {
-		display: flex;
 		flex-direction: column;
+		min-width: 0;
 		line-height: 1.25;
 	}
 	.lvl small {
 		color: var(--ink2);
 		font-size: var(--t-sm);
-	}
-	.lvl:hover strong {
-		text-decoration: underline;
-	}
-	.lvl:focus-visible {
-		outline: 3px solid var(--acc);
-		outline-offset: 2px;
 	}
 	.pace p,
 	.sub {

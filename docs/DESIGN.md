@@ -239,7 +239,7 @@ already used `--e-1`; no page sets its own shadow.
   `tone="tint"` cards), `--elev-raised` (a normal card; `--e-1` is its older name) and `--elev-lifted`
   (the one lead element on a screen; `--e-2`). `--e-3` stays for overlays and sheets. `Card` takes
   `elevation="flat|raised|lifted"`; lifted is set on the next-shift hero (`NextShift`, `ShadowHero`),
-  the Academy lead (`LeadCard`), "Needs you" on `/admin` and the live caller bar (`LiveNow`, same token).
+  the Academy lead tile (`academy/AcademyBento`), "Needs you" on `/admin` and the live caller bar (`LiveNow`, same token).
   One lifted element per screen; if two compete, one is not the lead.
 - **Hover and press.** A card with an `href` rises one level on hover (flat to raised, raised to
   lifted, plus the 2px translate) and sinks back on press (rest shadow, scale 0.985). Transform and
@@ -525,7 +525,7 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   polite `status` region, errors in an `alert` one. Bottom right from 1024px, bottom centre above
   the tab bar on phones; 200ms rise, 120ms fade, no movement under reduced motion.
 - **Undo over confirm.** If a step can go back, do it at once with Undo in the toast (`undo` on
-  `StageBoard`; "I'll be there" and "Change my mind" undo each other; "I can do this" undoes to a
+  `StageBoard`; "I'll be there" and "Change answer" undo each other; "I can do this" undoes to a
   withdrawn offer, via `postAction`); a `Sheet` confirm only where it cannot (the Training board).
   Never an Undo on anything that emails people ("I can't make it", "Mark away").
 - **Undo from the keyboard** (WCAG 2.2.1). The toast is last in the tab order, so Ctrl+Z (Cmd+Z)
@@ -533,12 +533,12 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   (`isUndoShortcut`, `toast.undoNewest`). The message carries "Press Control Z to undo" and the
   button `aria-keyshortcuts`; a toast raised from the keyboard (`toast.lastInput`) stays 8 s, not 5,
   and shows a "Ctrl Z" key beside Undo.
-- **Focus stays put.** An action that swaps its own button (I'll be there / Change my mind, an
+- **Focus stays put.** An action that swaps its own button (I'll be there / Change answer, an
   Undo) moves focus to the replacement after `tick()`, never to the page top. Menus and the palette
   return focus to what opened them.
 - **Optimistic, D1 only.** An action that only writes D1 shows its result at once, no spinner:
   `busyEnhance` `optimistic` changes the page and returns the put-back, run with an error toast on
-  a refusal (`rollbackWords`). "I'll be there"/"Change my mind", "Answered" on `/admin`, checklist
+  a refusal (`rollbackWords`). "I'll be there"/"Change answer", "Answered" on `/admin`, checklist
   ticks (queued; a lasting refusal drops them: `refusedStatus`) and `StageBoard` work this way. A
   Sheet write never does: it keeps `Button busy`.
 - **Loading bar.** `NavProgress` (root layout): a 3px `--sky` bar while a page loads, after 150ms.
@@ -910,12 +910,21 @@ page lights "Courses"). Guide pages put "Academy" first in the
 breadcrumb; the guide tree shows while reading, not on the guides home. Church staff off the rota
 have no Academy: they get the plain Guides header and no breadcrumb to it.
 
-**Home** (`/my/learn`, `.dash`): one lead (`academy/LeadCard`: the course on the go, else the next
-path step, else a course to start) beside "Something's wrong?" (fixes for your jobs, every
-troubleshooting guide, Report a problem); your level (`game/GameStrip`, no Next up panel: the lead already says it); there is no "Browse" grid, the tabs are the way to everything else (2026-11-29); "Your progress by job" (`academy/JobProgress`: your jobs with a bar, the rest folded
-under "Other jobs, n" so six cards of links never bury the page) beside "New in the guides"; and the Churchfront invitation until it is put away.
+**Home** (`/my/learn`, `.dash`): a bento block at the top (`academy/AcademyBento`, see "Bento": the lead tile is the course on the go, else the next
+path step, else a course to start; then your level in its ring, your badges and your courses); there is no "Browse" grid, the tabs are the way to everything else (2026-11-29); "Your progress by job" (`academy/JobProgress`: your jobs with a bar, the rest folded
+under "Other jobs, n" so six cards of links never bury the page) beside "Something's wrong?" (fixes for your jobs, every troubleshooting guide, Report a problem) and "New in the guides"; and the Churchfront invitation until it is put away.
 "Search the Academy" opens the palette. A worship-only reader gets no job paths, checklists or
 rota.
+
+### Bento (2026-11-30, fix-bento)
+
+The owner asked for "a bento touch" on the Academy home and on "Your year" (`team/YourYear`, on `/my` from 720px and on `/my/learn/progress`). Everything else in the signed-in hub stays a grid of headed cards. A bento is a small composed block of FIXED, glanceable tiles of mixed sizes that tile into a clean rectangle with no holes; each tile shows one thing big (a number with its word, a ring, medallions, the next step) under a small caption, with no header band, and one tile is clearly the largest. Lists that grow stay in normal cards below it.
+
+- **Components.** `ui/Bento` takes a named `layout` and answers to its OWN width (a container query), so it works full width on a page and inside a narrow card. `ui/BentoTile` takes the `area` letter (a is the lead), a `label`, `value` and `unit` (a whole number counts up once, `use:countUp`), `hint`, `children`, `row`, and `href` (the whole tile is one link: rises on hover, sinks on press, 3px focus ring). Surfaces: `raised` (normal), `lead` (the one lifted tile on a screen, with the job wash or the lead sky) and `inset` (a hairline, no shadow, for tiles inside a card: a card never holds a card). Styles live in the two components, never in a page.
+- **Layouts.** `academy-4` (lead 2x2, level wide, badges and courses small), `academy-3` (no courses tile: badges wide), `year-4` and `year-3` (numbers in a row, the lead widest, the level as a wide last tile), `solo`. Collapse: from 40rem the Academy block is four columns; from 15rem two (lead first, then wide, then pairs); under 15rem one stack. The year block is one row from 44rem, three columns from 19rem (the level under them), two columns below. There are no holes at any width from 320 to 1440; a tile that does not apply (no published course) switches the layout, never leaves a gap.
+- **Academy home.** Lead tile (`tour="next-up"`), level tile (`game/LevelRing`: the emblem in an XP ring that draws once in 200ms, a link to Progress; `tour="game-strip"`), badges (the latest three, or six when there is no courses tile) and courses passed (a `Ring`). The lead card and the level strip are gone, so nothing shows twice. "Something's wrong?" and "New in the guides" sit beside "Your progress by job".
+- **Your year.** Sundays served, still ahead, jobs covered (named), and the level line as the last tile; "See it by month" and the pace line stay. Your own numbers only; a zero is calm ("Your first Sunday adds one"), never red.
+- **Rules that bite.** No leaderboard, streak or comparison. Every number carries its word. Counting and the ring run once, under about 250ms per element, and not at all under reduced motion. 16px body and 13px minimum, 44px targets on touch, both themes, Large text (tile rows are `minmax(rem, auto)`, never fixed heights). At most one lifted tile per screen: `/my` already has the next-shift hero, so Your year uses `inset` tiles. References: the paper-widgets bento (a dot-free caption over one big figure), the running-app bento (a tall lead beside stacked stat tiles), BRIK (a progress figure, two stat tiles, achievements), a habit tracker (a small count ring), the OKR dashboard (a big percentage with its bar), the in-car 2x2 (one gauge per tile).
 
 ## Courses
 
@@ -1540,7 +1549,7 @@ The focused editors have no shell: they draw `TourSlot part="help"` in their bar
 
 ## My Sundays home, time words, rail and toast (2026-11-29, fix-home)
 
-- **The lead is a next-shift card** (`team/NextShift.svelte`): date, arrive by, the job (a link to `/my/learn/paths?job=`), then the same two-button row in every state (`I'll be there` or `Change my mind`, plus `I can't make it`; live: checklist and `Something's wrong?`), checklist percent, "N cover requests are waiting" (anchor `#requests`), who is beside you, the week's note and `TicketLinks`. The ways into the day (checklist, who's on, order, swap) are always there, also in "Thanks for serving today" mode, when they point at the next Sunday.
+- **The lead is a next-shift card** (`team/NextShift.svelte`): date, arrive by, the job (a link to `/my/learn/paths?job=`), then the same two-button row in every state (`I'll be there` or `Change answer`, plus `I can't make it`; live: checklist and `Something's wrong?`), checklist percent, "N cover requests are waiting" (anchor `#requests`), who is beside you, the week's note and `TicketLinks`. The ways into the day (checklist, who's on, order, swap) are always there, also in "Thanks for serving today" mode, when they point at the next Sunday.
 - **Order on a phone**: lead, requests (`CoverAsks`, with a count), open jobs (`OpenJobs`, a visible card with a count and "Offer to do this": it offers, a coordinator commits), your next Sundays, fixes and news, your year, your path, "Get set up". From 1280px: lead and Sundays left, what needs you and your numbers right (`.my .o1` to `.o7` in `app.css`).
 - **"Your next Sundays"** is grouped Pending, Confirmed, Standby and away, each with a count. A pending row has "Confirm" in the row; the rest of the row opens that Sunday's details in a `Sheet`. All answers go through one `Answers` object (`team/answers.svelte.ts`): D1 only, optimistic, an Undo toast that names the Sunday. Taking an answer back is never red.
 - **"Your year"** keeps the two numbers and the pace line; the chart and strip sit under "See it by month" (they are not on the Academy Progress page, which another stream owns). It says "services" when a day counted is not a Sunday.

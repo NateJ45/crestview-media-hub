@@ -19,6 +19,8 @@ export { default as BarChart } from './BarChart.svelte';
 export { default as AreaChart } from './AreaChart.svelte';
 export { default as Meter } from './Meter.svelte';
 export { default as Ring } from './Ring.svelte';
+export { default as Bento } from './Bento.svelte';
+export { default as BentoTile } from './BentoTile.svelte';
 export { default as PageAside } from './PageAside.svelte';
 export { default as KpiStrip } from './KpiStrip.svelte';
 export { default as StatusMark } from './StatusMark.svelte';

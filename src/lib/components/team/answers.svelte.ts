@@ -1,4 +1,4 @@
-// "I'll be there" and "Change my mind", shared by the next-shift card and the rows of "Your
+// "I'll be there" and "Change answer", shared by the next-shift card and the rows of "Your
 // next Sundays", so one tap behaves the same everywhere. Both write D1 only (nothing goes to
 // the Sheet, nobody is emailed), so the answer flips at once, goes back with an error toast if
 // the hub refuses, and the toast that thanks you carries an Undo that says the other thing.

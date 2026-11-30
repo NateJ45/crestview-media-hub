@@ -3,9 +3,8 @@
 	// and your jobs. The tabs above are the way to every other kind of help, so there is no second
 	// grid of them here. See docs/DESIGN.md "Academy".
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
+	import AcademyBento from '#lib/components/academy/AcademyBento.svelte';
 	import JobProgress from '#lib/components/academy/JobProgress.svelte';
-	import LeadCard from '#lib/components/academy/LeadCard.svelte';
-	import GameStrip from '#lib/components/game/GameStrip.svelte';
 	import ChurchfrontCard from '#lib/components/team/ChurchfrontCard.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { Button, Card, ListRow } from '#lib/components/ui/index.js';
@@ -71,14 +70,31 @@
 	</AcademyHeader>
 
 	<div class="dash">
-		<div class="s-8 m-12 dash-col">
-			<LeadCard
+		<div class="s-12">
+			<AcademyBento
 				{lead}
 				next={data.resume && data.step ? { label: data.step.label, href: stepHref } : null}
+				wash={data.resume ? undefined : data.step?.tone}
+				xp={data.xp}
+				courses={data.courses}
+				coursesHref={data.hasCourses === false ? null : '/my/learn/courses'}
 			/>
 		</div>
 
-		<div class="s-4 m-12 dash-col">
+		{#if data.jobs.length}
+			<div class="s-8 m-12">
+				<Card tour="job-progress" title="Your progress by job" pad="flush">
+					{#snippet action()}
+						{#if data.formsInApp}
+							<Button variant="quiet" href="/my/training">Tell us what you can do</Button>
+						{/if}
+					{/snippet}
+					<JobProgress jobs={shownJobs} others={otherJobs} />
+				</Card>
+			</div>
+		{/if}
+
+		<div class="{data.jobs.length ? 's-4' : 's-12'} m-12 stack">
 			<Card tour="academy-help" title="Something's wrong?" tone="warn" pad="flush">
 				<ul class="ui-list">
 					{#each data.guides.fixes as f (f.href)}
@@ -96,33 +112,16 @@
 					/>
 				</ul>
 			</Card>
-		</div>
-
-		{#if data.xp}
-			<div class="s-12"><GameStrip xp={data.xp} name={data.name} showNext={false} /></div>
-		{/if}
-		{#if data.jobs.length}
-			<div class="s-8 m-12">
-				<Card tour="job-progress" title="Your progress by job" pad="flush">
-					{#snippet action()}
-						{#if data.formsInApp}
-							<Button variant="quiet" href="/my/training">Tell us what you can do</Button>
-						{/if}
-					{/snippet}
-					<JobProgress jobs={shownJobs} others={otherJobs} />
-				</Card>
-			</div>
-		{/if}
-
-		<div class="{data.jobs.length ? 's-4' : 's-12'} m-12 dash-col phone-hide">
 			{#if data.guides.recent.length}
-				<Card title="New in the guides" pad="flush" link={{ href: '/wiki', label: 'All guides' }}>
-					<ul class="ui-list">
-						{#each data.guides.recent.slice(0, 3) as p (p.slug)}
-							<ListRow title={p.title} meta={relativeDate(p.updatedAt)} href="/wiki/{p.slug}" />
-						{/each}
-					</ul>
-				</Card>
+				<div class="phone-hide dash-col">
+					<Card title="New in the guides" pad="flush" link={{ href: '/wiki', label: 'All guides' }}>
+						<ul class="ui-list">
+							{#each data.guides.recent.slice(0, 3) as p (p.slug)}
+								<ListRow title={p.title} meta={relativeDate(p.updatedAt)} href="/wiki/{p.slug}" />
+							{/each}
+						</ul>
+					</Card>
+				</div>
 			{/if}
 		</div>
 
