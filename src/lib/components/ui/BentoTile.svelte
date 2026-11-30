@@ -139,6 +139,15 @@
 	.s-inset .n {
 		font-size: calc(var(--t-2xl) * 1.2);
 	}
+	/* The three year tiles are equal thirds: a number and its unit stay on one line ("1 job"). */
+	.s-inset .num {
+		flex-wrap: nowrap;
+		gap: 0 var(--s-1);
+	}
+	.s-inset .u {
+		font-size: var(--t-sm);
+		white-space: nowrap;
+	}
 	.link {
 		transition:
 			box-shadow var(--dur-2) var(--press),

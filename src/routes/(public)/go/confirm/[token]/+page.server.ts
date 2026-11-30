@@ -48,7 +48,7 @@ export const load: PageServerLoad = async ({ params, locals, request, url }) => 
 };
 
 export const actions: Actions = {
-	/** The big button, for a scanner-safe first view or after "Change my mind". */
+	/** The big button, for a scanner-safe first view or after "Change answer". */
 	confirm: async ({ params, locals }) => {
 		const o = await openGo({ env, rota: locals.rota }, 'confirm', params.token);
 		if (o.state !== 'ok') return fail(403, { message: 'This link has run out.' });

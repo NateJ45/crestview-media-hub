@@ -20,10 +20,12 @@
 	import type { LiveStart as Start } from '#lib/server/live-page.js';
 	import {
 		Avatar,
+		Button,
 		Card,
 		CueTile,
 		JobCell,
 		Segmented,
+		Sheet,
 		SlimHeader,
 		Table
 	} from '#lib/components/ui/index.js';
@@ -107,6 +109,20 @@
 	onMount(() => {
 		const mq = matchMedia('(min-width: 1024px)');
 		const set = () => (wide = mq.matches);
+		set();
+		mq.addEventListener('change', set);
+		return () => mq.removeEventListener('change', set);
+	});
+	// A phone keeps two rows of controls above the first item (the service, the sections): the view
+	// and "show cues for" sit behind one "Options" button and a Sheet. From 640px they stay inline.
+	let phone = $state(false);
+	let optionsOpen = $state(false);
+	onMount(() => {
+		const mq = matchMedia('(max-width: 639px)');
+		const set = () => {
+			phone = mq.matches;
+			if (!phone) optionsOpen = false;
+		};
 		set();
 		mq.addEventListener('change', set);
 		return () => mq.removeEventListener('change', set);
@@ -393,6 +409,32 @@
 	{/if}
 {/snippet}
 
+{#snippet viewAndJob()}
+	<Segmented
+		name="order-view"
+		tour="order-view"
+		legend="View"
+		value={view}
+		options={[
+			{ value: 'grid', label: 'Grid' },
+			{ value: 'list', label: 'List' }
+		]}
+		onchange={pickView}
+	/>
+	<div class="cuefield">
+		<Segmented
+			name="order-cue-job"
+			legend="Show cues for"
+			value={job}
+			options={jobOptions}
+			onchange={(v) => {
+				job = v as typeof job;
+				count('order.job');
+			}}
+		/>
+	</div>
+{/snippet}
+
 {#snippet pager()}
 	<div class="pager">
 		<button
@@ -434,6 +476,13 @@
 					<summary><Icon name="info" size={18} stroke={2.2} />About this order</summary>
 					<p class="pop" in:rise={{ duration: 160, y: 4 }}>{lede}</p>
 				</details>
+				{#if phone}
+					<span class="optbtn">
+						<Button variant="quiet" icon="list" onclick={() => (optionsOpen = true)}>
+							Options
+						</Button>
+					</span>
+				{/if}
 				{#snippet end()}
 					<div class="controls" role="group" aria-label="Order options">
 						<LiveStart {lr} services={starts} />
@@ -445,32 +494,18 @@
 							options={SERVICES.map((s) => ({ value: s, label: s }))}
 							onchange={pickService}
 						/>
-						<Segmented
-							name="order-view"
-							tour="order-view"
-							legend="View"
-							value={view}
-							options={[
-								{ value: 'grid', label: 'Grid' },
-								{ value: 'list', label: 'List' }
-							]}
-							onchange={pickView}
-						/>
-						<div class="cuefield">
-							<Segmented
-								name="order-cue-job"
-								legend="Show cues for"
-								value={job}
-								options={jobOptions}
-								onchange={(v) => {
-									job = v as typeof job;
-									count('order.job');
-								}}
-							/>
-						</div>
+						{#if !phone}
+							{@render viewAndJob()}
+						{/if}
 					</div>
 				{/snippet}
 			</SlimHeader>
+
+			{#if phone}
+				<Sheet bind:open={optionsOpen} title="Order options">
+					<div class="optsheet">{@render viewAndJob()}</div>
+				</Sheet>
+			{/if}
 
 			{#if run}
 				<LiveNow {lr} jobs={liveJobs} />
@@ -911,6 +946,7 @@
 	}
 	@media (max-width: 767px) {
 		.ownjob .controls,
+		.ownjob .optbtn,
 		.ownjob .about {
 			display: none;
 		}
@@ -933,6 +969,13 @@
 	}
 	.about {
 		position: relative;
+	}
+	.optsheet {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		gap: var(--s-4);
+		padding-bottom: var(--s-4);
 	}
 	.about summary {
 		display: inline-flex;

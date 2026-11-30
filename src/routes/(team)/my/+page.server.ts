@@ -20,6 +20,8 @@ import {
 } from '#lib/server/team-sundays.js';
 import { loadMyYear, nextLearningStep, orderArrived } from '#lib/server/my-dashboard.js';
 import { offerSlot, openJobsFor, withdrawOffer } from '#lib/server/slot-offers.js';
+import { arrivalsOn } from '#lib/arrivals.js';
+import { hereState } from '#lib/server/arrivals.js';
 import { feedLinks } from '#lib/server/calendar-feed.js';
 import { firstRunFor } from '#lib/server/first-run.js';
 import { newcomerFor } from '#lib/server/newcomer.js';
@@ -58,7 +60,10 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		showing: [],
 		howAsk: null
 	}));
+	// "I'm here" (ARRIVALS = on only): today's window and your own check-in, read only.
+	const here = arrivalsOn(env) ? await hereState(env.DB, rota).catch(() => null) : null;
 	return {
+		here,
 		newcomer,
 		today,
 		// A newcomer's planned first Sunday also shows in "Your next Sundays".

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The Sheet's Setup tab, read only: service times (before and after the swap), the next
 	// swap date, who the coordinators are and any special services, as tables.
-	import { Card, DataTable, EmptyState, SetupSteps } from '#lib/components/ui/index.js';
+	import { Button, Card, DataTable, EmptyState, SetupSteps } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import PushAdminCard from '#lib/components/pwa/PushAdminCard.svelte';
@@ -139,4 +139,15 @@
 		message={form?.message ?? null}
 	/>
 	<PushAdminCard class="s-12 m-12" push={data.push} />
+	{#if data.arrivals}
+		<Card class="s-12 m-12" sem="confirm" title="Booth check-in code" pad="lg">
+			<p>
+				A code to print and put up in the booth. Scanning it opens the I'm here page; the person
+				still signs in and taps the button.
+			</p>
+			<Button variant="secondary" icon="print" href="/admin/setup/booth-code">
+				Open the printable code
+			</Button>
+		</Card>
+	{/if}
 </div>

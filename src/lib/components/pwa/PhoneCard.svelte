@@ -76,7 +76,7 @@
 
 		<section aria-labelledby="push-h">
 			<div class="line">
-				<h3 id="push-h">Notifications</h3>
+				<h3 id="push-h">Alerts on this phone</h3>
 				{#if push.on && looked}
 					<Badge tone={on ? 'ok' : 'neutral'}>
 						<Icon name={on ? 'check' : 'bell'} size={14} stroke={2.6} />

@@ -451,7 +451,9 @@ export const adminGroupsAll: AdminGroup[] = GROUPS.map((g) => {
 export function adminGroupsFor(roles: Parameters<typeof can>[0]): AdminGroup[] {
 	return adminGroupsAll
 		.map((g) => {
-			const tabs = g.tabs.filter((t) => can(roles, t.cap) && !(t.hideFrom && can(roles, t.hideFrom)));
+			const tabs = g.tabs.filter(
+				(t) => can(roles, t.cap) && !(t.hideFrom && can(roles, t.hideFrom))
+			);
 			return { ...g, tabs, href: tabs[0]?.href ?? g.href };
 		})
 		.filter((g) => g.tabs.length > 0);

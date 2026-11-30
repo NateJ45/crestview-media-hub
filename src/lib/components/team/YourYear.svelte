@@ -109,7 +109,7 @@
 			</div>
 		{/if}
 		{#if year.days.length}
-			<div>
+			<div class="more">
 				<Button
 					variant="quiet"
 					size="sm"
@@ -201,6 +201,10 @@
 	.lvl small {
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	/* The quiet button's text lines up with the words above it, not its own padding. */
+	.more {
+		margin-inline-start: calc(var(--s-4) * -1);
 	}
 	.pace p,
 	.sub {

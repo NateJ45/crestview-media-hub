@@ -11,15 +11,15 @@ the rota itself is `docs/ROTA-MASTER-PLAN.md`; who owns which account is `docs/O
 
 ## Already live (no switch)
 
-| What                                                                                              | Where                                                     |
-| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| "I'll be there" and "Change my mind" on My Sundays; who has confirmed on `/admin` and in Schedule | `confirmations` table, `src/lib/server/confirmations.ts`  |
-| Daily counts and the coordinators' Report page with a print version and CSV                       | `daily_stats`, `src/lib/server/stats.ts`, `/admin/report` |
-| One `PUBLIC_ORIGIN` setting, share tags, home-screen icons                                        | `docs/DOMAIN.md`                                          |
-| Previews of the short emails, with real rota data, for coordinators                               | `/admin/emails` (nothing is sent from it)                 |
-| Checklists edited and published in the hub; volunteers' checklists read the published version     | `/admin/checklists`, `src/lib/server/checklist-docs.ts`   |
-| Team news on My Sundays and `/my/news`, posted by coordinators and editors (nothing is emailed)   | `/admin/news`, `src/lib/server/announcements.ts`          |
-| The short emails' words (subject, opening, closing) edited in the hub, with live previews         | `/admin/emails/<kind>`, `src/lib/email-templates.ts`      |
+| What                                                                                             | Where                                                     |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| "I'll be there" and "Change answer" on My Sundays; who has confirmed on `/admin` and in Schedule | `confirmations` table, `src/lib/server/confirmations.ts`  |
+| Daily counts and the coordinators' Report page with a print version and CSV                      | `daily_stats`, `src/lib/server/stats.ts`, `/admin/report` |
+| One `PUBLIC_ORIGIN` setting, share tags, home-screen icons                                       | `docs/DOMAIN.md`                                          |
+| Previews of the short emails, with real rota data, for coordinators                              | `/admin/emails` (nothing is sent from it)                 |
+| Checklists edited and published in the hub; volunteers' checklists read the published version    | `/admin/checklists`, `src/lib/server/checklist-docs.ts`   |
+| Team news on My Sundays and `/my/news`, posted by coordinators and editors (nothing is emailed)  | `/admin/news`, `src/lib/server/announcements.ts`          |
+| The short emails' words (subject, opening, closing) edited in the hub, with live previews        | `/admin/emails/<kind>`, `src/lib/email-templates.ts`      |
 
 **The Sheet's Checklists tab is now a copy** (2026-11-22). Once a checklist is published in the
 hub, the hub never reads that Sheet row again, and nothing writes hub edits back to the Sheet.
@@ -66,6 +66,12 @@ The hub's `/admin/setup` (admins) shows a "Switching it on" card for phone notif
 Both halves of the form switch must be on for a hub form to work: with `FORMS_IN_APP` on and
 `SITE_FORMS` off, the hub page says the feature is not switched on yet and offers the Google
 Form.
+
+## "I'm here": booth check-in (built, off)
+
+One switch, `ARRIVALS`, a Hub Worker secret that is either exactly `on` or absent (read by `arrivalsOn`, `src/lib/arrivals.ts`; not in `wrangler.jsonc`, like `FORMS_IN_APP`). Absent: no button on My Sundays or This Sunday, no "Here at the booth" card for coordinators, and `/my/here` and `/admin/setup/booth-code` are a plain 404.
+
+To turn it on: apply migration `0105`, then `wrangler secret put ARRIVALS` and enter `on`. Print the code from `/admin/setup` ("Booth check-in code") and put it up in the booth. Nothing else is needed: the Sheet is never written and nobody is emailed. Way back: delete the secret; the `arrivals` rows stay, unseen.
 
 ## Availability picker and swaps (rota tools)
 

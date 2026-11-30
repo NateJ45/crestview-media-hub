@@ -286,9 +286,7 @@
 		{#if view === 'trends'}
 			{#if !hasTrend}
 				<Card tour="report-trends" class="s-12" label="Trends">
-					<p class="calm">
-						Trends appear here as the days add up. Counting since {dayWordsYear(since)}.
-					</p>
+					<p class="calm">Trends appear here as the days add up.</p>
 				</Card>
 			{:else}
 				<Card
@@ -358,11 +356,7 @@
 		{:else if view === 'cover'}
 			{#if !hasTrend}
 				<Card class="s-12" label="Cover and enquiries">
-					<p class="calm">
-						Cover and enquiries appear here as the days add up. Counting since {dayWordsYear(
-							since
-						)}.
-					</p>
+					<p class="calm">Cover and enquiries appear here as the days add up.</p>
 				</Card>
 			{:else}
 				<Card class="s-12" sem="confirm" title="Who confirmed, Sunday by Sunday">
@@ -426,9 +420,7 @@
 		{:else if view === 'numbers'}
 			{#if !hasTrend}
 				<Card class="s-12" sem="trend" title="The numbers">
-					<p class="calm">
-						The numbers appear here as the days add up. Counting since {dayWordsYear(since)}.
-					</p>
+					<p class="calm">The numbers appear here as the days add up.</p>
 				</Card>
 			{:else}
 				<Card class="s-12" sem="trend" title="The numbers" figure="Sampled days" pad="flush">

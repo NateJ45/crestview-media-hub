@@ -8,7 +8,7 @@
 	//
 	// Layouts (a is the lead, the largest):
 	//   academy-4  a lead 2x2, b wide, c and d small     academy-3  a lead 2x2, b and c wide
-	//   year-4     a widest, b and c numbers, d the level  year-3  a widest, b and c numbers
+	//   year-4     three equal number tiles, d the level  year-3  three equal number tiles
 	//   solo       a alone
 	import type { Snippet } from 'svelte';
 
@@ -86,7 +86,7 @@
 	@container (min-width: 19rem) {
 		.l-year-4,
 		.l-year-3 {
-			grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 		.l-year-4 {
 			grid-template-areas: 'a b c' 'd d d';
@@ -114,11 +114,11 @@
 	}
 	@container (min-width: 44rem) {
 		.l-year-4 {
-			grid-template-columns: minmax(0, 1.8fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.4fr);
+			grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr);
 			grid-template-areas: 'a b c d';
 		}
 		.l-year-3 {
-			grid-template-columns: minmax(0, 1.8fr) repeat(2, minmax(0, 1fr));
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 	}
 </style>

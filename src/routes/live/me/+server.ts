@@ -4,7 +4,9 @@
 import { env } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
-import { clearFlag, currentRun, raiseFlag, setPreflight } from '#lib/server/live.js';
+import { arrivalsOn } from '#lib/arrivals.js';
+import { stationTap } from '#lib/server/arrivals.js';
+import { clearFlag, currentRun, raiseFlag } from '#lib/server/live.js';
 import { plannedService } from '#lib/server/live-plan.js';
 import { jsonBody, pushLive } from '#lib/server/live-route.js';
 import { jobsOnService, liveState } from '#lib/server/live-view.js';
@@ -25,7 +27,8 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 			const plan = await plannedService(env.DB, rota, service);
 			if (!plan?.members.some((m) => m.you))
 				return reply(false, 'You are not on that service today.');
-			await setPreflight(env.DB, rota, plan.date, service, body.action);
+			// One "I'm here": with ARRIVALS on, the station tap also records today's arrival.
+			await stationTap(env.DB, rota, plan.date, service, body.action, new Date(), arrivalsOn(env));
 			pushLive();
 			return reply(true);
 		}

@@ -3,7 +3,7 @@
 	// are, and the ways into that job. The whole cell is the link to the job's path (the name's
 	// link stretches over it); Guides and Course are small links above it. A job you have not
 	// started is just its name.
-	import { AutoGrid, Badge, IconTile, SegMeter } from '../ui/index.js';
+	import { Badge, IconTile, SegMeter } from '../ui/index.js';
 	import Self from './JobProgress.svelte';
 	import type { AcademyJob } from '#lib/server/academy.js';
 
@@ -15,7 +15,8 @@
 </script>
 
 <div class="pad">
-	<AutoGrid as="ul" min={jobs.length === 4 ? '22rem' : '15rem'} gap="var(--s-3)">
+	<!-- One to six jobs all fill their rows (see the style): no hole. -->
+	<ul class="jobs" data-n={Math.min(jobs.length, 6)}>
 		{#each jobs as j (j.job)}
 			<li style:--stripe="var(--{j.tone}solid)">
 				<div class="cell">
@@ -56,7 +57,7 @@
 				</div>
 			</li>
 		{/each}
-	</AutoGrid>
+	</ul>
 </div>
 
 {#if others.length}
@@ -85,6 +86,34 @@
 	}
 	.pad {
 		padding: var(--card-pad);
+		container-type: inline-size;
+	}
+	/* The grid answers to its card's width: full rows, then two across, then three across, and an
+	   odd last cell spans the row, so any count of jobs tiles with no hole. */
+	.jobs {
+		display: grid;
+		gap: var(--s-3);
+		grid-template-columns: minmax(0, 1fr);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	@container (min-width: 30rem) {
+		.jobs[data-n='2'],
+		.jobs[data-n='4'],
+		.jobs[data-n='5'],
+		.jobs[data-n='6'] {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.jobs[data-n='5'] li:last-child {
+			grid-column: 1 / -1;
+		}
+	}
+	@container (min-width: 56rem) {
+		.jobs[data-n='3'],
+		.jobs[data-n='6'] {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
 	}
 	li {
 		display: flex;

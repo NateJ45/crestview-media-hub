@@ -1,7 +1,7 @@
 <script lang="ts">
 	// A one-off tip: a small pointer beside something easy to miss. It dims nothing, takes no
 	// focus and goes on its close button, on using the thing, or on leaving the page.
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import IconButton from '../ui/IconButton.svelte';
 	import Icon from '../Icon.svelte';
 	import { appear, leave } from '#lib/motion.js';
@@ -25,6 +25,10 @@
 		onshown
 	}: { tip: Tip; onclose: (by: 'button' | 'use' | 'skip') => void; onshown: () => void } = $props();
 
+	// The parent sets `tip` to null the moment it closes, while this one is still leaving (and a
+	// frame may still be queued): keep the tip this was made for.
+	const spec = untrack(() => tip);
+
 	let el = $state<HTMLElement>();
 	let at = $state<{ x: number; y: number; side: Placed['side']; point: number } | null>(null);
 	let away = $state(false);
@@ -46,7 +50,7 @@
 		const used = () => onclose('use');
 		const follow = () => {
 			frame = requestAnimationFrame(follow);
-			const found = findTarget(tip.target);
+			const found = findTarget(spec.target);
 			if (found !== target) {
 				target?.removeEventListener('click', used, true);
 				target = found;
@@ -62,7 +66,7 @@
 				r,
 				{ w: el.offsetWidth, h: el.offsetHeight },
 				s,
-				tip.place ?? 'bottom',
+				spec.place ?? 'bottom',
 				contentRects(target!)
 			);
 			// Every side lands on a header or control: skip it, never draw it over work.
@@ -108,7 +112,7 @@
 	out:leave
 >
 	<span class="ic" aria-hidden="true"><Icon name="info" size={18} stroke={2.4} /></span>
-	<p><strong>{tip.title}</strong> {tip.body}</p>
+	<p><strong>{spec.title}</strong> {spec.body}</p>
 	<IconButton icon="close" label="Close tip" onclick={() => onclose('button')} />
 </aside>
 
