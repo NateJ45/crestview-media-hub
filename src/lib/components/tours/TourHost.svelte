@@ -10,8 +10,8 @@
 	import HelpSheet from './HelpSheet.svelte';
 	import { overlays } from '#lib/overlays.svelte.js';
 	import { railWorkspace } from '#lib/top-rail.js';
-	import { autoWelcome, promptAllowed, tipsFor } from '#lib/tours/rules.js';
-	import { busyScreen, findTarget, onAir } from '#lib/tours/screen.js';
+	import { autoWelcome, promptAllowed, tipAllowed, tipsFor } from '#lib/tours/rules.js';
+	import { busyScreen, findTarget, offerShowing, onAir } from '#lib/tours/screen.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
 	import type { Tip, TourState } from '#lib/tours/types.js';
 
@@ -36,12 +36,6 @@
 			else if (ranOn !== now) tourStore.drop();
 		});
 	});
-
-	function scrollsSideways(el: HTMLElement) {
-		return [el, ...el.querySelectorAll<HTMLElement>('*')].some(
-			(n) => n.scrollWidth > n.clientWidth + 8 && getComputedStyle(n).overflowX !== 'visible'
-		);
-	}
 
 	$effect(() => {
 		const here = path;
@@ -69,18 +63,17 @@
 					tourStore.start(welcome.id, { auto: true });
 					return;
 				}
-				// A tip, only if nothing else asked for attention on this view.
+				// A tip: one a view, only if nothing else asked for attention (a tour offer included).
 				if (tourStore.last.path === here || busyScreen() || onAir()) return;
-				if (!promptAllowed(Date.now(), here, tourStore.last)) return later();
+				if (!tipAllowed(Date.now(), here, tourStore.last, offerShowing())) return later();
 				const wide = window.innerWidth >= 1024 && matchMedia('(pointer: fine)').matches;
 				for (const t of tipsFor(here, roles, state, wide)) {
 					const el = findTarget(t.target);
-					if (!el || (t.overflowing && !scrollsSideways(el))) continue;
+					if (!el) continue;
 					const r = el.getBoundingClientRect();
 					if (r.top < 0 || r.bottom > window.innerHeight) continue;
+					// Marked as shown only once TipPointer has found a clear spot for it.
 					tip = t;
-					tourStore.prompted(here);
-					tourStore.tip(t.id, 'shown');
 					return;
 				}
 			};
@@ -105,6 +98,11 @@
 	{:else if tip && !tourStore.helpOpen}
 		<TipPointer
 			{tip}
+			onshown={() => {
+				if (!tip) return;
+				tourStore.prompted(path);
+				tourStore.tip(tip.id, 'shown');
+			}}
 			onclose={(by) => {
 				if (by === 'button' && tip) tourStore.tip(tip.id, 'dismissed');
 				tip = null;

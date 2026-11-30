@@ -39,6 +39,22 @@ export function busyScreen(): boolean {
 	);
 }
 
+/** The tour invitation card is on screen: a tip waits for it to go. */
+export const offerShowing = () => !!document.querySelector('[data-tour-offer]');
+
+/** Headers and controls a tip must not land on, as rects (the target itself left out). */
+export function contentRects(target: Element): Rect[] {
+	const out: Rect[] = [];
+	const sel =
+		'h1, h2, h3, legend, button, a[href], input, select, textarea, summary, [role="tab"], [role="button"]';
+	for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+		if (el.closest(OWN) || target.contains(el) || el.contains(target)) continue;
+		if (!visible(el)) continue;
+		out.push(rectOf(el));
+	}
+	return out;
+}
+
 /** A service is being called on this screen. */
 export const onAir = () => !!document.querySelector('[data-tour-quiet]');
 

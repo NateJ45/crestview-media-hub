@@ -1460,6 +1460,7 @@ One engine, no dependency. A step points at an element by `data-tour="<key>"` (s
 - **Keys and focus:** focus goes into the labelled dialog and returns where it was; Tab stays in it; Escape skips; arrows move; Enter on the dialog moves on. The lit element is described by the step's words.
 - **Motion:** the light glides and the card fades (`DUR.swap`, `EASE_OUT`); under reduced motion both only fade. No GSAP.
 - **Tip** (`TipPointer.svelte`): a small bordered pointer with a close `IconButton`; no dimming, no focus.
+- **Tip placement** (2026-11-30): a tip is a `popover="manual"` element, so it sits in the browser's top layer above every page layer. `placeClear` (`place.ts`) tries each side and refuses any that covers a heading, button, link, field or tab beside the target (`contentRects`); if none is clear the tip is skipped and not marked shown, never drawn over work. At most one tip a view, and none while the tour offer card (`data-tour-offer`) shows (`tipAllowed`). The `chip-swipe` tip is gone: a row that scrolls sideways shows an edge fade instead.
 - **Header:** `TourSlot` (inside `PageHeader` and `SlimHeader`) draws the "?" beside the title and the offer card after the status. The card is drawn with the page, so nothing shifts.
 
 ### Never nag

@@ -104,6 +104,41 @@ export function placeBeside(
 }
 
 /**
+ * A tip's spot: the first side where it fits on screen and covers none of `avoid` (headers,
+ * controls and cards beside the target). Null when every side lands on something: the tip is
+ * skipped, never drawn over work.
+ */
+export function placeClear(
+	target: Rect,
+	pop: { w: number; h: number },
+	screen: Screen,
+	prefer: Place,
+	avoid: Rect[]
+): Placed | null {
+	const sides: Place[] = [...new Set<Place>([prefer, 'bottom', 'top', 'right', 'left'])];
+	const alongX = clamp(target.x + target.w / 2 - pop.w / 2, EDGE, screen.w - pop.w - EDGE);
+	const alongY = clamp(target.y, EDGE, screen.h - pop.h - EDGE);
+	for (const side of sides) {
+		const at =
+			side === 'bottom'
+				? { x: alongX, y: target.y + target.h + GAP }
+				: side === 'top'
+					? { x: alongX, y: target.y - GAP - pop.h }
+					: side === 'right'
+						? { x: target.x + target.w + GAP, y: alongY }
+						: { x: target.x - GAP - pop.w, y: alongY };
+		const box = { x: at.x, y: at.y, w: pop.w, h: pop.h };
+		const fits =
+			at.x >= EDGE &&
+			at.y >= screen.top + EDGE &&
+			at.x + pop.w <= screen.w - EDGE &&
+			at.y + pop.h <= screen.h - screen.bottom - EDGE;
+		if (fits && !avoid.some((a) => overlaps(box, a))) return { ...at, side, spot: target };
+	}
+	return null;
+}
+
+/**
  * How far the page should scroll (positive: down) so the target is on screen with room for the
  * popover. 0 when it already is.
  */

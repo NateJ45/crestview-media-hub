@@ -153,6 +153,16 @@ export function promptAllowed(
 	return last.path !== path && now - last.at >= PROMPT_GAP_MS;
 }
 
+/** A tip may start: one prompt a view, not while a tour offer shows. */
+export function tipAllowed(
+	now: number,
+	path: string,
+	last: { path: string; at: number },
+	offerShowing: boolean
+): boolean {
+	return !offerShowing && last.path !== path && promptAllowed(now, path, last);
+}
+
 /** The steps as this width shows them. */
 export function stepsFor(tour: Tour, narrow: boolean) {
 	return tour.steps.map((s) => {
