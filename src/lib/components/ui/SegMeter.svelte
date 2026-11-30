@@ -95,8 +95,10 @@
 		flex: 1;
 		min-width: 0;
 		border-radius: 3px;
-		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		background: var(--well);
+		box-shadow:
+			var(--well-shadow),
+			inset 0 0 0 1px var(--ln2);
 	}
 	.seg.on {
 		background: var(--seg);

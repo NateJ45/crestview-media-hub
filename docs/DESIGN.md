@@ -203,6 +203,12 @@ already used `--e-1`; no page sets its own shadow.
   step (page darkest, card, then inset), so `--page` there is `--bg`. Public pages keep `--bg`.
 - **Card edge.** Two parts: a hairline ring in `--edge` (a touch firmer than `--ln`) and a soft low
   shadow, plus a 1px lighter inner top edge `--hi`. All live in `--e-1`.
+- **Sunken wells.** `--well` (light #ece9e2, dark #0f1217, booth dim #070a0d) with `--well-shadow` (a faint
+  inner top shadow) is for what is set INTO a card: input fields (`.input`, `Field`), `ProgressBar`
+  and `SegMeter` tracks, the `Ring` track, the plot area of `AreaChart` and `BarChart` (gridlines use
+  `--grid`, a 14% ink mix) and `EmptyState`. A well is never a card and never holds a card. Input
+  borders at rest are `--ctl` (4.4:1 on a card, 3.7:1 on a well, dark 3.7 and 4.0), because a field's
+  boundary must be 3:1 (WCAG 1.4.11); the old `--ln2` border was 1.5:1.
 - **Three elevation levels**, named tokens: `--elev-flat` (hairline only: wells, table bodies, quiet
   `tone="tint"` cards), `--elev-raised` (a normal card; `--e-1` is its older name) and `--elev-lifted`
   (the one lead element on a screen; `--e-2`). `--e-3` stays for overlays and sheets. `Card` takes

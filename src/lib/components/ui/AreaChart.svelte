@@ -94,14 +94,25 @@
 	}
 	.plot {
 		position: relative;
+		isolation: isolate;
 		height: var(--h);
 		margin-top: var(--s-6);
+	}
+	/* The plot area is a well: sunk a little below the card, the axis labels stay on the card. */
+	.plot::before {
+		content: '';
+		position: absolute;
+		inset: 0 0 0 var(--axis);
+		z-index: -1;
+		border-radius: var(--r-sm);
+		background: var(--well);
+		box-shadow: var(--well-shadow);
 	}
 	.tick {
 		position: absolute;
 		left: 0;
 		right: 0;
-		border-top: 1px solid var(--ln);
+		border-top: 1px solid var(--grid);
 	}
 	.tick span {
 		position: absolute;

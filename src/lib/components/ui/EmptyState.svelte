@@ -48,6 +48,10 @@
 		text-align: center;
 		gap: var(--s-2);
 		padding: var(--s-8) var(--s-5);
+		/* Nothing here yet: a well, sunk below the card it sits in. */
+		border-radius: var(--r-md);
+		background: var(--well);
+		box-shadow: var(--well-shadow);
 	}
 	.ring {
 		width: 64px;
