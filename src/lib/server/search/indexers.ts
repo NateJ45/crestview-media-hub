@@ -28,7 +28,7 @@ import { ANNOUNCEMENT_KIND, readAnnouncementMeta, audienceWords } from '#lib/ann
 import { liveMeetings } from '../meetings.js';
 import { livePaths } from '../training-paths.js';
 import { loadDirectory } from '../profiles.js';
-import { DRILLS } from '#lib/practice/drills.js';
+import { DRILLS, drillHref } from '#lib/practice/drills.js';
 import { DESK_CAP, DESK_HREF, DESK_KEYWORDS } from '#lib/desk-entry.js';
 import { pageText } from '../search-sources.js';
 import type { SearchUnit } from './units.js';
@@ -656,7 +656,7 @@ const screens: Indexer = {
 			screen(
 				'/my/learn/practice',
 				'Practice',
-				'Five short warm-ups for the booth. Opt in, never timed against anyone.',
+				'Short warm-ups for the booth. Opt in, never timed against anyone.',
 				'practice.play',
 				'Academy',
 				'drills games warm up practise'
@@ -666,14 +666,22 @@ const screens: Indexer = {
 			screen(
 				DESK_HREF,
 				'Sound desk trainer',
-				'Every control on the sound desk, one at a time, then try the gain, EQ and fader. Explore, Rotate in 3D and Try it.',
+				'Every control on the sound desk, one at a time, then try the gain, EQ and fader and test yourself. Explore, Rotate in 3D, Try it and Check yourself.',
 				DESK_CAP,
 				'Academy, Sound',
 				DESK_KEYWORDS
 			),
+			screen(
+				'/my/learn/stream',
+				'Stream practice',
+				'Practise going live, watching the stream and choosing shots on a practice screen, for both services.',
+				'practice.play',
+				'Academy',
+				'stream trainer obs propresenter subsplash practise going live shots streaming'
+			),
 			...DRILLS.map((d) =>
 				screen(
-					`/my/learn/practice/${d.id}`,
+					drillHref(d),
 					d.title,
 					`${d.skill} ${d.how}`,
 					'practice.play',

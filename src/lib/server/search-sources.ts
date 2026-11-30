@@ -469,7 +469,7 @@ const screensSource: SearchSource = {
 					href: DESK_HREF,
 					title: 'Sound desk trainer',
 					where: 'Academy',
-					text: 'Every control on the sound desk, then try the gain, EQ and fader.',
+					text: 'Every control on the sound desk, then try the gain, EQ and fader and test yourself.',
 					keywords: DESK_KEYWORDS.split(' ')
 				});
 		}

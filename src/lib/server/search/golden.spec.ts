@@ -70,6 +70,7 @@ export const GOLDEN: [string, RegExp, Who?][] = [
 	['soundboard', /^screen:\/my\/learn\/desk/],
 	['EQ', /^screen:\/my\/learn\/desk/],
 	['gain', /^screen:\/my\/learn\/desk/],
+	['practise streaming', /screen:\/my\/learn\/stream/],
 	// coordinators
 	['balcony flickers', /^fault:f1/, 'c'],
 	['enquiries', /screen:\/admin\/enquiries/, 'c'],

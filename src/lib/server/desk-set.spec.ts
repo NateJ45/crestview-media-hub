@@ -99,7 +99,9 @@ describe('loadDeskSet', () => {
 });
 
 describe('the route guards', () => {
-	const env: { MEDIA?: R2Bucket } = {};
+	// No practice rounds yet: the page also reads how many rounds of the drill were played.
+	const none = { prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }) }) }) };
+	const env: { MEDIA?: R2Bucket; DB: unknown } = { DB: none };
 	(globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
 		env
 	};
@@ -129,7 +131,7 @@ describe('the route guards', () => {
 		const worship = await thrown(() => run(locals('guest', ['guest', 'worship'])));
 		expect(isHttpError(worship) && worship.status).toBe(403);
 		env.MEDIA = undefined;
-		expect(await run(locals('volunteer'))).toEqual({ set: null });
+		expect(await run(locals('volunteer'))).toEqual({ set: null, plays: 0 });
 	});
 	it('guards every picture the same way and serves only files of a set', async () => {
 		const { GET } = await import('../../routes/(team)/my/learn/desk/img/[version]/[file]/+server');

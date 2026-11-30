@@ -37,8 +37,8 @@ export interface DeskMode {
 
 /**
  * The trainer's modes, in the order a learner meets them. Rotate in 3D is a button inside
- * Explore with no address of its own, so it is named there, not linked twice. Check yourself
- * joins this list when it ships (read origin/main first).
+ * Explore with no address of its own, so it is named there, not linked twice. A new mode with
+ * an address in DeskModes joins this list.
  */
 export const DESK_MODES: readonly DeskMode[] = [
 	{
@@ -58,6 +58,12 @@ export const DESK_MODES: readonly DeskMode[] = [
 		label: 'Try it',
 		href: `${DESK_HREF}?mode=try`,
 		what: 'Set the gain against a meter, shape the EQ and bring a fader up to unity.'
+	},
+	{
+		id: 'check',
+		label: 'Check yourself',
+		href: `${DESK_HREF}?mode=check`,
+		what: 'Find the control the question asks for. Your own score only.'
 	}
 ];
 
