@@ -21,5 +21,8 @@
 	<Card href="/my/learn/desk" title="Sound desk" job="sound" pad="line">
 		<p>Look round the sound desk one control at a time: what it does and when you touch it.</p>
 	</Card>
+	<Card href="/my/learn/stream" title="Stream" job="stream" pad="line">
+		<p>Practise going live, watching the stream and choosing shots, for both services.</p>
+	</Card>
 	<PracticeRounds results={data.results} />
 </div>

@@ -8,7 +8,8 @@ export const DRILL_IDS = [
 	'frame-it',
 	'find-the-fault',
 	'signal-path',
-	'which-first'
+	'which-first',
+	'stream-check'
 ] as const;
 export type DrillId = (typeof DRILL_IDS)[number];
 
@@ -94,6 +95,18 @@ export const DRILLS: readonly Drill[] = [
 		hue: 'gold',
 		how: 'Read what is wrong and pick the check you would do first. No clock.',
 		words: 'A symptom and four possible checks. Choose the one to do first.'
+	},
+	{
+		id: 'stream-check',
+		title: 'Stream check',
+		job: 'Stream and Camera',
+		paths: ['stream', 'camera'],
+		skill: 'Know what to check, in what order, and which shot fits.',
+		icon: 'live',
+		hue: 'sky',
+		how: 'Five short questions on going live, sound at home and shots. No clock.',
+		words:
+			'Five questions about the stream. Most have four answers to pick from; one asks you to put steps in order with up and down buttons.'
 	}
 ];
 
