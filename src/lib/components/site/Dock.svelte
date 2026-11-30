@@ -66,6 +66,10 @@
 		if (!dialog || !panel || !navEl) return;
 		shown = true;
 		lockScroll();
+		// The close animation holds its last frame (the pill's shape) so nothing flashes before the
+		// dialog closes. Left in place it would keep the panel clipped to the pill on every later
+		// open, so drop any animation still on the panel first.
+		for (const a of panel.getAnimations()) a.cancel();
 		dialog.showModal();
 		if (!reduced()) {
 			panel.animate(
@@ -87,6 +91,7 @@
 		shown = false;
 		await tick();
 		dialog.close();
+		for (const a of panel.getAnimations()) a.cancel();
 		unlockScroll();
 		menuBtn?.focus();
 		busy = false;
