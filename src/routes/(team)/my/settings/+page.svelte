@@ -26,7 +26,7 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Settings"
-		lede="How the hub looks for you, your calendar and where you are signed in."
+		lede="How the hub looks, your calendar, notices and where you are signed in."
 		back={{ href: '/my', label: 'My Sundays' }}
 	/>
 
@@ -53,10 +53,7 @@
 				{#if data.links}
 					<CalendarSubscribe links={data.links} manage={false} />
 				{:else}
-					<p>
-						Calendar subscription is not switched on yet. Until then, use "Add this Sunday to my
-						calendar" on My Sundays.
-					</p>
+					<p>Not switched on yet. Use "Add this Sunday to my calendar" on My Sundays for now.</p>
 				{/if}
 			</Card>
 

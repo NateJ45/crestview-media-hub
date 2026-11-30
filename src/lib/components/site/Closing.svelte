@@ -4,11 +4,16 @@
 	// up letter by letter when it scrolls into view. It repeats neither the Dock nor the Menu.
 	// See docs/DESIGN.md "Public shell".
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import ThemeChoice from '#lib/components/ThemeChoice.svelte';
 	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 
 	let { back = null }: { back?: string | null } = $props();
+	// The sign-in pages have the form itself and the corner button: no second "Team sign in" here.
+	const onSignIn = $derived(
+		page.url.pathname === '/sign-in' || page.url.pathname.startsWith('/sign-in/')
+	);
 	// The poster's two words, as letters, so each can be dealt up on its own.
 	const words = ['Crestview', 'Media'];
 	let poster = $state<HTMLElement>();
@@ -36,11 +41,13 @@
 
 <footer class="foot">
 	<div class="inner">
-		<div class="team-row">
-			<a href={back ?? '/sign-in'} class="signin">
-				<Icon name={back ? 'arrow-left' : 'user'} size={20} />
-				{back ? 'Back to the hub' : 'Team sign in'}
-			</a>
+		<div class="team-row" class:solo={!back && onSignIn}>
+			{#if back || !onSignIn}
+				<a href={back ?? '/sign-in'} class="signin">
+					<Icon name={back ? 'arrow-left' : 'user'} size={20} />
+					{back ? 'Back to the hub' : 'Team sign in'}
+				</a>
+			{/if}
 			<a href="https://www.crestviewchurch.com/" class="church">
 				Crestview Presbyterian Church<Icon name="arrow-right" size={18} />
 			</a>
@@ -92,6 +99,9 @@
 		gap: var(--s-4);
 		padding-bottom: var(--s-8);
 		border-bottom: 1px solid var(--side-line);
+	}
+	.team-row.solo {
+		justify-content: flex-start;
 	}
 	.signin,
 	.church {

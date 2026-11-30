@@ -378,6 +378,20 @@ from 1024px): use it for any new `position: sticky` in a signed-in page.
   stable (`kind:id`), give `at` a real time or '', add a spec and a README table row. Derive from
   existing tables; store a row only for what cannot be derived.
 
+### Settings grid and sign-in page (2026-11-30)
+
+- **Notification settings** (`NotificationSettings`): one table, a row per kind (Schedule, Requests,
+  Updates, Meetings) and a column per way of being told ("In the hub", "This phone", "Email"), each
+  cell a switch with a 44px target, a tick in the knob when on, and an `aria-label` naming row and
+  column. A kind with nothing to push says "None". What is switched on is unchanged (push and email
+  stay off); the "not switched on yet" words appear once, behind a "Why?" summary under the grid. The
+  table scrolls inside its wrapper if it ever got too wide, never the page; it holds at 320px.
+- **Settings rows** (`TourSwitch`): label left, switch right, the state word beside the switch.
+- **Sign-in** (`/sign-in`): the email field has the placeholder `you@example.com` (generic, never a
+  Roster address) and takes focus for a fine pointer only, never on a phone. The footer
+  (`Closing`) leaves out its "Team sign in" button on `/sign-in` and `/sign-in/*`; the corner button
+  stays at every width.
+
 ### Public shell (`src/lib/components/site/`)
 
 `PublicShell` (used by `(public)/+layout.svelte` and `+error.svelte`): skip link, `main#main`
