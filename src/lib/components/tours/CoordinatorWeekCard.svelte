@@ -147,4 +147,29 @@
 		font-size: var(--t-sm);
 		font-weight: 700;
 	}
+	/* Phones: one short row each (number, title, its button); the notes would double the
+	   length of Today. */
+	@media (max-width: 639.98px) {
+		ol {
+			gap: var(--s-2);
+		}
+		li {
+			align-items: center;
+			padding: var(--s-2) var(--s-3);
+		}
+		.body {
+			flex-direction: row;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: var(--s-1) var(--s-2);
+		}
+		.note {
+			display: none;
+		}
+		.act {
+			margin: 0 0 0 auto;
+			padding: 0;
+		}
+	}
 </style>

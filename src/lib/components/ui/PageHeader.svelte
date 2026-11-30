@@ -69,7 +69,7 @@
 			<span class="flip"><Icon name="arrow-right" size={20} /></span>{back.label}
 		</a>
 	{/if}
-	<div class="row">
+	<div class="row" data-tour="page-head">
 		<div class="lead">
 			{#if tile}<span class="tile"><IconTile sem={tile} size={signedIn ? 'md' : 'lg'} /></span>{/if}
 			<div class="text">

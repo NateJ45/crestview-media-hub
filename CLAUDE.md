@@ -248,6 +248,7 @@ README "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules and how to 
 
 - Tours are data in `src/lib/tours/data/`; adding one needs no engine code. Anchors are `data-tour` keys only. Renaming or removing an element: keep its key, or `registry.spec.ts` fails.
 - **Never nag:** welcome tour auto-starts once; page tours are only offered; one prompt a view; nothing unasked during a live run, nothing on the checklist, `/go`, sign-in or public pages, or over a moment, toast or dialog; the off switch stops every prompt.
+- Coordinator tours (`data/admin.ts`) and the first-week card never invite a press on anything that emails or writes the rota. A new admin page gets a tour there.
 - Progress is `tour_marks` (app-owned, rows only added), never localStorage. The person is always `personKey(locals)`; `/tours/mark` calls `requireCan`. Counts only, never who.
 - Changed a page a tour points at in a way people should hear about: raise that tour's `version`.
 

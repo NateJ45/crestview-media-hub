@@ -52,7 +52,7 @@
 {#if shown.length === 0}
 	<Card><EmptyState icon="bulb" title="Nothing here" /></Card>
 {:else}
-	<ul>
+	<ul data-tour="panic-list">
 		{#each shown as c (c.slug)}
 			<li animate:listFlip in:fade={{ duration: prefersReducedMotion() ? 0 : 160 }}>
 				<Card as="article" label={c.title} job={c.job || undefined}>

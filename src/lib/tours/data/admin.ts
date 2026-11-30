@@ -124,8 +124,8 @@ export const adminTours: Tour[] = [
 		['/admin/worship'],
 		[
 			at(
-				null,
-				'Where they come from',
+				'page-head',
+				'From the planner',
 				"The planner's Wednesday attachments arrive here by themselves."
 			),
 			at('list-tools', 'Which files', 'Switch between what is current and what was archived.'),
@@ -297,7 +297,7 @@ export const adminTours: Tour[] = [
 				'Worship roles',
 				'The band sees first names. Their leader also writes worship news.'
 			),
-			at(null, 'Taking one back', 'Revoking removes that extra access. The rota stays as it is.')
+			at(null, 'Taking one back', '"Take away" removes that extra access. The rota stays as it is.')
 		]
 	),
 
@@ -323,28 +323,59 @@ export const adminTours: Tour[] = [
 		'admin-paths',
 		'Job paths',
 		'training.edit',
-		['/admin/paths', '/admin/paths/[job]'],
+		['/admin/paths'],
 		[
-			at('data-table', 'One path per job', 'Open a job to change its steps.', 'top'),
+			at(
+				'page-head',
+				'One path per job',
+				'A path is the steps from a first video to running the job alone.'
+			),
+			at('data-table', 'The jobs', 'Open one to change its steps.', 'top'),
+			at(null, 'Who sees them', 'Volunteers follow them in the Academy.'),
+			at(
+				null,
+				'Sign-off steps',
+				'Sunday steps are signed off by a coordinator, on the person page or the board.'
+			),
+			at('page-tabs', 'Next door', 'Courses, guides and checklists.')
+		]
+	),
+	tour(
+		'path-editor',
+		'Editing a job path',
+		'training.edit',
+		['/admin/paths/[job]'],
+		[
 			at('path-intro', 'The introduction', 'A few lines on what the job is.', 'right'),
 			at('path-edit-steps', 'The steps', 'Videos, guides, courses and Sundays, in order.', 'top'),
 			at(
 				null,
 				'Sign-off steps',
-				"You sign those off from the person's page or the training board."
+				'Mark a step for sign-off when a coordinator should see it happen.'
 			),
-			at(null, 'Publishing', 'Volunteers see nothing new until you publish.'),
-			at('history', 'History', 'Every change is kept and can be brought back.', 'top')
+			at(null, 'Ticks are kept', 'Changing words keeps what people have already ticked.'),
+			at(null, 'Publishing', 'Volunteers see nothing new until you publish.')
 		]
 	),
 	tour(
 		'admin-courses',
-		'Courses and quizzes',
+		'Courses',
 		'training.edit',
-		['/admin/courses', '/admin/courses/[slug]'],
+		['/admin/courses'],
 		[
-			at('page-actions', 'Start or publish', 'New courses and publishing live up here.'),
-			at('data-table', 'Your courses', 'Open one to edit its lessons and quiz.', 'top'),
+			at('page-actions', 'New course', 'Start one from here.'),
+			at('page-head', 'Courses and quizzes', 'Short lessons with a few questions at the end.'),
+			at(null, 'Open to edit', 'Each course has its basics, lessons and quiz.'),
+			at(null, 'Drafts are private', 'Volunteers see only what you publish.'),
+			at('page-tabs', 'Next door', 'Job paths, guides and checklists.')
+		]
+	),
+	tour(
+		'course-editor',
+		'Editing a course',
+		'training.edit',
+		['/admin/courses/[slug]'],
+		[
 			at('course-basics', 'The basics', 'Name, team and a short description.', 'right'),
 			at(
 				'course-lessons',
@@ -358,7 +389,8 @@ export const adminTours: Tour[] = [
 				'A few questions. A miss is never shown in red, and people can try again.',
 				'top'
 			),
-			at(null, 'Drafts are private', 'Volunteers see only what you publish.')
+			at(null, 'Save as you go', 'Save keeps your draft. Nobody sees it yet.'),
+			at(null, 'Publish', 'Publishing puts your version in the Academy.')
 		]
 	),
 	tour(
@@ -404,19 +436,35 @@ export const adminTours: Tour[] = [
 		'admin-checklists',
 		'Checklists',
 		'checklists.edit',
-		['/admin/checklists', '/admin/checklists/[slug]'],
+		['/admin/checklists'],
 		[
-			at('data-table', 'One per job and service', 'Open one to change its steps.', 'top'),
+			at('page-head', 'One per job and service', 'The steps people tick on a Sunday.'),
+			at('data-table', 'The lists', 'Open one to change its steps.', 'top'),
+			at(
+				null,
+				'The Sheet is a copy',
+				'Once published here, the hub list wins over the Checklists tab.'
+			),
+			at(null, 'Who sees them', 'Whoever is on that job, in "My checklist".'),
+			at('page-tabs', 'Next door', 'Job paths, courses and guides.')
+		]
+	),
+	tour(
+		'checklist-editor',
+		'Editing a checklist',
+		'checklists.edit',
+		['/admin/checklists/[slug]'],
+		[
 			at(
 				'editor-body',
 				'Edit in place',
 				"Change a step's words where it is, so ticks people made still count.",
 				'top'
 			),
+			at('editor-toolbar', 'Formatting', 'Notes can go inside a step.'),
 			at(null, 'Replacing a step', 'Deleting a step and typing a new one starts its ticks again.'),
 			at('page-actions', 'Publish', 'The team sees your version once you publish it.'),
-			at('history', 'History', 'Every change is kept and can be brought back.', 'top'),
-			at(null, 'The Sheet is a copy', "The hub's checklist wins over the Checklists tab.")
+			at('history', 'History', 'Every change is kept and can be brought back.', 'top')
 		]
 	),
 	tour(
@@ -426,7 +474,7 @@ export const adminTours: Tour[] = [
 		['/admin/wiki/library', '/admin/wiki/library/add'],
 		[
 			at('page-actions', 'Add a document', 'It works from a phone too: add a link or a file.'),
-			at('library-views', 'Which documents', 'Look through them by state.'),
+			at('library-views', 'Which documents', 'All, needs typing, coordinators only or archived.'),
 			at(
 				null,
 				'Current or Superseded',
@@ -506,30 +554,56 @@ export const adminTours: Tour[] = [
 		'admin-news',
 		'Team news',
 		'worship.news',
-		['/admin/news', '/admin/news/[slug]'],
+		['/admin/news'],
 		[
 			at('page-actions', 'Write news', 'A short update beats a long email chain.'),
 			at('data-table', 'What is out', 'Open one to change or archive it.', 'top'),
 			at(null, 'Who it is for', 'Pick the audience. Others never see it.'),
+			at(null, 'Where it shows', 'On My Sundays and in "For you".'),
+			at(null, 'Nothing is emailed', 'Publishing sends no email or push.')
+		]
+	),
+	tour(
+		'news-editor',
+		'Editing a news item',
+		'worship.news',
+		['/admin/news/[slug]'],
+		[
+			at('page-head', 'One item', 'Title, audience and the words.'),
 			at('editor-body', 'The words', 'Keep it short. Say what to do and by when.', 'top'),
-			at(null, 'Nothing is emailed', 'It shows in the hub. Publishing sends no email or push.')
+			at(null, 'Pin it', 'Pinned news stays at the top until the date you pick.'),
+			at('page-actions', 'Publish', 'It shows to that audience as soon as you publish.'),
+			at(null, 'Archive, never delete', 'Old news can be put away and brought back.')
 		]
 	),
 	tour(
 		'admin-emails',
 		'Email words',
 		'emails.edit',
-		['/admin/emails', '/admin/emails/[kind]'],
+		['/admin/emails'],
 		[
 			at(
-				null,
+				'page-head',
 				'The short emails',
-				'These are the words for the new emails. Nothing is sent from here.'
+				'The words for the new emails. Nothing is sent from here.'
 			),
 			at('list-tools', 'Preview as someone', 'Pick a person to see what they would get.'),
 			at('page-actions', 'Edit the words', 'Only the subject, opening and closing can change.'),
 			at(null, 'The live parts', 'Dates, jobs and buttons are filled in for each person.'),
 			at(null, 'Off for now', 'These emails stay off until they are switched on.')
+		]
+	),
+	tour(
+		'email-editor',
+		'Editing an email',
+		'emails.edit',
+		['/admin/emails/[kind]'],
+		[
+			at('page-head', 'One email', 'Its subject, opening and closing.'),
+			at(null, 'The fixed part', 'The middle is filled in for each person and cannot be edited.'),
+			at(null, 'Preview', 'Check it as a real person before publishing.'),
+			at('page-actions', 'Publish', 'The next email built uses your words.'),
+			at('history', 'History', 'Older wording can be brought back.', 'top')
 		]
 	),
 	tour(
@@ -570,7 +644,11 @@ export const adminTours: Tour[] = [
 		'recap.manage',
 		['/admin/recap'],
 		[
-			at(null, 'After a Sunday', 'A short look back: who served, checklists, faults and thanks.'),
+			at(
+				'page-head',
+				'After a Sunday',
+				'A short look back: who served, checklists, faults and thanks.'
+			),
 			at('recap-served', 'Who served', 'Taken from the rota.', 'right'),
 			at('recap-words', 'Your words', 'Add or change the note before sharing.', 'top'),
 			at(
@@ -626,10 +704,10 @@ export const adminTours: Tour[] = [
 				'Words people searched that gave nothing. Never who searched.',
 				'right'
 			),
-			at(null, 'Add a synonym', 'Teach search that two words mean the same thing.'),
+			at(null, 'Add a word', 'Teach search that two words mean the same thing.'),
 			at(null, 'Link a guide', 'Point the words at a guide that already answers them.'),
 			at(null, 'Start a guide', 'No answer yet? Begin one with those words.'),
-			at(null, 'Mark it handled', 'It then leaves the list and "Needs you".')
+			at(null, 'Ignore it', 'Not worth fixing? Ignore takes it off the list.')
 		]
 	),
 
@@ -697,17 +775,30 @@ export const adminTours: Tour[] = [
 		'admin-panic',
 		'Help cards',
 		'panic.edit',
-		['/admin/panic', '/admin/panic/[slug]'],
+		['/admin/panic'],
 		[
 			at('page-actions', 'New or view', 'Add a card, or see them as operators do.'),
+			at('panic-list', 'The cards', 'Each is one thing that goes wrong.', 'top'),
 			at(
 				null,
 				'Check the drafts',
 				'The starting cards are drafts. Read each and fix what is wrong.'
 			),
-			at('panic-card', 'Keep it short', 'One short line a step, for someone mid-service.', 'right'),
-			at(null, 'Who to grab', 'Name a role, not a person.'),
+			at(null, 'Who opens them', 'Someone in the booth, mid-service, on a phone.'),
 			at(null, 'Never include', 'No passwords, network details or names.')
+		]
+	),
+	tour(
+		'panic-editor',
+		'Editing a help card',
+		'panic.edit',
+		['/admin/panic/[slug]'],
+		[
+			at('page-head', 'One card', 'What is wrong, then what to try.'),
+			at('panic-card', 'Keep it short', 'One short line a step.', 'right'),
+			at(null, 'Who to grab', 'Name a role, not a person.'),
+			at(null, 'Never include', 'No passwords, network details or names.'),
+			at(null, 'Save it', 'Saving marks the card as checked by you.')
 		]
 	),
 	tour(

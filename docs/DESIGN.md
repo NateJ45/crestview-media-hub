@@ -1414,4 +1414,8 @@ One engine, no dependency. A step points at an element by `data-tour="<key>"` (s
 2. Add an object to `src/lib/tours/data/`: `id`, `version: 1`, `kind: 'page'`, `name`, `cap` (a capability, never a role), `routes`, and five to seven `steps` at most (`target`, `title`, `body`, `place`, optional `advance` and `narrow` for below 1024px). No engine code.
 3. Copy: warm and plain, two sentences a step at most, no long dashes, readable at 14 and at 50.
 4. Raise `version` when the page changes enough that people should hear: they get the card again, "What's new here".
-5. `npm test` checks every key and route exists.
+5. `npm test` checks every key and route exists, that coordinator tours have five to seven steps, and that only a cue tile and a help card ever invite a tap. Never add `advance` on a control that emails someone or writes the rota.
+
+The focused editors have no shell: they draw `TourSlot part="help"` in their bar and `part="card"` under it, and the admin layout adds `TourHost`.
+
+**Coordinator's first week** (`CoordinatorWeekCard`): a card on Today with six tiles (rows on a phone), each with one button; done is a green tick and the word.

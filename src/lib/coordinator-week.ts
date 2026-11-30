@@ -25,7 +25,7 @@ export const WEEK_ITEMS: readonly WeekItem[] = [
 		id: 'profile',
 		title: 'Check your profile',
 		note: 'And which of your contacts the team can see.',
-		action: 'Open my profile',
+		action: 'My profile',
 		href: '/my/details#profile',
 		onOpen: true
 	},
