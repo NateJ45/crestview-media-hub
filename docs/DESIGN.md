@@ -216,6 +216,12 @@ already used `--e-1`; no page sets its own shadow.
   alphas). Never green, red, amber or grey (status), and the job's name still sits beside its colour.
   Worst measured pair: `--ink3` on the wash is 6.6:1 light and 4.6:1 dark (a cyan hue on the lead sky;
   job tones are higher), `--ink2` 9.6 and 7.1, links 11.7 and 5.9.
+- **Faceplate.** `--plate`: 1px lines every 4px at 5% ink (4% dark), CSS only, on the tinted header
+  band of a headed `Card` and nowhere else (not the body, `PageHeader`, sidebar or public pages). It
+  is dropped under `data-text="large"` and below 360px wide. No image, noise, blur or glow.
+- **Do.** Put a card on the page, a field or track IN a card, and one lifted element per screen. Take
+  every shadow, edge and well from the tokens. **Don't.** Add a `box-shadow` of your own, put a card
+  on a card, use a well as a button, tint with green, red or amber, or lift two things on one screen.
 - **Three elevation levels**, named tokens: `--elev-flat` (hairline only: wells, table bodies, quiet
   `tone="tint"` cards), `--elev-raised` (a normal card; `--e-1` is its older name) and `--elev-lifted`
   (the one lead element on a screen; `--e-2`). `--e-3` stays for overlays and sheets. `Card` takes

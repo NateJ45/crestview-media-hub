@@ -254,8 +254,17 @@
 	.ch.tinted {
 		justify-content: flex-start;
 		gap: var(--s-2) var(--s-3);
-		background: color-mix(in srgb, var(--huebg) 70%, transparent);
+		background: var(--plate), color-mix(in srgb, var(--huebg) 70%, transparent);
 		border-bottom-color: color-mix(in srgb, var(--hue) 28%, var(--ln));
+	}
+	/* The faceplate lines are for Standard text on a normal phone and up. */
+	@media (max-width: 359px) {
+		.ch.tinted {
+			background: color-mix(in srgb, var(--huebg) 70%, transparent);
+		}
+	}
+	:global(:root[data-text='large']) .ch.tinted {
+		background: color-mix(in srgb, var(--huebg) 70%, transparent);
 	}
 	.ch-tile {
 		display: inline-flex;
