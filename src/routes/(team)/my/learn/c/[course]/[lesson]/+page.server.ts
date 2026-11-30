@@ -4,6 +4,7 @@ import { env } from 'cloudflare:workers';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { doneParam, lessonSlug } from '#lib/courses.js';
 import { parseWiki } from '#lib/editor/markdown.js';
+import { lessonLinksDesk, mayOpenDesk } from '#lib/desk-entry.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import {
@@ -59,6 +60,9 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 			done: done.has(lesson.id)
 		},
 		doc: parseWiki(page.body),
+		// One "Open the desk trainer" link beside a Sound lesson about the desk (never in its text).
+		desk:
+			mayOpenDesk(locals.roles) && lessonLinksDesk(course.meta.job ?? null, page.title, page.body),
 		sizes: await assetSizes(env.DB, assetIdsIn(page.body)),
 		doneCount: done.size,
 		justDone: doneParam(url, course.meta.lessons.length),

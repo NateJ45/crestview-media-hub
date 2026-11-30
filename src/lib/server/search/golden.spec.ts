@@ -62,6 +62,14 @@ export const GOLDEN: [string, RegExp, Who?][] = [
 	['welcome slide', /checklist:traditional-propresenter/],
 	['go live five minutes before', /checklist:traditional-stream/],
 	['training', /screen:|path:/],
+	// the sound desk trainer, by every name the booth uses
+	['desk', /^screen:\/my\/learn\/desk/],
+	['sound desk', /^screen:\/my\/learn\/desk/],
+	['X32', /^screen:\/my\/learn\/desk/],
+	['mixer', /^screen:\/my\/learn\/desk/],
+	['soundboard', /^screen:\/my\/learn\/desk/],
+	['EQ', /^screen:\/my\/learn\/desk/],
+	['gain', /^screen:\/my\/learn\/desk/],
 	['practise streaming', /screen:\/my\/learn\/stream/],
 	// coordinators
 	['balcony flickers', /^fault:f1/, 'c'],

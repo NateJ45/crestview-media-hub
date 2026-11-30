@@ -209,6 +209,15 @@ describe('church staff and signed out', () => {
 		expect(hits.filter((h) => ['gear', 'fault', 'person'].includes(h.kind))).toEqual([]);
 	});
 
+	it('the sound desk trainer is for the team only (its own capability)', async () => {
+		const desk = 'screen:/my/learn/desk';
+		for (const q of ['desk', 'sound desk', 'X32', 'mixer', 'soundboard', 'EQ', 'gain']) {
+			expect(await refs('volunteer', q), q).toContain(desk);
+			for (const who of ['worship', 'staff', 'nobody'] as const)
+				expect(await refs(who, q), `${who} ${q}`).not.toContain(desk);
+		}
+	});
+
 	it('nobody signed in gets nothing at all', async () => {
 		for (const q of ['no sound', 'batteries', 'dec 6', 'who is on sound', 'my next sunday']) {
 			const r = await ask('nobody', q);

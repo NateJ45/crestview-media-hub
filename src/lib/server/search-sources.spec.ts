@@ -121,6 +121,14 @@ describe('buildSearchIndex', () => {
 		expect(items.some((i) => i.href === '/admin/staff')).toBe(true);
 	});
 
+	it('lists the sound desk trainer for the team only, never worship-only or church staff', async () => {
+		const desk = (items: { href: string }[]) => items.some((i) => i.href === '/my/learn/desk');
+		expect(desk((await index(['volunteer'], 'Jordan Example')).items)).toBe(true);
+		expect(desk((await index(['guest', 'worship'], null)).items)).toBe(false);
+		expect(desk((await index(['guest', 'worshipLead'], null)).items)).toBe(false);
+		expect(desk((await index(['guest', 'viewer'], null)).items)).toBe(false);
+	});
+
 	it('sends nobody anything without a role', async () => {
 		expect((await index([], null)).items).toEqual([]);
 	});

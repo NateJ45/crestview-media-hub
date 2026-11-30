@@ -5,6 +5,8 @@
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import AcademyBento from '#lib/components/academy/AcademyBento.svelte';
 	import JobProgress from '#lib/components/academy/JobProgress.svelte';
+	import DeskCard from '#lib/components/academy/DeskCard.svelte';
+	import { deskTrainerChecked } from '#lib/content/desk-controls.js';
 	import ChurchfrontCard from '#lib/components/team/ChurchfrontCard.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { Button, Card, ListRow } from '#lib/components/ui/index.js';
@@ -81,6 +83,13 @@
 			/>
 		</div>
 
+		<!-- The sound desk trainer: high up for someone learning or doing Sound. -->
+		{#if data.desk?.lead}
+			<div class="s-12">
+				<DeskCard lead picture={data.desk.picture} checked={deskTrainerChecked} />
+			</div>
+		{/if}
+
 		{#if data.jobs.length}
 			<div class="s-8 m-12">
 				<Card tour="job-progress" title="Your progress by job" pad="flush">
@@ -112,6 +121,10 @@
 					/>
 				</ul>
 			</Card>
+			<!-- Everyone else on the team: the same card, slim, under the quick fixes. -->
+			{#if data.desk && !data.desk.lead}
+				<DeskCard picture={data.desk.picture} checked={deskTrainerChecked} />
+			{/if}
 			{#if data.guides.recent.length}
 				<div class="phone-hide dash-col">
 					<Card title="New in the guides" pad="flush" link={{ href: '/wiki', label: 'All guides' }}>

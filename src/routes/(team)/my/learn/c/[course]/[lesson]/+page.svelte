@@ -9,6 +9,7 @@
 	import UpNext from '#lib/components/courses/UpNext.svelte';
 	import GuideBody from '#lib/editor/BlockBody.svelte';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
+	import DeskAsideLink from '#lib/components/academy/DeskAsideLink.svelte';
 	import {
 		Button,
 		Card,
@@ -95,6 +96,7 @@
 					<Button variant="quiet" full href={base}>All lessons</Button>
 				</div>
 			</Card>
+			{#if data.desk}<DeskAsideLink />{/if}
 			{#if worthContents(headings)}
 				<Card title="On this page" pad="flush">
 					<OnThisPage {headings} />

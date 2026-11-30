@@ -9,6 +9,7 @@
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
 	import { Badge, Button, Card, PageAside, Sheet } from '#lib/components/ui/index.js';
+	import DeskAsideLink from '#lib/components/academy/DeskAsideLink.svelte';
 	import { contentsOf, worthContents } from '#lib/page-aside.js';
 	import { editedLine } from '#lib/wiki/reader.js';
 	import { isJobSection, sectionOf } from '#lib/wiki/sections.js';
@@ -241,6 +242,7 @@
 		<Card class="pa-beside-only" title="Share this guide" pad="md">
 			<SharePanel url="{route.url.origin}/wiki/{p.slug}" name={p.title} />
 		</Card>
+		{#if data.desk}<DeskAsideLink />{/if}
 		{#if worthContents(headings)}
 			<div class="aside-toc">
 				<Card title="On this page" pad="flush">
