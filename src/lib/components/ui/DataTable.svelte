@@ -301,8 +301,11 @@
 	tr {
 		position: relative;
 	}
+	/* The link itself is a full-height target (44px), not just the text line inside the row. */
 	.rowlink {
-		display: block;
+		display: flex;
+		align-items: center;
+		min-height: 2.75rem;
 		width: 100%;
 		margin: 0;
 		padding: 0;
@@ -428,6 +431,7 @@
 		td.primary {
 			grid-column: 1;
 			grid-row: 1;
+			min-height: 2.75rem;
 		}
 		td.second {
 			grid-column: 1;

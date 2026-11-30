@@ -1,6 +1,6 @@
 <script lang="ts">
-	// Documents as list rows (a gear page, a guide). Current before old, manuals first; a row
-	// that is not current says so.
+	// Documents as list rows (a gear page, a guide). Current before old, then manuals, wiring and
+	// procedures, then the rest (notes and paperwork last); a row that is not current says so.
 	import { ListRow } from '#lib/components/ui/index.js';
 	import {
 		datedWords,
@@ -12,11 +12,16 @@
 
 	let { docs }: { docs: LibraryCard[] } = $props();
 
+	const RANK: Partial<Record<LibraryCard['kind'], number>> = {
+		manual: 0,
+		wiring: 1,
+		procedure: 2,
+		checklist: 3
+	};
+	const rank = (d: LibraryCard) => RANK[d.kind] ?? 9;
 	const ordered = $derived(
 		[...docs].sort(
-			(a, b) =>
-				Number(a.status !== 'current') - Number(b.status !== 'current') ||
-				Number(b.kind === 'manual') - Number(a.kind === 'manual')
+			(a, b) => Number(a.status !== 'current') - Number(b.status !== 'current') || rank(a) - rank(b)
 		)
 	);
 	const meta = (d: LibraryCard) =>

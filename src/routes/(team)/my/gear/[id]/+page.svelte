@@ -37,6 +37,7 @@
 		faults={data.faults}
 		cards={data.cards}
 		documents={data.documents}
+		nearby={data.nearby}
 	/>
 </div>
 

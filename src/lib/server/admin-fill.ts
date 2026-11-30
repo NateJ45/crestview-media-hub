@@ -34,6 +34,31 @@ export interface Candidate {
 	load: number;
 	/** Still training on this job: ask them only with someone trained beside them. */
 	beside: boolean;
+	/** Sundays they would serve that month if put in (the ones already on, plus this one). */
+	monthAfter: number;
+	/** Their Roster maximum a month, or 0 when they have not said. */
+	monthMax: number;
+	/** The last Sunday they served before today, if the history shows one. */
+	lastServed: string | null;
+	/** Times they offered to cover an open job lately ("I can do this"). */
+	offered: number;
+}
+
+/** What the rota's past says about a person: used for the reason beside each name. */
+export interface CoverHistory {
+	lastServed: ReadonlyMap<string, string>;
+	offers: ReadonlyMap<string, number>;
+}
+
+/** The most recent past Sunday each person served, from past service rows. */
+export function lastServedFrom(past: Service[]): Map<string, string> {
+	const out = new Map<string, string>();
+	for (const s of past)
+		for (const k of SLOT_KEYS) {
+			const v = s.slots[k];
+			if (v && (out.get(v) ?? '') < s.date) out.set(v, s.date);
+		}
+	return out;
 }
 
 export interface FillSlot {
@@ -69,7 +94,8 @@ export function fillCandidates(
 	max = 4,
 	sundaySteps: Map<string, number> = new Map(),
 	/** `serviceId:slot` of Photo / Video cells to treat as open (a cover search for one that was just freed). */
-	alsoOpen: ReadonlySet<string> = new Set()
+	alsoOpen: ReadonlySet<string> = new Set(),
+	history: CoverHistory = { lastServed: new Map(), offers: new Map() }
 ): FillSlot[] {
 	const onRota = people.filter((p) => p.status === 'On rota');
 	const trainingFor = (p: Person) =>
@@ -118,7 +144,11 @@ export function fillCandidates(
 					standby: s.standby === p.rota,
 					backup: fit === 'backup',
 					load: load.get(p.rota) ?? 0,
-					beside: level === 'Training'
+					beside: level === 'Training',
+					monthAfter: (monthDays.get(`${p.rota}:${s.date.slice(0, 7)}`)?.size ?? 0) + 1,
+					monthMax: Math.max(0, Number.parseInt(p.maxPerMonth, 10) || 0),
+					lastServed: history.lastServed.get(p.rota) ?? null,
+					offered: history.offers.get(p.rota) ?? 0
 				});
 			}
 			const steps = (c: Candidate) => sundaySteps.get(`${c.name}:${SLOT_TRAINING[k]}`) ?? 0;

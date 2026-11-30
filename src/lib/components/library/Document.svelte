@@ -3,6 +3,7 @@
 	// that is not current says so before anything else. DESIGN.md "Document library".
 	import Icon from '#lib/components/Icon.svelte';
 	import DocViewer from './DocViewer.svelte';
+	import FlagForm from './FlagForm.svelte';
 	import LibraryStatus from './LibraryStatus.svelte';
 	import { Button, Card, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { GEAR_JOB_WORDS } from '#lib/gear.js';
@@ -19,6 +20,9 @@
 	}: {
 		data: {
 			doc: LibraryItem;
+			/** ISO time: the later of its last edit and the last coordinator check. */
+			checkedAt?: string;
+			flagged?: boolean;
 			canManage: boolean;
 			page: number | null;
 			replacedBy: { id: string; title: string } | null;
@@ -94,6 +98,7 @@
 				</div>
 			{/each}
 		</dl>
+		<FlagForm checkedAt={data.checkedAt} flagged={data.flagged} />
 		{#if doc.kind === 'manual'}
 			<dl class="copies">
 				<div>

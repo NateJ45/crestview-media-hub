@@ -1,5 +1,6 @@
 <script lang="ts">
 	import AdminList from '#lib/components/library/AdminList.svelte';
+	import FlagList from '#lib/components/library/FlagList.svelte';
 	import { Button } from '#lib/components/ui/index.js';
 	import AdminHeader from '../../AdminHeader.svelte';
 	import type { PageProps } from './$types';
@@ -13,4 +14,5 @@
 		<Button href="/wiki/library" variant="secondary">See it as the team does</Button>
 	{/snippet}
 </AdminHeader>
+<FlagList flags={data.flags} />
 <AdminList {data} message={form?.message ?? null} />

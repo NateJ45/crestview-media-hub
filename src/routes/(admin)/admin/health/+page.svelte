@@ -8,6 +8,7 @@
 	import { navigating, page } from '$app/state';
 	import { Card, EmptyState, KpiStrip, Segmented, Skeleton } from '#lib/components/ui/index.js';
 	import BenchBody from '#lib/components/health/BenchBody.svelte';
+	import HealthFold from '#lib/components/health/HealthFold.svelte';
 	import Decisions from '#lib/components/health/Decisions.svelte';
 	import GoalBody from '#lib/components/health/GoalBody.svelte';
 	import LoadBody from '#lib/components/health/LoadBody.svelte';
@@ -123,27 +124,34 @@
 				<BenchBody bench={data.bench} awayRate={data.awayRate} />
 			</Card>
 
-			<Card
-				class="s-5 m-12"
-				sem="target"
-				title="Recruiting goal"
-				link={{ href: '/admin/enquiries', label: 'Enquiries' }}
+			<!-- What is looked at now comes first; planning waits in a fold (open when there are decisions). -->
+			<HealthFold
+				class="s-12"
+				title="Planning: recruiting goal, what if, decisions"
+				open={data.decisions.length > 0}
 			>
-				<GoalBody goal={data.goal} {sound} {answer} today={data.today} />
-			</Card>
+				<Card
+					class="s-5 m-12"
+					sem="target"
+					title="Recruiting goal"
+					link={{ href: '/admin/enquiries', label: 'Enquiries' }}
+				>
+					<GoalBody goal={data.goal} {sound} {answer} today={data.today} />
+				</Card>
 
-			<Card class="s-5 m-12" sem="swaps" title="What if">
-				<WhatIf teamSize={data.teamSize} {perSunday} awayRate={data.awayRate} />
-			</Card>
+				<Card class="s-5 m-12" sem="swaps" title="What if">
+					<WhatIf teamSize={data.teamSize} {perSunday} awayRate={data.awayRate} />
+				</Card>
 
-			<Card
-				class="s-7 m-12"
-				sem="checklists"
-				title="Decisions"
-				figure={plural(data.decisions.length, 'item', 'items')}
-			>
-				<Decisions decisions={data.decisions} {answer} />
-			</Card>
+				<Card
+					class="s-7 m-12"
+					sem="checklists"
+					title="Decisions"
+					figure={plural(data.decisions.length, 'item', 'items')}
+				>
+					<Decisions decisions={data.decisions} {answer} />
+				</Card>
+			</HealthFold>
 		{/if}
 	</div>
 </Skeleton>

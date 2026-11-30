@@ -33,5 +33,5 @@
 	stroke-linejoin="round"
 	aria-hidden="true"
 >
-	<path d={PATHS[kind]} />
+	<path d={PATHS[kind] ?? PATHS.other} />
 </svg>

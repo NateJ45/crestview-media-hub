@@ -200,6 +200,8 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
+		justify-content: flex-end;
+		margin-left: auto;
 		gap: var(--s-2);
 	}
 	.act form {

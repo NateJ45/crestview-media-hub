@@ -51,7 +51,7 @@
 		padding: 0;
 		display: grid;
 		gap: var(--s-3);
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
 	}
 	.sys {
 		display: flex;

@@ -1,6 +1,9 @@
 <script lang="ts">
 	// One item's page body: what it is for, its guides, its open faults and the help cards
-	// that mention it. Two columns from 900px so little scrolling is needed.
+	// that mention it. Two columns from 900px so little scrolling is needed. On a phone the order
+	// is what someone in a hurry wants: what it is, its manual, the help card, the guides, and
+	// the faults last (unless there are some open). With no card or guide linked to the item, the
+	// ones for its job or room stand in, and say so.
 	import { slide } from 'svelte/transition';
 	import { Card, EmptyState, ListRow } from '#lib/components/ui/index.js';
 	import { faultWhen, FAULT_STATE_WORDS, type FaultState } from '#lib/faults.js';
@@ -17,8 +20,11 @@
 		guides,
 		faults,
 		cards,
-		documents = []
+		documents = [],
+		nearby = { cards: false, guides: false }
 	}: {
+		/** Whether the cards or guides shown are for its job or room rather than linked to it. */
+		nearby?: { cards: boolean; guides: boolean };
 		item: GearItem;
 		guides: { slug: string; title: string }[];
 		faults: {
@@ -34,7 +40,7 @@
 	} = $props();
 </script>
 
-<div class="dash">
+<div class="dash" class:quiet={faults.length === 0}>
 	<Card class="s-7 m-12" title="What it is for">
 		<div class="top">
 			<GearTile kind={item.kind} job={item.job} size={72} />
@@ -55,7 +61,7 @@
 	</Card>
 
 	<Card
-		class="s-5 m-12"
+		class="s-5 m-12 faults"
 		title="Open faults"
 		figure={faults.length ? faults.length : undefined}
 		figureTone="warn"
@@ -81,20 +87,22 @@
 		{/if}
 	</Card>
 
-	<Card
-		class="s-12"
-		title="Manual and documents"
-		link={{ href: `/wiki/library/record?gear=${item.id}`, label: 'Record of changes' }}
-		pad={documents.length ? 'flush' : 'line'}
-	>
+	<Card class="s-12" title="Manual and documents" pad={documents.length ? 'flush' : 'line'}>
 		{#if documents.length}
 			<DocRows docs={documents} />
+			<p class="record">
+				<a href="/wiki/library/record?gear={item.id}">Record of changes</a>
+			</p>
 		{:else}
 			Nothing in the library names this item yet.
 		{/if}
 	</Card>
 
-	<Card class="s-7 m-12" title="Guides" pad={guides.length ? 'flush' : 'line'}>
+	<Card
+		class="s-7 m-12"
+		title={nearby.guides ? `${jobWords(item.job)} guides` : 'Guides'}
+		pad={guides.length ? 'flush' : 'line'}
+	>
 		{#if guides.length}
 			<ul class="ui-list">
 				{#each guides as g (g.slug)}
@@ -108,7 +116,11 @@
 		{/if}
 	</Card>
 
-	<Card class="s-5 m-12" title="If something is wrong" pad={cards.length ? 'flush' : 'line'}>
+	<Card
+		class="s-5 m-12"
+		title={nearby.cards ? `${jobWords(item.job)} help cards` : 'If something is wrong'}
+		pad={cards.length ? 'flush' : 'line'}
+	>
 		{#if cards.length}
 			<ul class="ui-list">
 				{#each cards as c (c.slug)}
@@ -124,6 +136,18 @@
 </div>
 
 <style>
+	/* Phones: the fault list waits at the foot while nothing is open. */
+	@media (max-width: 899px) {
+		.quiet :global(.faults) {
+			order: 10;
+		}
+	}
+	.record {
+		margin: 0;
+		padding: var(--s-3) var(--card-pad);
+		border-top: 1px solid var(--ln);
+		font-size: var(--t-sm);
+	}
 	.top {
 		display: flex;
 		align-items: center;

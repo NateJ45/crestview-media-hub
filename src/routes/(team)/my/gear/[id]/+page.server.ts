@@ -23,20 +23,38 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		loadPanicDeck(env.DB)
 	]);
 	const titles = new Map(pages.map((p) => [p.slug, p.title]));
+	// Help cards: the ones that name this item. With none, the cards for the same job (or, for
+	// an any-job item, in the same room), so the page a panicking volunteer lands on from a
+	// sticker is never a dead end.
+	const linked = deck.cards.filter((c) => c.gear.some((g) => g.id === item.id));
+	const near = linked.length
+		? []
+		: deck.cards.filter(
+				(c) =>
+					(item.job && c.job === item.job) ||
+					(!item.job && item.room && c.gear.some((g) => g.room === item.room))
+			);
+	const shownCards = linked.length ? linked : near;
+	// Guides: the ones linked to it, else the ones its help cards point at.
+	const own = item.guides.flatMap((slug) => {
+		const title = titles.get(slug);
+		return title ? [{ slug, title }] : [];
+	});
+	const viaCards = new Map<string, string>();
+	for (const c of shownCards)
+		for (const t of c.tries)
+			if (t.guide && !viaCards.has(t.guide.slug)) viaCards.set(t.guide.slug, t.guide.title);
 	return {
 		item,
 		faults,
+		/** True when the cards and guides below are for its job or room, not linked to it. */
+		nearby: { cards: !linked.length && near.length > 0, guides: !own.length && viaCards.size > 0 },
 		// Its manual and papers, so a sticker leads to the manual in two taps.
 		documents: can(locals.roles, 'library.read')
 			? await libraryForGear(env.DB, item.id, { priv: seesPrivate(locals.roles) })
 			: [],
-		guides: item.guides.flatMap((slug) => {
-			const title = titles.get(slug);
-			return title ? [{ slug, title }] : [];
-		}),
-		cards: deck.cards
-			.filter((c) => c.gear.some((g) => g.id === item.id))
-			.map((c) => ({ slug: c.slug, title: c.title }))
+		guides: own.length ? own : [...viaCards].map(([slug, title]) => ({ slug, title })),
+		cards: shownCards.map((c) => ({ slug: c.slug, title: c.title }))
 	};
 };
 

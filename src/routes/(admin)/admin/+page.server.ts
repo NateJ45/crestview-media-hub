@@ -1,8 +1,8 @@
 import { env } from 'cloudflare:workers';
 import { fail, redirect } from '@sveltejs/kit';
 import { can } from '#lib/server/access.js';
-import { fillOpenSlot } from '#lib/server/admin-actions.js';
-import { askableFor } from '#lib/server/admin-data.js';
+import { openFlagCount } from '#lib/server/library-flags.js';
+import { gapActions } from '#lib/server/gap-actions.js';
 import { backupStatus } from '#lib/server/backup.js';
 import { ENQUIRY_JOB_WORDS, listEnquiries, setEnquiryStatus } from '#lib/server/enquiries.js';
 import { stoppingFaults } from '#lib/server/faults.js';
@@ -12,8 +12,6 @@ import { recapDays } from '#lib/server/recap.js';
 import { sundayTeam } from '#lib/server/thanks.js';
 import { countNewFeedback } from '#lib/server/feedback.js';
 import { requireCan } from '#lib/server/guards.js';
-import { queuePush } from '#lib/server/push-run.js';
-import { askToCover, withdrawRequest } from '#lib/server/requests.js';
 import { acceptOffer, offersForAdmin } from '#lib/server/slot-offers.js';
 import { overviewOnce } from '#lib/server/rail.js';
 import { approveSwap, refuseSwap, swapsForAdmin } from '#lib/server/swaps.js';
@@ -35,28 +33,41 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
 	const today = todayIso();
-	const [overview, waiting, offers, signOffs, feedback, faults, backup, misses, noGuardian, swaps] =
-		await Promise.all([
-			overviewOnce(locals, env.DB, today),
-			// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
-			listEnquiries(env.DB, { status: 'new', limit: 20 }),
-			// "I can do this" offers from My Sundays (rota.read, checked above). Nobody was emailed.
-			offersForAdmin(env.DB, today),
-			// For the queue: only someone who may sign off is asked to (rota.edit).
-			can(locals.roles, 'rota.edit') ? signOffsWaiting(env.DB) : [],
-			// New feedback about the hub, for those who sort it.
-			can(locals.roles, 'feedback.triage') ? countNewFeedback(env.DB) : 0,
-			// New faults that are stopping someone (faults.manage).
-			can(locals.roles, 'faults.manage') ? stoppingFaults(env.DB) : [],
-			// For the "Backup" lamp (rota.read, checked above).
-			backupStatus(env.DB),
-			// Searches several people made and found nothing for (search.manage).
-			can(locals.roles, 'search.manage') ? repeatedMisses(env.DB, today) : [],
-			// Under-18s with no guardian contact (minors.read).
-			can(locals.roles, 'minors.read') ? withoutGuardian(env.DB, today) : [],
-			// Agreed swaps waiting for approval (swaps.approve).
-			can(locals.roles, 'swaps.approve') ? swapsForAdmin(env.DB, today) : []
-		]);
+	const [
+		overview,
+		waiting,
+		offers,
+		signOffs,
+		feedback,
+		faults,
+		backup,
+		misses,
+		noGuardian,
+		swaps,
+		flags
+	] = await Promise.all([
+		overviewOnce(locals, env.DB, today),
+		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
+		listEnquiries(env.DB, { status: 'new', limit: 20 }),
+		// "I can do this" offers from My Sundays (rota.read, checked above). Nobody was emailed.
+		offersForAdmin(env.DB, today),
+		// For the queue: only someone who may sign off is asked to (rota.edit).
+		can(locals.roles, 'rota.edit') ? signOffsWaiting(env.DB) : [],
+		// New feedback about the hub, for those who sort it.
+		can(locals.roles, 'feedback.triage') ? countNewFeedback(env.DB) : 0,
+		// New faults that are stopping someone (faults.manage).
+		can(locals.roles, 'faults.manage') ? stoppingFaults(env.DB) : [],
+		// For the "Backup" lamp (rota.read, checked above).
+		backupStatus(env.DB),
+		// Searches several people made and found nothing for (search.manage).
+		can(locals.roles, 'search.manage') ? repeatedMisses(env.DB, today) : [],
+		// Under-18s with no guardian contact (minors.read).
+		can(locals.roles, 'minors.read') ? withoutGuardian(env.DB, today) : [],
+		// Agreed swaps waiting for approval (swaps.approve).
+		can(locals.roles, 'swaps.approve') ? swapsForAdmin(env.DB, today) : [],
+		// Library documents flagged as out of date (library.manage).
+		can(locals.roles, 'library.manage') ? openFlagCount(env.DB) : 0
+	]);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
 		name: e.name,
@@ -83,6 +94,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		backup,
 		noGuardian,
 		swaps,
+		flags,
 		canEdit: can(locals.roles, 'rota.edit')
 	};
 };
@@ -117,49 +129,8 @@ export const actions: Actions = {
 		const ok = await setEnquiryStatus(env.DB, id, 'contacted', rota);
 		return ok ? { ok: true } : fail(404, { message: 'That enquiry is not there any more.' });
 	},
-	// "Ask Jordan": an in-app request on Jordan's My Sundays. Nobody is emailed.
-	ask: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'rota.edit', url);
-		const f = await request.formData();
-		const today = todayIso();
-		const serviceId = field(f, 'id');
-		const slot = field(f, 'slot');
-		const r = await askToCover(
-			env.DB,
-			rota,
-			{
-				serviceId,
-				slot,
-				asked: field(f, 'person'),
-				candidates: await askableFor(env.DB, today, serviceId, slot)
-			},
-			today
-		);
-		const key = `${serviceId}:${slot}`;
-		if (r.ok) queuePush([r.request.asked]);
-		return r.ok ? { key, message: r.message } : fail(409, { key, message: r.message });
-	},
-	withdraw: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'rota.edit', url);
-		const f = await request.formData();
-		const r = await withdrawRequest(env.DB, rota, field(f, 'request'));
-		const key = field(f, 'key');
-		return r.ok ? { key, message: r.message } : fail(409, { key, message: r.message });
-	},
-	// The volunteer said someone already agreed: put them in straight away (setSlot with
-	// expected '', so a slot filled meanwhile is refused, never overwritten).
-	fillNow: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'rota.edit', url);
-		const f = await request.formData();
-		const r = await fillOpenSlot(editDeps(rota), rota, {
-			id: field(f, 'id'),
-			slot: field(f, 'slot'),
-			person: field(f, 'person')
-		});
-		const key = `${field(f, 'id')}:${field(f, 'slot')}`;
-		if (!r.ok) return fail(r.status, { key, message: r.message });
-		return { key, message: `${field(f, 'person')} is on the rota for it now.` };
-	},
+	// Ask, take back the ask, and put someone in: shared with the Schedule (gap-actions.ts).
+	...gapActions(editDeps),
 	// A volunteer's "I can do this": the same fill (setSlot, expected ''), then the offer is
 	// marked accepted. A slot filled meanwhile is refused and the offer goes stale.
 	acceptOffer: async ({ request, locals, url }) => {
