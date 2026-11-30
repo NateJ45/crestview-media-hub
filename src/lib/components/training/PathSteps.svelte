@@ -83,6 +83,7 @@
 	class="path"
 	style:--job={`var(--${tone})`}
 	style:--jobbg={`var(--${tone}bg)`}
+	style:--jobsolid={`var(--${tone}solid)`}
 	data-tour="path-steps"
 >
 	{#each steps as s, i (s.id)}
@@ -150,7 +151,10 @@
 		display: grid;
 		gap: var(--s-3);
 	}
+	/* A trail: a short line joins one step to the next, filled once the step is done. Only the
+	   next step is lit (the job's colour, solid); done steps are ticked, the rest are quiet. */
 	.step {
+		position: relative;
 		display: grid;
 		grid-template-columns: 56px 1fr;
 		gap: var(--s-4);
@@ -161,6 +165,18 @@
 		transition:
 			background-color var(--dur-2) var(--ease-out),
 			border-color var(--dur-2) var(--ease-out);
+	}
+	.step:not(:last-child)::after {
+		content: '';
+		position: absolute;
+		top: 100%;
+		left: calc(var(--s-4) + 27px);
+		width: 3px;
+		height: var(--s-3);
+		background: var(--ln2);
+	}
+	.step.done:not(:last-child)::after {
+		background: var(--ok);
 	}
 	.step.next {
 		border-color: var(--job);
@@ -177,9 +193,13 @@
 		place-items: center;
 		font-size: var(--t-xl);
 		font-weight: 700;
-		color: var(--job);
-		background: var(--jobbg);
+		color: var(--ink2);
+		background: var(--sf2);
 		font-variant-numeric: tabular-nums;
+	}
+	.next .num {
+		color: var(--sf);
+		background: var(--jobsolid);
 	}
 	.done .num {
 		color: var(--ok);
@@ -278,6 +298,9 @@
 			width: 44px;
 			height: 44px;
 			font-size: 1.25rem;
+		}
+		.step:not(:last-child)::after {
+			left: calc(var(--s-4) + 21px);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

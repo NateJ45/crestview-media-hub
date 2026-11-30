@@ -34,7 +34,7 @@ import {
 } from '#lib/xp.js';
 import { loadCourses } from './academy.js';
 import { listPeople, listTraining } from './db.js';
-import { jobPaths } from './people-profile.js';
+import { jobPaths, type JobPath } from './people-profile.js';
 import { passedCourses, lessonTitles } from './courses.js';
 import { livePaths, progressFor, trainingRow } from './training-paths.js';
 import { drillResults, practiceWeeks } from './practice.js';
@@ -74,13 +74,37 @@ export interface XpWho {
 export interface XpBundle {
 	facts: XpFacts;
 	quests: Quest[];
+	/** The person's job paths, worked out once here so the Academy does not read them again. */
+	paths: JobPath[];
 }
 
 /** Everything the game layer reads for one person, read-only. */
 export async function loadXpFacts(db: D1Database, who: XpWho): Promise<XpBundle> {
 	const facts = emptyFacts();
 	const onTeam = !!who.rota && can(who.roles, 'team.enter');
-	const course = await loadCourses(db, who.roles, who.person);
+	// Four independent reads, started together: the courses, the rota and path side, practice,
+	// and thanks. (They used to run one after the other, which is what made the Academy slow.)
+	const rotaReads = onTeam
+		? Promise.all([
+				listPeople(db),
+				listTraining(db),
+				livePaths(db),
+				progressFor(db, who.rota!),
+				passedCourses(db, who.rota!),
+				sundaysServed(db, who.rota!, who.today)
+			])
+		: null;
+	const practiceReads = can(who.roles, 'practice.play')
+		? Promise.all([drillResults(db, who.person), practiceWeeks(db, who.person)])
+		: null;
+	const thanksRead =
+		who.rota && can(who.roles, 'thanks.receive') ? thanksFor(db, who.rota, 1000) : null;
+	const [course, rotaData, practiceData, thanks] = await Promise.all([
+		loadCourses(db, who.roles, who.person),
+		rotaReads,
+		practiceReads,
+		thanksRead
+	]);
 	const slugs = new Set(course.courses.map((c) => c.slug));
 	const meta = new Map(course.courses.map((c) => [c.slug, c.meta]));
 
@@ -98,23 +122,18 @@ export async function loadXpFacts(db: D1Database, who: XpWho): Promise<XpBundle>
 	}));
 
 	const pathQuest: QuestInput['paths'] = [];
-	if (onTeam) {
+	let pathList: JobPath[] = [];
+	if (rotaData) {
 		const rota = who.rota!;
-		const [people, training, paths, marks, passed, sundays] = await Promise.all([
-			listPeople(db),
-			listTraining(db),
-			livePaths(db),
-			progressFor(db, rota),
-			passedCourses(db, rota),
-			sundaysServed(db, rota, who.today)
-		]);
+		const [people, training, paths, marks, passed, sundays] = rotaData;
 		const me = people.find((p) => p.rota === rota);
 		const row = me ? trainingRow(training, me) : undefined;
 		const tab = Object.fromEntries(TRAINING_JOBS.map((j) => [j, row?.[j] ?? ''])) as Record<
 			TrainingJob,
 			string
 		>;
-		for (const p of jobPaths(paths, marks, tab, passed)) {
+		pathList = jobPaths(paths, marks, tab, passed);
+		for (const p of pathList) {
 			let lastAt = '';
 			for (const s of p.steps) {
 				if (!s.mark) continue;
@@ -140,11 +159,8 @@ export async function loadXpFacts(db: D1Database, who: XpWho): Promise<XpBundle>
 	}
 
 	// Practice and thanks: the person's own rows only. Neither ever touches training.
-	if (can(who.roles, 'practice.play')) {
-		const [drills, weeks] = await Promise.all([
-			drillResults(db, who.person),
-			practiceWeeks(db, who.person)
-		]);
+	if (practiceData) {
+		const [drills, weeks] = practiceData;
 		facts.drills = drills.map((d) => ({
 			drill: d.drill,
 			firstPassAt: d.firstPassAt,
@@ -152,8 +168,8 @@ export async function loadXpFacts(db: D1Database, who: XpWho): Promise<XpBundle>
 		}));
 		facts.practiceWeeks = weeks;
 	}
-	if (who.rota && can(who.roles, 'thanks.receive')) {
-		facts.thanks = (await thanksFor(db, who.rota, 1000)).map((t) => ({
+	if (thanks) {
+		facts.thanks = thanks.map((t) => ({
 			id: t.id,
 			reason: t.reason,
 			at: t.createdAt
@@ -178,7 +194,7 @@ export async function loadXpFacts(db: D1Database, who: XpWho): Promise<XpBundle>
 			};
 		})
 	});
-	return { facts, quests };
+	return { facts, quests, paths: pathList };
 }
 
 // ---------- stored ----------
@@ -274,6 +290,7 @@ export interface XpProfile {
 	badgeFacts: BadgeFacts;
 	earned: string[];
 	quests: Quest[];
+	paths: JobPath[];
 	reward: RewardChoice;
 	/** What to celebrate once: a level reached, and badges not yet shown. */
 	moment: { level: number | null; badges: string[] };
@@ -296,6 +313,7 @@ export function buildProfile(bundle: XpBundle, seen: SeenRow | null, today: stri
 		badgeFacts: bf,
 		earned,
 		quests: bundle.quests,
+		paths: bundle.paths,
 		reward: effectiveReward(seen, level.def.level),
 		moment: {
 			level: level.def.level > seenLevel ? level.def.level : null,

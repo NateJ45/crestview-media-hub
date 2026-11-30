@@ -7,6 +7,7 @@ import { requireCan, requireRole } from '#lib/server/guards.js';
 import { getMeta, todayIso } from '#lib/server/db.js';
 import { can } from '#lib/capabilities.js';
 import { formsInApp } from '#lib/server/forms.js';
+import { courseVisibleTo, liveCourses } from '#lib/server/courses.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadFaces } from '#lib/server/profiles.js';
 import { loadRail } from '#lib/server/rail.js';
@@ -85,8 +86,13 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	const faces = can(locals.roles, 'team.directory')
 		? await loadFaces(env.DB).catch(() => ({}))
 		: {};
+	// Is there a course this person can open? The Academy hides its Courses tab until there is.
+	const hasCourses = await liveCourses(env.DB)
+		.then((all) => all.some((c) => courseVisibleTo(locals.roles, c)))
+		.catch(() => true);
 	return {
 		...who,
+		hasCourses,
 		xpRail,
 		newThanks,
 		version: meta?.version ?? null,

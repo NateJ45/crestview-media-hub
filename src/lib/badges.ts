@@ -445,3 +445,56 @@ export const badgeById = (id: string): Badge | undefined => BADGES.find((b) => b
 export function earnedBadges(f: BadgeFacts): string[] {
 	return BADGES.filter((b) => b.rule(f)).map((b) => b.id);
 }
+
+/** A counted goal toward a badge: "3 of 5 Sundays". */
+export interface BadgeGoal {
+	id: string;
+	have: number;
+	need: number;
+	/** What is being counted, plural: "Sundays". */
+	unit: string;
+}
+
+/**
+ * The badges that are a number to reach, with the person's number now. Only these can be
+ * "close to earning"; a badge that is a single act (First quiz pass) has no bar. Own facts
+ * only: nothing here compares anyone with anyone.
+ */
+export function badgeGoals(f: BadgeFacts): BadgeGoal[] {
+	const g = (id: string, have: number, need: number, unit: string): BadgeGoal => ({
+		id,
+		have: Math.min(have, need),
+		need,
+		unit
+	});
+	return [
+		g('two-jobs', boothCount(f), 2, 'booth jobs Trained'),
+		g('three-jobs', boothCount(f), 3, 'booth jobs Trained'),
+		g('all-booth', boothCount(f), BOOTH_JOBS.length, 'booth jobs Trained'),
+		g('whole-crew', f.trainedJobs.length, TRAINING_JOBS.length, 'jobs Trained'),
+		g('courses-3', f.coursesFinished, 3, 'courses finished'),
+		g('sundays-5', f.sundays, 5, 'Sundays'),
+		g('sundays-10', f.sundays, 10, 'Sundays'),
+		g('sundays-25', f.sundays, 25, 'Sundays'),
+		g('sundays-50', f.sundays, 50, 'Sundays'),
+		g('level-5', f.level - 1, 4, 'levels climbed'),
+		g('level-10', f.level - 1, 9, 'levels climbed'),
+		g('drills-all', f.drillsTried, 5, 'drills tried'),
+		g('drills-clean-all', f.drillsClean, 5, 'clean drills'),
+		g('thanks-steady', thanked(f, 'stepped-in', 'calm'), 3, 'thanks'),
+		g('thanks-team', thanked(f, 'taught', 'great', 'backstage'), 3, 'thanks'),
+		g('bookworm', f.lessons, 25, 'lessons')
+	];
+}
+
+/**
+ * Up to `limit` badges not yet earned that the person has started on, nearest first. A goal
+ * with nothing done yet is not "close", and a hidden badge never shows early.
+ */
+export function closeToEarning(f: BadgeFacts, earned: readonly string[], limit = 4): BadgeGoal[] {
+	const have = new Set(earned);
+	return badgeGoals(f)
+		.filter((x) => !have.has(x.id) && x.have > 0 && x.have < x.need && !badgeById(x.id)?.hidden)
+		.sort((a, b) => b.have / b.need - a.have / a.need || a.need - b.need)
+		.slice(0, limit);
+}

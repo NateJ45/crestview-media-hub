@@ -826,9 +826,9 @@ box) draws under it, outside the tick button. Checklists are edited in the hub
 
 ## Academy
 
-The one place to learn (2026-11-28). Every view starts with `academy/AcademyHeader`: the title
-"Academy", the view's own line and the same tabs (`academyTabs`: Home, Courses, Job paths (team
-only) and Guides (`/wiki`, URLs unchanged): four tabs, so the row fits a phone (2026-11-29;
+The one place to learn (2026-11-28). Every view starts with `academy/AcademyHeader`: the view's own
+title as the one h1 ("Academy" is the breadcrumb above it, except on the home), the view's own line and the same tabs (`academyTabs`: Home, Courses, Job paths (team
+only) and Guides (`/wiki`, URLs unchanged): Courses shows only once a course is published (layout data `hasCourses`); four tabs, so the row fits a phone (2026-11-29;
 Churchfront was a fifth, now a tile and a card on the home and a link under the courses, and its
 page lights "Courses"). Guide pages put "Academy" first in the
 breadcrumb; the guide tree shows while reading, not on the guides home. Church staff off the rota
@@ -836,9 +836,7 @@ have no Academy: they get the plain Guides header and no breadcrumb to it.
 
 **Home** (`/my/learn`, `.dash`): one lead (`academy/LeadCard`: the course on the go, else the next
 path step, else a course to start) beside "Something's wrong?" (fixes for your jobs, every
-troubleshooting guide, Report a problem); "Browse" as one tile per kind (`academy/KindTiles`:
-courses and quizzes, job paths, guides, checklists, troubleshooting, Churchfront; two across on a
-phone); "Your progress by job" (`academy/JobProgress`: your jobs with a bar, the rest folded
+troubleshooting guide, Report a problem); your level (`game/GameStrip`, no Next up panel: the lead already says it); there is no "Browse" grid, the tabs are the way to everything else (2026-11-29); "Your progress by job" (`academy/JobProgress`: your jobs with a bar, the rest folded
 under "Other jobs, n" so six cards of links never bury the page) beside "New in the guides"; and the Churchfront invitation until it is put away.
 "Search the Academy" opens the palette. A worship-only reader gets no job paths, checklists or
 rota.
@@ -1419,3 +1417,13 @@ One engine, no dependency. A step points at an element by `data-tour="<key>"` (s
 The focused editors have no shell: they draw `TourSlot part="help"` in their bar and `part="card"` under it, and the admin layout adds `TourHost`.
 
 **Coordinator's first week** (`CoordinatorWeekCard`): a card on Today with six tiles (rows on a phone), each with one button; done is a green tick and the word.
+
+## Learner journey fixes (2026-11-29, fix-learner)
+
+- **Directory** (`profile/Directory`): one compact 64px row per person, the whole row a link; phones show the main job and "n more", from 900px the job chips and the "what I do" line in aligned columns. The profile opens in `Sheet side="right"`: a bottom sheet on phones, a side drawer on desktop. Opening pushes history (Back closes it); closing replaces. SvelteKit 3 has no `noScroll`/`keepFocus` on `goto`: use `reset: false` (`goto-options.spec.ts` guards it).
+- **My details** has two views as `ui/Tabs`: Profile (picture, then About me and "What teammates can see" in ONE form with ONE sticky "Save my profile", action `?/profile`) and Availability (away days, wishes, learning). Settings stays the one home for look, calendar, devices and Get set up.
+- **Getting started** (`team/WelcomePanel`) is one short card under the hero on /my: percent, a progress bar, four whole-row steps (tour, profile, First Sunday pack, first path; `pack` is a first-run extra step), a close button. The rest of Get set up is the card that follows once it is hidden. A newcomer's planned first Sunday also appears in "Your next Sundays" (`withFirstSunday`, a row with nothing to confirm), and "first Sunday" notes show only to people who have not served.
+- **Progress**: "Close to earning" (`game/CloseToEarning`, `closeToEarning` in `badges.ts`): started, counted badges nearest first with "3 of 5 Sundays" and a bar, above the shelf. Own numbers, no ranking.
+- **Job path**: a trail (a line joins the steps; only the next step is lit in the job's solid colour), "n of m steps to sign-off", and `training/NextStepFab`, "Back to my next step", while the next step is off screen.
+- **Lessons and quizzes**: "Up next" (`courses/UpNext`) under a lesson; the quiz's lead button waits for an answer. Answers are marked on the server only, so a miss is shown on the calm results card, not per question.
+- **Speed**: `loadXpFacts` starts its reads together and also returns the job paths, so the Academy home takes its next step from them. The team layout shows a `Skeleton` for `/my/learn` and `/my/learn/progress` only after 300ms. Errors inside the team area use `(team)/+error.svelte` (inside the hub frame).

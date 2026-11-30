@@ -393,8 +393,10 @@ export async function newcomerFor(
 
 	return {
 		welcome: panel,
+		// "Your first Sunday" is only for someone who has not served yet: a stray plan on a
+		// person with Sundays behind them is not their first.
 		plan:
-			plan && plan.date >= today
+			plan && plan.date >= today && !servedYet
 				? {
 						date: plan.date,
 						job: plan.job,

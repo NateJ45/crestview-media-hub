@@ -1,6 +1,6 @@
 <script lang="ts">
-	// My details: the profile cards (picture, about me, sharing), then (Form template): wishes (how often, which service, who with) and away
-	// dates. Both save to the rota Sheet; a refusal shows what the Sheet says now. Marking a
+	// My details, two views. Profile: picture, about me and what teammates see, one Save. Availability: away
+	// dates, wishes (how often, which service, who with) and learning. Both save to the rota Sheet; a refusal shows what the Sheet says now. Marking a
 	// day away asks once in a Sheet (it tells the coordinators); clearing it is one tap.
 	import { busyEnhance, type BusyEnhanceOptions } from '#lib/forms/enhance.js';
 	import Icon from '#lib/components/Icon.svelte';
@@ -12,8 +12,10 @@
 		FormLayout,
 		ListRow,
 		PageHeader,
-		Sheet
+		Sheet,
+		Tabs
 	} from '#lib/components/ui/index.js';
+	import { page } from '$app/state';
 	import { rise } from '#lib/motion.js';
 	import { dayDate, longDate } from '#lib/team.js';
 	import DateTile from '#lib/components/team/DateTile.svelte';
@@ -22,6 +24,12 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	// Two views of one page: who I am to the team (one Save), and when I can serve.
+	const availability = $derived(page.url.searchParams.get('view') === 'availability');
+	const viewTabs = [
+		{ href: '/my/details', label: 'Profile' },
+		{ href: '/my/details?view=availability', label: 'Availability' }
+	];
 	const opts = (a: string[]) => a.map((v) => ({ value: v, label: v }));
 
 	// Form fields start from the Sheet's values and stay as typed (bind:, not value=).
@@ -116,205 +124,226 @@
 		title="My details"
 		lede="Your profile for the team, and when you can serve. The coordinators plan from your wishes and away days."
 		status={awayCount ? `Away ${awayCount} ${awayCount === 1 ? 'Sunday' : 'Sundays'}` : undefined}
-	/>
+	>
+		{#snippet tabs()}
+			<Tabs
+				items={viewTabs}
+				current={availability ? '/my/details?view=availability' : '/my/details'}
+				label="My details"
+				tour="details-tabs"
+			/>
+		{/snippet}
+	</PageHeader>
 
-	<div class="profile-cols">
-		{#if data.profile}
-			<div class="stack" data-tour="profile-cards">
-				<ProfileCards
-					profile={data.profile}
-					errors={form?.form === 'about' && 'errors' in form ? form.errors : {}}
-					sharingError={form?.form === 'sharing' && form.message !== 'Saved.' ? form.message : ''}
-				/>
+	{#if !availability}
+		<div class="profile-cols">
+			{#if data.profile}
+				<div class="stack" data-tour="profile-cards">
+					<ProfileCards
+						profile={data.profile}
+						errors={form?.form === 'about' && 'errors' in form ? form.errors : {}}
+						sharingError={form?.form === 'sharing' && form.message !== 'Saved.' ? form.message : ''}
+					/>
+				</div>
+			{/if}
+			{#if data.under18}
+				<div class="stack"><OwnRecord view={data.under18} /></div>
+			{/if}
+		</div>
+	{:else}
+		<div class="profile-cols">
+			<div class="stack">
+				<div id="away">
+					<Card tour="away-dates" sem="away" title="Sundays I'm away" pad="flush">
+						<p class="hint">
+							Mark the days you can't serve. On a day you already have a job, use "I can't make it"
+							so the coordinators find cover.
+						</p>
+						{#if awayMsg}<div class="hint">{@render note(awayMsg)}</div>{/if}
+						{#if awayRows.length}
+							<ul class="ui-list">
+								{#each awayRows as a (a.id)}
+									<ListRow
+										title={dayDate(a.date)}
+										meta={a.note ||
+											(a.jobs ? `You're on ${a.jobs}` : a.away ? "You're away" : 'Free')}
+									>
+										{#snippet leading()}<DateTile date={a.date} />{/snippet}
+										{#snippet trailing()}
+											{#if a.jobs && !a.away}
+												<Button
+													variant="quiet"
+													href="/my/cant-make-it?id={encodeURIComponent(a.id)}"
+													aria-label="I can't make it on {longDate(a.date)}"
+												>
+													I can't make it
+												</Button>
+											{:else}
+												<form
+													method="POST"
+													action="?/away"
+													use:busyEnhance={awayEnhance(a, !a.away)}
+												>
+													<input type="hidden" name="id" value={a.id} />
+													<input type="hidden" name="away" value={a.away ? '0' : '1'} />
+													{#if a.away}
+														<Button
+															variant="secondary"
+															type="submit"
+															icon="check"
+															aria-pressed="true"
+															aria-label="Away on {longDate(a.date)}. Tap if you're free after all"
+															busy={awayBusy === a.id}
+														>
+															Away
+														</Button>
+													{:else}
+														<Button
+															variant="quiet"
+															type="submit"
+															aria-pressed="false"
+															aria-label="Mark away on {longDate(a.date)}"
+															busy={awayBusy === a.id}
+															onclick={(e: MouseEvent) => ask(a, e)}
+														>
+															Mark away
+														</Button>
+													{/if}
+												</form>
+											{/if}
+										{/snippet}
+									</ListRow>
+								{/each}
+							</ul>
+						{:else}
+							<p class="hint">No Sundays on the rota yet.</p>
+						{/if}
+					</Card>
+				</div>
 			</div>
-		{/if}
-		<div class="stack">
-			{#if data.under18}<OwnRecord view={data.under18} />{/if}
-			<div id="away">
-				<Card tour="away-dates" sem="away" title="Sundays I'm away" pad="flush">
-					<p class="hint">
-						Mark the days you can't serve. On a day you already have a job, use "I can't make it" so
-						the coordinators find cover.
-					</p>
-					{#if awayMsg}<div class="hint">{@render note(awayMsg)}</div>{/if}
-					{#if awayRows.length}
-						<ul class="ui-list">
-							{#each awayRows as a (a.id)}
-								<ListRow
-									title={dayDate(a.date)}
-									meta={a.note ||
-										(a.jobs ? `You're on ${a.jobs}` : a.away ? "You're away" : 'Free')}
-								>
-									{#snippet leading()}<DateTile date={a.date} />{/snippet}
-									{#snippet trailing()}
-										{#if a.jobs && !a.away}
-											<Button
-												variant="quiet"
-												href="/my/cant-make-it?id={encodeURIComponent(a.id)}"
-												aria-label="I can't make it on {longDate(a.date)}"
-											>
-												I can't make it
-											</Button>
-										{:else}
-											<form method="POST" action="?/away" use:busyEnhance={awayEnhance(a, !a.away)}>
-												<input type="hidden" name="id" value={a.id} />
-												<input type="hidden" name="away" value={a.away ? '0' : '1'} />
-												{#if a.away}
-													<Button
-														variant="secondary"
-														type="submit"
-														icon="check"
-														aria-pressed="true"
-														aria-label="Away on {longDate(a.date)}. Tap if you're free after all"
-														busy={awayBusy === a.id}
-													>
-														Away
-													</Button>
-												{:else}
-													<Button
-														variant="quiet"
-														type="submit"
-														aria-pressed="false"
-														aria-label="Mark away on {longDate(a.date)}"
-														busy={awayBusy === a.id}
-														onclick={(e: MouseEvent) => ask(a, e)}
-													>
-														Mark away
-													</Button>
-												{/if}
-											</form>
-										{/if}
-									{/snippet}
-								</ListRow>
-							{/each}
-						</ul>
+			<div class="stack">
+				<Card tour="my-wishes" sem="wishes" title="My wishes">
+					{#if !data.wishes}
+						<EmptyState title="We couldn't find you on the Roster" icon="user">
+							Ask a coordinator to check your name is there, then come back.
+						</EmptyState>
 					{:else}
-						<p class="hint">No Sundays on the rota yet.</p>
+						<form
+							method="POST"
+							action="?/wishes"
+							use:busyEnhance={{ busy: (b) => (saving = b), reset: false }}
+						>
+							<FormLayout>
+								<Field
+									label="Which service"
+									id="services"
+									name="services"
+									type="select"
+									options={[{ value: '', label: 'Not set' }, ...opts(data.choices.services)]}
+									bind:value={services}
+								/>
+								<div class="form-row">
+									<Field
+										label="Most Sundays a month"
+										id="max"
+										name="maxPerMonth"
+										type="select"
+										options={[{ value: '', label: 'Not set' }, ...opts(data.choices.maxPerMonth)]}
+										bind:value={maxPerMonth}
+									/>
+									<Field
+										label="Best way to reach you"
+										id="best"
+										name="best"
+										type="select"
+										options={[{ value: '', label: 'Not set' }, ...opts(data.choices.contact)]}
+										bind:value={best}
+									/>
+								</div>
+
+								<fieldset class="set">
+									<legend class="label">Sundays of the month I can't do</legend>
+									{#each data.choices.never as w (w)}
+										<Field
+											label={ordinal[w as keyof typeof ordinal]}
+											id="never-{w}"
+											type="checkbox"
+											name="never"
+											value={w}
+											bind:checked={
+												() => never.includes(w),
+												(on) => (never = on ? [...never, w] : never.filter((x) => x !== w))
+											}
+										/>
+									{/each}
+								</fieldset>
+
+								<Field
+									label="Not two Sundays in a row, please"
+									id="notrunning"
+									type="checkbox"
+									name="notRunning"
+									value="Yes"
+									bind:checked={notRunning}
+								/>
+
+								<div class="form-row">
+									<Field
+										label="I like serving with"
+										id="with"
+										name="with"
+										list="rota-names"
+										autocomplete="off"
+										hint="Rota names, with commas between them"
+										bind:value={withWho}
+									/>
+									<Field
+										label="Please not with"
+										id="notwith"
+										name="notWith"
+										list="rota-names"
+										autocomplete="off"
+										hint="Only the coordinators see this"
+										bind:value={notWith}
+									/>
+								</div>
+								<datalist id="rota-names">
+									{#each data.others as n (n)}<option value={n}></option>{/each}
+								</datalist>
+
+								<Field
+									label="Favourite job"
+									id="fav"
+									name="fav"
+									type="select"
+									options={[{ value: '', label: 'No favourite' }, ...opts(data.choices.fav)]}
+									bind:value={fav}
+								/>
+
+								{#if wishMsg}{@render note(wishMsg)}{/if}
+								{#snippet actions()}
+									<Button type="submit" size="lg" busy={saving}>Save my wishes</Button>
+								{/snippet}
+							</FormLayout>
+						</form>
+						<p class="hint">These are wishes, not rules: the rota still fills every job first.</p>
 					{/if}
 				</Card>
+
+				<Card sem="learning" title="My learning" pad="flush">
+					<ul class="ui-list">
+						{#each data.learning as l (l.job)}
+							<ListRow
+								title={l.label}
+								meta="{l.level || 'Not started'}{l.total ? `, ${l.done} of ${l.total} steps` : ''}"
+								href="/my/learn/paths?job={l.job}"
+							/>
+						{/each}
+					</ul>
+				</Card>
 			</div>
-
-			<Card tour="my-wishes" sem="wishes" title="My wishes">
-				{#if !data.wishes}
-					<EmptyState title="We couldn't find you on the Roster" icon="user">
-						Ask a coordinator to check your name is there, then come back.
-					</EmptyState>
-				{:else}
-					<form
-						method="POST"
-						action="?/wishes"
-						use:busyEnhance={{ busy: (b) => (saving = b), reset: false }}
-					>
-						<FormLayout>
-							<Field
-								label="Which service"
-								id="services"
-								name="services"
-								type="select"
-								options={[{ value: '', label: 'Not set' }, ...opts(data.choices.services)]}
-								bind:value={services}
-							/>
-							<div class="form-row">
-								<Field
-									label="Most Sundays a month"
-									id="max"
-									name="maxPerMonth"
-									type="select"
-									options={[{ value: '', label: 'Not set' }, ...opts(data.choices.maxPerMonth)]}
-									bind:value={maxPerMonth}
-								/>
-								<Field
-									label="Best way to reach you"
-									id="best"
-									name="best"
-									type="select"
-									options={[{ value: '', label: 'Not set' }, ...opts(data.choices.contact)]}
-									bind:value={best}
-								/>
-							</div>
-
-							<fieldset class="set">
-								<legend class="label">Sundays of the month I can't do</legend>
-								{#each data.choices.never as w (w)}
-									<Field
-										label={ordinal[w as keyof typeof ordinal]}
-										id="never-{w}"
-										type="checkbox"
-										name="never"
-										value={w}
-										bind:checked={
-											() => never.includes(w),
-											(on) => (never = on ? [...never, w] : never.filter((x) => x !== w))
-										}
-									/>
-								{/each}
-							</fieldset>
-
-							<Field
-								label="Not two Sundays in a row, please"
-								id="notrunning"
-								type="checkbox"
-								name="notRunning"
-								value="Yes"
-								bind:checked={notRunning}
-							/>
-
-							<div class="form-row">
-								<Field
-									label="I like serving with"
-									id="with"
-									name="with"
-									list="rota-names"
-									autocomplete="off"
-									hint="Rota names, with commas between them"
-									bind:value={withWho}
-								/>
-								<Field
-									label="Please not with"
-									id="notwith"
-									name="notWith"
-									list="rota-names"
-									autocomplete="off"
-									hint="Only the coordinators see this"
-									bind:value={notWith}
-								/>
-							</div>
-							<datalist id="rota-names">
-								{#each data.others as n (n)}<option value={n}></option>{/each}
-							</datalist>
-
-							<Field
-								label="Favourite job"
-								id="fav"
-								name="fav"
-								type="select"
-								options={[{ value: '', label: 'No favourite' }, ...opts(data.choices.fav)]}
-								bind:value={fav}
-							/>
-
-							{#if wishMsg}{@render note(wishMsg)}{/if}
-							{#snippet actions()}
-								<Button type="submit" size="lg" busy={saving}>Save my wishes</Button>
-							{/snippet}
-						</FormLayout>
-					</form>
-					<p class="hint">These are wishes, not rules: the rota still fills every job first.</p>
-				{/if}
-			</Card>
-
-			<Card sem="learning" title="My learning" pad="flush">
-				<ul class="ui-list">
-					{#each data.learning as l (l.job)}
-						<ListRow
-							title={l.label}
-							meta="{l.level || 'Not started'}{l.total ? `, ${l.done} of ${l.total} steps` : ''}"
-							href="/my/learn/paths?job={l.job}"
-						/>
-					{/each}
-				</ul>
-			</Card>
 		</div>
-	</div>
+	{/if}
 </div>
 
 <Sheet bind:open={askOpen} title="Away that Sunday?">

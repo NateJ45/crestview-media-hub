@@ -24,6 +24,7 @@
 			if (c.special && c.note) return c.note;
 			return `${first.service}${first.time ? ` ${withAmPm(first.time)}` : ''}`;
 		}
+		if (c.shadow) return `Your first Sunday: watching ${c.shadow.job}`;
 		if (c.learning) return 'Learning';
 		return c.standby ? 'On standby' : 'On the rota';
 	}
@@ -46,7 +47,8 @@
 					<strong>{title(c)}</strong>
 					<span class="meta">
 						<span class="visually-hidden">{longDate(c.date)}.</span>
-						{c.when}{#if c.learning && c.jobs.length}, someone learning beside you{/if}
+						{c.when}{#if c.shadow?.buddy}, with {c.shadow
+								.buddy}{/if}{#if c.learning && c.jobs.length}, someone learning beside you{/if}
 						{#if c.confirmed}<StatusMark>Confirmed</StatusMark>{/if}
 					</span>
 				</span>
@@ -74,9 +76,15 @@
 							</Button>
 							<Button size="sm" variant="quiet" href="/my/checklist?id={id}">Checklist</Button>
 						{/if}
-						<Button size="sm" variant="quiet" href="/my/calendar.ics?id={id}" download>
-							Add to my calendar
-						</Button>
+						{#if !c.shadow}
+							<Button size="sm" variant="quiet" href="/my/calendar.ics?id={id}" download>
+								Add to my calendar
+							</Button>
+						{:else}
+							<Button size="sm" variant="quiet" href="/my/first-sunday">
+								Read the First Sunday pack
+							</Button>
+						{/if}
 					</div>
 				</div>
 			</Collapse>

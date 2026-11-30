@@ -715,7 +715,6 @@ describe('worship courses', () => {
 		// The Academy home gives a worship-only reader their course and nothing from the rota.
 		const guestHome = await call(learnHome.load, { locals: band(), url: url('/my/learn') });
 		expect(guestHome.jobs).toEqual([]);
-		expect(guestHome.checklist).toBeNull();
 		expect(guestHome.step).toBeNull();
 		expect(guestHome.courses.total).toBe(1);
 		const mine = await call(learnHome.load, { locals: volunteer(), url: url('/my/learn') });

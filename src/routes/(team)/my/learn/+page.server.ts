@@ -8,10 +8,9 @@ import { academyGuides, academyJobs, loadCourses } from '#lib/server/academy.js'
 import { todayIso } from '#lib/server/db.js';
 import { firstRunFor } from '#lib/server/first-run.js';
 import { requireCan } from '#lib/server/guards.js';
-import { nextLearningStep } from '#lib/server/my-dashboard.js';
+import { nextLearningStep, nextStepFrom } from '#lib/server/my-dashboard.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadXp } from '#lib/server/xp.js';
-import { loadMySundays } from '#lib/server/team-sundays.js';
 import { listPages } from '#lib/server/wiki.js';
 import type { PageServerLoad } from './$types';
 
@@ -22,28 +21,31 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
 	const person = personKey(locals);
 	const rota = can(locals.roles, 'team.enter') ? (locals.rota ?? null) : null;
-	const courses = await loadCourses(env.DB, locals.roles, person);
-	const today = todayIso();
-	const xpFull = await loadXp(locals, env.DB, {
-		person,
-		rota: locals.rota ?? null,
-		roles: locals.roles,
-		today
-	}).catch(() => null);
-	const [jobs, step, sundays, firstRun] = await Promise.all([
-		rota
-			? listPages(env.DB).then((pages) => academyJobs(env.DB, rota, pages, courses.list))
-			: Promise.resolve([]),
-		rota ? nextLearningStep(env.DB, rota) : Promise.resolve(null),
-		rota ? loadMySundays(env.DB, rota, todayIso()) : Promise.resolve(null),
+	// Everything that does not depend on another read starts together.
+	const pages = rota ? listPages(env.DB) : null;
+	const [courses, xpFull, firstRun] = await Promise.all([
+		loadCourses(env.DB, locals.roles, person),
+		loadXp(locals, env.DB, {
+			person,
+			rota: locals.rota ?? null,
+			roles: locals.roles,
+			today: todayIso()
+		}).catch(() => null),
 		rota ? firstRunFor(env.DB, rota).catch(() => null) : Promise.resolve(null)
 	]);
+	// The next step comes from the paths the XP read already worked out; only if that read
+	// failed is it read again.
+	const step = !rota
+		? null
+		: xpFull
+			? nextStepFrom(xpFull.paths)
+			: await nextLearningStep(env.DB, rota);
+	const jobs = rota && pages ? await academyJobs(env.DB, rota, await pages, courses.list) : [];
 	const guides = await academyGuides(
 		env.DB,
 		jobs.filter((j) => j.mine).map((j) => j.tone)
 	);
 	const fresh = courses.list.find((c) => c.progress.state === 'not-started') ?? null;
-	const next = sundays?.next;
 	return {
 		xp: xpFull && {
 			total: xpFull.total,
@@ -75,15 +77,6 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			}))
 		},
 		jobs,
-		checklist:
-			next && sundays?.ready
-				? {
-						id: next.id,
-						date: next.date,
-						done: sundays.ready.checklistDone,
-						steps: sundays.ready.checklistSteps
-					}
-				: null,
 		guides: {
 			count: guides.count,
 			fixCount: guides.fixCount,

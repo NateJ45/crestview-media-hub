@@ -11,8 +11,9 @@ export const FIRST_RUN_STEPS = [
 
 /** Remembered the same way but shown on their own card, not on Get set up: `churchfront` is
  *  the Churchfront card on My Sundays (gone once the person says they have joined), and
- *  `install-hint` is the one line about putting the hub on your phone, once put away. */
-export const EXTRA_STEPS = ['churchfront', 'install-hint'] as const;
+ *  `install-hint` is the one line about putting the hub on your phone, once put away, and
+ *  `pack` is "Read the First Sunday pack" on the newcomer's Getting started card. */
+export const EXTRA_STEPS = ['churchfront', 'install-hint', 'pack'] as const;
 
 export type FirstRunStep = (typeof FIRST_RUN_STEPS)[number]['id'] | (typeof EXTRA_STEPS)[number];
 

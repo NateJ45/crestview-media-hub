@@ -15,12 +15,15 @@
 
 	let {
 		xp,
-		name = ''
+		name = '',
+		showNext = true
 	}: {
 		xp: Pick<XpProfile, 'total' | 'level' | 'reward' | 'earned' | 'quests'> & {
 			facts: { sundays: number; lessons: number; trained: number };
 		};
 		name?: string;
+		/** The Next up panel. The Academy home drops it: its lead card already says the next step. */
+		showNext?: boolean;
 	} = $props();
 	const lv = $derived(xp.level.def);
 	const colour = $derived(accentColor(xp.reward.accent, lv.level));
@@ -94,10 +97,12 @@
 		{/if}
 	</div>
 
-	<div class="panel">
-		<div class="hd"><h3>Next up</h3></div>
-		<QuestList quests={xp.quests} />
-	</div>
+	{#if showNext}
+		<div class="panel">
+			<div class="hd"><h3>Next up</h3></div>
+			<QuestList quests={xp.quests} />
+		</div>
+	{/if}
 </section>
 
 <style>

@@ -12,7 +12,12 @@ import { todayIso } from '#lib/server/db.js';
 import { newsCard } from '#lib/server/announcements.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
 import { teamDeps } from '#lib/server/team-env.js';
-import { currentTeamDay, loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
+import {
+	currentTeamDay,
+	loadMySundays,
+	loadThisSunday,
+	withFirstSunday
+} from '#lib/server/team-sundays.js';
 import { loadMyYear, nextLearningStep, orderArrived } from '#lib/server/my-dashboard.js';
 import { offerSlot, openJobsFor, withdrawOffer } from '#lib/server/slot-offers.js';
 import { feedLinks } from '#lib/server/calendar-feed.js';
@@ -56,7 +61,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	return {
 		newcomer,
 		today,
-		sundays,
+		// A newcomer's planned first Sunday also shows in "Your next Sundays".
+		sundays: withFirstSunday(sundays, newcomer.plan, today),
 		team,
 		requests,
 		cover,

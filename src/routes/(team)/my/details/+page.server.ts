@@ -176,6 +176,42 @@ export const actions: Actions = {
 		});
 		return { form: 'sharing', message: 'Saved.' };
 	},
+	// The one Save on the Profile view: the words and the sharing switches together. Both are
+	// checked first, so a problem in either saves nothing and says which field to fix.
+	profile: async ({ locals, url, request }) => {
+		const person = own(locals, url);
+		const f = await request.formData();
+		const check = checkText({
+			displayName: f.get('displayName'),
+			pronouns: f.get('pronouns'),
+			bio: f.get('bio'),
+			does: f.get('does'),
+			fact: f.get('fact')
+		});
+		if (!check.ok)
+			return fail(400, {
+				form: 'about',
+				errors: check.errors,
+				message: Object.values(check.errors)[0]
+			});
+		if (nameTaken(await listPeople(env.DB), person, check.value.displayName)) {
+			const errors = { displayName: 'That is someone else on the rota. Pick another.' };
+			return fail(400, { form: 'about', errors, message: errors.displayName });
+		}
+		const phone = checkPhone(f.get('phone'));
+		if (!phone.ok) return fail(400, { form: 'sharing', message: phone.message });
+		const showPhone = f.has('showPhone');
+		if (showPhone && !phone.value)
+			return fail(400, { form: 'sharing', message: 'Add your number before switching it on.' });
+		await saveText(env.DB, person, check.value);
+		await saveSharing(env.DB, person, {
+			showEmail: f.has('showEmail'),
+			showPhone,
+			phone: phone.value
+		});
+		await setUp(person);
+		return { form: 'profile', message: 'Saved. Your team can see it now.' };
+	},
 	nudge: async ({ locals, url }) => {
 		await dismissNudge(env.DB, own(locals, url));
 		return { form: 'nudge' };

@@ -6,6 +6,7 @@
 	import ChurchfrontLinks from '#lib/components/courses/ChurchfrontLinks.svelte';
 	import LessonFoot from '#lib/components/courses/LessonFoot.svelte';
 	import LessonDone from '#lib/components/courses/LessonDone.svelte';
+	import UpNext from '#lib/components/courses/UpNext.svelte';
 	import GuideBody from '#lib/editor/BlockBody.svelte';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
 	import {
@@ -62,6 +63,8 @@
 		{/if}
 
 		<LessonFoot {base} done={l.done} next={data.next} prev={data.prev} />
+
+		<UpNext {base} lessons={data.upNext.lessons} quiz={data.upNext.quiz} />
 
 		{#snippet aside()}
 			<Card title="This course" pad="md">

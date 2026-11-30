@@ -55,6 +55,8 @@ export interface SundayCard {
 	when: string;
 	/** They said "I'll be there" and still hold the jobs they said it for. */
 	confirmed: boolean;
+	/** A newcomer's planned first Sunday (no rota job yet): what they will watch, and with whom. */
+	shadow?: { job: string; buddy: string };
 }
 
 function checklistFor(lists: Checklist[], service: string, role: string) {
@@ -123,6 +125,39 @@ export function toCard(
 		away: s.away.includes(rota),
 		when: inDays(today, s.date),
 		confirmed
+	};
+}
+
+/**
+ * A newcomer's planned first Sunday as a row in "Your next Sundays", so the date the Getting
+ * started card names is a date the list shows too (they are not on the rota for it yet, so it
+ * is never the ticket: there is nothing to confirm). Skipped when the rota already has a row
+ * for that day, or the day has gone.
+ */
+export function withFirstSunday(
+	data: MySundaysData,
+	plan: { date: string; jobLabel: string; buddy: string } | null,
+	today: string
+): MySundaysData {
+	if (!plan || plan.date < today) return data;
+	const all = [...(data.next ? [data.next] : []), ...data.upcoming];
+	if (all.some((c) => c.date === plan.date)) return data;
+	const card: SundayCard = {
+		id: `first:${plan.date}`,
+		date: plan.date,
+		special: false,
+		note: '',
+		jobs: [],
+		standby: false,
+		learning: true,
+		away: false,
+		when: inDays(today, plan.date),
+		confirmed: false,
+		shadow: { job: plan.jobLabel, buddy: plan.buddy }
+	};
+	return {
+		...data,
+		upcoming: [...data.upcoming, card].sort((a, b) => a.date.localeCompare(b.date))
 	};
 }
 

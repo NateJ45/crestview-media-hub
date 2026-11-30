@@ -5,6 +5,7 @@
 	import { BlockBody } from '#lib/editor/index.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
 	import PathTrack from '#lib/components/training/PathTrack.svelte';
+	import NextStepFab from '#lib/components/training/NextStepFab.svelte';
 	import LevelChip from '#lib/components/game/LevelChip.svelte';
 	import RankRail from '#lib/components/console/RankRail.svelte';
 	import { haptic } from '#lib/motion.js';
@@ -100,6 +101,9 @@
 			{bump}
 		/>
 
+		<p class="pa-text mastery">
+			<strong>{needs.done} of {needs.total}</strong> steps to sign-off
+		</p>
 		<PathTrack steps={path.steps} nextId={path.nextId} onpick={pick} />
 
 		<PathSteps
@@ -146,6 +150,8 @@
 				{/if}
 			{/snippet}
 		</PathSteps>
+
+		<NextStepFab stepId={path.nextId} onjump={pick} />
 
 		{#snippet aside()}
 			<Card title={path.title} job={path.tone as Tone}>

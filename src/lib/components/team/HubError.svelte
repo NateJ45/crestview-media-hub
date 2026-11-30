@@ -1,0 +1,82 @@
+<script lang="ts">
+	// The body of (team)/+error.svelte. An error inside the team area stays inside the hub: the sidebar, the top rail and the
+	// phone tab bar are the (team) layout's, so a missing page never drops a signed-in
+	// volunteer onto the public site's shell. The public look is the root +error.svelte (used
+	// for visitors and for errors outside the team area). docs/DESIGN.md "Error pages".
+	import { page } from '$app/state';
+	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
+	import { Button, Card, ListRow, PageHeader } from '#lib/components/ui/index.js';
+	import { coordinatorList } from '#lib/content/involved.js';
+
+	const likely = [
+		{ title: 'My Sundays', meta: 'Your jobs and checklist', href: '/my' },
+		{ title: 'This Sunday', meta: "Who's on and the order", href: '/my/this-sunday' },
+		{ title: 'Guides', meta: 'How to do each job', href: '/wiki' }
+	];
+
+	const words = $derived(
+		page.status === 403
+			? {
+					title: 'For coordinators only',
+					lede: 'This part of the Media hub is for the rota coordinators.',
+					body: `If you think you should have it, ask ${coordinatorList()}.`
+				}
+			: page.status === 404
+				? {
+						title: 'Page not found',
+						lede: 'That page is not here. It may have moved, or it is not switched on yet.',
+						body: 'Search the hub, or try one of these.'
+					}
+				: {
+						title: 'Something went wrong',
+						lede: 'Sorry, the Media hub had a problem.',
+						body: 'Please try again in a minute. If it keeps happening, tell Nathan.'
+					}
+	);
+</script>
+
+<svelte:head><title>{words.title} · Crestview Media Team</title></svelte:head>
+
+<div class="page-wrap page-col">
+	<PageHeader title={words.title} lede={words.lede} />
+	<div class="grid-main">
+		<Card pad="lg" label="What now">
+			<p class="help">{words.body}</p>
+			<div class="acts">
+				{#if page.status === 404}
+					<Button icon="search" size="lg" full onclick={() => openSearch()}>Search the hub</Button>
+				{/if}
+				<Button href="/my" variant={page.status === 404 ? 'secondary' : 'primary'} size="lg" full>
+					Back to My Sundays
+				</Button>
+			</div>
+		</Card>
+		{#if page.status === 404}
+			<Card title="Likely places" pad="flush">
+				<ul class="ui-list">
+					{#each likely as l (l.href)}
+						<ListRow title={l.title} meta={l.meta} href={l.href} />
+					{/each}
+				</ul>
+			</Card>
+		{/if}
+	</div>
+</div>
+
+<style>
+	.help {
+		margin: 0;
+		line-height: 1.5;
+		color: var(--ink2);
+	}
+	.acts {
+		display: grid;
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+	}
+	@media (min-width: 640px) {
+		.acts {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+</style>
