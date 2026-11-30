@@ -22,8 +22,10 @@
 	import type { LampState } from '#lib/service-status.js';
 	import { longDate, withAmPm } from '#lib/team.js';
 	import type { WeekPhase } from '#lib/arrival.js';
+	import type { HereState } from '#lib/arrivals.js';
 	import type { MyJob, ReadyCard, SundayCard } from '#lib/server/team-sundays.js';
 	import type { Answers } from './answers.svelte.js';
+	import HereButton from './HereButton.svelte';
 	import TicketLinks from './TicketLinks.svelte';
 	import WeekNote from './WeekNote.svelte';
 
@@ -41,6 +43,7 @@
 		beside,
 		waiting = 0,
 		problem = '',
+		here = null,
 		oncant
 	}: {
 		next: SundayCard;
@@ -62,6 +65,8 @@
 		waiting?: number;
 		/** A refused answer, in words, under the buttons. */
 		problem?: string;
+		/** "I'm here" (only on the service day, only with ARRIVALS on): null draws nothing. */
+		here?: HereState | null;
 		oncant: (c: SundayCard) => void;
 	} = $props();
 
@@ -205,6 +210,7 @@
 				{/if}
 			</div>
 		</div>
+		<HereButton {here} />
 		{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 
 		{#if pct !== null || waiting > 0}

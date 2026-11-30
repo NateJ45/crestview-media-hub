@@ -67,6 +67,12 @@ Both halves of the form switch must be on for a hub form to work: with `FORMS_IN
 `SITE_FORMS` off, the hub page says the feature is not switched on yet and offers the Google
 Form.
 
+## "I'm here": booth check-in (built, off)
+
+One switch, `ARRIVALS`, a Hub Worker secret that is either exactly `on` or absent (read by `arrivalsOn`, `src/lib/arrivals.ts`; not in `wrangler.jsonc`, like `FORMS_IN_APP`). Absent: no button on My Sundays or This Sunday, no "Here at the booth" card for coordinators, and `/my/here` and `/admin/setup/booth-code` are a plain 404.
+
+To turn it on: apply migration `0105`, then `wrangler secret put ARRIVALS` and enter `on`. Print the code from `/admin/setup` ("Booth check-in code") and put it up in the booth. Nothing else is needed: the Sheet is never written and nobody is emailed. Way back: delete the secret; the `arrivals` rows stay, unseen.
+
 ## Availability picker and swaps (rota tools)
 
 - **Before deploying:** apply migration `0060` (`npm run db:migrate`).

@@ -1,6 +1,8 @@
 import { env } from 'cloudflare:workers';
 import { fail, redirect } from '@sveltejs/kit';
 import { can } from '#lib/server/access.js';
+import { arrivalsOn } from '#lib/arrivals.js';
+import { arrivalBoard } from '#lib/server/arrivals.js';
 import { openFlagCount } from '#lib/server/library-flags.js';
 import { gapActions } from '#lib/server/gap-actions.js';
 import { backupStatus } from '#lib/server/backup.js';
@@ -80,7 +82,10 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	// The Sunday just served (or today's), for "Thank the team" and its recap.
 	const [servedDay] = can(locals.roles, 'thanks.give') ? await recapDays(env.DB, today, 1) : [];
 	const served = servedDay ? { date: servedDay, team: await sundayTeam(env.DB, servedDay) } : null;
+	// "Here at the booth" (ARRIVALS = on, and today a service day): names, rota.read only.
+	const arrivals = arrivalsOn(env) ? await arrivalBoard(env.DB, today).catch(() => null) : null;
 	return {
+		arrivals,
 		// "Your first week as a coordinator" (null once done or put away).
 		week: await coordinatorWeek(env.DB, personKey(locals), locals.rota ?? '').catch(() => null),
 		served,

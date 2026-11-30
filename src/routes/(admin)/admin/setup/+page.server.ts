@@ -2,6 +2,7 @@ import { dev } from '$app/env';
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
+import { arrivalsOn } from '#lib/arrivals.js';
 import { isPushMode } from '#lib/push-rules.js';
 import { isSetupCardId, visibleSetupCards } from '#lib/setup-steps.js';
 import { setupData } from '#lib/server/admin-data.js';
@@ -47,6 +48,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		: [];
 	return {
 		...setup,
+		// "I'm here" is on: the Setup page offers the printable booth code.
+		arrivals: arrivalsOn(env),
 		cards,
 		search: {
 			...index,

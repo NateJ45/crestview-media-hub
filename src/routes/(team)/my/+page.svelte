@@ -223,6 +223,7 @@
 						{beside}
 						waiting={data.requests.length}
 						problem={confirmProblem}
+						here={data.here?.date === next.date.slice(0, 10) ? data.here : null}
 						oncant={(c) => (sheetFor = c)}
 					/>
 				{:else if !bare}

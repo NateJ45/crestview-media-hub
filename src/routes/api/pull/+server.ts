@@ -11,6 +11,7 @@ import { maybeBackup } from '#lib/server/backup.js';
 import { maybeSweepAdults } from '#lib/server/minors.js';
 import { runDuePageSchedules } from '#lib/server/page-schedule.js';
 import { queuePush } from '#lib/server/push-run.js';
+import { arrivalsOn } from '#lib/arrivals.js';
 import { maybeRecordDailyStats } from '#lib/server/stats.js';
 import { indexAfterPull } from '#lib/server/search/pull.js';
 import { maybeGenerateRecap } from '#lib/server/recap.js';
@@ -27,7 +28,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	// asks, but maybeRecordDailyStats writes at most once an hour and never throws. Planned page
 	// publishes ride the same 5-minute beat; runDuePageSchedules never throws either.
 	const record = () => {
-		waitUntil(maybeRecordDailyStats(env.DB));
+		waitUntil(maybeRecordDailyStats(env.DB, new Date(), { arrivals: arrivalsOn(env) }));
 		// End the under-18 markers of anyone who has turned 18 (never throws).
 		waitUntil(maybeSweepAdults(env.DB));
 		// Monday morning only: yesterday's Sunday recap, once (never throws).
