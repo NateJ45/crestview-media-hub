@@ -32,7 +32,14 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (isGo && !env.LINK_SECRET) return notSwitchedOn();
 
 	const auth = getAuth(event.url.origin);
-	if (isAuthPath(event.url.toString(), auth.options)) return auth.handler(event.request);
+	if (isAuthPath(event.url.toString(), auth.options)) {
+		// Sign-in and sign-out change the sign-in list the overview counts: forget the short cache.
+		const authWrite = event.request.method !== 'GET' && event.request.method !== 'HEAD';
+		if (authWrite) clearShortCache();
+		const res = await auth.handler(event.request);
+		if (authWrite) clearShortCache();
+		return res;
+	}
 
 	const viewer = await resolveViewer(auth, env.DB, event.request.headers, env.ADMIN_EMAILS);
 	if (viewer) {

@@ -10,7 +10,7 @@ import { memoryD1 } from './d1-sqlite.testutil.js';
 import { todayIso, upsertSnapshot } from './db.js';
 import { addEnquiry } from './enquiries.js';
 import { endRun, go, startRun } from './live.js';
-import { needsCount, railLive } from './rail.js';
+import { loadRail, needsCount, railLive } from './rail.js';
 import { clearShortCache } from './short-cache.js';
 
 const now = new Date();
@@ -74,5 +74,33 @@ describe('needsCount', () => {
 		expect(await needsCount({}, other, roles, today)).toBeGreaterThan(
 			await needsCount({}, db, roles, today)
 		);
+	});
+});
+
+// The bell's timestamps are the moment of the read; nothing else may differ.
+const same = <T extends { notices: object[] }>(r: T) => ({
+	...r,
+	notices: r.notices.map((n) => ({ ...n, at: '' }))
+});
+
+describe('loadRail and the short cache', () => {
+	// One person must never be served another person's list, badge or count.
+	it('keeps each person and role set apart', async () => {
+		const sam = { rota: 'Sam', key: 'rota:Sam', roles: ['coordinator'] as const };
+		const pat = { rota: 'Pat', key: 'rota:Pat', roles: ['volunteer'] as const };
+		const samAlone = await loadRail({}, db, sam);
+		clearShortCache();
+		const patAlone = await loadRail({}, db, pat);
+		clearShortCache();
+		// Sam first, then Pat inside the 20-second window: Pat's answer is Pat's own.
+		await loadRail({}, db, sam);
+		expect(same(await loadRail({}, db, pat))).toEqual(same(patAlone));
+		// And the other way round.
+		clearShortCache();
+		await loadRail({}, db, pat);
+		expect(same(await loadRail({}, db, sam))).toEqual(same(samAlone));
+		// A volunteer never gets the coordinators' count, cached or not.
+		expect(patAlone.needs).toBeNull();
+		expect(typeof samAlone.needs).toBe('number');
 	});
 });
