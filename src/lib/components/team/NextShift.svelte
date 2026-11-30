@@ -118,10 +118,10 @@
 				{#if daysTo !== null && daysTo > 1}In {daysTo} days{:else}{daysTo === 0
 						? 'Today'
 						: 'Tomorrow'}{/if}
+				<!-- No arrival time on a special service: its note shares the line under the date. -->
+				{#if !arrive && next.note}<span class="note">{next.note}</span>{/if}
 			</p>
 		</div>
-		<!-- No arrival time on a special service: its note goes right under the date. -->
-		{#if !arrive && next.note}<p class="sub">{next.note}</p>{/if}
 		{#if lamp}
 			<p class="lamp" role="status">
 				<StatusLamp state={lamp.state} />
@@ -137,7 +137,7 @@
 				</div>
 			{/if}
 			<div class="fact">
-				<dt>Your job</dt>
+				<dt class="job-dt">Your job</dt>
 				<dd>
 					<ul class="jobs">
 						{#each next.jobs as j (j.slot)}
@@ -146,7 +146,10 @@
 									<JobCell job={j.tone} name={j.role} />
 									<span class="sub">{jobLine(j)}</span>
 									<span class="more">
-										What this job involves<Icon name="chevron" size={16} />
+										<span class="more-words">What this job involves</span><Icon
+											name="chevron"
+											size={16}
+										/>
 									</span>
 								</a>
 							</li>
@@ -207,12 +210,14 @@
 		{#if pct !== null || waiting > 0}
 			<div class="ready">
 				{#if ready && pct !== null}
-					<ProgressBar
-						label="Checklist, {pct}% ready"
-						value={ready.checklistDone}
-						max={ready.checklistSteps}
-						unit="steps"
-					/>
+					<div class="ready-bar">
+						<ProgressBar
+							label="Checklist, {pct}% ready"
+							value={ready.checklistDone}
+							max={ready.checklistSteps}
+							unit="steps"
+						/>
+					</div>
 				{/if}
 				{#if waiting > 0}
 					<a class="waiting" href="#requests">
@@ -394,6 +399,70 @@
 	@media (min-width: 720px) {
 		.facts {
 			grid-template-columns: auto 1fr;
+		}
+	}
+	.note::before {
+		content: ' · ';
+		white-space: pre;
+	}
+	/* Phone: date, job, the answer and four links in about 330px (the checklist percent is the
+	   count in its link). The job is one 56px line; its words ("What this job involves") stay
+	   for screen readers and show from 720px. */
+	@media (max-width: 719.98px) {
+		.ticket {
+			gap: var(--s-3);
+		}
+		.date {
+			font-size: var(--t-xl);
+		}
+		.facts {
+			padding: 0;
+			border: 0;
+		}
+		.job-dt,
+		.more-words {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+		.fact dd {
+			margin: 0;
+		}
+		/* "Arrive by 7:00 pm" on one line. */
+		.fact:has(.big) {
+			display: flex;
+			align-items: baseline;
+			gap: var(--s-3);
+		}
+		.big {
+			font-size: var(--t-xl);
+		}
+		.jobs {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.job {
+			flex-wrap: nowrap;
+			min-height: 56px;
+			padding-block: var(--s-2);
+			padding-inline: var(--s-3);
+			gap: var(--s-3);
+		}
+		.job :global(.jc) {
+			inline-size: auto;
+		}
+		.job .sub {
+			min-width: 0;
+			flex: 1;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.ready-bar,
+		.ready:has(> .ready-bar:only-child) {
+			display: none;
 		}
 	}
 </style>

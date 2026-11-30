@@ -124,7 +124,10 @@
 	// What people usually look for, and what this person looked for last (kept in this browser).
 	const SUGGESTED = ['wireless mic', 'sound desk', 'projector', 'camera', 'wiring', 'stream'];
 	let recent = $state<string[]>([]);
+	// On a phone every kind starts folded (13 manuals alone are 780px); the first opens on wider screens.
+	let phone = $state(false);
 	onMount(() => {
+		phone = matchMedia('(max-width: 47.99rem)').matches;
 		try {
 			const kept: string[] = JSON.parse(localStorage.getItem('library-recent') ?? '[]');
 			const now = data.q ? [data.q, ...kept.filter((x) => x !== data.q)].slice(0, 5) : kept;
@@ -184,7 +187,7 @@
 {#if shown.length && !searching}
 	<div class="folds" data-tour="library-list">
 		{#each grouped as g, i (g.kind)}
-			<details class="fold" open={i === 0}>
+			<details class="fold" open={i === 0 && !phone}>
 				<summary>
 					<span class="gt">{g.label}</span>
 					<span class="gn">{g.entries.length}</span>

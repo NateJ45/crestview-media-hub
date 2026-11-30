@@ -78,7 +78,7 @@
 						<DateTile date={c.date} tone={c.away ? 'none' : (c.jobs[0]?.tone ?? 'none')} />
 						<span class="text">
 							<strong>{title(c)}</strong>
-							<span class="meta">
+							<span class="meta" class:quiet={!(c.shadow || c.learning)}>
 								<span class="visually-hidden">{longDate(c.date)}.</span>
 								{c.when}{#if c.shadow?.buddy}, with {c.shadow
 										.buddy}{/if}{#if c.learning && c.jobs.length}, someone learning beside you{/if}
@@ -319,6 +319,27 @@
 			grid-template-areas:
 				'tile text'
 				'tile jobs';
+		}
+		/* 56px rows: the title over the job, "In 35 days" kept for screen readers (the date tile
+		   says the date); rows with a note about a first Sunday keep their words. */
+		.li {
+			min-height: 56px;
+		}
+		.row {
+			padding-block: 6px;
+			row-gap: 0;
+		}
+		.row :global(.tile) {
+			width: 44px;
+			height: 46px;
+		}
+		.meta.quiet {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
 		}
 		/* The whole row opens the details, so the chevron is left out and the answer keeps the room. */
 		.act {

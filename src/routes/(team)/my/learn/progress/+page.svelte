@@ -11,6 +11,7 @@
 	import QuestList from '#lib/components/game/QuestList.svelte';
 	import RewardsPicker from '#lib/components/game/RewardsPicker.svelte';
 	import XpSources from '#lib/components/game/XpSources.svelte';
+	import YourYear from '#lib/components/team/YourYear.svelte';
 	import ThanksList from '#lib/components/thanks/ThanksList.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { BarChart, Card } from '#lib/components/ui/index.js';
@@ -76,6 +77,10 @@
 			</Card>
 		</div>
 
+		{#if data.year}
+			<div class="s-12" id="year"><YourYear year={data.year} today={data.today} open /></div>
+		{/if}
+
 		{#if data.thanks}
 			<div class="s-12" id="thanks">
 				<Card
@@ -97,8 +102,10 @@
 
 		<div class="s-12">
 			<Card title="Badges" pad="md" figure="{earnedCount} of {BADGES.length}">
-				<CloseToEarning goals={data.close} />
-				<BadgeShelf earned={data.earned} />
+				<CloseToEarning goals={data.close.slice(0, 3)} />
+				<Fold label="All {BADGES.length} badges">
+					<BadgeShelf earned={data.earned} />
+				</Fold>
 			</Card>
 		</div>
 

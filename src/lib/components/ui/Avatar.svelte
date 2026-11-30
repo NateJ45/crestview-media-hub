@@ -35,6 +35,8 @@
 	aria-hidden={label ? undefined : 'true'}
 >
 	{#if photo}
+		<!-- The initial sits under the picture: a slow or failed load never shows a blank disc. -->
+		<span class="ini">{initialOf(name)}</span>
 		<img
 			src={photo}
 			alt=""
@@ -66,7 +68,11 @@
 	.toned {
 		box-shadow: inset 0 0 0 1.5px var(--avink);
 	}
+	.ini {
+		grid-area: 1 / 1;
+	}
 	img {
+		position: relative;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;

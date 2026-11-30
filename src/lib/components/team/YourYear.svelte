@@ -10,7 +10,9 @@
 	import { JOB_WORDS, monthWords, yearByMonth } from '#lib/chart-data.js';
 	import type { MyYearCard } from '#lib/server/my-dashboard.js';
 
-	let { year, today }: { year: MyYearCard; today: string } = $props();
+	// `open`: the chart and the strip show at once (the Progress page); on My Sundays they are one
+	// tap away.
+	let { year, today, open = false }: { year: MyYearCard; today: string; open?: boolean } = $props();
 	// "Sundays" while every day counted is a Sunday; a Christmas Eve service makes it "services".
 	const allSundays = $derived(
 		year.days.every((d) => new Date(`${d.date.slice(0, 10)}T12:00:00Z`).getUTCDay() === 0)
@@ -18,7 +20,8 @@
 	const sundays = (n: number) =>
 		allSundays ? (n === 1 ? 'Sunday' : 'Sundays') : n === 1 ? 'service' : 'services';
 	const uid = $props.id();
-	let more = $state(false);
+	// svelte-ignore state_referenced_locally
+	let more = $state(open);
 	const chart = $derived(yearByMonth(year.days, year.year));
 	const thisMonth = $derived(chart.months.findIndex((m) => m.month === today.slice(0, 7)));
 	const bars = $derived(

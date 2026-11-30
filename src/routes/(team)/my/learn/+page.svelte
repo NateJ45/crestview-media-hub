@@ -114,11 +114,11 @@
 			</div>
 		{/if}
 
-		<div class="{data.jobs.length ? 's-4' : 's-12'} m-12 dash-col">
+		<div class="{data.jobs.length ? 's-4' : 's-12'} m-12 dash-col phone-hide">
 			{#if data.guides.recent.length}
 				<Card title="New in the guides" pad="flush" link={{ href: '/wiki', label: 'All guides' }}>
 					<ul class="ui-list">
-						{#each data.guides.recent as p (p.slug)}
+						{#each data.guides.recent.slice(0, 3) as p (p.slug)}
 							<ListRow title={p.title} meta={relativeDate(p.updatedAt)} href="/wiki/{p.slug}" />
 						{/each}
 					</ul>

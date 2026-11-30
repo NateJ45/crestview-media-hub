@@ -45,4 +45,14 @@
 		align-items: center;
 		gap: var(--s-3);
 	}
+	/* Phone: three lines of the invitation; the page behind the button has the rest. */
+	@media (max-width: 719.98px) {
+		.cf p {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 3;
+			line-clamp: 3;
+			overflow: hidden;
+		}
+	}
 </style>

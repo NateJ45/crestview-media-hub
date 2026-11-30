@@ -26,6 +26,7 @@
 	import YourYear from '#lib/components/team/YourYear.svelte';
 	import LevelChip from '#lib/components/game/LevelChip.svelte';
 	import PathCard from '#lib/components/team/PathCard.svelte';
+	import YouCard from '#lib/components/team/YouCard.svelte';
 	import FirstRunCard from '#lib/components/team/FirstRunCard.svelte';
 	import InstallHint from '#lib/components/pwa/InstallHint.svelte';
 	import WelcomePanel from '#lib/components/team/WelcomePanel.svelte';
@@ -281,16 +282,26 @@
 					</BoardCard>
 				{/if}
 
-				<FirstSundayNotes view={data.newcomer} />
+				<FirstSundayNotes view={data.newcomer} today={data.today} />
 				{#if data.news.unread > 0}<NewsCard {...data.news} />{/if}
 			</div>
-			{#if !bare}<div class="o6">
+			<!-- Phone: one compact "You" card. From 720px the three full cards. -->
+			{#if !bare}<div class="o6 you-narrow">
+					<YouCard
+						{year}
+						xp={data.xpRail && data.rota
+							? { level: data.xpRail.level, title: data.xpRail.title, xp: data.xpRail.xp }
+							: null}
+						step={data.path}
+					/>
+				</div>{/if}
+			{#if !bare}<div class="o6 you-wide">
 					<YourYear {year} today={data.today} />
 					{#if data.xpRail && data.rota}
 						<LevelChip level={data.xpRail.level} title={data.xpRail.title} xp={data.xpRail.xp} />
 					{/if}
 				</div>{/if}
-			{#if data.path}<div class="o7"><PathCard step={data.path} /></div>{/if}
+			{#if data.path}<div class="o7 you-wide"><PathCard step={data.path} /></div>{/if}
 		</div>
 	</div>
 

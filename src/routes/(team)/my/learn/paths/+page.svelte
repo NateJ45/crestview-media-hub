@@ -89,18 +89,25 @@
 			</Card>
 		{/if}
 
+		<!-- Phone: the level and the rank strip are on Progress and in the card (about 190px). -->
 		{#if data.gameLevel}
-			<LevelChip level={data.gameLevel.level} title={data.gameLevel.title} xp={data.gameLevel.xp} />
+			<div class="phone-hide">
+				<LevelChip
+					level={data.gameLevel.level}
+					title={data.gameLevel.title}
+					xp={data.gameLevel.xp}
+				/>
+			</div>
 		{/if}
-
-		<RankRail
-			level={path.level}
-			done={needs.done}
-			total={needs.total}
-			tone={path.tone as Tone}
-			{bump}
-		/>
-
+		<div class="phone-hide">
+			<RankRail
+				level={path.level}
+				done={needs.done}
+				total={needs.total}
+				tone={path.tone as Tone}
+				{bump}
+			/>
+		</div>
 		<p class="pa-text mastery">
 			<strong>{needs.done} of {needs.total}</strong> steps to sign-off
 		</p>
