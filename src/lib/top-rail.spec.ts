@@ -8,6 +8,7 @@ import {
 	needsLabel,
 	railPlan,
 	railWorkspace,
+	liveRailWords,
 	sundayChip,
 	switchOptions,
 	type RailSunday
@@ -27,7 +28,8 @@ const none = { sunday: null, needs: null };
 describe('the next-Sunday chip words', () => {
 	it('writes the day, the job and the time', () => {
 		expect(chipDay('2026-12-06')).toBe('Sun 6 Dec');
-		expect(sundayChip(sunday).text).toBe('Sun 6 Dec · Sound · 9:30');
+		expect(sundayChip(sunday).text).toBe('Sun 6 Dec · Sound · 9:30 am');
+		expect(sundayChip({ ...sunday, time: '19:40' }).text).toBe('Sun 6 Dec · Sound · 7:40 pm');
 		expect(sundayChip(sunday).short).toBe('Sun 6 Dec');
 	});
 	it('counts a second job and drops a missing time', () => {
@@ -119,5 +121,14 @@ describe('the workspace switch in the profile menu', () => {
 		expect(switchOptions(['coordinator'], 'team', '/admin/schedule')[1].href).toBe(
 			'/admin/schedule'
 		);
+	});
+});
+
+describe('liveRailWords', () => {
+	it('says the item of the run, not the schedule', () => {
+		const w = liveRailWords({ service: 'Traditional', item: 3, count: 17 });
+		expect(w.word).toBe('Live');
+		expect(w.readout).toBe('3 of 17');
+		expect(w.aria).toBe('Traditional is live, item 3 of 17');
 	});
 });

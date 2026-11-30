@@ -1,6 +1,6 @@
 // The Sunday-morning layout of My Sundays (booth piece D, 2026-11-22): on a day you serve,
 // /my leads with what you need in the booth. Pure, so it is tested without a page.
-import { withAmPm, type JobTone } from './team.js';
+import { timeMinutes, withAmPm, type JobTone } from './team.js';
 
 interface Job {
 	role: string;
@@ -26,8 +26,7 @@ export function arriveBy(jobs: Job[]): string | null {
 }
 
 function minutes(t: string): number {
-	const [h, m] = t.split(':').map(Number);
-	return h * 60 + (m || 0);
+	return timeMinutes(t) ?? 0;
 }
 
 /** The guides section for "something's wrong" (wiki slug, permanent). */

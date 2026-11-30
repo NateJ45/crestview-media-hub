@@ -6,17 +6,21 @@
 	import { onMount } from 'svelte';
 	import { ARRIVE_MINUTES } from '#lib/arrival.js';
 	import { focusService, runClock, type RunInput } from '#lib/console.js';
+	import { liveRailWords, type RailLive } from '#lib/top-rail.js';
 	import type { JobInfo } from '#lib/team.js';
 
 	let {
 		day,
 		mine = null,
+		live = null,
 		href
 	}: {
 		/** The Sunday the hub shows (page.data.sunday). */
 		day: { isoDate: string; services: { name: string; time: string }[] } | null;
 		/** The person's first job that Sunday, when they serve: its role and service time. */
 		mine?: { role: string; time: string | null } | null;
+		/** A live run: while one is on, the clock says so and follows its item, not the schedule. */
+		live?: RailLive | null;
 		href: string;
 	} = $props();
 
@@ -28,8 +32,21 @@
 		const arrive = mine ? (ARRIVE_MINUTES[mine.role as JobInfo['role']] ?? 45) : 60;
 		return { isoDate: day.isoDate, time: svc.time, arrive };
 	});
-	const clock = $derived(runClock(now, run));
-	const visible = $derived(clock.phase !== 'off' && clock.phase !== 'done');
+	const scheduled = $derived(runClock(now, run));
+	// The run beats the schedule: two clocks that disagree on the one screen that matters is worse
+	// than none. The readout is the run's own item (it changes only when the caller moves).
+	const clock = $derived(
+		live
+			? {
+					...scheduled,
+					phase: 'live' as const,
+					lamp: 'live' as const,
+					...liveRailWords(live),
+					tick: 'minute' as const
+				}
+			: scheduled
+	);
+	const visible = $derived(!!live || (clock.phase !== 'off' && clock.phase !== 'done'));
 
 	// Seconds while a number is changing every second, the half minute otherwise.
 	let timer: ReturnType<typeof setInterval> | undefined;

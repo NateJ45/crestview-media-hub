@@ -10,6 +10,8 @@ import {
 	academyTabs,
 	hasAcademy,
 	teamWorkspace,
+	timeMinutes,
+	timeWords,
 	withAmPm,
 	workspaceCurrent,
 	worshipCurrent,
@@ -52,6 +54,20 @@ describe('times and dates', () => {
 		expect(withAmPm('5:00')).toBe('5:00 pm');
 		expect(withAmPm('8:30')).toBe('8:30 am');
 		expect(withAmPm('12:15')).toBe('12:15 pm');
+	});
+	it('never writes 19:40 pm: a 24-hour time is converted first', () => {
+		expect(timeWords('19:40')).toBe('7:40 pm');
+		expect(timeWords('19:30')).toBe('7:30 pm');
+		expect(timeWords('13:05')).toBe('1:05 pm');
+		expect(timeWords('9:30')).toBe('9:30 am');
+		expect(timeWords('09:30')).toBe('9:30 am');
+		expect(timeWords('12:00')).toBe('12:00 pm');
+		expect(timeWords('0:15')).toBe('12:15 am');
+		expect(timeWords('not a time')).toBe('not a time');
+		expect(minusMinutes('19:30', 45)).toBe('18:45');
+		expect(withAmPm(minusMinutes('19:30', 45))).toBe('6:45 pm');
+		expect(timeMinutes('7:30')).toBe(450);
+		expect(timeMinutes('19:30')).toBe(1170);
 	});
 	it('says dates in words', () => {
 		expect(longDate('2026-11-29')).toBe('Sunday, November 29');

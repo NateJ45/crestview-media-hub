@@ -111,12 +111,17 @@
 		</span>
 	{/if}
 
-	{#if plan.quick === 'cant' && data.sunday}
+	{#if plan.quick === 'cant' && data.sunday && path !== CHIP_HREF}
 		<a href={cantHref(data.sunday.id)} class="quick">I can't make it</a>
 	{/if}
 
 	{#if plan.lampHref}
-		<ServiceClock day={page.data.sunday ?? null} mine={clockMine} href={plan.lampHref} />
+		<ServiceClock
+			day={page.data.sunday ?? null}
+			mine={clockMine}
+			live={data.live ?? null}
+			href={plan.lampHref}
+		/>
 	{/if}
 
 	{#if plan.sync}

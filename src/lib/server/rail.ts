@@ -5,7 +5,8 @@
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 import { repeatedMisses } from './search/loop.js';
-import type { RailData, RailSunday } from '#lib/top-rail.js';
+import type { RailData, RailLive, RailSunday } from '#lib/top-rail.js';
+import { currentRun } from './live.js';
 import { bellItems } from '#lib/notices.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { finishedToday } from '#lib/service-day.js';
@@ -26,6 +27,15 @@ interface Viewer {
 	/** personKey(locals): keys everything stored about the viewer. */
 	key: string;
 	roles: readonly AnyRole[];
+}
+
+/** The run that is live right now, cut down for the rail's clock (null when none is on). */
+export async function railLive(db: D1Database): Promise<RailLive | null> {
+	const run = await currentRun(db);
+	if (!run || run.state !== 'live') return null;
+	const count = run.order.sections.reduce((n, sec) => n + sec.items.length, 0);
+	if (!count) return null;
+	return { service: run.service, item: Math.min(run.current + 1, count), count };
 }
 
 /** The next row with a job for this person (not away), cut down for the chip. */
@@ -111,7 +121,7 @@ export async function loadRail(
 	const today = todayIso();
 	const sundays = !!who.rota && can(who.roles, 'team.enter');
 	const wantsNeeds = can(who.roles, 'rota.read');
-	const [sunday, list, needs] = await Promise.all([
+	const [sunday, list, needs, live] = await Promise.all([
 		sundays ? railSunday(db, who.rota, today).catch(() => null) : null,
 		can(who.roles, 'notices.read')
 			? forYou(db, {
@@ -125,13 +135,17 @@ export async function loadRail(
 					owner
 				}).catch(() => null)
 			: null,
-		wantsNeeds ? needsCount(owner, db, who.roles, today).catch(() => null) : null
+		wantsNeeds ? needsCount(owner, db, who.roles, today).catch(() => null) : null,
+		// Only people the clock shows for (the same rule as the rail's lamp), so a page load for
+		// anyone else never touches the run table.
+		sundays || wantsNeeds || can(who.roles, 'worship.enter') ? railLive(db).catch(() => null) : null
 	]);
 	return {
 		hasSundays: sundays,
 		sunday,
 		forYou: list?.badge ?? 0,
 		notices: bellItems(list?.items ?? []),
-		needs
+		needs,
+		live
 	};
 }

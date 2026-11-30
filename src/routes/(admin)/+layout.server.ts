@@ -18,6 +18,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	setHeaders({ 'cache-control': 'private, no-store' });
 	depends('rota:data');
 	depends('hub:notices');
+	depends('live:data'); // the rail's clock follows a live run
 	const who = requireCan(locals, 'admin.enter', url);
 	const meta = await getMeta(env.DB);
 	const rail = await loadRail(

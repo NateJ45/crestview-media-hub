@@ -47,7 +47,20 @@
 	{:else}
 		<Card>
 			<EmptyState title="Calendar subscription is not switched on yet" icon="calendar">
-				<p>Until then, use "Add this Sunday to my calendar" on My Sundays.</p>
+				<p>Until then, add one Sunday at a time: a file your calendar app opens.</p>
+				{#snippet action()}
+					{#if data.nextId}
+						<Button
+							href="/my/calendar.ics?id={encodeURIComponent(data.nextId)}"
+							download
+							icon="calendar"
+						>
+							Add my next Sunday to my calendar
+						</Button>
+					{:else}
+						<Button variant="secondary" href="/my">Back to My Sundays</Button>
+					{/if}
+				{/snippet}
 			</EmptyState>
 		</Card>
 	{/if}

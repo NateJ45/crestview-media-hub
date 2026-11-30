@@ -156,17 +156,17 @@ Figtree (variable, 400 to 700) for everything you read and press, including page
 /my, /admin, /wiki (700). Newsreader (600) for public page titles and story headlines only. All
 sizes are rem, so browser font settings still scale.
 
-| Token         | Standard   | Large      | Use                                                            |
-| ------------- | ---------- | ---------- | -------------------------------------------------------------- |
-| `--t-display` | 36 to 56px | 38 to 56px | Public story hero only                                         |
-| `--t-2xl`     | 28 to 32px | 32 to 40px | Page title (`PageHeader`)                                      |
-| `--t-xl`      | 26px       | 30px       | Big numbers in hero cards                                      |
-| `--t-lg`      | 20px       | 24px       | Section and card titles                                        |
-| `--t-md`      | 18px       | 20px       | Ledes, card titles on wide screens                             |
-| `--t-base`    | 16px       | 18px       | Body and controls                                              |
-| `--t-sm`      | 14px       | 16px       | Secondary text, labels, hints                                  |
-| `--t-xs`      | 13px       | 14px       | Table meta, chips, timestamps only                             |
-| `--tab-label` | 12px       | 13px       | Tab bar labels (icon above, ellipsis); the one size under 13px |
+| Token         | Standard   | Large      | Use                                   |
+| ------------- | ---------- | ---------- | ------------------------------------- |
+| `--t-display` | 36 to 56px | 38 to 56px | Public story hero only                |
+| `--t-2xl`     | 28 to 32px | 32 to 40px | Page title (`PageHeader`)             |
+| `--t-xl`      | 26px       | 30px       | Big numbers in hero cards             |
+| `--t-lg`      | 20px       | 24px       | Section and card titles               |
+| `--t-md`      | 18px       | 20px       | Ledes, card titles on wide screens    |
+| `--t-base`    | 16px       | 18px       | Body and controls                     |
+| `--t-sm`      | 14px       | 16px       | Secondary text, labels, hints         |
+| `--t-xs`      | 13px       | 14px       | Table meta, chips, timestamps only    |
+| `--tab-label` | 13px       | 13px       | Tab bar labels (icon above, ellipsis) |
 
 Hierarchy is weight and colour, one clear step each: page title 700 `--ink` at `--t-2xl`; card
 and form-group titles and labels 650; body 400 `--ink` at `--t-base`; meta (dates, counts, status
@@ -1419,3 +1419,13 @@ One engine, no dependency. A step points at an element by `data-tour="<key>"` (s
 The focused editors have no shell: they draw `TourSlot part="help"` in their bar and `part="card"` under it, and the admin layout adds `TourHost`.
 
 **Coordinator's first week** (`CoordinatorWeekCard`): a card on Today with six tiles (rows on a phone), each with one button; done is a green tick and the word.
+
+## My Sundays home, time words, rail and toast (2026-11-29, fix-home)
+
+- **The lead is a next-shift card** (`team/NextShift.svelte`): date, arrive by, the job (a link to `/my/learn/paths?job=`), then the same two-button row in every state (`I'll be there` or `Change my mind`, plus `I can't make it`; live: checklist and `Something's wrong?`), checklist percent, "N cover requests are waiting" (anchor `#requests`), who is beside you, the week's note and `TicketLinks`. The ways into the day (checklist, who's on, order, swap) are always there, also in "Thanks for serving today" mode, when they point at the next Sunday.
+- **Order on a phone**: lead, requests (`CoverAsks`, with a count), open jobs (`OpenJobs`, a visible card with a count and "Offer to do this": it offers, a coordinator commits), your next Sundays, fixes and news, your year, your path, "Get set up". From 1280px: lead and Sundays left, what needs you and your numbers right (`.my .o1` to `.o7` in `app.css`).
+- **"Your next Sundays"** is grouped Pending, Confirmed, Standby and away, each with a count. A pending row has "Confirm" in the row; the rest of the row opens that Sunday's details in a `Sheet`. All answers go through one `Answers` object (`team/answers.svelte.ts`): D1 only, optimistic, an Undo toast that names the Sunday. Taking an answer back is never red.
+- **"Your year"** keeps the two numbers and the pace line; the chart and strip sit under "See it by month" (they are not on the Academy Progress page, which another stream owns). It says "services" when a day counted is not a Sunday.
+- **Time words**: `timeWords()` in `src/lib/team.ts` is the one formatter (`withAmPm` calls it). It takes the Sheet's 12-hour clock or a 24-hour time, so "19:40 pm" cannot appear; `minusMinutes` and `arriveBy` agree. The rail chip uses it too.
+- **The rail follows a live run**: `RailData.live` (`railLive` in `server/rail.ts`, `depends('live:data')` in the three layouts) makes `ServiceClock` say "Live, 3 of 17" from the run instead of the schedule. The rail's "I can't make it" is hidden on `/my` itself, where the lead has it.
+- **Toast**: a thin draining bar on undo toasts (paused on hover and focus), and the "Press Control Z" hint is left out on touch-only devices. `--tab-label` is 13px. `Card` keeps its figure on the title line. `FormLayout` has `sticky` (the can't-make-it sheet keeps its submit in view).
