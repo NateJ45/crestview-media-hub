@@ -759,17 +759,28 @@ from 1280px (`s-3` KPI tiles, `s-4`/`s-5` side cards, `s-7`/`s-8` charts), `m-6`
 without controls to the top from 1280px only, so phones keep the source order.
 
 **Coordinator overview** (`/admin`, "needs you first"; a slim `PageHeader` greeting with "Copy
-join link"). Source order is priority order, so a phone reads it the same way: (1) **Needs you**
-(`NeedsYou`, `src/lib/admin-queue.ts`): one `ListRow` link per kind of work, most urgent first
-(rota copy down, can't make it, offers to cover, open jobs, new enquiries, sign-offs coming up),
-the first highlighted, "All clear" when empty; (2) the things to do, one stack: **Next up**
-(`NextUp`: jobs filled and the open ones) then **Cover and gaps** (ask, put in, answer, only when
-there is something); beside it from 1280px a second stack, **Who has confirmed** then **Recent
-changes** (one after the other on a phone, so the actions come before the information); (3) under
-the heading "How the team is doing", the numbers: `KpiStrip`, the chart `s-5`, coverage `s-4`,
-sign-ins `s-3`, training `s-12`. The grid carries `today` (2026-11-29): cards keep their own
-height instead of stretching to the tallest neighbour (a stretched "Next up" was a half-empty
-card), and only the chart row (`level`) stays level. Do not repeat a gap in a third card.
+join link"; rebuilt 2026-12-01, UI audit pass 3). Each card answers one question, once. Source
+order is priority order, so a phone reads it the same way: (1) **Needs you** (`NeedsYou`,
+`src/lib/admin-queue.ts`), the one lead: one row per kind of work, most urgent first, the soonest
+Sunday's gaps opening in place. Only lanes with rows get a column (one lane spans the card, its
+rows in columns); the empty lanes are ONE quiet line at the foot ("Nothing today or later."), and
+the filter tiles show only when two or more lanes have rows. Nothing at all is "All clear". (2)
+**Four lamps** (`SystemsStrip`): sync, the next Sunday's coverage, confirmations, backup. A lamp
+given a `details` snippet is a button that opens its detail under the strip: the confirmations
+lamp opens "Who has confirmed" (`ConfirmCard`), so it is not a second card. There is no "Next
+up" card: the lamp and Needs you hold it. (3) Two stacks from 1280px (`.today-cols`, 2fr and
+1fr): the to-do stack (swaps, **Cover and gaps** for the later Sundays, last Sunday's team) and the
+side stack (the slim **first-week** widget, the booth, **Recent changes**). With nothing to do the
+to-do stack is left out and the side cards share the width (`solo`). (4) Under "How the team is
+doing": `KpiStrip`, then two rows of `s-8` + `s-4` cards (Jobs filled each Sunday beside
+Coverage by job, Training by job beside sign-ins); `.dash` rows stretch, so each pair is one
+height. `CoverageStrip` keeps every Sunday on one row from 640px (four across on a phone). Do not
+repeat a fact in a second card.
+
+**First-week widget** (`CoordinatorWeekCard`, pattern from Monarch's "Getting started"): a
+slim card at the top of the side stack, always folded: the next step not done with its one
+action, a thin meter and "Show all 6 steps"; open, one column with the next step marked. "Not now"
+hides it for good.
 
 - **Card header** (`Card title=...`): one row over a hairline, at least 52px: the title (20px,
   bold), an inline figure ("6 open"; `figureTone` colours it, the words still say it), and on the
