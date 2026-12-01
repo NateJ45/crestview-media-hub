@@ -8,7 +8,8 @@
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import { adminPages } from '../../routes/(admin)/admin/nav.js';
 import { defaultPage, PAGE_INFO } from '#lib/content/pages/index.js';
-import { guides as learnVideos, guideLength } from '#lib/content/learn.js';
+import { guideLength } from '#lib/content/learn.js';
+import { getTrainingLinks } from './training-links.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
 import { checklistSlug } from '#lib/checklists.js';
 import { JOBS, jobsOf, NAV_SECTIONS, teamWorkspace } from '#lib/team.js';
@@ -257,8 +258,8 @@ const pagesSource: SearchSource = {
 const videosSource: SearchSource = {
 	name: 'videos',
 	cap: 'guides.read',
-	async load() {
-		return learnVideos.map((g) => ({
+	async load(db) {
+		return (await getTrainingLinks(db)).guides.map((g) => ({
 			kind: 'video' as const,
 			key: `video:${g.href}`,
 			href: g.href,

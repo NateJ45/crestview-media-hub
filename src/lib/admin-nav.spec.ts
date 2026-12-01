@@ -66,7 +66,8 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/faults': 'faults.manage',
 			'/admin/panic': 'panic.edit',
 			'/admin/content': 'content.list',
-			'/admin/content/settings': 'settings.edit'
+			'/admin/content/settings': 'settings.edit',
+			'/admin/content/links': 'training.edit'
 		});
 		expect(adminPages).toHaveLength(Object.keys(caps).length);
 	});

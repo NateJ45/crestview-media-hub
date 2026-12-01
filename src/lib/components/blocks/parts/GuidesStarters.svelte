@@ -5,12 +5,16 @@
 	import { Card, ListRow } from '#lib/components/ui/index.js';
 	import { jobDetails, jobIcon } from '#lib/content/jobs.js';
 	import { guideMeta, startHere } from '#lib/content/learn.js';
+	import { page } from '$app/state';
+	import { linksOf } from '#lib/training-links-page.js';
 
 	let { block }: { block: GuidesBlock } = $props();
-	const starters = jobDetails.flatMap((j) => {
-		const guide = startHere(j.key);
-		return guide ? [{ key: j.key, name: j.name, guide }] : [];
-	});
+	const starters = $derived(
+		jobDetails.flatMap((j) => {
+			const guide = startHere(j.key, linksOf(page.data).guides);
+			return guide ? [{ key: j.key, name: j.name, guide }] : [];
+		})
+	);
 </script>
 
 <Card

@@ -82,7 +82,7 @@ Team news, Email words (five at most). First Sunday needs a new home (question 1
 
 ## Phase 2: the lists (three PRs, any order)
 
-1. **Training links** (kind `links`, one document per list: the Learn lists in
+1. **Training links (built 2026-12-01: `/admin/content/links`, four lists, `training.edit`)** (kind `links`, one document per list: the Learn lists in
    `content/learn.ts`, the "Brush up" lists in `content/brush-up.ts`, the Churchfront picks in
    `content/churchfront.ts`). Items: title, link, one-line note, job. Edited with a new shared
    `ListEditor` (add, move up and down by buttons, archive an item; no drag needed, WCAG 2.5.7).
