@@ -1,13 +1,16 @@
 <script lang="ts">
-	// Progress: your level, XP over time, every badge, where the XP came from and what your level
-	// unlocks. Your own numbers only; there is no one to compare with here. docs/DESIGN.md "Game layer".
+	// Progress: your level, what is close, the badges you hold (the full set in a sheet), your year
+	// as a sentence until there is a pattern to draw, then XP and what your level unlocks. Your own
+	// numbers only; there is no one to compare with here. docs/DESIGN.md "Game layer".
 	import { plural } from '#lib/format.js';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
+	import BadgeRow from '#lib/components/game/BadgeRow.svelte';
 	import BadgeShelf from '#lib/components/game/BadgeShelf.svelte';
 	import CloseToEarning from '#lib/components/game/CloseToEarning.svelte';
 	import Fold from '#lib/components/game/Fold.svelte';
 	import LevelCard from '#lib/components/game/LevelCard.svelte';
-	import LevelLadder from '#lib/components/game/LevelLadder.svelte';
+	import LevelsFold from '#lib/components/game/LevelsFold.svelte';
+	import QuietText from '#lib/components/game/QuietText.svelte';
 	import QuestList from '#lib/components/game/QuestList.svelte';
 	import RewardsPicker from '#lib/components/game/RewardsPicker.svelte';
 	import XpSources from '#lib/components/game/XpSources.svelte';
@@ -16,7 +19,7 @@
 	import Milestones from '#lib/components/courses/Milestones.svelte';
 	import ThanksList from '#lib/components/thanks/ThanksList.svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { BarChart, Card } from '#lib/components/ui/index.js';
+	import { BarChart, Button, Card, Sheet } from '#lib/components/ui/index.js';
 	import { BADGES } from '#lib/badges.js';
 	import { accentColor } from '#lib/rewards.js';
 	import type { PageProps } from './$types';
@@ -34,6 +37,40 @@
 		}))
 	);
 	const earnedCount = $derived(data.earned.length);
+
+	// Badges: the earned ones sit on the page; the whole set opens in a sheet.
+	let allOpen = $state(false);
+	let startBadge = $state<string | null>(null);
+	const openAll = (id: string | null = null) => {
+		startBadge = id;
+		allOpen = true;
+	};
+
+	// Your year: the full dashboard only once it has a pattern (three months with a served Sunday).
+	const servedMonths = $derived(
+		new Set(
+			(data.year?.days ?? []).filter((d) => d.state === 'served').map((d) => d.date.slice(0, 7))
+		).size
+	);
+	const monthName = (iso: string) =>
+		new Date(`${iso.slice(0, 7)}-01T12:00:00Z`).toLocaleDateString('en-US', {
+			month: 'long',
+			timeZone: 'UTC'
+		});
+	const yearLine = $derived.by(() => {
+		const y = data.year;
+		if (!y) return '';
+		if (!y.served && !y.ahead) return 'No Sundays on the rota yet this year.';
+		if (!y.served) {
+			const next = y.days.find((d) => d.state === 'ahead');
+			return `No Sundays served yet this year. You have ${y.ahead} in ${monthName(next?.date ?? data.today)}.`;
+		}
+		return `${plural(y.served, 'Sunday')} served so far this year${y.ahead ? `, ${y.ahead} ahead` : ''}.`;
+	});
+
+	// XP by month: a chart only once two months have XP, else one line in the sources card.
+	const xpMonths = $derived(data.history.filter((h) => h.gained > 0).length);
+	const thisMonthXp = $derived(data.history.at(-1)?.gained ?? 0);
 </script>
 
 <Seo title="Academy progress" noindex />
@@ -57,19 +94,17 @@
 						'lesson'
 					)}, {plural(data.facts.courses, 'course')}, {earnedCount} of {BADGES.length} badges."
 				/>
+				<LevelsFold level={lv.level} />
 			</Card>
 		</div>
 
 		<div class="s-5 m-12 dash-col">
-			<Card title="XP by month" pad="md">
-				<BarChart
-					data={chart}
-					caption="XP gained each month over the last six months"
-					unit={['XP', 'XP']}
-					color={colour}
-					solid
-					height={120}
-				/>
+			<Card title="Close to earning" pad="md">
+				{#if data.close.length}
+					<CloseToEarning goals={data.close.slice(0, 3)} bare />
+				{:else}
+					<QuietText>Badges you have started on show up here, nearest first.</QuietText>
+				{/if}
 			</Card>
 		</div>
 
@@ -79,8 +114,52 @@
 			</Card>
 		</div>
 
+		<div class="s-12">
+			<Card tour="badges" title="Badges" pad="md" figure="{earnedCount} of {BADGES.length}">
+				{#snippet action()}
+					<Button
+						variant="quiet"
+						size="sm"
+						aria-label="See all {BADGES.length} badges"
+						onclick={() => openAll()}
+					>
+						See all
+					</Button>
+				{/snippet}
+				{#if earnedCount}
+					<BadgeRow earned={data.earned} onpick={openAll} />
+				{:else}
+					<QuietText>
+						Your first badge comes with your first step on a job path, lesson or Sunday. It will
+						show here.
+					</QuietText>
+				{/if}
+			</Card>
+		</div>
+
 		{#if data.year}
-			<div class="s-12" id="year"><YourYear year={data.year} today={data.today} open /></div>
+			<div class="s-12" id="year">
+				{#if servedMonths >= 3}
+					<YourYear year={data.year} today={data.today} open />
+				{:else}
+					<Card title="Your year" pad="md" figure={data.year.year}>
+						<QuietText>{yearLine}</QuietText>
+					</Card>
+				{/if}
+			</div>
+		{/if}
+
+		{#if data.thanks?.length}
+			<div class="s-12" id="thanks">
+				<Card
+					title="Thanks from your coordinators"
+					sem="helped"
+					pad="md"
+					figure={data.thanks.length}
+				>
+					<ThanksList thanks={data.thanks} />
+				</Card>
+			</div>
 		{/if}
 
 		<!-- Your learning rhythm and milestones (they sat under the courses until 2026-11-30). -->
@@ -97,35 +176,35 @@
 			</div>
 		{/if}
 
-		{#if data.thanks}
-			<div class="s-12" id="thanks">
-				<Card
-					title="Thanks from your coordinators"
-					sem="helped"
-					pad="md"
-					figure={data.thanks.length || undefined}
-				>
-					<ThanksList thanks={data.thanks} />
+		{#if xpMonths >= 2}
+			<div class="s-6 m-12 dash-col">
+				<Card title="XP by month" pad="md">
+					<BarChart
+						data={chart}
+						caption="XP gained each month over the last six months"
+						unit={['XP', 'XP']}
+						color={colour}
+						solid
+						height={120}
+					/>
 				</Card>
 			</div>
 		{/if}
 
-		<div class="s-12">
-			<Card label="The levels" pad="md">
-				<LevelLadder level={lv.level} />
-			</Card>
-		</div>
-
-		<div class="s-12">
-			<Card title="Badges" pad="md" figure="{earnedCount} of {BADGES.length}">
-				<CloseToEarning goals={data.close.slice(0, 3)} />
-				<Fold label="All {BADGES.length} badges">
-					<BadgeShelf earned={data.earned} />
+		<div class="s-6 m-12 dash-col">
+			<Card title="Your XP" pad="md" figure="{data.total} XP">
+				{#if xpMonths < 2}
+					<QuietText>
+						{thisMonthXp ? `${thisMonthXp} XP so far this month.` : 'No XP gained this month yet.'}
+					</QuietText>
+				{/if}
+				<Fold label="See where it came from">
+					<XpSources totals={data.totals} />
 				</Fold>
 			</Card>
 		</div>
 
-		<div class="s-6 m-12 dash-col">
+		<div class="{xpMonths >= 2 ? 's-12' : 's-6'} m-12 dash-col">
 			<Card tour="rewards" title="What your level unlocks" pad="md">
 				<Fold label="Choose your ring and accent">
 					<RewardsPicker
@@ -138,13 +217,11 @@
 				</Fold>
 			</Card>
 		</div>
-
-		<div class="s-6 m-12 dash-col">
-			<Card title="Where your XP came from" pad="md" figure="{data.total} XP">
-				<Fold label="See where it came from">
-					<XpSources totals={data.totals} />
-				</Fold>
-			</Card>
-		</div>
 	</div>
+
+	<Sheet bind:open={allOpen} title="All {BADGES.length} badges">
+		{#if allOpen}
+			<BadgeShelf earned={data.earned} start={startBadge} />
+		{/if}
+	</Sheet>
 </div>

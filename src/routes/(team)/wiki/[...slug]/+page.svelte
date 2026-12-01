@@ -3,13 +3,13 @@
 	// tools (folded into "More" on phones), the section's cover band and icon, the title, the
 	// summary and one meta line; then the body, "Did this guide help?", the guides under it,
 	// and previous / next in reading order.
+	import GuideCover from '#lib/components/wiki/GuideCover.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import GuideBody from '#lib/editor/BlockBody.svelte';
-	import SectionIcon from '#lib/components/wiki/SectionIcon.svelte';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
 	import { Badge, Button, Card, PageAside, Sheet } from '#lib/components/ui/index.js';
-	import TrainerAsideLink from '#lib/components/trainers/TrainerAsideLink.svelte';
+	import { CHECKING_CHIP, trainerById } from '#lib/trainers.js';
 	import { contentsOf, worthContents } from '#lib/page-aside.js';
 	import { editedLine } from '#lib/wiki/reader.js';
 	import { isJobSection, sectionOf } from '#lib/wiki/sections.js';
@@ -28,6 +28,7 @@
 	const jobs = $derived(JOBS.filter((j) => p.jobs.includes(j.id) && j.tone !== look.tone));
 	const checklist = $derived(isJobSection(p.slug));
 	const headings = $derived(contentsOf(data.doc.headings));
+	const trainer = $derived(data.trainer ? trainerById(data.trainer) : null);
 
 	let shareOpen = $state(false);
 	let helped = $state<'yes' | 'no' | null>(null);
@@ -105,7 +106,7 @@
 </Sheet>
 
 <PageAside compact measure="50rem" label="About this guide">
-	<header class="gh tone-{look.tone}">
+	<header class="gh">
 		<div class="bar">
 			<nav class="crumbs" aria-label="Where you are">
 				<ol>
@@ -169,12 +170,10 @@
 			</p>
 		{/if}
 
-		<div class="cover" aria-hidden="true"></div>
-		<div class="ident"><SectionIcon {look} size="lg" /></div>
+		<GuideCover {look} {section} />
 		<h1>{p.title}</h1>
 		{#if p.summary}<p class="lede">{p.summary}</p>{/if}
 		<p class="meta">
-			{#if section}<span class="sec">{section}</span>{/if}
 			{#each jobs as j (j.id)}<Badge tone={j.tone}>{j.label}</Badge>{/each}
 			<span class="edited">{editedLine(p.updatedAt, p.updatedBy)}</span>
 		</p>
@@ -226,23 +225,33 @@
 	{/if}
 
 	{#snippet aside()}
-		<Card class="pa-beside-only" title="This guide" pad="md">
-			<div class="pa-acts">
-				<Button variant="secondary" full icon="print" onclick={print}>Print</Button>
-				{#if checklist}
-					<Button variant="secondary" full icon="list" href="/my/checklist">My checklist</Button>
-				{/if}
-				{#if data.canEdit}
-					<Button variant="secondary" full icon="edit" href="/admin/wiki/{p.id}">
-						Edit this page
-					</Button>
-				{/if}
+		<Card title="This guide" pad="md">
+			<!-- Print, share, checklist and edit are in the header tools while folded; the trainer link stays. -->
+			<div class="pa-beside-only">
+				<div class="pa-acts">
+					<Button variant="secondary" full icon="print" onclick={print}>Print</Button>
+					<Button variant="secondary" full icon="link" onclick={share}>Share</Button>
+					{#if checklist}
+						<Button variant="secondary" full icon="list" href="/my/checklist">My checklist</Button>
+					{/if}
+					{#if data.canEdit}
+						<Button variant="secondary" full icon="edit" href="/admin/wiki/{p.id}">
+							Edit this page
+						</Button>
+					{/if}
+				</div>
 			</div>
+			{#if trainer}
+				<div class="pa-acts trainer">
+					<Button variant="secondary" full iconEnd="arrow-right" href={trainer.href}>
+						{trainer.aside}
+					</Button>
+					{#if !route.data.settings.checked[trainer.id]}
+						<span class="chk"><Badge tone="info">{CHECKING_CHIP}</Badge></span>
+					{/if}
+				</div>
+			{/if}
 		</Card>
-		<Card class="pa-beside-only" title="Share this guide" pad="md">
-			<SharePanel url="{route.url.origin}/wiki/{p.slug}" name={p.title} />
-		</Card>
-		{#if data.trainer}<TrainerAsideLink id={data.trainer} />{/if}
 		{#if worthContents(headings)}
 			<div class="aside-toc">
 				<Card title="On this page" pad="flush">
@@ -257,31 +266,11 @@
 </PageAside>
 
 <style>
-	/* Section colours for the cover band; the icon tile has its own. */
 	.gh {
-		--tone: var(--sf2);
 		container: guide / inline-size;
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
-	}
-	.tone-sound {
-		--tone: var(--soundbg);
-	}
-	.tone-pp {
-		--tone: var(--ppbg);
-	}
-	.tone-stream {
-		--tone: var(--streambg);
-	}
-	.tone-cam {
-		--tone: var(--cambg);
-	}
-	.tone-warn {
-		--tone: var(--warnbg);
-	}
-	.tone-info {
-		--tone: var(--accbg);
 	}
 	.bar {
 		display: flex;
@@ -429,22 +418,18 @@
 		box-shadow: inset 4px 0 0 var(--warn);
 		color: var(--ink);
 	}
-	/* Notion's cover and page icon, drawn from the section's tint: no pictures, no emoji. */
-	.cover {
-		height: 56px;
-		margin-top: var(--s-2);
-		border-radius: var(--r-md);
-		background:
-			linear-gradient(90deg, var(--tone), color-mix(in srgb, var(--tone) 35%, transparent)),
-			var(--bg);
-		box-shadow: inset 0 0 0 1px var(--ln);
-	}
-	.ident {
+	.chk {
 		display: flex;
-		margin: -32px 0 var(--s-3) var(--s-4);
+	}
+	.trainer {
+		margin-top: var(--s-3);
+	}
+	.trainer:first-child {
+		margin-top: 0;
 	}
 	h1 {
 		margin: 0;
+		font-family: var(--serif);
 		font-weight: 700;
 		font-size: var(--t-2xl);
 		line-height: 1.15;
@@ -469,18 +454,6 @@
 		border-bottom: 1px solid var(--ln);
 		font-size: var(--t-sm);
 		color: var(--ink2);
-	}
-	.sec {
-		font-weight: 700;
-		color: var(--ink);
-	}
-	@media (min-width: 1024px) {
-		.cover {
-			height: 72px;
-		}
-		.ident {
-			margin-top: -36px;
-		}
 	}
 
 	.help {
@@ -586,8 +559,6 @@
 
 	@media print {
 		.bar,
-		.cover,
-		.ident,
 		.help,
 		.pn,
 		.kids {

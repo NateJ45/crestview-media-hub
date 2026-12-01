@@ -73,6 +73,12 @@
 		flex-direction: column;
 		gap: var(--s-4);
 	}
+	/* A card never gives up height: in a height-limited column flex children would otherwise shrink
+	   and clip their own content, so the column scrolls as a whole instead. */
+	.in > :global(*) {
+		flex: 0 0 auto;
+		min-height: auto;
+	}
 	@container pa (min-width: 62rem) {
 		.grid {
 			grid-template-columns: minmax(0, var(--pa-measure, 1fr)) var(--aside-w, 20rem);
