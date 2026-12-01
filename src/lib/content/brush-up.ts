@@ -67,8 +67,11 @@ export const BRUSH_UP: Record<string, BrushUp[]> = {
 };
 
 /** The links for these roles, each role once, shortest first within a role. */
-export function brushUpFor(roles: string[]): { role: string; links: BrushUp[] }[] {
+export function brushUpFor(
+	roles: string[],
+	table: Record<string, BrushUp[]> = BRUSH_UP
+): { role: string; links: BrushUp[] }[] {
 	return [...new Set(roles)]
-		.filter((r) => BRUSH_UP[r]?.length)
-		.map((role) => ({ role, links: [...BRUSH_UP[role]].sort((a, b) => a.minutes - b.minutes) }));
+		.filter((r) => table[r]?.length)
+		.map((role) => ({ role, links: [...table[role]].sort((a, b) => a.minutes - b.minutes) }));
 }

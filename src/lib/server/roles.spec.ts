@@ -197,6 +197,7 @@ describe('the coordinator area sub-navigation', () => {
 			'/admin/media',
 			'/admin/pages',
 			'/admin/content',
+			'/admin/content/links',
 			'/admin/content/settings',
 			'/admin/content/order'
 		]);

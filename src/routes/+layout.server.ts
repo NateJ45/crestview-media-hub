@@ -8,16 +8,18 @@ import { hubHome } from '#lib/hub-home.js';
 import { getCoordinatorNames } from '#lib/server/coordinator-names.js';
 import { todayIso } from '#lib/server/db.js';
 import { getHubSettings } from '#lib/server/hub-settings.js';
+import { getTrainingLinks } from '#lib/server/training-links.js';
 import { publicOrigin } from '#lib/server/origin.js';
 import { loadPublicSunday } from '#lib/server/public-sunday.js';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ depends, locals, url }) => {
 	depends('rota:data');
-	const [sunday, coordinators, settings] = await Promise.all([
+	const [sunday, coordinators, settings, links] = await Promise.all([
 		loadPublicSunday(env.DB, todayIso()),
 		getCoordinatorNames(env.DB),
-		getHubSettings(env.DB)
+		getHubSettings(env.DB),
+		getTrainingLinks(env.DB)
 	]);
 	return {
 		/** The hub address from PUBLIC_ORIGIN, for canonical and Open Graph tags. */
@@ -29,6 +31,8 @@ export const load: LayoutServerLoad = async ({ depends, locals, url }) => {
 		coordinators,
 		/** Hub settings: the published `settings`/`hub` document over the code defaults. */
 		settings,
+		/** Training links: the published lists over the code defaults. */
+		links,
 		/** Someone on the team is signed in. */
 		signedIn: Boolean(locals.user && locals.rota),
 		/** May edit public pages: the public corner shows "Edit this page". */

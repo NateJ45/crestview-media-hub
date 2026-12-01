@@ -5,10 +5,12 @@
 	import { SectionHeader } from '#lib/components/ui/index.js';
 	import { guidesFor } from '#lib/content/learn.js';
 	import { reveal } from '#lib/motion.js';
+	import { page } from '$app/state';
+	import { linksOf } from '#lib/training-links-page.js';
 
 	let { block }: { block: GuidesBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
-	const general = guidesFor('general');
+	const general = $derived(guidesFor('general', linksOf(page.data).guides));
 </script>
 
 <section class="block" aria-labelledby={headId} use:reveal>

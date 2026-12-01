@@ -204,6 +204,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'Everything you can change in the hub, in one list: what it is, who changed it last and a way in.'
 	},
 	{
+		href: '/admin/content/links',
+		cap: 'training.edit',
+		icon: 'list',
+		label: 'Training links',
+		title: 'Training links',
+		lede: 'The free videos and courses people are pointed to, in lists you can add to and put in order.'
+	},
+	{
 		href: '/admin/content/settings',
 		cap: 'settings.edit',
 		icon: 'list',
@@ -421,7 +429,7 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/news' },
 			{ href: '/admin/emails', label: 'Email words' }
 		],
-		also: ['/admin/content/settings', '/admin/content/order']
+		also: ['/admin/content/settings', '/admin/content/links', '/admin/content/order']
 	},
 	{
 		key: 'insights',

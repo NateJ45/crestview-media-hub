@@ -309,6 +309,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/wiki': 'guides',
 	'/admin/checklists': 'checklists',
 	'/admin/content': 'all-content',
+	'/admin/content/links': 'courses',
 	'/admin/content/settings': 'hub-settings',
 	'/admin/content/order': 'order',
 	'/admin/pages': 'pages',

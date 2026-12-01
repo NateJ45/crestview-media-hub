@@ -125,6 +125,15 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		status: { from: 'documents', kind: 'path' }
 	},
 	{
+		id: 'links',
+		name: 'Training links',
+		hint: 'The free videos and courses we point people to: Learn, Creative lessons, Brush up and Churchfront.',
+		group: 'academy',
+		href: '/admin/content/links',
+		cap: 'training.edit',
+		status: { from: 'documents', kind: 'links' }
+	},
+	{
 		id: 'news',
 		name: 'Team news',
 		hint: 'Short updates that show on My Sundays.',

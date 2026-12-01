@@ -16,13 +16,14 @@
 	import { tryHref } from '#lib/content/involved.js';
 	import { jobIcon, tabFromHash } from '#lib/content/jobs.js';
 	import { guidesFor } from '#lib/content/learn.js';
+	import { linksOf } from '#lib/training-links-page.js';
 	import { jobs as allJobs, teamNames, type TeamKey } from '#lib/content/hub.js';
 
 	let { block }: { block: JobCardsBlock } = $props();
 	const jobDetails = $derived(block.jobs);
 	let current = $state(0);
 	const job = $derived(jobDetails[current] ?? jobDetails[0]);
-	const learn = $derived(job ? guidesFor(job.key).slice(0, 3) : []);
+	const learn = $derived(job ? guidesFor(job.key, linksOf(page.data).guides).slice(0, 3) : []);
 	const headId = $derived(`${block.id}-h`);
 	const num = (i: number) => String(i + 1).padStart(2, '0');
 	// A team heading shows above its first job when the page holds more than one team.

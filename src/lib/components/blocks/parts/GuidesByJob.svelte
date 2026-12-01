@@ -6,6 +6,10 @@
 	import { jobsByTeam, type JobKey } from '#lib/content/hub.js';
 	import { guidesFor } from '#lib/content/learn.js';
 	import { reveal } from '#lib/motion.js';
+	import { page } from '$app/state';
+	import EditThis from '#lib/components/content/EditThis.svelte';
+	import { editLinkFor } from '#lib/content-registry.js';
+	import { linksOf } from '#lib/training-links-page.js';
 
 	let { block }: { block: GuidesBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
@@ -13,6 +17,7 @@
 	const avJobs = jobsByTeam('av');
 	let pick = $state<JobKey | 'all'>('all');
 	const shown = $derived(pick === 'all' ? avJobs : avJobs.filter((j) => j.key === pick));
+	const linksEdit = $derived(editLinkFor('links', page.data.myRoles));
 </script>
 
 <section class="block" aria-labelledby={headId} use:reveal>
@@ -46,7 +51,7 @@
 	</div>
 
 	{#each shown as job (job.key)}
-		{@const list = guidesFor(job.key).filter((g) => g.level === 'next')}
+		{@const list = guidesFor(job.key, linksOf(page.data).guides).filter((g) => g.level === 'next')}
 		<div class="job-block" id="learn-{job.key}">
 			<h3 class="job-h">
 				<span class="dot big" style:background="var(--{job.key}solid)" aria-hidden="true"
@@ -60,6 +65,9 @@
 			</div>
 		</div>
 	{/each}
+	{#if linksEdit}
+		<p><EditThis href={linksEdit} label="Edit these links" /></p>
+	{/if}
 </section>
 
 <style>
