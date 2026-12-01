@@ -1,6 +1,8 @@
 <script lang="ts">
 	// A ring meter for one "x of y" (checklist steps, slots filled). The words sit in the
 	// middle, so the ring is never the only way to read it.
+	import { isZero } from './zero.js';
+
 	let {
 		value,
 		max,
@@ -21,6 +23,7 @@
 	const C = 2 * Math.PI * R;
 	const frac = $derived(max > 0 ? Math.min(1, Math.max(0, value / max)) : 0);
 	const full = $derived(max > 0 && value >= max);
+	const none = $derived(isZero(value, max));
 </script>
 
 <div
@@ -35,15 +38,20 @@
 	aria-valuetext="{value} of {max} {unit}"
 >
 	<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-		<circle class="track" cx="60" cy="60" r={R} />
-		<circle
-			class="fill"
-			cx="60"
-			cy="60"
-			r={R}
-			stroke-dasharray={C}
-			stroke-dashoffset={C * (1 - frac)}
-		/>
+		{#if none}
+			<!-- Zero: a quiet dotted outline, no track and no arc. -->
+			<circle class="outline" cx="60" cy="60" r={R} />
+		{:else}
+			<circle class="track" cx="60" cy="60" r={R} />
+			<circle
+				class="fill"
+				cx="60"
+				cy="60"
+				r={R}
+				stroke-dasharray={C}
+				stroke-dashoffset={C * (1 - frac)}
+			/>
+		{/if}
 	</svg>
 	<span class="mid" aria-hidden="true">
 		<strong>{value}<span class="of">/{max}</span></strong>
@@ -69,6 +77,11 @@
 	}
 	.track {
 		stroke: var(--sf2);
+	}
+	circle.outline {
+		stroke: var(--ln2);
+		stroke-width: 2;
+		stroke-dasharray: 2 6;
 	}
 	.fill {
 		stroke: var(--c);

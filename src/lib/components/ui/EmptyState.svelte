@@ -1,6 +1,8 @@
 <script lang="ts">
 	// What a card or page shows when there is nothing yet: an icon in a soft circle, a
-	// plain sentence title, one line of what happens next, and at most one action.
+	// plain sentence title, one line of what happens next, and at most one action (the page or
+	// card header's own action, repeated as the button while the list is empty). One surface:
+	// it sits straight on the card or panel it is in, never in a well or frame of its own.
 	// `compact` puts a small icon inline beside the title, left-aligned, for a board
 	// column or a one-line card that keeps its structure visible.
 	import type { Snippet } from 'svelte';
@@ -33,7 +35,7 @@
 
 <div class="empty" class:compact>
 	<span class="ring" data-hue={tone} aria-hidden="true">
-		<Icon name={icon} size={compact ? 18 : 28} />
+		<Icon name={icon} size={compact ? 18 : 22} />
 	</span>
 	<p class="title">{title}</p>
 	{#if children}<div class="body">{@render children()}</div>{/if}
@@ -47,33 +49,33 @@
 		align-items: center;
 		text-align: center;
 		gap: var(--s-2);
-		padding: var(--s-8) var(--s-5);
-		/* Nothing here yet: a well, sunk below the card it sits in. */
-		border-radius: var(--r-md);
-		background: var(--well);
-		box-shadow: var(--well-shadow);
+		padding: var(--s-6) var(--s-4);
+		/* Nothing here yet is a calm state on the surface it sits on: no well, no frame. */
 	}
 	.ring {
-		width: 64px;
-		height: 64px;
+		width: 48px;
+		height: 48px;
 		border-radius: var(--r-pill);
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		background: var(--huebg);
 		color: var(--hue);
-		margin-bottom: var(--s-2);
+		margin-bottom: var(--s-1);
 	}
 	.title {
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: 650;
+		line-height: 1.3;
+		text-wrap: balance;
 	}
 	.body {
 		color: var(--ink2);
 		max-width: 44ch;
+		text-wrap: pretty;
 	}
 	.action {
-		margin-top: var(--s-3);
+		margin-top: var(--s-2);
 	}
 	.compact {
 		display: grid;

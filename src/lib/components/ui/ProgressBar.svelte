@@ -3,6 +3,7 @@
 	// "3 of 8 done" always show beside the bar. `status` adds a word chip on the right
 	// ("Full", "1 open"), coloured by `statusTone` (Asana's status column).
 	import Badge from './Badge.svelte';
+	import { isZero, zeroWords } from './zero.js';
 	let {
 		value,
 		max,
@@ -10,7 +11,8 @@
 		unit = 'done',
 		tone,
 		status,
-		statusTone = 'neutral'
+		statusTone = 'neutral',
+		zero
 	}: {
 		value: number;
 		max: number;
@@ -20,9 +22,13 @@
 		tone?: 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 		status?: string;
 		statusTone?: 'neutral' | 'ok' | 'warn' | 'bad';
+		/** Words at zero, in place of the empty track (default: "Not started, 5 to go"). */
+		zero?: string;
 	} = $props();
 
 	const pct = $derived(max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0);
+	const none = $derived(isZero(value, max));
+	const noneWords = $derived(zero ?? zeroWords(max, unit));
 </script>
 
 <div class="pb">
@@ -30,11 +36,13 @@
 		<span class="label">{label}</span>
 		<span class="right">
 			{#if status}<Badge tone={statusTone} dot>{status}</Badge>{/if}
-			<span class="count">{value} of {max} {unit}</span>
+			<span class="count" class:none>{none ? noneWords : `${value} of ${max} ${unit}`}</span>
 		</span>
 	</div>
+	<!-- At zero there is no track to draw: the words say it, and a hidden bar keeps the reading. -->
 	<div
 		class="track"
+		class:visually-hidden={none}
 		role="progressbar"
 		aria-label={label}
 		aria-valuemin={0}
@@ -42,12 +50,14 @@
 		aria-valuenow={value}
 		aria-valuetext="{value} of {max} {unit}"
 	>
-		<div
-			class="fill"
-			class:full={pct === 100 && !tone}
-			style:width="{pct}%"
-			style:background={tone ? `var(--${tone}solid)` : undefined}
-		></div>
+		{#if !none}
+			<div
+				class="fill"
+				class:full={pct === 100 && !tone}
+				style:width="{pct}%"
+				style:background={tone ? `var(--${tone}solid)` : undefined}
+			></div>
+		{/if}
 	</div>
 </div>
 
@@ -79,13 +89,14 @@
 		color: var(--ink2);
 		font-weight: 600;
 	}
+	.count.none {
+		font-weight: 500;
+	}
 	.track {
 		height: 10px;
 		border-radius: var(--r-pill);
-		background: var(--well);
-		box-shadow:
-			var(--well-shadow),
-			inset 0 0 0 1px var(--ln);
+		background: var(--sf2);
+		box-shadow: inset 0 0 0 1px var(--ln);
 		overflow: hidden;
 	}
 	.fill {

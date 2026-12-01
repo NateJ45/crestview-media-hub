@@ -194,12 +194,25 @@ Large), `--lh-head` 1.2. Tabular numerals everywhere.
 - Elevation: see "Depth and surfaces" below (`--e-1` raised cards, `--e-2` lifted, `--e-3`
   overlays and sheets). Motion tokens: see "Motion".
 
-### Fields and placeholders (2026-11-30)
+### Fields, placeholders and check rows (2026-12-01)
 
-An empty well must not look switched off. `ui/Field` gives every text field a placeholder ("Type here",
-`you@example.com` for email, "Search" or "Type a name" for a find field; a caller's own wins) in `--ink3`
-(6.5:1 on the light well, 8.4 dark, 7.1 dim), and a `type="search"` field a leading search icon. No
-lighter field token: inputs stay wells.
+An empty form must not look switched off.
+
+- **White fields.** A text field fills with `--field` (light #ffffff, dark #1d212a, booth dim the
+  well colour) and a `--ctl` hairline (4.4:1 on a card; WCAG 1.4.11 asks 3:1), no inner shadow. Hover
+  darkens the border to `--ink2`. Disabled and read-only fields take `--sf2` and `--ink2` text, so
+  they differ from empty. Wells are for tracks and plots only.
+- **Placeholders show a real example only.** `ui/Field` gives `you@example.com` (email), `https://`
+  (url) and "Search" or "Type a name" (find fields, with a leading search icon); a caller's own
+  wins. Plain text, textarea and tel have none.
+- **Textareas grow.** From `rows` lines (default 3, or sized from the limit) with
+  `field-sizing: content`, up to 24rem, then scroll; the handle resizes vertically.
+- **Optional.** `<Field optional>` adds a quiet "Optional" after the label. `FormLayout` takes a
+  `more` snippet (`moreTitle`, default "More about you"): a hairline, a small heading with
+  "Optional", then the extra fields, before the buttons.
+- **Check rows.** `Field type="checkbox"` is one row: box, label, then its hint under the label
+  (`--ink2`). The whole row is the target (at least the control height, 44px on coarse pointers), the
+  row tints on hover and shows the focus ring on keyboard focus.
 
 ### Depth and surfaces (2026-11-30)
 
@@ -213,11 +226,11 @@ already used `--e-1`; no page sets its own shadow.
 - **Card edge.** Two parts: a hairline ring in `--edge` (a touch firmer than `--ln`) and a soft low
   shadow, plus a 1px lighter inner top edge `--hi`. All live in `--e-1`.
 - **Sunken wells.** `--well` (light #ece9e2, dark #0f1217, booth dim #070a0d) with `--well-shadow` (a faint
-  inner top shadow) is for what is set INTO a card: input fields (`.input`, `Field`), `ProgressBar`
-  and `SegMeter` tracks, the `Ring` track, the plot area of `BarChart` (gridlines use
-  `--grid`, a 14% ink mix) and `EmptyState`. `AreaChart` is NOT a well (see Charts). A well is never a card and never holds a card. Input
-  borders at rest are `--ctl` (4.4:1 on a card, 3.7:1 on a well, dark 3.7 and 4.0), because a field's
-  boundary must be 3:1 (WCAG 1.4.11); the old `--ln2` border was 1.5:1.
+  inner top shadow) is only for controls set INTO a card (the desk trainer's sliders). Since
+  2026-12-01 (UI audit pass 1) nothing that reads as empty sits in a well: `ProgressBar`, `SegMeter`
+  and `Ring` tracks are a flat `--sf2` with a hairline, `BarChart` and `AreaChart` plots sit on the
+  card with `--grid` gridlines (a 14% ink mix), and `EmptyState` sits straight on its card or panel.
+  A well is never a card and never holds a card. Input fields are not wells (see "Fields, placeholders and check rows"); their border at rest is `--ctl`.
 - **Lead-card tint.** A lifted `Card` takes a wash of a job or hue background from the existing tokens:
   `wash="cam"` (a job, `--cambg`) or a hue (`--a-orangebg`); a headed lifted card with no `wash` takes
   its header's hue (Needs you is orange, the Academy lead its own). Only lifted cards take hue: a normal
@@ -226,14 +239,13 @@ already used `--e-1`; no page sets its own shadow.
   alphas). Never green, red, amber or grey (status), and the job's name still sits beside its colour.
   Worst measured pair: `--ink3` on the wash is 6.6:1 light and 4.6:1 dark (a cyan hue on the lead sky;
   job tones are higher), `--ink2` 9.6 and 7.1, links 11.7 and 5.9.
-- **Header bands (2026-11-30).** A headed `Card` band on a signed-in page is neutral: `--sf2` with the
-  faceplate lines. The card's hue lives in its `IconTile` only, so five or six cards on a screen no
+- **Header bands (2026-11-30, flat since 2026-12-01).** A headed `Card` band on a signed-in page is
+  neutral: plain `--sf2` with the hairline under it. The card's hue lives in its `IconTile` only, so five or six cards on a screen no
   longer shout in five or six colours. The lifted lead card keeps its hue wash and tints its band with
   the hue. Ink and `--ink3` on `--sf2`: 15+ and 6.9:1 light, 6.9:1 dark (6.6 dim); links 12.2 light,
   8.7 dark.
-- **Faceplate.** `--plate`: 1px lines every 4px at 5% ink (4% dark), CSS only, on the header
-  band of a headed `Card` and nowhere else (not the body, `PageHeader`, sidebar or public pages). It
-  is dropped under `data-text="large"` and below 360px wide. No image, noise, blur or glow.
+- **No faceplate.** The hatched header lines (`--plate`) were removed on 2026-12-01: on pages of eight
+  cards they read as texture for its own sake (UI audit). No image, noise, blur or glow on a band.
 - **Do.** Put a card on the page, a field or track IN a card, and one lifted element per screen. Take
   every shadow, edge and well from the tokens. **Don't.** Add a `box-shadow` of your own, put a card
   on a card, use a well as a button, tint with green, red or amber, or lift two things on one screen.
@@ -615,7 +627,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `Badge`             | `tone?` (neutral, info, ok, warn, bad, sound, pp, stream, cam, svcC, svcT), `dot?`                                                                                                                                                            | Status and job/service labels. Always words inside.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `StatusLamp`        | `state: live\|next\|off`, `label?`                                                                                                                                                                                                            | Live, Next or Off air for a service, on Watch and the My Sundays countdown. The state comes only from `serviceStatus()` in `src/lib/service-status.ts` (see "Live and next"). The live dot pulses unless reduced motion is on.                                                                                                                                                                                                                                                                                                                                   |
 | `StatusMark`        | `tone? ok\|neutral\|bad`, children (the words)                                                                                                                                                                                                | A short status with a small icon inside a table cell or list row: "Confirmed" (ok), "Not yet" (neutral, never red or warning: a blank answer is not a no), "Sam can't make it" (bad). The words carry the meaning.                                                                                                                                                                                                                                                                                                                                               |
-| `EmptyState`        | `title`, `icon?`, `compact?`, body as children, `action?` snippet                                                                                                                                                                             | Nothing yet: a plain sentence and at most one action. `compact` (icon inline) for a board column.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `EmptyState`        | `title`, `icon?`, `compact?`, body as children, `action?` snippet                                                                                                                                                                             | Nothing yet: a plain sentence and at most one action (the header's own action, repeated while the list is empty). One surface: straight on its card or panel, never a well inside a card (2026-12-01). `compact` (icon inline) for a board column.                                                                                                                                                                                                                                                                                                               |
 | `Table`             | `caption`, `captionHidden?`, `stack?`                                                                                                                                                                                                         | Data tables. With `stack`, rows become cards under 640px; give each `td` a `data-label`. Otherwise it scrolls inside its own box.                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `ProgressBar`       | `value`, `max`, `label`, `unit?`, `tone?` (a job), `status?`, `statusTone?`                                                                                                                                                                   | Checklists, training, slots filled, coverage by job. Shows "3 of 8 done" in words; `tone` fills it with the job colour (the label names the job); `status` adds a word chip on the right ("Full", "1 open", "Most needed").                                                                                                                                                                                                                                                                                                                                      |
 | `SegMeter`          | `value`, `max`, `label`, `unit?`, `tone?` (a job), `hideLabel?`                                                                                                                                                                               | Steps of a checklist (booth piece E): one segment per step, lit in ONE colour (the job, or sky), never a desk meter's green, amber and red; "2 of 4 done" beside it. Segments light from the left, 25ms apart (nothing moves under reduced motion). Over 24 steps it draws a plain bar. Maths in `src/lib/seg-meter.ts`.                                                                                                                                                                                                                                         |
@@ -784,8 +796,14 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`, `D
   writes its number inside only when it is not the whole bar (say each number once).
 - **Line and area charts sit on the card (2026-11-30).** `AreaChart` has no well: gridlines in `--grid`
   on the card surface, a thin line, and a vertical gradient fill (12% of the line colour at the top to
-  0 at the baseline); the current and lowest values stay written on their points. `BarChart` keeps its
-  well. `DumbbellChart` never draws red: over the line is `--warn` amber beside its words.
+  0 at the baseline); the current and lowest values stay written on their points. `BarChart` matches
+  it (no well either: plain card surface and `--grid` gridlines). `DumbbellChart` never draws red: over the line is `--warn` amber beside its words.
+- **The zero rule (2026-12-01).** Zero is never drawn as data. A `ProgressBar` or `SegMeter` at zero
+  draws no track and shows words instead (`zero` prop, default "Not started, 5 to go" or "None yet, 4
+  to go"); a `Meter` or `Ring` at zero shows its count in a thin dotted outline with no track or arc.
+  A `BarChart` or `AreaChart` with fewer than two non-zero points shows a sentence (`empty` prop; one
+  point reads as that point in words), and the screen-reader table stays. The
+  logic is `ui/zero.ts`, tested in `ui/zero.spec.ts`.
 - **Text stays HTML** (crisp at any width); screen readers get a table (`caption`, one row per
   item) and the drawing is hidden. Bars grow over `--dur-3`, 30ms apart; none under reduced motion.
 

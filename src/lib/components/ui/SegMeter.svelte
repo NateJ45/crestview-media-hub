@@ -5,6 +5,7 @@
 	// trouble. The words "3 of 8 done" always sit beside it. Over `MAX_SEGMENTS` steps it draws a
 	// plain bar instead, so segments never get too thin to read.
 	import { segments } from '#lib/seg-meter.js';
+	import { isZero, zeroWords } from './zero.js';
 
 	let {
 		value,
@@ -13,7 +14,8 @@
 		unit = 'done',
 		tone,
 		hideLabel = false,
-		thin = false
+		thin = false,
+		zero
 	}: {
 		value: number;
 		max: number;
@@ -25,18 +27,22 @@
 		hideLabel?: boolean;
 		/** A slimmer rail (10px) for panels and rows: the console variant. The words stay. */
 		thin?: boolean;
+		/** Words at zero, in place of the empty segments (default: "Not started, 5 to go"). */
+		zero?: string;
 	} = $props();
 
 	const lit = $derived(Math.max(0, Math.min(value, max)));
 	const segs = $derived(segments(lit, max));
 	const pct = $derived(max > 0 ? Math.round((lit / max) * 100) : 0);
+	const none = $derived(isZero(lit, max));
+	const noneWords = $derived(zero ?? zeroWords(max, unit));
 	const colour = $derived(tone ? `var(--${tone}solid)` : 'var(--sky)');
 </script>
 
 <div class="sm" class:full={max > 0 && lit === max} class:thin>
 	<div class="top" class:visually-hidden={hideLabel}>
 		<span class="label">{label}</span>
-		<span class="count">{lit} of {max} {unit}</span>
+		<span class="count" class:none>{none ? noneWords : `${lit} of ${max} ${unit}`}</span>
 	</div>
 	<div
 		class="track"
@@ -47,8 +53,11 @@
 		aria-valuenow={lit}
 		aria-valuetext="{lit} of {max} {unit}"
 		style:--seg={colour}
+		class:visually-hidden={none}
 	>
-		{#if segs.length}
+		{#if none}
+			<!-- Zero draws no track: the words above say it. -->
+		{:else if segs.length}
 			{#each segs as on, i (i)}
 				<span class="seg" class:on style:--i={i}></span>
 			{/each}
@@ -79,6 +88,9 @@
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 	}
+	.count.none {
+		font-weight: 500;
+	}
 	.track {
 		display: flex;
 		gap: 3px;
@@ -95,10 +107,8 @@
 		flex: 1;
 		min-width: 0;
 		border-radius: 3px;
-		background: var(--well);
-		box-shadow:
-			var(--well-shadow),
-			inset 0 0 0 1px var(--ln2);
+		background: var(--sf2);
+		box-shadow: inset 0 0 0 1px var(--ln2);
 	}
 	.seg.on {
 		background: var(--seg);
