@@ -262,8 +262,10 @@
 	.row.open {
 		border-color: var(--acc);
 	}
+	/* Narrow rows: the move and archive buttons wrap under the title instead of squeezing it. */
 	.bar {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-1);
 		padding-right: var(--s-2);
@@ -272,7 +274,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
-		flex: 1;
+		flex: 1 1 13rem;
 		min-width: 0;
 		min-height: var(--btn-h-lg);
 		padding: var(--s-2) var(--s-3);
@@ -303,7 +305,7 @@
 	.t {
 		flex: 1;
 		min-width: 0;
-		overflow-wrap: anywhere;
+		overflow-wrap: break-word;
 	}
 	.flag {
 		font-size: var(--t-xs);
@@ -324,6 +326,7 @@
 	.acts {
 		display: inline-flex;
 		flex: none;
+		margin-left: auto;
 	}
 	.body {
 		display: grid;
