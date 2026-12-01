@@ -1308,13 +1308,11 @@ a {
 	align-items: stretch;
 	min-width: 0;
 }
-/* Coordinator Today (docs/DESIGN.md "Coordinator overview"). */
-/* Today is a to-do list first: cards size to their content instead of stretching to the
-   tallest neighbour, and the chart row stays level. The to-do column and the who-has-confirmed
-   column are two stacks side by side from 1280px, one after the other below it. */
-.today {
-	align-items: start;
-}
+/* Coordinator Today (docs/DESIGN.md "Coordinator overview"). The to-do stack (cover and
+   gaps, swaps, last Sunday) and the side stack (first week, booth, recent changes) sit side by
+   side from 1280px, each card its own height; below it one after the other. With nothing to do
+   (`solo`) the side cards share the width instead of leaving a column empty. The numbers below
+   are an ordinary `.dash`: its rows stretch, so cards side by side are the same height. */
 .today-cols {
 	display: grid;
 	gap: var(--gutter);
@@ -1322,20 +1320,20 @@ a {
 }
 .today-cols > .stack {
 	min-width: 0;
+	gap: var(--gutter);
 }
 @media (min-width: 1280px) {
-	.today-cols {
+	.today-cols:not(.solo) {
 		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 		align-items: start;
 	}
 }
-.today > .level {
-	align-self: stretch;
-}
-/* Two short "nothing yet" cards side by side still match each other. */
-.dash > .card.line + .card.line,
-.dash > .card.line:has(+ .card.line) {
-	align-self: stretch;
+@media (min-width: 640px) {
+	.today-cols.solo > .side {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+		align-items: start;
+	}
 }
 .band {
 	margin: var(--s-4) 0 calc(var(--s-2) * -1);

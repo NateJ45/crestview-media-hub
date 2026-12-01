@@ -17,9 +17,6 @@ import {
 	trainingRow
 } from '#lib/server/training-paths.js';
 import { listPages } from '#lib/server/wiki.js';
-import { todayIso } from '#lib/server/db.js';
-import { personKey } from '#lib/server/person-key.js';
-import { loadXp } from '#lib/server/xp.js';
 import { liveCourses, passedCourses } from '#lib/server/courses.js';
 import { loadPanicDeck } from '#lib/server/panic-cards.js';
 import {
@@ -59,14 +56,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		list.find((p) => p.level === 'Training')?.job ||
 		list.find((p) => p.done > 0 && p.done < p.total)?.job ||
 		'sound';
-	const xp = await loadXp(locals, env.DB, {
-		person: personKey(locals),
-		rota: locals.rota ?? null,
-		roles: locals.roles,
-		today: todayIso()
-	}).catch(() => null);
 	return {
-		gameLevel: xp && { level: xp.level.def.level, title: xp.level.def.title, xp: xp.total },
 		paths: list,
 		job: pick,
 		intros: Object.fromEntries(paths.map((p) => [p.job, parseWiki(p.body)])),

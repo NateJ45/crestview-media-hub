@@ -40,3 +40,17 @@ describe('Needs you cover rows', () => {
 		expect(body).toMatch(/<a class="qrow[^"]*" href="\/admin\/enquiries"/);
 	});
 });
+
+describe('Needs you empty lanes', () => {
+	const all = adminQueue(input);
+	const sunday = all.filter((i) => i.when === 'sunday');
+
+	it('draws one quiet line naming the empty lanes, and no tiles for a single lane', () => {
+		expect(sunday.length).toBeGreaterThan(0);
+		const { body } = render(NeedsYou, { props: { items: sunday, weeks: [], canEdit: true } });
+		expect(body).toContain('Nothing today or later.');
+		expect(body).not.toContain('Nothing here.');
+		expect(body).not.toMatch(/class="tiles/);
+		expect(body).toContain('--lanes: 1');
+	});
+});

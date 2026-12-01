@@ -3,11 +3,13 @@
 	// search Field in the middle (`search`), the period or other always-on picks on the right
 	// (`trail`), and the filters (`end`). Under 640px the `end` filters leave the row and sit
 	// behind one worded "Filter (n)" button that opens a `Sheet`; `trail` stays in view.
-	// `active` is how many filters are in force (the number in the button). docs/DESIGN.md
-	// "Toolbar row, edge fades, sticky first column".
+	// `active` is how many filters are in force (the number in the button). Under 640px the
+	// `start` switches keep one line and scroll sideways (faded edge) rather than wrap. Inside
+	// a DataTable's `toolbar` it sits in the table's card. docs/DESIGN.md "Lists and tables".
 	import { onMount, type Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import Sheet from './Sheet.svelte';
+	import { edgeFade } from '#lib/edge-fade.js';
 
 	let {
 		start,
@@ -49,7 +51,7 @@
 </script>
 
 <div class="tb" role="group" aria-label={label} data-tour={tour}>
-	{#if start}<div class="start">{@render start()}</div>{/if}
+	{#if start}<div class="start" use:edgeFade>{@render start()}</div>{/if}
 	{#if search}<div class="mid">{@render search()}</div>{/if}
 	{#if end || trail}
 		<div class="right">
@@ -129,11 +131,28 @@
 		.tb {
 			align-items: center;
 		}
+		/* One line of switches that scrolls sideways when it does not fit, never two. */
 		.start {
 			flex: 1 1 100%;
+			flex-wrap: nowrap;
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			scrollbar-width: none;
+			/* Room for focus rings inside the scroll box. */
+			margin: -4px;
+			padding: 4px;
+		}
+		.start::-webkit-scrollbar {
+			display: none;
 		}
 		.start > :global(*) {
-			flex: 1 1 auto;
+			flex: 1 0 auto;
+		}
+		.start :global(fieldset) {
+			flex-wrap: nowrap;
+		}
+		.start :global(fieldset label) {
+			flex: 1 0 auto;
 		}
 		.mid {
 			flex: 1 1 8rem;
