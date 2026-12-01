@@ -3,6 +3,7 @@
 	// swap date, who the coordinators are and any special services, as tables.
 	import { Button, Card, DataTable, EmptyState, SetupSteps } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
+	import { splitCoordinators } from '#lib/coordinators.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import PushAdminCard from '#lib/components/pwa/PushAdminCard.svelte';
 	import SearchSetup from '#lib/components/search/SearchSetup.svelte';
@@ -12,11 +13,7 @@
 	let { data, form }: PageProps = $props();
 
 	const coordinators = $derived(
-		(data.setup?.coordinators ?? '')
-			.split(/[,;\n]+/)
-			.map((s) => s.trim())
-			.filter(Boolean)
-			.map((name) => ({ name }))
+		splitCoordinators(data.setup?.coordinators).map((name) => ({ name }))
 	);
 
 	type Svc = { name: string; before: string; after: string };
