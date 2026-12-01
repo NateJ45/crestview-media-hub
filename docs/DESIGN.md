@@ -276,10 +276,13 @@ page, never a second menu.
   has a lighter fill plus a sky bar). Links scroll with an edge fade. Search, the person's menu and
   the sync state are not here: they are in the top rail (see "Top rail"). The page is an inset
   panel with the rail across its top.
-  - **Workspace switcher:** worded options for the workspaces someone can enter: "My Sundays"
-    (`team.enter`), "Worship" (`worship.enter`) and "Coordinators" (`admin.enter`; "Editing" for
-    the worship leader, who has no rota pages). Shown at two or more; two sit side by side,
-    three stack one full-width option each (240px is too narrow for three). `/admin/**` is
+  - **Workspace switcher** (one row since 2026-12-01): the workspaces someone can enter are "My
+    Sundays" (`team.enter`), "Worship" (`worship.enter`) and "Coordinators" (`admin.enter`;
+    "Editing" for the worship leader, who has no rota pages). Shown at two or more, as ONE row
+    under the brand: the current workspace's icon tile, its name and a chevron. Pressing it opens
+    a small navy menu of links over the nav (the current one has a fill, a tick and "Current" for
+    screen readers); Esc, an outside click, Tab and navigation close it, arrows move. It is lighter
+    than the destinations under it, as in Plain's sidebar header. `/admin/**` is
     Coordinators and `/worship/**` is Worship; someone with only a worship role has no Sundays,
     so every page outside the editors (the guides and courses too) shows the Worship workspace.
   - **Three areas** (2026-11-28): the team and worship sidebars are grouped **Schedule**,
@@ -347,7 +350,7 @@ drawn whole with the page and nothing shifts. Words and per-role rules are pure 
 
 Left to right:
 
-1. **Next-Sunday chip** (`team.enter`; not in Worship): "Sun 6 Dec · Sound · 9:30" with "I'll be there"
+1. **Next-Sunday chip** (`team.enter`; not in Worship): "Sun, Dec 6 · Sound · 9:30" (the hub's one short day format, `dayDate` in `team.ts`, the same words the cards use) with "I'll be there"
    or "Not yet" (check or clock icon plus the words; calm, never red) beside it on a wide screen and
    under it on a phone. A link to My Sundays. No Sunday: a quiet "No Sundays coming up". People off
    the rota (church staff, worship-only) get nothing. The person is always `locals.rota`;
@@ -1469,11 +1472,17 @@ A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` 
 Eight people built these pages, so the three things every page shares are single components.
 
 - **Page header** (`PageHeader`, and `SlimHeader` for the cue-grid pages, which draws the same
-  tile and title): on every signed-in page ONE line: the icon tile for the page (`md`, 36px), the
-  title (`--t-xl`), a short status or count beside it, and the actions at the right. A `lede` is a
-  single muted line under the title, only where it carries information; from 900px it ends in an
-  ellipsis (full text in the tooltip) and never wraps to two lines, on a phone it may wrap.
-  Reading and form pages may keep a longer lede. Public pages keep the big serif header.
+  tile and title; header and shell pass, 2026-12-01): a fixed grid, never a wrapping cluster.
+  **Title row:** the icon tile for the page (`md`, 36px, from 480px), the title (`--t-xl`), the
+  tour "?" always right after the title, the actions at the far right (from 640px; on a phone they
+  drop under the meta line). **ONE meta line** under the title, beside the tile: `status` first
+  (600, `--ink2`), then any `meta` badges, then the `lede` muted after a small dot. From 640px it
+  is one line that ends in an ellipsis (the whole line is in the tooltip; the status and badges
+  never shrink, the lede gives way); on a phone the lede starts its own line. Pass a status OR a lede where one
+  says it all; never a count line and a subtitle that repeat each other. View tabs go under the
+  grid. The "New here?" tour invitation is NOT in the header: it is a slim strip of its own under
+  it (`TourSlot part="strip"`). Signed-in means `/my`, `/admin`, `/wiki`, `/welcome` and
+  `/worship`; public pages keep the big serif header with the lede as a paragraph.
 - **Chips** (`ui/Chip` in a `ui/ChipRow`): the only filter chip. An icon where the thing has one
   (jobs, kinds), the words, a count where useful, one selected state (tinted fill, solid ring, a tick
   in place of the icon). A button (`aria-pressed`) or a link (`aria-current`, for filters kept in
@@ -1830,6 +1839,8 @@ Library audit 3, items 2, 7, 8, 9 (coordinator half), 15 and 16.
 
 A control strip at the bottom of a live page (`LiveDock`, tagged `data-strip`) is the LAST ROW of a frame, not an overlay. The page's content sits in a scroller above it inside `.frame` (This Sunday, `SundayBridge`) or `.oframe` (the order page in the list view and on a phone), whose height is what is left of the window under its top edge and above the tab bar (`fitFrame`, `src/lib/fit-frame.ts`). Off the air the wrappers are `display: contents`, so the page flows as before. The order page's desktop grid is its own console and already ends with the strip as a row. Nothing scrolls under the strip, so no tile's label bar is ever hidden behind it; `ui:align` checks it (`data-strip` against `data-bar`). Anything else fixed to the bottom (toasts, moments) stays above the strip through `--strip-clear`, which `LiveDock` sets from its own height.
 
+The phone tab bar (`HubNav`) is sticky in the flow AFTER the page, not fixed over it, so a page's last item always ends above it (2026-12-01, checked at 390px in both themes and Large text). `AppShell` also sets `scroll-padding` on the document: a field or link that takes focus, or a `#target`, stops above the bar, the safe area and any live strip on a phone, and below the sticky rail from 1024px (WCAG 2.2, 2.4.11).
+
 ## Short pages fill the panel (2026-11-29)
 
 A page whose cards end more than about 300px above the fold at 1440x900 is filled, not left as a strip of cards over a blank area: `page-col fill` (from 1024px the page is as tall as the panel) and its last row of cards takes the rest (`flex: 1 1 auto`, cards stretch). The practice page carries "Your rounds" (your own best per drill) and "How practice works" under the drills; a volunteer's own recap carries "Where next" (and "Recent thanks" when there are some) beside "What went well". Reading pages and forms are not stretched. A table with few rows is data, not dead space.
@@ -1939,7 +1950,7 @@ One engine, no dependency. A step points at an element by `data-tour="<key>"` (s
 - **Motion:** the light glides and the card fades (`DUR.swap`, `EASE_OUT`); under reduced motion both only fade. No GSAP.
 - **Tip** (`TipPointer.svelte`): a small bordered pointer with a close `IconButton`; no dimming, no focus.
 - **Tip placement** (2026-11-30): a tip is a `popover="manual"` element, so it sits in the browser's top layer above every page layer. `placeClear` (`place.ts`) tries each side and refuses any that covers a heading, button, link, field or tab beside the target (`contentRects`); if none is clear the tip is skipped and not marked shown, never drawn over work. At most one tip a view, and none while the tour offer card (`data-tour-offer`) shows (`tipAllowed`). The `chip-swipe` tip is gone: a row that scrolls sideways shows an edge fade instead.
-- **Header:** `TourSlot` (inside `PageHeader` and `SlimHeader`) draws the "?" beside the title and the offer card after the status. The card is drawn with the page, so nothing shifts.
+- **Header:** `TourSlot` draws the "?" right after the title (`part="help"`, inside `PageHeader` and `SlimHeader`) and the offer as a slim strip of its own under the header (`part="strip"`, never inside it): info icon and words on the left, Start and "Not now" on the right, a short accent bar at the left edge. It is drawn with the page, so nothing shifts.
 
 ### Never nag
 
@@ -1994,7 +2005,7 @@ The focused editors have no shell: they draw `TourSlot part="help"` in their bar
 
 ## One overlay at a time, and the phone home (2026-11-30, fix-r2-team)
 
-- **Overlay queue** (`src/lib/overlay-rules.ts`, `src/lib/overlays.svelte.ts`; shared, so the coordinator area gets it too). Four things can sit over a signed-in page: a toast, a running tour step, a tour invitation (the header's "New here?" card or a tip pointer) and a moment (level, badge, thanks). Exactly one is visible. Priority, highest first: toast, tour, invitation, moment. A lower one that wants to show waits (the invitation card keeps its room, hidden, so nothing shifts; a moment is not drawn and its countdown has not started). A moment also waits 3 seconds after the app opens, and 12 seconds on a first-ever visit (no tour or tip recorded for the person). Components claim a place with `overlays.claim('invite' | 'moment')` and draw only while `overlays.visible` names their kind. A new overlay kind goes in `OVERLAY_PRIORITY` with a case in `overlay-rules.spec.ts`.
+- **Overlay queue** (`src/lib/overlay-rules.ts`, `src/lib/overlays.svelte.ts`; shared, so the coordinator area gets it too). Four things can sit over a signed-in page: a toast, a running tour step, a tour invitation (the "New here?" strip under the page header, or a tip pointer) and a moment (level, badge, thanks). Exactly one is visible. Priority, highest first: toast, tour, invitation, moment. A lower one that wants to show waits (the invitation card keeps its room, hidden, so nothing shifts; a moment is not drawn and its countdown has not started). A moment also waits 3 seconds after the app opens, and 12 seconds on a first-ever visit (no tour or tip recorded for the person). Components claim a place with `overlays.claim('invite' | 'moment')` and draw only while `overlays.visible` names their kind. A new overlay kind goes in `OVERLAY_PRIORITY` with a case in `overlay-rules.spec.ts`.
 - **Moment dock** (`components/game/MomentDock.svelte`, used by `Moment` and `ThanksMoment`): one compact card in the toast's own spot (phone: just above the tab bar; from 1024px: bottom right over the page gutter), a draining line as the countdown, never takes focus. It can still sit over the foot of a page; it is gone in 7 to 8 seconds.
 - **Card header** (`ui/Card.svelte`): title, figure and link or action share ONE line at every width. On a phone the title truncates to two lines; from 720px to one. When the link's words would not fit beside the title, the link drops to its arrow (its words stay as name and tooltip).
 - **Phone home** (about 1,450px for a long-serving volunteer): the hero holds date, job (one 56px row, linking to what the job involves), the two answer buttons and four 44px links; Next Sundays rows are 56px (the days away stay for screen readers unless the row has a first-Sunday note); one compact "You" card (`team/YouCard.svelte`: the two numbers, the level, the next step) replaces Your year, the level chip and Your path, which are shown from 720px; "Get set up" is a one-line card with "Show steps"; "Showing someone the ropes" shows only in the 7 days before the day. The year chart lives on Progress (`#year`). Secondary content a phone drops is `class="phone-hide"` (app.css).

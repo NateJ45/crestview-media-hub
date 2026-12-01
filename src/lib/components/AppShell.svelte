@@ -29,7 +29,7 @@
 </script>
 
 <a href="#main" class="skip">Skip to the page</a>
-<div class="app">
+<div class="app" data-app-shell>
 	<div class="side-slot"><Sidebar /></div>
 	<div class="col">
 		{#if who}<TopRail {who} />{/if}
@@ -94,6 +94,22 @@
 		position: sticky;
 		bottom: 0;
 		z-index: 10;
+	}
+	/* Fixed strips never cover content (DESIGN.md "Frame"): the tab bar sits in the flow after
+	   the page, so the last item always clears it; while scrolling, a field or link that takes
+	   focus (or a #target) stops above the bar, the safe area and any live strip, and below
+	   the sticky rail from 1024px. */
+	:global(html:has([data-app-shell])) {
+		scroll-padding-top: var(--s-3);
+		scroll-padding-bottom: calc(
+			var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + var(--strip-clear, 0px) + var(--s-3)
+		);
+	}
+	@media (min-width: 1024px) {
+		:global(html:has([data-app-shell])) {
+			scroll-padding-top: calc(var(--rail-h) + var(--s-3));
+			scroll-padding-bottom: calc(var(--strip-clear, 0px) + var(--s-3));
+		}
 	}
 	@media (min-width: 1024px) {
 		.tabs {

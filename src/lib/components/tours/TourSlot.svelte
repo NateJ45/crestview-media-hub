@@ -1,8 +1,9 @@
 <script lang="ts">
-	// What a page header carries for tours: the "?" that starts this page's tour, and the one
-	// small "New here?" card the first time (or "What's new here" after the page changed). The
-	// card is part of the header, drawn with the page, so it covers nothing and nothing shifts.
-	// It is decided once per view: it can go, but it never pops up later.
+	// What a page carries for tours: the "?" that starts this page's tour (on the title row,
+	// right after the title), and the one slim "New here?" strip the first time (or "What's new
+	// here" after the page changed). The strip is a row of its own UNDER the page header, never
+	// inside it, drawn with the page, so it covers nothing and nothing shifts. It is decided once
+	// per view: it can go, but it never pops up later. docs/DESIGN.md "Page header".
 	import { onMount, untrack } from 'svelte';
 	import { browser } from '$app/env';
 	import { page } from '$app/state';
@@ -18,8 +19,10 @@
 	import { overlays } from '#lib/overlays.svelte.js';
 	import type { TourState } from '#lib/tours/types.js';
 
-	/** Focused editors have no page header: the "?" sits in their bar and the card under it. */
-	let { part = 'both' }: { part?: 'both' | 'help' | 'card' } = $props();
+	/** `help`: the "?" alone (title rows, editor bars). `strip`: the invitation as a row under a
+	 *  page header. `card`: the same row inset by the gutter, under a focused editor's bar.
+	 *  `both`: the two together, inline (older callers). */
+	let { part = 'both' }: { part?: 'both' | 'help' | 'card' | 'strip' } = $props();
 
 	const server = $derived(page.data.tours as TourState | undefined);
 	const roles = $derived(page.data.myRoles);
@@ -100,7 +103,7 @@
 </script>
 
 {#if view && !view.off && !runOn}
-	{#if hasTour && part !== 'card'}
+	{#if hasTour && (part === 'help' || part === 'both')}
 		<span class="ask">
 			<IconButton icon="help" label="Tour of this page" onclick={help} />
 		</span>
@@ -108,6 +111,7 @@
 	{#if showing && offer && part !== 'help'}
 		<span
 			class:card-row={part === 'card'}
+			class:strip={part === 'strip' || part === 'card'}
 			class:yield={yielding}
 			inert={yielding || undefined}
 			class="offer"
@@ -120,7 +124,7 @@
 				<Icon name="info" size={18} stroke={2.4} />
 				<span>
 					<strong>{offer.changed ? "What's new here" : 'New here?'}</strong>
-					Take the 30-second tour
+					<span class="sub">Take the 30-second tour of this page</span>
 				</span>
 			</span>
 			<span class="acts">
@@ -137,22 +141,17 @@
 	.offer.yield {
 		visibility: hidden;
 	}
-	.offer.card-row {
-		display: flex;
-		margin: var(--s-2) var(--gutter) 0;
-	}
 	/* The "?" sits on the title's line without making it any taller. */
 	.ask {
 		display: inline-flex;
+		flex: none;
 		align-self: center;
 		margin-block: calc(-1 * var(--s-3));
 	}
 	.offer {
-		order: 1;
 		display: inline-flex;
 		flex-wrap: wrap;
 		align-items: center;
-		align-self: center;
 		gap: var(--s-1) var(--s-3);
 		min-width: 0;
 		padding: 2px 2px 2px var(--s-3);
@@ -160,13 +159,44 @@
 		background: var(--accbg);
 		color: var(--ink);
 		font-size: var(--t-sm);
-		margin-block: calc(-1 * var(--s-1));
+	}
+	/* A slim full-width row of its own: words on the left, the two buttons on the right, a
+	   short accent bar at the left edge so it reads as a note about the page, not content. */
+	.offer.strip {
+		display: flex;
+		position: relative;
+		min-height: var(--tap);
+		padding: var(--s-1) var(--s-1) var(--s-1) var(--s-4);
+		margin: 0 0 var(--s-2);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 18%, transparent);
+	}
+	.offer.strip::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 10px;
+		bottom: 10px;
+		width: 3px;
+		border-radius: 0 3px 3px 0;
+		background: var(--acc);
+	}
+	.offer.card-row {
+		margin: var(--s-2) var(--gutter) 0;
 	}
 	.words {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-2);
 		min-width: 0;
+	}
+	.words > span {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 0 var(--s-2);
+		min-width: 0;
+	}
+	.sub {
+		color: var(--ink2);
 	}
 	.words :global(svg) {
 		flex: none;
@@ -177,12 +207,13 @@
 		gap: var(--s-1);
 		margin-left: auto;
 	}
-	@media (max-width: 639.98px) {
-		/* A row of its own under the title, the whole width. */
-		.offer {
+	@media (max-width: 479.98px) {
+		.offer.strip {
+			padding-block: var(--s-2);
+		}
+		.offer.strip .acts {
 			flex-basis: 100%;
-			margin-block: var(--s-1) 0;
-			padding: var(--s-1) var(--s-1) var(--s-1) var(--s-3);
+			justify-content: flex-end;
 		}
 	}
 </style>
