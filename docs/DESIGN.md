@@ -54,6 +54,8 @@ Nobody gets a lesser version:
   a live page, Cmd+K as the only way to search.
 - Younger volunteers want clear roles and time asks, visible impact, serving with others
   ([Red Cross](https://www.redcross.org/red-cross-youth/news/2025/the-gen-z-volunteer-blueprint--how-nonprofits-can-recruit-and-in.html), [VolunteerHub](https://volunteerhub.com/blog/recruit-young-adults)).
+- The whole-hub UI audit of 2026-12-01 (findings by shared component and the ranked design
+  passes that follow from it) is `docs/UI-AUDIT.md`. Read it before starting a design pass.
 
 ## Tokens
 
