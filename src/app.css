@@ -18,18 +18,12 @@
 	--ln2: #d6d0c7; /* stronger lines, input borders at rest */
 	--edge: #dbd6cc; /* a card's outer hairline: a touch firmer than --ln so a white card holds its edge on --page */
 	--hi: rgba(255, 255, 255, 0.9); /* the 1px lighter inner top edge of a card */
-	--well: #ece9e2; /* sunken wells on a card: input fields, progress tracks, chart plots, empty states */
+	--well: #ece9e2; /* a sunken well for controls set INTO a card (desk trainer sliders); fields, tracks, plots and empty states sit flat since 2026-12-01 */
 	--well-shadow: inset 0 1px 3px rgba(29, 26, 24, 0.14); /* the faint inner shadow that makes a well read as sunk */
 	--ctl: #7d776e; /* control boundary at rest: 4.4:1 on a card, 3.7:1 on a well (WCAG 1.4.11 asks 3:1) */
-	/* Faceplate: fine 1px lines every 4px on a card's header band only (Card .ch), like a panel seam. */
-	--plate-a: 5%;
-	--plate: repeating-linear-gradient(
-		0deg,
-		color-mix(in srgb, var(--ink) var(--plate-a), transparent) 0 1px,
-		transparent 1px 4px
-	);
+	--field: #ffffff; /* the fill of a text field: white with the --ctl hairline, so an empty form reads as ready (wells are for tracks and plots) */
 	--wash-k: 60%; /* how much of a job or hue background washes a lifted lead card (Card wash) */
-	--grid: color-mix(in srgb, var(--ink) 14%, transparent); /* chart gridlines on a well */
+	--grid: color-mix(in srgb, var(--ink) 14%, transparent); /* chart gridlines on the card surface */
 
 	/* Text: every pair passes WCAG AA on --bg and --sf; --ink and --ink2 pass AAA */
 	--ink: #1d1a18;
@@ -472,8 +466,8 @@
 	--well: #0f1217;
 	--well-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
 	--ctl: #6b7385;
+	--field: #1d212a; /* text field fill, a step lighter than the card */
 	--wash-k: 100%; /* the dark job and hue backgrounds are already 8 to 15% alphas */
-	--plate-a: 4%;
 
 	--ink: #f3f4f7;
 	--ink2: #d3d7df;
@@ -595,8 +589,8 @@
 		--well: #0f1217;
 		--well-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
 		--ctl: #6b7385;
+		--field: #1d212a; /* text field fill, a step lighter than the card */
 		--wash-k: 100%; /* the dark job and hue backgrounds are already 8 to 15% alphas */
-		--plate-a: 4%;
 		--ink: #f3f4f7;
 		--ink2: #d3d7df;
 		--ink3: #a7aebb;
@@ -700,6 +694,7 @@
 	--edge: #1c212b;
 	--well: #070a0d;
 	--ctl: #58606f;
+	--field: var(--well); /* booth dim: fields stay dark so nothing glares */
 	--ink: #bfc5d0;
 	--ink2: #a9b0bd;
 	--ink3: #949ba9;
@@ -1514,14 +1509,13 @@ a {
 	padding: 0 var(--s-4);
 	border: 1px solid var(--ctl);
 	border-radius: var(--r-sm);
-	background: var(--well);
-	box-shadow: var(--well-shadow);
+	background: var(--field);
 	color: var(--ink);
 	font: inherit;
 	font-size: var(--t-base);
 	transition: border-color var(--dur-1) var(--press);
 }
-/* A placeholder says what to type; --ink3 is the lightest text allowed (AA on the well). */
+/* A placeholder says what to type; --ink3 is the lightest text allowed (AA on the field). */
 .input::placeholder,
 .field-input::placeholder {
 	color: var(--ink3);
@@ -1529,7 +1523,7 @@ a {
 }
 .input:hover,
 .field-input:hover {
-	border-color: var(--ink3);
+	border-color: var(--ink2);
 }
 .input:focus-visible,
 .field-input:focus-visible {
@@ -1541,8 +1535,20 @@ a {
 .field-input[aria-invalid='true'] {
 	border-color: var(--bad);
 }
+/* Disabled or read-only looks different from empty: a quiet fill and softer text. */
+.input:disabled,
+.input[readonly],
+.field-input:disabled,
+.field-input[readonly] {
+	background: var(--sf2);
+	color: var(--ink2);
+}
+/* A textarea grows with its text, from --rows lines (Field sets it), and scrolls past 24rem. */
 textarea.input {
-	min-height: 8rem;
+	field-sizing: content;
+	min-height: calc(var(--rows, 3) * 1.5em + 2 * var(--s-3) + 2px);
+	max-height: 24rem;
+	resize: vertical;
 	padding: var(--s-3) var(--s-4);
 	line-height: 1.5;
 }

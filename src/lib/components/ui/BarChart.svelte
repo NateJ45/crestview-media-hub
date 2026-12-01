@@ -2,6 +2,8 @@
 	// Vertical bars, one per item, each labelled with its value (no hunting along an axis).
 	// HTML bars on a light grid, so the text stays crisp at any width. Screen readers get
 	// the same numbers as a table. `current` marks one bar (this Sunday) with a darker fill.
+	import { chartShape } from './zero.js';
+
 	type Item = {
 		/** Main x label, short: "22". */
 		label: string;
@@ -33,7 +35,8 @@
 		overColor = 'var(--warn)',
 		overUnit,
 		solid = false,
-		current = -1
+		current = -1,
+		empty = 'Nothing to show yet.'
 	}: {
 		data: Item[];
 		/** What the chart shows, for the table caption. */
@@ -48,6 +51,8 @@
 		/** Every bar in the full colour (no lighter tint for the bars that are not current). */
 		solid?: boolean;
 		current?: number;
+		/** The sentence shown when there is nothing to chart (fewer than two non-zero bars shows a sentence too). */
+		empty?: string;
 	} = $props();
 
 	function niceMax(v: number): number {
@@ -70,74 +75,83 @@
 		return `${what}: ${words(d.value)}${overUnit ? `, ${words(d.over ?? 0, overUnit)}` : ''}`;
 	}
 	let active = $state(-1);
+	// The zero rule: fewer than two non-zero bars is a sentence, not a chart.
+	const shape = $derived(chartShape(data.map(total)));
+	const lone = $derived(data.find((d) => total(d) > 0));
+	const sentence = $derived(shape === 'one' && lone ? `${describe(lone)}.` : empty);
 </script>
 
 <figure class="bc" class:solid style:--h="{height}px" style:--c={color} style:--c2={overColor}>
-	<div class="plot">
-		<div class="grid" aria-hidden="true">
-			{#each ticks as t (t)}
-				<div class="tick" style:bottom="{(t / top) * 100}%">
-					<span>{Number.isInteger(t) ? t : t.toFixed(1)}</span>
-				</div>
-			{/each}
+	{#if shape !== 'chart'}
+		<p class="none">{sentence}</p>
+	{:else}
+		<div class="plot">
+			<div class="grid" aria-hidden="true">
+				{#each ticks as t (t)}
+					<div class="tick" style:bottom="{(t / top) * 100}%">
+						<span>{Number.isInteger(t) ? t : t.toFixed(1)}</span>
+					</div>
+				{/each}
+			</div>
+			<div class="cols" style:--n={data.length}>
+				{#each data as d, i (i)}
+					<!-- A bar is a labelled image that takes focus, so a keyboard gets the same numbers. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<div
+						class="col"
+						class:current={i === current}
+						class:active={i === active}
+						style:--i={i}
+						style:--c={d.color}
+						role="img"
+						tabindex="0"
+						aria-label={describe(d)}
+						onpointerenter={() => (active = i)}
+						onpointerleave={() => (active = -1)}
+						onfocus={() => (active = i)}
+						onblur={() => (active = -1)}
+					>
+						<span class="val" class:zero={total(d) === 0 && !d.text}>{d.text ?? total(d)}</span>
+						<!-- Nothing to draw at zero: the number above says it, with no stray line. -->
+						{#if d.parts}
+							{#each [...d.parts].reverse() as p (p.name)}
+								{#if p.value > 0}
+									<span
+										class="bar seg"
+										class:hatch={p.hatch}
+										style:height="{(p.value / top) * 100}%"
+										style:--c={p.color}
+									>
+										<!-- A lone segment's number is the total above it: say it once. -->
+										{#if p.value / top >= 0.16 && p.value !== total(d)}<span class="segval">
+												{p.value}
+											</span>{/if}
+									</span>
+								{/if}
+							{/each}
+						{:else if d.over}
+							<span class="bar over" style:height="{(d.over / top) * 100}%"></span>
+						{/if}
+						{#if d.value > 0}
+							<span class="bar" class:under={!!d.over} style:height="{(d.value / top) * 100}%"
+							></span>
+						{/if}
+					</div>
+				{/each}
+			</div>
 		</div>
-		<div class="cols" style:--n={data.length}>
+		<div class="xs" aria-hidden="true" style:--n={data.length}>
 			{#each data as d, i (i)}
-				<!-- A bar is a labelled image that takes focus, so a keyboard gets the same numbers. -->
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<div
-					class="col"
-					class:current={i === current}
-					class:active={i === active}
-					style:--i={i}
-					style:--c={d.color}
-					role="img"
-					tabindex="0"
-					aria-label={describe(d)}
-					onpointerenter={() => (active = i)}
-					onpointerleave={() => (active = -1)}
-					onfocus={() => (active = i)}
-					onblur={() => (active = -1)}
-				>
-					<span class="val" class:zero={total(d) === 0 && !d.text}>{d.text ?? total(d)}</span>
-					<!-- Nothing to draw at zero: the number above says it, with no stray line. -->
-					{#if d.parts}
-						{#each [...d.parts].reverse() as p (p.name)}
-							{#if p.value > 0}
-								<span
-									class="bar seg"
-									class:hatch={p.hatch}
-									style:height="{(p.value / top) * 100}%"
-									style:--c={p.color}
-								>
-									<!-- A lone segment's number is the total above it: say it once. -->
-									{#if p.value / top >= 0.16 && p.value !== total(d)}<span class="segval">
-											{p.value}
-										</span>{/if}
-								</span>
-							{/if}
-						{/each}
-					{:else if d.over}
-						<span class="bar over" style:height="{(d.over / top) * 100}%"></span>
-					{/if}
-					{#if d.value > 0}
-						<span class="bar" class:under={!!d.over} style:height="{(d.value / top) * 100}%"></span>
-					{/if}
-				</div>
+				<span class="x" class:current={i === current}>
+					<strong>{d.label}</strong>{#if d.sub && (i === 0 || d.sub !== data[i - 1].sub)}<small>
+							{d.sub}
+						</small>{:else if d.sub}<small aria-hidden="true">&nbsp;</small>{/if}
+				</span>
 			{/each}
 		</div>
-	</div>
-	<div class="xs" aria-hidden="true" style:--n={data.length}>
-		{#each data as d, i (i)}
-			<span class="x" class:current={i === current}>
-				<strong>{d.label}</strong>{#if d.sub && (i === 0 || d.sub !== data[i - 1].sub)}<small>
-						{d.sub}
-					</small>{:else if d.sub}<small aria-hidden="true">&nbsp;</small>{/if}
-			</span>
-		{/each}
-	</div>
-	<p class="read" aria-hidden="true">{active >= 0 ? describe(data[active]) : ''}</p>
-	<table class="visually-hidden" aria-hidden="true">
+		<p class="read" aria-hidden="true">{active >= 0 ? describe(data[active]) : ''}</p>
+	{/if}
+	<table class="visually-hidden" aria-hidden={shape === 'chart' ? 'true' : undefined}>
 		<caption>{caption}</caption>
 		<tbody>
 			{#each data as d, i (i)}
@@ -168,15 +182,15 @@
 		height: var(--h);
 		margin-top: var(--s-6);
 	}
-	/* The plot area is a well: sunk a little below the card, the axis labels stay on the card. */
-	.plot::before {
-		content: '';
-		position: absolute;
-		inset: 0 0 0 var(--axis);
-		z-index: -1;
-		border-radius: var(--r-sm);
-		background: var(--well);
-		box-shadow: var(--well-shadow);
+	/* The plot sits on the card surface with --grid gridlines, like AreaChart (no well). */
+	.none {
+		margin: 0;
+		display: flex;
+		align-items: center;
+		min-height: calc(var(--h) * 0.4);
+		font-size: var(--t-base);
+		color: var(--ink2);
+		text-align: left;
 	}
 	.grid {
 		position: absolute;

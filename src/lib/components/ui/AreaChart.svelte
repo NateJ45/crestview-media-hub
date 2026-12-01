@@ -3,6 +3,8 @@
 	// The SVG stretches to the card; dots, labels and the axis are HTML so text stays crisp.
 	// Points sit in columns like BarChart's, so the two line up when stacked. Screen
 	// readers get the numbers as a table.
+	import { chartShape } from './zero.js';
+
 	type Point = { label: string; sub?: string; value: number; long?: string };
 
 	let {
@@ -12,7 +14,8 @@
 		format = (v: number) => `${v}%`,
 		height = 180,
 		color = 'var(--sky)',
-		current = -1
+		current = -1,
+		empty = 'Nothing to show yet.'
 	}: {
 		data: Point[];
 		caption: string;
@@ -21,6 +24,8 @@
 		height?: number;
 		color?: string;
 		current?: number;
+		/** The sentence shown when there is nothing to chart (fewer than two non-zero points shows a sentence too). */
+		empty?: string;
 	} = $props();
 
 	const uid = $props.id();
@@ -37,47 +42,59 @@
 	const ticks = $derived([max, max / 2, 0]);
 	// Values are written on the current point and the lowest one; the axis reads the rest.
 	const low = $derived(data.reduce((m, d, i) => (m < 0 || d.value < data[m].value ? i : m), -1));
+	// The zero rule: fewer than two non-zero points is a sentence, not a chart.
+	const shape = $derived(chartShape(data.map((d) => d.value)));
+	const lone = $derived(data.find((d) => d.value > 0));
+	const sentence = $derived(
+		shape === 'one' && lone
+			? `${lone.long ?? `${lone.label} ${lone.sub ?? ''}`.trim()}: ${format(lone.value)}.`
+			: empty
+	);
 </script>
 
 <figure class="ac" style:--h="{height}px" style:--c={color}>
-	<div class="plot" aria-hidden="true">
-		{#each ticks as t (t)}
-			<div class="tick" style:bottom="{(t / max) * 100}%"><span>{format(t)}</span></div>
-		{/each}
-		<div class="draw">
-			<svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
-				<defs>
-					<linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-						<stop offset="0" stop-color="var(--c)" stop-opacity="0.12" />
-						<stop offset="1" stop-color="var(--c)" stop-opacity="0" />
-					</linearGradient>
-				</defs>
-				<path class="area" d={area} fill="url(#{gid})" />
-				<path class="line" d={line} />
-			</svg>
+	{#if shape !== 'chart'}
+		<p class="none">{sentence}</p>
+	{:else}
+		<div class="plot" aria-hidden="true">
+			{#each ticks as t (t)}
+				<div class="tick" style:bottom="{(t / max) * 100}%"><span>{format(t)}</span></div>
+			{/each}
+			<div class="draw">
+				<svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+					<defs>
+						<linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+							<stop offset="0" stop-color="var(--c)" stop-opacity="0.12" />
+							<stop offset="1" stop-color="var(--c)" stop-opacity="0" />
+						</linearGradient>
+					</defs>
+					<path class="area" d={area} fill="url(#{gid})" />
+					<path class="line" d={line} />
+				</svg>
+				{#each data as d, i (i)}
+					<span
+						class="dot"
+						class:current={i === current}
+						class:low={i === low}
+						style:left="{xs[i]}%"
+						style:top="{ys[i]}%"
+						style:--i={i}
+					>
+						<span class="val">{format(d.value)}</span>
+					</span>
+				{/each}
+			</div>
+		</div>
+		<div class="xs" aria-hidden="true" style:--n={data.length}>
 			{#each data as d, i (i)}
-				<span
-					class="dot"
-					class:current={i === current}
-					class:low={i === low}
-					style:left="{xs[i]}%"
-					style:top="{ys[i]}%"
-					style:--i={i}
-				>
-					<span class="val">{format(d.value)}</span>
+				<span class="x" class:current={i === current}>
+					<strong>{d.label}</strong>{#if d.sub && (i === 0 || d.sub !== data[i - 1].sub)}<small>
+							{d.sub}
+						</small>{:else if d.sub}<small aria-hidden="true">&nbsp;</small>{/if}
 				</span>
 			{/each}
 		</div>
-	</div>
-	<div class="xs" aria-hidden="true" style:--n={data.length}>
-		{#each data as d, i (i)}
-			<span class="x" class:current={i === current}>
-				<strong>{d.label}</strong>{#if d.sub && (i === 0 || d.sub !== data[i - 1].sub)}<small>
-						{d.sub}
-					</small>{:else if d.sub}<small aria-hidden="true">&nbsp;</small>{/if}
-			</span>
-		{/each}
-	</div>
+	{/if}
 	<table class="visually-hidden">
 		<caption>{caption}</caption>
 		<tbody>
@@ -107,7 +124,16 @@
 		margin-top: var(--s-6);
 	}
 	/* The plot sits on the card surface (no well): gridlines and a soft vertical fill, like Mixpanel and
-	   Origin. Bar charts keep their well. */
+	   Origin. BarChart matches. */
+	.none {
+		margin: 0;
+		display: flex;
+		align-items: center;
+		min-height: calc(var(--h) * 0.4);
+		font-size: var(--t-base);
+		color: var(--ink2);
+		text-align: left;
+	}
 	.tick {
 		position: absolute;
 		left: 0;

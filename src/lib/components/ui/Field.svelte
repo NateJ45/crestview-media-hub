@@ -8,7 +8,10 @@
 	//     control; it warns (never red) from 90% and only reads aloud from there.
 	//   checkbox: <Field type="checkbox" bind:checked label="Send me a reminder" />
 	//     posts "on" when ticked, or its own `value` when you give one (needed for several
-	//     boxes sharing a name).
+	//     boxes sharing a name). It is a whole-row target: label, then the hint under it.
+	//   optional: <Field optional ... /> adds a quiet "Optional" after the label text.
+	// Placeholders only show a real example (email, url, search, or a caller's own); a plain
+	// text field or textarea has none, so an empty field is white, not greyed out.
 	// With children, pass your own control and spread the attributes it is given:
 	//   <Field label="Notes" id="n">{#snippet children(a)}<textarea class="input" {...a}></textarea>{/snippet}</Field>
 	import type { Snippet } from 'svelte';
@@ -37,6 +40,7 @@
 		max,
 		icon,
 		hideLabel = false,
+		optional = false,
 		children,
 		...rest
 	}: {
@@ -51,7 +55,7 @@
 		checked?: boolean;
 		/** For `type="select"`. */
 		options?: { value: string; label: string }[];
-		/** For `type="textarea"`. Default: sized from the limit, else 4. */
+		/** For `type="textarea"`. Default: sized from the limit, else 3; it grows with its text. */
 		rows?: number;
 		/** A character limit to count against (text, email, url, tel, search, password and
 		 *  textarea; `maxlength` is used when this is not given). On a number field it is the
@@ -61,6 +65,8 @@
 		icon?: IconName;
 		/** Keep the label for screen readers only (a search box in a toolbar). */
 		hideLabel?: boolean;
+		/** Say "Optional" after the label text. */
+		optional?: boolean;
 		children?: Snippet<[ControlAttrs]>;
 	} & Omit<HTMLInputAttributes, 'value' | 'checked' | 'children' | 'type'> = $props();
 
@@ -76,7 +82,7 @@
 	});
 	const used = $derived(String(value ?? '').length);
 	const count = $derived(counterFor(used, limit));
-	const sizedRows = $derived(rows ?? (limit ? Math.min(8, Math.max(2, Math.ceil(limit / 80))) : 4));
+	const sizedRows = $derived(rows ?? (limit ? Math.min(8, Math.max(2, Math.ceil(limit / 80))) : 3));
 
 	const attrs = $derived<ControlAttrs>({
 		id,
@@ -91,13 +97,12 @@
 		...(type ? { type } : {}),
 		...(!countable && max !== undefined ? { max } : {})
 	} as HTMLInputAttributes);
-	// An empty field must not read as switched off: every text field carries a placeholder (a caller's
-	// own wins) and a find field a leading search icon.
+	// A placeholder shows only a real example: a caller's own wins, then email, url and search. Plain
+	// text, textarea and tel get none (the field is white, so empty does not read as off). A find
+	// field gets a leading search icon.
 	const ph = $derived.by(() => {
 		if (rest.placeholder !== undefined) return rest.placeholder;
-		if (type === undefined || type === 'text' || type === 'textarea') return 'Type here';
 		if (type === 'email') return 'you@example.com';
-		if (type === 'tel') return 'Phone number';
 		if (type === 'url') return 'https://';
 		if (type === 'search') return /^find /i.test(label) ? `Type ${label.slice(5)}` : 'Search';
 		return undefined;
@@ -108,17 +113,19 @@
 
 {#if type === 'checkbox'}
 	<div class="field">
-		<label class="check" for={id}>
+		<div class="check-row">
 			<!-- No value given: leave the attribute off, so the box posts "on". -->
 			<input type="checkbox" class="box" bind:checked {...attrs} {...rest} {...ownValue} />
-			<span class="label">{label}</span>
-		</label>
-		{#if hint}<p class="hint hint-check" id="{id}-hint">{hint}</p>{/if}
+			<label class="label check-label" for={id}>{label}</label>
+			{#if hint}<p class="hint hint-check" id="{id}-hint">{hint}</p>{/if}
+		</div>
 		{#if error}<p class="err" id="{id}-err">{error}</p>{/if}
 	</div>
 {:else}
 	<div class="field">
-		<label class="label" class:sr={hideLabel} for={id}>{label}</label>
+		<label class="label" class:sr={hideLabel} for={id}>
+			{label}{#if optional}<span class="opt">Optional</span>{/if}
+		</label>
 		{#if hint}<p class="hint" id="{id}-hint">{hint}</p>{/if}
 		{#if children}
 			{@render children(attrs)}
@@ -132,6 +139,7 @@
 			<textarea
 				class="input"
 				rows={sizedRows}
+				style:--rows={sizedRows}
 				bind:value
 				{...attrs}
 				{...rest as object}
@@ -192,8 +200,11 @@
 		color: var(--ink3);
 		margin-top: -2px;
 	}
-	.hint-check {
-		margin: 0 0 0 calc(1.25rem + var(--s-2));
+	.opt {
+		margin-left: var(--s-2);
+		font-size: var(--t-sm);
+		font-weight: 500;
+		color: var(--ink3);
 	}
 	.count {
 		margin: 0;
@@ -218,29 +229,58 @@
 		font-weight: 600;
 		color: var(--bad);
 	}
-	.check {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: var(--btn-h);
-		cursor: pointer;
+	/* A check row: box in column 1, label then hint in column 2. The label's ::after covers the
+	   row, so a click anywhere on it ticks the box. */
+	.check-row {
+		position: relative;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: var(--s-3);
+		align-items: start;
+		padding: var(--s-2) var(--s-3);
+		margin-inline: calc(-1 * var(--s-3));
+		border-radius: var(--r-md);
+		min-height: max(var(--btn-h), var(--tap, 44px));
+		transition: background-color var(--dur-1) var(--press);
 	}
-	.check .label {
+	@media (hover: hover) {
+		.check-row:hover {
+			background: var(--sf2);
+		}
+	}
+	.check-row:has(.box:focus-visible) {
+		outline: 3px solid var(--acc);
+		outline-offset: 0;
+	}
+	.check-label {
+		grid-column: 2;
+		cursor: pointer;
 		font-weight: 600;
 	}
+	.check-label::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
 	.box {
-		flex-shrink: 0;
-		width: 1.25rem;
-		height: 1.25rem;
-		margin: 0;
+		grid-column: 1;
+		grid-row: 1;
+		width: 1.375rem;
+		height: 1.375rem;
+		/* centre the box on the label's first line */
+		margin: calc((1.4em - 1.375rem) / 2) 0 0;
 		padding: 0;
 		accent-color: var(--acc);
 		cursor: pointer;
 	}
 	.box:focus-visible {
-		outline: 3px solid var(--acc);
-		outline-offset: -2px;
-		border-radius: var(--r-sm);
+		outline: none;
+	}
+	.hint-check {
+		grid-column: 2;
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.lead {
 		position: relative;
