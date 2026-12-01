@@ -24,11 +24,11 @@
 		EmptyState,
 		Field,
 		JobCell,
+		MoreColumns,
 		Segmented,
 		StatusMark,
 		Toolbar
 	} from '#lib/components/ui/index.js';
-	import Icon from '#lib/components/Icon.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import SupervisionCard from '#lib/components/minors/SupervisionCard.svelte';
 	import EditCell from '../EditCell.svelte';
@@ -55,31 +55,8 @@
 	}
 	let showEarlier = $state(false);
 
-	// The grid box scrolls sideways when the columns do not fit: a worded "More columns" button
-	// on the head scrolls on (the fade alone was too quiet a cue).
+	// The grid box scrolls sideways when the columns do not fit: "More columns" on its head.
 	let gridBox = $state<HTMLElement>();
-	let gridMore = $state(false);
-	function gridMeasure() {
-		if (!gridBox) return;
-		gridMore = gridBox.scrollLeft < gridBox.scrollWidth - gridBox.clientWidth - 2;
-	}
-	function gridOn() {
-		if (!gridBox) return;
-		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const first = gridBox.querySelector('th');
-		gridBox.scrollBy({
-			left: Math.max(160, gridBox.clientWidth - (first?.offsetWidth ?? 0) - 48),
-			behavior: calm ? 'auto' : 'smooth'
-		});
-	}
-	$effect(() => {
-		if (!gridBox) return;
-		void gridKeys;
-		gridMeasure();
-		const ro = new ResizeObserver(gridMeasure);
-		ro.observe(gridBox);
-		return () => ro.disconnect();
-	});
 	// A phone shows the next few Sundays, the rest one tap away (the grid has them all).
 	const PHONE_ROWS = 4;
 	let allOnPhone = $state(false);
@@ -259,7 +236,8 @@
 			{/snippet}
 			{#snippet trail()}
 				{#if layout === 'grid'}
-					<span class="svc-pick">
+					<!-- A phone row has no job columns to narrow (global .phone-hide). -->
+					<span class="phone-hide">
 						<Segmented
 							name="sched-service"
 							legend="Which service's jobs to show"
@@ -302,7 +280,6 @@
 					data-tour="schedule-board"
 					use:edgeFade={{ left: false }}
 					bind:this={gridBox}
-					onscroll={gridMeasure}
 				>
 					<table>
 						<caption class="visually-hidden">
@@ -386,12 +363,7 @@
 						</tbody>
 					</table>
 				</div>
-				{#if gridMore}
-					<button type="button" class="more" onclick={gridOn}>
-						More columns
-						<Icon name="chevron" size={16} stroke={2.4} />
-					</button>
-				{/if}
+				<MoreColumns box={gridBox} />
 			</div>
 			{#if shownServices.length > PHONE_ROWS}
 				<div class="phone-more">
@@ -675,48 +647,9 @@
 	.phone-more {
 		display: none;
 	}
-	.svc-pick {
-		display: contents;
-	}
 	.gridwrap {
 		position: relative;
 		min-width: 0;
-	}
-	.more {
-		display: none;
-	}
-	@media (min-width: 720px) {
-		.more {
-			position: absolute;
-			top: 0;
-			right: 0;
-			z-index: 4;
-			display: inline-flex;
-			align-items: center;
-			gap: 4px;
-			height: 2.5rem;
-			padding: 0 var(--s-3) 0 var(--s-4);
-			border: 0;
-			border-left: 1px solid var(--ln);
-			border-bottom: 1px solid var(--ln);
-			border-radius: 0 var(--r-lg) 0 var(--r-sm);
-			background: var(--sf2);
-			color: var(--acc);
-			font: inherit;
-			font-size: var(--t-sm);
-			font-weight: 700;
-			cursor: pointer;
-		}
-		.more:hover {
-			background: var(--accbg);
-		}
-		.more:active {
-			transform: scale(0.97);
-		}
-		.more:focus-visible {
-			outline: 3px solid var(--acc);
-			outline-offset: -3px;
-		}
 	}
 	/* A phone: one row a Sunday (date and how it stands); the jobs are in the panel it opens. */
 	@media (max-width: 719px) {
@@ -753,17 +686,10 @@
 		.phone-more {
 			display: block;
 		}
-		/* A phone row has no job columns, so there is nothing for the service switch to narrow. */
-		.svc-pick {
-			display: none;
-		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		tbody tr {
 			transition: none;
-		}
-		.more:active {
-			transform: none;
 		}
 	}
 </style>

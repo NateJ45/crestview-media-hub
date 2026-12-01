@@ -25,6 +25,8 @@
 	import Badge from './Badge.svelte';
 	import Icon from '../Icon.svelte';
 	import JobCell from './JobCell.svelte';
+	import MoreColumns from './MoreColumns.svelte';
+	import { goto } from '$app/navigation';
 	import { listFlip } from '#lib/motion.js';
 	import { edgeFade } from '#lib/edge-fade.js';
 	import {
@@ -110,22 +112,26 @@
 	let box = $state<HTMLElement>();
 	let over = $state(false);
 	let moved = $state(false);
-	let moreRight = $state(false);
+	let headTop = $state(0);
 	function measure() {
 		if (!box) return;
 		const wide = matchMedia('(min-width: 720px)').matches;
 		const room = box.scrollWidth - box.clientWidth;
 		over = wide && room > 2;
 		moved = over && box.scrollLeft > 2;
-		moreRight = over && box.scrollLeft < room - 2;
+		headTop = box.querySelector('thead')?.offsetTop ?? 0;
 	}
-	function scrollOn() {
-		if (!box) return;
-		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const first = box.querySelector('th');
-		const step = box.clientWidth - (first?.offsetWidth ?? 0) - 48;
-		box.scrollBy({ left: Math.max(160, step), behavior: calm ? 'auto' : 'smooth' });
+	// In the scrolling box the first column is sticky, which keeps the row link's overlay to
+	// that cell; a press anywhere else on the row (not on a control) follows the same link.
+	// Mouse and touch only: the link in the first cell stays the one keyboard stop.
+	function rowPress(e: MouseEvent, row: T, link: string | null | undefined) {
+		if (!over) return;
+		const t = e.target as HTMLElement;
+		if (t.closest('a, button, input, select, textarea, label, summary')) return;
+		if (link) goto(link);
+		else onrowclick?.(row);
 	}
+
 	onMount(() => {
 		measure();
 		const ro = new ResizeObserver(measure);
@@ -226,7 +232,14 @@
 				<tbody>
 					{#each sorted as row (rowKey(row))}
 						{@const link = href?.(row)}
-						<tr class:clickable={!!link || !!onrowclick} class:linked={!!link} animate:listFlip>
+						<!-- The row press is a pointer shortcut; the first cell's link or button is the real control. -->
+						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+						<tr
+							class:clickable={!!link || !!onrowclick}
+							class:linked={!!link}
+							onclick={link || onrowclick ? (e) => rowPress(e, row, link) : undefined}
+							animate:listFlip
+						>
 							{#each columns as col, ci (col.key)}
 								{@const isPrimary = col.key === primary}
 								{@const blank = !isPrimary && isBlank(row, col)}
@@ -239,7 +252,7 @@
 									class:blank
 									class:second={!isPrimary && roles[ci] === 'secondary'}
 									class:status={!isPrimary && roles[ci] === 'status'}
-									class:meta={!isPrimary && roles[ci] === 'meta'}
+									class:meta={!isPrimary && roles[ci] === 'meta' && col.type !== 'actions'}
 									class:detail={!isPrimary && roles[ci] === 'detail'}
 									class:tile={!isPrimary && roles[ci] === 'tile'}
 									class:phone-hide={roles[ci] === 'hide' || !!col.phoneHide?.(row)}
@@ -265,12 +278,7 @@
 				</tbody>
 			</table>
 		</div>
-		{#if moreRight}
-			<button type="button" class="more" onclick={scrollOn}>
-				More columns
-				<Icon name="chevron" size={16} stroke={2.4} />
-			</button>
-		{/if}
+		<MoreColumns box={over ? box : undefined} top={headTop} flush={!!toolbar} />
 	</div>
 	{#if sorted.length === 0 && empty}
 		<div class="empty">{@render empty()}</div>
@@ -490,9 +498,6 @@
 		padding: var(--s-8) var(--s-5);
 		border-top: 1px solid var(--ln);
 	}
-	.more {
-		display: none;
-	}
 
 	/* From 720px, a table wider than its panel scrolls in its own box (measured: `over`). */
 	@media (min-width: 720px) {
@@ -525,44 +530,12 @@
 			box-shadow: inset -1px 0 0 var(--ln2);
 		}
 		@media (hover: hover) {
+			.over tr.clickable {
+				cursor: pointer;
+			}
 			.over tr.clickable:hover td:first-child {
 				background: var(--sf2);
 			}
-		}
-		/* The worded cue: sits in the head row, over the faded right edge. */
-		.more {
-			position: absolute;
-			top: 0;
-			right: 0;
-			z-index: 4;
-			display: inline-flex;
-			align-items: center;
-			gap: 4px;
-			height: 2.5rem;
-			padding: 0 var(--s-3) 0 var(--s-4);
-			border: 0;
-			border-left: 1px solid var(--ln);
-			border-top-right-radius: var(--r-lg);
-			background: var(--sf2);
-			color: var(--acc);
-			font: inherit;
-			font-size: var(--t-sm);
-			font-weight: 700;
-			cursor: pointer;
-			transition: background-color var(--dur-1) var(--press);
-		}
-		.has-tools .more {
-			border-top-right-radius: 0;
-		}
-		.more:hover {
-			background: var(--accbg);
-		}
-		.more:active {
-			transform: scale(0.97);
-		}
-		.more:focus-visible {
-			outline: 3px solid var(--acc);
-			outline-offset: -3px;
 		}
 	}
 
@@ -763,12 +736,8 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.arrow,
-		.more {
+		.arrow {
 			transition: none;
-		}
-		.more:active {
-			transform: none;
 		}
 	}
 </style>

@@ -28,6 +28,7 @@ export { default as StatusMark } from './StatusMark.svelte';
 export { default as StatusLamp } from './StatusLamp.svelte';
 export { default as SegMeter } from './SegMeter.svelte';
 export { default as DataTable } from './DataTable.svelte';
+export { default as MoreColumns } from './MoreColumns.svelte';
 export { default as Toolbar } from './Toolbar.svelte';
 export { default as Segmented } from './Segmented.svelte';
 export { default as Avatar } from './Avatar.svelte';

@@ -52,12 +52,14 @@
 			minWidth: '13rem'
 		},
 		{ key: 'status', label: 'Status', type: 'custom', role: 'status' },
+		// The phone row keeps the way to reach them; the address is in the table and on the
+		// person's page (global .phone-hide).
 		{
 			key: 'best',
 			label: 'Best way to reach',
 			type: 'custom',
 			role: 'secondary',
-			phoneHide: (p) => !p.best && !p.email
+			phoneHide: (p) => !p.best
 		},
 		{ key: 'services', label: 'Services', type: 'text', value: (p) => p.services, role: 'meta' },
 		{
@@ -127,7 +129,9 @@
 				{#if p.until}<span class="until adm-meta">until {fmtDay(p.until)}</span>{/if}
 			{:else if col.key === 'best'}
 				{p.best}
-				{#if p.email}<span class="email"><a href="mailto:{p.email}">{p.email}</a></span>{/if}
+				{#if p.email}<span class="phone-hide">
+						<br /><a href="mailto:{p.email}">{p.email}</a>
+					</span>{/if}
 			{:else}
 				{#each notes(p) as n (n)}<span class="line">{n}</span>{/each}
 			{/if}
@@ -145,24 +149,8 @@
 		display: block;
 		white-space: nowrap;
 	}
-	.email {
-		display: block;
-		white-space: nowrap;
-	}
-	.email a {
-		overflow-wrap: normal;
-	}
-	/* The phone row keeps the way to reach them; the address is on the person's page. */
-	@media (max-width: 719px) {
-		.email {
-			display: none;
-		}
-	}
 	.line {
 		display: block;
 		font-size: var(--t-sm);
-	}
-	a {
-		overflow-wrap: anywhere;
 	}
 </style>
