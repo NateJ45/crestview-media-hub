@@ -1,24 +1,37 @@
 <script lang="ts" generics="T">
 	// The one table for lists of things (people, Sundays, enquiries, files). Typed columns:
 	// text, person (Avatar + name + a second line), chip (Badge), job (JobCell), date, number
-	// and actions. From 720px it is a real table that fills its width, with a sticky head;
-	// below, every row becomes a card of "label: value" lines, so nothing scrolls sideways.
+	// and actions. docs/DESIGN.md "Lists and tables".
 	//
-	// A whole row is one link (`href`) or one button (`onrowclick`): the first cell holds the
+	// From 720px it is a real table that fills its width, with a sticky head. When its columns
+	// need more room than the panel has, it scrolls sideways inside its own box: the first
+	// column stays put (a hairline once it has moved), the right edge fades and a worded
+	// "More columns" button in the head scrolls on. The box is a labelled region that takes
+	// focus, so arrow keys scroll it too. Blank cells show a faint dash.
+	//
+	// Below 720px each row is a compact phone row in the ListRow shape: the `primary` cell as
+	// the title (with the link and a chevron), one `status` chip beside it, a muted line of
+	// `secondary` and `meta` cells joined by dots, then any `detail` lines. Blank cells are
+	// dropped, so a card is never "Preferences: None".
+	//
+	// A whole row is one link (`href`) or one button (`onrowclick`): the primary cell holds the
 	// real <a> or <button>, stretched over the row, so keyboard and screen readers get a single
 	// stop per row. Actions cells sit above it and keep their own controls. A column with
-	// `sortable` gets a worded header button (sorted in place, `aria-sort` on the head). The
-	// sort buttons are hidden on phones, where rows are cards. `empty` fills the body when
-	// there are no rows. `custom` columns draw their cell with the `cell` snippet.
-	import type { Snippet } from 'svelte';
+	// `sortable` gets a worded header button (`aria-sort` on the head). `empty` fills the body
+	// when there are no rows; `toolbar` is the one row of controls at the top of the table's
+	// card (search, a Segmented, filters).
+	import { onMount, type Snippet } from 'svelte';
 	import Avatar from './Avatar.svelte';
 	import Badge from './Badge.svelte';
 	import Icon from '../Icon.svelte';
 	import JobCell from './JobCell.svelte';
 	import { listFlip } from '#lib/motion.js';
+	import { edgeFade } from '#lib/edge-fade.js';
 	import {
 		cellText,
+		isBlank,
 		nextSort,
+		phoneRole,
 		primaryKey,
 		sortRows,
 		type Column,
@@ -38,7 +51,8 @@
 		empty,
 		cell,
 		actions,
-		rowActions
+		rowActions,
+		toolbar
 	}: {
 		columns: Column<T>[];
 		rows: readonly T[];
@@ -65,6 +79,8 @@
 		 * hovered or anything in it has focus; always shown on touch screens and on phones.
 		 */
 		rowActions?: Snippet<[T]>;
+		/** One row of controls (a `Toolbar`) at the top of the table's card. */
+		toolbar?: Snippet;
 	} = $props();
 
 	const sorted = $derived(
@@ -80,6 +96,8 @@
 	// The marked (else first non-actions) column carries the row's link or button.
 	const primary = $derived(primaryKey(columns));
 	const roled = $derived(columns.some((c) => c.role));
+	const roles = $derived(columns.map((c) => phoneRole(c, roled)));
+	const avatarLead = $derived(columns.find((c) => c.key === primary)?.type === 'person');
 
 	function ariaSort(col: Column<T>): 'ascending' | 'descending' | 'none' | undefined {
 		if (!col.sortable) return undefined;
@@ -87,6 +105,37 @@
 		return sort.dir === 'asc' ? 'ascending' : 'descending';
 	}
 	const isEnd = (c: Column<T>) => (c.align ?? (c.type === 'number' ? 'end' : 'start')) === 'end';
+
+	// Wide tables: scroll sideways inside the box only when the columns do not fit.
+	let box = $state<HTMLElement>();
+	let over = $state(false);
+	let moved = $state(false);
+	let moreRight = $state(false);
+	function measure() {
+		if (!box) return;
+		const wide = matchMedia('(min-width: 720px)').matches;
+		const room = box.scrollWidth - box.clientWidth;
+		over = wide && room > 2;
+		moved = over && box.scrollLeft > 2;
+		moreRight = over && box.scrollLeft < room - 2;
+	}
+	function scrollOn() {
+		if (!box) return;
+		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const first = box.querySelector('th');
+		const step = box.clientWidth - (first?.offsetWidth ?? 0) - 48;
+		box.scrollBy({ left: Math.max(160, step), behavior: calm ? 'auto' : 'smooth' });
+	}
+	onMount(() => {
+		measure();
+		const ro = new ResizeObserver(measure);
+		if (box) {
+			ro.observe(box);
+			const t = box.querySelector('table');
+			if (t) ro.observe(t);
+		}
+		return () => ro.disconnect();
+	});
 </script>
 
 {#snippet body(row: T, col: Column<T>)}
@@ -113,81 +162,116 @@
 	{/if}
 {/snippet}
 
-<div class="dt" data-tour="data-table">
-	<table class:roled class:flat={!sticky}>
-		<caption class:visually-hidden={captionHidden}>{caption}</caption>
-		<thead hidden={sorted.length === 0 && !!empty}>
-			<tr>
-				{#each columns as col (col.key)}
-					<th
-						scope="col"
-						class:end={isEnd(col)}
-						class:act={col.type === 'actions'}
-						aria-sort={ariaSort(col)}
-					>
-						{#if col.sortable}
-							<button
-								type="button"
-								class="sortbtn"
-								onclick={() => (sort = nextSort(sort, col.key))}
+<div
+	class="dt"
+	class:over
+	class:moved
+	class:has-tools={!!toolbar}
+	data-tour="data-table"
+	style:--first-min={columns[0]?.minWidth}
+>
+	{#if toolbar}<div class="tools">{@render toolbar()}</div>{/if}
+	<div class="frame">
+		<!-- A labelled region that takes focus only matters while it scrolls; it is harmless when it does not. -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div
+			class="box"
+			bind:this={box}
+			onscroll={measure}
+			use:edgeFade={{ left: false }}
+			role={over ? 'region' : undefined}
+			aria-label={over ? `${caption}, scrolls sideways` : undefined}
+			tabindex={over ? 0 : undefined}
+		>
+			<table class:roled class:flat={!sticky} class:avlead={avatarLead}>
+				<caption class:visually-hidden={captionHidden}>{caption}</caption>
+				<thead hidden={sorted.length === 0 && !!empty}>
+					<tr>
+						{#each columns as col (col.key)}
+							<th
+								scope="col"
+								class:end={isEnd(col)}
+								class:act={col.type === 'actions'}
+								aria-sort={ariaSort(col)}
+								style:min-width={col.minWidth}
 							>
-								<span>{col.label}</span>
-								<span
-									class="arrow"
-									class:on={sort?.key === col.key}
-									class:desc={sort?.key === col.key && sort.dir === 'desc'}
-									aria-hidden="true"
-								>
-									<Icon name="arrow-up" size={16} stroke={2.4} />
-								</span>
-							</button>
-						{:else if col.type === 'actions'}
-							<span class="visually-hidden">{col.label}</span>
-						{:else}
-							{col.label}
+								{#if col.sortable}
+									<button
+										type="button"
+										class="sortbtn"
+										onclick={() => (sort = nextSort(sort, col.key))}
+									>
+										<span>{col.label}</span>
+										<span
+											class="arrow"
+											class:on={sort?.key === col.key}
+											class:desc={sort?.key === col.key && sort.dir === 'desc'}
+											aria-hidden="true"
+										>
+											<Icon name="arrow-up" size={16} stroke={2.4} />
+										</span>
+									</button>
+								{:else if col.type === 'actions'}
+									<span class="visually-hidden">{col.label}</span>
+								{:else}
+									{col.label}
+								{/if}
+							</th>
+						{/each}
+						{#if rowActions}
+							<th scope="col" class="act ra"><span class="visually-hidden">Row actions</span></th>
 						{/if}
-					</th>
-				{/each}
-				{#if rowActions}
-					<th scope="col" class="act ra"><span class="visually-hidden">Row actions</span></th>
-				{/if}
-			</tr>
-		</thead>
-		<tbody>
-			{#each sorted as row (rowKey(row))}
-				{@const link = href?.(row)}
-				<tr class:clickable={!!link || !!onrowclick} animate:listFlip>
-					{#each columns as col (col.key)}
-						{@const isPrimary = col.key === primary}
-						<td
-							data-label={col.label}
-							class:end={isEnd(col)}
-							class:act={col.type === 'actions'}
-							class:primary={isPrimary}
-							class:num={col.type === 'number'}
-							class:second={col.role === 'secondary'}
-							class:phone-hide={col.phoneHide?.(row)}
-						>
-							{#if isPrimary && link}
-								<a class="rowlink" href={link}>
-									{@render body(row, col)}
-								</a>
-							{:else if isPrimary && onrowclick}
-								<button type="button" class="rowlink" onclick={() => onrowclick(row)}>
-									{@render body(row, col)}
-								</button>
-							{:else}
-								{@render body(row, col)}
+					</tr>
+				</thead>
+				<tbody>
+					{#each sorted as row (rowKey(row))}
+						{@const link = href?.(row)}
+						<tr class:clickable={!!link || !!onrowclick} class:linked={!!link} animate:listFlip>
+							{#each columns as col, ci (col.key)}
+								{@const isPrimary = col.key === primary}
+								{@const blank = !isPrimary && isBlank(row, col)}
+								<td
+									data-label={col.label}
+									class:end={isEnd(col)}
+									class:act={col.type === 'actions'}
+									class:primary={isPrimary}
+									class:num={col.type === 'number'}
+									class:blank
+									class:second={!isPrimary && roles[ci] === 'secondary'}
+									class:status={!isPrimary && roles[ci] === 'status'}
+									class:meta={!isPrimary && roles[ci] === 'meta'}
+									class:detail={!isPrimary && roles[ci] === 'detail'}
+									class:tile={!isPrimary && roles[ci] === 'tile'}
+									class:phone-hide={roles[ci] === 'hide' || !!col.phoneHide?.(row)}
+								>
+									{#if isPrimary && link}
+										<a class="rowlink" href={link}>
+											{@render body(row, col)}
+										</a>
+									{:else if isPrimary && onrowclick}
+										<button type="button" class="rowlink" onclick={() => onrowclick(row)}>
+											{@render body(row, col)}
+										</button>
+									{:else if !blank}
+										{@render body(row, col)}
+									{/if}
+								</td>
+							{/each}
+							{#if rowActions}
+								<td class="act ra"><div class="rowact">{@render rowActions(row)}</div></td>
 							{/if}
-						</td>
+						</tr>
 					{/each}
-					{#if rowActions}
-						<td class="act ra"><div class="rowact">{@render rowActions(row)}</div></td>
-					{/if}
-				</tr>
-			{/each}
-		</tbody>
-	</table>
+				</tbody>
+			</table>
+		</div>
+		{#if moreRight}
+			<button type="button" class="more" onclick={scrollOn}>
+				More columns
+				<Icon name="chevron" size={16} stroke={2.4} />
+			</button>
+		{/if}
+	</div>
 	{#if sorted.length === 0 && empty}
 		<div class="empty">{@render empty()}</div>
 	{/if}
@@ -199,6 +283,22 @@
 		background: var(--sf);
 		border-radius: var(--r-lg);
 		box-shadow: var(--e-1);
+	}
+	.tools {
+		padding: var(--s-3) var(--s-4);
+		border-bottom: 1px solid var(--ln);
+	}
+	.frame {
+		position: relative;
+		min-width: 0;
+	}
+	.box {
+		min-width: 0;
+		border-radius: inherit;
+	}
+	.box:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
 	}
 	table {
 		width: 100%;
@@ -230,10 +330,10 @@
 		border-bottom: 1px solid var(--ln);
 		white-space: nowrap;
 	}
-	th:first-child {
+	.dt:not(.has-tools) th:first-child {
 		border-top-left-radius: var(--r-lg);
 	}
-	th:last-child {
+	.dt:not(.has-tools) th:last-child {
 		border-top-right-radius: var(--r-lg);
 	}
 	th.end,
@@ -282,6 +382,12 @@
 	}
 	td.num {
 		font-variant-numeric: tabular-nums;
+	}
+	/* A blank cell in the table: a faint dash, not read aloud. */
+	td.blank::after {
+		content: '–';
+		content: '–' / '';
+		color: var(--ink3);
 	}
 	tbody tr:last-child td {
 		border-bottom: 0;
@@ -335,6 +441,11 @@
 		z-index: 1;
 		white-space: nowrap;
 	}
+	/* A link or button of its own inside a cell stays pressable above the row's link. */
+	td:not(.primary) :global(:is(a, button)) {
+		position: relative;
+		z-index: 1;
+	}
 	.who {
 		display: inline-flex;
 		align-items: center;
@@ -351,6 +462,7 @@
 	}
 	.sub {
 		font-size: var(--t-xs);
+		font-weight: 400;
 		color: var(--ink3);
 	}
 	/* Row actions: out of the way until the row is hovered or something in it has focus. */
@@ -378,12 +490,91 @@
 		padding: var(--s-8) var(--s-5);
 		border-top: 1px solid var(--ln);
 	}
+	.more {
+		display: none;
+	}
 
-	/* Below 720px: each row is a card of label and value lines. No sideways scroll. */
+	/* From 720px, a table wider than its panel scrolls in its own box (measured: `over`). */
+	@media (min-width: 720px) {
+		.over .box {
+			overflow-x: auto;
+			overflow-y: auto;
+			max-height: calc(100dvh - var(--sticky-top, 0px) - 2rem);
+			overscroll-behavior-x: contain;
+		}
+		/* Inside the box the head sticks to the box, not the page. */
+		.over th {
+			top: 0;
+		}
+		/* The first column stays put; a hairline once the rest has moved under it. */
+		.over th:first-child,
+		.over td:first-child {
+			position: sticky;
+			left: 0;
+			z-index: 1;
+			background: var(--sf);
+			white-space: nowrap;
+			min-width: var(--first-min, 9rem);
+		}
+		.over th:first-child {
+			z-index: 3;
+			background: var(--sf2);
+		}
+		.over.moved th:first-child,
+		.over.moved td:first-child {
+			box-shadow: inset -1px 0 0 var(--ln2);
+		}
+		@media (hover: hover) {
+			.over tr.clickable:hover td:first-child {
+				background: var(--sf2);
+			}
+		}
+		/* The worded cue: sits in the head row, over the faded right edge. */
+		.more {
+			position: absolute;
+			top: 0;
+			right: 0;
+			z-index: 4;
+			display: inline-flex;
+			align-items: center;
+			gap: 4px;
+			height: 2.5rem;
+			padding: 0 var(--s-3) 0 var(--s-4);
+			border: 0;
+			border-left: 1px solid var(--ln);
+			border-top-right-radius: var(--r-lg);
+			background: var(--sf2);
+			color: var(--acc);
+			font: inherit;
+			font-size: var(--t-sm);
+			font-weight: 700;
+			cursor: pointer;
+			transition: background-color var(--dur-1) var(--press);
+		}
+		.has-tools .more {
+			border-top-right-radius: 0;
+		}
+		.more:hover {
+			background: var(--accbg);
+		}
+		.more:active {
+			transform: scale(0.97);
+		}
+		.more:focus-visible {
+			outline: 3px solid var(--acc);
+			outline-offset: -3px;
+		}
+	}
+
+	/* Below 720px: each row is a compact phone row (the ListRow shape). No sideways scroll. */
 	@media (max-width: 719px) {
 		.dt {
 			background: transparent;
 			box-shadow: none;
+		}
+		.tools {
+			padding: 0 0 var(--s-3);
+			border-bottom: 0;
 		}
 		table,
 		tbody {
@@ -396,65 +587,166 @@
 			overflow: hidden;
 			clip-path: inset(50%);
 		}
+		/* One card holding the rows, hairlines between them. */
 		tbody {
-			display: flex;
-			flex-direction: column;
-			gap: var(--s-3);
-		}
-		/* Compact cards: two-line rows where a primary (and secondary) column is marked,
-		   short label and value lines otherwise. Actions sit at the right. */
-		tbody {
-			gap: var(--s-2);
+			border-radius: var(--r-lg);
+			background: var(--sf);
+			box-shadow: var(--e-1);
+			overflow: clip;
 		}
 		tr {
-			display: grid;
-			grid-template-columns: minmax(0, 1fr) auto;
-			column-gap: var(--s-2);
-			padding: var(--s-1) 0;
-			background: var(--sf);
-			border-radius: var(--r-lg);
-			box-shadow: var(--e-1);
-		}
-		td {
-			grid-column: 1 / -1;
 			display: flex;
+			flex-wrap: wrap;
 			align-items: center;
-			justify-content: space-between;
-			gap: var(--s-3);
-			height: auto;
-			min-height: 2.25rem;
-			padding: var(--s-1) var(--s-3);
+			column-gap: var(--s-2);
+			min-height: var(--row-list);
+			padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4);
+			border-bottom: 1px solid var(--ln);
+		}
+		tbody tr:last-child {
 			border-bottom: 0;
-			text-align: right;
+		}
+		tbody:empty {
+			display: none;
+		}
+		/* Inside a Card the card is already the surface: no second shadow. */
+		:global(.card) .dt tbody {
+			border-radius: 0;
+			box-shadow: none;
 			background: transparent;
 		}
-		td.primary {
-			grid-column: 1;
-			grid-row: 1;
-			min-height: 2.75rem;
+		/* A line break between the title line and the rest. */
+		tr::before {
+			content: '';
+			order: 3;
+			flex-basis: 100%;
+			height: 0;
 		}
-		td.second {
-			grid-column: 1;
-			grid-row: 2;
+		/* A linked row ends its title line with a chevron. */
+		tr.linked::after {
+			content: '';
+			order: 2;
+			flex: none;
+			width: 8px;
+			height: 8px;
+			margin: 0 var(--s-1) 0 var(--s-1);
+			border-top: 2px solid var(--ink3);
+			border-right: 2px solid var(--ink3);
+			transform: rotate(45deg);
+		}
+		td {
+			display: block;
+			height: auto;
 			min-height: 0;
-			padding-top: 0;
-			font-size: var(--t-sm);
-			color: var(--ink2);
-			justify-content: flex-start;
+			padding: 0;
+			border-bottom: 0;
 			text-align: left;
+			background: transparent;
+		}
+		/* Wins over every layout rule below: a blank or phone-hidden cell is never in the row. */
+		td.blank,
+		td.phone-hide {
+			display: none !important;
+		}
+		td.primary {
+			order: 0;
+			flex: 1 1 0;
+			min-width: 0;
+			font-weight: 650;
+		}
+		td.status {
+			order: 1;
+			flex: none;
 		}
 		td.act {
-			grid-column: 2;
-			grid-row: 1 / span 2;
-			align-self: center;
-			width: auto;
+			order: 1;
+			flex: none;
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: flex-end;
+			gap: var(--s-1);
 		}
-		.roled td:not(.primary):not(.second):not(.act):not(.num) {
-			justify-content: flex-start;
+		/* The muted line: secondary, then the meta cells joined by dots. */
+		td.second,
+		td.meta {
+			order: 4;
+			flex: none;
+			max-width: 100%;
+			font-size: var(--t-sm);
+			line-height: 1.4;
+			color: var(--ink2);
+		}
+		:is(td.second, td.meta):not(.blank, .phone-hide, .act) ~ td.meta:not(.act)::before {
+			content: '·';
+			content: '·' / '';
+			margin-right: var(--s-2);
+			color: var(--ink3);
+		}
+		td.meta.num::before {
+			content: attr(data-label) ' ';
+		}
+		:is(td.second, td.meta):not(.blank, .phone-hide, .act) ~ td.meta.num:not(.act)::before {
+			content: '· ' attr(data-label) ' ';
+		}
+		/* A person row: every line starts under the name, the avatar hangs to its left. */
+		.avlead tr {
+			padding-left: calc(var(--s-4) + 32px + var(--s-3));
+		}
+		.avlead td.primary {
+			margin-left: calc(-32px - var(--s-3));
+		}
+		/* A few labelled lines, short, under the muted line. */
+		td.detail {
+			order: 5;
+			flex-basis: 100%;
+			display: flex;
+			gap: var(--s-2);
+			padding-top: 2px;
+			font-size: var(--t-sm);
+		}
+		td.detail::before {
+			content: attr(data-label);
+			flex-shrink: 0;
+			color: var(--ink3);
+			font-weight: 600;
+		}
+		/* Tiles: label over value, two to a line. */
+		td.tile {
+			order: 6;
+			flex: 0 0 calc(50% - var(--s-2) / 2);
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 2px;
+			padding-top: var(--s-2);
+		}
+		td.tile::before {
+			content: attr(data-label);
+			font-size: var(--t-xs);
+			font-weight: 600;
+			color: var(--ink3);
+		}
+		/* No roles at all: the card is label and value lines. */
+		table:not(.roled) td:not(.primary):not(.act) {
+			order: 5;
+			flex-basis: 100%;
+			display: flex;
+			justify-content: space-between;
+			gap: var(--s-3);
+			min-height: 2rem;
+			align-items: center;
+			font-size: var(--t-sm);
+			text-align: right;
+		}
+		table:not(.roled) td:not(.primary):not(.act)::before {
+			content: attr(data-label);
+			flex-shrink: 0;
+			color: var(--ink3);
+			font-weight: 600;
 			text-align: left;
 		}
-		.roled td:not(.num)::before {
-			display: none;
+		td.primary .rowlink {
+			min-height: 2.25rem;
 		}
 		.rowact {
 			opacity: 1;
@@ -462,31 +754,6 @@
 		tbody tr:last-child td:first-child,
 		tbody tr:last-child td:last-child {
 			border-radius: 0;
-		}
-		td::before {
-			content: attr(data-label);
-			flex-shrink: 0;
-			font-size: var(--t-xs);
-			font-weight: 600;
-			color: var(--ink3);
-			text-align: left;
-		}
-		td.primary {
-			display: block;
-			padding-block: var(--s-2);
-			text-align: left;
-		}
-		td.primary::before,
-		td.act::before {
-			display: none;
-		}
-		td.phone-hide {
-			display: none;
-		}
-		td.act {
-			justify-content: flex-end;
-			flex-wrap: wrap;
-			padding-block: 0;
 		}
 		.empty {
 			border-radius: var(--r-lg);
@@ -496,8 +763,12 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.arrow {
+		.arrow,
+		.more {
 			transition: none;
+		}
+		.more:active {
+			transform: none;
 		}
 	}
 </style>

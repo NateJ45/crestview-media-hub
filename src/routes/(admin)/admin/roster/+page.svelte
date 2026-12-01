@@ -2,7 +2,6 @@
 	// The Roster tab as a table: who, status, how to reach them, what they like. Contact details
 	// show here only (rota.read). Phone numbers stay in the Sheet.
 	import {
-		Avatar,
 		Badge,
 		DataTable,
 		EmptyState,
@@ -12,6 +11,7 @@
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import AdminHeader from '../AdminHeader.svelte';
+	import { plural } from '#lib/format.js';
 	import { fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
 
@@ -40,83 +40,123 @@
 	const notes = (p: Person) =>
 		prefLabels.filter(([k]) => p.prefs[k]).map(([k, label]) => `${label}: ${p.prefs[k]}`);
 
+	// A phone row: the person (name and full name), their status chip, then one quiet line of
+	// how to reach them, services and how often; preferences only when there are some.
 	const columns: Column<Person>[] = [
-		{ key: 'rota', label: 'Person', type: 'custom' },
-		{ key: 'status', label: 'Status', type: 'custom' },
-		{ key: 'best', label: 'Best way to reach', type: 'custom' },
-		{ key: 'services', label: 'Services', type: 'text', value: (p) => p.services || 'Not set' },
-		{ key: 'max', label: 'Most a month', type: 'text', value: (p) => p.maxPerMonth || 'Not set' },
-		{ key: 'prefs', label: 'Preferences', type: 'custom' }
+		{
+			key: 'rota',
+			label: 'Person',
+			type: 'person',
+			sub: (p) => p.full,
+			role: 'primary',
+			minWidth: '13rem'
+		},
+		{ key: 'status', label: 'Status', type: 'custom', role: 'status' },
+		{
+			key: 'best',
+			label: 'Best way to reach',
+			type: 'custom',
+			role: 'secondary',
+			phoneHide: (p) => !p.best && !p.email
+		},
+		{ key: 'services', label: 'Services', type: 'text', value: (p) => p.services, role: 'meta' },
+		{
+			key: 'max',
+			label: 'Most a month',
+			type: 'number',
+			value: (p) => p.maxPerMonth,
+			role: 'meta'
+		},
+		{
+			key: 'prefs',
+			label: 'Preferences',
+			type: 'custom',
+			role: 'detail',
+			phoneHide: (p) => notes(p).length === 0
+		}
 	];
 </script>
 
-<AdminHeader status="Phone numbers stay in the Sheet." />
+<AdminHeader
+	status={data.people.length
+		? `${list.length} of ${plural(data.people.length, 'person', 'people')} shown. Phone numbers stay in the Sheet.`
+		: 'Phone numbers stay in the Sheet.'}
+/>
 
 {#if data.people.length === 0}
 	<EmptyState title="The Roster tab is empty in the rota copy" icon="team">
 		People added to the Roster tab show up here a few seconds later.
 	</EmptyState>
 {:else}
-	<div class="stack">
-		<Toolbar tour="list-tools" label="Find people">
-			{#snippet start()}
-				<Segmented
-					name="roster-show"
-					legend="Who to show"
-					bind:value={show}
-					options={[
-						{ value: 'all', label: `Everyone (${data.people.length})` },
-						{ value: 'on', label: `On rota (${onRota.length})` },
-						{ value: 'off', label: `Paused or off (${data.people.length - onRota.length})` }
-					]}
-				/>
-			{/snippet}
-			{#snippet search()}
-				<Field id="roster-q" label="Find a name" type="search" bind:value={q} />
-			{/snippet}
-			{#snippet end()}
-				<span class="adm-count" role="status">{list.length} shown</span>
-			{/snippet}
-		</Toolbar>
-
-		<div class="adm-grid">
-			<DataTable {columns} rows={list} rowKey={(p) => p.rota} caption="People on the Roster">
-				{#snippet cell(p, col)}
-					{#if col.key === 'rota'}
-						<span class="who">
-							<Avatar name={p.rota} />
-							<span>
-								<a href={`/admin/people/${encodeURIComponent(p.rota)}`}>
-									<strong>{p.rota}</strong>
-								</a>
-								<br /><span class="adm-meta">{p.full}</span>
-							</span>
-						</span>
-					{:else if col.key === 'status'}
-						<Badge tone={p.status === 'On rota' ? 'ok' : 'neutral'} dot>{p.status}</Badge>
-						{#if p.until}<br /><span class="adm-meta">until {fmtDay(p.until)}</span>{/if}
-					{:else if col.key === 'best'}
-						{p.best || 'Not set'}
-						{#if p.email}<br /><a href="mailto:{p.email}">{p.email}</a>{/if}
-					{:else if notes(p).length}
-						{#each notes(p) as n (n)}<span class="line">{n}</span>{/each}
-					{:else}<span class="adm-meta">None</span>{/if}
+	<DataTable
+		{columns}
+		rows={list}
+		rowKey={(p) => p.rota}
+		href={(p) => `/admin/people/${encodeURIComponent(p.rota)}`}
+		caption="People on the Roster"
+	>
+		{#snippet toolbar()}
+			<Toolbar tour="list-tools" label="Find people">
+				{#snippet start()}
+					<Segmented
+						name="roster-show"
+						legend="Who to show"
+						bind:value={show}
+						options={[
+							{ value: 'all', label: `All (${data.people.length})` },
+							{ value: 'on', label: `On rota (${onRota.length})` },
+							{ value: 'off', label: `Not on rota (${data.people.length - onRota.length})` }
+						]}
+					/>
 				{/snippet}
-				{#snippet empty()}
-					<EmptyState title="Nobody matches that" icon="user">
-						Try part of a first name, or show everyone.
-					</EmptyState>
+				{#snippet search()}
+					<Field
+						id="roster-q"
+						label="Find a name"
+						hideLabel
+						placeholder="Find a name"
+						type="search"
+						bind:value={q}
+					/>
 				{/snippet}
-			</DataTable>
-		</div>
-	</div>
+			</Toolbar>
+		{/snippet}
+		{#snippet cell(p, col)}
+			{#if col.key === 'status'}
+				<Badge tone={p.status === 'On rota' ? 'ok' : 'neutral'} dot>{p.status}</Badge>
+				{#if p.until}<span class="until adm-meta">until {fmtDay(p.until)}</span>{/if}
+			{:else if col.key === 'best'}
+				{p.best}
+				{#if p.email}<span class="email"><a href="mailto:{p.email}">{p.email}</a></span>{/if}
+			{:else}
+				{#each notes(p) as n (n)}<span class="line">{n}</span>{/each}
+			{/if}
+		{/snippet}
+		{#snippet empty()}
+			<EmptyState title="Nobody matches that" icon="user">
+				Try part of a first name, or show everyone.
+			</EmptyState>
+		{/snippet}
+	</DataTable>
 {/if}
 
 <style>
-	.who {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-3);
+	.until {
+		display: block;
+		white-space: nowrap;
+	}
+	.email {
+		display: block;
+		white-space: nowrap;
+	}
+	.email a {
+		overflow-wrap: normal;
+	}
+	/* The phone row keeps the way to reach them; the address is on the person's page. */
+	@media (max-width: 719px) {
+		.email {
+			display: none;
+		}
 	}
 	.line {
 		display: block;

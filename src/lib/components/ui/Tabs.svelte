@@ -5,6 +5,8 @@
 	// element, so a reduced-motion visitor just sees it appear). The row never wraps: on a
 	// narrow screen it scrolls sideways, with a fade at the edge that has more behind it,
 	// and the active tab is brought into view. Every tab is a link, so nothing is swipe-only.
+	// A chevron button sits on each edge that has more (a pointer and touch aid: the tabs
+	// themselves are the keyboard route, so Tab skips the chevrons).
 	import { onMount } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import { sem as lookup, semKeyForPath } from '#lib/semantics.js';
@@ -60,6 +62,16 @@
 		});
 	});
 
+	// Move the row by most of its width (never the page).
+	function nudge(dir: -1 | 1) {
+		if (!scroller) return;
+		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		scroller.scrollBy({
+			left: dir * Math.max(120, scroller.clientWidth - 96),
+			behavior: calm ? 'auto' : 'smooth'
+		});
+	}
+
 	onMount(() => {
 		reveal();
 		const ro = new ResizeObserver(measure);
@@ -103,6 +115,28 @@
 			</a>
 		{/each}
 	</div>
+	{#if more.left}
+		<button
+			type="button"
+			class="nudge left"
+			tabindex="-1"
+			aria-hidden="true"
+			onclick={() => nudge(-1)}
+		>
+			<Icon name="chevron" size={18} stroke={2.4} />
+		</button>
+	{/if}
+	{#if more.right}
+		<button
+			type="button"
+			class="nudge right"
+			tabindex="-1"
+			aria-hidden="true"
+			onclick={() => nudge(1)}
+		>
+			<Icon name="chevron" size={18} stroke={2.4} />
+		</button>
+	{/if}
 </nav>
 
 <style>
@@ -182,6 +216,36 @@
 		background: var(--acc);
 		view-transition-name: view-tab;
 		pointer-events: none;
+	}
+	/* The edge buttons sit on the faded edge, page colour behind them, so a cut tab reads as more. */
+	.nudge {
+		position: absolute;
+		top: 0;
+		bottom: 1px;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		width: 2.5rem;
+		padding: 0;
+		border: 0;
+		color: var(--ink2);
+		cursor: pointer;
+	}
+	.nudge.right {
+		right: 0;
+		justify-content: flex-end;
+		background: linear-gradient(to right, transparent, var(--bg) 50%);
+	}
+	.nudge.left {
+		left: 0;
+		justify-content: flex-start;
+		background: linear-gradient(to left, transparent, var(--bg) 50%);
+	}
+	.nudge.left :global(svg) {
+		transform: rotate(180deg);
+	}
+	.nudge:hover {
+		color: var(--acc);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.tab {

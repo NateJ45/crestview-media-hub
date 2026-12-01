@@ -5,7 +5,8 @@
 	// Clicking a Sunday (the date button is the keyboard route) opens a side panel with that
 	// Sunday's six jobs, standby, learning, away and note, so the grid stays on screen. Every
 	// save still goes through EditCell and the Sheet's `expected` check. Below 720px each Sunday
-	// is a card.
+	// is a card. From 720px a service switch (Both, Traditional, Contemporary; ?service=) narrows
+	// the grid to one service's jobs plus Photo and Video, so it fits a 1280 screen unscrolled.
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
@@ -27,6 +28,7 @@
 		StatusMark,
 		Toolbar
 	} from '#lib/components/ui/index.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import SupervisionCard from '#lib/components/minors/SupervisionCard.svelte';
 	import EditCell from '../EditCell.svelte';
@@ -52,6 +54,32 @@
 		goto(u.search || u.pathname, { replace: true, reset: false });
 	}
 	let showEarlier = $state(false);
+
+	// The grid box scrolls sideways when the columns do not fit: a worded "More columns" button
+	// on the head scrolls on (the fade alone was too quiet a cue).
+	let gridBox = $state<HTMLElement>();
+	let gridMore = $state(false);
+	function gridMeasure() {
+		if (!gridBox) return;
+		gridMore = gridBox.scrollLeft < gridBox.scrollWidth - gridBox.clientWidth - 2;
+	}
+	function gridOn() {
+		if (!gridBox) return;
+		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const first = gridBox.querySelector('th');
+		gridBox.scrollBy({
+			left: Math.max(160, gridBox.clientWidth - (first?.offsetWidth ?? 0) - 48),
+			behavior: calm ? 'auto' : 'smooth'
+		});
+	}
+	$effect(() => {
+		if (!gridBox) return;
+		void gridKeys;
+		gridMeasure();
+		const ro = new ResizeObserver(gridMeasure);
+		ro.observe(gridBox);
+		return () => ro.disconnect();
+	});
 	// A phone shows the next few Sundays, the rest one tap away (the grid has them all).
 	const PHONE_ROWS = 4;
 	let allOnPhone = $state(false);
@@ -60,6 +88,30 @@
 
 	// The six service jobs, then Photo and Video only when the Sheet has those columns (contract 1.7).
 	const slotKeys = $derived<SlotKey[]>([...SERVICE_SLOT_KEYS, ...data.creativeSlots]);
+
+	// Which service's columns the grid shows. In the URL, so a shared link keeps it.
+	type SvcPick = 'both' | 'Traditional' | 'Contemporary';
+	const svcPick = $derived<SvcPick>(
+		({ trad: 'Traditional', cont: 'Contemporary' } as const)[
+			page.url.searchParams.get('service') as 'trad' | 'cont'
+		] ?? 'both'
+	);
+	function setService(v: string) {
+		const u = new URL(page.url.href);
+		if (v === 'Traditional') u.searchParams.set('service', 'trad');
+		else if (v === 'Contemporary') u.searchParams.set('service', 'cont');
+		else u.searchParams.delete('service');
+		goto(u.search || u.pathname, { replace: true, reset: false });
+	}
+	// Photo and Video are whole-Sunday jobs: they belong to either service.
+	const gridKeys = $derived<SlotKey[]>(
+		svcPick === 'both'
+			? slotKeys
+			: slotKeys.filter((k) => SLOT_INFO[k].service === svcPick || isCreativeSlot(k))
+	);
+	/** The gaps the grid can see: all six jobs, or the picked service's. */
+	const gapsShown = (s: Svc) =>
+		gridKeys.filter((k) => !isCreativeSlot(k) && s.slots[k] === '').length;
 
 	function slotOptions(slot: SlotKey) {
 		// Photo and Video: nobody or a name. There is no "Needed" or "Not needed" for them.
@@ -86,8 +138,8 @@
 	const options = $derived(Object.fromEntries(slotKeys.map((k) => [k, slotOptions(k)])));
 	const groupStart = $derived(
 		new Set(
-			slotKeys.filter(
-				(k, i) => i > 0 && SLOT_INFO[k].service !== SLOT_INFO[slotKeys[i - 1]].service
+			gridKeys.filter(
+				(k, i) => i > 0 && SLOT_INFO[k].service !== SLOT_INFO[gridKeys[i - 1]].service
 			)
 		)
 	);
@@ -205,6 +257,23 @@
 					</Button>
 				{/if}
 			{/snippet}
+			{#snippet trail()}
+				{#if layout === 'grid'}
+					<span class="svc-pick">
+						<Segmented
+							name="sched-service"
+							legend="Which service's jobs to show"
+							value={svcPick}
+							onchange={setService}
+							options={[
+								{ value: 'both', label: 'Both' },
+								{ value: 'Traditional', label: 'Traditional' },
+								{ value: 'Contemporary', label: 'Contemporary' }
+							]}
+						/>
+					</span>
+				{/if}
+			{/snippet}
 		</Toolbar>
 		<p class="adm-meta" data-tour="schedule-legend">
 			Open a Sunday to change it.{' '}<span class="kbd-only">Enter saves, Esc puts it back.</span>
@@ -227,85 +296,102 @@
 				onopen={open}
 			/>
 		{:else}
-			<div class="adm-grid" data-tour="schedule-board" use:edgeFade={{ left: false }}>
-				<table>
-					<caption class="visually-hidden">Schedule, next {data.weeks} weeks</caption>
-					<thead>
-						<tr>
-							<th scope="col">Sunday</th>
-							{#each slotKeys as k (k)}
-								<th scope="col" class:edge={groupStart.has(k)}>
-									<JobCell job={SLOT_INFO[k].tone as Job} name={SLOT_INFO[k].job} />
-									<span class="svc">{SLOT_INFO[k].service}</span>
-								</th>
-							{/each}
-						</tr>
-					</thead>
-					<tbody class:fewer={!allOnPhone}>
-						{#each shownServices as s, i (s.id)}
-							{@const gaps = gapsIn(s)}
-							{@const t = tally(s)}
-							{@const first = firstOfDate.has(s.id)}
-							<!-- Clicking anywhere on the row is a mouse shortcut; the date button is the real control. -->
-							<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-							<tr
-								id={first ? `week-${s.date}` : undefined}
-								class:late={i >= PHONE_ROWS}
-								onclick={() => open(s.id)}
-							>
-								<th scope="row">
-									<button
-										type="button"
-										class="day"
-										onclick={(e) => (e.stopPropagation(), open(s.id))}
-									>
-										<strong style:view-transition-name={first ? vtName('week', s.date) : undefined}>
-											{rowLabel(s, all)}
-										</strong>
-										<span class="tags">
-											{#if gaps > 0}
-												<Badge tone="warn">{t.needed} needed</Badge>
-											{:else}
-												<Badge tone="ok">All filled</Badge>
-											{/if}
-										</span>
-										{#if summary(s)}<span class="adm-meta">{summary(s)}</span>{/if}
-									</button>
-								</th>
-								{#each slotKeys as k (k)}
-									{@const key = cellKey.slot(s.id, k)}
-									{@const v = edits.value(key, s.slots[k] ?? '')}
-									{@const st = data.states[s.id]?.[k]}
-									<td
-										data-label="{SLOT_INFO[k].service} {SLOT_INFO[k].job}"
-										class:edge={groupStart.has(k)}
-										class:gapcell={v === '' && !isCreativeSlot(k)}
-										class:quiet={v === NOT_NEEDED || (v === '' && isCreativeSlot(k))}
-									>
-										{#if v === ''}
-											{#if isCreativeSlot(k)}
-												<span class="adm-opt">Add</span>
-											{:else}
-												<span class="adm-fill">Needed</span>
-											{/if}
-										{:else}
-											<strong class:muted={v === NOT_NEEDED}>{shown(v)}</strong>
-											{#if unsavedCell(key, s.slots[k] ?? '')}
-												<span class="adm-meta">Not saved yet</span>
-											{:else if st}
-												{#if st.status === 'confirmed'}
-													<StatusMark>Confirmed</StatusMark>
-												{:else if st.status === 'cant'}
-													<StatusMark tone="bad">{st.who} can't make it</StatusMark>
-												{/if}
-											{/if}
-										{/if}
-									</td>
+			<div class="gridwrap">
+				<div
+					class="adm-grid"
+					data-tour="schedule-board"
+					use:edgeFade={{ left: false }}
+					bind:this={gridBox}
+					onscroll={gridMeasure}
+				>
+					<table>
+						<caption class="visually-hidden">
+							Schedule, next {data.weeks} weeks{svcPick === 'both' ? '' : `, ${svcPick} service`}
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">Sunday</th>
+								{#each gridKeys as k (k)}
+									<th scope="col" class:edge={groupStart.has(k)}>
+										<JobCell job={SLOT_INFO[k].tone as Job} name={SLOT_INFO[k].job} />
+										<span class="svc">{SLOT_INFO[k].service}</span>
+									</th>
 								{/each}
 							</tr>
-						{/each}
-					</tbody>
-				</table>
+						</thead>
+						<tbody class:fewer={!allOnPhone}>
+							{#each shownServices as s, i (s.id)}
+								{@const gaps = gapsShown(s)}
+								{@const first = firstOfDate.has(s.id)}
+								<!-- Clicking anywhere on the row is a mouse shortcut; the date button is the real control. -->
+								<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+								<tr
+									id={first ? `week-${s.date}` : undefined}
+									class:late={i >= PHONE_ROWS}
+									onclick={() => open(s.id)}
+								>
+									<th scope="row">
+										<button
+											type="button"
+											class="day"
+											onclick={(e) => (e.stopPropagation(), open(s.id))}
+										>
+											<strong
+												style:view-transition-name={first ? vtName('week', s.date) : undefined}
+											>
+												{rowLabel(s, all)}
+											</strong>
+											<span class="tags">
+												{#if gaps > 0}
+													<Badge tone="warn">{gaps} needed</Badge>
+												{:else}
+													<Badge tone="ok">All filled</Badge>
+												{/if}
+											</span>
+											{#if summary(s)}<span class="adm-meta">{summary(s)}</span>{/if}
+										</button>
+									</th>
+									{#each gridKeys as k (k)}
+										{@const key = cellKey.slot(s.id, k)}
+										{@const v = edits.value(key, s.slots[k] ?? '')}
+										{@const st = data.states[s.id]?.[k]}
+										<td
+											data-label="{SLOT_INFO[k].service} {SLOT_INFO[k].job}"
+											class:edge={groupStart.has(k)}
+											class:gapcell={v === '' && !isCreativeSlot(k)}
+											class:quiet={v === NOT_NEEDED || (v === '' && isCreativeSlot(k))}
+										>
+											{#if v === ''}
+												{#if isCreativeSlot(k)}
+													<span class="adm-opt">Add</span>
+												{:else}
+													<span class="adm-fill">Needed</span>
+												{/if}
+											{:else}
+												<strong class:muted={v === NOT_NEEDED}>{shown(v)}</strong>
+												{#if unsavedCell(key, s.slots[k] ?? '')}
+													<span class="adm-meta">Not saved yet</span>
+												{:else if st}
+													{#if st.status === 'confirmed'}
+														<StatusMark>Confirmed</StatusMark>
+													{:else if st.status === 'cant'}
+														<StatusMark tone="bad">{st.who} can't make it</StatusMark>
+													{/if}
+												{/if}
+											{/if}
+										</td>
+									{/each}
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+				{#if gridMore}
+					<button type="button" class="more" onclick={gridOn}>
+						More columns
+						<Icon name="chevron" size={16} stroke={2.4} />
+					</button>
+				{/if}
 			</div>
 			{#if shownServices.length > PHONE_ROWS}
 				<div class="phone-more">
@@ -589,6 +675,49 @@
 	.phone-more {
 		display: none;
 	}
+	.svc-pick {
+		display: contents;
+	}
+	.gridwrap {
+		position: relative;
+		min-width: 0;
+	}
+	.more {
+		display: none;
+	}
+	@media (min-width: 720px) {
+		.more {
+			position: absolute;
+			top: 0;
+			right: 0;
+			z-index: 4;
+			display: inline-flex;
+			align-items: center;
+			gap: 4px;
+			height: 2.5rem;
+			padding: 0 var(--s-3) 0 var(--s-4);
+			border: 0;
+			border-left: 1px solid var(--ln);
+			border-bottom: 1px solid var(--ln);
+			border-radius: 0 var(--r-lg) 0 var(--r-sm);
+			background: var(--sf2);
+			color: var(--acc);
+			font: inherit;
+			font-size: var(--t-sm);
+			font-weight: 700;
+			cursor: pointer;
+		}
+		.more:hover {
+			background: var(--accbg);
+		}
+		.more:active {
+			transform: scale(0.97);
+		}
+		.more:focus-visible {
+			outline: 3px solid var(--acc);
+			outline-offset: -3px;
+		}
+	}
 	/* A phone: one row a Sunday (date and how it stands); the jobs are in the panel it opens. */
 	@media (max-width: 719px) {
 		table,
@@ -624,10 +753,17 @@
 		.phone-more {
 			display: block;
 		}
+		/* A phone row has no job columns, so there is nothing for the service switch to narrow. */
+		.svc-pick {
+			display: none;
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		tbody tr {
 			transition: none;
+		}
+		.more:active {
+			transform: none;
 		}
 	}
 </style>

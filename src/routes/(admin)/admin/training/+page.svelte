@@ -15,7 +15,6 @@
 		type TrainingJob
 	} from '#lib/admin-info.js';
 	import { CellEdits } from '#lib/admin-cells.svelte.js';
-	import { edgeFade } from '#lib/edge-fade.js';
 	import BoardBar from '#lib/components/admin/BoardBar.svelte';
 	import CoursesGrid from '#lib/components/courses/CoursesGrid.svelte';
 	import TrainingCard from '#lib/components/admin/TrainingCard.svelte';
@@ -62,11 +61,14 @@
 		v === 'Trained' ? 'lvl-trained' : v === 'Training' ? 'lvl-training' : '';
 
 	const columns = $derived<Column<Row>[]>([
-		{ key: 'name', label: 'Name', type: 'custom' },
+		{ key: 'name', label: 'Name', type: 'custom', role: 'primary', minWidth: '11rem' },
+		// A phone row: the name, then each job as a small tile (label over level), two a line.
 		...sheetJobs.map((job): Column<Row> => ({
 			key: job,
 			label: TRAINING_INFO[job].job,
-			type: 'custom'
+			type: 'custom',
+			role: 'tile',
+			minWidth: '9.5rem'
 		}))
 	]);
 
@@ -165,6 +167,7 @@
 	<Field
 		id="training-q"
 		label="Find someone"
+		hideLabel
 		type="search"
 		placeholder="Type a name"
 		bind:value={q}
@@ -235,7 +238,7 @@
 						Choose a level, then Save. Trained can do it alone; Training is learning.
 					</p>
 
-					<div class="adm-grid adm-levels" data-tour="training-main" use:edgeFade={{ left: false }}>
+					<div data-tour="training-main">
 						<DataTable {columns} rows={list} rowKey={(t) => t.name} caption="Training matrix">
 							{#snippet cell(t, col)}
 								{#if col.key === 'name'}
