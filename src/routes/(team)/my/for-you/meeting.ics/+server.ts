@@ -12,7 +12,7 @@ export const prerender = false;
 
 export const GET: RequestHandler = async ({ locals, url }) => {
 	requireCan(locals, 'notices.read', url);
-	const v = noticeViewer(locals);
+	const v = await noticeViewer(locals);
 	const reader = await personalReader(env.DB, v.rota, v.roles, v.today);
 	const meeting = (await meetingsFor(env.DB, reader, v.today)).find(
 		(m) => m.slug === url.searchParams.get('id')

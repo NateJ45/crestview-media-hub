@@ -1,0 +1,186 @@
+// The registry of everything a coordinator, editor or worship leader can change in the hub.
+// It feeds the All content list (/admin/content) and the small "Edit" links on the things
+// themselves (components/content/EditThis.svelte). Pure: no server imports.
+//
+// To add a line for a new editable kind (phase 2 of docs/CONTENT-PLAN.md, or any later one):
+//   1. add one object to CONTENT_REGISTRY: a short id, the plain name, a one-line hint, the
+//      group it sits in, the admin URL (a page in admin-nav.ts) and the capability that
+//      lets someone edit it;
+//   2. set `status` to say where "last edited" is read from: { from: 'documents', kind } for
+//      a `documents` kind, { from: 'wiki' }, { from: 'media' }, { from: 'gear' }, or null;
+//   3. nothing else: the list, its status line and the Edit links pick it up, and
+//      content-registry.spec.ts checks the URL and the capability exist.
+// Never put people data (contacts, away dates, minors) in a hint or a status.
+import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
+
+export type ContentGroup = 'public' | 'booth' | 'academy' | 'team' | 'emails' | 'settings';
+
+/** The headings of the All content list, in order. */
+export const CONTENT_GROUPS: { key: ContentGroup; label: string }[] = [
+	{ key: 'public', label: 'Public site' },
+	{ key: 'booth', label: 'Sundays in the booth' },
+	{ key: 'academy', label: 'Academy' },
+	{ key: 'team', label: 'Team' },
+	{ key: 'emails', label: 'Emails' },
+	{ key: 'settings', label: 'Settings' }
+];
+
+/** Where "last edited" is read from (src/lib/server/content-status.ts). */
+export type ContentStatusSource =
+	{ from: 'documents'; kind: string } | { from: 'wiki' } | { from: 'media' } | { from: 'gear' };
+
+export interface ContentItem {
+	id: string;
+	name: string;
+	/** One plain line on what it is. */
+	hint: string;
+	group: ContentGroup;
+	/** The admin page where it is edited. */
+	href: string;
+	/** Who may edit it (the page's own load checks the same capability). */
+	cap: Capability;
+	status: ContentStatusSource | null;
+}
+
+export const CONTENT_REGISTRY: ContentItem[] = [
+	{
+		id: 'pages',
+		name: 'Public pages',
+		hint: 'The pages everyone sees, from Home to Try a Sunday.',
+		group: 'public',
+		href: '/admin/pages',
+		cap: 'pages.edit',
+		status: { from: 'documents', kind: 'page' }
+	},
+	{
+		id: 'media',
+		name: 'Pictures',
+		hint: 'Photos and clips, with their releases and who approved them.',
+		group: 'public',
+		href: '/admin/media',
+		cap: 'media.upload',
+		status: { from: 'media' }
+	},
+	{
+		id: 'checklists',
+		name: 'Checklists',
+		hint: 'The steps for each job on a Sunday.',
+		group: 'booth',
+		href: '/admin/checklists',
+		cap: 'checklists.edit',
+		status: { from: 'documents', kind: 'checklist' }
+	},
+	{
+		id: 'panic',
+		name: 'Help cards',
+		hint: 'What an operator opens mid-service when something breaks.',
+		group: 'booth',
+		href: '/admin/panic',
+		cap: 'panic.edit',
+		status: { from: 'documents', kind: 'panic' }
+	},
+	{
+		id: 'gear',
+		name: 'Gear',
+		hint: "The team's equipment and what each thing is for.",
+		group: 'booth',
+		href: '/admin/gear',
+		cap: 'gear.manage',
+		status: { from: 'gear' }
+	},
+	{
+		id: 'guides',
+		name: 'Guides',
+		hint: "The team's written guides, with every change kept.",
+		group: 'academy',
+		href: '/admin/wiki',
+		cap: 'worship.guides',
+		status: { from: 'wiki' }
+	},
+	{
+		id: 'courses',
+		name: 'Courses',
+		hint: 'Lessons and a short quiz for each topic.',
+		group: 'academy',
+		href: '/admin/courses',
+		cap: 'training.edit',
+		status: { from: 'documents', kind: 'course' }
+	},
+	{
+		id: 'paths',
+		name: 'Job paths',
+		hint: 'The steps someone takes to learn each job.',
+		group: 'academy',
+		href: '/admin/paths',
+		cap: 'training.edit',
+		status: { from: 'documents', kind: 'path' }
+	},
+	{
+		id: 'news',
+		name: 'Team news',
+		hint: 'Short updates that show on My Sundays.',
+		group: 'team',
+		href: '/admin/news',
+		cap: 'worship.news',
+		status: { from: 'documents', kind: 'announcement' }
+	},
+	{
+		id: 'first-sunday',
+		name: 'First Sunday pack',
+		hint: 'What a newcomer reads before they come.',
+		group: 'team',
+		href: '/admin/first-sunday',
+		cap: 'firstSunday.edit',
+		status: { from: 'documents', kind: 'first-sunday' }
+	},
+	{
+		id: 'meetings',
+		name: 'Meetings',
+		hint: 'Team meetings and rehearsals.',
+		group: 'team',
+		href: '/admin/meetings',
+		cap: 'meetings.edit',
+		status: { from: 'documents', kind: 'meeting' }
+	},
+	{
+		id: 'library',
+		name: 'Documents and manuals',
+		hint: "The team's document library: manuals, wiring and procedures.",
+		group: 'team',
+		href: '/admin/wiki/library',
+		cap: 'library.manage',
+		status: null
+	},
+	{
+		id: 'emails',
+		name: 'Email words',
+		hint: 'The subject, opening and closing of the short emails.',
+		group: 'emails',
+		href: '/admin/emails',
+		cap: 'emails.edit',
+		status: { from: 'documents', kind: 'email' }
+	},
+	{
+		id: 'settings',
+		name: 'Hub settings',
+		hint: 'The form links, and which trainers still say "Being checked".',
+		group: 'settings',
+		href: '/admin/content/settings',
+		cap: 'settings.edit',
+		status: { from: 'documents', kind: 'settings' }
+	}
+];
+
+/** The registry rows these roles may edit, in registry order. */
+export function contentFor(roles: readonly AnyRole[]): ContentItem[] {
+	return CONTENT_REGISTRY.filter((c) => can(roles, c.cap));
+}
+
+/** The admin URL for an item, or null when these roles may not edit it (so no link shows). */
+export function editLinkFor(
+	id: string,
+	roles: readonly AnyRole[] | null | undefined
+): string | null {
+	const item = CONTENT_REGISTRY.find((c) => c.id === id);
+	return item && can(roles, item.cap) ? item.href : null;
+}

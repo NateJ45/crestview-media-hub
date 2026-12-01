@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	// "Try a Sunday" from any public page without leaving it: the same TryForm, posting to the
 	// same /try action, inside the shared Sheet (a bottom sheet on phones, a centred panel from
 	// 1024px). A refusal shows its words in the form; a save shows the thanks here. Without
@@ -60,8 +61,8 @@
 				<span class="tick" aria-hidden="true"><Icon name="check" size={32} stroke={2.6} /></span>
 				<h3>Thank you, we've got it</h3>
 				<p>
-					{coordinatorList()} will get in touch to find a Sunday that suits you. If Sunday comes first,
-					find one of them after any service and say hello.
+					{coordinatorList(page.data.coordinators)} will get in touch to find a Sunday that suits you.
+					If Sunday comes first, find one of them after any service and say hello.
 				</p>
 				<Button variant="secondary" onclick={() => (open = false)}>Close</Button>
 			</div>

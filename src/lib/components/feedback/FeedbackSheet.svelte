@@ -6,7 +6,7 @@
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
 	import { Button, Field, Sheet } from '../ui/index.js';
-	import { DOING_MAX, FEEDBACK_KINDS, MESSAGE_MAX } from '#lib/feedback.js';
+	import { DOING_MAX, FEEDBACK_KINDS, MESSAGE_MAX, isFeedbackKind } from '#lib/feedback.js';
 	import { NETWORK_WORDS } from '#lib/forms/enhance.js';
 	import { rise } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -18,6 +18,15 @@
 	let sunday = $state(false);
 	let busy = $state(false);
 	let problem = $state('');
+
+	// A "Suggest a fix" link can start the sheet with a kind and a first line. Words already typed win.
+	$effect(() => {
+		if (!feedback.open || !feedback.prefill) return;
+		const { kind: k, doing: d } = feedback.prefill;
+		feedback.prefill = null;
+		if (!kind && k && isFeedbackKind(k)) kind = k;
+		if (!doing.trim() && d) doing = d.slice(0, DOING_MAX);
+	});
 
 	async function send(e: SubmitEvent) {
 		e.preventDefault();

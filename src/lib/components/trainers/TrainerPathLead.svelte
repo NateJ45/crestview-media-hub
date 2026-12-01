@@ -5,7 +5,8 @@
 	// path starts the stream trainer at its shots. The page shows this only to people who may
 	// open the trainers.
 	import { Badge, Card, ListRow } from '#lib/components/ui/index.js';
-	import { CHECKING_CHIP, TRAINER_CHECKED, pathStartHref, type Trainer } from '#lib/trainers.js';
+	import { page } from '$app/state';
+	import { CHECKING_CHIP, pathStartHref, type Trainer } from '#lib/trainers.js';
 
 	let { trainer, job }: { trainer: Trainer; job: string } = $props();
 
@@ -24,7 +25,7 @@
 			The {trainer.title.toLowerCase()} trainer is the place to start. {trainer.line}
 			{#if shots}Camera starts at Try it, choosing shots.{/if}
 		</p>
-		{#if !TRAINER_CHECKED[trainer.id]}<Badge tone="info">{CHECKING_CHIP}</Badge>{/if}
+		{#if !page.data.settings.checked[trainer.id]}<Badge tone="info">{CHECKING_CHIP}</Badge>{/if}
 	</div>
 	<ul class="ui-list">
 		{#each trainer.modes as m (m.id)}

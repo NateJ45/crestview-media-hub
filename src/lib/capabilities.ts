@@ -54,7 +54,10 @@ export const CAPABILITIES = {
 	'guides.edit': ['coordinator', 'admin', 'editor'],
 	'guides.publish': ['coordinator', 'admin', 'editor'],
 	'checklists.edit': ['coordinator', 'admin', 'editor'],
+	'settings.edit': ['coordinator', 'admin', 'editor'],
 	'pages.edit': ['coordinator', 'admin', 'editor'],
+	/** The All content list (/admin/content): each row shows only what the reader may edit. */
+	'content.list': ['coordinator', 'admin', 'editor', 'worshipLead'],
 	'pages.publish': ['coordinator', 'admin', 'editor'],
 	/** Publish the home page (the front door): admins only. */
 	'pages.publish.home': ['admin'],

@@ -2,6 +2,7 @@
 	// Under the drill cards: your own best per drill as plain bars, and how practice works. Two
 	// cards that share the rest of the panel's height. Only your own numbers, nothing compared,
 	// no streak. DESIGN.md "Practice drills".
+	import SuggestFix from '../feedback/SuggestFix.svelte';
 	import { Card } from '../ui/index.js';
 	import PracticeScreens from '../trainers/PracticeScreens.svelte';
 	import { TRAINERS } from '#lib/trainers.js';
@@ -31,6 +32,7 @@
 				</li>
 			{/each}
 		</ul>
+		<SuggestFix doing="Words on the Practice page" />
 		<p class="fine">{rounds} {rounds === 1 ? 'round' : 'rounds'} played in all.</p>
 	</Card>
 	<PracticeScreens trainers={TRAINERS} more={false} />

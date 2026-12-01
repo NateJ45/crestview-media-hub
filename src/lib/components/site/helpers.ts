@@ -86,3 +86,15 @@ const OWNER: Record<string, string> = {
 	roles: 'join'
 };
 export const dockOwner = (section: string): string => OWNER[section] ?? section;
+
+/** The public page for a path, for the signed-in editor's "Edit this page" (PAGE_INFO's paths). */
+const PAGE_SLUG_BY_PATH: Record<string, string> = {
+	'/': 'home',
+	'/learn': 'learn',
+	'/watch': 'watch',
+	'/try': 'try',
+	'/creative': 'creative'
+};
+export function editSlugFor(pathname: string): string | null {
+	return PAGE_SLUG_BY_PATH[pathname.replace(/(.)\/+$/, '$1')] ?? null;
+}

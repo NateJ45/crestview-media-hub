@@ -204,7 +204,7 @@ Six forms, each a separate Drive file the script made: swap ("Can't make it?"), 
 away dates, team check-in, join the team, training, and "Something went wrong on Sunday".
 Their response sheets are tabs in the master Sheet, not separate files.
 
-- The hub hard-codes two links, `JOIN_FORM_URL` and `PROBLEM_FORM_URL`, in `src/lib/team.ts`.
+- The join, training and problem form links are hub settings (`/admin/content/settings`); `JOIN_FORM_URL`, `TRAINING_FORM_URL` and `PROBLEM_FORM_URL` in `src/lib/team.ts` are only the defaults.
   A transferred form keeps its link, so nothing changes there. A copied form gets a new
   link: update the file, and the emails pick up the new ones when the script reads the IDs.
 - Form themes (header image, colour, fonts) are set by hand in each form, not by script.

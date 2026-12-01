@@ -5,14 +5,14 @@
 	import PanicCards from '#lib/components/panic/PanicCards.svelte';
 	import { Card, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { TROUBLESHOOTING_HREF } from '#lib/team-morning.js';
-	import { PROBLEM_FORM_URL } from '#lib/team.js';
+	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	// On a phone an open card takes the screen: the heading and the other layers step back.
 	let open = $state<string | null>(null);
-	const problemHref = $derived(data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL);
+	const problemHref = $derived(data.formsInApp ? '/my/problem' : page.data.settings.problemFormUrl);
 </script>
 
 <svelte:head><title>Something's wrong · Crestview Media Team</title></svelte:head>

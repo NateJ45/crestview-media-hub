@@ -1,6 +1,9 @@
 <script lang="ts">
 	// Draws a public page from its blocks, in order, skipping hidden ones. The heroes, the
 	// strip of moments and the join band sit outside the page frame; everything else goes in `.page-wrap` (the hub preview, voices and closing band draw their own full-width band from a pseudo-element, so they need no bleed here), and a run of blocks with a `span` shares one `.dash` grid (the home dashboard).
+	import { page } from '$app/state';
+	import { fillPageTokens } from '#lib/blocks/tokens.js';
+	import { coordinatorList, coordinators as fallbackNames } from '#lib/content/involved.js';
 	import type { Block, LiveData } from '#lib/blocks/types.js';
 	import { scrollReveal } from '#lib/components/public/scroll-reveal.js';
 	import CtaBlock from './CtaBlock.svelte';
@@ -26,7 +29,13 @@
 	import VideoBlock from './VideoBlock.svelte';
 	import VoicesBlock from './VoicesBlock.svelte';
 
-	let { blocks, live = {} }: { blocks: Block[]; live?: LiveData } = $props();
+	let { blocks: authored, live = {} }: { blocks: Block[]; live?: LiveData } = $props();
+	// {coordinators} fills from Setup C10 (root layout data), so copy never freezes the names.
+	const blocks = $derived(
+		fillPageTokens(authored, {
+			coordinators: coordinatorList(page.data.coordinators ?? fallbackNames)
+		})
+	);
 
 	type Run = { kind: 'one'; block: Block } | { kind: 'dash'; blocks: Block[] };
 	type Segment = { kind: 'bleed'; block: Block } | { kind: 'wrap'; runs: Run[]; flush?: boolean };

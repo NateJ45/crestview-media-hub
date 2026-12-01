@@ -2,6 +2,9 @@
 	// The First Sunday pack: a reading page with a measure. The parts of the pack are the page;
 	// your own day, who to ask and the things you can do are in the page aside (above the pack
 	// on a phone). docs/DESIGN.md "First Sunday pack".
+	import { page } from '$app/state';
+	import { can } from '#lib/capabilities.js';
+	import EditThis from '#lib/components/content/EditThis.svelte';
 	import { Avatar, Button, Card, PageAside, PageHeader, Tabs } from '#lib/components/ui/index.js';
 	import PackParts from '#lib/components/team/PackParts.svelte';
 	import { TEAM_WORDS } from '#lib/first-sunday.js';
@@ -24,6 +27,11 @@
 					label: TEAM_WORDS[t]
 				}))}
 			/>
+		{/snippet}
+		{#snippet actions()}
+			{#if can(page.data.myRoles, 'firstSunday.edit')}
+				<EditThis href="/admin/first-sunday?team={data.pack.team}" />
+			{/if}
 		{/snippet}
 	</PageHeader>
 

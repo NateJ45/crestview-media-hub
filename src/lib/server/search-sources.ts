@@ -11,7 +11,8 @@ import { defaultPage, PAGE_INFO } from '#lib/content/pages/index.js';
 import { guides as learnVideos, guideLength } from '#lib/content/learn.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
 import { checklistSlug } from '#lib/checklists.js';
-import { JOBS, jobsOf, NAV_SECTIONS, PROBLEM_FORM_URL, teamWorkspace } from '#lib/team.js';
+import { JOBS, jobsOf, NAV_SECTIONS, teamWorkspace } from '#lib/team.js';
+import { getHubSettings } from './hub-settings.js';
 import { TRAINERS, mayOpenTrainers } from '#lib/trainers.js';
 import { areaLabel } from '#lib/wiki/types.js';
 import { addDays, comingSunday, dateWords, shortDay } from '#lib/search/dates.js';
@@ -566,8 +567,9 @@ const screensSource: SearchSource = {
 const actionsSource: SearchSource = {
 	name: 'actions',
 	cap: 'guides.read',
-	async load(_db, viewer) {
+	async load(db, viewer) {
 		const sunday = comingSunday(viewer.today);
+		const settings = await getHubSettings(db);
 		const out: SearchItem[] = [];
 		if (can(viewer.roles, 'rota.read'))
 			out.push(
@@ -614,7 +616,7 @@ const actionsSource: SearchSource = {
 		out.push({
 			kind: 'action',
 			key: 'action:problem',
-			href: PROBLEM_FORM_URL,
+			href: settings.problemFormUrl,
 			title: 'Report a problem with the gear',
 			where: 'Tells the coordinators',
 			text: 'Something broke or did not work on Sunday.',

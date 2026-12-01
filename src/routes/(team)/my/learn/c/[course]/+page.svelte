@@ -2,6 +2,9 @@
 	// A course's front page: what it covers, the lessons in order with your ticks and the next
 	// one lifted, then the quiz. One lead button: start, carry on, or take the quiz.
 	import Seo from '#lib/components/Seo.svelte';
+	import { page } from '$app/state';
+	import { can } from '#lib/capabilities.js';
+	import EditThis from '#lib/components/content/EditThis.svelte';
 	import CourseLessons from '#lib/components/courses/CourseLessons.svelte';
 	import CourseCrumb from '#lib/components/courses/CourseCrumb.svelte';
 	import CourseProgressCard from '#lib/components/courses/CourseProgressCard.svelte';
@@ -31,6 +34,9 @@
 				{#if c.jobLabel && c.tone}<Badge tone={c.tone}>{c.jobLabel}</Badge>{/if}
 				<span>{c.level} · {data.lessons.length} lessons · about {minutes} min</span>
 			</CourseCrumb>
+		{/snippet}
+		{#snippet actions()}
+			{#if can(page.data.myRoles, 'training.edit')}<EditThis href="/admin/courses/{c.slug}" />{/if}
 		{/snippet}
 	</PageHeader>
 

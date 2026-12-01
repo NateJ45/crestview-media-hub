@@ -21,7 +21,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
 	depends('hub:notices');
 	requireCan(locals, 'notices.read', url);
-	const v = noticeViewer(locals);
+	const v = await noticeViewer(locals);
 	const [list, reader, answers] = await Promise.all([
 		forYou(env.DB, v),
 		personalReader(env.DB, v.rota, v.roles, v.today),
@@ -74,20 +74,20 @@ export const actions: Actions = {
 	// Mark one or more of your own items read (opening it).
 	read: async ({ locals, request, url }) => {
 		requireCan(locals, 'notices.read', url);
-		const v = noticeViewer(locals);
+		const v = await noticeViewer(locals);
 		const items = (await request.formData()).getAll('item').map(String);
 		await markRead(env.DB, v.key, items, v.now);
 		return { read: true };
 	},
 	readAll: async ({ locals, url }) => {
 		requireCan(locals, 'notices.read', url);
-		await markAllRead(env.DB, noticeViewer(locals));
+		await markAllRead(env.DB, await noticeViewer(locals));
 		return { message: 'All marked read.' };
 	},
 	// "I'll be there" / "Can't" for a meeting: D1 only.
 	rsvp: async ({ locals, request, url }) => {
 		requireCan(locals, 'notices.read', url);
-		const v = noticeViewer(locals);
+		const v = await noticeViewer(locals);
 		const f = await request.formData();
 		const r = await answerMeeting(
 			env.DB,

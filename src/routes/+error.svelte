@@ -28,7 +28,7 @@
 			? {
 					title: 'For coordinators only',
 					lede: 'This part of the Media hub is for the rota coordinators.',
-					body: `If you think you should have it, ask ${coordinatorList()}.`
+					body: `If you think you should have it, ask ${coordinatorList(page.data.coordinators)}.`
 				}
 			: page.status === 404
 				? {

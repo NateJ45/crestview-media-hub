@@ -5,7 +5,7 @@
 // and the old addresses land on them): jobs, sunday, roles and join must stay.
 import { mediaRef } from '#lib/blocks/photos.js';
 import type { PageMeta } from '#lib/blocks/types.js';
-import { coordinatorList, tryHref } from '../involved';
+import { tryHref } from '../involved';
 import { photos } from '../photos';
 import { facts, step, stepsExtras, storyJobItems } from './shared';
 
@@ -192,7 +192,7 @@ export function homePage(): PageMeta {
 				type: 'tryForm',
 				variant: 'closing',
 				title: 'Come and try a Sunday',
-				lede: `Nothing to sign, and no pressure to come back. ${coordinatorList()} will sit you beside someone who knows the job, and you see if you like it.`,
+				lede: 'Nothing to sign, and no pressure to come back. {coordinators} will sit you beside someone who knows the job, and you see if you like it.',
 				items: facts(),
 				photo: null,
 				formTitle: ''

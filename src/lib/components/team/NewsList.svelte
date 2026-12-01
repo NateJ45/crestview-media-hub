@@ -1,7 +1,10 @@
 <script lang="ts">
 	// The Team news list shared by /my/news and /worship/news: one card each, with the title, the
 	// day it went out, "New" and "Pinned" in words, then the update itself.
+	import { page } from '$app/state';
+	import EditThis from '#lib/components/content/EditThis.svelte';
 	import { Badge, Card, EmptyState } from '#lib/components/ui/index.js';
+	import { canEditNewsFor } from '#lib/worship-access.js';
 	import { BlockBody, type ParsedDoc } from '#lib/editor/index.js';
 	import { audienceWords, type Audience } from '#lib/announcements.js';
 	import { reveal } from '#lib/motion.js';
@@ -38,6 +41,11 @@
 	{#each items as n, i (n.slug)}
 		<div id={n.slug} class="item" use:reveal={{ index: i }}>
 			<Card as="article" sem="news" title={n.title} figure={day(n.publishedAt)}>
+				{#snippet action()}
+					{#if canEditNewsFor(page.data.myRoles, n.audience)}
+						<EditThis href="/admin/news/{n.slug}" />
+					{/if}
+				{/snippet}
 				<div class="stack">
 					<p class="tags">
 						<span class="by">From {n.by}</span>

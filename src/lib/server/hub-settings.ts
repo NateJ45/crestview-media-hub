@@ -1,0 +1,91 @@
+// Hub settings in D1: the `settings`/`hub` document (kind `settings`, meta only). Readers get
+// `getHubSettings`, the published meta merged over the code defaults, and it never throws: any
+// error gives the defaults, so a screen is never empty. A setting has no draft: saving
+// publishes at once, with the person's note, and so does bringing an old version back.
+//
+// These helpers do not check who is asking: routes call requireCan(locals, 'settings.edit').
+import {
+	HUB_SETTINGS_DEFAULTS,
+	SETTINGS_KIND,
+	SETTINGS_SLUG,
+	SETTINGS_TITLE,
+	mergeHubSettings,
+	type HubSettings
+} from '#lib/hub-settings.js';
+import {
+	createDocument,
+	getBySlug,
+	getPublished,
+	publish,
+	restore,
+	saveDraft,
+	type Doc,
+	type DocProblem,
+	type DocResult
+} from './documents.js';
+
+/** What the screens use: the live settings over the defaults. Never throws. */
+export async function getHubSettings(db: D1Database): Promise<HubSettings> {
+	try {
+		const live = await getPublished(db, SETTINGS_KIND, SETTINGS_SLUG);
+		return live ? mergeHubSettings(live.meta) : HUB_SETTINGS_DEFAULTS;
+	} catch {
+		return HUB_SETTINGS_DEFAULTS;
+	}
+}
+
+/** The editor's view: the document (with its working copy) or null if nobody has saved yet. */
+export async function getHubSettingsDoc(db: D1Database): Promise<Doc | null> {
+	return getBySlug(db, SETTINGS_KIND, SETTINGS_SLUG);
+}
+
+/** The settings as the form should open: the working copy if there is one, else the live ones. */
+export function settingsOfDoc(doc: Doc | null): HubSettings {
+	return doc ? mergeHubSettings(doc.meta) : HUB_SETTINGS_DEFAULTS;
+}
+
+/**
+ * Saves and publishes at once. Creates the document on the first save. `expectedUpdatedAt` is
+ * the updatedAt the screen opened ('conflict' if someone saved since).
+ */
+export async function saveHubSettings(
+	db: D1Database,
+	settings: HubSettings,
+	note: string,
+	by: string,
+	expectedUpdatedAt?: string
+): Promise<DocResult> {
+	const meta = { ...settings };
+	let doc = await getBySlug(db, SETTINGS_KIND, SETTINGS_SLUG);
+	if (!doc) {
+		const made = await createDocument(
+			db,
+			{ kind: SETTINGS_KIND, slug: SETTINGS_SLUG, title: SETTINGS_TITLE, meta },
+			by
+		);
+		if (!made.ok) return made;
+		doc = made.doc;
+		expectedUpdatedAt = undefined;
+	}
+	const saved = await saveDraft(
+		db,
+		doc.id,
+		{ title: SETTINGS_TITLE, meta, note, expectedUpdatedAt },
+		by
+	);
+	if (!saved.ok) return saved;
+	return publish(db, saved.doc.id, by, note);
+}
+
+/** Brings an old version back and makes it live at once. */
+export async function restoreHubSettings(
+	db: D1Database,
+	revisionId: number,
+	by: string
+): Promise<DocResult> {
+	const doc = await getBySlug(db, SETTINGS_KIND, SETTINGS_SLUG);
+	if (!doc) return { ok: false, problem: 'not-found' satisfies DocProblem };
+	const r = await restore(db, doc.id, revisionId, by);
+	if (!r.ok) return r;
+	return publish(db, r.doc.id, by, 'Brought back an older version');
+}

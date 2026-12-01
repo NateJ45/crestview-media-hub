@@ -13,6 +13,7 @@ import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { finishedToday } from '#lib/service-day.js';
 import { getMeta, sundaysFor, todayIso } from './db.js';
 import { forYou, formLinks } from './for-you.js';
+import { getHubSettings } from './hub-settings.js';
 import { overviewData } from './admin-data.js';
 import { swapsForAdmin } from './swaps.js';
 import { listEnquiries } from './enquiries.js';
@@ -177,17 +178,20 @@ export async function loadRail(
 	const [sunday, list, needs, live] = await Promise.all([
 		sundays ? railSunday(db, who.rota, today).catch(() => null) : null,
 		can(who.roles, 'notices.read')
-			? shortCached(db, `for-you:${who.key}:${who.rota}:${who.roles.join(',')}:${today}`, () =>
-					forYou(db, {
-						rota: who.rota,
-						key: who.key,
-						roles: who.roles,
-						today,
-						now: new Date().toISOString(),
-						forms: formLinks(!!opts.formsInApp),
-						overview: () => overviewOnce(owner, db, today),
-						owner
-					})
+			? shortCached(
+					db,
+					`for-you:${who.key}:${who.rota}:${who.roles.join(',')}:${today}`,
+					async () =>
+						forYou(db, {
+							rota: who.rota,
+							key: who.key,
+							roles: who.roles,
+							today,
+							now: new Date().toISOString(),
+							forms: formLinks(!!opts.formsInApp, (await getHubSettings(db)).trainingFormUrl),
+							overview: () => overviewOnce(owner, db, today),
+							owner
+						})
 				).catch(() => null)
 			: null,
 		wantsNeeds ? needsCount(owner, db, who.roles, today).catch(() => null) : null,

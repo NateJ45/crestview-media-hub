@@ -1,7 +1,7 @@
 // Pieces the page defaults share: the join facts, the "come and try it" prompt, the jobs.
 import { mediaRef } from '#lib/blocks/photos.js';
 import type { CtaBlock, Fact, HeroBlock, JobItem, StepItem } from '#lib/blocks/types.js';
-import { coordinatorList, joinFacts, tryHref } from '../involved';
+import { joinFacts, tryHref } from '../involved';
 import { jobsByTeam, type TeamKey } from '../hub';
 import { jobDetails, jobLearn, jobTime, jobWhy } from '../jobs';
 
@@ -67,7 +67,7 @@ export function cta(over: Partial<CtaBlock> = {}): CtaBlock {
 		facts: facts(),
 		button: { label: 'Try a Sunday', href: tryHref },
 		emphasis: 'primary',
-		ask: `Questions first? Find ${coordinatorList()} after any service.`,
+		ask: 'Questions first? Find {coordinators} after any service.',
 		spacing: 'normal',
 		...over
 	};

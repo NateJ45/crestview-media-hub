@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import Seo from '#lib/components/Seo.svelte';
 	import { onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -118,7 +119,7 @@
 					{/each}
 				</ol>
 				<p class="help">
-					The email never comes? Ask a coordinator: {coordinatorList()}.
+					The email never comes? Ask a coordinator: {coordinatorList(page.data.coordinators)}.
 				</p>
 			</Card>
 			<Card href="/#join">

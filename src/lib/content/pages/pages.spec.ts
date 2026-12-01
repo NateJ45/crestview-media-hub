@@ -4,7 +4,7 @@ import { resolvePhoto } from '#lib/blocks/photos.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
 import type { PageMeta } from '#lib/blocks/types.js';
 import { DOC_LIMITS } from '#lib/server/documents.js';
-import { coordinatorList, joinFacts } from '../involved';
+import { joinFacts } from '../involved';
 import { jobsByTeam } from '../hub';
 import { jobDetails, jobLearn, jobTime, jobWhy } from '../jobs';
 import { defaultPage, PAGE_SLUGS, type PageSlug } from './index';
@@ -53,7 +53,7 @@ const fromModules: Record<PageSlug, string[]> = {
 	home: [...storyCopy, ...facts],
 	learn: facts,
 	watch: facts,
-	try: [`${coordinatorList()} will find a Sunday`],
+	try: [`{coordinators} will find a Sunday`],
 	creative: creativeCopy
 };
 

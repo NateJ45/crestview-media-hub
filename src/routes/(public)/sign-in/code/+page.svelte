@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	// Step two of signing in: six big boxes for the code from the email, or the email's link.
 	import Seo from '#lib/components/Seo.svelte';
 	import CodeInput from '#lib/components/CodeInput.svelte';
@@ -86,7 +87,7 @@
 				</Button>
 			</form>
 			<Button href="/sign-in" variant="quiet" full>Use a different email</Button>
-			<p class="help">Still stuck? Ask a coordinator: {coordinatorList()}.</p>
+			<p class="help">Still stuck? Ask a coordinator: {coordinatorList(page.data.coordinators)}.</p>
 		</Card>
 	</div>
 </div>

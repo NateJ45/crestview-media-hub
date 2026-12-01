@@ -3,7 +3,8 @@
 	// trainer that is not the lead, as a row with its small drawn picture, its line, the short
 	// "Being checked" chip and one link. Calm for someone on no relevant job: no lead, just this.
 	import { Badge, Card } from '#lib/components/ui/index.js';
-	import { CHECKING_SHORT, TRAINER_CHECKED, type Trainer } from '#lib/trainers.js';
+	import { page } from '$app/state';
+	import { CHECKING_SHORT, type Trainer } from '#lib/trainers.js';
 	import TrainerThumb from './TrainerThumb.svelte';
 
 	let {
@@ -34,7 +35,7 @@
 						<strong>{t.title}</strong>
 						<span class="line">{t.line}</span>
 					</span>
-					{#if !TRAINER_CHECKED[t.id]}
+					{#if !page.data.settings.checked[t.id]}
 						<span class="chip"><Badge tone="info">{CHECKING_SHORT}</Badge></span>
 					{/if}
 				</a>

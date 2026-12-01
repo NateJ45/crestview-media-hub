@@ -2,6 +2,9 @@
 	// A lesson to read: where you are in the course, the text, any Churchfront videos, then one
 	// lead button that marks it done and moves on (to the next lesson, or the quiz).
 	import Seo from '#lib/components/Seo.svelte';
+	import { page } from '$app/state';
+	import { can } from '#lib/capabilities.js';
+	import EditThis from '#lib/components/content/EditThis.svelte';
 	import CourseCrumb from '#lib/components/courses/CourseCrumb.svelte';
 	import ChurchfrontLinks from '#lib/components/courses/ChurchfrontLinks.svelte';
 	import LessonFoot from '#lib/components/courses/LessonFoot.svelte';
@@ -39,6 +42,11 @@
 				<CourseCrumb href={base} label={data.course.title}>
 					<span>Lesson {l.n} of {l.of}, about {l.minutes} min</span>
 				</CourseCrumb>
+			{/snippet}
+			{#snippet actions()}
+				{#if can(page.data.myRoles, 'training.edit')}
+					<EditThis href="/admin/courses/{data.course.slug}" />
+				{/if}
 			{/snippet}
 		</PageHeader>
 

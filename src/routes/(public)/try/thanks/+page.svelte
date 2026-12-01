@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import Seo from '#lib/components/Seo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import JoinFormLink from '#lib/components/public/JoinFormLink.svelte';
 	import { Button } from '#lib/components/ui/index.js';
 	import { coordinatorList } from '#lib/content/involved.js';
 
-	const who = coordinatorList();
+	const who = $derived(coordinatorList(page.data.coordinators));
 </script>
 
 <Seo title="Thank you" noindex />

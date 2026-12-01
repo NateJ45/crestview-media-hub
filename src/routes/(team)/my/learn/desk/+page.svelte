@@ -5,9 +5,10 @@
 	import DeskCheck from '#lib/components/desk/DeskCheck.svelte';
 	import DeskExplore from '#lib/components/desk/DeskExplore.svelte';
 	import DeskTry from '#lib/components/desk/DeskTry.svelte';
+	import TrainerFixRow from '#lib/components/trainers/TrainerFixRow.svelte';
 	import TrainerModes from '#lib/components/trainers/TrainerModes.svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { CHECKING_CHIP, TRAINER_CHECKED, modeFrom, trainerById } from '#lib/trainers.js';
+	import { CHECKING_CHIP, modeFrom, trainerById } from '#lib/trainers.js';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 
@@ -25,7 +26,7 @@
 	<AcademyHeader
 		title={trainer.title}
 		lede="Look round the sound desk one control at a time, try the gain, EQ and fader, then check yourself."
-		status={TRAINER_CHECKED.desk ? undefined : CHECKING_CHIP}
+		status={page.data.settings.checked.desk ? undefined : CHECKING_CHIP}
 	/>
 	<TrainerModes {trainer} />
 	{#if mode === 'try'}
@@ -37,4 +38,5 @@
 			<DeskExplore set={data.set} start={page.url.searchParams.get('c')} />
 		{/key}
 	{/if}
+	<TrainerFixRow title={trainer.title} />
 </div>

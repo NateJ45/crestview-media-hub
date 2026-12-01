@@ -7,7 +7,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
 	import { Button, Card } from '#lib/components/ui/index.js';
-	import { joinFormUrl, toggleOpen, tryHref } from '#lib/content/involved.js';
+	import { toggleOpen, tryHref } from '#lib/content/involved.js';
 	import InlineText from '../InlineText.svelte';
 
 	type IconName = import('svelte').ComponentProps<typeof Icon>['name'];
@@ -28,7 +28,7 @@
 	const shownIndex = $derived(open === -1 ? 0 : open);
 	const shown = $derived(steps[shownIndex]);
 	const icon = (name: string | undefined) => (name || 'camera') as IconName;
-	const isForm = (href: string) => href === joinFormUrl || href === tryHref;
+	const isForm = (href: string) => href === page.data.settings.joinFormUrl || href === tryHref;
 </script>
 
 <div class="main">

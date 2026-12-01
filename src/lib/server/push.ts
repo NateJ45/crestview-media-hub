@@ -22,6 +22,7 @@ import { deviceName } from '#lib/devices.js';
 import { todayIso } from './db.js';
 import { FOR_YOU_SOURCES, forYou, formLinks, noticePrefs, type ForYouViewer } from './for-you.js';
 import { formsInApp } from './forms.js';
+import { getHubSettings } from './hub-settings.js';
 import { personKey } from './person-key.js';
 import { pushRequest, validKeys, type VapidKeys } from './push-crypto.js';
 import { accessByEmail } from './sign-in-access.js';
@@ -279,7 +280,7 @@ async function viewerFor(
 		roles: who.roles,
 		today: todayIso(now),
 		now: now.toISOString(),
-		forms: formLinks(formsInApp(deps.env)),
+		forms: formLinks(formsInApp(deps.env), (await getHubSettings(deps.db)).trainingFormUrl),
 		owner: {}
 	};
 }
