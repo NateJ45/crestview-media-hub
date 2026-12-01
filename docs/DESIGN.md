@@ -824,8 +824,8 @@ the parsed headings, path needs, checklist ring, lesson progress), tested in `pa
 Used on: guides (actions, "On this page" once the tree has stopped listing it, "Did this guide
 help?"), course lessons (ring, next lesson or quiz, contents), This Sunday (your part, checklist
 ring, order, "I can't make it", who is beside you), job paths (ring, next step, who signs off,
-courses). The coordinator person page keeps its details column but it is sticky and leads with
-"Training at a glance" (a button per job that opens that path). Editors keep their own frame.
+courses). The coordinator person page is a record with tabs, not an aside (see "Record pages").
+Editors keep their own frame.
 
 **Dashboards and lists do not get an aside**; they use the width: My Sundays is two columns from
 1280px (`.my`: ticket and next Sundays left; cover asks, fixes, news, Your year and Your path
@@ -1047,6 +1047,17 @@ plain text (`white-space: pre-line` for the bio), never linked.
 `ui/Avatar` draws a photo, an emblem (`ui/Emblem`, original shapes) or the initial, on `--accbg`
 or a job colour (sizes 32, 40, 56 and 96; `face` overrides the lookup). Never use it, or a member's picture, on a public page. My details puts the three
 profile cards beside the rota forms from 1280px.
+
+## Record pages (2026-12-01, UI pass 4)
+
+One thing on one page (a person, a job path, the roles screen) is a record, not a wall of forms.
+
+- **Person** (`/admin/people/<rota name>`): the header holds the key facts as chips (status, Under 18 when marked, each job they are trained on or learning as a `TrainingChip` with the job in words, "Signed in ..." or "Not signed in yet") and ONE primary, "Sign off the next step", shown only when the next step of the job in view is a Sunday step and the viewer has `rota.edit`. Email and Say thanks are secondary. Under it `ui/Tabs` at every width, in the address as `?tab=` (`stay`, so a reload or link keeps it): Overview (how to reach them, wishes, on the hub, thanks), Learning (Training at a glance and Academy level beside the path; on phones the path comes first), Sundays (next Sundays, recent swaps), Care (First Sunday and Under 18; only when the viewer has `newcomers.manage` or `minors.read`; its label carries the count of supervision prompts plus a missing buddy).
+- **One sign-off sheet**: every unsigned Sunday step has a "Sign off" button (primary on the next step, quiet on later ones) that opens the same `Sheet` with the job, the step, "Which Sunday it happened" and an optional note. Signed steps show "Take the sign-off back" (quiet). The actions (`?/signOff`, `?/undo`) are unchanged.
+- **Under 18 behind a button**: an unmarked person shows one sentence and "Mark as under 18", which opens a sheet with the month and year. The marked card (guardian, consent) is as before and still only reaches `minors.read` loads.
+- **Job path editor** (`/admin/paths/<job>`): the steps are a list of two-line rows (kind, "Signed off by a coordinator" when it is, where it points; then what to do) with ONE step open at a time for its fields and Move up, Move down, Remove, Done. A new step opens itself with focus on "What to do". Title, the introduction (folded behind "Add a few words before the steps" while empty) and History sit in the right column; the save form only carries hidden fields and the save sheet, so History's restore forms are not nested in it.
+- **Roles** (`/admin/people/roles`): a setup problem is a calm "Before everyone can sign in" card (info icon, ink text, no alert role), never red. ONE "Give someone a role" form: a `Segmented` for "On the Roster" or "Not on the rota" (the button posts to `?/grant` or `?/add`), then the four roles as radio cards with what each can see. Taken-away roles fold into "Roles taken away (N)".
+- Patterns (never looks) from: Contra and Base44 profile pages on Mobbin (header with facts, tabs under it), Aboard's employee dialog in the local catalogue (one sectioned form in a dialog), Notion's setup checklist in the local catalogue (a step list with one line per step). No catalogue or Mobbin screen loaded for permission screens: the radio-card role picker is the hub's own.
 
 ## Under 18s (`src/lib/components/minors/`)
 
@@ -1579,7 +1590,7 @@ the sidebar also offers, because each row goes to the thing that needs doing.
 
 **One primary per coordinator page:** Schedule "Fill the next gap" (opens that Sunday), People and
 Enquiries "Copy join link" (`JoinLink`), Training "Sign off a Sunday" (the board), a person's page
-the next step's "Sign off" (later steps are secondary; "Email <name>" in the header).
+"Sign off the next step" in the header (it opens the one sign-off sheet; later steps have a quiet "Sign off"; "Email <name>" is secondary).
 
 **People** (`/admin/people`): one `DataTable`, a row per person (a Trained or Learning chip per
 job), search and a job filter in the `Toolbar`; a row opens their page (profile, learning path
@@ -1998,7 +2009,7 @@ The focused editors have no shell: they draw `TourSlot part="help"` in their bar
 - **Cover list** (`admin/GapCover.svelte`): who could cover one open job, best first, with the reason for each name (trained or still learning, free that day or standby, last served, offered lately) and what it would mean ("Pat would then be on 3 Sundays this month"). "Ask" is the in-app request; "Put in" is `fillNow` (`fillOpenSlot`, setSlot with expected ''). Both actions come from `gap-actions.ts`, used by `/admin` and `/admin/schedule`, so there is one write path. It shows in a Needs-you gap row (opens in place) and under a Needed job in the Schedule's week editor.
 - **Needs you** (`admin/NeedsYou.svelte`): rows grouped Today, This Sunday, Later (`QueueItem.when`, set in `admin-queue.ts`), each with a kind chip. The three count tiles filter the list (`aria-pressed`). "Catch up" walks the queue one thing at a time and ends on "Nothing waiting"; nothing is dismissed by it. The soonest Sunday's gaps open there, so "Cover and gaps" lists later Sundays only. A flagged library document is a row too (kind Document).
 - **Schedule**: each Sunday carries its counts (needed, confirmed, not yet) and an unfilled job is a "Needed" chip. Phones already show one card per Sunday, no sideways scroll.
-- **Person page** (`PhoneTabs` + `TabPanel`): below 1024px four tabs (Overview, Training, Under 18 when it applies, History); from 1024px every panel shows in two columns as before. Training at a glance labels its two numbers: "Path" is steps ticked in the hub, "Sheet" is the Training tab.
+- **Person page**: replaced on 2026-12-01 by the record layout (see "Record pages"). Training at a glance still labels its two numbers: "Path" is steps ticked in the hub, "Sheet" is the Training tab.
 - **Gear list**: rows (56px) grouped by room; a status shows only when the item is not Working or has an open fault; a "Has a fault" filter. A gear page with no linked help card or guide shows the ones for its job (titled "<Job> help cards") and the guides those cards point at.
 - **Library**: grouped by kind, the first group open and the others folded to a count; a search groups its hits by kind; an empty box offers recent searches (this browser only) and suggested ones. A document says "Checked <date>" (its last edit or the day a coordinator answered a flag) and has "Flag as out of date": D1 only (`library_flags`, migration 0095), nobody is emailed, one open flag per person, answered on `/admin/wiki/library` with "It is still right".
 - KPI strips are two across from 360px; a data table's row link is a 44px target.

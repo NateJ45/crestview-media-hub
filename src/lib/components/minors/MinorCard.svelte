@@ -148,7 +148,12 @@
 						class="stack"
 						method="POST"
 						action="?/minorMark"
-						use:busyEnhance={{ ...enhance('mark'), after: (r) => { if (r.type === 'success') markOpen = false; } }}
+						use:busyEnhance={{
+							...enhance('mark'),
+							after: (r) => {
+								if (r.type === 'success') markOpen = false;
+							}
+						}}
 					>
 						<p>Only the month they turn 18 is kept, never a date of birth.</p>
 						{@render monthFields()}

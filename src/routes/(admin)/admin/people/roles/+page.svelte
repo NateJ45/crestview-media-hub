@@ -9,14 +9,14 @@
 	import {
 		Badge,
 		Button,
-		Card,
 		DataTable,
 		EmptyState,
 		Field,
 		FormLayout,
 		Segmented
 	} from '#lib/components/ui/index.js';
-	import Icon from '#lib/components/Icon.svelte';
+	import RolePicker from '#lib/components/admin/RolePicker.svelte';
+	import RoleProblems from '#lib/components/admin/RoleProblems.svelte';
 	import type { Column } from '#lib/components/ui/index.js';
 	import AdminHeader from '../../AdminHeader.svelte';
 	import { fmtAgo } from '../../format.js';
@@ -43,6 +43,7 @@
 			'The worship leader. Everything the Worship team sees, and posts worship news and edits the Band and booth guides. Cannot change anything else.'
 	};
 	const roleKeys = Object.keys(ROLE_WORDS) as RoleKey[];
+	const roleOptions = roleKeys.map((k) => ({ value: k, label: ROLE_WORDS[k], help: ROLE_HELP[k] }));
 
 	type Grant = (typeof data.grants)[number];
 	type Row = {
@@ -164,18 +165,7 @@
 />
 
 <div class="stack">
-	{#if data.problems.length}
-		<Card sem="roles" title="Before everyone can sign in">
-			<ul class="problems">
-				{#each data.problems as p (p)}
-					<li><Icon name="info" size={18} /><span>{p}</span></li>
-				{/each}
-			</ul>
-			<p class="adm-muted problems-note">
-				These clear themselves once the Roster and Setup tabs of the Sheet are fixed.
-			</p>
-		</Card>
-	{/if}
+	<RoleProblems problems={data.problems} />
 
 	{#snippet roleCell(r: Row)}
 		<span class="badges">
@@ -280,23 +270,7 @@
 					/>
 				</div>
 			{/if}
-			<fieldset class="roles">
-				<legend>Which role</legend>
-				<div class="role-list">
-					{#each roleKeys as k (k)}
-						<label class="role-card" class:on={role === k}>
-							<input type="radio" name="role" value={k} bind:group={role} class="visually-hidden" />
-							<span class="role-text">
-								<strong>{ROLE_WORDS[k]}</strong>
-								<span class="role-help">{ROLE_HELP[k]}</span>
-							</span>
-							<span class="role-tick" aria-hidden="true">
-								{#if role === k}<Icon name="check" size={16} stroke={2.6} />{/if}
-							</span>
-						</label>
-					{/each}
-				</div>
-			</fieldset>
+			<RolePicker options={roleOptions} bind:value={role} />
 			{#if form?.message}
 				<p class={form.ok ? 'adm-saved' : 'adm-problem'} role={form.ok ? 'status' : 'alert'}>
 					{form.message}
@@ -335,101 +309,6 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-1) var(--s-3);
-	}
-	.problems {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		display: grid;
-		gap: var(--s-3);
-	}
-	.problems li {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--s-3);
-		color: var(--ink);
-		font-size: var(--t-sm);
-	}
-	.problems li :global(svg) {
-		flex: none;
-		margin-top: 0.1em;
-		color: var(--acc);
-	}
-	.problems-note {
-		margin: var(--s-3) 0 0;
-	}
-	.roles {
-		margin: 0;
-		padding: 0;
-		border: 0;
-		min-width: 0;
-		container-type: inline-size;
-	}
-	.roles legend {
-		padding: 0;
-		margin-bottom: var(--s-2);
-		font-weight: 600;
-		color: var(--ink);
-	}
-	.role-list {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--s-2);
-	}
-	@container (min-width: 720px) {
-		.role-list {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-	.role-card {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: var(--s-3);
-		min-height: 44px;
-		padding: var(--s-3);
-		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
-		background: var(--sf);
-		cursor: pointer;
-	}
-	.role-card:hover {
-		background: var(--sf2);
-	}
-	.role-card.on {
-		border-color: var(--acc);
-		box-shadow: inset 0 0 0 1px var(--acc);
-	}
-	.role-card:focus-within {
-		outline: 2px solid var(--acc);
-		outline-offset: 2px;
-	}
-	.role-text {
-		display: grid;
-		gap: var(--s-1);
-		min-width: 0;
-	}
-	.role-text strong {
-		color: var(--ink);
-	}
-	.role-help {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-		overflow-wrap: anywhere;
-	}
-	.role-tick {
-		flex: none;
-		display: grid;
-		place-items: center;
-		width: 1.5rem;
-		height: 1.5rem;
-		border-radius: 50%;
-		border: 1px solid var(--ln);
-	}
-	.role-card.on .role-tick {
-		border-color: var(--acc);
-		background: var(--acc);
-		color: var(--sf);
 	}
 	.taken > summary {
 		display: flex;

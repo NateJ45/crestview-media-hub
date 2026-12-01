@@ -88,16 +88,18 @@
 	// One sign-off sheet for every step: the step is chosen by the button that opens it.
 	let signId = $state<string | null>(null);
 	let signOpen = $state(false);
+	// The newest Sunday they could have served starts chosen (the list is newest first).
+	let signSunday = $state('');
 	const signing = $derived(path.steps.find((s) => s.id === signId) ?? null);
 	const signNumber = $derived(path.steps.findIndex((s) => s.id === signId) + 1);
 	function openSign(id: string) {
 		signId = id;
+		signSunday = data.sundays[0] ?? '';
 		signOpen = true;
 	}
 	function openNext() {
 		if (!nextStep) return;
-		if (tab !== 'learning')
-			goto(hrefFor('learning'), { reset: false, replace: true });
+		if (tab !== 'learning') goto(hrefFor('learning'), { reset: false, replace: true });
 		openSign(nextStep.id);
 	}
 
@@ -184,7 +186,7 @@
 		{#if data.under18?.record}<Under18Mark />{/if}
 		{#each jobChips as c (c.job)}<TrainingChip level={c.level} words={c.words} />{/each}
 		<span class="seen">
-			Signed in {data.lastSignIn ? fmtAgo(data.lastSignIn) : 'not yet'}
+			{data.lastSignIn ? `Signed in ${fmtAgo(data.lastSignIn)}` : 'Not signed in yet'}
 		</span>
 	{/snippet}
 </AdminHeader>
@@ -263,7 +265,7 @@
 	</div>
 {:else if tab === 'learning'}
 	<div class="rec side">
-		<div class="stack">
+		<div class="stack glance">
 			<TrainingGlance paths={data.paths} selected={job} onpick={(j) => (job = j)} {levelTone} />
 			{#if data.game}
 				<Card title="Academy level" figure="{data.game.xp} XP">
@@ -414,6 +416,7 @@
 				type="select"
 				id="sign-sunday"
 				label="Which Sunday it happened"
+				bind:value={signSunday}
 				name="sunday"
 				required
 				options={data.sundays.map((d) => ({ value: d, label: longDate(d) }))}
@@ -445,6 +448,12 @@
 	}
 	.rec > :global(*) {
 		min-width: 0;
+	}
+	/* One column: the path and its sign-offs lead, the glance across jobs follows. */
+	@media (max-width: 1023px) {
+		.glance {
+			order: 1;
+		}
 	}
 	@media (min-width: 1024px) {
 		.rec {
