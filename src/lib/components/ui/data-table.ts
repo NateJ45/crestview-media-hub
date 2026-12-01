@@ -39,14 +39,46 @@ export type Column<T> = {
 	/** Numbers default to the end; everything else to the start. */
 	align?: 'start' | 'end';
 	/**
-	 * Phone card layout: the `primary` column is the row's first line (and carries its link);
-	 * the `secondary` column is the muted second line. Other columns follow without labels
-	 * (numbers keep theirs). With neither marked the card shows label and value lines.
+	 * Where the cell goes in the phone row (under 720px), the `ListRow` shape:
+	 * - `primary`: the title line, which carries the row's link (one per table);
+	 * - `status`: one chip at the right of the title line;
+	 * - `secondary`: the start of the muted line under the title;
+	 * - `meta`: joins that line after it, separated by dots (no label; numbers keep theirs);
+	 * - `detail`: a short "label value" line under it, for the few things worth a line;
+	 * - `tile`: a small block, label over value, two to a line (a person's job levels);
+	 * - `hide`: left out of the phone row (the table keeps it).
+	 * In a table where any column has a role, a column with none is `meta`. With no roles at
+	 * all the card is label and value lines. Blank cells are always left out of the phone row.
 	 */
-	role?: 'primary' | 'secondary';
+	role?: Role;
 	/** Leave this cell out of the phone card when it says nothing (the table keeps it). */
 	phoneHide?: (row: T) => boolean;
+	/**
+	 * The least width of the column in the table, e.g. '9rem', so a wide table scrolls
+	 * sideways instead of squeezing a name or a date onto three lines.
+	 */
+	minWidth?: string;
 };
+
+export type Role = 'primary' | 'secondary' | 'status' | 'meta' | 'detail' | 'tile' | 'hide';
+
+/** The phone role of a column: its own, else `meta` in a roled table, else `detail`. */
+export function phoneRole<T>(col: Column<T>, roled: boolean): Role {
+	if (col.role) return col.role;
+	if (col.type === 'actions') return 'meta';
+	return roled ? 'meta' : 'detail';
+}
+
+/**
+ * Does the cell say nothing? Blank cells are dropped from the phone row and drawn as a faint
+ * dash in the table. `custom` and `actions` cells are never blank: a custom cell that can
+ * say nothing uses `phoneHide`, which drops it from the phone row only.
+ */
+export function isBlank<T>(row: T, col: Column<T>): boolean {
+	if (col.type === 'actions' || col.type === 'custom') return false;
+	if (col.type === 'job') return !col.job?.(row);
+	return cellText(row, col).trim() === '';
+}
 
 /** The column that carries the row's link: the marked one, else the first non-actions column. */
 export function primaryKey<T>(columns: readonly Column<T>[]): string | undefined {

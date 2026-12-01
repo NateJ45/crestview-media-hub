@@ -25,7 +25,11 @@
 	);
 	const jobOptions = [
 		{ value: '', label: 'Every job' },
-		...TRAINING_JOBS.map((j) => ({ value: j, label: TRAINING_INFO[j].job }))
+		// The label is hidden in the toolbar, so each option says what it filters on.
+		...TRAINING_JOBS.map((j) => ({
+			value: j,
+			label: `${TRAINING_INFO[j].job}, trained or learning`
+		}))
 	];
 	const cell = (p: Person, job: (typeof TRAINING_JOBS)[number]) =>
 		p.jobs.find((j) => j.job === job);
@@ -80,27 +84,30 @@
 </AdminHeader>
 
 <div class="stack">
-	{#if data.under18 !== null}
-		<PeopleChips on="everyone" count={data.under18} />
-	{/if}
-	<Toolbar tour="list-tools" label="Find someone">
+	<!-- One row from 640px: who (Everyone, Under 18s), the search, the job filter. -->
+	<Toolbar tour="list-tools" label="Find someone" active={can ? 1 : 0}>
+		{#snippet start()}
+			{#if data.under18 !== null}
+				<PeopleChips on="everyone" count={data.under18} />
+			{/if}
+		{/snippet}
 		{#snippet search()}
-			<div style="max-width: 420px">
-				<Field
-					id="people-q"
-					label="Find someone"
-					type="search"
-					icon="search"
-					placeholder="Name"
-					autocomplete="off"
-					bind:value={q}
-				/>
-			</div>
+			<Field
+				id="people-q"
+				label="Find someone"
+				hideLabel
+				type="search"
+				icon="search"
+				placeholder="Find someone"
+				autocomplete="off"
+				bind:value={q}
+			/>
 		{/snippet}
 		{#snippet end()}
 			<Field
 				id="people-job"
 				label="Trained or learning on"
+				hideLabel
 				type="select"
 				options={jobOptions}
 				bind:value={can}

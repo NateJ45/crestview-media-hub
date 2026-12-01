@@ -4,7 +4,9 @@ import {
 	formatDate,
 	formatNumber,
 	initialOf,
+	isBlank,
 	nextSort,
+	phoneRole,
 	primaryKey,
 	sortRows,
 	type Column
@@ -107,5 +109,30 @@ describe('primaryKey', () => {
 	it('falls back to the first column that is not actions', () => {
 		expect(primaryKey([{ key: 'a', label: 'A', type: 'actions' }, cols[0]])).toBe('name');
 		expect(primaryKey([])).toBeUndefined();
+	});
+});
+
+describe('phone rows', () => {
+	it('treats empty text, dates and numbers as blank, never actions', () => {
+		const jordan = rows[2];
+		expect(isBlank(jordan, num)).toBe(true);
+		expect(isBlank(jordan, day)).toBe(true);
+		expect(isBlank(jordan, name)).toBe(false);
+		expect(isBlank(jordan, { key: 'x', label: 'Edit', type: 'actions' })).toBe(false);
+		expect(isBlank({ ...jordan, name: '   ' }, name)).toBe(true);
+	});
+	it('never calls a custom cell blank; reads job cells through their hook', () => {
+		const custom: Column<Row> = { key: 'c', label: 'C', type: 'custom' };
+		expect(isBlank(rows[0], custom)).toBe(false);
+		expect(isBlank(rows[0], { ...custom, phoneHide: () => true })).toBe(false);
+		expect(isBlank(rows[0], { key: 'j', label: 'Job', type: 'job', job: () => null })).toBe(true);
+		expect(isBlank(rows[0], { key: 'j', label: 'Job', type: 'job', job: () => 'sound' })).toBe(
+			false
+		);
+	});
+	it('gives unmarked columns meta in a roled table and detail otherwise', () => {
+		expect(phoneRole(name, true)).toBe('meta');
+		expect(phoneRole(name, false)).toBe('detail');
+		expect(phoneRole({ ...name, role: 'status' }, false)).toBe('status');
 	});
 });

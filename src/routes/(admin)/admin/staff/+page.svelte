@@ -40,13 +40,14 @@
 
 	type Slot = (typeof s.slots)[number];
 	const slotCols: Column<Slot>[] = [
-		{ key: 'service', label: 'Service', value: (x) => `${x.service} service` },
-		{ key: 'job', label: 'Job', type: 'job', job: (x) => x.tone as Job },
-		{ key: 'who', label: 'Who', value: (x) => x.who ?? 'Nobody yet' },
+		{ key: 'service', label: 'Service', value: (x) => `${x.service} service`, role: 'meta' },
+		{ key: 'job', label: 'Job', type: 'job', job: (x) => x.tone as Job, role: 'primary' },
+		{ key: 'who', label: 'Who', value: (x) => x.who ?? 'Nobody yet', role: 'secondary' },
 		{
 			key: 'status',
 			label: 'State',
 			type: 'chip',
+			role: 'status',
 			value: (x) => STATUS[x.status].words,
 			tone: (x) => STATUS[x.status].tone
 		}
@@ -55,24 +56,33 @@
 	const gaps = $derived(o.weeks.filter((w) => w.open > 0));
 	type Week = (typeof gaps)[number];
 	const weekCols: Column<Week>[] = [
-		{ key: 'date', label: 'Sunday', type: 'date' },
+		{ key: 'date', label: 'Sunday', type: 'date', role: 'primary' },
 		{
 			key: 'open',
 			label: 'Jobs open',
+			role: 'secondary',
 			value: (w) => `${plural(w.open, 'job', 'jobs')}${w.special ? ' (special service)' : ''}`
 		},
 		{
 			key: 'which',
 			label: 'Which',
+			role: 'meta',
 			value: (w) => w.openJobs.map((j) => `${j.job}, ${j.service.toLowerCase()}`).join('; ')
 		}
 	];
 
 	type Train = (typeof o.trainStats)[number];
 	const trainColumns: Column<Train>[] = [
-		{ key: 'job', label: 'Job', type: 'job', job: (t) => t.tone as Job, value: (t) => t.job },
-		{ key: 'trained', label: 'Trained', type: 'number' },
-		{ key: 'learning', label: 'Learning', type: 'number' }
+		{
+			key: 'job',
+			label: 'Job',
+			type: 'job',
+			job: (t) => t.tone as Job,
+			value: (t) => t.job,
+			role: 'primary'
+		},
+		{ key: 'trained', label: 'Trained', type: 'number', role: 'meta' },
+		{ key: 'learning', label: 'Learning', type: 'number', role: 'meta' }
 	];
 
 	const facts = $derived([
@@ -84,8 +94,8 @@
 		}
 	]);
 	const factCols: Column<{ what: string; n: string }>[] = [
-		{ key: 'what', label: 'Count' },
-		{ key: 'n', label: 'People', align: 'end' }
+		{ key: 'what', label: 'Count', role: 'primary' },
+		{ key: 'n', label: 'People', align: 'end', role: 'status' }
 	];
 	const h = $derived(data.health);
 	const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -113,8 +123,8 @@
 	} as const;
 	type Guide = (typeof o.guides)[number];
 	const guideCols: Column<Guide>[] = [
-		{ key: 'title', label: 'Guide' },
-		{ key: 'summary', label: 'About' }
+		{ key: 'title', label: 'Guide', role: 'primary' },
+		{ key: 'summary', label: 'About', role: 'secondary' }
 	];
 </script>
 
