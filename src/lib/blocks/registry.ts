@@ -104,12 +104,13 @@ const num = (name: string, label: string, min: number, max: number, help?: strin
 	leaveOut: true,
 	help
 });
-const items = (name: string, label: string, of: Field[], max?: number): Field => ({
+const items = (name: string, label: string, of: Field[], max?: number, help?: string): Field => ({
 	name,
 	label,
 	kind: 'items',
 	of,
-	max
+	max,
+	help
 });
 /** A field added after pages were stored: stored copies without it still pass. */
 const later = (f: Field): Field => ({ ...f, leaveOut: true });
@@ -173,25 +174,31 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			long('lede', 'Words under the heading'),
 			link('link', 'Link beside the heading', true),
 			t('timeNote', 'Said after the time it asks (tabs style only)'),
-			items('jobs', 'Jobs', [
-				sel('key', 'Job', JOB_KEYS),
-				t('name', 'Name'),
-				long('text', 'What it is (cards show the first sentence)'),
-				t('time', 'Time it asks'),
-				long('when', 'On a Sunday'),
-				long('need', 'What you need to know'),
-				t('cta', 'Button'),
-				photo('photo', 'Picture'),
-				later(long('why', 'Why people do it (story style)', 'One or two sentences.')),
-				later(long('learn', 'What you learn (story style)', 'One or two sentences.')),
-				later(
-					media(
-						'clip',
-						'Short clip (story style)',
-						'media:<id> of a ready library video. Leave out to show the picture.'
+			items(
+				'jobs',
+				'Jobs',
+				[
+					sel('key', 'Job', JOB_KEYS),
+					t('name', 'Name'),
+					long('text', 'What it is (cards show the first sentence)'),
+					t('time', 'Time it asks'),
+					long('when', 'On a Sunday'),
+					long('need', 'What you need to know'),
+					t('cta', 'Button'),
+					photo('photo', 'Picture'),
+					later(long('why', 'Why people do it (story style)', 'One or two sentences.')),
+					later(long('learn', 'What you learn (story style)', 'One or two sentences.')),
+					later(
+						media(
+							'clip',
+							'Short clip (story style)',
+							'media:<id> of a ready library video. Leave out to show the picture.'
+						)
 					)
-				)
-			]),
+				],
+				undefined,
+				'Job words are edited under Content > Job wording, and they win over this copy.'
+			),
 			later(
 				items(
 					'panels',

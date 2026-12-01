@@ -87,9 +87,11 @@ Team news, Email words (five at most). First Sunday needs a new home (question 1
    `content/churchfront.ts`). Items: title, link, one-line note, job. Edited with a new shared
    `ListEditor` (add, move up and down by buttons, archive an item; no drag needed, WCAG 2.5.7).
    Capability `training.edit`.
-2. **Job wording** (kind `job`, slug = job key): description, "when", "what you need", button
-   words. The key, name, colour, icon and team stay in code (`hub.ts`, `semantics.ts`).
-   Readers: the public job blocks, Academy job pages, search. Capability `pages.edit`.
+2. **Job wording** (built 2026-12-01; kind `job`, slug = job key): description, time, "when", "what you
+   need", button words, "why" and "learn". The key, name, colour, icon, team and photo stay in code
+   (`hub.ts`, `semantics.ts`). The published document beats the job text inside a page's `jobCards`
+   blocks, field by field (`loadPage`). Academy job pages and search show none of these words, so
+   nothing else reads them. Capability `pages.edit`.
 3. **The usual order of service** (kind `order`, slug per service): items with a kind and cues,
    edited with `ListEditor`. Items get permanent ids on save (the checklist `assignStepIds`
    rule), because a live run names the item it is leaving: a live run keeps the order it

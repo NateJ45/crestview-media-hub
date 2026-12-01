@@ -66,7 +66,8 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/faults': 'faults.manage',
 			'/admin/panic': 'panic.edit',
 			'/admin/content': 'content.list',
-			'/admin/content/settings': 'settings.edit'
+			'/admin/content/settings': 'settings.edit',
+			'/admin/content/jobs': 'pages.edit'
 		});
 		expect(adminPages).toHaveLength(Object.keys(caps).length);
 	});
@@ -169,6 +170,7 @@ describe('coordinator destinations and view tabs', () => {
 		// Pages that are not tabs still light their destination.
 		expect(adminGroupOf('/admin/first-sunday')).toBe('people');
 		expect(adminGroupOf('/admin/content/settings')).toBe('content');
+		expect(adminGroupOf('/admin/content/jobs/sound')).toBe('content');
 		expect(adminGroupOf('/admin/content')).toBe('content');
 		expect(adminGroupOf('/admin/logs/')).toBe('setup');
 	});

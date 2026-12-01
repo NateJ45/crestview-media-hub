@@ -16,6 +16,7 @@ import type { PageMeta } from '#lib/blocks/types.js';
 import { defaultPage, PAGE_INFO, PAGE_SLUGS, type PageSlug } from '#lib/content/pages/index.js';
 import { createDocument, getBySlug, publish, saveDraft, type Doc } from './documents';
 import { getMedia, isPublicReady, isVideo, mediaImage, resolveVideo } from './media';
+import { withJobWording } from './job-wording';
 import { pendingSchedules } from './page-schedule';
 
 export const PAGE_KIND = 'page';
@@ -180,6 +181,7 @@ export async function loadPage(db: D1Database | undefined, slug: PageSlug): Prom
 	const fromCode = async (): Promise<LoadedPage> => {
 		const base = fallback();
 		try {
+			base.meta = await withJobWording(db!, base.meta);
 			const [shareImage, libraryPhotos, libraryVideos] = await Promise.all([
 				shareImageFor(db!, base.meta.seo.image),
 				libraryPhotosFor(db!, base.meta),
@@ -199,7 +201,8 @@ export async function loadPage(db: D1Database | undefined, slug: PageSlug): Prom
 			console.error(`public page "${slug}": stored copy not shown`, checked.problems.slice(0, 10));
 			return await fromCode();
 		}
-		const meta = checked.meta;
+		// A published job document beats the job text inside the page's blocks (job-wording.ts).
+		const meta = await withJobWording(db, checked.meta);
 		const [shareImage, libraryPhotos, libraryVideos] = await Promise.all([
 			shareImageFor(db, meta.seo.image),
 			libraryPhotosFor(db, meta),
@@ -225,7 +228,7 @@ export async function loadWorkingPage(
 	const worked = d && d.status !== 'archived' && (await personTouched(db, d.id)).working;
 	const checked = worked ? validatePageMeta(d.meta) : null;
 	if (!d || !checked?.ok) return { ...(await loadPage(db, slug)), saved: false };
-	const meta = checked.meta;
+	const meta = await withJobWording(db, checked.meta);
 	return {
 		meta,
 		source: 'document',

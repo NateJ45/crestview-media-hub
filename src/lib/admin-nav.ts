@@ -212,6 +212,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The links people are sent to, and which trainers and orders still say "Being checked".'
 	},
 	{
+		href: '/admin/content/jobs',
+		cap: 'pages.edit',
+		icon: 'list',
+		label: 'Job wording',
+		title: 'Job wording',
+		lede: 'What each job says on the public site: what it is, when, what you need and the button.'
+	},
+	{
 		href: '/admin/search',
 		cap: 'search.manage',
 		icon: 'chart',
@@ -413,7 +421,7 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/news' },
 			{ href: '/admin/emails', label: 'Email words' }
 		],
-		also: ['/admin/content/settings']
+		also: ['/admin/content/settings', '/admin/content/jobs']
 	},
 	{
 		key: 'insights',

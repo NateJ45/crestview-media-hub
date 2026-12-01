@@ -16,6 +16,7 @@
 	import type { JobCardsBlock } from '#lib/blocks/types.js';
 	import { pickVideo } from '#lib/blocks/videos.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import JobEdit from './JobEdit.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
 	import { Button } from '#lib/components/ui/index.js';
 	import { jobs as allJobs } from '#lib/content/hub.js';
@@ -357,6 +358,7 @@
 
 							<div class="act">
 								<Button href="{tryHref}?job={job.key}" iconEnd="arrow-right">Try {job.name}</Button>
+								<JobEdit jobKey={job.key} />
 								{#if teamOf(job.key) === 'creative'}
 									<a class="meet" href="/creative">Meet the Creative team</a>
 								{/if}

@@ -9,6 +9,7 @@
 	import { fillTokens } from '#lib/blocks/tokens.js';
 	import type { JobCardsBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import JobEdit from './JobEdit.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
 	import GuideCard from '#lib/components/public/GuideCard.svelte';
 	import { clipReveal } from '#lib/components/public/page-motion.js';
@@ -122,6 +123,7 @@
 				</dl>
 				<div class="act">
 					<Button href="{tryHref}?job={j.key}" size="lg" iconEnd="arrow-right">{j.cta}</Button>
+					<JobEdit jobKey={j.key} />
 				</div>
 			</div>
 		</section>

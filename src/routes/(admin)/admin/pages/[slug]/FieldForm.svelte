@@ -314,6 +314,7 @@
 			{@const items = list<Obj>(f.name)}
 			<fieldset class="group">
 				<legend>{f.label}</legend>
+				{#if f.help}<p class="hint">{f.help}</p>{/if}
 				{#if e}<p class="err">{e}</p>{/if}
 				<ol class="items">
 					{#each items as item, i (i)}
