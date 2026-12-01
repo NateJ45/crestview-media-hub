@@ -3,8 +3,9 @@
 	// My Sundays: one lead, the next shift (NextShift: when, arrive by, job, the answer, how ready
 	// you are, who is beside you and the ways into the day). Under it (beside it from 1280px) what
 	// needs you, with a count: cover asks and the open jobs you could do. Then the Sundays after
-	// it, Pending and Confirmed (confirm right in the row), news and fixes, your year, "Get set
-	// up" until it is done or put away, and the rest folded under "More".
+	// it, Pending and Confirmed (confirm right in the row), "Get set up" until it is done or put
+	// away, and one line for your path. Lighter since 2026-11-30 (ACADEMY-PLAN phase 5): Your year
+	// is on Progress, news in For you, dates and the calendar in My details, help is /my/help.
 	// Learning lives in the Academy (/my/learn), not here.
 	// The lead follows the clock (service-status.ts): Live during your service (the checklist and
 	// "Something's wrong?" instead of the answer buttons), and once your last service that day
@@ -19,22 +20,17 @@
 	import CoverAsks from './CoverAsks.svelte';
 	import BoardCard from './BoardCard.svelte';
 	import SundayList from '#lib/components/team/SundayList.svelte';
-	import NewsCard from './NewsCard.svelte';
 	import OpenJobs from '#lib/components/team/OpenJobs.svelte';
-	import YourYear from '#lib/components/team/YourYear.svelte';
-	import PathCard from '#lib/components/team/PathCard.svelte';
-	import YouCard from '#lib/components/team/YouCard.svelte';
 	import FirstRunCard from '#lib/components/team/FirstRunCard.svelte';
 	import InstallHint from '#lib/components/pwa/InstallHint.svelte';
 	import WelcomePanel from '#lib/components/team/WelcomePanel.svelte';
 	import FirstSundayNotes from '#lib/components/team/FirstSundayNotes.svelte';
-	import MoreFold from '#lib/components/team/MoreFold.svelte';
 	import NextShift from '#lib/components/team/NextShift.svelte';
 	import ShadowHero from '#lib/components/team/ShadowHero.svelte';
 	import { Answers } from '#lib/components/team/answers.svelte.js';
 	import { showFirstRun } from '#lib/first-run.js';
-	import { paceLine, withTodayServed } from '#lib/my-year.js';
 	import { weekPhase } from '#lib/arrival.js';
+	import { stepsLeftWords } from '#lib/page-aside.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -66,12 +62,6 @@
 			serviceState(now, firstDay.isoDate, firstDay.services) === 'over'
 	);
 	const thanks = $derived(s.servedToday || overNow);
-	// "Your year" agrees with the thanks line: today counts as served once it shows.
-	const year = $derived.by(() => {
-		if (!thanks) return data.year;
-		const y = withTodayServed(data.year, data.today);
-		return { ...y, pace: paceLine(y) };
-	});
 	const next = $derived(
 		overNow ? (s.upcoming.find((c) => c.jobs.length > 0 && !c.away) ?? null) : first
 	);
@@ -303,77 +293,28 @@
 				{/if}
 
 				<FirstSundayNotes view={notesView} today={data.today} />
-				{#if data.news.unread > 0}<NewsCard {...data.news} />{/if}
 			</div>
-			<!-- Phone: one compact "You" card. From 720px the three full cards. -->
-			{#if !bare}<div class="o6 you-narrow">
-					<YouCard
-						{year}
-						xp={data.xpRail && data.rota
-							? { level: data.xpRail.level, title: data.xpRail.title, xp: data.xpRail.xp }
-							: null}
-						step={data.path}
-					/>
+			<!-- One line for your path (ACADEMY-PLAN phase 5). Your year is on Progress, news is in
+			     For you, dates and the calendar are in My details. -->
+			{#if data.path && !bare}<div class="o6">
+					<Card sem="path" title="Your path" pad="flush">
+						<ul class="ui-list">
+							<ListRow
+								title="Next: {data.path.title}"
+								meta="{data.path.label} path, {stepsLeftWords(data.path.total - data.path.done)}"
+								href="/my/learn/paths?job={data.path.job}"
+							/>
+						</ul>
+					</Card>
 				</div>{/if}
-			{#if !bare}<div class="o6 you-wide">
-					<YourYear
-						{year}
-						today={data.today}
-						level={data.xpRail && data.rota
-							? { level: data.xpRail.level, title: data.xpRail.title, xp: data.xpRail.xp }
-							: null}
-					/>
-				</div>{/if}
-			{#if data.path}<div class="o7 you-wide"><PathCard step={data.path} /></div>{/if}
 		</div>
 	</div>
 
-	<MoreFold
-		open={!!offerResult}
-		note="Calendar, away days{data.news.items.length && data.news.unread === 0 ? ' and news' : ''}"
-	>
-		<div class="board">
-			{#if data.news.items.length && data.news.unread === 0}<NewsCard {...data.news} />{/if}
-			<Card sem="dates" title="Dates and calendar" pad="flush">
-				<ul class="ui-list">
-					<ListRow
-						title="When I can't serve"
-						meta="Mark the Sundays you'll be away"
-						href="/my/availability"
-					/>
-					{#if data.formsInApp}
-						<ListRow
-							title="Check in"
-							meta="Your service, how often, days away"
-							href="/my/check-in"
-						/>
-					{/if}
-					{#if data.calendar}
-						<ListRow
-							title="Subscribe to your calendar"
-							meta="Your Sundays in your calendar app"
-							href="/my/calendar"
-						/>
-					{/if}
-					{#if next}
-						<ListRow
-							title="Add this Sunday to my calendar"
-							meta="A file your calendar app opens"
-							href="/my/calendar.ics?id={encodeURIComponent(next.id)}"
-						/>
-					{/if}
-					{#if can(data.myRoles, 'admin.enter')}
-						<ListRow
-							title="Open the coordinator area"
-							meta="Schedule, roster and setup"
-							href="/admin"
-						/>
-					{/if}
-				</ul>
-				<p class="hint">Questions? Ask {s.coordinators || 'the coordinators'}.</p>
-			</Card>
-		</div>
-	</MoreFold>
+	<p class="more-link" data-tour="my-more">
+		Away dates and your calendar are in <a href="/my/details?view=availability">My details</a>.
+		{#if can(data.myRoles, 'admin.enter')}<a href="/admin">Open the coordinator area</a>.{/if}
+		Questions? Ask {s.coordinators || 'the coordinators'}.
+	</p>
 </div>
 
 <CantMakeItSheet bind:card={sheetFor} coordinators={s.coordinators} cover={data.cover} />
