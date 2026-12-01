@@ -2,14 +2,14 @@
 // and the whole team for the next service day. Also "I'll be there" and its undo, which
 // live in D1 only (nothing goes to the Sheet, nobody is emailed), and "Can you cover?":
 // a coordinator's in-app ask, answered Yes (fills the slot through the Sheet) or No.
-// Below the lead: "Your year" (own numbers only) and open jobs you are trained for ("I can
-// do this" stores an offer in D1; a coordinator puts you in). Learning is on /my/learn.
+// Below the lead: open jobs you are trained for ("I can do this" stores an offer in D1; a
+// coordinator puts you in) and one line for your path. Your year is on Progress and news in For
+// you (ACADEMY-PLAN phase 5). Learning is on /my/learn.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { confirm, unconfirm } from '#lib/server/confirmations.js';
 import { requireRole } from '#lib/server/guards.js';
 import { todayIso } from '#lib/server/db.js';
-import { newsCard } from '#lib/server/announcements.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
 import { teamDeps } from '#lib/server/team-env.js';
 import {
@@ -18,7 +18,7 @@ import {
 	loadThisSunday,
 	withFirstSunday
 } from '#lib/server/team-sundays.js';
-import { loadMyYear, nextLearningStep, orderArrived } from '#lib/server/my-dashboard.js';
+import { nextLearningStep, orderArrived } from '#lib/server/my-dashboard.js';
 import { offerSlot, openJobsFor, withdrawOffer } from '#lib/server/slot-offers.js';
 import { arrivalsOn } from '#lib/arrivals.js';
 import { hereState } from '#lib/server/arrivals.js';
@@ -34,13 +34,11 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	const rota = locals.rota!;
 	// Once today's services are over, asks, open jobs and the team card start from tomorrow.
 	const from = await currentTeamDay(env.DB, today);
-	const [sundays, team, requests, cover, news, year, openJobs] = await Promise.all([
+	const [sundays, team, requests, cover, openJobs] = await Promise.all([
 		loadMySundays(env.DB, rota, today),
 		loadThisSunday(env.DB, rota, from),
 		myRequests(env.DB, rota, from),
 		coverForPerson(env.DB, rota, from),
-		newsCard(env.DB, rota, locals.roles, today),
-		loadMyYear(env.DB, rota, today),
 		openJobsFor(env.DB, rota, from)
 	]);
 	const orderIn = await orderArrived(env.DB, sundays.next?.date ?? null);
@@ -71,8 +69,6 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		team,
 		requests,
 		cover,
-		news,
-		year,
 		path,
 		openJobs,
 		orderIn,

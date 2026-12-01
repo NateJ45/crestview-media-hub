@@ -5,7 +5,8 @@ import type { Tour } from '../types.js';
 export const teamTours: Tour[] = [
 	{
 		id: 'my-sundays',
-		version: 1,
+		// 2: lighter My Sundays (ACADEMY-PLAN phase 5): dates and the calendar are in My details.
+		version: 2,
 		kind: 'page',
 		name: 'My Sundays',
 		cap: 'team.enter',
@@ -36,9 +37,9 @@ export const teamTours: Tour[] = [
 				place: 'top'
 			},
 			{
-				target: 'more-fold',
-				title: 'Everything else',
-				body: 'Open jobs, your calendar and the days you are away.',
+				target: 'my-more',
+				title: 'Dates and calendar',
+				body: 'The days you are away and your calendar are in My details.',
 				place: 'top'
 			}
 		]

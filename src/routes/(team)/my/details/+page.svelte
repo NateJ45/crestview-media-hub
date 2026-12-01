@@ -341,6 +341,29 @@
 						{/each}
 					</ul>
 				</Card>
+
+				<!-- Moved here from My Sundays (ACADEMY-PLAN phase 5): your dates and your calendar. -->
+				<Card tour="details-dates" sem="dates" title="Dates and calendar" pad="flush">
+					<ul class="ui-list">
+						<ListRow
+							title="When I can't serve"
+							meta="Mark the Sundays you'll be away"
+							href="/my/availability"
+						/>
+						{#if data.formsInApp}
+							<ListRow
+								title="Check in"
+								meta="Your service, how often, days away"
+								href="/my/check-in"
+							/>
+						{/if}
+						<ListRow
+							title="My Sundays in my calendar"
+							meta="Subscribe, or add the next Sunday"
+							href="/my/calendar"
+						/>
+					</ul>
+				</Card>
 			</div>
 		</div>
 	{/if}

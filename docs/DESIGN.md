@@ -957,7 +957,7 @@ Nathan: it was not clear from the Academy how to reach the sound desk trainer, a
 
 ### Bento (2026-11-30, fix-bento)
 
-The owner asked for "a bento touch" on the Academy home and on "Your year" (`team/YourYear`, on `/my` from 720px and on `/my/learn/progress`). Everything else in the signed-in hub stays a grid of headed cards. A bento is a small composed block of FIXED, glanceable tiles of mixed sizes that tile into a clean rectangle with no holes; each tile shows one thing big (a number with its word, a ring, medallions, the next step) under a small caption, with no header band, and one tile is clearly the largest. Lists that grow stay in normal cards below it.
+The owner asked for "a bento touch" on the Academy home and on "Your year" (`team/YourYear`, on `/my/learn/progress`; it left `/my` on 2026-11-30). Everything else in the signed-in hub stays a grid of headed cards. A bento is a small composed block of FIXED, glanceable tiles of mixed sizes that tile into a clean rectangle with no holes; each tile shows one thing big (a number with its word, a ring, medallions, the next step) under a small caption, with no header band, and one tile is clearly the largest. Lists that grow stay in normal cards below it.
 
 - **Components.** `ui/Bento` takes a named `layout` and answers to its OWN width (a container query), so it works full width on a page and inside a narrow card. `ui/BentoTile` takes the `area` letter (a is the lead), a `label`, `value` and `unit` (a whole number counts up once, `use:countUp`), `hint`, `children`, `row`, and `href` (the whole tile is one link: rises on hover, sinks on press, 3px focus ring). Surfaces: `raised` (normal), `lead` (the one lifted tile on a screen, with the job wash or the lead sky) and `inset` (a hairline, no shadow, for tiles inside a card: a card never holds a card). Styles live in the two components, never in a page.
 - **Layouts.** `academy-4` (lead 2x2, level wide, badges and courses small), `academy-3` (no courses tile: badges wide), `year-4` and `year-3` (three equal thirds, a number and its unit on one line, the level as a wide last tile), `solo`. Collapse: from 40rem the Academy block is four columns; from 15rem two (lead first, then wide, then pairs); under 15rem one stack. The year block is one row from 44rem, three columns from 19rem (the level under them), two columns below. There are no holes at any width from 320 to 1440; a tile that does not apply (no published course) switches the layout, never leaves a gap.
@@ -1510,13 +1510,16 @@ part of `ui:budget` or CI.
 then "I'll be there" / "I can't make it" on a phone's first screen, then who is beside you, the
 week's `WeekNote` and `TicketLinks`: checklist, who's on, order of service). One column
 always (2026-11-29: a side column that appeared only when something was waiting made the ticket
-change width): `CoverAsks` sit above the ticket, being the thing that needs an answer, and unread
-team news and, on a day you serve, "Something's wrong?" follow it. Then "Your next Sundays" (a headed `Card`
+change width): `CoverAsks` sit above the ticket, being the thing that needs an answer, then
+open jobs you're trained for and, on a day you serve, one row to the help door (`/my/help`). Then "Your next Sundays" (a headed `Card`
 with `SundayList`: 64px rows of date tile, service and time, `JobCell`, "In 8 days" and
 "Confirmed"; the row opens the details in place), "Get set up" until it is done or put away, and
-`team/MoreFold` (closed): open jobs you're trained for, "Your year" (`YearStrip`, a pace line
-against their own "max per month", never red, never compared), read news and "Dates and
-calendar". Nothing about learning sits here; that is the Academy.
+"Your path" as ONE row ("Next: <step>", the job and steps left, to the job page). A quiet line
+under the board points to My details for away dates and the calendar, and to the coordinator
+area for those who may open it. Lighter since 2026-11-30 (ACADEMY-PLAN phase 5): "Your year" is
+on Progress, team news reaches people through For you, and "Dates and calendar" is a card on My
+details; there is no "More" fold. Never add them back here. Nothing about learning sits here;
+that is the Academy.
 **Schedule** (`/admin/schedule`): Grid (a row per Sunday, a column per job; a cell is a name plus
 only the exception, "Confirmed" or "can't make it", or "Fill"; a name alone is not yet, said once
 in the Toolbar legend) and Board (`ScheduleBoard`, a card per Sunday). Opening a Sunday (the date

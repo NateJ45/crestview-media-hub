@@ -1,6 +1,6 @@
 # Academy and team hub: job-first plan
 
-Status: being built (2026-11-30), one PR per phase; each phase below says when it shipped. When a phase ships, move its
+Status: built (2026-11-30), one PR per phase (133 to 137). The volunteer check below is still to run. When a phase ships, move its
 rules into DESIGN.md and README and mark the phase done here.
 
 ## Why
@@ -102,7 +102,7 @@ Each phase is one PR, with its tours re-pointed (keep `data-tour` keys or raise 
    a page of its own (keep its route as a redirect).
 4. **Job pages.** (Built 2026-11-30; DESIGN.md "Job pages".) Grow `/my/learn/paths?job=` into the four-section page; move the trainers'
    breadcrumb to "Academy > My jobs > Sound"; fold `/my/training` in as a button and redirect.
-5. **Lighter `/my`.** Trim the side column as above.
+5. **Lighter `/my`.** (Built 2026-11-30; DESIGN.md "Page templates", `/my` board.) Trim the side column as above.
 
 ## Check with real volunteers (before phase 2, and again after phase 4)
 
