@@ -1,0 +1,303 @@
+// The pure part of scripts/dev-seed.mjs: placeholder rows for the LOCAL database, as SQL text.
+// Placeholder names only (Sam, Pat, Jordan), no real content. Every statement is insert-only
+// with a fixed id or slug and ON CONFLICT DO NOTHING (revisions are guarded too), so a re-run
+// adds nothing and a row a person has edited is never touched.
+import { deflateSync } from 'node:zlib';
+
+export const SEED_NAME = 'Dev seed';
+/** The fixture volunteer (fixtures/snapshot.json) whose progress is seeded. */
+export const SEED_PERSON = 'Sam';
+export const SEED_MEDIA_IDS = ['seed-picture-hall', 'seed-picture-booth'];
+export const SEED_MEDIA_WIDTH = 640;
+export const SEED_MEDIA_HEIGHT = 400;
+
+const q = (v) =>
+	`'${String(v ?? '')
+		.replaceAll("'", "''")
+		.replaceAll('\0', '')}'`;
+const j = (v) => q(JSON.stringify(v));
+const day = (now, plus) => new Date(now.getTime() + plus * 86_400_000).toISOString().slice(0, 10);
+const mondayOf = (d) => {
+	const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+	x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7));
+	return x.toISOString().slice(0, 10);
+};
+
+/** A solid-colour PNG (no dependencies), for the picture placeholders in local R2. */
+export function placeholderPng(width, height, [r, g, b]) {
+	const crcTable = Array.from({ length: 256 }, (_, n) => {
+		let c = n;
+		for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+		return c >>> 0;
+	});
+	const crc = (buf) => {
+		let c = 0xffffffff;
+		for (const x of buf) c = crcTable[(c ^ x) & 0xff] ^ (c >>> 8);
+		return (c ^ 0xffffffff) >>> 0;
+	};
+	const chunk = (type, data) => {
+		const len = Buffer.alloc(4);
+		len.writeUInt32BE(data.length);
+		const body = Buffer.concat([Buffer.from(type), data]);
+		const sum = Buffer.alloc(4);
+		sum.writeUInt32BE(crc(body));
+		return Buffer.concat([len, body, sum]);
+	};
+	const head = Buffer.alloc(13);
+	head.writeUInt32BE(width, 0);
+	head.writeUInt32BE(height, 4);
+	head.set([8, 2, 0, 0, 0], 8); // 8-bit RGB
+	const row = Buffer.alloc(1 + width * 3);
+	for (let x = 0; x < width; x++) row.set([r, g, b], 1 + x * 3);
+	const raw = Buffer.concat(Array.from({ length: height }, () => row));
+	return Buffer.concat([
+		Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+		chunk('IHDR', head),
+		chunk('IDAT', deflateSync(raw)),
+		chunk('IEND', Buffer.alloc(0))
+	]);
+}
+
+function documentSql(kind, slug, title, body, meta, now, { published = true } = {}) {
+	const at = q(now.toISOString());
+	const m = j(meta);
+	const pub = published
+		? `${q(title)}, ${q(body)}, ${m}, ${at}, ${q(SEED_NAME)}`
+		: 'NULL, NULL, NULL, NULL, NULL';
+	return [
+		`INSERT INTO documents (id, kind, slug, status, title, body, meta, published_title, published_body, published_meta, published_at, published_by, created_at, created_by, updated_at, updated_by) VALUES (${q(`seed-${kind}-${slug}`)}, ${q(kind)}, ${q(slug)}, ${q(published ? 'published' : 'draft')}, ${q(title)}, ${q(body)}, ${m}, ${pub}, ${at}, ${q(SEED_NAME)}, ${at}, ${q(SEED_NAME)}) ON CONFLICT (kind, slug) DO NOTHING;`,
+		`INSERT INTO document_revisions (document_id, action, title, body, meta, note, edited_by, edited_at) SELECT id, 'create', title, body, meta, ${q('Local dev seed')}, ${q(SEED_NAME)}, ${at} FROM documents WHERE kind = ${q(kind)} AND slug = ${q(slug)} AND NOT EXISTS (SELECT 1 FROM document_revisions r WHERE r.document_id = documents.id);`
+	];
+}
+
+function wikiSql(p, now) {
+	const at = q(now.toISOString());
+	const parent = p.parent ? `(SELECT id FROM wiki_pages WHERE slug = ${q(p.parent)})` : 'NULL';
+	return [
+		`INSERT INTO wiki_pages (id, slug, parent_id, position, title, summary, area, jobs, symptoms, ask, body, created_at, updated_at, updated_by) VALUES (${q(`seed-${p.slug.replaceAll('/', '-')}`)}, ${q(p.slug)}, ${parent}, ${p.position ?? 0}, ${q(p.title)}, ${q(p.summary ?? '')}, ${q(p.area)}, ${j(p.jobs ?? [])}, ${j(p.symptoms ?? [])}, ${q(p.ask ?? '')}, ${q(p.body)}, ${at}, ${at}, ${q(SEED_NAME)}) ON CONFLICT (slug) DO NOTHING;`,
+		`INSERT INTO wiki_revisions (page_id, title, summary, body, meta, note, edited_by, edited_at) SELECT id, title, summary, body, '{}', ${q('Local dev seed')}, ${q(SEED_NAME)}, ${at} FROM wiki_pages WHERE slug = ${q(p.slug)} AND NOT EXISTS (SELECT 1 FROM wiki_revisions r WHERE r.page_id = wiki_pages.id);`
+	];
+}
+
+const COURSE = 'seed-first-sunday';
+const LESSONS = [
+	{
+		id: 'the-booth',
+		title: 'A tour of the booth',
+		summary: 'Where things are and what each part does.',
+		minutes: 6,
+		body: 'This is placeholder lesson text for local screenshots.\n\n## What you will see\n\n- The sound desk\n- The slide computer\n- The camera switcher\n\nTake a moment to look at each one before the service.'
+	},
+	{
+		id: 'before-service',
+		title: 'Ten minutes before service',
+		summary: 'A short list to run through before people arrive.',
+		minutes: 8,
+		body: 'More placeholder text.\n\n1. Switch everything on\n2. Check each microphone\n3. Load the slides\n\nIf something looks wrong, ask Pat or Jordan.'
+	}
+];
+
+/** Every statement of the seed, in order. `now` only sets dates and timestamps. */
+export function seedSql(now = new Date()) {
+	const at = q(now.toISOString());
+	const out = [];
+
+	// Guides (wiki): a sound guide, a troubleshooting guide, and the course lessons.
+	out.push(
+		...wikiSql(
+			{
+				slug: 'seed-sound-basics',
+				title: 'Sound desk basics',
+				summary: 'Placeholder guide: turning the desk on and setting a level.',
+				area: 'sound',
+				jobs: ['sound'],
+				ask: 'Ask Pat.',
+				position: 900,
+				body: 'Placeholder text for a guide page.\n\n## Turning it on\n\nSwitch on the desk, then the amplifiers.\n\n## Setting a level\n\n- Ask for a spoken test\n- Bring the fader up slowly\n- Stop when it sounds natural\n\n> [!tip] Placeholder tip\n> Write the levels down for next week.'
+			},
+			now
+		),
+		...wikiSql(
+			{
+				slug: 'seed-no-picture',
+				title: 'The screen has no picture',
+				summary: 'Placeholder troubleshooting guide.',
+				area: 'troubleshooting',
+				jobs: ['pp'],
+				symptoms: ['Screen is blank', 'No slides showing'],
+				ask: 'Ask Jordan.',
+				position: 901,
+				body: 'Placeholder text.\n\n1. Check the screen is on\n2. Check the cable at the back\n3. Restart the slide computer'
+			},
+			now
+		),
+		...wikiSql(
+			{
+				slug: 'learn',
+				title: 'Course lessons',
+				summary: 'The text of each lesson in the courses on Learn.',
+				area: 'course',
+				position: 900,
+				body: 'Each page below is one lesson in a course.'
+			},
+			now
+		),
+		...wikiSql(
+			{
+				slug: `learn/${COURSE}`,
+				parent: 'learn',
+				title: 'Your first Sunday',
+				summary: 'Placeholder course for local screenshots.',
+				area: 'course',
+				position: 1,
+				body: 'Placeholder course summary.'
+			},
+			now
+		),
+		...LESSONS.flatMap((l, i) =>
+			wikiSql(
+				{
+					slug: `learn/${COURSE}/${l.id}`,
+					parent: `learn/${COURSE}`,
+					title: l.title,
+					summary: l.summary,
+					area: 'course',
+					position: i + 1,
+					body: l.body
+				},
+				now
+			)
+		)
+	);
+
+	// Course document (published) with a two-question quiz.
+	out.push(
+		...documentSql(
+			'course',
+			COURSE,
+			'Your first Sunday',
+			'',
+			{
+				summary: 'Placeholder course: find your way around the booth and get ready.',
+				job: 'sound',
+				level: 'Beginner',
+				order: 90,
+				lessons: LESSONS.map((l) => ({
+					id: l.id,
+					guide: `learn/${COURSE}/${l.id}`,
+					minutes: l.minutes,
+					links: []
+				})),
+				quiz: {
+					passMark: 80,
+					questions: [
+						{
+							id: 'first-step',
+							prompt: 'What do you do first, ten minutes before the service?',
+							choices: ['Switch everything on', 'Start the stream', 'Go home'],
+							answer: 0,
+							why: 'Everything else needs power first.'
+						},
+						{
+							id: 'who-to-ask',
+							prompt: 'Something looks wrong. What now?',
+							choices: ['Ignore it', 'Ask a coordinator', 'Unplug everything'],
+							answer: 1,
+							why: 'Coordinators would rather hear early.'
+						}
+					]
+				}
+			},
+			now
+		)
+	);
+
+	// Team news (one pinned) and a meeting, both published.
+	out.push(
+		...documentSql(
+			'announcement',
+			'seed-news-welcome',
+			'Welcome to the new hub (placeholder)',
+			'Placeholder news text for local screenshots.\n\n- First point\n- Second point',
+			{ audience: 'all', pinUntil: day(now, 14) },
+			now
+		),
+		...documentSql(
+			'announcement',
+			'seed-news-sound',
+			'Sound team: new mic labels (placeholder)',
+			'Placeholder text for a news item aimed at one job.',
+			{ audience: 'Sound', pinUntil: null },
+			now
+		),
+		...documentSql(
+			'meeting',
+			'seed-meeting-rehearsal',
+			'Team catch-up (placeholder)',
+			'Placeholder note for a meeting.',
+			{ date: day(now, 9), start: '19:00', end: '20:00', place: 'Main Sanctuary', audience: 'all' },
+			now
+		)
+	);
+
+	// A checklist (the first numbered list is the steps; ids are the legacy positions).
+	out.push(
+		...documentSql(
+			'checklist',
+			'traditional-sound',
+			'Traditional, Sound',
+			'Placeholder checklist.\n\n1. Switch on the desk\n2. Check the pulpit microphone\n3. Check the wireless microphones\n4. Save the scene',
+			{
+				service: 'Traditional',
+				role: 'Sound',
+				minutes: 30,
+				guide: 'seed-sound-basics',
+				stepIds: ['0', '1', '2', '3']
+			},
+			now
+		)
+	);
+
+	// Media library: two picture rows (files go into local R2 from the runner).
+	[
+		[
+			'seed-picture-hall',
+			'Hall (placeholder)',
+			'A plain coloured panel standing in for a photo.',
+			1
+		],
+		['seed-picture-booth', 'Booth (placeholder)', 'A second plain panel, not yet released.', 0]
+	].forEach(([id, name, alt, released]) => {
+		out.push(
+			`INSERT INTO media (id, status, name, alt, caption, credit, mime, width, height, sizes, bytes, focal_x, focal_y, release_on_file, release_by, release_at, created_at, created_by, updated_at, updated_by) VALUES (${q(id)}, 'active', ${q(name)}, ${q(alt)}, '', '', 'image/png', ${SEED_MEDIA_WIDTH}, ${SEED_MEDIA_HEIGHT}, ${j([SEED_MEDIA_WIDTH])}, 0, 0.5, 0.5, ${released}, ${q(released ? 'Pat' : '')}, ${released ? at : 'NULL'}, ${at}, ${q(SEED_NAME)}, ${at}, ${q(SEED_NAME)}) ON CONFLICT (id) DO NOTHING;`,
+			`INSERT INTO media_revisions (media_id, action, data, edited_by, edited_at) SELECT ${q(id)}, 'create', ${j({ name, alt, caption: '', credit: '' })}, ${q(SEED_NAME)}, ${at} WHERE EXISTS (SELECT 1 FROM media WHERE id = ${q(id)}) AND NOT EXISTS (SELECT 1 FROM media_revisions WHERE media_id = ${q(id)});`
+		);
+	});
+
+	// Gear and a fault.
+	out.push(
+		`INSERT INTO gear (id, name, kind, job, room, purpose, guides, state, notes, created_by, created_at, updated_by, updated_at) VALUES ('seed-gear-desk', 'Main desk (placeholder)', 'desk', 'sound', 'Main Sanctuary', 'Placeholder purpose: mixes the room.', ${j(['seed-sound-basics'])}, 'working', '', ${q(SEED_NAME)}, ${at}, ${q(SEED_NAME)}, ${at}) ON CONFLICT (id) DO NOTHING;`,
+		`INSERT INTO gear (id, name, kind, job, room, purpose, guides, state, notes, created_by, created_at, updated_by, updated_at) VALUES ('seed-gear-mic', 'Pulpit microphone (placeholder)', 'mic', 'sound', 'Main Sanctuary', 'Placeholder purpose.', '[]', 'watch', '', ${q(SEED_NAME)}, ${at}, ${q(SEED_NAME)}, ${at}) ON CONFLICT (id) DO NOTHING;`,
+		`INSERT INTO faults (id, gear_id, card, step, what, happened_at, service, stopping, person, state, created_at, updated_at, updated_by) VALUES ('seed-fault-mic', 'seed-gear-mic', '', NULL, 'Placeholder fault: crackles when moved.', ${at}, 'Traditional', 0, ${q(SEED_PERSON)}, 'new', ${at}, ${at}, ${q(SEED_NAME)}) ON CONFLICT (id) DO NOTHING;`
+	);
+
+	// Shoots: one open with Pat claimed, one open and free.
+	out.push(
+		`INSERT INTO shoots (id, date, start, end_time, title, place, kind, needs, brief, status, created_by, created_at, updated_at) VALUES ('seed-shoot-picnic', ${q(day(now, 12))}, '12:30', '14:00', 'Church picnic (placeholder)', 'The park', 'both', 2, 'Placeholder brief: candid shots and a short clip.', 'open', ${q(SEED_NAME)}, ${at}, ${at}) ON CONFLICT (id) DO NOTHING;`,
+		`INSERT INTO shoots (id, date, start, end_time, title, place, kind, needs, brief, status, created_by, created_at, updated_at) VALUES ('seed-shoot-band', ${q(day(now, 19))}, '18:00', '19:30', 'Band rehearsal (placeholder)', 'Main Sanctuary', 'photo', 1, 'Placeholder brief.', 'open', ${q(SEED_NAME)}, ${at}, ${at}) ON CONFLICT (id) DO NOTHING;`,
+		`INSERT INTO shoot_claims (shoot_id, person, job, claimed_at) SELECT 'seed-shoot-picnic', 'Pat', 'photo', ${at} WHERE NOT EXISTS (SELECT 1 FROM shoot_claims WHERE shoot_id = 'seed-shoot-picnic' AND person = 'Pat');`
+	);
+
+	// Progress for the fixture volunteer: a lesson, a first quiz try, a path step, practice.
+	const p = q(SEED_PERSON);
+	out.push(
+		`INSERT INTO course_progress (id, person, course, lesson_id, done_at) VALUES ('seed-progress-1', ${p}, ${q(COURSE)}, 'the-booth', ${at}) ON CONFLICT (id) DO NOTHING;`,
+		`INSERT INTO course_attempts (id, person, course, score, passed, answers, at) VALUES ('seed-attempt-1', ${p}, ${q(COURSE)}, 50, 0, ${j({ 'first-step': 0, 'who-to-ask': 0 })}, ${at}) ON CONFLICT (id) DO NOTHING;`,
+		`INSERT INTO training_progress (id, person, job, step_id, kind, note, done_at, done_by, sheet) VALUES ('seed-training-1', ${p}, 'sound', 'start-guide', 'guide', '', ${at}, ${p}, 'unchanged') ON CONFLICT (id) DO NOTHING;`,
+		`INSERT INTO practice_results (person, drill, best, last, plays, first_pass_at, clean_at, last_at) VALUES (${p}, 'on-cue', 8, 6, 3, ${at}, NULL, ${at}) ON CONFLICT (person, drill) DO NOTHING;`,
+		`INSERT INTO practice_results (person, drill, best, last, plays, first_pass_at, clean_at, last_at) VALUES (${p}, 'find-the-fault', 5, 5, 1, ${at}, NULL, ${at}) ON CONFLICT (person, drill) DO NOTHING;`,
+		`INSERT INTO practice_weeks (person, week, rounds) VALUES (${p}, ${q(mondayOf(now))}, 4) ON CONFLICT (person, week) DO NOTHING;`
+	);
+
+	return out;
+}

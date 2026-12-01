@@ -132,6 +132,14 @@ npm run dev:session -- sam@example.com --url http://127.0.0.1:4391            # 
 
 It needs a `.dev.vars` with `SHEET_SECRET`, `NOTIFY_SECRET` and `BETTER_AUTH_SECRET` (random local values, no `SHEET_URL`) and prints the `better-auth.session_token` cookie to set in the browser. Writes only to the local D1. Use `127.0.0.1` and a port nobody else uses: another session's server on `localhost:4173` answers instead, without your routes or session.
 
+**Filled pages for local checks (`npm run dev:seed`, `scripts/dev-seed.mjs`):** fixture mode leaves guides, courses, news, the media library, gear and so on empty, so screenshots judge empty states. The seed adds one placeholder item of each kind (two guides, a course with two lessons and a two-question quiz, two news items, a meeting, a checklist, two library pictures as plain panels in local R2, two gear items and a fault, two shoots, and progress and practice results for the fixture volunteer Sam). Names are Sam, Pat and Jordan, text is placeholder, every row id starts `seed-` or is a documented slug, and rows are written by "Dev seed".
+
+```sh
+npm run dev:seed
+```
+
+It writes only through `wrangler --local` (D1 and R2): no remote mode exists and it refuses `--remote` or any other flag. It is insert-only (`ON CONFLICT DO NOTHING`), so re-running adds nothing and never overwrites a row someone edited; delete `.wrangler/state` for a clean start. Run it before or after `dev:session`. To open the admin pages (`/admin/media`, `/admin/gear`) add `ADMIN_EMAILS=sam@example.com` to `.dev.vars` and restart `wrangler dev`. Logic and its spec: `scripts/dev-seed-lib.mjs`, `src/lib/dev-seed.spec.ts`.
+
 **Every route returns 500 under `wrangler dev`?** The built worker needs two local things. (1) The three secrets, as a `.dev.vars` or `--var BETTER_AUTH_SECRET:<random> --var NOTIFY_SECRET:<x> --var SHEET_SECRET:<x>`; without `BETTER_AUTH_SECRET` the log says "BETTER_AUTH_SECRET is not set". (2) A migrated local D1: run `npx wrangler d1 migrations apply crestview-media-hub --local` first; an empty local database gives the same bare `{"status":500,"message":"Internal Error"}` with nothing in the log, even for static files. Also check no other session already listens on your port (several servers can bind one port and the stale one answers).
 
 ## In-app forms (`/my/check-in`, the training form on My jobs, `/my/problem`; dormant)
