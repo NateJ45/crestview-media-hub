@@ -4,12 +4,14 @@
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { Button, Card, Field, FormLayout } from '#lib/components/ui/index.js';
+	import { Card, Field, FormLayout } from '#lib/components/ui/index.js';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import MarkedNames from '#lib/components/minors/MarkedNames.svelte';
 	import { BlockEditor, SaveSheet, useUnsavedGuard } from '#lib/editor/index.js';
+	import { barActions, docState } from '#lib/editor/doc-state.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { MEETING_BLOCKS, PLACE_MAX } from '#lib/meetings.js';
 	import { fmtAgo } from '../../../routes/(admin)/admin/format.js';
 	import type { PageData } from '../../../routes/(admin)/admin/meetings/[slug]/$types';
@@ -23,7 +25,12 @@
 		place: string;
 		audience: string;
 	};
-	type FormShape = { message?: string; field?: string; values?: Values } | null;
+	type FormShape = {
+		message?: string;
+		field?: string;
+		updatedAt?: string;
+		values?: Values;
+	} | null;
 
 	let { data, form }: { data: PageData; form: unknown } = $props();
 	const f = $derived(form as FormShape);
@@ -50,23 +57,15 @@
 	const archived = $derived(data.doc.status === 'archived');
 	const dirty = $derived((Object.keys(saved) as (keyof Values)[]).some((k) => v[k] !== saved[k]));
 	const guard = useUnsavedGuard(() => dirty);
-	const clean = $derived(data.doc.status === 'published' && !dirty && !data.doc.hasChanges);
-	const stateLabel = $derived(
-		archived
-			? 'Archived'
-			: data.doc.status === 'draft'
-				? 'Draft, not live yet'
-				: data.doc.hasChanges
-					? 'Unpublished changes'
-					: 'Live'
+	const dstate = $derived(
+		docState({
+			doc: { status: data.doc.status, hasChanges: data.doc.hasChanges },
+			dirty,
+			hasBuiltIn: false
+		})
 	);
-	const statusLine = $derived(
-		`${stateLabel}. ${
-			dirty
-				? 'You have changes that are not saved.'
-				: `Last edited by ${data.doc.updatedBy}, ${fmtAgo(data.doc.updatedAt)}.`
-		}`
-	);
+	const acts = $derived(barActions(dstate.key, { canPublish: true, hasPreview: true }));
+	const savedLine = $derived(`Last edited by ${data.doc.updatedBy}, ${fmtAgo(data.doc.updatedAt)}`);
 	const sendForm = (id: string) => (document.getElementById(id) as HTMLFormElement).requestSubmit();
 	const openSave = (live: boolean) => {
 		goLive = live;
@@ -76,21 +75,28 @@
 		archived
 			? []
 			: [
-					...(clean ? [] : [{ label: 'Save as a draft', onselect: () => openSave(false) }]),
 					...(data.revisions.length ? [{ label: 'History', href: '#history' }] : []),
 					{ label: 'Archive', onselect: () => sendForm('archive-form'), danger: true }
 				]
 	);
 
-	const submit: SubmitFunction = () => {
+	const submit: SubmitFunction = ({ action, cancel }) => {
+		// Archive and restore would drop or replace the typed words: wait until they are saved or undone.
+		if (dirty && (action.search.startsWith('?/archive') || action.search.startsWith('?/restore'))) {
+			cancel();
+			toast.show({ message: 'Save or undo your changes first.', tone: 'info' });
+			return;
+		}
 		submitting = true;
 		return async ({ result, update }) => {
 			submitting = false;
 			if (result.type === 'success') {
-				const d = result.data as { updatedAt?: string; restored?: boolean } | undefined;
+				const d = result.data as
+					{ updatedAt?: string; restored?: boolean; message?: string } | undefined;
 				saveOpen = false;
 				note = '';
 				await invalidateAll();
+				toast.show({ message: d?.message ?? 'Done.', tone: 'ok' });
 				if (d?.restored) v = fromData();
 				saved = { ...v };
 				base = d?.updatedAt ?? data.doc.updatedAt;
@@ -114,27 +120,27 @@
 
 <svelte:window onbeforeunload={guard.onUnload} />
 
-{#snippet primary()}
-	{#if archived}
-		<Button type="submit" form="unarchive-form" disabled={submitting}>Bring it back</Button>
-	{:else if !clean}
-		<Button type="button" onclick={() => openSave(true)} disabled={submitting}>Publish</Button>
-	{/if}
-{/snippet}
-
 <ContentEditor
 	title={saved.title || 'Meeting'}
 	back={{ href: '/admin/meetings', label: 'All meetings' }}
-	status={statusLine}
-	{primary}
-	{menu}
+	bar={{
+		state: dstate,
+		actions: acts,
+		saved: dirty ? '' : savedLine,
+		onSaveDraft: () => openSave(false),
+		onPublish: () => openSave(true),
+		preview: { onclick: () => (tab = 'preview') },
+		archived: { label: 'Bring it back', onclick: () => sendForm('unarchive-form') },
+		menu,
+		busy: submitting
+	}}
 >
 	{#if archived}
 		<Notice>This is in the archive, so nobody sees it. Bring it back to edit it again.</Notice>
-		{#if f?.message}<Notice>{f.message}</Notice>{/if}
+		{#if f?.message && !f.updatedAt}<Notice>{f.message}</Notice>{/if}
 		<form id="unarchive-form" method="POST" action="?/unarchive" use:enhance={submit} hidden></form>
 	{:else}
-		{#if f?.message}<Notice bad={f.field !== undefined}>{f.message}</Notice>{/if}
+		{#if f?.message && !f.updatedAt}<Notice bad={f.field !== undefined}>{f.message}</Notice>{/if}
 		<form method="POST" action="?/save" use:enhance={submit}>
 			<input type="hidden" name="baseUpdatedAt" value={base} />
 			<input type="hidden" name="body" value={v.body} />
@@ -211,6 +217,7 @@
 				{submitting}
 				error={null}
 				id="mt-note"
+				kind="meeting"
 				submitLabel={goLive ? 'Publish' : 'Save the draft'}
 			/>
 		</form>

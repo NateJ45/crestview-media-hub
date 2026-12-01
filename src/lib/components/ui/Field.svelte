@@ -4,6 +4,8 @@
 	//   text, email, number, date, tel, url, password: <Field label id bind:value type="email" />
 	//   select:   <Field type="select" options={[{ value: 'a', label: 'A' }]} bind:value />
 	//   textarea: <Field type="textarea" rows={5} bind:value />
+	//   limit:    <Field max={400} ... /> (or maxlength) shows a calm "142 of 400" counter under the
+	//     control; it warns (never red) from 90% and only reads aloud from there.
 	//   checkbox: <Field type="checkbox" bind:checked label="Send me a reminder" />
 	//     posts "on" when ticked, or its own `value` when you give one (needed for several
 	//     boxes sharing a name).
@@ -12,6 +14,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import Icon from '../Icon.svelte';
+	import { counterFor } from './field-count.js';
 
 	type IconName = import('svelte').ComponentProps<typeof Icon>['name'];
 
@@ -30,7 +33,8 @@
 		value = $bindable(''),
 		checked = $bindable(false),
 		options,
-		rows = 4,
+		rows,
+		max,
 		icon,
 		hideLabel = false,
 		children,
@@ -47,8 +51,12 @@
 		checked?: boolean;
 		/** For `type="select"`. */
 		options?: { value: string; label: string }[];
-		/** For `type="textarea"`. */
+		/** For `type="textarea"`. Default: sized from the limit, else 4. */
 		rows?: number;
+		/** A character limit to count against (text, email, url, tel, search, password and
+		 *  textarea; `maxlength` is used when this is not given). On a number field it is the
+		 *  usual numeric `max` and nothing is counted. */
+		max?: number | string;
 		/** A leading icon inside a text input, e.g. "search". Decorative: the label names it. */
 		icon?: IconName;
 		/** Keep the label for screen readers only (a search box in a toolbar). */
@@ -56,13 +64,33 @@
 		children?: Snippet<[ControlAttrs]>;
 	} & Omit<HTMLInputAttributes, 'value' | 'checked' | 'children' | 'type'> = $props();
 
+	const countable = $derived(
+		type === undefined ||
+			type === 'textarea' ||
+			['text', 'email', 'url', 'tel', 'search', 'password'].includes(type as string)
+	);
+	const limit = $derived.by(() => {
+		if (!countable || children) return 0;
+		const n = Number(max ?? (rest as { maxlength?: number | string }).maxlength);
+		return Number.isFinite(n) && n > 0 ? n : 0;
+	});
+	const used = $derived(String(value ?? '').length);
+	const count = $derived(counterFor(used, limit));
+	const sizedRows = $derived(rows ?? (limit ? Math.min(8, Math.max(2, Math.ceil(limit / 80))) : 4));
+
 	const attrs = $derived<ControlAttrs>({
 		id,
 		'aria-describedby':
-			[hint ? `${id}-hint` : '', error ? `${id}-err` : ''].filter(Boolean).join(' ') || undefined,
+			[hint ? `${id}-hint` : '', error ? `${id}-err` : '', limit ? `${id}-count` : '']
+				.filter(Boolean)
+				.join(' ') || undefined,
 		'aria-invalid': error ? 'true' : undefined
 	});
-	const inputRest = $derived({ ...rest, ...(type ? { type } : {}) } as HTMLInputAttributes);
+	const inputRest = $derived({
+		...rest,
+		...(type ? { type } : {}),
+		...(!countable && max !== undefined ? { max } : {})
+	} as HTMLInputAttributes);
 	// An empty field must not read as switched off: every text field carries a placeholder (a caller's
 	// own wins) and a find field a leading search icon.
 	const ph = $derived.by(() => {
@@ -101,15 +129,39 @@
 				{/each}
 			</select>
 		{:else if type === 'textarea'}
-			<textarea class="input" {rows} bind:value {...attrs} {...rest as object} placeholder={ph}
-			></textarea>
+			<textarea
+				class="input"
+				rows={sizedRows}
+				bind:value
+				{...attrs}
+				{...rest as object}
+				placeholder={ph}></textarea>
 		{:else if leadIcon}
 			<span class="lead">
 				<span class="lead-icon" aria-hidden="true"><Icon name={leadIcon} size={18} /></span>
 				<input class="input" bind:value {...attrs} {...inputRest} placeholder={ph} />
 			</span>
 		{:else}
-			<input class="input" bind:value {...attrs} {...inputRest} placeholder={ph} />
+			<input
+				class="input"
+				class:short={limit > 0 && limit <= 60}
+				style:--ml={limit}
+				bind:value
+				{...attrs}
+				{...inputRest}
+				placeholder={ph}
+			/>
+		{/if}
+		{#if limit}
+			<p
+				class="count"
+				class:near={count.level === 'near' || count.level === 'full'}
+				class:over={count.level === 'over'}
+				id="{id}-count"
+				aria-live={count.level === 'ok' ? 'off' : 'polite'}
+			>
+				{count.text}
+			</p>
 		{/if}
 		{#if error}<p class="err" id="{id}-err">{error}</p>{/if}
 	</div>
@@ -142,6 +194,24 @@
 	}
 	.hint-check {
 		margin: 0 0 0 calc(1.25rem + var(--s-2));
+	}
+	.count {
+		margin: 0;
+		align-self: flex-end;
+		font-size: var(--t-xs);
+		color: var(--ink2);
+		font-variant-numeric: tabular-nums;
+	}
+	.count.near {
+		color: var(--warn);
+		font-weight: 600;
+	}
+	.count.over {
+		color: var(--bad);
+		font-weight: 600;
+	}
+	.input.short {
+		max-width: min(100%, calc(var(--ml) * 1ch + 8ch));
 	}
 	.err {
 		font-size: var(--t-sm);

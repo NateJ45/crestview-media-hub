@@ -8,8 +8,10 @@
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import { editLinkFor } from '#lib/content-registry.js';
 	import { linksOf } from '#lib/training-links-page.js';
+	import type { CreativeGroup } from '#lib/content/learn.js';
 
-	let { block }: { block: GuidesBlock } = $props();
+	// `groups` is for the links editor's preview: the draft list, drawn by this same markup.
+	let { block, groups }: { block: GuidesBlock; groups?: CreativeGroup[] } = $props();
 	const headId = $derived(`${block.id}-h`);
 	const linksEdit = $derived(editLinkFor('links', page.data.myRoles));
 </script>
@@ -23,7 +25,7 @@
 		link={block.link ?? undefined}
 	/>
 	<div class="groups">
-		{#each linksOf(page.data).creative as group (group.title)}
+		{#each groups ?? linksOf(page.data).creative as group (group.title)}
 			<div class="group">
 				<h3>{group.title}</h3>
 				<ul>

@@ -21,6 +21,9 @@ import {
 import type { ServiceOrder } from '#lib/content/order.js';
 import type { ServiceName } from '#lib/team.js';
 import {
+	BUILT_IN_NOTE,
+	archive,
+	unarchive,
 	createDocument,
 	getBySlug,
 	getPublished,
@@ -122,9 +125,11 @@ export async function saveOrder(
 				kind: ORDER_KIND,
 				slug: orderSlug(service),
 				title: orderTitle(service),
-				meta: { ...checked.meta }
+				meta: { ...metaFromOrder(defaultOrder(service)) }
 			},
-			by
+			by,
+			new Date(),
+			BUILT_IN_NOTE
 		);
 		if (!made.ok) return made;
 		doc = made.doc;
@@ -136,4 +141,26 @@ export async function saveOrder(
 		{ title: orderTitle(service), meta: { ...checked.meta }, note, expectedUpdatedAt },
 		by
 	);
+}
+
+/** Back to the built-in order: hides the document (kept with every version). */
+export async function archiveOrder(
+	db: D1Database,
+	service: ServiceName,
+	by: string
+): Promise<DocResult> {
+	const doc = await getOrderDoc(db, service);
+	if (!doc) return { ok: false, problem: 'not-found' };
+	return archive(db, doc.id, by);
+}
+
+/** Bring an archived order back. */
+export async function unarchiveOrder(
+	db: D1Database,
+	service: ServiceName,
+	by: string
+): Promise<DocResult> {
+	const doc = await getOrderDoc(db, service);
+	if (!doc) return { ok: false, problem: 'not-found' };
+	return unarchive(db, doc.id, by);
 }

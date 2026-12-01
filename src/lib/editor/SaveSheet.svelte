@@ -6,7 +6,8 @@
 	//  - note (bindable): the text, from a quick answer or typed.
 	//  - id: the box's id, so the page can focus it when the sheet opens.
 	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
-	import { QUICK_NOTES } from './mode.js';
+	import { quickNotesFor } from './mode.js';
+	import type { EditorKind } from './mode.js';
 
 	let {
 		open = $bindable(false),
@@ -17,7 +18,8 @@
 		title = 'What did you change?',
 		intro = 'A few words for the history, so the team can see what is new.',
 		submitLabel = 'Save',
-		quick = QUICK_NOTES
+		kind,
+		quick
 	}: {
 		open?: boolean;
 		note?: string;
@@ -27,15 +29,18 @@
 		title?: string;
 		intro?: string;
 		submitLabel?: string;
+		/** What is being edited: picks the quick answers. An explicit `quick` wins. */
+		kind?: EditorKind;
 		quick?: readonly string[];
 	} = $props();
+	const list = $derived(quick ?? quickNotesFor(kind));
 </script>
 
 <div class="save-sheet">
 	<Sheet bind:open {title}>
 		<p class="sheet-p">{intro}</p>
 		<div class="quick" role="group" aria-label="Quick answers">
-			{#each quick as q (q)}
+			{#each list as q (q)}
 				<button type="button" class="qn" class:on={note === q} onclick={() => (note = q)}>
 					{q}
 				</button>

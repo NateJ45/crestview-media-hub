@@ -367,9 +367,9 @@
 			data-tip="Save ({shortcut('s', apple)})"
 			onclick={askSave}
 		>
-			{#if ss === 'saving'}Saving{:else if isNew}Create the guide{:else if ss === 'saved'}<span
-					class="fx-saved-mark"
-				>
+			{#if ss === 'saving'}Saving{:else if isNew}Create<span class="fx-w">
+					the guide
+				</span>{:else if ss === 'saved'}<span class="fx-saved-mark">
 					<Icon name="check" size={20} />Saved
 				</span><span class="fx-save-word">Save</span>{:else}Save{/if}
 		</button>
@@ -625,6 +625,7 @@
 			error={errors.note}
 			id="g-note"
 			submitLabel="Save the guide"
+			kind="guide"
 		/>
 	{/if}
 </form>
@@ -899,7 +900,8 @@
 		}
 	}
 	@media (max-width: 379px) {
-		.fx-preview .fx-w {
+		.fx-preview .fx-w,
+		.fx-save .fx-w {
 			display: none;
 		}
 		.fx-state.dirty {

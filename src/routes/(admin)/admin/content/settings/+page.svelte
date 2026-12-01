@@ -5,12 +5,14 @@
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { Button, Field, FormLayout, Hidden, SectionHeader } from '#lib/components/ui/index.js';
+	import { Field, FormLayout, Hidden, SectionHeader } from '#lib/components/ui/index.js';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import SaveSheet from '#lib/editor/SaveSheet.svelte';
+	import { barActions, docState } from '#lib/editor/doc-state.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
 	import type { HubSettings } from '#lib/hub-settings.js';
 	import { fmtAgo, lastSaved } from '../../format.js';
@@ -64,20 +66,27 @@
 	);
 	const guard = useUnsavedGuard(() => dirty);
 
-	const statusLine = $derived(
-		dirty
-			? 'You have changes that are not saved.'
-			: data.doc
-				? `${lastSaved(data.doc.updatedAt)}.`
-				: 'Using the built-in settings until you save.'
+	// Settings have no draft: a saved copy is always live, so the doc is "published, no changes".
+	const dstate = $derived(
+		docState({
+			doc: data.doc ? { status: 'published', hasChanges: false } : null,
+			dirty,
+			hasBuiltIn: true
+		})
 	);
-	const frameState = $derived({
-		label: data.doc ? 'Live' : 'Built-in settings',
-		tone: data.doc ? ('ok' as const) : ('neutral' as const)
+	const acts = $derived({
+		...barActions(dstate.key, { canPublish: true, hasPreview: false }),
+		saveDraft: { enabled: false, reason: 'Settings go live when saved.' }
 	});
 	const menu = $derived(data.revisions.length ? [{ label: 'History', href: '#history' }] : []);
 
-	const submit: SubmitFunction = () => {
+	const submit: SubmitFunction = ({ action, cancel }) => {
+		// Archive and restore would drop or replace the typed words: wait until they are saved or undone.
+		if (dirty && (action.search.startsWith('?/archive') || action.search.startsWith('?/restore'))) {
+			cancel();
+			toast.show({ message: 'Save or undo your changes first.', tone: 'info' });
+			return;
+		}
 		submitting = true;
 		return async ({ result, update }) => {
 			submitting = false;
@@ -86,6 +95,10 @@
 				saveOpen = false;
 				note = '';
 				await invalidateAll();
+				toast.show({
+					message: d?.restored ? 'Brought back that version.' : 'Saved. The change is live.',
+					tone: 'ok'
+				});
 				if (d?.restored) {
 					const s = snap(data.settings);
 					join = s.join;
@@ -108,7 +121,7 @@
 	};
 
 	const actionWords: Record<string, string> = {
-		create: 'Started',
+		create: 'Built-in copy',
 		save: 'Saved',
 		publish: 'Went live',
 		restore: 'Brought back an older version'
@@ -117,21 +130,21 @@
 
 <svelte:window onbeforeunload={guard.onUnload} />
 
-{#snippet primary()}
-	{#if dirty || !data.doc}
-		<Button type="button" onclick={() => (saveOpen = true)} disabled={submitting}>Save</Button>
-	{/if}
-{/snippet}
-
 <ContentEditor
 	title="Hub settings"
 	back={{ href: '/admin/content', label: 'All content' }}
-	status={statusLine}
-	{primary}
-	{menu}
+	bar={{
+		state: dstate,
+		actions: acts,
+		saved: data.doc ? lastSaved(data.doc.updatedAt) : '',
+		onPublish: () => (saveOpen = true),
+		publishLabel: 'Save',
+		menu,
+		busy: submitting
+	}}
 >
 	<EditorFrame
-		state={frameState}
+		state={dstate}
 		saved={data.doc ? lastSaved(data.doc.updatedAt) : ''}
 		by={data.doc?.updatedBy ?? ''}
 		published={data.doc?.published
@@ -140,7 +153,9 @@
 		visibility="Everyone who uses the hub sees these. Saving makes the change live straight away: there is no draft."
 		label="About these settings"
 	>
-		{#if f?.message}<Notice bad={!!f.problems?.length || f.stale}>{f.message}</Notice>{/if}
+		{#if f?.message && !f.updatedAt}<Notice bad={!!f.problems?.length || f.stale}>
+				{f.message}
+			</Notice>{/if}
 
 		<form method="POST" action="?/save" use:enhance={submit}>
 			<Hidden fields={{ baseUpdatedAt: base }} />
@@ -226,6 +241,7 @@
 				error={problem('note')}
 				id="hs-note"
 				submitLabel="Save"
+				kind="settings"
 			/>
 		</form>
 

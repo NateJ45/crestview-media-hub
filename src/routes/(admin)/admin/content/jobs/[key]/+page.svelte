@@ -1,20 +1,26 @@
 <script lang="ts">
-	// One job's public wording: seven plain fields, each with a one-line hint, in the shared
-	// editor frame. Publish makes it what the public site says; "Save as a draft" (in More)
-	// keeps a draft. Earlier versions can be brought back from the history, and "Use the
-	// built-in words" archives the document (never deletes it).
+	// One job's public wording: seven plain fields in two groups (what the card shows, what the
+	// job page shows), in the shared editor frame with a real preview from the draft. The bar
+	// saves a draft or publishes; "Use the built-in words" (in More) archives the document,
+	// never deletes it. Earlier versions can be brought back from the history.
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { Button, Field, FormLayout, Hidden } from '#lib/components/ui/index.js';
+	import { Field, FieldGroup, FormLayout, Hidden } from '#lib/components/ui/index.js';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
+	import JobPreview from '#lib/components/content/previews/JobPreview.svelte';
+	import PreviewShell from '#lib/components/content/previews/PreviewShell.svelte';
+	import { focusPreview } from '#lib/components/content/previews/preview-focus.js';
+	import { afterAction, savedLine } from '#lib/editor/after-action.js';
+	import { barActions, docState } from '#lib/editor/doc-state.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import SaveSheet from '#lib/editor/SaveSheet.svelte';
 	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
-	import type { JobWording } from '#lib/job-wording.js';
-	import { fmtAgo, lastSaved } from '../../../format.js';
+	import { JOB_GROUPS, type JobWording } from '#lib/job-wording.js';
+	import { fmtAgo } from '../../../format.js';
 	import type { PageProps } from './$types';
 
 	type FormShape = {
@@ -29,6 +35,8 @@
 	let { data, form }: PageProps = $props();
 	const f = $derived(form as FormShape);
 	const problem = (field: string) => f?.problems?.find((p) => p.field === field)?.message ?? null;
+	// A success is confirmed by a toast; only a refusal (no `updatedAt`) shows in the page.
+	const refusal = $derived(f?.message && !f.updatedAt ? f : null);
 
 	let saved = $state<JobWording>(untrack(() => ({ ...data.wording })));
 	let words = $state<JobWording>(
@@ -39,121 +47,123 @@
 	let saveOpen = $state(false);
 	let goLive = $state(false);
 	let submitting = $state(false);
+	let view = $state<'draft' | 'other'>('draft');
 
 	const archived = $derived(data.doc?.status === 'archived');
 	const dirty = $derived(data.fields.some((i) => words[i.key] !== saved[i.key]));
 	const guard = useUnsavedGuard(() => dirty);
 
-	const stateLabel = $derived(
-		!data.doc
-			? 'Built-in words'
-			: archived
-				? 'Archived: the built-in words show'
-				: data.doc.status === 'draft'
-					? 'Draft, not live yet'
-					: data.doc.hasChanges
-						? 'Unpublished changes'
-						: 'Live'
+	const doc = $derived(docState({ doc: data.doc, dirty }));
+	const actions = $derived(barActions(doc.key, { hasPreview: true }));
+	const savedText = $derived(
+		data.doc ? savedLine(fmtAgo(data.doc.updatedAt), data.doc.updatedBy) : ''
 	);
-	const clean = $derived(data.doc?.status === 'published' && !dirty && !data.doc.hasChanges);
-	const statusLine = $derived(
-		`${stateLabel}. ${
-			dirty
-				? 'You have changes that are not saved.'
-				: data.doc
-					? `${lastSaved(data.doc.updatedAt)}.`
-					: ''
-		}`
+
+	// What readers see when it is not the draft: the live words, else the built-in ones.
+	const other = $derived(
+		archived || !data.live
+			? { label: 'Built-in', words: data.builtIn }
+			: { label: 'Live', words: data.live }
 	);
-	const frameState = $derived({
-		label: stateLabel,
-		tone:
-			!data.doc || archived || data.doc.status === 'draft'
-				? ('neutral' as const)
-				: data.doc.hasChanges
-					? ('warn' as const)
-					: ('ok' as const)
-	});
+	const differs = $derived(data.fields.some((i) => words[i.key] !== other.words[i.key]));
+	const shown = $derived(view === 'other' && differs ? other.words : words);
+
 	const submitById = (id: string) =>
 		(document.getElementById(id) as HTMLFormElement).requestSubmit();
 	const menu = $derived([
-		...(!archived && !clean ? [{ label: 'Save as a draft', onselect: () => openSave(false) }] : []),
-		...(!archived && data.doc?.hasChanges && !dirty
-			? [{ label: 'Publish the saved draft', onselect: () => submitById('pub-form') }]
-			: []),
+		...(data.revisions.length ? [{ label: 'History', href: '#history' }] : []),
 		...(!archived && data.doc
 			? [{ label: 'Use the built-in words', onselect: () => submitById('archive-form') }]
-			: []),
-		...(data.revisions.length ? [{ label: 'History', href: '#history' }] : [])
+			: [])
 	]);
 
 	function openSave(live: boolean) {
 		goLive = live;
 		saveOpen = true;
 	}
+	// Unsaved words go through the sheet (it asks what changed); saved changes publish at once.
+	const publish = () => (dirty ? openSave(true) : submitById('pub-form'));
 
-	const submit: SubmitFunction = () => {
+	const submit: SubmitFunction = ({ action, cancel }) => {
+		// Archive and restore would drop or replace the typed words: wait until they are saved or undone.
+		if (dirty && (action.search.startsWith('?/archive') || action.search.startsWith('?/restore'))) {
+			cancel();
+			toast.show({ message: 'Save or undo your changes first.', tone: 'info' });
+			return;
+		}
 		submitting = true;
+		const plainSave = action.search === '?/save' && !goLive;
 		return async ({ result, update }) => {
 			submitting = false;
-			if (result.type === 'success') {
-				const d = result.data as { updatedAt?: string; restored?: boolean } | undefined;
-				saveOpen = false;
-				note = '';
-				await invalidateAll();
-				// A restore replaces the words; a save keeps what is on screen.
-				if (d?.restored) words = { ...data.wording };
-				saved = { ...words };
-				base = d?.updatedAt ?? data.doc?.updatedAt ?? base;
-				await update({ reset: false, invalidateAll: false });
-			} else {
-				await update({ reset: false });
-				// A problem with the note keeps the sheet open; a problem beside a field closes it.
-				saveOpen = result.type === 'failure' && !!problem('note');
-			}
+			const ok = await afterAction({
+				result,
+				update,
+				refresh: () => invalidateAll(),
+				onSuccess: (d) => {
+					saveOpen = false;
+					note = '';
+					// A plain save keeps what is typed; every other action shows the fresh words.
+					if (!plainSave) words = { ...data.wording };
+					saved = { ...words };
+					base = (d.updatedAt as string | undefined) ?? data.doc?.updatedAt ?? base;
+					view = 'draft';
+				}
+			});
+			// A problem with the note keeps the sheet open; a problem beside a field closes it.
+			if (!ok) saveOpen = result.type === 'failure' && !!problem('note');
 		};
 	};
 
 	const actionWords: Record<string, string> = {
-		create: 'Started',
+		create: 'Built-in copy',
 		save: 'Saved',
 		publish: 'Published',
 		restore: 'Brought back an older version',
-		archive: 'Went back to the built-in words',
-		unarchive: 'Brought the words back'
+		archive: 'Went back to the built-in',
+		unarchive: 'Brought back'
 	};
+	const rowsFor = (max: number) => Math.min(4, Math.max(2, Math.ceil(max / 100)));
 </script>
 
 <svelte:window onbeforeunload={guard.onUnload} />
 
-{#snippet primary()}
-	{#if archived}
-		<Button type="button" onclick={() => submitById('unarchive-form')} disabled={submitting}>
-			Bring my words back
-		</Button>
-	{:else if !clean}
-		<Button type="button" onclick={() => openSave(true)} disabled={submitting}>Publish</Button>
-	{/if}
-{/snippet}
-
 <ContentEditor
 	title="{data.name} wording"
 	back={{ href: '/admin/content/jobs', label: 'All jobs' }}
-	status={statusLine}
-	{primary}
-	{menu}
+	bar={{
+		state: doc,
+		actions,
+		saved: savedText,
+		onSaveDraft: () => openSave(false),
+		onPublish: publish,
+		preview: { onclick: () => focusPreview() },
+		archived: archived
+			? { label: 'Bring my words back', onclick: () => submitById('unarchive-form') }
+			: undefined,
+		menu,
+		busy: submitting
+	}}
 >
 	<EditorFrame
-		state={frameState}
-		saved={data.doc ? lastSaved(data.doc.updatedAt) : ''}
+		state={{ label: doc.label, tone: doc.tone }}
+		saved={data.doc ? savedText : ''}
 		by={data.doc?.updatedBy ?? ''}
 		published={data.doc?.published
 			? { by: data.doc.published.by, when: fmtAgo(data.doc.published.at) }
 			: null}
 		visibility="Everyone who visits the public site sees the published words on the {data.name} card. A draft is seen only here."
 		label="About this wording"
+		previewWide
 	>
-		{#if f?.message}<Notice bad={!!f.problems?.length || f.stale}>{f.message}</Notice>{/if}
+		{#snippet preview()}
+			<PreviewShell compare={differs ? other.label : undefined} bind:view>
+				<JobPreview jobKey={data.key} words={shown} />
+			</PreviewShell>
+		{/snippet}
+
+		{#if refusal}<Notice bad={!!refusal.problems?.length || refusal.stale}>
+				{refusal.message}
+			</Notice>{/if}
 
 		<form method="POST" action="?/save" use:enhance={submit}>
 			<Hidden fields={{ baseUpdatedAt: base, publish: goLive ? '1' : '0' }} />
@@ -162,17 +172,22 @@
 				wide
 				lede="Plain words only. The name, colour, icon and picture of the job stay as they are. These words win over the same job's words inside a page."
 			>
-				{#each data.fields as info (info.key)}
-					<Field
-						type={info.long ? 'textarea' : 'text'}
-						rows={info.long ? 3 : undefined}
-						label={info.label}
-						id="jw-{info.key}"
-						name={info.key}
-						bind:value={words[info.key]}
-						error={problem(info.key)}
-						hint="{info.hint} Up to {info.max} characters."
-					/>
+				{#each JOB_GROUPS as g (g.key)}
+					<FieldGroup label={g.label}>
+						{#each data.fields.filter((i) => i.group === g.key) as info (info.key)}
+							<Field
+								type={info.long ? 'textarea' : 'text'}
+								rows={info.long ? rowsFor(info.max) : undefined}
+								label={info.label}
+								id="jw-{info.key}"
+								name={info.key}
+								bind:value={words[info.key]}
+								error={problem(info.key)}
+								hint={info.hint}
+								max={info.max}
+							/>
+						{/each}
+					</FieldGroup>
 				{/each}
 			</FormLayout>
 
@@ -182,6 +197,7 @@
 				{submitting}
 				error={problem('note')}
 				id="jw-note"
+				kind="job"
 				submitLabel={goLive ? 'Publish' : 'Save the draft'}
 			/>
 		</form>

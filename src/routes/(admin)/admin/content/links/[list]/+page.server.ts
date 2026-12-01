@@ -6,13 +6,15 @@ import { error, fail } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
 import { DOC_LIMITS, DOC_PROBLEM_WORDS, listRevisions } from '#lib/server/documents.js';
 import {
+	archiveLinks,
 	editorItems,
 	getLinksDoc,
 	publishLinks,
 	restoreLinks,
-	saveLinks
+	saveLinks,
+	unarchiveLinks
 } from '#lib/server/training-links.js';
-import { linkList, validateLinkItems } from '#lib/training-links.js';
+import { defaultItems, linkList, readLinkItems, validateLinkItems } from '#lib/training-links.js';
 import type { Actions, PageServerLoad } from './$types';
 
 function listOr404(key: string) {
@@ -28,8 +30,12 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	return {
 		list: { key: def.key, title: def.title, hint: def.hint, where: def.where, fields: def.fields },
 		items: editorItems(def.key, doc),
+		builtIn: defaultItems(def.key),
+		/** The published list readers see, or null before a publish. */
+		live: (doc?.published && readLinkItems(def.key, doc.published.meta)) || null,
 		doc: doc
 			? {
+					status: doc.status,
 					updatedAt: doc.updatedAt,
 					updatedBy: doc.updatedBy,
 					hasChanges: doc.hasChanges,
@@ -130,5 +136,23 @@ export const actions: Actions = {
 			updatedAt: r.doc.updatedAt,
 			restored: true
 		};
+	},
+
+	/** Back to the built-in list: hides the document, keeps every version. */
+	archive: async ({ locals, url, params }) => {
+		const { rota } = requireCan(locals, 'training.edit', url);
+		const def = listOr404(params.list);
+		const r = await archiveLinks(env.DB, def.key, rota);
+		if (!r.ok) return fail(400, { message: DOC_PROBLEM_WORDS[r.problem] });
+		return { message: 'The hub uses the built-in list again.', updatedAt: r.doc.updatedAt };
+	},
+
+	/** Bring an archived list back. */
+	unarchive: async ({ locals, url, params }) => {
+		const { rota } = requireCan(locals, 'training.edit', url);
+		const def = listOr404(params.list);
+		const r = await unarchiveLinks(env.DB, def.key, rota);
+		if (!r.ok) return fail(400, { message: DOC_PROBLEM_WORDS[r.problem] });
+		return { message: 'Your list is back.', updatedAt: r.doc.updatedAt };
 	}
 };

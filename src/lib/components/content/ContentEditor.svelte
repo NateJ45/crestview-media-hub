@@ -5,10 +5,13 @@
 	// custom body). Secondary actions (Archive, History, Preview, Publish later) go in the
 	// worded "More" Menu. With `focus` (a screen that drops the app frame) the row is a slim
 	// sticky bar instead of a page header. DESIGN.md "Content lists and editors".
-	import type { Snippet } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
 	import { Menu, PageHeader } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import TourSlot from '#lib/components/tours/TourSlot.svelte';
+	import EditorBar from './EditorBar.svelte';
+
+	type BarProps = ComponentProps<typeof EditorBar>;
 
 	type Item = { label: string; href?: string; onselect?: () => void; danger?: boolean };
 
@@ -19,6 +22,7 @@
 		primary,
 		menu = [],
 		focus = false,
+		bar,
 		children
 	}: {
 		title: string;
@@ -30,6 +34,9 @@
 		menu?: Item[];
 		/** A focused screen with no app frame: a sticky bar, and a padded body. */
 		focus?: boolean;
+		/** The one action bar (EditorBar props). When given, the header carries only the title and
+		 *  the back link and the bar sits right under it; `status`, `primary` and `menu` are unused. */
+		bar?: BarProps;
 		children: Snippet;
 	} = $props();
 </script>
@@ -51,16 +58,24 @@
 		</a>
 		<div class="id">
 			<h1>{title}</h1>
-			{#if status}<p class="state">{status}</p>{/if}
+			{#if status && !bar}<p class="state">{status}</p>{/if}
 		</div>
-		<div class="acts" data-tour="editor-actions"><TourSlot part="help" />{@render acts()}</div>
+		<div class="acts" data-tour="editor-actions">
+			<TourSlot part="help" />{#if !bar}{@render acts()}{/if}
+		</div>
 	</header>
+	{#if bar}<EditorBar {...bar} />{/if}
 	<TourSlot part="card" />
-	<p class="visually-hidden" aria-live="polite">{status ?? ''}</p>
+	{#if !bar}<p class="visually-hidden" aria-live="polite">{status ?? ''}</p>{/if}
 	<div class="page-wrap body">{@render children()}</div>
 {:else}
-	<PageHeader {title} {back} {status} actions={acts} />
-	<p class="visually-hidden" aria-live="polite">{status ?? ''}</p>
+	{#if bar}
+		<PageHeader {title} {back} />
+		<EditorBar {...bar} />
+	{:else}
+		<PageHeader {title} {back} {status} actions={acts} />
+		<p class="visually-hidden" aria-live="polite">{status ?? ''}</p>
+	{/if}
 	{@render children()}
 {/if}
 

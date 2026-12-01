@@ -16,3 +16,14 @@ export { parseWiki, plainText, sections, safeImageUrl, safeLinkUrl, slugify } fr
 export { SAVE_WORDS, QUICK_NOTES, saveState } from './mode.js';
 export type { SaveState } from './mode.js';
 export type { Block, CalloutVariant, DocHeading, DocSection, Inline, ParsedDoc } from './types.js';
+export { barActions, docState } from './doc-state.js';
+export type {
+	BarAction,
+	BarActions,
+	DocState,
+	DocStateInput,
+	DocStateKey,
+	DocTone
+} from './doc-state.js';
+export { QUICK_NOTES_BY_KIND, quickNotesFor } from './mode.js';
+export type { EditorKind } from './mode.js';

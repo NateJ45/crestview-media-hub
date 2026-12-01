@@ -8,12 +8,14 @@
 	import { deserialize, enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Button, Card, Field, FormLayout } from '#lib/components/ui/index.js';
+	import { Card, Field, FormLayout } from '#lib/components/ui/index.js';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import EmailPreview from '#lib/components/content/EmailPreview.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import { SaveSheet, useUnsavedGuard } from '#lib/editor/index.js';
+	import { barActions, docState } from '#lib/editor/doc-state.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { fmtAgo } from '../../format.js';
 	import type { PageProps } from './$types';
 
@@ -52,37 +54,33 @@
 	);
 	const guard = useUnsavedGuard(() => dirty);
 
-	const status = $derived(
-		!data.doc
-			? 'Using the starting words'
-			: data.doc.status === 'draft'
-				? 'Draft, not used yet'
-				: data.doc.hasChanges
-					? 'Unpublished changes'
-					: 'In use'
+	const dstate = $derived(
+		docState({
+			doc: data.doc ? { status: data.doc.status, hasChanges: data.doc.hasChanges } : null,
+			dirty,
+			hasBuiltIn: true
+		})
 	);
-	const inUse = $derived(data.doc?.status === 'published' && !dirty && !data.doc.hasChanges);
-	const statusLine = $derived(
-		`${status}. ${
-			dirty
-				? 'You have changes that are not saved.'
-				: data.doc
-					? `Last edited by ${data.doc.updatedBy}, ${fmtAgo(data.doc.updatedAt)}.`
-					: ''
-		} Goes out ${data.when}.`
+	const acts = $derived(barActions(dstate.key, { canPublish: true, hasPreview: true }));
+	const savedLine = $derived(
+		[
+			data.doc && !dirty
+				? `Last edited by ${data.doc.updatedBy}, ${fmtAgo(data.doc.updatedAt)}`
+				: '',
+			`Goes out ${data.when}`
+		]
+			.filter(Boolean)
+			.join('. ')
 	);
-	const menu = $derived([
-		...(inUse ? [] : [{ label: 'Save as a draft', onselect: () => openSave(false) }]),
-		...(data.doc?.hasChanges && !dirty
-			? [
-					{
-						label: 'Publish the saved draft',
-						onselect: () => (document.getElementById('pub-form') as HTMLFormElement).requestSubmit()
-					}
-				]
-			: []),
-		...(data.revisions.length ? [{ label: 'History', href: '#history' }] : [])
-	]);
+	const menu = $derived(data.revisions.length ? [{ label: 'History', href: '#history' }] : []);
+	let previewEl = $state<HTMLElement>();
+	function showPreview() {
+		previewEl?.scrollIntoView({
+			behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+			block: 'start'
+		});
+		if (dirty) void redraw();
+	}
 
 	// Redraw the preview a moment after typing stops.
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -132,15 +130,23 @@
 		saveOpen = true;
 	}
 
-	const submit: SubmitFunction = () => {
+	const submit: SubmitFunction = ({ action, cancel }) => {
+		// Archive and restore would drop or replace the typed words: wait until they are saved or undone.
+		if (dirty && (action.search.startsWith('?/archive') || action.search.startsWith('?/restore'))) {
+			cancel();
+			toast.show({ message: 'Save or undo your changes first.', tone: 'info' });
+			return;
+		}
 		submitting = true;
 		return async ({ result, update }) => {
 			submitting = false;
 			if (result.type === 'success') {
-				const d = result.data as { updatedAt?: string; restored?: boolean } | undefined;
+				const d = result.data as
+					{ updatedAt?: string; restored?: boolean; message?: string } | undefined;
 				saveOpen = false;
 				note = '';
 				await invalidateAll();
+				toast.show({ message: d?.message ?? 'Done.', tone: 'ok' });
 				if (d?.restored) {
 					subject = data.copy.subject;
 					intro = data.copy.intro;
@@ -170,20 +176,24 @@
 
 <svelte:window onbeforeunload={guard.onUnload} />
 
-{#snippet primary()}
-	{#if !inUse}
-		<Button type="button" onclick={() => openSave(true)} disabled={submitting}>Publish</Button>
-	{/if}
-{/snippet}
-
 <ContentEditor
 	title="{data.label} email"
 	back={{ href: `/admin/emails?email=${data.kind}`, label: 'All emails' }}
-	status={statusLine}
-	{primary}
-	{menu}
+	bar={{
+		state: dstate,
+		actions: acts,
+		saved: savedLine,
+		onSaveDraft: () => openSave(false),
+		onPublish: () =>
+			dirty
+				? openSave(true)
+				: (document.getElementById('pub-form') as HTMLFormElement).requestSubmit(),
+		preview: { onclick: showPreview },
+		menu,
+		busy: submitting
+	}}
 >
-	{#if f?.message && f.field !== 'note'}
+	{#if f?.message && !f.updatedAt && f.field !== 'note'}
 		<Notice bad={!!f.field || f.stale}>{f.message}</Notice>
 	{/if}
 
@@ -201,6 +211,7 @@
 					label="Subject line"
 					id="em-subject"
 					name="subject"
+					max={120}
 					maxlength={120}
 					bind:value={subject}
 					hint="What people see in their inbox."
@@ -253,41 +264,44 @@
 				{submitting}
 				error={f?.field === 'note' ? f.message : null}
 				id="em-note"
+				kind="email"
 				submitLabel={goLive ? 'Publish' : 'Save the draft'}
 			/>
 		</form>
 
-		<Card title="Preview" label="Email preview">
-			{#snippet action()}
-				<form method="GET">
-					<Field
-						type="select"
-						label="Preview for"
-						id="em-person"
-						name="person"
-						value={data.preview.person}
-						options={data.preview.people.map((p) => ({ value: p, label: p }))}
-						onchange={(e) => e.currentTarget.form?.requestSubmit()}
+		<div bind:this={previewEl}>
+			<Card title="Preview" label="Email preview">
+				{#snippet action()}
+					<form method="GET">
+						<Field
+							type="select"
+							label="Preview for"
+							id="em-person"
+							name="person"
+							value={data.preview.person}
+							options={data.preview.people.map((p) => ({ value: p, label: p }))}
+							onchange={(e) => e.currentTarget.form?.requestSubmit()}
+						/>
+					</form>
+				{/snippet}
+				<p aria-live="polite">
+					{drawing ? 'Redrawing...' : `For ${data.preview.person}. Nothing is sent.`}
+					{#if data.preview.linkNote}{data.preview.linkNote}{/if}
+				</p>
+				{#if !data.preview.date}
+					<p>There is no upcoming Sunday in the rota copy yet.</p>
+				{:else if noEmail}
+					<p>{noEmail}</p>
+				{:else if preview}
+					<EmailPreview
+						subject={preview.subject}
+						html={preview.html}
+						dim={drawing}
+						frameTitle="The {data.label} email as {data.preview.person} would see it"
 					/>
-				</form>
-			{/snippet}
-			<p aria-live="polite">
-				{drawing ? 'Redrawing...' : `For ${data.preview.person}. Nothing is sent.`}
-				{#if data.preview.linkNote}{data.preview.linkNote}{/if}
-			</p>
-			{#if !data.preview.date}
-				<p>There is no upcoming Sunday in the rota copy yet.</p>
-			{:else if noEmail}
-				<p>{noEmail}</p>
-			{:else if preview}
-				<EmailPreview
-					subject={preview.subject}
-					html={preview.html}
-					dim={drawing}
-					frameTitle="The {data.label} email as {data.preview.person} would see it"
-				/>
-			{/if}
-		</Card>
+				{/if}
+			</Card>
+		</div>
 	</div>
 
 	<form id="pub-form" method="POST" action="?/publish" use:enhance={submit} hidden></form>

@@ -2,12 +2,17 @@
 	// The First Sunday pack's editing screen (DESIGN.md "How to add a new editable thing"): a
 	// field per part, "More to know" in the shared editor, Save with "What did you change?",
 	// Preview beside Publish, and the history with Bring back.
-	import { enhance } from '$app/forms';
+	import { tick } from 'svelte';
+	import { enhance, type SubmitFunction } from '$app/forms';
 	import { Button, Card, Field } from '../ui/index.js';
 	import PackParts from '../team/PackParts.svelte';
 	import { BlockEditor, SaveSheet, useUnsavedGuard } from '#lib/editor/index.js';
 	import { PACK_PARTS, PART_MAX, type PackPart, type PackTeam } from '#lib/first-sunday.js';
 	import { rise } from '#lib/motion.js';
+	import EditorBar from '../content/EditorBar.svelte';
+	import { barActions, docState } from '#lib/editor/doc-state.js';
+	import { toast } from '#lib/toast.svelte.js';
+	import { fmtAgo } from '../../../routes/(admin)/admin/format.js';
 
 	let {
 		team,
@@ -22,6 +27,7 @@
 			status: string;
 			hasChanges: boolean;
 			updatedAt: string;
+			updatedBy: string;
 			publishedAt: string | null;
 			publishedBy: string | null;
 		};
@@ -51,22 +57,63 @@
 	let busy = $state(false);
 	let preview = $state(false);
 
-	const submit = () => {
+	const dstate = $derived(
+		docState({
+			doc: {
+				status: doc.status === 'published' ? 'published' : 'draft',
+				hasChanges: doc.hasChanges
+			},
+			dirty,
+			hasBuiltIn: true
+		})
+	);
+	const acts = $derived(barActions(dstate.key, { canPublish: true, hasPreview: true }));
+	let previewEl = $state<HTMLElement>();
+	async function openPreview() {
+		preview = true;
+		await tick();
+		previewEl?.scrollIntoView({
+			behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+			block: 'start'
+		});
+	}
+	const menu = $derived(revisions.length ? [{ label: 'History', href: '#history' }] : []);
+
+	// Publish with unsaved words saves them first, then publishes what was saved.
+	let publishAfter = $state(false);
+	const submitById = (id: string) =>
+		(document.getElementById(id) as HTMLFormElement).requestSubmit();
+	const openSave = (live: boolean) => {
+		publishAfter = live;
+		saveOpen = true;
+	};
+
+	const submit: SubmitFunction = ({ action, cancel }) => {
+		// A restore would replace the typed words, so it waits until they are saved or undone.
+		if (dirty && action.search.startsWith('?/restore')) {
+			cancel();
+			toast.show({ message: 'Save or undo your changes first.', tone: 'info' });
+			return;
+		}
 		busy = true;
-		return async ({
-			result,
-			update
-		}: {
-			result: { type: string };
-			update: (o?: { reset?: boolean }) => Promise<void>;
-		}) => {
+		const chain = publishAfter && action.search.startsWith('?/save');
+		return async ({ result, update }) => {
+			let ok = false;
 			if (result.type === 'success') {
+				ok = true;
 				saveOpen = false;
 				note = '';
-				guard.allowLeaving();
+				toast.show({
+					message: (result.data as { message?: string } | undefined)?.message ?? 'Done.',
+					tone: 'ok'
+				});
 			}
 			await update({ reset: false });
 			busy = false;
+			if (chain) {
+				publishAfter = false;
+				if (ok) submitById('pub-form');
+			}
 		};
 	};
 	const when = (at: string) =>
@@ -74,6 +121,17 @@
 </script>
 
 <svelte:window onbeforeunload={guard.onUnload} />
+
+<EditorBar
+	state={dstate}
+	actions={acts}
+	saved="Last edited by {doc.updatedBy}, {fmtAgo(doc.updatedAt)}"
+	onSaveDraft={() => openSave(false)}
+	onPublish={() => (dirty ? openSave(true) : submitById('pub-form'))}
+	preview={{ onclick: openPreview }}
+	{menu}
+	{busy}
+/>
 
 <div class="dash">
 	<form class="s-8 m-12 stack" method="POST" action="?/save&team={team}" use:enhance={submit}>
@@ -102,64 +160,49 @@
 				blocks={['bold', 'italic', 'link', 'bullets', 'tip', 'note', 'undo', 'redo']}
 			/>
 		</Card>
-		<div class="cluster">
-			<Button
-				type="button"
-				size="lg"
-				icon="check"
-				disabled={busy || !dirty}
-				onclick={() => (saveOpen = true)}
-			>
-				Save
-			</Button>
-			<Button type="button" variant="secondary" onclick={() => (preview = !preview)}>
-				{preview ? 'Hide preview' : 'Preview the saved copy'}
-			</Button>
-		</div>
-		<SaveSheet bind:open={saveOpen} bind:note submitting={busy} />
+		<SaveSheet
+			bind:open={saveOpen}
+			bind:note
+			submitting={busy}
+			kind="pack"
+			submitLabel={publishAfter ? 'Publish' : 'Save the draft'}
+		/>
 	</form>
 
 	<div class="s-4 m-12 stack">
-		<Card title="Publish">
+		<form id="pub-form" method="POST" action="?/publish&team={team}" use:enhance={submit} hidden>
+			<input type="hidden" name="team" value={team} />
+		</form>
+		<Card title="Live now">
 			<p class="adm-muted">
 				{doc.publishedAt
 					? `Live since ${when(doc.publishedAt)}, published by ${doc.publishedBy}.`
 					: 'Newcomers see the starting wording until this is published.'}
 			</p>
-			<form method="POST" action="?/publish&team={team}" use:enhance={submit}>
-				<input type="hidden" name="team" value={team} />
-				<Button
-					type="submit"
-					size="lg"
-					full
-					disabled={busy || dirty || (doc.status === 'published' && !doc.hasChanges)}
-				>
-					Publish
-				</Button>
-			</form>
-			{#if dirty}<p class="adm-muted">Save your changes first.</p>{/if}
 			<Button variant="quiet" href="/my/first-sunday?team={team}">See what is live</Button>
 		</Card>
-		<Card title="History">
-			<ol class="hist">
-				{#each revisions as r (r.id)}
-					<li>
-						<span><strong>{r.by}</strong>, {when(r.at)}: {r.note || r.action}</span>
-						{#if r.action !== 'publish'}
-							<form method="POST" action="?/restore&team={team}" use:enhance={submit}>
-								<input type="hidden" name="team" value={team} />
-								<input type="hidden" name="revision" value={r.id} />
-								<Button type="submit" variant="quiet" disabled={busy}>Bring back</Button>
-							</form>
-						{/if}
-					</li>
-				{/each}
-			</ol>
-		</Card>
+		<div id="history">
+			<Card title="History">
+				<ol class="hist">
+					{#each revisions as r (r.id)}
+						<li>
+							<span><strong>{r.by}</strong>, {when(r.at)}: {r.note || r.action}</span>
+							{#if r.action !== 'publish'}
+								<form method="POST" action="?/restore&team={team}" use:enhance={submit}>
+									<input type="hidden" name="team" value={team} />
+									<input type="hidden" name="revision" value={r.id} />
+									<Button type="submit" variant="quiet" disabled={busy}>Bring back</Button>
+								</form>
+							{/if}
+						</li>
+					{/each}
+				</ol>
+			</Card>
+		</div>
 	</div>
 
 	{#if preview}
-		<div class="s-12 stack" in:rise>
+		<div class="s-12 stack" in:rise bind:this={previewEl}>
 			<h2>Preview of the saved copy: {doc.title}</h2>
 			<PackParts parts={doc.parts} body={doc.body} />
 		</div>

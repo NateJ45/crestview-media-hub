@@ -4,7 +4,12 @@
 // Archive, never delete: nothing here removes the document or a revision.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
-import { CHECKED_KEYS, validateHubSettings, type CheckedKey } from '#lib/hub-settings.js';
+import {
+	CHECKED_KEYS,
+	HUB_SETTINGS_DEFAULTS,
+	validateHubSettings,
+	type CheckedKey
+} from '#lib/hub-settings.js';
 import { requireCan } from '#lib/server/guards.js';
 import { DOC_LIMITS, DOC_PROBLEM_WORDS, listRevisions } from '#lib/server/documents.js';
 import {
@@ -20,6 +25,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const doc = await getHubSettingsDoc(env.DB);
 	return {
 		settings: settingsOfDoc(doc),
+		builtIn: HUB_SETTINGS_DEFAULTS,
 		doc: doc
 			? {
 					updatedAt: doc.updatedAt,

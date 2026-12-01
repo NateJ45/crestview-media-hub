@@ -6,7 +6,7 @@
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
 import { ORDERS } from '#lib/content/order.js';
-import { rowsFromMeta, serviceFromOrderSlug } from '#lib/order-doc.js';
+import { defaultOrder, metaFromOrder, rowsFromMeta, serviceFromOrderSlug } from '#lib/order-doc.js';
 import { requireCan } from '#lib/server/guards.js';
 import {
 	DOC_LIMITS,
@@ -15,7 +15,13 @@ import {
 	publish,
 	restore
 } from '#lib/server/documents.js';
-import { getOrderDoc, metaOfDoc, saveOrder } from '#lib/server/order-docs.js';
+import {
+	archiveOrder,
+	getOrderDoc,
+	metaOfDoc,
+	saveOrder,
+	unarchiveOrder
+} from '#lib/server/order-docs.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals, url }) => {
@@ -29,6 +35,11 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		slug: params.slug,
 		jobs,
 		rows: rowsFromMeta(metaOfDoc(service, doc), jobs),
+		builtIn: rowsFromMeta(metaFromOrder(defaultOrder(service)), jobs),
+		/** The published order readers see, or null before a publish. */
+		live: doc?.published
+			? rowsFromMeta(metaOfDoc(service, { ...doc, meta: doc.published.meta }), jobs)
+			: null,
 		doc: doc
 			? {
 					status: doc.status,
@@ -134,5 +145,25 @@ export const actions: Actions = {
 			updatedAt: r.doc.updatedAt,
 			restored: true
 		};
+	},
+
+	/** Back to the built-in order: hides the document, keeps every version. */
+	archive: async ({ params, locals, url }) => {
+		const { rota } = requireCan(locals, 'order.edit', url);
+		const service = serviceFromOrderSlug(params.slug);
+		if (!service) error(404, 'There is no order of service with that name.');
+		const r = await archiveOrder(env.DB, service, rota);
+		if (!r.ok) return fail(400, { message: DOC_PROBLEM_WORDS[r.problem] });
+		return { message: 'The hub uses the built-in list again.', updatedAt: r.doc.updatedAt };
+	},
+
+	/** Bring an archived order back. */
+	unarchive: async ({ params, locals, url }) => {
+		const { rota } = requireCan(locals, 'order.edit', url);
+		const service = serviceFromOrderSlug(params.slug);
+		if (!service) error(404, 'There is no order of service with that name.');
+		const r = await unarchiveOrder(env.DB, service, rota);
+		if (!r.ok) return fail(400, { message: DOC_PROBLEM_WORDS[r.problem] });
+		return { message: 'Your list is back.', updatedAt: r.doc.updatedAt };
 	}
 };
