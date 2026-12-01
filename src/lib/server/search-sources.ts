@@ -435,12 +435,12 @@ const screensSource: SearchSource = {
 				},
 				{
 					kind: 'screen',
-					key: 'screen:/my/learn/courses',
-					href: '/my/learn/courses',
-					title: 'Courses',
+					key: 'screen:/my/learn/library',
+					href: '/my/learn/library',
+					title: 'Library',
 					where: 'Academy',
-					text: 'Short courses about our booth and Sundays, each with a quiz.',
-					keywords: ['training', 'learning', 'course', 'quiz', 'lessons']
+					text: 'Courses, guides, practice and Churchfront videos in one list.',
+					keywords: ['training', 'learning', 'course', 'quiz', 'lessons', 'library', 'practice']
 				},
 				{
 					kind: 'screen',
@@ -453,8 +453,8 @@ const screensSource: SearchSource = {
 				},
 				{
 					kind: 'screen',
-					key: 'screen:/my/learn/churchfront',
-					href: '/my/learn/churchfront',
+					key: 'screen:/my/learn/library?kind=churchfront',
+					href: '/my/learn/library?kind=churchfront',
 					title: 'Churchfront',
 					where: 'Academy',
 					text: 'Our video training library: how to join and use it.',
@@ -519,17 +519,17 @@ const screensSource: SearchSource = {
 					},
 					{
 						kind: 'screen',
-						key: 'screen:/my/learn/courses',
-						href: '/my/learn/courses',
-						title: 'Courses',
+						key: 'screen:/my/learn/library',
+						href: '/my/learn/library',
+						title: 'Library',
 						where: 'Academy',
-						text: 'Short courses for the band and booth, each with a quiz.',
-						keywords: ['training', 'learning', 'course', 'quiz', 'lessons']
+						text: 'Courses and guides for the band and booth in one list.',
+						keywords: ['training', 'learning', 'course', 'quiz', 'lessons', 'library']
 					},
 					{
 						kind: 'screen',
-						key: 'screen:/my/learn/churchfront',
-						href: '/my/learn/churchfront',
+						key: 'screen:/my/learn/library?kind=churchfront',
+						href: '/my/learn/library?kind=churchfront',
 						title: 'Churchfront',
 						where: 'Academy',
 						text: 'Our video training library: how to join and use it.',

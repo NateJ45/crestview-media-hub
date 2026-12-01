@@ -98,7 +98,7 @@ Each phase is one PR, with its tours re-pointed (keep `data-tour` keys or raise 
    layers. Small, and it helps on a Sunday morning straight away.
 2. **Academy home with one lead.** (Built 2026-11-30; DESIGN.md "Academy".) Replace the bento with "Your next step" plus job tiles plus
    Library links. Move Milestones and Your year to Progress.
-3. **Library tab.** Merge Courses and Guides behind chips; Churchfront becomes a filter, not
+3. **Library tab.** (Built 2026-11-30; DESIGN.md "Library".) Merge Courses and Guides behind chips; Churchfront becomes a filter, not
    a page of its own (keep its route as a redirect).
 4. **Job pages.** Grow `/my/learn/paths?job=` into the four-section page; move the trainers'
    breadcrumb to "Academy > My jobs > Sound"; fold `/my/training` in as a button and redirect.

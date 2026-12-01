@@ -1,5 +1,5 @@
 // Churchfront: the church tech training service Crestview has an account with. Written in our
-// own words for the Learn tab (/my/learn/churchfront) and the card on Courses. Addresses only;
+// own words for the Learn tab (the Library's Churchfront chip, /my/learn/library?kind=churchfront). Addresses only;
 // no one's email, and nothing copied from Churchfront's own pages.
 export const CHURCHFRONT = {
 	home: 'https://app.churchfront.com/learn',

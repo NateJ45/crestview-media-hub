@@ -77,9 +77,14 @@ describe('withFirstSunday', () => {
 });
 
 describe('academyTabs', () => {
-	it('hides Courses until one exists', () => {
+	it('is job-first: Home, Paths, Library, Progress (ACADEMY-PLAN phase 3)', () => {
 		const roles = ['volunteer'] as Parameters<typeof academyTabs>[0];
-		expect(academyTabs(roles, false).map((t) => t.href)).not.toContain('/my/learn/courses');
-		expect(academyTabs(roles, true).map((t) => t.href)).toContain('/my/learn/courses');
+		expect(academyTabs(roles).map((t) => t.label)).toEqual([
+			'Home',
+			'Paths',
+			'Library',
+			'Progress'
+		]);
+		expect(academyTabs(roles).map((t) => t.href)).not.toContain('/my/learn/courses');
 	});
 });

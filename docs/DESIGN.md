@@ -922,17 +922,21 @@ box) draws under it, outside the tick button. Checklists are edited in the hub
 
 ## Academy
 
-The one place to learn (2026-11-28). Every view starts with `academy/AcademyHeader`: the view's own
-title as the one h1 ("Academy" is the breadcrumb above it, except on the home), the view's own line and the same tabs (`academyTabs`: Home, Courses, Job paths (team
-only) and Guides (`/wiki`, URLs unchanged): Courses shows only once a course is published (layout data `hasCourses`); four tabs, so the row fits a phone (2026-11-29;
-Churchfront was a fifth, now a tile and a card on the home and a link under the courses, and its
-page lights "Courses"). Guide pages put "Academy" first in the
-breadcrumb; the guide tree shows while reading, not on the guides home. Church staff off the rota
-have no Academy: they get the plain Guides header and no breadcrumb to it.
+The one place to learn (2026-11-28), job-first since 2026-11-30 (docs/ACADEMY-PLAN.md). Every view starts with `academy/AcademyHeader`: the view's own title as the one h1 ("Academy" is the breadcrumb above it, except on the home), the view's own line and the same tabs (`academyTabs`): **Home**, **Paths** (team only), **Library** and **Progress**. Four tabs, so the row fits a phone; five is the most. Which tab is lit and the breadcrumb come from `academyPlace`: the Library lights for `/my/learn/library`, course and lesson pages (`/my/learn/c/...`), Practice drills and the guides (`/wiki`, URLs unchanged, breadcrumb "Academy > Library"). Church staff off the rota have no Academy: they get the plain Guides header and no breadcrumb to it.
 
 **Home** (`/my/learn`, `.dash`, job-first since 2026-11-30, docs/ACADEMY-PLAN.md phase 2): ONE lead, "Your next step" (`academy/AcademyBento` in its `solo` layout: the course on the go, else the next path step, else a course to start; one button, no second link); then "Your jobs" (`academy/JobProgress`: each of your jobs as a tile with its bar and its links, Practise (the job's trainer, for people who may open trainers), Guides and Course; the other jobs fold under "Other jobs, n"); beside it the quiet "Library" card (Courses, Guides, Practice, Churchfront); then one line to the help door; and the Churchfront invitation until it is put away. Level, badges, the weekly rhythm and milestones are NOT on the home: numbers live on Progress. Never add a trainer card, a level tile or a "New in the guides" list back here: they were the clutter this replaced.
 "Search the Academy" opens the palette. A worship-only reader gets no job paths, checklists or
 rota.
+
+### Library (2026-11-30, ACADEMY-PLAN phase 3)
+
+`/my/learn/library` is ONE list of everything to learn from: courses, practice (the three trainers and the drills, for `practice.play`), guides (in tree order, at their permanent `/wiki` addresses) and Churchfront. It is a view, not a move: nothing is copied, and `src/lib/academy-library.ts` (pure, with a spec) builds the items, the filter and the addresses. Not to be confused with the document library ("Documents", `/wiki/library`), which keeps its name and is linked from the side card.
+
+- **Toolbar.** The one-row `FilterBar`: kind chips (All, Courses, Guides, Practice, Churchfront; a kind with nothing in it is not shown) as its lead, the search box (filters as you type), and a "Job" dropdown for the team (a job keeps that job's items and the ones for everyone). The address holds the filter (`?kind=`, `?job=`), so every chip is a plain link and a filtered view can be shared.
+- **List.** With "All", one headed group per kind (the count beside it), each a `Card` of `ListRow`s: the kind's icon (`KIND_SEM`), the title and one line (kind, job words, a course's state). "Pick up where you left off" sits on top while a course is on the go. The Churchfront chip shows the join-and-use words (`ChurchfrontGuide`) instead of a list.
+- **Side card.** "Browse guides by section" (the guide tree's top level, a link to the Guides home) and Documents for `library.read`.
+- **Redirects.** `/my/learn/courses` and `/my/learn/churchfront` are 308s (`+server.ts`) to `?kind=course` and `?kind=churchfront`. Keep them: emails and old pages link there.
+- **Don't** add a Courses or Guides tab back, or a second list of courses elsewhere in the Academy.
 
 ### Ways into the sound desk (2026-11-30)
 

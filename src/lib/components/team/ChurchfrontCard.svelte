@@ -15,7 +15,9 @@
 			here.
 		</p>
 		<div class="actions">
-			<Button href="/my/learn/churchfront" iconEnd="arrow-right">How to join and use it</Button>
+			<Button href="/my/learn/library?kind=churchfront" iconEnd="arrow-right">
+				How to join and use it
+			</Button>
 			<form
 				method="POST"
 				action="/my/get-set-up?/step"

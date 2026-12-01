@@ -28,6 +28,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		const learn =
 			can(locals.roles, 'worship.enter') &&
 			(p === '/my/learn' ||
+				p === '/my/learn/library' ||
 				p === '/my/learn/courses' ||
 				p === '/my/learn/churchfront' ||
 				p === '/my/learn/progress' ||
