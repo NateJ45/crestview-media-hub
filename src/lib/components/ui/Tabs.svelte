@@ -13,8 +13,11 @@
 		items,
 		current,
 		label = 'Views',
-		tour
+		tour,
+		stay = false
 	}: {
+		/** Views of one page (?mode=): keep the scroll place and replace the history entry. */
+		stay?: boolean;
 		/** A `data-tour` key for the whole row; an item may carry its own `tour`. */
 		tour?: string;
 		/** `sem`: a key in #lib/semantics.ts; default, the entry for the tab's own page. */
@@ -89,6 +92,8 @@
 				aria-label={item.name}
 				data-vt-tab
 				data-tour={item.tour}
+				data-sveltekit-noscroll={stay ? '' : undefined}
+				data-sveltekit-replacestate={stay ? '' : undefined}
 			>
 				{#if k}<span class="ti" data-hue={lookup(k).hue} aria-hidden="true">
 						<Icon name={lookup(k).icon} size={17} />

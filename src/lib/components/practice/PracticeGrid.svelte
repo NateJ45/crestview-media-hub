@@ -1,8 +1,10 @@
 <script lang="ts">
-	// The drill cards (DESIGN.md "Practice drills"): one equal tile each, filling the width, with
-	// only your own best and last. No daily goal, no streak, nothing that asks you to come back.
+	// The drill cards (DESIGN.md "Practice drills"): one equal tile each with the same anatomy
+	// (`drillCard`: icon, name, job, one line, action), in columns that divide the number of
+	// drills evenly so no row is left with an orphan. Only your own best and last. No daily goal,
+	// no streak, nothing that asks you to come back.
 	import Icon from '../Icon.svelte';
-	import { DRILLS, drillHref, passed, type Drill } from '#lib/practice/drills.js';
+	import { DRILLS, drillCard, drillColumns, passed, type Drill } from '#lib/practice/drills.js';
 	import { reveal } from '#lib/motion.js';
 
 	let {
@@ -13,30 +15,25 @@
 		drills?: readonly Drill[];
 	} = $props();
 
+	const cards = $derived(drills.map(drillCard));
+	const cols = $derived(drillColumns(cards.length));
 	const of = (id: string) => results.find((r) => r.drill === id);
 </script>
 
 <div class="wrap">
-	<ul
-		class="grid"
-		class:five={drills.length === 5}
-		class:six={drills.length === 6}
-		class:seven={drills.length === 7}
-		class:eight={drills.length === 8}
-		data-tour="drills"
-	>
-		{#each drills as d, i (d.id)}
+	<ul class="grid" style:--mid={cols.mid} style:--wide={cols.wide} data-tour="drills">
+		{#each cards as d, i (d.id)}
 			{@const r = of(d.id)}
 			<li use:reveal={{ index: i }} data-tour={i === 0 ? 'drill' : undefined}>
-				<a href={drillHref(d)} style:--c="var(--game-{d.hue})">
+				<a href={d.href} style:--c="var(--game-{d.hue})">
 					<span class="head">
 						<span class="tile"><Icon name={d.icon} size={22} /></span>
 						<span>
-							<strong>{d.title}</strong>
+							<strong>{d.name}</strong>
 							<small>{d.job}</small>
 						</span>
 					</span>
-					<span class="skill">{d.skill}</span>
+					<span class="skill">{d.line}</span>
 					<span class="foot">
 						{#if r}
 							<span class="state">
@@ -46,7 +43,7 @@
 							<span class="num">Best <b>{r.best}</b></span>
 							<span class="num">Last <b>{r.last}</b></span>
 						{:else}
-							<span class="state"><Icon name="play" size={14} /> Have a go</span>
+							<span class="state"><Icon name="play" size={14} /> {d.action}</span>
 						{/if}
 					</span>
 				</a>
@@ -61,7 +58,7 @@
 	}
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+		grid-template-columns: minmax(0, 1fr);
 		grid-auto-rows: 1fr;
 		gap: var(--gutter);
 		margin: 0;
@@ -72,64 +69,15 @@
 		display: grid;
 		min-width: 0;
 	}
-	/* Five cards never leave one alone: five across, else three over two. */
-	@container (min-width: 40rem) {
-		.grid.five {
-			grid-template-columns: repeat(6, minmax(0, 1fr));
-		}
-		.grid.five li {
-			grid-column: span 2;
-		}
-		.grid.five li:nth-child(n + 4) {
-			grid-column: span 3;
+	/* One column on a phone, then the even counts from drillColumns. */
+	@container (min-width: 34rem) {
+		.grid {
+			grid-template-columns: repeat(var(--mid), minmax(0, 1fr));
 		}
 	}
-	/* Six make two even rows of three (never five and one). */
-	@container (min-width: 40rem) {
-		.grid.six {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-		}
-	}
-	/* Eight: two across, then four over four. */
-	@container (min-width: 40rem) {
-		.grid.eight {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-	@container (min-width: 62rem) {
-		.grid.eight {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-		}
-	}
-	/* Seven: three over two over two, then four over three; no row is left with one. */
-	@container (min-width: 40rem) {
-		.grid.seven {
-			grid-template-columns: repeat(6, minmax(0, 1fr));
-		}
-		.grid.seven li {
-			grid-column: span 3;
-		}
-		.grid.seven li:nth-child(-n + 3) {
-			grid-column: span 2;
-		}
-	}
-	@container (min-width: 62rem) {
-		.grid.seven {
-			grid-template-columns: repeat(12, minmax(0, 1fr));
-		}
-		.grid.seven li {
-			grid-column: span 4;
-		}
-		.grid.seven li:nth-child(-n + 4) {
-			grid-column: span 3;
-		}
-	}
-	@container (min-width: 62rem) {
-		.grid.five {
-			grid-template-columns: repeat(5, minmax(0, 1fr));
-		}
-		.grid.five li:nth-child(n) {
-			grid-column: span 1;
+	@container (min-width: 60rem) {
+		.grid {
+			grid-template-columns: repeat(var(--wide), minmax(0, 1fr));
 		}
 	}
 	a {

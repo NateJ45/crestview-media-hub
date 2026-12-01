@@ -6,7 +6,7 @@
 	// why. Six prompts a round, no clock, no streak, nothing red; a pick that was not the one
 	// gets a calm line about what that control does. The round is saved to the person's own
 	// practice results like every other drill (the server takes the person from the session).
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import XpEarned from '../game/XpEarned.svelte';
 	import { Button } from '#lib/components/ui/index.js';
@@ -79,6 +79,28 @@
 	let said = $state<HTMLElement>();
 	let promptEl = $state<HTMLElement>();
 	let list = $state<HTMLElement>();
+
+	// Where the list sits under the picture (below 1100px), it folds behind "Pick from the list"
+	// so the answer, the why and Next stay on one screen. It is open whenever the picture is not
+	// there, for anyone who moves with the keyboard, and whenever the person opens it.
+	let stacked = $state(false);
+	let keyboard = $state(false);
+	let userOpen = $state<boolean | null>(null);
+	const listOpen = $derived(userOpen ?? (!stacked || keyboard || !crop));
+	onMount(() => {
+		const mq = matchMedia('(max-width: 1099px)');
+		const sync = () => (stacked = mq.matches);
+		sync();
+		mq.addEventListener('change', sync);
+		const key = (e: KeyboardEvent) => {
+			if (e.key === 'Tab') keyboard = true;
+		};
+		addEventListener('keydown', key);
+		return () => {
+			mq.removeEventListener('change', sync);
+			removeEventListener('keydown', key);
+		};
+	});
 
 	async function pick(key: string) {
 		if (answered || !q) return;
@@ -299,9 +321,23 @@
 
 		<section class="list" aria-labelledby="check-list-head">
 			<h2 id="check-list-head" class="list-head">Controls</h2>
-			<p class="fine">Every control is here. Arrow keys move through the list.</p>
+			{#if stacked}
+				<button
+					type="button"
+					class="fold"
+					aria-expanded={listOpen}
+					aria-controls="check-groups"
+					onclick={() => (userOpen = !listOpen)}
+				>
+					<span class="chev" class:open={listOpen}><Icon name="chevron" size={18} /></span>
+					Pick from the list
+				</button>
+			{/if}
+			<p class="fine" hidden={!listOpen}>
+				Every control is here. Arrow keys move through the list.
+			</p>
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
-			<div class="groups" bind:this={list} onkeydown={keys}>
+			<div class="groups" id="check-groups" hidden={!listOpen} bind:this={list} onkeydown={keys}>
 				{#each DESK_AREAS as a (a.id)}
 					<div class="group" role="group" aria-labelledby="check-area-{a.id}">
 						<h3 id="check-area-{a.id}">{a.label}</h3>
@@ -612,6 +648,33 @@
 		margin-top: var(--s-3);
 	}
 
+	/* "Pick from the list": the fold where the list sits under the picture. */
+	.fold {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--control, 44px);
+		padding: 0 var(--s-4);
+		border: 1px solid var(--ln2, var(--ln));
+		border-radius: var(--r-pill);
+		background: var(--card);
+		color: var(--ink);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.chev {
+		display: inline-flex;
+		transform: rotate(90deg);
+		transition: transform var(--dur-1, 0.15s) var(--ease-out, ease-out);
+	}
+	.chev.open {
+		transform: rotate(-90deg);
+	}
+	.fold:focus-visible {
+		outline: 3px solid var(--focus, var(--acc));
+		outline-offset: 2px;
+	}
 	/* The list: real buttons, grouped by where they are on the desk. */
 	.list-head {
 		font-size: var(--t-lg);

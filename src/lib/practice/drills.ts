@@ -144,6 +144,58 @@ export const DRILLS: readonly Drill[] = [
 export const drillHref = (d: Pick<Drill, 'id' | 'href'>): string =>
 	d.href ?? `/my/learn/practice/${d.id}`;
 
+/** Every drill card has the same anatomy (DESIGN.md "Practice drills", "Trainers"). */
+export interface DrillCard {
+	id: DrillId;
+	icon: Drill['icon'];
+	hue: GameHue;
+	name: string;
+	job: string;
+	line: string;
+	href: string;
+	action: string;
+}
+
+export const DRILL_ICONS: readonly Drill['icon'][] = [
+	'slides',
+	'camera',
+	'mic',
+	'route',
+	'live',
+	'target'
+];
+
+/**
+ * The card for a drill: icon, name, job, one line and the action. Throws on a drill that lacks
+ * a field the card needs, so a half-filled registry entry fails its test, never the page.
+ */
+export function drillCard(d: Drill): DrillCard {
+	const missing = (['id', 'title', 'job', 'skill', 'how', 'words', 'hue'] as const).filter(
+		(k) => typeof d[k] !== 'string' || !String(d[k]).trim()
+	);
+	if (!DRILL_ICONS.includes(d.icon)) missing.push('icon' as never);
+	if (missing.length) throw new Error(`Drill ${d.id || '?'} is missing ${missing.join(', ')}`);
+	return {
+		id: d.id,
+		icon: d.icon,
+		hue: d.hue,
+		name: d.title,
+		job: d.job,
+		line: d.skill,
+		href: drillHref(d),
+		action: 'Have a go'
+	};
+}
+
+/**
+ * How many columns the drill grid uses at middle and wide widths: the most that divide the
+ * number of cards evenly, so no row is left with an orphan (eight: two, then four).
+ */
+export function drillColumns(n: number): { mid: number; wide: number } {
+	const fit = (choices: number[]) => choices.find((c) => n % c === 0) ?? choices[0];
+	return { mid: fit([2, 3]), wide: fit([4, 3, 5, 2]) };
+}
+
 export const drillById = (id: string): Drill | undefined => DRILLS.find((d) => d.id === id);
 
 export const drillsForPath = (job: string): Drill[] => DRILLS.filter((d) => d.paths.includes(job));

@@ -184,6 +184,34 @@ export function academyTabs(roles: readonly AnyRole[] | undefined, hasCourses = 
 	];
 }
 
+const ACADEMY_HOME = { href: '/my/learn', label: 'Academy' };
+const ACADEMY_PATHS = { href: '/my/learn/paths', label: 'Job paths' };
+const PRACTICE = { href: '/my/learn/practice', label: 'Practice' };
+/** The trainers (#lib/trainers.ts): Academy pages with no tab of their own. */
+const TRAINER_PAGES = ['/my/learn/desk', '/my/learn/slides', '/my/learn/stream'];
+
+/**
+ * Where an Academy page sits (DESIGN.md "Trainers", navigation state): which Academy tab is lit
+ * and the breadcrumb above its h1. Practice and the three trainers are practice for a job, so
+ * they light Paths and read "Academy > Job paths" (a trainer adds "> Practice"). The sidebar
+ * and the phone bar light the one Academy item on every Academy page (`workspaceCurrent`).
+ */
+export function academyPlace(pathname: string): {
+	tab: string;
+	crumbs: { href: string; label: string }[];
+} {
+	const path = trimmed(pathname);
+	if (TRAINER_PAGES.some((t) => under(path, t)))
+		return { tab: ACADEMY_PATHS.href, crumbs: [ACADEMY_HOME, ACADEMY_PATHS, PRACTICE] };
+	if (under(path, PRACTICE.href))
+		return { tab: ACADEMY_PATHS.href, crumbs: [ACADEMY_HOME, ACADEMY_PATHS] };
+	const tab =
+		['/my/learn/courses', '/my/learn/paths', '/my/learn/progress', '/wiki'].find((t) =>
+			under(path, t)
+		) ?? '/my/learn';
+	return { tab, crumbs: [ACADEMY_HOME] };
+}
+
 /** Who has an Academy: the team and the worship team (church staff read the guides only). */
 export function hasAcademy(roles: readonly AnyRole[] | undefined): boolean {
 	return can(roles ?? [], 'team.enter') || can(roles ?? [], 'worship.enter');

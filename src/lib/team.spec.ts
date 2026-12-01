@@ -231,3 +231,36 @@ describe('tick queue', () => {
 		for (const s of [200, 408, 429, 500, 502, 503]) expect(refusedStatus(s)).toBe(false);
 	});
 });
+
+describe('academyPlace (one navigation state for the trainers and Practice)', () => {
+	it('lights Paths on Practice and every trainer, with the breadcrumb to match', async () => {
+		const { academyPlace, workspaceCurrent } = await import('./team.js');
+		for (const p of ['/my/learn/desk', '/my/learn/slides', '/my/learn/stream/']) {
+			const place = academyPlace(p);
+			expect(place.tab, p).toBe('/my/learn/paths');
+			expect(
+				place.crumbs.map((c) => c.label),
+				p
+			).toEqual(['Academy', 'Job paths', 'Practice']);
+			// The sidebar and the phone bar light the one Academy item.
+			expect(workspaceCurrent(p, '/my/learn'), p).toBe(true);
+			expect(workspaceCurrent(p, '/my'), p).toBe(false);
+		}
+		expect(academyPlace('/my/learn/practice')).toEqual({
+			tab: '/my/learn/paths',
+			crumbs: [
+				{ href: '/my/learn', label: 'Academy' },
+				{ href: '/my/learn/paths', label: 'Job paths' }
+			]
+		});
+		expect(academyPlace('/my/learn/practice/on-cue').tab).toBe('/my/learn/paths');
+	});
+	it('keeps every tab page on its own tab', async () => {
+		const { academyPlace } = await import('./team.js');
+		expect(academyPlace('/my/learn').tab).toBe('/my/learn');
+		expect(academyPlace('/my/learn/courses').tab).toBe('/my/learn/courses');
+		expect(academyPlace('/my/learn/progress').tab).toBe('/my/learn/progress');
+		expect(academyPlace('/wiki/sound/basics').tab).toBe('/wiki');
+		expect(academyPlace('/my/learn/deskx').tab).toBe('/my/learn');
+	});
+});

@@ -73,7 +73,7 @@
 <section class="screen" class:exploring aria-label="Practice version of {tool}">
 	<header class="bar">
 		<span class="tag">
-			<Icon name="info" size={14} /> Practice version of {tool}, not the real app
+			<Icon name="info" size={16} /> Practice version, not the real app
 		</span>
 	</header>
 

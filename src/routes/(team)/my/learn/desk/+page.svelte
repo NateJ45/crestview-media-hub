@@ -1,39 +1,33 @@
 <script lang="ts">
+	// The sound desk trainer (DESIGN.md "Trainers", "Sound desk trainer"): the shared trainer
+	// header and mode tabs, then Explore (with Rotate in 3D inside it), Try it or Check yourself.
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import DeskCheck from '#lib/components/desk/DeskCheck.svelte';
 	import DeskExplore from '#lib/components/desk/DeskExplore.svelte';
-	import DeskModes from '#lib/components/desk/DeskModes.svelte';
 	import DeskTry from '#lib/components/desk/DeskTry.svelte';
+	import TrainerModes from '#lib/components/trainers/TrainerModes.svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { deskTrainerChecked } from '#lib/content/desk-controls.js';
-	import { afterNavigate } from '$app/navigation';
+	import { CHECKING_CHIP, TRAINER_CHECKED, modeFrom, trainerById } from '#lib/trainers.js';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	const modeOf = (url: { searchParams: { get(key: string): string | null } }) => {
-		const m = url.searchParams.get('mode');
-		return m === 'try' || m === 'check' ? m : 'explore';
-	};
-	let mode = $state(modeOf(page.url));
-	// A link inside the page (the drill's "worth another look" opens a control in Explore) is a
-	// real navigation to the same page, so the mode follows the address again.
-	afterNavigate(({ to }) => {
-		if (to?.url) mode = modeOf(to.url);
-	});
+	const trainer = trainerById('desk')!;
+	// The address is the mode: a link inside the page (the drill's "worth another look" opens a
+	// control in Explore) is a real navigation, so the mode always follows it.
+	const mode = $derived(modeFrom(page.url.searchParams));
 </script>
 
-<Seo title="Sound desk" noindex />
+<Seo title={trainer.title} noindex />
 
 <div class="page-wrap page-col">
 	<AcademyHeader
-		current="/my/learn/paths"
-		title="Sound desk"
-		lede="Look round the sound desk one control at a time, try the gain, EQ and fader, then check yourself if you like."
-		status={deskTrainerChecked ? undefined : 'Being checked against the booth'}
+		title={trainer.title}
+		lede="Look round the sound desk one control at a time, try the gain, EQ and fader, then check yourself."
+		status={TRAINER_CHECKED.desk ? undefined : CHECKING_CHIP}
 	/>
-	<DeskModes bind:mode />
+	<TrainerModes {trainer} />
 	{#if mode === 'try'}
 		<DeskTry />
 	{:else if mode === 'check'}

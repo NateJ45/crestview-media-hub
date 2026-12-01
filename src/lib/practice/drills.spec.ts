@@ -153,3 +153,26 @@ describe('Which first?', () => {
 		expect(scoreQuestions([4]).score).toBe(0);
 	});
 });
+
+describe('the drill card contract (every card has the same anatomy)', async () => {
+	const { DRILLS, drillCard, drillColumns } = await import('./drills.js');
+	it('every listed drill has icon, name, job, one line and an action', () => {
+		for (const d of DRILLS) {
+			const c = drillCard(d);
+			expect(c.name && c.job && c.line && c.action && c.href, d.id).toBeTruthy();
+			expect(c.href.startsWith('/my/learn/'), d.id).toBe(true);
+		}
+	});
+	it('fails for a drill listed without a field the card needs', () => {
+		const bad = { ...DRILLS[0], skill: ' ' };
+		expect(() => drillCard(bad)).toThrow(/skill/);
+		expect(() => drillCard({ ...DRILLS[0], icon: 'nope' as never })).toThrow(/icon/);
+	});
+	it('lays the registry out with no orphan row', () => {
+		const { mid, wide } = drillColumns(DRILLS.length);
+		expect(DRILLS.length % mid).toBe(0);
+		expect(DRILLS.length % wide).toBe(0);
+		expect(drillColumns(8)).toEqual({ mid: 2, wide: 4 });
+		expect(drillColumns(6)).toEqual({ mid: 2, wide: 3 });
+	});
+});

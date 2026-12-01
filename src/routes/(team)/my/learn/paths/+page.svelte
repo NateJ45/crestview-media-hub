@@ -12,9 +12,8 @@
 	import { tick } from 'svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { Badge, Button, Card, PageAside, Ring } from '#lib/components/ui/index.js';
-	import DeskPathLead from '#lib/components/academy/DeskPathLead.svelte';
-	import { mayOpenDesk } from '#lib/desk-entry.js';
-	import { deskTrainerChecked } from '#lib/content/desk-controls.js';
+	import TrainerPathLead from '#lib/components/trainers/TrainerPathLead.svelte';
+	import { mayOpenTrainers, trainerForJob } from '#lib/trainers.js';
 	import { pathNeeds, stepsLeftWords } from '#lib/page-aside.js';
 	import { can } from '#lib/capabilities.js';
 	import { drillHref, drillsForPath } from '#lib/practice/drills.js';
@@ -38,6 +37,8 @@
 	let bump = $state(0);
 	let ticking = false;
 	const needs = $derived(pathNeeds(path.steps));
+	// The job's trainer, for the "start here" block (DESIGN.md "Trainers").
+	const trainer = $derived(mayOpenTrainers(page.data.myRoles) ? trainerForJob(path.job) : null);
 	// A step the track opened (or the reader folded); the next step starts open.
 	let opened = $state<Record<string, boolean>>({});
 	$effect(() => {
@@ -61,7 +62,7 @@
 <div class="page-wrap page-col">
 	<AcademyHeader
 		current="/my/learn/paths"
-		lede="One job at a time, in small steps. Tick the guides and videos as you go; a coordinator signs off the Sundays. Sound starts at the sound desk trainer."
+		lede="One job at a time, in small steps. Tick the guides and videos as you go; a coordinator signs off the Sundays. Sound, ProPresenter, Stream and Camera start at a practice screen."
 	>
 		{#snippet actions()}
 			{#if data.formsInApp}
@@ -79,10 +80,10 @@
 			<p class={form.ok ? 'note-good' : 'note-bad'} role="status">{form.message}</p>
 		{/if}
 
-		<!-- Sound starts at the desk: the trainer's modes, above the steps (DESIGN.md "Ways into
-		     the sound desk"). Behind the trainer's own capability. -->
-		{#if path.job === 'sound' && mayOpenDesk(page.data.myRoles)}
-			<DeskPathLead checked={deskTrainerChecked} />
+		<!-- Sound, ProPresenter, Stream and Camera start at their trainer: its modes, above the
+		     steps (DESIGN.md "Trainers"). Behind the trainers' own capability. -->
+		{#if trainer}
+			{#key path.job}<TrainerPathLead {trainer} job={path.job} />{/key}
 		{/if}
 
 		{#if data.intros[path.job]?.blocks?.length}
@@ -196,28 +197,6 @@
 					</div>
 				{/if}
 
-				{#if path.job === 'pro' && can(page.data.myRoles, 'practice.play')}
-					<div class="pa-links">
-						<p class="pa-with">Practise away from the booth</p>
-						<ul>
-							<li><a href="/my/learn/slides">Slides, a practice version</a></li>
-						</ul>
-					</div>
-				{/if}
-				{#if (path.job === 'stream' || path.job === 'camera') && can(page.data.myRoles, 'practice.play')}
-					<div class="pa-links">
-						<p class="pa-with">Practise the stream</p>
-						<ul>
-							<li>
-								<a href="/my/learn/stream{path.job === 'camera' ? '?mode=try&part=shots' : ''}">
-									{path.job === 'camera'
-										? 'Choosing shots, on a practice screen'
-										: 'Going live, on a practice screen'}
-								</a>
-							</li>
-						</ul>
-					</div>
-				{/if}
 				{#if needs.courses.length}
 					<div class="pa-links">
 						<p class="pa-with">Courses on this path</p>
