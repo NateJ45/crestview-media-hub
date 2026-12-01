@@ -1,19 +1,22 @@
 <script lang="ts">
-	// Roles (admins only): who has a role beyond Media Team in one table, then two forms at a
-	// reading width: give someone on the Roster a role, or add someone off the rota (church
-	// staff or worship team) by name and email. Roles from the Sheet show but change in the Sheet. Roles taken
-	// away stay listed below. Each row says when the person last signed in; people who have
-	// not signed in yet are their own table, so a coordinator can see who still needs a nudge.
+	// Roles (admins only): who has a role beyond Media Team in one table, then ONE form at a
+	// reading width: "Give someone a role" to a person on the Roster or someone off the rota
+	// (church staff or worship team, by name and email), the role chosen from radio cards. Roles
+	// from the Sheet show but change in the Sheet. Roles taken away stay listed, folded away.
+	// Each row says when the person last signed in; people who have not signed in yet are their
+	// own table, so a coordinator can see who still needs a nudge.
 	import { enhance } from '$app/forms';
 	import {
 		Badge,
 		Button,
-		Card,
 		DataTable,
 		EmptyState,
 		Field,
-		FormLayout
+		FormLayout,
+		Segmented
 	} from '#lib/components/ui/index.js';
+	import RolePicker from '#lib/components/admin/RolePicker.svelte';
+	import RoleProblems from '#lib/components/admin/RoleProblems.svelte';
 	import type { Column } from '#lib/components/ui/index.js';
 	import AdminHeader from '../../AdminHeader.svelte';
 	import { fmtAgo } from '../../format.js';
@@ -39,10 +42,8 @@
 		worshipLead:
 			'The worship leader. Everything the Worship team sees, and posts worship news and edits the Band and booth guides. Cannot change anything else.'
 	};
-	const roleOptions = (Object.keys(ROLE_WORDS) as RoleKey[]).map((k) => ({
-		value: k,
-		label: ROLE_WORDS[k]
-	}));
+	const roleKeys = Object.keys(ROLE_WORDS) as RoleKey[];
+	const roleOptions = roleKeys.map((k) => ({ value: k, label: ROLE_WORDS[k], help: ROLE_HELP[k] }));
 
 	type Grant = (typeof data.grants)[number];
 	type Row = {
@@ -132,10 +133,10 @@
 	];
 
 	let person = $state('');
-	let role = $state('editor');
+	let role = $state<RoleKey>('editor');
+	let mode = $state('roster');
 	let newName = $state('');
 	let newEmail = $state('');
-	let newRole = $state('worship');
 	let busy = $state(false);
 	const done = () => {
 		busy = true;
@@ -164,15 +165,7 @@
 />
 
 <div class="stack">
-	{#if data.problems.length}
-		<Card sem="roles" title="A coordinator cannot sign in yet">
-			<ul class="problems">
-				{#each data.problems as p (p)}
-					<li class="adm-problem">{p}</li>
-				{/each}
-			</ul>
-		</Card>
-	{/if}
+	<RoleProblems problems={data.problems} />
 
 	{#snippet roleCell(r: Row)}
 		<span class="badges">
@@ -223,77 +216,62 @@
 		rota whose last role is taken away is signed out straight away.
 	</p>
 
-	<form method="POST" action="?/grant" use:enhance={done}>
-		<FormLayout tour="role-form" wide title="Give someone a role">
-			<Field
-				type="select"
-				id="role-person"
-				label="Who"
-				name="person"
-				bind:value={person}
-				required
+	<form method="POST" action={mode === 'roster' ? '?/grant' : '?/add'} use:enhance={done}>
+		<FormLayout
+			tour="role-form"
+			wide
+			title="Give someone a role"
+			lede={mode === 'roster'
+				? undefined
+				: 'For the pastors, other church staff and the worship team. They sign in with this email address the same way as everyone else: a link and a code by email.'}
+		>
+			<Segmented
+				name="who-kind"
+				legend="Who the role is for"
+				bind:value={mode}
 				options={[
-					{ value: '', label: 'Choose someone on the Roster' },
-					...data.people.map((p) => ({ value: p.rota, label: p.rota }))
+					{ value: 'roster', label: 'On the Roster' },
+					{ value: 'off', label: 'Not on the rota' }
 				]}
 			/>
-			<Field
-				type="select"
-				id="role-pick"
-				label="Which role"
-				name="role"
-				bind:value={role}
-				options={roleOptions}
-			/>
-			<p class="adm-muted">{ROLE_HELP[role as RoleKey]}</p>
-			{#if form?.message && !form.add}
-				<p class={form.ok ? 'adm-saved' : 'adm-problem'} role={form.ok ? 'status' : 'alert'}>
-					{form.message}
-				</p>
+			{#if mode === 'roster'}
+				<Field
+					type="select"
+					id="role-person"
+					label="Who"
+					name="person"
+					bind:value={person}
+					required
+					options={[
+						{ value: '', label: 'Choose someone on the Roster' },
+						...data.people.map((p) => ({ value: p.rota, label: p.rota }))
+					]}
+				/>
+			{:else}
+				<div class="form-row">
+					<Field
+						label="Their name"
+						id="add-name"
+						name="name"
+						autocomplete="off"
+						maxlength={80}
+						required
+						bind:value={newName}
+					/>
+					<Field
+						label="Their email address"
+						id="add-email"
+						name="email"
+						type="email"
+						inputmode="email"
+						autocomplete="off"
+						required
+						bind:value={newEmail}
+					/>
+				</div>
 			{/if}
-			{#snippet actions()}
-				<Button type="submit" icon="check" disabled={busy || !person}>Give this role</Button>
-			{/snippet}
-		</FormLayout>
-	</form>
-
-	<form method="POST" action="?/add" use:enhance={done}>
-		<FormLayout
-			wide
-			title="Add someone who is not on the rota"
-			lede="For the pastors, other church staff and the worship team. They sign in with this email address the same way as everyone else: a link and a code by email."
-		>
-			<div class="form-row">
-				<Field
-					label="Their name"
-					id="add-name"
-					name="name"
-					autocomplete="off"
-					maxlength={80}
-					required
-					bind:value={newName}
-				/>
-				<Field
-					label="Their email address"
-					id="add-email"
-					name="email"
-					type="email"
-					inputmode="email"
-					autocomplete="off"
-					required
-					bind:value={newEmail}
-				/>
-			</div>
-			<Field
-				type="select"
-				id="add-role"
-				label="Which role"
-				name="role"
-				bind:value={newRole}
-				options={roleOptions}
-			/>
-			<p class="adm-muted">{ROLE_HELP[newRole as RoleKey]}</p>
-			{#if form?.message && form.add}
+			<RolePicker options={roleOptions} bind:value={role} />
+			{#if form?.message}
 				<p class={form.ok ? 'adm-saved' : 'adm-problem'} role={form.ok ? 'status' : 'alert'}>
 					{form.message}
 				</p>
@@ -301,24 +279,26 @@
 			{#snippet actions()}
 				<Button
 					type="submit"
-					variant="secondary"
 					icon="check"
-					disabled={busy || !newName.trim() || !newEmail.trim()}
+					disabled={busy || (mode === 'roster' ? !person : !newName.trim() || !newEmail.trim())}
 				>
-					Add and give this role
+					{mode === 'roster' ? 'Give this role' : 'Add and give this role'}
 				</Button>
 			{/snippet}
 		</FormLayout>
 	</form>
 
 	{#if ended.length}
-		<DataTable
-			columns={endedColumns}
-			rows={ended}
-			rowKey={(g) => g.id}
-			caption="Roles taken away"
-			captionHidden={false}
-		/>
+		<details class="taken">
+			<summary>Roles taken away ({ended.length})</summary>
+			<DataTable
+				columns={endedColumns}
+				rows={ended}
+				rowKey={(g) => g.id}
+				caption="Roles taken away"
+				captionHidden={true}
+			/>
+		</details>
 	{/if}
 </div>
 
@@ -330,11 +310,23 @@
 		align-items: center;
 		gap: var(--s-1) var(--s-3);
 	}
-	.problems {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		display: grid;
-		gap: var(--s-2);
+	.taken > summary {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 var(--s-3);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-md);
+		background: var(--sf);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		cursor: pointer;
+	}
+	.taken > summary:focus-visible {
+		outline: 2px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.taken[open] > summary {
+		margin-bottom: var(--s-3);
 	}
 </style>
