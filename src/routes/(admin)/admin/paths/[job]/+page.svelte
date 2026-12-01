@@ -41,9 +41,29 @@
 	let showPreview = $state(false);
 	let addKind = $state<StepKind>('guide');
 
+	// One step open at a time; the intro editor shows once it has words or is asked for.
+	let openId = $state('');
+	let introOpen = $state(false);
+
 	const newId = (kind: StepKind) => `${kind}-${Math.random().toString(36).slice(2, 7)}`;
-	function add() {
-		steps.push({ id: newId(addKind), kind: addKind, title: '', ref: '' });
+	async function add() {
+		const id = newId(addKind);
+		steps.push({ id, kind: addKind, title: '', ref: '' });
+		openId = id;
+		await tick();
+		document.getElementById(`title-${id}`)?.focus();
+	}
+	function removeStep(i: number) {
+		if (steps[i]?.id === openId) openId = '';
+		steps.splice(i, 1);
+	}
+	// What a closed row says about where the step points.
+	function refSummary(s: PathStep): string {
+		if (!s.ref) return '';
+		if (s.kind === 'guide') return data.guides.find((g) => g.slug === s.ref)?.title ?? s.ref;
+		if (s.kind === 'course') return data.courses.find((c) => c.slug === s.ref)?.title ?? s.ref;
+		if (s.kind === 'video') return 'Video link';
+		return '';
 	}
 	function move(i: number, by: -1 | 1) {
 		const j = i + by;
@@ -136,100 +156,133 @@
 		</p>
 	{/if}
 
+	<form method="POST" action="?/save" use:enhance={submit}>
+		<input type="hidden" name="title" value={title} />
+		<input type="hidden" name="body" value={body} />
+		<input type="hidden" name="steps" value={JSON.stringify(steps)} />
+		<input type="hidden" name="updatedAt" value={data.doc.updatedAt} />
+		<SaveSheet
+			bind:open={saveOpen}
+			bind:note
+			submitting={busy}
+			kind="path"
+			submitLabel={publishAfter ? 'Publish' : 'Save the draft'}
+		/>
+	</form>
+
 	<div class="dash">
-		<form class="s-8 m-12 stack" method="POST" action="?/save" use:enhance={submit}>
-			<input type="hidden" name="body" value={body} />
-			<input type="hidden" name="steps" value={JSON.stringify(steps)} />
-			<input type="hidden" name="updatedAt" value={data.doc.updatedAt} />
-
-			<Card tour="path-intro" title="Title and introduction">
-				<Field id="path-title" label="Title" name="title" bind:value={title} maxlength={120} />
-				<p class="lab">A few words before the steps (optional)</p>
-				<BlockEditor
-					bind:value={body}
-					blocks={['bold', 'italic', 'link', 'bullets', 'tip', 'note', 'undo', 'redo']}
-				/>
-			</Card>
-
+		<div class="s-8 m-12 stack">
 			<Card tour="path-edit-steps" title="Steps" figure={`${steps.length}`}>
 				<p class="adm-muted">
-					Volunteers tick the guide and video steps themselves. A coordinator signs off the Sunday
-					steps on the person's page, and that also updates the Training tab.
+					Volunteers tick guides and videos; a coordinator signs off the Sunday steps.
 				</p>
 				<ol class="edit-steps">
 					{#each steps as s, i (s.id)}
-						<li class="edit-step">
-							<span class="n" aria-hidden="true">{i + 1}</span>
-							<div class="stack">
-								<Field
-									type="select"
-									id={`kind-${s.id}`}
-									label="Kind of step"
-									bind:value={s.kind}
-									options={STEP_KINDS.map((k) => ({ value: k, label: STEP_INFO[k].label }))}
-								/>
-								<Field
-									id={`title-${s.id}`}
-									label="What to do"
-									bind:value={s.title}
-									maxlength={120}
-								/>
-								{#if s.kind === 'guide'}
-									<Field
-										type="select"
-										id={`ref-${s.id}`}
-										label="Which guide"
-										bind:value={s.ref}
-										options={[
-											{ value: '', label: 'Choose a guide' },
-											...data.guides.map((g) => ({ value: g.slug, label: g.title }))
-										]}
-									/>
-								{:else if s.kind === 'course'}
-									<Field
-										type="select"
-										id={`ref-${s.id}`}
-										label="Which course"
-										bind:value={s.ref}
-										options={[
-											{ value: '', label: 'Choose a course' },
-											...data.courses.map((c) => ({ value: c.slug, label: c.title }))
-										]}
-									/>
-								{:else if s.kind === 'video'}
-									<Field
-										id={`ref-${s.id}`}
-										label="Video address"
-										bind:value={s.ref}
-										list="videos"
-										placeholder="https://"
-										inputmode="url"
-									/>
-								{/if}
-							</div>
-							<div class="tools">
-								<Button
-									type="button"
-									variant="secondary"
-									icon="arrow-up"
-									onclick={() => move(i, -1)}
-									disabled={i === 0}
-								>
-									Up<span class="visually-hidden"> (move step {i + 1} up)</span>
-								</Button>
-								<Button
-									type="button"
-									variant="secondary"
-									icon="arrow-down"
-									onclick={() => move(i, 1)}
-									disabled={i === steps.length - 1}
-								>
-									Down<span class="visually-hidden"> (move step {i + 1} down)</span>
-								</Button>
-								<Button type="button" variant="quiet" onclick={() => steps.splice(i, 1)}>
-									Remove
-								</Button>
-							</div>
+						{@const open = openId === s.id}
+						{@const info = STEP_INFO[s.kind]}
+						{@const refText = refSummary(s)}
+						<li class="edit-step" class:open>
+							<button
+								type="button"
+								class="row"
+								aria-expanded={open}
+								aria-controls={`panel-${s.id}`}
+								onclick={() => (openId = open ? '' : s.id)}
+							>
+								<span class="n" aria-hidden="true">{i + 1}</span>
+								<span class="main">
+									<span class="line1">
+										<span class="kind">{info.label}</span>
+										{#if info.who === 'coordinator'}
+											<span class="who">Signed off by a coordinator</span>
+										{/if}
+									</span>
+									<span class="ttl" class:muted={!s.title.trim()}>
+										<span class="visually-hidden">Step {i + 1}: </span>{s.title.trim() ||
+											'Untitled step'}
+									</span>
+									{#if refText}<span class="ref">{refText}</span>{/if}
+								</span>
+								<span class="act">{open ? 'Close' : 'Edit'}</span>
+							</button>
+							{#if open}
+								<div class="panel" id={`panel-${s.id}`}>
+									<div class="fields">
+										<Field
+											type="select"
+											id={`kind-${s.id}`}
+											label="Kind of step"
+											bind:value={s.kind}
+											options={STEP_KINDS.map((k) => ({ value: k, label: STEP_INFO[k].label }))}
+										/>
+										<Field
+											id={`title-${s.id}`}
+											label="What to do"
+											bind:value={s.title}
+											maxlength={120}
+										/>
+										{#if s.kind === 'guide'}
+											<Field
+												type="select"
+												id={`ref-${s.id}`}
+												label="Which guide"
+												bind:value={s.ref}
+												options={[
+													{ value: '', label: 'Choose a guide' },
+													...data.guides.map((g) => ({ value: g.slug, label: g.title }))
+												]}
+											/>
+										{:else if s.kind === 'course'}
+											<Field
+												type="select"
+												id={`ref-${s.id}`}
+												label="Which course"
+												bind:value={s.ref}
+												options={[
+													{ value: '', label: 'Choose a course' },
+													...data.courses.map((c) => ({ value: c.slug, label: c.title }))
+												]}
+											/>
+										{:else if s.kind === 'video'}
+											<Field
+												id={`ref-${s.id}`}
+												label="Video address"
+												bind:value={s.ref}
+												list="videos"
+												placeholder="https://"
+												inputmode="url"
+											/>
+										{/if}
+									</div>
+									<div class="tools">
+										<Button
+											type="button"
+											variant="secondary"
+											icon="arrow-up"
+											onclick={() => move(i, -1)}
+											disabled={i === 0}
+										>
+											Move up<span class="visually-hidden"> (step {i + 1})</span>
+										</Button>
+										<Button
+											type="button"
+											variant="secondary"
+											icon="arrow-down"
+											onclick={() => move(i, 1)}
+											disabled={i === steps.length - 1}
+										>
+											Move down<span class="visually-hidden"> (step {i + 1})</span>
+										</Button>
+										<Button type="button" variant="quiet" onclick={() => removeStep(i)}>
+											Remove<span class="visually-hidden"> step {i + 1}</span>
+										</Button>
+										<span class="grow"></span>
+										<Button type="button" variant="primary" onclick={() => (openId = '')}>
+											Done
+										</Button>
+									</div>
+								</div>
+							{/if}
 						</li>
 					{/each}
 				</ol>
@@ -255,52 +308,61 @@
 					</Button>
 				</div>
 			</Card>
-
-			<SaveSheet
-				bind:open={saveOpen}
-				bind:note
-				submitting={busy}
-				kind="path"
-				submitLabel={publishAfter ? 'Publish' : 'Save the draft'}
-			/>
-		</form>
-
-		<div class="s-4 m-12 stack">
-			<form id="pub-form" method="POST" action="?/publish" use:enhance={submit} hidden></form>
-
-			<div id="history">
-				<Card title="History">
-					<ol class="hist">
-						{#each data.revisions as r (r.id)}
-							<li>
-								<span><strong>{r.by}</strong>, {fmtAgo(r.at)}: {r.note || r.action}</span>
-								{#if r.action !== 'publish'}
-									<form method="POST" action="?/restore" use:enhance={submit}>
-										<input type="hidden" name="revision" value={r.id} />
-										<Button type="submit" variant="quiet" disabled={busy}>Bring back</Button>
-									</form>
-								{/if}
-							</li>
-						{/each}
-					</ol>
-				</Card>
-			</div>
 		</div>
 
-		{#if showPreview}
-			<div class="s-12" bind:this={previewEl}>
-				<Card title="Preview: what volunteers will see once published">
-					<h2 class="pv-title">{data.doc.title}</h2>
-					<BlockBody doc={data.preview} pageKey={`path-${data.job}`} />
-					<PathSteps
-						steps={data.doc.steps}
-						nextId={data.doc.steps[0]?.id ?? null}
-						tone={data.tone}
-						{guideTitle}
+		<div class="s-4 m-12 stack">
+			<Card tour="path-intro" title="Title and introduction">
+				<Field id="path-title" label="Title" bind:value={title} maxlength={120} />
+				{#if body.trim() || introOpen}
+					<p class="lab">A few words before the steps (optional)</p>
+					<BlockEditor
+						bind:value={body}
+						blocks={['bold', 'italic', 'link', 'bullets', 'tip', 'note', 'undo', 'redo']}
 					/>
-				</Card>
+				{:else}
+					<Button type="button" variant="quiet" onclick={() => (introOpen = true)}>
+						Add a few words before the steps
+					</Button>
+				{/if}
+			</Card>
+
+			<div class="s-4 m-12 stack">
+				<form id="pub-form" method="POST" action="?/publish" use:enhance={submit} hidden></form>
+
+				<div id="history">
+					<Card title="History">
+						<ol class="hist">
+							{#each data.revisions as r (r.id)}
+								<li>
+									<span><strong>{r.by}</strong>, {fmtAgo(r.at)}: {r.note || r.action}</span>
+									{#if r.action !== 'publish'}
+										<form method="POST" action="?/restore" use:enhance={submit}>
+											<input type="hidden" name="revision" value={r.id} />
+											<Button type="submit" variant="quiet" disabled={busy}>Bring back</Button>
+										</form>
+									{/if}
+								</li>
+							{/each}
+						</ol>
+					</Card>
+				</div>
 			</div>
-		{/if}
+
+			{#if showPreview}
+				<div class="s-12" bind:this={previewEl}>
+					<Card title="Preview: what volunteers will see once published">
+						<h2 class="pv-title">{data.doc.title}</h2>
+						<BlockBody doc={data.preview} pageKey={`path-${data.job}`} />
+						<PathSteps
+							steps={data.doc.steps}
+							nextId={data.doc.steps[0]?.id ?? null}
+							tone={data.tone}
+							{guideTitle}
+						/>
+					</Card>
+				</div>
+			{/if}
+		</div>
 	</div>
 </ContentEditor>
 
@@ -311,28 +373,96 @@
 	}
 	.edit-steps {
 		list-style: none;
-		margin: var(--s-4) 0 0;
+		margin: var(--s-3) 0 0;
 		padding: 0;
 		display: grid;
-		gap: var(--s-3);
+		gap: var(--s-2);
 	}
 	.edit-step {
-		display: grid;
-		grid-template-columns: 40px 1fr auto;
-		gap: var(--s-3);
-		padding: var(--s-4);
 		border: 1px solid var(--ln);
 		border-radius: var(--r-lg);
+		min-width: 0;
+	}
+	.edit-step.open {
+		background: var(--sf2);
+		border-left-width: 3px;
+	}
+	.row {
+		display: grid;
+		grid-template-columns: 2rem minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--s-3);
+		width: 100%;
+		min-height: var(--row-list);
+		padding: var(--s-2) var(--s-3);
+		background: none;
+		border: 0;
+		border-radius: var(--r-lg);
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
 	}
 	.n {
-		font-size: var(--t-lg);
 		font-weight: 700;
 		color: var(--ink2);
+		text-align: center;
+	}
+	.main {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-1) var(--s-3);
+		min-width: 0;
+	}
+	.line1 {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-2);
+		font-size: var(--t-xs);
+		color: var(--ink2);
+	}
+	.who {
+		border: 1px solid var(--ln);
+		border-radius: var(--r-lg);
+		padding: 0 var(--s-2);
+	}
+	.ttl {
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+	.ttl.muted {
+		color: var(--ink3);
+		font-weight: 400;
+	}
+	.ref {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+		overflow-wrap: anywhere;
+	}
+	.act {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+		text-decoration: underline;
+	}
+	.panel {
+		padding: var(--s-3) var(--s-4) var(--s-4);
+		display: grid;
+		gap: var(--s-4);
+		border-top: 1px solid var(--ln);
+	}
+	.fields {
+		display: grid;
+		gap: var(--s-3);
 	}
 	.tools {
 		display: flex;
-		flex-direction: column;
+		flex-wrap: wrap;
+		align-items: center;
 		gap: var(--s-2);
+	}
+	.grow {
+		flex: 1 1 0;
 	}
 	.add {
 		display: flex;
@@ -356,16 +486,14 @@
 		gap: var(--s-2);
 		overflow-wrap: anywhere;
 	}
-	@media (max-width: 640px) {
-		.edit-step {
-			grid-template-columns: 1fr;
+	@media (min-width: 900px) {
+		.fields {
+			grid-template-columns: 1fr 1fr;
 		}
-		.n {
-			display: none;
-		}
-		.tools {
-			flex-direction: row;
-			flex-wrap: wrap;
+	}
+	@media (pointer: coarse) {
+		.row {
+			min-height: calc(var(--row-list) + 0.25rem);
 		}
 	}
 </style>

@@ -2,7 +2,7 @@
 	// On a person's page (minors.read): the under-18 marker, the guardian contact, photo consent
 	// by use and the guardian's agreement to contact sharing. Editing needs minors.manage (the
 	// page's actions check it). Kept in the hub only: nothing goes to the Sheet or is emailed.
-	import { Button, Card, Field } from '../ui/index.js';
+	import { Button, Card, Field, Sheet } from '../ui/index.js';
 	import ConsentRow from './ConsentRow.svelte';
 	import Under18Mark from './Under18Mark.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
@@ -94,6 +94,7 @@
 	});
 
 	let busy = $state('');
+	let markOpen = $state(false);
 	const enhance = (what: string) => ({
 		toast: true,
 		reset: false,
@@ -136,12 +137,31 @@
 				{person} is not marked as under 18. Only the month they turn 18 is kept, never a date of birth.
 			</p>
 			{#if editable}
-				<form class="mark" method="POST" action="?/minorMark" use:busyEnhance={enhance('mark')}>
-					{@render monthFields()}
-					<Button type="submit" variant="secondary" icon="plus" busy={busy === 'mark'}>
+				<div>
+					<Button type="button" variant="secondary" icon="plus" onclick={() => (markOpen = true)}>
 						Mark as under 18
 					</Button>
-				</form>
+				</div>
+				<Sheet bind:open={markOpen} title="Mark {person} as under 18">
+					<form
+						id="m18-form"
+						class="stack"
+						method="POST"
+						action="?/minorMark"
+						use:busyEnhance={{ ...enhance('mark'), after: (r) => { if (r.type === 'success') markOpen = false; } }}
+					>
+						<p>Only the month they turn 18 is kept, never a date of birth.</p>
+						{@render monthFields()}
+					</form>
+					{#snippet footer()}
+						<Button type="submit" form="m18-form" icon="check" busy={busy === 'mark'}>
+							Mark as under 18
+						</Button>
+						<Button type="button" variant="secondary" onclick={() => (markOpen = false)}>
+							Not now
+						</Button>
+					{/snippet}
+				</Sheet>
 			{/if}
 		{:else}
 			<p class="top" in:rise>

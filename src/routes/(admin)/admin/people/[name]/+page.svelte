@@ -1,10 +1,13 @@
 <script lang="ts">
-	// One person: details and contact at the left (fixed width from 1024px), jobs, learning and
-	// Sundays at the right. Sunday steps are signed off here (Training tab, never down).
+	// One person, as a record: a header with the key facts as chips and ONE primary action
+	// ("Sign off the next step"), then four tabs at every width (Overview, Learning, Sundays,
+	// Care). Signing off opens one sheet (which Sunday, a note); later steps are listed, never
+	// formed. The tab is in the address (?tab=), so a link or a reload keeps it.
 	import PersonGame from '#lib/components/game/PersonGame.svelte';
 	import ThanksButton from '#lib/components/thanks/ThanksButton.svelte';
 	import ThanksList from '#lib/components/thanks/ThanksList.svelte';
 	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
@@ -21,11 +24,12 @@
 		Field,
 		JobCell,
 		ListRow,
-		Segmented
+		Segmented,
+		Sheet,
+		Tabs,
+		TrainingChip
 	} from '#lib/components/ui/index.js';
 	import TrainingGlance from '#lib/components/admin/TrainingGlance.svelte';
-	import PhoneTabs from '#lib/components/admin/PhoneTabs.svelte';
-	import TabPanel from '#lib/components/admin/TabPanel.svelte';
 	import PersonCourses from '#lib/components/courses/PersonCourses.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
 	import { longDate } from '#lib/team.js';
@@ -38,29 +42,81 @@
 	const guideTitle = (slug: string) =>
 		data.guides.find((g) => g.slug === slug)?.title ?? 'the guide';
 
-	// Below 1024px the page is tabs; from 1024px everything shows in two columns.
-	let tab = $state('overview');
-	const tabs = $derived([
-		{ value: 'overview', label: 'Overview' },
-		{ value: 'training', label: 'Training' },
-		...(data.under18 ? [{ value: 'under18', label: 'Under 18' }] : []),
-		{ value: 'history', label: 'History' }
+	// Tabs: Care only when there is something to care about (first Sunday or under 18).
+	const hasCare = $derived(!!data.under18 || !!data.firstSunday);
+	const TAB_KEYS = ['overview', 'learning', 'sundays', 'care'] as const;
+	type TabKey = (typeof TAB_KEYS)[number];
+	const tab = $derived.by<TabKey>(() => {
+		const t = page.url.searchParams.get('tab') as TabKey | null;
+		if (t === 'care' && !hasCare) return 'overview';
+		return t && TAB_KEYS.includes(t) ? t : 'overview';
+	});
+	const hrefFor = (t: TabKey) => (t === 'overview' ? page.url.pathname : `?tab=${t}`);
+	const careCount = $derived(
+		(data.under18?.flags.length ?? 0) +
+			(data.firstSunday?.plan && !data.firstSunday.plan.buddy ? 1 : 0)
+	);
+	const tabItems = $derived([
+		{ href: hrefFor('overview'), label: 'Overview', sem: 'contact' },
+		{ href: hrefFor('learning'), label: 'Learning', sem: 'learning' },
+		{ href: hrefFor('sundays'), label: 'Sundays', sem: 'next-sundays' },
+		...(hasCare
+			? [
+					{
+						href: hrefFor('care'),
+						label: careCount ? `Care ${careCount}` : 'Care',
+						sem: 'under-18'
+					}
+				]
+			: [])
 	]);
+
 	let job = $state('');
 	$effect.pre(() => {
 		if (!job || !data.paths.some((p) => p.job === job))
 			job = (data.paths.find((p) => p.level === 'Training') ?? data.paths[0]).job;
 	});
 	const path = $derived(data.paths.find((p) => p.job === job) ?? data.paths[0]);
+	const levelTone = (l: string) => (l === 'Trained' ? 'ok' : l === 'Training' ? 'info' : 'neutral');
+
+	// The one primary: the next step of the job in view, when a coordinator signs it off.
+	const nextStep = $derived(path.steps.find((s) => s.id === path.nextId) ?? null);
+	const nextIsSunday = $derived(
+		!!nextStep && STEP_INFO[nextStep.kind].who === 'coordinator' && !nextStep.mark
+	);
+
+	// One sign-off sheet for every step: the step is chosen by the button that opens it.
+	let signId = $state<string | null>(null);
+	let signOpen = $state(false);
+	const signing = $derived(path.steps.find((s) => s.id === signId) ?? null);
+	const signNumber = $derived(path.steps.findIndex((s) => s.id === signId) + 1);
+	function openSign(id: string) {
+		signId = id;
+		signOpen = true;
+	}
+	function openNext() {
+		if (!nextStep) return;
+		if (tab !== 'learning')
+			goto(hrefFor('learning'), { reset: false, replace: true });
+		openSign(nextStep.id);
+	}
+
 	let busy = $state<string | null>(null);
 	const done = (id: string) => {
 		busy = id;
-		return async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
+		return async ({
+			update,
+			result
+		}: {
+			update: (o?: { reset?: boolean }) => Promise<void>;
+			result: { type: string };
+		}) => {
 			await update({ reset: false });
+			if (result.type === 'success' && id === signId) signOpen = false;
 			busy = null;
 		};
 	};
-	const levelTone = (l: string) => (l === 'Trained' ? 'ok' : l === 'Training' ? 'info' : 'neutral');
+
 	const rate = $derived(
 		data.confirm.of ? `${Math.round((100 * data.confirm.yes) / data.confirm.of)}%` : 'None yet'
 	);
@@ -72,6 +128,28 @@
 			['Favourite job', data.person.prefs.fav]
 		].filter(([, v]) => v)
 	);
+	// Header chips: only the jobs they are trained on or learning, in words beside the mark.
+	const jobChips = $derived(
+		data.paths
+			.filter((p) => p.level === 'Trained' || p.level === 'Training')
+			.map((p) => ({
+				job: p.job,
+				level: (p.level === 'Trained' ? 'trained' : 'learning') as 'trained' | 'learning',
+				words: `${p.label}, ${p.level === 'Trained' ? 'trained' : 'learning'}`
+			}))
+	);
+	const upcomingMeta = (u: (typeof data.upcoming)[number]) =>
+		`${
+			u.away
+				? 'Away'
+				: u.jobs.length
+					? u.jobs
+					: u.standby
+						? 'Standby'
+						: u.learning
+							? 'Learning'
+							: ''
+		}${u.note ? `, ${u.note}` : ''}`;
 </script>
 
 <AdminHeader
@@ -81,6 +159,11 @@
 	hideTabs
 >
 	{#snippet actions()}
+		{#if canSign && nextIsSunday && nextStep}
+			<span data-tour="person-signoff">
+				<Button icon="check" onclick={openNext}>Sign off the next step</Button>
+			</span>
+		{/if}
 		{#if data.person.email}
 			<Button variant="secondary" size="sm" icon="external" href={`mailto:${data.person.email}`}>
 				Email {data.person.rota}
@@ -99,6 +182,10 @@
 		<Avatar name={data.person.rota} size={40} />
 		<Badge tone={data.person.status === 'On rota' ? 'ok' : 'neutral'}>{data.person.status}</Badge>
 		{#if data.under18?.record}<Under18Mark />{/if}
+		{#each jobChips as c (c.job)}<TrainingChip level={c.level} words={c.words} />{/each}
+		<span class="seen">
+			Signed in {data.lastSignIn ? fmtAgo(data.lastSignIn) : 'not yet'}
+		</span>
 	{/snippet}
 </AdminHeader>
 
@@ -108,17 +195,17 @@
 	</p>
 {/if}
 
-<PhoneTabs
+<Tabs
+	items={tabItems}
+	current={hrefFor(tab)}
+	label="Parts of {data.person.rota}'s record"
 	tour="person-tabs"
-	name="person-tab"
-	legend="Which part of {data.person.rota}'s page"
-	{tabs}
-	bind:value={tab}
+	stay
 />
 
-<div class="prof">
-	<aside class="stack side" aria-label="About {data.person.rota}">
-		<TabPanel id="overview" current={tab}>
+{#if tab === 'overview'}
+	<div class="rec">
+		<div class="stack">
 			<Card tour="person-contact" sem="contact" title="How to reach them">
 				<dl class="facts">
 					<dt>Email</dt>
@@ -131,11 +218,6 @@
 						<dd>{data.person.best}</dd>{/if}
 				</dl>
 			</Card>
-		</TabPanel>
-		<TabPanel id="training" current={tab}>
-			<TrainingGlance paths={data.paths} selected={job} onpick={(j) => (job = j)} {levelTone} />
-		</TabPanel>
-		<TabPanel id="overview" current={tab}>
 			<Card tour="person-wishes" sem="wishes" title="What they would like">
 				<dl class="facts">
 					<dt>Services</dt>
@@ -148,15 +230,8 @@
 						<dd>{longDate(data.person.until)}</dd>{/if}
 				</dl>
 			</Card>
-		</TabPanel>
-		<TabPanel id="training" current={tab}>
-			{#if data.game}
-				<Card title="Academy level" figure="{data.game.xp} XP">
-					<PersonGame level={data.game.level} title={data.game.title} earned={data.game.earned} />
-				</Card>
-			{/if}
-		</TabPanel>
-		<TabPanel id="history" current={tab}>
+		</div>
+		<div class="stack">
 			<Card sem="on-hub" title="On the hub">
 				<dl class="facts">
 					<dt>Last signed in</dt>
@@ -166,42 +241,14 @@
 						{rate}{#if data.confirm.of}, {data.confirm.yes} of {data.confirm.of} Sundays in the last
 							{data.confirm.weeks} weeks{/if}
 					</dd>
+					<dt>Next on</dt>
+					<dd>
+						{#if data.upcoming[0]}<a href={hrefFor('sundays')} data-sveltekit-noscroll>
+								{longDate(data.upcoming[0].date)}
+							</a>{:else}Nothing on the rota yet{/if}
+					</dd>
 				</dl>
 			</Card>
-		</TabPanel>
-	</aside>
-
-	<div class="stack">
-		<TabPanel id="under18" current={tab}>
-			{#if data.under18?.record}
-				<MinorCard
-					person={data.person.rota}
-					{...data.under18}
-					editable={can(page.data.myRoles, 'minors.manage')}
-				/>
-			{/if}
-
-			{#if data.under18?.flags.length}
-				<Card
-					sem="supervision"
-					title="Check supervision"
-					figure={data.under18.flags.length}
-					pad="flush"
-				>
-					<SupervisionList flags={data.under18.flags} />
-				</Card>
-			{/if}
-		</TabPanel>
-		<TabPanel id="training" current={tab}>
-			{#if data.firstSunday}
-				<FirstSundayPlan
-					person={data.person.rota}
-					{...data.firstSunday}
-					suggested={data.paths.find((p) => p.level === 'Training')?.job}
-				/>
-			{/if}
-		</TabPanel>
-		<TabPanel id="history" current={tab}>
 			{#if data.thanks}
 				<Card
 					tour="person-thanks"
@@ -212,8 +259,19 @@
 					<ThanksList thanks={data.thanks} canArchive />
 				</Card>
 			{/if}
-		</TabPanel>
-		<TabPanel id="training" current={tab}>
+		</div>
+	</div>
+{:else if tab === 'learning'}
+	<div class="rec side">
+		<div class="stack">
+			<TrainingGlance paths={data.paths} selected={job} onpick={(j) => (job = j)} {levelTone} />
+			{#if data.game}
+				<Card title="Academy level" figure="{data.game.xp} XP">
+					<PersonGame level={data.game.level} title={data.game.title} earned={data.game.earned} />
+				</Card>
+			{/if}
+		</div>
+		<div class="stack">
 			<Card
 				tour="person-learning"
 				sem="learning"
@@ -221,12 +279,14 @@
 				figure={`${path.done} of ${path.total} steps`}
 			>
 				<div class="stack">
-					<Segmented
-						name="learn-job"
-						legend="Which job"
-						bind:value={job}
-						options={data.paths.map((p) => ({ value: p.job, label: p.label }))}
-					/>
+					<div class="jobpick">
+						<Segmented
+							name="learn-job"
+							legend="Which job"
+							bind:value={job}
+							options={data.paths.map((p) => ({ value: p.job, label: p.label }))}
+						/>
+					</div>
 					<p class="lvl">
 						<JobCell
 							job={path.tone as 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video'}
@@ -243,116 +303,158 @@
 									<form method="POST" action="?/undo" use:enhance={() => done(s.id)}>
 										<input type="hidden" name="job" value={path.job} />
 										<input type="hidden" name="step" value={s.id} />
-										<Button type="submit" variant="quiet" disabled={busy === s.id}>
+										<Button type="submit" variant="quiet" size="sm" busy={busy === s.id}>
 											Take the sign-off back
 										</Button>
 									</form>
 								{:else}
-									<form
-										class="stack sign"
-										method="POST"
-										action="?/signOff"
-										use:enhance={() => done(s.id)}
+									<Button
+										type="button"
+										icon="check"
+										size="sm"
+										variant={s.id === path.nextId ? 'primary' : 'quiet'}
+										onclick={() => openSign(s.id)}
 									>
-										<input type="hidden" name="job" value={path.job} />
-										<input type="hidden" name="step" value={s.id} />
-										<Field
-											type="select"
-											id={`sun-${s.id}`}
-											label="Which Sunday"
-											name="sunday"
-											required
-											options={data.sundays.map((d) => ({ value: d, label: longDate(d) }))}
-										/>
-										<Field
-											id={`note-${s.id}`}
-											label="Note (optional)"
-											name="note"
-											maxlength={200}
-										/>
-										<div>
-											<Button
-												type="submit"
-												icon="check"
-												variant={s.id === path.nextId ? 'primary' : 'secondary'}
-												disabled={busy === s.id}
-											>
-												Sign off
-											</Button>
-										</div>
-									</form>
+										Sign off<span class="visually-hidden">: {s.title}</span>
+									</Button>
 								{/if}
 							{/if}
 						{/snippet}
 					</PathSteps>
 				</div>
 			</Card>
-
 			<PersonCourses courses={data.courses} />
-		</TabPanel>
-		<TabPanel id="overview" current={tab}>
-			<Card sem="next-sundays" title="Next Sundays" pad="flush">
-				{#if data.upcoming.length === 0}
-					<EmptyState title="Nothing on the rota yet" icon="calendar" />
-				{:else}
-					<ul class="ui-list">
-						{#each data.upcoming as u (u.id)}
-							<ListRow
-								title={longDate(u.date)}
-								meta="{u.away
-									? 'Away'
-									: u.jobs.length
-										? u.jobs
-										: u.standby
-											? 'Standby'
-											: u.learning
-												? 'Learning'
-												: ''}{u.note ? `, ${u.note}` : ''}"
-							/>
-						{/each}
-					</ul>
-				{/if}
-			</Card>
-		</TabPanel>
-		<TabPanel id="under18" current={tab}>
-			{#if data.under18 && !data.under18.record}
+		</div>
+	</div>
+{:else if tab === 'sundays'}
+	<div class="rec">
+		<Card
+			sem="next-sundays"
+			title="Next Sundays"
+			figure={data.upcoming.length || undefined}
+			pad="flush"
+		>
+			{#if data.upcoming.length === 0}
+				<EmptyState title="Nothing on the rota yet" icon="calendar" />
+			{:else}
+				<ul class="ui-list">
+					{#each data.upcoming as u (u.id)}
+						<ListRow title={longDate(u.date)} meta={upcomingMeta(u)} />
+					{/each}
+				</ul>
+			{/if}
+		</Card>
+		<Card sem="swaps" title="Recent swaps and can't-make-its" pad="flush">
+			{#if data.swaps.length === 0}
+				<EmptyState title="None recently" icon="check" />
+			{:else}
+				<ul class="ui-list">
+					{#each data.swaps as s, i (i)}
+						<ListRow title={s.date ?? ''} meta="{s.freed ?? ''}{s.note ? `, ${s.note}` : ''}" />
+					{/each}
+				</ul>
+			{/if}
+		</Card>
+	</div>
+{:else if tab === 'care'}
+	<div class="rec">
+		{#if data.firstSunday}
+			<div class="stack">
+				<FirstSundayPlan
+					person={data.person.rota}
+					{...data.firstSunday}
+					suggested={data.paths.find((p) => p.level === 'Training')?.job}
+				/>
+			</div>
+		{/if}
+		{#if data.under18}
+			<div class="stack" class:wide={!data.firstSunday}>
 				<MinorCard
 					person={data.person.rota}
 					{...data.under18}
 					editable={can(page.data.myRoles, 'minors.manage')}
 				/>
-			{/if}
-		</TabPanel>
-		<TabPanel id="history" current={tab}>
-			<Card sem="swaps" title="Recent swaps and can't-make-its" pad="flush">
-				{#if data.swaps.length === 0}
-					<EmptyState title="None recently" icon="check" />
-				{:else}
-					<ul class="ui-list">
-						{#each data.swaps as s, i (i)}
-							<ListRow title={s.date ?? ''} meta="{s.freed ?? ''}{s.note ? `, ${s.note}` : ''}" />
-						{/each}
-					</ul>
+				{#if data.under18.flags.length}
+					<Card
+						sem="supervision"
+						title="Check supervision"
+						figure={data.under18.flags.length}
+						pad="flush"
+					>
+						<SupervisionList flags={data.under18.flags} />
+					</Card>
 				{/if}
-			</Card>
-		</TabPanel>
+			</div>
+		{/if}
 	</div>
-</div>
+{/if}
+
+<Sheet bind:open={signOpen} title="Sign off a Sunday step">
+	{#if signing}
+		<form
+			id="signoff-form"
+			class="stack"
+			method="POST"
+			action="?/signOff"
+			use:enhance={() => done(signing.id)}
+		>
+			<input type="hidden" name="job" value={path.job} />
+			<input type="hidden" name="step" value={signing.id} />
+			<div class="what">
+				<JobCell
+					job={path.tone as 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video'}
+					name={path.label}
+				/>
+				<p>
+					<strong>Step {signNumber}: {signing.title}</strong><br />
+					<span class="adm-muted">for {data.person.rota}</span>
+				</p>
+			</div>
+			<Field
+				type="select"
+				id="sign-sunday"
+				label="Which Sunday it happened"
+				name="sunday"
+				required
+				options={data.sundays.map((d) => ({ value: d, label: longDate(d) }))}
+			/>
+			<Field id="sign-note" label="Note" name="note" maxlength={200} optional />
+			<p class="adm-muted">
+				Only sign off what you saw happen. It moves their training up on the rota Sheet, never down,
+				and you can take it back here.
+			</p>
+		</form>
+	{/if}
+	{#snippet footer()}
+		<Button type="submit" form="signoff-form" icon="check" busy={busy === signId}>Sign off</Button>
+		<Button type="button" variant="secondary" onclick={() => (signOpen = false)}>Not now</Button>
+	{/snippet}
+</Sheet>
 
 <style>
-	.prof {
+	.seen {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	/* Two even columns from 1024px; the Learning tab's left column is the narrow glance. */
+	.rec {
 		display: grid;
 		gap: var(--gutter);
 		align-items: start;
+		margin-top: var(--gutter);
+	}
+	.rec > :global(*) {
+		min-width: 0;
 	}
 	@media (min-width: 1024px) {
-		.prof {
+		.rec {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.rec.side {
 			grid-template-columns: 340px minmax(0, 1fr);
 		}
-		/* The details sit beside the long learning list. They do not stick or scroll inside
-		   themselves: a box that scrolls cuts a row in half (library audit 3, item 7). */
-		.side {
-			min-width: 0;
+		.wide:only-child {
+			grid-column: 1 / -1;
 		}
 	}
 	.facts {
@@ -375,7 +477,21 @@
 		align-items: center;
 		margin: 0;
 	}
-	.sign {
-		max-width: 420px;
+	/* Six jobs never squeeze: the picker scrolls sideways inside itself on a phone. */
+	.jobpick {
+		max-width: 100%;
+		overflow-x: auto;
+	}
+	.what {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-4);
+		padding: var(--s-3) var(--s-4);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-md);
+	}
+	.what p {
+		margin: 0;
 	}
 </style>
