@@ -1,6 +1,6 @@
 <script lang="ts">
-	// Troubleshooting: large "Something is wrong" rows, tall, the whole row one link, two columns
-	// when there is room. The help door (DESIGN.md "One help door") leads when the person has it.
+	// Troubleshooting: large "Something is wrong" rows, tall, the whole row one link, in columns of at
+	// least 22rem. The help door (DESIGN.md "One help door") leads when the person has it.
 	import Icon from '../Icon.svelte';
 	import { Card } from '#lib/components/ui/index.js';
 
