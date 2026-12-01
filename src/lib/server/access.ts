@@ -2,6 +2,7 @@
 // without Better Auth or D1. Data decides everything: the Roster status, Setup C10
 // (coordinators) and the ADMIN_EMAILS secret.
 import type { Person } from '#lib/rota-types.js';
+import { splitCoordinators } from '#lib/coordinators.js';
 
 import {
 	can,
@@ -31,10 +32,7 @@ export function isEligible(person: Pick<Person, 'status' | 'email'> | null | und
 
 /** Setup C10 text ("Nathan, Josh and Leslie") to lower-case rota names. */
 export function parseCoordinators(text: string | null | undefined): string[] {
-	return (text ?? '')
-		.split(/,|&|\band\b|\n/i)
-		.map((s) => s.trim().toLowerCase())
-		.filter(Boolean);
+	return splitCoordinators(text).map((s) => s.toLowerCase());
 }
 
 /** ADMIN_EMAILS secret (comma or space separated) to lower-case emails. */
