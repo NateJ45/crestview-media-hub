@@ -1,51 +1,102 @@
 <script lang="ts">
-	// "Your progress" on a course page: the state in words (and when it was passed), the lessons
-	// bar, minutes left, and one lead button (start, carry on, take the quiz, read it again).
+	// The lead of a course's front page: the lesson you are on as one big card (its title, its
+	// one line, minutes), the course's single progress bar and the one big button. States:
+	// start here, up next, quiz next, passed. Calm throughout: a quiz not passed yet is never red.
 	import { Badge, Button, Card, ProgressBar } from '#lib/components/ui/index.js';
-	import { STATE_WORDS, type CourseProgress } from '#lib/courses.js';
+	import type { CourseProgress } from '#lib/courses.js';
 
 	type Tone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	let {
 		progress: p,
 		tone,
-		lead
+		lead,
+		lesson,
+		quiz
 	}: {
 		progress: CourseProgress;
 		tone: Tone | null;
 		lead: { href: string; label: string };
+		/** The lesson you are on (null once the lessons are done). */
+		lesson: { n: number; title: string; summary: string; minutes: number } | null;
+		quiz: { questions: number; passMark: number };
 	} = $props();
 
 	const date = (iso: string) =>
 		new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+	const eyebrow = $derived(
+		p.passed ? 'Passed' : lesson ? (p.done ? 'Up next' : 'Start here') : 'Quiz next'
+	);
+	const heading = $derived(
+		p.passed
+			? 'You passed this course'
+			: lesson
+				? `Lesson ${lesson.n}: ${lesson.title}`
+				: 'The quiz'
+	);
+	const words = $derived(
+		p.passed
+			? `Well done${p.passedAt ? `, on ${date(p.passedAt)}` : ''}. The lessons stay here whenever you want to read them again.`
+			: lesson
+				? lesson.summary
+				: `${quiz.questions} questions, ${quiz.passMark}% to pass. Take it as often as you like.`
+	);
 </script>
 
-<Card title="Your progress" level={2} job={tone ?? undefined}>
-	<div class="stack">
-		<p class="state">
-			<Badge tone={p.passed ? 'ok' : p.state === 'not-started' ? 'neutral' : 'info'}>
-				{STATE_WORDS[p.state]}
-			</Badge>
-			{#if p.passedAt}<span>on {date(p.passedAt)}</span>{/if}
+<Card tour="course-lead" level={2} elevation="lifted" job={tone ?? undefined} label="Where you are">
+	<div class="lead">
+		<p class="eyebrow">
+			<Badge tone={p.passed ? 'ok' : 'info'}>{eyebrow}</Badge>
+			{#if lesson && !p.passed}<span>About {lesson.minutes} min</span>{/if}
 		</p>
-		<ProgressBar value={p.done} max={p.total} label="Lessons done" tone={tone ?? undefined} />
-		{#if !p.passed && p.minutesLeft}
-			<p class="small">About {p.minutesLeft} minutes of reading left.</p>
-		{/if}
-		<div><Button href={lead.href} iconEnd="arrow-right">{lead.label}</Button></div>
+		<h2>{heading}</h2>
+		{#if words}<p class="words">{words}</p>{/if}
+		<ProgressBar
+			value={p.done}
+			max={p.total}
+			unit="lessons done"
+			label="This course"
+			tone={tone ?? undefined}
+		/>
+		<div class="go">
+			<Button size="lg" href={lead.href} iconEnd="arrow-right">{lead.label}</Button>
+		</div>
 	</div>
 </Card>
 
 <style>
-	.state {
+	.lead {
+		display: grid;
+		gap: var(--s-4);
+	}
+	.eyebrow {
 		margin: 0;
 		display: flex;
 		align-items: center;
+		flex-wrap: wrap;
 		gap: var(--s-2);
 		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
-	.small {
+	h2 {
+		margin: 0;
+		font-size: var(--t-xl);
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+		overflow-wrap: anywhere;
+	}
+	.words {
 		margin: 0;
 		color: var(--ink2);
-		font-size: var(--t-sm);
+		max-width: 60ch;
+	}
+	.go {
+		display: flex;
+	}
+	@media (max-width: 719px) {
+		.go :global(.btn),
+		.go :global(a) {
+			flex: 1;
+			justify-content: center;
+		}
 	}
 </style>

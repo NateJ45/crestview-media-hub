@@ -36,8 +36,8 @@
 <Seo title={`${l.title} · ${data.course.title}`} noindex />
 
 <div class="page-wrap page-col">
-	<PageAside measure="46rem" label="Your progress in this course">
-		<PageHeader title={l.title} lede={l.summary || undefined}>
+	<PageAside measure="40rem" label="Your progress in this course">
+		<PageHeader serif title={l.title} lede={l.summary || undefined}>
 			{#snippet meta()}
 				<CourseCrumb href={base} label={data.course.title}>
 					<span>Lesson {l.n} of {l.of}, about {l.minutes} min</span>

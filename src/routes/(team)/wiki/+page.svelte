@@ -4,13 +4,13 @@
 	// get the plain "Guides" header): search first, then what to do when something is wrong, then
 	// the sections and what changed lately.
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
-	import SectionIcon from '#lib/components/wiki/SectionIcon.svelte';
+	import SectionCards from '#lib/components/wiki/SectionCards.svelte';
+	import TroubleRows from '#lib/components/wiki/TroubleRows.svelte';
 	import LibrarySwitch from '#lib/components/library/LibrarySwitch.svelte';
 	import { hasAcademy } from '#lib/team.js';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
-	import { sectionOf } from '#lib/wiki/sections.js';
 	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
-	import { descendantCount, flattenTree, recentlyUpdated, relativeDate } from '#lib/wiki/reader.js';
+	import { flattenTree, recentlyUpdated, relativeDate } from '#lib/wiki/reader.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -24,7 +24,6 @@
 	const academy = $derived(hasAcademy(data.myRoles));
 	const lede = 'Step-by-step help for Sunday mornings, written by the people who run them.';
 	const canEdit = $derived(can(data.myRoles, 'worship.guides'));
-	const guideWord = (n: number) => `${n} ${n === 1 ? 'guide' : 'guides'}`;
 </script>
 
 <svelte:head><title>Guides · Crestview Media Team</title></svelte:head>
@@ -65,45 +64,10 @@
 {:else}
 	<div class="board">
 		{#if fixes.length}
-			<Card title="Troubleshooting" tone="warn" pad="flush">
-				<ul class="ui-list">
-					{#if can(data.myRoles, 'gear.read')}
-						<!-- The one help door (DESIGN.md "One help door"). -->
-						<ListRow
-							title="Something's wrong right now?"
-							meta="Quick cards for your job, then these guides"
-							href="/my/help"
-							sem="act-report"
-						/>
-					{/if}
-					{#each fixes as p (p.id)}
-						<ListRow title={p.title} meta={p.summary || undefined} href="/wiki/{p.slug}" />
-					{/each}
-				</ul>
-			</Card>
+			<TroubleRows {fixes} door={can(data.myRoles, 'gear.read')} />
 		{/if}
 
-		<Card tour="guide-sections" title="Browse by section" pad="flush">
-			<ul class="ui-list">
-				{#each data.tree as n (n.id)}
-					{@const count = descendantCount(n)}
-					<ListRow
-						title={n.title}
-						meta={`${n.summary ? `${n.summary} ` : ''}${count ? guideWord(count + 1) : 'One guide'}`}
-						href="/wiki/{n.slug}"
-					>
-						{#snippet leading()}<SectionIcon look={sectionOf(n)} />{/snippet}
-					</ListRow>
-				{/each}
-				{#if academy}
-					<ListRow
-						title="Churchfront video library"
-						meta="Free video training for church sound, camera and stream teams"
-						href="/my/learn/library?kind=churchfront"
-					/>
-				{/if}
-			</ul>
-		</Card>
+		<SectionCards tree={data.tree} {academy} />
 
 		{#if recent.length}
 			<Card tour="guides-recent" title="Recently updated" pad="flush">
@@ -120,3 +84,11 @@
 		{/if}
 	</div>
 {/if}
+
+<style>
+	.board {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gutter);
+	}
+</style>
