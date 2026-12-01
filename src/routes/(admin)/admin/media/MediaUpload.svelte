@@ -6,6 +6,7 @@
 	// (grabbed by the browser), a library picture, or none. POSTs to ./media/upload.
 	import { goto } from '$app/navigation';
 	import { Button, Field } from '#lib/components/ui/index.js';
+	import { pictureForm, VIDEO_BYTES } from '#lib/media-upload.js';
 
 	let {
 		onDone,
@@ -16,8 +17,6 @@
 		posterChoices?: { id: string; alt: string; src: string }[];
 	} = $props();
 
-	const WIDTHS = [1200, 2400] as const;
-	const VIDEO_BYTES = 20_000_000;
 	const TOO_LONG = 'That video is over 20 MB. Trim it or export it smaller, then try again.';
 	let file = $state<File | null>(null);
 	let preview = $state('');
@@ -53,21 +52,6 @@
 		else if (f?.type === 'video/mp4' && f.size > VIDEO_BYTES) problem = TOO_LONG;
 	}
 
-	async function shrink(bitmap: ImageBitmap, width: number): Promise<Blob> {
-		const w = Math.min(width, bitmap.width);
-		const h = Math.round((bitmap.height * w) / bitmap.width);
-		const canvas = document.createElement('canvas');
-		canvas.width = w;
-		canvas.height = h;
-		const ctx = canvas.getContext('2d');
-		if (!ctx) throw new Error('canvas');
-		ctx.imageSmoothingQuality = 'high';
-		ctx.drawImage(bitmap, 0, 0, w, h);
-		return new Promise((ok, no) =>
-			canvas.toBlob((b) => (b ? ok(b) : no(new Error('encode'))), 'image/jpeg', 0.85)
-		);
-	}
-
 	/** A JPEG of the frame on show in the preview (about a second in when it has not moved). */
 	async function grabFrame(v: HTMLVideoElement): Promise<Blob | null> {
 		if (!v.videoWidth) return null;
@@ -95,19 +79,6 @@
 			if (still) form.append('poster', still, 'poster.jpg');
 		}
 		if (posterFrom === 'library' && posterId) form.append('posterId', posterId);
-		return form;
-	}
-
-	async function pictureForm(f: File): Promise<FormData> {
-		const bitmap = await createImageBitmap(f);
-		const form = new FormData();
-		// The widths this picture can fill; a small picture gets one size, its own width.
-		const widths = WIDTHS.filter((w, i) => i === 0 || bitmap.width >= w);
-		for (const w of widths) {
-			form.append(`file-${w}`, await shrink(bitmap, w), `${w}.jpg`);
-			form.append(`width-${w}`, String(Math.min(w, bitmap.width)));
-		}
-		bitmap.close();
 		return form;
 	}
 
