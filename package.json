@@ -28,6 +28,7 @@
 		"deploy:realtime": "wrangler deploy --config workers/realtime/wrangler.jsonc",
 		"db:migrate": "wrangler d1 migrations apply crestview-media-hub --remote",
 		"dev:session": "node scripts/dev-session.mjs",
+		"dev:seed": "node scripts/dev-seed.mjs",
 		"ui:budget": "node scripts/ui-budget.mjs",
 		"ui:align": "node scripts/ui-align.mjs",
 		"ui:space": "node scripts/ui-space.mjs"
