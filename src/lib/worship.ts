@@ -6,6 +6,7 @@
 // Never invent items: every item here is a heading found in the document. Cues come from the
 // usual order's matching item, and an item with no match simply has none.
 import { ORDERS, type Cues, type ItemKind, type ServiceOrder } from './content/order.js';
+import { defaultOrder } from './order-doc.js';
 import type { Setup } from './rota-types.js';
 import { serviceTime, type ServiceName } from './team.js';
 import type { JobTone } from './team.js';
@@ -511,11 +512,25 @@ const RULES: Record<ServiceName, Rule[]> = {
 	]
 };
 
-/** The usual order's cues for an item found in this week's order (none when nothing matches). */
-export function cuesFor(service: ServiceName, heading: string): Cues {
+/**
+ * The usual order's cues for an item found in this week's order (none when nothing matches).
+ * `usual` is the published usual order (getUsualOrders); the code order when not given.
+ */
+export function cuesFor(
+	service: ServiceName,
+	heading: string,
+	usual: ServiceOrder = ORDERS[service]
+): Cues {
 	const rule = RULES[service].find(([re]) => re.test(heading.toUpperCase()));
 	if (!rule || !rule[1]) return {};
-	const item = ORDERS[service].sections.flatMap((s) => s.items).find((i) => i.title === rule[1]);
+	// Matched by the item's permanent id (its place in the code order), so renaming an item in
+	// the usual order keeps its cues; by title for anything without one.
+	const items = usual.sections.flatMap((s) => s.items);
+	const id = defaultOrder(service)
+		.sections.flatMap((s) => s.items)
+		.find((i) => i.title === rule[1])?.id;
+	const item =
+		(id !== undefined && items.find((i) => i.id === id)) || items.find((i) => i.title === rule[1]);
 	if (!item) return {};
 	if (!rule[2]) return { ...item.cues };
 	return Object.fromEntries(rule[2].filter((j) => item.cues[j]).map((j) => [j, item.cues[j]]));
@@ -571,14 +586,16 @@ export function withoutEmptyLabel(s: string): string {
 export function weekOrder(
 	service: ServiceName,
 	order: ParsedOrder,
-	blocking?: ParsedBlocking | null
+	blocking?: ParsedBlocking | null,
+	/** The published usual order, for the cues; the code order when not given. */
+	usual: ServiceOrder = ORDERS[service]
 ): ServiceOrder {
 	const whereAt = blocking ? blocking.head.findIndex((h) => /where/i.test(h)) : -1;
 	const detailAt = blocking ? blocking.head.findIndex((h) => /detail/i.test(h)) : -1;
 	let next = 0;
 	let streamed = false;
 	const items = order.items.map((line) => {
-		const cues = cuesFor(service, line.heading);
+		const cues = cuesFor(service, line.heading, usual);
 		if (cues.stream && /go live/i.test(cues.stream)) {
 			if (streamed) delete cues.stream;
 			streamed = true;
@@ -603,7 +620,7 @@ export function weekOrder(
 	});
 	return {
 		service,
-		jobs: ORDERS[service].jobs,
+		jobs: usual.jobs,
 		sections: [{ title: 'This Sunday', items }]
 	};
 }

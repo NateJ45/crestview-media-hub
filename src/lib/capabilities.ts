@@ -55,6 +55,8 @@ export const CAPABILITIES = {
 	'guides.publish': ['coordinator', 'admin', 'editor'],
 	'checklists.edit': ['coordinator', 'admin', 'editor'],
 	'settings.edit': ['coordinator', 'admin', 'editor'],
+	/** The usual order of service (kind order, /admin/content/order): coordinators, editors and the worship leader. */
+	'order.edit': ['coordinator', 'admin', 'editor', 'worshipLead'],
 	'pages.edit': ['coordinator', 'admin', 'editor'],
 	/** The All content list (/admin/content): each row shows only what the reader may edit. */
 	'content.list': ['coordinator', 'admin', 'editor', 'worshipLead'],

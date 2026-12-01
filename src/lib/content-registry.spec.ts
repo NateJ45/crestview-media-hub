@@ -34,7 +34,7 @@ describe('content registry', () => {
 
 	it('shows each role only what it may edit', () => {
 		const ids = (roles: Parameters<typeof contentFor>[0]) => contentFor(roles).map((c) => c.id);
-		expect(ids(['guest', 'worshipLead'])).toEqual(['guides', 'news']);
+		expect(ids(['guest', 'worshipLead'])).toEqual(['order', 'guides', 'news']);
 		expect(ids(['volunteer'])).toEqual([]);
 		expect(ids(['volunteer', 'editor'])).not.toContain('emails');
 		expect(ids(['volunteer', 'editor'])).toContain('settings');

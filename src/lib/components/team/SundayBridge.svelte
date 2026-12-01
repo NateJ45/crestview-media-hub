@@ -34,7 +34,6 @@
 		SlimHeader
 	} from '#lib/components/ui/index.js';
 	import { ARRIVE_MINUTES } from '#lib/arrival.js';
-	import { ORDERS } from '#lib/content/order.js';
 	import { boardColumns } from '#lib/cue-grid.js';
 	import { callTime, changedStations, stationState, type StationState } from '#lib/console.js';
 	import { checklistRing } from '#lib/page-aside.js';
@@ -247,7 +246,7 @@
 
 					<ScheduleStrip
 						service={stripService}
-						order={ORDERS[stripService]}
+						order={data.usual[stripService]}
 						{weekIn}
 						href="/my/this-sunday/order"
 					/>

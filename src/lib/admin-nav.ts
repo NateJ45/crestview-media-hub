@@ -212,6 +212,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The links people are sent to, and which trainers and orders still say "Being checked".'
 	},
 	{
+		href: '/admin/content/order',
+		cap: 'order.edit',
+		icon: 'list',
+		label: 'Usual order',
+		title: 'The usual order of service',
+		lede: "How each service usually goes, with what each booth job does at each point. This week's order of worship replaces it when it comes in."
+	},
+	{
 		href: '/admin/search',
 		cap: 'search.manage',
 		icon: 'chart',
@@ -413,7 +421,7 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/news' },
 			{ href: '/admin/emails', label: 'Email words' }
 		],
-		also: ['/admin/content/settings']
+		also: ['/admin/content/settings', '/admin/content/order']
 	},
 	{
 		key: 'insights',
