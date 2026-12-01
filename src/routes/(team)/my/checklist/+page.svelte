@@ -23,7 +23,7 @@
 	import { haptic, listFlip, rise } from '#lib/motion.js';
 	import { playSound } from '#lib/sound.js';
 	import StationReady from '#lib/components/console/StationReady.svelte';
-	import { PROBLEM_FORM_URL, longDate, withAmPm } from '#lib/team.js';
+	import { longDate, withAmPm } from '#lib/team.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import {
 		enqueue,
@@ -340,13 +340,9 @@
 				<Card title="Need something?" pad="flush">
 					<ul class="ui-list">
 						<ListRow
-							title="Something's wrong? Find the fix"
-							meta="The guides cover most things you can see or hear going wrong"
-							href="/wiki/troubleshooting"
-						/>
-						<ListRow
-							title="Report a problem from Sunday"
-							href={data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL}
+							title="Something's wrong?"
+							meta="Quick cards, the guides and the problem form"
+							href="/my/help"
 						/>
 						{#each c.others as o (o.id)}
 							<ListRow

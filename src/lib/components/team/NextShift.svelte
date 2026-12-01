@@ -174,7 +174,7 @@
 			<div class="two">
 				{#if live}
 					<Button href={checklistHref} icon="check" full>Open the checklist</Button>
-					<Button variant="secondary" href="#fixes" full>Something's wrong?</Button>
+					<Button variant="secondary" href="/my/help" full>Something's wrong?</Button>
 				{:else}
 					{#if yes}
 						<form

@@ -65,8 +65,17 @@
 {:else}
 	<div class="board">
 		{#if fixes.length}
-			<Card title="Something's wrong?" tone="warn" pad="flush">
+			<Card title="Troubleshooting" tone="warn" pad="flush">
 				<ul class="ui-list">
+					{#if can(data.myRoles, 'gear.read')}
+						<!-- The one help door (DESIGN.md "One help door"). -->
+						<ListRow
+							title="Something's wrong right now?"
+							meta="Quick cards for your job, then these guides"
+							href="/my/help"
+							sem="act-report"
+						/>
+					{/if}
 					{#each fixes as p (p.id)}
 						<ListRow title={p.title} meta={p.summary || undefined} href="/wiki/{p.slug}" />
 					{/each}

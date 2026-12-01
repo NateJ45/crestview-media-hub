@@ -13,9 +13,7 @@
 	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { serviceState } from '#lib/service-day.js';
 	import { inWords, serviceStatus } from '#lib/service-status.js';
-	import { TROUBLESHOOTING_HREF, arriveBy, fixesFor, servingToday } from '#lib/team-morning.js';
-	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
-	import { PROBLEM_FORM_URL } from '#lib/team.js';
+	import { arriveBy, servingToday } from '#lib/team-morning.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 	import CantMakeItSheet from './CantMakeItSheet.svelte';
 	import CoverAsks from './CoverAsks.svelte';
@@ -292,27 +290,15 @@
 			<div class="stack o5">
 				{#if morning && next}
 					<BoardCard sem="fixes" id="fixes" title="Something's wrong?">
+						<!-- The one help door (DESIGN.md "One help door"): one row, one place. -->
 						<ul class="ui-list">
-							{#each fixesFor([...new Set(next.jobs.map((j) => j.tone))]) as f (f.href)}
-								<ListRow title={f.title} href={f.href} sem="act-guide" />
-							{/each}
-							<ListRow
-								sem="guides"
-								title="Every troubleshooting guide"
-								meta="Sound, slides, stream, cameras"
-								href={TROUBLESHOOTING_HREF}
-							/>
 							<ListRow
 								sem="act-report"
-								title="Report a problem from Sunday"
-								href={data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL}
+								title="Get help now"
+								meta="Quick cards for your job, the guides and the problem form"
+								href="/my/help"
 							/>
 						</ul>
-						<p class="hint">
-							<Button variant="quiet" icon="search" onclick={() => openSearch()}>
-								Search the guides
-							</Button>
-						</p>
 					</BoardCard>
 				{/if}
 
