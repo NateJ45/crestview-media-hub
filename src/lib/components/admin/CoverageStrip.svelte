@@ -2,7 +2,7 @@
 	// Coverage for the next Sundays, one cell each: how many of the jobs are filled, in a number
 	// ("4/6"), a short word ("Full", "2 open") and a bar that fills. Each cell is a link to that
 	// Sunday on the Schedule. Open is amber, never red; the word carries it as well as the colour.
-	// The text version of every cell is its link's name.
+	// The text version of every cell is its link's name. All the Sundays sit on one row from 640px.
 	import { coverageCells, coverageWords, type CoverageCell } from '#lib/chart-data.js';
 
 	let {
@@ -17,7 +17,7 @@
 	const word = (c: CoverageCell) => (c.state === 'full' ? 'Full' : `${c.open} open`);
 </script>
 
-<ol class="strip" aria-label="Jobs filled on each of the next Sundays">
+<ol class="strip" style:--n={cells.length} aria-label="Jobs filled on each of the next Sundays">
 	{#each cells as c, i (c.date)}
 		<li style:--i={i}>
 			<a
@@ -43,8 +43,15 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(4.25rem, 1fr));
+		/* One row of equal cells from 640px, however many Sundays (no lone cell on a second row);
+		   four across on a phone. */
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: var(--s-2);
+	}
+	@media (min-width: 640px) {
+		.strip {
+			grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr));
+		}
 	}
 	.cell {
 		display: grid;

@@ -2,9 +2,11 @@
 	// The overview's first card: what is waiting on a coordinator, grouped by when (today, this
 	// Sunday, later), each row a kind chip and one link to the place that settles it. A gap row
 	// opens its cover list right here (GapCover: who could cover and why, Ask or Put in), so the
-	// fix is one tap from the queue. The three count tiles at the top filter the list. "Catch up"
-	// walks the queue one thing at a time and ends on a calm "Nothing waiting". Nothing waiting
-	// at all is a calm "All clear".
+	// fix is one tap from the queue. Only lanes with rows are drawn: from 1100px one column per
+	// lane (a lone lane spans the card with its rows in columns), and the empty lanes shrink to
+	// one quiet line at the foot of the card. Below 1100px the count tiles filter the list, and
+	// appear only when two or more lanes have rows. "Catch up" walks the queue one thing at a
+	// time and ends on a calm "Nothing waiting". Nothing waiting at all is a calm "All clear".
 	import { QUEUE_WHEN, type QueueItem, type QueueWhen } from '#lib/admin-queue.js';
 	import type { WeekGroup } from '#lib/server/admin-data.js';
 	import { Badge, Button, Card, IconTile } from '#lib/components/ui/index.js';
@@ -34,14 +36,20 @@
 	const counts = $derived(
 		QUEUE_WHEN.map((g) => ({ ...g, n: items.filter((i) => i.when === g.when).length }))
 	);
+	const live = $derived(counts.filter((c) => c.n > 0));
+	// "Nothing today or later." Built from the labels of the lanes with no rows, in lane order.
+	const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+	const emptyLine = $derived.by(() => {
+		const words = counts.filter((c) => c.n === 0).map((c) => lower(c.label));
+		return words.length ? `Nothing ${words.join(' or ')}.` : '';
+	});
 	const shown = $derived(only ? items.filter((i) => i.when === only) : items);
-	// Three lanes (today, this Sunday, later) side by side from 1100px, stacked on a phone where
-	// an empty one is left out. Picking a count tile leaves only that lane, across the card.
+	// Lanes with rows only (today, this Sunday, later), side by side from 1100px, stacked on a
+	// phone. Picking a count tile leaves only that lane, across the card.
 	const groups = $derived(
-		QUEUE_WHEN.filter((g) => !only || g.when === only).map((g) => ({
-			...g,
-			rows: shown.filter((i) => i.when === g.when)
-		}))
+		QUEUE_WHEN.filter((g) => !only || g.when === only)
+			.map((g) => ({ ...g, rows: shown.filter((i) => i.when === g.when) }))
+			.filter((g) => g.rows.length > 0)
 	);
 	const current = $derived(step !== null && step < shown.length ? shown[step] : null);
 	const gapsFor = (date?: string) => weeks.find((w) => w.date === date)?.slots ?? [];
@@ -122,22 +130,22 @@
 			<span>Every job for the next eight weeks has a name, and nobody is waiting on you.</span>
 		</p>
 	{:else}
-		<div class="tiles" role="group" aria-label="Show">
-			{#each counts as c (c.when)}
-				<button
-					type="button"
-					class="tile"
-					class:on={only === c.when}
-					class:none={c.n === 0}
-					aria-pressed={only === c.when}
-					disabled={c.n === 0}
-					onclick={() => toggleFilter(c.when)}
-				>
-					<strong class="readout">{c.n}</strong>
-					<span>{c.label}</span>
-				</button>
-			{/each}
-		</div>
+		{#if live.length >= 2}
+			<div class="tiles" role="group" aria-label="Show" style:--tiles={live.length}>
+				{#each live as c (c.when)}
+					<button
+						type="button"
+						class="tile"
+						class:on={only === c.when}
+						aria-pressed={only === c.when}
+						onclick={() => toggleFilter(c.when)}
+					>
+						<strong class="readout">{c.n}</strong>
+						<span>{c.label}</span>
+					</button>
+				{/each}
+			</div>
+		{/if}
 		{#if only && step === null}
 			<p class="showing" aria-live="polite">
 				Showing {QUEUE_WHEN.find((g) => g.when === only)?.label} only.
@@ -186,15 +194,19 @@
 				{/if}
 			</div>
 		{:else}
-			<div class="lanes" class:one={!!only}>
+			<div class="lanes" class:single={groups.length === 1} style:--lanes={groups.length}>
 				{#each groups as g (g.when)}
-					<section class="lane" class:none={g.rows.length === 0} aria-label={g.label}>
+					<section class="lane" aria-label={g.label}>
 						<h3 class="gh">
 							{g.label}
 							<span class="gn">{g.rows.length}</span>
 						</h3>
-						{#if g.rows.length === 0}<p class="nothing">Nothing here.</p>{/if}
-						<ul class="queue" aria-label={g.label}>
+						<ul
+							class="queue"
+							aria-label={g.label}
+							style:--c2={Math.min(rowsOf(g).length, 2)}
+							style:--c3={Math.min(rowsOf(g).length, 3)}
+						>
 							{#each rowsOf(g) as q (rowId(q))}
 								{#if covers(q)}
 									<li class="gaprow" data-cover-row={q.key} class:openrow={openKey === rowId(q)}>
@@ -231,6 +243,12 @@
 					</section>
 				{/each}
 			</div>
+			{#if emptyLine}
+				<p class="empties">
+					<Icon name="check" size={16} />
+					<span>{emptyLine}</span>
+				</p>
+			{/if}
 		{/if}
 	{/if}
 </Card>
@@ -256,7 +274,7 @@
 		is filled, with its words in the card colour. */
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(var(--tiles, 3), minmax(0, 1fr));
 		gap: var(--s-2);
 		padding: var(--s-3) var(--s-4);
 		border-bottom: 1px solid var(--ln);
@@ -281,7 +299,7 @@
 			border-color var(--dur-2) var(--press),
 			transform var(--dur-1) var(--press);
 	}
-	.tile:not(.none):active {
+	.tile:active {
 		transform: translateY(1px);
 		box-shadow: none;
 	}
@@ -303,15 +321,8 @@
 	.tile.on span {
 		color: var(--sf);
 	}
-	.tile.none {
-		color: var(--ink3);
-		cursor: default;
-		box-shadow: none;
-		border-style: dashed;
-		border-color: var(--ln);
-	}
 	@media (hover: hover) {
-		.tile:not(.none):not(.on):hover {
+		.tile:not(.on):hover {
 			background: var(--sf2);
 			border-color: var(--ink3);
 		}
@@ -352,23 +363,26 @@
 		padding: 0 var(--s-2);
 		border-top: 1px solid var(--ln);
 	}
-	/* Three lanes under the three count tiles from 1100px, one column of rows each, so every row
-		edge lines up all the way down; stacked on a phone, where a lane with nothing in it is left
-		out. A row is a single line on a phone (icon, title of two lines at most, kind word,
-		chevron); from 640px the detail sits under the title. Rows in a lane share a height. With a
-		tile picked the one lane spans the card and its rows run in columns. */
+	/* One lane per column from 1100px (only lanes with rows are drawn), one column of rows each,
+		so every row edge lines up all the way down; stacked on a phone. A row is a single line on a phone (icon, title of two lines at most, kind word,
+		chevron); from 640px the detail sits under the title. Rows in a lane share a height. A lone
+		lane spans the card and its rows run in columns. */
 	.lanes {
 		display: block;
 	}
-	.lane.none {
-		display: none;
-	}
-	.nothing {
-		display: none;
+	.empties {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
 		margin: 0;
-		padding: var(--s-3) var(--s-4);
-		color: var(--ink3);
+		padding: var(--s-2) var(--s-4);
+		border-top: 1px solid var(--ln);
+		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	.empties :global(svg) {
+		flex: none;
+		color: var(--ok);
 	}
 	@media (min-width: 1100px) {
 		/* The lane headers carry the counts here, so the strip would say each number twice. It stays
@@ -378,21 +392,15 @@
 		}
 		.lanes {
 			display: grid;
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+			grid-template-columns: repeat(var(--lanes, 3), minmax(0, 1fr));
 			align-items: start;
 		}
-		.lanes.one {
+		.lanes.single {
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.lane {
 			min-width: 0;
 			box-shadow: inset -1px 0 0 var(--ln);
-		}
-		.lane.none {
-			display: block;
-		}
-		.nothing {
-			display: block;
 		}
 	}
 	.queue {
@@ -405,13 +413,14 @@
 		overflow: hidden;
 	}
 	@media (min-width: 640px) {
-		.lanes.one .queue {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+		/* As many columns as rows, up to two (three from 1100px): one row spans the card. */
+		.lanes.single .queue {
+			grid-template-columns: repeat(var(--c2, 2), minmax(0, 1fr));
 		}
 	}
 	@media (min-width: 1100px) {
-		.lanes.one .queue {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+		.lanes.single .queue {
+			grid-template-columns: repeat(var(--c3, 3), minmax(0, 1fr));
 		}
 	}
 	.queue > li {
