@@ -169,6 +169,17 @@
 			'actions actions';
 	}
 
+	@media (max-width: 639.98px) {
+		/* On a phone the line may wrap: the lede starts its own line, so no dot leads it. */
+		.status + .lede,
+		.badges + .lede {
+			flex-basis: 100%;
+		}
+		.meta .status + .lede::before,
+		.meta .badges + .lede::before {
+			display: none;
+		}
+	}
 	@media (max-width: 479.98px) {
 		/* No room for the tile on a small phone: the words take the width. */
 		.tile {
