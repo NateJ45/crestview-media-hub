@@ -6,6 +6,7 @@ import { parseWiki } from '#lib/editor/index.js';
 import WorshipHome from '../../../routes/worship/+page.svelte';
 import NewsList from './NewsList.svelte';
 import OrderSheet from './OrderSheet.svelte';
+import { defaultOrders } from '#lib/order-doc.js';
 
 // PageHeader reads the current address; there is no request here.
 vi.mock('$app/state', async () => {
@@ -152,6 +153,7 @@ describe('order sheet for the worship team', () => {
 		},
 		served: [],
 		mine: [],
+		usual: defaultOrders(),
 		week: {},
 		blocking: null,
 		unread: []

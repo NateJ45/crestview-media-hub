@@ -2,8 +2,10 @@
 // Not weekly data: the rota Sheet has no order of service, and a stale weekly order is worse
 // than none, so this is "how it usually goes" and says so. Each item has a kind (the coloured
 // label bar, like a ProPresenter group) and, where a job does something there, a short cue.
-// Generic on purpose (no hymn numbers, no names). Nathan checks it against the real services,
-// then sets `orderChecked` to true and the "Being checked" badge goes.
+// Generic on purpose (no hymn numbers, no names). This is the code default only: coordinators,
+// editors and the worship leader edit the live copy (kind `order`, #lib/order-doc.ts), which
+// readers get through getUsualOrders. The "Being checked" mark is a hub setting now;
+// orderChecked is only its default.
 import type { JobTone, ServiceName } from '#lib/team.js';
 
 export const orderChecked = false;
@@ -23,6 +25,8 @@ export const kindLabel = (k: ItemKind) => KINDS.find((x) => x.key === k)!.label;
 export type Cues = Partial<Record<JobTone, string>>;
 
 export interface OrderItem {
+	/** Permanent id (#lib/order-doc.ts): the code order uses positions ("0", "1"...); edited items keep theirs. */
+	id?: string;
 	title: string;
 	kind: ItemKind;
 	cues: Cues;

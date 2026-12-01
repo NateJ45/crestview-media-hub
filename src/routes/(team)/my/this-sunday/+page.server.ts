@@ -4,6 +4,7 @@ import { env } from 'cloudflare:workers';
 import { todayIso } from '#lib/server/db.js';
 import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
+import { getUsualOrders } from '#lib/server/order-docs.js';
 import { helpFor } from '#lib/server/help-links.js';
 import { arrivalsOn } from '#lib/arrivals.js';
 import { hereState } from '#lib/server/arrivals.js';
@@ -27,9 +28,11 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const viewer = { rota, roles: locals.roles };
 	// The day's boards load once and serve the page and the "Call the service" buttons.
 	const days = await loadServiceDays(env.DB, team);
-	const [live, worship] = await Promise.all([
+	const [live, worship, usual] = await Promise.all([
 		loadLivePage(env.DB, viewer, new Date(), { team, days }),
-		team.date ? worshipWeek(env.DB, team.date) : Promise.resolve(null)
+		team.date ? worshipWeek(env.DB, team.date) : Promise.resolve(null),
+		// The usual order (published copy over the code order) for the schedule strip.
+		getUsualOrders(env.DB)
 	]);
 	// "Help for this job": only for the viewer's own job on this Sunday.
 	const help = yours
@@ -45,6 +48,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		day: days.day,
 		...live,
 		worship,
+		usual,
 		ready: yours ? mine.ready : null,
 		mineId: yours ? mine.next!.id : null,
 		// Today's services are over and this is the next Sunday: the recap of today stays one tap away.

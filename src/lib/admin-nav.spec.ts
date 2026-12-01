@@ -67,6 +67,8 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/panic': 'panic.edit',
 			'/admin/content': 'content.list',
 			'/admin/content/settings': 'settings.edit',
+			'/admin/content/order': 'order.edit',
+			'/admin/content/links': 'training.edit',
 			'/admin/content/jobs': 'pages.edit'
 		});
 		expect(adminPages).toHaveLength(Object.keys(caps).length);

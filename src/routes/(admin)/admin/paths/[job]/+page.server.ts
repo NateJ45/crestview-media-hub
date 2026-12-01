@@ -4,6 +4,7 @@ import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
 import { TRAINING_INFO } from '#lib/admin-info.js';
 import { guidesFor } from '#lib/content/learn.js';
+import { getTrainingLinks } from '#lib/server/training-links.js';
 import { parseWiki } from '#lib/editor/index.js';
 import { requireCan } from '#lib/server/guards.js';
 import { listPages } from '#lib/server/wiki.js';
@@ -38,6 +39,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	if (!isTrainingJob(params.job)) error(404, 'There is no learning path for that job.');
 	const job = params.job;
 	const [doc, pages] = await Promise.all([pathDoc(env.DB, job, rota), listPages(env.DB)]);
+	const videoGuides = (await getTrainingLinks(env.DB)).guides;
 	const revisions = await listRevisions(env.DB, doc.id);
 	return {
 		job,
@@ -58,10 +60,12 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		preview: parseWiki(doc.body),
 		guides: pages.map((p) => ({ slug: p.slug, title: p.title })),
 		courses: (await courseDocs(env.DB)).map((d) => ({ slug: d.slug, title: d.title })),
-		videos: [...guidesFor(LEARN_JOB[job]), ...guidesFor('general')].map((g) => ({
-			href: g.href,
-			title: g.title
-		})),
+		videos: [...guidesFor(LEARN_JOB[job], videoGuides), ...guidesFor('general', videoGuides)].map(
+			(g) => ({
+				href: g.href,
+				title: g.title
+			})
+		),
 		revisions: revisions
 			.slice()
 			.reverse()

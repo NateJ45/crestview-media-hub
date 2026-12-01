@@ -8,12 +8,14 @@
 	import { SectionHeader } from '#lib/components/ui/index.js';
 	import { jobsByTeam } from '#lib/content/hub.js';
 	import { startHere } from '#lib/content/learn.js';
+	import { page } from '$app/state';
+	import { linksOf } from '#lib/training-links-page.js';
 
 	let { block }: { block: GuidesBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
 	// The public guides still cover the AV team; the Creative team comes with its own pages.
 	const cards = jobsByTeam('av')
-		.map((job) => ({ job, guide: startHere(job.key) }))
+		.map((job) => ({ job, guide: startHere(job.key, linksOf(page.data).guides) }))
 		.filter((c) => c.guide);
 
 	let row = $state<HTMLElement>();

@@ -204,12 +204,28 @@ export const adminPages: AdminPage[] = [
 		lede: 'Everything you can change in the hub, in one list: what it is, who changed it last and a way in.'
 	},
 	{
+		href: '/admin/content/links',
+		cap: 'training.edit',
+		icon: 'list',
+		label: 'Training links',
+		title: 'Training links',
+		lede: 'The free videos and courses people are pointed to, in lists you can add to and put in order.'
+	},
+	{
 		href: '/admin/content/settings',
 		cap: 'settings.edit',
 		icon: 'list',
 		label: 'Hub settings',
 		title: 'Hub settings',
 		lede: 'The links people are sent to, and which trainers and orders still say "Being checked".'
+	},
+	{
+		href: '/admin/content/order',
+		cap: 'order.edit',
+		icon: 'list',
+		label: 'Usual order',
+		title: 'The usual order of service',
+		lede: "How each service usually goes, with what each booth job does at each point. This week's order of worship replaces it when it comes in."
 	},
 	{
 		href: '/admin/content/jobs',
@@ -421,7 +437,12 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/news' },
 			{ href: '/admin/emails', label: 'Email words' }
 		],
-		also: ['/admin/content/settings', '/admin/content/jobs']
+		also: [
+			'/admin/content/settings',
+			'/admin/content/links',
+			'/admin/content/order',
+			'/admin/content/jobs'
+		]
 	},
 	{
 		key: 'insights',

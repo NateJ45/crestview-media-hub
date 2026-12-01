@@ -3,11 +3,15 @@
 	// groups (links only, never copied). `/learn#creative` lands here. DESIGN.md "Learn page".
 	import type { GuidesBlock } from '#lib/blocks/types.js';
 	import { SectionHeader } from '#lib/components/ui/index.js';
-	import { creativeGuides } from '#lib/content/learn.js';
 	import { reveal } from '#lib/motion.js';
+	import { page } from '$app/state';
+	import EditThis from '#lib/components/content/EditThis.svelte';
+	import { editLinkFor } from '#lib/content-registry.js';
+	import { linksOf } from '#lib/training-links-page.js';
 
 	let { block }: { block: GuidesBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
+	const linksEdit = $derived(editLinkFor('links', page.data.myRoles));
 </script>
 
 <section class="block" id="creative" aria-labelledby={headId} use:reveal>
@@ -19,7 +23,7 @@
 		link={block.link ?? undefined}
 	/>
 	<div class="groups">
-		{#each creativeGuides as group (group.title)}
+		{#each linksOf(page.data).creative as group (group.title)}
 			<div class="group">
 				<h3>{group.title}</h3>
 				<ul>
@@ -33,6 +37,9 @@
 			</div>
 		{/each}
 	</div>
+	{#if linksEdit}
+		<p><EditThis href={linksEdit} label="Edit these links" /></p>
+	{/if}
 </section>
 
 <style>

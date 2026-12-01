@@ -31,7 +31,9 @@
 		Table
 	} from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { ORDERS, firstJob, firstService, kindLabel, numbered } from '#lib/content/order.js';
+	import EditThis from '#lib/components/content/EditThis.svelte';
+	import { editLinkFor } from '#lib/content-registry.js';
+	import { firstJob, firstService, kindLabel, numbered } from '#lib/content/order.js';
 	import {
 		JOB_ICON,
 		JOB_NAMES,
@@ -95,7 +97,7 @@
 	// svelte-ignore state_referenced_locally
 	let service = $state<ServiceName>(firstService(data.served));
 	// svelte-ignore state_referenced_locally
-	let job = $state<JobTone>(firstJob(ORDERS[firstService(data.served)], data.mine));
+	let job = $state<JobTone>(firstJob(data.usual[firstService(data.served)], data.mine));
 	let view = $state<'grid' | 'list'>('grid');
 	// The desktop grid is its own console (the strip is its last row); every other live view is a
 	// frame that ends above the strip, so the strip never covers a tile.
@@ -136,8 +138,10 @@
 	const real = $derived(data.week[service]);
 	// The run keeps the order as it was at Start.
 	const onService = $derived(!!run && run.service === service);
-	const order = $derived(onService ? run!.order : (real?.order ?? ORDERS[service]));
+	const order = $derived(onService ? run!.order : (real?.order ?? data.usual[service]));
 	const items = $derived(numbered(order));
+	// Coordinators, editors and the worship leader edit the usual order (not during a run).
+	const editHref = $derived(editLinkFor('order', page.data.myRoles ?? []));
 	const chips = $derived(sectionChips(items));
 	const team = $derived(data.teams[service]);
 	const mineHere = $derived(team?.some((m) => m.you && m.tone === job) ?? false);
@@ -339,7 +343,7 @@
 		const s = v as ServiceName;
 		if (s === service) return;
 		service = s;
-		job = firstJob(ORDERS[s], data.mine);
+		job = firstJob(data.usual[s], data.mine);
 		sel = 0;
 		expanded = false;
 		count('order.service');
@@ -470,6 +474,9 @@
 					<summary><Icon name="info" size={18} stroke={2.2} />About this order</summary>
 					<p class="pop" in:rise={{ duration: 160, y: 4 }}>{lede}</p>
 				</details>
+				{#if editHref && !run}
+					<EditThis href="{editHref}/{service.toLowerCase()}" label="Edit the usual order" />
+				{/if}
 				{#if phone}
 					<span class="optbtn">
 						<Button variant="quiet" icon="list" onclick={() => (optionsOpen = true)}>
