@@ -277,7 +277,9 @@ export type MediaResult<T = Media> = { ok: true; media: T } | { ok: false; probl
 /** Check the words an editor typed; returns cleaned fields or a problem. */
 export function cleanFields(
 	input: Partial<MediaFields>,
-	base?: MediaFields
+	base?: MediaFields,
+	/** A bulk upload may arrive with no description yet; it is never public until one is written. */
+	opts: { allowBlankAlt?: boolean } = {}
 ): { ok: true; fields: MediaFields } | { ok: false; problem: MediaProblem } {
 	const f: MediaFields = {
 		alt: (input.alt ?? base?.alt ?? '').trim(),
@@ -289,7 +291,7 @@ export function cleanFields(
 		releaseOnFile: input.releaseOnFile ?? base?.releaseOnFile ?? false,
 		releaseBy: (input.releaseBy ?? base?.releaseBy ?? '').trim()
 	};
-	if (!f.alt) return { ok: false, problem: 'no-alt' };
+	if (!f.alt && !opts.allowBlankAlt) return { ok: false, problem: 'no-alt' };
 	if (
 		f.alt.length > MEDIA_LIMITS.alt ||
 		f.caption.length > MEDIA_LIMITS.caption ||
@@ -358,11 +360,18 @@ export interface UploadFile {
 export async function createMedia(
 	db: D1Database,
 	bucket: R2Bucket,
-	input: { name: string; files: UploadFile[]; fields: Partial<MediaFields>; id?: string },
+	input: {
+		name: string;
+		files: UploadFile[];
+		fields: Partial<MediaFields>;
+		id?: string;
+		/** Bulk upload: the description may be blank for now (see cleanFields). */
+		draft?: boolean;
+	},
 	by: string,
 	now = new Date()
 ): Promise<MediaResult> {
-	const clean = cleanFields(input.fields);
+	const clean = cleanFields(input.fields, undefined, { allowBlankAlt: input.draft });
 	if (!clean.ok) return clean;
 	if (await wordsNameMinor(db, null, clean.fields)) return { ok: false, problem: 'names-minor' };
 	const files = input.files.filter((f) => f.bytes.length > 0).sort((a, b) => a.width - b.width);
@@ -472,11 +481,13 @@ export async function createVideo(
 		poster?: PosterInput;
 		fields: Partial<MediaFields>;
 		id?: string;
+		/** Bulk upload: the description may be blank for now (see cleanFields). */
+		draft?: boolean;
 	},
 	by: string,
 	now = new Date()
 ): Promise<MediaResult> {
-	const clean = cleanFields(input.fields);
+	const clean = cleanFields(input.fields, undefined, { allowBlankAlt: input.draft });
 	if (!clean.ok) return clean;
 	if (await wordsNameMinor(db, null, clean.fields)) return { ok: false, problem: 'names-minor' };
 	const { bytes } = input.file;
@@ -617,7 +628,7 @@ export async function resolveVideo(
 	}
 }
 
-export type MediaFilter = 'all' | 'ready' | 'needs-release' | 'archived';
+export type MediaFilter = 'all' | 'ready' | 'needs-release' | 'needs-details' | 'archived';
 
 export async function listMedia(
 	db: D1Database,
@@ -629,6 +640,9 @@ export async function listMedia(
 	if (opts.kind === 'image') where.push(`mime <> 'video/mp4'`);
 	if (filter === 'ready') where.push(`release_on_file = 1 AND release_by <> '' AND alt <> ''`);
 	if (filter === 'needs-release') where.push(`(release_on_file = 0 OR release_by = '')`);
+	// Missing a description, the release tick or who approved it: what a bulk upload leaves to fill in.
+	if (filter === 'needs-details')
+		where.push(`(alt = '' OR release_on_file = 0 OR release_by = '')`);
 	const binds: string[] = [];
 	const q = (opts.q ?? '').trim().toLowerCase().slice(0, 80);
 	if (q) {

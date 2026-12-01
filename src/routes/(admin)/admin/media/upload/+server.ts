@@ -35,6 +35,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		releaseBy: text('releaseBy')
 	});
 	const by = locals.rota ?? locals.user.name;
+	// Bulk queue (BulkUpload.svelte): details come later, so a blank description is allowed.
+	// The release stays unticked, so nothing is public until a coordinator fills it in.
+	const draft = form.get('draft') === 'on';
 
 	// A video: the MP4 as picked (never re-encoded in the browser) and an optional poster.
 	const video = form.get('video');
@@ -56,6 +59,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				name: text('name'),
 				file: { bytes: new Uint8Array(await video.arrayBuffer()), mime: video.type },
 				poster,
+				draft,
 				fields: fields()
 			},
 			by
@@ -80,7 +84,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const r = await createMedia(
 		env.DB,
 		env.MEDIA,
-		{ name: text('name'), files, fields: fields() },
+		{ name: text('name'), files, draft, fields: fields() },
 		by
 	);
 	if (!r.ok) return json({ ok: false, message: MEDIA_PROBLEM_WORDS[r.problem] }, { status: 400 });

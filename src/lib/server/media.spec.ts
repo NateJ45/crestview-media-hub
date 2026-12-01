@@ -214,3 +214,53 @@ describe('listing', () => {
 		expect(u.desk).toEqual(['The jobs', 'Home']);
 	});
 });
+
+describe('bulk upload drafts', () => {
+	const draft = (id: string, fields: Record<string, unknown> = {}) =>
+		createMedia(
+			db,
+			r2,
+			{ name: 'IMG 1.png', files: files(), fields, id, draft: true },
+			'Sam',
+			t(0)
+		);
+
+	it('still refuses a blank description unless it is a draft', async () => {
+		const r = await createMedia(db, r2, { name: 'x.png', files: files(), fields: {} }, 'Sam', t(0));
+		expect(r).toEqual({ ok: false, problem: 'no-alt' });
+		const d = await draft('bulk-one');
+		expect(d.ok).toBe(true);
+	});
+
+	it('keeps a draft out of public pages and lists it under Needs details', async () => {
+		await draft('bulk-two');
+		await make({ releaseOnFile: true, releaseBy: 'Pat' }, 'whole-one');
+		const m = (await getMedia(db, 'bulk-two'))!;
+		expect(m.alt).toBe('');
+		expect(isPublicReady(m)).toBe(false);
+		const ids = (await listMedia(db, { filter: 'needs-details' })).map((x) => x.id);
+		expect(ids).toEqual(['bulk-two']);
+	});
+
+	it('still checks type and bytes on a draft', async () => {
+		const r = await createMedia(
+			db,
+			r2,
+			{
+				name: 'x.png',
+				files: [{ width: 1200, bytes: new Uint8Array(40), mime: 'image/png' }],
+				fields: {},
+				draft: true
+			},
+			'Sam',
+			t(0)
+		);
+		expect(r.ok).toBe(false);
+	});
+
+	it('saving a draft still needs the description', async () => {
+		await draft('bulk-three');
+		const r = await saveMedia(db, 'bulk-three', { alt: '' }, 'Sam');
+		expect(r).toEqual({ ok: false, problem: 'no-alt' });
+	});
+});
