@@ -4,7 +4,12 @@
 	import { Badge, Button, Card } from '#lib/components/ui/index.js';
 	import { page } from '$app/state';
 	import { coordinatorList } from '#lib/content/involved.js';
+	import EditThis from '#lib/components/content/EditThis.svelte';
+	import { editLinkFor } from '#lib/content-registry.js';
 	import { CHURCHFRONT } from '#lib/content/churchfront.js';
+	import { linksOf } from '#lib/training-links-page.js';
+
+	const picksEdit = $derived(editLinkFor('links', page.data.myRoles));
 </script>
 
 <div class="col-rail">
@@ -91,7 +96,7 @@
 	<aside class="rail" aria-labelledby="picks-h">
 		<Card title="Good places to start" titleId="picks-h" level={2} pad="flush">
 			<ul class="picks" role="list">
-				{#each CHURCHFRONT.picks as p (p.href)}
+				{#each linksOf(page.data).churchfront as p (p.href)}
 					<li>
 						<a href={p.href} target="_blank" rel="noopener">
 							<span class="pick-title">{p.title}</span>
@@ -102,6 +107,9 @@
 					</li>
 				{/each}
 			</ul>
+			{#if picksEdit}<p>
+					<EditThis href={picksEdit} label="Edit these picks" />
+				</p>{/if}
 		</Card>
 		<Card tone="tint" title="Good to know" level={2}>
 			<ul class="points small">

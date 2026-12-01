@@ -13,7 +13,8 @@ import { GEAR_ROOMS, GEAR_KIND_WORDS, gearHref, jobWords } from '#lib/gear.js';
 import { KIND_WORDS, briefLines, spotsWords } from '#lib/shoots.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
 import { defaultPage, PAGE_INFO } from '#lib/content/pages/index.js';
-import { guides as learnVideos, guideLength } from '#lib/content/learn.js';
+import { guideLength } from '#lib/content/learn.js';
+import { getTrainingLinks } from '../training-links.js';
 import { areaLabel } from '#lib/wiki/types.js';
 import { addDays, dateWords, shortDay } from '#lib/search/dates.js';
 import { listChecklists, listPeople, listTraining, servicesInRange } from '../db.js';
@@ -554,9 +555,9 @@ const sundays: Indexer = {
 
 const videos: Indexer = {
 	source: 'videos',
-	topics: ['code'],
-	async build() {
-		return learnVideos.map((g) => ({
+	topics: ['code', 'doc:links'],
+	async build(db) {
+		return (await getTrainingLinks(db)).guides.map((g) => ({
 			uid: `video:${g.href}`,
 			kind: 'video',
 			ref: `video:${g.href}`,

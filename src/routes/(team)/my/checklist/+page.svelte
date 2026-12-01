@@ -20,7 +20,9 @@
 		PageHeader,
 		SegMeter
 	} from '#lib/components/ui/index.js';
+	import { editLinkFor } from '#lib/content-registry.js';
 	import { brushUpFor } from '#lib/content/brush-up.js';
+	import { linksOf } from '#lib/training-links-page.js';
 	import { haptic, listFlip, rise } from '#lib/motion.js';
 	import { playSound } from '#lib/sound.js';
 	import StationReady from '#lib/components/console/StationReady.svelte';
@@ -138,7 +140,9 @@
 	});
 	const roles = $derived([...new Set(lists.map((l) => l.role))].join(' and '));
 	const arrive = $derived(c.card?.jobs.find((j) => j.arrive)?.arrive ?? null);
-	const brush = $derived(brushUpFor(c.card?.jobs.map((j) => j.role) ?? []));
+	const brush = $derived(
+		brushUpFor(c.card?.jobs.map((j) => j.role) ?? [], linksOf(page.data).brushUp)
+	);
 	const job = $derived(c.card?.jobs[0]);
 
 	function clearAll() {
@@ -147,6 +151,7 @@
 	}
 
 	const canEdit = $derived(can(page.data.myRoles, 'checklists.edit'));
+	const linksEdit = $derived(editLinkFor('links', page.data.myRoles));
 	const docOf = (blocks: Block[]) => ({ blocks, headings: [] });
 	const editedWhen = (iso: string) =>
 		new Intl.DateTimeFormat('en-US', {
@@ -333,6 +338,9 @@
 								{/each}
 							{/each}
 						</ul>
+						{#if linksEdit}<p>
+								<EditThis href={linksEdit} label="Edit these links" />
+							</p>{/if}
 					</Card>
 				{/if}
 

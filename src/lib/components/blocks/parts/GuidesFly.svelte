@@ -20,7 +20,9 @@
 	import type { GuidesBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { jobs } from '#lib/content/hub.js';
-	import { guideLength, guides, guideThumb } from '#lib/content/learn.js';
+	import { page } from '$app/state';
+	import { linksOf } from '#lib/training-links-page.js';
+	import { guideLength, guideThumb } from '#lib/content/learn.js';
 
 	let { block }: { block: GuidesBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
@@ -29,8 +31,8 @@
 	);
 
 	// The free videos, the start-here ones first, then shortest first.
-	const cards = guides
-		.filter((g) => g.kind === 'Video' && guideThumb(g.href))
+	const cards = linksOf(page.data)
+		.guides.filter((g) => g.kind === 'Video' && guideThumb(g.href))
 		.sort(
 			(a, b) =>
 				(a.level === 'start' ? 0 : 1) - (b.level === 'start' ? 0 : 1) ||

@@ -8,7 +8,7 @@ import {
 	type TrainingJob
 } from '#lib/admin-info.js';
 import type { Action, ActionResult, Training } from '#lib/rota-types.js';
-import { startHere } from '#lib/content/learn.js';
+import { startHere, type Guide } from '#lib/content/learn.js';
 import type { JobKey } from '#lib/content/hub.js';
 import {
 	STEP_INFO,
@@ -23,6 +23,7 @@ import {
 } from '#lib/training-paths.js';
 import { createDocument, getBySlug, getPublished, isSlug, type Doc } from './documents.js';
 import { audit, listPeople, listTraining } from './db.js';
+import { getTrainingLinks } from './training-links.js';
 
 export const PATH_KIND = 'path';
 export const MAX_STEPS = 20;
@@ -43,8 +44,11 @@ const LEARN_JOB: Record<TrainingJob, JobKey> = {
 };
 
 /** The starter path with the job's start-here video filled in. */
-export function defaultPath(job: TrainingJob): { title: string; body: string; steps: PathStep[] } {
-	const video = startHere(LEARN_JOB[job]);
+export function defaultPath(
+	job: TrainingJob,
+	guides?: Guide[]
+): { title: string; body: string; steps: PathStep[] } {
+	const video = startHere(LEARN_JOB[job], guides);
 	return {
 		title: `Learning ${TRAINING_INFO[job].job}`,
 		body: '',
@@ -112,7 +116,7 @@ export interface LivePath {
 export async function livePath(db: D1Database, job: TrainingJob): Promise<LivePath> {
 	const p = await getPublished(db, PATH_KIND, job);
 	if (p) return { job, title: p.title, body: p.body, steps: stepsOf(p.meta), published: true };
-	return { job, ...defaultPath(job), published: false };
+	return { job, ...defaultPath(job, (await getTrainingLinks(db)).guides), published: false };
 }
 
 export async function livePaths(db: D1Database): Promise<LivePath[]> {
@@ -123,7 +127,7 @@ export async function livePaths(db: D1Database): Promise<LivePath[]> {
 export async function pathDoc(db: D1Database, job: TrainingJob, by: string): Promise<Doc> {
 	const have = await getBySlug(db, PATH_KIND, job);
 	if (have) return have;
-	const d = defaultPath(job);
+	const d = defaultPath(job, (await getTrainingLinks(db)).guides);
 	const r = await createDocument(
 		db,
 		{ kind: PATH_KIND, slug: job, title: d.title, body: d.body, meta: { steps: d.steps } },
