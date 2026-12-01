@@ -41,8 +41,8 @@ describe('/admin/content', () => {
 		}
 	});
 
-	it('gives a worship leader only team news and guides', async () => {
-		expect(ids(await load(['guest', 'worshipLead'])).sort()).toEqual(['guides', 'news']);
+	it('gives a worship leader only the usual order, team news and guides', async () => {
+		expect(ids(await load(['guest', 'worshipLead'])).sort()).toEqual(['guides', 'news', 'order']);
 	});
 
 	it('gives an editor what they may edit, never email words or help cards', async () => {

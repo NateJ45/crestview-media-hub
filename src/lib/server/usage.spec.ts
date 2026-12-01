@@ -7,6 +7,7 @@ import { upsertSnapshot } from './db';
 import { reportData } from './report-data';
 import { loadThisSunday } from './team-sundays';
 import { loadOrder } from './team-order';
+import { defaultOrders } from '#lib/order-doc.js';
 import { countUse, listUsage, recordUse } from './usage';
 import { SAMPLE_BLOCKING, SAMPLE_ORDER, docx } from './docx.testutil';
 import { importDoc } from './worship-docs';
@@ -90,6 +91,7 @@ describe('the usual order page load', () => {
 			teams: { Traditional: null, Contemporary: null },
 			served: [],
 			mine: [],
+			usual: defaultOrders(),
 			week: {},
 			blocking: null,
 			unread: []

@@ -1,5 +1,5 @@
-// The usual order page (/my/this-sunday/order): the fixed template per service from
-// content/order.ts, beside who is on each job this Sunday (from the rota mirror). When the
+// The usual order page (/my/this-sunday/order): the usual order per service (the published
+// `order` document, else the code order: getUsualOrders in order-docs.ts), beside who is on each job this Sunday (from the rota mirror). When the
 // planner's order of worship for that Sunday has come in (worship-docs.ts), its items replace
 // the template for that service, with the template's cues matched per item (#lib/worship.ts).
 import type { JobTone, ServiceName } from '#lib/team.js';
@@ -7,6 +7,8 @@ import { loadThisSunday, type ThisSundayData, type TeamMember } from './team-sun
 import { docsForSunday, weekDocs } from './worship-docs.js';
 import { weekOrder, type ParsedBlocking, type ParsedOrder } from '#lib/worship.js';
 import type { ServiceOrder } from '#lib/content/order.js';
+import type { UsualOrders } from '#lib/order-doc.js';
+import { getUsualOrders } from './order-docs.js';
 
 export interface OrderPageData {
 	/** The next service day, or null when the rota has nothing coming. */
@@ -17,6 +19,8 @@ export interface OrderPageData {
 	served: ServiceName[];
 	/** Your jobs that day. */
 	mine: JobTone[];
+	/** The usual order per service (published copy over the code order): what shows when no week order came. */
+	usual: UsualOrders;
 	/** This Sunday's order per service, read from the order of worship; absent = the usual order. */
 	week: Partial<Record<ServiceName, { order: ServiceOrder; receivedAt: string; header: string[] }>>;
 	/** The Traditional blocking chart for that Sunday, when one came and could be read. */
@@ -32,7 +36,10 @@ export async function loadOrder(
 	/** The team for that day, when the page has already loaded it. */
 	team?: ThisSundayData
 ): Promise<OrderPageData> {
-	const t = team ?? (await loadThisSunday(db, rota, today));
+	const [t, usual] = await Promise.all([
+		team ?? loadThisSunday(db, rota, today),
+		getUsualOrders(db)
+	]);
 	const teams: OrderPageData['teams'] = { Traditional: null, Contemporary: null };
 	for (const row of t.rows) {
 		for (const g of row.groups) {
@@ -62,11 +69,11 @@ export async function loadOrder(
 			}
 			const parsed: ParsedOrder = d.parsed;
 			week[s] = {
-				order: weekOrder(s, parsed, s === 'Traditional' ? chart : null),
+				order: weekOrder(s, parsed, s === 'Traditional' ? chart : null, usual[s]),
 				receivedAt: d.receivedAt,
 				header: parsed.header
 			};
 		}
 	}
-	return { date: t.date, teams, served, mine, week, blocking, unread };
+	return { date: t.date, teams, served, mine, usual, week, blocking, unread };
 }

@@ -40,6 +40,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'guides.publish': ['coordinator', 'admin', 'editor'],
 	'checklists.edit': ['coordinator', 'admin', 'editor'],
 	'settings.edit': ['coordinator', 'admin', 'editor'],
+	'order.edit': ['coordinator', 'admin', 'editor', 'worshipLead'],
 	'pages.edit': ['coordinator', 'admin', 'editor'],
 	'pages.publish': ['coordinator', 'admin', 'editor'],
 	'pages.publish.home': ['admin'],
@@ -197,7 +198,8 @@ describe('the coordinator area sub-navigation', () => {
 			'/admin/pages',
 			'/admin/content',
 			'/admin/content/links',
-			'/admin/content/settings'
+			'/admin/content/settings',
+			'/admin/content/order'
 		]);
 	});
 	it('shows church staff only the church overview, the worship documents and the report', () => {

@@ -90,7 +90,7 @@ Team news, Email words (five at most). First Sunday needs a new home (question 1
 2. **Job wording** (kind `job`, slug = job key): description, "when", "what you need", button
    words. The key, name, colour, icon and team stay in code (`hub.ts`, `semantics.ts`).
    Readers: the public job blocks, Academy job pages, search. Capability `pages.edit`.
-3. **The usual order of service** (kind `order`, slug per service): items with a kind and cues,
+3. **The usual order of service** (built 2026-12-01: `/admin/content/order`, `order.edit`) (kind `order`, slug per service): items with a kind and cues,
    edited with `ListEditor`. Items get permanent ids on save (the checklist `assignStepIds`
    rule), because a live run names the item it is leaving: a live run keeps the order it
    started with, and an edit applies from the next run. Readers (`cue-grid`, `live-plan`,

@@ -71,6 +71,15 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		status: { from: 'documents', kind: 'checklist' }
 	},
 	{
+		id: 'order',
+		name: 'Usual order of service',
+		hint: 'How each service usually goes, and what each job does at each point.',
+		group: 'booth',
+		href: '/admin/content/order',
+		cap: 'order.edit',
+		status: { from: 'documents', kind: 'order' }
+	},
+	{
 		id: 'panic',
 		name: 'Help cards',
 		hint: 'What an operator opens mid-service when something breaks.',

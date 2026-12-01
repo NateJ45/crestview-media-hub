@@ -11,6 +11,9 @@ import { upsertSnapshot } from './db.js';
 import { phaseOf } from './live-board.js';
 import { lastRunSummary } from './live-summary.js';
 import { liveState } from './live-view.js';
+import { publish } from './documents.js';
+import { getUsualOrder, saveOrder } from './order-docs.js';
+import { defaultOrder, metaFromOrder } from '#lib/order-doc.js';
 import {
 	back,
 	clearFlag,
@@ -112,6 +115,26 @@ describe('standby, go, back and jump', () => {
 		expect(await visitsOf(db, id)).toHaveLength(2);
 		const stale = await setStandby(db, 'Sam', id, 0, 3, at(2));
 		expect(stale.ok === false && stale.reason).toBe('moved');
+	});
+
+	it('keeps the order it started with when the usual order is edited mid-run', async () => {
+		const before = await run();
+		// A coordinator removes most items and renames the first one, then publishes.
+		const rows = metaFromOrder(defaultOrder('Traditional')).items.map((i, k) =>
+			k === 0 ? { ...i, title: 'Renamed opening' } : k > 2 ? { ...i, archived: true } : i
+		);
+		const saved = await saveOrder(db, 'Traditional', rows, 'Shorter order', 'Pat');
+		if (!saved.ok) throw new Error('save failed');
+		expect((await publish(db, saved.doc.id, 'Pat')).ok).toBe(true);
+		const next = await getUsualOrder(db, 'Traditional');
+		expect(runItems(next).map((i) => i.title)[0]).toBe('Renamed opening');
+		expect(runItems(next)).toHaveLength(3);
+		// The run still has every item, by the same guarded moves.
+		const after = await run();
+		expect(after.order).toEqual(before.order);
+		expect(runItems(after.order)).toHaveLength(count);
+		expect((await go(db, 'Sam', id, 0, count - 1, at(2))).ok).toBe(true);
+		expect((await run()).current).toBe(count - 1);
 	});
 
 	it('refuses anyone who is not calling, and items that are not there', async () => {

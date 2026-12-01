@@ -311,6 +311,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/content': 'all-content',
 	'/admin/content/links': 'courses',
 	'/admin/content/settings': 'hub-settings',
+	'/admin/content/order': 'order',
 	'/admin/pages': 'pages',
 	'/admin/media': 'media',
 	'/admin/news': 'news',

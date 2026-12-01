@@ -1,6 +1,6 @@
 // Today's service as it is about to be called: its rota row, its time and the planned order
-// (this week's order of worship when it was read, else the usual one).
-import { ORDERS, type ServiceOrder } from '#lib/content/order.js';
+// (this week's order of worship when it was read, else the published usual one).
+import type { ServiceOrder } from '#lib/content/order.js';
 import type { ServiceName } from '#lib/team.js';
 import { todayIso } from './db.js';
 import { serviceOfGroup } from '#lib/live-run.js';
@@ -29,7 +29,10 @@ export async function plannedService(
 	for (const row of team.rows) {
 		const group = row.groups.find((g) => serviceOfGroup(g.kind) === service);
 		if (!group) continue;
-		const order = (await loadOrder(db, rota, today)).week[service]?.order ?? ORDERS[service];
+		// Copied into the run when it starts (live_runs.order_json): editing the usual order later
+		// never changes a run already going, only the next one.
+		const o = await loadOrder(db, rota, today, team);
+		const order = o.week[service]?.order ?? o.usual[service];
 		return {
 			date: today,
 			service,

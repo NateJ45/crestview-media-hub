@@ -216,6 +216,7 @@ README "Live Sunday mode", DESIGN.md "Live Sunday".
 - `live.call` to start, advance, jump, take over or end; `live.follow` to read; `team.enter` for pre-flight and "I have a problem". The person is always `locals.rota`.
 - D1 is the truth. The sidecar's `/ws` has no sign-in: its live message is a counter only. Never put names, order items or anything else on it.
 - Every change of item is one guarded write that names the item it is leaving: keep that and its tests (a retry must never skip). One live run at a time; stale runs end at pack-down.
+- The usual order is the `order` document (`getUsualOrders`, `/admin/content/order`, `order.edit`); never read `ORDERS` in a screen. A run copies its order at Start, so an edit applies from the next run (keep that test in `live.spec.ts`). Item ids are permanent (code items are their positions).
 - Nothing here writes to the rota, confirmations, training or the Sheet, and nothing is emailed or deleted.
 - `lastRunSummary` carries no names. The worship team sees first names and has no flags, help or report.
 
