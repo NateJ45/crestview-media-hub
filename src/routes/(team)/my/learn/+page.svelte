@@ -1,32 +1,27 @@
 <script lang="ts">
-	// The Academy home. One lead (carry on with what you started), your level, the quick fixes
-	// and your jobs. The tabs above are the way to every other kind of help, so there is no second
-	// grid of them here. See docs/DESIGN.md "Academy".
+	// The Academy home (docs/ACADEMY-PLAN.md phase 2, DESIGN.md "Academy"): ONE lead, your next
+	// step with one button, then your jobs as tiles (each one's path, practice, guides and
+	// course), then quiet links into the library. No numbers beyond the step's own bar: level,
+	// badges, rhythm and milestones live on Progress.
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import AcademyBento from '#lib/components/academy/AcademyBento.svelte';
 	import JobProgress from '#lib/components/academy/JobProgress.svelte';
-	import TrainerCard from '#lib/components/trainers/TrainerCard.svelte';
-	import PracticeScreens from '#lib/components/trainers/PracticeScreens.svelte';
-	import { trainerById, type TrainerId } from '#lib/trainers.js';
 	import ChurchfrontCard from '#lib/components/team/ChurchfrontCard.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { Button, Card, ListRow } from '#lib/components/ui/index.js';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { can } from '#lib/capabilities.js';
-	import { relativeDate } from '#lib/wiki/reader.js';
+	import { mayOpenTrainers } from '#lib/trainers.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const onTeam = $derived(can(data.myRoles, 'team.enter'));
-	// Your jobs lead; the others fold away so six cards of "Job path" links never bury the page.
+	const practice = $derived(mayOpenTrainers(data.myRoles));
+	// Your jobs lead; the others fold away so six tiles never bury the page.
 	const mineJobs = $derived(data.jobs.filter((j) => j.mine));
 	const otherJobs = $derived(mineJobs.length ? data.jobs.filter((j) => !j.mine) : []);
 	const shownJobs = $derived(mineJobs.length ? mineJobs : data.jobs);
-	const leadTrainer = $derived(data.trainers?.lead ? trainerById(data.trainers.lead) : undefined);
-	const otherTrainers = $derived(
-		(data.trainers?.rest ?? []).map((id: TrainerId) => trainerById(id)!)
-	);
 	const stepHref = $derived(data.step ? `/my/learn/paths?job=${data.step.job}` : '');
 
 	// The one thing to do next: the course on the go, else your next path step, else a course
@@ -34,9 +29,9 @@
 	const lead = $derived(
 		data.resume
 			? {
-					heading: 'Continue where you left off',
+					heading: 'Your next step',
 					title: data.resume.title,
-					note: 'Course',
+					note: 'Course, carry on where you left off',
 					bar: { value: data.resume.done, max: data.resume.total, label: 'Lessons done' },
 					href: data.resume.href,
 					action: data.resume.next
@@ -48,11 +43,11 @@
 						note: `${data.step.label} path, ${data.step.kind.toLowerCase()}. ${data.step.who}`,
 						bar: { value: data.step.done, max: data.step.total, label: `${data.step.label} path` },
 						href: stepHref,
-						action: 'Open my path'
+						action: 'Start'
 					}
 				: data.start
 					? {
-							heading: 'Start here',
+							heading: 'Your next step',
 							title: data.start.title,
 							note: data.start.summary,
 							bar: null,
@@ -66,7 +61,7 @@
 <Seo title="Academy" noindex />
 
 <div class="page-wrap page-col">
-	<AcademyHeader current="/my/learn" lede="Your next step, your level and the quick fixes.">
+	<AcademyHeader current="/my/learn" lede="Your next step, your jobs and everything to learn from.">
 		{#snippet actions()}
 			<Button variant="secondary" icon="search" onclick={() => openSearch()}>
 				Search the Academy
@@ -78,68 +73,63 @@
 		<div class="s-12">
 			<AcademyBento
 				{lead}
-				next={data.resume && data.step ? { label: data.step.label, href: stepHref } : null}
 				wash={data.resume ? undefined : data.step?.tone}
-				xp={data.xp}
-				courses={data.courses}
-				coursesHref={data.hasCourses === false ? null : '/my/learn/courses'}
+				xp={null}
+				courses={{ total: 0, passed: 0 }}
 			/>
 		</div>
 
-		<!-- One trainer high up, for a job the person is learning or doing (DESIGN.md "Trainers"). -->
-		{#if leadTrainer}
-			<div class="s-12">
-				<TrainerCard trainer={leadTrainer} picture={data.trainers?.picture} />
-			</div>
-		{/if}
-
 		{#if data.jobs.length}
 			<div class="s-8 m-12">
-				<Card tour="job-progress" title="Your progress by job" pad="flush">
-					{#snippet action()}
-						{#if data.formsInApp}
-							<Button variant="quiet" href="/my/training">Tell us what you can do</Button>
-						{/if}
-					{/snippet}
-					<JobProgress jobs={shownJobs} others={otherJobs} />
+				<Card
+					tour="job-progress"
+					title={mineJobs.length ? 'Your jobs' : 'The jobs'}
+					pad="flush"
+					link={{ href: '/my/learn/paths', label: 'All jobs' }}
+				>
+					<JobProgress jobs={shownJobs} others={otherJobs} {practice} />
 				</Card>
 			</div>
 		{/if}
 
-		<div class="{data.jobs.length ? 's-4' : 's-12'} m-12 stack">
-			<Card tour="academy-help" title="Something's wrong?" tone="warn" pad="flush">
+		<div class="{data.jobs.length ? 's-4' : 's-12'} m-12">
+			<Card tour="academy-library" title="Library" pad="flush">
 				<ul class="ui-list">
-					{#if onTeam}
-						<!-- The one help door (DESIGN.md "One help door"). -->
+					{#if data.hasCourses !== false}
 						<ListRow
-							title="Get help now"
-							meta="Quick cards, the guides and the problem form"
-							href="/my/help"
-							sem="act-report"
-						/>
-					{:else}
-						<ListRow
-							title="Every troubleshooting guide"
-							meta="Sound, slides, stream, cameras"
-							href={data.guides.troubleHref}
+							title="Courses"
+							meta="Short lessons with a quiz"
+							href="/my/learn/courses"
+							sem="courses"
 						/>
 					{/if}
+					<ListRow title="Guides" meta="Step-by-step help for Sundays" href="/wiki" sem="guides" />
+					{#if onTeam}
+						<ListRow
+							title="Practice"
+							meta="Drills and the practice screens"
+							href="/my/learn/practice"
+							sem="practice"
+						/>
+					{/if}
+					<ListRow
+						title="Churchfront"
+						meta="A free video training library"
+						href="/my/learn/churchfront"
+						sem="find-video"
+					/>
 				</ul>
 			</Card>
-			<!-- The other practice screens, one compact card under the quick fixes. -->
-			{#if otherTrainers.length}
-				<PracticeScreens trainers={otherTrainers} tour={!leadTrainer} />
-			{/if}
-			{#if data.guides.recent.length}
-				<div class="phone-hide dash-col">
-					<Card title="New in the guides" pad="flush" link={{ href: '/wiki', label: 'All guides' }}>
-						<ul class="ui-list">
-							{#each data.guides.recent.slice(0, 3) as p (p.slug)}
-								<ListRow title={p.title} meta={relativeDate(p.updatedAt)} href="/wiki/{p.slug}" />
-							{/each}
-						</ul>
-					</Card>
-				</div>
+		</div>
+
+		<div class="s-12" data-tour="academy-help">
+			{#if onTeam}
+				<!-- The one help door (DESIGN.md "One help door"): a quiet line, not a card. -->
+				<p class="more-link">Something's wrong on a Sunday? <a href="/my/help">Get help now</a>.</p>
+			{:else}
+				<p class="more-link">
+					Something's wrong? <a href={data.guides.troubleHref}>The troubleshooting guides</a>.
+				</p>
 			{/if}
 		</div>
 

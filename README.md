@@ -267,16 +267,16 @@ A course is a `documents` row of kind `course` (slug = course id). Its `meta` is
 
 Each lesson's text is a guide in `wiki_pages` with area `course`, slug `learn/<course>/<lesson>` under `learn/<course>` and `learn`. Coordinators edit it in the guide editor like any guide; the Guides home and tree leave area `course` out (`(team)/wiki/+layout.server.ts`), and volunteers read lessons at `/my/learn/c/<course>/<lesson>`.
 
-| Route                           | What it does                                                                                                                                                          |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/my/learn`                     | Academy home: carry on where you left off, quick fixes, browse by kind, progress per job, new guides.                                                                 |
-| `/my/learn/courses`             | Courses: "Pick up where you left off", your rhythm and milestones, every published course with your progress.                                                         |
-| `/my/learn/c/<course>`          | One course: lessons in order with your ticks, the next one lifted, the quiz, your scores.                                                                             |
-| `/my/learn/c/<course>/<lesson>` | The lesson (guide text, Churchfront videos), "Mark done, next lesson" (`?/mark`, also takes the tick off).                                                            |
-| `/my/learn/c/<course>/quiz`     | The quiz. The page gets `publicQuiz` (no answers); the action marks it on the server (`submitQuiz`), keeps the attempt and only then shows the right answers and why. |
-| `/my/learn/churchfront`         | What Churchfront is, why it helps, how to join Crestview's account, how to use it with our courses, picks (`src/lib/content/churchfront.ts`).                         |
-| `/admin/courses`                | Coordinators (`training.edit`): write, publish and archive courses and their quizzes.                                                                                 |
-| `/admin/training?view=courses`  | Who knows what (`rota.read`): everyone on the Roster against every course, in words. Each person's page has a Courses card too.                                       |
+| Route                           | What it does                                                                                                                                                            |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/my/learn`                     | Academy home (job-first, 2026-11-30): "Your next step" (one button), your jobs as tiles (path, Practise, Guides, Course), the Library links and one line to `/my/help`. |
+| `/my/learn/courses`             | Courses: "Pick up where you left off" and every published course with your progress (your rhythm and milestones are on Progress).                                       |
+| `/my/learn/c/<course>`          | One course: lessons in order with your ticks, the next one lifted, the quiz, your scores.                                                                               |
+| `/my/learn/c/<course>/<lesson>` | The lesson (guide text, Churchfront videos), "Mark done, next lesson" (`?/mark`, also takes the tick off).                                                              |
+| `/my/learn/c/<course>/quiz`     | The quiz. The page gets `publicQuiz` (no answers); the action marks it on the server (`submitQuiz`), keeps the attempt and only then shows the right answers and why.   |
+| `/my/learn/churchfront`         | What Churchfront is, why it helps, how to join Crestview's account, how to use it with our courses, picks (`src/lib/content/churchfront.ts`).                           |
+| `/admin/courses`                | Coordinators (`training.edit`): write, publish and archive courses and their quizzes.                                                                                   |
+| `/admin/training?view=courses`  | Who knows what (`rota.read`): everyone on the Roster against every course, in words. Each person's page has a Courses card too.                                         |
 
 Progress is app-owned (migration `0030`): `course_progress` (one row per lesson done; untick sets `undone_at`, never deletes) and `course_attempts` (every submission: score, passed, answers). The person is always `locals.rota`. Passing is what counts: a learning-path step of kind `course` (ref = course slug) ticks itself once that course is passed (`courseMarks`); it is never stored, never ticked by hand and never moves the Training tab.
 
@@ -726,8 +726,8 @@ table, levels, badge rules and the lines it never crosses. In short:
   ring). It is only ever raised, never lowered or deleted. `POST /my/learn/xp` ("I have seen them")
   derives the level and badges on the server and ignores the body; the Progress page's `?/reward`
   action saves a choice only if the level has unlocked it.
-- **Routes.** `/my/learn` (the game strip), `/my/learn/progress` (the Progress tab: level, XP by
-  month, badges, rewards, sources), `/my/learn/xp` (seen). The team layout carries a small `xp`
+- **Routes.** `/my/learn/progress` (the Progress tab, the one place the numbers live: level, XP by
+  month, Your year, your learning rhythm and milestones, badges, rewards, sources), `/my/learn/xp` (seen). The team layout carries a small `xp`
   slice (level, title, ring, and any unseen moment) for the rail menu and the moment card. A For you
   item of kind `level` or `badge` (capability `team.enter`) shows an unseen level or badge.
 - **Coordinators** see a person's level and badges on `/admin/people/<name>` (needs `rota.read`),

@@ -6,8 +6,19 @@
 	import { Badge, IconTile, SegMeter } from '../ui/index.js';
 	import Self from './JobProgress.svelte';
 	import type { AcademyJob } from '#lib/server/academy.js';
+	import { trainerForJob } from '#lib/trainers.js';
 
-	let { jobs, others = [] }: { jobs: AcademyJob[]; others?: AcademyJob[] } = $props();
+	let {
+		jobs,
+		others = [],
+		practice = false
+	}: {
+		jobs: AcademyJob[];
+		others?: AcademyJob[];
+		/** Show each job's "Practise" link to its trainer (only for people who may open them). */
+		practice?: boolean;
+	} = $props();
+	const trainerOf = (j: AcademyJob) => (practice ? trainerForJob(j.job) : null);
 
 	const levelTone = (l: string) => (l === 'Trained' ? 'ok' : l === 'Training' ? 'info' : 'neutral');
 	const levelWords = (j: AcademyJob) =>
@@ -40,8 +51,14 @@
 							<span class="words" aria-hidden="true">{j.done} of {j.total} steps</span>
 						</div>
 					{/if}
-					{#if j.guideHref || j.courses.length}
+					{#if j.guideHref || j.courses.length || trainerOf(j)}
+						{@const trainer = trainerOf(j)}
 						<p class="links">
+							{#if trainer}
+								<a href={trainer.href}>
+									Practise<span class="visually-hidden">, {trainer.title}</span>
+								</a>
+							{/if}
 							{#if j.guideHref}
 								<a href={j.guideHref}>Guides<span class="visually-hidden">, {j.label}</span></a>
 							{/if}
@@ -63,7 +80,7 @@
 {#if others.length}
 	<details class="others">
 		<summary>Other jobs, {others.length}</summary>
-		<Self jobs={others} />
+		<Self jobs={others} {practice} />
 	</details>
 {/if}
 

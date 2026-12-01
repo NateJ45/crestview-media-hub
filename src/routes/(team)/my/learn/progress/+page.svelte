@@ -12,6 +12,8 @@
 	import RewardsPicker from '#lib/components/game/RewardsPicker.svelte';
 	import XpSources from '#lib/components/game/XpSources.svelte';
 	import YourYear from '#lib/components/team/YourYear.svelte';
+	import LearningRhythm from '#lib/components/courses/LearningRhythm.svelte';
+	import Milestones from '#lib/components/courses/Milestones.svelte';
 	import ThanksList from '#lib/components/thanks/ThanksList.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { BarChart, Card } from '#lib/components/ui/index.js';
@@ -79,6 +81,20 @@
 
 		{#if data.year}
 			<div class="s-12" id="year"><YourYear year={data.year} today={data.today} open /></div>
+		{/if}
+
+		<!-- Your learning rhythm and milestones (they sat under the courses until 2026-11-30). -->
+		{#if data.learning?.hasCourses}
+			<div class="s-6 m-12 dash-col" id="learning">
+				<LearningRhythm
+					weeks={data.learning.rhythm.weeks}
+					words={data.learning.rhythm.words}
+					teamMonth={data.learning.teamMonth}
+				/>
+			</div>
+			<div class="s-6 m-12 dash-col">
+				<Milestones items={data.learning.milestones} show={3} />
+			</div>
 		{/if}
 
 		{#if data.thanks}
