@@ -50,6 +50,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		...setup,
 		// "I'm here" is on: the Setup page offers the printable booth code.
 		arrivals: arrivalsOn(env),
+		// For "What's switched on": two facts this load already computes.
+		formsInApp: formsInApp(env),
+		emailsTried: sends.length > 0,
 		cards,
 		search: {
 			...index,

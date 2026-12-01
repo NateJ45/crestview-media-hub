@@ -327,11 +327,14 @@ page, never a second menu.
   `webcal://` link) and "Copy link" (secondary, a toast says it worked) over one line of what it
   holds, in a "Your calendar" card on `/my` and on `/my/calendar` (how to add it per app, "Reset
   the link"). Hidden, never a dead button, while the feed is off.
-- **Get set up** (`team/FirstRunCard`): a two-column card under the lead on `/my`, "n of 4" in the
-  header and "Not now" (quiet) as its one action; a `Meter` ring beside a numbered list. Each open
-  step carries its own control (calendar buttons, Appearance and Text size, "Open my learning
-  path", add to home screen); a done step folds to a green tick in lighter weight, with ", done"
-  for screen readers. The card goes when every step is done.
+- **Get set up** (`team/FirstRunCard`): a slim checklist, at the top of the right column on `/my`
+  from 1024px and last on a phone. The header has the title, "2 of 5" and "Not now" (quiet), with a
+  thin `SegMeter` under it. One whole-row button per step (44px or more): an empty ring to do, a
+  ticked circle when done, the title, a chevron. A done step is greyed with a tick and no controls
+  (", done" for screen readers). Pressing a to-do row opens only that step's control under it
+  (tour, profile link, calendar buttons, Appearance and Text size with "That suits me", learning
+  path, add to home screen), one at a time, nothing open at first (`aria-expanded`). The card goes
+  when every step is done. `inline` (inside Welcome) keeps its numbered tiles.
 - **The logo stays in the hub** (sidebar and phone header): it opens the home of the workspace
   you are in (`src/lib/hub-home.ts`), never the public site. "Public site" is its own item in
   the account menu and under "More".
@@ -408,6 +411,16 @@ from 1024px): use it for any new `position: sticky` in a signed-in page.
   Roster address) and takes focus for a fine pointer only, never on a phone. The footer
   (`Closing`) leaves out its "Team sign in" button on `/sign-in` and `/sign-in/*`; the corner button
   stays at every width.
+
+### Settings sections (2026-12-01)
+
+- **`ui/SettingsSection`** (`id`, `title`, `help`, `sem`, `tour`, `pad`, `extra`): one row of a settings page. Wrap sections in `<div class="settings">` (a container named `settings`); from 52rem of that container the title, help line and `extra` sit on the left (11 to 16rem, sticky under the rail) and the fields in a `Card` on the right, so the page is wide and short; narrower the title sits over the card. The section id is the anchor (`#away`, `#sharing`), the heading id is `<id>-h`. Not exported from `ui/index.ts`: import it by path.
+- **Split pages** (`app.css`, 2026-12-01): `.split-wrap` is the container (named `split`) and `.split` the grid inside it: two equal columns from 52rem of page width, one column below. `form-aside` instead keeps a 40rem form beside a 16 to 26rem column, and `.split-sticky` sticks that column under the rail. My details, My settings and Can't make it use them. `ui/StepRail` (`title`, `steps`, `headingLevel`; imported by path, not in the kit index) is the numbered "What happens next" rail, placed inside a `Card`.
+- **My settings** (`/my/settings`, 2026-12-01): two balanced columns of headed `Card`s from 1024px (one column on a phone, left then right): This phone (`PhoneCard`, `#phone`), How the hub looks (Appearance and Text size side by side when the card has room), Your calendar and Get set up on the left; Notifications (`#notifications`), Signed in on and Tours and tips on the right. Each card is a setting and its value. It does not use `SettingsSection`: most of its parts draw their own card, and a label column beside them made the page taller, not shorter.
+- **Setup in words** (`/admin/setup`, 2026-12-01; the list is `admin/SwitchSummary`): "What's switched on" leads the switch cards: a row per switch (Phone notices, Forms in the hub, Short emails, Ask the hub, Search by meaning, Read words out of pictures, I'm here), each with an icon, a word (On, Off, Not set up, "On for test only", "Being tried") and a link to the card that changes it. Off is neutral, never red. Setup copy says "the switch checklist" and "the Claude key", never an environment variable name or a file path. The switch cards sit two across (`s-6`), so a title never truncates; with an odd number of them the summary takes the free half of the first row (its rows in one column), otherwise it spans the row with its rows in two columns, so no card runs alone across the page.
+- **My details, Profile**: from 56rem of page width two columns, left aligned: the form column (max 46rem, its own `.settings` container, so each section head sits over its card) and a 20rem rail with the live "How teammates see you" card, sticky at `--rail-top + --s-4`. Sections: Your picture (`PictureEditor`, its own forms, outside the profile form), About you and What teammates can see (ONE `<form action="?/profile">`, ONE Save). Below 56rem one column, the preview a plain card directly above the Save bar. The preview reads the same `$state` as the fields, shows an email or phone only when its switch is on and `sharingLocked` is false (otherwise "Only coordinators can reach you"), and with `textHidden` shows only the name. The coordinator nudge is a banner above the sections (its own form cannot sit inside the profile form). `OwnRecord` follows the sharing section, passed to `ProfileCards` as its children.
+- **Sticky save bar**: "Save my profile", a quiet "Changes show to the team once saved" and a neutral "Unsaved changes" while typed values differ from the loaded ones. It is exactly as wide as the form column and sticks to the foot of the form, above the tab bar below 1024px, and sits in the flow at the end so it never covers the last field.
+- **My details, Availability**: from 64rem two columns, each its own `.settings` container: Sundays I'm away beside My wishes (paired rows, the Sundays I can't do as one wrapping row of checkbox chips), then My learning beside Dates and calendar.
 
 ### Public shell (`src/lib/components/site/`)
 
@@ -828,8 +841,9 @@ courses). The coordinator person page keeps its details column but it is sticky 
 "Training at a glance" (a button per job that opens that path). Editors keep their own frame.
 
 **Dashboards and lists do not get an aside**; they use the width: My Sundays is two columns from
-1280px (`.my`: ticket and next Sundays left; cover asks, fixes, news, Your year and Your path
-right; phones keep the one-column order by `order`), Today fills its row (`s-7` coverage next to
+1024px (`.my` in `my/+page.svelte`, `1.35fr` and `minmax(20rem, 1fr)`: ticket and next Sundays
+left; the "Get set up" checklist on top, then cover asks, open jobs, fixes and Your path right;
+phones keep the one-column order by `order`), Today fills its row (`s-7` coverage next to
 `s-5`, training `s-9` with sign-ins `s-3`).
 
 **Charts for volunteers and coordinators** (all hand-made, tokens only):
@@ -1064,7 +1078,7 @@ profile cards beside the rota forms from 1280px.
 
 **State lamp** (`GearState`): a square-cornered shape plus the word, never red or green. Working is a blue tick, Watch it an amber triangle, Out of action a solid ink cross (its card also gets an ink outline). Colour changes fade.
 
-**Panic card** (`components/panic/PanicCard.svelte`), made for a dark, noisy booth: the symptom large with a job-colour edge; up to five numbered steps as full-width buttons you tick ("Tap when tried", then "Tried"); guide links outside the buttons; "Who to grab" (a role) beside "If all else fails"; linked gear last. Unchecked defaults say "Draft to check".
+**Panic card** (`components/panic/PanicCard.svelte`), made for a dark, noisy booth: the symptom large with a job-colour edge; up to five numbered steps as full-width buttons you tick ("Tap when tried", then "Tried"); guide links outside the buttons; "Who to grab" (a role) beside "If all else fails"; linked gear last. Unchecked defaults say "Draft to check" on the open card (the list says it once, in a line above it).
 
 **The `PanicCards` interface**, so the live Sunday mode can open it in a `Sheet` without changes:
 
@@ -1089,6 +1103,7 @@ const deck = await loadPanicDeck(env.DB, { jobs: await viewerJobs(env.DB, rota, 
 `/my/help` is the only place "Something's wrong?" leads (docs/ACADEMY-PLAN.md phase 1). Three layers, in order: **Fix it now** (`PanicCards`, the viewer's next-Sunday job first), **Look it up** (their jobs' most asked troubleshooting guides from `fixesFor`, "Every troubleshooting guide" and guide search) and **Report it** (the problem form: `/my/problem` when `FORMS_IN_APP` is on, else the Google Form). On a phone an open card takes the screen and the other two layers wait below it.
 
 - Every other entrance is ONE row or button to `/my/help`: My Sundays on a serving morning, the Live lead's "Something's wrong?", the checklist's "Need something?", the Academy home, the Gear page and the Guides home (whose "Troubleshooting" card stays a list of guides with the help row on top). Never add a second list of fixes or a second report link elsewhere.
+- **Wide screens never show the empty pane** (2026-12-01): from 1024px, with no `?card=`, the page opens the first card of the viewer's own job (else the first card) by passing it as `start`; decided after mount with `matchMedia`, never on a phone. Rows no longer repeat "Draft to check": one calm line above the list says "Some cards are drafts still being checked." and the open card keeps its own "Draft to check" badge.
 - Readers without `gear.read` (the worship team, church staff) have no help page: they keep the troubleshooting guides.
 - Live Sunday keeps its own sheet (`LiveHelp`), which is the same cards inside the run.
 
@@ -1975,8 +1990,8 @@ The focused editors have no shell: they draw `TourSlot part="help"` in their bar
 ## My Sundays home, time words, rail and toast (2026-11-29, fix-home)
 
 - **The lead is a next-shift card** (`team/NextShift.svelte`): date, arrive by, the job (a link to `/my/learn/paths?job=`), then the same two-button row in every state (`I'll be there` or `Change answer`, plus `I can't make it`; live: checklist and `Something's wrong?`), checklist percent, "N cover requests are waiting" (anchor `#requests`), who is beside you, the week's note and `TicketLinks`. The ways into the day (checklist, who's on, order, swap) are always there, also in "Thanks for serving today" mode, when they point at the next Sunday.
-- **Order on a phone**: lead, requests (`CoverAsks`, with a count), open jobs (`OpenJobs`, a visible card with a count and "Offer to do this": it offers, a coordinator commits), your next Sundays, fixes and news, your year, your path, "Get set up". From 1280px: lead and Sundays left, what needs you and your numbers right (`.my .o1` to `.o7` in `app.css`).
-- **"Your next Sundays"** is grouped Pending, Confirmed, Standby and away, each with a count. A pending row has "Confirm" in the row; the rest of the row opens that Sunday's details in a `Sheet`. All answers go through one `Answers` object (`team/answers.svelte.ts`): D1 only, optimistic, an Undo toast that names the Sunday. Taking an answer back is never red.
+- **Order on a phone**: lead, requests (`CoverAsks`, with a count), open jobs (`OpenJobs`, a visible card with a count and "Offer to do this": it offers, a coordinator commits), your next Sundays, fixes and news, your path, "Get set up". From 1024px: lead and Sundays left; "Get set up" on top of the right column, then what needs you and your path (the `.b-*` order classes in `my/+page.svelte`).
+- **"Your next Sundays"** is grouped Pending, Confirmed, Standby and away, each with a count. A pending row has a quiet "Confirm" in the row (the ticket's "I'll be there" is the one strong button); the rest of the row opens that Sunday's details in a `Sheet`. All answers go through one `Answers` object (`team/answers.svelte.ts`): D1 only, optimistic, an Undo toast that names the Sunday. Taking an answer back is never red.
 - **"Your year"** keeps the two numbers and the pace line; the chart and strip sit under "See it by month" (they are not on the Academy Progress page, which another stream owns). It says "services" when a day counted is not a Sunday.
 - **Time words**: `timeWords()` in `src/lib/team.ts` is the one formatter (`withAmPm` calls it). It takes the Sheet's 12-hour clock or a 24-hour time, so "19:40 pm" cannot appear; `minusMinutes` and `arriveBy` agree. The rail chip uses it too.
 - **The rail follows a live run**: `RailData.live` (`railLive` in `server/rail.ts`, `depends('live:data')` in the three layouts) makes `ServiceClock` say "Live, 3 of 17" from the run instead of the schedule. The rail's "I can't make it" is hidden on `/my` itself, where the lead has it.
@@ -1986,7 +2001,7 @@ The focused editors have no shell: they draw `TourSlot part="help"` in their bar
 ## Learner journey fixes (2026-11-29, fix-learner)
 
 - **Directory** (`profile/Directory`): one compact 64px row per person, the whole row a link; phones show the main job and "n more", from 900px the job chips and the "what I do" line in aligned columns. The profile opens in `Sheet side="right"`: a bottom sheet on phones, a side drawer on desktop. Opening pushes history (Back closes it); closing replaces. SvelteKit 3 has no `noScroll`/`keepFocus` on `goto`: use `reset: false` (`goto-options.spec.ts` guards it).
-- **My details** has two views as `ui/Tabs`: Profile (picture, then About me and "What teammates can see" in ONE form with ONE sticky "Save my profile", action `?/profile`) and Availability (away days, wishes, learning). Settings stays the one home for look, calendar, devices and Get set up.
+- **My details** has two views as `ui/Tabs`: Profile (picture, then About you and "What teammates can see" in ONE form with ONE sticky "Save my profile", action `?/profile`, beside a live preview rail; see "Settings sections") and Availability (away days, wishes, learning, dates). Settings stays the one home for look, calendar, devices and Get set up.
 - **Getting started** (`team/WelcomePanel`) is one short card under the hero on /my: percent, a progress bar, four whole-row steps (tour, profile, First Sunday pack, first path; `pack` is a first-run extra step), a close button. The rest of Get set up is the card that follows once it is hidden. A newcomer's planned first Sunday also appears in "Your next Sundays" (`withFirstSunday`, a row with nothing to confirm), and "first Sunday" notes show only to people who have not served.
 - **Progress**: "Close to earning" (`game/CloseToEarning`, `closeToEarning` in `badges.ts`): started, counted badges nearest first with "3 of 5 Sundays" and a bar, above the shelf. Own numbers, no ranking.
 - **Job path**: a trail (a line joins the steps; only the next step is lit in the job's solid colour), "n of m steps to sign-off", and `training/NextStepFab`, "Back to my next step", while the next step is off screen.
@@ -2024,7 +2039,7 @@ The focused editors have no shell: they draw `TourSlot part="help"` in their bar
 
 ## Team pages, third audit (2026-11-30, fix-e-team)
 
-- **Getting started, folded** (`team/WelcomePanel`, `team/FirstRunCard`): a segmented meter (`SegMeter`, thin) replaces the bar and the ring. While nothing is done all steps show; once one step is done the card shows only the next step with "Show all n steps" (Welcome panel) or folds to its header row and "Show steps" (Get set up). A phone starts folded either way.
+- **Getting started, folded** (`team/WelcomePanel`, `team/FirstRunCard`): a segmented meter (`SegMeter`, thin) replaces the bar and the ring. While nothing is done all steps show; once one step is done the card shows only the next step with "Show all n steps" (Welcome panel) or, for Get set up, is a slim checklist with one row open at a time (no "Show steps" fold). A phone starts folded for the Welcome panel.
 - **Academy job cells** (`academy/JobProgress`): one grid of cells that answers to its card's width and fills every row for one to six jobs: full rows when narrow, two across from 30rem (an odd last cell spans the row), three across only from 56rem, where a name and its badge still fit (never a column with a hole). The whole cell links to the job's path (the name's link stretches over it); Guides and Course stay as small links above it. The meter's words are "3 of 5 steps"; "Path steps" is its accessible name.
 - **Path picker** (`academy/PathPicker`): one cell per job (`JobCell`, a thin meter and "n of m"), pressed state in the job colour. A grid from 720px; one row that scrolls sideways, with an edge fade, on a phone.
 - **Directory columns** (`profile/Directory`): from 1024px a `DataTable` with fixed columns (name, jobs as three chips at most then "+n", role, note), so rows line up. Below it the compact list shows each job as an icon in its colour (the words are in `title` and for screen readers, the profile has them in full). Privacy is unchanged: only what a person shares.

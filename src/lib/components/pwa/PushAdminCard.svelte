@@ -40,7 +40,9 @@
 	<div class="body">
 		{#if !push.keys}
 			<p>{NOT_ON_WORDS}</p>
-			<p class="quiet">The keys are not set on the server. The steps are in docs/SWITCH.md.</p>
+			<p class="quiet">
+				The keys are not set on the server. The steps are in the switch checklist.
+			</p>
 		{:else if !live}
 			<p>{NOT_ON_WORDS}</p>
 		{:else if push.mode === 'test'}

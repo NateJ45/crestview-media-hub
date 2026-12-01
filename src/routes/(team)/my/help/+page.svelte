@@ -6,12 +6,33 @@
 	import { Card, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { TROUBLESHOOTING_HREF } from '#lib/team-morning.js';
 	import { page } from '$app/state';
+	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	// On a phone an open card takes the screen: the heading and the other layers step back.
 	let open = $state<string | null>(null);
+	// On a wide screen the right half is not left empty: with no ?card= the first card of your own
+	// job opens. Not on a phone, where an open card takes the screen. Decided after mount.
+	let wide = $state(false);
+	onMount(() => {
+		const mq = window.matchMedia('(min-width: 1024px)');
+		wide = mq.matches;
+		const on = (e: MediaQueryListEvent) => (wide = e.matches);
+		mq.addEventListener('change', on);
+		return () => mq.removeEventListener('change', on);
+	});
+	const start = $derived(
+		data.start ??
+			(wide
+				? (
+						data.deck.cards.find((c) => c.job && data.deck.jobs.includes(c.job)) ??
+						data.deck.cards[0]
+					)?.slug
+				: null) ??
+			null
+	);
 	const problemHref = $derived(data.formsInApp ? '/my/problem' : page.data.settings.problemFormUrl);
 </script>
 
@@ -26,7 +47,7 @@
 	</div>
 	<section aria-labelledby="fix-now" class="stack" data-tour="help-fix">
 		<h2 id="fix-now" class="band help-layer" class:away={!!open}>Fix it now</h2>
-		<PanicCards deck={data.deck} start={data.start} onselect={(slug) => (open = slug)} />
+		<PanicCards deck={data.deck} {start} onselect={(slug) => (open = slug)} />
 	</section>
 	<div class="dash help-layer" class:away={!!open}>
 		<Card class="s-8 m-12" tour="help-guides" sem="guides" title="Look it up" pad="flush">

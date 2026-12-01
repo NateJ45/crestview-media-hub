@@ -1,7 +1,8 @@
 <script lang="ts">
 	// "Your next Sundays" on /my, grouped by what is left to do: Pending (you hold a job and have
 	// not said yet), Confirmed, and Standby and away (nothing to answer). Each group has a count.
-	// A pending row carries "Confirm" in the row itself (the same answer as the lead's, shared
+	// A pending row carries a quiet "Confirm" in the row itself, so the ticket's filled "I'll be
+	// there" stays the one strong button (the same answer as the lead's, shared
 	// through `Answers`, D1 only); tapping the rest of the row opens that Sunday's details in a
 	// bottom sheet on phones (a dialog on wide screens): every job's time and room, the note and
 	// that Sunday's actions. The date shows once (the tile is the date; the button's name says
@@ -98,7 +99,7 @@
 								use:busyEnhance={answers.enhance(c.id, c.date, true)}
 							>
 								<input type="hidden" name="id" value={c.id} />
-								<Button type="submit" size="sm" variant="secondary">
+								<Button type="submit" size="sm" variant="quiet" icon="check">
 									Confirm<span class="visually-hidden"> {longDate(c.date)}</span>
 								</Button>
 							</form>

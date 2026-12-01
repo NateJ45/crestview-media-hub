@@ -331,7 +331,7 @@
 	.pickbtn {
 		display: inline-flex;
 		align-items: center;
-		min-height: var(--btn-h);
+		min-height: var(--tap);
 		padding: 0 var(--s-4);
 		border: 1.5px solid var(--ln2);
 		border-radius: var(--r-pill);
