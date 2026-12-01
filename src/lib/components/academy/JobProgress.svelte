@@ -2,11 +2,13 @@
 	// Progress job by job, yours first: the job's name and level, how far along its path you
 	// are, and the ways into that job. The whole cell is the link to the job's path (the name's
 	// link stretches over it); Guides and Course are small links above it. A job you have not
-	// started is just its name.
+	// started is just its name. Never "Trained, 0 of 5": a Trained job reads "Signed off" with no
+	// step bar, and a path with nothing ticked reads "Not started, 5 to go" (the zero rule).
 	import { Badge, IconTile, SegMeter } from '../ui/index.js';
 	import Self from './JobProgress.svelte';
 	import type { AcademyJob } from '#lib/server/academy.js';
 	import { trainerForJob } from '#lib/trainers.js';
+	import { isZero, zeroWords } from '../ui/zero.js';
 
 	let {
 		jobs,
@@ -38,7 +40,13 @@
 						</h3>
 						{#if levelWords(j)}<Badge tone={levelTone(j.level)}>{levelWords(j)}</Badge>{/if}
 					</div>
-					{#if j.mine}
+					{#if j.mine && j.level === 'Trained'}
+						<!-- The Training tab says Trained: the path is done with, so no step bar to contradict it. -->
+						<p class="words state">Signed off</p>
+					{:else if j.mine && isZero(j.done, j.total)}
+						<!-- Nothing ticked yet: words, not an empty meter. -->
+						<p class="words state">{zeroWords(j.total, 'steps')}</p>
+					{:else if j.mine}
 						<div class="prog">
 							<SegMeter
 								value={j.done}
@@ -197,6 +205,9 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 		font-variant-numeric: tabular-nums;
+	}
+	.state {
+		margin: 0;
 	}
 	.links {
 		position: relative;

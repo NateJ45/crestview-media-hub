@@ -4,6 +4,7 @@
 	// way to read it. It sweeps in over --dur-3 and not at all under reduced motion. For a bigger
 	// ring with a unit under the number use `Meter`.
 	import { countUp } from '#lib/motion.js';
+	import { isZero } from './zero.js';
 
 	let {
 		value,
@@ -29,6 +30,7 @@
 	const C = 2 * Math.PI * R;
 	const frac = $derived(max > 0 ? Math.min(1, Math.max(0, value / max)) : 0);
 	const full = $derived(max > 0 && value >= max);
+	const none = $derived(isZero(value, max));
 </script>
 
 <figure class="ring" style:--size="{size}px" style:--c={full ? 'var(--ok)' : color}>
@@ -42,16 +44,21 @@
 		aria-valuetext="{value} of {max} {unit}"
 	>
 		<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-			<circle class="track" cx="50" cy="50" r={R} />
-			<circle
-				class="fill"
-				cx="50"
-				cy="50"
-				r={R}
-				stroke-dasharray={C}
-				stroke-dashoffset={C * (1 - frac)}
-				style:--from={C}
-			/>
+			{#if none}
+				<!-- Zero: a quiet dotted outline, no track and no arc. -->
+				<circle class="outline" cx="50" cy="50" r={R} />
+			{:else}
+				<circle class="track" cx="50" cy="50" r={R} />
+				<circle
+					class="fill"
+					cx="50"
+					cy="50"
+					r={R}
+					stroke-dasharray={C}
+					stroke-dashoffset={C * (1 - frac)}
+					style:--from={C}
+				/>
+			{/if}
 		</svg>
 		<span class="mid readout" aria-hidden="true">
 			<span use:countUp>{value}</span><span class="of">/{max}</span>
@@ -85,7 +92,12 @@
 		stroke-width: 10;
 	}
 	.track {
-		stroke: var(--well);
+		stroke: var(--sf2);
+	}
+	circle.outline {
+		stroke: var(--ln2);
+		stroke-width: 2;
+		stroke-dasharray: 2 6;
 	}
 	.fill {
 		stroke: var(--c);
