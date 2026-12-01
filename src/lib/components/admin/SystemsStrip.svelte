@@ -1,47 +1,105 @@
 <script lang="ts">
-	// The coordinators' "systems" strip on Today (docs/DESIGN.md "Console feel"): labelled
-	// lamps with their numbers, from data the page already loads. Rota sync, the next Sunday's
-	// coverage, who has said "I'll be there" and the daily backup. Amber is "worth a look", never red; a lamp is
-	// always beside its words and number, so it never relies on colour.
+	// The coordinators' "systems" strip on Today (docs/DESIGN.md "Console feel" and "Coordinator
+	// overview"): labelled lamps with their numbers, from data the page already loads. Rota sync,
+	// the next Sunday's coverage, who has said "I'll be there" and the daily backup. Amber is
+	// "worth a look", never red; a lamp is always beside its words and number, so it never relies
+	// on colour. The page may hand a lamp a `details` snippet: that lamp becomes a button that
+	// opens its detail under the strip, across its width (the confirmations lamp opens "Who has
+	// confirmed", so the same numbers are not a second card). `coverTour` and `confirmTour` put a
+	// tour key on those two lamps.
+	import type { Snippet } from 'svelte';
 	import SegMeter from '../ui/SegMeter.svelte';
 	import IconTile from '../ui/IconTile.svelte';
+	import Icon from '../Icon.svelte';
 	import { changed, countUp } from '#lib/motion.js';
 	import type { SystemLamp } from '#lib/console-systems.js';
 
-	let { lamps, class: extra = '' }: { lamps: SystemLamp[]; class?: string } = $props();
+	type Key = SystemLamp['key'];
+	let {
+		lamps,
+		details = {},
+		coverTour,
+		confirmTour,
+		class: extra = ''
+	}: {
+		lamps: SystemLamp[];
+		details?: Partial<Record<Key, Snippet>>;
+		/** Tour keys for the coverage and confirmations lamps. */
+		coverTour?: string;
+		confirmTour?: string;
+		class?: string;
+	} = $props();
+
+	const uid = $props.id();
+	let opened = $state<Key | null>(null);
+	const shownDetail = $derived(opened ? details[opened] : undefined);
+	const tourOf = (k: Key) =>
+		k === 'cover' ? coverTour : k === 'confirm' ? confirmTour : undefined;
 </script>
+
+{#snippet face(l: SystemLamp, opens: boolean)}
+	<span class="top">
+		<IconTile sem="lamp-{l.key === 'cover' ? 'coverage' : l.key}" size="sm" />
+		<i class="bulb" aria-hidden="true"></i>
+		<span class="lbl">{l.label}</span>
+	</span>
+	<span class="num readout" use:countUp>{l.readout}</span>
+	<span class="words" use:changed>
+		{l.words}
+		{#if opens}<span class="more">
+				{opened === l.key ? 'Hide who' : 'See who'}<span
+					class="chev"
+					class:flip={opened === l.key}
+					aria-hidden="true"
+				>
+					<Icon name="chevron" size={16} />
+				</span>
+			</span>{/if}
+	</span>
+	{#if l.gauge}
+		<SegMeter
+			thin
+			hideLabel
+			value={l.gauge.value}
+			max={l.gauge.max}
+			label={l.label}
+			unit={l.key === 'cover' ? 'jobs filled' : 'confirmed'}
+		/>
+	{/if}
+{/snippet}
 
 <section class="systems {extra}" aria-label="Systems" data-tour="systems">
 	<ul>
 		{#each lamps as l, i (l.key)}
-			<li style:--i={i}>
-				<svelte:element
-					this={l.href ? 'a' : 'div'}
-					href={l.href ?? undefined}
-					class="sys {l.tone}"
-					class:link={!!l.href}
-				>
-					<span class="top">
-						<IconTile sem="lamp-{l.key === 'cover' ? 'coverage' : l.key}" size="sm" />
-						<i class="bulb" aria-hidden="true"></i>
-						<span class="lbl">{l.label}</span>
-					</span>
-					<span class="num readout" use:countUp>{l.readout}</span>
-					<span class="words" use:changed>{l.words}</span>
-					{#if l.gauge}
-						<SegMeter
-							thin
-							hideLabel
-							value={l.gauge.value}
-							max={l.gauge.max}
-							label={l.label}
-							unit={l.key === 'cover' ? 'jobs filled' : 'confirmed'}
-						/>
-					{/if}
-				</svelte:element>
+			{@const opens = !!details[l.key]}
+			<li style:--i={i} data-tour={tourOf(l.key)}>
+				{#if opens}
+					<button
+						type="button"
+						class="sys link {l.tone}"
+						class:on={opened === l.key}
+						aria-expanded={opened === l.key}
+						aria-controls="{uid}-detail"
+						onclick={() => (opened = opened === l.key ? null : l.key)}
+					>
+						{@render face(l, true)}
+					</button>
+				{:else}
+					<svelte:element
+						this={l.href ? 'a' : 'div'}
+						href={l.href ?? undefined}
+						class="sys {l.tone}"
+						class:link={!!l.href}
+					>
+						{@render face(l, false)}
+					</svelte:element>
+				{/if}
 			</li>
 		{/each}
 	</ul>
+	<div class="detail" id="{uid}-detail" hidden={!shownDetail}>
+		{#if shownDetail}{@render shownDetail()}{/if}
+	</div>
 </section>
 
 <style>
@@ -67,6 +125,39 @@
 			inset 0 0 0 1px var(--ln);
 		color: var(--ink);
 		text-decoration: none;
+	}
+	button.sys {
+		width: 100%;
+		border: 0;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.sys.on {
+		box-shadow:
+			var(--e-1),
+			inset 0 0 0 2px var(--acc);
+	}
+	.more {
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+		margin-left: var(--s-1);
+		color: var(--acc);
+		white-space: nowrap;
+	}
+	.chev {
+		display: inline-flex;
+		transition: transform var(--dur-2) var(--press);
+	}
+	.chev.flip {
+		transform: rotate(90deg);
+	}
+	.detail {
+		margin-top: var(--gutter);
+	}
+	.detail[hidden] {
+		display: none;
 	}
 	.link:hover {
 		box-shadow:
@@ -131,6 +222,11 @@
 			-webkit-line-clamp: 2;
 			line-clamp: 2;
 			overflow: hidden;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.chev {
+			transition: none;
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {
