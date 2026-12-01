@@ -6,9 +6,9 @@ import { JOIN_FORM_URL } from '../team';
 /** The join form's one home is JOIN_FORM_URL in team.ts. */
 export const joinFormUrl = JOIN_FORM_URL;
 
-export const coordinators = ['Nathan', 'Josh', 'Jess'];
+export const coordinators = ['Nathan', 'Josh', 'Leslie'];
 
-/** "Nathan, Josh or Jess" */
+/** "Nathan, Josh or Leslie" */
 export function coordinatorList(names: string[] = coordinators): string {
 	if (names.length <= 1) return names.join('');
 	return names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1];

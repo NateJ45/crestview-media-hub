@@ -40,7 +40,7 @@ describe('joining', () => {
 	});
 
 	it('lists coordinators in plain English', () => {
-		expect(coordinatorList(['Nathan', 'Josh', 'Jess'])).toBe('Nathan, Josh or Jess');
+		expect(coordinatorList(['Nathan', 'Josh', 'Leslie'])).toBe('Nathan, Josh or Leslie');
 		expect(coordinatorList(['Nathan'])).toBe('Nathan');
 	});
 });

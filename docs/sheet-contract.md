@@ -30,7 +30,7 @@ Apps Script web apps cannot read request headers, so the signature travels in th
 			{ "name": "Contemporary", "short": "Contemp", "before": "11:00", "after": "9:00" }
 		],
 		"swapDate": "2026-11-29", // Setup C7, or null
-		"coordinators": "Nathan, Josh and Jess", // Setup C10 text
+		"coordinators": "Nathan, Josh and Leslie", // Setup C10 text
 		"specials": [{ "service": "Christmas Eve", "when": "Dec 24", "times": "5:00 pm" }] // Setup H4:J12
 	},
 	"people": [

@@ -26,7 +26,7 @@ describe('isEligible', () => {
 
 describe('roles', () => {
 	it('reads Setup C10 in plain English', () => {
-		expect(parseCoordinators('Nathan, Josh and Jess')).toEqual(['nathan', 'josh', 'jess']);
+		expect(parseCoordinators('Nathan, Josh and Leslie')).toEqual(['nathan', 'josh', 'leslie']);
 		expect(parseCoordinators('Sam & Pat')).toEqual(['sam', 'pat']);
 		expect(parseCoordinators('')).toEqual([]);
 		expect(parseCoordinators(undefined)).toEqual([]);

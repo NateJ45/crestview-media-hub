@@ -114,7 +114,7 @@ describe('accessFor (the one sign-in rule)', () => {
 	});
 });
 
-describe('a coordinator named in Setup C10 but not On rota (the Jess case)', () => {
+describe('a coordinator named in Setup C10 but not On rota (a staff coordinator such as Leslie)', () => {
 	it('gets the email, signs in as coordinator and reaches /admin', async () => {
 		const h = await signIn('drew@example.com');
 		const v = await viewer(h);

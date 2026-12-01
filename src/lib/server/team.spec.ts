@@ -68,7 +68,7 @@ describe('loadMySundays', () => {
 		]);
 		expect(d.upcoming[0]).toMatchObject({ away: true, jobs: [] });
 		expect(d.ready).toEqual({ checklistSteps: 2, checklistDone: 0 });
-		expect(d.coordinators).toBe('Nathan, Josh and Jess');
+		expect(d.coordinators).toBe('Nathan, Josh and Leslie');
 		expect(d.version).toBe(fixture.version);
 	});
 
