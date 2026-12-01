@@ -1891,6 +1891,8 @@ textarea.input {
 
 /* ---------- Gear and panic cards (docs/DESIGN.md "Gear and panic cards") ---------- */
 @media (max-width: 700px) {
+	/* The help page's other layers wait below an open card (DESIGN.md "One help door"). */
+	.help-layer.away,
 	.panic-head.away a {
 		display: none;
 	}

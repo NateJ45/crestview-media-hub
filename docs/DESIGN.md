@@ -1034,6 +1034,14 @@ const deck = await loadPanicDeck(env.DB, { jobs: await viewerJobs(env.DB, rota, 
 - `reportUrl` (default `/my/help/report`, needs `faults.report`) receives `PanicOutcome` as JSON: `{ card, step, fixed, stopping }`. `report?(outcome)` replaces the send and returns `{ ok, message }`.
 - It lays out by its own width (container query at 52rem): narrower shows the list or one card, wider shows both. It reads neither the page nor the address.
 
+## One help door (2026-11-30)
+
+`/my/help` is the only place "Something's wrong?" leads (docs/ACADEMY-PLAN.md phase 1). Three layers, in order: **Fix it now** (`PanicCards`, the viewer's next-Sunday job first), **Look it up** (their jobs' most asked troubleshooting guides from `fixesFor`, "Every troubleshooting guide" and guide search) and **Report it** (the problem form: `/my/problem` when `FORMS_IN_APP` is on, else the Google Form). On a phone an open card takes the screen and the other two layers wait below it.
+
+- Every other entrance is ONE row or button to `/my/help`: My Sundays on a serving morning, the Live lead's "Something's wrong?", the checklist's "Need something?", the Academy home, the Gear page and the Guides home (whose "Troubleshooting" card stays a list of guides with the help row on top). Never add a second list of fixes or a second report link elsewhere.
+- Readers without `gear.read` (the worship team, church staff) have no help page: they keep the troubleshooting guides.
+- Live Sunday keeps its own sheet (`LiveHelp`), which is the same cards inside the run.
+
 ## Live Sunday
 
 Components in `src/lib/components/live/`. Used on the order page, This Sunday and `/worship/order`; with no run live those pages look as they did.

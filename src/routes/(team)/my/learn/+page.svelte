@@ -13,14 +13,12 @@
 	import { Button, Card, ListRow } from '#lib/components/ui/index.js';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { can } from '#lib/capabilities.js';
-	import { PROBLEM_FORM_URL } from '#lib/team.js';
 	import { relativeDate } from '#lib/wiki/reader.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const onTeam = $derived(can(data.myRoles, 'team.enter'));
-	const problemHref = $derived(onTeam && data.formsInApp ? '/my/problem' : PROBLEM_FORM_URL);
 	// Your jobs lead; the others fold away so six cards of "Job path" links never bury the page.
 	const mineJobs = $derived(data.jobs.filter((j) => j.mine));
 	const otherJobs = $derived(mineJobs.length ? data.jobs.filter((j) => !j.mine) : []);
@@ -111,19 +109,21 @@
 		<div class="{data.jobs.length ? 's-4' : 's-12'} m-12 stack">
 			<Card tour="academy-help" title="Something's wrong?" tone="warn" pad="flush">
 				<ul class="ui-list">
-					{#each data.guides.fixes as f (f.href)}
-						<ListRow title={f.title} href={f.href} />
-					{/each}
-					<ListRow
-						title="Every troubleshooting guide"
-						meta="Sound, slides, stream, cameras"
-						href={data.guides.troubleHref}
-					/>
-					<ListRow
-						title="Report a problem from Sunday"
-						meta={onTeam && data.formsInApp ? 'A short form' : 'A short form, opens in a new tab'}
-						href={problemHref}
-					/>
+					{#if onTeam}
+						<!-- The one help door (DESIGN.md "One help door"). -->
+						<ListRow
+							title="Get help now"
+							meta="Quick cards, the guides and the problem form"
+							href="/my/help"
+							sem="act-report"
+						/>
+					{:else}
+						<ListRow
+							title="Every troubleshooting guide"
+							meta="Sound, slides, stream, cameras"
+							href={data.guides.troubleHref}
+						/>
+					{/if}
 				</ul>
 			</Card>
 			<!-- The other practice screens, one compact card under the quick fixes. -->

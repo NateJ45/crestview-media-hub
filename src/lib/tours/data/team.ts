@@ -210,7 +210,7 @@ export const teamTours: Tour[] = [
 			{
 				target: 'academy-help',
 				title: "Something's wrong?",
-				body: 'Quick fixes for when gear misbehaves on a Sunday.',
+				body: 'One place for help when gear misbehaves: quick cards, the guides and the problem form.',
 				place: 'left'
 			}
 		]
@@ -475,7 +475,7 @@ export const teamTours: Tour[] = [
 			{
 				target: 'gear-wrong',
 				title: "Something's wrong",
-				body: 'Gear playing up? Start here for the help cards.',
+				body: 'Gear playing up? The one help page: quick cards, the guides and the problem form.',
 				place: 'bottom'
 			},
 			{
