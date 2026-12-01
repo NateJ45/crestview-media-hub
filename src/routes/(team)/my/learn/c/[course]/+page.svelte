@@ -7,6 +7,7 @@
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import CourseLessons from '#lib/components/courses/CourseLessons.svelte';
 	import CourseCrumb from '#lib/components/courses/CourseCrumb.svelte';
+	import CourseFacts from '#lib/components/courses/CourseFacts.svelte';
 	import CourseProgressCard from '#lib/components/courses/CourseProgressCard.svelte';
 	import { Badge, Card, PageHeader } from '#lib/components/ui/index.js';
 	import type { PageProps } from './$types';
@@ -22,6 +23,7 @@
 				? { href: `${base}/${p.nextId}`, label: p.done ? 'Carry on' : 'Start the course' }
 				: { href: `${base}/quiz`, label: 'Take the quiz' }
 	);
+	const current = $derived(data.lessons.find((l) => l.id === p.nextId) ?? null);
 	const minutes = $derived(data.lessons.reduce((s, l) => s + l.minutes, 0));
 </script>
 
@@ -40,13 +42,16 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="col-rail rail-first">
-		<div class="rail">
-			<CourseProgressCard progress={p} tone={c.tone} {lead} />
-		</div>
-
+	<div class="col-rail">
 		<div class="stack">
-			<Card title="Lessons" level={2} pad="flush">
+			<CourseProgressCard
+				progress={p}
+				tone={c.tone}
+				{lead}
+				lesson={current}
+				quiz={{ questions: c.questions, passMark: c.passMark }}
+			/>
+			<Card title="All lessons" level={2} pad="flush">
 				<CourseLessons
 					{base}
 					lessons={data.lessons}
@@ -57,6 +62,20 @@
 					tries={data.tries}
 				/>
 			</Card>
+		</div>
+
+		<div class="rail">
+			<CourseFacts
+				level={c.level}
+				lessons={data.lessons.length}
+				{minutes}
+				jobLabel={c.jobLabel}
+				tone={c.tone}
+				questions={c.questions}
+				passMark={c.passMark}
+				best={p.best}
+				tries={data.tries.length}
+			/>
 		</div>
 	</div>
 </div>

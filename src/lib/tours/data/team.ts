@@ -248,7 +248,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'progress',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Progress',
 		cap: 'team.enter',
@@ -269,7 +269,7 @@ export const teamTours: Tour[] = [
 			{
 				target: 'badges',
 				title: 'Badges',
-				body: 'Earned ones are in colour. Pick any badge to see how to get it.',
+				body: 'The badges you have earned. See all to find out how to get the rest.',
 				place: 'top'
 			},
 			{

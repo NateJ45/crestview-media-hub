@@ -5,7 +5,7 @@
 	import BadgeEmblem from './BadgeEmblem.svelte';
 	import { badgeById, type BadgeGoal } from '#lib/badges.js';
 
-	let { goals }: { goals: BadgeGoal[] } = $props();
+	let { goals, bare = false }: { goals: BadgeGoal[]; bare?: boolean } = $props();
 	const rows = $derived(
 		goals.flatMap((g) => {
 			const badge = badgeById(g.id);
@@ -16,7 +16,8 @@
 
 {#if rows.length}
 	<section class="close" aria-labelledby="close-h">
-		<h3 id="close-h">Close to earning</h3>
+		<!-- bare: the card around it already says "Close to earning", so the heading is for screen readers only. -->
+		<h3 id="close-h" class:visually-hidden={bare}>Close to earning</h3>
 		<ul>
 			{#each rows as r (r.id)}
 				<li>
