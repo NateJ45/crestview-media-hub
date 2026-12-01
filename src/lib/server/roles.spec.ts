@@ -196,7 +196,8 @@ describe('the coordinator area sub-navigation', () => {
 			'/admin/media',
 			'/admin/pages',
 			'/admin/content',
-			'/admin/content/settings'
+			'/admin/content/settings',
+			'/admin/content/jobs'
 		]);
 	});
 	it('shows church staff only the church overview, the worship documents and the report', () => {
