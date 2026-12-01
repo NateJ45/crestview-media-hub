@@ -1,11 +1,12 @@
 <script lang="ts">
-	// The one editor frame (page editor, guide editor, checklist editor): the main column
-	// holds the writing, a side column holds the item's status (published or draft, who and
-	// when), who can see it, and any sharing. From 1100px they sit side by side with the side
-	// column staying in view; below that the side column folds under the main one. The "Last
-	// saved ..." words belong beside the Save action in the header (ContentEditor `status`);
-	// the same words show here so a phone, where the header wraps, still has them. DESIGN.md
-	// "One editor frame".
+	// The one editor frame (page editor, guide editor, checklist editor, every content editor):
+	// the main column holds the writing, a side column holds ONE "Details" card (state, when it
+	// was last saved and by whom, when it went live and who put it there, who sees it), then a
+	// Preview card if the screen has one, then any sharing. From 1100px they sit side by side with
+	// the side column staying in view; below that the side column folds under the main one, and
+	// below 640px the Details card is a closed <details> whose summary shows the state word.
+	// Short values stay on one line (ellipsis, full words in the title); sentences wrap.
+	// DESIGN.md "One editor frame".
 	import type { Snippet } from 'svelte';
 	import { Badge, Card } from '#lib/components/ui/index.js';
 
@@ -18,6 +19,8 @@
 		published = null,
 		visibility,
 		sharing,
+		preview,
+		previewWide = false,
 		label = 'About this item',
 		wide = false,
 		bare = false,
@@ -25,7 +28,7 @@
 	}: {
 		/** Published, draft, planned...: always words, the tone is extra. */
 		state: { label: string; tone: Tone };
-		/** "Last saved 5 minutes ago". */
+		/** "Last saved 5 minutes ago" (the leading "Last saved" is dropped beside its label). */
 		saved?: string;
 		/** Who saved it last. */
 		by?: string;
@@ -34,6 +37,10 @@
 		visibility: string;
 		/** Sharing and other extras (a share panel, a link). */
 		sharing?: Snippet;
+		/** What readers will see: its own card in the side column (under the form on narrow screens). */
+		preview?: Snippet;
+		/** A preview that needs room (an email, a page): the side column is wider on a wide screen. */
+		previewWide?: boolean;
 		label?: string;
 		/** A body that wants the room itself (the guide editor's Markdown view with the preview beside it): the side column waits for a 1536px window. */
 		wide?: boolean;
@@ -41,32 +48,51 @@
 		bare?: boolean;
 		children: Snippet;
 	} = $props();
+
+	const when = $derived(
+		saved.replace(/^(last )?saved\s+/i, '').replace(/^./, (c) => c.toUpperCase())
+	);
 </script>
 
-<div class="frame" class:wide class:bare>
+{#snippet rows()}
+	<dl>
+		<dt>Status</dt>
+		<dd><Badge tone={state.tone}>{state.label}</Badge></dd>
+		{#if saved}
+			<dt>Last saved</dt>
+			<dd class="short" title={saved}>{when}</dd>
+		{/if}
+		{#if by}
+			<dt>Edited by</dt>
+			<dd class="short" title={by}>{by}</dd>
+		{/if}
+		{#if published}
+			<dt>Published</dt>
+			<dd class="short" title={published.when}>{published.when}</dd>
+			<dt>Published by</dt>
+			<dd class="short" title={published.by}>{published.by}</dd>
+		{/if}
+		<dt class="full">Who sees it</dt>
+		<dd class="full">{visibility}</dd>
+	</dl>
+{/snippet}
+
+<div class="frame" class:wide class:bare class:pw={previewWide}>
 	<div class="main">{@render children()}</div>
 	<aside class="side" aria-label={label} data-tour="editor-side">
-		<Card pad="md" title="Status">
-			<p class="state"><Badge tone={state.tone}>{state.label}</Badge></p>
-			{#if saved}<p class="saved">{saved}</p>{/if}
-			<dl>
-				{#if by}
-					<div>
-						<dt>Edited by</dt>
-						<dd>{by}</dd>
-					</div>
-				{/if}
-				{#if published}
-					<div>
-						<dt>Published</dt>
-						<dd>By {published.by}, {published.when}</dd>
-					</div>
-				{/if}
-			</dl>
-		</Card>
-		<Card pad="md" title="Who sees it">
-			<p class="vis">{visibility}</p>
-		</Card>
+		<div class="card-view">
+			<Card pad="md" title="Details">{@render rows()}</Card>
+		</div>
+		<details class="fold">
+			<summary>
+				<span class="sum">Details</span>
+				<Badge tone={state.tone}>{state.label}</Badge>
+			</summary>
+			<div class="fold-body">{@render rows()}</div>
+		</details>
+		{#if preview}
+			<Card pad="md" title="Preview">{@render preview()}</Card>
+		{/if}
 		{#if sharing}
 			<Card pad="md" title="Sharing">{@render sharing()}</Card>
 		{/if}
@@ -75,10 +101,14 @@
 
 <style>
 	.frame {
+		--side-w: 19rem;
 		display: grid;
 		gap: var(--gutter);
 		align-items: start;
 		min-width: 0;
+	}
+	.frame.pw {
+		--side-w: 30rem;
 	}
 	.main {
 		min-width: 0;
@@ -92,21 +122,13 @@
 		gap: var(--gutter);
 		min-width: 0;
 	}
-	.state {
-		margin: 0 0 var(--s-3);
-	}
-	.saved {
-		margin: 0 0 var(--s-3);
-	}
+	/* The inspector list: label column in rem, so Large text widens it with the words. */
 	dl {
 		margin: 0;
 		display: grid;
-		gap: var(--s-2);
-	}
-	dl div {
-		display: grid;
-		grid-template-columns: 7rem minmax(0, 1fr);
-		gap: var(--s-2);
+		grid-template-columns: 7.5rem minmax(0, 1fr);
+		gap: var(--s-2) var(--s-3);
+		align-items: center;
 	}
 	dt {
 		color: var(--ink2);
@@ -115,27 +137,76 @@
 	dd {
 		margin: 0;
 		min-width: 0;
-		overflow-wrap: anywhere;
 	}
-	.vis {
-		margin: 0;
+	dd.short {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	dt.full,
+	dd.full {
+		grid-column: 1 / -1;
+	}
+	dt.full {
+		margin-top: var(--s-2);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--ln);
+	}
+	dd.full {
+		overflow-wrap: break-word;
+	}
+	.fold {
+		display: none;
+	}
+	@media (max-width: 639px) {
+		.card-view {
+			display: none;
+		}
+		.fold {
+			display: block;
+			border: 1px solid var(--ln);
+			border-radius: var(--r-md);
+			background: var(--sf);
+		}
+		.fold summary {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: var(--s-3);
+			min-height: var(--tap);
+			padding: 0 var(--s-4);
+			cursor: pointer;
+			font-weight: 650;
+			border-radius: var(--r-md);
+		}
+		.fold summary:focus-visible {
+			outline: 3px solid var(--acc);
+			outline-offset: 2px;
+		}
+		.fold-body {
+			padding: var(--s-1) var(--s-4) var(--s-4);
+		}
 	}
 	@media (min-width: 1100px) {
 		.frame:not(.wide) {
-			grid-template-columns: minmax(0, 1fr) 19rem;
+			grid-template-columns: minmax(0, 1fr) var(--side-w);
 		}
 		.frame:not(.wide) .side {
 			position: sticky;
 			top: calc(var(--rail-top, 0px) + 80px);
+			max-height: calc(100vh - var(--rail-top, 0px) - 96px);
+			overflow-y: auto;
 		}
 	}
 	@media (min-width: 1536px) {
 		.frame.wide {
-			grid-template-columns: minmax(0, 1fr) 19rem;
+			grid-template-columns: minmax(0, 1fr) var(--side-w);
 		}
 		.frame.wide .side {
 			position: sticky;
 			top: calc(var(--fx-top, 64px) + var(--s-4));
+			max-height: calc(100vh - var(--fx-top, 64px) - var(--s-6));
+			overflow-y: auto;
 		}
 	}
 </style>

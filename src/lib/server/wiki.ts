@@ -4,7 +4,7 @@
 // before calling in here (this module does not know who is asking, only their display name).
 import { buildEntries } from '#lib/wiki/search.js';
 import { imageSize, type ImageSize } from '#lib/editor/image-size.js';
-import { churchDate } from '#lib/wiki/when.js';
+import { versionStamp } from '#lib/when-words.js';
 import {
 	ASSET_MIMES,
 	AREAS,
@@ -600,7 +600,7 @@ export async function restoreRevision(
 		ask: rev.meta.ask
 	};
 	return writeContent(db, pageId, fields, by, page.updatedAt, {
-		note: `Restored the version from ${churchDate(rev.editedAt)}`,
+		note: `Brought back the version from ${versionStamp(rev.editedAt, now)}`,
 		now
 	});
 }

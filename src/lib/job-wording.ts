@@ -18,64 +18,85 @@ export const JOB_FIELDS = ['text', 'time', 'when', 'need', 'cta', 'why', 'learn'
 export type JobField = (typeof JOB_FIELDS)[number];
 export type JobWording = Record<JobField, string>;
 
+export type JobFieldGroup = 'card' | 'page';
+
+export const JOB_GROUPS: { key: JobFieldGroup; label: string }[] = [
+	{ key: 'card', label: 'On the card' },
+	{ key: 'page', label: 'On the job page' }
+];
+
 export interface JobFieldInfo {
 	key: JobField;
 	label: string;
 	hint: string;
 	max: number;
 	long: boolean;
+	/** Where the public site shows it: on the job card, or on the job page (and story card). */
+	group: JobFieldGroup;
 }
 
-/** The form: plain labels, a one-line hint each, the longest each may be. */
+/**
+ * The form: plain labels, a one-line hint each, the longest each may be. `group` follows the
+ * public components: the grid card draws text (first sentence), time and cta; the jobs page
+ * draws text, time, when, need and cta; the story card draws why and learn. So text, time and
+ * cta are "card"; when, need, why and learn are "page".
+ */
 export const JOB_FIELD_INFO: JobFieldInfo[] = [
 	{
 		key: 'text',
 		label: 'What it is',
 		hint: 'One or two sentences on what the job is. Cards show the first sentence.',
 		max: 400,
-		long: true
+		long: true,
+		group: 'card'
 	},
 	{
 		key: 'time',
 		label: 'The time it asks',
 		hint: 'One short line, like "One service, arriving early".',
 		max: 200,
-		long: false
+		long: false,
+		group: 'card'
 	},
 	{
 		key: 'when',
 		label: 'On a Sunday',
 		hint: 'What a Sunday looks like for this job.',
 		max: 300,
-		long: true
+		long: true,
+		group: 'page'
 	},
 	{
 		key: 'need',
 		label: 'What you need to know',
 		hint: 'What someone needs to bring or know before they start.',
 		max: 300,
-		long: true
+		long: true,
+		group: 'page'
 	},
 	{
 		key: 'cta',
 		label: 'Button words',
 		hint: 'The words on the button, like "Try Sound with someone beside you".',
 		max: 80,
-		long: false
+		long: false,
+		group: 'card'
 	},
 	{
 		key: 'why',
 		label: 'Why people do it',
 		hint: 'One or two sentences. Shown on the story style of the jobs.',
 		max: 250,
-		long: true
+		long: true,
+		group: 'page'
 	},
 	{
 		key: 'learn',
 		label: 'What you learn',
 		hint: 'One or two sentences. Shown on the story style of the jobs.',
 		max: 250,
-		long: true
+		long: true,
+		group: 'page'
 	}
 ];
 

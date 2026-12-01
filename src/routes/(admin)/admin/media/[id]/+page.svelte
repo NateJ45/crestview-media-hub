@@ -5,6 +5,7 @@
 	// and its still (poster); the focal point is set on the still, and there is no trim. Save is the page's
 	// action; Archive and History are in More. Archive, never delete.
 	import { enhance } from '$app/forms';
+	import { toast } from '#lib/toast.svelte.js';
 	import { Badge, Button, Card, Field, FormLayout } from '#lib/components/ui/index.js';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import FocalPicker from '#lib/components/content/FocalPicker.svelte';
@@ -48,10 +49,27 @@
 	});
 
 	let busy = $state(false);
-	const done = () => {
+	// Save keeps the page's own "Saved" note; archive, bring back and restore confirm with a toast.
+	const save = () => {
 		busy = true;
 		return async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
 			await update({ reset: false });
+			busy = false;
+		};
+	};
+	const done = () => {
+		busy = true;
+		return async ({
+			result,
+			update
+		}: {
+			result: { type: string; data?: { saved?: string } };
+			update: (o?: { reset?: boolean }) => Promise<void>;
+		}) => {
+			// The page's own values reset from the fresh data (see the effect above).
+			await update({ reset: false });
+			if (result.type === 'success' && result.data?.saved)
+				toast.show({ message: result.data.saved, tone: 'ok' });
 			busy = false;
 		};
 	};
@@ -129,7 +147,7 @@
 			</Card>
 		{/if}
 
-		<form id="pic-form" method="POST" action="?/save" use:enhance={done}>
+		<form id="pic-form" method="POST" action="?/save" use:enhance={save}>
 			<input type="hidden" name="updatedAt" value={m.updatedAt} />
 			<input type="hidden" name="focalX" value={fx} />
 			<input type="hidden" name="focalY" value={fy} />

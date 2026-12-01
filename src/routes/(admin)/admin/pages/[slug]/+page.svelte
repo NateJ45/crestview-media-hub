@@ -27,6 +27,8 @@
 	import PreviewFrame from '#lib/components/content/PreviewFrame.svelte';
 	import TwoColumns from '#lib/components/content/TwoColumns.svelte';
 	import SaveSheet from '#lib/editor/SaveSheet.svelte';
+	import { barActions, docState } from '#lib/editor/doc-state.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
 	import { BLOCKS, BLOCK_TYPES } from '#lib/blocks/registry.js';
 	import type { BlockType, PageMeta } from '#lib/blocks/types.js';
@@ -86,25 +88,26 @@
 	const label = $derived(data.info.label);
 	const isHome = $derived(data.slug === 'home');
 	const live = $derived(data.doc?.status === 'published');
-	const notLive = $derived(!!data.doc && (data.doc.hasChanges || data.doc.status !== 'published'));
-	const status = $derived(
-		data.schedule
-			? { label: 'Planned', tone: 'info' as const }
-			: !data.doc || data.doc.status !== 'published'
-				? { label: 'Not published', tone: 'neutral' as const }
-				: data.doc.hasChanges
-					? { label: 'Draft changes not live yet', tone: 'warn' as const }
-					: { label: 'Live', tone: 'ok' as const }
-	);
 	const savedWords = $derived(data.doc ? lastSaved(data.doc.updatedAt) : '');
-	const stateWords = $derived(
-		submitting
-			? 'Saving...'
-			: dirty
-				? 'Changes not saved'
-				: [notLive ? 'Saved, not live yet' : live ? 'Everything here is live' : 'Saved', savedWords]
-						.filter(Boolean)
-						.join('. ')
+	// The pages screen has no archive: an archived row (never made here) is treated as a draft.
+	const dstate = $derived(
+		docState({
+			doc: data.doc
+				? {
+						status: data.doc.status === 'archived' ? 'draft' : data.doc.status,
+						hasChanges: data.doc.hasChanges
+					}
+				: null,
+			dirty,
+			hasBuiltIn: true
+		})
+	);
+	const acts = $derived(barActions(dstate.key, { canPublish: data.canPublish, hasPreview: true }));
+	// A planned publish is worth saying beside the state: the badge keeps the model's words.
+	const savedLine = $derived(
+		[data.schedule ? `Planned for ${data.schedule.when}` : '', savedWords]
+			.filter(Boolean)
+			.join('. ')
 	);
 
 	const blockProblems = (i: number) => problems.filter((p) => p.block === i);
@@ -176,7 +179,13 @@
 		saveOpen = true;
 	}
 
-	const submit: SubmitFunction = () => {
+	const submit: SubmitFunction = ({ action, cancel }) => {
+		// Archive and restore would drop or replace the typed words: wait until they are saved or undone.
+		if (dirty && (action.search.startsWith('?/archive') || action.search.startsWith('?/restore'))) {
+			cancel();
+			toast.show({ message: 'Save or undo your changes first.', tone: 'info' });
+			return;
+		}
 		submitting = true;
 		flash = null;
 		return async ({ result }) => {
@@ -192,7 +201,8 @@
 				if (d?.restored) meta = copy(data.meta);
 				savedJson = d?.restored ? JSON.stringify(data.meta) : json;
 				base = d?.updatedAt ?? data.doc?.updatedAt ?? base;
-				flash = { text: d?.message ?? 'Done.', bad: false };
+				flash = null;
+				toast.show({ message: d?.message ?? 'Done.', tone: 'ok' });
 				if (d?.preview) {
 					previewKey++;
 					await tick();
@@ -278,12 +288,19 @@
 		}
 	];
 
+	// Secondary only: Save, Publish and Preview are the bar's buttons.
 	const menu = $derived([
-		...(data.canPublish && dirty ? [{ label: 'Save', onselect: () => ask('save') }] : []),
 		...(data.canPublish ? [{ label: 'Publish later', href: '#publish-later' }] : []),
 		...(data.revisions.length ? [{ label: 'History', href: '#history' }] : []),
 		{ label: 'View the live page', href: data.info.path }
 	]);
+	function showPreview() {
+		if (dirty) return ask('preview');
+		previewKey++;
+		void tick().then(() =>
+			previewEl?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' })
+		);
+	}
 	const addOptions = $derived([
 		{ value: '-1', label: 'The very top' },
 		...meta.blocks.map((b, i) => ({
@@ -295,30 +312,24 @@
 
 <svelte:window onbeforeunload={guard.onUnload} />
 
-{#snippet primary()}
-	{#if data.canPublish}
-		<Button
-			type="button"
-			onclick={() => (dirty ? ask('publish') : publishForm?.requestSubmit())}
-			disabled={submitting || (!dirty && !notLive)}
-		>
-			{dirty ? 'Save and publish' : 'Publish'}
-		</Button>
-	{:else}
-		<Button type="button" onclick={() => ask('save')} disabled={submitting || !dirty}>Save</Button>
-	{/if}
-{/snippet}
-
 <ContentEditor
 	focus
 	title={label}
 	back={{ href: '/admin/pages', label: 'All pages' }}
-	status={stateWords}
-	{primary}
-	{menu}
+	bar={{
+		state: dstate,
+		actions: acts,
+		saved: savedLine,
+		onSaveDraft: () => ask('save'),
+		onPublish: () => (dirty ? ask('publish') : publishForm?.requestSubmit()),
+		preview: { onclick: showPreview },
+		publishLabel: dirty ? 'Save and publish' : 'Publish',
+		menu,
+		busy: submitting
+	}}
 >
 	<EditorFrame
-		state={status}
+		state={dstate}
 		saved={data.doc ? savedWords : 'Nothing saved yet'}
 		by={data.doc?.updatedBy ?? ''}
 		published={data.doc?.published
@@ -557,6 +568,7 @@
 			{submitting}
 			error={flash?.bad && saveOpen ? flash.text : null}
 			id="pe-note"
+			kind="page"
 			submitLabel={then === 'publish'
 				? 'Save and publish'
 				: then === 'preview'

@@ -13,6 +13,7 @@ import {
 	type HubSettings
 } from '#lib/hub-settings.js';
 import {
+	BUILT_IN_NOTE,
 	createDocument,
 	getBySlug,
 	getPublished,
@@ -60,8 +61,15 @@ export async function saveHubSettings(
 	if (!doc) {
 		const made = await createDocument(
 			db,
-			{ kind: SETTINGS_KIND, slug: SETTINGS_SLUG, title: SETTINGS_TITLE, meta },
-			by
+			{
+				kind: SETTINGS_KIND,
+				slug: SETTINGS_SLUG,
+				title: SETTINGS_TITLE,
+				meta: { ...HUB_SETTINGS_DEFAULTS }
+			},
+			by,
+			new Date(),
+			BUILT_IN_NOTE
 		);
 		if (!made.ok) return made;
 		doc = made.doc;

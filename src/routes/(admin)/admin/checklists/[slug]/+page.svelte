@@ -7,12 +7,14 @@
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { Button, Field, FormLayout } from '#lib/components/ui/index.js';
+	import { Field, FormLayout } from '#lib/components/ui/index.js';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import BlockEditor from '#lib/editor/BlockEditor.svelte';
 	import SaveSheet from '#lib/editor/SaveSheet.svelte';
+	import { barActions, docState } from '#lib/editor/doc-state.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
 	import { uploadWikiPicture } from '#lib/wiki/upload.js';
 	import { WIKI_LIMITS } from '#lib/wiki/types.js';
@@ -59,61 +61,39 @@
 		data.guides.map((g) => ({ id: g.id, title: g.title, href: `/wiki/${g.slug}` }))
 	);
 
-	const stateLabel = $derived(
-		!data.doc
-			? 'Not started'
-			: data.doc.status === 'draft'
-				? 'Draft, not live yet'
-				: data.doc.hasChanges
-					? 'Unpublished changes'
-					: 'Live'
+	const dstate = $derived(
+		docState({
+			doc: data.doc ? { status: data.doc.status, hasChanges: data.doc.hasChanges } : null,
+			dirty,
+			hasBuiltIn: false
+		})
 	);
-	const clean = $derived(data.doc?.status === 'published' && !dirty && !data.doc.hasChanges);
-	const statusLine = $derived(
-		`${stateLabel}. ${
-			dirty
-				? 'You have changes that are not saved.'
-				: data.doc
-					? `${lastSaved(data.doc.updatedAt)}.`
-					: ''
-		}`
-	);
-	const frameState = $derived({
-		label: stateLabel,
-		tone:
-			!data.doc || data.doc.status === 'draft'
-				? ('neutral' as const)
-				: data.doc.hasChanges
-					? ('warn' as const)
-					: ('ok' as const)
-	});
-	const menu = $derived([
-		...(clean ? [] : [{ label: 'Save as a draft', onselect: () => openSave(false) }]),
-		...(data.doc?.hasChanges && !dirty
-			? [
-					{
-						label: 'Publish the saved draft',
-						onselect: () => (document.getElementById('pub-form') as HTMLFormElement).requestSubmit()
-					}
-				]
-			: []),
-		...(data.revisions.length ? [{ label: 'History', href: '#history' }] : [])
-	]);
+	const acts = $derived(barActions(dstate.key, { canPublish: true, hasPreview: true }));
+	const sendForm = (id: string) => (document.getElementById(id) as HTMLFormElement).requestSubmit();
+	const menu = $derived(data.revisions.length ? [{ label: 'History', href: '#history' }] : []);
 
 	function openSave(live: boolean) {
 		goLive = live;
 		saveOpen = true;
 	}
 
-	const submit: SubmitFunction = () => {
+	const submit: SubmitFunction = ({ action, cancel }) => {
+		// Archive and restore would drop or replace the typed words: wait until they are saved or undone.
+		if (dirty && (action.search.startsWith('?/archive') || action.search.startsWith('?/restore'))) {
+			cancel();
+			toast.show({ message: 'Save or undo your changes first.', tone: 'info' });
+			return;
+		}
 		submitting = true;
 		return async ({ result, update }) => {
 			submitting = false;
 			if (result.type === 'success') {
-				const d = result.data as { updatedAt?: string; restored?: boolean } | undefined;
+				const d = result.data as
+					{ updatedAt?: string; restored?: boolean; message?: string } | undefined;
 				saveOpen = false;
 				note = '';
 				await invalidateAll();
+				toast.show({ message: d?.message ?? 'Done.', tone: 'ok' });
 				// A restore replaces the text; a save keeps what is on screen.
 				if (d?.restored) {
 					body = data.doc?.body ?? body;
@@ -141,21 +121,22 @@
 
 <svelte:window onbeforeunload={guard.onUnload} />
 
-{#snippet primary()}
-	{#if !clean}
-		<Button type="button" onclick={() => openSave(true)} disabled={submitting}>Publish</Button>
-	{/if}
-{/snippet}
-
 <ContentEditor
 	title="{name} checklist"
 	back={{ href: '/admin/checklists', label: 'All checklists' }}
-	status={statusLine}
-	{primary}
-	{menu}
+	bar={{
+		state: dstate,
+		actions: acts,
+		saved: data.doc && !dirty ? lastSaved(data.doc.updatedAt) : '',
+		onSaveDraft: () => openSave(false),
+		onPublish: () => (dirty ? openSave(true) : sendForm('pub-form')),
+		preview: { onclick: () => (tab = 'preview') },
+		menu,
+		busy: submitting
+	}}
 >
 	<EditorFrame
-		state={frameState}
+		state={dstate}
 		saved={data.doc ? lastSaved(data.doc.updatedAt) : ''}
 		by={data.doc?.updatedBy ?? ''}
 		published={data.doc?.published
@@ -164,7 +145,7 @@
 		visibility="Volunteers doing {name} see it as their checklist once it is published. A draft is seen only here."
 		label="About this checklist"
 	>
-		{#if f?.message}<Notice bad={!!f.field || f.stale}>{f.message}</Notice>{/if}
+		{#if f?.message && !f.updatedAt}<Notice bad={!!f.field || f.stale}>{f.message}</Notice>{/if}
 
 		<form method="POST" action="?/save" use:enhance={submit}>
 			<input type="hidden" name="baseUpdatedAt" value={base} />
@@ -225,6 +206,7 @@
 				{submitting}
 				error={f?.field === 'note' ? f.message : null}
 				id="ck-note"
+				kind="checklist"
 				submitLabel={goLive ? 'Publish' : 'Save the draft'}
 			/>
 		</form>

@@ -4,7 +4,7 @@
 	// field; the server checks it (cleanCourseMeta) and keeps a working copy that volunteers
 	// see only once it is published. Lesson ids are made once and never change, so progress
 	// keeps pointing at the right lesson when lessons are renamed or moved.
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
 	import { Button, Card, Field } from '#lib/components/ui/index.js';
 	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 	import {
@@ -15,6 +15,9 @@
 		MAX_QUESTIONS
 	} from '#lib/courses.js';
 	import { useUnsavedGuard } from '#lib/editor/index.js';
+	import { barActions, docState } from '#lib/editor/doc-state.js';
+	import { toast } from '#lib/toast.svelte.js';
+	import EditorBar from '../content/EditorBar.svelte';
 	import { fmtAgo } from '../../../routes/(admin)/admin/format.js';
 
 	type Data = import('../../../routes/(admin)/admin/courses/[slug]/$types.js').PageData;
@@ -164,26 +167,91 @@
 		else if (q.answer > c) q.answer -= 1;
 	}
 
-	const submit = () => {
+	// No preview here and no save note: Save draft submits the form as it is.
+	const dstate = $derived(
+		docState({
+			doc: {
+				status: data.doc.archived
+					? 'archived'
+					: data.doc.status === 'published'
+						? 'published'
+						: 'draft',
+				hasChanges: data.doc.hasChanges
+			},
+			dirty,
+			hasBuiltIn: false
+		})
+	);
+	const acts = $derived(
+		barActions(dstate.key, {
+			canPublish: true,
+			hasPreview: false,
+			publishBlocked: data.metaOk ? undefined : 'Fill in the course details first.'
+		})
+	);
+	const sendForm = (id: string) => (document.getElementById(id) as HTMLFormElement).requestSubmit();
+	const menu = $derived(
+		data.doc.archived
+			? []
+			: [
+					{
+						label: 'Archive',
+						danger: true,
+						onselect: () =>
+							dirty
+								? toast.show({ message: 'Save or undo your changes first.', tone: 'info' })
+								: sendForm('course-archive')
+					}
+				]
+	);
+
+	// Publish with unsaved words saves them first, then publishes what was saved.
+	let publishAfter = $state(false);
+	const publish = () => {
+		if (!dirty) return sendForm('course-publish');
+		publishAfter = true;
+		sendForm('course-form');
+	};
+
+	const submit: SubmitFunction = ({ action }) => {
 		busy = true;
-		return async ({
-			result,
-			update
-		}: {
-			result: { type: string };
-			update: (o?: { reset?: boolean }) => Promise<void>;
-		}) => {
-			if (result.type === 'success') guard.allowLeaving();
+		const chain = publishAfter && action.search.startsWith('?/save');
+		return async ({ result, update }) => {
+			const ok = result.type === 'success';
+			if (ok) {
+				toast.show({
+					message: (result.data as { message?: string } | undefined)?.message ?? 'Done.',
+					tone: 'ok'
+				});
+			}
 			await update({ reset: false });
 			busy = false;
+			if (chain) {
+				publishAfter = false;
+				if (ok) sendForm('course-publish');
+			}
 		};
 	};
 </script>
 
 <svelte:window onbeforeunload={guard.onUnload} />
 
-{#if form?.message}
-	<p class={form.ok ? 'adm-saved' : 'adm-problem'} role={form.ok ? 'status' : 'alert'}>
+<EditorBar
+	state={dstate}
+	actions={acts}
+	saved="Last edited by {data.doc.updatedBy}, {fmtAgo(data.doc.updatedAt)}"
+	onSaveDraft={() => {
+		publishAfter = false;
+		sendForm('course-form');
+	}}
+	onPublish={publish}
+	archived={{ label: 'Bring it back', onclick: () => sendForm('course-unarchive') }}
+	{menu}
+	{busy}
+/>
+
+{#if form?.message && !form.ok}
+	<p class="adm-problem" role="alert">
 		{form.message}
 	</p>
 {/if}
@@ -194,7 +262,7 @@
 {/if}
 
 <div class="dash">
-	<form class="s-8 m-12 stack" method="POST" action="?/save" use:enhance={submit}>
+	<form id="course-form" class="s-12 m-12 stack" method="POST" action="?/save" use:enhance={submit}>
 		<input type="hidden" name="meta" value={metaJson} />
 		<input type="hidden" name="updatedAt" value={data.doc.updatedAt} />
 
@@ -465,55 +533,11 @@
 				</Button>
 			</div>
 		</Card>
-
-		<div class="bar">
-			<Button type="submit" size="lg" icon="check" disabled={busy || !dirty || data.doc.archived}>
-				Save
-			</Button>
-		</div>
 	</form>
 
-	<div class="s-4 m-12 stack">
-		<Card title="Publish">
-			<p class="adm-muted">
-				{#if data.doc.publishedAt}
-					Live since {fmtAgo(data.doc.publishedAt)}, published by {data.doc.publishedBy}.
-				{:else}
-					Volunteers do not see this course until it is published.
-				{/if}
-			</p>
-			<form method="POST" action="?/publish" use:enhance={submit}>
-				<Button
-					type="submit"
-					size="lg"
-					full
-					disabled={busy ||
-						dirty ||
-						data.doc.archived ||
-						(data.doc.status === 'published' && !data.doc.hasChanges)}
-				>
-					Publish
-				</Button>
-			</form>
-			{#if dirty}<p class="adm-muted">Save your changes first.</p>{/if}
-		</Card>
-
-		<Card title={data.doc.archived ? 'Archived' : 'Archive'}>
-			{#if data.doc.archived}
-				<p class="adm-muted">Hidden from volunteers. Nothing is lost.</p>
-				<form method="POST" action="?/unarchive" use:enhance={submit}>
-					<Button type="submit" variant="secondary" disabled={busy}>Bring back</Button>
-				</form>
-			{:else}
-				<p class="adm-muted">
-					Takes the course off Learn. Progress and quiz results are kept, and you can bring it back.
-				</p>
-				<form method="POST" action="?/archive" use:enhance={submit}>
-					<Button type="submit" variant="secondary" disabled={busy || dirty}>Archive</Button>
-				</form>
-			{/if}
-		</Card>
-	</div>
+	<form id="course-publish" method="POST" action="?/publish" use:enhance={submit} hidden></form>
+	<form id="course-archive" method="POST" action="?/archive" use:enhance={submit} hidden></form>
+	<form id="course-unarchive" method="POST" action="?/unarchive" use:enhance={submit} hidden></form>
 </div>
 
 <style>
@@ -594,11 +618,6 @@
 	}
 	.add {
 		margin-top: var(--s-4);
-	}
-	.bar {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-3);
 	}
 	@media (max-width: 640px) {
 		.item {

@@ -39,3 +39,42 @@ export const QUICK_NOTES = [
 	'Added a tip or a warning',
 	'New information'
 ] as const;
+
+export type EditorKind =
+	| 'guide'
+	| 'job'
+	| 'links'
+	| 'order'
+	| 'settings'
+	| 'page'
+	| 'checklist'
+	| 'news'
+	| 'email'
+	| 'pack'
+	| 'path'
+	| 'meeting'
+	| 'media';
+
+/** The list used when a screen names no kind. */
+export const GENERIC_NOTES = ['Fixed a typo', 'Clearer words', 'New information'] as const;
+
+/** Quick answers that fit what is being edited, so the choices are never about something else. */
+export const QUICK_NOTES_BY_KIND: Record<EditorKind, readonly string[]> = {
+	guide: QUICK_NOTES,
+	job: ['Fixed a typo', 'Clearer words', 'Shorter', 'New time or day'],
+	links: ['Added a link', 'Fixed a link', 'Removed an old link', 'Changed the order'],
+	order: ['Changed the order', 'Added an item', 'Updated a cue', 'Fixed a typo'],
+	settings: ['New form link', 'Marked as checked', 'Fixed a link'],
+	page: ['Fixed a typo', 'Clearer words', 'New picture', 'Changed a link', 'New information'],
+	checklist: ['Added a step', 'Removed a step', 'Clearer step', 'Changed the order'],
+	news: ['Fixed a typo', 'New date or time', 'Clearer words', 'New information'],
+	email: ['Fixed a typo', 'Friendlier words', 'Shorter', 'Clearer subject'],
+	pack: ['Fixed a typo', 'New directions', 'Clearer words', 'New information'],
+	path: ['Added a step', 'Removed a step', 'Changed the order', 'Clearer words'],
+	meeting: ['New date or time', 'New place', 'Updated the agenda', 'Fixed a typo'],
+	media: ['Fixed a caption', 'New picture', 'Release ticked', 'Fixed a typo']
+};
+
+/** The quick answers for a kind, or the generic list when there is none. */
+export const quickNotesFor = (kind?: EditorKind): readonly string[] =>
+	kind ? QUICK_NOTES_BY_KIND[kind] : GENERIC_NOTES;

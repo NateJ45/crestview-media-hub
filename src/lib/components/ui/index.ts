@@ -5,6 +5,7 @@ export { default as Button } from './Button.svelte';
 export { default as Card } from './Card.svelte';
 export { default as EmptyState } from './EmptyState.svelte';
 export { default as Field } from './Field.svelte';
+export { default as FieldGroup } from './FieldGroup.svelte';
 export { default as Hidden } from './Hidden.svelte';
 export { default as AutoGrid } from './AutoGrid.svelte';
 export { default as ListRow } from './ListRow.svelte';

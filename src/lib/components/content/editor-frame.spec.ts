@@ -28,9 +28,13 @@ describe('the editor frame', () => {
 		expect(body).toContain('main words');
 		expect(body).toMatch(/<aside[^>]*aria-label="About this page"/);
 		expect(body).toContain('Live');
-		expect(body).toContain('Last saved 5 minutes ago');
+		expect(body).toContain('Details');
+		expect(body).toContain('Last saved');
+		expect(body).toContain('5 minutes ago');
 		expect(body).toContain('Edited by');
-		expect(body).toContain('Published');
+		expect(body).toContain('Published</dt>');
+		expect(body).toContain('Published by');
+		expect(body).toContain('Who sees it');
 		expect(body).toContain('Everyone who visits the site sees it.');
 		expect(body).toContain('share here');
 	});
@@ -45,6 +49,36 @@ describe('the editor frame', () => {
 		});
 		expect(body).not.toContain('Sharing');
 		expect(body).not.toContain('Published</dt>');
+		expect(body).not.toContain('Published by');
+		expect(body).not.toContain('Preview');
+	});
+
+	it('keeps short values on one line with the full words in the title, and folds on phones', () => {
+		const { body } = render(EditorFrame, {
+			props: {
+				state: { label: 'Draft', tone: 'info' as const },
+				by: 'Sam',
+				visibility: 'Only coordinators.',
+				children: text('x')
+			}
+		});
+		expect(body).toMatch(/class="short[^"]*"[^>]*title="Sam"/);
+		expect(body).toContain('<details');
+		expect(body).not.toMatch(/<details[^>]* open/);
+	});
+
+	it('draws a preview card only when the screen has a preview', () => {
+		const { body } = render(EditorFrame, {
+			props: {
+				state: { label: 'Live', tone: 'ok' as const },
+				visibility: 'Everyone.',
+				preview: text('what readers see'),
+				previewWide: true,
+				children: text('x')
+			}
+		});
+		expect(body).toContain('Preview');
+		expect(body).toContain('what readers see');
 	});
 });
 

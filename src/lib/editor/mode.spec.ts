@@ -1,6 +1,15 @@
 // The focused writing screen's words: save state, shortcuts, quick notes, Page details line.
 import { describe, expect, it } from 'vitest';
-import { QUICK_NOTES, SAVE_WORDS, isApple, saveState, shortcut } from './mode';
+import {
+	GENERIC_NOTES,
+	QUICK_NOTES,
+	QUICK_NOTES_BY_KIND,
+	SAVE_WORDS,
+	isApple,
+	quickNotesFor,
+	saveState,
+	shortcut
+} from './mode';
 
 describe('saveState', () => {
 	it('says Saving while a save is on its way, then Not saved yet or Saved', () => {
@@ -27,5 +36,50 @@ describe('shortcuts', () => {
 describe('quick notes', () => {
 	it('keeps quick notes short enough for the history', () => {
 		expect(QUICK_NOTES.every((n) => n.length <= 40 && !n.includes('—'))).toBe(true);
+	});
+});
+
+describe('quick notes by kind', () => {
+	const kinds = Object.keys(QUICK_NOTES_BY_KIND) as (keyof typeof QUICK_NOTES_BY_KIND)[];
+
+	it('covers every kind', () => {
+		expect(kinds.sort()).toEqual(
+			[
+				'guide',
+				'job',
+				'links',
+				'order',
+				'settings',
+				'page',
+				'checklist',
+				'news',
+				'email',
+				'pack',
+				'path',
+				'meeting',
+				'media'
+			].sort()
+		);
+	});
+
+	it('has 3 to 5 short plain answers for every kind', () => {
+		for (const k of kinds) {
+			const list = QUICK_NOTES_BY_KIND[k];
+			expect(list.length).toBeGreaterThanOrEqual(3);
+			expect(list.length).toBeLessThanOrEqual(5);
+			expect(list.every((n) => n.length <= 40 && !n.includes('\u2014'))).toBe(true);
+			expect(new Set(list).size).toBe(list.length);
+		}
+	});
+
+	it('keeps the guide list and fits other kinds to their words', () => {
+		expect(QUICK_NOTES_BY_KIND.guide).toBe(QUICK_NOTES);
+		expect(QUICK_NOTES_BY_KIND.links).toContain('Added a link');
+		expect(QUICK_NOTES_BY_KIND.job).not.toContain('Added a link');
+	});
+
+	it('falls back to a generic list with no kind', () => {
+		expect(quickNotesFor()).toBe(GENERIC_NOTES);
+		expect(quickNotesFor('order')).toBe(QUICK_NOTES_BY_KIND.order);
 	});
 });

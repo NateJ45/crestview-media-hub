@@ -1,0 +1,231 @@
+<script lang="ts">
+	// The one action bar for every content editor (DESIGN.md "Editor action bar"). It sits
+	// directly under the page header and stays in view. Left: the worded state badge and when it
+	// was last saved. Right: More (secondary actions only), Preview, Save draft, Publish. The
+	// three main buttons never move or change between states; one that cannot act is dimmed with
+	// aria-disabled (still focusable, click does nothing) and ONE visible line under the bar says
+	// why, which the button also reads aloud. Archived: the Publish slot becomes the way back.
+	// State words and what each button can do come from `docState` and `barActions`.
+	import { Badge, Button, Menu } from '#lib/components/ui/index.js';
+	import type { BarActions, DocState } from '#lib/editor/doc-state.js';
+
+	type Item = { label: string; href?: string; onselect?: () => void; danger?: boolean };
+
+	let {
+		state,
+		actions,
+		saved = '',
+		onSaveDraft,
+		onPublish,
+		preview,
+		publishLabel = 'Publish',
+		saveLabel = 'Save draft',
+		archived,
+		menu = [],
+		busy = false
+	}: {
+		/** From `docState()`: the badge word and tone. */
+		state: DocState;
+		/** From `barActions()`: what each button can do now, and why not. */
+		actions: BarActions;
+		/** "Saved 5 minutes ago by Sam". */
+		saved?: string;
+		onSaveDraft?: () => void;
+		onPublish?: () => void;
+		/** Where Preview goes: a link, or a handler (opens a sheet or a pane). */
+		preview?: { href?: string; onclick?: () => void };
+		publishLabel?: string;
+		saveLabel?: string;
+		/** When archived the Publish slot becomes this ("Bring my words back"). */
+		archived?: { label: string; onclick: () => void };
+		/** Secondary only: History, Use the built-in, Archive. */
+		menu?: Item[];
+		/** A save or publish is running: both buttons show a spinner and wait. */
+		busy?: boolean;
+	} = $props();
+
+	const uid = $props.id();
+	const reasonId = `${uid}-why`;
+
+	const showArchived = $derived(state.key === 'archived' && !!archived);
+
+	// The one visible reason: Publish first (what people came to do), then Save, then Preview.
+	const slots = $derived([
+		{ id: 'publish', act: showArchived ? { enabled: true, reason: '' } : actions.publish },
+		{ id: 'save', act: actions.saveDraft },
+		{ id: 'preview', act: actions.preview }
+	]);
+	const first = $derived(slots.find((s) => !s.act.enabled));
+	const reason = $derived(first?.act.reason ?? '');
+
+	/** What a dimmed button reads after its name: the visible line, or its own hidden words. */
+	const describe = (id: string, enabled: boolean) =>
+		enabled ? undefined : first?.id === id ? reasonId : `${uid}-${id}-why`;
+
+	function guard(enabled: boolean, fn?: () => void) {
+		return (e: MouseEvent) => {
+			if (!enabled || busy) {
+				e.preventDefault();
+				return;
+			}
+			fn?.();
+		};
+	}
+</script>
+
+<div class="bar" data-tour="editor-bar" data-state={state.key}>
+	<div class="row">
+		<div class="left">
+			<Badge tone={state.tone}>{state.label}</Badge>
+			{#if saved}<span class="saved" title={saved}>{saved}</span>{/if}
+		</div>
+		{#if menu.length}<div class="more"><Menu items={menu} label="More" /></div>{/if}
+		<div class="acts">
+			<span class="slot" data-off={!actions.preview.enabled || undefined}>
+				{#if preview?.href && actions.preview.enabled}
+					<Button variant="secondary" href={preview.href}>Preview</Button>
+				{:else}
+					<Button
+						variant="secondary"
+						aria-disabled={actions.preview.enabled ? undefined : 'true'}
+						aria-describedby={describe('preview', actions.preview.enabled)}
+						onclick={guard(actions.preview.enabled, preview?.onclick)}
+					>
+						Preview
+					</Button>
+				{/if}
+			</span>
+			<span class="slot" data-off={!actions.saveDraft.enabled || undefined}>
+				<Button
+					variant="secondary"
+					busy={busy && actions.saveDraft.enabled}
+					aria-disabled={actions.saveDraft.enabled ? undefined : 'true'}
+					aria-describedby={describe('save', actions.saveDraft.enabled)}
+					onclick={guard(actions.saveDraft.enabled, onSaveDraft)}
+				>
+					{saveLabel}
+				</Button>
+			</span>
+			<span class="slot" data-off={(!showArchived && !actions.publish.enabled) || undefined}>
+				{#if showArchived && archived}
+					<Button {busy} onclick={guard(true, archived.onclick)}>{archived.label}</Button>
+				{:else}
+					<Button
+						busy={busy && actions.publish.enabled}
+						aria-disabled={actions.publish.enabled ? undefined : 'true'}
+						aria-describedby={describe('publish', actions.publish.enabled)}
+						onclick={guard(actions.publish.enabled, onPublish)}
+					>
+						{publishLabel}
+					</Button>
+				{/if}
+			</span>
+		</div>
+	</div>
+	<p class="why" id={reasonId}>{reason}</p>
+	{#each slots as s (s.id)}
+		{#if !s.act.enabled && first?.id !== s.id}
+			<span class="visually-hidden" id="{uid}-{s.id}-why">{s.act.reason}</span>
+		{/if}
+	{/each}
+	<p class="visually-hidden" aria-live="polite">{state.label}</p>
+</div>
+
+<style>
+	.bar {
+		position: sticky;
+		top: var(--rail-top, 0px);
+		z-index: 7;
+		padding: var(--s-2) var(--gutter) 0;
+		background: var(--sf);
+		border-bottom: 1px solid var(--ln);
+	}
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+	}
+	.left {
+		flex: 1 1 12rem;
+		min-width: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.left :global(.badge) {
+		white-space: normal;
+		flex-shrink: 0;
+		max-width: 100%;
+	}
+	.saved {
+		min-width: 0;
+		font-size: var(--t-sm);
+		color: var(--ink2);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.more {
+		display: flex;
+	}
+	.acts {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	/* A button that cannot act now: dimmed, still focusable, the click does nothing. */
+	.slot[data-off] :global(.btn) {
+		opacity: 0.55;
+		cursor: not-allowed;
+		box-shadow: none;
+		transform: none;
+	}
+	.slot[data-off] :global(.secondary) {
+		box-shadow: inset 0 0 0 2px var(--ln2);
+	}
+	.slot[data-off] :global(.btn:hover) {
+		background: var(--sf);
+	}
+	.slot[data-off] :global(.primary:hover) {
+		background: var(--btn);
+	}
+	.slot :global(.btn:focus-visible) {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	/* One line of why, always the same height, so the page below never jumps. */
+	.why {
+		margin: 0;
+		min-height: calc(var(--t-sm) * 1.4 + var(--s-2) * 2);
+		padding: var(--s-1) 0 var(--s-2);
+		font-size: var(--t-sm);
+		line-height: 1.4;
+		color: var(--ink2);
+	}
+	/* Beside the buttons it explains, not under the badge. */
+	@media (min-width: 640px) {
+		.why {
+			text-align: right;
+		}
+	}
+	@media (max-width: 639px) {
+		.left {
+			flex: 1 1 0;
+		}
+		.acts {
+			flex: 1 1 100%;
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.slot {
+			display: flex;
+			min-width: 0;
+		}
+		.slot :global(.btn) {
+			flex: 1 1 auto;
+			min-width: 0;
+			padding-inline: var(--s-2);
+		}
+	}
+</style>

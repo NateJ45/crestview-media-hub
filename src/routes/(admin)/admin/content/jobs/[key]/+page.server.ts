@@ -9,6 +9,7 @@ import { DOC_LIMITS, DOC_PROBLEM_WORDS, listRevisions } from '#lib/server/docume
 import {
 	JOB_FIELD_INFO,
 	defaultJobWording,
+	mergeJobWording,
 	isJobKey,
 	jobName,
 	validateJobWording
@@ -41,6 +42,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		fields: JOB_FIELD_INFO,
 		wording: wordingOfDoc(key, doc),
 		builtIn: defaultJobWording(key),
+		/** What readers see now (the published words over the built-in), or null before a publish. */
+		live: doc?.published ? mergeJobWording(key, doc.published.meta) : null,
 		doc: doc
 			? {
 					status: doc.status,

@@ -11,6 +11,8 @@
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import { BlockBody, BlockEditor, SaveSheet, useUnsavedGuard } from '#lib/editor/index.js';
+	import { barActions, docState } from '#lib/editor/doc-state.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { uploadWikiPicture } from '#lib/wiki/upload.js';
 	import { WIKI_LIMITS } from '#lib/wiki/types.js';
 	import { ANNOUNCEMENT_BLOCKS } from '#lib/announcements.js';
@@ -67,34 +69,22 @@
 		data.guides.map((g) => ({ id: g.id, title: g.title, href: `/wiki/${g.slug}` }))
 	);
 
-	const stateLabel = $derived(
-		archived
-			? 'Archived'
-			: data.doc.status === 'draft'
-				? 'Draft, not live yet'
-				: data.doc.hasChanges
-					? 'Unpublished changes'
-					: 'Live'
+	const dstate = $derived(
+		docState({
+			doc: { status: data.doc.status, hasChanges: data.doc.hasChanges },
+			dirty,
+			hasBuiltIn: false
+		})
 	);
-	const clean = $derived(data.doc.status === 'published' && !dirty && !data.doc.hasChanges);
-	const statusLine = $derived(
-		`${stateLabel}. ${
-			dirty
-				? 'You have changes that are not saved.'
-				: `Last edited by ${data.doc.updatedBy}, ${fmtAgo(data.doc.updatedAt)}.`
-		}${data.doc.published ? ` Published by ${data.doc.published.by}, ${fmtAgo(data.doc.published.at)}.` : ''}`
-	);
+	const acts = $derived(barActions(dstate.key, { canPublish: true, hasPreview: true }));
 	const sendForm = (id: string) => (document.getElementById(id) as HTMLFormElement).requestSubmit();
+	const savedLine = $derived(`Last edited by ${data.doc.updatedBy}, ${fmtAgo(data.doc.updatedAt)}`);
 	const menu = $derived(
 		archived
 			? data.revisions.length
 				? [{ label: 'History', href: '#history' }]
 				: []
 			: [
-					...(clean ? [] : [{ label: 'Save as a draft', onselect: () => openSave(false) }]),
-					...(data.doc.hasChanges && !dirty
-						? [{ label: 'Publish the saved draft', onselect: () => sendForm('pub-form') }]
-						: []),
 					...(data.revisions.length ? [{ label: 'History', href: '#history' }] : []),
 					{ label: 'Archive', onselect: () => sendForm('archive-form'), danger: true }
 				]
@@ -105,15 +95,23 @@
 		saveOpen = true;
 	}
 
-	const submit: SubmitFunction = () => {
+	const submit: SubmitFunction = ({ action, cancel }) => {
+		// Archive and restore would drop or replace the typed words: wait until they are saved or undone.
+		if (dirty && (action.search.startsWith('?/archive') || action.search.startsWith('?/restore'))) {
+			cancel();
+			toast.show({ message: 'Save or undo your changes first.', tone: 'info' });
+			return;
+		}
 		submitting = true;
 		return async ({ result, update }) => {
 			submitting = false;
 			if (result.type === 'success') {
-				const d = result.data as { updatedAt?: string; restored?: boolean } | undefined;
+				const d = result.data as
+					{ updatedAt?: string; restored?: boolean; message?: string } | undefined;
 				saveOpen = false;
 				note = '';
 				await invalidateAll();
+				toast.show({ message: d?.message ?? 'Done.', tone: 'ok' });
 				if (d?.restored) {
 					title = data.doc.title;
 					body = data.doc.body;
@@ -141,29 +139,29 @@
 
 <svelte:window onbeforeunload={guard.onUnload} />
 
-{#snippet primary()}
-	{#if archived}
-		<Button type="submit" form="unarchive-form" disabled={submitting}>Bring it back</Button>
-	{:else if !clean}
-		<Button type="button" onclick={() => openSave(true)} disabled={submitting}>Publish</Button>
-	{/if}
-{/snippet}
-
 <ContentEditor
 	title={saved.title || 'Team news'}
 	back={{ href: '/admin/news', label: 'All team news' }}
-	status={statusLine}
-	{primary}
-	{menu}
+	bar={{
+		state: dstate,
+		actions: acts,
+		saved: dirty ? '' : savedLine,
+		onSaveDraft: () => openSave(false),
+		onPublish: () => (dirty ? openSave(true) : sendForm('pub-form')),
+		preview: { onclick: () => (tab = 'preview') },
+		archived: { label: 'Bring it back', onclick: () => sendForm('unarchive-form') },
+		menu,
+		busy: submitting
+	}}
 >
 	{#if archived}
 		<Notice>
 			This is in the archive, so the team does not see it. Bring it back to edit it again.
 		</Notice>
-		{#if f?.message}<Notice>{f.message}</Notice>{/if}
+		{#if f?.message && !f.updatedAt}<Notice>{f.message}</Notice>{/if}
 		<form id="unarchive-form" method="POST" action="?/unarchive" use:enhance={submit} hidden></form>
 	{:else}
-		{#if f?.message && f.field !== 'note' && f.field !== 'body'}
+		{#if f?.message && !f.updatedAt && f.field !== 'note' && f.field !== 'body'}
 			<Notice bad={!!f.field || f.stale}>{f.message}</Notice>
 		{/if}
 		<form method="POST" action="?/save" use:enhance={submit}>
@@ -179,8 +177,8 @@
 					label="Title"
 					id="news-title"
 					name="title"
+					max={data.titleLimit}
 					maxlength={data.titleLimit}
-					hint="{title.length} of {data.titleLimit} letters"
 					bind:value={title}
 					onkeydown={(e) => e.key === 'Enter' && e.preventDefault()}
 					error={f?.field === 'title' ? f.message : null}
@@ -236,6 +234,7 @@
 				{submitting}
 				error={f?.field === 'note' ? f.message : null}
 				id="news-note"
+				kind="news"
 				submitLabel={goLive ? 'Publish' : 'Save the draft'}
 			/>
 		</form>

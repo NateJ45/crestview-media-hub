@@ -18,6 +18,9 @@ import {
 	type TrainingLinks
 } from '#lib/training-links.js';
 import {
+	BUILT_IN_NOTE,
+	archive,
+	unarchive,
 	createDocument,
 	getBySlug,
 	publish,
@@ -79,8 +82,10 @@ export async function saveLinks(
 	if (!doc) {
 		const made = await createDocument(
 			db,
-			{ kind: LINKS_KIND, slug: def.slug, title: def.title, meta: { items } },
-			by
+			{ kind: LINKS_KIND, slug: def.slug, title: def.title, meta: { items: defaultItems(key) } },
+			by,
+			new Date(),
+			BUILT_IN_NOTE
 		);
 		if (!made.ok) return made;
 		doc = made.doc;
@@ -111,4 +116,26 @@ export async function restoreLinks(
 	const doc = await getLinksDoc(db, key);
 	if (!doc) return { ok: false, problem: 'not-found' satisfies DocProblem };
 	return restore(db, doc.id, revisionId, by);
+}
+
+/** Back to the built-in list: hides the document (kept with every version). */
+export async function archiveLinks(
+	db: D1Database,
+	key: LinkListKey,
+	by: string
+): Promise<DocResult> {
+	const doc = await getLinksDoc(db, key);
+	if (!doc) return { ok: false, problem: 'not-found' satisfies DocProblem };
+	return archive(db, doc.id, by);
+}
+
+/** Bring an archived list back. */
+export async function unarchiveLinks(
+	db: D1Database,
+	key: LinkListKey,
+	by: string
+): Promise<DocResult> {
+	const doc = await getLinksDoc(db, key);
+	if (!doc) return { ok: false, problem: 'not-found' satisfies DocProblem };
+	return unarchive(db, doc.id, by);
 }

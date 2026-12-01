@@ -17,6 +17,7 @@ import {
 	type JobWording
 } from '#lib/job-wording.js';
 import {
+	BUILT_IN_NOTE,
 	archive,
 	createDocument,
 	getBySlug,
@@ -116,7 +117,8 @@ export async function saveJobWording(
 			db,
 			{ kind: JOB_KIND, slug: key, title, meta: { ...defaultJobWording(key) } },
 			by,
-			now
+			now,
+			BUILT_IN_NOTE
 		);
 		if (!made.ok) return made;
 		doc = made.doc;

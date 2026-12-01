@@ -10,9 +10,14 @@
 // The wiki keeps its own tables (wiki_pages, wiki_revisions) for now: moving 59 live guides,
 // their revisions and picture links is not worth the risk until a feature needs it.
 
+import { versionStamp } from '#lib/when-words.js';
+
 export type DocStatus = 'draft' | 'published' | 'archived';
 export type RevisionAction = 'create' | 'save' | 'publish' | 'restore' | 'archive' | 'unarchive';
 export type Meta = Record<string, unknown>;
+
+/** The note on a seed revision made from the code default, so History can return to it. */
+export const BUILT_IN_NOTE = 'The built-in copy';
 
 export const DOC_LIMITS = { title: 120, slug: 80, body: 200_000, meta: 20_000, note: 200 };
 
@@ -237,7 +242,9 @@ export async function createDocument(
 	db: D1Database,
 	input: Content & { kind: string; slug: string },
 	by: string,
-	now = new Date()
+	now = new Date(),
+	/** Seed revisions say where the words came from ("The built-in copy"). */
+	note = ''
 ): Promise<DocResult> {
 	if (!/^[a-z][a-z0-9-]{0,39}$/.test(input.kind)) return { ok: false, problem: 'bad-kind' };
 	if (!isSlug(input.slug)) return { ok: false, problem: 'bad-slug' };
@@ -258,7 +265,7 @@ export async function createDocument(
 		)
 		.bind(doc.id, input.kind, input.slug, doc.title, doc.body, doc.meta, at, by, at, by)
 		.run();
-	await addRevision(db, doc, 'create', '', by, at);
+	await addRevision(db, doc, 'create', note, by, at);
 	return { ok: true, doc: (await getDocument(db, doc.id))! };
 }
 
@@ -458,7 +465,7 @@ export async function restore(
 		db,
 		{ id, title: rev.title, body: rev.body, meta },
 		'restore',
-		`Restored the version from ${rev.editedAt}`,
+		`Brought back the version from ${versionStamp(rev.editedAt, now)}`,
 		by,
 		at
 	);
