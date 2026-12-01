@@ -152,7 +152,7 @@
 {/snippet}
 
 <AcademyHeader
-	current="/wiki"
+	current="/my/learn/library"
 	title="Documents"
 	lede="Manuals, wiring, procedures and the paperwork behind them, all in one place."
 	status={count}

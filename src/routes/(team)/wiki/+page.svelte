@@ -38,7 +38,7 @@
 {/snippet}
 
 {#if academy}
-	<AcademyHeader current="/wiki" {lede} actions={search} />
+	<AcademyHeader current="/my/learn/library" title="Guides" {lede} actions={search} />
 {:else}
 	<PageHeader title="Guides" {lede} actions={search} />
 {/if}
@@ -99,7 +99,7 @@
 					<ListRow
 						title="Churchfront video library"
 						meta="Free video training for church sound, camera and stream teams"
-						href="/my/learn/churchfront"
+						href="/my/learn/library?kind=churchfront"
 					/>
 				{/if}
 			</ul>

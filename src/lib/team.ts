@@ -166,27 +166,34 @@ export function worshipCurrent(pathname: string, href: string): boolean {
 }
 
 /**
- * The views of the Academy (ui/Tabs): its home, the courses and quizzes, the job paths (team
- * only: a worship-only reader has none) and the guides. Churchfront is no tab: it is a card on
- * the home and a link under the courses (decided 2026-11-29). Progress is the fifth tab (the game
- * layer, DESIGN.md "Game layer"); five is the most an Academy may have.
+ * The views of the Academy (ui/Tabs), job-first (docs/ACADEMY-PLAN.md, 2026-11-30): Home, the
+ * job paths (team only: a worship-only reader has none), the Library (courses, guides,
+ * practice and Churchfront in one list; the guides keep their /wiki addresses) and Progress (the
+ * one place the numbers live). Four tabs; five is the most an Academy may have.
  */
-export function academyTabs(roles: readonly AnyRole[] | undefined, hasCourses = true) {
+export function academyTabs(roles: readonly AnyRole[] | undefined) {
 	return [
 		{ href: '/my/learn', label: 'Home' },
-		// Courses show up once one is published; an empty tab is a dead end.
-		...(hasCourses ? [{ href: '/my/learn/courses', label: 'Courses' }] : []),
 		...(can(roles ?? [], 'team.enter')
 			? [{ href: '/my/learn/paths', label: 'Paths', name: 'Job paths' }]
 			: []),
-		{ href: '/my/learn/progress', label: 'Progress' },
-		{ href: '/wiki', label: 'Guides' }
+		{ href: LIBRARY.href, label: 'Library' },
+		{ href: '/my/learn/progress', label: 'Progress' }
 	];
 }
 
 const ACADEMY_HOME = { href: '/my/learn', label: 'Academy' };
 const ACADEMY_PATHS = { href: '/my/learn/paths', label: 'Job paths' };
 const PRACTICE = { href: '/my/learn/practice', label: 'Practice' };
+const LIBRARY = { href: '/my/learn/library', label: 'Library' };
+/** Pages that are views over the Library: courses and lessons, the guides, Churchfront. */
+const LIBRARY_PAGES = [
+	'/my/learn/library',
+	'/my/learn/courses',
+	'/my/learn/c',
+	'/my/learn/churchfront',
+	'/wiki'
+];
 /** The trainers (#lib/trainers.ts): Academy pages with no tab of their own. */
 const TRAINER_PAGES = ['/my/learn/desk', '/my/learn/slides', '/my/learn/stream'];
 
@@ -203,12 +210,14 @@ export function academyPlace(pathname: string): {
 	const path = trimmed(pathname);
 	if (TRAINER_PAGES.some((t) => under(path, t)))
 		return { tab: ACADEMY_PATHS.href, crumbs: [ACADEMY_HOME, ACADEMY_PATHS, PRACTICE] };
-	if (under(path, PRACTICE.href))
-		return { tab: ACADEMY_PATHS.href, crumbs: [ACADEMY_HOME, ACADEMY_PATHS] };
-	const tab =
-		['/my/learn/courses', '/my/learn/paths', '/my/learn/progress', '/wiki'].find((t) =>
-			under(path, t)
-		) ?? '/my/learn';
+	// Practice drills are a kind in the Library (ACADEMY-PLAN phase 3).
+	if (under(path, PRACTICE.href)) return { tab: LIBRARY.href, crumbs: [ACADEMY_HOME, LIBRARY] };
+	if (LIBRARY_PAGES.some((t) => under(path, t)))
+		return {
+			tab: LIBRARY.href,
+			crumbs: path === LIBRARY.href ? [ACADEMY_HOME] : [ACADEMY_HOME, LIBRARY]
+		};
+	const tab = ['/my/learn/paths', '/my/learn/progress'].find((t) => under(path, t)) ?? '/my/learn';
 	return { tab, crumbs: [ACADEMY_HOME] };
 }
 

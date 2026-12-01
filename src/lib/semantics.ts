@@ -79,6 +79,8 @@ export const SEMANTICS = {
 	paths: s('route', 'purple', 'Job paths'),
 	courses: s('medal', 'purple', 'Courses'),
 	guides: s('book', 'indigo', 'Guides'),
+	/** The Academy Library (courses, guides, practice, Churchfront), not the documents. */
+	'learn-library': s('book', 'purple', 'Library'),
 	checklists: s('list', 'cyan', 'Checklists'),
 	news: s('megaphone', 'orange', 'News'),
 	shoots: s('camera', 'photo', 'Shoots'),
@@ -272,6 +274,7 @@ const PATHS: Record<string, SemKey> = {
 	'/my/gear': 'gear',
 	'/my/learn/progress': 'progress',
 	'/my/learn': 'academy',
+	'/my/learn/library': 'learn-library',
 	'/my/learn/courses': 'courses',
 	'/my/learn/paths': 'paths',
 	'/wiki': 'guides',

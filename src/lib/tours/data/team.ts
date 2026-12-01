@@ -301,6 +301,22 @@ export const teamTours: Tour[] = [
 		]
 	},
 	{
+		id: 'academy-library',
+		version: 1,
+		kind: 'page',
+		name: 'Library',
+		cap: 'guides.read',
+		routes: ['/my/learn/library'],
+		steps: [
+			{
+				target: 'library-filters',
+				title: 'Everything in one list',
+				body: 'Courses, guides, practice and Churchfront. Pick a kind or a job, or type what you need.',
+				place: 'bottom'
+			}
+		]
+	},
+	{
 		id: 'guides',
 		version: 1,
 		kind: 'page',

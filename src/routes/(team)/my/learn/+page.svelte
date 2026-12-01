@@ -99,7 +99,7 @@
 						<ListRow
 							title="Courses"
 							meta="Short lessons with a quiz"
-							href="/my/learn/courses"
+							href="/my/learn/library?kind=course"
 							sem="courses"
 						/>
 					{/if}
@@ -115,7 +115,7 @@
 					<ListRow
 						title="Churchfront"
 						meta="A free video training library"
-						href="/my/learn/churchfront"
+						href="/my/learn/library?kind=churchfront"
 						sem="find-video"
 					/>
 				</ul>

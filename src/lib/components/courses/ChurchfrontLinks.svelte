@@ -10,7 +10,7 @@
 <Card tone="sky" title="Watch on Churchfront" level={2}>
 	<p class="note">
 		A short video on the same idea. It opens in a new tab and needs your Churchfront login (<a
-			href="/my/learn/churchfront"
+			href="/my/learn/library?kind=churchfront"
 		>
 			how to join
 		</a>).

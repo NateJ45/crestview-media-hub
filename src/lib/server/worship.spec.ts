@@ -54,7 +54,7 @@ const guideEditor = await import('../../routes/(admin)/admin/wiki/[id]/+page.ser
 const guideHistory = await import('../../routes/(admin)/admin/wiki/[id]/history/+page.server.js');
 const guideRead = await import('../../routes/(team)/wiki/[...slug]/+page.server.js');
 const learnHome = await import('../../routes/(team)/my/learn/+page.server.js');
-const coursesPage = await import('../../routes/(team)/my/learn/courses/+page.server.js');
+const coursesPage = await import('../../routes/(team)/my/learn/library/+page.server.js');
 const coursePage = await import('../../routes/(team)/my/learn/c/[course]/+page.server.js');
 const quizPage = await import('../../routes/(team)/my/learn/c/[course]/quiz/+page.server.js');
 const search = await import('../../routes/search.json/+server.js');
@@ -702,15 +702,14 @@ describe('worship courses', () => {
 	});
 
 	it('worship-only readers see the worship course and no other; the team sees all', async () => {
+		const slugs = (r: { items: { kind: string; id: string }[] }) =>
+			r.items.filter((i) => i.kind === 'course').map((i) => i.id.slice(7));
 		const home = await call(coursesPage.load, { locals: band() });
-		expect(home.courses.map((c: { slug: string }) => c.slug)).toEqual(['band-and-booth']);
-		expect(home.courses[0].team).toBe('worship');
+		expect(slugs(home)).toEqual(['band-and-booth']);
+		expect(home.items.some((i: { kind: string }) => i.kind === 'practice')).toBe(false);
 		expect(academyTabs(band().roles).map((t) => t.href)).not.toContain('/my/learn/paths');
 		const team = await call(coursesPage.load, { locals: volunteer() });
-		expect(team.courses.map((c: { slug: string }) => c.slug).sort()).toEqual([
-			'band-and-booth',
-			'booth-basics'
-		]);
+		expect(slugs(team).sort()).toEqual(['band-and-booth', 'booth-basics']);
 		expect(academyTabs(volunteer().roles).map((t) => t.href)).toContain('/my/learn/paths');
 		// The Academy home gives a worship-only reader their course and nothing from the rota.
 		const guestHome = await call(learnHome.load, { locals: band(), url: url('/my/learn') });
@@ -742,8 +741,7 @@ describe('worship courses', () => {
 	it('the courses open to the worship roles through the team layout; the rest of /my does not', async () => {
 		for (const p of [
 			'/my/learn',
-			'/my/learn/courses',
-			'/my/learn/churchfront',
+			'/my/learn/library',
 			'/my/learn/c/band-and-booth',
 			'/wiki',
 			// Their own notifications.

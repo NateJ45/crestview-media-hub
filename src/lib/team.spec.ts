@@ -123,7 +123,7 @@ describe('the three areas', () => {
 			expect(lit(p), p).toEqual(['/my/this-sunday']);
 		for (const p of [
 			'/my/learn',
-			'/my/learn/courses',
+			'/my/learn/library',
 			'/my/learn/c/booth-basics',
 			'/my/training',
 			'/my/problem',
@@ -139,7 +139,7 @@ describe('the three areas', () => {
 		expect(worshipCurrent('/worship', '/worship')).toBe(true);
 		expect(worshipCurrent('/worship/news', '/worship')).toBe(false);
 		expect(worshipCurrent('/wiki/worship', '/my/learn')).toBe(true);
-		expect(worshipCurrent('/my/learn/courses', '/my/learn')).toBe(true);
+		expect(worshipCurrent('/my/learn/library', '/my/learn')).toBe(true);
 	});
 
 	it('gives the Academy tabs by capability, never job paths without the team', () => {
@@ -148,7 +148,7 @@ describe('the three areas', () => {
 		expect(hrefs(['guest', 'worship'])).not.toContain('/my/learn/paths');
 		// Gear is a Team item, not an Academy tab: five is the most an Academy may have.
 		expect(hrefs(['volunteer'])).not.toContain('/my/gear');
-		expect(hrefs(['volunteer'])).toHaveLength(5);
+		expect(hrefs(['volunteer'])).toHaveLength(4);
 		expect(hasAcademy(['guest', 'worship'])).toBe(true);
 		expect(hasAcademy(['guest', 'viewer'])).toBe(false);
 	});
@@ -246,21 +246,25 @@ describe('academyPlace (one navigation state for the trainers and Practice)', ()
 			expect(workspaceCurrent(p, '/my/learn'), p).toBe(true);
 			expect(workspaceCurrent(p, '/my'), p).toBe(false);
 		}
+		// Practice drills are a Library kind (ACADEMY-PLAN phase 3).
 		expect(academyPlace('/my/learn/practice')).toEqual({
-			tab: '/my/learn/paths',
+			tab: '/my/learn/library',
 			crumbs: [
 				{ href: '/my/learn', label: 'Academy' },
-				{ href: '/my/learn/paths', label: 'Job paths' }
+				{ href: '/my/learn/library', label: 'Library' }
 			]
 		});
-		expect(academyPlace('/my/learn/practice/on-cue').tab).toBe('/my/learn/paths');
+		expect(academyPlace('/my/learn/practice/on-cue').tab).toBe('/my/learn/library');
 	});
 	it('keeps every tab page on its own tab', async () => {
 		const { academyPlace } = await import('./team.js');
 		expect(academyPlace('/my/learn').tab).toBe('/my/learn');
-		expect(academyPlace('/my/learn/courses').tab).toBe('/my/learn/courses');
+		expect(academyPlace('/my/learn/library').tab).toBe('/my/learn/library');
+		expect(academyPlace('/my/learn/library').crumbs).toHaveLength(1);
+		expect(academyPlace('/my/learn/c/booth-basics').tab).toBe('/my/learn/library');
 		expect(academyPlace('/my/learn/progress').tab).toBe('/my/learn/progress');
-		expect(academyPlace('/wiki/sound/basics').tab).toBe('/wiki');
+		expect(academyPlace('/wiki/sound/basics').tab).toBe('/my/learn/library');
+		expect(academyPlace('/wiki').crumbs.map((c) => c.label)).toEqual(['Academy', 'Library']);
 		expect(academyPlace('/my/learn/deskx').tab).toBe('/my/learn');
 	});
 });

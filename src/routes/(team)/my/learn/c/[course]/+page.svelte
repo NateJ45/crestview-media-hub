@@ -27,7 +27,7 @@
 <div class="page-wrap page-col">
 	<PageHeader title={c.title} lede={c.summary}>
 		{#snippet meta()}
-			<CourseCrumb href="/my/learn/courses" label="Academy courses">
+			<CourseCrumb href="/my/learn/library?kind=course" label="Academy courses">
 				{#if c.jobLabel && c.tone}<Badge tone={c.tone}>{c.jobLabel}</Badge>{/if}
 				<span>{c.level} · {data.lessons.length} lessons · about {minutes} min</span>
 			</CourseCrumb>
