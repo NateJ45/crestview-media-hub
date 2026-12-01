@@ -2006,3 +2006,16 @@ html.js:not(.calm) .page-wrap h2.pub-display-2:not([data-lr]):not([data-no-revea
 		opacity: 1;
 	}
 }
+
+/* ---------- Job pages (docs/DESIGN.md "Job pages", ACADEMY-PLAN phase 4) ---------- */
+/* From 720px the four sections stack; a phone shows the one its in-page Tabs picked. */
+@media (max-width: 719px) {
+	.job-sec:not(.on) {
+		display: none;
+	}
+}
+@media (min-width: 720px) {
+	.job-tabs {
+		display: none;
+	}
+}

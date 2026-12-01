@@ -922,11 +922,19 @@ box) draws under it, outside the tick button. Checklists are edited in the hub
 
 ## Academy
 
-The one place to learn (2026-11-28), job-first since 2026-11-30 (docs/ACADEMY-PLAN.md). Every view starts with `academy/AcademyHeader`: the view's own title as the one h1 ("Academy" is the breadcrumb above it, except on the home), the view's own line and the same tabs (`academyTabs`): **Home**, **Paths** (team only), **Library** and **Progress**. Four tabs, so the row fits a phone; five is the most. Which tab is lit and the breadcrumb come from `academyPlace`: the Library lights for `/my/learn/library`, course and lesson pages (`/my/learn/c/...`), Practice drills and the guides (`/wiki`, URLs unchanged, breadcrumb "Academy > Library"). Church staff off the rota have no Academy: they get the plain Guides header and no breadcrumb to it.
+The one place to learn (2026-11-28), job-first since 2026-11-30 (docs/ACADEMY-PLAN.md). Every view starts with `academy/AcademyHeader`: the view's own title as the one h1 ("Academy" is the breadcrumb above it, except on the home), the view's own line and the same tabs (`academyTabs`): **Home**, **My jobs** (team only), **Library** and **Progress**. Four tabs, so the row fits a phone; five is the most. Which tab is lit and the breadcrumb come from `academyPlace`: the Library lights for `/my/learn/library`, course and lesson pages (`/my/learn/c/...`), Practice drills and the guides (`/wiki`, URLs unchanged, breadcrumb "Academy > Library"). Church staff off the rota have no Academy: they get the plain Guides header and no breadcrumb to it.
 
 **Home** (`/my/learn`, `.dash`, job-first since 2026-11-30, docs/ACADEMY-PLAN.md phase 2): ONE lead, "Your next step" (`academy/AcademyBento` in its `solo` layout: the course on the go, else the next path step, else a course to start; one button, no second link); then "Your jobs" (`academy/JobProgress`: each of your jobs as a tile with its bar and its links, Practise (the job's trainer, for people who may open trainers), Guides and Course; the other jobs fold under "Other jobs, n"); beside it the quiet "Library" card (Courses, Guides, Practice, Churchfront); then one line to the help door; and the Churchfront invitation until it is put away. Level, badges, the weekly rhythm and milestones are NOT on the home: numbers live on Progress. Never add a trainer card, a level tile or a "New in the guides" list back here: they were the clutter this replaced.
 "Search the Academy" opens the palette. A worship-only reader gets no job paths, checklists or
 rota.
+
+### Job pages (2026-11-30, ACADEMY-PLAN phase 4)
+
+The **My jobs** tab (`/my/learn/paths?job=`, label "My jobs") is one page per job, picked with `PathPicker`, in four sections in this order: **Path** (about the path, the rank rail, `PathTrack` and `PathSteps`), **Practise** (the job's trainer through `TrainerPathLead`, behind `practice.play`, then its courses and drills as one list; Photo and Video have no trainer, so their courses lead), **Guides** (up to eight of the job's guides, by section through `guideJobs`, in tree order, with "All of them" to the Library filtered to the job) and **If something goes wrong** (the job's panic cards, each opening on `/my/help?card=`, then "Get help now"). The aside keeps the ring and the next step.
+
+- From 720px all four stack. On a phone in-page `Tabs` (`stay`, `?view=path|practise|guides|wrong`) show one at a time (`.job-sec` and `.job-tabs` in `app.css`); every tab is a link, nothing is swipe-only.
+- The trainers sit under their job: `academyPlace` gives "Academy > My jobs > Sound" (desk), "> ProPresenter" (slides) and "> Stream" (stream), each linking to that job's page.
+- "Already know a job? Tell us" (header action, only while `FORMS_IN_APP` is on) opens the training form in a `Sheet` (`paths/TellUs.svelte`, action `?/training`, the Sheet's `trainingUpdate`; the person is `locals.rota`). `/my/training` is a 308 to `?tell=1`, which opens it.
 
 ### Library (2026-11-30, ACADEMY-PLAN phase 3)
 

@@ -65,7 +65,7 @@ export interface FormLinks {
  */
 export const formLinks = (formsInApp: boolean): FormLinks => ({
 	checkIn: formsInApp ? '/my/check-in' : null,
-	training: formsInApp ? '/my/training' : TRAINING_FORM_URL
+	training: formsInApp ? '/my/learn/paths?tell=1' : TRAINING_FORM_URL
 });
 
 export interface ForYouViewer {

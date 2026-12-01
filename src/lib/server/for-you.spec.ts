@@ -236,7 +236,7 @@ describe('forYou', () => {
 		const on = viewer('Pat', ['volunteer'], undefined, { forms: formLinks(true) });
 		const inApp = (await forYou(db, on)).items;
 		expect(inApp.find((i) => i.kind === 'checkin')!.href).toBe('/my/check-in');
-		expect(inApp.find((i) => i.kind === 'training')!.href).toBe('/my/training');
+		expect(inApp.find((i) => i.kind === 'training')!.href).toBe('/my/learn/paths?tell=1');
 	});
 
 	it('shows a sign-off someone else gave, never one they ticked or one taken back', async () => {
