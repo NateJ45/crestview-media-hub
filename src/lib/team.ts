@@ -344,8 +344,8 @@ export function longDate(iso: string): string {
 	});
 }
 
-/** "Nov 29" */
-/** "Sun, Nov 29": for rows that already show a date tile. */
+/** "Sun, Nov 29": the one short day format, for rows, cards and the top rail's Sunday chip
+ *  (`chipDay` in top-rail.ts). */
 export function dayDate(iso: string): string {
 	return DATE_UTC(iso).toLocaleDateString('en-US', {
 		weekday: 'short',
@@ -355,6 +355,7 @@ export function dayDate(iso: string): string {
 	});
 }
 
+/** "Nov 29" */
 export function shortDate(iso: string): string {
 	return DATE_UTC(iso).toLocaleDateString('en-US', {
 		month: 'short',

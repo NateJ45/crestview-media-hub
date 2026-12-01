@@ -3,7 +3,7 @@
 	// title and one status line on a single row, then whatever the page puts beside them
 	// (`children`, inline) and on the right (`end`, controls or actions). The long lede lives in
 	// the page's inspector or a disclosure, never in a paragraph that pushes the content down.
-	// One h1 per page. docs/DESIGN.md "Cue grid and station tiles".
+	// The tour strip is a row of its own under the header. One h1 per page. docs/DESIGN.md "Cue grid and station tiles".
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
@@ -35,13 +35,16 @@
 			</a>
 		{/if}
 		{#if tile}<IconTile sem={tile} size="md" />{/if}
-		<h1>{title}</h1>
-		<TourSlot />
+		<span class="t">
+			<h1>{title}</h1>
+			<TourSlot part="help" />
+		</span>
 		{#if status}<p class="status">{status}</p>{/if}
 		{#if children}{@render children()}{/if}
 	</div>
 	{#if end}<div class="r">{@render end()}</div>{/if}
 </header>
+<TourSlot part="strip" />
 
 <style>
 	.sh {
@@ -95,6 +98,13 @@
 		line-height: 1.15;
 		letter-spacing: -0.015em;
 		color: var(--ink);
+	}
+	/* The help "?" always sits right after the title. */
+	.t {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-width: 0;
 	}
 	.status {
 		margin: 0;

@@ -1,9 +1,18 @@
 <script lang="ts">
-	// The top of every page: an optional breadcrumb (or back link), the title, a lede, ONE
-	// status line, and the page's actions on the right from 1024px (one primary at most; the
-	// rest go in a `Menu`). `tabs` holds view tabs or a Segmented control under the header.
-	// One h1 per page. Signed-in pages (/my, /admin, /wiki, /welcome) set the title in Figtree
-	// 700; public pages keep Newsreader. Override with `serif`.
+	// The top of every page, drawn on a fixed grid so nothing wraps raggedly:
+	//
+	//   crumbs or back link                                  (optional)
+	//   [tile]  Title (?)                         [actions]  the title row
+	//           one meta line: status, badges, lede          ONE line, never two
+	//   tabs                                                  (optional)
+	//   "New here?" tour strip                                its own row, under the header
+	//
+	// The help "?" always sits right after the title. `status` (state: "12 people on the rota")
+	// leads the meta line; a `lede` (what the page is for) follows it on the same line, muted,
+	// and ends in an ellipsis on a wide screen rather than wrapping. On a phone the actions drop
+	// under the meta line. One h1 per page. Signed-in pages (/my, /admin, /wiki, /welcome, /worship) set
+	// the title in Figtree; public pages keep Newsreader (override with `serif`).
+	// docs/DESIGN.md "Page header".
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
@@ -24,13 +33,14 @@
 		sem
 	}: {
 		title: string;
+		/** What the page is for, in one short sentence. Shares the meta line with `status`. */
 		lede?: string;
 		back?: { href: string; label: string };
 		/** Parent pages, nearest last: [{ href: '/admin', label: 'Admin' }]. */
 		breadcrumb?: { href: string; label: string }[];
 		/** One short line of state under the title ("12 volunteers, 2 away"). */
 		status?: string;
-		/** Badges or the date beside the status (older pages). */
+		/** Badges or the date beside the status, on the meta line. */
 		meta?: Snippet;
 		actions?: Snippet;
 		tabs?: Snippet;
@@ -41,7 +51,7 @@
 		sem?: string;
 	} = $props();
 
-	const signedIn = $derived(/^\/(my|admin|wiki|welcome)(\/|$)/.test(page.url.pathname));
+	const signedIn = $derived(/^\/(my|admin|wiki|welcome|worship)(\/|$)/.test(page.url.pathname));
 	const useSerif = $derived(serif ?? !signedIn);
 	// The Academy and This Sunday draw their own headers.
 	const tile = $derived(
@@ -50,9 +60,12 @@
 				? semKeyForPath(page.url.pathname)
 				: null)
 	);
+	const hasMeta = $derived(!!(status || meta || lede));
+	// The whole meta line, for the tooltip when the wide screen cuts it short.
+	const metaWords = $derived([status, lede].filter(Boolean).join('. '));
 </script>
 
-<header class="ph" class:compact={signedIn}>
+<header class="ph" class:compact={signedIn} class:has-tile={!!tile}>
 	{#if breadcrumb?.length}
 		<nav class="crumbs" aria-label="Breadcrumb">
 			<ol>
@@ -69,50 +82,205 @@
 			<span class="flip"><Icon name="arrow-right" size={20} /></span>{back.label}
 		</a>
 	{/if}
-	<div class="row" data-tour="page-head">
-		<div class="lead">
-			{#if tile}<span class="tile"><IconTile sem={tile} size={signedIn ? 'md' : 'lg'} /></span>{/if}
-			<div class="text">
-				<div class="line">
-					<h1 class:serif={useSerif}>{title}</h1>
-					<TourSlot />
-					{#if status || meta}
-						<div class="meta">
-							{#if status}<p class="status">{status}</p>{/if}
-							{#if meta}{@render meta()}{/if}
-						</div>
-					{/if}
-				</div>
-				{#if lede}<p class="lede" title={lede}>{lede}</p>{/if}
-			</div>
+	<div class="grid" data-tour="page-head">
+		{#if tile}<span class="tile"><IconTile sem={tile} size={signedIn ? 'md' : 'lg'} /></span>{/if}
+		<div class="title">
+			<h1 class:serif={useSerif}>{title}</h1>
+			<TourSlot part="help" />
 		</div>
+		{#if hasMeta}
+			<div class="meta" title={signedIn && metaWords ? metaWords : undefined}>
+				{#if status}<span class="status">{status}</span>{/if}
+				{#if meta}<span class="badges">{@render meta()}</span>{/if}
+				{#if lede}<span class="lede">{lede}</span>{/if}
+			</div>
+		{/if}
 		{#if actions}<div class="actions" data-tour="page-actions">{@render actions()}</div>{/if}
 	</div>
 	{#if tabs}<div class="tabs">{@render tabs()}</div>{/if}
 </header>
+<TourSlot part="strip" />
 
 <style>
-	/* The tile and the words travel together: the actions alone go to the far side. */
-	.lead {
-		display: flex;
-		gap: var(--s-4);
-		min-width: 0;
-	}
-	.tile {
-		flex: none;
-		align-self: flex-start;
-	}
-	@media (max-width: 479.98px) {
-		.tile {
-			display: none;
-		}
-	}
 	.ph {
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-3);
 		padding-bottom: var(--s-2);
+		min-width: 0;
 	}
+
+	/* The grid: tile beside the title row and the meta line; actions on the right from 640px,
+	   under the meta line on a phone. */
+	.grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas:
+			'title'
+			'meta'
+			'actions';
+		align-items: center;
+		gap: var(--s-1) var(--s-4);
+		min-width: 0;
+	}
+	.has-tile .grid {
+		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-areas:
+			'tile title'
+			'tile meta'
+			'actions actions';
+		column-gap: var(--s-3);
+	}
+	.tile {
+		grid-area: tile;
+		display: flex;
+		align-self: center;
+	}
+	.title {
+		grid-area: title;
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-width: 0;
+	}
+	.meta {
+		grid-area: meta;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px var(--s-2);
+		min-width: 0;
+		font-size: var(--t-sm);
+		line-height: 1.4;
+		color: var(--ink3);
+	}
+	.actions {
+		grid-area: actions;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+		margin-top: var(--s-2);
+	}
+	/* A grid without a meta line keeps the tile beside the title alone. */
+	.has-tile .grid:not(:has(.meta)) {
+		grid-template-areas:
+			'tile title'
+			'actions actions';
+	}
+
+	@media (max-width: 479.98px) {
+		/* No room for the tile on a small phone: the words take the width. */
+		.tile {
+			display: none;
+		}
+		.has-tile .grid {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas:
+				'title'
+				'meta'
+				'actions';
+		}
+		.has-tile .grid:not(:has(.meta)) {
+			grid-template-areas:
+				'title'
+				'actions';
+		}
+	}
+	@media (min-width: 640px) {
+		.grid {
+			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-areas:
+				'title actions'
+				'meta actions';
+		}
+		.has-tile .grid {
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			grid-template-areas:
+				'tile title actions'
+				'tile meta actions';
+		}
+		.grid:not(:has(.meta)) {
+			grid-template-areas: 'title actions';
+		}
+		.has-tile .grid:not(:has(.meta)) {
+			grid-template-areas: 'tile title actions';
+		}
+		.actions {
+			margin-top: 0;
+			flex-wrap: nowrap;
+			justify-content: flex-end;
+		}
+		/* ONE meta line on a wide screen: what does not fit ends in an ellipsis (the whole line
+		   is in the tooltip). The status and badges never shrink; the lede gives way. */
+		.compact .meta {
+			flex-wrap: nowrap;
+			white-space: nowrap;
+		}
+		.compact .status,
+		.compact .badges {
+			flex: none;
+		}
+		.compact .lede {
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+	}
+
+	h1 {
+		min-width: 0;
+		font-family: var(--sans);
+		font-weight: 700;
+		font-size: var(--t-2xl);
+		line-height: 1.15;
+		letter-spacing: -0.015em;
+		color: var(--ink);
+		overflow-wrap: anywhere;
+	}
+	h1.serif {
+		font-family: var(--serif);
+		font-weight: 600;
+		letter-spacing: -0.01em;
+	}
+	.compact h1 {
+		font-size: var(--t-xl);
+		line-height: 1.2;
+	}
+	.status {
+		font-weight: 600;
+		color: var(--ink2);
+	}
+	.badges {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	/* A dot between the state and the lede, drawn, so screen readers do not read it. */
+	.status + .lede::before,
+	.badges + .lede::before {
+		content: '';
+		display: inline-block;
+		width: 3px;
+		height: 3px;
+		margin: 0 var(--s-2) 0 0;
+		border-radius: 50%;
+		background: currentColor;
+		vertical-align: middle;
+		opacity: 0.7;
+	}
+	/* Public pages: the lede is a paragraph of its own, as before. */
+	.ph:not(.compact) .meta {
+		font-size: var(--t-md);
+		line-height: 1.45;
+		color: var(--ink2);
+		max-width: 62ch;
+	}
+	.ph:not(.compact) .status + .lede::before {
+		display: none;
+	}
+
 	.back,
 	.crumbs a {
 		display: inline-flex;
@@ -151,117 +319,12 @@
 		display: inline-flex;
 		color: var(--ink3);
 	}
-	.row {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-4);
-	}
-	.text {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-2);
-		min-width: 0;
-	}
-	h1 {
-		font-family: var(--sans);
-		font-weight: 700;
-		font-size: var(--t-2xl);
-		line-height: 1.15;
-		letter-spacing: -0.015em;
-		color: var(--ink);
-	}
-	h1.serif {
-		font-family: var(--serif);
-		font-weight: 600;
-		letter-spacing: -0.01em;
-	}
-	.lede {
-		font-size: var(--t-md);
-		line-height: 1.45;
-		color: var(--ink2);
-		max-width: 62ch;
-	}
-	.meta {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2) var(--s-3);
-	}
-	.status {
-		font-size: var(--t-sm);
-		font-weight: 500;
-		color: var(--ink3);
-	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-3);
+	.crumbs + .grid,
+	.back + .grid {
+		margin-top: calc(-1 * var(--s-2));
 	}
 	.tabs {
 		min-width: 0;
 		padding-top: var(--s-1);
-	}
-	@media (min-width: 1024px) {
-		.row {
-			flex-direction: row;
-			align-items: flex-end;
-			justify-content: space-between;
-		}
-		.actions {
-			flex-shrink: 0;
-		}
-	}
-
-	.line {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0 var(--s-3);
-		min-width: 0;
-	}
-
-	/* App pages (signed in): ONE line, icon tile, title, a short status, actions at the right.
-	   The lede is a single muted line under it from 900px (it ends in an ellipsis rather than
-	   wrapping), and may wrap on a phone. docs/DESIGN.md "Page header". */
-	.compact .lead {
-		align-items: center;
-		gap: var(--s-3);
-	}
-	.compact .tile {
-		align-self: center;
-	}
-	.compact h1 {
-		font-size: var(--t-xl);
-		line-height: 1.2;
-	}
-	.compact .text {
-		gap: 2px;
-	}
-	.compact .lede {
-		font-size: var(--t-sm);
-		line-height: 1.4;
-		color: var(--ink3);
-		max-width: none;
-	}
-	.compact .row {
-		gap: var(--s-2) var(--s-4);
-	}
-	@media (min-width: 900px) {
-		.compact .lede {
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-		}
-	}
-	@media (min-width: 640px) {
-		.compact .row {
-			flex-direction: row;
-			align-items: center;
-			justify-content: space-between;
-		}
-		.compact .actions {
-			flex-shrink: 0;
-		}
 	}
 </style>

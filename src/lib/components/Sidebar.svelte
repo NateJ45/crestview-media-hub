@@ -1,6 +1,8 @@
 <script lang="ts">
-	// Wide-screen navigation for the signed-in areas: brand, a workspace switcher (My Sundays
-	// or Coordinators, only for people who can enter both) and the workspace's own destinations.
+	// Wide-screen navigation for the signed-in areas: brand, a workspace switcher and the
+	// workspace's own destinations. The switcher (only for people who can enter two or more
+	// workspaces) is ONE row showing the current workspace; pressing it opens a small menu of
+	// links over the nav (Esc, outside click, arrows and navigation close it).
 	// Search, the person's menu and the sync state live in the top rail (TopRail). One navigation,
 	// not two: the coordinator pages' views are tabs inside the page (ui/Tabs). See docs/DESIGN.md
 	// "Frame" and "Top rail".
@@ -70,6 +72,61 @@
 	const current = $derived(worshipNow ? worshipCurrent : workspaceCurrent);
 	const entryFor = (href: string) => sem(semKeyForPath(href) ?? 'fallback');
 
+	// Workspace menu.
+	let menuOpen = $state(false);
+	let wsBox = $state<HTMLElement>();
+	let wsButton = $state<HTMLButtonElement>();
+	let wsMenu = $state<HTMLElement>();
+	const currentOption = $derived(options.find((o) => o.id === workspace) ?? options[0]);
+	const menuLinks = () => Array.from(wsMenu?.querySelectorAll<HTMLAnchorElement>('a') ?? []);
+	function closeMenu(refocus = false) {
+		menuOpen = false;
+		if (refocus) wsButton?.focus();
+	}
+	function toggleMenu() {
+		menuOpen = !menuOpen;
+	}
+	function onMenuKey(e: KeyboardEvent) {
+		if (e.key === 'Escape') {
+			e.preventDefault();
+			closeMenu(true);
+		} else if (e.key === 'Tab') {
+			menuOpen = false;
+		} else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+			e.preventDefault();
+			const links = menuLinks();
+			if (!links.length) return;
+			const i = links.indexOf(document.activeElement as HTMLAnchorElement);
+			const next =
+				e.key === 'ArrowDown'
+					? links[(i + 1) % links.length]
+					: links[(i <= 0 ? links.length : i) - 1];
+			next.focus();
+		}
+	}
+	function onButtonKey(e: KeyboardEvent) {
+		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+			e.preventDefault();
+			menuOpen = true;
+			queueMicrotask(() => {
+				const links = menuLinks();
+				(e.key === 'ArrowDown' ? links[0] : links[links.length - 1])?.focus();
+			});
+		}
+	}
+	$effect(() => {
+		path; // close on navigation
+		menuOpen = false;
+	});
+	$effect(() => {
+		if (!menuOpen) return;
+		const away = (e: PointerEvent) => {
+			if (wsBox && !wsBox.contains(e.target as Node)) menuOpen = false;
+		};
+		document.addEventListener('pointerdown', away);
+		return () => document.removeEventListener('pointerdown', away);
+	});
+
 	// A fade at the edge with more links behind it, as Tabs does: a visible hint that it scrolls.
 	let scroller = $state<HTMLElement>();
 	let more = $state({ up: false, down: false });
@@ -93,24 +150,49 @@
 	</a>
 
 	{#if options.length > 1}
-		<nav
-			aria-label="Workspace"
-			class="switch"
-			class:three={options.length > 2}
-			data-tour="workspace-switch"
-		>
-			{#each options as o (o.id)}
-				<a
-					href={o.href}
-					class="opt"
-					class:on={workspace === o.id}
-					aria-current={workspace === o.id ? 'true' : undefined}
+		<div class="ws" data-tour="workspace-switch" bind:this={wsBox}>
+			<nav aria-label="Workspace">
+				<button
+					type="button"
+					class="ws-btn"
+					class:open={menuOpen}
+					aria-expanded={menuOpen}
+					aria-controls="ws-menu"
+					bind:this={wsButton}
+					onclick={toggleMenu}
+					onkeydown={onButtonKey}
 				>
-					{#if workspace === o.id}<span class="thumb" aria-hidden="true"></span>{/if}
-					{o.label}
-				</a>
-			{/each}
-		</nav>
+					{#if currentOption}
+						{@const e = entryFor(currentOption.href)}
+						<span class="ni" data-hue={e.hue}><Icon name={e.icon} size={18} /></span>
+						<span class="ws-name">{currentOption.label}</span>
+					{/if}
+					<span class="ws-chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
+				</button>
+				<ul id="ws-menu" class="ws-menu" hidden={!menuOpen} bind:this={wsMenu}>
+					{#each options as o (o.id)}
+						{@const e = entryFor(o.href)}
+						{@const on = workspace === o.id}
+						<li>
+							<a
+								href={o.href}
+								class="ws-opt"
+								class:on
+								aria-current={on ? 'true' : undefined}
+								onkeydown={onMenuKey}
+							>
+								<span class="ni" data-hue={e.hue}><Icon name={e.icon} size={18} /></span>
+								<span class="ws-name">{o.label}</span>
+								{#if on}
+									<span class="ws-check" aria-hidden="true"><Icon name="check" size={16} /></span>
+									<span class="visually-hidden">Current</span>
+								{/if}
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</nav>
+		</div>
 	{/if}
 
 	<nav
@@ -192,64 +274,119 @@
 </aside>
 
 <style>
-	/* Workspace switcher: two worded options, the active one filled (shape, not only colour). */
-	.switch {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 4px;
-		padding: 4px;
+	/* Workspace switcher: one row for the current workspace, a menu of links under it. */
+	.ws {
+		position: relative;
+		z-index: 5;
 		margin-top: calc(var(--s-2) * -1);
-		border-radius: var(--r-md);
-		background: var(--side-hover);
-		box-shadow: inset 0 0 0 1px var(--side-line);
 	}
-	/* Three workspaces do not fit side by side at 240px: one full-width option each. */
-	.switch.three {
-		grid-template-columns: 1fr;
-	}
-	.opt {
+	.ws-btn,
+	.ws-opt {
 		display: flex;
 		align-items: center;
-		justify-content: center;
-		gap: var(--s-2);
-		min-height: var(--btn-h-lg);
-		padding: 0 6px;
-		white-space: nowrap;
-		border-radius: calc(var(--r-md) - 3px);
-		color: var(--side-ink);
+		gap: var(--s-3);
+		width: 100%;
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-md);
+		background: transparent;
+		color: var(--side-ink-strong);
+		font: inherit;
 		font-size: var(--t-base);
 		font-weight: 600;
 		line-height: 1.15;
-		text-align: center;
+		text-align: left;
 		text-decoration: none;
+		cursor: pointer;
 		transition:
 			background-color var(--dur-1) var(--press),
 			color var(--dur-1) var(--press);
 	}
-	/* At 240px two icons plus words do not fit on one line; the filled option is the marker. */
-	.opt :global(svg) {
-		display: none;
+	.ws-btn {
+		min-height: var(--side-row);
+		box-shadow: inset 0 0 0 1px var(--side-line);
 	}
-	.opt:hover {
+	.ws-btn:hover,
+	.ws-btn.open,
+	.ws-opt:hover {
+		background: var(--side-hover);
+	}
+	.ws-opt {
+		min-height: var(--btn-h);
+		color: var(--side-ink);
+	}
+	.ws-opt:hover,
+	.ws-opt.on {
 		color: var(--side-ink-strong);
 	}
-	.opt.on {
-		color: #032868;
+	.ws-opt.on {
+		background: var(--side-on);
 		font-weight: 700;
 	}
-	/* The filled option is one named element, so it slides when the workspace changes. */
-	.opt {
-		position: relative;
-		isolation: isolate;
+	.ws-name {
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
-	.thumb {
+	.ws-chev,
+	.ws-check {
+		flex: none;
+		display: grid;
+		place-items: center;
+	}
+	.ws-chev {
+		color: var(--side-label);
+		transform: rotate(90deg);
+		transition: transform var(--dur-1) var(--press);
+	}
+	.ws-btn.open .ws-chev {
+		transform: rotate(-90deg);
+	}
+	.ws-menu {
 		position: absolute;
-		inset: 0;
-		z-index: -1;
-		border-radius: inherit;
-		background: #ffffff;
-		view-transition-name: ws-thumb;
-		pointer-events: none;
+		top: calc(100% + 4px);
+		left: 0;
+		right: 0;
+		padding: 4px;
+		border-radius: var(--r-md);
+		background: var(--chrome);
+		box-shadow:
+			0 0 0 1px var(--side-line),
+			0 16px 32px -8px rgba(2, 16, 40, 0.55);
+		animation: ws-in var(--dur-1) var(--press);
+	}
+	.ws-menu[hidden] {
+		display: none;
+	}
+	@keyframes ws-in {
+		from {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
+	}
+	@media (pointer: coarse) {
+		.ws-btn,
+		.ws-opt {
+			min-height: var(--tap);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ws-menu {
+			animation-name: ws-fade;
+		}
+		.ws-chev {
+			transition: none;
+		}
+		@keyframes ws-fade {
+			from {
+				opacity: 0;
+			}
+		}
+	}
+	.ws-btn:focus-visible,
+	.ws-opt:focus-visible {
+		outline: 3px solid #ffffff;
+		outline-offset: -3px;
 	}
 	/* The destination's icon on a tile of its own hue, bright enough for the navy. */
 	.ni {
@@ -265,10 +402,6 @@
 	}
 	.link.on .ni {
 		background: color-mix(in srgb, var(--huenav) 30%, transparent);
-	}
-	.opt:focus-visible {
-		outline: 3px solid #ffffff;
-		outline-offset: 2px;
 	}
 	/* Unread "For you" items: a number in a pill at the row's end (never colour alone). */
 	.count {

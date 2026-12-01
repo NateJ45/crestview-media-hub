@@ -28,15 +28,15 @@ const none = { sunday: null, needs: null };
 
 describe('the next-Sunday chip words', () => {
 	it('writes the day, the job and the time', () => {
-		expect(chipDay('2026-12-06')).toBe('Sun 6 Dec');
-		expect(sundayChip(sunday).text).toBe('Sun 6 Dec · Sound · 9:30 am');
-		expect(sundayChip({ ...sunday, time: '19:40' }).text).toBe('Sun 6 Dec · Sound · 7:40 pm');
-		expect(sundayChip(sunday).short).toBe('Sun 6 Dec');
+		expect(chipDay('2026-12-06')).toBe('Sun, Dec 6');
+		expect(sundayChip(sunday).text).toBe('Sun, Dec 6 · Sound · 9:30 am');
+		expect(sundayChip({ ...sunday, time: '19:40' }).text).toBe('Sun, Dec 6 · Sound · 7:40 pm');
+		expect(sundayChip(sunday).short).toBe('Sun, Dec 6');
 	});
 	it('counts a second job and drops a missing time', () => {
 		const c = sundayChip({ ...sunday, more: 1, time: null });
-		expect(c.text).toBe('Sun 6 Dec · Sound +1');
-		expect(c.label).toBe('Your next Sunday: Sun 6 Dec, Sound +1');
+		expect(c.text).toBe('Sun, Dec 6 · Sound +1');
+		expect(c.label).toBe('Your next Sunday: Sun, Dec 6, Sound +1');
 	});
 	it('says "Not yet" calmly and "I\'ll be there" when confirmed', () => {
 		expect(beThereWords(false)).toEqual({ text: 'Not yet', tone: 'neutral' });

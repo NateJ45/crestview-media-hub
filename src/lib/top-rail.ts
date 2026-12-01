@@ -4,7 +4,7 @@
 // (`#lib/server/rail.ts`), so the rail never changes shape after the page paints.
 import { can, type AnyRole } from './capabilities.js';
 import { inAdmin } from './admin-nav.js';
-import { inWorship, timeWords } from './team.js';
+import { dayDate, inWorship, timeWords } from './team.js';
 import type { NoticeItem } from './notices.js';
 
 /** The signed-in person's next Sunday with a job, cut down to what the chip shows. */
@@ -134,20 +134,18 @@ export function railPlan(
 	};
 }
 
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** "Sun 6 Dec" from a YYYY-MM-DD date (a calendar date, no time zone involved). */
+/** "Sun, Dec 6" from a YYYY-MM-DD date: the hub's one short day format (`dayDate` in
+ *  team.ts, the same words the cards use). A calendar date, no time zone involved. */
 export function chipDay(iso: string): string {
 	const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
 	if (Number.isNaN(d.getTime())) return iso;
-	return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+	return dayDate(iso.slice(0, 10));
 }
 
 export interface Chip {
-	/** "Sun 6 Dec · Sound · 9:30" */
+	/** "Sun, Dec 6 · Sound · 9:30" */
 	text: string;
-	/** "Sun 6 Dec": what is left when the room is tight. */
+	/** "Sun, Dec 6": what is left when the room is tight. */
 	short: string;
 	/** For screen readers: the whole thing in a sentence. */
 	label: string;
