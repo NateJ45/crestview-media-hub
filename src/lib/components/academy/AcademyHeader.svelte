@@ -12,7 +12,7 @@
 	const TITLES: Record<string, string> = {
 		'/my/learn': 'Academy',
 		'/my/learn/library': 'Library',
-		'/my/learn/paths': 'Job paths',
+		'/my/learn/paths': 'My jobs',
 		'/my/learn/progress': 'Progress'
 	};
 

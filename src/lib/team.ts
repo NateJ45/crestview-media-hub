@@ -174,16 +174,14 @@ export function worshipCurrent(pathname: string, href: string): boolean {
 export function academyTabs(roles: readonly AnyRole[] | undefined) {
 	return [
 		{ href: '/my/learn', label: 'Home' },
-		...(can(roles ?? [], 'team.enter')
-			? [{ href: '/my/learn/paths', label: 'Paths', name: 'Job paths' }]
-			: []),
+		...(can(roles ?? [], 'team.enter') ? [{ href: '/my/learn/paths', label: 'My jobs' }] : []),
 		{ href: LIBRARY.href, label: 'Library' },
 		{ href: '/my/learn/progress', label: 'Progress' }
 	];
 }
 
 const ACADEMY_HOME = { href: '/my/learn', label: 'Academy' };
-const ACADEMY_PATHS = { href: '/my/learn/paths', label: 'Job paths' };
+const ACADEMY_PATHS = { href: '/my/learn/paths', label: 'My jobs' };
 const PRACTICE = { href: '/my/learn/practice', label: 'Practice' };
 const LIBRARY = { href: '/my/learn/library', label: 'Library' };
 /** Pages that are views over the Library: courses and lessons, the guides, Churchfront. */
@@ -194,8 +192,12 @@ const LIBRARY_PAGES = [
 	'/my/learn/churchfront',
 	'/wiki'
 ];
-/** The trainers (#lib/trainers.ts): Academy pages with no tab of their own. */
-const TRAINER_PAGES = ['/my/learn/desk', '/my/learn/slides', '/my/learn/stream'];
+/** The trainers (#lib/trainers.ts): Academy pages with no tab of their own, each under its own job. */
+const TRAINER_JOBS: Record<string, { job: string; label: string }> = {
+	'/my/learn/desk': { job: 'sound', label: 'Sound' },
+	'/my/learn/slides': { job: 'pro', label: 'ProPresenter' },
+	'/my/learn/stream': { job: 'stream', label: 'Stream' }
+};
 
 /**
  * Where an Academy page sits (DESIGN.md "Trainers", navigation state): which Academy tab is lit
@@ -208,8 +210,15 @@ export function academyPlace(pathname: string): {
 	crumbs: { href: string; label: string }[];
 } {
 	const path = trimmed(pathname);
-	if (TRAINER_PAGES.some((t) => under(path, t)))
-		return { tab: ACADEMY_PATHS.href, crumbs: [ACADEMY_HOME, ACADEMY_PATHS, PRACTICE] };
+	// A trainer is practice for a job: "Academy > My jobs > Sound" (ACADEMY-PLAN phase 4).
+	const trainer = Object.keys(TRAINER_JOBS).find((t) => under(path, t));
+	if (trainer) {
+		const { job, label } = TRAINER_JOBS[trainer];
+		return {
+			tab: ACADEMY_PATHS.href,
+			crumbs: [ACADEMY_HOME, ACADEMY_PATHS, { href: `/my/learn/paths?job=${job}`, label }]
+		};
+	}
 	// Practice drills are a kind in the Library (ACADEMY-PLAN phase 3).
 	if (under(path, PRACTICE.href)) return { tab: LIBRARY.href, crumbs: [ACADEMY_HOME, LIBRARY] };
 	if (LIBRARY_PAGES.some((t) => under(path, t)))

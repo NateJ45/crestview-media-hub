@@ -100,7 +100,7 @@ Each phase is one PR, with its tours re-pointed (keep `data-tour` keys or raise 
    Library links. Move Milestones and Your year to Progress.
 3. **Library tab.** (Built 2026-11-30; DESIGN.md "Library".) Merge Courses and Guides behind chips; Churchfront becomes a filter, not
    a page of its own (keep its route as a redirect).
-4. **Job pages.** Grow `/my/learn/paths?job=` into the four-section page; move the trainers'
+4. **Job pages.** (Built 2026-11-30; DESIGN.md "Job pages".) Grow `/my/learn/paths?job=` into the four-section page; move the trainers'
    breadcrumb to "Academy > My jobs > Sound"; fold `/my/training` in as a button and redirect.
 5. **Lighter `/my`.** Trim the side column as above.
 

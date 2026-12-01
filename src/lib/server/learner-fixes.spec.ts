@@ -77,11 +77,11 @@ describe('withFirstSunday', () => {
 });
 
 describe('academyTabs', () => {
-	it('is job-first: Home, Paths, Library, Progress (ACADEMY-PLAN phase 3)', () => {
+	it('is job-first: Home, My jobs, Library, Progress (ACADEMY-PLAN phases 3 and 4)', () => {
 		const roles = ['volunteer'] as Parameters<typeof academyTabs>[0];
 		expect(academyTabs(roles).map((t) => t.label)).toEqual([
 			'Home',
-			'Paths',
+			'My jobs',
 			'Library',
 			'Progress'
 		]);

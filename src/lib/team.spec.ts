@@ -233,15 +233,20 @@ describe('tick queue', () => {
 });
 
 describe('academyPlace (one navigation state for the trainers and Practice)', () => {
-	it('lights Paths on Practice and every trainer, with the breadcrumb to match', async () => {
+	it('lights My jobs on every trainer, under its own job', async () => {
 		const { academyPlace, workspaceCurrent } = await import('./team.js');
-		for (const p of ['/my/learn/desk', '/my/learn/slides', '/my/learn/stream/']) {
+		const jobs: Record<string, string> = {
+			'/my/learn/desk': 'Sound',
+			'/my/learn/slides': 'ProPresenter',
+			'/my/learn/stream/': 'Stream'
+		};
+		for (const p of Object.keys(jobs)) {
 			const place = academyPlace(p);
 			expect(place.tab, p).toBe('/my/learn/paths');
 			expect(
 				place.crumbs.map((c) => c.label),
 				p
-			).toEqual(['Academy', 'Job paths', 'Practice']);
+			).toEqual(['Academy', 'My jobs', jobs[p]]);
 			// The sidebar and the phone bar light the one Academy item.
 			expect(workspaceCurrent(p, '/my/learn'), p).toBe(true);
 			expect(workspaceCurrent(p, '/my'), p).toBe(false);

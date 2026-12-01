@@ -1,5 +1,7 @@
-// Your learning: each job's path with your progress. You tick the guide and video steps;
-// a coordinator signs off the Sunday steps. Only your own row, always locals.rota.
+// My jobs (docs/ACADEMY-PLAN.md phase 4): one page per job, with its path (you tick the guide
+// and video steps; a coordinator signs off the Sunday steps), its practice, its guides and its
+// "Something's wrong" cards. "Already know this job? Tell us" is the training form (it was
+// /my/training), behind FORMS_IN_APP. Only your own row, always locals.rota.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { TRAINING_JOBS } from '#lib/admin-info.js';
@@ -19,17 +21,32 @@ import { todayIso } from '#lib/server/db.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadXp } from '#lib/server/xp.js';
 import { liveCourses, passedCourses } from '#lib/server/courses.js';
+import { loadPanicDeck } from '#lib/server/panic-cards.js';
+import {
+	formsInApp,
+	TRAINING_JOBS as FORM_JOBS,
+	TRAINING_LEVELS,
+	resultMessage,
+	sendForm,
+	trainingDefaults,
+	trainingPayload
+} from '#lib/server/forms.js';
+import { formsDeps, requireFormsOn } from '#lib/server/forms-route.js';
+import { can } from '#lib/capabilities.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const { rota } = requireCan(locals, 'guides.read', url);
 	depends('rota:data');
-	const [people, training, paths, marks, pages] = await Promise.all([
+	const formsOn = formsInApp(env);
+	const [people, training, paths, marks, pages, deck] = await Promise.all([
 		listPeople(env.DB),
 		listTraining(env.DB),
 		livePaths(env.DB),
 		progressFor(env.DB, rota),
-		listPages(env.DB)
+		listPages(env.DB),
+		// The cards only (title and job); they open on the one help page.
+		can(locals.roles, 'gear.read') ? loadPanicDeck(env.DB).catch(() => null) : null
 	]);
 	const me = people.find((p) => p.rota === rota);
 	const row = me ? trainingRow(training, me) : undefined;
@@ -53,7 +70,18 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		paths: list,
 		job: pick,
 		intros: Object.fromEntries(paths.map((p) => [p.job, parseWiki(p.body)])),
-		guides: pages.map((p) => ({ slug: p.slug, title: p.title })),
+		guides: pages
+			.filter((p) => p.area !== 'course' && !p.archivedAt)
+			.map((p) => ({ slug: p.slug, title: p.title, jobs: p.jobs })),
+		panic: (deck?.cards ?? []).map((c) => ({ slug: c.slug, title: c.title, job: c.job })),
+		// "Already know this job? Tell us": the training form, only while it is switched on.
+		tell: formsOn
+			? {
+					jobs: [...FORM_JOBS],
+					levels: [...TRAINING_LEVELS],
+					defaults: trainingDefaults(me, training)
+				}
+			: null,
 		courses: (await liveCourses(env.DB)).map((c) => ({ slug: c.slug, title: c.title }))
 	};
 };
@@ -67,5 +95,30 @@ export const actions: Actions = {
 		const r = await tickSelf(env.DB, rota, job, String(f.get('step') ?? ''), f.get('done') === '1');
 		if (!r.ok) return fail(r.status, { message: r.message });
 		return { ok: true, message: r.message };
+	},
+	// The training form (was /my/training): the Sheet's trainingUpdate action, the person is
+	// always locals.rota. Off (404) unless FORMS_IN_APP is on.
+	training: async ({ locals, url, request }) => {
+		requireCan(locals, 'guides.read', url);
+		requireFormsOn();
+		const f = await request.formData();
+		const text = (k: string) => String(f.get(k) ?? '');
+		const values = {
+			jobs: {
+				camera: text('camera'),
+				sound: text('sound'),
+				pro: text('pro'),
+				stream: text('stream')
+			},
+			note: text('note')
+		};
+		const rota = locals.rota!;
+		const r = await sendForm(formsDeps(), rota, trainingPayload(rota, values));
+		if (r.state === 'ok') return { trainingSent: true as const };
+		return fail(r.state === 'invalid' ? 400 : 409, {
+			trainingState: r.state,
+			message: resultMessage(r),
+			values
+		});
 	}
 };

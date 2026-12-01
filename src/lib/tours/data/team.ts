@@ -212,16 +212,17 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'job-path',
-		version: 1,
+		// 2: job pages (ACADEMY-PLAN phase 4): path, practise, guides, if something goes wrong.
+		version: 2,
 		kind: 'page',
-		name: 'Job paths',
+		name: 'My jobs',
 		cap: 'team.enter',
 		routes: ['/my/learn/paths'],
 		steps: [
 			{
 				target: 'path-jobs',
 				title: 'Pick a job',
-				body: 'Each job has its own path.',
+				body: 'Each job has its own page: its path, practice, guides and what to do when something goes wrong.',
 				place: 'bottom'
 			},
 			{
