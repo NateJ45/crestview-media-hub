@@ -108,7 +108,7 @@
 					Churchfront is a separate company with its own login. The hub never sees your Churchfront
 					password.
 				</li>
-				<li>Questions about using it at Crestview go to Nathan, Josh or Jess.</li>
+				<li>Questions about using it at Crestview go to Nathan, Josh or Leslie.</li>
 			</ul>
 		</Card>
 	</aside>

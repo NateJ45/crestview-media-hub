@@ -34,7 +34,7 @@ const setup: Setup = {
 		{ name: 'Contemporary', short: 'Contemp', before: '11:00', after: '9:00' }
 	],
 	swapDate: '2026-11-29',
-	coordinators: 'Nathan, Josh and Jess',
+	coordinators: 'Nathan, Josh and Leslie',
 	specials: []
 };
 

@@ -44,7 +44,7 @@ describe('upsertSnapshot', () => {
 			version: fixture.version,
 			pulledAt: fixture.pulledAt
 		});
-		expect(meta?.setup?.coordinators).toBe('Nathan, Josh and Jess');
+		expect(meta?.setup?.coordinators).toBe('Nathan, Josh and Leslie');
 		expect(meta?.choices?.contact).toContain('Email');
 	});
 

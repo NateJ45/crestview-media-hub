@@ -29,7 +29,7 @@ export function isEligible(person: Pick<Person, 'status' | 'email'> | null | und
 	);
 }
 
-/** Setup C10 text ("Nathan, Josh and Jess") to lower-case rota names. */
+/** Setup C10 text ("Nathan, Josh and Leslie") to lower-case rota names. */
 export function parseCoordinators(text: string | null | undefined): string[] {
 	return (text ?? '')
 		.split(/,|&|\band\b|\n/i)
