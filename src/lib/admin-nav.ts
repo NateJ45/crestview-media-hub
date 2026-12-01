@@ -228,6 +228,14 @@ export const adminPages: AdminPage[] = [
 		lede: "How each service usually goes, with what each booth job does at each point. This week's order of worship replaces it when it comes in."
 	},
 	{
+		href: '/admin/content/jobs',
+		cap: 'pages.edit',
+		icon: 'list',
+		label: 'Job wording',
+		title: 'Job wording',
+		lede: 'What each job says on the public site: what it is, when, what you need and the button.'
+	},
+	{
 		href: '/admin/search',
 		cap: 'search.manage',
 		icon: 'chart',
@@ -429,7 +437,12 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/news' },
 			{ href: '/admin/emails', label: 'Email words' }
 		],
-		also: ['/admin/content/settings', '/admin/content/links', '/admin/content/order']
+		also: [
+			'/admin/content/settings',
+			'/admin/content/links',
+			'/admin/content/order',
+			'/admin/content/jobs'
+		]
 	},
 	{
 		key: 'insights',

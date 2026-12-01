@@ -5,6 +5,7 @@
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { JobCardsBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import JobEdit from './JobEdit.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
 	import { Button, SectionHeader } from '#lib/components/ui/index.js';
 	import { jobIcon } from '#lib/content/jobs.js';
@@ -54,6 +55,7 @@
 					</dl>
 					<div class="go">
 						<Button href="/try?job={job.key}" iconEnd="arrow-right">{job.cta}</Button>
+						<JobEdit jobKey={job.key} />
 					</div>
 				</article>
 			</li>

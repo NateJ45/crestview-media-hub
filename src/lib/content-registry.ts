@@ -186,6 +186,15 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		href: '/admin/content/settings',
 		cap: 'settings.edit',
 		status: { from: 'documents', kind: 'settings' }
+	},
+	{
+		id: 'jobs',
+		name: 'Job wording',
+		hint: 'What each job says on the public site: what it is, when, what you need, the button.',
+		group: 'public',
+		href: '/admin/content/jobs',
+		cap: 'pages.edit',
+		status: { from: 'documents', kind: 'job' }
 	}
 ];
 
