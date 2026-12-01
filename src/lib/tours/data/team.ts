@@ -171,7 +171,8 @@ export const teamTours: Tour[] = [
 	{
 		id: 'academy',
 		// 2: the "Sound desk" card (2026-11-30). 3: one step for all three practice screens.
-		version: 3,
+		// 4: the job-first home (ACADEMY-PLAN phase 2): next step, your jobs, the library.
+		version: 4,
 		kind: 'page',
 		name: 'Academy home',
 		cap: 'team.enter',
@@ -184,34 +185,28 @@ export const teamTours: Tour[] = [
 				place: 'bottom'
 			},
 			{
-				target: 'game-strip',
-				title: 'Your level',
-				body: 'You earn XP by learning. Only you see your numbers.',
-				place: 'bottom'
+				target: 'job-progress',
+				title: 'Your jobs',
+				body: 'Each job has its path, a practice screen to try things on, and its guides.',
+				place: 'top'
 			},
 			{
-				target: 'trainer-cards',
-				title: 'Practice screens',
-				body: 'The sound desk, the slides and the stream, to practise on whenever you like. Nothing here is live.',
-				place: 'top'
+				target: 'academy-library',
+				title: 'The library',
+				body: 'Courses, guides, practice drills and Churchfront videos, whenever you want more.',
+				place: 'left'
 			},
 			{
 				target: 'academy-tabs',
-				title: 'Ways to learn',
-				body: 'Courses, job paths, your progress and the guides.',
+				title: 'Your progress',
+				body: 'Your level, badges and milestones live under Progress. Only you see them.',
 				place: 'bottom'
-			},
-			{
-				target: 'job-progress',
-				title: 'Job by job',
-				body: 'How far along you are in each job.',
-				place: 'top'
 			},
 			{
 				target: 'academy-help',
 				title: "Something's wrong?",
 				body: 'One place for help when gear misbehaves: quick cards, the guides and the problem form.',
-				place: 'left'
+				place: 'top'
 			}
 		]
 	},

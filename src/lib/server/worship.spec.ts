@@ -716,9 +716,9 @@ describe('worship courses', () => {
 		const guestHome = await call(learnHome.load, { locals: band(), url: url('/my/learn') });
 		expect(guestHome.jobs).toEqual([]);
 		expect(guestHome.step).toBeNull();
-		expect(guestHome.courses.total).toBe(1);
+		expect(guestHome.start?.slug).toBe('band-and-booth');
 		const mine = await call(learnHome.load, { locals: volunteer(), url: url('/my/learn') });
-		expect(mine.courses.total).toBe(2);
+		expect(mine.start).not.toBeNull();
 		expect(mine.jobs.length).toBeGreaterThan(0);
 		expect(courseVisibleTo(band().roles, (await liveCourse(env.DB, 'booth-basics'))!)).toBe(false);
 		expect(await liveCourseFor(env.DB, band().roles, 'booth-basics')).toBeNull();

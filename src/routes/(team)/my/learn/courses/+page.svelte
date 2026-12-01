@@ -8,8 +8,6 @@
 	import { can } from '#lib/capabilities.js';
 	import { groupByTeam } from '#lib/courses.js';
 	import ResumeCard from '#lib/components/courses/ResumeCard.svelte';
-	import LearningRhythm from '#lib/components/courses/LearningRhythm.svelte';
-	import Milestones from '#lib/components/courses/Milestones.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -62,16 +60,11 @@
 		{/if}
 	</section>
 
-	<!-- The courses are what you came for; the rhythm and milestones come after them. -->
+	<!-- Your rhythm and milestones live on Progress, with the other numbers. -->
 	{#if data.courses.length}
-		<div class="grid-2">
-			<LearningRhythm
-				weeks={data.rhythm.weeks}
-				words={data.rhythm.words}
-				teamMonth={data.teamMonth}
-			/>
-			<Milestones items={data.milestones} show={2} />
-		</div>
+		<p class="more-link">
+			Your weekly rhythm and milestones are on <a href="/my/learn/progress#learning">Progress</a>.
+		</p>
 	{/if}
 
 	<p class="more-link">
