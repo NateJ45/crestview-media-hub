@@ -1,5 +1,5 @@
 // The "Switching it on" cards on /admin/setup: for each feature that ships off and has a real
-// checklist in docs/SWITCH.md, up to three numbered steps (what to do, and the screen to do it
+// switch checklist, up to three numbered steps (what to do, and the screen to do it
 // on). The cards switch nothing on. Whether a card was put away is remembered per person in
 // first_run (migration 0029) under the ids below, never in the browser. Pure, no bindings.
 import type { PushMode } from './push-rules.js';
@@ -44,7 +44,7 @@ export function setupCards(f: SetupFacts): SetupCardData[] {
 			steps: [
 				{
 					title: 'Add the keys',
-					how: 'Make the key pair once from your computer (SWITCH.md, Step B).',
+					how: 'Make the key pair once from your computer (the switch checklist, step B).',
 					label: 'See the switch',
 					href: '#push-card',
 					done: f.pushKeys
@@ -72,14 +72,14 @@ export function setupCards(f: SetupFacts): SetupCardData[] {
 			steps: [
 				{
 					title: 'Switch on both halves',
-					how: "The script's SITE_FORMS, then the hub's FORMS_IN_APP (SWITCH.md, Step 4).",
+					how: "The Sheet script's forms switch first, then the hub's forms switch (the switch checklist, step 4).",
 					label: 'Open check-in',
 					href: '/my/check-in',
 					done: f.formsInApp
 				},
 				{
 					title: 'Send a test of each form',
-					how: 'The emails go to the test address only until you remove SITE_FORMS_TEST.',
+					how: 'The emails go to the test address only until you remove the test address from the script.',
 					label: 'Open the problem form',
 					href: '/my/problem',
 					done: false
@@ -114,7 +114,7 @@ export function setupCards(f: SetupFacts): SetupCardData[] {
 				},
 				{
 					title: 'Turn them on for everyone',
-					how: 'A reviewed change in the script, not a switch (SWITCH.md, Step 3).',
+					how: 'A reviewed change in the script, not a switch (the switch checklist, step 3).',
 					label: 'Change the words',
 					href: '/admin/emails/wednesday',
 					done: false

@@ -48,6 +48,7 @@
 	});
 
 	const card = $derived<PanicCardView | null>(deck.cards.find((c) => c.slug === picked) ?? null);
+	const anyDraft = $derived(deck.cards.some((c) => c.draft));
 	const mine = $derived(deck.cards.filter((c) => c.job && deck.jobs.includes(c.job)));
 	const others = $derived(deck.cards.filter((c) => !mine.includes(c)));
 	const groups = $derived(
@@ -116,6 +117,7 @@
 	{:else}
 		<div class="cols" class:open={!!card}>
 			<nav class="list" aria-label="What is wrong" data-tour="help-cards" bind:this={list}>
+				{#if anyDraft}<p class="drafts">Some cards are drafts still being checked.</p>{/if}
 				{#each groups as g, gi (g.title)}
 					<h2 class="group" id="{uid}-g{gi}">{g.title}</h2>
 					<ul aria-labelledby="{uid}-g{gi}">
@@ -131,7 +133,7 @@
 								>
 									<span class="words">
 										<span class="t">{c.title}</span>
-										<span class="j">{jobWords(c.job)}{c.draft ? ' · Draft to check' : ''}</span>
+										<span class="j">{jobWords(c.job)}</span>
 									</span>
 									<Icon name="chevron" size={22} />
 								</button>
@@ -267,6 +269,11 @@
 	.list li {
 		display: flex;
 		min-width: 0;
+	}
+	.drafts {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.group {
 		margin: 0;

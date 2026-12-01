@@ -1,7 +1,8 @@
 <script lang="ts">
 	// The same form as the sheet on My Sundays, as a page: where it posts, and what a phone
 	// without scripts (or a shared link) sees. Form template: form card, then what happens next.
-	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
+	import { Button, Card, EmptyState, PageHeader } from '#lib/components/ui/index.js';
+	import StepRail from '#lib/components/ui/StepRail.svelte';
 	import CantMakeItForm from '../CantMakeItForm.svelte';
 	import type { PageProps } from './$types';
 
@@ -16,34 +17,36 @@
 
 <svelte:head><title>Can't make it · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap page-col narrow">
+<div class="page-wrap page-col">
 	<PageHeader title={"Can't make it?"} back={{ href: '/my', label: 'My Sundays' }} />
-	<div class="measure stack">
-		<Card pad="lg" label={canSwap ? 'Tell the coordinators' : undefined}>
-			{#if data.card && canSwap}
-				<CantMakeItForm
-					card={data.card}
-					coordinators={data.coordinators}
-					cover={data.cover}
-					result={form}
-				/>
-			{:else}
-				<EmptyState title="No Sunday to miss" icon="calendar">
-					{data.card
-						? "You're not on a job that day any more, so there is nothing to tell the coordinators."
-						: 'You have no job coming up, or that Sunday has already happened.'}
-					{#snippet action()}
-						<Button variant="secondary" href="/my">Back to My Sundays</Button>
-					{/snippet}
-				</EmptyState>
-			{/if}
-		</Card>
-		<Card title="What happens next" pad="flush">
-			<ol class="ui-list">
-				{#each steps as step (step)}
-					<ListRow title={step} />
-				{/each}
-			</ol>
-		</Card>
+	<div class="split-wrap">
+		<div class="split form-aside">
+			<div>
+				<Card pad="lg" label={canSwap ? 'Tell the coordinators' : undefined}>
+					{#if data.card && canSwap}
+						<CantMakeItForm
+							card={data.card}
+							coordinators={data.coordinators}
+							cover={data.cover}
+							result={form}
+						/>
+					{:else}
+						<EmptyState title="No Sunday to miss" icon="calendar">
+							{data.card
+								? "You're not on a job that day any more, so there is nothing to tell the coordinators."
+								: 'You have no job coming up, or that Sunday has already happened.'}
+							{#snippet action()}
+								<Button variant="secondary" href="/my">Back to My Sundays</Button>
+							{/snippet}
+						</EmptyState>
+					{/if}
+				</Card>
+			</div>
+			<aside class="split-sticky" aria-label="What happens next">
+				<Card pad="lg">
+					<StepRail title="What happens next" {steps} />
+				</Card>
+			</aside>
+		</div>
 	</div>
 </div>

@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { can } from '#lib/capabilities.js';
 	// My Sundays: one lead, the next shift (NextShift: when, arrive by, job, the answer, how ready
-	// you are, who is beside you and the ways into the day). Under it (beside it from 1280px) what
-	// needs you, with a count: cover asks and the open jobs you could do. Then the Sundays after
-	// it, Pending and Confirmed (confirm right in the row), "Get set up" until it is done or put
-	// away, and one line for your path. Lighter since 2026-11-30 (ACADEMY-PLAN phase 5): Your year
-	// is on Progress, news in For you, dates and the calendar in My details, help is /my/help.
-	// Learning lives in the Academy (/my/learn), not here.
+	// you are, who is beside you and the ways into the day), then "Your next Sundays", Pending and
+	// Confirmed (a quiet Confirm right in the row). From 1024px two columns: the ticket and the
+	// Sundays left; right, the "Get set up" checklist on top, then what needs you (cover asks, open
+	// jobs), fixes and notes, and one line for your path. On a phone one column, in the order of
+	// the `order` classes below (the page uses display: contents columns): lead, cover asks, open
+	// jobs, next Sundays, fixes, path, "Get set up". Lighter since 2026-11-30 (ACADEMY-PLAN phase 5):
+	// Your year is on Progress, news in For you, dates and the calendar in My details, help is
+	// /my/help. Learning lives in the Academy (/my/learn), not here.
 	// The lead follows the clock (service-status.ts): Live during your service (the checklist and
 	// "Something's wrong?" instead of the answer buttons), and once your last service that day
 	// has ended a calm "Thanks for serving today" over the NEXT Sunday's ticket.
@@ -189,11 +191,12 @@
 	<PageHeader title={welcome ? `Welcome, ${data.rota}` : `${hello}, ${data.rota}`} {status} />
 
 	<!-- One column on a phone, in this order: the next shift, what needs you (cover asks, open jobs),
-	     your next Sundays, fixes and news, your year, your path, "Get set up". From 1280px two
-	     columns: the shift and the Sundays on the left, what needs you and your numbers on the right. -->
+	     your next Sundays, fixes and news, your path, "Get set up". From 1024px two columns: the
+	     shift and the Sundays on the left; "Get set up" on top, then what needs you, fixes and
+	     your path on the right. -->
 	<div class="my">
 		<div class="mainc">
-			<div class="o1">
+			<div class="b-lead">
 				{#if shadow}
 					<ShadowHero plan={shadow} daysTo={shadowDays} />
 				{:else if next}
@@ -228,47 +231,48 @@
 
 			<!-- Getting started comes second on a phone: the hero (your next Sunday and "I'll be
 			     there") is always the first thing. -->
-			{#if welcome}<div style="order: 2">
+			{#if welcome}<div class="b-welcome">
 					<WelcomePanel {welcome} plan={data.newcomer.plan} firstRun={data.firstRun} />
 				</div>{/if}
 
-			{#if !bare}<Card
-					class="o4"
-					tour="next-sundays"
-					sem="next-sundays"
-					title="Your next Sundays"
-					titleId="next-sundays"
-					figure={later.length ? `${later.length}` : undefined}
-					link={next && (shadow || !next.jobs.length)
-						? { href: '/my/swap', label: 'Offer a swap' }
-						: undefined}
-					pad="flush"
-				>
-					{#if later.length}
-						<SundayList sundays={shown} {answers} oncant={(c) => (sheetFor = c)} />
-						{#if later.length > FIRST}
-							<p class="hint">
-								<Button
-									size="sm"
-									variant="secondary"
-									aria-expanded={showAll}
-									onclick={() => (showAll = !showAll)}
-								>
-									{showAll ? 'Show fewer Sundays' : `Show all ${later.length}`}
-								</Button>
-							</p>
+			{#if !bare}<div class="b-sundays">
+					<Card
+						tour="next-sundays"
+						sem="next-sundays"
+						title="Your next Sundays"
+						titleId="next-sundays"
+						figure={later.length ? `${later.length}` : undefined}
+						link={next && (shadow || !next.jobs.length)
+							? { href: '/my/swap', label: 'Offer a swap' }
+							: undefined}
+						pad="flush"
+					>
+						{#if later.length}
+							<SundayList sundays={shown} {answers} oncant={(c) => (sheetFor = c)} />
+							{#if later.length > FIRST}
+								<p class="hint">
+									<Button
+										size="sm"
+										variant="secondary"
+										aria-expanded={showAll}
+										onclick={() => (showAll = !showAll)}
+									>
+										{showAll ? 'Show fewer Sundays' : `Show all ${later.length}`}
+									</Button>
+								</p>
+							{/if}
+						{:else}
+							<p class="hint">Nothing else on the rota for you yet.</p>
 						{/if}
-					{:else}
-						<p class="hint">Nothing else on the rota for you yet.</p>
-					{/if}
-				</Card>{/if}
-
-			{#if showFirst && !welcome}<div class="o7" data-tour="first-run">
-					<FirstRunCard state={data.firstRun} calendar={data.calendar} />
-				</div>{:else if !welcome && installHint}<div class="o7"><InstallHint /></div>{/if}
+					</Card>
+				</div>{/if}
 		</div>
 		<div class="sidec">
-			<div class="o2" id="requests">
+			<!-- Last on a phone, on top of the right column from 1024px. -->
+			{#if showFirst && !welcome}<div class="b-first" data-tour="first-run">
+					<FirstRunCard state={data.firstRun} calendar={data.calendar} />
+				</div>{:else if !welcome && installHint}<div class="b-first"><InstallHint /></div>{/if}
+			<div class="b-requests" id="requests">
 				<CoverAsks
 					requests={data.requests}
 					result={form && 'request' in form
@@ -276,8 +280,10 @@
 						: null}
 				/>
 			</div>
-			<div class="o3" id="open-jobs"><OpenJobs jobs={data.openJobs} result={offerResult} /></div>
-			<div class="stack o5">
+			<div class="b-jobs" id="open-jobs">
+				<OpenJobs jobs={data.openJobs} result={offerResult} />
+			</div>
+			<div class="stack b-fixes">
 				{#if morning && next}
 					<BoardCard sem="fixes" id="fixes" title="Something's wrong?">
 						<!-- The one help door (DESIGN.md "One help door"): one row, one place. -->
@@ -296,7 +302,7 @@
 			</div>
 			<!-- One line for your path (ACADEMY-PLAN phase 5). Your year is on Progress, news is in
 			     For you, dates and the calendar are in My details. -->
-			{#if data.path && !bare}<div class="o6">
+			{#if data.path && !bare}<div class="b-path">
 					<Card sem="path" title="Your path" pad="flush">
 						<ul class="ui-list">
 							<ListRow
@@ -318,12 +324,3 @@
 </div>
 
 <CantMakeItSheet bind:card={sheetFor} coordinators={s.coordinators} cover={data.cover} />
-
-<style>
-	.hint {
-		margin: 0;
-		padding: var(--s-3) var(--s-5);
-		color: var(--ink3);
-		font-size: var(--t-sm);
-	}
-</style>

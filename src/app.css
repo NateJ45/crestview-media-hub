@@ -1795,93 +1795,105 @@ textarea.input {
 		background: var(--sf2);
 	}
 }
-.my {
-	display: flex;
-	flex-direction: column;
-	gap: var(--gutter);
-	min-width: 0;
-}
-.mainc,
-.sidec {
-	display: contents;
-}
-.my .o1 {
-	order: 1;
-}
-.my .o2 {
-	order: 2;
-}
-.my .o3 {
-	order: 3;
-}
-.my .o4 {
-	order: 4;
-}
-.my .o5 {
-	order: 5;
-}
-.my .o6 {
-	order: 6;
-}
-.my .o7 {
-	order: 7;
-}
-.my .o1:not(:has(*)),
-.my .o2:not(:has(*)),
-.my .o3:not(:has(*)),
-.my .o5:not(:has(*)) {
-	display: none;
-}
 /* Secondary content a phone leaves out (its page or tab is one tap away): hidden below 720px. */
 @media (max-width: 719.98px) {
 	.phone-hide {
 		display: none !important;
 	}
 }
-/* "You" on My Sundays: one compact card on a phone, the three full cards from 720px. */
-.my .you-narrow {
-	display: block;
+/* My Sundays board (docs/DESIGN.md "Page aside and interactive charts"): one column on a phone in order, two columns from 1024px. */
+/* One column on a phone: the columns step aside (display: contents) and order sets the order. */
+.my {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gutter);
+	min-width: 0;
 }
-.my .you-wide {
+.my .mainc,
+.my .sidec {
+	display: contents;
+}
+.my .b-lead {
+	order: 1;
+}
+.my .b-requests,
+.my .b-welcome {
+	order: 2;
+}
+.my .b-jobs {
+	order: 3;
+}
+.my .b-sundays {
+	order: 4;
+}
+.my .b-fixes {
+	order: 5;
+}
+.my .b-path {
+	order: 6;
+}
+.my .b-first {
+	order: 7;
+}
+.my .b-lead:not(:has(*)),
+.my .b-requests:not(:has(*)),
+.my .b-jobs:not(:has(*)),
+.my .b-fixes:not(:has(*)) {
 	display: none;
 }
-@media (min-width: 720px) {
-	.my .you-narrow {
-		display: none;
-	}
-	.my .you-wide {
-		display: block;
-	}
-}
-@media (min-width: 1280px) {
+/* From 1024px: the ticket and the Sundays left; the checklist, what needs you and the path right. */
+@media (min-width: 1024px) {
 	.my {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(22rem, 26rem);
+		grid-template-columns: minmax(0, 1.35fr) minmax(20rem, 1fr);
 		align-items: start;
 	}
-	.mainc,
-	.sidec {
+	.my .mainc,
+	.my .sidec {
 		display: flex;
 		flex-direction: column;
 		gap: var(--gutter);
 		min-width: 0;
 	}
+	.my .b-first {
+		order: -1;
+	}
 }
 
-/* My details (profiles): two columns of forms side by side once there is room. */
-.profile-cols {
+.my .hint {
+	margin: 0;
+	padding: var(--s-3) var(--s-5);
+	color: var(--ink3);
+	font-size: var(--t-sm);
+}
+
+/* Split pages (docs/DESIGN.md "Settings sections"): two columns from 52rem of page width. The
+   container is the wrapper (an element cannot query its own size). `form-aside` keeps a 40rem
+   form beside a narrower column; `.split-sticky` sticks under the rail. */
+.split-wrap {
+	container: split / inline-size;
+	min-width: 0;
+}
+.split {
 	display: grid;
 	gap: var(--gutter);
 	align-items: start;
-	grid-template-columns: minmax(0, 720px);
-}
-.profile-cols > .stack {
 	min-width: 0;
-	gap: var(--gutter);
 }
-@media (min-width: 1280px) {
-	.profile-cols {
-		grid-template-columns: repeat(2, minmax(0, 720px));
+.split > * {
+	min-width: 0;
+}
+@container split (min-width: 52rem) {
+	.split {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.split.form-aside {
+		grid-template-columns: minmax(0, 40rem) minmax(16rem, 26rem);
+		gap: var(--s-6);
+	}
+	.split-sticky {
+		position: sticky;
+		top: calc(var(--rail-top, 0px) + var(--s-4));
 	}
 }
 

@@ -1,8 +1,11 @@
 <script lang="ts">
-	// "Get set up" on My Sundays: a few first steps with a ring for progress (the Monarch
-	// getting-started card, DESIGN.md "References"). Each step has its own control; a done step
-	// folds to its title and a tick. Remembered in D1 per person (first_run), never on the
-	// device. "Not now" puts the card away; it also goes once every step is done.
+	// "Get set up" on My Sundays: a slim checklist (the Monarch getting-started card, DESIGN.md
+	// "References"). The header says "2 of 5" over a thin meter; each step is one whole-row button
+	// with a status mark (an empty ring to do, a ticked circle when done) and a chevron. A done
+	// step is greyed with a tick and no controls. Pressing a to-do row opens ONLY that row's own
+	// control under it, one at a time, nothing open at first. Remembered in D1 per person
+	// (first_run), never on the device. "Not now" puts the card away; it also goes once every
+	// step is done. The inline variant (inside the Welcome card) keeps its own numbered tiles.
 	import { onMount, untrack } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import ThemeChoice from '../ThemeChoice.svelte';
@@ -11,6 +14,7 @@
 	import CalendarSubscribe from './CalendarSubscribe.svelte';
 	import InstallSteps from '../pwa/InstallSteps.svelte';
 	import { postAction } from '#lib/forms/enhance.js';
+	import { appear } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { firstRunSteps, type FirstRunState, type FirstRunStep } from '#lib/first-run.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
@@ -38,18 +42,15 @@
 	});
 	let away = $state(false);
 	const count = $derived(steps.filter((s) => done.includes(s.id)).length);
-	// Folded as soon as one step is done, and always on a phone until asked: the card is then one
-	// header row with its count, and "Show steps" opens the list.
-	// svelte-ignore state_referenced_locally
-	let open = $state(
-		count === 0 &&
-			(typeof matchMedia === 'undefined' || !matchMedia('(max-width: 719.98px)').matches)
-	);
+	// One row open at a time (accordion); nothing is open at first.
+	const uid = $props.id();
+	let openId = $state<FirstRunStep | null>(null);
 	const all = $derived(count === steps.length);
 
 	async function mark(step: FirstRunStep) {
 		if (done.includes(step)) return;
 		done = [...done, step];
+		if (openId === step) openId = null;
 		try {
 			await postAction('/my/get-set-up?/step', { step });
 		} catch (e) {
@@ -75,8 +76,58 @@
 	});
 </script>
 
+{#snippet controls(id: FirstRunStep)}
+	{#if id === 'tour'}
+		<p class="how">Thirty seconds: where everything is.</p>
+		<p>
+			<Button
+				size="sm"
+				variant="secondary"
+				icon="play"
+				onclick={() => tourStore.start('welcome-team')}
+			>
+				Start the tour
+			</Button>
+		</p>
+	{:else if id === 'profile'}
+		<p class="how">A picture and a line about you, so new people know who is who.</p>
+		<p>
+			<Button size="sm" variant="secondary" icon="user" href="/my/details#profile">
+				Set up my profile
+			</Button>
+		</p>
+	{:else if id === 'calendar' && calendar}
+		<CalendarSubscribe links={calendar} onused={() => mark('calendar')} />
+	{:else if id === 'appearance'}
+		<div class="choices">
+			<ThemeChoice compact />
+			<TextSizeChoice compact />
+		</div>
+		<p>
+			<Button size="sm" variant="secondary" onclick={() => mark('appearance')}>
+				That suits me
+			</Button>
+		</p>
+	{:else if id === 'learn'}
+		<form method="POST" action="/my/get-set-up?/step">
+			<input type="hidden" name="step" value="learn" />
+			<input type="hidden" name="next" value="/my/learn" />
+			<Button type="submit" size="sm" variant="secondary" icon="route">
+				Open my learning path
+			</Button>
+		</form>
+	{:else if id === 'home-screen'}
+		<InstallSteps compact oninstalled={() => mark('home-screen')} />
+		<p>
+			<Button size="sm" variant="secondary" onclick={() => mark('home-screen')}>
+				I've added it
+			</Button>
+		</p>
+	{/if}
+{/snippet}
+
 {#snippet list()}
-	<ol class="steps" class:inline>
+	<ol class="steps inline">
 		{#each steps as s, i (s.id)}
 			{@const ok = done.includes(s.id)}
 			<li class:ok>
@@ -87,55 +138,7 @@
 					<p class="t">
 						{s.title}{#if ok}<span class="visually-hidden">, done</span>{/if}
 					</p>
-					{#if !ok}
-						{#if s.id === 'tour'}
-							<p class="how">Thirty seconds: where everything is.</p>
-							<p>
-								<Button
-									size="sm"
-									variant="secondary"
-									icon="play"
-									onclick={() => tourStore.start('welcome-team')}
-								>
-									Start the tour
-								</Button>
-							</p>
-						{:else if s.id === 'profile'}
-							<p class="how">A picture and a line about you, so new people know who is who.</p>
-							<p>
-								<Button size="sm" variant="secondary" icon="user" href="/my/details#profile">
-									Set up my profile
-								</Button>
-							</p>
-						{:else if s.id === 'calendar' && calendar}
-							<CalendarSubscribe links={calendar} onused={() => mark('calendar')} />
-						{:else if s.id === 'appearance'}
-							<div class="choices">
-								<ThemeChoice compact />
-								<TextSizeChoice compact />
-							</div>
-							<p>
-								<Button size="sm" variant="secondary" onclick={() => mark('appearance')}>
-									That suits me
-								</Button>
-							</p>
-						{:else if s.id === 'learn'}
-							<form method="POST" action="/my/get-set-up?/step">
-								<input type="hidden" name="step" value="learn" />
-								<input type="hidden" name="next" value="/my/learn" />
-								<Button type="submit" size="sm" variant="secondary" icon="route">
-									Open my learning path
-								</Button>
-							</form>
-						{:else if s.id === 'home-screen'}
-							<InstallSteps compact oninstalled={() => mark('home-screen')} />
-							<p>
-								<Button size="sm" variant="secondary" onclick={() => mark('home-screen')}>
-									I've added it
-								</Button>
-							</p>
-						{/if}
-					{/if}
+					{#if !ok}{@render controls(s.id)}{/if}
 				</div>
 			</li>
 		{/each}
@@ -148,101 +151,152 @@
 	{:else}
 		<Card sem="get-set-up" title="Get set up" figure="{count} of {steps.length}" pad="flush">
 			{#snippet action()}
-				<span class="wide">
-					<Button size="sm" variant="quiet" onclick={notNow}>Not now</Button>
-				</span>
-				<Button
-					size="sm"
-					variant="quiet"
-					aria-expanded={open}
-					aria-controls="fr-body"
-					onclick={() => (open = !open)}
-				>
-					{open ? 'Hide steps' : 'Show steps'}
-				</Button>
+				<Button size="sm" variant="quiet" onclick={notNow}>Not now</Button>
 			{/snippet}
-			<div class="fr-body" class:open id="fr-body">
-				<div class="fr">
-					<div class="meter">
-						<SegMeter value={count} max={steps.length} label="Steps done" unit="done" thin />
-					</div>
-					{@render list()}
-				</div>
-				<p class="narrow away">
-					<Button size="sm" variant="quiet" onclick={notNow}>Not now</Button>
-				</p>
+			<div class="meter">
+				<SegMeter value={count} max={steps.length} label="Steps done" unit="done" thin />
 			</div>
+			<ul class="rows">
+				{#each steps as s (s.id)}
+					{@const ok = done.includes(s.id)}
+					{@const isOpen = openId === s.id}
+					<li class="row" class:ok>
+						{#if ok}
+							<div class="head">
+								<span class="mk on" aria-hidden="true">
+									<Icon name="check" size={16} stroke={3} />
+								</span>
+								<span class="rt">{s.title}<span class="visually-hidden">, done</span></span>
+							</div>
+						{:else}
+							<button
+								type="button"
+								class="head"
+								aria-expanded={isOpen}
+								aria-controls="fr-{uid}-{s.id}"
+								onclick={() => (openId = isOpen ? null : s.id)}
+							>
+								<span class="mk" aria-hidden="true"></span>
+								<span class="rt">{s.title}</span>
+								<span class="cv" class:open={isOpen} aria-hidden="true">
+									<Icon name="chevron" size={20} />
+								</span>
+							</button>
+							<div class="panel" id="fr-{uid}-{s.id}" hidden={!isOpen}>
+								{#if isOpen}<div class="inner" in:appear>{@render controls(s.id)}</div>{/if}
+							</div>
+						{/if}
+					</li>
+				{/each}
+			</ul>
 		</Card>
 	{/if}
 {/if}
 
 <style>
-	.fr-body {
-		padding: var(--s-5);
-	}
-	.narrow {
-		display: none;
-	}
-	.away {
-		margin: var(--s-3) 0 0;
-	}
-	.fr-body:not(.open) {
-		display: none;
-	}
-	@media (max-width: 719.98px) {
-		.wide {
-			display: none;
-		}
-		.narrow {
-			display: contents;
-		}
-		.away {
-			display: block;
-		}
-	}
-	.fr {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-4) var(--s-5);
-		align-items: flex-start;
-	}
 	.meter {
-		flex: 1 1 100%;
+		padding: var(--s-3) var(--card-pad) var(--s-2);
+	}
+	.rows {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.row + .row {
+		border-top: 1px solid var(--ln);
+	}
+	.head {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		width: 100%;
+		min-height: var(--tap);
+		padding: var(--s-2) var(--card-pad);
+		border: 0;
+		background: transparent;
+		color: var(--ink);
+		font: inherit;
+		text-align: left;
+	}
+	button.head {
+		cursor: pointer;
+		transition: background-color var(--dur-1) var(--press);
+	}
+	button.head:hover {
+		background: var(--sf2);
+	}
+	button.head:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
+	}
+	.mk {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 24px;
+		height: 24px;
+		border-radius: 50%;
+		box-shadow: inset 0 0 0 2px var(--ln);
+	}
+	.mk.on {
+		background: var(--ok);
+		box-shadow: none;
+		color: var(--sf);
+	}
+	.rt {
+		flex: 1;
 		min-width: 0;
+		font-weight: 600;
+	}
+	.row.ok .rt {
+		color: var(--ink3);
+		font-weight: 500;
+	}
+	.cv {
+		flex: none;
+		display: grid;
+		color: var(--ink3);
+	}
+	.cv :global(svg) {
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.cv.open :global(svg) {
+		transform: rotate(90deg);
+	}
+	.panel[hidden] {
+		display: none;
+	}
+	.inner {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		padding: var(--s-1) var(--card-pad) var(--s-4) calc(var(--card-pad) + 24px + var(--s-3));
+	}
+	.inner :global(p) {
+		margin: 0;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.cv :global(svg) {
+			transition: none;
+		}
 	}
 	/* Inline: each step is a tile of the Welcome card's grid (the list itself steps aside). */
+	.steps {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
 	.steps.inline {
 		display: contents;
 	}
 	.steps.inline li {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
 		padding: var(--s-4);
 		border-radius: var(--r-md);
 		background: var(--sf2);
 		box-shadow: inset 0 0 0 1px var(--ln);
-	}
-	.steps {
-		flex: 1 1 260px;
-		min-width: 0;
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-4);
-	}
-	/* Wide: the steps sit in two columns, so the card is half as tall. */
-	@media (min-width: 1024px) {
-		.steps:not(.inline) {
-			display: grid;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: var(--s-4) var(--s-6);
-			align-items: start;
-		}
-	}
-	.steps li {
-		display: flex;
-		gap: var(--s-3);
-		align-items: flex-start;
 	}
 	.mark {
 		flex: none;
