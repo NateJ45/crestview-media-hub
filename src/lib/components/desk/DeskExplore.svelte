@@ -5,7 +5,7 @@
 	// screen-reader path (arrow keys move through it). A tap on the picture picks the nearest
 	// control, with a 44px hit area however small the real one is. No pictures (or one that
 	// fails to load) shows the flat drawing instead; the words work the same.
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import { Button, Segmented } from '#lib/components/ui/index.js';
 	import DeskSketch from './DeskSketch.svelte';
@@ -71,6 +71,8 @@
 	// On a phone the whole desk is too small to read, so each control opens in its best view.
 	const narrow = () => typeof matchMedia === 'function' && matchMedia('(max-width: 699px)').matches;
 	onMount(() => {
+		// From the wide layout every group starts open: there is room, and the list scrolls inside.
+		if (matchMedia('(min-width: 1100px)').matches) openAreas = new Set(DESK_AREAS.map((a) => a.id));
 		if (!set || !narrow()) return;
 		const v = viewFor(ctrl.ids, set.boxes, set.views, ctrl.view, ctrl.view);
 		if (v) view = v as DeskViewId;
@@ -100,9 +102,27 @@
 		if (i >= 0) index = i;
 	}
 
+	// The list is folded by area: the group holding the picked control is always open, so a tap on
+	// the picture, Previous and Next all show where the control sits. People can fold any other.
+	let openAreas = $state(new Set<string>([DESK_CONTROLS[first].area]));
+	$effect(() => {
+		const area = ctrl.area;
+		if (!openAreas.has(area)) openAreas = new Set([...openAreas, area]);
+	});
+	function folded(id: string, open: boolean) {
+		if (open === openAreas.has(id)) return;
+		const next = new Set(openAreas);
+		if (open) next.add(id);
+		else next.delete(id);
+		openAreas = next;
+	}
+	const inArea = (id: string) => DESK_CONTROLS.filter((d) => d.area === id);
+
 	// The list: arrow keys, Home and End move through the controls and pick as they go.
 	let list = $state<HTMLElement>();
-	function keys(e: KeyboardEvent) {
+	async function keys(e: KeyboardEvent) {
+		// Only from a control button: on a group's summary the keys keep their own meaning.
+		if (!(e.target as HTMLElement).closest('button[data-key]')) return;
 		const moves: Record<string, number> = {
 			ArrowDown: index + 1,
 			ArrowRight: index + 1,
@@ -115,6 +135,7 @@
 		if (to === undefined) return;
 		e.preventDefault();
 		go(to);
+		await tick();
 		const btn = list?.querySelector<HTMLElement>(`[data-key="${DESK_CONTROLS[index].key}"]`);
 		btn?.focus();
 	}
@@ -375,8 +396,18 @@
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div class="groups" bind:this={list} onkeydown={keys}>
 			{#each DESK_AREAS as a (a.id)}
-				<div class="group" role="group" aria-labelledby="desk-area-{a.id}">
-					<h3 id="desk-area-{a.id}">{a.label}</h3>
+				{@const here = inArea(a.id)}
+				<details
+					class="group"
+					open={openAreas.has(a.id)}
+					ontoggle={(e) => folded(a.id, e.currentTarget.open)}
+				>
+					<summary>
+						<span class="chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
+						<span class="area">{a.label}</span>
+						{#if ctrl.area === a.id}<span class="here">Picked</span>{/if}
+						<span class="n">{here.length}</span>
+					</summary>
 					<ul>
 						{#each DESK_CONTROLS as d, i (d.key)}
 							{#if d.area === a.id}
@@ -394,7 +425,7 @@
 							{/if}
 						{/each}
 					</ul>
-				</div>
+				</details>
 			{/each}
 		</div>
 	</section>
@@ -793,7 +824,8 @@
 	}
 	.groups {
 		display: grid;
-		gap: var(--s-3);
+		gap: var(--s-2);
+		align-items: start;
 	}
 	@container (min-width: 36rem) {
 		.groups {
@@ -805,11 +837,66 @@
 			grid-template-columns: minmax(0, 1fr);
 		}
 	}
-	h3 {
-		margin: 0 0 4px;
-		color: var(--ink2);
+	/* One folded group per area of the desk: a summary row, then its controls. */
+	.group {
+		border-radius: var(--r-md);
+		background: var(--sf2);
+	}
+	summary {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--row-list);
+		padding: 0 var(--s-3);
+		border-radius: var(--r-md);
+		color: var(--ink);
 		font-size: var(--t-sm);
 		font-weight: 650;
+		cursor: pointer;
+		list-style: none;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	summary:focus-visible,
+	li button:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
+	}
+	.area {
+		flex: 1;
+		min-width: 0;
+	}
+	.chev {
+		display: grid;
+		flex: none;
+		color: var(--ink2);
+	}
+	.group[open] .chev {
+		rotate: 90deg;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.chev {
+			transition: rotate var(--dur-swap) var(--ease-out);
+		}
+	}
+	.n,
+	.here {
+		flex: none;
+		padding: 1px 8px;
+		border-radius: var(--r-pill);
+		background: var(--card);
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: 500;
+	}
+	.here {
+		background: var(--accbg);
+		color: var(--ink);
+		font-weight: 650;
+	}
+	.group ul {
+		padding: 0 var(--s-1) var(--s-1);
 	}
 	ul {
 		display: grid;

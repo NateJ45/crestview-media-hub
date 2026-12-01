@@ -1,5 +1,6 @@
 <script lang="ts">
-	// Every badge as a compact tile in a block per group: an emblem (the plate follows the tier,
+	// Every badge as a compact tile under a heading line per group (plain surface, a hairline between
+	// groups, no wells): an emblem (the plate follows the tier,
 	// job badges use the job's colour), the name, and the tier as a coloured word with a check or
 	// a lock. A group never splits across rows. How to earn a
 	// badge is in one shared detail panel that follows click or keyboard focus (also on touch),
@@ -9,7 +10,7 @@
 	import { BADGES, BADGE_GROUPS, TIERS, type Badge } from '#lib/badges.js';
 	import { rise } from '#lib/motion.js';
 
-	let { earned }: { earned: string[] } = $props();
+	let { earned, start = null }: { earned: string[]; start?: string | null } = $props();
 	const have = $derived(new Set(earned));
 	const stateOf = (b: Badge) => (have.has(b.id) ? 'earned' : b.hidden ? 'hidden' : 'locked');
 	const groups = $derived(
@@ -159,7 +160,7 @@
 	/* A block is as wide as its own tiles (n of them), so a group of five is one row of five, never
 		four and one; blocks share what is left of the row by their size. */
 	.grp {
-		flex: var(--n) 1 calc(var(--n) * 4.9rem + var(--s-3) * 2 + var(--s-1) * (var(--n) - 1));
+		flex: var(--n) 1 calc(var(--n) * 4.9rem + var(--s-1) * (var(--n) - 1));
 		max-width: 100%;
 		display: flex;
 		flex-direction: column;

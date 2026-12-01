@@ -119,12 +119,10 @@
 		white-space: nowrap;
 	}
 	.compact {
-		flex: 1;
-		justify-content: space-between;
+		justify-content: flex-start;
 	}
 	.compact .q {
 		min-height: 0;
-		flex: 1;
 		padding: var(--s-2);
 		gap: var(--s-2);
 	}

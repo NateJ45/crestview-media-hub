@@ -9,12 +9,10 @@
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
 	import PathTrack from '#lib/components/training/PathTrack.svelte';
 	import NextStepFab from '#lib/components/training/NextStepFab.svelte';
-	import LevelChip from '#lib/components/game/LevelChip.svelte';
-	import RankRail from '#lib/components/console/RankRail.svelte';
 	import { haptic } from '#lib/motion.js';
 	import { tick } from 'svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { Badge, Button, Card, ListRow, PageAside, Ring, Tabs } from '#lib/components/ui/index.js';
+	import { Badge, Button, Card, ListRow, PageAside, Tabs } from '#lib/components/ui/index.js';
 	import { guideJobs } from '#lib/academy-library.js';
 	import TellUs from './TellUs.svelte';
 	import TrainerPathLead from '#lib/components/trainers/TrainerPathLead.svelte';
@@ -39,8 +37,6 @@
 	const guideTitle = (slug: string) =>
 		data.guides.find((g) => g.slug === slug)?.title ?? 'the guide';
 	let busy = $state<string | null>(null);
-	// Goes up each time you tick a step here: the rank rail gives the earned moment.
-	let bump = $state(0);
 	let ticking = false;
 	const needs = $derived(pathNeeds(path.steps));
 	// The job's trainer, for the "start here" block (DESIGN.md "Trainers").
@@ -124,25 +120,6 @@
 				</Card>
 			{/if}
 
-			<!-- Phone: the level and the rank strip are on Progress and in the card (about 190px). -->
-			{#if data.gameLevel}
-				<div class="phone-hide">
-					<LevelChip
-						level={data.gameLevel.level}
-						title={data.gameLevel.title}
-						xp={data.gameLevel.xp}
-					/>
-				</div>
-			{/if}
-			<div class="phone-hide">
-				<RankRail
-					level={path.level}
-					done={needs.done}
-					total={needs.total}
-					tone={path.tone as Tone}
-					{bump}
-				/>
-			</div>
 			<p class="pa-text mastery">
 				<strong>{needs.done} of {needs.total}</strong> steps to sign-off
 			</p>
@@ -172,7 +149,6 @@
 								after: (r) => {
 									// Only a tick counts as earned, not taking one off.
 									if (r.type === 'success' && ticking) {
-										bump += 1;
 										haptic('tap');
 									}
 								}
@@ -280,22 +256,12 @@
 						<EditThis href="/admin/paths/{path.job}" />
 					{/if}
 				{/snippet}
-				<div class="pa-row">
-					<Ring
-						value={needs.done}
-						max={needs.total}
-						label="Steps done on the {path.label} path"
-						unit="steps done"
-						size={96}
-						color="var(--{path.tone})"
-					/>
-					<div class="pa-words">
-						<strong>{stepsLeftWords(needs.left)}</strong>
-						<span class="pa-flex">
-							The Training tab says:
-							<Badge tone={levelTone(path.level)}>{path.level || 'Not filled in yet'}</Badge>
-						</span>
-					</div>
+				<div class="pa-words">
+					<strong>{stepsLeftWords(needs.left)}</strong>
+					<span class="pa-flex">
+						The Training tab says:
+						<Badge tone={levelTone(path.level)}>{path.level || 'Not filled in yet'}</Badge>
+					</span>
 				</div>
 				{#if needs.next}
 					<p class="pa-text"><span>Next:</span> {needs.next.title}</p>
