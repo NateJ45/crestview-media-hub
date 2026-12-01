@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	currentSection,
 	dockOwner,
+	editSlugFor,
 	isCurrent,
 	jobFromHref,
 	nextCorners,
@@ -115,5 +116,18 @@ describe('dockOwner', () => {
 		expect(dockOwner(currentSection(at('questions'), 1000))).toBe('join');
 		expect(dockOwner(currentSection(at('roles'), 1000))).toBe('join');
 		expect(dockOwner(currentSection(at('moments'), 1000))).toBe('sunday');
+	});
+});
+
+describe('editSlugFor', () => {
+	it('knows the five editable public pages and nothing else', () => {
+		expect(editSlugFor('/')).toBe('home');
+		expect(editSlugFor('/creative/')).toBe('creative');
+		expect(editSlugFor('/try/thanks')).toBeNull();
+		expect(editSlugFor('/sign-in')).toBeNull();
+	});
+	it('agrees with the page registry', async () => {
+		const { PAGE_INFO } = await import('#lib/content/pages/index.js');
+		for (const p of PAGE_INFO) expect(editSlugFor(p.path), p.path).toBe(p.slug);
 	});
 });

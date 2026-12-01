@@ -23,6 +23,7 @@
 	import { can } from '#lib/capabilities.js';
 	import { drillHref, drillsForPath } from '#lib/practice/drills.js';
 	import { page } from '$app/state';
+	import EditThis from '#lib/components/content/EditThis.svelte';
 	import PathPicker from '#lib/components/academy/PathPicker.svelte';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
@@ -274,6 +275,11 @@
 
 		{#snippet aside()}
 			<Card title={path.title} job={path.tone as Tone}>
+				{#snippet action()}
+					{#if can(page.data.myRoles, 'training.edit')}
+						<EditThis href="/admin/paths/{path.job}" />
+					{/if}
+				{/snippet}
 				<div class="pa-row">
 					<Ring
 						value={needs.done}

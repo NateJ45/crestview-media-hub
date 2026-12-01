@@ -1,0 +1,235 @@
+// Hub settings over the real migrations: defaults when nothing is saved, merge, validation,
+// save publishes at once with its note and revision, restore, and who may open the screen.
+// Placeholder links only.
+import { beforeEach, describe, expect, it } from 'vitest';
+import { isHttpError } from '@sveltejs/kit';
+import type { AnyRole } from '#lib/capabilities.js';
+import {
+	HUB_SETTINGS_DEFAULTS,
+	SETTINGS_KIND,
+	SETTINGS_SLUG,
+	mergeHubSettings,
+	validateHubSettings
+} from '#lib/hub-settings.js';
+import { memoryD1 } from './d1-sqlite.testutil';
+import { getBySlug, listRevisions } from './documents';
+import { getHubSettings, restoreHubSettings, saveHubSettings } from './hub-settings';
+
+const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
+(globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
+	env
+};
+const screen = await import('../../routes/(admin)/admin/content/settings/+page.server.js');
+
+const mine = {
+	joinFormUrl: 'https://example.com/join',
+	trainingFormUrl: 'https://example.com/training',
+	problemFormUrl: 'https://example.com/problem',
+	checked: { desk: true, slides: false, stream: false, order: true }
+};
+
+const locals = (roles: AnyRole[]): App.Locals => ({
+	user: { id: 'u1', email: 'pat@example.com', name: 'Pat' },
+	rota: 'Pat',
+	role: roles.includes('coordinator') ? 'coordinator' : 'volunteer',
+	roles,
+	shared: false,
+	onRota: true
+});
+const url = new URL('https://hub.example/admin/content/settings');
+const form = (o: Record<string, string>) => {
+	const f = new FormData();
+	for (const [k, v] of Object.entries(o)) f.set(k, v);
+	return new Request('https://hub.example/x', { method: 'POST', body: f });
+};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const call = (fn: any, ev: Record<string, unknown>) => fn({ url, depends: () => {}, ...ev });
+
+beforeEach(() => {
+	env.DB = memoryD1();
+});
+
+describe('mergeHubSettings', () => {
+	it('is the defaults for nothing, junk or an empty object', () => {
+		for (const m of [undefined, null, 'x', [], {}])
+			expect(mergeHubSettings(m)).toEqual(HUB_SETTINGS_DEFAULTS);
+	});
+	it('keeps what is valid and falls back field by field', () => {
+		const s = mergeHubSettings({
+			joinFormUrl: ' https://example.com/join ',
+			trainingFormUrl: 'javascript:alert(1)',
+			problemFormUrl: 42,
+			checked: { desk: true, slides: 'yes' }
+		});
+		expect(s.joinFormUrl).toBe('https://example.com/join');
+		expect(s.trainingFormUrl).toBe(HUB_SETTINGS_DEFAULTS.trainingFormUrl);
+		expect(s.problemFormUrl).toBe(HUB_SETTINGS_DEFAULTS.problemFormUrl);
+		expect(s.checked).toEqual({ ...HUB_SETTINGS_DEFAULTS.checked, desk: true });
+	});
+});
+
+describe('validateHubSettings', () => {
+	it('accepts good settings', () => {
+		expect(validateHubSettings(mine)).toEqual({ ok: true, settings: mine });
+	});
+	it('puts a problem beside each bad link', () => {
+		const r = validateHubSettings({
+			...mine,
+			joinFormUrl: '',
+			trainingFormUrl: 'mailto:pat@example.com',
+			problemFormUrl: 'https://example.com/' + 'a'.repeat(600)
+		});
+		expect(r.ok).toBe(false);
+		if (!r.ok)
+			expect(r.problems.map((p) => p.field)).toEqual([
+				'joinFormUrl',
+				'trainingFormUrl',
+				'problemFormUrl'
+			]);
+	});
+	it('refuses spaces and non-web links', () => {
+		for (const bad of ['/relative', 'ftp://example.com', 'https://exa mple.com', 'example.com'])
+			expect(validateHubSettings({ ...mine, joinFormUrl: bad }).ok).toBe(false);
+	});
+	it('wants a yes or no for every mark', () => {
+		expect(validateHubSettings({ ...mine, checked: { desk: true } }).ok).toBe(false);
+	});
+});
+
+describe('getHubSettings and saveHubSettings', () => {
+	it('gives the defaults when nothing is saved', async () => {
+		expect(await getHubSettings(env.DB)).toEqual(HUB_SETTINGS_DEFAULTS);
+	});
+	it('gives the defaults when the read fails', async () => {
+		const broken = {
+			prepare: () => {
+				throw new Error('down');
+			}
+		} as unknown as D1Database;
+		expect(await getHubSettings(broken)).toEqual(HUB_SETTINGS_DEFAULTS);
+	});
+	it('creates the document and publishes at once, with the note and a revision', async () => {
+		const r = await saveHubSettings(env.DB, mine, 'Marked the desk checked', 'Pat');
+		expect(r.ok).toBe(true);
+		expect(await getHubSettings(env.DB)).toEqual(mine);
+		const doc = (await getBySlug(env.DB, SETTINGS_KIND, SETTINGS_SLUG))!;
+		expect(doc.status).toBe('published');
+		expect(doc.hasChanges).toBe(false);
+		const revs = await listRevisions(env.DB, doc.id);
+		expect(revs.map((x) => x.action)).toEqual(['publish', 'save', 'create']);
+		expect(revs[0]).toMatchObject({ note: 'Marked the desk checked', editedBy: 'Pat' });
+	});
+	it('a second save replaces the live settings and keeps the history', async () => {
+		await saveHubSettings(env.DB, mine, 'First', 'Pat');
+		const next = { ...mine, checked: { ...mine.checked, slides: true } };
+		await saveHubSettings(env.DB, next, 'Slides checked', 'Pat');
+		expect((await getHubSettings(env.DB)).checked.slides).toBe(true);
+		const doc = (await getBySlug(env.DB, SETTINGS_KIND, SETTINGS_SLUG))!;
+		expect((await listRevisions(env.DB, doc.id)).length).toBe(5);
+	});
+	it('refuses a save from a stale screen', async () => {
+		await saveHubSettings(env.DB, mine, 'First', 'Pat');
+		const r = await saveHubSettings(env.DB, mine, 'Second', 'Pat', '2000-01-01T00:00:00.000Z');
+		expect(r).toMatchObject({ ok: false, problem: 'conflict' });
+	});
+});
+
+describe('restoreHubSettings', () => {
+	it('brings an old version back and makes it live at once', async () => {
+		await saveHubSettings(env.DB, mine, 'First', 'Pat');
+		await saveHubSettings(
+			env.DB,
+			{ ...mine, joinFormUrl: 'https://example.com/other' },
+			'Changed link',
+			'Pat'
+		);
+		const doc = (await getBySlug(env.DB, SETTINGS_KIND, SETTINGS_SLUG))!;
+		const first = (await listRevisions(env.DB, doc.id)).find(
+			(r) => r.action === 'publish' && r.note === 'First'
+		)!;
+		const r = await restoreHubSettings(env.DB, Number(first.id), 'Jordan');
+		expect(r.ok).toBe(true);
+		expect((await getHubSettings(env.DB)).joinFormUrl).toBe('https://example.com/join');
+		const after = (await getBySlug(env.DB, SETTINGS_KIND, SETTINGS_SLUG))!;
+		expect(after.hasChanges).toBe(false);
+	});
+	it('says so when nothing was ever saved', async () => {
+		expect(await restoreHubSettings(env.DB, 1, 'Pat')).toMatchObject({
+			ok: false,
+			problem: 'not-found'
+		});
+	});
+});
+
+describe('/admin/content/settings', () => {
+	const post = (extra: Record<string, string> = {}) =>
+		form({
+			joinFormUrl: mine.joinFormUrl,
+			trainingFormUrl: mine.trainingFormUrl,
+			problemFormUrl: mine.problemFormUrl,
+			checked_desk: 'on',
+			checked_order: 'on',
+			note: 'Checked the desk',
+			...extra
+		});
+
+	it('is closed to a volunteer, load and actions alike', async () => {
+		for (const fn of [screen.load, screen.actions.save, screen.actions.restore]) {
+			try {
+				await call(fn, { locals: locals(['volunteer']), request: post() });
+				expect.unreachable();
+			} catch (e) {
+				expect(isHttpError(e) && e.status).toBe(403);
+			}
+		}
+		expect(await getBySlug(env.DB, SETTINGS_KIND, SETTINGS_SLUG)).toBeNull();
+	});
+	it('opens on the defaults for an editor', async () => {
+		const d = await call(screen.load, { locals: locals(['volunteer', 'editor']) });
+		expect(d.settings).toEqual(HUB_SETTINGS_DEFAULTS);
+		expect(d.doc).toBeNull();
+	});
+	it('saves, goes live, and shows the history', async () => {
+		const ed = locals(['volunteer', 'editor']);
+		const r = await call(screen.actions.save, { locals: ed, request: post() });
+		expect(r.message).toMatch(/live now/);
+		expect(await getHubSettings(env.DB)).toEqual(mine);
+		const d = await call(screen.load, { locals: ed });
+		expect(d.doc.published.by).toBe('Pat');
+		expect(d.revisions[0]).toMatchObject({ action: 'publish', note: 'Checked the desk' });
+	});
+	it('puts problems beside the fields and writes nothing', async () => {
+		const r = await call(screen.actions.save, {
+			locals: locals(['coordinator']),
+			request: post({ joinFormUrl: 'not a link' })
+		});
+		expect(r.status).toBe(400);
+		expect(r.data.problems[0].field).toBe('joinFormUrl');
+		expect(r.data.values.joinFormUrl).toBe('not a link');
+		expect(await getBySlug(env.DB, SETTINGS_KIND, SETTINGS_SLUG)).toBeNull();
+	});
+	it('wants a note', async () => {
+		const r = await call(screen.actions.save, {
+			locals: locals(['coordinator']),
+			request: post({ note: '  ' })
+		});
+		expect(r.status).toBe(400);
+		expect(r.data.problems[0].field).toBe('note');
+	});
+	it('restores an older version, live at once', async () => {
+		const ed = locals(['coordinator']);
+		await call(screen.actions.save, { locals: ed, request: post() });
+		await call(screen.actions.save, {
+			locals: ed,
+			request: post({ joinFormUrl: 'https://example.com/changed', note: 'New link' })
+		});
+		const d = await call(screen.load, { locals: ed });
+		const old = d.revisions.find((r: { note: string }) => r.note === 'Checked the desk');
+		const r = await call(screen.actions.restore, {
+			locals: ed,
+			request: form({ revision: String(old.id) })
+		});
+		expect(r.restored).toBe(true);
+		expect((await getHubSettings(env.DB)).joinFormUrl).toBe(mine.joinFormUrl);
+	});
+});

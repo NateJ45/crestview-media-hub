@@ -4,16 +4,18 @@ import { env } from 'cloudflare:workers';
 import { todayIso } from './db.js';
 import { formLinks, type ForYouViewer } from './for-you.js';
 import { formsInApp } from './forms.js';
+import { getHubSettings } from './hub-settings.js';
 import { personKey } from './person-key.js';
 
-export function noticeViewer(locals: App.Locals): ForYouViewer & { key: string } {
+export async function noticeViewer(locals: App.Locals): Promise<ForYouViewer & { key: string }> {
+	const settings = await getHubSettings(env.DB);
 	return {
 		rota: locals.rota ?? '',
 		key: personKey(locals),
 		roles: locals.roles,
 		today: todayIso(),
 		now: new Date().toISOString(),
-		forms: formLinks(formsInApp(env)),
+		forms: formLinks(formsInApp(env), settings.trainingFormUrl),
 		owner: locals
 	};
 }

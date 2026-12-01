@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import Seo from '#lib/components/Seo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, Card, PageHeader } from '#lib/components/ui/index.js';
@@ -38,8 +39,9 @@
 		<Card tone="tint" label="Nothing after ten minutes?">
 			<h2 class="card-h small">Nothing after ten minutes?</h2>
 			<p class="help">
-				Check your junk or spam folder. If it is not there, ask a coordinator ({coordinatorList()}).
-				They can check which email the rota has for you.
+				Check your junk or spam folder. If it is not there, ask a coordinator ({coordinatorList(
+					page.data.coordinators
+				)}). They can check which email the rota has for you.
 			</p>
 		</Card>
 	</div>

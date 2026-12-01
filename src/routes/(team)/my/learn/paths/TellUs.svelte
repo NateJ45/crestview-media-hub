@@ -8,7 +8,7 @@
 	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
 	import ChoiceGroup from '../../ChoiceGroup.svelte';
 	import FormOutcome from '../../FormOutcome.svelte';
-	import { TRAINING_FORM_URL } from '#lib/team.js';
+	import { page } from '$app/state';
 
 	type Level = { value: string; label: string };
 	type Values = { jobs: Record<string, string>; note: string };
@@ -73,7 +73,7 @@
 					<FormOutcome
 						state={failed.state as never}
 						message={failed.message}
-						fallbackUrl={TRAINING_FORM_URL}
+						fallbackUrl={page.data.settings.trainingFormUrl}
 					/>
 				{/if}
 				{#snippet actions()}

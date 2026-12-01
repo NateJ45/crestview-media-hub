@@ -9,8 +9,9 @@
 	import StreamSetup from '#lib/components/stream/StreamSetup.svelte';
 	import StreamTry from '#lib/components/stream/StreamTry.svelte';
 	import TrainerCheck from '#lib/components/trainers/TrainerCheck.svelte';
+	import TrainerFixRow from '#lib/components/trainers/TrainerFixRow.svelte';
 	import TrainerModes from '#lib/components/trainers/TrainerModes.svelte';
-	import { CHECKING_CHIP, TRAINER_CHECKED, modeFrom, trainerById } from '#lib/trainers.js';
+	import { CHECKING_CHIP, modeFrom, trainerById } from '#lib/trainers.js';
 	import { isSetupId, type SetupId } from '#lib/content/stream-trainer.js';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
@@ -36,7 +37,7 @@
 	<AcademyHeader
 		title={trainer.title}
 		lede="Look round a practice stream screen, go live, keep an eye on the stream and choose shots, then check yourself."
-		status={TRAINER_CHECKED.stream ? undefined : CHECKING_CHIP}
+		status={page.data.settings.checked.stream ? undefined : CHECKING_CHIP}
 	/>
 	<TrainerModes {trainer} />
 	{#if mode === 'check'}
@@ -51,4 +52,5 @@
 			{/if}
 		{/key}
 	{/if}
+	<TrainerFixRow title={trainer.title} />
 </div>

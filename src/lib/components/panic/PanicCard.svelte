@@ -2,6 +2,9 @@
 	// One "Something's wrong" card, drawn for a dark, noisy booth: the symptom, up to five
 	// big numbered steps to tick off, who to grab, and the safe fallback. Used by PanicCards
 	// and as the live preview in the editor (docs/DESIGN.md "Panic cards").
+	import { page } from '$app/state';
+	import { can } from '#lib/capabilities.js';
+	import EditThis from '#lib/components/content/EditThis.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import { jobWords } from '#lib/gear.js';
 	import type { PanicCardView } from '#lib/panic.js';
@@ -30,6 +33,10 @@
 		<span class="tags">
 			<Badge tone={card.job || 'neutral'} dot>{jobWords(card.job)}</Badge>
 			{#if card.draft}<Badge tone="warn">Draft to check</Badge>{/if}
+			<!-- Only on the card people read (not the editor's live preview, which has no ontry). -->
+			{#if ontry && can(page.data.myRoles, 'panic.edit')}
+				<EditThis href="/admin/panic/{card.slug}" />
+			{/if}
 		</span>
 		<svelte:element this={`h${level}`} class="symptom" id={headingId} tabindex="-1">
 			{card.title}

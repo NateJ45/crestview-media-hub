@@ -2,7 +2,7 @@
 	// Step two of signing up: the church's own "Join the team" Google Form, which adds the
 	// person to the rota. The hub only links to it (new tab) and never posts to it.
 	import { Button } from '#lib/components/ui/index.js';
-	import { JOIN_FORM_URL } from '#lib/team.js';
+	import { page } from '$app/state';
 
 	let { variant = 'secondary' }: { variant?: 'primary' | 'secondary' } = $props();
 </script>
@@ -15,7 +15,9 @@
 			rota.
 		</p>
 	</div>
-	<Button href={JOIN_FORM_URL} {variant} iconEnd="arrow-right">Fill in the join form</Button>
+	<Button href={page.data.settings.joinFormUrl} {variant} iconEnd="arrow-right">
+		Fill in the join form
+	</Button>
 </aside>
 
 <style>

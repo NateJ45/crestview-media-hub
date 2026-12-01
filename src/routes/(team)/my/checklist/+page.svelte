@@ -11,6 +11,7 @@
 	import type { Block } from '#lib/editor/types.js';
 	import { can } from '#lib/capabilities.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import EditThis from '#lib/components/content/EditThis.svelte';
 	import {
 		Button,
 		Card,
@@ -286,10 +287,8 @@
 								{#if l.doc}
 									<p class="meta">
 										Last changed by {l.doc.by}, {editedWhen(l.doc.at)}.
-										{#if canEdit}<a href="/admin/checklists/{l.doc.slug}">
-												Edit this checklist
-											</a>{/if}
 									</p>
+									{#if canEdit}<EditThis href="/admin/checklists/{l.doc.slug}" />{/if}
 								{/if}
 							</div>
 						{/if}

@@ -6,6 +6,7 @@
 	import type { Snippet } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import Icon from '../Icon.svelte';
+	import SuggestFix from '../feedback/SuggestFix.svelte';
 	import XpEarned from '../game/XpEarned.svelte';
 	import { Button, Card, Segmented } from '../ui/index.js';
 	import { resultWords, type Drill } from '#lib/practice/drills.js';
@@ -117,6 +118,7 @@
 				<summary>In words, without the picture</summary>
 				<p class="t">{drill.words}</p>
 			</details>
+			<SuggestFix doing={`Words in the drill "${drill.title}"`} />
 		</Card>
 		<Card sem="trend" title="Your rounds" pad="md">
 			{#if mine}

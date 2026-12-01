@@ -2,7 +2,7 @@
 // media library (scripts/creative-media-import.mjs puts them there); until the library has a
 // ready picture its slot draws the panel, never a broken image. Captions never name anyone.
 import type { GalleryItem, PageMeta } from '#lib/blocks/types.js';
-import { coordinatorList, tryHref } from '../involved';
+import { tryHref } from '../involved';
 import { cta, jobItems, step, stepsExtras } from './shared';
 
 const pic = (id: string, caption: string, size: GalleryItem['size'] = 'normal'): GalleryItem => ({
@@ -24,7 +24,6 @@ export const creativeGallery: GalleryItem[] = [
 ];
 
 export function creativePage(): PageMeta {
-	const who = coordinatorList();
 	return {
 		seo: {
 			title: 'Creative team',
@@ -143,7 +142,7 @@ export function creativePage(): PageMeta {
 						text: 'Try one Sunday shadowing someone. Nothing to sign, and no pressure to come back.'
 					}
 				],
-				ask: `Questions first? Find ${who} after any service.`
+				ask: 'Questions first? Find {coordinators} after any service.'
 			})
 		]
 	};

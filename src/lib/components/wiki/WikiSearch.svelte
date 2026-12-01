@@ -9,7 +9,6 @@
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
 	import Icon from '../Icon.svelte';
-	import { PROBLEM_FORM_URL } from '#lib/team.js';
 	import { isTypingTarget, shortcutFor } from '#lib/shortcuts.js';
 	import { viewGroups, type ViewGroup, type ViewHit } from '#lib/search/view.js';
 	import Results from '../search/Results.svelte';
@@ -304,7 +303,7 @@
 				<div class="note">
 					<p class="n-title">Nothing found for "{query}"</p>
 					<p>Try fewer words, or a different word for the same thing.</p>
-					<a class="again" href={PROBLEM_FORM_URL} target="_blank" rel="noopener">
+					<a class="again" href={page.data.settings.problemFormUrl} target="_blank" rel="noopener">
 						Tell the coordinators what is missing
 					</a>
 				</div>

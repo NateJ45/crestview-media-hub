@@ -9,6 +9,7 @@
 	// Counts (no names) go to /admin/report.
 	import { onMount, tick, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
+	import { page } from '$app/state';
 	import { edgeFade } from '#lib/edge-fade.js';
 	import { fitFrame } from '#lib/fit-frame.js';
 	import LiveNow from '#lib/components/live/LiveNow.svelte';
@@ -30,14 +31,7 @@
 		Table
 	} from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import {
-		ORDERS,
-		firstJob,
-		firstService,
-		kindLabel,
-		numbered,
-		orderChecked
-	} from '#lib/content/order.js';
+	import { ORDERS, firstJob, firstService, kindLabel, numbered } from '#lib/content/order.js';
 	import {
 		JOB_ICON,
 		JOB_NAMES,
@@ -235,7 +229,7 @@
 	const status = $derived(
 		real
 			? `From this week's order of worship, received ${receivedLabel(real.receivedAt)}`
-			: orderChecked
+			: page.data.settings.checked.order
 				? undefined
 				: 'Still being checked by the coordinators'
 	);

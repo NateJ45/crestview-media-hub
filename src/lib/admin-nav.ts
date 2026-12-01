@@ -194,6 +194,23 @@ export const adminPages: AdminPage[] = [
 		title: 'Public pages',
 		lede: 'The pages everyone sees, from Home to Try a Sunday. Visitors see the published copy.'
 	},
+	// Content (docs/CONTENT-PLAN.md): the one list of everything editable, and the hub settings.
+	{
+		href: '/admin/content',
+		cap: 'content.list',
+		icon: 'list',
+		label: 'All content',
+		title: 'All content',
+		lede: 'Everything you can change in the hub, in one list: what it is, who changed it last and a way in.'
+	},
+	{
+		href: '/admin/content/settings',
+		cap: 'settings.edit',
+		icon: 'list',
+		label: 'Hub settings',
+		title: 'Hub settings',
+		lede: 'The links people are sent to, and which trainers and orders still say "Being checked".'
+	},
 	{
 		href: '/admin/search',
 		cap: 'search.manage',
@@ -303,11 +320,12 @@ export function currentAdminPage(pathname: string): AdminPage {
 // The coordinator area has seven destinations (the sidebar and the phone bar), named like the
 // team side: today, the schedule, people, learning, then looking after the site and the hub.
 // Each destination holds the pages that are views of the same thing as a row of tabs. Grouping
-// only: no URL moves. Every page in `adminPages` is in exactly one group (admin-nav.spec.ts).
+// only: no URL moves. Every page in `adminPages` is in exactly one group, as a tab or in the
+// group's `also` list (admin-nav.spec.ts).
 // The order matters: the phone bar takes the first three the viewer may open.
 
 export type AdminGroupKey =
-	'today' | 'schedule' | 'people' | 'academy' | 'site' | 'insights' | 'setup';
+	'today' | 'schedule' | 'people' | 'academy' | 'content' | 'insights' | 'setup';
 
 type GroupIcon = AdminIcon | 'wrench';
 
@@ -319,6 +337,11 @@ interface GroupDef {
 	section: 'run' | 'manage';
 	/** The pages, in tab order. `label` overrides the page's own label on the tab. */
 	tabs: { href: string; label?: string; hideFrom?: Capability }[];
+	/**
+	 * Pages that belong to this destination and light it in the sidebar but are not tabs (a
+	 * destination holds five tabs at most): they are reached by a link from a page of the group.
+	 */
+	also?: string[];
 }
 
 const GROUPS: GroupDef[] = [
@@ -361,7 +384,9 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/roster' },
 			{ href: '/admin/enquiries' },
 			{ href: '/admin/people/roles' }
-		]
+		],
+		// Reached from New people and All content, not a sixth tab (Nathan, 2026-12-01).
+		also: ['/admin/first-sunday']
 	},
 	{
 		key: 'academy',
@@ -377,17 +402,18 @@ const GROUPS: GroupDef[] = [
 		]
 	},
 	{
-		key: 'site',
-		label: 'Site and news',
+		key: 'content',
+		label: 'Content',
 		icon: 'slides',
 		section: 'manage',
 		tabs: [
+			{ href: '/admin/content' },
 			{ href: '/admin/pages' },
 			{ href: '/admin/media' },
 			{ href: '/admin/news' },
-			{ href: '/admin/emails', label: 'Email words' },
-			{ href: '/admin/first-sunday' }
-		]
+			{ href: '/admin/emails', label: 'Email words' }
+		],
+		also: ['/admin/content/settings']
 	},
 	{
 		key: 'insights',
@@ -433,6 +459,8 @@ export interface AdminGroup {
 	href: string;
 	/** The tabs this person may open. */
 	tabs: AdminTab[];
+	/** Pages of this destination that are not tabs (see GroupDef.also). */
+	also: string[];
 }
 
 const pageByHref = new Map(adminPages.map((p) => [p.href, p]));
@@ -444,7 +472,18 @@ export const adminGroupsAll: AdminGroup[] = GROUPS.map((g) => {
 		if (!p) throw new Error(`admin-nav: no page for ${t.href}`);
 		return { href: p.href, label: t.label ?? p.label, cap: p.cap, hideFrom: t.hideFrom };
 	});
-	return { key: g.key, label: g.label, icon: g.icon, section: g.section, href: tabs[0].href, tabs };
+	const also = g.also ?? [];
+	for (const href of also)
+		if (!pageByHref.has(href)) throw new Error(`admin-nav: no page for ${href}`);
+	return {
+		key: g.key,
+		label: g.label,
+		icon: g.icon,
+		section: g.section,
+		href: tabs[0].href,
+		tabs,
+		also
+	};
 });
 
 /** The destinations someone with these roles may open, each with only the tabs they may open. */
@@ -462,7 +501,10 @@ export function adminGroupsFor(roles: Parameters<typeof can>[0]): AdminGroup[] {
 /** The destination a coordinator page belongs to. */
 export function adminGroupOf(pathname: string): AdminGroupKey {
 	const href = currentAdminPage(pathname).href;
-	return adminGroupsAll.find((g) => g.tabs.some((t) => t.href === href))?.key ?? 'today';
+	return (
+		adminGroupsAll.find((g) => g.tabs.some((t) => t.href === href) || g.also.includes(href))?.key ??
+		'today'
+	);
 }
 
 /** The pathname is inside the coordinator area. */

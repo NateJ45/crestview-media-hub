@@ -2,6 +2,8 @@
 	// Churchfront for volunteers: what it is, why it helps, how to join Crestview's account and
 	// how to use it with our courses, with the picks that match our jobs in the rail.
 	import { Badge, Button, Card } from '#lib/components/ui/index.js';
+	import { page } from '$app/state';
+	import { coordinatorList } from '#lib/content/involved.js';
 	import { CHURCHFRONT } from '#lib/content/churchfront.js';
 </script>
 
@@ -108,7 +110,9 @@
 					Churchfront is a separate company with its own login. The hub never sees your Churchfront
 					password.
 				</li>
-				<li>Questions about using it at Crestview go to Nathan, Josh or Leslie.</li>
+				<li>
+					Questions about using it at Crestview go to {coordinatorList(page.data.coordinators)}.
+				</li>
 			</ul>
 		</Card>
 	</aside>

@@ -12,6 +12,8 @@ import {
 	validateEnquiry,
 	type EnquiryJob
 } from '#lib/server/enquiries.js';
+import { coordinatorList } from '#lib/content/involved.js';
+import { getCoordinatorNames } from '#lib/server/coordinator-names.js';
 import { notifyCoordinators } from '#lib/server/enquiry-notify.js';
 import { loadPage } from '#lib/server/public-pages.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -51,7 +53,9 @@ export const actions: Actions = {
 			return fail(429, {
 				values,
 				problem:
-					'We have had a lot of these in the last hour, so this one was not sent. Please try again later, or find Nathan, Josh or Leslie after any service.'
+					'We have had a lot of these in the last hour, so this one was not sent. Please try again later, or find ' +
+					coordinatorList(await getCoordinatorNames(env.DB)) +
+					' after any service.'
 			});
 		}
 		redirect(303, '/try/thanks');

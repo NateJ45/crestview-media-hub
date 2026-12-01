@@ -6,6 +6,7 @@
 	import Sheet from '../ui/Sheet.svelte';
 	import Icon from '../Icon.svelte';
 	import TourSwitch from './TourSwitch.svelte';
+	import SuggestFix from '../feedback/SuggestFix.svelte';
 	import { openFeedback } from '../feedback/feedback-state.svelte.js';
 	import { can } from '#lib/capabilities.js';
 	import { railWorkspace } from '#lib/top-rail.js';
@@ -79,6 +80,15 @@
 			</li>
 		{/if}
 	</ul>
+	{#if here.length}
+		<p class="fix">
+			<SuggestFix
+				doing={`Words in the tour "${here[0].name}"`}
+				label="Suggest a fix to this tour"
+				onopen={() => (tourStore.helpOpen = false)}
+			/>
+		</p>
+	{/if}
 	<TourSwitch />
 </Sheet>
 
@@ -129,6 +139,10 @@
 		color: var(--ink3);
 		font-size: var(--t-sm);
 		font-weight: 400;
+	}
+	.fix {
+		margin: 0;
+		padding: var(--s-1) var(--s-2);
 	}
 	.none {
 		padding: var(--s-2) var(--s-3);

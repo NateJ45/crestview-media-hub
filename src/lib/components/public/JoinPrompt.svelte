@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	// The "come and try it" panel at the foot of an inner page: one inset rounded navy panel (the same
 	// ending as the closing form, so every page ends alike), a big headline
 	// (lines rise), the facts as numbered columns and one clear next step. `primary` false
@@ -17,7 +18,7 @@
 		id = 'join-h',
 		facts = joinFacts.map((f) => ({ title: f.label, text: f.text })),
 		button = { label: 'Try a Sunday', href: tryHref },
-		ask = `Questions first? Find ${coordinatorList()} after any service.`,
+		ask = `Questions first? Find ${coordinatorList(page.data.coordinators)} after any service.`,
 		marquee = ''
 	}: {
 		title?: string;

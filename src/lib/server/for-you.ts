@@ -63,9 +63,12 @@ export interface FormLinks {
  * The in-app forms when FORMS_IN_APP is on, else the church's Google Form. The check-in
  * form's address is not in the repo, so without the in-app form there is no check-in notice.
  */
-export const formLinks = (formsInApp: boolean): FormLinks => ({
+export const formLinks = (
+	formsInApp: boolean,
+	trainingFormUrl: string = TRAINING_FORM_URL
+): FormLinks => ({
 	checkIn: formsInApp ? '/my/check-in' : null,
-	training: formsInApp ? '/my/learn/paths?tell=1' : TRAINING_FORM_URL
+	training: formsInApp ? '/my/learn/paths?tell=1' : trainingFormUrl
 });
 
 export interface ForYouViewer {

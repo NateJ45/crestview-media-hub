@@ -5,9 +5,10 @@
 	import SlidesExplore from '#lib/components/slides/SlidesExplore.svelte';
 	import SlidesFollow from '#lib/components/slides/SlidesFollow.svelte';
 	import TrainerCheck from '#lib/components/trainers/TrainerCheck.svelte';
+	import TrainerFixRow from '#lib/components/trainers/TrainerFixRow.svelte';
 	import TrainerModes from '#lib/components/trainers/TrainerModes.svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { CHECKING_CHIP, TRAINER_CHECKED, modeFrom, trainerById } from '#lib/trainers.js';
+	import { CHECKING_CHIP, modeFrom, trainerById } from '#lib/trainers.js';
 	import { page } from '$app/state';
 
 	const trainer = trainerById('slides')!;
@@ -20,7 +21,7 @@
 	<AcademyHeader
 		title={trainer.title}
 		lede="Look round a practice slides screen, follow a service and change the words on cue, then check yourself."
-		status={TRAINER_CHECKED.slides ? undefined : CHECKING_CHIP}
+		status={page.data.settings.checked.slides ? undefined : CHECKING_CHIP}
 	/>
 	<TrainerModes {trainer} />
 	{#if mode === 'try'}
@@ -30,4 +31,5 @@
 	{:else}
 		<SlidesExplore />
 	{/if}
+	<TrainerFixRow title={trainer.title} />
 </div>

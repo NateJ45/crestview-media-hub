@@ -8,9 +8,12 @@ import NewsList from './NewsList.svelte';
 import OrderSheet from './OrderSheet.svelte';
 
 // PageHeader reads the current address; there is no request here.
-vi.mock('$app/state', () => ({
-	page: { url: new URL('https://hub.example/worship'), data: {} }
-}));
+vi.mock('$app/state', async () => {
+	const { HUB_SETTINGS_DEFAULTS } = await import('#lib/hub-settings.js');
+	return {
+		page: { url: new URL('https://hub.example/worship'), data: { settings: HUB_SETTINGS_DEFAULTS } }
+	};
+});
 
 const week = {
 	date: '2026-11-29',

@@ -5,7 +5,8 @@
 	// the light theme); slides and stream show their drawn thumbnail. A missing or broken render
 	// falls back to the drawing.
 	import { Badge, Button, Card } from '#lib/components/ui/index.js';
-	import { CHECKING_CHIP, TRAINER_CHECKED, type Trainer } from '#lib/trainers.js';
+	import { page } from '$app/state';
+	import { CHECKING_CHIP, type Trainer } from '#lib/trainers.js';
 	import type { DeskPicture } from '#lib/desk-entry.js';
 	import TrainerThumb from './TrainerThumb.svelte';
 
@@ -49,7 +50,7 @@
 		</a>
 		<div class="words">
 			<p class="line">{trainer.line}</p>
-			{#if !TRAINER_CHECKED[trainer.id]}
+			{#if !page.data.settings.checked[trainer.id]}
 				<p class="status"><Badge tone="info">{CHECKING_CHIP}</Badge></p>
 			{/if}
 			<Button href={trainer.href} iconEnd="arrow-right">{trainer.action}</Button>

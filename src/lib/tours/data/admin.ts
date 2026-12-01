@@ -505,7 +505,7 @@ export const adminTours: Tour[] = [
 		]
 	),
 
-	// Site and news.
+	// Content.
 	tour(
 		'admin-pages',
 		'Public pages',
@@ -516,7 +516,7 @@ export const adminTours: Tour[] = [
 			at(null, 'Open to edit', 'Your changes are a working copy until published.'),
 			at(null, 'Preview first', 'The preview shows the working copy to editors only.'),
 			at(null, 'The home page', 'Only an admin can publish Home.'),
-			at('page-tabs', 'Also here', 'Pictures, team news, email words and the First Sunday pack.')
+			at('page-tabs', 'Also here', 'All content, pictures, team news and email words.')
 		]
 	),
 	tour(

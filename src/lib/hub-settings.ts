@@ -1,0 +1,129 @@
+// Hub settings: the small things a coordinator may change without a developer. One
+// `documents` row (kind `settings`, slug `hub`), meta only. The code constants stay as the
+// defaults, so an unsaved, missing or invalid document never empties a screen.
+// Pure: the server reads and saves (`server/hub-settings.ts`), this decides what is valid.
+import { orderChecked } from '#lib/content/order.js';
+import { JOIN_FORM_URL, PROBLEM_FORM_URL, TRAINING_FORM_URL } from '#lib/team.js';
+import { TRAINER_CHECKED } from '#lib/trainers.js';
+
+export const SETTINGS_KIND = 'settings';
+export const SETTINGS_SLUG = 'hub';
+export const SETTINGS_TITLE = 'Hub settings';
+
+/** The longest a link may be. */
+export const LINK_MAX = 500;
+
+export const CHECKED_KEYS = ['desk', 'slides', 'stream', 'order'] as const;
+export type CheckedKey = (typeof CHECKED_KEYS)[number];
+export const LINK_KEYS = ['joinFormUrl', 'trainingFormUrl', 'problemFormUrl'] as const;
+export type LinkKey = (typeof LINK_KEYS)[number];
+
+export interface HubSettings {
+	joinFormUrl: string;
+	trainingFormUrl: string;
+	problemFormUrl: string;
+	/** True once a coordinator has checked the words at the booth ("Being checked" goes). */
+	checked: Record<CheckedKey, boolean>;
+}
+
+export const HUB_SETTINGS_DEFAULTS: HubSettings = {
+	joinFormUrl: JOIN_FORM_URL,
+	trainingFormUrl: TRAINING_FORM_URL,
+	problemFormUrl: PROBLEM_FORM_URL,
+	checked: {
+		desk: TRAINER_CHECKED.desk,
+		slides: TRAINER_CHECKED.slides,
+		stream: TRAINER_CHECKED.stream,
+		order: orderChecked
+	}
+};
+
+/** Plain names for the screen and its messages. */
+export const LINK_LABELS: Record<LinkKey, string> = {
+	joinFormUrl: 'Join the team form',
+	trainingFormUrl: 'What can you do? (training) form',
+	problemFormUrl: 'Something went wrong on Sunday form'
+};
+export const CHECKED_LABELS: Record<CheckedKey, string> = {
+	desk: 'Sound desk trainer',
+	slides: 'Slides trainer',
+	stream: 'Stream trainer',
+	order: 'The usual order of service'
+};
+
+/** A link a person typed: web addresses only. */
+export function isWebLink(v: unknown): v is string {
+	if (typeof v !== 'string') return false;
+	const s = v.trim();
+	if (!s || s.length > LINK_MAX || /\s/.test(s)) return false;
+	if (!/^https?:\/\//i.test(s)) return false;
+	try {
+		return Boolean(new URL(s).hostname);
+	} catch {
+		return false;
+	}
+}
+
+const obj = (v: unknown): Record<string, unknown> =>
+	v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+
+/** The saved meta over the defaults; anything unknown or invalid falls back field by field. */
+export function mergeHubSettings(meta: unknown): HubSettings {
+	const m = obj(meta);
+	const c = obj(m.checked);
+	const d = HUB_SETTINGS_DEFAULTS;
+	const link = (k: LinkKey) => (isWebLink(m[k]) ? (m[k] as string).trim() : d[k]);
+	const mark = (k: CheckedKey) => (typeof c[k] === 'boolean' ? (c[k] as boolean) : d.checked[k]);
+	return {
+		joinFormUrl: link('joinFormUrl'),
+		trainingFormUrl: link('trainingFormUrl'),
+		problemFormUrl: link('problemFormUrl'),
+		checked: {
+			desk: mark('desk'),
+			slides: mark('slides'),
+			stream: mark('stream'),
+			order: mark('order')
+		}
+	};
+}
+
+/** One problem, beside its field (`field` is the form field name; '' = about the whole form). */
+export type SettingsProblem = { field: string; message: string };
+
+/** Checks what the form sent. Returns the clean settings, or the problems to show. */
+export function validateHubSettings(
+	input: unknown
+): { ok: true; settings: HubSettings } | { ok: false; problems: SettingsProblem[] } {
+	const m = obj(input);
+	const c = obj(m.checked);
+	const problems: SettingsProblem[] = [];
+	const links = {} as Record<LinkKey, string>;
+	for (const k of LINK_KEYS) {
+		const raw = typeof m[k] === 'string' ? (m[k] as string).trim() : '';
+		if (!raw) problems.push({ field: k, message: 'Paste the link for this form.' });
+		else if (raw.length > LINK_MAX)
+			problems.push({ field: k, message: `Keep the link under ${LINK_MAX} characters.` });
+		else if (!isWebLink(raw))
+			problems.push({
+				field: k,
+				message: 'Use a web address that starts with https:// and has no spaces.'
+			});
+		else links[k] = raw;
+	}
+	const checked = {} as Record<CheckedKey, boolean>;
+	for (const k of CHECKED_KEYS) {
+		if (typeof c[k] !== 'boolean')
+			problems.push({ field: `checked.${k}`, message: 'Choose yes or no.' });
+		else checked[k] = c[k] as boolean;
+	}
+	if (problems.length) return { ok: false, problems };
+	return {
+		ok: true,
+		settings: {
+			joinFormUrl: links.joinFormUrl,
+			trainingFormUrl: links.trainingFormUrl,
+			problemFormUrl: links.problemFormUrl,
+			checked
+		}
+	};
+}

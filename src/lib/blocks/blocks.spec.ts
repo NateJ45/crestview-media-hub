@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { inlinePlain, parseInline } from './inline';
 import { isMediaRef, mediaRef, resolvePhoto } from './photos';
 import { BLOCKS, BLOCK_TYPES } from './registry';
-import { fillTokens } from './tokens';
+import { fillPageTokens, fillTokens } from './tokens';
 import { validatePageMeta } from './validate';
 import { photos } from '#lib/content/photos.js';
 
@@ -399,6 +399,16 @@ describe('tokens', () => {
 		expect(fillTokens('Learn {job} at home', { job: 'Sound' })).toBe('Learn Sound at home');
 		expect(fillTokens('{job} and {other}', { job: 'Sound' })).toBe('Sound and {other}');
 		expect(fillTokens('No value: {streamTimes}', {})).toBe('No value: {streamTimes}');
+	});
+
+	it('fills {coordinators} through a whole page, leaving other tokens alone', () => {
+		const page = {
+			blocks: [{ lede: 'Ask {coordinators} about {job}.', items: ['{coordinators}', 3] }]
+		};
+		expect(fillPageTokens(page, { coordinators: 'Sam, Pat or Jordan' })).toEqual({
+			blocks: [{ lede: 'Ask Sam, Pat or Jordan about {job}.', items: ['Sam, Pat or Jordan', 3] }]
+		});
+		expect(fillTokens('{coordinators}', {})).toBe('{coordinators}');
 	});
 });
 

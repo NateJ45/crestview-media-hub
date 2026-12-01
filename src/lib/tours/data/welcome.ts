@@ -97,12 +97,12 @@ export const welcomeTours: Tour[] = [
 			{
 				target: 'admin-manage',
 				title: 'Look after it',
-				body: 'Site and news is what people read, Insights is how it goes, Setup is gear and settings.',
+				body: 'Content is what people read, Insights is how it goes, Setup is gear and settings.',
 				place: 'right',
 				narrow: {
 					target: 'nav-more',
 					title: 'The rest is in More',
-					body: 'Academy for training, Site and news, Insights for how it goes, and Setup.',
+					body: 'Academy for training, Content, Insights for how it goes, and Setup.',
 					place: 'top'
 				}
 			},

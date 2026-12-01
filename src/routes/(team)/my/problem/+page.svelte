@@ -11,7 +11,7 @@
 		FormLayout,
 		PageHeader
 	} from '#lib/components/ui/index.js';
-	import { PROBLEM_FORM_URL } from '#lib/team.js';
+	import { page } from '$app/state';
 	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
 	import ChoiceGroup from '../ChoiceGroup.svelte';
 	import FormOutcome from '../FormOutcome.svelte';
@@ -117,12 +117,16 @@
 							<FormOutcome
 								state={failed.state}
 								message={failed.message}
-								fallbackUrl={PROBLEM_FORM_URL}
+								fallbackUrl={page.data.settings.problemFormUrl}
 							/>
 						{/if}
 						{#snippet actions()}
 							<Button type="submit" size="lg" {busy}>Send to the coordinators</Button>
-							<Button variant="quiet" href={PROBLEM_FORM_URL} iconEnd="arrow-right">
+							<Button
+								variant="quiet"
+								href={page.data.settings.problemFormUrl}
+								iconEnd="arrow-right"
+							>
 								Use the Google Form instead
 							</Button>
 						{/snippet}
