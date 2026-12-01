@@ -3,20 +3,21 @@
 // picture for the card and when a guide or lesson links to it. Pure: the server reads the
 // person's own data and the render set, this decides. The trainer page itself lives at
 // DESK_HREF and is guarded by DESK_CAP; every entry checks the same capability.
-import { can, type AnyRole } from '#lib/capabilities.js';
+import type { AnyRole } from '#lib/capabilities.js';
 import { deskImageUrl } from '#lib/desk.js';
+import { TRAINER_CAP, mayOpenTrainers, trainerById, type TrainerMode } from '#lib/trainers.js';
 
-export const DESK_HREF = '/my/learn/desk';
-/** The trainer page's own guard (routes/(team)/my/learn/desk/+page.server.ts). */
-export const DESK_CAP = 'practice.play';
+const DESK = trainerById('desk')!;
+export const DESK_HREF = DESK.href;
+/** The trainer page's own guard (the same for all three trainers, #lib/trainers.ts). */
+export const DESK_CAP = TRAINER_CAP;
 
 /** Every name the booth uses for the desk, for search (the indexer and the instant list). */
-export const DESK_KEYWORDS =
-	'desk sound desk x32 mixer mixing console soundboard sound board eq equaliser equalizer gain fader trainer';
+export const DESK_KEYWORDS = DESK.keywords;
 
 /** May this person see any way into the trainer? The same rule as the page. */
 export const mayOpenDesk = (roles: readonly AnyRole[] | undefined): boolean =>
-	can(roles ?? [], DESK_CAP);
+	mayOpenTrainers(roles);
 
 /**
  * The lead card goes to someone whose own Sound path or training includes Sound: learning or
@@ -38,7 +39,7 @@ export interface DeskMode {
 /**
  * The trainer's modes, in the order a learner meets them. Rotate in 3D is a button inside
  * Explore with no address of its own, so it is named there, not linked twice. A new mode with
- * an address in DeskModes joins this list.
+ * an address in the trainer (#lib/trainers.ts) joins this list.
  */
 export const DESK_MODES: readonly DeskMode[] = [
 	{
@@ -70,7 +71,7 @@ export const DESK_MODES: readonly DeskMode[] = [
 /** The card's one line, true to the modes that exist today. */
 export function deskLine(modes: readonly DeskMode[] = DESK_MODES): string {
 	return modes.some((m) => m.id === 'check')
-		? 'See every control, try the gain, EQ and fader, then test yourself.'
+		? DESK.line
 		: 'See every control, then try the gain, EQ and fader.';
 }
 
@@ -104,7 +105,7 @@ export function deskPicture(
 	};
 }
 
-const DESK_WORDS = /\b(desk|x32|mixer|mixing console|soundboard|sound board|fader|faders|gain)\b/i;
+const DESK_WORDS = DESK.mentions;
 
 /** Does this text talk about the desk? Used for the guide and lesson link, never to rewrite. */
 export const mentionsDesk = (text: string): boolean => DESK_WORDS.test(text);

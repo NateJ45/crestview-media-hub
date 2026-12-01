@@ -1,50 +1,32 @@
 <script lang="ts">
+	// The slides trainer (DESIGN.md "Trainers", "Slides trainer"): the shared trainer header and
+	// mode tabs, then Explore, Try it or Check yourself (the Practice drill Screens on cue).
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import SlidesExplore from '#lib/components/slides/SlidesExplore.svelte';
 	import SlidesFollow from '#lib/components/slides/SlidesFollow.svelte';
+	import TrainerCheck from '#lib/components/trainers/TrainerCheck.svelte';
+	import TrainerModes from '#lib/components/trainers/TrainerModes.svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { Button, Segmented } from '#lib/components/ui/index.js';
-	import { slidesTrainerChecked } from '#lib/content/slides-trainer.js';
+	import { CHECKING_CHIP, TRAINER_CHECKED, modeFrom, trainerById } from '#lib/trainers.js';
 	import { page } from '$app/state';
-	import { replaceState } from '$app/navigation';
 
-	// Explore or Try it, kept in `?mode=try` like the desk trainer; Check yourself is a drill.
-	let mode = $state(page.url.searchParams.get('mode') === 'try' ? 'try' : 'explore');
-	const MODES = [
-		{ value: 'explore', label: 'Explore' },
-		{ value: 'try', label: 'Try it' }
-	];
-	function setMode(m: string) {
-		const url = new URL(page.url.href);
-		if (m === 'try') url.searchParams.set('mode', 'try');
-		else url.searchParams.delete('mode');
-		replaceState(url, {});
-	}
+	const trainer = trainerById('slides')!;
+	const mode = $derived(modeFrom(page.url.searchParams));
 </script>
 
-<Seo title="Slides" noindex />
+<Seo title={trainer.title} noindex />
 
 <div class="page-wrap page-col">
 	<AcademyHeader
-		current="/my/learn/paths"
-		title="Slides"
-		lede="A practice version of the slides computer, not the real app. Look round it, then follow a practice service and change the words on cue."
-		status={slidesTrainerChecked ? undefined : 'Being checked against the booth'}
+		title={trainer.title}
+		lede="Look round a practice slides screen, follow a service and change the words on cue, then check yourself."
+		status={TRAINER_CHECKED.slides ? undefined : CHECKING_CHIP}
 	/>
-	<div class="cluster">
-		<Segmented
-			name="slides-mode"
-			legend="How to use the slides trainer"
-			options={MODES}
-			bind:value={mode}
-			onchange={setMode}
-		/>
-		<Button variant="secondary" href="/my/learn/practice/screens-on-cue" icon="target">
-			Check yourself
-		</Button>
-	</div>
+	<TrainerModes {trainer} />
 	{#if mode === 'try'}
 		<SlidesFollow />
+	{:else if mode === 'check'}
+		<TrainerCheck {trainer} />
 	{:else}
 		<SlidesExplore />
 	{/if}

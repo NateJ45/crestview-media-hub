@@ -3,6 +3,8 @@
 	// cards that share the rest of the panel's height. Only your own numbers, nothing compared,
 	// no streak. DESIGN.md "Practice drills".
 	import { Card } from '../ui/index.js';
+	import PracticeScreens from '../trainers/PracticeScreens.svelte';
+	import { TRAINERS } from '#lib/trainers.js';
 	import { DRILLS, passed } from '#lib/practice/drills.js';
 
 	let { results }: { results: { drill: string; best: number; last: number; plays: number }[] } =
@@ -31,6 +33,7 @@
 		</ul>
 		<p class="fine">{rounds} {rounds === 1 ? 'round' : 'rounds'} played in all.</p>
 	</Card>
+	<PracticeScreens trainers={TRAINERS} more={false} />
 	<Card title="How practice works" sem="learning" pad="md">
 		<ul class="how">
 			<li><strong>Play</strong> is one short round with a score only you see.</li>
@@ -55,6 +58,18 @@
 	@media (min-width: 900px) {
 		.two {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		/* Your rounds runs down the left; the screens and how it works share the right. */
+		.two > :global(:first-child) {
+			grid-row: span 2;
+		}
+	}
+	@media (min-width: 1400px) {
+		.two {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.two > :global(:first-child) {
+			grid-row: auto;
 		}
 	}
 	ul {

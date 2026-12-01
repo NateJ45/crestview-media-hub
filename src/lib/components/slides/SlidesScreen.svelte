@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	// The slides trainer's practice screen (DESIGN.md "Slides trainer"): an ORIGINAL, simplified
 	// slides computer, never a copy of the real app. It keeps the regions a volunteer meets: the
 	// playlist down one side, the grid of slides for the picked item, Next up and Live, and the
@@ -12,14 +13,22 @@
 	let {
 		screen = $bindable(),
 		lit = null,
-		onact
+		onact,
+		running = false,
+		lead
 	}: {
+		/** Try it, during a run: on a phone the actions dock above the tab bar with the leader's
+		 *  line (`lead`), and the playlist folds away (DESIGN.md "Trainers", long phone layouts). */
+		running?: boolean;
+		lead?: Snippet;
 		screen: Screen;
 		/** Explore: the one region to light. */
 		lit?: PartKey | null;
 		/** Called after every action with the new screen. */
 		onact?: (s: Screen, a: ScreenAction) => void;
 	} = $props();
+
+	let playlistOpen = $state(false);
 
 	const live = $derived(liveOf(screen));
 	const next = $derived(nextTarget(screen));
@@ -73,7 +82,7 @@
 {/snippet}
 
 <div class="wrap">
-	<div class="screen" class:exploring={!!lit}>
+	<div class="screen" class:exploring={!!lit} class:run={running}>
 		<p class="practice"><Icon name="info" size={16} /> Practice version, not the real app</p>
 
 		<nav
@@ -83,7 +92,18 @@
 			aria-label="Playlist"
 		>
 			<h3 class="rh"><Icon name="list" size={16} /> Playlist</h3>
-			<ol>
+			{#if running}
+				<button
+					type="button"
+					class="pl-fold"
+					aria-expanded={playlistOpen}
+					aria-controls="slides-playlist"
+					onclick={() => (playlistOpen = !playlistOpen)}
+				>
+					{playlistOpen ? 'Hide the playlist' : 'Show the playlist'}
+				</button>
+			{/if}
+			<ol id="slides-playlist" class:folded={running && !playlistOpen}>
 				{#each SERVICE as it, i (it.id)}
 					<li>
 						<button
@@ -162,6 +182,7 @@
 		</section>
 
 		<div class="actions" role="group" aria-label="Slide actions">
+			{#if running && lead}<div class="runlead" aria-hidden="true">{@render lead()}</div>{/if}
 			{#each ACTIONS as b (b.key)}
 				{@const m = sem(b.sem)}
 				<button
@@ -246,6 +267,57 @@
 	@container slides (min-width: 1000px) {
 		.outputs {
 			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	/* During a run on a phone: the actions dock at the bottom, above the tab bar, with the
+	   leader's line, and the playlist folds behind a button. Wider screens show it all. */
+	.pl-fold,
+	.runlead {
+		display: none;
+	}
+	@container slides (max-width: 699px) {
+		.screen.run {
+			grid-template-areas: 'practice' 'outputs' 'grid' 'playlist' 'actions';
+		}
+		.run .actions {
+			position: sticky;
+			bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 8px);
+			z-index: 2;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			padding: var(--s-2);
+			border: 1px solid var(--ln);
+			border-radius: var(--r-md);
+			background: var(--card);
+			box-shadow: var(--e-2, 0 4px 16px rgb(0 0 0 / 0.18));
+		}
+		.run .runlead {
+			display: block;
+			grid-column: 1 / -1;
+			font-size: var(--t-sm);
+			line-height: 1.35;
+		}
+		.run .actions .kbd {
+			display: none;
+		}
+		.run .pl-fold {
+			display: inline-flex;
+			align-items: center;
+			min-height: var(--control, 44px);
+			padding: 0 var(--s-3);
+			border: 1px solid var(--ln);
+			border-radius: var(--r-pill);
+			background: var(--card);
+			color: var(--ink);
+			font: inherit;
+			font-weight: 600;
+		}
+		.run .folded {
+			display: none;
+		}
+	}
+	@media (min-width: 1024px) {
+		.run .actions {
+			bottom: 8px;
 		}
 	}
 	.actions {

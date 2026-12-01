@@ -201,6 +201,12 @@ describe('worship only', () => {
 		const hits = (await ask('worship', 'practise streaming obs')).groups.flatMap((g) => g.hits);
 		expect(hits.map((h) => h.href)).not.toContain('/my/learn/stream');
 	});
+	it('never get the slides trainer (practice.play)', async () => {
+		const hits = (await ask('worship', 'slides trainer propresenter')).groups.flatMap(
+			(g) => g.hits
+		);
+		expect(hits.map((h) => h.href)).not.toContain('/my/learn/slides');
+	});
 });
 
 describe('church staff and signed out', () => {

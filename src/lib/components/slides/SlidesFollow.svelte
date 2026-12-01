@@ -269,7 +269,18 @@
 		{/if}
 	</section>
 
-	<SlidesScreen bind:screen {onact} />
+	<SlidesScreen bind:screen {onact} running={phase === 'playing' || phase === 'paused'}>
+		{#snippet lead()}
+			<span class="dock-line">
+				{#each words as w, i (i)}
+					<span class:said={i < wordAt} class:now={i === wordAt}>{w}</span>{' '}
+				{/each}
+			</span>
+			{#if phase === 'playing' && speed === 'step'}
+				<button type="button" class="dock-next" tabindex="-1" onclick={nextLine}>Next line</button>
+			{/if}
+		{/snippet}
+	</SlidesScreen>
 	<p class="keys kbd-only">
 		Right arrow or Space: next slide. Left arrow: previous slide. The real slides computer uses the
 		arrow keys.
@@ -303,6 +314,10 @@
 		padding: var(--s-4);
 		border-radius: var(--r-lg);
 		background: var(--face);
+		color: var(--faceink);
+	}
+	/* The quiet "Start over" on the dark face: the face's own ink, so it keeps AA contrast. */
+	.go :global(.btn.quiet) {
 		color: var(--faceink);
 	}
 	.cue-head {
@@ -345,6 +360,30 @@
 		text-decoration: underline;
 		text-decoration-thickness: 3px;
 		text-underline-offset: 6px;
+	}
+	/* The leader's line again in the docked action row on a phone run (SlidesScreen). */
+	.dock-line span {
+		color: var(--ink2);
+	}
+	.dock-line span.said,
+	.dock-line span.now {
+		color: var(--ink);
+	}
+	.dock-line span.now {
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 4px;
+	}
+	.dock-next {
+		margin-left: var(--s-2);
+		min-height: 36px;
+		padding: 0 var(--s-3);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+		color: var(--ink);
+		font: inherit;
+		font-weight: 600;
 	}
 	.line.direction {
 		font-style: italic;

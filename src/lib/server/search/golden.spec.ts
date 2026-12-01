@@ -71,6 +71,9 @@ export const GOLDEN: [string, RegExp, Who?][] = [
 	['EQ', /^screen:\/my\/learn\/desk/],
 	['gain', /^screen:\/my\/learn\/desk/],
 	['practise streaming', /screen:\/my\/learn\/stream/],
+	['practise slides', /screen:\/my\/learn\/slides/],
+	['slides trainer', /screen:\/my\/learn\/slides/],
+	['stream trainer', /screen:\/my\/learn\/stream/],
 	// coordinators
 	['balcony flickers', /^fault:f1/, 'c'],
 	['enquiries', /screen:\/admin\/enquiries/, 'c'],

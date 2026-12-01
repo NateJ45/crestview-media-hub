@@ -12,9 +12,17 @@ import { nextLearningStep, nextStepFrom } from '#lib/server/my-dashboard.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadXp } from '#lib/server/xp.js';
 import { loadDeskPicture } from '#lib/server/desk-entry.js';
-import { deskLeadFor, mayOpenDesk } from '#lib/desk-entry.js';
+import { mayOpenTrainers, trainerCardsFor } from '#lib/trainers.js';
 import { listPages } from '#lib/server/wiki.js';
 import type { PageServerLoad } from './$types';
+
+async function trainerCards(jobs: { job: string; mine: boolean }[], next: string | null) {
+	const cards = trainerCardsFor(jobs, next);
+	return {
+		...cards,
+		picture: cards.lead === 'desk' ? await loadDeskPicture(env.MEDIA) : null
+	};
+}
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const job = url.searchParams.get('job');
@@ -25,8 +33,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const rota = can(locals.roles, 'team.enter') ? (locals.rota ?? null) : null;
 	// Everything that does not depend on another read starts together.
 	const pages = rota ? listPages(env.DB) : null;
-	// The "Sound desk" card: only for people who may open the trainer (its own capability).
-	const deskPic = mayOpenDesk(locals.roles) ? loadDeskPicture(env.MEDIA) : null;
+	// The trainer cards: only for people who may open the trainers (their own capability).
+	const trainersOn = mayOpenTrainers(locals.roles);
 	const [xpFull, firstRun] = await Promise.all([
 		loadXp(locals, env.DB, {
 			person,
@@ -97,9 +105,10 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			troubleHref: guides.troubleHref,
 			recent: guides.recent
 		},
-		// The sound desk trainer's card: a lead card for someone whose own Sound path or training
-		// includes Sound, a normal card lower down for everyone else on the team.
-		desk: deskPic ? { lead: deskLeadFor(jobs), picture: await deskPic } : null,
+		// The trainer cards (DESIGN.md "Trainers"): at most one lead, for a job the person is
+		// learning or trained on, and the rest in one compact card. The desk render is read only
+		// when the desk is the lead (the compact card draws its pictures).
+		trainers: trainersOn ? await trainerCards(jobs, step?.job ?? null) : null,
 		// The invitation to join Churchfront, until the person says they have.
 		inviteChurchfront: !!firstRun && !firstRun.done.includes('churchfront')
 	};

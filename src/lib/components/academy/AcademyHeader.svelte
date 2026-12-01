@@ -7,7 +7,7 @@
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { PageHeader, Tabs } from '#lib/components/ui/index.js';
-	import { academyTabs } from '#lib/team.js';
+	import { academyPlace, academyTabs } from '#lib/team.js';
 
 	/** The h1 for each tab's page; the home keeps "Academy". */
 	const TITLES: Record<string, string> = {
@@ -24,15 +24,25 @@
 		lede,
 		status,
 		actions
-	}: { current: string; title?: string; lede: string; status?: string; actions?: Snippet } =
-		$props();
+	}: {
+		/** The lit tab; by default where the page sits (`academyPlace`). */
+		current?: string;
+		title?: string;
+		lede: string;
+		status?: string;
+		actions?: Snippet;
+	} = $props();
 
-	const heading = $derived(title ?? TITLES[current] ?? 'Academy');
+	// One navigation state (DESIGN.md "Trainers"): the lit tab and the breadcrumb come from the
+	// same place, so Practice and the trainers light Paths and say "Academy > Job paths".
+	const place = $derived(academyPlace(page.url.pathname));
+	const tab = $derived(current ?? place.tab);
+	const heading = $derived(title ?? TITLES[tab] ?? 'Academy');
 </script>
 
 <PageHeader
 	title={heading}
-	breadcrumb={heading === 'Academy' ? undefined : [{ href: '/my/learn', label: 'Academy' }]}
+	breadcrumb={heading === 'Academy' ? undefined : place.crumbs}
 	sem="academy"
 	{lede}
 	{status}
@@ -41,7 +51,7 @@
 	{#snippet tabs()}
 		<Tabs
 			items={academyTabs(page.data.myRoles, page.data.hasCourses ?? true)}
-			{current}
+			current={tab}
 			label="Academy"
 			tour="academy-tabs"
 		/>

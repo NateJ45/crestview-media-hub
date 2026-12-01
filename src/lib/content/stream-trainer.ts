@@ -6,8 +6,9 @@
 // addresses, logins or checklist text: Nathan or the stream lead checks it against the booth, and
 // until then `streamTrainerChecked` stays false and the page says "Being checked".
 
+import { TRAINER_CHECKED } from '#lib/trainers.js';
 /** Flip to true once Nathan or the stream lead has checked the trainer against the booth. */
-export const streamTrainerChecked = false;
+export const streamTrainerChecked: boolean = TRAINER_CHECKED.stream;
 
 export type SetupId = 'trad' | 'contemp';
 

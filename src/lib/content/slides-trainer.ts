@@ -7,8 +7,9 @@
 // Until Nathan or the ProPresenter lead checks it against the booth computer,
 // `slidesTrainerChecked` stays false and the page says "Being checked".
 
+import { TRAINER_CHECKED } from '#lib/trainers.js';
 /** Flip to true once the booth's set-up (keys, clear, logo) has been checked. */
-export const slidesTrainerChecked = false;
+export const slidesTrainerChecked: boolean = TRAINER_CHECKED.slides;
 
 // ---------------------------------------------------------------------------------------------
 // The practice service

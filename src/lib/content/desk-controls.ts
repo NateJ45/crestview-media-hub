@@ -10,9 +10,10 @@
 // Nathan checks every line against the real desk: until then `deskTrainerChecked` stays false
 // and the page says "Being checked".
 import { idRange } from '#lib/desk.js';
+import { TRAINER_CHECKED } from '#lib/trainers.js';
 
-/** Flip to true once Nathan has checked the words against the booth's desk. */
-export const deskTrainerChecked = false;
+/** True once Nathan has checked the words against the booth's desk (flip it in #lib/trainers.ts). */
+export const deskTrainerChecked: boolean = TRAINER_CHECKED.desk;
 
 export type DeskViewId =
 	'operator-seat' | 'top-down' | 'closeup-channel-strip-section' | 'closeup-faders' | 'rear-panel';

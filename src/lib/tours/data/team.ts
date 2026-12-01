@@ -170,8 +170,8 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'academy',
-		// 2: the "Sound desk" card (2026-11-30).
-		version: 2,
+		// 2: the "Sound desk" card (2026-11-30). 3: one step for all three practice screens.
+		version: 3,
 		kind: 'page',
 		name: 'Academy home',
 		cap: 'team.enter',
@@ -190,9 +190,9 @@ export const teamTours: Tour[] = [
 				place: 'bottom'
 			},
 			{
-				target: 'desk-card',
-				title: 'The sound desk',
-				body: 'The real desk, one control at a time. Open it whenever you like.',
+				target: 'trainer-cards',
+				title: 'Practice screens',
+				body: 'The sound desk, the slides and the stream, to practise on whenever you like. Nothing here is live.',
 				place: 'top'
 			},
 			{

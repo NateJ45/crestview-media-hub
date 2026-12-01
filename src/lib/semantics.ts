@@ -154,6 +154,7 @@ export const SEMANTICS = {
 	away: s('user-x', 'orange', "Sundays I'm away"),
 	wishes: s('heart', 'pink', 'My wishes'),
 	learning: s('book', 'purple', 'Learning'),
+	practice: s('target', 'orange', 'Practice'),
 	appearance: s('sliders', 'indigo', 'How the hub looks'),
 	calendar: s('calendar', 'blue', 'Your calendar'),
 	devices: s('key', 'slate', 'Signed in on'),
