@@ -16,7 +16,7 @@ import {
 import { photoUsage } from '#lib/content/photos.js';
 import type { PageServerLoad } from './$types';
 
-const FILTERS: MediaFilter[] = ['all', 'ready', 'needs-release', 'archived'];
+const FILTERS: MediaFilter[] = ['all', 'ready', 'needs-release', 'needs-details', 'archived'];
 
 /** The tile picture: a picture's own web size, or a video's poster (empty when it has none). */
 async function tileOf(m: Media) {
@@ -58,6 +58,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				...(await tileOf(m)),
 				caption: m.caption,
 				ready: isPublicReady(m),
+				// No description yet (a bulk upload): the chip says "Needs details".
+				noAlt: !m.alt.trim(),
 				// Released, but waiting on a coordinator (never says for whom).
 				held: m.held && m.releaseOnFile,
 				archived: m.status === 'archived',

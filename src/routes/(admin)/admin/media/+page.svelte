@@ -8,6 +8,7 @@
 	import PictureGrid from '#lib/components/content/PictureGrid.svelte';
 	import { fmtAgo } from '../format.js';
 	import MediaUpload from './MediaUpload.svelte';
+	import BulkUpload from '#lib/components/content/BulkUpload.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -16,6 +17,7 @@
 		{ value: 'all', label: 'All' },
 		{ value: 'ready', label: 'Ready for public pages' },
 		{ value: 'needs-release', label: 'Needs a release' },
+		{ value: 'needs-details', label: 'Needs details' },
 		{ value: 'archived', label: 'Archived' }
 	];
 
@@ -28,6 +30,7 @@
 		view = data.filter;
 	});
 	let adding = $state(false);
+	let bulk = $state(false);
 
 	const go = (show: string, query = q) => {
 		const p = new URLSearchParams();
@@ -60,6 +63,10 @@
 >
 	{#snippet primary()}
 		<Button icon="plus" onclick={() => (adding = true)}>Add a picture or video</Button>
+		<Button variant="secondary" icon="plus" onclick={() => (bulk = true)}>Add many at once</Button>
+	{/snippet}
+	{#snippet before()}
+		{#if bulk}<BulkUpload onShowDetails={() => go('needs-details')} />{/if}
 	{/snippet}
 	{#snippet grid()}
 		{#if tiles.length}
@@ -72,6 +79,8 @@
 						<Badge tone="warn">Held</Badge>
 					{:else if m.ready}
 						<Badge tone="ok">Release on file</Badge>
+					{:else if m.noAlt}
+						<Badge tone="warn">Needs details</Badge>
 					{:else}
 						<Badge tone="warn">Needs a release</Badge>
 					{/if}
