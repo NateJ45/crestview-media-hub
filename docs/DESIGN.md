@@ -1670,7 +1670,7 @@ pad="lg"` of `Field`s with one full-width primary `Button`, errors in the field 
 on top. The 404 (`+error.svelte`) is never a dead end: Search (signed in) and three likely places.
 
 **Guides** (`/wiki`, `/wiki/<slug>`, `/admin/wiki`): reading keeps a measure (about 70ch, 1.6 line
-height) while the page fills the panel. _Home_ (2026-12-01): a search button as the lead; Troubleshooting as large rows (72px, the whole row a link, the "Something's wrong right now?" door first at 80px, two columns when wide); "Browse by section" as cards (section icon, name, guide count, a few guide links and "All in ..."); "Recently updated". Sans throughout. _Article_: a reading column
+height) while the page fills the panel. _Home_ (2026-12-01): a search button as the lead; Troubleshooting as large rows (72px, the whole row a link, the "Something's wrong right now?" door first at 80px across the width, then as many columns of at least 22rem as fit); "Browse by section" as cards (section icon, name, guide count, a few guide links and "All in ..."); "Recently updated". Sans throughout. _Article_: a reading column
 of 50rem; from 1200px a sticky guide tree (hideable, remembered as `cv-wiki-tree-hidden`) with the
 current guide's headings under its row, or an "On this page" rail from 1600px; under 1200px a slim
 sticky bar with "All guides", "On this page" (both `Sheet`s) and "Search"; a header with a
