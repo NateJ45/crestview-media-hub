@@ -7,6 +7,8 @@
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import CourseCrumb from '#lib/components/courses/CourseCrumb.svelte';
 	import ChurchfrontLinks from '#lib/components/courses/ChurchfrontLinks.svelte';
+	import CheckingNote from '#lib/components/courses/CheckingNote.svelte';
+	import LessonCheck from '#lib/components/courses/LessonCheck.svelte';
 	import LessonFoot from '#lib/components/courses/LessonFoot.svelte';
 	import LessonDone from '#lib/components/courses/LessonDone.svelte';
 	import UpNext from '#lib/components/courses/UpNext.svelte';
@@ -27,6 +29,11 @@
 	let { data, form }: PageProps = $props();
 	const l = $derived(data.lesson);
 	const base = $derived(`/my/learn/c/${data.course.slug}`);
+	const marked = $derived(form && 'marked' in form ? (form.marked ?? null) : null);
+	const afterCheck = $derived({
+		href: data.next ? `${base}/${data.next.id}?done=${l.n}` : `${base}/quiz?done=${l.n}`,
+		label: data.next ? 'Next lesson' : 'On to the final exam'
+	});
 	const headings = $derived(contentsOf(data.doc.headings));
 	const where = $derived(
 		lessonAside({ n: l.n, of: l.of, done: data.doneCount, hasNext: !!data.next })
@@ -67,11 +74,22 @@
 
 		{#if l.links.length}<ChurchfrontLinks links={l.links} />{/if}
 
-		{#if form?.message && !form.ok}
+		{#if data.check}
+			<CheckingNote show={data.beingChecked} />
+			<LessonCheck
+				check={data.check}
+				{marked}
+				done={l.done}
+				next={afterCheck}
+				message={form && 'message' in form && !('ok' in form) ? form.message : ''}
+			/>
+		{/if}
+
+		{#if form?.message && 'ok' in form && !form.ok}
 			<p class="note-bad" role="alert">{form.message}</p>
 		{/if}
 
-		<LessonFoot {base} done={l.done} next={data.next} prev={data.prev} />
+		<LessonFoot {base} done={l.done} next={data.next} prev={data.prev} hasCheck={!!data.check} />
 
 		<UpNext {base} lessons={data.upNext.lessons} quiz={data.upNext.quiz} />
 

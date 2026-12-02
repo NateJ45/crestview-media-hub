@@ -1,8 +1,11 @@
 <script lang="ts">
+	import DimRoom from '#lib/components/practice/DimRoom.svelte';
 	import DrillFrame from '#lib/components/practice/DrillFrame.svelte';
 	import FindFault from '#lib/components/practice/FindFault.svelte';
+	import FixTheCut from '#lib/components/practice/FixTheCut.svelte';
 	import FrameIt from '#lib/components/practice/FrameIt.svelte';
 	import OnCue from '#lib/components/practice/OnCue.svelte';
+	import PickDrill from '#lib/components/practice/PickDrill.svelte';
 	import ScreensOnCue from '#lib/components/practice/ScreensOnCue.svelte';
 	import SignalPath from '#lib/components/practice/SignalPath.svelte';
 	import StreamCheck from '#lib/components/practice/StreamCheck.svelte';
@@ -10,6 +13,10 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import { PageHeader } from '#lib/components/ui/index.js';
 	import { drillById } from '#lib/practice/drills.js';
+	import { flagRound } from '#lib/practice/fix-or-flag.js';
+	import { onAirRound } from '#lib/practice/on-air.js';
+	import { recapRound } from '#lib/practice/recap-clip.js';
+	import { shootRound } from '#lib/practice/shoot-or-skip.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -42,6 +49,24 @@
 					<SignalPath {learn} round={turn} {finish} />
 				{:else if data.id === 'stream-check'}
 					<StreamCheck {learn} round={turn} {finish} />
+				{:else if data.id === 'dim-room'}
+					<DimRoom {learn} round={turn} {finish} />
+				{:else if data.id === 'fix-the-cut'}
+					<FixTheCut {learn} round={turn} {finish} />
+				{:else if data.id === 'shoot-or-skip'}
+					<PickDrill {learn} icon="image" questions={shootRound(turn * 41 + 9)} {finish} />
+				{:else if data.id === 'recap-clip'}
+					<PickDrill {learn} icon="video" questions={recapRound(turn * 41 + 9)} {finish} />
+				{:else if data.id === 'on-air'}
+					<PickDrill {learn} icon="live" questions={onAirRound(turn * 41 + 9)} {finish} />
+				{:else if data.id === 'fix-or-flag'}
+					<PickDrill
+						{learn}
+						icon="flag"
+						columns="one"
+						questions={flagRound(turn * 41 + 9)}
+						{finish}
+					/>
 				{:else}
 					<WhichFirst {learn} round={turn} cards={data.cards} {finish} />
 				{/if}

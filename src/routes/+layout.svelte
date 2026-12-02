@@ -4,7 +4,7 @@
 	import NavProgress from '#lib/components/NavProgress.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import UpdateNotice from '#lib/components/pwa/UpdateNotice.svelte';
-	import { isPublicPath, navKind, prefersReducedMotion } from '#lib/motion.js';
+	import { morphsTo, navKind, prefersReducedMotion, publicVt } from '#lib/motion.js';
 	import { syncTextSizeFromCookie } from '#lib/text-size.js';
 	import { syncThemeFromCookie } from '#lib/theme.js';
 	import type { LayoutProps } from './$types';
@@ -21,9 +21,55 @@
 	// bar are named in their components so they hold still while the page slides and fades.
 	// A view tab on the same page cross-fades; other same-page changes (filters, form
 	// re-renders) and reduced motion get no transition.
+	//
+	// Between public pages (DESIGN.md "Public page transitions"): the framed open, plus a carry-over.
+	// The link you tapped becomes the next page's title, and the picture on its card grows into the
+	// next page's hero. The two names (`pub-title`, `pub-photo`) are set only for the length of
+	// one transition, on the tapped link and on the arriving page's h1 and `[data-vt-hero]`, so
+	// never twice on a page. Back reverses it onto the same link. Sign in gets its own sheet.
+	const TITLE = 'pub-title';
+	const PHOTO = 'pub-photo';
+	/** Where the last carry-over started, so Back can land on the same link. */
+	let lastMorph: { from: string; to: string; href: string; index: number } | null = null;
+
+	const pathOf = (p: string | undefined) => (p ? p.replace(/\/+$/, '') || '/' : '');
+	function onScreen(el: Element | null | undefined): el is HTMLElement {
+		if (!(el instanceof HTMLElement)) return false;
+		const r = el.getBoundingClientRect();
+		return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight;
+	}
+	/** Inside named chrome (the Dock, the corners): leave it there, it holds still. */
+	function inChrome(el: Element): boolean {
+		for (let n: Element | null = el.parentElement; n && n !== document.body; n = n.parentElement) {
+			if (getComputedStyle(n).viewTransitionName !== 'none') return true;
+		}
+		return false;
+	}
+	/** The picture on the tapped link's card, if the card is on screen. */
+	function cardPhoto(link: Element): HTMLElement | null {
+		const card = link.closest('li, article');
+		const pic = card?.querySelector('img, video, [data-vt-photo]');
+		return card && onScreen(pic) ? pic : null;
+	}
+	function linksTo(href: string): HTMLAnchorElement[] {
+		return [...document.querySelectorAll<HTMLAnchorElement>('main a[href]')].filter(
+			(a) => a.href === href
+		);
+	}
+	function arrivingTitle(): HTMLElement | null {
+		const h = document.querySelector('main h1');
+		return onScreen(h) ? h : null;
+	}
+	function arrivingHero(): HTMLElement | null {
+		const h = document.querySelector('main [data-vt-hero]');
+		return onScreen(h) ? h : null;
+	}
+
 	onNavigate((navigation) => {
 		if (!document.startViewTransition || prefersReducedMotion()) return;
 		const target = 'event' in navigation ? (navigation.event?.target as Element | null) : null;
+		const from = pathOf(navigation.from?.url.pathname);
+		const to = pathOf(navigation.to?.url.pathname);
 		const kind = navKind(
 			navigation.from?.url.pathname,
 			navigation.to?.url.pathname,
@@ -34,19 +80,72 @@
 		if (!kind) return;
 		const root = document.documentElement;
 		root.dataset.nav = kind;
-		// Both ends public: the framed page transition (app.css). Signed-in changes keep theirs.
-		const framed =
-			kind !== 'tab' &&
-			isPublicPath(navigation.from?.url.pathname) &&
-			isPublicPath(navigation.to?.url.pathname);
-		if (framed) root.dataset.vt = 'public';
+		// Both ends public: the framed page transition, or the sign-in sheet (app.css). Signed-in
+		// changes keep theirs.
+		const pub = kind === 'tab' ? null : publicVt(from, to);
+		if (pub) root.dataset.vt = pub;
 		else delete root.dataset.vt;
+
+		// The carry-over: name the leaving side now (the old snapshot is taken from these).
+		const named: HTMLElement[] = [];
+		const nameIt = (el: HTMLElement | null, n: string) => {
+			if (!el) return false;
+			el.style.viewTransitionName = n;
+			named.push(el);
+			return true;
+		};
+		let landOn: { href: string; index: number } | null = null;
+		let wantPhoto = false;
+		const link = target?.closest?.('a[href]') as HTMLAnchorElement | null;
+		if (pub === 'frame' && kind === 'forward' && link && !inChrome(link)) {
+			if (morphsTo(from, navigation.to?.url ?? null, location.origin) && onScreen(link)) {
+				wantPhoto = nameIt(cardPhoto(link), PHOTO);
+				nameIt(link, TITLE);
+				const inMain = linksTo(link.href);
+				lastMorph = { from, to, href: link.href, index: Math.max(0, inMain.indexOf(link)) };
+			} else lastMorph = null;
+		} else if (
+			pub === 'frame' &&
+			kind === 'back' &&
+			lastMorph?.to === from &&
+			lastMorph.from === to
+		) {
+			// Back to where the last carry-over started: the title and hero go home to the link.
+			nameIt(arrivingTitle(), TITLE);
+			wantPhoto = nameIt(arrivingHero(), PHOTO);
+			landOn = lastMorph;
+			lastMorph = null;
+		} else if (pub !== 'frame' || kind !== 'back') lastMorph = null;
+
+		const clear = () => {
+			for (const el of named) el.style.viewTransitionName = '';
+		};
 		return new Promise((resolve) => {
 			const vt = document.startViewTransition(async () => {
 				resolve();
 				await navigation.complete;
+				// The arriving side, once the new page is drawn (and Back has restored the scroll).
+				if (!named.length) return;
+				// The old snapshot is taken: drop the leaving names first. A link that outlives the
+				// page (the Menu panel's, in the Dock) would otherwise share its name with the new
+				// h1, and the browser aborts a transition with a name used twice.
+				clear();
+				named.length = 0;
+				if (landOn) {
+					const back = linksTo(landOn.href)[landOn.index];
+					if (back && onScreen(back)) {
+						nameIt(back, TITLE);
+						if (wantPhoto) nameIt(cardPhoto(back), PHOTO);
+					}
+				} else {
+					nameIt(arrivingTitle(), TITLE);
+					if (wantPhoto) nameIt(arrivingHero(), PHOTO);
+				}
 			});
-			void vt.finished.finally(() => delete root.dataset.vt);
+			void vt.finished.finally(() => {
+				clear();
+				delete root.dataset.vt;
+			});
 		});
 	});
 </script>

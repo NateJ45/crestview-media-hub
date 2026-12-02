@@ -9,6 +9,7 @@ export { default as FieldGroup } from './FieldGroup.svelte';
 export { default as Hidden } from './Hidden.svelte';
 export { default as AutoGrid } from './AutoGrid.svelte';
 export { default as ListRow } from './ListRow.svelte';
+export { default as ListPane, type PaneItem } from './ListPane.svelte';
 export { default as PageHeader } from './PageHeader.svelte';
 export { default as ProgressBar } from './ProgressBar.svelte';
 export { default as SectionHeader } from './SectionHeader.svelte';

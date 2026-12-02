@@ -2,7 +2,7 @@
 // videos, and "Mark done, next lesson". Ticks are yours only (locals.rota).
 import { env } from 'cloudflare:workers';
 import { error, fail, redirect } from '@sveltejs/kit';
-import { doneParam, lessonSlug } from '#lib/courses.js';
+import { answersFrom, beingChecked, doneParam, lessonSlug, publicCheck } from '#lib/courses.js';
 import { parseWiki } from '#lib/editor/markdown.js';
 import { lessonTrainer, mayOpenTrainers } from '#lib/trainers.js';
 import { requireCan } from '#lib/server/guards.js';
@@ -12,7 +12,9 @@ import {
 	lessonTitles,
 	liveCourse,
 	liveCourseFor,
-	markLesson
+	markLesson,
+	checkSeed,
+	submitCheck
 } from '#lib/server/courses.js';
 import { assetIdsIn, assetSizes, getPageBySlug } from '#lib/server/wiki.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -48,6 +50,8 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 			quiz: i + 4 >= course.meta.lessons.length
 		},
 		course: { slug: course.slug, title: course.title },
+		check: publicCheck(lesson, checkSeed(rota, course.slug, lesson.id)),
+		beingChecked: beingChecked(course.meta),
 		lesson: {
 			id: lesson.id,
 			n: i + 1,
@@ -73,6 +77,16 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 };
 
 export const actions: Actions = {
+	check: async ({ locals, url, params, request }) => {
+		requireCan(locals, 'guides.read', url);
+		const rota = personKey(locals);
+		if (!(await liveCourseFor(env.DB, locals.roles, params.course)))
+			error(404, 'That course is not open at the moment.');
+		const answers = answersFrom(await request.formData());
+		const r = await submitCheck(env.DB, rota, params.course, params.lesson, answers);
+		if (!r.ok) return fail(r.status, { message: r.message });
+		return { marked: r.marked, ticked: r.ticked };
+	},
 	mark: async ({ locals, url, params, request }) => {
 		requireCan(locals, 'guides.read', url);
 		const rota = personKey(locals);

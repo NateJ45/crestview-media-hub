@@ -4,14 +4,19 @@
 	// past on the right. One row open at a time (the `name` group; browsers without it allow
 	// several). The open row gets a soft tint; its plus turns into a cross and the answer grows
 	// in height where the browser supports it (instantly elsewhere and under reduced motion).
+	// The note (optional) sits under the heading, so the left column carries a way to ask.
 	import type { StepsBlock } from '#lib/blocks/types.js';
+	import InlineText from '../InlineText.svelte';
 
 	let { block }: { block: StepsBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
 </script>
 
 <section class="faq" id={block.id} aria-labelledby={headId}>
-	<h2 id={headId} class="pub-display-2">{block.title ?? 'Questions'}</h2>
+	<div class="lead">
+		<h2 id={headId} class="pub-display-2">{block.title ?? 'Questions'}</h2>
+		{#if block.note}<p class="note"><InlineText text={block.note} /></p>{/if}
+	</div>
 	<div class="rows">
 		{#each block.items as q (q.title)}
 			<details name="{block.id}-q">
@@ -36,6 +41,20 @@
 	h2 {
 		color: var(--pub-ink);
 		overflow-wrap: break-word;
+	}
+	.lead {
+		display: grid;
+		gap: var(--pub-stack-1);
+		min-width: 0;
+	}
+	.note {
+		margin: 0;
+		max-width: 26rem;
+		font-size: var(--pub-lede);
+		line-height: 1.45;
+		letter-spacing: -0.01em;
+		text-wrap: pretty;
+		color: var(--pub-quiet);
 	}
 	.rows {
 		display: grid;
@@ -154,7 +173,7 @@
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
 			gap: var(--pub-stack-3);
 		}
-		h2 {
+		.lead {
 			position: sticky;
 			top: calc(var(--sticky-top, 0px) + var(--s-8));
 		}

@@ -401,7 +401,7 @@
 	.steps h3 {
 		margin: 0;
 		font-size: var(--pub-lede);
-		font-weight: 600;
+		font-weight: 500;
 		line-height: 1.2;
 		color: var(--pub-on-stage);
 	}

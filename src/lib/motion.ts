@@ -287,3 +287,30 @@ export function isPublicPath(path: string | undefined): boolean {
 	if (!path) return false;
 	return path === '/' || /^\/(creative|watch|learn|try|sign-in)(\/|$)/.test(path);
 }
+
+const isSignIn = (path: string) => /^\/sign-in(\/|$)/.test(path);
+
+/** Which public page transition a navigation gets (app.css "Public page transitions"):
+ *  `frame` between two public pages, `sheet-in` from a public page into sign in, `sheet-out`
+ *  from sign in back to a public page, `null` for anything else (the signed-in slide, or the
+ *  steps inside sign in, which keep the short slide). */
+export function publicVt(
+	from: string | undefined,
+	to: string | undefined
+): 'frame' | 'sheet-in' | 'sheet-out' | null {
+	if (!isPublicPath(from) || !isPublicPath(to)) return null;
+	const a = isSignIn(from!);
+	const b = isSignIn(to!);
+	if (a && b) return null;
+	if (b) return 'sheet-in';
+	if (a) return 'sheet-out';
+	return 'frame';
+}
+
+/** A link worth carrying its words (and its card's picture) into the next page: a plain link to
+ *  another public page, not sign in (that has its own sheet), not a same-page anchor. */
+export function morphsTo(fromPath: string, href: URL | null, origin: string): boolean {
+	if (!href || href.origin !== origin) return false;
+	const to = href.pathname.replace(/\/+$/, '') || '/';
+	return to !== fromPath && publicVt(fromPath, to) === 'frame';
+}

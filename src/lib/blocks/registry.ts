@@ -283,7 +283,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				'Last line (timeline style only)',
 				'Leave {liveTime} where the time goes: the streamed service time fills in by itself.'
 			),
-			inline('note', 'Note under the list (open-one-at-a-time style only)'),
+			inline('note', 'Note (open-one-at-a-time: under the list; questions: under the heading)'),
 			t('ask', 'Said in a step with no button (open-one-at-a-time style only)'),
 			span
 		]
