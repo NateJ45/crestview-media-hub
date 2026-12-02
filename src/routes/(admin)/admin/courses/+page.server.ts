@@ -3,8 +3,8 @@
 // checks 'training.edit' again. Archive, never delete.
 import { env } from 'cloudflare:workers';
 import { fail, redirect } from '@sveltejs/kit';
-import { cleanCourseMeta } from '#lib/courses.js';
-import { COURSE_KIND, courseDocs } from '#lib/server/courses.js';
+import { cleanCourseMeta, uncheckedQuestions } from '#lib/courses.js';
+import { COURSE_KIND, courseDocs, reviewMeta } from '#lib/server/courses.js';
 import {
 	DOC_PROBLEM_WORDS,
 	createDocument,
@@ -37,7 +37,15 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			editedAt: d.updatedAt
 		};
 	});
+	// Questions no person has checked yet, across the live courses (archived ones skipped).
+	const waiting = docs
+		.filter((d) => d.status !== 'archived')
+		.reduce((n, d) => {
+			const meta = reviewMeta(d);
+			return n + (meta ? uncheckedQuestions(meta).length : 0);
+		}, 0);
 	return {
+		waiting,
 		items: items.filter((i) => i.state !== 'archived'),
 		archived: items.filter((i) => i.state === 'archived')
 	};
@@ -82,7 +90,7 @@ export const actions: Actions = {
 					level: 'Beginner',
 					order: 0,
 					lessons: [],
-					quiz: { passMark: 80, questions: [] }
+					quiz: { passMark: 85, questions: [] }
 				}
 			},
 			rota

@@ -6,8 +6,8 @@
 // Writes only through `wrangler ... --local`: there is no remote mode, and the script refuses
 // --remote (or any other flag). Insert-only and idempotent: fixed ids, ON CONFLICT DO NOTHING,
 // so a re-run adds nothing and never overwrites a row a person edited. Placeholder text and
-// names only (Sam, Pat, Jordan). Adds: two guides, a course (two lessons, a two-question
-// quiz), two news items, a meeting, a checklist, two library pictures (plain panels in local
+// names only (Sam, Pat, Jordan). Adds: two guides, a course (two lessons, a lesson check, a pooled exam
+// drawing four of six), two news items, a meeting, a checklist, two library pictures (plain panels in local
 // R2), two gear items and a fault, two shoots, and progress for the fixture volunteer Sam
 // (a lesson, a quiz try, a path step, practice results). Run dev-session.mjs first or after;
 // the order does not matter.

@@ -13,10 +13,14 @@ import {
 	liveCourse,
 	liveCourses,
 	markLesson,
+	openDraw,
 	passedCourses,
 	progressByCourse,
-	submitQuiz
+	submitCheck,
+	submitQuiz,
+	tickChecked
 } from './courses';
+import { seeded } from '#lib/courses.js';
 
 const META = {
 	summary: 'Placeholder course.',
@@ -37,6 +41,14 @@ const META = {
 };
 
 let db: ReturnType<typeof memoryD1>;
+
+/** One exam attempt the way the page does it: open a draw, then submit against it. */
+async function take(person: string, slug: string, answers: Record<string, unknown>) {
+	const c = await liveCourse(db, slug);
+	if (!c) return submitQuiz(db, person, slug, 'none', answers);
+	const d = await openDraw(db, person, c);
+	return submitQuiz(db, person, slug, d.id, answers);
+}
 
 async function course(slug = 'test', meta: unknown = META, live = true) {
 	const r = await createDocument(
@@ -104,9 +116,9 @@ describe('lesson ticks', () => {
 describe('quiz attempts', () => {
 	it('marks on the server, keeps every attempt, and counts a pass', async () => {
 		await course();
-		const fail = await submitQuiz(db, 'Sam', 'test', { q1: 1, q2: 0 });
+		const fail = await take('Sam', 'test', { q1: 1, q2: 0 });
 		expect(fail.ok && fail.marked).toMatchObject({ score: 0, passed: false });
-		const pass = await submitQuiz(db, 'Sam', 'test', { q1: 0, q2: '1' });
+		const pass = await take('Sam', 'test', { q1: 0, q2: '1' });
 		expect(pass.ok && pass.marked).toMatchObject({ score: 100, passed: true });
 		expect(await attempts(db, 'Sam')).toHaveLength(2);
 		expect([...(await passedCourses(db, 'Sam'))]).toEqual(['test']);
@@ -119,7 +131,7 @@ describe('quiz attempts', () => {
 
 	it('refuses a course with no questions', async () => {
 		await course('empty', { ...META, quiz: { passMark: 80, questions: [] } });
-		expect(await submitQuiz(db, 'Sam', 'empty', {})).toMatchObject({ ok: false, status: 400 });
+		expect(await take('Sam', 'empty', {})).toMatchObject({ ok: false, status: 400 });
 	});
 });
 
@@ -178,6 +190,241 @@ describe('scripts/course-seed.mjs', () => {
 		db.raw.exec(sql);
 		expect(db.raw.prepare(`SELECT title FROM documents WHERE kind = 'course'`).get()).toEqual({
 			title: 'Edited'
+		});
+	});
+
+	const seedDraft = (name: string, course: unknown, lessonFile = '01.md') => {
+		const drafts = join(dir, name);
+		mkdirSync(join(drafts, 'p-new'), { recursive: true });
+		writeFileSync(join(drafts, 'p-new', 'course.json'), JSON.stringify(course));
+		writeFileSync(
+			join(drafts, 'p-new', lessonFile),
+			'---\ntitle: First\nsummary: Short.\n---\n\nText.\n'
+		);
+		const out = join(dir, `${name}.sql`);
+		const run = () =>
+			execFileSync(process.execPath, ['scripts/course-seed.mjs', drafts, out], {
+				encoding: 'utf8',
+				stdio: ['ignore', 'pipe', 'pipe']
+			});
+		return { out, run };
+	};
+
+	it('seeds the new question format and it round-trips through cleanCourseMeta', async () => {
+		const { cleanCourseMeta } = await import('#lib/courses.js');
+		const { out, run } = seedDraft('drafts-new', {
+			slug: 'p-new',
+			title: 'Placeholder new',
+			summary: 'Made up.',
+			job: 'sound',
+			level: 'Advanced',
+			order: 2,
+			lessons: [
+				{
+					id: 'first',
+					file: '01.md',
+					minutes: 3,
+					check: {
+						questions: [
+							{ id: 'c1', prompt: 'One?', choices: ['a', 'b'], answer: 1, why: 'b', checked: true },
+							{
+								id: 'c2',
+								type: 'many',
+								prompt: 'Many?',
+								choices: ['a', 'b', 'c'],
+								answer: [2, 0],
+								why: 'a and c'
+							},
+							{ id: 'c3', type: 'order', prompt: 'Order?', choices: ['x', 'y', 'z'], why: 'xyz' }
+						]
+					}
+				}
+			],
+			quiz: {
+				draw: 2,
+				questions: ['e1', 'e2', 'e3'].map((id) => ({
+					id,
+					prompt: 'P',
+					choices: ['a', 'b'],
+					answer: 0,
+					why: 'a'
+				}))
+			}
+		});
+		const log = run();
+		expect(log).toMatch(/1 courses, 1 lessons, 3 questions, 3 check questions/);
+		expect(log).toMatch(/5 questions not checked by a person yet/);
+		const fresh = memoryD1();
+		fresh.raw.exec(readFileSync(out, 'utf8'));
+		const c = await liveCourse(fresh, 'p-new');
+		expect(c?.meta.level).toBe('Advanced');
+		expect(c?.meta.quiz).toMatchObject({ passMark: 85, draw: 2 });
+		const check = c!.meta.lessons[0].check!.questions;
+		expect(check.map((q) => q.type)).toEqual(['one', 'many', 'order']);
+		expect(check[1].answer).toEqual([0, 2]);
+		expect(check[2].answer).toBeUndefined();
+		expect(check[0].checked).toBe(true);
+		const again = cleanCourseMeta(JSON.parse(JSON.stringify(c!.meta)));
+		expect(again.ok && again.meta).toEqual(c!.meta);
+	});
+
+	it('refuses bad new-format drafts with a reason and writes nothing', () => {
+		const q = { prompt: 'P', choices: ['a', 'b'], why: 'w' };
+		const bad = (check: unknown[], pool: unknown[] = [{ id: 'e1', answer: 0, ...q }]) =>
+			seedDraft(`drafts-bad-${Math.random().toString(36).slice(2, 6)}`, {
+				slug: 'p-new',
+				title: 'T',
+				summary: 'S',
+				lessons: [{ id: 'first', file: '01.md', minutes: 3, check: { questions: check } }],
+				quiz: { questions: pool }
+			});
+		const fails = (d: { run: () => string }, re: RegExp) => {
+			try {
+				d.run();
+				expect.unreachable();
+			} catch (e) {
+				expect(String((e as { stderr?: string }).stderr)).toMatch(re);
+			}
+		};
+		// many with a repeated index; order with a repeated choice; an id used in the check and the pool
+		fails(bad([{ id: 'c1', type: 'many', answer: [1, 1], ...q }]), /distinct choice numbers/);
+		fails(bad([{ id: 'c1', type: 'order', ...q, choices: ['a', 'a'] }]), /no two choices the same/);
+		fails(bad([{ id: 'e1', answer: 0, ...q }]), /repeated id/);
+		fails(bad([{ id: 'c1', type: 'sideways', answer: 0, ...q }]), /type must be/);
+	});
+});
+
+describe('pooled exams', () => {
+	const pool = Array.from({ length: 5 }, (_, i) => ({
+		id: `p${i}`,
+		prompt: `Pool ${i}`,
+		choices: ['a', 'b'],
+		answer: 0,
+		why: 'A.'
+	}));
+	const POOLED = { ...META, quiz: { passMark: 85, draw: 3, questions: pool } };
+	const all = Object.fromEntries(pool.map((q) => [q.id, 0]));
+
+	it('keeps an open draw across reloads and marks only its questions', async () => {
+		await course('pool', POOLED);
+		const c = (await liveCourse(db, 'pool'))!;
+		const d = await openDraw(db, 'Sam', c, new Date(), seeded('x'));
+		expect(d.ids).toHaveLength(3);
+		expect(await openDraw(db, 'Sam', c)).toEqual(d); // a reload shows the same questions
+		expect((await openDraw(db, 'Pat', c)).id).not.toBe(d.id); // everyone has their own
+		const r = await submitQuiz(db, 'Sam', 'pool', d.id, all);
+		expect(r.ok && r.marked).toMatchObject({ total: 3, right: 3, passed: true });
+		expect(r.ok && r.marked.results.map((x) => x.id)).toEqual(d.ids);
+		const row = db.raw.prepare('SELECT drawn FROM course_attempts').get() as { drawn: string };
+		expect(JSON.parse(row.drawn)).toEqual(d.ids);
+		// The draw is used: the same submit again marks nothing and stores nothing.
+		expect(await submitQuiz(db, 'Sam', 'pool', d.id, all)).toMatchObject({
+			ok: false,
+			status: 409
+		});
+		expect(await attempts(db, 'Sam')).toHaveLength(1);
+		// The next visit gets a fresh draw.
+		expect((await openDraw(db, 'Sam', c)).id).not.toBe(d.id);
+	});
+
+	it("refuses someone else's draw, and a draw that no longer fits the course", async () => {
+		const doc = await course('pool', POOLED);
+		const c = (await liveCourse(db, 'pool'))!;
+		const d = await openDraw(db, 'Sam', c);
+		expect(await submitQuiz(db, 'Pat', 'pool', d.id, all)).toMatchObject({
+			ok: false,
+			status: 409
+		});
+		// An editor takes a drawn question out of the pool and publishes.
+		const gone = d.ids[0];
+		const meta = {
+			...POOLED,
+			quiz: { ...POOLED.quiz, questions: pool.filter((q) => q.id !== gone) }
+		};
+		await saveDraft(db, doc.id, { title: 'Course pool', meta }, 'Pat');
+		await publish(db, doc.id, 'Pat');
+		expect(await submitQuiz(db, 'Sam', 'pool', d.id, all)).toMatchObject({
+			ok: false,
+			status: 409
+		});
+		const fresh = await openDraw(db, 'Sam', (await liveCourse(db, 'pool'))!);
+		expect(fresh.id).not.toBe(d.id);
+		expect(fresh.ids).not.toContain(gone);
+	});
+});
+
+describe('lesson checks', () => {
+	const CHECKED = {
+		...META,
+		lessons: [
+			{
+				...META.lessons[0],
+				check: {
+					questions: [
+						{ id: 'c1', prompt: 'C1', choices: ['a', 'b'], answer: 1, why: 'B.' },
+						{
+							id: 'c2',
+							type: 'many',
+							prompt: 'C2',
+							choices: ['a', 'b', 'c'],
+							answer: [0, 2],
+							why: 'AC.'
+						}
+					]
+				}
+			},
+			META.lessons[1]
+		]
+	};
+
+	it('ticks the lesson only on a pass, and a reading tick is refused for it', async () => {
+		await course('chk', CHECKED);
+		expect(await markLesson(db, 'Sam', 'chk', 'one', true)).toMatchObject({
+			ok: false,
+			status: 400
+		});
+		const miss = await submitCheck(db, 'Sam', 'chk', 'one', { c1: 1, c2: ['0'] });
+		expect(miss).toMatchObject({ ok: true, ticked: false, marked: { right: 1, passed: false } });
+		expect(await lessonMarks(db, 'Sam')).toHaveLength(0);
+		const pass = await submitCheck(db, 'Sam', 'chk', 'one', { c1: '1', c2: ['0', '2'] });
+		expect(pass).toMatchObject({ ok: true, ticked: true });
+		expect((await lessonMarks(db, 'Sam')).map((m) => m.lessonId)).toEqual(['one']);
+		// The lesson with no check still takes a reading tick; tries are never stored.
+		expect(await markLesson(db, 'Sam', 'chk', 'two', true)).toMatchObject({ ok: true });
+		expect(await submitCheck(db, 'Sam', 'chk', 'two', {})).toMatchObject({
+			ok: false,
+			status: 400
+		});
+		expect(await attempts(db, 'Sam')).toHaveLength(0);
+	});
+});
+
+describe('being checked', () => {
+	it('ticks questions checked with history, and puts the tick live when nothing else waits', async () => {
+		const doc = await course('rev', META);
+		const r = await tickChecked(db, 'rev', ['q1', 'nope'], 'Pat');
+		expect(r).toMatchObject({ ok: true });
+		const live = (await liveCourse(db, 'rev'))!;
+		expect(live.meta.quiz.questions.map((q) => q.checked)).toEqual([true, false]);
+		const revs = db.raw
+			.prepare('SELECT action, note FROM document_revisions WHERE document_id = ? ORDER BY id')
+			.all(doc.id);
+		expect(revs.slice(-2)).toEqual([
+			{ action: 'save', note: 'Checked 1 question' },
+			{ action: 'publish', note: 'Checked 1 question' }
+		]);
+		// With someone's unpublished edit waiting, the tick stays in the working copy.
+		await saveDraft(db, doc.id, { title: 'Renamed', meta: META }, 'Pat');
+		expect(await tickChecked(db, 'rev', ['q2'], 'Pat')).toMatchObject({ ok: true });
+		expect((await liveCourse(db, 'rev'))!.meta.quiz.questions[1].checked).toBe(false);
+		expect(await tickChecked(db, 'rev', ['nope'], 'Pat')).toMatchObject({ ok: false, status: 400 });
+		expect(await tickChecked(db, 'missing', ['q1'], 'Pat')).toMatchObject({
+			ok: false,
+			status: 404
+		});
+		expect(await tickChecked(db, 'rev', ['q1'], 'Pat', 'stale')).toMatchObject({
+			ok: false,
+			status: 409
 		});
 	});
 });

@@ -24,7 +24,7 @@ import { inPlace, move, PATHS, scorePaths, startOrder } from './signal-path';
 import { questionsFrom, scoreQuestions } from './which-first';
 
 describe('the registry', () => {
-	it('has the eight drills, each with words as a text alternative', () => {
+	it('has the fourteen drills, each with words as a text alternative', () => {
 		expect(DRILLS.map((d) => d.id)).toEqual([...DRILL_IDS]);
 		for (const d of DRILLS) expect(d.words.length).toBeGreaterThan(40);
 		expect(drillsForPath('sound').map((d) => d.id)).toContain('find-the-fault');
@@ -38,8 +38,17 @@ describe('the registry', () => {
 			'/my/learn/practice/which-first',
 			'/my/learn/desk?mode=check',
 			'/my/learn/practice/screens-on-cue',
-			'/my/learn/practice/stream-check'
+			'/my/learn/practice/stream-check',
+			'/my/learn/practice/dim-room',
+			'/my/learn/practice/shoot-or-skip',
+			'/my/learn/practice/fix-the-cut',
+			'/my/learn/practice/recap-clip',
+			'/my/learn/practice/on-air',
+			'/my/learn/practice/fix-or-flag'
 		]);
+		// Every job has at least three drills of its own or shared.
+		for (const job of ['sound', 'pro', 'stream', 'camera', 'photo', 'video'])
+			expect(drillsForPath(job).length, job).toBeGreaterThanOrEqual(3);
 	});
 	it('never says failed', () => {
 		for (const s of [0, 50, 70, 100])
@@ -168,11 +177,12 @@ describe('the drill card contract (every card has the same anatomy)', async () =
 		expect(() => drillCard(bad)).toThrow(/skill/);
 		expect(() => drillCard({ ...DRILLS[0], icon: 'nope' as never })).toThrow(/icon/);
 	});
-	it('lays the registry out with no orphan row', () => {
+	it('lays the registry out with no card left alone on a row', () => {
 		const { mid, wide } = drillColumns(DRILLS.length);
-		expect(DRILLS.length % mid).toBe(0);
-		expect(DRILLS.length % wide).toBe(0);
+		expect(DRILLS.length % mid).not.toBe(1);
+		expect(DRILLS.length % wide).not.toBe(1);
 		expect(drillColumns(8)).toEqual({ mid: 2, wide: 4 });
 		expect(drillColumns(6)).toEqual({ mid: 2, wide: 3 });
+		expect(drillColumns(14)).toEqual({ mid: 2, wide: 4 });
 	});
 });

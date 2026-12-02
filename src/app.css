@@ -399,7 +399,7 @@
 }
 .pub-display-1 {
 	font-size: var(--pub-display-1);
-	font-weight: 600;
+	font-weight: 500;
 	line-height: 1;
 	letter-spacing: -0.03em;
 }

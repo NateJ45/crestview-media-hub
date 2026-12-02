@@ -172,7 +172,8 @@ export function homePage(): PageMeta {
 						text: 'A coordinator gets in touch within a few days to find a Sunday that suits you. Nothing to sign.'
 					})
 				],
-				...stepsExtras
+				...stepsExtras,
+				note: 'Something else on your mind? Find {coordinators} after any service, or [ask in the form](#join).'
 			},
 			{
 				id: 'roles',

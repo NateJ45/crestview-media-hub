@@ -178,7 +178,7 @@ export type StepsBlock = Base & {
 	asideText: string;
 	/** timeline: the last line when a service streams; {liveTime} is its time. */
 	endText: string;
-	/** accordion: the tinted note under the list. */
+	/** accordion: the tinted note under the list; faq: a line under the heading. */
 	note: string;
 	/** accordion: said in a step with no link. */
 	ask: string;

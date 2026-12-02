@@ -32,7 +32,13 @@
 		'/(admin)/admin/training': 'dash',
 		'/(admin)/admin/people': 'dash'
 	};
-	const slow = $derived(SLOW[navigating.to?.route.id ?? ''] ?? null);
+	// Hopping from one person to the next keeps the page (and its list pane, ui/ListPane):
+	// only arriving from somewhere else shows the stand-in.
+	const slow = $derived(
+		navigating.from?.route.id === navigating.to?.route.id
+			? null
+			: (SLOW[navigating.to?.route.id ?? ''] ?? null)
+	);
 </script>
 
 <!-- Signed-in pages never go in search results. -->

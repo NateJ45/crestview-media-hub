@@ -413,12 +413,19 @@
 		outline: 3px solid #ffffff;
 		outline-offset: -3px;
 	}
-	/* The call to action: a white pill with navy text, at every width. */
+	/* The call to action: a white pill with navy text, at every width. It stands a little apart
+	   from the other items so it reads as a button, not as the item you are on. */
 	.item.fill,
 	.item.fill[aria-current] {
 		background: #ffffff;
 		color: var(--chrome);
 		font-weight: 700;
+	}
+	/* Not under 400px: there the gap would take the item under 44px. */
+	@media (min-width: 400px) {
+		.item.fill {
+			margin-inline: var(--s-2);
+		}
 	}
 	.item.fill:focus-visible {
 		outline-offset: 2px;

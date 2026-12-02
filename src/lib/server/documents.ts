@@ -19,7 +19,7 @@ export type Meta = Record<string, unknown>;
 /** The note on a seed revision made from the code default, so History can return to it. */
 export const BUILT_IN_NOTE = 'The built-in copy';
 
-export const DOC_LIMITS = { title: 120, slug: 80, body: 200_000, meta: 20_000, note: 200 };
+export const DOC_LIMITS = { title: 120, slug: 80, body: 200_000, meta: 100_000, note: 200 };
 
 export interface Doc {
 	id: string;
