@@ -13,6 +13,7 @@
 		DetailPanel,
 		EmptyState,
 		Field,
+		Hidden,
 		Menu,
 		Segmented,
 		Toolbar
@@ -176,7 +177,7 @@
 
 	<DetailPanel bind:open={panelOpen} title="Move {moving?.fileName ?? 'file'}">
 		<form id="move-form" class="stack" method="POST" action="?/move" use:enhance={moved}>
-			<input type="hidden" name="id" value={moving?.id ?? ''} />
+			<Hidden fields={{ id: moving?.id ?? '' }} />
 			<Field
 				id="mv-sunday"
 				label="Sunday"
