@@ -1,6 +1,7 @@
 // Worship documents: what came in from the planner's Wednesday email over the last five weeks,
 // per Sunday. Church staff and the team may read (worship.read); coordinators fix a wrong file
-// (worship.manage): archive or bring back, move to another Sunday, service or kind, read again.
+// (worship.manage): archive or bring back, move to another Sunday, service or kind, read again,
+// read every file again, and add a file by hand (the week the email did not arrive).
 // Every action checks the capability itself (layout guards do not cover form actions).
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
@@ -11,7 +12,13 @@ import {
 	fileOf,
 	moveWorshipDoc,
 	rereadWorshipDoc,
-	setWorshipStatus
+	rereadWorshipDocs,
+	setWorshipStatus,
+	uploadWorshipDoc,
+	WORSHIP_LIMITS,
+	WORSHIP_MIMES,
+	extOf,
+	safeFileName
 } from '#lib/server/worship-docs.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -31,6 +38,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 							? `${d.parsed.items.length} items read`
 							: `${d.parsed.rows.length} rows read`
 						: null,
+					words: !!d.text,
 					updatedAt: d.updatedAt,
 					updatedBy: d.updatedBy
 				}))
@@ -82,5 +90,47 @@ export const actions: Actions = {
 		if (r === 'missing')
 			return fail(409, { problem: 'The stored file is missing. Ask Nathan to import it again.' });
 		return { done: 'Read again.' };
+	},
+	rereadAll: async ({ locals, url }) => {
+		const w = requireCan(locals, 'worship.manage', url);
+		const n = await rereadWorshipDocs(env.DB, env.MEDIA, addDays(todayIso(), -35), by(w));
+		return { done: n === 1 ? 'One file read again.' : `${n} files read again.` };
+	},
+	upload: async ({ locals, url, request }) => {
+		const w = requireCan(locals, 'worship.manage', url);
+		const f = await request.formData();
+		const file = f.get('file');
+		if (!(file instanceof File) || !file.size)
+			return fail(400, { problem: 'Choose the file first.' });
+		const fileName = safeFileName(file.name);
+		if (!WORSHIP_MIMES[extOf(fileName)])
+			return fail(400, { problem: 'That needs to be a PDF or a Word file.' });
+		if (file.size > WORSHIP_LIMITS.fileBytes)
+			return fail(400, { problem: 'That file is too big. The limit is 10 MB.' });
+		const r = await uploadWorshipDoc(
+			env.DB,
+			env.MEDIA,
+			{
+				fileName,
+				bytes: new Uint8Array(await file.arrayBuffer()),
+				sunday: String(f.get('sunday') ?? ''),
+				service: String(f.get('service') ?? ''),
+				kind: String(f.get('kind') ?? '')
+			},
+			by(w)
+		);
+		if (!r.ok)
+			return fail(400, {
+				problem:
+					r.message === 'sunday'
+						? 'That date does not read as a date.'
+						: 'That file could not be stored. Check it is a PDF or a Word file.'
+			});
+		const what = r.parsed ? 'Its items were read.' : r.text ? 'Its words were read.' : '';
+		return {
+			done: `${r.replaced ? 'Replaced' : 'Added'} for Sunday ${r.sunday}, ${r.service}. ${
+				what || 'Its words could not be read, so the order page shows the file itself.'
+			}`
+		};
 	}
 };
