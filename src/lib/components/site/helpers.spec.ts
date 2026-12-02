@@ -4,6 +4,7 @@ import {
 	dockOwner,
 	editSlugFor,
 	isCurrent,
+	isPublicRoute,
 	jobFromHref,
 	nextCorners,
 	shouldOpenTry,
@@ -140,5 +141,18 @@ describe('sundayFromHref', () => {
 		expect(sundayFromHref('/try?sunday=soon')).toBeNull();
 		expect(sundayFromHref('/try')).toBeNull();
 		expect(sundayFromHref(null)).toBeNull();
+	});
+});
+
+describe('isPublicRoute', () => {
+	it('is true for the public group only', () => {
+		expect(isPublicRoute('/(public)')).toBe(true);
+		expect(isPublicRoute('/(public)/watch')).toBe(true);
+		expect(isPublicRoute('/(public)/sign-in')).toBe(true);
+		expect(isPublicRoute('/(team)/my')).toBe(false);
+		expect(isPublicRoute('/(admin)/admin')).toBe(false);
+		expect(isPublicRoute('/(publicity)/x')).toBe(false);
+		expect(isPublicRoute(null)).toBe(false);
+		expect(isPublicRoute(undefined)).toBe(false);
 	});
 });

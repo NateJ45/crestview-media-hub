@@ -36,8 +36,12 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 				p.startsWith('/my/learn/c/'));
 		// And their own notifications (only the kinds their capabilities allow).
 		const notices = can(locals.roles, 'notices.read') && p.startsWith('/my/for-you');
+		// The Creative lead off the rota: the social desk (each page checks social.read again).
+		const social =
+			can(locals.roles, 'social.read') && (p === '/my/social' || p.startsWith('/my/social/'));
 		const open =
 			p === '/welcome' ||
+			social ||
 			p === '/wiki' ||
 			p.startsWith('/wiki/') ||
 			p === '/search' ||
