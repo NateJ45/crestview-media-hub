@@ -228,11 +228,18 @@
 			flex-wrap: nowrap;
 			white-space: nowrap;
 		}
-		.compact .status,
-		.compact .badges {
+		.compact .status {
 			flex: none;
 		}
+		/* The badges keep one line while they fit; when the actions leave too little room (a
+		   profile with many job chips beside a narrow column) they wrap onto a second line
+		   instead of running under the actions. The lede gives way long before they do. */
+		.compact .badges {
+			flex: 0 1 auto;
+			min-width: 0;
+		}
 		.compact .lede {
+			flex-shrink: 999;
 			min-width: 0;
 			overflow: hidden;
 			text-overflow: ellipsis;

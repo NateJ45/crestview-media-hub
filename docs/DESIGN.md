@@ -1588,8 +1588,9 @@ Eight people built these pages, so the three things every page shares are single
   tour "?" always right after the title, the actions at the far right (from 640px; on a phone they
   drop under the meta line). **ONE meta line** under the title, beside the tile: `status` first
   (600, `--ink2`), then any `meta` badges, then the `lede` muted after a small dot. From 640px it
-  is one line that ends in an ellipsis (the whole line is in the tooltip; the status and badges
-  never shrink, the lede gives way); on a phone the lede starts its own line. Pass a status OR a lede where one
+  is one line that ends in an ellipsis (the whole line is in the tooltip; the status never
+  shrinks, the lede gives way first, and badges that still do not fit beside the actions wrap
+  onto a second line rather than run under them); on a phone the lede starts its own line. Pass a status OR a lede where one
   says it all; never a count line and a subtitle that repeat each other. View tabs go under the
   grid. The "New here?" tour invitation is NOT in the header: it is a slim strip of its own under
   it (`TourSlot part="strip"`). Signed-in means `/my`, `/admin`, `/wiki`, `/welcome` and
