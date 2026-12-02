@@ -172,6 +172,31 @@ describe('the week and coordinator changes', () => {
 		expect(w.blocking?.id).toBe(b.id);
 	});
 
+	it('takes the Word copy over a PDF from the same email, and a newer file over an older one', () => {
+		const order = { type: 'order', header: [], items: [] } as never;
+		const d = (id: string, fileName: string, receivedAt: string) =>
+			({
+				id,
+				fileName,
+				receivedAt,
+				status: 'active',
+				service: 'Traditional',
+				kind: 'order',
+				parsed: order
+			}) as never;
+		const same = '2026-12-02T17:00:00.000Z';
+		expect(
+			weekDocs([d('pdf', 'a.pdf', same), d('docx', 'a.docx', same)]).order.Traditional?.id
+		).toBe('docx');
+		expect(
+			weekDocs([d('docx', 'a.docx', same), d('pdf', 'a.pdf', same)]).order.Traditional?.id
+		).toBe('docx');
+		expect(
+			weekDocs([d('docx', 'a.docx', same), d('pdf', 'a.pdf', '2026-12-03T10:00:00.000Z')]).order
+				.Traditional?.id
+		).toBe('pdf');
+	});
+
 	it('archive hides a file from the week; unarchive brings it back', async () => {
 		const { o } = await load();
 		expect(await setWorshipStatus(db, o.id, 'archived', 'Sam')).toBe(true);
