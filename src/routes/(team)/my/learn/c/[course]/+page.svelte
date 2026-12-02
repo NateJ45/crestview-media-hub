@@ -7,6 +7,7 @@
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import CourseLessons from '#lib/components/courses/CourseLessons.svelte';
 	import CourseCrumb from '#lib/components/courses/CourseCrumb.svelte';
+	import CheckingNote from '#lib/components/courses/CheckingNote.svelte';
 	import CourseFacts from '#lib/components/courses/CourseFacts.svelte';
 	import CourseProgressCard from '#lib/components/courses/CourseProgressCard.svelte';
 	import { Badge, Card, PageHeader } from '#lib/components/ui/index.js';
@@ -42,6 +43,8 @@
 		{/snippet}
 	</PageHeader>
 
+	<CheckingNote show={c.beingChecked} />
+
 	<div class="col-rail">
 		<div class="stack">
 			<CourseProgressCard
@@ -49,7 +52,7 @@
 				tone={c.tone}
 				{lead}
 				lesson={current}
-				quiz={{ questions: c.questions, passMark: c.passMark }}
+				quiz={{ questions: c.questions, pool: c.pool, passMark: c.passMark }}
 			/>
 			<Card title="All lessons" level={2} pad="flush">
 				<CourseLessons
@@ -58,6 +61,7 @@
 					nextId={p.nextId}
 					passed={p.passed}
 					questions={c.questions}
+					pool={c.pool}
 					passMark={c.passMark}
 					tries={data.tries}
 				/>
@@ -72,6 +76,7 @@
 				jobLabel={c.jobLabel}
 				tone={c.tone}
 				questions={c.questions}
+				pool={c.pool}
 				passMark={c.passMark}
 				best={p.best}
 				tries={data.tries.length}

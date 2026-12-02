@@ -151,11 +151,11 @@ describe('public page defaults', () => {
 		for (const slug of PAGE_SLUGS) expect(words(defaultPage(slug))).not.toContain('—');
 	});
 
-	// Pages are stored whole in documents.meta (capped at DOC_LIMITS.meta, 20,000 characters).
-	// Largest today: home, about 9,800. Keep every default under half the cap so editors have room.
-	// 60%: home carries the recruiting blocks since 2026-12-02 (bench, shadow Sundays, what you
-	// get) at about 11.3k of the 20k cap; a person's edits still have 8k of room.
+	// Pages are stored whole in documents.meta (DOC_LIMITS.meta, raised to 100,000 for courses).
+	// Largest today: home, about 11,300 since the recruiting blocks (2026-12-02). Keep every default
+	// under 15,000 so a page stays quick to load and save.
 	it.each(PAGE_SLUGS)('%s fits in a document meta with room to spare', (slug) => {
-		expect(JSON.stringify(defaultPage(slug)).length).toBeLessThan(DOC_LIMITS.meta * 0.6);
+		expect(JSON.stringify(defaultPage(slug)).length).toBeLessThan(15_000);
+		expect(DOC_LIMITS.meta).toBeGreaterThan(15_000);
 	});
 });

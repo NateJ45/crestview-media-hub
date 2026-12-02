@@ -46,6 +46,7 @@
 {:else}
 	<div
 		class="ph"
+		data-vt-photo
 		aria-hidden="true"
 		style:height
 		style:--art={tone ? `var(--${tone}solid)` : 'var(--sky)'}

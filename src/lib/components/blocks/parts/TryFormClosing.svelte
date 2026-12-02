@@ -31,7 +31,7 @@
 	<div class="panel" use:panelSettle>
 		<div class="in">
 			<div class="words">
-				<svelte:element this={level} id={headId} class="pub-display-1" use:lineReveal>
+				<svelte:element this={level} id={headId} class="pub-display-2" use:lineReveal>
 					{block.title}
 				</svelte:element>
 				<p class="lede">{block.lede}</p>

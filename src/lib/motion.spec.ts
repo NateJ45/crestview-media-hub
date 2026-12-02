@@ -1,6 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DUR, EASE_OUT, navDirection, navKind, prefersReducedMotion, vtName } from './motion.js';
+import {
+	DUR,
+	EASE_OUT,
+	morphsTo,
+	navDirection,
+	navKind,
+	prefersReducedMotion,
+	publicVt,
+	vtName
+} from './motion.js';
 
 describe('vtName', () => {
 	it('makes a safe, unique-per-id name', () => {
@@ -47,5 +56,37 @@ describe('motion tokens', () => {
 describe('prefersReducedMotion', () => {
 	it('is false where matchMedia does not exist (server)', () => {
 		expect(prefersReducedMotion()).toBe(false);
+	});
+});
+
+describe('publicVt', () => {
+	it('frames a change between two public pages', () => {
+		expect(publicVt('/', '/creative')).toBe('frame');
+		expect(publicVt('/learn', '/')).toBe('frame');
+	});
+	it('gives sign in its own sheet, in and out', () => {
+		expect(publicVt('/', '/sign-in')).toBe('sheet-in');
+		expect(publicVt('/sign-in', '/watch')).toBe('sheet-out');
+	});
+	it('leaves the steps inside sign in and the signed-in areas alone', () => {
+		expect(publicVt('/sign-in', '/sign-in/code')).toBeNull();
+		expect(publicVt('/sign-in', '/my')).toBeNull();
+		expect(publicVt('/my', '/admin')).toBeNull();
+	});
+});
+
+describe('morphsTo', () => {
+	const o = 'https://hub.test';
+	const u = (p: string) => new URL(p, o);
+	it('carries a link to another public page', () => {
+		expect(morphsTo('/', u('/creative'), o)).toBe(true);
+		expect(morphsTo('/creative', u('/learn#creative'), o)).toBe(true);
+	});
+	it('skips same-page anchors, sign in, other sites and signed-in pages', () => {
+		expect(morphsTo('/', u('/#jobs'), o)).toBe(false);
+		expect(morphsTo('/', u('/sign-in'), o)).toBe(false);
+		expect(morphsTo('/', new URL('https://elsewhere.test/creative'), o)).toBe(false);
+		expect(morphsTo('/', u('/my'), o)).toBe(false);
+		expect(morphsTo('/', null, o)).toBe(false);
 	});
 });

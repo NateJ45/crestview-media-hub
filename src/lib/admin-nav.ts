@@ -115,6 +115,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'Lessons and a short quiz for each topic. Edit them here; volunteers see what you publish.'
 	},
 	{
+		href: '/admin/courses/review',
+		cap: 'courses.review',
+		icon: 'list',
+		label: 'Questions to check',
+		title: 'Questions to check',
+		lede: 'Course questions no person has checked yet. Read each one and its answer, then mark it checked.'
+	},
+	{
 		href: '/admin/checklists',
 		cap: 'checklists.edit',
 		icon: 'list',
@@ -423,7 +431,8 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/courses' },
 			{ href: '/admin/wiki' },
 			{ href: '/admin/checklists' }
-		]
+		],
+		also: ['/admin/courses/review']
 	},
 	{
 		key: 'content',
