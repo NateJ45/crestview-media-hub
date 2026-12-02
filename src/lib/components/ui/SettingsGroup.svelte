@@ -1,15 +1,20 @@
 <script lang="ts">
-	// One group on a settings page (DESIGN.md "Settings groups and rows"): a quiet heading and a
-	// line of help sit OUTSIDE a single flat panel, and the panel holds `SettingRow`s divided by
-	// hairlines. One panel per topic, not one boxed card per setting: the page reads as a
-	// calm form, not a pile of equal boxes. `pad="flush"` is for lists whose rows draw their own
-	// padding (`ListRow`).
+	// One group on a settings page (DESIGN.md "Settings groups and rows"). The heading line is what
+	// makes the page readable at a glance: a coloured icon tile (`sem`), the title, and a state chip
+	// ("On", "5 devices") on the right. Under it ONE flat panel holds `SettingRow`s divided by
+	// hairlines, or padded free content with `pad="body"`. One panel per topic, never a boxed card
+	// per setting.
 	import type { Snippet } from 'svelte';
+	import Badge from './Badge.svelte';
+	import IconTile from './IconTile.svelte';
 
 	let {
 		id,
 		title,
 		help,
+		sem,
+		state,
+		tone = 'neutral',
 		tour,
 		pad = 'rows',
 		action,
@@ -19,6 +24,12 @@
 		id?: string;
 		title: string;
 		help?: string;
+		/** A key of `src/lib/semantics.ts`: the coloured icon tile that says what the group is. */
+		sem?: string;
+		/** Where this group stands, in a word or two ("On", "5 devices"), shown as a chip on the
+		 * heading line so the page reads at a glance. */
+		state?: string;
+		tone?: 'neutral' | 'info' | 'ok' | 'warn';
 		tour?: string;
 		/** `rows`: the panel has no padding, so each `SettingRow` pads itself. `body`: padded
 		 * free content (a table, a form). */
@@ -31,11 +42,17 @@
 
 <section class="sg" {id} aria-labelledby={id ? `${id}-h` : undefined} data-tour={tour}>
 	<header>
+		{#if sem}<IconTile {sem} size="md" />{/if}
 		<div class="words">
 			<h2 id={id ? `${id}-h` : undefined}>{title}</h2>
 			{#if help}<p class="help">{help}</p>{/if}
 		</div>
-		{@render action?.()}
+		{#if state || action}
+			<div class="end">
+				{#if state}<Badge {tone}>{state}</Badge>{/if}
+				{@render action?.()}
+			</div>
+		{/if}
 	</header>
 	<div class="panel" class:body={pad === 'body'}>{@render children()}</div>
 </section>
@@ -50,22 +67,30 @@
 	}
 	header {
 		display: flex;
-		align-items: end;
-		justify-content: space-between;
-		gap: var(--s-2) var(--s-4);
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
 		padding-inline: 2px;
 	}
 	.words {
 		display: grid;
 		gap: 2px;
+		flex: 1 1 auto;
 		min-width: 0;
+	}
+	.end {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		justify-content: end;
+		gap: var(--s-2) var(--s-3);
+		flex: none;
 	}
 	h2 {
 		margin: 0;
-		font-size: var(--t-md);
-		font-weight: 600;
-		line-height: 1.3;
-		letter-spacing: -0.005em;
+		font-size: var(--t-lg);
+		font-weight: 650;
+		line-height: 1.25;
+		letter-spacing: -0.01em;
 		color: var(--ink);
 	}
 	.help {

@@ -164,6 +164,8 @@ export const SEMANTICS = {
 	appearance: s('sliders', 'indigo', 'How the hub looks'),
 	calendar: s('calendar', 'blue', 'Your calendar'),
 	devices: s('key', 'slate', 'Signed in on'),
+	notices: s('bell', 'cyan', 'Notifications'),
+	tours: s('question', 'purple', 'Tours and tips'),
 	services: s('clock', 'blue', 'Services'),
 	'swap-date': s('sync', 'cyan', 'Next swap date'),
 	coordinators: s('shield', 'indigo', 'Coordinators'),
