@@ -5,7 +5,8 @@
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { Field, FormLayout, Hidden, SectionHeader } from '#lib/components/ui/index.js';
+	import { Field, FormLayout, Hidden } from '#lib/components/ui/index.js';
+	import SettingsGroup from '#lib/components/ui/SettingsGroup.svelte';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
@@ -68,6 +69,10 @@
 			order !== saved.order
 	);
 	const guard = useUnsavedGuard(() => dirty);
+
+	// The state chips on the group headings, from what is typed now, so the page reads at a glance.
+	const linksSet = $derived([join, training, problemUrl].filter((u) => u.trim()).length);
+	const checkedCount = $derived([desk, slides, stream, order].filter(Boolean).length);
 
 	// Settings have no draft: a saved copy is always live, so the doc is "published, no changes".
 	const dstate = $derived(
@@ -168,83 +173,106 @@
 				wide
 				lede="Where the Google Forms and the Watch page player are, and which pages still say they are being checked. Both change what volunteers see the moment you save."
 			>
-				<Field
-					type="url"
-					label="Join the team form"
-					id="hs-join"
-					name="joinFormUrl"
-					bind:value={join}
-					error={problem('joinFormUrl')}
-					hint={'Where "Fill in the join form" and "Copy join link" go.'}
-				/>
-				<Field
-					type="url"
-					label="What can you do? (training) form"
-					id="hs-training"
-					name="trainingFormUrl"
-					bind:value={training}
-					error={problem('trainingFormUrl')}
-					hint="The form people use to say what they are trained to do, when the in-app one is off."
-				/>
-				<Field
-					type="url"
-					label="Something went wrong on Sunday form"
-					id="hs-problem"
-					name="problemFormUrl"
-					bind:value={problemUrl}
-					error={problem('problemFormUrl')}
-					hint={'Where "Something\'s wrong?" goes, when the in-app one is off.'}
-				/>
-				<Field
-					type="url"
-					label="Watch page player"
-					id="hs-player"
-					name="liveEmbedUrl"
-					bind:value={player}
-					error={problem('liveEmbedUrl')}
-					hint="The live stream's embed address (Subsplash, Media, Embeds, Upcoming Live Stream). The Watch page plays it while a service is on."
-				/>
+				<SettingsGroup
+					id="hs-forms"
+					title="Form links"
+					help="The Google Forms people use when the in-hub versions are off."
+					sem="form-links"
+					state={`${linksSet} of 3 set`}
+					tone={linksSet === 3 ? 'ok' : 'neutral'}
+					pad="body"
+				>
+					<Field
+						type="url"
+						label="Join the team form"
+						id="hs-join"
+						name="joinFormUrl"
+						bind:value={join}
+						error={problem('joinFormUrl')}
+						hint={'Where "Fill in the join form" and "Copy join link" go.'}
+					/>
+					<Field
+						type="url"
+						label="What can you do? (training) form"
+						id="hs-training"
+						name="trainingFormUrl"
+						bind:value={training}
+						error={problem('trainingFormUrl')}
+						hint="The form people use to say what they are trained to do, when the in-app one is off."
+					/>
+					<Field
+						type="url"
+						label="Something went wrong on Sunday form"
+						id="hs-problem"
+						name="problemFormUrl"
+						bind:value={problemUrl}
+						error={problem('problemFormUrl')}
+						hint={'Where "Something\'s wrong?" goes, when the in-app one is off.'}
+					/>
+				</SettingsGroup>
+				<SettingsGroup
+					id="hs-watch"
+					title="Watch page player"
+					sem="watch-player"
+					state={player.trim() ? 'Set' : 'Not set'}
+					tone={player.trim() ? 'ok' : 'neutral'}
+					pad="body"
+				>
+					<Field
+						type="url"
+						label="Watch page player"
+						id="hs-player"
+						name="liveEmbedUrl"
+						bind:value={player}
+						error={problem('liveEmbedUrl')}
+						hint="The live stream's embed address (Subsplash, Media, Embeds, Upcoming Live Stream). The Watch page plays it while a service is on."
+					/>
+				</SettingsGroup>
 
-				<div class="stack" role="group" aria-labelledby="hs-marks">
-					<SectionHeader
-						level={3}
-						id="hs-marks"
-						title="Checked at the booth"
-						lede={'Tick one once a coordinator has checked its words against the real booth. The "Being checked" label goes away.'}
-					/>
-					<Field
-						type="checkbox"
-						label="Sound desk trainer"
-						id="hs-desk"
-						name="checked_desk"
-						bind:checked={desk}
-						hint="The desk's controls and what they do."
-					/>
-					<Field
-						type="checkbox"
-						label="Slides trainer"
-						id="hs-slides"
-						name="checked_slides"
-						bind:checked={slides}
-						hint="The slides screen and the steps for a Sunday."
-					/>
-					<Field
-						type="checkbox"
-						label="Stream trainer"
-						id="hs-stream"
-						name="checked_stream"
-						bind:checked={stream}
-						hint="The stream screen and what to watch for."
-					/>
-					<Field
-						type="checkbox"
-						label="The usual order of service"
-						id="hs-order"
-						name="checked_order"
-						bind:checked={order}
-						hint="How each service usually runs, with what each job does."
-					/>
-				</div>
+				<SettingsGroup
+					id="hs-marks"
+					title="Checked at the booth"
+					help={'Tick one once a coordinator has checked its words against the real booth. The "Being checked" label goes away.'}
+					sem="booth-checks"
+					state={`${checkedCount} of 4 checked`}
+					tone={checkedCount === 4 ? 'ok' : 'neutral'}
+					pad="body"
+				>
+					<div class="stack">
+						<Field
+							type="checkbox"
+							label="Sound desk trainer"
+							id="hs-desk"
+							name="checked_desk"
+							bind:checked={desk}
+							hint="The desk's controls and what they do."
+						/>
+						<Field
+							type="checkbox"
+							label="Slides trainer"
+							id="hs-slides"
+							name="checked_slides"
+							bind:checked={slides}
+							hint="The slides screen and the steps for a Sunday."
+						/>
+						<Field
+							type="checkbox"
+							label="Stream trainer"
+							id="hs-stream"
+							name="checked_stream"
+							bind:checked={stream}
+							hint="The stream screen and what to watch for."
+						/>
+						<Field
+							type="checkbox"
+							label="The usual order of service"
+							id="hs-order"
+							name="checked_order"
+							bind:checked={order}
+							hint="How each service usually runs, with what each job does."
+						/>
+					</div>
+				</SettingsGroup>
 			</FormLayout>
 
 			<SaveSheet
