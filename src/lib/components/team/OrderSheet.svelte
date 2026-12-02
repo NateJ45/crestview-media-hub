@@ -1806,15 +1806,15 @@
 		.ins-body {
 			flex: 1;
 			min-height: 0;
+			/* No overscroll containment in the console zones: with the blocking chart below, the wheel
+			   must carry on to the page when a zone has nothing (more) to scroll. */
 			overflow-y: auto;
-			overscroll-behavior: contain;
 			padding: 4px;
 			margin: -4px;
 		}
 		.grid-scroll {
 			flex: 1;
 			overflow-y: auto;
-			overscroll-behavior: contain;
 		}
 		.cells {
 			height: 100%;
@@ -1854,7 +1854,6 @@
 			--rl-tight: calc(var(--btn-h) * 0.8);
 			min-height: 0;
 			overflow-y: auto;
-			overscroll-behavior: contain;
 		}
 	}
 
