@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { screenAt, screenProgress, scrollTargetFor, trackProgress } from './hub-preview';
+import {
+	cardScreens,
+	screenAt,
+	screenProgress,
+	scrollTargetFor,
+	trackProgress
+} from './hub-preview';
 
 describe('hub glimpse stage maths', () => {
 	it('maps the track position to progress, clamped', () => {
@@ -36,5 +42,20 @@ describe('hub glimpse stage maths', () => {
 			const p = trackProgress(top - y, 76, scrollable + 800, 800);
 			expect(screenAt(p, 4)).toBe(i);
 		}
+	});
+});
+
+describe('cardScreens', () => {
+	const all = ['path', 'lesson', 'badges', 'thisSunday'].map((screen) => ({ screen }));
+	it('gives watch the lesson, shadow the path and run it This Sunday', () => {
+		expect(cardScreens(3, all)).toEqual(['lesson', 'path', 'thisSunday']);
+	});
+	it('falls back to the listed screen at that place, then to none', () => {
+		expect(cardScreens(3, [{ screen: 'badges' }, { screen: 'path' }])).toEqual([
+			'badges',
+			'path',
+			null
+		]);
+		expect(cardScreens(2, [])).toEqual([null, null]);
 	});
 });

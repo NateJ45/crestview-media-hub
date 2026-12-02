@@ -75,7 +75,7 @@ export function homePage(): PageMeta {
 			{
 				id: 'jobs',
 				type: 'jobCards',
-				variant: 'story',
+				variant: 'carousel',
 				title: 'Six jobs. Pick the one that sounds like you.',
 				lede: 'Every job starts the same way: beside someone who already does it.',
 				link: { label: 'Meet the Creative team', href: '/creative' },
@@ -87,6 +87,7 @@ export function homePage(): PageMeta {
 			{
 				id: 'path',
 				type: 'hubPreview',
+				variant: 'cards',
 				title: 'You will never be guessing.',
 				lede: 'There is a path for every job, and the team has its own app that walks you through it.',
 				steps: [
@@ -106,26 +107,31 @@ export function homePage(): PageMeta {
 						caption: 'On the day: your job, your time and your checklist.'
 					}
 				],
-				note: "What you see here is the team's own hub, shown with made-up names."
+				note: "What you see here is the team's own hub, shown with made-up names.",
+				// Behind the three cards (cards style): the words on screen, the sound desk's worship, the stream.
+				photos: [photos.pp, photos.sound, photos.stream].map((p) => ({ photo: mediaRef(p) }))
 			},
 			{
 				id: 'sunday',
 				type: 'steps',
-				variant: 'day',
+				variant: 'stack',
 				title: 'Your first Sunday',
 				items: [
 					step({
 						title: 'Before',
-						text: 'Send the form. A coordinator replies, and you pick a Sunday that suits you.'
+						text: 'Send the form. A coordinator replies, and you pick a Sunday that suits you.',
+						photo: mediaRef(photos.visitor)
 					}),
 					step({
 						title: 'On the day',
 						text: 'Sit beside the person doing the job. Watch, ask anything, and try one small thing.',
-						time: '{streamTimes}'
+						time: '{streamTimes}',
+						photo: mediaRef(photos.hero)
 					}),
 					step({
 						title: 'After',
-						text: 'No pressure. If you liked it, you get your own sign-in and your path.'
+						text: 'No pressure. If you liked it, you get your own sign-in and your path.',
+						photo: mediaRef(photos.christmasEve)
 					})
 				],
 				...stepsExtras
@@ -136,7 +142,7 @@ export function homePage(): PageMeta {
 				title: 'Sundays at Crestview',
 				items: momentItems(),
 				featured: 8,
-				layout: 'strip'
+				layout: 'gallery'
 			},
 			{
 				id: 'team',

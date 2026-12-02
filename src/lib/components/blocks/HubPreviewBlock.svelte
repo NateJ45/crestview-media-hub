@@ -27,6 +27,7 @@
 	import PreviewPath from '#lib/components/public/preview/PreviewPath.svelte';
 	import PreviewThisSunday from '#lib/components/public/preview/PreviewThisSunday.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import HubPreviewCards from './parts/HubPreviewCards.svelte';
 	import { previewFixture } from '#lib/content/preview-fixture.js';
 
 	let { block }: { block: HubPreviewBlock } = $props();
@@ -175,130 +176,145 @@
 	</header>
 {/snippet}
 
-<section class="band edge-both-before" id={block.id} aria-labelledby={headId}>
-	<div class="in">
-		<!-- Both layouts are in the server render and CSS picks one from first paint (html.js and
+{#if block.variant === 'cards'}
+	<HubPreviewCards {block} />
+{:else}
+	<section class="band edge-both-before" id={block.id} aria-labelledby={headId}>
+		<div class="in">
+			<!-- Both layouts are in the server render and CSS picks one from first paint (html.js and
 		     .calm come from app.html): .desk (script on, motion allowed, from 1024px) or .flat (the
 		     rest: four small frames, or on phones one frame with its controls). -->
-		<div class="track desk" bind:this={track} style:--n={screens.length}>
-			<div class="pin" bind:this={pin}>
-				<div class="left">
-					{@render words(headId)}
-					<ol class="chips">
+			<div class="track desk" bind:this={track} style:--n={screens.length}>
+				<div class="pin" bind:this={pin}>
+					<div class="left">
+						{@render words(headId)}
+						<ol class="chips">
+							{#each block.steps as step, i (i)}
+								<li>
+									<span class="cn" aria-hidden="true">{i + 1}</span>
+									<span class="ctext"><strong>{step.title}</strong> {step.text}</span>
+								</li>
+							{/each}
+						</ol>
+						<ol
+							class="drive"
+							bind:this={drive}
+							style:--p={prog}
+							aria-label="The hub, screen by screen"
+						>
+							{#each screens as s, i (i)}
+								<li class:on={i === cur}>
+									<button
+										type="button"
+										aria-current={i === cur ? 'true' : undefined}
+										onclick={() => jump(i)}
+										onkeydown={onDriveKey}
+									>
+										<span class="ind" aria-hidden="true">{i + 1}</span>
+										<span class="tx">
+											<span class="nm">{names[s.screen]}</span>
+											<span class="cp">{s.caption}</span>
+										</span>
+										<span class="bar" aria-hidden="true"><i></i></span>
+									</button>
+								</li>
+							{/each}
+						</ol>
+					</div>
+					<div class="right">{@render phone()}</div>
+				</div>
+			</div>
+
+			<div class="flat">
+				{@render words(undefined)}
+
+				<div class="stage plain">
+					<ol class="steps">
 						{#each block.steps as step, i (i)}
 							<li>
-								<span class="cn" aria-hidden="true">{i + 1}</span>
-								<span class="ctext"><strong>{step.title}</strong> {step.text}</span>
+								<span class="num" aria-hidden="true">{i + 1}</span>
+								<div>
+									<h3>{step.title}</h3>
+									<p>{step.text}</p>
+								</div>
 							</li>
 						{/each}
 					</ol>
-					<ol
-						class="drive"
-						bind:this={drive}
-						style:--p={prog}
-						aria-label="The hub, screen by screen"
-					>
+					<ul class="row">
 						{#each screens as s, i (i)}
-							<li class:on={i === cur}>
+							<li>
+								<div class="small">
+									<DeviceFrame label={describe[s.screen]}>{@render screen(s.screen)}</DeviceFrame>
+								</div>
+								<p class="eyebrow">{names[s.screen]}</p>
+								<p class="ct">{s.caption}</p>
+							</li>
+						{/each}
+					</ul>
+				</div>
+
+				<div class="stage enh">
+					<ol class="steps">
+						{#each block.steps as step, i (i)}
+							<li>
+								<span class="num" aria-hidden="true">{i + 1}</span>
+								<div>
+									<h3>{step.title}</h3>
+									<p>{step.text}</p>
+								</div>
+							</li>
+						{/each}
+					</ol>
+					<div class="mob">
+						<!-- svelte-ignore a11y_no_static_element_interactions -->
+						<div class="swipe" onpointerdown={down} onpointerup={up}>{@render phone()}</div>
+						<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+						<div
+							class="segs"
+							role="group"
+							aria-label="Screens"
+							bind:this={segs}
+							onkeydown={onSegKey}
+						>
+							{#each screens as s, i (i)}
 								<button
 									type="button"
+									class="seg"
 									aria-current={i === cur ? 'true' : undefined}
-									onclick={() => jump(i)}
-									onkeydown={onDriveKey}
+									onclick={() => go(i)}
 								>
-									<span class="ind" aria-hidden="true">{i + 1}</span>
-									<span class="tx">
-										<span class="nm">{names[s.screen]}</span>
-										<span class="cp">{s.caption}</span>
-									</span>
-									<span class="bar" aria-hidden="true"><i></i></span>
+									{names[s.screen]}
 								</button>
-							</li>
-						{/each}
-					</ol>
-				</div>
-				<div class="right">{@render phone()}</div>
-			</div>
-		</div>
-
-		<div class="flat">
-			{@render words(undefined)}
-
-			<div class="stage plain">
-				<ol class="steps">
-					{#each block.steps as step, i (i)}
-						<li>
-							<span class="num" aria-hidden="true">{i + 1}</span>
-							<div>
-								<h3>{step.title}</h3>
-								<p>{step.text}</p>
-							</div>
-						</li>
-					{/each}
-				</ol>
-				<ul class="row">
-					{#each screens as s, i (i)}
-						<li>
-							<div class="small">
-								<DeviceFrame label={describe[s.screen]}>{@render screen(s.screen)}</DeviceFrame>
-							</div>
-							<p class="eyebrow">{names[s.screen]}</p>
-							<p class="ct">{s.caption}</p>
-						</li>
-					{/each}
-				</ul>
-			</div>
-
-			<div class="stage enh">
-				<ol class="steps">
-					{#each block.steps as step, i (i)}
-						<li>
-							<span class="num" aria-hidden="true">{i + 1}</span>
-							<div>
-								<h3>{step.title}</h3>
-								<p>{step.text}</p>
-							</div>
-						</li>
-					{/each}
-				</ol>
-				<div class="mob">
-					<!-- svelte-ignore a11y_no_static_element_interactions -->
-					<div class="swipe" onpointerdown={down} onpointerup={up}>{@render phone()}</div>
-					<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-					<div class="segs" role="group" aria-label="Screens" bind:this={segs} onkeydown={onSegKey}>
-						{#each screens as s, i (i)}
+							{/each}
+						</div>
+						<div class="ctl">
 							<button
 								type="button"
-								class="seg"
-								aria-current={i === cur ? 'true' : undefined}
-								onclick={() => go(i)}
+								class="step"
+								aria-label="Previous screen"
+								onclick={() => go(cur - 1)}
 							>
-								{names[s.screen]}
+								<Icon name="arrow-left" size={20} />
 							</button>
-						{/each}
+							<span class="count" aria-hidden="true">{cur + 1} / {screens.length}</span>
+							<button
+								type="button"
+								class="step"
+								aria-label="Next screen"
+								onclick={() => go(cur + 1)}
+							>
+								<Icon name="arrow-right" size={20} />
+							</button>
+						</div>
+						{@render caps()}
 					</div>
-					<div class="ctl">
-						<button
-							type="button"
-							class="step"
-							aria-label="Previous screen"
-							onclick={() => go(cur - 1)}
-						>
-							<Icon name="arrow-left" size={20} />
-						</button>
-						<span class="count" aria-hidden="true">{cur + 1} / {screens.length}</span>
-						<button type="button" class="step" aria-label="Next screen" onclick={() => go(cur + 1)}>
-							<Icon name="arrow-right" size={20} />
-						</button>
-					</div>
-					{@render caps()}
 				</div>
 			</div>
-		</div>
 
-		{#if block.note}<p class="note">{block.note}</p>{/if}
-	</div>
-</section>
+			{#if block.note}<p class="note">{block.note}</p>{/if}
+		</div>
+	</section>
+{/if}
 
 <style>
 	.band {

@@ -110,8 +110,9 @@ export type HeroBlock = Base & {
 export type JobCardsBlock = Base & {
 	type: 'jobCards';
 	/** cards: the home grid of four; fan: overlapping tilted cards; tabs: the jobs page tabs, panels and guides;
-	 * story: one big card per job with why, what you learn and a clip. */
-	variant: 'cards' | 'fan' | 'tabs' | 'story';
+	 * story: one big card per job with why, what you learn and a clip; carousel: a row of big names, the
+	 * current one centred, its picture and words beside (the story fields). */
+	variant: 'cards' | 'fan' | 'tabs' | 'story' | 'carousel';
 	/** tabs: may use {job}, the open tab's job name. */
 	title: string;
 	lede: string;
@@ -168,8 +169,9 @@ export type TextBlock = Base & {
 export type StepsBlock = Base & {
 	type: 'steps';
 	/** timeline: the week (with the at-a-glance card); accordion: open one at a time; facts: three boxes; faq: ruled question rows;
-	 * day: a Sunday morning hour by hour (a time and a picture per step). */
-	variant: 'timeline' | 'accordion' | 'facts' | 'faq' | 'day';
+	 * day: a Sunday morning hour by hour (a time and a picture per step); stack: the same steps as
+	 * panels that stack up as you scroll, on the dark band after the hub glimpse. */
+	variant: 'timeline' | 'accordion' | 'facts' | 'faq' | 'day' | 'stack';
 	/** facts and faq: a heading above (optional, so stored pages still validate). */
 	title?: string;
 	items: StepItem[];
@@ -268,8 +270,8 @@ export type MomentsBlock = Base & {
 	items: MomentItem[];
 	/** How many of the first items make the thumbnail strip and the featured sequence. */
 	featured?: number;
-	/** band: a lead picture and two beside it; strip: a swipe strip. Missing = band. */
-	layout?: 'band' | 'strip';
+	/** band: a lead picture and two beside it; strip: a swipe strip; gallery: rows that slide as you scroll, each picture opens bigger. Missing = band. */
+	layout?: 'band' | 'strip' | 'gallery';
 };
 
 export type ManifestoBlock = Base & {
@@ -338,6 +340,10 @@ export type HubPreviewScreen = { screen: HubScreen; caption: string };
 /** A look inside the signed-in hub: up to 3 steps and up to 4 drawn screens. */
 export type HubPreviewBlock = Base & {
 	type: 'hubPreview';
+	/** stage: the sticky phone driven by a list (missing = stage); cards: three cards, a photo and a hub screen in each. */
+	variant?: 'stage' | 'cards';
+	/** cards: the pictures behind the three cards, in step order. */
+	photos?: StillItem[];
 	title: string;
 	lede: string;
 	steps: Fact[];

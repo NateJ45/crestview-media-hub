@@ -1959,8 +1959,9 @@ textarea.input {
 
 /* Public buttons and links (DESIGN.md "Public buttons and links"). Public shell only (and the Try dialog, which sits outside it: .pub-btns); the
    signed-in Button is untouched. A primary button with a trailing arrow: on hover and keyboard
-   focus (fine pointers) the arrow leaves to the right while a copy comes in from the left, the
-   label nudges 1px. The icon box clips both. Press scale is the Button's own. */
+   focus (fine pointers) the arrow leaves to the right while a copy comes in from the left a beat
+   later (80ms), and the label nudges toward it: one long, soft ease (--pub-shift, after the Vault
+   "Arrow Shift Button"). The icon box clips both. Press scale is the Button's own. */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
 	:is(.shell, .pub-btns) .btn.primary.primary .end {
 		position: relative;
@@ -1968,7 +1969,7 @@ textarea.input {
 		transform: none;
 	}
 	:is(.shell, .pub-btns) .btn.primary.primary .end > svg {
-		transition: transform var(--dur-2) var(--ease-out);
+		transition: transform var(--pub-shift);
 	}
 	:is(.shell, .pub-btns) .btn.primary.primary .end::before {
 		content: '';
@@ -1978,23 +1979,25 @@ textarea.input {
 		-webkit-mask: var(--pub-arrow) center / 18px 18px no-repeat;
 		mask: var(--pub-arrow) center / 18px 18px no-repeat;
 		transform: translateX(-130%);
-		transition: transform var(--dur-2) var(--ease-out);
+		transition: transform var(--pub-shift);
 	}
 	:is(.shell, .pub-btns) .btn.primary.primary > span:not(.end) {
-		transition: transform var(--dur-2) var(--ease-out);
+		transition: transform var(--pub-shift);
 	}
 	:is(.shell, .pub-btns) .btn.primary.primary:is(:hover, :focus-visible) .end > svg {
 		transform: translateX(130%);
 	}
 	:is(.shell, .pub-btns) .btn.primary.primary:is(:hover, :focus-visible) .end::before {
 		transform: translateX(0);
+		transition-delay: 80ms;
 	}
 	:is(.shell, .pub-btns) .btn.primary.primary:is(:hover, :focus-visible) > span:not(.end) {
-		transform: translateX(1px);
+		transform: translateX(3px);
 	}
 }
 .shell,
 .pub-btns {
+	--pub-shift: 620ms cubic-bezier(0.2, 1, 0.25, 1);
 	--pub-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M12 5l7 7-7 7'/%3E%3C/svg%3E");
 }
 
