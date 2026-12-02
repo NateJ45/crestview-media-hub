@@ -861,7 +861,7 @@ list of RECORDS, never of pages: destinations stay in the sidebar and the tabs (
   learning, an outline when not yet. The strip is decorative (`aria-hidden`); the same facts are in
   the row's words (`meta`) and a hidden sentence, so colour never stands alone. One worded chip
   says what needs a coordinator, amber at most, never red ("Sign off Camera", "Not signed in
-  yet"). `filters` adds chips over the list ("Everyone" first, a count on each) that match the
+  yet"). `filters` adds chips over the list ("All" first, a count on each) that match the
   rows' `tags`. `layout="grid"` draws pictures as two-column tiles.
 - **People** rows: face, strip, "Trained on 3, learning 1 · on Sunday", the needs-you chip; filters
   Needs you and On Sunday. Nothing about under 18s ever goes in the pane. **Pictures**: tiles,

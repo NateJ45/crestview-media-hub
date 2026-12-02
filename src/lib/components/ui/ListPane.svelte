@@ -60,7 +60,7 @@
 		/** The whole list as its own page ("Table", "Grid"). */
 		all?: { href: string; label: string };
 		search?: boolean;
-		/** Chips over the list; "Everyone" (all rows) comes first on its own. */
+		/** Chips over the list; "All" (all rows) comes first on its own. */
 		filters?: { key: string; label: string }[];
 		layout?: 'rows' | 'grid';
 		/** Said in the Previous / Next bar ("person", "picture"). */
@@ -154,7 +154,7 @@
 			{#if filters.length}
 				<div class="chips">
 					<ChipRow label="Show">
-						<Chip label="Everyone" selected={!on} onclick={() => (on = '')} />
+						<Chip label="All" selected={!on} onclick={() => (on = '')} />
 						{#each filters as f (f.key)}
 							<Chip
 								label={f.label}
@@ -230,12 +230,14 @@
 										<span class="visually-hidden">{words(i.strip)}.</span>
 									{/if}
 									{#if i.meta}<span class="meta">{i.meta}</span>{/if}
-									<!-- Beside a picture the title needs the width: the chip goes under it. -->
-									{#if i.badge && i.thumb}<span class="under">
+									<!-- Beside a picture or a face the title needs the width: the chip goes under it. -->
+									{#if i.badge && (i.thumb || i.face)}<span class="under">
 											<Badge tone={i.badge.tone}>{i.badge.label}</Badge>
 										</span>{/if}
 								</span>
-								{#if i.badge && !i.thumb}<Badge tone={i.badge.tone}>{i.badge.label}</Badge>{/if}
+								{#if i.badge && !i.thumb && !i.face}<Badge tone={i.badge.tone}>
+										{i.badge.label}
+									</Badge>{/if}
 							</a>
 						{/if}
 					</li>
