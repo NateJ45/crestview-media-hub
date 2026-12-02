@@ -165,6 +165,16 @@ describe('course teams', () => {
 		expect(courseTeam('photo-101', 'photo')).toBe('creative');
 		expect(courseTeam('video-101', 'video')).toBe('creative');
 		expect(courseTeam('church-photo-rules', null)).toBe('creative');
+		for (const slug of [
+			'social-101',
+			'social-201',
+			'social-301',
+			'social-consent',
+			'youth-social-101',
+			'youth-social-approver'
+		])
+			expect(courseTeam(slug, null), slug).toBe('creative');
+		expect(courseTeam('socialite-101', null)).toBe('tech');
 		expect(courseTeam('sound-101', 'sound')).toBe('tech');
 		expect(courseTeam('media-team-101', null)).toBe('tech');
 	});

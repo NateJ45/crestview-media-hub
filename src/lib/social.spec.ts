@@ -218,4 +218,12 @@ describe('shot lists', () => {
 		expect(shootKindFor('event')).toBe('both');
 		expect(shootKindFor('photo-dump')).toBe('photo');
 	});
+	it("uses a library format's own shots when the card came from one", () => {
+		const b = shootBrief('Worship reel', 'clip', ['Upright, from the seats', 'One quiet moment']);
+		expect(b.split(String.fromCharCode(10)).slice(2)).toEqual([
+			'- Upright, from the seats',
+			'- One quiet moment'
+		]);
+		expect(shootBrief('Worship reel', 'clip', [])).toBe(shootBrief('Worship reel', 'clip'));
+	});
 });
