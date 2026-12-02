@@ -25,9 +25,14 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	// guides and see the welcome page; anything else sends them to their own landing page.
 	if (locals.role === 'guest') {
 		const p = url.pathname;
-		// The worship team also reads the courses (their own group; the course pages check that).
+		// A youth creator or approver off the rota gets the social desk's two pages, the Academy
+		// and For you, only while the youth switch is on (each page checks the capability and the
+		// switch again).
+		const youth = can(locals.roles, 'social.youth.make') && (await youthAccountOn(env.DB));
+		// The worship team and the Creative team also read the courses (`academy.guest`), and a
+		// teen their youth social ones: the course pages filter by team (courseVisibleTo).
 		const learn =
-			can(locals.roles, 'worship.enter') &&
+			(can(locals.roles, 'academy.guest') || youth) &&
 			(p === '/my/learn' ||
 				p === '/my/learn/library' ||
 				p === '/my/learn/courses' ||
@@ -37,10 +42,9 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 				p.startsWith('/my/learn/c/'));
 		// And their own notifications (only the kinds their capabilities allow).
 		const notices = can(locals.roles, 'notices.read') && p.startsWith('/my/for-you');
-		// The Creative lead off the rota: the social desk (each page checks social.read again).
-		// A youth creator or approver off the rota gets the same two pages, only while the youth
-		// switch is on (each page checks the capability and the switch again).
-		const youth = can(locals.roles, 'social.youth.make') && (await youthAccountOn(env.DB));
+		// The Creative lead off the rota also gets the shoot board (shoots.read; each page and
+		// action checks it again).
+		const shoots = can(locals.roles, 'shoots.read') && p === '/my/shoots';
 		const social =
 			(can(locals.roles, 'social.read') || youth) &&
 			(p === '/my/social' || p.startsWith('/my/social/'));
@@ -51,7 +55,8 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			p.startsWith('/wiki/') ||
 			p === '/search' ||
 			learn ||
-			notices;
+			notices ||
+			shoots;
 		if (!open) {
 			const to = landingFor({ role: locals.role, roles: locals.roles });
 			// No redirect loop: a landing page this person is not let into goes to /welcome.
@@ -64,7 +69,9 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		locals.role === 'guest'
 			? can(locals.roles, 'guides.read')
 				? requireCan(locals, 'guides.read', url)
-				: requireCan(locals, 'social.youth.make', url)
+				: can(locals.roles, 'academy.guest')
+					? requireCan(locals, 'academy.guest', url)
+					: requireCan(locals, 'social.youth.make', url)
 			: requireRole(locals, 'volunteer', url);
 	depends('rota:data'); // ROTA_DEP in live.svelte.ts
 	depends('hub:notices'); // the bell: re-read on focus, navigation and after an answer

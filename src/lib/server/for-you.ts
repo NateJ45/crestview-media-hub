@@ -415,7 +415,13 @@ const teamNews: ForYouSource = {
 	cap: 'notices.read',
 	async load(db, v, ctx) {
 		const reader = await readerFor(db, v.rota, v.roles, v.today);
-		const href = can(v.roles, 'team.enter') ? '/my/news' : '/worship/news';
+		// Team news has a page for the team and for the worship team; a Creative or youth guest
+		// reads it in the inbox itself (no page of theirs to send them to).
+		const href = can(v.roles, 'team.enter')
+			? '/my/news'
+			: can(v.roles, 'worship.enter')
+				? '/worship/news'
+				: '/my/for-you';
 		return (await newsFor(db, reader, ctx.key, v.today)).map((n) => ({
 			kind: 'news' as const,
 			key: `news:${n.slug}`,

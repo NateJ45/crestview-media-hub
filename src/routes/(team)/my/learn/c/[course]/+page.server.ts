@@ -3,13 +3,13 @@ import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
 import { TRAINING_INFO } from '#lib/admin-info.js';
 import { beingChecked, courseProgress, lessonSlug } from '#lib/courses.js';
-import { requireCan } from '#lib/server/guards.js';
+import { requireAcademy } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { attempts, lessonMarks, lessonTitles, liveCourseFor } from '#lib/server/courses.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params, depends }) => {
-	requireCan(locals, 'guides.read', url);
+	requireAcademy(locals, url);
 	const rota = personKey(locals);
 	depends('rota:data');
 	const course = await liveCourseFor(env.DB, locals.roles, params.course);

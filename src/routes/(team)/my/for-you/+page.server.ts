@@ -38,7 +38,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		answer: answers.get(m.slug) ?? null
 	}));
 	// Your own Sundays and shoots join them, so the list reads as one week-by-week agenda.
-	if (v.rota) {
+	// Only people with Sundays: a guest's typed name must never borrow a Roster person's rota.
+	if (v.rota && can(v.roles, 'team.enter')) {
 		for (const r of await sundaysFor(env.DB, v.rota, v.today, 8)) {
 			if (!r.jobs.length || r.away) continue;
 			const roles = r.jobs.map((slot) => JOBS[slot].role);

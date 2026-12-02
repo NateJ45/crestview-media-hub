@@ -461,7 +461,7 @@ export type ShootDraft =
 
 /**
  * "Ask for a shoot": draft a shoot on the shoot board from a post card (the route needs
- * `social.manage`: the Creative lead may not have `shoots.manage`, and this is the one door).
+ * `social.manage`; the card links the shoot once).
  * The form goes through the shoot board's own rules (`createShoot`), the shoot is made by the
  * caller, and the card links to it once: a guarded UPDATE where no shoot is linked yet. A second
  * draft on the same card is refused, and a draft that loses a race is archived, not left behind.
