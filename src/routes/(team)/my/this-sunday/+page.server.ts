@@ -4,6 +4,7 @@ import { env } from 'cloudflare:workers';
 import { todayIso } from '#lib/server/db.js';
 import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
+import { orderDay } from '#lib/server/team-order.js';
 import { getUsualOrders } from '#lib/server/order-docs.js';
 import { helpFor } from '#lib/server/help-links.js';
 import { arrivalsOn } from '#lib/arrivals.js';
@@ -30,7 +31,12 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const days = await loadServiceDays(env.DB, team);
 	const [live, worship, usual] = await Promise.all([
 		loadLivePage(env.DB, viewer, new Date(), { team, days }),
-		team.date ? worshipWeek(env.DB, team.date) : Promise.resolve(null),
+		// The documents are Sunday's even while a special service (a concert) comes first.
+		team.date
+			? orderDay(env.DB, from, today).then((day) =>
+					worshipWeek(env.DB, day === from ? team.date! : day)
+				)
+			: Promise.resolve(null),
 		// The usual order (published copy over the code order) for the schedule strip.
 		getUsualOrders(env.DB)
 	]);

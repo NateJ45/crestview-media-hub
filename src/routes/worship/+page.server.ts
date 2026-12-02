@@ -13,6 +13,7 @@ import { personKey } from '#lib/server/person-key.js';
 import { buildTree, listPages } from '#lib/server/wiki.js';
 import { loadWorshipSunday } from '#lib/server/worship-view.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
+import { orderDay } from '#lib/server/team-order.js';
 import { flattenTree } from '#lib/wiki/reader.js';
 import { WORSHIP_AREA } from '#lib/worship-access.js';
 import type { PageServerLoad } from './$types';
@@ -23,7 +24,12 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const today = todayIso();
 	const sunday = await loadWorshipSunday(env.DB, today);
 	const [worship, reader, pages, courses] = await Promise.all([
-		sunday.date ? worshipWeek(env.DB, sunday.date) : Promise.resolve(null),
+		// The documents are Sunday's even while a special service (a concert) comes first.
+		sunday.date
+			? orderDay(env.DB, today).then((day) =>
+					worshipWeek(env.DB, day === today ? sunday.date! : day)
+				)
+			: Promise.resolve(null),
 		readerFor(env.DB, locals.rota, locals.roles, today),
 		listPages(env.DB),
 		liveCourses(env.DB)
