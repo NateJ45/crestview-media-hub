@@ -139,6 +139,7 @@
 	let dockH = $state(0);
 	let tabsH = $state(56);
 	let gridEl = $state<HTMLElement>();
+	let railEl = $state<HTMLElement>();
 	let gridW = $state(0);
 	let gridH = $state(0);
 
@@ -326,11 +327,17 @@
 		} catch {
 			// the address is a nicety
 		}
+		await tick();
 		if (opts.focus || opts.scroll) {
-			await tick();
 			const el = gridEl?.querySelector<HTMLElement>(`[data-i="${i}"]`);
 			if (opts.scroll) el?.scrollIntoView({ block: 'nearest', behavior: smooth() });
 			if (opts.focus) el?.focus({ preventScroll: true });
+		}
+		// Keep the picked row in view in the run list too, when it is showing.
+		if (railEl?.offsetParent) {
+			railEl
+				.querySelector<HTMLElement>('.rl-row.on')
+				?.scrollIntoView({ block: 'nearest', behavior: smooth() });
 		}
 	}
 
@@ -410,8 +417,11 @@
 
 {#snippet cueRows(compact: boolean)}
 	{#if cur}
+		<!-- Jobs with a cue (and your own job, always) get a row; the rest share one quiet line. -->
+		{@const busy = jobsHere.filter((x) => x.yours || cur.cues[x.job])}
+		{@const quiet = jobsHere.filter((x) => !x.yours && !cur.cues[x.job])}
 		<ul class="cues" class:compact>
-			{#each jobsHere as { job: j, yours } (j)}
+			{#each busy as { job: j, yours } (j)}
 				{@const cue = cur.cues[j]}
 				<li class="cue" class:yours style:--jc="var(--{j})">
 					<span class="jico"><Icon name={JOB_ICON[j]} size={20} stroke={2.2} /></span>
@@ -430,6 +440,16 @@
 				</li>
 			{/each}
 		</ul>
+		{#if quiet.length}
+			<p class="quiet">
+				Nothing new for
+				{#each quiet as { job: j } (j)}
+					<span class="jtag" style:--jc="var(--{j})">
+						<Icon name={JOB_ICON[j]} size={14} stroke={2.4} />{JOB_NAMES[j]}
+					</span>
+				{/each}
+			</p>
+		{/if}
 	{/if}
 {/snippet}
 
@@ -592,7 +612,13 @@
 				{#key service}
 					<div class="console" in:rise={{ duration: 160, y: 6 }}>
 						<!-- The run list: sections as coloured headers, items under them. -->
-						<nav class="runlist zone" aria-label="Run list">
+						<nav
+							class="runlist zone"
+							aria-label="Run list"
+							bind:this={railEl}
+							style:--rl-n={items.length}
+							style:--rl-heads={chips.length}
+						>
 							{#each chips as c (c.title)}
 								<h2 class="rl-h" style:--bar="var(--sec-{c.tone})">
 									<Icon name={sectionIcon(c.title)} size={18} stroke={2.2} />
@@ -613,14 +639,12 @@
 												onclick={() => pickRail(i.n - 1)}
 											>
 												<span class="rl-num">{i.n}</span>
-												<span class="rl-title">
-													{i.title}
-													{#if markOf(i.n - 1)}
-														<span class="livemark {markOf(i.n - 1)}">
-															{markOf(i.n - 1) === 'now' ? 'On now' : 'Next'}
-														</span>
-													{/if}
-												</span>
+												<span class="rl-title" title={i.title}>{i.title}</span>
+												{#if markOf(i.n - 1)}
+													<span class="livemark {markOf(i.n - 1)}">
+														{markOf(i.n - 1) === 'now' ? 'On now' : 'Next'}
+													</span>
+												{/if}
 												<span class="rl-kind">
 													<Icon name={KIND_ICON[i.kind]} size={16} stroke={2.4} /><span
 														class="rl-word"
@@ -683,6 +707,7 @@
 												color="var(--k-{i.kind})"
 												icon={KIND_ICON[i.kind]}
 												label={kindLabel(i.kind)}
+												dense={fit.compact}
 												num={i.n}
 												group="var(--sec-{chips[sectionOf(chips, idx)].tone})"
 												selected={at === idx}
@@ -1539,6 +1564,16 @@
 		color: var(--ink3);
 		font-size: var(--t-sm);
 	}
+	/* Jobs with nothing to do on this item: one line of job tags, not a row each. */
+	.quiet {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+		margin: var(--s-2) 0 0;
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
 
 	/* ---- List view (the old run sheet). ---- */
 	.listlayout {
@@ -1693,6 +1728,19 @@
 			min-height: 0;
 			padding: var(--s-3);
 		}
+		/* The cue panel is tighter than the phone dock, so four jobs fit a short window. */
+		.inspector {
+			gap: var(--s-2);
+		}
+		.inspector .cues {
+			gap: var(--s-1);
+		}
+		.inspector .cue {
+			padding-block: 6px;
+		}
+		.inspector .ins-h {
+			margin: var(--s-2) 0 var(--s-1);
+		}
 		.ins-body {
 			flex: 1;
 			min-height: 0;
@@ -1738,6 +1786,9 @@
 		}
 		.runlist {
 			display: block;
+			container-type: size;
+			--rl-head: 1.875rem;
+			--rl-tight: calc(var(--btn-h) * 0.8);
 			min-height: 0;
 			overflow-y: auto;
 			overscroll-behavior: contain;
@@ -1753,7 +1804,8 @@
 		align-items: center;
 		gap: var(--s-2);
 		margin: 0;
-		padding: var(--s-2) var(--s-3);
+		min-height: var(--rl-head);
+		padding: 2px var(--s-3);
 		background: var(--bar);
 		color: var(--kink);
 		font-size: var(--t-sm);
@@ -1775,8 +1827,16 @@
 		align-items: center;
 		gap: var(--s-2);
 		width: 100%;
-		min-height: var(--btn-h);
-		padding: var(--s-1) var(--s-3);
+		/* The rows share the column's height: the usual control height when there is room, down to
+		   four fifths of it (32px, 42px in Large text) before the list scrolls. */
+		min-height: clamp(
+			var(--rl-tight),
+			calc((100cqh - var(--rl-heads, 0) * var(--rl-head) - 1rem) / var(--rl-n, 1)),
+			var(--btn-h)
+		);
+		padding: 0 var(--s-3);
+		/* Following the selection, a row stops clear of the sticky section header and the fade. */
+		scroll-margin-block: var(--rl-head, 0px) 1rem;
 		border: 0;
 		border-left: 4px solid transparent;
 		background: transparent;
@@ -1831,12 +1891,25 @@
 		flex: 1;
 		min-width: 0;
 		line-height: 1.25;
-		overflow-wrap: break-word;
+		/* One line: the full title is on the tile and in the inspector (and in the tooltip). */
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.rl-row .livemark {
+		flex: none;
+		margin-left: 0;
+	}
+	/* Touch keeps the full control height. */
+	@media (pointer: coarse) {
+		.runlist {
+			--rl-tight: var(--btn-h);
+		}
 	}
 	.rl-fade {
 		position: sticky;
 		bottom: 0;
-		height: 1.5rem;
+		height: 1rem;
 		background: linear-gradient(transparent, var(--sf));
 		pointer-events: none;
 	}
