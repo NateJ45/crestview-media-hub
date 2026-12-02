@@ -551,6 +551,9 @@ there it only serves built files and the offline page.
 
 Updates never take over by themselves: the new worker waits and "New version ready, Reload"
 appears (`UpdateNotice`). It also looks for an update when the app comes back to the front.
+On the public pages (the `(public)` group, `isPublicRoute` in `site/helpers.ts`) the notice never
+shows: the waiting worker is taken quietly on the next click to another page, which then loads in
+full on the new version (in-page jumps and Back are left alone). Nothing swaps mid-read.
 
 ### Push
 

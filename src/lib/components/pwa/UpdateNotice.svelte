@@ -2,18 +2,45 @@
 	// "New version ready". A new service worker waits (it never takes over by itself); Reload
 	// tells it to, and the page reloads once it has. Also looks again whenever the app comes
 	// back to the front, because an installed app can stay open for days.
+	//
+	// Public pages (the `(public)` group) never show the notice: a visitor did not install
+	// anything and the toast would sit over the hero button and the Dock. There the waiting worker
+	// is taken quietly on the next navigation to another page: the click is held, the worker is
+	// told to take over, and the page it was going to loads in full on the new version. In-page
+	// jumps (the Dock's #anchors) and Back are left alone. Signed-in pages keep the notice, and
+	// nothing ever swaps by itself while someone reads (no skipWaiting on install).
 	import { onMount } from 'svelte';
+	import { beforeNavigate } from '$app/navigation';
+	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
 	import { Button } from '../ui/index.js';
+	import { isPublicRoute } from '../site/helpers.js';
 	import { rise } from '#lib/motion.js';
 
 	let waiting = $state<ServiceWorker | null>(null);
 	let reloading = $state(false);
+	/** Where a quiet update is taking the visitor, once the new worker is in charge. */
+	let goingTo: string | null = null;
+	const quiet = $derived(isPublicRoute(page.route.id));
 
 	function reload() {
 		reloading = true;
 		waiting?.postMessage({ type: 'skip-waiting' });
 	}
+
+	beforeNavigate((nav) => {
+		if (!waiting || !quiet || reloading || nav.willUnload) return;
+		if (nav.type !== 'link' && nav.type !== 'goto') return;
+		const to = nav.to?.url;
+		if (!to || to.origin !== location.origin || to.pathname === location.pathname) return;
+		nav.cancel();
+		goingTo = to.href;
+		reload();
+		// If the worker never says it has taken over, go anyway: the page is still right.
+		setTimeout(() => {
+			if (goingTo) location.assign(goingTo);
+		}, 2500);
+	});
 
 	onMount(() => {
 		if (!('serviceWorker' in navigator)) return;
@@ -33,7 +60,9 @@
 		};
 		const changed = () => {
 			// Only the tab that asked reloads itself; the others keep their notice.
-			if (reloading) location.reload();
+			if (!reloading) return;
+			if (goingTo) location.assign(goingTo);
+			else location.reload();
 		};
 		const front = () => {
 			if (document.visibilityState === 'visible') void reg?.update().catch(() => {});
@@ -50,7 +79,7 @@
 </script>
 
 <div class="slot" role="status">
-	{#if waiting}
+	{#if waiting && !quiet}
 		<div class="note" in:rise>
 			<span class="what"><Icon name="info" size={20} /> New version ready</span>
 			<Button size="sm" busy={reloading} onclick={reload}>Reload</Button>

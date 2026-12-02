@@ -159,7 +159,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 ## Install and push (built 2026-11-29, push off)
 
 - README "Install and push"; `docs/SWITCH.md` "Notifications to phones". Push runs only with the VAPID secrets AND the admin switch (`push.manage`); never create, print or commit a key, and never send to a real person while testing.
-- The service worker keeps only `isSavedPath` (`src/lib/sw/cache.ts`), one person at a time (`x-cv-who`). A new signed-in page is NOT saved unless it is added there, with a test; never save contact details or anything under `/admin`. Updates wait for Reload: no `skipWaiting` on install.
+- The service worker keeps only `isSavedPath` (`src/lib/sw/cache.ts`), one person at a time (`x-cv-who`). A new signed-in page is NOT saved unless it is added there, with a test; never save contact details or anything under `/admin`. Updates wait for Reload: no `skipWaiting` on install (public pages show no notice and take the update on the next page change, `UpdateNotice`).
 - `sendPush` is the only sender, in `waitUntil`, from the pull and server actions, never a public endpoint; it never throws and never logs an endpoint, key or payload. Subscriptions are the signed-in person's (`personKey`), never a form field.
 - A kind pushes only with `push: true` in `KIND_META`, and only for things that need the person. Its words go in `push-rules.ts`: no other person's name, no contacts, no rota detail beyond the reader's own. Keep quiet hours, the daily cap and their tests.
 - Workers' `fetch` has no `redirect: 'error'`. Check the worker in a built app (`scripts/pwa-check.mjs`), not only `npm run dev`.
