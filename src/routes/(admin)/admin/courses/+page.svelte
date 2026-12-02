@@ -64,6 +64,14 @@
 	{/snippet}
 	{#snippet before()}
 		{#if form?.message && form.ok}<p class="adm-saved" role="status">{form.message}</p>{/if}
+		{#if data.waiting > 0}
+			<p class="adm-muted">
+				<a href="/admin/courses/review">
+					{data.waiting}
+					{data.waiting === 1 ? 'question' : 'questions'} waiting for a check
+				</a>
+			</p>
+		{/if}
 	{/snippet}
 	{#snippet empty()}
 		<EmptyState title="No courses yet" icon="book">

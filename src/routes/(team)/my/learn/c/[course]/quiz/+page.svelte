@@ -5,6 +5,7 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import CourseCrumb from '#lib/components/courses/CourseCrumb.svelte';
 	import Quiz from '#lib/components/courses/Quiz.svelte';
+	import CheckingNote from '#lib/components/courses/CheckingNote.svelte';
 	import XpEarned from '#lib/components/game/XpEarned.svelte';
 	import LessonDone from '#lib/components/courses/LessonDone.svelte';
 	import { Badge, PageHeader } from '#lib/components/ui/index.js';
@@ -14,15 +15,19 @@
 	const q = $derived(data.quiz);
 	const base = $derived(`/my/learn/c/${data.course.slug}`);
 	const marked = $derived(form && 'marked' in form ? (form.marked ?? null) : null);
+	const asked = $derived(form && 'asked' in form ? (form.asked ?? null) : null);
+	const lede = $derived(
+		(q.pool > q.questions.length
+			? `${q.questions.length} questions drawn from a pool of ${q.pool}.`
+			: `${q.questions.length} questions.`) +
+			` ${q.passMark}% to pass. Take it as often as you like; your best score counts.`
+	);
 </script>
 
-<Seo title={`Quiz · ${data.course.title}`} noindex />
+<Seo title={`Final exam · ${data.course.title}`} noindex />
 
 <div class="page-wrap page-col narrow">
-	<PageHeader
-		title="Quiz"
-		lede={`${q.questions.length} questions about ${data.course.title}. ${q.passMark}% to pass. Take it as often as you like; your best score counts.`}
-	>
+	<PageHeader title="Final exam" {lede}>
 		{#snippet meta()}
 			{#if data.passed}
 				<CourseCrumb href={base} label={data.course.title}>
@@ -38,6 +43,8 @@
 		{/snippet}
 	</PageHeader>
 
+	<CheckingNote show={data.beingChecked} />
+
 	{#if data.justDone && !marked}
 		<LessonDone n={data.justDone.n} done={data.justDone.done} total={data.justDone.total} toQuiz />
 	{/if}
@@ -48,6 +55,8 @@
 
 	<Quiz
 		quiz={q}
+		drawId={data.drawId}
+		{asked}
 		{base}
 		{marked}
 		message={form && 'message' in form ? form.message : ''}

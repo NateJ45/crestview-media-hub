@@ -160,6 +160,9 @@
 	{/snippet}
 	{#snippet before()}
 		{#if can(page.data.myRoles, 'library.manage')}<LibrarySwitch current="guides" admin />{/if}
+		{#if can(page.data.myRoles, 'courses.review') && !can(page.data.myRoles, 'training.edit')}
+			<p class="adm-muted"><a href="/admin/courses/review">Course questions to check</a></p>
+		{/if}
 		{#if result?.message}<Notice bad={!result.ok}>{result.message}</Notice>{/if}
 	{/snippet}
 	{#snippet cell(r)}
