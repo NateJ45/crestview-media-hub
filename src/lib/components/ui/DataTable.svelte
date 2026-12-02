@@ -321,7 +321,10 @@
 		font-size: var(--t-md);
 		font-weight: 650;
 	}
-	table.flat th {
+	/* Inside a Card the head stays put: the card clips its overflow, so it, not the page, would
+	   be the sticky head's box, and --sticky-top would push the head down over the first rows. */
+	table.flat th,
+	:global(.card) table th {
 		position: static;
 	}
 	th {
@@ -508,7 +511,9 @@
 			overscroll-behavior-x: contain;
 		}
 		/* Inside the box the head sticks to the box, not the page. */
-		.over th {
+		.over th,
+		:global(.card) .over th {
+			position: sticky;
 			top: 0;
 		}
 		/* The first column stays put; a hairline once the rest has moved under it. */
