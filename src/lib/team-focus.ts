@@ -1,0 +1,153 @@
+// Focus in the frame (docs/TEAMS-PLAN.md, step 3). Pure: no D1, no clock. Given a person's roles
+// it returns what the sidebar, the phone bar and the More sheet show of the team workspace
+// (`teamWorkspace`, or `guestWorkspace` off the rota) while the hub setting `teamFocus` is on.
+//
+// Focus never locks and never removes: `cap` (and the youth switch) still decides whether an item
+// exists for someone; `teams` only decides whether it sits in the sidebar and the phone bar or
+// under "Other teams" (a quiet group at the foot of the sidebar and in More). With focus off, or
+// "Show everything" on, or no team yet, the result is today's frame exactly. The Worship
+// workspace is not handled here: it is already team focused and stays as it is.
+import { can, type AnyRole } from '#lib/capabilities.js';
+import { guestWorkspace, NAV_SECTIONS, teamWorkspace, type NavItem } from '#lib/team.js';
+import { TEAM_IDS, teamsFor, type TeamId, type TeamsInput } from '#lib/teams.js';
+
+/** The teams that shape the frame. Worship has its own workspace, so it is not one of them. */
+const FRAME_TEAMS = TEAM_IDS.filter((t) => t !== 'worship');
+
+/** The label over "everything the person's teams do not own", in the sidebar and in More. */
+export const OTHER_TEAMS = 'Other teams';
+
+const ACADEMY = '/my/learn';
+const FOR_YOU = '/my/for-you';
+const YOUTH_SOCIAL = '/my/social?account=youth';
+
+export interface FocusInput {
+	roles: readonly AnyRole[] | undefined;
+	/** The hub setting `teamFocus`. Off means today's frame, whatever else is passed. */
+	focusOn: boolean;
+	/** The person's stored "Show everything" choice; null or undefined means the role's default. */
+	showEverything?: boolean | null;
+	/** The youth account switch (the youth items exist only while it is on). */
+	youthOn?: boolean;
+	/** Creative members only: do they have Sundays (a Photo or Video slot or a Training mark)? */
+	creativeSundays?: boolean;
+}
+
+export interface FocusSection {
+	id: string;
+	label: string;
+	items: NavItem[];
+}
+
+export interface FocusNav {
+	/** True when focus is really applied (on, a team, and not "Show everything"). */
+	focused: boolean;
+	/** The frame teams this person is on, in the order the plan ranks them. */
+	teams: TeamId[];
+	/** The sidebar: the same three areas as today (Read for church staff), items already focused. */
+	sections: FocusSection[];
+	/** The phone bar's places: three when focused, else today's bar items. */
+	bar: NavItem[];
+	/** The rest of the More sheet, in order (a second team's places lead). */
+	more: NavItem[];
+	/** How many rows at the top of `more` are a second team's places (drawn without an area heading). */
+	lead: number;
+	/** Pages the person may open that belong to none of their teams ("Other teams"). */
+	other: NavItem[];
+}
+
+/** The team ids a person's roles say they are on (team roles ride in `myRoles`). */
+export function teamsOfRoles(roles: readonly AnyRole[] | undefined, youthOn = true): TeamId[] {
+	const r = (roles ?? []) as readonly string[];
+	return FRAME_TEAMS.filter(
+		(t) => r.includes(`${t}:member`) && (t !== 'youth' || youthOn) // youth roles already drop with the switch
+	);
+}
+
+/** Coordinators and admins see everything unless they choose otherwise; everyone else is focused. */
+export function showEverythingDefault(roles: readonly AnyRole[] | undefined): boolean {
+	const r = (roles ?? []) as readonly string[];
+	return r.includes('coordinator') || r.includes('admin');
+}
+
+/** The effective "Show everything": the stored choice, else the role's default. */
+export function showEverythingFor(
+	roles: readonly AnyRole[] | undefined,
+	stored: boolean | null | undefined
+): boolean {
+	return typeof stored === 'boolean' ? stored : showEverythingDefault(roles);
+}
+
+/**
+ * Does a Creative member have Sundays? Derived from the Training tab and the schedule exactly
+ * as team membership is: a stored Creative row with neither is a social poster, who has none.
+ */
+export function creativeHasSundays(i: TeamsInput): boolean {
+	return teamsFor(i).some((m) => m.team === 'creative' && m.derived);
+}
+
+/** The places each team puts first in the phone bar (never more than two). */
+function places(team: TeamId, creativeSundays: boolean): string[] {
+	if (team === 'av') return ['/my', '/my/this-sunday'];
+	if (team === 'creative')
+		return creativeSundays ? ['/my', '/my/shoots'] : ['/my/social', '/my/shoots'];
+	return [YOUTH_SOCIAL];
+}
+
+export function focusNav(input: FocusInput): FocusNav {
+	const { roles, youthOn = false } = input;
+	const canTeam = can(roles ?? [], 'team.enter');
+	const items = (canTeam ? teamWorkspace : guestWorkspace).filter(
+		(i) => (!i.cap || can(roles ?? [], i.cap)) && (!i.youth || youthOn)
+	);
+	const teams = teamsOfRoles(roles, youthOn);
+	const everything = showEverythingFor(roles, input.showEverything);
+	const focused = input.focusOn && teams.length > 0 && !everything;
+
+	const build = (shown: NavItem[]): FocusSection[] =>
+		NAV_SECTIONS.map((s) => ({
+			id: s.id,
+			label: canTeam ? s.label : 'Read',
+			items: shown.filter((i) => i.section === s.id)
+		})).filter((s) => s.items.length);
+
+	if (!focused) {
+		return {
+			focused,
+			teams,
+			sections: build(items),
+			bar: items.filter((i) => i.bar),
+			more: items.filter((i) => !i.bar),
+			lead: 0,
+			other: []
+		};
+	}
+
+	const own = (i: NavItem) => !i.teams || i.teams.some((t) => teams.includes(t));
+	const mine = items.filter(own);
+	const other = items.filter((i) => !own(i));
+	const byHref = new Map(mine.map((i) => [i.href, i]));
+	const pick = (hrefs: readonly string[]) =>
+		hrefs.map((h) => byHref.get(h)).filter((i): i is NavItem => !!i);
+
+	const sundays = input.creativeSundays === true;
+	const [first, ...rest] = teams; // teams keep TEAM_IDS order: av, creative, youth
+	const lead =
+		teams.length === 1 && first === 'youth'
+			? [YOUTH_SOCIAL, ACADEMY, FOR_YOU]
+			: [...places(first, sundays), ACADEMY];
+	const later = rest.flatMap((t) => places(t, sundays));
+
+	const bar: NavItem[] = [];
+	const take = (i: NavItem | undefined) => {
+		if (i && !bar.includes(i) && bar.length < 3) bar.push(i);
+	};
+	pick(lead).forEach(take);
+	// A missing place (no capability for it) is filled by the person's own items, bar items first.
+	mine.filter((i) => i.bar).forEach(take);
+	mine.forEach(take);
+
+	const front = pick(later).filter((i) => !bar.includes(i));
+	const more = [...front, ...mine.filter((i) => !bar.includes(i) && !front.includes(i))];
+	return { focused, teams, sections: build(mine), bar, more, lead: front.length, other };
+}

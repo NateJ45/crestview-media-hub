@@ -341,6 +341,16 @@ page, never a second menu.
   the account menu and under "More".
 - A "Skip to the page" link is the first focusable element; `main#main` takes focus. Tables, grids and dashboards run edge to edge; forms, detail and reading pages get a measure (about 62 to 72ch), never a full-width input. `.page-wrap` is the content box (the panel width, a `--gutter` all round). Public titles keep the serif; signed-in titles are Figtree semibold. **Serif for reading pages only** (2026-12-01, UI pass 7): in the signed-in areas the serif is for pages that are read top to bottom, a guide and a course lesson (their h1 and the headings in the body), nothing else. App screens (course front page, quiz, Progress, My jobs, the guides home, worship, search, This Sunday and its order, the 404) stay sans, so one screen never comes in two type styles.
 
+### Nav focus and "Other teams" (built 2026-12-02, docs/TEAMS-PLAN.md step 3)
+
+Behind the hub setting `teamFocus` (off: today's frame, tested in `team-focus.spec.ts`). One pure function, `focusNav` (`src/lib/team-focus.ts`), returns the sidebar's three areas, the phone bar's three places and the More rows; `Sidebar` and `HubNav` both read it, so there is still one navigation.
+
+- Each team-workspace item may carry `teams` beside `cap`. `cap` decides if the item exists; `teams` decides sidebar and bar versus **Other teams**. Nothing is removed: everything a person may open is in the sidebar, or under "Other teams".
+- **Other teams** is a quiet fold at the foot of the sidebar (a `details`, shut until asked, open when the page you are on is in it) and a heading over the last rows of More. No second menu, no pill strip, no per-team switcher.
+- Phone bar: AV, My Sundays, This Sunday, Academy. Creative with Sundays, My Sundays, Shoots, Academy. Creative with no Sundays (a social poster), Social, Shoots, Academy. Youth only, Youth social, Academy, For you (the last two once the guest allow list opens them, plan step 5). Two teams: the first team's two places then Academy, the second team's places lead More with no area heading. This Sunday, Gear and `/my/help` stay in view for anyone on AV.
+- Not focused (today's frame): focus off, no team yet, a worship-only person (own workspace), church staff, and anyone with "Show everything" on, which is the default for coordinators and admins. "Show everything" is a My teams / Everything choice on `/my/settings`, stored per person in D1 (`nav_prefs`), shown only while `teamFocus` is on.
+- Pattern picks: Height's sidebar create menu and team visibility dialog (a folded, personal group at the sidebar's foot), Notion's and Height's sidebars (personal ordering). No catalogue screen shows a focus switch; the segmented choice is the hub's own `ui/Segmented`.
+
 ### Top rail (`TopRail.svelte`, built 2026-11-29)
 
 The signed-in areas' utility bar: **status and quick actions, never destinations**. The sidebar and

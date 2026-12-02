@@ -7,7 +7,10 @@ import { requireCan, requireRole } from '#lib/server/guards.js';
 import { getMeta, todayIso } from '#lib/server/db.js';
 import { can } from '#lib/capabilities.js';
 import { formsInApp } from '#lib/server/forms.js';
-import { youthAccountOn } from '#lib/server/hub-settings.js';
+import { teamFocusOnFor, youthAccountOn } from '#lib/server/hub-settings.js';
+import { getShowEverything } from '#lib/server/nav-prefs.js';
+import { teamInputsFor } from '#lib/server/team-members.js';
+import { creativeHasSundays, showEverythingFor } from '#lib/team-focus.js';
 import { courseVisibleTo, liveCourses } from '#lib/server/courses.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadFaces } from '#lib/server/profiles.js';
@@ -18,6 +21,32 @@ import { thanksFor } from '#lib/server/thanks.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
+
+/**
+ * The inputs the frame's focus needs: is it on, this person's "Show everything" (stored choice,
+ * else the role default) and, for Creative members, whether they have Sundays. Never throws.
+ */
+async function loadFocus(
+	locals: App.Locals,
+	rota: string | null | undefined
+): Promise<{ on: boolean; showEverything: boolean; creativeSundays: boolean } | null> {
+	if (!(await teamFocusOnFor(env.DB))) return null;
+	try {
+		const showEverything = showEverythingFor(
+			locals.roles,
+			await getShowEverything(env.DB, personKey(locals))
+		);
+		let creativeSundays = false;
+		if (!showEverything && rota && locals.roles.includes('creative:member')) {
+			const today = todayIso();
+			const inputs = await teamInputsFor(env.DB, { rota, email: locals.user?.email ?? '' }, today);
+			creativeSundays = creativeHasSundays({ rota, today, ...inputs });
+		}
+		return { on: true, showEverything, creativeSundays };
+	} catch {
+		return null;
+	}
+}
 
 export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends }) => {
 	setHeaders({ 'cache-control': 'private, no-store' });
@@ -109,8 +138,12 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	const hasCourses = await liveCourses(env.DB)
 		.then((all) => all.some((c) => courseVisibleTo(locals.roles, c)))
 		.catch(() => true);
+	// Team focus (docs/TEAMS-PLAN.md step 3): only read while the hub setting is on. `focus` is null
+	// when it is off, and the frame is exactly as before.
+	const focus = await loadFocus(locals, who.rota);
 	return {
 		...who,
+		focus,
 		youthOn: await youthAccountOn(env.DB),
 		hasCourses,
 		xpRail,
