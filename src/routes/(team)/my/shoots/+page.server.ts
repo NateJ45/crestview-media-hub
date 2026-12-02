@@ -20,7 +20,10 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
-	const { rota } = requireCan(locals, 'shoots.read', url);
+	const { rota: name } = requireCan(locals, 'shoots.read', url);
+	// Only people on the rota hold spots: a guest's name is typed, so it must never match a claim.
+	const canClaim = can(locals.roles, 'team.enter');
+	const rota = canClaim ? name : '';
 	const today = todayIso();
 	const all = await listShoots(env.DB);
 	const v = shootViews(all, rota, today);
@@ -45,13 +48,15 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		upcoming: v.upcoming.map(view),
 		mine: v.mine.map(view),
 		past: v.past.map(view),
-		canManage: can(locals.roles, 'shoots.manage')
+		canManage: can(locals.roles, 'shoots.manage'),
+		canClaim
 	};
 };
 
 export const actions: Actions = {
 	claim: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'shoots.read', url);
+		requireCan(locals, 'shoots.read', url);
+		const { rota } = requireCan(locals, 'team.enter', url);
 		const f = await request.formData();
 		const id = url.searchParams.get('id') ?? '';
 		const r = await claimShoot(env.DB, id, rota, String(f.get('job') ?? '') || null, todayIso());
@@ -59,14 +64,16 @@ export const actions: Actions = {
 		return { id, done: 'claimed' as const };
 	},
 	unclaim: async ({ locals, url }) => {
-		const { rota } = requireCan(locals, 'shoots.read', url);
+		requireCan(locals, 'shoots.read', url);
+		const { rota } = requireCan(locals, 'team.enter', url);
 		const id = url.searchParams.get('id') ?? '';
 		const ok = await unclaimShoot(env.DB, id, rota);
 		if (!ok) return fail(400, { id, message: 'There was no open spot of yours to give back.' });
 		return { id, done: 'unclaimed' as const };
 	},
 	uploaded: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'shoots.read', url);
+		requireCan(locals, 'shoots.read', url);
+		const { rota } = requireCan(locals, 'team.enter', url);
 		const f = await request.formData();
 		const id = url.searchParams.get('id') ?? '';
 		const r = await markUploaded(

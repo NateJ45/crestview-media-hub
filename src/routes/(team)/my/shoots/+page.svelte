@@ -201,7 +201,7 @@
 				</p>
 			{/if}
 
-			{#if !m && !closed && spotsLeft(selected) > 0}
+			{#if data.canClaim && !m && !closed && spotsLeft(selected) > 0}
 				<form method="POST" action="?/claim&id={selected.id}" use:enhance={run} class="stack">
 					{#if selected.kind === 'both'}
 						<Field

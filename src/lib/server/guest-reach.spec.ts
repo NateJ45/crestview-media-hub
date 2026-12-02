@@ -370,6 +370,25 @@ describe('the shoot board for the Creative lead', () => {
 			);
 	});
 
+	it('a guest Creative lead sees shoots but never holds a spot under a typed name', async () => {
+		await make();
+		const r = await call(shootsPage.load, { locals: creativeLead(), url: url('/my/shoots') });
+		expect(r.canClaim).toBe(false);
+		const req = () =>
+			new Request('https://hub.example/my/shoots', { method: 'POST', body: new FormData() });
+		for (const action of ['claim', 'unclaim', 'uploaded'] as const)
+			expect(
+				await status(
+					call(shootsPage.actions[action], {
+						locals: creativeLead(),
+						request: req(),
+						url: url('/my/shoots?id=x')
+					})
+				),
+				action
+			).not.toBe('ok');
+	});
+
 	it('only the Creative lead of the team roles may post shoots', () => {
 		for (const role of TEAM_ROLES)
 			expect(can([role], 'shoots.manage'), role).toBe(role === 'creative:lead');
