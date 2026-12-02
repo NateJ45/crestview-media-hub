@@ -10,6 +10,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { requireCan } from '#lib/server/guards.js';
 import { getSocialLists } from '#lib/server/social-lists.js';
+import { shotListOf } from '#lib/social-lists.js';
 import { getClip, getSermon, giveOk, takeBackOk } from '#lib/server/social-clips.js';
 import { getShoot } from '#lib/server/shoots.js';
 import { SHOOT_PROBLEM_WORDS } from '#lib/shoots.js';
@@ -97,7 +98,7 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 			kind: shootKindFor(post.format),
 			needs: '1',
 			date: post.day ?? '',
-			brief: shootBrief(post.title, post.format)
+			brief: shootBrief(post.title, post.format, shotListOf(lists.formats, post.formatKey))
 		},
 		days: weekDays(post.week),
 		formats: FORMATS.map((f) => ({ key: f.key, label: f.label, hint: f.hint })),

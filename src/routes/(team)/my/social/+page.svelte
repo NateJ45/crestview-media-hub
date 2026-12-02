@@ -21,6 +21,8 @@
 	import SermonPanel from '#lib/components/social/SermonPanel.svelte';
 	import PostingRules from '#lib/components/social/PostingRules.svelte';
 	import PostTile from '#lib/components/social/PostTile.svelte';
+	import RepostPanel from '#lib/components/social/RepostPanel.svelte';
+	import SocialTabs from '#lib/components/social/SocialTabs.svelte';
 	import WeekGlance from '#lib/components/social/WeekGlance.svelte';
 	import { editLinkFor } from '#lib/content-registry.js';
 	import { dayWords, moveCheck, PLATFORMS, postedLine, STATES, isState } from '#lib/social.js';
@@ -82,6 +84,8 @@
 		{/snippet}
 	</PageHeader>
 
+	<SocialTabs current="/my/social" canManage={data.canManage} />
+
 	<WeekGlance prev={data.prev} next={data.next} {isThisWeek} {line} mix={data.mix} />
 
 	{#if form && 'message' in form && form.message}
@@ -117,6 +121,10 @@
 			</EmptyState>
 		{/snippet}
 	</StageBoard>
+
+	{#if data.reposts.length}
+		<RepostPanel ideas={data.reposts} week={data.week} />
+	{/if}
 
 	{#if data.policy.length}
 		<PostingRules policy={data.policy} editLink={editLists} />

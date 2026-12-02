@@ -1,7 +1,8 @@
-// The social desk's editable lists (the same pattern as training-links.ts). Eight lists, one
+// The social desk's editable lists (the same pattern as training-links.ts). Eleven lists, one
 // `documents` row each (kind `social-list`, slug `social-<key>`, the whole list in `meta.items`):
 //   five checklists (reel, carousel, photo-dump, event, graphic), the hook bank, caption
-//   formulas and the posting rules (the policy card).
+//   formulas and the posting rules (the policy card), plus the format library and the playbook
+//   (audiences and voice).
 // The code lists stay as the defaults: a list with no published document, or an invalid or
 // empty one, reads the code copy, so no screen is ever empty. Pure: no server imports.
 //
@@ -21,7 +22,30 @@ export const MAX_SOCIAL_ITEMS = 60;
 
 export const CHECKLIST_KEYS = ['reel', 'carousel', 'photo-dump', 'event', 'graphic'] as const;
 export type ChecklistKey = (typeof CHECKLIST_KEYS)[number];
-export type SocialListKey = ChecklistKey | 'hooks' | 'captions' | 'policy';
+export type SocialListKey =
+	ChecklistKey | 'hooks' | 'captions' | 'policy' | 'formats' | 'audiences' | 'voice';
+
+/** The board formats a library format can fit (the same keys as PostFormat in social.ts). */
+export const FORMAT_FITS = [
+	'quote',
+	'clip',
+	'carousel',
+	'photo-dump',
+	'spotlight',
+	'event',
+	'other'
+] as const;
+
+/** The drawn example kinds (FormatSketch.svelte draws one of each). */
+export const DRAWING_KINDS = [
+	'photo-grid',
+	'upright-video',
+	'slides',
+	'quote-card',
+	'text-loop',
+	'portrait'
+] as const;
+export type DrawingKind = (typeof DRAWING_KINDS)[number];
 
 export const HOOK_FITS = [
 	'any',
@@ -42,6 +66,21 @@ export type SocialLists = {
 	hooks: { id: string; text: string; fits: string }[];
 	captions: { id: string; title: string; shape: string; example: string }[];
 	policy: { id: string; text: string; why: string }[];
+	formats: LibraryFormat[];
+	audiences: { id: string; title: string; who: string; need: string }[];
+	voice: { id: string; text: string; example: string }[];
+};
+
+/** One format in the library: how to make a kind of post, with a drawn example. */
+export type LibraryFormat = {
+	id: string;
+	title: string;
+	/** The board format it fits (a PostFormat key). */
+	fits: string;
+	drawing: DrawingKind;
+	recipe: string;
+	/** One shot per entry. */
+	shots: string[];
 };
 
 export type SocialListDef = {
@@ -144,6 +183,71 @@ export const SOCIAL_LISTS: SocialListDef[] = [
 			}
 		],
 		itemLabel: (it) => String(it.text || 'New rule')
+	},
+	{
+		key: 'formats',
+		slug: 'social-formats',
+		title: 'Format library',
+		hint: 'How to make each kind of post: a drawn example, a short recipe and a shot list.',
+		where: 'The Formats page of the social desk',
+		fields: [
+			{ key: 'title', label: 'Name', type: 'text', required: true, max: 80 },
+			{
+				key: 'fits',
+				label: 'Board format it fits',
+				type: 'select',
+				options: opts(FORMAT_FITS),
+				hint: 'The kind of card "Plan one this week" adds.'
+			},
+			{
+				key: 'drawing',
+				label: 'Drawn example',
+				type: 'select',
+				options: opts(DRAWING_KINDS),
+				hint: 'Which little picture shows beside it.'
+			},
+			{
+				key: 'recipe',
+				label: 'The recipe',
+				type: 'textarea',
+				required: true,
+				max: 500,
+				hint: 'Two to four short lines on how to make it.'
+			},
+			{
+				key: 'shots',
+				label: 'Shot list',
+				type: 'textarea',
+				max: 800,
+				hint: 'One shot per line.'
+			}
+		],
+		itemLabel: (it) => String(it.title || 'New format')
+	},
+	{
+		key: 'audiences',
+		slug: 'social-audiences',
+		title: 'Who we speak to',
+		hint: 'The people our posts are for, and what each needs from us.',
+		where: 'The Playbook page of the social desk',
+		fields: [
+			{ key: 'title', label: 'Who', type: 'text', required: true, max: 80 },
+			{ key: 'who', label: 'A line about them', type: 'textarea', max: 240 },
+			{ key: 'need', label: 'What they need from us', type: 'textarea', max: 300 }
+		],
+		itemLabel: (it) => String(it.title || 'New audience')
+	},
+	{
+		key: 'voice',
+		slug: 'social-voice',
+		title: 'Our voice',
+		hint: 'How our posts sound, with a plain example of each.',
+		where: 'The Playbook page of the social desk',
+		fields: [
+			{ key: 'text', label: 'The habit', type: 'text', required: true, max: 120 },
+			{ key: 'example', label: 'An example (optional)', type: 'textarea', max: 300 }
+		],
+		itemLabel: (it) => String(it.text || 'New habit')
 	}
 ];
 
@@ -346,7 +450,182 @@ const POLICY: readonly (readonly [id: string, text: string, why?: string])[] = [
 	]
 ];
 
+type FormatRow = readonly [
+	id: string,
+	title: string,
+	fits: string,
+	drawing: DrawingKind,
+	recipe: string,
+	shots: readonly string[]
+];
+
+const FORMAT_ROWS: readonly FormatRow[] = [
+	[
+		'fmt-photo-dump',
+		'Photo dump',
+		'photo-dump',
+		'photo-grid',
+		'Six to ten of the best pictures from one Sunday or event, real and unposed. Lead with the strongest picture. A short caption that says what it felt like to be there.',
+		[
+			'A wide of the room before it fills',
+			'Hands: coffee, a handshake, a page turned',
+			'Small groups talking, faces only with a release on file',
+			'One detail nobody else noticed',
+			'The room full, from the back',
+			'The doors at the end, people leaving together'
+		]
+	],
+	[
+		'fmt-encouragement',
+		'Encouragement over a real face',
+		'quote',
+		'quote-card',
+		'One line of hope (a verse or a line from Sunday) over a real photo of our people or our place, never stock. Big plain text, kept inside the safe zone.',
+		[
+			'A calm upright picture with empty space at the top or bottom for words',
+			'Soft window light on a face or the room',
+			'Our building or street at a quiet hour'
+		]
+	],
+	[
+		'fmt-spotlight',
+		'Volunteer or ministry spotlight',
+		'spotlight',
+		'portrait',
+		'One person, in their own words, for 30 to 60 seconds: what they do, why they keep coming back. Ask first, and get their OK on the cut before it goes out.',
+		[
+			'Them at work, upright, waist up',
+			'A close detail of their hands on the job',
+			'Them saying one sentence to camera',
+			'A wide that shows where they serve'
+		]
+	],
+	[
+		'fmt-scripture-loop',
+		'Scripture loop',
+		'clip',
+		'text-loop',
+		'Five to seven seconds of quiet, dark footage with a short list of verses in white text, cut so the end flows back into the start. People watch it twice.',
+		[
+			'Slow footage of candles, rain on a window or the empty room',
+			'Steady, on a tripod or a ledge',
+			'No faces needed'
+		]
+	],
+	[
+		'fmt-worship-crowd',
+		'Worship from the crowd',
+		'clip',
+		'upright-video',
+		"Shot upright from among the people, not the stage camera. Catch one quiet moment and one loud one, use the stream's sound, add the words of the song on screen.",
+		[
+			'Upright, from the middle of the room, steady',
+			'A quiet verse and a big chorus',
+			"Hands and backs of heads, never a child's face without the OK",
+			'Ten seconds wide, ten seconds closer'
+		]
+	],
+	[
+		'fmt-event-carousel',
+		'Event carousel',
+		'event',
+		'slides',
+		'A story first, the details last. Slide one is the hook, the middle slides show what it is like, the last slide says what, when, where and how to come.',
+		[
+			'Pictures from last time this event ran',
+			'One picture of the place it happens',
+			'A simple last slide with the details'
+		]
+	],
+	[
+		'fmt-sermon-clip',
+		'Full-frame sermon clip',
+		'clip',
+		'upright-video',
+		"Thirty to ninety seconds of one idea from Sunday, cropped to fill the upright screen, speaker waist up, captions on, a hook line at the top. A separate square cover for the grid. Needs the preacher's OK.",
+		[
+			"Mark the start and end on the week's sermon panel",
+			'Pick a moment that makes sense with no context',
+			'Check the words on screen stay clear of the buttons'
+		]
+	],
+	[
+		'fmt-greeter-chat',
+		'Greeter chat',
+		'spotlight',
+		'portrait',
+		'A friendly two-minute chat at the door, cut to about thirty seconds. One light question, a real answer, a smile. Unscripted beats polished.',
+		[
+			'Upright, at the door, with the welcome behind them',
+			'One easy question, asked off camera',
+			'A second take if the first is stiff'
+		]
+	]
+];
+
+const AUDIENCES: readonly (readonly [id: string, title: string, who: string, need: string])[] = [
+	[
+		'aud-congregation',
+		'Our congregation',
+		'People who come on Sundays.',
+		'To see their church, feel part of it and know what is coming up.'
+	],
+	[
+		'aud-strangers',
+		'People who do not know us yet',
+		'Most views come from people the app chooses, not followers.',
+		'A reason to stop: a real question of everyday life, answered with hope, in plain words.'
+	],
+	[
+		'aud-neighbours',
+		'Our neighbours',
+		'People nearby checking whether the church is alive and friendly.',
+		'Real faces, a warm welcome and one clear way to visit.'
+	]
+];
+
+const VOICE: readonly (readonly [id: string, text: string, example: string])[] = [
+	[
+		'voice-plain',
+		'Plain words, no church jargon',
+		'"Come as you are" beats "join us for corporate worship".'
+	],
+	[
+		'voice-warm',
+		'Warm and honest, not polished',
+		'A real photo from Sunday beats a stock picture.'
+	],
+	[
+		'voice-life',
+		'Faith meets everyday life',
+		'Worry, family, money, loneliness, forgiveness: where Sunday meets Monday.'
+	],
+	['voice-one', 'One idea per post', 'If it needs two captions, it is two posts.'],
+	[
+		'voice-next',
+		'One clear next step',
+		'A time to come, a link, or a word to comment. Never three.'
+	],
+	[
+		'voice-dignity',
+		'Everyone keeps their dignity',
+		'No child named, no one caught off guard, nothing a person would not want shared.'
+	]
+];
+
 export function defaultItems(key: SocialListKey): SocialItem[] {
+	if (key === 'formats')
+		return FORMAT_ROWS.map(([id, title, fits, drawing, recipe, shots]) => ({
+			id,
+			title,
+			fits,
+			drawing,
+			recipe,
+			shots: shots.join('\n')
+		}));
+	if (key === 'audiences')
+		return AUDIENCES.map(([id, title, who, need]) => ({ id, title, who, need }));
+	if (key === 'voice') return VOICE.map(([id, text, example]) => ({ id, text, example }));
 	if (isChecklistKey(key))
 		return CHECKLISTS[key].map(([id, text, hint]) => ({ id, text, hint: hint ?? '' }));
 	if (key === 'hooks') return HOOKS.map(([id, text, fits]) => ({ id, text, fits }));
@@ -382,6 +661,41 @@ export const captionsOf = (items: SocialItem[]) =>
 
 export const policyOf = (items: SocialItem[]) =>
 	live(items).map((i) => ({ id: i.id, text: str(i.text), why: str(i.why) }));
+
+export const formatsOf = (items: SocialItem[]): LibraryFormat[] =>
+	live(items).map((i) => {
+		const fits = str(i.fits);
+		const drawing = str(i.drawing);
+		return {
+			id: i.id,
+			title: str(i.title),
+			fits: (FORMAT_FITS as readonly string[]).includes(fits) ? fits : 'other',
+			drawing: (DRAWING_KINDS as readonly string[]).includes(drawing)
+				? (drawing as DrawingKind)
+				: 'photo-grid',
+			recipe: str(i.recipe),
+			shots: str(i.shots)
+				.split(/\r?\n/)
+				.map((l) => l.replace(/^\s*(?:[-*]|\d+[.)])\s*/, '').trim())
+				.filter(Boolean)
+		};
+	});
+
+export const audiencesOf = (items: SocialItem[]) =>
+	live(items).map((i) => ({
+		id: i.id,
+		title: str(i.title),
+		who: str(i.who),
+		need: str(i.need)
+	}));
+
+export const voiceOf = (items: SocialItem[]) =>
+	live(items).map((i) => ({ id: i.id, text: str(i.text), example: str(i.example) }));
+
+/** The shots of one library format (the post card can show them), empty when it is unknown. */
+export function shotListOf(formats: readonly LibraryFormat[], key: string | null | undefined) {
+	return formats.find((f) => f.id === key)?.shots ?? [];
+}
 
 // ---------- reading and checking a stored list ----------
 
@@ -449,7 +763,10 @@ export function readSocialLists(published: Partial<Record<SocialListKey, unknown
 		checklists,
 		hooks: hooksOf(items('hooks')),
 		captions: captionsOf(items('captions')),
-		policy: policyOf(items('policy'))
+		policy: policyOf(items('policy')),
+		formats: formatsOf(items('formats')),
+		audiences: audiencesOf(items('audiences')),
+		voice: voiceOf(items('voice'))
 	};
 }
 

@@ -562,11 +562,18 @@ export const COURSE_TEAMS: readonly { id: CourseTeam; label: string }[] = [
 ];
 /** Courses with no job that still belong to the Creative team. */
 const CREATIVE_COURSES: ReadonlySet<string> = new Set(['church-photo-rules']);
+/** Every social course (slugs `social-*` and `youth-social-*`) sits with the Creative team too. */
+const SOCIAL_COURSE = /^(?:youth-)?social-/;
 
 /** Photo and video jobs are the Creative team; so are the few job-less courses named above. */
 export function courseTeam(slug: string, job: string | null, team?: 'worship' | null): CourseTeam {
 	if (team === 'worship') return 'worship';
-	return job === 'photo' || job === 'video' || CREATIVE_COURSES.has(slug) ? 'creative' : 'tech';
+	return job === 'photo' ||
+		job === 'video' ||
+		CREATIVE_COURSES.has(slug) ||
+		SOCIAL_COURSE.test(slug)
+		? 'creative'
+		: 'tech';
 }
 
 /** Courses split by team, in team order, leaving out a team with none. */

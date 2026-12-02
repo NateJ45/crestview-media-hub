@@ -426,8 +426,8 @@ export const CAPTION_REMINDER =
 
 /**
  * A starting shot list for a shoot drafted from a post, per board format. Our own plain words,
- * generic on purpose: the format library (a later piece of the plan) replaces this with lists
- * the team edits, so everything reads it through `shotListFor`.
+ * generic on purpose. A card planned from the format library (`format_key`) uses that format's
+ * editable shot list instead (`shootBrief`'s `shots`); this is the fallback.
  */
 const SHOT_LISTS: Record<PostFormat, readonly string[]> = {
 	quote: [
@@ -476,9 +476,12 @@ export function shotListFor(format: string): string[] {
 	return [...(SHOT_LISTS[format as PostFormat] ?? SHOT_LISTS.other)];
 }
 
-/** The brief a drafted shoot carries: a line on what it is for, then the shot list. */
-export function shootBrief(title: string, format: string): string {
-	const lines = shotListFor(format).map((l) => `- ${l}`);
+/**
+ * The brief a drafted shoot carries: a line on what it is for, then the shot list: the library
+ * format's own shots when the card came from one, else the board format's starting list.
+ */
+export function shootBrief(title: string, format: string, shots: readonly string[] = []): string {
+	const lines = (shots.length ? [...shots] : shotListFor(format)).map((l) => `- ${l}`);
 	return [`For the post: ${title}`, '', ...lines].join(String.fromCharCode(10));
 }
 
