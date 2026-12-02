@@ -45,7 +45,8 @@
 <svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
 {#if focus}
-	<main id="main" class="focus-page" tabindex="-1">
+	<!-- No top rail here, so sticky parts sit at the very top. -->
+	<main id="main" class="focus-page" tabindex="-1" style:--rail-top="0px">
 		{@render children()}
 	</main>
 	<TourHost />
