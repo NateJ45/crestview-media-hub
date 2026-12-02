@@ -297,6 +297,48 @@ An invitation to a job or team the person is not on yet:
 - A `src/lib/home/` folder: one pure function per module deciding whether it shows and what it
   says (`modulesFor(person, teams, now)`), so the persona previews and tests read the same code.
 
+### Sunday mode (the home on a service day)
+
+On a day with a service the home changes and looks different: the console feel of the team
+area (`CueTile` faces, station lamps, the rail's service clock) takes over the top of the page,
+and everything about the person's work that morning comes first. Nothing here is new UI: it
+puts existing pieces in front.
+
+**Decided only by `src/lib/service-day.ts`.** A new pure function there,
+`homePhase(now, services)` returning `none`, `eve`, `arrive`, `during` or `after`, built from
+`serviceState`, `currentServiceDay` and `finishedToday`, with its tests beside the others. No
+page or module compares a time itself. A live run (`currentRun`) also counts as `during`,
+whatever the clock says.
+
+| Phase    | When (from `homePhase`)                                          | Top of home                                                                                                                                                                | Reuses                                                                               |
+| -------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `eve`    | The evening before a service day                                 | A calm "Tomorrow" card: your job, arrival time and room, "I'll be there" if not answered, the order once it is in. No other change to home                                 | `confirmations`, `worship_docs` order, job wording                                   |
+| `arrive` | Service day, before the person's service starts                  | On duty: your station tile (job, time, room), arrival time, the checklist, "I'm here" (switch on); then the order. Off duty: who's on today by first name, the stream link | `CueTile`, `/my/checklist`, `arrivals` (`imHere`), This Sunday's boards, `watchPill` |
+| `during` | A service is on, or a live run is going                          | On duty: "Follow the run" (the live order, current item), panic cards one press away, "I have a problem". Everything else folds away. Off duty: watch the stream, who's on | Live Sunday mode (`live.follow`), `PanicCards` in a sheet, `StatusLamp` (Live)       |
+| `after`  | Service day, after the person's last service, until the day ends | Thanks received, your part of the recap when it is made, "Back to the week" (the usual home)                                                                               | `thanksFor`, `sunday_recaps` (`recap.own`)                                           |
+
+**Different for each person on the day:**
+
+- **On duty** (a slot today): their job is front and centre in every phase. Two jobs: the next
+  one first.
+- **On a team, not on duty**: who's on today by first name only, the stream, the order; no
+  checklist, no "I'm here".
+- **Creative on duty**: today's shot list (the shoot board's shoot for today, else the job's
+  shot list) and the order, so they know when to be where.
+- **Social**: posts planned from today's sermon (the desk's cards for today) and sermon clips
+  to mark later; nothing to do during the service itself.
+- **Coordinator**: gaps and confirmations for today, arrivals (switch on), the live run
+  controls (`live.call`), then their own job if they have one. This is the coordinator's
+  existing Today destination brought to the home, not a copy: home links into `/admin` and
+  `/admin/live` for the work itself.
+
+**Rules on the day**: lamps always carry a word and only live things pulse; "Not here yet" and
+"Not yet" are neutral, never red; reduced motion gets fades or nothing; no GSAP (team area).
+While on duty, and in every `during` phase, home shows no Academy card, no "Try something
+new", no coordinators' note fold-out and no "New since" list; the tour engine already holds
+every prompt during a live run. "How was it?" stays a coordinator tool for newcomers
+(`newcomers.manage`): volunteers get no survey after a Sunday.
+
 ## The Roles screen
 
 `/admin/people/roles` (`roles.manage`, admins) gets a Teams section beside the grants:
@@ -405,17 +447,17 @@ future lead view could use.
 Numbers are the modules above. Phone shows them in this order in one column; desktop puts the
 first two side by side and the rest in the grid. Modules with nothing to say are skipped.
 
-| Person                              | Home (phone order)                                                                                                               | Try something new might offer             |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| AV-only volunteer                   | 1 Greeting, 2 Next Sunday, 3 Pick up (desk trainer, next path step), 5 New since, 6 Team week, 9 Help, 8 Try, 4 Note, 7 Together | Photo or Video if short; Social           |
-| Creative-only (photo)               | 1, 2 (photo Sundays), 6 (shoots coming up, cleared photos first), 3 (photo courses), 5, 8, 4, 7                                  | Social; Camera if short                   |
-| Social-only poster                  | 1 ("3 posts on the desk this week"), 6 (posts out, sermon clips waiting, shoots), 3 (social courses), 5, 8, 4, 7                 | Photo; Video                              |
-| AV plus Creative                    | 1, 2 (both jobs), 3, 5, 6 (AV then Creative), 9, 8, 4, 7                                                                         | Social                                    |
-| Teen youth creator (switch on)      | 1, youth board summary, 3 (youth social courses), 5 (youth items only), 4                                                        | Nothing (no invitations to or from youth) |
-| Worship band member, worship leader | `/worship` stays their home; it may later take modules 1, 3, 4 and 5 from the same code                                          | Nothing                                   |
-| Church staff                        | `/admin/staff` stays their home                                                                                                  | Nothing                                   |
-| Coordinator                         | 1, 2 if on the rota, "Needs you" (with new `interests` rows), 5, 6, 7, 3                                                         | Nothing (they already see everything)     |
-| Admin                               | Same as coordinator                                                                                                              | Nothing                                   |
+| Person                              | Home (phone order)                                                                                                               | Sunday morning (Sunday mode)                                                                                    | Try something new might offer             |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| AV-only volunteer                   | 1 Greeting, 2 Next Sunday, 3 Pick up (desk trainer, next path step), 5 New since, 6 Team week, 9 Help, 8 Try, 4 Note, 7 Together | On duty: your station tile, arrival time, room, checklist, "I'm here", then follow the run, help one press away | Photo or Video if short; Social           |
+| Creative-only (photo)               | 1, 2 (photo Sundays), 6 (shoots coming up, cleared photos first), 3 (photo courses), 5, 8, 4, 7                                  | On duty: today's shot list and the order (when to be where); off duty: who's on, watch the stream               | Social; Camera if short                   |
+| Social-only poster                  | 1 ("3 posts on the desk this week"), 6 (posts out, sermon clips waiting, shoots), 3 (social courses), 5, 8, 4, 7                 | Today's posts from the sermon and the desk's "today" column, who's on by first name, watch the stream           | Photo; Video                              |
+| AV plus Creative                    | 1, 2 (both jobs), 3, 5, 6 (AV then Creative), 9, 8, 4, 7                                                                         | Today's job front and centre (the one on the rota today), the other team below the fold                         | Social                                    |
+| Teen youth creator (switch on)      | 1, youth board summary, 3 (youth social courses), 5 (youth items only), 4                                                        | Unchanged (no youth Sunday duty today); the stream link                                                         | Nothing (no invitations to or from youth) |
+| Worship band member, worship leader | `/worship` stays their home; it may later take modules 1, 3, 4 and 5 from the same code                                          | `/worship` already leads with this Sunday's order; it may take the "during" follow card from the same code      | Nothing                                   |
+| Church staff                        | `/admin/staff` stays their home                                                                                                  | Unchanged                                                                                                       | Nothing                                   |
+| Coordinator                         | 1, 2 if on the rota, "Needs you" (with new `interests` rows), 5, 6, 7, 3                                                         | Gaps, confirmations, arrivals (switch on), live run controls (`live.call`), then their own job if on the rota   | Nothing (they already see everything)     |
+| Admin                               | Same as coordinator                                                                                                              | Same as coordinator                                                                                             | Nothing                                   |
 
 ## Build order
 
@@ -450,6 +492,11 @@ Each session works on its own files. S is under half a day, M about a day, L two
      `src/lib/server/interests.ts`, the "Needs you" row in `admin-queue.ts`, modules 4 and 8.
      Files: `src/lib/home/note.ts`, `src/lib/home/invite.ts`, `content-registry.ts`,
      `admin-queue.ts`, `/admin/content/*` for the two kinds.
+   - 4d **Sunday mode (M).** `homePhase` in `src/lib/service-day.ts` with its tests, the four
+     phase blocks in `src/lib/home/sunday/*` reusing `CueTile`, the checklist, `imHere`,
+     `live.follow` and `PanicCards`, and the rule that hides modules 3, 4, 5 and 8 on duty.
+     Needs 4a. Ship it on a weekday and try it with the preview (a "Show this home as of"
+     date and time for coordinators, read only) before the first real Sunday.
 5. **Guest reach (S).** The team layout's allow list opens the Academy, For you and (after
    question 3) Shoots to `social:*` and `youth:*` guests; `notices.read` and `tours.use` rows.
    Files: `src/routes/(team)/+layout.server.ts`, `capabilities.ts`, `roles.spec.ts`.
@@ -462,7 +509,7 @@ Each session works on its own files. S is under half a day, M about a day, L two
 7. **Stricter rows (S each).** `social.read`, `shoots.read`, `social.manage` and the youth rows
    swapped to team roles, one PR each, each with its spec rows. Only after the seed is checked.
 
-Steps 3 and 4 can run in parallel; 2 and 5 can run in parallel after 1; 4b and 4c each need
+Steps 3 and 4 can run in parallel; 2 and 5 can run in parallel after 1; 4b, 4c and 4d each need
 4a merged (they share `home_marks` and `src/lib/home/`). Tours: the My Sundays tour
 (`src/lib/tours/data/`) is rewritten for the new home and its `version` raised in 4a. Docs in
 the same commits: CLAUDE.md (Roles, One navigation, a short "Home base" rule block), README
