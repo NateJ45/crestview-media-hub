@@ -171,8 +171,9 @@
 		display: grid;
 		align-content: center;
 		gap: var(--s-4);
-		/* A big inset panel, like the closing band: section padding inside, panel inset outside. */
-		padding: var(--pub-section) var(--pub-panel-pad);
+		/* A big inset panel, like the closing band, panel inset outside. Round 2: the tighter
+		   section padding, so the off-air words are in the first screen under the compact hero. */
+		padding: var(--pub-section-tight) var(--pub-panel-pad);
 		border-radius: var(--r-xl);
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
@@ -186,7 +187,7 @@
 	}
 	@media (min-width: 768px) {
 		.off {
-			min-height: min(56.25vw, 40rem);
+			min-height: min(46vw, 34rem);
 		}
 	}
 	.off-title {

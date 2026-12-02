@@ -66,12 +66,14 @@
 				</a>
 			{/if}
 			{#if !onTry}
-				<a href={tryHref} class="cta">
-					Try a Sunday<Icon name="arrow-right" size={18} stroke={2.2} />
+				<a href={tryHref} class="cta pub-arrow-shift">
+					<span>Try a Sunday</span><span class="end">
+						<Icon name="arrow-right" size={18} stroke={2.2} />
+					</span>
 				</a>
 			{/if}
 			{#if editSlug}
-				<a href="/admin/pages/{editSlug}" class="link edit">
+				<a href="/admin/pages/{editSlug}?from=site" class="link edit">
 					<Icon name="edit" size={18} />Edit this page
 				</a>
 			{/if}
@@ -91,7 +93,8 @@
 <style>
 	.top {
 		position: fixed;
-		inset: 0 0 auto 0;
+		/* --above-top: a strip pinned above the corners (the editor's preview bar). */
+		inset: var(--above-top, 0px) 0 auto 0;
 		z-index: 30;
 		display: flex;
 		align-items: flex-start;
@@ -154,6 +157,15 @@
 		[data-corners='pills'] .keep,
 		[data-corners='hidden'] .keep {
 			background: var(--chrome);
+		}
+		/* The wordmark waits for the top of the page (Round 2): on the way back up it would sit
+		   over the heading the visitor is reading. Only the sign-in pill returns mid-page; the
+		   wordmark is back within 80px of the top, and the Menu's own row still reaches home. */
+		[data-corners='pills'] .left {
+			transform: translateY(-140%);
+			opacity: 0;
+			pointer-events: none;
+			visibility: hidden;
 		}
 	}
 	/* Nothing in the extras: no empty pill. */
@@ -221,9 +233,6 @@
 		text-decoration: none;
 		white-space: nowrap;
 	}
-	.cta:hover {
-		transform: translateY(-1px);
-	}
 	.dark .cta,
 	[data-corners='pills'] .cta {
 		background: #ffffff;
@@ -268,9 +277,6 @@
 			transition: opacity var(--dur-2) linear;
 		}
 		[data-corners='hidden'] .hides {
-			transform: none;
-		}
-		.cta:hover {
 			transform: none;
 		}
 	}

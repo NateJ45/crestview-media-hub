@@ -48,7 +48,7 @@
 	.name {
 		margin: 0;
 		font-size: var(--t-base);
-		font-weight: 560;
+		font-weight: 600;
 		line-height: 1.35;
 		color: var(--ink);
 	}

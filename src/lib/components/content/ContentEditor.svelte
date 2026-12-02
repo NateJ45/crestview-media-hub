@@ -39,6 +39,9 @@
 		bar?: BarProps;
 		children: Snippet;
 	} = $props();
+
+	// The sticky top's height, so a sticky side panel below it (EditorFrame) clears it.
+	let topH = $state(0);
 </script>
 
 <svelte:head>
@@ -51,23 +54,27 @@
 {/snippet}
 
 {#if focus}
-	<header class="bar">
-		<a class="back" href={back.href}>
-			<span class="flip" aria-hidden="true"><Icon name="arrow-right" size={22} /></span>
-			<span>{back.label}</span>
-		</a>
-		<div class="id">
-			<h1>{title}</h1>
-			{#if status && !bar}<p class="state">{status}</p>{/if}
-		</div>
-		<div class="acts" data-tour="editor-actions">
-			<TourSlot part="help" />{#if !bar}{@render acts()}{/if}
-		</div>
-	</header>
-	{#if bar}<EditorBar {...bar} />{/if}
+	<!-- One sticky unit: the header and the action bar stay together at the top, so the bar
+	     never covers the back link. -->
+	<div class="top" bind:clientHeight={topH}>
+		<header class="bar">
+			<a class="back" href={back.href}>
+				<span class="flip" aria-hidden="true"><Icon name="arrow-right" size={22} /></span>
+				<span>{back.label}</span>
+			</a>
+			<div class="id">
+				<h1>{title}</h1>
+				{#if status && !bar}<p class="state">{status}</p>{/if}
+			</div>
+			<div class="acts" data-tour="editor-actions">
+				<TourSlot part="help" />{#if !bar}{@render acts()}{/if}
+			</div>
+		</header>
+		{#if bar}<EditorBar {...bar} />{/if}
+	</div>
 	<TourSlot part="card" />
 	{#if !bar}<p class="visually-hidden" aria-live="polite">{status ?? ''}</p>{/if}
-	<div class="page-wrap body">{@render children()}</div>
+	<div class="page-wrap body" style:--editor-top="{topH}px">{@render children()}</div>
 {:else}
 	{#if bar}
 		<PageHeader {title} {back} />
@@ -80,10 +87,19 @@
 {/if}
 
 <style>
+	/* Phones: the title row scrolls away and only the action bar (its own sticky) stays. */
+	.top {
+		display: contents;
+	}
+	@media (min-width: 720px) {
+		.top {
+			display: block;
+			position: sticky;
+			top: var(--rail-top, 0px);
+			z-index: 7;
+		}
+	}
 	.bar {
-		position: sticky;
-		top: var(--rail-top, 0px);
-		z-index: 7;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;

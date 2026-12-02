@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	// Step two of signing in: six big boxes for the code from the email, or the email's link.
+	// Step two of signing in: six big boxes for the code from the email, or the email's link, on
+	// the same quiet stage as step one (round 2, SignInStage), with the step dots at 2 of 2. The
+	// wording still says "if ... is on the rota": it never tells who is.
 	import Seo from '#lib/components/Seo.svelte';
 	import CodeInput from '#lib/components/CodeInput.svelte';
 	import InAppNote from '#lib/components/pwa/InAppNote.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Button, Card, PageHeader } from '#lib/components/ui/index.js';
+	import { Button } from '#lib/components/ui/index.js';
+	import SignInStage from '#lib/components/signin/SignInStage.svelte';
 	import { coordinatorList } from '#lib/content/involved.js';
 	import { rise } from '#lib/motion.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
@@ -20,136 +23,113 @@
 
 <Seo title="Type your code" noindex />
 
-<div class="page-wrap">
-	<PageHeader
-		title="Check your email"
-		lede="If {data.email} is on the Media Team rota, we've sent a sign-in email with a 6-digit code and a link."
-	/>
-
-	<div class="grid-main">
-		<Card pad="lg" label="Type your code">
-			<form
-				method="POST"
-				action="?/code"
-				class="form"
-				use:busyEnhance={{ busy: (b) => (checking = b), reset: false }}
-				aria-describedby="code-help"
-			>
-				<div class="head">
-					<span class="ic" aria-hidden="true"><Icon name="mail" size={28} /></span>
-					<h2 class="card-h"><label for="code">Type the code from the email</label></h2>
-				</div>
-				<p class="help" id="code-help">It is 6 numbers and works for 10 minutes, once.</p>
-				<InAppNote />
-				{#if problem}
-					<p class="note-bad" role="alert" id="code-err" transition:rise>{problem}</p>
-				{/if}
-				{#if resent}
-					<p class="note-good" role="status" transition:rise>
-						A new email is on its way. Use the code in the newest one.
-					</p>
-				{/if}
-				<CodeInput
-					id="code"
-					label="6-digit code"
-					error={problem}
-					describedby={problem ? 'code-help code-err' : 'code-help'}
-				/>
-				{#if data.shared}
-					<p class="shared">
-						<Icon name="info" size={20} />
-						<span>Shared computer: you'll be signed out when you close the browser.</span>
-					</p>
-				{/if}
-				<Button type="submit" size="lg" full icon="check" busy={checking}>
-					{checking ? 'Checking…' : 'Sign in'}
-				</Button>
-			</form>
-			<div class="or" aria-hidden="true"><span>or</span></div>
-			<Button href="/sign-in/check-email" variant="quiet" full iconEnd="arrow-right">
-				I'll use the link in the email
+<SignInStage
+	step={2}
+	title="Check your email"
+	lede="If {data.email} is on the Media Team rota, we've sent a sign-in email with a 6-digit code and a link."
+>
+	<form
+		method="POST"
+		action="?/code"
+		class="form"
+		use:busyEnhance={{ busy: (b) => (checking = b), reset: false }}
+		aria-describedby="code-help"
+	>
+		<div class="head">
+			<label class="code-l" for="code">Type the code from the email</label>
+			<p class="help" id="code-help">It is 6 numbers and works for 10 minutes, once.</p>
+		</div>
+		<InAppNote />
+		{#if problem}
+			<p class="si-note" role="alert" id="code-err" transition:rise>{problem}</p>
+		{/if}
+		{#if resent}
+			<p class="si-note good" role="status" transition:rise>
+				A new email is on its way. Use the code in the newest one.
+			</p>
+		{/if}
+		<CodeInput
+			id="code"
+			label="6-digit code"
+			error={problem}
+			describedby={problem ? 'code-help code-err' : 'code-help'}
+		/>
+		{#if data.shared}
+			<p class="shared">
+				<Icon name="info" size={20} />
+				<span>Shared computer: you'll be signed out when you close the browser.</span>
+			</p>
+		{/if}
+		<div class="si-actions">
+			<Button type="submit" size="lg" icon="check" busy={checking}>
+				{checking ? 'Checking…' : 'Sign in'}
 			</Button>
-		</Card>
+			<Button href="/sign-in/check-email" variant="secondary" size="lg" iconEnd="arrow-right">
+				I'll use the link instead
+			</Button>
+		</div>
+	</form>
 
-		<Card tone="tint" label="No email yet?">
-			<h2 class="card-h small">No email yet?</h2>
-			<p class="help">
-				It can take a minute. Look in your junk or spam folder too, for an email from the Crestview
-				Media Team.
+	{#snippet after()}
+		<div class="none">
+			<p>
+				<strong>No email yet?</strong> It can take a minute. Look in your junk or spam folder too, for
+				an email from the Crestview Media Team.
 			</p>
 			<form
 				method="POST"
 				action="?/resend"
 				use:busyEnhance={{ busy: (b) => (resending = b), reset: false }}
 			>
-				<Button type="submit" variant="secondary" full icon="mail" busy={resending}>
+				<Button type="submit" variant="secondary" icon="mail" busy={resending}>
 					Send me a new email
 				</Button>
 			</form>
-			<Button href="/sign-in" variant="quiet" full>Use a different email</Button>
-			<p class="help">Still stuck? Ask a coordinator: {coordinatorList(page.data.coordinators)}.</p>
-		</Card>
-	</div>
-</div>
+		</div>
+		<p>
+			<a href="/sign-in">Use a different email</a>. Still stuck? Ask a coordinator: {coordinatorList(
+				page.data.coordinators
+			)}.
+		</p>
+	{/snippet}
+</SignInStage>
 
 <style>
 	.form {
 		display: grid;
-		gap: var(--s-4);
+		gap: var(--pub-stack-2);
 	}
 	.head {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-	}
-	.ic {
 		display: grid;
-		place-items: center;
-		width: 52px;
-		height: 52px;
-		flex: none;
-		border-radius: var(--r-md);
-		background: var(--skybg);
-		color: var(--sky);
+		gap: var(--s-2);
 	}
-	.card-h {
-		font-family: var(--sans);
-		font-weight: 700;
-		font-size: var(--t-lg);
+	.code-l {
+		font-size: clamp(1.375rem, 2.6vw, 1.875rem);
+		font-weight: 500;
 		line-height: 1.2;
-	}
-	.card-h.small {
-		font-family: var(--sans);
-		font-weight: 700;
-		font-size: var(--t-md);
+		letter-spacing: -0.015em;
+		color: var(--pub-on-stage);
 	}
 	.help {
 		line-height: 1.5;
-		color: var(--ink2);
+		color: var(--pub-quiet-on-stage);
 	}
 	.shared {
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		color: var(--ink2);
+		color: var(--pub-quiet-on-stage);
 	}
 	.shared :global(svg) {
 		flex: none;
-		color: var(--sky);
+		color: var(--pub-on-stage);
 	}
-	.or {
-		display: flex;
-		align-items: center;
+	.none {
+		display: grid;
 		gap: var(--s-3);
-		margin: 0;
-		color: var(--ink3);
-		font-size: var(--t-sm);
+		justify-items: start;
 	}
-	.or::before,
-	.or::after {
-		content: '';
-		flex: 1;
-		height: 1px;
-		background: var(--ln);
+	.none strong {
+		color: var(--pub-on-stage);
 	}
 </style>

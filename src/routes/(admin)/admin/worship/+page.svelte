@@ -2,6 +2,7 @@
 	// Worship documents: what came in per Sunday, newest first, as one table. Coordinators can
 	// move a file to another Sunday, service or kind (side panel), or archive or re-read it
 	// (the "More" menu). Archive and Read again are plain form actions sent from the menu.
+	// "Add a file" (side panel) stores a file by hand through the same import as the email.
 	import { applyAction, deserialize, enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -12,6 +13,7 @@
 		DetailPanel,
 		EmptyState,
 		Field,
+		Hidden,
 		Menu,
 		Segmented,
 		Toolbar
@@ -52,7 +54,7 @@
 				[
 					f.status === 'archived' ? 'Archived' : '',
 					`${size(f.bytes)}, received ${receivedLabel(f.receivedAt)}`,
-					f.read ?? '',
+					f.read ?? (f.words ? 'Words read, no items' : 'Not read: the page shows the file'),
 					f.updatedBy !== 'Import' ? `Changed by ${f.updatedBy}` : ''
 				]
 					.filter(Boolean)
@@ -83,8 +85,22 @@
 			panelOpen = false;
 		};
 	};
+	// The Add a file panel.
+	let addOpen = $state(false);
+	let addSunday = $state('');
+	let addService = $state('');
+	let addKind = $state('');
+	const added = () => {
+		busy = true;
+		return async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
+			await update({ reset: true });
+			busy = false;
+			addOpen = false;
+		};
+	};
+	const FROM_FILE = { value: '', label: 'Work it out from the file' };
 	/** Archive, bring back or read again: the same form actions, sent from the menu. */
-	async function send(action: 'archive' | 'unarchive' | 'reread', id: string) {
+	async function send(action: 'archive' | 'unarchive' | 'reread' | 'rereadAll', id = '') {
 		const body = new FormData();
 		body.set('id', id);
 		const res = await fetch(`?/${action}`, {
@@ -98,8 +114,17 @@
 </script>
 
 <AdminHeader
-	status="The planner's Wednesday email is collected every two hours on Wednesday and Thursday afternoons. The last five weeks are here."
-/>
+	status="The planner's email is collected for you, and you can add a file yourself. The last five weeks are here."
+>
+	{#snippet actions()}
+		{#if manage}
+			<Button variant="secondary" icon="plus" onclick={() => (addOpen = true)}>Add a file</Button>
+			{#if data.sundays.length}
+				<Menu items={[{ label: 'Read every file again', onselect: () => send('rereadAll') }]} />
+			{/if}
+		{/if}
+	{/snippet}
+</AdminHeader>
 
 {#if form?.done}<p class="adm-saved" role="status">{form.done}</p>{/if}
 {#if form?.problem}<p class="adm-problem" role="alert">{form.problem}</p>{/if}
@@ -140,9 +165,7 @@
 						f.status === 'active'
 							? { label: 'Archive', onselect: () => send('archive', f.id) }
 							: { label: 'Bring back', onselect: () => send('unarchive', f.id) },
-						...(f.ext === 'docx'
-							? [{ label: 'Read again', onselect: () => send('reread', f.id) }]
-							: [])
+						{ label: 'Read again', onselect: () => send('reread', f.id) }
 					]}
 				/>
 			{/snippet}
@@ -154,7 +177,7 @@
 
 	<DetailPanel bind:open={panelOpen} title="Move {moving?.fileName ?? 'file'}">
 		<form id="move-form" class="stack" method="POST" action="?/move" use:enhance={moved}>
-			<input type="hidden" name="id" value={moving?.id ?? ''} />
+			<Hidden fields={{ id: moving?.id ?? '' }} />
 			<Field
 				id="mv-sunday"
 				label="Sunday"
@@ -182,6 +205,57 @@
 		</form>
 		{#snippet footer()}
 			<Button type="submit" form="move-form" disabled={busy}>Save</Button>
+		{/snippet}
+	</DetailPanel>
+{/if}
+
+{#if manage}
+	<DetailPanel bind:open={addOpen} title="Add a file">
+		<form
+			id="add-form"
+			class="stack"
+			method="POST"
+			action="?/upload"
+			enctype="multipart/form-data"
+			use:enhance={added}
+		>
+			<Field
+				id="add-file"
+				label="The file"
+				hint="A PDF or a Word file, up to 10 MB. The same file name on the same day replaces the one before."
+			>
+				{#snippet children(a)}
+					<input class="input" type="file" name="file" accept=".pdf,.docx,.doc" required {...a} />
+				{/snippet}
+			</Field>
+			<Field
+				id="add-sunday"
+				label="Sunday"
+				type="date"
+				name="sunday"
+				optional
+				hint="Leave empty to take the date from the file name, else the coming Sunday."
+				bind:value={addSunday}
+			/>
+			<Field
+				id="add-service"
+				label="Service"
+				type="select"
+				name="service"
+				bind:value={addService}
+				options={[FROM_FILE, ...WORSHIP_SERVICES.map((s) => ({ value: s, label: s }))]}
+			/>
+			<Field
+				id="add-kind"
+				label="What it is"
+				type="select"
+				name="kind"
+				bind:value={addKind}
+				options={[FROM_FILE, ...WORSHIP_KINDS.map((k) => ({ value: k, label: kindName(k) }))]}
+			/>
+		</form>
+		{#snippet footer()}
+			<Button type="submit" form="add-form" disabled={busy}>Add the file</Button>
 		{/snippet}
 	</DetailPanel>
 {/if}

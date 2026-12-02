@@ -3,7 +3,7 @@
 // ready picture its slot draws the panel, never a broken image. Captions never name anyone.
 import type { GalleryItem, PageMeta } from '#lib/blocks/types.js';
 import { tryHref } from '../involved';
-import { cta, jobItems, step, stepsExtras } from './shared';
+import { jobItems, step, stepsExtras } from './shared';
 
 const pic = (id: string, caption: string, size: GalleryItem['size'] = 'normal'): GalleryItem => ({
 	photo: `media:${id}`,
@@ -54,27 +54,6 @@ export function creativePage(): PageMeta {
 				items: creativeGallery
 			},
 			{
-				id: 'where',
-				type: 'steps',
-				variant: 'facts',
-				title: 'Where your work ends up',
-				items: [
-					step({
-						title: 'Our social pages',
-						text: 'The best few pictures from a Sunday go on the church social pages. A coordinator picks them and posts them, never you.'
-					}),
-					step({
-						title: 'The screens before the service',
-						text: 'Pictures from past Sundays play on the sanctuary screens while people arrive, so the room sees its own church.'
-					}),
-					step({
-						title: 'Sunday recaps',
-						text: 'Clips get cut into a short recap or a Reel, so anyone who missed a Sunday can see what happened.'
-					})
-				],
-				...stepsExtras
-			},
-			{
 				id: 'jobs',
 				type: 'jobCards',
 				variant: 'cards',
@@ -87,8 +66,8 @@ export function creativePage(): PageMeta {
 			{
 				id: 'how',
 				type: 'steps',
-				variant: 'facts',
-				title: 'How it works',
+				variant: 'process',
+				title: 'From your first Sunday to the screens',
 				items: [
 					step({
 						title: 'Say hello',
@@ -99,11 +78,20 @@ export function creativePage(): PageMeta {
 						text: 'Your first time, a coordinator or an experienced volunteer is next to you. They show you where to stand and what to look for.'
 					}),
 					step({
-						title: 'Hand it in',
-						text: 'You pick your best 20 and put them in the shared album. A coordinator approves what gets posted. You do not post anything yourself.'
+						title: 'Hand in your best 20',
+						text: 'Put them in the shared album. A coordinator picks what gets posted, so you never post anything yourself.'
+					}),
+					step({
+						title: 'On the screens before the service',
+						text: 'Pictures from past Sundays play on the sanctuary screens while people arrive, so the room sees its own church.'
+					}),
+					step({
+						title: 'Out to everyone else',
+						text: 'The best few go on the church social pages, and clips get cut into a short recap or a Reel for anyone who missed the day.'
 					})
 				],
-				...stepsExtras
+				...stepsExtras,
+				note: 'Five steps, and someone is beside you for the first ones.'
 			},
 			{
 				id: 'faq',
@@ -146,10 +134,13 @@ export function creativePage(): PageMeta {
 				],
 				...stepsExtras
 			},
-			cta({
+			{
+				id: 'join',
+				type: 'tryForm',
+				variant: 'closing',
 				title: 'Come and try a Sunday',
-				lede: 'Nobody starts knowing how. Bring your phone and see if you like it.',
-				facts: [
+				lede: 'Nobody starts knowing how. Bring your phone, and {coordinators} will put you beside someone who shoots, so you can see if you like it.',
+				items: [
 					{
 						title: 'What it is',
 						text: 'Photos and short clips of Sundays and events, with friendly people beside you.'
@@ -163,8 +154,9 @@ export function creativePage(): PageMeta {
 						text: 'Try one Sunday shadowing someone. Nothing to sign, and no pressure to come back.'
 					}
 				],
-				ask: 'Questions first? Find {coordinators} after any service.'
-			})
+				photo: null,
+				formTitle: ''
+			}
 		]
 	};
 }

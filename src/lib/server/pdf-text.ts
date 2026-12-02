@@ -1,11 +1,14 @@
-// A small PDF text reader, enough for the planner's Contemporary order of worship (a Google
-// Docs PDF: Flate content streams, Type0 and TrueType fonts with ToUnicode maps). It gives the
-// text of each page as lines, left to right, split where a wide gap separates two pieces (the
-// way the order sets "who" and "[where]" at the right edge). No layout guessing beyond that:
-// anything it cannot follow gives null, and the caller keeps the usual order.
+// A small PDF text reader, enough for the planner's orders of worship. Written for Google Docs
+// PDFs (Flate content streams, Type0 and TrueType fonts with ToUnicode maps) and widened on
+// 2026-12-02 for what Word, Pages and "Print to PDF" write: objects packed in object streams,
+// a cross-reference stream instead of a trailer, and plain fonts with no ToUnicode map (read as
+// Windows text, with the font's own /Differences names). It gives the text of each page as
+// lines, left to right, split where a wide gap separates two pieces (the way the order sets
+// "who" and "[where]" at the right edge). No layout guessing beyond that: anything it cannot
+// follow gives null, and the caller shows the file itself.
 //
-// Not a general PDF library: no encryption, no object streams or xref streams, no Type3 fonts,
-// no text inside form XObjects. Google Docs PDFs use none of those today.
+// Not a general PDF library: no encryption, no Type3 fonts, no text inside form XObjects, no
+// scanned pages (pictures of text). Those give null or no lines.
 
 type Ref = { ref: number };
 type Val = number | string | boolean | null | Ref | Name | Val[] | Dict;
@@ -267,6 +270,83 @@ class Doc {
 		}
 	}
 
+	/** A stream's bytes with its Flate filters undone; null for a filter this does not read. */
+	private async decode(o: PdfObj): Promise<Uint8Array | null> {
+		if (!o.stream || !isDict(o.value)) return null;
+		const f = this.get(o.value.dict.Filter);
+		const filters = Array.isArray(f) ? f : f === undefined ? [] : [f];
+		let data = o.stream;
+		for (const raw of filters) {
+			const one = this.get(raw);
+			if (!isName(one) || one.name !== 'FlateDecode') return null;
+			data = await inflate(data);
+		}
+		return data;
+	}
+
+	/**
+	 * Unpack object streams (PDF 1.5: Word, Pages and most "Save as PDF" writers put the page
+	 * tree and fonts in them). An object written directly in the file keeps its own value.
+	 */
+	async expand(): Promise<void> {
+		let count = this.objs.size;
+		for (const o of [...this.objs.values()]) {
+			if (!isDict(o.value) || !o.stream) continue;
+			const type = o.value.dict.Type;
+			if (!isName(type) || type.name !== 'ObjStm') continue;
+			const n = this.get(o.value.dict.N);
+			const first = this.get(o.value.dict.First);
+			if (typeof n !== 'number' || typeof first !== 'number' || n < 0 || n > this.limits.objects)
+				continue;
+			const data = await this.decode(o);
+			if (!data) continue;
+			const text = latin1(data);
+			const head = new Lexer(text, 0, Math.min(first, text.length));
+			const index: [number, number][] = [];
+			for (let i = 0; i < n; i++) {
+				const a = head.next();
+				const b = head.next();
+				if (a?.t !== 'num' || b?.t !== 'num') break;
+				index.push([a.v, b.v]);
+			}
+			for (const [num, off] of index) {
+				if (this.objs.has(num)) continue;
+				if (++count > this.limits.objects) throw new Error('objects');
+				try {
+					this.objs.set(num, { value: readValue(new Lexer(text, first + off)), stream: null });
+				} catch {
+					// one unreadable object does not lose the rest
+				}
+			}
+		}
+	}
+
+	/** The document catalog: from the last trailer, else the cross-reference stream, else by type. */
+	private root(): Record<string, Val> | null {
+		let root: Record<string, Val> | null = null;
+		for (const m of this.s.matchAll(/trailer\s*<</g)) {
+			try {
+				const t = readValue(new Lexer(this.s, m.index + 'trailer'.length));
+				const r = isDict(t) ? this.dict(t.dict.Root) : null;
+				if (r) root = r;
+			} catch {
+				// the word inside a stream, not a trailer
+			}
+		}
+		if (root) return root;
+		const typed = (name: string) =>
+			[...this.objs.values()].filter(
+				(o) => isDict(o.value) && isName(o.value.dict.Type) && o.value.dict.Type.name === name
+			);
+		for (const o of typed('XRef')) {
+			const r = isDict(o.value) ? this.dict(o.value.dict.Root) : null;
+			if (r) root = r;
+		}
+		if (root) return root;
+		const cat = typed('Catalog').pop();
+		return cat && isDict(cat.value) ? cat.value.dict : null;
+	}
+
 	get(v: Val | undefined): Val | undefined {
 		let cur = v;
 		for (let i = 0; i < 8 && isRef(cur); i++) cur = this.objs.get(cur.ref)?.value;
@@ -283,26 +363,15 @@ class Doc {
 		const hit = this.cache.get(v.ref);
 		if (hit) return hit;
 		const o = this.objs.get(v.ref);
-		if (!o?.stream || !isDict(o.value)) return null;
-		const f = o.value.dict.Filter;
-		const filters = Array.isArray(f) ? f : f === undefined ? [] : [f];
-		let data = o.stream;
-		for (const one of filters) {
-			if (!isName(one) || one.name !== 'FlateDecode') return null;
-			data = await inflate(data);
-		}
+		const data = o ? await this.decode(o) : null;
+		if (!data) return null;
 		this.cache.set(v.ref, data);
 		return data;
 	}
 
 	/** The page dicts in reading order, with inherited Resources filled in. */
 	pages(): Record<string, Val>[] {
-		const trailer = /trailer\s*<</.exec(this.s);
-		let root: Record<string, Val> | null = null;
-		if (trailer) {
-			const t = readValue(new Lexer(this.s, trailer.index + 'trailer'.length));
-			root = isDict(t) ? this.dict(t.dict.Root) : null;
-		}
+		const root = this.root();
 		const out: Record<string, Val>[] = [];
 		const walk = (node: Val | undefined, res: Val | undefined, depth: number) => {
 			const d = this.dict(node);
@@ -384,6 +453,95 @@ function readCMap(text: string): { map: Map<number, string>; bytes: number } {
 	return { map, bytes };
 }
 
+/** Windows-1252 for 0x80 to 0x9f: where curly quotes, dashes and the bullet sit in a plain font. */
+const CP1252 = [
+	0x20ac, 0x81, 0x201a, 0x192, 0x201e, 0x2026, 0x2020, 0x2021, 0x2c6, 0x2030, 0x160, 0x2039, 0x152,
+	0x8d, 0x17d, 0x8f, 0x90, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, 0x2dc, 0x2122,
+	0x161, 0x203a, 0x153, 0x9d, 0x17e, 0x178
+];
+
+/** Glyph names a font's /Differences can use, beyond single letters and "uniXXXX". */
+const GLYPHS: Record<string, string> = {
+	space: ' ',
+	nbspace: ' ',
+	hyphen: '-',
+	minus: '-',
+	period: '.',
+	comma: ',',
+	colon: ':',
+	semicolon: ';',
+	exclam: '!',
+	question: '?',
+	slash: '/',
+	bar: '|',
+	ampersand: '&',
+	at: '@',
+	numbersign: '#',
+	percent: '%',
+	dollar: '$',
+	plus: '+',
+	equal: '=',
+	asterisk: '*',
+	underscore: '_',
+	parenleft: '(',
+	parenright: ')',
+	bracketleft: '[',
+	bracketright: ']',
+	quotesingle: "'",
+	quotedbl: '"',
+	quoteleft: String.fromCharCode(0x2018),
+	quoteright: String.fromCharCode(0x2019),
+	quotedblleft: String.fromCharCode(0x201c),
+	quotedblright: String.fromCharCode(0x201d),
+	endash: String.fromCharCode(0x2013),
+	emdash: String.fromCharCode(0x2014),
+	bullet: String.fromCharCode(0x2022),
+	ellipsis: String.fromCharCode(0x2026),
+	fi: 'fi',
+	fl: 'fl',
+	ff: 'ff',
+	ffi: 'ffi',
+	ffl: 'ffl',
+	zero: '0',
+	one: '1',
+	two: '2',
+	three: '3',
+	four: '4',
+	five: '5',
+	six: '6',
+	seven: '7',
+	eight: '8',
+	nine: '9'
+};
+
+function glyphChar(name: string): string | null {
+	if (/^[A-Za-z]$/.test(name)) return name;
+	if (name in GLYPHS) return GLYPHS[name];
+	const uni = /^uni([0-9A-Fa-f]{4})$/.exec(name);
+	return uni ? String.fromCharCode(parseInt(uni[1], 16)) : null;
+}
+
+/** A plain (one byte) font with no ToUnicode map: Windows text plus the font's /Differences. */
+function simpleEncoding(doc: Doc, encoding: Val | undefined): Map<number, string> {
+	const map = new Map<number, string>();
+	for (let c = 0; c < 256; c++)
+		map.set(c, String.fromCharCode(c >= 0x80 && c <= 0x9f ? CP1252[c - 0x80] : c));
+	const diffs = doc.get(doc.dict(encoding)?.Differences);
+	if (Array.isArray(diffs)) {
+		let code = 0;
+		for (const d of diffs) {
+			const v = doc.get(d);
+			if (typeof v === 'number') code = v;
+			else if (isName(v)) {
+				const ch = glyphChar(v.name);
+				if (ch !== null) map.set(code, ch);
+				code++;
+			}
+		}
+	}
+	return map;
+}
+
 async function readFont(doc: Doc, v: Val | undefined): Promise<Font> {
 	const d = doc.dict(v) ?? {};
 	const sub = doc.get(d.Subtype);
@@ -424,6 +582,7 @@ async function readFont(doc: Doc, v: Val | undefined): Promise<Font> {
 		}
 		return { bytesPerCode, toUnicode, widths: (c) => table.get(c) ?? fallback };
 	}
+	toUnicode ??= simpleEncoding(doc, d.Encoding);
 	const first = doc.get(d.FirstChar);
 	const list = doc.get(d.Widths);
 	const fc = typeof first === 'number' ? first : 0;
@@ -680,6 +839,7 @@ export async function readPdfLines(
 		const s = latin1(bytes);
 		if (!s.startsWith('%PDF-') || /\/Encrypt\b/.test(s)) return null;
 		const doc = new Doc(s, bytes, limits);
+		await doc.expand();
 		const pages = doc.pages();
 		if (!pages.length) return null;
 		const budget = { ops: limits.ops };

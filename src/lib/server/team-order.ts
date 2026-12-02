@@ -4,7 +4,7 @@
 // the template for that service, with the template's cues matched per item (#lib/worship.ts).
 import type { JobTone, ServiceName } from '#lib/team.js';
 import { loadThisSunday, type ThisSundayData, type TeamMember } from './team-sundays.js';
-import { docsForSunday, weekDocs } from './worship-docs.js';
+import { docsForSunday, pageDocs, weekDocs, type PageDoc } from './worship-docs.js';
 import { weekOrder, type ParsedBlocking, type ParsedOrder } from '#lib/worship.js';
 import type { ServiceOrder } from '#lib/content/order.js';
 import type { UsualOrders } from '#lib/order-doc.js';
@@ -22,7 +22,24 @@ export interface OrderPageData {
 	/** The usual order per service (published copy over the code order): what shows when no week order came. */
 	usual: UsualOrders;
 	/** This Sunday's order per service, read from the order of worship; absent = the usual order. */
-	week: Partial<Record<ServiceName, { order: ServiceOrder; receivedAt: string; header: string[] }>>;
+	week: Partial<
+		Record<
+			ServiceName,
+			{
+				order: ServiceOrder;
+				receivedAt: string;
+				header: string[];
+				/** Lines of the document the item reader left out (they are in its full words). */
+				unplaced: number;
+			}
+		>
+	>;
+	/**
+	 * This Sunday's documents per service with their full words (the order, the blocking chart,
+	 * any other sheet), whether or not a run of service was read from them: the planner's
+	 * document is always on the page. Empty when nothing has come in.
+	 */
+	docs: Record<ServiceName, PageDoc[]>;
 	/** The Traditional blocking chart for that Sunday, when one came and could be read. */
 	blocking: { chart: ParsedBlocking; receivedAt: string; id: string } | null;
 	/** Services whose order of worship came in for that Sunday but could not be read. */
@@ -56,8 +73,10 @@ export async function loadOrder(
 	const week: OrderPageData['week'] = {};
 	let blocking: OrderPageData['blocking'] = null;
 	const unread: ServiceName[] = [];
+	const docs: OrderPageData['docs'] = { Traditional: [], Contemporary: [] };
 	if (t.date) {
 		const w = weekDocs(await docsForSunday(db, t.date));
+		for (const s of ['Traditional', 'Contemporary'] as const) docs[s] = pageDocs(w, s);
 		const chart = w.blocking?.parsed?.type === 'blocking' ? w.blocking.parsed : null;
 		if (chart && w.blocking)
 			blocking = { chart, receivedAt: w.blocking.receivedAt, id: w.blocking.id };
@@ -71,9 +90,10 @@ export async function loadOrder(
 			week[s] = {
 				order: weekOrder(s, parsed, s === 'Traditional' ? chart : null, usual[s]),
 				receivedAt: d.receivedAt,
-				header: parsed.header
+				header: parsed.header,
+				unplaced: parsed.unplaced ?? 0
 			};
 		}
 	}
-	return { date: t.date, teams, served, mine, usual, week, blocking, unread };
+	return { date: t.date, teams, served, mine, usual, week, blocking, unread, docs };
 }

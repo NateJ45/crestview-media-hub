@@ -44,6 +44,12 @@ export interface ParsedOrder {
 	/** The lines above the first item: date, service, sermon, preacher. */
 	header: string[];
 	items: OrderLine[];
+	/**
+	 * Lines the reader could not place as an item (a liturgy at the margin, a line too long to be
+	 * who leads). They are left out of the run, never guessed at; the document's full text
+	 * (worship-text.ts) still has them. Absent when every line was placed.
+	 */
+	unplaced?: number;
 }
 
 export interface ParsedBlocking {
@@ -196,14 +202,15 @@ function serviceWord(text: string): ServiceName | null {
  * then the subject, else the Sunday after the email. The service comes from the document's own
  * words ("9:30 Traditional Worship"), then the file name's words, then its clock time matched
  * against Setup's times for that Sunday (the times swap at the swap date, so 11 AM is
- * Contemporary before it and Traditional after), else Traditional.
+ * Contemporary before it and Traditional after), else Traditional. A sheet named only for its
+ * liturgy ("Advent Candle Liturgy") is an "other" document, shown beside the order, not an order.
  */
 export function classify(input: ClassifyInput): Classified {
 	const received = nyDay(input.receivedAt);
 	const name = input.fileName;
 	const kind: WorshipKind = /block/i.test(name)
 		? 'blocking'
-		: /order|worship|bulletin|liturgy/i.test(name)
+		: /order|worship|bulletin/i.test(name)
 			? 'order'
 			: 'other';
 	const sunday =
@@ -371,14 +378,19 @@ const DOTS = /^[.…_\-=*\s]{6,}$/;
 const BRACKETS = /\[([^\]]*)\]/;
 /** A line of running words: lower-case or "(" start, a sentence stop inside, or a trailing stop. */
 const PROSE = /^[a-z(]|[.!?]\s|[.,;]$/;
-const LITURGY_START = /^(leader|all|people|pastor|liturgist|one|many)\s*:|^\d{1,2}\.\s/i;
+const SPOKEN = /^(leader|all|people|pastor|liturgist|one|many)\s*:/i;
+const NUMBERED = /^\d{1,2}\.\s/;
 
 /**
  * Read the run of service out of the Contemporary order's text lines. An item is a line at the
  * left margin: its name, then " - " and what is sung or said, and at the right edge who leads
  * it and [where]. Numbered lines under it are its songs; bullet lines (verse orders), small
- * print and anything after the dotted rule are left out. Null unless every item line reads as
- * one, so a week whose layout has changed falls back to the usual order: never a guessed item.
+ * print and anything after the dotted rule are left out. A margin line that does not read as an
+ * item (a "Leader:" line, a numbered line, one too long to be a name) is left out and counted in
+ * `unplaced`: the items that read are kept and the rest stays in the document's full text, never
+ * a guessed item. After a spoken part at the margin only a line with a dash or someone at the
+ * right edge starts an item again, so a short response is never taken for one. Null only when
+ * fewer than four items read (a liturgy sheet, another layout altogether).
  */
 export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 	if (!lines.length) return null;
@@ -397,6 +409,8 @@ export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 	const items: OrderLine[] = [];
 	let current: (OrderLine & { songs: string[]; detail: string }) | null = null;
 	const all: (OrderLine & { songs: string[]; detail: string })[] = [];
+	let unplaced = 0;
+	let spoken = false;
 
 	for (const l of main) {
 		const text = l.segments.join(' ').trim();
@@ -411,12 +425,18 @@ export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 			const [left, ...rightParts] = l.segments;
 			const dash = /^(.*?)\s+-(?:\s+|$)(.*)$/.exec(left) ?? /^(.*?)\s*-$/.exec(left);
 			const name = (dash ? dash[1] : left).trim();
-			if (!PDF_HEADING.test(name) || name.split(/\s+/).length > 6) {
+			const lines = SPOKEN.test(text);
+			const strong = !!dash || rightParts.length > 0;
+			if (!PDF_HEADING.test(name) || name.split(/\s+/).length > 6 || lines || (spoken && !strong)) {
 				// A wrapped prayer or reading printed at the margin under its item is words to be
-				// said, not part of the run. Anything else that is not an item (a "Leader:" line,
-				// a numbered line at the margin) means the layout is not this one: give up.
-				if (current && PROSE.test(text) && !LITURGY_START.test(text)) continue;
-				return null;
+				// said, not part of the run.
+				if (current && PROSE.test(text) && !lines && !NUMBERED.test(text)) continue;
+				// Anything else that is not an item is left to the full text, and nothing under
+				// it is hung on the item above.
+				if (lines) spoken = true;
+				if (all.length) unplaced++;
+				current = null;
+				continue;
 			}
 			const detail = (dash?.[2] ?? '')
 				.replace(/^[-\s]+/, '')
@@ -429,7 +449,12 @@ export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 				.replace(/^led by\s+/i, '')
 				.replace(/[\s,]+$/, '')
 				.trim();
-			if (right.length > 60 || where.length > 60 || detail.length > 120) return null;
+			if (right.length > 60 || where.length > 60 || detail.length > 120) {
+				unplaced++;
+				current = null;
+				continue;
+			}
+			spoken = false;
 			const heading = name.replace(/\s+/g, ' ').toUpperCase();
 			current = {
 				heading,
@@ -466,7 +491,8 @@ export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 		line.title = [detail, ...songs].filter(Boolean).join(' · ');
 		items.push(line);
 	}
-	return items.length >= 4 ? { type: 'order', header, items } : null;
+	if (items.length < 4) return null;
+	return { type: 'order', header, items, ...(unplaced ? { unplaced } : {}) };
 }
 
 /**

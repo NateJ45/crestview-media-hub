@@ -5,6 +5,7 @@ import {
 	CREWS,
 	FOLDS,
 	GALLERY_SIZES,
+	GUIDE_FOLDS,
 	HUB_SCREENS,
 	JOB_KEYS,
 	NEWS_TONES,
@@ -262,8 +263,8 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		label: 'Steps',
 		help: 'A timeline of the week, an open-one-at-a-time list, a row of facts, or questions and answers.',
 		fields: [
-			sel('variant', 'Style', ['timeline', 'accordion', 'facts', 'faq', 'day', 'stack']),
-			later(t('title', 'Heading (row of facts and questions styles)')),
+			sel('variant', 'Style', ['timeline', 'accordion', 'facts', 'faq', 'day', 'stack', 'process']),
+			later(t('title', 'Heading (row of facts, questions and sticky heading styles)')),
 			items('items', 'Steps', [
 				t('title', 'Title'),
 				long('text', 'Words'),
@@ -289,6 +290,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			),
 			inline('note', 'Note (open-one-at-a-time: under the list; questions: under the heading)'),
 			t('ask', 'Said in a step with no button (open-one-at-a-time style only)'),
+			later(photo('photo', 'Picture beside the heading (questions style only)')),
 			span
 		]
 	},
@@ -356,7 +358,8 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 					'Holds in the middle of the screen, then fades as the video cards fly in. Empty = the usual words.'
 				)
 			),
-			later(sel('fold', 'How it shows', FOLDS, true)),
+			later(sel('fold', 'How it shows', GUIDE_FOLDS, true)),
+			later(photo('photo', 'Picture (row with its picture; empty = the usual one)')),
 			span
 		]
 	},

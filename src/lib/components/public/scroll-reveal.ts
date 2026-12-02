@@ -7,8 +7,20 @@
 // marked data-no-reveal are left alone.
 import { loadMotion } from './gsap.js';
 
-/** One line rise for every display heading: about 600ms, 50ms between lines. */
-export const LINE_RISE = { yPercent: 110, duration: 0.6, stagger: 0.05, ease: 'power3.out' };
+/**
+ * One line rise for every display heading: about 600ms, 50ms between lines. 125% rather than
+ * 110% because each line's mask now reaches below the baseline (.lrline-mask in app.css), so a
+ * line travels a little further before it is fully hidden.
+ */
+export const LINE_RISE = { yPercent: 125, duration: 0.6, stagger: 0.05, ease: 'power3.out' };
+
+/**
+ * How every public heading is split for the rise. SplitText names each mask after the line class
+ * plus "-mask", so the masks are .lrline-mask: app.css gives them room above and below the line
+ * box (descenders: g, y, p) with a matching negative margin, so nothing is clipped while a line
+ * rises and the layout does not move. Keep the class one word: SplitText suffixes every word.
+ */
+export const LINE_SPLIT = { type: 'lines', mask: 'lines', linesClass: 'lrline' } as const;
 
 export function scrollReveal(node: HTMLElement) {
 	if (typeof matchMedia !== 'function') return {};
@@ -34,8 +46,7 @@ export function scrollReveal(node: HTMLElement) {
 				const sections = new Set<Element>();
 				for (const h of heads) {
 					SplitText.create(h, {
-						type: 'lines',
-						mask: 'lines',
+						...LINE_SPLIT,
 						autoSplit: true,
 						onSplit(self) {
 							return gsap.from(self.lines, {

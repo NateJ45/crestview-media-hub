@@ -3,37 +3,23 @@
 	// slim bar that says it is not live. Never indexed (Seo noindex and the x-robots-tag).
 	import Seo from '#lib/components/Seo.svelte';
 	import PageBlocks from '#lib/components/blocks/PageBlocks.svelte';
+	import PreviewBar from '#lib/components/content/PreviewBar.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	let barH = $state(0);
 </script>
 
 <Seo title={data.meta.seo.title} description={data.meta.seo.description} noindex />
 
-<div class="pv-bar" role="status">
-	<strong>Preview, not live.</strong>
-	<span>
-		{data.saved
-			? `This is the saved copy of ${data.info.label}. Visitors see the published page.`
-			: `Nothing saved yet: this is ${data.info.label} as visitors see it now.`}
-	</span>
+<PreviewBar
+	bind:height={barH}
+	words={data.saved
+		? `This is the saved copy of ${data.info.label}. Visitors see the published page.`
+		: `Nothing saved yet: this is ${data.info.label} as visitors see it now.`}
+/>
+
+<div style:padding-top="{barH}px">
+	<PageBlocks blocks={data.meta.blocks} live={{ ...data.live, job: 'any' }} />
 </div>
-
-<PageBlocks blocks={data.meta.blocks} live={{ ...data.live, job: 'any' }} />
-
-<style>
-	.pv-bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-1) var(--s-3);
-		padding: var(--s-2) var(--gutter);
-		background: var(--warnbg);
-		color: var(--ink);
-		border-bottom: 1px solid var(--ln);
-		font-size: var(--t-sm);
-	}
-	.pv-bar strong {
-		color: var(--warn);
-	}
-</style>
