@@ -46,6 +46,7 @@
 		indexFromHash,
 		inspectorJobs,
 		pickColumns,
+		fitGrid,
 		keyToStep,
 		sectionChips,
 		sectionIcon,
@@ -138,6 +139,7 @@
 	let dockH = $state(0);
 	let tabsH = $state(56);
 	let gridEl = $state<HTMLElement>();
+	let railEl = $state<HTMLElement>();
 	let gridW = $state(0);
 	let gridH = $state(0);
 
@@ -230,11 +232,16 @@
 		}))
 	);
 	/** Columns for the tiles: balanced so the last row is not an orphan (see pickColumns). */
-	const cols = $derived(
-		gridW > 0
-			? pickColumns(items.length, gridW - 10, gridH - 10, { minTile: 150, niceTile: 160 })
-			: 0
-	);
+	const fit = $derived.by(() => {
+		if (gridW <= 0) return { cols: 0, compact: false };
+		const o = { minTile: 150, niceTile: 160 };
+		// The desktop console has a fixed height: rows go compact before the grid scrolls. Below
+		// 1024px the page scrolls and the tiles keep their usual height.
+		return wide
+			? fitGrid(items.length, gridW - 10, gridH - 10, o)
+			: { cols: pickColumns(items.length, gridW - 10, gridH - 10, o), compact: false };
+	});
+	const cols = $derived(fit.cols);
 	const title = $derived(anyWeek ? "This Sunday's order" : 'The usual order');
 	const lede = $derived(
 		anyWeek
@@ -320,11 +327,17 @@
 		} catch {
 			// the address is a nicety
 		}
+		await tick();
 		if (opts.focus || opts.scroll) {
-			await tick();
 			const el = gridEl?.querySelector<HTMLElement>(`[data-i="${i}"]`);
 			if (opts.scroll) el?.scrollIntoView({ block: 'nearest', behavior: smooth() });
 			if (opts.focus) el?.focus({ preventScroll: true });
+		}
+		// Keep the picked row in view in the run list too, when it is showing.
+		if (railEl?.offsetParent) {
+			railEl
+				.querySelector<HTMLElement>('.rl-row.on')
+				?.scrollIntoView({ block: 'nearest', behavior: smooth() });
 		}
 	}
 
@@ -404,8 +417,11 @@
 
 {#snippet cueRows(compact: boolean)}
 	{#if cur}
+		<!-- Jobs with a cue (and your own job, always) get a row; the rest share one quiet line. -->
+		{@const busy = jobsHere.filter((x) => x.yours || cur.cues[x.job])}
+		{@const quiet = jobsHere.filter((x) => !x.yours && !cur.cues[x.job])}
 		<ul class="cues" class:compact>
-			{#each jobsHere as { job: j, yours } (j)}
+			{#each busy as { job: j, yours } (j)}
 				{@const cue = cur.cues[j]}
 				<li class="cue" class:yours style:--jc="var(--{j})">
 					<span class="jico"><Icon name={JOB_ICON[j]} size={20} stroke={2.2} /></span>
@@ -424,6 +440,16 @@
 				</li>
 			{/each}
 		</ul>
+		{#if quiet.length}
+			<p class="quiet">
+				Nothing new for
+				{#each quiet as { job: j } (j)}
+					<span class="jtag" style:--jc="var(--{j})">
+						<Icon name={JOB_ICON[j]} size={14} stroke={2.4} />{JOB_NAMES[j]}
+					</span>
+				{/each}
+			</p>
+		{/if}
 	{/if}
 {/snippet}
 
@@ -586,7 +612,13 @@
 				{#key service}
 					<div class="console" in:rise={{ duration: 160, y: 6 }}>
 						<!-- The run list: sections as coloured headers, items under them. -->
-						<nav class="runlist zone" aria-label="Run list">
+						<nav
+							class="runlist zone"
+							aria-label="Run list"
+							bind:this={railEl}
+							style:--rl-n={items.length}
+							style:--rl-heads={chips.length}
+						>
 							{#each chips as c (c.title)}
 								<h2 class="rl-h" style:--bar="var(--sec-{c.tone})">
 									<Icon name={sectionIcon(c.title)} size={18} stroke={2.2} />
@@ -607,14 +639,12 @@
 												onclick={() => pickRail(i.n - 1)}
 											>
 												<span class="rl-num">{i.n}</span>
-												<span class="rl-title">
-													{i.title}
-													{#if markOf(i.n - 1)}
-														<span class="livemark {markOf(i.n - 1)}">
-															{markOf(i.n - 1) === 'now' ? 'On now' : 'Next'}
-														</span>
-													{/if}
-												</span>
+												<span class="rl-title" title={i.title}>{i.title}</span>
+												{#if markOf(i.n - 1)}
+													<span class="livemark {markOf(i.n - 1)}">
+														{markOf(i.n - 1) === 'now' ? 'On now' : 'Next'}
+													</span>
+												{/if}
 												<span class="rl-kind">
 													<Icon name={KIND_ICON[i.kind]} size={16} stroke={2.4} /><span
 														class="rl-word"
@@ -631,7 +661,14 @@
 						</nav>
 
 						<div class="centre">
-							<div class="strip" role="group" aria-label="Sections" use:edgeFade>
+							<!-- One section has nothing to jump between: the row goes to the tiles. -->
+							<div
+								class="strip"
+								class:lone={chips.length < 2}
+								role="group"
+								aria-label="Sections"
+								use:edgeFade
+							>
 								{#each chips as c (c.title)}
 									<button
 										type="button"
@@ -656,6 +693,7 @@
 							<div class="grid-scroll" bind:clientWidth={gridW} bind:clientHeight={gridH}>
 								<ul
 									class="cells"
+									class:compact={fit.compact}
 									data-tour="cue-grid"
 									style:grid-template-columns={cols ? `repeat(${cols}, minmax(0, 1fr))` : undefined}
 									bind:this={gridEl}
@@ -669,6 +707,7 @@
 												color="var(--k-{i.kind})"
 												icon={KIND_ICON[i.kind]}
 												label={kindLabel(i.kind)}
+												dense={fit.compact}
 												num={i.n}
 												group="var(--sec-{chips[sectionOf(chips, idx)].tone})"
 												selected={at === idx}
@@ -1525,6 +1564,16 @@
 		color: var(--ink3);
 		font-size: var(--t-sm);
 	}
+	/* Jobs with nothing to do on this item: one line of job tags, not a row each. */
+	.quiet {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+		margin: var(--s-2) 0 0;
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
 
 	/* ---- List view (the old run sheet). ---- */
 	.listlayout {
@@ -1666,7 +1715,8 @@
 		}
 		.console {
 			flex: 1 1 0;
-			min-height: 26rem;
+			/* Compact rows fit three rows of tiles in this, so a short window does not scroll the page. */
+			min-height: 20rem;
 			grid-template-columns: minmax(0, 1fr) 17rem;
 			grid-template-rows: minmax(0, 1fr);
 			align-items: stretch;
@@ -1677,6 +1727,19 @@
 			gap: var(--s-3);
 			min-height: 0;
 			padding: var(--s-3);
+		}
+		/* The cue panel is tighter than the phone dock, so four jobs fit a short window. */
+		.inspector {
+			gap: var(--s-2);
+		}
+		.inspector .cues {
+			gap: var(--s-1);
+		}
+		.inspector .cue {
+			padding-block: 6px;
+		}
+		.inspector .ins-h {
+			margin: var(--s-2) 0 var(--s-1);
 		}
 		.ins-body {
 			flex: 1;
@@ -1696,6 +1759,22 @@
 			grid-auto-rows: minmax(7.5rem, 1fr);
 			grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
 		}
+		/* A short window: compact rows (COMPACT_ROW in cue-grid.ts) so every item shows at once.
+		   The title keeps 16px and two lines; the detail line is in the inspector. */
+		.cells.compact {
+			grid-auto-rows: minmax(5.5rem, 1fr);
+		}
+		.cells.compact :global(.t-title) {
+			font-size: var(--t-base);
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+		}
+		.cells.compact :global(.t-detail) {
+			display: none;
+		}
+		.strip.lone {
+			display: none;
+		}
 		.pbtn {
 			padding: 0 var(--s-3);
 		}
@@ -1707,6 +1786,9 @@
 		}
 		.runlist {
 			display: block;
+			container-type: size;
+			--rl-head: 1.875rem;
+			--rl-tight: calc(var(--btn-h) * 0.8);
 			min-height: 0;
 			overflow-y: auto;
 			overscroll-behavior: contain;
@@ -1722,7 +1804,8 @@
 		align-items: center;
 		gap: var(--s-2);
 		margin: 0;
-		padding: var(--s-2) var(--s-3);
+		min-height: var(--rl-head);
+		padding: 2px var(--s-3);
 		background: var(--bar);
 		color: var(--kink);
 		font-size: var(--t-sm);
@@ -1744,8 +1827,16 @@
 		align-items: center;
 		gap: var(--s-2);
 		width: 100%;
-		min-height: var(--btn-h);
-		padding: var(--s-1) var(--s-3);
+		/* The rows share the column's height: the usual control height when there is room, down to
+		   four fifths of it (32px, 42px in Large text) before the list scrolls. */
+		min-height: clamp(
+			var(--rl-tight),
+			calc((100cqh - var(--rl-heads, 0) * var(--rl-head) - 1rem) / var(--rl-n, 1)),
+			var(--btn-h)
+		);
+		padding: 0 var(--s-3);
+		/* Following the selection, a row stops clear of the sticky section header and the fade. */
+		scroll-margin-block: var(--rl-head, 0px) 1rem;
 		border: 0;
 		border-left: 4px solid transparent;
 		background: transparent;
@@ -1800,12 +1891,25 @@
 		flex: 1;
 		min-width: 0;
 		line-height: 1.25;
-		overflow-wrap: break-word;
+		/* One line: the full title is on the tile and in the inspector (and in the tooltip). */
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.rl-row .livemark {
+		flex: none;
+		margin-left: 0;
+	}
+	/* Touch keeps the full control height. */
+	@media (pointer: coarse) {
+		.runlist {
+			--rl-tight: var(--btn-h);
+		}
 	}
 	.rl-fade {
 		position: sticky;
 		bottom: 0;
-		height: 1.5rem;
+		height: 1rem;
 		background: linear-gradient(transparent, var(--sf));
 		pointer-events: none;
 	}

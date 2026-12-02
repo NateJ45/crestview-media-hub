@@ -37,6 +37,7 @@
 		you = false,
 		lit = false,
 		reserve = true,
+		dense = false,
 		ariaLabel,
 		onclick,
 		onkeydown,
@@ -78,6 +79,9 @@
 		lit?: boolean;
 		/** Keep the corner row even when it is empty, so tiles in a grid share one anatomy. */
 		reserve?: boolean;
+		/** A short tile (the cue grid in a short window): the corner marks sit on the label bar and
+		 *  the bar's word is for screen readers only, so the face is all title. */
+		dense?: boolean;
 		/** The accessible name when the visible text is not the whole story (a long title). */
 		ariaLabel?: string;
 		onclick?: (e: MouseEvent) => void;
@@ -98,6 +102,7 @@
 	class:past={past && !mark}
 	class:you
 	class:lit
+	class:dense
 	class:sweep={as !== 'div'}
 	{id}
 	{href}
@@ -319,6 +324,36 @@
 		gap: var(--s-1);
 		height: 1.5rem;
 		margin-top: var(--s-1);
+	}
+	/* Dense: the corner row moves onto the right of the label bar; the bar keeps its icon and
+	   number and its word goes to screen readers (the tile's label and the inspector say it). */
+	.tile.dense .face {
+		position: static;
+	}
+	.tile.dense .corner {
+		position: absolute;
+		right: 6px;
+		bottom: 4px;
+		z-index: 1;
+		container-type: normal;
+		max-width: calc(100% - 4.25rem);
+		margin: 0;
+		overflow: hidden;
+	}
+	.tile.dense .cl,
+	.tile.dense .cr {
+		min-width: 0;
+	}
+	.tile.dense .bar {
+		padding: 0 var(--s-2);
+	}
+	.tile.dense .word {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	.cl,
 	.cr {

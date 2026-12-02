@@ -7,6 +7,8 @@ import {
 	isSectionStart,
 	keyToStep,
 	pickColumns,
+	fitGrid,
+	COMPACT_ROW,
 	lastSpan,
 	sectionChips,
 	sectionIcon,
@@ -119,6 +121,35 @@ describe('board columns', () => {
 	});
 	it('keeps every board two rows of the same tiles', () => {
 		for (const n of [2, 3, 4, 5, 6]) expect(Math.ceil(n / boardColumns(n))).toBe(2);
+	});
+});
+
+describe('fitGrid', () => {
+	const o = { minTile: 150, niceTile: 160 };
+	it('keeps the usual rows when they fit the height', () => {
+		expect(fitGrid(21, 1430, 400, o)).toEqual({ cols: 7, compact: false });
+	});
+	it('goes compact in a short window so every item shows without scrolling', () => {
+		const f = fitGrid(21, 1000, 290, o);
+		expect(f).toEqual({ cols: 7, compact: true });
+		const rows = Math.ceil(21 / f.cols);
+		expect(rows * COMPACT_ROW + (rows - 1) * 8).toBeLessThanOrEqual(290);
+	});
+	it('prefers narrower full-height tiles over compact ones when the width allows', () => {
+		// Wide and short: 11 narrower tiles across make two rows tall enough to stay usual.
+		expect(fitGrid(21, 1430, 290, o)).toEqual({ cols: 11, compact: false });
+		// Tall enough for four usual rows once the tiles go narrower.
+		expect(fitGrid(17, 713, 582, o)).toEqual({ cols: 5, compact: false });
+	});
+	it('stays compact with the widest count when even compact rows do not fit', () => {
+		expect(fitGrid(40, 700, 150, o)).toEqual({ cols: 5, compact: true });
+	});
+	it('lets compact tiles go narrower so a narrow, short grid still fits', () => {
+		// 780 wide: 4 usual tiles across, 6 compact ones, so 17 items take 3 rows.
+		expect(fitGrid(17, 780, 320, o)).toEqual({ cols: 6, compact: true });
+	});
+	it('copes with no items', () => {
+		expect(fitGrid(0, 700, 400, o)).toEqual({ cols: 4, compact: false });
 	});
 });
 
