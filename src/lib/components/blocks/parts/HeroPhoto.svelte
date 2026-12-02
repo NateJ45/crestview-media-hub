@@ -24,6 +24,7 @@
 	{#if photo}
 		<img
 			class="hero-img"
+			data-vt-hero
 			src={photoSrc(photo, 1200)}
 			srcset={photoSrcset(photo)}
 			sizes="100vw"
