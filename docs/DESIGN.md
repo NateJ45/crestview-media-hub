@@ -457,6 +457,7 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   section in view (`currentSection`, then `dockOwner`: "why it matters" belongs to no item, so
   nothing is marked at the top or until Jobs; Path lights Path; the pictures and the voices belong
   to Sunday; the questions and "Where we need people" to Join, so Sunday is never lit at the form) and glides between items: on a page change it is a view transition element (`dock-indicator`, springy); while scrolling home, `use:glide` slides the new pill from the old one's box (a FLIP, 240ms, `--ease-spring`; the old box is read in `measure` just before the section changes; nothing to slide from, it fades in; reduced motion, it just appears); on other pages nothing is marked. Join is the one filled item (white pill, navy text, set a `--s-2` margin apart from 400px from the other items so it reads as a button rather than the item you are on, 2026-12-02) while the call to action is due: on home from the moment the first section after the hero is in view until the Join section is 25% on screen; on every other page except `/try`. See "Closing form, roles line and filled Join (2026-11-30)".
+  On a mouse (`hover: hover` and `pointer: fine`, also on keyboard focus) a link swipes: a sky
   panel then a white one rise behind it and the label rolls to a navy copy, about 450ms. Reduced
   motion: a plain fill, no movement. `view-transition-name: dock` sits on the blurred element
   itself. It stays at the foot of the page (the footer repeats none of its links). The tick-mark
