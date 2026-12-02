@@ -2,7 +2,7 @@
 // service times, and date words. Pure, no bindings.
 import type { Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { serviceWords } from '#lib/admin-info.js';
-import { can, type AnyRole } from '#lib/capabilities.js';
+import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 
 export type ServiceName = 'Traditional' | 'Contemporary';
 /** A job's service: one of the two, or `Both services` for Photo and Video (one person, whole Sunday). */
@@ -54,12 +54,15 @@ export interface NavItem {
 		| 'inbox'
 		| 'camera'
 		| 'wrench'
-		| 'layers';
+		| 'layers'
+		| 'megaphone';
 	section: NavSection;
 	/** One of the three places in the phone tab bar beside "More". */
 	bar: boolean;
 	/** Other pages this item stands for (they have no item of their own). */
 	also?: readonly string[];
+	/** Shown only to people who can this (the off-rota guest list). */
+	cap?: Capability;
 }
 
 /**
@@ -102,6 +105,8 @@ export const teamWorkspace: readonly NavItem[] = [
 	{ href: '/my/team', label: 'Team directory', icon: 'user', section: 'team', bar: false },
 	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', bar: false },
 	{ href: '/my/shoots', label: 'Shoots', icon: 'camera', section: 'team', bar: false },
+	// The Creative team's social desk (README "Social desk"), beside Shoots.
+	{ href: '/my/social', label: 'Social', icon: 'megaphone', section: 'team', bar: false },
 	// The equipment list and the "Something's wrong" cards (README "Gear, faults and panic cards").
 	{
 		href: '/my/gear',
@@ -117,7 +122,16 @@ export const teamWorkspace: readonly NavItem[] = [
 
 /** Church staff and editors off the rota have no Sundays and no Academy: only the guides. */
 export const guestWorkspace: readonly NavItem[] = [
-	{ href: '/wiki', label: 'Guides', icon: 'book', section: 'academy', bar: true }
+	{ href: '/wiki', label: 'Guides', icon: 'book', section: 'academy', bar: true },
+	// A Creative lead off the rota (grant only) still gets the social desk.
+	{
+		href: '/my/social',
+		label: 'Social',
+		icon: 'megaphone',
+		section: 'team',
+		bar: true,
+		cap: 'social.read'
+	}
 ];
 
 /**
