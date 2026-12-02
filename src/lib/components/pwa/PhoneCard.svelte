@@ -17,7 +17,7 @@
 	import { onMount } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import Icon from '../Icon.svelte';
-	import { Badge, Button, Card } from '../ui/index.js';
+	import { Badge, Button } from '../ui/index.js';
 	import InstallSteps from './InstallSteps.svelte';
 	import { device, thisDeviceId, turnPushOff, turnPushOn } from '#lib/install.svelte.js';
 	import { NOT_ON_WORDS } from '#lib/push-rules.js';
@@ -67,74 +67,72 @@
 		});
 </script>
 
-<Card sem="this-phone" title="This phone">
-	<div class="parts">
-		<section aria-labelledby="home-screen-h">
-			<h3 id="home-screen-h">Home screen</h3>
-			<InstallSteps />
-		</section>
+<div class="parts">
+	<section aria-labelledby="home-screen-h">
+		<h3 id="home-screen-h">Home screen</h3>
+		<InstallSteps />
+	</section>
 
-		<section aria-labelledby="push-h">
-			<div class="line">
-				<h3 id="push-h">Alerts on this phone</h3>
-				{#if push.on && looked}
-					<Badge tone={on ? 'ok' : 'neutral'}>
-						<Icon name={on ? 'check' : 'bell'} size={14} stroke={2.6} />
-						{on ? 'This phone: on' : 'This phone: off'}
-					</Badge>
-				{:else if !push.on}
-					<Badge><Icon name="info" size={14} stroke={2.6} /> Not switched on</Badge>
+	<section aria-labelledby="push-h">
+		<div class="line">
+			<h3 id="push-h">Alerts on this phone</h3>
+			{#if push.on && looked}
+				<Badge tone={on ? 'ok' : 'neutral'}>
+					<Icon name={on ? 'check' : 'bell'} size={14} stroke={2.6} />
+					{on ? 'This phone: on' : 'This phone: off'}
+				</Badge>
+			{:else if !push.on}
+				<Badge><Icon name="info" size={14} stroke={2.6} /> Not switched on</Badge>
+			{/if}
+		</div>
+
+		{#if !push.on}
+			<p>{NOT_ON_WORDS}</p>
+		{:else if shared}
+			<p>This is a shared computer, so notifications stay off here.</p>
+		{:else if !device.ready || !looked}
+			<p class="quiet">Checking this device…</p>
+		{:else}
+			<div class="act" in:rise>
+				{#if on}
+					<p>Only things that need you, never between 9pm and 8am except Sunday morning.</p>
+					<Button variant="secondary" {busy} onclick={() => turnOff(mine)}>Turn off here</Button>
+				{:else if device.support === 'needs-install'}
+					<p>
+						Put the hub on your home screen first (above), then open it from the icon. iOS 16.4 or
+						later.
+					</p>
+				{:else if device.support === 'unsupported'}
+					<p>This browser cannot receive notifications.</p>
+				{:else if device.support === 'blocked'}
+					<p>
+						Notifications are blocked for the hub on this device. Allow them in the browser's
+						settings, then come back.
+					</p>
+				{:else}
+					<p>
+						You get a buzz only when something needs you: someone asks you to cover, your Sunday
+						changes, or a meeting wants an answer. Quiet from 9pm to 8am.
+					</p>
+					<Button icon="bell" {busy} onclick={turnOn}>Turn on notifications</Button>
 				{/if}
 			</div>
+		{/if}
 
-			{#if !push.on}
-				<p>{NOT_ON_WORDS}</p>
-			{:else if shared}
-				<p>This is a shared computer, so notifications stay off here.</p>
-			{:else if !device.ready || !looked}
-				<p class="quiet">Checking this device…</p>
-			{:else}
-				<div class="act" in:rise>
-					{#if on}
-						<p>Only things that need you, never between 9pm and 8am except Sunday morning.</p>
-						<Button variant="secondary" {busy} onclick={() => turnOff(mine)}>Turn off here</Button>
-					{:else if device.support === 'needs-install'}
-						<p>
-							Put the hub on your home screen first (above), then open it from the icon. iOS 16.4 or
-							later.
-						</p>
-					{:else if device.support === 'unsupported'}
-						<p>This browser cannot receive notifications.</p>
-					{:else if device.support === 'blocked'}
-						<p>
-							Notifications are blocked for the hub on this device. Allow them in the browser's
-							settings, then come back.
-						</p>
-					{:else}
-						<p>
-							You get a buzz only when something needs you: someone asks you to cover, your Sunday
-							changes, or a meeting wants an answer. Quiet from 9pm to 8am.
-						</p>
-						<Button icon="bell" {busy} onclick={turnOn}>Turn on notifications</Button>
-					{/if}
-				</div>
-			{/if}
-
-			{#if push.on && others.length}
-				<ul class="others" aria-label="Your other devices with notifications">
-					{#each others as d (d.id)}
-						<li>
-							<span><Icon name="smartphone" size={18} /> {d.label}</span>
-							<Button size="sm" variant="quiet" {busy} onclick={() => run(() => remove(d.id))}>
-								Turn off
-							</Button>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
-	</div>
-</Card>
+		{#if push.on && others.length}
+			<ul class="others" aria-label="Your other devices with notifications">
+				{#each others as d (d.id)}
+					<li>
+						<span><Icon name="smartphone" size={18} /> {d.label}</span>
+						<Button size="sm" variant="quiet" {busy} onclick={() => run(() => remove(d.id))}>
+							Turn off
+						</Button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
+</div>
 
 <style>
 	.parts {
@@ -155,7 +153,8 @@
 	}
 	h3 {
 		margin: 0;
-		font-size: var(--t-md, 1rem);
+		font-size: var(--t-base);
+		font-weight: 560;
 	}
 	p {
 		margin: 0;

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Settings: two balanced columns of cards from 1024px (DESIGN.md "Settings sections"): this
+	// Settings: two balanced columns of `SettingsGroup` panels from 1024px (DESIGN.md "Settings groups and rows"): this
 	// phone, how the hub looks, your calendar, Get set up, notifications, devices and tours. Appearance and text size are the same controls as the
 	// account menu and the phone "More" sheet, so they agree everywhere.
 	import { busyEnhance } from '#lib/forms/enhance.js';
@@ -9,7 +9,9 @@
 	import NotificationSettings from '#lib/components/notices/NotificationSettings.svelte';
 	import PhoneCard from '#lib/components/pwa/PhoneCard.svelte';
 	import ToursCard from '#lib/components/tours/ToursCard.svelte';
-	import { Badge, Button, Card, ListRow, PageHeader } from '#lib/components/ui/index.js';
+	import { Badge, Button, ListRow, PageHeader } from '#lib/components/ui/index.js';
+	import SettingsGroup from '#lib/components/ui/SettingsGroup.svelte';
+	import SettingRow from '#lib/components/ui/SettingRow.svelte';
 	import { fmtAgo } from '../../../(admin)/admin/format.js';
 	import type { PageProps } from './$types';
 
@@ -32,41 +34,44 @@
 
 	<!-- Two balanced columns from 1024px: this phone, how it looks, the calendar and Get set up on
 	     the left; notifications, devices and tours on the right. One column on a phone, same
-	     order as the left then the right. Each card is a setting and its value. -->
+	     order as the left then the right. One quiet panel per topic, a row per setting. -->
 	<div class="split-wrap">
 		<div class="split">
-			<div class="stack" style="gap: var(--gutter)">
-				<div id="phone">
+			<div class="stack" style="gap: var(--s-6)">
+				<SettingsGroup id="phone" title="This phone" pad="body">
 					<PhoneCard push={data.push} devices={data.pushDevices} shared={data.shared} />
-				</div>
+				</SettingsGroup>
 
-				<Card sem="appearance" title="How the hub looks">
-					<div class="cluster" style="align-items: start; gap: var(--s-4) var(--s-6)">
-						<ThemeChoice />
-						<TextSizeChoice />
-					</div>
-				</Card>
+				<SettingsGroup id="look" title="How the hub looks">
+					<SettingRow label="Appearance" hint="Match your device, or choose light or dark.">
+						<ThemeChoice hideLabel />
+					</SettingRow>
+					<SettingRow label="Text size" hint="Large makes text and buttons bigger.">
+						<TextSizeChoice hideLabel />
+					</SettingRow>
+				</SettingsGroup>
 
-				<Card
-					sem="calendar"
-					title="Your calendar"
-					link={data.links ? { href: '/my/calendar', label: 'Help and reset' } : undefined}
-				>
+				<SettingsGroup id="calendar" title="Your calendar" pad="body">
+					{#snippet action()}
+						{#if data.links}<a href="/my/calendar">Help and reset</a>{/if}
+					{/snippet}
 					{#if data.links}
 						<CalendarSubscribe links={data.links} manage={false} />
 					{:else}
-						<p>Not switched on yet. Use "Add this Sunday to my calendar" on My Sundays for now.</p>
+						<p style="margin: 0">
+							Not switched on yet. Use "Add this Sunday to my calendar" on My Sundays for now.
+						</p>
 					{/if}
-				</Card>
+				</SettingsGroup>
 
-				<Card sem="get-set-up" title="Get set up">
-					{#if data.setupShowing}
-						<p>The Get set up card is on My Sundays now.</p>
-					{:else}
-						<div class="cluster" style="justify-content: space-between; gap: var(--s-3) var(--s-5)">
-							<p style="flex: 1 1 16rem; margin: 0">
-								Put the first steps back on My Sundays, none of them ticked yet.
-							</p>
+				<SettingsGroup id="get-set-up" title="Get set up">
+					<SettingRow
+						label="First steps"
+						hint={data.setupShowing
+							? 'The Get set up card is on My Sundays now.'
+							: 'Put the first steps back on My Sundays, none of them ticked yet.'}
+					>
+						{#if !data.setupShowing}
 							<form
 								method="POST"
 								action="?/resetSetup"
@@ -76,54 +81,60 @@
 									Show Get set up again
 								</Button>
 							</form>
-						</div>
-					{/if}
-				</Card>
+						{/if}
+					</SettingRow>
+				</SettingsGroup>
 			</div>
-			<div class="stack" style="gap: var(--gutter)">
-				<div id="notifications">
-					<Card sem="news" title="Notifications">
-						<NotificationSettings prefs={data.notices} pushOn={data.push.on} />
-					</Card>
-				</div>
-
-				<Card
-					sem="devices"
-					title="Signed in on"
-					figure={data.devices.length || undefined}
-					pad="flush"
+			<div class="stack" style="gap: var(--s-6)">
+				<SettingsGroup
+					id="notifications"
+					title="Notifications"
+					help="How you hear about each kind of notice."
+					pad="body"
 				>
-					{#if data.devices.length}
-						<ul class="ui-list">
-							{#each data.devices as d (d.id)}
-								<ListRow
-									title={d.current && d.name === 'A browser' ? 'This device' : d.name}
-									meta={d.current ? 'You are using it now' : seen(d.lastSeen)}
-								>
-									{#snippet trailing()}
-										{#if d.current}<Badge tone="info">This device</Badge>{/if}
-									{/snippet}
-								</ListRow>
-							{/each}
-						</ul>
-					{:else}
-						<ul class="ui-list"><ListRow title="This device" meta="You are using it now" /></ul>
-					{/if}
-					{#if others.length}
-						<form
-							method="POST"
-							action="?/signOutOthers"
-							style="padding: var(--s-3) var(--card-pad) var(--card-pad)"
-							use:busyEnhance={{ busy: (b) => (signingOut = b), toast: true }}
-						>
-							<Button type="submit" variant="secondary" busy={signingOut}>
-								Sign out {others.length === 1 ? 'the other device' : `the other ${others.length}`}
-							</Button>
-						</form>
-					{/if}
-				</Card>
+					<NotificationSettings prefs={data.notices} pushOn={data.push.on} />
+				</SettingsGroup>
 
-				<ToursCard />
+				<SettingsGroup
+					id="devices"
+					title="Signed in on"
+					help={data.devices.length === 1 ? '1 device' : `${data.devices.length} devices`}
+				>
+					<ul class="ui-list">
+						{#each data.devices.length ? data.devices : [null] as d (d?.id ?? 'this')}
+							<ListRow
+								title={!d || (d.current && d.name === 'A browser') ? 'This device' : d.name}
+								meta={!d || d.current ? 'You are using it now' : seen(d.lastSeen)}
+							>
+								{#snippet trailing()}
+									{#if !d || d.current}<Badge tone="info">This device</Badge>{/if}
+								{/snippet}
+							</ListRow>
+						{/each}
+					</ul>
+					{#if others.length}
+						<SettingRow
+							label={others.length === 1
+								? 'The other device'
+								: `The other ${others.length} devices`}
+							hint="Signs them out. You stay signed in here."
+						>
+							<form
+								method="POST"
+								action="?/signOutOthers"
+								use:busyEnhance={{ busy: (b) => (signingOut = b), toast: true }}
+							>
+								<Button type="submit" variant="secondary" busy={signingOut}>
+									Sign out {others.length === 1 ? 'the other device' : `the other ${others.length}`}
+								</Button>
+							</form>
+						</SettingRow>
+					{/if}
+				</SettingsGroup>
+
+				<SettingsGroup id="tours-group" title="Tours and tips" pad="body">
+					<ToursCard />
+				</SettingsGroup>
 			</div>
 		</div>
 	</div>
