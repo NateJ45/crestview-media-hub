@@ -71,7 +71,7 @@
 				</a>
 			{/if}
 			{#if editSlug}
-				<a href="/admin/pages/{editSlug}" class="link edit">
+				<a href="/admin/pages/{editSlug}?from=site" class="link edit">
 					<Icon name="edit" size={18} />Edit this page
 				</a>
 			{/if}

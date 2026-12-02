@@ -303,10 +303,12 @@
 		fn();
 	}
 
+	// Opened from the guide itself ("Edit" on /wiki/..., `?from=guide`): back to it. From
+	// anywhere else (the guide list, the report, a course): All guides.
 	const back = $derived(
-		isNew
-			? { href: '/admin/wiki', words: 'All guides' }
-			: { href: `/wiki/${data.page!.slug}`, words: 'Back to the guide' }
+		!isNew && page.url.searchParams.get('from') === 'guide'
+			? { href: `/wiki/${data.page!.slug}`, words: 'Back to the guide' }
+			: { href: '/admin/wiki', words: 'All guides' }
 	);
 	const pageTitle = $derived(title.trim() || (isNew ? 'New guide' : data.page!.title));
 	const details = $derived(detailsLine({ area, jobs, ask }));
