@@ -32,6 +32,8 @@ export interface OrderPageData {
 				header: string[];
 				/** Lines of the document the item reader left out (they are in its full words). */
 				unplaced: number;
+				/** The AI fallback picked these items out (worship-ai.ts): the page says "check it". */
+				byAi: boolean;
 			}
 		>
 	>;
@@ -109,7 +111,8 @@ export async function loadOrder(
 				order: weekOrder(s, parsed, s === 'Traditional' ? chart : null, usual[s]),
 				receivedAt: d.receivedAt,
 				header: parsed.header,
-				unplaced: parsed.unplaced ?? 0
+				unplaced: parsed.unplaced ?? 0,
+				byAi: parsed.readBy === 'ai'
 			};
 		}
 	}

@@ -30,7 +30,11 @@
 	// The sidecar Worker in workers/realtime: live "rota changed" broadcasts and the 5-minute cron.
 	// The media library's files (/admin/media, src/lib/server/media.ts): media/<id>/<width>.jpg.
 	"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "crestview-media-hub-media" }],
-	"services": [{ "binding": "REALTIME", "service": "crestview-hub-realtime" }]
+	"services": [{ "binding": "REALTIME", "service": "crestview-hub-realtime" }],
+	// Workers AI (Nathan, 2026-12-02), for the AI reader for worship orders only
+	// (src/lib/server/worship-ai.ts): it does nothing until an admin switches it on at
+	// /admin/worship. The search AI features have their own switches and stay off (docs/SWITCH.md).
+	"ai": { "binding": "AI" }
 	// Secrets (wrangler secret put, never committed): SHEET_SECRET, NOTIFY_SECRET, SHEET_URL,
 	// BETTER_AUTH_SECRET and ADMIN_EMAILS (accounts), LINK_SECRET (one-tap /go email links;
 	// unset = switched off). Without SHEET_URL the app

@@ -50,6 +50,12 @@ export interface ParsedOrder {
 	 * (worship-text.ts) still has them. Absent when every line was placed.
 	 */
 	unplaced?: number;
+	/**
+	 * 'ai' when the code readers found no run of service and the AI fallback picked the items out
+	 * of the document's words (server/worship-ai.ts). The pages then say "Read by AI, check it".
+	 * Absent for everything the code readers read.
+	 */
+	readBy?: 'ai';
 }
 
 export interface ParsedBlocking {

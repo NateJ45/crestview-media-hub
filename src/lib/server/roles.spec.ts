@@ -60,6 +60,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'worship.news': ['worshipLead', 'coordinator', 'admin', 'editor'],
 	'worship.guides': ['worshipLead', 'coordinator', 'admin', 'editor'],
 	'worship.manage': ['coordinator', 'admin'],
+	'worship.ai': ['admin'],
 	'news.edit': ['coordinator', 'admin', 'editor'],
 	'emails.edit': ['coordinator', 'admin'],
 	'content.list': ['coordinator', 'admin', 'editor', 'worshipLead', 'creativeLead'],

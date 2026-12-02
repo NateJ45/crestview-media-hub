@@ -25,7 +25,9 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			// Local runs and tests never reach out to Cloudflare: the Workers AI binding (wrangler.jsonc)
+			// would otherwise need a sign-in to start a remote session, which CI does not have.
+			adapter: adapter({ platformProxy: { remoteBindings: false } })
 		})
 	],
 	// Dev only: without this the SSR dep optimizer bundles a second copy of @sveltejs/kit

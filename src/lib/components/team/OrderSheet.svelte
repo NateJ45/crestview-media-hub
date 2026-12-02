@@ -58,6 +58,7 @@
 	import { prefersReducedMotion, rise } from '#lib/motion.js';
 	import { longDate } from '#lib/team.js';
 	import { receivedLabel } from '#lib/worship.js';
+	import { sem } from '#lib/semantics.js';
 	import type { JobTone, ServiceName } from '#lib/team.js';
 	import type { OrderPageData } from '#lib/server/team-order.js';
 
@@ -147,6 +148,8 @@
 	// (#lib/worship.ts); otherwise the usual order, which says so.
 	const anyWeek = $derived(Object.keys(data.week).length > 0);
 	const real = $derived(data.week[service]);
+	/** "Read by AI, check it": icon, hue and words from the one semantics map. */
+	const AI_READ = sem('read-by-ai');
 	/** This Sunday's documents for the service, with their full words. */
 	const docs = $derived(data.docs[service]);
 	// A service being called is followed on the grid, not in the document.
@@ -589,6 +592,14 @@
 			{:else if real}
 				<div class="note withact">
 					<p>
+						{#if real.byAi}
+							<span class="aimark" data-hue={AI_READ.hue}>
+								<Icon name={AI_READ.icon} size={14} stroke={2.4} />{AI_READ.label}
+							</span>
+							The usual reader could not pick the items out of this week's document, so a computer did.
+							Every item is written in the document, but one may be missing or misplaced: check them against
+							the full document.
+						{/if}
 						{real.header.length ? `${real.header.slice(1).join(' · ')}. ` : ''}The items are this
 						week's. The cues come from the usual order, so check anything new.
 						{#if real.unplaced}
@@ -597,7 +608,10 @@
 						{/if}
 					</p>
 					{#if docs.length}
-						<Button variant={real.unplaced ? 'secondary' : 'quiet'} onclick={() => pickView('doc')}>
+						<Button
+							variant={real.unplaced || real.byAi ? 'secondary' : 'quiet'}
+							onclick={() => pickView('doc')}
+						>
 							Read the full document
 						</Button>
 					{/if}
@@ -1157,6 +1171,23 @@
 	}
 	.note.pad {
 		padding: var(--s-4) var(--s-5);
+	}
+	/* "Read by AI, check it": icon, hue and words (semantics.ts), never colour alone. */
+	.aimark {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		margin-right: var(--s-2);
+		padding: 2px var(--s-3);
+		border-radius: var(--r-pill);
+		background: var(--huebg);
+		color: var(--ink);
+		font-size: var(--t-xs);
+		font-weight: 700;
+		vertical-align: middle;
+	}
+	.aimark :global(svg) {
+		color: var(--hue);
 	}
 	.meta {
 		margin: 0;
