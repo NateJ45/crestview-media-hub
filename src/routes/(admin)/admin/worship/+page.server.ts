@@ -5,6 +5,7 @@
 // Every action checks the capability itself (layout guards do not cover form actions).
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
+import { can } from '#lib/capabilities.js';
 import { addDays, todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import {
@@ -13,6 +14,7 @@ import {
 	moveWorshipDoc,
 	rereadWorshipDoc,
 	rereadWorshipDocs,
+	WORSHIP_AI_BULK,
 	setWorshipStatus,
 	uploadWorshipDoc,
 	WORSHIP_LIMITS,
@@ -20,6 +22,7 @@ import {
 	extOf,
 	safeFileName
 } from '#lib/server/worship-docs.js';
+import { orderAiFor, setWorshipAi, worshipAiState } from '#lib/server/worship-ai.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -27,6 +30,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const docs = await docsSince(env.DB, addDays(todayIso(), -35));
 	const sundays = [...new Set(docs.map((d) => d.sunday))];
 	return {
+		// The AI reader's switch: only for the people who may switch it (worship.ai, admins).
+		ai: can(locals.roles, 'worship.ai') ? await worshipAiState(env.DB, env) : null,
 		sundays: sundays.map((sunday) => ({
 			sunday,
 			files: docs
@@ -35,7 +40,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 					...fileOf(d),
 					read: d.parsed
 						? d.parsed.type === 'order'
-							? `${d.parsed.items.length} items read`
+							? d.parsed.readBy === 'ai'
+								? `${d.parsed.items.length} items read by AI, check them`
+								: `${d.parsed.items.length} items read`
 							: `${d.parsed.rows.length} rows read`
 						: null,
 					words: !!d.text,
@@ -76,7 +83,9 @@ export const actions: Actions = {
 				service: String(f.get('service') ?? ''),
 				kind: String(f.get('kind') ?? '')
 			},
-			by(w)
+			by(w),
+			new Date(),
+			await orderAiFor(env, env.DB)
 		);
 		if (r === 'not_found') return fail(404, { problem: 'That file is not here any more.' });
 		if (r === 'invalid')
@@ -85,7 +94,14 @@ export const actions: Actions = {
 	},
 	reread: async ({ locals, url, request }) => {
 		const w = requireCan(locals, 'worship.manage', url);
-		const r = await rereadWorshipDoc(env.DB, env.MEDIA, idOf(await request.formData()), by(w));
+		const r = await rereadWorshipDoc(
+			env.DB,
+			env.MEDIA,
+			idOf(await request.formData()),
+			by(w),
+			new Date(),
+			await orderAiFor(env, env.DB)
+		);
 		if (r === 'not_found') return fail(404, { problem: 'That file is not here any more.' });
 		if (r === 'missing')
 			return fail(409, { problem: 'The stored file is missing. Ask Nathan to import it again.' });
@@ -93,7 +109,14 @@ export const actions: Actions = {
 	},
 	rereadAll: async ({ locals, url }) => {
 		const w = requireCan(locals, 'worship.manage', url);
-		const n = await rereadWorshipDocs(env.DB, env.MEDIA, addDays(todayIso(), -35), by(w));
+		const n = await rereadWorshipDocs(
+			env.DB,
+			env.MEDIA,
+			addDays(todayIso(), -35),
+			by(w),
+			new Date(),
+			await orderAiFor(env, env.DB, { max: WORSHIP_AI_BULK })
+		);
 		return { done: n === 1 ? 'One file read again.' : `${n} files read again.` };
 	},
 	upload: async ({ locals, url, request }) => {
@@ -117,7 +140,9 @@ export const actions: Actions = {
 				service: String(f.get('service') ?? ''),
 				kind: String(f.get('kind') ?? '')
 			},
-			by(w)
+			by(w),
+			new Date(),
+			await orderAiFor(env, env.DB)
 		);
 		if (!r.ok)
 			return fail(400, {
@@ -132,5 +157,12 @@ export const actions: Actions = {
 				what || 'Its words could not be read, so the order page shows the file itself.'
 			}`
 		};
+	},
+	// The AI reader's switch (worship.ai, admins): its own, apart from the search AI switches.
+	ai: async ({ locals, url, request }) => {
+		const w = requireCan(locals, 'worship.ai', url);
+		const on = (await request.formData()).get('on') === '1';
+		await setWorshipAi(env.DB, on, by(w));
+		return { done: on ? 'The AI reader is switched on.' : 'The AI reader is switched off.' };
 	}
 };

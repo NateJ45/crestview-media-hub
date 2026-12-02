@@ -190,6 +190,8 @@ export const SEMANTICS = {
 	'need-sync': s('sync', 'warn', 'Rota sync'),
 	'need-misses': s('search', 'slate', 'Searches'),
 	'need-guardian': s('shield', 'indigo', 'Guardian contact'),
+	// A run of service the AI fallback picked out of the planner's document (worship-ai.ts)
+	'read-by-ai': s('alert', 'warn', 'Read by AI, check it'),
 	// Under 18s: calm hues, never red
 	'under-18': s('shield', 'indigo', 'Under 18'),
 	supervision: s('team', 'orange', 'Check supervision'),

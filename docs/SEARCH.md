@@ -148,7 +148,9 @@ Three or more devices puts a row on "Needs you".
 ## AI features (all off)
 
 Each needs an admin's switch (Setup, Search; `search.ai`) **and** its binding or key
-(`docs/SWITCH.md`). Without both, the screens say "Not switched on". They sit behind the
+(`docs/SWITCH.md`). Without both, the screens say "Not switched on". The Workers AI binding
+has been in `wrangler.jsonc` since 2026-12-02 for the worship-order reader (README "Worship
+documents"), so "Search by meaning" is ready but still off: its switch has not been pressed. They sit behind the
 interface in `ai/provider.ts`, so a model can be swapped in one file. `SEARCH_AI_FAKE=on`
 in local development uses a stand-in with no network.
 
