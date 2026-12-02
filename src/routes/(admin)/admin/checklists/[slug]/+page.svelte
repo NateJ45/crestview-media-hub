@@ -22,6 +22,8 @@
 	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
 	import { fmtAgo, lastSaved } from '../../format.js';
 	import type { PageProps } from './$types';
+	import { page } from '$app/state';
+	import { backLink } from '#lib/back-link.js';
 
 	type FormShape = {
 		message?: string;
@@ -123,7 +125,11 @@
 
 <ContentEditor
 	title="{name} checklist"
-	back={{ href: '/admin/checklists', label: 'All checklists' }}
+	back={backLink(
+		page.url,
+		{ href: '/admin/checklists', label: 'All checklists' },
+		'Back to the checklist'
+	)}
 	bar={{
 		state: dstate,
 		actions: acts,
