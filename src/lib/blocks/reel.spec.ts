@@ -87,7 +87,7 @@ describe('fan jobCards validation', () => {
 	});
 	it('rejects a panel without words and a style that is not listed', () => {
 		expect(problems([{ ...jobs, panels: [{ big: '4' }] }])[0]).toContain('panels[0]');
-		expect(problems([{ ...jobs, variant: 'carousel' }])[0]).toContain('should be one of');
+		expect(problems([{ ...jobs, variant: 'slider' }])[0]).toContain('should be one of');
 	});
 });
 
@@ -132,13 +132,13 @@ describe('video refs', () => {
 });
 
 describe('the home default', () => {
-	it('uses the film hero (2026-11-30) and the story jobs, and validates', () => {
+	it('uses the film hero (2026-11-30) and the carousel jobs (2026-12-02), and validates', () => {
 		const home = defaultPage('home');
 		const h = home.blocks.find((b) => b.type === 'hero');
 		const j = home.blocks.find((b) => b.type === 'jobCards');
 		expect(h).toMatchObject({ variant: 'film', title: 'Help Sunday happen' });
 		expect(h).toMatchObject({ video: 'media:hub-hero-16x9', videoTall: 'media:hub-hero-9x16' });
-		expect(j).toMatchObject({ variant: 'story' });
+		expect(j).toMatchObject({ variant: 'carousel' });
 		expect(validatePageMeta(home).ok).toBe(true);
 	});
 });

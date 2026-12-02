@@ -165,7 +165,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		label: 'The jobs',
 		help: 'Cards that open the jobs page, or the jobs page tabs with a few guides below.',
 		fields: [
-			sel('variant', 'Style', ['cards', 'fan', 'tabs', 'story']),
+			sel('variant', 'Style', ['cards', 'fan', 'tabs', 'story', 'carousel']),
 			t(
 				'title',
 				'Heading',
@@ -258,7 +258,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		label: 'Steps',
 		help: 'A timeline of the week, an open-one-at-a-time list, a row of facts, or questions and answers.',
 		fields: [
-			sel('variant', 'Style', ['timeline', 'accordion', 'facts', 'faq', 'day']),
+			sel('variant', 'Style', ['timeline', 'accordion', 'facts', 'faq', 'day', 'stack']),
 			later(t('title', 'Heading (row of facts and questions styles)')),
 			items('items', 'Steps', [
 				t('title', 'Title'),
@@ -377,7 +377,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				12,
 				'The first few items. Leave empty for 8.'
 			),
-			later(sel('layout', 'How it looks', ['band', 'strip'], true))
+			later(sel('layout', 'How it looks', ['band', 'strip', 'gallery'], true))
 		]
 	},
 	manifesto: {
@@ -448,6 +448,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		label: 'A look inside the hub',
 		help: 'Up to three short steps and up to four drawn screens of the signed-in hub. Nothing real is shown.',
 		fields: [
+			sel('variant', 'Style', ['stage', 'cards'], true),
 			t('title', 'Heading'),
 			long('lede', 'Words under the heading'),
 			items('steps', 'Steps (up to 3)', fact, 3),
@@ -457,7 +458,15 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				[sel('screen', 'Which screen', HUB_SCREENS), t('caption', 'Caption')],
 				4
 			),
-			t('note', 'Small note below')
+			t('note', 'Small note below'),
+			later(
+				items(
+					'photos',
+					'Pictures behind the cards (cards style, up to 3)',
+					[photo('photo', 'Picture')],
+					3
+				)
+			)
 		]
 	},
 	voices: {
