@@ -11,15 +11,7 @@
 	import { navTour } from '#lib/tours/nav-keys.js';
 	import { can } from '#lib/capabilities.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
-	import {
-		NAV_SECTIONS,
-		guestWorkspace,
-		inWorship,
-		teamWorkspace,
-		workspaceCurrent,
-		worshipCurrent,
-		worshipWorkspace
-	} from '#lib/team.js';
+	import { framePlan, inWorship, workspaceCurrent, worshipCurrent } from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import { hubHome } from '#lib/hub-home.js';
 	import { GROUP_SEM, sem, semKeyForPath } from '#lib/semantics.js';
@@ -62,16 +54,9 @@
 	// The team and worship workspaces share one shape: Schedule, Academy, Team. Church staff
 	// off the rota have only the guides.
 	const worshipNow = $derived(workspace === 'worship');
-	const areas = $derived.by(() => {
-		const items = (worshipNow ? worshipWorkspace : canTeam ? teamWorkspace : guestWorkspace).filter(
-			(i) => (!i.cap || can(roles, i.cap)) && (!i.youth || youthOn)
-		);
-		return NAV_SECTIONS.map((s) => ({
-			id: s.id,
-			label: !worshipNow && !canTeam ? 'Read' : s.label,
-			items: items.filter((i) => i.section === s.id)
-		})).filter((s) => s.items.length);
-	});
+	const areas = $derived(
+		framePlan(roles, worshipNow ? 'worship' : canTeam ? 'team' : 'guest', { youthOn }).areas
+	);
 	const current = $derived(worshipNow ? worshipCurrent : workspaceCurrent);
 	const entryFor = (href: string) => sem(semKeyForPath(href) ?? 'fallback');
 

@@ -31,6 +31,7 @@
 		TrainingChip
 	} from '#lib/components/ui/index.js';
 	import TrainingGlance from '#lib/components/admin/TrainingGlance.svelte';
+	import TeamPreview from '#lib/components/admin/TeamPreview.svelte';
 	import PersonCourses from '#lib/components/courses/PersonCourses.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
 	import { longDate } from '#lib/team.js';
@@ -252,6 +253,17 @@
 							</a>{:else}Nothing on the rota yet{/if}
 					</dd>
 				</dl>
+			</Card>
+			<Card title="What they see">
+				{#if data.view.ok}
+					<TeamPreview name={data.view.name} preview={data.view.preview} teams={data.teams} />
+				{:else}
+					<p class="adm-muted">
+						{data.view.name} cannot sign in right now{data.view.reason === 'no-email'
+							? ': their Roster row has no email address.'
+							: '.'}
+					</p>
+				{/if}
 			</Card>
 			{#if data.thanks}
 				<Card

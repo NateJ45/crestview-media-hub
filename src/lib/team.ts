@@ -189,6 +189,49 @@ export const worshipWorkspace: readonly NavItem[] = [
 	{ href: '/worship/news', label: 'News', icon: 'mail', section: 'team', bar: false }
 ];
 
+/** Which of the three signed-in sidebars someone sees outside the coordinator area. */
+export type FrameKind = 'team' | 'worship' | 'guest';
+
+/** The first row of the guests' phone bar when they can enter the coordinator area. */
+const GUEST_OVERVIEW: NavItem = {
+	href: '/admin',
+	label: 'Overview',
+	icon: 'home',
+	section: 'schedule',
+	bar: true
+};
+
+/**
+ * The sidebar and phone bar of the team, worship or guest frame for these roles. The ONE place
+ * the real frame (Sidebar, HubNav) and the Roles screen's "What this person sees" both ask, so
+ * the preview can never drift from the frame.
+ * - `items` the person may open (a `cap` or the youth switch hides an item here), in order.
+ * - `areas` the sidebar's sections (the guests' one section reads "Read").
+ * - `bar` the places in the phone bar beside "More", `rest` the rows inside "More".
+ */
+export function framePlan(
+	roles: readonly AnyRole[] | undefined,
+	kind: FrameKind,
+	opts: { youthOn: boolean }
+) {
+	const source =
+		kind === 'worship' ? worshipWorkspace : kind === 'team' ? teamWorkspace : guestWorkspace;
+	const items = source.filter((i) => (!i.cap || can(roles, i.cap)) && (!i.youth || opts.youthOn));
+	const areas = NAV_SECTIONS.map((s) => ({
+		id: s.id,
+		label: kind === 'guest' ? 'Read' : s.label,
+		items: items.filter((i) => i.section === s.id)
+	})).filter((s) => s.items.length);
+	// Guests (church staff, editors, leads off the rota) have everything in the bar, led by
+	// Overview when they may enter the coordinator area.
+	const bar =
+		kind === 'guest'
+			? [...(can(roles, 'admin.enter') ? [GUEST_OVERVIEW] : []), ...items]
+			: items.filter((i) => i.bar);
+	const rest = kind === 'guest' ? [] : items.filter((i) => !i.bar);
+	return { items, areas, bar, rest };
+}
+
 /** The pathname is inside the Worship workspace's own pages. */
 export function inWorship(pathname: string): boolean {
 	return pathname === '/worship' || pathname.startsWith('/worship/');

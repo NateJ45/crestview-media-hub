@@ -491,9 +491,12 @@ Each session works on its own files. S is under half a day, M about a day, L two
    `rolesOf` third input, `accessFor` translation of old grants, `teams.spec.ts` (every old
    grant's capability set unchanged), the backups list check. No capability row changes, no UI.
    Ships dark: nothing reads team roles yet.
-2. **Roles screen and preview (M).** `/admin/people/roles` Teams section and "What this person
+2. **Roles screen and preview (M). Built 2026-12-02.** `/admin/people/roles` Teams section and "What this person
    sees" (reads functions from step 1 and the nav functions as they stand). Files:
-   `src/routes/(admin)/admin/people/roles/*`, a `TeamPicker` component. Needs step 1 merged.
+   `src/routes/(admin)/admin/people/roles/*`, a `TeamPicker` component, `previewFor` in
+   `src/lib/team-preview.ts` (with `focus` and `home` slots for steps 3 and 4), `framePlan` in
+   `src/lib/team.ts` shared with the real frame, and the team lead's "Your team"
+   (`/admin/people/team`, capability `teams.lead`, answer 2). Needs step 1 merged.
 3. **Focus in the frame (L).** `teams` on nav items in `src/lib/team.ts`, the phone bar
    priority, "Other teams" in More, the "Show everything" setting (`/my/settings`, one small
    table or a `first_run`-style row), behind a hub setting `teamFocus` (off). Files:

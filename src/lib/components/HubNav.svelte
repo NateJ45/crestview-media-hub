@@ -6,12 +6,11 @@
 	import { page } from '$app/state';
 	import {
 		NAV_SECTIONS,
-		guestWorkspace,
+		framePlan,
 		inWorship,
-		teamWorkspace,
 		workspaceCurrent,
 		worshipCurrent,
-		worshipWorkspace
+		type NavItem
 	} from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import Icon from './Icon.svelte';
@@ -74,42 +73,28 @@
 			on: g.key === groupNow
 		}))
 	);
-	// Team workspace. Church staff off the rota: Overview and the guides.
-	const mine = $derived<Item[]>(
-		teamWorkspace.map((i) => ({ ...i, on: workspaceCurrent(path, i.href) }))
-	);
-	const staffBar = $derived<Item[]>([
-		...(canAdmin ? [{ href: '/admin', label: 'Overview', icon: 'home' as const, on: false }] : []),
-		...guestWorkspace
-			.filter((i) => (!i.cap || can(roles, i.cap)) && (!i.youth || youthOn))
-			.map((i) => ({ ...i, on: workspaceCurrent(path, i.href) }))
-	]);
-
-	// Worship workspace: Overview, Order of service and the Academy in the bar, News in More.
-	// Someone with only a worship role has no Sundays, so every page outside the editors is this one.
+	// Team workspace (church staff off the rota: Overview and the guides) and the Worship
+	// workspace (Overview, Order of service and the Academy in the bar, News in More). Someone
+	// with only a worship role has no Sundays, so every page outside the editors is the worship
+	// one. The items and the bar come from framePlan (#lib/team.js), the same function the Roles
+	// screen's "What this person sees" asks, so the preview cannot drift from this frame.
 	const canWorship = $derived(can(roles, 'worship.enter'));
 	const worship = $derived(!admin && (inWorship(path) || (canWorship && !canTeam)));
-	const worshipItems = $derived<Item[]>(
-		worshipWorkspace.map((i) => ({ ...i, on: worshipCurrent(path, i.href) }))
+	const plan = $derived(
+		framePlan(roles, worship ? 'worship' : canTeam ? 'team' : 'guest', { youthOn })
 	);
-	const bar = $derived<Item[]>(
-		admin
-			? groups.slice(0, 3)
-			: worship
-				? worshipItems.filter((i) => i.bar)
-				: canTeam
-					? mine.filter((i) => i.bar)
-					: staffBar
-	);
-	const rest = $derived<Item[]>(
-		admin
-			? groups.slice(3)
-			: worship
-				? worshipItems.filter((i) => !i.bar)
-				: canTeam
-					? mine.filter((i) => !i.bar)
-					: []
-	);
+	const withOn = (items: readonly NavItem[]): Item[] =>
+		items.map((i) => ({
+			...i,
+			on:
+				i.href === '/admin'
+					? false
+					: worship
+						? worshipCurrent(path, i.href)
+						: workspaceCurrent(path, i.href)
+		}));
+	const bar = $derived<Item[]>(admin ? groups.slice(0, 3) : withOn(plan.bar));
+	const rest = $derived<Item[]>(admin ? groups.slice(3) : withOn(plan.rest));
 	// The other workspaces this person can open, for the foot of More. The editors' workspace
 	// opens at its first page: a worship leader has no rota overview.
 	const switches = $derived<{ href: string; label: string; icon: IconName }[]>([

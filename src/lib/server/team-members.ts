@@ -108,6 +108,15 @@ export async function listTeamMembers(db: D1Database, team?: TeamId): Promise<Te
 	return results.map(toMember);
 }
 
+/** One live row by id, or null (archived rows are history, not members). */
+export async function getTeamMember(db: D1Database, id: number): Promise<TeamMember | null> {
+	const r = await db
+		.prepare(`SELECT * FROM team_members WHERE id = ? AND revoked_at IS NULL`)
+		.bind(id)
+		.first<Row>();
+	return r ? toMember(r) : null;
+}
+
 export type TeamOutcome =
 	| { ok: true; member: TeamMember }
 	| { ok: false; reason: 'bad-team' | 'bad-level' | 'bad-subject' | 'exists' | 'not-found' };
