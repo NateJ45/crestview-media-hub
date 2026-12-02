@@ -7,6 +7,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
+	import OrderWatch from '#lib/components/admin/OrderWatch.svelte';
 	import WorshipAiCard from '#lib/components/team/WorshipAiCard.svelte';
 	import {
 		Button,
@@ -56,7 +57,8 @@
 					f.status === 'archived' ? 'Archived' : '',
 					`${size(f.bytes)}, received ${receivedLabel(f.receivedAt)}`,
 					f.read ?? (f.words ? 'Words read, no items' : 'Not read: the page shows the file'),
-					f.updatedBy !== 'Import' ? `Changed by ${f.updatedBy}` : ''
+					f.updatedBy !== 'Import' ? `Changed by ${f.updatedBy}` : '',
+					f.checkedBy ? `Looked at by ${f.checkedBy}` : ''
 				]
 					.filter(Boolean)
 					.join('. ')
@@ -101,7 +103,10 @@
 	};
 	const FROM_FILE = { value: '', label: 'Work it out from the file' };
 	/** Archive, bring back or read again: the same form actions, sent from the menu. */
-	async function send(action: 'archive' | 'unarchive' | 'reread' | 'rereadAll', id = '') {
+	async function send(
+		action: 'archive' | 'unarchive' | 'reread' | 'rereadAll' | 'checked',
+		id = ''
+	) {
 		const body = new FormData();
 		body.set('id', id);
 		const res = await fetch(`?/${action}`, {
@@ -129,6 +134,8 @@
 
 {#if form?.done}<p class="adm-saved" role="status">{form.done}</p>{/if}
 {#if form?.problem}<p class="adm-problem" role="alert">{form.problem}</p>{/if}
+
+<OrderWatch alerts={data.alerts} />
 
 {#if !data.sundays.length}
 	<EmptyState title="Nothing has come in yet" icon="book">
@@ -166,7 +173,8 @@
 						f.status === 'active'
 							? { label: 'Archive', onselect: () => send('archive', f.id) }
 							: { label: 'Bring back', onselect: () => send('unarchive', f.id) },
-						{ label: 'Read again', onselect: () => send('reread', f.id) }
+						{ label: 'Read again', onselect: () => send('reread', f.id) },
+						...(f.alert ? [{ label: 'Looks right', onselect: () => send('checked', f.id) }] : [])
 					]}
 				/>
 			{/snippet}

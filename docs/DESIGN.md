@@ -1023,6 +1023,26 @@ The planner's own document is always on the order page; the run of service read 
 - No run of service read but a file is there: the page opens on Document and a note says Grid and List show the usual order. A run read with lines left out: a note says how many and offers "Read the full document". A live run always shows the grid. Only Grid and List are remembered as the view.
 - **Read by AI, check it** (2026-12-02): when the run of service came from the AI fallback (`week[service].byAi`), the note above the grid leads with a small pill, icon, hue and words from `sem('read-by-ai')` (alert icon, `warn` hue, never red and never colour alone), then one plain sentence saying a computer picked the items out and to check them against the document, and "Read the full document" becomes a secondary button. The same words, "items read by AI, check them", are in the Details column on `/admin/worship`. The switch is one headed `Card` at the foot of `/admin/worship` (`team/WorshipAiCard.svelte`, admins only): the search switches' `AiMark` (On, Waiting for setup, Off), the day's count, what is sent where in one paragraph, one button.
 - Do: keep the document whole. Do not: summarise it, reorder it, hide a sheet because it is not an order, or show the usual order alone when a file came in.
+- The text itself is drawn by one component, `team/DocText.svelte`, used by the Document view and by the Words fold below.
+
+### Words under an item (2026-12-02)
+
+Each item of this Sunday's order can carry the planner's own words for it (`OrderItem.words`, cut by `#lib/worship-words.ts`) and the blocking chart's row (`OrderItem.chart`). They show in one fold, `team/ItemWords.svelte`:
+
+- **Shut until asked for.** A native `details` whose summary reads "Words" with a count beside it ("14 lines, chart row", always one line), in the accent, at control height (the small control height in the cue panel and the dock, where every row counts; touch screens get 44px either way). It sits under "What each job does here" in the cue panel, under the cue rows in the phone dock, and under the cue line of each item in the List view. An item with no words and no chart row draws nothing at all: no empty fold, no "none" line.
+- **In the cue panel and the dock the fold remembers**: once opened it stays open from item to item (`wordsOpen` in `OrderSheet`), so someone following the service opens it once, and opening it brings the words into the panel's view (a smooth scroll inside the panel, a jump under reduced motion). In the List view each item's fold is its own.
+- **Inside**: the chart row first, as a small definition list (column name in `--ink3`, the cell beside it, the names in one column; the row's first cell is left out because it only names the item), then a hairline, then the words drawn by `DocText` at `--t-sm` on a `--sf2` well with a `--ln` border. More than ten lines shows the first eight with a soft fade and "Show all 23 lines" / "Show less". The cue panel scrolls inside itself as before; the grid and the first window do not move.
+- Words are text, exactly as written: never `{@html}`, never reworded, shortened or tidied (the clamp hides lines, it does not cut them). A table inside the words keeps its columns; pieces of a line a wide gap apart keep theirs.
+- Do: leave words out when they cannot be placed (they are in the Document view). Do not: attach words by guessing, show the fold open by default, or move the cues below it.
+
+### The early warning about the order (2026-12-02)
+
+When the coming day's order has not come in or needs a look (`#lib/worship-watch.ts`), coordinators see it in three places, all neutral:
+
+- One row in "Needs you" on `/admin`: kind chip "Order", group This Sunday, the book icon, linking to `/admin/worship`. One thing: its own sentence. Several: "2 things to check on the order of worship".
+- A `worship-order` item in the bell and For you: a heads-up, the `pp` hue and the book icon from `KIND_META`, never pushed.
+- At the top of `/admin/worship`: a quiet list (`admin/OrderWatch`: a card with an accent left edge, book icon, the title in ink and one sentence after it). A file the warning is about gets "Looks right" in its More menu, and its Details then say "Looked at by <name>".
+- "Not yet" is not a fault: no red, no alert icon, no exclamation. The words say what is so and what to do ("Add the file here if you have it").
 
 ## Cue grid and station tiles (2026-11-29)
 

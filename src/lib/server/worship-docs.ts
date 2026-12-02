@@ -79,6 +79,8 @@ export interface WorshipDoc {
 	updatedAt: string;
 	updatedBy: string;
 	archivedAt: string | null;
+	/** Who pressed "Looks right" since it was last read (worship-watch.ts); null when nobody. */
+	checkedBy: string | null;
 }
 
 type Row = {
@@ -98,6 +100,7 @@ type Row = {
 	updated_at: string;
 	updated_by: string;
 	archived_at: string | null;
+	checked_by?: string | null;
 };
 
 function fromRow(r: Row): WorshipDoc {
@@ -123,7 +126,8 @@ function fromRow(r: Row): WorshipDoc {
 		importedAt: r.imported_at,
 		updatedAt: r.updated_at,
 		updatedBy: r.updated_by,
-		archivedAt: r.archived_at
+		archivedAt: r.archived_at,
+		checkedBy: r.checked_by ?? null
 	};
 }
 
@@ -335,7 +339,8 @@ export async function importDoc(
 			.prepare(
 				`UPDATE worship_docs SET status = 'active', sunday = ?, service = ?, kind = ?, mime = ?,
 				 bytes = ?, sha256 = ?, parsed = ?, text = ?, received_at = ?, updated_at = ?,
-					 updated_by = ?, archived_at = NULL, archived_by = NULL WHERE id = ?`
+					 updated_by = ?, archived_at = NULL, archived_by = NULL, checked_at = NULL,
+					 checked_by = NULL WHERE id = ?`
 			)
 			.bind(
 				c.sunday,
@@ -671,7 +676,7 @@ export async function moveWorshipDoc(
 	await db
 		.prepare(
 			`UPDATE worship_docs SET sunday = ?, service = ?, kind = ?, parsed = ?, text = ?,
-			 updated_at = ?, updated_by = ? WHERE id = ?`
+			 updated_at = ?, updated_by = ?, checked_at = NULL, checked_by = NULL WHERE id = ?`
 		)
 		.bind(
 			to.sunday,
@@ -716,7 +721,7 @@ export async function rereadWorshipDoc(
 	if (read === undefined) return 'missing';
 	await db
 		.prepare(
-			`UPDATE worship_docs SET parsed = ?, text = ?, updated_at = ?, updated_by = ? WHERE id = ?`
+			`UPDATE worship_docs SET parsed = ?, text = ?, updated_at = ?, updated_by = ?, checked_at = NULL, checked_by = NULL WHERE id = ?`
 		)
 		.bind(read.parsed ? JSON.stringify(read.parsed) : null, read.text, now.toISOString(), by, id)
 		.run();

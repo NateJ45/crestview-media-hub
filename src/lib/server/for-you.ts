@@ -46,6 +46,8 @@ import { listShoots } from './shoots.js';
 import { jobName, offersFor, swapSentence, swapsForAdmin, swapsOf } from './swaps.js';
 import { thanksFor } from './thanks.js';
 import { myRecaps } from './recap.js';
+import { loadOrderAlerts } from './worship-watch.js';
+import { alertKey } from '#lib/worship-watch.js';
 import { reasonInfo } from '#lib/thanks.js';
 import { signOffsWaiting, trainingRow } from './training-paths.js';
 
@@ -852,6 +854,26 @@ const faultsStopping: ForYouSource = {
 };
 
 /** Every kind, each with the capability it needs. */
+/**
+ * The coming day's order of worship has not come in, or did not read well: the overview's
+ * "Needs you" line as items, one per thing to check (worship-watch.ts). Never pushed.
+ */
+const orderWatch: ForYouSource = {
+	kind: 'worship-order',
+	cap: 'worship.manage',
+	async load(db, v) {
+		return (await loadOrderAlerts(db, new Date(v.now))).map((a) => ({
+			kind: 'worship-order' as const,
+			key: alertKey(a),
+			at: a.at,
+			when: shortDay(a.day),
+			title: a.title,
+			detail: a.detail,
+			href: '/admin/worship'
+		}));
+	}
+};
+
 export const FOR_YOU_SOURCES: ForYouSource[] = [
 	asksForMe,
 	confirmNext,
@@ -879,7 +901,8 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	swapOpen,
 	swapNews,
 	swapApprove,
-	faultsStopping
+	faultsStopping,
+	orderWatch
 ];
 
 // ---------- read state and settings ----------

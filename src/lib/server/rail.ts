@@ -4,6 +4,7 @@
 // "Needs you" is the overview's own queue (`queueInputFrom`). docs/DESIGN.md "Top rail".
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
+import { loadOrderAlerts } from './worship-watch.js';
 import { openFlagCount } from './library-flags.js';
 import { countClipsWaiting } from './social-clips.js';
 import { repeatedMisses } from './search/loop.js';
@@ -123,7 +124,8 @@ const NEEDS_CAPS: Capability[] = [
 	'minors.read',
 	'swaps.approve',
 	'library.manage',
-	'clips.approve'
+	'clips.approve',
+	'worship.manage'
 ];
 
 /** How many lines the coordinators' "Needs you" queue has right now. */
@@ -156,7 +158,8 @@ async function countNeeds(
 		noGuardian,
 		swaps,
 		flags,
-		clips
+		clips,
+		orderAlerts
 	] = await Promise.all([
 		overviewOnce(owner, db, today),
 		listEnquiries(db, { status: 'new', limit: 20 }),
@@ -168,11 +171,24 @@ async function countNeeds(
 		can(roles, 'minors.read') ? withoutGuardian(db, today) : [],
 		can(roles, 'swaps.approve') ? swapsForAdmin(db, today) : [],
 		can(roles, 'library.manage') ? openFlagCount(db) : 0,
-		can(roles, 'clips.approve') ? countClipsWaiting(db) : 0
+		can(roles, 'clips.approve') ? countClipsWaiting(db) : 0,
+		can(roles, 'worship.manage') ? loadOrderAlerts(db) : []
 	]);
 	return adminQueue(
 		queueInputFrom(
-			{ ...overview, offers, signOffs, feedback, faults, misses, noGuardian, swaps, flags, clips },
+			{
+				...overview,
+				offers,
+				signOffs,
+				feedback,
+				faults,
+				misses,
+				noGuardian,
+				swaps,
+				flags,
+				clips,
+				orderAlerts
+			},
 			// The sync line is left out of the count: the rail shows the sync state itself.
 			{ enquiries: waiting.length, day: (iso) => iso, sync: 'ok' }
 		)
