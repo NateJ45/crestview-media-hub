@@ -35,3 +35,11 @@ export function requireCan(locals: App.Locals, capability: Capability, url: URL)
 	}
 	return who(locals);
 }
+
+/** Any one of several capabilities is enough (the first one explains a refusal). */
+export function requireAnyCan(locals: App.Locals, capabilities: Capability[], url: URL) {
+	for (const c of capabilities) {
+		if (guardCan({ role: locals.role, roles: locals.roles }, c, url).ok) return who(locals);
+	}
+	return requireCan(locals, capabilities[0], url);
+}

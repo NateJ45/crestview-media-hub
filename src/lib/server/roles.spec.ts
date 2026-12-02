@@ -19,7 +19,15 @@ import { adminGroupsFor, adminPagesFor } from '../../routes/(admin)/admin/nav.js
 // The whole map, written out by hand so a change to CAPABILITIES has to change this too.
 const EXPECTED: Record<Capability, AnyRole[]> = {
 	'team.enter': ['volunteer', 'coordinator', 'admin'],
-	'admin.enter': ['coordinator', 'admin', 'editor', 'viewer', 'worshipLead', 'creativeLead'],
+	'admin.enter': [
+		'coordinator',
+		'admin',
+		'editor',
+		'viewer',
+		'worshipLead',
+		'creativeLead',
+		'youthApprover'
+	],
 	'worship.enter': ['worship', 'worshipLead', 'coordinator', 'admin'],
 	'rota.read': ['coordinator', 'admin'],
 	'rota.edit': ['coordinator', 'admin'],
@@ -68,6 +76,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'shoots.manage': ['coordinator', 'admin'],
 	'social.read': ['volunteer', 'coordinator', 'admin', 'creativeLead'],
 	'social.manage': ['coordinator', 'admin', 'creativeLead'],
+	'social.youth.make': ['youthCreator', 'youthApprover', 'coordinator', 'admin'],
+	'social.youth.approve': ['youthApprover', 'admin'],
 	'clips.approve': ['coordinator', 'admin', 'creativeLead', 'viewer'],
 	'team.directory': ['volunteer', 'coordinator', 'admin'],
 	'profiles.moderate': ['coordinator', 'admin'],
@@ -111,7 +121,9 @@ const ALL: AnyRole[] = [
 	'viewer',
 	'worship',
 	'worshipLead',
-	'creativeLead'
+	'creativeLead',
+	'youthCreator',
+	'youthApprover'
 ];
 
 describe('can', () => {
@@ -150,6 +162,33 @@ describe('can', () => {
 		expect(roleLabel(['volunteer', 'editor', 'viewer'])).toBe('Editor');
 		expect(roleLabel(['coordinator', 'editor'])).toBe('Coordinator');
 		expect(roleLabel(['admin'])).toBe('Admin');
+		expect(roleLabel(['guest', 'youthCreator'])).toBe('Youth creator');
+		expect(roleLabel(['guest', 'youthCreator', 'youthApprover'])).toBe('Youth approver');
+	});
+	it('the youth grants open nothing beyond the youth board and the youth list editor', () => {
+		for (const role of ['youthCreator', 'youthApprover'] as AnyRole[])
+			for (const cap of CAPABILITY_NAMES) {
+				const allowed =
+					cap === 'social.youth.make' ||
+					(role === 'youthApprover' && (cap === 'social.youth.approve' || cap === 'admin.enter'));
+				expect(can([role], cap), `${role} ${cap}`).toBe(allowed);
+			}
+	});
+	it('the youth capability matrix: who makes, who approves', () => {
+		const rows: [AnyRole[], boolean, boolean][] = [
+			[['guest', 'youthCreator'], true, false],
+			[['guest', 'youthApprover'], true, true],
+			[['volunteer', 'creativeLead'], false, false],
+			[['volunteer'], false, false],
+			[['coordinator'], true, false],
+			[['admin'], true, true],
+			[['guest', 'worship'], false, false],
+			[['guest', 'viewer'], false, false]
+		];
+		for (const [roles, make, approve] of rows) {
+			expect(can(roles, 'social.youth.make'), roles.join()).toBe(make);
+			expect(can(roles, 'social.youth.approve'), roles.join()).toBe(approve);
+		}
 	});
 });
 

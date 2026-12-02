@@ -63,6 +63,8 @@ export interface NavItem {
 	also?: readonly string[];
 	/** Shown only to people who can this (the off-rota guest list). */
 	cap?: Capability;
+	/** Shown only while the youth account switch is on (layout data `youthOn`). */
+	youth?: boolean;
 }
 
 /**
@@ -130,7 +132,14 @@ export const teamWorkspace: readonly NavItem[] = [
 
 /** Church staff and editors off the rota have no Sundays and no Academy: only the guides. */
 export const guestWorkspace: readonly NavItem[] = [
-	{ href: '/wiki', label: 'Guides', icon: 'book', section: 'academy', bar: true },
+	{
+		href: '/wiki',
+		label: 'Guides',
+		icon: 'book',
+		section: 'academy',
+		bar: true,
+		cap: 'guides.read'
+	},
 	// A Creative lead off the rota (grant only) still gets the social desk.
 	{
 		href: '/my/social',
@@ -139,6 +148,17 @@ export const guestWorkspace: readonly NavItem[] = [
 		section: 'team',
 		bar: true,
 		cap: 'social.read'
+	},
+	// A youth creator or approver off the rota, only while the switch is on.
+	{
+		href: '/my/social?account=youth',
+		label: 'Youth social',
+		short: 'Youth',
+		icon: 'megaphone',
+		section: 'team',
+		bar: true,
+		cap: 'social.youth.make',
+		youth: true
 	}
 ];
 
@@ -174,7 +194,10 @@ export function inWorship(pathname: string): boolean {
 	return pathname === '/worship' || pathname.startsWith('/worship/');
 }
 
-const under = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
+const under = (path: string, href: string) => {
+	const h = href.split('?')[0];
+	return path === h || path.startsWith(`${h}/`);
+};
 const trimmed = (pathname: string) => pathname.replace(/\/$/, '') || '/';
 const owns = (item: NavItem, path: string) =>
 	under(path, item.href) || !!item.also?.some((a) => under(path, a));

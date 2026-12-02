@@ -7,6 +7,7 @@ import { requireCan, requireRole } from '#lib/server/guards.js';
 import { getMeta, todayIso } from '#lib/server/db.js';
 import { can } from '#lib/capabilities.js';
 import { formsInApp } from '#lib/server/forms.js';
+import { youthAccountOn } from '#lib/server/hub-settings.js';
 import { courseVisibleTo, liveCourses } from '#lib/server/courses.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadFaces } from '#lib/server/profiles.js';
@@ -37,8 +38,12 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		// And their own notifications (only the kinds their capabilities allow).
 		const notices = can(locals.roles, 'notices.read') && p.startsWith('/my/for-you');
 		// The Creative lead off the rota: the social desk (each page checks social.read again).
+		// A youth creator or approver off the rota gets the same two pages, only while the youth
+		// switch is on (each page checks the capability and the switch again).
+		const youth = can(locals.roles, 'social.youth.make') && (await youthAccountOn(env.DB));
 		const social =
-			can(locals.roles, 'social.read') && (p === '/my/social' || p.startsWith('/my/social/'));
+			(can(locals.roles, 'social.read') || youth) &&
+			(p === '/my/social' || p.startsWith('/my/social/'));
 		const open =
 			p === '/welcome' ||
 			social ||
@@ -47,11 +52,19 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			p === '/search' ||
 			learn ||
 			notices;
-		if (!open) redirect(303, landingFor({ role: locals.role, roles: locals.roles }));
+		if (!open) {
+			const to = landingFor({ role: locals.role, roles: locals.roles });
+			// No redirect loop: a landing page this person is not let into goes to /welcome.
+			redirect(303, to.startsWith('/my/social') ? '/welcome' : to);
+		}
 	}
+	// A youth-only guest has no guides: the frame lets them in on their youth capability (the
+	// pages open to them are the ones gated above, so the switch is still what decides).
 	const who =
 		locals.role === 'guest'
-			? requireCan(locals, 'guides.read', url)
+			? can(locals.roles, 'guides.read')
+				? requireCan(locals, 'guides.read', url)
+				: requireCan(locals, 'social.youth.make', url)
 			: requireRole(locals, 'volunteer', url);
 	depends('rota:data'); // ROTA_DEP in live.svelte.ts
 	depends('hub:notices'); // the bell: re-read on focus, navigation and after an answer
@@ -98,6 +111,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		.catch(() => true);
 	return {
 		...who,
+		youthOn: await youthAccountOn(env.DB),
 		hasCourses,
 		xpRail,
 		newThanks,

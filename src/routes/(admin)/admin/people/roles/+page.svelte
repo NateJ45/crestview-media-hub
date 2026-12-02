@@ -29,7 +29,9 @@
 		viewer: 'Church staff',
 		worship: 'Worship team',
 		worshipLead: 'Worship leader',
-		creativeLead: 'Creative lead'
+		creativeLead: 'Creative lead',
+		youthCreator: 'Youth creator',
+		youthApprover: 'Youth approver'
 	} as const;
 	const SHEET_WORDS = { admin: 'Admin', coordinator: 'Coordinator' } as const;
 	type RoleKey = keyof typeof ROLE_WORDS;
@@ -43,10 +45,21 @@
 		worshipLead:
 			'The worship leader. Everything the Worship team sees, and posts worship news and edits the Band and booth guides. Cannot change anything else.',
 		creativeLead:
-			'Posts for the church on Instagram and Facebook. On the social desk: marks posts as posted, moves a post to next week and edits the social checklists, hooks and rules. Cannot change the rota.'
+			'Posts for the church on Instagram and Facebook. On the social desk: marks posts as posted, moves a post to next week and edits the social checklists, hooks and rules. Cannot change the rota.',
+		youthCreator:
+			'A student on the youth account. Adds ideas, makes posts and asks an adult for a check. Cannot approve, mark posted or take down. Sees nothing else.',
+		youthApprover:
+			'An adult on the youth account. Everything a youth creator does, plus approves a post, asks for a change, marks it posted, takes it down and edits the youth lists. Sees nothing else.'
 	};
-	const roleKeys = Object.keys(ROLE_WORDS) as RoleKey[];
-	const roleOptions = roleKeys.map((k) => ({ value: k, label: ROLE_WORDS[k], help: ROLE_HELP[k] }));
+	// The two youth roles are offered only while the Youth account switch is on.
+	const roleKeys = $derived(
+		(Object.keys(ROLE_WORDS) as RoleKey[]).filter(
+			(k) => data.youthOn || (k !== 'youthCreator' && k !== 'youthApprover')
+		)
+	);
+	const roleOptions = $derived(
+		roleKeys.map((k) => ({ value: k, label: ROLE_WORDS[k], help: ROLE_HELP[k] }))
+	);
 
 	type Grant = (typeof data.grants)[number];
 	type Row = {

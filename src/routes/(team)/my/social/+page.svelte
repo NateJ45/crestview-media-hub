@@ -23,9 +23,12 @@
 	import PostTile from '#lib/components/social/PostTile.svelte';
 	import RepostPanel from '#lib/components/social/RepostPanel.svelte';
 	import SocialTabs from '#lib/components/social/SocialTabs.svelte';
+	import YouthWaiting from '#lib/components/social/YouthWaiting.svelte';
+	import YouthWorry from '#lib/components/social/YouthWorry.svelte';
 	import WeekGlance from '#lib/components/social/WeekGlance.svelte';
 	import { editLinkFor } from '#lib/content-registry.js';
-	import { dayWords, moveCheck, PLATFORMS, postedLine, STATES, isState } from '#lib/social.js';
+	import { dayWords, moveCheck, postedLine, STATES, isState } from '#lib/social.js';
+	import { youthMoveCheck } from '#lib/social-youth.js';
 	import { postMove } from '#lib/stage-board-client.js';
 	import type { Stage } from '#lib/stage-board.js';
 	import type { PageProps } from './$types';
@@ -33,20 +36,31 @@
 	let { data, form }: PageProps = $props();
 	type Post = (typeof data.posts)[number];
 
-	const stages: Stage[] = STATES.map((s) => ({
-		id: s.key,
-		label: s.label,
-		hint: s.hint,
-		sem: s.sem
-	}));
+	const youth = $derived(data.account === 'youth');
+	// The youth account posts to Instagram and TikTok, so its Posted column says so.
+	const stages: Stage[] = $derived(
+		STATES.map((s) => ({
+			id: s.key,
+			label: s.label,
+			hint: youth && s.key === 'posted' ? 'Out on Instagram or TikTok' : s.hint,
+			sem: s.sem
+		}))
+	);
 	const canMove = (c: Post, to: string) =>
 		isState(c.stage) &&
 		isState(to) &&
-		moveCheck(c.stage, to, {
-			manage: data.canManage,
-			safe: true,
-			clipOk: !c.clipWaiting
-		}) === null;
+		(youth
+			? youthMoveCheck(c.stage, to, {
+					approve: data.canYouthApprove,
+					safe: true,
+					peopleChecked: c.peopleChecked,
+					checklistDone: !c.checks || c.checks.done === c.checks.total
+				})
+			: moveCheck(c.stage, to, {
+					manage: data.canManage,
+					safe: true,
+					clipOk: !c.clipWaiting
+				})) === null;
 	const save = async (c: Post, to: string) => {
 		await postMove('?/move', { id: c.id, stage: to });
 		await invalidate('social:week');
@@ -75,32 +89,51 @@
 
 <div class="page-wrap">
 	<PageHeader
-		title="Social"
-		lede="Plan the week's posts for Instagram and Facebook: make them, check them, and mark what went out."
+		title={youth ? 'Youth social' : 'Social'}
+		lede={youth
+			? "Plan the week's posts for the youth Instagram and TikTok: make them, ask an adult approver to check them, and mark what went out."
+			: "Plan the week's posts for Instagram and Facebook: make them, check them, and mark what went out."}
 		status={isThisWeek ? `This week, ${data.weekWords}` : data.weekWords}
 	>
 		{#snippet actions()}
+			{#if youth && data.youthLists}<YouthWorry lines={data.youthLists.worry} />{/if}
 			<Button icon="plus" onclick={() => (adding = true)} variant="primary">Add an idea</Button>
 		{/snippet}
 	</PageHeader>
 
-	<SocialTabs current="/my/social" canManage={data.canManage} />
+	<SocialTabs
+		current={youth ? '/my/social?account=youth' : '/my/social'}
+		canManage={!youth && data.canManage}
+	/>
 
-	<WeekGlance prev={data.prev} next={data.next} {isThisWeek} {line} mix={data.mix} />
+	<WeekGlance
+		prev={data.prev}
+		next={data.next}
+		{isThisWeek}
+		{line}
+		mix={youth ? [] : data.mix}
+		account={data.account}
+	/>
+
+	{#if youth && data.canYouthApprove}
+		<YouthWaiting items={data.waitingForCheck} />
+	{/if}
 
 	{#if form && 'message' in form && form.message}
 		<Notice bad>{form.message}</Notice>
 	{/if}
 
-	<SermonPanel
-		week={data.week}
-		sermon={data.sermon}
-		clips={data.clips}
-		canApprove={data.canApprove}
-		canManage={data.canManage}
-		{sermonMessage}
-		{clipMessage}
-	/>
+	{#if !youth}
+		<SermonPanel
+			week={data.week}
+			sermon={data.sermon}
+			clips={data.clips}
+			canApprove={data.canApprove}
+			canManage={data.canManage}
+			{sermonMessage}
+			{clipMessage}
+		/>
+	{/if}
 
 	<StageBoard
 		tour="social-board"
@@ -117,21 +150,25 @@
 		{/snippet}
 		{#snippet nothingYet()}
 			<EmptyState compact title="No posts planned yet" icon="megaphone">
-				Add an idea for this week: a line from Sunday, a short clip, a few photos.
+				{#if youth}
+					Add an idea for this week: a night recap, a poll, a question box.
+				{:else}
+					Add an idea for this week: a line from Sunday, a short clip, a few photos.
+				{/if}
 			</EmptyState>
 		{/snippet}
 	</StageBoard>
 
-	{#if data.reposts.length}
+	{#if !youth && data.reposts.length}
 		<RepostPanel ideas={data.reposts} week={data.week} />
 	{/if}
 
-	{#if data.policy.length}
+	{#if !youth && data.policy.length}
 		<PostingRules policy={data.policy} editLink={editLists} />
 	{/if}
 </div>
 
-<Sheet bind:open={adding} title="Add an idea">
+<Sheet bind:open={adding} title={youth ? 'Add a youth idea' : 'Add an idea'}>
 	<form
 		method="POST"
 		action="?/add"
@@ -148,7 +185,7 @@
 			};
 		}}
 	>
-		<Hidden fields={{ week: data.week }} />
+		<Hidden fields={{ week: data.week, account: data.account }} />
 		{#if addMessage}<Notice bad>{addMessage}</Notice>{/if}
 		<Field
 			label="What is it?"
@@ -156,7 +193,9 @@
 			name="title"
 			bind:value={title}
 			max={120}
-			hint="A few words, like 'Sermon clip: the lost coin' or 'Youth picnic photos'."
+			hint={youth
+				? "A few words, like 'Youth night recap' or 'Poll: pizza or games'."
+				: "A few words, like 'Sermon clip: the lost coin' or 'Youth picnic photos'."}
 		/>
 		<Field
 			label="Kind of post"
@@ -181,7 +220,7 @@
 			name="platform"
 			type="select"
 			bind:value={platform}
-			options={PLATFORMS.map((p) => ({ value: p.key, label: p.label }))}
+			options={data.platforms.map((p) => ({ value: p.key, label: p.label }))}
 		/>
 		<Button {busy} icon="plus" full>Add to the board</Button>
 	</form>

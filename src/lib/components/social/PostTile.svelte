@@ -6,6 +6,7 @@
 	// not yet posted. Calm throughout: no red, no countdown.
 	import { enhance } from '$app/forms';
 	import { Badge, Button } from '../ui/index.js';
+	import YouthStatus from './YouthStatus.svelte';
 	import { dayWords, formatDef, platformWords, type Platform } from '#lib/social.js';
 
 	let {
@@ -24,6 +25,13 @@
 			media: number;
 			checks: { done: number; total: number; words: string } | null;
 			carried: boolean;
+			/** Youth cards (account 'youth') carry the calm state words; Main cards leave these out. */
+			account?: 'main' | 'youth';
+			checkAsked?: boolean;
+			approved?: boolean;
+			takenDown?: boolean;
+			changeNote?: string;
+			prompts?: string[];
 		};
 		canManage: boolean;
 	} = $props();
@@ -32,7 +40,7 @@
 		[
 			formatDef(post.format).label,
 			post.day ? dayWords(post.day) : 'Any day',
-			platformWords(post.platform)
+			platformWords(post.platform, post.account ?? 'main')
 		].join('. ')
 	);
 	let busy = $state(false);
@@ -48,6 +56,18 @@
 <div class="pt" data-tour="social-card">
 	<a class="name" href="/my/social/{post.id}">{post.title}</a>
 	<p class="meta">{meta}</p>
+	{#if post.account === 'youth'}
+		<YouthStatus
+			post={{
+				state: post.stage,
+				checkAsked: !!post.checkAsked,
+				approved: !!post.approved,
+				takenDown: !!post.takenDown,
+				changeNote: post.changeNote ?? ''
+			}}
+		/>
+		{#if post.changeNote && post.stage === 'making'}<p class="who">{post.changeNote}</p>{/if}
+	{/if}
 	<p class="who">
 		{#if post.maker}
 			{post.mine ? 'You are making it' : `${post.maker} is making it`}

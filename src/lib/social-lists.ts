@@ -22,8 +22,16 @@ export const MAX_SOCIAL_ITEMS = 60;
 
 export const CHECKLIST_KEYS = ['reel', 'carousel', 'photo-dump', 'event', 'graphic'] as const;
 export type ChecklistKey = (typeof CHECKLIST_KEYS)[number];
+export type YouthListKey = 'youth-check' | 'youth-hooks' | 'youth-worry';
+export const YOUTH_LIST_KEYS: readonly YouthListKey[] = [
+	'youth-check',
+	'youth-hooks',
+	'youth-worry'
+];
 export type SocialListKey =
-	ChecklistKey | 'hooks' | 'captions' | 'policy' | 'formats' | 'audiences' | 'voice';
+	ChecklistKey | YouthListKey | 'hooks' | 'captions' | 'policy' | 'formats' | 'audiences' | 'voice';
+export const isYouthListKey = (k: string): k is YouthListKey =>
+	(YOUTH_LIST_KEYS as readonly string[]).includes(k);
 
 /** The board formats a library format can fit (the same keys as PostFormat in social.ts). */
 export const FORMAT_FITS = [
@@ -69,6 +77,10 @@ export type SocialLists = {
 	formats: LibraryFormat[];
 	audiences: { id: string; title: string; who: string; need: string }[];
 	voice: { id: string; text: string; example: string }[];
+	/** The youth account's lists (only drawn while the Youth account setting is on). */
+	youthCheck: { id: string; text: string; hint: string }[];
+	youthHooks: { id: string; text: string; fits: string }[];
+	youthWorry: { id: string; text: string; hint: string }[];
 };
 
 /** One format in the library: how to make a kind of post, with a drawn example. */
@@ -93,6 +105,8 @@ export type SocialListDef = {
 	where: string;
 	fields: ListField[];
 	itemLabel: (it: SocialItem) => string;
+	/** A youth list: edited with `social.youth.approve`, and a 404 while the switch is off. */
+	youth?: boolean;
 };
 
 const opts = (xs: readonly string[]) => xs.map((x) => ({ value: x, label: x }));
@@ -251,8 +265,58 @@ export const SOCIAL_LISTS: SocialListDef[] = [
 	}
 ];
 
+/**
+ * The youth account's three lists. Kept apart from SOCIAL_LISTS so the Main lists screens read
+ * exactly what they did: the checklist every youth card ticks (whatever its format), the youth
+ * hook bank, and the "Something worrying?" steps (plain lines, roles never names, no form).
+ */
+export const YOUTH_LISTS: SocialListDef[] = [
+	{
+		key: 'youth-check',
+		slug: 'social-youth-check',
+		title: 'Youth checklist',
+		hint: 'Steps every youth post ticks before an adult approves it.',
+		where: 'Every youth post card',
+		youth: true,
+		fields: stepFields,
+		itemLabel: (it) => String(it.text || 'New step')
+	},
+	{
+		key: 'youth-hooks',
+		slug: 'social-youth-hooks',
+		title: 'Youth hook bank',
+		hint: 'Opening lines to borrow for a youth post.',
+		where: 'The youth idea and post forms',
+		youth: true,
+		fields: [
+			{ key: 'text', label: 'Opening line', type: 'text', required: true, max: 160 },
+			{
+				key: 'fits',
+				label: 'Fits best with',
+				type: 'select',
+				options: opts(HOOK_FITS),
+				hint: 'Any is fine if it works for every kind of post.'
+			}
+		],
+		itemLabel: (it) => String(it.text || 'New hook')
+	},
+	{
+		key: 'youth-worry',
+		slug: 'social-youth-worry',
+		title: 'Something worrying?',
+		hint: 'What to do if a comment or message worries you. Roles, never names.',
+		where: 'The youth board',
+		youth: true,
+		fields: stepFields,
+		itemLabel: (it) => String(it.text || 'New step')
+	}
+];
+
+/** Every list the editors know, Main then youth. */
+export const ALL_SOCIAL_LISTS: SocialListDef[] = [...SOCIAL_LISTS, ...YOUTH_LISTS];
+
 export function socialList(key: string): SocialListDef | undefined {
-	return SOCIAL_LISTS.find((l) => l.key === key);
+	return ALL_SOCIAL_LISTS.find((l) => l.key === key);
 }
 
 export const isChecklistKey = (k: string): k is ChecklistKey =>
@@ -375,6 +439,86 @@ const CHECKLISTS: Record<ChecklistKey, readonly Step[]> = {
 		['graphic-credit', 'The speaker is credited if the words are theirs']
 	]
 };
+
+const YOUTH_CHECK: readonly Step[] = [
+	['ycheck-location', 'Location tag is off', 'No place tag, and no place named in the words.'],
+	[
+		'ycheck-after',
+		'Posted after the event, not during',
+		'Wait until everyone has gone home so nobody can be found live.'
+	],
+	[
+		'ycheck-identity',
+		'No school, uniform, logo, street, house number, car plate or routine',
+		'Look at the edges of the picture and read the caption once more.'
+	],
+	['ycheck-names', 'First names only, and no tags', 'Nobody is tagged. Adults and students alike.'],
+	['ycheck-yes', 'Everyone on camera said yes on the day', 'If someone is unsure, leave them out.'],
+	[
+		'ycheck-music',
+		'Music from the app\u2019s own library, and its words checked',
+		'Pick from the app\u2019s own sounds and read the lyrics before you use one.'
+	],
+	[
+		'ycheck-13',
+		'Nothing outside the 13 and up line',
+		'No bad language, stunts, drink or drugs, in sight or in the words.'
+	],
+	[
+		'ycheck-tiktok',
+		'On TikTok: Duet, Stitch and downloads are off',
+		'Check the post settings before it goes up. Skip this line for an Instagram-only post.'
+	],
+	[
+		'ycheck-comments',
+		'Comments are on, with filters',
+		'Turn the comment filters on before it goes up.'
+	],
+	[
+		'ycheck-dm',
+		'No reply goes to a student as a private message',
+		'Answer in the comments, where an adult can see it.'
+	]
+];
+
+const YOUTH_HOOKS: readonly (readonly [id: string, text: string, fits: string])[] = [
+	['yhook-night', 'Youth night in thirty seconds. Which part was your favourite?', 'clip'],
+	['yhook-recap', 'Here is what happened when we all piled into one room.', 'photo-dump'],
+	['yhook-poll', 'Quick poll: pizza first or games first?', 'any'],
+	['yhook-box', 'Ask us anything about faith. The question box is open.', 'any'],
+	['yhook-trivia', 'Bible trivia time. Can you get all three?', 'carousel'],
+	['yhook-serve', 'We spent Saturday helping a neighbour. Here is how it went.', 'event'],
+	['yhook-welcome', 'New here? This is what a Wednesday night looks like.', 'clip'],
+	['yhook-kind', 'Say something kind to a friend today. Then tell us how it went.', 'quote']
+];
+
+const YOUTH_WORRY: readonly Step[] = [
+	[
+		'yworry-no-reply',
+		'Do not reply',
+		'Leave the comment or message alone for now. Replying can make it worse.'
+	],
+	[
+		'yworry-screenshot',
+		'Take a screenshot if you can',
+		'If it is a sexual picture of anyone under 18, do not save or send it. Tell an adult straight away.'
+	],
+	[
+		'yworry-tell',
+		'Tell the account lead or the church\u2019s child protection lead the same day',
+		'Say what you saw and where. A role is enough, you do not need a name.'
+	],
+	[
+		'yworry-danger',
+		'If someone is in danger right now, call 911 first',
+		'Then tell an adult leader.'
+	],
+	[
+		'yworry-secret',
+		'Adults never promise to keep a worry secret',
+		'Everyone is told this up front, so nobody is surprised.'
+	]
+];
 
 const HOOKS: readonly (readonly [id: string, text: string, fits: string])[] = [
 	['hook-together', 'You do not have to have it all together to come on Sunday.', 'any'],
@@ -628,6 +772,11 @@ export function defaultItems(key: SocialListKey): SocialItem[] {
 	if (key === 'voice') return VOICE.map(([id, text, example]) => ({ id, text, example }));
 	if (isChecklistKey(key))
 		return CHECKLISTS[key].map(([id, text, hint]) => ({ id, text, hint: hint ?? '' }));
+	if (key === 'youth-check')
+		return YOUTH_CHECK.map(([id, text, hint]) => ({ id, text, hint: hint ?? '' }));
+	if (key === 'youth-worry')
+		return YOUTH_WORRY.map(([id, text, hint]) => ({ id, text, hint: hint ?? '' }));
+	if (key === 'youth-hooks') return YOUTH_HOOKS.map(([id, text, fits]) => ({ id, text, fits }));
 	if (key === 'hooks') return HOOKS.map(([id, text, fits]) => ({ id, text, fits }));
 	if (key === 'captions')
 		return CAPTIONS.map(([id, title, shape, example]) => ({ id, title, shape, example }));
@@ -766,7 +915,10 @@ export function readSocialLists(published: Partial<Record<SocialListKey, unknown
 		policy: policyOf(items('policy')),
 		formats: formatsOf(items('formats')),
 		audiences: audiencesOf(items('audiences')),
-		voice: voiceOf(items('voice'))
+		voice: voiceOf(items('voice')),
+		youthCheck: checklistOf(items('youth-check')),
+		youthHooks: hooksOf(items('youth-hooks')),
+		youthWorry: checklistOf(items('youth-worry'))
 	};
 }
 

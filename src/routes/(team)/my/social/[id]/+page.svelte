@@ -7,6 +7,8 @@
 	import { enhance } from '$app/forms';
 	import { AutoGrid, Field, Hidden, PageAside, PageHeader } from '#lib/components/ui/index.js';
 	import CaptionHelp from '#lib/components/social/CaptionHelp.svelte';
+	import CaptionPrompts from '#lib/components/social/CaptionPrompts.svelte';
+	import YouthStanding from '#lib/components/social/YouthStanding.svelte';
 	import MediaPicker from '#lib/components/social/MediaPicker.svelte';
 	import PostChecklist from '#lib/components/social/PostChecklist.svelte';
 	import PostClip from '#lib/components/social/PostClip.svelte';
@@ -14,11 +16,13 @@
 	import ShootAsk from '#lib/components/social/ShootAsk.svelte';
 	import SaveBar from '#lib/components/social/SaveBar.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
-	import { PLATFORMS, dayWords, stateWords, type PostState } from '#lib/social.js';
+	import { dayWords, stateWords, type PostState } from '#lib/social.js';
+	import { captionPrompts } from '#lib/social-youth.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	const p = $derived(data.post);
+	const youth = $derived(data.account === 'youth');
 
 	// The edit form keeps its own copy, reset whenever the saved post changes.
 	let title = $state('');
@@ -71,7 +75,10 @@
 <div class="page-wrap">
 	<PageHeader
 		title={p.title}
-		back={{ href: `/my/social?week=${p.week}`, label: `Social, ${p.weekWords}` }}
+		back={{
+			href: `/my/social?week=${p.week}${youth ? '&account=youth' : ''}`,
+			label: `${youth ? 'Youth social' : 'Social'}, ${p.weekWords}`
+		}}
 		status="{stateWords(p.state as PostState)}{p.maker
 			? p.mine
 				? '. You are making it'
@@ -118,7 +125,7 @@
 					name="platform"
 					type="select"
 					bind:value={platform}
-					options={PLATFORMS.map((x) => ({ value: x.key, label: x.label }))}
+					options={data.platforms.map((x) => ({ value: x.key, label: x.label }))}
 				/>
 			</AutoGrid>
 
@@ -132,6 +139,8 @@
 				optional
 				hint={data.reminder}
 			/>
+
+			{#if youth}<CaptionPrompts lines={captionPrompts(caption)} />{/if}
 
 			<CaptionHelp hooks={data.hooks} captions={data.captions} onuse={useHook} />
 
@@ -152,25 +161,39 @@
 
 		{#snippet aside()}
 			<div class="stack" data-tour="social-post-state">
-				<PostStanding
-					post={p}
-					safety={data.safety}
-					canManage={data.canManage}
-					canLibrary={data.canLibrary}
-					needsOk={!!data.clip && !data.clip.ok}
-					{dirty}
-					{busy}
-					{run}
-				/>
-				{#if data.clip}
-					<PostClip clip={data.clip} canApprove={data.canApprove} {busy} {run} />
+				{#if youth && data.youthSafety}
+					<YouthStanding
+						post={p}
+						safety={data.safety}
+						youthSafety={data.youthSafety}
+						canApprove={data.canYouthApprove}
+						reasons={data.takedownReasons}
+						noteMax={data.changeNoteMax}
+						{dirty}
+						{busy}
+						{run}
+					/>
+				{:else}
+					<PostStanding
+						post={p}
+						safety={data.safety}
+						canManage={data.canManage}
+						canLibrary={data.canLibrary}
+						needsOk={!!data.clip && !data.clip.ok}
+						{dirty}
+						{busy}
+						{run}
+					/>
+					{#if data.clip}
+						<PostClip clip={data.clip} canApprove={data.canApprove} {busy} {run} />
+					{/if}
+					<ShootAsk
+						shoot={data.shoot}
+						draft={data.shootDraft}
+						canManage={data.canManage}
+						message={shootMessage}
+					/>
 				{/if}
-				<ShootAsk
-					shoot={data.shoot}
-					draft={data.shootDraft}
-					canManage={data.canManage}
-					message={shootMessage}
-				/>
 				{#if data.steps.length}
 					<PostChecklist steps={data.steps} ticks={p.ticks} {run} />
 				{/if}

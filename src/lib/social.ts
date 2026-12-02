@@ -8,7 +8,11 @@ import type { ChecklistKey } from './social-lists.js';
 export type PostFormat =
 	'quote' | 'clip' | 'carousel' | 'photo-dump' | 'spotlight' | 'event' | 'other';
 export type PostState = 'idea' | 'making' | 'ready' | 'posted';
-export type Platform = 'instagram' | 'facebook' | 'both';
+export type Platform = 'instagram' | 'facebook' | 'tiktok' | 'both';
+/** Which account a card belongs to: the church's own, or the youth account (README "Social desk"). */
+export type Account = 'main' | 'youth';
+export const ACCOUNTS: readonly Account[] = ['main', 'youth'];
+export const isAccount = (v: unknown): v is Account => v === 'main' || v === 'youth';
 
 export interface FormatDef {
 	key: PostFormat;
@@ -77,7 +81,20 @@ export const PLATFORMS: readonly { key: Platform; label: string }[] = [
 	{ key: 'facebook', label: 'Facebook' }
 ];
 export const isPlatform = (v: unknown): v is Platform => PLATFORMS.some((p) => p.key === v);
-export const platformWords = (p: Platform) => PLATFORMS.find((x) => x.key === p)?.label ?? '';
+
+/** Where a post may go, per account: Main never TikTok, Youth never Facebook. */
+export const PLATFORMS_FOR: Record<Account, readonly { key: Platform; label: string }[]> = {
+	main: PLATFORMS,
+	youth: [
+		{ key: 'both', label: 'Instagram and TikTok' },
+		{ key: 'instagram', label: 'Instagram' },
+		{ key: 'tiktok', label: 'TikTok' }
+	]
+};
+export const isPlatformFor = (v: unknown, account: Account): v is Platform =>
+	PLATFORMS_FOR[account].some((p) => p.key === v);
+export const platformWords = (p: Platform, account: Account = 'main') =>
+	PLATFORMS_FOR[account].find((x) => x.key === p)?.label ?? (p === 'tiktok' ? 'TikTok' : '');
 
 export interface StateDef {
 	key: PostState;
@@ -187,6 +204,22 @@ export interface SocialPost {
 	carriedFrom: string | null;
 	/** The shoot this post asked for on the shoot board, or null. */
 	shootId: string | null;
+	/** Main (the church's account) or youth. Fixed when the card is made. */
+	account: Account;
+	// Youth only (all null or '' on a Main card).
+	/** When a youth creator pressed "Ask for a check", and who (rota name). */
+	checkAskedAt: string | null;
+	checkAskedBy: string | null;
+	/** When an approver checked who is in the pictures, and who. */
+	peopleCheckedAt: string | null;
+	peopleCheckedBy: string | null;
+	approvedAt: string | null;
+	approvedBy: string | null;
+	/** The approver's short "needs a change" note ('' when none). */
+	changeNote: string;
+	takenDownAt: string | null;
+	takenDownBy: string | null;
+	takenDownReason: string | null;
 	postedAt: string | null;
 	postedBy: string | null;
 	createdBy: string;
@@ -225,13 +258,14 @@ export interface NewPostInput {
 /** Check what the "Add an idea" form sent. The day must fall in the week (or be empty). */
 export function cleanNewPost(
 	raw: Record<string, unknown>,
-	week: string
+	week: string,
+	account: Account = 'main'
 ): { ok: true; value: NewPostInput } | { ok: false; problem: PostProblem } {
 	const title = oneLine(raw.title);
 	if (!title || title.length > POST_LIMITS.title) return { ok: false, problem: 'title' };
 	if (!isFormat(raw.format)) return { ok: false, problem: 'format' };
 	const platform = raw.platform === undefined || raw.platform === '' ? 'both' : raw.platform;
-	if (!isPlatform(platform)) return { ok: false, problem: 'platform' };
+	if (!isPlatformFor(platform, account)) return { ok: false, problem: 'platform' };
 	const day = raw.day ? String(raw.day) : null;
 	if (day && !weekDays(week).includes(day)) return { ok: false, problem: 'day' };
 	return { ok: true, value: { title, format: raw.format, platform, day } };
@@ -248,9 +282,10 @@ const MEDIA_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** Check the post card's edit form. Media ids keep their order, without repeats. */
 export function cleanPostEdit(
 	raw: Record<string, unknown> & { media?: unknown },
-	week: string
+	week: string,
+	account: Account = 'main'
 ): { ok: true; value: PostEdit } | { ok: false; problem: PostProblem } {
-	const base = cleanNewPost(raw, week);
+	const base = cleanNewPost(raw, week, account);
 	if (!base.ok) return base;
 	const caption = String(raw.caption ?? '')
 		.replace(/\r\n/g, '\n')

@@ -5,7 +5,9 @@
 // keeps the name typed for someone off the Roster): taking the last one away ends access.
 import type { Person } from '#lib/rota-types.js';
 import { isGrantRole, type GrantRole } from './access.js';
+import { isYouthGrantRole } from '#lib/capabilities.js';
 import { audit } from './db.js';
+import { youthAccountOn } from './hub-settings.js';
 
 export type GrantKind = 'rota' | 'email';
 
@@ -86,7 +88,8 @@ export async function listGrants(db: D1Database): Promise<Grant[]> {
 }
 
 export type GrantOutcome =
-	{ ok: true; grant: Grant } | { ok: false; reason: 'bad-role' | 'bad-subject' | 'exists' };
+	| { ok: true; grant: Grant }
+	| { ok: false; reason: 'bad-role' | 'bad-subject' | 'exists' | 'youth-off' };
 
 export async function grantRole(
 	db: D1Database,
@@ -95,6 +98,9 @@ export async function grantRole(
 	now = new Date()
 ): Promise<GrantOutcome> {
 	if (!isGrantRole(input.role)) return { ok: false, reason: 'bad-role' };
+	// The youth roles exist only while the hub setting "Youth account" is on.
+	if (isYouthGrantRole(input.role) && !(await youthAccountOn(db)))
+		return { ok: false, reason: 'youth-off' };
 	const subject = norm(input.subject);
 	if (!subject || subject.length > 254 || (input.kind !== 'rota' && input.kind !== 'email')) {
 		return { ok: false, reason: 'bad-subject' };
