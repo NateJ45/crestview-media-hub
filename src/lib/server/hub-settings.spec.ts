@@ -13,7 +13,13 @@ import {
 } from '#lib/hub-settings.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { getBySlug, listRevisions } from './documents';
-import { getHubSettings, restoreHubSettings, saveHubSettings } from './hub-settings';
+import {
+	getHubSettings,
+	requireYouthOn,
+	restoreHubSettings,
+	saveHubSettings,
+	youthAccountOn
+} from './hub-settings';
 
 const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 (globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
@@ -26,7 +32,8 @@ const mine = {
 	trainingFormUrl: 'https://example.com/training',
 	problemFormUrl: 'https://example.com/problem',
 	liveEmbedUrl: 'https://example.com/live',
-	checked: { desk: true, slides: false, stream: false, order: true }
+	checked: { desk: true, slides: false, stream: false, order: true },
+	youthAccount: false
 };
 
 const locals = (roles: AnyRole[]): App.Locals => ({
@@ -97,6 +104,15 @@ describe('validateHubSettings', () => {
 	it('wants a yes or no for every mark', () => {
 		expect(validateHubSettings({ ...mine, checked: { desk: true } }).ok).toBe(false);
 	});
+	it('wants a yes or no for the youth account, and it defaults to off', () => {
+		expect(HUB_SETTINGS_DEFAULTS.youthAccount).toBe(false);
+		expect(mergeHubSettings({ youthAccount: 'yes' }).youthAccount).toBe(false);
+		expect(mergeHubSettings({ youthAccount: true }).youthAccount).toBe(true);
+		const r = validateHubSettings({ ...mine, youthAccount: 'yes' });
+		expect(r.ok).toBe(false);
+		expect(!r.ok && r.problems.map((p) => p.field)).toEqual(['youthAccount']);
+		expect(validateHubSettings({ ...mine, youthAccount: true }).ok).toBe(true);
+	});
 });
 
 describe('getHubSettings and saveHubSettings', () => {
@@ -129,6 +145,19 @@ describe('getHubSettings and saveHubSettings', () => {
 		expect((await getHubSettings(env.DB)).checked.slides).toBe(true);
 		const doc = (await getBySlug(env.DB, SETTINGS_KIND, SETTINGS_SLUG))!;
 		expect((await listRevisions(env.DB, doc.id)).length).toBe(5);
+	});
+	it('reads the youth switch (never throws, off on a failure) and 404s when it is off', async () => {
+		expect(await youthAccountOn(env.DB)).toBe(false);
+		await expect(requireYouthOn(env.DB)).rejects.toMatchObject({ status: 404 });
+		await saveHubSettings(env.DB, { ...mine, youthAccount: true }, 'Leadership said yes', 'Pat');
+		expect(await youthAccountOn(env.DB)).toBe(true);
+		await expect(requireYouthOn(env.DB)).resolves.toBeUndefined();
+		const broken = {
+			prepare: () => {
+				throw new Error('down');
+			}
+		} as unknown as D1Database;
+		expect(await youthAccountOn(broken)).toBe(false);
 	});
 	it('refuses a save from a stale screen', async () => {
 		await saveHubSettings(env.DB, mine, 'First', 'Pat');
@@ -192,6 +221,13 @@ describe('/admin/content/settings', () => {
 		const d = await call(screen.load, { locals: locals(['volunteer', 'editor']) });
 		expect(d.settings).toEqual(HUB_SETTINGS_DEFAULTS);
 		expect(d.doc).toBeNull();
+	});
+	it('saves the Youth account switch from its yes/no control', async () => {
+		const ed = locals(['volunteer', 'editor']);
+		await call(screen.actions.save, { locals: ed, request: post({ youthAccount: 'on' }) });
+		expect(await youthAccountOn(env.DB)).toBe(true);
+		await call(screen.actions.save, { locals: ed, request: post() });
+		expect(await youthAccountOn(env.DB)).toBe(false);
 	});
 	it('saves, goes live, and shows the history', async () => {
 		const ed = locals(['volunteer', 'editor']);

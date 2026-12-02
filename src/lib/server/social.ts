@@ -29,6 +29,7 @@ import {
 	safeReason,
 	SAFE_WORDS,
 	isState,
+	type Account,
 	type MoveProblem,
 	type PostProblem,
 	type PostState,
@@ -60,6 +61,17 @@ interface Row {
 	updated_by: string;
 	updated_at: string;
 	archived_at: string | null;
+	account: string;
+	check_asked_at: string | null;
+	check_asked_by: string | null;
+	people_checked_at: string | null;
+	people_checked_by: string | null;
+	approved_at: string | null;
+	approved_by: string | null;
+	change_note: string;
+	taken_down_at: string | null;
+	taken_down_by: string | null;
+	taken_down_reason: string | null;
 }
 
 function list(json: string): string[] {
@@ -88,6 +100,17 @@ const toPost = (r: Row): SocialPost => ({
 	formatKey: r.format_key,
 	carriedFrom: r.carried_from,
 	shootId: r.shoot_id,
+	account: r.account === 'youth' ? 'youth' : 'main',
+	checkAskedAt: r.check_asked_at,
+	checkAskedBy: r.check_asked_by,
+	peopleCheckedAt: r.people_checked_at,
+	peopleCheckedBy: r.people_checked_by,
+	approvedAt: r.approved_at,
+	approvedBy: r.approved_by,
+	changeNote: r.change_note ?? '',
+	takenDownAt: r.taken_down_at,
+	takenDownBy: r.taken_down_by,
+	takenDownReason: r.taken_down_reason,
 	postedAt: r.posted_at,
 	postedBy: r.posted_by,
 	createdBy: r.created_by,
@@ -96,14 +119,21 @@ const toPost = (r: Row): SocialPost => ({
 	updatedAt: r.updated_at
 });
 
-/** The cards on one week's board (not archived), by day (any day last), then when added. */
-export async function listWeek(db: D1Database, week: string): Promise<SocialPost[]> {
+/**
+ * The cards on one week's board for one account (not archived), by day (any day last), then
+ * when added. Main is the default, so every Main caller reads exactly what it did.
+ */
+export async function listWeek(
+	db: D1Database,
+	week: string,
+	account: Account = 'main'
+): Promise<SocialPost[]> {
 	const { results } = await db
 		.prepare(
-			`SELECT * FROM social_posts WHERE week = ? AND archived_at IS NULL
+			`SELECT * FROM social_posts WHERE week = ? AND account = ? AND archived_at IS NULL
 			 ORDER BY (day IS NULL), day, created_at, id`
 		)
-		.bind(week)
+		.bind(week, account)
 		.all<Row>();
 	return results.map(toPost);
 }
@@ -121,26 +151,42 @@ export async function getPost(db: D1Database, id: string): Promise<SocialPost | 
 export type PostWrite =
 	{ ok: true; post: SocialPost } | { ok: false; problem: PostProblem | 'missing' | 'stale' };
 
-/** "Add an idea": anyone with social.read. It starts as an Idea with no maker. */
+/**
+ * "Add an idea": anyone with social.read (Main) or social.youth.make (Youth, the board's tab,
+ * re-checked by the route). It starts as an Idea with no maker. The account is fixed here.
+ */
 export async function addPost(
 	db: D1Database,
 	week: string,
 	raw: Record<string, unknown>,
 	by: string,
-	now = new Date()
+	now = new Date(),
+	account: Account = 'main'
 ): Promise<PostWrite> {
-	const c = cleanNewPost(raw, week);
+	const c = cleanNewPost(raw, week, account);
 	if (!c.ok) return c;
 	const at = now.toISOString();
 	const id = `post-${crypto.randomUUID().slice(0, 12)}`;
 	const r = await db
 		.prepare(
-			`INSERT INTO social_posts (id, week, day, format, platform, title, created_by, created_at, updated_by, updated_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`
+			`INSERT INTO social_posts (id, week, day, format, platform, title, created_by, created_at, updated_by, updated_at, account)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`
 		)
-		.bind(id, week, c.value.day, c.value.format, c.value.platform, c.value.title, by, at, by, at)
+		.bind(
+			id,
+			week,
+			c.value.day,
+			c.value.format,
+			c.value.platform,
+			c.value.title,
+			by,
+			at,
+			by,
+			at,
+			account
+		)
 		.first<Row>();
-	await audit(db, by, 'social.add', { id, week, format: c.value.format });
+	await audit(db, by, 'social.add', { id, week, format: c.value.format, account });
 	return { ok: true, post: toPost(r!) };
 }
 
@@ -159,15 +205,26 @@ export async function savePost(
 ): Promise<PostWrite> {
 	const p = await getPost(db, id);
 	if (!p) return { ok: false, problem: 'missing' };
-	const c = cleanPostEdit(raw, p.week);
+	const c = cleanPostEdit(raw, p.week, p.account);
 	if (!c.ok) return c;
 	let state = p.state;
 	if (state === 'ready' && (await safetyOf(db, c.value.media)).length) state = 'making';
+	// Youth: a changed picture list needs the people checked again, and drops Ready to Being made
+	// (never from Posted). Main cards are untouched by this.
+	const youthMediaChanged =
+		p.account === 'youth' &&
+		p.state !== 'posted' &&
+		JSON.stringify(c.value.media) !== JSON.stringify(p.media);
+	if (youthMediaChanged && state === 'ready') state = 'making';
 	const at = now.toISOString();
 	const r = await db
 		.prepare(
 			`UPDATE social_posts SET title = ?, format = ?, platform = ?, day = ?, caption = ?, next_step = ?,
-			 media = ?, state = ?, updated_by = ?, updated_at = ?
+			 media = ?, state = ?, updated_by = ?, updated_at = ?,
+			 people_checked_at = CASE WHEN ? = 1 THEN NULL ELSE people_checked_at END,
+			 people_checked_by = CASE WHEN ? = 1 THEN NULL ELSE people_checked_by END,
+			 approved_at = CASE WHEN ? = 'making' AND ? = 'ready' THEN NULL ELSE approved_at END,
+			 approved_by = CASE WHEN ? = 'making' AND ? = 'ready' THEN NULL ELSE approved_by END
 			 WHERE id = ? AND updated_at = ? AND archived_at IS NULL RETURNING *`
 		)
 		.bind(
@@ -181,6 +238,12 @@ export async function savePost(
 			state,
 			by,
 			at,
+			youthMediaChanged ? 1 : 0,
+			youthMediaChanged ? 1 : 0,
+			state,
+			p.state,
+			state,
+			p.state,
 			id,
 			expectedUpdatedAt
 		)

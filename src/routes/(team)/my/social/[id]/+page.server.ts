@@ -9,6 +9,16 @@ import { env } from 'cloudflare:workers';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { requireCan } from '#lib/server/guards.js';
+import { requireYouthOn, youthAccountOn } from '#lib/server/hub-settings.js';
+import { gateCard } from '#lib/server/social-gate.js';
+import { moveYouthPost, youthSafety } from '#lib/server/social-youth.js';
+import { youthActions } from '#lib/server/social-youth-actions.js';
+import {
+	CHANGE_NOTE_MAX,
+	TAKEDOWN_REASONS,
+	YOUTH_MOVE_WORDS,
+	captionPrompts
+} from '#lib/social-youth.js';
 import { getSocialLists } from '#lib/server/social-lists.js';
 import { shotListOf } from '#lib/social-lists.js';
 import { getClip, getSermon, giveOk, takeBackOk } from '#lib/server/social-clips.js';
@@ -30,6 +40,7 @@ import {
 	CAPTION_REMINDER,
 	FORMATS,
 	MOVE_WORDS,
+	PLATFORMS_FOR,
 	POST_PROBLEM_WORDS,
 	firstOf,
 	formatDef,
@@ -42,17 +53,23 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params, depends }) => {
 	depends('social:post');
-	const { rota } = requireCan(locals, 'social.read', url);
 	const post = await getPost(env.DB, params.id);
+	// A youth card needs the switch (404 while off) and social.youth.make; a Main card needs
+	// social.read as always, so a youth creator gets a 403 on a Main card.
+	const youth = post?.account === 'youth';
+	if (youth) await requireYouthOn(env.DB);
+	const { rota } = requireCan(locals, youth ? 'social.youth.make' : 'social.read', url);
 	if (!post) error(404, 'That post is not on the board any more.');
-	const [lists, choices, safety] = await Promise.all([
+	const [lists, choices, safety, ysafe] = await Promise.all([
 		getSocialLists(env.DB),
 		mediaChoices(env.DB),
-		safetyOf(env.DB, post.media)
+		safetyOf(env.DB, post.media),
+		youth ? youthSafety(env.DB, post) : null
 	]);
+	const canYouthApprove = youth && can(locals.roles, 'social.youth.approve');
 	const [clip, shoot] = await Promise.all([
-		post.clipId ? getClip(env.DB, post.clipId, true) : null,
-		post.shootId ? getShoot(env.DB, post.shootId) : null
+		!youth && post.clipId ? getClip(env.DB, post.clipId, true) : null,
+		!youth && post.shootId ? getShoot(env.DB, post.shootId) : null
 	]);
 	const sermon = clip ? await getSermon(env.DB, clip.week) : null;
 	const checklistKey = formatDef(post.format).checklist;
@@ -75,8 +92,38 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 			ticks: post.ticks,
 			carriedFrom: post.carriedFrom,
 			posted: post.postedAt ? { at: post.postedAt, by: firstOf(post.postedBy) } : null,
-			updatedAt: post.updatedAt
+			updatedAt: post.updatedAt,
+			account: post.account,
+			checkAsked: post.checkAskedAt
+				? { at: post.checkAskedAt, by: firstOf(post.checkAskedBy) }
+				: null,
+			peopleChecked: post.peopleCheckedAt
+				? { at: post.peopleCheckedAt, by: firstOf(post.peopleCheckedBy) }
+				: null,
+			approved: post.approvedAt ? { at: post.approvedAt, by: firstOf(post.approvedBy) } : null,
+			changeNote: post.changeNote,
+			takenDown: post.takenDownAt
+				? { at: post.takenDownAt, by: firstOf(post.takenDownBy), reason: post.takenDownReason }
+				: null
 		},
+		// The youth account: what this person may do, and what stands between the card and Ready.
+		account: post.account,
+		youthOn: youth ? true : await youthAccountOn(env.DB),
+		canYouthMake: can(locals.roles, 'social.youth.make') && youth,
+		canYouthApprove,
+		canMain: can(locals.roles, 'social.read'),
+		platforms: PLATFORMS_FOR[post.account],
+		prompts: youth ? captionPrompts(post.caption) : [],
+		youthSafety: ysafe
+			? {
+					checklistDone: ysafe.checklistDone,
+					peopleChecked: ysafe.peopleChecked,
+					ok: ysafe.ok
+				}
+			: null,
+		worry: youth ? lists.youthWorry : [],
+		takedownReasons: youth ? TAKEDOWN_REASONS : [],
+		changeNoteMax: CHANGE_NOTE_MAX,
 		clip: clip
 			? {
 					id: clip.id,
@@ -102,8 +149,10 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		},
 		days: weekDays(post.week),
 		formats: FORMATS.map((f) => ({ key: f.key, label: f.label, hint: f.hint })),
-		steps: checklistKey ? lists.checklists[checklistKey] : [],
-		hooks: lists.hooks.filter((h) => !h.fits || h.fits === 'any' || h.fits === post.format),
+		steps: youth ? lists.youthCheck : checklistKey ? lists.checklists[checklistKey] : [],
+		hooks: (youth ? lists.youthHooks : lists.hooks).filter(
+			(h) => !h.fits || h.fits === 'any' || h.fits === post.format
+		),
 		captions: lists.captions,
 		reminder: CAPTION_REMINDER,
 		/** The items on this post (in order), with what the picker knows of them. */
@@ -112,7 +161,7 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		),
 		choices,
 		safety,
-		canManage: can(locals.roles, 'social.manage'),
+		canManage: youth ? false : can(locals.roles, 'social.manage'),
 		/** Coordinators can open an item in the media library to clear it. */
 		canLibrary: can(locals.roles, 'media.upload')
 	};
@@ -122,7 +171,7 @@ const text = (f: FormData, k: string) => String(f.get(k) ?? '');
 
 export const actions: Actions = {
 	save: async ({ request, locals, url, params }) => {
-		const { rota } = requireCan(locals, 'social.read', url);
+		const { rota } = await gateCard(locals, url, params.id);
 		const f = await request.formData();
 		const r = await savePost(
 			env.DB,
@@ -152,7 +201,7 @@ export const actions: Actions = {
 	},
 
 	tick: async ({ request, locals, url, params }) => {
-		const { rota } = requireCan(locals, 'social.read', url);
+		const { rota } = await gateCard(locals, url, params.id);
 		const f = await request.formData();
 		const ok = await tickStep(env.DB, params.id, text(f, 'step'), f.get('on') === 'on', rota);
 		if (!ok) return fail(400, { message: 'That tick did not save. Try again.' });
@@ -160,7 +209,18 @@ export const actions: Actions = {
 	},
 
 	move: async ({ request, locals, url, params }) => {
-		const { rota } = requireCan(locals, 'social.read', url);
+		const { rota, account } = await gateCard(locals, url, params.id);
+		if (account === 'youth') {
+			const y = await moveYouthPost(
+				env.DB,
+				params.id,
+				text(await request.formData(), 'to'),
+				rota,
+				can(locals.roles, 'social.youth.approve')
+			);
+			if (!y.ok) return fail(400, { message: YOUTH_MOVE_WORDS[y.problem] });
+			return { moved: y.post.state };
+		}
 		const r = await movePost(
 			env.DB,
 			params.id,
@@ -173,33 +233,42 @@ export const actions: Actions = {
 	},
 
 	take: async ({ locals, url, params }) => {
-		const { rota } = requireCan(locals, 'social.read', url);
+		const { rota } = await gateCard(locals, url, params.id);
 		if (!(await setMaker(env.DB, params.id, rota, true)))
 			return fail(400, { message: 'Someone is already making this one.' });
 		return { taken: true };
 	},
 
 	letgo: async ({ locals, url, params }) => {
-		const { rota } = requireCan(locals, 'social.read', url);
+		const { rota } = await gateCard(locals, url, params.id);
 		if (!(await setMaker(env.DB, params.id, rota, false)))
 			return fail(400, { message: 'You are not the one making this.' });
 		return { letgo: true };
 	},
 
 	carry: async ({ locals, url, params }) => {
-		const { rota } = requireCan(locals, 'social.manage', url);
+		const { rota } = await gateCard(locals, url, params.id, 'approve');
 		const r = await carryPost(env.DB, params.id, rota);
 		if (!r.ok) return fail(400, { message: 'Only a post not yet posted can move to next week.' });
 		redirect(303, `/my/social?week=${r.post.week}`);
 	},
 
 	archive: async ({ locals, url, params }) => {
-		const { rota } = requireCan(locals, 'social.manage', url);
+		const { rota } = await gateCard(locals, url, params.id, 'approve');
 		const p = await getPost(env.DB, params.id);
 		if (!p || !(await archivePost(env.DB, params.id, rota)))
 			return fail(400, { message: MOVE_WORDS.missing });
 		redirect(303, `/my/social?week=${p.week}`);
 	},
+
+	/** Youth: "Ask for a check", "Needs a change", "People checked", "Taken down". */
+	askCheck: async ({ locals, url, params }) => youthActions.askCheck(locals, url, params.id),
+	needsChange: async ({ request, locals, url, params }) =>
+		youthActions.needsChange(locals, url, params.id, await request.formData()),
+	peopleChecked: async ({ request, locals, url, params }) =>
+		youthActions.peopleChecked(locals, url, params.id, await request.formData()),
+	takeDown: async ({ request, locals, url, params }) =>
+		youthActions.takeDown(locals, url, params.id, await request.formData()),
 
 	/** The preacher's OK (clips.approve). */
 	giveOk: async ({ locals, url, params }) => {
@@ -222,6 +291,9 @@ export const actions: Actions = {
 	/** "Ask for a shoot": drafts one on the shoot board, linked to this card once. */
 	shoot: async ({ request, locals, url, params }) => {
 		const { rota } = requireCan(locals, 'social.manage', url);
+		// Shoot drafting is Main only: a youth card never asks for a shoot.
+		if ((await getPost(env.DB, params.id))?.account === 'youth')
+			return fail(400, { shootMessage: 'A youth post does not ask for a shoot here.' });
 		const f = await request.formData();
 		const r = await draftShoot(
 			env.DB,

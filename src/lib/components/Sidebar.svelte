@@ -27,6 +27,7 @@
 	const path = $derived(page.url.pathname);
 	const roles = $derived(page.data.myRoles);
 	const canTeam = $derived(can(roles, 'team.enter'));
+	const youthOn = $derived(page.data.youthOn === true);
 	const canAdmin = $derived(can(roles, 'admin.enter'));
 	const canWorship = $derived(can(roles, 'worship.enter'));
 	// Someone with only a worship role has no Sundays: every page outside the editors is the
@@ -63,7 +64,7 @@
 	const worshipNow = $derived(workspace === 'worship');
 	const areas = $derived.by(() => {
 		const items = (worshipNow ? worshipWorkspace : canTeam ? teamWorkspace : guestWorkspace).filter(
-			(i) => !i.cap || can(roles, i.cap)
+			(i) => (!i.cap || can(roles, i.cap)) && (!i.youth || youthOn)
 		);
 		return NAV_SECTIONS.map((s) => ({
 			id: s.id,

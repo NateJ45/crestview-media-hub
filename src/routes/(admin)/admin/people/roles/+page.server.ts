@@ -9,19 +9,27 @@ import { isGrantRole } from '#lib/server/access.js';
 import { getMeta, listPeople } from '#lib/server/db.js';
 import { grantRole, listGrants, revokeGrant } from '#lib/server/role-grants.js';
 import { requireCan } from '#lib/server/guards.js';
-import { addPerson, ROLE_SAID, rolesScreen, signInTimes } from '#lib/server/roles-screen.js';
+import { youthAccountOn } from '#lib/server/hub-settings.js';
+import {
+	addPerson,
+	ROLE_SAID,
+	YOUTH_OFF_WORDS,
+	rolesScreen,
+	signInTimes
+} from '#lib/server/roles-screen.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'roles.manage', url);
 	depends('rota:data');
-	const [people, meta, grants, signIns] = await Promise.all([
+	const [people, meta, grants, signIns, youthOn] = await Promise.all([
 		listPeople(env.DB),
 		getMeta(env.DB),
 		listGrants(env.DB),
-		signInTimes(env.DB)
+		signInTimes(env.DB),
+		youthAccountOn(env.DB)
 	]);
-	return rolesScreen(people, meta?.setup?.coordinators, env.ADMIN_EMAILS, grants, signIns);
+	return rolesScreen(people, meta?.setup?.coordinators, env.ADMIN_EMAILS, grants, signIns, youthOn);
 };
 
 export const actions: Actions = {
@@ -37,6 +45,7 @@ export const actions: Actions = {
 		const match = screen.people.find((p) => p.rota.toLowerCase() === person.toLowerCase());
 		if (!match) return fail(400, { message: 'Choose someone from the list.' });
 		const r = await grantRole(env.DB, { subject: match.rota, kind: 'rota', role }, rota);
+		if (!r.ok && r.reason === 'youth-off') return fail(400, { message: YOUTH_OFF_WORDS });
 		if (!r.ok) {
 			return fail(r.reason === 'exists' ? 409 : 400, {
 				message:

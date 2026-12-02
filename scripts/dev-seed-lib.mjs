@@ -403,6 +403,76 @@ export function seedSql(now = new Date()) {
 		);
 	});
 
+	// The youth account (local only: the seed refuses a remote database). The hub setting is
+	// switched on, a placeholder student (creator) and adult (approver) are granted, and four
+	// youth cards sit on this week's youth board: waiting for a check, sent back with a note,
+	// approved (Ready to post) and posted. Placeholder names and words only.
+	out.push(
+		...documentSql('settings', 'hub', 'Hub settings', '', { youthAccount: true }, now),
+		`INSERT INTO role_grants (subject, kind, role, granted_by, granted_at, name) SELECT 'jordan@example.com', 'email', 'youthCreator', ${q(SEED_NAME)}, ${at}, 'Jordan' WHERE NOT EXISTS (SELECT 1 FROM role_grants WHERE kind = 'email' AND subject = 'jordan@example.com' AND role = 'youthCreator' AND revoked_at IS NULL);`,
+		`INSERT INTO role_grants (subject, kind, role, granted_by, granted_at, name) SELECT 'pat@example.com', 'email', 'youthApprover', ${q(SEED_NAME)}, ${at}, 'Pat' WHERE NOT EXISTS (SELECT 1 FROM role_grants WHERE kind = 'email' AND subject = 'pat@example.com' AND role = 'youthApprover' AND revoked_at IS NULL);`
+	);
+	const YOUTH_TICKS = [
+		'ycheck-location',
+		'ycheck-after',
+		'ycheck-identity',
+		'ycheck-names',
+		'ycheck-yes',
+		'ycheck-music',
+		'ycheck-13',
+		'ycheck-tiktok',
+		'ycheck-comments',
+		'ycheck-dm'
+	];
+	[
+		[
+			'seed-youth-recap',
+			1,
+			'photo-dump',
+			'both',
+			'Youth night recap (placeholder)',
+			'making',
+			[],
+			'asked'
+		],
+		[
+			'seed-youth-poll',
+			2,
+			'other',
+			'instagram',
+			'Poll: pizza or games (placeholder)',
+			'making',
+			[],
+			'sent-back'
+		],
+		[
+			'seed-youth-trivia',
+			3,
+			'carousel',
+			'tiktok',
+			'Bible trivia (placeholder)',
+			'ready',
+			YOUTH_TICKS,
+			'approved'
+		],
+		[
+			'seed-youth-serve',
+			0,
+			'event',
+			'both',
+			'Serve day (placeholder)',
+			'posted',
+			YOUTH_TICKS,
+			'approved'
+		]
+	].forEach(([id, plus, format, platform, title, state, ticks, how]) => {
+		const posted = state === 'posted';
+		const approved = how === 'approved';
+		out.push(
+			`INSERT INTO social_posts (id, account, week, day, format, platform, title, state, maker, caption, ticks, posted_at, posted_by, check_asked_at, check_asked_by, people_checked_at, people_checked_by, approved_at, approved_by, change_note, created_by, created_at, updated_by, updated_at) VALUES (${q(id)}, 'youth', ${q(wk)}, ${q(wd(plus))}, ${q(format)}, ${q(platform)}, ${q(title)}, ${q(state)}, 'Jordan', 'Placeholder caption for a youth post.', ${j(ticks)}, ${posted ? at : 'NULL'}, ${posted ? q('Pat') : 'NULL'}, ${how === 'asked' ? at : 'NULL'}, ${how === 'asked' ? q('Jordan') : 'NULL'}, ${approved ? at : 'NULL'}, ${approved ? q('Pat') : 'NULL'}, ${approved ? at : 'NULL'}, ${approved ? q('Pat') : 'NULL'}, ${how === 'sent-back' ? q('Placeholder note: shorten the first line.') : "''"}, 'Jordan', ${at}, 'Jordan', ${at}) ON CONFLICT (id) DO NOTHING;`
+		);
+	});
+
 	// The social look-back: the three months before this one (views per day typed by hand) and
 	// three placeholder best posts for last month, one marked worth reposting. Month rows are
 	// keyed by month and highlight ids are fixed, so a re-run adds nothing new.

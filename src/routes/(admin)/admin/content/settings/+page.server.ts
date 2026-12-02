@@ -61,6 +61,7 @@ export const actions: Actions = {
 				CheckedKey,
 				boolean
 			>,
+			youthAccount: f.has('youthAccount'),
 			note: text(f, 'note').replace(/\s+/g, ' ').trim().slice(0, DOC_LIMITS.note)
 		};
 		const checked = validateHubSettings(values);

@@ -26,6 +26,7 @@ const TABLES = [
 	'shoots',
 	'shoot_claims',
 	'social_posts',
+	'role_grants',
 	'social_months',
 	'social_highlights',
 	'social_sermons',
@@ -43,7 +44,7 @@ describe('dev seed', () => {
 			.prepare('SELECT DISTINCT kind FROM documents')
 			.all()
 			.map((r) => r.kind);
-		expect(kinds.sort()).toEqual(['announcement', 'checklist', 'course', 'meeting']);
+		expect(kinds.sort()).toEqual(['announcement', 'checklist', 'course', 'meeting', 'settings']);
 		for (const t of TABLES) expect(count(db, t), t).toBeGreaterThan(0);
 		const before = TABLES.map((t) => count(db, t));
 		db.exec(seedSql(new Date('2026-12-08T10:00:00Z')).join('\n'));
@@ -65,6 +66,29 @@ describe('dev seed', () => {
 		};
 		expect([w.title, d.title]).toEqual(['Edited', 'Edited']);
 		expect(SEED_NAME).toBe('Dev seed');
+	});
+	it('seeds a youth sample: the switch, two grants and four youth cards', () => {
+		const db = freshDb();
+		db.exec(seedSql(new Date('2026-12-01T10:00:00Z')).join('\n'));
+		const on = db
+			.prepare(`SELECT published_meta AS m FROM documents WHERE kind = 'settings' AND slug = 'hub'`)
+			.get() as { m: string };
+		expect(JSON.parse(on.m).youthAccount).toBe(true);
+		const roles = db
+			.prepare(`SELECT role FROM role_grants WHERE revoked_at IS NULL ORDER BY role`)
+			.all()
+			.map((r) => r.role);
+		expect(roles).toEqual(['youthApprover', 'youthCreator']);
+		const cards = db
+			.prepare(`SELECT id, state FROM social_posts WHERE account = 'youth' ORDER BY id`)
+			.all();
+		expect(cards.map((c) => c.id)).toEqual([
+			'seed-youth-poll',
+			'seed-youth-recap',
+			'seed-youth-serve',
+			'seed-youth-trivia'
+		]);
+		expect(count(db, 'social_posts')).toBeGreaterThan(cards.length);
 	});
 	it('makes a valid PNG', () => {
 		const png = placeholderPng(8, 4, [1, 2, 3]);

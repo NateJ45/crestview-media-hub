@@ -7,7 +7,7 @@
 import {
 	DEFAULT_SOCIAL_LISTS,
 	SOCIAL_LIST_KIND,
-	SOCIAL_LISTS,
+	ALL_SOCIAL_LISTS,
 	defaultItems,
 	socialList,
 	readSocialItems,
@@ -41,7 +41,7 @@ export async function getSocialLists(db: D1Database): Promise<SocialLists> {
 			.all<{ slug: string; meta: string | null }>();
 		const metas: Partial<Record<SocialListKey, unknown>> = {};
 		for (const r of results) {
-			const def = SOCIAL_LISTS.find((l) => l.slug === r.slug);
+			const def = ALL_SOCIAL_LISTS.find((l) => l.slug === r.slug);
 			if (!def || !r.meta) continue;
 			try {
 				metas[def.key] = JSON.parse(r.meta);
