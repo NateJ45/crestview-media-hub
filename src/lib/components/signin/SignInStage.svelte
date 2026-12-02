@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The sign-in screens in the public display style (round 2, after Details Grail and Ando):
-	// one quiet navy stage, the same inset panel as the /try closing band, under the corner
-	// controls. Left: two step dots (Email, then Code, each with its word), a big title and the
+	// one quiet navy stage, the same inset panel as the /try closing band, starting just below the
+	// corner controls (which stay ink on the page colour). Left: two step dots (Email, then Code, each with its word), a big title and the
 	// line under it. Right: the screen's form. No glow, no picture: the one large field is the
 	// thing to look at.
 	import type { Snippet } from 'svelte';
@@ -24,7 +24,7 @@
 	const STEPS = ['Your email', 'The code'] as const;
 </script>
 
-<section class="band" aria-labelledby="signin-h">
+<section class="band pub-on-stage" aria-labelledby="signin-h">
 	<div class="panel">
 		<div class="in">
 			<div class="words">
@@ -45,15 +45,15 @@
 </section>
 
 <style>
+	/* The panel starts under the corner controls, so they stay on the page colour (ink corners). */
 	.band {
-		padding: var(--pub-panel-inset);
+		padding: var(--topline-h) var(--pub-panel-inset) var(--pub-panel-inset);
 	}
 	.panel {
 		display: flex;
 		align-items: center;
-		min-height: calc(100svh - 2 * var(--pub-panel-inset));
-		padding-block: max(var(--pub-section), calc(var(--topline-h) + var(--s-8)))
-			max(var(--pub-section), var(--dock-clear));
+		min-height: calc(100svh - var(--topline-h) - var(--pub-panel-inset));
+		padding-block: var(--pub-section-tight) max(var(--pub-section-tight), var(--dock-clear));
 		border-radius: 24px;
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
@@ -127,7 +127,7 @@
 	}
 
 	/* Shared by the sign-in screens: problems in the status tint pair (they keep their contrast on
-	   the navy), and the buttons as the closing band draws them (white, or an outline). */
+	   the navy), and the buttons in a row (their colours come from .pub-on-stage in app.css). */
 	.band :global(.si-note) {
 		justify-self: start;
 		margin: 0;
@@ -151,35 +151,6 @@
 	.band :global(.si-actions .btn) {
 		flex: 1 1 14rem;
 	}
-	.band :global(.btn.primary) {
-		background: var(--pub-on-stage);
-		color: var(--pub-stage);
-	}
-	.band :global(.btn.secondary),
-	.band :global(.btn.quiet) {
-		background: transparent;
-		color: var(--pub-on-stage);
-		box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pub-on-stage) 70%, transparent);
-	}
-	.band :global(.btn.quiet) {
-		box-shadow: none;
-		text-decoration: underline;
-		text-underline-offset: 3px;
-	}
-	@media (hover: hover) {
-		.band :global(.btn.primary:hover) {
-			background: color-mix(in srgb, var(--pub-on-stage) 88%, var(--pub-stage));
-		}
-		.band :global(.btn.secondary:hover),
-		.band :global(.btn.quiet:hover) {
-			background: color-mix(in srgb, var(--pub-on-stage) 10%, transparent);
-		}
-	}
-	.band :global(.btn:focus-visible) {
-		outline: 3px solid var(--pub-on-stage);
-		outline-offset: 3px;
-	}
-
 	@media (min-width: 640px) {
 		.band :global(.si-actions .btn) {
 			flex: 0 0 auto;
