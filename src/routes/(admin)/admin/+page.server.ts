@@ -8,6 +8,7 @@ import { gapActions } from '#lib/server/gap-actions.js';
 import { backupStatus } from '#lib/server/backup.js';
 import { enquiryJobLine, listEnquiries, setEnquiryStatus } from '#lib/server/enquiries.js';
 import { stoppingFaults } from '#lib/server/faults.js';
+import { loadOrderAlerts } from '#lib/server/worship-watch.js';
 import { todayIso } from '#lib/server/db.js';
 import { withoutGuardian } from '#lib/server/minors.js';
 import { recapDays } from '#lib/server/recap.js';
@@ -48,7 +49,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		noGuardian,
 		swaps,
 		flags,
-		clips
+		clips,
+		orderAlerts
 	] = await Promise.all([
 		overviewOnce(locals, env.DB, today, { fresh: true }),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
@@ -72,7 +74,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// Library documents flagged as out of date (library.manage).
 		can(locals.roles, 'library.manage') ? openFlagCount(env.DB) : 0,
 		// Sermon clips waiting for the preacher's OK (clips.approve).
-		can(locals.roles, 'clips.approve') ? countClipsWaiting(env.DB) : 0
+		can(locals.roles, 'clips.approve') ? countClipsWaiting(env.DB) : 0,
+		// The coming day's order of worship has not come in or did not read well (worship.manage).
+		can(locals.roles, 'worship.manage') ? loadOrderAlerts(env.DB) : []
 	]);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
@@ -105,6 +109,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		swaps,
 		flags,
 		clips,
+		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),
 		canEdit: can(locals.roles, 'rota.edit')
 	};
 };

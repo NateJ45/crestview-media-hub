@@ -108,7 +108,7 @@ export async function loadOrder(
 			}
 			const parsed: ParsedOrder = d.parsed;
 			week[s] = {
-				order: weekOrder(s, parsed, s === 'Traditional' ? chart : null, usual[s]),
+				order: weekOrder(s, parsed, s === 'Traditional' ? chart : null, usual[s], d.text),
 				receivedAt: d.receivedAt,
 				header: parsed.header,
 				unplaced: parsed.unplaced ?? 0,

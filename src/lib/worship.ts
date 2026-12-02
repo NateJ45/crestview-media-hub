@@ -10,6 +10,7 @@ import { defaultOrder } from './order-doc.js';
 import type { Setup } from './rota-types.js';
 import { serviceTime, type ServiceName } from './team.js';
 import type { JobTone } from './team.js';
+import { itemWords } from './worship-words.js';
 
 export type WorshipKind = 'order' | 'blocking' | 'other';
 export const WORSHIP_KINDS: WorshipKind[] = ['order', 'blocking', 'other'];
@@ -677,27 +678,36 @@ export function weekOrder(
 	order: ParsedOrder,
 	blocking?: ParsedBlocking | null,
 	/** The published usual order, for the cues; the code order when not given. */
-	usual: ServiceOrder = ORDERS[service]
+	usual: ServiceOrder = ORDERS[service],
+	/** The order document's full words (worship-text.ts), for each item's own words. */
+	text?: string | null
 ): ServiceOrder {
+	const words = itemWords(text, order.items, order.readBy === 'ai');
 	const whereAt = blocking ? blocking.head.findIndex((h) => /where/i.test(h)) : -1;
 	const detailAt = blocking ? blocking.head.findIndex((h) => /detail/i.test(h)) : -1;
 	let next = 0;
 	let streamed = false;
-	const items = order.items.map((line) => {
+	const items = order.items.map((line, n) => {
 		const cues = cuesFor(service, line.heading, usual);
 		if (cues.stream && /go live/i.test(cues.stream)) {
 			if (streamed) delete cues.stream;
 			streamed = true;
 		}
 		let where = line.where ?? '';
-		if (!where && blocking && whereAt >= 0) {
+		// The blocking chart's row for this item, as written: every cell that says something,
+		// beside its column's name. The first cell is left out: it names the item, as the title does.
+		let chart: { label: string; value: string }[] | undefined;
+		if (blocking) {
 			for (let k = next; k < Math.min(blocking.rows.length, next + 4); k++) {
 				const row = blocking.rows[k];
 				if (
 					sameItem(row[0] ?? '', line.heading) &&
 					sameDetail(detailAt >= 0 ? (row[detailAt] ?? '') : '', line.title)
 				) {
-					where = blocking.rows[k][whereAt] ?? '';
+					if (!where && whereAt >= 0) where = row[whereAt] ?? '';
+					chart = row
+						.map((value, i) => ({ label: blocking.head[i] ?? '', value }))
+						.filter((c, i) => i > 0 && c.value);
 					next = k + 1;
 					break;
 				}
@@ -705,7 +715,16 @@ export function weekOrder(
 		}
 		const title = headingLabel(line.heading) + (line.hymn ? ` (${line.hymn})` : '');
 		const detail = [line.title, ...line.notes].map(withoutEmptyLabel).filter(Boolean).join(' · ');
-		return { title, kind: line.kind, cues, detail, who: line.who, where };
+		return {
+			title,
+			kind: line.kind,
+			cues,
+			detail,
+			who: line.who,
+			where,
+			...(words[n] ? { words: words[n]! } : {}),
+			...(chart?.length ? { chart } : {})
+		};
 	});
 	return {
 		service,

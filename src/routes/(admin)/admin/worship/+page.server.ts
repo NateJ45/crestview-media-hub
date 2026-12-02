@@ -23,13 +23,17 @@ import {
 	safeFileName
 } from '#lib/server/worship-docs.js';
 import { orderAiFor, setWorshipAi, worshipAiState } from '#lib/server/worship-ai.js';
+import { loadOrderAlerts, markWorshipChecked } from '#lib/server/worship-watch.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'worship.read', url);
 	const docs = await docsSince(env.DB, addDays(todayIso(), -35));
 	const sundays = [...new Set(docs.map((d) => d.sunday))];
+	// The early warning about the coming day's order, for the people who can act on it.
+	const alerts = can(locals.roles, 'worship.manage') ? await loadOrderAlerts(env.DB) : [];
 	return {
+		alerts: alerts.map((a) => ({ title: a.title, detail: a.detail, docId: a.docId ?? null })),
 		// The AI reader's switch: only for the people who may switch it (worship.ai, admins).
 		ai: can(locals.roles, 'worship.ai') ? await worshipAiState(env.DB, env) : null,
 		sundays: sundays.map((sunday) => ({
@@ -46,6 +50,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 							: `${d.parsed.rows.length} rows read`
 						: null,
 					words: !!d.text,
+					// A coordinator pressed "Looks right" since it was last read.
+					checkedBy: d.checkedBy,
+					// The early warning is about this file: the menu offers "Looks right".
+					alert: alerts.some((a) => a.docId === d.id),
 					updatedAt: d.updatedAt,
 					updatedBy: d.updatedBy
 				}))
@@ -106,6 +114,14 @@ export const actions: Actions = {
 		if (r === 'missing')
 			return fail(409, { problem: 'The stored file is missing. Ask Nathan to import it again.' });
 		return { done: 'Read again.' };
+	},
+	// "Looks right": the early warning about how this file read can rest (worship-watch.ts).
+	checked: async ({ locals, url, request }) => {
+		const w = requireCan(locals, 'worship.manage', url);
+		const ok = await markWorshipChecked(env.DB, idOf(await request.formData()), by(w));
+		return ok
+			? { done: 'Marked as looked at. It will ask again if the file is read again or replaced.' }
+			: fail(404, { problem: 'That file is not here any more.' });
 	},
 	rereadAll: async ({ locals, url }) => {
 		const w = requireCan(locals, 'worship.manage', url);

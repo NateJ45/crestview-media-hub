@@ -34,7 +34,8 @@ export type ForYouKind =
 	| 'swap-open'
 	| 'swap-news'
 	| 'swap-approve'
-	| 'fault';
+	| 'fault'
+	| 'worship-order';
 
 export type NoticeGroup = 'schedule' | 'requests' | 'updates' | 'meetings';
 /** Needs an answer / heads up / FYI. */
@@ -118,7 +119,10 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	'swap-open': meta('requests', 'heads', 'team', 'pp', 'Swap offered'),
 	'swap-news': meta('requests', 'heads', 'check', 'pp', 'Your swap'),
 	'swap-approve': coord('requests', 'answer', 'team', 'pp', 'Swap to approve'),
-	fault: coord('requests', 'answer', 'alert', 'warn', 'Fault', true)
+	fault: coord('requests', 'answer', 'alert', 'warn', 'Fault', true),
+	// The coming day's order has not come in or did not read well (worship-watch.ts): a
+	// heads-up, in the hub only, never pushed.
+	'worship-order': coord('requests', 'heads', 'book', 'pp', 'Order of worship')
 };
 
 function meta(

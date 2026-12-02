@@ -36,6 +36,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import PlannerDocs from './PlannerDocs.svelte';
+	import ItemWords from './ItemWords.svelte';
 	import { editLinkFor } from '#lib/content-registry.js';
 	import { firstJob, firstService, kindLabel, numbered } from '#lib/content/order.js';
 	import {
@@ -137,6 +138,8 @@
 	const framed = $derived(!!run && !(wide && view === 'grid'));
 	let sel = $state(0);
 	let expanded = $state(false);
+	/** The "Words" fold in the cue panel: once opened it stays open from item to item. */
+	let wordsOpen = $state(false);
 	let dockH = $state(0);
 	let tabsH = $state(56);
 	let gridEl = $state<HTMLElement>();
@@ -795,6 +798,7 @@
 											{/if}
 											<h3 class="ins-h">What each job does here</h3>
 											{@render cueRows(false)}
+											<ItemWords words={cur.words} chart={cur.chart} bind:open={wordsOpen} panel />
 										</div>
 									{/key}
 									{#if !mineHere && data.mine.length && !worship}
@@ -818,7 +822,10 @@
 					>
 						{#if expanded}
 							<div class="dock-more" in:rise={{ duration: 170, y: 10 }}>
-								{#key at}{@render cueRows(true)}{/key}
+								{#key at}
+									{@render cueRows(true)}
+									<ItemWords words={cur.words} chart={cur.chart} bind:open={wordsOpen} panel />
+								{/key}
 							</div>
 						{/if}
 						<div class="dock-bar" data-tour="order-inspector">
@@ -939,6 +946,7 @@
 															{:else}
 																<p class="meta">Nothing new for {JOB_NAMES[job]}</p>
 															{/if}
+															<ItemWords words={i.words} chart={i.chart} />
 														</div>
 													</li>
 												{/each}

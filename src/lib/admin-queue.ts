@@ -4,6 +4,7 @@
 
 export type QueueKey =
 	| 'faults'
+	| 'order'
 	| 'guardian'
 	| 'cant'
 	| 'swaps'
@@ -31,6 +32,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	sync: { kind: 'Sheet', when: 'today' },
 	faults: { kind: 'Fault', when: 'today' },
 	guardian: { kind: 'Under 18', when: 'today' },
+	order: { kind: 'Order', when: 'sunday' },
 	cant: { kind: 'Cover', when: 'sunday' },
 	swaps: { kind: 'Swap', when: 'sunday' },
 	offers: { kind: 'Offer', when: 'sunday' },
@@ -87,6 +89,8 @@ export interface QueueInput {
 	noGuardian?: string[];
 	/** Swaps two people agreed, waiting on a coordinator (swaps.approve): the sentence for each. */
 	swaps?: { title: string }[];
+	/** Early warnings about the coming day's order of worship (worship-watch.ts, worship.manage). */
+	orderAlerts?: { title: string; detail: string }[];
 }
 
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -136,6 +140,17 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: one ? 'Marked under 18. Add who to call.' : 'Add who to call for each.',
 			href: one ? `/admin/people/${encodeURIComponent(first)}#under-18` : '/admin/people/under-18',
 			icon: 'user'
+		});
+	}
+	if (q.orderAlerts?.length) {
+		const [first] = q.orderAlerts;
+		const one = q.orderAlerts.length === 1;
+		out.push({
+			key: 'order',
+			title: one ? first.title : `${q.orderAlerts.length} things to check on the order of worship`,
+			detail: one ? first.detail : `Starting with: ${first.title}.`,
+			href: '/admin/worship',
+			icon: 'book'
 		});
 	}
 	if (q.cant.length) {
@@ -296,6 +311,8 @@ export interface QueueSource {
 	noGuardian?: string[];
 	/** Only read for people with `swaps.approve`. */
 	swaps?: { title: string }[];
+	/** Only read for people with `worship.manage`. */
+	orderAlerts?: { title: string; detail: string }[];
 }
 
 /**
@@ -342,6 +359,7 @@ export function queueInputFrom(
 		faults: d.faults ?? [],
 		misses: d.misses ?? [],
 		noGuardian: d.noGuardian ?? [],
-		swaps: d.swaps ?? []
+		swaps: d.swaps ?? [],
+		orderAlerts: d.orderAlerts ?? []
 	};
 }

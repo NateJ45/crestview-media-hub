@@ -36,6 +36,13 @@ export interface OrderItem {
 	who?: string;
 	/** This week's order only: where, from the blocking chart. */
 	where?: string;
+	/**
+	 * This week's order only: the planner's own words under this item, cut from her document as
+	 * written (#lib/worship-words.ts; the stored text's shape, drawn by DocText). Absent = none.
+	 */
+	words?: string;
+	/** This week's order only: the blocking chart's row for this item, cell by cell as written. */
+	chart?: { label: string; value: string }[];
 }
 
 export interface OrderSection {
