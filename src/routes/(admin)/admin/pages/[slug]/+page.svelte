@@ -86,6 +86,8 @@
 	let previewEl = $state<HTMLElement>();
 
 	const label = $derived(data.info.label);
+	// Opened from "Edit this page" on the live site: the back link returns there.
+	const fromSite = $derived(route.url.searchParams.get('from') === 'site');
 	const isHome = $derived(data.slug === 'home');
 	const live = $derived(data.doc?.status === 'published');
 	const savedWords = $derived(data.doc ? lastSaved(data.doc.updatedAt) : '');
@@ -315,7 +317,9 @@
 <ContentEditor
 	focus
 	title={label}
-	back={{ href: '/admin/pages', label: 'All pages' }}
+	back={fromSite
+		? { href: data.info.path, label: 'Back to the page' }
+		: { href: '/admin/pages', label: 'All pages' }}
 	bar={{
 		state: dstate,
 		actions: acts,

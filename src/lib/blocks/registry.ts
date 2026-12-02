@@ -289,6 +289,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			),
 			inline('note', 'Note (open-one-at-a-time: under the list; questions: under the heading)'),
 			t('ask', 'Said in a step with no button (open-one-at-a-time style only)'),
+			later(photo('photo', 'Picture beside the heading (questions style only)')),
 			span
 		]
 	},

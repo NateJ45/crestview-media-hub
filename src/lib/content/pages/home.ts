@@ -226,7 +226,8 @@ export function homePage(): PageMeta {
 					})
 				],
 				...stepsExtras,
-				note: 'Something else on your mind? Find {coordinators} after any service, or [ask in the form](#join).'
+				note: 'Something else on your mind? Find {coordinators} after any service, or [ask in the form](#join).',
+				photo: mediaRef(photos.christmasEve)
 			},
 			{
 				id: 'roles',

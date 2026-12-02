@@ -2,7 +2,7 @@
 // only through loadMotion(), inside gsap.matchMedia() so reduced motion gets nothing at all
 // (the actions do not even load GSAP) and everything is reverted on destroy. Public pages only.
 import { loadMotion, type Motion } from './gsap.js';
-import { LINE_RISE } from './scroll-reveal.js';
+import { LINE_RISE, LINE_SPLIT } from './scroll-reveal.js';
 
 const calm = () =>
 	typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -38,8 +38,7 @@ export function lineReveal(node: HTMLElement, opts: { delay?: number; skip?: boo
 	node.setAttribute('data-lr', 'own');
 	return withMotion(({ gsap, SplitText }) => {
 		SplitText.create(node, {
-			type: 'lines',
-			mask: 'lines',
+			...LINE_SPLIT,
 			autoSplit: true,
 			onSplit(self) {
 				return gsap.from(self.lines, {

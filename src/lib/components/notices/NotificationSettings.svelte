@@ -104,14 +104,14 @@
 		padding: 0 var(--s-1) var(--s-2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: 600;
 		line-height: 1.2;
 		text-align: center;
 		vertical-align: bottom;
 	}
 	tbody th {
 		padding-right: var(--s-2);
-		font-weight: 700;
+		font-weight: 600;
 		text-align: left;
 	}
 	tbody tr + tr > * {

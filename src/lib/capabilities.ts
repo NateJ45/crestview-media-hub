@@ -15,9 +15,19 @@ export type Role = 'guest' | 'volunteer' | 'coordinator' | 'admin';
 // the AV side, the worship news, the Band and booth guides and course) and worshipLead (the
 // same, plus posts worship news and edits the worship guides).
 
-export type GrantRole = 'editor' | 'viewer' | 'worship' | 'worshipLead';
+// One more is for the Creative team (README "Social desk"): creativeLead, the person who posts
+// to Instagram and Facebook (marks Posted, moves weeks, edits the social lists). They need not
+// be a coordinator; the grant opens the coordinator frame only for the social lists.
+
+export type GrantRole = 'editor' | 'viewer' | 'worship' | 'worshipLead' | 'creativeLead';
 export type AnyRole = Role | GrantRole;
-export const GRANT_ROLES: readonly GrantRole[] = ['editor', 'viewer', 'worship', 'worshipLead'];
+export const GRANT_ROLES: readonly GrantRole[] = [
+	'editor',
+	'viewer',
+	'worship',
+	'worshipLead',
+	'creativeLead'
+];
 
 export function isGrantRole(v: unknown): v is GrantRole {
 	return GRANT_ROLES.includes(v as GrantRole);
@@ -28,7 +38,7 @@ export const CAPABILITIES = {
 	/** The team area (My Sundays and its pages): people with Sundays, not church staff off the rota. */
 	'team.enter': ['volunteer', 'coordinator', 'admin'],
 	/** Enter the coordinator area at all (its frame and sub-navigation). */
-	'admin.enter': ['coordinator', 'admin', 'editor', 'viewer', 'worshipLead'],
+	'admin.enter': ['coordinator', 'admin', 'editor', 'viewer', 'worshipLead', 'creativeLead'],
 	/** The Worship workspace (/worship): the worship team, plus coordinators and admins. */
 	'worship.enter': ['worship', 'worshipLead', 'coordinator', 'admin'],
 	/** Rota pages: overview, schedule, roster, training, Sheet checklists, setup, draft, logs, emails. */
@@ -49,7 +59,8 @@ export const CAPABILITIES = {
 		'editor',
 		'viewer',
 		'worship',
-		'worshipLead'
+		'worshipLead',
+		'creativeLead'
 	],
 	'guides.edit': ['coordinator', 'admin', 'editor'],
 	'guides.publish': ['coordinator', 'admin', 'editor'],
@@ -59,7 +70,7 @@ export const CAPABILITIES = {
 	'order.edit': ['coordinator', 'admin', 'editor', 'worshipLead'],
 	'pages.edit': ['coordinator', 'admin', 'editor'],
 	/** The All content list (/admin/content): each row shows only what the reader may edit. */
-	'content.list': ['coordinator', 'admin', 'editor', 'worshipLead'],
+	'content.list': ['coordinator', 'admin', 'editor', 'worshipLead', 'creativeLead'],
 	'pages.publish': ['coordinator', 'admin', 'editor'],
 	/** Publish the home page (the front door): admins only. */
 	'pages.publish.home': ['admin'],
@@ -101,6 +112,14 @@ export const CAPABILITIES = {
 	'shoots.read': ['volunteer', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin'],
+	// The social desk (README "Social desk"). Never the worship-only roles; church staff only
+	// for the preacher's OK on a sermon clip (a later piece of docs/SOCIAL-PLAN.md).
+	/** The week planner (/my/social): see the board, add ideas, make posts, tick checklists. */
+	'social.read': ['volunteer', 'coordinator', 'admin', 'creativeLead'],
+	/** Mark Posted, move a post to next week, archive one, edit the social lists. */
+	'social.manage': ['coordinator', 'admin', 'creativeLead'],
+	/** Give the preacher's OK on a sermon clip (not used yet: the clip picker comes later). */
+	'clips.approve': ['coordinator', 'admin', 'creativeLead', 'viewer'],
 	/** The team directory (/my/team), member profiles and their pictures: the team only. */
 	'team.directory': ['volunteer', 'coordinator', 'admin'],
 	/** Hide a member's picture or words (archive style, audited), or show them again. */
@@ -208,5 +227,6 @@ export function roleLabel(roles: readonly AnyRole[]): string {
 	if (roles.includes('viewer')) return 'Church staff';
 	if (roles.includes('worshipLead')) return 'Worship leader';
 	if (roles.includes('worship')) return 'Worship team';
+	if (roles.includes('creativeLead')) return 'Creative lead';
 	return 'Media Team';
 }

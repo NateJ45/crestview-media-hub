@@ -25,6 +25,7 @@ const TABLES = [
 	'faults',
 	'shoots',
 	'shoot_claims',
+	'social_posts',
 	'course_progress',
 	'training_progress',
 	'practice_results'

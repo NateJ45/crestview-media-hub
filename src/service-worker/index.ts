@@ -1,6 +1,7 @@
 // The app's service worker: offline for booth Sundays, an offline page, quiet updates and
 // push. What may be stored, and for whom, is decided in src/lib/sw/cache.ts (tested there).
-// An update waits until the person taps Reload (UpdateNotice.svelte): never a silent swap.
+// An update waits until the person taps Reload (UpdateNotice.svelte), unless the page is
+// already the new version (after a refresh): then it is switched in quietly, with no reload.
 // README "Install and push".
 import { self } from '$app/service-worker';
 import { immutable } from '$app/manifest';
@@ -62,6 +63,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
 	if (event.data?.type === 'skip-waiting') void self.skipWaiting();
+	// Which build this is, so a page that is already this version can switch it in quietly.
+	if (event.data?.type === 'version') event.ports[0]?.postMessage(version);
 });
 
 self.addEventListener('fetch', (event) => {

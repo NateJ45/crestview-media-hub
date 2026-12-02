@@ -134,6 +134,15 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		status: { from: 'documents', kind: 'links' }
 	},
 	{
+		id: 'social',
+		name: 'Social lists',
+		hint: 'Checklists, hooks, caption formulas and posting rules for the social desk.',
+		group: 'team',
+		href: '/admin/content/social',
+		cap: 'social.manage',
+		status: { from: 'documents', kind: 'social-list' }
+	},
+	{
 		id: 'news',
 		name: 'Team news',
 		hint: 'Short updates that show on My Sundays.',

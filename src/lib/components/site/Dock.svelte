@@ -22,6 +22,8 @@
 	import ThemeChoice from '#lib/components/ThemeChoice.svelte';
 	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
 	import { dockItems, morePages } from '#lib/content/hub.js';
+	import { resolvePhoto } from '#lib/blocks/photos.js';
+	import { photos, photoSrc, photoSrcset } from '#lib/content/photos.js';
 	import { tryHref } from '#lib/content/involved.js';
 	import { currentSection, dockOwner, isCurrent } from './helpers.js';
 
@@ -152,6 +154,21 @@
 	}
 
 	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
+
+	// Each Menu page gets a small picture beside its name (Round 2, after the catalogue's
+	// kinfolk full-screen menu). Approved photos only, through resolvePhoto: the library copy when
+	// the page loaded one, else the built-in fallback; a photo taken off the public list draws the
+	// navy panel instead. Decorative (alt ""): the name says where the link goes, and the job
+	// photos show worship, never the team at work, so they are never captioned.
+	const MENU_PHOTO: Record<string, string> = {
+		'/creative': photos.christmasEve.stem,
+		'/watch': photos.stream.stem,
+		'/learn': photos.sound.stem
+	};
+	const menuPhoto = (href: string) =>
+		MENU_PHOTO[href]
+			? resolvePhoto(`media:${MENU_PHOTO[href]}`, page.data.libraryPhotos)
+			: undefined;
 	// Every home block id, in page order; '' = above the first (the top).
 	const IDS = ['why', 'jobs', 'path', 'sunday', 'moments', 'team', 'questions', 'roles', 'join'];
 	let here = $state('');
@@ -310,14 +327,30 @@
 			<nav aria-label="More pages">
 				<ul class="places">
 					{#each morePages as p, i (p.href)}
+						{@const pic = menuPhoto(p.href)}
 						<li class="rise" style:--i={i}>
 							<a
 								href={p.href}
 								class="big"
 								aria-current={isCurrent(path, p.href) ? 'page' : undefined}
 							>
-								<span class="bt">{p.label}</span>
-								<span class="bd">{p.blurb}</span>
+								<span class="thumb" aria-hidden="true">
+									{#if pic}<img
+											src={photoSrc(pic)}
+											srcset={photoSrcset(pic)}
+											sizes="96px"
+											alt=""
+											width={pic.width}
+											height={pic.height}
+											loading="lazy"
+											decoding="async"
+											style:object-position={pic.position}
+										/>{/if}
+								</span>
+								<span class="words">
+									<span class="bt">{p.label}</span>
+									<span class="bd">{p.blurb}</span>
+								</span>
 							</a>
 						</li>
 					{/each}
@@ -329,8 +362,10 @@
 						<Icon name={back ? 'arrow-left' : 'user'} size={20} />
 						{back ? 'Back to the hub' : 'Team sign in'}
 					</a>
-					<a href={tryHref} class="try">
-						Try a Sunday<Icon name="arrow-right" size={20} stroke={2.2} />
+					<a href={tryHref} class="try pub-arrow-shift">
+						<span>Try a Sunday</span><span class="end">
+							<Icon name="arrow-right" size={18} stroke={2.2} />
+						</span>
 					</a>
 				</div>
 				<div class="choices"><ThemeChoice onDark /><TextSizeChoice onDark /></div>
@@ -616,11 +651,44 @@
 		flex: none;
 	}
 	.big {
-		display: block;
+		display: grid;
+		grid-template-columns: 4.5rem minmax(0, 1fr);
+		align-items: center;
+		gap: var(--s-4);
 		min-height: var(--tap);
 		padding: var(--s-2) 0;
 		color: #ffffff;
 		text-decoration: none;
+	}
+	@media (min-width: 720px) {
+		.big {
+			grid-template-columns: 6rem minmax(0, 1fr);
+		}
+	}
+	/* The picture: a small rounded frame, the navy panel when there is no ready photo. */
+	.thumb {
+		display: block;
+		aspect-ratio: 4 / 3;
+		overflow: hidden;
+		border-radius: var(--r-md, 12px);
+		background: color-mix(in srgb, var(--side-ink-strong) 10%, transparent);
+	}
+	.thumb img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.words {
+		min-width: 0;
+	}
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.thumb img {
+			transition: transform var(--dur-3) var(--ease-out);
+		}
+		.big:is(:hover, :focus-visible) .thumb img {
+			transform: scale(1.08);
+		}
 	}
 	.bt {
 		display: block;

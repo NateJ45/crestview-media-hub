@@ -28,7 +28,8 @@
 		editor: 'Editor',
 		viewer: 'Church staff',
 		worship: 'Worship team',
-		worshipLead: 'Worship leader'
+		worshipLead: 'Worship leader',
+		creativeLead: 'Creative lead'
 	} as const;
 	const SHEET_WORDS = { admin: 'Admin', coordinator: 'Coordinator' } as const;
 	type RoleKey = keyof typeof ROLE_WORDS;
@@ -40,7 +41,9 @@
 		worship:
 			'The band and singers. Sees who is on the AV jobs this Sunday (first names), the order of service, the worship documents, worship news and the Band and booth guides and course. No contact details, no roster.',
 		worshipLead:
-			'The worship leader. Everything the Worship team sees, and posts worship news and edits the Band and booth guides. Cannot change anything else.'
+			'The worship leader. Everything the Worship team sees, and posts worship news and edits the Band and booth guides. Cannot change anything else.',
+		creativeLead:
+			'Posts for the church on Instagram and Facebook. On the social desk: marks posts as posted, moves a post to next week and edits the social checklists, hooks and rules. Cannot change the rota.'
 	};
 	const roleKeys = Object.keys(ROLE_WORDS) as RoleKey[];
 	const roleOptions = roleKeys.map((k) => ({ value: k, label: ROLE_WORDS[k], help: ROLE_HELP[k] }));
