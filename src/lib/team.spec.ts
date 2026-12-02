@@ -115,6 +115,18 @@ describe('the three areas', () => {
 		expect(bar(worshipWorkspace)).toEqual(['/worship', '/worship/order', '/my/learn']);
 	});
 
+	it('keeps Social lit on the formats, playbook and look-back views', () => {
+		const lit = (path: string) =>
+			teamWorkspace.filter((i) => workspaceCurrent(path, i.href)).map((i) => i.href);
+		for (const p of [
+			'/my/social',
+			'/my/social/formats',
+			'/my/social/playbook',
+			'/my/social/look-back'
+		])
+			expect(lit(p), p).toEqual(['/my/social']);
+	});
+
 	it('lights one item on every team page', () => {
 		const lit = (path: string) =>
 			teamWorkspace.filter((i) => workspaceCurrent(path, i.href)).map((i) => i.href);

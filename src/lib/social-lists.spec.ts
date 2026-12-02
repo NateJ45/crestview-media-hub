@@ -5,17 +5,20 @@ import { describe, expect, it } from 'vitest';
 import {
 	CHECKLIST_KEYS,
 	DEFAULT_SOCIAL_LISTS,
+	DRAWING_KINDS,
+	FORMAT_FITS,
 	SOCIAL_LISTS,
 	defaultItems,
 	readSocialLists,
+	shotListOf,
 	validateSocialItems,
 	type SocialListKey
 } from './social-lists.js';
 
 describe('social list defaults', () => {
-	it('has eight lists with unique slugs of the form social-<key>', () => {
-		expect(SOCIAL_LISTS).toHaveLength(8);
-		expect(new Set(SOCIAL_LISTS.map((l) => l.slug)).size).toBe(8);
+	it('has eleven lists with unique slugs of the form social-<key>', () => {
+		expect(SOCIAL_LISTS).toHaveLength(11);
+		expect(new Set(SOCIAL_LISTS.map((l) => l.slug)).size).toBe(11);
 		for (const l of SOCIAL_LISTS) expect(l.slug).toBe(`social-${l.key}`);
 	});
 
@@ -45,6 +48,96 @@ describe('social list defaults', () => {
 		expect(DEFAULT_SOCIAL_LISTS.hooks.length).toBeGreaterThanOrEqual(8);
 		expect(DEFAULT_SOCIAL_LISTS.captions).toHaveLength(3);
 		expect(DEFAULT_SOCIAL_LISTS.policy.length).toBeGreaterThanOrEqual(6);
+	});
+});
+
+describe('the format library and the playbook', () => {
+	const FORMAT_IDS = [
+		'fmt-photo-dump',
+		'fmt-encouragement',
+		'fmt-spotlight',
+		'fmt-scripture-loop',
+		'fmt-worship-crowd',
+		'fmt-event-carousel',
+		'fmt-sermon-clip',
+		'fmt-greeter-chat'
+	];
+
+	it('keeps the fixed format ids, each with a valid kind, drawing, recipe and shots', () => {
+		const { formats } = DEFAULT_SOCIAL_LISTS;
+		expect(formats.map((f) => f.id)).toEqual(FORMAT_IDS);
+		for (const f of formats) {
+			expect(FORMAT_FITS as readonly string[], f.id).toContain(f.fits);
+			expect(DRAWING_KINDS as readonly string[], f.id).toContain(f.drawing);
+			expect(f.recipe.length, f.id).toBeGreaterThan(20);
+			expect(f.shots.length, f.id).toBeGreaterThan(1);
+		}
+		expect(new Set(formats.map((f) => f.drawing)).size).toBe(DRAWING_KINDS.length);
+	});
+
+	it('keeps the fixed audience and voice ids', () => {
+		expect(DEFAULT_SOCIAL_LISTS.audiences.map((a) => a.id)).toEqual([
+			'aud-congregation',
+			'aud-strangers',
+			'aud-neighbours'
+		]);
+		expect(DEFAULT_SOCIAL_LISTS.voice.map((v) => v.id)).toEqual([
+			'voice-plain',
+			'voice-warm',
+			'voice-life',
+			'voice-one',
+			'voice-next',
+			'voice-dignity'
+		]);
+	});
+
+	it('splits a typed shot list one per line and drops bullets and blanks', () => {
+		const lists = readSocialLists({
+			formats: {
+				items: [
+					{
+						id: 'f1',
+						title: 'Sam test',
+						fits: 'clip',
+						drawing: 'slides',
+						recipe: 'A short recipe.',
+						shots: '- First shot\n\n2. Second shot\r\nThird shot'
+					}
+				]
+			}
+		});
+		expect(lists.formats[0].shots).toEqual(['First shot', 'Second shot', 'Third shot']);
+		expect(shotListOf(lists.formats, 'f1')).toHaveLength(3);
+		expect(shotListOf(lists.formats, 'nope')).toEqual([]);
+		expect(shotListOf(lists.formats, null)).toEqual([]);
+	});
+
+	it('drops archived formats from the screens', () => {
+		const lists = readSocialLists({
+			formats: {
+				items: [
+					{ id: 'a', title: 'A', fits: 'clip', drawing: 'slides', recipe: 'Recipe.', shots: '' },
+					{
+						id: 'b',
+						title: 'B',
+						fits: 'clip',
+						drawing: 'slides',
+						recipe: 'Recipe.',
+						archived: true
+					}
+				]
+			}
+		});
+		expect(lists.formats.map((f) => f.id)).toEqual(['a']);
+	});
+
+	it('reads the default library when a stored fit or drawing is not one we know', () => {
+		const lists = readSocialLists({
+			formats: {
+				items: [{ id: 'a', title: 'A', fits: 'zzz', drawing: 'zzz', recipe: 'Recipe.', shots: '' }]
+			}
+		});
+		expect(lists.formats).toEqual(DEFAULT_SOCIAL_LISTS.formats);
 	});
 });
 

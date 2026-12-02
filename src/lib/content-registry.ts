@@ -136,7 +136,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 	{
 		id: 'social',
 		name: 'Social lists',
-		hint: 'Checklists, hooks, caption formulas and posting rules for the social desk.',
+		hint: 'Checklists, hooks, caption formulas, posting rules, the format library and the playbook for the social desk.',
 		group: 'team',
 		href: '/admin/content/social',
 		cap: 'social.manage',
