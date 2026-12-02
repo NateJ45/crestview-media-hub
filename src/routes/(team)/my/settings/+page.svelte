@@ -12,6 +12,9 @@
 	import { Badge, Button, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import SettingsGroup from '#lib/components/ui/SettingsGroup.svelte';
 	import SettingRow from '#lib/components/ui/SettingRow.svelte';
+	import { page } from '$app/state';
+	import { tourStore } from '#lib/tours/store.svelte.js';
+	import type { TourState } from '#lib/tours/types.js';
 	import { fmtAgo } from '../../../(admin)/admin/format.js';
 	import type { PageProps } from './$types';
 
@@ -20,6 +23,18 @@
 	let resetting = $state(false);
 
 	const others = $derived(data.devices.filter((d) => !d.current));
+	// The state chip on each group's heading, so the page reads at a glance.
+	const toursOff = $derived(
+		tourStore.off ?? (page.data.tours as TourState | undefined)?.off ?? false
+	);
+	const pushCount = $derived(data.pushDevices.length);
+	const phoneState = $derived(
+		!data.push.on
+			? 'Alerts not switched on'
+			: pushCount
+				? `Alerts on, ${pushCount === 1 ? '1 device' : `${pushCount} devices`}`
+				: 'Alerts off'
+	);
 	const seen = (iso: string) => (iso ? `Last used ${fmtAgo(iso).toLowerCase()}` : '');
 </script>
 
@@ -38,11 +53,18 @@
 	<div class="split-wrap">
 		<div class="split">
 			<div class="stack" style="gap: var(--s-6)">
-				<SettingsGroup id="phone" title="This phone" pad="body">
+				<SettingsGroup
+					id="phone"
+					title="This phone"
+					sem="this-phone"
+					state={phoneState}
+					tone={data.push.on && pushCount ? 'ok' : 'neutral'}
+					pad="body"
+				>
 					<PhoneCard push={data.push} devices={data.pushDevices} shared={data.shared} />
 				</SettingsGroup>
 
-				<SettingsGroup id="look" title="How the hub looks">
+				<SettingsGroup id="look" title="How the hub looks" sem="appearance">
 					<SettingRow label="Appearance" hint="Match your device, or choose light or dark.">
 						<ThemeChoice hideLabel />
 					</SettingRow>
@@ -51,7 +73,13 @@
 					</SettingRow>
 				</SettingsGroup>
 
-				<SettingsGroup id="calendar" title="Your calendar" pad="body">
+				<SettingsGroup
+					id="calendar"
+					title="Your calendar"
+					sem="calendar"
+					state={data.links ? undefined : 'Not switched on'}
+					pad="body"
+				>
 					{#snippet action()}
 						{#if data.links}<a href="/my/calendar">Help and reset</a>{/if}
 					{/snippet}
@@ -64,7 +92,13 @@
 					{/if}
 				</SettingsGroup>
 
-				<SettingsGroup id="get-set-up" title="Get set up">
+				<SettingsGroup
+					id="get-set-up"
+					title="Get set up"
+					sem="get-set-up"
+					state={data.setupShowing ? 'On My Sundays' : 'Hidden'}
+					tone={data.setupShowing ? 'info' : 'neutral'}
+				>
 					<SettingRow
 						label="First steps"
 						hint={data.setupShowing
@@ -89,7 +123,10 @@
 				<SettingsGroup
 					id="notifications"
 					title="Notifications"
+					sem="notices"
 					help="How you hear about each kind of notice."
+					state={data.push.on ? 'Hub and phone' : 'In the hub for now'}
+					tone="info"
 					pad="body"
 				>
 					<NotificationSettings prefs={data.notices} pushOn={data.push.on} />
@@ -98,7 +135,8 @@
 				<SettingsGroup
 					id="devices"
 					title="Signed in on"
-					help={data.devices.length === 1 ? '1 device' : `${data.devices.length} devices`}
+					sem="devices"
+					state={data.devices.length > 1 ? `${data.devices.length} devices` : '1 device'}
 				>
 					<ul class="ui-list">
 						{#each data.devices.length ? data.devices : [null] as d (d?.id ?? 'this')}
@@ -132,7 +170,14 @@
 					{/if}
 				</SettingsGroup>
 
-				<SettingsGroup id="tours-group" title="Tours and tips" pad="body">
+				<SettingsGroup
+					id="tours-group"
+					title="Tours and tips"
+					sem="tours"
+					state={toursOff ? 'Turned off' : 'Showing'}
+					tone={toursOff ? 'neutral' : 'info'}
+					pad="body"
+				>
 					<ToursCard />
 				</SettingsGroup>
 			</div>
