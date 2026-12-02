@@ -76,19 +76,16 @@ describe('public page defaults', () => {
 		]);
 	});
 
-	it('leads Creative with pictures: hero, the gallery, where it ends up, jobs, how, questions, join', () => {
-		expect(defaultPage('creative').blocks.map((b) => b.id)).toEqual([
-			'top',
-			'gallery',
-			'where',
-			'jobs',
-			'how',
-			'faq',
-			'join'
-		]);
+	it('leads Creative with pictures: hero, the gallery, jobs, one process, questions, the closing form', () => {
+		const blocks = defaultPage('creative').blocks;
+		expect(blocks.map((b) => b.id)).toEqual(['top', 'gallery', 'jobs', 'how', 'faq', 'join']);
+		const how = blocks.find((b) => b.id === 'how');
+		expect(how?.type === 'steps' && how.variant).toBe('process');
+		const join = blocks.find((b) => b.id === 'join');
+		expect(join?.type === 'tryForm' && join.variant).toBe('closing');
 	});
 
-	it('keeps Learn short: our desk tour, one starter row, then every deeper block folded', () => {
+	it('keeps Learn short: our desk tour, one starter row, then every deeper block a browse row', () => {
 		const blocks = defaultPage('learn').blocks;
 		expect(blocks.map((b) => b.id)).toEqual([
 			'top',
@@ -100,8 +97,8 @@ describe('public page defaults', () => {
 			'credit',
 			'join'
 		]);
-		const folded = blocks.filter((b) => 'fold' in b && b.fold === 'folded').map((b) => b.id);
-		expect(folded).toEqual(['deep', 'creative', 'room']);
+		const rows = blocks.filter((b) => 'fold' in b && b.fold === 'browse').map((b) => b.id);
+		expect(rows).toEqual(['deep', 'creative', 'room']);
 	});
 
 	it('uses the closing band for /try, the same as home', () => {

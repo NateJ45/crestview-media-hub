@@ -156,7 +156,8 @@ describe('order sheet for the worship team', () => {
 		usual: defaultOrders(),
 		week: {},
 		blocking: null,
-		unread: []
+		unread: [],
+		docs: { Traditional: [], Contemporary: [] }
 	};
 	it('draws the usual order with first names, no "your job" and no use counting', () => {
 		const { body } = render(OrderSheet, {

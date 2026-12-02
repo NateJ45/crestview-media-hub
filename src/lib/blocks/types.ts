@@ -170,8 +170,9 @@ export type StepsBlock = Base & {
 	type: 'steps';
 	/** timeline: the week (with the at-a-glance card); accordion: open one at a time; facts: three boxes; faq: ruled question rows;
 	 * day: a Sunday morning hour by hour (a time and a picture per step); stack: the same steps as
-	 * panels that stack up as you scroll, on the dark band after the hub glimpse. */
-	variant: 'timeline' | 'accordion' | 'facts' | 'faq' | 'day' | 'stack';
+	 * panels that stack up as you scroll, on the dark band after the hub glimpse;
+	 * process: a sticky heading beside numbered step cards, the one in view lit (Creative). */
+	variant: 'timeline' | 'accordion' | 'facts' | 'faq' | 'day' | 'stack' | 'process';
 	/** facts and faq: a heading above (optional, so stored pages still validate). */
 	title?: string;
 	items: StepItem[];
@@ -247,6 +248,9 @@ export type VerseBlock = Base & {
 /** Whether a block shows in full or sits closed behind one row (`public/FoldRow`). */
 export const FOLDS = ['open', 'folded'] as const;
 export type Fold = (typeof FOLDS)[number];
+/** Guides also have `browse`: a row whose picture opens as it scrolls by, the list behind one button (Learn). */
+export const GUIDE_FOLDS = [...FOLDS, 'browse'] as const;
+export type GuideFold = (typeof GUIDE_FOLDS)[number];
 
 export type GuidesBlock = Base & {
 	type: 'guides';
@@ -258,8 +262,10 @@ export type GuidesBlock = Base & {
 	link: Link | null;
 	/** fly: the centred statement that blurs away as the cards fly in. */
 	statement?: string;
-	/** `folded`: the block sits behind one ruled row, closed until opened. Missing = `open`. */
-	fold?: Fold;
+	/** `folded`: the block sits behind one ruled row, closed until opened; `browse`: see GUIDE_FOLDS. Missing = `open`. */
+	fold?: GuideFold;
+	/** browse: the row's picture (`media:<id>`); empty or missing = the usual one for the list. */
+	photo?: PhotoRef;
 	span?: Span;
 };
 

@@ -264,7 +264,7 @@ Refusals: `forbidden` (`off`, not on the Roster, not On rota, or `name` is not `
 }
 ```
 
-Files: `.pdf`, `.docx`, `.doc`, up to 10 MB each. The app answers `{"ok":true,"id","sunday","service","kind","replaced","parsed"}` (HTTP 200), or `{"ok":false,"reason"}` with 400 (`invalid` plus a `message` naming the field, `unknown_action`, `malformed`) or 401 (`bad_signature`, `expired`). The same `messageId` and `fileName` again replaces the stored file. Never send the email body, the sender's signature or the recipient list.
+Files: `.pdf`, `.docx`, `.doc`, up to 10 MB each. The app answers `{"ok":true,"id","sunday","service","kind","replaced","parsed","text"}` (`text`: the file's words could be read, added 2026-12-02; older hubs leave it out) (HTTP 200), or `{"ok":false,"reason"}` with 400 (`invalid` plus a `message` naming the field, `unknown_action`, `malformed`) or 401 (`bad_signature`, `expired`). The same `messageId` and `fileName` again replaces the stored file. Never send the email body, the sender's signature or the recipient list.
 
 ## Versioning
 
