@@ -21,6 +21,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 			key: j.key,
 			href: `/admin/content/jobs/${j.key}`,
 			title: j.name,
+			job: j.key,
 			badge: STATE[j.state]
 		}))
 	};

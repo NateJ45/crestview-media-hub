@@ -31,6 +31,13 @@ describe('shortcutFor', () => {
 			'search'
 		);
 	});
+	it('maps J and K to the next and previous record, never while typing or with Ctrl', () => {
+		expect(shortcutFor(key('j'), idle)).toBe('next');
+		expect(shortcutFor(key('k'), idle)).toBe('prev');
+		expect(shortcutFor(key('j'), { typing: true, inDialog: false })).toBeNull();
+		expect(shortcutFor(key('k'), { typing: false, inDialog: true })).toBeNull();
+		expect(shortcutFor(key('k', { ctrlKey: true }), idle)).toBe('search');
+	});
 	it('ignores other keys, other chords and Alt', () => {
 		expect(shortcutFor(key('a'), idle)).toBeNull();
 		expect(shortcutFor(key('Escape'), idle)).toBeNull();
