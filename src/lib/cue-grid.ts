@@ -190,9 +190,22 @@ export function pickColumns(
 	height: number,
 	o: { minTile?: number; niceTile?: number; minRow?: number; gap?: number } = {}
 ): number {
-	const { minTile = 120, niceTile = 128, minRow = 120, gap = 8 } = o;
+	const { minTile = 120, gap = 8 } = o;
 	const maxCols = Math.max(1, Math.floor((width + gap) / (minTile + gap)));
 	if (n <= 0) return maxCols;
+	const best = fitting(n, width, height, o);
+	return best === -1 ? maxCols : best;
+}
+
+/** The best column count whose rows fit the height at `minRow`, or -1 when none does. */
+function fitting(
+	n: number,
+	width: number,
+	height: number,
+	o: { minTile?: number; niceTile?: number; minRow?: number; gap?: number }
+): number {
+	const { minTile = 120, niceTile = 128, minRow = 120, gap = 8 } = o;
+	const maxCols = Math.max(1, Math.floor((width + gap) / (minTile + gap)));
 	let best = -1;
 	let bestScore = Infinity;
 	// Never fewer than 60% of the most that fit: narrow tiles are fine, a lone wide column is not.
@@ -206,5 +219,46 @@ export function pickColumns(
 			bestScore = score;
 		}
 	}
-	return best === -1 ? maxCols : best;
+	return best;
+}
+
+/** A compact tile row: the label bar and two lines of title, nothing smaller than 16px. */
+export const COMPACT_ROW = 88;
+/** The narrowest a compact tile goes. */
+export const COMPACT_TILE = 120;
+
+/**
+ * The cue grid for a console that must not scroll: the usual columns when the rows fit the
+ * height, else the same choice with compact rows (`COMPACT_ROW`), so a short window shows every
+ * item at once instead of scrolling inside the grid. Only when even compact rows do not fit does
+ * the grid scroll, still compact so it scrolls the least.
+ */
+export function fitGrid(
+	n: number,
+	width: number,
+	height: number,
+	o: { minTile?: number; niceTile?: number; minRow?: number; gap?: number } = {}
+): { cols: number; compact: boolean } {
+	if (n <= 0) return { cols: pickColumns(n, width, height, o), compact: false };
+	const usual = fitting(n, width, height, o);
+	if (usual !== -1) return { cols: usual, compact: false };
+	// Tiles may go narrower (never under COMPACT_TILE) so more fit across. The rows stretch to
+	// fill the height, so the fewest rows that fit gives the tallest tiles; ties go to the count
+	// with the fewest empty cells. Tiles are only drawn compact when the rows end up short.
+	const { minRow = 120, gap = 8 } = o;
+	const minTile = Math.min(o.minTile ?? 120, COMPACT_TILE);
+	const maxCols = Math.max(1, Math.floor((width + gap) / (minTile + gap)));
+	let best = -1;
+	let bestRows = Infinity;
+	for (let cols = maxCols; cols >= 1; cols--) {
+		const rows = Math.ceil(n / cols);
+		if (rows > bestRows) break;
+		if (rows * COMPACT_ROW + (rows - 1) * gap > height) continue;
+		// Same rows with fewer columns: fewer empty cells and wider tiles.
+		best = cols;
+		bestRows = rows;
+	}
+	if (best === -1) return { cols: maxCols, compact: true };
+	const rowHeight = (height - (bestRows - 1) * gap) / bestRows;
+	return { cols: best, compact: rowHeight < minRow };
 }
