@@ -30,6 +30,11 @@ export const CAPABILITY_WORDS: Record<Capability, { area: CapabilityArea; words:
 	'feedback.send': { area: 'Sundays and the team', words: 'Send feedback about the hub' },
 	'practice.play': { area: 'Sundays and the team', words: 'Play the practice drills' },
 
+	'academy.guest': {
+		area: 'Academy and guides',
+		words: 'Open the Academy without being on the rota'
+	},
+	'courses.creative': { area: 'Academy and guides', words: 'Take the Creative team courses' },
 	'guides.read': { area: 'Academy and guides', words: 'Read the guides' },
 	'library.read': { area: 'Academy and guides', words: 'Browse the document library' },
 	'guides.edit': { area: 'Academy and guides', words: 'Write and edit guides' },
