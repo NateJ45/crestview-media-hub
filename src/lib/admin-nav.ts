@@ -228,6 +228,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The checklists, hooks, caption formulas and posting rules the social desk uses.'
 	},
 	{
+		href: '/admin/content/social/clips',
+		cap: 'clips.approve',
+		icon: 'list',
+		label: 'Clip approvals',
+		title: "Clips waiting for the preacher's OK",
+		lede: "Sermon clips the Creative team marked. A clip needs the preacher's OK before its post can be ready."
+	},
+	{
 		href: '/admin/content/settings',
 		cap: 'settings.edit',
 		icon: 'list',
@@ -458,6 +466,7 @@ const GROUPS: GroupDef[] = [
 			'/admin/content/settings',
 			'/admin/content/links',
 			'/admin/content/social',
+			'/admin/content/social/clips',
 			'/admin/content/order',
 			'/admin/content/jobs'
 		]

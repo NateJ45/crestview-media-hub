@@ -1,6 +1,8 @@
 // Church overview: what the pastors see when they sign in. Read only (no actions), no
 // contact details, counts only for enquiries. Coordinators and admins may open it too.
 import { env } from 'cloudflare:workers';
+import { can } from '#lib/capabilities.js';
+import { countClipsWaiting } from '#lib/server/social-clips.js';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import { staffData } from '#lib/server/staff-data.js';
@@ -18,6 +20,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		listDecisions(env.DB)
 	]);
 	return {
+		// Sermon clips waiting for the preacher's OK: a count and a way in, for who may give it.
+		clipsWaiting: can(locals.roles, 'clips.approve') ? await countClipsWaiting(env.DB) : 0,
 		overview,
 		health,
 		decisions: decisions.map((d) => ({ id: d.id, title: d.title, by: d.by, status: d.status }))

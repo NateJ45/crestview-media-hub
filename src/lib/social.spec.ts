@@ -12,6 +12,9 @@ import {
 	postedLine,
 	postedThisWeek,
 	safeReason,
+	shootBrief,
+	shootKindFor,
+	shotListFor,
 	ticksWords,
 	weekDays,
 	weekFrom,
@@ -166,5 +169,53 @@ describe('day words', () => {
 		const { dayWords } = await import('./social');
 		expect(dayWords('2026-12-01')).toBe('Tue 1');
 		expect(dayWords('2026-12-06')).toBe('Sun 6');
+	});
+});
+
+describe("the preacher's OK on a clip post", () => {
+	it('stops a clip post reaching Ready or Posted until the OK is given', () => {
+		const lead = { manage: true, safe: true };
+		expect(moveCheck('making', 'ready', { ...lead, clipOk: false })).toBe('needs-ok');
+		expect(moveCheck('ready', 'posted', { ...lead, clipOk: false })).toBe('needs-ok');
+		expect(moveCheck('making', 'ready', { ...lead, clipOk: true })).toBeNull();
+		// Not a clip (or the option left out): nothing changes.
+		expect(moveCheck('making', 'ready', lead)).toBeNull();
+		// Going back is never stopped by the OK.
+		expect(moveCheck('ready', 'making', { ...lead, clipOk: false })).toBeNull();
+		expect(moveCheck('idea', 'making', { ...lead, clipOk: false })).toBeNull();
+	});
+	it('says it calmly', async () => {
+		const { MOVE_WORDS } = await import('./social');
+		expect(MOVE_WORDS['needs-ok']).toBe(
+			"This clip needs the preacher's OK before it can be ready."
+		);
+	});
+});
+
+describe('shot lists', () => {
+	it('has a list for every format and falls back to a general one', () => {
+		for (const f of FORMATS) expect(shotListFor(f.key).length, f.key).toBeGreaterThan(1);
+		expect(shotListFor('nonsense')).toEqual(shotListFor('other'));
+	});
+	it('carries the lines from the plan for clips, photo dumps and tips', () => {
+		expect(shotListFor('clip').join(' ')).toMatch(/vertical/i);
+		expect(shotListFor('clip').join(' ')).toMatch(/crowd/i);
+		expect(shotListFor('photo-dump').join(' ')).toMatch(/release/i);
+		expect(shotListFor('event').join(' ')).toMatch(/gridlines/i);
+	});
+	it('hands out a copy, so nothing edits the list itself', () => {
+		shotListFor('clip').push('extra');
+		expect(shotListFor('clip')).not.toContain('extra');
+	});
+	it('writes a brief and picks a kind of shoot', () => {
+		const b = shootBrief('Sunday photos', 'photo-dump');
+		expect(b.split(String.fromCharCode(10)).slice(0, 3)).toEqual([
+			'For the post: Sunday photos',
+			'',
+			`- ${shotListFor('photo-dump')[0]}`
+		]);
+		expect(shootKindFor('clip')).toBe('video');
+		expect(shootKindFor('event')).toBe('both');
+		expect(shootKindFor('photo-dump')).toBe('photo');
 	});
 });

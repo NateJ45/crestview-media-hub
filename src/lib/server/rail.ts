@@ -5,6 +5,7 @@
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 import { openFlagCount } from './library-flags.js';
+import { countClipsWaiting } from './social-clips.js';
 import { repeatedMisses } from './search/loop.js';
 import type { RailData, RailLive, RailSunday } from '#lib/top-rail.js';
 import { currentRun } from './live.js';
@@ -121,7 +122,8 @@ const NEEDS_CAPS: Capability[] = [
 	'search.manage',
 	'minors.read',
 	'swaps.approve',
-	'library.manage'
+	'library.manage',
+	'clips.approve'
 ];
 
 /** How many lines the coordinators' "Needs you" queue has right now. */
@@ -143,22 +145,34 @@ async function countNeeds(
 	roles: readonly AnyRole[],
 	today: string
 ): Promise<number> {
-	const [overview, waiting, offers, signOffs, feedback, faults, misses, noGuardian, swaps, flags] =
-		await Promise.all([
-			overviewOnce(owner, db, today),
-			listEnquiries(db, { status: 'new', limit: 20 }),
-			offersForAdmin(db, today),
-			can(roles, 'rota.edit') ? signOffsWaiting(db) : [],
-			can(roles, 'feedback.triage') ? countNewFeedback(db) : 0,
-			can(roles, 'faults.manage') ? stoppingFaults(db) : [],
-			can(roles, 'search.manage') ? repeatedMisses(db, today) : [],
-			can(roles, 'minors.read') ? withoutGuardian(db, today) : [],
-			can(roles, 'swaps.approve') ? swapsForAdmin(db, today) : [],
-			can(roles, 'library.manage') ? openFlagCount(db) : 0
-		]);
+	const [
+		overview,
+		waiting,
+		offers,
+		signOffs,
+		feedback,
+		faults,
+		misses,
+		noGuardian,
+		swaps,
+		flags,
+		clips
+	] = await Promise.all([
+		overviewOnce(owner, db, today),
+		listEnquiries(db, { status: 'new', limit: 20 }),
+		offersForAdmin(db, today),
+		can(roles, 'rota.edit') ? signOffsWaiting(db) : [],
+		can(roles, 'feedback.triage') ? countNewFeedback(db) : 0,
+		can(roles, 'faults.manage') ? stoppingFaults(db) : [],
+		can(roles, 'search.manage') ? repeatedMisses(db, today) : [],
+		can(roles, 'minors.read') ? withoutGuardian(db, today) : [],
+		can(roles, 'swaps.approve') ? swapsForAdmin(db, today) : [],
+		can(roles, 'library.manage') ? openFlagCount(db) : 0,
+		can(roles, 'clips.approve') ? countClipsWaiting(db) : 0
+	]);
 	return adminQueue(
 		queueInputFrom(
-			{ ...overview, offers, signOffs, feedback, faults, misses, noGuardian, swaps, flags },
+			{ ...overview, offers, signOffs, feedback, faults, misses, noGuardian, swaps, flags, clips },
 			// The sync line is left out of the count: the rail shows the sync state itself.
 			{ enquiries: waiting.length, day: (iso) => iso, sync: 'ok' }
 		)

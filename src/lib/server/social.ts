@@ -18,6 +18,8 @@ import {
 } from './media.js';
 import type { Media } from './media.js';
 import { mediaHolds } from './minors.js';
+import { createShoot, setShootStatus } from './shoots.js';
+import type { Shoot, ShootProblem } from '#lib/shoots.js';
 import {
 	carried,
 	canCarry,
@@ -50,6 +52,7 @@ interface Row {
 	clip_id: string | null;
 	format_key: string | null;
 	carried_from: string | null;
+	shoot_id: string | null;
 	posted_at: string | null;
 	posted_by: string | null;
 	created_by: string;
@@ -84,6 +87,7 @@ const toPost = (r: Row): SocialPost => ({
 	clipId: r.clip_id,
 	formatKey: r.format_key,
 	carriedFrom: r.carried_from,
+	shootId: r.shoot_id,
 	postedAt: r.posted_at,
 	postedBy: r.posted_by,
 	createdBy: r.created_by,
@@ -253,8 +257,11 @@ export async function movePost(
 	const p = await getPost(db, id);
 	if (!p) return { ok: false, problem: 'missing' };
 	if (!isState(to)) return { ok: false, problem: 'not-allowed' };
-	const safety = to === 'ready' || to === 'posted' ? await safetyOf(db, p.media) : [];
-	const problem = moveCheck(p.state, to, { manage, safe: safety.length === 0 });
+	const forward = to === 'ready' || to === 'posted';
+	const safety = forward ? await safetyOf(db, p.media) : [];
+	// A card made from a sermon clip also needs the preacher's OK (social-clips.ts).
+	const clipOk = forward && p.clipId ? await clipHasOk(db, p.clipId) : true;
+	const problem = moveCheck(p.state, to, { manage, safe: safety.length === 0, clipOk });
 	if (problem) return { ok: false, problem, ...(problem === 'not-safe' ? { safety } : {}) };
 	const at = now.toISOString();
 	const r = await db
@@ -270,6 +277,15 @@ export async function movePost(
 	if (!r) return { ok: false, problem: 'missing' };
 	await audit(db, by, 'social.move', { id, from: p.state, to });
 	return { ok: true, post: toPost(r) };
+}
+
+/** Has this sermon clip mark the preacher's OK? Rows are never deleted, so a missing mark reads as no OK (strict). */
+export async function clipHasOk(db: D1Database, clipId: string): Promise<boolean> {
+	const r = await db
+		.prepare(`SELECT ok_at FROM social_clips WHERE id = ?`)
+		.bind(clipId)
+		.first<{ ok_at: string | null }>();
+	return r ? r.ok_at !== null : false;
 }
 
 /** Move an unposted card to next week (`social.manage`). It keeps everything else. */
@@ -310,7 +326,11 @@ export async function archivePost(
 		.bind(now.toISOString(), by, id)
 		.run();
 	const ok = (r.meta?.changes ?? 0) > 0;
-	if (ok) await audit(db, by, 'social.archive', { id });
+	if (ok) {
+		// A clip mark whose post left the board can make a new post.
+		await db.prepare(`UPDATE social_clips SET post_id = NULL WHERE post_id = ?`).bind(id).run();
+		await audit(db, by, 'social.archive', { id });
+	}
 	return ok;
 }
 
@@ -369,4 +389,43 @@ export async function mediaChoices(db: D1Database, limit = 120): Promise<MediaCh
 				: mediaImage(m).src;
 		return { id: m.id, video: isVideo(m), ready, thumb, label: ready ? m.alt : m.id };
 	});
+}
+
+// ---------- shoot drafts ----------
+
+export type ShootDraft =
+	{ ok: true; shoot: Shoot } | { ok: false; problem: ShootProblem | 'missing' | 'already' };
+
+/**
+ * "Ask for a shoot": draft a shoot on the shoot board from a post card (the route needs
+ * `social.manage`: the Creative lead may not have `shoots.manage`, and this is the one door).
+ * The form goes through the shoot board's own rules (`createShoot`), the shoot is made by the
+ * caller, and the card links to it once: a guarded UPDATE where no shoot is linked yet. A second
+ * draft on the same card is refused, and a draft that loses a race is archived, not left behind.
+ */
+export async function draftShoot(
+	db: D1Database,
+	postId: string,
+	raw: Record<string, unknown>,
+	by: string,
+	now = new Date()
+): Promise<ShootDraft> {
+	const p = await getPost(db, postId);
+	if (!p) return { ok: false, problem: 'missing' };
+	if (p.shootId) return { ok: false, problem: 'already' };
+	const made = await createShoot(db, raw, by, now);
+	if (!made.ok) return made;
+	const r = await db
+		.prepare(
+			`UPDATE social_posts SET shoot_id = ?, updated_by = ?, updated_at = ?
+			 WHERE id = ? AND shoot_id IS NULL AND archived_at IS NULL`
+		)
+		.bind(made.shoot.id, by, now.toISOString(), postId)
+		.run();
+	if ((r.meta?.changes ?? 0) === 0) {
+		await setShootStatus(db, made.shoot.id, 'archived', by, now);
+		return { ok: false, problem: 'already' };
+	}
+	await audit(db, by, 'social.shoot', { id: postId, shoot: made.shoot.id });
+	return { ok: true, shoot: made.shoot };
 }

@@ -17,6 +17,7 @@ import { requireCan } from '#lib/server/guards.js';
 import { acceptOffer, offersForAdmin } from '#lib/server/slot-offers.js';
 import { overviewOnce } from '#lib/server/rail.js';
 import { approveSwap, refuseSwap, swapsForAdmin } from '#lib/server/swaps.js';
+import { countClipsWaiting } from '#lib/server/social-clips.js';
 import { requestPull } from '#lib/server/sync.js';
 import { repeatedMisses } from '#lib/server/search/loop.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
@@ -46,7 +47,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		misses,
 		noGuardian,
 		swaps,
-		flags
+		flags,
+		clips
 	] = await Promise.all([
 		overviewOnce(locals, env.DB, today, { fresh: true }),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
@@ -68,7 +70,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// Agreed swaps waiting for approval (swaps.approve).
 		can(locals.roles, 'swaps.approve') ? swapsForAdmin(env.DB, today) : [],
 		// Library documents flagged as out of date (library.manage).
-		can(locals.roles, 'library.manage') ? openFlagCount(env.DB) : 0
+		can(locals.roles, 'library.manage') ? openFlagCount(env.DB) : 0,
+		// Sermon clips waiting for the preacher's OK (clips.approve).
+		can(locals.roles, 'clips.approve') ? countClipsWaiting(env.DB) : 0
 	]);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
@@ -100,6 +104,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		noGuardian,
 		swaps,
 		flags,
+		clips,
 		canEdit: can(locals.roles, 'rota.edit')
 	};
 };

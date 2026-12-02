@@ -207,8 +207,10 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 ## Social desk (built 2026-12-02, part 1 of `docs/SOCIAL-PLAN.md`)
 
 - README "Social desk", DESIGN.md "Social desk". `/my/social` (week board) and `/my/social/<id>` (post card); `social_posts` is app-owned: nothing to the Sheet, nothing emailed or pushed, no Meta API, no AI captions; archive, never delete. The maker and every writer is `locals.rota`; volunteers see first names only.
-- `social.read` to add, make and move; `social.manage` (coordinators, admins, the `creativeLead` grant) for Posted, next week and archive; `clips.approve` waits for the clip picker. Never compare role names.
+- `social.read` to add, make and move; `social.manage` (coordinators, admins, the `creativeLead` grant) for Posted, next week and archive; `clips.approve` gives the preacher's OK. Never compare role names.
 - Ready to post and Posted only through `safetyOf` (`isPublicReady` plus the under-18 hold for BOTH consents): keep its tests. Refusals never say who is in a picture. "Not yet" is neutral: no red, streaks, countdowns or who-made-what counts.
+- Sermon clips (part 2, migration 0114: `social_sermons`, `social_clips`; `src/lib/social-clips.ts`, `server/social-clips.ts`): a clip post cannot be Ready or Posted until the mark has the preacher's OK (`moveCheck` `clipOk`, enforced in `movePost`; keep its tests); taking the OK back drops Ready to Being made, never touches Posted. One mark makes at most one post (guarded `UPDATE`). Church staff give the OK at `/admin/content/social/clips` (static sibling of `[list]`), never through the board.
+- "Ask for a shoot" is `social.manage` only and goes through `draftShoot` (shoot board rules, `social_posts.shoot_id` linked once, audited); `shotListFor` is the one place shot lists live until the format library.
 - Checklists, hooks, caption formulas and posting rules are `social-list` documents (`src/lib/social-lists.ts`); default item ids are permanent (cards store ticked ids).
 
 ## Gear, faults and panic cards

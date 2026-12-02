@@ -210,8 +210,13 @@ describe('the coordinator area sub-navigation', () => {
 			'/admin/content/jobs'
 		]);
 	});
-	it('shows church staff only the church overview, the worship documents and the report', () => {
-		const staff = ['/admin/staff', '/admin/worship', '/admin/report'];
+	it('shows church staff only the church overview, the worship documents, the clip approvals and the report', () => {
+		const staff = [
+			'/admin/staff',
+			'/admin/worship',
+			'/admin/content/social/clips',
+			'/admin/report'
+		];
 		expect(hrefs(['volunteer', 'viewer'])).toEqual(staff);
 		expect(hrefs(['guest', 'viewer'])).toEqual(staff);
 	});
