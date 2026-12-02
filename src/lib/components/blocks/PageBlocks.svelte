@@ -6,7 +6,11 @@
 	import { coordinatorList, coordinators as fallbackNames } from '#lib/content/involved.js';
 	import type { Block, LiveData } from '#lib/blocks/types.js';
 	import { scrollReveal } from '#lib/components/public/scroll-reveal.js';
+	import BenchBlock from './BenchBlock.svelte';
 	import CtaBlock from './CtaBlock.svelte';
+	import LiveStageBlock from './LiveStageBlock.svelte';
+	import PerksBlock from './PerksBlock.svelte';
+	import ShadowSundaysBlock from './ShadowSundaysBlock.svelte';
 	import DeskTourBlock from './DeskTourBlock.svelte';
 	import GalleryBlock from './GalleryBlock.svelte';
 	import GuidesBlock from './GuidesBlock.svelte';
@@ -83,7 +87,7 @@
 	{:else if block.type === 'jobCards'}
 		<JobCardsBlock {block} />
 	{:else if block.type === 'openRoles'}
-		<OpenRolesBlock {block} roles={live.roles ?? []} />
+		<OpenRolesBlock {block} roles={live.roles ?? []} bench={live.bench ?? []} />
 	{:else if block.type === 'thisSunday'}
 		<ThisSundayBlock {block} />
 	{:else if block.type === 'photo'}
@@ -97,7 +101,7 @@
 	{:else if block.type === 'cta'}
 		<CtaBlock {block} />
 	{:else if block.type === 'tryForm'}
-		<TryFormBlock {block} form={live.form} job={live.job} />
+		<TryFormBlock {block} form={live.form} job={live.job} shadowSunday={live.shadowSunday} />
 	{:else if block.type === 'video'}
 		<VideoBlock {block} />
 	{:else if block.type === 'news'}
@@ -122,6 +126,14 @@
 		<HubPreviewBlock {block} />
 	{:else if block.type === 'voices'}
 		<VoicesBlock {block} />
+	{:else if block.type === 'bench'}
+		<BenchBlock {block} bench={live.bench ?? []} />
+	{:else if block.type === 'shadowSundays'}
+		<ShadowSundaysBlock {block} sundays={live.sundays ?? []} />
+	{:else if block.type === 'perks'}
+		<PerksBlock {block} />
+	{:else if block.type === 'liveStage'}
+		<LiveStageBlock {block} />
 	{/if}
 {/snippet}
 

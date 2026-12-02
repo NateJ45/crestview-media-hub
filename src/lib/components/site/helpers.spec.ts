@@ -6,7 +6,8 @@ import {
 	isCurrent,
 	jobFromHref,
 	nextCorners,
-	shouldOpenTry
+	shouldOpenTry,
+	sundayFromHref
 } from './helpers.js';
 
 const click = (over = {}) => ({
@@ -129,5 +130,15 @@ describe('editSlugFor', () => {
 	it('agrees with the page registry', async () => {
 		const { PAGE_INFO } = await import('#lib/content/pages/index.js');
 		for (const p of PAGE_INFO) expect(editSlugFor(p.path), p.path).toBe(p.slug);
+	});
+});
+
+describe('sundayFromHref', () => {
+	it('reads a Sunday from a /try link, and nothing else', () => {
+		expect(sundayFromHref('/try?sunday=2026-12-13')).toBe('2026-12-13');
+		expect(sundayFromHref('/try?sunday=2026-12-12')).toBeNull();
+		expect(sundayFromHref('/try?sunday=soon')).toBeNull();
+		expect(sundayFromHref('/try')).toBeNull();
+		expect(sundayFromHref(null)).toBeNull();
 	});
 });

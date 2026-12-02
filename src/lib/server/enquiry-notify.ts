@@ -3,7 +3,7 @@
 // coordinators' Roster addresses, so no address lives in this app. Runs in the background
 // after the row is stored; whatever happens, the enquiry stays on /admin.
 
-import { ENQUIRY_JOB_WORDS, setEnquiryNotify, type SavedEnquiry } from '#lib/server/enquiries.js';
+import { enquiryJobLine, setEnquiryNotify, type SavedEnquiry } from '#lib/server/enquiries.js';
 import { callAction, isFake, type SheetEnv } from '#lib/server/sheet.js';
 
 export type NotifyOutcome = 'sent' | 'failed' | 'skipped';
@@ -28,7 +28,7 @@ export async function notifyCoordinators(
 			by: 'app',
 			name: saved.name,
 			contact: saved.contact,
-			job: ENQUIRY_JOB_WORDS[saved.job],
+			job: enquiryJobLine(saved),
 			when: saved.createdAt
 		});
 		if (res.ok) outcome = 'sent';

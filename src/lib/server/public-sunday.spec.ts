@@ -5,7 +5,13 @@ import type { Snapshot } from '#lib/rota-types.js';
 import { thisSunday } from '#lib/content/hub.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
-import { loadOpenRoles, loadPublicSunday } from './public-sunday';
+import {
+	benchFrom,
+	loadBench,
+	loadOpenRoles,
+	loadPublicSunday,
+	loadShadowSundays
+} from './public-sunday';
 
 let db: ReturnType<typeof memoryD1>;
 
@@ -64,5 +70,77 @@ describe('loadOpenRoles', () => {
 	it('is all zeros on an empty mirror', async () => {
 		const roles = await loadOpenRoles(db, '2026-11-21');
 		expect(roles.every((r) => r.sundays === 0)).toBe(true);
+	});
+});
+
+describe('bench depth', () => {
+	const person = (rota: string, until: string | null = null, status = 'On rota') => ({
+		rota,
+		full: `${rota} Example`,
+		status,
+		until
+	});
+	const row = (name: string, sound: string, pro = '', stream = '', camera = '') => ({
+		name,
+		sound,
+		pro,
+		stream,
+		camera
+	});
+
+	it('counts trained and learning people per job, on the rota at the end of the window', () => {
+		const people = [
+			person('Sam'),
+			person('Pat'),
+			person('Jordan', '2026-12-27'),
+			person('Alex', null, 'Off rota')
+		];
+		const training = [
+			row('Sam Example', 'Trained', 'Training'),
+			row('Pat Example', 'Trained'),
+			row('Jordan Example', 'Trained'),
+			row('Alex Example', 'Trained'),
+			row('Nobody Else', 'Trained')
+		];
+		const bench = benchFrom(people, training, '2027-01-27');
+		expect(bench.map((b) => b.key)).toEqual(['sound', 'pp', 'stream', 'cam']);
+		// Jordan steps back on Dec 27, Alex is off the rota, Nobody is not on the Roster.
+		expect(bench[0]).toEqual({ key: 'sound', job: 'Sound', trained: 2, learning: 0 });
+		expect(bench[1]).toMatchObject({ trained: 0, learning: 1 });
+		// Before Jordan's last day, Jordan still counts.
+		expect(benchFrom(people, training, '2026-12-20')[0].trained).toBe(3);
+	});
+
+	it('carries counts only, never a name', async () => {
+		await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+		const bench = await loadBench(db, '2026-11-21');
+		expect(bench.length).toBe(4);
+		const text = JSON.stringify(bench);
+		for (const p of (fixture as Snapshot).people) expect(text).not.toContain(p.rota);
+	});
+
+	it('is empty when the mirror is empty', async () => {
+		expect(await loadBench(db, '2026-11-21')).toEqual([]);
+	});
+});
+
+describe('loadShadowSundays', () => {
+	it('lists ordinary Sundays a few days ahead with Setup times, earlier first', async () => {
+		await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+		const list = await loadShadowSundays(db, '2026-11-19', 3);
+		expect(list.length).toBeGreaterThan(0);
+		expect(list.length).toBeLessThanOrEqual(3);
+		for (const s of list) {
+			expect(new Date(`${s.isoDate}T12:00:00Z`).getUTCDay()).toBe(0);
+			expect(s.isoDate >= '2026-11-23').toBe(true);
+			expect(s.services.length).toBeGreaterThan(0);
+			expect(Object.keys(s).sort()).toEqual(['date', 'day', 'isoDate', 'month', 'services']);
+		}
+		// Nov 22 is only three days off: too soon to offer.
+		expect(list.some((s) => s.isoDate === '2026-11-22')).toBe(false);
+	});
+
+	it('is empty when the mirror is empty', async () => {
+		expect(await loadShadowSundays(db, '2026-11-21')).toEqual([]);
 	});
 });

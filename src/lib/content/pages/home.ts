@@ -85,6 +85,15 @@ export function homePage(): PageMeta {
 				jobs: storyJobItems().map((j) => ({ ...j, when: '', need: '', cta: '' }))
 			},
 			{
+				id: 'bench',
+				type: 'bench',
+				title: 'Who does each job',
+				lede: 'How many people can do each Sunday job, counted from our rota. Where it says **help wanted**, one more person makes a real difference. Everyone starts by shadowing.',
+				wantedText: 'Help wanted',
+				roomText: 'Room for more',
+				button: { label: 'Not sure which? Try any Sunday', href: tryHref }
+			},
+			{
 				id: 'path',
 				type: 'hubPreview',
 				variant: 'cards',
@@ -136,6 +145,16 @@ export function homePage(): PageMeta {
 				...stepsExtras
 			},
 			{
+				id: 'shadow',
+				type: 'shadowSundays',
+				title: 'Sundays you could shadow',
+				lede: 'Pick a date and sit beside someone for one service. You watch, ask anything and see if you like it.',
+				count: 4,
+				emptyText:
+					'The next dates are not on the rota yet. Send the form and a coordinator will find a Sunday that suits you.',
+				button: { label: 'Any Sunday works too', href: tryHref }
+			},
+			{
 				id: 'moments',
 				type: 'moments',
 				title: 'Sundays at Crestview',
@@ -149,6 +168,35 @@ export function homePage(): PageMeta {
 				hidden: true,
 				title: 'You would be in good company.',
 				items: []
+			},
+			{
+				id: 'perks',
+				type: 'perks',
+				title: 'What you get out of it',
+				lede: 'For teenagers, and for the parents asking whether it is worth a Sunday morning.',
+				items: [
+					{
+						title: 'Real skills on real gear',
+						text: 'Sound, live camera, streaming and slides, on the same kind of kit theatres use.'
+					},
+					{
+						title: 'Volunteer hours',
+						text: 'Every Sunday you serve is volunteer time. Need your hours written down for school or an award? Ask a coordinator.'
+					},
+					{
+						title: 'Something for a CV',
+						text: 'Running sound or a camera for a room full of people is a real thing to put on a CV or a college form.'
+					},
+					{
+						title: 'Steady under pressure',
+						text: 'You learn to stay calm when something goes wrong, with a checklist and an adult beside you.'
+					},
+					{
+						title: 'A team that knows your name',
+						text: 'The same few people across the year, teenagers and adults side by side.'
+					}
+				],
+				link: { label: 'Under 18? Read how it works', href: '#questions' }
 			},
 			{
 				id: 'questions',
@@ -188,7 +236,7 @@ export function homePage(): PageMeta {
 				figure: 'next 8 Sundays',
 				link: { label: 'How to start', href: '#join' },
 				coveredText:
-					'**There is room for you.** Every job has someone for the next 8 Sundays, so you would start by shadowing: watch one Sunday, do a little the next, then take a turn. More hands means fewer Sundays each.',
+					'**There is room for you.** We would love more people on **{job}**. Every newcomer starts by shadowing: watch one Sunday, do a little the next, then take a turn.',
 				neededText:
 					'We need the most help on **{job}**. One Sunday a month makes a real difference, and you would never be on your own.',
 				button: { label: 'Try a Sunday', href: tryHref }

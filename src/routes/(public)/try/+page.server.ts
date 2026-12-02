@@ -7,6 +7,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { env, waitUntil } from 'cloudflare:workers';
 import {
 	ENQUIRY_JOBS,
+	pickSunday,
 	hashSender,
 	saveEnquiry,
 	validateEnquiry,
@@ -15,6 +16,8 @@ import {
 import { coordinatorList } from '#lib/content/involved.js';
 import { getCoordinatorNames } from '#lib/server/coordinator-names.js';
 import { notifyCoordinators } from '#lib/server/enquiry-notify.js';
+import { todayIso } from '#lib/server/db.js';
+import { loadPublicLive } from '#lib/server/public-live.js';
 import { loadPage } from '#lib/server/public-pages.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -23,10 +26,16 @@ export const prerender = false;
 const pickJob = (v: string | null): EnquiryJob =>
 	(ENQUIRY_JOBS as readonly string[]).includes(v ?? '') ? (v as EnquiryJob) : 'any';
 
-export const load: PageServerLoad = async ({ url }) => ({
-	...(await loadPage(env.DB, 'try')),
-	job: pickJob(url.searchParams.get('job'))
-});
+export const load: PageServerLoad = async ({ url }) => {
+	const page = await loadPage(env.DB, 'try');
+	return {
+		...page,
+		live: await loadPublicLive(env.DB, page.meta.blocks, todayIso()),
+		job: pickJob(url.searchParams.get('job')),
+		/** The Sunday picked on a shadow-a-Sunday tile (?sunday=yyyy-mm-dd), if it is a real one. */
+		shadowSunday: pickSunday(url.searchParams.get('sunday'))
+	};
+};
 
 export const actions: Actions = {
 	default: async ({ request, getClientAddress }) => {
@@ -36,7 +45,8 @@ export const actions: Actions = {
 		if (text('website').trim()) redirect(303, '/try/thanks');
 
 		const values = { name: text('name'), contact: text('contact'), job: text('job') };
-		const checked = validateEnquiry(values);
+		const sunday = text('sunday');
+		const checked = validateEnquiry({ ...values, sunday });
 		if (!checked.ok) return fail(400, { values, errors: checked.errors });
 
 		let ip = 'unknown';

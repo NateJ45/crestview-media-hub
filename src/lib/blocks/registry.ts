@@ -218,7 +218,11 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			t('title', 'Heading'),
 			t('figure', 'Beside the heading'),
 			link('link', 'Link beside the heading', true),
-			inline('coveredText', 'When every job is covered'),
+			inline(
+				'coveredText',
+				'When every job is covered',
+				'Leave {job} where the job goes: the job with the fewest trained people fills in by itself.'
+			),
 			inline(
 				'neededText',
 				'When there are gaps',
@@ -488,6 +492,54 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				],
 				4
 			)
+		]
+	},
+	bench: {
+		label: 'Who does each job',
+		help: 'Live from the rota: how many people can do each job, as counts. Never a name.',
+		fields: [
+			t('title', 'Heading'),
+			inline('lede', 'Words under the heading'),
+			t('wantedText', 'Beside a job with fewer than three people', 'For example "Help wanted".'),
+			t('roomText', 'Beside every other job', 'For example "Room for more".'),
+			link('button', 'Link under the list')
+		]
+	},
+	shadowSundays: {
+		label: 'Sundays you could shadow',
+		help: 'Live from the rota: the next ordinary Sundays, dates and times only. Each one opens the "Try a Sunday" form with that date.',
+		fields: [
+			t('title', 'Heading'),
+			inline('lede', 'Words under the heading'),
+			num('count', 'How many Sundays', 2, 8),
+			t('emptyText', 'When the rota has no dates yet'),
+			link('button', 'Link under the dates')
+		]
+	},
+	perks: {
+		label: 'What you get',
+		help: 'What a volunteer takes away, for teenagers and their parents. The first card is the big one.',
+		fields: [
+			t('title', 'Heading'),
+			inline('lede', 'Words under the heading'),
+			items('items', 'Cards (up to 6)', fact, 6),
+			link('link', 'Link under the cards', true)
+		]
+	},
+	liveStage: {
+		label: 'Live player',
+		help: 'The live stream player while a service is on or about to start, and a clear "off air" panel the rest of the week. The player address is in Hub settings.',
+		fields: [
+			t('liveTitle', 'Over the player while a service is on'),
+			t('offTitle', 'Off air: heading'),
+			long('offText', 'Off air: words'),
+			{
+				name: 'buttons',
+				label: 'Past services, then other links',
+				kind: 'links',
+				max: 3
+			},
+			long('note', 'Small print')
 		]
 	},
 	signIn: {

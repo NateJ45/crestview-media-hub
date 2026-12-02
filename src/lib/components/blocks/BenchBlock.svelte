@@ -1,0 +1,223 @@
+<script lang="ts">
+	// "Who does each job": how many people can do each AV job, live from the rota's Training tab
+	// as the team will stand eight weeks out. Counts only, never a name. A big ruled list (after
+	// Telha Clarke's roster): jobs with fewer than three people stay in ink with the "wanted"
+	// word; the rest are quiet until hovered or focused. Each row opens "Try a Sunday" for that
+	// job. Never red: the word and the job colour carry it. DESIGN.md "Recruiting blocks".
+	import type { BenchBlock, LiveData } from '#lib/blocks/types.js';
+	import Icon from '#lib/components/Icon.svelte';
+	import { sem } from '#lib/semantics.js';
+	import InlineText from './InlineText.svelte';
+
+	let { block, bench }: { block: BenchBlock; bench: NonNullable<LiveData['bench']> } = $props();
+	const WANTED = 3;
+	const headId = $derived(`${block.id}-h`);
+	const people = (n: number) => (n === 0 ? 'No one yet' : n === 1 ? '1 person' : `${n} people`);
+</script>
+
+<section class="bench" id={block.id} aria-labelledby={headId}>
+	<div class="intro">
+		<h2 id={headId} class="pub-display-2">{block.title}</h2>
+		{#if block.lede}<p class="lede"><InlineText text={block.lede} /></p>{/if}
+	</div>
+	<div class="list-wrap">
+		{#if bench.length}
+			<ul class="rows" role="list">
+				{#each bench as r (r.key)}
+					{@const wanted = r.trained < WANTED}
+					{@const s = sem(`job-${r.key}`)}
+					<li>
+						<a class="row" class:wanted href="/try?job={r.key}" style:--tone="var(--{r.key})">
+							<span class="tile" aria-hidden="true"><Icon name={s.icon} size={22} /></span>
+							<span class="name">{r.job}</span>
+							<span class="count">
+								<strong>{people(r.trained)}</strong>
+								{#if r.learning}<span class="learning">and {r.learning} learning</span>{/if}
+							</span>
+							<span class="word">
+								<span class="dot" aria-hidden="true"></span>
+								{wanted ? block.wantedText : block.roomText}
+							</span>
+							<span class="go" aria-hidden="true"><Icon name="arrow-right" size={20} /></span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		<p class="act">
+			<a class="link" href={block.button.href}>
+				{block.button.label}<Icon name="arrow-right" size={18} />
+			</a>
+		</p>
+	</div>
+</section>
+
+<style>
+	/* Beside a self-spaced band (the jobs story, the hub preview) the frame adds no space. */
+	:global(.page-wrap[data-rhythm='flush']) > .bench {
+		padding-block: var(--pub-section);
+	}
+	.bench {
+		display: grid;
+		gap: var(--pub-stack-2);
+		scroll-margin-top: var(--pub-anchor);
+		min-width: 0;
+	}
+	@media (min-width: 1024px) {
+		.bench {
+			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+			gap: var(--pub-stack-3);
+			align-items: start;
+		}
+		.intro {
+			position: sticky;
+			top: var(--pub-anchor);
+		}
+	}
+	.intro {
+		display: grid;
+		gap: var(--pub-stack-1);
+		min-width: 0;
+	}
+	h2 {
+		margin: 0;
+	}
+	.lede {
+		margin: 0;
+		max-width: 34em;
+		font-size: var(--pub-lede);
+		line-height: 1.45;
+		color: var(--pub-quiet);
+	}
+	.lede :global(strong) {
+		color: var(--pub-ink);
+		font-weight: 600;
+	}
+	.list-wrap {
+		container-type: inline-size;
+		display: grid;
+		gap: var(--pub-stack-1);
+		min-width: 0;
+	}
+	.rows {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--pub-rule);
+	}
+	/* The rule sits on the item, so neighbouring rows keep 8px between their tap areas. */
+	.rows li {
+		padding-block: var(--s-1);
+		border-bottom: 1px solid var(--pub-rule);
+	}
+	.row {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-areas:
+			'tile name go'
+			'tile count go'
+			'tile word go';
+		column-gap: var(--s-4);
+		row-gap: var(--s-1);
+		align-items: center;
+		min-height: max(56px, var(--tap));
+		padding-block: var(--s-3);
+		color: var(--pub-quiet);
+		text-decoration: none;
+		transition: color var(--dur-2) var(--ease-out);
+	}
+	@media (min-width: 640px) {
+		.row {
+			grid-template-columns: auto minmax(0, 1fr) auto auto;
+			grid-template-areas:
+				'tile name word go'
+				'tile count word go';
+		}
+	}
+	.row.wanted,
+	.row:hover,
+	.row:focus-visible {
+		color: var(--pub-ink);
+	}
+	.row:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+		border-radius: var(--r-sm);
+	}
+	.tile {
+		grid-area: tile;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: var(--r-md);
+		color: var(--tone);
+		background: color-mix(in srgb, var(--tone) 12%, transparent);
+		align-self: start;
+	}
+	.name {
+		grid-area: name;
+		/* Sized by the list's own width, so "ProPresenter" stays on one line beside the word. */
+		font-size: clamp(1.375rem, 6.5cqi, 3rem);
+		font-weight: 700;
+		line-height: 1.05;
+		letter-spacing: -0.02em;
+		overflow-wrap: break-word;
+	}
+	.count {
+		grid-area: count;
+		font-size: var(--t-md);
+		line-height: 1.4;
+	}
+	.count strong {
+		font-weight: 600;
+	}
+	.learning {
+		margin-left: var(--s-1);
+	}
+	.word {
+		grid-area: word;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		justify-self: start;
+		padding: var(--s-1) var(--s-3);
+		border-radius: var(--r-pill);
+		font-size: var(--t-sm);
+		font-weight: 600;
+		color: var(--pub-ink);
+		box-shadow: inset 0 0 0 1px var(--pub-rule);
+		white-space: nowrap;
+	}
+	.wanted .word {
+		box-shadow: inset 0 0 0 2px var(--tone);
+	}
+	.dot {
+		width: 10px;
+		height: 10px;
+		border-radius: var(--r-pill);
+		background: var(--tone);
+	}
+	.go {
+		grid-area: go;
+		color: var(--pub-quiet);
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.row:hover .go {
+			transform: translateX(4px);
+		}
+	}
+	.act {
+		margin: 0;
+	}
+	.link {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-height: var(--tap);
+		font-weight: 700;
+		color: var(--acc);
+		text-underline-offset: 3px;
+	}
+</style>

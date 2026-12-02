@@ -25,6 +25,15 @@ export function jobFromHref(href: string | null): TryJob {
 	return (TRY_JOBS as readonly string[]).includes(q) ? (q as TryJob) : 'any';
 }
 
+/** The Sunday a /try link's `?sunday=` names (yyyy-mm-dd, a Sunday), or null. The server checks it again. */
+export function sundayFromHref(href: string | null): string | null {
+	if (!href) return null;
+	const q = new URL(href, 'https://hub.invalid').searchParams.get('sunday') ?? '';
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(q)) return null;
+	const d = new Date(`${q}T12:00:00Z`);
+	return !Number.isNaN(d.getTime()) && d.getUTCDay() === 0 ? q : null;
+}
+
 /**
  * True when a plain left click on this link should open the dialog instead of going to /try:
  * the link points at `/try` itself (not /try/thanks), nothing special was held, the link

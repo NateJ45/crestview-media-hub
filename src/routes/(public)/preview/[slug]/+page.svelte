@@ -19,7 +19,7 @@
 	</span>
 </div>
 
-<PageBlocks blocks={data.meta.blocks} live={{ roles: data.roles, job: 'any' }} />
+<PageBlocks blocks={data.meta.blocks} live={{ ...data.live, job: 'any' }} />
 
 <style>
 	.pv-bar {

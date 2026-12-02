@@ -6,7 +6,7 @@ import { arrivalBoard } from '#lib/server/arrivals.js';
 import { openFlagCount } from '#lib/server/library-flags.js';
 import { gapActions } from '#lib/server/gap-actions.js';
 import { backupStatus } from '#lib/server/backup.js';
-import { ENQUIRY_JOB_WORDS, listEnquiries, setEnquiryStatus } from '#lib/server/enquiries.js';
+import { enquiryJobLine, listEnquiries, setEnquiryStatus } from '#lib/server/enquiries.js';
 import { stoppingFaults } from '#lib/server/faults.js';
 import { todayIso } from '#lib/server/db.js';
 import { withoutGuardian } from '#lib/server/minors.js';
@@ -74,7 +74,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		id: String(e.id),
 		name: e.name,
 		contact: e.contact,
-		job: ENQUIRY_JOB_WORDS[e.job] ?? e.job,
+		job: enquiryJobLine(e),
 		when: e.createdAt,
 		// Did the email to the three coordinators go? null = it was never tried.
 		emailed: e.notify

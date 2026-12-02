@@ -341,8 +341,74 @@ describe('public redesign, second schema stage', () => {
 		expect(ok({ ...voices, photo: '/x.jpg' })).toBe(false);
 	});
 
+	it('accepts the recruiting blocks and rejects bad fields', () => {
+		const bench = {
+			id: 'b',
+			type: 'bench',
+			title: 'Who does each job',
+			lede: 'Counted from the rota.',
+			wantedText: 'Help wanted',
+			roomText: 'Room for more',
+			button: { label: 'Try', href: '/try' }
+		};
+		expect(ok(bench)).toBe(true);
+		expect(ok({ ...bench, button: { label: 'x', href: 'javascript:alert(1)' } })).toBe(false);
+		const { roomText: _r, ...noRoom } = bench;
+		expect(ok(noRoom)).toBe(false);
+
+		const shadow = {
+			id: 's',
+			type: 'shadowSundays',
+			title: 'Sundays you could shadow',
+			lede: '',
+			count: 4,
+			emptyText: 'No dates yet.',
+			button: { label: 'Any Sunday', href: '/try' }
+		};
+		expect(ok(shadow)).toBe(true);
+		const { count: _c, ...noCount } = shadow;
+		expect(ok(noCount)).toBe(true);
+		expect(ok({ ...shadow, count: 12 })).toBe(false);
+		expect(ok({ ...shadow, count: 1 })).toBe(false);
+
+		const perks = {
+			id: 'p',
+			type: 'perks',
+			title: 'What you get',
+			lede: '',
+			items: [{ title: 'Skills', text: 'Real gear.' }],
+			link: { label: 'Under 18?', href: '#questions' }
+		};
+		expect(ok(perks)).toBe(true);
+		expect(ok({ ...perks, link: null })).toBe(true);
+		expect(ok({ ...perks, items: Array.from({ length: 7 }, () => perks.items[0]) })).toBe(false);
+		expect(ok({ ...perks, items: [{ title: 'Skills' }] })).toBe(false);
+
+		const stage = {
+			id: 'l',
+			type: 'liveStage',
+			liveTitle: 'Live now',
+			offTitle: 'Off air',
+			offText: 'Back on Sunday.',
+			buttons: [{ label: 'Past services', href: 'https://example.com/media' }],
+			note: ''
+		};
+		expect(ok(stage)).toBe(true);
+		const four = Array.from({ length: 4 }, () => stage.buttons[0]);
+		expect(ok({ ...stage, buttons: four })).toBe(false);
+		expect(ok({ ...stage, buttons: [{ label: 'x', href: 'data:text/html,hi' }] })).toBe(false);
+	});
+
 	it('gives every new block a plain-words entry', () => {
-		for (const type of ['statement', 'hubPreview', 'voices'] as const)
+		for (const type of [
+			'statement',
+			'hubPreview',
+			'voices',
+			'bench',
+			'shadowSundays',
+			'perks',
+			'liveStage'
+		] as const)
 			expect(BLOCKS[type].fields.length).toBeGreaterThan(0);
 	});
 });

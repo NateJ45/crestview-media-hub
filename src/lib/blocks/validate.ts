@@ -59,6 +59,8 @@ function checkFields(
 				if (!Array.isArray(v) || !v.every(isLink))
 					problems.push(`${where}: should be a list of links`);
 				else if (v.some(unsafe)) problems.push(`${where}: ${UNSAFE}`);
+				else if (f.max !== undefined && v.length > f.max)
+					problems.push(`${where}: at most ${f.max}`);
 				break;
 			case 'photo':
 				if (!(v === null || isMediaRef(v)))

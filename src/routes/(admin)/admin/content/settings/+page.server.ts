@@ -56,6 +56,7 @@ export const actions: Actions = {
 			joinFormUrl: text(f, 'joinFormUrl').trim(),
 			trainingFormUrl: text(f, 'trainingFormUrl').trim(),
 			problemFormUrl: text(f, 'problemFormUrl').trim(),
+			liveEmbedUrl: text(f, 'liveEmbedUrl').trim(),
 			checked: Object.fromEntries(CHECKED_KEYS.map((k) => [k, f.has(`checked_${k}`)])) as Record<
 				CheckedKey,
 				boolean

@@ -1,5 +1,5 @@
 // "Learn the jobs", as blocks. The guides themselves stay in learn.ts. The page is short on
-// purpose (redesign 2026-11-30): one starter video per Sunday job, then everything else sits
+// purpose (redesign 2026-11-30): our own desk tour first (a peek at the booth before any outbound link, 2026-12-02), one starter video per Sunday job, then everything else sits
 // closed behind one row each (`fold: 'folded'`), so it never reads as homework.
 import type { PageMeta } from '#lib/blocks/types.js';
 import { churchfrontChannel, churchfrontCourses } from '../learn';
@@ -19,6 +19,12 @@ export function learnPage(): PageMeta {
 				"Curious what it's like in the booth? Watch one short video before you decide. Everything here is free, and none of it is homework. Watch at home, at your own pace."
 			),
 			{
+				id: 'desk',
+				type: 'deskTour',
+				title: 'Start with our own desk tour',
+				lede: 'Before any videos: the three things on the booth table, drawn simply. Tap a number to see what each one does. No sign-up, nothing to install.'
+			},
+			{
 				id: 'start',
 				type: 'guides',
 				variant: 'startHere',
@@ -26,13 +32,6 @@ export function learnPage(): PageMeta {
 				lede: 'One video for each Sunday job. No account, no sign-up: press play and see.',
 				figure: '',
 				link: null
-			},
-			{
-				id: 'desk',
-				type: 'deskTour',
-				title: 'A tour of the desk',
-				lede: 'The three things on the booth table, drawn simply. Tap a number to see what it does.',
-				fold: 'folded'
 			},
 			{
 				id: 'deep',

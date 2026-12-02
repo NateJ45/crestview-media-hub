@@ -388,6 +388,7 @@
 	}
 	.one {
 		display: flex;
+		max-width: 38rem;
 		gap: var(--s-3);
 		margin-top: var(--s-4);
 		padding: var(--s-4);

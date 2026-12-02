@@ -10,14 +10,20 @@
 	let {
 		block,
 		form,
-		job
-	}: { block: TryFormBlock; form?: LiveData['form']; job?: LiveData['job'] } = $props();
+		job,
+		shadowSunday = null
+	}: {
+		block: TryFormBlock;
+		form?: LiveData['form'];
+		job?: LiveData['job'];
+		shadowSunday?: LiveData['shadowSunday'];
+	} = $props();
 </script>
 
 {#if block.variant === 'page'}
-	<TryFormPage {block} {form} {job} />
+	<TryFormPage {block} {form} {job} {shadowSunday} />
 {:else if block.variant === 'closing'}
-	<TryFormClosing {block} {form} {job} />
+	<TryFormClosing {block} {form} {job} {shadowSunday} />
 {:else}
 	<TryFormHome {block} />
 {/if}

@@ -14,7 +14,11 @@
 	import { coordinatorList } from '#lib/content/involved.js';
 	import type { TryJob } from './helpers.js';
 
-	let { open = $bindable(false), job = 'any' }: { open?: boolean; job?: TryJob } = $props();
+	let {
+		open = $bindable(false),
+		job = 'any',
+		sunday = null
+	}: { open?: boolean; job?: TryJob; sunday?: string | null } = $props();
 
 	type Answer = {
 		values?: { name?: string; contact?: string; job?: string };
@@ -25,13 +29,13 @@
 	let done = $state(false);
 	// A new form each time it opens for a different job (or after a thank you).
 	let nonce = $state(0);
-	let shownJob = $state<TryJob | null>(null);
+	let shownJob = $state<string | null>(null);
 	let mounted = $state(false);
 
 	$effect(() => {
 		// Runs when it opens or the link's job changes, never when an answer comes back.
 		if (!open) return;
-		const wanted = job;
+		const wanted = `${job}:${sunday ?? ''}`;
 		untrack(() => {
 			mounted = true;
 			if (done || shownJob !== wanted) {
@@ -72,6 +76,7 @@
 					<TryForm
 						idPrefix="trydlg"
 						{job}
+						{sunday}
 						values={answer.values}
 						errors={answer.errors}
 						problem={answer.problem ?? null}

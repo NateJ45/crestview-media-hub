@@ -14,8 +14,14 @@
 	let {
 		block,
 		form,
-		job
-	}: { block: TryFormBlock; form?: LiveData['form']; job?: LiveData['job'] } = $props();
+		job,
+		shadowSunday = null
+	}: {
+		block: TryFormBlock;
+		form?: LiveData['form'];
+		job?: LiveData['job'];
+		shadowSunday?: LiveData['shadowSunday'];
+	} = $props();
 	const photo = $derived(resolvePhoto(block.photo, page.data.libraryPhotos));
 	const headId = $derived(`${block.id}-form-h`);
 </script>
@@ -56,6 +62,7 @@
 			errors={form?.errors}
 			problem={form?.problem ?? null}
 			job={job as Choice}
+			sunday={shadowSunday}
 		/>
 	</section>
 </div>

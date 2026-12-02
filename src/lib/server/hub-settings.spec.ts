@@ -25,6 +25,7 @@ const mine = {
 	joinFormUrl: 'https://example.com/join',
 	trainingFormUrl: 'https://example.com/training',
 	problemFormUrl: 'https://example.com/problem',
+	liveEmbedUrl: 'https://example.com/live',
 	checked: { desk: true, slides: false, stream: false, order: true }
 };
 
@@ -77,14 +78,16 @@ describe('validateHubSettings', () => {
 			...mine,
 			joinFormUrl: '',
 			trainingFormUrl: 'mailto:pat@example.com',
-			problemFormUrl: 'https://example.com/' + 'a'.repeat(600)
+			problemFormUrl: 'https://example.com/' + 'a'.repeat(600),
+			liveEmbedUrl: 'javascript:alert(1)'
 		});
 		expect(r.ok).toBe(false);
 		if (!r.ok)
 			expect(r.problems.map((p) => p.field)).toEqual([
 				'joinFormUrl',
 				'trainingFormUrl',
-				'problemFormUrl'
+				'problemFormUrl',
+				'liveEmbedUrl'
 			]);
 	});
 	it('refuses spaces and non-web links', () => {
@@ -167,6 +170,7 @@ describe('/admin/content/settings', () => {
 			joinFormUrl: mine.joinFormUrl,
 			trainingFormUrl: mine.trainingFormUrl,
 			problemFormUrl: mine.problemFormUrl,
+			liveEmbedUrl: mine.liveEmbedUrl,
 			checked_desk: 'on',
 			checked_order: 'on',
 			note: 'Checked the desk',

@@ -10,4 +10,7 @@
 
 <Seo title={data.meta.seo.title} description={data.meta.seo.description} image={data.shareImage} />
 
-<PageBlocks blocks={data.meta.blocks} live={{ form, job: data.job }} />
+<PageBlocks
+	blocks={data.meta.blocks}
+	live={{ ...data.live, form, job: data.job, shadowSunday: data.shadowSunday }}
+/>

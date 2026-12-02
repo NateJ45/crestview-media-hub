@@ -3,6 +3,7 @@
 // defaults, so an unsaved, missing or invalid document never empties a screen.
 // Pure: the server reads and saves (`server/hub-settings.ts`), this decides what is valid.
 import { orderChecked } from '#lib/content/order.js';
+import { liveEmbedUrl as LIVE_EMBED_URL, subsplash } from '#lib/content/hub.js';
 import { JOIN_FORM_URL, PROBLEM_FORM_URL, TRAINING_FORM_URL } from '#lib/team.js';
 import { TRAINER_CHECKED } from '#lib/trainers.js';
 
@@ -15,13 +16,20 @@ export const LINK_MAX = 500;
 
 export const CHECKED_KEYS = ['desk', 'slides', 'stream', 'order'] as const;
 export type CheckedKey = (typeof CHECKED_KEYS)[number];
-export const LINK_KEYS = ['joinFormUrl', 'trainingFormUrl', 'problemFormUrl'] as const;
+export const LINK_KEYS = [
+	'joinFormUrl',
+	'trainingFormUrl',
+	'problemFormUrl',
+	'liveEmbedUrl'
+] as const;
 export type LinkKey = (typeof LINK_KEYS)[number];
 
 export interface HubSettings {
 	joinFormUrl: string;
 	trainingFormUrl: string;
 	problemFormUrl: string;
+	/** The Watch page's player (the Subsplash "Upcoming Live Stream" embed address). */
+	liveEmbedUrl: string;
 	/** True once a coordinator has checked the words at the booth ("Being checked" goes). */
 	checked: Record<CheckedKey, boolean>;
 }
@@ -30,6 +38,7 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 	joinFormUrl: JOIN_FORM_URL,
 	trainingFormUrl: TRAINING_FORM_URL,
 	problemFormUrl: PROBLEM_FORM_URL,
+	liveEmbedUrl: LIVE_EMBED_URL ?? subsplash.liveUrl,
 	checked: {
 		desk: TRAINER_CHECKED.desk,
 		slides: TRAINER_CHECKED.slides,
@@ -42,7 +51,8 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 export const LINK_LABELS: Record<LinkKey, string> = {
 	joinFormUrl: 'Join the team form',
 	trainingFormUrl: 'What can you do? (training) form',
-	problemFormUrl: 'Something went wrong on Sunday form'
+	problemFormUrl: 'Something went wrong on Sunday form',
+	liveEmbedUrl: 'Watch page player'
 };
 export const CHECKED_LABELS: Record<CheckedKey, string> = {
 	desk: 'Sound desk trainer',
@@ -78,6 +88,7 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 		joinFormUrl: link('joinFormUrl'),
 		trainingFormUrl: link('trainingFormUrl'),
 		problemFormUrl: link('problemFormUrl'),
+		liveEmbedUrl: link('liveEmbedUrl'),
 		checked: {
 			desk: mark('desk'),
 			slides: mark('slides'),
@@ -123,6 +134,7 @@ export function validateHubSettings(
 			joinFormUrl: links.joinFormUrl,
 			trainingFormUrl: links.trainingFormUrl,
 			problemFormUrl: links.problemFormUrl,
+			liveEmbedUrl: links.liveEmbedUrl,
 			checked
 		}
 	};

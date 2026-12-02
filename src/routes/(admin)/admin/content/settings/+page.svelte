@@ -35,6 +35,7 @@
 		join: s.joinFormUrl,
 		training: s.trainingFormUrl,
 		problem: s.problemFormUrl,
+		player: s.liveEmbedUrl,
 		desk: s.checked.desk,
 		slides: s.checked.slides,
 		stream: s.checked.stream,
@@ -46,6 +47,7 @@
 	let join = $state(start?.joinFormUrl ?? first.join);
 	let training = $state(start?.trainingFormUrl ?? first.training);
 	let problemUrl = $state(start?.problemFormUrl ?? first.problem);
+	let player = $state(start?.liveEmbedUrl ?? first.player);
 	let desk = $state(start?.checked.desk ?? first.desk);
 	let slides = $state(start?.checked.slides ?? first.slides);
 	let stream = $state(start?.checked.stream ?? first.stream);
@@ -59,6 +61,7 @@
 		join !== saved.join ||
 			training !== saved.training ||
 			problemUrl !== saved.problem ||
+			player !== saved.player ||
 			desk !== saved.desk ||
 			slides !== saved.slides ||
 			stream !== saved.stream ||
@@ -104,12 +107,13 @@
 					join = s.join;
 					training = s.training;
 					problemUrl = s.problem;
+					player = s.player;
 					desk = s.desk;
 					slides = s.slides;
 					stream = s.stream;
 					order = s.order;
 				}
-				saved = { join, training, problem: problemUrl, desk, slides, stream, order };
+				saved = { join, training, problem: problemUrl, player, desk, slides, stream, order };
 				base = d?.updatedAt ?? data.doc?.updatedAt ?? base;
 				await update({ reset: false, invalidateAll: false });
 			} else {
@@ -162,7 +166,7 @@
 
 			<FormLayout
 				wide
-				lede="Where the Google Forms are, and which pages still say they are being checked. Both change what volunteers see the moment you save."
+				lede="Where the Google Forms and the Watch page player are, and which pages still say they are being checked. Both change what volunteers see the moment you save."
 			>
 				<Field
 					type="url"
@@ -190,6 +194,15 @@
 					bind:value={problemUrl}
 					error={problem('problemFormUrl')}
 					hint={'Where "Something\'s wrong?" goes, when the in-app one is off.'}
+				/>
+				<Field
+					type="url"
+					label="Watch page player"
+					id="hs-player"
+					name="liveEmbedUrl"
+					bind:value={player}
+					error={problem('liveEmbedUrl')}
+					hint="The live stream's embed address (Subsplash, Media, Embeds, Upcoming Live Stream). The Watch page plays it while a service is on."
 				/>
 
 				<div class="stack" role="group" aria-labelledby="hs-marks">
