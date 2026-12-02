@@ -1,6 +1,7 @@
 // "Learn the jobs", as blocks. The guides themselves stay in learn.ts. The page is short on
-// purpose (redesign 2026-11-30): our own desk tour first (a peek at the booth before any outbound link, 2026-12-02), one starter video per Sunday job, then everything else sits
-// closed behind one row each (`fold: 'folded'`), so it never reads as homework.
+// purpose (redesign 2026-11-30): our own desk tour first (a peek at the booth before any outbound link, 2026-12-02), one starter video per Sunday job, then everything else is a
+// browse row (round 2): a picture beside the heading, the list behind one button (`fold: 'browse'`),
+// so it never reads as homework.
 import type { PageMeta } from '#lib/blocks/types.js';
 import { churchfrontChannel, churchfrontCourses } from '../learn';
 import { cta, pageHero } from './shared';
@@ -41,7 +42,7 @@ export function learnPage(): PageMeta {
 				lede: "Next steps for each job. Churchfront's courses need a free account, made with just your email.",
 				figure: '',
 				link: null,
-				fold: 'folded'
+				fold: 'browse'
 			},
 			{
 				id: 'creative',
@@ -51,7 +52,7 @@ export function learnPage(): PageMeta {
 				lede: 'Never shot in a church before? Start here. These free lessons go deeper than we can on a Sunday. They are optional, and none of them is needed to start. Each one opens in its own tab.',
 				figure: '',
 				link: null,
-				fold: 'folded'
+				fold: 'browse'
 			},
 			{
 				id: 'room',
@@ -61,7 +62,7 @@ export function learnPage(): PageMeta {
 				lede: 'For anyone who likes to know where the cables go.',
 				figure: '',
 				link: null,
-				fold: 'folded'
+				fold: 'browse'
 			},
 			{
 				id: 'credit',

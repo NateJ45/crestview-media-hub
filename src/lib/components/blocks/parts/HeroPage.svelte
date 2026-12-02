@@ -1,8 +1,11 @@
 <script lang="ts">
 	// The top of an inner page: a big sans title (lines rise from a mask), the lede and the
 	// badges, then one large picture opening from the bottom with a gentle drift. With no photo
-	// on the block, a staircase of three approved pictures chosen for the page. The corners
-	// are ink here, so the top of the band is plain page colour.
+	// on the block, a staircase of three approved pictures chosen for the page (only /try now).
+	// A page whose own thing is the point (/watch's stage, /learn's desk tour) has no strip: the
+	// hero goes compact (round 2, after Kononenko and Kinfolk), a smaller title with the lede
+	// beside it and little room below, so that thing starts in the first screen at 1440 and 375.
+	// The corners are ink here, so the top of the band is plain page colour.
 	import { page } from '$app/state';
 	import { mediaRef, resolvePhoto } from '#lib/blocks/photos.js';
 	import type { HeroBlock } from '#lib/blocks/types.js';
@@ -14,8 +17,6 @@
 
 	type Key = keyof typeof photos;
 	const STRIPS: Record<string, Key[]> = {
-		'/learn': ['pp', 'sound', 'stream'],
-		'/watch': ['stream', 'hero', 'christmasEve'],
 		'/try': ['visitor', 'hero', 'christmasEve']
 	};
 
@@ -44,7 +45,7 @@
 	/>
 {/snippet}
 
-<section class="hero" aria-labelledby={headId}>
+<section class="hero" class:compact={!photo && !strip.length} aria-labelledby={headId}>
 	<div class="head">
 		<h1 id={headId} class="pub-display-1" use:lineReveal>{block.title}</h1>
 		<div class="side">
@@ -110,6 +111,25 @@
 		color: var(--ink2);
 		text-wrap: pretty;
 	}
+	/* Compact: the title one size down, the lede beside it from 768px, little room below. */
+	.compact {
+		padding-bottom: 0;
+		/* The page's own thing follows as this title's content: one --pub-stack-3 below it, not a
+		   whole --pub-section (the frame's top padding is pulled up under it). */
+		margin-bottom: calc(var(--pub-stack-3) - var(--pub-section));
+	}
+	.compact h1 {
+		font-size: clamp(2.75rem, 7vw, 5.5rem);
+	}
+	.compact .lede {
+		font-size: var(--pub-lede);
+	}
+	@media (min-width: 768px) {
+		.compact .head {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: var(--pub-stack-3);
+		}
+	}
 	.badges {
 		display: flex;
 		flex-wrap: wrap;
@@ -155,6 +175,9 @@
 		.hero {
 			gap: var(--pub-stack-3);
 			padding-bottom: var(--s-6);
+		}
+		.hero.compact {
+			padding-bottom: 0;
 		}
 		.head {
 			grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);

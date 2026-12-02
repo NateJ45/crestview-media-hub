@@ -222,6 +222,8 @@ export const CHOICE_WORDS: Record<string, string> = {
 	gallery: 'Rows that slide as you scroll',
 	open: 'In full',
 	folded: 'Behind one row, closed',
+	browse: 'A row with its picture',
+	process: 'Steps beside a sticky heading',
 	path: 'Learning path',
 	lesson: 'A lesson',
 	badges: 'Badges',
