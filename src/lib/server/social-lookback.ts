@@ -1,4 +1,4 @@
-// The social desk's month look-back in D1 (social_months, social_highlights; migration 0114;
+// The social desk's month look-back in D1 (social_months, social_highlights; migration 0115;
 // README "Social desk"). App-owned: nothing goes to the Sheet, nobody is emailed, the hub never
 // calls Meta. The poster types the numbers by hand. Nothing is deleted (archive sets
 // archived_at). The person on every write is the caller's rota name, never a form field, and

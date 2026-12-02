@@ -102,7 +102,7 @@ preacher's OK (question 2). Never the worship-only roles or church staff unless 
 
 1. Planner, post cards, safe-to-post check, checklists and hook bank (one session). **Built 2026-12-02:** `/my/social`, `/my/social/<id>`, `/admin/content/social`, the Creative lead grant, `social.read`, `social.manage` and `clips.approve`. Cards already carry `clip_id` and `format_key` for steps 2 and 3.
 2. Sermon clip picker and the shoot-board link (one session, after 1).
-3. Format library, playbook, month look-back (one session, after 1). **Built 2026-12-02:** `/my/social/formats`, `/my/social/playbook`, `/my/social/look-back` (migration 0114), the "Worth reposting" panel on the board, the social courses on the Creative shelf.
+3. Format library, playbook, month look-back (one session, after 1). **Built 2026-12-02:** `/my/social/formats`, `/my/social/playbook`, `/my/social/look-back` (migration 0115), the "Worth reposting" panel on the board, the social courses on the Creative shelf.
 4. Social media course track and drills (content session in parallel with 1; drills in the hub).
 
 All D1 and documents; nothing touches the rota Sheet; nothing is emailed or pushed.

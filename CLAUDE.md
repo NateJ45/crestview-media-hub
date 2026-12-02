@@ -210,7 +210,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - `social.read` to add, make and move; `social.manage` (coordinators, admins, the `creativeLead` grant) for Posted, next week and archive; `clips.approve` waits for the clip picker. Never compare role names.
 - Ready to post and Posted only through `safetyOf` (`isPublicReady` plus the under-18 hold for BOTH consents): keep its tests. Refusals never say who is in a picture. "Not yet" is neutral: no red, streaks, countdowns or who-made-what counts.
 - Checklists, hooks, caption formulas, posting rules, the format library (`formats`) and the playbook (`audiences`, `voice`) are `social-list` documents (`src/lib/social-lists.ts`); default item ids are permanent (cards store ticked ids and `format_key`). Formats, Playbook and Look-back are `SocialTabs` on the desk, never sidebar items.
-- The look-back (`/my/social/look-back`, `social_months`, `social_highlights`, migration 0114) is `social.manage` on every load and action: numbers never reach the board or anyone else (only highlight TITLES marked "Worth reposting", via `repostIdeas`). Views only, no likes field, no ranking of people, nothing red; archive, never delete.
+- The look-back (`/my/social/look-back`, `social_months`, `social_highlights`, migration 0115) is `social.manage` on every load and action: numbers never reach the board or anyone else (only highlight TITLES marked "Worth reposting", via `repostIdeas`). Views only, no likes field, no ranking of people, nothing red; archive, never delete.
 
 ## Gear, faults and panic cards
 
