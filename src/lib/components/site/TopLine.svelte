@@ -93,7 +93,8 @@
 <style>
 	.top {
 		position: fixed;
-		inset: 0 0 auto 0;
+		/* --above-top: a strip pinned above the corners (the editor's preview bar). */
+		inset: var(--above-top, 0px) 0 auto 0;
 		z-index: 30;
 		display: flex;
 		align-items: flex-start;

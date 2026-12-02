@@ -2,12 +2,17 @@
 	// "Edit": a small, quiet link to the editor of the thing on screen. The caller shows it only
 	// to someone who may edit it (`can(page.data.myRoles, cap)`, or editLinkFor in
 	// #lib/content-registry.js); it is never a lead element and never a second menu.
+	// The link carries where the person is (`?from=`), so the editor's back link can return
+	// there (#lib/back-link.js).
+	import { page } from '$app/state';
+	import { withFrom } from '#lib/back-link.js';
 	import Icon from '../Icon.svelte';
 
 	let { href, label = 'Edit' }: { href: string; label?: string } = $props();
+	const to = $derived(withFrom(href, page.url.pathname + page.url.search));
 </script>
 
-<a class="edit-this" {href}>
+<a class="edit-this" href={to}>
 	<Icon name="edit" size={16} stroke={2.2} /><span>{label}</span>
 </a>
 

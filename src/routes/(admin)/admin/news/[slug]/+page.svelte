@@ -18,6 +18,8 @@
 	import { ANNOUNCEMENT_BLOCKS } from '#lib/announcements.js';
 	import { fmtAgo, fmtStamp } from '../../format.js';
 	import type { PageProps } from './$types';
+	import { page } from '$app/state';
+	import { backLink } from '#lib/back-link.js';
 
 	type Values = { title: string; body: string; audience: string; pinUntil: string; note: string };
 	type FormShape = {
@@ -141,7 +143,7 @@
 
 <ContentEditor
 	title={saved.title || 'Team news'}
-	back={{ href: '/admin/news', label: 'All team news' }}
+	back={backLink(page.url, { href: '/admin/news', label: 'All team news' }, 'Back to the news')}
 	bar={{
 		state: dstate,
 		actions: acts,
