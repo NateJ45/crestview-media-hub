@@ -8,12 +8,15 @@
 
 	let {
 		compact = false,
-		onDark = false
+		onDark = false,
+		hideLabel = false
 	}: {
 		/** Tighter label and padding, for the sidebar foot. */
 		compact?: boolean;
 		/** Sits on the navy chrome (sidebar): the segmented control takes its tones from there. */
 		onDark?: boolean;
+		/** The label is read aloud only: a settings row names the control already. */
+		hideLabel?: boolean;
 	} = $props();
 
 	let value = $state<string>(parseTheme(page.data.theme) ?? 'system');
@@ -38,7 +41,7 @@
 	onsubmit={(e) => js && e.preventDefault()}
 >
 	<input type="hidden" name="next" value={page.url.pathname + page.url.search} />
-	<p class="label">Appearance</p>
+	<p class="label" class:visually-hidden={hideLabel}>Appearance</p>
 	<Segmented
 		{options}
 		bind:value
