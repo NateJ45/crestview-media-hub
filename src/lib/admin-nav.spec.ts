@@ -71,6 +71,7 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/content/order': 'order.edit',
 			'/admin/content/links': 'training.edit',
 			'/admin/content/social': 'social.manage',
+			'/admin/content/social/clips': 'clips.approve',
 			'/admin/content/jobs': 'pages.edit'
 		});
 		expect(adminPages).toHaveLength(Object.keys(caps).length);

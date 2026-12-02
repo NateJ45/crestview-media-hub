@@ -78,6 +78,8 @@ function sample(table: string, col: Col, n: number, sql: string): unknown {
 		const first = list[1].split(',')[0].trim();
 		return first.startsWith("'") ? first.slice(1, -1) : Number(first);
 	}
+	// A clip ends after it starts (social_clips CHECK end_s > start_s).
+	if (table === 'social_clips' && col.name === 'end_s') return n + 100;
 	if (/blob/i.test(col.type)) return new Uint8Array([0, 1, 2, 255, 39, 59, n]);
 	if (/int/i.test(col.type)) return n;
 	if (/real/i.test(col.type)) return n + 0.25;

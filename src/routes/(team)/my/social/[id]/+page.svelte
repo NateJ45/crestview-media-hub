@@ -9,7 +9,9 @@
 	import CaptionHelp from '#lib/components/social/CaptionHelp.svelte';
 	import MediaPicker from '#lib/components/social/MediaPicker.svelte';
 	import PostChecklist from '#lib/components/social/PostChecklist.svelte';
+	import PostClip from '#lib/components/social/PostClip.svelte';
 	import PostStanding from '#lib/components/social/PostStanding.svelte';
+	import ShootAsk from '#lib/components/social/ShootAsk.svelte';
 	import SaveBar from '#lib/components/social/SaveBar.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import { PLATFORMS, dayWords, stateWords, type PostState } from '#lib/social.js';
@@ -58,6 +60,7 @@
 	};
 	const message = $derived(form && 'message' in form ? form.message : null);
 	const saved = $derived(form && 'saved' in form && form.saved && !dirty);
+	const shootMessage = $derived(form && 'shootMessage' in form ? form.shootMessage : null);
 	const useHook = (text: string) => {
 		caption = caption.trim() ? `${text}\n\n${caption}` : text;
 	};
@@ -154,9 +157,19 @@
 					safety={data.safety}
 					canManage={data.canManage}
 					canLibrary={data.canLibrary}
+					needsOk={!!data.clip && !data.clip.ok}
 					{dirty}
 					{busy}
 					{run}
+				/>
+				{#if data.clip}
+					<PostClip clip={data.clip} canApprove={data.canApprove} {busy} {run} />
+				{/if}
+				<ShootAsk
+					shoot={data.shoot}
+					draft={data.shootDraft}
+					canManage={data.canManage}
+					message={shootMessage}
 				/>
 				{#if data.steps.length}
 					<PostChecklist steps={data.steps} ticks={p.ticks} {run} />

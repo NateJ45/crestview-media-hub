@@ -179,12 +179,14 @@ export interface SocialPost {
 	media: string[];
 	/** Checklist step ids ticked by the maker. */
 	ticks: string[];
-	/** A sermon clip mark (the clip picker, later). */
+	/** The sermon clip mark this post was made from (src/lib/social-clips.ts), or null. */
 	clipId: string | null;
 	/** A format from the format library (later); the board's own format is `format`. */
 	formatKey: string | null;
 	/** The week it was first planned in, when carried over. */
 	carriedFrom: string | null;
+	/** The shoot this post asked for on the shoot board, or null. */
+	shootId: string | null;
 	postedAt: string | null;
 	postedBy: string | null;
 	createdBy: string;
@@ -264,12 +266,14 @@ export function cleanPostEdit(
 
 // ---------- moves ----------
 
-export type MoveProblem = 'not-allowed' | 'manage-only' | 'not-safe' | 'same' | 'missing';
+export type MoveProblem =
+	'not-allowed' | 'manage-only' | 'not-safe' | 'needs-ok' | 'same' | 'missing';
 
 export const MOVE_WORDS: Record<MoveProblem, string> = {
 	'not-allowed': 'A post moves one step at a time.',
 	'manage-only': 'Only the Creative lead or a coordinator marks a post as posted.',
 	'not-safe': 'Something on this post is not cleared to post yet. The post card says what.',
+	'needs-ok': "This clip needs the preacher's OK before it can be ready.",
 	same: 'It is already there.',
 	missing: 'That post is not on the board any more. Reload to see the latest.'
 };
@@ -279,19 +283,23 @@ const ORDER: PostState[] = ['idea', 'making', 'ready', 'posted'];
 /**
  * May a post go from one state to another? One step forward or back, except that anyone can
  * put an idea straight back from Ready. Posted, and taking Posted back, need `social.manage`.
- * Ready (and Posted) need the safe-to-post check to pass. A posted card that is no longer safe
- * can still go back.
+ * Ready (and Posted) need the safe-to-post check to pass, and a card made from a sermon clip
+ * also needs the preacher's OK (`clipOk`, true for any card that is not a clip). A posted card
+ * that is no longer safe can still go back.
  */
 export function moveCheck(
 	from: PostState,
 	to: PostState,
-	opts: { manage: boolean; safe: boolean }
+	opts: { manage: boolean; safe: boolean; clipOk?: boolean }
 ): MoveProblem | null {
 	if (from === to) return 'same';
 	const step = ORDER.indexOf(to) - ORDER.indexOf(from);
 	if (Math.abs(step) !== 1) return 'not-allowed';
 	if ((to === 'posted' || from === 'posted') && !opts.manage) return 'manage-only';
-	if (step > 0 && (to === 'ready' || to === 'posted') && !opts.safe) return 'not-safe';
+	if (step > 0 && (to === 'ready' || to === 'posted')) {
+		if (opts.clipOk === false) return 'needs-ok';
+		if (!opts.safe) return 'not-safe';
+	}
 	return null;
 }
 
@@ -413,3 +421,70 @@ export interface SafeProblem {
 /** Calm reminder shown beside every caption box. */
 export const CAPTION_REMINDER =
 	'Never name a child in a caption, a tag or the words on a picture. First names of adults only, and only with their OK.';
+
+// ---------- shoot drafts ----------
+
+/**
+ * A starting shot list for a shoot drafted from a post, per board format. Our own plain words,
+ * generic on purpose: the format library (a later piece of the plan) replaces this with lists
+ * the team edits, so everything reads it through `shotListFor`.
+ */
+const SHOT_LISTS: Record<PostFormat, readonly string[]> = {
+	quote: [
+		'A calm wide shot of the room before people arrive',
+		'A few close details: hands, a Bible, a coffee cup',
+		'Faces only where the person has a release on file'
+	],
+	clip: [
+		'Shoot vertical, phone held upright',
+		'The crowd point of view: what a person in the seats sees and hears',
+		'One quiet moment and one loud moment',
+		'Hold each shot for ten seconds before and after the moment'
+	],
+	carousel: [
+		'One clear shot for each slide, in the order they will go out',
+		'The same light and the same distance for every slide',
+		'A plain background for any slide that carries words'
+	],
+	'photo-dump': [
+		'A wide shot to set the scene',
+		'Detail shots: the food, the signs, the small things',
+		'People mixing and laughing',
+		'Faces only where the person has a release on file'
+	],
+	spotlight: [
+		'The person at work or in their usual spot',
+		'Their hands and what they are doing',
+		'A short answer to one question, in their own words',
+		'Ask before filming and check they are happy to be posted'
+	],
+	event: [
+		'The place, the sign and the way in',
+		'The setup before people arrive',
+		'People arriving and being welcomed',
+		'Shoot each moment upright and sideways, with gridlines on'
+	],
+	other: [
+		'A wide shot to set the scene',
+		'A few close details',
+		'Shoot each moment upright and sideways, with gridlines on'
+	]
+};
+
+/** The shot list for a format, one line each (the brief of a drafted shoot). */
+export function shotListFor(format: string): string[] {
+	return [...(SHOT_LISTS[format as PostFormat] ?? SHOT_LISTS.other)];
+}
+
+/** The brief a drafted shoot carries: a line on what it is for, then the shot list. */
+export function shootBrief(title: string, format: string): string {
+	const lines = shotListFor(format).map((l) => `- ${l}`);
+	return [`For the post: ${title}`, '', ...lines].join(String.fromCharCode(10));
+}
+
+/** Which shoot kind suits a post format: video for clips and spotlights, photo for most. */
+export function shootKindFor(format: string): 'photo' | 'video' | 'both' {
+	if (format === 'clip' || format === 'spotlight') return 'video';
+	if (format === 'event') return 'both';
+	return 'photo';
+}

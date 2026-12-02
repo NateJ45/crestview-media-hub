@@ -18,6 +18,7 @@
 		StageBoard
 	} from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
+	import SermonPanel from '#lib/components/social/SermonPanel.svelte';
 	import PostingRules from '#lib/components/social/PostingRules.svelte';
 	import PostTile from '#lib/components/social/PostTile.svelte';
 	import WeekGlance from '#lib/components/social/WeekGlance.svelte';
@@ -39,7 +40,11 @@
 	const canMove = (c: Post, to: string) =>
 		isState(c.stage) &&
 		isState(to) &&
-		moveCheck(c.stage, to, { manage: data.canManage, safe: true }) === null;
+		moveCheck(c.stage, to, {
+			manage: data.canManage,
+			safe: true,
+			clipOk: !c.clipWaiting
+		}) === null;
 	const save = async (c: Post, to: string) => {
 		await postMove('?/move', { id: c.id, stage: to });
 		await invalidate('social:week');
@@ -60,6 +65,8 @@
 	let platform = $state('both');
 	let busy = $state(false);
 	const addMessage = $derived(form && 'addMessage' in form ? form.addMessage : null);
+	const sermonMessage = $derived(form && 'sermonMessage' in form ? form.sermonMessage : null);
+	const clipMessage = $derived(form && 'clipMessage' in form ? form.clipMessage : null);
 </script>
 
 <svelte:head><title>Social · Crestview Media Team</title></svelte:head>
@@ -80,6 +87,16 @@
 	{#if form && 'message' in form && form.message}
 		<Notice bad>{form.message}</Notice>
 	{/if}
+
+	<SermonPanel
+		week={data.week}
+		sermon={data.sermon}
+		clips={data.clips}
+		canApprove={data.canApprove}
+		canManage={data.canManage}
+		{sermonMessage}
+		{clipMessage}
+	/>
 
 	<StageBoard
 		tour="social-board"

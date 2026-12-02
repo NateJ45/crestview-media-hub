@@ -13,6 +13,7 @@ export type QueueKey =
 	| 'signoffs'
 	| 'feedback'
 	| 'flags'
+	| 'clips'
 	| 'misses'
 	| 'sync';
 
@@ -38,6 +39,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	signoffs: { kind: 'Sign-off', when: 'later' },
 	feedback: { kind: 'Feedback', when: 'later' },
 	flags: { kind: 'Document', when: 'later' },
+	clips: { kind: 'Clip', when: 'later' },
 	misses: { kind: 'Search', when: 'later' }
 };
 
@@ -71,6 +73,8 @@ export interface QueueInput {
 	feedback?: number;
 	/** Library documents flagged as out of date (0 for anyone who cannot answer them). */
 	flags?: number;
+	/** Sermon clips waiting for the preacher's OK (0 for anyone who cannot give it). */
+	clips?: number;
 	/** The next service day, so gap rows and cover asks on it count as "this Sunday". */
 	nextDate?: string;
 	/** The live connection to the Sheet's copy is down, or there is no copy yet. */
@@ -228,6 +232,19 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'book'
 		});
 	}
+	if (q.clips) {
+		out.push({
+			key: 'clips',
+			title: n(
+				q.clips,
+				"sermon clip waiting for the preacher's OK",
+				"sermon clips waiting for the preacher's OK"
+			),
+			detail: 'The Creative team marked them. A post from a clip cannot be ready without the OK.',
+			href: '/admin/content/social/clips',
+			icon: 'clock'
+		});
+	}
 	if (q.misses?.length) {
 		const [first] = q.misses;
 		out.push({
@@ -269,6 +286,8 @@ export interface QueueSource {
 	feedback?: number;
 	/** Only read for people with `library.manage`. */
 	flags?: number;
+	/** Only read for people with `clips.approve`. */
+	clips?: number;
 	/** Only read for people with `faults.manage`. */
 	faults?: { title: string; what: string }[];
 	/** Only read for people with `search.manage`. */
@@ -317,6 +336,7 @@ export function queueInputFrom(
 		signOffs: d.signOffs,
 		feedback: d.feedback ?? 0,
 		flags: d.flags ?? 0,
+		clips: d.clips ?? 0,
 		nextDate: d.confirmCard.date ?? undefined,
 		sync: o.sync,
 		faults: d.faults ?? [],
