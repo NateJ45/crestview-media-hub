@@ -325,6 +325,8 @@
 			top: 0;
 			height: 100svh;
 			max-width: none;
+			/* One column the width of the screen: the rows are wider and must not widen it. */
+			grid-template-columns: minmax(0, 1fr);
 			grid-template-rows: auto minmax(0, 1fr);
 			gap: var(--pub-stack-2);
 			padding: calc(var(--topline-h) + var(--s-4)) 0 var(--dock-clear);
