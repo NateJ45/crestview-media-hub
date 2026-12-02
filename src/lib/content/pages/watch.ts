@@ -12,20 +12,18 @@ export function watchPage(): PageMeta {
 		},
 		blocks: [
 			pageHero('Watch live', 'Both Sunday services stream live: {streamTimes}.'),
-			{ id: 'onair', type: 'thisSunday', variant: 'onAir' },
 			{
 				id: 'player',
-				type: 'video',
-				stageTitle: 'Watch on Subsplash',
-				stageText: 'Opens the Crestview live stream. Before a service, it shows a countdown.',
-				sideTitle: "Can't see the stream?",
-				sideText: 'Open it on Subsplash, or in the Crestview app on your phone or TV.',
+				type: 'liveStage',
+				liveTitle: 'Live now',
+				offTitle: "We're off air",
+				offText:
+					'Both services stream here every Sunday, and the player comes on a little before each one. Until then, watch a past service or catch up on the latest sermon.',
 				buttons: [
-					{ label: 'Open the live stream', href: subsplash.liveUrl },
 					{ label: 'Past services and sermons', href: subsplash.mediaUrl },
 					{ label: 'Crestview on YouTube', href: youtubeChannelUrl }
 				],
-				note: 'No sound? Check the volume on the player itself, then on your phone or computer.'
+				note: 'No sound? Check the volume on the player itself, then on your phone or computer. You can also watch in the Crestview app on your phone or TV.'
 			},
 			cta({
 				emphasis: 'secondary',

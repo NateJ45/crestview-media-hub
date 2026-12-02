@@ -8,7 +8,15 @@
 	import { Card, ProgressBar } from '#lib/components/ui/index.js';
 	import InlineText from './InlineText.svelte';
 
-	let { block, roles }: { block: OpenRolesBlock; roles: NonNullable<LiveData['roles']> } = $props();
+	let {
+		block,
+		roles,
+		bench = []
+	}: {
+		block: OpenRolesBlock;
+		roles: NonNullable<LiveData['roles']>;
+		bench?: NonNullable<LiveData['bench']>;
+	} = $props();
 	const OPEN_WEEKS = 8;
 	const openTotal = $derived(roles.reduce((n, r) => n + r.sundays, 0));
 	const busiest = $derived(
@@ -18,6 +26,17 @@
 		)
 	);
 	const open = $derived(roles.filter((r) => r.sundays > 0));
+	// Every Sunday covered: {job} in the covered words is the job with the fewest trained people
+	// (bench depth, counts only), so the line still says where a newcomer is most welcome.
+	const thinnest = $derived(
+		bench.reduce<(typeof bench)[number] | null>(
+			(a, r) => (a === null || r.trained < a.trained ? r : a),
+			null
+		)
+	);
+	const coveredWords = $derived(
+		fillTokens(block.coveredText, { job: thinnest?.job ?? 'every job' })
+	);
 	const covered = $derived(roles.filter((r) => r.sundays === 0));
 </script>
 
@@ -28,7 +47,7 @@
 			<span class="eye-dot" aria-hidden="true"></span>
 			<span class="eye-words">
 				{#if openTotal === 0}
-					<InlineText text={block.coveredText} />
+					<InlineText text={coveredWords} />
 				{:else if busiest}
 					<InlineText text={fillTokens(block.neededText, { job: busiest.job })} />
 				{/if}
@@ -39,7 +58,7 @@
 	<div class="roles-wrap {block.span ?? ''}" id={block.id}>
 		<Card title={block.title} figure={block.figure} link={block.link ?? undefined}>
 			{#if openTotal === 0}
-				<p class="roles-lede"><InlineText text={block.coveredText} /></p>
+				<p class="roles-lede"><InlineText text={coveredWords} /></p>
 				{#if roles.length}
 					<ul class="shadow" role="list" aria-label="Pick a job to shadow">
 						{#each roles as r (r.key)}

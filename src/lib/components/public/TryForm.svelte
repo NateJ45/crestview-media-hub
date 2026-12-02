@@ -19,6 +19,7 @@
 		job = 'any',
 		idPrefix = 'try',
 		layout = 'card',
+		sunday = null,
 		onresult
 	}: {
 		values?: { name?: string; contact?: string; job?: string };
@@ -30,6 +31,8 @@
 		idPrefix?: string;
 		/** card: the white form card (home, /try, the dialog). closing: two numbered steps on the dark closing band. */
 		layout?: 'card' | 'closing';
+		/** The Sunday picked on a shadow-a-Sunday tile (yyyy-mm-dd); null = any Sunday. */
+		sunday?: string | null;
 		/** In a dialog: the caller draws the answer itself (no navigation) and hears every result. */
 		onresult?: (result: ActionResult) => void;
 	} = $props();
@@ -56,6 +59,18 @@
 	// svelte-ignore state_referenced_locally
 	let picked = $state<string>(values.job ?? job);
 	let sending = $state(false);
+	// svelte-ignore state_referenced_locally
+	let chosen = $state<string | null>(sunday);
+	const chosenWords = $derived(
+		chosen
+			? new Date(`${chosen}T12:00:00Z`).toLocaleDateString('en-US', {
+					weekday: 'long',
+					month: 'long',
+					day: 'numeric',
+					timeZone: 'UTC'
+				})
+			: ''
+	);
 </script>
 
 <form
@@ -71,6 +86,14 @@
 		after: onresult
 	}}
 >
+	{#if chosen}
+		<input type="hidden" name="sunday" value={chosen} />
+		<p class="picked">
+			<Icon name="calendar" size={18} />
+			<span>To shadow on <strong>{chosenWords}</strong></span>
+			<button type="button" class="unpick" onclick={() => (chosen = null)}>Any Sunday</button>
+		</p>
+	{/if}
 	{#if layout === 'closing'}
 		{#if problem}
 			<p class="problem" role="alert"><Icon name="clock" size={20} />{problem}</p>
@@ -238,6 +261,42 @@
 		flex: none;
 		margin-top: 3px;
 		color: var(--warn);
+	}
+	/* The Sunday picked on a shadow tile: one line, on light and dark forms alike. */
+	.picked {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+		margin: 0;
+		padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+		border-radius: var(--r-md);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent);
+		line-height: 1.4;
+	}
+	.picked :global(svg) {
+		flex: none;
+	}
+	.picked span {
+		flex: 1 1 12rem;
+		min-width: 0;
+	}
+	.unpick {
+		min-height: var(--tap);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: none;
+		color: inherit;
+		font: inherit;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		cursor: pointer;
+	}
+	.unpick:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
 	}
 	fieldset {
 		margin: 0;

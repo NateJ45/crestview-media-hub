@@ -1,0 +1,144 @@
+<script lang="ts">
+	// "What you get": what a volunteer takes away, written for teenagers and their parents (skills,
+	// service hours, something for a CV or a college form). A small bento after the catalogue's
+	// "scaling successful companies" grid: the first card big and dark, the rest plain cards. A
+	// link under it goes to the under-18s answer. Nothing moves but the page's own scroll reveal.
+	import type { PerksBlock } from '#lib/blocks/types.js';
+	import Icon from '#lib/components/Icon.svelte';
+	import InlineText from './InlineText.svelte';
+
+	let { block }: { block: PerksBlock } = $props();
+	const headId = $derived(`${block.id}-h`);
+	const items = $derived(block.items.filter((i) => i.title.trim()).slice(0, 6));
+</script>
+
+<section class="perks" id={block.id} aria-labelledby={headId}>
+	<div class="intro">
+		<h2 id={headId} class="pub-display-2">{block.title}</h2>
+		{#if block.lede}<p class="lede"><InlineText text={block.lede} /></p>{/if}
+	</div>
+	{#if items.length}
+		<ul class="grid" role="list" data-n={items.length}>
+			{#each items as item, i (i)}
+				<li class="card" class:lead={i === 0}>
+					<h3>{item.title}</h3>
+					<p>{item.text}</p>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	{#if block.link}
+		<p class="act">
+			<a class="link" href={block.link.href}>
+				{block.link.label}<Icon name="arrow-right" size={18} />
+			</a>
+		</p>
+	{/if}
+</section>
+
+<style>
+	.perks {
+		display: grid;
+		gap: var(--pub-stack-2);
+		scroll-margin-top: var(--pub-anchor);
+		min-width: 0;
+	}
+	.intro {
+		display: grid;
+		gap: var(--pub-stack-1);
+		max-width: 46rem;
+	}
+	h2 {
+		margin: 0;
+	}
+	.lede {
+		margin: 0;
+		max-width: 34em;
+		font-size: var(--pub-lede);
+		line-height: 1.45;
+		color: var(--pub-quiet);
+	}
+	.lede :global(strong) {
+		color: var(--pub-ink);
+		font-weight: 600;
+	}
+	.grid {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--pub-grid-gap);
+		grid-template-columns: minmax(0, 1fr);
+	}
+	@media (min-width: 640px) {
+		.grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.lead {
+			grid-column: 1 / -1;
+		}
+	}
+	@media (min-width: 1024px) {
+		.grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		/* The big card takes two rows on the left; the rest fill around it. */
+		.lead {
+			grid-column: 1 / 2;
+			grid-row: span 2;
+		}
+		.grid[data-n='1'] .lead {
+			grid-column: 1 / -1;
+			grid-row: auto;
+		}
+	}
+	.card {
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		padding: var(--pub-card-pad);
+		border-radius: var(--r-lg);
+		background: var(--pub-paper);
+		box-shadow: inset 0 0 0 1px var(--pub-rule);
+		min-width: 0;
+	}
+	.card h3 {
+		margin: 0;
+		font-size: var(--t-lg, 1.25rem);
+		font-weight: 700;
+		line-height: 1.25;
+		color: var(--pub-ink);
+	}
+	.card p {
+		margin: 0;
+		line-height: 1.5;
+		color: var(--pub-quiet);
+	}
+	.lead {
+		align-content: end;
+		min-height: 14rem;
+		background: var(--pub-stage);
+		box-shadow: none;
+	}
+	.lead h3 {
+		font-size: clamp(1.5rem, 3vw, 2.25rem);
+		letter-spacing: -0.015em;
+		color: var(--pub-on-stage);
+	}
+	.lead p {
+		font-size: var(--t-md);
+		color: var(--pub-quiet-on-stage);
+	}
+	.act {
+		margin: 0;
+	}
+	.link {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-height: var(--tap);
+		font-weight: 700;
+		color: var(--acc);
+		text-underline-offset: 3px;
+	}
+</style>

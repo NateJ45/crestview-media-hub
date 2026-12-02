@@ -12,7 +12,7 @@
 	import TopLine from './TopLine.svelte';
 	import TryDialog from './TryDialog.svelte';
 	import { backHref, rememberHub } from './hub-return.js';
-	import { jobFromHref, shouldOpenTry, type TryJob } from './helpers.js';
+	import { jobFromHref, shouldOpenTry, sundayFromHref, type TryJob } from './helpers.js';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -27,6 +27,7 @@
 	let menuOpen = $state(false);
 	let tryOpen = $state(false);
 	let tryJob = $state<TryJob>('any');
+	let trySunday = $state<string | null>(null);
 
 	// The home and Creative heroes and the /try closing band are dark and run under the corners,
 	// so they are white there.
@@ -41,6 +42,7 @@
 		e.preventDefault();
 		e.stopPropagation();
 		tryJob = jobFromHref(a.getAttribute('href'));
+		trySunday = sundayFromHref(a.getAttribute('href'));
 		menuOpen = false;
 		tryOpen = true;
 	}
@@ -57,7 +59,7 @@
 	<Closing {back} />
 </div>
 <Dock bind:menuOpen {back} />
-<TryDialog bind:open={tryOpen} job={tryJob} />
+<TryDialog bind:open={tryOpen} job={tryJob} sunday={trySunday} />
 <ShortcutHelp />
 
 <style>

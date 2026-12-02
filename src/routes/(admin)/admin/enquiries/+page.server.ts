@@ -3,7 +3,7 @@
 // loads do not guard form actions. A move writes D1 and the audit log and emails nobody.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
-import { ENQUIRY_JOB_WORDS, listEnquiries, moveEnquiry } from '#lib/server/enquiries.js';
+import { enquiryJobLine, listEnquiries, moveEnquiry } from '#lib/server/enquiries.js';
 import { requireCan } from '#lib/server/guards.js';
 import { isFake } from '#lib/server/sheet.js';
 import { can } from '#lib/capabilities.js';
@@ -28,7 +28,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			name: e.name,
 			// Shown only inside the detail panel.
 			contact: e.contact,
-			job: ENQUIRY_JOB_WORDS[e.job] ?? e.job,
+			job: enquiryJobLine(e),
 			when: e.createdAt,
 			// Did the email to the three coordinators go? null = it was never tried.
 			emailed: e.notify,

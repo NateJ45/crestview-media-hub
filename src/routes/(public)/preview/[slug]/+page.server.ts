@@ -8,7 +8,7 @@ import { isPageSlug, PAGE_INFO } from '#lib/content/pages/index.js';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import { loadWorkingPage } from '#lib/server/public-pages.js';
-import { loadOpenRoles } from '#lib/server/public-sunday.js';
+import { loadPublicLive } from '#lib/server/public-live.js';
 import type { PageServerLoad } from './$types';
 
 export const prerender = false;
@@ -18,9 +18,7 @@ export const load: PageServerLoad = async ({ params, locals, url, setHeaders }) 
 	if (!isPageSlug(params.slug)) error(404, 'There is no public page with that name.');
 	setHeaders({ 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' });
 	const slug = params.slug;
-	const [page, roles] = await Promise.all([
-		loadWorkingPage(env.DB, slug),
-		slug === 'home' ? loadOpenRoles(env.DB, todayIso()) : Promise.resolve([])
-	]);
-	return { ...page, slug, info: PAGE_INFO.find((p) => p.slug === slug)!, roles };
+	const page = await loadWorkingPage(env.DB, slug);
+	const live = await loadPublicLive(env.DB, page.meta.blocks, todayIso());
+	return { ...page, slug, info: PAGE_INFO.find((p) => p.slug === slug)!, live };
 };

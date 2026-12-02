@@ -85,6 +85,27 @@ export function creativePage(): PageMeta {
 				...stepsExtras
 			},
 			{
+				id: 'where',
+				type: 'steps',
+				variant: 'facts',
+				title: 'Where your work ends up',
+				items: [
+					step({
+						title: 'Our social pages',
+						text: 'The best few pictures from a Sunday go on the church social pages. A coordinator picks them and posts them, never you.'
+					}),
+					step({
+						title: 'The screens before the service',
+						text: 'Pictures from past Sundays play on the sanctuary screens while people arrive, so the room sees its own church.'
+					}),
+					step({
+						title: 'Sunday recaps',
+						text: 'Clips get cut into a short recap or a Reel, so anyone who missed a Sunday can see what happened.'
+					})
+				],
+				...stepsExtras
+			},
+			{
 				id: 'faq',
 				type: 'steps',
 				variant: 'faq',

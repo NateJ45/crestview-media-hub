@@ -14,8 +14,14 @@
 	let {
 		block,
 		form,
-		job
-	}: { block: TryFormBlock; form?: LiveData['form']; job?: LiveData['job'] } = $props();
+		job,
+		shadowSunday = null
+	}: {
+		block: TryFormBlock;
+		form?: LiveData['form'];
+		job?: LiveData['job'];
+		shadowSunday?: LiveData['shadowSunday'];
+	} = $props();
 	const headId = $derived(`${block.id}-h`);
 	// On /try this is the page, so its heading is the h1.
 	const level = $derived(page.url.pathname === '/try' ? 'h1' : 'h2');
@@ -38,6 +44,7 @@
 					errors={form?.errors}
 					problem={form?.problem ?? null}
 					job={job as Choice}
+					sunday={shadowSunday}
 				/>
 			</div>
 		</div>

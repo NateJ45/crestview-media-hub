@@ -356,6 +356,54 @@ export type VoicesBlock = Base & {
 	items: VoiceItem[];
 };
 
+/** How many people can do each job (live, counts only). Rows link to /try?job=<key>. */
+export type BenchBlock = Base & {
+	type: 'bench';
+	title: string;
+	/** Inline words under the heading. */
+	lede: string;
+	/** The word beside a job with fewer than three trained people ("Help wanted"). */
+	wantedText: string;
+	/** The word beside every other job ("Room for more"). */
+	roomText: string;
+	button: Link;
+};
+
+/** The next Sundays a newcomer could shadow (live, dates and times only). Tiles open TryDialog. */
+export type ShadowSundaysBlock = Base & {
+	type: 'shadowSundays';
+	title: string;
+	lede: string;
+	/** How many Sundays to show, 2 to 8. Missing = 4. */
+	count?: number;
+	/** Shown when the rota has no dates to offer. */
+	emptyText: string;
+	button: Link;
+};
+
+/** What a volunteer gets out of it, for teens and parents: a small bento of cards. */
+export type PerksBlock = Base & {
+	type: 'perks';
+	title: string;
+	lede: string;
+	/** Up to 6. The first is the big card. */
+	items: Fact[];
+	link: Link | null;
+};
+
+/** Watch: the player when a service is on or close, a clear off-air stage the rest of the week. */
+export type LiveStageBlock = Base & {
+	type: 'liveStage';
+	/** Over the player while a service is on ("Live now"). */
+	liveTitle: string;
+	/** The off-air stage's heading. */
+	offTitle: string;
+	offText: string;
+	/** Up to 3 links: the first is the main one (past services). */
+	buttons: Link[];
+	note: string;
+};
+
 export type Block =
 	| HeroBlock
 	| JobCardsBlock
@@ -378,7 +426,11 @@ export type Block =
 	| ManifestoBlock
 	| StatementBlock
 	| HubPreviewBlock
-	| VoicesBlock;
+	| VoicesBlock
+	| BenchBlock
+	| ShadowSundaysBlock
+	| PerksBlock
+	| LiveStageBlock;
 
 export type BlockType = Block['type'];
 
@@ -391,6 +443,16 @@ export type PageMeta = {
 export type LiveData = {
 	/** Open roles for the next eight Sundays (home). */
 	roles?: { key: JobKey; job: string; sundays: number }[];
+	/** How many people can do each AV job, at the end of the open-roles window (counts only). */
+	bench?: { key: JobKey; job: string; trained: number; learning: number }[];
+	/** The next Sundays a newcomer could shadow (dates and service times only). */
+	sundays?: {
+		isoDate: string;
+		date: string;
+		day: string;
+		month: string;
+		services: { name: string; time: string }[];
+	}[];
 	/** The /try form's last submission and the job picked from the link. */
 	form?: {
 		values?: Record<string, string>;
@@ -398,4 +460,6 @@ export type LiveData = {
 		problem?: string | null;
 	} | null;
 	job?: string;
+	/** /try?sunday=: the Sunday picked on a shadow tile (yyyy-mm-dd), checked on the server. */
+	shadowSunday?: string | null;
 };

@@ -7,6 +7,8 @@ import {
 	PER_SENDER_PER_HOUR,
 	addEnquiry,
 	contactKind,
+	enquiryJobLine,
+	pickSunday,
 	countNewEnquiries,
 	hashSender,
 	listEnquiries,
@@ -31,7 +33,7 @@ describe('validateEnquiry', () => {
 		});
 		expect(r).toEqual({
 			ok: true,
-			value: { name: 'Sam Placeholder', contact: '555 010 0199', job: 'any' }
+			value: { name: 'Sam Placeholder', contact: '555 010 0199', job: 'any', sunday: null }
 		});
 		expect(contactKind('pat@example.com')).toBe('email');
 		expect(contactKind('(555) 010-0199')).toBe('phone');
@@ -130,5 +132,29 @@ describe('the Creative team choices', () => {
 	it('stores and lists a Photos enquiry', async () => {
 		await addEnquiry(db, { name: 'Pat', contact: 'pat@example.com', job: 'photo' }, 'h9', NOW);
 		expect((await listEnquiries(db))[0]).toMatchObject({ name: 'Pat', job: 'photo' });
+	});
+});
+
+describe('a picked Sunday', () => {
+	it('keeps only a real Sunday from yesterday to 120 days ahead', () => {
+		expect(pickSunday('2026-11-29', NOW)).toBe('2026-11-29');
+		expect(pickSunday('2026-11-28', NOW)).toBeNull(); // a Saturday
+		expect(pickSunday('2026-02-30', NOW)).toBeNull(); // no such day
+		expect(pickSunday('2026-11-15', NOW)).toBeNull(); // past
+		expect(pickSunday('2027-06-06', NOW)).toBeNull(); // too far
+		expect(pickSunday('29/11/2026', NOW)).toBeNull();
+		expect(pickSunday(undefined, NOW)).toBeNull();
+	});
+
+	it('is checked by validateEnquiry and stored with the enquiry', async () => {
+		const ok = validateEnquiry({ ...sam, sunday: '2026-11-29' }, NOW);
+		expect(ok.ok && ok.value.sunday).toBe('2026-11-29');
+		const bad = validateEnquiry({ ...sam, sunday: 'tomorrow' }, NOW);
+		expect(bad.ok && bad.value.sunday).toBeNull();
+		await addEnquiry(db, { ...sam, sunday: '2026-11-29' }, 'h1', NOW);
+		const [row] = await listEnquiries(db);
+		expect(row.sunday).toBe('2026-11-29');
+		expect(enquiryJobLine(row)).toBe('Sound, to shadow Sunday, November 29');
+		expect(enquiryJobLine({ job: 'any', sunday: null })).toBe(ENQUIRY_JOB_WORDS.any);
 	});
 });

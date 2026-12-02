@@ -58,38 +58,42 @@ const fromModules: Record<PageSlug, string[]> = {
 };
 
 describe('public page defaults', () => {
-	it('keeps home to one landing page of ten blocks in a story, each section with its anchor', () => {
+	it('keeps home to one landing page of blocks in a story, each section with its anchor', () => {
 		expect(defaultPage('home').blocks.map((b) => [b.id, b.type])).toEqual([
 			['hero', 'hero'],
 			['why', 'statement'],
 			['jobs', 'jobCards'],
+			['bench', 'bench'],
 			['path', 'hubPreview'],
 			['sunday', 'steps'],
+			['shadow', 'shadowSundays'],
 			['moments', 'moments'],
 			['team', 'voices'],
+			['perks', 'perks'],
 			['questions', 'steps'],
 			['roles', 'openRoles'],
 			['join', 'tryForm']
 		]);
 	});
 
-	it('leads Creative with pictures: hero, the gallery second, jobs, how, questions, join', () => {
+	it('leads Creative with pictures: hero, the gallery second, jobs, how, where, questions, join', () => {
 		expect(defaultPage('creative').blocks.map((b) => b.id)).toEqual([
 			'top',
 			'gallery',
 			'jobs',
 			'how',
+			'where',
 			'faq',
 			'join'
 		]);
 	});
 
-	it('keeps Learn short: one starter row, then every deeper block folded behind a row', () => {
+	it('keeps Learn short: our desk tour, one starter row, then every deeper block folded', () => {
 		const blocks = defaultPage('learn').blocks;
 		expect(blocks.map((b) => b.id)).toEqual([
 			'top',
-			'start',
 			'desk',
+			'start',
 			'deep',
 			'creative',
 			'room',
@@ -97,7 +101,7 @@ describe('public page defaults', () => {
 			'join'
 		]);
 		const folded = blocks.filter((b) => 'fold' in b && b.fold === 'folded').map((b) => b.id);
-		expect(folded).toEqual(['desk', 'deep', 'creative', 'room']);
+		expect(folded).toEqual(['deep', 'creative', 'room']);
 	});
 
 	it('uses the closing band for /try, the same as home', () => {
@@ -149,7 +153,9 @@ describe('public page defaults', () => {
 
 	// Pages are stored whole in documents.meta (capped at DOC_LIMITS.meta, 20,000 characters).
 	// Largest today: home, about 9,800. Keep every default under half the cap so editors have room.
+	// 60%: home carries the recruiting blocks since 2026-12-02 (bench, shadow Sundays, what you
+	// get) at about 11.3k of the 20k cap; a person's edits still have 8k of room.
 	it.each(PAGE_SLUGS)('%s fits in a document meta with room to spare', (slug) => {
-		expect(JSON.stringify(defaultPage(slug)).length).toBeLessThan(DOC_LIMITS.meta / 2);
+		expect(JSON.stringify(defaultPage(slug)).length).toBeLessThan(DOC_LIMITS.meta * 0.6);
 	});
 });
