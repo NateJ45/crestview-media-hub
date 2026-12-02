@@ -486,7 +486,7 @@ first two side by side and the rest in the grid. Modules with nothing to say are
 
 Each session works on its own files. S is under half a day, M about a day, L two days.
 
-1. **Teams model (M).** `src/lib/teams.ts` (team ids, levels, `teamsFor`, team roles),
+1. **Teams model (M). Built 2026-12-02.** `src/lib/teams.ts` (team ids, levels, `teamsFor`, team roles),
    migration `team_members`, `src/lib/server/team-members.ts` (read, add, archive, audited),
    `rolesOf` third input, `accessFor` translation of old grants, `teams.spec.ts` (every old
    grant's capability set unchanged), the backups list check. No capability row changes, no UI.

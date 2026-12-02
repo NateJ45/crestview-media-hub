@@ -1,0 +1,280 @@
+// Teams model (docs/TEAMS-PLAN.md step 1): the "no loss, no surprise gain" proof for the old
+// grants, and the pure rules for who is on which team.
+import { describe, expect, it } from 'vitest';
+import {
+	CAPABILITY_NAMES,
+	GRANT_ROLES,
+	can,
+	rolesOf,
+	roleLabel,
+	type AnyRole,
+	type GrantRole
+} from './capabilities';
+import { accessFor } from './server/access';
+import {
+	TEAM_ROLES,
+	derivedSince,
+	isValidMembership,
+	leadTeamsOf,
+	mayManageTeamMember,
+	parseTeamRole,
+	teamRole,
+	teamRoleOf,
+	teamRolesFor,
+	teamsFor,
+	type TeamsInput
+} from './teams';
+
+const BASES: AnyRole[][] = [['guest'], ['volunteer'], ['coordinator'], ['admin']];
+
+describe('old grants and their team roles (no loss, no surprise gain)', () => {
+	for (const grant of GRANT_ROLES) {
+		const team = teamRoleOf(grant);
+		if (!team) {
+			it(`${grant} has no team role and stays a grant`, () => {
+				expect(['editor', 'viewer']).toContain(grant);
+			});
+			continue;
+		}
+		it(`${grant} and ${team} open exactly the same capabilities, alone and with every base`, () => {
+			for (const base of BASES)
+				for (const cap of CAPABILITY_NAMES) {
+					const before = can([...base, grant], cap);
+					const after = can([...base, team], cap);
+					const both = can([...base, grant, team], cap);
+					expect(after, `${base} + ${team} ${cap}`).toBe(before);
+					expect(both, `${base} + both ${cap}`).toBe(before);
+				}
+		});
+	}
+
+	it('derived av:member and creative:member open nothing yet', () => {
+		for (const base of BASES)
+			for (const cap of CAPABILITY_NAMES)
+				for (const t of ['av:member', 'creative:member'] as const)
+					expect(can([...base, t], cap), `${base} ${t} ${cap}`).toBe(can(base, cap));
+	});
+
+	it('every team role string that appears in the map is one of the seven', () => {
+		expect(TEAM_ROLES).toHaveLength(7);
+		expect(TEAM_ROLES).not.toContain('av:lead');
+	});
+
+	it('roleLabel names a team role when it is all someone has', () => {
+		expect(roleLabel(['guest', 'creative:lead'])).toBe('Creative lead');
+		expect(roleLabel(['guest', 'youth:member'])).toBe('Youth social member');
+		expect(roleLabel(['volunteer', 'av:member'])).toBe('Media Team');
+	});
+});
+
+describe('team shape', () => {
+	it('refuses an AV lead everywhere', () => {
+		expect(isValidMembership('av', 'lead')).toBe(false);
+		expect(teamRole('av', 'lead')).toBeNull();
+		expect(parseTeamRole('av:lead')).toBeNull();
+		expect(rolesOf('volunteer', [], ['av:lead' as never])).toEqual(['volunteer']);
+		expect(teamRolesFor([{ team: 'av', level: 'lead' }], { youthOn: true })).toEqual(['av:member']);
+		expect(
+			teamsFor({ ...input(), stored: [{ team: 'av', level: 'lead' }] }).filter(
+				(m) => m.team === 'av'
+			)
+		).toEqual([]);
+	});
+});
+
+const TODAY = '2026-12-02';
+const slots = (over: Record<string, string> = {}) =>
+	({
+		tradStream: '',
+		tradSound: '',
+		tradPro: '',
+		tradCamera: '',
+		contSound: '',
+		contPro: '',
+		...over
+	}) as TeamsInput['services'][number]['slots'];
+function input(over: Partial<TeamsInput> = {}): TeamsInput {
+	return { rota: 'Sam', stored: [], training: null, services: [], today: TODAY, ...over };
+}
+const teams = (over: Partial<TeamsInput> = {}) =>
+	teamsFor(input(over)).map((m) => `${m.team}:${m.level}${m.derived ? '*' : ''}`);
+
+describe('teamsFor', () => {
+	it('is empty for nobody with nothing', () => {
+		expect(teams()).toEqual([]);
+	});
+
+	it('derives AV from the Training tab (Training or Trained, not Not trained)', () => {
+		const t = (sound: string) => ({ sound, pro: '', stream: '', camera: '' });
+		expect(teams({ training: t('Trained') })).toEqual(['av:member*']);
+		expect(teams({ training: t('Training') })).toEqual(['av:member*']);
+		expect(teams({ training: t('Not trained') })).toEqual([]);
+		expect(teams({ training: { ...t(''), camera: 'Trained' } })).toEqual(['av:member*']);
+	});
+
+	it('derives Creative from Photo or Video training, and the two are separate', () => {
+		const base = { sound: '', pro: '', stream: '', camera: '' };
+		expect(teams({ training: { ...base, photo: 'Training' } })).toEqual(['creative:member*']);
+		expect(teams({ training: { ...base, video: 'Trained' } })).toEqual(['creative:member*']);
+		expect(teams({ training: { ...base, sound: 'Trained', photo: 'Trained' } })).toEqual([
+			'av:member*',
+			'creative:member*'
+		]);
+	});
+
+	it('counts a slot in the last 26 weeks, with the window edge exact', () => {
+		const since = derivedSince(TODAY);
+		expect(since).toBe('2026-06-03');
+		const row = (date: string) => ({ date, slots: slots({ tradSound: 'Sam' }) });
+		expect(teams({ services: [row(since)] })).toEqual(['av:member*']);
+		expect(teams({ services: [row('2026-06-02')] })).toEqual([]);
+	});
+
+	it('counts any slot ahead, and matches the name without case or spaces mattering', () => {
+		expect(
+			teams({ services: [{ date: '2027-03-07', slots: slots({ contPro: ' sam ' }) }] })
+		).toEqual(['av:member*']);
+		expect(teams({ services: [{ date: '2027-03-07', slots: slots({ contPro: 'Pat' }) }] })).toEqual(
+			[]
+		);
+	});
+
+	it('puts Photo and Video slots in Creative, not AV', () => {
+		const s = { date: '2026-12-06', slots: { ...slots(), photo: 'Sam' } };
+		expect(teams({ services: [s] })).toEqual(['creative:member*']);
+	});
+
+	it('derives nothing for someone off the Roster (no rota name)', () => {
+		const s = { date: '2026-12-06', slots: slots({ tradSound: 'Sam' }) };
+		expect(teams({ rota: '', services: [s] })).toEqual([]);
+	});
+
+	it('adds stored rows to derived ones, and a stored member row cannot undo a derived one', () => {
+		const s = { date: '2026-12-06', slots: slots({ tradSound: 'Sam' }) };
+		expect(teams({ services: [s], stored: [{ team: 'creative', level: 'member' }] })).toEqual([
+			'av:member*',
+			'creative:member'
+		]);
+	});
+
+	it('a lead is also a member: one entry at the highest level, role strings for both', () => {
+		const m = teamsFor(input({ stored: [{ team: 'creative', level: 'lead' }] }));
+		expect(m).toEqual([{ team: 'creative', level: 'lead', derived: false }]);
+		expect(teamRolesFor(m, { youthOn: true })).toEqual(['creative:lead', 'creative:member']);
+		const dup = teamsFor(
+			input({
+				stored: [
+					{ team: 'worship', level: 'member' },
+					{ team: 'worship', level: 'lead' }
+				]
+			})
+		);
+		expect(dup).toEqual([{ team: 'worship', level: 'lead', derived: false }]);
+	});
+
+	it('marks a derived Creative member who is also a stored lead as derived and lead', () => {
+		const s = { date: '2026-12-06', slots: { ...slots(), video: 'Sam' } };
+		expect(teams({ services: [s], stored: [{ team: 'creative', level: 'lead' }] })).toEqual([
+			'creative:lead*'
+		]);
+	});
+});
+
+describe('accessFor with teams', () => {
+	const sam = { rota: 'Sam', email: 'sam@example.com', status: 'On rota' };
+	const base = {
+		email: 'sam@example.com',
+		person: sam,
+		coordinatorsText: '',
+		adminEmailsText: '',
+		grants: [] as GrantRole[]
+	};
+
+	it('hands out the team role beside each old grant and keeps the old string', () => {
+		const pairs: [GrantRole, string][] = [
+			['worship', 'worship:member'],
+			['worshipLead', 'worship:lead'],
+			['creativeLead', 'creative:lead'],
+			['youthCreator', 'youth:member'],
+			['youthApprover', 'youth:lead']
+		];
+		for (const [g, t] of pairs) {
+			const a = accessFor({ ...base, grants: [g], youthOn: true })!;
+			expect(a.roles, g).toContain(g);
+			expect(a.roles, g).toContain(t);
+		}
+		// A lead is also a member.
+		expect(accessFor({ ...base, grants: ['worshipLead'] })!.roles).toContain('worship:member');
+	});
+
+	it('drops youth team roles while the Youth account setting is off, keeps the old grant string', () => {
+		const off = accessFor({ ...base, grants: ['youthCreator', 'youthApprover'], youthOn: false })!;
+		expect(off.roles).toContain('youthCreator');
+		expect(off.roles.filter((r) => String(r).startsWith('youth:'))).toEqual([]);
+		const stored = accessFor({ ...base, teamRows: [{ team: 'youth', level: 'lead' }] })!;
+		expect(stored.roles.filter((r) => String(r).startsWith('youth:'))).toEqual([]);
+		const on = accessFor({ ...base, teamRows: [{ team: 'youth', level: 'lead' }], youthOn: true })!;
+		expect(on.roles).toEqual(expect.arrayContaining(['youth:lead', 'youth:member']));
+	});
+
+	it('adds derived AV from the Training row and a schedule job', () => {
+		const a = accessFor({
+			...base,
+			today: TODAY,
+			teamTraining: { sound: 'Trained', pro: '', stream: '', camera: '' }
+		})!;
+		expect(a.roles).toContain('av:member');
+		const b = accessFor({
+			...base,
+			today: TODAY,
+			teamServices: [{ date: '2026-12-06', slots: slots({ tradStream: 'Sam' }) }]
+		})!;
+		expect(b.roles).toContain('av:member');
+		expect(accessFor({ ...base })!.roles).toEqual(['volunteer']);
+	});
+
+	it('lets someone off the Roster in by a stored team row, with no derived roles', () => {
+		const off = {
+			...base,
+			person: null,
+			email: 'jordan@example.com',
+			teamRows: [{ team: 'creative' as const, level: 'member' as const }]
+		};
+		const a = accessFor(off)!;
+		expect(a.role).toBe('guest');
+		expect(a.roles).toEqual(['guest', 'creative:member']);
+		expect(accessFor({ ...off, teamRows: [] })).toBeNull();
+	});
+});
+
+describe('mayManageTeamMember', () => {
+	const lead = (t: string) => leadTeamsOf([`${t}:lead`, `${t}:member`]);
+	it('lets admins manage any team and level, but never an AV lead', () => {
+		for (const team of ['av', 'creative', 'youth', 'worship'] as const)
+			expect(mayManageTeamMember(['admin'], [], team, 'member')).toBe(true);
+		for (const team of ['creative', 'youth', 'worship'] as const)
+			expect(mayManageTeamMember(['admin'], [], team, 'lead')).toBe(true);
+		expect(mayManageTeamMember(['admin'], [], 'av', 'lead')).toBe(false);
+	});
+	it('lets a lead manage members of their own team only, never leads', () => {
+		for (const team of ['creative', 'youth', 'worship'] as const) {
+			expect(mayManageTeamMember(['volunteer'], lead(team), team, 'member')).toBe(true);
+			expect(mayManageTeamMember(['volunteer'], lead(team), team, 'lead')).toBe(false);
+		}
+		expect(mayManageTeamMember(['volunteer'], lead('creative'), 'youth', 'member')).toBe(false);
+		expect(mayManageTeamMember(['volunteer'], lead('creative'), 'worship', 'member')).toBe(false);
+	});
+	it('gives nobody else any power, coordinators included (AV comes from the Sheet)', () => {
+		expect(mayManageTeamMember(['coordinator'], [], 'av', 'member')).toBe(false);
+		expect(mayManageTeamMember(['coordinator'], [], 'creative', 'member')).toBe(false);
+		expect(mayManageTeamMember(['volunteer'], [], 'youth', 'member')).toBe(false);
+		expect(mayManageTeamMember(['volunteer', 'creative:member'], [], 'creative', 'member')).toBe(
+			false
+		);
+	});
+	it('lets a youth member be added only by the youth lead or an admin', () => {
+		expect(mayManageTeamMember(['volunteer'], lead('creative'), 'youth', 'member')).toBe(false);
+		expect(mayManageTeamMember(['volunteer'], lead('youth'), 'youth', 'member')).toBe(true);
+		expect(mayManageTeamMember(['admin'], [], 'youth', 'member')).toBe(true);
+	});
+});
