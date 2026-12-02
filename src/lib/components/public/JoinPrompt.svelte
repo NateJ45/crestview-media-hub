@@ -39,7 +39,7 @@
 		{#if marquee}<Marquee text={marquee} />{/if}
 		<div class="in">
 			<div class="head">
-				<h2 {id} class="pub-display-1" use:lineReveal>{title}</h2>
+				<h2 {id} class="pub-display-2" use:lineReveal>{title}</h2>
 				<p class="lede">{lede}</p>
 			</div>
 			<dl class="facts">
