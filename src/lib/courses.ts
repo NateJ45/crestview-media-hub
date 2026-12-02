@@ -576,6 +576,21 @@ export function courseTeam(slug: string, job: string | null, team?: 'worship' | 
 		: 'tech';
 }
 
+/**
+ * The courses an Academy job row lists: the job's own, and for Photo and Video also the
+ * job-less Creative courses (photo rules and every social course), so the Creative team finds
+ * them where it already looks.
+ */
+export function coursesForJob<T extends { slug: string; job: string | null; team: CourseTeam }>(
+	courses: readonly T[],
+	job: string
+): T[] {
+	const creativeJob = job === 'photo' || job === 'video';
+	return courses.filter(
+		(c) => c.job === job || (creativeJob && c.job === null && c.team === 'creative')
+	);
+}
+
 /** Courses split by team, in team order, leaving out a team with none. */
 export function groupByTeam<T extends { team: CourseTeam }>(courses: T[]) {
 	return COURSE_TEAMS.map((t) => ({
