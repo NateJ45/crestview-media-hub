@@ -115,7 +115,10 @@
 	.panel:not(.body) > :global(* + *) {
 		border-top: 1px solid var(--ln);
 	}
+	/* Padded free content: several fields or blocks stack with room between them. */
 	.panel.body {
+		display: grid;
+		gap: var(--s-5);
 		padding: var(--card-pad);
 	}
 </style>

@@ -220,7 +220,7 @@
 				>
 					<Field
 						type="url"
-						label="Watch page player"
+						label="Embed address"
 						id="hs-player"
 						name="liveEmbedUrl"
 						bind:value={player}
