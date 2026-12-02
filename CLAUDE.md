@@ -202,6 +202,13 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - The pack's starting wording in `src/lib/first-sunday.ts` stays generic (public repo): real directions are typed into `/admin/first-sunday`.
 - Feedback stays in the hub (`feedback.send`, `feedback.triage`, 10 a day each). Worship-only readers do not get these surfaces.
 
+## Social desk (built 2026-12-02, part 1 of `docs/SOCIAL-PLAN.md`)
+
+- README "Social desk", DESIGN.md "Social desk". `/my/social` (week board) and `/my/social/<id>` (post card); `social_posts` is app-owned: nothing to the Sheet, nothing emailed or pushed, no Meta API, no AI captions; archive, never delete. The maker and every writer is `locals.rota`; volunteers see first names only.
+- `social.read` to add, make and move; `social.manage` (coordinators, admins, the `creativeLead` grant) for Posted, next week and archive; `clips.approve` waits for the clip picker. Never compare role names.
+- Ready to post and Posted only through `safetyOf` (`isPublicReady` plus the under-18 hold for BOTH consents): keep its tests. Refusals never say who is in a picture. "Not yet" is neutral: no red, streaks, countdowns or who-made-what counts.
+- Checklists, hooks, caption formulas and posting rules are `social-list` documents (`src/lib/social-lists.ts`); default item ids are permanent (cards store ticked ids).
+
 ## Gear, faults and panic cards
 
 - README "Gear, faults and panic cards". Gear and faults are app-owned D1 tables; panic cards are `documents` kind `panic` over the drafts in `src/lib/panic.ts`.

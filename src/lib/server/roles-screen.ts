@@ -124,7 +124,8 @@ export const ROLE_SAID = {
 	editor: 'an editor',
 	viewer: 'church staff',
 	worship: 'on the Worship team',
-	worshipLead: 'the worship leader'
+	worshipLead: 'the worship leader',
+	creativeLead: 'the Creative lead'
 } as const;
 const TRY_AGAIN: AddOutcome = { ok: false, status: 400, message: 'That did not work. Try again.' };
 

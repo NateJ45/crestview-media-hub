@@ -19,7 +19,7 @@ import { adminGroupsFor, adminPagesFor } from '../../routes/(admin)/admin/nav.js
 // The whole map, written out by hand so a change to CAPABILITIES has to change this too.
 const EXPECTED: Record<Capability, AnyRole[]> = {
 	'team.enter': ['volunteer', 'coordinator', 'admin'],
-	'admin.enter': ['coordinator', 'admin', 'editor', 'viewer', 'worshipLead'],
+	'admin.enter': ['coordinator', 'admin', 'editor', 'viewer', 'worshipLead', 'creativeLead'],
 	'worship.enter': ['worship', 'worshipLead', 'coordinator', 'admin'],
 	'rota.read': ['coordinator', 'admin'],
 	'rota.edit': ['coordinator', 'admin'],
@@ -34,7 +34,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 		'editor',
 		'viewer',
 		'worship',
-		'worshipLead'
+		'worshipLead',
+		'creativeLead'
 	],
 	'guides.edit': ['coordinator', 'admin', 'editor'],
 	'guides.publish': ['coordinator', 'admin', 'editor'],
@@ -61,9 +62,12 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'worship.manage': ['coordinator', 'admin'],
 	'news.edit': ['coordinator', 'admin', 'editor'],
 	'emails.edit': ['coordinator', 'admin'],
-	'content.list': ['coordinator', 'admin', 'editor', 'worshipLead'],
+	'content.list': ['coordinator', 'admin', 'editor', 'worshipLead', 'creativeLead'],
 	'shoots.read': ['volunteer', 'coordinator', 'admin'],
 	'shoots.manage': ['coordinator', 'admin'],
+	'social.read': ['volunteer', 'coordinator', 'admin', 'creativeLead'],
+	'social.manage': ['coordinator', 'admin', 'creativeLead'],
+	'clips.approve': ['coordinator', 'admin', 'creativeLead', 'viewer'],
 	'team.directory': ['volunteer', 'coordinator', 'admin'],
 	'profiles.moderate': ['coordinator', 'admin'],
 	'notices.read': ['volunteer', 'coordinator', 'admin', 'worship', 'worshipLead'],
@@ -105,7 +109,8 @@ const ALL: AnyRole[] = [
 	'editor',
 	'viewer',
 	'worship',
-	'worshipLead'
+	'worshipLead',
+	'creativeLead'
 ];
 
 describe('can', () => {

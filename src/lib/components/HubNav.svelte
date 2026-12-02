@@ -38,6 +38,7 @@
 		| 'chart'
 		| 'wrench'
 		| 'layers'
+		| 'megaphone'
 		| 'plus'
 		| 'slides'
 		| 'clock'
@@ -78,7 +79,9 @@
 	);
 	const staffBar = $derived<Item[]>([
 		{ href: '/admin', label: 'Overview', icon: 'home', on: false },
-		...guestWorkspace.map((i) => ({ ...i, on: workspaceCurrent(path, i.href) }))
+		...guestWorkspace
+			.filter((i) => !i.cap || can(roles, i.cap))
+			.map((i) => ({ ...i, on: workspaceCurrent(path, i.href) }))
 	]);
 
 	// Worship workspace: Overview, Order of service and the Academy in the bar, News in More.

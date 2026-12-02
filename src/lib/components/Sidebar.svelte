@@ -62,7 +62,9 @@
 	// off the rota have only the guides.
 	const worshipNow = $derived(workspace === 'worship');
 	const areas = $derived.by(() => {
-		const items = worshipNow ? worshipWorkspace : canTeam ? teamWorkspace : guestWorkspace;
+		const items = (worshipNow ? worshipWorkspace : canTeam ? teamWorkspace : guestWorkspace).filter(
+			(i) => !i.cap || can(roles, i.cap)
+		);
 		return NAV_SECTIONS.map((s) => ({
 			id: s.id,
 			label: !worshipNow && !canTeam ? 'Read' : s.label,
