@@ -46,6 +46,14 @@
 </section>
 
 <style>
+	/* Beside a self-spaced band the frame adds no space, so the section brings its own. */
+	:global(.page-wrap[data-rhythm='flush']) > .shadow {
+		padding-block: var(--pub-section);
+	}
+	/* After the first-Sunday band (same surface, its own padding) the gap is already there. */
+	:global(.page-wrap[data-rhythm='flush'] > .day) + .shadow {
+		padding-top: 0;
+	}
 	.shadow {
 		display: grid;
 		gap: var(--pub-stack-2);

@@ -54,6 +54,27 @@ export function creativePage(): PageMeta {
 				items: creativeGallery
 			},
 			{
+				id: 'where',
+				type: 'steps',
+				variant: 'facts',
+				title: 'Where your work ends up',
+				items: [
+					step({
+						title: 'Our social pages',
+						text: 'The best few pictures from a Sunday go on the church social pages. A coordinator picks them and posts them, never you.'
+					}),
+					step({
+						title: 'The screens before the service',
+						text: 'Pictures from past Sundays play on the sanctuary screens while people arrive, so the room sees its own church.'
+					}),
+					step({
+						title: 'Sunday recaps',
+						text: 'Clips get cut into a short recap or a Reel, so anyone who missed a Sunday can see what happened.'
+					})
+				],
+				...stepsExtras
+			},
+			{
 				id: 'jobs',
 				type: 'jobCards',
 				variant: 'cards',
@@ -80,27 +101,6 @@ export function creativePage(): PageMeta {
 					step({
 						title: 'Hand it in',
 						text: 'You pick your best 20 and put them in the shared album. A coordinator approves what gets posted. You do not post anything yourself.'
-					})
-				],
-				...stepsExtras
-			},
-			{
-				id: 'where',
-				type: 'steps',
-				variant: 'facts',
-				title: 'Where your work ends up',
-				items: [
-					step({
-						title: 'Our social pages',
-						text: 'The best few pictures from a Sunday go on the church social pages. A coordinator picks them and posts them, never you.'
-					}),
-					step({
-						title: 'The screens before the service',
-						text: 'Pictures from past Sundays play on the sanctuary screens while people arrive, so the room sees its own church.'
-					}),
-					step({
-						title: 'Sunday recaps',
-						text: 'Clips get cut into a short recap or a Reel, so anyone who missed a Sunday can see what happened.'
 					})
 				],
 				...stepsExtras

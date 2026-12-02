@@ -53,6 +53,10 @@
 </section>
 
 <style>
+	/* Beside a self-spaced band (the jobs story, the hub preview) the frame adds no space. */
+	:global(.page-wrap[data-rhythm='flush']) > .bench {
+		padding-block: var(--pub-section);
+	}
 	.bench {
 		display: grid;
 		gap: var(--pub-stack-2);
@@ -101,6 +105,11 @@
 		padding: 0;
 		border-top: 1px solid var(--pub-rule);
 	}
+	/* The rule sits on the item, so neighbouring rows keep 8px between their tap areas. */
+	.rows li {
+		padding-block: var(--s-1);
+		border-bottom: 1px solid var(--pub-rule);
+	}
 	.row {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;
@@ -112,8 +121,7 @@
 		row-gap: var(--s-1);
 		align-items: center;
 		min-height: max(56px, var(--tap));
-		padding-block: var(--s-4);
-		border-bottom: 1px solid var(--pub-rule);
+		padding-block: var(--s-3);
 		color: var(--pub-quiet);
 		text-decoration: none;
 		transition: color var(--dur-2) var(--ease-out);

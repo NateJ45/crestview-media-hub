@@ -76,13 +76,13 @@ describe('public page defaults', () => {
 		]);
 	});
 
-	it('leads Creative with pictures: hero, the gallery second, jobs, how, where, questions, join', () => {
+	it('leads Creative with pictures: hero, the gallery, where it ends up, jobs, how, questions, join', () => {
 		expect(defaultPage('creative').blocks.map((b) => b.id)).toEqual([
 			'top',
 			'gallery',
+			'where',
 			'jobs',
 			'how',
-			'where',
 			'faq',
 			'join'
 		]);

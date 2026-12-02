@@ -171,11 +171,18 @@
 		display: grid;
 		align-content: center;
 		gap: var(--s-4);
-		padding: var(--pub-panel-pad);
+		/* A big inset panel, like the closing band: section padding inside, panel inset outside. */
+		padding: var(--pub-section) var(--pub-panel-pad);
 		border-radius: var(--r-xl);
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
 		min-width: 0;
+	}
+	@media (max-width: 1280px) {
+		.off,
+		.player {
+			margin-inline: calc(var(--pub-panel-inset) - var(--pub-gutter));
+		}
 	}
 	@media (min-width: 768px) {
 		.off {
@@ -193,6 +200,7 @@
 		display: grid;
 		gap: var(--s-1);
 		margin: 0;
+		max-width: 30em;
 	}
 	.next-label {
 		font-size: var(--t-sm);

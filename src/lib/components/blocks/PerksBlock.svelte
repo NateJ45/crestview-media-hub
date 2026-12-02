@@ -37,6 +37,10 @@
 </section>
 
 <style>
+	/* Beside a self-spaced band the frame adds no space, so the section brings its own. */
+	:global(.page-wrap[data-rhythm='flush']) > .perks {
+		padding-block: var(--pub-section);
+	}
 	.perks {
 		display: grid;
 		gap: var(--pub-stack-2);
