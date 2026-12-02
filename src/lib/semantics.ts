@@ -84,6 +84,7 @@ export const SEMANTICS = {
 	checklists: s('list', 'cyan', 'Checklists'),
 	news: s('megaphone', 'orange', 'News'),
 	shoots: s('camera', 'photo', 'Shoots'),
+	social: s('megaphone', 'pink', 'Social'),
 	details: s('user', 'indigo', 'My details'),
 	settings: s('sliders', 'slate', 'Settings'),
 	today: s('sun', 'orange', 'Today'),
@@ -191,6 +192,11 @@ export const SEMANTICS = {
 	'in-picture': s('team', 'indigo', 'Who is in it'),
 	// For you items, by kind (server/for-you.ts ForYouKind)
 	// Board stages (enquiries and training)
+	// The social desk's post states (src/lib/social.ts STATES). Posted is the finished state.
+	'social-idea': s('note', 'slate', 'Idea'),
+	'social-making': s('edit', 'blue', 'Being made'),
+	'social-ready': s('flag', 'orange', 'Ready to post'),
+	'social-posted': s('check', 'ok', 'Posted'),
 	'stage-new': s('user-plus', 'pink', 'New'),
 	'stage-contacted': s('phone', 'blue', 'Contacted'),
 	'stage-tried': s('flag', 'orange', 'Tried a Sunday'),
@@ -271,6 +277,7 @@ const PATHS: Record<string, SemKey> = {
 	'/my/for-you': 'for-you',
 	'/my/news': 'news',
 	'/my/shoots': 'shoots',
+	'/my/social': 'social',
 	'/my/details': 'details',
 	'/my/settings': 'settings',
 	'/my/team': 'directory',
@@ -312,6 +319,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/checklists': 'checklists',
 	'/admin/content': 'all-content',
 	'/admin/content/links': 'courses',
+	'/admin/content/social': 'social',
 	'/admin/content/settings': 'hub-settings',
 	'/admin/content/order': 'order',
 	'/admin/content/jobs': 'job-wording',

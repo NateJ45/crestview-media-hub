@@ -1,0 +1,163 @@
+<script lang="ts">
+	// The social desk's week planner (README "Social desk"): one board per week, four columns,
+	// Idea, Being made, Ready to post and Posted. A card moves by its Move menu (or a drag), so
+	// nothing needs a drag (WCAG 2.2 2.5.7); under 720px one column shows at a time. Above it:
+	// whether anything went out this week (yes or not yet, never red) and the week's mix beside
+	// what a full week usually has, in words. "Add an idea" opens a sheet. Nothing here emails,
+	// pushes or posts anything: the poster posts in Instagram and Facebook themselves.
+	import { enhance } from '$app/forms';
+	import { invalidate } from '$app/navigation';
+	import { page } from '$app/state';
+	import {
+		Button,
+		EmptyState,
+		Field,
+		Hidden,
+		PageHeader,
+		Sheet,
+		StageBoard
+	} from '#lib/components/ui/index.js';
+	import Notice from '#lib/components/content/Notice.svelte';
+	import PostingRules from '#lib/components/social/PostingRules.svelte';
+	import PostTile from '#lib/components/social/PostTile.svelte';
+	import WeekGlance from '#lib/components/social/WeekGlance.svelte';
+	import { editLinkFor } from '#lib/content-registry.js';
+	import { dayWords, moveCheck, PLATFORMS, postedLine, STATES, isState } from '#lib/social.js';
+	import { postMove } from '#lib/stage-board-client.js';
+	import type { Stage } from '#lib/stage-board.js';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+	type Post = (typeof data.posts)[number];
+
+	const stages: Stage[] = STATES.map((s) => ({
+		id: s.key,
+		label: s.label,
+		hint: s.hint,
+		sem: s.sem
+	}));
+	const canMove = (c: Post, to: string) =>
+		isState(c.stage) &&
+		isState(to) &&
+		moveCheck(c.stage, to, { manage: data.canManage, safe: true }) === null;
+	const save = async (c: Post, to: string) => {
+		await postMove('?/move', { id: c.id, stage: to });
+		await invalidate('social:week');
+	};
+
+	const line = $derived(postedLine(data.posted));
+	const isThisWeek = $derived(data.week === data.thisWeek);
+	const editLists = $derived(editLinkFor('social', page.data.myRoles));
+	const dayOptions = $derived([
+		{ value: '', label: 'Any day' },
+		...data.days.map((d) => ({ value: d, label: dayWords(d) }))
+	]);
+
+	let adding = $state(false);
+	let title = $state('');
+	let format = $state('clip');
+	let day = $state('');
+	let platform = $state('both');
+	let busy = $state(false);
+	const addMessage = $derived(form && 'addMessage' in form ? form.addMessage : null);
+</script>
+
+<svelte:head><title>Social · Crestview Media Team</title></svelte:head>
+
+<div class="page-wrap">
+	<PageHeader
+		title="Social"
+		lede="Plan the week's posts for Instagram and Facebook: make them, check them, and mark what went out."
+		status={isThisWeek ? `This week, ${data.weekWords}` : data.weekWords}
+	>
+		{#snippet actions()}
+			<Button icon="plus" onclick={() => (adding = true)} variant="primary">Add an idea</Button>
+		{/snippet}
+	</PageHeader>
+
+	<WeekGlance prev={data.prev} next={data.next} {isThisWeek} {line} mix={data.mix} />
+
+	{#if form && 'message' in form && form.message}
+		<Notice bad>{form.message}</Notice>
+	{/if}
+
+	<StageBoard
+		tour="social-board"
+		label="Posts for {data.weekWords}"
+		{stages}
+		cards={data.posts}
+		{canMove}
+		cardLabel={(c: Post) => c.title}
+		onmove={save}
+		empty="Nothing here yet"
+	>
+		{#snippet card(c: Post)}
+			<PostTile post={c} canManage={data.canManage} />
+		{/snippet}
+		{#snippet nothingYet()}
+			<EmptyState compact title="No posts planned yet" icon="megaphone">
+				Add an idea for this week: a line from Sunday, a short clip, a few photos.
+			</EmptyState>
+		{/snippet}
+	</StageBoard>
+
+	{#if data.policy.length}
+		<PostingRules policy={data.policy} editLink={editLists} />
+	{/if}
+</div>
+
+<Sheet bind:open={adding} title="Add an idea">
+	<form
+		method="POST"
+		action="?/add"
+		class="add stack"
+		use:enhance={() => {
+			busy = true;
+			return async ({ result, update }) => {
+				await update({ reset: false });
+				busy = false;
+				if (result.type === 'success') {
+					title = '';
+					adding = false;
+				}
+			};
+		}}
+	>
+		<Hidden fields={{ week: data.week }} />
+		{#if addMessage}<Notice bad>{addMessage}</Notice>{/if}
+		<Field
+			label="What is it?"
+			id="social-title"
+			name="title"
+			bind:value={title}
+			max={120}
+			hint="A few words, like 'Sermon clip: the lost coin' or 'Youth picnic photos'."
+		/>
+		<Field
+			label="Kind of post"
+			id="social-format"
+			name="format"
+			type="select"
+			bind:value={format}
+			options={data.formats.map((f) => ({ value: f.key, label: f.label }))}
+			hint={data.formats.find((f) => f.key === format)?.hint}
+		/>
+		<Field
+			label="Day"
+			id="social-day"
+			name="day"
+			type="select"
+			bind:value={day}
+			options={dayOptions}
+		/>
+		<Field
+			label="Where it goes"
+			id="social-platform"
+			name="platform"
+			type="select"
+			bind:value={platform}
+			options={PLATFORMS.map((p) => ({ value: p.key, label: p.label }))}
+		/>
+		<Button {busy} icon="plus" full>Add to the board</Button>
+	</form>
+</Sheet>

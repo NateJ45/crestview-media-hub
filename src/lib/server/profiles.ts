@@ -454,6 +454,7 @@ export async function loadDirectory(
 			const tags = [
 				...(coordinator ? ['Coordinator'] : []),
 				...(mine.some((g) => g.role === 'worshipLead') ? ['Worship leader'] : []),
+				...(mine.some((g) => g.role === 'creativeLead') ? ['Creative lead'] : []),
 				...(mine.some((g) => g.role === 'editor') ? ['Editor'] : [])
 			];
 			const words = prof.textHidden ? EMPTY_TEXT : prof;
