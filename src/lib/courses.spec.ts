@@ -6,9 +6,20 @@ import {
 	courseProgress,
 	courseTeam,
 	groupByTeam,
+	beingChecked,
+	drawFits,
+	drawQuestions,
+	markCheck,
+	markQuestion,
 	markQuiz,
+	orderShuffle,
+	publicCheck,
 	publicQuiz,
-	type CourseMeta
+	seeded,
+	uncheckedQuestions,
+	withChecked,
+	type CourseMeta,
+	type QuizQuestion
 } from './courses';
 import { courseMarks, matrixAfterSignOff, selfTicked, signedOff } from './training-paths';
 
@@ -85,7 +96,7 @@ describe('cleanCourseMeta', () => {
 		const m = clean(meta({ job: 'drums', level: 'Expert', quiz: { questions: [] } }));
 		expect(m.job).toBeNull();
 		expect(m.level).toBe('Beginner');
-		expect(m.quiz.passMark).toBe(80);
+		expect(m.quiz.passMark).toBe(85);
 	});
 });
 
@@ -165,5 +176,184 @@ describe('course teams', () => {
 			['creative', 1]
 		]);
 		expect(groupByTeam([c('a', 'tech')]).map((g) => g.id)).toEqual(['tech']);
+	});
+});
+
+describe('question types', () => {
+	const q = (over: Record<string, unknown>): QuizQuestion => {
+		const m = clean(
+			meta({ quiz: { passMark: 85, questions: [{ id: 'x', prompt: 'P', why: 'W', ...over }] } })
+		);
+		return m.quiz.questions[0];
+	};
+	const one = q({ choices: ['a', 'b', 'c'], answer: 2 });
+	const many = q({ type: 'many', choices: ['a', 'b', 'c', 'd'], answer: [3, 0] });
+	const order = q({ type: 'order', choices: ['first', 'second', 'third'] });
+
+	it('reads an old question as pick one, not yet checked', () => {
+		expect(one).toMatchObject({ type: 'one', answer: 2, checked: false });
+		expect(q({ choices: ['a', 'b'], answer: 0, checked: true }).checked).toBe(true);
+	});
+
+	it('marks pick one', () => {
+		expect(markQuestion(one, 2).right).toBe(true);
+		expect(markQuestion(one, '2').right).toBe(true);
+		expect(markQuestion(one, 1)).toMatchObject({ right: false, chosen: 1 });
+		expect(markQuestion(one, '')).toMatchObject({ right: false, chosen: null });
+	});
+
+	it('marks choose all that apply only when exactly the right set is picked', () => {
+		expect(many.answer).toEqual([0, 3]);
+		expect(markQuestion(many, ['3', '0']).right).toBe(true);
+		expect(markQuestion(many, [0]).right).toBe(false); // one missing
+		expect(markQuestion(many, [0, 3, 1]).right).toBe(false); // one extra
+		expect(markQuestion(many, [0, 1, 2, 3]).right).toBe(false); // everything ticked
+		expect(markQuestion(many, undefined)).toMatchObject({ right: false, chosen: null });
+		expect(markQuestion(many, [0, 0, 3]).right).toBe(true); // a repeat is one pick
+	});
+
+	it('marks put in order by the words, and a near miss is wrong', () => {
+		expect(order.answer).toBeUndefined();
+		expect(markQuestion(order, ['first', 'second', 'third']).right).toBe(true);
+		expect(markQuestion(order, ['second', 'first', 'third']).right).toBe(false);
+		expect(markQuestion(order, ['first', 'second'])).toMatchObject({ right: false, chosen: null });
+		expect(markQuestion(order, ['first', 'first', 'third']).chosen).toBeNull();
+		expect(markQuestion(order, 'first').right).toBe(false);
+		expect(markQuestion(order, []).answer).toEqual(['first', 'second', 'third']);
+	});
+
+	it('refuses broken new questions', () => {
+		const p = (over: Record<string, unknown>) => {
+			const r = cleanCourseMeta(meta({ quiz: { questions: [{ id: 'x', prompt: 'P', ...over }] } }));
+			return r.ok ? 'ok' : r.problem;
+		};
+		expect(p({ type: 'many', choices: ['a', 'b'], answer: [] })).toBe('bad-question');
+		expect(p({ type: 'many', choices: ['a', 'b'], answer: [0, 5] })).toBe('bad-question');
+		expect(p({ type: 'many', choices: ['a', 'b'], answer: 1 })).toBe('bad-question');
+		expect(p({ type: 'order', choices: ['a', 'a'] })).toBe('bad-question');
+		expect(p({ type: 'pick', choices: ['a', 'b'], answer: 0 })).toBe('bad-question');
+		expect(p({ type: 'order', choices: ['a', 'b'] })).toBe('ok');
+	});
+});
+
+describe('lesson checks, the pool and being checked', () => {
+	const pool = Array.from({ length: 6 }, (_, i) => ({
+		id: `p${i}`,
+		prompt: `Pool ${i}`,
+		choices: ['a', 'b'],
+		answer: 0,
+		why: 'Because a.'
+	}));
+	const withCheck = () =>
+		clean(
+			meta({
+				level: 'Advanced',
+				lessons: [
+					{
+						id: 'one',
+						guide: 'learn/test/one',
+						minutes: 5,
+						check: {
+							questions: [
+								{
+									id: 'c1',
+									prompt: 'C1',
+									choices: ['a', 'b'],
+									answer: 1,
+									why: 'B.',
+									checked: true
+								},
+								{ id: 'c2', type: 'order', prompt: 'C2', choices: ['x', 'y', 'z'], why: 'XYZ.' }
+							]
+						}
+					}
+				],
+				quiz: { passMark: 85, draw: 4, questions: pool }
+			})
+		);
+
+	it('keeps the level, the check and the draw', () => {
+		const m = withCheck();
+		expect(m.level).toBe('Advanced');
+		expect(m.lessons[0].check?.questions.map((x) => x.id)).toEqual(['c1', 'c2']);
+		expect(m.quiz.draw).toBe(4);
+		// Drawing every question is the same as no draw; a draw bigger than the pool is refused.
+		expect(
+			clean(meta({ quiz: { draw: 2, questions: pool.slice(0, 2) } })).quiz.draw
+		).toBeUndefined();
+		const r = cleanCourseMeta(meta({ quiz: { draw: 7, questions: pool } }));
+		expect(r.ok ? 'ok' : r.problem).toBe('bad-draw');
+	});
+
+	it('refuses a question id used twice anywhere in the course, and a check over six', () => {
+		const m = withCheck();
+		const r = cleanCourseMeta({
+			...m,
+			quiz: { ...m.quiz, questions: [...pool, { ...pool[0], id: 'c1' }] }
+		});
+		expect(r.ok ? 'ok' : r.problem).toBe('repeat');
+		const seven = [...pool, { ...pool[0], id: 'p9' }];
+		const big = cleanCourseMeta(
+			meta({ lessons: [{ id: 'a', guide: 'x', minutes: 3, check: { questions: seven } }] })
+		);
+		expect(big.ok ? 'ok' : big.problem).toBe('bad-check');
+	});
+
+	it('draws the set size at random from the pool, and checks a stored draw', () => {
+		const m = withCheck();
+		const ids = drawQuestions(m, seeded('one'));
+		expect(ids).toHaveLength(4);
+		expect(new Set(ids).size).toBe(4);
+		expect(drawFits(m, ids)).toBe(true);
+		expect(drawFits(m, ids.slice(0, 3))).toBe(false);
+		expect(drawFits(m, [...ids.slice(0, 3), 'gone'])).toBe(false);
+		expect(drawQuestions(clean(meta()))).toEqual(['q1', 'q2']);
+		const seen = new Set(
+			Array.from({ length: 20 }, (_, i) => drawQuestions(m, seeded(String(i))).join())
+		);
+		expect(seen.size).toBeGreaterThan(1);
+	});
+
+	it('marks only the drawn questions', () => {
+		const m = withCheck();
+		const r = markQuiz(m, { p0: 0, p1: 0, p2: 1 }, ['p2', 'p0']);
+		expect(r.results.map((x) => x.id)).toEqual(['p2', 'p0']);
+		expect(r).toMatchObject({ total: 2, right: 1, score: 50, passed: false });
+	});
+
+	it('never sends answers or reasons, and shuffles order questions out of order', () => {
+		const m = withCheck();
+		const q = publicQuiz(m, ['p1', 'p3'], 'seed');
+		expect(q.questions.map((x) => x.id)).toEqual(['p1', 'p3']);
+		expect(q.pool).toBe(6);
+		expect(JSON.stringify(q)).not.toMatch(/answer|why|Because|checked/);
+		const c = publicCheck(m.lessons[0], 'seed')!;
+		expect(JSON.stringify(c)).not.toMatch(/answer|why|checked|XYZ|B\./);
+		expect(c.questions[1].choices).not.toEqual(['x', 'y', 'z']);
+		expect([...c.questions[1].choices].sort()).toEqual(['x', 'y', 'z']);
+		expect(publicCheck(m.lessons[0], 'seed')).toEqual(c); // stable per seed
+		for (let i = 0; i < 30; i++) expect(orderShuffle(['a', 'b'], String(i))).toEqual(['b', 'a']);
+		expect(publicCheck(clean(meta()).lessons[0], 's')).toBeNull();
+	});
+
+	it('passes a lesson check only when every answer is right', () => {
+		const l = withCheck().lessons[0];
+		expect(markCheck(l, { c1: 1, c2: ['x', 'y', 'z'] }).passed).toBe(true);
+		expect(markCheck(l, { c1: 1, c2: ['y', 'x', 'z'] })).toMatchObject({
+			passed: false,
+			right: 1
+		});
+	});
+
+	it('lists unchecked questions and ticks them', () => {
+		const m = withCheck();
+		expect(beingChecked(m)).toBe(true);
+		expect(uncheckedQuestions(m).map((p) => `${p.where}:${p.question.id}`)).toEqual([
+			'one:c2',
+			...pool.map((x) => `quiz:${x.id}`)
+		]);
+		const all = withChecked(m, ['c2', ...pool.map((x) => x.id)]);
+		expect(beingChecked(all)).toBe(false);
+		expect(beingChecked(m)).toBe(true); // the input is left alone
 	});
 });

@@ -18,7 +18,7 @@
 		lead: { href: string; label: string };
 		/** The lesson you are on (null once the lessons are done). */
 		lesson: { n: number; title: string; summary: string; minutes: number } | null;
-		quiz: { questions: number; passMark: number };
+		quiz: { questions: number; passMark: number; pool?: number };
 	} = $props();
 
 	const date = (iso: string) =>
@@ -38,7 +38,7 @@
 			? `Well done${p.passedAt ? `, on ${date(p.passedAt)}` : ''}. The lessons stay here whenever you want to read them again.`
 			: lesson
 				? lesson.summary
-				: `${quiz.questions} questions, ${quiz.passMark}% to pass. Take it as often as you like.`
+				: `${quiz.questions} questions${quiz.pool && quiz.pool !== quiz.questions ? ` drawn from a pool of ${quiz.pool}` : ''}, ${quiz.passMark}% to pass. Take it as often as you like.`
 	);
 </script>
 

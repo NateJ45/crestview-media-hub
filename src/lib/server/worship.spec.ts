@@ -765,10 +765,15 @@ describe('worship courses', () => {
 		const guest = as('guest', ['worship'], { rota: 'Pat', id: 'u-guest' });
 		expect(personKey(guest)).toBe('guest:u-guest');
 		expect(personKey(volunteer())).toBe('Pat');
+		// Opening the exam makes the guest's own draw; the submit marks that draw.
+		const opened = await call(quizPage.load, {
+			locals: guest,
+			params: { course: 'band-and-booth' }
+		});
 		const out = await call(quizPage.actions.default, {
 			locals: guest,
 			params: { course: 'band-and-booth' },
-			request: form({ 'q:q1': '0' })
+			request: form({ draw: opened.drawId, 'q:q1': '0' })
 		});
 		expect(out.marked.passed).toBe(true);
 		expect(await attempts(env.DB, 'guest:u-guest')).toHaveLength(1);

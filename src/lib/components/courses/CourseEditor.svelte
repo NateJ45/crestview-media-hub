@@ -9,7 +9,8 @@
 	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 	import {
 		COURSE_LEVELS,
-		MAX_CHOICES,
+		DEFAULT_PASS_MARK,
+		MAX_CHECK,
 		MAX_LESSONS,
 		MAX_LINKS,
 		MAX_QUESTIONS
@@ -18,6 +19,13 @@
 	import { barActions, docState } from '#lib/editor/doc-state.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import EditorBar from '../content/EditorBar.svelte';
+	import QuestionsEditor from './QuestionsEditor.svelte';
+	import {
+		blankQuestion,
+		fromEditQuestion,
+		toEditQuestions,
+		type EditQuestion
+	} from './question-edit.js';
 	import { fmtAgo } from '../../../routes/(admin)/admin/format.js';
 
 	type Data = import('../../../routes/(admin)/admin/courses/[slug]/$types.js').PageData;
@@ -29,10 +37,11 @@
 		guide: string;
 		minutes: string;
 		links: { label: string; href: string }[];
+		/** The check at the end of the lesson; null = none. An empty one counts as none. */
+		check: EditQuestion[] | null;
 		/** Added in this editor and not yet saved: its id may still follow the guide picked. */
 		fresh?: boolean;
 	};
-	type Question = { id: string; prompt: string; choices: string[]; answer: number; why: string };
 
 	const rand = () => Math.random().toString(36).slice(2, 7);
 	const asLessons = (): Lesson[] =>
@@ -40,16 +49,15 @@
 			id: String(l.id ?? ''),
 			guide: String(l.guide ?? ''),
 			minutes: String(l.minutes ?? '5'),
-			links: (l.links ?? []).map((k) => ({ label: k.label, href: k.href }))
+			links: (l.links ?? []).map((k) => ({ label: k.label, href: k.href })),
+			check: l.check ? toEditQuestions((l.check as { questions?: unknown }).questions) : null
 		}));
-	const asQuestions = (): Question[] =>
-		((data.meta.quiz?.questions ?? []) as Question[]).map((q) => ({
-			id: String(q.id ?? ''),
-			prompt: String(q.prompt ?? ''),
-			choices: [...(q.choices ?? [])],
-			answer: Number(q.answer ?? 0),
-			why: String(q.why ?? '')
-		}));
+	const asQuestions = (): EditQuestion[] => toEditQuestions(data.meta.quiz?.questions);
+	/** Blank (all of them) or the stored number. */
+	const asDraw = () => {
+		const d = (data.meta.quiz as { draw?: number } | undefined)?.draw;
+		return d ? String(d) : '';
+	};
 
 	// The editor's own copy; reset whenever a save brings new data.
 	let title = $state('');
@@ -57,9 +65,10 @@
 	let job = $state('');
 	let level = $state('Beginner');
 	let order = $state('0');
-	let passMark = $state('80');
+	let passMark = $state(String(DEFAULT_PASS_MARK));
+	let draw = $state('');
 	let lessons = $state<Lesson[]>([]);
-	let questions = $state<Question[]>([]);
+	let questions = $state<EditQuestion[]>([]);
 	let opened = $state('');
 	$effect.pre(() => {
 		if (opened === data.doc.updatedAt) return;
@@ -69,31 +78,30 @@
 		job = data.meta.job ?? '';
 		level = data.meta.level ?? 'Beginner';
 		order = String(data.meta.order ?? 0);
-		passMark = String(data.meta.quiz?.passMark ?? 80);
+		passMark = String(data.meta.quiz?.passMark ?? DEFAULT_PASS_MARK);
+		draw = asDraw();
 		lessons = asLessons();
 		questions = asQuestions();
 	});
 
+	const cleanDraw = (d: string) => (d.trim() === '' ? undefined : Number(d));
+	const lessonOut = (l: Lesson) => ({
+		id: l.id,
+		guide: l.guide,
+		minutes: Number(l.minutes),
+		links: l.links,
+		check: l.check?.length ? { questions: l.check.map(fromEditQuestion) } : undefined
+	});
 	const asMeta = () => ({
 		summary,
 		job: job || null,
 		level,
 		order: Number(order),
-		lessons: lessons.map((l) => ({
-			id: l.id,
-			guide: l.guide,
-			minutes: Number(l.minutes),
-			links: l.links
-		})),
+		lessons: lessons.map(lessonOut),
 		quiz: {
 			passMark: Number(passMark),
-			questions: questions.map((q) => ({
-				id: q.id,
-				prompt: q.prompt,
-				choices: q.choices,
-				answer: q.answer,
-				why: q.why
-			}))
+			draw: cleanDraw(draw),
+			questions: questions.map(fromEditQuestion)
 		}
 	});
 	const metaJson = $derived(JSON.stringify(asMeta()));
@@ -105,15 +113,11 @@
 				job: data.meta.job ?? null,
 				level: data.meta.level ?? 'Beginner',
 				order: Number(data.meta.order ?? 0),
-				lessons: asLessons().map((l) => ({
-					id: l.id,
-					guide: l.guide,
-					minutes: Number(l.minutes),
-					links: l.links
-				})),
+				lessons: asLessons().map(lessonOut),
 				quiz: {
-					passMark: Number(data.meta.quiz?.passMark ?? 80),
-					questions: asQuestions()
+					passMark: Number(data.meta.quiz?.passMark ?? DEFAULT_PASS_MARK),
+					draw: cleanDraw(asDraw()),
+					questions: asQuestions().map(fromEditQuestion)
 				}
 			}
 		})
@@ -141,7 +145,14 @@
 
 	// ---- Lessons ---------------------------------------------------------------------------
 	function addLesson() {
-		lessons.push({ id: `lesson-${rand()}`, guide: '', minutes: '5', links: [], fresh: true });
+		lessons.push({
+			id: `lesson-${rand()}`,
+			guide: '',
+			minutes: '5',
+			links: [],
+			check: null,
+			fresh: true
+		});
 	}
 	/** An id from the guide's last address part, unless it is taken or reserved ('quiz'). */
 	function idFor(slug: string, taken: Set<string>) {
@@ -157,14 +168,19 @@
 		}
 	}
 
-	// ---- Quiz ------------------------------------------------------------------------------
-	function addQuestion() {
-		questions.push({ id: `q-${rand()}`, prompt: '', choices: ['', ''], answer: 0, why: '' });
+	// ---- Questions -------------------------------------------------------------------------
+	/** A question id nobody in this course (exam pool or any check) is using. */
+	function newId() {
+		const taken = new Set([
+			...questions.map((q) => q.id),
+			...lessons.flatMap((l) => (l.check ?? []).map((q) => q.id))
+		]);
+		let id = `q-${rand()}`;
+		while (taken.has(id)) id = `q-${rand()}`;
+		return id;
 	}
-	function removeChoice(q: Question, c: number) {
-		q.choices.splice(c, 1);
-		if (q.answer === c) q.answer = 0;
-		else if (q.answer > c) q.answer -= 1;
+	function addCheck(l: Lesson) {
+		l.check = [blankQuestion(newId())];
 	}
 
 	// No preview here and no save note: Save draft submits the form as it is.
@@ -385,6 +401,29 @@
 									Add a link<span class="visually-hidden"> to lesson {i + 1}</span>
 								</Button>
 							</div>
+							<div class="check">
+								{#if l.check}
+									<h3 class="check-h">Check at the end of lesson {i + 1}</h3>
+									<p class="adm-meta">3 to 6 short questions; passing it ticks the lesson.</p>
+									<QuestionsEditor
+										bind:questions={l.check}
+										max={MAX_CHECK}
+										scope={l.id}
+										{newId}
+										subject="check question"
+										addLabel="Add a check question"
+									/>
+									<div class="add">
+										<Button type="button" variant="quiet" onclick={() => (l.check = null)}>
+											Remove the check<span class="visually-hidden"> from lesson {i + 1}</span>
+										</Button>
+									</div>
+								{:else}
+									<Button type="button" variant="secondary" icon="plus" onclick={() => addCheck(l)}>
+										Add a check<span class="visually-hidden"> to lesson {i + 1}</span>
+									</Button>
+								{/if}
+							</div>
 						</div>
 						<div class="tools">
 							<Button
@@ -425,113 +464,36 @@
 			</div>
 		</Card>
 
-		<Card tour="course-quiz" title="Quiz" figure={`${questions.length}`}>
+		<Card tour="course-quiz" title="Final exam" figure={`${questions.length}`}>
 			<div class="stack">
-				<Field
-					id="course-pass"
-					label="Pass mark (percent)"
-					type="number"
-					min="50"
-					max="100"
-					bind:value={passMark}
-					hint="From 50 to 100. Volunteers can take the quiz again."
-				/>
+				<div class="row">
+					<Field
+						id="course-pass"
+						label="Pass mark (percent)"
+						type="number"
+						min="50"
+						max="100"
+						bind:value={passMark}
+						hint="From 50 to 100. Volunteers can take the exam again."
+					/>
+					<Field
+						id="course-draw"
+						label="Questions per try"
+						type="number"
+						min="1"
+						max={Math.max(1, questions.length)}
+						bind:value={draw}
+						hint="Leave blank to ask every question. A number draws that many at random from the pool below, a new set each try."
+					/>
+				</div>
 			</div>
-			<ol class="items">
-				{#each questions as q, i (q.id)}
-					<li class="item">
-						<span class="n" aria-hidden="true">{i + 1}</span>
-						<div class="stack">
-							<Field
-								id={`prompt-${q.id}`}
-								label="Question {i + 1}"
-								bind:value={q.prompt}
-								maxlength={400}
-							/>
-							<fieldset class="choices">
-								<legend>Choices for question {i + 1}: tick the right one</legend>
-								{#each q.choices as _c, c (c)}
-									<div class="choice">
-										<label class="pick">
-											<input
-												type="radio"
-												name={`right-${q.id}`}
-												checked={q.answer === c}
-												onchange={() => (q.answer = c)}
-											/>
-											<span>{q.answer === c ? 'Right answer' : 'Right?'}</span>
-										</label>
-										<Field
-											id={`choice-${q.id}-${c}`}
-											label="Choice {c + 1}"
-											bind:value={q.choices[c]}
-											maxlength={200}
-										/>
-										<Button
-											type="button"
-											variant="quiet"
-											disabled={q.choices.length <= 2}
-											onclick={() => removeChoice(q, c)}
-										>
-											Remove<span class="visually-hidden"> choice {c + 1} of question {i + 1}</span>
-										</Button>
-									</div>
-								{/each}
-								<Button
-									type="button"
-									variant="secondary"
-									icon="plus"
-									disabled={q.choices.length >= MAX_CHOICES}
-									onclick={() => q.choices.push('')}
-								>
-									Add a choice<span class="visually-hidden"> to question {i + 1}</span>
-								</Button>
-							</fieldset>
-							<Field
-								id={`why-${q.id}`}
-								label="Why that is the right answer"
-								bind:value={q.why}
-								maxlength={400}
-								hint="One line, shown after the quiz is submitted."
-							/>
-						</div>
-						<div class="tools">
-							<Button
-								type="button"
-								variant="secondary"
-								icon="arrow-up"
-								onclick={() => swap(questions, i, -1)}
-								disabled={i === 0}
-							>
-								Up<span class="visually-hidden"> (move question {i + 1} up)</span>
-							</Button>
-							<Button
-								type="button"
-								variant="secondary"
-								icon="arrow-down"
-								onclick={() => swap(questions, i, 1)}
-								disabled={i === questions.length - 1}
-							>
-								Down<span class="visually-hidden"> (move question {i + 1} down)</span>
-							</Button>
-							<Button type="button" variant="quiet" onclick={() => questions.splice(i, 1)}>
-								Remove<span class="visually-hidden"> question {i + 1}</span>
-							</Button>
-						</div>
-					</li>
-				{/each}
-			</ol>
-			<div class="add">
-				<Button
-					type="button"
-					variant="secondary"
-					icon="plus"
-					onclick={addQuestion}
-					disabled={questions.length >= MAX_QUESTIONS}
-				>
-					Add a question
-				</Button>
-			</div>
+			<QuestionsEditor
+				bind:questions
+				max={MAX_QUESTIONS}
+				scope="exam"
+				{newId}
+				addLabel="Add a question"
+			/>
 		</Card>
 	</form>
 
@@ -585,39 +547,17 @@
 		background: var(--sf2);
 		border-radius: var(--r-md);
 	}
-	.choices {
-		border: 0;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: var(--s-3);
-		min-width: 0;
-	}
-	.choices legend {
-		font-weight: 600;
-		padding: 0;
-		margin-bottom: var(--s-2);
-	}
-	.choice {
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto;
-		gap: var(--s-3);
-		align-items: end;
-	}
-	.pick {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: 44px;
-		cursor: pointer;
-	}
-	.pick input {
-		width: 20px;
-		height: 20px;
-		accent-color: var(--acc);
-	}
 	.add {
 		margin-top: var(--s-4);
+	}
+	.check {
+		border-top: 1px solid var(--ln);
+		padding-top: var(--s-4);
+	}
+	.check-h {
+		margin: 0 0 var(--s-1);
+		font-size: var(--t-base);
+		font-weight: 700;
 	}
 	@media (max-width: 640px) {
 		.item {
@@ -629,10 +569,6 @@
 		.tools {
 			flex-direction: row;
 			flex-wrap: wrap;
-		}
-		.choice {
-			grid-template-columns: minmax(0, 1fr);
-			align-items: start;
 		}
 	}
 </style>
