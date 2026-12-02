@@ -159,7 +159,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 ## Install and push (built 2026-11-29, push off)
 
 - README "Install and push"; `docs/SWITCH.md` "Notifications to phones". Push runs only with the VAPID secrets AND the admin switch (`push.manage`); never create, print or commit a key, and never send to a real person while testing.
-- The service worker keeps only `isSavedPath` (`src/lib/sw/cache.ts`), one person at a time (`x-cv-who`). A new signed-in page is NOT saved unless it is added there, with a test; never save contact details or anything under `/admin`. Updates wait for Reload: no `skipWaiting` on install (public pages show no notice and take the update on the next page change, `UpdateNotice`).
+- The service worker keeps only `isSavedPath` (`src/lib/sw/cache.ts`), one person at a time (`x-cv-who`). A new signed-in page is NOT saved unless it is added there, with a test; never save contact details or anything under `/admin`. Updates wait for Reload: no `skipWaiting` on install (a page already on the new build switches it in quietly; public pages show no notice and take it on the next page change; `UpdateNotice`).
 - `sendPush` is the only sender, in `waitUntil`, from the pull and server actions, never a public endpoint; it never throws and never logs an endpoint, key or payload. Subscriptions are the signed-in person's (`personKey`), never a form field.
 - A kind pushes only with `push: true` in `KIND_META`, and only for things that need the person. Its words go in `push-rules.ts`: no other person's name, no contacts, no rota detail beyond the reader's own. Keep quiet hours, the daily cap and their tests.
 - Workers' `fetch` has no `redirect: 'error'`. Check the worker in a built app (`scripts/pwa-check.mjs`), not only `npm run dev`.
@@ -201,6 +201,13 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Enquiry-to-Roster matching stays on the server (`enquiryTodos`) and returns only the Roster name; it needs `enquiries.read` and `rota.read`. Never show it to anyone else.
 - The pack's starting wording in `src/lib/first-sunday.ts` stays generic (public repo): real directions are typed into `/admin/first-sunday`.
 - Feedback stays in the hub (`feedback.send`, `feedback.triage`, 10 a day each). Worship-only readers do not get these surfaces.
+
+## Social desk (built 2026-12-02, part 1 of `docs/SOCIAL-PLAN.md`)
+
+- README "Social desk", DESIGN.md "Social desk". `/my/social` (week board) and `/my/social/<id>` (post card); `social_posts` is app-owned: nothing to the Sheet, nothing emailed or pushed, no Meta API, no AI captions; archive, never delete. The maker and every writer is `locals.rota`; volunteers see first names only.
+- `social.read` to add, make and move; `social.manage` (coordinators, admins, the `creativeLead` grant) for Posted, next week and archive; `clips.approve` waits for the clip picker. Never compare role names.
+- Ready to post and Posted only through `safetyOf` (`isPublicReady` plus the under-18 hold for BOTH consents): keep its tests. Refusals never say who is in a picture. "Not yet" is neutral: no red, streaks, countdowns or who-made-what counts.
+- Checklists, hooks, caption formulas and posting rules are `social-list` documents (`src/lib/social-lists.ts`); default item ids are permanent (cards store ticked ids).
 
 ## Gear, faults and panic cards
 

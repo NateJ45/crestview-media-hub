@@ -2,15 +2,17 @@
 	// "New version ready". A new service worker waits (it never takes over by itself); Reload
 	// tells it to, and the page reloads once it has. Also looks again whenever the app comes
 	// back to the front, because an installed app can stay open for days.
+	// A page that is already the new version (a refresh after a deploy fetches the page from
+	// the network) has nothing to reload: its waiting worker is switched in quietly, no notice.
 	//
-	// Public pages (the `(public)` group) never show the notice: a visitor did not install
-	// anything and the toast would sit over the hero button and the Dock. There the waiting worker
-	// is taken quietly on the next navigation to another page: the click is held, the worker is
-	// told to take over, and the page it was going to loads in full on the new version. In-page
-	// jumps (the Dock's #anchors) and Back are left alone. Signed-in pages keep the notice, and
-	// nothing ever swaps by itself while someone reads (no skipWaiting on install).
+	// Public pages (the `(public)` group) never show the notice: a visitor installed nothing and
+	// the toast sat over the hero button and the Dock. There a waiting worker is taken quietly on
+	// the next click to another page: the click is held, the worker is told to take over, and the
+	// page it was going to loads in full on the new version. In-page jumps (the Dock's #anchors)
+	// and Back are left alone, so nothing ever swaps mid-read.
 	import { onMount } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
+	import { version } from '$app/env';
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
 	import { Button } from '../ui/index.js';
@@ -19,13 +21,19 @@
 
 	let waiting = $state<ServiceWorker | null>(null);
 	let reloading = $state(false);
-	/** Where a quiet update is taking the visitor, once the new worker is in charge. */
+	/** Where a quiet public update is taking the visitor, once the new worker is in charge. */
 	let goingTo: string | null = null;
 	const quiet = $derived(isPublicRoute(page.route.id));
+	const go = () => (goingTo ? location.assign(goingTo) : location.reload());
 
 	function reload() {
 		reloading = true;
-		waiting?.postMessage({ type: 'skip-waiting' });
+		// Another tab may have switched the new worker in already: then only the page is old.
+		if (!waiting || waiting.state === 'activated' || waiting.state === 'redundant') {
+			go();
+			return;
+		}
+		waiting.postMessage({ type: 'skip-waiting' });
 	}
 
 	beforeNavigate((nav) => {
@@ -37,32 +45,55 @@
 		goingTo = to.href;
 		reload();
 		// If the worker never says it has taken over, go anyway: the page is still right.
-		setTimeout(() => {
-			if (goingTo) location.assign(goingTo);
-		}, 2500);
+		setTimeout(go, 2500);
 	});
+
+	/** The worker's build version, or null if it does not say (workers from before this). */
+	function versionOf(w: ServiceWorker): Promise<string | null> {
+		return new Promise((done) => {
+			const ch = new MessageChannel();
+			const t = setTimeout(() => done(null), 1500);
+			ch.port1.onmessage = (e) => {
+				clearTimeout(t);
+				done(typeof e.data === 'string' ? e.data : null);
+			};
+			try {
+				w.postMessage({ type: 'version' }, [ch.port2]);
+			} catch {
+				clearTimeout(t);
+				done(null);
+			}
+		});
+	}
 
 	onMount(() => {
 		if (!('serviceWorker' in navigator)) return;
 		const sw = navigator.serviceWorker;
 		let reg: ServiceWorkerRegistration | undefined;
 
+		// A worker is ready to take over: switch it in quietly when this page is already its
+		// version, otherwise offer Reload.
+		const offer = async (w: ServiceWorker) => {
+			if ((await versionOf(w)) === version) w.postMessage({ type: 'skip-waiting' });
+			else waiting = w;
+		};
 		const watch = (r: ServiceWorkerRegistration) => {
 			reg = r;
 			// Only an update counts: the first worker on a device has nothing to replace.
-			if (r.waiting && sw.controller) waiting = r.waiting;
+			if (r.waiting && sw.controller) void offer(r.waiting);
 			r.addEventListener('updatefound', () => {
 				const next = r.installing;
 				next?.addEventListener('statechange', () => {
-					if (next.state === 'installed' && sw.controller) waiting = next;
+					if (next.state === 'installed' && sw.controller) void offer(next);
 				});
 			});
 		};
-		const changed = () => {
+		const changed = async () => {
 			// Only the tab that asked reloads itself; the others keep their notice.
-			if (!reloading) return;
-			if (goingTo) location.assign(goingTo);
-			else location.reload();
+			if (reloading) return go();
+			// Another tab switched a new worker in: an older page here still needs its Reload.
+			const now = sw.controller;
+			if (!waiting && now && (await versionOf(now)) !== version) waiting = now;
 		};
 		const front = () => {
 			if (document.visibilityState === 'visible') void reg?.update().catch(() => {});

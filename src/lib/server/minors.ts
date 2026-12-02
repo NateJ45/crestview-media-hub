@@ -528,10 +528,12 @@ const wordsOf = (m: { alt: string; caption: string; credit: string }) =>
  * added holds it unless their website consent is yes or (grown up since) they agreed
  * themselves; and a picture whose words name such a person is held whatever the consent says.
  * Pictures with no links are never held, so this costs one query when nobody is linked.
+ * `scope` 'social' asks the social media consent instead (the social desk's safe-to-post check).
  */
 export async function mediaHolds(
 	db: D1Database,
-	media: readonly MediaWords[]
+	media: readonly MediaWords[],
+	scope: 'website' | 'social' = 'website'
 ): Promise<Map<string, MediaHold[]>> {
 	const out = new Map<string, MediaHold[]>();
 	const rows = await links(db, media.length === 1 ? media[0].id : undefined);
@@ -542,8 +544,8 @@ export async function mediaHolds(
 			const marker = markers.get(minorKey(link.person));
 			if (!marker || m.createdAt.slice(0, 7) > marker.turns18) continue;
 			const holds = out.get(m.id) ?? [];
-			if (marker.consent_website !== 1 && !link.adult_ok_at)
-				holds.push({ person: link.person, why: 'consent' });
+			const consent = scope === 'social' ? marker.consent_social : marker.consent_website;
+			if (consent !== 1 && !link.adult_ok_at) holds.push({ person: link.person, why: 'consent' });
 			if (namesAny(wordsOf(m), names(link.person), true))
 				holds.push({ person: link.person, why: 'named' });
 			if (holds.length) out.set(m.id, holds);

@@ -220,6 +220,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The free videos and courses people are pointed to, in lists you can add to and put in order.'
 	},
 	{
+		href: '/admin/content/social',
+		cap: 'social.manage',
+		icon: 'list',
+		label: 'Social lists',
+		title: 'Social lists',
+		lede: 'The checklists, hooks, caption formulas and posting rules the social desk uses.'
+	},
+	{
 		href: '/admin/content/settings',
 		cap: 'settings.edit',
 		icon: 'list',
@@ -449,6 +457,7 @@ const GROUPS: GroupDef[] = [
 		also: [
 			'/admin/content/settings',
 			'/admin/content/links',
+			'/admin/content/social',
 			'/admin/content/order',
 			'/admin/content/jobs'
 		]

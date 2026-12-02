@@ -589,5 +589,33 @@ export const teamTours: Tour[] = [
 				place: 'left'
 			}
 		]
+	},
+	{
+		id: 'social',
+		version: 1,
+		kind: 'page',
+		name: 'The social desk',
+		cap: 'social.read',
+		routes: ['/my/social'],
+		steps: [
+			{
+				target: 'social-glance',
+				title: 'This week at a glance',
+				body: 'Whether anything has gone out yet, and the mix of posts a full week usually has.',
+				place: 'bottom'
+			},
+			{
+				target: 'social-board',
+				title: 'The week board',
+				body: 'Ideas, posts being made, posts ready to go and posts that went out. Use a card\x27s Move menu to move it on.',
+				place: 'top'
+			},
+			{
+				target: 'social-card',
+				title: 'A post card',
+				body: 'Open it to write the caption, add pictures and tick its checklist. A post is ready only once its pictures are cleared.',
+				place: 'top'
+			}
+		]
 	}
 ];
