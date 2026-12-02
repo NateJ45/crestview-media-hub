@@ -179,19 +179,10 @@ The sidebar keeps its three sections (Schedule, Academy, Team); team-focused ite
 or move to More. No second menu, no pill strip, no per-team switcher in the frame: one
 navigation stays one navigation (`docs/REDESIGN.md`).
 
-**Home (`/my`)** becomes a stack of team blocks, in the person's team order, built from the
-cards that exist today (no new card types needed for the first build):
-
-- AV: "Your next Sundays", This Sunday link, "Something's wrong?", the AV path.
-- Creative: next Sundays for Photo and Video, open shoots, the Creative path.
-- Social: "This week on the desk" (posts the person is making, posts waiting on a check), Social
-  courses.
-- Youth social: the youth board summary (switch on only), youth courses.
-- Everyone: Get set up, For you, news.
-
-A person with no Sundays and no AV team never sees "No Sundays for you just yet". The worship
-workspace (`/worship`) is already team focused and stays as it is. `landingFor` sends a guest
-with only `social:*` to `/my/social`, as today.
+**Home (`/my`)** grows into the home base described in its own section below: modules chosen
+and ordered by the person's teams. A person with no Sundays and no AV team never sees "No
+Sundays for you just yet". The worship workspace (`/worship`) is already team focused and stays
+as it is. `landingFor` sends a guest with only `social:*` to `/my/social`, as today.
 
 **Academy**: levels and teams suggest, never gate. "My jobs" and the Home "Start here" pick
 courses whose `CourseTeam` matches a team the person is in; Library still lists every course
@@ -207,6 +198,104 @@ visible to "all workspace members" or private) is the pattern for focus versus l
 invite step (a role picker per person) is the pattern for the Roles screen; Notion's and
 Height's sidebars show workspace items with personal ordering, which is what "Other teams" in
 More borrows. Patterns only, no copy of any one product.
+
+## Home base (`/my`)
+
+Nathan's aim (2026-12-02): My Sundays grows into a home for the whole hub that people want to
+open every week, that keeps them up to date on the team, and that invites them, gently, to try
+something new. The reference is the archived West Chester Preschool Family Hub
+(`archive/wcp-website/site/docs/FAMILY_HUB.md`): a greeting hero, live widgets that degrade to a
+calm empty state, a leader's note that shows once, a "what we've raised together" band, "new
+since your last visit" and the bell. We take those ideas, not its look or code.
+
+### Modules
+
+Every module is a headed `Card` on the dashboard grid (`.dash`), one lead element per screen,
+built from the components we have. A module with nothing to say is not drawn (no empty boxes on
+home). Order comes from the persona table below; the person's teams decide which modules exist.
+
+| #   | Module                          | Shows                                                                                                                                                                                                                                           | Reads (existing)                                                                                                                                   | New                                                                                                              | Who edits                                                        |
+| --- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 1   | Greeting                        | Time-of-day hello and first name, one line of where things stand ("You're on Sound this Sunday, 9:30" or "Nothing on for you this week"), the rail's sync state stays in the rail                                                               | `locals.rota`, the person's services (as `/my` today), `service-day.ts`                                                                            | Nothing                                                                                                          | Code                                                             |
+| 2   | Your next Sunday and what to do | The next Sunday's job, time, room, "I'll be there", the checklist and This Sunday links; on Sunday morning it becomes the This Sunday shortcut                                                                                                  | `confirmations`, `isConfirmed`, checklists, `arrivals` (when on)                                                                                   | Nothing (today's cards, regrouped)                                                                               | Code                                                             |
+| 3   | Pick up where you left off      | One calm card: resume the last unfinished lesson, lesson check, final exam, drill or trainer, then one or two next suggestions (details below)                                                                                                  | `course_progress`, `course_attempts`, `course_draws`, `practice_results`, `training_progress`, path steps (`training-paths.ts`), `xp.ts`           | `home_marks` row `resume` (below)                                                                                | Code                                                             |
+| 4   | A note from the coordinators    | A short note that shows once per version, then folds to a one-line "Read the note again"                                                                                                                                                        | `documents`                                                                                                                                        | `documents` kind `note` (one row, version stamp); `home_marks` `note`                                            | Coordinators (`news.edit`), via the content registry             |
+| 5   | New since your last visit       | Up to five lines: new news, a new recap, new guides or courses, new team members (first names), new shoots or posts, each linking on; "All caught up" is one quiet line, then hidden next time                                                  | `newsFor`, `lastSeen`, `sunday_recaps`, `wiki_pages`, course documents, `shoots`, `social_posts`, For you sources (`FOR_YOU_SOURCES`)              | `home_marks` `visit` (moves forward only)                                                                        | Code                                                             |
+| 6   | Your team this week             | Team-wide news and life, per team: last Sunday's recap (the reader's own part plus team words), new people welcomed by first name, posts that went out this week (title and a cleared picture), photos cleared for public use, shoots coming up | `newsCard`, recap (`recap.own`), `newcomer_welcome`, `social_posts` (Posted), `media` via `isPublicReady`, `shoots`                                | Nothing                                                                                                          | Code; news by `news.edit`                                        |
+| 7   | What we did together            | A band of team counts for the month (Sundays covered, posts out, lessons finished, shoots done): counts only, never who, never a ranking                                                                                                        | `daily_stats`, services, `social_posts`, `course_progress` counts                                                                                  | Nothing                                                                                                          | Code                                                             |
+| 8   | Try something new               | At most one invitation (two on desktop) for a job or team the person is not on, where the team is short (details below)                                                                                                                         | Job wording (`documents` kind `job`: what it is, time, need, why, learn), open slots in the next 8 weeks (`SERVICE_SLOT_KEYS`), the person's teams | `documents` kind `invite` (team pitches for Social and Creative); `interests` table; `home_marks` `invite:<key>` | Coordinators: job wording (`pages.edit`), invites (`pages.edit`) |
+| 9   | Something's wrong?              | Today's help card, for AV people                                                                                                                                                                                                                | panic cards                                                                                                                                        | Nothing                                                                                                          | `panic.edit`                                                     |
+| 10  | Get set up                      | As today, until done or "Not now"                                                                                                                                                                                                               | `first_run`                                                                                                                                        | Nothing                                                                                                          | Code                                                             |
+
+**Never cross on home** (all existing hub rules, repeated so the builders keep them):
+
+- Volunteers see first names only, never contact details, away dates, or anything that says
+  who is under 18. New people are welcomed only if they appear in the team directory
+  (`team.directory`, not hidden); pictures only if `isPublicReady` (which holds the under-18
+  hold), and posts show no maker.
+- No leaderboard, ranking, comparison or "who did most". Team counts only.
+- Nothing red for what someone has not done. "Not yet" is neutral. No streaks, countdowns or
+  expiries on anything about learning.
+- During a live run (`currentRun` in `server/live.ts`) home shows only modules 1, 2 and 9: no
+  invitation, no resume card, no note.
+- The tours off switch also stops invitations and the note's first-visit fold-out (the note
+  stays readable, folded).
+- One overlay at a time: the note is a card on the page, never a modal over it.
+
+### Pick up where you left off (module 3)
+
+One card near the top. Two parts:
+
+1. **Resume.** The last thing the person had open and did not finish: a lesson, a lesson check,
+   a final exam they started (an unused `course_draws` row), a practice drill, or a trainer
+   (`/my/learn/desk`, `/slides`, `/stream`). `course_progress` records only finished lessons,
+   so we need a small marker: a `home_marks` row with key `resume` holding the kind and the
+   reference (for example `lesson:sound-basics/2`), written by a small signed-in `POST
+/my/learn/mark` from the page's `onMount` (the same shape as `/tours/mark`, `requireCan`,
+   person from `personKey(locals)`), never by a GET load and never in localStorage. The card
+   shows it only while the thing is unfinished, checked against the progress tables on load.
+2. **Next.** One or two suggestions, in this order, from the person's teams, jobs and level:
+   the next step in their job path, the next lesson or course level in a course they started, a
+   drill for one of their jobs, a course for a job they said "I'm interested" in (module 8).
+   Worded as offers ("Next in your path: Mic check"), never "You haven't...".
+
+Hidden when there is nothing to resume and nothing to suggest, and during a live run. No
+countdown, no expiry, no XP shown as a loss. Worship-only readers get worship courses only, as
+`courseVisibleTo` already says.
+
+### Try something new (module 8)
+
+An invitation to a job or team the person is not on yet:
+
+- **Chosen** only from jobs and teams where the team is short: a job with open slots in the
+  next 8 weeks (counts only), or a team a coordinator marked "Looking for people" on its invite
+  document. Never a job the person already does (team membership or Training tab), never a
+  youth team, never Worship (a different ministry; ask the worship leader instead).
+- **Words** come from content, not code: job wording (`documents` kind `job`: what it is, the
+  honest time ask, the need, why it helps, what you learn) for AV, Photo and Video; a new
+  `documents` kind `invite` for teams with no job (Social), with a code default for each.
+  Confidence lines are part of those words ("Someone sits beside you the first two times", "No
+  experience needed") and live values as tokens ("You'd help fill {openSundays} open Sundays").
+- **One press** says "I'm interested". The training request form (`trainingUpdate`) is dormant
+  behind `FORMS_IN_APP` and enquiries are for people outside the team, so this is a new calm
+  flow: an `interests` row (app-owned: person, job or team, `at`, `withdrawn_at`; one live row
+  per person and key; nothing deleted, nothing emailed, nothing to the Sheet). It adds a "Needs
+  you" row on `/admin` (`src/lib/admin-queue.ts`): "Sam would like to try Photo". The person
+  sees "Thanks, a coordinator will be in touch" and can take it back.
+- **Calm**: at most one card on a phone, two on desktop; "Not now" hides that invitation for 12
+  weeks (`home_marks` `invite:<key>`); never during a live run; the tours off switch stops all
+  of them; never shown in the first two weeks of someone's first Sunday (`newcomer_welcome`).
+
+### What is new, in one list
+
+- `home_marks` (app-owned): `person`, `key` (`visit`, `note`, `resume`, `invite:<key>`), `value`,
+  `at`. Rows only move forward or are replaced for the same key; person is always
+  `personKey(locals)`.
+- `interests` (app-owned), as above, read by `admin-queue.ts` and `/admin/people/<name>`.
+- `documents` kinds `note` and `invite`, each with a line in `src/lib/content-registry.ts` so
+  they appear in All content with `EditThis`, and a code default.
+- A `src/lib/home/` folder: one pure function per module deciding whether it shows and what it
+  says (`modulesFor(person, teams, now)`), so the persona previews and tests read the same code.
 
 ## The Roles screen
 
@@ -311,6 +400,23 @@ future lead view could use.
 | Coordinator                                | Everything, team and coordinator areas                                                             | Unchanged; "Show everything" on by default; Roles preview read only                                     | Nothing                                        |
 | Admin                                      | Everything plus Roles                                                                              | Unchanged plus the Teams section and "What this person sees" on Roles                                   | Nothing                                        |
 
+### Each persona's home, top to bottom
+
+Numbers are the modules above. Phone shows them in this order in one column; desktop puts the
+first two side by side and the rest in the grid. Modules with nothing to say are skipped.
+
+| Person                              | Home (phone order)                                                                                                               | Try something new might offer             |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| AV-only volunteer                   | 1 Greeting, 2 Next Sunday, 3 Pick up (desk trainer, next path step), 5 New since, 6 Team week, 9 Help, 8 Try, 4 Note, 7 Together | Photo or Video if short; Social           |
+| Creative-only (photo)               | 1, 2 (photo Sundays), 6 (shoots coming up, cleared photos first), 3 (photo courses), 5, 8, 4, 7                                  | Social; Camera if short                   |
+| Social-only poster                  | 1 ("3 posts on the desk this week"), 6 (posts out, sermon clips waiting, shoots), 3 (social courses), 5, 8, 4, 7                 | Photo; Video                              |
+| AV plus Creative                    | 1, 2 (both jobs), 3, 5, 6 (AV then Creative), 9, 8, 4, 7                                                                         | Social                                    |
+| Teen youth creator (switch on)      | 1, youth board summary, 3 (youth social courses), 5 (youth items only), 4                                                        | Nothing (no invitations to or from youth) |
+| Worship band member, worship leader | `/worship` stays their home; it may later take modules 1, 3, 4 and 5 from the same code                                          | Nothing                                   |
+| Church staff                        | `/admin/staff` stays their home                                                                                                  | Nothing                                   |
+| Coordinator                         | 1, 2 if on the rota, "Needs you" (with new `interests` rows), 5, 6, 7, 3                                                         | Nothing (they already see everything)     |
+| Admin                               | Same as coordinator                                                                                                              | Nothing                                   |
+
 ## Build order
 
 Each session works on its own files. S is under half a day, M about a day, L two days.
@@ -329,9 +435,21 @@ Each session works on its own files. S is under half a day, M about a day, L two
    `src/lib/team.ts`, the team layout's nav components, `/my/settings`. Tours: raise the
    version of any tour whose anchor moves to More (`src/lib/tours/data/`); `registry.spec.ts`
    keeps the keys.
-4. **Team home blocks (M).** `/my` built from team blocks, Social block from the desk's own
-   queries. Files: `src/routes/(team)/my/+page.*`, a `home-blocks.ts`. Can run beside step 3
-   (different files), both behind `teamFocus`.
+4. **Home base (L, three sessions in order).** All behind `teamFocus`, beside step 3
+   (different files).
+   - 4a **Home frame and team modules (M).** `src/lib/home/` (`modulesFor`, one file per
+     module), `/my` rebuilt from modules 1, 2, 5, 6, 7, 9, 10 using existing reads, plus the
+     `home_marks` migration (`visit` only). Files: `src/routes/(team)/my/+page.*`,
+     `src/lib/home/*`, `src/lib/server/home-marks.ts`.
+   - 4b **Pick up where you left off (S).** `home_marks` `resume`, `POST /my/learn/mark`, the
+     mark call in the lesson, check, exam, drill and trainer pages, module 3 and its tests.
+     Files: `src/lib/home/resume.ts`, `src/routes/(team)/my/learn/mark/*`, one `onMount` line
+     in each Academy page.
+   - 4c **Note and invitations (M).** `documents` kinds `note` and `invite` in the content
+     registry with editors and code defaults, the `interests` migration and
+     `src/lib/server/interests.ts`, the "Needs you" row in `admin-queue.ts`, modules 4 and 8.
+     Files: `src/lib/home/note.ts`, `src/lib/home/invite.ts`, `content-registry.ts`,
+     `admin-queue.ts`, `/admin/content/*` for the two kinds.
 5. **Guest reach (S).** The team layout's allow list opens the Academy, For you and (after
    question 3) Shoots to `social:*` and `youth:*` guests; `notices.read` and `tours.use` rows.
    Files: `src/routes/(team)/+layout.server.ts`, `capabilities.ts`, `roles.spec.ts`.
@@ -344,9 +462,12 @@ Each session works on its own files. S is under half a day, M about a day, L two
 7. **Stricter rows (S each).** `social.read`, `shoots.read`, `social.manage` and the youth rows
    swapped to team roles, one PR each, each with its spec rows. Only after the seed is checked.
 
-Steps 3 and 4 can run in parallel; 2 and 5 can run in parallel after 1. Docs in the same
-commits: CLAUDE.md (Roles, One navigation), README "Accounts", DESIGN.md (nav focus, home
-blocks), SWITCH.md (`teamFocus`).
+Steps 3 and 4 can run in parallel; 2 and 5 can run in parallel after 1; 4b and 4c each need
+4a merged (they share `home_marks` and `src/lib/home/`). Tours: the My Sundays tour
+(`src/lib/tours/data/`) is rewritten for the new home and its `version` raised in 4a. Docs in
+the same commits: CLAUDE.md (Roles, One navigation, a short "Home base" rule block), README
+"Accounts" and a new "Home base" section, DESIGN.md (nav focus, home modules), SWITCH.md
+(`teamFocus`).
 
 ## Risks and how to ship safely
 
@@ -383,5 +504,9 @@ blocks), SWITCH.md (`teamFocus`).
 5. **Social desk for AV-only volunteers: lock or focus?** Default: focus first (step 3), then
    lock (`social.read` to Social and Creative only) once the seed is checked, since drafts carry
    people's pictures.
-6. **Derived window.** Default: 26 weeks of slots back plus anything ahead, and any Training or
+6. **"I'm interested": a new calm flow, or wait for the training form?** Default: the new
+   `interests` row and a "Needs you" line, no email; the training form stays for later.
+7. **Who writes the coordinators' note?** Default: anyone with `news.edit`, shown to everyone
+   with a team; one note at a time.
+8. **Derived window.** Default: 26 weeks of slots back plus anything ahead, and any Training or
    Trained mark, count as membership.
