@@ -222,3 +222,59 @@ export function litTile(centres: readonly number[], at: number): number {
 		if (Math.abs(centres[i] - at) < Math.abs(centres[best] - at)) best = i;
 	return best;
 }
+
+/** The gallery layout shows at most this many tiles (three rows of six). */
+export const GALLERY_MAX = 18;
+/** The gallery's rows. */
+export const GALLERY_ROWS = 3;
+/** Tile shapes (width / height), fixed by index so nothing is random. */
+export const GALLERY_SHAPES = [0.8, 1.5, 1, 1.25, 0.75, 1.6, 1.1, 0.8, 1.33] as const;
+
+/** The gallery's tiles: every moment with a still (a clip shows its poster), up to GALLERY_MAX. */
+export const galleryMoments = (moments: readonly Moment[]): Moment[] =>
+	moments.filter((m) => m.still).slice(0, GALLERY_MAX);
+
+/** The shape of tile `i`, width over height. */
+export const galleryShape = (i: number): number =>
+	GALLERY_SHAPES[Math.abs(Math.trunc(i)) % GALLERY_SHAPES.length];
+
+/** Tile indices per row, dealt in turn (0, 3, 6... in the first row), so each row mixes the set. */
+export function galleryRows(count: number, rows = GALLERY_ROWS): number[][] {
+	const out: number[][] = Array.from({ length: Math.max(1, rows) }, () => []);
+	for (let i = 0; i < count; i++) out[i % out.length].push(i);
+	return out.filter((r) => r.length);
+}
+
+/**
+ * How far row `r` is moved sideways at progress `p` (0..1 through the track), in pixels, for a
+ * row that overflows the screen by `overflow`. Rows alternate direction: even rows travel left
+ * from 0, odd rows start shifted left and travel right, and the middle row goes a little slower.
+ */
+export function galleryPan(p: number, overflow: number, r: number): number {
+	const o = Math.max(0, overflow);
+	const t = p < 0 ? 0 : p > 1 ? 1 : Number.isFinite(p) ? p : 0;
+	const speed = r % 2 === 1 ? 0.8 : 1;
+	return Math.round(r % 2 === 1 ? -o * speed * (1 - t) : -o * speed * t) || 0;
+}
+
+/** The opening move as the gallery arrives: the rows start 1.3 times larger and settle to 1
+ * over the first quarter of the track. */
+export function galleryZoom(p: number): number {
+	const t = Math.min(1, Math.max(0, Number.isFinite(p) ? p / 0.25 : 1));
+	const e = 1 - (1 - t) ** 3;
+	return Math.round((1.3 - 0.3 * e) * 1000) / 1000;
+}
+
+/**
+ * Decorative repeats for row `r` on the wide stage: tile indexes to add after the row's own so it
+ * holds at least `min` pictures and so overflows the screen and has room to slide. Repeats cycle
+ * through every tile, starting at a different place per row so neighbours rarely match. They are
+ * drawn aria-hidden and inert; the row's own tiles stay the only buttons. Empty when there is
+ * nothing to repeat or the row is already long enough.
+ */
+export function galleryEcho(rowLength: number, count: number, r: number, min = 8): number[] {
+	if (count < 1 || rowLength >= min) return [];
+	const out: number[] = [];
+	for (let k = 0; out.length < min - rowLength; k++) out.push((r * 2 + 1 + k) % count);
+	return out;
+}

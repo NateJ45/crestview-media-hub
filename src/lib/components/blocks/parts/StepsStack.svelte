@@ -1,0 +1,285 @@
+<script lang="ts">
+	// "Your first Sunday" as stacked panels (polish round, stream 3, 2026-12-02). It carries on
+	// the dark path band above it ("You will never be guessing"), so the two read as one story:
+	// how you learn, then how your first Sunday goes. Each step is one light panel: its picture,
+	// a quiet numeral, the title, the words and the time as a pill ({streamTimes} stays live).
+	// From 1024px with motion allowed the panels stick under the corners (CSS sticky, never a
+	// pin) and each new one slides up over the last, which tips back round its foot, shrinks,
+	// dims and fades (`panelPose`, one rAF-coalesced scroll handler, transform and opacity
+	// only). Below 1024px they are plain stacked cards that grow a little as they arrive. With no
+	// script or with reduced motion: plain stacked cards, nothing moves. The band rounds its
+	// bottom corners as it leaves into the pictures.
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import '../../public/round-edge.css';
+	import { resolvePhoto } from '#lib/blocks/photos.js';
+	import { enterProgress, panelPose, retireProgress } from '#lib/blocks/stack.js';
+	import { fillTokens } from '#lib/blocks/tokens.js';
+	import type { StepsBlock } from '#lib/blocks/types.js';
+	import Icon from '#lib/components/Icon.svelte';
+	import { thisSunday as fallbackSunday } from '#lib/content/hub.js';
+	import { photoSrc, photoSrcset } from '#lib/content/photos.js';
+
+	let { block }: { block: StepsBlock } = $props();
+	const headId = $derived(`${block.id}-h`);
+	const thisSunday = $derived(page.data.sunday ?? fallbackSunday);
+	const streamTimes = $derived(
+		thisSunday.services.map((s) => `${s.name} at ${s.time}`).join(' and ')
+	);
+	const steps = $derived(
+		block.items.map((it, i) => ({
+			title: it.title,
+			text: it.text,
+			num: String(i + 1).padStart(2, '0'),
+			time: it.time ? fillTokens(it.time, { streamTimes }) : '',
+			photo: resolvePhoto(it.photo, page.data.libraryPhotos)
+		}))
+	);
+
+	let list = $state<HTMLElement>();
+
+	onMount(() => {
+		const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+		const rm = matchMedia('(prefers-reduced-motion: reduce)');
+		const wide = matchMedia('(min-width: 1024px)');
+		let raf = 0;
+		let on = false;
+
+		function clear() {
+			list?.querySelectorAll<HTMLElement>('.inner').forEach((el) => {
+				el.style.removeProperty('transform');
+				el.style.removeProperty('opacity');
+				el.style.removeProperty('visibility');
+				el.style.removeProperty('--veil');
+			});
+		}
+		function frame() {
+			raf = 0;
+			if (!list) return;
+			const shells = [...list.children] as HTMLElement[];
+			const view = innerHeight;
+			const stick = wide.matches ? parseFloat(getComputedStyle(shells[0]).top) || 0 : 0;
+			shells.forEach((shell, i) => {
+				const inner = shell.querySelector<HTMLElement>('.inner');
+				if (!inner) return;
+				const next = shells[i + 1];
+				const retire =
+					wide.matches && next ? retireProgress(next.getBoundingClientRect().top, stick, view) : 0;
+				const p = panelPose(
+					enterProgress(shell.getBoundingClientRect().top, view),
+					retire,
+					i === 0
+				);
+				inner.style.transform = `translateY(${p.y}%) scale(${p.scale}) rotateX(${p.tilt}deg)`;
+				inner.style.opacity = String(p.opacity);
+				inner.style.visibility = retire >= 1 ? 'hidden' : '';
+				inner.style.setProperty('--veil', String(p.veil));
+			});
+		}
+		const queue = () => {
+			if (on && !raf) raf = requestAnimationFrame(frame);
+		};
+		function sync() {
+			on = !rm.matches && !nav.connection?.saveData;
+			if (on) queue();
+			else clear();
+		}
+		sync();
+		rm.addEventListener('change', sync);
+		wide.addEventListener('change', sync);
+		addEventListener('scroll', queue, { passive: true });
+		addEventListener('resize', queue);
+		return () => {
+			rm.removeEventListener('change', sync);
+			wide.removeEventListener('change', sync);
+			removeEventListener('scroll', queue);
+			removeEventListener('resize', queue);
+			if (raf) cancelAnimationFrame(raf);
+		};
+	});
+</script>
+
+<section class="stack edge-bottom-before" id={block.id} aria-labelledby={headId}>
+	{#if block.title}<h2 id={headId} class="pub-display-2">{block.title}</h2>{/if}
+	<ol bind:this={list}>
+		{#each steps as s, i (i)}
+			<li class="shell">
+				<article class="inner">
+					<div class="media">
+						{#if s.photo}
+							<img
+								src={photoSrc(s.photo, 1200)}
+								srcset={photoSrcset(s.photo)}
+								sizes="(min-width: 1024px) 50vw, 92vw"
+								alt={s.photo.alt}
+								loading="lazy"
+								decoding="async"
+								style:object-position={s.photo.position}
+							/>
+						{:else}
+							<span class="big" aria-hidden="true">{s.num}</span>
+						{/if}
+					</div>
+					<div class="words">
+						<p class="num" aria-hidden="true">{s.num}</p>
+						<h3>{s.title}</h3>
+						<p class="text">{s.text}</p>
+						{#if s.time}
+							<span class="pill"><Icon name="clock" size={16} />{s.time}</span>
+						{/if}
+					</div>
+				</article>
+			</li>
+		{/each}
+	</ol>
+</section>
+
+<style>
+	.stack {
+		position: relative;
+		isolation: isolate;
+		display: grid;
+		gap: var(--pub-stack-2);
+		padding-block: 0 var(--pub-section);
+		scroll-margin-top: var(--pub-anchor);
+		color: var(--pub-on-stage);
+		min-width: 0;
+	}
+	.stack::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: 0 calc(50% - 50vw);
+		background: var(--pub-stage);
+	}
+	h2 {
+		color: var(--pub-on-stage);
+		overflow-wrap: break-word;
+	}
+	ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--pub-grid-gap);
+	}
+	.shell {
+		perspective: 1200px;
+		min-width: 0;
+	}
+	.inner {
+		--veil: 0;
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		overflow: hidden;
+		border-radius: calc(var(--r-xl) + 8px);
+		background: var(--pub-paper);
+		color: var(--pub-ink);
+		transform-origin: 50% 100%;
+		will-change: transform, opacity;
+	}
+	/* The veil dims a panel as the next one covers it. */
+	.inner::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: var(--pub-stage);
+		opacity: var(--veil);
+		pointer-events: none;
+	}
+	.media {
+		position: relative;
+		aspect-ratio: 16 / 10;
+		margin: var(--s-2) var(--s-2) 0;
+		overflow: hidden;
+		border-radius: var(--r-xl);
+		background: var(--pub-tint);
+	}
+	.media img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.big {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		font-size: clamp(5rem, 14vw, 11rem);
+		font-weight: 500;
+		letter-spacing: -0.04em;
+		color: var(--pub-quiet);
+	}
+	.words {
+		display: grid;
+		align-content: start;
+		justify-items: start;
+		gap: var(--s-3);
+		padding: var(--pub-card-pad);
+		min-width: 0;
+	}
+	.num {
+		margin: 0;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		color: var(--pub-quiet);
+	}
+	h3 {
+		margin: 0;
+		font-size: clamp(1.75rem, 3.6vw, 3rem);
+		font-weight: 500;
+		line-height: 1.05;
+		letter-spacing: -0.025em;
+		text-wrap: balance;
+	}
+	.text {
+		margin: 0;
+		max-width: 30em;
+		font-size: var(--pub-lede);
+		line-height: 1.45;
+		color: var(--ink2);
+		text-wrap: pretty;
+	}
+	.pill {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 36px;
+		padding: 6px 14px;
+		border-radius: 999px;
+		background: var(--pub-tint);
+		font-size: var(--t-sm);
+		font-weight: 600;
+	}
+
+	@media (min-width: 1024px) {
+		.inner {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			min-height: min(70svh, 600px);
+		}
+		.media {
+			aspect-ratio: auto;
+			margin: var(--s-2) 0 var(--s-2) var(--s-2);
+		}
+		.words {
+			align-content: center;
+			padding: clamp(2rem, 4vw, 4rem);
+		}
+		/* Stacked: each panel sticks under the corners and the next slides over it. */
+		:global(html.js:not(.calm)) .shell {
+			position: sticky;
+			top: calc(var(--sticky-top) + 2svh);
+		}
+		:global(html.js:not(.calm)) ol {
+			gap: 28svh;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.inner {
+			will-change: auto;
+		}
+	}
+</style>

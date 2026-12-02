@@ -41,3 +41,21 @@ export function scrollTargetFor(
 	if (!(n > 0)) return trackTopAbs - stick;
 	return trackTopAbs - stick + ((i + 0.02) / n) * Math.max(0, scrollable);
 }
+
+/** The screen each of the three cards shows (cards style): the lesson for the first step
+ * (watch at home), the path for the second (shadow), This Sunday for the third (run it). A
+ * screen the block does not list is replaced by the block's own screen at that place; no screen
+ * at all leaves the card with its picture only (null). */
+export const CARD_SCREENS = ['lesson', 'path', 'thisSunday'] as const;
+
+export function cardScreens<S extends string>(
+	steps: number,
+	screens: readonly { screen: S }[]
+): (S | null)[] {
+	const listed = new Set(screens.map((s) => s.screen as string));
+	return Array.from({ length: Math.max(0, steps) }, (_, i) => {
+		const pick = CARD_SCREENS[i];
+		if (pick && listed.has(pick)) return pick as unknown as S;
+		return screens[i]?.screen ?? null;
+	});
+}

@@ -12,6 +12,7 @@
 	import { nearestTile } from '#lib/blocks/gallery.js';
 	import {
 		fallbackMoments,
+		galleryMoments,
 		litTile,
 		planMoments,
 		resolveMoments,
@@ -24,6 +25,7 @@
 	import type { MomentsBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
+	import MomentsGallery from './parts/MomentsGallery.svelte';
 	import { loadMotion } from '#lib/components/public/gsap.js';
 	import { createClipController } from '#lib/components/public/play-in-view.js';
 	import { photos } from '#lib/content/photos.js';
@@ -158,7 +160,10 @@
 	});
 </script>
 
-{#if block.layout === 'strip'}
+{#if block.layout === 'gallery'}
+	{@const tiles = galleryMoments(plan.moments)}
+	{#if tiles.length}<MomentsGallery id={block.id} title={block.title} {tiles} />{/if}
+{:else if block.layout === 'strip'}
 	{#if strip.length}
 		<section
 			class="sx"

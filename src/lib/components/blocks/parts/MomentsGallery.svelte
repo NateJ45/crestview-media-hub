@@ -1,0 +1,443 @@
+<script lang="ts">
+	// "Sundays at Crestview" as a scroll-driven gallery (polish round, stream 3, 2026-12-02),
+	// replacing the strip's count and arrows. From 1024px with motion allowed: a CSS-sticky
+	// screen inside a tall track (never pinned); as the page scrolls, three rows of pictures of
+	// mixed shapes slide sideways, the middle row the other way and a little slower, after
+	// opening 1.3 times larger and settling. Everywhere else (phones, reduced motion, no script):
+	// a plain grid of the same pictures. Every picture is a button that opens it bigger: the
+	// picture grows from its tile into a dialog (Close, Previous, Next, arrow keys, Escape; focus
+	// goes back to the tile). A clip shows its poster in the gallery and plays with its own
+	// controls in the bigger view (muted; not by itself under reduced motion). No captions:
+	// names never appear, and the alt text is the library's own.
+	import { onMount, tick } from 'svelte';
+	import { trackProgress } from '#lib/blocks/hub-preview.js';
+	import {
+		galleryEcho,
+		galleryPan,
+		galleryRows,
+		galleryShape,
+		galleryZoom,
+		type Moment
+	} from '#lib/blocks/moments.js';
+	import Icon from '#lib/components/Icon.svelte';
+
+	let { id, title, tiles }: { id: string; title: string; tiles: Moment[] } = $props();
+	const headId = $derived(`${id}-h`);
+	const rows = $derived(galleryRows(tiles.length));
+
+	let track = $state<HTMLElement>();
+	let stage = $state<HTMLElement>();
+	let canvas = $state<HTMLElement>();
+	let dlg = $state<HTMLDialogElement>();
+	let open = $state(-1);
+	const buttons: HTMLButtonElement[] = [];
+	const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const cur = $derived(open >= 0 ? tiles[open] : undefined);
+
+	onMount(() => {
+		const desk = matchMedia('(min-width: 1024px)');
+		const rm = matchMedia('(prefers-reduced-motion: reduce)');
+		let raf = 0;
+		function frame() {
+			raf = 0;
+			if (!track || !stage || !canvas) return;
+			const live = desk.matches && !rm.matches;
+			const lines = [...canvas.children] as HTMLElement[];
+			if (!live) {
+				canvas.style.removeProperty('transform');
+				lines.forEach((l) => l.style.removeProperty('transform'));
+				return;
+			}
+			const r = track.getBoundingClientRect();
+			const p = trackProgress(r.top, 0, r.height, stage.offsetHeight);
+			canvas.style.transform = `scale(${galleryZoom(p)})`;
+			const view = stage.clientWidth;
+			lines.forEach((l, i) => {
+				l.style.transform = `translateX(${galleryPan(p, l.scrollWidth - view, i)}px)`;
+			});
+		}
+		const queue = () => {
+			if (!raf) raf = requestAnimationFrame(frame);
+		};
+		frame();
+		addEventListener('scroll', queue, { passive: true });
+		addEventListener('resize', queue);
+		desk.addEventListener('change', queue);
+		rm.addEventListener('change', queue);
+		return () => {
+			removeEventListener('scroll', queue);
+			removeEventListener('resize', queue);
+			desk.removeEventListener('change', queue);
+			rm.removeEventListener('change', queue);
+			if (raf) cancelAnimationFrame(raf);
+		};
+	});
+
+	// The picture grows from its tile into the dialog (transform only).
+	async function show(i: number) {
+		const from = buttons[i]?.getBoundingClientRect();
+		open = i;
+		if (!dlg) return;
+		if (!dlg.open) dlg.showModal();
+		await tick();
+		const media = dlg.querySelector<HTMLElement>('.big');
+		if (!from || !media || calm()) return;
+		const to = media.getBoundingClientRect();
+		if (!to.width || !to.height) return;
+		const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+		const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+		const s = Math.min(from.width / to.width, from.height / to.height);
+		media.animate(
+			[
+				{ transform: `translate(${dx}px, ${dy}px) scale(${s})`, borderRadius: '24px' },
+				{ transform: 'none', borderRadius: '16px' }
+			],
+			{ duration: 560, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+		);
+	}
+	function step(by: number) {
+		if (!tiles.length) return;
+		open = (open + by + tiles.length) % tiles.length;
+	}
+	function close() {
+		dlg?.close();
+	}
+	function onClosed() {
+		const i = open;
+		open = -1;
+		buttons[i]?.focus({ preventScroll: true });
+	}
+	function onKey(e: KeyboardEvent) {
+		if (e.key === 'ArrowRight') step(1);
+		else if (e.key === 'ArrowLeft') step(-1);
+		else return;
+		e.preventDefault();
+	}
+	// A tap on the dark backdrop (outside the picture and controls) closes it.
+	function onBackdrop(e: MouseEvent) {
+		if (e.target === dlg) close();
+	}
+</script>
+
+{#snippet tile(m: Moment, i: number)}
+	<button
+		type="button"
+		class="tile"
+		style:--shape={galleryShape(i)}
+		bind:this={buttons[i]}
+		aria-label="{m.video ? 'Play clip' : 'Open picture'}: {m.alt}"
+		onclick={() => show(i)}
+	>
+		<img
+			src={m.still!.src}
+			srcset={m.still!.srcset}
+			sizes="(min-width: 1024px) 30vw, 50vw"
+			alt=""
+			loading={i < 4 ? 'eager' : 'lazy'}
+			decoding="async"
+			style:object-position={m.still!.position}
+		/>
+		{#if m.video}<span class="clip" aria-hidden="true"><Icon name="play" size={18} /></span>{/if}
+	</button>
+{/snippet}
+
+<section class="mg" {id} aria-labelledby={headId}>
+	<div class="track" bind:this={track}>
+		<div class="stage" bind:this={stage}>
+			<div class="head">
+				<h2 id={headId} class="pub-display-2">{title}</h2>
+			</div>
+			<!-- One list for every layout: rows on the wide stage, a plain grid otherwise. -->
+			<div class="canvas" role="group" aria-label="{title}, pictures and clips" bind:this={canvas}>
+				{#each rows as row, r (r)}
+					<ul class="line">
+						{#each row as i (i)}
+							<li>{@render tile(tiles[i], i)}</li>
+						{/each}
+						<!-- Decorative repeats so the row overflows the wide stage and can slide. -->
+						{#each galleryEcho(row.length, tiles.length, r) as i, k (k)}
+							<li class="echo" aria-hidden="true" inert>
+								<span class="tile" style:--shape={galleryShape(row.length + k + r)}>
+									<img
+										src={tiles[i].still!.src}
+										srcset={tiles[i].still!.srcset}
+										sizes="30vw"
+										alt=""
+										loading="lazy"
+										decoding="async"
+										style:object-position={tiles[i].still!.position}
+									/>
+								</span>
+							</li>
+						{/each}
+					</ul>
+				{/each}
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
+<dialog
+	class="viewer"
+	bind:this={dlg}
+	aria-label="{title}, bigger"
+	onclose={onClosed}
+	onkeydown={onKey}
+	onclick={onBackdrop}
+>
+	{#if cur}
+		<div class="box">
+			{#if cur.video}
+				<!-- svelte-ignore a11y_media_has_caption -->
+				<video
+					class="big"
+					src={cur.video.src}
+					poster={cur.video.poster ?? cur.still?.src}
+					controls
+					muted
+					playsinline
+					loop
+					autoplay={!calm()}
+					aria-label={cur.alt}
+				></video>
+			{:else if cur.still}
+				<img class="big" src={cur.still.src} srcset={cur.still.srcset} sizes="90vw" alt={cur.alt} />
+			{/if}
+			<div class="bar">
+				<button type="button" class="ctl" aria-label="Previous" onclick={() => step(-1)}>
+					<Icon name="arrow-left" size={20} />
+				</button>
+				<span class="count" aria-live="polite">{open + 1} / {tiles.length}</span>
+				<button type="button" class="ctl" aria-label="Next" onclick={() => step(1)}>
+					<Icon name="arrow-right" size={20} />
+				</button>
+				<button type="button" class="ctl close" aria-label="Close" onclick={close}>
+					<Icon name="close" size={20} />
+				</button>
+			</div>
+		</div>
+	{/if}
+</dialog>
+
+<style>
+	.mg {
+		position: relative;
+		isolation: isolate;
+		scroll-margin-top: var(--pub-anchor);
+		background: var(--pub-tint);
+		color: var(--pub-ink);
+	}
+	.stage {
+		display: grid;
+		gap: var(--pub-stack-2);
+		padding: var(--pub-section) var(--pub-gutter);
+		max-width: calc(var(--pub-max));
+		margin-inline: auto;
+	}
+	.head h2 {
+		margin: 0;
+	}
+	.canvas {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--pub-grid-gap);
+	}
+	/* Flat: the rows melt into one grid (display: contents keeps one list per row for the stage). */
+	.line {
+		display: contents;
+		list-style: none;
+	}
+	.line li {
+		min-width: 0;
+	}
+	/* Repeats exist only on the wide stage. */
+	.line .echo {
+		display: none;
+	}
+	.echo .tile {
+		cursor: default;
+	}
+	.tile {
+		position: relative;
+		display: block;
+		width: 100%;
+		aspect-ratio: 4 / 5;
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-xl);
+		overflow: hidden;
+		background: var(--sf);
+		cursor: zoom-in;
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.tile img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 700ms var(--ease-out);
+	}
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.tile:hover img {
+			transform: scale(1.04);
+		}
+	}
+	.tile:active {
+		transform: scale(0.985);
+	}
+	.tile:focus-visible,
+	.ctl:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 3px;
+	}
+	.clip {
+		position: absolute;
+		left: var(--s-3);
+		bottom: var(--s-3);
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		color: #fff;
+		background: rgb(0 0 0 / 0.6);
+	}
+	@media (min-width: 640px) {
+		.canvas {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1024px) {
+		.canvas {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	/* ---------- The stage: wide screens with motion allowed (chosen before first paint) ---------- */
+	@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+		:global(html.js:not(.calm)) .mg .track {
+			height: 260svh;
+		}
+		:global(html.js:not(.calm)) .mg .stage {
+			position: sticky;
+			top: 0;
+			height: 100svh;
+			max-width: none;
+			grid-template-rows: auto minmax(0, 1fr);
+			gap: var(--pub-stack-2);
+			padding: calc(var(--topline-h) + var(--s-4)) 0 var(--dock-clear);
+			overflow: hidden;
+		}
+		:global(html.js:not(.calm)) .mg .head {
+			padding-inline: max(var(--pub-gutter), (100% - var(--pub-max)) / 2 + var(--pub-gutter));
+		}
+		:global(html.js:not(.calm)) .mg .canvas {
+			display: grid;
+			grid-template-columns: none;
+			grid-template-rows: repeat(3, minmax(0, 1fr));
+			gap: var(--pub-grid-gap);
+			min-height: 0;
+			transform-origin: 50% 40%;
+			will-change: transform;
+		}
+		:global(html.js:not(.calm)) .mg .line {
+			display: flex;
+			gap: var(--pub-grid-gap);
+			margin: 0;
+			padding: 0 var(--pub-gutter);
+			width: max-content;
+			height: 100%;
+			will-change: transform;
+		}
+		:global(html.js:not(.calm)) .mg .line li {
+			height: 100%;
+		}
+		:global(html.js:not(.calm)) .mg .line .echo {
+			display: block;
+		}
+		:global(html.js:not(.calm)) .mg .tile {
+			width: auto;
+			height: 100%;
+			aspect-ratio: var(--shape);
+		}
+	}
+
+	/* ---------- The bigger view ---------- */
+	.viewer {
+		width: 100vw;
+		max-width: none;
+		height: 100dvh;
+		max-height: none;
+		margin: 0;
+		padding: var(--s-4);
+		border: 0;
+		background: transparent;
+		color: #fff;
+	}
+	.viewer::backdrop {
+		background: color-mix(in srgb, var(--pub-stage) 92%, transparent);
+	}
+	.viewer[open] {
+		display: grid;
+		place-items: center;
+		animation: mg-in 200ms var(--ease-out);
+	}
+	.box {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		max-width: 100%;
+	}
+	.big {
+		display: block;
+		max-width: min(92vw, 1400px);
+		max-height: calc(100dvh - 140px);
+		width: auto;
+		height: auto;
+		border-radius: 16px;
+		object-fit: contain;
+		background: #000;
+	}
+	.bar {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.count {
+		min-width: 4.5em;
+		text-align: center;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+	.ctl {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		color: #fff;
+		background: rgb(255 255 255 / 0.14);
+		cursor: pointer;
+	}
+	.close {
+		margin-left: var(--s-3);
+	}
+	@keyframes mg-in {
+		from {
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.viewer[open] {
+			animation: none;
+		}
+		.tile,
+		.tile img {
+			transition: none;
+		}
+	}
+</style>

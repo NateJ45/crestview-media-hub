@@ -11,7 +11,8 @@
 //            the same background, against --pub-section (0.45x to 1.6x). A hero is skipped; a stage
 //            (a screen tall, a staged story, a closing panel) is pushed taller by min-height or sticky
 //            layout, so it only has to keep the least; room for the Dock at the foot and the corners
-//            at the top is allowed. A block marked data-joined belongs to the next one (no gap check).
+//            at the top is allowed. A block marked data-joined belongs to the next one (no gap check),
+//            and a band on the same background right after it may start flush (the story carries on).
 //   gutter   text or controls closer to the screen edge than the gutter; sections whose text does
 //            not start on the page's left edge (--pub-gutter, centred in --pub-max); cards whose
 //            box is off it; text inside an inset panel off the other panels' edge; panels off
@@ -303,10 +304,11 @@ function layoutChecks({ gutter, debug }) {
 		if (u.hero) return;
 		const hiTop = i === 0 ? hi + T.topline + 56 : hi;
 		const hiBottom = i === last ? hi + T.dock : hi;
+		const carried = i > 0 && units[i - 1].joined && units[i - 1].bg === u.bg;
 		if (u.kind === 'band' || u.kind === 'panel') {
 			const padTop = Math.round(u.content.top - u.box.top);
 			const padBottom = Math.round(u.box.bottom - u.content.bottom);
-			if (padTop < lo || padTop > cap(u, hiTop))
+			if (!carried && (padTop < lo || padTop > cap(u, hiTop)))
 				out.push({
 					kind: 'rhythm',
 					what: `${name(u.el)} space above its content is ${padTop}px (expected about ${Math.round(T.section)}px)`

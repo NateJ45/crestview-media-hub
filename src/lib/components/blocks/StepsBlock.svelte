@@ -7,6 +7,7 @@
 	import StepsFaq from './parts/StepsFaq.svelte';
 	import StepsDay from './parts/StepsDay.svelte';
 	import StepsFacts from './parts/StepsFacts.svelte';
+	import StepsStack from './parts/StepsStack.svelte';
 	import StepsTimeline from './parts/StepsTimeline.svelte';
 
 	let { block }: { block: StepsBlock } = $props();
@@ -16,6 +17,8 @@
 	<StepsTimeline {block} />
 {:else if block.variant === 'accordion'}
 	<StepsAccordion {block} />
+{:else if block.variant === 'stack'}
+	<StepsStack {block} />
 {:else if block.variant === 'day'}
 	<StepsDay {block} />
 {:else if block.variant === 'faq'}
