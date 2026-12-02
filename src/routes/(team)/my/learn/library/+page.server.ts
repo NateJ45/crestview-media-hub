@@ -4,7 +4,7 @@
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { loadCourses } from '#lib/server/academy.js';
-import { requireCan } from '#lib/server/guards.js';
+import { requireAcademy } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { buildTree, listPages } from '#lib/server/wiki.js';
 import { flattenTree } from '#lib/wiki/reader.js';
@@ -12,14 +12,18 @@ import { libraryItems } from '#lib/academy-library.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
-	requireCan(locals, 'guides.read', url);
+	requireAcademy(locals, url);
 	depends('rota:data');
 	const [courses, pages] = await Promise.all([
 		loadCourses(env.DB, locals.roles, personKey(locals)),
 		listPages(env.DB)
 	]);
 	// Course lessons are read inside their course, so they stay out of the guides here too.
-	const tree = buildTree(pages.filter((p) => p.area !== 'course' && !p.archivedAt));
+	// Someone with the Academy but not the guides (a Creative member or a teen off the rota) sees
+	// their courses only, never the guide titles.
+	const tree = can(locals.roles, 'guides.read')
+		? buildTree(pages.filter((p) => p.area !== 'course' && !p.archivedAt))
+		: [];
 	return {
 		items: libraryItems({
 			courses: courses.list,

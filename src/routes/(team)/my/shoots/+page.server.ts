@@ -4,6 +4,7 @@
 // Layout guards do not cover form actions, so every action checks 'shoots.read' again.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
+import { can } from '#lib/capabilities.js';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import {
@@ -44,7 +45,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		upcoming: v.upcoming.map(view),
 		mine: v.mine.map(view),
 		past: v.past.map(view),
-		canManage: locals.roles.some((r) => r === 'coordinator' || r === 'admin')
+		canManage: can(locals.roles, 'shoots.manage')
 	};
 };
 

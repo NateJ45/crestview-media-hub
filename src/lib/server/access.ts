@@ -161,6 +161,8 @@ export function landingFor(access: Pick<Access, 'role' | 'roles'>): string {
 	// A youth creator or approver off the rota: the Youth board (the layout sends them to
 	// /welcome instead while the youth switch is off).
 	if (can(access.roles, 'social.youth.make')) return '/my/social?account=youth';
+	// A Creative member off the rota (no desk of their own yet): the Academy.
+	if (can(access.roles, 'academy.guest')) return '/my/learn';
 	if (can(access.roles, 'admin.enter')) return '/admin';
 	return '/wiki';
 }

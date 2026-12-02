@@ -4,6 +4,7 @@
 import {
 	cleanCourseMeta,
 	courseProgress,
+	courseTeam,
 	drawFits,
 	drawQuestions,
 	lessonSlug,
@@ -54,14 +55,25 @@ export async function liveCourses(db: D1Database): Promise<LiveCourse[]> {
 }
 
 /**
- * Who may open a course. The team (people with Sundays) sees every course; someone with only
- * a worship role sees the courses made for the worship team (`team: 'worship'`).
+ * Who may open a course. The team (people with Sundays) sees every course. Someone off the rota
+ * sees only their own team's: worship roles the worship-team courses (`team: 'worship'`),
+ * Creative roles the Creative-team courses (photo, video, social; `courses.creative`), and a
+ * youth creator or approver the youth social courses (slug `youth-social-*`) and nothing else.
+ * Decided by capability, never by role name. A course without its slug can only be a worship one.
  */
 export function courseVisibleTo(
 	roles: readonly AnyRole[],
-	course: Pick<LiveCourse, 'meta'>
+	course: { slug?: string; meta: CourseMeta }
 ): boolean {
-	return can(roles, 'team.enter') || course.meta.team === 'worship';
+	if (can(roles, 'team.enter')) return true;
+	if (course.meta.team === 'worship') return can(roles, 'worship.enter');
+	const slug = course.slug;
+	if (!slug) return false;
+	if (/^youth-social-/.test(slug)) return can(roles, 'social.youth.make');
+	return (
+		courseTeam(slug, course.meta.job, course.meta.team ?? null) === 'creative' &&
+		can(roles, 'courses.creative')
+	);
 }
 
 /** `liveCourse`, but null for a course this person may not open (see courseVisibleTo). */

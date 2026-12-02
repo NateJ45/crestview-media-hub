@@ -43,3 +43,12 @@ export function requireAnyCan(locals: App.Locals, capabilities: Capability[], ur
 	}
 	return requireCan(locals, capabilities[0], url);
 }
+
+/**
+ * The Academy's course pages: anyone with the guides, the worship and Creative teams off the
+ * rota (`academy.guest`), and a youth creator or approver (`social.youth.make`; the team layout
+ * also checks the youth switch). What each may open inside is courseVisibleTo.
+ */
+export function requireAcademy(locals: App.Locals, url: URL) {
+	return requireAnyCan(locals, ['guides.read', 'academy.guest', 'social.youth.make'], url);
+}

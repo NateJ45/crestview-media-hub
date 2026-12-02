@@ -48,11 +48,18 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 		});
 	}
 
-	it('derived av:member and creative:member open nothing yet', () => {
+	it('derived av:member opens nothing, creative:member opens exactly the guest-reach rows', () => {
 		for (const base of BASES)
-			for (const cap of CAPABILITY_NAMES)
-				for (const t of ['av:member', 'creative:member'] as const)
-					expect(can([...base, t], cap), `${base} ${t} ${cap}`).toBe(can(base, cap));
+			for (const cap of CAPABILITY_NAMES) {
+				expect(can([...base, 'av:member'], cap), `${base} av:member ${cap}`).toBe(can(base, cap));
+				// creative:member (teams plan step 5): the Academy, its courses, For you and tours.
+				const added = ['academy.guest', 'courses.creative', 'notices.read', 'tours.use'].includes(
+					cap
+				);
+				expect(can([...base, 'creative:member'], cap), `${base} creative:member ${cap}`).toBe(
+					can(base, cap) || added
+				);
+			}
 	});
 
 	it('every team role string that appears in the map is one of the seven', () => {

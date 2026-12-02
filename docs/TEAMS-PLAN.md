@@ -143,17 +143,17 @@ Each is its own row change with tests. None ships in step 1. Two are decided and
 after the grant migration (step 6): `shoots.manage` for `creative:lead`, and `shoots.read` for
 the off-rota Creative lead (through `creative:lead`). The stricter ones are step 7.
 
-| Capability                       | Today                                                | Proposed                                              | Why                                                                                                  |
-| -------------------------------- | ---------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `social.read`                    | every volunteer, coordinators, admins, Creative lead | `creative:member`, coordinators, admins               | Narrows who sees drafts with people's pictures. Stricter. Needs the Creative seed checked first.     |
-| `social.manage`                  | coordinators, admins, Creative lead                  | `creative:lead`, coordinators, admins                 | Same people on day one (Creative lead migrates to `creative:lead`).                                  |
-| `social.youth.make`              | youth grants, coordinators, admins                   | `youth:member`, `youth:lead`, coordinators, admins    | One for one.                                                                                         |
-| `social.youth.approve`           | `youthApprover`, admins                              | `youth:lead`, admins                                  | One for one.                                                                                         |
-| `shoots.read`                    | every volunteer, coordinators, admins                | `creative:member`, coordinators, admins               | Stricter for AV-only volunteers; looser for the off-rota Creative lead (answer 3).                   |
-| `shoots.manage`                  | coordinators, admins                                 | add `creative:lead`                                   | Answer 3: the Creative lead posts shoots directly.                                                   |
-| `worship.news`, `worship.guides` | `worshipLead`, coordinators, admins, editors         | `worship:lead`, coordinators, admins, editors         | One for one. The item checks in `worship-access.ts` stay.                                            |
-| `notices.read`, `tours.use`      | no Creative or youth grants                          | add `creative:member`, `youth:member`                 | A guest with a team gets their own bell and tours. Each notice kind still checks its own capability. |
-| `teams.lead` (new)               | nobody                                               | `creative:lead`, `youth:lead`, `worship:lead`, admins | Answer 2: a lead adds and removes members of their own team only (see "Team leads").                 |
+| Capability                       | Today                                                                  | Proposed                                                 | Why                                                                                                  |
+| -------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `social.read`                    | every volunteer, coordinators, admins, Creative lead                   | `creative:member`, coordinators, admins                  | Narrows who sees drafts with people's pictures. Stricter. Needs the Creative seed checked first.     |
+| `social.manage`                  | coordinators, admins, Creative lead                                    | `creative:lead`, coordinators, admins                    | Same people on day one (Creative lead migrates to `creative:lead`).                                  |
+| `social.youth.make`              | youth grants, coordinators, admins                                     | `youth:member`, `youth:lead`, coordinators, admins       | One for one.                                                                                         |
+| `social.youth.approve`           | `youthApprover`, admins                                                | `youth:lead`, admins                                     | One for one.                                                                                         |
+| `shoots.read`                    | every volunteer, coordinators, admins, `creative:lead` (built, step 5) | `creative:member`, `creative:lead`, coordinators, admins | Stricter for AV-only volunteers (step 7); the off-rota Creative lead already has it.                 |
+| `shoots.manage`                  | coordinators, admins, `creative:lead` (built, step 5)                  | add `creative:lead`                                      | Answer 3: the Creative lead posts shoots directly. Done.                                             |
+| `worship.news`, `worship.guides` | `worshipLead`, coordinators, admins, editors                           | `worship:lead`, coordinators, admins, editors            | One for one. The item checks in `worship-access.ts` stay.                                            |
+| `notices.read`, `tours.use`      | Creative and youth roles added (built, step 5)                         | add `creative:member`, `youth:member` and the leads      | A guest with a team gets their own bell and tours. Each notice kind still checks its own capability. |
+| `teams.lead` (new)               | nobody                                                                 | `creative:lead`, `youth:lead`, `worship:lead`, admins    | Answer 2: a lead adds and removes members of their own team only (see "Team leads").                 |
 
 Nothing touching people's privacy moves: `minors.*`, `rota.read`, `enquiries.read`,
 `team.directory`, `health.read`, contact details, away dates, the worship cut-down view
@@ -520,9 +520,17 @@ Each session works on its own files. S is under half a day, M about a day, L two
      `live.follow` and `PanicCards`, and the rule that hides modules 3, 4, 5 and 8 on duty.
      Needs 4a. Ship it on a weekday and try it with the preview (a "Show this home as of"
      date and time for coordinators, read only) before the first real Sunday.
-5. **Guest reach (S).** The team layout's allow list opens the Academy, For you and (after
+5. **Guest reach (S). Built 2026-12-02.** The team layout's allow list opens the Academy, For you and (after
    answer 3) Shoots to `creative:*` and `youth:*` guests; `notices.read` and `tours.use` rows.
    Files: `src/routes/(team)/+layout.server.ts`, `capabilities.ts`, `roles.spec.ts`.
+   As built: new capabilities `academy.guest` (worship and Creative roles) and `courses.creative`;
+   a teen's Academy opens through `social.youth.make` and only while the youth switch is on;
+   `requireAcademy` replaces `guides.read` on the Academy course pages; `courseVisibleTo` filters
+   by team (Creative guests: photo, video and social courses, not youth social; teens: youth
+   social only; worship unchanged); the Library lists no guide titles without `guides.read`.
+   `shoots.read` and `shoots.manage` gained `creative:lead` (and `creativeLead`, so the grant
+   equivalence holds). `guest-reach.spec.ts` holds a hand-written table of what every team role
+   holds. Permission only, so none of it sits behind `teamFocus`.
 6. **Grant migration (S).** Data migration copying live `worship`, `worshipLead`,
    `creativeLead`, `youthCreator`, `youthApprover` grants into `team_members` (source
    `migrated`), old rows archived, the grant picker drops them, the `accessFor` translation
