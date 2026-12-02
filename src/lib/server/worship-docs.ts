@@ -9,6 +9,10 @@
 // the item reader finds one. The text never depends on the items: a file whose layout the item
 // reader cannot follow still has its words on the order page.
 //
+// When the item reader finds no run of service in an order and the AI reader is switched on
+// (worship-ai.ts), a model picks the items out of those stored words, here and nowhere else:
+// at import, on a move and on "Read again". Its result is marked `readBy: 'ai'`.
+//
 // Who may read: `worship.read` (the team and church staff); change: `worship.manage`. These
 // helpers do not check; every route does first.
 import { getMeta } from './db.js';
@@ -16,6 +20,13 @@ import { readDocx } from './docx.js';
 import { readPdfLines } from './pdf-text.js';
 import { docxText, pdfText } from '#lib/worship-text.js';
 import { verify } from './sheet.js';
+import {
+	needsAi,
+	orderAiFor,
+	WORSHIP_AI_LIMITS,
+	type AiBinding,
+	type OrderAi
+} from './worship-ai.js';
 import {
 	classify,
 	nyDay,
@@ -190,6 +201,25 @@ export async function readFile(
 	};
 }
 
+/**
+ * The AI fallback, after the code readers: only for an order with words and no run of service
+ * (under four items counts as none). Whatever goes wrong, the code readers' result stands.
+ */
+export async function withAi(
+	read: FileRead,
+	kind: WorshipKind,
+	service: ServiceName,
+	ai?: OrderAi | null
+): Promise<FileRead> {
+	if (!ai || !read.text || !needsAi(kind, read)) return read;
+	try {
+		const order = await ai(read.text, service);
+		return order ? { ...read, parsed: { ...order, readBy: 'ai' } } : read;
+	} catch {
+		return read;
+	}
+}
+
 /** The run of service or chart alone (see `readFile`). */
 export async function parseFile(
 	fileName: string,
@@ -250,6 +280,8 @@ export interface ImportOptions {
 	by?: string;
 	/** A coordinator's own answer for the Sunday, service or kind, over what the file suggests. */
 	fix?: Partial<Classified>;
+	/** The AI fallback reader, when it is switched on (`orderAiFor`); absent = code readers only. */
+	ai?: OrderAi | null;
 }
 
 /**
@@ -285,6 +317,7 @@ export async function importDoc(
 	};
 	if (c.kind !== first.kind || c.service !== first.service)
 		read = await readFile(input.fileName, c.kind, bytes, c.service);
+	read = await withAi(read, c.kind, c.service, opts.ai);
 	const { parsed, text } = read;
 
 	const existing = await db
@@ -374,7 +407,8 @@ export async function uploadWorshipDoc(
 	bucket: R2Bucket,
 	input: UploadInput,
 	by: string,
-	now = new Date()
+	now = new Date(),
+	ai?: OrderAi | null
 ): Promise<ImportResult> {
 	const fix: Partial<Classified> = {};
 	if (input.sunday) {
@@ -402,13 +436,13 @@ export async function uploadWorshipDoc(
 			data: toBase64(input.bytes)
 		},
 		now,
-		{ by, fix }
+		{ by, fix, ai }
 	);
 }
 
 /** POST /api/worship-docs: signed like every Sheet call; event "worshipDoc". */
 export async function handleWorshipUpload(
-	env: { DB: D1Database; MEDIA: R2Bucket; SHEET_SECRET?: string },
+	env: { DB: D1Database; MEDIA: R2Bucket; SHEET_SECRET?: string; AI?: AiBinding },
 	request: Request,
 	now = Date.now()
 ): Promise<Response> {
@@ -427,7 +461,9 @@ export async function handleWorshipUpload(
 	if (!v.ok) return reply({ ok: false, reason: v.reason }, 401);
 	const p = v.payload as { event?: unknown } | null;
 	if (p?.event !== 'worshipDoc') return reply({ ok: false, reason: 'unknown_action' }, 400);
-	const r = await importDoc(env.DB, env.MEDIA, p, new Date(now));
+	// Only now, with the signature checked, is the AI reader looked up (and only maybe used).
+	const ai = await orderAiFor(env, env.DB, { now: new Date(now) });
+	const r = await importDoc(env.DB, env.MEDIA, p, new Date(now), { ai });
 	return reply(r, r.ok ? 200 : 400);
 }
 
@@ -621,7 +657,8 @@ export async function moveWorshipDoc(
 	id: string,
 	to: MoveInput,
 	by: string,
-	now = new Date()
+	now = new Date(),
+	ai?: OrderAi | null
 ): Promise<'ok' | 'invalid' | 'not_found'> {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(to.sunday) || Number.isNaN(Date.parse(to.sunday)))
 		return 'invalid';
@@ -629,7 +666,7 @@ export async function moveWorshipDoc(
 	if (!(WORSHIP_KINDS as string[]).includes(to.kind)) return 'invalid';
 	const doc = await getWorshipDoc(db, id);
 	if (!doc) return 'not_found';
-	const read = await reparse(bucket, doc, to.kind as WorshipKind, to.service as ServiceName);
+	const read = await reparse(bucket, doc, to.kind as WorshipKind, to.service as ServiceName, ai);
 	const parsed = read ? read.parsed : doc.parsed;
 	await db
 		.prepare(
@@ -655,11 +692,13 @@ async function reparse(
 	bucket: R2Bucket,
 	doc: WorshipDoc,
 	kind: WorshipKind,
-	service: ServiceName = doc.service
+	service: ServiceName = doc.service,
+	ai?: OrderAi | null
 ): Promise<FileRead | undefined> {
 	const obj = await bucket.get(worshipKey(doc.id));
 	if (!obj) return undefined;
-	return readFile(doc.fileName, kind, new Uint8Array(await obj.arrayBuffer()), service);
+	const read = await readFile(doc.fileName, kind, new Uint8Array(await obj.arrayBuffer()), service);
+	return withAi(read, kind, service, ai);
 }
 
 /** "Read it again": the stored file through today's reader (after a reader fix): items and words. */
@@ -668,11 +707,12 @@ export async function rereadWorshipDoc(
 	bucket: R2Bucket,
 	id: string,
 	by: string,
-	now = new Date()
+	now = new Date(),
+	ai?: OrderAi | null
 ): Promise<'ok' | 'not_found' | 'missing'> {
 	const doc = await getWorshipDoc(db, id);
 	if (!doc) return 'not_found';
-	const read = await reparse(bucket, doc, doc.kind);
+	const read = await reparse(bucket, doc, doc.kind, doc.service, ai);
 	if (read === undefined) return 'missing';
 	await db
 		.prepare(
@@ -685,17 +725,22 @@ export async function rereadWorshipDoc(
 
 /**
  * Read every stored file for Sundays from `from` again (after a reader change, or to fill in
- * the words of files stored before they were kept). Returns how many were read.
+ * the words of files stored before they were kept). Returns how many were read. Give it an AI
+ * reader made with `max: WORSHIP_AI_BULK` so one press cannot use the day's allowance.
  */
 export async function rereadWorshipDocs(
 	db: D1Database,
 	bucket: R2Bucket,
 	from: string,
 	by: string,
-	now = new Date()
+	now = new Date(),
+	ai?: OrderAi | null
 ): Promise<number> {
 	let n = 0;
 	for (const d of await docsSince(db, from))
-		if ((await rereadWorshipDoc(db, bucket, d.id, by, now)) === 'ok') n++;
+		if ((await rereadWorshipDoc(db, bucket, d.id, by, now, ai)) === 'ok') n++;
 	return n;
 }
+
+/** The most AI reads one "Read every file again" may make. */
+export const WORSHIP_AI_BULK = WORSHIP_AI_LIMITS.perBulk;

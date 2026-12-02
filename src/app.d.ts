@@ -52,9 +52,10 @@ declare global {
 			FORMS_IN_APP?: string;
 			/** "on" switches the booth "I'm here" check-in on (arrivals.ts). Unset = off. */
 			ARRIVALS?: string;
-			// Search AI (docs/SEARCH.md, SWITCH.md). All absent = those features say "not switched on".
-			/** Workers AI binding, for meaning-based search. Not in wrangler.jsonc until switched on. */
-			AI?: { run(model: string, inputs: unknown): Promise<unknown> };
+			// AI (docs/SWITCH.md). The Workers AI binding `AI` is in wrangler.jsonc since 2026-12-02
+			// for the worship order reader (worship-ai.ts), so its type is in the generated
+			// worker-configuration.d.ts. Every AI feature also needs its own admin switch, all off by
+			// default: the binding alone switches nothing on.
 			/** Claude API key, for "Ask the hub" and reading pictures. */
 			ANTHROPIC_API_KEY?: string;
 			/** "on" uses a fake provider, in local development only. */

@@ -58,6 +58,7 @@
 	import { prefersReducedMotion, rise } from '#lib/motion.js';
 	import { longDate } from '#lib/team.js';
 	import { receivedLabel } from '#lib/worship.js';
+	import { sem } from '#lib/semantics.js';
 	import type { JobTone, ServiceName } from '#lib/team.js';
 	import type { OrderPageData } from '#lib/server/team-order.js';
 
@@ -147,6 +148,8 @@
 	// (#lib/worship.ts); otherwise the usual order, which says so.
 	const anyWeek = $derived(Object.keys(data.week).length > 0);
 	const real = $derived(data.week[service]);
+	/** "Read by AI, check it": icon, hue and words from the one semantics map. */
+	const AI_READ = sem('read-by-ai');
 	/** This Sunday's documents for the service, with their full words. */
 	const docs = $derived(data.docs[service]);
 	// A service being called is followed on the grid, not in the document.
@@ -282,6 +285,23 @@
 	}
 
 	const smooth = () => (prefersReducedMotion() ? 'auto' : 'smooth');
+
+	/**
+	 * When something follows the console (the blocking chart), the console still takes the first
+	 * window: this tells the CSS how much of the page sits above it (`--oc-above`).
+	 */
+	function measureAbove(el: HTMLElement) {
+		const wrap = el.closest<HTMLElement>('.oc');
+		if (!wrap || typeof ResizeObserver === 'undefined') return;
+		const set = () => {
+			const above = el.getBoundingClientRect().top - wrap.getBoundingClientRect().top;
+			wrap.style.setProperty('--oc-above', `${Math.round(above)}px`);
+		};
+		const ro = new ResizeObserver(set);
+		ro.observe(wrap);
+		set();
+		return { destroy: () => ro.disconnect() };
+	}
 
 	function measureTabs() {
 		const t = document.querySelector<HTMLElement>('.tabs');
@@ -589,6 +609,14 @@
 			{:else if real}
 				<div class="note withact">
 					<p>
+						{#if real.byAi}
+							<span class="aimark" data-hue={AI_READ.hue}>
+								<Icon name={AI_READ.icon} size={14} stroke={2.4} />{AI_READ.label}
+							</span>
+							The usual reader could not pick the items out of this week's document, so a computer did.
+							Every item is written in the document, but one may be missing or misplaced: check them against
+							the full document.
+						{/if}
 						{real.header.length ? `${real.header.slice(1).join(' · ')}. ` : ''}The items are this
 						week's. The cues come from the usual order, so check anything new.
 						{#if real.unplaced}
@@ -597,7 +625,10 @@
 						{/if}
 					</p>
 					{#if docs.length}
-						<Button variant={real.unplaced ? 'secondary' : 'quiet'} onclick={() => pickView('doc')}>
+						<Button
+							variant={real.unplaced || real.byAi ? 'secondary' : 'quiet'}
+							onclick={() => pickView('doc')}
+						>
 							Read the full document
 						</Button>
 					{/if}
@@ -610,7 +641,12 @@
 
 			{#if view === 'grid'}
 				{#key service}
-					<div class="console" in:rise={{ duration: 160, y: 6 }}>
+					<div
+						class="console"
+						class:hasbelow={service === 'Traditional' && !!data.blocking}
+						use:measureAbove
+						in:rise={{ duration: 160, y: 6 }}
+					>
 						<!-- The run list: sections as coloured headers, items under them. -->
 						<nav
 							class="runlist zone"
@@ -1157,6 +1193,23 @@
 	}
 	.note.pad {
 		padding: var(--s-4) var(--s-5);
+	}
+	/* "Read by AI, check it": icon, hue and words (semantics.ts), never colour alone. */
+	.aimark {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		margin-right: var(--s-2);
+		padding: 2px var(--s-3);
+		border-radius: var(--r-pill);
+		background: var(--huebg);
+		color: var(--ink);
+		font-size: var(--t-xs);
+		font-weight: 700;
+		vertical-align: middle;
+	}
+	.aimark :global(svg) {
+		color: var(--hue);
 	}
 	.meta {
 		margin: 0;
@@ -1721,6 +1774,15 @@
 			grid-template-rows: minmax(0, 1fr);
 			align-items: stretch;
 		}
+		/* The blocking chart follows the console: the console keeps the first window to itself and
+		   the chart is one page scroll below, instead of squeezing the console to its minimum. */
+		.console.hasbelow {
+			flex: none;
+			height: max(
+				20rem,
+				calc(100dvh - 2 * var(--frame) - var(--rail-h) - var(--oc-above, 9rem) - var(--gutter))
+			);
+		}
 		.inspector {
 			display: flex;
 			flex-direction: column;
@@ -1779,8 +1841,9 @@
 			padding: 0 var(--s-3);
 		}
 	}
-	/* The run list only from 1536px: below that the strip and the grid take its width. */
-	@media (min-width: 1536px) {
+	/* The run list only from 1536px wide and 800px tall: below that the strip and the grid take
+	   its width (a short window needs the width for more tiles across, so nothing scrolls). */
+	@media (min-width: 1536px) and (min-height: 800px) {
 		.console {
 			grid-template-columns: 16.5rem minmax(0, 1fr) 18rem;
 		}

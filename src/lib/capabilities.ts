@@ -118,6 +118,11 @@ export const CAPABILITIES = {
 		'worshipLead'
 	],
 	/**
+	 * Switch the AI reader for worship orders on or off (/admin/worship; server/worship-ai.ts).
+	 * Its own switch: nothing to do with the search AI features (search.ai).
+	 */
+	'worship.ai': ['admin'],
+	/**
 	 * Post, edit and archive news for the worship audience only. The wider news.edit holders
 	 * (editors too) pass the route check as well. Every action also checks the item itself.
 	 */

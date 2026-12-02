@@ -229,31 +229,56 @@ To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
   a note to the people who ticked the box before the first one. Never email another person's name
   or contact details.
 
+## The AI reader for worship orders (built 2026-12-02)
+
+Nathan's decision of 2026-12-02. When the code readers cannot pick the items out of an order
+of worship, a Workers AI model reads that document's stored words and names the items
+(README "Worship documents", `src/lib/server/worship-ai.ts`). The code readers always go
+first, the reply is checked against the document, and the result is marked "Read by AI,
+check it".
+
+Two things must both be true, as with every AI feature:
+
+1. The Workers AI binding `AI` in `wrangler.jsonc` (added 2026-12-02). No key: the words
+   stay inside the hub's Cloudflare account.
+2. The switch: an admin (`worship.ai`) opens `/admin/worship` and presses "Switch on" on
+   the "AI reader" card. It is stored in `worship_ai_settings` and audited.
+
+Cost: Workers AI has a free daily allowance and a read is a small part of it. The hub stops
+at 12 reads a day and 4 in one "Read every file again", and a normal week needs none.
+A paid model key is a different decision: ask Nathan first.
+
+Check after switching on: "Read again" on a file the code readers already read; its line
+still says "items read" (not "by AI") and the card's count for the day has not moved.
+
+Way back: "Switch off" on the same card stops it at once. Rows already read by AI keep
+their mark until "Read again", which then gives the code readers' result alone (no items,
+so the page opens on the document's words). The binding can stay.
+
+This switch covers the worship-order reader only. The search AI switches below are separate
+and stay off.
+
 ## Search AI (built, off; costs money)
 
-Nothing is set up: no AI binding, no key. `docs/SEARCH.md` says what each feature sends
-and the estimate (under $1 a month typical, about $2 at the ceiling, for about 30 people).
-Turn on only what is wanted. Reading pictures and "Ask the hub" need the Claude key;
-"Search by meaning" needs the Workers AI binding.
+No key is set up. The Workers AI binding has been in `wrangler.jsonc` since 2026-12-02 for
+the worship-order reader above, so "Search by meaning" shows as ready on Setup, but it stays
+off until its own switch is pressed: do not press it without Nathan. `docs/SEARCH.md` says
+what each feature sends and the estimate (under $1 a month typical, about $2 at the ceiling,
+for about 30 people). Turn on only what is wanted. Reading pictures and "Ask the hub" need
+the Claude key; "Search by meaning" needs the Workers AI binding.
 
 1. Decide who is billed. For Claude: an Anthropic account with a spend limit set.
 2. Claude key: `npx wrangler secret put ANTHROPIC_API_KEY`.
-3. Workers AI: add to `wrangler.jsonc`, beside the other bindings:
-
-   ```jsonc
-   "ai": { "binding": "AI" }
-   ```
-
-   then delete the `AI?:` line from `src/app.d.ts` (the generated types replace it), delete
-   `.svelte-kit`, run `npm run gen`, and commit `worker-configuration.d.ts`. Local
-   development calls the real service and is billed.
+3. Workers AI: already there (`"ai": { "binding": "AI" }` in `wrangler.jsonc`, 2026-12-02).
+   `npm run dev` and the tests never reach it (`remoteBindings: false` in `vite.config.ts`);
+   `npm run preview` (wrangler dev) does, needs a Cloudflare sign-in and is billed.
 
 4. Run the gates and deploy.
 5. An admin opens Setup, Search, and presses "Switch on" for each feature wanted.
 6. Check: a question on `/search`, and the day's counts in `search_ai_counts`.
 
 Way back: "Switch off" in Setup stops it at once. To remove it altogether:
-`npx wrangler secret delete ANTHROPIC_API_KEY` and take the binding out again.
+`npx wrangler secret delete ANTHROPIC_API_KEY`. Leave the binding: the worship-order reader uses it.
 
 Before step 5, tell the team that questions are sent to an outside company, and check with
 the coordinators because some volunteers are under 18.

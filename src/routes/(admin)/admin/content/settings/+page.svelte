@@ -5,7 +5,7 @@
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { Field, FormLayout, Hidden } from '#lib/components/ui/index.js';
+	import { Field, Hidden } from '#lib/components/ui/index.js';
 	import SettingsGroup from '#lib/components/ui/SettingsGroup.svelte';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
@@ -170,133 +170,140 @@
 				{f.message}
 			</Notice>{/if}
 
-		<form method="POST" action="?/save" use:enhance={submit}>
+		<form method="POST" action="?/save" class="stack" style="gap: var(--s-5)" use:enhance={submit}>
 			<Hidden fields={{ baseUpdatedAt: base }} />
 
-			<FormLayout
-				wide
-				lede="Where the Google Forms and the Watch page player are, and which pages still say they are being checked. Both change what volunteers see the moment you save."
-			>
-				<SettingsGroup
-					id="hs-forms"
-					title="Form links"
-					help="The Google Forms people use when the in-hub versions are off."
-					sem="form-links"
-					state={`${linksSet} of 3 set`}
-					tone={linksSet === 3 ? 'ok' : 'neutral'}
-					pad="body"
-				>
-					<Field
-						type="url"
-						label="Join the team form"
-						id="hs-join"
-						name="joinFormUrl"
-						bind:value={join}
-						error={problem('joinFormUrl')}
-						hint={'Where "Fill in the join form" and "Copy join link" go.'}
-					/>
-					<Field
-						type="url"
-						label="What can you do? (training) form"
-						id="hs-training"
-						name="trainingFormUrl"
-						bind:value={training}
-						error={problem('trainingFormUrl')}
-						hint="The form people use to say what they are trained to do, when the in-app one is off."
-					/>
-					<Field
-						type="url"
-						label="Something went wrong on Sunday form"
-						id="hs-problem"
-						name="problemFormUrl"
-						bind:value={problemUrl}
-						error={problem('problemFormUrl')}
-						hint={'Where "Something\'s wrong?" goes, when the in-app one is off.'}
-					/>
-				</SettingsGroup>
-				<SettingsGroup
-					id="hs-watch"
-					title="Watch page player"
-					sem="watch-player"
-					state={player.trim() ? 'Set' : 'Not set'}
-					tone={player.trim() ? 'ok' : 'neutral'}
-					pad="body"
-				>
-					<Field
-						type="url"
-						label="Embed address"
-						id="hs-player"
-						name="liveEmbedUrl"
-						bind:value={player}
-						error={problem('liveEmbedUrl')}
-						hint="The live stream's embed address (Subsplash, Media, Embeds, Upcoming Live Stream). The Watch page plays it while a service is on."
-					/>
-				</SettingsGroup>
-
-				<SettingsGroup
-					id="hs-marks"
-					title="Checked at the booth"
-					help={'Tick one once a coordinator has checked its words against the real booth. The "Being checked" label goes away.'}
-					sem="booth-checks"
-					state={`${checkedCount} of 4 checked`}
-					tone={checkedCount === 4 ? 'ok' : 'neutral'}
-					pad="body"
-				>
-					<div class="stack">
-						<Field
-							type="checkbox"
-							label="Sound desk trainer"
-							id="hs-desk"
-							name="checked_desk"
-							bind:checked={desk}
-							hint="The desk's controls and what they do."
-						/>
-						<Field
-							type="checkbox"
-							label="Slides trainer"
-							id="hs-slides"
-							name="checked_slides"
-							bind:checked={slides}
-							hint="The slides screen and the steps for a Sunday."
-						/>
-						<Field
-							type="checkbox"
-							label="Stream trainer"
-							id="hs-stream"
-							name="checked_stream"
-							bind:checked={stream}
-							hint="The stream screen and what to watch for."
-						/>
-						<Field
-							type="checkbox"
-							label="The usual order of service"
-							id="hs-order"
-							name="checked_order"
-							bind:checked={order}
-							hint="How each service usually runs, with what each job does."
-						/>
+			<p style="margin: 0; color: var(--ink3); max-width: 72ch">
+				Where the Google Forms and the Watch page player are, and which pages still say they are
+				being checked. Both change what volunteers see the moment you save.
+			</p>
+			<!-- Two balanced columns from 52rem (the shared .split, as My settings): the links and the
+			     player on the left, the booth checks on the right. One column below. -->
+			<div class="split-wrap">
+				<div class="split">
+					<div class="stack" style="gap: var(--s-6)">
+						<SettingsGroup
+							id="hs-forms"
+							title="Form links"
+							help="The Google Forms people use when the in-hub versions are off."
+							sem="form-links"
+							state={`${linksSet} of 3 set`}
+							tone={linksSet === 3 ? 'ok' : 'neutral'}
+							pad="body"
+						>
+							<Field
+								type="url"
+								label="Join the team form"
+								id="hs-join"
+								name="joinFormUrl"
+								bind:value={join}
+								error={problem('joinFormUrl')}
+								hint={'Where "Fill in the join form" and "Copy join link" go.'}
+							/>
+							<Field
+								type="url"
+								label="What can you do? (training) form"
+								id="hs-training"
+								name="trainingFormUrl"
+								bind:value={training}
+								error={problem('trainingFormUrl')}
+								hint="The form people use to say what they are trained to do, when the in-app one is off."
+							/>
+							<Field
+								type="url"
+								label="Something went wrong on Sunday form"
+								id="hs-problem"
+								name="problemFormUrl"
+								bind:value={problemUrl}
+								error={problem('problemFormUrl')}
+								hint={'Where "Something\'s wrong?" goes, when the in-app one is off.'}
+							/>
+						</SettingsGroup>
+						<SettingsGroup
+							id="hs-watch"
+							title="Watch page player"
+							sem="watch-player"
+							state={player.trim() ? 'Set' : 'Not set'}
+							tone={player.trim() ? 'ok' : 'neutral'}
+							pad="body"
+						>
+							<Field
+								type="url"
+								label="Embed address"
+								id="hs-player"
+								name="liveEmbedUrl"
+								bind:value={player}
+								error={problem('liveEmbedUrl')}
+								hint="The live stream's embed address (Subsplash, Media, Embeds, Upcoming Live Stream). The Watch page plays it while a service is on."
+							/>
+						</SettingsGroup>
 					</div>
-				</SettingsGroup>
-				<SettingsGroup
-					id="hs-youth"
-					title="Youth account"
-					help="Turn on only after church leadership has approved the youth Instagram and TikTok account. Off hides every youth option."
-					sem="booth-checks"
-					state={youth ? 'On' : 'Off'}
-					tone={youth ? 'ok' : 'neutral'}
-					pad="body"
-				>
-					<Field
-						type="checkbox"
-						label="Youth account"
-						id="hs-youth-on"
-						name="youthAccount"
-						bind:checked={youth}
-						error={problem('youthAccount')}
-						hint="Shows the Youth board on the social desk and the youth roles on the Roles screen."
-					/>
-				</SettingsGroup>
-			</FormLayout>
+
+					<SettingsGroup
+						id="hs-marks"
+						title="Checked at the booth"
+						help={'Tick one once a coordinator has checked its words against the real booth. The "Being checked" label goes away.'}
+						sem="booth-checks"
+						state={`${checkedCount} of 4 checked`}
+						tone={checkedCount === 4 ? 'ok' : 'neutral'}
+						pad="body"
+					>
+						<div class="stack">
+							<Field
+								type="checkbox"
+								label="Sound desk trainer"
+								id="hs-desk"
+								name="checked_desk"
+								bind:checked={desk}
+								hint="The desk's controls and what they do."
+							/>
+							<Field
+								type="checkbox"
+								label="Slides trainer"
+								id="hs-slides"
+								name="checked_slides"
+								bind:checked={slides}
+								hint="The slides screen and the steps for a Sunday."
+							/>
+							<Field
+								type="checkbox"
+								label="Stream trainer"
+								id="hs-stream"
+								name="checked_stream"
+								bind:checked={stream}
+								hint="The stream screen and what to watch for."
+							/>
+							<Field
+								type="checkbox"
+								label="The usual order of service"
+								id="hs-order"
+								name="checked_order"
+								bind:checked={order}
+								hint="How each service usually runs, with what each job does."
+							/>
+						</div>
+					</SettingsGroup>
+					<SettingsGroup
+						id="hs-youth"
+						title="Youth account"
+						help="Turn on only after church leadership has approved the youth Instagram and TikTok account. Off hides every youth option."
+						sem="booth-checks"
+						state={youth ? 'On' : 'Off'}
+						tone={youth ? 'ok' : 'neutral'}
+						pad="body"
+					>
+						<Field
+							type="checkbox"
+							label="Youth account"
+							id="hs-youth-on"
+							name="youthAccount"
+							bind:checked={youth}
+							error={problem('youthAccount')}
+							hint="Shows the Youth board on the social desk and the youth roles on the Roles screen."
+						/>
+					</SettingsGroup>
+				</div>
+			</div>
 
 			<SaveSheet
 				bind:open={saveOpen}

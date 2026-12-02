@@ -7,6 +7,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
+	import WorshipAiCard from '#lib/components/team/WorshipAiCard.svelte';
 	import {
 		Button,
 		DataTable,
@@ -208,6 +209,8 @@
 		{/snippet}
 	</DetailPanel>
 {/if}
+
+{#if data.ai}<WorshipAiCard ai={data.ai} />{/if}
 
 {#if manage}
 	<DetailPanel bind:open={addOpen} title="Add a file">
