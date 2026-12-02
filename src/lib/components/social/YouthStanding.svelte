@@ -154,7 +154,7 @@
 		{#if canApprove && st === 'making'}
 			<form method="POST" action="?/move" use:enhance={run}>
 				<Hidden fields={{ to: 'ready' }} />
-				<Button {busy} full icon="check" disabled={dirty}>Ready to post</Button>
+				<Button {busy} full icon="check" disabled={dirty || !youthSafety.ok}>Ready to post</Button>
 			</form>
 		{/if}
 

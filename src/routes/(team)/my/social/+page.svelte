@@ -36,13 +36,16 @@
 	let { data, form }: PageProps = $props();
 	type Post = (typeof data.posts)[number];
 
-	const stages: Stage[] = STATES.map((s) => ({
-		id: s.key,
-		label: s.label,
-		hint: s.hint,
-		sem: s.sem
-	}));
 	const youth = $derived(data.account === 'youth');
+	// The youth account posts to Instagram and TikTok, so its Posted column says so.
+	const stages: Stage[] = $derived(
+		STATES.map((s) => ({
+			id: s.key,
+			label: s.label,
+			hint: youth && s.key === 'posted' ? 'Out on Instagram or TikTok' : s.hint,
+			sem: s.sem
+		}))
+	);
 	const canMove = (c: Post, to: string) =>
 		isState(c.stage) &&
 		isState(to) &&
