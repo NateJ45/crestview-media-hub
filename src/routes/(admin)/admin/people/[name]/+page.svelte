@@ -16,6 +16,7 @@
 	import Under18Mark from '#lib/components/minors/Under18Mark.svelte';
 	import SupervisionList from '#lib/components/minors/SupervisionList.svelte';
 	import {
+		AutoGrid,
 		Avatar,
 		Badge,
 		Button,
@@ -206,7 +207,8 @@
 />
 
 {#if tab === 'overview'}
-	<div class="rec">
+	<!-- As many equal columns as fit: one on a phone, two, then three on very wide screens. -->
+	<AutoGrid min="20rem" gap="var(--gutter)" align="start">
 		<div class="stack">
 			<Card tour="person-contact" sem="contact" title="How to reach them">
 				<dl class="facts">
@@ -262,7 +264,35 @@
 				</Card>
 			{/if}
 		</div>
-	</div>
+		<!-- At a glance: every job and the next three Sundays, from what the page already has.
+		     A third column on very wide screens; under the other two otherwise. -->
+		<div class="stack">
+			<Card sem="learning" title="Jobs">
+				<ul class="ui-list">
+					{#each data.paths as p (p.job)}
+						{@const lv =
+							p.level === 'Trained' ? 'trained' : p.level === 'Training' ? 'learning' : 'none'}
+						<ListRow title={p.label} meta={p.total ? `${p.done} of ${p.total} steps` : ''}>
+							{#snippet trailing()}
+								<TrainingChip level={lv} />
+							{/snippet}
+						</ListRow>
+					{/each}
+				</ul>
+			</Card>
+			<Card sem="next-sundays" title="Next Sundays">
+				{#if data.upcoming.length === 0}
+					<EmptyState compact title="Nothing on the rota yet" icon="calendar" />
+				{:else}
+					<ul class="ui-list">
+						{#each data.upcoming.slice(0, 3) as u (u.id)}
+							<ListRow title={longDate(u.date)} meta={upcomingMeta(u)} />
+						{/each}
+					</ul>
+				{/if}
+			</Card>
+		</div>
+	</AutoGrid>
 {:else if tab === 'learning'}
 	<div class="rec side">
 		<div class="stack glance">

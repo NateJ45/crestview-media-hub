@@ -14,7 +14,10 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 	return {
 		pane: items.map((m) => {
 			const video = isVideo(m);
+			const needs = !m.alt.trim();
+			const ready = isPublicReady(m);
 			return {
+				tags: [needs ? 'needs' : '', ready ? '' : 'private'].filter(Boolean),
 				key: m.id,
 				href: `/admin/media/${m.id}`,
 				title: m.caption.trim() || m.alt.trim() || (video ? 'A video' : 'A picture'),

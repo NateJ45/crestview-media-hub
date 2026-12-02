@@ -4,7 +4,7 @@
 import { TRAINING_JOBS, TRAINING_INFO, type TrainingJob } from '#lib/admin-info.js';
 import type { Person } from '#lib/rota-types.js';
 import { jobsOf, jobWords } from '#lib/team.js';
-import { courseMarks, pathProgress, type PathStep } from '#lib/training-paths.js';
+import { courseMarks, pathProgress, signedOff, type PathStep } from '#lib/training-paths.js';
 import { cellFor } from '#lib/courses-grid.js';
 import { attempts, lessonMarks, liveCourses, passedCourses, progressByCourse } from './courses.js';
 import { addDays, listPeople, listTraining, servicesInRange, sundaysFor } from './db.js';
@@ -155,8 +155,9 @@ export async function profileData(db: D1Database, name: string, today: string) {
 export type Profile = NonNullable<Awaited<ReturnType<typeof profileData>>>;
 
 const counts = (steps: PathStep[], marks: ProgressRow[]) => {
-	const { done, total } = pathProgress(steps, marks);
-	return { done, total };
+	const { done, total, next } = pathProgress(steps, marks);
+	// The next step is one a coordinator signs off (a Sunday beside someone): it waits on us.
+	return { done, total, waiting: !!next && signedOff(next.kind) };
 };
 
 /** Everyone on the rota with a one-line learning summary, for /admin/people. */

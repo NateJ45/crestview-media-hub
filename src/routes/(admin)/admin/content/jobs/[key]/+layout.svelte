@@ -7,6 +7,6 @@
 	let { data, children }: LayoutProps = $props();
 </script>
 
-<ListPane label="Jobs" items={data.pane} current={page.params.key}>
+<ListPane label="Jobs" noun="job" items={data.pane} current={page.params.key}>
 	{@render children()}
 </ListPane>

@@ -5,6 +5,7 @@
 	// and its still (poster); the focal point is set on the still, and there is no trim. Save is the page's
 	// action; Archive and History are in More. Archive, never delete.
 	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
 	import { toast } from '#lib/toast.svelte.js';
 	import { Badge, Button, Card, Field, FormLayout } from '#lib/components/ui/index.js';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
@@ -50,11 +51,27 @@
 
 	let busy = $state(false);
 	// Save keeps the page's own "Saved" note; archive, bring back and restore confirm with a toast.
-	const save = () => {
+	// "Save and next": the next picture after this one still waiting for its details (from the
+	// list pane's rows), so a bulk upload is one press per picture. Only after a good save.
+	const nextNeed = $derived.by(() => {
+		const rows = data.pane ?? [];
+		const at = rows.findIndex((r) => r.key === m.id);
+		const after = [...rows.slice(at + 1), ...rows.slice(0, Math.max(at, 0))];
+		return after.find((r) => r.key !== m.id && r.badge?.label === 'Needs details') ?? null;
+	});
+	const save = ({ submitter }: { submitter: HTMLElement | null }) => {
 		busy = true;
-		return async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
+		const go = submitter?.dataset.next ?? '';
+		return async ({
+			result,
+			update
+		}: {
+			result: { type: string };
+			update: (o?: { reset?: boolean }) => Promise<void>;
+		}) => {
 			await update({ reset: false });
 			busy = false;
+			if (go && result.type === 'success') await goto(go);
 		};
 	};
 	const done = () => {
@@ -104,6 +121,17 @@
 </script>
 
 {#snippet primary()}
+	{#if nextNeed && !archived}
+		<Button
+			type="submit"
+			form="pic-form"
+			variant="secondary"
+			disabled={busy}
+			data-next={nextNeed.href}
+		>
+			Save and next<span class="visually-hidden"> picture that needs details</span>
+		</Button>
+	{/if}
 	<Button type="submit" form="pic-form" disabled={busy || archived}>Save</Button>
 {/snippet}
 

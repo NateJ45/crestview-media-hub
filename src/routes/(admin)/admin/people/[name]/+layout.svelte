@@ -9,9 +9,14 @@
 
 <ListPane
 	label="People on the rota"
+	noun="person"
 	items={data.pane}
 	current={page.params.name}
 	all={{ href: '/admin/people', label: 'Table' }}
+	filters={[
+		{ key: 'needs', label: 'Needs you' },
+		{ key: 'sunday', label: 'On Sunday' }
+	]}
 >
 	{@render children()}
 </ListPane>

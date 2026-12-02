@@ -57,3 +57,80 @@ describe('ListPane', () => {
 		expect(body).toContain('Needs details');
 	});
 });
+
+describe('ListPane at a glance', () => {
+	const people = [
+		{
+			key: 'Pat',
+			href: '/admin/people/Pat',
+			title: 'Pat',
+			face: 'Pat',
+			meta: 'Trained on 1, learning 1',
+			strip: [
+				{ tone: 'sound', label: 'Sound', level: 'trained' as const },
+				{ tone: 'cam', label: 'Camera', level: 'learning' as const },
+				{ tone: 'pp', label: 'ProPresenter', level: 'none' as const }
+			],
+			badge: { label: 'Sign off Camera', tone: 'warn' as const },
+			tags: ['needs']
+		},
+		{ key: 'Sam', href: '/admin/people/Sam', title: 'Sam', tags: ['sunday'] },
+		{ key: 'Jordan', href: '/admin/people/Jordan', title: 'Jordan' }
+	];
+
+	it('puts the job strip in words for screen readers', () => {
+		const { body } = render(ListPane, {
+			props: { label: 'People', items: people, current: 'Sam', children: detail }
+		});
+		expect(body).toContain('Sound trained, Camera learning, ProPresenter not yet.');
+		expect(body).toMatch(/class="strip[^"]*"[^>]*aria-hidden="true"/);
+		expect(body).toContain('Sign off Camera');
+	});
+
+	it('draws filter chips with Everyone first', () => {
+		const { body } = render(ListPane, {
+			props: {
+				label: 'People',
+				items: people,
+				filters: [
+					{ key: 'needs', label: 'Needs you' },
+					{ key: 'sunday', label: 'On Sunday' }
+				],
+				children: detail
+			}
+		});
+		expect(body.indexOf('Everyone')).toBeGreaterThan(-1);
+		expect(body.indexOf('Everyone')).toBeLessThan(body.indexOf('Needs you'));
+		expect(body).toContain('On Sunday');
+	});
+
+	it('offers worded Previous and Next around the record on screen, with its place', () => {
+		const { body } = render(ListPane, {
+			props: { label: 'People', noun: 'person', items: people, current: 'Sam', children: detail }
+		});
+		expect(body).toMatch(/href="\/admin\/people\/Pat"[^>]*rel="prev"/);
+		expect(body).toMatch(/href="\/admin\/people\/Jordan"[^>]*rel="next"/);
+		expect(body).toContain('Previous person: ');
+		expect(body).toContain('Next person: ');
+		expect(body).toContain('2 of 3');
+	});
+
+	it('draws pictures as tiles in grid layout', () => {
+		const { body } = render(ListPane, {
+			props: {
+				label: 'The library',
+				layout: 'grid',
+				items: [
+					{ key: 'a', href: '/admin/media/a', title: 'A panel', thumb: '/media/a/640.jpg' },
+					{ key: 'b', href: '/admin/media/b', title: 'A clip', meta: 'Video' }
+				],
+				current: 'a',
+				children: detail
+			}
+		});
+		expect(body.match(/class="tile/g)).toHaveLength(2);
+		expect(body).toMatch(
+			/href="\/admin\/media\/a"[^>]*class="tile[^"]*"[^>]*aria-current="page"|href="\/admin\/media\/a"[^>]*aria-current="page"/
+		);
+	});
+});
