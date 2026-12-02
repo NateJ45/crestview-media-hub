@@ -1,7 +1,8 @@
 <script lang="ts">
 	// Where we need people: live counts from the rota (per job, never names), bars only when
 	// there are gaps. The words come from the block; {job} is the job most in need. Variant "line"
-	// draws only one sentence of it, as the eyebrow of the closing band.
+	// draws only one sentence of it: under the Questions heading when it follows a faq (placement
+	// 'lead', round 2), else as the eyebrow of the closing band.
 	import { fillTokens } from '#lib/blocks/tokens.js';
 	import type { LiveData, OpenRolesBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
@@ -11,11 +12,15 @@
 	let {
 		block,
 		roles,
-		bench = []
+		bench = [],
+		placement = 'band'
 	}: {
 		block: OpenRolesBlock;
 		roles: NonNullable<LiveData['roles']>;
 		bench?: NonNullable<LiveData['bench']>;
+		/** line variant: 'band' leads into the closing panel (centred); 'lead' sits under the
+		 * Questions heading (left, no pull) when PageBlocks hands it to the faq. */
+		placement?: 'band' | 'lead';
 	} = $props();
 	const OPEN_WEEKS = 8;
 	const openTotal = $derived(roles.reduce((n, r) => n + r.sundays, 0));
@@ -42,7 +47,12 @@
 
 {#if block.variant === 'line'}
 	<!-- One quiet sentence, the eyebrow of the dark closing band that follows (no card, no chips). -->
-	<section class="eyebrow" id={block.id} aria-label="Where help is needed">
+	<section
+		class="eyebrow"
+		class:lead={placement === 'lead'}
+		id={block.id}
+		aria-label="Where help is needed"
+	>
 		<p>
 			<span class="eye-dot" aria-hidden="true"></span>
 			<span class="eye-words">
@@ -130,6 +140,27 @@
 		letter-spacing: -0.015em;
 		text-wrap: balance;
 		color: var(--pub-ink);
+	}
+	/* Under the Questions heading: left, quieter, no pull into the band below. */
+	.eyebrow.lead {
+		max-width: 26rem;
+		margin: 0;
+		text-align: start;
+	}
+	.eyebrow.lead p {
+		grid-template-columns: auto minmax(0, 1fr);
+		justify-items: start;
+		align-items: baseline;
+		column-gap: var(--s-3);
+		font-size: var(--t-md);
+		color: var(--pub-quiet);
+		text-wrap: pretty;
+	}
+	.eyebrow.lead :global(strong) {
+		color: var(--pub-ink);
+	}
+	.eyebrow.lead .eye-dot {
+		top: -1px;
 	}
 	.eyebrow :global(strong) {
 		font-weight: 600;
