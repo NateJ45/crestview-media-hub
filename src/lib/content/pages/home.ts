@@ -107,9 +107,8 @@ export function homePage(): PageMeta {
 						caption: 'On the day: your job, your time and your checklist.'
 					}
 				],
-				note: "What you see here is the team's own hub, shown with made-up names.",
-				// Behind the three cards (cards style): the words on screen, the sound desk's worship, the stream.
-				photos: [photos.pp, photos.sound, photos.stream].map((p) => ({ photo: mediaRef(p) }))
+				note: "What you see here is the team's own hub, shown with made-up names."
+				// No photos: the cards style falls back to CARD_PHOTOS (keeps home's default small).
 			},
 			{
 				id: 'sunday',

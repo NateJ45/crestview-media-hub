@@ -11,22 +11,28 @@
 	import { page } from '$app/state';
 	import '../../public/round-edge.css';
 	import { cardScreens } from '#lib/blocks/hub-preview.js';
-	import { resolvePhoto } from '#lib/blocks/photos.js';
+	import { mediaRef, resolvePhoto } from '#lib/blocks/photos.js';
 	import type { HubPreviewBlock, HubScreen } from '#lib/blocks/types.js';
 	import DeviceFrame from '#lib/components/public/DeviceFrame.svelte';
 	import PreviewBadges from '#lib/components/public/preview/PreviewBadges.svelte';
 	import PreviewLesson from '#lib/components/public/preview/PreviewLesson.svelte';
 	import PreviewPath from '#lib/components/public/preview/PreviewPath.svelte';
 	import PreviewThisSunday from '#lib/components/public/preview/PreviewThisSunday.svelte';
-	import { photoSrc, photoSrcset } from '#lib/content/photos.js';
+	import { photos, photoSrc, photoSrcset } from '#lib/content/photos.js';
 	import { previewFixture } from '#lib/content/preview-fixture.js';
 
 	let { block }: { block: HubPreviewBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
 	const kinds = $derived(cardScreens<HubScreen>(block.steps.length, block.screens));
+	// With no photos named, the words on screen, the sound desk's worship and the stream (approved,
+	// served from the library like everywhere else).
+	const CARD_PHOTOS = [photos.pp, photos.sound, photos.stream].map(mediaRef);
 	const pics = $derived(
 		block.steps.map((_, i) =>
-			resolvePhoto(block.photos?.[i]?.photo ?? null, page.data.libraryPhotos)
+			resolvePhoto(
+				(block.photos?.length ? block.photos[i]?.photo : CARD_PHOTOS[i]) ?? null,
+				page.data.libraryPhotos
+			)
 		)
 	);
 	const pad = (n: number) => String(n).padStart(2, '0');
