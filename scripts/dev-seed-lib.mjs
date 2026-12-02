@@ -426,6 +426,30 @@ export function seedSql(now = new Date()) {
 			`INSERT INTO social_highlights (id, month, title, platform, posted_on, views, note, repost, created_by, created_at) VALUES (${q(id)}, ${q(monthsBack(1))}, ${q(title)}, ${q(platform)}, ${q(`${monthsBack(1)}-${String(dayNo).padStart(2, '0')}`)}, ${views}, 'Placeholder note.', ${repost}, ${q(SEED_NAME)}, ${at}) ON CONFLICT (id) DO NOTHING;`
 		);
 	});
+	// The sermon clip picker (this week): a placeholder sermon link and three marks with
+	// placeholder hooks. One has the preacher's OK, one is already a post (an Idea).
+	out.push(
+		`INSERT INTO social_sermons (week, link, title, set_by, set_at) SELECT ${q(wk)}, 'https://www.youtube.com/watch?v=placeholder0', 'Sermon (placeholder)', ${q(SEED_NAME)}, ${at} WHERE NOT EXISTS (SELECT 1 FROM social_sermons WHERE set_by = ${q(SEED_NAME)});`
+	);
+	[
+		['seed-clip-ok', 754, 790, 'Placeholder hook: a line worth sharing.', true, null],
+		[
+			'seed-clip-post',
+			1320,
+			1365,
+			'Placeholder hook: the story that stays.',
+			false,
+			'seed-post-clip-two'
+		],
+		['seed-clip-plain', 2010, 2040, 'Placeholder hook: one for next week.', false, null]
+	].forEach(([id, from, to, hook, ok, post]) => {
+		out.push(
+			`INSERT INTO social_clips (id, week, start_s, end_s, hook, created_by, created_at, ok_by, ok_at, post_id) VALUES (${q(id)}, ${q(wk)}, ${from}, ${to}, ${q(hook)}, ${q(SEED_NAME)}, ${at}, ${ok ? q('Pat') : 'NULL'}, ${ok ? at : 'NULL'}, ${post ? q(post) : 'NULL'}) ON CONFLICT (id) DO NOTHING;`
+		);
+	});
+	out.push(
+		`INSERT INTO social_posts (id, week, day, format, platform, title, state, caption, clip_id, created_by, created_at, updated_by, updated_at) VALUES ('seed-post-clip-two', ${q(wk)}, ${q(wd(5))}, 'clip', 'both', 'Placeholder hook: the story that stays.', 'idea', 'Placeholder hook: the story that stays.', 'seed-clip-post', ${q(SEED_NAME)}, ${at}, ${q(SEED_NAME)}, ${at}) ON CONFLICT (id) DO NOTHING;`
+	);
 
 	// Progress for the fixture volunteer: a lesson, a first quiz try, a path step, practice.
 	const p = q(SEED_PERSON);

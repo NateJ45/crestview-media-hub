@@ -28,6 +28,8 @@ const TABLES = [
 	'social_posts',
 	'social_months',
 	'social_highlights',
+	'social_sermons',
+	'social_clips',
 	'course_progress',
 	'training_progress',
 	'practice_results'

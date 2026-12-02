@@ -9,6 +9,7 @@ import { weekOrder, type ParsedBlocking, type ParsedOrder } from '#lib/worship.j
 import type { ServiceOrder } from '#lib/content/order.js';
 import type { UsualOrders } from '#lib/order-doc.js';
 import { getUsualOrders } from './order-docs.js';
+import { addDays, servicesInRange } from './db.js';
 
 export interface OrderPageData {
 	/** The next service day, or null when the rota has nothing coming. */
@@ -46,6 +47,23 @@ export interface OrderPageData {
 	unread: ServiceName[];
 }
 
+/**
+ * The day the order of worship is for. Usually the next service day (`from`), but a special
+ * service with no worship documents of its own (a Saturday concert) must not hide Sunday's
+ * order for the whole week: when a usual service follows within seven days, that day is used.
+ * A special service that has its own documents keeps the page, and so does one that is today
+ * (the people running it want its team; the page moves on once it is over).
+ */
+export async function orderDay(db: D1Database, from: string, today = from): Promise<string> {
+	const soon = await servicesInRange(db, from, addDays(from, 14));
+	const first = soon[0]?.date;
+	if (!first || first <= today) return from;
+	if (!soon.filter((s) => s.date === first).every((s) => s.special)) return from;
+	if ((await docsForSunday(db, first)).some((d) => d.status === 'active')) return from;
+	const last = addDays(first, 7);
+	return soon.find((s) => s.date > first && s.date <= last && !s.special)?.date ?? from;
+}
+
 export async function loadOrder(
 	db: D1Database,
 	rota: string,
@@ -54,7 +72,7 @@ export async function loadOrder(
 	team?: ThisSundayData
 ): Promise<OrderPageData> {
 	const [t, usual] = await Promise.all([
-		team ?? loadThisSunday(db, rota, today),
+		team ?? orderDay(db, today).then((day) => loadThisSunday(db, rota, day)),
 		getUsualOrders(db)
 	]);
 	const teams: OrderPageData['teams'] = { Traditional: null, Contemporary: null };

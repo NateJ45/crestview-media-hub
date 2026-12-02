@@ -133,6 +133,17 @@
 />
 
 <div class="dash">
+	{#if data.clipsWaiting}
+		<Card class="s-12" pad="flush" title="Waiting for you" sem="social">
+			<ListRow
+				title="{data.clipsWaiting} sermon {data.clipsWaiting === 1
+					? 'clip is'
+					: 'clips are'} waiting for the preacher's OK"
+				meta="The Creative team marked them. Open the list to give the OK."
+				href="/admin/content/social/clips"
+			/>
+		</Card>
+	{/if}
 	<Card class="s-12" pad="lg" title={s.date ? `This Sunday, ${fmtDay(s.date)}` : 'This Sunday'}>
 		<p><strong>{headline}</strong></p>
 		{#if s.date}

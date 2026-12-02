@@ -9,6 +9,7 @@
 		safety,
 		canManage,
 		canLibrary,
+		needsOk = false,
 		dirty,
 		busy,
 		run
@@ -23,6 +24,8 @@
 		safety: { id: string; words: string }[];
 		canManage: boolean;
 		canLibrary: boolean;
+		/** A post made from a sermon clip that still waits for the preacher's OK. */
+		needsOk?: boolean;
 		dirty: boolean;
 		busy: boolean;
 		run: SubmitFunction;
@@ -34,7 +37,7 @@
 	const canForward = $derived(
 		!!forward &&
 			(forward !== 'posted' || canManage) &&
-			!((forward === 'ready' || forward === 'posted') && blocked)
+			!((forward === 'ready' || forward === 'posted') && (blocked || needsOk))
 	);
 	const canBack = $derived(!!back && (p.state !== 'posted' || canManage));
 </script>
@@ -65,6 +68,10 @@
 				<p class="quiet">A coordinator clears pictures in the media library.</p>
 			{/if}
 		</div>
+	{/if}
+
+	{#if needsOk && (p.state === 'idea' || p.state === 'making')}
+		<p class="quiet need">This clip needs the preacher's OK before it can be ready.</p>
 	{/if}
 
 	<div class="acts">
@@ -117,6 +124,9 @@
 		display: grid;
 		gap: 2px;
 		margin: 0 0 var(--s-3);
+	}
+	.need {
+		margin-bottom: var(--s-3);
 	}
 	.blocked {
 		margin-bottom: var(--s-3);
