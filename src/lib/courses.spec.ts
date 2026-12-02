@@ -5,6 +5,7 @@ import {
 	cleanCourseMeta,
 	courseProgress,
 	courseTeam,
+	coursesForJob,
 	groupByTeam,
 	beingChecked,
 	drawFits,
@@ -365,5 +366,32 @@ describe('lesson checks, the pool and being checked', () => {
 		const all = withChecked(m, ['c2', ...pool.map((x) => x.id)]);
 		expect(beingChecked(all)).toBe(false);
 		expect(beingChecked(m)).toBe(true); // the input is left alone
+	});
+});
+
+describe('courses on an Academy job row', () => {
+	const c = (slug: string, job: string | null) => ({ slug, job, team: courseTeam(slug, job) });
+	const all = [
+		c('photo-101', 'photo'),
+		c('video-101', 'video'),
+		c('sound-101', 'sound'),
+		c('church-photo-rules', null),
+		c('social-101', null),
+		c('youth-social-approver', null),
+		c('welcome-tour', null)
+	];
+	const slugs = (job: string) => coursesForJob(all, job).map((x) => x.slug);
+	it('gives Photo and Video the job-less Creative courses as well as their own', () => {
+		expect(slugs('photo')).toEqual([
+			'photo-101',
+			'church-photo-rules',
+			'social-101',
+			'youth-social-approver'
+		]);
+		expect(slugs('video')).toContain('social-101');
+		expect(slugs('video')).not.toContain('photo-101');
+	});
+	it('keeps other jobs to their own courses', () => {
+		expect(slugs('sound')).toEqual(['sound-101']);
 	});
 });
