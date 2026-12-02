@@ -2,6 +2,8 @@
 	// Draws a public page from its blocks, in order, skipping hidden ones. The heroes, the
 	// strip of moments and the join band sit outside the page frame; everything else goes in `.page-wrap` (the hub preview, voices and closing band draw their own full-width band from a pseudo-element, so they need no bleed here), and a run of blocks with a `span` shares one `.dash` grid (the home dashboard).
 	import { page } from '$app/state';
+	import { benchPhotoRefs } from '#lib/blocks/bench.js';
+	import { faqLines } from '#lib/blocks/faq-line.js';
 	import { fillPageTokens } from '#lib/blocks/tokens.js';
 	import { coordinatorList, coordinators as fallbackNames } from '#lib/content/involved.js';
 	import type { Block, LiveData } from '#lib/blocks/types.js';
@@ -26,6 +28,7 @@
 	import SignInBlock from './SignInBlock.svelte';
 	import StatementBlock from './StatementBlock.svelte';
 	import StepsBlock from './StepsBlock.svelte';
+	import StepsFaq from './parts/StepsFaq.svelte';
 	import TextBlock from './TextBlock.svelte';
 	import ThisSundayBlock from './ThisSundayBlock.svelte';
 	import TryFormBlock from './TryFormBlock.svelte';
@@ -61,10 +64,16 @@
 		b.type === 'hubPreview' ||
 		(b.type === 'steps' && b.variant === 'stack');
 
+	// A roles line right after the questions is drawn under their heading (round 2), not alone.
+	const faqLine = $derived(faqLines(blocks));
+	const benchPhotos = $derived(benchPhotoRefs(blocks));
+	const handedOver = $derived(new Set([...faqLine.values()].map((b) => b.id)));
+
 	const segments = $derived.by(() => {
 		const out: Segment[] = [];
 		for (const b of blocks) {
 			if (b.hidden || (b.type === 'voices' && !b.items.some((v) => v.quote.trim()))) continue;
+			if (handedOver.has(b.id)) continue;
 			if (bleeds(b)) {
 				out.push({ kind: 'bleed', block: b });
 				continue;
@@ -94,6 +103,8 @@
 		<PhotoBlock {block} />
 	{:else if block.type === 'text'}
 		<TextBlock {block} />
+	{:else if block.type === 'steps' && block.variant === 'faq'}
+		<StepsFaq {block} line={faqLine.get(block.id)} {live} />
 	{:else if block.type === 'steps'}
 		<StepsBlock {block} />
 	{:else if block.type === 'quote'}
@@ -127,7 +138,7 @@
 	{:else if block.type === 'voices'}
 		<VoicesBlock {block} />
 	{:else if block.type === 'bench'}
-		<BenchBlock {block} bench={live.bench ?? []} />
+		<BenchBlock {block} bench={live.bench ?? []} photos={benchPhotos} />
 	{:else if block.type === 'shadowSundays'}
 		<ShadowSundaysBlock {block} sundays={live.sundays ?? []} />
 	{:else if block.type === 'perks'}

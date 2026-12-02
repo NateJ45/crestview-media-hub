@@ -3,14 +3,39 @@
 	// as the team will stand eight weeks out. Counts only, never a name. A big ruled list (after
 	// Telha Clarke's roster): jobs with fewer than three people stay in ink with the "wanted"
 	// word; the rest are quiet until hovered or focused. Each row opens "Try a Sunday" for that
-	// job. Never red: the word and the job colour carry it. DESIGN.md "Recruiting blocks".
+	// job. Never red: the word and the job colour carry it. Round 2 (after the catalogue's
+	// studio-seven-agency-archive): from 1024px, hovering or focusing a row raises that job's
+	// photo in a stage under the heading; below 1024px each row carries a small thumb of it
+	// instead of the icon tile. Photos come from the page's jobs block (`photos`, see
+	// `benchPhotoRefs`) through the media library; none draws the job's panel. Reduced motion:
+	// the photos swap with a fade. DESIGN.md "Recruiting blocks".
+	import { page } from '$app/state';
+	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { BenchBlock, LiveData } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
+	import type { JobKey } from '#lib/content/hub.js';
+	import { photoSrc } from '#lib/content/photos.js';
 	import { sem } from '#lib/semantics.js';
 	import InlineText from './InlineText.svelte';
 
-	let { block, bench }: { block: BenchBlock; bench: NonNullable<LiveData['bench']> } = $props();
+	let {
+		block,
+		bench,
+		photos = {}
+	}: {
+		block: BenchBlock;
+		bench: NonNullable<LiveData['bench']>;
+		/** Job key to `media:<id>` (PageBlocks fills it with benchPhotoRefs). */
+		photos?: Record<string, string>;
+	} = $props();
 	const WANTED = 3;
+	const photoOf = (key: string) => resolvePhoto(photos[key], page.data.libraryPhotos);
+	// The stage shows the row in hand, else the first job that wants people, else the first.
+	let hovered = $state<string | null>(null);
+	const shown = $derived(
+		hovered ?? bench.find((r) => r.trained < WANTED)?.key ?? bench[0]?.key ?? null
+	);
 	const headId = $derived(`${block.id}-h`);
 	const people = (n: number) => (n === 0 ? 'No one yet' : n === 1 ? '1 person' : `${n} people`);
 </script>
@@ -19,16 +44,54 @@
 	<div class="intro">
 		<h2 id={headId} class="pub-display-2">{block.title}</h2>
 		{#if block.lede}<p class="lede"><InlineText text={block.lede} /></p>{/if}
+		{#if bench.length}
+			<!-- Decoration beside the list (each row names its job), so hidden from screen readers. -->
+			<div class="stage" aria-hidden="true">
+				{#each bench as r (r.key)}
+					<figure class="frame" class:on={r.key === shown} style:--tone="var(--{r.key})">
+						<PhotoPlaceholder
+							tone={r.key as JobKey}
+							icon={sem(`job-${r.key}`).icon}
+							photo={photoOf(r.key)}
+							sizes="(min-width: 1024px) 34vw, 1px"
+						/>
+						<figcaption><span class="dot"></span>{r.job}</figcaption>
+					</figure>
+				{/each}
+			</div>
+		{/if}
 	</div>
 	<div class="list-wrap">
 		{#if bench.length}
-			<ul class="rows" role="list">
+			<ul class="rows" role="list" onpointerleave={() => (hovered = null)}>
 				{#each bench as r (r.key)}
 					{@const wanted = r.trained < WANTED}
 					{@const s = sem(`job-${r.key}`)}
+					{@const pic = photoOf(r.key)}
 					<li>
-						<a class="row" class:wanted href="/try?job={r.key}" style:--tone="var(--{r.key})">
-							<span class="tile" aria-hidden="true"><Icon name={s.icon} size={22} /></span>
+						<a
+							class="row"
+							class:wanted
+							href="/try?job={r.key}"
+							style:--tone="var(--{r.key})"
+							onpointerenter={() => (hovered = r.key)}
+							onfocus={() => (hovered = r.key)}
+						>
+							<span class="tile" aria-hidden="true">
+								<Icon name={s.icon} size={22} />
+								{#if pic}
+									<img
+										class="thumb"
+										src={photoSrc(pic)}
+										alt=""
+										width="56"
+										height="56"
+										loading="lazy"
+										decoding="async"
+										style:object-position={pic.position}
+									/>
+								{/if}
+							</span>
 							<span class="name">{r.job}</span>
 							<span class="count">
 								<strong>{people(r.trained)}</strong>
@@ -146,14 +209,89 @@
 	}
 	.tile {
 		grid-area: tile;
+		position: relative;
 		display: grid;
 		place-items: center;
-		width: 44px;
-		height: 44px;
+		width: 56px;
+		height: 56px;
 		border-radius: var(--r-md);
+		overflow: hidden;
 		color: var(--tone);
 		background: color-mix(in srgb, var(--tone) 12%, transparent);
 		align-self: start;
+	}
+	/* Phones and tablets: the job's photo fills the tile, ringed in the job colour. */
+	.thumb {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.tile:has(.thumb)::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 2px var(--tone);
+	}
+	/* The stage: one photo per job stacked in one cell, only the row in hand shown. */
+	.stage {
+		display: none;
+	}
+	@media (min-width: 1024px) {
+		.tile {
+			width: 44px;
+			height: 44px;
+		}
+		.thumb {
+			display: none;
+		}
+		.tile:has(.thumb)::after {
+			content: none;
+		}
+		.stage {
+			display: grid;
+			margin-top: var(--pub-stack-1);
+			width: min(100%, 20rem);
+		}
+		.frame {
+			grid-area: 1 / 1;
+			margin: 0;
+			display: grid;
+			gap: var(--s-3);
+			opacity: 0;
+			transform: translateY(24px) rotate(2deg) scale(0.96);
+			transform-origin: 50% 100%;
+			transition:
+				opacity var(--dur-3) var(--ease-out),
+				transform 520ms var(--ease-out);
+			pointer-events: none;
+		}
+		.frame.on {
+			opacity: 1;
+			transform: rotate(-1.5deg);
+		}
+		.frame :global(.photo),
+		.frame :global(.ph) {
+			aspect-ratio: 4 / 3;
+			height: auto;
+			min-height: 0;
+		}
+		.frame figcaption {
+			display: inline-flex;
+			align-items: center;
+			gap: var(--s-2);
+			font-size: var(--t-sm);
+			font-weight: 600;
+			color: var(--pub-quiet);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.frame,
+		.frame.on {
+			transform: none;
+		}
 	}
 	.name {
 		grid-area: name;

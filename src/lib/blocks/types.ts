@@ -184,6 +184,8 @@ export type StepsBlock = Base & {
 	note: string;
 	/** accordion: said in a step with no link. */
 	ask: string;
+	/** faq: the picture beside the heading (optional; none draws no picture). */
+	photo?: PhotoRef;
 	span?: Span;
 };
 

@@ -3,6 +3,9 @@
 	// service hours, something for a CV or a college form). A small bento after the catalogue's
 	// "scaling successful companies" grid: the first card big and dark, the rest plain cards. A
 	// link under it goes to the under-18s answer. Nothing moves but the page's own scroll reveal.
+	// Round 2: below 640px the lead card stands alone and the small cards are one swipeable
+	// snap row under it (the next card peeks in), instead of a stack about 1000px tall; from
+	// 640px the small cards' list steps aside (display: contents) and the bento is as before.
 	import type { PerksBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import InlineText from './InlineText.svelte';
@@ -18,14 +21,23 @@
 		{#if block.lede}<p class="lede"><InlineText text={block.lede} /></p>{/if}
 	</div>
 	{#if items.length}
-		<ul class="grid" role="list" data-n={items.length}>
-			{#each items as item, i (i)}
-				<li class="card" class:lead={i === 0}>
-					<h3>{item.title}</h3>
-					<p>{item.text}</p>
-				</li>
-			{/each}
-		</ul>
+		<div class="grid" data-n={items.length}>
+			<div class="card lead">
+				<h3>{items[0].title}</h3>
+				<p>{items[0].text}</p>
+			</div>
+			{#if items.length > 1}
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<ul class="rest" role="list" tabindex="0" aria-label="More of what you get">
+					{#each items.slice(1) as item, i (i)}
+						<li class="card">
+							<h3>{item.title}</h3>
+							<p>{item.text}</p>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
 	{/if}
 	{#if block.link}
 		<p class="act">
@@ -67,14 +79,44 @@
 		font-weight: 600;
 	}
 	.grid {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--pub-grid-gap);
 		grid-template-columns: minmax(0, 1fr);
 	}
+	/* Phone: the small cards in one row out to the screen edge, about 1.25 to a screen. */
+	.rest {
+		list-style: none;
+		margin: 0 calc(-1 * var(--pub-gutter));
+		padding: 0 var(--pub-gutter) var(--s-2);
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: calc((100% - 2 * var(--pub-gutter) - var(--pub-grid-gap)) / 1.25);
+		gap: var(--pub-grid-gap);
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scroll-padding-inline: var(--pub-gutter);
+		scrollbar-width: none;
+	}
+	.rest::-webkit-scrollbar {
+		display: none;
+	}
+	.rest > li {
+		scroll-snap-align: start;
+	}
+	/* The cards hold no links, so the row itself takes focus (arrow keys then scroll it). */
+	.rest:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+		border-radius: var(--r-md);
+	}
 	@media (min-width: 640px) {
+		.rest {
+			display: contents;
+		}
+		.grid .lead {
+			min-height: 14rem;
+		}
 		.grid {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
@@ -98,6 +140,7 @@
 	}
 	.card {
 		display: grid;
+		margin: 0;
 		align-content: start;
 		gap: var(--s-2);
 		padding: var(--pub-card-pad);
@@ -120,7 +163,7 @@
 	}
 	.lead {
 		align-content: end;
-		min-height: 14rem;
+		min-height: 10rem;
 		background: var(--pub-stage);
 		box-shadow: none;
 	}
