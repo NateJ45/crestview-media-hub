@@ -87,7 +87,7 @@ describe('ListPane at a glance', () => {
 		expect(body).toContain('Sign off Camera');
 	});
 
-	it('draws filter chips with Everyone first', () => {
+	it('draws filter chips with All first', () => {
 		const { body } = render(ListPane, {
 			props: {
 				label: 'People',
@@ -99,8 +99,8 @@ describe('ListPane at a glance', () => {
 				children: detail
 			}
 		});
-		expect(body.indexOf('Everyone')).toBeGreaterThan(-1);
-		expect(body.indexOf('Everyone')).toBeLessThan(body.indexOf('Needs you'));
+		expect(body.indexOf('>All<')).toBeGreaterThan(-1);
+		expect(body.indexOf('>All<')).toBeLessThan(body.indexOf('Needs you'));
 		expect(body).toContain('On Sunday');
 	});
 
