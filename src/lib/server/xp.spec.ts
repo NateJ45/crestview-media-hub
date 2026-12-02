@@ -7,7 +7,7 @@ import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
 import { createDocument, publish } from './documents';
-import { lessonMarks, markLesson, submitQuiz } from './courses';
+import { lessonMarks, liveCourse, markLesson, openDraw, submitQuiz } from './courses';
 import { tickSelf } from './training-paths';
 import {
 	buildProfile,
@@ -73,12 +73,14 @@ describe('sundays served', () => {
 	});
 });
 
+const draw = async (person: string) => openDraw(db, person, (await liveCourse(db, 'test'))!);
+
 describe('facts and the profile', () => {
 	it('gives day-one credit from past work and counts only the person own rows', async () => {
 		await course();
 		await markLesson(db, 'Jordan', 'test', 'one', true);
 		await markLesson(db, 'Jordan', 'test', 'two', true);
-		await submitQuiz(db, 'Jordan', 'test', { q1: 0, q2: 1 });
+		await submitQuiz(db, 'Jordan', 'test', (await draw('Jordan')).id, { q1: 0, q2: 1 });
 		await tickSelf(db, 'Jordan', 'sound', 'start-guide', true);
 		const jordan = buildProfile(await loadXpFacts(db, who('Jordan')), null, TODAY);
 		const pat = buildProfile(await loadXpFacts(db, who('Pat')), null, TODAY);
@@ -105,7 +107,7 @@ describe('facts and the profile', () => {
 
 	it('a failed quiz earns nothing', async () => {
 		await course();
-		await submitQuiz(db, 'Jordan', 'test', { q1: 1, q2: 0 });
+		await submitQuiz(db, 'Jordan', 'test', (await draw('Jordan')).id, { q1: 1, q2: 0 });
 		const p = buildProfile(await loadXpFacts(db, who('Jordan')), null, TODAY);
 		expect(p.totals.bySource.quiz.count).toBe(0);
 		expect(p.earned).not.toContain('first-quiz');

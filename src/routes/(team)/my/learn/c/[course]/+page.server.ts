@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
 import { TRAINING_INFO } from '#lib/admin-info.js';
-import { courseProgress, lessonSlug } from '#lib/courses.js';
+import { beingChecked, courseProgress, lessonSlug } from '#lib/courses.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { attempts, lessonMarks, lessonTitles, liveCourseFor } from '#lib/server/courses.js';
@@ -35,7 +35,9 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 				: null,
 			jobLabel: course.meta.job ? TRAINING_INFO[course.meta.job].job : null,
 			passMark: course.meta.quiz.passMark,
-			questions: course.meta.quiz.questions.length
+			questions: course.meta.quiz.draw ?? course.meta.quiz.questions.length,
+			pool: course.meta.quiz.questions.length,
+			beingChecked: beingChecked(course.meta)
 		},
 		lessons: course.meta.lessons.map((l, i) => {
 			const t = titles.get(l.guide) ?? titles.get(lessonSlug(course.slug, l.id));

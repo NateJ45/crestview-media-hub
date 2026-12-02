@@ -11,7 +11,13 @@ export const DRILL_IDS = [
 	'which-first',
 	'find-the-control',
 	'screens-on-cue',
-	'stream-check'
+	'stream-check',
+	'dim-room',
+	'shoot-or-skip',
+	'fix-the-cut',
+	'recap-clip',
+	'on-air',
+	'fix-or-flag'
 ] as const;
 export type DrillId = (typeof DRILL_IDS)[number];
 
@@ -30,7 +36,7 @@ export interface Drill {
 	paths: readonly string[];
 	/** The one real booth skill. */
 	skill: string;
-	icon: 'slides' | 'camera' | 'mic' | 'route' | 'live' | 'target';
+	icon: 'slides' | 'camera' | 'mic' | 'route' | 'live' | 'target' | 'image' | 'video' | 'flag';
 	hue: GameHue;
 	/** How it is played, in one line. */
 	how: string;
@@ -137,6 +143,78 @@ export const DRILLS: readonly Drill[] = [
 		how: 'Five short questions on going live, sound at home and shots. No clock.',
 		words:
 			'Five questions about the stream. Most have four answers to pick from; one asks you to put steps in order with up and down buttons.'
+	},
+	{
+		id: 'dim-room',
+		title: 'Dim room',
+		job: 'Photo',
+		paths: ['photo'],
+		skill: 'Set shutter, aperture and ISO for a dim church.',
+		icon: 'camera',
+		hue: 'gold',
+		how: 'Set the three dials for the moment, take the shot and read what it got. No clock.',
+		words:
+			'A drawn moment in a dim room and three settings, each with minus and plus buttons: shutter speed, aperture and ISO. Take the shot and every result is written in words: brightness, movement, grain and, for a group, the back row.'
+	},
+	{
+		id: 'shoot-or-skip',
+		title: 'Shoot or skip',
+		job: 'Photo',
+		paths: ['photo'],
+		skill: 'Know which moments to shoot, how, and which to leave alone.',
+		icon: 'image',
+		hue: 'gold',
+		how: 'Read the moment in the service and pick what you would do with the camera. No clock.',
+		words:
+			'A moment from a service, such as the room praying or a child reading, and four things you could do. Every choice says why once you have found the right one.'
+	},
+	{
+		id: 'fix-the-cut',
+		title: 'Fix the cut',
+		job: 'Video',
+		paths: ['video'],
+		skill: 'Spot the clip that lets a recap down before it goes out.',
+		icon: 'video',
+		hue: 'slate',
+		how: 'Read the brief, look along the drawn timeline and tap the clip with the problem. No clock.',
+		words:
+			'A short recap laid out as a row of clips. Each clip is also listed in words: what it shows, how long it runs, what you hear and whether it has captions. Pick the one that needs fixing.'
+	},
+	{
+		id: 'recap-clip',
+		title: 'Recap clip',
+		job: 'Video',
+		paths: ['video'],
+		skill: 'Choose the opening, captions, length and shape of a Sunday recap.',
+		icon: 'video',
+		hue: 'slate',
+		how: 'Five short questions on a recap for a phone feed, one of them an order. No clock.',
+		words:
+			'Five questions about making a short recap. Most have four answers to pick from, some with drawn frames that are also described in words; one asks you to put the shots in order with up and down buttons.'
+	},
+	{
+		id: 'on-air',
+		title: 'On air?',
+		job: 'Camera',
+		paths: ['camera'],
+		skill: 'Read the tally lamp and know what you may do with the camera.',
+		icon: 'live',
+		hue: 'sky',
+		how: 'Read the lamp (Live, Next or Off) and the moment, then pick what you would do. No clock.',
+		words:
+			'A camera tally lamp that says Live, Next or Off in words, a moment from the service and four things you could do with the camera.'
+	},
+	{
+		id: 'fix-or-flag',
+		title: 'Fix or flag',
+		job: 'All jobs',
+		paths: ['sound', 'pro', 'stream', 'camera', 'photo', 'video'],
+		skill: 'Decide what to fix now, what can wait, and when to get help.',
+		icon: 'flag',
+		hue: 'bronze',
+		how: 'Read what is not right and choose: fix it now, wait for a gap, get help or note it for after. No clock.',
+		words:
+			'Something is not right during a service. The same four choices every time, in the same order: fix it now, wait for a gap, get help now, or note it for after.'
 	}
 ];
 
@@ -162,7 +240,10 @@ export const DRILL_ICONS: readonly Drill['icon'][] = [
 	'mic',
 	'route',
 	'live',
-	'target'
+	'target',
+	'image',
+	'video',
+	'flag'
 ];
 
 /**
@@ -189,11 +270,13 @@ export function drillCard(d: Drill): DrillCard {
 
 /**
  * How many columns the drill grid uses at middle and wide widths: the most that divide the
- * number of cards evenly, so no row is left with an orphan (eight: two, then four).
+ * number of cards evenly, else that leave at least two on the last row, so no card is ever left
+ * alone (eight: two, then four; fourteen: two, then four with two on the last row).
  */
 export function drillColumns(n: number): { mid: number; wide: number } {
-	const fit = (choices: number[]) => choices.find((c) => n % c === 0) ?? choices[0];
-	return { mid: fit([2, 3]), wide: fit([4, 3, 5, 2]) };
+	const fit = (choices: number[]) =>
+		choices.find((c) => n % c === 0) ?? choices.find((c) => n % c !== 1) ?? choices[0];
+	return { mid: fit([2, 3]), wide: fit([4, 3, 5]) };
 }
 
 export const drillById = (id: string): Drill | undefined => DRILLS.find((d) => d.id === id);

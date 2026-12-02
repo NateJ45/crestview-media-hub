@@ -80,6 +80,92 @@ function wikiSql(p, now) {
 }
 
 const COURSE = 'seed-first-sunday';
+// Placeholder questions: one of each kind in the first lesson's check, then the exam pool.
+const BOOTH_CHECK = [
+	{
+		id: 'booth-one',
+		type: 'one',
+		prompt: 'Which of these is part of the booth?',
+		choices: ['The sound desk', 'The car park', 'The kettle'],
+		answer: 0,
+		why: 'The sound desk is the centre of the booth.',
+		checked: true
+	},
+	{
+		id: 'booth-many',
+		type: 'many',
+		prompt: 'Which of these are in the booth? Choose all that apply.',
+		choices: ['The slide computer', 'The camera switcher', 'A trampoline'],
+		answer: [0, 1],
+		why: 'The slide computer and the camera switcher both live there.',
+		checked: false
+	},
+	{
+		id: 'booth-order',
+		type: 'order',
+		prompt: 'Put these in the order you walk past them.',
+		choices: ['The door', 'The sound desk', 'The slide computer'],
+		why: 'You come in at the door, then the desk, then the computer.',
+		checked: false
+	}
+];
+
+const EXAM_POOL = [
+	{
+		id: 'first-step',
+		type: 'one',
+		prompt: 'What do you do first, ten minutes before the service?',
+		choices: ['Switch everything on', 'Start the stream', 'Go home'],
+		answer: 0,
+		why: 'Everything else needs power first.',
+		checked: true
+	},
+	{
+		id: 'who-to-ask',
+		type: 'one',
+		prompt: 'Something looks wrong. What now?',
+		choices: ['Ignore it', 'Ask a coordinator', 'Unplug everything'],
+		answer: 1,
+		why: 'Coordinators would rather hear early.',
+		checked: true
+	},
+	{
+		id: 'exam-many',
+		type: 'many',
+		prompt: 'Which of these belong on a pre-service list? Choose all that apply.',
+		choices: ['Check each microphone', 'Load the slides', 'Rearrange the chairs'],
+		answer: [0, 1],
+		why: 'Microphones and slides both need a check.',
+		checked: false
+	},
+	{
+		id: 'exam-order',
+		type: 'order',
+		prompt: 'Put the start of a service in order.',
+		choices: ['Switch on the desk', 'Check a microphone', 'Open the doors'],
+		why: 'Power first, then a test, then people arrive.',
+		checked: false
+	},
+	{
+		id: 'exam-one-a',
+		type: 'one',
+		prompt: 'Who can answer a question about the rota?',
+		choices: ['A coordinator', 'Nobody', 'The projector'],
+		answer: 0,
+		why: 'Coordinators run the rota.',
+		checked: false
+	},
+	{
+		id: 'exam-one-b',
+		type: 'one',
+		prompt: 'When is the best time to say you cannot make a Sunday?',
+		choices: ['As early as you can', 'On the morning', 'Never'],
+		answer: 0,
+		why: 'Early notice gives time to find cover.',
+		checked: false
+	}
+];
+
 const LESSONS = [
 	{
 		id: 'the-booth',
@@ -170,7 +256,9 @@ export function seedSql(now = new Date()) {
 		)
 	);
 
-	// Course document (published) with a two-question quiz.
+	// Course document (published): a three-question check on the first lesson (one of each kind)
+	// and an exam pool of six questions, four drawn per try. Some are left unchecked on purpose,
+	// so the review list has something in it.
 	out.push(
 		...documentSql(
 			'course',
@@ -186,27 +274,10 @@ export function seedSql(now = new Date()) {
 					id: l.id,
 					guide: `learn/${COURSE}/${l.id}`,
 					minutes: l.minutes,
-					links: []
+					links: [],
+					...(l.id === 'the-booth' ? { check: { questions: BOOTH_CHECK } } : {})
 				})),
-				quiz: {
-					passMark: 80,
-					questions: [
-						{
-							id: 'first-step',
-							prompt: 'What do you do first, ten minutes before the service?',
-							choices: ['Switch everything on', 'Start the stream', 'Go home'],
-							answer: 0,
-							why: 'Everything else needs power first.'
-						},
-						{
-							id: 'who-to-ask',
-							prompt: 'Something looks wrong. What now?',
-							choices: ['Ignore it', 'Ask a coordinator', 'Unplug everything'],
-							answer: 1,
-							why: 'Coordinators would rather hear early.'
-						}
-					]
-				}
+				quiz: { passMark: 85, draw: 4, questions: EXAM_POOL }
 			},
 			now
 		)
