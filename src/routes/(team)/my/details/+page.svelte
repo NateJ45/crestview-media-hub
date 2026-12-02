@@ -160,6 +160,7 @@
 						sem="away"
 						title="Sundays I'm away"
 						help="Mark the days you can't serve. On a day you already have a job, use &quot;I can't make it&quot; so the coordinators find cover."
+						state={awayCount ? `${awayCount} away` : 'None marked'}
 						pad="flush"
 					>
 						{#if awayMsg}<div class="hint">{@render note(awayMsg)}</div>{/if}
@@ -349,6 +350,7 @@
 						sem="learning"
 						title="My learning"
 						help="Where you are on each job's path."
+						state={data.learning.length === 1 ? '1 job' : `${data.learning.length} jobs`}
 						pad="flush"
 					>
 						<ul class="ui-list">

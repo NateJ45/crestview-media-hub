@@ -2,7 +2,11 @@
 	// "Sundays you could shadow": the next ordinary Sundays from the rota mirror, dates and service
 	// times only (no slot, gap or name). Each tile is a /try?sunday= link, so the shell opens the
 	// "Try a Sunday" dialog with that date filled in (and /try itself without scripts). A strip of
-	// date tiles, after the catalogue's calendar month strip. DESIGN.md "Recruiting blocks".
+	// date tiles, after the catalogue's calendar month strip. Round 2: below 768px the tiles are
+	// one swipeable strip (after the catalogue's bills-date-picker-widget): scroll-snap, the next
+	// tile peeking in from the edge so it reads as more, every tile a link so Tab walks it (the
+	// browser scrolls the focused one into view). From 768px the tiles sit in rows as before.
+	// DESIGN.md "Recruiting blocks".
 	import type { LiveData, ShadowSundaysBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { withAmPm } from '#lib/team.js';
@@ -22,15 +26,20 @@
 		{#if block.lede}<p class="lede"><InlineText text={block.lede} /></p>{/if}
 	</div>
 	{#if shown.length}
-		<ul class="tiles" role="list">
-			{#each shown as s (s.isoDate)}
+		<ul class="tiles" role="list" aria-label="Sundays you could shadow">
+			{#each shown as s, i (s.isoDate)}
 				<li>
 					<a class="tile" href="/try?sunday={s.isoDate}" aria-label="Shadow on Sunday, {s.date}">
-						<span class="month">{s.month}</span>
+						<span class="month">
+							{s.month}{#if i === 0}<span class="next">Next</span>{/if}
+						</span>
 						<span class="day">{s.day}</span>
 						<span class="dow">Sunday</span>
 						<span class="times">{times(s)}</span>
-						<span class="pick">Pick this one <Icon name="arrow-right" size={16} /></span>
+						<span class="pick">
+							Pick<span class="long">&nbsp;this one</span>
+							<Icon name="arrow-right" size={16} />
+						</span>
 					</a>
 				</li>
 			{/each}
@@ -80,17 +89,38 @@
 		color: var(--pub-ink);
 		font-weight: 600;
 	}
+	/* Phone: one strip that runs to the screen edge (out through the page gutter), tiles about
+	   2.4 to a screen so the third peeks in, snapping to the gutter line. */
 	.tiles {
 		list-style: none;
-		margin: 0;
-		padding: 0;
+		margin: 0 calc(-1 * var(--pub-gutter));
+		padding: var(--s-1) var(--pub-gutter) var(--s-3);
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-auto-flow: column;
+		grid-auto-columns: calc((100% - 2 * var(--pub-gutter) - 2 * var(--pub-grid-gap)) / 2.4);
 		gap: var(--pub-grid-gap);
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scroll-padding-inline: var(--pub-gutter);
+		scrollbar-width: none;
+	}
+	.tiles::-webkit-scrollbar {
+		display: none;
+	}
+	.tiles li {
+		scroll-snap-align: start;
+		min-width: 0;
 	}
 	@media (min-width: 768px) {
 		.tiles {
+			margin: 0;
+			padding: 0;
+			grid-auto-flow: row;
+			grid-auto-columns: auto;
 			grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+			overflow: visible;
+			scroll-snap-type: none;
 		}
 	}
 	.tile {
@@ -122,9 +152,28 @@
 	}
 	.tile:focus-visible {
 		outline: 3px solid var(--acc);
-		outline-offset: 2px;
+		outline-offset: -3px;
+	}
+	/* The nearest Sunday leads, like the picked day in a date strip: filled in the accent. */
+	.tiles li:first-child .tile {
+		background: color-mix(in srgb, var(--pub-accent) 14%, var(--pub-paper));
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pub-accent) 45%, var(--pub-rule));
+	}
+	.next {
+		justify-self: start;
+		padding: 2px var(--s-2);
+		border-radius: var(--r-pill);
+		font-size: var(--t-xs);
+		font-weight: 700;
+		color: var(--pub-ink);
+		background: color-mix(in srgb, var(--pub-accent) 30%, transparent);
 	}
 	.month {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-1);
 		font-size: var(--t-sm);
 		font-weight: 600;
 		color: var(--pub-quiet);
@@ -152,6 +201,15 @@
 		font-size: var(--t-sm);
 		font-weight: 700;
 		color: var(--acc);
+	}
+	/* A phone tile is narrow: "Pick" alone, so the arrow stays on its line. */
+	.long {
+		display: none;
+	}
+	@media (min-width: 768px) {
+		.long {
+			display: inline;
+		}
 	}
 	.pick :global(svg) {
 		transition: transform var(--dur-2) var(--ease-out);

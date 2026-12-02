@@ -13,8 +13,15 @@ const WIDTH = 500; // every glyph half an em wide (the font's DW)
 const hex = (s: string) =>
 	[...s].map((c) => c.charCodeAt(0).toString(16).padStart(4, '0')).join('');
 
-/** Build the PDF bytes. Each piece is drawn as one TJ, a space run as its own TJ (as Skia does). */
-export function pdf(lines: PdfTestLine[], opts: { flate?: boolean } = {}): Uint8Array {
+/**
+ * Build the PDF bytes. Each piece is drawn as one TJ, a space run as its own TJ (as Skia does).
+ * `packed` writes it the way Word and "Save as PDF" do (PDF 1.5): every object without a stream
+ * inside one compressed object stream, and a cross-reference stream instead of a trailer.
+ */
+export function pdf(
+	lines: PdfTestLine[],
+	opts: { flate?: boolean; packed?: boolean } = {}
+): Uint8Array {
 	const flate = opts.flate ?? true;
 	const chars = new Set<string>();
 	let content = 'q\n1 0 0 -1 0 792 cm\n';
@@ -58,6 +65,45 @@ export function pdf(lines: PdfTestLine[], opts: { flate?: boolean } = {}): Uint8
 	);
 	add(`<</Length ${cmapBytes.length} /Filter /FlateDecode>>`, cmapBytes);
 
+	if (opts.packed) {
+		const loose = objs.map((body, i) => ({ n: i + 1, body })).filter((o) => !streams[o.n]);
+		let offset = 0;
+		const index = loose
+			.map((o) => {
+				const at = offset;
+				offset += o.body.length + 1;
+				return `${o.n} ${at}`;
+			})
+			.join(' ');
+		const packedBytes = deflateSync(
+			Buffer.from(`${index}\n${loose.map((o) => o.body).join('\n')}\n`, 'latin1')
+		);
+		const out: Buffer[] = [Buffer.from('%PDF-1.5\n%\xe2\xe3\xcf\xd3\n', 'latin1')];
+		const put = (n: number, dict: string, stream: Buffer) =>
+			out.push(
+				Buffer.from(`${n} 0 obj\n${dict} stream\n`, 'latin1'),
+				stream,
+				Buffer.from('\nendstream\nendobj\n', 'latin1')
+			);
+		objs.forEach((body, i) => {
+			if (streams[i + 1]) put(i + 1, body, streams[i + 1]);
+		});
+		const stm = objs.length + 1;
+		put(
+			stm,
+			`<</Type /ObjStm /N ${loose.length} /First ${index.length + 1} /Length ${packedBytes.length} /Filter /FlateDecode>>`,
+			packedBytes
+		);
+		// The table itself is not read (objects are found by scanning); only its /Root is.
+		put(
+			stm + 1,
+			`<</Type /XRef /Size ${stm + 2} /W [1 2 1] /Root 1 0 R /Length 0>>`,
+			Buffer.alloc(0)
+		);
+		out.push(Buffer.from('startxref\n0\n%%EOF\n', 'latin1'));
+		return new Uint8Array(Buffer.concat(out));
+	}
+
 	const parts: Buffer[] = [Buffer.from('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n', 'latin1')];
 	objs.forEach((body, i) => {
 		const n = i + 1;
@@ -66,6 +112,38 @@ export function pdf(lines: PdfTestLine[], opts: { flate?: boolean } = {}): Uint8
 		if (s) parts.push(s, Buffer.from('\nendstream\nendobj\n', 'latin1'));
 	});
 	parts.push(Buffer.from(`trailer\n<</Size ${objs.length + 1} /Root 1 0 R>>\n%%EOF\n`, 'latin1'));
+	return new Uint8Array(Buffer.concat(parts));
+}
+
+/**
+ * A PDF with a plain one-byte font and no ToUnicode map (what some "Print to PDF" drivers
+ * write): the text is Windows-1252 bytes, with code 1 renamed to a bullet through /Differences.
+ * Lines hold only letters, digits, spaces and those bytes (no brackets or backslashes).
+ */
+export function plainFontPdf(lines: string[]): Uint8Array {
+	let content = '';
+	lines.forEach((text, i) => {
+		content += `BT\n/F1 12 Tf\n1 0 0 1 72 ${720 - i * 18} Tm\n(${text}) Tj\nET\n`;
+	});
+	const body = Buffer.from(content, 'latin1');
+	const objs = [
+		'<</Type /Catalog /Pages 2 0 R>>',
+		'<</Type /Pages /Kids [3 0 R] /Count 1>>',
+		'<</Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources <</Font <</F1 5 0 R>>>> /Contents 4 0 R>>',
+		`<</Length ${body.length}>>`,
+		'<</Type /Font /Subtype /TrueType /BaseFont /Placeholder /FirstChar 32 /LastChar 255 /Encoding <</Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [1 /bullet]>>>>'
+	];
+	const parts: Buffer[] = [Buffer.from('%PDF-1.4\n', 'latin1')];
+	objs.forEach((o, i) => {
+		if (i === 3)
+			parts.push(
+				Buffer.from(`4 0 obj\n${o} stream\n`, 'latin1'),
+				body,
+				Buffer.from('\nendstream\nendobj\n', 'latin1')
+			);
+		else parts.push(Buffer.from(`${i + 1} 0 obj\n${o}\nendobj\n`, 'latin1'));
+	});
+	parts.push(Buffer.from('trailer\n<</Size 6 /Root 1 0 R>>\n%%EOF\n', 'latin1'));
 	return new Uint8Array(Buffer.concat(parts));
 }
 

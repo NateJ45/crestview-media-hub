@@ -1,8 +1,10 @@
 <script lang="ts">
 	// Free guides from learn.ts (link-out only). The list itself stays in code; the block
-	// holds the heading words and which list to show.
+	// holds the heading words and which list to show, and how it shows (open, folded behind a
+	// row, or a browse row with its picture).
 	import type { GuidesBlock } from '#lib/blocks/types.js';
 	import FoldRow from './parts/FoldRow.svelte';
+	import GuidesBrowse from './parts/GuidesBrowse.svelte';
 	import GuidesFly from './parts/GuidesFly.svelte';
 	import GuidesByJob from './parts/GuidesByJob.svelte';
 	import GuidesCreative from './parts/GuidesCreative.svelte';
@@ -29,7 +31,9 @@
 	{/if}
 {/snippet}
 
-{#if block.fold === 'folded' && ['byJob', 'creative', 'general'].includes(block.variant)}
+{#if block.fold === 'browse' && ['byJob', 'creative', 'general'].includes(block.variant)}
+	<GuidesBrowse {block}>{@render body()}</GuidesBrowse>
+{:else if block.fold === 'folded' && ['byJob', 'creative', 'general'].includes(block.variant)}
 	<FoldRow title={block.title}>{@render body()}</FoldRow>
 {:else}
 	{@render body()}

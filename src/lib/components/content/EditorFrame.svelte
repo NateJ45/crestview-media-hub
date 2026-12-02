@@ -193,8 +193,8 @@
 		}
 		.frame:not(.wide) .side {
 			position: sticky;
-			top: calc(var(--rail-top, 0px) + 80px);
-			max-height: calc(100vh - var(--rail-top, 0px) - 96px);
+			top: calc(var(--rail-top, 0px) + var(--editor-top, 64px) + 16px);
+			max-height: calc(100vh - var(--rail-top, 0px) - var(--editor-top, 64px) - 32px);
 			overflow-y: auto;
 		}
 	}

@@ -20,6 +20,7 @@
 	import type { HeroBlock } from '#lib/blocks/types.js';
 	import { pickVideo } from '#lib/blocks/videos.js';
 	import { loadMotion } from '#lib/components/public/gsap.js';
+	import { LINE_RISE, LINE_SPLIT } from '#lib/components/public/scroll-reveal.js';
 	import { Button, IconButton } from '#lib/components/ui/index.js';
 	import { photos, photoSrc, photoSrcset } from '#lib/content/photos.js';
 
@@ -145,7 +146,7 @@
 						}
 						if (opening && !started) {
 							started = true;
-							const split = SplitText.create(h1!, { type: 'lines', mask: 'lines' });
+							const split = SplitText.create(h1!, { ...LINE_SPLIT });
 							const fills = target.querySelectorAll('.fill');
 							const tl = gsap.timeline({
 								defaults: { ease: 'power3.out' },
@@ -158,7 +159,7 @@
 								}
 							});
 							gsap.set(held, { opacity: 1 });
-							gsap.set(split.lines, { yPercent: 110 });
+							gsap.set(split.lines, { yPercent: LINE_RISE.yPercent });
 							gsap.set([ledeEl, actionsEl], { opacity: 0, y: 14 });
 							tl.fromTo(
 								target,
