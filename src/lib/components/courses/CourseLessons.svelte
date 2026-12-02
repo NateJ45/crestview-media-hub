@@ -10,6 +10,7 @@
 		nextId,
 		passed,
 		questions,
+		pool,
 		passMark,
 		tries
 	}: {
@@ -26,6 +27,8 @@
 		nextId: string | null;
 		passed: boolean;
 		questions: number;
+		/** The whole pool when a try draws fewer. */
+		pool?: number;
 		passMark: number;
 		tries: { score: number }[];
 	} = $props();
@@ -64,7 +67,8 @@
 			<span class="body">
 				<span class="title">Quiz</span>
 				<span class="sum">
-					{questions} questions. {passMark}% to pass, and you can take it as often as you like.
+					{questions} questions{pool && pool !== questions ? ` drawn from a pool of ${pool}` : ''}. {passMark}%
+					to pass, and you can take it as often as you like.
 				</span>
 				{#if tries.length}
 					<span class="lmeta">

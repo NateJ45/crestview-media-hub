@@ -11,6 +11,7 @@
 		jobLabel,
 		tone,
 		questions,
+		pool,
 		passMark,
 		best,
 		tries
@@ -21,6 +22,8 @@
 		jobLabel: string | null;
 		tone: Tone | null;
 		questions: number;
+		/** The whole pool when a try draws fewer. */
+		pool?: number;
 		passMark: number;
 		best: number | null;
 		tries: number;
@@ -49,7 +52,10 @@
 		{/if}
 		<div>
 			<dt>Quiz</dt>
-			<dd>{questions} questions, {passMark}% to pass, as often as you like</dd>
+			<dd>
+				{questions} questions{pool && pool !== questions ? ` drawn from a pool of ${pool}` : ''}, {passMark}%
+				to pass, as often as you like
+			</dd>
 		</div>
 		{#if best !== null}
 			<div>

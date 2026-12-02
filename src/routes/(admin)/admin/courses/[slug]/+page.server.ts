@@ -29,7 +29,7 @@ const blank = {
 	level: 'Beginner',
 	order: 0,
 	lessons: [],
-	quiz: { passMark: 80, questions: [] }
+	quiz: { passMark: 85, questions: [] }
 };
 
 export const load: PageServerLoad = async ({ params, locals, url }) => {

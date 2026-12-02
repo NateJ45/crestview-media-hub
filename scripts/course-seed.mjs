@@ -3,8 +3,13 @@
 //   node scripts/course-seed.mjs <draftsDir> <out.sql> [--force]
 //
 // <draftsDir>/<course-slug>/course.json (slug, title, summary, job, level, order, lessons
-// [{id, file, minutes, links}], quiz {passMark, questions}) plus one Markdown file per lesson
-// (frontmatter: title, summary, check). Writes, all owned by 'Import':
+// [{id, file, minutes, links, check?: {questions}}], quiz {passMark, draw?, questions}) plus one
+// Markdown file per lesson
+// (frontmatter: title, summary, check). Questions are {id, type: one|many|order (default one),
+// prompt, choices, answer, why, checked}: one = an index, many = a list of indexes, order = no
+// answer (the choices are written in the right order). Ids are unique across the whole course;
+// a lesson check has 1 to 6 questions; the exam pool up to 60 and `draw` of them are asked per
+// try. Old drafts (no type, no checked, no check) still work. Writes, all owned by 'Import':
 //   - a guide `learn` (Course lessons) and `learn/<course>` per course, area `course`;
 //   - one guide per lesson, `learn/<course>/<lesson id>`, area `course`;
 //   - the course document (kind `course`), published, meta = CourseMeta.
@@ -31,10 +36,52 @@ if (!draftsDir || !outFile) {
 }
 
 const ID = /^[a-z0-9-]{1,40}$/;
+const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
+const TYPES = ['one', 'many', 'order'];
+// Keep these in step with src/lib/courses.ts.
+const MAX_CHOICES = 8;
+const MAX_CHECK = 6;
+const MAX_QUESTIONS = 60;
+const DEFAULT_PASS_MARK = 85;
+const META_LIMIT = 100_000;
+
+/** One question as cleanQuestion in src/lib/courses.ts reads it; problems go to `problems`. */
+function cleanQuestion(q, where, seenIds) {
+	const type = q.type === undefined || q.type === null || q.type === '' ? 'one' : q.type;
+	if (!TYPES.includes(type)) problems.push(`${where}: type must be one, many or order`);
+	const choices = Array.isArray(q.choices) ? q.choices.map((x) => String(x).trim()) : [];
+	if (!ID.test(q.id ?? '') || seenIds.has(q.id))
+		problems.push(`${where}: bad or repeated id (ids are unique across the whole course)`);
+	seenIds.add(q.id);
+	const prompt = String(q.prompt ?? '').trim();
+	const why = String(q.why ?? '').trim();
+	if (!prompt) problems.push(`${where}: no prompt`);
+	if (choices.length < 2 || choices.length > MAX_CHOICES || choices.some((x) => !x))
+		problems.push(`${where}: needs 2 to ${MAX_CHOICES} choices`);
+	if (prompt.length > 400 || why.length > 400 || choices.some((x) => x.length > 200))
+		problems.push(`${where}: too long (prompt and why 400, a choice 200)`);
+	const out = { id: q.id, type, prompt, choices, why, checked: q.checked === true };
+	const inRange = (n) => Number.isInteger(n) && n >= 0 && n < choices.length;
+	if (type === 'one') {
+		if (!inRange(q.answer)) problems.push(`${where}: answer is not one of the choices`);
+		out.answer = q.answer;
+	} else if (type === 'many') {
+		const a = Array.isArray(q.answer) ? q.answer : [];
+		if (!a.length || new Set(a).size !== a.length || !a.every(inRange))
+			problems.push(`${where}: answer must be a list of distinct choice numbers`);
+		out.answer = [...a].sort((x, y) => x - y);
+	} else if (type === 'order') {
+		if (new Set(choices).size !== choices.length)
+			problems.push(`${where}: no two choices the same in an order question`);
+	}
+	return out;
+}
 const JOBS = ['camera', 'sound', 'pro', 'stream', 'photo', 'video'];
 const problems = [];
 const flags = [];
 const courses = [];
+let checkQuestionCount = 0;
+let uncheckedCount = 0;
 
 for (const dir of readdirSync(resolve(draftsDir)).sort()) {
 	const root = join(resolve(draftsDir), dir);
@@ -53,6 +100,8 @@ for (const dir of readdirSync(resolve(draftsDir)).sort()) {
 	if (!String(c.summary ?? '').trim()) problems.push(`${dir}: no summary`);
 	const lessons = [];
 	const seen = new Set();
+	// Question ids are unique across the whole course: lesson checks first, then the exam pool.
+	const qSeen = new Set();
 	for (const [i, l] of (c.lessons ?? []).entries()) {
 		const where = `${dir} lesson ${i + 1}`;
 		if (!ID.test(l.id ?? '') || l.id === 'quiz') problems.push(`${where}: bad id "${l.id}"`);
@@ -66,6 +115,16 @@ for (const dir of readdirSync(resolve(draftsDir)).sort()) {
 		for (const k of links)
 			if (!String(k.label ?? '').trim() || !/^https:\/\/\S+$/.test(String(k.href ?? '')))
 				problems.push(`${where}: a link needs a label and an https address`);
+		let check;
+		if (l.check !== undefined && l.check !== null) {
+			const cq = l.check.questions;
+			if (!Array.isArray(cq) || cq.length < 1 || cq.length > MAX_CHECK)
+				problems.push(`${where}: a check has 1 to ${MAX_CHECK} questions`);
+			else
+				check = {
+					questions: cq.map((q, n) => cleanQuestion(q, `${where} check question ${n + 1}`, qSeen))
+				};
+		}
 		const file = join(root, String(l.file ?? ''));
 		if (!l.file || !existsSync(file)) {
 			problems.push(`${where}: file "${l.file}" not found`);
@@ -79,6 +138,7 @@ for (const dir of readdirSync(resolve(draftsDir)).sort()) {
 			id: l.id,
 			minutes,
 			links: links.map((k) => ({ label: String(k.label).trim(), href: String(k.href).trim() })),
+			check,
 			title,
 			summary: String(meta.summary ?? '').trim(),
 			body: body.trim()
@@ -86,29 +146,23 @@ for (const dir of readdirSync(resolve(draftsDir)).sort()) {
 	}
 	if (!lessons.length) problems.push(`${dir}: no lessons`);
 	const quiz = c.quiz ?? {};
-	const passMark = quiz.passMark ?? 80;
+	const passMark = quiz.passMark ?? DEFAULT_PASS_MARK;
 	if (!Number.isInteger(passMark) || passMark < 50 || passMark > 100)
 		problems.push(`${dir}: passMark must be 50 to 100`);
-	const questions = [];
-	const qSeen = new Set();
-	for (const [i, q] of (quiz.questions ?? []).entries()) {
-		const where = `${dir} question ${i + 1}`;
-		const choices = Array.isArray(q.choices) ? q.choices.map((x) => String(x).trim()) : [];
-		if (!ID.test(q.id ?? '') || qSeen.has(q.id)) problems.push(`${where}: bad or repeated id`);
-		qSeen.add(q.id);
-		if (!String(q.prompt ?? '').trim()) problems.push(`${where}: no prompt`);
-		if (choices.length < 2 || choices.length > 6 || choices.some((x) => !x))
-			problems.push(`${where}: needs 2 to 6 choices`);
-		if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer >= choices.length)
-			problems.push(`${where}: answer is not one of the choices`);
-		questions.push({
-			id: q.id,
-			prompt: String(q.prompt ?? '').trim(),
-			choices,
-			answer: q.answer,
-			why: String(q.why ?? '').trim()
-		});
+	const poolIn = quiz.questions ?? [];
+	if (poolIn.length > MAX_QUESTIONS)
+		problems.push(`${dir}: the exam pool has at most ${MAX_QUESTIONS} questions`);
+	const questions = poolIn.map((q, i) => cleanQuestion(q, `${dir} question ${i + 1}`, qSeen));
+	let draw;
+	if (quiz.draw !== undefined && quiz.draw !== null) {
+		if (!Number.isInteger(quiz.draw) || quiz.draw < 1 || quiz.draw > Math.max(1, questions.length))
+			problems.push(`${dir}: draw must be a whole number from 1 to the number of questions`);
+		// Drawing every question is the same as no draw.
+		else if (quiz.draw < questions.length) draw = quiz.draw;
 	}
+	const all = [...lessons.flatMap((l) => l.check?.questions ?? []), ...questions];
+	checkQuestionCount += lessons.reduce((n, l) => n + (l.check?.questions.length ?? 0), 0);
+	uncheckedCount += all.filter((q) => !q.checked).length;
 	courses.push({
 		slug,
 		title: String(c.title ?? '').trim(),
@@ -117,15 +171,16 @@ for (const dir of readdirSync(resolve(draftsDir)).sort()) {
 			job: JOBS.includes(c.job) ? c.job : null,
 			// "team": "worship" puts the course under Worship team and opens it to the worship roles.
 			...(c.team === 'worship' ? { team: 'worship' } : {}),
-			level: c.level === 'Intermediate' ? 'Intermediate' : 'Beginner',
+			level: LEVELS.includes(c.level) ? c.level : 'Beginner',
 			order: Number.isInteger(c.order) ? c.order : 0,
 			lessons: lessons.map((l) => ({
 				id: l.id,
 				guide: `learn/${slug}/${l.id}`,
 				minutes: l.minutes,
-				links: l.links
+				links: l.links,
+				...(l.check ? { check: l.check } : {})
 			})),
-			quiz: { passMark, questions }
+			quiz: { passMark, ...(draw ? { draw } : {}), questions }
 		},
 		lessons
 	});
@@ -179,8 +234,10 @@ for (const c of courses) {
 		);
 
 	const meta = JSON.stringify(c.meta);
-	if (meta.length > 20_000) {
-		console.error(`${c.slug}: the course details are over 20,000 characters. Shorten the quiz.`);
+	if (meta.length > META_LIMIT) {
+		console.error(
+			`${c.slug}: the course details are over ${META_LIMIT.toLocaleString('en-US')} characters. Shorten the questions.`
+		);
 		process.exit(1);
 	}
 	const where = force ? '' : ` WHERE documents.updated_by = ${s(IMPORT_NAME)}`;
@@ -195,8 +252,9 @@ const lessonCount = courses.reduce((n, c) => n + c.lessons.length, 0);
 const questionCount = courses.reduce((n, c) => n + c.meta.quiz.questions.length, 0);
 console.log(`Wrote ${outFile}`);
 console.log(
-	`  ${courses.length} courses, ${lessonCount} lessons, ${questionCount} questions${force ? ', --force' : ''}`
+	`  ${courses.length} courses, ${lessonCount} lessons, ${questionCount} questions, ${checkQuestionCount} check questions${force ? ', --force' : ''}`
 );
+console.log(`  ${uncheckedCount} questions not checked by a person yet`);
 if (flags.length) {
 	console.log(`  check: flags (${flags.length}):`);
 	for (const f of flags) console.log(`    - ${f}`);
