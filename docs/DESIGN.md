@@ -2133,6 +2133,10 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 - **Stream pictures** (`stream/StreamScene`): one horizon (the floor at 62 of 90), one line weight (`--sc-line`), the scene tokens at the top of the component, a soft camera vignette and safe-frame corners on every view; wide, pulpit, choir and font are distinct enough to choose between.
 - **Don't:** add a trainer to `academyTabs`, show more than one lead trainer card, use `Segmented` or a button for a trainer mode, or word the chip or the practice note any other way.
 
+## Home modules (2026-12-02, TEAMS-PLAN step 4a)
+
+With `teamFocus` on, `/my` is a `.dash` grid of headed `Card`s from `src/lib/home` (`HomeModules.svelte`). Desktop: the greeting (a flat card, with cover asks and open jobs under it, `align-self: start` so it never stretches into an empty box) beside the lifted next-Sunday ticket, which is the one lead; then the later Sundays, New since (`s-5`), Your team this week (`s-8`), help (`s-4`), the month band (`s-12`) and Get set up, with `grid-auto-flow: dense` so a short row is filled. Phone: one column in module order. A module with nothing to say is not drawn; "All caught up" is one quiet `pad="line"` card, said once. No zero tile (a zero count is left out), nothing red, no maker on posts, pictures only when cleared. Icons and hues come from `semantics.ts`. Steps 4b to 4d add resume, note, invite and Sunday mode as new blocks.
+
 ## Tours and tips (`src/lib/tours/`, `components/tours/`)
 
 One engine, no dependency. A step points at an element by `data-tour="<key>"` (space-separated when one element serves two), never by class or text.

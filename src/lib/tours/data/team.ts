@@ -6,7 +6,9 @@ export const teamTours: Tour[] = [
 	{
 		id: 'my-sundays',
 		// 2: lighter My Sundays (ACADEMY-PLAN phase 5): dates and the calendar are in My details.
-		version: 2,
+		// 3: the home base (TEAMS-PLAN step 4a): "What is new" and "Your team this week" cards, shown
+		// only while the hub setting teamFocus is on (a step whose target is absent is left out).
+		version: 3,
 		kind: 'page',
 		name: 'My Sundays',
 		cap: 'team.enter',
@@ -28,6 +30,18 @@ export const teamTours: Tour[] = [
 				target: 'next-sundays',
 				title: 'What comes after',
 				body: 'Your later Sundays. You can offer a swap from here too.',
+				place: 'top'
+			},
+			{
+				target: 'home-new-since',
+				title: 'What is new',
+				body: 'Anything added since you last looked: news, guides, courses and new faces. It says so when you are all caught up.',
+				place: 'top'
+			},
+			{
+				target: 'home-team-week',
+				title: 'Your team this week',
+				body: 'What your team has done and what is coming up. These cards follow the teams you are on.',
 				place: 'top'
 			},
 			{

@@ -25,6 +25,12 @@ import { hereState } from '#lib/server/arrivals.js';
 import { feedLinks } from '#lib/server/calendar-feed.js';
 import { firstRunFor } from '#lib/server/first-run.js';
 import { newcomerFor } from '#lib/server/newcomer.js';
+import { teamFocusOnFor } from '#lib/server/hub-settings.js';
+import { currentRun } from '#lib/server/live.js';
+import { personKey } from '#lib/server/person-key.js';
+import { homeNext, homeTeams, loadHomeData } from '#lib/server/home-data.js';
+import { modulesFor, type HomeModule } from '#lib/home/index.js';
+import { showFirstRun } from '#lib/first-run.js';
 import type { FirstRunState } from '#lib/first-run.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -60,12 +66,27 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	}));
 	// "I'm here" (ARRIVALS = on only): today's window and your own check-in, read only.
 	const here = arrivalsOn(env) ? await hereState(env.DB, rota).catch(() => null) : null;
+	const withFirst = withFirstSunday(sundays, newcomer.plan, today);
+	// Home base (docs/TEAMS-PLAN.md): only while the hub setting teamFocus is on. Off, none of
+	// this runs and /my is exactly what it was.
+	const home = (await teamFocusOnFor(env.DB))
+		? await homeFor(locals, {
+				rota,
+				today,
+				sundays: withFirst,
+				plan: newcomer.plan,
+				welcome: !!newcomer.welcome,
+				firstRun,
+				calendar: !!calendar
+			})
+		: null;
 	return {
+		home,
 		here,
 		newcomer,
 		today,
 		// A newcomer's planned first Sunday also shows in "Your next Sundays".
-		sundays: withFirstSunday(sundays, newcomer.plan, today),
+		sundays: withFirst,
 		team,
 		requests,
 		cover,
@@ -76,6 +97,54 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		firstRun
 	};
 };
+
+/** The home base's modules for this person (teamFocus on). Never throws: home falls back to []. */
+async function homeFor(
+	locals: App.Locals,
+	i: {
+		rota: string;
+		today: string;
+		sundays: Parameters<typeof homeNext>[0];
+		plan: Parameters<typeof homeNext>[1];
+		welcome: boolean;
+		firstRun: FirstRunState;
+		calendar: boolean;
+	}
+): Promise<{ modules: HomeModule[]; installHint: boolean } | null> {
+	try {
+		const now = new Date();
+		const teams = await homeTeams(
+			env.DB,
+			{ rota: i.rota, email: locals.user?.email ?? '', roles: locals.roles },
+			i.today
+		);
+		const run = await currentRun(env.DB, now).catch(() => null);
+		const setUp = i.welcome
+			? null
+			: showFirstRun(i.firstRun, i.calendar)
+				? 'card'
+				: !i.firstRun.done.some((s) => s === 'home-screen' || s === 'install-hint')
+					? 'install'
+					: null;
+		const data = await loadHomeData(env.DB, {
+			rota: i.rota,
+			key: personKey(locals),
+			roles: locals.roles,
+			teams,
+			today: i.today,
+			now,
+			live: run?.state === 'live',
+			next: homeNext(i.sundays, i.plan, i.today),
+			welcome: i.welcome,
+			setUp
+		});
+		const modules = modulesFor({ person: { rota: i.rota, roles: locals.roles, teams }, now, data });
+		return { modules, installHint: setUp === 'install' };
+	} catch (e) {
+		console.error('[home] load failed', (e as Error).message);
+		return null;
+	}
+}
 
 export const actions: Actions = {
 	// The person is always the signed-in one, never a form field.
