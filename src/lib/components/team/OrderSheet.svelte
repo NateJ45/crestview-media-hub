@@ -46,6 +46,7 @@
 		indexFromHash,
 		inspectorJobs,
 		pickColumns,
+		fitGrid,
 		keyToStep,
 		sectionChips,
 		sectionIcon,
@@ -230,11 +231,16 @@
 		}))
 	);
 	/** Columns for the tiles: balanced so the last row is not an orphan (see pickColumns). */
-	const cols = $derived(
-		gridW > 0
-			? pickColumns(items.length, gridW - 10, gridH - 10, { minTile: 150, niceTile: 160 })
-			: 0
-	);
+	const fit = $derived.by(() => {
+		if (gridW <= 0) return { cols: 0, compact: false };
+		const o = { minTile: 150, niceTile: 160 };
+		// The desktop console has a fixed height: rows go compact before the grid scrolls. Below
+		// 1024px the page scrolls and the tiles keep their usual height.
+		return wide
+			? fitGrid(items.length, gridW - 10, gridH - 10, o)
+			: { cols: pickColumns(items.length, gridW - 10, gridH - 10, o), compact: false };
+	});
+	const cols = $derived(fit.cols);
 	const title = $derived(anyWeek ? "This Sunday's order" : 'The usual order');
 	const lede = $derived(
 		anyWeek
@@ -631,7 +637,14 @@
 						</nav>
 
 						<div class="centre">
-							<div class="strip" role="group" aria-label="Sections" use:edgeFade>
+							<!-- One section has nothing to jump between: the row goes to the tiles. -->
+							<div
+								class="strip"
+								class:lone={chips.length < 2}
+								role="group"
+								aria-label="Sections"
+								use:edgeFade
+							>
 								{#each chips as c (c.title)}
 									<button
 										type="button"
@@ -656,6 +669,7 @@
 							<div class="grid-scroll" bind:clientWidth={gridW} bind:clientHeight={gridH}>
 								<ul
 									class="cells"
+									class:compact={fit.compact}
 									data-tour="cue-grid"
 									style:grid-template-columns={cols ? `repeat(${cols}, minmax(0, 1fr))` : undefined}
 									bind:this={gridEl}
@@ -1666,7 +1680,8 @@
 		}
 		.console {
 			flex: 1 1 0;
-			min-height: 26rem;
+			/* Compact rows fit three rows of tiles in this, so a short window does not scroll the page. */
+			min-height: 20rem;
 			grid-template-columns: minmax(0, 1fr) 17rem;
 			grid-template-rows: minmax(0, 1fr);
 			align-items: stretch;
@@ -1695,6 +1710,22 @@
 			height: 100%;
 			grid-auto-rows: minmax(7.5rem, 1fr);
 			grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+		}
+		/* A short window: compact rows (COMPACT_ROW in cue-grid.ts) so every item shows at once.
+		   The title keeps 16px and two lines; the detail line is in the inspector. */
+		.cells.compact {
+			grid-auto-rows: minmax(5.5rem, 1fr);
+		}
+		.cells.compact :global(.t-title) {
+			font-size: var(--t-base);
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+		}
+		.cells.compact :global(.t-detail) {
+			display: none;
+		}
+		.strip.lone {
+			display: none;
 		}
 		.pbtn {
 			padding: 0 var(--s-3);
