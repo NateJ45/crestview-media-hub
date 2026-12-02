@@ -660,6 +660,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `YearStrip`         | `days: {date, state}[]`, `label`, `today?`                                                                                                                                                                                                    | One block per service day of the year ("Your year" on `/my`): served solid sky, ahead outlined, away hatched, not on quiet; shape differs as well as colour, a key in words, each block's words for screen readers, the next one ringed. Wraps; never scrolls sideways. Blocks rise in 6ms apart, still under reduced motion.                                                                                                                                                              |
 | `Menu`              | `label? "More"`, `icon?`, `items: {label, href?, onselect?, danger?}[]`                                                                                                                                                                       | Extra actions behind a worded button, or with `icon="more"` behind a 32px icon trigger (its `label` is the aria-label and tooltip). Arrows and Esc.                                                                                                                                                                                                                                                                                                                                        |
 | `DetailPanel`       | `bind:open`, `title`, `footer?`, `closeLabel?`                                                                                                                                                                                                | A record beside its list: right panel from 1024px; below, a bottom sheet with a drag handle and a worded Close button (drag is an extra).                                                                                                                                                                                                                                                                                                                                                  |
+| `ListPane`          | `label`, `items` (`key`, `href`, `title`, `meta?`, `badge?`, `thumb?`), `current?`, `all?`, `search?`                                                                                                                                         | A record's siblings beside it, wrapping the record page (DESIGN.md "List pane"): from 60rem of content width a 17rem sticky column; narrower, only the record.                                                                                                                                                                                                                                                                                                                             |
 | `FormLayout`        | `wide?`, `title?`, `lede?`, `actions?`                                                                                                                                                                                                        | A form page in a 720px (960 `wide`) column; `.form-row` for two fields across. Inside your own `<form>`.                                                                                                                                                                                                                                                                                                                                                                                   |
 | `ListRow`           | `title`, `meta?`, `href?`, `current?`, `leading?` snippet, `trailing?` snippet, `status?` snippet (a `Badge` under the detail)                                                                                                                | Rows inside `<ul class="ui-list">` (often in a `flush` Card). `href` gives one link per row with a chevron; `trailing` for badges or a button when there is no `href`; on a phone it stays on the row while the text keeps 5.5rem, else drops to its own line at the right.                                                                                                                                                                                                                |
 | `IconButton`        | `icon`, `label` (required), `href?`, `variant? quiet\|danger`                                                                                                                                                                                 | An icon-only action, 32px (44px on touch). `label` is the aria-label and the tooltip. Row and toolbar actions only; a main action gets a worded `Button`.                                                                                                                                                                                                                                                                                                                                  |
@@ -831,6 +832,32 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`, `D
   logic is `ui/zero.ts`, tested in `ui/zero.spec.ts`.
 - **Text stays HTML** (crisp at any width); screen readers get a table (`caption`, one row per
   item) and the drawing is hidden. Bars grow over `--dur-3`, 30ms apart; none under reduced motion.
+
+## List pane (2026-12-02)
+
+**List pane** (`ui/ListPane`): when a coordinator opens one record from a list (a person, a job's
+wording, a training-links list, a picture), the list they came from stays on the left so they can
+hop to the next one without going back (pattern taken from Sanity's Structure panes, the record
+beside its list in Revolut, and Fey's outlined current row; the look is the hub's own). It is a
+list of RECORDS, never of pages: destinations stay in the sidebar and the tabs ("One navigation").
+
+- **Where:** a `+layout.svelte` in the record's folder (`people/[name]`, `content/jobs/[key]`,
+  `content/links/[list]`, `media/[id]`) wraps the page in `<ListPane>`; its `+layout.server.ts`
+  loads the rows, calls `requireCan` itself and never reads `params`, so moving between records
+  does not run it again. Saving a record re-runs it (form actions invalidate every load).
+- **Width:** a container query, so Large text and the sidebar count: from 60rem of content width
+  (about 1280px at Standard text) a 17rem column, sticky under the rail and scrolling by itself;
+  narrower (tablets and phones) only the record is drawn and its back link does the job. Nothing
+  scrolls sideways at 320px. Editors keep their full width below 1280px.
+- **Rows:** title (two lines at most), an optional one-line `meta`, an optional chip in words
+  (beside the title, or under it when the row has a picture), an optional decorative `thumb`. The
+  row on screen has `aria-current="page"`, the `--youbg` wash and a `--sky` edge, and is kept in
+  view inside the pane, never by scrolling the page. Arrows, Home and End move between rows. More
+  than eight rows gets a "Find" box. `all` links to the whole list as its own page ("Table", "Grid").
+- **Where not:** dashboards and grids (Today, Schedule, Insights) keep the width; stage boards and
+  the inbox already put the record beside the list in a `DetailPanel`; focused writing (guides,
+  public pages) keeps its calm screen. Moving from one person to the next shows no Skeleton.
+- Tested in `list-pane.spec.ts`.
 
 ## Page aside and interactive charts (2026-11-29)
 
