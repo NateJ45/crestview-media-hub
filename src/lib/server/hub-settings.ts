@@ -12,6 +12,7 @@ import {
 	SETTINGS_TITLE,
 	mergeHubSettings,
 	youthOn,
+	teamFocusOn,
 	type HubSettings
 } from '#lib/hub-settings.js';
 import {
@@ -41,6 +42,15 @@ export async function getHubSettings(db: D1Database): Promise<HubSettings> {
 export async function youthAccountOn(db: D1Database): Promise<boolean> {
 	try {
 		return youthOn(await getHubSettings(db));
+	} catch {
+		return false;
+	}
+}
+
+/** Is team focus on? Never throws: any error reads as off (everyone sees the hub as today). */
+export async function teamFocusOnFor(db: D1Database): Promise<boolean> {
+	try {
+		return teamFocusOn(await getHubSettings(db));
 	} catch {
 		return false;
 	}

@@ -408,7 +408,14 @@ export function seedSql(now = new Date()) {
 	// youth cards sit on this week's youth board: waiting for a check, sent back with a note,
 	// approved (Ready to post) and posted. Placeholder names and words only.
 	out.push(
-		...documentSql('settings', 'hub', 'Hub settings', '', { youthAccount: true }, now),
+		...documentSql(
+			'settings',
+			'hub',
+			'Hub settings',
+			'',
+			{ youthAccount: true, teamFocus: true },
+			now
+		),
 		`INSERT INTO role_grants (subject, kind, role, granted_by, granted_at, name) SELECT 'jordan@example.com', 'email', 'youthCreator', ${q(SEED_NAME)}, ${at}, 'Jordan' WHERE NOT EXISTS (SELECT 1 FROM role_grants WHERE kind = 'email' AND subject = 'jordan@example.com' AND role = 'youthCreator' AND revoked_at IS NULL);`,
 		`INSERT INTO role_grants (subject, kind, role, granted_by, granted_at, name) SELECT 'pat@example.com', 'email', 'youthApprover', ${q(SEED_NAME)}, ${at}, 'Pat' WHERE NOT EXISTS (SELECT 1 FROM role_grants WHERE kind = 'email' AND subject = 'pat@example.com' AND role = 'youthApprover' AND revoked_at IS NULL);`
 	);

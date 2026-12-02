@@ -219,6 +219,19 @@ To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
   grants stay in the database, unused.
 - **Local testing:** the dev seed turns it on in the local database only.
 
+## Team focus (default off)
+
+- **Where:** `/admin/content/settings`, the yes/no control "Team focus" (hub setting `teamFocus`,
+  saved and live at once, with history). Default **off**; `teamFocusOnFor` reads any error as off.
+- **What it does** (`docs/TEAMS-PLAN.md`): each person's teams order the sidebar, the phone bar and
+  the home (`/my`); pages they may open but that are not their teams sit under More, "Other
+  teams". It never opens or closes a page: capabilities stay the only lock.
+- **Before turning it on:** check the personas with "What this person sees" on
+  `/admin/people/roles` and the home with "Show this home as of". Never between Saturday noon and
+  Sunday 1pm.
+- **Off again:** one tap; everyone sees the hub as before. Stored team rows stay, unused by the frame.
+- **Local testing:** the dev seed turns it on in the local database only.
+
 ## Notifications by email (a plan only, nothing built)
 
 - **"View in the hub" in the emails**: pass `viewInHub` where `POST /api/emails` builds them
