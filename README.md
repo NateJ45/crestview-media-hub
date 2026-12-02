@@ -568,6 +568,9 @@ appears (`UpdateNotice`). It also looks for an update when the app comes back to
 A page that is already the new version (a refresh after a deploy, since pages come from the
 network first) asks the waiting worker its build (`version` message) and switches it in
 quietly, with no notice and no reload; the notice is only for a page older than the worker.
+On the public pages (the `(public)` group, `isPublicRoute` in `site/helpers.ts`) the notice never
+shows: the waiting worker is taken quietly on the next click to another page, which then loads in
+full on the new version (in-page jumps and Back are left alone). Nothing swaps mid-read.
 
 ### Push
 

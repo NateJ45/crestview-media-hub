@@ -107,3 +107,12 @@ const PAGE_SLUG_BY_PATH: Record<string, string> = {
 export function editSlugFor(pathname: string): string | null {
 	return PAGE_SLUG_BY_PATH[pathname.replace(/(.)\/+$/, '$1')] ?? null;
 }
+
+/**
+ * Is this route one of the public pages (the `(public)` group: home, the inner pages, /try,
+ * sign in)? There a waiting update never shows the "New version ready" notice: it is taken
+ * quietly on the next navigation instead (UpdateNotice.svelte).
+ */
+export function isPublicRoute(routeId: string | null | undefined): boolean {
+	return !!routeId && (routeId === '/(public)' || routeId.startsWith('/(public)/'));
+}
