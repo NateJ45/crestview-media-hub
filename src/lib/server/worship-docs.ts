@@ -15,6 +15,7 @@ import {
 	parseBlocking,
 	parseOrder,
 	parsePdfOrder,
+	parseTraditionalPdf,
 	WORSHIP_KINDS,
 	WORSHIP_SERVICES,
 	type Parsed,
@@ -149,9 +150,10 @@ export async function parseFile(
 	service: ServiceName = 'Traditional'
 ): Promise<Parsed | null> {
 	if (extOf(fileName) === 'pdf') {
-		if (kind !== 'order' || service !== 'Contemporary') return null;
+		if (kind !== 'order') return null;
 		const lines = await readPdfLines(bytes);
-		return lines ? parsePdfOrder(lines) : null;
+		if (!lines) return null;
+		return service === 'Contemporary' ? parsePdfOrder(lines) : parseTraditionalPdf(lines);
 	}
 	if (extOf(fileName) !== 'docx') return null;
 	const blocks = await readDocx(bytes);
@@ -345,7 +347,12 @@ export function weekDocs(docs: WorshipDoc[]): WeekDocs {
 	const order: WeekDocs['order'] = {};
 	let blocking: WorshipDoc | null = null;
 	const newer = (a: WorshipDoc | null | undefined, b: WorshipDoc) =>
-		!a || b.receivedAt > a.receivedAt ? b : a;
+		// The newest wins; files from one email tie, and the Word copy is the better read.
+		!a ||
+		b.receivedAt > a.receivedAt ||
+		(b.receivedAt === a.receivedAt && extOf(b.fileName) === 'docx' && extOf(a.fileName) !== 'docx')
+			? b
+			: a;
 	for (const d of docs) {
 		if (d.status !== 'active') continue;
 		files[d.service].push(d);

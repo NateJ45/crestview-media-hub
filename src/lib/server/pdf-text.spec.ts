@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePdfOrder, weekOrder, type PdfLine } from '#lib/worship.js';
+import { parsePdfOrder, parseTraditionalPdf, weekOrder, type PdfLine } from '#lib/worship.js';
 import { readPdfLines } from './pdf-text';
 import { pdf, SAMPLE_PDF_ORDER } from './pdf.testutil';
 
@@ -135,5 +135,80 @@ describe('parsePdfOrder', () => {
 		expect(Object.keys(items[2].cues).length).toBeGreaterThan(0);
 		// The meditation is not the sermon: no sermon cues on it.
 		expect(items[3].cues).toEqual({});
+	});
+});
+
+describe('format drift (placeholder text only)', () => {
+	const head = [
+		line(54, 'Welcome Video', '[On screens]'),
+		line(54, 'Opening Song -', 'led by Worship Team, [Full Chancel]'),
+		line(54, 'Prayer of Reflection', 'Pat [Right Chancel]')
+	];
+	const tail = [
+		line(54, 'Sermon - Placeholder Title: Book 1', 'Pastor Sam [Center Chancel]'),
+		line(54, 'Blessing -', 'Pastor Sam')
+	];
+
+	it('skips a prayer printed at the margin under its item instead of dropping the week', () => {
+		const order = parsePdfOrder([
+			...head,
+			line(90, 'Placeholder prayer words, said together by all of us and'),
+			line(54, 'continued on a second line at the margin.'),
+			line(54, '(pause for silence)... and the last words of it.'),
+			line(90, 'Placeholder Lord prayer line one.'),
+			...tail
+		])!;
+		expect(order.items.map((i) => i.heading)).toEqual([
+			'WELCOME VIDEO',
+			'OPENING SONG',
+			'PRAYER OF REFLECTION',
+			'SERMON',
+			'BLESSING'
+		]);
+		expect(order.items[2].notes).toEqual([]);
+	});
+
+	it('still gives up on a liturgy or numbered line at the margin', () => {
+		expect(parsePdfOrder([...head, line(54, 'Leader: Placeholder call'), ...tail])).toBeNull();
+		expect(parsePdfOrder([...head, line(54, '1. Placeholder'), ...tail])).toBeNull();
+	});
+
+	it('reads a Traditional order that came only as a PDF, leaving words to be said out', () => {
+		const t = (x: number, ...s: string[]): PdfLine => ({ x, size: 14, segments: s });
+		const order = parseTraditionalPdf([
+			t(250, 'December 6, 2026'),
+			t(165, '11AM Traditional Worship'),
+			t(72, 'WELCOME', 'Pastor Sam'),
+			t(72, 'CALL TO WORSHIP (From Psalm 1)', 'Pastor Sam'),
+			t(72, 'Leader:', 'Placeholder call'),
+			t(72, 'ALL:', 'Placeholder answer'),
+			t(72, 'RESPONSE OF PRAISE(126)', 'Placeholder Hymn', 'Choir + ALL'),
+			t(170, 'Placeholder sung words one,'),
+			t(72, 'HYMN OF PRAISE(135) Placeholder Hymn Two Choir + All'),
+			t(72, 'LIGHTING OF THE ADVENT CANDLE - (walk up)', 'Pat'),
+			t(72, 'and a wrapped reading line at the margin'),
+			t(534, '1'),
+			t(72, 'BLESSING', 'Pastor Sam')
+		])!;
+		expect(order.items.map((i) => [i.heading, i.title, i.who, i.hymn])).toEqual([
+			['WELCOME', '', 'Pastor Sam', null],
+			['CALL TO WORSHIP', '', 'Pastor Sam', null],
+			['RESPONSE OF PRAISE', 'Placeholder Hymn', 'Choir + ALL', '126'],
+			['HYMN OF PRAISE', 'Placeholder Hymn Two', 'Choir + All', '135'],
+			['LIGHTING OF THE ADVENT CANDLE', '', 'Pat', null],
+			['BLESSING', '', 'Pastor Sam', null]
+		]);
+		expect(order.items[4].notes).toEqual(['walk up']);
+	});
+
+	it('does not take a liturgy sheet with too few headings for an order', () => {
+		const t = (x: number, ...s: string[]): PdfLine => ({ x, size: 14, segments: s });
+		expect(
+			parseTraditionalPdf([
+				t(250, 'Advent Candle Liturgy'),
+				t(72, 'LIGHTING OF THE ADVENT CANDLE', 'Pat'),
+				t(72, 'Pat: Placeholder words said by one person.')
+			])
+		).toBeNull();
 	});
 });
