@@ -116,6 +116,41 @@
 		menuOpen = false;
 	}
 
+	// The marked pill slides from the item it leaves to the one it lands on as the visitor
+	// scrolls (a FLIP: the new pill starts over the old one's box and settles, 240ms, springy).
+	// Scrolling starts no view transition, so this is how the glide happens on home; during a
+	// page change the view transition already moves `dock-indicator`, so this stands aside.
+	// A pill with nothing to slide from fades in. Reduced motion: it just appears. The old box is
+	// read in `measure`, just before the section changes (by `destroy` it is already gone).
+	let lastPill: { rect: DOMRect; at: number } | null = null;
+	function glide(node: HTMLElement) {
+		queueMicrotask(() => {
+			const from = lastPill && performance.now() - lastPill.at < 120 ? lastPill.rect : null;
+			if (reduced() || !node.isConnected || typeof node.animate !== 'function') return;
+			let inVt = false;
+			try {
+				inVt = document.documentElement.matches(':active-view-transition');
+			} catch {
+				/* older browsers: no such selector */
+			}
+			if (inVt) return;
+			const to = node.getBoundingClientRect();
+			if (!from || !to.width) {
+				node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+				return;
+			}
+			const dx = from.left - to.left;
+			const sx = from.width / to.width;
+			node.animate(
+				[
+					{ transform: `translateX(${dx}px) scaleX(${sx})`, transformOrigin: 'left center' },
+					{ transform: 'none', transformOrigin: 'left center' }
+				],
+				{ duration: 240, easing: 'cubic-bezier(0.34, 1.4, 0.64, 1)' }
+			);
+		});
+	}
+
 	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
 	// Every home block id, in page order; '' = above the first (the top).
 	const IDS = ['why', 'jobs', 'path', 'sunday', 'moments', 'team', 'questions', 'roles', 'join'];
@@ -151,7 +186,12 @@
 			return el ? [{ id, top: el.getBoundingClientRect().top }] : [];
 		});
 		const section = currentSection(tops, innerHeight);
-		here = dockOwner(section);
+		const owner = dockOwner(section);
+		if (owner !== here) {
+			const old = navEl?.querySelector('.pill');
+			lastPill = old ? { rect: old.getBoundingClientRect(), at: performance.now() } : null;
+		}
+		here = owner;
 		pastHero = section !== '';
 		const join = tops.find((t) => t.id === 'join');
 		joinInView = !!join && join.top < innerHeight * 0.75;
@@ -195,7 +235,11 @@
 					class:fill={item.section === 'join' && joinFilled}
 					aria-current={on ? (item.section ? 'location' : 'page') : undefined}
 				>
-					{#if on}<span class="pill" aria-hidden="true"></span>{/if}
+					{#if on}{#if inPanel}<span class="pill" aria-hidden="true"></span>{:else}<span
+								class="pill"
+								aria-hidden="true"
+								use:glide
+							></span>{/if}{/if}
 					<span class="sw s1" aria-hidden="true"></span>
 					<span class="sw s2" aria-hidden="true"></span>
 					<span class="ic"><Icon name={item.icon} size={22} /></span>

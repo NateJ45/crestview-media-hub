@@ -894,40 +894,68 @@ a {
 	animation-timing-function: var(--ease-spring);
 }
 
-/* Public page transitions (data-vt="public", set in the root layout when BOTH ends are public
-   pages). Forward: the old page steps back (scale .96, dims over the navy) while the new one
-   opens from a rounded frame to full screen (clip-path, 420ms). Back: the page on top closes
-   into the frame and the one beneath comes forward. The Dock and the corners keep their own
-   names (above) and hold still. Reduced motion never starts a transition. */
-:root[data-vt='public']::view-transition {
+/* Public page transitions (data-vt, set in the root layout when BOTH ends are public pages;
+   DESIGN.md "Public page transitions"). Three parts, each about 250ms or less.
+   - frame: the old page steps back (scale .96, dims over the navy, 220ms) while the new one opens
+     from a rounded frame to full screen (clip-path, 260ms, 40ms in). Back: the page on top closes
+     into the frame and the one beneath comes forward.
+   - carry-over (with frame): the tapped link morphs into the next page's h1 (pub-title) and the
+     picture on its card grows into the next hero (pub-photo), over the opening frame.
+   - sheet-in / sheet-out: sign in rises over the page like a sheet (a clip from 70% down plus a
+     48px lift) while the page sinks up and back, and drops away again on the way out, whichever
+     way history goes.
+   The Dock and the corners keep their own names (above) and hold still. Reduced motion never
+   starts a transition. */
+:root[data-vt]::view-transition {
 	background: var(--chrome);
 }
-:root[data-vt='public']::view-transition-group(root) {
+:root[data-vt]::view-transition-group(root) {
 	animation-duration: 0s;
 }
-:root[data-vt='public']::view-transition-old(root),
-:root[data-vt='public']::view-transition-new(root) {
+:root[data-vt]::view-transition-old(root),
+:root[data-vt]::view-transition-new(root) {
 	transform-origin: 50% 50%;
-	animation-duration: 420ms;
 	animation-timing-function: var(--ease-out);
 	animation-delay: 0s;
 	animation-fill-mode: both;
 }
-:root[data-vt='public']::view-transition-old(root) {
+:root[data-vt]::view-transition-old(root) {
 	z-index: 1;
 	animation-name: vt-pub-away;
+	animation-duration: 220ms;
 }
-:root[data-vt='public']::view-transition-new(root) {
+:root[data-vt]::view-transition-new(root) {
 	z-index: 2;
 	animation-name: vt-pub-open;
+	animation-duration: 260ms;
+	animation-delay: 40ms;
 }
-:root[data-vt='public'][data-nav='back']::view-transition-old(root) {
+:root[data-vt='frame'][data-nav='back']::view-transition-old(root),
+:root[data-vt='sheet-out']::view-transition-old(root) {
 	z-index: 2;
 	animation-name: vt-pub-close;
+	animation-duration: 240ms;
+	animation-timing-function: var(--ease-exit);
 }
-:root[data-vt='public'][data-nav='back']::view-transition-new(root) {
+:root[data-vt='frame'][data-nav='back']::view-transition-new(root),
+:root[data-vt='sheet-out']::view-transition-new(root) {
 	z-index: 1;
 	animation-name: vt-pub-come;
+	animation-duration: 260ms;
+	animation-delay: 0s;
+}
+:root[data-vt='sheet-in']::view-transition-old(root) {
+	animation-name: vt-sheet-sink;
+}
+:root[data-vt='sheet-out']::view-transition-new(root) {
+	animation-name: vt-sheet-rise;
+}
+:root[data-vt='sheet-in']::view-transition-new(root) {
+	animation-name: vt-sheet-up;
+	animation-delay: 20ms;
+}
+:root[data-vt='sheet-out']::view-transition-old(root) {
+	animation-name: vt-sheet-down;
 }
 @keyframes vt-pub-away {
 	to {
@@ -956,6 +984,65 @@ a {
 		transform: scale(0.96);
 		opacity: 0.55;
 	}
+}
+@keyframes vt-sheet-sink {
+	to {
+		transform: translateY(-40px) scale(0.95);
+		opacity: 0.5;
+	}
+}
+@keyframes vt-sheet-rise {
+	from {
+		transform: translateY(-40px) scale(0.95);
+		opacity: 0.5;
+	}
+}
+@keyframes vt-sheet-up {
+	from {
+		transform: translateY(48px);
+		clip-path: inset(70% 0% 0% 0% round 28px 28px 0 0);
+	}
+	to {
+		transform: none;
+		clip-path: inset(0% 0% 0% 0% round 0 0 0 0);
+	}
+}
+@keyframes vt-sheet-down {
+	from {
+		transform: none;
+		clip-path: inset(0% 0% 0% 0% round 0 0 0 0);
+	}
+	to {
+		transform: translateY(48px);
+		clip-path: inset(70% 0% 0% 0% round 28px 28px 0 0);
+	}
+}
+/* The carry-over: both groups glide over the opening frame. The words scale with their box;
+   the old ones go early so the two never read as one smudge. The picture keeps its crop
+   (cover) while its box grows from the card to the hero. */
+::view-transition-group(pub-title),
+::view-transition-group(pub-photo) {
+	z-index: 3;
+	animation-duration: 260ms;
+	animation-timing-function: var(--ease-out);
+}
+::view-transition-old(pub-title) {
+	animation: vt-fade-out 120ms var(--ease-exit) both;
+}
+::view-transition-new(pub-title) {
+	animation: vt-fade-in 180ms var(--ease-out) 60ms both;
+}
+::view-transition-image-pair(pub-photo) {
+	overflow: hidden;
+	border-radius: var(--r-lg);
+}
+::view-transition-old(pub-photo),
+::view-transition-new(pub-photo) {
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: cover;
+	animation-duration: 260ms;
+	animation-timing-function: var(--ease-out);
 }
 
 /* A view tab on the same page (?tab=): the panel cross-fades, nothing slides. */
