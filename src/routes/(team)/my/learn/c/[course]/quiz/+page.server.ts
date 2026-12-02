@@ -2,10 +2,10 @@
 // the reasons come back only from the submit action, marked on the server and kept.
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
-import { doneParam, publicQuiz } from '#lib/courses.js';
+import { answersFrom, beingChecked, doneParam, publicQuiz } from '#lib/courses.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
-import { attempts, lessonMarks, liveCourseFor, submitQuiz } from '#lib/server/courses.js';
+import { attempts, lessonMarks, liveCourseFor, openDraw, submitQuiz } from '#lib/server/courses.js';
 import { quizPassPoints } from '#lib/xp.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -18,9 +18,13 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const done = (await lessonMarks(env.DB, rota)).filter((m) => m.course === course.slug).length;
 	const total = course.meta.lessons.length;
 	const n = doneParam(url, total);
+	// The attempt's own draw: a reload shows the same questions until they are marked.
+	const draw = course.meta.quiz.questions.length ? await openDraw(env.DB, rota, course) : null;
 	return {
 		course: { slug: course.slug, title: course.title },
-		quiz: publicQuiz(course.meta),
+		quiz: publicQuiz(course.meta, draw?.ids, draw?.id ?? ''),
+		drawId: draw?.id ?? '',
+		beingChecked: beingChecked(course.meta),
 		best: tries.length ? Math.max(...tries.map((t) => t.score)) : null,
 		passed: tries.some((t) => t.passed),
 		// Set by the redirect after the last lesson's "Mark done": the "Lesson n done" card.
@@ -35,13 +39,13 @@ export const actions: Actions = {
 		if (!(await liveCourseFor(env.DB, locals.roles, params.course)))
 			error(404, 'That course is not open at the moment.');
 		const f = await request.formData();
-		const answers: Record<string, unknown> = {};
-		for (const [k, v] of f) if (k.startsWith('q:')) answers[k.slice(2)] = Number(v);
+		const answers = answersFrom(f);
+		const drawId = String(f.get('draw') ?? '');
 		// What this try earns, worked out before it is stored: only a first pass pays.
 		const course = await liveCourseFor(env.DB, locals.roles, params.course);
 		const before = (await attempts(env.DB, rota)).filter((a) => a.course === params.course);
 		const lessons = (await lessonMarks(env.DB, rota)).filter((m) => m.course === params.course);
-		const r = await submitQuiz(env.DB, rota, params.course, answers);
+		const r = await submitQuiz(env.DB, rota, params.course, drawId, answers);
 		if (!r.ok) return fail(r.status, { message: r.message });
 		const xp = r.marked.passed
 			? quizPassPoints({
@@ -51,6 +55,14 @@ export const actions: Actions = {
 					lessonsTotal: course?.meta.lessons.length ?? 0
 				})
 			: 0;
-		return { marked: r.marked, xp };
+		// The questions this try asked, as the browser may see them: the page data is already a fresh draw.
+		const asked = course
+			? publicQuiz(
+					course.meta,
+					r.marked.results.map((x) => x.id),
+					drawId
+				).questions
+			: [];
+		return { marked: r.marked, xp, asked };
 	}
 };

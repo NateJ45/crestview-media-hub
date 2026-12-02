@@ -1,18 +1,29 @@
 // Courses: documents of kind 'course' (meta = CourseMeta), lesson ticks (course_progress) and
-// quiz attempts (course_attempts). The person is always locals.rota. Quizzes are marked here,
+// final exam draws and attempts (course_draws, course_attempts). The person is always locals.rota. Quizzes are marked here,
 // against the live copy, never in the browser. Undone ticks are kept (undone_at), never deleted.
 import {
 	cleanCourseMeta,
 	courseProgress,
+	drawFits,
+	drawQuestions,
 	lessonSlug,
+	markCheck,
 	markQuiz,
+	withChecked,
 	type AttemptMark,
 	type CourseMeta,
 	type CourseProgress,
 	type Marked
 } from '#lib/courses.js';
 import { can, type AnyRole } from '#lib/capabilities.js';
-import { getBySlug, getPublished, listDocuments, type Doc } from './documents.js';
+import {
+	getBySlug,
+	getPublished,
+	listDocuments,
+	publish,
+	saveDraft,
+	type Doc
+} from './documents.js';
 import { listPages } from './wiki.js';
 
 export const COURSE_KIND = 'course';
@@ -175,12 +186,21 @@ export async function markLesson(
 	course: string,
 	lessonId: string,
 	done: boolean,
-	now = new Date()
+	now = new Date(),
+	/** Set only by submitCheck: a lesson with a check is ticked by passing it, not by reading. */
+	byCheck = false
 ): Promise<CourseOutcome> {
 	const c = await liveCourse(db, course);
 	if (!c) return { ok: false, status: 404, message: 'That course is not open at the moment.' };
-	if (!c.meta.lessons.some((l) => l.id === lessonId))
+	const lesson = c.meta.lessons.find((l) => l.id === lessonId);
+	if (!lesson)
 		return { ok: false, status: 404, message: 'That lesson is no longer in the course.' };
+	if (done && lesson.check && !byCheck)
+		return {
+			ok: false,
+			status: 400,
+			message: 'Answer the check at the end of the lesson to finish it.'
+		};
 	const at = now.toISOString();
 	const have = await db
 		.prepare(
@@ -205,14 +225,71 @@ export async function markLesson(
 	return { ok: true, message: done ? 'Lesson done.' : 'Tick taken off.' };
 }
 
+// ---- Final exam: draws and attempts ---------------------------------------------------
+
+export interface Draw {
+	id: string;
+	ids: string[];
+}
+
+/**
+ * The questions for this person's next exam attempt. The open (unused) draw is kept while it
+ * still fits the course, so a reload shows the same questions; otherwise a fresh one is made.
+ * The draw's id is also the seed that shuffles its order questions.
+ */
+export async function openDraw(
+	db: D1Database,
+	person: string,
+	course: LiveCourse,
+	now = new Date(),
+	rand: () => number = Math.random
+): Promise<Draw> {
+	const open = await db
+		.prepare(
+			`SELECT id, questions FROM course_draws WHERE person = ? AND course = ? AND used_at IS NULL
+			 ORDER BY created_at DESC LIMIT 1`
+		)
+		.bind(person, course.slug)
+		.first<{ id: string; questions: string }>();
+	if (open) {
+		const ids = parseIds(open.questions);
+		if (ids && drawFits(course.meta, ids)) return { id: open.id, ids };
+	}
+	const draw = { id: crypto.randomUUID(), ids: drawQuestions(course.meta, rand) };
+	await db
+		.prepare(
+			`INSERT INTO course_draws (id, person, course, questions, created_at) VALUES (?, ?, ?, ?, ?)`
+		)
+		.bind(draw.id, person, course.slug, JSON.stringify(draw.ids), now.toISOString())
+		.run();
+	return draw;
+}
+
+function parseIds(raw: string | null): string[] | null {
+	try {
+		const v = JSON.parse(raw ?? '');
+		return Array.isArray(v) && v.every((x) => typeof x === 'string') ? v : null;
+	} catch {
+		return null;
+	}
+}
+
 export type QuizOutcome =
 	{ ok: true; marked: Marked } | { ok: false; status: number; message: string };
 
-/** Mark a quiz on the server against the live course and keep the attempt. */
+const STALE =
+	'Those questions are no longer the current set (the exam was taken or changed). Here is a fresh set.';
+
+/**
+ * Mark an exam attempt on the server against the live course. Only the questions of the
+ * person's own unused draw are marked; the draw is then used up (a retry of the same submit
+ * marks nothing twice) and the attempt keeps the ids it marked.
+ */
 export async function submitQuiz(
 	db: D1Database,
 	person: string,
 	course: string,
+	drawId: string,
 	answers: Record<string, unknown>,
 	now = new Date()
 ): Promise<QuizOutcome> {
@@ -220,12 +297,26 @@ export async function submitQuiz(
 	if (!c) return { ok: false, status: 404, message: 'That course is not open at the moment.' };
 	if (!c.meta.quiz.questions.length)
 		return { ok: false, status: 400, message: 'This course has no quiz yet.' };
-	const marked = markQuiz(c.meta, answers);
-	const kept: Record<string, number> = {};
+	const draw = await db
+		.prepare(
+			`SELECT questions FROM course_draws WHERE id = ? AND person = ? AND course = ? AND used_at IS NULL`
+		)
+		.bind(drawId, person, course)
+		.first<{ questions: string }>();
+	const ids = draw ? parseIds(draw.questions) : null;
+	if (!ids || !drawFits(c.meta, ids)) return { ok: false, status: 409, message: STALE };
+	const at = now.toISOString();
+	const used = await db
+		.prepare(`UPDATE course_draws SET used_at = ? WHERE id = ? AND used_at IS NULL`)
+		.bind(at, drawId)
+		.run();
+	if ((used.meta?.changes ?? 0) === 0) return { ok: false, status: 409, message: STALE };
+	const marked = markQuiz(c.meta, answers, ids);
+	const kept: Record<string, unknown> = {};
 	for (const r of marked.results) if (r.chosen !== null) kept[r.id] = r.chosen;
 	await db
 		.prepare(
-			`INSERT INTO course_attempts (id, person, course, score, passed, answers, at) VALUES (?, ?, ?, ?, ?, ?, ?)`
+			`INSERT INTO course_attempts (id, person, course, score, passed, answers, drawn, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
 		)
 		.bind(
 			crypto.randomUUID(),
@@ -234,10 +325,119 @@ export async function submitQuiz(
 			marked.score,
 			marked.passed ? 1 : 0,
 			JSON.stringify(kept),
-			now.toISOString()
+			JSON.stringify(ids),
+			at
 		)
 		.run();
 	return { ok: true, marked };
+}
+
+// ---- Lesson checks --------------------------------------------------------------------
+
+/** The seed that shuffles a lesson check's order questions for one person (stable on reload). */
+export const checkSeed = (person: string, course: string, lesson: string) =>
+	`${person}:${course}:${lesson}`;
+
+export type CheckOutcome =
+	{ ok: true; marked: Marked; ticked: boolean } | { ok: false; status: number; message: string };
+
+/**
+ * Mark a lesson check. Nothing about a try is stored; a pass (every question right) ticks the
+ * lesson done. Go again at once, as often as you like.
+ */
+export async function submitCheck(
+	db: D1Database,
+	person: string,
+	course: string,
+	lessonId: string,
+	answers: Record<string, unknown>,
+	now = new Date()
+): Promise<CheckOutcome> {
+	const c = await liveCourse(db, course);
+	if (!c) return { ok: false, status: 404, message: 'That course is not open at the moment.' };
+	const lesson = c.meta.lessons.find((l) => l.id === lessonId);
+	if (!lesson)
+		return { ok: false, status: 404, message: 'That lesson is no longer in the course.' };
+	if (!lesson.check) return { ok: false, status: 400, message: 'This lesson has no check.' };
+	const marked = markCheck(lesson, answers);
+	if (!marked.passed) return { ok: true, marked, ticked: false };
+	const r = await markLesson(db, person, course, lessonId, true, now, true);
+	if (!r.ok) return r;
+	return { ok: true, marked, ticked: true };
+}
+
+// ---- Being checked: the review list ---------------------------------------------------
+
+/** The course meta a reviewer works on: the working copy if it checks out, else the live one. */
+export function reviewMeta(doc: Doc): CourseMeta | null {
+	const w = cleanCourseMeta(doc.meta);
+	if (w.ok) return w.meta;
+	const p = doc.published ? cleanCourseMeta(doc.published.meta) : null;
+	return p?.ok ? p.meta : null;
+}
+
+/**
+ * Mark questions checked: a save of the working copy (with history). When the course was
+ * live with no other unpublished changes, the tick goes live too, so the "being checked" line
+ * goes away without anyone else's edits being published.
+ */
+export async function tickChecked(
+	db: D1Database,
+	slug: string,
+	ids: string[],
+	by: string,
+	expectedUpdatedAt?: string,
+	now = new Date()
+): Promise<CourseOutcome> {
+	const doc = await courseDoc(db, slug);
+	if (!doc || doc.status === 'archived')
+		return { ok: false, status: 404, message: 'There is no course at that address.' };
+	const w = cleanCourseMeta(doc.meta);
+	if (!w.ok)
+		return {
+			ok: false,
+			status: 400,
+			message: 'This course has unsaved problems in its editor. Fix them there first.'
+		};
+	const known = new Set(
+		[...w.meta.quiz.questions, ...w.meta.lessons.flatMap((l) => l.check?.questions ?? [])].map(
+			(q) => q.id
+		)
+	);
+	const tick = ids.filter((id) => known.has(id));
+	if (!tick.length)
+		return { ok: false, status: 400, message: 'Those questions are no longer in the course.' };
+	const goLive = doc.status === 'published' && !doc.hasChanges;
+	const note = `Checked ${tick.length} question${tick.length === 1 ? '' : 's'}`;
+	const saved = await saveDraft(
+		db,
+		doc.id,
+		{
+			title: doc.title,
+			body: doc.body,
+			meta: withChecked(w.meta, tick) as unknown as Record<string, unknown>,
+			note,
+			expectedUpdatedAt
+		},
+		by,
+		now
+	);
+	if (!saved.ok)
+		return {
+			ok: false,
+			status: saved.problem === 'conflict' ? 409 : 400,
+			message:
+				saved.problem === 'conflict'
+					? 'Someone changed this course a moment ago. Reload to see it, then tick again.'
+					: 'That could not be saved.'
+		};
+	if (goLive) await publish(db, doc.id, by, note, now);
+	return {
+		ok: true,
+		message: goLive
+			? `${note}. Volunteers see the change now.`
+			: `${note}. It goes live with the course's next publish.`
+	};
 }
 
 export { lessonSlug };

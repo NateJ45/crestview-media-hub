@@ -46,6 +46,7 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/training': 'rota.read',
 			'/admin/paths': 'training.edit',
 			'/admin/courses': 'training.edit',
+			'/admin/courses/review': 'courses.review',
 			'/admin/wiki': 'worship.guides',
 			'/admin/checklists': 'checklists.edit',
 			'/admin/pages': 'pages.edit',
