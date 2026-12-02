@@ -94,8 +94,15 @@
 		flex-direction: column;
 		min-width: 0;
 		outline: none;
-		/* Full-bleed bands inside the page frame never make the page scroll sideways. */
-		overflow-x: clip;
+		/* Full-bleed bands inside the page frame never make the page scroll sideways; clipping both
+		   ways also rounds the foot when the footer shrinks the page (Closing.svelte). Clip makes no
+		   scroll container, so sticky sections still stick. */
+		overflow: clip;
+		/* The page paints over the footer, which waits under it. */
+		position: relative;
+		z-index: 1;
+		background: var(--bg);
+		transform-origin: 50% 100%;
 	}
 	/* Reading content keeps to --pub-max in the middle; heroes and bands run full width. One
 	   rhythm (DESIGN.md "Spacing system"): a --pub-section above, below and between sections, text

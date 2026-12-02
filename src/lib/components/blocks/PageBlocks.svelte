@@ -57,8 +57,9 @@
 	// above, below or between them and the spacing is never doubled.
 	const selfSpaced = (b: Block) =>
 		(b.type === 'statement' && !!b.photos?.length) ||
-		(b.type === 'jobCards' && b.variant === 'story') ||
-		b.type === 'hubPreview';
+		(b.type === 'jobCards' && (b.variant === 'story' || b.variant === 'carousel')) ||
+		b.type === 'hubPreview' ||
+		(b.type === 'steps' && b.variant === 'stack');
 
 	const segments = $derived.by(() => {
 		const out: Segment[] = [];
