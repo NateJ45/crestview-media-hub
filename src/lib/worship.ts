@@ -260,7 +260,10 @@ const HEADING = /^[A-Z][A-Z '’&/-]*[A-Z]$/;
 function headingOf(first: string): { heading: string; paren: string | null } | null {
 	const m = /^(.*?)\s*(?:\(([^)]*)\))?$/.exec(first.trim());
 	if (!m) return null;
-	const base = m[1].replace(/\s+/g, ' ').trim();
+	const base = m[1]
+		.replace(/\s+/g, ' ')
+		.replace(/\s*[-–—]$/, '')
+		.trim();
 	if (base.length < 4 || !HEADING.test(base)) return null;
 	if (!/[A-Z]{3}/.test(base)) return null;
 	return { heading: base, paren: m[2]?.trim() || null };
@@ -343,6 +346,7 @@ export function parseOrder(blocks: DocBlock[]): ParsedOrder | null {
 			continue;
 		}
 		if (b.align === 'center') continue; // words to be sung or said, not part of the run
+		if (/^[a-z("“]|[.!?]\s+\S|[,;]$/.test(text)) continue; // running words, not a label
 		if (current.notes.length < 2 && text.length <= 80)
 			current.notes.push(text.replace(/\s+/g, ' '));
 	}
@@ -365,6 +369,9 @@ const PDF_HEADING = /^[A-Z][A-Za-z'’&+/ -]{2,48}$/;
 const SONG_KEY = /\s*-\s*[A-G](?:#|b|♯|♭)?m?$/;
 const DOTS = /^[.…_\-=*\s]{6,}$/;
 const BRACKETS = /\[([^\]]*)\]/;
+/** A line of running words: lower-case or "(" start, a sentence stop inside, or a trailing stop. */
+const PROSE = /^[a-z(]|[.!?]\s|[.,;]$/;
+const LITURGY_START = /^(leader|all|people|pastor|liturgist|one|many)\s*:|^\d{1,2}\.\s/i;
 
 /**
  * Read the run of service out of the Contemporary order's text lines. An item is a line at the
@@ -404,7 +411,13 @@ export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 			const [left, ...rightParts] = l.segments;
 			const dash = /^(.*?)\s+-(?:\s+|$)(.*)$/.exec(left) ?? /^(.*?)\s*-$/.exec(left);
 			const name = (dash ? dash[1] : left).trim();
-			if (!PDF_HEADING.test(name) || name.split(/\s+/).length > 6) return null;
+			if (!PDF_HEADING.test(name) || name.split(/\s+/).length > 6) {
+				// A wrapped prayer or reading printed at the margin under its item is words to be
+				// said, not part of the run. Anything else that is not an item (a "Leader:" line,
+				// a numbered line at the margin) means the layout is not this one: give up.
+				if (current && PROSE.test(text) && !LITURGY_START.test(text)) continue;
+				return null;
+			}
 			const detail = (dash?.[2] ?? '')
 				.replace(/^[-\s]+/, '')
 				.replace(SONG_KEY, '')
@@ -445,6 +458,7 @@ export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 			continue;
 		}
 		if (/^[○•●◦▪■□–-]\s/.test(text)) continue; // verse orders
+		if (l.x >= margin + 30) continue; // a paragraph indent: a prayer or the Lord's Prayer, said not run
 		if (current.notes.length < 2 && text.length <= 80) current.notes.push(text);
 	}
 
@@ -453,6 +467,49 @@ export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 		items.push(line);
 	}
 	return items.length >= 4 ? { type: 'order', header, items } : null;
+}
+
+/**
+ * The Traditional order of worship when only its PDF came (the Word copy is read when there is
+ * one). The lines are turned into the same paragraphs the Word reader gives (a line set away
+ * from the left margin is centred: hymn words, readings) and read by `parseOrder`, so both
+ * formats follow one set of rules. Needs four items, so a liturgy or candle-lighting sheet is
+ * never taken for the order.
+ */
+export function parseTraditionalPdf(lines: PdfLine[]): ParsedOrder | null {
+	const main = lines.filter(
+		(l) => l.segments.join('').trim() && !/^\d{1,3}$/.test(l.segments.join('').trim())
+	);
+	if (!main.length) return null;
+	const sizes = new Map<number, number>();
+	for (const l of main) sizes.set(Math.round(l.size), (sizes.get(Math.round(l.size)) ?? 0) + 1);
+	const body = [...sizes].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+	const kept = main.filter((l) => l.size >= body * 0.85);
+	const margin = Math.min(...kept.map((l) => l.x));
+	// A heading and its title can sit closer than the reader's gap: "HYMN OF PRAISE(135) Come Thou".
+	const GLUED = /^([A-Z][A-Z '’&/-]*[A-Z](?:\s*\(\d{1,4}\))?)\s+([A-Z][a-z].*)$/;
+	const WHO_END = /\s+(Chancel Choir|Choir\s*\+\s*All|Choir|Congregation|All)$/;
+	const blocks: DocBlock[] = kept
+		.map((l) => {
+			let segs = l.segments;
+			const glued = GLUED.exec(segs[0]);
+			if (glued) {
+				const who = segs.length === 1 ? WHO_END.exec(glued[2]) : null;
+				segs = [
+					glued[1],
+					...(who ? [glued[2].slice(0, who.index), who[1]] : [glued[2]]),
+					...segs.slice(1)
+				];
+			}
+			return { l, segs };
+		})
+		.map(({ l, segs }) => ({
+			type: 'p' as const,
+			text: segs.join('\t'),
+			align: Math.abs(l.x - margin) <= 6 ? 'left' : 'center'
+		}));
+	const order = parseOrder(blocks);
+	return order && order.items.length >= 4 ? order : null;
 }
 
 /** The blocking chart: the first table, its first row as the column names. */
