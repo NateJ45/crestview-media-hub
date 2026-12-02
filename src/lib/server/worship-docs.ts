@@ -4,20 +4,28 @@
 // "Worship documents"). Only the file and what it belongs to are kept: never the email body,
 // anyone's phone number or the recipient list. Archive, never delete.
 //
+// Two things are read from each file and kept on its row: `text`, the document's full words in
+// reading order (#lib/worship-text.ts), and `parsed`, the run of service or blocking chart when
+// the item reader finds one. The text never depends on the items: a file whose layout the item
+// reader cannot follow still has its words on the order page.
+//
 // Who may read: `worship.read` (the team and church staff); change: `worship.manage`. These
 // helpers do not check; every route does first.
 import { getMeta } from './db.js';
 import { readDocx } from './docx.js';
 import { readPdfLines } from './pdf-text.js';
+import { docxText, pdfText } from '#lib/worship-text.js';
 import { verify } from './sheet.js';
 import {
 	classify,
+	nyDay,
 	parseBlocking,
 	parseOrder,
 	parsePdfOrder,
 	parseTraditionalPdf,
 	WORSHIP_KINDS,
 	WORSHIP_SERVICES,
+	type Classified,
 	type Parsed,
 	type WorshipFile,
 	type WorshipKind,
@@ -53,6 +61,8 @@ export interface WorshipDoc {
 	bytes: number;
 	sha256: string;
 	parsed: Parsed | null;
+	/** The document's full words in reading order; null when none could be read from the file. */
+	text: string | null;
 	receivedAt: string;
 	importedAt: string;
 	updatedAt: string;
@@ -71,6 +81,7 @@ type Row = {
 	bytes: number;
 	sha256: string;
 	parsed: string | null;
+	text: string | null;
 	received_at: string;
 	imported_at: string;
 	updated_at: string;
@@ -96,6 +107,7 @@ function fromRow(r: Row): WorshipDoc {
 		bytes: r.bytes,
 		sha256: r.sha256,
 		parsed,
+		text: r.text || null,
 		receivedAt: r.received_at,
 		importedAt: r.imported_at,
 		updatedAt: r.updated_at,
@@ -138,29 +150,54 @@ function fromBase64(s: string): Uint8Array | null {
 	}
 }
 
+/** What one file gave: the run of service or chart (when one reads) and its full words. */
+export interface FileRead {
+	parsed: Parsed | null;
+	text: string | null;
+}
+
 /**
- * Read a Word order or blocking chart, or the Contemporary order of worship, which comes only
- * as a PDF. Null for anything else (a Traditional PDF: its Word copy is the one read) and for a
- * file that does not read cleanly: the pages then show the usual order.
+ * Read one file. The full words come from any PDF or Word file, whatever it is (an order, a
+ * blocking chart, a candle liturgy). The items come from a Word order or blocking chart, or an
+ * order that came as a PDF (the Contemporary one always does); `parsed` is null for anything
+ * else and for a layout the item reader cannot follow. A file with no words to read (a scan, an
+ * old .doc, a damaged file) gives null for both, and the pages show the file itself.
  */
+export async function readFile(
+	fileName: string,
+	kind: WorshipKind,
+	bytes: Uint8Array,
+	service: ServiceName = 'Traditional'
+): Promise<FileRead> {
+	const ext = extOf(fileName);
+	if (ext === 'pdf') {
+		const lines = await readPdfLines(bytes);
+		const text = lines ? pdfText(lines) : null;
+		// Words that do not read as words (a font with no map) are not worth looking for items in.
+		if (!lines || !text || kind !== 'order') return { parsed: null, text };
+		return {
+			parsed: service === 'Contemporary' ? parsePdfOrder(lines) : parseTraditionalPdf(lines),
+			text
+		};
+	}
+	if (ext !== 'docx') return { parsed: null, text: null };
+	const blocks = await readDocx(bytes);
+	if (!blocks) return { parsed: null, text: null };
+	return {
+		parsed:
+			kind === 'order' ? parseOrder(blocks) : kind === 'blocking' ? parseBlocking(blocks) : null,
+		text: docxText(blocks)
+	};
+}
+
+/** The run of service or chart alone (see `readFile`). */
 export async function parseFile(
 	fileName: string,
 	kind: WorshipKind,
 	bytes: Uint8Array,
 	service: ServiceName = 'Traditional'
 ): Promise<Parsed | null> {
-	if (extOf(fileName) === 'pdf') {
-		if (kind !== 'order') return null;
-		const lines = await readPdfLines(bytes);
-		if (!lines) return null;
-		return service === 'Contemporary' ? parsePdfOrder(lines) : parseTraditionalPdf(lines);
-	}
-	if (extOf(fileName) !== 'docx') return null;
-	const blocks = await readDocx(bytes);
-	if (!blocks) return null;
-	if (kind === 'order') return parseOrder(blocks);
-	if (kind === 'blocking') return parseBlocking(blocks);
-	return null;
+	return (await readFile(fileName, kind, bytes, service)).parsed;
 }
 
 export interface ImportInput {
@@ -181,6 +218,8 @@ export type ImportResult =
 			kind: WorshipKind;
 			replaced: boolean;
 			parsed: boolean;
+			/** Were the document's words read (so the order page can show them)? */
+			text: boolean;
 	  }
 	| { ok: false; reason: 'invalid'; message: string };
 
@@ -206,31 +245,47 @@ export function checkImport(p: unknown): ImportInput | string {
 	return { messageId, receivedAt: new Date(receivedAt).toISOString(), subject, fileName, data };
 }
 
+export interface ImportOptions {
+	/** Who is storing it: 'Import' for the Gmail import, a coordinator's name for an upload. */
+	by?: string;
+	/** A coordinator's own answer for the Sunday, service or kind, over what the file suggests. */
+	fix?: Partial<Classified>;
+}
+
 /**
- * Store one attachment. The same email and file name again replaces the stored file and row
- * (and brings an archived one back), so a second run never makes a copy.
+ * Store one attachment: the Gmail import (`handleWorshipUpload`) and a coordinator's upload on
+ * /admin/worship (`uploadWorshipDoc`) both come through here. The same email and file name
+ * again replaces the stored file and row (and brings an archived one back), so a second run
+ * never makes a copy.
  */
 export async function importDoc(
 	db: D1Database,
 	bucket: R2Bucket,
 	raw: unknown,
-	now = new Date()
+	now = new Date(),
+	opts: ImportOptions = {}
 ): Promise<ImportResult> {
 	const input = checkImport(raw);
 	if (typeof input === 'string') return bad(input);
 	const bytes = fromBase64(input.data);
 	if (!bytes || !bytes.length || bytes.length > WORSHIP_LIMITS.fileBytes) return bad('data');
+	const by = opts.by?.trim().slice(0, 120) || 'Import';
+	const fix = opts.fix ?? {};
 
-	const first = classify({ ...input });
-	let parsed = await parseFile(input.fileName, first.kind, bytes, first.service);
+	const first = { ...classify({ ...input }), ...fix };
+	let read = await readFile(input.fileName, first.kind, bytes, first.service);
 	const setup = (await getMeta(db))?.setup ?? null;
-	const c = classify({
-		...input,
-		setup,
-		header: parsed?.type === 'order' ? parsed.header : undefined
-	});
+	const c = {
+		...classify({
+			...input,
+			setup,
+			header: read.parsed?.type === 'order' ? read.parsed.header : undefined
+		}),
+		...fix
+	};
 	if (c.kind !== first.kind || c.service !== first.service)
-		parsed = await parseFile(input.fileName, c.kind, bytes, c.service);
+		read = await readFile(input.fileName, c.kind, bytes, c.service);
+	const { parsed, text } = read;
 
 	const existing = await db
 		.prepare(`SELECT id FROM worship_docs WHERE message_id = ? AND file_name = ?`)
@@ -246,17 +301,30 @@ export async function importDoc(
 		await db
 			.prepare(
 				`UPDATE worship_docs SET status = 'active', sunday = ?, service = ?, kind = ?, mime = ?,
-				 bytes = ?, sha256 = ?, parsed = ?, received_at = ?, updated_at = ?, updated_by = 'Import',
-				 archived_at = NULL, archived_by = NULL WHERE id = ?`
+				 bytes = ?, sha256 = ?, parsed = ?, text = ?, received_at = ?, updated_at = ?,
+					 updated_by = ?, archived_at = NULL, archived_by = NULL WHERE id = ?`
 			)
-			.bind(c.sunday, c.service, c.kind, mime, bytes.length, sha, json, input.receivedAt, at, id)
+			.bind(
+				c.sunday,
+				c.service,
+				c.kind,
+				mime,
+				bytes.length,
+				sha,
+				json,
+				text,
+				input.receivedAt,
+				at,
+				by,
+				id
+			)
 			.run();
 	} else {
 		await db
 			.prepare(
 				`INSERT INTO worship_docs (id, sunday, service, kind, file_name, mime, bytes, sha256, parsed,
-				 received_at, message_id, imported_at, updated_at, updated_by)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Import')`
+				 text, received_at, message_id, imported_at, updated_at, updated_by)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 			)
 			.bind(
 				id,
@@ -268,14 +336,74 @@ export async function importDoc(
 				bytes.length,
 				sha,
 				json,
+				text,
 				input.receivedAt,
 				input.messageId,
 				at,
-				at
+				at,
+				by
 			)
 			.run();
 	}
-	return { ok: true, id, ...c, replaced: !!existing, parsed: !!parsed };
+	return { ok: true, id, ...c, replaced: !!existing, parsed: !!parsed, text: !!text };
+}
+
+function toBase64(bytes: Uint8Array): string {
+	let bin = '';
+	for (let i = 0; i < bytes.length; i += 0x8000)
+		bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+	return btoa(bin);
+}
+
+export interface UploadInput {
+	fileName: string;
+	bytes: Uint8Array;
+	/** Blank = work it out from the file, as the import does. */
+	sunday?: string;
+	service?: string;
+	kind?: string;
+}
+
+/**
+ * A coordinator's own upload on /admin/worship, for the week the email did not arrive or came
+ * from somewhere the import does not look. It goes through `importDoc`, so the file is checked,
+ * read and stored exactly like an emailed one. The same file name on the same day replaces.
+ */
+export async function uploadWorshipDoc(
+	db: D1Database,
+	bucket: R2Bucket,
+	input: UploadInput,
+	by: string,
+	now = new Date()
+): Promise<ImportResult> {
+	const fix: Partial<Classified> = {};
+	if (input.sunday) {
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(input.sunday) || Number.isNaN(Date.parse(input.sunday)))
+			return bad('sunday');
+		fix.sunday = input.sunday;
+	}
+	if (input.service) {
+		if (!(WORSHIP_SERVICES as string[]).includes(input.service)) return bad('service');
+		fix.service = input.service as ServiceName;
+	}
+	if (input.kind) {
+		if (!(WORSHIP_KINDS as string[]).includes(input.kind)) return bad('kind');
+		fix.kind = input.kind as WorshipKind;
+	}
+	if (!input.bytes.length || input.bytes.length > WORSHIP_LIMITS.fileBytes) return bad('data');
+	return importDoc(
+		db,
+		bucket,
+		{
+			messageId: `upload-${nyDay(now)}`,
+			receivedAt: now.toISOString(),
+			subject: '',
+			fileName: input.fileName,
+			data: toBase64(input.bytes)
+		},
+		now,
+		{ by, fix }
+	);
 }
 
 /** POST /api/worship-docs: signed like every Sheet call; event "worshipDoc". */
@@ -363,6 +491,76 @@ export function weekDocs(docs: WorshipDoc[]): WeekDocs {
 	return { order, files, blocking };
 }
 
+/** One document as the order page shows it: what it is and its full words. */
+export interface PageDoc {
+	id: string;
+	kind: WorshipKind;
+	service: ServiceName;
+	fileName: string;
+	/** Lower-case extension: "pdf", "docx". */
+	ext: string;
+	receivedAt: string;
+	/** The full words in reading order; null = none could be read, so the page shows the file. */
+	text: string | null;
+}
+
+const stem = (name: string) => name.replace(/\.[a-z0-9]{1,5}$/i, '').toLowerCase();
+
+/**
+ * The documents the order page shows for one service, in reading order of use: the order of
+ * worship (the copy the run of service was read from first), the blocking chart, then every
+ * other sheet (a candle liturgy, a reading) from either service, since a sheet's file name
+ * rarely says which service it is for. One copy per document: the newest, and from one email
+ * the Word copy. A file is never left off because nothing could be read from it.
+ */
+export function pageDocs(w: WeekDocs, service: ServiceName): PageDoc[] {
+	const newest = (list: WorshipDoc[]) =>
+		[...list].sort(
+			(a, b) =>
+				b.receivedAt.localeCompare(a.receivedAt) ||
+				Number(!!b.text) - Number(!!a.text) ||
+				Number(isWord(b)) - Number(isWord(a))
+		)[0];
+	/** One per file name (a Word and a PDF copy are one document), newest document first. */
+	const each = (list: WorshipDoc[]) =>
+		[...new Set(list.map((d) => stem(d.fileName)))]
+			.map((key) => newest(list.filter((d) => stem(d.fileName) === key)))
+			.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
+	const mine = w.files[service];
+	const out: WorshipDoc[] = [];
+	// The order the run of service was read from leads. Anything else filed as an order stays
+	// on the page (a sheet the file name got wrong, an order that did not read), unless it is
+	// an older email's copy that the read one has replaced.
+	const read = w.order[service];
+	const orders = each(mine.filter((d) => d.kind === 'order'));
+	if (read) {
+		out.push(read);
+		out.push(
+			...orders.filter(
+				(d) => stem(d.fileName) !== stem(read.fileName) && d.receivedAt >= read.receivedAt
+			)
+		);
+	} else out.push(...orders);
+	const blocking = each(mine.filter((d) => d.kind === 'blocking'))[0];
+	if (blocking) out.push(blocking);
+	out.push(
+		...each(
+			[...mine, ...WORSHIP_SERVICES.filter((s) => s !== service).flatMap((s) => w.files[s])].filter(
+				(d) => d.kind === 'other'
+			)
+		)
+	);
+	return out.map((d) => ({
+		id: d.id,
+		kind: d.kind,
+		service: d.service,
+		fileName: d.fileName,
+		ext: extOf(d.fileName),
+		receivedAt: d.receivedAt,
+		text: d.text
+	}));
+}
+
 export const fileOf = (d: WorshipDoc): WorshipFile => ({
 	id: d.id,
 	kind: d.kind,
@@ -431,21 +629,19 @@ export async function moveWorshipDoc(
 	if (!(WORSHIP_KINDS as string[]).includes(to.kind)) return 'invalid';
 	const doc = await getWorshipDoc(db, id);
 	if (!doc) return 'not_found';
-	const parsed = await reparse(bucket, doc, to.kind as WorshipKind, to.service as ServiceName);
+	const read = await reparse(bucket, doc, to.kind as WorshipKind, to.service as ServiceName);
+	const parsed = read ? read.parsed : doc.parsed;
 	await db
 		.prepare(
-			`UPDATE worship_docs SET sunday = ?, service = ?, kind = ?, parsed = ?, updated_at = ?,
-			 updated_by = ? WHERE id = ?`
+			`UPDATE worship_docs SET sunday = ?, service = ?, kind = ?, parsed = ?, text = ?,
+			 updated_at = ?, updated_by = ? WHERE id = ?`
 		)
 		.bind(
 			to.sunday,
 			to.service,
 			to.kind,
-			parsed === undefined
-				? doc.parsed
-					? JSON.stringify(doc.parsed)
-					: null
-				: parsed && JSON.stringify(parsed),
+			parsed ? JSON.stringify(parsed) : null,
+			read ? read.text : doc.text,
 			now.toISOString(),
 			by,
 			id
@@ -460,13 +656,13 @@ async function reparse(
 	doc: WorshipDoc,
 	kind: WorshipKind,
 	service: ServiceName = doc.service
-): Promise<Parsed | null | undefined> {
+): Promise<FileRead | undefined> {
 	const obj = await bucket.get(worshipKey(doc.id));
 	if (!obj) return undefined;
-	return parseFile(doc.fileName, kind, new Uint8Array(await obj.arrayBuffer()), service);
+	return readFile(doc.fileName, kind, new Uint8Array(await obj.arrayBuffer()), service);
 }
 
-/** "Read it again": parse the stored file with today's reader (after a reader fix). */
+/** "Read it again": the stored file through today's reader (after a reader fix): items and words. */
 export async function rereadWorshipDoc(
 	db: D1Database,
 	bucket: R2Bucket,
@@ -476,11 +672,30 @@ export async function rereadWorshipDoc(
 ): Promise<'ok' | 'not_found' | 'missing'> {
 	const doc = await getWorshipDoc(db, id);
 	if (!doc) return 'not_found';
-	const parsed = await reparse(bucket, doc, doc.kind);
-	if (parsed === undefined) return 'missing';
+	const read = await reparse(bucket, doc, doc.kind);
+	if (read === undefined) return 'missing';
 	await db
-		.prepare(`UPDATE worship_docs SET parsed = ?, updated_at = ?, updated_by = ? WHERE id = ?`)
-		.bind(parsed ? JSON.stringify(parsed) : null, now.toISOString(), by, id)
+		.prepare(
+			`UPDATE worship_docs SET parsed = ?, text = ?, updated_at = ?, updated_by = ? WHERE id = ?`
+		)
+		.bind(read.parsed ? JSON.stringify(read.parsed) : null, read.text, now.toISOString(), by, id)
 		.run();
 	return 'ok';
+}
+
+/**
+ * Read every stored file for Sundays from `from` again (after a reader change, or to fill in
+ * the words of files stored before they were kept). Returns how many were read.
+ */
+export async function rereadWorshipDocs(
+	db: D1Database,
+	bucket: R2Bucket,
+	from: string,
+	by: string,
+	now = new Date()
+): Promise<number> {
+	let n = 0;
+	for (const d of await docsSince(db, from))
+		if ((await rereadWorshipDoc(db, bucket, d.id, by, now)) === 'ok') n++;
+	return n;
 }

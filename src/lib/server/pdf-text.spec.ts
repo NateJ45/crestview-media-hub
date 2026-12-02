@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parsePdfOrder, parseTraditionalPdf, weekOrder, type PdfLine } from '#lib/worship.js';
 import { readPdfLines } from './pdf-text';
-import { pdf, SAMPLE_PDF_ORDER } from './pdf.testutil';
+import { pdf, plainFontPdf, SAMPLE_PDF_ORDER } from './pdf.testutil';
+import { pdfText } from '#lib/worship-text.js';
 
 describe('readPdfLines', () => {
 	it('reads lines top to bottom and splits them at wide gaps, a tab of spaces included', async () => {
@@ -27,6 +28,39 @@ describe('readPdfLines', () => {
 			'Nov 22, 2026 | Contemporary Worship at 11',
 			'Pastor Sam & Pastor Pat'
 		]);
+	});
+
+	it('reads a PDF whose objects are packed in an object stream, with no trailer (Word, Save as PDF)', async () => {
+		const packed = pdf(SAMPLE_PDF_ORDER, { packed: true });
+		const raw = new TextDecoder('latin1').decode(packed);
+		expect(raw).not.toContain('trailer');
+		expect(raw).not.toContain('/Type /Page');
+		const lines = (await readPdfLines(packed))!;
+		expect(lines.map((l) => l.segments)).toEqual(
+			(await readPdfLines(pdf(SAMPLE_PDF_ORDER)))!.map((l) => l.segments)
+		);
+		expect(parsePdfOrder(lines)?.items).toHaveLength(7);
+	});
+
+	it('reads a plain font with no ToUnicode map as Windows text, with its renamed glyphs', async () => {
+		const lines = await readPdfLines(
+			plainFontPdf([
+				'CALL TO WORSHIP',
+				'\x93Placeholder words\x94 \x96 said together',
+				'\x01 First point'
+			])
+		);
+		expect(lines?.map((l) => l.segments.join(' '))).toEqual([
+			'CALL TO WORSHIP',
+			'\u201cPlaceholder words\u201d \u2013 said together',
+			'\u2022 First point'
+		]);
+	});
+
+	it('gives no words for a page that is only a picture (a scan)', async () => {
+		const lines = await readPdfLines(pdf([]));
+		expect(lines).toEqual([]);
+		expect(pdfText(lines!)).toBeNull();
 	});
 
 	it('gives null for anything it cannot read, never throws', async () => {
@@ -99,7 +133,7 @@ describe('parsePdfOrder', () => {
 		]);
 	});
 
-	it('gives null when any item line does not read as one, or too few are found', () => {
+	it('gives null when too few items are found; a line that is no item is left out, not fatal', () => {
 		const good = [
 			line(54, 'Welcome Video'),
 			line(54, 'Opening Song -', 'led by Worship Team'),
@@ -111,8 +145,11 @@ describe('parsePdfOrder', () => {
 		// A traditional-style page: liturgy at the margin is not an item name.
 		expect(
 			parsePdfOrder([...good, line(54, 'Leader: Give praise to the Lord, proclaim')])
-		).toBeNull();
-		expect(parsePdfOrder([...good, line(54, '1. A numbered line at the margin')])).toBeNull();
+		).toMatchObject({ items: { length: 4 }, unplaced: 1 });
+		expect(parsePdfOrder([...good, line(54, '1. A numbered line at the margin')])).toMatchObject({
+			items: { length: 4 },
+			unplaced: 1
+		});
 		expect(parsePdfOrder([])).toBeNull();
 	});
 
@@ -168,9 +205,57 @@ describe('format drift (placeholder text only)', () => {
 		expect(order.items[2].notes).toEqual([]);
 	});
 
-	it('still gives up on a liturgy or numbered line at the margin', () => {
-		expect(parsePdfOrder([...head, line(54, 'Leader: Placeholder call'), ...tail])).toBeNull();
-		expect(parsePdfOrder([...head, line(54, '1. Placeholder'), ...tail])).toBeNull();
+	it('keeps the items that read when a line cannot be placed, and counts what it left out', () => {
+		const spoken = parsePdfOrder([
+			...head,
+			line(54, 'Leader: Placeholder call'),
+			line(54, 'Thanks Be To God'),
+			line(72, 'A line under the spoken part'),
+			...tail
+		])!;
+		// The response after "Leader:" is short and capitalised like an item name, but it has no
+		// dash and nobody at the right edge: it is never taken for an item.
+		expect(spoken.items.map((i) => i.heading)).toEqual([
+			'WELCOME VIDEO',
+			'OPENING SONG',
+			'PRAYER OF REFLECTION',
+			'SERMON',
+			'BLESSING'
+		]);
+		expect(spoken.unplaced).toBe(2);
+		// Nothing under the unplaced lines is hung on the item above them.
+		expect(spoken.items[2].notes).toEqual([]);
+
+		const numbered = parsePdfOrder([...head, line(54, '1. Placeholder'), ...tail])!;
+		expect(numbered.items).toHaveLength(5);
+		expect(numbered.unplaced).toBe(1);
+
+		const long = parsePdfOrder([
+			...head,
+			line(
+				54,
+				'Announcements',
+				'a very long placeholder line at the right edge that is no name at all, more words'
+			),
+			...tail
+		])!;
+		expect(long.items.map((i) => i.heading)).not.toContain('ANNOUNCEMENTS');
+		expect(long.unplaced).toBe(1);
+	});
+
+	it('says nothing about unplaced lines when every line was placed', () => {
+		expect(parsePdfOrder([...head, ...tail])!.unplaced).toBeUndefined();
+	});
+
+	it('is still not an order with fewer than four items (a liturgy sheet)', () => {
+		expect(
+			parsePdfOrder([
+				line(54, 'Lighting of the Advent Candle'),
+				line(54, 'Leader: Placeholder call'),
+				line(54, 'All: Placeholder answer'),
+				line(54, 'Leader: Placeholder call two')
+			])
+		).toBeNull();
 	});
 
 	it('reads a Traditional order that came only as a PDF, leaving words to be said out', () => {

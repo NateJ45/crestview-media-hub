@@ -2,7 +2,10 @@
 	// The order as a cue grid (docs/DESIGN.md "Cue grid and station tiles"): a run list on the
 	// left, tiles in the middle (one per item, a coloured label bar saying what kind it is) and an
 	// inspector on the right with every job's cue for the item you picked. A List view keeps the
-	// old run sheet as the alternative. This week's items when the planner's order of worship was
+	// old run sheet as the alternative, and a Document view shows this Sunday's worship documents
+	// as the planner wrote them (PlannerDocs): it is there whenever a file came in, and it is the
+	// view the page opens on when no run of service could be read from the order, so the usual
+	// order never stands in for a document the reader has not seen. This week's items when the planner's order of worship was
 	// read, otherwise the usual order (it says so). Selection is the reader's own, except while a
 	// coordinator is calling the service (Live Sunday): then the order is the run's, the item on
 	// now and the next are marked, and the screen follows until the reader looks elsewhere.
@@ -32,6 +35,7 @@
 	} from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import EditThis from '#lib/components/content/EditThis.svelte';
+	import PlannerDocs from './PlannerDocs.svelte';
 	import { editLinkFor } from '#lib/content-registry.js';
 	import { firstJob, firstService, kindLabel, numbered } from '#lib/content/order.js';
 	import {
@@ -98,7 +102,12 @@
 	let service = $state<ServiceName>(firstService(data.served));
 	// svelte-ignore state_referenced_locally
 	let job = $state<JobTone>(firstJob(data.usual[firstService(data.served)], data.mine));
-	let view = $state<'grid' | 'list'>('grid');
+	type View = 'grid' | 'list' | 'doc';
+	/** The view a service opens on: its document when no run of service was read from it. */
+	const openOn = (s: ServiceName): View =>
+		!data.week[s] && data.docs[s].length && live?.run?.state !== 'live' ? 'doc' : 'grid';
+	// svelte-ignore state_referenced_locally
+	let view = $state<View>(openOn(firstService(data.served)));
 	// The desktop grid is its own console (the strip is its last row); every other live view is a
 	// frame that ends above the strip, so the strip never covers a tile.
 	let wide = $state(false);
@@ -136,6 +145,12 @@
 	// (#lib/worship.ts); otherwise the usual order, which says so.
 	const anyWeek = $derived(Object.keys(data.week).length > 0);
 	const real = $derived(data.week[service]);
+	/** This Sunday's documents for the service, with their full words. */
+	const docs = $derived(data.docs[service]);
+	// A service being called is followed on the grid, not in the document.
+	$effect(() => {
+		if (run && untrack(() => view) === 'doc') view = 'grid';
+	});
 	// The run keeps the order as it was at Start.
 	const onService = $derived(!!run && run.service === service);
 	const order = $derived(onService ? run!.order : (real?.order ?? data.usual[service]));
@@ -279,7 +294,7 @@
 	onMount(() => {
 		count('order.view');
 		try {
-			if (localStorage.getItem('cv-order-view') === 'list') view = 'list';
+			if (view === 'grid' && localStorage.getItem('cv-order-view') === 'list') view = 'list';
 		} catch {
 			// private window: the grid is the default
 		}
@@ -346,15 +361,20 @@
 		job = firstJob(data.usual[s], data.mine);
 		sel = 0;
 		expanded = false;
+		if (openOn(s) === 'doc') view = 'doc';
+		else if (view === 'doc' && !data.docs[s].length) view = 'grid';
 		count('order.service');
 	}
 
 	function pickView(v: string) {
-		view = v === 'list' ? 'list' : 'grid';
-		try {
-			localStorage.setItem('cv-order-view', view);
-		} catch {
-			// not remembered, still works
+		view = v === 'list' ? 'list' : v === 'doc' ? 'doc' : 'grid';
+		// The document is opened on purpose each time; only Grid or List is remembered.
+		if (view !== 'doc') {
+			try {
+				localStorage.setItem('cv-order-view', view);
+			} catch {
+				// not remembered, still works
+			}
 		}
 		if (view === 'list') {
 			void tick().then(() =>
@@ -415,7 +435,8 @@
 		value={view}
 		options={[
 			{ value: 'grid', label: 'Grid' },
-			{ value: 'list', label: 'List' }
+			{ value: 'list', label: 'List' },
+			...(docs.length ? [{ value: 'doc', label: 'Document' }] : [])
 		]}
 		onchange={pickView}
 	/>
@@ -514,17 +535,47 @@
 
 			{#if run}
 				<!-- While live the panel above says what is on; the notes about the file are not needed. -->
-			{:else if !real && data.unread.includes(service)}
-				<p class="note">
-					This week's {service} order of worship came in, but it could not be read, so this is the usual
-					order.
-					<a href={back.href}>Open the file from {back.label}</a>.
-				</p>
+			{:else if view === 'doc'}
+				<div class="note withact">
+					<p>
+						{#if real}
+							This week's documents as they were written. The run of service read from the order is
+							in Grid and List.
+						{:else}
+							This week's documents as they were written. The items could not be picked out of the
+							order, so Grid and List show the usual order with every job's cues.
+						{/if}
+					</p>
+					<Button variant="secondary" onclick={() => pickView('grid')}>
+						{real ? 'Show the run of service' : 'Show the usual order'}
+					</Button>
+				</div>
+			{:else if !real && docs.length}
+				<div class="note withact">
+					<p>
+						This is the usual order. The items could not be picked out of this week's {service} document,
+						so read it for what is different this Sunday.
+					</p>
+					<Button variant="secondary" onclick={() => pickView('doc')}>
+						Read this week's document
+					</Button>
+				</div>
 			{:else if real}
-				<p class="note">
-					{real.header.length ? `${real.header.slice(1).join(' · ')}. ` : ''}The items are this
-					week's. The cues come from the usual order, so check anything new.
-				</p>
+				<div class="note withact">
+					<p>
+						{real.header.length ? `${real.header.slice(1).join(' · ')}. ` : ''}The items are this
+						week's. The cues come from the usual order, so check anything new.
+						{#if real.unplaced}
+							{real.unplaced === 1 ? 'One line' : `${real.unplaced} lines`} of the document could not
+							be placed and {real.unplaced === 1 ? 'is' : 'are'} left out here.
+						{/if}
+					</p>
+					{#if docs.length}
+						<Button variant={real.unplaced ? 'secondary' : 'quiet'} onclick={() => pickView('doc')}>
+							Read the full document
+						</Button>
+					{/if}
+				</div>
 			{:else if anyWeek}
 				<p class="note">
 					This service's order of worship has not come in yet, so this is the usual order.
@@ -744,6 +795,12 @@
 						</div>
 					</div>
 				{/if}
+			{:else if view === 'doc'}
+				{#key service}
+					<div in:rise={{ duration: 160, y: 6 }}>
+						<PlannerDocs {docs} {service} />
+					</div>
+				{/key}
 			{:else}
 				<div class="stack" in:rise={{ duration: 160, y: 6 }}>
 					{#key service}
@@ -850,7 +907,7 @@
 				</div>
 			{/if}
 
-			{#if service === 'Traditional' && data.blocking}
+			{#if service === 'Traditional' && data.blocking && view !== 'doc'}
 				{@const chart = data.blocking.chart}
 				{@const cols = chart.head
 					.map((h, i) => ({ h, i }))
@@ -1046,6 +1103,18 @@
 		margin: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	/* A note with one action: the words take the width, the button sits beside or under them. */
+	.note.withact {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-4);
+	}
+	.note.withact p {
+		margin: 0;
+		flex: 1 1 18rem;
+		min-width: 0;
 	}
 	.note.pad {
 		padding: var(--s-4) var(--s-5);

@@ -94,7 +94,8 @@ describe('the usual order page load', () => {
 			usual: defaultOrders(),
 			week: {},
 			blocking: null,
-			unread: []
+			unread: [],
+			docs: { Traditional: [], Contemporary: [] }
 		});
 	});
 
@@ -116,6 +117,12 @@ describe('the usual order page load', () => {
 		expect(o.week.Traditional!.receivedAt).toBe('2026-11-18T18:13:10.000Z');
 		expect(o.blocking?.chart.rows.length).toBeGreaterThan(0);
 		expect(o.unread).toEqual([]);
+		// The documents themselves come too, with their full words, for the Document view.
+		expect(o.docs.Traditional.map((d) => d.kind)).toEqual(['order', 'blocking']);
+		expect(o.docs.Traditional[0].text).toContain('Words to be sung, line one');
+		expect(o.docs.Traditional[1].text).toContain('WHAT');
+		expect(o.week.Traditional!.unplaced).toBe(0);
+		expect(o.docs.Contemporary).toEqual([]);
 	});
 
 	it('says when an order of worship came in but could not be read', async () => {
@@ -130,5 +137,27 @@ describe('the usual order page load', () => {
 		const o = await loadOrder(db, 'Sam', '2026-11-21');
 		expect(o.week).toEqual({});
 		expect(o.unread).toEqual(['Contemporary']);
+		// Never the usual order alone: the file is on the page, to be shown as itself.
+		expect(o.docs.Contemporary).toMatchObject([{ kind: 'order', ext: 'pdf', text: null }]);
+	});
+
+	it('gives the page a document whose items could not be picked out, words and all', async () => {
+		const t = await loadThisSunday(db, '', '2026-11-21');
+		// A Word order in another layout: no capitals headings, so no items.
+		await importDoc(db, memoryBucket(), {
+			messageId: 'm3',
+			receivedAt: '2026-11-18T18:13:10Z',
+			subject: 'Worship',
+			fileName: `${t.date!.slice(2)} 930 ORDER OF WORSHIP.docx`,
+			data: Buffer.from(
+				docx(['Welcome and a placeholder song', 'A reading from a placeholder book', 'Sending out'])
+			).toString('base64')
+		});
+		const o = await loadOrder(db, 'Sam', '2026-11-21');
+		expect(o.week).toEqual({});
+		expect(o.unread).toEqual(['Traditional']);
+		expect(o.docs.Traditional[0].text).toBe(
+			'Welcome and a placeholder song\nA reading from a placeholder book\nSending out'
+		);
 	});
 });
