@@ -283,6 +283,23 @@
 
 	const smooth = () => (prefersReducedMotion() ? 'auto' : 'smooth');
 
+	/**
+	 * When something follows the console (the blocking chart), the console still takes the first
+	 * window: this tells the CSS how much of the page sits above it (`--oc-above`).
+	 */
+	function measureAbove(el: HTMLElement) {
+		const wrap = el.closest<HTMLElement>('.oc');
+		if (!wrap || typeof ResizeObserver === 'undefined') return;
+		const set = () => {
+			const above = el.getBoundingClientRect().top - wrap.getBoundingClientRect().top;
+			wrap.style.setProperty('--oc-above', `${Math.round(above)}px`);
+		};
+		const ro = new ResizeObserver(set);
+		ro.observe(wrap);
+		set();
+		return { destroy: () => ro.disconnect() };
+	}
+
 	function measureTabs() {
 		const t = document.querySelector<HTMLElement>('.tabs');
 		tabsH = t && getComputedStyle(t).display !== 'none' ? t.offsetHeight : 0;
@@ -610,7 +627,12 @@
 
 			{#if view === 'grid'}
 				{#key service}
-					<div class="console" in:rise={{ duration: 160, y: 6 }}>
+					<div
+						class="console"
+						class:hasbelow={service === 'Traditional' && !!data.blocking}
+						use:measureAbove
+						in:rise={{ duration: 160, y: 6 }}
+					>
 						<!-- The run list: sections as coloured headers, items under them. -->
 						<nav
 							class="runlist zone"
@@ -1721,6 +1743,15 @@
 			grid-template-rows: minmax(0, 1fr);
 			align-items: stretch;
 		}
+		/* The blocking chart follows the console: the console keeps the first window to itself and
+		   the chart is one page scroll below, instead of squeezing the console to its minimum. */
+		.console.hasbelow {
+			flex: none;
+			height: max(
+				20rem,
+				calc(100dvh - 2 * var(--frame) - var(--rail-h) - var(--oc-above, 9rem) - var(--gutter))
+			);
+		}
 		.inspector {
 			display: flex;
 			flex-direction: column;
@@ -1779,8 +1810,9 @@
 			padding: 0 var(--s-3);
 		}
 	}
-	/* The run list only from 1536px: below that the strip and the grid take its width. */
-	@media (min-width: 1536px) {
+	/* The run list only from 1536px wide and 800px tall: below that the strip and the grid take
+	   its width (a short window needs the width for more tiles across, so nothing scrolls). */
+	@media (min-width: 1536px) and (min-height: 800px) {
 		.console {
 			grid-template-columns: 16.5rem minmax(0, 1fr) 18rem;
 		}
