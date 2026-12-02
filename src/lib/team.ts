@@ -105,8 +105,16 @@ export const teamWorkspace: readonly NavItem[] = [
 	{ href: '/my/team', label: 'Team directory', icon: 'user', section: 'team', bar: false },
 	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', bar: false },
 	{ href: '/my/shoots', label: 'Shoots', icon: 'camera', section: 'team', bar: false },
-	// The Creative team's social desk (README "Social desk"), beside Shoots.
-	{ href: '/my/social', label: 'Social', icon: 'megaphone', section: 'team', bar: false },
+	// The Creative team's social desk (README "Social desk"), beside Shoots. Its views (the format
+	// library, the playbook and the look-back) are ui/Tabs on the board, never sidebar items.
+	{
+		href: '/my/social',
+		label: 'Social',
+		icon: 'megaphone',
+		section: 'team',
+		bar: false,
+		also: ['/my/social/formats', '/my/social/playbook', '/my/social/look-back']
+	},
 	// The equipment list and the "Something's wrong" cards (README "Gear, faults and panic cards").
 	{
 		href: '/my/gear',

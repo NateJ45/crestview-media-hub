@@ -403,6 +403,29 @@ export function seedSql(now = new Date()) {
 		);
 	});
 
+	// The social look-back: the three months before this one (views per day typed by hand) and
+	// three placeholder best posts for last month, one marked worth reposting. Month rows are
+	// keyed by month and highlight ids are fixed, so a re-run adds nothing new.
+	const monthsBack = (n) =>
+		new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - n, 1)).toISOString().slice(0, 7);
+	[
+		[3, 140],
+		[2, 175],
+		[1, 210]
+	].forEach(([back, perDay]) => {
+		out.push(
+			`INSERT INTO social_months (month, views_per_day, note, set_by, set_at) VALUES (${q(monthsBack(back))}, ${perDay}, 'Placeholder note.', ${q(SEED_NAME)}, ${at}) ON CONFLICT (month) DO NOTHING;`
+		);
+	});
+	[
+		['seed-highlight-1', 'Sermon clip (placeholder)', 'both', 9, 4800, 1],
+		['seed-highlight-2', 'Sunday photos (placeholder)', 'instagram', 16, 2100, 0],
+		['seed-highlight-3', 'Picnic invite (placeholder)', 'facebook', 21, 950, 0]
+	].forEach(([id, title, platform, dayNo, views, repost]) => {
+		out.push(
+			`INSERT INTO social_highlights (id, month, title, platform, posted_on, views, note, repost, created_by, created_at) VALUES (${q(id)}, ${q(monthsBack(1))}, ${q(title)}, ${q(platform)}, ${q(`${monthsBack(1)}-${String(dayNo).padStart(2, '0')}`)}, ${views}, 'Placeholder note.', ${repost}, ${q(SEED_NAME)}, ${at}) ON CONFLICT (id) DO NOTHING;`
+		);
+	});
 	// The sermon clip picker (this week): a placeholder sermon link and three marks with
 	// placeholder hooks. One has the preacher's OK, one is already a post (an Idea).
 	out.push(

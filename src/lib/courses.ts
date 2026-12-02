@@ -562,11 +562,33 @@ export const COURSE_TEAMS: readonly { id: CourseTeam; label: string }[] = [
 ];
 /** Courses with no job that still belong to the Creative team. */
 const CREATIVE_COURSES: ReadonlySet<string> = new Set(['church-photo-rules']);
+/** Every social course (slugs `social-*` and `youth-social-*`) sits with the Creative team too. */
+const SOCIAL_COURSE = /^(?:youth-)?social-/;
 
 /** Photo and video jobs are the Creative team; so are the few job-less courses named above. */
 export function courseTeam(slug: string, job: string | null, team?: 'worship' | null): CourseTeam {
 	if (team === 'worship') return 'worship';
-	return job === 'photo' || job === 'video' || CREATIVE_COURSES.has(slug) ? 'creative' : 'tech';
+	return job === 'photo' ||
+		job === 'video' ||
+		CREATIVE_COURSES.has(slug) ||
+		SOCIAL_COURSE.test(slug)
+		? 'creative'
+		: 'tech';
+}
+
+/**
+ * The courses an Academy job row lists: the job's own, and for Photo and Video also the
+ * job-less Creative courses (photo rules and every social course), so the Creative team finds
+ * them where it already looks.
+ */
+export function coursesForJob<T extends { slug: string; job: string | null; team: CourseTeam }>(
+	courses: readonly T[],
+	job: string
+): T[] {
+	const creativeJob = job === 'photo' || job === 'video';
+	return courses.filter(
+		(c) => c.job === job || (creativeJob && c.job === null && c.team === 'creative')
+	);
 }
 
 /** Courses split by team, in team order, leaving out a team with none. */

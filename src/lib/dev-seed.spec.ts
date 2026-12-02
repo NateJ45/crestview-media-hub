@@ -26,6 +26,8 @@ const TABLES = [
 	'shoots',
 	'shoot_claims',
 	'social_posts',
+	'social_months',
+	'social_highlights',
 	'social_sermons',
 	'social_clips',
 	'course_progress',

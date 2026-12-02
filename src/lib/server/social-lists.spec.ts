@@ -35,6 +35,16 @@ describe('social lists in D1', () => {
 		expect((await getSocialLists(db)).checklists.reel[0].text).toBe('Sam checks the framing');
 	});
 
+	it('publishes an edited format library over the built-in one', async () => {
+		const items = [{ ...defaultItems('formats')[0], title: 'Sam photo dump' }];
+		expect((await saveSocialList(db, 'formats', items, 'Own words', 'Pat')).ok).toBe(true);
+		expect((await getSocialLists(db)).formats).toEqual(DEFAULT_SOCIAL_LISTS.formats);
+		await publishSocialList(db, 'formats', 'Pat', 'Own words');
+		const { formats } = await getSocialLists(db);
+		expect(formats).toHaveLength(1);
+		expect(formats[0]).toMatchObject({ id: 'fmt-photo-dump', title: 'Sam photo dump' });
+	});
+
 	it('falls back to the built-in list when archived, and returns when brought back', async () => {
 		await saveSocialList(db, 'reel', edited(), 'Clearer words', 'Pat');
 		await publishSocialList(db, 'reel', 'Pat', 'Clearer words');

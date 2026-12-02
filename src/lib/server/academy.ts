@@ -3,7 +3,7 @@
 // progress; worship-only readers get their courses and the guides, nothing from the rota.
 import { TRAINING_INFO, TRAINING_JOBS, type TrainingJob } from '#lib/admin-info.js';
 import type { AnyRole } from '#lib/capabilities.js';
-import { courseTeam } from '#lib/courses.js';
+import { courseTeam, coursesForJob } from '#lib/courses.js';
 import { fixesFor, TROUBLESHOOTING_HREF } from '#lib/team-morning.js';
 import type { JobTone } from '#lib/team.js';
 import type { WikiPageSummary } from '#lib/wiki/types.js';
@@ -131,9 +131,11 @@ export function jobsFrom(
 			total: p.total,
 			mine: p.level === 'Training' || p.level === 'Trained' || p.done > 0,
 			guideHref: slugs.has(GUIDE_SECTION[p.job]) ? `/wiki/${GUIDE_SECTION[p.job]}` : null,
-			courses: courses
-				.filter((c) => c.job === p.job)
-				.map((c) => ({ slug: c.slug, title: c.title, passed: c.progress.passed }))
+			courses: coursesForJob(courses, p.job).map((c) => ({
+				slug: c.slug,
+				title: c.title,
+				passed: c.progress.passed
+			}))
 		}))
 		.sort((a, b) => Number(b.mine) - Number(a.mine));
 }

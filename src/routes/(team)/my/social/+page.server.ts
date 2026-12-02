@@ -12,6 +12,7 @@ import { can } from '#lib/capabilities.js';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import { getSocialLists } from '#lib/server/social-lists.js';
+import { repostIdeas, repostTitle } from '#lib/server/social-lookback.js';
 import {
 	addClip,
 	archiveClip,
@@ -55,11 +56,12 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const { rota } = requireCan(locals, 'social.read', url);
 	const today = todayIso();
 	const week = weekFrom(url.searchParams.get('week'), today);
-	const [posts, lists, sermon, clips] = await Promise.all([
+	const [posts, lists, sermon, clips, reposts] = await Promise.all([
 		listWeek(env.DB, week),
 		getSocialLists(env.DB),
 		getSermon(env.DB, week),
-		listClips(env.DB, week)
+		listClips(env.DB, week),
+		repostIdeas(env.DB)
 	]);
 	// Whether a clip post still waits for the preacher's OK (the Move menu hides Ready until then).
 	const oks = await okByClip(
@@ -111,7 +113,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			checks: ticksWords(p.ticks, stepsFor(p.format)),
 			carried: !!p.carriedFrom
 		})),
-		policy: lists.policy
+		policy: lists.policy,
+		// Titles only: the look-back numbers belong to social.manage and never reach this load.
+		reposts
 	};
 };
 
@@ -141,6 +145,18 @@ export const actions: Actions = {
 					: 'That did not save. Try again.';
 			return fail(400, { addMessage: message });
 		}
+		return { added: r.post.id };
+	},
+
+	/** "Plan it again": a post marked Worth reposting becomes an Idea on this week's board. */
+	again: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'social.read', url);
+		const f = await request.formData();
+		const title = await repostTitle(env.DB, text(f, 'id'));
+		if (!title) return fail(400, { message: 'That one is not on the reposting list any more.' });
+		const week = weekFrom(text(f, 'week'), todayIso());
+		const r = await addPost(env.DB, week, { title, format: 'other', platform: 'both' }, rota);
+		if (!r.ok) return fail(400, { message: 'That did not save. Try again.' });
 		return { added: r.post.id };
 	},
 
