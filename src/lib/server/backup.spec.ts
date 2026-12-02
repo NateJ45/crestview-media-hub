@@ -168,7 +168,15 @@ describe('what is backed up', () => {
 		expect(skipped.sort()).toEqual(
 			[...MIRROR_TABLES, ...EPHEMERAL_TABLES, ...DERIVED_TABLES, 'sqlite_sequence'].sort()
 		);
-		for (const t of ['confirmations', 'enquiries', 'documents', 'wiki_assets', 'user', 'passkey']) {
+		for (const t of [
+			'confirmations',
+			'enquiries',
+			'documents',
+			'wiki_assets',
+			'team_members',
+			'user',
+			'passkey'
+		]) {
 			expect(names).toContain(t);
 		}
 	});

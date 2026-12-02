@@ -34,6 +34,8 @@ export interface HubSettings {
 	checked: Record<CheckedKey, boolean>;
 	/** The youth Instagram and TikTok account on the social desk (off until leadership approves). */
 	youthAccount: boolean;
+	/** Teams decide what people see first (docs/TEAMS-PLAN.md, nav focus and home base). Off by default. */
+	teamFocus: boolean;
 }
 
 export const HUB_SETTINGS_DEFAULTS: HubSettings = {
@@ -47,7 +49,8 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 		stream: TRAINER_CHECKED.stream,
 		order: orderChecked
 	},
-	youthAccount: false
+	youthAccount: false,
+	teamFocus: false
 };
 
 /** Plain names for the screen and its messages. */
@@ -98,7 +101,8 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 			stream: mark('stream'),
 			order: mark('order')
 		},
-		youthAccount: typeof m.youthAccount === 'boolean' ? m.youthAccount : false
+		youthAccount: typeof m.youthAccount === 'boolean' ? m.youthAccount : false,
+		teamFocus: typeof m.teamFocus === 'boolean' ? m.teamFocus : false
 	};
 }
 
@@ -133,6 +137,8 @@ export function validateHubSettings(
 	}
 	if (typeof m.youthAccount !== 'boolean')
 		problems.push({ field: 'youthAccount', message: 'Choose yes or no.' });
+	if (typeof m.teamFocus !== 'boolean')
+		problems.push({ field: 'teamFocus', message: 'Choose yes or no.' });
 	if (problems.length) return { ok: false, problems };
 	return {
 		ok: true,
@@ -142,7 +148,8 @@ export function validateHubSettings(
 			problemFormUrl: links.problemFormUrl,
 			liveEmbedUrl: links.liveEmbedUrl,
 			checked,
-			youthAccount: m.youthAccount as boolean
+			youthAccount: m.youthAccount as boolean,
+			teamFocus: m.teamFocus as boolean
 		}
 	};
 }
@@ -150,3 +157,7 @@ export function validateHubSettings(
 /** Is the youth account switched on? The one question every youth screen asks. */
 export const youthOn = (s: Pick<HubSettings, 'youthAccount'> | null | undefined): boolean =>
 	s?.youthAccount === true;
+
+/** Is team focus on (nav and home ordered by the person's teams)? */
+export const teamFocusOn = (s: Pick<HubSettings, 'teamFocus'> | null | undefined): boolean =>
+	s?.teamFocus === true;

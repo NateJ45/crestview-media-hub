@@ -3,6 +3,13 @@
 // (coordinators) and the ADMIN_EMAILS secret.
 import type { Person } from '#lib/rota-types.js';
 import { splitCoordinators } from '#lib/coordinators.js';
+import {
+	teamRolesFor,
+	teamRolesFromGrants,
+	teamsFor,
+	type StoredTeam,
+	type TeamsInput
+} from '#lib/teams.js';
 
 import {
 	can,
@@ -68,6 +75,15 @@ export interface AccessInput {
 	grants: readonly GrantRole[];
 	/** The name an admin typed when adding someone off the Roster (role_grants.name). */
 	grantName?: string | null;
+	/** Live stored team rows (team_members) for this person; same matching as grants. */
+	teamRows?: readonly StoredTeam[];
+	/** Training row and schedule rows for derived AV and Creative membership (teams.ts). */
+	teamTraining?: TeamsInput['training'];
+	teamServices?: TeamsInput['services'];
+	/** Today, yyyy-MM-dd, for the 26-week window. Missing = nothing derived from the schedule. */
+	today?: string;
+	/** The hub's Youth account setting; youth:* team roles are dropped while it is off. */
+	youthOn?: boolean;
 }
 
 export interface Access {
@@ -83,6 +99,18 @@ export interface Access {
 function nameFromEmail(email: string): string {
 	const local = email.split('@')[0] || email;
 	return local.charAt(0).toUpperCase() + local.slice(1);
+}
+
+/** Team roles for someone: old grants translated, stored rows, and derived AV and Creative. */
+function teamRolesOf(i: AccessInput, rota: string, grants: readonly GrantRole[]) {
+	const memberships = teamsFor({
+		rota,
+		stored: [...(i.teamRows ?? []), ...teamRolesFromGrants(grants)],
+		training: i.teamTraining ?? null,
+		services: i.today ? (i.teamServices ?? []) : [],
+		today: i.today ?? ''
+	});
+	return teamRolesFor(memberships, { youthOn: !!i.youthOn });
 }
 
 /**
@@ -107,13 +135,19 @@ export function accessFor(i: AccessInput): Access | null {
 				: onRota
 					? 'volunteer'
 					: 'guest';
-		if (role === 'guest' && grants.length === 0) return null;
-		return { name: p.rota, role, roles: rolesOf(role, grants), onRota };
+		if (role === 'guest' && grants.length === 0 && !i.teamRows?.length) return null;
+		return {
+			name: p.rota,
+			role,
+			roles: rolesOf(role, grants, teamRolesOf(i, p.rota, grants)),
+			onRota
+		};
 	}
-	const role: Role | null = admin ? 'admin' : grants.length ? 'guest' : null;
+	const role: Role | null = admin ? 'admin' : grants.length || i.teamRows?.length ? 'guest' : null;
 	if (!role) return null;
 	const name = i.grantName?.trim() || nameFromEmail(email);
-	return { name, role, roles: rolesOf(role, grants), onRota: false };
+	// Off the Roster nothing is derived: only stored rows and translated grants count.
+	return { name, role, roles: rolesOf(role, grants, teamRolesOf(i, '', grants)), onRota: false };
 }
 
 /** Where someone lands after signing in, when no "next" page was asked for. */

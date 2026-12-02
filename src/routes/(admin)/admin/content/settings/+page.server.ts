@@ -62,6 +62,7 @@ export const actions: Actions = {
 				boolean
 			>,
 			youthAccount: f.has('youthAccount'),
+			teamFocus: f.has('teamFocus'),
 			note: text(f, 'note').replace(/\s+/g, ' ').trim().slice(0, DOC_LIMITS.note)
 		};
 		const checked = validateHubSettings(values);

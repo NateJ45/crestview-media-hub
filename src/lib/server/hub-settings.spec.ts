@@ -33,7 +33,8 @@ const mine = {
 	problemFormUrl: 'https://example.com/problem',
 	liveEmbedUrl: 'https://example.com/live',
 	checked: { desk: true, slides: false, stream: false, order: true },
-	youthAccount: false
+	youthAccount: false,
+	teamFocus: false
 };
 
 const locals = (roles: AnyRole[]): App.Locals => ({
@@ -108,6 +109,8 @@ describe('validateHubSettings', () => {
 		expect(HUB_SETTINGS_DEFAULTS.youthAccount).toBe(false);
 		expect(mergeHubSettings({ youthAccount: 'yes' }).youthAccount).toBe(false);
 		expect(mergeHubSettings({ youthAccount: true }).youthAccount).toBe(true);
+		expect(mergeHubSettings({}).teamFocus).toBe(false);
+		expect(mergeHubSettings({ teamFocus: true }).teamFocus).toBe(true);
 		const r = validateHubSettings({ ...mine, youthAccount: 'yes' });
 		expect(r.ok).toBe(false);
 		expect(!r.ok && r.problems.map((p) => p.field)).toEqual(['youthAccount']);

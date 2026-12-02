@@ -1,0 +1,228 @@
+// Teams and levels (docs/TEAMS-PLAN.md). Pure: no D1, no clock. A person's teams come from
+// the Training tab and the schedule (AV and Creative, derived) plus stored rows
+// (`team_members`, src/lib/server/team-members.ts). Team roles are strings of the form
+// `team:level` that ride beside the base and grant roles in `rolesOf`, so CAPABILITIES stays
+// the one map. AV has no lead level: the coordinators are AV's leads, so `av:lead` does not
+// exist and every function here refuses it.
+import type { Service, Training } from '#lib/rota-types.js';
+import type { GrantRole } from '#lib/capabilities.js';
+
+export const TEAM_IDS = ['av', 'creative', 'youth', 'worship'] as const;
+export type TeamId = (typeof TEAM_IDS)[number];
+
+export const TEAM_LEVELS = ['member', 'lead'] as const;
+export type TeamLevel = (typeof TEAM_LEVELS)[number];
+
+export const TEAM_ROLES = [
+	'av:member',
+	'creative:member',
+	'creative:lead',
+	'youth:member',
+	'youth:lead',
+	'worship:member',
+	'worship:lead'
+] as const;
+export type TeamRole = (typeof TEAM_ROLES)[number];
+
+export const TEAM_LABELS: Record<TeamId, string> = {
+	av: 'AV',
+	creative: 'Creative',
+	youth: 'Youth social',
+	worship: 'Worship'
+};
+
+export const LEVEL_LABELS: Record<TeamLevel, string> = { member: 'Member', lead: 'Lead' };
+
+/** The levels a team has: AV has members only. */
+export function levelsOf(team: TeamId): readonly TeamLevel[] {
+	return team === 'av' ? ['member'] : TEAM_LEVELS;
+}
+
+export const isTeamId = (v: unknown): v is TeamId => TEAM_IDS.includes(v as TeamId);
+export const isTeamLevel = (v: unknown): v is TeamLevel => TEAM_LEVELS.includes(v as TeamLevel);
+export const isTeamRole = (v: unknown): v is TeamRole => TEAM_ROLES.includes(v as TeamRole);
+
+/** A team and level that may exist together (never `av` with `lead`). */
+export function isValidMembership(team: unknown, level: unknown): boolean {
+	return isTeamId(team) && isTeamLevel(level) && levelsOf(team).includes(level);
+}
+
+/** The role string for a team and level, or null when that pair does not exist. */
+export function teamRole(team: TeamId, level: TeamLevel): TeamRole | null {
+	return isValidMembership(team, level) ? (`${team}:${level}` as TeamRole) : null;
+}
+
+export function parseTeamRole(role: unknown): { team: TeamId; level: TeamLevel } | null {
+	if (!isTeamRole(role)) return null;
+	const [team, level] = role.split(':') as [TeamId, TeamLevel];
+	return { team, level };
+}
+
+export function teamRoleLabel(role: TeamRole): string {
+	const p = parseTeamRole(role)!;
+	return p.level === 'lead' ? `${TEAM_LABELS[p.team]} lead` : `${TEAM_LABELS[p.team]} member`;
+}
+
+/** Each old grant and the team role it becomes (editor and viewer stay grants). */
+export const GRANT_TEAM_ROLE: Partial<Record<GrantRole, TeamRole>> = {
+	worship: 'worship:member',
+	worshipLead: 'worship:lead',
+	creativeLead: 'creative:lead',
+	youthCreator: 'youth:member',
+	youthApprover: 'youth:lead'
+};
+
+export function teamRoleOf(grant: GrantRole): TeamRole | null {
+	return GRANT_TEAM_ROLE[grant] ?? null;
+}
+
+/** Team roles are `youth:*` ones that exist only while the hub's Youth account setting is on. */
+export const isYouthTeamRole = (r: TeamRole): boolean => r.startsWith('youth:');
+
+// ---------- derived membership ----------
+
+/** How far back a held job still counts as being on the team. */
+export const DERIVED_WEEKS = 26;
+
+const AV_TRAINING = ['sound', 'pro', 'stream', 'camera'] as const;
+const CREATIVE_TRAINING = ['photo', 'video'] as const;
+const AV_SLOTS = [
+	'tradStream',
+	'tradSound',
+	'tradPro',
+	'tradCamera',
+	'contSound',
+	'contPro'
+] as const;
+const CREATIVE_SLOTS = ['photo', 'video'] as const;
+
+const norm = (s: string | null | undefined) => (s ?? '').trim().toLowerCase();
+
+function dayBefore(today: string, days: number): string {
+	const d = new Date(`${today.slice(0, 10)}T12:00:00Z`);
+	d.setUTCDate(d.getUTCDate() - days);
+	return d.toISOString().slice(0, 10);
+}
+
+/** The first date (yyyy-MM-dd) that still counts: 26 weeks before `today`. */
+export function derivedSince(today: string): string {
+	return dayBefore(today, DERIVED_WEEKS * 7);
+}
+
+/** A stored `team_members` row, cut down to what the rules need. */
+export interface StoredTeam {
+	team: TeamId;
+	level: TeamLevel;
+}
+
+export interface TeamsInput {
+	/** The Roster name (rota). Empty for someone off the Roster: nothing is derived. */
+	rota: string;
+	/** Live stored rows for this person. Invalid pairs (av lead) are ignored. */
+	stored: readonly StoredTeam[];
+	/** Their Training tab row, if any. */
+	training: Pick<Training, 'sound' | 'pro' | 'stream' | 'camera' | 'photo' | 'video'> | null;
+	/** Schedule rows dated `derivedSince(today)` or later (older ones are ignored here). */
+	services: readonly Pick<Service, 'date' | 'slots'>[];
+	/** Today, yyyy-MM-dd, on the church clock. */
+	today: string;
+}
+
+export interface Membership {
+	team: TeamId;
+	level: TeamLevel;
+	/** True when the Sheet (Training tab or schedule) makes them a member; a stored row cannot undo it. */
+	derived: boolean;
+}
+
+const trainedIn = (v: string | null | undefined) => {
+	const s = norm(v);
+	return s === 'training' || s === 'trained';
+};
+
+/**
+ * Which teams this person is on, and at which level. AV and Creative membership is derived
+ * (Training tab Training or Trained in the team's jobs, or one of the team's slots in the last
+ * 26 weeks or any ahead); stored rows add to it. A lead is always also a member. One entry per
+ * team, at the highest level held. Never writes.
+ */
+export function teamsFor(i: TeamsInput): Membership[] {
+	const who = norm(i.rota);
+	// No usable date (a caller with no clock): nothing is derived from the schedule.
+	const since = /^\d{4}-\d{2}-\d{2}/.test(i.today) ? derivedSince(i.today) : null;
+	const derived = new Set<TeamId>();
+	if (who) {
+		const t = i.training;
+		if (t) {
+			if (AV_TRAINING.some((k) => trainedIn(t[k]))) derived.add('av');
+			if (CREATIVE_TRAINING.some((k) => trainedIn(t[k]))) derived.add('creative');
+		}
+		for (const s of i.services) {
+			if (!since) break;
+			if (s.date.slice(0, 10) < since) continue;
+			if (AV_SLOTS.some((k) => norm(s.slots[k]) === who)) derived.add('av');
+			if (CREATIVE_SLOTS.some((k) => norm(s.slots[k]) === who)) derived.add('creative');
+		}
+	}
+	const level = new Map<TeamId, TeamLevel>();
+	for (const r of i.stored) {
+		if (!isValidMembership(r.team, r.level)) continue;
+		if (r.level === 'lead' || !level.has(r.team)) level.set(r.team, r.level);
+	}
+	for (const team of derived) if (!level.has(team)) level.set(team, 'member');
+	return TEAM_IDS.filter((t) => level.has(t)).map((team) => ({
+		team,
+		level: level.get(team)!,
+		derived: derived.has(team)
+	}));
+}
+
+/** The role strings for some memberships (a lead also holds the member role). */
+export function teamRolesFor(
+	memberships: readonly Pick<Membership, 'team' | 'level'>[],
+	opts: { youthOn: boolean }
+): TeamRole[] {
+	const out = new Set<TeamRole>();
+	for (const m of memberships) {
+		const lead = teamRole(m.team, 'lead');
+		const member = teamRole(m.team, 'member');
+		if (m.level === 'lead' && lead) out.add(lead);
+		if (member) out.add(member);
+	}
+	return [...out].filter((r) => opts.youthOn || !isYouthTeamRole(r));
+}
+
+/** Old grants as team roles (worship to worship:member and so on); the others have none. */
+export function teamRolesFromGrants(grants: readonly GrantRole[]): StoredTeam[] {
+	const out: StoredTeam[] = [];
+	for (const g of grants) {
+		const p = parseTeamRole(teamRoleOf(g));
+		if (p) out.push(p);
+	}
+	return out;
+}
+
+// ---------- who may change a team's members (used by later steps) ----------
+
+/** The teams whose lead the person is, from their team roles. */
+export function leadTeamsOf(roles: readonly string[]): TeamId[] {
+	return TEAM_IDS.filter((t) => roles.includes(`${t}:lead`));
+}
+
+/**
+ * May the actor add, change or archive a `level` member of `team`? Admins: any team and level
+ * (never `av` lead, which does not exist). A lead (creative, youth, worship): members only,
+ * never leads, and only of their own team. Youth members are added by the youth lead or an
+ * admin only, which is this same rule. Coordinators and everyone else: no (AV membership is
+ * derived from the Sheet).
+ */
+export function mayManageTeamMember(
+	actorRoles: readonly string[],
+	actorLeadTeams: readonly TeamId[],
+	team: TeamId,
+	level: TeamLevel
+): boolean {
+	if (!isValidMembership(team, level)) return false;
+	if (actorRoles.includes('admin')) return true;
+	return level === 'member' && team !== 'av' && actorLeadTeams.includes(team);
+}

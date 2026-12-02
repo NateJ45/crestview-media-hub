@@ -41,7 +41,8 @@
 		slides: s.checked.slides,
 		stream: s.checked.stream,
 		order: s.checked.order,
-		youth: s.youthAccount
+		youth: s.youthAccount,
+		focus: s.teamFocus
 	});
 	const first = untrack(() => snap(data.settings));
 	let saved = $state(first);
@@ -55,6 +56,7 @@
 	let stream = $state(start?.checked.stream ?? first.stream);
 	let order = $state(start?.checked.order ?? first.order);
 	let youth = $state(start?.youthAccount ?? first.youth);
+	let focus = $state(start?.teamFocus ?? first.focus);
 	let note = $state('');
 	let base = $state(untrack(() => data.doc?.updatedAt ?? ''));
 	let saveOpen = $state(false);
@@ -69,7 +71,8 @@
 			slides !== saved.slides ||
 			stream !== saved.stream ||
 			order !== saved.order ||
-			youth !== saved.youth
+			youth !== saved.youth ||
+			focus !== saved.focus
 	);
 	const guard = useUnsavedGuard(() => dirty);
 
@@ -121,8 +124,20 @@
 					stream = s.stream;
 					order = s.order;
 					youth = s.youth;
+					focus = s.focus;
 				}
-				saved = { join, training, problem: problemUrl, player, desk, slides, stream, order, youth };
+				saved = {
+					join,
+					training,
+					problem: problemUrl,
+					player,
+					desk,
+					slides,
+					stream,
+					order,
+					youth,
+					focus
+				};
 				base = d?.updatedAt ?? data.doc?.updatedAt ?? base;
 				await update({ reset: false, invalidateAll: false });
 			} else {
@@ -300,6 +315,25 @@
 							bind:checked={youth}
 							error={problem('youthAccount')}
 							hint="Shows the Youth board on the social desk and the youth roles on the Roles screen."
+						/>
+					</SettingsGroup>
+					<SettingsGroup
+						id="hs-team-focus"
+						title="Team focus"
+						help="Each person sees their own teams first: the sidebar, the phone bar and the home. Pages they may open stay under More, Other teams. Check people with What this person sees on the Roles screen before turning it on."
+						sem="booth-checks"
+						state={focus ? 'On' : 'Off'}
+						tone={focus ? 'ok' : 'neutral'}
+						pad="body"
+					>
+						<Field
+							type="checkbox"
+							label="Team focus"
+							id="hs-team-focus-on"
+							name="teamFocus"
+							bind:checked={focus}
+							error={problem('teamFocus')}
+							hint="Off shows everyone the hub as it is today. One tap turns it back off."
 						/>
 					</SettingsGroup>
 				</div>
