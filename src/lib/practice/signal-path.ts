@@ -65,6 +65,18 @@ export const PATHS: readonly Path[] = [
 			s('edit', 'Light edit', 'Straighten and set exposure.'),
 			s('share', 'Upload to the album', 'Others can use them.')
 		]
+	},
+	{
+		id: 'video',
+		title: 'A clip to the feed',
+		job: 'Video',
+		stages: [
+			s('record', 'Record the moments', 'Short, steady clips on the card.'),
+			s('copy', 'Copy the card', 'Clips reach the editing computer.'),
+			s('cut', 'Pick and cut', 'The best moments, in an order that works.'),
+			s('words', 'Captions and sound', 'Words on screen, music under speech.'),
+			s('post', 'Export and upload', 'The finished clip goes out.')
+		]
 	}
 ];
 

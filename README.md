@@ -872,7 +872,7 @@ The three trainers (`/my/learn/desk`, `/my/learn/slides`, `/my/learn/stream`) sh
 
 ## Practice (2026-11-29)
 
-Eight opt-in warm-ups at `/my/learn/practice`, reached from the Academy home and from a job path's page (there is no sixth tab). Capability `practice.play` (volunteers, coordinators, admins). Nothing asks anyone to play: no notification, no daily goal, no streak.
+Fourteen opt-in warm-ups at `/my/learn/practice`, at least three for every job, reached from the Academy home and from a job path's page (there is no sixth tab). Capability `practice.play` (volunteers, coordinators, admins). Nothing asks anyone to play: no notification, no daily goal, no streak.
 
 | Drill                               | Route id           | How a round is scored                                                                                                         |
 | ----------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -884,9 +884,15 @@ Eight opt-in warm-ups at `/my/learn/practice`, reached from the Academy home and
 | Find the control (Sound desk)       | `find-the-control` | Share of six prompts found with the first pick. Played on the sound desk trainer (`/my/learn/desk?mode=check`).               |
 | Stream check (Stream, Camera)       | `stream-check`     | First pick 100, second 40; the order question by checks taken. The stream trainer's Check yourself (README "Stream trainer"). |
 | Screens on cue (ProPresenter)       | `screens-on-cue`   | First pick 100, second 40, per situation. Played from the slides trainer (`/my/learn/slides`).                                |
+| Dim room (Photo)                    | `dim-room`         | Three scenes; set shutter, aperture and ISO, take the shot. First shot right 100, second 60, later 30.                        |
+| Shoot or skip (Photo)               | `shoot-or-skip`    | First pick 100, second 40. Moments that teach care: quiet in prayer, no flash, children never close without a family yes.     |
+| Fix the cut (Video)                 | `fix-the-cut`      | Four drawn recap timelines, tap the clip that lets it down. First tap 100, second 50, later 25.                               |
+| Recap clip (Video)                  | `recap-clip`       | Four picks (opening, captions, length, shape, music) and one order; first pick 100, second 40.                                |
+| On air? (Camera)                    | `on-air`           | The tally lamp (Live, Next, Off) and a moment; first pick 100, second 40.                                                     |
+| Fix or flag (all jobs)              | `fix-or-flag`      | Fix it now, wait for a gap, get help or note it for after, always in that order; first pick 100, second 40.                   |
 
 - 70 passes; 100 is a clean run. Every drill has a Learn mode (no clock, nothing saved) and a description in words. Touch, mouse and keyboard all work; reduced motion removes movement; sound follows the hub's sound setting.
-- Logic is pure in `src/lib/practice/` (specs `drills.spec.ts`); components in `src/lib/components/practice/`. The words, paths and desk are made up for practice.
+- Logic is pure in `src/lib/practice/` (specs `drills.spec.ts`, `creative-drills.spec.ts`); components in `src/lib/components/practice/`. The four "pick one" drills share `questions.ts` (a bank of moments, `bankProblems` for its spec) and `PickDrill`, with drawn frames from `ShotArt`; a new one is a bank file, a registry entry and one line in the drill page. The words, paths and desk are made up for practice.
 - Stored in `practice_results` (best, last, plays, first pass, clean) and `practice_weeks` (rounds per week), migration 0065, only ever added to, keyed by `personKey`. Scores are worked out in the browser and only clamped on the server (`POST /my/learn/practice/result`), so they feed nothing but the person's own XP.
 - XP: 15 the first time each drill is passed, plus 5 a round for up to 3 rounds a week. Badges: Warmed up, Tried them all (five different drills), Clean run, Clean sweep (five clean).
 
