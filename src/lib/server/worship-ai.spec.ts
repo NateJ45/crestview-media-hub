@@ -122,6 +122,49 @@ describe('validateAiOrder', () => {
 		expect(validateAiOrder(partWord, TEXT)).toBeNull();
 	});
 
+	it('a heading repeated straight after itself is one item, its extra titles kept as notes', () => {
+		const text = [
+			'Welcome from Pat',
+			'Songs of worship',
+			'1. Placeholder Song One',
+			'2. Placeholder Song Two',
+			'3. Placeholder Song Three',
+			'The talk',
+			'Sending out'
+		].join('\n');
+		const o = validateAiOrder(
+			{
+				items: [
+					{ heading: 'Welcome', who: 'Pat' },
+					{ heading: 'Songs of worship', title: 'Placeholder Song One' },
+					{ heading: 'Songs of worship', title: 'Placeholder Song Two' },
+					{ heading: 'Songs of worship', title: 'Placeholder Song Three' },
+					{ heading: 'The talk' },
+					{ heading: 'Sending out' }
+				]
+			},
+			text
+		)!;
+		expect(o.items.map((i) => i.heading)).toEqual([
+			'Welcome',
+			'Songs of worship',
+			'The talk',
+			'Sending out'
+		]);
+		expect(o.items[1].title).toBe('Placeholder Song One');
+		expect(o.items[1].notes).toEqual(['Placeholder Song Two', 'Placeholder Song Three']);
+		// A repeat that leaves under four real items is still no order.
+		const few = {
+			items: [
+				{ heading: 'Welcome' },
+				{ heading: 'Welcome' },
+				{ heading: 'The talk' },
+				{ heading: 'Sending out' }
+			]
+		};
+		expect(validateAiOrder(few, text)).toBeNull();
+	});
+
 	it('drops a title, a leader, a note or a hymn number that is not under its heading', () => {
 		const o = validateAiOrder(
 			{

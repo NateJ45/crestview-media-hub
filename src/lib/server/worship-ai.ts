@@ -33,7 +33,8 @@ export const WORSHIP_AI_LIMITS = {
 	notes: 2,
 	headerLines: 6,
 	headerLine: 120,
-	timeoutMs: 20_000,
+	/** Measured 2026-12-02: 8 to 16 seconds for a real order. */
+	timeoutMs: 40_000,
 	/** Calls a day, whatever asks: a ceiling on use of the free allowance. */
 	perDay: 12,
 	/** Calls in one "Read every file again". */
@@ -79,6 +80,9 @@ const SCHEMA = {
 	properties: {
 		items: {
 			type: 'array',
+			// Without a floor the model's JSON mode closes the list at once ("items": []), as a
+			// probe of the real model showed (2026-12-02). An order has at least four items anyway.
+			minItems: 4,
 			items: {
 				type: 'object',
 				properties: {
@@ -99,7 +103,11 @@ export function aiRequest(text: string, service: ServiceName) {
 	return {
 		messages: [
 			{ role: 'system', content: SYSTEM },
-			{ role: 'user', content: `Service: ${service}\n\nDocument:\n${text}` }
+			{
+				role: 'user',
+				// The closing ask matters as much as the floor in the schema: see SCHEMA.
+				content: `Service: ${service}\n\nDocument:\n${text}\n\nNow list every item of this service, in order, as JSON.`
+			}
 		],
 		response_format: { type: 'json_schema', json_schema: SCHEMA },
 		max_tokens: 3000,
@@ -153,24 +161,36 @@ export function validateAiOrder(raw: unknown, text: string): ParsedOrder | null 
 	const hay = fold(doc);
 	if (hay.length !== doc.length) return null; // a letter whose lower case is longer: do not guess
 
-	// First every heading, in document order.
+	// First every heading, in document order. A heading given again straight after itself and
+	// not written a second time (the model lists "Songs of worship" once per song) is the same
+	// item: its title joins the item before as a note, and nothing is thrown away for it.
 	const at: number[] = [];
 	const heads: string[] = [];
+	const kept: Record<string, unknown>[] = [];
+	const more: unknown[][] = [];
 	let from = 0;
 	for (const it of list) {
 		if (!it || typeof it !== 'object' || Array.isArray(it)) return null;
-		const heading = str((it as { heading?: unknown }).heading);
+		const o = it as Record<string, unknown>;
+		const heading = str(o.heading);
 		if (heading.length < 3 || heading.length > L.heading || !/\p{L}{3}/u.test(heading)) return null;
 		const i = find(hay, fold(heading), from);
-		if (i < 0) return null;
+		if (i < 0) {
+			const last = heads.length - 1;
+			if (last < 0 || fold(heads[last]) !== fold(heading)) return null;
+			more[last].push(o.title, ...(Array.isArray(o.notes) ? o.notes : []));
+			continue;
+		}
 		at.push(i);
 		heads.push(doc.slice(i, i + heading.length));
+		kept.push(o);
+		more.push([]);
 		from = i + heading.length;
 	}
+	if (kept.length < L.minItems) return null;
 
 	// Then what belongs to each, looked for only between its heading and the next.
-	const items: OrderLine[] = list.map((it, k) => {
-		const o = it as Record<string, unknown>;
+	const items: OrderLine[] = kept.map((o, k) => {
 		const start = at[k] + heads[k].length;
 		const end = k + 1 < at.length ? at[k + 1] : Math.min(doc.length, start + 2000);
 		const own = (value: unknown, max: number): string => {
@@ -183,9 +203,9 @@ export function validateAiOrder(raw: unknown, text: string): ParsedOrder | null 
 		const hymn = /^\d{1,4}$/.test(hymnRaw) && find(hay, hymnRaw, start, end) >= 0 ? hymnRaw : null;
 		const title = own(o.title, L.title);
 		const who = own(o.who, L.who);
-		const notes = (Array.isArray(o.notes) ? o.notes : [])
+		const notes = [...(Array.isArray(o.notes) ? o.notes : []), ...more[k]]
 			.map((n) => own(n, L.note))
-			.filter((n) => n && n !== title && n !== who)
+			.filter((n, i, all) => n && n !== title && n !== who && all.indexOf(n) === i)
 			.slice(0, L.notes);
 		return {
 			heading: heads[k],
