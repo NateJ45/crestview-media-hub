@@ -1791,7 +1791,8 @@ Search button.
 
 **Focused writing** (`/admin/wiki/<id>`, `/new`): the admin layout drops the sidebar, header and tab
 bar for this route. A slim sticky bar (back, title, save state in words with a dot, Save, a quiet
-menu); a 46rem writing column with Title and One-line summary as borderless fields, a "Page
+menu; back reads "Back to the guide" when opened from the guide's own Edit, `?from=guide`, else
+"All guides"); a 46rem writing column with Title and One-line summary as borderless fields, a "Page
 details" button opening a right-hand drawer (`Sheet side="right"`, bottom sheet on phones), then
 the formatted editor (`RichBody`, ProseMirror) with "/" for the block menu and Markdown marks as
 shortcuts. Markdown stays the stored format: untouched blocks save byte for byte

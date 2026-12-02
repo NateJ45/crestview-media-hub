@@ -134,7 +134,7 @@
 					</a>
 				{/if}
 				{#if data.canEdit}
-					<a class="tool edit wide-only" href="/admin/wiki/{p.id}">
+					<a class="tool edit wide-only" href="/admin/wiki/{p.id}?from=guide">
 						<Icon name="edit" size={18} />Edit
 					</a>
 				{/if}
@@ -151,7 +151,7 @@
 							<a class="mi" href="/my/checklist"><Icon name="list" size={20} />My checklist</a>
 						{/if}
 						{#if data.canEdit}
-							<a class="mi" href="/admin/wiki/{p.id}">
+							<a class="mi" href="/admin/wiki/{p.id}?from=guide">
 								<Icon name="edit" size={20} />Edit this page
 							</a>
 						{/if}
@@ -235,7 +235,7 @@
 						<Button variant="secondary" full icon="list" href="/my/checklist">My checklist</Button>
 					{/if}
 					{#if data.canEdit}
-						<Button variant="secondary" full icon="edit" href="/admin/wiki/{p.id}">
+						<Button variant="secondary" full icon="edit" href="/admin/wiki/{p.id}?from=guide">
 							Edit this page
 						</Button>
 					{/if}
