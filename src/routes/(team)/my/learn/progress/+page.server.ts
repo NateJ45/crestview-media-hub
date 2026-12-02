@@ -4,7 +4,7 @@
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { todayIso } from '#lib/server/db.js';
-import { requireCan } from '#lib/server/guards.js';
+import { requireAcademy } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadXp, saveReward } from '#lib/server/xp.js';
 import { can } from '#lib/capabilities.js';
@@ -22,7 +22,7 @@ const who = (locals: App.Locals) => ({
 });
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
-	requireCan(locals, 'guides.read', url);
+	requireAcademy(locals, url);
 	depends('rota:data');
 	// The profile and the thanks list are independent reads: start both.
 	const today = todayIso();
@@ -62,7 +62,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 
 export const actions: Actions = {
 	reward: async ({ locals, url, request }) => {
-		requireCan(locals, 'guides.read', url);
+		requireAcademy(locals, url);
 		const p = await loadXp(locals, env.DB, who(locals));
 		const f = await request.formData();
 		const r = await saveReward(

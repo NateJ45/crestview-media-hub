@@ -83,6 +83,22 @@ export const CAPABILITIES = {
 		'coordinator',
 		'admin'
 	],
+	/**
+	 * The Academy for people off the rota (the team layout's allow list): the worship team and the
+	 * Creative team. The youth roles are not here: a teen's Academy opens through social.youth.make
+	 * and only while the youth switch is on, and only the youth social courses (courseVisibleTo).
+	 */
+	'academy.guest': [
+		'worship',
+		'worship:member',
+		'worshipLead',
+		'worship:lead',
+		'creativeLead',
+		'creative:member',
+		'creative:lead'
+	],
+	/** The Creative team's courses (photo, video, social) for someone off the rota. Not youth social. */
+	'courses.creative': ['creativeLead', 'creative:member', 'creative:lead'],
 	/** Rota pages: overview, schedule, roster, training, Sheet checklists, setup, draft, logs, emails. */
 	'rota.read': ['coordinator', 'admin'],
 	/** Anything written to the Sheet. */
@@ -169,9 +185,9 @@ export const CAPABILITIES = {
 	/** Change the words of the short emails and see their send history (/admin/emails). */
 	'emails.edit': ['coordinator', 'admin'],
 	/** The Creative team's shoot board (/my/shoots): see shoots, claim a spot, say you uploaded. */
-	'shoots.read': ['volunteer', 'coordinator', 'admin'],
+	'shoots.read': ['volunteer', 'coordinator', 'admin', 'creativeLead', 'creative:lead'],
 	/** Post, edit and archive shoots (/admin/shoots). */
-	'shoots.manage': ['coordinator', 'admin'],
+	'shoots.manage': ['coordinator', 'admin', 'creativeLead', 'creative:lead'],
 	// The social desk (README "Social desk"). Never the worship-only roles; church staff only
 	// for the preacher's OK on a sermon clip (a later piece of docs/SOCIAL-PLAN.md).
 	/** The week planner (/my/social): see the board, add ideas, make posts, tick checklists. */
@@ -208,7 +224,14 @@ export const CAPABILITIES = {
 		'worship',
 		'worship:member',
 		'worshipLead',
-		'worship:lead'
+		'worship:lead',
+		'creativeLead',
+		'creative:member',
+		'creative:lead',
+		'youthCreator',
+		'youth:member',
+		'youthApprover',
+		'youth:lead'
 	],
 	/** Turn notifications to phones off, to a test phone or on, and send a test (/admin/setup). */
 	'push.manage': ['admin'],
@@ -289,7 +312,14 @@ export const CAPABILITIES = {
 		'worship',
 		'worship:member',
 		'worshipLead',
-		'worship:lead'
+		'worship:lead',
+		'creativeLead',
+		'creative:member',
+		'creative:lead',
+		'youthCreator',
+		'youth:member',
+		'youthApprover',
+		'youth:lead'
 	],
 	/** How many people finished or skipped each tour (counts only, never who). */
 	'tours.counts': ['coordinator', 'admin'],

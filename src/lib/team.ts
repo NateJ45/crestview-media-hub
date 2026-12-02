@@ -295,9 +295,13 @@ export function academyPlace(pathname: string): {
 	return { tab, crumbs: [ACADEMY_HOME] };
 }
 
-/** Who has an Academy: the team and the worship team (church staff read the guides only). */
+/** Who has an Academy: the team, the worship and Creative teams (church staff read the guides only). */
 export function hasAcademy(roles: readonly AnyRole[] | undefined): boolean {
-	return can(roles ?? [], 'team.enter') || can(roles ?? [], 'worship.enter');
+	return (
+		can(roles ?? [], 'team.enter') ||
+		can(roles ?? [], 'worship.enter') ||
+		can(roles ?? [], 'academy.guest')
+	);
 }
 
 /** Is `href` the current page of the team workspace? "/my" covers the pages no item owns. */

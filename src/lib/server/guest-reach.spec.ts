@@ -1,0 +1,430 @@
+// Teams plan step 5, "Guest reach": what people off the rota who hold only a Creative or Youth
+// team role (or the old creativeLead / youth grants) can open in the team area, over the real
+// migrations (node:sqlite). Placeholder names only. Permission, so nothing here is behind the
+// teamFocus setting.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { isHttpError, isRedirect } from '@sveltejs/kit';
+import fixture from '../../../fixtures/snapshot.json';
+import type { Snapshot } from '#lib/rota-types.js';
+import {
+	CAPABILITY_NAMES,
+	can,
+	rolesOf,
+	type Capability,
+	type GrantRole
+} from '#lib/capabilities.js';
+import { HUB_SETTINGS_DEFAULTS } from '#lib/hub-settings.js';
+import { TEAM_ROLES, type TeamRole } from '#lib/teams.js';
+import { memoryD1 } from './d1-sqlite.testutil';
+import { upsertSnapshot } from './db';
+import { landingFor } from './access';
+import { saveHubSettings } from './hub-settings';
+import { createDocument, publish } from './documents';
+import { courseVisibleTo, liveCourse, liveCourseFor } from './courses';
+import { createShoot } from './shoots';
+
+const env: { DB: ReturnType<typeof memoryD1>; PUBLIC_ORIGIN: string } = {
+	DB: null as never,
+	PUBLIC_ORIGIN: 'https://hub.example'
+};
+(globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
+	env
+};
+
+const teamLayout = await import('../../routes/(team)/+layout.server.js');
+const libraryPage = await import('../../routes/(team)/my/learn/library/+page.server.js');
+const coursePage = await import('../../routes/(team)/my/learn/c/[course]/+page.server.js');
+const shootsPage = await import('../../routes/(team)/my/shoots/+page.server.js');
+const forYouPage = await import('../../routes/(team)/my/for-you/+page.server.js');
+
+const guest = (grants: GrantRole[], team: TeamRole[], o: { id?: string } = {}): App.Locals => ({
+	user: { id: o.id ?? 'u-guest', email: 'someone@example.org', name: 'Riley Guest' },
+	rota: 'Riley Guest',
+	role: 'guest',
+	roles: rolesOf('guest', grants, team),
+	shared: false,
+	onRota: false
+});
+const creativeMember = () => guest([], ['creative:member']);
+const creativeLead = () => guest([], ['creative:lead']);
+const youthMember = () => guest([], ['youth:member']);
+const youthLead = () => guest([], ['youth:lead']);
+const volunteer = (): App.Locals => ({
+	...guest([], []),
+	rota: 'Pat',
+	role: 'volunteer',
+	roles: rolesOf('volunteer'),
+	onRota: true
+});
+
+const url = (path: string) => new URL(`https://hub.example${path}`);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const call = (fn: any, ev: Record<string, unknown>) =>
+	fn({ url: url('/my'), depends: () => {}, setHeaders: () => {}, ...ev });
+
+async function status(p: Promise<unknown>): Promise<number | 'redirect' | 'ok'> {
+	try {
+		await p;
+		return 'ok';
+	} catch (e) {
+		if (isRedirect(e)) return 'redirect';
+		if (isHttpError(e)) return e.status;
+		throw e;
+	}
+}
+
+const course = (slug: string, job: string | null, team?: 'worship') => ({
+	kind: 'course',
+	slug,
+	title: slug,
+	body: '',
+	meta: {
+		summary: 'A short course.',
+		job,
+		...(team ? { team } : {}),
+		level: 'Beginner',
+		order: 0,
+		lessons: [{ id: 'one', guide: `learn/${slug}/one`, minutes: 5, links: [] }],
+		quiz: {
+			passMark: 50,
+			questions: [{ id: 'q1', prompt: 'Which?', choices: ['This', 'That'], answer: 0, why: 'Yes.' }]
+		}
+	}
+});
+const COURSES = [
+	course('booth-basics', null),
+	course('band-and-booth', null, 'worship'),
+	course('photo-basics', 'photo'),
+	course('social-captions', null),
+	course('youth-social-basics', null)
+];
+
+beforeEach(async () => {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	vi.setSystemTime(new Date('2026-11-23T15:00:00Z'));
+	env.DB = memoryD1();
+	await upsertSnapshot(env.DB, structuredClone(fixture) as Snapshot);
+	for (const c of COURSES) {
+		const made = await createDocument(env.DB, c, 'Sam');
+		if (!made.ok) throw new Error('course');
+		await publish(env.DB, made.doc.id, 'Sam');
+	}
+});
+afterEach(() => vi.useRealTimers());
+
+const youthOn = () =>
+	saveHubSettings(
+		env.DB,
+		{ ...HUB_SETTINGS_DEFAULTS, youthAccount: true },
+		'On for the test',
+		'Pat'
+	);
+
+/** Every capability a role string holds on its own, as a sorted list. */
+const held = (r: TeamRole | GrantRole) =>
+	CAPABILITY_NAMES.filter((c) => can([r], c)).sort() as Capability[];
+
+describe('what each team role holds on its own (the whole list, written out)', () => {
+	// Hand-written so any new power for a team role has to change this table, with Nathan's yes.
+	const COMMON: Capability[] = ['notices.read', 'tours.use'];
+	const TABLE: Record<TeamRole, Capability[]> = {
+		'av:member': [],
+		'creative:member': [...COMMON, 'academy.guest', 'courses.creative'],
+		'creative:lead': [
+			...COMMON,
+			'academy.guest',
+			'admin.enter',
+			'clips.approve',
+			'content.list',
+			'courses.creative',
+			'guides.read',
+			'shoots.manage',
+			'shoots.read',
+			'social.manage',
+			'social.read'
+		],
+		'youth:member': [...COMMON, 'social.youth.make'],
+		'youth:lead': [...COMMON, 'admin.enter', 'social.youth.approve', 'social.youth.make'],
+		'worship:member': [
+			...COMMON,
+			'academy.guest',
+			'guides.read',
+			'live.follow',
+			'worship.enter',
+			'worship.read'
+		],
+		'worship:lead': [
+			...COMMON,
+			'academy.guest',
+			'admin.enter',
+			'content.list',
+			'courses.review',
+			'guides.read',
+			'live.follow',
+			'order.edit',
+			'worship.enter',
+			'worship.guides',
+			'worship.news',
+			'worship.read'
+		]
+	};
+	for (const role of TEAM_ROLES)
+		it(`${role}`, () => {
+			expect(held(role)).toEqual([...TABLE[role]].sort());
+		});
+
+	it('no team role reaches minors, the rota, the directory, contacts, enquiries or health', () => {
+		const never: Capability[] = [
+			'minors.read',
+			'minors.manage',
+			'rota.read',
+			'rota.edit',
+			'team.directory',
+			'enquiries.read',
+			'health.read',
+			'profiles.moderate',
+			'team.enter',
+			'gear.read',
+			'library.read',
+			'practice.play',
+			'thanks.receive',
+			'swaps.use'
+		];
+		for (const role of TEAM_ROLES)
+			for (const cap of never) expect(can([role], cap), `${role} ${cap}`).toBe(false);
+	});
+
+	it('the old grants that the team roles replace hold the same new rows', () => {
+		const pairs: [GrantRole, TeamRole][] = [
+			['creativeLead', 'creative:lead'],
+			['youthCreator', 'youth:member'],
+			['youthApprover', 'youth:lead']
+		];
+		for (const [grant, team] of pairs) expect(held(grant), grant).toEqual(held(team));
+	});
+});
+
+describe('the team layout allow list for people off the rota', () => {
+	const open = async (who: App.Locals, path: string) =>
+		await status(call(teamLayout.load, { locals: who, url: url(path) }));
+	const ACADEMY = [
+		'/my/learn',
+		'/my/learn/library',
+		'/my/learn/progress',
+		'/my/learn/xp',
+		'/my/learn/c/photo-basics',
+		'/my/for-you'
+	];
+	const CLOSED = [
+		'/my',
+		'/my/team',
+		'/my/gear',
+		'/my/help',
+		'/my/learn/paths',
+		'/my/learn/practice',
+		'/my/news',
+		'/my/swap',
+		'/my/checklist',
+		'/my/check-in'
+	];
+
+	it('a Creative member gets the Academy and For you, nothing else', async () => {
+		for (const p of ACADEMY) expect(await open(creativeMember(), p), p).toBe('ok');
+		for (const p of [...CLOSED, '/my/shoots'])
+			expect(await open(creativeMember(), p), p).toBe('redirect');
+	});
+
+	it('a Creative lead also gets the shoot board and the social desk', async () => {
+		for (const p of [...ACADEMY, '/my/shoots', '/my/social'])
+			expect(await open(creativeLead(), p), p).toBe('ok');
+		for (const p of CLOSED) expect(await open(creativeLead(), p), p).toBe('redirect');
+	});
+
+	it('a teen (youth member or lead) gets the youth desk, the Academy and For you only while the switch is on', async () => {
+		for (const who of [youthMember(), youthLead()]) {
+			// Switch off: the desk and the Academy stay shut (For you only lists what they may see).
+			for (const p of [...ACADEMY.filter((a) => a !== '/my/for-you'), '/my/social'])
+				expect(await open(who, p), p).toBe('redirect');
+		}
+		await youthOn();
+		for (const who of [youthMember(), youthLead()]) {
+			for (const p of [...ACADEMY, '/my/social']) expect(await open(who, p), p).toBe('ok');
+			for (const p of [...CLOSED, '/my/shoots']) expect(await open(who, p), p).toBe('redirect');
+		}
+	});
+
+	it('the old grants behave like their team roles', async () => {
+		await youthOn();
+		for (const p of ['/my/shoots', '/my/learn', '/my/for-you'])
+			expect(await open(guest(['creativeLead'], []), p), p).toBe('ok');
+		for (const p of ['/my/learn', '/my/for-you', '/my/social'])
+			expect(await open(guest(['youthCreator'], []), p), p).toBe('ok');
+		expect(await open(guest(['youthCreator'], []), '/my/shoots')).toBe('redirect');
+	});
+
+	it('the worship team, church staff and a volunteer are unchanged', async () => {
+		for (const p of ['/my/learn', '/my/for-you'])
+			expect(await open(guest(['worship'], []), p), p).toBe('ok');
+		expect(await open(guest(['worship'], []), '/my/shoots')).toBe('redirect');
+		expect(await open(guest(['viewer'], []), '/my/learn')).toBe('redirect');
+		expect(await open(guest(['viewer'], []), '/my/for-you')).toBe('redirect');
+		expect(await open(guest(['viewer'], []), '/my/shoots')).toBe('redirect');
+		expect(await open(volunteer(), '/my/shoots')).toBe('ok');
+	});
+
+	it('a Creative member off the rota lands on the Academy, with no redirect loop', async () => {
+		const to = landingFor({ role: 'guest', roles: creativeMember().roles });
+		expect(to).toBe('/my/learn');
+		expect(await open(creativeMember(), to)).toBe('ok');
+	});
+});
+
+describe('courses for people off the rota', () => {
+	const slugs = (r: { items: { kind: string; id: string }[] }) =>
+		r.items
+			.filter((i) => i.kind === 'course')
+			.map((i) => i.id.slice(7))
+			.sort();
+
+	it('a Creative guest sees the Creative-team courses, not tech, worship or youth ones', async () => {
+		for (const who of [creativeMember(), creativeLead()])
+			expect(slugs(await call(libraryPage.load, { locals: who }))).toEqual([
+				'photo-basics',
+				'social-captions'
+			]);
+	});
+
+	it('a teen sees the youth social course and no other', async () => {
+		await youthOn();
+		for (const who of [youthMember(), youthLead()])
+			expect(slugs(await call(libraryPage.load, { locals: who }))).toEqual(['youth-social-basics']);
+	});
+
+	it('worship-only readers still see only the worship course; the team sees every one', async () => {
+		expect(slugs(await call(libraryPage.load, { locals: guest(['worship'], []) }))).toEqual([
+			'band-and-booth'
+		]);
+		expect(slugs(await call(libraryPage.load, { locals: volunteer() }))).toHaveLength(5);
+	});
+
+	it('the Library lists no guide titles for someone without the guides', async () => {
+		const r = await call(libraryPage.load, { locals: youthMember() });
+		expect(r.items.some((i: { kind: string }) => i.kind === 'guide')).toBe(false);
+		expect(r.sections).toEqual([]);
+	});
+
+	it('a course page opens only for its own team (404 otherwise)', async () => {
+		await youthOn();
+		const page = (who: App.Locals, c: string) =>
+			status(call(coursePage.load, { locals: who, params: { course: c } }));
+		expect(await page(creativeMember(), 'photo-basics')).toBe('ok');
+		expect(await page(creativeMember(), 'social-captions')).toBe('ok');
+		expect(await page(creativeMember(), 'booth-basics')).toBe(404);
+		expect(await page(creativeMember(), 'band-and-booth')).toBe(404);
+		expect(await page(creativeMember(), 'youth-social-basics')).toBe(404);
+		expect(await page(youthMember(), 'youth-social-basics')).toBe('ok');
+		expect(await page(youthMember(), 'photo-basics')).toBe(404);
+		expect(await page(youthMember(), 'social-captions')).toBe(404);
+		expect(await page(youthMember(), 'booth-basics')).toBe(404);
+		expect(await page(guest(['worship'], []), 'photo-basics')).toBe(404);
+		expect(await page(guest(['worship'], []), 'band-and-booth')).toBe('ok');
+	});
+
+	it('courseVisibleTo decides by capability, and a course with no slug is worship only', async () => {
+		const live = (await liveCourse(env.DB, 'photo-basics'))!;
+		expect(courseVisibleTo(creativeLead().roles, live)).toBe(true);
+		expect(courseVisibleTo(youthLead().roles, live)).toBe(false);
+		expect(courseVisibleTo(creativeLead().roles, { meta: live.meta })).toBe(false);
+		expect(await liveCourseFor(env.DB, youthMember().roles, 'photo-basics')).toBeNull();
+	});
+});
+
+describe('the shoot board for the Creative lead', () => {
+	const make = async () => {
+		const r = await createShoot(
+			env.DB,
+			{
+				title: 'Sunday photos',
+				date: '2026-11-29',
+				start: '09:00',
+				kind: 'photo',
+				needs: 2
+			},
+			'Sam'
+		);
+		if (!r.ok) throw new Error('shoot');
+		return r.shoot;
+	};
+
+	it('a Creative lead reads the board and is offered the coordinator link; a member and a teen are refused', async () => {
+		await make();
+		const r = await call(shootsPage.load, { locals: creativeLead(), url: url('/my/shoots') });
+		expect(r.canManage).toBe(true);
+		expect(r.upcoming).toHaveLength(1);
+		expect(
+			(await call(shootsPage.load, { locals: volunteer(), url: url('/my/shoots') })).canManage
+		).toBe(false);
+		for (const who of [creativeMember(), youthMember(), youthLead(), guest(['worship'], [])])
+			expect(await status(call(shootsPage.load, { locals: who, url: url('/my/shoots') }))).toBe(
+				403
+			);
+	});
+
+	it('a guest Creative lead sees shoots but never holds a spot under a typed name', async () => {
+		await make();
+		const r = await call(shootsPage.load, { locals: creativeLead(), url: url('/my/shoots') });
+		expect(r.canClaim).toBe(false);
+		const req = () =>
+			new Request('https://hub.example/my/shoots', { method: 'POST', body: new FormData() });
+		for (const action of ['claim', 'unclaim', 'uploaded'] as const)
+			expect(
+				await status(
+					call(shootsPage.actions[action], {
+						locals: creativeLead(),
+						request: req(),
+						url: url('/my/shoots?id=x')
+					})
+				),
+				action
+			).not.toBe('ok');
+	});
+
+	it('only the Creative lead of the team roles may post shoots', () => {
+		for (const role of TEAM_ROLES)
+			expect(can([role], 'shoots.manage'), role).toBe(role === 'creative:lead');
+	});
+});
+
+describe('For you for people off the rota', () => {
+	it('lists only the kinds their capabilities allow', async () => {
+		await make();
+		const feed = async (who: App.Locals) => {
+			const r = await call(forYouPage.load, { locals: who, url: url('/my/for-you') });
+			return new Set(r.items.map((i: { kind: string }) => i.kind));
+		};
+		// A Creative lead sees the new shoot; a Creative member and a teen see no shoot, no rota
+		// kind and nothing about Sundays.
+		expect((await feed(creativeLead())).has('shoot')).toBe(true);
+		for (const who of [creativeMember(), youthMember(), youthLead()]) {
+			const kinds = await feed(who);
+			for (const k of ['shoot', 'sunday', 'swap', 'training', 'enquiry', 'fault'])
+				expect(kinds.has(k), k).toBe(false);
+		}
+	});
+
+	it('refuses a role with no notices.read', async () => {
+		const r = await status(
+			call(forYouPage.load, { locals: guest([], []), url: url('/my/for-you') })
+		);
+		expect(r).not.toBe('ok');
+	});
+
+	async function make() {
+		const r = await createShoot(
+			env.DB,
+			{ title: 'Sunday photos', date: '2026-11-29', start: '09:00', kind: 'photo', needs: 1 },
+			'Sam'
+		);
+		if (!r.ok) throw new Error('shoot');
+	}
+});

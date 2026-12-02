@@ -4,13 +4,13 @@
 import { env } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
 import { todayIso } from '#lib/server/db.js';
-import { requireCan } from '#lib/server/guards.js';
+import { requireAcademy } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadXp, markXpSeen } from '#lib/server/xp.js';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ locals, url }) => {
-	requireCan(locals, 'guides.read', url);
+	requireAcademy(locals, url);
 	const person = personKey(locals);
 	const p = await loadXp(locals, env.DB, {
 		person,

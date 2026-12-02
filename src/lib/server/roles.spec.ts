@@ -72,8 +72,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'news.edit': ['coordinator', 'admin', 'editor'],
 	'emails.edit': ['coordinator', 'admin'],
 	'content.list': ['coordinator', 'admin', 'editor', 'worshipLead', 'creativeLead'],
-	'shoots.read': ['volunteer', 'coordinator', 'admin'],
-	'shoots.manage': ['coordinator', 'admin'],
+	'shoots.read': ['volunteer', 'coordinator', 'admin', 'creativeLead'],
+	'shoots.manage': ['coordinator', 'admin', 'creativeLead'],
 	'social.read': ['volunteer', 'coordinator', 'admin', 'creativeLead'],
 	'social.manage': ['coordinator', 'admin', 'creativeLead'],
 	'social.youth.make': ['youthCreator', 'youthApprover', 'coordinator', 'admin'],
@@ -81,7 +81,16 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'clips.approve': ['coordinator', 'admin', 'creativeLead', 'viewer'],
 	'team.directory': ['volunteer', 'coordinator', 'admin'],
 	'profiles.moderate': ['coordinator', 'admin'],
-	'notices.read': ['volunteer', 'coordinator', 'admin', 'worship', 'worshipLead'],
+	'notices.read': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'worship',
+		'worshipLead',
+		'creativeLead',
+		'youthCreator',
+		'youthApprover'
+	],
 	'push.manage': ['admin'],
 	'meetings.edit': ['coordinator', 'admin'],
 	'firstSunday.edit': ['coordinator', 'admin', 'editor'],
@@ -109,7 +118,20 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'thanks.give': ['coordinator', 'admin'],
 	'recap.own': ['volunteer', 'coordinator', 'admin'],
 	'recap.manage': ['coordinator', 'admin'],
-	'tours.use': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer', 'worship', 'worshipLead'],
+	'tours.use': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'editor',
+		'viewer',
+		'worship',
+		'worshipLead',
+		'creativeLead',
+		'youthCreator',
+		'youthApprover'
+	],
+	'academy.guest': ['worship', 'worshipLead', 'creativeLead'],
+	'courses.creative': ['creativeLead'],
 	'tours.counts': ['coordinator', 'admin'],
 	'roles.manage': ['admin']
 };
@@ -165,11 +187,13 @@ describe('can', () => {
 		expect(roleLabel(['guest', 'youthCreator'])).toBe('Youth creator');
 		expect(roleLabel(['guest', 'youthCreator', 'youthApprover'])).toBe('Youth approver');
 	});
-	it('the youth grants open nothing beyond the youth board and the youth list editor', () => {
+	it('the youth grants open nothing beyond the youth board, the youth list editor, For you and tours', () => {
 		for (const role of ['youthCreator', 'youthApprover'] as AnyRole[])
 			for (const cap of CAPABILITY_NAMES) {
 				const allowed =
 					cap === 'social.youth.make' ||
+					cap === 'notices.read' ||
+					cap === 'tours.use' ||
 					(role === 'youthApprover' && (cap === 'social.youth.approve' || cap === 'admin.enter'));
 				expect(can([role], cap), `${role} ${cap}`).toBe(allowed);
 			}

@@ -3,14 +3,14 @@
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
 import { answersFrom, beingChecked, doneParam, publicQuiz } from '#lib/courses.js';
-import { requireCan } from '#lib/server/guards.js';
+import { requireAcademy } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { attempts, lessonMarks, liveCourseFor, openDraw, submitQuiz } from '#lib/server/courses.js';
 import { quizPassPoints } from '#lib/xp.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
-	requireCan(locals, 'guides.read', url);
+	requireAcademy(locals, url);
 	const rota = personKey(locals);
 	const course = await liveCourseFor(env.DB, locals.roles, params.course);
 	if (!course) error(404, 'That course is not open at the moment.');
@@ -34,7 +34,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 
 export const actions: Actions = {
 	default: async ({ locals, url, params, request }) => {
-		requireCan(locals, 'guides.read', url);
+		requireAcademy(locals, url);
 		const rota = personKey(locals);
 		if (!(await liveCourseFor(env.DB, locals.roles, params.course)))
 			error(404, 'That course is not open at the moment.');
