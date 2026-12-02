@@ -32,6 +32,8 @@ export interface HubSettings {
 	liveEmbedUrl: string;
 	/** True once a coordinator has checked the words at the booth ("Being checked" goes). */
 	checked: Record<CheckedKey, boolean>;
+	/** The youth Instagram and TikTok account on the social desk (off until leadership approves). */
+	youthAccount: boolean;
 }
 
 export const HUB_SETTINGS_DEFAULTS: HubSettings = {
@@ -44,7 +46,8 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 		slides: TRAINER_CHECKED.slides,
 		stream: TRAINER_CHECKED.stream,
 		order: orderChecked
-	}
+	},
+	youthAccount: false
 };
 
 /** Plain names for the screen and its messages. */
@@ -94,7 +97,8 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 			slides: mark('slides'),
 			stream: mark('stream'),
 			order: mark('order')
-		}
+		},
+		youthAccount: typeof m.youthAccount === 'boolean' ? m.youthAccount : false
 	};
 }
 
@@ -127,6 +131,8 @@ export function validateHubSettings(
 			problems.push({ field: `checked.${k}`, message: 'Choose yes or no.' });
 		else checked[k] = c[k] as boolean;
 	}
+	if (typeof m.youthAccount !== 'boolean')
+		problems.push({ field: 'youthAccount', message: 'Choose yes or no.' });
 	if (problems.length) return { ok: false, problems };
 	return {
 		ok: true,
@@ -135,7 +141,12 @@ export function validateHubSettings(
 			trainingFormUrl: links.trainingFormUrl,
 			problemFormUrl: links.problemFormUrl,
 			liveEmbedUrl: links.liveEmbedUrl,
-			checked
+			checked,
+			youthAccount: m.youthAccount as boolean
 		}
 	};
 }
+
+/** Is the youth account switched on? The one question every youth screen asks. */
+export const youthOn = (s: Pick<HubSettings, 'youthAccount'> | null | undefined): boolean =>
+	s?.youthAccount === true;

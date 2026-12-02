@@ -8,24 +8,34 @@
 		next,
 		isThisWeek,
 		line,
-		mix
+		mix,
+		account = 'main'
 	}: {
 		prev: string;
 		next: string;
 		isThisWeek: boolean;
 		line: ReturnType<typeof postedLine>;
 		mix: { key: string; label: string; usual?: number | null; planned: number }[];
+		/** The youth board keeps its own tab while you change week; it has no mix line. */
+		account?: 'main' | 'youth';
 	} = $props();
+	const q = $derived(account === 'youth' ? '&account=youth' : '');
 </script>
 
 <nav class="weeks" aria-label="Weeks">
-	<Button href="/my/social?week={prev}" variant="secondary" size="sm" icon="arrow-left">
+	<Button href="/my/social?week={prev}{q}" variant="secondary" size="sm" icon="arrow-left">
 		Last week
 	</Button>
 	{#if !isThisWeek}
-		<Button href="/my/social" variant="quiet" size="sm">This week</Button>
+		<Button
+			href={account === 'youth' ? '/my/social?account=youth' : '/my/social'}
+			variant="quiet"
+			size="sm"
+		>
+			This week
+		</Button>
 	{/if}
-	<Button href="/my/social?week={next}" variant="secondary" size="sm" iconEnd="arrow-right">
+	<Button href="/my/social?week={next}{q}" variant="secondary" size="sm" iconEnd="arrow-right">
 		Next week
 	</Button>
 </nav>
@@ -34,15 +44,17 @@
 	<p class="posted">
 		<StatusMark tone={line.tone}>{line.words}</StatusMark>
 	</p>
-	<ul class="mix" aria-label="This week's mix">
-		{#each mix as m (m.key)}
-			<li>
-				<Badge tone={m.usual && m.planned >= m.usual ? 'ok' : 'neutral'}>
-					{m.label}: {m.usual ? `${m.planned} of ${m.usual}` : m.planned}
-				</Badge>
-			</li>
-		{/each}
-	</ul>
+	{#if mix.length}
+		<ul class="mix" aria-label="This week's mix">
+			{#each mix as m (m.key)}
+				<li>
+					<Badge tone={m.usual && m.planned >= m.usual ? 'ok' : 'neutral'}>
+						{m.label}: {m.usual ? `${m.planned} of ${m.usual}` : m.planned}
+					</Badge>
+				</li>
+			{/each}
+		</ul>
+	{/if}
 </section>
 
 <style>

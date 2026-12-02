@@ -3,7 +3,9 @@
 // Archive, never delete: items are archived inside the list; no route deletes a document.
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
+import { can } from '#lib/capabilities.js';
 import { requireCan } from '#lib/server/guards.js';
+import { youthAccountOn } from '#lib/server/hub-settings.js';
 import { DOC_LIMITS, DOC_PROBLEM_WORDS, listRevisions } from '#lib/server/documents.js';
 import {
 	archiveSocialList,
@@ -22,15 +24,24 @@ import {
 } from '#lib/social-lists.js';
 import type { Actions, PageServerLoad } from './$types';
 
-function listOr404(key: string) {
+/**
+ * The list, and who may edit it: Main lists need social.manage, youth lists need
+ * social.youth.approve and the hub setting "Youth account" on (a 404 while it is off).
+ */
+async function listOr404(locals: App.Locals, url: URL, key: string) {
 	const def = socialList(key);
 	if (!def) error(404, 'That list does not exist.');
-	return def;
+	if (def.youth) {
+		if (!(await youthAccountOn(env.DB))) error(404, 'That list does not exist.');
+		const { rota } = requireCan(locals, 'social.youth.approve', url);
+		return { def, rota };
+	}
+	const { rota } = requireCan(locals, 'social.manage', url);
+	return { def, rota };
 }
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
-	requireCan(locals, 'social.manage', url);
-	const def = listOr404(params.list);
+	const { def } = await listOr404(locals, url, params.list);
 	const doc = await getSocialDoc(env.DB, def.key);
 	return {
 		list: { key: def.key, title: def.title, hint: def.hint, where: def.where, fields: def.fields },
@@ -78,8 +89,7 @@ const STALE =
 export const actions: Actions = {
 	/** Save the working copy; readers still see the last published list. */
 	save: async ({ request, locals, url, params }) => {
-		const { rota } = requireCan(locals, 'social.manage', url);
-		const def = listOr404(params.list);
+		const { def, rota } = await listOr404(locals, url, params.list);
 		const f = await request.formData();
 		const note = noteOf(f);
 		const checked = validateSocialItems(def.key, parse(f));
@@ -103,8 +113,7 @@ export const actions: Actions = {
 
 	/** Save, then make it live: what people see changes at once. */
 	publish: async ({ request, locals, url, params }) => {
-		const { rota } = requireCan(locals, 'social.manage', url);
-		const def = listOr404(params.list);
+		const { def, rota } = await listOr404(locals, url, params.list);
 		const f = await request.formData();
 		const note = noteOf(f);
 		const checked = validateSocialItems(def.key, parse(f));
@@ -130,8 +139,7 @@ export const actions: Actions = {
 
 	/** Bring an old version back into the working copy; it goes live only when published. */
 	restore: async ({ request, locals, url, params }) => {
-		const { rota } = requireCan(locals, 'social.manage', url);
-		const def = listOr404(params.list);
+		const { def, rota } = await listOr404(locals, url, params.list);
 		const id = Number(text(await request.formData(), 'revision'));
 		if (!Number.isInteger(id)) return fail(400, { message: 'Pick a version to bring back.' });
 		const r = await restoreSocialList(env.DB, def.key, id, rota);
@@ -145,8 +153,7 @@ export const actions: Actions = {
 
 	/** Back to the built-in list: hides the document, keeps every version. */
 	archive: async ({ locals, url, params }) => {
-		const { rota } = requireCan(locals, 'social.manage', url);
-		const def = listOr404(params.list);
+		const { def, rota } = await listOr404(locals, url, params.list);
 		const r = await archiveSocialList(env.DB, def.key, rota);
 		if (!r.ok) return fail(400, { message: DOC_PROBLEM_WORDS[r.problem] });
 		return { message: 'The hub uses the built-in list again.', updatedAt: r.doc.updatedAt };
@@ -154,8 +161,7 @@ export const actions: Actions = {
 
 	/** Bring an archived list back. */
 	unarchive: async ({ locals, url, params }) => {
-		const { rota } = requireCan(locals, 'social.manage', url);
-		const def = listOr404(params.list);
+		const { def, rota } = await listOr404(locals, url, params.list);
 		const r = await unarchiveSocialList(env.DB, def.key, rota);
 		if (!r.ok) return fail(400, { message: DOC_PROBLEM_WORDS[r.problem] });
 		return { message: 'Your list is back.', updatedAt: r.doc.updatedAt };

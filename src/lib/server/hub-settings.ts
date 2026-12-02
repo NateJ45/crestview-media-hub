@@ -4,12 +4,14 @@
 // publishes at once, with the person's note, and so does bringing an old version back.
 //
 // These helpers do not check who is asking: routes call requireCan(locals, 'settings.edit').
+import { error } from '@sveltejs/kit';
 import {
 	HUB_SETTINGS_DEFAULTS,
 	SETTINGS_KIND,
 	SETTINGS_SLUG,
 	SETTINGS_TITLE,
 	mergeHubSettings,
+	youthOn,
 	type HubSettings
 } from '#lib/hub-settings.js';
 import {
@@ -33,6 +35,20 @@ export async function getHubSettings(db: D1Database): Promise<HubSettings> {
 	} catch {
 		return HUB_SETTINGS_DEFAULTS;
 	}
+}
+
+/** Is the youth account on? Never throws: any error reads as off. */
+export async function youthAccountOn(db: D1Database): Promise<boolean> {
+	try {
+		return youthOn(await getHubSettings(db));
+	} catch {
+		return false;
+	}
+}
+
+/** Youth screens and actions: a plain 404 while the switch is off. */
+export async function requireYouthOn(db: D1Database): Promise<void> {
+	if (!(await youthAccountOn(db))) error(404, 'Not found');
 }
 
 /** The editor's view: the document (with its working copy) or null if nobody has saved yet. */

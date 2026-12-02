@@ -19,15 +19,32 @@ export type Role = 'guest' | 'volunteer' | 'coordinator' | 'admin';
 // to Instagram and Facebook (marks Posted, moves weeks, edits the social lists). They need not
 // be a coordinator; the grant opens the coordinator frame only for the social lists.
 
-export type GrantRole = 'editor' | 'viewer' | 'worship' | 'worshipLead' | 'creativeLead';
+// Two more are for the youth account on the social desk (README "Social desk", youth account):
+// youthCreator (students: make posts, ask for a check) and youthApprover (adults: approve,
+// mark Posted, take down). They exist only while the hub setting "Youth account" is on.
+
+export type GrantRole =
+	| 'editor'
+	| 'viewer'
+	| 'worship'
+	| 'worshipLead'
+	| 'creativeLead'
+	| 'youthCreator'
+	| 'youthApprover';
 export type AnyRole = Role | GrantRole;
 export const GRANT_ROLES: readonly GrantRole[] = [
 	'editor',
 	'viewer',
 	'worship',
 	'worshipLead',
-	'creativeLead'
+	'creativeLead',
+	'youthCreator',
+	'youthApprover'
 ];
+
+/** The grant roles that exist only while the youth account switch is on. */
+export const YOUTH_GRANT_ROLES: readonly GrantRole[] = ['youthCreator', 'youthApprover'];
+export const isYouthGrantRole = (v: unknown): boolean => YOUTH_GRANT_ROLES.includes(v as GrantRole);
 
 export function isGrantRole(v: unknown): v is GrantRole {
 	return GRANT_ROLES.includes(v as GrantRole);
@@ -38,7 +55,15 @@ export const CAPABILITIES = {
 	/** The team area (My Sundays and its pages): people with Sundays, not church staff off the rota. */
 	'team.enter': ['volunteer', 'coordinator', 'admin'],
 	/** Enter the coordinator area at all (its frame and sub-navigation). */
-	'admin.enter': ['coordinator', 'admin', 'editor', 'viewer', 'worshipLead', 'creativeLead'],
+	'admin.enter': [
+		'coordinator',
+		'admin',
+		'editor',
+		'viewer',
+		'worshipLead',
+		'creativeLead',
+		'youthApprover'
+	],
 	/** The Worship workspace (/worship): the worship team, plus coordinators and admins. */
 	'worship.enter': ['worship', 'worshipLead', 'coordinator', 'admin'],
 	/** Rota pages: overview, schedule, roster, training, Sheet checklists, setup, draft, logs, emails. */
@@ -118,6 +143,12 @@ export const CAPABILITIES = {
 	'social.read': ['volunteer', 'coordinator', 'admin', 'creativeLead'],
 	/** Mark Posted, move a post to next week, archive one, edit the social lists. */
 	'social.manage': ['coordinator', 'admin', 'creativeLead'],
+	// The youth account (README "Social desk"): only while the hub setting is on, and never
+	// the worship-only roles or church staff. The youth grants open nothing else.
+	/** The Youth board: add ideas, "I'll make it", captions, checklists, "Ask for a check". */
+	'social.youth.make': ['youthCreator', 'youthApprover', 'coordinator', 'admin'],
+	/** Approve (Ready to post), "Needs a change", Posted, Taken down, carry, archive, edit the youth lists. */
+	'social.youth.approve': ['youthApprover', 'admin'],
 	/** Give the preacher's OK on a sermon clip (not used yet: the clip picker comes later). */
 	'clips.approve': ['coordinator', 'admin', 'creativeLead', 'viewer'],
 	/** The team directory (/my/team), member profiles and their pictures: the team only. */
@@ -228,5 +259,7 @@ export function roleLabel(roles: readonly AnyRole[]): string {
 	if (roles.includes('worshipLead')) return 'Worship leader';
 	if (roles.includes('worship')) return 'Worship team';
 	if (roles.includes('creativeLead')) return 'Creative lead';
+	if (roles.includes('youthApprover')) return 'Youth approver';
+	if (roles.includes('youthCreator')) return 'Youth creator';
 	return 'Media Team';
 }

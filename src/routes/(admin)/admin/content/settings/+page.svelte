@@ -40,7 +40,8 @@
 		desk: s.checked.desk,
 		slides: s.checked.slides,
 		stream: s.checked.stream,
-		order: s.checked.order
+		order: s.checked.order,
+		youth: s.youthAccount
 	});
 	const first = untrack(() => snap(data.settings));
 	let saved = $state(first);
@@ -53,6 +54,7 @@
 	let slides = $state(start?.checked.slides ?? first.slides);
 	let stream = $state(start?.checked.stream ?? first.stream);
 	let order = $state(start?.checked.order ?? first.order);
+	let youth = $state(start?.youthAccount ?? first.youth);
 	let note = $state('');
 	let base = $state(untrack(() => data.doc?.updatedAt ?? ''));
 	let saveOpen = $state(false);
@@ -66,7 +68,8 @@
 			desk !== saved.desk ||
 			slides !== saved.slides ||
 			stream !== saved.stream ||
-			order !== saved.order
+			order !== saved.order ||
+			youth !== saved.youth
 	);
 	const guard = useUnsavedGuard(() => dirty);
 
@@ -117,8 +120,9 @@
 					slides = s.slides;
 					stream = s.stream;
 					order = s.order;
+					youth = s.youth;
 				}
-				saved = { join, training, problem: problemUrl, player, desk, slides, stream, order };
+				saved = { join, training, problem: problemUrl, player, desk, slides, stream, order, youth };
 				base = d?.updatedAt ?? data.doc?.updatedAt ?? base;
 				await update({ reset: false, invalidateAll: false });
 			} else {
@@ -272,6 +276,25 @@
 							hint="How each service usually runs, with what each job does."
 						/>
 					</div>
+				</SettingsGroup>
+				<SettingsGroup
+					id="hs-youth"
+					title="Youth account"
+					help="Turn on only after church leadership has approved the youth Instagram and TikTok account. Off hides every youth option."
+					sem="booth-checks"
+					state={youth ? 'On' : 'Off'}
+					tone={youth ? 'ok' : 'neutral'}
+					pad="body"
+				>
+					<Field
+						type="checkbox"
+						label="Youth account"
+						id="hs-youth-on"
+						name="youthAccount"
+						bind:checked={youth}
+						error={problem('youthAccount')}
+						hint="Shows the Youth board on the social desk and the youth roles on the Roles screen."
+					/>
 				</SettingsGroup>
 			</FormLayout>
 

@@ -59,7 +59,8 @@ export function rolesScreen(
 	coordinatorsText: string | null | undefined,
 	adminEmailsText: string | null | undefined,
 	grants: Grant[],
-	signIns: ReadonlyMap<string, string> = new Map()
+	signIns: ReadonlyMap<string, string> = new Map(),
+	youthOn = false
 ) {
 	const coordinators = parseCoordinators(coordinatorsText);
 	const admins = parseEmails(adminEmailsText);
@@ -114,7 +115,7 @@ export function rolesScreen(
 			);
 		}
 	}
-	return { people: listed, grants: out, problems };
+	return { people: listed, grants: out, problems, youthOn };
 }
 
 export type AddOutcome =
@@ -125,8 +126,12 @@ export const ROLE_SAID = {
 	viewer: 'church staff',
 	worship: 'on the Worship team',
 	worshipLead: 'the worship leader',
-	creativeLead: 'the Creative lead'
+	creativeLead: 'the Creative lead',
+	youthCreator: 'a youth creator',
+	youthApprover: 'a youth approver'
 } as const;
+export const YOUTH_OFF_WORDS =
+	'The youth account is switched off. Turn it on in Hub settings first, after church leadership has approved it.';
 const TRY_AGAIN: AddOutcome = { ok: false, status: 400, message: 'That did not work. Try again.' };
 
 /**
@@ -160,7 +165,10 @@ export async function addPerson(
 	const onRoster = people.find((p) => norm(p.email) === email);
 	if (onRoster) {
 		const r = await grantRole(db, { subject: onRoster.rota, kind: 'rota', role }, by);
-		if (!r.ok) return r.reason === 'exists' ? exists(onRoster.rota) : TRY_AGAIN;
+		if (!r.ok) {
+			if (r.reason === 'youth-off') return { ok: false, status: 400, message: YOUTH_OFF_WORDS };
+			return r.reason === 'exists' ? exists(onRoster.rota) : TRY_AGAIN;
+		}
 		return {
 			ok: true,
 			message: `That address is ${onRoster.rota}'s on the Roster, so ${onRoster.rota} is now ${ROLE_SAID[role]}.`
@@ -174,7 +182,10 @@ export async function addPerson(
 		};
 	}
 	const r = await grantRole(db, { subject: email, kind: 'email', role, name }, by);
-	if (!r.ok) return r.reason === 'exists' ? exists(name) : TRY_AGAIN;
+	if (!r.ok) {
+		if (r.reason === 'youth-off') return { ok: false, status: 400, message: YOUTH_OFF_WORDS };
+		return r.reason === 'exists' ? exists(name) : TRY_AGAIN;
+	}
 	return {
 		ok: true,
 		message: `${name} is now ${ROLE_SAID[role]} and can sign in with that email address.`

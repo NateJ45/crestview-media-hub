@@ -213,6 +213,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - "Ask for a shoot" is `social.manage` only and goes through `draftShoot` (shoot board rules, `social_posts.shoot_id` linked once, audited); the brief uses the card's library format shots (`shotListOf` by `format_key`), else `shotListFor`.
 - Checklists, hooks, caption formulas, posting rules, the format library (`formats`) and the playbook (`audiences`, `voice`) are `social-list` documents (`src/lib/social-lists.ts`); default item ids are permanent (cards store ticked ids and `format_key`). Formats, Playbook and Look-back are `SocialTabs` on the desk, never sidebar items.
 - The look-back (`/my/social/look-back`, `social_months`, `social_highlights`, migration 0115) is `social.manage` on every load and action: numbers never reach the board or anyone else (only highlight TITLES marked "Worth reposting", via `repostIdeas`). Views only, no likes field, no ranking of people, nothing red; archive, never delete.
+- Youth account (migration 0117, hub setting `youthAccount`, off): a second account on the desk (`?account=youth`, `account` column, TikTok), grants `youthCreator` and `youthApprover`, capabilities `social.youth.make` and `social.youth.approve`; everything 404s while off. Rules in `social-youth.ts` and `server/social-gate.ts`; UI `YouthStanding`, `YouthStatus`. Calm words, never red; no shoots or clips; Ready, Posted and Taken down are approver-only. README "Youth account".
 
 ## Gear, faults and panic cards
 

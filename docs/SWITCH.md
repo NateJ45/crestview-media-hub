@@ -205,6 +205,20 @@ on `/admin/report`.
 Choose **Off** on Setup: nothing more is sent and nothing subscribes (stored devices stay, unused).
 To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
 
+## Youth account (default off)
+
+- **Where:** `/admin/content/settings`, the yes/no control "Youth account" (hub setting
+  `youthAccount`, saved and live at once, with history). Default **off**.
+- **Turn on only after** church leadership has approved the youth Instagram and TikTok account,
+  the account lead and the child protection lead are named, and the approvers have been told how
+  "People checked" works.
+- **What it shows:** a "Youth board" tab on `/my/social`; the Youth social entry for people with a
+  youth grant; TikTok as a platform on youth cards; the youth lists under `/admin/content/social`;
+  Youth creator and Youth approver on `/admin/people/roles`. Migration 0117 must be applied first.
+- **Off again:** hides all of that and every youth page and action answers 404. Youth cards and
+  grants stay in the database, unused.
+- **Local testing:** the dev seed turns it on in the local database only.
+
 ## Notifications by email (a plan only, nothing built)
 
 - **"View in the hub" in the emails**: pass `viewInHub` where `POST /api/emails` builds them

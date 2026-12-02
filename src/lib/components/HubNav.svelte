@@ -60,6 +60,7 @@
 	const roles = $derived(page.data.myRoles);
 	const canTeam = $derived(can(roles, 'team.enter'));
 	const canAdmin = $derived(can(roles, 'admin.enter'));
+	const youthOn = $derived(page.data.youthOn === true);
 	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
 	const admin = $derived(inAdmin(path));
 
@@ -78,9 +79,9 @@
 		teamWorkspace.map((i) => ({ ...i, on: workspaceCurrent(path, i.href) }))
 	);
 	const staffBar = $derived<Item[]>([
-		{ href: '/admin', label: 'Overview', icon: 'home', on: false },
+		...(canAdmin ? [{ href: '/admin', label: 'Overview', icon: 'home' as const, on: false }] : []),
 		...guestWorkspace
-			.filter((i) => !i.cap || can(roles, i.cap))
+			.filter((i) => (!i.cap || can(roles, i.cap)) && (!i.youth || youthOn))
 			.map((i) => ({ ...i, on: workspaceCurrent(path, i.href) }))
 	]);
 

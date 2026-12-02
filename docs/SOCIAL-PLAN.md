@@ -91,6 +91,23 @@ exam like the other courses, plus two or three practice drills (pick the stronge
 breaks the safe zone, which photo is safe to post). Our own consent lesson is written from the
 hub's rules, since the research barely covers it.
 
+## Youth account
+
+Built 2026-12-02 behind the hub setting "Youth account" (default off; migration 0117). A separate
+youth Instagram and TikTok account on the same desk: creators (students) and approvers (adults)
+by grant, a youth board and card with a check-and-approve flow (Ask for a check, People checked,
+Ready to post, Needs a change, Posted, Taken down), three youth lists (checklist, hooks and
+"Something worrying?") and a local sample in the dev seed. README "Youth account" has the detail.
+
+Open questions for church leadership and Nathan:
+
+1. The Youth OK-to-post list: who is cleared to appear on the youth account, and how it is kept
+   (person-keyed minors, so one name is not typed twice). Not built.
+2. GPS and other metadata stripping on pictures before they are posted. Not built.
+3. Whether youth cards should appear in For you and Needs you (an approver's waiting list there).
+   Not built; the board's "Waiting for a check" card is the only prompt for now.
+4. A term review: a yearly (or per term) look at the grants and the lists. Not built.
+
 ## Who can do what
 
 New capabilities in the one map: `social.read` (Creative volunteers and coordinators: see the

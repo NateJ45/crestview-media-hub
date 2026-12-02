@@ -11,6 +11,15 @@ import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
+import { gateBoard, gateCard, gateNew } from '#lib/server/social-gate.js';
+import { moveYouthPost } from '#lib/server/social-youth.js';
+import { youthActions } from '#lib/server/social-youth-actions.js';
+import {
+	YOUTH_MOVE_WORDS,
+	captionPrompts,
+	TAKEDOWN_REASONS,
+	waitingForCheck
+} from '#lib/social-youth.js';
 import { getSocialLists } from '#lib/server/social-lists.js';
 import { repostIdeas, repostTitle } from '#lib/server/social-lookback.js';
 import {
@@ -36,6 +45,7 @@ import { CLIP_PROBLEM_WORDS, SERMON_PROBLEM_WORDS } from '#lib/social-clips.js';
 import {
 	FORMATS,
 	MOVE_WORDS,
+	PLATFORMS_FOR,
 	POST_PROBLEM_WORDS,
 	firstOf,
 	formatDef,
@@ -53,15 +63,19 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('social:week');
-	const { rota } = requireCan(locals, 'social.read', url);
+	// Main (social.read) as always; `?account=youth` is the Youth board (switch on, social.youth.make).
+	const gate = await gateBoard(locals, url, url.searchParams.get('account'));
+	const { rota, account } = gate;
+	const youth = account === 'youth';
 	const today = todayIso();
 	const week = weekFrom(url.searchParams.get('week'), today);
+	// The sermon panel, clips and reposts are Main only: a youth board gets them empty.
 	const [posts, lists, sermon, clips, reposts] = await Promise.all([
-		listWeek(env.DB, week),
+		listWeek(env.DB, week, account),
 		getSocialLists(env.DB),
-		getSermon(env.DB, week),
-		listClips(env.DB, week),
-		repostIdeas(env.DB)
+		youth ? null : getSermon(env.DB, week),
+		youth ? [] : listClips(env.DB, week),
+		youth ? [] : repostIdeas(env.DB)
 	]);
 	// Whether a clip post still waits for the preacher's OK (the Move menu hides Ready until then).
 	const oks = await okByClip(
@@ -69,6 +83,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		posts.flatMap((p) => (p.clipId ? [p.clipId] : []))
 	);
 	const stepsFor = (format: string) => {
+		if (youth) return lists.youthCheck;
 		const key = formatDef(format).checklist;
 		return key ? lists.checklists[key] : [];
 	};
@@ -83,8 +98,25 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		posted: postedThisWeek(posts),
 		mix: weekMix(posts),
 		formats: FORMATS.map((f) => ({ key: f.key, label: f.label, hint: f.hint })),
-		canManage: can(locals.roles, 'social.manage'),
+		canManage: youth ? gate.canYouthApprove : can(locals.roles, 'social.manage'),
 		canApprove: can(locals.roles, 'clips.approve'),
+		// The youth account (README "Social desk"): which board this is and what this person may do.
+		account,
+		youthOn: gate.youthOn,
+		canYouthMake: gate.canYouthMake,
+		canYouthApprove: gate.canYouthApprove,
+		canMain: gate.canMain,
+		platforms: PLATFORMS_FOR[account],
+		youthLists: youth
+			? { check: lists.youthCheck, hooks: lists.youthHooks, worry: lists.youthWorry }
+			: null,
+		takedownReasons: youth ? TAKEDOWN_REASONS : [],
+		/** Youth cards a creator has asked an approver to look at (first names only). */
+		waitingForCheck: youth
+			? posts
+					.filter(waitingForCheck)
+					.map((p) => ({ id: p.id, title: p.title, by: firstOf(p.checkAskedBy) }))
+			: [],
 		sermon: sermon ? { link: sermon.link, title: sermon.title, by: firstOf(sermon.setBy) } : null,
 		clips: clips.map((c) => ({
 			id: c.id,
@@ -111,7 +143,14 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			media: p.media.length,
 			clipWaiting: p.clipId ? oks.get(p.clipId) === false : false,
 			checks: ticksWords(p.ticks, stepsFor(p.format)),
-			carried: !!p.carriedFrom
+			carried: !!p.carriedFrom,
+			account: p.account,
+			checkAsked: p.checkAskedAt !== null,
+			peopleChecked: p.peopleCheckedAt !== null,
+			approved: p.approvedAt !== null,
+			changeNote: p.changeNote,
+			takenDown: p.takenDownAt !== null,
+			prompts: youth ? captionPrompts(p.caption) : []
 		})),
 		policy: lists.policy,
 		// Titles only: the look-back numbers belong to social.manage and never reach this load.
@@ -124,8 +163,9 @@ const text = (f: FormData, k: string) => String(f.get(k) ?? '');
 export const actions: Actions = {
 	/** "Add an idea": anyone on the desk. */
 	add: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'social.read', url);
 		const f = await request.formData();
+		// The board's tab sets the account (re-checked here); Main when the form says nothing.
+		const { rota, account } = await gateNew(locals, url, text(f, 'account'));
 		const week = weekFrom(text(f, 'week'), todayIso());
 		const r = await addPost(
 			env.DB,
@@ -136,7 +176,9 @@ export const actions: Actions = {
 				platform: text(f, 'platform'),
 				day: text(f, 'day')
 			},
-			rota
+			rota,
+			new Date(),
+			account
 		);
 		if (!r.ok) {
 			const message =
@@ -162,8 +204,26 @@ export const actions: Actions = {
 
 	/** A board move (StageBoard's Move menu or a drag). Posted needs social.manage. */
 	move: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'social.read', url);
 		const f = await request.formData();
+		const { rota, account } = await gateCard(locals, url, text(f, 'id'));
+		if (account === 'youth') {
+			const y = await moveYouthPost(
+				env.DB,
+				text(f, 'id'),
+				text(f, 'stage'),
+				rota,
+				can(locals.roles, 'social.youth.approve')
+			);
+			if (!y.ok) {
+				const first = y.safety?.[0];
+				return fail(400, {
+					message: first
+						? `Not cleared to post yet: ${first.id} ${first.words} Open the post card to see everything.`
+						: YOUTH_MOVE_WORDS[y.problem]
+				});
+			}
+			return { ok: true };
+		}
 		const r = await movePost(
 			env.DB,
 			text(f, 'id'),
@@ -183,26 +243,45 @@ export const actions: Actions = {
 
 	/** "I'll make it": the maker is always the person pressing it. */
 	take: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'social.read', url);
-		const ok = await setMaker(env.DB, text(await request.formData(), 'id'), rota, true);
+		const id = text(await request.formData(), 'id');
+		const { rota } = await gateCard(locals, url, id);
+		const ok = await setMaker(env.DB, id, rota, true);
 		if (!ok) return fail(400, { message: 'Someone is already making that one.' });
 		return { ok: true };
 	},
 
 	/** Move an unposted card to next week. */
 	carry: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'social.manage', url);
-		const r = await carryPost(env.DB, text(await request.formData(), 'id'), rota);
+		const id = text(await request.formData(), 'id');
+		const { rota } = await gateCard(locals, url, id, 'approve');
+		const r = await carryPost(env.DB, id, rota);
 		if (!r.ok) return fail(400, { message: 'Only a post not yet posted can move to next week.' });
 		return { carried: r.post.week };
 	},
 
 	/** Take a card off the board. The row stays (archive, never delete). */
 	archive: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'social.manage', url);
-		const ok = await archivePost(env.DB, text(await request.formData(), 'id'), rota);
+		const id = text(await request.formData(), 'id');
+		const { rota } = await gateCard(locals, url, id, 'approve');
+		const ok = await archivePost(env.DB, id, rota);
 		if (!ok) return fail(400, { message: 'That post is not on the board any more.' });
 		return { ok: true };
+	},
+
+	/** Youth: "Ask for a check", "Needs a change", "People checked", "Taken down". */
+	askCheck: async ({ request, locals, url }) =>
+		youthActions.askCheck(locals, url, text(await request.formData(), 'id')),
+	needsChange: async ({ request, locals, url }) => {
+		const f = await request.formData();
+		return youthActions.needsChange(locals, url, text(f, 'id'), f);
+	},
+	peopleChecked: async ({ request, locals, url }) => {
+		const f = await request.formData();
+		return youthActions.peopleChecked(locals, url, text(f, 'id'), f);
+	},
+	takeDown: async ({ request, locals, url }) => {
+		const f = await request.formData();
+		return youthActions.takeDown(locals, url, text(f, 'id'), f);
 	},
 
 	/** Set or change the week's sermon link (social.read). */
