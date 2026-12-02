@@ -551,6 +551,9 @@ there it only serves built files and the offline page.
 
 Updates never take over by themselves: the new worker waits and "New version ready, Reload"
 appears (`UpdateNotice`). It also looks for an update when the app comes back to the front.
+A page that is already the new version (a refresh after a deploy, since pages come from the
+network first) asks the waiting worker its build (`version` message) and switches it in
+quietly, with no notice and no reload; the notice is only for a page older than the worker.
 
 ### Push
 
