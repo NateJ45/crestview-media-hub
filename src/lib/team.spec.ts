@@ -102,6 +102,7 @@ describe('the three areas', () => {
 			'/my/team',
 			'/my/news',
 			'/my/shoots',
+			'/my/social',
 			'/my/gear',
 			'/my/details',
 			'/my/settings'

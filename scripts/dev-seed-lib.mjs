@@ -359,6 +359,50 @@ export function seedSql(now = new Date()) {
 		`INSERT INTO shoot_claims (shoot_id, person, job, claimed_at) SELECT 'seed-shoot-picnic', 'Pat', 'photo', ${at} WHERE NOT EXISTS (SELECT 1 FROM shoot_claims WHERE shoot_id = 'seed-shoot-picnic' AND person = 'Pat');`
 	);
 
+	// The social desk: a sample week (this week's board). One idea, one being made by Sam, one
+	// ready (a released picture), one posted, and one waiting on a picture not yet released.
+	const wk = mondayOf(now);
+	const wd = (n) => day(new Date(`${wk}T12:00:00Z`), n);
+	[
+		['seed-post-quote', 1, 'quote', 'Sermon quote (placeholder)', 'idea', null, [], ''],
+		['seed-post-clip', 2, 'clip', 'Sermon clip (placeholder)', 'making', SEED_PERSON, [], ''],
+		[
+			'seed-post-photos',
+			3,
+			'photo-dump',
+			'Sunday photos (placeholder)',
+			'ready',
+			'Pat',
+			['seed-picture-hall'],
+			'Placeholder caption: a good morning together.'
+		],
+		[
+			'seed-post-event',
+			0,
+			'event',
+			'Picnic invite (placeholder)',
+			'posted',
+			'Pat',
+			[],
+			'Placeholder caption: come along.'
+		],
+		[
+			'seed-post-booth',
+			4,
+			'spotlight',
+			'Booth spotlight (placeholder)',
+			'making',
+			'Pat',
+			['seed-picture-booth'],
+			''
+		]
+	].forEach(([id, plus, format, title, state, maker, media, caption]) => {
+		const posted = state === 'posted';
+		out.push(
+			`INSERT INTO social_posts (id, week, day, format, platform, title, state, maker, caption, media, posted_at, posted_by, created_by, created_at, updated_by, updated_at) VALUES (${q(id)}, ${q(wk)}, ${q(wd(plus))}, ${q(format)}, 'both', ${q(title)}, ${q(state)}, ${maker ? q(maker) : 'NULL'}, ${q(caption)}, ${j(media)}, ${posted ? at : 'NULL'}, ${posted ? q('Pat') : 'NULL'}, ${q(SEED_NAME)}, ${at}, ${q(SEED_NAME)}, ${at}) ON CONFLICT (id) DO NOTHING;`
+		);
+	});
+
 	// Progress for the fixture volunteer: a lesson, a first quiz try, a path step, practice.
 	const p = q(SEED_PERSON);
 	out.push(
