@@ -147,6 +147,11 @@
 		color: #ffffff;
 		box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
 	}
+	/* The brand pill: room inside the rounded ends so the mark and "Media Team" don't touch them. */
+	[data-corners='pills'] .left,
+	[data-corners='hidden'] .left {
+		padding-inline: var(--s-3) var(--s-4);
+	}
 	/* Phones: content scrolls under the corners, so the pills are solid there (no words showing
 	   through). */
 	@media (max-width: 719.98px) {
