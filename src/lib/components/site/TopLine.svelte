@@ -147,6 +147,15 @@
 		color: #ffffff;
 		box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
 	}
+	/* Phones: content scrolls under the corners, so the pills are solid there (no words showing
+	   through). */
+	@media (max-width: 719.98px) {
+		[data-corners='pills'] .hides,
+		[data-corners='pills'] .keep,
+		[data-corners='hidden'] .keep {
+			background: var(--chrome);
+		}
+	}
 	/* Nothing in the extras: no empty pill. */
 	[data-corners] .extras.bare:not(:has(a)) {
 		display: none;

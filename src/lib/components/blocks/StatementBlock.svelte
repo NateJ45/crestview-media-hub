@@ -285,7 +285,7 @@
 	.col {
 		font-family: var(--sans);
 		font-size: var(--pub-statement);
-		font-weight: 600;
+		font-weight: 500;
 		line-height: 1.1;
 		letter-spacing: -0.02em;
 		min-width: 0;
@@ -406,7 +406,7 @@
 	.sentence {
 		max-width: 16em;
 		font-size: var(--pub-statement);
-		font-weight: 600;
+		font-weight: 500;
 		line-height: 1.1;
 		letter-spacing: -0.02em;
 		text-wrap: balance;
@@ -486,6 +486,17 @@
 		display: grid;
 		grid-template-columns: repeat(var(--cols, 5), 1fr);
 		pointer-events: none;
+	}
+	/* The next section rides up over the stage's last half screen, so its heading arrives as the
+	   columns finish instead of after a screen of plain colour. It takes the columns' colour so
+	   the hand-off reads as one surface. */
+	:global(html.js:not(.calm)) .st.staged {
+		margin-bottom: -50svh;
+	}
+	:global(html.js:not(.calm)) .st.staged + :global(section) {
+		position: relative;
+		z-index: 5;
+		background: var(--pub-tint);
 	}
 	.rise {
 		background: var(--pub-tint);
