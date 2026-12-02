@@ -1,16 +1,18 @@
 # Teams and levels: plan
 
-Status: plan only (2026-12-02). Nothing here is built. Building starts after Nathan approves,
-in the sessions listed under "Build order".
+Status: approved and building (2026-12-02). Nathan answered the open questions (see "Answers"
+at the end); the plan below is written to those answers. Steps 1 to 6 are built behind the hub
+setting `teamFocus` (off live); step 7 waits for Nathan to check the Creative seed and the
+preview. "Build order" marks each step as it merges.
 
 ## The idea in one paragraph
 
 Today the hub has one team workspace for every volunteer, one worship workspace, and seven
 one-off grants (Editor, Church staff, Worship team, Worship leader, Creative lead, Youth creator,
 Youth approver). A photo volunteer, a social poster and a sound volunteer all see the same
-sidebar, led by the AV schedule. This plan gives the hub **teams** (AV, Creative, Social, Youth
-social, Worship), each with two **levels** (member and lead), and splits two questions that are
-mixed up today:
+sidebar, led by the AV schedule. This plan gives the hub **teams** (AV, Creative, Youth social,
+Worship; Creative covers photo, video and social), each with two **levels** (member and lead;
+AV's leads are the coordinators), and splits two questions that are mixed up today:
 
 - **Permission**: may this person see or do this at all? Still answered only by the one map,
   `CAPABILITIES` in `src/lib/capabilities.ts`, and only where privacy, safety or the rota is at
@@ -62,13 +64,16 @@ Things the inventory turned up that matter for this plan:
 
 ## Teams and levels
 
-| Team         | Member comes from                                                                                                                   | Lead comes from                                     | Course team                  |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ---------------------------- |
-| AV           | Derived: Training tab `Training` or `Trained` in Sound, ProPresenter, Stream or Camera, or an AV slot in the last 26 weeks or ahead | Stored (new; nobody at first)                       | `tech`                       |
-| Creative     | Derived: Training tab Photo or Video, or a Photo or Video slot in the last 26 weeks or ahead                                        | Stored; today's `creativeLead` grant moves here     | `creative`                   |
-| Social       | Stored (the Sheet has no Social column); seeded once from the social desk's own rows                                                | Stored; today's `creativeLead` grant moves here too | `creative` (social-\*)       |
-| Youth social | Stored; today's `youthCreator` grant                                                                                                | Stored; today's `youthApprover` grant               | `creative` (youth-social-\*) |
-| Worship      | Stored; today's `worship` grant                                                                                                     | Stored; today's `worshipLead` grant                 | `worship`                    |
+| Team         | Member comes from                                                                                                                                                            | Lead comes from                                 | Course team                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------- |
+| AV           | Derived: Training tab `Training` or `Trained` in Sound, ProPresenter, Stream or Camera, or an AV slot in the last 26 weeks or ahead                                          | None stored: the coordinators are AV's leads    | `tech`                       |
+| Creative     | Derived: Training tab Photo or Video, or a Photo or Video slot in the last 26 weeks or ahead; plus stored rows (social posters, seeded once from the social desk's own rows) | Stored; today's `creativeLead` grant moves here | `creative` (social-\* too)   |
+| Youth social | Stored; today's `youthCreator` grant                                                                                                                                         | Stored; today's `youthApprover` grant           | `creative` (youth-social-\*) |
+| Worship      | Stored; today's `worship` grant                                                                                                                                              | Stored; today's `worshipLead` grant             | `worship`                    |
+
+Social is part of Creative (Nathan, 2026-12-02): the social desk, shoots and photo and video
+are one team, and the Creative lead leads all of it. AV has no lead level that does anything:
+the coordinators are AV's leads, so there is no `av:lead` role and the table refuses one.
 
 Not teams: **coordinators** and **admins** (they see every team, as now), **Church staff**
 (`viewer`) and **Editor** (both stay grants: they are jobs across the hub, not a team someone
@@ -86,7 +91,7 @@ like `role_grants` so the Roles screen, the audit and backups work the same way:
 
 ```
 team_members (
-  id, subject, kind ('rota' | 'email'), team ('av'|'creative'|'social'|'youth'|'worship'),
+  id, subject, kind ('rota' | 'email'), team ('av'|'creative'|'youth'|'worship'),
   level ('member' | 'lead'), source ('grant' | 'seed' | 'migrated'),
   granted_by, granted_at, revoked_by, revoked_at
 )
@@ -103,24 +108,26 @@ unique live row per (kind, subject, team)
 
 **How teams reach the capability map** without a second map: `rolesOf` gains a third input and
 returns team roles beside the base and grant roles, as strings of the form `team:level`
-(`'social:member'`, `'social:lead'`, `'av:member'` and so on). `AnyRole` grows by those ten
-strings. `CAPABILITIES` stays the only place that says who may do what; a row that should be
+(`'creative:member'`, `'creative:lead'`, `'av:member'` and so on). `AnyRole` grows by those
+seven strings (`av:member`, `creative:member`, `creative:lead`, `youth:member`, `youth:lead`,
+`worship:member`, `worship:lead`). `CAPABILITIES` stays the only place that says who may do what; a row that should be
 team-scoped lists the team role instead of a broad one. `can()` does not change.
 
 **Old grants keep working** through a translation in `accessFor` during the change, then a data
 migration:
 
-| Old grant          | Becomes                               | Capabilities on day one                                         |
-| ------------------ | ------------------------------------- | --------------------------------------------------------------- |
-| `worship`          | `worship:member`                      | exactly today's `worship` rows                                  |
-| `worshipLead`      | `worship:lead`                        | exactly today's `worshipLead` rows                              |
-| `creativeLead`     | `creative:lead` **and** `social:lead` | exactly today's `creativeLead` rows (all held by `social:lead`) |
-| `youthCreator`     | `youth:member`                        | exactly today's `youthCreator` rows                             |
-| `youthApprover`    | `youth:lead`                          | exactly today's `youthApprover` rows                            |
-| `editor`, `viewer` | stay grants                           | unchanged                                                       |
+| Old grant          | Becomes          | Capabilities on day one              |
+| ------------------ | ---------------- | ------------------------------------ |
+| `worship`          | `worship:member` | exactly today's `worship` rows       |
+| `worshipLead`      | `worship:lead`   | exactly today's `worshipLead` rows   |
+| `creativeLead`     | `creative:lead`  | exactly today's `creativeLead` rows  |
+| `youthCreator`     | `youth:member`   | exactly today's `youthCreator` rows  |
+| `youthApprover`    | `youth:lead`     | exactly today's `youthApprover` rows |
+| `editor`, `viewer` | stay grants      | unchanged                            |
 
-The rule for the swap: in `CAPABILITIES`, replace each old grant string with its new team role,
-one for one, in the same commit that makes `accessFor` hand out the new strings. A spec
+The rule for the swap: in `CAPABILITIES`, each old grant string gets its new team role beside
+it, one for one, in the same commit that makes `accessFor` hand out the new strings (step 1);
+the old strings come out of the map in step 6, once the rows have moved. A spec
 (`teams.spec.ts`) walks every capability and asserts that, for every old grant, the set of
 capabilities before and after is identical. That is the "no loss, no surprise gain" proof. New
 powers for a level (for example `shoots.manage` for `creative:lead`) come later, one row at a
@@ -132,17 +139,21 @@ but `rolesOf` drops them while the hub setting "Youth account" is off, the same 
 
 ## Permission changes the teams allow (each one stricter or equal, never looser)
 
-These are proposals, each its own row change with tests. None ships in the first build.
+Each is its own row change with tests. None ships in step 1. Two are decided and come right
+after the grant migration (step 6): `shoots.manage` for `creative:lead`, and `shoots.read` for
+the off-rota Creative lead (through `creative:lead`). The stricter ones are step 7.
 
-| Capability                       | Today                                                | Proposed                                                 | Why                                                                                                  |
-| -------------------------------- | ---------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `social.read`                    | every volunteer, coordinators, admins, Creative lead | `social:member`, `creative:member`, coordinators, admins | Narrows who sees drafts with people's pictures. Stricter. Needs the Social seed first.               |
-| `social.manage`                  | coordinators, admins, Creative lead                  | `social:lead`, coordinators, admins                      | Same people on day one (Creative lead migrates to `social:lead`).                                    |
-| `social.youth.make`              | youth grants, coordinators, admins                   | `youth:member`, `youth:lead`, coordinators, admins       | One for one.                                                                                         |
-| `social.youth.approve`           | `youthApprover`, admins                              | `youth:lead`, admins                                     | One for one.                                                                                         |
-| `shoots.read`                    | every volunteer, coordinators, admins                | `creative:member`, `social:member`, coordinators, admins | Stricter for AV-only volunteers; looser for the off-rota Creative lead (see question 3).             |
-| `worship.news`, `worship.guides` | `worshipLead`, coordinators, admins, editors         | `worship:lead`, coordinators, admins, editors            | One for one. The item checks in `worship-access.ts` stay.                                            |
-| `notices.read`, `tours.use`      | no Creative or youth grants                          | add `social:member`, `youth:member`                      | A guest with a team gets their own bell and tours. Each notice kind still checks its own capability. |
+| Capability                       | Today                                                | Proposed                                              | Why                                                                                                  |
+| -------------------------------- | ---------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `social.read`                    | every volunteer, coordinators, admins, Creative lead | `creative:member`, coordinators, admins               | Narrows who sees drafts with people's pictures. Stricter. Needs the Creative seed checked first.     |
+| `social.manage`                  | coordinators, admins, Creative lead                  | `creative:lead`, coordinators, admins                 | Same people on day one (Creative lead migrates to `creative:lead`).                                  |
+| `social.youth.make`              | youth grants, coordinators, admins                   | `youth:member`, `youth:lead`, coordinators, admins    | One for one.                                                                                         |
+| `social.youth.approve`           | `youthApprover`, admins                              | `youth:lead`, admins                                  | One for one.                                                                                         |
+| `shoots.read`                    | every volunteer, coordinators, admins                | `creative:member`, coordinators, admins               | Stricter for AV-only volunteers; looser for the off-rota Creative lead (answer 3).                   |
+| `shoots.manage`                  | coordinators, admins                                 | add `creative:lead`                                   | Answer 3: the Creative lead posts shoots directly.                                                   |
+| `worship.news`, `worship.guides` | `worshipLead`, coordinators, admins, editors         | `worship:lead`, coordinators, admins, editors         | One for one. The item checks in `worship-access.ts` stay.                                            |
+| `notices.read`, `tours.use`      | no Creative or youth grants                          | add `creative:member`, `youth:member`                 | A guest with a team gets their own bell and tours. Each notice kind still checks its own capability. |
+| `teams.lead` (new)               | nobody                                               | `creative:lead`, `youth:lead`, `worship:lead`, admins | Answer 2: a lead adds and removes members of their own team only (see "Team leads").                 |
 
 Nothing touching people's privacy moves: `minors.*`, `rota.read`, `enquiries.read`,
 `team.directory`, `health.read`, contact details, away dates, the worship cut-down view
@@ -170,7 +181,8 @@ filtered by the person's teams:
 
 1. AV: My Sundays, This Sunday, Academy.
 2. Creative (no AV): My Sundays, Shoots, Academy.
-3. Social (no AV, no Creative): Social, Shoots, Academy.
+3. Creative with no Sundays (a social poster: a stored Creative row, no Photo or Video slot or
+   Training mark): Social, Shoots, Academy.
 4. Youth social only: Youth social, Academy, For you.
 5. Two teams or more: the first team's two places, then Academy; the second team's places sit at
    the top of More.
@@ -182,14 +194,14 @@ navigation stays one navigation (`docs/REDESIGN.md`).
 **Home (`/my`)** grows into the home base described in its own section below: modules chosen
 and ordered by the person's teams. A person with no Sundays and no AV team never sees "No
 Sundays for you just yet". The worship workspace (`/worship`) is already team focused and stays
-as it is. `landingFor` sends a guest with only `social:*` to `/my/social`, as today.
+as it is. `landingFor` sends a guest whose only team is a stored Creative row (a social poster) to `/my/social`, as today.
 
 **Academy**: levels and teams suggest, never gate. "My jobs" and the Home "Start here" pick
 courses whose `CourseTeam` matches a team the person is in; Library still lists every course
 the person may open (`courseVisibleTo` unchanged). The guest allow list in the team layout opens
-the Academy pages to `social:*` and `youth:*` guests as well as worship guests.
+the Academy pages to `creative:*` and `youth:*` guests as well as worship guests.
 
-**Coordinator area**: unchanged for coordinators and admins. A `social:lead` or `youth:lead`
+**Coordinator area**: unchanged for coordinators and admins. A `creative:lead`, `worship:lead` or `youth:lead`
 who enters `/admin` (today through `admin.enter`) keeps seeing only the tabs their capabilities
 allow; the Content destination already hides the rest.
 
@@ -353,8 +365,19 @@ every prompt during a live run. "How was it?" stays a coordinator tool for newco
   picker once the migration has run; Editor and Church staff stay.
 
 Coordinators may see team membership on `/admin/people/<name>` (read only) since they already
-hold `rota.read`; only admins change it, as with grants today. Open question 2 asks whether team
-leads may add members to their own team.
+hold `rota.read`; admins change any team.
+
+### Team leads (answer 2)
+
+A team lead (`creative:lead`, `youth:lead`, `worship:lead`; capability `teams.lead`) may add
+and remove **members** of their own team, and only their own team: never a lead, never another
+team, never a grant. The server re-checks the team on every action (`requireCan` plus "is this
+person a lead of this team", in `team-members.ts`), every change is audited, and removing
+archives the row (nothing is deleted). Adding a member gives exactly what that team's member
+level already gives, nothing more. A lead's screen shows names and the team only: never contact
+details, away dates, or whether anyone is under 18, beyond what the hub already lets that lead
+see. Youth social stays adults-approve: only the Youth social lead (an adult) or an admin adds
+youth creators. Derived members (from the Training tab) show read only, as on the Roles screen.
 
 ## Inventory: routes and nav items
 
@@ -378,7 +401,7 @@ their teams do not include it, but reachable from More. "Everyone" = no team foc
 | `/my/learn/desk`, `/slides`, `/stream`                      | AV                              | Focus                                     | `team.enter`                         |
 | `/my/team` (directory)                                      | Everyone on a team              | Lock                                      | `team.directory`                     |
 | `/my/news`                                                  | Everyone                        | Lock                                      | `team.enter`                         |
-| `/my/shoots`                                                | Creative, Social                | Lock (stricter, proposed) and focus       | `shoots.read`                        |
+| `/my/shoots`                                                | Creative                        | Lock (stricter, proposed) and focus       | `shoots.read`                        |
 | `/my/social` and tabs, `/my/social/[id]`                    | Social, Creative                | Lock (stricter, proposed) and focus       | `social.read`, `social.manage`       |
 | `/my/social?account=youth`                                  | Youth social                    | Lock (switch + capability)                | `social.youth.make`                  |
 | `/my/gear`, `/my/gear/[id]`, `/my/help`, `/my/problem`      | AV                              | Focus (keep `/my/help` reachable for all) | `gear.read`, `faults.report`         |
@@ -419,7 +442,7 @@ future lead view could use.
 | `/admin/wiki`, `/admin/wiki/library`                                              | Everyone        | Lock | `worship.guides`, `library.manage`                               |
 | `/admin/content`, `/admin/pages`, `/admin/media`                                  | Everyone        | Lock | `content.list`, `pages.edit`, `media.upload`                     |
 | `/admin/news`, `/admin/emails`                                                    | Everyone        | Lock | `worship.news`, `emails.edit`                                    |
-| `/admin/content/social`, `/admin/content/social/clips`                            | Social          | Lock | `social.manage`, `clips.approve`                                 |
+| `/admin/content/social`, `/admin/content/social/clips`                            | Creative        | Lock | `social.manage`, `clips.approve`                                 |
 | `/admin/content/settings`, `/admin/content/jobs`, `/admin/content/order`          | Everyone        | Lock | `settings.edit`, `pages.edit`, `order.edit`                      |
 | `/admin/report`, `/admin/health`, `/admin/feedback`, `/admin/search`              | Everyone        | Lock | `report.read`, `health.read`, `feedback.triage`, `search.manage` |
 | `/admin/gear`, `/admin/faults`, `/admin/panic`, `/admin/setup/booth-code`         | AV              | Lock | `gear.manage`, `faults.manage`, `panic.edit`, `rota.read`        |
@@ -498,14 +521,14 @@ Each session works on its own files. S is under half a day, M about a day, L two
      Needs 4a. Ship it on a weekday and try it with the preview (a "Show this home as of"
      date and time for coordinators, read only) before the first real Sunday.
 5. **Guest reach (S).** The team layout's allow list opens the Academy, For you and (after
-   question 3) Shoots to `social:*` and `youth:*` guests; `notices.read` and `tours.use` rows.
+   answer 3) Shoots to `creative:*` and `youth:*` guests; `notices.read` and `tours.use` rows.
    Files: `src/routes/(team)/+layout.server.ts`, `capabilities.ts`, `roles.spec.ts`.
 6. **Grant migration (S).** Data migration copying live `worship`, `worshipLead`,
    `creativeLead`, `youthCreator`, `youthApprover` grants into `team_members` (source
    `migrated`), old rows archived, the grant picker drops them, the `accessFor` translation
-   stays one release as a fallback, then goes. Social seed: everyone who made, checked or
-   posted a social card or claimed a shoot in the last 26 weeks becomes `social:member` (source
-   `seed`), listed on the Roles screen for Nathan to check before step 7.
+   stays one release as a fallback, then goes. Creative seed: everyone who made, checked or
+   posted a social card or claimed a shoot in the last 26 weeks and is not already a derived
+   Creative member becomes a stored `creative:member` (source `seed`), listed on the Roles screen for Nathan to check before step 7.
 7. **Stricter rows (S each).** `social.read`, `shoots.read`, `social.manage` and the youth rows
    swapped to team roles, one PR each, each with its spec rows. Only after the seed is checked.
 
@@ -537,7 +560,21 @@ the same commits: CLAUDE.md (Roles, One navigation, a short "Home base" rule blo
 - **Game layer.** XP and badges stay per person. Teams never produce a team leaderboard or a
   "your team did X" comparison.
 
-## Open questions for Nathan (each with a default)
+## Answers (Nathan, 2026-12-02)
+
+1. Social is part of Creative, not its own team. Teams: AV, Creative (photo, video, social),
+   Youth social, Worship. The Creative lead leads all of Creative.
+2. Team leads may add and remove members of their own team (only their own, audited, archive
+   never delete). It grants nothing beyond the member level; a lead sees no contacts, away dates
+   or under-18 detail beyond what the hub already allows. Youth members are added only by the
+   Youth social lead or an admin.
+3. Yes: `shoots.manage` for `creative:lead`, and `shoots.read` for the off-rota Creative lead,
+   as a row change with spec rows after the migration.
+4. No AV lead level: the coordinators are AV's leads.
+5. Focus first, then lock (step 7).
+6. to 8. The defaults below stand.
+
+## Open questions for Nathan (each with a default, kept for the record)
 
 1. **Is Social its own team, or part of Creative?** Default: its own team, because posters and
    photographers are often different people; today's Creative lead becomes lead of both.
