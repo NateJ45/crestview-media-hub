@@ -20,6 +20,7 @@ import type { EditDeps } from './admin-actions.js';
 import { callAction } from './sheet.js';
 import { unconfirm } from './confirmations.js';
 import { addDays, audit, getMeta, listPeople, listTraining, servicesInRange } from './db.js';
+import { oncePerRequest } from './timing';
 
 /** How far ahead jobs can be traded. */
 export const SWAP_WEEKS = 12;
@@ -117,6 +118,11 @@ export async function getSwap(db: D1Database, id: string): Promise<Swap | null> 
 
 /** Close offers whose time has passed, and flag an approval that never finished. */
 export async function expireSwaps(db: D1Database, now = new Date()): Promise<void> {
+	// Several loaders of one page call this; one sweep a request is enough (docs/PERFORMANCE.md).
+	return oncePerRequest('expireSwaps', () => sweepSwaps(db, now));
+}
+
+async function sweepSwaps(db: D1Database, now: Date): Promise<void> {
 	const iso = now.toISOString();
 	await db.batch([
 		db
