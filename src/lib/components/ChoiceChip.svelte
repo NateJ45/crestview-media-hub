@@ -42,9 +42,9 @@
 		padding: var(--s-2) var(--s-4) var(--s-2) var(--s-3);
 		border-radius: var(--r-pill);
 		background: var(--sf);
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		box-shadow: var(--ring-2);
 		cursor: pointer;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		transition:
 			background-color var(--dur-1) var(--press),
 			box-shadow var(--dur-1) var(--press);
@@ -63,7 +63,7 @@
 		overflow-wrap: anywhere;
 	}
 	.hint {
-		font-weight: 400;
+		font-weight: var(--w-regular);
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
@@ -87,7 +87,7 @@
 	}
 	.chk:has(input:checked) {
 		background: var(--accbg);
-		box-shadow: inset 0 0 0 2px var(--acc);
+		box-shadow: var(--ring-acc);
 	}
 	.chk:has(input:checked) .box {
 		background: var(--acc);
@@ -103,7 +103,7 @@
 			box-shadow: inset 0 0 0 2px var(--ink3);
 		}
 		.chk:has(input:checked):hover {
-			box-shadow: inset 0 0 0 2px var(--acc);
+			box-shadow: var(--ring-acc);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

@@ -152,7 +152,7 @@
 		border-top: 0;
 	}
 	.name {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink);
 		overflow-wrap: anywhere;
 	}
@@ -174,8 +174,8 @@
 	}
 	.guide {
 		position: absolute;
-		top: -8px;
-		bottom: -8px;
+		top: calc(var(--s-2) * -1);
+		bottom: calc(var(--s-2) * -1);
 		border-left: 2px dashed var(--ln2);
 	}
 	.bar {
@@ -184,7 +184,7 @@
 		height: 3px;
 		margin-top: -1.5px;
 		background: var(--ink3);
-		border-radius: 2px;
+		border-radius: var(--r-hair);
 	}
 	.ring,
 	.dot {
@@ -202,7 +202,7 @@
 		background: var(--sf);
 	}
 	.dot {
-		box-shadow: 0 0 0 2px var(--sf);
+		box-shadow: var(--ring-gap);
 	}
 	.words {
 		display: flex;
@@ -213,7 +213,7 @@
 	}
 	.words strong {
 		color: var(--ink);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.words > span {
 		color: var(--ink2);

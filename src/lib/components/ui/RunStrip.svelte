@@ -52,7 +52,7 @@
 	.label {
 		margin: 0 0 var(--s-2);
 		color: var(--ink);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-variant-numeric: tabular-nums;
 	}
 	.blocks {
@@ -64,7 +64,7 @@
 		display: inline-block;
 		width: 9px;
 		height: 16px;
-		border-radius: 2px;
+		border-radius: var(--r-hair);
 		background: var(--sky);
 	}
 	.b.later {

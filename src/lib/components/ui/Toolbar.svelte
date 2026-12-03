@@ -107,17 +107,17 @@
 	.fbtn {
 		display: none;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		min-height: var(--btn-h);
 		padding: 0 var(--s-4);
 		border: 0;
 		border-radius: var(--r-btn);
 		background: var(--sf);
 		color: var(--acc);
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		box-shadow: var(--ring-2);
 		font: inherit;
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 	}
 	.sheetbody {
@@ -139,8 +139,8 @@
 			overscroll-behavior-x: contain;
 			scrollbar-width: none;
 			/* Room for focus rings inside the scroll box. */
-			margin: -4px;
-			padding: 4px;
+			margin: calc(var(--s-1) * -1);
+			padding: var(--s-1);
 		}
 		.start::-webkit-scrollbar {
 			display: none;

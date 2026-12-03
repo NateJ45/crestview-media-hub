@@ -493,15 +493,15 @@
 }
 .pub-display-1 {
 	font-size: var(--pub-display-1);
-	font-weight: 500;
-	line-height: 1;
-	letter-spacing: -0.03em;
+	font-weight: var(--w-medium);
+	line-height: var(--lh-none);
+	letter-spacing: var(--track-tight);
 }
 .pub-display-2 {
 	font-size: var(--pub-display-2);
-	font-weight: 500;
-	line-height: 1.04;
-	letter-spacing: -0.025em;
+	font-weight: var(--w-medium);
+	line-height: var(--lh-tight);
+	letter-spacing: var(--track-tight);
 }
 /* The line masks of the rise (LINE_SPLIT in scroll-reveal.ts): SplitText clips each line, and a
    display line-height of 1 leaves no room for descenders (g, y, p) or accents. The padding gives
@@ -525,9 +525,9 @@
 /* Item titles inside a section (cards, steps): one clear step below a section title. */
 .pub-title {
 	font-size: clamp(1.25rem, 1.6vw, 1.625rem);
-	font-weight: 500;
-	line-height: 1.15;
-	letter-spacing: -0.015em;
+	font-weight: var(--w-medium);
+	line-height: var(--lh-tight);
+	letter-spacing: var(--track-tight);
 }
 
 /* Dark theme (2026-11-22): neutral cool greys in a navy frame. The page is darkest, then
@@ -1107,26 +1107,26 @@ a {
 :root[data-vt]::view-transition-old(root) {
 	z-index: 1;
 	animation-name: vt-pub-away;
-	animation-duration: 220ms;
+	animation-duration: var(--dur-2);
 }
 :root[data-vt]::view-transition-new(root) {
 	z-index: 2;
 	animation-name: vt-pub-open;
-	animation-duration: 260ms;
+	animation-duration: var(--dur-3);
 	animation-delay: 40ms;
 }
 :root[data-vt='frame'][data-nav='back']::view-transition-old(root),
 :root[data-vt='sheet-out']::view-transition-old(root) {
 	z-index: 2;
 	animation-name: vt-pub-close;
-	animation-duration: 240ms;
+	animation-duration: var(--dur-2);
 	animation-timing-function: var(--ease-exit);
 }
 :root[data-vt='frame'][data-nav='back']::view-transition-new(root),
 :root[data-vt='sheet-out']::view-transition-new(root) {
 	z-index: 1;
 	animation-name: vt-pub-come;
-	animation-duration: 260ms;
+	animation-duration: var(--dur-3);
 	animation-delay: 0s;
 }
 :root[data-vt='sheet-in']::view-transition-old(root) {
@@ -1208,14 +1208,14 @@ a {
 ::view-transition-group(pub-title),
 ::view-transition-group(pub-photo) {
 	z-index: 3;
-	animation-duration: 260ms;
+	animation-duration: var(--dur-3);
 	animation-timing-function: var(--ease-out);
 }
 ::view-transition-old(pub-title) {
-	animation: vt-fade-out 120ms var(--ease-exit) both;
+	animation: vt-fade-out var(--dur-1) var(--ease-exit) both;
 }
 ::view-transition-new(pub-title) {
-	animation: vt-fade-in 180ms var(--ease-out) 60ms both;
+	animation: vt-fade-in var(--dur-swap) var(--ease-out) 60ms both;
 }
 ::view-transition-image-pair(pub-photo) {
 	overflow: hidden;
@@ -1226,7 +1226,7 @@ a {
 	inline-size: 100%;
 	block-size: 100%;
 	object-fit: cover;
-	animation-duration: 260ms;
+	animation-duration: var(--dur-3);
 	animation-timing-function: var(--ease-out);
 }
 
@@ -1252,10 +1252,10 @@ a {
 	mix-blend-mode: normal;
 }
 ::view-transition-old(hub-card) {
-	animation: vt-fade-out 100ms var(--ease-exit) both;
+	animation: vt-fade-out var(--dur-1) var(--ease-exit) both;
 }
 ::view-transition-new(hub-card) {
-	animation: vt-fade-in 180ms var(--ease-out) 60ms both;
+	animation: vt-fade-in var(--dur-swap) var(--ease-out) 60ms both;
 }
 /* A Sheet opening out of a row: the page stays put (the backdrop fades in with the new page)
    and the moving box carries the sheet's surface, so it reads as one card growing. */
@@ -1441,9 +1441,9 @@ a {
 .readout {
 	font-variant-numeric: tabular-nums lining-nums;
 	font-feature-settings: 'tnum' 1;
-	font-weight: 700;
+	font-weight: var(--w-bold);
 	letter-spacing: 0.01em;
-	line-height: 1.1;
+	line-height: var(--lh-tight);
 }
 
 /* A press sweeps a soft highlight across the thing you pressed, in --sweep-c (sky unless the
@@ -1708,7 +1708,7 @@ a {
 .band {
 	margin: var(--s-4) 0 calc(var(--s-2) * -1);
 	font-size: var(--t-lg);
-	font-weight: 600;
+	font-weight: var(--w-semi);
 	color: var(--ink);
 }
 
@@ -1718,7 +1718,7 @@ a {
 }
 .more-link a {
 	color: var(--acc);
-	font-weight: 600;
+	font-weight: var(--w-semi);
 }
 
 .dash > * {
@@ -1963,7 +1963,7 @@ textarea.input {
 	max-height: 24rem;
 	resize: vertical;
 	padding: var(--s-3) var(--s-4);
-	line-height: 1.5;
+	line-height: var(--lh-body);
 }
 
 /* ---------- Account pages (sign-in, welcome, sign out, team home) ---------- */
@@ -1996,8 +1996,8 @@ textarea.input {
 }
 .acct-card h2 {
 	font-size: var(--t-lg);
-	font-weight: 700;
-	line-height: 1.3;
+	font-weight: var(--w-bold);
+	line-height: var(--lh-snug);
 }
 .acct-card ol,
 .acct-card ul {
@@ -2009,22 +2009,22 @@ textarea.input {
 }
 .field-label {
 	font-size: var(--t-base);
-	font-weight: 700;
+	font-weight: var(--w-bold);
 }
 .btn-main,
 .btn-quiet {
 	min-height: var(--btn-h-lg);
 	width: 100%;
-	padding: 10px var(--s-6);
+	padding: var(--s-2h) var(--s-6);
 	border-radius: var(--r-btn);
 	font: inherit;
 	font-size: var(--t-base);
-	font-weight: 700;
-	line-height: 1.3;
+	font-weight: var(--w-bold);
+	line-height: var(--lh-snug);
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: 10px;
+	gap: var(--s-2h);
 	text-align: center;
 	text-decoration: none;
 	cursor: pointer;
@@ -2057,7 +2057,7 @@ textarea.input {
 .note-good {
 	border-radius: var(--r-sm);
 	padding: 14px var(--s-4);
-	font-weight: 600;
+	font-weight: var(--w-semi);
 }
 .note-bad {
 	background: var(--badbg);
@@ -2122,7 +2122,7 @@ textarea.input {
 .pa-words {
 	margin: 0;
 	display: grid;
-	gap: 2px;
+	gap: var(--s-h);
 	min-width: 0;
 	color: var(--ink2);
 	font-size: var(--t-sm);
@@ -2133,7 +2133,7 @@ textarea.input {
 }
 .pa-with {
 	margin: 0 0 var(--s-1);
-	font-weight: 700;
+	font-weight: var(--w-bold);
 	font-size: var(--t-sm);
 	color: var(--ink2);
 }
@@ -2179,7 +2179,7 @@ textarea.input {
 }
 .ring-h {
 	margin: 0 0 var(--s-2);
-	font-weight: 700;
+	font-weight: var(--w-bold);
 	font-size: var(--t-sm);
 	color: var(--ink2);
 }

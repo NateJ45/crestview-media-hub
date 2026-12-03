@@ -54,18 +54,18 @@
 <style>
 	.skip {
 		position: absolute;
-		left: 12px;
+		left: var(--s-3);
 		top: -100px;
 		z-index: 50;
-		padding: 12px 18px;
+		padding: var(--s-3) 18px;
 		border-radius: var(--r-pill);
 		background: var(--sf);
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		box-shadow: var(--e-3);
 	}
 	.skip:focus {
-		top: 12px;
+		top: var(--s-3);
 	}
 	.app {
 		min-height: 100dvh;

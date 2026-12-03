@@ -246,8 +246,8 @@
 		flex: 1 1 100%;
 		min-width: 0;
 		overflow-x: auto;
-		padding: 4px;
-		margin: -4px;
+		padding: var(--s-1);
+		margin: calc(var(--s-1) * -1);
 		scrollbar-width: none;
 		overscroll-behavior-x: contain;
 	}
@@ -265,7 +265,7 @@
 		min-height: var(--btn-h);
 		padding: 0 var(--s-2);
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: none;
 		border-radius: var(--r-sm);
 	}
@@ -279,17 +279,17 @@
 	.fbtn {
 		display: none;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		min-height: var(--btn-h);
 		padding: 0 var(--s-4);
 		border: 0;
 		border-radius: var(--r-btn);
 		background: var(--sf);
 		color: var(--acc);
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		box-shadow: var(--ring-2);
 		font: inherit;
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 	}
 	.sheetbody {

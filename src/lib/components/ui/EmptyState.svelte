@@ -66,7 +66,7 @@
 	.title {
 		font-size: var(--t-md);
 		font-weight: 650;
-		line-height: 1.3;
+		line-height: var(--lh-snug);
 		text-wrap: balance;
 	}
 	.body {

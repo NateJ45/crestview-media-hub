@@ -198,10 +198,10 @@
 	.face {
 		display: inline-flex;
 		border-radius: var(--r-pill);
-		box-shadow: 0 0 0 2px var(--sf);
+		box-shadow: var(--ring-gap);
 	}
 	.face + .face {
-		margin-left: -6px;
+		margin-left: calc(var(--s-1h) * -1);
 	}
 	.face.you {
 		box-shadow:
@@ -211,12 +211,12 @@
 	.face.needed :global(.av) {
 		background: var(--sf2);
 		color: var(--ink2);
-		box-shadow: inset 0 0 0 1.5px var(--ln2);
+		box-shadow: var(--ring-firm);
 	}
 	.more {
-		margin-left: 4px;
+		margin-left: var(--s-1);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 
@@ -234,8 +234,8 @@
 		color: var(--ink);
 		box-shadow: var(--e-3);
 		font-size: var(--t-base);
-		font-weight: 400;
-		line-height: 1.4;
+		font-weight: var(--w-regular);
+		line-height: var(--lh-body);
 		text-align: left;
 		cursor: auto;
 		opacity: 1;
@@ -266,7 +266,7 @@
 	}
 	.head {
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.rows {
@@ -282,7 +282,7 @@
 	.who {
 		flex: 1;
 		min-width: 0;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		overflow-wrap: anywhere;
 	}
 	.go {
@@ -290,14 +290,14 @@
 		align-items: center;
 		min-height: var(--tap);
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
 	.go:focus-visible {
 		outline: 3px solid var(--sky);
 		outline-offset: 2px;
-		border-radius: 3px;
+		border-radius: var(--r-hair);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.card,

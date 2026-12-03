@@ -238,12 +238,12 @@
 		gap: var(--s-3);
 		width: 100%;
 		min-height: 52px;
-		padding: 6px var(--s-3);
+		padding: var(--s-1h) var(--s-3);
 		border: 0;
 		border-radius: var(--r-sm);
 		background: rgba(255, 255, 255, 0.07);
 		box-shadow: inset 0 0 0 1px var(--side-line);
-		color: #ffffff;
+		color: var(--white);
 		font: inherit;
 		text-align: left;
 		cursor: pointer;
@@ -272,7 +272,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.gameline {
 		display: flex;
@@ -302,11 +302,11 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
-		line-height: 1.25;
+		line-height: var(--lh-head);
 	}
 	.name {
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -328,10 +328,10 @@
 	.who.inrail {
 		width: auto;
 		min-height: var(--btn-h);
-		padding: 4px var(--s-3) 4px 4px;
+		padding: var(--s-1) var(--s-3) var(--s-1) var(--s-1);
 		gap: var(--s-2);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 		color: var(--ink);
 	}
 	.who.inrail:hover,
@@ -406,7 +406,7 @@
 		margin: var(--s-2) 0 0;
 		padding: 0;
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 	}
 	.row {
 		display: flex;
@@ -421,7 +421,7 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-base);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-align: left;
 		text-decoration: none;
 		cursor: pointer;

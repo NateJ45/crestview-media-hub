@@ -208,7 +208,7 @@
 		top: -0.75em;
 		width: calc(var(--axis) - 8px);
 		font-size: var(--t-sm);
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--ink3);
 		text-align: right;
 		font-variant-numeric: tabular-nums;
@@ -218,7 +218,7 @@
 	.xs {
 		display: grid;
 		grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-		gap: clamp(4px, 1.2vw, 16px);
+		gap: clamp(var(--s-1), 1.2vw, var(--s-4));
 		margin-left: var(--axis);
 	}
 	.cols {
@@ -239,11 +239,11 @@
 		margin: 0;
 		min-height: 1.5em;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink);
 	}
 	.col {
-		border-radius: 6px;
+		border-radius: var(--r-xs);
 		transition: background-color var(--dur-1) var(--press);
 	}
 	.col.active {
@@ -256,7 +256,7 @@
 	.bar {
 		display: block;
 		width: min(100%, 56px);
-		border-radius: 6px 6px 2px 2px;
+		border-radius: var(--r-xs) var(--r-xs) var(--r-hair) var(--r-hair);
 		background: color-mix(in srgb, var(--c) 55%, var(--sf));
 		transform-origin: bottom;
 		animation: grow var(--dur-3) var(--ease-out) both;
@@ -273,7 +273,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		border-radius: 2px;
+		border-radius: var(--r-hair);
 		background: var(--c);
 		margin-bottom: 1px;
 	}
@@ -286,23 +286,23 @@
 		);
 	}
 	.segval {
-		padding: 0 4px;
-		border-radius: 4px;
+		padding: 0 var(--s-1);
+		border-radius: var(--r-hair);
 		background: var(--sf);
 		color: var(--ink);
 		font-size: var(--t-sm);
-		font-weight: 700;
-		line-height: 1.4;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-body);
 		font-variant-numeric: tabular-nums;
 	}
 	.bar.under {
-		border-radius: 2px;
+		border-radius: var(--r-hair);
 	}
 	/* The stacked amount: hatched, so it reads as "missing" without leaning on colour alone. */
 	.bar.over,
 	.solid .bar.over,
 	.current .bar.over {
-		margin-bottom: 2px;
+		margin-bottom: var(--s-h);
 		background: repeating-linear-gradient(
 			135deg,
 			var(--c2) 0 4px,
@@ -311,26 +311,26 @@
 	}
 	.val {
 		font-size: var(--t-sm);
-		font-weight: 700;
-		line-height: 1.5;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-body);
 		color: var(--ink);
 		font-variant-numeric: tabular-nums;
 	}
 	.val.zero {
 		color: var(--ink3);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 	.x {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		min-width: 0;
-		line-height: 1.25;
+		line-height: var(--lh-head);
 		font-variant-numeric: tabular-nums;
 	}
 	.x strong {
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 	.x small {

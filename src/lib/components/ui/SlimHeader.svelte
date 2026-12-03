@@ -83,7 +83,7 @@
 		gap: var(--s-2);
 		min-height: var(--tap);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-decoration: none;
 		color: var(--ink2);
 	}
@@ -101,10 +101,10 @@
 	}
 	h1 {
 		font-family: var(--sans);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-lg);
-		line-height: 1.15;
-		letter-spacing: -0.015em;
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		color: var(--ink);
 	}
 	/* The help "?" always sits right after the title. */

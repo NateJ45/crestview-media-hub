@@ -53,7 +53,7 @@
 		gap: var(--s-2);
 		color: var(--side-ink);
 		font-size: var(--t-sm);
-		line-height: 1.3;
+		line-height: var(--lh-snug);
 		min-width: 0;
 	}
 	.text {
@@ -62,7 +62,7 @@
 		min-width: 0;
 	}
 	.word {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--side-ink-strong);
 	}
 	.when {
@@ -109,6 +109,6 @@
 		margin-top: 0;
 	}
 	.compact .word {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

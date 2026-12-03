@@ -89,7 +89,7 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-xl);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		letter-spacing: 0.3em;
 		font-variant-numeric: tabular-nums;
 	}
@@ -133,7 +133,7 @@
 		background: var(--sf);
 		color: var(--ink);
 		font-size: var(--t-xl);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-variant-numeric: tabular-nums;
 		transition:
 			border-color var(--dur-1) var(--press),

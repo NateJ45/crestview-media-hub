@@ -328,7 +328,7 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 	}
 	@media (min-width: 700px) {
 		.narrow-only {
@@ -339,7 +339,7 @@
 		padding: var(--s-3) var(--s-3) var(--s-1);
 		color: var(--ink3);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	/* A hairline that closes a group: nothing general sits under "Other teams". */
 	.rule {
@@ -362,7 +362,7 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-base);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-align: left;
 		text-decoration: none;
 		cursor: pointer;
@@ -380,11 +380,11 @@
 	.row[aria-current='page'] {
 		background: var(--accbg);
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.row.switch {
 		margin-top: var(--s-2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 	}
 	.row.quiet {
 		color: var(--ink2);
@@ -405,7 +405,7 @@
 		background: var(--acc);
 		color: var(--sf);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		line-height: 22px;
 		text-align: center;
 	}
@@ -432,7 +432,7 @@
 		-webkit-backdrop-filter: blur(12px);
 		backdrop-filter: blur(12px);
 		border-top: 1px solid var(--ln);
-		padding: 2px 6px max(2px, env(safe-area-inset-bottom));
+		padding: var(--s-h) var(--s-1h) max(var(--s-h), env(safe-area-inset-bottom));
 		/* Named on the blurred element itself, never a wrapper (vault gotcha: a named
 		   ancestor stops backdrop-filter from seeing the page). */
 		view-transition-name: tabbar;
@@ -446,28 +446,28 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: flex-start;
-		gap: 2px;
+		gap: var(--s-h);
 		min-height: 52px;
-		padding-top: 2px;
+		padding-top: var(--s-h);
 		text-decoration: none;
 		text-align: center;
-		line-height: 1.2;
+		line-height: var(--lh-head);
 		color: var(--ink3);
 		font-size: var(--tab-label);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		min-width: 0;
 	}
 	/* One line, never crowding a neighbour: a long label ends in an ellipsis. */
 	.lbl {
 		max-width: 100%;
-		padding: 0 2px;
+		padding: 0 var(--s-h);
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
 	}
 	.item.on {
 		color: var(--ink);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.icon {
 		position: relative;

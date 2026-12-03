@@ -76,15 +76,15 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		gap: 8px;
+		gap: var(--s-2);
 		min-height: var(--btn-h);
-		padding: 8px var(--s-5);
+		padding: var(--s-2) var(--s-5);
 		border: 0;
 		border-radius: var(--r-btn);
 		font: inherit;
 		font-size: var(--t-base);
-		font-weight: 700;
-		line-height: 1.25;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 		text-align: center;
 		text-decoration: none;
 		cursor: pointer;
@@ -110,7 +110,7 @@
 	}
 	.sm {
 		min-height: var(--btn-h-sm);
-		padding: 4px var(--s-3);
+		padding: var(--s-1) var(--s-3);
 		font-size: var(--t-sm);
 	}
 	.lg {
@@ -131,10 +131,10 @@
 	.secondary {
 		background: var(--sf);
 		color: var(--acc);
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		box-shadow: var(--ring-2);
 	}
 	.secondary:hover {
-		box-shadow: inset 0 0 0 2px var(--acc);
+		box-shadow: var(--ring-acc);
 	}
 	.quiet {
 		background: transparent;
@@ -181,8 +181,8 @@
 		left: calc(var(--s-6) / 2 - 7px);
 	}
 	.quiet .spin.pad {
-		left: calc(var(--s-4) / 2 - 6px);
-		top: calc(50% - 6px);
+		left: calc(var(--s-4) / 2 - var(--s-1h));
+		top: calc(50% - var(--s-1h));
 		width: 12px;
 		height: 12px;
 	}

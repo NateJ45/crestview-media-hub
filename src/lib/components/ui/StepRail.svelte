@@ -59,7 +59,7 @@
 		background: var(--sf2);
 		border: 2px solid var(--ln);
 		color: var(--ink);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-sm);
 	}
 	.rail p {

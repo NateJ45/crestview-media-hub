@@ -66,7 +66,7 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		border-radius: 18px;
+		border-radius: var(--r-xl);
 		background: var(--ph);
 	}
 	.ph {
@@ -74,7 +74,7 @@
 		width: 100%;
 		height: 100%;
 		min-height: 160px;
-		border-radius: 18px;
+		border-radius: var(--r-xl);
 		display: grid;
 		place-items: center;
 		overflow: hidden;

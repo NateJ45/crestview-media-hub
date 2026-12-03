@@ -378,7 +378,7 @@
 	.title {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.all {
@@ -465,8 +465,8 @@
 	}
 	.cap {
 		font-size: var(--t-xs);
-		font-weight: 600;
-		line-height: 1.3;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
 		overflow: hidden;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
@@ -489,8 +489,8 @@
 	}
 	/* A long title wraps to a second line before it is cut. */
 	.name {
-		font-weight: 600;
-		line-height: 1.3;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
 		overflow: hidden;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
@@ -509,12 +509,12 @@
 	.strip {
 		display: flex;
 		gap: 3px;
-		margin: 3px 0 2px;
+		margin: 3px 0 var(--s-h);
 	}
 	.seg {
 		width: 14px;
 		height: 6px;
-		border-radius: 2px;
+		border-radius: var(--r-hair);
 		box-shadow: inset 0 0 0 1px var(--segc);
 	}
 	.seg.lv-trained {

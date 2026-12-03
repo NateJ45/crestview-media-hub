@@ -69,11 +69,11 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-2) var(--s-3);
-		padding-inline: 2px;
+		padding-inline: var(--s-h);
 	}
 	.words {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		flex: 1 1 auto;
 		min-width: 0;
 	}
@@ -89,14 +89,14 @@
 		margin: 0;
 		font-size: var(--t-lg);
 		font-weight: 650;
-		line-height: 1.25;
-		letter-spacing: -0.01em;
+		line-height: var(--lh-head);
+		letter-spacing: var(--track-head);
 		color: var(--ink);
 	}
 	.help {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 400;
+		font-weight: var(--w-regular);
 		color: var(--ink3);
 		max-width: 52ch;
 	}

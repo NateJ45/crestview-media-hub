@@ -52,12 +52,12 @@
 		text-align: left;
 		padding: var(--s-4) var(--s-5) var(--s-2);
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.wrap :global(th) {
 		text-align: left;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 		background: var(--sf2);
 		padding: var(--s-3) var(--s-5);
@@ -139,7 +139,7 @@
 		.stack :global(td[data-label])::before {
 			content: attr(data-label);
 			font-size: var(--t-sm);
-			font-weight: 600;
+			font-weight: var(--w-semi);
 			color: var(--ink2);
 		}
 		.stack caption {

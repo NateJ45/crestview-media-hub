@@ -65,7 +65,7 @@
 	.head h2 {
 		font-size: var(--t-md);
 		font-weight: 650;
-		line-height: 1.3;
+		line-height: var(--lh-snug);
 	}
 	.head p {
 		margin-top: var(--s-1);
@@ -90,7 +90,7 @@
 	.opt {
 		margin-left: var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 		color: var(--ink3);
 	}
 	.fields :global(.form-row) {

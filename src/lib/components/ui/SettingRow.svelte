@@ -46,21 +46,21 @@
 	}
 	.words {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		min-width: 0;
 	}
 	.name {
 		margin: 0;
 		font-size: var(--t-base);
-		font-weight: 600;
-		line-height: 1.35;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
 		color: var(--ink);
 	}
 	.hint {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 400;
-		line-height: 1.45;
+		font-weight: var(--w-regular);
+		line-height: var(--lh-body);
 		color: var(--ink3);
 		max-width: 56ch;
 	}

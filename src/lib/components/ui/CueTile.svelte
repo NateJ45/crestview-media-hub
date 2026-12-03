@@ -277,13 +277,13 @@
 	.onmark {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
-		padding: 0 8px 0 6px;
+		gap: var(--s-1);
+		padding: 0 var(--s-2) 0 var(--s-1h);
 		border-radius: var(--r-pill);
 		white-space: nowrap;
 		font-size: var(--t-xs);
-		font-weight: 800;
-		line-height: 1.5;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-body);
 	}
 	.onmark.now {
 		background: var(--faceink);
@@ -320,7 +320,7 @@
 		flex-direction: column;
 		gap: 0;
 		overflow: hidden;
-		padding: var(--s-2) 6px var(--s-2);
+		padding: var(--s-2) var(--s-1h) var(--s-2);
 		/* The bar's colour washes the navy a little, so each tile has its own identity; the
 		   section's colour is the stripe along the top. */
 		background: color-mix(in srgb, var(--bar) 20%, var(--face));
@@ -343,8 +343,8 @@
 	}
 	.tile.dense .corner {
 		position: absolute;
-		right: 6px;
-		bottom: 4px;
+		right: var(--s-1h);
+		bottom: var(--s-1);
 		z-index: 1;
 		container-type: normal;
 		max-width: calc(100% - 4.25rem);
@@ -428,8 +428,8 @@
 		gap: 5px;
 		white-space: nowrap;
 		font-size: var(--t-xs);
-		font-weight: 700;
-		line-height: 1.5;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-body);
 	}
 	/* A narrow tile (a phone, two across) cannot hold the tag and the lamp word side by side: the
 	   tag keeps its icon and its word moves to screen readers, so nothing overlaps the name. */
@@ -446,13 +446,13 @@
 		}
 	}
 	.tag {
-		padding: 0 8px 0 6px;
+		padding: 0 var(--s-2) 0 var(--s-1h);
 		border-radius: var(--r-pill);
 		background: var(--kink);
 		color: var(--bar);
 	}
 	.lamp {
-		padding: 0 8px 0 6px;
+		padding: 0 var(--s-2) 0 var(--s-1h);
 		border-radius: var(--r-pill);
 		background: var(--sf);
 		color: var(--ink2);
@@ -478,7 +478,7 @@
 	.bulb {
 		width: 10px;
 		height: 10px;
-		border-radius: 3px;
+		border-radius: var(--r-hair);
 		flex: none;
 		box-shadow: inset 0 0 0 2px var(--ink3);
 	}
@@ -495,7 +495,7 @@
 	}
 	.lamp[data-state='here'] .bulb {
 		background: linear-gradient(90deg, var(--acc) 50%, transparent 50%);
-		box-shadow: inset 0 0 0 2px var(--acc);
+		box-shadow: var(--ring-acc);
 	}
 	.lamp[data-state='done'] .bulb {
 		background: var(--ink3);
@@ -523,7 +523,7 @@
 		box-shadow: inset 0 3px 0 var(--bar);
 		color: var(--faceink);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-align: left;
 		white-space: nowrap;
 	}

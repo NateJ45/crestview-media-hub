@@ -203,17 +203,17 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		min-height: var(--btn-h);
-		padding: 6px var(--s-4);
+		padding: var(--s-1h) var(--s-4);
 		border: 0;
 		border-radius: var(--r-btn);
 		background: var(--sf);
 		color: var(--acc);
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		box-shadow: var(--ring-2);
 		font: inherit;
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 		transition:
 			box-shadow var(--dur-1) var(--press),
@@ -221,7 +221,7 @@
 	}
 	.mb:hover,
 	.mb.on {
-		box-shadow: inset 0 0 0 2px var(--acc);
+		box-shadow: var(--ring-acc);
 	}
 	.mb.on {
 		background: var(--accbg);
@@ -267,7 +267,7 @@
 		position: fixed;
 		inset: auto;
 		margin: 0;
-		padding: 6px;
+		padding: var(--s-1h);
 		border: 0;
 		border-radius: var(--r-lg);
 		background: var(--sf);
@@ -308,7 +308,7 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-base);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-align: left;
 		text-decoration: none;
 		cursor: pointer;

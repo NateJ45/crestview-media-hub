@@ -36,8 +36,8 @@
 		min-width: 0;
 		overflow-x: auto;
 		/* Room for the focus ring and the selected ring, which would be clipped otherwise. */
-		padding: 4px;
-		margin: -4px;
+		padding: var(--s-1);
+		margin: calc(var(--s-1) * -1);
 		scrollbar-width: none;
 		overscroll-behavior-x: contain;
 	}

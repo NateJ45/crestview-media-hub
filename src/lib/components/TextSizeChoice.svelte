@@ -65,7 +65,7 @@
 	.label {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.compact {
@@ -106,6 +106,6 @@
 		background: var(--sf);
 		color: var(--ink);
 		font: inherit;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

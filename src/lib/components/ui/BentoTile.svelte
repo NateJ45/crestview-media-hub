@@ -172,7 +172,7 @@
 		font-size: var(--t-sm);
 		font-weight: 650;
 		color: var(--ink2);
-		line-height: 1.25;
+		line-height: var(--lh-head);
 	}
 	.num {
 		margin: 0;
@@ -180,11 +180,11 @@
 		flex-wrap: wrap;
 		align-items: baseline;
 		gap: 0 var(--s-2);
-		line-height: 1;
+		line-height: var(--lh-none);
 	}
 	.n {
 		font-size: calc(var(--t-2xl) * 1.45);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-variant-numeric: tabular-nums;
 	}
 	.u {
@@ -195,6 +195,6 @@
 		margin: auto 0 0;
 		font-size: var(--t-sm);
 		color: var(--ink2);
-		line-height: 1.3;
+		line-height: var(--lh-snug);
 	}
 </style>

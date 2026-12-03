@@ -28,15 +28,15 @@
 <style>
 	.pill {
 		min-height: 54px;
-		padding: 10px 24px;
-		border-radius: 999px;
+		padding: var(--s-2h) var(--s-6);
+		border-radius: var(--r-pill);
 		font-size: 17px;
-		font-weight: 700;
-		line-height: 1.3;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-snug);
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 8px;
+		gap: var(--s-2);
 		text-align: center;
 		text-decoration: none;
 	}

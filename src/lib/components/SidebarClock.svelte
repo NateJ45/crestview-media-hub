@@ -55,7 +55,7 @@
 	/* A readout, not a control: no fill, no hover. Tabular figures keep it from jittering. */
 	.clock {
 		display: grid;
-		row-gap: 2px;
+		row-gap: var(--s-h);
 		padding: 0 var(--s-3);
 		color: var(--side-ink);
 	}
@@ -68,37 +68,37 @@
 		gap: var(--s-2);
 		white-space: nowrap;
 		font-size: var(--t-xs);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--side-label);
 	}
 	.zone {
-		padding: 0 6px;
+		padding: 0 var(--s-1h);
 		border-radius: var(--r-pill);
 		background: var(--side-hover);
 		color: var(--side-ink);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		line-height: 18px;
 	}
 	.face {
 		font-variant-numeric: tabular-nums;
-		line-height: 1.1;
+		line-height: var(--lh-tight);
 		white-space: nowrap;
 	}
 	.hm {
 		color: var(--side-ink-strong);
 		font-size: 1.75rem;
-		font-weight: 700;
-		letter-spacing: -0.01em;
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-head);
 	}
 	.s {
 		font-size: var(--t-base);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--side-ink);
 	}
 	.ampm {
-		margin-left: 2px;
+		margin-left: var(--s-h);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--side-ink);
 	}
 	.day {
@@ -121,7 +121,7 @@
 			display: inline;
 			margin-left: var(--s-2);
 			font-size: var(--t-xs);
-			font-weight: 700;
+			font-weight: var(--w-bold);
 			color: var(--side-label);
 		}
 	}

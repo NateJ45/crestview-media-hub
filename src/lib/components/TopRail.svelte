@@ -187,7 +187,7 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--r-ink);
 		opacity: 0;
 	}
@@ -219,7 +219,7 @@
 		display: flex;
 		align-items: center;
 		min-height: var(--tap);
-		color: #ffffff;
+		color: var(--white);
 		text-decoration: none;
 	}
 	.logo img {
@@ -247,7 +247,7 @@
 		border-radius: var(--r-sm);
 		color: var(--r-ink);
 		text-decoration: none;
-		line-height: 1.2;
+		line-height: var(--lh-head);
 		transition: background-color var(--dur-1) var(--press);
 	}
 	a.chip:hover {
@@ -264,7 +264,7 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.brief {
 		display: none;
@@ -274,7 +274,7 @@
 		align-items: center;
 		gap: 5px;
 		font-size: var(--t-xs);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--r-ink2);
 		white-space: nowrap;
 	}
@@ -288,10 +288,10 @@
 	.kbd {
 		margin-left: auto;
 		padding: 1px 7px;
-		border-radius: 6px;
+		border-radius: var(--r-xs);
 		background: var(--r-fill);
 		font-size: var(--t-xs);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 
 	/* IconButtons on the navy header: white, 44px with a finger. */
@@ -303,11 +303,11 @@
 	.rb :global(.ib) {
 		width: var(--tap);
 		height: var(--tap);
-		color: #ffffff;
+		color: var(--white);
 	}
 	.rb :global(.ib:hover) {
 		background: var(--r-fill);
-		color: #ffffff;
+		color: var(--white);
 	}
 	.rb :global(.ib:focus-visible) {
 		outline-color: var(--r-focus);
@@ -322,7 +322,7 @@
 		box-shadow: inset 0 0 0 2px var(--r-line);
 		color: var(--r-ink);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: none;
 		white-space: nowrap;
 		transition: background-color var(--dur-1) var(--press);
@@ -460,7 +460,7 @@
 			border: 0;
 			border-radius: var(--r-sm);
 			background: var(--sf);
-			box-shadow: inset 0 0 0 1px var(--ln2);
+			box-shadow: var(--ring-firm);
 			color: var(--ink2);
 			font: inherit;
 			font-size: var(--t-base);
@@ -469,7 +469,7 @@
 			transition: box-shadow var(--dur-1) var(--press);
 		}
 		.find:hover {
-			box-shadow: inset 0 0 0 2px var(--ln2);
+			box-shadow: var(--ring-2);
 		}
 		.rb :global(.ib) {
 			width: var(--btn-h);

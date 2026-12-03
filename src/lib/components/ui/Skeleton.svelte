@@ -100,7 +100,7 @@
 		display: block;
 		border-radius: var(--r-sm);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 		animation: sk-pulse 1.6s ease-in-out infinite alternate;
 	}
 	.line {

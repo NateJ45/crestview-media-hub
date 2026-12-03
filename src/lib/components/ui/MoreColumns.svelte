@@ -66,7 +66,7 @@
 			z-index: 4;
 			display: inline-flex;
 			align-items: center;
-			gap: 4px;
+			gap: var(--s-1);
 			height: 2.5rem;
 			padding: 0 var(--s-3) 0 var(--s-4);
 			border: 0;
@@ -76,7 +76,7 @@
 			color: var(--acc);
 			font: inherit;
 			font-size: var(--t-sm);
-			font-weight: 700;
+			font-weight: var(--w-bold);
 			cursor: pointer;
 			transition: background-color var(--dur-1) var(--press);
 		}

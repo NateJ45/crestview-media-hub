@@ -94,7 +94,7 @@
 		flex: 1;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 		min-width: 0;
 		padding: var(--s-4) var(--s-5) var(--s-5);
 		color: var(--ink);
@@ -118,9 +118,9 @@
 	}
 	.value {
 		font-size: clamp(26px, 2.4vw, 40px);
-		font-weight: 700;
-		line-height: 1.15;
-		letter-spacing: -0.01em;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-head);
 		font-variant-numeric: tabular-nums;
 	}
 	.label {
@@ -128,7 +128,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	/* Very narrow phones (under 360px): one figure per row, the number on the left of its words.
 		From 360px two across, so four figures are a 2 by 2 block, not four stacked rows. */

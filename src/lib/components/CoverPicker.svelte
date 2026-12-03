@@ -82,7 +82,7 @@
 	}
 	.cover-h {
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.pick {
 		margin: 0;
@@ -99,11 +99,11 @@
 		align-items: center;
 		gap: var(--s-2);
 		padding: 0;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.hint-p {
 		color: var(--ink2);
-		line-height: 1.5;
+		line-height: var(--lh-body);
 	}
 	.chips {
 		display: flex;

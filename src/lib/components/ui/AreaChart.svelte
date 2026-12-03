@@ -147,7 +147,7 @@
 		top: -0.75em;
 		width: calc(var(--axis) - 8px);
 		font-size: var(--t-sm);
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--ink3);
 		text-align: right;
 		font-variant-numeric: tabular-nums;
@@ -191,12 +191,12 @@
 	}
 	.val {
 		position: absolute;
-		bottom: 12px;
+		bottom: var(--s-3);
 		left: 50%;
 		transform: translateX(-50%);
 		font-size: var(--t-sm);
-		font-weight: 700;
-		line-height: 1.4;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-body);
 		color: var(--ink);
 		white-space: nowrap;
 		font-variant-numeric: tabular-nums;
@@ -211,12 +211,12 @@
 		flex-direction: column;
 		align-items: center;
 		min-width: 0;
-		line-height: 1.25;
+		line-height: var(--lh-head);
 		font-variant-numeric: tabular-nums;
 	}
 	.x strong {
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 	.x small {

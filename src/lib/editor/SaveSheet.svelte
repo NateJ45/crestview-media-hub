@@ -83,7 +83,7 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 		transition:
 			transform var(--dur-1) var(--press),

@@ -106,8 +106,8 @@
 			max-height: calc(100dvh - var(--rail-top, 0px) - 2 * var(--gutter));
 			overflow-y: auto;
 			overscroll-behavior: contain;
-			padding: 4px;
-			margin: -4px;
+			padding: var(--s-1);
+			margin: calc(var(--s-1) * -1);
 		}
 	}
 	/* Document pages: text centred on the window, aside on the far right. The left track puts the
@@ -181,8 +181,8 @@
 			max-height: calc(100dvh - var(--rail-top, 0px) - 2 * var(--gutter));
 			overflow-y: auto;
 			overscroll-behavior: contain;
-			padding: 4px;
-			margin: -4px;
+			padding: var(--s-1);
+			margin: calc(var(--s-1) * -1);
 		}
 		.compact .side {
 			display: block !important;

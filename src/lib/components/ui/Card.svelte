@@ -297,7 +297,7 @@
 		min-width: 0;
 		font-size: var(--t-md);
 		font-weight: 650;
-		line-height: 1.3;
+		line-height: var(--lh-snug);
 		color: var(--ink);
 	}
 	.ch-text {
@@ -321,37 +321,37 @@
 	.ch-fig {
 		flex: none;
 		font-size: var(--t-base);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 		color: var(--ink3);
 		font-variant-numeric: tabular-nums;
 	}
 	.fig-ok {
 		color: var(--ok);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.fig-warn {
 		color: var(--warn);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.fig-bad {
 		color: var(--bad);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.fig-sky {
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.ch-link {
 		flex-shrink: 0;
 		display: inline-flex;
 		align-items: center;
-		gap: 2px;
+		gap: var(--s-h);
 		min-height: var(--tap);
 		margin-right: calc(-1 * var(--s-2));
 		padding: 0 var(--s-2) 0 var(--s-3);
 		border-radius: var(--r-sm);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		white-space: nowrap;
 		text-decoration: none;
 		transition: background-color var(--dur-2) var(--press);

@@ -64,7 +64,7 @@
 	.bar {
 		flex-shrink: 0;
 		width: 5px;
-		border-radius: 3px;
+		border-radius: var(--r-hair);
 		background: var(--jobc);
 	}
 	/* A column heading is already a column: only as wide as its words. */

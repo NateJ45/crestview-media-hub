@@ -27,13 +27,13 @@
 	.tc {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--s-1);
 		min-height: 24px;
-		padding: 0 10px;
+		padding: 0 var(--s-2h);
 		border-radius: var(--r-pill);
 		font-size: var(--t-xs);
 		font-weight: 650;
-		line-height: 1.2;
+		line-height: var(--lh-head);
 		white-space: nowrap;
 	}
 	.trained {
@@ -47,6 +47,6 @@
 	.none {
 		padding: 0;
 		color: var(--ink3);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 </style>

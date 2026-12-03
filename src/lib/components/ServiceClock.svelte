@@ -109,7 +109,7 @@
 		color: var(--r-ink, var(--ink));
 		text-decoration: none;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		white-space: nowrap;
 		/* A readout window: a quiet well, the same family as the search field. */
 		background: var(--r-fill, var(--sf2));
@@ -154,7 +154,7 @@
 	@media (min-width: 1024px) {
 		.clock {
 			min-height: var(--btn-h);
-			box-shadow: inset 0 0 0 1px var(--ln2);
+			box-shadow: var(--ring-firm);
 			background: var(--sf);
 		}
 		[data-phase='wait'],
