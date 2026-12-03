@@ -23,8 +23,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 const first = (by: string) => by.split(/\s+/)[0] ?? '';
 
-export const load: PageServerLoad = async ({ locals, url, setHeaders, depends }) => {
-	setHeaders({ 'cache-control': 'private, no-store' });
+export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('social:term');
 	await requireYouthOn(env.DB);
 	requireCan(locals, 'social.youth.oversee', url);
