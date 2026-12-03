@@ -53,10 +53,11 @@ async function status(run: () => unknown): Promise<number | 'ok'> {
 }
 const ev = (o: Record<string, unknown>) => o as never;
 
-const vol = locals(['volunteer']);
+const vol = locals(['volunteer', 'creative:member']);
 const lead = locals(['volunteer', 'creativeLead'], 'Pat Placeholder');
 const outsiders: AnyRole[][] = [
 	['guest', 'viewer'],
+	['volunteer', 'av:member'],
 	['guest', 'worship'],
 	['guest', 'editor']
 ];

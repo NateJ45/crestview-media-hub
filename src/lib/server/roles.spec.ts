@@ -80,7 +80,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'content.list': ['coordinator', 'admin', 'editor', 'worship:lead', 'creative:lead'],
 	'shoots.read': ['volunteer', 'coordinator', 'admin', 'creative:lead'],
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
-	'social.read': ['volunteer', 'coordinator', 'admin', 'creative:lead'],
+	'social.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	'social.manage': ['coordinator', 'admin', 'creative:lead'],
 	'social.youth.make': ['youth:member', 'youth:lead', 'coordinator', 'admin'],
 	'social.youth.approve': ['youth:lead', 'admin'],

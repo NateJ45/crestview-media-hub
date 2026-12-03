@@ -71,7 +71,7 @@ const picture = async (fields: Record<string, unknown> = {}) => {
 const ctx = (over: Partial<HomeCtx> = {}): HomeCtx => ({
 	rota: 'Sam',
 	key: 'Sam',
-	roles: ['volunteer'],
+	roles: ['volunteer', 'creative:member'],
 	teams: [{ team: 'creative', level: 'member', derived: true }],
 	today: TODAY,
 	now: NOW,
@@ -169,6 +169,10 @@ describe('posts and pictures', () => {
 		await posted('One');
 		expect((await loadHomeData(db, ctx())).deskPosts).toBe(1);
 		expect((await loadHomeData(db, ctx({ roles: ['guest'] }))).deskPosts).toBe(0);
+		// An AV-only volunteer (step 7): no social.read, so no desk count and no posts.
+		const av = await loadHomeData(db, ctx({ roles: ['volunteer', 'av:member'] }));
+		expect(av.deskPosts).toBe(0);
+		expect(av.posts).toEqual([]);
 	});
 });
 
