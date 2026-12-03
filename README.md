@@ -1,8 +1,71 @@
-# Crestview Media hub
+<a href="https://crestview-media-hub.nathanjnixon86.workers.dev"><img src="https://raw.githubusercontent.com/NateJ45/NateJ45/main/assets/cards/crestview-media-hub.png" alt="Crestview Media Hub, a volunteer project by Nixon Creative Studio" width="100%"></a>
+
+<p align="center"><a href="https://crestview-media-hub.nathanjnixon86.workers.dev">Visit the hub</a> · <a href="https://nixoncreativestudio.com/journal/church-av-rota-that-fills-its-own-gaps/">How the rota came about</a></p>
+
+# Crestview Media Hub
+
+The app a church's AV and creative team runs its Sundays on: a public page that recruits new volunteers, and a signed-in app where each person sees their Sundays, swaps, checklists and training, and coordinators run the rota.
+
+[![CI](https://github.com/NateJ45/crestview-media-hub/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NateJ45/crestview-media-hub/actions/workflows/ci.yml)
+[![Live hub](https://img.shields.io/badge/live-the%20hub-1c2a4a)](https://crestview-media-hub.nathanjnixon86.workers.dev)
+![SvelteKit](https://img.shields.io/badge/SvelteKit-FF3E00?logo=svelte&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-F6821F?logo=cloudflare&logoColor=white)
+![D1 and R2](https://img.shields.io/badge/D1%20%2B%20R2-F38020?logo=cloudflare&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)
+
+![The public home page at desktop width: a stained-glass reel behind the words "Help Sunday happen"](docs/screenshots/home-desktop.webp)
+
+<p>
+  <img src="docs/screenshots/home-mobile.webp" alt="The public home page at phone width" width="240">
+  <img src="docs/screenshots/my-mobile.webp" alt="My Sundays at phone width: the next Sunday, the job, I'll be there and I can't make it" width="240">
+  <img src="docs/screenshots/learn-mobile.webp" alt="The Academy at phone width: the next lesson and each job's progress" width="240">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/my-desktop.webp" alt="My Sundays at desktop width"><br><b>My Sundays.</b> The next Sunday, the job and the time to arrive, with one tap to confirm, swap or ask for cover.</td>
+    <td width="50%"><img src="docs/screenshots/sunday-desktop.webp" alt="This Sunday's team at desktop width"><br><b>This Sunday.</b> Both services as station tiles, who has confirmed, and the order of service as cues.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/admin-desktop.webp" alt="The coordinators' Today page at desktop width"><br><b>Coordinators.</b> What needs a person first, then sync, coverage, confirmations and backups at a glance.</td>
+    <td width="50%"><img src="docs/screenshots/learn-desktop.webp" alt="The Academy home at desktop width"><br><b>Academy.</b> The next lesson, every job's path, and a library of courses, guides and practice.</td>
+  </tr>
+</table>
+
+## What it is
+
+I run the Media Team at Crestview Presbyterian Church, a volunteer crew of teens and adults who run sound, slides, cameras and the livestream every Sunday. The rota lived in a Google Sheet and a stream of emails. This hub keeps the Sheet as the master and puts everything around it in one place that works on a phone: who is on, what to do when you get there, how to learn the next job, and what to do when something goes wrong mid-service.
+
+The screenshots of the signed-in areas use the app's fixture data, so every name in them is a placeholder.
+
+## Highlights
+
+- **The Sheet stays the master.** A two-way, HMAC-signed contract with the Sheet's Apps Script. D1 is a mirror rebuilt on every sync, and every write goes back through a guarded action that names the value it expects to replace, so two coordinators can never overwrite each other. If the hub is down, Sundays still run from the Sheet and its emails.
+- **Live updates.** A Durable Object sidecar tells every open screen when the rota changes, with a five-minute pull as the fallback.
+- **Finding cover.** "I can't make it" lists who is trained and free first, a coordinator asks one person, and a yes fills the slot through the same guarded write. Swaps, availability and a draft rota helper work the same way.
+- **Live Sunday mode.** A coordinator calls the service item by item from the order of worship, and the booth follows along on their phones, with pre-flight checks and an "I have a problem" button.
+- **An academy, not a manual.** Learning paths per job, courses with server-marked checks and exams, a wiki with a formatted editor that saves Markdown byte for byte, and hands-on trainers for the sound desk (with a 3D view), slides and the stream.
+- **Content editable in the hub.** Public pages are built from typed blocks with an editor, preview, history and scheduled publishing. Words, links, checklists and photos all live in the database with code defaults behind them.
+- **Search that respects privacy.** One FTS5 index with a visibility check on every read, golden-query ranking tests and privacy tests for each kind of result.
+- **Installable, phone first.** A PWA with offline checklists, a calendar feed, opt-in push with quiet hours, light and dark themes and a Large text mode.
+- **Built for a young team.** Accessible to WCAG 2.2 AA, a broadcast-console look of station lamps and readouts, and a game layer of XP and badges where people only ever see their own numbers.
+- **Careful with people.** Roles map to one capability table checked on every load and action. Contact details, away dates and anything about under-18s stay with the coordinators who need them.
+
+## Stack
+
+SvelteKit and Svelte 5, TypeScript, Cloudflare Workers, D1, R2 and Durable Objects, Better Auth (email link, code and passkeys), ProseMirror, GSAP on the public pages only, three.js loaded on demand, Vitest, and Google Apps Script on the Sheet side.
+
+Built by [Nixon Creative Studio](https://nixoncreativestudio.com) as a volunteer project.
+
+---
+
+## Developing
 
 **What:** the Crestview Media Team's phone app and public hub. Anyone can look around (this Sunday, the jobs, what a Sunday is like, free training on the Learn page, how to try a Sunday); team members sign in to see their own Sundays, checklists and swaps, and coordinators run the rota from `/admin`.
 **Status:** active, all six plan phases live (2026-11-21, end-to-end check passed). The public side (one landing page plus Creative, Watch and Learn) has real photos in six slots and drawn panels in the rest (camera, team, gear), and a "Try a Sunday" sign-up form at `/try`; the team area (`/my`) and the coordinator area (`/admin`) read the live rota and write back to the Sheet.
 **Record:** roadmap in `crestview-church/AV Rota/TEAM-SITE-PLAN.md`; decisions in the vault note `crestview-church`.
+**Screenshots:** the pictures at the top live in `docs/screenshots/`. The signed-in ones come from fixture mode (`npm run dev:session` and `npm run dev:seed`, placeholder names only, never a real Sheet) and the public ones from the live home page. Retake them when a pictured screen changes a lot; the social card at the very top is drawn by the `NateJ45/NateJ45` profile repo.
 
 ## Stack
 

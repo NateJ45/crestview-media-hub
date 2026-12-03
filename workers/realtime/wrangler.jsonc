@@ -14,6 +14,8 @@
 	"services": [{ "binding": "APP", "service": "crestview-media-hub" }],
 	// Fallback in case a Sheet "changed" hook was missed.
 	"triggers": { "crons": ["*/5 * * * *"] },
-	"observability": { "enabled": true }
+	"observability": { "enabled": true, "traces": { "enabled": true, "head_sampling_rate": 1 } },
+	// Source maps go up with each deploy so Logs and traces stack lines name src/ files.
+	"upload_source_maps": true
 	// Secret: NOTIFY_SECRET (same value as the hub app's), via wrangler secret put.
 }
