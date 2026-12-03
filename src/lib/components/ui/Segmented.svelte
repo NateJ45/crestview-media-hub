@@ -2,6 +2,7 @@
 	// A short worded choice, two to four options, one picked at a time (radio semantics:
 	// arrow keys move, Tab leaves). For view switches and filters ("Upcoming | Past").
 	// Labels are words; wraps onto two rows rather than shrinking the targets.
+	import type { Snippet } from 'svelte';
 	import { slideThumb } from '#lib/motion.js';
 
 	type Option = { value: string; label: string };
@@ -12,7 +13,8 @@
 		name,
 		legend,
 		onchange,
-		tour
+		tour,
+		after
 	}: {
 		options: Option[];
 		value?: string;
@@ -23,6 +25,11 @@
 		onchange?: (value: string) => void;
 		/** A `data-tour` key (#lib/tours). */
 		tour?: string;
+		/**
+		 * Drawn after an option's words, inside its pill (the order page's PersonPeek). Anything
+		 * pressable in it sits above the radio and must not pick the option.
+		 */
+		after?: Snippet<[string]>;
 	} = $props();
 </script>
 
@@ -41,7 +48,9 @@
 					onchange?.(o.value);
 				}}
 			/>
-			<span>{o.label}</span>
+			<span>
+				{o.label}{#if after}{@render after(o.value)}{/if}
+			</span>
 		</label>
 	{/each}
 </fieldset>

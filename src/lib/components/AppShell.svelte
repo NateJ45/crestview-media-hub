@@ -66,6 +66,8 @@
 	.app {
 		min-height: 100dvh;
 		background: var(--chrome);
+		/* The page title's view timeline (`[data-tuck]`, app.css) reaches the top rail. */
+		timeline-scope: --page-title;
 	}
 	.side-slot {
 		display: none;
@@ -99,14 +101,19 @@
 	   the page, so the last item always clears it; while scrolling, a field or link that takes
 	   focus (or a #target) stops above the bar, the safe area and any live strip, and below
 	   the sticky rail from 1024px. */
+	/* Below 1024px the navy header is sticky too (it holds the tucked page title): sticky page
+	   parts sit under it (`--rail-top`), and jumps stop below it. Its height is the tap target
+	   plus its padding, never under 56px. */
 	:global(html:has([data-app-shell])) {
-		scroll-padding-top: var(--s-3);
+		--rail-top: max(56px, calc(var(--tap) + 2 * var(--s-2)));
+		scroll-padding-top: calc(var(--rail-top) + var(--s-3));
 		scroll-padding-bottom: calc(
 			var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + var(--strip-clear, 0px) + var(--s-3)
 		);
 	}
 	@media (min-width: 1024px) {
 		:global(html:has([data-app-shell])) {
+			--rail-top: var(--rail-h);
 			scroll-padding-top: calc(var(--rail-h) + var(--s-3));
 			scroll-padding-bottom: calc(var(--strip-clear, 0px) + var(--s-3));
 		}

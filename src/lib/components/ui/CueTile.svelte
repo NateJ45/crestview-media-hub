@@ -17,6 +17,7 @@
 	let {
 		color,
 		icon,
+		picture,
 		label,
 		num,
 		group,
@@ -47,6 +48,9 @@
 		/** The bar's colour as a CSS value: `var(--k-song)`, `var(--sound)`. Ink on it is `--kink`. */
 		color: string;
 		icon: IconName;
+		/** What this item is, drawn large and faded behind the title (`itemIcon`), so a glance
+		 *  tells a video from communion. Decoration only: the title and the bar's word say it. */
+		picture?: IconName;
 		/** The bar's word: Music, Sound... */
 		label: string;
 		/** The cue number, on a cue tile. */
@@ -169,6 +173,9 @@
 					{/if}
 				</span>
 			</span>
+		{/if}
+		{#if picture}
+			<span class="pic" aria-hidden="true"><Icon name={picture} size={96} stroke={1.6} /></span>
 		{/if}
 		<span class="inner">{@render children()}</span>
 	</span>
@@ -365,6 +372,42 @@
 		align-items: center;
 		min-width: 1.5rem;
 	}
+	/* The faded picture: large, cropped by the bottom right corner of the face, under the title.
+	   Low enough that the title keeps its contrast; the bar's hue lifted towards the ink. */
+	.pic {
+		position: absolute;
+		right: -10%;
+		bottom: -12%;
+		z-index: 0;
+		width: min(62%, 8.5rem);
+		aspect-ratio: 1;
+		color: color-mix(in srgb, var(--bar) 45%, var(--faceink));
+		opacity: 0.16;
+		pointer-events: none;
+		transition: opacity var(--dur-2) var(--ease-out);
+	}
+	.pic :global(svg) {
+		width: 100%;
+		height: 100%;
+	}
+	button.tile:hover .pic,
+	a.tile:hover .pic,
+	.sel .pic {
+		opacity: 0.24;
+	}
+	.tile.dense .pic {
+		width: min(40%, 4.5rem);
+		top: -8%;
+		bottom: auto;
+	}
+	.tile.past .pic {
+		opacity: 0.08;
+	}
+	.corner,
+	.inner {
+		position: relative;
+		z-index: 1;
+	}
 	.inner {
 		flex: 1;
 		min-height: 0;
@@ -509,6 +552,9 @@
 		}
 		.ring {
 			transform: none;
+		}
+		.pic {
+			transition: opacity var(--dur-1) linear;
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {

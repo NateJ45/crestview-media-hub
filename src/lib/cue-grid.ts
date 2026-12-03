@@ -37,6 +37,43 @@ export const KIND_ICON: Record<ItemKind, IconName> = {
 	talk: 'chat'
 };
 
+/**
+ * The picture for one item (the faded icon on its tile), so a glance says what it is: a song is
+ * notes, a reading a book, the sermon a lectern; a spoken item goes by the words in its title
+ * (a video, communion, a prayer, the offering, a blessing...), else the kind's own icon. First
+ * match wins. Decoration only: the kind word and the title always say it too.
+ */
+const ITEM_RULES: [RegExp, IconName][] = [
+	[/\bvideo|\bfilm|\bclip\b/, 'screen'],
+	[/countdown/, 'clock'],
+	[/communion|lord'?s supper|eucharist/, 'cup'],
+	[/baptis/, 'drop'],
+	[/offering|tithe|collection|gifts?\b/, 'gift'],
+	[/bless|benediction|sending|dismissal/, 'hand'],
+	[/pray|confession|intercession/, 'pray'],
+	[/scripture|reading|psalm|gospel|bible|lesson/, 'book'],
+	[/welcome|announce|notices/, 'megaphone'],
+	[/call to worship/, 'sun'],
+	[/peace|assurance/, 'heart'],
+	[/child|kids|youth/, 'team'],
+	[/sermon|message|homily/, 'lectern']
+];
+
+const KIND_PICTURE: Record<ItemKind, IconName> = {
+	song: 'music',
+	read: 'book',
+	word: 'lectern',
+	talk: 'chat'
+};
+
+export function itemIcon(title: string, kind: ItemKind): IconName {
+	// Only spoken items go by their title: music stays music (a "Sermon meditation" song is still
+	// a song) and a reading with a prayer in its title is still a reading.
+	if (kind !== 'talk') return KIND_PICTURE[kind];
+	const t = title.toLowerCase();
+	return ITEM_RULES.find(([re]) => re.test(t))?.[1] ?? KIND_PICTURE[kind];
+}
+
 const SECTION_ICONS: Record<string, IconName> = {
 	gathering: 'team',
 	'the word': 'book',
