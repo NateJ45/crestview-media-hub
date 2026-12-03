@@ -37,10 +37,14 @@
 						sessionStorage.setItem('hub-built:' + path, '1');
 						r.dataset.buildKey = path;
 						r.dataset.build = seen || calm || (nav && nav.type === 'back_forward') ? 'still' : 'in';
+						// The cards start moving at first paint of the page body: time the build from there.
 						if (r.dataset.build === 'in')
-							setTimeout(function () {
-								if (r.dataset.buildKey === path) r.dataset.build = 'still';
-							}, 1800);
+							addEventListener('DOMContentLoaded', function () {
+								r.dataset.buildAt = String(Date.now());
+								setTimeout(function () {
+									if (r.dataset.buildKey === path) r.dataset.build = 'still';
+								}, 1800);
+							});
 					}
 				} catch (e) {}
 			})();

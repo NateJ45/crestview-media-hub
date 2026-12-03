@@ -309,8 +309,13 @@ export function countUp(node: HTMLElement) {
 		const b = buildState();
 		if (b === 'still' || Number(parse(target)![1]) < 3) return;
 		if (b !== 'in') return run(0, target);
+		// Script that arrives after the card has already shown its number (a slow full load)
+		// leaves the number alone: a count from 0 then would be a flicker, not a build.
+		const at = buildDelay(node) + BUILD_DATA_AT;
+		const since = Date.now() - Number(document.documentElement.dataset.buildAt ?? Date.now());
+		if (since > at + BUILD_LATE) return;
 		write(`0${parse(target)![2]}`);
-		timer = setTimeout(() => run(0, target), buildDelay(node) + BUILD_DATA_AT);
+		timer = setTimeout(() => run(0, target), Math.max(0, at - since));
 	});
 	io.observe(node);
 	return {
@@ -384,6 +389,9 @@ export const BUILD_MS = 1800;
 /** When the data inside a card starts moving, after the card begins to rise (app.css
  *  `--build-data`, kept equal by motion.spec.ts). */
 export const BUILD_DATA_AT = 160;
+/** How late `countUp` may still start counting on a build (ms past its own start, measured
+ *  from `data-build-at`); later than this the number has been on screen and stays put. */
+export const BUILD_LATE = 250;
 /** The sessionStorage key prefix that marks a dashboard as built this session. */
 export const BUILD_SEEN = 'hub-built:';
 
@@ -432,6 +440,7 @@ export function startBuild(path: string): () => void {
 		});
 		root.dataset.build = state!;
 		root.dataset.buildKey = key;
+		root.dataset.buildAt = String(Date.now());
 		if (state === 'in')
 			setTimeout(() => {
 				if (root.dataset.buildKey === key) root.dataset.build = 'still';
