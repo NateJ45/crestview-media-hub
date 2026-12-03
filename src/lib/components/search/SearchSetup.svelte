@@ -1,8 +1,9 @@
 <script lang="ts">
-	// Setup, "Search": rebuild the index, and the AI switches (admins only), each saying what
-	// it sends where and that it may cost money.
+	// Setup, "Search": rebuild the index, the AI switches and "Speak a search" (admins only),
+	// each saying what it sends where and whether it may cost money.
 	import { enhance } from '$app/forms';
 	import { AI_WORDS, type AiState } from '#lib/search/ai-words.js';
+	import { VOICE_WORDS } from '#lib/search/voice.js';
 	import Button from '../ui/Button.svelte';
 	import Card from '../ui/Card.svelte';
 	import AiMark from './AiMark.svelte';
@@ -11,6 +12,7 @@
 		units,
 		built,
 		ai,
+		voice = false,
 		canReindex,
 		canSwitch,
 		message = null
@@ -19,6 +21,8 @@
 		/** When the index was last built, in words. */
 		built: string;
 		ai: AiState[];
+		/** "Speak a search" is switched on. */
+		voice?: boolean;
 		canReindex: boolean;
 		canSwitch: boolean;
 		message?: string | null;
@@ -62,6 +66,22 @@
 				{/if}
 			</li>
 		{/each}
+		<li>
+			<div class="head">
+				<h4>{VOICE_WORDS.title}</h4>
+				<AiMark state={voice ? 'on' : 'off'} />
+			</div>
+			<p>{VOICE_WORDS.says}</p>
+			<p class="small">Needs {VOICE_WORDS.needs}.</p>
+			{#if canSwitch}
+				<form method="post" action="?/voice" use:enhance>
+					<input type="hidden" name="on" value={voice ? '0' : '1'} />
+					<Button type="submit" size="sm" variant={voice ? 'quiet' : 'secondary'}>
+						{voice ? 'Switch off' : 'Switch on'}
+					</Button>
+				</form>
+			{/if}
+		</li>
 	</ul>
 	{#if !canSwitch}<p class="small">Only an admin can switch these.</p>{/if}
 </Card>

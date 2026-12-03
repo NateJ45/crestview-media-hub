@@ -296,6 +296,18 @@ Way back: "Switch off" in Setup stops it at once. To remove it altogether:
 Before step 5, tell the team that questions are sent to an outside company, and check with
 the coordinators because some volunteers are under 18.
 
+## Speak a search (built 2026-12-02, off; free)
+
+A mic in the search palette and on `/search` (`docs/SEARCH.md` "Speak a search"). Nothing to
+set up: an admin opens Setup, Search, and presses "Switch on" under "Speak a search"; "Switch
+off" hides it at once. It stores the word `voice` in `search_settings` and nothing else.
+
+What it sends where: the browser's own speech service does the listening, so in Chrome the
+sound goes to Google (in Edge to Microsoft, in Safari to Apple). The hub never receives,
+records or keeps the sound or the words; they only fill the search box. It costs nothing.
+Before switching it on, tell the team and check with the coordinators, because some
+volunteers are under 18. Left off live on 2026-12-02 for Nathan to decide.
+
 ## Live Sunday mode (go-live order, no switch)
 
 Nothing to turn on, no new secret, but deploy in this order:

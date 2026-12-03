@@ -380,14 +380,15 @@ One search answers what someone in the booth is asking. Full account: `docs/SEAR
 
 - **One index** in D1 (FTS5): a row per searchable unit (a guide or lesson section, a checklist step, a help card and its steps, gear, a fault, a person, news, a meeting, a shoot, a course, a path step, a Sunday, a screen, a video, a page; library documents when that table exists). Triggers mark what changed and it is rebuilt before the next search. Every read is filtered in SQL by the viewer's capabilities; no email, phone number or away date is ever in it.
 - **The palette** (Ctrl+K, "/", or the Search button): destinations and actions match at once in the browser from `GET /search.json`; everything else comes from `GET /search.json/q` as you type. A matching sentence or step with the words marked, job and room chips, and a link to the exact spot (scrolled to and lit). A sure match shows the step and the next two. Full height under 1024px. Arrows move, Tab jumps between groups.
-- **Offline or slow**: the saved list is searched instead and it says "Showing quick results". With nothing typed: recent pages, the troubleshooting pages and the actions (confirm my next Sunday, For you, calendar, ask for cover, appearance and text size).
+- **Offline or slow**: the saved list is searched instead and it says "Showing quick results". With nothing typed: suggestions for now from the person's role, job and the church clock (on their serving day their checklist, their job's help cards and "Who's on with me?"; other days "My next Sunday" and "Swap a Sunday"; worship and church staff their own pages), "Try asking" questions that fill the box, then recent pages, the troubleshooting pages and the actions (`docs/SEARCH.md` "Suggestions before typing").
 - **Vocabulary**: prefixes, typos ("Showing results for ..."), stems, and words that mean the same (`/admin/search`). "no sound" or "screen black" puts help cards first.
 - **Direct answers**: "my next Sunday", "who's on sound dec 6", "when is the next meeting", "what am I trained on", "open faults" (coordinators).
 - **Results page** `/search?q=`: every match with filters for kind, job, room and status.
 - **Misses** (`/admin/search`, in Insights): searches that found or opened nothing, words and counts only; add a word, pin a guide, start a guide, or ignore. Three devices puts it on "Needs you".
 - **AI** (read pictures, search by meaning, "Ask the hub"): switched on in Setup (2026-12-02); they cost a little money and switch off at once there (`docs/SWITCH.md`).
 - **Answer first**: a question, or a search that found nothing, gets "Ask the hub"'s answer at the top of `/search` and the palette, with a source on every sentence; nothing found always offers somewhere to go (`docs/SEARCH.md` "Answer first").
-- **Setup, Search**: "Reindex everything" and the AI switches.
+- **Speak a search**: a mic in the palette and on `/search` (Web Speech API, where the browser has it). Off until an admin switches it on in Setup, Search; in Chrome the sound goes to Google; the hub keeps nothing (`docs/SEARCH.md` "Speak a search", `docs/SWITCH.md`).
+- **Setup, Search**: "Reindex everything", the AI switches and "Speak a search".
 - Tests: the golden set and privacy tests in `src/lib/server/search`.
 
 ## Worship documents (2026-11-22)
