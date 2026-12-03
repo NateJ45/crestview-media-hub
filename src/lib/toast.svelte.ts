@@ -19,6 +19,8 @@ export interface ToastInput {
 	undoLabel?: string;
 	/** Milliseconds before it goes; 0 keeps it until closed. */
 	duration?: number;
+	/** A plain follow-on action ("Choose which"): runs once, then the toast closes. Not an undo. */
+	link?: { label: string; onclick: () => void };
 }
 
 export interface ToastItem {
@@ -32,6 +34,7 @@ export interface ToastItem {
 	busy: boolean;
 	/** Raised by a keyboard action: the toast names the Ctrl+Z shortcut beside Undo. */
 	keyboard: boolean;
+	link?: { label: string; onclick: () => void };
 }
 
 export const TOAST_DURATION = 5000;
@@ -93,7 +96,8 @@ export class Toasts {
 			undoLabel: input.undoLabel ?? 'Undo',
 			duration: input.undo && duration > 0 ? Math.max(duration, TOAST_UNDO_DURATION) : duration,
 			busy: false,
-			keyboard
+			keyboard,
+			link: input.link
 		};
 		const kept = [...this.items, item];
 		while (kept.length > TOAST_MAX) {

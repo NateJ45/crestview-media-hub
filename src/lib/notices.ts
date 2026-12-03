@@ -52,11 +52,11 @@ export type NoticeGroup = 'schedule' | 'requests' | 'updates' | 'meetings';
 /** Needs an answer / heads up / FYI. */
 export type NoticePriority = 'answer' | 'heads' | 'fyi';
 
-export const GROUPS: { id: NoticeGroup; label: string }[] = [
-	{ id: 'schedule', label: 'Schedule' },
-	{ id: 'requests', label: 'Requests' },
-	{ id: 'updates', label: 'Updates' },
-	{ id: 'meetings', label: 'Meetings' }
+export const GROUPS: { id: NoticeGroup; label: string; hint: string }[] = [
+	{ id: 'schedule', label: 'Schedule', hint: 'Your Sundays changing' },
+	{ id: 'requests', label: 'Requests', hint: 'Cover asks and swaps' },
+	{ id: 'updates', label: 'Updates', hint: 'News from the leaders' },
+	{ id: 'meetings', label: 'Meetings', hint: 'Meetings wanting an answer' }
 ];
 
 export const PRIORITY_WORDS: Record<NoticePriority, string> = {

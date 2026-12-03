@@ -10,6 +10,9 @@ import type { RequestHandler } from './$types';
 
 export const prerender = false;
 
+/** What the toast says once it is stored (the sheet shows it on the page you were on). */
+const SENT_WORDS = 'Sent. A leader will see it on their board.';
+
 export const POST: RequestHandler = async ({ locals, url, request }) => {
 	const who = requireCan(locals, 'feedback.send', url);
 	if (!request.headers.get('content-type')?.startsWith('application/json'))
@@ -21,7 +24,7 @@ export const POST: RequestHandler = async ({ locals, url, request }) => {
 		body && typeof body === 'object' ? body : {}
 	);
 	return json(
-		{ ok: r.ok, message: r.message },
+		{ ok: r.ok, message: r.ok ? SENT_WORDS : r.message },
 		{ status: r.ok ? 200 : r.status, headers: { 'cache-control': 'no-store' } }
 	);
 };

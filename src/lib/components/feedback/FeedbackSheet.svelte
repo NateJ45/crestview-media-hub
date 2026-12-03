@@ -2,10 +2,11 @@
 	// The hub's Feedback sheet: what you were doing, what happened or would help, one of three
 	// kinds, "this is about Sunday's service", and the page you are on (sent by itself). Posts
 	// to /feedback; saved in the hub only, nothing is emailed. What you typed stays until it
-	// has been sent. docs/DESIGN.md "Feedback sheet".
+	// has been sent. Send and Cancel live in the Sheet footer (docked, above the keyboard); Send is
+	// tied to the form by its `form` attribute. The three kinds are choice chips (icon, word, a
+	// tick when chosen). docs/DESIGN.md "Feedback sheet".
 	import { page } from '$app/state';
-	import Icon from '../Icon.svelte';
-	import { Button, Field, Sheet } from '../ui/index.js';
+	import { Button, Chip, ChipRow, Field, Sheet } from '../ui/index.js';
 	import { DOING_MAX, FEEDBACK_KINDS, MESSAGE_MAX, isFeedbackKind } from '#lib/feedback.js';
 	import { NETWORK_WORDS } from '#lib/forms/enhance.js';
 	import { rise } from '#lib/motion.js';
@@ -62,22 +63,20 @@
 </script>
 
 <Sheet bind:open={feedback.open} title="Feedback">
-	<form class="fb" onsubmit={send} novalidate>
-		<p class="intro">About the hub. The leaders read it here; no email is sent.</p>
+	<form class="fb" id="feedback-form" onsubmit={send} novalidate>
+		<p class="intro">About the hub. Nothing here is emailed.</p>
 		<fieldset>
 			<legend>What kind?</legend>
-			<div class="kinds">
+			<ChipRow label="What kind?" wrap>
 				{#each FEEDBACK_KINDS as k (k.id)}
-					<label class:on={kind === k.id}>
-						<input type="radio" name="kind" value={k.id} bind:group={kind} />
-						<Icon name={k.icon} size={20} />
-						<span>{k.label}</span>
-						<span class="tick" aria-hidden="true">
-							{#if kind === k.id}<Icon name="check" size={16} stroke={3} />{/if}
-						</span>
-					</label>
+					<Chip
+						label={k.label}
+						icon={k.icon}
+						selected={kind === k.id}
+						onclick={() => (kind = k.id)}
+					/>
 				{/each}
-			</div>
+			</ChipRow>
 		</fieldset>
 		<Field
 			id="fb-doing"
@@ -94,6 +93,7 @@
 			bind:value={message}
 			maxlength={MESSAGE_MAX}
 		/>
+		<p class="who">The leaders read this. It is not shared with the team.</p>
 		<Field
 			type="checkbox"
 			id="fb-sunday"
@@ -102,13 +102,11 @@
 		/>
 		<p class="intro">Sent with it: the page you are on ({page.url.pathname}).</p>
 		{#if problem}<p class="problem" role="alert" in:rise>{problem}</p>{/if}
-		<div class="go">
-			<Button type="submit" icon="check" {busy}>Send</Button>
-			<Button type="button" variant="secondary" onclick={() => (feedback.open = false)}>
-				Close
-			</Button>
-		</div>
 	</form>
+	{#snippet footer()}
+		<Button variant="quiet" onclick={() => (feedback.open = false)}>Cancel</Button>
+		<Button type="submit" form="feedback-form" icon="check" {busy}>Send</Button>
+	{/snippet}
 </Sheet>
 
 <style>
@@ -134,58 +132,15 @@
 		font-size: var(--t-sm);
 		overflow-wrap: anywhere;
 	}
-	.kinds {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-		gap: var(--s-2);
-	}
-	label {
-		position: relative;
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: var(--btn-h-lg);
-		padding: 0 var(--s-3);
-		border: 1px solid var(--ln2);
-		border-radius: var(--r-sm);
-		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
-		cursor: pointer;
-		transition:
-			background var(--dur-1) var(--press),
-			border-color var(--dur-1) var(--press);
-	}
-	label.on {
-		border-color: var(--acc);
-		background: var(--accbg);
-		color: var(--acc);
-	}
-	label:focus-within {
-		outline: 3px solid var(--acc);
-		outline-offset: 2px;
-	}
-	input[type='radio'] {
-		position: absolute;
-		opacity: 0;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		margin: 0;
-		cursor: pointer;
-	}
-	.tick {
-		display: grid;
-		place-items: center;
-		width: 16px;
-		margin-left: auto;
+	/* Who reads it, said under the box at 13px. */
+	.who {
+		margin-top: calc(var(--s-1) * -1);
+		color: var(--ink3);
+		font-size: var(--t-xs);
+		line-height: var(--lh-snug);
 	}
 	.problem {
 		color: var(--bad);
 		font-weight: var(--w-semi);
-	}
-	.go {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-3);
 	}
 </style>
