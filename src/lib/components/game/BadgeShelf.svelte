@@ -167,7 +167,7 @@
 		gap: var(--s-2);
 		min-width: 0;
 		padding: var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 		box-shadow: inset 0 0 0 1px var(--ln);
 		break-inside: avoid;

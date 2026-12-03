@@ -1122,7 +1122,7 @@
 		flex-direction: column;
 		min-width: 16rem;
 		padding: var(--s-2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: var(--e-3);
 		animation: menu-in var(--dur-2) var(--ease-out);
@@ -1346,7 +1346,7 @@
 		gap: var(--s-2);
 		padding: var(--s-4);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 	}
 	.howto h3,
@@ -1410,7 +1410,7 @@
 		min-height: var(--btn-h);
 		padding: var(--s-3);
 		border: 2px dashed var(--ln2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		color: var(--ink);
 		width: 100%;
@@ -1434,7 +1434,7 @@
 		justify-content: center;
 		padding: var(--s-2) var(--s-4);
 		border: 1px solid var(--ln2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		color: var(--ink);
 		font: inherit;
@@ -1489,7 +1489,7 @@
 		gap: var(--s-2);
 		margin: var(--s-4) 0;
 		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--skybg);
 		color: var(--ink);
 		font-size: var(--t-base);

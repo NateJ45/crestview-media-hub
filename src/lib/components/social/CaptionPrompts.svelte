@@ -20,7 +20,7 @@
 		margin: 0;
 		padding: var(--s-2) var(--s-3);
 		list-style: none;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--accbg);
 		color: var(--ink);
 		font-size: var(--t-sm);

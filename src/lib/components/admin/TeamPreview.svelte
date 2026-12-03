@@ -254,7 +254,7 @@
 	.side {
 		min-width: 0;
 		padding: var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--chrome);
 		color: var(--side-ink);
 	}
@@ -354,7 +354,7 @@
 		min-width: 0;
 		padding: var(--s-4);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 	}
 	.can h4:first-of-type {

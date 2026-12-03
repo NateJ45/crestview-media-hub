@@ -28,7 +28,7 @@
 		gap: var(--s-1) var(--s-3);
 		min-height: var(--btn-h-lg);
 		padding: var(--s-3) var(--card-pad);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: inset 0 0 0 1px var(--ln);
 		cursor: pointer;

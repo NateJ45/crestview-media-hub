@@ -91,7 +91,7 @@
 		min-height: var(--row-list);
 		padding: var(--s-2) var(--s-3);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		cursor: pointer;
 		transition: background var(--dur-swap) var(--ease-out);
 	}

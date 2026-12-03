@@ -93,7 +93,7 @@
 		width: 100%;
 		height: min(80vh, 60rem);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 	}
 	.wd-file {

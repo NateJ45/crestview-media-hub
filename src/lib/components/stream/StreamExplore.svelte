@@ -137,7 +137,7 @@
 		display: flex;
 		gap: 6px;
 		padding: var(--s-2) var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 	}
 	.leave :global(svg) {
@@ -164,7 +164,7 @@
 		min-height: var(--row-h, 44px);
 		padding: 6px var(--s-3);
 		border: 1px solid transparent;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: none;
 		color: var(--ink);
 		font: inherit;

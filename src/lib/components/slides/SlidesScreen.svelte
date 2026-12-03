@@ -286,7 +286,7 @@
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 			padding: var(--s-2);
 			border: 1px solid var(--ln);
-			border-radius: var(--r-md);
+			border-radius: var(--r-sm);
 			background: var(--card);
 			box-shadow: var(--e-2, 0 4px 16px rgb(0 0 0 / 0.18));
 		}
@@ -333,7 +333,7 @@
 		}
 	}
 	.region {
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		transition:
 			opacity var(--dur-2) var(--ease-out),
 			box-shadow var(--dur-2) var(--ease-out);

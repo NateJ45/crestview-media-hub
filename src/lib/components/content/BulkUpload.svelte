@@ -205,7 +205,7 @@
 		gap: 8px;
 		padding: 12px;
 		border: 2px dashed var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 	}
 	.zone.over {
 		border-color: var(--acc);

@@ -277,7 +277,7 @@
 		align-items: flex-start;
 		gap: var(--s-2);
 		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--warnbg);
 		color: var(--ink);
 		font-weight: 600;
@@ -296,7 +296,7 @@
 		gap: var(--s-2) var(--s-3);
 		margin: 0;
 		padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent);
 		line-height: 1.4;
 	}
@@ -360,7 +360,7 @@
 		min-height: max(48px, var(--tap));
 		padding: var(--s-1) var(--s-3) var(--s-1) var(--s-2);
 		border: 2px solid var(--ln2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		cursor: pointer;
 		transition:
@@ -535,7 +535,7 @@
 		min-width: 0;
 		padding: var(--s-4);
 		border: 1px solid var(--side-line);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: color-mix(in srgb, var(--pub-stage) 82%, var(--pub-on-stage));
 		color: var(--pub-on-stage);
 		cursor: pointer;

@@ -792,7 +792,7 @@
 	}
 	.leave {
 		padding: var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--warnbg);
 		box-shadow: inset 3px 0 0 var(--warn);
 	}
@@ -839,7 +839,7 @@
 	}
 	/* One folded group per area of the desk: a summary row, then its controls. */
 	.group {
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 	}
 	summary {
@@ -848,7 +848,7 @@
 		gap: var(--s-2);
 		min-height: var(--row-list);
 		padding: 0 var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		color: var(--ink);
 		font-size: var(--t-sm);
 		font-weight: 650;

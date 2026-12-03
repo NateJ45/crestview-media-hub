@@ -216,7 +216,7 @@
 		place-items: center;
 		width: 56px;
 		height: 56px;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		overflow: hidden;
 		color: var(--tone);
 		background: color-mix(in srgb, var(--tone) 12%, transparent);

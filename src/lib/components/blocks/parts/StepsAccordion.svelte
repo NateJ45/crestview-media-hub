@@ -276,7 +276,7 @@
 	}
 	.inline-ph :global(.photo),
 	.inline-ph :global(.ph) {
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 	}
 	.ask {
 		display: flex;

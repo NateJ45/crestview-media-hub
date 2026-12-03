@@ -165,7 +165,7 @@
 		.fold {
 			display: block;
 			border: 1px solid var(--ln);
-			border-radius: var(--r-md);
+			border-radius: var(--r-sm);
 			background: var(--sf);
 		}
 		.fold summary {
@@ -177,7 +177,7 @@
 			padding: 0 var(--s-4);
 			cursor: pointer;
 			font-weight: 650;
-			border-radius: var(--r-md);
+			border-radius: var(--r-sm);
 		}
 		.fold summary:focus-visible {
 			outline: 3px solid var(--acc);

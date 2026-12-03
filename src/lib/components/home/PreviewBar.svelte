@@ -26,7 +26,7 @@
 		align-items: center;
 		gap: var(--s-2) var(--s-3);
 		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sky-soft, var(--panel));
 		color: var(--ink);
 		box-shadow: 0 0 0 1px var(--edge);

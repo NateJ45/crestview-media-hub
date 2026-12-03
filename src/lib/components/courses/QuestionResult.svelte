@@ -146,7 +146,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		padding: var(--s-2) var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		border: 1px solid var(--ln);
 		color: var(--ink2);
 	}

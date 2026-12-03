@@ -350,7 +350,7 @@
 		gap: var(--s-3);
 		margin: 0;
 		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 	}
 	.nudge {
@@ -359,7 +359,7 @@
 		align-items: center;
 		gap: var(--s-2) var(--s-4);
 		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--accbg);
 	}
 	.nudge p {
@@ -423,7 +423,7 @@
 		gap: var(--s-2) var(--s-4);
 		padding: var(--s-3) var(--s-4);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 	}
 	@media (max-width: 1023px) {

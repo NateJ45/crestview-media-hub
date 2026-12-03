@@ -74,7 +74,7 @@
 	}
 	.pic {
 		display: block;
-		border-radius: var(--r-md, 12px);
+		border-radius: var(--r-sm);
 		overflow: hidden;
 		background: var(--sf2);
 		aspect-ratio: 16 / 10;

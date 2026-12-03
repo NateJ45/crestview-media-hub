@@ -54,7 +54,7 @@
 		gap: var(--s-4);
 		min-height: 72px;
 		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: inset 0 0 0 1px var(--ln2);
 		color: var(--ink);

@@ -275,7 +275,7 @@
 		height: 100%;
 		padding: var(--s-3);
 		border: 1px solid transparent;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		color: var(--ink);
 		text-decoration: none;
 		transition: border-color var(--dur-2) var(--ease-out);
@@ -284,7 +284,7 @@
 		display: block;
 		aspect-ratio: 16 / 9;
 		overflow: hidden;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 	}
 	.thumb img {

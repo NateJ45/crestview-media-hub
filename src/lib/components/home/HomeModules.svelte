@@ -671,7 +671,7 @@
 		width: 56px;
 		height: 56px;
 		object-fit: cover;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		flex: none;
 	}
 	.tile-post span {
@@ -690,7 +690,7 @@
 		display: block;
 		position: relative;
 		aspect-ratio: 4 / 3;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		overflow: hidden;
 		box-shadow: 0 0 0 1px var(--edge);
 	}
@@ -731,7 +731,7 @@
 		min-height: var(--ctl, 44px);
 		padding: var(--s-2) var(--s-4);
 		border: 1px solid var(--edge);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--surface, transparent);
 		color: var(--ink);
 		font: inherit;

@@ -210,7 +210,7 @@
 		min-height: var(--btn-h, 44px);
 		padding: 6px var(--s-3);
 		border: 2px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		color: var(--ink);
 		font: inherit;

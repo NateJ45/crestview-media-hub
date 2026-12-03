@@ -106,7 +106,7 @@
 		margin: 0;
 		display: flex;
 		flex-direction: column;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: var(--e-1);
 	}

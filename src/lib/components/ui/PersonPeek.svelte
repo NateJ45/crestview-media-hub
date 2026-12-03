@@ -229,7 +229,7 @@
 		overflow-y: auto;
 		padding: var(--s-3) var(--s-4);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		color: var(--ink);
 		box-shadow: var(--e-3);

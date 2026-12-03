@@ -29,7 +29,7 @@
 		margin: 0 0 var(--gutter);
 		padding: var(--s-3) var(--s-4);
 		list-style: none;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--accbg);
 	}
 	.done li {

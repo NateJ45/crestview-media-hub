@@ -670,7 +670,7 @@
 		display: block;
 		aspect-ratio: 4 / 3;
 		overflow: hidden;
-		border-radius: var(--r-md, 12px);
+		border-radius: var(--r-sm);
 		background: color-mix(in srgb, var(--side-ink-strong) 10%, transparent);
 	}
 	.thumb img {
@@ -711,7 +711,7 @@
 	.try:focus-visible {
 		outline: 3px solid #ffffff;
 		outline-offset: 2px;
-		border-radius: var(--r-md, 12px);
+		border-radius: var(--r-sm);
 	}
 	.more {
 		display: flex;

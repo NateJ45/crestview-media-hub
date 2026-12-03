@@ -99,7 +99,7 @@
 		align-items: flex-start;
 		gap: var(--s-4);
 		padding: var(--pub-card-pad);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: var(--e-1);
 		transition: box-shadow var(--dur-2) var(--ease-out);

@@ -75,7 +75,7 @@
 		min-height: max(44px, var(--control-lg, 48px));
 		padding: 0 var(--s-4);
 		border: 2px solid var(--ink);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--panel);
 		color: var(--ink);
 		font: inherit;

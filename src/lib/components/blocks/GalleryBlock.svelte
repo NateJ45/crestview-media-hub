@@ -483,7 +483,7 @@
 		width: auto;
 		height: auto;
 		object-fit: contain;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 	}
 	.cap {
 		margin: 0;

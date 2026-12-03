@@ -311,7 +311,7 @@
 		gap: var(--s-2);
 		padding: var(--s-3);
 		border: 2px solid var(--game-gold);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 	}
 	.stage {
@@ -418,7 +418,7 @@
 		padding: var(--s-2) var(--s-3);
 		min-height: 44px;
 		border: 2px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		color: var(--ink2);
 	}

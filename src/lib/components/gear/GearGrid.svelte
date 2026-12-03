@@ -368,7 +368,7 @@
 		flex: none;
 		width: 2rem;
 		height: 2rem;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--jbg);
 		color: var(--jc);
 	}

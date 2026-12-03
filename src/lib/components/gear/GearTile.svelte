@@ -22,6 +22,6 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 	}
 </style>

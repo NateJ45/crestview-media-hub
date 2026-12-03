@@ -144,7 +144,7 @@
 		width: 100%;
 		aspect-ratio: 16 / 9;
 		border: 1px solid var(--ln, #3a4152);
-		border-radius: var(--r-md, 10px);
+		border-radius: var(--r-sm);
 		background: #1d2230;
 	}
 	.wall {

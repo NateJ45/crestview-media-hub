@@ -824,7 +824,7 @@
 		flex-direction: column;
 		min-width: 17rem;
 		padding: var(--s-2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: var(--e-3);
 		animation: fx-in var(--dur-2) var(--ease-out);
@@ -978,7 +978,7 @@
 		min-height: var(--row-list);
 		padding: var(--s-2) var(--s-4);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		color: var(--ink);
 		font: inherit;
@@ -1018,7 +1018,7 @@
 	}
 	.banner {
 		padding: var(--s-4) var(--s-5);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		border-left: 4px solid var(--sky);
 		background: var(--skybg);
 		color: var(--ink);

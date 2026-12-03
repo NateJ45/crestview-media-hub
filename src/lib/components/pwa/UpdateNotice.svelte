@@ -144,7 +144,7 @@
 		gap: var(--s-4);
 		width: min(100%, 22rem);
 		padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		color: var(--ink);
 		box-shadow:

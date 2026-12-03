@@ -260,7 +260,7 @@
 		gap: 2px;
 		margin: 0 0 var(--s-3);
 		padding: var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 		overflow-wrap: anywhere;
 	}
@@ -285,7 +285,7 @@
 		margin: 0 0 var(--s-3);
 		padding: var(--s-3) var(--s-3) var(--s-3) 1.6em;
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 		font-size: var(--t-sm);
 		overflow-wrap: anywhere;

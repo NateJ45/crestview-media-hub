@@ -48,7 +48,7 @@
 	.lg {
 		width: 64px;
 		height: 64px;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		box-shadow: 0 0 0 4px var(--bg);
 	}
 </style>

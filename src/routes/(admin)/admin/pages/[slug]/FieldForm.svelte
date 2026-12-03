@@ -434,7 +434,7 @@
 	.item.card {
 		padding: var(--s-4);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 	}
 	.item-h {

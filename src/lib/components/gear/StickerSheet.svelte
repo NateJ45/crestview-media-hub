@@ -152,7 +152,7 @@
 		gap: var(--s-3);
 		min-width: 0;
 		padding: var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: #ffffff;
 		color: #000000;
 		box-shadow: inset 0 0 0 1px var(--ln2);

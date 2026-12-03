@@ -214,7 +214,7 @@
 		gap: var(--s-3);
 		margin-bottom: var(--gutter);
 		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--warnbg);
 		box-shadow: inset 0 0 0 2px var(--warn);
 	}

@@ -578,7 +578,7 @@
 		gap: var(--s-2) var(--s-4);
 		padding: var(--s-3) var(--s-4);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 	}
 	.what p {
 		margin: 0;

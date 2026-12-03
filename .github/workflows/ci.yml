@@ -54,3 +54,6 @@ jobs:
       # Page-local CSS and raw form controls in src/routes may only go down.
       - name: UI budget
         run: npm run ui:budget
+      # Raw style values where a token exists may only go down, per file (DESIGN.md "Tokens").
+      - name: UI tokens
+        run: npm run ui:tokens

@@ -198,7 +198,7 @@
 		margin: 0;
 		padding: 0;
 		border: 0;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--face);
 		color: var(--faceink);
 		font: inherit;

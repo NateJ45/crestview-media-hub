@@ -402,7 +402,7 @@
 		min-height: var(--tap);
 		padding: var(--s-2) 4px;
 		border: 1.5px solid var(--ln);
-		border-radius: var(--r-md, 12px);
+		border-radius: var(--r-sm);
 		font-size: var(--t-sm);
 		cursor: pointer;
 		transition:

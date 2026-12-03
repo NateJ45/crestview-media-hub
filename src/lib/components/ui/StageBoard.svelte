@@ -583,7 +583,7 @@
 		align-items: flex-start;
 		gap: var(--s-1);
 		padding: var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: var(--e-1);
 		cursor: grab;
@@ -639,7 +639,7 @@
 	.none {
 		margin: 0;
 		padding: var(--s-4) var(--s-2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		border: 1px dashed var(--ln2);
 		color: var(--ink3);
 		font-size: var(--t-sm);
@@ -651,7 +651,7 @@
 		z-index: 100;
 		display: flex;
 		padding: var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: var(--e-1);
 		pointer-events: none;

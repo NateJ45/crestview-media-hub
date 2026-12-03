@@ -61,7 +61,7 @@
 	.pv:focus-visible {
 		outline: 2px solid var(--focus, var(--acc));
 		outline-offset: 4px;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 	}
 	.pv-label {
 		margin: 0;

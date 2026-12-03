@@ -455,7 +455,7 @@
 		width: 100%;
 		padding: 0 var(--s-3);
 		border: 0;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: transparent;
 		color: var(--side-ink-strong);
 		font: inherit;
@@ -515,7 +515,7 @@
 		left: 0;
 		right: 0;
 		padding: 4px;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--chrome);
 		box-shadow:
 			0 0 0 1px var(--side-line),
@@ -652,7 +652,7 @@
 		padding-bottom: 0;
 		cursor: pointer;
 		list-style: none;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 	}
 	.other-sum::-webkit-details-marker {
 		display: none;
@@ -701,7 +701,7 @@
 		gap: var(--s-3);
 		min-height: var(--side-row);
 		padding: 0 var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		color: var(--side-ink);
 		font-size: var(--t-base);
 		font-weight: 600;
@@ -796,7 +796,7 @@
 		flex-direction: column;
 		gap: 6px;
 		padding: var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		box-shadow: inset 0 0 0 1px var(--side-line);
 		color: var(--side-ink);
 		text-decoration: none;

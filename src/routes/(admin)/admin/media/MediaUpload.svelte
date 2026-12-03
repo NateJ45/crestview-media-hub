@@ -203,7 +203,7 @@
 		width: 100%;
 		max-height: 260px;
 		object-fit: contain;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 	}
 	.tick {

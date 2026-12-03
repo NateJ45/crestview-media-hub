@@ -567,7 +567,7 @@
 		padding: var(--s-1) var(--s-2);
 		text-align: center;
 		border: 1px solid var(--ctl);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		color: var(--ink);
 		font: inherit;
@@ -603,7 +603,7 @@
 		min-height: 44px;
 		padding: var(--s-2) var(--s-3);
 		border: 1px solid var(--ctl);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 	}
 	.move-word {

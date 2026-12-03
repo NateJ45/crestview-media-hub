@@ -76,7 +76,7 @@
 		min-height: var(--tap);
 		padding: var(--s-2) var(--s-3);
 		border: 0;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: inset 0 0 0 1.5px var(--ln2);
 		color: var(--ink);
