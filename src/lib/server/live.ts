@@ -185,14 +185,18 @@ export async function getRun(db: D1Database, id: string, now = new Date()): Prom
 
 /** The run that matters right now: the live one, else the last one started today. */
 export async function currentRun(db: D1Database, now = new Date()): Promise<Run | null> {
-	await endStale(db, now);
-	const r = await db
-		.prepare(
-			`SELECT * FROM live_runs WHERE state = 'live' OR date = ?
-			 ORDER BY state = 'live' DESC, started_at DESC LIMIT 1`
-		)
-		.bind(todayIso(now))
-		.first<RunRow>();
+	const read = () =>
+		db
+			.prepare(
+				`SELECT * FROM live_runs WHERE state = 'live' OR date = ?
+				 ORDER BY state = 'live' DESC, started_at DESC LIMIT 1`
+			)
+			.bind(todayIso(now))
+			.first<RunRow>();
+	// The stale check and the read go together (this runs on every team page); in the rare case
+	// a run was just ended, read again so the answer never shows it live.
+	const [ended, first] = await Promise.all([endStale(db, now), read()]);
+	const r = ended ? await read() : first;
 	return r ? toRun(r) : null;
 }
 

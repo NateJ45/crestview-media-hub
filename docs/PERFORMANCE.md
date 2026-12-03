@@ -8,10 +8,15 @@ Every response the Worker renders carries a `Server-Timing` header
 (`src/lib/server/timing.ts`, set in `hooks.server.ts`):
 
 ```
-server-timing: db;dur=41;desc="7 queries", total;dur=63
+server-timing: db;dur=41;desc="7 queries, 2 shared, 58ms summed", total;dur=63
 ```
 
-- `db`: time spent waiting on D1 and how many D1 calls the request made (a `batch` counts once).
+- `db;dur`: wall time with at least one D1 call in flight, what the request really waited.
+  Calls that overlap count once, so it is never more than `total`.
+- `queries`: D1 round trips made (a `batch` counts once); `shared`: identical reads answered
+  from the request's read cache instead.
+- `summed`: every call's time added up. Far above `db;dur` means the calls already overlap;
+  close to it means they run one after another and are worth starting together.
 - `total`: the whole request inside the Worker, from the hook to the response.
 
 Open DevTools, Network, pick the document or its `__data.json`, Timing tab. Or from a console:
@@ -90,13 +95,47 @@ renderers (185 KB, every block type) and `marked` (49 KB, inline text).
 
 What is left (the reads are now all distinct; the cost is breadth):
 
-- Every team page derives the game layer (XP, level, badges: courses, practice, thanks,
-  reading, shoots) in its layout, about 15 reads. Candidates: load it only where it shows, or
-  stream it after the page.
+- Every team page derived the game layer in its layout: done in round two (below).
 - `/my` and `/my/for-you` gather every notice source on each view (`FOR_YOU_SOURCES`).
 - Most loaders already run their reads together (`Promise.all`), so waiting time is the number
   of sequential steps, not the call count. Check `total` in the header before optimising a
   page with many calls.
+
+## Measuring locally
+
+Local D1 is SQLite on disk: a call takes about a millisecond and the miniflare runtime queues
+calls that would overlap in production, so local times hide the round trips. Add
+`D1_SIM_MS=30` to `.dev.vars` and every D1 call in a request to `127.0.0.1` or `localhost`
+waits that long first (`simulateD1Latency` in `timing.ts`, 0 to 500, ignored for every other
+host and unset in production). Then a page's local `total` tracks how many waits it makes in a
+row, which is what production pays. Remove the line when done.
+
+## Round two, 2026-12-03
+
+With `D1_SIM_MS=30`, a local build, a fixture coordinator and every GET page route (102):
+average server time from 573 ms to 272 ms. Biggest moves: `/my` 1253 to about 500 ms,
+`/admin/new-people` 1159 to 384, `/admin` 845 to about 470, `/my/gear` 652 to about 250.
+
+1. **The game layer loads only where it shows.** The team layout no longer derives XP (about
+   15 reads) on every page. It sends `xpLazy`; after the page draws, `xpRailStore`
+   (`src/lib/xp-rail.svelte.ts`) fetches `GET /my/learn/xp` once (the rail menu's level
+   and any moment), again on entering or leaving `/my/learn` and at most every 3 minutes.
+   The Progress page and the Academy still derive their own.
+2. **Session cookie cache.** Better Auth keeps the signed-in session in a sealed cookie for
+   60 seconds (`session.cookieCache`, `SESSION_CACHE_SECONDS` in `auth.ts`), so most
+   requests skip the session and user reads. The cost: "Sign out other devices" reaches a
+   device that is open right now within a minute rather than at once. Every request still
+   checks who may sign in (`accessFor`).
+3. **Chains cut into one step.** Loaders that read one thing, then another that did not need
+   it: the team, admin and worship layouts, `/my` (the home base's reads start beside the
+   Sunday chain, and only while `teamFocus` is on), `/my/this-sunday`, `/worship`,
+   `/admin`, the rail (`confirmationsOfFrom`), My Sundays (`ticksFrom`), This Sunday
+   (`confirmationsBetween`), `withAway`, `currentRun`, `newPeople`, the coordinator
+   week checks and the home data.
+
+What is left: `/my/for-you` and the bell gather every notice source on each view
+(`FOR_YOU_SOURCES`, about 20 reads in parallel); the signed-in public home is about 450 ms
+locally.
 
 ## Uptime
 
@@ -114,3 +153,6 @@ it by hand from the Actions tab (`workflow_dispatch`). It is not a required chec
 - No D1 call inside a loop over items: fetch the set in one query (`IN (...)`) or run the
   calls together with `Promise.all`. D1 is a network round trip from the Worker, so ten
   sequential calls cost ten round trips.
+- Start every read the moment what it needs is known: chain a dependent read onto its own
+  promise (`aP.then((a) => read(a))`) inside one `Promise.all`, never `await a` and then
+  start the rest. Check with `D1_SIM_MS` (above).

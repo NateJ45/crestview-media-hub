@@ -2621,7 +2621,7 @@ The focused editors have no shell: they draw `TourSlot part="help"` in their bar
 - **Progress**: "Close to earning" (`game/CloseToEarning`, `closeToEarning` in `badges.ts`): started, counted badges nearest first with "3 of 5 Sundays" and a bar, above the shelf. Own numbers, no ranking.
 - **Job path**: a trail (a line joins the steps; only the next step is lit in the job's solid colour), "n of m steps to sign-off", and `training/NextStepFab`, "Back to my next step", while the next step is off screen.
 - **Lessons and quizzes**: "Up next" (`courses/UpNext`) under a lesson; the quiz's lead button waits for an answer. Answers are marked on the server only, so a miss is shown on the calm results card, not per question.
-- **Speed**: `loadXpFacts` starts its reads together and also returns the job paths, so the Academy home takes its next step from them. The team layout shows a `Skeleton` for `/my/learn` and `/my/learn/progress` only after 300ms. Errors inside the team area use `(team)/+error.svelte` (inside the hub frame).
+- **Speed**: the team layout carries no XP: the rail menu's level and the moment come from `GET /my/learn/xp` after the page draws (`xpRailStore`, docs/PERFORMANCE.md "Round two"). `loadXpFacts` starts its reads together and also returns the job paths, so the Academy home takes its next step from them. The team layout shows a `Skeleton` for `/my/learn` and `/my/learn/progress` only after 300ms. Errors inside the team area use `(team)/+error.svelte` (inside the hub frame).
 
 ## Ask in turn (2026-12-03)
 

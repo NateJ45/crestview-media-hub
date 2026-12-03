@@ -4,6 +4,7 @@
 	// stroke fades to the new colour) and saves with the form; nothing here is a prize.
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
+	import { xpRailStore } from '#lib/xp-rail.svelte.js';
 	import Icon from '../Icon.svelte';
 	import AvatarRing from './AvatarRing.svelte';
 	import { ACCENTS, FRAMES, accentColor, type AccentId, type FrameId } from '#lib/rewards.js';
@@ -35,6 +36,8 @@
 		return async ({ update }) => {
 			await update({ reset: false });
 			await invalidateAll();
+			// The ring in the top bar comes from the frame's own fetch (xp-rail.svelte.ts).
+			await xpRailStore.refresh();
 			saving = false;
 		};
 	}}

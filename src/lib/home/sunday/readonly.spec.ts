@@ -9,7 +9,7 @@ describe('the arrivals switch', () => {
 	it('"Here" and "Not here yet" exist only when ARRIVALS is on', () => {
 		// `here` is null unless arrivalsOn(env); the station draws a lamp and HereButton only from it.
 		expect(read('src/routes/(team)/my/+page.server.ts')).toMatch(
-			/const here = arrivalsOn\(env\)\s*\?/
+			/arrivalsOn\(env\)\s*\?\s*hereState\(/
 		);
 		const view = read('src/lib/components/home/SundayMode.svelte');
 		expect(view).toMatch(/const hereLamp = \$derived\(\s*here\s*\?/);

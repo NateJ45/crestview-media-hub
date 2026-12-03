@@ -2,7 +2,9 @@
 	// The team area frame. While a page is open it listens for rota changes and re-runs the
 	// loads (depends('rota:data')), so an edit in the Sheet shows here in seconds.
 	import { onMount } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
 	import { navigating, page } from '$app/state';
+	import { xpRailStore } from '#lib/xp-rail.svelte.js';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import { Skeleton } from '#lib/components/ui/index.js';
 	import Moment from '#lib/components/game/Moment.svelte';
@@ -23,6 +25,14 @@
 		live.version = data.version;
 	});
 	onMount(() => live.start());
+
+	// The game layer's ring and moment arrive after the page (src/lib/xp-rail.svelte.ts): the
+	// first answer on load, then again only when XP may have moved.
+	onMount(() => void xpRailStore.refresh());
+	afterNavigate(({ from, to, type }) => {
+		if (type !== 'enter') xpRailStore.navigated(from?.url.pathname, to?.url.pathname);
+	});
+	const xpRail = $derived(xpRailStore.rail);
 
 	// A level or badge you have not been shown yet appears once, anywhere but the pages used in
 	// the booth on Sunday morning (they stay uncluttered; it shows on the next page you open).
@@ -47,12 +57,8 @@
 	<Skeleton loading={slow} variant="dash" label="Loading the page">
 		{@render children()}
 	</Skeleton>
-	{#if data.xpRail && !booth && (data.xpRail.moment.level || data.xpRail.moment.badges.length)}
-		<Moment
-			level={data.xpRail.moment.level}
-			badges={data.xpRail.moment.badges}
-			xp={data.xpRail.xp}
-		/>
+	{#if xpRail && !booth && (xpRail.moment.level || xpRail.moment.badges.length)}
+		<Moment level={xpRail.moment.level} badges={xpRail.moment.badges} xp={xpRail.xp} />
 	{:else if data.newThanks.length && !booth}
 		<ThanksMoment thanks={data.newThanks} />
 	{/if}

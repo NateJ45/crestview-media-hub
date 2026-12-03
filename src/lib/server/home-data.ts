@@ -114,8 +114,14 @@ export interface HomeCtx {
 
 export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData> {
 	const { rota, roles, today, now } = c;
-	const visit = await lastVisit(db, c.key);
-	const since = sinceFor(visit.at, now);
+	// The last visit sets the "since" cut; only four tasks need it, each after its own read, so
+	// it is read beside them instead of before them (docs/PERFORMANCE.md).
+	const visitP = lastVisit(db, c.key);
+	const sinceP = visitP.then((v) => sinceFor(v.at, now));
+	// Module 3 (the unfinished thing and the offers) needs nothing below: started now too.
+	const pickP = c.live
+		? Promise.resolve({ resume: null, nexts: [] })
+		: loadResume(db, { person: c.key, roles, path: c.path ?? null });
 	const creative = c.teams.some((t) => t.team === 'creative') || can(roles, 'rota.read');
 	const av = c.teams.some((t) => t.team === 'av') || can(roles, 'rota.read');
 	const monthStart = `${today.slice(0, 8)}01`;
@@ -138,6 +144,7 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 		safe<NewItem[]>([], async () => {
 			if (!rota) return [];
 			const all = await newsFor(db, await readerFor(db, rota, roles, today), rota, today);
+			const since = await sinceP;
 			return all
 				.filter((n) => n.publishedAt > since)
 				.map((n) => ({
@@ -154,8 +161,11 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 			recapNew: NewItem | null;
 		}>({ recap: null, recapNew: null }, async () => {
 			if (!can(roles, 'recap.own')) return { recap: null, recapNew: null };
-			const [latest] = await listRecaps(db, 1);
-			const mine = rota ? await myRecaps(db, rota, 1) : [];
+			const [[latest], mine, since] = await Promise.all([
+				listRecaps(db, 1),
+				rota ? myRecaps(db, rota, 1) : [],
+				sinceP
+			]);
 			const own = mine[0] && latest && mine[0].row.date === latest.date ? mine[0] : null;
 			const fresh = mine[0] && (mine[0].row.publishedAt || mine[0].row.generatedAt) > since;
 			return {
@@ -175,6 +185,7 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 		// Guides added or changed (course lessons are guides in the `course` area: left out).
 		safe<NewItem[]>([], async () => {
 			if (!can(roles, 'guides.read')) return [];
+			const since = await sinceP;
 			const { results } = await db
 				.prepare(
 					`SELECT slug, title, updated_at FROM wiki_pages
@@ -194,7 +205,11 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 		// Courses published after the cut that this person may open.
 		safe<NewItem[]>([], async () => {
 			if (!can(roles, 'team.enter')) return [];
-			const [docs, live] = await Promise.all([listDocuments(db, COURSE_KIND), liveCourses(db)]);
+			const [docs, live, since] = await Promise.all([
+				listDocuments(db, COURSE_KIND),
+				liveCourses(db),
+				sinceP
+			]);
 			const open = new Set(live.filter((c2) => courseVisibleTo(roles, c2)).map((c2) => c2.slug));
 			return docs
 				.filter((d) => d.status === 'published' && d.published && d.published.at > since)
@@ -249,12 +264,15 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 			if (!can(roles, 'social.read')) return { desk: 0, out: [] };
 			const week = await listWeek(db, weekOf(today), 'main');
 			const posted = week.filter((p) => p.state === 'posted' && p.postedAt).slice(0, 3);
-			const out: HomeData['posts'] = [];
-			for (const p of posted) {
-				const picture = p.media[0] ? await clearedPicture(db, p.media[0]) : null;
-				// No maker, no caption: a title, when, and a cleared picture or none.
-				out.push({ id: p.id, title: p.title, postedAt: p.postedAt!, picture });
-			}
+			// No maker, no caption: a title, when, and a cleared picture or none (read together).
+			const out: HomeData['posts'] = await Promise.all(
+				posted.map(async (p) => ({
+					id: p.id,
+					title: p.title,
+					postedAt: p.postedAt!,
+					picture: p.media[0] ? await clearedPicture(db, p.media[0]) : null
+				}))
+			);
 			return { desk: week.length, out };
 		}),
 		// Pictures cleared for public use, newest first (Creative and coordinators).
@@ -321,9 +339,7 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 		})
 	]);
 	// Module 3: the unfinished thing and the offers (never throws; hidden during a live run).
-	const pick = c.live
-		? { resume: null, nexts: [] }
-		: await loadResume(db, { person: c.key, roles, path: c.path ?? null });
+	const [pick, visit, since] = await Promise.all([pickP, visitP, sinceP]);
 
 	return {
 		today,
