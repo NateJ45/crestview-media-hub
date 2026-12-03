@@ -149,6 +149,18 @@
 	/* A drawn stand-in for a camera picture: the same colours in both themes, like a monitor.
 	   Every view shares these scene tokens, one line weight and one horizon (the floor at 62). */
 	.scene {
+		/* The pretend picture keeps its own palette; the hub tokens do not apply to it. */
+		--scene-bg: #0d1620;
+		--lip-line: #c9b79a;
+		--riser-1-fill: #5d4630;
+		--fall-fill: #6e2f4f;
+		--mic-line: #1b2430;
+		--water-line: #8fc4e8;
+		--flame-fill: #f2c94c;
+		--card-fill: #f4f1ea;
+		--wash-fill: #3b3f7a;
+		--wash2-fill: #4a4f8f;
+		--soft-fill: #8a94b8;
 		--sc-wall-top: #3a4a5c;
 		--sc-wall-low: #2a3746;
 		--sc-floor: #4a3d30;
@@ -168,9 +180,9 @@
 		position: relative;
 		margin: 0;
 		aspect-ratio: 16 / 9;
-		border-radius: 6px;
+		border-radius: var(--r-xs);
 		overflow: hidden;
-		background: #0d1620;
+		background: var(--scene-bg);
 	}
 	svg {
 		display: block;
@@ -187,7 +199,7 @@
 		stop-color: var(--sc-wall-low);
 	}
 	.black {
-		fill: #000;
+		fill: var(--black);
 	}
 	.floor {
 		fill: var(--sc-floor);
@@ -195,7 +207,7 @@
 	.step,
 	.lip {
 		fill: none;
-		stroke: #c9b79a;
+		stroke: var(--lip-line);
 		stroke-width: var(--sc-line);
 		stroke-opacity: 0.6;
 	}
@@ -223,7 +235,7 @@
 		fill: var(--sc-wood-dark);
 	}
 	.riser-1 {
-		fill: #5d4630;
+		fill: var(--riser-1-fill);
 	}
 	.riser-2 {
 		fill: var(--sc-floor);
@@ -232,7 +244,7 @@
 		fill: var(--sc-cloth);
 	}
 	.fall {
-		fill: #6e2f4f;
+		fill: var(--fall-fill);
 	}
 	.candle {
 		fill: none;
@@ -255,12 +267,12 @@
 	}
 	.mic {
 		fill: none;
-		stroke: #1b2430;
+		stroke: var(--mic-line);
 		stroke-width: var(--sc-line);
 		stroke-linecap: round;
 	}
 	.folder {
-		fill: #1b2430;
+		fill: var(--mic-line);
 	}
 	.stone {
 		fill: var(--sc-stone);
@@ -270,21 +282,21 @@
 	}
 	.water {
 		fill: none;
-		stroke: #8fc4e8;
+		stroke: var(--water-line);
 		stroke-width: calc(var(--sc-line) * 1.5);
 		stroke-linecap: round;
 	}
 	.flame {
-		fill: #f2c94c;
+		fill: var(--flame-fill);
 	}
 	.safe {
 		fill: none;
-		stroke: #fff;
+		stroke: var(--white);
 		stroke-opacity: 0.45;
 		stroke-width: var(--sc-line);
 	}
 	.card {
-		fill: #f4f1ea;
+		fill: var(--card-fill);
 	}
 	.rule {
 		stroke: var(--sc-gold);
@@ -293,43 +305,43 @@
 	.t1,
 	.t2 {
 		text-anchor: middle;
-		fill: #1b2430;
+		fill: var(--mic-line);
 		font-family: inherit;
 	}
 	.t1 {
-		font-size: 9px;
-		font-weight: 700;
+		font-size: 9px; /* raw-ok: text on the pretend screen, drawn to the picture */
+		font-weight: var(--w-bold);
 	}
 	.t2 {
-		font-size: 6px;
+		font-size: 6px; /* raw-ok: text on the pretend screen, drawn to the picture */
 	}
 	.line {
-		fill: #f4f1ea;
+		fill: var(--card-fill);
 	}
 	.wash {
-		fill: #3b3f7a;
+		fill: var(--wash-fill);
 	}
 	.wash2 {
-		fill: #4a4f8f;
+		fill: var(--wash2-fill);
 	}
 	.soft {
-		fill: #8a94b8;
+		fill: var(--soft-fill);
 	}
 	.frozen svg {
 		filter: grayscale(0.6) brightness(0.8);
 	}
 	.flag {
 		position: absolute;
-		left: 6px;
-		bottom: 6px;
+		left: var(--s-1h);
+		bottom: var(--s-1h);
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
-		padding: 2px 8px;
-		border-radius: 4px;
-		background: #000c;
-		color: #fff;
+		gap: var(--s-1);
+		padding: var(--s-h) var(--s-2);
+		border-radius: var(--r-hair);
+		background: color-mix(in srgb, var(--black) 80%, transparent);
+		color: var(--white);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 </style>

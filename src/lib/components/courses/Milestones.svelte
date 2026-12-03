@@ -80,7 +80,7 @@
 		min-width: 0;
 	}
 	.label {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.detail {
 		font-size: var(--t-sm);

@@ -90,7 +90,7 @@
 <style>
 	.tf {
 		display: grid;
-		gap: 12px;
+		gap: var(--s-3);
 		container-type: inline-size;
 	}
 	.tf-ask,
@@ -105,7 +105,7 @@
 	.tf-body {
 		display: grid;
 		grid-template-columns: minmax(9rem, 11rem) 1fr;
-		gap: 16px;
+		gap: var(--s-4);
 		align-items: center;
 	}
 	@container (max-width: 17rem) {
@@ -115,23 +115,23 @@
 	}
 	.tf-read {
 		display: grid;
-		gap: 8px;
+		gap: var(--s-2);
 		align-content: center;
 		justify-items: start;
 	}
 	.word {
-		font-weight: 700;
-		font-size: 1.125rem;
+		font-weight: var(--w-bold);
+		font-size: var(--t-md);
 		color: var(--acc);
 	}
 	.typed {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px;
+		gap: var(--s-2);
 	}
 	.typed label {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.typed input {
 		width: 5.5rem;

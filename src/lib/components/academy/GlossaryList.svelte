@@ -80,7 +80,7 @@
 		background: var(--sf);
 		box-shadow: var(--e-1);
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: none;
 	}
 	.jump a:focus-visible {
@@ -99,7 +99,7 @@
 		margin: 0 0 var(--s-2);
 		font-family: var(--serif);
 		font-size: var(--t-xl);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		scroll-margin-top: var(--s-6);
 	}
 	dl {
@@ -121,7 +121,7 @@
 		background: var(--accbg);
 	}
 	dt {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-md);
 		display: flex;
 		flex-wrap: wrap;
@@ -129,7 +129,7 @@
 		gap: 0 var(--s-3);
 	}
 	.aka {
-		font-weight: 400;
+		font-weight: var(--w-regular);
 		font-size: var(--t-sm);
 		color: var(--ink2);
 	}
@@ -151,7 +151,7 @@
 		align-items: center;
 		min-height: var(--tap);
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}

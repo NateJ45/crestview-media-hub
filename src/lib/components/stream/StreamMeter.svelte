@@ -26,14 +26,15 @@
 
 <style>
 	.meter {
+		/* The pretend picture keeps its own palette; the hub tokens do not apply to it. */
 		display: grid;
-		gap: 6px;
+		gap: var(--s-1h);
 		min-width: 0;
 	}
 	.word {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		margin: 0;
 		font-size: var(--t-sm);
 		color: var(--faceink);
@@ -41,8 +42,8 @@
 	.bar {
 		position: relative;
 		height: 14px;
-		border-radius: 4px;
-		background: #ffffff1f;
+		border-radius: var(--r-hair);
+		background: color-mix(in srgb, var(--white) 12%, transparent);
 		overflow: hidden;
 	}
 	.zone {
@@ -50,7 +51,11 @@
 		inset: 0 0 0 85%;
 		display: grid;
 		place-items: center;
-		background: repeating-linear-gradient(135deg, #ffffff30 0 3px, transparent 3px 6px);
+		background: repeating-linear-gradient(
+			135deg,
+			color-mix(in srgb, var(--white) 19%, transparent) 0 3px,
+			transparent 3px 6px
+		);
 		font-size: 0;
 	}
 	.fill {

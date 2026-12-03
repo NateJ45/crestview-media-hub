@@ -171,11 +171,11 @@
 	.brief {
 		display: flex;
 		gap: var(--s-2);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.brief :global(svg) {
 		flex: none;
-		margin-top: 3px;
+		margin-top: var(--s-1);
 	}
 	.len {
 		font-size: var(--t-sm);
@@ -234,7 +234,7 @@
 		display: block;
 		border-radius: var(--r-sm);
 		overflow: hidden;
-		line-height: 0;
+		line-height: var(--lh-tight);
 	}
 	.thumb :global(svg) {
 		width: 100%;
@@ -247,8 +247,8 @@
 	}
 	.lab {
 		font-size: var(--t-xs);
-		font-weight: 600;
-		line-height: 1.25;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 		overflow-wrap: anywhere;
 	}
 	.secs {
@@ -259,18 +259,18 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-1);
-		padding: 0 2px;
+		padding: 0 var(--s-h);
 	}
 	.chip {
 		font-size: var(--t-xs);
-		padding: 2px var(--s-2);
-		border-radius: 999px;
+		padding: var(--s-h) var(--s-2);
+		border-radius: var(--r-pill);
 		background: var(--sf);
 		border: 1px solid var(--ln);
 		color: var(--ink2);
 	}
 	.chip.cc {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.clip.found,
 	.w.found {
@@ -291,14 +291,14 @@
 		align-items: center;
 		gap: var(--s-1);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	details summary {
 		display: flex;
 		align-items: center;
 		min-height: 44px;
 		cursor: pointer;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--acc);
 	}
 	.words {
@@ -321,7 +321,7 @@
 	}
 	.said {
 		color: var(--warn);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.answer p {
 		display: flex;
@@ -336,7 +336,7 @@
 		align-items: center;
 	}
 	/* On a phone the timeline is a vertical list so nothing scrolls sideways. */
-	@media (max-width: 36rem) {
+	@media (max-width: 639.98px) {
 		.track {
 			flex-direction: column;
 		}

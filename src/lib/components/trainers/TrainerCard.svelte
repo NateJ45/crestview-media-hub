@@ -61,7 +61,7 @@
 <style>
 	.lead {
 		display: grid;
-		gap: var(--gutter, 16px);
+		gap: var(--gutter, var(--s-4));
 		grid-template-columns: minmax(0, 1fr);
 		align-items: center;
 		min-width: 0;
@@ -107,7 +107,7 @@
 	.words {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 12px;
+		gap: var(--s-3);
 		justify-items: start;
 		min-width: 0;
 	}

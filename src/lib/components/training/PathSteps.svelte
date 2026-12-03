@@ -129,14 +129,14 @@
 	.xpchip {
 		display: inline-flex;
 		align-items: center;
-		gap: 2px;
+		gap: var(--s-h);
 		margin-left: var(--s-2);
 		padding: 1px var(--s-2);
 		border-radius: var(--r-pill);
 		background: color-mix(in srgb, var(--game-sky) 14%, var(--sf));
 		color: var(--game-sky);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
@@ -170,7 +170,7 @@
 		content: '';
 		position: absolute;
 		top: 100%;
-		left: calc(var(--s-4) + 27px);
+		left: calc(var(--s-4) + 27px); /* raw-ok: puts the line through the middle of the step dot */
 		width: 3px;
 		height: var(--s-3);
 		background: var(--ln2);
@@ -192,7 +192,7 @@
 		display: grid;
 		place-items: center;
 		font-size: var(--t-xl);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 		background: var(--sf2);
 		font-variant-numeric: tabular-nums;
@@ -213,18 +213,18 @@
 		font-size: var(--t-base);
 		color: var(--ink2);
 		display: flex;
-		gap: 8px;
+		gap: var(--s-2);
 		align-items: center;
 		flex-wrap: wrap;
 	}
 	.up-next {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--job);
 	}
 	.title {
-		margin: 2px 0 6px;
+		margin: var(--s-h) 0 var(--s-1h);
 		font-size: var(--t-lg);
-		line-height: 1.3;
+		line-height: var(--lh-snug);
 		overflow-wrap: anywhere;
 	}
 	.done .title {
@@ -239,7 +239,7 @@
 	}
 	.when,
 	.hint {
-		margin: 4px 0 0;
+		margin: var(--s-1) 0 0;
 		font-size: var(--t-base);
 		color: var(--ink2);
 	}
@@ -270,11 +270,11 @@
 	}
 	.sum .title {
 		display: block;
-		margin: 2px 0 0;
-		font-weight: 700;
+		margin: var(--s-h) 0 0;
+		font-weight: var(--w-bold);
 	}
 	.isdone {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ok);
 	}
 	.chev {
@@ -289,18 +289,18 @@
 	.more {
 		padding-top: var(--s-2);
 	}
-	@media (max-width: 480px) {
+	@media (max-width: 479.98px) {
 		.step {
 			grid-template-columns: 44px 1fr;
-			gap: 12px;
+			gap: var(--s-3);
 		}
 		.num {
 			width: 44px;
 			height: 44px;
-			font-size: 1.25rem;
+			font-size: var(--t-lg);
 		}
 		.step:not(:last-child)::after {
-			left: calc(var(--s-4) + 21px);
+			left: calc(var(--s-4) + 21px); /* raw-ok: puts the line through the middle of the step dot */
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

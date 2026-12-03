@@ -33,7 +33,7 @@
 	}
 	.flow {
 		display: flex;
-		gap: 6px;
+		gap: var(--s-1h);
 		align-items: baseline;
 		margin: 0;
 		font-size: var(--t-sm);

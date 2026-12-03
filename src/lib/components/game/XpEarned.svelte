@@ -18,20 +18,20 @@
 	.chip {
 		display: inline-flex;
 		align-items: center;
-		gap: 3px;
+		gap: var(--s-1);
 		align-self: flex-start;
-		padding: 2px var(--s-3);
+		padding: var(--s-h) var(--s-3);
 		border-radius: var(--r-pill);
 		background: color-mix(in srgb, var(--game-gold) 14%, var(--sf));
 		color: var(--game-gold);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
 	small {
 		margin-left: var(--s-1);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 		color: var(--ink2);
 	}
 </style>

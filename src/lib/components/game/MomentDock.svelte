@@ -70,7 +70,7 @@
 <style>
 	.moment {
 		position: fixed;
-		z-index: 40;
+		z-index: var(--z-dock);
 		bottom: var(--moment-bottom);
 		right: var(--s-3);
 		left: var(--s-3);
@@ -84,11 +84,9 @@
 		overflow: hidden;
 		border-radius: var(--r-lg);
 		background: var(--sf);
-		box-shadow:
-			0 0 0 1px var(--ln),
-			var(--e-3, 0 12px 32px rgb(0 0 0 / 0.28));
+		box-shadow: var(--e-3);
 		color: var(--ink);
-		animation: m-slide 240ms var(--ease-out) both;
+		animation: m-slide var(--dur-2) var(--ease-out) both;
 	}
 	@media (min-width: 1024px) {
 		.moment {
@@ -158,7 +156,7 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.moment {
-			animation: m-fade 160ms linear both;
+			animation: m-fade var(--dur-swap) linear both;
 		}
 		.bar {
 			display: none;
