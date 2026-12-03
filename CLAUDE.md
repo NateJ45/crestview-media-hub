@@ -27,6 +27,11 @@ is down (README "Deploy"): `npm run db:migrate`, `npm run deploy:realtime` if ne
 `npm run build` from the current `main` and `npx wrangler deploy` (it ships whatever
 `.svelte-kit` holds, so a stale build rolls back other people's work).
 
+Local servers: stop every `vite dev`, `wrangler dev` or Lighthouse preview you start before the
+session ends (note its PID, then `taskkill /PID <pid> /T /F`), and reuse one already on the port
+rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 of them held about
+9 GB of RAM and most of the CPU.
+
 ## Hard rules
 
 - **Public-safe repo.** Placeholder names (Sam, Pat, Jordan...) instead of real volunteers. No emails, phone numbers, away dates or full names of volunteers in code, fixtures or commits. Coordinators' first names are fine.
