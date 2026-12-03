@@ -67,32 +67,36 @@ describe('glossary editor', () => {
 	});
 
 	it('Save keeps a draft that readers do not see; Publish makes it live', async () => {
-		const r = await act('save', COORD, form({ items: withTerm('Talkback'), note: 'Added one' }));
+		const r = await act(
+			'save',
+			COORD,
+			form({ items: withTerm('Practice word'), note: 'Added one' })
+		);
 		expect(r.message).toMatch(/Saved/);
-		expect((await getGlossary(env.DB)).some((t) => t.term === 'Talkback')).toBe(false);
+		expect((await getGlossary(env.DB)).some((t) => t.term === 'Practice word')).toBe(false);
 
-		const p = await act('publish', COORD, form({ items: withTerm('Talkback'), note: 'Live' }));
+		const p = await act('publish', COORD, form({ items: withTerm('Practice word'), note: 'Live' }));
 		expect(p.message).toMatch(/Published/);
 		const live = await getGlossary(env.DB);
-		expect(live.find((t) => t.term === 'Talkback')?.short).toBe('A placeholder meaning.');
+		expect(live.find((t) => t.term === 'Practice word')?.short).toBe('A placeholder meaning.');
 	});
 
 	it('refuses a word two terms share, and a missing note', async () => {
 		const dup = await act('save', COORD, form({ items: withTerm('gain'), note: 'x' }));
 		expect(dup.status).toBe(400);
 		expect(dup.data.problems.new.aliases).toMatch(/already used/);
-		const noNote = await act('save', COORD, form({ items: withTerm('Talkback'), note: ' ' }));
+		const noNote = await act('save', COORD, form({ items: withTerm('Practice word'), note: ' ' }));
 		expect(noNote.data.noteProblem).toBe(true);
 		expect(await getGlossaryDoc(env.DB)).toBeNull();
 	});
 
 	it('archive goes back to the built-in terms and keeps the document', async () => {
-		await act('publish', COORD, form({ items: withTerm('Talkback'), note: 'Live' }));
+		await act('publish', COORD, form({ items: withTerm('Practice word'), note: 'Live' }));
 		await act('archive', COORD);
 		expect(await getGlossary(env.DB)).toEqual(DEFAULT_TERMS);
 		expect((await getGlossaryDoc(env.DB))?.status).toBe('archived');
 		await act('unarchive', COORD);
-		expect((await getGlossary(env.DB)).some((t) => t.term === 'Talkback')).toBe(true);
+		expect((await getGlossary(env.DB)).some((t) => t.term === 'Practice word')).toBe(true);
 	});
 
 	it('readers never throw: a database error reads the defaults', async () => {

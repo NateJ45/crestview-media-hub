@@ -25,6 +25,8 @@ export const WEIGHTS = {
 	/** Somebody has a problem: help cards jump the queue. */
 	symptomHelp: 60,
 	symptomFix: 35,
+	/** The query names this kind ("lapel mics checklist"): see NAMED_KINDS. */
+	namedKind: 12,
 	/** Matched only through a corrected spelling or another word for it. */
 	typo: -10,
 	synonym: -4,
@@ -52,7 +54,7 @@ export const WEIGHTS = {
 		sunday: -2,
 		fault: -4,
 		video: -4,
-		term: 1,
+		term: -60,
 		page: -12
 	} satisfies Record<UnitKind, number>
 };
@@ -71,6 +73,8 @@ export interface RankContext {
 	nextJobs: string[];
 	nextRooms: string[];
 	symptom: boolean;
+	/** Kinds the query names by word, such as "checklist" or "course". */
+	named?: readonly UnitKind[];
 }
 
 export interface Signals {
@@ -120,6 +124,7 @@ export function score(row: RankRow, s: Signals, c: RankContext): Scored {
 		Math.max(-WEIGHTS.helpfulMax, Math.min(WEIGHTS.helpfulMax, s.helpful * WEIGHTS.helpful))
 	);
 	if (c.symptom && row.kind === 'help') add('something is wrong', WEIGHTS.symptomHelp);
+	if (c.named?.includes(row.kind)) add('the kind you asked for', WEIGHTS.namedKind);
 	if (c.symptom && row.kind === 'fix') add('something is wrong', WEIGHTS.symptomFix);
 	if (s.via === 'typo') add('spelling corrected', WEIGHTS.typo);
 	if (s.via === 'synonym') add('another word for it', WEIGHTS.synonym);
@@ -127,3 +132,21 @@ export function score(row: RankRow, s: Signals, c: RankContext): Scored {
 	if (s.pinned) add('pinned by a leader', WEIGHTS.pinned);
 	return { score: why.reduce((n, w) => n + w.points, 0), why };
 }
+
+/** Words that name a kind of thing. A query holding one leans toward that kind. */
+export const NAMED_KINDS: Record<string, UnitKind> = {
+	checklist: 'checklist',
+	checklists: 'checklist',
+	guide: 'guide',
+	guides: 'guide',
+	course: 'course',
+	courses: 'course',
+	lesson: 'lesson',
+	lessons: 'lesson',
+	glossary: 'term',
+	meaning: 'term'
+};
+
+export const namedKinds = (words: readonly string[]): UnitKind[] => [
+	...new Set(words.map((x) => NAMED_KINDS[x.toLowerCase()]).filter((k): k is UnitKind => !!k))
+];
