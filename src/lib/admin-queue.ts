@@ -17,6 +17,7 @@ export type QueueKey =
 	| 'enquiries'
 	| 'signoffs'
 	| 'interests'
+	| 'away'
 	| 'feedback'
 	| 'flags'
 	| 'clips'
@@ -50,6 +51,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	enquiries: { kind: 'Enquiry', when: 'later' },
 	signoffs: { kind: 'Sign-off', when: 'later' },
 	interests: { kind: 'Interest', when: 'later' },
+	away: { kind: 'Away', when: 'later' },
 	feedback: { kind: 'Feedback', when: 'later' },
 	flags: { kind: 'Document', when: 'later' },
 	clips: { kind: 'Clip', when: 'later' },
@@ -120,6 +122,8 @@ export interface QueueInput {
 	 * first name, the Roster name for the link (null off the Roster), the job or team in words.
 	 */
 	interests?: { person: string; rota: string | null; job: string }[];
+	/** Away dates the hub and the Sheet disagree on (AWAY_HUB on, rota.read): a count, no names. */
+	away?: number;
 	/**
 	 * Youth posts waiting on an approver (social.youth.approve, youth switch on): the maker's
 	 * first name per waiting post, and how many posted ones pick someone who left the OK list.
@@ -311,6 +315,15 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'plus'
 		});
 	}
+	if (q.away) {
+		out.push({
+			key: 'away',
+			title: `${n(q.away, 'away date differs', 'away dates differ')} between the hub and the Sheet`,
+			detail: 'Nothing changes on its own. Settle each one on the Away check.',
+			href: '/admin/away',
+			icon: 'calendar'
+		});
+	}
 	if (q.feedback) {
 		out.push({
 			key: 'feedback',
@@ -480,6 +493,8 @@ export interface QueueSource {
 	orderAlerts?: { title: string; detail: string }[];
 	/** Only read for people with `rota.read`. */
 	interests?: { person: string; rota: string | null; job: string }[];
+	/** Away dates the hub and the Sheet disagree on (AWAY_HUB on, rota.read): a count, no names. */
+	away?: number;
 	/** Only read for people with `social.youth.approve` while the youth switch is on. */
 	youth?: { waiting: string[]; endedPosted: number };
 }
@@ -533,6 +548,7 @@ export function queueInputFrom(
 		swaps: d.swaps ?? [],
 		orderAlerts: d.orderAlerts ?? [],
 		interests: d.interests ?? [],
+		away: d.away ?? 0,
 		youth: d.youth ?? { waiting: [], endedPosted: 0 }
 	};
 }

@@ -12,6 +12,8 @@ import { maybeSweepAdults } from '#lib/server/minors.js';
 import { runDuePageSchedules } from '#lib/server/page-schedule.js';
 import { queuePush } from '#lib/server/push-run.js';
 import { arrivalsOn } from '#lib/arrivals.js';
+import { awayHubOn } from '#lib/away-dates.js';
+import { maybeCheckAway } from '#lib/server/away-dates.js';
 import { maybeRecordDailyStats } from '#lib/server/stats.js';
 import { runCascades } from '#lib/server/cover-cascade.js';
 import { retryEnquiryEmails } from '#lib/server/enquiry-notify.js';
@@ -38,6 +40,9 @@ export const POST: RequestHandler = async ({ request }) => {
 		waitUntil(runDuePageSchedules(env.DB, new Date(), env.ADMIN_EMAILS));
 		// A failed enquiry email to the coordinators, tried again a few times (never throws).
 		waitUntil(retryEnquiryEmails(env.DB, env));
+		// Away dates, hub first (AWAY_HUB on): once a day, count where the hub and the Sheet
+		// differ. Changes nothing on either side, never throws.
+		waitUntil(maybeCheckAway(env.DB, awayHubOn(env)));
 		// Notifications to phones (off unless switched on): after the sync, so a change it just
 		// noticed goes now. Never throws.
 		queuePush();

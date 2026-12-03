@@ -65,6 +65,7 @@ The hub's `/admin/switches` (admins) shows a "Switching it on" card for phone no
 | `slim_rendered_` (rota commit `d235cce`)                          | Apps Script code                      | pushed 2026-11-23 | The three preview functions use the hub-built email first. Push it with the pull-back check when you are ready to try step 2                                                                                                                                                                                                                                               |
 | Contract 1.7 script push (Photo and Video)                        | Apps Script code and Sheet columns    | live 2026-11-23   | The Sheet gets optional Photo and Video columns and the script reads them (`../crestview-church/AV Rota/CREATIVE-SLOTS-HANDOFF.md`). The same script build carries the unpushed 1.6 slim-email work above, so pushing it turns on both: push with the pull-back check. Until then the hub treats Photo and Video as absent, and For you shows new shoots to the whole team |
 | `FORMS_IN_APP`                                                    | Hub Worker secret, `on` or absent     | on 2026-12-02     | `/my/check-in`, `/my/training`, `/my/problem` exist and the hub links to them instead of the Google Forms                                                                                                                                                                                                                                                                  |
+| `AWAY_HUB`                                                        | Hub Worker secret, `on` or absent     | absent            | Away dates are saved in the hub first, then sent to the Sheet; readers join both; `/admin/away` lists differences ("Away dates in the hub" below)                                                                                                                                                                                                                          |
 | `SITE_FORMS`                                                      | Apps Script property, `on` or absent  | on 2026-12-02     | The Sheet accepts `checkIn`, `trainingUpdate`, `reportProblem` from the hub                                                                                                                                                                                                                                                                                                |
 | `SITE_FORMS_TEST`                                                 | Apps Script property, `yes` or absent | absent            | Those three actions email the script's test address only                                                                                                                                                                                                                                                                                                                   |
 | `previewSlimWednesday`, `previewSlimFriday`, `previewSlimMonthly` | Apps Script functions, run by name    | never run         | Send the maintainer (the script's test address, nobody else) the short emails with real one-tap links                                                                                                                                                                                                                                                                      |
@@ -74,11 +75,27 @@ Both halves of the form switch must be on for a hub form to work: with `FORMS_IN
 `SITE_FORMS` off, the hub page says the feature is not switched on yet and offers the Google
 Form.
 
-## "I'm here": booth check-in (built, off)
+## "I'm here": booth check-in (`ARRIVALS` on since 2026-12-03)
 
 One switch, `ARRIVALS`, a Hub Worker secret that is either exactly `on` or absent (read by `arrivalsOn`, `src/lib/arrivals.ts`; not in `wrangler.jsonc`, like `FORMS_IN_APP`). Absent: no button on My Sundays or This Sunday, no "Here at the booth" card for coordinators, and `/my/here` and `/admin/setup/booth-code` are a plain 404.
 
 To turn it on: apply migration `0105`, then `wrangler secret put ARRIVALS` and enter `on`. Print the code from `/admin/switches` ("Booth check-in code") and put it up in the booth. Nothing else is needed: the Sheet is never written and nobody is emailed. Way back: delete the secret; the `arrivals` rows stay, unseen.
+
+## Away dates in the hub (`AWAY_HUB`, built 2026-12-03, off)
+
+One switch, `AWAY_HUB`, a Hub Worker secret that is either exactly `on` or absent (`awayHubOn`, `src/lib/away-dates.ts`; not in `wrangler.jsonc`). Absent: away dates live in the Sheet only, exactly as before; `away_dates` is never read, `/admin/away` is a 404 and the picker's hub saves (`?/days`, `?/stretch`, `?/end`, `?/weeks`) are 404s. README "Away dates in the hub" has what it does.
+
+To turn it on:
+
+1. Check migration `0126` is applied on the live database (`npx wrangler d1 migrations list DB --remote`; it went live with the deploy on 2026-12-03).
+2. `npx wrangler secret put AWAY_HUB` and enter `on`. No deploy is needed.
+3. Open `/admin/away`. Everything the Sheet already holds shows under "Only in the Sheet": press "Copy all into the hub" once. The list should then say the hub and the Sheet agree.
+4. Mark one of your own Sundays away on `/my/availability`, check the Sheet's Away cell, then take it back.
+5. Watch "Needs you" and `/admin/away` for a week. The nightly count lives in `away_checks`.
+
+Nothing is emailed by any of this: `setAway` and `setMyWishes` are the same Sheet actions My details already uses.
+
+Way back: `npx wrangler secret delete AWAY_HUB`. Readers go back to the Sheet's Away column at once; the hub's rows stay, unseen, and the Sheet keeps whatever it was sent. If the two drifted while it was on, turn it on again briefly and settle `/admin/away` first, or leave the Sheet as the truth.
 
 ## Roster and Setup edits (built 2026-12-02, contract 1.8)
 

@@ -3,6 +3,8 @@
 // they learn "signed in" from the readable cv_team hint cookie set here.
 import { building } from '$app/env';
 import { env } from 'cloudflare:workers';
+import { awayHubOn } from '#lib/away-dates.js';
+import { hubAway } from '#lib/server/away-store.js';
 import { isAuthPath } from 'better-auth/svelte-kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { can } from '#lib/capabilities.js';
@@ -28,6 +30,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.theme = null;
 	event.locals.text = null;
 	if (building) return resolve(event);
+
+	// Away dates, hub first: readers of the rota copy join the hub's rows only while the Worker
+	// secret AWAY_HUB is exactly "on" (src/lib/server/away-store.ts).
+	hubAway.set(awayHubOn(env));
 
 	// One-tap email links (go-links.ts): off without LINK_SECRET, and never cached or indexed.
 	const isGo = event.url.pathname.startsWith('/go/');
