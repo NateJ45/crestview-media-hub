@@ -31,7 +31,7 @@ export const TEAM_LABELS: Record<TeamId, string> = {
 	worship: 'Worship'
 };
 
-export const LEVEL_LABELS: Record<TeamLevel, string> = { member: 'Member', lead: 'Lead' };
+export const LEVEL_LABELS: Record<TeamLevel, string> = { member: 'Member', lead: 'Leader' };
 
 /** The levels a team has: AV has members only. */
 export function levelsOf(team: TeamId): readonly TeamLevel[] {
@@ -60,7 +60,7 @@ export function parseTeamRole(role: unknown): { team: TeamId; level: TeamLevel }
 
 export function teamRoleLabel(role: TeamRole): string {
 	const p = parseTeamRole(role)!;
-	return p.level === 'lead' ? `${TEAM_LABELS[p.team]} lead` : `${TEAM_LABELS[p.team]} member`;
+	return p.level === 'lead' ? `${TEAM_LABELS[p.team]} leader` : `${TEAM_LABELS[p.team]} member`;
 }
 
 /** Each old grant and the team role it becomes (editor and viewer stay grants). */

@@ -93,7 +93,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 				p.startsWith('/my/learn/c/'));
 		// And their own notifications (only the kinds their capabilities allow).
 		const notices = can(locals.roles, 'notices.read') && p.startsWith('/my/for-you');
-		// The Creative lead off the rota also gets the shoot board (shoots.read; each page and
+		// The Creative leader off the rota also gets the shoot board (shoots.read; each page and
 		// action checks it again).
 		const shoots = can(locals.roles, 'shoots.read') && p === '/my/shoots';
 		const social =

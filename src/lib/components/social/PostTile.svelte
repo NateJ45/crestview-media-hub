@@ -2,7 +2,7 @@
 	// One post card on the week planner (StageBoard draws the frame and the Move menu). The name
 	// opens the post card page; under it: the format, the day and where it goes, who is making
 	// it (first name only), the checklist in words and how many pictures or clips it carries.
-	// "I'll make it" when nobody is on it yet; "Next week" for the Creative lead on anything
+	// "I'll make it" when nobody is on it yet; "Next week" for the Creative leader on anything
 	// not yet posted. Calm throughout: no red, no countdown.
 	import { enhance } from '$app/forms';
 	import { Badge, Button } from '../ui/index.js';

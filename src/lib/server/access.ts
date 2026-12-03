@@ -186,7 +186,7 @@ export function landingFor(access: Pick<Access, 'role' | 'roles'>): string {
 	if (can(access.roles, 'staff.overview')) return '/admin/staff';
 	// The worship team (and the worship leader, who can also open the editors) land here.
 	if (can(access.roles, 'worship.enter')) return '/worship';
-	// The Creative lead off the rota: the social desk is their place.
+	// The Creative leader off the rota: the social desk is their place.
 	if (can(access.roles, 'social.manage')) return '/my/social';
 	// A youth creator or approver off the rota: the Youth board (the layout sends them to
 	// /welcome instead while the youth switch is off).

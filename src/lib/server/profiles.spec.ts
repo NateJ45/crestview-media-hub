@@ -83,7 +83,7 @@ describe('the team directory', () => {
 		const all = await directory();
 		const drew = all.find((p) => p.rota === 'Drew')!;
 		expect(drew).toMatchObject({ teams: ['creative'], leads: ['creative'] });
-		expect(drew.tags).toContain('Creative lead');
+		expect(drew.tags).toContain('Creative leader');
 		// The AV leader is on the AV team and leads it; an On rota volunteer is on AV.
 		expect(all.find((p) => p.rota === 'Pat')).toMatchObject({ leads: ['av'] });
 		expect(all.find((p) => p.rota === 'Pat')!.teams).toContain('av');
