@@ -159,6 +159,17 @@ export const FROZEN_CAPABILITIES: Record<string, readonly string[]> = {
 	'social.youth.approve': ['youthApprover', 'youth:lead', 'admin'],
 	/** Built alongside step 6 (youth follow-ups): the row it had on its branch before the merge. */
 	'social.youth.oversee': ['youthApprover', 'youth:lead', 'coordinator', 'admin'],
+	/** Built after step 6 (events rota, 2026-12-03): each row as it would have stood then. */
+	'events.read': ['volunteer', 'coordinator', 'admin'],
+	'events.manage': [
+		'coordinator',
+		'admin',
+		'creativeLead',
+		'creative:lead',
+		'worshipLead',
+		'worship:lead'
+	],
+	'events.all': ['coordinator', 'admin'],
 	/** Give the preacher's OK on a sermon clip (not used yet: the clip picker comes later). */
 	'clips.approve': ['coordinator', 'admin', 'creativeLead', 'creative:lead', 'viewer'],
 	/** The team directory (/my/team), member profiles and their pictures: the team only. */
