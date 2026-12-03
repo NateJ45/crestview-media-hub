@@ -54,7 +54,7 @@
 	/* The quiet button's own padding would indent its label from the text above it. */
 	.act {
 		margin-top: var(--s-1);
-		margin-inline-start: calc(var(--s-3) * -1);
+		margin-inline-start: calc(var(--s-4) * -1);
 	}
 	.act :global(.btn) {
 		min-height: 40px;

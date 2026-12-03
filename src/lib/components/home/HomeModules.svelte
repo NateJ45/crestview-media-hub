@@ -667,7 +667,7 @@
 	}
 	.note-actions {
 		/* The quiet button's own padding would indent its word from the text above. */
-		margin-inline-start: calc(var(--s-3) * -1);
+		margin-inline-start: calc(var(--s-4) * -1);
 	}
 	.note-body {
 		margin: 0;
@@ -772,6 +772,6 @@
 	}
 	/* A quiet button that starts a row (Take it back) puts its label on the text's left edge. */
 	.inv-acts :global(.btn.quiet:first-child) {
-		margin-inline-start: calc(var(--s-3) * -1);
+		margin-inline-start: calc(var(--s-4) * -1);
 	}
 </style>
