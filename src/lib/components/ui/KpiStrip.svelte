@@ -28,9 +28,9 @@
 
 <section class="kpis {extra}" aria-label={label} style:--n={items.length} data-tour={tour}>
 	<ul>
-		{#each items as k (k.label)}
+		{#each items as k, i (k.label)}
 			{@const d = kpiDot(k.tone)}
-			<li>
+			<li style:--k={Math.min(i, 6)}>
 				<svelte:element this={k.href ? 'a' : 'div'} href={k.href} class="kpi" class:link={!!k.href}>
 					<span class="value readout" use:countUp>{k.value}</span>
 					<span class="label">
@@ -77,6 +77,18 @@
 	li {
 		display: flex;
 		background: var(--sf);
+	}
+	/* Dashboards build in (DESIGN.md): on the first visit the cells rise one after another once
+	   the strip has started to arrive, and the numbers count up (`countUp`). */
+	:global(html[data-build='in']) li > :global(*) {
+		animation: kpi-in var(--build-rise) var(--ease-out) backwards;
+		animation-delay: calc(var(--bd, 0ms) + var(--build-data) * 0.5 + var(--k) * 50ms);
+	}
+	@keyframes kpi-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
 	}
 	.kpi {
 		flex: 1;

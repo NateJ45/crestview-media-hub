@@ -50,6 +50,8 @@ const home = (over: Partial<HomeData> = {}): HomeData => ({
 	together: { sundays: 4, posts: 3, lessons: 9, shoots: 1 },
 	helpCards: 3,
 	setUp: 'card',
+	resume: null,
+	nexts: [],
 	...over
 });
 
@@ -232,6 +234,20 @@ describe('what folds away', () => {
 		const got = ids(input(AV, 'arrive', duty));
 		for (const id of FOLDED) expect(got).not.toContain(id);
 		expect(got).toContain('sunday-arrive');
+	});
+	it('a real resume item shows on an ordinary day and never in a live phase', () => {
+		const item = {
+			kind: 'lesson' as const,
+			title: 'Mic check',
+			where: 'Sound basics',
+			href: '/my/learn',
+			progress: { done: 1, total: 4 }
+		};
+		expect(ids(input(AV, 'none', duty, { resume: item }))).toContain('resume');
+		for (const s of [duty, sunday()])
+			expect(ids(input(AV, 'during', s, { resume: item }))).not.toContain('resume');
+		expect(ids(input(COORD, 'during', sunday(), { resume: item }))).not.toContain('resume');
+		expect(ids(input(AV, 'arrive', duty, { resume: item }))).not.toContain('resume');
 	});
 	it('off duty and arriving keeps them', () => {
 		expect(ids(input(AV, 'arrive', sunday()))).toContain('new-since');

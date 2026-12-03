@@ -101,6 +101,32 @@ export interface HomeData {
 	helpCards: number;
 	/** "Get set up" and the phone hint, decided by the page as today. */
 	setUp: 'card' | 'install' | null;
+	/** Module 3: the last thing the person had open and has not finished (checked on load). */
+	resume: ResumeItem | null;
+	/** Module 3: candidate offers, from the loader; `resume.ts` orders and trims them. */
+	nexts: NextOffer[];
+}
+
+/** Something started and not finished, ready to carry on. Words are plain, never a gap. */
+export interface ResumeItem {
+	kind: 'lesson' | 'exam' | 'drill' | 'trainer';
+	/** What it is, in one line ("Mic check", "Sound basics final"). */
+	title: string;
+	/** Where it lives ("Sound basics", "Practice", "Sound desk trainer"). */
+	where: string;
+	href: string;
+	/** Lessons done in its course, when it has one. */
+	progress: { done: number; total: number } | null;
+}
+
+/** An offer for what to do next, worded as an offer. `interest` is the hook for step 4c. */
+export interface NextOffer {
+	kind: 'path' | 'lesson' | 'exam' | 'drill' | 'interest';
+	/** What it is, in a few words (the job is in the meta, not repeated here). */
+	text: string;
+	/** The quiet line under it ("Next in your Sound path"). */
+	meta?: string;
+	href: string;
 }
 
 export interface HomeInput {
@@ -119,6 +145,7 @@ export type ModuleView =
 	| { kind: 'greeting'; hello: string; name: string; line: string; welcome: boolean }
 	| { kind: 'next'; empty: boolean; fold?: 'ticket' }
 	| SundayView
+	| { kind: 'resume'; resume: ResumeItem | null; nexts: NextOffer[] }
 	| { kind: 'new-since'; items: NewItem[]; caughtUp: boolean }
 	| { kind: 'team-week'; blocks: TeamWeekBlock[] }
 	| { kind: 'together'; tiles: { label: string; value: number; word: string }[] }

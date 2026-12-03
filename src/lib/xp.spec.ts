@@ -159,6 +159,21 @@ describe('paths, training, Sundays, lessons', () => {
 		).toBe(10);
 	});
 
+	it('pays each uploaded shoot once, under its own source', () => {
+		const t = xpTotals(
+			xpEvents(
+				facts({
+					shoots: [
+						{ id: 's1', at: '2026-11-07T18:00:00Z' },
+						{ id: 's2', at: '2026-11-21T18:00:00Z' }
+					]
+				})
+			)
+		);
+		expect(t.total).toBe(2 * XP_SOURCES.shoot.points);
+		expect(t.bySource.shoot).toEqual({ points: 60, count: 2 });
+	});
+
 	it('Photo and Video are Trained when their path is finished, booth jobs follow the tab', () => {
 		expect(trainedLevel('photo', '', true)).toBe('Trained');
 		expect(trainedLevel('sound', '', true)).toBe('');
@@ -196,6 +211,14 @@ describe('levels', () => {
 		expect(LEVELS[0].at).toBe(0);
 		// The early levels are quick: the gap grows.
 		expect(LEVELS[1].at - LEVELS[0].at).toBeLessThan(LEVELS[9].at - LEVELS[8].at);
+	});
+
+	it('uses team titles that fit every team, not one desk', () => {
+		const titles = LEVELS.map((l) => l.title);
+		expect(new Set(titles).size).toBe(titles.length);
+		for (const t of titles) {
+			expect(t).not.toMatch(/operator|cable|board|show|production|director|camera|sound/i);
+		}
 	});
 
 	it('finds the level and the way to the next', () => {

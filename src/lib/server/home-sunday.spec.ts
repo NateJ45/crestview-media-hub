@@ -122,6 +122,8 @@ describe('what Sunday mode reads', () => {
 			recap: null,
 			together: { sundays: 0, posts: 0, lessons: 0, shoots: 0 },
 			helpCards: 0,
+			resume: null,
+			nexts: [],
 			setUp: null
 		} satisfies HomeData;
 		const person = {

@@ -20,7 +20,9 @@ npm run ui:space -- --url http://127.0.0.1:5393   # public spacing, after public
 Sidecar: `npm run check:realtime` and `npm run types:check:realtime`.
 
 Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
-`npx wrangler deploy`, then open the live URL and check it yourself.
+`npm run build` from the current `main`, then `npx wrangler deploy`, then open the live URL and
+check it yourself. `wrangler deploy` does not build: it ships whatever `.svelte-kit` holds, so a
+build made before merging `main` would roll back other people's work.
 
 ## Hard rules
 
@@ -57,8 +59,14 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 ## The switch and the address
 
-- The switch (prepared 2026-11-21, nothing on): `docs/SWITCH.md` is the checklist for turning on the short emails and hub forms; `docs/OWNERSHIP.md` (accounts and secrets by name) and `docs/ROTA-MASTER-PLAN.md` (plan only). Update SWITCH.md when a switch changes.
+- The switch (prepared 2026-11-21; hub forms and the short emails ON since 2026-12-02): `docs/SWITCH.md` is the checklist for turning on the short emails and hub forms; `docs/OWNERSHIP.md` (accounts and secrets by name) and `docs/ROTA-MASTER-PLAN.md` (plan only). Update SWITCH.md when a switch changes.
 - One address setting, `PUBLIC_ORIGIN` (wrangler `vars`, plus `EXTRA_ORIGINS`, `REALTIME_URL`), via `src/lib/server/origin.ts`. Never hard-code the `workers.dev` address in code; move steps are in `docs/DOMAIN.md`. Page titles and share tags go through `Seo.svelte`.
+
+## Roster and Setup from the hub (built 2026-12-02, contract 1.8)
+
+- Coordinators change the Roster and a few Setup cells without opening the Sheet: `/admin/roster` ("Add someone", and Edit per person: On rota status, last Sunday, email, services, most a month) and `/admin/setup` (service names and times, the swap date, "Add a special service"). Capabilities `roster.edit` and `setup.edit` (coordinators and admins, never editors, church staff or worship roles). README "Roster and Setup edits".
+- It is the Sheet's script that writes (`setRosterField`, `addRosterPerson`, `setSetupValue`, `addSpecialService`, `server/roster-setup.ts`), each with `expected`, never D1. **Never send** a phone, the Roster notes, Setup C9, C10 (coordinators: who may sign in) or C12 (extra recipients: who gets coordinator emails): those stay Sheet-only, and the script refuses them too. The person is always `locals.rota`.
+- Nothing writes on a keystroke: one Save per sheet, only changed fields are sent, a stale or refused answer shows beside its field and "Save again" expects what the Sheet holds now. The audit log never keeps an email address or a full name. Tests use placeholder names only.
 
 ## Rota sync (built 2026-11-21)
 
@@ -96,7 +104,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Inputs on pages with a submit-time re-render use `bind:value`, not `value=` (Svelte reset the typed email to the old value).
 - A local `.dev.vars` adds its keys to `wrangler types` output: move it aside before `npm run gen` or `types:check`.
 - Test sign-in emails go to Nathan's own Roster email only, never to volunteers.
-- `vite.config.ts` keeps `@sveltejs/kit` out of the SSR dep optimizer (otherwise `fail()` 500s in dev).
+- `vite.config.ts` keeps `@sveltejs/kit` out of the SSR dep optimizer (otherwise `fail()` 500s in dev) and lists the server deps it would otherwise find late in `ssr.optimizeDeps.include` (a late find reloads mid-request: 500s and a second Svelte copy, seen as HeroBlock `state_read_outside_render`). A new server dep that logs "optimized dependencies changed" on a cold start goes in that list.
 
 ## Checklists (built 2026-11-22)
 
@@ -184,6 +192,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Courses are `documents` kind `course` (`src/lib/courses.ts`, `src/lib/server/courses.ts`); lesson text is a guide with area `course` (`learn/<course>/<lesson>`), kept off the Guides home. README "Courses and Churchfront".
 - Quizzes are marked only on the server (`submitQuiz`); the browser gets `publicQuiz` until it submits. Lesson ids are permanent; progress (`course_progress`, `course_attempts`) is app-owned, untick never deletes, the person is always `locals.rota`. A failed quiz is calm, never red.
 - Questions (2026-12-01, README "Checks and final exams"): types `one`, `many` (exactly the right set), `order` (choices stored in the right order, shown shuffled, marked by the words); ids unique across the course. Lesson checks (`publicCheck`, `submitCheck`) store no tries and tick the lesson only on all right; a lesson with a check takes no reading tick. The final exam marks only the person's own unused `course_draws` row (`openDraw`), used once; keep `drawFits` and its tests. Answers and why never reach the browser before submit. Unchecked questions show "Some questions are being checked"; `/admin/courses/review` (`courses.review`; worship leaders only worship courses) ticks them through `tickChecked`. No cooldowns, no XP loss: course XP stays on the exam pass, a check pays only through its lesson tick.
+- Reading progress (2026-12-02, README "Reading progress"): `reading_progress` holds each person's furthest percent (only up), last block and `read_at` (set once) per guide or lesson, written only by `saveReading` (person from `locals`, `mayTrack` checks the page). Own numbers only; guide XP stays capped per day and lessons never pay twice.
 - A path step of kind `course` ticks itself on a pass and never moves the Training tab (`signedOff` is the only kind that does).
 - Never copy Churchfront's lessons or text into the hub or the repo: link to them. Course drafts live in `../crestview-church/Media/course-drafts`, seeded with `scripts/course-seed.mjs`; never commit them.
 
@@ -204,7 +213,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 ## Newcomer path and Feedback (built 2026-11-29)
 
-- README "Newcomer path" and "Feedback". Tables `newcomer_welcome`, `shadow_plans`, `feedback` are app-owned: nothing goes to the Sheet, nothing is emailed, nothing is deleted. The hub never writes the Roster.
+- README "Newcomer path" and "Feedback". Tables `newcomer_welcome`, `shadow_plans`, `feedback` are app-owned: nothing goes to the Sheet, nothing is emailed, nothing is deleted. The hub writes the Roster only through the contract 1.8 actions (see "Roster and Setup from the hub").
 - The newcomer, buddy and sender are always `locals.rota` (or the person key), never a form field. Volunteers see buddy and coordinator by first name only; "How was it?" is for coordinators (`newcomers.manage`).
 - Enquiry-to-Roster matching stays on the server (`enquiryTodos`) and returns only the Roster name; it needs `enquiries.read` and `rota.read`. Never show it to anyone else.
 - The pack's starting wording in `src/lib/first-sunday.ts` stays generic (public repo): real directions are typed into `/admin/first-sunday`.
@@ -228,7 +237,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Capabilities `gear.read`, `faults.report`, `gear.manage`, `faults.manage`, `panic.edit`; never the worship-only roles. Private notes are read only by `listGearPrivate`.
 - A fault never touches the Sheet or sends an email; the person is `locals.rota`; keep the per-person limits. Archive, never delete.
 - `/g/<id>` ids are printed on stickers: permanent. The route only redirects. The QR holds only the hub URL.
-- Gear is a Team nav item (`/my/gear`, `/my/help` under it), not an Academy tab. The Academy is job-first (2026-11-30, `docs/ACADEMY-PLAN.md`): four tabs, Home, My jobs, Library, Progress; `/my/help` is the one "Something's wrong?" door. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
+- Gear is a Team nav item (`/my/gear`), not an Academy tab; `/my/help` has its own row pinned to the sidebar foot with My details and Settings (`foot` items, the one card in `side-card.ts`, the church-time clock in `church-clock.ts`: always `CHURCH_TZ`, never hard-coded daylight saving dates; DESIGN.md "Sidebar foot"). The Academy is job-first (2026-11-30, `docs/ACADEMY-PLAN.md`): four tabs, Home, My jobs, Library, Progress; `/my/help` is the one "Something's wrong?" door. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
 
 ## Live Sunday mode (built 2026-11-29)
 
@@ -275,6 +284,7 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 - Never cross: first names only; new people only from the directory and not hidden; pictures only `isPublicReady`; posts show no maker; counts only, no ranking; nothing red, no zero tile. A live run shows modules 1, 2 and 9 only.
 - **Sunday mode** (4d, README "Home base", DESIGN.md "Sunday mode"): the phase comes only from `homePhase` in `service-day.ts` (never compare a time in a page or block); blocks live in `src/lib/home/sunday/`, one registered module per phase; on duty and in every `during` phase modules 3, 4, 5 and 8 fold away by registry key (`HIDDEN_ON_DAY`). "Show this home as of" (`?at=`, `rota.read` only, ignored otherwise) is read only: keep the write refusal in `hooks.server.ts` (`isPreviewWrite`), no marks, no live socket. "Not here yet" is neutral, only live things pulse, no GSAP.
 - `home_marks` (migration 0121) moves forward only, by POST `/my/home/mark` from the page, never a GET; the person is `personKey(locals)`.
+- Pick up where you left off (module 3): lessons and exams call `markResume` (`src/lib/learn-mark.ts`) once in `onMount`, drills and trainers only after a first press or key (`startsOn`), and any result finishes them; "Not now" hides the item (`resume-hide`); with an item the card ranks under the ticket, with only offers it is "Next up"; `POST /my/learn/mark` is POST only, the person is `personKey(locals)`, and `src/lib/server/home-resume.ts` stores a `resume` mark only for a real, visible, unfinished thing (`courseVisibleTo`, `practice.play`) and shows it only while unfinished (progress tables). Offers, never "You haven't ..."; no expiry, countdown or XP loss; worship-only see worship courses, youth only youth courses; `interest` offers are the 4c hook.
 
 ## Tours and tips (built 2026-11-29)
 
@@ -290,7 +300,7 @@ README "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules and how to 
 
 - XP, levels, badges, quests and moments in the Academy (`src/lib/xp.ts`, `badges.ts`, `rewards.ts`, `src/lib/server/xp.ts`, `components/game/`; DESIGN.md "Game layer"). XP is DERIVED from existing tables, never stored; the only stored thing is `xp_seen` (level and badges already celebrated, reward choice; only raised, never lowered).
 - **Never cross:** a volunteer sees only their own numbers (no leaderboard, ranking, comparison or feed of who earned what; do not build an opt-in board unasked). Nothing red for what a person has not done, nothing that expires, shames or counts down, no "you lost XP" (a failed quiz earns nothing and shows no loss). XP never touches the Sheet, the Training tab or who is on the rota: `signedOff` stays the only thing that moves training. Quizzes stay marked on the server.
-- Key people with `personKey` (worship-only `guest:<id>` get XP from worship courses only, no rota data). A new XP source or badge needs a row in `XP_SOURCES` or `BADGES` and a spec. Colours are the `--game-*` tokens beside an icon and a word; red and green stay status. Motion: transform, opacity and stroke only, fades under reduced motion, no GSAP.
+- Key people with `personKey` (worship-only `guest:<id>` get XP from worship courses and guides read, no rota data; shoots pay through the shoot board's uploaded claims). A new XP source or badge needs a row in `XP_SOURCES` or `BADGES` and a spec. Colours are the `--game-*` tokens beside an icon and a word; red and green stay status. Motion: transform, opacity and stroke only, fades under reduced motion, no GSAP.
 
 ## Document library
 

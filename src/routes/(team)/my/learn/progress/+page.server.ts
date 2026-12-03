@@ -11,7 +11,7 @@ import { can } from '#lib/capabilities.js';
 import { closeToEarning } from '#lib/badges.js';
 import { thanksFor } from '#lib/server/thanks.js';
 import { loadMyYear } from '#lib/server/my-dashboard.js';
-import { loadLearningProgress } from '#lib/server/learning-progress.js';
+import { loadLearningProgress, loadWhatsDone } from '#lib/server/learning-progress.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const who = (locals: App.Locals) => ({
@@ -26,17 +26,20 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
 	// The profile and the thanks list are independent reads: start both.
 	const today = todayIso();
-	const [p, thanks, year, learning] = await Promise.all([
+	const [p, thanks, year, learning, done] = await Promise.all([
 		loadXp(locals, env.DB, who(locals)),
 		// Your own thanks only; null where there is no such thing (church staff, worship).
 		can(locals.roles, 'thanks.receive') && locals.rota ? thanksFor(env.DB, locals.rota) : null,
 		// Your Sundays by month (the chart that used to sit on My Sundays); own numbers only.
 		locals.rota ? loadMyYear(env.DB, locals.rota, today) : null,
 		// Weekly rhythm and milestones (moved here from the courses, ACADEMY-PLAN phase 2).
-		loadLearningProgress(env.DB, locals.roles, personKey(locals)).catch(() => null)
+		loadLearningProgress(env.DB, locals.roles, personKey(locals)).catch(() => null),
+		// How much of each kind of content you have done and what is left (README "Reading progress").
+		loadWhatsDone(env.DB, locals.roles, personKey(locals)).catch(() => null)
 	]);
 	return {
 		learning,
+		done,
 		thanks,
 		year,
 		today,

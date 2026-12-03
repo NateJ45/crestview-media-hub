@@ -257,6 +257,8 @@ describe('what church staff may do', () => {
 			'team.enter',
 			'rota.read',
 			'rota.edit',
+			'roster.edit',
+			'setup.edit',
 			'enquiries.read',
 			'guides.edit',
 			'guides.publish',

@@ -9,8 +9,10 @@
 	// `{:else if}` block below.
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
+	import { invalidateAll } from '$app/navigation';
+	import { hideResumeItem } from '#lib/learn-mark.js';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
-	import { Card, ListRow } from '#lib/components/ui/index.js';
+	import { Button, Card, ListRow, ProgressBar } from '#lib/components/ui/index.js';
 	import { cellsFor, helloFor, type HomeModule } from '#lib/home/index.js';
 	import { shortDate } from '#lib/team.js';
 	import SundayMode from '#lib/components/home/SundayMode.svelte';
@@ -66,6 +68,7 @@
 			.find((v): v is Extract<HomeModule['view'], { kind: K }> => v.kind === kind);
 	const greeting = $derived(find('greeting'));
 	const nextView = $derived(find('next'));
+	const resumeView = $derived(find('resume'));
 	const newSince = $derived(find('new-since'));
 	const teamWeek = $derived(find('team-week'));
 	const together = $derived(find('together'));
@@ -141,6 +144,65 @@
 					{@render later()}
 				{:else if c.key === 'needs'}
 					<div class="needs">{@render needs()}</div>
+				{:else if c.key === 'resume' && resumeView}
+					<!-- Module 3: Continue beside the title (Mimo, MasterClass), a thin bar with words only
+					     once something is done (Netflix), then offers on the same left edge. Never "you
+					     haven't ...". With nothing unfinished the card is just "Next up". -->
+					<Card
+						sem="path"
+						title={resumeView.resume ? 'Pick up where you left off' : 'Next up'}
+						pad="flush"
+						tour="home-resume"
+					>
+						{#if resumeView.resume}
+							{@const r = resumeView.resume}
+							<div class="resume">
+								<div class="top">
+									<div class="who">
+										<p class="rk">
+											{r.kind === 'lesson' || r.kind === 'exam' ? `Course: ${r.where}` : r.where}
+										</p>
+										<h3 class="rt">{r.title}</h3>
+									</div>
+									<div class="go">
+										<!-- With the ticket's "I'll be there" on screen, Continue is the quiet-weight outline. -->
+										<Button
+											full
+											variant={nextView && !nextView.empty ? 'secondary' : 'primary'}
+											iconEnd="arrow-right"
+											href={r.href}
+										>
+											Continue
+										</Button>
+										<Button
+											size="sm"
+											variant="quiet"
+											onclick={async () => {
+												if (await hideResumeItem()) await invalidateAll();
+											}}
+										>
+											Not now
+										</Button>
+									</div>
+								</div>
+								{#if r.progress && r.progress.done > 0}
+									<ProgressBar
+										value={r.progress.done}
+										max={r.progress.total}
+										label="Lessons in this course"
+										unit="done"
+									/>
+								{/if}
+							</div>
+						{/if}
+						{#if resumeView.nexts.length}
+							<ul class="ui-list" class:after={!!resumeView.resume}>
+								{#each resumeView.nexts as n (n.href)}
+									<ListRow sem="path" title={n.text} meta={n.meta} href={n.href} />
+								{/each}
+							</ul>
+						{/if}
+					</Card>
 				{:else if c.key === 'new-since' && newSince}
 					<Card
 						sem="news"
@@ -330,6 +392,75 @@
 	.quiet {
 		margin: 0;
 		color: var(--ink2);
+	}
+	/* The same left edge as the offer rows below (ListRow pads with --card-pad). */
+	.resume {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+		padding: var(--s-3) var(--card-pad) var(--s-3);
+		container-type: inline-size;
+	}
+	.top {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+	.who {
+		min-width: 0;
+	}
+	.go {
+		display: grid;
+		gap: var(--s-2);
+	}
+	/* Wide enough: Continue sits beside the title, never a 960px bar. */
+	@container (min-width: 26rem) {
+		.top {
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: center;
+		}
+		.go {
+			grid-auto-flow: column;
+			align-items: center;
+		}
+	}
+	.rk {
+		margin: 0 0 var(--s-1);
+		font-size: var(--t-sm);
+		font-weight: 600;
+		color: var(--ink2);
+	}
+	/* "Not now" is the same quiet small button as on Get set up, with a real touch target and,
+	   stacked on a phone, its text on the card's left edge. */
+	.go :global(.btn.quiet) {
+		min-height: 40px;
+		justify-self: start;
+		margin-inline-start: calc(var(--s-3) * -1);
+	}
+	@media (pointer: coarse) {
+		.go :global(.btn.quiet) {
+			min-height: 44px;
+		}
+	}
+	@container (min-width: 26rem) {
+		.go :global(.btn.quiet) {
+			margin-inline-start: 0;
+		}
+	}
+	/* A little air between the label row and the bar at Large text. */
+	:global([data-text='large']) .resume :global(.pb) {
+		gap: var(--s-3);
+	}
+	.rt {
+		margin: 0;
+		font-size: var(--t-lg);
+		font-weight: 650;
+		line-height: 1.25;
+		color: var(--ink);
+		overflow-wrap: anywhere;
+	}
+	.ui-list.after {
+		border-top: 1px solid var(--ln);
 	}
 	.weeks {
 		display: grid;

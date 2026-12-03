@@ -10,6 +10,11 @@ import { reasonInfo } from './thanks.js';
 
 /** Practice drills: a one-off amount per drill passed, and a small capped amount each week. */
 export const PRACTICE_XP = { firstPass: 15, perRound: 5, roundsPerWeek: 3 } as const;
+/**
+ * A guide read to the end (README "Reading progress"). The percent comes from the browser, so
+ * it is small and only the first few of a day count.
+ */
+export const READING_XP = { perGuide: 5, guidesPerDay: 5 } as const;
 
 // ---------- sources ----------
 
@@ -24,8 +29,10 @@ export type XpSource =
 	| 'training'
 	| 'trained'
 	| 'sunday'
+	| 'shoot'
 	| 'drill'
 	| 'practice'
+	| 'guide'
 	| 'thanks';
 
 /** Where the points come from. `icon` and `hue` (a `--game-*` token) give each its look. */
@@ -91,6 +98,13 @@ export const XP_SOURCES: Record<
 		hue: 'slate',
 		how: 'Each Sunday you were on the rota'
 	},
+	shoot: {
+		label: 'Shoot uploaded',
+		points: 30,
+		icon: 'camera',
+		hue: 'bronze',
+		how: 'Each shoot you covered and uploaded'
+	},
 	drill: {
 		label: 'Drill passed',
 		points: PRACTICE_XP.firstPass,
@@ -105,6 +119,13 @@ export const XP_SOURCES: Record<
 		hue: 'sky',
 		how: 'Up to 3 rounds a week count'
 	},
+	guide: {
+		label: 'Guide read',
+		points: READING_XP.perGuide,
+		icon: 'book',
+		hue: 'sky',
+		how: 'Each guide read to the end, up to 5 a day'
+	},
 	thanks: {
 		label: 'Thanked',
 		points: 10,
@@ -116,6 +137,7 @@ export const XP_SOURCES: Record<
 
 export const XP_SOURCE_ORDER: readonly XpSource[] = [
 	'sunday',
+	'shoot',
 	'trained',
 	'training',
 	'path',
@@ -127,7 +149,8 @@ export const XP_SOURCE_ORDER: readonly XpSource[] = [
 	'lesson',
 	'thanks',
 	'drill',
-	'practice'
+	'practice',
+	'guide'
 ];
 
 /** The `--game-*` colour tokens in src/app.css (both themes). */
@@ -159,12 +182,16 @@ export interface XpFacts {
 	training: Partial<Record<TrainingJob, string>>;
 	/** Distinct service days served (YYYY-MM-DD), past ones only. */
 	sundays: string[];
+	/** Shoots the person covered and said they uploaded (live claims only). */
+	shoots: { id: string; at: string }[];
 	/** Practice drills played; `firstPassAt` and `cleanAt` are set once ('' until then). */
 	drills: { drill: string; firstPassAt: string; cleanAt: string }[];
 	/** Rounds finished per week (the Monday), for the capped weekly amount. */
 	practiceWeeks: { week: string; rounds: number }[];
 	/** Coordinator thanks that have not been archived. */
 	thanks: { id: string; reason: string; at: string }[];
+	/** Guides read to the end (course lessons left out), oldest first. */
+	guidesRead: { pageId: string; at: string }[];
 }
 
 export const emptyFacts = (): XpFacts => ({
@@ -174,9 +201,11 @@ export const emptyFacts = (): XpFacts => ({
 	courses: [],
 	training: {},
 	sundays: [],
+	shoots: [],
 	drills: [],
 	practiceWeeks: [],
-	thanks: []
+	thanks: [],
+	guidesRead: []
 });
 
 /**
@@ -337,6 +366,30 @@ export function xpEvents(f: XpFacts): XpEvent[] {
 			label: 'Practice'
 		});
 	}
+	// Guides read: each pays once, and only the first few of a day (oldest first) count.
+	const perDay = new Map<string, number>();
+	for (const g of [...f.guidesRead].sort((a, b) => a.at.localeCompare(b.at))) {
+		const day = g.at.slice(0, 10);
+		const n = perDay.get(day) ?? 0;
+		if (n >= READING_XP.guidesPerDay) continue;
+		perDay.set(day, n + 1);
+		out.push({
+			key: `guide:${g.pageId}`,
+			source: 'guide',
+			points: READING_XP.perGuide,
+			at: g.at,
+			label: 'Guide read'
+		});
+	}
+	for (const sh of f.shoots) {
+		out.push({
+			key: `shoot:${sh.id}`,
+			source: 'shoot',
+			points: XP_SOURCES.shoot.points,
+			at: sh.at,
+			label: 'Shoot uploaded'
+		});
+	}
 	for (const t of f.thanks) {
 		out.push({
 			key: `thanks:${t.id}`,
@@ -381,74 +434,56 @@ export interface LevelDef {
 	blurb: string;
 }
 
-/** Original broadcast-crew titles: the early levels come quickly, the later ones take a year. */
+/**
+ * Team titles that fit every team (AV, Creative, worship), not one desk: the early levels come
+ * quickly, the later ones take a year.
+ */
 export const LEVELS: readonly LevelDef[] = [
-	{ level: 1, title: 'Runner', at: 0, hue: 'slate', shape: 'disc', blurb: 'Welcome to the crew.' },
 	{
-		level: 2,
-		title: 'Cable Hand',
-		at: 50,
+		level: 1,
+		title: 'Newcomer',
+		at: 0,
 		hue: 'slate',
 		shape: 'disc',
-		blurb: 'Hands on the gear.'
+		blurb: 'Welcome to the team.'
 	},
-	{
-		level: 3,
-		title: 'Operator',
-		at: 150,
-		hue: 'sky',
-		shape: 'square',
-		blurb: 'Running a station.'
-	},
+	{ level: 2, title: 'Learner', at: 50, hue: 'slate', shape: 'disc', blurb: 'Finding your feet.' },
+	{ level: 3, title: 'Crew', at: 150, hue: 'sky', shape: 'square', blurb: 'Part of the Sunday.' },
 	{
 		level: 4,
-		title: 'Board Operator',
+		title: 'Regular',
 		at: 300,
 		hue: 'sky',
 		shape: 'square',
-		blurb: 'Steady on a desk.'
+		blurb: 'Steady week to week.'
 	},
-	{
-		level: 5,
-		title: 'Senior Operator',
-		at: 500,
-		hue: 'iris',
-		shape: 'hex',
-		blurb: 'The one others ask.'
-	},
-	{ level: 6, title: 'Shift Lead', at: 800, hue: 'iris', shape: 'hex', blurb: 'Holding the room.' },
+	{ level: 5, title: 'Mainstay', at: 500, hue: 'iris', shape: 'hex', blurb: 'The one others ask.' },
+	{ level: 6, title: 'Mentor', at: 800, hue: 'iris', shape: 'hex', blurb: 'Bringing others on.' },
 	{
 		level: 7,
-		title: 'Technical Lead',
+		title: 'Specialist',
 		at: 1200,
 		hue: 'orchid',
 		shape: 'octagon',
-		blurb: 'Fixing it fast.'
+		blurb: 'Knows it inside out.'
 	},
 	{
 		level: 8,
-		title: 'Show Caller',
+		title: 'Lead',
 		at: 1800,
 		hue: 'orchid',
 		shape: 'octagon',
-		blurb: 'Calling the cues.'
+		blurb: 'Holding the room.'
 	},
 	{
 		level: 9,
-		title: 'Director',
+		title: 'Anchor',
 		at: 2600,
 		hue: 'gold',
 		shape: 'crest',
-		blurb: 'Shaping the service.'
+		blurb: 'Keeps it all steady.'
 	},
-	{
-		level: 10,
-		title: 'Head of Production',
-		at: 3600,
-		hue: 'gold',
-		shape: 'crest',
-		blurb: 'The whole picture.'
-	}
+	{ level: 10, title: 'Pillar', at: 3600, hue: 'gold', shape: 'crest', blurb: 'The whole picture.' }
 ];
 
 export const MAX_LEVEL = LEVELS[LEVELS.length - 1].level;

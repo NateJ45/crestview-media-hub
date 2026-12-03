@@ -7,6 +7,7 @@ import { greeting } from './greeting.js';
 import { help } from './help.js';
 import { newSince } from './new-since.js';
 import { nextSunday } from './next-sunday.js';
+import { resume } from './resume.js';
 import { setUp } from './set-up.js';
 import { teamWeek } from './team-week.js';
 import { together } from './together.js';
@@ -20,6 +21,7 @@ export const REGISTRY: readonly ModuleDef[] = [
 	sundayDuring,
 	sundayAfter,
 	nextSunday,
+	resume,
 	newSince,
 	teamWeek,
 	together,

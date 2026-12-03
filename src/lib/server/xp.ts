@@ -39,6 +39,8 @@ import { passedCourses, lessonTitles } from './courses.js';
 import { livePaths, progressFor, trainingRow } from './training-paths.js';
 import { drillResults, practiceWeeks } from './practice.js';
 import { thanksFor } from './thanks.js';
+import { guidesRead } from './reading.js';
+import { shootsUploaded } from './shoots.js';
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 const SLOT_COLUMNS = SLOT_KEYS.map(snake);
@@ -101,11 +103,20 @@ export async function loadXpFacts(db: D1Database, who: XpWho): Promise<XpBundle>
 		: null;
 	const thanksRead =
 		who.rota && can(who.roles, 'thanks.receive') ? thanksFor(db, who.rota, 1000) : null;
-	const [course, rotaData, practiceData, thanks] = await Promise.all([
+	// Guides read to the end (README "Reading progress"): the person's own rows only.
+	const readingRead = can(who.roles, 'guides.read')
+		? guidesRead(db, who.person).catch(() => [])
+		: null;
+	// Shoots covered and uploaded (README "Shoot board"): claims are keyed by the rota name.
+	const shootsRead =
+		who.rota && can(who.roles, 'shoots.read') ? shootsUploaded(db, who.rota).catch(() => []) : null;
+	const [course, rotaData, practiceData, thanks, reads, shoots] = await Promise.all([
 		loadCourses(db, who.roles, who.person),
 		rotaReads,
 		practiceReads,
-		thanksRead
+		thanksRead,
+		readingRead,
+		shootsRead
 	]);
 	const slugs = new Set(course.courses.map((c) => c.slug));
 	const meta = new Map(course.courses.map((c) => [c.slug, c.meta]));
@@ -160,6 +171,8 @@ export async function loadXpFacts(db: D1Database, who: XpWho): Promise<XpBundle>
 		facts.sundays = sundays;
 	}
 
+	if (reads) facts.guidesRead = reads;
+	if (shoots) facts.shoots = shoots;
 	// Practice and thanks: the person's own rows only. Neither ever touches training.
 	if (practiceData) {
 		const [drills, weeks] = practiceData;
