@@ -5,6 +5,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # TypeScript 7 (native) has no JS compiler API, which SvelteKit and svelte-check need
+      # (tried 2026-12-03: "typescript_compiler_api_missing"). Revisit when they support it.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
