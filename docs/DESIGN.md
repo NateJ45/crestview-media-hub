@@ -590,6 +590,7 @@ ancestor of a `backdrop-filter`; write `-webkit-backdrop-filter` first.
   `data-no-fade` on a picture or a parent opts out, as does a public hero (`data-vt-hero`). No
   component needs code for it; reduced motion shows pictures as they arrive. Field errors rise in
   like other messages.
+- **Boxes and bars.** Ticking a checkbox or radio presses it in and springs back (scale only, under your own press, never on load; the browser still draws the tick). A bar or column whose size comes from a style binding (practice rounds, charts, coverage) eases to the new size over `--dur-move`; reduced motion jumps.
 - **Controls never hop.** A row of controls whose widths change with what is picked (a job
   set that grows or shrinks with the service) must not share a wrapping row with the title:
   `SlimHeader stackEnd` gives `end` a row of its own at every width. Inside it the order is fixed,

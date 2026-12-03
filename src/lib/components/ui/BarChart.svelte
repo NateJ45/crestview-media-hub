@@ -260,6 +260,7 @@
 		background: color-mix(in srgb, var(--c) 55%, var(--sf));
 		transform-origin: bottom;
 		animation: grow var(--dur-3) var(--ease-out) both;
+		transition: height var(--dur-move) var(--ease-out);
 		animation-delay: calc(var(--i) * 30ms);
 	}
 	.current .bar,
@@ -347,6 +348,7 @@
 	@media (prefers-reduced-motion: reduce) {
 		.bar {
 			animation: none;
+			transition: none;
 		}
 	}
 </style>

@@ -854,6 +854,20 @@ a {
 		opacity: 0;
 	}
 }
+/* Ticking a box or picking a radio presses in and springs back. The browser still draws the box
+   and its tick (so the state always shows); only its scale moves, and only under your own press,
+   never on load. Hidden inputs behind custom controls (Segmented) are not seen. */
+@media (prefers-reduced-motion: no-preference) {
+	:where(input[type='checkbox'], input[type='radio']) {
+		transition:
+			scale var(--dur-2) var(--press),
+			outline-offset var(--dur-1) var(--press);
+	}
+	:where(input[type='checkbox'], input[type='radio']):active {
+		scale: 0.85;
+		transition-duration: var(--dur-1);
+	}
+}
 /* Closed dialogs and popovers that have no motion of their own fade their backdrop. */
 @media (prefers-reduced-motion: no-preference) {
 	:where(dialog)::backdrop {
