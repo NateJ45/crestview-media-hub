@@ -2,7 +2,12 @@
 	// "You will never be guessing" as three cards (polish round, stream 3, 2026-12-02): the dark
 	// path band with the heading left and the lede right, then one card per step (watch, shadow,
 	// run it). Each card's picture is an approved photo, dimmed, with the matching hub screen
-	// rising out of its foot in the generic phone (`cardScreens`: lesson, path, This Sunday).
+	// rising out of its foot in the generic phone (`cardScreens`: lesson, path, This Sunday),
+	// then the step's words and up to three "what you get" lines (`points`, 2026-12-03).
+	// Below the cards, "Inside the app" (2026-12-03, the block's `tour`): a list of up to six
+	// hub features drives one big phone (tabs; arrow keys move between them). From 1024px the
+	// list sits left with every feature's words and the phone right; narrower, the list is a
+	// grid of short names above the phone and the chosen feature's words sit under it.
 	// The phones are drawn from placeholder data, never the hub's own. The band keeps its
 	// rounded top and runs straight on into "Your first Sunday" (the stack), which closes the
 	// story with the rounded bottom. Cards rise in once as they arrive; with no script or with
@@ -14,10 +19,8 @@
 	import { mediaRef, resolvePhoto } from '#lib/blocks/photos.js';
 	import type { HubPreviewBlock, HubScreen } from '#lib/blocks/types.js';
 	import DeviceFrame from '#lib/components/public/DeviceFrame.svelte';
-	import PreviewBadges from '#lib/components/public/preview/PreviewBadges.svelte';
-	import PreviewLesson from '#lib/components/public/preview/PreviewLesson.svelte';
-	import PreviewPath from '#lib/components/public/preview/PreviewPath.svelte';
-	import PreviewThisSunday from '#lib/components/public/preview/PreviewThisSunday.svelte';
+	import PreviewScreen from '#lib/components/public/preview/PreviewScreen.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { photos, photoSrc, photoSrcset } from '#lib/content/photos.js';
 	import { previewFixture } from '#lib/content/preview-fixture.js';
 
@@ -37,6 +40,32 @@
 	);
 	const pad = (n: number) => String(n).padStart(2, '0');
 
+	// Inside the app.
+	const tour = $derived(block.tour ?? []);
+	const tourId = $derived(`${block.id}-tour`);
+	let cur = $state(0);
+	const active = $derived(tour[Math.min(cur, tour.length - 1)]);
+	const tabs: HTMLButtonElement[] = $state([]);
+	function pick(i: number, focus = false) {
+		const n = tour.length;
+		if (!n) return;
+		cur = (i + n) % n;
+		if (focus) tabs[cur]?.focus();
+	}
+	function onKey(e: KeyboardEvent) {
+		const go: Record<string, number> = {
+			ArrowDown: cur + 1,
+			ArrowRight: cur + 1,
+			ArrowUp: cur - 1,
+			ArrowLeft: cur - 1,
+			Home: 0,
+			End: tour.length - 1
+		};
+		if (!(e.key in go)) return;
+		e.preventDefault();
+		pick(go[e.key], true);
+	}
+
 	let grid = $state<HTMLElement>();
 	let shown = $state(false);
 	onMount(() => {
@@ -53,13 +82,6 @@
 		return () => io.disconnect();
 	});
 </script>
-
-{#snippet screen(kind: HubScreen)}
-	{#if kind === 'path'}<PreviewPath />
-	{:else if kind === 'lesson'}<PreviewLesson />
-	{:else if kind === 'badges'}<PreviewBadges />
-	{:else}<PreviewThisSunday />{/if}
-{/snippet}
 
 <section class="band edge-top-before" id={block.id} aria-labelledby={headId} data-joined>
 	<header class="head">
@@ -88,7 +110,7 @@
 					{#if kind}
 						<div class="phone">
 							<DeviceFrame label={previewFixture.describe[kind]}>
-								{@render screen(kind)}
+								<PreviewScreen {kind} />
 							</DeviceFrame>
 						</div>
 					{/if}
@@ -96,9 +118,66 @@
 				<p class="num" aria-hidden="true">{pad(i + 1)}</p>
 				<h3 class="pub-title">{step.title}</h3>
 				<p class="text">{step.text}</p>
+				{#if step.points?.length}
+					<ul class="points">
+						{#each step.points as point (point)}
+							<li><span class="tick"><Icon name="check" size={14} stroke={2.5} /></span>{point}</li>
+						{/each}
+					</ul>
+				{/if}
 			</li>
 		{/each}
 	</ol>
+
+	{#if tour.length && active}
+		<div class="tour">
+			{#if block.tourTitle}<h3 class="tour-title pub-title" id="{tourId}-h">
+					{block.tourTitle}
+				</h3>{/if}
+			<div class="tour-body">
+				<div
+					class="tabs"
+					role="tablist"
+					aria-orientation="vertical"
+					aria-labelledby={block.tourTitle ? `${tourId}-h` : undefined}
+					tabindex="-1"
+					onkeydown={onKey}
+				>
+					{#each tour as item, i (i)}
+						<button
+							bind:this={tabs[i]}
+							type="button"
+							role="tab"
+							id="{tourId}-t{i}"
+							aria-selected={i === cur}
+							aria-controls="{tourId}-p"
+							tabindex={i === cur ? 0 : -1}
+							class="tab"
+							class:on={i === cur}
+							onclick={() => pick(i)}
+						>
+							<span class="ti"><Icon name={previewFixture.icons[item.screen]} size={18} /></span>
+							<span class="tt">{item.title}</span>
+							<span class="tx">{item.text}</span>
+						</button>
+					{/each}
+				</div>
+				<div class="stage" role="tabpanel" id="{tourId}-p" aria-labelledby="{tourId}-t{cur}">
+					<div class="big">
+						<DeviceFrame label={previewFixture.describe[active.screen]}>
+							{#each tour as item, i (i)}
+								<div class="layer" class:on={i === cur}><PreviewScreen kind={item.screen} /></div>
+							{/each}
+						</DeviceFrame>
+					</div>
+					<p class="cap" aria-hidden="true">
+						<strong>{active.title}.</strong>
+						{active.text}
+					</p>
+				</div>
+			</div>
+		</div>
+	{/if}
 
 	{#if block.note}<p class="note">{block.note}</p>{/if}
 </section>
@@ -221,10 +300,172 @@
 		color: var(--pub-quiet-on-stage);
 		text-wrap: pretty;
 	}
+	/* What you get at this step: short lines, a tick beside each, divided by hairlines. */
+	.points {
+		display: grid;
+		margin-top: var(--s-2);
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid color-mix(in srgb, var(--pub-on-stage) 14%, transparent);
+	}
+	.points li {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		align-items: start;
+		gap: var(--s-2);
+		padding-block: var(--s-2);
+		font-size: var(--t-sm);
+		line-height: 1.45;
+		color: var(--pub-on-stage);
+		border-bottom: 1px solid color-mix(in srgb, var(--pub-on-stage) 14%, transparent);
+	}
+	.points li:last-child {
+		border-bottom: 0;
+		padding-bottom: 0;
+	}
+	.tick {
+		display: grid;
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		margin-top: -1px;
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--pub-accent) 26%, var(--pub-stage));
+		color: var(--pub-on-stage);
+	}
 	.note {
 		margin: 0;
 		font-size: var(--t-sm);
 		color: var(--pub-quiet-on-stage);
+	}
+
+	/* Inside the app: a list of features drives one big phone. */
+	.tour {
+		display: grid;
+		gap: var(--pub-stack-1);
+		margin-top: var(--pub-stack-1);
+		min-width: 0;
+	}
+	.tour-body {
+		display: grid;
+		gap: var(--pub-grid-gap);
+		padding: var(--s-3);
+		border-radius: calc(var(--r-xl) + 8px);
+		background: color-mix(in srgb, var(--pub-on-stage) 6%, var(--pub-stage));
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pub-on-stage) 12%, transparent);
+		min-width: 0;
+	}
+	/* Two short names a row where they fit whole, else one (320px, or Large text). */
+	.tabs {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+		gap: var(--s-1);
+		min-width: 0;
+	}
+	.tabs:focus {
+		outline: none;
+	}
+	.tab {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+		column-gap: var(--s-2);
+		min-height: 44px;
+		padding: var(--s-3);
+		border: 0;
+		border-radius: var(--r-lg);
+		background: transparent;
+		color: var(--pub-quiet-on-stage);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		transition:
+			background-color var(--dur-2) ease,
+			color var(--dur-2) ease,
+			box-shadow var(--dur-2) ease;
+	}
+	.tab:hover {
+		background: color-mix(in srgb, var(--pub-on-stage) 6%, transparent);
+		color: var(--pub-on-stage);
+	}
+	.tab:focus-visible {
+		outline: 2px solid var(--pub-on-stage);
+		outline-offset: 2px;
+	}
+	.tab.on {
+		background: color-mix(in srgb, var(--pub-on-stage) 11%, transparent);
+		box-shadow: inset 3px 0 0 var(--pub-accent);
+		color: var(--pub-on-stage);
+	}
+	.ti {
+		display: grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		border-radius: var(--r-md);
+		background: color-mix(in srgb, var(--pub-on-stage) 9%, transparent);
+	}
+	.tab.on .ti {
+		background: var(--pub-accent);
+		color: #fff;
+	}
+	.tt {
+		font-size: var(--t-base, 1rem);
+		font-weight: 650;
+		line-height: 1.25;
+		overflow-wrap: break-word;
+		hyphens: manual;
+	}
+	/* Narrow: the short names only; the chosen feature's words sit under the phone. */
+	.tx {
+		display: none;
+	}
+	.stage {
+		display: grid;
+		justify-items: center;
+		align-content: start;
+		gap: var(--s-4);
+		padding: var(--s-4) var(--s-2) var(--s-3);
+		min-width: 0;
+	}
+	.big {
+		--frame-w: 100%;
+		width: min(270px, 74%);
+	}
+	.layer {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(10px);
+		transition:
+			opacity var(--dur-3) ease,
+			transform var(--dur-3) var(--ease-out),
+			visibility 0s linear var(--dur-3);
+	}
+	.layer.on {
+		opacity: 1;
+		visibility: visible;
+		transform: none;
+		transition-delay: 0s;
+	}
+	.cap {
+		margin: 0;
+		max-width: 30em;
+		font-size: var(--t-base, 1rem);
+		line-height: 1.5;
+		text-align: center;
+		color: var(--pub-quiet-on-stage);
+		text-wrap: pretty;
+	}
+	.cap strong {
+		color: var(--pub-on-stage);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.layer {
+			transform: none;
+			transition: none;
+		}
 	}
 
 	/* Arriving: each card rises, then its phone slides up into place. Hidden only with scripts on
@@ -259,6 +500,11 @@
 		}
 	}
 
+	@media (min-width: 640px) {
+		.tabs {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
 	@media (min-width: 640px) and (max-width: 1023.98px) {
 		.cards {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -284,6 +530,50 @@
 		}
 		.cards {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		/* Wide: the list with every feature's words on the left, the phone on the right. */
+		.tour-body {
+			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+			align-items: center;
+			padding: var(--s-3);
+		}
+		.tabs {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-1);
+		}
+		.tab {
+			grid-template-columns: auto minmax(0, 1fr);
+			grid-template-rows: auto auto;
+			align-items: start;
+			row-gap: 2px;
+			padding: var(--s-3) var(--s-4);
+		}
+		.ti {
+			grid-row: 1 / span 2;
+			width: 40px;
+			height: 40px;
+		}
+		.tt {
+			font-size: var(--t-lg, 1.125rem);
+		}
+		.tx {
+			display: block;
+			grid-column: 2;
+			font-size: var(--t-base, 1rem);
+			line-height: 1.45;
+			color: var(--pub-quiet-on-stage);
+		}
+		.tab.on .tx {
+			color: color-mix(in srgb, var(--pub-on-stage) 85%, transparent);
+		}
+		.stage {
+			padding-block: var(--s-4);
+		}
+		.big {
+			width: min(290px, 100%);
+		}
+		.cap {
+			display: none;
 		}
 	}
 </style>

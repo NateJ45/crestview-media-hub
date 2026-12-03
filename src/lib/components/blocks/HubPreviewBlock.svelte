@@ -22,10 +22,7 @@
 	} from '#lib/blocks/hub-preview.js';
 	import type { HubPreviewBlock, HubScreen } from '#lib/blocks/types.js';
 	import DeviceFrame from '#lib/components/public/DeviceFrame.svelte';
-	import PreviewBadges from '#lib/components/public/preview/PreviewBadges.svelte';
-	import PreviewLesson from '#lib/components/public/preview/PreviewLesson.svelte';
-	import PreviewPath from '#lib/components/public/preview/PreviewPath.svelte';
-	import PreviewThisSunday from '#lib/components/public/preview/PreviewThisSunday.svelte';
+	import PreviewScreen from '#lib/components/public/preview/PreviewScreen.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import HubPreviewCards from './parts/HubPreviewCards.svelte';
 	import { previewFixture } from '#lib/content/preview-fixture.js';
@@ -141,12 +138,7 @@
 	}
 </script>
 
-{#snippet screen(kind: HubScreen)}
-	{#if kind === 'path'}<PreviewPath />
-	{:else if kind === 'lesson'}<PreviewLesson />
-	{:else if kind === 'badges'}<PreviewBadges />
-	{:else}<PreviewThisSunday />{/if}
-{/snippet}
+{#snippet screen(kind: HubScreen)}<PreviewScreen {kind} />{/snippet}
 
 {#snippet phone()}
 	<div class="frame">
