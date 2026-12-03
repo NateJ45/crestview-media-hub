@@ -10,6 +10,7 @@ import { imageSize } from '#lib/editor/image-size.js';
 import {
 	AVATAR_MIMES,
 	byDirectoryOrder,
+	withSurname,
 	EMPTY_TEXT,
 	faceKey,
 	isEmblem,
@@ -26,6 +27,13 @@ import { contactLocked, minorKey, teamPhotoAllowed } from '#lib/minors.js';
 import type { Person } from '#lib/rota-types.js';
 import { parseCoordinators } from './access.js';
 import { audit, getMeta, listPeople, listTraining, todayIso } from './db.js';
+import {
+	resolveStaff,
+	STAFF_KIND,
+	STAFF_SLUG,
+	staffPhotoFor,
+	type StaffMember
+} from '#lib/church-staff.js';
 import { minorsNow, sharingIsLocked, type MinorSummary } from './minors.js';
 import { listGrants } from './role-grants.js';
 import { listTeamMembers } from './team-members.js';
@@ -386,13 +394,48 @@ function teamFace(p: Profile, minor: MinorSummary | undefined): Face | null {
 		: face;
 }
 
-/** Every chosen avatar, for signed-in team pages only (never a public page). */
+/** The published Church staff list, or none (never throws). */
+async function publishedStaff(db: D1Database): Promise<StaffMember[]> {
+	try {
+		const row = await db
+			.prepare(
+				`SELECT published_meta AS meta FROM documents
+				 WHERE kind = ? AND slug = ? AND status = 'published'`
+			)
+			.bind(STAFF_KIND, STAFF_SLUG)
+			.first<{ meta: string | null }>();
+		return row?.meta ? resolveStaff(JSON.parse(row.meta)) : [];
+	} catch {
+		return [];
+	}
+}
+
+/**
+ * Every chosen avatar, for signed-in team pages only (never a public page). A Roster person
+ * with no picture of their own who is on the published Church staff list gets that photo
+ * (`staff` face). Never for anyone the minors list holds, nor over a hidden picture.
+ */
 export async function loadFaces(db: D1Database, today = todayIso()): Promise<Faces> {
 	const out: Faces = {};
-	const [profiles, minors] = await Promise.all([listProfiles(db), minorsNow(db, today)]);
+	const [profiles, minors, people, staff] = await Promise.all([
+		listProfiles(db),
+		minorsNow(db, today),
+		listPeople(db).catch(() => [] as Person[]),
+		publishedStaff(db)
+	]);
+	const hidden = new Set<string>();
 	for (const p of profiles) {
+		if (p.pictureHidden) hidden.add(faceKey(p.person));
 		const face = teamFace(p, minors.get(minorKey(p.person)));
 		if (face) out[faceKey(p.person)] = face;
+	}
+	if (!staff.length) return out;
+	for (const p of people) {
+		const key = faceKey(p.rota);
+		if (out[key]?.kind === 'photo' || out[key]?.kind === 'emblem') continue;
+		if (hidden.has(key) || minors.has(minorKey(p.rota))) continue;
+		const id = staffPhotoFor(p, staff);
+		if (id) out[key] = { kind: 'staff', id };
 	}
 	return out;
 }
@@ -488,7 +531,8 @@ export async function loadDirectory(
 			const locked = contactLocked(minor && { sharing: minor.sharing.value });
 			return {
 				rota: p.rota,
-				name: words.displayName || p.rota,
+				// Everyone alike: a name that differed for under-18s would tell who they are.
+				name: withSurname(words.displayName || p.rota, p.full),
 				you: faceKey(p.rota) === faceKey(viewer.person),
 				coordinator,
 				tags,

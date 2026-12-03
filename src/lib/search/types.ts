@@ -59,7 +59,13 @@ export interface SearchItem {
 }
 
 /** What a `run` action does: set the look or the text size at once, no reload. */
-export const PALETTE_RUNS = ['theme-dark', 'theme-light', 'text-large', 'text-standard'] as const;
+export const PALETTE_RUNS = [
+	'theme-dark',
+	'theme-light',
+	'text-large',
+	'text-standard',
+	'text-compact'
+] as const;
 export type PaletteRun = (typeof PALETTE_RUNS)[number];
 
 export interface SearchResult extends SearchItem {

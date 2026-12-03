@@ -5,7 +5,7 @@
 	// bottom corners, and the footer's two bands come down into place from under it. No pin and no
 	// smooth-scroll library: one rAF-coalesced scroll handler writes transforms only. Reduced
 	// motion, Save-Data or no script: no shrink, everything in place. Top band: who the team is and
-	// the quiet pair of links (the team's way in and the church's site). Bottom band: the wordmark,
+	// the quiet links (the team's way in, the church's site, and Privacy once that page is published). Bottom band: the wordmark,
 	// then Appearance and Text size. It repeats neither the Dock nor the Menu. DESIGN.md "Public shell".
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -105,6 +105,13 @@
 						<span>Crestview Presbyterian Church<Icon name="arrow-right" size={18} /></span>
 					</a>
 				</li>
+				{#if page.data.privacyLive}
+					<li>
+						<a href="/privacy" aria-current={page.url.pathname === '/privacy' ? 'page' : undefined}>
+							<span>Privacy</span>
+						</a>
+					</li>
+				{/if}
 			</ul>
 		</nav>
 	</div>

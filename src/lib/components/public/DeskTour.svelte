@@ -162,7 +162,11 @@
 			<p class="what">{desk.what}</p>
 			<p class="one">
 				<span class="ring" aria-hidden="true">{keySpot.n}</span>
-				<span><strong>The one button that matters: {keySpot.title}.</strong> {keySpot.text}</span>
+				<!-- Names it and points at its number: the list says what it does, once. -->
+				<span>
+					<strong>The one button that matters: {keySpot.title}.</strong> It is number {keySpot.n}
+					in the list.
+				</span>
 			</p>
 			<ol class="spots">
 				{#each desk.spots as s (s.n)}

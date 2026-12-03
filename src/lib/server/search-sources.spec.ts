@@ -103,7 +103,7 @@ describe('buildSearchIndex', () => {
 		});
 		const { items } = await index(['volunteer'], 'Sam');
 		const pat = items.find((i) => i.key === 'member:Pat')!;
-		expect(pat.title).toBe('Patty');
+		expect(pat.title).toBe('Patty Example');
 		expect(everything(items)).not.toMatch(/555|@example\.com/);
 		// The worship team has no directory at all.
 		const worship = (await index(['guest', 'worship'], 'Robin')).items;
@@ -300,7 +300,13 @@ describe('palette actions', () => {
 	it('gives everyone the look actions as browser runs, not links', async () => {
 		const staff = await index(['guest', 'viewer'], null);
 		const runs = staff.items.filter((i) => i.run).map((i) => i.run);
-		expect(runs).toEqual(['theme-dark', 'theme-light', 'text-large', 'text-standard']);
+		expect(runs).toEqual([
+			'theme-dark',
+			'theme-light',
+			'text-large',
+			'text-standard',
+			'text-compact'
+		]);
 	});
 });
 

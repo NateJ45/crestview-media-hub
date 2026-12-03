@@ -5,6 +5,7 @@ import { jobIcon, jobTime, tabFromHash } from './jobs';
 import {
 	guideLength,
 	guideMeta,
+	guideNote,
 	guides,
 	guidesFor,
 	guideThumb,
@@ -95,6 +96,13 @@ describe('learn guides', () => {
 		expect(guideMeta(course)).toMatch(/^Course · .+ · Free Churchfront account$/);
 		const help = guides.find((g) => g.minutes === null)!;
 		expect(guideMeta(help)).toBe(`${help.kind} · Free, no account`);
+	});
+
+	it("keeps the card's line to the kind, plus an account only when one is needed", () => {
+		const course = guides.find((g) => g.kind === 'Course' && g.account)!;
+		expect(guideNote(course)).toBe(`Course · Free ${course.source} account`);
+		const video = guides.find((g) => g.kind === 'Video' && !g.account)!;
+		expect(guideNote(video)).toBe('Video');
 	});
 });
 

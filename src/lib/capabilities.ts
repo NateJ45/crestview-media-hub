@@ -122,6 +122,8 @@ export const CAPABILITIES = {
 	'pages.publish': ['coordinator', 'admin', 'editor'],
 	/** Publish the home page (the front door): admins only. */
 	'pages.publish.home': ['admin'],
+	/** Publish or take down the privacy page (/privacy): admins only, once the church has said yes. */
+	'privacy.publish': ['admin'],
 	'media.upload': ['coordinator', 'admin', 'editor'],
 	/** Write and publish the learning paths (one per job). Signing off a Sunday step is rota.edit. */
 	'training.edit': ['coordinator', 'admin', 'editor'],

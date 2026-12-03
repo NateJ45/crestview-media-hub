@@ -237,6 +237,12 @@ export function guideLength(minutes: number | null): string | null {
 	return m ? `${h} hr ${m} min` : `${h} hr`;
 }
 
+/** The card's visible line, when its picture already shows the length and the page says once
+ * that everything is free: the kind, plus the account only when one is needed. */
+export function guideNote(g: Guide): string {
+	return [g.kind, g.account ? `Free ${g.source} account` : ''].filter(Boolean).join(' · ');
+}
+
 /** One line under a guide's title: "Video · 32 min · Free" */
 export function guideMeta(g: Guide): string {
 	return [

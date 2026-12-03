@@ -14,6 +14,7 @@
 	import ShortcutHelp from './ShortcutHelp.svelte';
 	import FeedbackSheet from './feedback/FeedbackSheet.svelte';
 	import TourHost from './tours/TourHost.svelte';
+	import PullRefresh from './ui/PullRefresh.svelte';
 	import { can } from '#lib/capabilities.js';
 	import { page } from '$app/state';
 	import { isPreviewing } from '#lib/home/preview.js';
@@ -46,7 +47,7 @@
 <WikiSearch />
 <Landed />
 <ShortcutHelp />
-{#if who}<InstallWatch />{/if}
+{#if who}<InstallWatch /><PullRefresh />{/if}
 {#if can(page.data.myRoles, 'feedback.send') && !previewing}<FeedbackSheet />{/if}
 {#if who && !previewing}<TourHost />{/if}
 

@@ -18,7 +18,7 @@ declare global {
 			onRota: boolean;
 			/** The chosen look from the `theme` cookie; null = follow the device. */
 			theme?: 'light' | 'dark' | null;
-			text?: 'large' | null;
+			text?: 'compact' | 'large' | null;
 		}
 		interface PageData {
 			/** The hub's address (PUBLIC_ORIGIN), from the root layout. */
@@ -27,7 +27,7 @@ declare global {
 			realtimeUrl?: string;
 			/** The chosen look (cookie `theme`); null or absent follows the device. */
 			theme?: 'light' | 'dark' | null;
-			text?: 'large' | null;
+			text?: 'compact' | 'large' | null;
 			/** Signed-in roles (team and admin layouts); drives what navigation shows. */
 			myRoles?: import('#lib/capabilities.js').AnyRole[];
 			/**

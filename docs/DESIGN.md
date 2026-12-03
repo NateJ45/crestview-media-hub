@@ -147,11 +147,21 @@ Light, Dark or System (the default: follow the device), as the `data-theme` attr
 
 ### Text size
 
-"Standard" (the default) or "Large" (the first-version sizes): `data-text="large"` on `<html>`,
-working exactly like the theme (the `text` cookie, only `large` counts, `%text.attr%`,
+"Compact", "Standard" (the default) or "Large" (the first-version sizes): `data-text="compact"`
+or `data-text="large"` on `<html>`, working exactly like the theme (the `text` cookie, only
+`compact` and `large` count, `%text.attr%`,
 `src/lib/text-size.ts`, synced on load for prerendered pages). `TextSizeChoice.svelte` sits beside
-`ThemeChoice` and posts to `/text` without JavaScript. `:root[data-text='large']` overrides only
-the density tokens below (type, heights, rows, padding, bar sizes), never colour.
+`ThemeChoice` and posts to `/text` without JavaScript. `:root[data-text='large']` and
+`:root[data-text='compact']` override only the density tokens below (type, heights, rows, padding,
+bar sizes), never colour.
+
+**Compact** (2026-12-03) is opt in, for people with good eyesight who want as much as possible on a
+24" 1080p screen without scrolling: 14px body, 13px secondary, 12px meta, 32px controls, 36px
+table rows, 40px list rows, a 216px sidebar and tighter gutters and card padding. It is the one
+place text goes below 13px, and only because the person chose it. Touch screens keep the 44px
+floor (the heights change only when the pointer is not coarse) and public display type is left
+alone. The palette also offers "Compact text". Design for Standard; Compact must simply keep
+working, so read the tokens, never hard-code a size.
 
 ### Type
 
@@ -159,22 +169,22 @@ Figtree (variable, 400 to 700) for everything you read and press, including page
 /my, /admin, /wiki (700). Public pages set everything in Figtree too (headlines 500 to 600, tight tracking); Newsreader is kept only for real quotations there (volunteer quotes, the verse). All
 sizes are rem, so browser font settings still scale.
 
-| Token         | Standard   | Large      | Use                                   |
-| ------------- | ---------- | ---------- | ------------------------------------- |
-| `--t-display` | 36 to 56px | 38 to 56px | Public story hero only                |
-| `--t-2xl`     | 28 to 32px | 32 to 40px | Page title (`PageHeader`)             |
-| `--t-xl`      | 26px       | 30px       | Big numbers in hero cards             |
-| `--t-lg`      | 20px       | 24px       | Section and card titles               |
-| `--t-md`      | 18px       | 20px       | Ledes, card titles on wide screens    |
-| `--t-base`    | 16px       | 18px       | Body and controls                     |
-| `--t-sm`      | 14px       | 16px       | Secondary text, labels, hints         |
-| `--t-xs`      | 13px       | 14px       | Table meta, chips, timestamps only    |
-| `--tab-label` | 13px       | 13px       | Tab bar labels (icon above, ellipsis) |
+| Token         | Compact    | Standard   | Large      | Use                                   |
+| ------------- | ---------- | ---------- | ---------- | ------------------------------------- |
+| `--t-display` | 36 to 56px | 36 to 56px | 38 to 56px | Public story hero only                |
+| `--t-2xl`     | 22 to 26px | 28 to 32px | 32 to 40px | Page title (`PageHeader`)             |
+| `--t-xl`      | 22px       | 26px       | 30px       | Big numbers in hero cards             |
+| `--t-lg`      | 18px       | 20px       | 24px       | Section and card titles               |
+| `--t-md`      | 16px       | 18px       | 20px       | Ledes, card titles on wide screens    |
+| `--t-base`    | 14px       | 16px       | 18px       | Body and controls                     |
+| `--t-sm`      | 13px       | 14px       | 16px       | Secondary text, labels, hints         |
+| `--t-xs`      | 12px       | 13px       | 14px       | Table meta, chips, timestamps only    |
+| `--tab-label` | 12px       | 13px       | 13px       | Tab bar labels (icon above, ellipsis) |
 
 Hierarchy is weight and colour, one clear step each: page title 700 `--ink` at `--t-2xl`; card
 and form-group titles and labels 650; body 400 `--ink` at `--t-base`; meta (dates, counts, status
 lines, hints) 400 to 500 `--ink3` at `--t-sm` or `--t-xs`. Line height `--lh-body` 1.45 (1.5
-Large), `--lh-head` 1.2. Tabular numerals everywhere.
+Large, 1.4 Compact), `--lh-head` 1.2. Tabular numerals everywhere.
 
 ### Spacing, radius, elevation, density
 
@@ -182,10 +192,12 @@ Large), `--lh-head` 1.2. Tabular numerals everywhere.
   headed card's header is 52px tall). `--gutter` (`clamp(12px, 1.25vw, 20px)`) is the one gap
   around the page inside the panel, between cards and grid rows. No page max width.
 - **Controls** (`--btn-h-sm` 32, `--btn-h` 40, `--btn-h-lg` 44, `--input-h` 40, `--icon-btn` 32):
-  32 to 40px with a mouse; under `@media (pointer: coarse)` at least `--tap` (44px); Large 52, 56, 56.
-- **Rows:** `DataTable` `--row-table` 44px (52 on touch, 56 Large), `ListRow` `--row-list` 48px
-  (56 Large), sidebar `--side-row` 36px (44 touch, 48 Large), `--side-w` 240px (272 Large),
-  `--top-h` 64px (76 Large), phone tab bar 56px.
+  32 to 40px with a mouse; under `@media (pointer: coarse)` at least `--tap` (44px); Large 52, 56, 56;
+  Compact 28, 32, 36 with a mouse (touch keeps 44).
+- **Rows:** `DataTable` `--row-table` 44px (52 on touch, 56 Large, 36 Compact), `ListRow`
+  `--row-list` 48px (56 Large, 40 Compact), sidebar `--side-row` 36px (44 touch, 48 Large, 30
+  Compact), `--side-w` 240px (272 Large, 216 Compact), `--top-h` 64px (76 Large, 56 Compact),
+  phone tab bar 56px.
 - Radius: `--r-sm` 10 (inputs; `--r-md` is the same, kept for old pages), `--r-btn` 12, `--r-lg` 14
   (cards), `--r-panel` 16 (the page panel), `--r-xl` 28 (hero media), `--r-pill` (badges, chips).
 - Dark mode steps: navy chrome around neutral cool greys: page `--bg`, card `--sf`, inset `--sf2`
@@ -785,6 +797,26 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
 - **Skeletons.** `ui/Skeleton` (`variant` lines, block, dash, profile) wraps content and, after
   300ms of `loading`, shows grey blocks of its shape: a slow pulse, still under reduced motion,
   never a shimmer. Only for slow loads (the people profile, the health year).
+
+### Pull to refresh (2026-12-03)
+
+`ui/PullRefresh` (in `AppShell`, rules in `src/lib/pull-refresh.ts`), the installed app's own pull:
+
+- **Where.** Only with the hub opened from the home screen (standalone), on a touch screen
+  (`pointer: coarse`), on `/my`, `/admin` and `/worship` pages. Nothing on desktop, in a
+  browser tab (it has its own pull and reload), on public pages, or while a live run is on
+  (`rail.live`): the booth never reloads under someone mid-service.
+- **The gesture.** Starts only with the page at the top, one finger, outside fields, editors,
+  `[draggable]`, `[data-no-pull]`, an open sheet or dialog, and anything that has scrolled on its
+  own. Sideways swipes are ignored. The travel is damped by half and stops at 96px; past 64px the
+  marker fills navy (`--btn`) and letting go reloads the page's data (`invalidateAll`), shown for
+  at least 400ms so a fast load does not flash. A polite status says "Refreshing", then "Up to date".
+- **Look and motion.** A 40px round `--card` marker with the `sync` icon and `--e-2`, just under
+  the top rail. It follows the finger exactly, turns as it travels, springs back with `--dur-move`
+  `--ease-spring`, and spins while loading. Reduced motion: it fades in where it sits, never moves
+  or spins. The page does not bounce while it is on (`html.pull-on`: `overscroll-behavior-y: none`).
+- **Not the only way.** Rota changes already arrive by themselves (`rota:data`), and every page
+  reloads its data on the next visit, so nothing depends on the pull (WCAG 2.5.7).
 
 ### State transitions (2026-11-29)
 
@@ -1859,7 +1891,7 @@ Variant `line` of the open-roles block is a centred lead-in to the closing panel
 
 ##### Learn and Watch, elevated (2026-11-30)
 
-- **Start-here videos** (`GuidesStartHere`, `GuideCard`): `--r-xl` 16:10 thumbnails with a play mark and the length over them, the job as a coloured dot and a word, the title in `.pub-title`, a quiet line and what it needs. Four across from 1024px, two from 768px, a snap swipe row with Previous and Next (44px) and a count on phones. Every guide card (by job, general) shares the look. No fixed-height card boxes.
+- **Start-here videos** (`GuidesStartHere`, `GuideCard`): `--r-xl` 16:10 thumbnails with a play mark and the length over them, the job as a coloured dot and a word, the title in `.pub-title`, a quiet line and what it is (`guideNote`: the kind, plus an account only when one is needed; the length is on the picture and said to screen readers in the line, 2026-12-03). Four across from 1024px, two from 768px, a snap swipe row with Previous and Next (44px) and a count on phones. Every guide card (by job, general) shares the look. No fixed-height card boxes.
 - **Folded rows** (`FoldRow`): 56px minimum, `.pub-title` summary, the plus turns to a cross when open, a soft `--pub-tint` rounded background when open, 1px `--pub-rule` between rows; same look as the Questions rows.
 - **Watch** (`VideoBlock`): the player or the next-service stage in a `--r-xl` 16:9 frame up to 80rem on the stage colour, stage title at `--pub-display-2`; the live status lamp and behaviour are untouched.
 - Reduced motion: no scale, rise or rotation. Pattern: Butter (https://www.details.so/inspo/butter-e4fb2f), big rounded cards with a quiet title and one line under the media.
@@ -1953,6 +1985,10 @@ A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` 
   stored (`page_schedule`, one per page) and the 5-minute `/api/pull` runs `runDuePageSchedules`
   (re-checks content and capabilities). Public requests never write.
 - **History**: who, when, note, action, with Restore (working copy only; publishing stays a separate step; off while there are unsaved changes).
+
+### Privacy page (`/privacy`, 2026-12-03)
+
+A plain reading page on the paper colour: the heading at `--pub-display-2`, "Last changed <date>" in `--pub-quiet`, then the words (`PrivacyBody`: `h2`, paragraphs and lists) at a 40rem measure. Spacing is the `--pub-*` scale only: `--topline-h` plus `--pub-section-tight` above, `--pub-gutter` at the sides, `--pub-stack-2` between the header and the words and before each `h2`, `--pub-stack-1` between paragraphs, and at least `--dock-clear` below. Body text is `--t-base`, so Large text grows it. `/privacy` and the editor preview both draw `site/PrivacyArticle` (the preview `inset`: no page padding, no date). The footer adds a third link, "Privacy", and the sign-in page a line under its notes, both only while the page is published (`page.data.privacyLive`); until then nothing links to it and `/privacy` is a 404. README "Content" has the rules.
 
 ## One header, one chip, one card header (2026-11-29)
 
