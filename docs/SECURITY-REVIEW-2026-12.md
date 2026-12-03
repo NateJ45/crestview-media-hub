@@ -76,3 +76,8 @@ positives and were dismissed in GitHub with a one-line reason.
 | 10         | incomplete-sanitization                                 | `editor/rich/serialize.ts`                                      | Dismissed. A deliberate first-match replace of the colon in `https://` so it stays literal text in Markdown.                                                                                                                |
 | 7, 8, 9    | incomplete-sanitization                                 | `scripts/*-import.mjs` `quote`                                  | Dismissed. Operator-run import scripts quoting their own local paths for the shell; no remote input.                                                                                                                        |
 | 2, 3       | incomplete-url-substring-sanitization                   | `content/learn.spec.ts`                                         | Dismissed. A test asserting on our own link list; not a security check.                                                                                                                                                     |
+
+## Dependency majors (2026-12-03)
+
+- `@sveltejs/adapter-cloudflare` 9: adopted (the adapter sets the Worker entry, so `main` left `wrangler.jsonc`).
+- `typescript` 7: not adopted. SvelteKit and svelte-check stop with `typescript_compiler_api_missing` because TypeScript 7 has no JavaScript compiler API. Dependabot ignores TypeScript majors until they support it.
