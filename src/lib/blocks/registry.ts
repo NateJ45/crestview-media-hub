@@ -269,6 +269,13 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				t('title', 'Title'),
 				long('text', 'Words'),
 				t('meta', 'When, or how much it asks'),
+				later({
+					name: 'points',
+					label: 'What happens (stack style, up to 4 short lines)',
+					kind: 'lines',
+					max: 4
+				}),
+				later(sel('screen', 'Drawn phone over the picture (stack style)', HUB_SCREENS, true)),
 				t('icon', 'Icon'),
 				{ name: 'tags', label: 'Who (the first sets the colour)', kind: 'lines', options: CREWS },
 				photo('photo', 'Picture'),
