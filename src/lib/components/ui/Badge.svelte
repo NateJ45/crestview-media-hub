@@ -56,11 +56,19 @@
 		font-size: var(--t-sm);
 		font-weight: 600;
 		line-height: 1.3;
-		white-space: nowrap;
+		/* A chip never runs past its card: a long one wraps inside its pill instead.
+		   Table cells keep chips on one line so a column never squeezes them. */
+		max-width: 100%;
+		text-wrap: balance;
+		overflow-wrap: anywhere;
 		transition:
 			background-color var(--dur-swap) var(--press),
 			color var(--dur-swap) var(--press);
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+	}
+	:global(td) .badge,
+	:global(th) .badge {
+		white-space: nowrap;
 	}
 	.dot {
 		width: 8px;
