@@ -57,6 +57,11 @@ const volunteer = (): App.Locals => ({
 	roles: rolesOf('volunteer'),
 	onRota: true
 });
+// A volunteer who is also a (derived) Creative member: the one kind of volunteer with shoots.read.
+const creativeVolunteer = (): App.Locals => ({
+	...volunteer(),
+	roles: rolesOf('volunteer', [], ['creative:member'])
+});
 
 const url = (path: string) => new URL(`https://hub.example${path}`);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -130,7 +135,13 @@ describe('what each team role holds on its own (the whole list, written out)', (
 	const COMMON: Capability[] = ['notices.read', 'tours.use'];
 	const TABLE: Record<TeamRole, Capability[]> = {
 		'av:member': [],
-		'creative:member': [...COMMON, 'academy.guest', 'courses.creative', 'social.read'],
+		'creative:member': [
+			...COMMON,
+			'academy.guest',
+			'courses.creative',
+			'social.read',
+			'shoots.read'
+		],
 		'creative:lead': [
 			...COMMON,
 			'academy.guest',
@@ -239,10 +250,10 @@ describe('the team layout allow list for people off the rota', () => {
 		'/my/check-in'
 	];
 
-	it('a Creative member gets the Academy and For you, nothing else', async () => {
-		for (const p of ACADEMY) expect(await open(creativeMember(), p), p).toBe('ok');
-		for (const p of [...CLOSED, '/my/shoots'])
-			expect(await open(creativeMember(), p), p).toBe('redirect');
+	it('a Creative member gets the Academy, For you and the shoot board (step 7), nothing else', async () => {
+		for (const p of [...ACADEMY, '/my/shoots'])
+			expect(await open(creativeMember(), p), p).toBe('ok');
+		for (const p of CLOSED) expect(await open(creativeMember(), p), p).toBe('redirect');
 	});
 
 	it('a Creative lead also gets the shoot board and the social desk', async () => {
@@ -384,15 +395,25 @@ describe('the shoot board for the Creative lead', () => {
 		return r.shoot;
 	};
 
-	it('a Creative lead reads the board and is offered the coordinator link; a member and a teen are refused', async () => {
+	it('a Creative lead reads the board and is offered the coordinator link; an AV-only volunteer, a teen and the worship team are refused', async () => {
 		await make();
 		const r = await call(shootsPage.load, { locals: creativeLead(), url: url('/my/shoots') });
 		expect(r.canManage).toBe(true);
 		expect(r.upcoming).toHaveLength(1);
-		expect(
-			(await call(shootsPage.load, { locals: volunteer(), url: url('/my/shoots') })).canManage
-		).toBe(false);
-		for (const who of [creativeMember(), youthMember(), youthLead(), guest(['worship'], [])])
+		// A Creative member reads it (a volunteer one can claim, an off-rota one cannot) but manages nothing.
+		const onRota = await call(shootsPage.load, {
+			locals: creativeVolunteer(),
+			url: url('/my/shoots')
+		});
+		expect(onRota.canManage).toBe(false);
+		expect(onRota.canClaim).toBe(true);
+		const offRota = await call(shootsPage.load, {
+			locals: creativeMember(),
+			url: url('/my/shoots')
+		});
+		expect(offRota.canManage).toBe(false);
+		expect(offRota.canClaim).toBe(false);
+		for (const who of [volunteer(), youthMember(), youthLead(), guest(['worship'], [])])
 			expect(await status(call(shootsPage.load, { locals: who, url: url('/my/shoots') }))).toBe(
 				403
 			);
@@ -430,14 +451,17 @@ describe('For you for people off the rota', () => {
 			const r = await call(forYouPage.load, { locals: who, url: url('/my/for-you') });
 			return new Set(r.items.map((i: { kind: string }) => i.kind));
 		};
-		// A Creative lead sees the new shoot; a Creative member and a teen see no shoot, no rota
-		// kind and nothing about Sundays.
+		// A Creative lead and a Creative member see the new shoot; a teen sees no shoot. None of them
+		// sees a rota kind or anything about Sundays.
 		expect((await feed(creativeLead())).has('shoot')).toBe(true);
+		expect((await feed(creativeMember())).has('shoot')).toBe(true);
 		for (const who of [creativeMember(), youthMember(), youthLead()]) {
 			const kinds = await feed(who);
-			for (const k of ['shoot', 'sunday', 'swap', 'training', 'enquiry', 'fault'])
+			for (const k of ['sunday', 'swap', 'training', 'enquiry', 'fault'])
 				expect(kinds.has(k), k).toBe(false);
 		}
+		for (const who of [youthMember(), youthLead()])
+			expect((await feed(who)).has('shoot')).toBe(false);
 	});
 
 	it('refuses a role with no notices.read', async () => {

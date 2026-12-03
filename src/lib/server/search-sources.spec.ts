@@ -224,7 +224,10 @@ describe('the shoots source', () => {
 		await setShootStatus(db, gone.id, 'archived', 'Pat');
 		const claimed = await shoot('Choir day', '2026-12-13');
 		await claimShoot(db, claimed.id, 'Sam', null, TODAY);
-		const vol = await index(['volunteer'], 'Pat');
+		// An AV-only volunteer has no shoots capability (step 7); a Creative member has.
+		const av = await index(['volunteer'], 'Pat');
+		expect(av.items.some((i) => i.kind === 'shoot' || i.key === 'screen:/my/shoots')).toBe(false);
+		const vol = await index(['volunteer', 'creative:member'], 'Pat');
 		const found = vol.items.filter((i) => i.kind === 'shoot');
 		expect(found.map((i) => i.title)).toEqual(['Advent concert', 'Choir day']);
 		expect(found[0].href).toBe('/my/shoots');

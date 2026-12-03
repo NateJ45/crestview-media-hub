@@ -142,6 +142,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'camera',
 		section: 'team',
 		bar: false,
+		cap: 'shoots.read',
 		teams: ['creative']
 	},
 	// The Creative team's social desk (README "Social desk"), beside Shoots. Its views (the format
