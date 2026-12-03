@@ -19,10 +19,12 @@ npm run ui:space -- --url http://127.0.0.1:5393   # public spacing, after public
 
 Sidecar: `npm run check:realtime` and `npm run types:check:realtime`.
 
-Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
-`npm run build` from the current `main`, then `npx wrangler deploy`, then open the live URL and
-check it yourself. `wrangler deploy` does not build: it ships whatever `.svelte-kit` holds, so a
-build made before merging `main` would roll back other people's work.
+Deploy: merging to `main` deploys (`.github/workflows/deploy.yml`: pending D1 migrations, the
+sidecar when `workers/realtime` changed, build, `wrangler deploy`, smoke check). Do not deploy by
+hand; watch the run (`gh run watch`) and open the live URL yourself. Fallback only when Actions
+is down (README "Deploy"): `npm run db:migrate`, `npm run deploy:realtime` if needed, then
+`npm run build` from the current `main` and `npx wrangler deploy` (it ships whatever
+`.svelte-kit` holds, so a stale build rolls back other people's work).
 
 ## Hard rules
 
@@ -147,7 +149,7 @@ build made before merging `main` would roll back other people's work.
 
 - Team news is `documents` kind `announcement` (`src/lib/announcements.ts`, `src/lib/server/announcements.ts`). Who sees an item is `readerFor` + `fitsReader`, never a role-name check; `news_seen` only moves forward. Nothing is emailed or pushed by it.
 - Email words are `documents` kind `email` (`src/lib/email-templates.ts`): only subject, opening and closing are editable; the live parts stay fixed in `email-previews.ts`. `POST /api/emails` (contract 1.6) builds emails for the script and never sends; `email_sends` holds counts only, never who. The script side (`slim_rendered_`) is committed, not pushed: SWITCH.md.
-- Shoot board: D1 only (`shoots`, `shoot_claims`; `src/lib/shoots.ts`, `src/lib/server/shoots.ts`), nothing to the Sheet, no email. `shoots.manage` (coordinators, admins, Creative lead) posts, edits and archives; `shoots.read` (Creative members and leads, coordinators, admins; not an AV-only volunteer, step 7 of `docs/TEAMS-PLAN.md`) reads the board; claiming, giving back and marking uploaded also need `team.enter`. README "Shoot board". The claimant is always `locals.rota`, never a form field. A claim is one guarded INSERT (open, not past, fewer live claims than `needs`); keep it and the one-live-claim index. Unclaim archives the row; nothing is deleted. Volunteers see first names only. Never put real shoots, names or albums in fixtures or tests.
+- Shoot board: D1 only (`shoots`, `shoot_claims`; `src/lib/shoots.ts`, `src/lib/server/shoots.ts`), nothing to the Sheet, no email. `shoots.manage` (coordinators, admins, Creative leader) posts, edits and archives; `shoots.read` (Creative members and leads, coordinators, admins; not an AV-only volunteer, step 7 of `docs/TEAMS-PLAN.md`) reads the board; claiming, giving back and marking uploaded also need `team.enter`. README "Shoot board". The claimant is always `locals.rota`, never a form field. A claim is one guarded INSERT (open, not past, fewer live claims than `needs`); keep it and the one-live-claim index. Unclaim archives the row; nothing is deleted. Volunteers see first names only. Never put real shoots, names or albums in fixtures or tests.
 
 ## Events rota (built 2026-12-03)
 
