@@ -42,7 +42,7 @@ const everything = (items: unknown) => JSON.stringify(items);
 
 describe('buildSearchIndex', () => {
 	it('points at the Schedule, Academy and Team places', async () => {
-		const { items } = await index(['volunteer'], 'Pat');
+		const { items } = await index(['volunteer', 'av:member'], 'Pat');
 		const screens = new Map(items.filter((i) => i.kind === 'screen').map((i) => [i.href, i]));
 		expect(screens.get('/my')?.where).toBe('Schedule');
 		expect(screens.get('/my/this-sunday')?.where).toBe('Schedule');

@@ -238,9 +238,14 @@ export async function seedSearch() {
 /** The people the tests ask as: a coordinator, a volunteer, and so on. */
 export const AS = {
 	coordinator: { roles: ['coordinator'] as AnyRole[], rota: 'Sam', today: TODAY },
-	volunteer: { roles: ['volunteer'] as AnyRole[], rota: 'Jordan', today: TODAY },
+	// An AV volunteer (On rota in the Roster's AV column): gear and help cards are the AV team's.
+	volunteer: { roles: ['volunteer', 'av:member'] as AnyRole[], rota: 'Jordan', today: TODAY },
 	// A volunteer who is also a Creative member: the one kind of volunteer who can read shoots.
-	creative: { roles: ['volunteer', 'creative:member'] as AnyRole[], rota: 'Jordan', today: TODAY },
+	creative: {
+		roles: ['volunteer', 'av:member', 'creative:member'] as AnyRole[],
+		rota: 'Jordan',
+		today: TODAY
+	},
 	worship: { roles: ['guest', 'worship'] as AnyRole[], rota: null, today: TODAY },
 	staff: { roles: ['guest', 'viewer'] as AnyRole[], rota: null, today: TODAY },
 	nobody: { roles: [] as AnyRole[], rota: null, today: TODAY }

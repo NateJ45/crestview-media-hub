@@ -44,10 +44,12 @@
 	const shown = $derived(filterLibrary(data.items, { kind: f.kind, job: f.job, q }));
 	// A job picked: that job's shelf and the one for everyone, in full.
 	const shelves = $derived(
-		libraryShelves(shown, f.job ? [f.job] : data.mine).filter(
+		libraryShelves(shown, f.job ? [f.job] : data.mine, data.myTeams).filter(
 			(s) => !f.job || s.id === f.job || s.id === 'everyone'
 		)
 	);
+	// The first shelf of another team gets the "Other teams" heading over it.
+	const firstOther = $derived(shelves.find((s) => s.other)?.id ?? null);
 	const courseMap = $derived(new Map(data.courses.map((c) => [c.slug, c])));
 	const kinds = $derived(
 		LIBRARY_KINDS.filter((k) => k.id === 'all' || data.items.some((i) => i.kind === k.id))
@@ -145,7 +147,12 @@
 			</Card>
 		{:else}
 			{#each shelves as s (s.id)}
-				<LibraryShelf shelf={s} courses={courseMap} cap={f.job ? undefined : 5} />
+				<LibraryShelf
+					shelf={s}
+					courses={courseMap}
+					cap={f.job ? undefined : 5}
+					otherTeams={s.id === firstOther}
+				/>
 			{/each}
 		{/if}
 

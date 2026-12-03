@@ -43,6 +43,7 @@ export const CAPABILITY_WORDS: Record<Capability, { area: CapabilityArea; words:
 	'training.edit': { area: 'Academy and guides', words: 'Write learning paths and courses' },
 	'courses.review': { area: 'Academy and guides', words: 'Check course questions' },
 	'checklists.edit': { area: 'Academy and guides', words: 'Edit the checklists' },
+	'checklists.use': { area: 'Sundays and the team', words: 'Tick their own AV checklists' },
 
 	'worship.enter': { area: 'Worship', words: 'Open the Worship workspace' },
 	'worship.read': { area: 'Worship', words: 'Read the worship documents' },
@@ -115,6 +116,8 @@ export const CAPABILITY_WORDS: Record<Capability, { area: CapabilityArea; words:
 		words: 'Edit the church staff list in the team directory'
 	},
 	'news.edit': { area: 'Content and pages', words: 'Post team news' },
+	'news.write': { area: 'Content and pages', words: 'Open the team news editor' },
+	'creative.news': { area: 'Creative and social', words: 'Post Creative team news' },
 	'emails.edit': { area: 'Content and pages', words: 'Change the words of the short emails' },
 	'firstSunday.edit': { area: 'Content and pages', words: 'Write the First Sunday pack' },
 

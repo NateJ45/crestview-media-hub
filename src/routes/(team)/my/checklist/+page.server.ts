@@ -6,13 +6,15 @@ import { listChecklists, todayIso } from '#lib/server/db.js';
 import { checklistSlug } from '#lib/checklists.js';
 import { applyTicks, cleanOp, loadChecklist } from '#lib/server/team-ticks.js';
 import { listPages } from '#lib/server/wiki.js';
-import { requireRole } from '#lib/server/guards.js';
 import { helpFor } from '#lib/server/help-links.js';
 import { guideForJob } from '#lib/wiki/sections.js';
+import { requireCan, requireRole } from '#lib/server/guards.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
+	// AV only: the lists are Sound, ProPresenter, Stream and Camera (docs/TEAM-AUDIENCES-PLAN.md slice 5).
+	requireCan(locals, 'checklists.use', url);
 	// A search result for a step links here with ?show=<list>: that list, to read.
 	const show = url.searchParams.get('show');
 	const peek = show
@@ -45,8 +47,10 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 export const actions: Actions = {
 	/** No-script fallback: one tick or untick per post. */
 	tick: async ({ locals, request, url }) => {
-		// Layouts do not guard form actions: only a signed-in rota person may do this.
+		// Layouts do not guard form actions: only a signed-in rota person (someone off the rota goes
+		// to their own page), and of those only the AV team may tick (checklists.use, slice 5).
 		requireRole(locals, 'volunteer', url);
+		requireCan(locals, 'checklists.use', url);
 		const f = await request.formData();
 		const op = cleanOp({
 			serviceId: f.get('serviceId'),

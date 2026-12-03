@@ -1,5 +1,5 @@
 // One announcement's editor (/admin/news/<slug>). Layout guards do not cover form actions,
-// so every action checks 'worship.news' and the item's audience again (itemFor). Saving changes only the working copy; the team
+// so every action checks 'news.write' and the item's audience again (itemFor). Saving changes only the working copy; the team
 // sees it once it is published. Archive, never delete: no action here removes an item or a
 // revision.
 import { env } from 'cloudflare:workers';
@@ -26,7 +26,7 @@ import {
 	unarchive
 } from '#lib/server/documents.js';
 import { requireCan } from '#lib/server/guards.js';
-import { canEditNewsFor, newsLimitedToWorship, WORSHIP_AUDIENCE } from '#lib/worship-access.js';
+import { canEditNewsFor, newsLimitedToTeams } from '#lib/worship-access.js';
 import { listPages } from '#lib/server/wiki.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -37,18 +37,18 @@ async function docOr404(slug: string) {
 }
 
 /**
- * Opens the item for someone who may change it. 'worship.news' is the way in; without the wider
- * 'news.edit' (the worship leader) the item must be for the Worship team, both the working copy
- * and the live one, or the answer is 403. Checked again in every action.
+ * Opens the item for someone who may change it. 'news.write' is the way in; without the wider
+ * 'news.edit' (the worship leader, the Creative lead) the item must be for their own team, both
+ * the working copy and the live one, or the answer is 403. Checked again in every action.
  */
 async function itemFor(locals: App.Locals, url: URL, slug: string) {
-	const who = requireCan(locals, 'worship.news', url);
+	const who = requireCan(locals, 'news.write', url);
 	const doc = await docOr404(slug);
 	const ok =
 		canEditNewsFor(locals.roles, readAnnouncementMeta(doc.meta).audience) &&
 		(!doc.published ||
 			canEditNewsFor(locals.roles, readAnnouncementMeta(doc.published.meta).audience));
-	if (!ok) error(403, 'You can change news for the Worship team only.');
+	if (!ok) error(403, 'You can change news for your own team only.');
 	return { ...who, doc };
 }
 
@@ -71,8 +71,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		today: todayIso(),
 		sizes,
 		titleLimit: DOC_LIMITS.title,
-		audiences: newsLimitedToWorship(locals.roles)
-			? AUDIENCES.filter((a) => a.value === WORSHIP_AUDIENCE)
+		audiences: newsLimitedToTeams(locals.roles)
+			? AUDIENCES.filter((a) => canEditNewsFor(locals.roles, a.value))
 			: AUDIENCES,
 		doc: {
 			status: doc.status,
@@ -112,9 +112,9 @@ export const actions: Actions = {
 			pinUntil: text(f, 'pinUntil').trim(),
 			note: text(f, 'note').replace(/\s+/g, ' ').trim().slice(0, DOC_LIMITS.note)
 		};
-		// The new audience too: the worship leader cannot move an item out to everyone.
+		// The new audience too: a team lead cannot move an item out to everyone or another team.
 		if (!canEditNewsFor(locals.roles, values.audience))
-			error(403, 'You can change news for the Worship team only.');
+			error(403, 'You can change news for your own team only.');
 		const goLive = text(f, 'publish') === '1';
 		const bad = checkAnnouncement(values, todayIso());
 		if (bad) return fail(400, { ...bad, values });
@@ -169,7 +169,7 @@ export const actions: Actions = {
 		// An old version may have been for someone else: bringing it back must stay in the audience.
 		const old = await getRevision(env.DB, doc.id, id);
 		if (old && !canEditNewsFor(locals.roles, readAnnouncementMeta(old.meta).audience))
-			error(403, 'You can change news for the Worship team only.');
+			error(403, 'You can change news for your own team only.');
 		const r = await restore(env.DB, doc.id, id, rota);
 		if (!r.ok) return fail(400, { message: DOC_PROBLEM_WORDS[r.problem] });
 		return {

@@ -15,7 +15,7 @@ import {
 	canEditNewsFor,
 	canTouchSubtree,
 	guidesLimitedToWorship,
-	newsLimitedToWorship,
+	newsLimitedToTeams,
 	subtreeOf
 } from '#lib/worship-access.js';
 import { memoryD1 } from './d1-sqlite.testutil';
@@ -335,8 +335,8 @@ describe('worship news', () => {
 	});
 
 	it('the worship leader posts for the Worship team only, and is refused everywhere else', async () => {
-		expect(newsLimitedToWorship(lead().roles)).toBe(true);
-		expect(newsLimitedToWorship(coordinator().roles)).toBe(false);
+		expect(newsLimitedToTeams(lead().roles)).toBe(true);
+		expect(newsLimitedToTeams(coordinator().roles)).toBe(false);
 		// A new item starts for the worship audience.
 		const mine = await startNews(lead(), 'Choir night');
 		const doc = await getBySlug(env.DB, 'announcement', mine);
