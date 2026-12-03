@@ -3,7 +3,7 @@
 // readers get their courses and the guides, no practice and no job chips.
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
-import { loadCourses } from '#lib/server/academy.js';
+import { academyJobs, loadCourses } from '#lib/server/academy.js';
 import { requireAcademy } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { buildTree, listPages } from '#lib/server/wiki.js';
@@ -26,7 +26,26 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	// Someone with the Academy but not the guides (a Creative member or a teen off the rota) sees
 	// their courses only, never the guide titles.
 	const tree = guidesOn ? buildTree(pages.filter((p) => p.area !== 'course' && !p.archivedAt)) : [];
+	// Your own jobs (learning, trained or a step ticked) put their shelves first. Team only; a
+	// failed read just leaves the usual order.
+	const team = can(locals.roles, 'team.enter') && locals.rota;
+	const mine = team
+		? await academyJobs(env.DB, locals.rota as string, pages, courses.list)
+				.then((jobs) => jobs.filter((j) => j.mine).map((j) => j.job))
+				.catch(() => [])
+		: [];
 	return {
+		mine,
+		// What a course card shows, by slug.
+		courses: courses.list.map((c) => ({
+			slug: c.slug,
+			level: c.level,
+			lessons: c.lessons,
+			minutes: c.minutes,
+			tone: c.tone,
+			jobLabel: c.jobLabel,
+			progress: c.progress
+		})),
 		items: libraryItems({
 			courses: courses.list,
 			guides: flattenTree(tree),
