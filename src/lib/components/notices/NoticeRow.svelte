@@ -1,9 +1,13 @@
 <script lang="ts">
 	// One notification in a list: the kind's icon, a one-line title, when, the kind in words
 	// ("New" in words too, never colour alone), and either its one-tap buttons or a chevron.
+	// An unread row has a "More" button (keyboard and touch too, never hover only) whose menu
+	// marks it read without opening it (`onread`). `held`: the row was just answered and shows
+	// the answer in words with a tick for a few seconds before the list regroups.
 	import Icon from '../Icon.svelte';
 	import NoticeActions from './NoticeActions.svelte';
 	import NoticeIcon from './NoticeIcon.svelte';
+	import { Menu, StatusChip } from '../ui/index.js';
 	import { kindMeta, noticeWhen, PRIORITY_WORDS, type NoticeItem } from '#lib/notices.js';
 
 	let {
@@ -12,7 +16,10 @@
 		selected = false,
 		actions = true,
 		detail = false,
-		grouped = false
+		grouped = false,
+		held,
+		onread,
+		onanswered
 	}: {
 		item: NoticeItem;
 		href: string;
@@ -23,11 +30,18 @@
 		detail?: boolean;
 		/** Under a priority heading already: do not say it again on the row. */
 		grouped?: boolean;
+		/** Just answered: these words stand where the buttons were. */
+		held?: string;
+		/** Mark this one read (the row menu). Without it the row has no menu. */
+		onread?: () => void;
+		onanswered?: (words: string) => void;
 	} = $props();
 
 	const m = $derived(kindMeta(item.kind));
 	const when = $derived(item.when ?? noticeWhen(item.at));
-	const act = $derived(actions && item.action && item.priority === 'answer' ? item.action : null);
+	const act = $derived(
+		!held && actions && item.action && item.priority === 'answer' ? item.action : null
+	);
 </script>
 
 <div class="row" class:unread={item.unread} class:selected>
@@ -52,11 +66,26 @@
 				{#if when && !(detail && item.when)}<span>{when}</span>{/if}
 			</span>
 		</span>
-		{#if !act}<span class="go" aria-hidden="true"><Icon name="chevron" size={18} /></span>{/if}
+		{#if !act && !held}
+			<span class="go" aria-hidden="true"><Icon name="chevron" size={18} /></span>
+		{/if}
 	</a>
-	{#if act}
+	{#if item.unread && onread && !held}
+		<span class="menu">
+			<Menu
+				icon="more"
+				label="More for {item.title}"
+				items={[{ label: 'Mark as read', onselect: onread }]}
+			/>
+		</span>
+	{/if}
+	{#if held}
+		<div class="quick" role="status">
+			<StatusChip state="state-done" label={held} />
+		</div>
+	{:else if act}
 		<div class="quick" data-tour="notice-actions">
-			<NoticeActions action={act} title={item.title} />
+			<NoticeActions action={act} title={item.title} {onanswered} />
 		</div>
 	{/if}
 </div>
@@ -139,6 +168,15 @@
 	.go {
 		flex: none;
 		color: var(--ink3);
+	}
+	.menu {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: var(--tap);
+		min-height: var(--tap);
+		margin-right: var(--s-2);
 	}
 	/* The buttons sit at the row's end, and drop under the title when the room runs out. */
 	.quick {

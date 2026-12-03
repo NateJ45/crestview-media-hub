@@ -37,7 +37,10 @@
 			<tbody>
 				{#each GROUPS as g (g.id)}
 					<tr>
-						<th scope="row">{g.label}</th>
+						<th scope="row">
+							{g.label}
+							<span class="hint">{g.hint}</span>
+						</th>
 						{#each COLS as c (c.key)}
 							<td>
 								{#if c.key === 'push' && !groupCanPush(g.id)}
@@ -113,6 +116,14 @@
 		padding-right: var(--s-2);
 		font-weight: var(--w-semi);
 		text-align: left;
+	}
+	/* The one-line meaning under the kind: 14px, quieter, never clipped (it wraps). */
+	.hint {
+		display: block;
+		color: var(--ink3);
+		font-size: var(--t-sm);
+		font-weight: var(--w-regular);
+		line-height: var(--lh-snug);
 	}
 	tbody tr + tr > * {
 		border-top: 1px solid var(--ln);

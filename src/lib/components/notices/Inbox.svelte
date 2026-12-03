@@ -2,9 +2,12 @@
 	// The inbox: filter chips, "New and waiting" and "Earlier", and from 1024px a second pane
 	// with the picked item (below that it opens in a Sheet). The picked item lives in ?item=,
 	// which is the canonical deep link, so a link in an email opens exactly this.
-	import { onMount } from 'svelte';
+	// An unread row can be marked read from its "More" menu without opening it. A row answered
+	// with one tap stays where it is for four seconds, showing the answer in words, and only then
+	// regroups. Closing the sheet puts the list back where it was, focus on the row it came from.
+	import { onMount, tick } from 'svelte';
 	import { fade } from 'svelte/transition';
-	import { SvelteSet } from 'svelte/reactivity';
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
@@ -24,11 +27,23 @@
 	const asked = $derived(page.url.searchParams.get('g'));
 	const filter = $derived(isFilter(asked) ? asked : 'all');
 	const key = $derived(page.url.searchParams.get('item'));
-	const shown = $derived(items.filter((i) => inFilter(i, filter)));
+	// Just answered: the row (as it was) and its words, held for a moment so nothing jumps.
+	const HOLD_MS = 4000;
+	const held = new SvelteMap<string, { item: NoticeItem; words: string }>();
+	function hold(item: NoticeItem, words: string) {
+		held.set(item.key, { item, words });
+		setTimeout(() => held.delete(item.key), HOLD_MS);
+	}
+	const withHeld = $derived([
+		...items,
+		...[...held.values()].map((h) => h.item).filter((h) => !items.some((i) => i.key === h.key))
+	]);
+	const shown = $derived(withHeld.filter((i) => inFilter(i, filter)));
 
 	// Opened on this visit: they stay where they were instead of jumping to "Earlier".
 	const kept = new SvelteSet<string>();
-	const fresh = (i: NoticeItem) => i.unread || i.priority === 'answer' || kept.has(i.key);
+	const fresh = (i: NoticeItem) =>
+		i.unread || i.priority === 'answer' || kept.has(i.key) || held.has(i.key);
 	const sections = $derived(
 		[
 			{ id: 'new', label: 'New and waiting', items: sortForBell(shown.filter(fresh)) },
@@ -62,6 +77,16 @@
 			.catch(() => sent.delete(k));
 	});
 
+	// "Mark as read" from the row's menu: it stays where it is until the page is opened again.
+	function markRead(k: string) {
+		if (sent.has(k)) return;
+		sent.add(k);
+		kept.add(k);
+		postQuietly('/my/for-you?/read', { item: k })
+			.then(() => invalidate('hub:notices'))
+			.catch(() => sent.delete(k));
+	}
+
 	function href(next: { g?: string; item?: string | null }) {
 		const q = new URLSearchParams();
 		const g = next.g ?? filter;
@@ -79,7 +104,15 @@
 		meetings: 'team'
 	} as const;
 	const count = (g: (typeof FILTERS)[number]['id']) => items.filter((i) => inFilter(i, g)).length;
-	const close = () => goto(href({ item: null }), { replace: true, reset: false });
+	// Closing the sheet: the list keeps its place and focus goes back to the row it came from.
+	async function close() {
+		const from = key;
+		await goto(href({ item: null }), { replace: true, reset: false });
+		await tick();
+		if (!from) return;
+		for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-row-link]'))
+			if (new URL(a.href).searchParams.get('item') === from) return a.focus();
+	}
 
 	let sheetOpen = $state(false);
 	$effect(() => {
@@ -129,6 +162,9 @@
 								detail
 								href={href({ item: item.key })}
 								selected={wide && inPane?.key === item.key}
+								held={held.get(item.key)?.words}
+								onread={() => markRead(item.key)}
+								onanswered={(words) => hold(item, words)}
 							/>
 						</li>
 					{/each}

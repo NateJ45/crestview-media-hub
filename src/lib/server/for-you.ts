@@ -33,7 +33,7 @@ import { levelDef } from '#lib/xp.js';
 import { loadXp } from './xp.js';
 import { TRAINING_FORM_URL } from '#lib/team.js';
 import { KIND_WORDS, spotsLeft, spotsWords } from '#lib/shoots.js';
-import type { SlotKey } from '#lib/rota-types.js';
+import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import type { Reader } from '#lib/announcements.js';
 import { addDays, getService, listPeople, listTraining, sundaysFor } from './db.js';
 import { newsFor, readerFor } from './announcements.js';
@@ -255,6 +255,114 @@ const asksForMe: ForYouSource = {
 		return out;
 	}
 };
+
+/**
+ * "You're covered": a job this person said they can't do (`declines`) that somebody else now
+ * holds. Their own former jobs only, and the words name the job and the day, never who took it.
+ * Derived: nothing is stored, nothing is emailed or pushed. `at` is '' (the hub does not know
+ * when the slot was filled), so it reads as new until opened or marked read.
+ */
+const covered: ForYouSource = {
+	kind: 'covered',
+	cap: 'team.enter',
+	async load(db, v) {
+		const { results } = await db
+			.prepare(
+				`SELECT id, service_id, slot FROM declines
+				 WHERE person = ? AND substr(service_id, 1, 10) >= ? ORDER BY at DESC LIMIT 20`
+			)
+			.bind(v.rota, v.today)
+			.all<{ id: string; service_id: string; slot: string }>();
+		const rows = results.filter((r) => isSlot(r.slot));
+		const services = new Map(
+			await Promise.all(
+				[...new Set(rows.map((r) => r.service_id))].map(
+					async (id) => [id, await getService(db, id)] as const
+				)
+			)
+		);
+		// One line a job: the latest decline of it.
+		const seen = new Set<string>();
+		const out: Draft[] = [];
+		for (const r of rows) {
+			const slot = r.slot as SlotKey;
+			const k = `${r.service_id}:${slot}`;
+			if (seen.has(k)) continue;
+			seen.add(k);
+			const s = services.get(r.service_id);
+			const holder = String(s?.slots[slot] ?? '').trim();
+			if (!s || s.date < v.today || !holder || holder === NOT_NEEDED || holder === v.rota) continue;
+			out.push({
+				kind: 'covered',
+				key: `covered:${r.id}`,
+				at: '',
+				title: `${jobWords(slot)} on ${day(r.service_id)} is covered.`,
+				detail: 'Thank you for telling us.',
+				href: '/my',
+				when: day(r.service_id)
+			});
+		}
+		return out;
+	}
+};
+
+/**
+ * "The ask was covered another way": a leader asked this person to cover a job and somebody
+ * else now holds it (the ask closed as taken, or lapsed and the job was filled since). Only
+ * asks made to the reader, about one job; never who took it. Derived, in the hub only.
+ */
+const askClosed: ForYouSource = {
+	kind: 'ask-closed',
+	cap: 'team.enter',
+	async load(db, v) {
+		const { results } = await db
+			.prepare(
+				`SELECT id, service_id, slot, asked_by, asked_at, answered_at, expires_at, status
+				 FROM slot_requests
+				 WHERE asked = ? AND status IN ('taken', 'expired', 'withdrawn') AND asked_at > ?
+				   AND substr(service_id, 1, 10) >= ?
+				 ORDER BY asked_at DESC LIMIT 20`
+			)
+			.bind(v.rota, daysAgo(v.now, RECENT_DAYS), v.today)
+			.all<{
+				id: string;
+				service_id: string;
+				slot: string;
+				asked_by: string;
+				asked_at: string;
+				answered_at: string | null;
+				expires_at: string;
+				status: string;
+			}>();
+		const rows = results.filter((r) => isSlot(r.slot));
+		const services = new Map(
+			await Promise.all(
+				[...new Set(rows.map((r) => r.service_id))].map(
+					async (id) => [id, await getService(db, id)] as const
+				)
+			)
+		);
+		const out: Draft[] = [];
+		for (const r of rows) {
+			const slot = r.slot as SlotKey;
+			const s = services.get(r.service_id);
+			const holder = String(s?.slots[slot] ?? '').trim();
+			if (!s || s.date < v.today || !holder || holder === NOT_NEEDED || holder === v.rota) continue;
+			const closed = r.answered_at ?? (r.expires_at < v.now ? r.expires_at : r.asked_at);
+			out.push({
+				kind: 'ask-closed',
+				key: `ask-closed:${r.id}`,
+				at: closed,
+				title: `${possessive(r.asked_by)} ask was covered another way`,
+				detail: `${jobWords(slot)} on ${day(r.service_id)} is sorted. Nothing for you to do.`,
+				href: '/my',
+				when: day(r.service_id)
+			});
+		}
+		return out;
+	}
+};
+const possessive = (name: string) => (name.endsWith('s') ? `${name}'` : `${name}'s`);
 
 const myOffers: ForYouSource = {
 	kind: 'offer',
@@ -1013,6 +1121,8 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	asksForMe,
 	confirmNext,
 	myOffers,
+	covered,
+	askClosed,
 	sundayChanged,
 	newSundays,
 	newShoots,

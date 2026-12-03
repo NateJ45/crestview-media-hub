@@ -20,8 +20,11 @@
 		pad = 'rows',
 		dim = false,
 		action,
+		order,
 		children
 	}: {
+		/** Place in a one-column phone stack when its `.split-col` dissolves (app.css). */
+		order?: number;
 		/** Anchor for links into the page (`#notifications`); the heading id is `<id>-h`. */
 		id?: string;
 		title: string;
@@ -52,7 +55,7 @@
 	});
 </script>
 
-<section class="sg" {id} aria-labelledby={id ? `${id}-h` : undefined} data-tour={tour}>
+<section class="sg" style:order {id} aria-labelledby={id ? `${id}-h` : undefined} data-tour={tour}>
 	<header>
 		{#if sem}<IconTile {sem} size="md" />{/if}
 		<div class="words">

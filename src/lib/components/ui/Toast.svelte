@@ -85,6 +85,19 @@
 				{#if t.keyboard && !t.busy}<kbd aria-hidden="true">{keyShort}</kbd>{/if}
 			</button>
 		{/if}
+		{#if t.link}
+			{@const go = t.link}
+			<button
+				type="button"
+				class="act"
+				onclick={() => {
+					go.onclick();
+					toast.dismiss(t.id);
+				}}
+			>
+				{go.label}
+			</button>
+		{/if}
 		<button type="button" class="x" aria-label="Close" onclick={() => toast.dismiss(t.id)}>
 			<Icon name="close" size={16} stroke={2.4} />
 		</button>
