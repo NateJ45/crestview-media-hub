@@ -59,6 +59,7 @@ describe('what is in the index', () => {
 			'sunday',
 			'screen',
 			'video',
+			'term',
 			'page'
 		])
 			expect(kinds, k).toContain(k);
@@ -222,6 +223,12 @@ describe('church staff and signed out', () => {
 			for (const who of ['worship', 'staff', 'nobody'] as const)
 				expect(await refs(who, q), `${who} ${q}`).not.toContain(desk);
 		}
+	});
+
+	it('glossary terms are for the team (their page is in the team area)', async () => {
+		expect(await refs('volunteer', 'what is a DCA')).toContain('term:dca');
+		for (const who of ['worship', 'staff', 'nobody'] as const)
+			expect(await refs(who, 'what is a DCA'), who).not.toContain('term:dca');
 	});
 
 	it('nobody signed in gets nothing at all', async () => {
