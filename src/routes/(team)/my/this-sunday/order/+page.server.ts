@@ -1,11 +1,16 @@
 // The usual order: a fixed template per service, with this Sunday's team beside it.
+// `?date=YYYY-MM-DD` (from the Full rota) shows another day's order and team instead, past or
+// coming, read only: no live run is offered for it.
 import { env } from 'cloudflare:workers';
 import { todayIso } from '#lib/server/db.js';
 import { liveTeamDay, loadLivePage } from '#lib/server/live-page.js';
 import { requireCan } from '#lib/server/guards.js';
+import { emptyLiveState } from '#lib/live-run.js';
 import { loadOrder, orderDay } from '#lib/server/team-order.js';
 import { loadThisSunday } from '#lib/server/team-sundays.js';
 import type { PageServerLoad } from './$types';
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const { rota } = requireCan(locals, 'live.follow', url);
@@ -13,6 +18,14 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const today = todayIso();
 	// The same day as This Sunday: today until every service is over, then the next Sunday.
 	const from = await liveTeamDay(env.DB, today);
+	const asked = url.searchParams.get('date') ?? '';
+	if (ISO_DAY.test(asked) && asked !== from) {
+		const team = await loadThisSunday(env.DB, rota, asked);
+		// loadThisSunday finds the first day on or after the one asked; only that day counts.
+		const exact = team.date === asked ? team : { ...team, date: asked, rows: [] };
+		const order = await loadOrder(env.DB, rota, today, exact);
+		return { ...order, picked: asked, live: emptyLiveState(), starts: [] };
+	}
 	const team = await loadThisSunday(env.DB, rota, from);
 	// A coming special service with no documents (a Saturday concert) does not hide Sunday's order.
 	const day = await orderDay(env.DB, from, today);
@@ -21,5 +34,5 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		loadOrder(env.DB, rota, today, orderTeam),
 		loadLivePage(env.DB, { rota, roles: locals.roles }, new Date(), { team })
 	]);
-	return { ...order, ...live };
+	return { ...order, ...live, picked: null as string | null };
 };
