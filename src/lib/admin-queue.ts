@@ -12,6 +12,7 @@ export type QueueKey =
 	| 'open'
 	| 'enquiries'
 	| 'signoffs'
+	| 'interests'
 	| 'feedback'
 	| 'flags'
 	| 'clips'
@@ -42,6 +43,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	open: { kind: 'Gap', when: 'sunday' },
 	enquiries: { kind: 'Enquiry', when: 'later' },
 	signoffs: { kind: 'Sign-off', when: 'later' },
+	interests: { kind: 'Interest', when: 'later' },
 	feedback: { kind: 'Feedback', when: 'later' },
 	flags: { kind: 'Document', when: 'later' },
 	clips: { kind: 'Clip', when: 'later' },
@@ -99,6 +101,11 @@ export interface QueueInput {
 	swaps?: { title: string }[];
 	/** Early warnings about the coming day's order of worship (worship-watch.ts, worship.manage). */
 	orderAlerts?: { title: string; detail: string }[];
+	/**
+	 * People who pressed "I'm interested" on an invitation and nobody has picked up (rota.read):
+	 * first name, the Roster name for the link (null off the Roster), the job or team in words.
+	 */
+	interests?: { person: string; rota: string | null; job: string }[];
 	/**
 	 * Youth posts waiting on an approver (social.youth.approve, youth switch on): the maker's
 	 * first name per waiting post, and how many posted ones pick someone who left the OK list.
@@ -242,6 +249,24 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'route'
 		});
 	}
+	if (q.interests?.length) {
+		const [first] = q.interests;
+		const one = q.interests.length === 1;
+		out.push({
+			key: 'interests',
+			title: one
+				? `${first.person} would like to try ${first.job}`
+				: `${q.interests.length} people would like to try something new`,
+			detail: one
+				? 'They pressed "I\'m interested". Get in touch.'
+				: `Starting with ${first.person}, ${first.job}. Get in touch with each.`,
+			href:
+				one && first.rota
+					? `/admin/people/${encodeURIComponent(first.rota)}#interests`
+					: '/admin/people',
+			icon: 'plus'
+		});
+	}
 	if (q.feedback) {
 		out.push({
 			key: 'feedback',
@@ -371,6 +396,8 @@ export interface QueueSource {
 	swaps?: { title: string }[];
 	/** Only read for people with `worship.manage`. */
 	orderAlerts?: { title: string; detail: string }[];
+	/** Only read for people with `rota.read`. */
+	interests?: { person: string; rota: string | null; job: string }[];
 	/** Only read for people with `social.youth.approve` while the youth switch is on. */
 	youth?: { waiting: string[]; endedPosted: number };
 }
@@ -422,6 +449,7 @@ export function queueInputFrom(
 		noGuardian: d.noGuardian ?? [],
 		swaps: d.swaps ?? [],
 		orderAlerts: d.orderAlerts ?? [],
+		interests: d.interests ?? [],
 		youth: d.youth ?? { waiting: [], endedPosted: 0 }
 	};
 }

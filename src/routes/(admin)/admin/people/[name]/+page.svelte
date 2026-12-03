@@ -33,6 +33,7 @@
 	} from '#lib/components/ui/index.js';
 	import TrainingGlance from '#lib/components/admin/TrainingGlance.svelte';
 	import TeamPreview from '#lib/components/admin/TeamPreview.svelte';
+	import InterestList from '#lib/components/admin/InterestList.svelte';
 	import PersonCourses from '#lib/components/courses/PersonCourses.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
 	import { longDate } from '#lib/team.js';
@@ -157,6 +158,21 @@
 		}${u.note ? `, ${u.note}` : ''}`;
 </script>
 
+{#snippet markInTouch(row: { id: number })}
+	<form method="POST" action="?/interestHandled" use:enhance={() => done(`i${row.id}`)}>
+		<Button
+			type="submit"
+			name="id"
+			value={row.id}
+			variant="quiet"
+			size="sm"
+			busy={busy === `i${row.id}`}
+		>
+			Mark as in touch
+		</Button>
+	</form>
+{/snippet}
+
 <AdminHeader
 	title={data.person.rota}
 	lede={data.person.full}
@@ -242,6 +258,23 @@
 			</Card>
 		</div>
 		<div class="stack">
+			{#if data.interests.length}
+				<!-- "I'm interested" on an invitation on their home. Nothing was emailed: it waits here
+				     and in Needs you until someone has been in touch. -->
+				<div id="interests">
+					<Card sem="wishes" title="Would like to try">
+						<InterestList
+							items={data.interests.map((it) => ({
+								id: it.id,
+								name: it.name,
+								meta: it.handled ? `Asked ${fmtAgo(it.at)}, in touch` : `Asked ${fmtAgo(it.at)}`,
+								handled: !!it.handled
+							}))}
+							action={can(page.data.myRoles, 'rota.read') ? markInTouch : undefined}
+						/>
+					</Card>
+				</div>
+			{/if}
 			<Card sem="on-hub" title="On the hub">
 				<dl class="facts">
 					<dt>Last signed in</dt>

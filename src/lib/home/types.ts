@@ -5,6 +5,7 @@
 // line in `registry.ts`, a view type below, and a block in `HomeModules.svelte`.
 import type { AnyRole } from '#lib/capabilities.js';
 import type { TeamId, Membership } from '#lib/teams.js';
+import type { InviteKey, InviteWords } from '#lib/invites.js';
 import type { HomePhase } from '#lib/service-day.js';
 import type { SundayData, SundayView } from './sunday/types.js';
 
@@ -105,6 +106,45 @@ export interface HomeData {
 	resume: ResumeItem | null;
 	/** Module 3: candidate offers, from the loader; `resume.ts` orders and trims them. */
 	nexts: NextOffer[];
+	/** Module 4: the live coordinators' note and whether this person has read this version. */
+	note?: { title: string; body: string; version: string; read: boolean } | null;
+	/** Module 8: the facts the invitation rules read (counts, keys and words, never names). */
+	invite?: InviteFacts;
+	/** The tours off switch is on: no invitations, and the note stays folded. */
+	toursOff?: boolean;
+}
+
+/** What `invite.ts` decides from (built in src/lib/server/invites.ts). */
+export interface InviteFacts {
+	/** A newcomer's quiet weeks: no invitation through this day (yyyy-MM-dd), or null. */
+	quietUntil: string | null;
+	/** The jobs and teams the person already does (Training tab, schedule, team rows). */
+	mine: InviteKey[];
+	/** Open Sundays in the next 8 weeks per key (counts only; Photo, Video and Social have none). */
+	open: Partial<Record<InviteKey, number>>;
+	/** Keys a coordinator marked "Looking for people". */
+	looking: InviteKey[];
+	/** The person's live "I'm interested" rows. */
+	interested: { key: InviteKey; at: string }[];
+	/** When they pressed "Not now" on a key (ISO instant). */
+	notNow: Partial<Record<InviteKey, string>>;
+	/** The words per key (job wording or the invite row, with tokens). */
+	words: Record<InviteKey, InviteWords>;
+}
+
+export interface InviteCard {
+	key: InviteKey;
+	name: string;
+	text: string;
+	time: string;
+	/** The confidence line ("Someone sits beside you the first two times"). */
+	need: string;
+	why: string;
+	learn: string;
+	/** "You'd help fill 3 open Sundays." (tokens filled), or null. */
+	openLine: string | null;
+	/** `thanks` after "I'm interested" (with "Take it back"). */
+	state: 'invite' | 'thanks';
 }
 
 /** Something started and not finished, ready to carry on. Words are plain, never a gap. */
@@ -144,6 +184,8 @@ export interface HomeInput {
 export type ModuleView =
 	| { kind: 'greeting'; hello: string; name: string; line: string; welcome: boolean }
 	| { kind: 'next'; empty: boolean; fold?: 'ticket' }
+	| { kind: 'note'; title: string; body: string; version: string; open: boolean }
+	| { kind: 'invite'; cards: InviteCard[] }
 	| SundayView
 	| { kind: 'resume'; resume: ResumeItem | null; nexts: NextOffer[] }
 	| { kind: 'new-since'; items: NewItem[]; caughtUp: boolean }
