@@ -158,7 +158,7 @@ them: Cloudflare dashboard, Workers, `crestview-media-hub`, Logs, filter on `csp
 
 Switching to enforcing (due 2026-12-10, one week after the deploy): if the week's logs show no
 line for a real page, move the directives in `vite.config.ts` from `reportOnly` to `directives`
-(keep `report-uri` and `report-to`), check home, sign-in, `/my`, `/admin`, a guide with a
+(keep `report-uri`; no `report-to`, which makes Chrome drop `report-uri` and whose batches never arrived in testing), check home, sign-in, `/my`, `/admin`, a guide with a
 picture, the 3D desk and This Sunday live with the console open, and deploy.
 
 ## Layout

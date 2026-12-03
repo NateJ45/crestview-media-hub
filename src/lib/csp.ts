@@ -66,7 +66,8 @@ export function cspDirectives(realtimeUrl?: string): Record<string, Source[]> {
 		'base-uri': ['self'],
 		'form-action': ['self'],
 		'frame-ancestors': ['self'],
-		'report-uri': ['/csp-report'],
-		'report-to': ['csp']
+		// report-uri only: Chrome ignores it whenever report-to is present, and its Reporting API
+		// batches never reached /csp-report in testing (2026-12-03); report-uri arrives at once.
+		'report-uri': ['/csp-report']
 	};
 }
