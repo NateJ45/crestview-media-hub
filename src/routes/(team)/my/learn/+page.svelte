@@ -98,14 +98,14 @@
 
 <div class="page-wrap page-col">
 	{#if fromSetUp}
-		<p class="back-set-up"><a href="/my">Back to Get set up</a></p>
+		<div><Button href="/my" variant="quiet">Back to Get set up</Button></div>
 	{/if}
 	<AcademyHeader current="/my/learn" lede="Your next step and your jobs.">
 		{#snippet actions()}
-			<span class="search-icon">
+			<span class="below-640">
 				<IconButton icon="search" label="Search the Academy" onclick={() => openSearch()} />
 			</span>
-			<span class="search-word">
+			<span class="from-640">
 				<Button variant="secondary" icon="search" onclick={() => openSearch()}>
 					Search the Academy
 				</Button>
@@ -182,35 +182,3 @@
 		{/if}
 	</div>
 </div>
-
-<style>
-	.back-set-up {
-		margin: 0;
-	}
-	.back-set-up a {
-		display: inline-flex;
-		align-items: center;
-		min-height: var(--tap);
-		color: var(--ink2);
-		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
-	}
-	.search-icon {
-		display: inline-flex;
-	}
-	.search-icon :global(.ib) {
-		width: var(--tap);
-		height: var(--tap);
-	}
-	.search-word {
-		display: none;
-	}
-	@media (min-width: 640px) {
-		.search-icon {
-			display: none;
-		}
-		.search-word {
-			display: inline-flex;
-		}
-	}
-</style>

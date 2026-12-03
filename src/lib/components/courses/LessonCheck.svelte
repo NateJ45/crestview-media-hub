@@ -218,6 +218,10 @@
 		/* "Go to the check" lands with the card clear of the sticky reading line. */
 		scroll-margin-top: calc(var(--rail-top) + var(--s-12));
 	}
+	/* "Read that part again" lands with the top of the lesson's text clear of the rail. */
+	:global(#lesson-body) {
+		scroll-margin-top: calc(var(--rail-top) + var(--s-4));
+	}
 	.check:focus {
 		outline: none;
 	}

@@ -12,6 +12,7 @@
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import ChurchfrontLinks from '#lib/components/courses/ChurchfrontLinks.svelte';
 	import CheckingNote from '#lib/components/courses/CheckingNote.svelte';
+	import ContentsFold from '#lib/components/courses/ContentsFold.svelte';
 	import LessonCheck from '#lib/components/courses/LessonCheck.svelte';
 	import LessonFoot from '#lib/components/courses/LessonFoot.svelte';
 	import LessonDone from '#lib/components/courses/LessonDone.svelte';
@@ -87,10 +88,7 @@
 		{/if}
 
 		{#if worthContents(headings)}
-			<details class="otp pa-folded-only">
-				<summary>On this page</summary>
-				<OnThisPage {headings} />
-			</details>
+			<ContentsFold {headings} />
 		{/if}
 
 		<article id="lesson-body">
@@ -178,29 +176,3 @@
 		{/snippet}
 	</PageAside>
 </div>
-
-<style>
-	/* "On this page", folded above the text when the aside is under it. */
-	.otp {
-		border: 1px solid var(--ln);
-		border-radius: var(--r-lg);
-		background: var(--sf);
-	}
-	.otp summary {
-		display: flex;
-		align-items: center;
-		min-height: var(--tap);
-		padding: 0 var(--card-pad);
-		border-radius: var(--r-lg);
-		font-weight: var(--w-semi);
-		cursor: pointer;
-	}
-	.otp summary:focus-visible {
-		outline: 2px solid var(--acc);
-		outline-offset: 1px;
-	}
-	article {
-		/* "Read that part again" lands with the top of the text clear of the rail. */
-		scroll-margin-top: calc(var(--rail-top) + var(--s-4));
-	}
-</style>

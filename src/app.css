@@ -2241,6 +2241,33 @@ textarea.input {
 		display: none !important;
 	}
 }
+/* One thing drawn two ways (an icon button on a phone, a worded one from 640px): `below-N`
+   shows only under the breakpoint, `from-N` only from it. DESIGN.md "Tokens", breakpoints. */
+@media (min-width: 640px) {
+	.below-640 {
+		display: none !important;
+	}
+}
+@media (max-width: 639.98px) {
+	.from-640 {
+		display: none !important;
+	}
+}
+@media (min-width: 720px) {
+	.below-720 {
+		display: none !important;
+	}
+}
+@media (min-width: 1024px) {
+	.below-1024 {
+		display: none !important;
+	}
+}
+@media (max-width: 1023.98px) {
+	.from-1024 {
+		display: none !important;
+	}
+}
 /* My Sundays board (docs/DESIGN.md "Page aside and interactive charts"): one column on a phone in order, two columns from 1024px. */
 /* One column on a phone: the columns step aside (display: contents) and order sets the order. */
 .my {

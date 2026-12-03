@@ -132,7 +132,7 @@
 	>
 		{#snippet actions()}
 			{#if data.tell}
-				<span class="tell-head">
+				<span class="from-1024">
 					<Button variant="secondary" onclick={() => (telling = true)}>
 						Already know a job? Tell us
 					</Button>
@@ -143,8 +143,8 @@
 	{#if data.tell}<TellUs bind:open={telling} tell={data.tell} form={form as never} />{/if}
 
 	<div class="jobs" data-tour="path-jobs">
-		<div class="jobs-wide"><PathPicker paths={data.paths} bind:value={job} /></div>
-		<div class="jobs-phone"><PathPicker compact paths={data.paths} bind:value={job} /></div>
+		<div class="phone-hide"><PathPicker paths={data.paths} bind:value={job} /></div>
+		<div class="below-720"><PathPicker compact paths={data.paths} bind:value={job} /></div>
 	</div>
 
 	<PageAside first label="This path at a glance">
@@ -226,7 +226,7 @@
 			</PathSteps>
 
 			{#if data.tell}
-				<ul class="ui-list tell-row">
+				<ul class="ui-list below-1024">
 					<ListRow
 						title="Already know this job? Tell us"
 						size="dense"
@@ -344,33 +344,3 @@
 		{/snippet}
 	</PageAside>
 </div>
-
-<style>
-	/* Under 720px the picker is one button and a sheet; from 720px the grid. */
-	.jobs-phone {
-		display: block;
-	}
-	.jobs-wide {
-		display: none;
-	}
-	@media (min-width: 720px) {
-		.jobs-phone {
-			display: none;
-		}
-		.jobs-wide {
-			display: block;
-		}
-	}
-	/* "Tell us" is a header action from 1024px and a quiet row at the end of the path below it. */
-	.tell-head {
-		display: none;
-	}
-	@media (min-width: 1024px) {
-		.tell-head {
-			display: contents;
-		}
-		.tell-row {
-			display: none;
-		}
-	}
-</style>
