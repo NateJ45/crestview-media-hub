@@ -2,7 +2,8 @@
 //   node scripts/render-brand-assets.mjs
 // Needs Playwright with Chromium installed (not a dependency of this repo). If it does
 // not resolve from here, set PLAYWRIGHT_FROM to a package.json in a project that has it.
-// Writes static/og-image.png, static/apple-touch-icon.png and static/icons/*.png.
+// Writes static/og-image.png (kept only for links shared before the share cards; pages use
+// static/share/, see render-share-cards.mjs), static/apple-touch-icon.png and static/icons/*.png.
 //   node scripts/render-brand-assets.mjs shortcuts   (only the manifest's shortcut icons)
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
