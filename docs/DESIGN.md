@@ -238,14 +238,33 @@ already used `--e-1`; no page sets its own shadow.
   person's job. `--wash-k` is the strength (60% light, 100% dark, where the backgrounds are 8 to 15%
   alphas). Never green, red, amber or grey (status), and the job's name still sits beside its colour.
   Worst measured pair: `--ink3` on the wash is 6.6:1 light and 4.6:1 dark (a cyan hue on the lead sky;
-  job tones are higher), `--ink2` 9.6 and 7.1, links 11.7 and 5.9.
-- **Header bands (2026-11-30, flat since 2026-12-01).** A headed `Card` band on a signed-in page is
-  neutral: plain `--sf2` with the hairline under it. The card's hue lives in its `IconTile` only, so five or six cards on a screen no
-  longer shout in five or six colours. The lifted lead card keeps its hue wash and tints its band with
-  the hue. Ink and `--ink3` on `--sf2`: 15+ and 6.9:1 light, 6.9:1 dark (6.6 dim); links 12.2 light,
-  8.7 dark.
+  job tones are higher), `--ink2` 9.6 and 7.1, links 11.7 and 5.9. Since 2026-12-03 the wash runs
+  diagonally, full strength at the top left easing to half at the far corner, so it never exceeds the
+  measured pair.
+- **Header bands (2026-11-30; hue fade since 2026-12-03).** The flat neutral bands of 2026-12-01
+  made every screen read as samey grey (Nathan, 2026-12-03). A headed `Card` band on a signed-in page
+  now fades from its hue (`--hue` mixed into `--sf2` at `--band-k`: 20% light, 18% dark) behind the
+  icon tile to plain `--sf2` by 80% of the width, with a 3px line of `--hue` at 75% along the card's
+  top edge and its hairline tinted with the hue. The hue carries into the body as a light from the top
+  left corner (`--glow-k`: 8% light, 11% dark; `Card` sets `data-hue` on a headed default-tone card
+  for this). Colour per card, never a solid coloured band. Status and neutral hues (`ok`, `warn`,
+  `neutral`) set both strengths to 0: their icon tile keeps the colour, the surface stays neutral. The
+  lifted lead card tints its whole band with the hue. Dark's 18% is the limit: `--ink3` on a cyan band
+  is 4.5:1 there. Worst measured across the seven accents, band left end: `--ink` 11:1 light, 9.2:1
+  dark; `--ink3` 5.0:1 light (pink), 4.5:1 dark (cyan); links 8.9:1 light, 5.8:1 dark. Body glow:
+  `--ink3` 6.9:1 light, 6.2:1 dark; links 12.2 and 7.9. At the band's right end the `--sf2` figures
+  hold: 15+ and 6.9:1 light, 6.9:1 dark (6.6 dim); links 12.2 light, 8.7 dark.
+- **Page and card surface (2026-12-03).** The page panel (`AppShell`) paints `--page-art` over
+  `--page`, four layers from the top: film grain (`--page-grain`, a 160px tile of SVG fractal noise,
+  dark specks at 9% in light, light specks at 7% in dark), a fine dot graticule (`--acc` at 13%, 18px
+  pitch, the console's monitor grid), a wide soft light of `--a-indigo` at 10% from the top right
+  corner, and a wash of `--acc` at 12% that fades out over the first 30rem. Cards paint
+  `--card-sheen`, `--sf` that settles 7% toward the page at its foot. All but the grain are mixed from
+  theme tokens; the grain has a light and a dark tile. Page titles sit over the texture, which is
+  too faint to move their contrast. Public pages keep plain `--bg`.
 - **No faceplate.** The hatched header lines (`--plate`) were removed on 2026-12-01: on pages of eight
-  cards they read as texture for its own sake (UI audit). No image, noise, blur or glow on a band.
+  cards they read as texture for its own sake (UI audit). No image, noise, blur or glow on a band;
+  texture belongs to the page, not the cards.
 - **Do.** Put a card on the page, a field or track IN a card, and one lifted element per screen. Take
   every shadow, edge and well from the tokens. **Don't.** Add a `box-shadow` of your own, put a card
   on a card, use a well as a button, tint with green, red or amber, or lift two things on one screen.
@@ -344,10 +363,23 @@ page, never a second menu.
   (tour, profile link, calendar buttons, Appearance and Text size with "That suits me", learning
   path, add to home screen), one at a time, nothing open at first (`aria-expanded`). The card goes
   when every step is done. `inline` (inside Welcome) keeps its numbered tiles.
+- **The logo** (2026-12-03): one Media Team lockup everywhere, the church's cross mark and
+  "CRESTVIEW" untouched, with "MEDIA TEAM" where the church line sat (Montserrat SemiBold,
+  outlined, centred under the name). Two files in `src/lib/assets`:
+  `media-team-logo-ondark.svg` (white line; sidebar and phone header, as an `img`) and
+  `media-team-logo-mark.svg` (line in `currentColor`; `site/Logo.svelte` on the public pages).
+  Never type "Media Team" beside it, never redraw or recolour the mark, and keep it at 30px tall
+  or more where there is room, so the line stays readable (28px in the public corner on small phones).
+  Emails cannot show an SVG, so they use `static/email/media-team-logo.png` (the same lockup,
+  line in `#274755` on white, 560px wide for a 180px slot; `EMAIL_LOGO_PATH` in
+  `server/email-previews.ts`, which leaves out the typed "Media Team" label when it has the
+  logo). Emails already sent point at that address, so keep the file and its path if the hub
+  moves (`docs/DOMAIN.md`). The church's own `crestview-logo-*.svg` files stay as the
+  source and for the share image and app icons (`scripts/render-brand-assets.mjs`).
 - **The logo stays in the hub** (sidebar and phone header): it opens the home of the workspace
   you are in (`src/lib/hub-home.ts`), never the public site. "Public site" is its own item in
   the account menu and under "More".
-- A "Skip to the page" link is the first focusable element; `main#main` takes focus. Tables, grids and dashboards run edge to edge; forms, detail and reading pages get a measure (about 62 to 72ch), never a full-width input. A page is full width or centred, never a column stuck to the left with a blank band on the right: `page-col narrow` centres the whole page, and a page with a side column centres the text and pins the column to the far edge (2026-12-02). The same goes inside a page: `FormLayout`, an empty board and the glossary list centre themselves; a sweep of every signed-in page at 1440 and 2000px found no other left-stuck content. The page header lines up with the centred column under it: wrap the `PageHeader` in `<div class="head-col <kind>" style:--head-m="<measure>">` (kind `by-aside`, `by-profile` or `by-form-aside` after the layout below, none for plain centred content; `app.css` "The page header in line with centred content"), as My details, Can't make it, First Sunday, a social post and the glossary do. Lessons and guides put the header inside the column already. An editor whose form has nothing beside it passes `measure` to `ContentEditor` (team news, emails and meetings: `960px`); its header and the contents of the sticky `EditorBar` then line up with the form while the bar's strip still runs edge to edge. Editors with a preview panel (`EditorFrame`) or a two-column body fill the width and leave it out. `.page-wrap` is the content box (the panel width, a `--gutter` all round). Public titles keep the serif; signed-in titles are Figtree semibold. **Serif for reading pages only** (2026-12-01, UI pass 7): in the signed-in areas the serif is for pages that are read top to bottom, a guide and a course lesson (their h1 and the headings in the body), nothing else. App screens (course front page, quiz, Progress, My jobs, the guides home, worship, search, This Sunday and its order, the 404) stay sans, so one screen never comes in two type styles.
+- A "Skip to the page" link is the first focusable element; `main#main` takes focus. Tables, grids and dashboards run edge to edge; forms, detail and reading pages get a measure (about 62 to 72ch), never a full-width input. A page is full width or centred, never a column stuck to the left with a blank band on the right: `page-col narrow` centres the whole page (in the panel; add `screen-centre` and `use:screenShift={'margins'}` from `src/lib/screen-centre.ts` to centre it on the window instead, as the final exam does, 2026-12-03), and a page with a side column centres the text and pins the column to the far edge (2026-12-02). The same goes inside a page: `FormLayout`, an empty board and the glossary list centre themselves; a sweep of every signed-in page at 1440 and 2000px found no other left-stuck content. The page header lines up with the centred column under it: wrap the `PageHeader` in `<div class="head-col <kind>" style:--head-m="<measure>">` (kind `by-aside`, `by-profile` or `by-form-aside` after the layout below, none for plain centred content; `app.css` "The page header in line with centred content"), as My details, Can't make it, First Sunday, a social post and the glossary do. Lessons and guides put the header inside the column already. An editor whose form has nothing beside it passes `measure` to `ContentEditor` (team news, emails and meetings: `960px`); its header and the contents of the sticky `EditorBar` then line up with the form while the bar's strip still runs edge to edge. Editors with a preview panel (`EditorFrame`) or a two-column body fill the width and leave it out. `.page-wrap` is the content box (the panel width, a `--gutter` all round). Public titles keep the serif; signed-in titles are Figtree semibold. **Serif for reading pages only** (2026-12-01, UI pass 7): in the signed-in areas the serif is for pages that are read top to bottom, a guide and a course lesson (their h1 and the headings in the body), nothing else. App screens (course front page, quiz, Progress, My jobs, the guides home, worship, search, This Sunday and its order, the 404) stay sans, so one screen never comes in two type styles.
 
 ### Nav focus and "Other teams" (built 2026-12-02, docs/TEAMS-PLAN.md step 3)
 
@@ -501,7 +533,7 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   one is held there while the hero adds its runway (`public/keep-anchor.ts`). `/learn` stays
   public as the one "more info" page: it only links to free outside lessons, and someone curious
   should be able to watch one before giving a name.
-- **`TopLine`:** two corners fixed over the top, not a bar. Left: the wordmark and "Media Team".
+- **`TopLine`:** two corners fixed over the top, not a bar. Left: the Media Team logo (`Logo`, 34px tall, 28px under 480px via `--logo-fit`; "The logo" under "Frame").
   Right: "Try a Sunday" (from 480px; hidden on `/try` and on home, where the hero and the Dock's Join carry it) and, always, **"Team sign in"** to
   `/sign-in` (signed in: "Back to the hub", see below), an outlined pill with an icon and words at every width.
   It never hides on scroll and nothing replaces it. From 30 minutes before a service until it
@@ -510,7 +542,7 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   the Pause and Skip pill). White text on the home hero (`onDark`), ink
   elsewhere. Scroll down past 80px and the wordmark and extras slide up and fade (scroll up and
   they return as frosted navy pills, solid navy under 720px so words scrolling beneath never show through, 2026-12-02); the sign-in stays and gains its own pill. Under 720px the wordmark does not come back mid-page (Round 2, 2026-12-02): on the way up it sat over the heading being read, so only the sign-in pill returns and the wordmark waits for the top 80px. "Try a Sunday" here and in the Menu is a `.pub-arrow-shift` pill (see "Public buttons and links"). Under 480px
-  "Media Team" and "Try a Sunday" are left out (the Dock's Join does it). The scroll logic is
+  "Try a Sunday" is left out (the Dock's Join does it). The scroll logic is
   `nextCorners` in `site/helpers.ts`.
 - **`Dock`:** the public navigation at every width, one quiet frosted navy bar fixed bottom-centre
   (`bottom: max(12px, safe-area)`, a soft shadow, no ring). It holds home's own sections
@@ -529,7 +561,7 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   focused field scrolls to above the Dock, never under it. On a touch screen the Dock also steps
   aside (opacity 0, `inert`) while a field in the closing form has focus and returns on blur.
 - **Menu panel:** part of the Dock (it grows into it; see "The Dock grows into the menu" below), a native modal `<dialog>` (Esc closes, focus is trapped and returns to the Menu button, the page behind is held still). It holds only what the Dock does not: Creative team, Watch live, Learn the jobs (`morePages`), each a row with a small 4:3 picture beside its name and blurb (Round 2, after the UI catalogue's `kinfolk` full-screen menu: `MENU_PHOTO` in `Dock.svelte`, approved photos only through `resolvePhoto`, `alt=""` and never captioned, a tinted panel when the photo is not public-ready; 72px wide on a phone, 96px from 720px; it zooms 8% on hover or focus, not under reduced motion), then "Team sign in" (or "Back to the hub"), "Try a Sunday", Appearance and Text size. Any link closes it.
-- **`Closing`** (the `<footer>`, rebuilt 2026-12-02 after the Details Vault "Footer 1", no smooth-scroll library; its giant drifting "Crestview Media" line came out the same day as too loud for the last thing on the page): on `--pub-tint` and quiet, so it repeats neither the Dock nor the Menu. Top band: a statement line (who the team is), then "Team sign in" (or "Back to the hub") and the church's own site, whose hover draws a line and nudges the link while the other dims. Bottom band: a `--pub-rule` hairline, the wordmark (`Logo` plus "Media Team", not a link) on the left, Appearance and Text size on the right; its bottom padding clears the Dock. As the footer arrives the page above shrinks a little and rounds its bottom corners (`footPose` in `src/lib/blocks/footer.ts`: scale and radius on `main`, which is `overflow: clip`, `z-index: 1`, `--bg`) and the two bands rise at different speeds (`data-depth`). Reduced motion or Save-Data: nothing moves, nothing is hidden. No giant type or marquee in the footer. The last big thing a visitor reads is still the sign-up panel.
+- **`Closing`** (the `<footer>`, rebuilt 2026-12-02 after the Details Vault "Footer 1", no smooth-scroll library; its giant drifting "Crestview Media" line came out the same day as too loud for the last thing on the page): on `--pub-tint` and quiet, so it repeats neither the Dock nor the Menu. Top band: a statement line (who the team is), then "Team sign in" (or "Back to the hub") and the church's own site, whose hover draws a line and nudges the link while the other dims. Bottom band: a `--pub-rule` hairline, the Media Team logo (`Logo`, not a link) on the left, Appearance and Text size on the right; its bottom padding clears the Dock. As the footer arrives the page above shrinks a little and rounds its bottom corners (`footPose` in `src/lib/blocks/footer.ts`: scale and radius on `main`, which is `overflow: clip`, `z-index: 1`, `--bg`) and the two bands rise at different speeds (`data-depth`). Reduced motion or Save-Data: nothing moves, nothing is hidden. No giant type or marquee in the footer. The last big thing a visitor reads is still the sign-up panel.
 - **Back to the hub** (`site/hub-return.ts`): anyone signed in, church staff included, gets it in
   the corner, the Menu and the footer instead of "Team sign in". It returns to the hub page they
   came from (`/my`, `/admin`, `/worship`, `/wiki`; kept for this tab), else their workspace home
@@ -1116,7 +1148,7 @@ is hidden. `measure="46rem"` keeps the page text to a reading line and makes it 
 (2026-12-02, Nathan: "it should feel like using Confluence or Notion or Obsidian"): the text column
 is centred on the window (2026-12-03: the screen, not the panel, which sits right of the sidebar)
 and the aside is pinned to the panel's right edge. The page measures how far its own middle is
-from the window's (`--pa-shift`) and the left track takes that off; the right track never drops
+from the window's (`--screen-shift`, set by `screenShift` in `src/lib/screen-centre.ts`) and the left track takes that off; the right track never drops
 under the aside's width, so on a tighter panel the text slides left before anything squeezes,
 and it never goes left of the panel. Pages without a measure keep the text filling the width
 beside the aside. Guides do the same inside their column, so a guide reads tree left, text

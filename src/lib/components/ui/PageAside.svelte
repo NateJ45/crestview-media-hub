@@ -12,12 +12,13 @@
 	// the middle of the panel and the aside is pinned to the panel's right edge; when the panel is
 	// too narrow to centre the text and still fit the aside, the text slides left first. "Centre"
 	// means the centre of the window, not of the panel: the panel sits right of the sidebar (and a
-	// guide's tree), so the page measures how far its own centre is from the window's (`--pa-shift`)
+	// guide's tree), so the page measures how far its own centre is from the window's (`--screen-shift`, `src/lib/screen-centre.ts`)
 	// and the left track takes that off. Without script the shift is 0 (centred in the panel).
 	// The snippet bits that only make sense in one state can use the global classes
 	// `pa-beside-only` and `pa-folded-only`.
 	// docs/DESIGN.md "Page aside".
 	import type { Snippet } from 'svelte';
+	import { screenShift } from '#lib/screen-centre.js';
 
 	let {
 		children,
@@ -38,34 +39,9 @@
 		/** A reading measure for the page beside the aside ("50rem"); omit for the full width. */
 		measure?: string;
 	} = $props();
-
-	let el: HTMLDivElement | undefined = $state();
-	let shift = $state(0);
-
-	$effect(() => {
-		if (!el || !measure) return;
-		const node = el;
-		const measureShift = () => {
-			const r = node.getBoundingClientRect();
-			const next = Math.round(r.left + r.width / 2 - document.documentElement.clientWidth / 2);
-			if (next !== shift) shift = next;
-		};
-		measureShift();
-		const ro = new ResizeObserver(measureShift);
-		ro.observe(node);
-		ro.observe(document.documentElement);
-		return () => ro.disconnect();
-	});
 </script>
 
-<div
-	class="pa"
-	class:compact
-	class:doc={!!measure}
-	style:--pa-measure={measure}
-	style:--pa-shift={measure ? `${shift}px` : undefined}
-	bind:this={el}
->
+<div class="pa" class:compact class:doc={!!measure} style:--pa-measure={measure} use:screenShift>
 	<div class="grid" class:first>
 		<div class="main">{@render children()}</div>
 		<aside class="side" aria-label={label}>
@@ -132,20 +108,20 @@
 		}
 	}
 	/* Document pages: text centred on the window, aside on the far right. The left track puts the
-	   text's middle at the panel's middle minus --pa-shift (the window's middle); it never goes below
+	   text's middle at the panel's middle minus --screen-shift (the window's middle); it never goes below
 	   0 or leaves the right track narrower than the aside, so on a tighter panel the text moves left
 	   rather than squeezing. */
 	.doc {
 		--pa-left: clamp(
 			0px,
-			50% - var(--pa-shift, 0px) - var(--pa-measure) / 2 - var(--gutter),
+			50% - var(--screen-shift, 0px) - var(--pa-measure) / 2 - var(--gutter),
 			100% - var(--pa-measure) - var(--aside-w, 20rem) - 2 * var(--gutter)
 		);
 	}
 	.doc.compact {
 		--pa-left: clamp(
 			0px,
-			50% - var(--pa-shift, 0px) - var(--pa-measure) / 2 - var(--gutter),
+			50% - var(--screen-shift, 0px) - var(--pa-measure) / 2 - var(--gutter),
 			100% - var(--pa-measure) - var(--aside-w, 17rem) - 2 * var(--gutter)
 		);
 	}
