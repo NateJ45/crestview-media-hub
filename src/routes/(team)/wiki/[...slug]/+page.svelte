@@ -8,6 +8,7 @@
 	import GuideBody from '#lib/editor/BlockBody.svelte';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
+	import ReadingTrack from '#lib/components/wiki/ReadingTrack.svelte';
 	import { Badge, Button, Card, PageAside, Sheet } from '#lib/components/ui/index.js';
 	import { CHECKING_CHIP, trainerById } from '#lib/trainers.js';
 	import { contentsOf, worthContents } from '#lib/page-aside.js';
@@ -179,7 +180,13 @@
 		</p>
 	</header>
 
-	<GuideBody doc={data.doc} pageKey={p.id} tickPrefix="cv-wiki-ticks" sizes={data.sizes} />
+	{#if data.track}
+		<ReadingTrack page={p.id} reading={data.reading}>
+			<GuideBody doc={data.doc} pageKey={p.id} tickPrefix="cv-wiki-ticks" sizes={data.sizes} />
+		</ReadingTrack>
+	{:else}
+		<GuideBody doc={data.doc} pageKey={p.id} tickPrefix="cv-wiki-ticks" sizes={data.sizes} />
+	{/if}
 
 	<!-- Below the guide while the aside is folded; in the aside (same answer, same state) beside it. -->
 	<section class="help pa-folded-only" aria-labelledby="help-h">

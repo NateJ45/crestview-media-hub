@@ -62,10 +62,14 @@
 </div>
 
 <style>
+	/* The letters and the list share one centred column. */
 	.jump {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-2);
+		max-width: 70ch;
+		width: 100%;
+		margin-inline: auto;
 	}
 	.jump a {
 		display: inline-grid;
@@ -88,6 +92,8 @@
 		flex-direction: column;
 		gap: var(--s-6);
 		max-width: 70ch;
+		width: 100%;
+		margin-inline: auto;
 	}
 	.letter {
 		margin: 0 0 var(--s-2);

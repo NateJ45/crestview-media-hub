@@ -12,7 +12,8 @@
 		tone,
 		status,
 		statusTone = 'neutral',
-		zero
+		zero,
+		count
 	}: {
 		value: number;
 		max: number;
@@ -24,6 +25,8 @@
 		statusTone?: 'neutral' | 'ok' | 'warn' | 'bad';
 		/** Words at zero, in place of the empty track (default: "Not started, 5 to go"). */
 		zero?: string;
+		/** Words in place of "3 of 8 done" ("37% read"), also read out by screen readers. */
+		count?: string;
 	} = $props();
 
 	const pct = $derived(max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0);
@@ -36,7 +39,9 @@
 		<span class="label">{label}</span>
 		<span class="right">
 			{#if status}<Badge tone={statusTone} dot>{status}</Badge>{/if}
-			<span class="count" class:none>{none ? noneWords : `${value} of ${max} ${unit}`}</span>
+			<span class="count" class:none>
+				{none ? noneWords : (count ?? `${value} of ${max} ${unit}`)}
+			</span>
 		</span>
 	</div>
 	<!-- At zero there is no track to draw: the words say it, and a hidden bar keeps the reading. -->
@@ -48,7 +53,7 @@
 		aria-valuemin={0}
 		aria-valuemax={max}
 		aria-valuenow={value}
-		aria-valuetext="{value} of {max} {unit}"
+		aria-valuetext={count ?? `${value} of ${max} ${unit}`}
 	>
 		{#if !none}
 			<div
