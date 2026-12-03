@@ -3,6 +3,7 @@
 // Needs Playwright with Chromium installed (not a dependency of this repo). If it does
 // not resolve from here, set PLAYWRIGHT_FROM to a package.json in a project that has it.
 // Writes static/og-image.png, static/apple-touch-icon.png and static/icons/*.png.
+//   node scripts/render-brand-assets.mjs shortcuts   (only the manifest's shortcut icons)
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -52,6 +53,26 @@ p{position:absolute;left:84px;top:528px;margin:0;font:400 38px/1.3 Figtree,sans-
 <p>The sound, the screens and the live stream</p>
 </body></html>`;
 
+/**
+ * The manifest shortcuts' icons: navy, a white stroke icon from the app's own set (Icon.svelte,
+ * the same icon the sidebar gives that place), inside the middle half so any mask keeps it.
+ */
+const SHORTCUTS = {
+	// My Sundays: 'calendar'
+	'shortcut-sundays':
+		'<rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" />',
+	// This Sunday: 'team'
+	'shortcut-this-sunday':
+		'<circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5.5" />',
+	// Order of service: 'list'
+	'shortcut-order': '<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" />'
+};
+const shortcutHtml = (size, body) => {
+	const w = size * 0.5;
+	return `<body style="margin:0;background:${NAVY}"><svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg"><svg x="${(size - w) / 2}" y="${(size - w) / 2}" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg></svg></body>`;
+};
+const onlyShortcuts = process.argv.includes('shortcuts');
+
 const browser = await chromium.launch({ args: ['--disable-gpu'] });
 const shot = async (html, w, h, out) => {
 	const page = await browser.newPage({ viewport: { width: w, height: h } });
@@ -64,6 +85,12 @@ const shot = async (html, w, h, out) => {
 	console.log(`${out.replace(root, '.')}  ${Math.round(buf.length / 1024)} KB`);
 };
 
+for (const [name, body] of Object.entries(SHORTCUTS))
+	await shot(shortcutHtml(192, body), 192, 192, join(root, `static/icons/${name}.png`));
+if (onlyShortcuts) {
+	await browser.close();
+	process.exit(0);
+}
 await shot(ogHtml, 1200, 630, join(root, 'static/og-image.png'));
 await shot(iconHtml(192, 0.66), 192, 192, join(root, 'static/icons/icon-192.png'));
 await shot(iconHtml(512, 0.66), 512, 512, join(root, 'static/icons/icon-512.png'));

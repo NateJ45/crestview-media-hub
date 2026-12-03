@@ -4,6 +4,7 @@
 	import NavProgress from '#lib/components/NavProgress.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import UpdateNotice from '#lib/components/pwa/UpdateNotice.svelte';
+	import AppBadge from '#lib/components/pwa/AppBadge.svelte';
 	import {
 		CARD_VT,
 		cardOf,
@@ -232,3 +233,4 @@
 <NavProgress />
 <Toast />
 <UpdateNotice />
+<AppBadge />

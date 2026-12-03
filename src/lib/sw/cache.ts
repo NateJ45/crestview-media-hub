@@ -129,12 +129,27 @@ async function reconcile(deps: SwDeps, res: Response, saved: boolean): Promise<s
 	return who;
 }
 
+/**
+ * The network's answer. A navigation uses the browser's navigation preload when it made one
+ * (the request already left while the worker woke up); a failed or missing preload falls back to
+ * a plain fetch, so offline handling is the same either way.
+ */
+async function network(deps: SwDeps, req: Request, preload?: Promise<unknown>): Promise<Response> {
+	const early = preload ? await preload.catch(() => undefined) : undefined;
+	return early instanceof Response ? early : deps.fetch(req);
+}
+
 /** A signed-in page or its data: network first, the person's own saved copy offline. */
-async function teamRequest(deps: SwDeps, req: Request & SwRequest, url: URL): Promise<Response> {
+async function teamRequest(
+	deps: SwDeps,
+	req: Request & SwRequest,
+	url: URL,
+	preload?: Promise<unknown>
+): Promise<Response> {
 	const saved = isSavedPath(url.pathname);
 	const key = pageKey(url);
 	try {
-		const res = await deps.fetch(req);
+		const res = await network(deps, req, req.mode === 'navigate' ? preload : undefined);
 		const who = await reconcile(deps, res, saved);
 		// Keep only real pages, not a redirect to sign-in or an error.
 		if (saved && who && res.ok && !res.redirected) {
@@ -160,8 +175,12 @@ async function cacheFirst(deps: SwDeps, name: string, req: Request): Promise<Res
 	return res;
 }
 
-/** What to do with one request. An empty answer = the worker is not involved at all. */
-export function answer(deps: SwDeps, req: Request & SwRequest): Answer {
+/**
+ * What to do with one request. An empty answer = the worker is not involved at all.
+ * `preload` is the fetch event's `preloadResponse` (navigation preload, enabled on activate):
+ * used only for navigations that the worker answers.
+ */
+export function answer(deps: SwDeps, req: Request & SwRequest, preload?: Promise<unknown>): Answer {
 	const url = new URL(req.url);
 	if (url.origin !== deps.origin) {
 		return req.method === 'GET' && FONT_HOSTS.includes(url.hostname)
@@ -172,7 +191,10 @@ export function answer(deps: SwDeps, req: Request & SwRequest): Answer {
 		const wipe = deps.caches.delete(PAGES);
 		// Offline on the sign-in page: say so rather than show the browser's error.
 		return req.method === 'GET' && req.mode === 'navigate'
-			? { respond: wipe.then(() => deps.fetch(req).catch(() => offlinePage(deps))), wait: wipe }
+			? {
+					respond: wipe.then(() => network(deps, req, preload).catch(() => offlinePage(deps))),
+					wait: wipe
+				}
 			: { wait: wipe };
 	}
 	if (req.method !== 'GET') return {};
@@ -181,6 +203,6 @@ export function answer(deps: SwDeps, req: Request & SwRequest): Answer {
 	// Pages, their data and the search list. Pictures, files, calendars and the /api routes
 	// are left to the browser (guide pictures are under /wiki, so a saved guide keeps them).
 	if (req.mode === 'navigate' || url.pathname.endsWith(DATA) || isSavedPath(url.pathname))
-		return { respond: teamRequest(deps, req, url) };
+		return { respond: teamRequest(deps, req, url, preload) };
 	return {};
 }
