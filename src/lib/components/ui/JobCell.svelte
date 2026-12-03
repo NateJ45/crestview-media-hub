@@ -1,13 +1,14 @@
 <script lang="ts">
 	// A job as data in a table or schedule: a solid stripe in the job's colour and the job's
 	// name in words. Colour never stands alone. Pass `name` for the words (default: the
-	// job's usual name).
+	// job's usual name). Pass `href` to make the cell a link (the job's page): it dims a touch
+	// on hover and keeps the focus ring.
 	import Icon from '../Icon.svelte';
 	import { sem } from '#lib/semantics.js';
 
 	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 
-	let { job, name }: { job: Job; name?: string } = $props();
+	let { job, name, href }: { job: Job; name?: string; href?: string } = $props();
 
 	const usual: Record<Job, string> = {
 		sound: 'Sound',
@@ -19,13 +20,34 @@
 	};
 </script>
 
-<span class="jc" style:--jobc="var(--{job}solid)" style:--jobink="var(--{job})">
+<svelte:element
+	this={href ? 'a' : 'span'}
+	{href}
+	class="jc"
+	class:link={!!href}
+	style:--jobc="var(--{job}solid)"
+	style:--jobink="var(--{job})"
+>
 	<span class="bar" aria-hidden="true"></span>
 	<span class="gl" aria-hidden="true"><Icon name={sem(`job-${job}`).icon} size={17} /></span>
 	<span class="nm">{name ?? usual[job]}</span>
-</span>
+</svelte:element>
 
 <style>
+	.jc.link {
+		color: inherit;
+		text-decoration: none;
+		border-radius: var(--r-sm);
+		transition: opacity var(--dur-2) var(--ease-out);
+	}
+	.jc.link:hover {
+		opacity: 0.8;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.jc.link {
+			transition: none;
+		}
+	}
 	.jc {
 		display: inline-flex;
 		align-items: stretch;
