@@ -1,19 +1,22 @@
-// Text size: Standard (the default sizes) or Large (18px body, 52px buttons, 56px rows).
+// Text size: Compact (14px body, 32px buttons, 36px rows, for fitting more on a desktop
+// screen), Standard (the default sizes) or Large (18px body, 52px buttons, 56px rows).
 // Stored in the readable `text` cookie (no secret in it); hooks.server.ts writes it into
 // <html data-text> so the first paint is right, exactly like the theme (src/lib/theme.ts).
 // Absent = Standard. docs/DESIGN.md "Text size".
 export const TEXT_COOKIE = 'text';
 export const TEXT_MAX_AGE = 60 * 60 * 24 * 365;
 
-export type TextSize = 'standard' | 'large';
+export type TextSize = 'compact' | 'standard' | 'large';
+/** The sizes that set an attribute; Standard is the absence of one. */
+export type SetTextSize = 'compact' | 'large';
 
-/** Strict: only `large` counts; anything else (including `standard`) means Standard. */
-export function parseTextSize(raw: string | null | undefined): 'large' | null {
-	return raw === 'large' ? 'large' : null;
+/** Strict: only `compact` and `large` count; anything else (including `standard`) means Standard. */
+export function parseTextSize(raw: string | null | undefined): SetTextSize | null {
+	return raw === 'large' || raw === 'compact' ? raw : null;
 }
 
 /** Reads the choice out of a `Cookie:` header or `document.cookie` string. */
-export function textFromCookieHeader(header: string | null | undefined): 'large' | null {
+export function textFromCookieHeader(header: string | null | undefined): SetTextSize | null {
 	if (!header) return null;
 	for (const part of header.split(/;\s*/)) {
 		const eq = part.indexOf('=');
@@ -22,8 +25,8 @@ export function textFromCookieHeader(header: string | null | undefined): 'large'
 	return null;
 }
 
-/** `%text.attr%` in src/app.html becomes ` data-text="large"` (or nothing). */
-export function applyTextSizeToHtml(html: string, size: 'large' | null): string {
+/** `%text.attr%` in src/app.html becomes ` data-text="large"` or `"compact"` (or nothing). */
+export function applyTextSizeToHtml(html: string, size: SetTextSize | null): string {
 	return html.replace('%text.attr%', size ? ` data-text="${size}"` : '');
 }
 

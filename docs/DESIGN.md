@@ -147,11 +147,21 @@ Light, Dark or System (the default: follow the device), as the `data-theme` attr
 
 ### Text size
 
-"Standard" (the default) or "Large" (the first-version sizes): `data-text="large"` on `<html>`,
-working exactly like the theme (the `text` cookie, only `large` counts, `%text.attr%`,
+"Compact", "Standard" (the default) or "Large" (the first-version sizes): `data-text="compact"`
+or `data-text="large"` on `<html>`, working exactly like the theme (the `text` cookie, only
+`compact` and `large` count, `%text.attr%`,
 `src/lib/text-size.ts`, synced on load for prerendered pages). `TextSizeChoice.svelte` sits beside
-`ThemeChoice` and posts to `/text` without JavaScript. `:root[data-text='large']` overrides only
-the density tokens below (type, heights, rows, padding, bar sizes), never colour.
+`ThemeChoice` and posts to `/text` without JavaScript. `:root[data-text='large']` and
+`:root[data-text='compact']` override only the density tokens below (type, heights, rows, padding,
+bar sizes), never colour.
+
+**Compact** (2026-12-03) is opt in, for people with good eyesight who want as much as possible on a
+24" 1080p screen without scrolling: 14px body, 13px secondary, 12px meta, 32px controls, 36px
+table rows, 40px list rows, a 216px sidebar and tighter gutters and card padding. It is the one
+place text goes below 13px, and only because the person chose it. Touch screens keep the 44px
+floor (the heights change only when the pointer is not coarse) and public display type is left
+alone. The palette also offers "Compact text". Design for Standard; Compact must simply keep
+working, so read the tokens, never hard-code a size.
 
 ### Type
 
@@ -159,22 +169,22 @@ Figtree (variable, 400 to 700) for everything you read and press, including page
 /my, /admin, /wiki (700). Public pages set everything in Figtree too (headlines 500 to 600, tight tracking); Newsreader is kept only for real quotations there (volunteer quotes, the verse). All
 sizes are rem, so browser font settings still scale.
 
-| Token         | Standard   | Large      | Use                                   |
-| ------------- | ---------- | ---------- | ------------------------------------- |
-| `--t-display` | 36 to 56px | 38 to 56px | Public story hero only                |
-| `--t-2xl`     | 28 to 32px | 32 to 40px | Page title (`PageHeader`)             |
-| `--t-xl`      | 26px       | 30px       | Big numbers in hero cards             |
-| `--t-lg`      | 20px       | 24px       | Section and card titles               |
-| `--t-md`      | 18px       | 20px       | Ledes, card titles on wide screens    |
-| `--t-base`    | 16px       | 18px       | Body and controls                     |
-| `--t-sm`      | 14px       | 16px       | Secondary text, labels, hints         |
-| `--t-xs`      | 13px       | 14px       | Table meta, chips, timestamps only    |
-| `--tab-label` | 13px       | 13px       | Tab bar labels (icon above, ellipsis) |
+| Token         | Compact    | Standard   | Large      | Use                                   |
+| ------------- | ---------- | ---------- | ---------- | ------------------------------------- |
+| `--t-display` | 36 to 56px | 36 to 56px | 38 to 56px | Public story hero only                |
+| `--t-2xl`     | 22 to 26px | 28 to 32px | 32 to 40px | Page title (`PageHeader`)             |
+| `--t-xl`      | 22px       | 26px       | 30px       | Big numbers in hero cards             |
+| `--t-lg`      | 18px       | 20px       | 24px       | Section and card titles               |
+| `--t-md`      | 16px       | 18px       | 20px       | Ledes, card titles on wide screens    |
+| `--t-base`    | 14px       | 16px       | 18px       | Body and controls                     |
+| `--t-sm`      | 13px       | 14px       | 16px       | Secondary text, labels, hints         |
+| `--t-xs`      | 12px       | 13px       | 14px       | Table meta, chips, timestamps only    |
+| `--tab-label` | 12px       | 13px       | 13px       | Tab bar labels (icon above, ellipsis) |
 
 Hierarchy is weight and colour, one clear step each: page title 700 `--ink` at `--t-2xl`; card
 and form-group titles and labels 650; body 400 `--ink` at `--t-base`; meta (dates, counts, status
 lines, hints) 400 to 500 `--ink3` at `--t-sm` or `--t-xs`. Line height `--lh-body` 1.45 (1.5
-Large), `--lh-head` 1.2. Tabular numerals everywhere.
+Large, 1.4 Compact), `--lh-head` 1.2. Tabular numerals everywhere.
 
 ### Spacing, radius, elevation, density
 
@@ -182,10 +192,12 @@ Large), `--lh-head` 1.2. Tabular numerals everywhere.
   headed card's header is 52px tall). `--gutter` (`clamp(12px, 1.25vw, 20px)`) is the one gap
   around the page inside the panel, between cards and grid rows. No page max width.
 - **Controls** (`--btn-h-sm` 32, `--btn-h` 40, `--btn-h-lg` 44, `--input-h` 40, `--icon-btn` 32):
-  32 to 40px with a mouse; under `@media (pointer: coarse)` at least `--tap` (44px); Large 52, 56, 56.
-- **Rows:** `DataTable` `--row-table` 44px (52 on touch, 56 Large), `ListRow` `--row-list` 48px
-  (56 Large), sidebar `--side-row` 36px (44 touch, 48 Large), `--side-w` 240px (272 Large),
-  `--top-h` 64px (76 Large), phone tab bar 56px.
+  32 to 40px with a mouse; under `@media (pointer: coarse)` at least `--tap` (44px); Large 52, 56, 56;
+  Compact 28, 32, 36 with a mouse (touch keeps 44).
+- **Rows:** `DataTable` `--row-table` 44px (52 on touch, 56 Large, 36 Compact), `ListRow`
+  `--row-list` 48px (56 Large, 40 Compact), sidebar `--side-row` 36px (44 touch, 48 Large, 30
+  Compact), `--side-w` 240px (272 Large, 216 Compact), `--top-h` 64px (76 Large, 56 Compact),
+  phone tab bar 56px.
 - Radius: `--r-sm` 10 (inputs; `--r-md` is the same, kept for old pages), `--r-btn` 12, `--r-lg` 14
   (cards), `--r-panel` 16 (the page panel), `--r-xl` 28 (hero media), `--r-pill` (badges, chips).
 - Dark mode steps: navy chrome around neutral cool greys: page `--bg`, card `--sf`, inset `--sf2`

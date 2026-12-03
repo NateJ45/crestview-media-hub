@@ -76,7 +76,10 @@
 					<SettingRow label="Appearance" hint="Match your device, or choose light or dark.">
 						<ThemeChoice hideLabel />
 					</SettingRow>
-					<SettingRow label="Text size" hint="Large makes text and buttons bigger.">
+					<SettingRow
+						label="Text size"
+						hint="Compact fits more on a big screen. Large makes text and buttons bigger."
+					>
 						<TextSizeChoice hideLabel />
 					</SettingRow>
 				</SettingsGroup>

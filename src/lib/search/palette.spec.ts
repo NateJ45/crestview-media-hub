@@ -20,10 +20,24 @@ describe('withoutCurrentLook', () => {
 		text: '',
 		run: r
 	});
-	const all = [run('theme-dark'), run('theme-light'), run('text-large'), run('text-standard')];
+	const all = [
+		run('theme-dark'),
+		run('theme-light'),
+		run('text-large'),
+		run('text-standard'),
+		run('text-compact')
+	];
 	it('hides the action that would change nothing', () => {
-		const shown = withoutCurrentLook(all, { dark: true, large: false }).map((i) => i.run);
-		expect(shown).toEqual(['theme-light', 'text-large']);
+		const shown = withoutCurrentLook(all, { dark: true, large: false, compact: false }).map(
+			(i) => i.run
+		);
+		expect(shown).toEqual(['theme-light', 'text-large', 'text-compact']);
+	});
+	it('offers Standard and Large while Compact is on', () => {
+		const shown = withoutCurrentLook(all, { dark: false, large: false, compact: true }).map(
+			(i) => i.run
+		);
+		expect(shown).toEqual(['theme-dark', 'text-large', 'text-standard']);
 	});
 });
 
