@@ -21,8 +21,8 @@ npm run check      # svelte-check, then the service worker's own tsc
 npm test           # unit tests (Vitest)
 npm run lint       # Prettier check
 npm run build      # production build into .svelte-kit/cloudflare
-npx wrangler deploy  # deploy to Cloudflare Workers
-npm run deploy:realtime  # deploy the sidecar Worker
+npx wrangler deploy  # deploy by hand (fallback only: merging to main deploys, see Deploy)
+npm run deploy:realtime  # deploy the sidecar Worker by hand (fallback only)
 npm run check:realtime   # type-check the sidecar
 npm run db:migrate       # apply D1 migrations (remote)
 ```
@@ -42,6 +42,28 @@ node scripts/pwa-check.mjs --url http://127.0.0.1:4391 --first <cookie> --second
 ```
 
 Set `PW_TRACE_DIR=<folder>` to keep traces locally too. `ui:space` measures gaps and sizes in layout pixels, so a reveal still settling at 96% scale is not read as a 7px gap.
+
+## Deploy
+
+Merging to `main` deploys. `.github/workflows/deploy.yml` runs on every push to `main` (and by hand
+from the Actions tab, with a box to force the sidecar), one run at a time (a newer push waits,
+nothing is cancelled halfway). It never runs for pull requests, so forks never reach its secrets.
+In order:
+
+1. Prints a D1 Time Travel bookmark, the undo point for this run
+   (`npx wrangler d1 time-travel restore crestview-media-hub --bookmark=<bookmark>`, docs/BACKUPS.md).
+2. `wrangler d1 migrations apply crestview-media-hub --remote`: pending migrations only.
+3. `npm run deploy:realtime`, only when `workers/realtime/` changed in the push.
+4. `npm run build` of that exact commit, then `npx wrangler deploy`.
+5. Checks `/` and `/api/health` on `PUBLIC_ORIGIN` answer 200, then lists the deployments.
+
+It uses the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the token, its scope
+and how to rotate it: docs/OWNERSHIP.md "Deploy token"). A red deploy run leaves the last good
+version live unless it failed after `wrangler deploy`; GitHub emails the owner. `npx wrangler
+rollback` puts the previous version back.
+
+By hand, only when Actions is down: `npm run db:migrate`, `npm run deploy:realtime` (if the
+sidecar changed), then `npm run build` from the current `main` and `npx wrangler deploy`.
 
 ## Layout
 
