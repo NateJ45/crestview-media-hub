@@ -325,14 +325,26 @@
 	}
 	.col {
 		max-width: 46rem;
+		margin-inline: auto;
+		width: 100%;
 	}
 	@container pv (min-width: 56rem) {
+		/* Document layout (as PageAside with a measure): the form sits in the middle of the panel and
+		   the preview is pinned to its right edge; on a tighter panel the left track gives way first. */
 		.pv {
-			grid-template-columns: minmax(0, 46rem) 20rem;
-			justify-content: start;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 46rem) minmax(20rem, 1fr);
 			align-items: start;
 		}
+		.col {
+			grid-column: 2;
+			grid-row: 1;
+			width: 100%;
+		}
 		.rail {
+			grid-column: 3;
+			grid-row: 1;
+			justify-self: end;
+			width: 20rem;
 			display: block;
 			position: sticky;
 			top: calc(var(--rail-top, 0px) + var(--s-4));

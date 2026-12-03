@@ -1293,7 +1293,8 @@ a {
 
 /* ---------- Layout helpers ---------- */
 
-/* Every page: the full width of the panel, one gutter all round. Never a centred column. */
+/* Every page: the full width of the panel, one gutter all round. Capped pages (`narrow`, a page aside's
+   measure) centre in it; none is left-aligned with a blank band on the right. */
 .page-wrap {
 	display: flex;
 	flex-direction: column;
@@ -1303,15 +1304,17 @@ a {
 }
 
 /* Signed-in volunteer pages fill the panel like a board: `page-col` on the `page-wrap` adds
-   nothing but the name; only `narrow` (pure forms and reading text) caps the width, left
-   aligned so the header and the form share one edge. Text inside cards keeps its own measure
-   (62ch on paragraphs), never by narrowing the page. */
+   nothing but the name; only `narrow` (pure forms and reading text) caps the width,
+   centred in the panel with its header so the two share one edge (a page is full width or
+   centred, never a column stuck to the left with a blank band on the right). Text inside cards
+   keeps its own measure (62ch on paragraphs), never by narrowing the page. */
 .page-col {
 	width: 100%;
 	min-width: 0;
 }
 .page-col.narrow {
 	max-width: calc(720px + 2 * var(--gutter));
+	margin-inline: auto;
 }
 /* A page whose last row of cards takes the rest of the panel's height (From 1024px the panel is
    the window less the frame and the rail), so a short page is filled, not a strip of cards over
@@ -1962,8 +1965,8 @@ textarea.input {
 }
 
 /* Split pages (docs/DESIGN.md "Settings sections"): two columns from 52rem of page width. The
-   container is the wrapper (an element cannot query its own size). `form-aside` keeps a 40rem
-   form beside a narrower column; `.split-sticky` sticks under the rail. */
+   container is the wrapper (an element cannot query its own size). `form-aside` centres a 40rem
+   form with a narrower column on the panel's right edge; `.split-sticky` sticks under the rail. */
 .split-wrap {
 	container: split / inline-size;
 	min-width: 0;
@@ -1981,9 +1984,22 @@ textarea.input {
 	.split {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
+	/* The form in the middle of the panel, the column pinned to its right edge (as a page aside
+	   with a measure); a tighter panel gives up the left track first. */
 	.split.form-aside {
-		grid-template-columns: minmax(0, 40rem) minmax(16rem, 26rem);
+		grid-template-columns: minmax(0, 1fr) minmax(0, 40rem) minmax(16rem, 1fr);
 		gap: var(--s-6);
+	}
+	.split.form-aside > :first-child {
+		grid-column: 2;
+		grid-row: 1;
+	}
+	.split.form-aside > :nth-child(2) {
+		grid-column: 3;
+		grid-row: 1;
+		justify-self: end;
+		width: 100%;
+		max-width: 26rem;
 	}
 	.split-sticky {
 		position: sticky;
