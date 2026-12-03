@@ -139,7 +139,7 @@ describe('retryEnquiryEmails', () => {
 		};
 	const failing = async (_e: SheetEnv, _a: Action): Promise<ActionResult> => ({
 		ok: false,
-		reason: 'busy'
+		reason: 'locked'
 	});
 
 	it('tries a failed row again from the pull, and stops once it goes', async () => {
@@ -167,7 +167,7 @@ describe('retryEnquiryEmails', () => {
 		let tries = 0;
 		const count = async (_e: SheetEnv, _a: Action): Promise<ActionResult> => {
 			tries++;
-			return { ok: false, reason: 'busy' };
+			return { ok: false, reason: 'locked' };
 		};
 		for (let i = 1; i <= 6; i++) await retryEnquiryEmails(db, LIVE, later(i * 20), count);
 		expect(tries).toBe(RETRY_TRIES);
