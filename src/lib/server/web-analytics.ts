@@ -1,0 +1,42 @@
+// Cloudflare Web Analytics on the public pages only (README "Web analytics"). It counts page views
+// and load speed, sets no cookies and keeps no one's identity; the privacy page's built-in words
+// (src/lib/privacy.ts) say so. The beacon goes into the server-rendered page through the hook's
+// transformPageChunk, so it loads only on a full page load of a listed public path, never on the
+// signed-in areas, `/go`, `/preview` or sign-in. `spa: false` stops it counting the in-app moves
+// that follow (home, sign in, then `/my` would otherwise be reported). `defer`: never blocks paint.
+//
+// One site per host in the Cloudflare account. The token is public by design (it sits in every
+// page's HTML). A host not listed here (local dev, previews) gets no beacon. Moving the address:
+// docs/DOMAIN.md Step 2 says what to add.
+
+/** Host -> Web Analytics site token. */
+export const ANALYTICS_SITES: Readonly<Record<string, string>> = {
+	'crestview-media-hub.nathanjnixon86.workers.dev': '47fc29cb1d7847e48fa8bf8efe31bc7e'
+};
+
+/** The public pages that carry the beacon: the landing page and its four pages, and privacy. */
+export const ANALYTICS_PATHS: ReadonlySet<string> = new Set([
+	'/',
+	'/creative',
+	'/watch',
+	'/learn',
+	'/try',
+	'/privacy'
+]);
+
+/** The placeholder in src/app.html that the beacon replaces (or that is removed). */
+export const ANALYTICS_MARK = '%analytics%';
+
+/** The beacon tag for this request, or '' when this host or path gets none. */
+export function analyticsTag(url: URL): string {
+	const token = ANALYTICS_SITES[url.hostname];
+	const path = url.pathname.replace(/\/+$/, '') || '/';
+	if (!token || !ANALYTICS_PATHS.has(path)) return '';
+	const config = JSON.stringify({ token, spa: false });
+	return `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${config}'></script>`;
+}
+
+/** Fills or clears the placeholder in a page chunk. */
+export function applyAnalyticsToHtml(html: string, tag: string): string {
+	return html.includes(ANALYTICS_MARK) ? html.replace(ANALYTICS_MARK, tag) : html;
+}

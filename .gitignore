@@ -27,3 +27,4 @@ vite.config.ts.timestamp-*
 
 # Review screenshots (never committed)
 .claude/review-shots/
+.lighthouseci/

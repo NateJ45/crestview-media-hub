@@ -1,0 +1,52 @@
+name: Lighthouse
+
+# Lighthouse on the public pages (lighthouserc.json, README "Lighthouse"). NOT a required check:
+# `build` and `test` in ci.yml are the ones the ruleset needs. This job builds the app, runs the
+# built Worker under `wrangler dev` with no Cloudflare login (scripts/lighthouse-config.mjs drops
+# the remote-only AI binding) and an empty, migrated local D1, then checks performance,
+# accessibility, best practices and SEO against the floors in lighthouserc.json.
+on:
+  pull_request:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: lighthouse-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Build
+        run: npm run build
+      - name: Preview config without remote bindings
+        run: node scripts/lighthouse-config.mjs
+      - name: Local database
+        run: npx wrangler d1 migrations apply DB --local -c .lighthouseci/wrangler.json
+      - name: Lighthouse CI
+        run: npx --yes @lhci/cli@0.15 autorun
+      - name: Scores
+        if: always()
+        run: node scripts/lighthouse-scores.mjs .lighthouseci >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-reports
+          path: |
+            .lighthouseci/*.json
+            .lighthouseci/*.html
+            .lighthouseci/reports/
+          retention-days: 14

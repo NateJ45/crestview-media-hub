@@ -102,7 +102,13 @@ What does work without Enterprise:
    new address update.
 6. Leave `EXTRA_ORIGINS` for a few weeks. Remove it, redeploy, and the old address stops
    signing people in.
-7. Emails load the Media Team logo from `<address>/email/media-team-logo.png`. Emails sent
+7. Web Analytics: in the Cloudflare dashboard (Analytics, Web analytics, Add a site) add
+   `media.<church-domain>` as its own site and copy its token into `ANALYTICS_SITES` in
+   `src/lib/server/web-analytics.ts` beside the `workers.dev` line (a host not listed gets no
+   beacon). If the church's zone is on this Cloudflare account, turn its automatic setup OFF: the
+   app adds the beacon itself, public pages only. Deploy, then check home's source has the
+   `cloudflareinsights` script and `/my` does not. Drop the old line when the old address retires.
+8. Emails load the Media Team logo from `<address>/email/media-team-logo.png`. Emails sent
    before the move keep asking the old address for it, so check the old address still serves
    that file before retiring it, and point the Sheet's script at the new address.
 

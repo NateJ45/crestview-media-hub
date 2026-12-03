@@ -20,6 +20,7 @@ import { clearShortCache } from '#lib/server/short-cache.js';
 import { HINT_COOKIE } from '#lib/team-hint.js';
 import { TEXT_COOKIE, applyTextSizeToHtml, parseTextSize } from '#lib/text-size.js';
 import { THEME_COOKIE, applyThemeToHtml, parseTheme } from '#lib/theme.js';
+import { analyticsTag, applyAnalyticsToHtml } from '#lib/server/web-analytics.js';
 
 type Event = Parameters<Handle>[0]['event'];
 type Resolve = Parameters<Handle>[0]['resolve'];
@@ -72,7 +73,8 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	event.locals.onRota = false;
 	event.locals.theme = null;
 	event.locals.text = null;
-	if (building) return resolve(event);
+	if (building)
+		return resolve(event, { transformPageChunk: ({ html }) => applyAnalyticsToHtml(html, '') });
 	instrumentD1(env.DB);
 
 	// Away dates, hub first: readers of the rota copy join the hub's rows only while the Worker
@@ -139,8 +141,11 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	// after, so the next page load (the form's own re-render included) reads fresh numbers.
 	const writes = event.request.method !== 'GET' && event.request.method !== 'HEAD';
 	if (writes) clearShortCache();
+	// Web Analytics: public pages only, by host and path (README "Web analytics").
+	const beacon = analyticsTag(event.url);
 	const res = await resolve(event, {
-		transformPageChunk: ({ html }) => applyTextSizeToHtml(applyThemeToHtml(html, theme), text)
+		transformPageChunk: ({ html }) =>
+			applyAnalyticsToHtml(applyTextSizeToHtml(applyThemeToHtml(html, theme), text), beacon)
 	});
 	if (writes) clearShortCache();
 	if (isGo) goHeaders(res.headers);
