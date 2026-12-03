@@ -240,6 +240,10 @@
 			var(--elev-lifted);
 		transform: translateY(-2px);
 	}
+	/* While the live marker glides in (glideMark in #lib/motion), the ring is the outline. */
+	.tile.now:global([data-gliding]) {
+		outline-color: transparent;
+	}
 	/* Done: the same tile, calmer. Text keeps its ink (contrast holds); the colour washes go. */
 	.tile.past .face {
 		background: var(--face);

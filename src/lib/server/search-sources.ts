@@ -17,7 +17,8 @@ import { getHubSettings } from './hub-settings.js';
 import { TRAINERS, mayOpenTrainers } from '#lib/trainers.js';
 import { areaLabel } from '#lib/wiki/types.js';
 import { addDays, comingSunday, dateWords, shortDay } from '#lib/search/dates.js';
-import type { SearchIndex, SearchItem } from '#lib/search/types.js';
+import type { SearchIndex, SearchItem, SearchNow } from '#lib/search/types.js';
+import { voiceOn } from './search/voice.js';
 import { NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
 import { serviceWords } from '#lib/admin-info.js';
 import { serviceDayFor } from '#lib/service-day.js';
@@ -393,10 +394,10 @@ const screensSource: SearchSource = {
 	async load(_db, viewer) {
 		const out: SearchItem[] = [];
 		if (can(viewer.roles, 'team.enter')) {
-			// Every sidebar place, named by its area. The Academy home, Shoots and Gear are written out
-			// below with their own words.
+			// Every sidebar place, named by its area. The Academy home, Shoots, Gear and the help door
+			// are written out below with their own words.
 			for (const t of teamWorkspace) {
-				if (t.href === '/my/learn' || t.href === '/my/shoots' || t.href === '/my/gear') continue;
+				if (['/my/learn', '/my/shoots', '/my/gear', '/my/help'].includes(t.href)) continue;
 				out.push({
 					kind: 'screen',
 					key: `screen:${t.href}`,
@@ -656,21 +657,29 @@ const myActionsSource: SearchSource = {
 			}
 		];
 		if (!viewer.rota) return out;
-		// From the service day that matters now: once your services today are over, the next.
-		const [todayRows, meta] = await Promise.all([
-			servicesInRange(db, viewer.today, viewer.today),
-			getMeta(db)
-		]);
-		const from = serviceDayFor(
-			viewer.today,
-			viewer.now ?? new Date(),
-			todayRows,
-			meta?.setup,
-			viewer.rota
-		);
-		const next = (await sundaysFor(db, viewer.rota, from, 6)).find(
-			(m) => m.jobs.length > 0 && !m.away
-		);
+		const next = await nextServing(db, viewer);
+		if (next)
+			out.push({
+				kind: 'action',
+				key: 'action:my-next',
+				href: '/my',
+				title: 'My next Sunday',
+				where: `${shortDay(next.service.date)}, ${jobsOf(next.service, viewer.rota)
+					.map((j) => `${j.role}, ${j.service}`)
+					.join(' and ')}`,
+				text: '',
+				keywords: ['next', 'when am i on', 'my sunday', 'shift']
+			});
+		if (can(viewer.roles, 'swaps.use'))
+			out.push({
+				kind: 'action',
+				key: 'action:swap',
+				href: '/my/swap',
+				title: 'Swap a Sunday',
+				where: 'Trade with someone trained for the job',
+				text: 'Ask to swap one of your Sundays. A coordinator approves it.',
+				keywords: ['swap', 'trade', 'switch', 'exchange', 'cover']
+			});
 		if (next) {
 			const [row] = await confirmationsFor(db, [next.service.id]).then((r) =>
 				r.filter((c) => c.person === viewer.rota)
@@ -692,6 +701,48 @@ const myActionsSource: SearchSource = {
 		return out;
 	}
 };
+
+/**
+ * The person's own next Sunday with a job and not away, counted from the service day that
+ * matters now: once their services today are over, from the next day.
+ */
+async function nextServing(db: D1Database, viewer: SearchViewer) {
+	if (!viewer.rota) return null;
+	const [todayRows, meta] = await Promise.all([
+		servicesInRange(db, viewer.today, viewer.today),
+		getMeta(db)
+	]);
+	const from = serviceDayFor(
+		viewer.today,
+		viewer.now ?? new Date(),
+		todayRows,
+		meta?.setup,
+		viewer.rota
+	);
+	return (
+		(await sundaysFor(db, viewer.rota, from, 6)).find((m) => m.jobs.length > 0 && !m.away) ?? null
+	);
+}
+
+/**
+ * What the empty palette suggests from (palette.ts `suggestionsFor`): who the person is to
+ * the hub and their own next Sunday's jobs. Never anyone else's.
+ */
+export async function searchNow(db: D1Database, viewer: SearchViewer): Promise<SearchNow> {
+	const team = can(viewer.roles, 'team.enter');
+	const audience = team ? 'team' : can(viewer.roles, 'worship.enter') ? 'worship' : 'staff';
+	const next = team ? await nextServing(db, viewer).catch(() => null) : null;
+	return {
+		audience,
+		coordinator: can(viewer.roles, 'rota.read'),
+		next: next
+			? {
+					date: next.service.date,
+					jobs: [...new Set(jobsOf(next.service, viewer.rota!).map((j) => j.tone))]
+				}
+			: null
+	};
+}
 
 /** Coordinators: the soonest open job, to ask someone from the overview's list. */
 const coverAskSource: SearchSource = {
@@ -760,6 +811,7 @@ const gearSource: SearchSource = {
 				title: c.title,
 				where: `Something's wrong, ${jobWords(c.job)}`,
 				text: c.tries.map((t) => t.text).join(' '),
+				...(c.job ? { job: c.job } : {}),
 				keywords: ['broken', 'help', 'problem', 'wrong', jobWords(c.job)]
 			})),
 			{
@@ -878,7 +930,11 @@ export async function buildSearchIndex(
 				})
 			)
 	);
-	return { today: viewer.today, items: dedupeByHref(lists.flat()) };
+	const [now, voice] = await Promise.all([
+		searchNow(db, viewer).catch(() => undefined),
+		voiceOn(db).catch(() => false)
+	]);
+	return { today: viewer.today, items: dedupeByHref(lists.flat()), now, voice };
 }
 
 /**

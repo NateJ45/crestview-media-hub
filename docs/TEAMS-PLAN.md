@@ -516,7 +516,7 @@ Each session works on its own files. S is under half a day, M about a day, L two
      module), `/my` rebuilt from modules 1, 2, 5, 6, 7, 9, 10 using existing reads, plus the
      `home_marks` migration (`visit` only). Files: `src/routes/(team)/my/+page.*`,
      `src/lib/home/*`, `src/lib/server/home-marks.ts`.
-   - 4b **Pick up where you left off (S).** `home_marks` `resume`, `POST /my/learn/mark`, the
+   - 4b **Pick up where you left off (S). Built 2026-12-02.** `home_marks` `resume`, `POST /my/learn/mark`, the
      mark call in the lesson, check, exam, drill and trainer pages, module 3 and its tests.
      Files: `src/lib/home/resume.ts`, `src/routes/(team)/my/learn/mark/*`, one `onMount` line
      in each Academy page.

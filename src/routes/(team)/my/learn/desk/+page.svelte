@@ -9,6 +9,7 @@
 	import TrainerModes from '#lib/components/trainers/TrainerModes.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { CHECKING_CHIP, modeFrom, trainerById } from '#lib/trainers.js';
+	import { startsOn } from '#lib/learn-mark.js';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 
@@ -22,7 +23,10 @@
 
 <Seo title={trainer.title} noindex />
 
-<div class="page-wrap page-col">
+<div
+	class="page-wrap page-col"
+	use:startsOn={{ ref: { kind: 'trainer', trainer: 'desk' }, when: mode !== 'explore' }}
+>
 	<AcademyHeader
 		title={trainer.title}
 		lede="Look round the sound desk one control at a time, try the gain, EQ and fader, then check yourself."

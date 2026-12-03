@@ -49,7 +49,6 @@ export interface Profile extends ProfileText {
 interface Row {
 	person: string;
 	display_name: string;
-	pronouns: string;
 	bio: string;
 	does: string;
 	fact: string;
@@ -68,7 +67,6 @@ interface Row {
 const toProfile = (r: Row): Profile => ({
 	person: r.person,
 	displayName: r.display_name,
-	pronouns: r.pronouns,
 	bio: r.bio,
 	does: r.does,
 	fact: r.fact,
@@ -111,7 +109,7 @@ export async function listProfiles(db: D1Database): Promise<Profile[]> {
 
 /** Has this person said anything about themselves yet? Drives the gentle prompts. */
 export const isEmptyProfile = (p: Profile): boolean =>
-	!p.displayName && !p.pronouns && !p.bio && !p.does && !p.fact && !p.avatarKind;
+	!p.displayName && !p.bio && !p.does && !p.fact && !p.avatarKind;
 
 async function ensureRow(db: D1Database, person: string, now: string): Promise<void> {
 	if (!person) throw new Error('No person to save a profile for.');
@@ -143,10 +141,10 @@ export async function saveText(
 	await ensureRow(db, person, at);
 	await db
 		.prepare(
-			`UPDATE profiles SET display_name = ?, pronouns = ?, bio = ?, does = ?, fact = ?, updated_at = ?
+			`UPDATE profiles SET display_name = ?, bio = ?, does = ?, fact = ?, updated_at = ?
 			 WHERE person = ?`
 		)
-		.bind(t.displayName, t.pronouns, t.bio, t.does, t.fact, at, person)
+		.bind(t.displayName, t.bio, t.does, t.fact, at, person)
 		.run();
 }
 
@@ -486,7 +484,6 @@ export async function loadDirectory(
 					if (level !== 'trained' && level !== 'training') return [];
 					return [{ job, label: TRAINING_INFO[job].job, tone: TRAINING_INFO[job].tone, level }];
 				}),
-				pronouns: words.pronouns,
 				bio: words.bio,
 				does: words.does,
 				fact: words.fact,
@@ -496,7 +493,7 @@ export async function loadDirectory(
 				has: viewer.moderate
 					? {
 							picture: !!prof.avatarKind,
-							text: !!(prof.displayName || prof.pronouns || prof.bio || prof.does || prof.fact)
+							text: !!(prof.displayName || prof.bio || prof.does || prof.fact)
 						}
 					: null
 			};

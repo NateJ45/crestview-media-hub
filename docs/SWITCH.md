@@ -1,5 +1,12 @@
 # The switch: the hub becomes the front door
 
+**2026-12-02, Nathan: "turn it all on".** Hub forms are on (`FORMS_IN_APP` and `SITE_FORMS`; tried
+first with `SITE_FORMS_TEST`, a test problem report reached Nathan only, then the test switch was
+removed). The short emails are on: the Sheet's Script property `SLIM_EMAILS` = `on` makes the
+Wednesday email and the Friday reminders hub-built, one per person, with the old emails as the
+fallback for anyone the hub does not build (rota commit `28e986c`, web app version 6). Way back:
+delete `SLIM_EMAILS`. The monthly update is not switched (it has no existing email to replace).
+
 Written 2026-11-21. Everything below is built and waiting. Nothing here has been turned on
 for volunteers: today they get the same emails, forms and calendar invites as before. Each
 step is turned on by a person, on purpose, in the order below, and each has a way back.
@@ -54,11 +61,11 @@ The hub's `/admin/switches` (admins) shows a "Switching it on" card for phone no
 | ----------------------------------------------------------------- | ------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `LINK_SECRET`                                                     | Hub Worker secret                     | set               | `/go/<confirm\|cant\|checklist\|sunday>/<token>` links work. Nobody has been sent one                                                                                                                                                                                                                                                                                      |
 | `POST /api/links`                                                 | Hub endpoint, signed like `/api/hook` | unused            | The Sheet asks the hub for one-tap links for an email                                                                                                                                                                                                                                                                                                                      |
-| `POST /api/emails`                                                | Hub endpoint, signed like `/api/hook` | unused            | The Sheet asks the hub for whole emails built with the hub's words, links and pinned Team news; each call is a line on `/admin/emails/history`                                                                                                                                                                                                                             |
+| `POST /api/emails`                                                | Hub endpoint, signed like `/api/hook` | live 2026-12-02   | The Sheet asks the hub for whole emails built with the hub's words, links and pinned Team news; each call is a line on `/admin/emails/history`                                                                                                                                                                                                                             |
 | `slim_rendered_` (rota commit `d235cce`)                          | Apps Script code                      | pushed 2026-11-23 | The three preview functions use the hub-built email first. Push it with the pull-back check when you are ready to try step 2                                                                                                                                                                                                                                               |
 | Contract 1.7 script push (Photo and Video)                        | Apps Script code and Sheet columns    | live 2026-11-23   | The Sheet gets optional Photo and Video columns and the script reads them (`../crestview-church/AV Rota/CREATIVE-SLOTS-HANDOFF.md`). The same script build carries the unpushed 1.6 slim-email work above, so pushing it turns on both: push with the pull-back check. Until then the hub treats Photo and Video as absent, and For you shows new shoots to the whole team |
-| `FORMS_IN_APP`                                                    | Hub Worker secret, `on` or absent     | absent            | `/my/check-in`, `/my/training`, `/my/problem` exist and the hub links to them instead of the Google Forms                                                                                                                                                                                                                                                                  |
-| `SITE_FORMS`                                                      | Apps Script property, `on` or absent  | absent            | The Sheet accepts `checkIn`, `trainingUpdate`, `reportProblem` from the hub                                                                                                                                                                                                                                                                                                |
+| `FORMS_IN_APP`                                                    | Hub Worker secret, `on` or absent     | on 2026-12-02     | `/my/check-in`, `/my/training`, `/my/problem` exist and the hub links to them instead of the Google Forms                                                                                                                                                                                                                                                                  |
+| `SITE_FORMS`                                                      | Apps Script property, `on` or absent  | on 2026-12-02     | The Sheet accepts `checkIn`, `trainingUpdate`, `reportProblem` from the hub                                                                                                                                                                                                                                                                                                |
 | `SITE_FORMS_TEST`                                                 | Apps Script property, `yes` or absent | absent            | Those three actions email the script's test address only                                                                                                                                                                                                                                                                                                                   |
 | `previewSlimWednesday`, `previewSlimFriday`, `previewSlimMonthly` | Apps Script functions, run by name    | never run         | Send the maintainer (the script's test address, nobody else) the short emails with real one-tap links                                                                                                                                                                                                                                                                      |
 | `EXTRA_ORIGINS`                                                   | Hub `vars`                            | empty             | Keeps the old address trusted during a domain move                                                                                                                                                                                                                                                                                                                         |
@@ -72,6 +79,10 @@ Form.
 One switch, `ARRIVALS`, a Hub Worker secret that is either exactly `on` or absent (read by `arrivalsOn`, `src/lib/arrivals.ts`; not in `wrangler.jsonc`, like `FORMS_IN_APP`). Absent: no button on My Sundays or This Sunday, no "Here at the booth" card for coordinators, and `/my/here` and `/admin/setup/booth-code` are a plain 404.
 
 To turn it on: apply migration `0105`, then `wrangler secret put ARRIVALS` and enter `on`. Print the code from `/admin/switches` ("Booth check-in code") and put it up in the booth. Nothing else is needed: the Sheet is never written and nobody is emailed. Way back: delete the secret; the `arrivals` rows stay, unseen.
+
+## Roster and Setup edits (built 2026-12-02, contract 1.8)
+
+No switch on the hub: `/admin/roster` and `/admin/setup` show their edit buttons to coordinators and admins (`roster.edit`, `setup.edit`). They work once the Sheet's script has the new actions: until then every save says "The rota Sheet's script has not been updated for this yet" and changes nothing. To turn it on: push the script (`modules/site.gs`, rota repo, `clasp push`, then pull back and compare), deploy a new web app version, and try one harmless change on a test row (add a person as Not on rota, then check the Roster row, the Change Log "(app)" line and that no phone cell moved). Way back: redeploy the previous web app version; the buttons then say the script is not updated.
 
 ## Availability picker and swaps (rota tools)
 
@@ -287,7 +298,7 @@ the Claude key; "Search by meaning" needs the Workers AI binding.
    `npm run preview` (wrangler dev) does, needs a Cloudflare sign-in and is billed.
 
 4. Run the gates and deploy.
-5. An admin opens Setup, Search, and presses "Switch on" for each feature wanted.
+5. An admin opens Switches, Search, and presses "Switch on" for each feature wanted.
 6. Check: a question on `/search`, and the day's counts in `search_ai_counts`.
 
 Way back: "Switch off" in Setup stops it at once. To remove it altogether:
@@ -295,6 +306,18 @@ Way back: "Switch off" in Setup stops it at once. To remove it altogether:
 
 Before step 5, tell the team that questions are sent to an outside company, and check with
 the coordinators because some volunteers are under 18.
+
+## Speak a search (built 2026-12-02, off; free)
+
+A mic in the search palette and on `/search` (`docs/SEARCH.md` "Speak a search"). Nothing to
+set up: an admin opens Switches, Search, and presses "Switch on" under "Speak a search"; "Switch
+off" hides it at once. It stores the word `voice` in `search_settings` and nothing else.
+
+What it sends where: the browser's own speech service does the listening, so in Chrome the
+sound goes to Google (in Edge to Microsoft, in Safari to Apple). The hub never receives,
+records or keeps the sound or the words; they only fill the search box. It costs nothing.
+Before switching it on, tell the team and check with the coordinators, because some
+volunteers are under 18. Left off live on 2026-12-02 for Nathan to decide.
 
 ## Live Sunday mode (go-live order, no switch)
 

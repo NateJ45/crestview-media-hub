@@ -28,6 +28,11 @@
 	} = $props();
 
 	let late = $state(false);
+	/** Set once the blocks have shown, so only content coming back fades in (not the first paint). */
+	let back = $state(false);
+	$effect(() => {
+		if (late) back = true;
+	});
 	$effect(() => {
 		if (!loading) {
 			late = false;
@@ -79,7 +84,9 @@
 {/if}
 {#if children}
 	<!-- Kept mounted under the blocks, so a load that fails returns to the page as it was. -->
-	<div class="held" class:gone={loading && late} aria-busy={loading}>{@render children()}</div>
+	<div class="held" class:gone={loading && late} class:back aria-busy={loading}>
+		{@render children()}
+	</div>
 {/if}
 
 <style>
@@ -138,6 +145,19 @@
 	}
 	.held.gone {
 		display: none;
+	}
+	/* The blocks fade in, and the content fades back in when the load ends: never a snap. */
+	@media (prefers-reduced-motion: no-preference) {
+		.skel,
+		.held.back > :global(*) {
+			transition: opacity var(--dur-swap) var(--ease-out);
+		}
+		@starting-style {
+			.skel,
+			.held.back:not(.gone) > :global(*) {
+				opacity: 0;
+			}
+		}
 	}
 	@keyframes sk-pulse {
 		from {

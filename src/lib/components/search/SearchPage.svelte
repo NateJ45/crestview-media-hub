@@ -15,6 +15,7 @@
 	import PageHeader from '../ui/PageHeader.svelte';
 	import AnswerCard from './AnswerCard.svelte';
 	import TryNext from './TryNext.svelte';
+	import VoiceButton from './VoiceButton.svelte';
 	import { isQuestion } from '#lib/search/question.js';
 	import Results from './Results.svelte';
 	import { sem } from '#lib/semantics.js';
@@ -32,6 +33,8 @@
 			result: QueryResponse | null;
 			facets: { kind: Facet[]; room: Facet[]; job: Facet[]; status: Facet[] } | null;
 			ask: { on: boolean; canTurnOn: boolean };
+			/** "Speak a search" is switched on (Setup, Search). */
+			voice?: boolean;
 		};
 	} = $props();
 
@@ -89,6 +92,13 @@
 		void goto(`/search?q=${encodeURIComponent(typed.trim())}`);
 	}
 
+	// Speak a search: the words fill the box as they come, and search once the browser is done.
+	let voiceProblem = $state('');
+	function heard(text: string, done: boolean) {
+		typed = text;
+		if (done && text) void goto(`/search?q=${encodeURIComponent(text)}`);
+	}
+
 	let list = $state<HTMLElement>();
 	function onKey(e: KeyboardEvent) {
 		moveRow(e, Array.from(list?.querySelectorAll<HTMLElement>('a.row') ?? []), () =>
@@ -111,8 +121,10 @@
 
 	<form class="find" action="/search" method="get" role="search" onsubmit={onSubmit}>
 		<Field label="Search for" id="search-q" name="q" type="search" bind:value={typed} />
+		<VoiceButton on={!!data.voice} onwords={heard} bind:problem={voiceProblem} />
 		<Button type="submit" icon="search">Search</Button>
 	</form>
+	{#if voiceProblem}<p class="voice-note" role="status">{voiceProblem}</p>{/if}
 
 	{#if rows.length}
 		<div class="filters">
@@ -201,6 +213,11 @@
 	.find > :global(:first-child) {
 		flex: 1;
 		min-width: 12rem;
+	}
+	.voice-note {
+		margin: 0;
+		font-size: var(--t-sm);
+		color: var(--ink2);
 	}
 	.filters {
 		display: flex;

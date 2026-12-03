@@ -6,6 +6,7 @@
 	// Each row says when the person last signed in; people who have not signed in yet are their
 	// own table, so a coordinator can see who still needs a nudge.
 	import { enhance } from '$app/forms';
+	import { rise } from '#lib/motion.js';
 	import {
 		Badge,
 		Button,
@@ -487,7 +488,11 @@
 					card below.
 				</p>
 				{#if form?.message && !form.teams && !form.view}
-					<p class={form.ok ? 'adm-saved' : 'adm-problem'} role={form.ok ? 'status' : 'alert'}>
+					<p
+						class={form.ok ? 'adm-saved' : 'adm-problem'}
+						role={form.ok ? 'status' : 'alert'}
+						in:rise={{ duration: 160, y: 4 }}
+					>
 						{form.message}
 					</p>
 				{/if}

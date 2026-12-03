@@ -92,6 +92,7 @@ export const SEMANTICS = {
 	'social-youth': s('shield', 'indigo', 'Youth board'),
 	details: s('user', 'indigo', 'My details'),
 	settings: s('sliders', 'slate', 'Settings'),
+	help: s('question', 'orange', "Something's wrong?"),
 	today: s('sun', 'orange', 'Today'),
 	schedule: s('calendar', 'blue', 'Schedule'),
 	people: s('team', 'indigo', 'People'),
@@ -189,6 +190,15 @@ export const SEMANTICS = {
 	searches: s('search', 'slate', 'Searches'),
 	'search-admin': s('search', 'slate', 'Search'),
 	helped: s('heart', 'pink', 'Did the guides help?'),
+	// The search answer card (components/search/AnswerCard.svelte)
+	answer: s('search', 'indigo', 'Answer'),
+	'answer-yes': s('thumbs-up', 'indigo', 'Yes, it helped'),
+	'answer-no': s('thumbs-down', 'slate', 'Not really'),
+	'answer-tell': s('megaphone', 'indigo', 'Tell the coordinators'),
+	'answer-share': s('share-up', 'cyan', 'Send to a teammate'),
+	'answer-saved': s('history', 'slate', 'Saved on this device'),
+	'answer-follow': s('question', 'indigo', 'Ask a follow-up'),
+	'guide-gaps': s('book', 'indigo', 'Guide gaps'),
 	// "Needs you" rows, by kind (admin-queue.ts QueueKey)
 	'need-cant': s('user-x', 'orange', "Can't make it"),
 	'need-offers': s('hand', 'cyan', 'Offers to cover'),
@@ -197,6 +207,7 @@ export const SEMANTICS = {
 	'need-signoffs': s('medal', 'purple', 'Sign-offs'),
 	'need-sync': s('sync', 'warn', 'Rota sync'),
 	'need-misses': s('search', 'slate', 'Searches'),
+	'need-gaps': s('book', 'indigo', 'Guide gaps'),
 	'need-guardian': s('shield', 'indigo', 'Guardian contact'),
 	// A run of service the AI fallback picked out of the planner's document (worship-ai.ts)
 	'read-by-ai': s('alert', 'warn', 'Read by AI, check it'),
@@ -272,6 +283,9 @@ export const SEMANTICS = {
 	'find-term': s('info', 'indigo', 'Glossary'),
 	'find-page': s('globe', 'cyan', 'Public pages'),
 	'find-screen': s('home', 'slate', 'Screens'),
+	// The empty palette: "Try asking" questions, and the "Speak a search" mic.
+	'find-ask': s('question', 'indigo', 'Try asking'),
+	'search-voice': s('mic', 'slate', 'Speak a search'),
 	// The sound desk trainer's Try it cards: sound things take the Sound job hue.
 	'desk-gain': s('mic', 'sound', 'Gain'),
 	'desk-eq': s('sliders', 'sound', 'EQ'),
@@ -305,6 +319,7 @@ const PATHS: Record<string, SemKey> = {
 	'/my/social/look-back': 'social-lookback',
 	'/my/details': 'details',
 	'/my/settings': 'settings',
+	'/my/help': 'help',
 	'/my/team': 'directory',
 	'/my/gear': 'gear',
 	'/my/learn/progress': 'progress',

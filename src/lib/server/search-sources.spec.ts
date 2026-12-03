@@ -97,7 +97,6 @@ describe('buildSearchIndex', () => {
 		await saveSharing(db, 'Pat', { showEmail: true, showPhone: true, phone: '555 010 0000' });
 		await saveText(db, 'Pat', {
 			displayName: 'Patty',
-			pronouns: '',
 			bio: 'Text me on 555 010 0000',
 			does: 'mail pat@example.com',
 			fact: ''

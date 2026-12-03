@@ -4,6 +4,7 @@
 	// straight into it. Lists (lines, links, items) can grow, shrink and move with buttons;
 	// nothing is drag-only. `problems` holds the server's plain-words messages by field path.
 	import FieldForm from './FieldForm.svelte';
+	import { rise } from '#lib/motion.js';
 	import PhotoPicker from './PhotoPicker.svelte';
 	import VideoPicker from './VideoPicker.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -162,7 +163,7 @@
 					aria-describedby={describe(id, !!hint, !!shown)}
 					inputmode={f.address ? 'url' : undefined}
 				/>
-				{#if shown}<p class="err" id="{id}-err">{shown}</p>{/if}
+				{#if shown}<p class="err" id="{id}-err" in:rise={{ duration: 160, y: 4 }}>{shown}</p>{/if}
 			</div>
 		{:else if f.kind === 'longtext'}
 			<div class="field">
