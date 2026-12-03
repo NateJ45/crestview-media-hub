@@ -4,10 +4,20 @@
 	// "How teammates see you" card in a sticky rail from 56rem, and a sticky save bar. Every save
 	// is the viewer's own (the actions use their key, never a form field).
 	import type { Snippet } from 'svelte';
-	import { Avatar, Button, Card, Field } from '#lib/components/ui/index.js';
+	import {
+		ActionBar,
+		Avatar,
+		Button,
+		Card,
+		ConfirmSheet,
+		Field,
+		StatusChip
+	} from '#lib/components/ui/index.js';
+	import { useUnsavedGuard } from '#lib/editor/index.js';
 	import SettingsSection from '#lib/components/ui/SettingsSection.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { onDestroy } from 'svelte';
 	import { rise } from '#lib/motion.js';
 	import { PROFILE_LIMITS, type Face, type ProfileText } from '#lib/profiles.js';
 	import PictureEditor from './PictureEditor.svelte';
@@ -79,12 +89,38 @@
 			showPhone !== profile.showPhone
 	);
 
+	// Leaving with typed changes asks first; a save clears the typed-against-loaded difference, so
+	// the guard stays quiet after it.
+	const guard = useUnsavedGuard(() => dirty);
+
+	// "Saved" shows for three seconds after a save (the polite status says it aloud once).
+	let justSaved = $state(false);
+	let savedTimer: ReturnType<typeof setTimeout> | undefined;
+	function afterSave(result: { type: string }) {
+		if (result.type !== 'success') return;
+		justSaved = true;
+		clearTimeout(savedTimer);
+		savedTimer = setTimeout(() => (justSaved = false), 3000);
+	}
+	onDestroy(() => clearTimeout(savedTimer));
+	$effect(() => {
+		if (dirty) justSaved = false;
+	});
+
+	const SEE = 'Teammates can see this';
+	const ONLY_YOU = 'Only you can see this';
+
 	// The preview shows a contact only when its switch is on and sharing is not locked.
 	const shownName = $derived(displayName.trim() || profile.rota);
 	const shownEmail = $derived(
 		showEmail && !profile.sharingLocked && profile.email ? profile.email : ''
 	);
 	const shownPhone = $derived(showPhone && !profile.sharingLocked ? phone.trim() : '');
+	// What each switch means right now, in words beside it (colour is never the only sign).
+	const emailState = $derived(shownEmail ? SEE : ONLY_YOU);
+	const phoneState = $derived(
+		showPhone && !phone.trim() ? 'Add your number above to share it' : shownPhone ? SEE : ONLY_YOU
+	);
 </script>
 
 {#snippet previewCard()}
@@ -125,6 +161,16 @@
 	</Card>
 {/snippet}
 
+<ConfirmSheet
+	bind:open={guard.confirmLeave}
+	title="Leave without saving?"
+	body="Your changes to your profile are not saved yet."
+	confirmLabel="Leave"
+	cancelLabel="Keep editing"
+	onconfirm={() => guard.leaveAnyway()}
+/>
+<svelte:window onbeforeunload={guard.onUnload} />
+
 <!-- The container is this wrapper: an element cannot query its own size. -->
 <div class="pv-wrap">
 	<div class="pv">
@@ -164,7 +210,13 @@
 				method="POST"
 				action="?/profile"
 				class="settings-form"
-				use:busyEnhance={{ busy: (b) => (saving = b), toast: true, reset: false }}
+				id="profile-form"
+				use:busyEnhance={{
+					busy: (b) => (saving = b),
+					toast: true,
+					reset: false,
+					after: afterSave
+				}}
 			>
 				<SettingsSection
 					id="about"
@@ -242,7 +294,11 @@
 							type="checkbox"
 							name="showEmail"
 							disabled={profile.sharingLocked}
-							hint={profile.email ? profile.email : 'There is no email for you on the Roster.'}
+							hint={profile.sharingLocked
+								? profile.email || undefined
+								: profile.email
+									? `${emailState}. ${profile.email}`
+									: 'There is no email for you on the Roster.'}
 							bind:checked={showEmail}
 						/>
 						<Field
@@ -262,6 +318,7 @@
 							type="checkbox"
 							name="showPhone"
 							disabled={profile.sharingLocked}
+							hint={profile.sharingLocked ? undefined : phoneState}
 							bind:checked={showPhone}
 						/>
 					</div>
@@ -272,13 +329,22 @@
 					{@render previewCard()}
 				</div>
 
-				<div class="savebar">
-					<Button type="submit" size="lg" busy={saving}>Save my profile</Button>
-					<p class="save-note" aria-live="polite">
-						Changes show to the team once saved.
-						{#if dirty}<strong class="dirty">Unsaved changes</strong>{/if}
-					</p>
-				</div>
+				<ActionBar
+					primary={{
+						label: 'Save my profile',
+						type: 'submit',
+						form: 'profile-form',
+						busy: saving,
+						busyLabel: 'Saving'
+					}}
+					note={dirty ? 'Unsaved changes' : 'Changes show to the team once saved.'}
+					label="Save your profile"
+				>
+					{#snippet lead()}
+						{#if justSaved}<StatusChip state="saved" />{/if}
+					{/snippet}
+				</ActionBar>
+				<p class="visually-hidden" role="status">{justSaved ? 'Profile saved' : ''}</p>
 			</form>
 
 			{@render children?.()}
@@ -410,35 +476,5 @@
 	}
 	.pv-inline {
 		min-width: 0;
-	}
-
-	/* Save bar: sticks to the foot of the form while you work, clear of the phone tab bar. */
-	.savebar {
-		position: sticky;
-		bottom: var(--s-3);
-		z-index: 2;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2) var(--s-4);
-		padding: var(--s-3) var(--s-4);
-		border: 1px solid var(--ln);
-		border-radius: var(--r-sm);
-		background: var(--sf);
-	}
-	@media (max-width: 1023.98px) {
-		.savebar {
-			bottom: calc(var(--tabbar-h, var(--s-16)) + env(safe-area-inset-bottom) + var(--s-2));
-		}
-	}
-	.save-note {
-		margin: 0;
-		flex: 1 1 14rem;
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	.dirty {
-		margin-inline-start: var(--s-2);
-		color: var(--ink);
 	}
 </style>
