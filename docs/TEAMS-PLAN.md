@@ -6,7 +6,7 @@ setting `teamFocus` (off live); step 7 waits for Nathan to check the Creative se
 preview. "Build order" marks each step as it merges.
 
 Emails and rota audiences per team (the script side, sign-in emails, Photo and Video pick
-lists) are planned separately in `docs/TEAM-AUDIENCES-PLAN.md` (for review, 2026-12-03).
+lists) are planned separately in `docs/TEAM-AUDIENCES-PLAN.md` (approved 2026-12-03).
 
 ## The idea in one paragraph
 

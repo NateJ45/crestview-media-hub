@@ -1,6 +1,7 @@
 # Team audiences: who gets which email and which screen (audit and plan)
 
-Status: **for Nathan to review. Nothing here is built.** Written 2026-12-03 from `main` at
+Status: **approved and building (Nathan, 2026-12-03: "do all", so every question takes its
+default).** Slice 6 (moving people) is Nathan's, in the hub or the Sheet. Written 2026-12-03 from `main` at
 `28d51799` and the rota script as committed in `crestview-church/AV Rota` at `4f2a927`.
 No Sheet cells, script properties or triggers were read or changed, and no email was sent.
 
