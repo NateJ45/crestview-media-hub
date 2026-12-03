@@ -140,4 +140,13 @@
 			animation: none;
 		}
 	}
+	/* Dashboards build in (DESIGN.md): the first visit sweeps after the card rises; later
+	   visits draw it at once. */
+	:global(html[data-build='in']) .fill {
+		animation: sweep var(--build-draw) var(--ease-out) backwards;
+		animation-delay: calc(var(--bd, 0ms) + var(--build-data));
+	}
+	:global(html[data-build='still']) .fill {
+		animation: none;
+	}
 </style>

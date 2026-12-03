@@ -16,6 +16,7 @@ export type QueueKey =
 	| 'flags'
 	| 'clips'
 	| 'misses'
+	| 'gaps'
 	| 'sync';
 
 /** When a thing needs settling: now, for the next Sunday, or later. */
@@ -42,7 +43,8 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	feedback: { kind: 'Feedback', when: 'later' },
 	flags: { kind: 'Document', when: 'later' },
 	clips: { kind: 'Clip', when: 'later' },
-	misses: { kind: 'Search', when: 'later' }
+	misses: { kind: 'Search', when: 'later' },
+	gaps: { kind: 'Guide', when: 'later' }
 };
 
 export interface QueueItem {
@@ -85,6 +87,8 @@ export interface QueueInput {
 	faults?: { title: string; what: string }[];
 	/** Searches several people made and found nothing for (search.manage). */
 	misses?: { words: string; devices: number }[];
+	/** Questions the answer card did not help with, on three or more devices (search.manage). */
+	gaps?: { words: string; devices: number }[];
 	/** Under-18s with no guardian contact on file: rota names (`minors.read` only). */
 	noGuardian?: string[];
 	/** Swaps two people agreed, waiting on a coordinator (swaps.approve): the sentence for each. */
@@ -276,6 +280,22 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'search'
 		});
 	}
+	if (q.gaps?.length) {
+		const [first] = q.gaps;
+		out.push({
+			key: 'gaps',
+			title:
+				q.gaps.length === 1
+					? `The answer keeps missing for "${first.words}"`
+					: `${q.gaps.length} questions the guides do not answer well`,
+			detail:
+				q.gaps.length === 1
+					? `Asked on ${first.devices} devices in two weeks without a helpful answer.`
+					: `Starting with "${first.words}".`,
+			href: '/admin/search#gaps',
+			icon: 'book'
+		});
+	}
 	return out.map((i) => {
 		const base = KIND[i.key];
 		// A gap on a later Sunday waits; one on the next service day is this Sunday's.
@@ -307,6 +327,8 @@ export interface QueueSource {
 	faults?: { title: string; what: string }[];
 	/** Only read for people with `search.manage`. */
 	misses?: { words: string; devices: number }[];
+	/** Answers that did not help on three or more devices (search.manage). */
+	gaps?: { words: string; devices: number }[];
 	/** Only read for people with `minors.read`. */
 	noGuardian?: string[];
 	/** Only read for people with `swaps.approve`. */
@@ -358,6 +380,7 @@ export function queueInputFrom(
 		sync: o.sync,
 		faults: d.faults ?? [],
 		misses: d.misses ?? [],
+		gaps: d.gaps ?? [],
 		noGuardian: d.noGuardian ?? [],
 		swaps: d.swaps ?? [],
 		orderAlerts: d.orderAlerts ?? []

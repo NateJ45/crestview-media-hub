@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { startsOn } from '#lib/learn-mark.js';
 	import DimRoom from '#lib/components/practice/DimRoom.svelte';
 	import DrillFrame from '#lib/components/practice/DrillFrame.svelte';
 	import FindFault from '#lib/components/practice/FindFault.svelte';
@@ -25,7 +26,7 @@
 
 <Seo title="{drill.title}: practice" noindex />
 
-<div class="page-wrap page-col">
+<div class="page-wrap page-col" use:startsOn={{ ref: { kind: 'drill', drill: data.id } }}>
 	<PageHeader
 		title={drill.title}
 		sem="academy"

@@ -187,6 +187,8 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'minors.manage',
 			'rota.read',
 			'rota.edit',
+			'roster.edit',
+			'setup.edit',
 			'team.directory',
 			'enquiries.read',
 			'health.read',

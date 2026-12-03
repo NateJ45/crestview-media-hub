@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+	BUILD_DATA_AT,
+	BUILD_MS,
+	BUILD_PAGES,
+	BUILD_SEEN,
+	buildFor,
+	buildPath,
 	DUR,
 	EASE_OUT,
 	expand,
@@ -40,6 +46,35 @@ describe('navKind', () => {
 	});
 	it('leaves other same-page changes alone (filters, form re-renders)', () => {
 		expect(navKind('/admin/people', '/admin/people', 'goto', undefined, false)).toBeNull();
+	});
+});
+
+describe('dashboards build in', () => {
+	const fresh = { seen: false, reduced: false, tab: false };
+	it('builds in only the four dashboards, trailing slash or not', () => {
+		expect(buildPath('/admin/')).toBe('/admin');
+		expect(buildPath('/my')).toBe('/my');
+		expect(buildPath('/admin/report')).toBe('/admin/report');
+		expect(buildPath('/admin/health')).toBe('/admin/health');
+		expect(buildPath('/my/learn')).toBeNull();
+		expect(buildFor('/admin/people', fresh)).toBeNull();
+	});
+	it('builds in on the first visit only', () => {
+		expect(buildFor('/admin', fresh)).toBe('in');
+		expect(buildFor('/admin', { ...fresh, seen: true })).toBe('still');
+	});
+	it('never on a view tab change or under reduced motion', () => {
+		expect(buildFor('/admin/health', { ...fresh, tab: true })).toBe('still');
+		expect(buildFor('/my', { ...fresh, reduced: true })).toBe('still');
+	});
+	it('keeps app.html and app.css in step with motion.ts', () => {
+		const html = readFileSync('src/app.html', 'utf8');
+		const list = /\[('\/[^\]]*)\]\.indexOf\(path\)/.exec(html)?.[1];
+		expect(list?.split(', ').map((p) => p.replace(/'/g, ''))).toEqual([...BUILD_PAGES]);
+		expect(html).toContain(`'${BUILD_SEEN}' + path`);
+		expect(html).toContain(`}, ${BUILD_MS});`);
+		const css = readFileSync('src/app.css', 'utf8');
+		expect(Number(/--build-data: (\d+)ms/.exec(css)?.[1])).toBe(BUILD_DATA_AT);
 	});
 });
 

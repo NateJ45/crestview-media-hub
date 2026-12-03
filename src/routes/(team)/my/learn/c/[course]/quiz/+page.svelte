@@ -2,6 +2,8 @@
 	// The quiz: every question on one page, a count of how many you have answered, one submit.
 	// After submitting: your score in words, then each question with the right answer and why.
 	// Not passing yet is calm (neutral), never red; you can go again straight away.
+	import { onMount } from 'svelte';
+	import { markResume } from '#lib/learn-mark.js';
 	import Seo from '#lib/components/Seo.svelte';
 	import CourseCrumb from '#lib/components/courses/CourseCrumb.svelte';
 	import Quiz from '#lib/components/courses/Quiz.svelte';
@@ -12,6 +14,8 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	// Home's "Pick up where you left off": the server ignores it once the exam is passed.
+	onMount(() => markResume({ kind: 'exam', course: data.course.slug }));
 	const q = $derived(data.quiz);
 	const base = $derived(`/my/learn/c/${data.course.slug}`);
 	const marked = $derived(form && 'marked' in form ? (form.marked ?? null) : null);
