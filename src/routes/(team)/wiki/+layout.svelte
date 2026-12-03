@@ -74,7 +74,7 @@
 </script>
 
 {#if reading}
-	<div class="pbar" role="navigation" aria-label="Guide tools" bind:clientHeight={pbarH}>
+	<div class="pbar" role="navigation" aria-label="Guide tools" bind:offsetHeight={pbarH}>
 		<button type="button" class="pb" onclick={() => (wikiUi.treeOpen = true)}>
 			<Icon name="menu" size={20} />All guides
 		</button>
