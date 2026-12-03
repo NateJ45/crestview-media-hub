@@ -117,7 +117,7 @@
 {#snippet list()}
 	<div class="list">
 		{#if !items.length}
-			<div in:fade={{ duration: 150 }}>
+			<div class="none" in:fade={{ duration: 150 }}>
 				<EmptyState title="You're all caught up" icon="check" compact>
 					Nothing is waiting for you.
 				</EmptyState>
@@ -274,6 +274,14 @@
 	.list {
 		overflow-y: auto;
 		min-height: 0;
+	}
+	/* The compact empty state has no side padding of its own: give it the header's inset,
+	   and set its line under the title rather than under the ring. */
+	.none {
+		padding: var(--s-2) var(--s-4);
+	}
+	.none :global(.body) {
+		grid-column: 2;
 	}
 	/* The Sheet pads its body: rows run to its edges. */
 	.bleed {
