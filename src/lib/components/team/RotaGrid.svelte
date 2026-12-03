@@ -17,16 +17,26 @@
 		months,
 		people,
 		profiles = false,
-		past = false
+		past = false,
+		who = null
 	}: {
 		months: RotaMonth[];
 		people: RotaPerson[];
 		profiles?: boolean;
 		/** Days gone by, newest first: no "Next" on the first column. */
 		past?: boolean;
+		/** A person to bring into view and ring (`?who=`), or null. */
+		who?: string | null;
 	} = $props();
 
 	let box: HTMLElement | undefined = $state();
+	// `?who=`: that person's row comes into view inside the page, once it is drawn.
+	$effect(() => {
+		if (!who || !box) return;
+		box
+			.querySelector<HTMLElement>('tr.asked')
+			?.scrollIntoView({ block: 'center', behavior: 'auto' });
+	});
 
 	const days = $derived(months.flatMap((m) => m.days));
 	const monthWords = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' });
@@ -141,7 +151,7 @@
 				<tbody>
 					{#each people as p (p.name)}
 						{@const mine = byPerson.get(p.name)}
-						<tr class:me={p.mine}>
+						<tr class:me={p.mine} class:asked={p.name === who}>
 							<th scope="row" class="name">
 								<span class="who">
 									<PersonLink
@@ -400,6 +410,10 @@
 		box-shadow: /* raw-ok: edge shadow of the frozen name column */
 			inset 3px 0 0 var(--acc),
 			6px 0 8px -8px rgb(0 0 0 / 0.35);
+	}
+	/* The person a link asked for (`?who=`): a ring on their name. */
+	tr.asked th {
+		box-shadow: var(--ring-acc);
 	}
 
 	.stack {
