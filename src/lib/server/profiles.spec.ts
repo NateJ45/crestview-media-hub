@@ -90,6 +90,28 @@ describe('the team directory', () => {
 		expect(all.find((p) => p.rota === 'Sam')!.teams).toContain('av');
 	});
 
+	it('groups a Photo or Video slot holder with no AV jobs as Creative, not AV', async () => {
+		const snap = structuredClone(fixture) as Snapshot;
+		const casey = snap.training.find((t) => t.name === 'Casey Example')!;
+		Object.assign(casey, {
+			camera: 'Not trained',
+			sound: 'Not trained',
+			pro: 'Not trained',
+			stream: 'Not trained',
+			photo: 'Not trained',
+			video: 'Not trained'
+		});
+		for (const s of snap.services)
+			for (const [k, v] of Object.entries(s.slots))
+				if (v === 'Casey' && k !== 'photo') (s.slots as Record<string, string>)[k] = '';
+		snap.services[snap.services.length - 1].slots.photo = 'Casey';
+		await upsertSnapshot(db, snap);
+		const all = await loadDirectory(db, { person: 'Sam', moderate: false }, '2026-12-01');
+		expect(all.find((p) => p.rota === 'Casey')!.teams).toEqual(['creative']);
+		// Someone with AV jobs stays on AV.
+		expect(all.find((p) => p.rota === 'Sam')!.teams).toContain('av');
+	});
+
 	it('shows only the contact field a person switched on', async () => {
 		await saveSharing(db, 'Pat', { showEmail: true, showPhone: false, phone: '555 010 0000' });
 		expect(await card('Pat')).toMatchObject({ email: 'pat@example.com', phone: '' });

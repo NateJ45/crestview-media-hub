@@ -592,7 +592,16 @@ export interface MonthlyInput {
 	name: string;
 	/** "November" */
 	month: string;
+	/** AV team numbers. Never shown to a Creative-only reader (`team: 'creative'`). */
 	stats: { fillRate: number | null; open: number; onRota: number; trained: number } | null;
+	/**
+	 * Whose numbers to show. 'creative' is a reader whose jobs are Photo or Video only
+	 * (TEAM-AUDIENCES-PLAN slice 2): no AV "jobs filled/open" tiles, their own slot line instead.
+	 * Defaults to 'av'.
+	 */
+	team?: 'av' | 'creative';
+	/** Photo and Video cover over the next eight weeks, for a Creative-only reader. */
+	creative?: CreativeCover | null;
 	sundays: { date: string; jobs: MyJob[] }[];
 	/** Plain URL of My Sundays, e.g. https://hub.example/my. */
 	myUrl: string;
@@ -604,13 +613,30 @@ export interface MonthlyInput {
 	origin?: string;
 }
 
+/** Sundays in the next eight weeks whose Photo (or Video) slot has someone, out of those that need one. */
+export interface CreativeCover {
+	photo: { filled: number; total: number };
+	video: { filled: number; total: number };
+}
+
+/** "Photo: 5 of 8 Sundays have someone" (the creative slot line), or null with nothing to say. */
+export function creativeLine(c: CreativeCover | null | undefined): string | null {
+	if (!c) return null;
+	const part = (label: string, x: { filled: number; total: number }) =>
+		x.total > 0 ? `${label}: ${x.filled} of ${x.total} Sundays have someone` : null;
+	const parts = [part('Photo', c.photo), part('Video', c.video)].filter(Boolean);
+	return parts.length ? `${parts.join('. ')}, in the next eight weeks.` : null;
+}
+
 export function buildMonthly(i: MonthlyInput): EmailPreview {
 	const values = { month: i.month, firstName: firstName(i.name) };
 	const blocks: Block[] = [
 		heading(`The Media Team in ${i.month}`),
 		...copyParas(i.copy?.intro, values)
 	];
-	const s = i.stats;
+	const creativeOnly = i.team === 'creative';
+	// A Creative-only reader never gets the AV team's numbers.
+	const s = creativeOnly ? null : i.stats;
 	const mine = i.sundays.length;
 	blocks.push(
 		statTiles([
@@ -643,6 +669,8 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 	if (s && s.fillRate !== null) {
 		blocks.push(bar('Team rota', s.fillRate, `${s.fillRate}% of the next eight weeks filled`));
 	}
+	const slotLine = creativeOnly ? creativeLine(i.creative) : null;
+	if (slotLine) blocks.push(para(slotLine));
 	if (s) {
 		blocks.push({
 			...para(
@@ -699,7 +727,9 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 		subjectOf('monthly', i.copy, values),
 		s && s.fillRate !== null
 			? `${s.fillRate}% of jobs are filled. Here is how the team is doing.`
-			: 'How the team is doing, and your Sundays.',
+			: creativeOnly
+				? 'Your Sundays, and how Photo and Video look.'
+				: 'How the team is doing, and your Sundays.',
 		blocks,
 		i.logo
 	);

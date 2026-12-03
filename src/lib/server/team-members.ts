@@ -15,6 +15,7 @@ import {
 	type TeamLevel,
 	type TeamsInput
 } from '#lib/teams.js';
+import { trainingRow } from '#lib/training-row.js';
 import { audit } from './db.js';
 
 export type TeamKind = 'rota' | 'email';
@@ -239,15 +240,27 @@ export async function teamInputsFor(
 	try {
 		const rota = norm(person.rota);
 		// Async functions, so a throw while preparing a query rejects instead of escaping.
-		const getTraining = async () =>
-			rota
-				? db
-						.prepare(
-							`SELECT sound, pro, stream, camera, photo, video FROM training WHERE lower(trim(name)) = ?`
-						)
-						.bind(rota)
-						.first<NonNullable<TeamsInput['training']>>()
-				: null;
+		// The Training row by the one rule (`#lib/training-row.ts`): the Roster's full name first,
+		// then the rota name. Only the rows that could match are read.
+		const getTraining = async () => {
+			if (!rota) return null;
+			const { results } = await db
+				.prepare(
+					`SELECT t.name, t.sound, t.pro, t.stream, t.camera, t.photo, t.video,
+					        (SELECT p.full FROM people p WHERE lower(trim(p.rota)) = ?1) AS full
+					 FROM training t
+					 WHERE lower(trim(t.name)) = ?1
+					    OR lower(trim(t.name)) =
+					       (SELECT lower(trim(p.full)) FROM people p WHERE lower(trim(p.rota)) = ?1)`
+				)
+				.bind(rota)
+				.all<NonNullable<TeamsInput['training']> & { name: string; full: string | null }>();
+			const rows = results ?? [];
+			const hit = trainingRow(rows, { rota, full: rows[0]?.full });
+			if (!hit) return null;
+			const { sound, pro, stream, camera, photo, video } = hit;
+			return { sound, pro, stream, camera, photo, video };
+		};
 		const getServices = async () =>
 			rota && /^\d{4}-\d{2}-\d{2}/.test(today)
 				? db

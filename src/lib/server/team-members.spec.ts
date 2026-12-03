@@ -115,6 +115,18 @@ describe('team_members', () => {
 		expect(teamsFor({ ...inp, rota: 'Sam', today: '2026-12-02' }).map((m) => m.team)).toEqual([
 			'av'
 		]);
+		// The Training tab is keyed by full name for most people: the same rule as the Academy
+		// (full name first, then rota name), so the row is found either way.
+		db.raw.exec(
+			`INSERT INTO people (rota, full, status, sort) VALUES ('Lee', 'Lee Example', 'On rota', 1);
+			 INSERT INTO training (name, camera, sound, pro, stream, note, photo, video, sort)
+			 VALUES ('lee example ','','','','','','Trained','',2), ('Lee','','Trained','','','','','',3)`
+		);
+		const lee = await teamInputsFor(db, { rota: 'Lee', email: '' }, '2026-12-02');
+		expect(lee.training).toMatchObject({ photo: 'Trained', sound: '' });
+		expect(teamsFor({ ...lee, rota: 'Lee', today: '2026-12-02' }).map((m) => m.team)).toEqual([
+			'creative'
+		]);
 		const broken = {
 			prepare: () => {
 				throw new Error('boom');
