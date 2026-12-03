@@ -34,7 +34,31 @@ export default defineConfig({
 	// next to better-auth, and fail() from a form action stops being recognised (500).
 	// The prosemirror packages are excluded too: pre-bundled, they load two copies of
 	// prosemirror-model and /my/learn, /my/news and search 500 in dev.
-	ssr: { optimizeDeps: { exclude: ['@sveltejs/kit', ...PROSEMIRROR] } },
+	// `include` lists the server deps the optimizer otherwise finds one by one on the first requests
+	// after a cold start: each find rebuilt the cache and reloaded mid-request, so those requests
+	// 500'd ("file does not exist ... deps_ssr") or ran against two copies of Svelte, where the
+	// hero's `page.data` read failed with state_read_outside_render. Dev only; production is
+	// bundled whole.
+	ssr: {
+		optimizeDeps: {
+			exclude: ['@sveltejs/kit', ...PROSEMIRROR],
+			include: [
+				'better-auth',
+				'better-auth/api',
+				'better-auth/client',
+				'better-auth/cookies',
+				'better-auth/svelte-kit',
+				'better-auth/plugins/email-otp',
+				'better-auth/plugins/magic-link',
+				'@better-auth/passkey',
+				'@better-auth/passkey/client',
+				'marked',
+				'gsap',
+				'gsap/ScrollTrigger',
+				'gsap/SplitText'
+			]
+		}
+	},
 	test: {
 		expect: { requireAssertions: true },
 		projects: [
