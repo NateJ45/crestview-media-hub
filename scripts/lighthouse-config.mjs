@@ -18,7 +18,13 @@ if (error || !config) throw new Error('wrangler.jsonc did not parse');
 
 delete config.ai;
 delete config.$schema;
-config.main = resolve(root, config.main);
+// Adapter-cloudflare 9 writes the Worker entry (and its no_bundle and module rules) into
+// .svelte-kit/cloudflare/worker/wrangler.json, so take them from there.
+const built = resolve(root, '.svelte-kit/cloudflare/worker');
+const gen = JSON.parse(readFileSync(resolve(built, 'wrangler.json'), 'utf8'));
+config.main = resolve(built, gen.main);
+if (gen.no_bundle) config.no_bundle = gen.no_bundle;
+if (gen.rules) config.rules = gen.rules;
 if (config.assets?.directory) config.assets.directory = resolve(root, config.assets.directory);
 for (const db of config.d1_databases ?? []) {
 	if (db.migrations_dir) db.migrations_dir = resolve(root, db.migrations_dir);
