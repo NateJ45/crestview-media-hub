@@ -179,7 +179,9 @@ export function changed(node: HTMLElement) {
 /**
  * `use:slideThumb={{ value, selected }}` on a group with one `[data-thumb]` child (absolute,
  * top left): the thumb sits behind the selected item and glides to the next one when `value`
- * changes (transform only). The group gets `data-thumbed` so CSS can drop the static fill that
+ * changes (transform only; a list of different heights, such as "On this page", also scales
+ * from the old height, so give that thumb `transform-origin: 0 0`). The group gets
+ * `data-thumbed` so CSS can drop the static fill that
  * a page without script keeps. Reduced motion: it moves at once.
  */
 export function slideThumb(node: HTMLElement, opts: { value: unknown; selected: string }) {
@@ -211,8 +213,10 @@ export function slideThumb(node: HTMLElement, opts: { value: unknown; selected: 
 		if (!animate || !was || prefersReducedMotion() || typeof thumb!.animate !== 'function') return;
 		thumb!.animate(
 			[
-				{ transform: `translate(${was.x}px, ${was.y}px) scaleX(${was.w / next.w})` },
-				{ transform: `translate(${next.x}px, ${next.y}px) scaleX(1)` }
+				{
+					transform: `translate(${was.x}px, ${was.y}px) scale(${was.w / next.w}, ${was.h / next.h})`
+				},
+				{ transform: `translate(${next.x}px, ${next.y}px) scale(1)` }
 			],
 			{ duration: DUR.move, easing: EASE_OUT }
 		);

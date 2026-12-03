@@ -146,6 +146,7 @@
 	--job-w: 10em;
 	--dur-swap: 160ms; /* a word, chip or panel changing in place */
 	--dur-move: 220ms; /* a thumb or indicator sliding to its new place */
+	--dur-stagger: 30ms; /* the step between rows arriving one after another (first six only) */
 
 	/* Layout */
 	--side-w: 240px;

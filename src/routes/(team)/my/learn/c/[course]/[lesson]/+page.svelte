@@ -14,6 +14,8 @@
 	import UpNext from '#lib/components/courses/UpNext.svelte';
 	import GuideBody from '#lib/editor/BlockBody.svelte';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
+	import { wikiUi } from '#lib/components/wiki/wiki-ui.svelte.js';
+	import { spyAfterRender } from '#lib/heading-spy.js';
 	import TrainerAsideLink from '#lib/components/trainers/TrainerAsideLink.svelte';
 	import {
 		Button,
@@ -35,6 +37,13 @@
 		label: data.next ? 'Next lesson' : 'On to the final exam'
 	});
 	const headings = $derived(contentsOf(data.doc.headings));
+	// The section on screen, marked in "On this page" (heading-spy.ts).
+	$effect(() =>
+		spyAfterRender(
+			headings.map((h) => h.id),
+			(id) => (wikiUi.activeHeading = id)
+		)
+	);
 	const where = $derived(
 		lessonAside({ n: l.n, of: l.of, done: data.doneCount, hasNext: !!data.next })
 	);
