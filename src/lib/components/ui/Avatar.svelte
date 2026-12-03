@@ -14,7 +14,7 @@
 		size = 40,
 		label,
 		face
-	}: { name: string; size?: 32 | 40 | 56 | 96; label?: string; face?: Face | null } = $props();
+	}: { name: string; size?: 24 | 32 | 40 | 56 | 96; label?: string; face?: Face | null } = $props();
 
 	const shown = $derived(face === undefined ? faceFor(name) : face);
 	const tone = $derived(shown && shown.kind !== 'photo' ? shown.tone : '');
@@ -77,6 +77,11 @@
 		height: 100%;
 		object-fit: cover;
 		grid-area: 1 / 1;
+	}
+	.s24 {
+		width: 24px;
+		height: 24px;
+		font-size: var(--t-xs);
 	}
 	.s32 {
 		width: 32px;

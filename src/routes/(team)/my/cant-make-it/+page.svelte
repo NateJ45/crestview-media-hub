@@ -18,7 +18,9 @@
 <svelte:head><title>Can't make it · Crestview Media Team</title></svelte:head>
 
 <div class="page-wrap page-col">
-	<PageHeader title={"Can't make it?"} back={{ href: '/my', label: 'My Sundays' }} />
+	<div class="head-col by-form-aside" style:--head-m="40rem">
+		<PageHeader title={"Can't make it?"} back={{ href: '/my', label: 'My Sundays' }} />
+	</div>
 	<div class="split-wrap">
 		<div class="split form-aside">
 			<div>

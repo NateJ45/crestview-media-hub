@@ -12,6 +12,8 @@
 	// and ends in an ellipsis on a wide screen rather than wrapping. On a phone the actions drop
 	// under the meta line. One h1 per page. Signed-in pages (/my, /admin, /wiki, /welcome, /worship) set
 	// the title in Figtree; public pages keep Newsreader (override with `serif`).
+	// The title row tucks into the top rail as the page scrolls (`tuck`, DESIGN.md "Title tucks
+	// into the rail"); `data-vt-detail` is where a tapped card lands ("Card opens into its page").
 	// docs/DESIGN.md "Page header".
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
@@ -19,6 +21,7 @@
 	import IconTile from './IconTile.svelte';
 	import TourSlot from '../tours/TourSlot.svelte';
 	import { semKeyForPath } from '#lib/semantics.js';
+	import { tuck } from '#lib/page-title.svelte.js';
 
 	let {
 		title,
@@ -82,9 +85,9 @@
 			<span class="flip"><Icon name="arrow-right" size={20} /></span>{back.label}
 		</a>
 	{/if}
-	<div class="grid" data-tour="page-head">
+	<div class="grid" data-tour="page-head" data-vt-detail>
 		{#if tile}<span class="tile"><IconTile sem={tile} size={signedIn ? 'md' : 'lg'} /></span>{/if}
-		<div class="title">
+		<div class="title" data-tuck use:tuck={title}>
 			<h1 class:serif={useSerif}>{title}</h1>
 			<TourSlot part="help" />
 		</div>
