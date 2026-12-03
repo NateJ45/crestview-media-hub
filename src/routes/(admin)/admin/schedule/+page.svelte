@@ -526,7 +526,7 @@
 							fields={{ id: sel.id, slot: k }}
 							options={options[k].map((o) =>
 								// The chosen name reads plainly: its reason is the chip underneath.
-								o.value === pick && 'plain' in o ? { ...o, label: o.plain } : o
+								o.value === pick && 'plain' in o && o.plain ? { ...o, label: o.plain } : o
 							)}
 							needed={!isCreativeSlot(k)}
 							shownValue={isCreativeSlot(k) ? (v) => v || 'Nobody' : shown}
