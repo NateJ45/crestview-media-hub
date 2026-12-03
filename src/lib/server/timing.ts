@@ -206,7 +206,8 @@ export function instrumentD1(db: unknown): void {
 
 /** The Server-Timing header value for a finished request. */
 export function serverTiming(t: RequestTiming, now = Date.now()): string {
-	const wait = Math.round(t.dbWait);
+	// Calls still running when the response leaves count up to now.
+	const wait = Math.round(t.dbWait + (t.open > 0 ? performance.now() - t.openedAt : 0));
 	const sum = Math.round(t.dbMs);
 	return `db;dur=${wait};desc="${t.queries} queries, ${t.shared} shared, ${sum}ms summed", total;dur=${now - t.start}`;
 }
