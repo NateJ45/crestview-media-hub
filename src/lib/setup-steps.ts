@@ -1,4 +1,4 @@
-// The "Switching it on" cards on /admin/setup: for each feature that ships off and has a real
+// The "Switching it on" cards on /admin/switches: for each feature that ships off and has a real
 // switch checklist, up to three numbered steps (what to do, and the screen to do it
 // on). The cards switch nothing on. Whether a card was put away is remembered per person in
 // first_run (migration 0029) under the ids below, never in the browser. Pure, no bindings.

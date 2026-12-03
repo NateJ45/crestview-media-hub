@@ -48,7 +48,7 @@ maintainer only:
 
 ## The switches
 
-The hub's `/admin/setup` (admins) shows a "Switching it on" card for phone notifications, the in-app forms and the short emails: these steps in short, each with a link to its screen. The cards switch nothing; "Not now" puts one away for that person.
+The hub's `/admin/switches` (admins) shows a "Switching it on" card for phone notifications, the in-app forms and the short emails: these steps in short, each with a link to its screen. The cards switch nothing; "Not now" puts one away for that person.
 
 | Switch                                                            | Kind                                  | Today             | When on                                                                                                                                                                                                                                                                                                                                                                    |
 | ----------------------------------------------------------------- | ------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -71,7 +71,7 @@ Form.
 
 One switch, `ARRIVALS`, a Hub Worker secret that is either exactly `on` or absent (read by `arrivalsOn`, `src/lib/arrivals.ts`; not in `wrangler.jsonc`, like `FORMS_IN_APP`). Absent: no button on My Sundays or This Sunday, no "Here at the booth" card for coordinators, and `/my/here` and `/admin/setup/booth-code` are a plain 404.
 
-To turn it on: apply migration `0105`, then `wrangler secret put ARRIVALS` and enter `on`. Print the code from `/admin/setup` ("Booth check-in code") and put it up in the booth. Nothing else is needed: the Sheet is never written and nobody is emailed. Way back: delete the secret; the `arrivals` rows stay, unseen.
+To turn it on: apply migration `0105`, then `wrangler secret put ARRIVALS` and enter `on`. Print the code from `/admin/switches` ("Booth check-in code") and put it up in the booth. Nothing else is needed: the Sheet is never written and nobody is emailed. Way back: delete the secret; the `arrivals` rows stay, unseen.
 
 ## Availability picker and swaps (rota tools)
 
@@ -149,7 +149,7 @@ Forms (Responses, stop accepting) rather than deleting it, and take its link out
 ## Notifications to phones (built, off)
 
 Web push is built and does nothing until both halves are on: the VAPID secrets on the Worker and
-the switch on `/admin/setup`. README "Install and push" says how it behaves.
+the switch on `/admin/switches`. README "Install and push" says how it behaves.
 
 Before "On for everyone": **ask the coordinators about under-18 volunteers** (a message to a
 phone), and try it on your own iPhone and Android phone.
@@ -189,7 +189,7 @@ npx wrangler secret put VAPID_SUBJECT
 
 ### Step C: test on yourself
 
-1. `/admin/setup`, "Notifications to phones", choose **Test on my devices**.
+1. `/admin/switches`, "Notifications to phones", choose **Test on my devices**.
 2. On your phone: add the hub to the home screen, open it from the icon, sign in with the code,
    Settings, "Turn on notifications".
 3. Back on Setup, **Send me a test**. Tap the notification: it should open Settings.
