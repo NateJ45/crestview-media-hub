@@ -7,14 +7,24 @@
 	// save still goes through EditCell and the Sheet's `expected` check. Below 720px each Sunday
 	// is a card. From 720px a service switch (Both, Traditional, Contemporary; ?service=) narrows
 	// the grid to one service's jobs plus Photo and Video, so it fits a 1280 screen unscrolled.
-	import { onMount } from 'svelte';
-	import { enhance } from '$app/forms';
-	import { goto } from '$app/navigation';
+	import { onMount, tick } from 'svelte';
+	import { deserialize, enhance } from '$app/forms';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { SERVICE_SLOT_KEYS, NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
 	import { SLOT_INFO, cellKey, shown } from '#lib/admin-info.js';
 	import { CellEdits } from '#lib/admin-cells.svelte.js';
 	import { rise, vtName } from '#lib/motion.js';
+	import { toast } from '#lib/toast.svelte.js';
+	import {
+		SLOT_TRAINING,
+		WARNING_SHORT,
+		monthDaysOf,
+		monthKey,
+		slotWarnings,
+		warningWord
+	} from '#lib/slot-warnings.js';
+	import { fmtDay } from '../format.js';
 	import { edgeFade } from '#lib/edge-fade.js';
 	import {
 		Badge,
@@ -26,6 +36,7 @@
 		JobCell,
 		MoreColumns,
 		Segmented,
+		StatusChip,
 		StatusMark,
 		Toolbar
 	} from '#lib/components/ui/index.js';
@@ -90,29 +101,57 @@
 	const gapsShown = (s: Svc) =>
 		gridKeys.filter((k) => !isCreativeSlot(k) && s.slots[k] === '').length;
 
-	function slotOptions(slot: SlotKey) {
+	// What is worth a second look about a name on a job (slot-warnings.ts: the same rules the
+	// cover list uses). Words only, never a block: the Sheet decides what is allowed.
+	const monthDays = $derived(monthDaysOf(data.services));
+	const warnings = (s: Svc, k: SlotKey, person: string) =>
+		slotWarnings({
+			person,
+			row: s,
+			slot: k,
+			facts: data.facts[person],
+			days: monthDays.get(monthKey(person, s.date))
+		});
+	const warnWords = (s: Svc, k: SlotKey, person: string) =>
+		warnings(s, k, person).map((w) => warningWord(w, s, person, k));
+	/** The jobs on a Sunday whose name is worth a second look, counting picks not saved yet. */
+	const flaggedKeys = (s: Svc) =>
+		slotKeys.filter(
+			(k) => warnings(s, k, edits.value(cellKey.slot(s.id, k), s.slots[k] ?? '')).length > 0
+		);
+
+	const FREE = 'Trained and free';
+	const OTHERS = 'Everyone else';
+	/** One name as a choice for a job on a Sunday: its group, and the reason in its label. */
+	function nameOption(s: Svc, slot: SlotKey, v: string, label: string) {
+		if (v === NOT_NEEDED || !data.facts[v]) return { value: v, label };
+		const w = warnings(s, slot, v);
+		if (w.length) return { value: v, label: `${label}, ${WARNING_SHORT[w[0]]}`, group: OTHERS };
+		const trained = data.facts[v].levels[SLOT_TRAINING[slot]] === 'Trained';
+		return { value: v, label, group: trained ? FREE : OTHERS };
+	}
+	/** The Sheet's list stays the allowed set; trained and free names come first in their group. */
+	function slotOptions(s: Svc, slot: SlotKey) {
 		// Photo and Video: nobody or a name. There is no "Needed" or "Not needed" for them.
-		if (isCreativeSlot(slot)) {
-			return [
-				{ value: '', label: 'Nobody' },
-				...(data.choices.slots?.[slot]?.length ? data.choices.slots[slot]! : data.names)
-					.filter((v) => v !== '' && v !== NOT_NEEDED)
-					.map((v) => ({ value: v, label: v }))
-			];
-		}
+		const creative = isCreativeSlot(slot);
 		const list = data.choices.slots?.[slot]?.length
 			? data.choices.slots[slot]!
-			: [NOT_NEEDED, ...data.names];
+			: creative
+				? data.names
+				: [NOT_NEEDED, ...data.names];
+		const named = list
+			.filter((v) => v !== '' && !(creative && v === NOT_NEEDED))
+			.map((v) => nameOption(s, slot, v, creative ? v : shown(v)));
+		const rank = (o: { group?: string }) => (o.group === FREE ? 1 : o.group === OTHERS ? 2 : 0);
 		return [
-			{ value: '', label: 'Needed' },
-			...list.filter((v) => v !== '').map((v) => ({ value: v, label: shown(v) }))
+			{ value: '', label: creative ? 'Nobody' : 'Needed' },
+			...named.toSorted((a, b) => rank(a) - rank(b))
 		];
 	}
 	const personOptions = $derived([
 		{ value: '', label: 'Nobody' },
 		...data.names.map((n) => ({ value: n, label: n }))
 	]);
-	const options = $derived(Object.fromEntries(slotKeys.map((k) => [k, slotOptions(k)])));
 	const groupStart = $derived(
 		new Set(
 			gridKeys.filter(
@@ -128,6 +167,13 @@
 	const all = $derived(showEarlier ? [...data.earlier, ...data.services] : data.services);
 	const shownServices = $derived(filter === 'gaps' ? withGaps : all);
 	const sel = $derived(all.find((s) => s.id === selId) ?? null);
+	// The opened Sunday's choices: they depend on who is away and already on that day.
+	const options = $derived<Record<string, ReturnType<typeof slotOptions>>>(
+		sel ? Object.fromEntries(slotKeys.map((k) => [k, slotOptions(sel, k)])) : {}
+	);
+	const openCount = $derived(data.services.reduce((n, s) => n + gapsIn(s), 0));
+	const toCheck = $derived(data.services.filter((s) => flaggedKeys(s).length > 0));
+	const checkCount = $derived(toCheck.reduce((n, s) => n + flaggedKeys(s).length, 0));
 	const selIdx = $derived(shownServices.findIndex((s) => s.id === selId));
 	// One anchor (and one shared-element name) per date, on its first service.
 	const firstOfDate = $derived(
@@ -154,10 +200,65 @@
 		if (t.notYet) out.push(`${t.notYet} not yet`);
 		return out.join(', ');
 	}
-	const open = (id: string) => {
+	/** Open a Sunday's panel, and bring one of its jobs into view when a count sent us there. */
+	async function open(id: string, slot?: SlotKey) {
 		selId = id;
 		panelOpen = true;
-	};
+		if (!slot) return;
+		await tick();
+		document.getElementById(`job-${slot}`)?.scrollIntoView({ block: 'center' });
+	}
+	function openFirstGap() {
+		const s = withGaps[0];
+		if (s)
+			open(
+				s.id,
+				SERVICE_SLOT_KEYS.find((k) => s.slots[k] === '')
+			);
+	}
+	function openFirstCheck() {
+		const s = toCheck[0];
+		if (s) open(s.id, flaggedKeys(s)[0]);
+	}
+
+	// Undo after a save (10 seconds): the old name goes back through the same `?/slot` action,
+	// with `expected` set to what the save wrote, so a change made meanwhile is refused, never
+	// overwritten.
+	async function undoSlot(s: Svc, slot: SlotKey, wrote: string, was: string) {
+		const body = new FormData();
+		body.set('id', s.id);
+		body.set('slot', slot);
+		body.set('value', was);
+		body.set('expected', wrote);
+		const res = await fetch('?/slot', {
+			method: 'POST',
+			body,
+			headers: { 'x-sveltekit-action': 'true' }
+		});
+		const result = deserialize(await res.text());
+		if (result.type !== 'success') {
+			const now = result.type === 'failure' ? result.data?.current : undefined;
+			throw new Error(
+				typeof now === 'string'
+					? `Not undone: someone changed it since. It now says "${shown(now)}".`
+					: 'That could not be undone. Please try again.'
+			);
+		}
+		const key = cellKey.slot(s.id, slot);
+		delete edits.saved[key];
+		edits.kept[key] = { value: was, base: wrote, until: Date.now() + 120_000 };
+		await invalidateAll();
+	}
+	function savedSlot(s: Svc, slot: SlotKey, wrote: string, was: string) {
+		if (wrote === was) return;
+		const job = `${SLOT_INFO[slot].job}, ${fmtDay(s.date)}`;
+		const name = (v: string) => (isCreativeSlot(slot) ? v : shown(v));
+		toast.show({
+			message: wrote ? `${name(wrote)} is on ${job}` : `${job} is open again`,
+			duration: 10000,
+			undo: () => undoSlot(s, slot, wrote, was)
+		});
+	}
 	const step = (by: -1 | 1) => {
 		const next = shownServices[selIdx + by];
 		if (next) selId = next.id;
@@ -176,12 +277,18 @@
 <AdminHeader>
 	{#snippet actions()}
 		{#if withGaps.length}
-			<Button data-tour="fill-gap" icon="calendar" onclick={() => open(withGaps[0].id)}>
-				Fill the next gap
-			</Button>
+			<Button data-tour="fill-gap" icon="calendar" onclick={openFirstGap}>Fill the next gap</Button>
 		{/if}
 	{/snippet}
 	{#snippet meta()}
+		{#if openCount > 0}
+			<Button size="sm" variant="quiet" onclick={openFirstGap}>{openCount} open</Button>
+		{/if}
+		{#if checkCount > 0}
+			<Button size="sm" variant="quiet" icon="info" onclick={openFirstCheck}>
+				{checkCount} to check
+			</Button>
+		{/if}
 		{#if edits.unsaved > 0}
 			<span in:rise={{ y: 4 }}>
 				<Badge tone="warn" dot>{edits.unsaved} not saved yet</Badge>
@@ -271,6 +378,10 @@
 				today={data.services[0]?.id ?? ''}
 				creative={data.creativeSlots}
 				{edits}
+				warn={(id, k, person) => {
+					const s = all.find((x) => x.id === id);
+					return s ? warnWords(s, k, person) : [];
+				}}
 				onopen={open}
 			/>
 		{:else}
@@ -299,6 +410,7 @@
 						<tbody class:fewer={!allOnPhone}>
 							{#each shownServices as s, i (s.id)}
 								{@const gaps = gapsShown(s)}
+								{@const flagged = flaggedKeys(s).length}
 								{@const first = firstOfDate.has(s.id)}
 								<!-- Clicking anywhere on the row is a mouse shortcut; the date button is the real control. -->
 								<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
@@ -323,6 +435,9 @@
 													<Badge tone="warn">{gaps} needed</Badge>
 												{:else}
 													<Badge tone="ok">All filled</Badge>
+												{/if}
+												{#if flagged > 0}
+													<StatusChip label="{flagged} to check" state="state-check" />
 												{/if}
 											</span>
 											{#if summary(s)}<span class="adm-meta">{summary(s)}</span>{/if}
@@ -386,7 +501,8 @@
 				{#each slotKeys as k (k)}
 					{@const st = data.states[sel.id]?.[k]}
 					{@const gap = data.gaps[`${sel.id}:${k}`]}
-					<div class="slot">
+					{@const pick = edits.value(cellKey.slot(sel.id, k), sel.slots[k] ?? '')}
+					<div class="slot" id="job-{k}" style:scroll-margin-block="var(--s-6)">
 						<span class="slot-head">
 							<JobCell job={SLOT_INFO[k].tone as Job} name={SLOT_INFO[k].job} />
 							<span class="adm-meta">{SLOT_INFO[k].service}</span>
@@ -410,7 +526,15 @@
 							options={options[k]}
 							needed={!isCreativeSlot(k)}
 							shownValue={isCreativeSlot(k) ? (v) => v || 'Nobody' : shown}
+							onsaved={(wrote, was) => savedSlot(sel, k, wrote, was)}
 						/>
+						{#if warnWords(sel, k, pick).length}
+							<span class="tags">
+								{#each warnWords(sel, k, pick) as word (word)}
+									<StatusChip label={word} state="state-check" />
+								{/each}
+							</span>
+						{/if}
 						{#if gap && !(sel.slots[k] ?? '')}
 							<GapCover
 								{gap}
