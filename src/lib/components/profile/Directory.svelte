@@ -406,7 +406,8 @@
 	}
 	.jchips {
 		display: flex;
-		flex-wrap: nowrap;
+		/* One line on wide screens; wraps rather than spills when the fixed column is narrow. */
+		flex-wrap: wrap;
 		gap: 6px;
 	}
 	.jchip {
@@ -441,6 +442,19 @@
 	@media (min-width: 1024px) {
 		.table {
 			display: block;
+		}
+		/* The same column widths in every team's table, so the sections line up. */
+		.table :global(table) {
+			table-layout: fixed;
+		}
+		.table :global(tr > :nth-child(1)) {
+			width: 22%;
+		}
+		.table :global(tr > :nth-child(2)) {
+			width: 36%;
+		}
+		.table :global(tr > :nth-child(3)) {
+			width: 24%;
 		}
 		.rows {
 			display: none;
