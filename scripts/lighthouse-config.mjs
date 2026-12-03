@@ -25,7 +25,8 @@ const gen = JSON.parse(readFileSync(resolve(built, 'wrangler.json'), 'utf8'));
 config.main = resolve(built, gen.main);
 if (gen.no_bundle) config.no_bundle = gen.no_bundle;
 if (gen.rules) config.rules = gen.rules;
-if (config.assets?.directory) config.assets.directory = resolve(root, config.assets.directory);
+// The generated config points assets at the built client folder (../client), not the whole output.
+if (config.assets) config.assets.directory = resolve(built, gen.assets?.directory ?? '../client');
 for (const db of config.d1_databases ?? []) {
 	if (db.migrations_dir) db.migrations_dir = resolve(root, db.migrations_dir);
 }
