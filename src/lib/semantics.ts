@@ -367,6 +367,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/content/links': 'courses',
 	'/admin/content/terms': 'courses',
 	'/admin/content/verses': 'news',
+	'/admin/content/staff': 'directory',
 	'/admin/content/social': 'social',
 	'/admin/content/social/clips': 'social',
 	'/admin/content/settings': 'hub-settings',

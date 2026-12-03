@@ -75,6 +75,7 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/content/links': 'training.edit',
 			'/admin/content/terms': 'glossary.edit',
 			'/admin/content/verses': 'verses.edit',
+			'/admin/content/staff': 'staff.edit',
 			'/admin/content/social': 'social.manage',
 			'/admin/content/social/clips': 'clips.approve',
 			'/admin/content/jobs': 'pages.edit',

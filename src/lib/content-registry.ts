@@ -152,6 +152,15 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		status: { from: 'documents', kind: 'verses' }
 	},
 	{
+		id: 'staff',
+		name: 'Church staff',
+		hint: 'The church staff listed under the team in the team directory: name, job title and work email.',
+		group: 'team',
+		href: '/admin/content/staff',
+		cap: 'staff.edit',
+		status: { from: 'documents', kind: 'staff' }
+	},
+	{
 		id: 'social',
 		name: 'Social lists',
 		hint: 'Checklists, hooks, caption formulas, posting rules, the format library and the playbook for the social desk.',

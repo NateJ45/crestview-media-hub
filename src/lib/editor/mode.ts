@@ -46,6 +46,7 @@ export type EditorKind =
 	| 'links'
 	| 'glossary'
 	| 'verses'
+	| 'staff'
 	| 'social'
 	| 'order'
 	| 'settings'
@@ -67,6 +68,7 @@ export const QUICK_NOTES_BY_KIND: Record<EditorKind, readonly string[]> = {
 	job: ['Fixed a typo', 'Clearer words', 'Shorter', 'New time or day'],
 	links: ['Added a link', 'Fixed a link', 'Removed an old link', 'Changed the order'],
 	glossary: ['Added a term', 'Clearer meaning', 'Fixed a link', 'Fixed a typo'],
+	staff: ['Added someone', 'New job title', 'New email', 'Fixed a typo'],
 	verses: ['Added a verse', 'Changed the order', 'Fixed a typo', 'Other translation'],
 	social: ['Added a step', 'Removed a step', 'Clearer words', 'Changed the order'],
 	order: ['Changed the order', 'Added an item', 'Updated a cue', 'Fixed a typo'],

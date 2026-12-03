@@ -62,6 +62,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'training.edit': ['coordinator', 'admin', 'editor'],
 	'glossary.edit': ['coordinator', 'admin', 'editor'],
 	'verses.edit': ['coordinator', 'admin', 'editor'],
+	'staff.edit': ['coordinator', 'admin'],
 	'courses.review': ['coordinator', 'admin', 'editor', 'worship:lead'],
 	'worship.read': [
 		'volunteer',

@@ -1,0 +1,150 @@
+// Church staff (README "Profiles and team directory"). One `documents` row, kind `staff`, slug
+// `church-staff`, the whole list in `meta.items`, edited at /admin/content/staff with
+// ListEditor. The team directory (/my/team, team.directory) shows the PUBLISHED list under the
+// team table: name, job title and a work email. Nowhere else: never public, never the worship
+// team, never search.
+//
+// Pure: no server imports. The code default is an EMPTY list (the section is then hidden): real
+// names and emails are typed into the hub, never committed. Placeholder names only in tests.
+import {
+	assignIds,
+	validateItems,
+	type ListField,
+	type ListItem,
+	type ListProblems
+} from '#lib/components/content/list-editor.js';
+
+export const STAFF_KIND = 'staff';
+export const STAFF_SLUG = 'church-staff';
+export const STAFF_TITLE = 'Church staff';
+export const MAX_STAFF = 60;
+
+export const STAFF_LIMITS = { name: 80, title: 100, email: 120 };
+
+/** A stored item, as ListEditor edits it (flat strings). */
+export type StaffItem = ListItem & { name?: string; title?: string; email?: string };
+
+/** What the directory gets: live items with a name, in the list's order. */
+export interface StaffMember {
+	id: string;
+	name: string;
+	title: string;
+	email: string;
+}
+
+export const STAFF_FIELDS: ListField[] = [
+	{
+		key: 'name',
+		label: 'Name',
+		hint: 'As the church writes it, for example "Pastor Sam Lee".',
+		type: 'text',
+		required: true,
+		max: STAFF_LIMITS.name
+	},
+	{
+		key: 'title',
+		label: 'Job title',
+		hint: 'Optional. For example "Director of Music".',
+		type: 'text',
+		max: STAFF_LIMITS.title
+	},
+	{
+		key: 'email',
+		label: 'Work email',
+		hint: 'Optional. Their church address, as published by the church. Never a personal one.',
+		type: 'text',
+		max: STAFF_LIMITS.email
+	}
+];
+
+export function defaultStaffItems(): StaffItem[] {
+	return [];
+}
+
+const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+const live = <T extends ListItem>(items: T[]) => items.filter((i) => !i.archived);
+const KEYS = STAFF_FIELDS.map((f) => f.key);
+
+/** A plain address check: one @, no spaces, a dot in the domain. */
+export function isEmail(v: string): boolean {
+	return /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/.test(v);
+}
+
+/** Keeps only the known keys, trims text, gives every item a permanent id. */
+export function cleanStaffItems(raw: unknown): StaffItem[] {
+	if (!Array.isArray(raw)) return [];
+	const cleaned = raw
+		.filter((r): r is Record<string, unknown> => !!r && typeof r === 'object')
+		.slice(0, MAX_STAFF)
+		.map((r) => {
+			const it: StaffItem = { id: str(r.id) };
+			for (const k of KEYS) it[k] = str(r[k]);
+			if (r.archived === true) it.archived = true;
+			return it;
+		});
+	const seen = new Set<string>();
+	return assignIds(cleaned).map((it) => {
+		if (!seen.has(it.id)) return (seen.add(it.id), it);
+		const id = `staff-${seen.size + 1}-${Math.random().toString(36).slice(2, 8)}`;
+		seen.add(id);
+		return { ...it, id };
+	});
+}
+
+export type StaffCheck =
+	{ ok: true; items: StaffItem[] } | { ok: false; problems: ListProblems; message: string };
+
+/** The server's check before a save. An empty list is allowed: the section is then hidden. */
+export function validateStaffItems(raw: unknown): StaffCheck {
+	if (!Array.isArray(raw))
+		return { ok: false, problems: {}, message: 'The list did not arrive. Try again.' };
+	const items = cleanStaffItems(raw);
+	const problems = validateItems(items, STAFF_FIELDS);
+	for (const i of live(items)) {
+		const email = str(i.email);
+		if (email && !isEmail(email)) (problems[i.id] ??= {}).email ??= 'Check the email address.';
+	}
+	return Object.keys(problems).length
+		? {
+				ok: false,
+				problems,
+				message: 'Some of these need another look. The problems are beside the fields.'
+			}
+		: { ok: true, items };
+}
+
+/** A stored list, or null when it is missing or not valid. */
+export function readStaffItems(meta: unknown): StaffItem[] | null {
+	const raw = (meta as { items?: unknown } | null)?.items;
+	if (!Array.isArray(raw)) return null;
+	const checked = validateStaffItems(raw);
+	return checked.ok ? checked.items : null;
+}
+
+/** Items as the directory shows them: live only, with a name, in the editor's order. */
+export function toStaff(items: StaffItem[]): StaffMember[] {
+	return live(items)
+		.map((i) => {
+			const email = str(i.email);
+			return {
+				id: i.id,
+				name: str(i.name),
+				title: str(i.title),
+				email: isEmail(email) ? email : ''
+			};
+		})
+		.filter((s) => s.name);
+}
+
+/** The published list, or none: an unsaved or invalid list shows nothing. */
+export function resolveStaff(meta: unknown): StaffMember[] {
+	const items = meta === undefined ? null : readStaffItems(meta);
+	return items ? toStaff(items) : [];
+}
+
+/** The directory's name box filters staff by name and job title too. */
+export function filterStaff(staff: readonly StaffMember[], query: string): StaffMember[] {
+	const q = query.trim().toLowerCase();
+	if (!q) return [...staff];
+	return staff.filter((s) => s.name.toLowerCase().includes(q) || s.title.toLowerCase().includes(q));
+}
