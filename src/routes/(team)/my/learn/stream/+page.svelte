@@ -40,7 +40,8 @@
 >
 	<AcademyHeader
 		title={trainer.title}
-		lede="Look round a practice stream screen, go live, keep an eye on the stream and choose shots, then check yourself."
+		lede="Look round the stream screen, go live, then check yourself."
+		deep
 		status={page.data.settings.checked.stream ? undefined : CHECKING_CHIP}
 	/>
 	<TrainerModes {trainer} />

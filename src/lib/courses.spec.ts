@@ -10,6 +10,7 @@ import {
 	beingChecked,
 	drawFits,
 	drawQuestions,
+	lessonsToRead,
 	markCheck,
 	markQuestion,
 	markQuiz,
@@ -47,6 +48,9 @@ const meta = (over: Partial<Record<string, unknown>> = {}) => ({
 	},
 	...over
 });
+
+/** Everything the browser may hold of a question before it is marked. */
+const SHOWN = ['choices', 'id', 'prompt', 'type'];
 
 const clean = (m: unknown) => {
 	const r = cleanCourseMeta(m);
@@ -106,6 +110,73 @@ describe('publicQuiz', () => {
 		const q = publicQuiz(clean(meta()));
 		expect(JSON.stringify(q)).not.toMatch(/answer|why|Because/);
 		expect(q.questions[1].choices).toEqual(['x', 'y', 'z']);
+	});
+});
+
+describe('exam questions that name a lesson (wave 2.4)', () => {
+	const withLessons = () =>
+		clean(
+			meta({
+				lessons: [
+					{
+						id: 'one',
+						guide: 'learn/test/one',
+						minutes: 5,
+						links: [],
+						check: {
+							questions: [
+								{ id: 'c1', prompt: 'Check?', choices: ['a', 'b'], answer: 0, lesson: 'two' }
+							]
+						}
+					},
+					{ id: 'two', guide: 'learn/test/two', minutes: 7, links: [] }
+				],
+				quiz: {
+					passMark: 80,
+					questions: [
+						{ id: 'q1', prompt: 'Which?', choices: ['a', 'b'], answer: 1, lesson: 'two' },
+						{ id: 'q2', prompt: 'And?', choices: ['x', 'y'], answer: 0, lesson: 'one' },
+						{ id: 'q3', prompt: 'More?', choices: ['x', 'y'], answer: 0, lesson: 'two' },
+						{ id: 'q4', prompt: 'Gone?', choices: ['x', 'y'], answer: 0, lesson: 'removed' },
+						{ id: 'q5', prompt: 'Odd?', choices: ['x', 'y'], answer: 0, lesson: 'not an id!' },
+						{ id: 'q6', prompt: 'Plain?', choices: ['x', 'y'], answer: 0 }
+					]
+				}
+			})
+		);
+
+	it('keeps a lesson id of this course and drops any other', () => {
+		const m = withLessons();
+		expect(m.quiz.questions.map((q) => q.lesson)).toEqual([
+			'two',
+			'one',
+			'two',
+			undefined,
+			undefined,
+			undefined
+		]);
+		// A check question already sits in its lesson.
+		expect(m.lessons[0].check?.questions[0].lesson).toBeUndefined();
+	});
+
+	it('never sends the lesson with a question before it is marked', () => {
+		const q = publicQuiz(withLessons(), undefined, 'seed');
+		expect(JSON.stringify(q)).not.toMatch(/lesson/);
+		for (const x of q.questions) expect(Object.keys(x).sort()).toEqual(SHOWN);
+	});
+
+	it('lists the lessons behind the misses, in lesson order, each once', () => {
+		const m = withLessons();
+		const marked = markQuiz(m, { q1: 0, q2: 1, q3: 1, q4: 1, q6: 1 });
+		expect(lessonsToRead(m, marked)).toEqual([
+			{ lesson: 'one', count: 1 },
+			{ lesson: 'two', count: 2 }
+		]);
+		expect(lessonsToRead(m, marked, 1)).toEqual([{ lesson: 'one', count: 1 }]);
+		// Nothing to point at when every miss names no lesson, or nothing was missed.
+		expect(lessonsToRead(m, markQuiz(m, { q1: 1, q2: 0, q3: 0, q4: 0, q5: 0 }))).toEqual([]);
+		// Marking itself is unchanged: a marked question carries no lesson.
+		expect(JSON.stringify(marked)).not.toMatch(/lesson/);
 	});
 });
 

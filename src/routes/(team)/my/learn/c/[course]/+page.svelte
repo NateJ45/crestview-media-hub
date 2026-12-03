@@ -6,11 +6,10 @@
 	import { can } from '#lib/capabilities.js';
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import CourseLessons from '#lib/components/courses/CourseLessons.svelte';
-	import CourseCrumb from '#lib/components/courses/CourseCrumb.svelte';
 	import CheckingNote from '#lib/components/courses/CheckingNote.svelte';
 	import CourseFacts from '#lib/components/courses/CourseFacts.svelte';
 	import CourseProgressCard from '#lib/components/courses/CourseProgressCard.svelte';
-	import { Badge, Card, PageHeader } from '#lib/components/ui/index.js';
+	import { ActionBar, Card, PageHeader } from '#lib/components/ui/index.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -26,17 +25,24 @@
 	);
 	const current = $derived(data.lessons.find((l) => l.id === p.nextId) ?? null);
 	const minutes = $derived(data.lessons.reduce((s, l) => s + l.minutes, 0));
+	const count = $derived(data.lessons.length);
+	const metaLine = $derived(
+		[c.jobLabel, c.level, `${count} ${count === 1 ? 'lesson' : 'lessons'}`, `about ${minutes} min`]
+			.filter(Boolean)
+			.join(', ')
+	);
 </script>
 
 <Seo title={c.title} noindex />
 
 <div class="page-wrap page-col">
-	<PageHeader title={c.title} lede={c.summary}>
+	<PageHeader
+		title={c.title}
+		lede={c.summary}
+		back={{ href: '/my/learn/library', label: 'Library' }}
+	>
 		{#snippet meta()}
-			<CourseCrumb href="/my/learn/library?kind=course" label="Academy courses">
-				{#if c.jobLabel && c.tone}<Badge tone={c.tone}>{c.jobLabel}</Badge>{/if}
-				<span>{c.level} · {data.lessons.length} lessons · about {minutes} min</span>
-			</CourseCrumb>
+			<span>{metaLine}</span>
 		{/snippet}
 		{#snippet actions()}
 			{#if can(page.data.myRoles, 'training.edit')}<EditThis href="/admin/courses/{c.slug}" />{/if}
@@ -83,4 +89,7 @@
 			/>
 		</div>
 	</div>
+
+	<!-- Under 1024px the course's one button docks here; from 1024px it stays in the lead card. -->
+	<ActionBar primary={{ label: lead.label, href: lead.href }} desktop="hide" />
 </div>

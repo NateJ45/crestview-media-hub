@@ -1080,8 +1080,13 @@ table, levels, badge rules and the lines it never crosses. In short:
   gets XP from the worship courses they can see and no rota data.
 - **The one stored table** is `xp_seen` (migration `0035`, app-owned, kept by every sync): per
   person the highest level and the badge ids already celebrated, and the reward choice (accent and
-  ring). It is only ever raised, never lowered or deleted. `POST /my/learn/xp` ("I have seen them")
-  derives the level and badges on the server and ignores the body; the Progress page's `?/reward`
+  ring), plus `quiet` (migration `0132`): the person's own Celebrations switch. Level and badges
+  are only ever raised, never lowered or deleted; `quiet` is the one column that may go both ways
+  and it silences the moment card only (XP, levels, badges and For you are untouched; GET
+  `/my/learn/xp` answers with no moment while it is on). `POST /my/learn/xp` ("I have seen them")
+  derives the level and badges on the server; the only thing it reads from the body is
+  `{ "quiet": true | false }`, and the Progress page's `?/celebrations` action is the same switch
+  without script; the Progress page's `?/reward`
   action saves a choice only if the level has unlocked it.
 - **Routes.** `/my/learn/progress` (the Progress tab, the one place the numbers live: level, XP by
   month, Your year, your learning rhythm and milestones, badges, rewards, sources), `/my/learn/xp` (POST: seen; GET: the small slice, level, title, ring and any unseen moment, for

@@ -276,6 +276,9 @@ export const SEMANTICS = {
 	'state-on-phone': s('smartphone', 'neutral', 'Saved on this phone'),
 	'state-not-synced': s('sync', 'neutral', 'Not synced yet'),
 	'state-next': s('arrow-right', 'blue', 'Next'),
+	// Part way on a job (the Training tab's "Training"): the learning hue, never amber, since
+	// learning is not a warning. The half circle is the shape "Learning" has always had.
+	'state-learning': s('circle-half', 'purple', 'Learning'),
 	'state-signed-off': s('user-check', 'ok', 'Signed off'),
 	'state-being-checked': s('search', 'neutral', 'Being checked'),
 	'state-live': s('live', 'ok', 'Live'),

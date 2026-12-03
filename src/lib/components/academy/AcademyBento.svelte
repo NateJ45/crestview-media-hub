@@ -1,6 +1,9 @@
 <script lang="ts" module>
 	export interface Lead {
 		heading: string;
+		/** The course, guide or job the next thing belongs to: the card's caption names it. */
+		kicker?: string;
+		/** The NEXT THING's own title (the lesson or step), not only its course. */
 		title: string;
 		note: string;
 		bar: { value: number; max: number; label: string; count?: string } | null;
@@ -77,7 +80,11 @@
 		{wash}
 		tour="next-up"
 		level={2}
-		label={lead ? lead.heading : "You're up to date"}
+		label={lead
+			? lead.kicker
+				? `${lead.heading}, ${lead.kicker}`
+				: lead.heading
+			: "You're up to date"}
 	>
 		<div class="lead">
 			{#if lead}
@@ -186,6 +193,27 @@
 	@media (max-width: 719.98px) {
 		.title {
 			font-size: var(--t-xl);
+		}
+	}
+	/* Phone: one line of words, and the one button spans the foot of the card. */
+	@media (max-width: 639.98px) {
+		.sub {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 1;
+			line-clamp: 1;
+			overflow: hidden;
+		}
+		.acts {
+			flex-direction: column;
+			align-items: stretch;
+		}
+		.acts :global(.btn),
+		.acts :global(a) {
+			justify-content: center;
+		}
+		.acts :global(.quiet) {
+			display: none;
 		}
 	}
 	/* The level tile: the words beside the ring (BentoTile `row`). */

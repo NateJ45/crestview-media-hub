@@ -5,9 +5,11 @@
 	// after a few seconds, on any navigation, or on the close button. A day-one catch-up is ONE
 	// summary card (the level, or the first badge, and a line counting the rest), all marked
 	// seen together. "Seen" is stored per person in D1 (the server derives the level and badges
-	// itself; this only says "I have seen them"). Under reduced motion it fades.
+	// itself; this only says "I have seen them"). It waits while a question form is open
+	// (`[data-hold-moments]`, set by an exam or lesson check until it is marked) and carries a
+	// small "Turn them off" link (the Celebrations switch on Progress). Under reduced motion it fades.
 	import { afterNavigate } from '$app/navigation';
-	import { xpRailStore } from '#lib/xp-rail.svelte.js';
+	import { setCelebrations, xpRailStore } from '#lib/xp-rail.svelte.js';
 	import Icon from '../Icon.svelte';
 	import BadgeEmblem from './BadgeEmblem.svelte';
 	import LevelMark from './LevelMark.svelte';
@@ -17,6 +19,7 @@
 	import { prefersReducedMotion } from '#lib/motion.js';
 	import { overlays } from '#lib/overlays.svelte.js';
 	import { playSound } from '#lib/sound.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { levelDef } from '#lib/xp.js';
 
 	let { level, badges, xp }: { level: number | null; badges: string[]; xp: number } = $props();
@@ -33,6 +36,35 @@
 	let count = $state(0);
 	let booted = false;
 	const open = $derived(wanted && !gone);
+
+	// Held while a question form is open: the moment claims its overlay only once none is.
+	let held = $state(false);
+	$effect(() => {
+		if (!open) return;
+		const check = () => (held = !!document.querySelector('[data-hold-moments]'));
+		check();
+		const mo = new MutationObserver(check);
+		mo.observe(document.body, {
+			childList: true,
+			subtree: true,
+			attributes: true,
+			attributeFilter: ['data-hold-moments']
+		});
+		return () => mo.disconnect();
+	});
+
+	async function turnOff() {
+		const ok = await setCelebrations(false);
+		if (ok) {
+			gone = true;
+			toast.show({ message: 'Celebrations are off. Turn them back on in Progress.' });
+		} else {
+			toast.show({
+				message: 'That did not save. You can turn them off in Progress.',
+				tone: 'error'
+			});
+		}
+	}
 
 	function tween() {
 		if (prefersReducedMotion()) {
@@ -85,7 +117,7 @@
 	});
 </script>
 
-<MomentDock wanted={open} ms={SHOW_MS} ondone={() => void finish()}>
+<MomentDock wanted={open && !held} ms={SHOW_MS} ondone={() => void finish()}>
 	{#snippet mark()}
 		{#if hasLevel && level}
 			<span style:--g="var(--game-{levelDef(level).hue})">
@@ -111,6 +143,9 @@
 				+ {more} more: <a href="/my/learn/progress">Progress</a>{/if}
 		</p>
 	{/if}
+	<button class="off" type="button" onclick={() => void turnOff()}>
+		Not enjoying these? Turn them off
+	</button>
 </MomentDock>
 
 <style>
@@ -140,5 +175,32 @@
 	.line a {
 		color: var(--acc);
 		font-weight: var(--w-semi);
+	}
+	.off {
+		align-self: flex-start;
+		margin: 0;
+		padding: var(--s-h) 0;
+		border: 0;
+		background: transparent;
+		color: var(--ink2);
+		font: inherit;
+		font-size: var(--t-xs);
+		text-decoration: underline;
+		text-underline-offset: var(--s-h);
+		text-align: left;
+		cursor: pointer;
+	}
+	.off:hover {
+		color: var(--ink);
+	}
+	.off:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 1px;
+		border-radius: var(--r-sm);
+	}
+	@media (pointer: coarse) {
+		.off {
+			min-height: var(--tap);
+		}
 	}
 </style>

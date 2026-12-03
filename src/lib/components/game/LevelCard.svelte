@@ -3,7 +3,7 @@
 	import AvatarRing from './AvatarRing.svelte';
 	import XpGauge from './XpGauge.svelte';
 	import { accentColor, type AccentId, type FrameId } from '#lib/rewards.js';
-	import type { LevelInfo } from '#lib/xp.js';
+	import { MAX_LEVEL, type LevelInfo } from '#lib/xp.js';
 
 	let {
 		name,
@@ -25,9 +25,12 @@
 	<div class="who">
 		<AvatarRing {name} level={level.def.level} {accent} {frame} size={56} />
 		<div>
-			<p class="kick">Level {level.def.level}</p>
+			<p class="kick">Level {level.def.level} of {MAX_LEVEL}</p>
 			<h2>{level.def.title}</h2>
 			<p class="small">{level.def.blurb}</p>
+			<p class="small to">
+				{level.next ? `${level.toNext} XP to ${level.next.title}` : 'Top level'}
+			</p>
 		</div>
 	</div>
 	<XpGauge {level} {colour} />
@@ -69,5 +72,10 @@
 		margin: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	.to {
+		color: var(--ink);
+		font-weight: var(--w-semi);
+		font-variant-numeric: tabular-nums;
 	}
 </style>

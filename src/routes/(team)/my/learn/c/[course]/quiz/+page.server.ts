@@ -2,10 +2,17 @@
 // the reasons come back only from the submit action, marked on the server and kept.
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
-import { answersFrom, beingChecked, doneParam, publicQuiz } from '#lib/courses.js';
+import { answersFrom, beingChecked, doneParam, lessonsToRead, publicQuiz } from '#lib/courses.js';
 import { requireAcademy } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
-import { attempts, lessonMarks, liveCourseFor, openDraw, submitQuiz } from '#lib/server/courses.js';
+import {
+	attempts,
+	lessonMarks,
+	lessonTitles,
+	liveCourseFor,
+	openDraw,
+	submitQuiz
+} from '#lib/server/courses.js';
 import { quizPassPoints } from '#lib/xp.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -63,6 +70,18 @@ export const actions: Actions = {
 					drawId
 				).questions
 			: [];
-		return { marked: r.marked, xp, asked };
+		// After a miss: the lessons behind the missed questions that name one ("Read again").
+		// Worked out only now, from the marked result; the page never holds a question's lesson.
+		const toRead = course && !r.marked.passed ? lessonsToRead(course.meta, r.marked) : [];
+		const titles = toRead.length ? await lessonTitles(env.DB) : null;
+		const look = toRead.map(({ lesson, count }) => {
+			const l = course!.meta.lessons.find((x) => x.id === lesson)!;
+			return {
+				href: `/my/learn/c/${params.course}/${lesson}`,
+				title: titles?.get(l.guide)?.title ?? 'Lesson',
+				count
+			};
+		});
+		return { marked: r.marked, xp, asked, look };
 	}
 };

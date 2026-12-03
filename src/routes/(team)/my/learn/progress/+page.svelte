@@ -2,8 +2,10 @@
 	// Progress: your level, what is close, the badges you hold (the full set in a sheet), your year
 	// as a sentence until there is a pattern to draw, then XP and what your level unlocks. Your own
 	// numbers only; there is no one to compare with here. docs/DESIGN.md "Game layer".
+	import { enhance } from '$app/forms';
 	import { plural } from '#lib/format.js';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
+	import BadgeDetail from '#lib/components/game/BadgeDetail.svelte';
 	import BadgeRow from '#lib/components/game/BadgeRow.svelte';
 	import BadgeShelf from '#lib/components/game/BadgeShelf.svelte';
 	import CloseToEarning from '#lib/components/game/CloseToEarning.svelte';
@@ -20,8 +22,9 @@
 	import ThanksList from '#lib/components/thanks/ThanksList.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import WhatsDone from '#lib/components/academy/WhatsDone.svelte';
-	import { BarChart, Button, Card, Sheet } from '#lib/components/ui/index.js';
-	import { BADGES } from '#lib/badges.js';
+	import { BarChart, Button, Card, SettingRow, Sheet, Switch } from '#lib/components/ui/index.js';
+	import { BADGES, badgeById } from '#lib/badges.js';
+	import { setCelebrations, xpRailStore } from '#lib/xp-rail.svelte.js';
 	import { accentColor } from '#lib/rewards.js';
 	import type { PageProps } from './$types';
 
@@ -41,11 +44,27 @@
 
 	// Badges: the earned ones sit on the page; the whole set opens in a sheet.
 	let allOpen = $state(false);
-	let startBadge = $state<string | null>(null);
+	let picked = $state<string | null>(null);
 	const openAll = (id: string | null = null) => {
-		startBadge = id;
+		// Opens on the badge you pressed, else the latest one you earned, else nothing picked.
+		picked = id ?? [...data.earned].reverse().find((e) => BADGES.some((b) => b.id === e)) ?? null;
 		allOpen = true;
 	};
+	const sel = $derived(picked ? (badgeById(picked) ?? null) : null);
+	const selState = $derived(
+		!sel ? 'locked' : data.earned.includes(sel.id) ? 'earned' : sel.hidden ? 'hidden' : 'locked'
+	);
+	const selGoal = $derived(sel ? (data.close.find((g) => g.id === sel.id) ?? null) : null);
+
+	// Celebrations: the person's own switch. The store already knows (the moment's own link flips it).
+	const celebrating = $derived(!(xpRailStore.rail?.quiet ?? data.quiet));
+	let celBusy = $state(false);
+	async function setCel(on: boolean) {
+		if (celBusy) return;
+		celBusy = true;
+		await setCelebrations(on);
+		celBusy = false;
+	}
 
 	// Your year: the full dashboard only once it has a pattern (three months with a served Sunday).
 	const servedMonths = $derived(
@@ -77,10 +96,7 @@
 <Seo title="Academy progress" noindex />
 
 <div class="page-wrap page-col">
-	<AcademyHeader
-		current="/my/learn/progress"
-		lede="Your level, your badges and what they unlock. These are your numbers only."
-	/>
+	<AcademyHeader current="/my/learn/progress" lede="Your own numbers. Only you see them." />
 
 	<div class="dash">
 		<div class="s-4 m-12 dash-col">
@@ -143,10 +159,7 @@
 				{#if earnedCount}
 					<BadgeRow earned={data.earned} onpick={openAll} />
 				{:else}
-					<QuietText>
-						Your first badge comes with your first step on a job path, lesson or Sunday. It will
-						show here.
-					</QuietText>
+					<QuietText>Your first badge comes with your first ticked step.</QuietText>
 				{/if}
 			</Card>
 		</div>
@@ -226,11 +239,35 @@
 				</Fold>
 			</Card>
 		</div>
+
+		<div class="s-12">
+			<Card pad="md" tour="celebrations">
+				<SettingRow
+					label="Celebrations"
+					hint="A small card when you reach a level or earn a badge. Turning it off never takes XP or a badge away."
+					inline
+				>
+					<form
+						method="POST"
+						action="?/celebrations"
+						use:enhance={({ cancel }) => {
+							cancel();
+							void setCel(!celebrating);
+						}}
+					>
+						<Switch checked={celebrating} label="Celebrations" disabled={celBusy} />
+					</form>
+				</SettingRow>
+			</Card>
+		</div>
 	</div>
 
 	<Sheet bind:open={allOpen} title="All {BADGES.length} badges">
 		{#if allOpen}
-			<BadgeShelf earned={data.earned} start={startBadge} />
+			<BadgeShelf earned={data.earned} bind:picked />
 		{/if}
+		{#snippet footer()}
+			<BadgeDetail badge={sel} state={selState} goal={selGoal} />
+		{/snippet}
 	</Sheet>
 </div>

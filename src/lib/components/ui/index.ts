@@ -70,5 +70,6 @@ export { default as StatusChip } from './StatusChip.svelte';
 export { default as Withheld } from './Withheld.svelte';
 export { default as SettingsGroup } from './SettingsGroup.svelte';
 export { default as SettingRow } from './SettingRow.svelte';
+export { default as Switch } from './Switch.svelte';
 export type { Action, MenuItem } from './action.js';
 export { bulk } from './bulk.svelte.js';

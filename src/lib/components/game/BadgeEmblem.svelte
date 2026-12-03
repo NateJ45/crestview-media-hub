@@ -1,7 +1,7 @@
 <script lang="ts">
 	// A badge drawn from simple shapes: the plate follows the tier (disc, square, hexagon, crest),
 	// the glyph is one of the hub's icons, the colour is the job's (job badges) or the tier's.
-	// Earned: tinted plate and a solid rim. Locked: an outline with a lock. Hidden: an outline
+	// Earned: tinted plate and a solid rim. Not yet: a pale dashed outline, no fill, the badge's own glyph at reduced opacity (never a lock). Hidden: an outline
 	// with a question mark. `draw` plays the rim drawing in once (the badge moment); under
 	// reduced motion it just appears. Stroke, opacity and transform only.
 	import Icon from '../Icon.svelte';
@@ -26,7 +26,7 @@
 			: `var(--game-${TIERS[badge.tier].hue})`
 	);
 	const plate = $derived(PLATES[TIER_PLATE[badge.tier]]);
-	const glyph = $derived(state === 'earned' ? badge.glyph : state === 'locked' ? 'lock' : 'help');
+	const glyph = $derived(state === 'hidden' ? 'help' : badge.glyph);
 </script>
 
 <svg
@@ -90,14 +90,21 @@
 	.hidden {
 		color: var(--ink3);
 	}
-	.locked .plate,
+	.locked .plate {
+		fill: none;
+	}
 	.hidden .plate {
 		fill: var(--sf2);
 	}
+	/* A dashed outline that holds 3:1 on the sheet in both themes (--ln2 is too faint on light). */
 	.locked .rim,
 	.hidden .rim {
-		stroke: var(--ln2);
+		stroke: color-mix(in srgb, var(--ink3) 65%, var(--sf));
+		stroke-width: 1.5;
 		stroke-dasharray: 4 3;
+	}
+	.locked .glyph {
+		opacity: 0.55;
 	}
 	.draw .rim {
 		animation: rim-draw var(--dur-count) var(--ease-out) both;

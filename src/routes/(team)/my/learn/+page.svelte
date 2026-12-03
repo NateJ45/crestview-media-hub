@@ -8,7 +8,8 @@
 	import JobProgress from '#lib/components/academy/JobProgress.svelte';
 	import ChurchfrontCard from '#lib/components/team/ChurchfrontCard.svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { Button, Card, ListRow } from '#lib/components/ui/index.js';
+	import { Button, Card, IconButton, ListRow } from '#lib/components/ui/index.js';
+	import { page } from '$app/state';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { can } from '#lib/capabilities.js';
 	import { mayOpenTrainers } from '#lib/trainers.js';
@@ -16,6 +17,8 @@
 
 	let { data }: PageProps = $props();
 
+	// Sent here from Get set up: one quiet way back above the header.
+	const fromSetUp = $derived(page.url.searchParams.get('from') === 'get-set-up');
 	const onTeam = $derived(can(data.myRoles, 'team.enter'));
 	const practice = $derived(mayOpenTrainers(data.myRoles));
 	// Your jobs lead; the others fold away so six tiles never bury the page.
@@ -24,14 +27,16 @@
 	const shownJobs = $derived(mineJobs.length ? mineJobs : data.jobs);
 	const stepHref = $derived(data.step ? `/my/learn/paths?job=${data.step.job}` : '');
 
-	// The one thing to do next: the course on the go, else your next path step, else a course
-	// you have not begun.
+	// The one thing to do next: the guide or course on the go, else your next path step, else a
+	// course you have not begun. The title is the NEXT THING (the lesson or step) and the caption
+	// names its course or job. A bar shows only once something is done, always with its words.
 	const lead = $derived(
 		data.guide
 			? {
 					heading: 'Hop back in',
+					kicker: 'Guide',
 					title: data.guide.title,
-					note: 'Guide, pick up where you left off',
+					note: 'Pick up where you left off',
 					bar: {
 						value: data.guide.percent,
 						max: 100,
@@ -44,28 +49,41 @@
 			: data.resume
 				? {
 						heading: 'Hop back in',
-						title: data.resume.title,
-						note: 'Course, carry on where you left off',
-						bar: { value: data.resume.done, max: data.resume.total, label: 'Lessons done' },
+						kicker: data.resume.title,
+						title: data.resume.nextTitle ?? 'The quiz',
+						note: '',
+						bar: data.resume.done
+							? {
+									value: data.resume.done,
+									max: data.resume.total,
+									label: 'Lessons done',
+									count: `${data.resume.done} of ${data.resume.total} lessons done`
+								}
+							: null,
 						href: data.resume.href,
-						action: data.resume.next
+						action: data.resume.nextTitle ? 'Carry on' : 'Take the quiz'
 					}
 				: data.step
 					? {
 							heading: 'Your next step',
+							kicker: `${data.step.label} path`,
 							title: data.step.title,
-							note: `${data.step.label} path, ${data.step.kind.toLowerCase()}. ${data.step.who}`,
-							bar: {
-								value: data.step.done,
-								max: data.step.total,
-								label: `${data.step.label} path`
-							},
+							note: `${data.step.kind}. ${data.step.who}`,
+							bar: data.step.done
+								? {
+										value: data.step.done,
+										max: data.step.total,
+										label: `${data.step.label} path`,
+										count: `${data.step.done} of ${data.step.total} steps done`
+									}
+								: null,
 							href: stepHref,
 							action: 'Start'
 						}
 					: data.start
 						? {
 								heading: 'Your next step',
+								kicker: 'First course',
 								title: data.start.title,
 								note: data.start.summary,
 								bar: null,
@@ -79,11 +97,19 @@
 <Seo title="Academy" noindex />
 
 <div class="page-wrap page-col">
-	<AcademyHeader current="/my/learn" lede="Your next step, your jobs and everything to learn from.">
+	{#if fromSetUp}
+		<div><Button href="/my" variant="quiet">Back to Get set up</Button></div>
+	{/if}
+	<AcademyHeader current="/my/learn" lede="Your next step and your jobs.">
 		{#snippet actions()}
-			<Button variant="secondary" icon="search" onclick={() => openSearch()}>
-				Search the Academy
-			</Button>
+			<span class="below-640">
+				<IconButton icon="search" label="Search the Academy" onclick={() => openSearch()} />
+			</span>
+			<span class="from-640">
+				<Button variant="secondary" icon="search" onclick={() => openSearch()}>
+					Search the Academy
+				</Button>
+			</span>
 		{/snippet}
 	</AcademyHeader>
 

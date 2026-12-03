@@ -11,6 +11,7 @@ import {
 	attempts,
 	courseVisibleTo,
 	lessonMarks,
+	lessonTitles,
 	liveCourses,
 	passedCourses,
 	progressByCourse
@@ -53,6 +54,13 @@ export async function loadCourses(db: D1Database, roles: readonly AnyRole[], per
 	const going = list
 		.filter((c) => c.progress.state === 'started' || c.progress.state === 'lessons-done')
 		.sort((a, b) => lastTouch(b.slug).localeCompare(lastTouch(a.slug)))[0];
+	// The next lesson's title comes from its guide (read once, and only when there is one).
+	const nextGuide = going?.progress.nextId
+		? courses
+				.find((c) => c.slug === going.slug)
+				?.meta.lessons.find((l) => l.id === going.progress.nextId)?.guide
+		: undefined;
+	const nextTitle = nextGuide ? ((await lessonTitles(db)).get(nextGuide)?.title ?? null) : null;
 	const resume = going
 		? {
 				slug: going.slug,
@@ -64,7 +72,9 @@ export async function loadCourses(db: D1Database, roles: readonly AnyRole[], per
 				href: going.progress.nextId
 					? `/my/learn/c/${going.slug}/${going.progress.nextId}`
 					: `/my/learn/c/${going.slug}/quiz`,
-				next: going.progress.nextId ? 'Next lesson' : 'Take the quiz'
+				next: going.progress.nextId ? 'Next lesson' : 'Take the quiz',
+				/** The lesson the button opens (null when the quiz is next). */
+				nextTitle: going.progress.nextId ? (nextTitle ?? 'Next lesson') : null
 			}
 		: null;
 	return { courses, marks, tries, progress, list, resume };

@@ -104,6 +104,28 @@ export function pathProgress(
 	return { done, total: steps.length, next: steps.find((s) => !ids.has(s.id)) ?? null };
 }
 
+/**
+ * Is this person waiting on a leader for this job? True when they have started the path (a
+ * stored tick), the Training tab does not already say Trained, and the next step by those
+ * ticks is one a leader signs off. The leaders' queue (`signOffsWaiting`) and the volunteer's
+ * own "have been told" line both ask this, so the line is only ever shown when it is true.
+ */
+export function waitingForSignOff(
+	steps: PathStep[],
+	marks: Pick<ProgressMark, 'stepId'>[],
+	level: unknown
+): boolean {
+	if (!marks.length) return false;
+	if (
+		String(level ?? '')
+			.trim()
+			.toLowerCase() === 'trained'
+	)
+		return false;
+	const next = pathProgress(steps, marks).next;
+	return !!next && signedOff(next.kind);
+}
+
 const JOB_WORD: Record<TrainingJob, string> = {
 	camera: 'camera',
 	sound: 'sound desk',
@@ -154,4 +176,79 @@ export function starterSteps(job: TrainingJob): PathStep[] {
 		{ id: 'beside', kind: 'beside', title: `Run the ${w} with someone beside you`, ref: '' },
 		{ id: 'alone', kind: 'alone', title: `Run the ${w} on your own`, ref: '' }
 	];
+}
+
+/** The leaders who sign Sunday steps off, as one phrase for the words on a path. */
+export interface LeaderWords {
+	/** "Sam or Pat", "Sam, Pat or Jordan", one name, or "A leader" when none are known. */
+	names: string;
+	/** One person (or "A leader"): the verb takes its singular form. */
+	one: boolean;
+}
+
+/**
+ * Setup C10's names (the root layout's `coordinators`) as first names joined with "or".
+ * An empty or blank list gives "A leader".
+ */
+export function leaderWords(list: readonly string[] | null | undefined): LeaderWords {
+	const firsts: string[] = [];
+	for (const n of list ?? []) {
+		const f = n.trim().split(/\s+/)[0];
+		if (f && !firsts.includes(f)) firsts.push(f);
+	}
+	if (firsts.length === 0) return { names: 'A leader', one: true };
+	if (firsts.length === 1) return { names: firsts[0], one: true };
+	return {
+		names: `${firsts.slice(0, -1).join(', ')} or ${firsts[firsts.length - 1]}`,
+		one: false
+	};
+}
+
+/**
+ * The one grey sentence on a Sunday step that is not done yet. `ready` is true when every
+ * earlier step is done (the leaders have then been told). Never says "locked".
+ */
+export function leaderStepHint(w: LeaderWords, ready: boolean): string {
+	return ready
+		? `You're ready. ${w.names} ${w.one ? 'has' : 'have'} been told and will sign this off on a Sunday you serve.`
+		: `${w.names} ${w.one ? 'signs' : 'sign'} this off after you have done it on a Sunday.`;
+}
+
+/** "Next: <title>. Sam or Pat sign it off." for the docked bar on a Sunday step. */
+export function leaderNextNote(title: string, w: LeaderWords): string {
+	return `Next: ${title}. ${w.names} ${w.one ? 'signs' : 'sign'} it off.`;
+}
+
+const SITE_NAMES: Record<string, string> = {
+	'youtube.com': 'YouTube',
+	'youtu.be': 'YouTube',
+	'vimeo.com': 'Vimeo',
+	'loom.com': 'Loom',
+	'churchfront.com': 'Churchfront'
+};
+
+/**
+ * A readable site name from a link's host ("www.youtube.com" is "YouTube"), or null when the
+ * address is not a web address or its host has no name in it (an IP number, localhost).
+ */
+export function siteName(url: string): string | null {
+	let host: string;
+	try {
+		const u = new URL(url);
+		if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+		host = u.hostname.toLowerCase().replace(/^www\./, '');
+	} catch {
+		return null;
+	}
+	if (!host.includes('.') || /^[\d.]+$/.test(host) || host.includes(':')) return null;
+	const labels = host.split('.');
+	// A two-part ending such as co.uk: the name is the label before it.
+	const twoPart =
+		labels.length > 2 &&
+		labels[labels.length - 1].length === 2 &&
+		labels[labels.length - 2].length <= 3;
+	const root = labels.slice(twoPart ? -3 : -2).join('.');
+	if (SITE_NAMES[root]) return SITE_NAMES[root];
+	const name = labels[labels.length - (twoPart ? 3 : 2)];
+	return name ? name.charAt(0).toUpperCase() + name.slice(1) : null;
 }

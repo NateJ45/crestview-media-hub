@@ -61,6 +61,8 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
+		/* One shrinkable column: a long title ellipses instead of pushing its word off a phone. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--s-4);
 	}
 	.next-list {
