@@ -1,7 +1,8 @@
 // Draws the share cards (the picture a pasted link shows) for every place in the hub.
 //   node --experimental-strip-types scripts/render-share-cards.mjs
 // Needs Playwright with Chromium, like render-brand-assets.mjs (not a dependency of this repo):
-// set PLAYWRIGHT_FROM to a package.json beside a node_modules that has it.
+// set PLAYWRIGHT_FROM to a package.json beside a node_modules that has it. Cards drawn from a
+// media library picture (the Creative card) also need SHARE_MEDIA_FROM, the live hub's address.
 // Reads the cards from src/lib/share-cards.ts, writes static/share/<key>.(png|jpg) and
 // src/lib/share-cards.files.ts (served path plus a content hash, so a changed picture gets a
 // new URL and chat apps fetch it again). No address is drawn into a card: the domain can move.
@@ -70,8 +71,18 @@ const logo = (await readFile(join(root, 'src/lib/assets/crestview-logo-ondark.sv
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const photoUri = async (stem) =>
-	`data:image/jpeg;base64,${(await readFile(join(root, `static/photos/${stem}-2400.jpg`))).toString('base64')}`;
+// Library pictures (a card's `media`) are fetched from the live hub, never kept in the repo:
+// SHARE_MEDIA_FROM is the hub's address, e.g. https://media.<church-domain>.
+const MEDIA_FROM = process.env.SHARE_MEDIA_FROM?.replace(/\/+$/, '');
+const photoUri = async (c) => {
+	if (c.media) {
+		if (!MEDIA_FROM) throw new Error(`Card ${c.key} uses a library picture: set SHARE_MEDIA_FROM.`);
+		const res = await fetch(`${MEDIA_FROM}/media/${c.media}/2400.jpg`);
+		if (!res.ok) throw new Error(`${c.media}: ${res.status} from ${MEDIA_FROM}`);
+		return `data:image/jpeg;base64,${Buffer.from(await res.arrayBuffer()).toString('base64')}`;
+	}
+	return `data:image/jpeg;base64,${(await readFile(join(root, `static/photos/${c.photo}-2400.jpg`))).toString('base64')}`;
+};
 
 const css = `
 html,body{margin:0}
@@ -103,9 +114,9 @@ const page = (body, cls = '') => `<!doctype html><html><head><meta charset="utf-
 
 async function htmlFor(c) {
 	const pill = `<div class="pill"><span class="dot"></span>${esc(c.eyebrow)}</div>`;
-	if (c.photo) {
+	if (c.photo || c.media) {
 		return page(
-			`<div class="photo" style="background-image:url('${await photoUri(c.photo)}')"></div>
+			`<div class="photo" style="background-image:url('${await photoUri(c)}')"></div>
 <div class="logo">${logo}</div>
 <div class="text">${pill}<h1>${esc(c.title)}</h1><p>${esc(c.line)}</p></div>
 <div class="bar"></div>`,
@@ -142,7 +153,7 @@ for (const c of Object.values(SHARE_CARDS)) {
 			h.style.setProperty('--t', `${t}px`);
 		}
 	});
-	const jpg = Boolean(c.photo);
+	const jpg = Boolean(c.photo || c.media);
 	const buf = await p.screenshot({
 		type: jpg ? 'jpeg' : 'png',
 		...(jpg ? { quality: 84 } : {}),

@@ -36,6 +36,13 @@ export interface ShareCard {
 	icon: ShareIcon;
 	/** Public cards lead with an approved photo from static/photos (file stem). */
 	photo?: string;
+	/**
+	 * Or a media library picture (id), fetched by the renderer from the live hub. The library
+	 * can withdraw a picture, so the card is used only while the page's `libraryPhotos` still
+	 * holds it as public-ready; otherwise `fallback` is shown (shareCardForPage).
+	 */
+	media?: string;
+	fallback?: string;
 	/** Signed-in places: the card says so in its foot. */
 	signIn?: boolean;
 	/** Alt text for og:image:alt. */
@@ -86,6 +93,15 @@ export const SHARE_CARDS = {
 	}),
 	creative: card({
 		key: 'creative',
+		eyebrow: 'Crestview Media Team',
+		title: 'Creative team',
+		line: 'Photos and video of church life',
+		icon: 'camera',
+		media: 'creative-hero-kickball',
+		fallback: 'creative-plain'
+	}),
+	'creative-plain': card({
+		key: 'creative-plain',
 		eyebrow: 'Crestview Media Team',
 		title: 'Creative team',
 		line: 'Photos and video of church life',
@@ -310,4 +326,16 @@ export function shareCardForUrl(url: {
 		}
 	}
 	return shareCardFor(path);
+}
+
+/**
+ * The card to show, given the page's library pictures (`page.data.libraryPhotos` on public
+ * pages): a card drawn from a library picture is used only while that picture is public-ready.
+ */
+export function shareCardForPage(
+	c: ShareCard,
+	libraryPhotos: Record<string, unknown> | undefined
+): ShareCard {
+	if (!c.media || libraryPhotos?.[c.media]) return c;
+	return (SHARE_CARDS as Record<string, ShareCard>)[c.fallback ?? 'home'] ?? SHARE_CARDS.home;
 }
