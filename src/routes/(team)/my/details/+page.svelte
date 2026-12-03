@@ -133,6 +133,7 @@
 					items={viewTabs}
 					current={availability ? '/my/details?view=availability' : '/my/details'}
 					label="My details"
+					phone="chips"
 					tour="details-tabs"
 				/>
 			{/snippet}

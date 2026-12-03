@@ -3,7 +3,8 @@
 	import Notice from '#lib/components/content/Notice.svelte';
 	import FaultForm from '#lib/components/gear/FaultForm.svelte';
 	import GearDetail from '#lib/components/gear/GearDetail.svelte';
-	import { Button, PageHeader } from '#lib/components/ui/index.js';
+	import GearState from '#lib/components/gear/GearState.svelte';
+	import { PageHeader } from '#lib/components/ui/index.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -15,18 +16,21 @@
 <svelte:head><title>{data.item.name} · Gear · Crestview Media Team</title></svelte:head>
 
 <div class="page-wrap page-col">
-	<PageHeader title={data.item.name} back={{ href: '/my/gear', label: 'All gear' }}>
-		{#snippet actions()}
-			<Button
-				type="button"
-				icon="alert"
-				onclick={() => {
-					sent = '';
-					reporting = true;
-				}}
-			>
-				Report a fault
-			</Button>
+	<!-- "Report a fault" is the page's one job: docked by the thumb on a phone, in the header from 640px. -->
+	<PageHeader
+		title={data.item.name}
+		back={{ href: '/my/gear', label: 'All gear' }}
+		primary={{
+			label: 'Report a fault',
+			icon: 'alert',
+			onclick: () => {
+				sent = '';
+				reporting = true;
+			}
+		}}
+	>
+		{#snippet meta()}
+			<GearState state={data.item.state} />
 		{/snippet}
 	</PageHeader>
 	{#if sent}<Notice>{sent}</Notice>{/if}
