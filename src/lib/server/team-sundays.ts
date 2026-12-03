@@ -288,7 +288,13 @@ export interface TeamRow {
 	groups: TeamGroup[];
 	standby: string;
 	learning: string;
+	/**
+	 * Who is away, by name: only for a reader with `rota.read` (`awayNames`). For anyone else
+	 * this is always empty, so the names never reach their page data; they get `awayCount`.
+	 */
 	away: string[];
+	/** How many people are away that day: all a volunteer may know. */
+	awayCount: number;
 }
 
 export interface ThisSundayData {
@@ -343,11 +349,16 @@ export function byStart(a: TeamGroup, b: TeamGroup): number {
 	return serviceMinutes(a.time) - serviceMinutes(b.time);
 }
 
-/** The team for the next service day on or after `today` (every row that day). */
+/**
+ * The team for the next service day on or after `today` (every row that day). Away NAMES are
+ * left out unless `awayNames` is set, which only a page whose reader has `rota.read` may do:
+ * a volunteer never sees who else is away, only how many.
+ */
 export async function loadThisSunday(
 	db: D1Database,
 	rota: string,
-	today: string
+	today: string,
+	o: { awayNames?: boolean } = {}
 ): Promise<ThisSundayData> {
 	// Read together (docs/PERFORMANCE.md): the confirmations come for the whole window, then
 	// only the shown day's are used.
@@ -380,7 +391,8 @@ export async function loadThisSunday(
 			groups: groups.filter((g) => g.members.length > 0),
 			standby: s.standby,
 			learning: s.learning,
-			away: s.away
+			away: o.awayNames ? s.away : [],
+			awayCount: s.away.length
 		};
 	});
 	const seen = new Map<string, { name: string; tone: JobTone | 'none'; you: boolean }>();

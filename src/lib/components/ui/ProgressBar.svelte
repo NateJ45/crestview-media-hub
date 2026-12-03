@@ -87,21 +87,21 @@
 		font-size: var(--t-sm);
 	}
 	.label {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 	.count {
 		color: var(--ink2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.count.none {
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 	.track {
 		height: 10px;
 		border-radius: var(--r-pill);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 		overflow: hidden;
 	}
 	.fill {

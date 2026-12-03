@@ -45,7 +45,7 @@
 	.label {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.compact {

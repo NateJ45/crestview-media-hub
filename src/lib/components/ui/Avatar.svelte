@@ -71,12 +71,12 @@
 		border-radius: var(--r-pill);
 		background: var(--avbg, var(--accbg));
 		color: var(--avink, var(--acc));
-		font-weight: 700;
-		line-height: 1;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-none);
 		user-select: none;
 	}
 	.toned {
-		box-shadow: inset 0 0 0 1.5px var(--avink);
+		box-shadow: inset 0 0 0 1.5px var(--avink); /* raw-ok: ring in the --avink colour */
 	}
 	.ini {
 		grid-area: 1 / 1;

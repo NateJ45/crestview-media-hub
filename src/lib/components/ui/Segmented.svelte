@@ -61,14 +61,14 @@
 		isolation: isolate;
 		display: inline-flex;
 		flex-wrap: wrap;
-		gap: 2px;
+		gap: var(--s-h);
 		margin: 0;
-		padding: 3px;
+		padding: var(--s-1);
 		border: 0;
 		min-width: 0;
-		border-radius: calc(var(--r-sm) + 3px);
+		border-radius: calc(var(--r-sm) + var(--r-hair));
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 	}
 	.opt {
 		position: relative;
@@ -92,7 +92,7 @@
 		padding: 0 var(--s-4);
 		border-radius: var(--r-sm);
 		font-size: var(--t-base);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 		text-align: center;
 		transition:
@@ -107,8 +107,8 @@
 	.opt input:checked + span {
 		background: var(--sf);
 		color: var(--ink);
-		font-weight: 700;
-		box-shadow:
+		font-weight: var(--w-bold);
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			0 0 0 1px var(--ln2),
 			0 1px 2px rgba(0, 0, 0, 0.12);
 	}
@@ -121,7 +121,7 @@
 		transform-origin: left center;
 		border-radius: var(--r-sm);
 		background: var(--sf);
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			0 0 0 1px var(--ln2),
 			0 1px 2px rgba(0, 0, 0, 0.12);
 		opacity: 0;

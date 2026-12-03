@@ -18,13 +18,13 @@
 	.lamp {
 		display: inline-flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--s-2);
 		min-height: 30px;
-		padding: 2px 11px;
-		border-radius: 6px;
+		padding: var(--s-h) var(--s-3);
+		border-radius: var(--r-xs);
 		font-size: var(--t-sm);
-		font-weight: 700;
-		line-height: 1.3;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-snug);
 		white-space: nowrap;
 		transition:
 			background-color var(--dur-swap) var(--press),
@@ -57,13 +57,13 @@
 	.off {
 		background: var(--sf2);
 		color: var(--ink2);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 	}
 	.off .mark {
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
-		box-shadow: inset 0 0 0 2px currentColor;
+		box-shadow: inset 0 0 0 2px currentColor; /* raw-ok: ring in the current text colour */
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.live .mark {

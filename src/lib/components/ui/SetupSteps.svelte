@@ -152,10 +152,10 @@
 		width: 28px;
 		height: 28px;
 		border-radius: 50%;
-		box-shadow: inset 0 0 0 2px var(--ln);
+		box-shadow: var(--ring-2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.ok .mark {
 		background: var(--ok);
@@ -170,11 +170,11 @@
 		gap: var(--s-1);
 	}
 	.t {
-		font-weight: 600;
-		line-height: 28px;
+		font-weight: var(--w-semi);
+		line-height: 28px; /* raw-ok: matches the 28px step marker */
 	}
 	.ok .t {
 		color: var(--ink2);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 </style>

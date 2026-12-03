@@ -81,7 +81,7 @@
 		gap: var(--s-2);
 		margin: 0 0 var(--s-2);
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	/* In the aside: room between the services, the files and the note, so the list does not read as
 	   one block. */
@@ -188,7 +188,7 @@
 	.foot a {
 		display: inline-block;
 		margin-left: var(--s-2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.file {

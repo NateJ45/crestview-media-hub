@@ -44,8 +44,8 @@
 	.rail li:not(:last-child)::before {
 		content: '';
 		position: absolute;
-		left: calc(1.125rem - 1px);
-		top: 2.25rem;
+		left: calc(1.125rem - 1px); /* raw-ok: lines up with the step marker */
+		top: 2.25rem; /* raw-ok: lines up with the step marker */
 		bottom: var(--s-1);
 		width: 2px;
 		background: var(--ln);
@@ -59,7 +59,7 @@
 		background: var(--sf2);
 		border: 2px solid var(--ln);
 		color: var(--ink);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-sm);
 	}
 	.rail p {

@@ -14,21 +14,21 @@
 	.card {
 		max-width: 720px;
 		background: var(--sf);
-		border-radius: 18px;
+		border-radius: var(--r-xl);
 		box-shadow: var(--shadow);
-		padding: 20px;
+		padding: var(--s-5);
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
-		line-height: 1.5;
+		gap: var(--s-4);
+		line-height: var(--lh-body);
 	}
 	.back {
 		min-height: 54px;
-		border-radius: 999px;
+		border-radius: var(--r-pill);
 		background: var(--btn);
 		color: var(--btnink);
-		font-size: 17px;
-		font-weight: 700;
+		font-size: var(--t-base);
+		font-weight: var(--w-bold);
 		display: flex;
 		align-items: center;
 		justify-content: center;

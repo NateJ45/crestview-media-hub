@@ -323,13 +323,13 @@
 		border-collapse: separate;
 		border-spacing: 0;
 		font-size: var(--t-base);
-		line-height: 1.35;
+		line-height: var(--lh-snug);
 	}
 	caption {
 		text-align: left;
 		padding: var(--s-3) var(--s-4) var(--s-2);
 		font-size: var(--t-md);
-		font-weight: 650;
+		font-weight: var(--w-bold);
 	}
 	/* Inside a Card the head stays put: the card clips its overflow, so it, not the page, would
 	   be the sticky head's box, and --sticky-top would push the head down over the first rows. */
@@ -343,7 +343,7 @@
 		z-index: 2;
 		text-align: left;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 		background: var(--sf2);
 		padding: 0 var(--s-4);
@@ -364,7 +364,7 @@
 	.sortbtn {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		min-height: var(--btn-h-sm);
 		margin: 0 calc(-1 * var(--s-2));
 		padding: 0 var(--s-2);
@@ -373,7 +373,7 @@
 		background: transparent;
 		color: inherit;
 		font: inherit;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 	}
 	.sortbtn:hover {
@@ -485,11 +485,11 @@
 		min-width: 0;
 	}
 	.name {
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	.sub {
 		font-size: var(--t-xs);
-		font-weight: 400;
+		font-weight: var(--w-regular);
 		color: var(--ink3);
 	}
 	/* Row actions: out of the way until the row is hovered or something in it has focus. */
@@ -500,7 +500,7 @@
 	.rowact {
 		display: inline-flex;
 		align-items: center;
-		gap: 2px;
+		gap: var(--s-h);
 		opacity: 0;
 		transition: opacity var(--dur-1) var(--press);
 	}
@@ -561,7 +561,7 @@
 	}
 
 	/* Below 720px: each row is a compact phone row (the ListRow shape). No sideways scroll. */
-	@media (max-width: 719px) {
+	@media (max-width: 719.98px) {
 		.dt {
 			background: transparent;
 			box-shadow: none;
@@ -648,7 +648,7 @@
 			   they wrap under it (a zero basis left it one word a line beside them). */
 			flex: 1 1 10rem;
 			min-width: 0;
-			font-weight: 650;
+			font-weight: var(--w-semi);
 			overflow-wrap: break-word;
 		}
 		td.status {
@@ -670,7 +670,7 @@
 			flex: none;
 			max-width: 100%;
 			font-size: var(--t-sm);
-			line-height: 1.4;
+			line-height: var(--lh-body);
 			color: var(--ink2);
 		}
 		:is(td.second, td.meta):not(.blank, .phone-hide, .act) ~ td.meta:not(.act)::before {
@@ -687,10 +687,10 @@
 		}
 		/* A person row: every line starts under the name, the avatar hangs to its left. */
 		.avlead tr {
-			padding-left: calc(var(--s-4) + 32px + var(--s-3));
+			padding-left: calc(var(--s-4) + var(--s-8) + var(--s-3));
 		}
 		.avlead td.primary {
-			margin-left: calc(-32px - var(--s-3));
+			margin-left: calc(calc(var(--s-8) * -1) - var(--s-3));
 		}
 		/* A few labelled lines, short, under the muted line. */
 		td.detail {
@@ -698,14 +698,14 @@
 			flex-basis: 100%;
 			display: flex;
 			gap: var(--s-2);
-			padding-top: 2px;
+			padding-top: var(--s-h);
 			font-size: var(--t-sm);
 		}
 		td.detail::before {
 			content: attr(data-label);
 			flex-shrink: 0;
 			color: var(--ink3);
-			font-weight: 600;
+			font-weight: var(--w-semi);
 		}
 		/* Tiles: label over value, two to a line. */
 		td.tile {
@@ -714,13 +714,13 @@
 			display: flex;
 			flex-direction: column;
 			align-items: flex-start;
-			gap: 2px;
+			gap: var(--s-h);
 			padding-top: var(--s-2);
 		}
 		td.tile::before {
 			content: attr(data-label);
 			font-size: var(--t-xs);
-			font-weight: 600;
+			font-weight: var(--w-semi);
 			color: var(--ink3);
 		}
 		/* No roles at all: the card is label and value lines. */
@@ -739,7 +739,7 @@
 			content: attr(data-label);
 			flex-shrink: 0;
 			color: var(--ink3);
-			font-weight: 600;
+			font-weight: var(--w-semi);
 			text-align: left;
 		}
 		td.primary .rowlink {

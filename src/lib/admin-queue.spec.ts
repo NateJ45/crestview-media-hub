@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adminQueue, type QueueInput } from './admin-queue';
+import { adminQueue, queueInputFrom, type QueueInput } from './admin-queue';
 
 const quiet: QueueInput = {
 	cant: [],
@@ -85,6 +85,29 @@ describe('the overview queue', () => {
 			href: '/admin/schedule#week-2026-11-29'
 		});
 		expect(items[5].href).toBe('/admin/people/Sam');
+	});
+
+	it('opens the Sunday an offer is for, not the next Sunday', () => {
+		const offers = (dates: string[]) =>
+			adminQueue(
+				queueInputFrom(
+					{
+						confirmCard: { date: '2026-11-29', cant: [] },
+						weeks: [],
+						offers: [
+							...dates.map((date) => ({ status: 'open', date })),
+							{ status: 'stale', date: '2026-11-29' }
+						],
+						signOffs: []
+					},
+					{ enquiries: 0, day: (d) => d, sync: 'ok' }
+				)
+			).find((i) => i.key === 'offers');
+		expect(offers(['2026-12-13'])).toMatchObject({ title: '1 offer to cover', date: '2026-12-13' });
+		// Several: the soonest one.
+		expect(offers(['2026-12-20', '2026-12-06'])?.date).toBe('2026-12-06');
+		// No date known (an older caller): the next Sunday, as before.
+		expect(adminQueue({ ...quiet, offers: 1, nextDate: '2026-11-29' })[0].date).toBe('2026-11-29');
 	});
 
 	it('counts in the plural and sends several sign-offs to the board', () => {

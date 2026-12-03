@@ -36,7 +36,7 @@
 	.tile {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 		height: 100%;
 		min-width: 0;
 		padding: var(--s-4) var(--s-5);
@@ -65,7 +65,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.dot {
@@ -75,10 +75,10 @@
 		flex-shrink: 0;
 	}
 	.value {
-		font-size: clamp(30px, 2.4vw, 38px);
-		font-weight: 700;
-		line-height: 1.15;
-		letter-spacing: -0.01em;
+		font-size: var(--t-2xl);
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-head);
 	}
 	.hint {
 		font-size: var(--t-sm);

@@ -28,12 +28,12 @@
 		border-radius: var(--r-sm);
 		background: var(--huebg);
 		color: var(--hue);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 22%, transparent);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 22%, transparent); /* raw-ok: ring in a mixed colour */
 	}
 	.sm {
 		width: 1.625rem;
 		height: 1.625rem;
-		border-radius: 8px;
+		border-radius: var(--r-xs);
 	}
 	.md {
 		width: 2.25rem;

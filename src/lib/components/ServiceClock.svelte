@@ -102,14 +102,14 @@
 		flex: none;
 		display: inline-flex;
 		align-items: center;
-		gap: 7px;
+		gap: var(--s-1h);
 		min-height: var(--tap);
 		padding: 0 var(--s-2);
 		border-radius: var(--r-sm);
 		color: var(--r-ink, var(--ink));
 		text-decoration: none;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		white-space: nowrap;
 		/* A readout window: a quiet well, the same family as the search field. */
 		background: var(--r-fill, var(--sf2));
@@ -147,14 +147,14 @@
 	[data-phase='pack'] .mark {
 		border-radius: 50%;
 		background: none;
-		box-shadow: inset 0 0 0 2px var(--mark);
+		box-shadow: inset 0 0 0 2px var(--mark); /* raw-ok: ring in the --mark colour */
 	}
 	/* Wide rail: the lamp colours (state, each beside its word). The phone rail is navy, where
 	   the lamp stays white and the shape and words carry the state. */
 	@media (min-width: 1024px) {
 		.clock {
 			min-height: var(--btn-h);
-			box-shadow: inset 0 0 0 1px var(--ln2);
+			box-shadow: var(--ring-firm);
 			background: var(--sf);
 		}
 		[data-phase='wait'],
@@ -168,10 +168,11 @@
 			--mark: var(--ink2);
 		}
 	}
-	@media (max-width: 400px) {
+	/* prettier-ignore */
+	@media (max-width: 400px) { /* raw-ok: small-phone fix for 320 to 360px (400 for the clock row); the set starts at 480 */
 		.clock {
 			padding: 0 var(--s-1);
-			gap: 5px;
+			gap: var(--s-1h);
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {

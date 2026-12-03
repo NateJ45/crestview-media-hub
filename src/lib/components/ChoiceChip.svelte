@@ -42,9 +42,9 @@
 		padding: var(--s-2) var(--s-4) var(--s-2) var(--s-3);
 		border-radius: var(--r-pill);
 		background: var(--sf);
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		box-shadow: var(--ring-2);
 		cursor: pointer;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		transition:
 			background-color var(--dur-1) var(--press),
 			box-shadow var(--dur-1) var(--press);
@@ -63,7 +63,7 @@
 		overflow-wrap: anywhere;
 	}
 	.hint {
-		font-weight: 400;
+		font-weight: var(--w-regular);
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
@@ -75,7 +75,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		box-shadow: inset 0 0 0 2px var(--ink3);
+		box-shadow: inset 0 0 0 2px var(--ink3); /* raw-ok: ring in the --ink3 colour */
 		color: transparent;
 		transition:
 			background-color var(--dur-2) var(--ease-out),
@@ -87,7 +87,7 @@
 	}
 	.chk:has(input:checked) {
 		background: var(--accbg);
-		box-shadow: inset 0 0 0 2px var(--acc);
+		box-shadow: var(--ring-acc);
 	}
 	.chk:has(input:checked) .box {
 		background: var(--acc);
@@ -100,10 +100,10 @@
 	}
 	@media (hover: hover) {
 		.chk:hover {
-			box-shadow: inset 0 0 0 2px var(--ink3);
+			box-shadow: inset 0 0 0 2px var(--ink3); /* raw-ok: ring in the --ink3 colour */
 		}
 		.chk:has(input:checked):hover {
-			box-shadow: inset 0 0 0 2px var(--acc);
+			box-shadow: var(--ring-acc);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

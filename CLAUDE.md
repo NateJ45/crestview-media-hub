@@ -189,7 +189,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 
 - `FOR_YOU_SOURCES` (`for-you.ts`, capability per kind) plus `KIND_META` (`#lib/notices.js`) is the one model for the bell, the inbox and the counts. README "Notifications", DESIGN.md "Notifications".
 - The viewer is `locals` (`noticeViewer`), never a form field. Rota-based kinds need `team.enter`; off the rota the key is `guest:<id>` and the typed name never reads the rota.
-- A volunteer never sees another volunteer's schedule changes, contact details or away dates. Diff rows (`schedule-notices.ts`) are written only by the pull, never throw, and name only the reader's own jobs.
+- A volunteer never sees another volunteer's schedule changes, contact details or away dates. This Sunday gives them a count only ("2 away this week"): `loadThisSunday` leaves the names out unless the page passes `awayNames` for a `rota.read` reader. Diff rows (`schedule-notices.ts`) are written only by the pull, never throw, and name only the reader's own jobs.
 - Meetings (`documents` kind `meeting`, `meetings.edit`) and answers stay in D1. "Also email me" is stored and read by nothing: sending anything needs SWITCH.md and Nathan's yes. Emails the script sends do not carry "View in the hub" yet.
 
 ## Install and push (built 2026-11-29, push on for everyone since 2026-12-03)
@@ -266,7 +266,7 @@ README "Live Sunday mode", DESIGN.md "Live Sunday".
 
 - `live.call` to start, advance, jump, take over or end; `live.follow` to read; `team.enter` for pre-flight and "I have a problem". The person is always `locals.rota`.
 - D1 is the truth. The sidecar's `/ws` has no sign-in: its live message is a counter only. Never put names, order items or anything else on it.
-- Every change of item is one guarded write that names the item it is leaving: keep that and its tests (a retry must never skip). One live run at a time; stale runs end at pack-down.
+- Every change of item is one guarded write that names the item it is leaving: keep that and its tests (a retry must never skip). One live run at a time; stale runs end at pack-down. Ending always asks first: Go on the last item opens End's confirm, One-tap Go or not (`endsService`).
 - The usual order is the `order` document (`getUsualOrders`, `/admin/content/order`, `order.edit`); never read `ORDERS` in a screen. A run copies its order at Start, so an edit applies from the next run (keep that test in `live.spec.ts`). Item ids are permanent (code items are their positions).
 - Nothing here writes to the rota, confirmations, training or the Sheet, and nothing is emailed or deleted.
 - `lastRunSummary` carries no names. The worship team sees first names and has no flags, help or report.

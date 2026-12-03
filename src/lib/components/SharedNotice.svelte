@@ -25,7 +25,7 @@
 		padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
 		border-radius: var(--r-sm);
 		background: var(--skybg);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 		color: var(--ink);
 	}
 	.ic {
@@ -36,7 +36,7 @@
 	.words {
 		flex: 1 1 16rem;
 		min-width: 0;
-		line-height: 1.45;
+		line-height: var(--lh-body);
 	}
 	.btn {
 		min-height: 44px;
@@ -44,10 +44,10 @@
 		border: 0;
 		border-radius: var(--r-pill);
 		background: var(--sf);
-		box-shadow: inset 0 0 0 2px var(--acc);
+		box-shadow: var(--ring-acc);
 		color: var(--acc);
 		font: inherit;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 		transition:
 			background-color var(--dur-1) var(--press),

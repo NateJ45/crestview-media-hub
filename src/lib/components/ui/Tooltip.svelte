@@ -70,14 +70,14 @@
 		position: fixed;
 		inset: auto;
 		margin: 0;
-		padding: 6px 10px;
+		padding: var(--s-1h) var(--s-2h);
 		border: 0;
 		border-radius: var(--r-sm);
 		background: var(--ink);
 		color: var(--bg);
 		font-size: var(--t-xs);
-		font-weight: 600;
-		line-height: 1.2;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 		white-space: nowrap;
 		pointer-events: none;
 		opacity: 1;

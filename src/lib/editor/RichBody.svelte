@@ -285,7 +285,7 @@
 		padding: var(--s-2) 0 var(--s-8);
 		outline: none;
 		font-size: var(--t-md);
-		line-height: 1.6;
+		line-height: var(--lh-read);
 		color: var(--ink);
 		overflow-wrap: anywhere;
 		white-space: pre-wrap;
@@ -304,9 +304,9 @@
 		margin-top: var(--s-4);
 	}
 	.rich :global(.rx-doc :is(h2, h3, h4)) {
-		line-height: 1.25;
-		font-weight: 800;
-		letter-spacing: -0.01em;
+		line-height: var(--lh-head);
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-head);
 		margin-top: var(--s-8);
 	}
 	.rich :global(.rx-doc h2) {
@@ -326,8 +326,8 @@
 	.rich :global(.rx-doc code) {
 		font-family: var(--mono, ui-monospace, monospace);
 		font-size: 0.9em;
-		padding: 1px 6px;
-		border-radius: 6px;
+		padding: 1px var(--s-1h);
+		border-radius: var(--r-xs);
 		background: var(--sf2, var(--sf));
 	}
 	.rich :global(.rx-doc pre) {
@@ -374,7 +374,7 @@
 	.rich :global(:is(.rx-doc, .rx-body) > ol > li) {
 		position: relative;
 		counter-increment: rx-step;
-		padding: var(--s-2) 0 var(--s-2) 56px;
+		padding: var(--s-2) 0 var(--s-2) calc(var(--s-12) + var(--s-2));
 		min-height: 44px;
 		border-bottom: 1px solid var(--ln);
 	}
@@ -382,7 +382,7 @@
 		content: counter(rx-step);
 		position: absolute;
 		left: 0;
-		top: 6px;
+		top: var(--s-1h);
 		display: grid;
 		place-items: center;
 		width: 40px;
@@ -390,7 +390,7 @@
 		border-radius: 50%;
 		background: var(--accbg);
 		color: var(--acc);
-		font-weight: 800;
+		font-weight: var(--w-bold);
 	}
 
 	/* Tables: header row bold, cells with room to tap. */
@@ -412,14 +412,14 @@
 	}
 	.rich :global(.rx-doc th) {
 		background: var(--sf);
-		font-weight: 800;
+		font-weight: var(--w-bold);
 	}
 	.rich :global(.rx-doc .selectedCell) {
 		background: var(--accbg);
 	}
 	.rich :global(.rx-doc .column-resize-handle) {
 		position: absolute;
-		right: -2px;
+		right: calc(var(--s-h) * -1);
 		top: 0;
 		bottom: 0;
 		width: 4px;
@@ -481,7 +481,7 @@
 		font-size: var(--t-base);
 	}
 	.rich :global(.rx-kind) {
-		font-weight: 800;
+		font-weight: var(--w-bold);
 		color: var(--lab, var(--ink));
 	}
 	.rich :global(.rx-title) {
@@ -489,7 +489,7 @@
 		min-width: 0;
 	}
 	.rich :global(.rx-tag) {
-		font-weight: 800;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.rich :global(.rx-remove) {
@@ -501,9 +501,9 @@
 		color: var(--ink2);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
-		transition: background-color 0.15s ease;
+		transition: background-color var(--dur-swap) ease;
 	}
 	.rich :global(.rx-remove:hover) {
 		background: var(--sf);
@@ -537,7 +537,7 @@
 	}
 	.rich :global(.rx-figure label) {
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 		flex-basis: 100%;
 	}
@@ -563,7 +563,7 @@
 		content: '';
 		display: block;
 		position: absolute;
-		top: -2px;
+		top: calc(var(--s-h) * -1);
 		width: 24px;
 		border-top: 2px solid var(--ink);
 		animation: rx-blink 1.1s steps(2, start) infinite;
@@ -577,15 +577,15 @@
 	/* ---- The "/" menu ---- */
 	.slash {
 		position: fixed;
-		z-index: 30;
+		z-index: var(--z-popover);
 		max-height: min(360px, 60dvh);
 		overflow-y: auto;
 		padding: var(--s-2);
 		border: 1px solid var(--ln2);
 		border-radius: var(--r-lg);
 		background: var(--bg);
-		box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
-		animation: rx-pop 0.14s ease-out;
+		box-shadow: var(--elev-lifted);
+		animation: rx-pop var(--dur-1) ease-out;
 	}
 	@keyframes rx-pop {
 		from {
@@ -617,7 +617,7 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-align: left;
 		cursor: pointer;
 	}

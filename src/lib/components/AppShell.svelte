@@ -54,18 +54,18 @@
 <style>
 	.skip {
 		position: absolute;
-		left: 12px;
-		top: -100px;
-		z-index: 50;
-		padding: 12px 18px;
+		left: var(--s-3);
+		top: -100px; /* raw-ok: parks the skip link off screen */
+		z-index: var(--z-skip);
+		padding: var(--s-3) var(--s-4);
 		border-radius: var(--r-pill);
 		background: var(--sf);
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		box-shadow: var(--e-3);
 	}
 	.skip:focus {
-		top: 12px;
+		top: var(--s-3);
 	}
 	.app {
 		min-height: 100dvh;
@@ -99,7 +99,7 @@
 	.tabs {
 		position: sticky;
 		bottom: 0;
-		z-index: 10;
+		z-index: var(--z-bar);
 	}
 	/* Fixed strips never cover content (DESIGN.md "Frame"): the tab bar sits in the flow after
 	   the page, so the last item always clears it; while scrolling, a field or link that takes
@@ -141,7 +141,7 @@
 		/* The rail and the panel read as one inset panel: the rail has the top corners. */
 		.panel {
 			border-radius: 0 0 var(--r-lg) var(--r-lg);
-			box-shadow: 0 0 0 1px var(--side-line);
+			box-shadow: 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
 		}
 	}
 </style>

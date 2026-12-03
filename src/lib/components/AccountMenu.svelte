@@ -238,12 +238,12 @@
 		gap: var(--s-3);
 		width: 100%;
 		min-height: 52px;
-		padding: 6px var(--s-3);
+		padding: var(--s-1h) var(--s-3);
 		border: 0;
 		border-radius: var(--r-sm);
-		background: rgba(255, 255, 255, 0.07);
-		box-shadow: inset 0 0 0 1px var(--side-line);
-		color: #ffffff;
+		background: color-mix(in srgb, var(--white) 7%, transparent);
+		box-shadow: inset 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
+		color: var(--white);
 		font: inherit;
 		text-align: left;
 		cursor: pointer;
@@ -259,7 +259,7 @@
 		background: var(--side-hover);
 	}
 	.who:focus-visible {
-		outline: 3px solid #ffffff;
+		outline: 3px solid var(--white);
 		outline-offset: 3px;
 	}
 	.avatar {
@@ -267,12 +267,12 @@
 		height: 36px;
 		flex-shrink: 0;
 		border-radius: var(--r-pill);
-		background: rgba(255, 255, 255, 0.14);
-		box-shadow: inset 0 0 0 2px var(--side-mark);
+		background: color-mix(in srgb, var(--white) 14%, transparent);
+		box-shadow: inset 0 0 0 2px var(--side-mark); /* raw-ok: ring in the --side-mark colour */
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.gameline {
 		display: flex;
@@ -302,11 +302,11 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
-		line-height: 1.25;
+		line-height: var(--lh-head);
 	}
 	.name {
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -328,10 +328,10 @@
 	.who.inrail {
 		width: auto;
 		min-height: var(--btn-h);
-		padding: 4px var(--s-3) 4px 4px;
+		padding: var(--s-1) var(--s-3) var(--s-1) var(--s-1);
 		gap: var(--s-2);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 		color: var(--ink);
 	}
 	.who.inrail:hover,
@@ -406,7 +406,7 @@
 		margin: var(--s-2) 0 0;
 		padding: 0;
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 	}
 	.row {
 		display: flex;
@@ -421,7 +421,7 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-base);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-align: left;
 		text-decoration: none;
 		cursor: pointer;

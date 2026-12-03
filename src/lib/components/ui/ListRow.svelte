@@ -97,8 +97,8 @@
 		flex-direction: column;
 	}
 	.title {
-		font-weight: 700;
-		line-height: 1.3;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-snug);
 	}
 	.meta {
 		font-size: var(--t-sm);

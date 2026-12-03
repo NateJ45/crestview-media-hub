@@ -83,11 +83,11 @@
 		border: 0;
 		border-radius: var(--r-pill);
 		background: var(--sf);
-		box-shadow: inset 0 0 0 1.5px var(--ln2);
+		box-shadow: var(--ring-firm);
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		white-space: nowrap;
 		text-decoration: none;
 		cursor: pointer;
@@ -105,24 +105,24 @@
 	}
 	.n {
 		min-width: 1.25em;
-		padding: 1px 6px;
+		padding: 1px var(--s-1h);
 		border-radius: var(--r-pill);
 		background: var(--sf2);
 		color: var(--ink2);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-align: center;
 		font-variant-numeric: tabular-nums;
 	}
 	@media (hover: hover) {
 		.chip:hover {
-			box-shadow: inset 0 0 0 1.5px var(--c);
+			box-shadow: inset 0 0 0 1.5px var(--c); /* raw-ok: ring in the --c colour */
 		}
 	}
 	.chip[aria-pressed='true'],
 	.chip[aria-current='true'] {
 		background: var(--bg);
-		box-shadow: inset 0 0 0 2px var(--c);
+		box-shadow: inset 0 0 0 2px var(--c); /* raw-ok: ring in the --c colour */
 	}
 	.chip[aria-pressed='true'] .n,
 	.chip[aria-current='true'] .n {

@@ -89,8 +89,8 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-xl);
-		font-weight: 700;
-		letter-spacing: 0.3em;
+		font-weight: var(--w-bold);
+		letter-spacing: 0.3em; /* raw-ok: spaced digits of a one-time code */
 		font-variant-numeric: tabular-nums;
 	}
 	.real:focus-visible {
@@ -133,7 +133,7 @@
 		background: var(--sf);
 		color: var(--ink);
 		font-size: var(--t-xl);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-variant-numeric: tabular-nums;
 		transition:
 			border-color var(--dur-1) var(--press),
@@ -148,7 +148,7 @@
 	}
 	.box.now {
 		border-color: var(--acc);
-		box-shadow: 0 0 0 3px var(--accbg);
+		box-shadow: 0 0 0 3px var(--accbg); /* raw-ok: ring in the --accbg colour */
 	}
 	.bad .box {
 		border-color: var(--bad);
@@ -162,7 +162,8 @@
 			transform: translateY(4px) scale(0.85);
 		}
 	}
-	@media (max-width: 360px) {
+	/* prettier-ignore */
+	@media (max-width: 360px) { /* raw-ok: small-phone fix for 320 to 360px (400 for the clock row); the set starts at 480 */
 		.box {
 			height: 60px;
 			font-size: var(--t-lg);

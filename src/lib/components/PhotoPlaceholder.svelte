@@ -66,7 +66,7 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		border-radius: 18px;
+		border-radius: var(--r-xl);
 		background: var(--ph);
 	}
 	.ph {
@@ -74,7 +74,7 @@
 		width: 100%;
 		height: 100%;
 		min-height: 160px;
-		border-radius: 18px;
+		border-radius: var(--r-xl);
 		display: grid;
 		place-items: center;
 		overflow: hidden;
@@ -106,28 +106,28 @@
 		left: 0;
 		border-right: 0;
 		border-bottom: 0;
-		border-top-left-radius: 8px;
+		border-top-left-radius: var(--r-xs);
 	}
 	.tr {
 		top: 0;
 		right: 0;
 		border-left: 0;
 		border-bottom: 0;
-		border-top-right-radius: 8px;
+		border-top-right-radius: var(--r-xs);
 	}
 	.bl {
 		bottom: 0;
 		left: 0;
 		border-right: 0;
 		border-top: 0;
-		border-bottom-left-radius: 8px;
+		border-bottom-left-radius: var(--r-xs);
 	}
 	.br {
 		bottom: 0;
 		right: 0;
 		border-left: 0;
 		border-top: 0;
-		border-bottom-right-radius: 8px;
+		border-bottom-right-radius: var(--r-xs);
 	}
 	.disc {
 		width: 84px;
@@ -136,6 +136,6 @@
 		display: grid;
 		place-items: center;
 		background: var(--sf);
-		box-shadow: 0 0 0 1px color-mix(in srgb, var(--art) 30%, transparent);
+		box-shadow: 0 0 0 1px color-mix(in srgb, var(--art) 30%, transparent); /* raw-ok: ring in a mixed colour */
 	}
 </style>

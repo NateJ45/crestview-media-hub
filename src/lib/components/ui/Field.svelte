@@ -182,7 +182,7 @@
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: var(--s-1h);
 		min-width: 0;
 	}
 	.label.sr {
@@ -195,18 +195,18 @@
 	}
 	.label {
 		font-size: var(--t-base);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		color: var(--ink);
 	}
 	.hint {
 		font-size: var(--t-sm);
 		color: var(--ink3);
-		margin-top: -2px;
+		margin-top: calc(var(--s-h) * -1);
 	}
 	.opt {
 		margin-left: var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 		color: var(--ink3);
 	}
 	.count {
@@ -218,18 +218,18 @@
 	}
 	.count.near {
 		color: var(--warn);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.count.over {
 		color: var(--bad);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.input.short {
 		max-width: min(100%, calc(var(--ml) * 1ch + 8ch));
 	}
 	.err {
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--bad);
 	}
 	/* A check row: box in column 1, label then hint in column 2. The label's ::after covers the
@@ -258,7 +258,7 @@
 	.check-label {
 		grid-column: 2;
 		cursor: pointer;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.check-label::after {
 		content: '';
@@ -271,7 +271,7 @@
 		width: 1.375rem;
 		height: 1.375rem;
 		/* centre the box on the label's first line */
-		margin: calc((1.4em - 1.375rem) / 2) 0 0;
+		margin: calc((1.4em - 1.375rem) / 2) 0 0; /* raw-ok: centres the 1.375rem icon on the first line */
 		padding: 0;
 		accent-color: var(--acc);
 		cursor: pointer;
@@ -291,7 +291,7 @@
 	}
 	.lead-icon {
 		position: absolute;
-		left: 12px;
+		left: var(--s-3);
 		top: 50%;
 		transform: translateY(-50%);
 		display: inline-flex;
@@ -300,7 +300,7 @@
 	}
 	.lead .input {
 		width: 100%;
-		padding-left: 40px;
+		padding-left: var(--s-10);
 	}
 	.select {
 		appearance: auto;

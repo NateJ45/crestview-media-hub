@@ -249,7 +249,7 @@
 		/* The same height with or without a link or button in it, in both text sizes. */
 		min-height: max(3.25rem, calc(var(--btn-h) + var(--s-2)));
 		/* 3px, so a 44px link plus the hairline still fits inside the minimum. */
-		padding: 3px var(--card-pad);
+		padding: var(--s-1) var(--card-pad);
 		border-bottom: 1px solid var(--ln);
 	}
 	/* The band (2026-12-03): the card's hue fades in from behind its icon tile and gives way to the
@@ -267,7 +267,7 @@
 				var(--sf2) 80%
 			),
 			var(--sf2);
-		box-shadow: inset 0 3px 0 color-mix(in srgb, var(--hue) 75%, transparent);
+		box-shadow: inset 0 3px 0 color-mix(in srgb, var(--hue) 75%, transparent); /* raw-ok: stripe in a mixed colour */
 		border-bottom-color: color-mix(in srgb, var(--hue) calc(var(--band-k) * 1.5), var(--ln));
 	}
 	/* The hue carries on into the body as a faint light from the top left corner. */
@@ -296,8 +296,8 @@
 		flex: 1 1 auto;
 		min-width: 0;
 		font-size: var(--t-md);
-		font-weight: 650;
-		line-height: 1.3;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-snug);
 		color: var(--ink);
 	}
 	.ch-text {
@@ -321,37 +321,37 @@
 	.ch-fig {
 		flex: none;
 		font-size: var(--t-base);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 		color: var(--ink3);
 		font-variant-numeric: tabular-nums;
 	}
 	.fig-ok {
 		color: var(--ok);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.fig-warn {
 		color: var(--warn);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.fig-bad {
 		color: var(--bad);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.fig-sky {
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.ch-link {
 		flex-shrink: 0;
 		display: inline-flex;
 		align-items: center;
-		gap: 2px;
+		gap: var(--s-h);
 		min-height: var(--tap);
 		margin-right: calc(-1 * var(--s-2));
 		padding: 0 var(--s-2) 0 var(--s-3);
 		border-radius: var(--r-sm);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		white-space: nowrap;
 		text-decoration: none;
 		transition: background-color var(--dur-2) var(--press);
@@ -417,7 +417,7 @@
 	}
 	.tone-sky {
 		background: var(--lead);
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			var(--card-elev),
 			inset 0 0 0 1px color-mix(in srgb, var(--sky) 30%, transparent);
 	}
@@ -447,7 +447,7 @@
 	}
 	.tone-warn {
 		background: var(--warnbg);
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			var(--card-elev),
 			inset 0 0 0 1px color-mix(in srgb, var(--warn) 30%, transparent);
 	}
