@@ -13,6 +13,8 @@
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
 	import {
 		NAV_SECTIONS,
+		academyPlace,
+		academyTabs,
 		inWorship,
 		workspaceCurrent,
 		worshipCurrent,
@@ -84,6 +86,19 @@
 	const otherTeams = $derived(worshipNow ? [] : focus.other);
 	const current = $derived(worshipNow ? worshipCurrent : workspaceCurrent);
 	const entryFor = (href: string) => sem(semKeyForPath(href) ?? 'fallback');
+	// The Academy is a whole area, so its places are rows of their own (the same list as its
+	// tabs, `academyTabs`), lit from `academyPlace`: a trainer lights My jobs, a guide lights
+	// Library. From 1024px these rows replace the tab strip on Academy pages (AcademyHeader).
+	const ACADEMY = '/my/learn';
+	const rowsHaveAcademy = $derived(areas.some((a) => a.items.some((i) => i.href === ACADEMY)));
+	const academyRows = $derived(academyTabs(roles).filter((t) => t.href !== ACADEMY));
+	const academyTab = $derived(academyPlace(path).tab);
+	const rowsOf = (item: { href: string; label: string }) =>
+		item.href === ACADEMY ? [{ href: ACADEMY, label: item.label }, ...academyRows] : [item];
+	const isOn = (href: string) =>
+		rowsHaveAcademy && (href === ACADEMY || academyRows.some((r) => r.href === href))
+			? current(path, ACADEMY) && academyTab === href
+			: current(path, href);
 
 	// Workspace menu.
 	let menuOpen = $state(false);
@@ -156,7 +171,11 @@
 	});
 </script>
 
-<aside class="side" data-tour-chrome>
+<aside
+	class="side"
+	data-tour-chrome
+	data-academy-rows={workspace !== 'admin' && rowsHaveAcademy ? '' : undefined}
+>
 	<a href={hubHome(roles, path)} class="brand" aria-label="Media Team, hub home">
 		<img src={logo} alt="Crestview Presbyterian Church" width="200" height="48" />
 		<span class="team">Media Team</span>
@@ -255,8 +274,8 @@
 				<div class="group">
 					<p class="group-label" id="g-{s.id}">{s.label}</p>
 					<ul aria-labelledby="g-{s.id}">
-						{#each s.items as item (item.href)}
-							{@const on = current(path, item.href)}
+						{#each s.items.flatMap(rowsOf) as item (item.href)}
+							{@const on = isOn(item.href)}
 							{@const e = entryFor(item.href)}
 							<li>
 								<a
@@ -264,7 +283,9 @@
 									class="link"
 									class:on
 									aria-current={on ? 'page' : undefined}
-									data-tour={navTour(item.href)}
+									data-tour={item.href === '/my/learn/progress'
+										? 'academy-tabs'
+										: navTour(item.href)}
 								>
 									{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
 										class="ni"
