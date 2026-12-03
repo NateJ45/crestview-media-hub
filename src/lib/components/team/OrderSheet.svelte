@@ -30,12 +30,12 @@
 		JobCell,
 		Segmented,
 		Sheet,
-		SlimHeader,
-		Table
+		SlimHeader
 	} from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import PlannerDocs from './PlannerDocs.svelte';
+	import DocTable from './DocTable.svelte';
 	import ItemWords from './ItemWords.svelte';
 	import { editLinkFor } from '#lib/content-registry.js';
 	import { firstJob, firstService, kindLabel, numbered } from '#lib/content/order.js';
@@ -1009,26 +1009,12 @@
 					.map((h, i) => ({ h, i }))
 					.filter(({ i }) => chart.rows.some((r) => r[i]))}
 				<Card title="Blocking chart" figure="Received {receivedLabel(data.blocking.receivedAt)}">
-					<Table caption="Blocking chart" captionHidden stack>
-						<thead>
-							<tr>
-								{#each cols as c (c.i)}<th scope="col">{c.h}</th>{/each}
-							</tr>
-						</thead>
-						<tbody>
-							{#each chart.rows as r, ri (ri)}
-								<tr>
-									{#each cols as c (c.i)}
-										{#if c.i === 0}
-											<th scope="row">{r[c.i]}</th>
-										{:else}
-											<td data-label={c.h}>{r[c.i]}</td>
-										{/if}
-									{/each}
-								</tr>
-							{/each}
-						</tbody>
-					</Table>
+					<DocTable
+						label="Blocking chart"
+						head={cols.map((c) => c.h)}
+						rows={chart.rows.map((r) => cols.map((c) => r[c.i] ?? ''))}
+						kinds
+					/>
 					<p class="meta">
 						<a href="/worship/{data.blocking.id}?download">Download the Word file</a>
 					</p>
