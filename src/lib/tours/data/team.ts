@@ -608,7 +608,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'social',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'The social desk',
 		cap: 'social.read',

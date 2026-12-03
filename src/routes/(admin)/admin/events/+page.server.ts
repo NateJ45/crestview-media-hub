@@ -15,8 +15,10 @@ import {
 	EVENT_WRITE_WORDS,
 	PLACE_WORDS,
 	assignPlace,
+	copyEvent,
 	eventTeam,
 	listEvents,
+	publishEvent,
 	saveEvent,
 	setEventStatus,
 	unassignPlace
@@ -25,6 +27,7 @@ import { listShoots } from '#lib/server/shoots.js';
 import { placeName, worshipGuests, type EventGuest } from '#lib/server/event-guests.js';
 import { supervisionFor } from '#lib/server/minors.js';
 import { isGuestKey } from '#lib/worship-access.js';
+import { validDate } from '#lib/shoots.js';
 import { listTeamMembers } from '#lib/server/team-members.js';
 import {
 	personKeyOf,
@@ -94,7 +97,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const youthOn = await youthAccountOn(env.DB);
 	const teams = manageableTeams(locals.roles, youthOn);
 	const [events, { training, byTeam, guests }, shoots, services, flags] = await Promise.all([
-		listEvents(env.DB, { teams, includeArchived: true }),
+		listEvents(env.DB, { teams, includeArchived: true, includeDrafts: true }),
 		teamPeople(today, youthOn, teams),
 		can(locals.roles, 'shoots.manage') ? listShoots(env.DB) : Promise.resolve([]),
 		can(locals.roles, 'rota.read')
@@ -147,6 +150,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			place: e.place,
 			notes: e.notes,
 			status: e.status,
+			draft: e.draft,
+			// Per row, from the same check every action makes (never a role-name compare).
+			canManage: mayManageEvent(locals.roles, e.team),
 			roles: e.roles.map((r) => ({
 				id: r.id,
 				name: r.name,
@@ -222,6 +228,28 @@ export const actions: Actions = {
 		if (!(await setEventStatus(env.DB, id, to, rota)))
 			return fail(400, { message: 'Nothing changed.' });
 		return { changed: to };
+	},
+	// Draft to published: the team sees it from now on. Re-checks the event's team like every action.
+	publish: async ({ locals, url }) => {
+		const { rota } = requireCan(locals, 'events.manage', url);
+		const id = url.searchParams.get('id') ?? '';
+		if (!(await managed(locals.roles, id)))
+			return fail(404, { message: EVENT_WRITE_WORDS.missing });
+		if (!(await publishEvent(env.DB, id, rota)))
+			return fail(400, { message: 'That event is already shown to the team.' });
+		return { published: id };
+	},
+	// A copy on a new day: roles and counts kept, nobody on them, saved as a draft (D1 only, no email).
+	copy: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'events.manage', url);
+		const id = url.searchParams.get('id') ?? '';
+		if (!(await managed(locals.roles, id)))
+			return fail(404, { id, message: EVENT_WRITE_WORDS.missing });
+		const date = String((await request.formData()).get('date') ?? '').trim();
+		if (!validDate(date)) return fail(400, { id, message: EVENT_PROBLEM_WORDS.date });
+		const r = await copyEvent(env.DB, id, date, rota);
+		if (!r.ok) return fail(400, { id, message: EVENT_WRITE_WORDS[r.problem] });
+		return { copied: r.event.id };
 	},
 	assign: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'events.manage', url);

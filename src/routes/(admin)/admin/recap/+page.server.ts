@@ -2,22 +2,45 @@
 // publish it as team news or keep it private. Every load and action re-checks.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
+import { can } from '#lib/capabilities.js';
 import { recapWords } from '#lib/recap.js';
+import { baseline, headlines, shiftDay } from '#lib/report.js';
+import { weekStrip } from '#lib/recap-week.js';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import { generateRecap, getRecap, publishRecap, recapDays, saveRecap } from '#lib/server/recap.js';
+import { healthData } from '#lib/server/rota-health.js';
+import { computeStats, listDailyStats } from '#lib/server/stats.js';
 import { thanksOn } from '#lib/server/thanks.js';
 import { longDate } from '#lib/team.js';
 import type { Actions, PageServerLoad } from './$types';
 
+/** The "This week" strip: only for leaders who can read both the report and Rota health. */
+async function strip(locals: App.Locals, today: string) {
+	if (!can(locals.roles, 'report.read') || !can(locals.roles, 'health.read')) return null;
+	try {
+		const [current, stored, health] = await Promise.all([
+			computeStats(env.DB, today),
+			listDailyStats(env.DB, shiftDay(today, -90)),
+			healthData(env.DB, today)
+		]);
+		const rows = [...stored.filter((r) => r.day !== today), current];
+		return weekStrip(headlines(current, baseline(rows, today, 90)), health);
+	} catch {
+		return null;
+	}
+}
+
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'recap.manage', url);
 	depends('rota:data');
-	const days = await recapDays(env.DB, todayIso());
+	const today = todayIso();
+	const [days, week] = await Promise.all([recapDays(env.DB, today), strip(locals, today)]);
 	const asked = url.searchParams.get('date') ?? '';
 	const date = /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : (days[0] ?? '');
 	const recap = date ? await getRecap(env.DB, date) : null;
 	return {
+		week,
 		days: date && !days.includes(date) ? [date, ...days] : days,
 		date,
 		recap,

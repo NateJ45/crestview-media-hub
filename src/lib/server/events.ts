@@ -19,7 +19,7 @@ import type {
 	EventStatus,
 	HubEvent
 } from '#lib/events.js';
-import { manageableTeams, placesOpen } from '#lib/events.js';
+import { copyInput, manageableTeams, placesOpen } from '#lib/events.js';
 import type { AnyRole } from '#lib/capabilities.js';
 import type { TeamId } from '#lib/teams.js';
 import { guestMayJoin, isGuestKey } from '#lib/worship-access.js';
@@ -34,6 +34,7 @@ interface EventRow {
 	place: string;
 	notes: string;
 	status: string;
+	draft: number;
 	created_by: string;
 	created_at: string;
 	updated_at: string;
@@ -87,6 +88,7 @@ function assemble(events: EventRow[], roles: RoleRow[], places: PlaceRow[]): Hub
 		place: e.place,
 		notes: e.notes,
 		status: e.status as EventStatus,
+		draft: !!e.draft,
 		createdBy: e.created_by,
 		createdAt: e.created_at,
 		updatedAt: e.updated_at,
@@ -98,17 +100,25 @@ const LIVE_ROLES = `SELECT id, event_id, name, needs, job_key, position FROM eve
 const LIVE_PLACES = `SELECT id, event_id, role_id, person, source, at FROM event_assignments WHERE archived_at IS NULL`;
 
 /**
- * Events of these teams (all teams when `teams` is omitted), archived ones only when asked,
+ * Events of these teams (all teams when `teams` is omitted), archived ones and drafts only when asked,
  * each with its live roles and places. Date order.
  */
 export async function listEvents(
 	db: D1Database,
-	opts: { teams?: readonly TeamId[]; includeArchived?: boolean; from?: string } = {}
+	opts: {
+		teams?: readonly TeamId[];
+		includeArchived?: boolean;
+		/** Drafts too: only the managers' admin page asks for this. */
+		includeDrafts?: boolean;
+		from?: string;
+	} = {}
 ): Promise<HubEvent[]> {
 	if (opts.teams && !opts.teams.length) return [];
 	const where: string[] = [];
 	const binds: string[] = [];
 	if (!opts.includeArchived) where.push(`status = 'open'`);
+	// A draft is never shown unless the caller is the managers' page and says so.
+	if (!opts.includeDrafts) where.push(`draft = 0`);
 	if (opts.teams) {
 		where.push(`team IN (${opts.teams.map(() => '?').join(', ')})`);
 		binds.push(...opts.teams);
@@ -188,7 +198,7 @@ export async function saveEvent(
 			db
 				.prepare(
 					`UPDATE events SET team = ?, title = ?, date = ?, start = ?, end_time = ?, place = ?, notes = ?,
-					 updated_at = ? WHERE id = ?`
+					 draft = COALESCE(?, draft), updated_at = ? WHERE id = ?`
 				)
 				.bind(
 					input.team,
@@ -198,6 +208,7 @@ export async function saveEvent(
 					input.endTime,
 					input.place,
 					input.notes,
+					input.draft === undefined ? null : input.draft ? 1 : 0,
 					at,
 					id
 				)
@@ -225,8 +236,8 @@ export async function saveEvent(
 		stmts.push(
 			db
 				.prepare(
-					`INSERT INTO events (id, team, title, date, start, end_time, place, notes, status, created_by, created_at, updated_at)
-					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?)`
+					`INSERT INTO events (id, team, title, date, start, end_time, place, notes, status, draft, created_by, created_at, updated_at)
+					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?)`
 				)
 				.bind(
 					eventId,
@@ -237,6 +248,7 @@ export async function saveEvent(
 					input.endTime,
 					input.place,
 					input.notes,
+					input.draft ? 1 : 0,
 					by,
 					at,
 					at
@@ -283,15 +295,49 @@ export async function setEventStatus(
 	return true;
 }
 
+/** Publish a draft (the caller has checked mayManageEvent). False when it was not a draft. */
+export async function publishEvent(
+	db: D1Database,
+	id: string,
+	by: string,
+	now = new Date()
+): Promise<boolean> {
+	const r = await db
+		.prepare(`UPDATE events SET draft = 0, updated_at = ? WHERE id = ? AND draft = 1`)
+		.bind(now.toISOString(), id)
+		.run();
+	if (!r.meta.changes) return false;
+	await audit(db, by, 'event.publish', { id });
+	return true;
+}
+
+/**
+ * Copy an event onto a new day as a DRAFT: roles and counts kept, nobody on them, D1 only and
+ * no email. The caller has checked mayManageEvent on the source's team.
+ */
+export async function copyEvent(
+	db: D1Database,
+	id: string,
+	date: string,
+	by: string
+): Promise<EventWrite> {
+	const src = await getEvent(db, id);
+	if (!src) return { ok: false, problem: 'missing' };
+	const r = await saveEvent(db, null, copyInput(src, date), by);
+	if (r.ok) await audit(db, by, 'event.copy', { id: r.event.id, from: id });
+	return r;
+}
+
 // ---------- getting on an event ----------
 
 export type PlaceReason =
-	'missing' | 'closed' | 'past' | 'full' | 'already' | 'trained' | 'role' | 'guest';
+	'missing' | 'closed' | 'draft' | 'past' | 'full' | 'already' | 'trained' | 'role' | 'guest';
 export type PlaceOutcome = { ok: true; event: HubEvent } | { ok: false; reason: PlaceReason };
 
 export const PLACE_WORDS: Record<PlaceReason, string> = {
 	missing: 'That event is not on the list any more.',
 	closed: 'That event is closed.',
+	draft: 'That event is not shown to the team yet. Publish it first.',
 	past: 'That event has already happened.',
 	full: 'Someone just took the last place. Check back, or ask your lead.',
 	already: 'That person already has a place on this event.',
@@ -346,6 +392,7 @@ async function guardedInsert(
 			`INSERT INTO event_assignments (id, event_id, role_id, person, source, added_by, at)
 			 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE
 			   (SELECT status FROM events WHERE id = ?2) = 'open'
+			   AND (SELECT draft FROM events WHERE id = ?2) = 0
 			   AND (SELECT date FROM events WHERE id = ?2) >= ?8
 			   AND EXISTS (SELECT 1 FROM event_roles WHERE id = ?3 AND event_id = ?2 AND archived_at IS NULL)
 			   AND (SELECT COUNT(*) FROM event_assignments WHERE role_id = ?3 AND archived_at IS NULL)
@@ -366,6 +413,7 @@ async function preflight(
 	const event = await getEvent(db, eventId);
 	if (!event) return { reason: 'missing' };
 	if (event.status !== 'open') return { reason: 'closed' };
+	if (event.draft) return { reason: 'draft' };
 	if (event.date < today) return { reason: 'past' };
 	const role = event.roles.find((r) => r.id === roleId);
 	if (!role) return { reason: 'role' };
@@ -389,7 +437,9 @@ export async function takePlace(
 	// Only people on the rota take a place themselves; a guest key is put on by a manager.
 	if (isGuestKey(person)) return { ok: false, reason: 'guest' };
 	const pre = await preflight(db, eventId, roleId, today);
-	if ('reason' in pre) return { ok: false, reason: pre.reason };
+	// A draft reads as "not on the list": someone who may not see it is never told it exists.
+	if ('reason' in pre)
+		return { ok: false, reason: pre.reason === 'draft' ? 'missing' : pre.reason };
 	if (pre.event.roles.some((r) => r.places.some((p) => p.person === person)))
 		return { ok: false, reason: 'already' };
 	if (pre.role.places.length >= pre.role.needs) return { ok: false, reason: 'full' };
@@ -493,7 +543,7 @@ export async function myUpcomingEvents(
 	const { results } = await db
 		.prepare(
 			`SELECT DISTINCT a.event_id AS id FROM event_assignments a JOIN events e ON e.id = a.event_id
-			 WHERE a.person = ? AND a.archived_at IS NULL AND e.status = 'open' AND e.date >= ?`
+			 WHERE a.person = ? AND a.archived_at IS NULL AND e.status = 'open' AND e.draft = 0 AND e.date >= ?`
 		)
 		.bind(person, from)
 		.all<{ id: string }>();
@@ -571,7 +621,7 @@ export async function placesGivenTo(
 			`SELECT a.id AS id, a.event_id AS event_id, a.role_id AS role_id, a.at AS at
 			 FROM event_assignments a JOIN events e ON e.id = a.event_id
 			 WHERE a.person = ? AND a.archived_at IS NULL AND a.source = 'assigned' AND a.added_by <> ?
-			   AND e.status = 'open' AND e.date >= ? ORDER BY a.at DESC LIMIT 20`
+			   AND e.status = 'open' AND e.draft = 0 AND e.date >= ? ORDER BY a.at DESC LIMIT 20`
 		)
 		.bind(person, person, today)
 		.all<{ id: string; event_id: string; role_id: string; at: string }>()

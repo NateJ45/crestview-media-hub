@@ -2,7 +2,10 @@
 	// Switches, "Search": the index (rebuild it), the AI switches and "Speak a search" (admins
 	// only), each saying what it sends where and whether it may cost money. One settings group (DESIGN.md "Settings
 	// groups and rows"): a row for the index, then a row per AI switch.
-	import { enhance } from '$app/forms';
+	import { enhance, type ActionResult } from '$app/forms';
+	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
+	import { searchToastWords } from '#lib/switch-words.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { AI_WORDS, type AiState } from '#lib/search/ai-words.js';
 	import { VOICE_WORDS } from '#lib/search/voice.js';
 	import Button from '../ui/Button.svelte';
@@ -29,6 +32,25 @@
 		canSwitch: boolean;
 		message?: string | null;
 	} = $props();
+
+	// A Search switch applies at once and says so in a toast with Undo: the Undo posts the
+	// opposite choice to the same action (so it passes the same capability check).
+	function switched(action: string, title: string, fields: Record<string, string>, on: boolean) {
+		return (result: ActionResult) => {
+			if (result.type === 'success') {
+				toast.show({
+					message: searchToastWords(title, on),
+					tone: 'ok',
+					duration: 10000,
+					undo: () => postAction(`/admin/switches?/${action}`, { ...fields, on: on ? '0' : '1' })
+				});
+			} else if (result.type === 'failure') {
+				const m = result.data?.message;
+				toast.show({ message: typeof m === 'string' ? m : 'That did not change.', tone: 'error' });
+			}
+		};
+	}
+	let busy = $state(false);
 </script>
 
 <SettingsGroup
@@ -67,10 +89,23 @@
 			<div class="ctl">
 				<AiMark state={s.on ? 'on' : s.wanted ? 'waiting' : 'off'} />
 				{#if canSwitch}
-					<form method="post" action="?/ai" use:enhance>
+					<form
+						method="post"
+						action="?/ai"
+						use:busyEnhance={{
+							busy: (b) => (busy = b),
+							update: false,
+							after: switched('ai', AI_WORDS[s.feature].title, { feature: s.feature }, !s.wanted)
+						}}
+					>
 						<input type="hidden" name="feature" value={s.feature} />
 						<input type="hidden" name="on" value={s.wanted ? '0' : '1'} />
-						<Button type="submit" size="sm" variant={s.wanted ? 'quiet' : 'secondary'}>
+						<Button
+							type="submit"
+							size="sm"
+							variant={s.wanted ? 'quiet' : 'secondary'}
+							disabled={busy}
+						>
 							{s.wanted ? 'Switch off' : 'Switch on'}
 						</Button>
 					</form>
@@ -82,9 +117,17 @@
 		<div class="ctl">
 			<AiMark state={voice ? 'on' : 'off'} />
 			{#if canSwitch}
-				<form method="post" action="?/voice" use:enhance>
+				<form
+					method="post"
+					action="?/voice"
+					use:busyEnhance={{
+						busy: (b) => (busy = b),
+						update: false,
+						after: switched('voice', VOICE_WORDS.title, {}, !voice)
+					}}
+				>
 					<input type="hidden" name="on" value={voice ? '0' : '1'} />
-					<Button type="submit" size="sm" variant={voice ? 'quiet' : 'secondary'}>
+					<Button type="submit" size="sm" variant={voice ? 'quiet' : 'secondary'} disabled={busy}>
 						{voice ? 'Switch off' : 'Switch on'}
 					</Button>
 				</form>

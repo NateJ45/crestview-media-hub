@@ -11,12 +11,13 @@
 	import PushAdminCard from '#lib/components/pwa/PushAdminCard.svelte';
 	import SearchSetup from '#lib/components/search/SearchSetup.svelte';
 	import { AI_WORDS } from '#lib/search/ai-words.js';
+	import { consequenceFor, SWITCH_WORDS, type SwitchKey } from '#lib/switch-words.js';
 	import { fmtAgo } from '../format.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
-	type Row = { key: string; name: string; look: Look; word: string; href: string };
+	type Row = { key: SwitchKey; name: string; look: Look; word: string; href: string };
 
 	const cardOpen = (id: string) => data.cards.some((c) => c.id === id);
 	const aiLook = (f: 'ask' | 'meaning' | 'ocr'): { look: Look; word: string } => {
@@ -83,7 +84,12 @@
 				tour="switches-summary"
 			>
 				{#each switched as r (r.key)}
-					<SettingRow label={r.name} inline>
+					<SettingRow
+						label={r.name}
+						stack
+						tag={SWITCH_WORDS[r.key].tag}
+						consequence={consequenceFor(r.key, r.look === 'on')}
+					>
 						<SwitchState look={r.look} word={r.word} href={r.href} name={r.name} />
 					</SettingRow>
 				{/each}
