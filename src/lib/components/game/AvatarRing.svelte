@@ -6,7 +6,7 @@
 	// Inside the ring: the person's chosen face (picture, emblem or coloured initial, looked up
 	// through face-for.ts like the shared Avatar), else their initial. A picture fills a little
 	// more of the ring than an initial, so it reads at the rail's 32px.
-	import { avatarSrc } from '#lib/profiles.js';
+	import { facePictureId, faceSrc } from '#lib/profiles.js';
 	import { initialOf } from '../ui/data-table.js';
 	import Emblem from '../ui/Emblem.svelte';
 	import { faceFor } from '../ui/face-for.js';
@@ -33,10 +33,12 @@
 	const gap = 2.2;
 	const seg = C / MAX_LEVEL - gap;
 	const shown = $derived(faceFor(name));
-	const tone = $derived(shown && shown.kind !== 'photo' ? shown.tone : '');
+	const tone = $derived(shown && 'tone' in shown ? shown.tone : '');
 	// A picture that will not load (just removed or hidden) falls back to the initial.
 	let broken = $state('');
-	const photoId = $derived(shown?.kind === 'photo' && broken !== shown.id ? shown.id : null);
+	const photoId = $derived(
+		facePictureId(shown) && broken !== facePictureId(shown) ? facePictureId(shown) : null
+	);
 	const inner = $derived(Math.round(size * (photoId ? 0.74 : 0.62)));
 </script>
 
@@ -74,7 +76,7 @@
 			<!-- The initial sits under the picture: a slow or failed load never shows a blank disc. -->
 			<span class="ini">{initialOf(name)}</span>
 			<img
-				src={avatarSrc(photoId, inner)}
+				src={faceSrc(shown, inner)}
 				alt=""
 				width={inner}
 				height={inner}

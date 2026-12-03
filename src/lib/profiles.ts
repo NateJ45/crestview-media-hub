@@ -51,6 +51,8 @@ export const isTone = (v: unknown): v is AvatarTone =>
 /** How to draw one person's avatar. No face = their initial on the house tint. */
 export type Face =
 	| { kind: 'photo'; id: string }
+	/** No picture of their own, so their photo from the published Church staff list. */
+	| { kind: 'staff'; id: string }
 	| { kind: 'emblem'; emblem: EmblemId; tone: AvatarTone }
 	| { kind: 'initial'; tone: AvatarTone };
 
@@ -60,6 +62,22 @@ export const faceKey = (name: string) => name.trim().toLowerCase();
 
 export const avatarSrc = (id: string, size: number) =>
 	`/avatar/${id}/${size <= 40 ? PROFILE_LIMITS.small : PROFILE_LIMITS.big}`;
+
+/** Where a picture face loads from; null for a drawn face. `photo` lets a caller swap the avatar route. */
+export function faceSrc(
+	face: Face | null | undefined,
+	size: number,
+	photo: (id: string, size: number) => string = avatarSrc
+): string | null {
+	if (face?.kind === 'photo') return photo(face.id, size);
+	if (face?.kind === 'staff')
+		return `/staff-photo/${face.id}/${size <= 40 ? PROFILE_LIMITS.small : PROFILE_LIMITS.big}`;
+	return null;
+}
+
+/** The picture id of a face, for the broken-image fallback; '' for a drawn face. */
+export const facePictureId = (face: Face | null | undefined) =>
+	face?.kind === 'photo' || face?.kind === 'staff' ? face.id : '';
 
 export interface ProfileText {
 	displayName: string;
@@ -167,7 +185,7 @@ export interface DirectoryJob {
 export interface DirectoryPerson {
 	/** Rota name: the key, and the name on the schedule. */
 	rota: string;
-	/** What to call them: their display name, else the rota name. */
+	/** What to call them: their display name, else the rota name, with the Roster surname. */
 	name: string;
 	you: boolean;
 	coordinator: boolean;
@@ -201,6 +219,28 @@ export function filterPeople(
 				(filter === 'coordinators' ? p.coordinator : p.jobs.some((j) => j.job === filter))) &&
 			(!q || p.name.toLowerCase().includes(q) || p.rota.toLowerCase().includes(q))
 	);
+}
+
+/** A name as lowercase words, punctuation dropped ("Mary-Ann O'Neil" gives mary ann oneil). */
+export const nameWords = (name: string) =>
+	name
+		.toLowerCase()
+		.replace(/['’.]/g, '')
+		.split(/[^\p{L}\p{N}]+/u)
+		.filter(Boolean);
+
+/**
+ * The name the team sees: what they go by (display name or rota name) plus the Roster surname
+ * (the last word of the full name), unless that name already has it. "Jess" + "Jessica Sams"
+ * gives "Jess Sams". No full name, or a one-word one, leaves the name as it is.
+ */
+export function withSurname(name: string, full: string): string {
+	const words = full.trim().split(/\s+/).filter(Boolean);
+	if (words.length < 2) return name;
+	const surname = words[words.length - 1];
+	const last = nameWords(surname).join('');
+	if (!last || nameWords(name).includes(last)) return name;
+	return `${name} ${surname}`;
 }
 
 export const byDirectoryOrder = (a: DirectoryPerson, b: DirectoryPerson) =>

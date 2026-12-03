@@ -10,7 +10,7 @@
 //
 // Pure: no server imports. The code default is an EMPTY list (the section is then hidden): real
 // names and emails are typed into the hub, never committed. Placeholder names only in tests.
-import { PROFILE_LIMITS } from '#lib/profiles.js';
+import { nameWords, PROFILE_LIMITS } from '#lib/profiles.js';
 import {
 	assignIds,
 	validateItems,
@@ -163,6 +163,32 @@ export function toStaff(items: StaffItem[]): StaffMember[] {
 export function resolveStaff(meta: unknown): StaffMember[] {
 	const items = meta === undefined ? null : readStaffItems(meta);
 	return items ? toStaff(items) : [];
+}
+
+/**
+ * The photo of the ONE published staff member who is this Roster person: same surname as the
+ * full name, and a first word that is their rota name or the full name's first word ("Jess Sams"
+ * is rota Jess, full "Jessica Sams"). A title word ("Pastor") is skipped. None, or two matches,
+ * gives ''.
+ */
+export function staffPhotoFor(
+	person: { rota: string; full: string },
+	staff: readonly StaffMember[]
+): string {
+	const full = nameWords(person.full);
+	if (full.length < 2) return '';
+	const surname = full[full.length - 1];
+	const firsts = new Set([full[0], ...nameWords(person.rota)]);
+	const hits = staff.filter((s) => {
+		const w = nameWords(s.name);
+		return (
+			s.photo &&
+			w.length >= 2 &&
+			w[w.length - 1] === surname &&
+			w.slice(0, -1).some((x) => firsts.has(x))
+		);
+	});
+	return hits.length === 1 ? hits[0].photo : '';
 }
 
 /** The directory's name box filters staff by name and job title too. */

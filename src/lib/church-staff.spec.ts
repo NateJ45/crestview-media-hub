@@ -8,12 +8,39 @@ import {
 	resolveStaff,
 	toStaff,
 	cleanStaffItems,
+	staffPhotoFor,
 	staffPhotoSrc,
 	validateStaffItems
 } from './church-staff';
 
 const sam = { id: 'a', name: 'Sam Example', title: 'Office manager', email: 'sam@example.com' };
 const pat = { id: 'b', name: 'Pat Example', title: 'Director of Music', email: '' };
+
+describe('staffPhotoFor', () => {
+	const s = (name: string, photo = 'b'.repeat(32)) => ({
+		id: name,
+		name,
+		title: '',
+		email: '',
+		photo
+	});
+	it('matches by surname and the rota or first name, skipping titles', () => {
+		expect(staffPhotoFor({ rota: 'Sam', full: 'Samantha Example' }, [s('Sam Example')])).toBe(
+			'b'.repeat(32)
+		);
+		expect(staffPhotoFor({ rota: 'Sam', full: 'Sam Example' }, [s('Pastor Sam Example')])).toBe(
+			'b'.repeat(32)
+		);
+	});
+	it('gives nothing for no match, two matches, no photo or no surname', () => {
+		expect(staffPhotoFor({ rota: 'Sam', full: 'Sam Example' }, [s('Pat Example')])).toBe('');
+		expect(
+			staffPhotoFor({ rota: 'Sam', full: 'Sam Example' }, [s('Sam Example'), s('Sam  Example')])
+		).toBe('');
+		expect(staffPhotoFor({ rota: 'Sam', full: 'Sam Example' }, [s('Sam Example', '')])).toBe('');
+		expect(staffPhotoFor({ rota: 'Sam', full: 'Sam' }, [s('Sam Example')])).toBe('');
+	});
+});
 
 describe('church staff list', () => {
 	it('starts empty, so the directory shows no section', () => {
