@@ -728,7 +728,8 @@ The four dashboards, `/admin` (Today), `/my`, Insights (`/admin/report`) and Rot
   sessionStorage; `motion.spec.ts` keeps them equal); on a navigation inside the app the page calls
   `dashBuild()` (`src/lib/dash-build.ts`) at the top of its script. Either way `<html>` gets
   `data-build="in"` (first visit) or `"still"` (seen this session, a view-tab change, a
-  back/forward load, reduced motion), and `in` settles to `still` after `BUILD_MS` (1.8s). Leaving
+  back/forward load, reduced motion), and `in` settles to `still` `BUILD_MS` (1.8s) after the body
+  is ready (`data-build-at`). Leaving
   for another page clears it, so other pages keep their own motion.
 - **What moves, `in` only.** Each child of a top-level `.dash` grid (or a `.build` column, as on
   `/my`) rises 14px and fades over `--build-rise` (440ms), 60ms apart, capped at the eighth, and
@@ -738,7 +739,8 @@ The four dashboards, `/admin` (Today), `/my`, Insights (`/admin/report`) and Rot
   `BarChart` bars grow from the baseline in turn; `DumbbellChart` bars stretch row by row, then the
   dot lands; `Ring` and `Meter` sweep their arc; `SegMeter` lights segment by segment (its plain bar
   grows from the left); `KpiStrip` cells rise one after another and the numbers count up
-  (`countUp` waits for its card, then counts from 0). Nested grids ride with their card, no second
+  (`countUp` waits for its card, then counts from 0; if script arrives more than `BUILD_LATE` after
+  that, as on a slow full load, the number has been on screen and stays put). Nested grids ride with their card, no second
   stagger.
 - **`still`** turns every entrance off in those components (no sweep, no count, no fade): the
   page is drawn at once. Value changes later still animate (`countUp`, the stroke transition).
