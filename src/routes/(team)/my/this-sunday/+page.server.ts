@@ -10,6 +10,7 @@ import { helpFor } from '#lib/server/help-links.js';
 import { arrivalsOn } from '#lib/arrivals.js';
 import { hereState } from '#lib/server/arrivals.js';
 import { requireCan } from '#lib/server/guards.js';
+import { can } from '#lib/capabilities.js';
 import { loadServiceDays } from '#lib/server/live-board.js';
 import { liveTeamDay, loadLivePage } from '#lib/server/live-page.js';
 import type { PageServerLoad } from './$types';
@@ -34,7 +35,10 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const [day, ahead] = await Promise.all([dayP, aheadP]);
 	const toSunday = !!ahead && url.searchParams.get('day') === 'sunday';
 	const from = toSunday ? ahead.regular : day;
-	const teamP = loadThisSunday(env.DB, locals.rota!, from);
+	// Who is away by name is for rota.read only; everyone else's page data carries a count.
+	const teamP = loadThisSunday(env.DB, locals.rota!, from, {
+		awayNames: can(locals.roles, 'rota.read')
+	});
 	// The documents are Sunday's even while a special service (a concert) comes first.
 	const docDayP = orderDay(env.DB, from, today);
 	// The day's boards load once and serve the page and the "Call the service" buttons.

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The strip at the bottom of a live view, in reach of a thumb. The caller: one big Standby /
-	// Go button (two taps unless "One-tap Go"; on the last item it says "End service"), then Back
+	// Go button (two taps unless "One-tap Go"; on the last item it says "End service" and always
+	// opens End's confirm first, one-tap or not), then Back
 	// and Something's wrong beneath it. End lives up in the Now panel (LiveEnd), never beside Back.
 	// Space or Enter presses the big button. A follower: Back to now (when browsing) and
 	// Something's wrong, once. Every control is 56px on a phone. docs/DESIGN.md "Live Sunday".
@@ -9,8 +10,9 @@
 	import { can } from '#lib/capabilities.js';
 	import Icon from '../Icon.svelte';
 	import Button from '../ui/Button.svelte';
+	import LiveEnd from './LiveEnd.svelte';
 	import LiveHelp from './LiveHelp.svelte';
-	import { primaryAction, primaryWords, runItems } from '#lib/live-run.js';
+	import { endsService, primaryAction, primaryWords, runItems } from '#lib/live-run.js';
 	import type { LiveRunClient } from '#lib/live-run-client.svelte.js';
 
 	let {
@@ -44,7 +46,9 @@
 			single: lr.single
 		})
 	);
-	const ending = $derived(action.kind === 'go' && action.target >= items.length);
+	const ending = $derived(endsService(action, items.length));
+	// The Go that ends the service waits behind the same confirm as "End service".
+	let confirmEnd = $state(false);
 	const words = $derived(
 		primaryWords(
 			action,
@@ -66,16 +70,23 @@
 
 	async function primary() {
 		const from = run.current;
-		const runId = run.id;
 		const { kind, target } = action;
+		if (endsService(action, items.length)) {
+			confirmEnd = true;
+			return;
+		}
 		const done =
 			kind === 'standby'
 				? await lr.call('standby', { from, target })
 				: await lr.call('go', { from, to: target });
-		if (!done) return;
-		onpicked?.();
-		// The last Go ends the service: say so, with the same two-minute Undo as End.
-		if (kind === 'go' && target >= items.length) lr.announceEnd(runId);
+		if (done) onpicked?.();
+	}
+
+	/** The confirmed last Go: still the guarded write that names the item it is leaving. */
+	async function goEnd() {
+		const done = await lr.call('go', { from: run.current, to: items.length });
+		if (done) onpicked?.();
+		return !!done;
 	}
 
 	/** Space or Enter from the page or a cue tile; any other control keeps its own keys. */
@@ -166,6 +177,7 @@
 			<span class="what">{words.what}</span>
 		</button>
 		<div class="help"><LiveHelp {lr} /></div>
+		<LiveEnd {lr} bind:open={confirmEnd} button={false} confirm={goEnd} />
 	{:else}
 		{#if browsing}
 			<div class="now">

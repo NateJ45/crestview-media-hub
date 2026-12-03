@@ -398,7 +398,7 @@
 					{/if}
 
 					{#each t.rows as row (row.id)}
-						{#if row.learning || row.standby || row.away.length}
+						{#if row.learning || row.standby || row.awayCount}
 							<section class="blk">
 								<h2><Icon name="team" size={18} stroke={2.3} />Also this week</h2>
 								<ul class="pa-list">
@@ -418,6 +418,8 @@
 									{/if}
 									{#if row.away.length}
 										<li><span class="pa-sub">Away this week: {row.away.join(', ')}</span></li>
+									{:else if row.awayCount}
+										<li><span class="pa-sub">{row.awayCount} away this week</span></li>
 									{/if}
 								</ul>
 							</section>
