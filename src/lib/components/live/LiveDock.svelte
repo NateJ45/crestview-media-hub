@@ -374,6 +374,17 @@
 			min-width: 0;
 		}
 	}
+	/* The narrowest phones: Big cue is as wide as its words, so "Something's wrong" has room to
+	   stay whole in Large text. */
+	@media (max-width: 479.98px) {
+		.dock:not(.caller) > .bigc {
+			flex: 0 0 auto;
+		}
+		.dock:not(.caller) > .bigc :global(.btn),
+		.dock:not(.caller) > .help :global(.btn) {
+			padding-inline: var(--s-2);
+		}
+	}
 	p {
 		margin: 0;
 	}

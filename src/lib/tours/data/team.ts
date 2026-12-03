@@ -60,7 +60,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'this-sunday',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'This Sunday',
 		cap: 'team.enter',
@@ -100,7 +100,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'order',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Order of service',
 		cap: 'worship.read',
@@ -521,7 +521,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'help-cards',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Help cards',
 		cap: 'gear.read',

@@ -22,7 +22,6 @@
 		EmptyState,
 		ListRow,
 		PageHeader,
-		SegMeter,
 		StatusChip
 	} from '#lib/components/ui/index.js';
 	import { editLinkFor } from '#lib/content-registry.js';
@@ -30,7 +29,7 @@
 	import { linksOf } from '#lib/training-links-page.js';
 	import { haptic, listFlip, prefersReducedMotion, rise, ripple } from '#lib/motion.js';
 	import { playSound } from '#lib/sound.js';
-	import StationReady from '#lib/components/console/StationReady.svelte';
+	import ChecklistStatus from '#lib/components/team/ChecklistStatus.svelte';
 	import { longDate, withAmPm } from '#lib/team.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import {
@@ -203,13 +202,6 @@
 			month: 'short',
 			day: 'numeric'
 		}).format(new Date(iso));
-
-	const statusWords = {
-		idle: '',
-		saving: 'Saving',
-		saved: 'Saved',
-		queued: "Saved on this phone. Syncs when you're back online."
-	};
 </script>
 
 <svelte:head><title>My checklist · Crestview Media Team</title></svelte:head>
@@ -260,20 +252,15 @@
 						{/each}
 					</ChipRow>
 				{/if}
-				<div class="pin">
-					<SegMeter
-						value={done}
-						max={total}
-						label="Steps done"
-						tone={lists.length === 1 ? lists[0].tone : undefined}
-					/>
-					<!-- One line of fixed height: the badge coming or going never moves the page. -->
-					<p class="save" aria-live="polite">
-						{#if status === 'saved'}<Icon name="check" size={20} stroke={2.6} />{/if}
-						{statusWords[status]}
-						{#if allDone}<StationReady settle={justDone} />{/if}
-					</p>
-				</div>
+				<ChecklistStatus
+					part="pin"
+					{done}
+					{total}
+					{status}
+					{allDone}
+					{justDone}
+					tone={lists.length === 1 ? lists[0].tone : undefined}
+				/>
 
 				{#each lists as l, li (l.role + l.service)}
 					<div id={anchor(li)} class="jump">
@@ -449,28 +436,15 @@
 		}}
 	>
 		{#snippet lead()}
-			<span class="barlead">
-				<span class="barline">
-					<span class="frac">{done} of {total}</span>
-					{#if allDone}
-						<StationReady settle={justDone} />
-					{:else if status === 'saving'}
-						<StatusChip state="state-saving" />
-					{:else if status === 'queued'}
-						<StatusChip state="state-on-phone" detail="Syncs when you're back online" />
-					{:else if status === 'saved'}
-						<StatusChip state="state-saved" />
-					{/if}
-				</span>
-				<SegMeter
-					value={done}
-					max={total}
-					label="Steps done"
-					hideLabel
-					thin
-					tone={lists.length === 1 ? lists[0].tone : undefined}
-				/>
-			</span>
+			<ChecklistStatus
+				part="bar"
+				{done}
+				{total}
+				{status}
+				{allDone}
+				{justDone}
+				tone={lists.length === 1 ? lists[0].tone : undefined}
+			/>
 		{/snippet}
 	</ActionBar>
 
@@ -492,48 +466,6 @@
 	.unsynced {
 		flex-shrink: 0;
 		margin-left: auto;
-	}
-	.barlead {
-		display: grid;
-		gap: var(--s-1);
-		min-width: 0;
-	}
-	.barline {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-1) var(--s-2);
-		min-width: 0;
-	}
-	.frac {
-		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
-		color: var(--ink);
-		line-height: var(--lh-snug);
-	}
-	.pin {
-		position: sticky;
-		top: var(--rail-top, 0px);
-		z-index: 2;
-		display: grid;
-		gap: var(--s-1);
-		padding: var(--s-3) 0;
-		background: var(--bg);
-	}
-	/* Under 1024px the docked bar carries the meter and the state, so the sticky strip goes. */
-	@media (max-width: 1023.98px) {
-		.pin {
-			display: none;
-		}
-	}
-	.save {
-		margin: 0;
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: 2rem;
-		color: var(--ink3);
-		font-size: var(--t-sm);
 	}
 	.meta {
 		margin: 0;

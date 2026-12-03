@@ -272,7 +272,10 @@
 	<PageAside label="Your part of this Sunday">
 		<div class="frame" class:live={!!run} use:fitFrame={!!run}>
 			<div class="fscroll">
-				<div style:view-transition-name={t.date ? vtName('sunday', t.date) : undefined}>
+				<div
+					class:livehead={!!run}
+					style:view-transition-name={t.date ? vtName('sunday', t.date) : undefined}
+				>
 					<SlimHeader
 						title={t.date ? kind.title : 'No services coming up'}
 						back={{ href: '/my', label: 'My Sundays' }}
@@ -547,6 +550,13 @@
 {/if}
 
 <style>
+	/* Live on a phone: the Now panel says which service is live, so the header's status line
+	   gives its height to "On now". */
+	@media (max-width: 719.98px) {
+		.livehead :global(.status) {
+			display: none;
+		}
+	}
 	/* The docked bar carries the checklist under 1024px: not twice. */
 	@media (max-width: 1023.98px) {
 		.barred {

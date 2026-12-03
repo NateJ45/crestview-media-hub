@@ -258,6 +258,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - Capabilities `gear.read`, `faults.report`, `gear.manage`, `faults.manage`, `panic.edit`; never the worship-only roles. Private notes are read only by `listGearPrivate`.
 - A fault never touches the Sheet or sends an email; the person is `locals.rota`; keep the per-person limits. Archive, never delete.
 - `/g/<id>` ids are printed on stickers: permanent. The route only redirects. The QR holds only the hub URL.
+- "Your reports" on `/my/help` reads only through `myReports` (`server/my-faults.ts`): the person is `locals.rota`, own reports only, no names. `PanicCards` `foldOthers` and `dockOutcome` are for `/my/help` only, never the live sheet.
 - Gear is a Team nav item (`/my/gear`), not an Academy tab; `/my/help` has its own row pinned to the sidebar foot with My details and Settings (`foot` items, the one card in `side-card.ts`, the church-time clock in `church-clock.ts`: always `CHURCH_TZ`, never hard-coded daylight saving dates; DESIGN.md "Sidebar foot"). The Academy is job-first (2026-11-30, `docs/ACADEMY-PLAN.md`): four places, Home, My jobs, Library, Progress (sidebar sub-rows on desktop, tabs on phones); `/my/help` is the one "Something's wrong?" door. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
 
 ## Live Sunday mode (built 2026-11-29)
@@ -265,6 +266,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 README "Live Sunday mode", DESIGN.md "Live Sunday".
 
 - `live.call` to start, advance, jump, take over or end; `live.follow` to read; `team.enter` for pre-flight and "I have a problem". The person is always `locals.rota`.
+- One `BigCue` on a page, inside `LiveNow`; anything else opens it through `live/big-cue.svelte.ts`. On a phone a person's one Sunday action is the docked `ActionBar` (`SundayBridge`, `/my/here`, the checklist), never drawn a second time in the page, and never beside the live dock (DESIGN.md "Following on a phone", "Cue grid and station tiles").
 - D1 is the truth. The sidecar's `/ws` has no sign-in: its live message is a counter only. Never put names, order items or anything else on it.
 - Every change of item is one guarded write that names the item it is leaving: keep that and its tests (a retry must never skip). One live run at a time; stale runs end at pack-down. Ending always asks first: Go on the last item opens End's confirm, One-tap Go or not (`endsService`).
 - The usual order is the `order` document (`getUsualOrders`, `/admin/content/order`, `order.edit`); never read `ORDERS` in a screen. A run copies its order at Start, so an edit applies from the next run (keep that test in `live.spec.ts`). Item ids are permanent (code items are their positions).

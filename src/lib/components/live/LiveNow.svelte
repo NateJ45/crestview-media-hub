@@ -16,6 +16,7 @@
 	import BoothDim from './BoothDim.svelte';
 	import LiveEnd from './LiveEnd.svelte';
 	import { cueIn } from './cue-motion.js';
+	import { bigCue } from './big-cue.svelte.js';
 	import { edgeFade } from '#lib/edge-fade.js';
 	import { cueFor, runItems, secondsSince, nextIndex } from '#lib/live-run.js';
 	import { readoutTime } from '#lib/console.js';
@@ -64,6 +65,23 @@
 	let options = $state(false);
 	const wakeWord = $derived(lr.wake === 'on' ? 'Screen stays on' : 'Screen may sleep');
 
+	/** A follower's "Screen" sheet (below 720px): the wake word, Booth dim, Buzz on change. */
+	let screen = $state(false);
+	// One Big cue on the page: the live dock's button asks, this panel opens it (and shuts the
+	// Screen sheet first: one overlay at a time).
+	$effect(() => {
+		bigCue.can = jobs.length > 0;
+		return () => {
+			bigCue.can = false;
+		};
+	});
+	$effect(() => {
+		if (!bigCue.ask) return;
+		bigCue.ask = false;
+		screen = false;
+		big = true;
+	});
+
 	async function take() {
 		await lr.call('takeover', { expected: run.caller });
 		confirmTake = false;
@@ -82,6 +100,21 @@
 				<Icon name="clock" size={16} stroke={2.3} /><span class="readout">{total}</span>
 				<span class="visually-hidden">since the service started</span>
 			</p>
+			{#if !run.youAreCaller}
+				<!-- A follower on a phone (wave 2.2): the device options are one button here. -->
+				<span class="fscreen">
+					<Button
+						variant="secondary"
+						size="sm"
+						icon="sliders"
+						aria-label="Screen options"
+						title="Screen options"
+						onclick={() => (screen = true)}
+					>
+						<span class="fs-word">Screen</span>
+					</Button>
+				</span>
+			{/if}
 		</div>
 		<div class="opts">
 			{#if run.youAreCaller}
@@ -109,21 +142,24 @@
 					</Button>
 				</div>
 			{:else}
-				<!-- A follower (wave 2.2). -->
-				<span class="flag wake">
-					<Icon name={lr.wake === 'on' ? 'sun' : 'clock'} size={16} stroke={2.4} />
-					{wakeWord}
-				</span>
-				<BoothDim {lr} />
-				{#if jobs.length}
-					<Chip label="Big cue" icon="megaphone" onclick={() => (big = true)} />
-				{/if}
-				<Chip
-					label="Buzz on change"
-					icon="phone"
-					selected={lr.haptic}
-					onclick={() => lr.setPref('haptic', !lr.haptic)}
-				/>
+				<!-- A follower (wave 2.2). From 720px the options sit in the bar; below it they are behind
+				     "Screen" in the top row and Big cue is in the dock, so On now is first on a phone. -->
+				<div class="fwide">
+					<span class="flag wake">
+						<Icon name={lr.wake === 'on' ? 'sun' : 'clock'} size={16} stroke={2.4} />
+						{wakeWord}
+					</span>
+					<BoothDim {lr} />
+					{#if jobs.length}
+						<Chip label="Big cue" icon="megaphone" onclick={() => (big = true)} />
+					{/if}
+					<Chip
+						label="Buzz on change"
+						icon="phone"
+						selected={lr.haptic}
+						onclick={() => lr.setPref('haptic', !lr.haptic)}
+					/>
+				</div>
 				{#if lr.state.canCall}
 					<Button variant="secondary" icon="hand" onclick={() => (confirmTake = true)}>
 						Take over
@@ -331,6 +367,42 @@
 	</Sheet>
 {/if}
 
+{#if !run.youAreCaller}
+	<Sheet bind:open={screen} title="Screen" closeLabel="Done">
+		<div class="rows">
+			<SettingRow
+				inline
+				label="Screen"
+				hint={lr.wake === 'on'
+					? 'It stays awake while this page is in front.'
+					: 'This phone may let the screen sleep.'}
+			>
+				<StatusChip
+					tone="neutral"
+					icon={lr.wake === 'on' ? 'sun' : 'clock'}
+					label={lr.wake === 'on' ? 'Stays on' : 'May sleep'}
+				/>
+			</SettingRow>
+			<SettingRow inline label="Booth dim" hint="Darker screen for a dark booth.">
+				<Chip
+					label={lr.dim ? 'On' : 'Off'}
+					icon="bulb"
+					selected={lr.dim}
+					onclick={() => lr.setPref('dim', !lr.dim)}
+				/>
+			</SettingRow>
+			<SettingRow inline label="Buzz on change" hint="A short buzz when the item changes.">
+				<Chip
+					label={lr.haptic ? 'On' : 'Off'}
+					icon="phone"
+					selected={lr.haptic}
+					onclick={() => lr.setPref('haptic', !lr.haptic)}
+				/>
+			</SettingRow>
+		</div>
+	</Sheet>
+{/if}
+
 <Sheet bind:open={confirmTake} title="Take over the call?" width="narrow">
 	<p>
 		{run.caller} is calling the {run.service} service. If you take over, your Go moves everyone's screens
@@ -432,6 +504,77 @@
 			display: contents;
 		}
 		.narrow {
+			display: none;
+		}
+	}
+	/* A follower's options: in the bar from 720px; below it behind "Screen" in the top row. With
+	   nothing else to hold (no Take over, no End) the options row is not drawn on a phone. */
+	.fwide {
+		display: contents;
+	}
+	.fscreen {
+		display: none;
+	}
+	@media (max-width: 719.98px) {
+		.fwide {
+			display: none;
+		}
+		.fscreen {
+			display: inline-flex;
+			flex: none;
+			margin-left: auto;
+		}
+		/* One row at 375: the service and who is calling stack in the room that is left, so the
+		   bar is one line of controls and On now starts higher. */
+		.top:has(> .fscreen) {
+			flex-wrap: nowrap;
+			gap: var(--s-2);
+		}
+		.top:has(> .fscreen) .who {
+			flex: 1 1 0;
+			min-width: 0;
+			line-height: var(--lh-snug);
+		}
+		.top:has(> .fscreen) .since {
+			flex: none;
+		}
+		.opts:has(> .fwide):not(:has(> :global(.btn))) {
+			display: none;
+		}
+	}
+	/* A follower's phone, height first (375x667: On now with your cue and the Next title sit
+	   above the dock): room comes from gaps and from "Next" sharing a row with its title, as
+	   "Before" does, never from text size. The word column keeps the Standby pill's width, so
+	   Standby arriving moves nothing. */
+	@media (max-width: 719.98px) {
+		.live:has(.fscreen) {
+			gap: var(--s-2);
+		}
+		.live:has(.fscreen) .prev {
+			padding-block: var(--s-1);
+		}
+		.live:has(.fscreen) .now {
+			padding: var(--s-2) var(--s-3) var(--s-3);
+		}
+		.live:has(.fscreen) .next {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: start;
+			column-gap: var(--s-3);
+		}
+		.live:has(.fscreen) .next .tag {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: var(--s-1);
+			min-width: 6rem; /* raw-ok: the Standby pill's width, so it never moves the title */
+		}
+		.live:has(.fscreen) .next .more {
+			grid-column: 1 / -1;
+		}
+	}
+	/* The narrowest phones keep the icon; the button's name says the rest. */
+	@media (max-width: 479.98px) {
+		.fs-word {
 			display: none;
 		}
 	}

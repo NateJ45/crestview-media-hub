@@ -4,9 +4,10 @@
 	// On a phone the tap is the docked bar; after it the checked-in line takes the bar's place and
 	// the checklist is one tap away (DESIGN.md "I'm here").
 	import { onMount } from 'svelte';
-	import { ActionBar, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
+	import { ActionBar, Card, EmptyState, PageHeader } from '#lib/components/ui/index.js';
 	import HereButton from '#lib/components/team/HereButton.svelte';
-	import { withAmPm } from '#lib/team.js';
+	import HereNext from '#lib/components/team/HereNext.svelte';
+	import HereStation from '#lib/components/team/HereStation.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -22,20 +23,6 @@
 	const over = $derived(!!here && !checked && now > Date.parse(here.closesAt));
 	const open = $derived(!!here && !checked && !waiting && !over);
 	const source = $derived(data.viaQr ? ('qr' as const) : ('button' as const));
-
-	const roles = $derived(
-		data.jobs.length === 1
-			? data.jobs[0].role
-			: data.jobs.map((j) => j.role).join(data.jobs.length === 2 ? ' and ' : ', ')
-	);
-	const jobLine = (j: (typeof data.jobs)[number]) =>
-		[
-			`${j.service}${j.time ? ` ${withAmPm(j.time)}` : ''}`,
-			j.arrive ? `arrive by ${withAmPm(j.arrive)}` : null,
-			j.room
-		]
-			.filter(Boolean)
-			.join(', ');
 </script>
 
 <svelte:head><title>I'm here · Crestview Media Team</title></svelte:head>
@@ -66,17 +53,7 @@
 				</EmptyState>
 			{:else}
 				{#if data.jobs.length}
-					<div class="station">
-						<h2>{data.first}, you're on {roles}</h2>
-						<ul>
-							{#each data.jobs as j (j.slot)}
-								<li>
-									{#if data.jobs.length > 1}<strong>{j.role}:</strong>{/if}
-									{jobLine(j)}
-								</li>
-							{/each}
-						</ul>
-					</div>
+					<HereStation first={data.first} jobs={data.jobs} />
 				{/if}
 				<HereButton
 					{here}
@@ -88,19 +65,7 @@
 					bind:busy
 				/>
 				{#if checked}
-					<p class="seen">Leaders can see you're here.</p>
-					<ul class="next">
-						{#if data.ready && data.ready.checklistSteps > 0}
-							<ListRow
-								title="Open your checklist"
-								href="/my/checklist"
-								size="dense"
-								sem="checklists"
-								meta="{data.ready.checklistDone} of {data.ready.checklistSteps} steps ticked"
-							/>
-						{/if}
-						<ListRow title="This Sunday" href="/my/this-sunday" size="dense" sem="this-sunday" />
-					</ul>
+					<HereNext ready={data.ready} />
 				{/if}
 			{/if}
 		</Card>
@@ -116,27 +81,3 @@
 		: undefined}
 	status={checked ? done : undefined}
 />
-
-<style>
-	.station h2 {
-		margin: 0;
-		font-size: var(--t-lg);
-		line-height: var(--lh-snug);
-	}
-	.station ul {
-		margin: var(--s-1) 0 0;
-		padding: 0;
-		list-style: none;
-		color: var(--ink2);
-	}
-	.seen {
-		margin: var(--s-3) 0 0;
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	.next {
-		margin: var(--s-2) 0 0;
-		padding: 0;
-		list-style: none;
-	}
-</style>
