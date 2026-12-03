@@ -61,6 +61,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'media.upload': ['coordinator', 'admin', 'editor'],
 	'training.edit': ['coordinator', 'admin', 'editor'],
 	'glossary.edit': ['coordinator', 'admin', 'editor'],
+	'verses.edit': ['coordinator', 'admin', 'editor'],
 	'courses.review': ['coordinator', 'admin', 'editor', 'worship:lead'],
 	'worship.read': [
 		'volunteer',
@@ -321,6 +322,7 @@ describe('the coordinator area sub-navigation', () => {
 			'/admin/content',
 			'/admin/content/links',
 			'/admin/content/terms',
+			'/admin/content/verses',
 			'/admin/content/settings',
 			'/admin/content/order',
 			'/admin/content/jobs',

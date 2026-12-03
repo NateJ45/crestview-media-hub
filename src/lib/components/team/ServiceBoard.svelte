@@ -40,7 +40,7 @@
 		onstation
 	}: {
 		title: string;
-		/** "9:00 am". */
+		/** "9:00 am", or empty when a special service's title already carries its time. */
 		time: string;
 		/** "Middle Sanctuary". */
 		room: string;
@@ -102,12 +102,12 @@
 	style:--cols={cols}
 	style:--span-wide={lastSpan(members.length, cols)}
 	style:--span-narrow={lastSpan(members.length, 2)}
-	aria-label="{title}, {time}, {room}"
+	aria-label={[title, time, room].filter(Boolean).join(', ')}
 >
 	<header class="bh" data-tour="station-board">
 		<div class="l1">
 			<h2>{title}</h2>
-			<p class="time"><Icon name="clock" size={16} stroke={2.3} />{time}</p>
+			{#if time}<p class="time"><Icon name="clock" size={16} stroke={2.3} />{time}</p>{/if}
 		</div>
 		<p class="room">{room}</p>
 		<div class="gauge">
