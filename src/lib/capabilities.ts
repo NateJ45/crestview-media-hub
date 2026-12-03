@@ -171,6 +171,17 @@ export const CAPABILITIES = {
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	// The events rota (README "Events rota", src/lib/events.ts). A reader sees only the events of
+	// teams they are on (`readableTeams`, from their team roles, which pick the teams and open
+	// nothing); a lead manages only their own team's (`mayManageEvent`).
+	// The youth roles stay out (their fence is the test in roles.spec.ts): Youth social events are
+	// the coordinators' while the Youth account setting is on.
+	/** See your teams' events (/my/events) and take an open place (taking also needs team.enter). */
+	'events.read': ['volunteer', 'coordinator', 'admin'],
+	/** Add, edit, archive and staff events (/admin/events): own team only, unless events.all. */
+	'events.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
+	/** Every team's events, AV's included (AV has no lead). */
+	'events.all': ['coordinator', 'admin'],
 	// The social desk (README "Social desk"). Never the worship-only roles; church staff only
 	// for the preacher's OK on a sermon clip (a later piece of docs/SOCIAL-PLAN.md).
 	/** The week planner (/my/social): see the board, add ideas, make posts, tick checklists. */

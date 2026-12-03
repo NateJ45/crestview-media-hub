@@ -27,6 +27,7 @@
 	import CoverAsks from './CoverAsks.svelte';
 	import BoardCard from './BoardCard.svelte';
 	import SundayList from '#lib/components/team/SundayList.svelte';
+	import MyEvents from '#lib/components/team/MyEvents.svelte';
 	import OpenJobs from '#lib/components/team/OpenJobs.svelte';
 	import FirstRunCard from '#lib/components/team/FirstRunCard.svelte';
 	import InstallHint from '#lib/components/pwa/InstallHint.svelte';
@@ -295,6 +296,7 @@
 			{/if}
 		</Card>
 	{/if}
+	{#if !data.preview}<MyEvents events={data.events} />{/if}
 	{#if !data.preview}<FirstSundayNotes view={notesView} today={data.today} />{/if}
 {/snippet}
 
@@ -430,6 +432,7 @@
 								<p class="hint">Nothing else on the rota for you yet.</p>
 							{/if}
 						</Card>
+						<MyEvents events={data.events} />
 					</div>{/if}
 			</div>
 			<div class="sidec build">

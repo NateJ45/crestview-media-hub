@@ -1,0 +1,282 @@
+// The events rota, pure parts shared by the server module, the pages and the tests: types,
+// form checking, who may manage which team's events, the Upcoming / Mine / Past split and the
+// words. No bindings, no clock. Server side (D1): src/lib/server/events.ts. README "Events rota".
+//
+// An event belongs to ONE team (AV, Creative, Youth social, Worship) and needs a crew: a list of
+// roles, each a name, how many, and optionally a Training tab job. People get on it by taking an
+// open place themselves or by a lead or coordinator putting them in. Nothing here is the Sheet.
+import { can, type AnyRole } from '#lib/capabilities.js';
+import { leadTeamsOf, parseTeamRole, TEAM_IDS, TEAM_LABELS, type TeamId } from '#lib/teams.js';
+import { validDate } from '#lib/shoots.js';
+// Lower-case am and pm, as the rail, My Sundays and Meetings write times.
+import { clockWords } from '#lib/meetings.js';
+
+export type EventStatus = 'open' | 'archived';
+export type EventJobKey = 'camera' | 'sound' | 'pro' | 'stream' | 'photo' | 'video';
+
+export const EVENT_JOB_KEYS: readonly EventJobKey[] = [
+	'sound',
+	'pro',
+	'camera',
+	'stream',
+	'photo',
+	'video'
+];
+
+/** The Training tab's words for each job a role may be tied to. */
+export const JOB_WORDS: Record<EventJobKey, string> = {
+	sound: 'Sound',
+	pro: 'ProPresenter',
+	camera: 'Camera',
+	stream: 'Stream',
+	photo: 'Photo',
+	video: 'Video'
+};
+
+export const MAX_ROLES = 12;
+export const MAX_NEEDS = 12;
+
+export interface EventPlace {
+	/** The assignment's id (a manager's "Take off" names it). */
+	id: string;
+	person: string;
+	source: 'taken' | 'assigned';
+	at: string;
+}
+
+export interface EventRole {
+	id: string;
+	name: string;
+	needs: number;
+	jobKey: EventJobKey | null;
+	position: number;
+	/** Live places only (giving one back archives the row). */
+	places: EventPlace[];
+}
+
+export interface HubEvent {
+	id: string;
+	team: TeamId;
+	title: string;
+	date: string;
+	start: string;
+	endTime: string | null;
+	place: string;
+	notes: string;
+	status: EventStatus;
+	createdBy: string;
+	createdAt: string;
+	updatedAt: string;
+	/** Live roles in their order. */
+	roles: EventRole[];
+}
+
+// ---------- who may do what ----------
+
+/**
+ * May these roles add, edit, archive and staff an event of `team`? Coordinators and admins
+ * (`events.all`): any team. A team lead (`events.manage` and a `<team>:lead` role): only their
+ * own team. AV has no lead, so AV events are the coordinators'. Never a role-name compare.
+ */
+export function mayManageEvent(roles: readonly AnyRole[], team: TeamId): boolean {
+	if (can(roles, 'events.all')) return true;
+	return can(roles, 'events.manage') && leadTeamsOf(roles).includes(team);
+}
+
+/** The teams whose events a manager may add (Youth social only while the setting is on). */
+export function manageableTeams(roles: readonly AnyRole[], youthOn: boolean): TeamId[] {
+	return TEAM_IDS.filter((t) => (youthOn || t !== 'youth') && mayManageEvent(roles, t));
+}
+
+/**
+ * The teams whose events a reader sees: every team for `events.all`, otherwise the teams the
+ * person is on (their team roles, which already drop youth while the setting is off).
+ */
+export function readableTeams(roles: readonly AnyRole[], youthOn: boolean): TeamId[] {
+	if (can(roles, 'events.all')) return TEAM_IDS.filter((t) => youthOn || t !== 'youth');
+	if (!can(roles, 'events.read')) return [];
+	const mine = new Set(roles.map((r) => parseTeamRole(r)?.team).filter(Boolean) as TeamId[]);
+	return TEAM_IDS.filter((t) => mine.has(t) && (youthOn || t !== 'youth'));
+}
+
+// ---------- counts and views ----------
+
+/** Anything with roles that have needs and live places (the server event or a page copy). */
+type Crew = { roles: readonly { needs: number; places: readonly unknown[] }[] };
+
+export const placesNeeded = (e: Crew) => e.roles.reduce((n, r) => n + r.needs, 0);
+export const placesFilled = (e: Crew) =>
+	e.roles.reduce((n, r) => n + Math.min(r.places.length, r.needs), 0);
+export const placesOpen = (e: Crew) => placesNeeded(e) - placesFilled(e);
+export const roleOpen = (r: Pick<EventRole, 'needs' | 'places'>) =>
+	Math.max(0, r.needs - r.places.length);
+
+/** "4 of 6 filled", "All 3 filled", "No crew yet". */
+export function crewWords(e: Crew): string {
+	const need = placesNeeded(e);
+	if (!need) return 'No crew yet';
+	const have = placesFilled(e);
+	return have >= need ? `All ${need} filled` : `${have} of ${need} filled`;
+}
+
+/** "2 places open", "1 place open", "Full". */
+export function openWords(e: Crew): string {
+	const n = placesOpen(e);
+	return n === 0 ? 'Full' : `${n} ${n === 1 ? 'place' : 'places'} open`;
+}
+
+export const isPast = (e: Pick<HubEvent, 'date'>, today: string) => e.date < today;
+export const isClosed = (e: Pick<HubEvent, 'date' | 'status'>, today: string) =>
+	e.status !== 'open' || isPast(e, today);
+
+/** The roles this person holds on an event. */
+export const rolesOf = (e: Pick<HubEvent, 'roles'>, person: string): EventRole[] =>
+	person ? e.roles.filter((r) => r.places.some((p) => p.person === person)) : [];
+
+export interface EventViews {
+	upcoming: HubEvent[];
+	mine: HubEvent[];
+	past: HubEvent[];
+}
+
+const byDate = (a: HubEvent, b: HubEvent) =>
+	a.date.localeCompare(b.date) || a.start.localeCompare(b.start);
+
+/**
+ * The three tabs. Upcoming: open and not past, soonest first. Mine: the person's places on
+ * events still to come. Past: past, newest first. Archived events are in none of them.
+ */
+export function eventViews(all: HubEvent[], person: string, today: string): EventViews {
+	const live = all.filter((e) => e.status === 'open');
+	const ahead = live.filter((e) => !isPast(e, today)).sort(byDate);
+	return {
+		upcoming: ahead,
+		mine: ahead.filter((e) => rolesOf(e, person).length > 0),
+		past: live.filter((e) => isPast(e, today)).sort((a, b) => byDate(b, a))
+	};
+}
+
+export function eventTimeWords(e: Pick<HubEvent, 'start' | 'endTime'>): string {
+	return e.endTime ? `${clockWords(e.start)} to ${clockWords(e.endTime)}` : clockWords(e.start);
+}
+
+export const teamWords = (t: TeamId) => TEAM_LABELS[t];
+
+// ---------- form checking ----------
+
+export interface EventRoleInput {
+	/** An existing role's id, or '' for a new one. */
+	id: string;
+	name: string;
+	needs: number;
+	jobKey: EventJobKey | null;
+}
+
+export interface EventInput {
+	team: TeamId;
+	title: string;
+	date: string;
+	start: string;
+	endTime: string | null;
+	place: string;
+	notes: string;
+	roles: EventRoleInput[];
+}
+
+export type EventProblem =
+	| 'team'
+	| 'title'
+	| 'title-long'
+	| 'date'
+	| 'start'
+	| 'end'
+	| 'place-long'
+	| 'notes-long'
+	| 'roles-many'
+	| 'role-name'
+	| 'role-needs'
+	| 'role-job';
+
+export const EVENT_PROBLEM_WORDS: Record<EventProblem, string> = {
+	team: 'Pick the team this event is for.',
+	title: 'Give the event a short title.',
+	'title-long': 'Keep the title under 120 letters.',
+	date: 'Pick the day of the event.',
+	start: 'Add a start time.',
+	end: 'The end time has to be after the start.',
+	'place-long': 'Keep the room under 120 letters.',
+	'notes-long': 'Keep the notes under 2000 letters.',
+	'roles-many': `An event can have up to ${MAX_ROLES} roles.`,
+	'role-name': 'Every role needs a short name, like Sound or Keys.',
+	'role-needs': `How many for each role? A number from 1 to ${MAX_NEEDS}.`,
+	'role-job': 'Pick a job from the list, or none.'
+};
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const flat = (v: unknown) =>
+	String(v ?? '')
+		.replace(/\s+/g, ' ')
+		.trim();
+
+/**
+ * Checks a manager's form. `allowed` is the teams this person may choose (manageableTeams).
+ * Roles come as parallel lists `roleId`, `roleName`, `roleNeeds`, `roleJob`; a row with no
+ * name and no id is a blank line and is skipped. Never throws; the first problem comes back.
+ */
+export function cleanEventInput(
+	raw: {
+		get(k: string): unknown;
+		getAll(k: string): unknown[];
+	},
+	allowed: readonly TeamId[]
+): { ok: true; input: EventInput } | { ok: false; problem: EventProblem } {
+	const team = String(raw.get('team') ?? '');
+	if (!allowed.includes(team as TeamId)) return { ok: false, problem: 'team' };
+	const title = flat(raw.get('title'));
+	if (!title) return { ok: false, problem: 'title' };
+	if (title.length > 120) return { ok: false, problem: 'title-long' };
+	const date = String(raw.get('date') ?? '').trim();
+	if (!validDate(date)) return { ok: false, problem: 'date' };
+	const start = String(raw.get('start') ?? '').trim();
+	if (!TIME.test(start)) return { ok: false, problem: 'start' };
+	const endRaw = String(raw.get('endTime') ?? '').trim();
+	if (endRaw && (!TIME.test(endRaw) || endRaw <= start)) return { ok: false, problem: 'end' };
+	const place = flat(raw.get('place'));
+	if (place.length > 120) return { ok: false, problem: 'place-long' };
+	const notes = String(raw.get('notes') ?? '')
+		.replace(/\r\n/g, '\n')
+		.trim();
+	if (notes.length > 2000) return { ok: false, problem: 'notes-long' };
+
+	const ids = raw.getAll('roleId').map((v) => String(v ?? '').trim());
+	const names = raw.getAll('roleName').map(flat);
+	const needs = raw.getAll('roleNeeds').map((v) => String(v ?? '').trim());
+	const jobs = raw.getAll('roleJob').map((v) => String(v ?? '').trim());
+	const roles: EventRoleInput[] = [];
+	for (let i = 0; i < names.length; i++) {
+		const id = ids[i] ?? '';
+		const name = names[i];
+		if (!name && !id) continue;
+		if (!name || name.length > 60) return { ok: false, problem: 'role-name' };
+		const n = Number(needs[i] || '1');
+		if (!Number.isInteger(n) || n < 1 || n > MAX_NEEDS) return { ok: false, problem: 'role-needs' };
+		const job = jobs[i] ?? '';
+		if (job && !EVENT_JOB_KEYS.includes(job as EventJobKey))
+			return { ok: false, problem: 'role-job' };
+		roles.push({ id, name, needs: n, jobKey: (job as EventJobKey) || null });
+	}
+	if (roles.length > MAX_ROLES) return { ok: false, problem: 'roles-many' };
+	return {
+		ok: true,
+		input: {
+			team: team as TeamId,
+			title,
+			date,
+			start,
+			endTime: endRaw || null,
+			place,
+			notes,
+			roles
+		}
+	};
+}

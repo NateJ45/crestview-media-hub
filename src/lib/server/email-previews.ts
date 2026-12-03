@@ -145,9 +145,22 @@ const bullets = (items: string[]): Block => ({
 
 const isReal = (href: string | undefined) => !!href && href !== '#';
 
-function button(label: string, href: string | undefined): Block {
+/**
+ * A button whose whole surface is the link: the `<a>` is a block that carries the padding, so a
+ * tap anywhere on the colour opens it (2026-12-03, Nathan). Full width on a phone (`em-btn`).
+ * `quiet` = white with a navy edge, for the second choice ("I can't make it"); `follows` = sits
+ * just under another button.
+ */
+function button(
+	label: string,
+	href: string | undefined,
+	opts: { quiet?: boolean; follows?: boolean } = {}
+): Block {
+	const bg = opts.quiet ? '#ffffff' : C.blue;
+	const edge = opts.quiet ? C.navy : C.blue;
+	const ink = opts.quiet ? C.navy : '#ffffff';
 	return {
-		html: `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 8px 0;"><tr><td bgcolor="${C.blue}" height="48" style="background-color:${C.blue};border:1px solid ${C.blue};border-radius:10px;height:48px;"><a href="${esc(href || '#')}" style="display:inline-block;padding:13px 24px;font-family:${FONT};font-size:16px;line-height:22px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">${esc(label)}</a></td></tr></table>`,
+		html: `<table role="presentation" class="em-btn" cellpadding="0" cellspacing="0" border="0" style="margin:${opts.follows ? '10px' : '22px'} 0 8px 0;"><tr><td align="center" bgcolor="${bg}" style="background-color:${bg};border:${opts.quiet ? 2 : 1}px solid ${edge};border-radius:10px;"><a href="${esc(href || '#')}" style="display:block;padding:${opts.quiet ? '12px' : '13px'} 26px;font-family:${FONT};font-size:16px;line-height:22px;font-weight:700;color:${ink};text-decoration:none;text-align:center;border-radius:10px;">${esc(label)}</a></td></tr></table>`,
 		text: `${label}: ${isReal(href) ? href : NOT_YET}`
 	};
 }
@@ -210,6 +223,7 @@ function shell(subject: string, preheader: string, blocks: Block[], logo?: strin
   .em-head { padding: 18px 20px !important; }
   .em-tile { padding: 12px 10px !important; }
   .em-col { display: block !important; width: 100% !important; padding: 0 0 10px 0 !important; }
+  .em-btn { width: 100% !important; }
 }
 </style>
 </head>
@@ -280,36 +294,42 @@ const sectionTitle = (s: string): Block => ({
 	text: s.toUpperCase()
 });
 
-/** "Sound, Traditional service, 9:30 am. Arrive by 9:00 am. Booth." as the meta line. */
-function jobMeta(j: MyJob): string {
-	const parts = [`${j.service}`];
-	if (j.time) parts.push(clock(j.time) + (j.also ? ` and ${clock(j.also)}` : ''));
-	if (j.arrive) parts.push(`arrive by ${clock(j.arrive)}`);
-	if (j.room) parts.push(j.room);
-	return parts.join(' &middot; ');
+/**
+ * A job's details one to a line (2026-12-03, Nathan: one long line read badly): the service and
+ * time, when to arrive, then the room. Plain text, escaped by the caller.
+ */
+function jobLines(j: MyJob): string[] {
+	const lines = [
+		j.time ? `${j.service}, ${clock(j.time)}${j.also ? ` and ${clock(j.also)}` : ''}` : j.service
+	];
+	if (j.arrive) lines.push(`Arrive by ${clock(j.arrive)}`);
+	if (j.room) lines.push(j.room);
+	// Keep "11:00 am" on one line on a phone.
+	return lines.map((l) => l.replace(/ (am|pm)\b/g, ' $1'));
 }
 
 /** The date block and the person's jobs, each with its job badge. */
 function sundayCard(iso: string, jobs: MyJob[], origin?: string, text?: string): Block {
 	const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
 	const date = `<td width="72" valign="top" style="width:72px;"><table role="presentation" width="72" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.navy}" style="background-color:${C.navy};border-radius:12px;"><tr><td align="center" style="padding:10px 4px 12px 4px;font-family:${FONT};color:#ffffff;"><div style="font-size:12px;line-height:16px;font-weight:800;letter-spacing:.12em;">${WEEKDAYS[d.getUTCDay()]}</div><div style="font-family:${SERIF};font-size:30px;line-height:36px;font-weight:700;">${d.getUTCDate()}</div><div style="font-size:12px;line-height:16px;font-weight:800;letter-spacing:.12em;">${MONTHS_SHORT[d.getUTCMonth()]}</div></td></tr></table></td>`;
+	// Badge and job name share one 32px line so they sit level; the details hang under the name.
 	const rows = jobs
 		.map((j, n) => {
 			const icon = badge(origin, `job-${j.tone}`);
-			const top = n ? 'padding-top:12px;' : '';
-			return `<tr>${icon ? `<td width="44" valign="top" style="width:44px;${top}">${icon}</td>` : ''}<td valign="top" style="${top}"><div style="font-family:${FONT};font-size:16px;line-height:22px;font-weight:700;color:${C.ink};">${esc(j.role)}</div><div style="${META}">${jobMeta(
-				j
-			)
-				.split(' &middot; ')
-				.map(esc)
-				.join(' &middot; ')}</div></td></tr>`;
+			const lines = jobLines(j)
+				.map((l) => `<div style="${META}padding-top:2px;">${esc(l)}</div>`)
+				.join('');
+			const divider = n
+				? `<tr><td colspan="${icon ? 2 : 1}" style="padding:12px 0;"><div style="border-top:1px solid ${C.edge};height:0;font-size:0;line-height:0;">&nbsp;</div></td></tr>`
+				: '';
+			return `${divider}<tr>${icon ? `<td width="44" valign="top" style="width:44px;">${icon}</td>` : ''}<td valign="top"><div style="font-family:${FONT};font-size:17px;line-height:32px;font-weight:700;color:${C.ink};">${esc(j.role)}</div>${lines}</td></tr>`;
 		})
 		.join('');
-	const right = `<td valign="top" style="padding-left:16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table></td>`;
+	const right = `<td valign="top" style="padding-left:18px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table></td>`;
 	return {
 		html: panel(
 			`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${date}${right}</tr></table>`,
-			'14px'
+			'16px'
 		),
 		text:
 			text ??
@@ -362,16 +382,19 @@ interface JumpLink {
 	href: string;
 }
 
-/** Two columns of shortcuts into the hub, each an icon, a linked label and a short hint. */
+/**
+ * Two columns of shortcuts into the hub. Each is one tappable card: a single block `<a>` wraps the
+ * icon, label and hint, so a tap anywhere on the card opens it (2026-12-03, Nathan).
+ */
 function jumpTo(links: JumpLink[], origin?: string): Block[] {
 	if (!links.length) return [];
-	const cell = (l: JumpLink | undefined) =>
+	const cell = (l: JumpLink | undefined, n: number) =>
 		l
-			? `<td class="em-col" width="50%" valign="top" style="width:50%;padding:0 0 14px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${origin ? `<td width="48" valign="top" style="width:48px;"><a href="${esc(l.href)}">${badge(origin, `link-${l.icon}`, 36)}</a></td>` : ''}<td valign="top" style="padding-right:10px;"><a href="${esc(l.href)}" style="font-family:${FONT};font-size:16px;line-height:22px;font-weight:700;color:${C.blue};text-decoration:none;">${esc(l.label)}</a><div style="${META}">${esc(l.hint)}</div></td></tr></table></td>`
+			? `<td class="em-col" width="50%" valign="top" style="width:50%;padding:0 ${n ? '0' : '6px'} 12px ${n ? '6px' : '0'};"><a href="${esc(l.href)}" style="display:block;text-decoration:none;background-color:${SOFT};border:1px solid ${C.hair};border-radius:12px;padding:12px 14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${origin ? `<td width="46" valign="top" style="width:46px;">${badge(origin, `link-${l.icon}`, 34)}</td>` : ''}<td valign="top"><div style="font-family:${FONT};font-size:16px;line-height:22px;font-weight:700;color:${C.blue};">${esc(l.label)} &rsaquo;</div><div style="${META}">${esc(l.hint)}</div></td></tr></table></a></td>`
 			: '<td class="em-col" width="50%" style="width:50%;"></td>';
 	const rows: string[] = [];
 	for (let n = 0; n < links.length; n += 2)
-		rows.push(`<tr>${cell(links[n])}${cell(links[n + 1])}</tr>`);
+		rows.push(`<tr>${cell(links[n], 0)}${cell(links[n + 1], 1)}</tr>`);
 	return [
 		sectionTitle('Jump to'),
 		{
@@ -443,7 +466,7 @@ export function buildWednesday(i: WednesdayInput): EmailPreview {
 	if (i.jobs.length) {
 		blocks.push(
 			button("I'll be there", i.links.confirm),
-			quietLink("I can't make it", i.links.cant)
+			button("I can't make it", i.links.cant, { quiet: true, follows: true })
 		);
 	} else {
 		blocks.push(button('See this Sunday', i.links.sunday));
@@ -519,7 +542,7 @@ export function buildFriday(i: FridayInput): EmailPreview | null {
 	if (i.row.note) blocks.push(note(`Note: ${i.row.note}`));
 	blocks.push(
 		button('Open my checklist', i.links.checklist),
-		quietLink("I can't make it", i.links.cant)
+		button("I can't make it", i.links.cant, { quiet: true, follows: true })
 	);
 	if (i.origin) {
 		blocks.push(
