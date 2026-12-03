@@ -138,7 +138,7 @@
 									<div class="go">
 										<Button full iconEnd="arrow-right" href={r.href}>Continue</Button>
 										<Button
-											full
+											size="sm"
 											variant="quiet"
 											onclick={async () => {
 												if (await hideResumeItem()) await invalidateAll();
@@ -377,7 +377,7 @@
 		gap: var(--s-2);
 	}
 	/* Wide enough: Continue sits beside the title, never a 960px bar. */
-	@container (min-width: 30rem) {
+	@container (min-width: 26rem) {
 		.top {
 			grid-template-columns: minmax(0, 1fr) auto;
 			align-items: center;
