@@ -4,6 +4,8 @@
 // under-18s. Admins have the full Roles screen and are sent there. Every action re-checks
 // `teams.lead` and then the team rule in team-admin.ts (own team, members only, youth only for
 // the youth lead or an admin, youth hidden while the Youth account setting is off).
+// The add picker never carries a Roster name: first name and last initial behind opaque keys,
+// resolved here on the server (`personKey`), and people already on the team left out.
 import { env } from 'cloudflare:workers';
 import { fail, redirect } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
@@ -12,9 +14,11 @@ import { requireCan } from '#lib/server/guards.js';
 import { youthAccountOn } from '#lib/server/hub-settings.js';
 import { addMember, removeMember } from '#lib/server/team-admin.js';
 import { listTeamMembers } from '#lib/server/team-members.js';
-import { addablePeople, teamsScreen } from '#lib/server/teams-screen.js';
+import { leadPeoplePick, resolvePersonKey, teamsScreen } from '#lib/server/teams-screen.js';
 import { derivedSince, leadTeamsOf } from '#lib/teams.js';
 import type { Actions, PageServerLoad } from './$types';
+
+const salt = () => env.BETTER_AUTH_SECRET ?? '';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'teams.lead', url);
@@ -31,19 +35,15 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	]);
 	// Youth social is hidden while the setting is off, even from its own lead.
 	const teams = leadTeamsOf(locals.roles).filter((t) => youthOn || t !== 'youth');
+	const input = { people, training, services, stored, today, youthOn };
 	return {
 		teams,
 		youthOn,
 		teamRows: teamsScreen({
-			people,
-			training,
-			services,
-			stored,
-			today,
-			youthOn,
-			viewer: { mode: 'lead', teams }
+			...input,
+			viewer: { mode: 'lead', teams, me: { rota: locals.rota, email: locals.user?.email ?? null } }
 		}),
-		teamPeople: addablePeople(people)
+		teamPeople: await leadPeoplePick(input, teams, salt())
 	};
 };
 
@@ -56,12 +56,20 @@ export const actions: Actions = {
 	teamAdd: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'teams.lead', url);
 		const form = await request.formData();
+		// A Roster person arrives as an opaque key, never a name; someone off the Roster by
+		// the name and address the lead typed.
+		const key = String(form.get('personKey') ?? '').trim();
+		let person: string | null = null;
+		if (key) {
+			person = await resolvePersonKey(await listPeople(env.DB), salt(), key);
+			if (!person) return fail(400, { message: 'Choose someone from the list.' });
+		}
 		return said(
 			await addMember(
 				env.DB,
-				{ rota, roles: locals.roles },
+				{ rota, roles: locals.roles, short: true },
 				{
-					person: form.get('person'),
+					person,
 					name: form.get('name'),
 					email: form.get('email'),
 					team: form.get('team'),
@@ -73,6 +81,6 @@ export const actions: Actions = {
 	teamRemove: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'teams.lead', url);
 		const id = (await request.formData()).get('id');
-		return said(await removeMember(env.DB, { rota, roles: locals.roles }, id));
+		return said(await removeMember(env.DB, { rota, roles: locals.roles, short: true }, id));
 	}
 };

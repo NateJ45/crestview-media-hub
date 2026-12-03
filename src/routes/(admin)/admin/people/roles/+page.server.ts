@@ -77,10 +77,9 @@ function previewOptions(
 	screen: ReturnType<typeof rolesScreen>,
 	stored: Awaited<ReturnType<typeof listTeamMembers>>
 ) {
-	const listed = new Set(screen.people.map((p) => norm(p.rota)));
 	const onRoster = people
-		.filter((p) => p.email.trim() && listed.has(norm(p.rota)))
-		.map((p) => ({ value: `rota:${p.rota}`, label: p.rota }));
+		.filter((p) => p.email.trim())
+		.map((p) => ({ value: `rota:${norm(p.rota)}`, label: p.rota }));
 	const offRoster = new Map<string, string>();
 	for (const g of screen.grants) {
 		if (!g.revokedAt && g.offRota && g.email) offRoster.set(g.email, g.name ?? g.email);
@@ -93,7 +92,7 @@ function previewOptions(
 	}
 	return [
 		...onRoster.sort((a, b) => a.label.localeCompare(b.label)),
-		...[...offRoster].map(([email, name]) => ({ value: `email:${email}`, label: name }))
+		...[...offRoster].map(([email, name]) => ({ value: `email:${norm(email)}`, label: name }))
 	];
 }
 
@@ -195,20 +194,22 @@ export const actions: Actions = {
 			listTeamMembers(env.DB)
 		]);
 		const screen = rolesScreen(people, meta?.setup?.coordinators, env.ADMIN_EMAILS, grants);
-		const option = previewOptions(people, screen, stored).find((o) => o.value === who);
-		if (!option)
+		// The picker's value, or a row's Preview button: `rota:<name>` for anyone on the Roster,
+		// `email:<address>` for someone off it who has a role or a team. Case does not matter.
+		const option = previewOptions(people, screen, stored).find((o) => norm(o.value) === norm(who));
+		const roster = who.startsWith('rota:')
+			? people.find((x) => norm(x.rota) === norm(who.slice(5)))
+			: undefined;
+		if (!option && !roster)
 			return fail(400, {
 				view: true as const,
 				preview: null,
 				message: 'Choose someone from the list.'
 			});
-		let result: PreviewResult;
-		if (who.startsWith('rota:')) {
-			const p = people.find((x) => norm(x.rota) === norm(who.slice(5)));
-			result = await previewByEmail(env.DB, option.label, p?.email ?? '', env.ADMIN_EMAILS);
-		} else {
-			result = await previewByEmail(env.DB, option.label, who.slice(6), env.ADMIN_EMAILS);
-		}
+		const label = option?.label ?? roster?.rota ?? '';
+		const result: PreviewResult = roster
+			? await previewByEmail(env.DB, roster.rota, roster.email, env.ADMIN_EMAILS)
+			: await previewByEmail(env.DB, label, who.slice(6), env.ADMIN_EMAILS);
 		return { view: true as const, preview: result };
 	}
 };

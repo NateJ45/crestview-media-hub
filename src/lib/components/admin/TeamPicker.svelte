@@ -46,7 +46,6 @@
 		/>
 	{:else}
 		<input type="hidden" {name} value={team} />
-		<p class="fixed"><span class="k">Team</span> {TEAM_LABELS[team]}</p>
 	{/if}
 	{#if offered.length > 1}
 		<Segmented
@@ -57,9 +56,6 @@
 		/>
 	{:else}
 		<input type="hidden" name={levelName} value={offered[0] ?? level} />
-		{#if levels.length === 1}
-			<p class="fixed"><span class="k">Level</span> {LEVEL_LABELS[offered[0] ?? level]}</p>
-		{/if}
 	{/if}
 	{#if avNote}
 		<p class="note">AV has no Lead. The coordinators are AV's leads.</p>
@@ -73,18 +69,6 @@
 		align-items: center;
 		gap: var(--s-3) var(--s-4);
 		min-width: 0;
-	}
-	.fixed {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: var(--btn-h);
-		margin: 0;
-		color: var(--ink);
-	}
-	.k {
-		color: var(--ink2);
-		font-size: var(--t-sm);
 	}
 	.note {
 		flex-basis: 100%;

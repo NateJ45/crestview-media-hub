@@ -21,6 +21,7 @@ import {
 import { cleanEmail, isEligible } from './access.js';
 import { listPeople } from './db.js';
 import { youthAccountOn } from './hub-settings.js';
+import { shortLabel } from './teams-screen.js';
 import {
 	addTeamMember,
 	archiveTeamMember,
@@ -32,6 +33,8 @@ export interface Actor {
 	/** The Roster name of whoever is acting (locals.rota): recorded as granted_by. */
 	rota: string;
 	roles: readonly AnyRole[];
+	/** A team lead: messages name people by first name and last initial, never the full Roster name. */
+	short?: boolean;
 }
 
 export type TeamResult =
@@ -78,12 +81,13 @@ export async function addMember(
 		return { ok: false, status: 400, message: YOUTH_OFF };
 	}
 	const people = await listPeople(db);
+	const show = (n: string) => (actor.short ? shortLabel(n) : n);
 	const rawPerson = String(input.person ?? '').trim();
 	let target: { subject: string; kind: 'rota' | 'email'; name: string | null; shown: string };
 	if (rawPerson) {
 		const p = people.find((x) => norm(x.rota) === norm(rawPerson) && isEligible(x));
 		if (!p) return { ok: false, status: 400, message: 'Choose someone from the list.' };
-		target = { subject: p.rota, kind: 'rota', name: null, shown: p.rota };
+		target = { subject: p.rota, kind: 'rota', name: null, shown: show(p.rota) };
 	} else {
 		const name = String(input.name ?? '')
 			.trim()
@@ -97,7 +101,7 @@ export async function addMember(
 		}
 		const onRoster = people.find((p) => norm(p.email) === email);
 		if (onRoster) {
-			target = { subject: onRoster.rota, kind: 'rota', name: null, shown: onRoster.rota };
+			target = { subject: onRoster.rota, kind: 'rota', name: null, shown: show(onRoster.rota) };
 		} else if (people.some((p) => norm(p.rota) === norm(name))) {
 			return {
 				ok: false,

@@ -5,9 +5,17 @@
 	// are changed in the Sheet. One lead element: the people on the team; the add form is the
 	// one primary action below it.
 	import { enhance } from '$app/forms';
-	import { Button, EmptyState, Field, FormLayout, Segmented } from '#lib/components/ui/index.js';
+	import {
+		Button,
+		Card,
+		EmptyState,
+		Field,
+		FormLayout,
+		SectionHeader,
+		Segmented
+	} from '#lib/components/ui/index.js';
 	import TeamPicker from '#lib/components/admin/TeamPicker.svelte';
-	import TeamsTable from '#lib/components/admin/TeamsTable.svelte';
+	import TeamsMatrix from '#lib/components/admin/TeamsMatrix.svelte';
 	import { TEAM_LABELS, type TeamId, type TeamLevel } from '#lib/teams.js';
 	import AdminHeader from '../../AdminHeader.svelte';
 	import type { PageProps } from './$types';
@@ -22,6 +30,11 @@
 	let person = $state('');
 	let name = $state('');
 	let email = $state('');
+	// Who can still be added to the chosen team: people already on it are left out.
+	const choices = $derived(data.teamPeople.filter((p) => !p.onTeams.includes(team)));
+	$effect(() => {
+		if (person && !choices.some((p) => p.value === person)) person = '';
+	});
 	let busy = $state(false);
 	const done = () => {
 		busy = true;
@@ -46,7 +59,7 @@
 
 <AdminHeader
 	status={data.teams.length ? `You lead ${names}` : ''}
-	lede="The people on the team you lead. You can add a member or take one off; leads are set by an admin."
+	lede="You can add a member to the team you lead or take one off. Leads are set by an admin."
 />
 
 <div class="stack">
@@ -57,10 +70,17 @@
 				: 'The youth account is switched off, so its team is hidden for now.'}
 		</EmptyState>
 	{:else}
-		<TeamsTable
+		<SectionHeader
+			id="lead-team-h"
+			title={names}
+			count={data.teamRows.length}
+			lede="Members marked Sheet come from the Training tab or the schedule, so they change in the Sheet. Everyone else you can take off."
+		/>
+		<TeamsMatrix
 			rows={data.teamRows}
+			teams={data.teams}
 			removable={(c) => c.level === 'member'}
-			empty="Nobody is on your team yet. Add the first person below."
+			emptyWords="Nobody is on your team yet. Add the first person below."
 		/>
 		{#if form?.message}
 			<p class={form.ok ? 'adm-saved' : 'adm-problem'} role={form.ok ? 'status' : 'alert'}>
@@ -68,61 +88,63 @@
 			</p>
 		{/if}
 
-		<form method="POST" action="?/teamAdd" use:enhance={done}>
-			<FormLayout wide title="Add a member">
-				<Segmented
-					name="who-kind"
-					legend="Who is joining"
-					bind:value={mode}
-					options={[
-						{ value: 'roster', label: 'On the Roster' },
-						{ value: 'off', label: 'Not on the rota' }
-					]}
-				/>
-				{#if mode === 'roster'}
-					<Field
-						type="select"
-						id="lead-person"
-						label="Who"
-						name="person"
-						bind:value={person}
-						required
-						options={[{ value: '', label: 'Choose someone on the Roster' }, ...data.teamPeople]}
+		<Card title="Add a member">
+			<form method="POST" action="?/teamAdd" use:enhance={done}>
+				<FormLayout wide>
+					<Segmented
+						name="who-kind"
+						legend="Who is joining"
+						bind:value={mode}
+						options={[
+							{ value: 'roster', label: 'On the Roster' },
+							{ value: 'off', label: 'Not on the rota' }
+						]}
 					/>
-				{:else}
-					<div class="form-row">
+					{#if mode === 'roster'}
 						<Field
-							label="Their name"
-							id="lead-name"
-							name="name"
-							autocomplete="off"
-							maxlength={80}
+							type="select"
+							id="lead-person"
+							label="Who"
+							name="personKey"
+							bind:value={person}
 							required
-							bind:value={name}
+							options={[{ value: '', label: 'Choose someone on the Roster' }, ...choices]}
 						/>
-						<Field
-							label="Their email address"
-							id="lead-email"
-							name="email"
-							type="email"
-							inputmode="email"
-							autocomplete="off"
-							required
-							bind:value={email}
-						/>
-					</div>
-				{/if}
-				<TeamPicker teams={data.teams} levels={['member']} bind:team bind:level />
-				{#snippet actions()}
-					<Button
-						type="submit"
-						icon="check"
-						disabled={busy || (mode === 'roster' ? !person : !name.trim() || !email.trim())}
-					>
-						Add to {TEAM_LABELS[team]}
-					</Button>
-				{/snippet}
-			</FormLayout>
-		</form>
+					{:else}
+						<div class="form-row">
+							<Field
+								label="Their name"
+								id="lead-name"
+								name="name"
+								autocomplete="off"
+								maxlength={80}
+								required
+								bind:value={name}
+							/>
+							<Field
+								label="Their email address"
+								id="lead-email"
+								name="email"
+								type="email"
+								inputmode="email"
+								autocomplete="off"
+								required
+								bind:value={email}
+							/>
+						</div>
+					{/if}
+					<TeamPicker teams={data.teams} levels={['member']} bind:team bind:level />
+					{#snippet actions()}
+						<Button
+							type="submit"
+							icon="check"
+							disabled={busy || (mode === 'roster' ? !person : !name.trim() || !email.trim())}
+						>
+							Add to {TEAM_LABELS[team]}
+						</Button>
+					{/snippet}
+				</FormLayout>
+			</form>
+		</Card>
 	{/if}
 </div>

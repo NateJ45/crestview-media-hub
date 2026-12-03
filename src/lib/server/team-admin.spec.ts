@@ -9,7 +9,14 @@ import { memoryD1 } from './d1-sqlite.testutil';
 import { saveHubSettings } from './hub-settings';
 import { addMember, removeMember, setLevel } from './team-admin';
 import { listTeamMembers } from './team-members';
-import { addablePeople, previewByEmail, teamsScreen } from './teams-screen';
+import {
+	addablePeople,
+	personKeyOf,
+	previewByEmail,
+	resolvePersonKey,
+	shortLabel,
+	teamsScreen
+} from './teams-screen';
 import { listPeople, listTraining } from './db';
 
 const env: { DB: ReturnType<typeof memoryD1>; ADMIN_EMAILS?: string } = { DB: null as never };
@@ -242,6 +249,8 @@ describe('the pages: load and actions re-check', () => {
 	};
 	const call = (fn: unknown, args: Record<string, unknown>) =>
 		(fn as (a: unknown) => Promise<unknown>)(args);
+	// What the lead's add form posts for a Roster person: an opaque key (the test salt is empty).
+	const key = (rota: string) => personKeyOf('', rota);
 
 	it('the lead page opens for each lead, redirects an admin to Roles, and refuses everyone else', async () => {
 		await youthOn();
@@ -275,19 +284,93 @@ describe('the pages: load and actions re-check', () => {
 		expect(data.teams).toEqual([]);
 	});
 
+	it('the lead page data holds no full Roster name and no address, only short labels and opaque keys', async () => {
+		person('Riley Stone', 'riley.stone@example.com');
+		person('Riley Shaw', 'riley.shaw@example.com');
+		person('Morgan Fox', 'morgan.fox@example.com');
+		await addMember(db, admin, { person: 'Morgan Fox', team: 'creative', level: 'member' });
+		await addMember(db, admin, {
+			name: 'Jo Offroster',
+			email: 'jo@example.org',
+			team: 'creative',
+			level: 'member'
+		});
+		const data = (await call(lead.load, {
+			locals: locals(creativeLead),
+			url,
+			depends: () => {}
+		})) as { teamPeople: { value: string; label: string; onTeams: string[] }[] };
+		const json = JSON.stringify(data);
+		for (const hidden of [
+			'Riley Stone',
+			'Riley Shaw',
+			'Morgan Fox',
+			'Stone',
+			'Shaw',
+			'Fox',
+			'Offroster'
+		])
+			expect(json, hidden).not.toContain(hidden);
+		expect(json).not.toContain('@');
+		expect(json).not.toContain('example.');
+		const labels = data.teamPeople.map((p) => p.label);
+		// First name and last initial; two people who match are numbered.
+		expect(labels).toContain('Morgan F.');
+		expect(labels).toContain('Riley S. (1)');
+		expect(labels).toContain('Riley S. (2)');
+		expect(labels).toContain('Sam');
+		for (const p of data.teamPeople) expect(p.value).toMatch(/^[0-9a-f]{20}$/);
+		// Who is already on the team is marked, so the picker can leave them out.
+		expect(data.teamPeople.find((p) => p.label === 'Morgan F.')?.onTeams).toEqual(['creative']);
+		expect(data.teamPeople.find((p) => p.label === 'Sam')?.onTeams).toEqual([]);
+	});
+
+	it('a key resolves to the Roster name on the server, and a name posted in its place is refused', async () => {
+		person('Riley Stone', 'riley.stone@example.com');
+		const people = await listPeople(db);
+		expect(await resolvePersonKey(people, '', await key('Riley Stone'))).toBe('Riley Stone');
+		expect(await resolvePersonKey(people, 'other-salt', await key('Riley Stone'))).toBeNull();
+		expect(await resolvePersonKey(people, '', 'Riley Stone')).toBeNull();
+		// Not On rota: no key opens them.
+		expect(await resolvePersonKey(people, '', await key('Away'))).toBeNull();
+		const named = (await call(lead.actions.teamAdd, {
+			request: form({ personKey: 'Sam', team: 'creative', level: 'member' }),
+			locals: locals(creativeLead),
+			url
+		})) as { status?: number };
+		expect(named.status).toBe(400);
+		const ok = (await call(lead.actions.teamAdd, {
+			request: form({ personKey: await key('Riley Stone'), team: 'creative', level: 'member' }),
+			locals: locals(creativeLead),
+			url
+		})) as { ok?: boolean; message?: string };
+		expect(ok.ok).toBe(true);
+		// The reply names them as the picker did, never the full Roster name.
+		expect(ok.message).toContain('Riley S.');
+		expect(ok.message).not.toContain('Stone');
+		expect(await live()).toEqual(['riley stone:creative:member']);
+	});
+
+	it('short labels', () => {
+		expect(shortLabel('Pat Smith')).toBe('Pat S.');
+		expect(shortLabel('Sam')).toBe('Sam');
+		expect(shortLabel('  Mary  de Vries ')).toBe('Mary V.');
+	});
+
 	it('the lead action adds a member of their team and refuses another team, a lead level and youth', async () => {
 		await youthOn();
 		const ok = (await call(lead.actions.teamAdd, {
-			request: form({ person: 'Sam', team: 'creative', level: 'member' }),
+			request: form({ personKey: await key('Sam'), team: 'creative', level: 'member' }),
 			locals: locals(creativeLead),
 			url
 		})) as { ok?: boolean };
 		expect(ok.ok).toBe(true);
+		const jordan = await key('Jordan');
 		for (const body of [
-			{ person: 'Jordan', team: 'worship', level: 'member' },
-			{ person: 'Jordan', team: 'creative', level: 'lead' },
-			{ person: 'Jordan', team: 'youth', level: 'member' },
-			{ person: 'Jordan', team: 'av', level: 'member' }
+			{ personKey: jordan, team: 'worship', level: 'member' },
+			{ personKey: jordan, team: 'creative', level: 'lead' },
+			{ personKey: jordan, team: 'youth', level: 'member' },
+			{ personKey: jordan, team: 'av', level: 'member' }
 		]) {
 			const r = (await call(lead.actions.teamAdd, {
 				request: form(body),
@@ -300,7 +383,7 @@ describe('the pages: load and actions re-check', () => {
 		// A volunteer posting straight to the action never gets as far as the team rule.
 		await expect(
 			call(lead.actions.teamAdd, {
-				request: form({ person: 'Jordan', team: 'creative', level: 'member' }),
+				request: form({ personKey: jordan, team: 'creative', level: 'member' }),
 				locals: locals(rolesOf('volunteer', [], ['creative:member'])),
 				url
 			})
@@ -378,6 +461,27 @@ describe('the screen and the preview', () => {
 			expect(r.teams.map((t) => t.team)).toEqual(['creative']);
 		}
 		expect(JSON.stringify(asLead)).not.toMatch(/@|example\.org|worship/i);
+	});
+
+	it("marks a lead's own row 'You', by Roster name or by address, and nobody else's", async () => {
+		await addMember(db, admin, { person: 'Sam', team: 'creative', level: 'member' });
+		await addMember(db, admin, {
+			name: 'Riley Example',
+			email: 'riley@example.org',
+			team: 'creative',
+			level: 'lead'
+		});
+		const youOf = async (me: { rota: string | null; email: string | null }) =>
+			teamsScreen({ ...(await input()), viewer: { mode: 'lead', teams: ['creative'], me } })
+				.filter((r) => r.you)
+				.map((r) => r.name);
+		expect(await youOf({ rota: 'Sam', email: null })).toEqual(['Sam']);
+		// Off the Roster, a lead is known by the address they signed in with.
+		expect(await youOf({ rota: null, email: 'RILEY@example.org' })).toEqual(['Riley']);
+		expect(await youOf({ rota: null, email: null })).toEqual([]);
+		// The admin screen never marks anyone.
+		const all = teamsScreen({ ...(await input()), viewer: { mode: 'admin' } });
+		expect(all.some((r) => r.you)).toBe(false);
 	});
 
 	it('derived members read from the Training tab and the schedule, with no stored row to remove', async () => {

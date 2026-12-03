@@ -47,10 +47,15 @@ export interface TeamPersonRow {
 	/** An off-Roster person's email (admin screen only); empty otherwise. */
 	sub: string;
 	onRoster: boolean;
+	/** A lead's own row: the screen tags it "You". Always false on the admin screen. */
+	you: boolean;
 	teams: TeamChip[];
 }
 
-export type TeamViewer = { mode: 'admin' } | { mode: 'lead'; teams: readonly TeamId[] };
+export type TeamViewer =
+	| { mode: 'admin' }
+	/** `me` is whoever is looking, so their own row can say "You" (never sent anywhere). */
+	| { mode: 'lead'; teams: readonly TeamId[]; me?: { rota: string | null; email: string | null } };
 
 export interface TeamsScreenInput {
 	people: readonly Person[];
@@ -119,13 +124,23 @@ export function teamsScreen(i: TeamsScreenInput): TeamPersonRow[] {
 	};
 	const put = (key: string, name: string, sub: string, onRoster: boolean, chips: TeamChip[]) => {
 		if (!chips.length) return;
-		const lead = i.viewer.mode === 'lead';
+		const v = i.viewer;
+		const lead = v.mode === 'lead';
+		const meRota = lead && v.me?.rota ? `rota:${norm(v.me.rota)}` : null;
+		const meEmail = lead && v.me?.email ? norm(v.me.email) : null;
+		const byMail = meEmail ? byEmail.get(meEmail) : undefined;
+		const you =
+			lead &&
+			(key === meRota ||
+				key === `email:${meEmail}` ||
+				(!!byMail && key === `rota:${norm(byMail.rota)}`));
 		rows.set(key, {
 			// A lead's keys carry no address or name: an off-Roster key is the email itself.
 			key: lead ? `person-${rows.size + 1}` : key,
 			name: lead ? first(name) : name,
 			sub: lead ? '' : sub,
 			onRoster,
+			you,
 			teams: chips
 		});
 	};
@@ -166,6 +181,80 @@ export function addablePeople(people: readonly Person[]): { value: string; label
 		.filter((p) => isEligible(p))
 		.map((p) => ({ value: p.rota, label: p.rota }))
 		.sort((a, b) => a.label.localeCompare(b.label));
+}
+
+// ---------- A lead's add picker: short labels, opaque keys ----------
+
+/** "Pat Smith" becomes "Pat S."; a one-word Roster name stays as it is. */
+export function shortLabel(rota: string): string {
+	const parts = rota.trim().split(/\s+/);
+	return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.` : parts[0];
+}
+
+/**
+ * An opaque key for a Roster person, salted with a server secret: what a lead's add form posts
+ * instead of a name. The server turns it back into the Roster name (`resolvePersonKey`).
+ */
+export async function personKeyOf(salt: string, rota: string): Promise<string> {
+	const bytes = new TextEncoder().encode(`team-pick:${salt}:${norm(rota)}`);
+	const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+	return Array.from(hash.slice(0, 10), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export interface LeadPick {
+	/** Opaque key (`personKeyOf`): never the name, never an address. */
+	value: string;
+	/** First name and last initial; two people who match get a number. */
+	label: string;
+	/** Which of the lead's own teams this person is already on, so the picker can leave them out. */
+	onTeams: TeamId[];
+}
+
+/**
+ * Who a team lead may add: people On rota, as first name and last initial, behind opaque keys.
+ * `onTeams` names only teams the lead leads. No full name, no address leaves this function.
+ */
+export async function leadPeoplePick(
+	i: Omit<TeamsScreenInput, 'viewer'>,
+	leadTeams: readonly TeamId[],
+	salt: string
+): Promise<LeadPick[]> {
+	const rows = teamsScreen({ ...i, viewer: { mode: 'admin' } });
+	const teamsOf = new Map(
+		rows.map((r) => [r.key, r.teams.map((c) => c.team).filter((t) => leadTeams.includes(t))])
+	);
+	const eligible = i.people
+		.filter((p) => isEligible(p))
+		.sort((a, b) => a.rota.localeCompare(b.rota));
+	const labels = eligible.map((p) => shortLabel(p.rota));
+	const seen = new Map<string, number>();
+	return Promise.all(
+		eligible.map(async (p, n) => {
+			const base = labels[n];
+			const twins = labels.filter((l) => l === base).length;
+			const nth = (seen.get(base) ?? 0) + 1;
+			seen.set(base, nth);
+			return {
+				value: await personKeyOf(salt, p.rota),
+				label: twins > 1 ? `${base} (${nth})` : base,
+				onTeams: teamsOf.get(`rota:${norm(p.rota)}`) ?? []
+			};
+		})
+	);
+}
+
+/** The Roster name behind a key a lead posted, or null (not On rota, or not a key we made). */
+export async function resolvePersonKey(
+	people: readonly Person[],
+	salt: string,
+	key: unknown
+): Promise<string | null> {
+	const k = String(key ?? '').trim();
+	if (!/^[0-9a-f]{20}$/.test(k)) return null;
+	for (const p of people) {
+		if (isEligible(p) && (await personKeyOf(salt, p.rota)) === k) return p.rota;
+	}
+	return null;
 }
 
 // ---------- "What this person sees": read only ----------
