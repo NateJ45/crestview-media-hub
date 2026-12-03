@@ -2,7 +2,7 @@
 // (the reader's own part is a link; the team side is a count), people new to the team by first
 // name, posts that went out (a title and a cleared picture, never who made it), pictures
 // cleared for public use and shoots coming up. The blocks come in the order that fits the
-// person's teams (Creative leads with shoots and pictures). A block with nothing to say is
+// person's teams (Creative leaders with shoots and pictures). A block with nothing to say is
 // left out; no blocks, no card. The loader already applied the privacy rules; this never
 // sees a maker, a contact or an away date. Pure.
 import type { HomeData, HomeInput, ModuleDef, Persona, TeamWeekBlock } from './types.js';
