@@ -1,8 +1,71 @@
-# Crestview Media hub
+<a href="https://crestview-media-hub.nathanjnixon86.workers.dev"><img src="https://raw.githubusercontent.com/NateJ45/NateJ45/main/assets/cards/crestview-media-hub.png" alt="Crestview Media Hub, a volunteer project by Nixon Creative Studio" width="100%"></a>
+
+<p align="center"><a href="https://crestview-media-hub.nathanjnixon86.workers.dev">Visit the hub</a> · <a href="https://nixoncreativestudio.com/journal/church-av-rota-that-fills-its-own-gaps/">How the rota came about</a></p>
+
+# Crestview Media Hub
+
+The app a church's AV and creative team runs its Sundays on: a public page that recruits new volunteers, and a signed-in app where each person sees their Sundays, swaps, checklists and training, and coordinators run the rota.
+
+[![CI](https://github.com/NateJ45/crestview-media-hub/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NateJ45/crestview-media-hub/actions/workflows/ci.yml)
+[![Live hub](https://img.shields.io/badge/live-the%20hub-1c2a4a)](https://crestview-media-hub.nathanjnixon86.workers.dev)
+![SvelteKit](https://img.shields.io/badge/SvelteKit-FF3E00?logo=svelte&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-F6821F?logo=cloudflare&logoColor=white)
+![D1 and R2](https://img.shields.io/badge/D1%20%2B%20R2-F38020?logo=cloudflare&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)
+
+![The public home page at desktop width: a stained-glass reel behind the words "Help Sunday happen"](docs/screenshots/home-desktop.webp)
+
+<p>
+  <img src="docs/screenshots/home-mobile.webp" alt="The public home page at phone width" width="240">
+  <img src="docs/screenshots/my-mobile.webp" alt="My Sundays at phone width: the next Sunday, the job, I'll be there and I can't make it" width="240">
+  <img src="docs/screenshots/learn-mobile.webp" alt="The Academy at phone width: the next lesson and each job's progress" width="240">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/my-desktop.webp" alt="My Sundays at desktop width"><br><b>My Sundays.</b> The next Sunday, the job and the time to arrive, with one tap to confirm, swap or ask for cover.</td>
+    <td width="50%"><img src="docs/screenshots/sunday-desktop.webp" alt="This Sunday's team at desktop width"><br><b>This Sunday.</b> Both services as station tiles, who has confirmed, and the order of service as cues.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/admin-desktop.webp" alt="The coordinators' Today page at desktop width"><br><b>Coordinators.</b> What needs a person first, then sync, coverage, confirmations and backups at a glance.</td>
+    <td width="50%"><img src="docs/screenshots/learn-desktop.webp" alt="The Academy home at desktop width"><br><b>Academy.</b> The next lesson, every job's path, and a library of courses, guides and practice.</td>
+  </tr>
+</table>
+
+## What it is
+
+I run the Media Team at Crestview Presbyterian Church, a volunteer crew of teens and adults who run sound, slides, cameras and the livestream every Sunday. The rota lived in a Google Sheet and a stream of emails. This hub keeps the Sheet as the master and puts everything around it in one place that works on a phone: who is on, what to do when you get there, how to learn the next job, and what to do when something goes wrong mid-service.
+
+The screenshots of the signed-in areas use the app's fixture data, so every name in them is a placeholder.
+
+## Highlights
+
+- **The Sheet stays the master.** A two-way, HMAC-signed contract with the Sheet's Apps Script. D1 is a mirror rebuilt on every sync, and every write goes back through a guarded action that names the value it expects to replace, so two coordinators can never overwrite each other. If the hub is down, Sundays still run from the Sheet and its emails.
+- **Live updates.** A Durable Object sidecar tells every open screen when the rota changes, with a five-minute pull as the fallback.
+- **Finding cover.** "I can't make it" lists who is trained and free first, a coordinator asks one person, and a yes fills the slot through the same guarded write. Swaps, availability and a draft rota helper work the same way.
+- **Live Sunday mode.** A coordinator calls the service item by item from the order of worship, and the booth follows along on their phones, with pre-flight checks and an "I have a problem" button.
+- **An academy, not a manual.** Learning paths per job, courses with server-marked checks and exams, a wiki with a formatted editor that saves Markdown byte for byte, and hands-on trainers for the sound desk (with a 3D view), slides and the stream.
+- **Content editable in the hub.** Public pages are built from typed blocks with an editor, preview, history and scheduled publishing. Words, links, checklists and photos all live in the database with code defaults behind them.
+- **Search that respects privacy.** One FTS5 index with a visibility check on every read, golden-query ranking tests and privacy tests for each kind of result.
+- **Installable, phone first.** A PWA with offline checklists, a calendar feed, opt-in push with quiet hours, light and dark themes and a Large text mode.
+- **Built for a young team.** Accessible to WCAG 2.2 AA, a broadcast-console look of station lamps and readouts, and a game layer of XP and badges where people only ever see their own numbers.
+- **Careful with people.** Roles map to one capability table checked on every load and action. Contact details, away dates and anything about under-18s stay with the coordinators who need them.
+
+## Stack
+
+SvelteKit and Svelte 5, TypeScript, Cloudflare Workers, D1, R2 and Durable Objects, Better Auth (email link, code and passkeys), ProseMirror, GSAP on the public pages only, three.js loaded on demand, Vitest, and Google Apps Script on the Sheet side.
+
+Built by [Nixon Creative Studio](https://nixoncreativestudio.com) as a volunteer project.
+
+---
+
+## Developing
 
 **What:** the Crestview Media Team's phone app and public hub. Anyone can look around (this Sunday, the jobs, what a Sunday is like, free training on the Learn page, how to try a Sunday); team members sign in to see their own Sundays, checklists and swaps, and coordinators run the rota from `/admin`.
 **Status:** active, all six plan phases live (2026-11-21, end-to-end check passed). The public side (one landing page plus Creative, Watch and Learn) has real photos in six slots and drawn panels in the rest (camera, team, gear), and a "Try a Sunday" sign-up form at `/try`; the team area (`/my`) and the coordinator area (`/admin`) read the live rota and write back to the Sheet.
 **Record:** roadmap in `crestview-church/AV Rota/TEAM-SITE-PLAN.md`; decisions in the vault note `crestview-church`.
+**Screenshots:** the pictures at the top live in `docs/screenshots/`. The signed-in ones come from fixture mode (`npm run dev:session` and `npm run dev:seed`, placeholder names only, never a real Sheet) and the public ones from the live home page. Retake them when a pictured screen changes a lot; the social card at the very top is drawn by the `NateJ45/NateJ45` profile repo.
 
 ## Stack
 
@@ -74,7 +137,7 @@ The home page opens with the `reel` hero (video or stills, giant words the foota
 
 ## Rota sync (live)
 
-The Sheet and the app talk through `docs/sheet-contract.md` (contract v1, revision 1.8, HMAC-signed both ways).
+The Sheet and the app talk through `docs/sheet-contract.md` (contract v1, revision 1.10, HMAC-signed both ways).
 
 App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `arrivals` ("I'm here", migration 0105), `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `newcomer_welcome`, `shadow_plans`, `feedback`, `for_you_seen`, `gear` and `faults` ("Gear, faults and panic cards" below), `notifications`, `notification_reads`, `notification_prefs`, `meeting_rsvps`, `push_subscriptions`, `push_items`, `push_sends`, `push_settings` and `app_installs` ("Install and push"), `xp_seen` (the game layer: level and badges already celebrated, reward choice), `pull_checks`, `swaps` and `swap_passes` (migration 0060), `away_dates` and `away_checks` ("Away dates in the hub", migration 0126), `profiles` (member profiles, migration 0036), `library_items` ("Document library", migration 0041), `live_runs`, `live_visits`, `live_preflight` and `live_flags` ("Live Sunday mode", migration 0050), `practice_results` and `practice_weeks` (0065), `reading_progress` ("Reading progress", 0123), `course_progress`, `course_attempts` and `course_draws` (courses, 0030 and 0110), `tour_marks` ("Tours and tips", migration 0075), `thanks` (0066), `sunday_recaps` (0067), the app-owned search tables `search_synonyms`, `search_stats`, `search_opens`, `search_miss_done`, `search_settings`, `search_ai_counts` and `search_reads` (0045 and 0046; the index itself, `search_units`, `search_vocab`, `search_changes`, `search_built`, `search_vectors` and the `library_fts` and `search_fts` virtual tables, is rebuilt and left out of the backup), `minors` and `media_people` ("Under 18s" below, migrations 0055 and 0056), `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*`, `social_posts`, `social_sermons`, `social_clips`, `social_months` and `social_highlights` ("Social desk", migrations 0112, 0114, 0115 and 0117), `worship_ai_settings` and `worship_ai_reads` (the AI reader for worship orders, migration 0116: a switch and counts) and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
 
@@ -101,6 +164,8 @@ A hook with reason `manual` always syncs and broadcasts, even when the data is t
 ### Photo and Video (whole-Sunday slots, contract 1.7, 2026-11-23)
 
 The Creative team's two Sunday jobs, `photo` and `video`: one person each for both services, optional columns in the Sheet (found by header, so older Sheets and snapshots simply do not have them). `SLOT_KEYS` is all eight keys, `SERVICE_SLOT_KEYS` the six service jobs, `CREATIVE_SLOT_KEYS` the two new ones (`src/lib/rota-types.ts`). In D1 `services`, `draft` and `training` carry nullable `photo` / `video` columns (migration 0033): NULL = the Sheet has no such column, '' = it has and nobody is on it. `meta` keeps `creativeSlots` and `trainingJobs` from the snapshot; the schedule grid, board and detail panel show Photo and Video only when `creativeSlots` names them, and `setTraining` for them only when `trainingJobs` does (`sheetTrainingJobs`, `isSheetTrainingJob(job, extra)`). Rules: an empty Photo or Video is never a gap, an open job or needed (gap, open and needed counts, "I can do this" and the overview use `SERVICE_SLOT_KEYS`); a holder gets the Sunday on `/my` with both services' times (`also`), "I'll be there", "I can't make it" with a cover list (`coverFor`, `alsoOpen`), rota health load, search and the calendar feed (arrive for the earlier service, ends 75 minutes after the later one starts). Not built: Photo and Video on the This Sunday team page and in the Training board's job switch.
+
+Creative rota (contract 1.10, migration 0131): Roster column S, `people.creative_rota` (0 when an older script sends none; `checkContract` keeps only a literal `true`). `teamsFor` derives a Creative member from it (`derivedFrom` source `roster`, "From the Roster (Creative rota)" on the Teams screen), `accessFor` gives such a person the base role `volunteer` even when Not on rota (so they sign in and reach their team area; capabilities are unchanged), and `/admin/roster` Edit has a "Creative rota (Photo and Video)" Yes/No sent as `setRosterField` `creativeRota`. `locals.onRota` stays the AV rota. A `not_found` from `sendSignIn` is now logged as a warning (no address).
 
 Secrets (set with `wrangler secret put`, never in the repo): `SHEET_SECRET` (same value as the Script property `SITE_SECRET`), `NOTIFY_SECRET` (on both Workers), `SHEET_URL` (the web app's /exec URL), plus `BETTER_AUTH_SECRET` and `ADMIN_EMAILS` for accounts (below) `LINK_SECRET` for the one-tap email links (below; unset = off) and `FORMS_IN_APP` for the in-app forms (below; unset = off). Values live in 1Password (Church vault, "Crestview Media hub" items). For local dev put dummy values in `.dev.vars` (gitignored). Deploy the realtime Worker first (`npm run deploy:realtime`), then the app.
 
