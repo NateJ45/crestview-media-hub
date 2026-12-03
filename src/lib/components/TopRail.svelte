@@ -30,7 +30,7 @@
 		sundayChip,
 		type RailData
 	} from '#lib/top-rail.js';
-	import logo from '#lib/assets/crestview-logo-ondark.svg';
+	import logo from '#lib/assets/media-team-logo-ondark.svg';
 
 	let { who }: { who: { rota: string; role: string } } = $props();
 
@@ -68,7 +68,7 @@
 
 <header class="toprail" data-workspace={workspace} data-tour-inset="top">
 	<a href={hubHome(roles, path)} class="logo" aria-label="Media Team, hub home">
-		<img src={logo} alt="Crestview Presbyterian Church" width="133" height="32" />
+		<img src={logo} alt="Crestview Media Team" width="133" height="32" />
 	</a>
 
 	{#if plan.sync}

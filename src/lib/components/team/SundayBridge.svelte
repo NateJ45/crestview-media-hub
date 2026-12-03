@@ -39,6 +39,7 @@
 	import { checklistRing } from '#lib/page-aside.js';
 	import { vtName } from '#lib/motion.js';
 	import { longDate, withAmPm } from '#lib/team.js';
+	import { dayKind, noteHasTime } from '#lib/special-day.js';
 	import type { PageData } from '../../../routes/(team)/my/this-sunday/$types';
 
 	let { data }: { data: PageData } = $props();
@@ -77,8 +78,25 @@
 	const checklistHref = $derived(
 		data.mineId ? `/my/checklist?id=${encodeURIComponent(data.mineId)}` : '/my/checklist'
 	);
+	// A special service (a concert) on its own day: named by its day, its boards compact, and
+	// Sunday's order and documents labelled as Sunday's so nobody mixes the two up.
+	const kind = $derived(dayKind(t.date, t.rows));
+	const sundayLabel = $derived(
+		data.sundayAfter
+			? new Date(data.sundayAfter + 'T00:00:00Z').toLocaleDateString('en-US', {
+					weekday: 'long',
+					month: 'long',
+					day: 'numeric',
+					timeZone: 'UTC'
+				})
+			: ''
+	);
 	const orderLabel = $derived(
-		data.worship?.ordered.length ? "This Sunday's order" : 'The usual order'
+		kind.notSunday && kind.special
+			? "Sunday's order"
+			: data.worship?.ordered.length
+				? "This Sunday's order"
+				: 'The usual order'
 	);
 
 	// The run of service: yours if you serve (your job's call time), else the first service's.
@@ -135,7 +153,8 @@
 		lit.filter((k) => k.startsWith(rowId + '|' + g + '|')).map((k) => k.split('|')[2]);
 
 	const label = (name: string) => (name === data.rota ? `You (${name})` : name);
-	const time = (v: string | null) => (v ? withAmPm(v) : 'Time in the note');
+	const time = (v: string | null, title = '') =>
+		v ? withAmPm(v) : noteHasTime(title) ? '' : 'Time in the note';
 	// Today's services are over: the page has moved on, and a coordinator keeps the recap in reach.
 	const recapHref = $derived(
 		data.afterToday && can(page.data.myRoles ?? [], 'recap.manage')
@@ -167,7 +186,7 @@
 			<div class="fscroll">
 				<div style:view-transition-name={t.date ? vtName('sunday', t.date) : undefined}>
 					<SlimHeader
-						title={t.date ? "This Sunday's team" : 'No services coming up'}
+						title={t.date ? kind.title : 'No services coming up'}
 						back={{ href: '/my', label: 'My Sundays' }}
 						{status}
 					>
@@ -204,6 +223,17 @@
 							{#if recapHref}<a href={recapHref}>Today's recap</a>{/if}
 						</p>
 					{/if}
+					{#if kind.special}
+						<p class="special" role="note">
+							<Icon name="calendar" size={18} stroke={2.3} />
+							<strong>Special service{kind.notSunday ? `, ${kind.weekday}` : ''}</strong>
+							<span>
+								{kind.notSunday
+									? "Not Sunday worship. Sunday's team shows here once this is over."
+									: 'Not the usual Sunday services.'}
+							</span>
+						</p>
+					{/if}
 					{#if run}
 						<LiveNow {lr} jobs={lr.state.mine} orderHref="/my/this-sunday/order" />
 					{:else if runFor}
@@ -223,13 +253,15 @@
 
 					<div
 						class="boards"
+						class:compact={kind.special}
 						style:--bc={boards.map((b) => 'minmax(16rem, ' + boardColumns(b) + 'fr)').join(' ')}
 					>
 						{#each t.rows as row (row.id)}
 							{#each row.groups as g (g.title)}
+								{@const title = row.special && t.rows.length > 1 ? row.note || g.title : g.title}
 								<ServiceBoard
-									title={row.special && t.rows.length > 1 ? row.note || g.title : g.title}
-									time={time(g.time)}
+									{title}
+									time={time(g.time, row.special ? title : '')}
 									room={g.room}
 									kind={g.kind}
 									members={g.members}
@@ -244,12 +276,16 @@
 
 					{#if lr.message && !run}<p class="oops" role="alert">{lr.message}</p>{/if}
 
-					<ScheduleStrip
-						service={stripService}
-						order={data.usual[stripService]}
-						{weekIn}
-						href="/my/this-sunday/order"
-					/>
+					<!-- The schedule strip is Sunday's order: under a concert on another day it would read as
+					     the concert's, so it stays off (the inspector keeps "Sunday's order"). -->
+					{#if !(kind.special && kind.notSunday)}
+						<ScheduleStrip
+							service={stripService}
+							order={data.usual[stripService]}
+							{weekIn}
+							href="/my/this-sunday/order"
+						/>
+					{/if}
 				{/if}
 			</div>
 			{#if run}
@@ -268,7 +304,9 @@
 									{#each g.members.filter((m) => m.you) as m (m.role)}
 										<li>
 											<JobCell job={m.tone} name={m.role} />
-											<span class="pa-sub">{g.title}, {time(g.time)}, {g.room}</span>
+											<span class="pa-sub">
+												{[g.title, time(g.time, g.title), g.room].filter(Boolean).join(', ')}
+											</span>
 										</li>
 									{/each}
 								{/each}
@@ -322,7 +360,11 @@
 						</section>
 					{:else}
 						<section class="blk pa-beside-only">
-							<h2><Icon name="list" size={18} stroke={2.3} />For this Sunday</h2>
+							<h2>
+								<Icon name="list" size={18} stroke={2.3} />{sundayLabel
+									? `For ${sundayLabel}`
+									: 'For this Sunday'}
+							</h2>
 							<div class="acts">
 								<Button variant="secondary" full icon="list" href="/my/this-sunday/order">
 									{orderLabel}
@@ -364,6 +406,9 @@
 
 					{#if data.worship}
 						<section class="blk">
+							{#if sundayLabel && mine.length}
+								<h2><Icon name="list" size={18} stroke={2.3} />For {sundayLabel}</h2>
+							{/if}
 							<WorshipDocs week={data.worship} orderHref="/my/this-sunday/order" bare />
 						</section>
 					{/if}
@@ -421,6 +466,25 @@
 		color: var(--acc);
 		font-weight: 700;
 	}
+	/* A special service: one plain line over the boards, in the Traditional service colour beside
+	   the words, so a concert on a Saturday never reads as Sunday's team. */
+	.special {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+		margin: 0;
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--sf2);
+		box-shadow: inset 4px 0 0 var(--svcT);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.special strong {
+		color: var(--ink);
+		font-size: var(--t-base);
+	}
 	.oops {
 		margin: 0;
 		color: var(--warn);
@@ -472,6 +536,17 @@
 	@container pa (min-width: 40rem) {
 		.boards {
 			grid-template-columns: var(--bc);
+		}
+		/* A special service usually has one or two stations: boards at their own size, side by side,
+		   instead of one tile stretched over the whole window. */
+		.boards.compact {
+			flex: 0 0 auto;
+			grid-template-columns: repeat(auto-fill, minmax(16rem, 26rem));
+		}
+	}
+	@media (min-width: 1024px) {
+		.boards.compact {
+			flex: 0 0 auto;
 		}
 	}
 	/* One inspector surface, blocks divided by hairlines. */

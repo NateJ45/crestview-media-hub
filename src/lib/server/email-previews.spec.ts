@@ -120,6 +120,20 @@ describe('Monthly', () => {
 	});
 });
 
+describe('logo', () => {
+	it('uses the Media Team logo when given one, with no typed label', () => {
+		const logo = 'https://hub.example.test/email/media-team-logo.png';
+		const p = buildFriday({ name: 'Sam', row, jobs: [job], links, logo })!;
+		expect(p.html).toContain(`<img src="${logo}" alt="Crestview Media Team"`);
+		expect(p.html).not.toContain('>Media Team</td>');
+	});
+	it('falls back to the church logo and the label', () => {
+		const p = buildFriday({ name: 'Sam', row, jobs: [job], links })!;
+		expect(p.html).toContain('alt="Crestview Presbyterian Church"');
+		expect(p.html).toContain('>Media Team</td>');
+	});
+});
+
 describe('escaping', () => {
 	it('escapes rota values in the HTML', () => {
 		const evil = '<script>alert(1)</script>';

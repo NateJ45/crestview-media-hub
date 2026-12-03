@@ -91,7 +91,7 @@ function timesLine(row: PreviewRow): string {
 
 // ---------- the HTML shell ----------
 // The look every Crestview email shares (2026-12-03): one white card with rounded corners on a
-// soft page, the logo and "Media Team" at the top, the church's details under the card. It is the
+// soft page, the Media Team logo at the top, the church's details under the card. It is the
 // same look as the rota script's em_shell_ (AV Rota/weekly_email.gs), so emails from the hub and
 // the Sheet match. Light only: the logo is made for white and a forced dark card would hide it.
 
@@ -99,8 +99,15 @@ const FONT = "Figtree, 'Helvetica Neue', Helvetica, Arial, sans-serif";
 const SERIF = "Merriweather, Georgia, 'Times New Roman', serif";
 const FONTS_URL =
 	'https://fonts.googleapis.com/css2?family=Figtree:wght@400;700;800&family=Merriweather:wght@400;700&display=swap';
+/** The church's own logo: the fallback when a builder is given no `logo`. */
 const LOGO_URL =
 	'https://crestviewchurch.com/wp-content/uploads/2025/04/CPC_Logo_WHITE_233x54-3.png';
+/**
+ * The Media Team logo as a PNG for email (static/email, served by the hub). Callers pass
+ * origin + this as `logo`; it already says "MEDIA TEAM", so the typed label is left out.
+ */
+export const EMAIL_LOGO_PATH = '/email/media-team-logo.png';
+export const TEAM_NAME = 'Crestview Media Team';
 const ADDRESS = '9463 Cincinnati-Columbus Rd., West Chester, OH 45069 &middot; 513-777-6555';
 const C = {
 	page: '#EEF2F5',
@@ -182,8 +189,12 @@ function newsList(items: { title: string; href: string }[], allHref?: string): B
 	};
 }
 
-function shell(subject: string, preheader: string, blocks: Block[]): EmailPreview {
+function shell(subject: string, preheader: string, blocks: Block[], logo?: string): EmailPreview {
 	const body = blocks.map((b) => b.html).join('\n');
+	const head = logo
+		? `<td valign="middle"><img src="${esc(logo)}" alt="${esc(TEAM_NAME)}" width="180" style="display:block;border:0;width:180px;height:auto;"></td>`
+		: `<td valign="middle"><img src="${LOGO_URL}" alt="${esc(CHURCH_NAME)}" width="150" style="display:block;border:0;width:150px;height:auto;"></td>
+<td valign="middle" align="right" style="font-family:${FONT};font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:${C.ink2};">Media Team</td>`;
 	const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -209,8 +220,7 @@ function shell(subject: string, preheader: string, blocks: Block[]): EmailPrevie
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td class="em-head" style="padding:22px 36px;border-bottom:1px solid ${C.hair};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td valign="middle"><img src="${LOGO_URL}" alt="${esc(CHURCH_NAME)}" width="150" style="display:block;border:0;width:150px;height:auto;"></td>
-<td valign="middle" align="right" style="font-family:${FONT};font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:${C.ink2};">Media Team</td>
+${head}
 </tr></table>
 </td></tr>
 <tr><td class="em-pad" style="padding:32px 36px 36px 36px;font-family:${FONT};font-size:16px;line-height:26px;color:${C.ink};">
@@ -237,6 +247,8 @@ export interface WednesdayInput {
 	/** Jobs on the row that still have nobody. */
 	open: number;
 	links: PreviewLinks;
+	/** Absolute address of the Media Team logo PNG (origin + EMAIL_LOGO_PATH). */
+	logo?: string;
 	/** The person's rota name (for {firstName}). */
 	name?: string;
 	/** The coordinators' words (subject, opening, closing); defaults when absent. */
@@ -278,7 +290,8 @@ export function buildWednesday(i: WednesdayInput): EmailPreview {
 		i.jobs.length
 			? "You're on this Sunday. Tap to say you'll be there."
 			: 'Here is what is happening this Sunday.',
-		blocks
+		blocks,
+		i.logo
 	);
 }
 
@@ -289,6 +302,7 @@ export interface FridayInput {
 	row: PreviewRow;
 	jobs: MyJob[];
 	links: PreviewLinks;
+	logo?: string;
 	copy?: EmailCopy;
 }
 
@@ -320,7 +334,8 @@ export function buildFriday(i: FridayInput): EmailPreview | null {
 	return shell(
 		subjectOf('friday', i.copy, values),
 		`${i.jobs.map((j) => j.role).join(' and ')} on ${date}. Your checklist is one tap away.`,
-		blocks
+		blocks,
+		i.logo
 	);
 }
 
@@ -336,6 +351,7 @@ export interface MonthlyInput {
 	myUrl: string;
 	/** Previews only, as PreviewLinks.view. */
 	viewUrl?: string;
+	logo?: string;
 	copy?: EmailCopy;
 }
 
@@ -378,6 +394,7 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 		s && s.fillRate !== null
 			? `${s.fillRate}% of jobs are filled. Here is how the team is doing.`
 			: 'How the team is doing, and your Sundays.',
-		blocks
+		blocks,
+		i.logo
 	);
 }

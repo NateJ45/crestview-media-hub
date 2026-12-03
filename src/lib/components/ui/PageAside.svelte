@@ -10,11 +10,15 @@
 	// that it is a normal block after the page (`first` puts it before). Nothing is hidden.
 	// With a `measure` the page reads like a document (Notion, Confluence): the text column sits in
 	// the middle of the panel and the aside is pinned to the panel's right edge; when the panel is
-	// too narrow to centre the text and still fit the aside, the text slides left first.
+	// too narrow to centre the text and still fit the aside, the text slides left first. "Centre"
+	// means the centre of the window, not of the panel: the panel sits right of the sidebar (and a
+	// guide's tree), so the page measures how far its own centre is from the window's (`--screen-shift`, `src/lib/screen-centre.ts`)
+	// and the left track takes that off. Without script the shift is 0 (centred in the panel).
 	// The snippet bits that only make sense in one state can use the global classes
 	// `pa-beside-only` and `pa-folded-only`.
 	// docs/DESIGN.md "Page aside".
 	import type { Snippet } from 'svelte';
+	import { screenShift } from '#lib/screen-centre.js';
 
 	let {
 		children,
@@ -37,7 +41,7 @@
 	} = $props();
 </script>
 
-<div class="pa" class:compact class:doc={!!measure} style:--pa-measure={measure}>
+<div class="pa" class:compact class:doc={!!measure} style:--pa-measure={measure} use:screenShift>
 	<div class="grid" class:first>
 		<div class="main">{@render children()}</div>
 		<aside class="side" aria-label={label}>
@@ -103,13 +107,28 @@
 			margin: -4px;
 		}
 	}
-	/* Document pages: text centred in the panel, aside on the far right. Equal side tracks centre
-	   the text; the right one never drops below the aside's width, so on a tighter panel the left
-	   track gives way first and the text moves left rather than squeezing. */
+	/* Document pages: text centred on the window, aside on the far right. The left track puts the
+	   text's middle at the panel's middle minus --screen-shift (the window's middle); it never goes below
+	   0 or leaves the right track narrower than the aside, so on a tighter panel the text moves left
+	   rather than squeezing. */
+	.doc {
+		--pa-left: clamp(
+			0px,
+			50% - var(--screen-shift, 0px) - var(--pa-measure) / 2 - var(--gutter),
+			100% - var(--pa-measure) - var(--aside-w, 20rem) - 2 * var(--gutter)
+		);
+	}
+	.doc.compact {
+		--pa-left: clamp(
+			0px,
+			50% - var(--screen-shift, 0px) - var(--pa-measure) / 2 - var(--gutter),
+			100% - var(--pa-measure) - var(--aside-w, 17rem) - 2 * var(--gutter)
+		);
+	}
 	@container pa (min-width: 62rem) {
 		.doc:not(.compact) .grid {
 			grid-template-columns:
-				minmax(0, 1fr) minmax(0, var(--pa-measure))
+				var(--pa-left) minmax(0, var(--pa-measure))
 				minmax(var(--aside-w, 20rem), 1fr);
 		}
 		.doc:not(.compact) .main {
@@ -127,7 +146,7 @@
 	@container pa (min-width: 54rem) {
 		.compact.doc .grid {
 			grid-template-columns:
-				minmax(0, 1fr) minmax(0, var(--pa-measure))
+				var(--pa-left) minmax(0, var(--pa-measure))
 				minmax(var(--aside-w, 17rem), 1fr);
 		}
 		.compact.doc .main {
