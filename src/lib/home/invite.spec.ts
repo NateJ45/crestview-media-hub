@@ -57,6 +57,8 @@ const base = (over: Partial<HomeData> = {}): HomeData => ({
 	together: { sundays: 0, posts: 0, lessons: 0, shoots: 0 },
 	helpCards: 0,
 	setUp: null,
+	resume: null,
+	nexts: [],
 	...over
 });
 const run = (p: HomePerson, d: HomeData): HomeInput => ({ person: p, now: NOW, data: d });

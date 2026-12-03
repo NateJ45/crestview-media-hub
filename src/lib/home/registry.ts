@@ -9,6 +9,7 @@ import { invite } from './invite.js';
 import { newSince } from './new-since.js';
 import { note } from './note.js';
 import { nextSunday } from './next-sunday.js';
+import { resume } from './resume.js';
 import { setUp } from './set-up.js';
 import { teamWeek } from './team-week.js';
 import { together } from './together.js';
@@ -17,6 +18,7 @@ import type { ModuleDef, ModuleId } from './types.js';
 export const REGISTRY: readonly ModuleDef[] = [
 	greeting,
 	nextSunday,
+	resume,
 	newSince,
 	note,
 	invite,

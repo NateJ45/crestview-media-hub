@@ -5,6 +5,7 @@
 	// only), plus "No clip". With `photos` it also offers "Choose a picture". Stores `media:<id>`,
 	// or null when left empty (the page then uses its approved stills).
 	import { Button } from '#lib/components/ui/index.js';
+	import { rise } from '#lib/motion.js';
 	import MediaChoiceSheet from '#lib/components/content/MediaChoiceSheet.svelte';
 	import type { PhotoChoice, VideoChoice } from './+page.server.js';
 
@@ -77,7 +78,7 @@
 				No clip
 			</Button>{/if}
 	</div>
-	{#if error}<p class="vp-m err" id="{id}-err">{error}</p>{/if}
+	{#if error}<p class="vp-m err" id="{id}-err" in:rise={{ duration: 160, y: 4 }}>{error}</p>{/if}
 </div>
 
 <MediaChoiceSheet

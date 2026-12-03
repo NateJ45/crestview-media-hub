@@ -2,7 +2,9 @@
 	// Search results in groups, for the palette and /search: the direct answer, the answer
 	// card, then each kind with its count. Rows are links (class `row`); one per group is in
 	// the Tab order, so Tab moves between groups and the arrow keys move through the rows
-	// (the parent handles arrows with `moveRow`).
+	// (the parent handles arrows with `moveRow`). `lead` goes after the cards, before the
+	// groups: the written answer for a symptom, so it sits under the help card, not far below.
+	import type { Snippet } from 'svelte';
 	import type { AnswerCard, StructuredAnswer } from '#lib/search/kinds.js';
 	import type { ViewGroup, ViewHit } from '#lib/search/view.js';
 	import { sem } from '#lib/semantics.js';
@@ -17,7 +19,8 @@
 		structured = null,
 		columns = false,
 		onchoose,
-		onmore
+		onmore,
+		lead
 	}: {
 		groups: ViewGroup[];
 		answer?: AnswerCard | null;
@@ -27,6 +30,7 @@
 		onchoose?: (e: MouseEvent, hit: ViewHit | null, href: string) => void;
 		/** A "See all" for a group that has more than it shows. */
 		onmore?: (kind: string) => string;
+		lead?: Snippet;
 	} = $props();
 
 	const external = (href: string) => /^https?:/.test(href);
@@ -45,6 +49,12 @@
 			: groups
 	);
 	const kindSem = (kind: string) => sem(`find-${kind}`);
+	// A help card's ref is "help:<slug>"; its guided walk-through is /my/help/walk/<slug>.
+	const walkHref = $derived(
+		answer?.hit.kind === 'help' && answer.hit.ref.startsWith('help:')
+			? `/my/help/walk/${encodeURIComponent(answer.hit.ref.slice(5))}`
+			: null
+	);
 </script>
 
 {#if structured}
@@ -85,6 +95,13 @@
 						{answer.hit.heading}
 					</span>{/if}
 			</h2>
+			{#if walkHref}
+				<!-- Guided fixes (docs/DESIGN.md "Guided fixes"): the card a step at a time, first so
+				     it is above the fold on a phone. -->
+				<a class="row go walk" href={walkHref} onclick={(e) => onchoose?.(e, answer.hit, walkHref)}>
+					<Icon name="bulb" size={18} />Walk me through it
+				</a>
+			{/if}
 			{#if answer.text}<p>
 					<Marked
 						text={answer.text}
@@ -112,6 +129,8 @@
 		</div>
 	</section>
 {/if}
+
+{@render lead?.()}
 
 <div class="groups" class:columns>
 	{#each shown as g (g.kind)}
@@ -248,6 +267,10 @@
 		color: var(--acc);
 		font-weight: 700;
 		text-decoration: none;
+	}
+	.go.walk {
+		background: var(--btn);
+		color: var(--btnink);
 	}
 	.groups {
 		display: flex;

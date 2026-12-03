@@ -31,6 +31,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'worship.enter': ['worship', 'worshipLead', 'coordinator', 'admin'],
 	'rota.read': ['coordinator', 'admin'],
 	'rota.edit': ['coordinator', 'admin'],
+	'roster.edit': ['coordinator', 'admin'],
+	'setup.edit': ['coordinator', 'admin'],
 	'enquiries.read': ['coordinator', 'admin'],
 	'report.read': ['coordinator', 'admin', 'viewer'],
 	'health.read': ['coordinator', 'admin'],
@@ -55,6 +57,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'pages.publish.home': ['admin'],
 	'media.upload': ['coordinator', 'admin', 'editor'],
 	'training.edit': ['coordinator', 'admin', 'editor'],
+	'glossary.edit': ['coordinator', 'admin', 'editor'],
 	'courses.review': ['coordinator', 'admin', 'editor', 'worshipLead'],
 	'worship.read': [
 		'volunteer',
@@ -133,7 +136,12 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'academy.guest': ['worship', 'worshipLead', 'creativeLead'],
 	'courses.creative': ['creativeLead'],
 	'tours.counts': ['coordinator', 'admin'],
-	'roles.manage': ['admin']
+	'roles.manage': ['admin'],
+	// teams.lead (docs/TEAMS-PLAN.md answer 2): the three leads, because each can add and remove
+	// members of their OWN team only (the team and the member level are re-checked on the server
+	// by mayManageTeamMember), plus admins, who manage every team on the Roles screen. Never
+	// coordinators (AV membership comes from the Sheet), editors, church staff or any member.
+	'teams.lead': ['admin', 'creativeLead', 'youthApprover', 'worshipLead']
 };
 const ALL: AnyRole[] = [
 	'volunteer',
@@ -194,7 +202,8 @@ describe('can', () => {
 					cap === 'social.youth.make' ||
 					cap === 'notices.read' ||
 					cap === 'tours.use' ||
-					(role === 'youthApprover' && (cap === 'social.youth.approve' || cap === 'admin.enter'));
+					(role === 'youthApprover' &&
+						(cap === 'social.youth.approve' || cap === 'admin.enter' || cap === 'teams.lead'));
 				expect(can([role], cap), `${role} ${cap}`).toBe(allowed);
 			}
 	});
@@ -269,6 +278,7 @@ describe('the coordinator area sub-navigation', () => {
 			'/admin/pages',
 			'/admin/content',
 			'/admin/content/links',
+			'/admin/content/terms',
 			'/admin/content/settings',
 			'/admin/content/order',
 			'/admin/content/jobs',

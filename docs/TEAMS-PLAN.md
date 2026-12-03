@@ -379,6 +379,13 @@ details, away dates, or whether anyone is under 18, beyond what the hub already 
 see. Youth social stays adults-approve: only the Youth social lead (an adult) or an admin adds
 youth creators. Derived members (from the Training tab) show read only, as on the Roles screen.
 
+By design, a lead's add picker lists people On rota as first name and last initial with no
+under-18 marker: the lead's screens never say who is under 18, and the picker is no exception.
+An off-Roster member with no stored name shows as "Team member", never an address, and a lead's
+rows carry no "Not on the Roster" tag. Admin power in `mayManageTeamMember` is the capability
+`roles.manage`; `leadTeamsOf` is the one helper that reads lead teams from team roles (data, not a
+role-name permission check).
+
 ## Inventory: routes and nav items
 
 Key: **Lock** = a capability gate (permission). **Focus** = hidden from a person's sidebar when
@@ -491,9 +498,12 @@ Each session works on its own files. S is under half a day, M about a day, L two
    `rolesOf` third input, `accessFor` translation of old grants, `teams.spec.ts` (every old
    grant's capability set unchanged), the backups list check. No capability row changes, no UI.
    Ships dark: nothing reads team roles yet.
-2. **Roles screen and preview (M).** `/admin/people/roles` Teams section and "What this person
+2. **Roles screen and preview (M). Built 2026-12-02.** `/admin/people/roles` Teams section and "What this person
    sees" (reads functions from step 1 and the nav functions as they stand). Files:
-   `src/routes/(admin)/admin/people/roles/*`, a `TeamPicker` component. Needs step 1 merged.
+   `src/routes/(admin)/admin/people/roles/*`, a `TeamPicker` component, `previewFor` in
+   `src/lib/team-preview.ts` (built on `focusNav` from step 3: two frames, "Today (Team focus off)" and
+   "With Team focus on", and the persona's home modules in order from step 4a; read only), and the team lead's "Your team"
+   (`/admin/people/team`, capability `teams.lead`, answer 2). Needs step 1 merged.
 3. **Focus in the frame (L). Built 2026-12-02.** `teams` on nav items in `src/lib/team.ts`, the phone bar
    priority, "Other teams" in More, the "Show everything" setting (`/my/settings`, one small
    table or a `first_run`-style row), behind a hub setting `teamFocus` (off). Files:
@@ -506,7 +516,7 @@ Each session works on its own files. S is under half a day, M about a day, L two
      module), `/my` rebuilt from modules 1, 2, 5, 6, 7, 9, 10 using existing reads, plus the
      `home_marks` migration (`visit` only). Files: `src/routes/(team)/my/+page.*`,
      `src/lib/home/*`, `src/lib/server/home-marks.ts`.
-   - 4b **Pick up where you left off (S).** `home_marks` `resume`, `POST /my/learn/mark`, the
+   - 4b **Pick up where you left off (S). Built 2026-12-02.** `home_marks` `resume`, `POST /my/learn/mark`, the
      mark call in the lesson, check, exam, drill and trainer pages, module 3 and its tests.
      Files: `src/lib/home/resume.ts`, `src/routes/(team)/my/learn/mark/*`, one `onMount` line
      in each Academy page.

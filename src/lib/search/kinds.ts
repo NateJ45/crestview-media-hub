@@ -20,6 +20,7 @@ export const UNIT_KINDS = [
 	'path',
 	'person',
 	'video',
+	'term',
 	'page',
 	'screen'
 ] as const;

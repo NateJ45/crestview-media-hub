@@ -6,10 +6,11 @@
 import { isInviteKey, type InviteKey } from '#lib/invites.js';
 
 /**
- * The keys this table holds: `visit` (4a), `note` (the version of the coordinators' note the
- * person has read, 4c) and `invite:<key>` ("Not now" on an invitation, 4c). Step 4b adds `resume`.
+ * The keys this table holds: `visit` (4a), `resume` and `resume-hide` (4b), `note` (the version
+ * of the coordinators' note the person has read, 4c) and `invite:<key>` ("Not now" on an
+ * invitation, 4c).
  */
-export const HOME_MARK_KEYS = ['visit', 'note'] as const;
+export const HOME_MARK_KEYS = ['visit', 'resume', 'resume-hide', 'note'] as const;
 export type HomeMarkKey = (typeof HOME_MARK_KEYS)[number] | `invite:${InviteKey}`;
 
 export const isHomeMarkKey = (v: unknown): v is HomeMarkKey =>

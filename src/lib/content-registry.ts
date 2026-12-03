@@ -134,6 +134,15 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		status: { from: 'documents', kind: 'links' }
 	},
 	{
+		id: 'glossary',
+		name: 'Glossary terms',
+		hint: 'Words with a dotted underline in guides and lessons, and the short meaning a tap shows.',
+		group: 'academy',
+		href: '/admin/content/terms',
+		cap: 'glossary.edit',
+		status: { from: 'documents', kind: 'glossary' }
+	},
+	{
 		id: 'social',
 		name: 'Social lists',
 		hint: 'Checklists, hooks, caption formulas, posting rules, the format library and the playbook for the social desk.',

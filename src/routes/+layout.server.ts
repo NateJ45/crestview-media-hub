@@ -9,17 +9,19 @@ import { getCoordinatorNames } from '#lib/server/coordinator-names.js';
 import { todayIso } from '#lib/server/db.js';
 import { getHubSettings } from '#lib/server/hub-settings.js';
 import { getTrainingLinks } from '#lib/server/training-links.js';
+import { getGlossary } from '#lib/server/glossary.js';
 import { publicOrigin } from '#lib/server/origin.js';
 import { loadPublicSunday } from '#lib/server/public-sunday.js';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ depends, locals, url }) => {
 	depends('rota:data');
-	const [sunday, coordinators, settings, links] = await Promise.all([
+	const [sunday, coordinators, settings, links, terms] = await Promise.all([
 		loadPublicSunday(env.DB, todayIso()),
 		getCoordinatorNames(env.DB),
 		getHubSettings(env.DB),
-		getTrainingLinks(env.DB)
+		getTrainingLinks(env.DB),
+		locals.user ? getGlossary(env.DB) : Promise.resolve([])
 	]);
 	return {
 		/** The hub address from PUBLIC_ORIGIN, for canonical and Open Graph tags. */
@@ -33,6 +35,8 @@ export const load: LayoutServerLoad = async ({ depends, locals, url }) => {
 		settings,
 		/** Training links: the published lists over the code defaults. */
 		links,
+		/** Glossary terms (published over the code default) for anyone signed in; BlockBody marks them. */
+		terms,
 		/** Someone on the team is signed in. */
 		signedIn: Boolean(locals.user && locals.rota),
 		/** May edit public pages: the public corner shows "Edit this page". */

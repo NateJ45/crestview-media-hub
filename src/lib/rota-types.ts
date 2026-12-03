@@ -184,6 +184,42 @@ export type Action =
 			value: string;
 			expected?: string;
 	  }
+	| {
+			/** Contract 1.8: one Roster field of one person (name = rota name). Coordinators only. */
+			action: 'setRosterField';
+			by: string;
+			name: string;
+			field: 'status' | 'until' | 'email' | 'services' | 'maxPerMonth';
+			value: string;
+			expected?: string;
+	  }
+	| {
+			/** Contract 1.8: one new Roster row (Not on rota unless status says On rota). */
+			action: 'addRosterPerson';
+			by: string;
+			name: string;
+			email: string;
+			services?: string;
+			status?: 'On rota' | 'Not on rota';
+			rota?: string;
+	  }
+	| {
+			/** Contract 1.8: a service name or time, or the swap date. Never coordinators. */
+			action: 'setSetupValue';
+			by: string;
+			key: SetupKey;
+			value: string;
+			expected?: string;
+	  }
+	| {
+			/** Contract 1.8: an extra Schedule row for a special service. */
+			action: 'addSpecialService';
+			by: string;
+			date: string;
+			name: string;
+			times?: string;
+			service?: 0 | 1;
+	  }
 	| { action: 'sendSignIn'; by: 'app'; email: string; url: string; code?: string }
 	| {
 			/** In-app check-in form (dormant until the Sheet's SITE_FORMS is on). */
@@ -235,13 +271,25 @@ export type ActionReason =
 	| 'stale'
 	| 'not_found'
 	| 'locked'
+	| 'full'
 	| 'forbidden'
 	| 'limited'
 	| 'error'
 	| 'unreachable';
 
+/** The Setup values setSetupValue may change (contract 1.8). */
+export type SetupKey =
+	| 'service1Name'
+	| 'service1Before'
+	| 'service1After'
+	| 'service2Name'
+	| 'service2Before'
+	| 'service2After'
+	| 'swapDate';
+
 export type ActionResult =
-	| { ok: true; version: string }
+	/** `rota`: addRosterPerson's answer, the rota name the Sheet settled on. */
+	| { ok: true; version: string; rota?: string }
 	| { ok: false; reason: ActionReason; message?: string; current?: unknown };
 
 /** What the realtime room sends to every open screen. */

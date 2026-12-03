@@ -2,7 +2,15 @@
 // the browser). Counts only: the stored rows never say who.
 import { periodStart, shiftDay } from './report.js';
 
-export const USAGE_KEYS = ['order.view', 'order.service', 'order.job', 'order.jump'] as const;
+// walk.*: guided fixes ending "Fixed it" or "Grab a coordinator" (src/lib/guided-fix.ts).
+export const USAGE_KEYS = [
+	'order.view',
+	'order.service',
+	'order.job',
+	'order.jump',
+	'walk.fixed',
+	'walk.grab'
+] as const;
 export type UsageKey = (typeof USAGE_KEYS)[number];
 
 export interface UsageDay {

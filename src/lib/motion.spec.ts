@@ -1,8 +1,15 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+	BUILD_DATA_AT,
+	BUILD_MS,
+	BUILD_PAGES,
+	BUILD_SEEN,
+	buildFor,
+	buildPath,
 	DUR,
 	EASE_OUT,
+	expand,
 	morphsTo,
 	navDirection,
 	navKind,
@@ -40,6 +47,35 @@ describe('navKind', () => {
 	});
 });
 
+describe('dashboards build in', () => {
+	const fresh = { seen: false, reduced: false, tab: false };
+	it('builds in only the four dashboards, trailing slash or not', () => {
+		expect(buildPath('/admin/')).toBe('/admin');
+		expect(buildPath('/my')).toBe('/my');
+		expect(buildPath('/admin/report')).toBe('/admin/report');
+		expect(buildPath('/admin/health')).toBe('/admin/health');
+		expect(buildPath('/my/learn')).toBeNull();
+		expect(buildFor('/admin/people', fresh)).toBeNull();
+	});
+	it('builds in on the first visit only', () => {
+		expect(buildFor('/admin', fresh)).toBe('in');
+		expect(buildFor('/admin', { ...fresh, seen: true })).toBe('still');
+	});
+	it('never on a view tab change or under reduced motion', () => {
+		expect(buildFor('/admin/health', { ...fresh, tab: true })).toBe('still');
+		expect(buildFor('/my', { ...fresh, reduced: true })).toBe('still');
+	});
+	it('keeps app.html and app.css in step with motion.ts', () => {
+		const html = readFileSync('src/app.html', 'utf8');
+		const list = /\[('\/[^\]]*)\]\.indexOf\(path\)/.exec(html)?.[1];
+		expect(list?.split(', ').map((p) => p.replace(/'/g, ''))).toEqual([...BUILD_PAGES]);
+		expect(html).toContain(`'${BUILD_SEEN}' + path`);
+		expect(html).toContain(`}, ${BUILD_MS});`);
+		const css = readFileSync('src/app.css', 'utf8');
+		expect(Number(/--build-data: (\d+)ms/.exec(css)?.[1])).toBe(BUILD_DATA_AT);
+	});
+});
+
 describe('motion tokens', () => {
 	const css = readFileSync('src/app.css', 'utf8');
 	it('matches the script durations to app.css', () => {
@@ -56,6 +92,36 @@ describe('motion tokens', () => {
 describe('prefersReducedMotion', () => {
 	it('is false where matchMedia does not exist (server)', () => {
 		expect(prefersReducedMotion()).toBe(false);
+	});
+});
+
+describe('expand', () => {
+	afterEach(() => vi.unstubAllGlobals());
+	const box = {
+		height: '40px',
+		paddingTop: '8px',
+		paddingBottom: '8px',
+		marginTop: '0px',
+		marginBottom: '12px',
+		borderTopWidth: '1px',
+		borderBottomWidth: '1px'
+	};
+	it('grows the height, padding and margin from nothing while it fades in', () => {
+		vi.stubGlobal('getComputedStyle', () => box);
+		const t = expand({} as Element);
+		expect(t.duration).toBe(DUR.move);
+		expect(t.css?.(0, 1)).toContain('height: 0px');
+		expect(t.css?.(0, 1)).toContain('opacity: 0');
+		const done = t.css?.(1, 0) ?? '';
+		expect(done).toContain('height: 40px');
+		expect(done).toContain('margin-bottom: 12px');
+		expect(done).toContain('opacity: 1');
+	});
+	it('only fades under reduced motion: nothing travels', () => {
+		vi.stubGlobal('getComputedStyle', () => box);
+		vi.stubGlobal('matchMedia', () => ({ matches: true }));
+		const t = expand({} as Element);
+		expect(t.css?.(0.5, 0.5) ?? '').not.toContain('height');
 	});
 });
 

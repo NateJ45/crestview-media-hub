@@ -6,6 +6,8 @@ import { can } from '#lib/server/access.js';
 import { canEditGuideIn } from '#lib/worship-access.js';
 import { assetIdsIn, assetSizes, getPageBySlug } from '#lib/server/wiki.js';
 import { libraryForGuide, seesPrivate } from '#lib/server/library.js';
+import { personKey } from '#lib/server/person-key.js';
+import { readingOf } from '#lib/server/reading.js';
 import { parseWiki } from '#lib/editor/markdown.js';
 import { guideTrainer, mayOpenTrainers } from '#lib/trainers.js';
 import { breadcrumb, findNode, prevNext } from '#lib/wiki/reader.js';
@@ -23,6 +25,7 @@ export const load: PageServerLoad = async ({ params, parent, locals }) => {
 	const { body, ...page } = full;
 	const node = findNode(tree, page.id);
 	const { prev, next } = prevNext(tree, page.id);
+	const track = page.area !== 'course' && !page.archivedAt && can(locals.roles, 'guides.read');
 	return {
 		page,
 		doc: parseWiki(body),
@@ -41,6 +44,11 @@ export const load: PageServerLoad = async ({ params, parent, locals }) => {
 			? await libraryForGuide(env.DB, page.slug, { priv: seesPrivate(locals.roles) })
 			: [],
 		canEdit,
+		// Your own reading of this guide (README "Reading progress"). Not for a course lesson
+		// opened here (it is tracked inside its course), an archived guide, or someone without
+		// the guides.
+		track,
+		reading: track ? await readingOf(env.DB, personKey(locals), page.id).catch(() => null) : null,
 		// One "Open the ... trainer" link in the aside for a guide about a trainer's screen, for
 		// people who may open the trainers. The guide's own words are never touched.
 		trainer: mayOpenTrainers(locals.roles)

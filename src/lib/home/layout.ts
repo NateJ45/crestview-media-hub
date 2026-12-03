@@ -61,6 +61,9 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 				if (flags.hasLater) cells.push({ key: 'later', want: 5, tablet: 12 });
 				if (flags.hasNeeds) cells.push({ key: 'needs', want: 12, tablet: 12 });
 				break;
+			case 'resume':
+				cells.push({ key: 'resume', want: 5, tablet: 6 });
+				break;
 			case 'new-since':
 				cells.push({ key: 'new-since', want: 5, tablet: 6 });
 				break;

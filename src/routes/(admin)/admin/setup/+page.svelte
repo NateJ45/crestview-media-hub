@@ -1,85 +1,67 @@
 <script lang="ts">
-	// The Sheet's Setup tab, read only: service times (before and after the swap), the next
-	// swap date, who the coordinators are and any special services, as tables. Under it, "What's
-	// switched on" says in words what is on, off or not set up, and each row links to the card
-	// that changes it.
-	import { Button, Card, DataTable, EmptyState, SetupSteps } from '#lib/components/ui/index.js';
-	import SwitchSummary from '#lib/components/admin/SwitchSummary.svelte';
-	import type { Look, Row } from '#lib/components/admin/SwitchSummary.svelte';
-	import { AI_WORDS } from '#lib/search/ai-words.js';
+	// Rota setup: the Sheet's Setup tab: service times (before and after the swap), the next swap
+	// date, who the coordinators are and any special services, as tables. Coordinators (setup.edit)
+	// change the service names and times and the swap date, and add a special service, with Save
+	// buttons (nothing writes on a keystroke). Who the coordinators are stays in the Sheet: it
+	// decides who may sign in and who gets the coordinator emails. The hub's own switches are on
+	// the Switches tab (/admin/switches).
+	import { enhance } from '$app/forms';
+	import { untrack } from 'svelte';
+	import { Button, Card, DataTable, EmptyState, Field, Hidden } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import { splitCoordinators } from '#lib/coordinators.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
-	import PushAdminCard from '#lib/components/pwa/PushAdminCard.svelte';
-	import SearchSetup from '#lib/components/search/SearchSetup.svelte';
-	import { fmtAgo, fmtDay } from '../format.js';
+	import Notice from '#lib/components/content/Notice.svelte';
+	import { SETUP_KEYS } from '#lib/roster-edit.js';
+	import type { SetupKey } from '#lib/rota-types.js';
+	import { fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const flash = $derived(
+		form as { ok?: boolean; message?: string; field?: string; current?: string } | null
+	);
+
+	// What the Sheet holds, as the form's fields.
+	const base = $derived<Record<SetupKey, string>>({
+		service1Name: data.setup?.services[0]?.name ?? '',
+		service1Before: data.setup?.services[0]?.before ?? '',
+		service1After: data.setup?.services[0]?.after ?? '',
+		service2Name: data.setup?.services[1]?.name ?? '',
+		service2Before: data.setup?.services[1]?.before ?? '',
+		service2After: data.setup?.services[1]?.after ?? '',
+		swapDate: data.setup?.swapDate ?? ''
+	});
+	let vals = $state<Record<SetupKey, string>>({} as Record<SetupKey, string>);
+	// Sent back as `expected`: a change made in the Sheet meanwhile is refused, never overwritten.
+	let was = $state<Record<SetupKey, string>>({} as Record<SetupKey, string>);
+	// Follow the Sheet's copy only while nothing here is being edited.
+	$effect(() => {
+		const latest = base;
+		untrack(() => {
+			const dirty = SETUP_KEYS.some((k) => vals[k] !== undefined && vals[k] !== was[k]);
+			if (!dirty) {
+				vals = { ...latest };
+				was = { ...latest };
+			}
+		});
+	});
+	let busy = $state(false);
+	let problem = $state<{ field?: string; message: string } | null>(null);
+	const err = (k: SetupKey) => (problem?.field === k ? problem.message : null);
+	const names = $derived(data.setup?.services.map((s) => s.name) ?? []);
+
+	let sBusy = $state(false);
+	let sDate = $state('');
+	let sName = $state('');
+	let sTimes = $state('');
+	let sService = $state('0');
+	let sProblem = $state<{ field?: string; message: string } | null>(null);
+	const sErr = (f: string) => (sProblem?.field === f ? sProblem.message : null);
 
 	const coordinators = $derived(
 		splitCoordinators(data.setup?.coordinators).map((name) => ({ name }))
 	);
-
-	const cardOpen = (id: string) => data.cards.some((c) => c.id === id);
-	const aiLook = (f: 'ask' | 'meaning' | 'ocr'): { look: Look; word: string } => {
-		const s = data.search.ai.find((a) => a.feature === f);
-		if (s?.on) return { look: 'on', word: 'On' };
-		if (s?.wanted) return { look: 'waiting', word: 'Not set up' };
-		return { look: 'off', word: 'Off' };
-	};
-	const summaryWide = $derived(data.cards.length % 2 === 0);
-	const switched = $derived.by<Row[]>(() => {
-		const keys = data.push.keys;
-		const mode = data.push.mode;
-		const rows: Row[] = [
-			{
-				key: 'push',
-				sem: 'phone-push',
-				name: 'Phone notices',
-				...(!keys
-					? { look: 'waiting', word: 'Not set up' }
-					: mode === 'on'
-						? { look: 'on', word: 'On' }
-						: mode === 'test'
-							? { look: 'on', word: 'On for test only' }
-							: { look: 'off', word: 'Off' }),
-				href: '#push-card'
-			},
-			{
-				key: 'forms',
-				sem: 'act-report',
-				name: 'Forms in the hub',
-				...(data.formsInApp ? { look: 'on', word: 'On' } : { look: 'off', word: 'Off' }),
-				href: cardOpen('setup-forms') ? '#ss-setup-forms' : '/my/check-in'
-			},
-			{
-				key: 'emails',
-				sem: 'emails',
-				name: 'Short emails',
-				...(data.emailsTried
-					? { look: 'waiting', word: 'Being tried' }
-					: { look: 'off', word: 'Off' }),
-				href: cardOpen('setup-emails') ? '#ss-setup-emails' : '/admin/emails'
-			}
-		] as Row[];
-		for (const f of ['ask', 'meaning', 'ocr'] as const)
-			rows.push({
-				key: f,
-				sem: 'searches',
-				name: AI_WORDS[f].title,
-				...aiLook(f),
-				href: '#search'
-			});
-		rows.push({
-			key: 'here',
-			sem: 'confirm',
-			name: "I'm here at the booth",
-			...(data.arrivals ? { look: 'on', word: 'On' } : { look: 'off', word: 'Off' }),
-			href: data.arrivals ? '#booth-card' : '#push-card'
-		} as Row);
-		return rows;
-	});
 
 	type Svc = { name: string; before: string; after: string };
 	type Special = { service: string; when: string; times: string };
@@ -96,7 +78,15 @@
 	const whoCols: Column<{ name: string }>[] = [{ key: 'name', label: 'Name', type: 'person' }];
 </script>
 
-<ContentHeader status="Read only. Change these in the Setup tab of the Sheet." />
+<ContentHeader
+	status={data.canEdit
+		? 'Service times and the swap date can be changed here. The coordinators are changed in the Setup tab of the Sheet.'
+		: 'Read only. Change these in the Setup tab of the Sheet.'}
+/>
+
+{#if flash?.ok && flash.message}
+	<Notice>{flash.message} The page catches up with the Sheet in a few seconds.</Notice>
+{/if}
 
 {#if !data.setup}
 	<Card>
@@ -105,6 +95,157 @@
 		</EmptyState>
 	</Card>
 {:else}
+	{#if data.canEdit}
+		<div class="dash">
+			<Card class="s-6 m-12" sem="services" title="Change services and swap date" level={3}>
+				<form
+					method="POST"
+					action="?/setup"
+					class="stack"
+					use:enhance={() => {
+						busy = true;
+						problem = null;
+						return async ({ update, result }) => {
+							await update({ reset: false });
+							if (result.type === 'success') was = { ...vals };
+							if (result.type === 'failure') {
+								const d = result.data as { field?: string; message?: string; current?: string };
+								problem = { field: d.field, message: d.message ?? 'Could not save.' };
+								// "Save again to replace theirs": the next save expects what the Sheet holds now.
+								if (d.field && d.current !== undefined) was[d.field as SetupKey] = d.current;
+							}
+							busy = false;
+						};
+					}}
+				>
+					<Hidden
+						fields={Object.fromEntries(SETUP_KEYS.map((k) => ['expected_' + k, was[k] ?? '']))}
+					/>
+					{#if problem && !problem.field}<Notice bad>{problem.message}</Notice>{/if}
+					<Field
+						label="First service name"
+						id="su-name1"
+						name="service1Name"
+						bind:value={vals.service1Name}
+						error={err('service1Name')}
+						hint="A name the Roster's Services column still uses cannot be changed until those people are changed."
+					/>
+					<div class="form-row">
+						<Field
+							label="Before the swap"
+							id="su-b1"
+							name="service1Before"
+							bind:value={vals.service1Before}
+							error={err('service1Before')}
+							hint="Like 9:30 or 11:00 am"
+						/>
+						<Field
+							label="After the swap"
+							id="su-a1"
+							name="service1After"
+							bind:value={vals.service1After}
+							error={err('service1After')}
+						/>
+					</div>
+					<Field
+						label="Second service name"
+						id="su-name2"
+						name="service2Name"
+						bind:value={vals.service2Name}
+						error={err('service2Name')}
+					/>
+					<div class="form-row">
+						<Field
+							label="Before the swap"
+							id="su-b2"
+							name="service2Before"
+							bind:value={vals.service2Before}
+							error={err('service2Before')}
+						/>
+						<Field
+							label="After the swap"
+							id="su-a2"
+							name="service2After"
+							bind:value={vals.service2After}
+							error={err('service2After')}
+						/>
+					</div>
+					<Field
+						label="Swap date"
+						id="su-swap"
+						name="swapDate"
+						type="date"
+						bind:value={vals.swapDate}
+						error={err('swapDate')}
+						hint="Service times change from this Sunday."
+					/>
+					<div>
+						<Button type="submit" disabled={busy}>{busy ? 'Saving...' : 'Save changes'}</Button>
+					</div>
+				</form>
+			</Card>
+
+			<Card class="s-6 m-12" sem="specials" title="Add a special service" level={3}>
+				<form
+					method="POST"
+					action="?/special"
+					class="stack"
+					use:enhance={() => {
+						sBusy = true;
+						sProblem = null;
+						return async ({ update, result }) => {
+							await update({ reset: false });
+							if (result.type === 'success') sDate = sName = sTimes = '';
+							if (result.type === 'failure') {
+								const d = result.data as { field?: string; message?: string };
+								sProblem = { field: d.field, message: d.message ?? 'Could not add it.' };
+							}
+							sBusy = false;
+						};
+					}}
+				>
+					{#if sProblem && !sProblem.field}<Notice bad>{sProblem.message}</Notice>{/if}
+					<Field
+						label="Day"
+						id="sp-date"
+						name="date"
+						type="date"
+						bind:value={sDate}
+						error={sErr('date')}
+					/>
+					<Field
+						label="Name"
+						id="sp-name"
+						name="name"
+						bind:value={sName}
+						error={sErr('name')}
+						hint="Like: Christmas Eve"
+					/>
+					<Field
+						label="Times"
+						id="sp-times"
+						name="times"
+						optional
+						bind:value={sTimes}
+						hint="Like 7:00 pm, or 5:00 pm, 7:00 pm for two services. A Sunday needs one."
+					/>
+					<Field
+						label="Whose jobs are open"
+						id="sp-service"
+						name="service"
+						type="select"
+						options={names.map((n, i) => ({ value: String(i), label: n }))}
+						bind:value={sService}
+					/>
+					<div>
+						<Button type="submit" disabled={sBusy}>
+							{sBusy ? 'Adding...' : 'Add to the Schedule'}
+						</Button>
+					</div>
+				</form>
+			</Card>
+		</div>
+	{/if}
 	<div class="dash">
 		<Card
 			tour="setup-services"
@@ -155,6 +296,7 @@
 		<Card
 			class="s-6 m-12"
 			sem="specials"
+			tour="setup-specials"
 			title="Special services"
 			level={3}
 			figure={data.setup.specials.length}
@@ -176,46 +318,3 @@
 		</Card>
 	</div>
 {/if}
-
-<div class="dash" data-tour="setup-more">
-	<!-- With an odd number of switch cards the summary takes the free half of a row, so no card
-	     runs alone across the page; otherwise it spans the row with its rows in two columns. -->
-	<Card
-		class={summaryWide ? 's-12 m-12' : 's-6 m-12'}
-		sem="confirm"
-		title="What's switched on"
-		level={3}
-	>
-		<SwitchSummary rows={switched} wide={summaryWide} />
-	</Card>
-	{#each data.cards as c (c.id)}
-		<SetupSteps
-			class="s-6 m-12"
-			id={c.id}
-			title={c.title}
-			lede={c.lede}
-			steps={c.steps}
-			dismissAction="/admin/setup?/setupAway"
-		/>
-	{/each}
-	<SearchSetup
-		units={data.search.units}
-		built={data.search.builtAt ? fmtAgo(data.search.builtAt, Date.now()).toLowerCase() : ''}
-		ai={data.search.ai}
-		canReindex={data.search.canReindex}
-		canSwitch={data.search.canSwitch}
-		message={form?.message ?? null}
-	/>
-	<PushAdminCard class="s-12 m-12" push={data.push} />
-	{#if data.arrivals}
-		<Card class="s-12 m-12" sem="confirm" title="Booth check-in code" titleId="booth-card" pad="lg">
-			<p>
-				A code to print and put up in the booth. Scanning it opens the I'm here page; the person
-				still signs in and taps the button.
-			</p>
-			<Button variant="secondary" icon="print" href="/admin/setup/booth-code">
-				Open the printable code
-			</Button>
-		</Card>
-	{/if}
-</div>

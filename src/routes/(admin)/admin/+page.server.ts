@@ -21,6 +21,7 @@ import { approveSwap, refuseSwap, swapsForAdmin } from '#lib/server/swaps.js';
 import { countClipsWaiting } from '#lib/server/social-clips.js';
 import { requestPull } from '#lib/server/sync.js';
 import { repeatedMisses } from '#lib/server/search/loop.js';
+import { repeatedGaps } from '#lib/server/search/ask-feedback.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
 import { interestsForQueue } from '#lib/server/interests.js';
 import { coordinatorWeek } from '#lib/server/coordinator-week.js';
@@ -47,6 +48,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		faults,
 		backup,
 		misses,
+		gaps,
 		noGuardian,
 		swaps,
 		flags,
@@ -69,6 +71,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		backupStatus(env.DB),
 		// Searches several people made and found nothing for (search.manage).
 		can(locals.roles, 'search.manage') ? repeatedMisses(env.DB, today) : [],
+		// Questions the answer card did not help with on three or more devices (search.manage).
+		can(locals.roles, 'search.manage') ? repeatedGaps(env.DB, today) : [],
 		// Under-18s with no guardian contact (minors.read).
 		can(locals.roles, 'minors.read') ? withoutGuardian(env.DB, today) : [],
 		// Agreed swaps waiting for approval (swaps.approve).
@@ -108,6 +112,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		feedback,
 		faults,
 		misses,
+		gaps,
 		backup,
 		noGuardian,
 		swaps,

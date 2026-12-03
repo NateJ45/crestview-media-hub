@@ -18,7 +18,7 @@ export function modulesFor(input: HomeInput): HomeModule[] {
 		const view = defOf(id)?.build(input, persona);
 		return view ? [{ id, view }] : [];
 	});
-	return withoutRepeats(noteRises(built));
+	return withoutRepeats(noteRises(resumeUp(built)));
 }
 
 /**
@@ -35,6 +35,20 @@ function noteRises(modules: HomeModule[]): HomeModule[] {
 		rest.findIndex((m) => m.id === 'greeting')
 	);
 	return [...rest.slice(0, after + 1), modules[i], ...rest.slice(after + 1)];
+}
+
+/**
+ * Something unfinished is what a person most wants on home: whenever the resume card has an
+ * item it rides up to just under the ticket (or the greeting), whatever the persona's order.
+ */
+function resumeUp(modules: HomeModule[]): HomeModule[] {
+	const i = modules.findIndex((m) => m.view.kind === 'resume' && m.view.resume);
+	if (i < 0) return modules;
+	const rest = modules.filter((_, k) => k !== i);
+	const at = rest.findIndex((m) => m.id === 'next');
+	const after = at >= 0 ? at : rest.findIndex((m) => m.id === 'greeting');
+	rest.splice(after + 1, 0, modules[i]);
+	return rest;
 }
 
 /**

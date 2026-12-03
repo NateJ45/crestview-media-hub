@@ -260,6 +260,7 @@
 		background: color-mix(in srgb, var(--c) 55%, var(--sf));
 		transform-origin: bottom;
 		animation: grow var(--dur-3) var(--ease-out) both;
+		transition: height var(--dur-move) var(--ease-out);
 		animation-delay: calc(var(--i) * 30ms);
 	}
 	.current .bar,
@@ -347,6 +348,16 @@
 	@media (prefers-reduced-motion: reduce) {
 		.bar {
 			animation: none;
+			transition: none;
 		}
+	}
+	/* Dashboards build in (DESIGN.md): the first visit grows the bars from the baseline in turn
+	   after the card rises; later visits draw them at once. */
+	:global(html[data-build='in']) .bar {
+		animation: grow var(--build-draw) var(--ease-out) backwards;
+		animation-delay: calc(var(--bd, 0ms) + var(--build-data) + var(--i) * 40ms);
+	}
+	:global(html[data-build='still']) .bar {
+		animation: none;
 	}
 </style>
