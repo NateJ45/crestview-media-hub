@@ -4,10 +4,12 @@
 	// the step reached. Self-contained on purpose, so the live Sunday mode can put it in a
 	// Sheet without changes: it takes a deck from loadPanicDeck, posts to its own endpoint and
 	// lays out by the width of its box, not the window (docs/DESIGN.md "Panic cards").
+	// Two props are the help door's only (`/my/help`): `foldOthers` (the cards for other jobs
+	// fold under one row) and `dockOutcome` (under 1024px the outcome lives in the docked bar).
 	import { tick } from 'svelte';
-	import { Button, EmptyState } from '#lib/components/ui/index.js';
+	import { ActionBar, Button, EmptyState } from '#lib/components/ui/index.js';
 	import { jobWords } from '#lib/gear.js';
-	import { rise } from '#lib/motion.js';
+	import { expand, rise } from '#lib/motion.js';
 	import type { PanicCardView, PanicDeck, PanicOutcome } from '#lib/panic.js';
 	import Icon from '../Icon.svelte';
 	import PanicCard from './PanicCard.svelte';
@@ -18,7 +20,9 @@
 		reportUrl = '/my/help/report',
 		report,
 		onselect,
-		walkHref
+		walkHref,
+		foldOthers = false,
+		dockOutcome = false
 	}: {
 		deck: PanicDeck;
 		/** The slug of a card to open straight away. */
@@ -31,6 +35,12 @@
 		onselect?: (slug: string | null) => void;
 		/** Where "Walk me through it" goes for a card; left out (the live sheet), no button. */
 		walkHref?: (slug: string) => string;
+		/** Cards outside the viewer's jobs and "Any job" fold under "Other jobs, n"; own-job
+		 *  cards are compact rows. The help door only. */
+		foldOthers?: boolean;
+		/** Under 1024px, while a card is open, the outcome pair and "Is it stopping you?" sit in
+		 *  the one docked action bar. The help door only, never inside a sheet. */
+		dockOutcome?: boolean;
 	} = $props();
 
 	let picked = $state<string | null>(null);
@@ -39,6 +49,7 @@
 	let asking = $state(false);
 	let busy = $state(false);
 	let result = $state<{ ok: boolean; message: string; fixed: boolean } | null>(null);
+	let showOthers = $state(false);
 	let pane = $state<HTMLElement>();
 	let list = $state<HTMLElement>();
 	const uid = $props.id();
@@ -53,13 +64,21 @@
 	const card = $derived<PanicCardView | null>(deck.cards.find((c) => c.slug === picked) ?? null);
 	const anyDraft = $derived(deck.cards.some((c) => c.draft));
 	const mine = $derived(deck.cards.filter((c) => c.job && deck.jobs.includes(c.job)));
-	const others = $derived(deck.cards.filter((c) => !mine.includes(c)));
+	// Folding: "Any job" cards ride with your own; only a viewer who has jobs folds the rest.
+	const folding = $derived(foldOthers && deck.jobs.length > 0);
+	const own = $derived(folding ? deck.cards.filter((c) => !c.job || mine.includes(c)) : mine);
+	const folded = $derived(folding ? deck.cards.filter((c) => !own.includes(c)) : []);
+	const others = $derived(folding ? [] : deck.cards.filter((c) => !own.includes(c)));
 	const groups = $derived(
 		[
-			{ title: `Your job: ${deck.jobs.map(jobWords).join(' and ')}`, cards: mine },
-			{ title: mine.length ? 'Everything else' : 'What is wrong?', cards: others }
+			{ title: `Your job: ${deck.jobs.map(jobWords).join(' and ')}`, cards: own },
+			{ title: own.length ? 'Everything else' : 'What is wrong?', cards: others }
 		].filter((g) => g.cards.length)
 	);
+	// A card opened from a link keeps its own row in view.
+	$effect(() => {
+		if (picked && folded.some((c) => c.slug === picked)) showOthers = true;
+	});
 
 	async function open(slug: string | null) {
 		const from = picked;
@@ -110,7 +129,32 @@
 		asking = false;
 		result = { ...r, fixed };
 	}
+
+	function stillBroken() {
+		asking = true;
+		result = null;
+	}
 </script>
+
+{#snippet row(c: PanicCardView)}
+	<li>
+		<button
+			type="button"
+			class="sym sweep"
+			class:compact={foldOthers}
+			data-slug={c.slug}
+			aria-current={c.slug === picked ? 'true' : undefined}
+			style:--jobc={c.job ? `var(--${c.job}solid)` : 'var(--sky)'}
+			onclick={() => open(c.slug)}
+		>
+			<span class="words">
+				<span class="t">{c.title}</span>
+				<span class="j">{jobWords(c.job)}</span>
+			</span>
+			<Icon name="chevron" size={22} />
+		</button>
+	</li>
+{/snippet}
 
 <div class="deck">
 	{#if deck.cards.length === 0}
@@ -124,26 +168,26 @@
 				{#each groups as g, gi (g.title)}
 					<h2 class="group" id="{uid}-g{gi}">{g.title}</h2>
 					<ul aria-labelledby="{uid}-g{gi}">
-						{#each g.cards as c (c.slug)}
-							<li>
-								<button
-									type="button"
-									class="sym sweep"
-									data-slug={c.slug}
-									aria-current={c.slug === picked ? 'true' : undefined}
-									style:--jobc={c.job ? `var(--${c.job}solid)` : 'var(--sky)'}
-									onclick={() => open(c.slug)}
-								>
-									<span class="words">
-										<span class="t">{c.title}</span>
-										<span class="j">{jobWords(c.job)}</span>
-									</span>
-									<Icon name="chevron" size={22} />
-								</button>
-							</li>
-						{/each}
+						{#each g.cards as c (c.slug)}{@render row(c)}{/each}
 					</ul>
 				{/each}
+				{#if folded.length}
+					<button
+						type="button"
+						class="more"
+						aria-expanded={showOthers}
+						aria-controls="{uid}-others"
+						onclick={() => (showOthers = !showOthers)}
+					>
+						<span>Other jobs, {folded.length}</span>
+						<span class="chev" class:on={showOthers}><Icon name="chevron" size={22} /></span>
+					</button>
+					{#if showOthers}
+						<ul id="{uid}-others" class="fold" aria-label="Other jobs" transition:expand>
+							{#each folded as c (c.slug)}{@render row(c)}{/each}
+						</ul>
+					{/if}
+				{/if}
 			</nav>
 
 			<div class="pane" bind:this={pane}>
@@ -168,7 +212,11 @@
 							{/if}
 							<PanicCard {card} tried={tried[card.slug] ?? []} ontry={toggle} />
 
-							<section class="end" aria-label="How did it go?">
+							<section
+								class="end"
+								class:idle={dockOutcome && !asking && !result}
+								aria-label="How did it go?"
+							>
 								{#if result?.ok}
 									<p class="done" role="status" in:rise>
 										<Icon name={result.fixed ? 'check' : 'alert'} size={26} />
@@ -179,34 +227,36 @@
 									</Button>
 								{:else if asking}
 									<div class="ask" in:rise>
-										<p class="q">Is it stopping you?</p>
-										<div class="pair">
-											<Button
-												type="button"
-												size="lg"
-												full
-												{busy}
-												onclick={() => outcome(false, true)}
-											>
-												Yes, it is stopping me
-											</Button>
-											<Button
-												type="button"
-												size="lg"
-												full
-												variant="secondary"
-												disabled={busy}
-												onclick={() => outcome(false, false)}
-											>
-												No, we can carry on
-											</Button>
+										<div class="askq" class:inline-only={dockOutcome}>
+											<p class="q">Is it stopping you?</p>
+											<div class="pair">
+												<Button
+													type="button"
+													size="lg"
+													full
+													{busy}
+													onclick={() => outcome(false, true)}
+												>
+													Yes, it is stopping me
+												</Button>
+												<Button
+													type="button"
+													size="lg"
+													full
+													variant="secondary"
+													disabled={busy}
+													onclick={() => outcome(false, false)}
+												>
+													No, we can carry on
+												</Button>
+											</div>
 										</div>
 										<Button type="button" variant="quiet" onclick={() => (asking = false)}>
 											Not yet, keep trying
 										</Button>
 									</div>
 								{:else}
-									<div class="pair">
+									<div class="pair" class:inline-only={dockOutcome}>
 										<Button
 											type="button"
 											size="lg"
@@ -221,13 +271,10 @@
 											type="button"
 											size="lg"
 											full
-											variant="danger"
-											icon="alert"
+											variant="secondary"
+											icon="arrow-right"
 											disabled={busy}
-											onclick={() => {
-												asking = true;
-												result = null;
-											}}
+											onclick={stillBroken}
 										>
 											Still broken
 										</Button>
@@ -247,6 +294,20 @@
 				{/if}
 			</div>
 		</div>
+		{#if dockOutcome && card && !result?.ok}
+			<!-- Under 1024px the outcome lives in the docked bar; from 1024px the card holds it. -->
+			<ActionBar
+				desktop="hide"
+				label="How did it go?"
+				note={asking ? 'Is it stopping you?' : undefined}
+				primary={asking
+					? { label: 'Yes, it is stopping me', busy, onclick: () => outcome(false, true) }
+					: { label: 'This fixed it', icon: 'check', busy, onclick: () => outcome(true, false) }}
+				secondary={asking
+					? { label: 'No, we can carry on', disabled: busy, onclick: () => outcome(false, false) }
+					: { label: 'Still broken', icon: 'arrow-right', disabled: busy, onclick: stillBroken }}
+			/>
+		{/if}
 	{/if}
 </div>
 
@@ -313,6 +374,14 @@
 			box-shadow var(--dur-2) var(--ease-out),
 			transform var(--dur-1) var(--press);
 	}
+	/* The help door's phone rows: the title, the job edge, the chevron, nothing taller. */
+	.sym.compact {
+		min-height: var(--btn-h-lg);
+		padding-block: var(--s-2);
+	}
+	.sym.compact .t {
+		font-size: var(--t-md);
+	}
 	.sym:focus-visible {
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
@@ -337,6 +406,39 @@
 		font-size: var(--t-sm);
 		color: var(--ink2);
 	}
+	/* "Other jobs, 12": one quiet row that opens the rest in place. */
+	.more {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		min-height: var(--btn-h-lg);
+		padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4);
+		border: 1px dashed var(--ln);
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: var(--ink2);
+		font: inherit;
+		font-weight: var(--w-semi);
+		text-align: left;
+		cursor: pointer;
+	}
+	.more:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.chev {
+		display: inline-flex;
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.chev.on {
+		transform: rotate(90deg);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.chev {
+			transition: none;
+		}
+	}
 	.pane {
 		min-width: 0;
 	}
@@ -357,6 +459,11 @@
 		flex-direction: column;
 		gap: var(--s-3);
 	}
+	.askq {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+	}
 	.q {
 		margin: 0;
 		font-size: var(--t-lg);
@@ -366,6 +473,15 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 		gap: var(--s-3);
+	}
+	/* With the docked bar (dockOutcome) the pair lives there under 1024px. */
+	@media (max-width: 1023.98px) {
+		.inline-only {
+			display: none;
+		}
+		.end.idle {
+			display: none;
+		}
 	}
 	.done {
 		display: flex;

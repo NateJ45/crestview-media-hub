@@ -1525,6 +1525,40 @@
 		align-items: center;
 		gap: var(--s-2);
 	}
+	/* A thumb in a dim booth: Previous and Next are the large control (56px, 64px in Large
+	   text) on touch; the item text takes the rest of the row. */
+	@media (pointer: coarse) {
+		/* The text gives way to the buttons, never the other way round. */
+		.dock-main {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.dock-top {
+			min-width: 0;
+		}
+		/* Large text: the title gets its own two lines; the kind is on the tile above. */
+		:global(:root[data-text='large']) .dock-top {
+			flex-wrap: wrap;
+			gap: 0 var(--s-2);
+		}
+		:global(:root[data-text='large']) .dock-title {
+			flex: 1 0 100%;
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			white-space: normal;
+		}
+		:global(:root[data-text='large']) .dock-kind {
+			display: none;
+		}
+		.dock-btns .pbtn.icon {
+			flex: none;
+			width: var(--btn-h-xl);
+			min-width: var(--btn-h-xl);
+			height: var(--btn-h-xl);
+			min-height: var(--btn-h-xl);
+		}
+	}
 	.dock-more {
 		position: absolute;
 		left: 0;
