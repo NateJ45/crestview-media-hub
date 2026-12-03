@@ -5,12 +5,14 @@
 	// It emails the coordinators, so it never offers an Undo.
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Button, Field, FormLayout, JobCell } from '#lib/components/ui/index.js';
+	import { Button, Field, FormLayout } from '#lib/components/ui/index.js';
+	import NoteFold from '#lib/components/team/NoteFold.svelte';
+	import SundayEcho from '#lib/components/team/SundayEcho.svelte';
 	import type { SlotKey } from '#lib/rota-types.js';
 	import type { CoverName } from '#lib/server/requests.js';
 	import CoverPicker from '#lib/components/CoverPicker.svelte';
 	import { rise } from '#lib/motion.js';
-	import { longDate, withAmPm } from '#lib/team.js';
+	import { withAmPm } from '#lib/team.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 
 	let {
@@ -109,26 +111,8 @@
 		<FormLayout sticky={!!onclose}>
 			<p class="p">That's fine. We'll find someone to cover.</p>
 
-			<dl class="box">
-				<div>
-					<dt>Date</dt>
-					<dd>{longDate(card.date)}</dd>
-				</div>
-				<div>
-					<dt>Service</dt>
-					<dd>{serviceLine}</dd>
-				</div>
-				<div>
-					<dt>Your job</dt>
-					<dd class="jobs">
-						{#each card.jobs as j (j.slot)}
-							<JobCell job={j.tone} name={j.role} />
-						{:else}
-							None
-						{/each}
-					</dd>
-				</div>
-			</dl>
+			<!-- Exactly what is being changed, in one compact row. -->
+			<SundayEcho date={card.date} service={serviceLine} jobs={card.jobs} />
 
 			{#if problem}
 				<div class="note-bad" role="alert" transition:rise={{ duration: 140 }}>
@@ -140,25 +124,30 @@
 			<CoverPicker id={card.id} jobs={card.jobs} {cover} bind:agreed />
 
 			<input type="hidden" name="id" value={card.id} />
-			<Field
-				label="Anything we should know? (optional)"
-				id="cmi-note-{card.id}"
-				name="note"
-				type="textarea"
-				rows={3}
-				maxlength={500}
-				hint="For example: I could do the 9:00 instead"
-				bind:value={note}
-			/>
+			<NoteFold open={!!result?.note}>
+				<Field
+					label="Anything we should know?"
+					id="cmi-note-{card.id}"
+					name="note"
+					type="textarea"
+					rows={3}
+					maxlength={500}
+					hint="For example: I could do the 9:00 instead"
+					bind:value={note}
+				/>
+			</NoteFold>
 
+			<!-- The foot of the sheet (sticky there) or of the page's form: what sending does, then
+			     the send and the gentler way out, which only closes. -->
 			{#snippet actions()}
+				<p class="sum">The leaders get an email with this.</p>
 				<Button type="submit" size="lg" {busy} disabled={!card.jobs.length}>
 					Tell the leaders
 				</Button>
 				{#if onclose}
-					<Button variant="quiet" onclick={onclose}>I can make it after all</Button>
+					<Button variant="quiet" size="lg" onclick={onclose}>I can make it after all</Button>
 				{:else}
-					<Button variant="quiet" href="/my">I can make it after all</Button>
+					<Button variant="quiet" size="lg" href="/my">I can make it after all</Button>
 				{/if}
 			{/snippet}
 		</FormLayout>
@@ -170,29 +159,12 @@
 		margin: 0;
 		color: var(--ink2);
 	}
-	.box {
+	/* One line over the buttons: what pressing send does. */
+	.sum {
+		flex-basis: 100%;
 		margin: 0;
-		display: grid;
-		gap: var(--s-2);
-	}
-	.box > div {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
-		align-items: center;
-		gap: var(--s-1) var(--s-4);
-	}
-	dt {
-		color: var(--ink3);
-	}
-	dd {
-		margin: 0;
-		font-weight: var(--w-semi);
-	}
-	.jobs {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-3);
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.done {
 		display: flex;

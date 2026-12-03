@@ -4,6 +4,7 @@
 	import { Sheet } from '#lib/components/ui/index.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 	import type { CoverMap } from '#lib/server/requests.js';
+	import { dayDate } from '#lib/team.js';
 	import CantMakeItForm from './CantMakeItForm.svelte';
 
 	let {
@@ -29,7 +30,14 @@
 	});
 </script>
 
-<Sheet bind:open title={sent ? 'Thanks for telling us' : "Can't make it?"}>
+<Sheet
+	bind:open
+	title={sent
+		? 'Thanks for telling us'
+		: shown
+			? `Can't make ${dayDate(shown.date)}?`
+			: "Can't make it?"}
+>
 	{#if shown}
 		{#key shown.id}
 			<CantMakeItForm

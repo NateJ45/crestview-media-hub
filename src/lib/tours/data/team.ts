@@ -8,7 +8,9 @@ export const teamTours: Tour[] = [
 		// 2: lighter My Sundays (ACADEMY-PLAN phase 5): dates and the calendar are in My details.
 		// 3: the home base (TEAMS-PLAN step 4a): "What is new" and "Your team this week" cards, shown
 		// only while the hub setting teamFocus is on (a step whose target is absent is left out).
-		version: 3,
+		// 4: phone-first pass (UI unity wave 2.1): away dates are one tap away under "Your next
+		// Sundays" ("Away on a Sunday?"), so the last step is about the calendar only.
+		version: 4,
 		kind: 'page',
 		name: 'My Sundays',
 		cap: 'team.enter',
@@ -52,8 +54,8 @@ export const teamTours: Tour[] = [
 			},
 			{
 				target: 'my-more',
-				title: 'Dates and calendar',
-				body: 'The days you are away and your calendar are in My details.',
+				title: 'Your calendar',
+				body: 'Your calendar is in My details.',
 				place: 'top'
 			}
 		]
@@ -544,7 +546,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'availability',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Days you are away',
 		cap: 'team.enter',
@@ -578,7 +580,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'swap',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Offering a swap',
 		cap: 'swaps.use',
@@ -593,7 +595,7 @@ export const teamTours: Tour[] = [
 			{
 				target: 'swap-people',
 				title: 'Who could take it',
-				body: 'Ask one person, or offer it to everyone trained.',
+				body: 'Pick one of their Sundays, then send the ask. Or offer it to everyone trained.',
 				place: 'top'
 			},
 			{

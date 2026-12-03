@@ -1,7 +1,14 @@
 // "Get set up" over the real migrations (node:sqlite): steps are kept per person, only ever
 // added, and the card goes once every step it offers is done or the person says "Not now".
 import { beforeEach, describe, expect, it } from 'vitest';
-import { firstRunSteps, isFirstRunStep, showFirstRun } from '#lib/first-run.js';
+import {
+	FIRST_RUN_GROUPS,
+	FIRST_RUN_STEPS,
+	firstRunSteps,
+	isFirstRunStep,
+	minutesWord,
+	showFirstRun
+} from '#lib/first-run.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { dismissFirstRun, firstRunFor, markStep, resetFirstRun } from './first-run';
 
@@ -11,6 +18,31 @@ beforeEach(() => {
 });
 
 describe('first run', () => {
+	it('lists "Start here" before "Make it yours", each step with a time', () => {
+		expect(FIRST_RUN_GROUPS.map((g) => g.title)).toEqual(['Start here', 'Make it yours']);
+		expect(FIRST_RUN_STEPS.filter((s) => s.group === 'start').map((s) => s.id)).toEqual([
+			'tour',
+			'profile',
+			'learn'
+		]);
+		expect(FIRST_RUN_STEPS.filter((s) => s.group === 'yours').map((s) => s.id)).toEqual([
+			'appearance',
+			'calendar',
+			'home-screen'
+		]);
+		// The groups are in card order: no "yours" step before a "start" one.
+		const order = FIRST_RUN_STEPS.map((s) => s.group);
+		expect(order.lastIndexOf('start')).toBeLessThan(order.indexOf('yours'));
+		expect(FIRST_RUN_STEPS.every((s) => s.minutes > 0)).toBe(true);
+		expect(minutesWord(2)).toBe('2 min');
+	});
+
+	it('counts a skipped step like a done one: the card still goes', async () => {
+		// "Skip" posts the same step as doing it; nobody is left with a card that never finishes.
+		for (const s of firstRunSteps(true)) await markStep(db, 'Pat', s.id);
+		expect(showFirstRun(await firstRunFor(db, 'Pat'), true)).toBe(false);
+	});
+
 	it('starts empty and shows the card', async () => {
 		const s = await firstRunFor(db, 'Pat');
 		expect(s).toEqual({ done: [], dismissed: false });

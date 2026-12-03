@@ -5,8 +5,10 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import GoNotice from '#lib/components/go/GoNotice.svelte';
 	import GoPage from '#lib/components/go/GoPage.svelte';
-	import { Badge, Button, Card, Field } from '#lib/components/ui/index.js';
-	import { longDate, withAmPm } from '#lib/team.js';
+	import NoteFold from '#lib/components/team/NoteFold.svelte';
+	import SundayEcho from '#lib/components/team/SundayEcho.svelte';
+	import { ActionBar, Card, Field } from '#lib/components/ui/index.js';
+	import { dayDate, longDate, withAmPm } from '#lib/team.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import type { PageProps } from './$types';
 
@@ -58,27 +60,22 @@
 	<GoPage viewer={data.viewer}>
 		<Card pad="lg" label="Can't make it">
 			<div class="lead">
-				<h1>Can't make {longDate(c.date)}?</h1>
+				<h1>
+					Can't make {dayDate(c.date)}?<span class="visually-hidden"> ({longDate(c.date)})</span>
+				</h1>
 				<p class="sub">That's fine. We'll find someone to cover.</p>
 
-				<dl class="box">
-					<div>
-						<dt>Your job</dt>
-						<dd class="jobs">
-							{#each c.jobs as j (j.slot)}<Badge tone={j.tone}>{j.role}</Badge>{/each}
-						</dd>
-					</div>
-					{#if c.jobs[0]}
-						<div>
-							<dt>Service</dt>
-							<dd>
-								{c.special && c.note ? c.note : c.jobs[0].service}{c.jobs[0].time
-									? `, ${withAmPm(c.jobs[0].time)}`
-									: ''}
-							</dd>
-						</div>
-					{/if}
-				</dl>
+				<!-- The same compact row the hub's own sheet shows. -->
+				<SundayEcho
+					date={c.date}
+					service={c.special && c.note
+						? c.note
+						: c.jobs
+								.map((j) => `${j.service}${j.time ? `, ${withAmPm(j.time)}` : ''}`)
+								.filter((v, i, a) => a.indexOf(v) === i)
+								.join('; ')}
+					jobs={c.jobs}
+				/>
 
 				{#if problem}
 					<div class="bad" role="alert">
@@ -89,26 +86,40 @@
 
 				<form
 					method="POST"
+					id="go-cant-form"
 					class="form"
 					use:busyEnhance={{ busy: (b) => (sending = b), reset: false }}
 				>
 					<CoverPicker id="go-cant" jobs={c.jobs} cover={data.cover} bind:agreed />
-					<Field
-						label="Anything we should know? (optional)"
-						id="go-cant-note"
-						hint="For example: I could do the 9:00 instead"
-					>
-						{#snippet children(a)}
-							<textarea class="input" name="note" rows="3" maxlength="500" {...a}>{typed}</textarea>
-						{/snippet}
-					</Field>
-					<Button type="submit" size="lg" full busy={sending}>
-						Tell the leaders I can't make it
-					</Button>
+					<NoteFold open={!!typed}>
+						<Field
+							label="Anything we should know?"
+							id="go-cant-note"
+							hint="For example: I could do the 9:00 instead"
+						>
+							{#snippet children(a)}
+								<textarea class="input" name="note" rows="3" maxlength="500" {...a}
+									>{typed}</textarea
+								>
+							{/snippet}
+						</Field>
+					</NoteFold>
 				</form>
-				{#if data.backHref}
-					<Button variant="quiet" full href={data.backHref}>Go back, I'll be there</Button>
-				{/if}
+				<!-- Docked by the thumb on a phone, a plain row from 1024px. The button belongs to
+				     the form by id, so it sends without scripts too. -->
+				<ActionBar
+					desktop="inline"
+					note="The leaders get an email with this."
+					primary={{
+						label: 'Tell the leaders',
+						type: 'submit',
+						form: 'go-cant-form',
+						busy: sending
+					}}
+					secondary={data.backHref
+						? { label: 'I can make it after all', href: data.backHref }
+						: undefined}
+				/>
 			</div>
 		</Card>
 	</GoPage>
@@ -151,36 +162,6 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-	}
-	.box {
-		margin: 0;
-		border-radius: var(--r-sm);
-		background: var(--sf2);
-		padding: var(--s-2) var(--s-4);
-	}
-	.box > div {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
-		gap: var(--s-1) var(--s-4);
-		padding: var(--s-3) 0;
-	}
-	.box > div + div {
-		border-top: 1px solid var(--ln);
-	}
-	dt {
-		color: var(--ink2);
-	}
-	dd {
-		margin: 0;
-		font-weight: var(--w-semi);
-		text-align: right;
-	}
-	.jobs {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
-		justify-content: flex-end;
 	}
 	textarea {
 		resize: vertical;

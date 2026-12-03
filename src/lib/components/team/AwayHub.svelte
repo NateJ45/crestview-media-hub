@@ -1,11 +1,23 @@
 <script lang="ts">
 	// "When I can't serve" while the hub holds away dates (AWAY_HUB on, README "Away dates in
-	// the hub"): tiles to mark or take back, a stretch, "never" weeks and the person's own times
-	// away. Each form posts its own action on the page; the server saves to the hub first, then
-	// the Sheet. The check-in answers (how often, which service) still need FORMS_IN_APP.
+	// the hub"). Two views (the page's chips): "Days away" (tiles to mark or take back, then two
+	// summary rows, "Away for a while" and "Never these weeks", each opening a sheet with Clear
+	// and Save, then "My times away", always shown) and "How often" (the check-in answers, which
+	// still need FORMS_IN_APP). One docked save per view: "Save 2 days" for the tiles, "Send to
+	// the rota" for how often. Same actions and fields as before; the server saves to the hub
+	// first, then the Sheet.
 	import { untrack } from 'svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
-	import { AutoGrid, Button, Card, Field } from '#lib/components/ui/index.js';
+	import {
+		ActionBar,
+		AutoGrid,
+		Button,
+		Card,
+		EmptyState,
+		Field,
+		ListRow,
+		Sheet
+	} from '#lib/components/ui/index.js';
 	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
 	import ChoiceGroup from '#lib/components/ChoiceGroup.svelte';
 	import AvailabilityTile from '#lib/components/team/AvailabilityTile.svelte';
@@ -36,9 +48,12 @@
 	let {
 		data,
 		form,
+		view = 'days',
 		changed = $bindable(0)
 	}: {
 		data: Data;
+		/** Which of the two views is showing ("How often" only while the check-in is on). */
+		view?: 'days' | 'often';
 		/** The page's form answer (the check-in's refusal shows under its button). */
 		form: { message?: string; input?: unknown } | null | undefined;
 		/** Tiles picked and not saved yet, for the page header. */
@@ -77,7 +92,26 @@
 		from = '';
 		to = '';
 		week = '0';
+		stretchOpen = false;
 	}
+	let stretchOpen = $state(false);
+	let weeksOpen = $state(false);
+	// The sheet's ticks start from what is saved each time it opens.
+	function openWeeks() {
+		never = [...data.never];
+		weeksOpen = true;
+	}
+	const neverWords = $derived(
+		data.never.length
+			? `Never: ${data.never.map((w) => `${w} Sundays`).join(', ')}`
+			: 'No weeks ruled out'
+	);
+	const dayCount = $derived(
+		picked.length
+			? `Save ${picked.length} ${picked.length === 1 ? 'day' : 'days'}`
+			: 'Save these days'
+	);
+	const showOften = $derived(view === 'often' && data.on);
 	const serviceWords = (v: string) =>
 		v === 'Both'
 			? 'Both services'
@@ -86,40 +120,79 @@
 				: `${v} service`;
 </script>
 
-<form
-	class="stack"
-	method="POST"
-	action="?/days"
-	use:busyEnhance={{ busy: (b) => (busyDays = b), toast: true, after: afterDays }}
->
-	<AutoGrid as="ul" min="9.5rem" label="The next Sundays" tour="away-tiles">
-		{#each data.tiles as t (t.date)}
-			<li>
-				<AvailabilityTile
-					tile={t}
-					on
-					hub
-					marked={picked.includes(t.date)}
-					back={backs.includes(t.date)}
-					sent={false}
-					never={!!t.week && data.never.includes(t.week)}
-					ontoggle={() => (picked = toggle(picked, t.date))}
-					onback={() => (backs = toggle(backs, t.date))}
-				/>
-			</li>
-		{/each}
-	</AutoGrid>
-	<div class="save-row">
-		<p class="fine">Tap a Sunday to mark it, tap an away one to take it back.</p>
-		<Button type="submit" icon="check" busy={busyDays} disabled={!picked.length && !backs.length}>
-			Save these days
-		</Button>
-	</div>
-</form>
-
-<div class="dash">
-	<Card class="s-6 m-12" title="Away for a while" sem="dates" tour="away-stretch">
+{#if !showOften}
+	<div class="days">
 		<form
+			id="away-days"
+			class="stack"
+			method="POST"
+			action="?/days"
+			use:busyEnhance={{ busy: (b) => (busyDays = b), toast: true, after: afterDays }}
+		>
+			<AutoGrid as="ul" min="9.5rem" label="The next Sundays" tour="away-tiles">
+				{#each data.tiles as t (t.date)}
+					<li>
+						<AvailabilityTile
+							tile={t}
+							on
+							hub
+							marked={picked.includes(t.date)}
+							back={backs.includes(t.date)}
+							sent={false}
+							never={!!t.week && data.never.includes(t.week)}
+							ontoggle={() => (picked = toggle(picked, t.date))}
+							onback={() => (backs = toggle(backs, t.date))}
+						/>
+					</li>
+				{/each}
+			</AutoGrid>
+			<p class="fine">Tap a Sunday to mark it, tap an away one to take it back.</p>
+			<!-- Without scripts there is no docked bar: the form keeps its own button. -->
+			<p class="nojs"><Button type="submit" icon="check">Save these days</Button></p>
+		</form>
+
+		<div class="side stack">
+			<Card title="Longer or regular" sem="dates" pad="flush" tour="never-weeks">
+				<ul class="ui-list">
+					<ListRow
+						title="Away for a while"
+						meta="Pick a first and last day"
+						onclick={() => (stretchOpen = true)}
+					/>
+					<ListRow title="Never these weeks" meta={neverWords} onclick={openWeeks} />
+				</ul>
+			</Card>
+			<Card
+				title="My times away"
+				sem="dates"
+				figure={data.mine.length || undefined}
+				pad={data.mine.length ? 'md' : 'line'}
+			>
+				{#if data.mine.length}
+					<ul class="mine">
+						{#each data.mine as m (m.id)}
+							<li>
+								<span class="what">
+									<strong>{m.what}</strong>
+									{#if m.waiting}<small>Not on the rota Sheet yet</small>{/if}
+								</span>
+								<form method="POST" action="?/end" use:busyEnhance={{ toast: true }}>
+									<input type="hidden" name="id" value={m.id} />
+									<Button type="submit" size="sm" variant="quiet" icon="close">Take back</Button>
+								</form>
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<EmptyState variant="line" title="Nothing marked" />
+				{/if}
+			</Card>
+		</div>
+	</div>
+
+	<Sheet bind:open={stretchOpen} title="Away for a while">
+		<form
+			id="away-stretch"
 			class="stack"
 			method="POST"
 			action="?/stretch"
@@ -156,20 +229,40 @@
 					bind:value={week}
 				/>
 			</AutoGrid>
-			<div class="save-row">
-				<p class="fine">
-					Up to {data.stretchMax} days at a time. Any job you hold stays yours.
-				</p>
-				<Button type="submit" icon="check" busy={busyStretch} disabled={!from || !to}>Save</Button>
-			</div>
+			<p class="fine">Up to {data.stretchMax} days at a time. Any job you hold stays yours.</p>
 		</form>
-	</Card>
-	<Card class="s-6 m-12" title="Never these weeks" sem="dates" tour="never-weeks">
+		{#snippet footer()}
+			<Button
+				variant="secondary"
+				disabled={busyStretch || (!from && !to && week === '0')}
+				onclick={() => {
+					from = '';
+					to = '';
+					week = '0';
+				}}
+			>
+				Clear
+			</Button>
+			<Button type="submit" form="away-stretch" busy={busyStretch} disabled={!from || !to}>
+				Save
+			</Button>
+		{/snippet}
+	</Sheet>
+
+	<Sheet bind:open={weeksOpen} title="Never these weeks">
 		<form
+			id="away-weeks"
 			class="stack"
 			method="POST"
 			action="?/weeks"
-			use:busyEnhance={{ busy: (b) => (busyWeeks = b), toast: true, reset: false }}
+			use:busyEnhance={{
+				busy: (b) => (busyWeeks = b),
+				toast: true,
+				reset: false,
+				after: (r) => {
+					if (r.type === 'success') weeksOpen = false;
+				}
+			}}
 		>
 			<ChoiceGroup legend="Never on these Sundays of the month">
 				{#each data.neverWeeks as w (w)}
@@ -183,34 +276,25 @@
 					/>
 				{/each}
 			</ChoiceGroup>
-			<div class="save-row">
-				<p class="fine">Leaders put you on these weeks only when nobody else can.</p>
-				<Button type="submit" icon="check" busy={busyWeeks}>Save weeks</Button>
-			</div>
+			<p class="fine">Leaders put you on these weeks only when nobody else can.</p>
 		</form>
-	</Card>
-	{#if data.mine.length}
-		<Card class="s-12" title="My times away" sem="dates">
-			<ul class="mine">
-				{#each data.mine as m (m.id)}
-					<li>
-						<span class="what">
-							<strong>{m.what}</strong>
-							{#if m.waiting}<small>Not on the rota Sheet yet</small>{/if}
-						</span>
-						<form method="POST" action="?/end" use:busyEnhance={{ toast: true }}>
-							<input type="hidden" name="id" value={m.id} />
-							<Button type="submit" variant="quiet" icon="close">Take back</Button>
-						</form>
-					</li>
-				{/each}
-			</ul>
-		</Card>
-	{/if}
-</div>
-
-{#if data.on}
-	<form method="POST" use:busyEnhance={{ busy: (b) => (busy = b), reset: false, toast: true }}>
+		{#snippet footer()}
+			<Button
+				variant="secondary"
+				disabled={busyWeeks || !never.length}
+				onclick={() => (never = [])}
+			>
+				Clear
+			</Button>
+			<Button type="submit" form="away-weeks" busy={busyWeeks}>Save</Button>
+		{/snippet}
+	</Sheet>
+{:else}
+	<form
+		id="away-often"
+		method="POST"
+		use:busyEnhance={{ busy: (b) => (busy = b), reset: false, toast: true }}
+	>
 		<Card title="How often I'd like to serve" sem="dates">
 			<div class="stack">
 				<ChoiceGroup
@@ -251,25 +335,49 @@
 						]}
 						bind:value={contact}
 					/>
-					<Button type="submit" icon="check" {busy}>Send to the rota</Button>
 				</AutoGrid>
 				{#if form && 'input' in form}<p class="note-bad" role="alert">{form.message}</p>{/if}
+				<p class="nojs"><Button type="submit" icon="check">Send to the rota</Button></p>
 			</div>
 		</Card>
 	</form>
 {/if}
 
+<!-- One docked save for the view in front: the tiles, or the check-in answers. -->
+<ActionBar
+	desktop="foot"
+	note={showOften ? 'This goes to the rota Sheet.' : undefined}
+	primary={showOften
+		? { label: 'Send to the rota', type: 'submit', form: 'away-often', icon: 'check', busy }
+		: {
+				label: dayCount,
+				type: 'submit',
+				form: 'away-days',
+				icon: 'check',
+				busy: busyDays,
+				disabled: !picked.length && !backs.length,
+				disabledReason: 'Tap a Sunday to mark it.'
+			}}
+/>
+
 <style>
-	.save-row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-3);
+	/* Tiles across the width; from 1280px the two rows and "My times away" sit beside them. */
+	.days {
+		display: grid;
+		gap: var(--gutter);
+		min-width: 0;
 	}
-	.save-row .fine {
-		flex: 1 1 14rem;
-		margin: 0;
+	.days > * {
+		min-width: 0;
+	}
+	@media (min-width: 1280px) {
+		.days {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+			align-items: start;
+		}
+	}
+	.side {
+		gap: var(--gutter);
 	}
 	.mine {
 		display: grid;
@@ -284,7 +392,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--s-3);
-		min-height: 48px;
+		min-height: var(--tap);
 		border-bottom: 1px solid var(--ln);
 	}
 	/* The button keeps to the right edge, wrapped or not, so the column reads straight. */

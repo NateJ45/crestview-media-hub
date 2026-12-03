@@ -41,7 +41,8 @@
 		max-width: 40rem;
 		margin: 0 auto;
 		min-width: 0;
-		padding: var(--s-6) var(--gutter) var(--s-12);
+		/* A page's docked ActionBar is fixed to the bottom edge on a phone: stay clear of it. */
+		padding: var(--s-6) var(--gutter) calc(var(--s-12) + var(--action-clear));
 	}
 	.foot {
 		display: flex;

@@ -77,7 +77,7 @@
 
 	{#if plan.chip === 'sunday' && chip && bethere}
 		<a
-			href={CHIP_HREF}
+			href={bethere.tone !== 'ok' && !data.sunday?.shadow ? `${CHIP_HREF}#answer` : CHIP_HREF}
 			class="chip"
 			data-tour="next-sunday"
 			class:wide-only={adminSide}

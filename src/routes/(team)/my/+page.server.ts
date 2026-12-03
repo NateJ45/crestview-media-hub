@@ -43,6 +43,7 @@ import { liveState } from '#lib/server/live-view.js';
 import { homePhaseFor, loadSundayData } from '#lib/server/home-sunday.js';
 import type { HomePhase } from '#lib/service-day.js';
 import type { MySundaysData, ThisSundayData } from '#lib/server/team-sundays.js';
+import { passkeyLater, passkeyOfferFor } from '#lib/server/passkey-offer.js';
 import { showFirstRun } from '#lib/first-run.js';
 import type { FirstRunState } from '#lib/first-run.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -112,7 +113,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		firstRun,
 		newcomer,
 		here,
-		{ verse, fums }
+		{ verse, fums },
+		passkeyOffer
 	] = await Promise.all([
 		focusP,
 		rotaP,
@@ -137,7 +139,16 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		})),
 		// "I'm here" (ARRIVALS = on only): today's window and your own check-in, read only.
 		arrivalsOn(env) ? hereState(env.DB, rota, now).catch(() => null) : null,
-		verseP
+		verseP,
+		// The calm passkey offer: no passkey yet, not a shared session, no "Not now" in the last
+		// 30 days. Never in a preview (it is the leader's own device, not the day shown).
+		at
+			? false
+			: passkeyOfferFor(
+					env.DB,
+					{ userId: locals.user?.id, person: personKey(locals), shared: !!locals.shared },
+					now
+				)
 	]);
 	const events = eventRows.map((m) => ({
 		id: m.event.id,
@@ -198,6 +209,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		orderIn,
 		calendar,
 		firstRun,
+		passkeyOffer,
 		events
 	};
 };
@@ -287,6 +299,12 @@ async function homeFor(
 }
 
 export const actions: Actions = {
+	// "Not now" on the passkey offer: away for 30 days, remembered per person.
+	passkeyLater: async ({ locals, url }) => {
+		requireRole(locals, 'volunteer', url);
+		await passkeyLater(env.DB, personKey(locals));
+		return { passkeyLater: true };
+	},
 	// The person is always the signed-in one, never a form field.
 	confirm: async ({ locals, request, url }) => {
 		const { rota } = requireRole(locals, 'volunteer', url);

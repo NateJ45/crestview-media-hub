@@ -1,13 +1,14 @@
 <script lang="ts">
 	// "Open jobs you're trained for" on My Sundays: open slots in the next eight weeks on days
-	// you are free, for jobs you are Trained on. "I can do this" stores an offer in the hub
+	// you are free, for jobs you are Trained on. Compact rows (date tile, the job, the service and
+	// arrive-by, one small pill). "I can do this" stores an offer in the hub
 	// only (no Sheet write, nobody emailed); a coordinator puts you in. You can take it back,
 	// also with Undo in the toast that thanks you.
 	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import { Badge, Button, Card, ListRow } from '#lib/components/ui/index.js';
+	import { Button, Card, ListRow, StatusChip } from '#lib/components/ui/index.js';
 	import { rise } from '#lib/motion.js';
-	import { longDate } from '#lib/team.js';
+	import { longDate, withAmPm } from '#lib/team.js';
 	import DateTile from './DateTile.svelte';
 	import type { OpenJob } from '#lib/server/slot-offers.js';
 
@@ -26,6 +27,13 @@
 	const offered = $derived(jobs.filter((j) => j.offer).length);
 	let busy = $state<Record<string, boolean>>({});
 	const keyOf = (j: OpenJob) => `${j.serviceId}:${j.slot}`;
+	// The facts on the row: the service and its time, then when to arrive (a phone shows both).
+	const factsOf = (j: OpenJob) => [
+		j.special
+			? j.note || 'Special service'
+			: `${j.service}${j.time ? `, ${withAmPm(j.time)}` : ''}`,
+		j.arrive ? `Arrive by ${withAmPm(j.arrive)}` : ''
+	];
 
 	// With scripts the words come back as a toast; the line in the row is for no-JS posts.
 	let js = $state(false);
@@ -73,16 +81,13 @@
 		<ul class="ui-list">
 			{#each shown as j (keyOf(j))}
 				{@const key = keyOf(j)}
-				<ListRow
-					title={j.job}
-					meta={j.special ? j.note || 'Special service' : `${j.service} service`}
-				>
+				<ListRow title={j.job} facts={factsOf(j)} size="dense">
 					{#snippet leading()}
 						<DateTile date={j.date} tone={j.tone} />
 					{/snippet}
 					{#snippet status()}
 						<span class="visually-hidden">{longDate(j.date)}</span>
-						{#if j.offer}<Badge tone="info">You offered</Badge>{/if}
+						{#if j.offer}<StatusChip state="state-waiting" tone="info" label="You offered" />{/if}
 						{#if !js && result?.offerKey === key && result.message}
 							<span class="said" role="status" in:rise>{result.message}</span>
 						{/if}
@@ -92,9 +97,9 @@
 							<form method="POST" action="?/withdrawOffer" use:busyEnhance={go(key, false)}>
 								<input type="hidden" name="offer" value={j.offer.id} />
 								<input type="hidden" name="key" value={key} />
-								<Button type="submit" variant="quiet" busy={busy[key]}>
-									Take back my offer<span class="visually-hidden">
-										, {j.job} on {longDate(j.date)}
+								<Button type="submit" size="sm" variant="quiet" busy={busy[key]}>
+									Take back<span class="visually-hidden">
+										my offer, {j.job} on {longDate(j.date)}
 									</span>
 								</Button>
 							</form>
@@ -102,8 +107,8 @@
 							<form method="POST" action="?/offer" use:busyEnhance={go(key, true)}>
 								<input type="hidden" name="id" value={j.serviceId} />
 								<input type="hidden" name="slot" value={j.slot} />
-								<Button type="submit" variant="secondary" busy={busy[key]}>
-									Offer to do this<span class="visually-hidden">
+								<Button type="submit" size="sm" variant="secondary" busy={busy[key]}>
+									I can do this<span class="visually-hidden">
 										: {j.job} on {longDate(j.date)}
 									</span>
 								</Button>
