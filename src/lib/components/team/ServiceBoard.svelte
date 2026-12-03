@@ -197,7 +197,7 @@
 	/* The same three rows on every board, so the tiles start at the same height. */
 	.bh {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		padding-top: var(--s-1);
 	}
 	.l1 {
@@ -210,14 +210,14 @@
 	h2 {
 		margin: 0;
 		font-size: var(--t-md);
-		font-weight: 700;
-		line-height: 1.2;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 	}
 	.time,
 	.room {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		margin: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
@@ -242,7 +242,7 @@
 			display: flex;
 			flex-wrap: wrap;
 			align-items: center;
-			gap: 2px var(--s-3);
+			gap: var(--s-h) var(--s-3);
 			padding-top: 0;
 		}
 		.l1 {
@@ -261,12 +261,12 @@
 	.line {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		margin: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 700;
-		line-height: 1.3;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-snug);
 	}
 	.line.go {
 		color: var(--ok);
@@ -282,7 +282,7 @@
 		padding: 0;
 		list-style: none;
 		display: grid;
-		gap: 8px;
+		gap: var(--s-2);
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		grid-auto-rows: minmax(5.25rem, 1fr);
 		align-items: stretch;
@@ -317,8 +317,8 @@
 		min-width: 0;
 		overflow-wrap: anywhere;
 		font-size: var(--t-md);
-		font-weight: 700;
-		line-height: 1.2;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.cell {

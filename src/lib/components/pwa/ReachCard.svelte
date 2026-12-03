@@ -40,7 +40,7 @@
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--s-2);
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 1024px) {
 		ul {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}
@@ -52,13 +52,13 @@
 		padding: var(--s-3);
 		border-radius: var(--r-sm);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 		min-width: 0;
 	}
 	.n {
 		font-size: var(--t-2xl, 1.75rem);
-		font-weight: 700;
-		line-height: 1.1;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
 	}
 	.what {
 		display: flex;

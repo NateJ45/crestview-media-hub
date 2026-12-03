@@ -167,7 +167,7 @@
 
 <style>
 	/* A phone shows the list or one run, never both (the columns sit side by side from 640px). */
-	@media (max-width: 639px) {
+	@media (max-width: 639.98px) {
 		.col.hide {
 			display: none;
 		}
@@ -189,10 +189,10 @@
 	.sub {
 		display: block;
 		font-size: var(--t-xs);
-		font-weight: 400;
+		font-weight: var(--w-regular);
 		color: var(--ink2);
 	}
-	@media (max-width: 639px) {
+	@media (max-width: 639.98px) {
 		.wide {
 			display: none;
 		}

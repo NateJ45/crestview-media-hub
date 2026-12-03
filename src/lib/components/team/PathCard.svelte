@@ -36,7 +36,7 @@
 	.words {
 		margin: 0;
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		min-width: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);

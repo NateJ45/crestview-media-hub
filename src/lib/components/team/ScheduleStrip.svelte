@@ -91,7 +91,7 @@
 		gap: var(--s-2);
 		margin: 0;
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.svc {
 		margin: 0;
@@ -111,7 +111,7 @@
 		padding: 0;
 		list-style: none;
 		display: grid;
-		gap: 8px;
+		gap: var(--s-2);
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.375rem), 1fr));
 		grid-auto-rows: 6.25rem;
 	}
@@ -150,7 +150,7 @@
 		.tiles {
 			display: flex;
 			flex: none;
-			gap: 8px;
+			gap: var(--s-2);
 		}
 		.cell {
 			flex: none;
@@ -160,8 +160,8 @@
 	}
 	:global(.strip .t-title) {
 		font-size: var(--t-base);
-		font-weight: 700;
-		line-height: 1.2;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 3;

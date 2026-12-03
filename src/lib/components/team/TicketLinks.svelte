@@ -76,9 +76,9 @@
 		padding: var(--s-2) var(--s-3);
 		border-radius: var(--r-sm);
 		background: var(--sf);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 		color: var(--ink);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		text-decoration: none;
 		transition:
 			box-shadow var(--dur-1) var(--press),
@@ -89,7 +89,7 @@
 	}
 	@media (hover: hover) {
 		.way:hover {
-			box-shadow: inset 0 0 0 2px var(--acc);
+			box-shadow: var(--ring-acc);
 		}
 	}
 	.way:focus-visible {
@@ -102,7 +102,7 @@
 		flex: none;
 		inline-size: 36px;
 		block-size: 36px;
-		border-radius: 999px;
+		border-radius: var(--r-pill);
 		background: var(--accbg);
 		color: var(--acc);
 	}
@@ -110,7 +110,7 @@
 		display: grid;
 		flex: 1 1 5rem;
 		min-width: 0;
-		line-height: 1.25;
+		line-height: var(--lh-head);
 	}
 	.w {
 		overflow-wrap: break-word;
@@ -118,7 +118,7 @@
 	.s {
 		color: var(--ink3);
 		font-size: var(--t-sm);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 		font-variant-numeric: tabular-nums;
 	}
 	/* `ticket` is the NextShift card's own width. */

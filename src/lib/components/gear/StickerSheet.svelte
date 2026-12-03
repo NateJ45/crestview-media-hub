@@ -120,7 +120,7 @@
 	}
 	legend {
 		margin-bottom: var(--s-2);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	.room {
 		min-width: 12rem;
@@ -153,9 +153,9 @@
 		min-width: 0;
 		padding: var(--s-3);
 		border-radius: var(--r-sm);
-		background: #ffffff;
-		color: #000000;
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		background: var(--white);
+		color: var(--black);
+		box-shadow: var(--ring-firm);
 	}
 	svg {
 		flex: none;
@@ -167,7 +167,7 @@
 		flex-direction: column;
 		min-width: 0;
 		overflow-wrap: anywhere;
-		line-height: 1.25;
+		line-height: var(--lh-head);
 		font-size: var(--t-sm);
 	}
 	.code {

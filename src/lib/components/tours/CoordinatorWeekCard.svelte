@@ -157,10 +157,10 @@
 		width: 28px;
 		height: 28px;
 		border-radius: var(--r-pill);
-		box-shadow: inset 0 0 0 2px var(--ln);
+		box-shadow: var(--ring-2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		transition:
 			background-color var(--dur-2) var(--ease-out),
 			color var(--dur-2) var(--ease-out);
@@ -178,17 +178,17 @@
 		margin: 0;
 	}
 	.t {
-		font-weight: 650;
-		line-height: 1.3;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
 	}
 	.ok .t {
 		color: var(--ink2);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 	.note {
 		color: var(--ink3);
 		font-size: var(--t-sm);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 	}
 	.act {
 		flex: none;
@@ -198,6 +198,6 @@
 	.done {
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 </style>

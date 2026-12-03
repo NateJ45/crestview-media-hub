@@ -108,7 +108,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.ok {
 		display: grid;
@@ -135,7 +135,7 @@
 		padding: var(--s-3);
 		border-radius: var(--r-sm);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 		min-width: 0;
 	}
 	.art {
@@ -151,8 +151,8 @@
 	}
 	.n {
 		position: absolute;
-		top: -6px;
-		left: -6px;
+		top: calc(var(--s-1h) * -1);
+		left: calc(var(--s-1h) * -1);
 		display: grid;
 		place-items: center;
 		width: 20px;
@@ -161,7 +161,7 @@
 		background: var(--acc);
 		color: var(--sf);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.words {
 		display: flex;

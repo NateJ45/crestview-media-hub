@@ -83,14 +83,14 @@
 		color: var(--ink2);
 	}
 	.t {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		overflow-wrap: anywhere;
 	}
 	.tags {
 		display: flex;
 		gap: var(--s-2);
 	}
-	@media (max-width: 480px) {
+	@media (max-width: 479.98px) {
 		.row {
 			grid-template-columns: 1fr auto;
 		}

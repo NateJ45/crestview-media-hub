@@ -47,7 +47,7 @@
 		margin: 0;
 		color: var(--ink);
 		font-size: var(--t-base);
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		text-wrap: pretty;
 	}
 	figcaption {
@@ -62,7 +62,7 @@
 	.credit {
 		flex-basis: 100%;
 		font-size: var(--t-sm);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 	}
 	.credit a {
 		color: inherit;
@@ -71,6 +71,6 @@
 	}
 	cite {
 		font-style: normal;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

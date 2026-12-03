@@ -72,12 +72,12 @@
 	.kind {
 		color: var(--ink3);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	h2 {
 		font-size: var(--t-lg);
-		font-weight: 700;
-		line-height: 1.25;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 		overflow-wrap: anywhere;
 	}
 	.chips,

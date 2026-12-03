@@ -52,7 +52,7 @@
 		gap: var(--s-3);
 		margin: 0;
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.ic {
 		display: grid;

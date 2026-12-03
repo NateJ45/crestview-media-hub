@@ -28,7 +28,7 @@
 	.jobs {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
+		gap: var(--s-1h);
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -36,23 +36,23 @@
 	li {
 		display: inline-flex;
 		align-items: center;
-		gap: 5px;
+		gap: var(--s-1h);
 		min-height: 26px;
-		padding: 0 10px;
+		padding: 0 var(--s-2h);
 		border: 1.5px solid transparent;
 		border-radius: var(--r-pill);
 		background: var(--bg);
 		color: var(--c);
 		font-size: var(--t-xs);
-		font-weight: 650;
-		line-height: 1.2;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 	}
 	li.learning {
 		background: transparent;
 		border: 1.5px dashed var(--c);
 	}
 	.level {
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 	.none {
 		margin: 0;

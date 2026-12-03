@@ -87,7 +87,7 @@
 		min-width: 0;
 		color: var(--ink);
 		/* 1.5: the Words fold clamps by this line height. */
-		line-height: 1.5;
+		line-height: var(--lh-body);
 	}
 	.dt p {
 		margin: 0;
@@ -106,15 +106,15 @@
 	}
 	.mast .eyebrow {
 		font-size: var(--t-xs);
-		font-weight: 700;
-		letter-spacing: 0.06em;
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
 		color: var(--ink3);
 	}
 	.mast .title {
 		font-size: var(--t-lg);
-		font-weight: 700;
-		line-height: 1.3;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-snug);
 		text-wrap: balance;
 	}
 	.mast .sub {
@@ -152,25 +152,25 @@
 		flex-wrap: wrap;
 		align-items: baseline;
 		column-gap: var(--s-3);
-		padding-top: 0.2rem;
+		padding-top: var(--s-1);
 	}
 	.hname {
 		font-size: var(--t-sm);
-		font-weight: 750;
-		letter-spacing: 0.04em;
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-caps);
 	}
 	.htitle {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink);
 	}
 	.who {
-		padding-top: 0.2rem;
+		padding-top: var(--s-1);
 		font-size: var(--t-sm);
 		color: var(--ink2);
 		text-align: right;
 	}
 	.headed .body {
-		padding-left: calc(1.75rem + var(--s-3));
+		padding-left: calc(1.75rem + var(--s-3)) /* raw-ok: lines up under the 1.75rem heading mark */;
 	}
 	.body {
 		display: grid;
@@ -190,7 +190,7 @@
 		text-indent: -1em;
 	}
 	.sp {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 

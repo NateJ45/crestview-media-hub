@@ -101,7 +101,7 @@
 	}
 	.line :global(svg) {
 		flex: none;
-		margin-block-start: 2px;
+		margin-block-start: var(--s-h);
 		color: var(--sky);
 	}
 	.arr {

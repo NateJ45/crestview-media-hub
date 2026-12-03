@@ -101,18 +101,18 @@
 		padding: var(--s-2) var(--s-3);
 		border-radius: var(--r-sm);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 		color: var(--ink2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-size: var(--t-sm);
 	}
 	li.reached {
-		box-shadow: inset 0 0 0 1px var(--c);
+		box-shadow: inset 0 0 0 1px var(--c); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
 		color: var(--ink);
 	}
 	li.here {
 		background: var(--sf);
-		box-shadow: inset 0 0 0 2px var(--c);
+		box-shadow: inset 0 0 0 2px var(--c); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
 		color: var(--ink);
 	}
 	.dot {
@@ -124,8 +124,8 @@
 		height: 28px;
 		border-radius: 50%;
 		background: var(--sf);
-		box-shadow: inset 0 0 0 2px var(--ln2);
-		font-weight: 700;
+		box-shadow: var(--ring-2);
+		font-weight: var(--w-bold);
 		font-variant-numeric: tabular-nums;
 	}
 	.reached .dot,
@@ -137,29 +137,29 @@
 	.word {
 		min-width: 0;
 		overflow-wrap: anywhere;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.you {
 		flex-basis: 100%;
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.said {
 		margin: 0;
 		min-height: 1.6rem;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ok);
 	}
 	.moment {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.earned .dot {
-			animation: earn 640ms var(--ease-out) 1;
+			animation: earn var(--dur-3) var(--ease-out) 1;
 		}
 		.moment {
 			animation: say var(--dur-2) var(--ease-out) both;
@@ -167,7 +167,7 @@
 	}
 	@keyframes earn {
 		30% {
-			box-shadow: 0 0 0 8px color-mix(in srgb, var(--c) 35%, transparent);
+			box-shadow: 0 0 0 8px color-mix(in srgb, var(--c) 35%, transparent); /* raw-ok: one-off earn pulse halo in the dot colour */
 			transform: scale(1.12);
 		}
 	}
@@ -177,7 +177,7 @@
 			transform: translateY(4px);
 		}
 	}
-	@media (max-width: 420px) {
+	@media (max-width: 479.98px) {
 		ol {
 			grid-template-columns: 1fr;
 		}

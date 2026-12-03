@@ -482,7 +482,7 @@
 	.home > .cell {
 		grid-column: span 12;
 	}
-	@media (min-width: 640px) and (max-width: 1279px) {
+	@media (min-width: 640px) and (max-width: 1279.98px) {
 		.home > .cell {
 			grid-column: span var(--t);
 		}
@@ -502,7 +502,7 @@
 		display: none;
 	}
 	/* Open jobs two across on a wide screen, so each button sits beside its own words. */
-	@media (min-width: 1100px) {
+	@media (min-width: 1024px) {
 		.needs:not(:has(:global(#requests *))) :global(#open-jobs .ui-list) {
 			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -512,8 +512,8 @@
 	.hello {
 		margin: 0;
 		font-size: var(--t-2xl, 1.75rem);
-		font-weight: 700;
-		line-height: 1.15;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
 		color: var(--ink);
 		text-wrap: balance;
 	}
@@ -560,7 +560,7 @@
 	.rk {
 		margin: 0 0 var(--s-1);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	/* "Not now" is the same quiet small button as on Get set up, with a real touch target and,
@@ -587,8 +587,8 @@
 	.rt {
 		margin: 0;
 		font-size: var(--t-lg);
-		font-weight: 650;
-		line-height: 1.25;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 		color: var(--ink);
 		overflow-wrap: anywhere;
 	}
@@ -614,7 +614,7 @@
 	.sub {
 		margin: 0 0 var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.body {
@@ -623,7 +623,7 @@
 	}
 	.body a {
 		color: var(--acc);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.strip {
 		display: flex;
@@ -634,7 +634,7 @@
 	.k {
 		margin: 0;
 		font-size: var(--t-base);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		color: var(--ink);
 	}
 	.phrases {
@@ -692,7 +692,7 @@
 		aspect-ratio: 4 / 3;
 		border-radius: var(--r-sm);
 		overflow: hidden;
-		box-shadow: 0 0 0 1px var(--edge);
+		box-shadow: var(--elev-flat);
 	}
 	.ph-frame :global(img),
 	.ph-frame :global(.ph) {
@@ -742,7 +742,7 @@
 		background: var(--hover, var(--edge));
 	}
 	.fold-t {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.fold-s {
 		flex: 1;
@@ -779,7 +779,7 @@
 	.inv-name {
 		margin: 0;
 		font-size: var(--t-md, 1.05rem);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		color: var(--ink);
 	}
 	/* A readable line length, so one invitation on a wide card does not run edge to edge. */

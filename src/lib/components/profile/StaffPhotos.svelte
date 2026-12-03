@@ -268,7 +268,7 @@
 		flex: 1 1 12rem;
 	}
 	.name {
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		overflow-wrap: anywhere;
 	}
 	.acts {
@@ -284,7 +284,7 @@
 		padding: 0 var(--s-4);
 		border: 1.5px solid var(--ln2);
 		border-radius: var(--r-pill);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 		transition:
 			background-color var(--dur-1) var(--ease-out),

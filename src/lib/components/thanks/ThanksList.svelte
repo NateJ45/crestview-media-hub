@@ -102,7 +102,7 @@
 	}
 	.words {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		flex: 1;
 		min-width: 0;
 	}

@@ -98,7 +98,7 @@
 		align-items: center;
 		gap: var(--s-1);
 		min-height: var(--btn-h-sm, var(--btn-h));
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--acc);
 	}
 	.steps {
@@ -106,7 +106,7 @@
 		align-items: center;
 		min-height: var(--btn-h-sm);
 		color: var(--acc);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-size: var(--t-sm);
 		white-space: nowrap;
 	}

@@ -199,18 +199,18 @@
 	/* White on the navy phone header; the button colours on the light rail from 1024px. */
 	.badge {
 		position: absolute;
-		top: 2px;
+		top: var(--s-h);
 		right: 0;
 		min-width: 18px;
 		height: 18px;
-		padding: 0 5px;
+		padding: 0 var(--s-1h);
 		border-radius: var(--r-pill);
-		background: #ffffff;
+		background: var(--white);
 		color: var(--chrome);
-		box-shadow: 0 0 0 2px var(--chrome);
+		box-shadow: 0 0 0 2px var(--chrome); /* raw-ok: cut-out in the rail colour */
 		font-size: var(--t-xs);
-		font-weight: 700;
-		line-height: 18px;
+		font-weight: var(--w-bold);
+		line-height: 18px; /* raw-ok: one line centred in the 18px badge */
 		text-align: center;
 		font-variant-numeric: tabular-nums;
 		pointer-events: none;
@@ -219,7 +219,7 @@
 		.badge {
 			background: var(--btn);
 			color: var(--btnink);
-			box-shadow: 0 0 0 2px var(--bg);
+			box-shadow: 0 0 0 2px var(--bg); /* raw-ok: cut-out in the page colour, not the card colour */
 		}
 	}
 	.pop {
@@ -269,7 +269,7 @@
 	}
 	h2 {
 		font-size: var(--t-lg);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.list {
 		overflow-y: auto;
@@ -294,11 +294,11 @@
 		background: var(--sf2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.n {
 		color: var(--ink3);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	ul {
 		list-style: none;

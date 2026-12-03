@@ -66,7 +66,7 @@
 	.date {
 		margin: 0;
 		font-size: var(--t-2xl);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.when {
 		margin: 0;
@@ -86,7 +86,7 @@
 	dt {
 		color: var(--ink3);
 		font-size: var(--t-sm);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 	dd {
 		margin: var(--s-1) 0 0;

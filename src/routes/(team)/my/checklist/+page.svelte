@@ -421,7 +421,7 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-md);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 		text-align: left;
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
@@ -443,7 +443,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		box-shadow: inset 0 0 0 2.5px var(--ink3);
+		box-shadow: inset 0 0 0 2.5px var(--ink3); /* raw-ok: 2.5px ring drawn to match the tick mark */
 		background: var(--sf);
 		color: var(--sf);
 		transition:
@@ -472,7 +472,7 @@
 		text-decoration-color: var(--ink3);
 	}
 	.more {
-		padding: 0 var(--s-5) var(--s-4) calc(var(--s-5) + 56px);
+		padding: 0 var(--s-5) var(--s-4) calc(var(--s-5) + 56px); /* raw-ok: lines up under the 56px tick column */
 	}
 	.ready {
 		display: flex;

@@ -30,7 +30,7 @@
 		padding: var(--s-3) var(--card-pad);
 		border-radius: var(--r-sm);
 		background: var(--sf);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 		cursor: pointer;
 		list-style: none;
 	}
@@ -42,7 +42,7 @@
 		outline-offset: 2px;
 	}
 	.sum-title {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.sum-note {
 		flex: 1 1 12rem;

@@ -239,7 +239,7 @@
 	.what {
 		flex: 1 1 16rem;
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.tags,
 	.acts,
@@ -256,9 +256,9 @@
 	.state {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.s-new {
 		color: var(--warn);
@@ -272,21 +272,21 @@
 	.states {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 2px;
-		padding: 2px;
+		gap: var(--s-h);
+		padding: var(--s-h);
 		border-radius: var(--r-sm);
 		background: var(--sf2);
 	}
 	.seg-btn {
 		min-height: var(--btn-h-sm);
-		padding: 2px var(--s-3);
+		padding: var(--s-h) var(--s-3);
 		border: 0;
 		border-radius: var(--r-sm);
 		background: transparent;
 		color: var(--ink2);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 		transition:
 			background-color var(--dur-2) var(--ease-out),
@@ -296,7 +296,7 @@
 		background: var(--sf);
 		color: var(--acc);
 		box-shadow: var(--e-1);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.seg-btn:focus-visible {
 		outline: 3px solid var(--acc);
@@ -324,7 +324,7 @@
 		align-items: center;
 		gap: var(--s-1) var(--s-2);
 		min-width: 0;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		overflow-wrap: anywhere;
 	}
 	.n {

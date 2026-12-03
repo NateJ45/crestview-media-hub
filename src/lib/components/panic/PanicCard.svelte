@@ -150,8 +150,8 @@
 	.symptom {
 		margin: 0;
 		font-size: var(--t-2xl);
-		font-weight: 700;
-		line-height: 1.15;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
 	}
 	.symptom:focus {
 		outline: none;
@@ -181,12 +181,12 @@
 		border: 0;
 		border-radius: var(--r-sm);
 		background: var(--sf);
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		box-shadow: var(--ring-2);
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-lg);
-		font-weight: 600;
-		line-height: 1.35;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
 		text-align: left;
 		transition:
 			background-color var(--dur-2) var(--ease-out),
@@ -211,7 +211,7 @@
 		background: var(--accbg);
 		color: var(--acc);
 		font-variant-numeric: tabular-nums;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		transition:
 			background-color var(--dur-2) var(--ease-out),
 			color var(--dur-2) var(--ease-out);
@@ -223,12 +223,12 @@
 	.tag {
 		flex: none;
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink3);
 	}
 	.done .step {
 		background: var(--accbg);
-		box-shadow: inset 0 0 0 2px var(--acc);
+		box-shadow: var(--ring-acc);
 	}
 	.done .num {
 		background: var(--acc);
@@ -243,7 +243,7 @@
 		gap: var(--s-2);
 		min-height: var(--tap);
 		padding: 0 var(--s-4);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.after {
 		display: grid;
@@ -257,7 +257,7 @@
 		padding: var(--s-4);
 		border-radius: var(--r-sm);
 		font-size: var(--t-md);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 	}
 	.box :global(svg) {
 		flex: none;
@@ -298,9 +298,9 @@
 		color: var(--ink);
 		text-decoration: none;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
-	@media (max-width: 480px) {
+	@media (max-width: 479.98px) {
 		.how {
 			display: block;
 		}

@@ -142,7 +142,7 @@
 		gap: var(--s-2);
 		margin: 0;
 		font-size: var(--t-lg);
-		font-weight: 800;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 	.who :global(svg) {
@@ -157,7 +157,7 @@
 		color: var(--acc);
 		font: inherit;
 		font-size: var(--t-md);
-		font-weight: 800;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 	}
 	.x:focus-visible {
@@ -179,9 +179,13 @@
 	}
 	.cue {
 		margin: 0;
-		font-size: clamp(2.75rem, 12vw, 5.5rem);
-		font-weight: 800;
-		line-height: 1.08;
+		font-size: clamp(
+			2.75rem,
+			12vw,
+			5.5rem
+		); /* raw-ok: booth-screen cue, bigger than any text token */
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
 		overflow-wrap: anywhere;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
@@ -195,18 +199,18 @@
 	.on {
 		margin: 0;
 		font-size: var(--t-lg);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.tagw {
 		display: inline-block;
 		margin-right: var(--s-2);
-		padding: 2px 10px;
+		padding: var(--s-h) var(--s-2h);
 		border-radius: var(--r-pill);
 		background: var(--acc);
 		color: var(--btnink);
 		font-size: var(--t-sm);
-		font-weight: 800;
+		font-weight: var(--w-bold);
 	}
 	.nextbox {
 		flex: none;
@@ -222,27 +226,31 @@
 		justify-self: start;
 		margin: 0;
 		background: transparent;
-		box-shadow: inset 0 0 0 2px var(--ink);
+		box-shadow: inset 0 0 0 2px var(--ink); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
 		color: var(--ink);
 	}
 	.nt {
 		margin: 0;
 		font-size: var(--t-xl);
-		font-weight: 800;
-		line-height: 1.15;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
 	}
 	.nc {
 		margin: 0;
 		font-size: var(--t-md);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 1024px) {
 		.in {
 			padding: var(--s-6) var(--s-8);
 		}
 		.cue {
-			font-size: clamp(3.5rem, 7vw, 7rem);
+			font-size: clamp(
+				3.5rem,
+				7vw,
+				7rem
+			); /* raw-ok: booth-screen cue, bigger than any text token */
 		}
 	}
 </style>

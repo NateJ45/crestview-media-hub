@@ -79,7 +79,7 @@
 		background: var(--panel);
 		color: var(--ink);
 		font: inherit;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: none;
 		cursor: pointer;
 	}
