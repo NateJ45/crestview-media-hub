@@ -1951,6 +1951,10 @@ A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` 
   (re-checks content and capabilities). Public requests never write.
 - **History**: who, when, note, action, with Restore (working copy only; publishing stays a separate step; off while there are unsaved changes).
 
+### Privacy page (`/privacy`, 2026-12-03)
+
+A plain reading page on the paper colour: the heading at `--pub-display-2`, "Last changed <date>" in `--pub-quiet`, then the words (`PrivacyBody`: `h2`, paragraphs and lists) at a 40rem measure. Spacing is the `--pub-*` scale only: `--topline-h` plus `--pub-section-tight` above, `--pub-gutter` at the sides, `--pub-stack-2` between the header and the words and before each `h2`, `--pub-stack-1` between paragraphs, and at least `--dock-clear` below. Body text is `--t-base`, so Large text grows it. `/privacy` and the editor preview both draw `site/PrivacyArticle` (the preview `inset`: no page padding, no date). The footer adds a third link, "Privacy", and the sign-in page a line under its notes, both only while the page is published (`page.data.privacyLive`); until then nothing links to it and `/privacy` is a 404. README "Content" has the rules.
+
 ## One header, one chip, one card header (2026-11-29)
 
 Eight people built these pages, so the three things every page shares are single components.

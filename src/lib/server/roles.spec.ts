@@ -58,6 +58,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'pages.edit': ['coordinator', 'admin', 'editor'],
 	'pages.publish': ['coordinator', 'admin', 'editor'],
 	'pages.publish.home': ['admin'],
+	'privacy.publish': ['admin'],
 	'media.upload': ['coordinator', 'admin', 'editor'],
 	'training.edit': ['coordinator', 'admin', 'editor'],
 	'glossary.edit': ['coordinator', 'admin', 'editor'],

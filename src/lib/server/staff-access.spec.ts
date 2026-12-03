@@ -266,6 +266,7 @@ describe('what church staff may do', () => {
 			'pages.edit',
 			'pages.publish',
 			'pages.publish.home',
+			'privacy.publish',
 			'media.upload',
 			'roles.manage'
 		];

@@ -102,6 +102,7 @@ export const CAPABILITY_WORDS: Record<Capability, { area: CapabilityArea; words:
 	'pages.edit': { area: 'Content and pages', words: 'Edit the public pages' },
 	'pages.publish': { area: 'Content and pages', words: 'Publish public pages' },
 	'pages.publish.home': { area: 'Content and pages', words: 'Publish the home page' },
+	'privacy.publish': { area: 'Content and pages', words: 'Publish or take down the privacy page' },
 	'content.list': { area: 'Content and pages', words: 'Open All content, for what they may edit' },
 	'media.upload': { area: 'Content and pages', words: 'Add pictures and videos' },
 	'glossary.edit': {

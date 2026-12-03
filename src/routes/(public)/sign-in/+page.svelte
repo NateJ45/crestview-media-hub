@@ -85,6 +85,9 @@
 		</p>
 		<p>The email never comes? Ask a coordinator: {coordinatorList(page.data.coordinators)}.</p>
 		<p>Not on the team yet? <a href="/#join">See how to try a Sunday</a>.</p>
+		{#if page.data.privacyLive}
+			<p><a href="/privacy">What the hub keeps about you</a>.</p>
+		{/if}
 	{/snippet}
 </SignInStage>
 
