@@ -98,7 +98,12 @@ export function focusNav(input: FocusInput): FocusNav {
 	const { roles, youthOn = false } = input;
 	const canTeam = can(roles ?? [], 'team.enter');
 	const items = (canTeam ? teamWorkspace : guestWorkspace).filter(
-		(i) => (!i.cap || can(roles ?? [], i.cap)) && (!i.youth || youthOn)
+		(i) =>
+			(!i.cap || can(roles ?? [], i.cap)) &&
+			(!i.anyCap ||
+				i.anyCap.some((c) => can(roles ?? [], c) && (c !== 'social.youth.make' || youthOn))) &&
+			(!i.youth || youthOn) &&
+			(!i.focusOnly || input.focusOn)
 	);
 	const teams = teamsOfRoles(roles, youthOn);
 	const everything = showEverythingFor(roles, input.showEverything);

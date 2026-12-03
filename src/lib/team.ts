@@ -64,6 +64,10 @@ export interface NavItem {
 	also?: readonly string[];
 	/** Shown only to people who can this (the off-rota guest list). */
 	cap?: Capability;
+	/** Shown to people who can any of these (instead of `cap`; the guest Academy). */
+	anyCap?: readonly Capability[];
+	/** Exists only while the hub setting teamFocus is on (guest items step 5 made reachable). */
+	focusOnly?: boolean;
 	/** Shown only while the youth account switch is on (layout data `youthOn`). */
 	youth?: boolean;
 	/**
@@ -179,6 +183,38 @@ export const guestWorkspace: readonly NavItem[] = [
 		cap: 'social.youth.make',
 		youth: true,
 		teams: ['youth']
+	},
+	// Off the rota, since step 5 (docs/TEAMS-PLAN.md): the Academy for the Creative team and for a
+	// youth creator (only while the switch is on), the shoot board and the bell. In the frame only
+	// while teamFocus is on, so with it off a guest sees exactly what they did.
+	{
+		href: '/my/learn',
+		label: 'Academy home',
+		short: 'Academy',
+		icon: 'book',
+		section: 'academy',
+		bar: true,
+		anyCap: ['academy.guest', 'social.youth.make'],
+		focusOnly: true
+	},
+	{
+		href: '/my/shoots',
+		label: 'Shoots',
+		icon: 'camera',
+		section: 'team',
+		bar: false,
+		cap: 'shoots.read',
+		teams: ['creative'],
+		focusOnly: true
+	},
+	{
+		href: '/my/for-you',
+		label: 'For you',
+		icon: 'inbox',
+		section: 'schedule',
+		bar: false,
+		cap: 'notices.read',
+		focusOnly: true
 	}
 ];
 

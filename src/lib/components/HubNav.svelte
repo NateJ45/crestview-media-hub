@@ -93,10 +93,11 @@
 			? [{ href: '/admin', label: 'Overview', icon: 'home' as const, on: false }]
 			: []
 	);
-	// A focused guest keeps the bar to three places, Overview included; the rest lead More.
+	// A focused guest keeps the bar to the three places the teams rank; Overview (the editors' entry)
+	// leads More instead of taking a place.
 	const staffAll = $derived<Item[]>([...overview, ...lit(focus.bar)]);
-	const staffBar = $derived<Item[]>(focus.focused ? staffAll.slice(0, 3) : staffAll);
-	const staffRest = $derived<Item[]>(focus.focused ? staffAll.slice(3) : []);
+	const staffBar = $derived<Item[]>(focus.focused ? lit(focus.bar) : staffAll);
+	const staffRest = $derived<Item[]>(focus.focused ? overview : []);
 	const mine = $derived<Item[]>(lit(focus.bar));
 
 	// Worship workspace: Overview, Order of service and the Academy in the bar, News in More.
@@ -236,19 +237,6 @@
 				</a>
 			</li>
 		{/each}
-		{#if otherTeams.length}
-			<li class="area">{OTHER_TEAMS}</li>
-			{#each otherTeams as item (item.href)}
-				{@const e = look(item.href, item.icon)}
-				<li>
-					<a href={item.href} class="row" aria-current={item.on ? 'page' : undefined}>
-						<span class="hi" data-hue={e.hue}>
-							<Icon name={e.icon} size={20} />
-						</span>{item.label}
-					</a>
-				</li>
-			{/each}
-		{/if}
 		{#each switches as s (s.href)}
 			<li>
 				<a href={s.href} class="row switch">
@@ -289,6 +277,21 @@
 				<span class="hi" data-hue="cyan"><Icon name="globe" size={20} /></span>Public site
 			</a>
 		</li>
+		{#if otherTeams.length}
+			<li class="rule" role="separator"></li>
+			<li class="area">{OTHER_TEAMS}</li>
+			{#each otherTeams as item (item.href)}
+				{@const e = look(item.href, item.icon)}
+				<li>
+					<a href={item.href} class="row" aria-current={item.on ? 'page' : undefined}>
+						<span class="hi" data-hue={e.hue}>
+							<Icon name={e.icon} size={20} />
+						</span>{item.label}
+					</a>
+				</li>
+			{/each}
+			<li class="rule" role="separator"></li>
+		{/if}
 		<li class="theme-row"><ThemeChoice /></li>
 		<li class="theme-row"><TextSizeChoice /></li>
 		{#if page.data.rota}
@@ -322,6 +325,11 @@
 		color: var(--ink3);
 		font-size: var(--t-sm);
 		font-weight: 600;
+	}
+	/* A hairline that closes a group: nothing general sits under "Other teams". */
+	.rule {
+		margin: var(--s-2) var(--s-3);
+		border-top: 1px solid var(--ln);
 	}
 	.theme-row {
 		padding: var(--s-3) var(--s-4);

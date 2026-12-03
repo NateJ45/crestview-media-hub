@@ -27,7 +27,7 @@ const everything = (n: FocusNav) => [...sidebar(n), ...hrefs(n.other)].sort();
 function today(r: AnyRole[], youthOn = false) {
 	const canTeam = can(r, 'team.enter');
 	const items = (canTeam ? teamWorkspace : guestWorkspace).filter(
-		(i) => (!i.cap || can(r, i.cap)) && (!i.youth || youthOn)
+		(i) => (!i.cap || can(r, i.cap)) && (!i.youth || youthOn) && !i.focusOnly
 	);
 	return {
 		sections: NAV_SECTIONS.map((s) => ({
@@ -39,6 +39,9 @@ function today(r: AnyRole[], youthOn = false) {
 		more: hrefs(items.filter((i) => !i.bar))
 	};
 }
+/** Every item a person may open with focus on (Show everything), the reference for "nothing removed". */
+const all = (r: AnyRole[], youthOn = false) =>
+	focusNav({ roles: r, focusOn: true, showEverything: true, youthOn });
 const shape = (n: FocusNav) => ({
 	sections: n.sections.map((s) => ({ id: s.id, label: s.label, items: hrefs(s.items) })),
 	bar: hrefs(n.bar),
@@ -114,7 +117,7 @@ describe('focusNav with focus on', () => {
 		expect(sidebar(n)).not.toContain('/my/social');
 		expect(sidebar(n)).not.toContain('/my/shoots');
 		// Nothing removed: sidebar plus Other teams is every item they may open.
-		expect(everything(n)).toEqual(everything(focusNav({ roles: av, focusOn: false })));
+		expect(everything(n)).toEqual(everything(all(av)));
 	});
 
 	it('Creative with Sundays: My Sundays, Shoots, Academy; Gear and This Sunday in Other teams', () => {
@@ -132,11 +135,16 @@ describe('focusNav with focus on', () => {
 		expect(sidebar(n)).toContain('/my');
 	});
 
-	it('Creative lead off the rota: Social leads; nothing they may open is dropped', () => {
+	it('Creative lead off the rota: Social, Shoots, Academy, For you; nothing dropped', () => {
 		const n = on(creativeLeadOff);
-		expect(hrefs(n.bar)[0]).toBe('/my/social');
+		expect(hrefs(n.bar)).toEqual(['/my/social', '/my/shoots', '/my/learn']);
+		expect(sidebar(n)).toContain('/my/for-you');
 		expect(n.other).toEqual([]);
-		expect(everything(n)).toEqual(everything(focusNav({ roles: creativeLeadOff, focusOn: false })));
+		expect(everything(n)).toEqual(everything(all(creativeLeadOff)));
+		// With focus off a guest sees exactly what they did before step 5.
+		expect(hrefs(focusNav({ roles: creativeLeadOff, focusOn: false }).bar)).not.toContain(
+			'/my/learn'
+		);
 	});
 
 	it('AV plus Creative: AV bar, Shoots at the top of More, nothing in Other teams', () => {
@@ -146,10 +154,12 @@ describe('focusNav with focus on', () => {
 		expect(n.other).toEqual([]);
 	});
 
-	it('teen youth creator (switch on): Youth social leads, no AV, no adult desk', () => {
+	it('teen youth creator (switch on): Youth social, Academy, For you; no AV, no adult desk', () => {
 		const n = on(teen, { youthOn: true });
-		expect(hrefs(n.bar)).toEqual(['/my/social?account=youth']);
-		expect(sidebar(n)).toEqual(['/my/social?account=youth']);
+		expect(hrefs(n.bar)).toEqual(['/my/social?account=youth', '/my/learn', '/my/for-you']);
+		expect(sidebar(n).sort()).toEqual(
+			['/my/for-you', '/my/learn', '/my/social?account=youth'].sort()
+		);
 		expect(n.other).toEqual([]); // no social.read: the adult desk is not theirs to open
 		expect(sidebar(n)).not.toContain('/my');
 	});
@@ -158,15 +168,17 @@ describe('focusNav with focus on', () => {
 		const offRoles = roles('guest', ['youthCreator'], []); // the youth role drops with the switch
 		const n = on(offRoles, { youthOn: false });
 		expect(n.focused).toBe(false);
-		expect(everything(n)).toEqual([]);
+		// No youth item and no youth Academy while the switch is off; the bell still opens.
+		expect(everything(n)).toEqual(['/my/for-you']);
 	});
 
 	it('worship-only and church staff are not focused (no frame team)', () => {
 		for (const r of [worship, staff]) {
 			const n = on(r);
 			expect(n.focused).toBe(false);
-			expect(shape(n)).toEqual(today(r));
 		}
+		// Church staff keep their frame; the worship team lives in the Worship workspace, not this list.
+		expect(shape(on(staff))).toEqual(today(staff));
 		expect(worshipWorkspace.some((i) => i.teams)).toBe(false); // the Worship workspace is untouched
 	});
 
@@ -205,11 +217,11 @@ describe('focusNav with focus on', () => {
 				youthOn: p.youthOn,
 				creativeSundays: p.sundays
 			});
-			expect(everything(n), p.name).toEqual(everything(off));
+			expect(everything(n), p.name).toEqual(everything(all(p.roles, p.youthOn)));
 			// The bar never exceeds three places, and bar plus More plus Other is the whole list.
 			expect(n.bar.length, p.name).toBeLessThanOrEqual(Math.max(3, off.bar.length));
 			expect([...hrefs(n.bar), ...hrefs(n.more), ...hrefs(n.other)].sort(), p.name).toEqual(
-				everything(off)
+				everything(all(p.roles, p.youthOn))
 			);
 		}
 	});
