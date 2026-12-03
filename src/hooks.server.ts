@@ -6,7 +6,8 @@ import { env } from 'cloudflare:workers';
 import { awayHubOn } from '#lib/away-dates.js';
 import { hubAway } from '#lib/server/away-store.js';
 import { isAuthPath } from 'better-auth/svelte-kit';
-import type { Handle } from '@sveltejs/kit/hooks';
+import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
+import { SLOW_MS, instrumentD1, serverTiming, withTiming } from '#lib/server/timing.js';
 import { can } from '#lib/capabilities.js';
 import { isPreviewWrite, previewBack } from '#lib/home/preview.js';
 import { getAuth } from '#lib/server/auth-instance.js';
@@ -20,7 +21,49 @@ import { HINT_COOKIE } from '#lib/team-hint.js';
 import { TEXT_COOKIE, applyTextSizeToHtml, parseTextSize } from '#lib/text-size.js';
 import { THEME_COOKIE, applyThemeToHtml, parseTheme } from '#lib/theme.js';
 
-export const handle: Handle = async ({ event, resolve }) => {
+type Event = Parameters<Handle>[0]['event'];
+type Resolve = Parameters<Handle>[0]['resolve'];
+
+// Every request runs inside a timing store (src/lib/server/timing.ts): the response carries
+// Server-Timing (D1 calls and time), and a slow one leaves a log line with counts only.
+export const handle: Handle = ({ event, resolve }) =>
+	withTiming(async (timing) => {
+		const res = await handleRequest(event, resolve);
+		if (building) return res;
+		try {
+			res.headers.set('server-timing', serverTiming(timing));
+		} catch {
+			/* an immutable response: no header */
+		}
+		const ms = Date.now() - timing.start;
+		if (ms > SLOW_MS)
+			console.log(
+				JSON.stringify({
+					slow: event.route.id ?? 'unmatched',
+					method: event.request.method,
+					ms,
+					queries: timing.queries,
+					dbMs: Math.round(timing.dbMs)
+				})
+			);
+		return res;
+	});
+
+// Route id, status and message only: never the URL's query, a person or a form field.
+// Logs crashes (kind 'unknown') and framework errors of 500 and up; not 404s or validation.
+export const handleError: HandleServerError = ({ kind, error, event }) => {
+	const status = kind === 'framework' ? error.status : kind === 'unknown' ? 500 : 0;
+	if (status < 500) return;
+	console.error(
+		JSON.stringify({
+			error: event.route.id ?? 'unmatched',
+			status,
+			message: error instanceof Error ? error.message : kind
+		})
+	);
+};
+
+async function handleRequest(event: Event, resolve: Resolve): Promise<Response> {
 	event.locals.user = null;
 	event.locals.rota = null;
 	event.locals.role = null;
@@ -30,6 +73,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.theme = null;
 	event.locals.text = null;
 	if (building) return resolve(event);
+	instrumentD1(env.DB);
 
 	// Away dates, hub first: readers of the rota copy join the hub's rows only while the Worker
 	// secret AWAY_HUB is exactly "on" (src/lib/server/away-store.ts).
@@ -104,4 +148,4 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// another (src/lib/sw/cache.ts). An opaque mark, not an id, name or email.
 	if (viewer) res.headers.set(OWNER_HEADER, await ownerMark(viewer.user.id));
 	return res;
-};
+}
