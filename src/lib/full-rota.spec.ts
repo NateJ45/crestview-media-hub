@@ -83,5 +83,12 @@ describe('full rota', () => {
 		expect(r.people.find((p) => p.name === 'Alex')!.days[0].jobs).toEqual(['Learning']);
 		expect(r.people[0].days[0].jobs).toEqual(['Traditional Sound']);
 		expect(r.people.some((p) => p.name === '—')).toBe(false);
+		// The grid's chips: the job's colour key and service, or standby and learning.
+		expect(r.people[0].days[0].parts).toEqual([
+			{ tone: 'sound', job: 'Sound', service: 'Traditional' }
+		]);
+		expect(r.people.find((p) => p.name === 'Alex')!.days[0].parts).toEqual([
+			{ tone: 'learning', job: 'Learning', service: '' }
+		]);
 	});
 });
