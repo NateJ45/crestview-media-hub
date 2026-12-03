@@ -221,12 +221,10 @@
 		flex-direction: column;
 		gap: var(--s-6);
 	}
-	/* A guide is a reading page: the text keeps a comfortable line (the page sets its measure), the
-	   page aside sits beside it. */
+	/* A guide is a reading page: it takes the whole column so its page aside (ui/PageAside) can centre
+	   the text (the page sets its measure) and pin the aside to the right edge, like a document app. */
 	.article.reading {
 		width: 100%;
-		max-width: 70rem;
-		justify-self: center;
 	}
 	.show-row {
 		display: none;

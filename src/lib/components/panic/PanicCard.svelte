@@ -6,6 +6,8 @@
 	import { can } from '#lib/capabilities.js';
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
+	import TermText from '#lib/components/ui/TermText.svelte';
+	import { markTexts, termMatcher, type GlossaryTerm } from '#lib/glossary.js';
 	import { jobWords } from '#lib/gear.js';
 	import type { PanicCardView } from '#lib/panic.js';
 	import GearState from '../gear/GearState.svelte';
@@ -26,6 +28,11 @@
 		headingId?: string;
 		level?: 2 | 3;
 	} = $props();
+
+	// Glossary words in "Who to grab" and "If all else fails" (the steps are buttons, and a
+	// term is a button too, so they stay plain). Readers only, not the editor's preview.
+	const terms = $derived(ontry ? ((page.data as { terms?: GlossaryTerm[] }).terms ?? []) : []);
+	const after = $derived(markTexts([card.grab, card.fallback], termMatcher(terms)));
 </script>
 
 <article class="pc" style:--jobc={card.job ? `var(--${card.job}solid)` : 'var(--sky)'}>
@@ -74,11 +81,11 @@
 	<div class="after">
 		<div class="box grab">
 			<Icon name="team" size={26} />
-			<p><strong>Who to grab</strong>{card.grab}</p>
+			<p><strong>Who to grab</strong><TermText pieces={after[0]} /></p>
 		</div>
 		<div class="box fall">
 			<Icon name="alert" size={26} />
-			<p><strong>If all else fails</strong>{card.fallback}</p>
+			<p><strong>If all else fails</strong><TermText pieces={after[1]} /></p>
 		</div>
 	</div>
 
