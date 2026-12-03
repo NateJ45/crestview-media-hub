@@ -9,6 +9,8 @@
 	// `{:else if}` block below.
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
+	import { invalidateAll } from '$app/navigation';
+	import { hideResumeItem } from '#lib/learn-mark.js';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
 	import { Button, Card, ListRow, ProgressBar } from '#lib/components/ui/index.js';
 	import { cellsFor, helloFor, type HomeModule } from '#lib/home/index.js';
@@ -116,34 +118,50 @@
 				{:else if c.key === 'needs'}
 					<div class="needs">{@render needs()}</div>
 				{:else if c.key === 'resume' && resumeView}
-					<!-- Module 3: one clear Continue (Mimo, MasterClass), a thin bar with words only once
-					     something is done (Netflix), then offers. Never "you haven't ...". -->
+					<!-- Module 3: Continue beside the title (Mimo, MasterClass), a thin bar with words only
+					     once something is done (Netflix), then offers on the same left edge. Never "you
+					     haven't ...". With nothing unfinished the card is just "Next up". -->
 					<Card
 						sem="path"
-						title="Pick up where you left off"
-						pad={resumeView.resume ? 'md' : 'flush'}
+						title={resumeView.resume ? 'Pick up where you left off' : 'Next up'}
+						pad="flush"
 						tour="home-resume"
 					>
 						{#if resumeView.resume}
 							{@const r = resumeView.resume}
 							<div class="resume">
-								<p class="rk">{r.where}</p>
-								<h3 class="rt">{r.title}</h3>
+								<div class="top">
+									<div class="who">
+										<p class="rk">{r.where}</p>
+										<h3 class="rt">{r.title}</h3>
+									</div>
+									<div class="go">
+										<Button full iconEnd="arrow-right" href={r.href}>Continue</Button>
+										<Button
+											full
+											variant="quiet"
+											onclick={async () => {
+												if (await hideResumeItem()) await invalidateAll();
+											}}
+										>
+											Not now
+										</Button>
+									</div>
+								</div>
 								{#if r.progress && r.progress.done > 0}
 									<ProgressBar
 										value={r.progress.done}
 										max={r.progress.total}
-										label="In {r.where}"
-										unit="lessons done"
+										label="Lessons in this course"
+										unit="done"
 									/>
 								{/if}
-								<Button full iconEnd="arrow-right" href={r.href}>Continue</Button>
 							</div>
 						{/if}
 						{#if resumeView.nexts.length}
 							<ul class="ui-list" class:after={!!resumeView.resume}>
 								{#each resumeView.nexts as n (n.href)}
-									<ListRow sem="path" title={n.text} href={n.href} />
+									<ListRow sem="path" title={n.text} meta={n.meta} href={n.href} />
 								{/each}
 							</ul>
 						{/if}
@@ -338,13 +356,39 @@
 		margin: 0;
 		color: var(--ink2);
 	}
+	/* The same left edge as the offer rows below (ListRow pads with --card-pad). */
 	.resume {
 		display: grid;
 		gap: var(--s-3);
 		min-width: 0;
+		padding: var(--s-3) var(--card-pad) var(--s-4);
+		container-type: inline-size;
+	}
+	.top {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+	.who {
+		min-width: 0;
+	}
+	.go {
+		display: grid;
+		gap: var(--s-2);
+	}
+	/* Wide enough: Continue sits beside the title, never a 960px bar. */
+	@container (min-width: 30rem) {
+		.top {
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: center;
+		}
+		.go {
+			grid-auto-flow: column;
+			align-items: center;
+		}
 	}
 	.rk {
-		margin: 0;
+		margin: 0 0 var(--s-1);
 		font-size: var(--t-xs);
 		font-weight: 650;
 		letter-spacing: 0.04em;
@@ -360,8 +404,7 @@
 		overflow-wrap: anywhere;
 	}
 	.ui-list.after {
-		margin-top: var(--s-4);
-		border-top: 1px solid var(--line);
+		border-top: 1px solid var(--ln);
 	}
 	.weeks {
 		display: grid;

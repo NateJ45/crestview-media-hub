@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { markResume } from '#lib/learn-mark.js';
+	import { startsOn } from '#lib/learn-mark.js';
 	import DimRoom from '#lib/components/practice/DimRoom.svelte';
 	import DrillFrame from '#lib/components/practice/DrillFrame.svelte';
 	import FindFault from '#lib/components/practice/FindFault.svelte';
@@ -23,13 +22,11 @@
 
 	let { data }: PageProps = $props();
 	const drill = $derived(drillById(data.id)!);
-	// Home's "Pick up where you left off": counts as finished once the drill has been played.
-	onMount(() => markResume({ kind: 'drill', drill: data.id }));
 </script>
 
 <Seo title="{drill.title}: practice" noindex />
 
-<div class="page-wrap page-col">
+<div class="page-wrap page-col" use:startsOn={{ ref: { kind: 'drill', drill: data.id } }}>
 	<PageHeader
 		title={drill.title}
 		sem="academy"

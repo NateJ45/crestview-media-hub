@@ -115,7 +115,10 @@ export interface ResumeItem {
 /** An offer for what to do next, worded as an offer. `interest` is the hook for step 4c. */
 export interface NextOffer {
 	kind: 'path' | 'lesson' | 'exam' | 'drill' | 'interest';
+	/** What it is, in a few words (the job is in the meta, not repeated here). */
 	text: string;
+	/** The quiet line under it ("Next in your Sound path"). */
+	meta?: string;
 	href: string;
 }
 

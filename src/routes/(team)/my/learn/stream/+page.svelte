@@ -13,13 +13,11 @@
 	import TrainerModes from '#lib/components/trainers/TrainerModes.svelte';
 	import { CHECKING_CHIP, modeFrom, trainerById } from '#lib/trainers.js';
 	import { isSetupId, type SetupId } from '#lib/content/stream-trainer.js';
-	import { onMount } from 'svelte';
-	import { markResume } from '#lib/learn-mark.js';
+	import { startsOn } from '#lib/learn-mark.js';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 
 	const trainer = trainerById('stream')!;
-	onMount(() => markResume({ kind: 'trainer', trainer: 'stream' }));
 	const mode = $derived(modeFrom(page.url.searchParams));
 	let setup = $state<SetupId>(
 		isSetupId(page.url.searchParams.get('s')) ? (page.url.searchParams.get('s') as SetupId) : 'trad'
@@ -36,7 +34,10 @@
 
 <Seo title={trainer.title} noindex />
 
-<div class="page-wrap page-col">
+<div
+	class="page-wrap page-col"
+	use:startsOn={{ ref: { kind: 'trainer', trainer: 'stream' }, when: mode !== 'explore' }}
+>
 	<AcademyHeader
 		title={trainer.title}
 		lede="Look round a practice stream screen, go live, keep an eye on the stream and choose shots, then check yourself."

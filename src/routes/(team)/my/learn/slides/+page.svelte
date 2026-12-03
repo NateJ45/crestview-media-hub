@@ -9,18 +9,19 @@
 	import TrainerModes from '#lib/components/trainers/TrainerModes.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { CHECKING_CHIP, modeFrom, trainerById } from '#lib/trainers.js';
-	import { onMount } from 'svelte';
-	import { markResume } from '#lib/learn-mark.js';
+	import { startsOn } from '#lib/learn-mark.js';
 	import { page } from '$app/state';
 
 	const trainer = trainerById('slides')!;
-	onMount(() => markResume({ kind: 'trainer', trainer: 'slides' }));
 	const mode = $derived(modeFrom(page.url.searchParams));
 </script>
 
 <Seo title={trainer.title} noindex />
 
-<div class="page-wrap page-col">
+<div
+	class="page-wrap page-col"
+	use:startsOn={{ ref: { kind: 'trainer', trainer: 'slides' }, when: mode !== 'explore' }}
+>
 	<AcademyHeader
 		title={trainer.title}
 		lede="Look round a practice slides screen, follow a service and change the words on cue, then check yourself."

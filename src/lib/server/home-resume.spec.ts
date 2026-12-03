@@ -6,7 +6,7 @@ import { memoryD1 } from './d1-sqlite.testutil';
 import { createDocument, publish } from './documents';
 import { liveCourse, markLesson, openDraw } from './courses';
 import { getMark } from './home-marks';
-import { loadResume, markResume } from './home-resume';
+import { hideResume, loadResume, markResume } from './home-resume';
 import type { ResumeCtx } from './home-resume';
 type Who = ResumeCtx;
 
@@ -135,7 +135,7 @@ describe('what counts as finished', () => {
 		expect((await load()).resume).toBeNull();
 	});
 
-	it('drops a drill once it is played after the mark', async () => {
+	it('drops a drill once any result for it exists, and never marks a played one', async () => {
 		expect(await markResume(db, sam, 'drill:on-cue', T0)).toBe(true);
 		expect((await load()).resume).toMatchObject({
 			kind: 'drill',
@@ -145,21 +145,55 @@ describe('what counts as finished', () => {
 			.prepare(
 				`INSERT INTO practice_results (person, drill, best, last, plays, last_at) VALUES ('Sam', 'on-cue', 3, 3, 1, ?)`
 			)
-			.bind(T1.toISOString())
+			.bind(T0.toISOString())
 			.run();
 		expect((await load()).resume).toBeNull();
+		expect(await markResume(db, sam, 'drill:on-cue', T1)).toBe(false);
 	});
 
-	it('drops a trainer once a path step is done after the mark', async () => {
+	it('drops a trainer once its check has a result', async () => {
 		expect(await markResume(db, sam, 'trainer:desk', T0)).toBe(true);
 		expect((await load()).resume).toMatchObject({ kind: 'trainer' });
 		await db
 			.prepare(
-				`INSERT INTO training_progress (id, person, job, step_id, kind, done_at, done_by) VALUES ('x', 'Sam', 'sound', 's1', 'guide', ?, 'Sam')`
+				`INSERT INTO practice_results (person, drill, best, last, plays, last_at) VALUES ('Sam', 'find-the-control', 3, 3, 1, ?)`
 			)
-			.bind(T1.toISOString())
+			.bind(T0.toISOString())
 			.run();
 		expect((await load()).resume).toBeNull();
+		expect(await markResume(db, sam, 'trainer:desk', T1)).toBe(false);
+	});
+});
+
+describe('Not now and the rate limit', () => {
+	it('hides that one item, and opening it again brings it back', async () => {
+		await course('test');
+		await markResume(db, sam, 'lesson:test/one', T0);
+		expect(await hideResume(db, sam, T1)).toBe(true);
+		expect((await load()).resume).toBeNull();
+		// Another place is not hidden by the earlier "Not now".
+		await markResume(db, sam, 'lesson:test/two', new Date('2026-12-02T12:00:00Z'));
+		expect((await load()).resume?.href).toBe('/my/learn/c/test/two');
+		// Hide it, then open it again later: it shows again.
+		await hideResume(db, sam, new Date('2026-12-02T12:05:00Z'));
+		expect((await load()).resume).toBeNull();
+		await markResume(db, sam, 'lesson:test/two', new Date('2026-12-02T13:00:00Z'));
+		expect((await load()).resume?.href).toBe('/my/learn/c/test/two');
+	});
+
+	it('has nothing to hide when nothing is marked', async () => {
+		expect(await hideResume(db, sam, T1)).toBe(false);
+	});
+
+	it('skips the write when the same place was marked in the last minute', async () => {
+		await course('test');
+		expect(await markResume(db, sam, 'lesson:test/one', T0)).toBe(true);
+		expect(await markResume(db, sam, 'lesson:test/one', new Date(T0.getTime() + 30_000))).toBe(
+			false
+		);
+		expect(await markResume(db, sam, 'lesson:test/one', new Date(T0.getTime() + 90_000))).toBe(
+			true
+		);
 	});
 });
 

@@ -9,15 +9,13 @@
 	import TrainerModes from '#lib/components/trainers/TrainerModes.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { CHECKING_CHIP, modeFrom, trainerById } from '#lib/trainers.js';
-	import { onMount } from 'svelte';
-	import { markResume } from '#lib/learn-mark.js';
+	import { startsOn } from '#lib/learn-mark.js';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const trainer = trainerById('desk')!;
-	onMount(() => markResume({ kind: 'trainer', trainer: 'desk' }));
 	// The address is the mode: a link inside the page (the drill's "worth another look" opens a
 	// control in Explore) is a real navigation, so the mode always follows it.
 	const mode = $derived(modeFrom(page.url.searchParams));
@@ -25,7 +23,10 @@
 
 <Seo title={trainer.title} noindex />
 
-<div class="page-wrap page-col">
+<div
+	class="page-wrap page-col"
+	use:startsOn={{ ref: { kind: 'trainer', trainer: 'desk' }, when: mode !== 'explore' }}
+>
 	<AcademyHeader
 		title={trainer.title}
 		lede="Look round the sound desk one control at a time, try the gain, EQ and fader, then check yourself."

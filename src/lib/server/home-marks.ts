@@ -4,7 +4,7 @@
 // (`visit`) or replaces it for the same key (later steps), never backwards.
 
 /** The keys this table holds. 4a uses `visit`, 4b `resume`; 4c adds `note` and `invite:<key>`. */
-export const HOME_MARK_KEYS = ['visit', 'resume'] as const;
+export const HOME_MARK_KEYS = ['visit', 'resume', 'resume-hide'] as const;
 export type HomeMarkKey = (typeof HOME_MARK_KEYS)[number];
 
 export const isHomeMarkKey = (v: unknown): v is HomeMarkKey =>

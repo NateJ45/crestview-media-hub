@@ -393,3 +393,38 @@ describe('what each module says', () => {
 		expect(json).not.toMatch(/maker|email|phone|away|@/i);
 	});
 });
+
+describe('the resume card ranks up', () => {
+	const item = {
+		kind: 'lesson' as const,
+		title: 'Mic check',
+		where: 'Sound basics',
+		href: '/my/learn/c/sound-basics/mic-check',
+		progress: null
+	};
+
+	it('sits right under the ticket for every persona when something is unfinished', () => {
+		const people: HomePerson[] = [
+			person([team('av', true)]),
+			person([team('creative', true)]),
+			person([team('av', true), team('creative', true)]),
+			person([team('av', true)], ['volunteer', 'coordinator']),
+			person([team('creative', false)])
+		];
+		for (const p of people) {
+			const got = ids(run(p, data({ ...fullDay(), resume: item })));
+			const at = got.indexOf('resume');
+			expect(at).toBeGreaterThan(0);
+			const after = got.includes('next') ? got.indexOf('next') : got.indexOf('greeting');
+			expect(at).toBe(after + 1);
+		}
+	});
+
+	it('keeps the persona order when there are only offers', () => {
+		const p = person([team('av', true)], ['volunteer', 'coordinator']);
+		const got = ids(
+			run(p, data({ ...fullDay(), nexts: [{ kind: 'path', text: 'Step', href: '/p' }] }))
+		);
+		expect(got.indexOf('resume')).toBeGreaterThan(got.indexOf('together'));
+	});
+});

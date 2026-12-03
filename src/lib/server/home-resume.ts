@@ -26,6 +26,13 @@ export interface ResumeCtx {
 	roles: readonly AnyRole[];
 }
 
+/** The Practice drill each trainer's "Check yourself" saves its result under. */
+const TRAINER_DRILL = {
+	desk: 'find-the-control',
+	slides: 'screens-on-cue',
+	stream: 'stream-check'
+} as const;
+
 const lessonHref = (course: string, lesson: string) => `/my/learn/c/${course}/${lesson}`;
 const examHref = (course: string) => `/my/learn/c/${course}/quiz`;
 
@@ -63,14 +70,12 @@ async function progressOf(db: D1Database, c: ResumeCtx): Promise<Progress> {
 
 /**
  * The card for a reference, or null when it cannot be one: not visible to this person, gone,
- * or already finished. `markedAt` (the mark's time) lets a drill or trainer count as finished
- * only by something done after it was opened.
+ * or already finished. A drill or trainer is finished by any result for it.
  */
 export async function resumeItemFor(
 	db: D1Database,
 	c: ResumeCtx,
-	ref: ResumeRef,
-	markedAt: string | null = null
+	ref: ResumeRef
 ): Promise<ResumeItem | null> {
 	if (ref.kind === 'lesson' || ref.kind === 'exam') {
 		const p = await progressOf(db, c);
@@ -110,10 +115,10 @@ export async function resumeItemFor(
 		const drill = drillById(ref.drill);
 		if (!drill || drill.href) return null;
 		const played = await db
-			.prepare(`SELECT last_at FROM practice_results WHERE person = ? AND drill = ?`)
+			.prepare(`SELECT 1 AS n FROM practice_results WHERE person = ? AND drill = ?`)
 			.bind(c.person, drill.id)
-			.first<{ last_at: string }>();
-		if (played && markedAt && played.last_at >= markedAt) return null;
+			.first<{ n: number }>();
+		if (played) return null;
 		return {
 			kind: 'drill',
 			title: drill.title,
@@ -124,15 +129,11 @@ export async function resumeItemFor(
 	}
 	const trainer = TRAINERS.find((t) => t.id === ref.trainer);
 	if (!trainer) return null;
-	if (markedAt) {
-		const since = await db
-			.prepare(
-				`SELECT 1 AS n FROM training_progress WHERE person = ? AND undone_at IS NULL AND done_at >= ? LIMIT 1`
-			)
-			.bind(c.person, markedAt)
-			.first<{ n: number }>();
-		if (since) return null;
-	}
+	const result = await db
+		.prepare(`SELECT 1 AS n FROM practice_results WHERE person = ? AND drill = ?`)
+		.bind(c.person, TRAINER_DRILL[trainer.id])
+		.first<{ n: number }>();
+	if (result) return null;
 	return {
 		kind: 'trainer',
 		title: trainer.title,
@@ -155,9 +156,26 @@ export async function markResume(
 	if (!c.person) return false;
 	const ref = parseResume(value);
 	if (!ref) return false;
-	const item = await resumeItemFor(db, c, ref, null).catch(() => null);
+	const item = await resumeItemFor(db, c, ref).catch(() => null);
 	if (!item) return false;
-	return moveMarkForward(db, c.person, 'resume', formatResume(ref), now);
+	const v = formatResume(ref);
+	// Light rate limit: the same place again within a minute is not written twice.
+	const cur = await getMark(db, c.person, 'resume');
+	if (cur && cur.value === v && now.getTime() - Date.parse(cur.at) < RATE_MS) return false;
+	return moveMarkForward(db, c.person, 'resume', v, now);
+}
+
+const RATE_MS = 60_000;
+
+/** The hide mark's value: this item as it was last opened, so opening it again brings it back. */
+const hideKey = (m: { value: string; at: string }) => `${m.value}@${m.at}`;
+
+/** "Not now": hide the current resume item (and only it). No expiry, nothing deleted. */
+export async function hideResume(db: D1Database, c: ResumeCtx, now = new Date()): Promise<boolean> {
+	if (!c.person) return false;
+	const cur = await getMark(db, c.person, 'resume');
+	if (!cur) return false;
+	return moveMarkForward(db, c.person, 'resume-hide', hideKey(cur), now);
 }
 
 export interface NextCtx extends ResumeCtx {
@@ -173,7 +191,8 @@ async function nextOffers(db: D1Database, c: NextCtx): Promise<NextOffer[]> {
 	if (c.path) {
 		offers.push({
 			kind: 'path',
-			text: `Next in your ${c.path.label} path: ${c.path.title}`,
+			text: c.path.title,
+			meta: `Next in your ${c.path.label} path`,
 			href: `/my/learn/paths?job=${encodeURIComponent(c.path.job)}`
 		});
 	}
@@ -186,7 +205,8 @@ async function nextOffers(db: D1Database, c: NextCtx): Promise<NextOffer[]> {
 			if (lesson) {
 				offers.push({
 					kind: 'lesson',
-					text: `Next in ${course.title}: ${titles.get(lesson.guide)?.title ?? 'the next lesson'}`,
+					text: titles.get(lesson.guide)?.title ?? 'The next lesson',
+					meta: `Next in ${course.title}`,
 					href: lessonHref(course.slug, lesson.id)
 				});
 			}
@@ -194,7 +214,8 @@ async function nextOffers(db: D1Database, c: NextCtx): Promise<NextOffer[]> {
 		if (prog.state === 'lessons-done' && !offers.some((o) => o.kind === 'exam')) {
 			offers.push({
 				kind: 'exam',
-				text: `Ready for the ${course.title} final`,
+				text: `${course.title} final`,
+				meta: 'Ready when you are',
 				href: examHref(course.slug)
 			});
 		}
@@ -213,7 +234,8 @@ async function nextOffers(db: D1Database, c: NextCtx): Promise<NextOffer[]> {
 		if (drill) {
 			offers.push({
 				kind: 'drill',
-				text: `Try a drill: ${drill.title}`,
+				text: drill.title,
+				meta: 'A drill for your job',
 				href: `/my/learn/practice/${drill.id}`
 			});
 		}
@@ -232,7 +254,10 @@ export async function loadResume(
 	try {
 		const mark = await getMark(db, c.person, 'resume');
 		const ref = mark ? parseResume(mark.value) : null;
-		if (ref) resume = await resumeItemFor(db, c, ref, mark!.at);
+		if (mark && ref) {
+			const hidden = await getMark(db, c.person, 'resume-hide');
+			if (!hidden || hidden.value !== hideKey(mark)) resume = await resumeItemFor(db, c, ref);
+		}
 	} catch {
 		resume = null;
 	}
