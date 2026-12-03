@@ -106,7 +106,13 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	return {
 		home,
 		live,
-		preview: at ? { at: at.toISOString(), value: url.searchParams.get('at') ?? '' } : null,
+		preview: at
+			? {
+					at: at.toISOString(),
+					value: url.searchParams.get('at') ?? '',
+					refused: url.searchParams.get('refused') === '1'
+				}
+			: null,
 		here,
 		newcomer,
 		today,

@@ -32,12 +32,46 @@ export function previewWords(value: string | null | undefined): string {
 	const part = (o: Intl.DateTimeFormatOptions) =>
 		new Intl.DateTimeFormat('en-US', { ...o, timeZone: 'UTC' }).format(d);
 	const [h, min] = m[2].split(':').map(Number);
-	const clock = `${h % 12 || 12}:${String(min).padStart(2, '0')} ${h >= 12 ? 'pm' : 'am'}`;
+	const clock = `${h % 12 || 12}:${String(min).padStart(2, '0')} ${h >= 12 ? 'pm' : 'am'}`;
 	return `${part({ weekday: 'long' })} ${d.getUTCDate()} ${part({ month: 'long' })}, ${clock}`;
 }
 
 /**
- * Is this request a write sent from a previewed home? The page the request came from
+ * Is this page address a previewed home for this viewer? Layout pieces that would write on their
+ * own (the tour, the level and thanks moments, the feedback sheet) stay away while it is.
+ */
+export function isPreviewing(
+	url: { pathname: string; searchParams: { get(name: string): string | null } },
+	roles: readonly AnyRole[]
+): boolean {
+	const home = url.pathname === '/my' || url.pathname === '/my/';
+	return home && previewFor(roles, url.searchParams.get('at')) !== null;
+}
+
+/**
+ * Where a refused write goes back to when it came from a plain form (not a fetch): the same
+ * previewed home with a notice, never raw JSON. Null when the Referer is missing or foreign.
+ */
+export function previewBack(referer: string | null, origin: string): string | null {
+	if (!referer) return null;
+	try {
+		const u = new URL(referer);
+		if (u.origin !== origin) return null;
+		u.searchParams.set('refused', '1');
+		return u.pathname + u.search;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Is this request a write sent from a previewed home?
+ *
+ * Read-only by construction: the previewed home draws no forms and no write buttons, and no
+ * server action reads `at`. This guard is the second lock, and it is deliberately narrow: only a
+ * same-origin Referer of `/my?at=...` counts. A write with no Referer cannot have come from a
+ * previewed page (it has nothing to submit), so it is not refused here.
+ * The page the request came from
  * (its Referer) is `/my` with an `at` the clock can read. Every form and fetch on that page
  * sends it, so one check in the hook refuses them all, whatever route they hit.
  */

@@ -6,7 +6,15 @@ import type { AnyRole } from '#lib/capabilities.js';
 import type { Membership, TeamId } from '#lib/teams.js';
 import { cellsFor } from '../layout.js';
 import { modulesFor } from '../index.js';
-import { atValue, isPreviewWrite, parseAt, previewFor, previewWords } from '../preview.js';
+import {
+	atValue,
+	isPreviewWrite,
+	isPreviewing,
+	parseAt,
+	previewBack,
+	previewFor,
+	previewWords
+} from '../preview.js';
 import type { HomeData, HomeInput, HomePerson } from '../types.js';
 import { sundayBlocks, sundayWho } from './blocks.js';
 import type { SundayData, SundayJob } from './types.js';
@@ -275,8 +283,8 @@ describe('show this home as of (read only)', () => {
 		expect(parseAt('2026-13-45T25:99')).toBeNull();
 		expect(parseAt(null)).toBeNull();
 		expect(atValue('2026-12-06T09:30:00')).toBe('2026-12-06T09:30');
-		expect(previewWords('2026-12-06T09:30')).toBe('Sunday 6 December, 9:30 am');
-		expect(previewWords('2026-12-06T13:05')).toBe('Sunday 6 December, 1:05 pm');
+		expect(previewWords('2026-12-06T09:30')).toBe('Sunday 6 December, 9:30 am');
+		expect(previewWords('2026-12-06T13:05')).toBe('Sunday 6 December, 1:05 pm');
 	});
 	it('is for coordinators only: ignored for a volunteer, the worship team and church staff', () => {
 		const at = '2026-12-06T09:30';
@@ -303,5 +311,27 @@ describe('show this home as of (read only)', () => {
 		expect(isPreviewWrite('POST', `${origin}/my?at=soon`, origin)).toBe(false);
 		expect(isPreviewWrite('POST', null, origin)).toBe(false);
 		expect(isPreviewWrite('POST', 'not a url', origin)).toBe(false);
+	});
+	it('a forged at from a volunteer is ignored, in the page and in the overlays', () => {
+		const url = new URL('https://hub.example/my?at=2026-12-06T09:30');
+		expect(previewFor(['volunteer'], url.searchParams.get('at'))).toBeNull();
+		expect(isPreviewing(url, ['volunteer'])).toBe(false);
+		expect(isPreviewing(url, ['coordinator'])).toBe(true);
+		// Only the home is a preview: the same query on another page is not.
+		expect(
+			isPreviewing(new URL('https://hub.example/my/news?at=2026-12-06T09:30'), ['coordinator'])
+		).toBe(false);
+	});
+	it('a write with no Referer is not a preview write (a preview page has nothing to submit)', () => {
+		expect(isPreviewWrite('POST', null, 'https://hub.example')).toBe(false);
+		expect(isPreviewWrite('POST', '', 'https://hub.example')).toBe(false);
+	});
+	it('a refused plain form goes back to the previewed home with a notice, never JSON', () => {
+		const origin = 'https://hub.example';
+		expect(previewBack(`${origin}/my?at=2026-12-06T09:30`, origin)).toBe(
+			'/my?at=2026-12-06T09%3A30&refused=1'
+		);
+		expect(previewBack(null, origin)).toBeNull();
+		expect(previewBack('https://evil.example/my?at=2026-12-06T09:30', origin)).toBeNull();
 	});
 });

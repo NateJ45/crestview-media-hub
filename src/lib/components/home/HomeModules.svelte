@@ -73,6 +73,9 @@
 	const setUpView = $derived(find('set-up'));
 	const sundayView = $derived(find('sunday') as SundayView | undefined);
 	const cells = $derived(cellsFor(modules, { hasLater, hasNeeds }));
+	const teamFirst = $derived(
+		sundayView?.who === 'coordinator' && sundayView.phase === 'during' && !greeting?.welcome
+	);
 
 	// "New since your last visit" moves forward when someone leaves home (a POST, once), never
 	// on a GET a prefetch could fire. Quiet = that visit had nothing new.
@@ -107,7 +110,7 @@
 		n > 0 ? `${n} ${n === 1 ? 'spot' : 'spots'} open` : 'Spots filled';
 </script>
 
-<div class="home-wrap" data-tour="home">
+{#snippet head()}
 	{#if greeting}
 		<header class="home-head" data-tour="home-greeting">
 			<h1 class="hello">
@@ -119,12 +122,18 @@
 		</header>
 		{#if greeting.welcome}{@render welcome()}{/if}
 	{/if}
+{/snippet}
+
+<div class="home-wrap" data-tour="home">
+	<!-- A coordinator while a service is on leads with the team card; the greeting goes under it. -->
+	{#if !teamFirst}{@render head()}{/if}
 
 	<div class="dash home">
 		{#each cells as c (c.key)}
 			<div class="dash-col cell" style="--d:{c.d}; --t:{c.t}">
 				{#if c.key === 'sunday' && sundayView}
 					<SundayMode view={sundayView} {here} {live} {preview} />
+					{#if teamFirst}{@render head()}{/if}
 				{:else if c.key === 'ticket'}
 					{@render ticket({ empty: nextView?.empty ?? false })}
 					{#if !hasLater}{@render later()}{/if}

@@ -9,6 +9,7 @@
 	import { invalidate } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
 	import Icon from '../Icon.svelte';
+	import PhotoPlaceholder from '../PhotoPlaceholder.svelte';
 	import { Button, Card, CueTile, ListRow, StatusLamp, StatusMark } from '../ui/index.js';
 	import HereButton from '../team/HereButton.svelte';
 	import LiveNow from '../live/LiveNow.svelte';
@@ -79,14 +80,14 @@
 <section class="sunday" class:preview aria-label={heading.word} data-tour="home-sunday">
 	<header class="head">
 		<h2 class="word"><Icon name={heading.icon} size={18} stroke={2.4} />{heading.word}</h2>
-		{#if streamLive}<StatusLamp state="live" />{/if}
+		{#if streamLive && view.who !== 'coordinator'}<StatusLamp state="live" />{/if}
 	</header>
 
-	<fieldset class="blocks" disabled={preview}>
+	<div class="blocks">
 		{#each view.blocks as b (b.type)}
 			<div class="block" class:wide={wide(b)}>
 				{#if b.type === 'station'}
-					<Card elevation="lifted" pad="md" label="Your station{b.jobs.length > 1 ? 's' : ''}">
+					<section class="lead" aria-label="Your station{b.jobs.length > 1 ? 's' : ''}">
 						<div class="station">
 							<ul class="tiles">
 								{#each b.jobs as j (j.role + j.service)}
@@ -116,21 +117,27 @@
 											Arrive by <strong>{timeWords(b.jobs[0].arrive)}</strong>
 										</p>
 									{/if}
-									<HereButton {here} />
+									<!-- "I'm here" is a write: never drawn in a preview. -->
+									{#if !preview}<HereButton {here} />{/if}
 									{#if b.checklist}
 										<Button variant="secondary" href="/my/checklist" icon="list" full>
 											Checklist, {b.checklist.done} of {b.checklist.steps}
 										</Button>
 									{/if}
-									{#if b.orderIn !== null}
+									{#if b.orderIn}
 										<Button variant="secondary" href="/my/this-sunday/order" icon="slides" full>
-											Order of service{b.orderIn ? '' : ', not in yet'}
+											Order of service
 										</Button>
+									{:else if b.orderIn === false}
+										<a class="quietlink" href="/my/this-sunday/order">
+											<Icon name="slides" size={18} stroke={2.2} />
+											Order of service, not in yet
+										</a>
 									{/if}
 								</div>
 							{/if}
 						</div>
-					</Card>
+					</section>
 				{:else if b.type === 'tomorrow'}
 					<Card sem="next-sundays" title="Tomorrow" pad="md">
 						<ul class="plain">
@@ -172,7 +179,7 @@
 					{/if}
 				{:else if b.type === 'help'}
 					<div class="helpbar">
-						{#if running}<LiveHelp {lr} />{:else}<DayHelp />{/if}
+						{#if running && !preview}<LiveHelp {lr} />{:else}<DayHelp {preview} />{/if}
 					</div>
 				{:else if b.type === 'who'}
 					{#if b.services.length}
@@ -225,11 +232,13 @@
 									href="/my/shoots"
 								/>
 							</ul>
-						{:else}
+						{:else if b.shots.length}
 							<h3 class="sub">Starting shots</h3>
 							<ul class="plain shots">
 								{#each b.shots as s (s)}<li>{s}</li>{/each}
 							</ul>
+						{:else}
+							<PhotoPlaceholder tone="photo" icon="camera" height="9rem" />
 						{/if}
 					</Card>
 				{:else if b.type === 'desk'}
@@ -268,6 +277,7 @@
 							{/if}
 						</ul>
 						<div class="row">
+							{#if b.run}<StatusLamp state="live" />{/if}
 							<Button variant="secondary" href="/admin" icon="list">Open Today</Button>
 							<Button variant="secondary" href="/admin/live" icon="live">
 								{b.run ? `Calling ${b.run.service}` : 'Call the service'}
@@ -275,7 +285,12 @@
 						</div>
 					</Card>
 				{:else if b.type === 'after'}
-					<Card sem="recap" title="Thank you for today" pad="md">
+					<Card
+						sem="recap"
+						title="Thank you for today"
+						link={{ href: '/my?week=1', label: 'Back to the week' }}
+						pad="md"
+					>
 						{#if b.served}<p class="line">Thank you for serving this morning.</p>{/if}
 						<ul class="ui-list flat">
 							{#if b.thanks > 0}
@@ -294,16 +309,11 @@
 								/>
 							{/if}
 						</ul>
-						<div class="row">
-							<Button variant="secondary" href="/my?week=1" icon="calendar">
-								Back to the week
-							</Button>
-						</div>
 					</Card>
 				{/if}
 			</div>
 		{/each}
-	</fieldset>
+	</div>
 </section>
 
 <style>
@@ -328,7 +338,19 @@
 		text-transform: uppercase;
 		color: var(--ink2);
 	}
-	/* A fieldset is only here to switch every control off in a preview. */
+	.quietlink {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 44px;
+		color: var(--ink2);
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.lead {
+		min-width: 0;
+	}
 	.blocks {
 		display: grid;
 		gap: var(--gutter);

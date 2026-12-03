@@ -14,10 +14,11 @@
 	// has ended a calm "Thanks for serving today" over the NEXT Sunday's ticket.
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
-	import Icon from '#lib/components/Icon.svelte';
-	import { atValue, previewWords } from '#lib/home/preview.js';
+	import AsOfForm from '#lib/components/home/AsOfForm.svelte';
+	import PreviewBar from '#lib/components/home/PreviewBar.svelte';
 	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { serviceState } from '#lib/service-day.js';
+	import { jobWords } from '#lib/team.js';
 	import { inWords, serviceStatus } from '#lib/service-status.js';
 	import { arriveBy, servingToday } from '#lib/team-morning.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
@@ -108,7 +109,8 @@
 		// Sunday mode follows the clock: on a service day the home asks again every two minutes,
 		// so arriving becomes "on now" without a reload (never in a preview).
 		const phase = setInterval(() => {
-			if (data.home && data.home.phase !== 'none' && !data.preview)
+			// Not once the day is done ('after'), and not while the tab is hidden.
+			if (data.home && data.home.phase !== 'none' && data.home.phase !== 'after' && !data.preview)
 				if (document.visibilityState === 'visible') void invalidate('rota:data');
 		}, 120_000);
 		return () => {
@@ -204,7 +206,14 @@
      parts: the ticket (beside the greeting), what needs you (cover asks and open jobs, under the
      greeting) and the later Sundays. Step 4b replaces the path row with "Pick up". -->
 {#snippet ticketCard(c: { empty: boolean })}
-	{#if shadow}
+	{#if data.preview}
+		<!-- Read only by construction: a previewed home draws no confirm, cover or swap controls. -->
+		<Card label="Your next Sunday" title="Your next Sunday" pad="md">
+			<p class="hint">
+				{next && next.jobs.length ? jobWords(next.jobs) : 'Nothing on the rota for you.'}
+			</p>
+		</Card>
+	{:else if shadow}
 		<ShadowHero plan={shadow} daysTo={shadowDays} />
 	{:else if next}
 		<NextShift
@@ -237,19 +246,21 @@
 {/snippet}
 
 {#snippet needsCards()}
-	<div id="requests">
-		<CoverAsks
-			requests={data.requests}
-			result={form && 'request' in form
-				? (form as { request?: string; filled?: boolean; message?: string })
-				: null}
-		/>
-	</div>
-	<div id="open-jobs"><OpenJobs jobs={data.openJobs} result={offerResult} /></div>
+	{#if !data.preview}
+		<div id="requests">
+			<CoverAsks
+				requests={data.requests}
+				result={form && 'request' in form
+					? (form as { request?: string; filled?: boolean; message?: string })
+					: null}
+			/>
+		</div>
+		<div id="open-jobs"><OpenJobs jobs={data.openJobs} result={offerResult} /></div>
+	{/if}
 {/snippet}
 
 {#snippet laterCards()}
-	{#if !bare}
+	{#if !bare && !data.preview}
 		<Card
 			tour="next-sundays"
 			sem="next-sundays"
@@ -280,8 +291,8 @@
 			{/if}
 		</Card>
 	{/if}
-	<FirstSundayNotes view={notesView} today={data.today} />
-	{#if data.path && !bare}
+	{#if !data.preview}<FirstSundayNotes view={notesView} today={data.today} />{/if}
+	{#if data.path && !bare && !data.preview}
 		<Card sem="path" title="Your path" pad="flush">
 			<ul class="ui-list">
 				<ListRow
@@ -295,11 +306,17 @@
 {/snippet}
 
 {#snippet welcomeCard()}
-	{#if welcome}<WelcomePanel {welcome} plan={data.newcomer.plan} firstRun={data.firstRun} />{/if}
+	{#if welcome && !data.preview}<WelcomePanel
+			{welcome}
+			plan={data.newcomer.plan}
+			firstRun={data.firstRun}
+		/>{/if}
 {/snippet}
 
 {#snippet setUpCard(card: 'card' | 'install')}
-	{#if card === 'card'}
+	{#if data.preview}
+		<!-- Nothing to set up in a preview. -->
+	{:else if card === 'card'}
 		<FirstRunCard state={data.firstRun} calendar={data.calendar} />
 	{:else}
 		<InstallHint />
@@ -309,46 +326,26 @@
 {#if data.home}
 	<div class="page-wrap page-col">
 		{#if data.preview}
-			<!-- "Show this home as of" (coordinators): read only. Every control below is switched off
-			     and the server refuses a write sent from this address. -->
-			<div class="preview-bar" role="status">
-				<Icon name="clock" size={18} stroke={2.3} />
-				<p>
-					<strong>Preview as of {previewWords(data.preview.value)}.</strong>
-					Nothing you press here is saved.
-				</p>
-				<Button variant="secondary" size="sm" href="/my">Back to the real home</Button>
-			</div>
+			<!-- "Show this home as of" (coordinators): read only by construction. A previewed home
+			     draws no forms and no write buttons, and the server refuses a write sent from it. -->
+			<PreviewBar value={data.preview.value} refused={data.preview.refused} />
 		{/if}
-		<fieldset class="ro" disabled={!!data.preview}>
-			<HomeModules
-				modules={data.home.modules}
-				hasLater={!bare || !!data.path}
-				hasNeeds={data.requests.length > 0 || data.openJobs.length > 0}
-				ticket={ticketCard}
-				needs={needsCards}
-				later={laterCards}
-				welcome={welcomeCard}
-				setUp={setUpCard}
-				here={data.here}
-				live={data.live}
-				preview={!!data.preview}
-			/>
-		</fieldset>
+		<HomeModules
+			modules={data.home.modules}
+			hasLater={!bare || !!data.path}
+			hasNeeds={data.requests.length > 0 || data.openJobs.length > 0}
+			ticket={ticketCard}
+			needs={needsCards}
+			later={laterCards}
+			welcome={welcomeCard}
+			setUp={setUpCard}
+			here={data.here}
+			live={data.live}
+			preview={!!data.preview}
+		/>
 		{#if can(data.myRoles, 'rota.read')}
 			<!-- Coordinators: open the home as it looks at another moment, before a real Sunday. -->
-			<form class="as-of" method="GET" action="/my">
-				<label for="home-at">Show this home as of</label>
-				<input
-					id="home-at"
-					class="at-input"
-					type="datetime-local"
-					name="at"
-					value={atValue(data.preview?.value)}
-					required
-				/>
-				<Button type="submit" variant="secondary" size="sm">Show</Button>
-			</form>
+			<AsOfForm value={data.preview?.value} />
 		{/if}
 		<p class="more-link" data-tour="my-more">
 			Away dates and your calendar are in <a href="/my/details?view=availability">My details</a>.
@@ -497,46 +494,3 @@
 {/if}
 
 <CantMakeItSheet bind:card={sheetFor} coordinators={s.coordinators} cover={data.cover} />
-
-<style>
-	/* A fieldset only switches the controls off in a preview; it draws nothing of its own. */
-	.ro {
-		min-width: 0;
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-	.preview-bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2) var(--s-3);
-		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-md);
-		background: var(--sky-soft, var(--panel));
-		color: var(--ink);
-		box-shadow: 0 0 0 1px var(--edge);
-	}
-	.preview-bar p {
-		flex: 1 1 16rem;
-		margin: 0;
-		min-width: 0;
-	}
-	.as-of {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2) var(--s-3);
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	.at-input {
-		min-height: var(--control, 40px);
-		padding: 0 var(--s-3);
-		border: 1px solid var(--edge);
-		border-radius: var(--r-md);
-		background: var(--panel);
-		color: var(--ink);
-		font: inherit;
-	}
-</style>

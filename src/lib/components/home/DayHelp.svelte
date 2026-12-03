@@ -4,11 +4,13 @@
 	// opens, from /live/help). With a run being called, LiveHelp is used instead: it also lets
 	// you tell the caller you have a problem. docs/DESIGN.md "Sunday mode".
 	import Button from '../ui/Button.svelte';
+	import Icon from '../Icon.svelte';
 	import Chip from '../ui/Chip.svelte';
 	import Sheet from '../ui/Sheet.svelte';
 	import PanicCards from '../panic/PanicCards.svelte';
 	import type { PanicDeck } from '#lib/panic.js';
 
+	let { preview = false }: { preview?: boolean } = $props();
 	let open = $state(false);
 	let deck = $state<PanicDeck | null>(null);
 	let failed = $state(false);
@@ -35,7 +37,14 @@
 	}
 </script>
 
-<Button variant="secondary" size="lg" full icon="alert" onclick={show}>Something's wrong</Button>
+{#if preview}
+	<!-- A previewed home draws no write control: the same look, but a plain link. -->
+	<a class="help" href="/my/help"><Icon name="alert" size={20} stroke={2.3} />Something's wrong</a>
+{:else}
+	<button type="button" class="help" onclick={show}>
+		<Icon name="alert" size={20} stroke={2.3} />Something's wrong
+	</button>
+{/if}
 
 <Sheet bind:open title="Something's wrong">
 	{#if shown}
@@ -53,3 +62,29 @@
 		<p role="status">Loading the help cards.</p>
 	{/if}
 </Sheet>
+
+<style>
+	/* Full contrast, never a ghost: this is the button someone reaches for when a service goes
+	   wrong. 44px at least, the shared focus ring, and the same look as a link in a preview. */
+	.help {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-2);
+		width: 100%;
+		min-height: max(44px, var(--control-lg, 48px));
+		padding: 0 var(--s-4);
+		border: 2px solid var(--ink);
+		border-radius: var(--r-md);
+		background: var(--panel);
+		color: var(--ink);
+		font: inherit;
+		font-weight: 700;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.help:hover {
+		background: var(--ink);
+		color: var(--panel);
+	}
+</style>

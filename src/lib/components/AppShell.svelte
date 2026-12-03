@@ -16,6 +16,7 @@
 	import TourHost from './tours/TourHost.svelte';
 	import { can } from '#lib/capabilities.js';
 	import { page } from '$app/state';
+	import { isPreviewing } from '#lib/home/preview.js';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -26,6 +27,8 @@
 		/** The signed-in person. `shared`: signed in on a shared computer. */
 		who?: { rota: string; role: string; shared?: boolean } | null;
 	} = $props();
+	// A coordinator's previewed home sends nothing: no tour, no feedback sheet.
+	const previewing = $derived(isPreviewing(page.url, page.data.myRoles ?? []));
 </script>
 
 <a href="#main" class="skip">Skip to the page</a>
@@ -44,8 +47,8 @@
 <Landed />
 <ShortcutHelp />
 {#if who}<InstallWatch />{/if}
-{#if can(page.data.myRoles, 'feedback.send')}<FeedbackSheet />{/if}
-{#if who}<TourHost />{/if}
+{#if can(page.data.myRoles, 'feedback.send') && !previewing}<FeedbackSheet />{/if}
+{#if who && !previewing}<TourHost />{/if}
 
 <style>
 	.skip {

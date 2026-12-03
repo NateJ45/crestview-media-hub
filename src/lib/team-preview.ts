@@ -149,7 +149,11 @@ const MODULE_TITLES: Record<ModuleId, string> = {
 	together: 'This month, together',
 	invite: 'Invite someone',
 	help: "Something's wrong?",
-	'set-up': 'Get set up'
+	'set-up': 'Get set up',
+	'sunday-eve': 'Tomorrow (the evening before a service)',
+	'sunday-arrive': 'Today (arriving)',
+	'sunday-during': 'On now (during a service)',
+	'sunday-after': 'Thank you (after a service)'
 };
 
 /** The home modules for this person's persona, in order, leaving out ones not built yet. */
