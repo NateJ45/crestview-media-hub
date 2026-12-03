@@ -23,7 +23,7 @@
 	import { editLinkFor } from '#lib/content-registry.js';
 	import { brushUpFor } from '#lib/content/brush-up.js';
 	import { linksOf } from '#lib/training-links-page.js';
-	import { haptic, listFlip, rise } from '#lib/motion.js';
+	import { haptic, listFlip, rise, ripple } from '#lib/motion.js';
 	import { playSound } from '#lib/sound.js';
 	import StationReady from '#lib/components/console/StationReady.svelte';
 	import { longDate, withAmPm } from '#lib/team.js';
@@ -121,21 +121,21 @@
 	const total = $derived(lists.reduce((n, l) => n + l.steps.length, 0));
 	const done = $derived(lists.reduce((n, l) => n + l.steps.filter((s) => s.done).length, 0));
 	const allDone = $derived(total > 0 && done === total);
-	// "Station ready": the short moment when the last step of your checklist is ticked (not on a
-	// page that opens already finished, and not when ticks are cleared).
-	let readyMoment = $state(false);
+	// Finishing (DESIGN.md "Finishing a checklist"): when the last step is ticked, the ticks
+	// ripple once down the list and the "All done" badge settles in beside the meter. A page that
+	// opens already finished shows the badge still; clearing a tick takes it away.
+	let justDone = $state(false);
+	let stackEl = $state<HTMLElement>();
 	let wasDone: boolean | null = null;
 	$effect(() => {
 		const now = allDone;
 		if (wasDone === false && now) {
-			readyMoment = true;
+			justDone = true;
 			playSound('ready');
 			haptic('done');
-			const t = setTimeout(() => (readyMoment = false), 3200);
-			wasDone = now;
-			return () => clearTimeout(t);
+			if (stackEl) ripple(stackEl.querySelectorAll('.steps .box.on'));
 		}
-		if (!now) readyMoment = false;
+		if (!now) justDone = false;
 		wasDone = now;
 	});
 	const roles = $derived([...new Set(lists.map((l) => l.role))].join(' and '));
@@ -205,7 +205,7 @@
 		</Card>
 	{:else}
 		<div class="col-rail">
-			<div class="stack">
+			<div class="stack" bind:this={stackEl}>
 				<div class="pin">
 					<SegMeter
 						value={done}
@@ -213,13 +213,12 @@
 						label="Steps done"
 						tone={lists.length === 1 ? lists[0].tone : undefined}
 					/>
+					<!-- One line of fixed height: the badge coming or going never moves the page. -->
 					<p class="save" aria-live="polite">
 						{#if status === 'saved'}<Icon name="check" size={20} stroke={2.6} />{/if}
 						{statusWords[status]}
+						{#if allDone}<StationReady settle={justDone} />{/if}
 					</p>
-					{#if readyMoment}
-						<StationReady />
-					{/if}
 				</div>
 
 				{#each lists as l (l.role + l.service)}
@@ -385,7 +384,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		min-height: 1.5em;
+		min-height: 2rem;
 		color: var(--ink3);
 		font-size: var(--t-sm);
 	}

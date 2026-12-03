@@ -251,6 +251,31 @@
 			opacity: 0;
 		}
 	}
+	/* Dashboards build in (DESIGN.md): the first visit stretches each bar from left to right,
+	   row by row, after the card rises, then this year's dot lands; later visits draw it at once. */
+	:global(html[data-build='in']) .track .bar {
+		transform-origin: left;
+		animation: dd-grow var(--build-draw) var(--ease-out) backwards;
+		animation-delay: calc(var(--bd, 0ms) + var(--build-data) + var(--i) * 30ms);
+	}
+	:global(html[data-build='in']) .track .dot {
+		animation: dd-land var(--dur-2) var(--ease-out) backwards;
+		animation-delay: calc(var(--bd, 0ms) + var(--build-data) + var(--i) * 30ms + 240ms);
+	}
+	:global(html[data-build='still']) :is(.track .dot, .track .bar) {
+		animation: none;
+	}
+	@keyframes dd-grow {
+		from {
+			transform: scaleX(0);
+		}
+	}
+	@keyframes dd-land {
+		from {
+			opacity: 0;
+			scale: 0.4;
+		}
+	}
 
 	/* Narrow cards (phones): the name and the words above the track. */
 	@container (max-width: 520px) {

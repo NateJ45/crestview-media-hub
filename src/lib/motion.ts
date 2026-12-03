@@ -4,6 +4,7 @@
 import { cubicOut } from 'svelte/easing';
 import { crossfade, fade, type TransitionConfig } from 'svelte/transition';
 import { flip, type AnimationConfig } from 'svelte/animate';
+import { tick } from 'svelte';
 
 /** The CSS duration tokens, for the helpers that animate from script (motion.spec.ts keeps
  *  them equal to app.css). `press`: --dur-1, `swap`: --dur-swap, `move`: --dur-move. */
@@ -179,7 +180,9 @@ export function changed(node: HTMLElement) {
 /**
  * `use:slideThumb={{ value, selected }}` on a group with one `[data-thumb]` child (absolute,
  * top left): the thumb sits behind the selected item and glides to the next one when `value`
- * changes (transform only). The group gets `data-thumbed` so CSS can drop the static fill that
+ * changes (transform only; a list of different heights, such as "On this page", also scales
+ * from the old height, so give that thumb `transform-origin: 0 0`). The group gets
+ * `data-thumbed` so CSS can drop the static fill that
  * a page without script keeps. Reduced motion: it moves at once.
  */
 export function slideThumb(node: HTMLElement, opts: { value: unknown; selected: string }) {
@@ -211,8 +214,10 @@ export function slideThumb(node: HTMLElement, opts: { value: unknown; selected: 
 		if (!animate || !was || prefersReducedMotion() || typeof thumb!.animate !== 'function') return;
 		thumb!.animate(
 			[
-				{ transform: `translate(${was.x}px, ${was.y}px) scaleX(${was.w / next.w})` },
-				{ transform: `translate(${next.x}px, ${next.y}px) scaleX(1)` }
+				{
+					transform: `translate(${was.x}px, ${was.y}px) scale(${was.w / next.w}, ${was.h / next.h})`
+				},
+				{ transform: `translate(${next.x}px, ${next.y}px) scale(1)` }
 			],
 			{ duration: DUR.move, easing: EASE_OUT }
 		);
@@ -242,6 +247,151 @@ export function leave(node: Element): TransitionConfig {
 	return fade(node, { duration: DUR.press });
 }
 
+/** A box on screen, for `glideFrom`. */
+type Box = { left: number; top: number; width: number; height: number };
+
+/**
+ * The starting transform for a marker that sits on box `to` and should appear to come from box
+ * `from` (both grown by `outset` on every side): a translate plus a scale from the top left
+ * corner. Pure, so it is tested without a browser.
+ */
+export function glideFrom(from: Box, to: Box, outset = 0): string {
+	const w = (b: Box) => b.width + outset * 2;
+	const h = (b: Box) => b.height + outset * 2;
+	const dx = Math.round(from.left - to.left);
+	const dy = Math.round(from.top - to.top);
+	const sx = +(w(from) / w(to)).toFixed(4);
+	const sy = +(h(from) / h(to)).toFixed(4);
+	return `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+}
+
+/**
+ * `use:glideMark={{ key, selector }}` on the box that holds a list or grid with one marked item
+ * (the live run's "Now"): when `key` changes, ONE ring glides from the item that had the mark to
+ * the one that has it now (`--dur-move`, eased out), then fades as the item's own mark takes
+ * over, so the marker travels instead of blinking off in one place and on in another. While the
+ * ring moves the new item carries `data-gliding`: its component hides its own outline or fill for
+ * that moment. The ring is drawn inside this box (made `position: relative` if it was static),
+ * so it scrolls with the items. `outset` grows the ring past the item (a tile's outline sits
+ * outside it); `ring` is its box-shadow. Transform and opacity only. Reduced motion, no Web
+ * Animations, or no item before: nothing moves, the mark just changes.
+ */
+export function glideMark(
+	node: HTMLElement,
+	opts: { key: unknown; selector: string; outset?: number; ring?: string }
+) {
+	let o = opts;
+	let prev: Element | null = node.querySelector(o.selector);
+	let ghost: HTMLElement | null = null;
+	let held: HTMLElement | null = null;
+	let gen = 0;
+
+	const clear = () => {
+		ghost?.remove();
+		ghost = null;
+		if (held) delete held.dataset.gliding;
+		held = null;
+	};
+
+	function run() {
+		const next = node.querySelector<HTMLElement>(o.selector);
+		const from = prev;
+		prev = next;
+		if (!from || !next || from === next || !from.isConnected) return;
+		if (prefersReducedMotion() || typeof next.animate !== 'function') return;
+		const a = from.getBoundingClientRect();
+		const b = next.getBoundingClientRect();
+		if (!a.width || !b.width) return;
+		clear();
+		if (getComputedStyle(node).position === 'static') node.style.position = 'relative';
+		const base = node.getBoundingClientRect();
+		const out = o.outset ?? 0;
+		const g = document.createElement('span');
+		g.setAttribute('aria-hidden', 'true');
+		g.dataset.glideMark = '';
+		Object.assign(g.style, {
+			position: 'absolute',
+			left: `${b.left - base.left - node.clientLeft + node.scrollLeft - out}px`,
+			top: `${b.top - base.top - node.clientTop + node.scrollTop - out}px`,
+			width: `${b.width + out * 2}px`,
+			height: `${b.height + out * 2}px`,
+			borderRadius: getComputedStyle(next).borderRadius,
+			boxShadow: o.ring ?? 'inset 0 0 0 3px var(--acc)',
+			pointerEvents: 'none',
+			zIndex: '2',
+			transformOrigin: '0 0'
+		});
+		node.appendChild(g);
+		ghost = g;
+		held = next;
+		next.dataset.gliding = '';
+		const mine = ++gen;
+		const move = g.animate([{ transform: glideFrom(a, b, out) }, { transform: 'none' }], {
+			duration: DUR.move,
+			easing: EASE_OUT
+		});
+		// A newer glide or destroy (gen moved on) has already cleared this one; a cancelled
+		// animation rejects `finished`, which is fine to ignore.
+		const done = () => {
+			g.remove();
+			if (ghost === g) ghost = null;
+		};
+		move.finished.then(
+			() => {
+				if (mine !== gen) return;
+				if (held) delete held.dataset.gliding;
+				held = null;
+				g.animate([{ opacity: 1 }, { opacity: 0 }], {
+					duration: DUR.swap,
+					easing: 'ease-out',
+					fill: 'forwards'
+				}).finished.then(done, done);
+			},
+			() => {
+				// Cancelled: never leave the item without its own mark.
+				if (mine === gen) clear();
+				done();
+			}
+		);
+	}
+
+	return {
+		update(next: typeof opts) {
+			const changed = next.key !== o.key;
+			o = next;
+			// After the items have their new classes (the same microtask, before the next paint).
+			if (changed) void tick().then(run);
+		},
+		destroy() {
+			gen++;
+			clear();
+		}
+	};
+}
+
+/**
+ * The finish of a checklist: each ticked box in `boxes` swells once and settles, top to bottom
+ * (a 35ms stagger, capped so a long list still ends within half a second). Scale only, from
+ * script with the Web Animations API, so it never re-runs on a re-render. Reduced motion or no
+ * Web Animations: nothing.
+ */
+export function ripple(boxes: Iterable<Element>): void {
+	if (prefersReducedMotion()) return;
+	let i = 0;
+	for (const el of boxes) {
+		if (typeof el.animate !== 'function') return;
+		el.animate(
+			[
+				{ transform: 'scale(1)' },
+				{ transform: 'scale(1.16)', offset: 0.4 },
+				{ transform: 'scale(1)' }
+			],
+			{ duration: DUR.move + 60, delay: Math.min(i, 8) * 35, easing: EASE_OUT }
+		);
+		i++;
+	}
+}
+
 /**
  * A number that counts up once, the first time it scrolls into view: `<span use:countUp>{n}</span>`
  * (one text child, a whole number, optionally with a trailing "%"). It runs over `--dur-count`
@@ -265,6 +415,7 @@ export function countUp(node: HTMLElement) {
 	};
 	hold(shown);
 	let raf = 0;
+	let timer: ReturnType<typeof setTimeout> | undefined;
 	let started = false;
 	let target = shown;
 	const mo = new MutationObserver(() => {
@@ -273,6 +424,7 @@ export function countUp(node: HTMLElement) {
 		const from = parse(shown);
 		target = next;
 		cancelAnimationFrame(raf);
+		clearTimeout(timer);
 		const to = parse(next);
 		if (!from || !to) return void (shown = next);
 		hold(next);
@@ -301,8 +453,19 @@ export function countUp(node: HTMLElement) {
 		if (started || !entries.some((e) => e.isIntersecting)) return;
 		started = true;
 		io.disconnect();
-		if (Number(parse(target)![1]) >= 3) run(0, target);
 		mo.observe(text, { characterData: true });
+		// On a dashboard: count with the build (once its card has started to rise), and not at
+		// all once the page has been seen this session.
+		const b = buildState();
+		if (b === 'still' || Number(parse(target)![1]) < 3) return;
+		if (b !== 'in') return run(0, target);
+		// Script that arrives after the card has already shown its number (a slow full load)
+		// leaves the number alone: a count from 0 then would be a flicker, not a build.
+		const at = buildDelay(node) + BUILD_DATA_AT;
+		const since = Date.now() - Number(document.documentElement.dataset.buildAt ?? Date.now());
+		if (since > at + BUILD_LATE) return;
+		write(`0${parse(target)![2]}`);
+		timer = setTimeout(() => run(0, target), Math.max(0, at - since));
 	});
 	io.observe(node);
 	return {
@@ -310,6 +473,7 @@ export function countUp(node: HTMLElement) {
 			io.disconnect();
 			mo.disconnect();
 			cancelAnimationFrame(raf);
+			clearTimeout(timer);
 			if (text.nodeValue !== target) text.nodeValue = target;
 		}
 	};
@@ -436,4 +600,92 @@ export function morphOpen(
 			clear();
 			if (root.dataset.nav === 'morph') delete root.dataset.nav;
 		});
+}
+
+/**
+ * Dashboards that build in on the first visit of a session (DESIGN.md "Dashboards build in"):
+ * the headed cards rise in turn, lines draw, bars grow, rings fill and numbers count. app.html
+ * holds the same list for a full page load (motion.spec.ts keeps them equal).
+ */
+export const BUILD_PAGES = ['/admin', '/my', '/admin/report', '/admin/health'] as const;
+/** How long the build may run before the page settles to `still` (app.html uses the same). */
+export const BUILD_MS = 1800;
+/** When the data inside a card starts moving, after the card begins to rise (app.css
+ *  `--build-data`, kept equal by motion.spec.ts). */
+export const BUILD_DATA_AT = 160;
+/** How late `countUp` may still start counting on a build (ms past its own start, measured
+ *  from `data-build-at`); later than this the number has been on screen and stays put. */
+export const BUILD_LATE = 250;
+/** The sessionStorage key prefix that marks a dashboard as built this session. */
+export const BUILD_SEEN = 'hub-built:';
+
+/** `in`: first visit, build in. `still`: seen before (or a tab change, or reduced motion): draw
+ *  at once, no entrance at all. `null`: not a dashboard, components keep their own motion. */
+export type BuildState = 'in' | 'still' | null;
+
+export function buildPath(path: string): string | null {
+	const p = path.replace(/\/+$/, '') || '/';
+	return (BUILD_PAGES as readonly string[]).includes(p) ? p : null;
+}
+
+/** The pure decision: a dashboard builds in only on its first visit this session, never on a
+ *  view-tab change and never under reduced motion. */
+export function buildFor(
+	path: string,
+	{ seen, reduced, tab }: { seen: boolean; reduced: boolean; tab: boolean }
+): BuildState {
+	if (!buildPath(path)) return null;
+	return seen || reduced || tab ? 'still' : 'in';
+}
+
+/**
+ * Called by a dashboard page while it starts (before its cards render): puts `data-build` on
+ * `<html>` for the CSS in app.css and the chart components, marks the page seen for the
+ * session, and settles to `still` after `BUILD_MS`. On a full page load app.html has already
+ * decided before first paint, so this keeps that. Returns the clean-up for leaving the page.
+ */
+export function startBuild(path: string): () => void {
+	if (typeof document === 'undefined') return () => {};
+	const root = document.documentElement;
+	const key = buildPath(path);
+	if (!key) return () => {};
+	if (root.dataset.buildKey !== key) {
+		let seen = true;
+		try {
+			seen = !!sessionStorage.getItem(BUILD_SEEN + key);
+			sessionStorage.setItem(BUILD_SEEN + key, '1');
+		} catch {
+			/* storage refused: treat as seen, nothing animates */
+		}
+		const state = buildFor(key, {
+			seen,
+			reduced: prefersReducedMotion(),
+			tab: root.dataset.nav === 'tab'
+		});
+		root.dataset.build = state!;
+		root.dataset.buildKey = key;
+		root.dataset.buildAt = String(Date.now());
+		if (state === 'in')
+			setTimeout(() => {
+				if (root.dataset.buildKey === key) root.dataset.build = 'still';
+			}, BUILD_MS);
+	}
+	return () => {
+		if (root.dataset.buildKey !== key) return;
+		delete root.dataset.build;
+		delete root.dataset.buildKey;
+	};
+}
+
+/** The page's build state right now (for script motion such as `countUp`). */
+export function buildState(): BuildState {
+	if (typeof document === 'undefined') return null;
+	const b = document.documentElement.dataset.build;
+	return b === 'in' || b === 'still' ? b : null;
+}
+
+/** The build delay a node inherits from its card (`--bd`, set in app.css), in ms. */
+export function buildDelay(node: Element): number {
+	const v = getComputedStyle(node).getPropertyValue('--bd').trim();
+	return v.endsWith('ms') ? parseFloat(v) || 0 : 0;
 }

@@ -41,6 +41,8 @@ export interface BadgeFacts {
 	drillsClean: number;
 	/** Coordinator thanks received, by reason id. */
 	thanks: Record<string, number>;
+	/** Guides read to the end. */
+	guidesRead: number;
 }
 
 export function badgeFacts(f: XpFacts, xp: number): BadgeFacts {
@@ -74,6 +76,7 @@ export function badgeFacts(f: XpFacts, xp: number): BadgeFacts {
 		advent: [...sundays].some((d) => d.slice(5, 7) === '12'),
 		drillsTried: f.drills.length,
 		drillsClean: f.drills.filter((d) => d.cleanAt).length,
+		guidesRead: new Set(f.guidesRead.map((g) => g.pageId)).size,
 		thanks: f.thanks.reduce<Record<string, number>>(
 			(n, t) => ((n[t.reason] = (n[t.reason] ?? 0) + 1), n),
 			{}
@@ -275,6 +278,24 @@ export const BADGES: readonly Badge[] = [
 		group: 'learning',
 		glyph: 'book',
 		rule: (f) => f.coursesTotal > 1 && f.coursesFinished >= f.coursesTotal
+	},
+	{
+		id: 'guide-first',
+		name: 'Read it through',
+		how: 'Read a guide all the way to the end.',
+		tier: 'bronze',
+		group: 'learning',
+		glyph: 'book',
+		rule: (f) => f.guidesRead >= 1
+	},
+	{
+		id: 'guides-10',
+		name: 'Well read',
+		how: 'Read ten guides all the way to the end.',
+		tier: 'silver',
+		group: 'learning',
+		glyph: 'layers',
+		rule: (f) => f.guidesRead >= 10
 	},
 	{
 		id: 'path-done',
@@ -481,6 +502,7 @@ export function badgeGoals(f: BadgeFacts): BadgeGoal[] {
 		g('level-10', f.level - 1, 9, 'levels climbed'),
 		g('drills-all', f.drillsTried, 5, 'drills tried'),
 		g('drills-clean-all', f.drillsClean, 5, 'clean drills'),
+		g('guides-10', f.guidesRead, 10, 'guides read'),
 		g('thanks-steady', thanked(f, 'stepped-in', 'calm'), 3, 'thanks'),
 		g('thanks-team', thanked(f, 'taught', 'great', 'backstage'), 3, 'thanks'),
 		g('bookworm', f.lessons, 25, 'lessons')

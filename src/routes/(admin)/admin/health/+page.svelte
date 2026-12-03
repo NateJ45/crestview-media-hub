@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dashBuild } from '#lib/dash-build.js';
 	// Rota health (docs/DESIGN.md "Page templates", Rota health): a summary band, then one
 	// headed card per question: how many Sundays each person carries (this year against last),
 	// the longest runs, the bench per job and the chance a Sunday is short, the recruiting goal,
@@ -22,6 +23,8 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	// Builds in on the first visit this session (DESIGN.md "Dashboards build in").
+	dashBuild();
 	const answer = $derived((form ?? null) as Answer | null);
 
 	const report = $derived(data.report);
