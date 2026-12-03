@@ -11,6 +11,7 @@
 	import XpEarned from '#lib/components/game/XpEarned.svelte';
 	import LessonDone from '#lib/components/courses/LessonDone.svelte';
 	import { Badge, PageHeader } from '#lib/components/ui/index.js';
+	import { screenShift } from '#lib/screen-centre.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -30,7 +31,7 @@
 
 <Seo title={`Final exam · ${data.course.title}`} noindex />
 
-<div class="page-wrap page-col narrow">
+<div class="page-wrap page-col narrow screen-centre" use:screenShift={'margins'}>
 	<PageHeader title="Final exam" {lede}>
 		{#snippet meta()}
 			{#if data.passed}
