@@ -38,7 +38,8 @@ export const previewFixture = {
 		cover: "Can't make it",
 		live: 'Live Sunday',
 		help: "Something's wrong",
-		practice: 'Practice'
+		practice: 'Practice',
+		welcome: 'Your first Sunday'
 	},
 	/** The icon beside each screen's name in the explorer list. */
 	icons: {
@@ -50,7 +51,8 @@ export const previewFixture = {
 		cover: 'user-check',
 		live: 'live',
 		help: 'help',
-		practice: 'target'
+		practice: 'target',
+		welcome: 'heart'
 	} as const,
 	/** What each screen shows, in words, for people who cannot see it. */
 	describe: {
@@ -60,7 +62,7 @@ export const previewFixture = {
 		badges:
 			'A phone screen showing Level 3 with a progress bar and nine badges. Five are earned and four are marked Not yet.',
 		thisSunday:
-			'A phone screen titled This Sunday. It shows the job, Sound, arrive at 9:00, who is beside you, Pat, and a checklist of four items with two ticked.',
+			'A phone screen titled This Sunday. It shows the job, Sound, arrive at 8:15, who is beside you, Pat, and a checklist of four items with two ticked.',
 		sundays:
 			"A phone screen titled Your Sundays. Four dates with a job each. The first says You'll be there, the next three have an I'll be there button and the words Not yet, then Add them to your calendar.",
 		cover:
@@ -68,7 +70,9 @@ export const previewFixture = {
 		live: 'A phone screen showing a Live lamp and the order of service, following Pat. Four items are done, the sermon is marked Now, and the next hymn and the blessing are marked Next.',
 		help: 'A phone screen with a quick card for No sound from the stage mics: four numbered checks to try, then who to grab if it is still stuck, the sound lead.',
 		practice:
-			"A phone screen with practice drill 3 of 5. A drawn row of six faders with the third picked out, the question The pastor is too quiet, which fader, and the answer That's the one, with why."
+			"A phone screen with practice drill 3 of 5. A drawn row of six faders with the third picked out, the question The pastor is too quiet, which fader, and the answer That's the one, with why.",
+		welcome:
+			"A phone screen titled Your first Sunday, for 7 December: arrive half an hour early, Pat meets you at the booth, you sit beside Pat on Sound, bring nothing but yourself, and an I'll be there button."
 	},
 	path: {
 		title: 'Your path: Sound',
@@ -120,7 +124,7 @@ export const previewFixture = {
 		title: 'This Sunday',
 		job: 'Sound',
 		jobIcon: 'mic' as PreviewIcon,
-		time: 'Arrive 9:00',
+		time: 'Arrive 8:15',
 		with: 'With Pat',
 		checklistTitle: 'Your checklist',
 		checklist: [
@@ -134,7 +138,7 @@ export const previewFixture = {
 		title: 'Your Sundays',
 		sub: 'Next 4 on the rota',
 		items: [
-			{ date: 'Sun 7 Dec', service: '9:30', job: 'Sound', icon: 'mic' as PreviewIcon, yes: true },
+			{ date: 'Sun 7 Dec', service: '9:00', job: 'Sound', icon: 'mic' as PreviewIcon, yes: true },
 			{
 				date: 'Sun 21 Dec',
 				service: '11:00',
@@ -142,7 +146,7 @@ export const previewFixture = {
 				icon: 'slides' as PreviewIcon,
 				yes: false
 			},
-			{ date: 'Sun 4 Jan', service: '9:30', job: 'Sound', icon: 'mic' as PreviewIcon, yes: false },
+			{ date: 'Sun 4 Jan', service: '9:00', job: 'Sound', icon: 'mic' as PreviewIcon, yes: false },
 			{
 				date: 'Sun 18 Jan',
 				service: '11:00',
@@ -176,7 +180,7 @@ export const previewFixture = {
 	},
 	live: {
 		lamp: 'Live',
-		title: '9:30 service',
+		title: 'Sunday service',
 		following: 'Following Pat',
 		items: [
 			{ title: 'Welcome', state: 'done' as PathStepState },
@@ -201,6 +205,78 @@ export const previewFixture = {
 		grabLabel: 'Still stuck? Grab',
 		grab: 'The sound lead'
 	},
+	welcome: {
+		eyebrow: 'Welcome',
+		title: 'Your first Sunday',
+		sub: 'Sun 7 Dec',
+		rows: [
+			{ icon: 'clock' as PreviewIcon, text: 'Arrive half an hour early' },
+			{ icon: 'team' as PreviewIcon, text: 'Pat meets you at the booth' },
+			{ icon: 'mic' as PreviewIcon, text: 'You sit beside Pat on Sound' },
+			{ icon: 'heart' as PreviewIcon, text: 'Bring nothing but yourself' }
+		],
+		button: "I'll be there",
+		foot: 'Questions? Ask in the app before Sunday.'
+	},
+	/** The This Sunday checklist each job sees, for the phone on its job card. */
+	jobs: {
+		sound: {
+			arrive: 'Arrive 8:15',
+			checklist: [
+				'Power on the desk',
+				'Check the stage mics',
+				'Sound check with the band',
+				'Mics down after the blessing'
+			]
+		},
+		pp: {
+			arrive: 'Arrive 8:30',
+			checklist: [
+				"Open this week's slides",
+				'Check the hymn words',
+				'Run through with the order',
+				'Next slide ready, always'
+			]
+		},
+		stream: {
+			arrive: 'Ready from 10:45',
+			checklist: [
+				'Start the stream early',
+				'Check picture and sound',
+				'Follow the order of service',
+				'End the stream after the blessing'
+			]
+		},
+		cam: {
+			arrive: 'Ready from 10:45',
+			checklist: [
+				'Set up the camera shots',
+				'Check the pulpit is in focus',
+				'Follow the order of service',
+				'Hold each shot steady'
+			]
+		},
+		photo: {
+			arrive: 'Arrive 8:40',
+			checklist: [
+				'Charge and check the camera',
+				'Read the shot list',
+				'Shoot the welcome and the music',
+				'Upload your best ones after'
+			]
+		},
+		video: {
+			arrive: 'Arrive 8:40',
+			checklist: [
+				'Charge and check the camera',
+				'Read the shot list',
+				'Film short, steady clips',
+				'Upload your clips after'
+			]
+		}
+	} as Record<string, { arrive: string; checklist: string[] }>,
+	/** How many of a job card's checklist items show ticked. */
+	jobTicked: 2,
 	practice: {
 		eyebrow: 'Find the control',
 		round: 'Drill 3 of 5',

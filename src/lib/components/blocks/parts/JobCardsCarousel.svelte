@@ -6,7 +6,10 @@
 	// you moved to, its words rising in after it. The names are a real tab list and each job a
 	// tab panel (`job-<key>`, so `#job-sound` still lands). With no script every job is drawn,
 	// one after another. Reduced motion: the same layout with no movement. Only the current
-	// job's clip plays, and only while the section is half on screen.
+	// job's clip plays, and only while the section is half on screen. Each job's picture carries
+	// a drawn phone rising out of its lower right corner (2026-12-03): that job's This Sunday
+	// screen in the hub, its colour, arrive time and checklist (`PreviewJob`, placeholder data
+	// only). It takes no pointer, so the swipe on the picture still works.
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { revealFrom, stripShift, swipeStep, wrapIndex } from '#lib/blocks/job-carousel.js';
@@ -16,6 +19,8 @@
 	import { pickVideo } from '#lib/blocks/videos.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
+	import DeviceFrame from '#lib/components/public/DeviceFrame.svelte';
+	import PreviewJob from '#lib/components/public/preview/PreviewJob.svelte';
 	import { Button } from '#lib/components/ui/index.js';
 	import { jobs as allJobs } from '#lib/content/hub.js';
 	import { tryHref } from '#lib/content/involved.js';
@@ -266,6 +271,13 @@
 							<Icon name={isPaused(job.key) ? 'play' : 'pause'} size={18} />
 						</button>
 					{/if}
+					<div class="jphone">
+						<DeviceFrame
+							label="A phone screen titled This Sunday for {job.name}: when to arrive and the job's checklist of four items, two ticked."
+						>
+							<PreviewJob job={job.key} name={job.name} icon={jobIcon[job.key]} />
+						</DeviceFrame>
+					</div>
 				</div>
 
 				<div class="words">
@@ -475,6 +487,27 @@
 		border-radius: 0;
 		object-fit: cover;
 	}
+	/* A soft wash in the corner the phone rises from, so it reads on any picture. */
+	.media:has(.jphone)::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			to top left,
+			color-mix(in srgb, var(--pub-stage) 60%, transparent),
+			transparent 55%
+		);
+		pointer-events: none;
+	}
+	.jphone {
+		--frame-w: 100%;
+		position: absolute;
+		z-index: 1;
+		right: 6%;
+		top: 30%;
+		width: clamp(104px, 28%, 220px);
+		pointer-events: none;
+	}
 	.pp {
 		position: absolute;
 		z-index: 2;
@@ -585,6 +618,10 @@
 		.media {
 			aspect-ratio: 16 / 11;
 			max-height: 68svh;
+		}
+		.jphone {
+			top: 26%;
+			width: clamp(140px, 24%, 230px);
 		}
 		.pager {
 			justify-content: flex-end;

@@ -61,6 +61,10 @@ export type StepItem = {
 	link: Link | null;
 	/** day variant: the time of day, e.g. "9:15" (tokens such as {streamTimes} allowed). */
 	time?: string;
+	/** stack variant: up to 4 short "what happens" lines under the words. */
+	points?: string[];
+	/** stack variant: a drawn hub screen rising out of the picture. */
+	screen?: HubScreen;
 };
 
 export type NewsItem = {
@@ -348,7 +352,8 @@ export const HUB_SCREENS = [
 	'cover',
 	'live',
 	'help',
-	'practice'
+	'practice',
+	'welcome'
 ] as const;
 export type HubScreen = (typeof HUB_SCREENS)[number];
 
