@@ -5,6 +5,7 @@
 import { TRAINING_INFO, TRAINING_JOBS, type TrainingJob } from './admin-info.js';
 import { DRILLS, drillHref } from './practice/drills.js';
 import { TRAINERS } from './trainers.js';
+import { readWord, type Reading } from './reading.js';
 
 export const LIBRARY_KINDS = [
 	{ id: 'all', label: 'All' },
@@ -111,6 +112,10 @@ export function itemMeta(i: LibraryItem): string {
 	return [KIND_WORD[i.kind], jobs, i.state].filter(Boolean).join(' · ');
 }
 
+/** A guide's state in the Library: blank until you start it, then "37% read" or "Read". */
+export const guideState = (r: Pick<Reading, 'percent' | 'readAt'> | undefined): string =>
+	r && (r.percent > 0 || r.readAt) ? readWord(r) : '';
+
 const COURSE_STATE: Record<string, string> = {
 	'not-started': '',
 	started: 'In progress',
@@ -130,8 +135,16 @@ export function libraryItems(input: {
 		job: string | null;
 		progress: { state: string; passed?: boolean };
 	}[];
-	guides: readonly { slug: string; title: string; summary: string; jobs?: readonly string[] }[];
+	guides: readonly {
+		id?: string;
+		slug: string;
+		title: string;
+		summary: string;
+		jobs?: readonly string[];
+	}[];
 	practice: boolean;
+	/** Your own reading by page id: guides show "37% read" or "Read" (nothing before you start). */
+	reading?: ReadonlyMap<string, Pick<Reading, 'percent' | 'readAt'>>;
 }): LibraryItem[] {
 	const courses: LibraryItem[] = input.courses.map((c) => ({
 		kind: 'course',
@@ -171,7 +184,7 @@ export function libraryItems(input: {
 		summary: g.summary,
 		href: `/wiki/${g.slug}`,
 		jobs: guideJobs(g),
-		state: ''
+		state: guideState(g.id ? input.reading?.get(g.id) : undefined)
 	}));
 	const churchfront: LibraryItem = {
 		kind: 'churchfront',

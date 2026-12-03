@@ -209,6 +209,7 @@
 	style:left={railed ? 'auto' : `${pos.left}px`}
 	style:right={railed ? `${pos.right}px` : undefined}
 	style:width="{pos.width}px"
+	style:transform-origin={railed ? 'top right' : 'bottom left'}
 	ontoggle={(e) => {
 		open = (e as ToggleEvent).newState === 'open';
 		if (open) focusInside();
@@ -372,20 +373,24 @@
 		box-shadow: var(--e-3);
 		max-height: calc(100dvh - 24px);
 		overflow: auto;
+		/* Springs from the trigger's corner: top right under the rail's avatar, bottom left
+		   above the sidebar row (DESIGN.md "Menus and the palette open"). */
 		transition:
 			opacity var(--dur-1) var(--ease-out),
-			transform var(--dur-1) var(--ease-out),
-			display var(--dur-1) allow-discrete,
-			overlay var(--dur-1) allow-discrete;
+			transform var(--dur-2) var(--ease-spring),
+			display var(--dur-2) allow-discrete,
+			overlay var(--dur-2) allow-discrete;
 	}
 	.panel:not(:popover-open) {
 		opacity: 0;
-		transform: translateY(4px);
+		transform: scale(0.96);
+		transition-duration: var(--dur-1);
+		transition-timing-function: var(--ease-exit);
 	}
 	@starting-style {
 		.panel:popover-open {
 			opacity: 0;
-			transform: translateY(4px);
+			transform: scale(0.9);
 		}
 	}
 	.prefs {
@@ -431,6 +436,11 @@
 		.chev,
 		.who[aria-expanded='true'] .chev {
 			transform: none;
+		}
+		@starting-style {
+			.panel:popover-open {
+				transform: none;
+			}
 		}
 	}
 </style>

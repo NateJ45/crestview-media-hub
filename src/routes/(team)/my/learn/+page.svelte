@@ -27,34 +27,52 @@
 	// The one thing to do next: the course on the go, else your next path step, else a course
 	// you have not begun.
 	const lead = $derived(
-		data.resume
+		data.guide
 			? {
-					heading: 'Your next step',
-					title: data.resume.title,
-					note: 'Course, carry on where you left off',
-					bar: { value: data.resume.done, max: data.resume.total, label: 'Lessons done' },
-					href: data.resume.href,
-					action: data.resume.next
+					heading: 'Hop back in',
+					title: data.guide.title,
+					note: 'Guide, pick up where you left off',
+					bar: {
+						value: data.guide.percent,
+						max: 100,
+						label: 'Read so far',
+						count: `${data.guide.percent}% read`
+					},
+					href: `/wiki/${data.guide.slug}`,
+					action: 'Pick up'
 				}
-			: data.step
+			: data.resume
 				? {
-						heading: 'Your next step',
-						title: data.step.title,
-						note: `${data.step.label} path, ${data.step.kind.toLowerCase()}. ${data.step.who}`,
-						bar: { value: data.step.done, max: data.step.total, label: `${data.step.label} path` },
-						href: stepHref,
-						action: 'Start'
+						heading: 'Hop back in',
+						title: data.resume.title,
+						note: 'Course, carry on where you left off',
+						bar: { value: data.resume.done, max: data.resume.total, label: 'Lessons done' },
+						href: data.resume.href,
+						action: data.resume.next
 					}
-				: data.start
+				: data.step
 					? {
 							heading: 'Your next step',
-							title: data.start.title,
-							note: data.start.summary,
-							bar: null,
-							href: `/my/learn/c/${data.start.slug}`,
-							action: 'Start the course'
+							title: data.step.title,
+							note: `${data.step.label} path, ${data.step.kind.toLowerCase()}. ${data.step.who}`,
+							bar: {
+								value: data.step.done,
+								max: data.step.total,
+								label: `${data.step.label} path`
+							},
+							href: stepHref,
+							action: 'Start'
 						}
-					: null
+					: data.start
+						? {
+								heading: 'Your next step',
+								title: data.start.title,
+								note: data.start.summary,
+								bar: null,
+								href: `/my/learn/c/${data.start.slug}`,
+								action: 'Start the course'
+							}
+						: null
 	);
 </script>
 
@@ -73,7 +91,7 @@
 		<div class="s-12">
 			<AcademyBento
 				{lead}
-				wash={data.resume ? undefined : data.step?.tone}
+				wash={data.resume || data.guide ? undefined : data.step?.tone}
 				xp={null}
 				courses={{ total: 0, passed: 0 }}
 			/>

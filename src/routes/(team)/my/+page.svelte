@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dashBuild } from '#lib/dash-build.js';
 	import { can } from '#lib/capabilities.js';
 	// My Sundays: one lead, the next shift (NextShift: when, arrive by, job, the answer, how ready
 	// you are, who is beside you and the ways into the day), then "Your next Sundays", Pending and
@@ -37,6 +38,8 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	// Builds in on the first visit this session (DESIGN.md "Dashboards build in").
+	dashBuild();
 	const s = $derived(data.sundays);
 	let now = $state(new Date());
 	// The first Sunday on the rota for you, and its services (for the live/next lamp).
@@ -269,17 +272,6 @@
 		</Card>
 	{/if}
 	<FirstSundayNotes view={notesView} today={data.today} />
-	{#if data.path && !bare}
-		<Card sem="path" title="Your path" pad="flush">
-			<ul class="ui-list">
-				<ListRow
-					title="Next: {data.path.title}"
-					meta="{data.path.label} path, {stepsLeftWords(data.path.total - data.path.done)}"
-					href="/my/learn/paths?job={data.path.job}"
-				/>
-			</ul>
-		</Card>
-	{/if}
 {/snippet}
 
 {#snippet welcomeCard()}
@@ -298,7 +290,7 @@
 	<div class="page-wrap page-col">
 		<HomeModules
 			modules={data.home.modules}
-			hasLater={!bare || !!data.path}
+			hasLater={!bare}
 			hasNeeds={data.requests.length > 0 || data.openJobs.length > 0}
 			ticket={ticketCard}
 			needs={needsCards}
@@ -321,7 +313,7 @@
 	     shift and the Sundays on the left; "Get set up" on top, then what needs you, fixes and
 	     your path on the right. -->
 		<div class="my">
-			<div class="mainc">
+			<div class="mainc build">
 				<div class="b-lead">
 					{#if shadow}
 						<ShadowHero plan={shadow} daysTo={shadowDays} />
@@ -395,7 +387,7 @@
 						</Card>
 					</div>{/if}
 			</div>
-			<div class="sidec">
+			<div class="sidec build">
 				<!-- Last on a phone, on top of the right column from 1024px. -->
 				{#if showFirst && !welcome}<div class="b-first" data-tour="first-run">
 						<FirstRunCard state={data.firstRun} calendar={data.calendar} />

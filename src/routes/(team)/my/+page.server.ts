@@ -76,6 +76,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 				sundays: withFirst,
 				plan: newcomer.plan,
 				welcome: !!newcomer.welcome,
+				path,
 				firstRun,
 				calendar: !!calendar
 			})
@@ -107,6 +108,7 @@ async function homeFor(
 		sundays: Parameters<typeof homeNext>[0];
 		plan: Parameters<typeof homeNext>[1];
 		welcome: boolean;
+		path: { title: string; label: string; job: string } | null;
 		firstRun: FirstRunState;
 		calendar: boolean;
 	}
@@ -136,7 +138,8 @@ async function homeFor(
 			live: run?.state === 'live',
 			next: homeNext(i.sundays, i.plan, i.today),
 			welcome: i.welcome,
-			setUp
+			setUp,
+			path: i.path
 		});
 		const modules = modulesFor({ person: { rota: i.rota, roles: locals.roles, teams }, now, data });
 		return { modules, installHint: setUp === 'install' };

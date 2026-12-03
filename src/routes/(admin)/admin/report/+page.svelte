@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dashBuild } from '#lib/dash-build.js';
 	// Report template (docs/DESIGN.md "Report"): five headline numbers each with the change
 	// since the period start, one chart per question with a sentence under the title, a period
 	// switch, a plain data table, and a one-page print version for church leadership.
@@ -41,6 +42,8 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	// Builds in on the first visit this session (DESIGN.md "Dashboards build in").
+	dashBuild();
 
 	// The three views are URL-driven (?view=trends|cover|numbers|hub), like the Training views.
 	const VIEWS = ['trends', 'cover', 'numbers', 'hub'] as const;
