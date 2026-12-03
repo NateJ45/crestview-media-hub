@@ -14,6 +14,7 @@ import { getVerses } from '#lib/server/daily-verse.js';
 import { verseFor } from '#lib/daily-verse.js';
 import { reportVerseView, withFetchedWords } from '#lib/server/bible-api.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
+import { backAfterAll } from '#lib/server/back-after-all.js';
 import { advanceAfterAnswer } from '#lib/server/cover-cascade.js';
 import { queuePush } from '#lib/server/push-run.js';
 import { teamDeps } from '#lib/server/team-env.js';
@@ -322,6 +323,15 @@ export const actions: Actions = {
 		const input = { serviceId: String(f.get('id') ?? ''), slot: String(f.get('slot') ?? '') };
 		const r = await offerSlot(env.DB, rota, input, todayIso());
 		const data = { offerKey: `${input.serviceId}:${input.slot}`, message: r.message };
+		return r.ok ? data : fail(409, data);
+	},
+	// "I can make it after all" (back-after-all.ts): takes a handed-back job back while it is still
+	// open. setSlot with expected '' only; the leaders get a "Needs you" row, nobody is emailed.
+	backAfterAll: async ({ locals, request, url }) => {
+		const { rota } = requireRole(locals, 'volunteer', url);
+		const id = String((await request.formData()).get('id') ?? '');
+		const r = await backAfterAll(teamDeps(), rota, id, todayIso());
+		const data = { back: id, message: r.message };
 		return r.ok ? data : fail(409, data);
 	},
 	withdrawOffer: async ({ locals, request, url }) => {

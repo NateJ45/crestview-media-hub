@@ -26,6 +26,7 @@ import { repeatedMisses } from '#lib/server/search/loop.js';
 import { repeatedGaps } from '#lib/server/search/ask-feedback.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
 import { interestsForQueue } from '#lib/server/interests.js';
+import { backForQueue } from '#lib/server/back-after-all.js';
 import { awayForQueue } from '#lib/server/away-dates.js';
 import { eventsForQueue } from '#lib/server/events.js';
 import { coordinatorWeek } from '#lib/server/coordinator-week.js';
@@ -75,7 +76,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		orderAlerts,
 		interests,
 		youthQ,
-		events
+		events,
+		back
 	] = await Promise.all([
 		overviewOnce(locals, env.DB, today, { fresh: true }),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
@@ -109,7 +111,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// Youth posts waiting for an approver (social.youth.approve, youth switch on).
 		youthQueueFor(env.DB, locals.roles),
 		// Events in the next two weeks still short of crew, own teams only (events.manage).
-		eventsForQueue(env.DB, locals.roles, today)
+		eventsForQueue(env.DB, locals.roles, today),
+		// "I can make it after all" in the last week (rota.read, checked above): wave 2.1.
+		backForQueue(env.DB, today).catch(() => [])
 	]);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
@@ -156,6 +160,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		clips,
 		interests,
 		events,
+		back,
 		away,
 		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),
 		// First names and counts only.
