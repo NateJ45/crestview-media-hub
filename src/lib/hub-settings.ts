@@ -6,6 +6,7 @@ import { orderChecked } from '#lib/content/order.js';
 import { liveEmbedUrl as LIVE_EMBED_URL, subsplash } from '#lib/content/hub.js';
 import { JOIN_FORM_URL, PROBLEM_FORM_URL, TRAINING_FORM_URL } from '#lib/team.js';
 import { TRAINER_CHECKED } from '#lib/trainers.js';
+import { CASCADE_HOURS_DEFAULT, isCascadeHours } from '#lib/cover-cascade.js';
 
 export const SETTINGS_KIND = 'settings';
 export const SETTINGS_SLUG = 'hub';
@@ -36,6 +37,10 @@ export interface HubSettings {
 	youthAccount: boolean;
 	/** Teams decide what people see first (docs/TEAMS-PLAN.md, nav focus and home base). Off by default. */
 	teamFocus: boolean;
+	/** "Ask in turn": the hub asks the cover list one person at a time (cover-cascade.ts). Off by default. */
+	coverCascade: boolean;
+	/** Hours each person gets to answer in turn (shorter when the Sunday is close). */
+	coverCascadeHours: number;
 }
 
 export const HUB_SETTINGS_DEFAULTS: HubSettings = {
@@ -50,7 +55,9 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 		order: orderChecked
 	},
 	youthAccount: false,
-	teamFocus: false
+	teamFocus: false,
+	coverCascade: false,
+	coverCascadeHours: CASCADE_HOURS_DEFAULT
 };
 
 /** Plain names for the screen and its messages. */
@@ -102,7 +109,11 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 			order: mark('order')
 		},
 		youthAccount: typeof m.youthAccount === 'boolean' ? m.youthAccount : false,
-		teamFocus: typeof m.teamFocus === 'boolean' ? m.teamFocus : false
+		teamFocus: typeof m.teamFocus === 'boolean' ? m.teamFocus : false,
+		coverCascade: typeof m.coverCascade === 'boolean' ? m.coverCascade : false,
+		coverCascadeHours: isCascadeHours(m.coverCascadeHours)
+			? m.coverCascadeHours
+			: CASCADE_HOURS_DEFAULT
 	};
 }
 
@@ -139,6 +150,13 @@ export function validateHubSettings(
 		problems.push({ field: 'youthAccount', message: 'Choose yes or no.' });
 	if (typeof m.teamFocus !== 'boolean')
 		problems.push({ field: 'teamFocus', message: 'Choose yes or no.' });
+	if (typeof m.coverCascade !== 'boolean')
+		problems.push({ field: 'coverCascade', message: 'Choose yes or no.' });
+	if (!isCascadeHours(m.coverCascadeHours))
+		problems.push({
+			field: 'coverCascadeHours',
+			message: 'Give a whole number of hours from 1 to 48.'
+		});
 	if (problems.length) return { ok: false, problems };
 	return {
 		ok: true,
@@ -149,7 +167,9 @@ export function validateHubSettings(
 			liveEmbedUrl: links.liveEmbedUrl,
 			checked,
 			youthAccount: m.youthAccount as boolean,
-			teamFocus: m.teamFocus as boolean
+			teamFocus: m.teamFocus as boolean,
+			coverCascade: m.coverCascade as boolean,
+			coverCascadeHours: m.coverCascadeHours as number
 		}
 	};
 }

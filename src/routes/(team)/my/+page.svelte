@@ -40,6 +40,7 @@
 	import { weekPhase } from '#lib/arrival.js';
 	import { stepsLeftWords } from '#lib/page-aside.js';
 	import HomeModules from '#lib/components/home/HomeModules.svelte';
+	import DailyVerse from '#lib/components/home/DailyVerse.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -335,6 +336,7 @@
 			setUp={setUpCard}
 			here={data.here}
 			live={data.live}
+			verse={data.verse}
 			preview={!!data.preview}
 		/>
 		{#if can(data.myRoles, 'rota.read')}
@@ -349,7 +351,9 @@
 	</div>
 {:else}
 	<div class="page-wrap page-col">
-		<PageHeader title={welcome ? `Welcome, ${data.rota}` : `${hello}, ${data.rota}`} {status} />
+		<PageHeader title={welcome ? `Welcome, ${data.rota}` : `${hello}, ${data.rota}`} {status}>
+			{#snippet below()}<DailyVerse verse={data.verse} />{/snippet}
+		</PageHeader>
 
 		<!-- One column on a phone, in this order: the next shift, what needs you (cover asks, open jobs),
 	     your next Sundays, fixes and news, your path, "Get set up". From 1024px two columns: the

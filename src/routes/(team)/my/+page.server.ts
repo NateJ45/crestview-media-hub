@@ -10,7 +10,11 @@ import { env } from 'cloudflare:workers';
 import { confirm, unconfirm } from '#lib/server/confirmations.js';
 import { requireRole } from '#lib/server/guards.js';
 import { todayIso } from '#lib/server/db.js';
+import { getVerses } from '#lib/server/daily-verse.js';
+import { verseFor } from '#lib/daily-verse.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
+import { advanceAfterAnswer } from '#lib/server/cover-cascade.js';
+import { queuePush } from '#lib/server/push-run.js';
 import { teamDeps } from '#lib/server/team-env.js';
 import {
 	currentTeamDay,
@@ -114,9 +118,12 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		home?.phase === 'during' && !at && can(locals.roles, 'live.follow')
 			? await liveState(env.DB, { rota, roles: locals.roles }, now).catch(() => null)
 			: null;
+	// The daily verse beside the greeting: the church's date picks it, the same for everyone.
+	const verse = verseFor(await getVerses(env.DB), today);
 	return {
 		home,
 		live,
+		verse,
 		preview: at
 			? {
 					at: at.toISOString(),
@@ -238,6 +245,12 @@ export const actions: Actions = {
 		const request_ = String(f.get('request') ?? '');
 		const answer = f.get('answer') === 'yes' ? 'yes' : 'no';
 		const r = await answerRequest(teamDeps(), rota, request_, answer, todayIso());
+		// "Ask in turn": a no (or a yes) moves that slot's cascade on now, not at the next pull.
+		// Never throws; the next person's phone is told through the usual push run.
+		if (r.ok) {
+			const next = await advanceAfterAnswer(env.DB, request_);
+			if (next.length) queuePush(next);
+		}
 		const data = { request: request_, answer, filled: !!r.filled, message: r.message };
 		return r.ok ? data : fail(409, data);
 	},

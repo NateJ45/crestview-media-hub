@@ -1,7 +1,10 @@
 <script lang="ts">
-	// The foot of the next-Sunday ticket: the ways into the day (checklist, team, order). Always
-	// there, also in the evening after today's services end, when they point at the next Sunday.
-	import { Button } from '../ui/index.js';
+	// The foot of the next-Sunday ticket: the ways into the day (checklist, team, order, swap) as
+	// tiles, each with its own edge, icon chip and words, so they read as things to press and not
+	// as a line of loose text. Always there, also in the evening after today's services end, when
+	// they point at the next Sunday.
+	import type { ComponentProps } from 'svelte';
+	import Icon from '#lib/components/Icon.svelte';
 
 	let {
 		checklist = null,
@@ -12,37 +15,126 @@
 		/** Where "Offer a swap" for this Sunday goes, '' for none. */
 		swap?: string;
 	} = $props();
+
+	type Way = {
+		href: string;
+		icon: ComponentProps<typeof Icon>['name'];
+		words: string;
+		sub?: string;
+	};
+	const ways = $derived(
+		[
+			checklist && {
+				href: checklist.href,
+				icon: 'list',
+				words: 'Checklist',
+				sub: checklist.steps > 0 ? `${checklist.done} of ${checklist.steps} done` : undefined
+			},
+			{ href: '/my/this-sunday', icon: 'team', words: "Who's on" },
+			{ href: '/my/this-sunday/order', icon: 'slides', words: 'Order of service' },
+			swap && { href: swap, icon: 'route', words: 'Offer a swap' }
+		].filter(Boolean) as Way[]
+	);
 </script>
 
 <nav class="ways" aria-label="For this Sunday">
-	{#if checklist}
-		<Button variant="quiet" href={checklist.href} icon="list">
-			Checklist{checklist.steps > 0 ? `, ${checklist.done} of ${checklist.steps}` : ''}
-		</Button>
-	{/if}
-	<Button variant="quiet" href="/my/this-sunday" icon="team">Who's on</Button>
-	<Button variant="quiet" href="/my/this-sunday/order" icon="slides">Order of service</Button>
-	{#if swap}<Button variant="quiet" href={swap} icon="route">Offer a swap</Button>{/if}
+	<ul>
+		{#each ways as w (w.href)}
+			<li>
+				<a class="way" href={w.href}>
+					<span class="ic"><Icon name={w.icon} size={18} /></span>
+					<span class="words">
+						<span class="w">{w.words}</span>
+						{#if w.sub}<span class="s">{w.sub}</span>{/if}
+					</span>
+				</a>
+			</li>
+		{/each}
+	</ul>
 </nav>
 
 <style>
-	/* Two by two on a phone (four stacked rows were 200px), one row from 720px. */
-	.ways {
+	/* Two by two on a phone, one row of four from 720px (they wrap rather than squeeze). */
+	ul {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0 var(--s-2);
-		padding-top: var(--s-2);
-		border-top: 1px solid var(--ln);
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
-	.ways :global(.btn) {
-		justify-content: flex-start;
-		padding-inline: var(--s-2);
+	/* Icon and words side by side while the words have about 5rem; in a narrower tile (320px with
+	   Large text) the words drop under the icon instead of breaking inside a word. */
+	.way {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		align-content: flex-start;
+		gap: var(--s-3);
+		block-size: 100%;
+		min-height: 56px;
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--sf);
+		box-shadow: inset 0 0 0 1px var(--ln2);
+		color: var(--ink);
+		font-weight: 650;
+		text-decoration: none;
+		transition:
+			box-shadow var(--dur-1) var(--press),
+			transform var(--dur-1) var(--press);
 	}
-	@media (min-width: 720px) {
-		.ways {
-			display: flex;
-			flex-wrap: wrap;
-			gap: var(--s-1) var(--s-3);
+	.way:active {
+		transform: scale(0.98);
+	}
+	@media (hover: hover) {
+		.way:hover {
+			box-shadow: inset 0 0 0 2px var(--acc);
+		}
+	}
+	.way:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.ic {
+		display: grid;
+		place-items: center;
+		flex: none;
+		inline-size: 36px;
+		block-size: 36px;
+		border-radius: 999px;
+		background: var(--accbg);
+		color: var(--acc);
+	}
+	.words {
+		display: grid;
+		flex: 1 1 5rem;
+		min-width: 0;
+		line-height: 1.25;
+	}
+	.w {
+		overflow-wrap: break-word;
+	}
+	.s {
+		color: var(--ink3);
+		font-size: var(--t-sm);
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+	/* `ticket` is the NextShift card's own width. */
+	@container ticket (min-width: 600px) {
+		ul {
+			grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+		}
+		/* Four across: the icon over the words, so "Order of service" keeps one line. */
+		.way {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: var(--s-2);
+			padding: var(--s-3);
+		}
+		.words {
+			flex: none;
 		}
 	}
 </style>

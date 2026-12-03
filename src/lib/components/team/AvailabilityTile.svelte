@@ -19,7 +19,10 @@
 		marked,
 		sent,
 		never,
-		ontoggle
+		ontoggle,
+		hub = false,
+		back = false,
+		onback
 	}: {
 		tile: Tile;
 		/** Saving is switched on. */
@@ -29,20 +32,35 @@
 		/** The weeks of the month this person asked never to serve. */
 		never: boolean;
 		ontoggle: () => void;
+		/** Away dates are held in the hub (AWAY_HUB): an away day can be taken back here. */
+		hub?: boolean;
+		/** Picked to take back, not saved yet. */
+		back?: boolean;
+		onback?: () => void;
 	} = $props();
 
 	const d = $derived(dateTile(tile.date));
-	const fixed = $derived(tile.state !== 'free' || !on || sent);
+	const canBack = $derived(hub && tile.state === 'away');
+	const fixed = $derived(canBack ? false : tile.state !== 'free' || !on || sent);
 </script>
 
 <label
 	class="tile"
 	class:marked={marked || sent}
-	class:away={tile.state === 'away'}
+	class:away={tile.state === 'away' && !back}
 	class:mine={tile.state === 'on'}
 	class:fixed
 >
-	{#if tile.state === 'free' && on && !sent}
+	{#if canBack}
+		<input
+			type="checkbox"
+			name="back"
+			value={tile.date}
+			checked={back}
+			onchange={onback}
+			aria-label="Take back away on {longDate(tile.date)}"
+		/>
+	{:else if tile.state === 'free' && on && !sent}
 		<input
 			type="checkbox"
 			name="away"
@@ -61,6 +79,8 @@
 		<span class="state">
 			{#if tile.state === 'on'}
 				<Icon name="calendar" size={18} /> You're on
+			{:else if tile.state === 'away' && back}
+				<Icon name="check" size={18} /> Free again
 			{:else if tile.state === 'away'}
 				<Icon name="close" size={18} /> Away
 			{:else if sent}

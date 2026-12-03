@@ -27,6 +27,7 @@ import { withoutGuardian } from './minors.js';
 import { offersForAdmin } from './slot-offers.js';
 import { signOffsWaiting } from './training-paths.js';
 import { interestsForQueue } from './interests.js';
+import { awayForQueue } from './away-dates.js';
 import { toCard } from './team-sundays.js';
 import { shortCached } from './short-cache.js';
 import { planFor } from './newcomer.js';
@@ -166,7 +167,8 @@ async function countNeeds(
 		clips,
 		orderAlerts,
 		interests,
-		youthQ
+		youthQ,
+		away
 	] = await Promise.all([
 		overviewOnce(owner, db, today),
 		listEnquiries(db, { status: 'new', limit: 20 }),
@@ -182,7 +184,8 @@ async function countNeeds(
 		can(roles, 'clips.approve') ? countClipsWaiting(db) : 0,
 		can(roles, 'worship.manage') ? loadOrderAlerts(db) : [],
 		can(roles, 'rota.read') ? interestsForQueue(db) : [],
-		youthQueueFor(db, roles)
+		youthQueueFor(db, roles),
+		can(roles, 'rota.read') ? awayForQueue(db) : 0
 	]);
 	return adminQueue(
 		queueInputFrom(
@@ -200,6 +203,7 @@ async function countNeeds(
 				clips,
 				orderAlerts,
 				interests,
+				away,
 				youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
 			},
 			// The sync line is left out of the count: the rail shows the sync state itself.

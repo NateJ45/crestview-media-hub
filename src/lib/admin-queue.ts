@@ -1,6 +1,8 @@
 // The overview's "Needs you" queue: one line per kind of work waiting on a coordinator, most
 // urgent first, each a single link to the place that settles it. Counts come from the data
 // the overview already loads; nothing here decides what an open slot or an enquiry is.
+import { SLOT_INFO } from './admin-info.js';
+import type { SlotKey } from './rota-types.js';
 
 export type QueueKey =
 	| 'faults'
@@ -10,9 +12,12 @@ export type QueueKey =
 	| 'swaps'
 	| 'offers'
 	| 'open'
+	| 'inturn'
+	| 'inturn-out'
 	| 'enquiries'
 	| 'signoffs'
 	| 'interests'
+	| 'away'
 	| 'feedback'
 	| 'flags'
 	| 'clips'
@@ -41,9 +46,12 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	swaps: { kind: 'Swap', when: 'sunday' },
 	offers: { kind: 'Offer', when: 'sunday' },
 	open: { kind: 'Gap', when: 'sunday' },
+	inturn: { kind: 'In turn', when: 'sunday' },
+	'inturn-out': { kind: 'Cover', when: 'sunday' },
 	enquiries: { kind: 'Enquiry', when: 'later' },
 	signoffs: { kind: 'Sign-off', when: 'later' },
 	interests: { kind: 'Interest', when: 'later' },
+	away: { kind: 'Away', when: 'later' },
 	feedback: { kind: 'Feedback', when: 'later' },
 	flags: { kind: 'Document', when: 'later' },
 	clips: { kind: 'Clip', when: 'later' },
@@ -74,6 +82,14 @@ export interface QueueInput {
 	asked: number;
 	/** Open "I can do this" offers. */
 	offers: number;
+	/**
+	 * "Ask in turn" (hub setting): open jobs with a cascade running, and those whose cascade ran
+	 * out with the job still open. Soonest first; names for rota.read only.
+	 */
+	inTurn?: {
+		running: { date: string; day: string; job: string; asking: string | null }[];
+		ranOut: { date: string; day: string; job: string }[];
+	};
 	/** Sundays with open jobs, soonest first. */
 	weeks: { date: string; day: string; open: number }[];
 	enquiries: number;
@@ -106,6 +122,8 @@ export interface QueueInput {
 	 * first name, the Roster name for the link (null off the Roster), the job or team in words.
 	 */
 	interests?: { person: string; rota: string | null; job: string }[];
+	/** Away dates the hub and the Sheet disagree on (AWAY_HUB on, rota.read): a count, no names. */
+	away?: number;
 	/**
 	 * Youth posts waiting on an approver (social.youth.approve, youth switch on): the maker's
 	 * first name per waiting post, and how many posted ones pick someone who left the OK list.
@@ -211,6 +229,36 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'plus'
 		});
 	}
+	if (q.inTurn?.ranOut.length) {
+		const [first] = q.inTurn.ranOut;
+		const one = q.inTurn.ranOut.length === 1;
+		out.push({
+			key: 'inturn-out',
+			title: one
+				? `Nobody said yes to ${first.job} on ${first.day}`
+				: `${q.inTurn.ranOut.length} jobs still need someone after asking in turn`,
+			detail: 'Everyone who could cover was asked. Find someone by hand.',
+			href: '#cover',
+			date: first.date,
+			icon: 'user'
+		});
+	}
+	if (q.inTurn?.running.length) {
+		const [first] = q.inTurn.running;
+		const one = q.inTurn.running.length === 1;
+		out.push({
+			key: 'inturn',
+			title: one
+				? `Asking in turn for ${first.job} on ${first.day}`
+				: `Asking in turn for ${q.inTurn.running.length} jobs`,
+			detail: first.asking
+				? `${first.asking} is being asked now. Open it to see who else, or stop.`
+				: 'The next person is asked in the morning. Open it to see who, or stop.',
+			href: '#cover',
+			date: first.date,
+			icon: 'clock'
+		});
+	}
 	if (q.weeks.length) {
 		const [soonest] = q.weeks;
 		const later = q.weeks.slice(1).reduce((sum, w) => sum + w.open, 0);
@@ -265,6 +313,15 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 					? `/admin/people/${encodeURIComponent(first.rota)}#interests`
 					: '/admin/people',
 			icon: 'plus'
+		});
+	}
+	if (q.away) {
+		out.push({
+			key: 'away',
+			title: `${n(q.away, 'away date differs', 'away dates differ')} between the hub and the Sheet`,
+			detail: 'Nothing changes on its own. Settle each one on the Away check.',
+			href: '/admin/away',
+			icon: 'calendar'
 		});
 	}
 	if (q.feedback) {
@@ -360,9 +417,45 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 	return out.map((i) => {
 		const base = KIND[i.key];
 		// A gap on a later Sunday waits; one on the next service day is this Sunday's.
-		const when = i.key === 'open' && q.nextDate && i.date !== q.nextDate ? 'later' : base.when;
+		const dated = i.key === 'open' || i.key === 'inturn' || i.key === 'inturn-out';
+		const when = dated && q.nextDate && i.date !== q.nextDate ? 'later' : base.when;
 		return { ...i, kind: base.kind, when };
 	});
+}
+
+/** "Sound" for a slot key (the opened row shows the service). */
+const jobWords = (slot: string): string => {
+	const i = SLOT_INFO[slot as SlotKey];
+	return i ? i.job : slot;
+};
+
+/**
+ * "Ask in turn" rows from the open jobs: running ones (who is asked now: the last step while it
+ * is still open), and ended ones that ran out while the job is still open and nobody is asked.
+ */
+function inTurnFrom(
+	gaps: (QueueSource['weeks'][number]['slots'][number] & { date: string })[],
+	day: (iso: string) => string
+): NonNullable<QueueInput['inTurn']> {
+	const running: NonNullable<QueueInput['inTurn']>['running'] = [];
+	const ranOut: NonNullable<QueueInput['inTurn']>['ranOut'] = [];
+	for (const g of gaps) {
+		const c = g.cascade;
+		if (!c) continue;
+		const words = { date: g.date, day: day(g.date), job: jobWords(g.slot) };
+		if (c.status === 'running') {
+			const last = c.steps.at(-1);
+			const asking =
+				last && (last.status === 'open' || last.status === 'answering') ? last.name : null;
+			running.push({ ...words, asking });
+		} else if (
+			(c.status === 'exhausted' || c.status === 'stuck') &&
+			g.request?.status !== 'open' &&
+			g.request?.status !== 'answering'
+		)
+			ranOut.push(words);
+	}
+	return { running, ranOut };
 }
 
 /** The overview data the queue is built from (a subset of what `/admin` loads). */
@@ -374,6 +467,8 @@ export interface QueueSource {
 			slot: string;
 			decline?: { person: string } | null;
 			request?: { status: string } | null;
+			/** "Ask in turn" for this open job (rota.read pages only). */
+			cascade?: { status: string; steps: { name: string; status: string }[] } | null;
 		}[];
 	}[];
 	offers: { status: string }[];
@@ -398,6 +493,8 @@ export interface QueueSource {
 	orderAlerts?: { title: string; detail: string }[];
 	/** Only read for people with `rota.read`. */
 	interests?: { person: string; rota: string | null; job: string }[];
+	/** Away dates the hub and the Sheet disagree on (AWAY_HUB on, rota.read): a count, no names. */
+	away?: number;
 	/** Only read for people with `social.youth.approve` while the youth switch is on. */
 	youth?: { waiting: string[]; endedPosted: number };
 }
@@ -434,6 +531,7 @@ export function queueInputFrom(
 			...cants.map((p) => ({ person: p.person, day: o.day(d.confirmCard.date ?? '') }))
 		],
 		asked: gaps.filter((s) => s.request?.status === 'open').length,
+		inTurn: inTurnFrom(gaps, o.day),
 		offers: d.offers.filter((x) => x.status === 'open').length,
 		weeks: d.weeks.map((w) => ({ date: w.date, day: o.day(w.date), open: w.slots.length })),
 		enquiries: o.enquiries,
@@ -450,6 +548,7 @@ export function queueInputFrom(
 		swaps: d.swaps ?? [],
 		orderAlerts: d.orderAlerts ?? [],
 		interests: d.interests ?? [],
+		away: d.away ?? 0,
 		youth: d.youth ?? { waiting: [], endedPosted: 0 }
 	};
 }

@@ -108,6 +108,7 @@ export const CAPABILITY_WORDS: Record<Capability, { area: CapabilityArea; words:
 		area: 'Content and pages',
 		words: 'Write the glossary: the underlined words and what they mean'
 	},
+	'verses.edit': { area: 'Content and pages', words: 'Choose the daily verses on My Sundays' },
 	'news.edit': { area: 'Content and pages', words: 'Post team news' },
 	'emails.edit': { area: 'Content and pages', words: 'Change the words of the short emails' },
 	'firstSunday.edit': { area: 'Content and pages', words: 'Write the First Sunday pack' },

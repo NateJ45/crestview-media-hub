@@ -43,6 +43,15 @@ export const adminPages: AdminPage[] = [
 		lede: 'Pick a name for any job and press Save. It goes straight into the rota Sheet.'
 	},
 	{
+		// Only while AWAY_HUB is on (404 otherwise); reached from "Needs you" and the Schedule.
+		href: '/admin/away',
+		cap: 'rota.read',
+		icon: 'calendar',
+		label: 'Away check',
+		title: 'Away check',
+		lede: 'Where the hub and the rota Sheet disagree about who is away. Nothing changes on its own.'
+	},
+	{
 		href: '/admin/roster',
 		cap: 'rota.read',
 		icon: 'team',
@@ -244,6 +253,14 @@ export const adminPages: AdminPage[] = [
 		label: 'Glossary terms',
 		title: 'Glossary terms',
 		lede: 'Words that get a dotted underline in guides and lessons. A tap shows what they mean.'
+	},
+	{
+		href: '/admin/content/verses',
+		cap: 'verses.edit',
+		icon: 'list',
+		label: 'Daily verse',
+		title: 'Daily verse',
+		lede: 'The verses beside the greeting on My Sundays, one a day, in this order.'
 	},
 	{
 		href: '/admin/content/social',
@@ -477,8 +494,9 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/meetings' }
 		],
 		// The shoot board gave its tab to Events (Nathan, 2026-12-03): Events lists the shoots and
-		// links to the board, which opens from there.
-		also: ['/admin/shoots']
+		// links to the board, which opens from there. The Away check (AWAY_HUB on) is reached
+		// from "Needs you", not a sixth tab.
+		also: ['/admin/shoots', '/admin/away']
 	},
 	{
 		key: 'people',
@@ -527,6 +545,7 @@ const GROUPS: GroupDef[] = [
 			'/admin/content/settings',
 			'/admin/content/links',
 			'/admin/content/terms',
+			'/admin/content/verses',
 			'/admin/content/social',
 			'/admin/content/social/clips',
 			'/admin/content/order',

@@ -18,12 +18,15 @@
 		items,
 		weeks = [],
 		canEdit = false,
+		inTurn = false,
 		now = 0,
 		class: extra = ''
 	}: {
 		items: QueueItem[];
 		weeks?: WeekGroup[];
 		canEdit?: boolean;
+		/** "Ask in turn" is switched on (hub setting). */
+		inTurn?: boolean;
 		now?: number;
 		class?: string;
 	} = $props();
@@ -54,8 +57,8 @@
 	const current = $derived(step !== null && step < shown.length ? shown[step] : null);
 	const gapsFor = (date?: string) => weeks.find((w) => w.date === date)?.slots ?? [];
 	// Rows about covering a job open the cover list in place: the open-job row, "can't make it"
-	// and offers to cover. They are buttons, never links to somewhere else on the page.
-	const COVERS = ['open', 'cant', 'offers'];
+	// offers to cover and "Ask in turn". They are buttons, never links to somewhere else on the page.
+	const COVERS = ['open', 'cant', 'offers', 'inturn', 'inturn-out'];
 	const covers = (q: QueueItem) => COVERS.includes(q.key) && !!q.date;
 	const rowId = (i: QueueItem) => `${i.key}:${i.date ?? ''}`;
 	const toggleFilter = (w: QueueWhen) => {
@@ -89,7 +92,7 @@
 {#snippet gapBody(q: QueueItem)}
 	<div class="gapbody">
 		{#each gapsFor(q.date) as g, j (`${g.id}:${g.slot}`)}
-			<GapCover gap={g} {canEdit} {now} lead={j === 0} />
+			<GapCover gap={g} {canEdit} {inTurn} {now} lead={j === 0} />
 		{:else}
 			<p class="quiet">Nothing open on that Sunday any more.</p>
 		{/each}

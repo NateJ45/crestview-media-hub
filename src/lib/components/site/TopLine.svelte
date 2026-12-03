@@ -54,8 +54,7 @@
 <header class="top" class:dark={onDark} data-corners={corners}>
 	<div class="corner left hides" inert={corners === 'hidden'}>
 		<a href="/" class="brand" aria-label="Crestview Media Team, home">
-			<Logo height={26} white={onDark} />
-			<span class="team">Media Team</span>
+			<Logo height={34} white={onDark} />
 		</a>
 	</div>
 	<div class="end">
@@ -150,7 +149,7 @@
 		color: #ffffff;
 		box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
 	}
-	/* The brand pill: room inside the rounded ends so the mark and "Media Team" don't touch them. */
+	/* The brand pill: room inside the rounded ends so the logo doesn't touch them. */
 	[data-corners='pills'] .left,
 	[data-corners='hidden'] .left {
 		padding-inline: var(--s-3) var(--s-4);
@@ -184,14 +183,6 @@
 		min-height: var(--tap);
 		color: inherit;
 		text-decoration: none;
-	}
-	.team {
-		font-size: var(--t-sm);
-		font-weight: 700;
-		white-space: nowrap;
-		padding-left: var(--s-3);
-		border-left: 1px solid currentColor;
-		line-height: 1.2;
 	}
 	.link,
 	.signin {
@@ -258,7 +249,10 @@
 		.top {
 			gap: var(--s-2);
 		}
-		.team,
+		/* Room for "Back to the hub" beside it at 320px. */
+		.brand {
+			--logo-fit: 28px;
+		}
 		.cta {
 			display: none;
 		}

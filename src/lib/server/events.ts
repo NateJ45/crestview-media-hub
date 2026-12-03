@@ -1,4 +1,4 @@
-// The events rota (D1: events, event_roles, event_assignments; migration 0126). App-owned:
+// The events rota (D1: events, event_roles, event_assignments; migration 0128). App-owned:
 // nothing goes to the Sheet, the Sunday mirror is untouched and nobody is emailed. Managers
 // (`mayManageEvent`, checked by the CALLER on the event's team in every action) add, edit,
 // archive and staff events; a team member takes an open place or gives it back. The person

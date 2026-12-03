@@ -11,6 +11,7 @@ import { stoppingFaults } from '#lib/server/faults.js';
 import { loadOrderAlerts } from '#lib/server/worship-watch.js';
 import { todayIso } from '#lib/server/db.js';
 import { withoutGuardian } from '#lib/server/minors.js';
+import { withSupervision } from '#lib/server/cover-cascade-view.js';
 import { recapDays } from '#lib/server/recap.js';
 import { sundayTeam } from '#lib/server/thanks.js';
 import { countNewFeedback } from '#lib/server/feedback.js';
@@ -25,6 +26,7 @@ import { repeatedMisses } from '#lib/server/search/loop.js';
 import { repeatedGaps } from '#lib/server/search/ask-feedback.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
 import { interestsForQueue } from '#lib/server/interests.js';
+import { awayForQueue } from '#lib/server/away-dates.js';
 import { coordinatorWeek } from '#lib/server/coordinator-week.js';
 import { personKey } from '#lib/server/person-key.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -104,12 +106,23 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const served = servedDay ? { date: servedDay, team: await sundayTeam(env.DB, servedDay) } : null;
 	// "Here at the booth" (ARRIVALS = on, and today a service day): names, rota.read only.
 	const arrivals = arrivalsOn(env) ? await arrivalBoard(env.DB, today).catch(() => null) : null;
+	// "Ask in turn": the calm "Check supervision" prompt when the person being asked is under 18
+	// (minors.read only; the cascade skips nobody).
+	const weeks = can(locals.roles, 'minors.read')
+		? await Promise.all(
+				overview.weeks.map(async (w) => ({
+					...w,
+					slots: await withSupervision(env.DB, w.slots, today)
+				}))
+			)
+		: overview.weeks;
 	return {
 		arrivals,
 		// "Your first week as a coordinator" (null once done or put away).
 		week: await coordinatorWeek(env.DB, personKey(locals), locals.rota ?? '').catch(() => null),
 		served,
 		...overview,
+		weeks,
 		enquiries,
 		offers,
 		signOffs,
@@ -123,6 +136,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		flags,
 		clips,
 		interests,
+		// Away dates the hub and the Sheet disagree on (AWAY_HUB on): a count from the nightly check.
+		away: await awayForQueue(env.DB),
 		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),
 		// First names and counts only.
 		youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted },

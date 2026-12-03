@@ -11,6 +11,8 @@ import {
 	type CheckedKey
 } from '#lib/hub-settings.js';
 import { requireCan } from '#lib/server/guards.js';
+import { can } from '#lib/server/access.js';
+import { audit } from '#lib/server/db.js';
 import { DOC_LIMITS, DOC_PROBLEM_WORDS, listRevisions } from '#lib/server/documents.js';
 import {
 	getHubSettingsDoc,
@@ -25,6 +27,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const doc = await getHubSettingsDoc(env.DB);
 	return {
 		settings: settingsOfDoc(doc),
+		// "Ask in turn" changes how the rota is covered: only someone who may edit the rota turns it.
+		canCascade: can(locals.roles, 'rota.edit'),
 		builtIn: HUB_SETTINGS_DEFAULTS,
 		doc: doc
 			? {
@@ -63,8 +67,17 @@ export const actions: Actions = {
 			>,
 			youthAccount: f.has('youthAccount'),
 			teamFocus: f.has('teamFocus'),
+			coverCascade: f.has('coverCascade'),
+			coverCascadeHours: Number(text(f, 'coverCascadeHours') || NaN),
 			note: text(f, 'note').replace(/\s+/g, ' ').trim().slice(0, DOC_LIMITS.note)
 		};
+		// "Ask in turn" is for someone who may edit the rota; anyone else keeps what is saved.
+		const before = settingsOfDoc(await getHubSettingsDoc(env.DB));
+		if (!f.has('coverCascadeHours')) values.coverCascadeHours = before.coverCascadeHours;
+		if (!can(locals.roles, 'rota.edit')) {
+			values.coverCascade = before.coverCascade;
+			values.coverCascadeHours = before.coverCascadeHours;
+		}
 		const checked = validateHubSettings(values);
 		if (!checked.ok)
 			return fail(400, {
@@ -95,6 +108,14 @@ export const actions: Actions = {
 				});
 			return fail(400, { message: DOC_PROBLEM_WORDS[r.problem], values });
 		}
+		if (
+			before.coverCascade !== checked.settings.coverCascade ||
+			before.coverCascadeHours !== checked.settings.coverCascadeHours
+		)
+			await audit(env.DB, rota, 'coverCascadeSetting', {
+				on: checked.settings.coverCascade,
+				hours: checked.settings.coverCascadeHours
+			});
 		return { message: 'Saved. The change is live now.', updatedAt: r.doc.updatedAt };
 	},
 

@@ -42,7 +42,7 @@ export const adminTours: Tour[] = [
 			at(
 				'cover-gaps',
 				'Asking someone',
-				'Ask sends a question in the hub, with no email. Their yes is what puts them on.',
+				'Ask sends a question in the hub, with no email. Ask in turn, if shown, asks the list one at a time until Stop.',
 				'top'
 			),
 			at(
@@ -739,6 +739,19 @@ export const adminTours: Tour[] = [
 			at(null, 'Noted or done', 'Mark each one so others know it was seen.'),
 			at(null, 'Archive, never delete', 'Old ones stay findable.'),
 			at(null, 'Tour numbers', 'Below, how many people finished or skipped each tour. Never who.')
+		]
+	),
+	tour(
+		'admin-away',
+		'Away check',
+		'rota.read',
+		['/admin/away'],
+		[
+			at(null, 'Hub and Sheet', 'Where the hub and the rota Sheet disagree about who is away.'),
+			at(null, 'Nothing moves alone', 'Each button settles one row. Nothing is changed for you.'),
+			at(null, 'Only in the hub', 'Send it to the Sheet again, or end a single day in the hub.'),
+			at(null, 'Only in the Sheet', 'Copy it into the hub. The first time, copy them all at once.'),
+			at(null, 'Checked nightly', 'Needs you shows how many differ, from the last nightly check.')
 		]
 	),
 	tour(

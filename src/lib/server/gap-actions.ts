@@ -10,6 +10,7 @@ import { todayIso } from './db.js';
 import { requireCan } from './guards.js';
 import { queuePush } from './push-run.js';
 import { askToCover, withdrawRequest } from './requests.js';
+import { startCascade, stopCascade } from './cover-cascade.js';
 
 interface ActionEvent {
 	request: Request;
@@ -41,6 +42,25 @@ export function gapActions(deps: (rota: string) => EditDeps) {
 			);
 			const key = `${serviceId}:${slot}`;
 			if (r.ok) queuePush([r.request.asked]);
+			return r.ok ? { key, message: r.message } : fail(409, { key, message: r.message });
+		},
+		// "Ask in turn" (hub setting, off by default): the hub asks the cover list one at a time.
+		// Each step is the same ask as above; startCascade refuses while the setting is off.
+		askInTurn: async ({ request, locals, url }: ActionEvent) => {
+			const { rota } = requireCan(locals, 'rota.edit', url);
+			const f = await request.formData();
+			const serviceId = field(f, 'id');
+			const slot = field(f, 'slot');
+			const r = await startCascade(env.DB, rota, { serviceId, slot });
+			const key = `${serviceId}:${slot}`;
+			if (r.asked) queuePush([r.asked]);
+			return r.ok ? { key, message: r.message } : fail(409, { key, message: r.message });
+		},
+		stopInTurn: async ({ request, locals, url }: ActionEvent) => {
+			const { rota } = requireCan(locals, 'rota.edit', url);
+			const f = await request.formData();
+			const r = await stopCascade(env.DB, rota, field(f, 'cascade'));
+			const key = field(f, 'key');
 			return r.ok ? { key, message: r.message } : fail(409, { key, message: r.message });
 		},
 		withdraw: async ({ request, locals, url }: ActionEvent) => {

@@ -6,7 +6,7 @@
 	import { untrack } from 'svelte';
 	import { Button, EmptyState, Field, FormLayout, Sheet } from '#lib/components/ui/index.js';
 	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
-	import ChoiceGroup from '../../ChoiceGroup.svelte';
+	import ChoiceGroup from '#lib/components/ChoiceGroup.svelte';
 	import FormOutcome from '../../FormOutcome.svelte';
 	import { page } from '$app/state';
 

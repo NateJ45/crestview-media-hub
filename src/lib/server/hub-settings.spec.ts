@@ -34,7 +34,9 @@ const mine = {
 	liveEmbedUrl: 'https://example.com/live',
 	checked: { desk: true, slides: false, stream: false, order: true },
 	youthAccount: false,
-	teamFocus: false
+	teamFocus: false,
+	coverCascade: false,
+	coverCascadeHours: 24
 };
 
 const locals = (roles: AnyRole[]): App.Locals => ({
@@ -115,6 +117,21 @@ describe('validateHubSettings', () => {
 		expect(r.ok).toBe(false);
 		expect(!r.ok && r.problems.map((p) => p.field)).toEqual(['youthAccount']);
 		expect(validateHubSettings({ ...mine, youthAccount: true }).ok).toBe(true);
+	});
+	it('keeps Ask in turn off by default, with whole hours from 1 to 48', () => {
+		expect(HUB_SETTINGS_DEFAULTS.coverCascade).toBe(false);
+		expect(HUB_SETTINGS_DEFAULTS.coverCascadeHours).toBe(24);
+		expect(mergeHubSettings({ coverCascade: 'yes' }).coverCascade).toBe(false);
+		expect(mergeHubSettings({ coverCascade: true, coverCascadeHours: 12 })).toMatchObject({
+			coverCascade: true,
+			coverCascadeHours: 12
+		});
+		expect(mergeHubSettings({ coverCascadeHours: 0 }).coverCascadeHours).toBe(24);
+		for (const bad of [0, 49, 2.5, '12'])
+			expect(validateHubSettings({ ...mine, coverCascadeHours: bad }).ok).toBe(false);
+		expect(validateHubSettings({ ...mine, coverCascade: true, coverCascadeHours: 6 }).ok).toBe(
+			true
+		);
 	});
 });
 

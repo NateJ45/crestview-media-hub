@@ -3,20 +3,31 @@
 	// in would mean ("Pat would then be on 3 Sundays this month"), so a coordinator decides at
 	// the gap. "Ask" is the in-app request (nobody is emailed); "Put in" is the existing
 	// fillNow action (`fillOpenSlot`: setSlot with expected ''). Used in the Needs-you row and in
-	// the Schedule's week editor; both pages carry the same three actions (gap-actions.ts).
+	// the Schedule's week editor; both pages carry the same actions (gap-actions.ts). With the
+	// hub setting on, "Ask in turn" asks the list one person at a time (InTurn shows it running).
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Badge, Button } from '#lib/components/ui/index.js';
 	import { SLOT_INFO } from '#lib/admin-info.js';
 	import type { GapSlot } from '#lib/server/admin-data.js';
 	import { fmtAgo, fmtDay } from '../../../routes/(admin)/admin/format.js';
+	import InTurn from './InTurn.svelte';
 
 	let {
 		gap,
 		canEdit,
 		now,
 		showJob = true,
-		lead = false
-	}: { gap: GapSlot; canEdit: boolean; now: number; showJob?: boolean; lead?: boolean } = $props();
+		lead = false,
+		inTurn = false
+	}: {
+		gap: GapSlot;
+		canEdit: boolean;
+		now: number;
+		showJob?: boolean;
+		lead?: boolean;
+		/** "Ask in turn" is switched on (hub setting). */
+		inTurn?: boolean;
+	} = $props();
 
 	type C = GapSlot['candidates'][number];
 	const info = $derived(SLOT_INFO[gap.slot]);
@@ -30,6 +41,8 @@
 			: null
 	);
 	const suggested = $derived(gap.decline?.suggested ?? '');
+	const running = $derived(gap.cascade?.status === 'running' ? gap.cascade : null);
+	const ended = $derived(gap.cascade && !running ? gap.cascade : null);
 	const hoursLeft = (iso: string) => Math.max(0, Math.round((Date.parse(iso) - now) / 3_600_000));
 
 	/** The reasons beside a name, most useful first. */
@@ -61,7 +74,9 @@
 		<p class="sub">{gap.decline.person} can't make it. {fmtAgo(gap.decline.at, now)}</p>
 	{/if}
 
-	{#if open}
+	{#if running}
+		<InTurn cascade={running} {canEdit} {now} {key} />
+	{:else if open}
 		<div class="asked">
 			<p>
 				Asked <strong>{open.asked}</strong>
@@ -95,6 +110,19 @@
 					</form>
 				{/if}
 			</div>
+		{/if}
+		{#if ended && (ended.status === 'exhausted' || ended.status === 'stuck')}
+			<p class="sub">Asked in turn: {ended.outcome}.</p>
+		{/if}
+		{#if canEdit && inTurn && gap.candidates.length}
+			<form class="turn" method="POST" action="?/askInTurn" use:busyEnhance={opts}>
+				<input type="hidden" name="id" value={gap.id} />
+				<input type="hidden" name="slot" value={gap.slot} />
+				<Button type="submit" size="sm" variant="secondary" icon="clock" {busy}>
+					Ask in turn<span class="visually-hidden">, {info.job}, {info.service}</span>
+				</Button>
+				<span class="why">The hub asks them one at a time, best first, in the hub only.</span>
+			</form>
 		{/if}
 		{#if gap.candidates.length}
 			<ol class="people" aria-label="Who could cover, best first">
@@ -207,6 +235,12 @@
 	.act form,
 	.asked form {
 		display: contents;
+	}
+	.turn {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
 	}
 	.asked {
 		display: flex;

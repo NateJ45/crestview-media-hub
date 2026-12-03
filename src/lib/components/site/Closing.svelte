@@ -110,8 +110,7 @@
 	</div>
 	<div class="base" data-depth="0.13">
 		<div class="mark">
-			<Logo height={22} />
-			<span>Media Team</span>
+			<Logo height={30} />
 		</div>
 		<div class="choices"><ThemeChoice /><TextSizeChoice /></div>
 	</div>
