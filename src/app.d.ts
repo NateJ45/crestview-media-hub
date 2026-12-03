@@ -59,6 +59,8 @@ declare global {
 			ARRIVALS?: string;
 			/** Away dates saved in the hub first, then sent to the Sheet. On only when exactly "on". */
 			AWAY_HUB?: string;
+			/** API.Bible key: set, the daily verse shows in the NIV (bible-api.ts). Unset = the list. */
+			BIBLE_API_KEY?: string;
 			// AI (docs/SWITCH.md). The Workers AI binding `AI` is in wrangler.jsonc since 2026-12-02
 			// for the worship order reader (worship-ai.ts), so its type is in the generated
 			// worker-configuration.d.ts. Every AI feature also needs its own admin switch, all off by

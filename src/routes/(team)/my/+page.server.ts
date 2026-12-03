@@ -6,12 +6,13 @@
 // coordinator puts you in) and one line for your path. Your year is on Progress and news in For
 // you (ACADEMY-PLAN phase 5). Learning is on /my/learn.
 import { fail } from '@sveltejs/kit';
-import { env } from 'cloudflare:workers';
+import { env, waitUntil } from 'cloudflare:workers';
 import { confirm, unconfirm } from '#lib/server/confirmations.js';
 import { requireRole } from '#lib/server/guards.js';
 import { todayIso } from '#lib/server/db.js';
 import { getVerses } from '#lib/server/daily-verse.js';
 import { verseFor } from '#lib/daily-verse.js';
+import { reportVerseView, withFetchedWords } from '#lib/server/bible-api.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
 import { advanceAfterAnswer } from '#lib/server/cover-cascade.js';
 import { queuePush } from '#lib/server/push-run.js';
@@ -119,7 +120,12 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 			? await liveState(env.DB, { rota, roles: locals.roles }, now).catch(() => null)
 			: null;
 	// The daily verse beside the greeting: the church's date picks it, the same for everyone.
-	const verse = verseFor(await getVerses(env.DB), today);
+	// With BIBLE_API_KEY set, the pull keeps its NIV words cached; a view reports one count.
+	const listed = verseFor(await getVerses(env.DB), today);
+	const { verse, fums } = env.BIBLE_API_KEY
+		? await withFetchedWords(env.DB, listed)
+		: { verse: listed, fums: '' };
+	if (fums && !at) waitUntil(reportVerseView(fums));
 	return {
 		home,
 		live,

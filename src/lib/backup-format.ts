@@ -24,7 +24,14 @@ export const MIRROR_TABLES = [
  * should not sit in a file for months, and nothing is lost (people sign in again).
  * Accounts and passkeys (`user`, `account`, `passkey`) ARE backed up.
  */
-export const EPHEMERAL_TABLES = ['session', 'verification', 'rateLimit', 'signin_limits'] as const;
+export const EPHEMERAL_TABLES = [
+	'session',
+	'verification',
+	'rateLimit',
+	'signin_limits',
+	// The NIV daily verse cache: API.Bible allows no copy older than 30 days (bible-api.ts).
+	'verse_cache'
+] as const;
 
 /**
  * Built from other tables and rebuilt on demand (the search index, docs/SEARCH.md), so not

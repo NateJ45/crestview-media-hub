@@ -44,6 +44,8 @@ export interface Verse {
 	version: string;
 	/** The list's credit line, shown under the verse; '' shows none. */
 	credit: string;
+	/** Set when the words came from API.Bible (server/bible-api.ts): the page links to it. */
+	via?: 'api.bible';
 }
 
 /** The list-wide settings, as the editor edits them. */
