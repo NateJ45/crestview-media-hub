@@ -20,9 +20,9 @@
 			page straight away and never waits for anything else.
 		</li>
 		<li>
-			<strong>The coordinators are emailed, in the background.</strong> The rota Sheet's script
-			sends it to the coordinators' own addresses. Only a newly stored enquiry can cause an email.
-			If it cannot be sent the card says "Email not sent" and it is not retried.
+			<strong>The leaders are emailed, in the background.</strong> The rota Sheet's script sends it
+			to the leaders' own addresses. Only a newly stored enquiry can cause an email. If it cannot be
+			sent the card says "Email not sent" and it is not retried.
 			<span class="state">
 				<Badge tone={emailOn ? 'ok' : 'neutral'} dot>
 					{emailOn ? 'Email step: switched on' : 'Email step: not switched on here'}
@@ -30,8 +30,8 @@
 			</span>
 		</li>
 		<li>
-			<strong>A coordinator follows up.</strong> They read the card, get in touch and move it across the
-			board. Moving a card emails nobody and nothing is ever deleted.
+			<strong>A leader follows up.</strong> They read the card, get in touch and move it across the board.
+			Moving a card emails nobody and nothing is ever deleted.
 		</li>
 	</ol>
 	{#if !emailOn}

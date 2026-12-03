@@ -316,7 +316,7 @@ describe('ticks and sign-offs', () => {
 });
 
 describe('Photo and Video paths', () => {
-	it('start with the rules course, the 101 course, two guides and a coordinator sign-off', () => {
+	it('start with the rules course, the 101 course, two guides and a leader sign-off', () => {
 		for (const job of ['photo', 'video'] as const) {
 			const p = defaultPath(job);
 			expect(p.title).toBe(`Learning ${job === 'photo' ? 'Photo' : 'Video'}`);
@@ -392,7 +392,7 @@ describe('signOffsWaiting', () => {
 			)
 			.run(`${who}-${stepId}`, who, stepId, kind, who);
 
-	it('lists someone whose next step is a coordinator sign-off, and nobody else', async () => {
+	it('lists someone whose next step is a leader sign-off, and nobody else', async () => {
 		const steps = (await livePath(db, 'camera')).steps;
 		const first = steps.findIndex((s) => s.kind === 'shadow');
 		expect(first).toBeGreaterThan(0);

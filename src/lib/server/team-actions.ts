@@ -148,7 +148,7 @@ export async function setAway(
 	if (away && jobsOf(s, rota).length) {
 		return {
 			ok: false,
-			message: `You are on ${jobWords(jobsOf(s, rota))} that day. Use "I can't make it" instead, so the coordinators know to find cover.`
+			message: `You are on ${jobWords(jobsOf(s, rota))} that day. Use "I can't make it" instead, so the leaders know to find cover.`
 		};
 	}
 	if (s.away.includes(rota) === away) return { ok: true, message: 'Already saved.' };
@@ -176,8 +176,8 @@ export async function setAway(
 			return {
 				ok: true,
 				message: away
-					? 'Saved in the hub. The rota Sheet has not taken it yet; the coordinators can see that.'
-					: 'Saved in the hub. The rota Sheet still shows you away; the coordinators can see that.'
+					? 'Saved in the hub. The rota Sheet has not taken it yet; the leaders can see that.'
+					: 'Saved in the hub. The rota Sheet still shows you away; the leaders can see that.'
 			};
 		}
 	}
@@ -296,5 +296,5 @@ export async function saveWishes(d: Deps, rota: string, f: WishesForm): Promise<
 		};
 	}
 	await afterOk(d);
-	return { ok: true, message: 'Saved. The coordinators will see it on the Roster.' };
+	return { ok: true, message: 'Saved. The leaders will see it on the Roster.' };
 }

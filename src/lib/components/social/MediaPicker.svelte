@@ -63,7 +63,7 @@
 <Sheet bind:open={picking} title="Add pictures or clips">
 	<p class="quiet">
 		Newest first. Pictures not yet cleared show as a plain panel: you can plan with them, and the
-		post can be marked ready once a coordinator clears them.
+		post can be marked ready once a leader clears them.
 	</p>
 	{#if choices.length}
 		<ul class="grid">

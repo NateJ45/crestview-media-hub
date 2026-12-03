@@ -25,7 +25,7 @@ export type PackParts = Record<PackPart, string>;
 
 const SHARED = {
 	parking:
-		'Park in the church car park and come in by the main doors. If you are not sure which door, ask your coordinator before the day.',
+		'Park in the church car park and come in by the main doors. If you are not sure which door, ask your leader before the day.',
 	wear: 'Come as you are: comfortable, tidy clothes and quiet shoes. You do not need to buy anything.'
 };
 
@@ -41,7 +41,7 @@ export const DEFAULT_PACKS: Record<PackTeam, { title: string; parts: PackParts }
 			wear: SHARED.wear,
 			happens:
 				'You are there to watch. Sit beside your buddy, see how a service runs and ask anything you like between the parts. Nobody expects you to press a button, and there is no test.',
-			meet: 'Your buddy meets you at the booth. If you have not heard who that is, ask a coordinator.'
+			meet: 'Your buddy meets you at the booth. If you have not heard who that is, ask a leader.'
 		}
 	},
 	creative: {
@@ -55,7 +55,7 @@ export const DEFAULT_PACKS: Record<PackTeam, { title: string; parts: PackParts }
 			wear: 'Dark, quiet clothes and soft shoes help you move around without being noticed. You do not need your own camera to start.',
 			happens:
 				'You are there to watch. Follow your buddy, see where they stand and when they hold back, and ask questions between the parts. There is no pressure to take a single picture.',
-			meet: 'Your buddy meets you by the AV booth. If you have not heard who that is, ask a coordinator.'
+			meet: 'Your buddy meets you by the AV booth. If you have not heard who that is, ask a leader.'
 		}
 	}
 };

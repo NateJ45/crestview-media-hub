@@ -88,7 +88,7 @@
 <svelte:window onbeforeunload={guard.onUnload} />
 
 <ContentEditor
-	title="A note from the coordinators"
+	title="A note from the leaders"
 	back={{ href: '/admin/content', label: 'All content' }}
 	bar={{
 		state: dstate,

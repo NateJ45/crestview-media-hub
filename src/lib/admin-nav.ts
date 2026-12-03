@@ -23,7 +23,7 @@ export const adminPages: AdminPage[] = [
 		cap: 'rota.read',
 		icon: 'home',
 		label: 'Overview',
-		title: 'Coordinators',
+		title: 'Leaders',
 		lede: 'What needs you first, then the next Sunday and how the team is doing.'
 	},
 	{
@@ -314,8 +314,8 @@ export const adminPages: AdminPage[] = [
 		href: '/admin/content/note',
 		cap: 'news.edit',
 		icon: 'list',
-		label: 'Coordinators note',
-		title: 'A note from the coordinators',
+		label: 'Leaders note',
+		title: 'A note from the leaders',
 		lede: "One short note that shows on everyone's home. It opens once for each person, then folds to one line."
 	},
 	{

@@ -133,7 +133,7 @@ describe('safe to post', () => {
 			{
 				id: m.id,
 				reason: 'hold',
-				words: 'is on hold until a coordinator checks the people in it.'
+				words: 'is on hold until a leader checks the people in it.'
 			}
 		]);
 		expect(JSON.stringify(held)).not.toContain('Jordan');

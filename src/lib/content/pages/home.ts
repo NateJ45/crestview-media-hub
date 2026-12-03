@@ -115,7 +115,7 @@ export function homePage(): PageMeta {
 						text: 'A few Sundays beside someone who knows the job.',
 						points: [
 							'Your path shows what comes next',
-							'A coordinator signs off each Sunday step',
+							'A leader signs off each Sunday step',
 							'No rush: shadow until you feel ready'
 						]
 					},
@@ -145,12 +145,12 @@ export function homePage(): PageMeta {
 					{
 						screen: 'sundays',
 						title: 'Your Sundays',
-						text: "Every Sunday you are on, in one list. Tap I'll be there so the coordinators know."
+						text: "Every Sunday you are on, in one list. Tap I'll be there so the leaders know."
 					},
 					{
 						screen: 'cover',
 						title: "Can't make it?",
-						text: 'Say so in the app. It shows who could cover, and a coordinator asks them for you.'
+						text: 'Say so in the app. It shows who could cover, and a leader asks them for you.'
 					},
 					{
 						screen: 'help',
@@ -179,9 +179,9 @@ export function homePage(): PageMeta {
 				items: [
 					step({
 						title: 'Before',
-						text: 'Send the form. A coordinator replies, and you pick a Sunday that suits you.',
+						text: 'Send the form. A leader replies, and you pick a Sunday that suits you.',
 						points: [
-							'A coordinator writes back to you',
+							'A leader writes back to you',
 							'You choose the Sunday and the job to watch',
 							'You get a short welcome: when to arrive and who meets you'
 						],
@@ -219,7 +219,7 @@ export function homePage(): PageMeta {
 				lede: 'The next open dates. Pick one in the form, or tell us another.',
 				count: 4,
 				emptyText:
-					'The next dates are not on the rota yet. Send the form and a coordinator will find a Sunday that suits you.',
+					'The next dates are not on the rota yet. Send the form and a leader will find a Sunday that suits you.',
 				button: { label: 'Any Sunday works too', href: tryHref }
 			},
 			{
@@ -249,7 +249,7 @@ export function homePage(): PageMeta {
 					},
 					{
 						title: 'Volunteer hours',
-						text: 'Every Sunday you serve is volunteer time. Need your hours written down for school or an award? Ask a coordinator.'
+						text: 'Every Sunday you serve is volunteer time. Need your hours written down for school or an award? Ask a leader.'
 					},
 					{
 						title: 'Something for a CV',
@@ -290,7 +290,7 @@ export function homePage(): PageMeta {
 					}),
 					step({
 						title: 'What happens after I send the form?',
-						text: 'A coordinator gets in touch within a few days to find a Sunday that suits you. Nothing to sign.'
+						text: 'A leader gets in touch within a few days to find a Sunday that suits you. Nothing to sign.'
 					})
 				],
 				...stepsExtras,
@@ -315,7 +315,7 @@ export function homePage(): PageMeta {
 				type: 'tryForm',
 				variant: 'closing',
 				title: 'Come and try a Sunday',
-				lede: 'Tell us which job sounds like you and how to reach you. A coordinator writes back within a few days.',
+				lede: 'Tell us which job sounds like you and how to reach you. A leader writes back within a few days.',
 				items: facts(),
 				photo: null,
 				formTitle: ''

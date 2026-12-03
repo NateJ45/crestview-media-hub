@@ -85,7 +85,7 @@ describe('moves', () => {
 		expect(moveCheck('making', 'idea', vol)).toBeNull();
 		expect(moveCheck('idea', 'idea', vol)).toBe('same');
 	});
-	it('only the Creative leader or a coordinator marks Posted, or takes it back', () => {
+	it('only a leader marks Posted, or takes it back', () => {
 		expect(moveCheck('ready', 'posted', vol)).toBe('manage-only');
 		expect(moveCheck('ready', 'posted', lead)).toBeNull();
 		expect(moveCheck('posted', 'ready', vol)).toBe('manage-only');

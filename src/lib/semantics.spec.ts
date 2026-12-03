@@ -19,7 +19,7 @@ describe('semantics', () => {
 		for (const hue of HUES) expect(css, hue).toContain(`[data-hue='${hue}']`);
 	});
 
-	it('maps every nav destination, tab and coordinator page', () => {
+	it('maps every nav destination, tab and leader page', () => {
 		for (const p of adminPages) expect(semKeyForPath(p.href), p.href).not.toBeNull();
 		for (const g of adminGroupsAll) expect(SEMANTICS[GROUP_SEM[g.key]]).toBeDefined();
 		for (const i of [...teamWorkspace, ...worshipWorkspace]) {

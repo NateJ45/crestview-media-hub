@@ -30,7 +30,7 @@
 		if (!s.date) return 'The rota has no Sundays in it yet.';
 		if (s.open === 0)
 			return `Every job has someone. ${s.confirmed} of ${total} have said they will be there.`;
-		return `${plural(s.open, 'job still needs', 'jobs still need')} someone. The coordinators are on it.`;
+		return `${plural(s.open, 'job still needs', 'jobs still need')} someone. The leaders are on it.`;
 	});
 	const STATUS = {
 		confirmed: { words: 'Will be there', tone: 'ok' },
@@ -129,7 +129,7 @@
 </script>
 
 <ContentHeader
-	status="Read only. The same numbers the coordinators see, without anyone's contact details."
+	status="Read only. The same numbers the leaders see, without anyone's contact details."
 />
 
 <div class="dash">

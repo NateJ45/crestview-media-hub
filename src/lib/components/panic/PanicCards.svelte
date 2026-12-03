@@ -89,10 +89,10 @@
 			const body = (await res.json().catch(() => null)) as { message?: string } | null;
 			return {
 				ok: res.ok,
-				message: body?.message ?? 'That did not send. Tell a coordinator in person.'
+				message: body?.message ?? 'That did not send. Tell a leader in person.'
 			};
 		} catch {
-			return { ok: false, message: 'No signal, so nothing was logged. Tell a coordinator after.' };
+			return { ok: false, message: 'No signal, so nothing was logged. Tell a leader after.' };
 		}
 	}
 
@@ -115,7 +115,7 @@
 <div class="deck">
 	{#if deck.cards.length === 0}
 		<EmptyState title="No help cards yet" icon="bulb">
-			A coordinator adds them under Setup. Until then, grab the coordinator on duty.
+			A leader adds them under Setup. Until then, grab the leader on duty.
 		</EmptyState>
 	{:else}
 		<div class="cols" class:open={!!card}>

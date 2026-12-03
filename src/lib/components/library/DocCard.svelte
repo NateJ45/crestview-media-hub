@@ -48,7 +48,7 @@
 		<span class="lamps">
 			<LibraryStatus status={doc.status} />
 			{#if doc.visibility === 'coordinators'}
-				<span class="tag"><Icon name="user" size={14} /> Coordinators only</span>
+				<span class="tag"><Icon name="user" size={14} /> Leaders only</span>
 			{/if}
 			{#if !doc.hasText && doc.file}
 				<span class="tag"><Icon name="search" size={14} /> Not searchable inside yet</span>

@@ -103,7 +103,7 @@ describe('orderAlerts', () => {
 		expect(types(input({ now: WED, docs: [fresh, unread] }))).toEqual([]);
 	});
 
-	it('rests once a coordinator has looked, but a missing order cannot be rested', () => {
+	it('rests once a leader has looked, but a missing order cannot be rested', () => {
 		expect(types(input({ now: WED, docs: [doc({ byAi: true, checked: true })] }))).toEqual([]);
 		expect(types(input({ now: WED, docs: [doc({ items: null, checked: true })] }))).toEqual([]);
 	});
@@ -155,7 +155,7 @@ describe('where it surfaces', () => {
 		expect(adminQueue({ ...quiet, orderAlerts: [] })).toEqual([]);
 	});
 
-	it('is a coordinator heads-up in the bell that is never pushed', () => {
+	it('is a leader heads-up in the bell that is never pushed', () => {
 		expect(KIND_META['worship-order']).toMatchObject({
 			coordinator: true,
 			priority: 'heads',

@@ -54,7 +54,7 @@ describe('roles', () => {
 		expect(roleFor(lee, undefined, undefined)).toBe('volunteer');
 	});
 
-	it('ranks admin above coordinator above volunteer', () => {
+	it('ranks admin above leader above volunteer', () => {
 		expect(atLeast('admin', 'coordinator')).toBe(true);
 		expect(atLeast('coordinator', 'coordinator')).toBe(true);
 		expect(atLeast('volunteer', 'coordinator')).toBe(false);

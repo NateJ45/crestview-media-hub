@@ -97,7 +97,7 @@ describe('/admin/courses/review', () => {
 		).toBe(403);
 	});
 
-	it('lists unchecked questions by lesson check and final exam for a coordinator', async () => {
+	it('lists unchecked questions by lesson check and final exam for a leader', async () => {
 		const r = await call(review.load, { locals: locals(['volunteer', 'coordinator']) });
 		expect(r.total).toBe(4);
 		const tech = r.courses.find((c: { slug: string }) => c.slug === 'tech');

@@ -32,7 +32,7 @@
 	// Focus changes nothing for some people (no team, or Show everything): say so, no switch.
 	const differs = $derived(JSON.stringify(preview.views) !== JSON.stringify(preview.focus));
 	const PERSONA_WORDS: Record<string, string> = {
-		coordinator: 'a coordinator home',
+		coordinator: 'a leader home',
 		avCreative: 'an AV and Creative home',
 		av: 'an AV home',
 		creative: 'a Creative home with Sundays',

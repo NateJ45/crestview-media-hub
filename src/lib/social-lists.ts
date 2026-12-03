@@ -579,7 +579,7 @@ const POLICY: readonly (readonly [id: string, text: string, why?: string])[] = [
 	[
 		'policy-reply-kindly',
 		'Reply kindly, or not at all.',
-		'If a comment is unkind, do not argue. Tell a coordinator.'
+		'If a comment is unkind, do not argue. Tell a leader.'
 	],
 	['policy-weekly', 'Post at least once a week.', 'A steady rhythm helps people remember us.'],
 	[

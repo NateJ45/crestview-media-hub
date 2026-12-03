@@ -109,7 +109,7 @@ describe('the rules', () => {
 });
 
 describe('offer, answer, approve', () => {
-	it('changes nothing until a coordinator approves, then writes both with expected', async () => {
+	it('changes nothing until a leader approves, then writes both with expected', async () => {
 		const { deps, sent } = fakeSheet();
 		await confirm(db, 'Morgan', '2026-11-29', TODAY, 'app');
 		const id = await agreed();
@@ -202,7 +202,7 @@ describe('offer, answer, approve', () => {
 		expect(await statusOf(id)).toBe('stale');
 	});
 
-	it('lets a coordinator keep the rota as it was', async () => {
+	it('lets a leader keep the rota as it was', async () => {
 		const id = await agreed();
 		expect((await refuseSwap(db, 'Nathan', id, NOW)).ok).toBe(true);
 		expect(await statusOf(id)).toBe('refused');

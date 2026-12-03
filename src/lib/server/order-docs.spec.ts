@@ -150,7 +150,7 @@ describe('the editor screen', () => {
 		}
 	});
 
-	it('lets a worship leader, editor and coordinator open it, and 404s an unknown slug', async () => {
+	it('lets a worship leader, editor and leader open it, and 404s an unknown slug', async () => {
 		for (const roles of [['worshipLead'], ['editor'], ['coordinator']] as AnyRole[][]) {
 			const d = await call(screen.load, { locals: locals(roles) });
 			expect(d.service).toBe('Traditional');

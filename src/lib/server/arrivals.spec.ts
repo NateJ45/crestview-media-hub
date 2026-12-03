@@ -223,7 +223,7 @@ describe('survives a sync', () => {
 	});
 });
 
-describe('the coordinators view', () => {
+describe('the leaders view', () => {
 	it('lists who is here with the time and who is not here yet, away people left out', async () => {
 		await checkIn(db, 'Pat', at(OPEN + 10));
 		const b = (await arrivalBoard(db, DAY))!;

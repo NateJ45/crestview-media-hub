@@ -373,7 +373,7 @@
 								<li class="invite">
 									<h3 class="inv-name">{k.name}</h3>
 									{#if k.state === 'thanks'}
-										<p class="inv-text">Thanks, a coordinator will be in touch.</p>
+										<p class="inv-text">Thanks, a leader will be in touch.</p>
 										<div class="inv-acts">
 											<Button
 												variant="quiet"

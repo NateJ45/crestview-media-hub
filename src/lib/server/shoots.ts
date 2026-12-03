@@ -216,7 +216,7 @@ export const CLAIM_WORDS: Record<Exclude<ClaimOutcome, { ok: true }>['reason'], 
 	missing: 'That shoot is not on the board any more.',
 	closed: 'That shoot is closed.',
 	past: 'That shoot has already happened.',
-	full: 'Someone just took the last spot. Check back, or ask a coordinator.',
+	full: 'Someone just took the last spot. Check back, or ask a leader.',
 	already: 'You already have a spot on this shoot.',
 	job: 'Pick photo or video for this shoot.'
 };

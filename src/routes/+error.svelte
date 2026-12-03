@@ -26,8 +26,8 @@
 	const words = $derived(
 		page.status === 403
 			? {
-					title: 'For coordinators only',
-					lede: 'This part of the Media hub is for the rota coordinators.',
+					title: 'For leaders only',
+					lede: 'This part of the Media hub is for the rota leaders.',
 					body: `If you think you should have it, ask ${coordinatorList(page.data.coordinators)}.`
 				}
 			: page.status === 404

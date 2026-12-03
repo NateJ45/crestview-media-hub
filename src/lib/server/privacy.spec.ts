@@ -137,7 +137,7 @@ describe('/admin/content/privacy', () => {
 		expect(d.canPublish).toBe(false);
 	});
 
-	it('lets a coordinator save a draft but not publish, take down or bring back', async () => {
+	it('lets a leader save a draft but not publish, take down or bring back', async () => {
 		const draft = await call(editor.actions.save, {
 			locals: coord,
 			request: form({ ...mine, note: 'First go' })

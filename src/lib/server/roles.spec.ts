@@ -217,7 +217,7 @@ describe('can', () => {
 		expect(can(roles, 'rota.edit')).toBe(false);
 		expect(can(roles, 'guides.read')).toBe(true);
 	});
-	it('grants never take away: a coordinator made church staff can still edit the rota', () => {
+	it('grants never take away: a leader made church staff can still edit the rota', () => {
 		expect(can(rolesOf('coordinator', ['viewer']), 'rota.edit')).toBe(true);
 	});
 	it('nobody signed in can do nothing, even with a stray grant', () => {
@@ -311,7 +311,7 @@ describe('guardCan and requireCan', () => {
 	});
 });
 
-describe('the coordinator area sub-navigation', () => {
+describe('the leaders area sub-navigation', () => {
 	const hrefs = (roles: AnyRole[]) => adminPagesFor(roles).map((p) => p.href);
 	it('shows an editor only learning paths, courses, checklists, team news, guides, pictures and public pages', () => {
 		expect(hrefs(['volunteer', 'editor'])).toEqual([
@@ -335,7 +335,7 @@ describe('the coordinator area sub-navigation', () => {
 			'/admin/content/invites'
 		]);
 	});
-	it('puts the coordinators note behind news.edit and the invitations behind pages.edit, on the page and in the nav', () => {
+	it('puts the leaders note behind news.edit and the invitations behind pages.edit, on the page and in the nav', () => {
 		const locals = (roles: AnyRole[]): App.Locals => ({
 			user: { id: 'u1', email: 'sam@example.com', name: 'Sam' },
 			rota: 'Sam',

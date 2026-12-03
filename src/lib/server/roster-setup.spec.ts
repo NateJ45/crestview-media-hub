@@ -330,7 +330,7 @@ describe('runSetupEdit', () => {
 		]);
 	});
 
-	it('never sends a coordinators or recipients key, even if the form carries one', async () => {
+	it('never sends a leaders or recipients key, even if the form carries one', async () => {
 		const { sent, fetcher } = sheet(OK);
 		await runSetupEdit(
 			form({
@@ -443,7 +443,7 @@ describe('the route actions: who may reach the Sheet', () => {
 			body: form({ name: 'Sam Example', email: 'sam@example.org' })
 		});
 
-	it('a coordinator or admin adds someone, and `by` is their own rota name', async () => {
+	it('a leader or admin adds someone, and `by` is their own rota name', async () => {
 		for (const role of ['coordinator', 'admin'] as const) {
 			const { sent, fetcher } = sheet({ ok: true, version: 'v2', rota: 'Sam' });
 			const out = await rosterActions(() => deps(fetcher)).add({

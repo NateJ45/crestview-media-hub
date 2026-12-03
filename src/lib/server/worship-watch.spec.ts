@@ -61,7 +61,7 @@ describe('loadOrderAlerts', () => {
 		expect(await types(thu)).toEqual([]);
 	});
 
-	it('says when an order came in and did not read, until a coordinator has looked', async () => {
+	it('says when an order came in and did not read, until a leader has looked', async () => {
 		const r = await importDoc(
 			db,
 			bucket(),
@@ -128,7 +128,7 @@ describe('who hears it', () => {
 			now: thu.toISOString()
 		}) as unknown as Parameters<typeof forYou>[1];
 
-	it('a coordinator gets a heads-up in the bell; a volunteer never does', async () => {
+	it('a leader gets a heads-up in the bell; a volunteer never does', async () => {
 		const coord = await forYou(db, viewer(['volunteer', 'coordinator']));
 		const mine = coord.items.filter((i) => i.kind === 'worship-order');
 		expect(mine.map((i) => i.title).sort()).toEqual([

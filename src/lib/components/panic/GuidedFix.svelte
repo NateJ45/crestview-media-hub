@@ -100,10 +100,10 @@
 			const body = (await res.json().catch(() => null)) as { message?: string } | null;
 			told = {
 				ok: res.ok,
-				message: body?.message ?? 'That did not send. Tell a coordinator in person.'
+				message: body?.message ?? 'That did not send. Tell a leader in person.'
 			};
 		} catch {
-			told = { ok: false, message: 'No signal, so nothing was sent. Tell a coordinator after.' };
+			told = { ok: false, message: 'No signal, so nothing was sent. Tell a leader after.' };
 		}
 		busy = false;
 	}
@@ -150,7 +150,7 @@
 					</p>
 				{:else}
 					<span class="mark" aria-hidden="true"><Icon name="team" size={28} /></span>
-					<h2 class="end" tabindex="-1" bind:this={heading}>Grab a coordinator</h2>
+					<h2 class="end" tabindex="-1" bind:this={heading}>Grab a leader</h2>
 					<p class="line">You have tried every step on this card. Now grab {grabWho}.</p>
 					<div class="box">
 						<Icon name="alert" size={24} />
@@ -187,9 +187,7 @@
 				{/if}
 				{#if mayTell && !told?.ok}
 					<Button type="button" size="lg" full variant="secondary" {busy} onclick={tell}>
-						{walk.end === 'fixed'
-							? 'Tell the coordinators what happened'
-							: 'Log it for the coordinators'}
+						{walk.end === 'fixed' ? 'Tell the leaders what happened' : 'Log it for the leaders'}
 					</Button>
 				{/if}
 			</div>

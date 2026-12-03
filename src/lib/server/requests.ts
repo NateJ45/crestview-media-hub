@@ -423,12 +423,12 @@ async function close(
 }
 
 const CLOSED_WORDS: Partial<Record<RequestStatus, string>> = {
-	expired: 'This ask has closed, so the coordinators are finding someone else. Thank you anyway.',
-	withdrawn: 'The coordinators no longer need you for this one. Thank you anyway.',
+	expired: 'This ask has closed, so the leaders are finding someone else. Thank you anyway.',
+	withdrawn: 'The leaders no longer need you for this one. Thank you anyway.',
 	taken: 'Someone else has already taken this one. Thank you anyway.',
 	yes: 'You already said yes to this one. Thank you!',
 	no: 'You already answered this one. Thank you.',
-	failed: 'This ask has closed. The coordinators will be in touch.'
+	failed: 'This ask has closed. The leaders will be in touch.'
 };
 
 /**
@@ -472,7 +472,7 @@ export async function answerRequest(
 		await close(d.db, id, 'failed', `${rota} is already on another job that day`, now);
 		return {
 			ok: false,
-			message: 'You already have a job that day, so the coordinators will ask someone else.'
+			message: 'You already have a job that day, so the leaders will ask someone else.'
 		};
 	}
 

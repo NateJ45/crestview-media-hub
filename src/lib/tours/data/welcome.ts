@@ -68,7 +68,7 @@ export const welcomeTours: Tour[] = [
 		id: 'welcome-admin',
 		version: 1,
 		kind: 'welcome',
-		name: 'Welcome tour for coordinators',
+		name: 'Welcome tour for leaders',
 		cap: 'rota.read',
 		workspace: 'admin',
 		routes: ['/admin'],
@@ -76,11 +76,11 @@ export const welcomeTours: Tour[] = [
 			{
 				target: 'workspace-switch',
 				title: 'Three sides of the hub',
-				body: "My Sundays is your own rota, Worship is the band's view, Coordinators runs the team.",
+				body: "My Sundays is your own rota, Worship is the band's view, Leaders runs the team.",
 				place: 'right',
 				narrow: {
 					target: 'nav-more',
-					body: 'Switch between My Sundays, Worship and Coordinators in More.',
+					body: 'Switch between My Sundays, Worship and Leaders in More.',
 					place: 'top'
 				}
 			},

@@ -51,9 +51,7 @@
 </script>
 
 <Card tour="path-edit-steps" title="Steps" figure={`${steps.length}`}>
-	<p class="adm-muted">
-		Volunteers tick guides and videos; a coordinator signs off the Sunday steps.
-	</p>
+	<p class="adm-muted">Volunteers tick guides and videos; a leader signs off the Sunday steps.</p>
 	<ol class="edit-steps">
 		{#each steps as s, i (s.id)}
 			{@const open = openId === s.id}
@@ -72,7 +70,7 @@
 						<span class="line1">
 							<span class="kind">{info.label}</span>
 							{#if info.who === 'coordinator'}
-								<span class="who">Signed off by a coordinator</span>
+								<span class="who">Signed off by a leader</span>
 							{/if}
 							{#if refText}<span class="ref">{refText}</span>{/if}
 						</span>

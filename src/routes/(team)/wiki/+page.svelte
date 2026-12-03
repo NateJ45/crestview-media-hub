@@ -49,7 +49,7 @@
 {#if data.tree.length === 0}
 	<Card pad="lg" label="No guides">
 		<EmptyState title="No guides yet" icon="book">
-			When the coordinators write the first guide, it shows here.
+			When the leaders write the first guide, it shows here.
 			{#snippet action()}
 				{#if canEdit}
 					<Button href="/admin/wiki/new">Write the first guide</Button>

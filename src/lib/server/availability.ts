@@ -188,7 +188,7 @@ async function sendRows(
 const sheetWords = (r: ActionResult, n: number) =>
 	r.ok
 		? ''
-		: ` The rota Sheet has not taken ${n === 1 ? 'it' : 'all of it'} yet; the coordinators can see that.`;
+		: ` The rota Sheet has not taken ${n === 1 ? 'it' : 'all of it'} yet; the leaders can see that.`;
 
 /**
  * Tiles marked or taken back: each day is kept in the hub, then every row of it (only rows
@@ -249,7 +249,7 @@ export async function saveDaysHub(
 	return {
 		ok: true,
 		refused,
-		message: `Saved.${words}${refused ? ' The rota Sheet has not taken all of it yet; the coordinators can see that.' : ''}`
+		message: `Saved.${words}${refused ? ' The rota Sheet has not taken all of it yet; the leaders can see that.' : ''}`
 	};
 }
 
@@ -373,7 +373,7 @@ export async function saveWeeksHub(
 		refused: r.ok ? 0 : 1,
 		message: r.ok
 			? 'Saved.'
-			: 'Saved in the hub. The Roster has not taken it yet; the coordinators can see that.'
+			: 'Saved in the hub. The Roster has not taken it yet; the leaders can see that.'
 	};
 }
 

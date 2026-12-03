@@ -55,7 +55,7 @@
 			{#if !s.date}
 				<Card pad="lg" label="No services">
 					<EmptyState title="Nothing on the rota yet" icon="calendar">
-						When the media coordinators add the next Sundays, the services show here.
+						When the media leaders add the next Sundays, the services show here.
 					</EmptyState>
 				</Card>
 			{:else}
@@ -159,8 +159,7 @@
 				<div class="stack">
 					<p class="cf">
 						Short video lessons on sound, cameras, streaming and more. Crestview has an account and
-						there is no limit on seats, so ask a media coordinator for an invite if you do not have
-						one.
+						there is no limit on seats, so ask a media leader for an invite if you do not have one.
 					</p>
 					<div>
 						<Button href="https://churchfront.com" variant="secondary" iconEnd="external">

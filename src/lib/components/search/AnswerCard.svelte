@@ -275,10 +275,10 @@
 					icon={sem('answer-tell').icon}
 					onclick={() => tell(t)}
 				>
-					Tell the coordinators
+					Tell the leaders
 				</Button>
 			{:else if t.vote === 'told'}
-				<p class="thanks" in:settle>Thanks. The coordinators will see this question.</p>
+				<p class="thanks" in:settle>Thanks. The leaders will see this question.</p>
 			{:else}
 				<span class="ask">Did this help?</span>
 				<Button size="sm" variant="quiet" icon={yes.icon} onclick={() => vote(t, 'up')}>Yes</Button>
@@ -292,7 +292,7 @@
 	{:else if !t.busy && t.answer?.unanswered}
 		<p>Nothing in the guides answers that yet. The closest pages are here too.</p>
 		{#if t.vote === 'told'}
-			<p class="thanks" in:settle>Thanks. The coordinators will see this question.</p>
+			<p class="thanks" in:settle>Thanks. The leaders will see this question.</p>
 		{:else}
 			<div class="helped">
 				<Button
@@ -301,7 +301,7 @@
 					icon={sem('answer-tell').icon}
 					onclick={() => tell(t)}
 				>
-					Tell the coordinators
+					Tell the leaders
 				</Button>
 			</div>
 		{/if}

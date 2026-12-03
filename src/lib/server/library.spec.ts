@@ -387,7 +387,7 @@ describe('visibility', () => {
 		return s.includes(SECRET) || s.includes('Quiet contract') || s.includes(hidden);
 	};
 
-	it('never gives a volunteer a coordinator document by any read', async () => {
+	it('never gives a volunteer a leader document by any read', async () => {
 		expect((await listLibrary(db, team)).map((d) => d.id)).toEqual([open]);
 		expect(await searchLibrary(db, AS_TEAM, SECRET)).toEqual([]);
 		expect(await searchLibrary(db, AS_TEAM, 'contract')).toEqual([]);
@@ -397,7 +397,7 @@ describe('visibility', () => {
 		expect((await searchLibrary(db, AS_COORD, SECRET)).map((h) => h.item.id)).toEqual([hidden]);
 	});
 
-	it('keeps it out of a volunteer palette and puts it in a coordinator one', async () => {
+	it('keeps it out of a volunteer palette and puts it in a leader one', async () => {
 		const index = (roles: AnyRole[], rota: string) =>
 			buildSearchIndex(db, { roles, rota, today: '2026-11-29' });
 		const volunteer = await index(['volunteer'], 'Pat');
@@ -455,7 +455,7 @@ describe('visibility', () => {
 		expect(sam.replacedBy.title).toBe('Quiet contract');
 	});
 
-	it('refuses every coordinator page and action to the team', async () => {
+	it('refuses every leader page and action to the team', async () => {
 		const post = (who: App.Locals, id = hidden) =>
 			({
 				locals: who,
@@ -495,12 +495,12 @@ describe('visibility', () => {
 		);
 	});
 
-	it('never shows a coordinator document on a help card', async () => {
+	it('never shows a leader document on a help card', async () => {
 		const saved = await savePanicCard(db, 'Sam', null, {
 			title: 'Screen is black',
 			job: 'stream',
 			tries: [{ text: 'Look at the switcher', guide: '' }],
-			grab: 'The coordinator',
+			grab: 'The leader',
 			gear: [],
 			fallback: 'Carry on without it.',
 			docs: [open, hidden]

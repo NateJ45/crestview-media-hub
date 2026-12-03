@@ -54,7 +54,7 @@ const photo = () => ({
 });
 
 describe('the team directory', () => {
-	it('lists the team with no contact details by default, coordinators first', async () => {
+	it('lists the team with no contact details by default, leaders first', async () => {
 		const all = await directory();
 		expect(all.map((p) => p.rota)).not.toContain('Drew'); // Paused
 		expect(all.every((p) => p.email === '' && p.phone === '')).toBe(true);
@@ -115,7 +115,7 @@ describe('the team directory', () => {
 		expect((await getProfile(db, 'Pat')).bio).toBe('Still here');
 	});
 
-	it('filters by job, by coordinators and by name', async () => {
+	it('filters by job, by leaders and by name', async () => {
 		const all = await directory();
 		expect(filterPeople(all, 'coordinators', '').every((p) => p.coordinator)).toBe(true);
 		const sound = filterPeople(all, 'sound', '');
@@ -222,7 +222,7 @@ describe('surnames and church staff photos', () => {
 	});
 });
 
-describe('a coordinator hide', () => {
+describe('a leader hide', () => {
 	it('hides the picture and words from everyone, deletes nothing and is audited', async () => {
 		const { files, bucket } = memoryBucket();
 		const a = await savePhoto(db, bucket, 'Pat', photo());

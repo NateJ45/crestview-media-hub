@@ -25,7 +25,7 @@
 		<Badge tone={item.priority === 'answer' ? 'warn' : 'info'}>
 			{PRIORITY_WORDS[item.priority]}
 		</Badge>
-		{#if m.coordinator}<Badge>Coordinators</Badge>{/if}
+		{#if m.coordinator}<Badge>Leaders</Badge>{/if}
 	</p>
 	<p>{item.detail}</p>
 	{#each item.lines ?? [] as line (line)}

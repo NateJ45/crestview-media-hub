@@ -210,7 +210,7 @@ describe('the note and invitation editors', () => {
 		).toBe(403);
 	});
 
-	it('let a coordinator through', async () => {
+	it('let a leader through', async () => {
 		const sam = locals('Sam', ['volunteer', 'coordinator']);
 		expect(await status(() => call(note.load, { locals: sam }))).toBe(200);
 		expect(await status(() => call(invites.load, { locals: sam }))).toBe(200);

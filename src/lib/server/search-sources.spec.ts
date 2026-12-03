@@ -73,7 +73,7 @@ describe('buildSearchIndex', () => {
 		expect(items.some((i) => i.href.startsWith('/admin'))).toBe(false);
 	});
 
-	it('gives a coordinator people, every Sunday with who is on, and admin screens', async () => {
+	it('gives a leader people, every Sunday with who is on, and admin screens', async () => {
 		const { items } = await index(['coordinator'], 'Sam');
 		const k = kinds(items);
 		expect(k.has('person')).toBe(true);
@@ -285,7 +285,7 @@ describe('palette actions', () => {
 		expect(keys(pat.items).has('action:confirm-next')).toBe(false);
 	});
 
-	it('gives coordinators "Ask someone to cover" the soonest open job', async () => {
+	it('gives leaders "Ask someone to cover" the soonest open job', async () => {
 		const sam = await index(['coordinator'], 'Sam');
 		const ask = sam.items.find((i) => i.key === 'action:ask-cover')!;
 		expect(ask.title).toBe('Ask someone to cover Camera, Traditional');

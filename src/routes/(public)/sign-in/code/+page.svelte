@@ -87,7 +87,7 @@
 			</form>
 		</div>
 		<p>
-			<a href="/sign-in">Use a different email</a>. Still stuck? Ask a coordinator: {coordinatorList(
+			<a href="/sign-in">Use a different email</a>. Still stuck? Ask a leader: {coordinatorList(
 				page.data.coordinators
 			)}.
 		</p>

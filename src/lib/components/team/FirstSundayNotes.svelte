@@ -38,7 +38,7 @@
 			<div class="cell" out:rise={{ duration: 160 }}>
 				<Card title="How was it?" tone="sky">
 					<p class="muted">
-						{longDate(view.howAsk)} was your first Sunday. Only the coordinators see this.
+						{longDate(view.howAsk)} was your first Sunday. Only the leaders see this.
 					</p>
 					<form
 						class="stack"
@@ -72,7 +72,7 @@
 			</div>
 		{:else if thanked}
 			<p class="thanks" role="status" in:rise>
-				<Icon name="check" size={20} />Thank you. Only the coordinators see your answer.
+				<Icon name="check" size={20} />Thank you. Only the leaders see your answer.
 			</p>
 		{/if}
 

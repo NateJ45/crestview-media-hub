@@ -39,7 +39,7 @@ function addSession(email: string, updatedAt: string) {
 }
 
 describe('computeStats', () => {
-	it('matches the figures the coordinator pages already show', async () => {
+	it('matches the figures the leader pages already show', async () => {
 		const s = await computeStats(db, TODAY);
 		const services = await servicesInRange(db, TODAY, '2027-01-15');
 		const jobs = jobStats(services);

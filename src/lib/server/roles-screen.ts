@@ -107,11 +107,11 @@ export function rolesScreen(
 		const shown = c.charAt(0).toUpperCase() + c.slice(1);
 		if (!p) {
 			problems.push(
-				`${shown} is named as a coordinator in Setup, but nobody on the Roster tab is called that. Check the spelling in Setup C10 matches the name in Roster column A.`
+				`${shown} is named as a leader in Setup, but nobody on the Roster tab is called that. Check the spelling in Setup C10 matches the name in Roster column A.`
 			);
 		} else if (!p.email.trim()) {
 			problems.push(
-				`${p.rota} is a coordinator but has no email on the Roster tab, so cannot sign in. Add their email to their Roster row.`
+				`${p.rota} is a leader but has no email on the Roster tab, so cannot sign in. Add their email to their Roster row.`
 			);
 		}
 	}

@@ -27,7 +27,7 @@
 	<button type="button" class="name" onclick={onopen}>{name}</button>
 	<p class="meta">{job}{ago ? `. ${ago}` : ''}</p>
 	{#if emailed === 'sent'}
-		<Badge tone="ok" dot>Coordinators emailed</Badge>
+		<Badge tone="ok" dot>Leaders emailed</Badge>
 	{:else if emailed === 'failed'}
 		<Badge tone="warn" dot>Email not sent</Badge>
 	{/if}
