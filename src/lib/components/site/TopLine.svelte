@@ -16,8 +16,13 @@
 
 	let { onDark = false, back = null }: { onDark?: boolean; back?: string | null } = $props();
 
-	// On home the hero and the Dock's Join already carry "Try a Sunday", so the corner leaves it out.
-	const onTry = $derived(page.url.pathname.startsWith('/try') || page.url.pathname === '/');
+	// On home and /creative the hero already carries "Try a Sunday" (and the corner's copy shows
+	// only at the top, beside it), so the corner leaves it out there.
+	const onTry = $derived(
+		page.url.pathname.startsWith('/try') ||
+			page.url.pathname === '/' ||
+			page.url.pathname === '/creative'
+	);
 	// Signed-in editors (root layout `canEditPages`) get a quiet "Edit this page" on the five
 	// editable pages: beside the Watch lamp, never a second lead element.
 	const editSlug = $derived(page.data.canEditPages ? editSlugFor(page.url.pathname) : null);

@@ -83,12 +83,36 @@
 		font-size: var(--t-base);
 		font-weight: 700;
 	}
-	.bare :global(.svc) {
-		padding: var(--s-1) 0;
+	/* In the aside: room between the services, the files and the note, so the list does not read as
+	   one block. */
+	.bare .svc {
+		padding: var(--s-3) 0 var(--s-4);
 	}
-	.bare .foot,
+	.bare .svc:first-child {
+		padding-top: 0;
+	}
+	.bare .svc + .svc {
+		margin-top: 0;
+		padding-top: var(--s-4);
+	}
+	.bare .svc-h {
+		margin-bottom: var(--s-3);
+	}
+	.bare .files {
+		gap: var(--s-3);
+	}
+	.bare .foot {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-4) 0 0;
+		border-top: 1px solid var(--ln);
+	}
+	.bare .foot a {
+		margin-left: 0;
+		justify-self: start;
+	}
 	.bare .calm {
-		padding: var(--s-1) 0;
+		padding: var(--s-2) 0;
 	}
 	.svc {
 		padding: var(--s-4) var(--s-5) 0;

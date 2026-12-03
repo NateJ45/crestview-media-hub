@@ -65,7 +65,7 @@ Nobody gets a lesser version:
 | ----------------------- | ------------------------- | ------------------------- | ----------------------------------------------------------- |
 | `--chrome`              | #032868                   | #0d1d3d (navy)            | Sidebar, phone header, frame around the page                |
 | `--bg`                  | #f7f6f3                   | #0c0e12                   | Public pages (inside `.app` it is remapped to `--page`)     |
-| `--page`                | #efece6                   | #0c0e12 (= `--bg`)        | Signed-in page panel: a step darker than the cards          |
+| `--page`                | #f2f1ee                   | #0c0e12 (= `--bg`)        | Signed-in page panel: a step darker than the cards          |
 | `--sf`                  | #ffffff                   | #171a21                   | Cards                                                       |
 | `--sf2`                 | #f2f0ec                   | #21252f                   | Inset areas, table heads, quiet fills                       |
 | `--ln` / `--ln2`        | #e5e1da / #d6d0c7         | #343a47 / #525a6b         | Hairlines / input borders                                   |
@@ -220,8 +220,8 @@ The signed-in areas (`/my`, `/admin`, `/worship`, `/wiki`) are layered so a card
 a panel, not as white on white. One token pass, applied in `ui/Card` and every component that
 already used `--e-1`; no page sets its own shadow.
 
-- **Page step.** Inside `.app`, `--bg` is remapped to `--page`: light #efece6 against the card
-  `--sf` #ffffff (8 points of lightness, same warm hue). Dark and the booth dim already had the
+- **Page step.** Inside `.app`, `--bg` is remapped to `--page`: light #f2f1ee against the card
+  `--sf` #ffffff (one flat step, same warm hue; the card's `--edge` hairline does the rest). Dark and the booth dim already had the
   step (page darkest, card, then inset), so `--page` there is `--bg`. Public pages keep `--bg`.
 - **Card edge.** Two parts: a hairline ring in `--edge` (a touch firmer than `--ln`) and a soft low
   shadow, plus a 1px lighter inner top edge `--hi`. All live in `--e-1`.
@@ -254,14 +254,14 @@ already used `--e-1`; no page sets its own shadow.
   dark; `--ink3` 5.0:1 light (pink), 4.5:1 dark (cyan); links 8.9:1 light, 5.8:1 dark. Body glow:
   `--ink3` 6.9:1 light, 6.2:1 dark; links 12.2 and 7.9. At the band's right end the `--sf2` figures
   hold: 15+ and 6.9:1 light, 6.9:1 dark (6.6 dim); links 12.2 light, 8.7 dark.
-- **Page and card surface (2026-12-03).** The page panel (`AppShell`) paints `--page-art` over
-  `--page`, four layers from the top: film grain (`--page-grain`, a 160px tile of SVG fractal noise,
-  dark specks at 9% in light, light specks at 7% in dark), a fine dot graticule (`--acc` at 13%, 18px
-  pitch, the console's monitor grid), a wide soft light of `--a-indigo` at 10% from the top right
-  corner, and a wash of `--acc` at 12% that fades out over the first 30rem. Cards paint
-  `--card-sheen`, `--sf` that settles 7% toward the page at its foot. All but the grain are mixed from
-  theme tokens; the grain has a light and a dark tile. Page titles sit over the texture, which is
-  too faint to move their contrast. Public pages keep plain `--bg`.
+- **Page and card surface (flattened 2026-12-03).** The page panel (`AppShell`) is plain `--page`
+  and cards are plain `--sf` (`--card-sheen` is now a flat fill, kept as a token so the headed
+  card's hue glow can layer over it). The same-day texture (film grain, dot grid, an indigo light top
+  right and an `--acc` wash down the first screen) was removed: the wash read as a dark shadow under
+  the top rail and the layers greyed the whole panel. Linear, Airtable and Shopify all keep one flat
+  page colour behind data, white cards with a hairline, and the header split by a 1px line (a shadow
+  only once scrolled, which the rail already does). **Don't** put a wash, gradient, noise or pattern
+  behind signed-in pages. Public pages keep plain `--bg`.
 - **No faceplate.** The hatched header lines (`--plate`) were removed on 2026-12-01: on pages of eight
   cards they read as texture for its own sake (UI audit). No image, noise, blur or glow on a band;
   texture belongs to the page, not the cards.
@@ -534,7 +534,7 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   public as the one "more info" page: it only links to free outside lessons, and someone curious
   should be able to watch one before giving a name.
 - **`TopLine`:** two corners fixed over the top, not a bar. Left: the Media Team logo (`Logo`, 34px tall, 28px under 480px via `--logo-fit`; "The logo" under "Frame").
-  Right: "Try a Sunday" (from 480px; hidden on `/try` and on home, where the hero and the Dock's Join carry it) and, always, **"Team sign in"** to
+  Right: "Try a Sunday" (from 480px; hidden on `/try`, on home, where the hero and the Dock's Join carry it, and on `/creative`, whose hero carries it) and, always, **"Team sign in"** to
   `/sign-in` (signed in: "Back to the hub", see below), an outlined pill with an icon and words at every width.
   It never hides on scroll and nothing replaces it. From 30 minutes before a service until it
   ends, `StatusLamp` to `/watch` joins the corner (`watchPill`); under 480px it sits under the
@@ -1158,7 +1158,9 @@ and it never goes left of the panel. Pages without a measure keep the text filli
 beside the aside. Guides do the same inside their column, so a guide reads tree left, text
 centred on the screen where there is room, aside right. A block that only makes sense
 beside the page takes `class="pa-beside-only"`; the same action in the page header takes
-`pa-folded-only` (so an action is on screen once, never twice). An aside with nothing left while
+`pa-folded-only` (so an action is on screen once, never twice). When shown, a beside-only
+block is `display: revert` (plain block), so its own grid or flex gap does not apply: space its
+children with margins (This Sunday's `.blk.pa-beside-only`). An aside with nothing left while
 folded drops its landmark. At most three cards in one aside (2026-12-01): actions share one card, and a share link is a button that opens the share `Sheet`, never a raw URL. Cards never shrink to fit (`.in > *` is `flex: 0 0 auto`): when the aside is taller than the window the column scrolls as a whole, so no card clips its own content. Words and numbers come from `src/lib/page-aside.ts` (contents from
 the parsed headings, path needs, checklist ring, lesson progress), tested in `page-aside.spec.ts`.
 Used on: guides (actions, "On this page" once the tree has stopped listing it, "Did this guide
@@ -1208,6 +1210,7 @@ a broadcast switcher's tally idea (already the Live and Next lamp); Monarch's su
 **The pieces** (`src/lib/console.ts` is the pure maths, tested in `console.spec.ts`):
 
 - **Bridge view (`/my/this-sunday`).** One `ServiceBoard` per service (a header bar with time, room and a "said I'll be there" gauge, then `CueTile` stations of equal height), a slim `RunTimeline compact` strip, one inspector (your part, also this week, the worship documents) and a "Schedule of service" strip. Detail: "Cue grid and station tiles". The usual-order page marks no "current item": its data has no times, and we never invent one. **Special services** (2026-12-03, `#lib/special-day.ts`): when every row that day is special, a "Special service" line (with the weekday when it is not a Sunday) sits over the boards, the heading names the day ("Saturday's team"), the boards keep their own size (`.boards.compact`, up to 26rem each, never stretched to the window), the time line hides when the note already carries a time, and off a Sunday the Schedule strip is left out and the inspector labels the order and documents with the Sunday they belong to ("For Sunday, December 6").
+- **A special service first (2026-12-03).** When every service on the next day is special (a Saturday concert) and a usual Sunday follows within a week (`regularDayAfter`), the special-service line on `/my/this-sunday` carries one large primary button, "Go to Sunday's team, <date>" (full width under 640px), to `/my/this-sunday?day=sunday`. That view shows the Sunday and a quiet "A special service comes first" line with a link back.
 - **Lamp.** A small shape, a word and, where it has one, a number. States: Confirmed (`--ok`), Needed
   (`--warn`, amber), Not yet (neutral ring: a blank answer is not a no, never red). Red and green stay
   with `StatusLamp` and the service clock. Only a live thing pulses, once every `--lamp-pulse` (2.4s)
@@ -1433,7 +1436,7 @@ about, fun fact, "Get in touch" (large tap-to-email and tap-to-call rows, only f
 fields, else one plain sentence), then the coordinator hide buttons under a hairline. Words are
 plain text (`white-space: pre-line` for the bio), never linked.
 
-**Church staff** (2026-12-03, `profile/StaffList`) sits under the team, after any empty state: a `SectionHeader` ("Church staff" with a count and a one-line lede), then a grid of plain cells (`repeat(auto-fill, minmax(min(100%, 18rem), 1fr))`, `--sf` on `--ln`, `--r-lg`): each with a 56px `Avatar` on the left (the person's photo from `/staff-photo`, else their initial on a tint; the cell is a flex row and the text column can shrink, so 320px and Large text wrap rather than scroll), then name in bold, job title at `--t-sm` `--ink2`, and a tap-to-email line (mail icon plus the address, `--acc`, `--btn-h` tall, `--tap` under `pointer: coarse`, long addresses wrap). No chips, badges or profile sheet: staff are not team members. The editor has a "Photos" block under the list (`profile/StaffPhotos`: Add, Replace or Remove photo per person, with the avatar crop). It follows the name box (name or title), hides under a job or Coordinators filter and when nothing matches, and rises in and out with `rise`. The editor's preview (`/admin/content/staff`) draws the same component.
+**Church staff** (2026-12-03, `profile/StaffList`) sits under the team, after any empty state: a `SectionHeader` ("Church staff" with a count and a one-line lede), then a grid of plain cells (`repeat(auto-fill, minmax(min(100%, 18rem), 1fr))`, `--sf` on `--ln`, `--r-lg`): each with a 56px `Avatar` on the left (the person's photo from `/staff-photo`, else their initial on a tint; the cell is a two-column grid and the text column can shrink, so 320px and Large text wrap rather than scroll), then name in bold and job title at `--t-sm` `--ink2`, and across the full card width below them a tap-to-email line (mail icon plus the address, `--acc`, `--btn-h` tall, `--tap` under `pointer: coarse`, the address stays on one line and ends in an ellipsis only if the card is too narrow, with the full address as its tooltip). No chips, badges or profile sheet: staff are not team members. The editor has a "Photos" block under the list (`profile/StaffPhotos`: Add, Replace or Remove photo per person, with the avatar crop). It follows the name box (name or title), hides under a job or Coordinators filter and when nothing matches, and rises in and out with `rise`. The editor's preview (`/admin/content/staff`) draws the same component.
 
 `ui/Avatar` draws a photo, an emblem (`ui/Emblem`, original shapes) or the initial, on `--accbg`
 or a job colour (sizes 32, 40, 56 and 96; `face` overrides the lookup). Never use it, or a member's picture, on a public page. My details puts the three
@@ -1627,7 +1630,7 @@ The inner pages share one look, built in the renderers so the published `documen
 - **Phone (under 1024px)**: a scroll-snap row, tiles `min(78vw, 340px)` at 4/5, the next tile peeking past the gutter, caption under the tile, "3 / 7" count and Previous and Next buttons at 44px (WCAG 2.5.7, so no swipe-only). **From 1024px**: a 12-column mosaic (`clamp(150px, 13vw, 200px)` rows, 8px gap): the lead 6x2, others 3x1, `wide` 6x1, `tall` 3x2, captions at `--t-xs` under each tile; hover and focus lift the picture 1.02 in 200ms.
 - **Bigger view**: a native `<dialog>` opened with `showModal` (focus held inside, Escape closes, focus goes back to the tile that opened it). Close, Previous and Next are 44px buttons with `aria-label`; arrow keys, Home, End and a sideways swipe move between pictures (wrapping); a counter and the caption sit under the picture, and from 1024px a 64px thumbnail strip. It opens with a 200ms fade and 8px rise. Reduced motion: no reveal, no lift, no transition.
 - **`steps` variant `faq`** (`parts/StepsFaq.svelte`): ruled native `<details>` rows, heading left and rows right from 1024px, 200ms open where `::details-content` can animate and instant otherwise. `steps` also has an optional `title` (heading for `facts` and `faq`). **`guides` variant `creative`** (`parts/GuidesCreative.svelte`): the free photo and video lessons from `creativeGuides` in `learn.ts` as grouped plain links (links only, own tab), landing at `/learn#creative`.
-- **`/creative`** (`src/lib/content/pages/creative.ts`, slug `creative`): photo hero (`media:creative-hero-kickball`, no This Sunday card, white corners as on home), the gallery second (it leads with pictures), the two creative job cards, one `process` of five steps (`#how`, round 2: it replaced "Where your work ends up" and "How it works"), the FAQ (which now holds "What would I do?", "Who is it for?" and the under-18 answer) and the same `tryForm` `closing` form as home (round 2; it replaced the join band). The old intro card and "Who it's for" panel are gone (2026-11-30). It is listed in the Menu (`morePages`). Its job cards open "Try a Sunday" with that job picked. The pictures are library-only (`media:creative-*`, imported with `scripts/creative-media-import.mjs`, README "Media library"): until they are in the library every slot draws its panel. Home links to it from the jobs section.
+- **`/creative`** (`src/lib/content/pages/creative.ts`, slug `creative`): photo hero (`media:creative-hero-kickball`, no This Sunday card, white corners as on home), the gallery second (it leads with pictures), the two creative job cards, one `process` of five steps (`#how`, round 2: it replaced "Where your work ends up" and "How it works"), the FAQ ("Who is it for?", one camera answer, the under-18 answer; each fact said once: time in "How much time is it?", approval in step 03; trimmed 2026-12-03) and the same `tryForm` `closing` form as home (round 2; it replaced the join band). The old intro card and "Who it's for" panel are gone (2026-11-30). It is listed in the Menu (`morePages`). Its job cards open "Try a Sunday" with that job picked. The pictures are library-only (`media:creative-*`, imported with `scripts/creative-media-import.mjs`, README "Media library"): until they are in the library every slot draws its panel. Home links to it from the jobs section.
 - **Design picks** (patterns only, 2026-11-23): Studio375 and Gravelle du Parc (hero), Photoyoshi, Meech213, Camille Mormal, Ottografie (rows, mosaic, lightbox), GKC Architecture (FAQ), Made Good Designs image viewer and nonprofit mobile page, Airbnb iOS photo tour (Mobbin, browse only).
 
 ### Showcase blocks (moments, manifesto, guides fly)
