@@ -267,13 +267,14 @@
 				var(--sf2) 80%
 			),
 			var(--sf2);
-		box-shadow: inset 0 3px 0 color-mix(in srgb, var(--hue) 70%, transparent);
+		box-shadow: inset 0 3px 0 color-mix(in srgb, var(--hue) 75%, transparent);
+		border-bottom-color: color-mix(in srgb, var(--hue) calc(var(--band-k) * 1.5), var(--ln));
 	}
 	/* The hue carries on into the body as a faint light from the top left corner. */
 	.headed[data-hue] {
 		background:
 			radial-gradient(
-				130% 70% at 0 0,
+				140% 90% at 0 0,
 				color-mix(in srgb, var(--hue) var(--glow-k), transparent),
 				transparent 70%
 			),
