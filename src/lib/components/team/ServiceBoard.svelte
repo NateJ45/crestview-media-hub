@@ -37,7 +37,8 @@
 		lit = [],
 		day,
 		busy = false,
-		onstation
+		onstation,
+		docked = false
 	}: {
 		title: string;
 		/** "9:00 am", or empty when a special service's title already carries its time. */
@@ -54,6 +55,8 @@
 		busy?: boolean;
 		/** Your own pre-flight tap. */
 		onstation?: (step: 'here' | 'ready' | 'not-ready') => void;
+		/** The page's docked bar holds this step under 1024px: the button here is desktop only. */
+		docked?: boolean;
 	} = $props();
 
 	const done = $derived(day?.phase === 'done');
@@ -167,20 +170,27 @@
 		{/each}
 	</ul>
 	{#if mine && onstation}
-		<Button
-			size="lg"
-			full
-			{busy}
-			variant={step === 'not-ready' ? 'secondary' : 'primary'}
-			icon={step === 'not-ready' ? 'close' : step === 'ready' ? 'check' : 'hand'}
-			onclick={() => onstation(step)}
-		>
-			{stepWords[step]}
-		</Button>
+		<div class="step" class:docked>
+			<Button
+				size="lg"
+				full
+				{busy}
+				variant={step === 'not-ready' ? 'secondary' : 'primary'}
+				icon={step === 'not-ready' ? 'close' : step === 'ready' ? 'check' : 'hand'}
+				onclick={() => onstation(step)}
+			>
+				{stepWords[step]}
+			</Button>
+		</div>
 	{/if}
 </section>
 
 <style>
+	@media (max-width: 1023.98px) {
+		.step.docked {
+			display: none;
+		}
+	}
 	.sboard {
 		display: flex;
 		flex-direction: column;

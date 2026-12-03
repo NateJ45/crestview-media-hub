@@ -1,7 +1,8 @@
 <script lang="ts">
 	// "Back to my next step": a floating pill that shows only while the next step of the path is
 	// scrolled out of sight. One tap scrolls to it and puts focus on it. Never the only way to
-	// the step (the track above the list opens it too). Sits above the phone tab bar.
+	// the step (the track above the list opens it too). From 1024px only: under that the page's
+	// docked ActionBar does this job (the paths page).
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import Icon from '#lib/components/Icon.svelte';
@@ -57,12 +58,12 @@
 		position: fixed;
 		z-index: var(--z-menu);
 		left: 50%;
-		bottom: calc(var(--tabbar-h, var(--s-16)) + env(safe-area-inset-bottom) + var(--s-3));
+		bottom: calc(var(--above-bar) + var(--s-2));
+		display: none;
 		transform: translateX(-50%);
-		display: inline-flex;
 		align-items: center;
 		gap: var(--s-2);
-		min-height: 44px;
+		min-height: var(--tap);
 		white-space: nowrap;
 		padding: 0 var(--s-4);
 		border: 0;
@@ -87,6 +88,7 @@
 	}
 	@media (min-width: 1024px) {
 		.fab {
+			display: inline-flex;
 			bottom: var(--s-6);
 		}
 	}

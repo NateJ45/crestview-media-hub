@@ -5,7 +5,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import GoNotice from '#lib/components/go/GoNotice.svelte';
 	import GoPage from '#lib/components/go/GoPage.svelte';
-	import { Badge, Card, ProgressBar } from '#lib/components/ui/index.js';
+	import { Badge, Card, SegMeter } from '#lib/components/ui/index.js';
 	import { longDate, withAmPm } from '#lib/team.js';
 	import type { PageProps } from './$types';
 
@@ -44,8 +44,15 @@
 				{#if job?.time}<Badge>{withAmPm(job.time)}</Badge>{/if}
 				{#if job?.arrive}<Badge tone="info">Arrive {withAmPm(job.arrive)}</Badge>{/if}
 			</p>
-			{#if total}<ProgressBar value={done} max={total} label="Steps done" />{/if}
-			{#if problem}<p class="bad" role="alert">{problem}</p>{/if}
+			{#if total}<SegMeter
+					value={done}
+					max={total}
+					label="Steps done"
+					tone={c.lists.length === 1 ? c.lists[0].tone : undefined}
+				/>{/if}
+			{#if problem}<p class="note" role="status">
+					That tick did not save. Try again in a moment.
+				</p>{/if}
 		</header>
 
 		{#each c.lists as l (l.role + l.service)}
@@ -100,11 +107,12 @@
 		gap: var(--s-2);
 		color: var(--ink2);
 	}
-	.bad {
+	.note {
+		margin: 0;
 		padding: var(--s-3) var(--s-4);
 		border-radius: var(--r-sm);
-		background: var(--badbg);
-		color: var(--bad);
+		background: var(--skybg);
+		color: var(--ink);
 		font-weight: var(--w-semi);
 	}
 	.list-h {

@@ -2,13 +2,15 @@
 	import { can } from '#lib/capabilities.js';
 	// Guides home, an Academy view for the team and worship team (church staff off the rota
 	// get the plain "Guides" header): search first, then what to do when something is wrong, then
-	// the sections and what changed lately.
+	// the sections and what changed lately. On a phone the search is a full-width pill under the
+	// chips (the header action from 1024px) and "Recently updated" shows three rows (wave 2.8).
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import SectionCards from '#lib/components/wiki/SectionCards.svelte';
 	import TroubleRows from '#lib/components/wiki/TroubleRows.svelte';
 	import LibrarySwitch from '#lib/components/library/LibrarySwitch.svelte';
 	import { hasAcademy } from '#lib/team.js';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
+	import SearchPill from '#lib/components/wiki/SearchPill.svelte';
 	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { flattenTree, recentlyUpdated, relativeDate } from '#lib/wiki/reader.js';
 	import type { PageProps } from './$types';
@@ -30,9 +32,11 @@
 
 {#snippet search()}
 	{#if data.tree.length}
-		<Button data-tour="guides-search" icon="search" onclick={() => openSearch()}>
-			Search the guides
-		</Button>
+		<span class="head-search">
+			<Button data-tour="guides-search" icon="search" onclick={() => openSearch()}>
+				Search the guides
+			</Button>
+		</span>
 	{/if}
 {/snippet}
 
@@ -44,6 +48,10 @@
 
 {#if can(data.myRoles, 'library.read')}
 	<LibrarySwitch current="guides" />
+{/if}
+
+{#if data.tree.length}
+	<SearchPill />
 {/if}
 
 {#if data.tree.length === 0}
@@ -71,7 +79,7 @@
 
 		{#if recent.length}
 			<Card tour="guides-recent" title="Recently updated" pad="flush">
-				<ul class="ui-list">
+				<ul class="ui-list recent">
 					{#each recent as p (p.id)}
 						<ListRow
 							title={p.title}
@@ -90,5 +98,20 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--gutter);
+	}
+	/* The header's search button shows from 1024px; under that the pill (wiki/SearchPill). */
+	.head-search {
+		display: none;
+	}
+	@media (min-width: 1024px) {
+		.head-search {
+			display: contents;
+		}
+	}
+	/* Three recent rows on a phone, five from 1024px. */
+	@media (max-width: 1023.98px) {
+		.recent > :global(li:nth-child(n + 4)) {
+			display: none;
+		}
 	}
 </style>

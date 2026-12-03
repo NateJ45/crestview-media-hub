@@ -3,45 +3,151 @@
 	// how far along you are in words and a small segmented meter. One is picked at a time
 	// (`value`, buttons with aria-pressed). Wide screens lay the cells out in a grid; a phone
 	// gets one row that scrolls sideways with a soft fade at the edge.
-	import { JobCell, SegMeter } from '../ui/index.js';
+	// `compact` (the page uses it under 720px): one 44px button, "Sound, 3 of 7 steps", that opens
+	// a Sheet listing every job as a row (icon tile, name, words, meter), the current one ticked.
+	import Icon from '../Icon.svelte';
+	import { JobCell, ListRow, Sheet, SegMeter } from '../ui/index.js';
 
 	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	let {
 		paths,
-		value = $bindable()
+		value = $bindable(),
+		compact = false
 	}: {
 		paths: { job: string; label: string; tone: string; done: number; total: number }[];
 		value: string;
+		compact?: boolean;
 	} = $props();
+
+	let sheet = $state(false);
+	let from = $state<HTMLElement | null>(null);
+	const current = $derived(paths.find((p) => p.job === value) ?? paths[0]);
+	const steps = (p: { done: number; total: number }) => `${p.done} of ${p.total} steps`;
 </script>
 
-<div class="pp" role="group" aria-label="Which job">
-	{#each paths as p (p.job)}
+{#if compact}
+	{#if current}
 		<button
 			type="button"
-			class="cell"
-			aria-pressed={value === p.job}
-			style:--jobc="var(--{p.tone}solid)"
-			style:--jobbg="var(--{p.tone}bg)"
-			onclick={() => (value = p.job)}
+			class="switch"
+			aria-haspopup="dialog"
+			onclick={(e) => {
+				from = e.currentTarget;
+				sheet = true;
+			}}
 		>
-			<JobCell job={p.tone as Job} name={p.label} />
-			<span class="prog">
-				<SegMeter
-					value={p.done}
-					max={p.total}
-					label="{p.label} path"
-					tone={p.tone as Job}
-					hideLabel
-					thin
-				/>
-				<span class="words">{p.done} of {p.total}</span>
-			</span>
+			<span class="switch-words">{current.label}, {steps(current)}</span>
+			<span class="switch-chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
 		</button>
-	{/each}
-</div>
+	{/if}
+	<Sheet bind:open={sheet} title="Pick a job" {from}>
+		<ul class="ui-list">
+			{#each paths as p (p.job)}
+				<ListRow
+					title={p.label}
+					meta={steps(p)}
+					sem="job-{p.tone}"
+					size="dense"
+					selected={value === p.job}
+					onclick={() => {
+						value = p.job;
+						sheet = false;
+					}}
+				>
+					{#snippet trailing()}
+						<span class="sheet-meter">
+							<SegMeter
+								value={p.done}
+								max={p.total}
+								label="{p.label} path"
+								tone={p.tone as Job}
+								hideLabel
+								thin
+							/>
+							{#if value === p.job}<span class="picked">
+									<Icon name="check" size={18} stroke={2.6} /><span class="visually-hidden">
+										Shown now
+									</span>
+								</span>{/if}
+						</span>
+					{/snippet}
+				</ListRow>
+			{/each}
+		</ul>
+	</Sheet>
+{:else}
+	<div class="pp" role="group" aria-label="Which job">
+		{#each paths as p (p.job)}
+			<button
+				type="button"
+				class="cell"
+				aria-pressed={value === p.job}
+				style:--jobc="var(--{p.tone}solid)"
+				style:--jobbg="var(--{p.tone}bg)"
+				onclick={() => (value = p.job)}
+			>
+				<JobCell job={p.tone as Job} name={p.label} />
+				<span class="prog">
+					<SegMeter
+						value={p.done}
+						max={p.total}
+						label="{p.label} path"
+						tone={p.tone as Job}
+						hideLabel
+						thin
+					/>
+					<span class="words">{p.done} of {p.total}</span>
+				</span>
+			</button>
+		{/each}
+	</div>
+{/if}
 
 <style>
+	.switch {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		inline-size: 100%;
+		min-height: var(--tap);
+		padding: var(--s-2) var(--s-3);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: var(--sf);
+		box-shadow: var(--ring-firm);
+		color: var(--ink);
+		font: inherit;
+		font-weight: var(--w-semi);
+		text-align: left;
+		cursor: pointer;
+	}
+	.switch:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: 2px; /* raw-ok: the ring sits outside the button */
+	}
+	.switch-words {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.switch-chev {
+		display: inline-flex;
+		flex: none;
+		color: var(--ink2);
+		transform: rotate(90deg);
+	}
+	.sheet-meter {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.sheet-meter :global(.sm) {
+		inline-size: 5rem;
+	}
+	.picked {
+		display: inline-flex;
+		color: var(--acc);
+	}
 	.pp {
 		/* Never widens the page: the row scrolls inside its own width. */
 		contain: inline-size;

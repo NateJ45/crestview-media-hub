@@ -60,7 +60,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'this-sunday',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'This Sunday',
 		cap: 'team.enter',
@@ -100,7 +100,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'order',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Order of service',
 		cap: 'worship.read',
@@ -187,7 +187,7 @@ export const teamTours: Tour[] = [
 		id: 'academy',
 		// 2: the "Sound desk" card (2026-11-30). 3: one step for all three practice screens.
 		// 4: the job-first home (ACADEMY-PLAN phase 2): next step, your jobs, the library.
-		version: 4,
+		version: 5,
 		kind: 'page',
 		name: 'Academy home',
 		cap: 'team.enter',
@@ -228,7 +228,7 @@ export const teamTours: Tour[] = [
 	{
 		id: 'job-path',
 		// 2: job pages (ACADEMY-PLAN phase 4): path, practise, guides, if something goes wrong.
-		version: 2,
+		version: 3,
 		kind: 'page',
 		name: 'My jobs',
 		cap: 'team.enter',
@@ -262,7 +262,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'progress',
-		version: 2,
+		version: 3,
 		kind: 'page',
 		name: 'Progress',
 		cap: 'team.enter',
@@ -296,7 +296,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'practice',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Practice',
 		cap: 'practice.play',
@@ -318,7 +318,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'academy-library',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Library',
 		cap: 'guides.read',
@@ -396,7 +396,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'for-you',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'For you',
 		cap: 'notices.read',
@@ -411,7 +411,7 @@ export const teamTours: Tour[] = [
 			{
 				target: 'notice-list',
 				title: 'New and waiting',
-				body: 'Anything waiting on you is at the top.',
+				body: 'Anything waiting on you is at the top. "More" on a new line marks it read.',
 				place: 'top'
 			},
 			{
@@ -521,7 +521,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'help-cards',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Help cards',
 		cap: 'gear.read',

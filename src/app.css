@@ -2241,6 +2241,33 @@ textarea.input {
 		display: none !important;
 	}
 }
+/* One thing drawn two ways (an icon button on a phone, a worded one from 640px): `below-N`
+   shows only under the breakpoint, `from-N` only from it. DESIGN.md "Tokens", breakpoints. */
+@media (min-width: 640px) {
+	.below-640 {
+		display: none !important;
+	}
+}
+@media (max-width: 639.98px) {
+	.from-640 {
+		display: none !important;
+	}
+}
+@media (min-width: 720px) {
+	.below-720 {
+		display: none !important;
+	}
+}
+@media (min-width: 1024px) {
+	.below-1024 {
+		display: none !important;
+	}
+}
+@media (max-width: 1023.98px) {
+	.from-1024 {
+		display: none !important;
+	}
+}
 /* My Sundays board (docs/DESIGN.md "Page aside and interactive charts"): one column on a phone in order, two columns from 1024px. */
 /* One column on a phone: the columns step aside (display: contents) and order sets the order. */
 .my {
@@ -2325,6 +2352,22 @@ textarea.input {
 .split > * {
 	min-width: 0;
 }
+/* A column of a split: a stack from 52rem. Below it the column dissolves, so its children can
+   take their own phone order (`order`, e.g. `SettingsGroup order`). */
+.split-col {
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-6);
+	min-width: 0;
+}
+@container split (max-width: 51.999rem) {
+	.split:has(> .split-col) {
+		row-gap: var(--s-6);
+	}
+	.split-col {
+		display: contents;
+	}
+}
 @container split (min-width: 52rem) {
 	.split {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2403,12 +2446,41 @@ textarea.input {
 	min-width: 0;
 }
 
+/* One screen part below 1024px, another from there (DESIGN.md "Layout helpers"): mark the phone
+   part `.below-wide` and the desktop part `.from-wide`. Add `.as-contents` when the desktop
+   part is only a wrapper, so its children join the parent's own layout. */
+@media (max-width: 1023.98px) {
+	.from-wide {
+		display: none !important; /* raw-ok: a hide helper must beat the part's own display */
+	}
+}
+@media (min-width: 1024px) {
+	.from-wide.as-contents {
+		display: contents;
+	}
+	.below-wide {
+		display: none !important; /* raw-ok: a hide helper must beat the part's own display */
+	}
+}
+
 /* A row of controls or an avatar beside its words, wrapping when there is no room. */
 .cluster {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--s-3);
+}
+/* A button and its small companion (a one-tap action, then the way into the detail). */
+.cluster.tight {
+	display: inline-flex;
+	flex-wrap: nowrap;
+	gap: var(--s-1);
+}
+/* A line that says what just happened, with one small action at its end. */
+.cluster.receipt {
+	justify-content: space-between;
+	gap: var(--s-2) var(--s-3);
+	color: var(--ink2);
 }
 
 /* ---------- Gear and panic cards (docs/DESIGN.md "Gear and panic cards") ---------- */

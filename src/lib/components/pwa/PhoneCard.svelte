@@ -55,10 +55,24 @@
 			busy = false;
 		}
 	}
+	// Scroll to a group on this page and put focus on its heading, so a keyboard or screen reader
+	// lands there too. Reduced motion jumps instead of gliding.
+	function goTo(id: string) {
+		const h = document.getElementById(`${id}-h`);
+		if (!h) return;
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		h.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+		h.setAttribute('tabindex', '-1');
+		h.focus({ preventScroll: true });
+	}
 	const turnOn = () =>
 		run(async () => {
 			mine = await turnPushOn(push.publicKey!);
-			toast.show({ message: 'This phone: notifications on.', tone: 'ok' });
+			toast.show({
+				message: 'This phone: notifications on.',
+				tone: 'ok',
+				link: { label: 'Choose which', onclick: () => goTo('notifications') }
+			});
 		});
 	const turnOff = (id: string) =>
 		run(async () => {
@@ -100,8 +114,16 @@
 					<Button variant="secondary" {busy} onclick={() => turnOff(mine)}>Turn off here</Button>
 				{:else if device.support === 'needs-install'}
 					<p>
-						Put the hub on your home screen first (above), then open it from the icon. iOS 16.4 or
-						later.
+						<a
+							href="#home-screen-h"
+							onclick={(e) => {
+								e.preventDefault();
+								goTo('home-screen');
+							}}
+						>
+							Put it on your home screen
+						</a>
+						first, then open the hub from the icon. iOS 16.4 or later.
 					</p>
 				{:else if device.support === 'unsupported'}
 					<p>This browser cannot receive notifications.</p>
@@ -159,6 +181,14 @@
 	}
 	p {
 		margin: 0;
+	}
+	h3:focus {
+		outline: none;
+	}
+	p a {
+		color: var(--acc);
+		font-weight: var(--w-semi);
+		text-decoration: underline;
 	}
 	.line {
 		display: flex;

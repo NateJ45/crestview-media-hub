@@ -1,11 +1,11 @@
 <script lang="ts">
 	// The one reserved spot for a moment (a level, a badge, new thanks): docs/DESIGN.md "One
 	// overlay at a time". A compact card that takes no focus and pushes nothing: on a phone just
-	// above the tab bar, from 1024px at the bottom right over the page gutter. A thin bar runs
-	// out as the countdown (hover or focus holds it), and it goes on the close button, on any
-	// navigation (the owner decides) or when the clock ends. It draws only when the overlay
+	// above the tab bar, from 1024px at the bottom right over the page gutter. It puts
+	// itself away after a few seconds with no countdown drawn (hover, focus or a press holds it),
+	// and goes on the close button, on any navigation (the owner decides) or when the clock ends. It draws only when the overlay
 	// queue says a moment may show; while a toast, a tour or an invitation has the screen it
-	// waits, and the countdown starts only once it is on screen.
+	// waits, and the clock starts only once it is on screen.
 	import { onMount, type Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import { overlays } from '#lib/overlays.svelte.js';
@@ -34,6 +34,12 @@
 		if (wanted) return overlays.claim('moment');
 	});
 
+	// A press ends: the clock starts again in full, so a tap on the card never loses it at once.
+	function release() {
+		paused = false;
+		if (shown) arm();
+	}
+
 	function arm() {
 		clearTimeout(timer);
 		timer = setTimeout(() => (paused ? arm() : ondone()), ms);
@@ -57,13 +63,15 @@
 		onmouseleave={() => (paused = false)}
 		onfocusin={() => (paused = true)}
 		onfocusout={() => (paused = false)}
+		onpointerdown={() => (paused = true)}
+		onpointerup={release}
+		onpointercancel={release}
 	>
 		<div class="mark">{@render mark()}</div>
 		<div class="words">{@render children()}</div>
 		<button class="x" type="button" aria-label="Dismiss" onclick={ondone}>
 			<Icon name="close" size={18} />
 		</button>
-		<span class="bar" aria-hidden="true" style:--ms="{ms}ms" class:paused></span>
 	</aside>
 {/if}
 
@@ -126,27 +134,10 @@
 		outline: 3px solid var(--acc);
 		outline-offset: 1px;
 	}
-	/* The time left: a thin line that runs out; hovering holds it. */
-	.bar {
-		position: absolute;
-		inset: auto 0 0 0;
-		height: 3px;
-		background: var(--acc);
-		transform-origin: left;
-		animation: m-run var(--ms) linear both;
-	}
-	.bar.paused {
-		animation-play-state: paused;
-	}
 	@keyframes m-slide {
 		from {
 			opacity: 0;
 			transform: translateY(10px);
-		}
-	}
-	@keyframes m-run {
-		to {
-			transform: scaleX(0);
 		}
 	}
 	@keyframes m-fade {
@@ -157,9 +148,6 @@
 	@media (prefers-reduced-motion: reduce) {
 		.moment {
 			animation: m-fade var(--dur-swap) linear both;
-		}
-		.bar {
-			display: none;
 		}
 	}
 </style>

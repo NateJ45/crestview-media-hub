@@ -12,7 +12,7 @@ import { refreshIndex } from './refresh';
 import { AS, seedSearch, TODAY } from './seed.testutil';
 import { scopeFor } from './viewer';
 import { OWNER_KEY, PAGES, type CachesLike } from '../../sw/cache';
-import { ANSWERS_KEPT, saveAnswer, savedAnswer } from '../../sw/answers';
+import { ANSWERS_KEPT, recentAnswers, saveAnswer, savedAnswer } from '../../sw/answers';
 
 let db: Awaited<ReturnType<typeof seedSearch>>;
 beforeEach(async () => {
@@ -309,5 +309,26 @@ describe('answers kept for offline', () => {
 			await saveAnswer(c, ORIGIN, { who: 'mark-sam', keep: true, q: `question ${i}`, answer });
 		expect(await savedAnswer(c, ORIGIN, 'question 0')).toBeNull();
 		expect(await savedAnswer(c, ORIGIN, `question ${ANSWERS_KEPT + 2}`)).not.toBeNull();
+	});
+
+	it('lists recent answers as the question and the day only, newest first', async () => {
+		const c = fakeCaches();
+		// Nobody's saved pages: nothing to list.
+		expect(await recentAnswers(c, ORIGIN)).toEqual([]);
+		await owner(c, 'mark-sam');
+		for (let i = 0; i < 5; i++)
+			await saveAnswer(
+				c,
+				ORIGIN,
+				{ who: 'mark-sam', keep: true, q: `question ${i}`, answer },
+				new Date(Date.UTC(2026, 10, 1 + i))
+			);
+		const got = await recentAnswers(c, ORIGIN, 3);
+		expect(got.map((g) => g.q)).toEqual(['question 4', 'question 3', 'question 2']);
+		// Never the answer's words or its sources.
+		for (const g of got) expect(Object.keys(g).sort()).toEqual(['at', 'q']);
+		// Signing in or out empties the saved pages, the list with them.
+		await c.delete(PAGES);
+		expect(await recentAnswers(c, ORIGIN)).toEqual([]);
 	});
 });

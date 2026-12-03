@@ -60,6 +60,24 @@ export async function saveAnswer(
 	return true;
 }
 
+/**
+ * The questions this device has answers kept for, newest first: the question and the day
+ * only, never the answer's words (the palette's "Recent answers"). Nothing while the saved
+ * pages belong to no one (signed out, or a shared computer, where nothing was ever kept).
+ */
+export async function recentAnswers(
+	caches: CachesLike,
+	origin: string,
+	n = 3
+): Promise<{ q: string; at: string }[]> {
+	const cache = await caches.open(PAGES);
+	if (!(await cache.match(origin + OWNER_KEY))) return [];
+	return (await read(caches, origin))
+		.filter((i) => i?.answer?.found && typeof i.q === 'string' && typeof i.at === 'string')
+		.slice(0, Math.max(0, n))
+		.map(({ q, at }) => ({ q, at }));
+}
+
 /** The saved answer for these words, if this device kept one. */
 export async function savedAnswer(
 	caches: CachesLike,

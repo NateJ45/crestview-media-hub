@@ -2,7 +2,9 @@
 // here. Three layers: the panic cards (the viewer's own job first), "Look it up" (the
 // troubleshooting guides for their jobs), and "Report it" (the problem form).
 import { env } from 'cloudflare:workers';
+import { can } from '#lib/capabilities.js';
 import { requireCan } from '#lib/server/guards.js';
+import { myReports } from '#lib/server/my-faults.js';
 import { todayIso } from '#lib/server/db.js';
 import { loadPanicDeck, viewerJobs } from '#lib/server/panic-cards.js';
 import { fixesFor } from '#lib/team-morning.js';
@@ -11,8 +13,14 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const { rota } = requireCan(locals, 'gear.read', url);
 	const jobs = await viewerJobs(env.DB, rota, todayIso());
+	const [deck, reports] = await Promise.all([
+		loadPanicDeck(env.DB, { jobs }),
+		// "Your reports": the person's own, never a request value. Needs faults.report.
+		can(locals.roles, 'faults.report') ? myReports(env.DB, rota) : Promise.resolve([])
+	]);
 	return {
-		deck: await loadPanicDeck(env.DB, { jobs }),
+		deck,
+		reports,
 		start: url.searchParams.get('card'),
 		// Your jobs' most asked guides; with no Sunday ahead, the sound and slides ones.
 		fixes: fixesFor(jobs.length ? jobs : ['sound', 'pp'])
