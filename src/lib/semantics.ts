@@ -266,6 +266,7 @@ export const SEMANTICS = {
 	'find-path': s('route', 'purple', 'Job paths'),
 	'find-person': s('user', 'indigo', 'People'),
 	'find-video': s('video', 'slate', 'Videos to learn from'),
+	'find-term': s('info', 'indigo', 'Glossary'),
 	'find-page': s('globe', 'cyan', 'Public pages'),
 	'find-screen': s('home', 'slate', 'Screens'),
 	// The sound desk trainer's Try it cards: sound things take the Sound job hue.
@@ -340,6 +341,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/checklists': 'checklists',
 	'/admin/content': 'all-content',
 	'/admin/content/links': 'courses',
+	'/admin/content/terms': 'courses',
 	'/admin/content/social': 'social',
 	'/admin/content/social/clips': 'social',
 	'/admin/content/settings': 'hub-settings',

@@ -70,6 +70,7 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/content/settings': 'settings.edit',
 			'/admin/content/order': 'order.edit',
 			'/admin/content/links': 'training.edit',
+			'/admin/content/terms': 'glossary.edit',
 			'/admin/content/social': 'social.manage',
 			'/admin/content/social/clips': 'clips.approve',
 			'/admin/content/jobs': 'pages.edit'

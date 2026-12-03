@@ -51,6 +51,7 @@ export const WEIGHTS = {
 		sunday: -2,
 		fault: -4,
 		video: -4,
+		term: 1,
 		page: -12
 	} satisfies Record<UnitKind, number>
 };
