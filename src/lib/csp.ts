@@ -1,0 +1,72 @@
+// The page Content Security Policy, REPORT-ONLY since 2026-12-03 (README "Security headers").
+// SvelteKit adds a nonce for its own inline scripts and for the two in src/app.html
+// (`nonce="%sveltekit.nonce%"`); vite.config.ts passes this to `sveltekit({ csp })`.
+// Kept free of imports so vite.config.ts can load it at build time.
+
+/** The scheme and host of the realtime sidecar's WebSocket (wrangler.jsonc REALTIME_URL). */
+export function socketOrigin(realtimeUrl: string | undefined): string | null {
+	if (!realtimeUrl) return null;
+	try {
+		const u = new URL(realtimeUrl);
+		if (u.protocol !== 'wss:' && u.protocol !== 'ws:') return null;
+		return `${u.protocol}//${u.host}`;
+	} catch {
+		return null;
+	}
+}
+
+/** REALTIME_URL from wrangler.jsonc's text (comments allowed), or undefined. */
+export function realtimeUrlFrom(wranglerText: string): string | undefined {
+	const m = /"REALTIME_URL"\s*:\s*"([^"]*)"/.exec(wranglerText);
+	return m?.[1] || undefined;
+}
+
+// Cloudflare Web Analytics (beacon on public pages) and Turnstile (/try and sign in).
+const ANALYTICS_SCRIPT = 'https://static.cloudflareinsights.com';
+const ANALYTICS_CONNECT = 'https://cloudflareinsights.com';
+const TURNSTILE = 'https://challenges.cloudflare.com';
+
+type Source = string;
+
+// Svelte's server render writes `onerror="this.__e=event"` (and onload) on an <img> with an
+// error or load handler, to replay the event on hydration. 'unsafe-hashes' with this one hash
+// allows exactly that fixed attribute and no other inline handler.
+export const SVELTE_REPLAY_HASH = 'sha256-7dQwUgLau1NFCCGjfn9FsYptB6ZtWxJin6VohGIu20I=';
+
+/**
+ * The report-only directives. GSAP and three.js are bundled, so 'self' covers them; media,
+ * guide pictures and the desk renders are served by the hub. 'unsafe-inline' stays on styles:
+ * Svelte transitions and style: directives write inline styles, and SvelteKit leaves a
+ * nonce off style-src when 'unsafe-inline' is present, so the two never fight.
+ */
+export function cspDirectives(realtimeUrl?: string): Record<string, Source[]> {
+	const socket = socketOrigin(realtimeUrl);
+	return {
+		'default-src': ['self'],
+		'script-src': ['self', 'unsafe-hashes', SVELTE_REPLAY_HASH, ANALYTICS_SCRIPT, TURNSTILE],
+		'style-src': ['self', 'unsafe-inline', 'https://fonts.googleapis.com'],
+		'font-src': ['self', 'data:', 'https://fonts.gstatic.com'],
+		// YouTube thumbnails in guides and Learn; blob: for upload previews and the 3D model.
+		'img-src': ['self', 'data:', 'blob:', 'https://i.ytimg.com'],
+		'media-src': ['self', 'blob:'],
+		// blob: because three.js's GLTF loader fetches the 3D desk's embedded textures that way.
+		'connect-src': ['self', 'blob:', ANALYTICS_CONNECT, TURNSTILE, ...(socket ? [socket] : [])],
+		// The Watch page player (Subsplash, editable in Hub settings), guide videos and Turnstile.
+		'frame-src': [
+			'self',
+			'https://subsplash.com',
+			'https://*.subsplash.com',
+			'https://www.youtube-nocookie.com',
+			'https://www.youtube.com',
+			TURNSTILE
+		],
+		'worker-src': ['self'],
+		'manifest-src': ['self'],
+		'object-src': ['none'],
+		'base-uri': ['self'],
+		'form-action': ['self'],
+		'frame-ancestors': ['self'],
+		'report-uri': ['/csp-report'],
+		'report-to': ['csp']
+	};
+}

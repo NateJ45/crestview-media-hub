@@ -8,7 +8,7 @@
 		     on <html>: `js` (scripts run), `calm` (reduced motion: the plain, complete layouts) and
 		     `hero-open` (home, top of page, first visit this session: the film opening starts in CSS).
 		     Components pick staged or plain layouts in CSS from these, never by switching at mount. -->
-		<script>
+		<script nonce="%sveltekit.nonce%">
 			(function () {
 				try {
 					var c = document.documentElement.classList;
@@ -54,7 +54,7 @@
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<!-- Chrome offers "install" once, often before the app has loaded: keep the offer for the
 		     button in Settings and Get set up (src/lib/install.svelte.ts). -->
-		<script>
+		<script nonce="%sveltekit.nonce%">
 			addEventListener('beforeinstallprompt', function (e) {
 				e.preventDefault();
 				window.cvInstallPrompt = e;
