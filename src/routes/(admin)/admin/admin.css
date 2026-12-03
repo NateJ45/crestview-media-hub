@@ -53,7 +53,7 @@
 	border: 1px solid var(--ln);
 	border-radius: calc(var(--r-sm) + var(--s-1));
 }
-@media (max-width: 639px) {
+@media (max-width: 639.98px) {
 	.adm-toggle {
 		display: grid;
 		grid-auto-flow: column;
@@ -62,7 +62,7 @@
 	}
 	.adm-toggle button {
 		padding: 0 var(--s-2);
-		line-height: 1.2;
+		line-height: var(--lh-head);
 	}
 }
 .adm-toggle button {
@@ -74,7 +74,7 @@
 	color: var(--ink2);
 	font: inherit;
 	font-size: var(--t-sm);
-	font-weight: 600;
+	font-weight: var(--w-semi);
 	cursor: pointer;
 	font-variant-numeric: tabular-nums;
 	transition:
@@ -85,7 +85,7 @@
 .adm-toggle button[aria-pressed='true'] {
 	background: var(--sf);
 	color: var(--acc);
-	font-weight: 700;
+	font-weight: var(--w-bold);
 	box-shadow: var(--e-1);
 }
 @media (hover: hover) {
@@ -149,7 +149,7 @@
 	background: var(--sf2);
 	font-size: var(--t-sm);
 	color: var(--ink2);
-	font-weight: 700;
+	font-weight: var(--w-bold);
 	white-space: nowrap;
 	vertical-align: bottom;
 }
@@ -202,13 +202,13 @@
 	background: var(--okbg);
 	border-color: color-mix(in srgb, var(--ok) 45%, var(--ln2));
 	color: var(--ok);
-	font-weight: 700;
+	font-weight: var(--w-bold);
 }
 .adm-select.lvl-training {
 	background: var(--skybg);
 	border-color: color-mix(in srgb, var(--sky) 45%, var(--ln2));
 	color: var(--acc);
-	font-weight: 600;
+	font-weight: var(--w-semi);
 }
 /* Still needed: dashed warm border and a tint. The dropdown also says "Needed". */
 .adm-select.needed {
@@ -216,14 +216,14 @@
 	border-color: var(--warn);
 	background: var(--warnbg);
 	color: var(--warn);
-	font-weight: 700;
+	font-weight: var(--w-bold);
 }
 /* Changed, not saved yet. */
 .adm-select.changed {
 	border-color: var(--sky);
 	background: var(--skybg);
 	color: var(--ink);
-	font-weight: 600;
+	font-weight: var(--w-semi);
 }
 .is-saved .adm-select {
 	border-color: var(--ok);
@@ -243,7 +243,7 @@
 	color: var(--acc);
 	font: inherit;
 	font-size: var(--t-sm);
-	font-weight: 700;
+	font-weight: var(--w-bold);
 	cursor: pointer;
 	transition:
 		transform var(--dur-1) var(--press),
@@ -281,8 +281,8 @@
 	background: var(--badbg);
 	color: var(--badink);
 	font-size: var(--t-sm);
-	font-weight: 600;
-	line-height: 1.4;
+	font-weight: var(--w-semi);
+	line-height: var(--lh-body);
 }
 .adm-saved {
 	display: inline-flex;
@@ -290,7 +290,7 @@
 	gap: var(--s-2);
 	color: var(--ok);
 	font-size: var(--t-sm);
-	font-weight: 700;
+	font-weight: var(--w-bold);
 }
 .adm-saved::before {
 	content: '';
@@ -309,13 +309,13 @@
 	border-radius: var(--r-sm);
 	background: var(--sf2);
 	color: var(--ink);
-	line-height: 1.05;
+	line-height: var(--lh-tight);
 	font-variant-numeric: tabular-nums;
 }
 .adm-date small {
 	font-size: var(--t-sm);
 	color: var(--ink3);
-	font-weight: 600;
+	font-weight: var(--w-semi);
 }
 .adm-date strong {
 	font-size: var(--t-md);
@@ -338,8 +338,8 @@
 	border-radius: 50%;
 	background: var(--sf2);
 	color: var(--ink);
-	font-weight: 700;
-	box-shadow: inset 0 0 0 1px var(--ln);
+	font-weight: var(--w-bold);
+	box-shadow: var(--ring);
 }
 
 /* A wide grid (Schedule, Draft rota, Training) from 720px: it scrolls inside its own box with
@@ -410,7 +410,7 @@
 	border: 2px dashed var(--warn);
 	border-radius: var(--r-pill);
 	color: var(--warn);
-	font-weight: 700;
+	font-weight: var(--w-bold);
 }
 .adm-opt {
 	display: inline-flex;
@@ -418,12 +418,12 @@
 	min-height: 36px;
 	padding: 0 var(--s-2);
 	color: var(--ink3);
-	font-weight: 600;
+	font-weight: var(--w-semi);
 }
 
 /* Training matrix on a phone: each person's card holds their jobs two across, the job above its
    level chip, so a card is about 200px tall instead of 340. */
-@media (max-width: 719px) {
+@media (max-width: 719.98px) {
 	.adm-levels .dt tbody tr {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}

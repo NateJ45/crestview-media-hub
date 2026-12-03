@@ -189,7 +189,7 @@
 		min-width: 0;
 		box-sizing: border-box;
 		display: grid;
-		gap: 12px;
+		gap: var(--s-3);
 		padding: var(--gutter);
 		border: 1px solid var(--ln);
 		border-radius: var(--r-lg);
@@ -202,8 +202,8 @@
 	.zone {
 		min-width: 0;
 		display: grid;
-		gap: 8px;
-		padding: 12px;
+		gap: var(--s-2);
+		padding: var(--s-3);
 		border: 2px dashed var(--ln);
 		border-radius: var(--r-sm);
 	}
@@ -213,10 +213,10 @@
 	}
 	.pick {
 		display: grid;
-		gap: 6px;
+		gap: var(--s-1h);
 	}
 	.lab {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.pick input {
 		max-width: 100%;
@@ -229,7 +229,7 @@
 	}
 	.stat {
 		margin: 0;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.lines {
 		list-style: none;
@@ -240,7 +240,7 @@
 	.line {
 		display: flex;
 		justify-content: space-between;
-		gap: 12px;
+		gap: var(--s-3);
 		align-items: center;
 		min-height: 44px;
 		border-top: 1px solid var(--ln);
@@ -258,11 +258,11 @@
 	}
 	.line[data-state='failed'] .w {
 		color: var(--ink);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.acts {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--s-2);
 	}
 </style>

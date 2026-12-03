@@ -283,7 +283,7 @@
 		background: transparent;
 		color: var(--ink);
 		font: inherit;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-align: left;
 		cursor: pointer;
 	}
@@ -309,10 +309,10 @@
 	}
 	.flag {
 		font-size: var(--t-xs);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--badink);
 		background: var(--badbg);
-		padding: 0.1rem var(--s-2);
+		padding: var(--s-h) var(--s-2);
 		border-radius: var(--r-sm);
 	}
 	.chev {
@@ -343,7 +343,7 @@
 		min-height: var(--btn-h);
 		display: flex;
 		align-items: center;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.arch summary:focus-visible {

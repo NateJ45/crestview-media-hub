@@ -207,7 +207,7 @@
 	.who {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 		flex: 1 1 260px;
 		min-width: 0;
 	}
@@ -215,7 +215,7 @@
 		display: inline-flex;
 		flex-wrap: wrap;
 		gap: var(--s-1);
-		margin-bottom: 2px;
+		margin-bottom: var(--s-h);
 	}
 	.line {
 		margin: 0;
@@ -231,7 +231,7 @@
 	.none {
 		color: var(--warn);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.act {
 		display: flex;
@@ -247,7 +247,7 @@
 	/* The Menu trigger matches the small buttons beside it. */
 	.act :global(.mb) {
 		min-height: var(--btn-h-sm);
-		padding: 4px var(--s-3);
+		padding: var(--s-1) var(--s-3);
 		font-size: var(--t-sm);
 	}
 </style>

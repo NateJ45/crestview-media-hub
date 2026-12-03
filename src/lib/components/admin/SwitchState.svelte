@@ -26,21 +26,21 @@
 	.state {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--s-1);
 		min-height: var(--btn-h-sm);
-		padding: 2px var(--s-3);
+		padding: var(--s-h) var(--s-3);
 		border-radius: var(--r-pill);
 		background: var(--huebg);
 		color: var(--ink);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-decoration: none;
 		white-space: nowrap;
 		transition: box-shadow var(--dur-2) var(--ease-out);
 	}
 	.state:hover,
 	.state:focus-visible {
-		box-shadow: inset 0 0 0 1px var(--hue);
+		box-shadow: inset 0 0 0 1px var(--hue); /* raw-ok: ring in the state hue, the rings are fixed colours */
 	}
 	.state :global(svg) {
 		color: var(--hue);

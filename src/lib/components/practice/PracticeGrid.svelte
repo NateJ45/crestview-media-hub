@@ -140,10 +140,10 @@
 	.state {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--s-1);
 		margin-right: auto;
 		color: var(--c);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.num {
 		color: var(--ink3);

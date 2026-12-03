@@ -250,7 +250,7 @@
 		gap: var(--s-3);
 		min-height: 52px;
 		padding: 0 var(--s-4);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 		list-style-position: inside;
 	}
@@ -264,7 +264,7 @@
 	.gn {
 		color: var(--ink3);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.hits {
 		display: flex;

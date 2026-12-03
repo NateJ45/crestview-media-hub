@@ -104,7 +104,7 @@
 	.row {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 		padding-block: var(--s-2);
 	}
 	.row + .row {
@@ -112,12 +112,12 @@
 	}
 	dd {
 		margin: 0;
-		padding-left: calc(18px + var(--s-2));
+		padding-left: calc(var(--s-4) + var(--s-2));
 	}
 	ul {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 2px var(--s-3);
+		gap: var(--s-h) var(--s-3);
 		margin: 0;
 		padding: 0;
 		list-style: none;

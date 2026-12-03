@@ -72,7 +72,7 @@
 	.name {
 		flex: 1 1 14rem;
 		min-width: 0;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		overflow-wrap: anywhere;
 	}
 </style>

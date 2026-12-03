@@ -120,9 +120,7 @@
 		padding: var(--s-3) var(--s-4);
 		border-radius: var(--r-lg);
 		background: var(--sf);
-		box-shadow:
-			var(--e-1),
-			inset 0 0 0 1px var(--ln);
+		box-shadow: var(--e-1), var(--ring);
 		color: var(--ink);
 		text-decoration: none;
 	}
@@ -134,14 +132,12 @@
 		cursor: pointer;
 	}
 	.sys.on {
-		box-shadow:
-			var(--e-1),
-			inset 0 0 0 2px var(--acc);
+		box-shadow: var(--e-1), var(--ring-acc);
 	}
 	.more {
 		display: inline-flex;
 		align-items: center;
-		gap: 2px;
+		gap: var(--s-h);
 		margin-left: var(--s-1);
 		color: var(--acc);
 		white-space: nowrap;
@@ -160,9 +156,7 @@
 		display: none;
 	}
 	.link:hover {
-		box-shadow:
-			var(--e-2),
-			inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--e-2), var(--ring-firm);
 	}
 	.link:focus-visible {
 		outline: 3px solid var(--acc);
@@ -173,7 +167,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.bulb {
@@ -182,8 +176,8 @@
 		margin-left: auto;
 		width: 11px;
 		height: 11px;
-		border-radius: 3px;
-		box-shadow: inset 0 0 0 2px var(--ink3);
+		border-radius: var(--r-hair);
+		box-shadow: var(--ring-2);
 	}
 	.ok .bulb {
 		background: var(--ok);
@@ -200,11 +194,11 @@
 	.words {
 		font-size: var(--t-sm);
 		color: var(--ink2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		margin-bottom: var(--s-1);
 	}
 	/* Phone: four small tiles, two across, not four tall ones. */
-	@media (max-width: 639px) {
+	@media (max-width: 639.98px) {
 		.systems ul {
 			gap: var(--s-2);
 		}

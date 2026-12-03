@@ -34,8 +34,8 @@
 		max-width: 28rem;
 		margin-inline: auto;
 		padding: var(--s-5);
-		background: #fff;
-		color: #000;
+		background: var(--white);
+		color: var(--black);
 		border: 1px solid var(--ln);
 		border-radius: var(--r-lg, 12px);
 	}

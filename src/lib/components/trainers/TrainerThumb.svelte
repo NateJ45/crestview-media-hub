@@ -70,64 +70,79 @@
 <style>
 	.sketch,
 	.screen {
+		/* The pretend picture keeps its own palette; the hub tokens do not apply to it. */
+		--frame-fill: #16212d;
+		--panel-fill: #223142;
+		--row-fill: #34485c;
+		--slide-fill: #2c3e60;
+		--live-line: #f2c94c;
+		--out-fill: #1d3557;
+		--ink2-fill: #e8e4da;
+		--btn-fill: #3a4f66;
+		--sky-fill: #2b3a4a;
+		--floor-fill: #4a3d30;
+		--arch-line: #8aa0b4;
+		--wood-fill: #8a6a48;
+		--head-fill: #d9b896;
+		--meter-fill: #7fa6c4;
 		display: block;
 		width: 100%;
 		height: 100%;
 	}
 	.sketch {
-		padding: 8px;
+		padding: var(--s-2);
 		box-sizing: border-box;
 	}
 	/* A monitor: the same colours in both themes, the job colour as the one accent. */
 	.frame {
-		fill: #16212d;
+		fill: var(--frame-fill);
 	}
 	.panel {
-		fill: #223142;
+		fill: var(--panel-fill);
 	}
 	.row {
-		fill: #34485c;
+		fill: var(--row-fill);
 	}
 	.on {
 		fill: var(--ppsolid);
 	}
 	.slide {
-		fill: #2c3e60;
+		fill: var(--slide-fill);
 	}
 	.live {
-		fill: #2c3e60;
-		stroke: #f2c94c;
+		fill: var(--slide-fill);
+		stroke: var(--live-line);
 		stroke-width: 1.5;
 	}
 	.out {
-		fill: #1d3557;
+		fill: var(--out-fill);
 	}
 	.ink,
 	.ink2 {
-		fill: #e8e4da;
+		fill: var(--ink2-fill);
 	}
 	.btn {
-		fill: #3a4f66;
+		fill: var(--btn-fill);
 	}
 	.sky {
-		fill: #2b3a4a;
+		fill: var(--sky-fill);
 	}
 	.floor {
-		fill: #4a3d30;
+		fill: var(--floor-fill);
 	}
 	.arch {
 		fill: none;
-		stroke: #8aa0b4;
+		stroke: var(--arch-line);
 		stroke-width: 1.2;
 	}
 	.wood {
-		fill: #8a6a48;
+		fill: var(--wood-fill);
 	}
 	.head {
-		fill: #d9b896;
+		fill: var(--head-fill);
 	}
 	.meter {
-		fill: #7fa6c4;
+		fill: var(--meter-fill);
 	}
 	.ons {
 		fill: var(--streamsolid, var(--stream));

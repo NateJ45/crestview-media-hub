@@ -118,7 +118,7 @@
 <style>
 	.tg {
 		display: grid;
-		gap: 12px;
+		gap: var(--s-3);
 		container-type: inline-size;
 	}
 	.tg-ask,
@@ -139,7 +139,7 @@
 	}
 	.tg-body {
 		display: grid;
-		gap: 16px;
+		gap: var(--s-4);
 	}
 	@container (min-width: 30rem) {
 		.tg-body {
@@ -149,16 +149,16 @@
 	}
 	.meter-wrap {
 		display: grid;
-		gap: 8px;
+		gap: var(--s-2);
 		min-width: 0;
 	}
 	.state {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		margin: 0;
-		font-weight: 700;
-		font-size: 1.125rem;
+		font-weight: var(--w-bold);
+		font-size: var(--t-md);
 	}
 	.state-quiet {
 		color: var(--ink2);
@@ -172,7 +172,7 @@
 	.meter {
 		position: relative;
 		height: 28px;
-		border-radius: 6px;
+		border-radius: var(--r-xs);
 		background: var(--well);
 		box-shadow: var(--well-shadow);
 		overflow: hidden;
@@ -192,17 +192,17 @@
 	.bar {
 		position: absolute;
 		left: 0;
-		border-radius: 0 3px 3px 0;
+		border-radius: 0 var(--r-hair) var(--r-hair) 0;
 	}
 	.body {
-		top: 7px;
-		bottom: 7px;
+		top: 7px; /* raw-ok: insets the bar inside the meter picture */
+		bottom: 7px; /* raw-ok: insets the bar inside the meter picture */
 		background: var(--ink3);
 		opacity: 0.55;
 	}
 	.peak {
-		top: 11px;
-		bottom: 11px;
+		top: 11px; /* raw-ok: insets the bar inside the meter picture */
+		bottom: 11px; /* raw-ok: insets the bar inside the meter picture */
 		background: currentColor;
 	}
 	.peak.state-quiet {
@@ -216,8 +216,8 @@
 		width: 34px;
 		display: grid;
 		place-items: center;
-		font-size: 11px;
-		font-weight: 700;
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
 		color: var(--ink3);
 		border-left: 1px solid var(--ctl);
 	}
@@ -228,7 +228,7 @@
 	.scale {
 		position: relative;
 		height: 1.25em;
-		margin-right: 34px;
+		margin-right: 34px; /* raw-ok: the width of the peak cell beside it */
 		font-size: var(--t-xs);
 		color: var(--ink3);
 		font-variant-numeric: tabular-nums;
@@ -249,14 +249,14 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 4px 10px;
+		gap: var(--s-1) var(--s-2h);
 	}
 	.key {
 		display: inline-block;
 		width: 14px;
 		height: 6px;
-		border-radius: 2px;
-		margin-right: -4px;
+		border-radius: var(--r-hair);
+		margin-right: calc(var(--s-1) * -1);
 	}
 	.key-peak {
 		background: var(--ink2);
@@ -273,10 +273,10 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px;
+		gap: var(--s-2);
 	}
 	.typed label {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.typed input {
 		width: 5.5rem;

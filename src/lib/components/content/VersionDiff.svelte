@@ -49,8 +49,8 @@
 		width: 26px;
 		height: 26px;
 		margin-right: var(--s-2);
-		border-radius: 6px;
-		font-weight: 800;
+		border-radius: var(--r-xs);
+		font-weight: var(--w-bold);
 	}
 	.k.add b {
 		background: var(--okbg);
@@ -61,7 +61,7 @@
 		color: var(--badink);
 	}
 	.count {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		margin-bottom: var(--s-3);
 	}
 	.diff {
@@ -73,15 +73,15 @@
 	.dl {
 		display: grid;
 		grid-template-columns: 32px minmax(0, 1fr);
-		padding: 4px var(--s-3) 4px 0;
-		line-height: 1.45;
+		padding: var(--s-1) var(--s-3) var(--s-1) 0;
+		line-height: var(--lh-body);
 	}
 	.dl + .dl {
 		border-top: 1px solid var(--ln);
 	}
 	.mark {
 		text-align: center;
-		font-weight: 800;
+		font-weight: var(--w-bold);
 	}
 	.txt {
 		white-space: pre-wrap;
@@ -107,7 +107,7 @@
 	}
 	.skip {
 		display: block;
-		padding: 6px var(--s-3);
+		padding: var(--s-1h) var(--s-3);
 		background: var(--sf2);
 		color: var(--ink2);
 		font-style: italic;

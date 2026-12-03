@@ -50,7 +50,7 @@
 	}
 	.words {
 		margin: 0;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.weeks {
 		margin: 0;
@@ -72,7 +72,7 @@
 		height: 36px;
 		border-radius: 50%;
 		border: 2px solid var(--ln);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-sm);
 		font-variant-numeric: tabular-nums;
 		color: var(--ink2);

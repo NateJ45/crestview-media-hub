@@ -64,12 +64,12 @@
 	li:not(:last-child)::after {
 		content: '';
 		position: absolute;
-		top: 22px;
+		top: var(--s-6);
 		left: 50%;
 		width: 100%;
 		height: 4px;
-		margin-top: -2px;
-		border-radius: 2px;
+		margin-top: calc(var(--s-h) * -1);
+		border-radius: var(--r-hair);
 		background: var(--sf2);
 		z-index: 0;
 	}
@@ -83,7 +83,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 4px;
+		gap: var(--s-1);
 		padding: 0 0 var(--s-1);
 		border: 0;
 		background: transparent;
@@ -98,12 +98,13 @@
 		border-radius: 50%;
 		display: grid;
 		place-items: center;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-md);
 		font-variant-numeric: tabular-nums;
 		background: var(--sf);
 		color: var(--ink2);
-		box-shadow: inset 0 0 0 3px var(--ln2);
+		--own-shadow: inset 0 0 0 3px var(--ln2);
+		box-shadow: var(--own-shadow);
 		transition:
 			transform var(--dur-1) var(--press),
 			background-color var(--dur-2) var(--ease-out),
@@ -112,16 +113,18 @@
 	.done .dot {
 		background: var(--okbg);
 		color: var(--ok);
-		box-shadow: inset 0 0 0 3px var(--ok);
+		--own-shadow: inset 0 0 0 3px var(--ok);
+		box-shadow: var(--own-shadow);
 	}
 	.next .dot {
 		color: var(--job, var(--sky));
-		box-shadow: inset 0 0 0 4px var(--job, var(--sky));
+		--own-shadow: inset 0 0 0 4px var(--job, var(--sky));
+		box-shadow: var(--own-shadow);
 	}
 	.lbl {
 		font-size: var(--t-xs);
-		font-weight: 600;
-		line-height: 1.2;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 		max-width: 100%;
 		overflow: hidden;
 		text-overflow: ellipsis;

@@ -130,7 +130,7 @@
 		gap: var(--gutter);
 		min-width: 0;
 	}
-	@media (min-width: 1100px) {
+	@media (min-width: 1024px) {
 		.watch {
 			grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
 		}
@@ -150,12 +150,12 @@
 	}
 	.notice {
 		display: flex;
-		gap: 6px;
-		font-weight: 700;
+		gap: var(--s-1h);
+		font-weight: var(--w-bold);
 	}
 	.notice :global(svg) {
 		flex: none;
-		margin-top: 3px;
+		margin-top: var(--s-1);
 	}
 	ul {
 		display: grid;
@@ -172,13 +172,13 @@
 		gap: var(--s-2);
 		width: 100%;
 		min-height: var(--btn-h, 44px);
-		padding: 6px var(--s-3);
+		padding: var(--s-1h) var(--s-3);
 		border: 2px solid var(--ln);
 		border-radius: var(--r-sm);
 		background: var(--sf);
 		color: var(--ink);
 		font: inherit;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-align: left;
 		cursor: pointer;
 	}
@@ -192,7 +192,7 @@
 	}
 	.mark {
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.said {
 		display: grid;

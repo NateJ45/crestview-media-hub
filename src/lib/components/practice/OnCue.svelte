@@ -228,8 +228,8 @@
 	}
 	.tag {
 		font-size: var(--t-xs);
-		font-weight: 700;
-		letter-spacing: 0.02em;
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-caps);
 	}
 	.screen {
 		display: grid;
@@ -247,8 +247,12 @@
 		text-align: left;
 	}
 	.screen p {
-		font-size: clamp(1.25rem, 2.6vw, 2rem);
-		font-weight: 700;
+		font-size: clamp(
+			1.25rem,
+			2.6vw,
+			2rem
+		); /* raw-ok: fluid size of the cue word on the pretend screen */
+		font-weight: var(--w-bold);
 		line-height: var(--lh-head);
 	}
 	.sung {
@@ -263,11 +267,11 @@
 	}
 	.sung p:first-of-type {
 		font-size: var(--t-lg);
-		line-height: 1.7;
+		line-height: var(--lh-read);
 	}
 	.sung p span {
-		padding: 2px 3px;
-		border-radius: 4px;
+		padding: var(--s-h) var(--s-1);
+		border-radius: var(--r-hair);
 		border-bottom: 3px solid transparent;
 		transition:
 			background var(--dur-1) linear,
@@ -279,7 +283,7 @@
 	.sung p span.on {
 		background: color-mix(in srgb, var(--game-iris) 18%, transparent);
 		border-bottom-color: var(--game-iris);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.band {
 		display: flex;
@@ -287,7 +291,7 @@
 		justify-content: center;
 		gap: var(--s-2);
 		min-height: 1.8rem;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink3);
 		font-size: var(--t-sm);
 	}
@@ -319,7 +323,7 @@
 		color: var(--sf);
 		font: inherit;
 		font-size: var(--t-lg);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 		touch-action: manipulation;
 		transition: transform var(--dur-1) var(--press);

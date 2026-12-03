@@ -163,17 +163,17 @@
 <style>
 	.ds {
 		display: grid;
-		gap: 6px;
+		gap: var(--s-1h);
 		min-width: 0;
 	}
 	.ds-head {
 		display: flex;
 		align-items: baseline;
 		justify-content: space-between;
-		gap: 8px;
+		gap: var(--s-2);
 	}
 	.ds-label {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.ds-value {
 		font-variant-numeric: tabular-nums;
@@ -182,7 +182,7 @@
 	.ds-row {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--s-2);
 	}
 	.ds-track {
 		position: relative;
@@ -202,7 +202,7 @@
 	}
 	.ds-line .rail {
 		position: absolute;
-		inset: calc(50% - 3px) 11px auto;
+		inset: calc(50% - 3px) 11px auto; /* raw-ok: positions a part of the drawn slider on its picture */
 		height: 6px;
 		border-radius: var(--r-pill);
 		background: var(--well);
@@ -217,19 +217,24 @@
 	}
 	.ds-line .thumb {
 		position: absolute;
-		top: calc(50% - 11px);
-		left: calc(11px + var(--f) * (100% - 22px) - 11px);
+		top: calc(50% - 11px); /* raw-ok: positions a part of the drawn slider on its picture */
+		left: calc(
+			11px + var(--f) * (100% - 22px) - 11px
+		); /* raw-ok: positions a part of the drawn slider on its picture */
 		width: 22px;
 		height: 22px;
 		border-radius: 50%;
 		background: var(--sf);
 		border: 3px solid var(--acc);
-		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+		--own-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+		box-shadow: var(--own-shadow);
 	}
 	.ds-line .mark {
 		position: absolute;
-		left: calc(11px + var(--m) * (100% - 22px));
-		bottom: -2px;
+		left: calc(
+			11px + var(--m) * (100% - 22px)
+		); /* raw-ok: positions a part of the drawn slider on its picture */
+		bottom: calc(var(--s-h) * -1);
 		transform: translateX(-50%);
 		font-size: var(--t-xs);
 		color: var(--ink3);
@@ -247,7 +252,7 @@
 	}
 	.ds-fader .rail {
 		position: absolute;
-		inset: 14px auto 14px calc(70% - 3px);
+		inset: 14px auto 14px calc(70% - 3px); /* raw-ok: positions a part of the drawn slider on its picture */
 		width: 6px;
 		border-radius: var(--r-pill);
 		background: var(--well);
@@ -262,31 +267,36 @@
 	}
 	.ds-fader .thumb {
 		position: absolute;
-		left: calc(70% - 26px);
-		bottom: calc(var(--f) * (100% - 28px));
+		left: calc(70% - 26px); /* raw-ok: positions a part of the drawn slider on its picture */
+		bottom: calc(
+			var(--f) * (100% - 28px)
+		); /* raw-ok: positions a part of the drawn slider on its picture */
 		width: 52px;
 		height: 28px;
-		border-radius: 6px;
+		border-radius: var(--r-xs);
 		background: linear-gradient(var(--sf2), var(--sf));
 		border: 2px solid var(--ink2);
-		box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+		--own-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+		box-shadow: var(--own-shadow);
 	}
 	.ds-fader .thumb::after {
 		content: '';
 		position: absolute;
-		inset: calc(50% - 1px) 6px auto;
+		inset: calc(50% - 1px) var(--s-1h) auto;
 		height: 2px;
 		background: var(--ink);
 	}
 	.ds-fader .mark {
 		position: absolute;
-		right: calc(30% + 30px);
-		bottom: calc(14px + var(--m) * (100% - 28px));
+		right: calc(30% + 30px); /* raw-ok: positions a part of the drawn slider on its picture */
+		bottom: calc(
+			14px + var(--m) * (100% - 28px)
+		); /* raw-ok: positions a part of the drawn slider on its picture */
 		transform: translateY(50%);
 		display: flex;
 		flex-direction: row-reverse;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		font-size: var(--t-xs);
 		color: var(--ink2);
 		white-space: nowrap;

@@ -158,7 +158,7 @@
 	.fold {
 		display: none;
 	}
-	@media (max-width: 639px) {
+	@media (max-width: 639.98px) {
 		.card-view {
 			display: none;
 		}
@@ -176,7 +176,7 @@
 			min-height: var(--tap);
 			padding: 0 var(--s-4);
 			cursor: pointer;
-			font-weight: 650;
+			font-weight: var(--w-semi);
 			border-radius: var(--r-sm);
 		}
 		.fold summary:focus-visible {
@@ -187,18 +187,18 @@
 			padding: var(--s-1) var(--s-4) var(--s-4);
 		}
 	}
-	@media (min-width: 1100px) {
+	@media (min-width: 1024px) {
 		.frame:not(.wide) {
 			grid-template-columns: minmax(0, 1fr) var(--side-w);
 		}
 		.frame:not(.wide) .side {
 			position: sticky;
-			top: calc(var(--rail-top, 0px) + var(--editor-top, 64px) + 16px);
+			top: calc(var(--rail-top, 0px) + var(--editor-top, 64px) + var(--s-4));
 			max-height: calc(100vh - var(--rail-top, 0px) - var(--editor-top, 64px) - 32px);
 			overflow-y: auto;
 		}
 	}
-	@media (min-width: 1536px) {
+	@media (min-width: 1536px) /* raw-ok: third column needs this much width beside the preview; 1280 is too tight */ {
 		.frame.wide {
 			grid-template-columns: minmax(0, 1fr) var(--side-w);
 		}

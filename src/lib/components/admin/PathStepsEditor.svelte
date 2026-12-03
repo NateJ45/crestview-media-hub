@@ -211,14 +211,14 @@
 		cursor: pointer;
 	}
 	.n {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 		text-align: center;
 	}
 	/* Every row is two lines: what kind and where it points, then what to do. */
 	.main {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		min-width: 0;
 	}
 	.line1 {
@@ -235,12 +235,12 @@
 		padding: 0 var(--s-2);
 	}
 	.ttl {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		overflow-wrap: anywhere;
 	}
 	.ttl.muted {
 		color: var(--ink3);
-		font-weight: 400;
+		font-weight: var(--w-regular);
 	}
 	.ref {
 		font-size: var(--t-xs);
@@ -278,7 +278,7 @@
 		gap: var(--s-3);
 		margin-top: var(--s-4);
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 1024px) {
 		.fields {
 			grid-template-columns: 1fr 1fr;
 		}

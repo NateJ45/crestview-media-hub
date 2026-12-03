@@ -46,7 +46,7 @@
 		gap: var(--s-1);
 	}
 	legend {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		padding: 0;
 	}
 	label {

@@ -57,13 +57,13 @@
 		align-items: flex-start;
 		gap: var(--s-2);
 		min-height: 44px;
-		padding: 10px 0;
+		padding: var(--s-2h) 0;
 		cursor: pointer;
 	}
 	.step input {
 		width: 20px;
 		height: 20px;
-		margin-top: 2px;
+		margin-top: var(--s-h);
 		flex: none;
 		accent-color: var(--acc);
 	}

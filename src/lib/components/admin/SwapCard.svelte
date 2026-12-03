@@ -117,7 +117,7 @@
 		gap: var(--s-2);
 		margin: var(--s-2) 0 0;
 		color: var(--warn);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-size: var(--t-sm);
 	}
 	.acts {

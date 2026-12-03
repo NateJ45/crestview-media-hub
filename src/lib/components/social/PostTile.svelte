@@ -118,10 +118,10 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
-		margin: -8px 0 -8px;
+		margin: calc(var(--s-2) * -1) 0 calc(var(--s-2) * -1);
 		color: var(--ink);
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: none;
 		overflow-wrap: anywhere;
 	}

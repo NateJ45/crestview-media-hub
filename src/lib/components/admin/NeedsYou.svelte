@@ -293,7 +293,7 @@
 		border: 1px solid var(--ln2);
 		border-radius: var(--r-sm);
 		background: var(--sf);
-		box-shadow: 0 1px 0 var(--ln2);
+		box-shadow: 0 1px 0 var(--ln2); /* raw-ok: one-edge hairline under the sticky head, no ring token draws a single edge */
 		color: var(--ink);
 		font: inherit;
 		cursor: pointer;
@@ -309,7 +309,7 @@
 	.tile span {
 		font-size: var(--t-sm);
 		color: var(--ink2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.tile strong {
 		font-size: var(--t-lg, 1.125rem);
@@ -352,8 +352,8 @@
 		margin: 0;
 		padding: var(--s-2) var(--s-4);
 		font-size: var(--t-sm);
-		font-weight: 700;
-		letter-spacing: 0.02em;
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
 		color: var(--ink2);
 		background: var(--sf2);
@@ -387,7 +387,7 @@
 		flex: none;
 		color: var(--ok);
 	}
-	@media (min-width: 1100px) {
+	@media (min-width: 1024px) {
 		/* The lane headers carry the counts here, so the strip would say each number twice. It stays
 			on narrower screens, where it is the filter. */
 		.tiles {
@@ -421,7 +421,7 @@
 			grid-template-columns: repeat(var(--c2, 2), minmax(0, 1fr));
 		}
 	}
-	@media (min-width: 1100px) {
+	@media (min-width: 1024px) {
 		.lanes.single .queue {
 			grid-template-columns: repeat(var(--c3, 3), minmax(0, 1fr));
 		}
@@ -473,13 +473,13 @@
 	.text {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 		flex: 1;
 		min-width: 0;
 	}
 	.title {
-		font-weight: 600;
-		line-height: 1.25;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
@@ -490,7 +490,7 @@
 		display: none;
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		line-height: 1.3;
+		line-height: var(--lh-snug);
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
@@ -540,7 +540,7 @@
 	.count {
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.one {
 		display: flex;

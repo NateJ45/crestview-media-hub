@@ -257,7 +257,7 @@
 	}
 	.note {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		margin: 0 0 var(--s-3);
 		padding: var(--s-3);
 		border-radius: var(--r-sm);
@@ -278,7 +278,7 @@
 	}
 	.list :global(svg) {
 		flex: none;
-		margin-top: 3px;
+		margin-top: var(--s-1);
 		color: var(--ink2);
 	}
 	.blocked {
@@ -306,13 +306,13 @@
 		align-items: flex-start;
 		gap: var(--s-2);
 		min-height: 44px;
-		padding: 10px 0;
+		padding: var(--s-2h) 0;
 		cursor: pointer;
 	}
 	.step input {
 		width: 20px;
 		height: 20px;
-		margin-top: 2px;
+		margin-top: var(--s-h);
 		flex: none;
 		accent-color: var(--acc);
 	}

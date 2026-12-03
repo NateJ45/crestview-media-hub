@@ -183,9 +183,10 @@
 
 <style>
 	.screen {
+		/* The pretend picture keeps its own palette; the hub tokens do not apply to it. */
 		display: grid;
-		gap: 10px;
-		padding: 10px;
+		gap: var(--s-2h);
+		padding: var(--s-2h);
 		border-radius: var(--r-lg);
 		background: var(--face);
 		color: var(--faceink);
@@ -197,14 +198,14 @@
 	.tag {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		opacity: 0.9;
 	}
 	.trad {
 		display: grid;
-		gap: 10px;
+		gap: var(--s-2h);
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		grid-template-areas:
 			'preview program'
@@ -215,7 +216,7 @@
 	}
 	.contemp {
 		display: grid;
-		gap: 10px;
+		gap: var(--s-2h);
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		grid-template-areas:
 			'output output'
@@ -223,7 +224,7 @@
 			'clear start'
 			'status status';
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 1024px) {
 		.trad {
 			grid-template-columns: minmax(9rem, 0.7fr) minmax(0, 1fr) minmax(0, 1fr);
 			grid-template-areas:
@@ -244,9 +245,9 @@
 	}
 	.region {
 		min-width: 0;
-		padding: 8px;
-		border-radius: 8px;
-		background: #ffffff0d;
+		padding: var(--s-2);
+		border-radius: var(--r-xs);
+		background: color-mix(in srgb, var(--white) 5%, transparent);
 		outline: 2px solid transparent;
 		transition:
 			opacity var(--dur-2) var(--ease-out),
@@ -296,25 +297,25 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
-		gap: 2px 8px;
-		margin: 0 0 6px;
+		gap: var(--s-h) var(--s-2);
+		margin: 0 0 var(--s-1h);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.hint {
 		font-size: var(--t-xs);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 		opacity: 0.85;
 	}
 	.scenes {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
+		gap: var(--s-1h);
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 1024px) {
 		.scenes {
 			display: grid;
 		}
@@ -324,17 +325,17 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 8px;
+		gap: var(--s-2);
 		width: 100%;
 		min-height: var(--btn-h, 44px);
-		padding: 6px 12px;
-		border: 1px solid #ffffff40;
-		border-radius: 6px;
-		background: #ffffff14;
+		padding: var(--s-1h) var(--s-3);
+		border: 1px solid color-mix(in srgb, var(--white) 25%, transparent);
+		border-radius: var(--r-xs);
+		background: color-mix(in srgb, var(--white) 8%, transparent);
 		color: var(--faceink);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-align: left;
 		cursor: pointer;
 		transition:
@@ -344,7 +345,7 @@
 	.scenes button {
 		width: auto;
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 1024px) {
 		.scenes button {
 			width: 100%;
 		}
@@ -354,18 +355,18 @@
 	}
 	.scenes button.on {
 		border-color: var(--game-gold);
-		background: #ffffff26;
+		background: color-mix(in srgb, var(--white) 15%, transparent);
 	}
 	.dot {
-		padding: 0 6px;
-		border-radius: 4px;
+		padding: 0 var(--s-1h);
+		border-radius: var(--r-hair);
 		background: var(--faceink);
 		color: var(--face);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	button:not(:disabled):hover {
-		background: #ffffff26;
+		background: color-mix(in srgb, var(--white) 15%, transparent);
 	}
 	button:not(:disabled):active {
 		transform: scale(0.98);
@@ -388,7 +389,7 @@
 		margin: 0;
 	}
 	.note {
-		margin: 6px 0 0;
+		margin: var(--s-1h) 0 0;
 		font-size: var(--t-xs);
 	}
 	@media (prefers-reduced-motion: reduce) {

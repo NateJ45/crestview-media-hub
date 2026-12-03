@@ -42,7 +42,7 @@
 	}
 	.rule-list li {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 	}
 	.why {
 		color: var(--ink2);

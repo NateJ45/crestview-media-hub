@@ -142,7 +142,7 @@
 	.points,
 	.steps {
 		margin: 0;
-		padding-left: 1.25rem;
+		padding-left: var(--s-5);
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-3);
@@ -184,7 +184,7 @@
 		background: var(--sf2);
 	}
 	.pick-title {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}

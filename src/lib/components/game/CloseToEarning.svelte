@@ -75,7 +75,7 @@
 		flex: 1;
 		min-width: 0;
 		display: grid;
-		gap: 4px;
+		gap: var(--s-1);
 	}
 	.t p {
 		margin: 0;
@@ -95,7 +95,7 @@
 		height: 8px;
 		border-radius: var(--r-pill);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 		overflow: hidden;
 	}
 	.bar span {
@@ -103,7 +103,7 @@
 		height: 100%;
 		border-radius: inherit;
 		background: var(--acc);
-		transition: width var(--dur-3, 250ms) var(--ease-out);
+		transition: width var(--dur-3, var(--dur-3)) var(--ease-out);
 	}
 	.how {
 		color: var(--ink3);
