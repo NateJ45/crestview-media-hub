@@ -1,11 +1,14 @@
 <script lang="ts">
 	// "Get set up" on My Sundays: a slim checklist (the Monarch getting-started card, DESIGN.md
-	// "References"). The header says "2 of 5" over a thin meter; each step is one whole-row button
-	// with a status mark (an empty ring to do, a ticked circle when done) and a chevron. A done
-	// step is greyed with a tick and no controls. Pressing a to-do row opens ONLY that row's own
-	// control under it, one at a time, nothing open at first. Remembered in D1 per person
-	// (first_run), never on the device. "Not now" puts the card away; it also goes once every
-	// step is done. The inline variant (inside the Welcome card) keeps its own numbered tiles.
+	// "References"). The header says "2 of 6" over a thin meter. Two groups: "Start here", then
+	// "Make it yours", which stays folded until the first group is done ("Show" opens it anyway).
+	// Each step is one whole-row button with a status mark (an empty ring to do, a ticked circle
+	// when done), a small grey time and a chevron. A done step is greyed with a tick and no
+	// controls. Pressing a to-do row opens ONLY that row's own control under it, one at a time,
+	// nothing open at first, with a quiet "Skip" that ticks the step the same way doing it does.
+	// Remembered in D1 per person (first_run), never on the device. "Not now" puts the card away;
+	// it also goes once every step is done or skipped. The inline variant (inside the Welcome
+	// card) keeps its own numbered tiles.
 	import { onMount, untrack } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import ThemeChoice from '../ThemeChoice.svelte';
@@ -16,7 +19,13 @@
 	import { postAction } from '#lib/forms/enhance.js';
 	import { appear } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import { firstRunSteps, type FirstRunState, type FirstRunStep } from '#lib/first-run.js';
+	import {
+		FIRST_RUN_GROUPS,
+		firstRunSteps,
+		minutesWord,
+		type FirstRunState,
+		type FirstRunStep
+	} from '#lib/first-run.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
 	import type { FeedLinks } from '#lib/server/calendar-feed.js';
 
@@ -46,6 +55,16 @@
 	const uid = $props.id();
 	let openId = $state<FirstRunStep | null>(null);
 	const all = $derived(count === steps.length);
+	// The two groups; the second waits, folded, until the first is done or "Show" is pressed.
+	const groups = $derived(
+		FIRST_RUN_GROUPS.map((g) => ({ ...g, steps: steps.filter((s) => s.group === g.key) })).filter(
+			(g) => g.steps.length
+		)
+	);
+	const startDone = $derived(
+		steps.filter((s) => s.group === 'start').every((s) => done.includes(s.id))
+	);
+	let showYours = $state(false);
 
 	async function mark(step: FirstRunStep) {
 		if (done.includes(step)) return;
@@ -163,39 +182,68 @@
 					<SegMeter value={count} max={steps.length} label="Steps done" unit="done" thin />
 				</div>
 			{/if}
-			<ul class="rows">
-				{#each steps as s (s.id)}
-					{@const ok = done.includes(s.id)}
-					{@const isOpen = openId === s.id}
-					<li class="row" class:ok>
-						{#if ok}
-							<div class="head">
-								<span class="mk on" aria-hidden="true">
-									<Icon name="check" size={16} stroke={3} />
-								</span>
-								<span class="rt">{s.title}<span class="visually-hidden">, done</span></span>
-							</div>
-						{:else}
-							<button
-								type="button"
-								class="head"
-								aria-expanded={isOpen}
-								aria-controls="fr-{uid}-{s.id}"
-								onclick={() => (openId = isOpen ? null : s.id)}
+			{#each groups as g (g.key)}
+				{@const folded = g.key === 'yours' && !startDone && !showYours}
+				<section class="grp" aria-labelledby="fr-{uid}-g-{g.key}">
+					<div class="gh">
+						<h3 id="fr-{uid}-g-{g.key}">{g.title}</h3>
+						{#if g.key === 'yours' && !startDone}
+							<Button
+								size="sm"
+								variant="quiet"
+								aria-expanded={showYours}
+								aria-controls="fr-{uid}-l-{g.key}"
+								onclick={() => (showYours = !showYours)}
 							>
-								<span class="mk" aria-hidden="true"></span>
-								<span class="rt">{s.title}</span>
-								<span class="cv" class:open={isOpen} aria-hidden="true">
-									<Icon name="chevron" size={20} />
-								</span>
-							</button>
-							<div class="panel" id="fr-{uid}-{s.id}" hidden={!isOpen}>
-								{#if isOpen}<div class="inner" in:appear>{@render controls(s.id)}</div>{/if}
-							</div>
+								{showYours ? 'Hide' : 'Show'}
+							</Button>
 						{/if}
-					</li>
-				{/each}
-			</ul>
+					</div>
+					<ul class="rows" id="fr-{uid}-l-{g.key}" hidden={folded}>
+						{#each folded ? [] : g.steps as s (s.id)}
+							{@const ok = done.includes(s.id)}
+							{@const isOpen = openId === s.id}
+							<li class="row" class:ok in:appear>
+								{#if ok}
+									<div class="head">
+										<span class="mk on" aria-hidden="true">
+											<Icon name="check" size={16} stroke={3} />
+										</span>
+										<span class="rt">{s.title}<span class="visually-hidden">, done</span></span>
+									</div>
+								{:else}
+									<button
+										type="button"
+										class="head"
+										aria-expanded={isOpen}
+										aria-controls="fr-{uid}-{s.id}"
+										onclick={() => (openId = isOpen ? null : s.id)}
+									>
+										<span class="mk" aria-hidden="true"></span>
+										<span class="rt">{s.title}</span>
+										<span class="tm">{minutesWord(s.minutes)}</span>
+										<span class="cv" class:open={isOpen} aria-hidden="true">
+											<Icon name="chevron" size={20} />
+										</span>
+									</button>
+									<div class="panel" id="fr-{uid}-{s.id}" hidden={!isOpen}>
+										{#if isOpen}
+											<div class="inner" in:appear>
+												{@render controls(s.id)}
+												<p class="skip">
+													<Button size="sm" variant="quiet" onclick={() => mark(s.id)}>
+														Skip<span class="visually-hidden">: {s.title}</span>
+													</Button>
+												</p>
+											</div>
+										{/if}
+									</div>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/each}
 		</Card>
 	{/if}
 {/if}
@@ -208,6 +256,34 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
+	}
+	.rows[hidden] {
+		display: none;
+	}
+	.grp + .grp {
+		border-top: 1px solid var(--ln);
+	}
+	/* A group's name, with "Show" at the end of the folded one. */
+	.gh {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		min-height: var(--tap);
+		padding: 0 var(--card-pad);
+	}
+	.gh h3 {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+	}
+	/* The small time a step takes, grey, before the chevron. */
+	.tm {
+		flex: none;
+		color: var(--ink3);
+		font-size: var(--t-sm);
+		white-space: nowrap;
 	}
 	.row + .row {
 		border-top: 1px solid var(--ln);

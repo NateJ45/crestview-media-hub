@@ -5,7 +5,16 @@
 	// hub; with it on, AwayHub saves to the hub first (README "Away dates in the hub").
 	import { untrack } from 'svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
-	import { AutoGrid, Button, Card, Field, PageHeader } from '#lib/components/ui/index.js';
+	import { page } from '$app/state';
+	import {
+		AutoGrid,
+		Button,
+		Card,
+		Chip,
+		ChipRow,
+		Field,
+		PageHeader
+	} from '#lib/components/ui/index.js';
 	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
 	import AvailabilityTile from '#lib/components/team/AvailabilityTile.svelte';
 	import AwayHub from '#lib/components/team/AwayHub.svelte';
@@ -29,6 +38,17 @@
 	const toggle = (list: string[], v: string) =>
 		list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 	const away = $derived(data.tiles.filter((t) => t.state === 'away').length);
+	// With the hub on: two views of this page, as chips ("How often" needs the check-in on).
+	const view = $derived(
+		data.hub && data.on && page.url.searchParams.get('view') === 'often' ? 'often' : 'days'
+	);
+	const hubStatus = $derived(
+		changed
+			? `${changed} changed, not saved yet`
+			: away
+				? `${away} ${away === 1 ? 'day' : 'days'} away`
+				: 'Nothing marked'
+	);
 	const status = $derived(
 		changed
 			? `${changed} changed, not saved yet.`
@@ -58,12 +78,23 @@
 	<PageHeader
 		title="When I can't serve"
 		lede="Tap the Sundays you can't do, so nobody puts you on."
-		{status}
+		status={data.hub ? hubStatus : status}
 		back={{ href: '/my', label: 'My Sundays' }}
 	/>
 
 	{#if data.hub}
-		<AwayHub {data} {form} bind:changed />
+		{#if data.on}
+			<ChipRow kind="views" label="When I can't serve">
+				<Chip label="Days away" selected={view === 'days'} href="/my/availability" replace />
+				<Chip
+					label="How often"
+					selected={view === 'often'}
+					href="/my/availability?view=often"
+					replace
+				/>
+			</ChipRow>
+		{/if}
+		<AwayHub {data} {form} {view} bind:changed />
 	{:else}
 		{#if !data.on}
 			<Card tone="warn" label="Saving is switched off">

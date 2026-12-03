@@ -2,7 +2,8 @@
 	// "Getting started" while someone is new (newcomer.ts): ONE short card of four steps with a
 	// percent and a close button, under the hero (their next Sunday and "I'll be there"), never
 	// above it. Each step is a whole row you can tap: the tour, your profile, the First Sunday
-	// pack and the first path. The rest of "Get set up" (calendar, look, phone) lives in
+	// pack and the first path. The rows look like Get set up's: an empty ring to do (a ticked
+	// circle when done), the title, a small grey time, a chevron. The rest of "Get set up" (calendar, look, phone) lives in
 	// Settings and the Get set up card that follows once this is hidden. "Hide this" is
 	// remembered in D1, with Undo. docs/DESIGN.md "Welcome panel".
 	import Icon from '../Icon.svelte';
@@ -48,6 +49,7 @@
 			title: 'Take the 30-second tour',
 			meta: 'Where your Sundays, the booth page and the lessons are.',
 			done: toured,
+			time: '1 min',
 			kind: 'tour' as const
 		},
 		{
@@ -55,6 +57,7 @@
 			title: 'Add a picture and a line about you',
 			meta: 'So the team knows who is who.',
 			done: firstRun.done.includes('profile'),
+			time: '2 min',
 			kind: 'link' as const,
 			href: '/my/details#profile'
 		},
@@ -65,6 +68,7 @@
 				? `Your day is ${shortDate(plan.date)}${plan.buddy ? ` with ${plan.buddy}` : ''}.`
 				: 'What the morning is like, and who to ask.',
 			done: firstRun.done.includes('pack'),
+			time: '3 min',
 			kind: 'post' as const,
 			next: '/my/first-sunday'
 		},
@@ -75,6 +79,7 @@
 				? `${job.done} of ${job.total} steps done.`
 				: 'Watch first, then pick one that looks fun.',
 			done: firstRun.done.includes('learn'),
+			time: '1 min',
 			kind: 'post' as const,
 			next: pathHref
 		}
@@ -123,21 +128,20 @@
 		</div>
 		<ol class="steps">
 			{#each shown as s (s.id)}
-				{@const i = steps.indexOf(s)}
 				<li class:done={s.done}>
 					{#if s.kind === 'post'}
 						<form method="POST" action="/my/get-set-up?/step">
 							<input type="hidden" name="step" value={s.id} />
 							<input type="hidden" name="next" value={s.next} />
 							<button type="submit" class="row">
-								{@render body(s, i)}
+								{@render body(s)}
 							</button>
 						</form>
 					{:else if s.kind === 'link'}
-						<a class="row" href={s.href}>{@render body(s, i)}</a>
+						<a class="row" href={s.href}>{@render body(s)}</a>
 					{:else}
 						<button type="button" class="row" onclick={() => tourStore.start('welcome-team')}>
-							{@render body(s, i)}
+							{@render body(s)}
 						</button>
 					{/if}
 				</li>
@@ -160,9 +164,9 @@
 	</Card>
 </div>
 
-{#snippet body(s: (typeof steps)[number], i: number)}
+{#snippet body(s: (typeof steps)[number])}
 	<span class="mark" aria-hidden="true">
-		{#if s.done}<Icon name="check" size={16} stroke={3} />{:else}{i + 1}{/if}
+		{#if s.done}<Icon name="check" size={16} stroke={3} />{/if}
 	</span>
 	<span class="t">
 		<strong>
@@ -170,6 +174,7 @@
 		</strong>
 		<small>{s.meta}</small>
 	</span>
+	{#if !s.done}<span class="tm">{s.time}</span>{/if}
 	<span class="go" aria-hidden="true"><Icon name="chevron" size={18} /></span>
 {/snippet}
 
@@ -196,7 +201,7 @@
 	}
 	.row {
 		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-columns: auto minmax(0, 1fr) auto auto;
 		align-items: center;
 		gap: var(--s-3);
 		width: 100%;
@@ -216,13 +221,10 @@
 	.mark {
 		display: grid;
 		place-items: center;
-		width: 28px;
-		height: 28px;
+		width: 24px;
+		height: 24px;
 		border-radius: var(--r-pill);
 		box-shadow: var(--ring-2);
-		color: var(--ink2);
-		font-size: var(--t-sm);
-		font-weight: var(--w-bold);
 		transition:
 			background var(--dur-2) var(--ease-out),
 			color var(--dur-2) var(--ease-out);
@@ -246,7 +248,13 @@
 		font-size: var(--t-sm);
 	}
 	.go {
+		grid-column: 4;
 		color: var(--ink3);
+	}
+	.tm {
+		color: var(--ink3);
+		font-size: var(--t-sm);
+		white-space: nowrap;
 	}
 	.more {
 		margin: var(--s-1) 0 0;

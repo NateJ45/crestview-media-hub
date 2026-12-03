@@ -15,6 +15,7 @@
 		Button,
 		Card,
 		JobCell,
+		StatusChip,
 		StatusLamp,
 		StatusMark
 	} from '#lib/components/ui/index.js';
@@ -170,8 +171,18 @@
 		<!-- Same two-button row in every state, so nothing moves when the answer flips. -->
 		<div class="say" id="answer" data-tour="answer" bind:this={sayEl}>
 			{#if yes && !live}
-				<p class="said" in:rise={{ duration: 140 }}>
+				<!-- After a yes: the state, who sees it, and the calendar offered right then. -->
+				<div class="said" in:rise={{ duration: 140 }}>
 					<StatusMark>You've said you'll be there</StatusMark>
+					<p class="seen">
+						The leaders can see this. Nothing is sent.
+						<a href="/my/calendar.ics?id={encodeURIComponent(next.id)}" download>Add to calendar</a>
+					</p>
+				</div>
+			{:else if next.lapsed && !live}
+				<!-- A stored yes that stopped counting (their jobs changed): said, never a silent "Not yet". -->
+				<p class="said">
+					<StatusChip state="state-not-yet" label="Your jobs changed. Say it again?" />
 				</p>
 			{/if}
 			<div class="two">
@@ -423,13 +434,31 @@
 		gap: var(--s-3);
 	}
 	.said {
+		display: grid;
+		gap: var(--s-1);
 		margin: 0;
+	}
+	.seen {
+		margin: 0;
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
+	.seen a {
+		display: inline-block;
+		margin-inline-start: var(--s-1);
+		padding-block: var(--s-1);
+		font-weight: var(--w-semi);
+		white-space: nowrap;
 	}
 	.two {
 		display: grid;
-		/* Two across while each button can hold its words on one line, stacked below that. */
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+		/* Two equal buttons side by side while each holds its words on one line (a 375px phone
+		   does), stacked below that (320px) and always in Large text. */
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
 		gap: var(--s-3);
+	}
+	:global(html[data-text='large']) .two {
+		grid-template-columns: minmax(0, 1fr);
 	}
 	/* The forms are only wrappers: their button is the grid cell. */
 	.two > :global(form) {

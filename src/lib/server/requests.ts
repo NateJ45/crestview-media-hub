@@ -7,6 +7,7 @@
 //    in 48 hours, hands it back to the coordinator.
 // No email or text is sent from here. App-owned tables; the Sheet stays the master for the slot.
 import {
+	NOT_NEEDED,
 	SLOT_KEYS,
 	isCreativeSlot,
 	type Person,
@@ -15,10 +16,21 @@ import {
 	type Training
 } from '#lib/rota-types.js';
 import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
-import { longDate, type JobService } from '#lib/team.js';
+import { JOBS, longDate, type JobService, type JobTone } from '#lib/team.js';
 import { fillCandidates, type Candidate } from './admin-fill.js';
 import { isStepKind, signedOff } from '#lib/training-paths.js';
-import { addDays, audit, getService, listPeople, listTraining, servicesInRange } from './db.js';
+import {
+	addDays,
+	audit,
+	getMeta,
+	getService,
+	listChecklists,
+	listPeople,
+	listTraining,
+	servicesInRange,
+	todayIso
+} from './db.js';
+import { toCard } from './team-sundays.js';
 import { progressFor } from './training-paths.js';
 import { recordDeclines } from './declines.js';
 import { storeConfirmation } from './confirmations.js';
@@ -370,7 +382,20 @@ export interface MyRequest {
 	expiresAt: string;
 	special: boolean;
 	note: string;
+	/** The job's colour key (Photo and Video have their own). */
+	tone: JobTone;
+	/** "9:30", or null on a special service (its note has the time). */
+	time: string | null;
+	/** When to arrive for it, or null with no time. */
+	arrive: string | null;
+	room: string;
+	/** First names already on that service (never the reader, never an open job). */
+	with: string[];
+	/** The church's date the ask runs until (yyyy-MM-dd): shown as a day, never as time left. */
+	answerBy: string;
 }
+
+const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? '';
 
 /** Open asks for this person, soonest Sunday first (closing any that have run out). */
 export async function myRequests(
@@ -385,9 +410,28 @@ export async function myRequests(
 		.bind(rota)
 		.all<RequestRow>();
 	const out: MyRequest[] = [];
+	if (!results.length) return out;
+	// The facts someone needs to decide (the same cut as This Sunday: times, the room and first
+	// names; never a contact). Read once, only when there is an ask.
+	const [meta, lists] = await Promise.all([getMeta(db), listChecklists(db)]);
+	const setup = meta?.setup ?? null;
 	for (const r of results.map(toRequest)) {
 		const s = await getService(db, r.serviceId);
 		if (!s || s.date < today || s.slots[r.slot] !== '') continue;
+		// The job as it would be theirs: the ticket's own times and room.
+		const mine = toCard(
+			{ ...s, slots: { ...s.slots, [r.slot]: rota } },
+			rota,
+			setup,
+			lists,
+			today
+		).jobs.find((j) => j.slot === r.slot);
+		const service = SLOT_INFO[r.slot].service;
+		const beside = Object.values(JOBS)
+			.filter((j) => j.slot !== r.slot && (j.service === service || service === 'Both services'))
+			.map((j) => s.slots[j.slot] ?? '')
+			.filter((n) => n && n !== NOT_NEEDED && n !== rota)
+			.map(firstName);
 		out.push({
 			id: r.id,
 			serviceId: r.serviceId,
@@ -398,7 +442,13 @@ export async function myRequests(
 			askedBy: r.askedBy,
 			expiresAt: r.expiresAt,
 			special: s.special,
-			note: s.note
+			note: s.note,
+			tone: JOBS[r.slot].tone,
+			time: mine?.time ?? null,
+			arrive: mine?.arrive ?? null,
+			room: mine?.room ?? '',
+			with: [...new Set(beside)],
+			answerBy: todayIso(new Date(r.expiresAt))
 		});
 	}
 	return out.sort((a, b) => a.date.localeCompare(b.date));
