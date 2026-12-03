@@ -387,19 +387,16 @@
 </dialog>
 
 <style>
+	/* Long reading: the reading size token (18px, 19px from 1024px; Large 20 and 21px; Compact
+	   16px), always with --lh-read. Never a fixed size here: Large text must enlarge a guide. */
 	.wb {
-		font-size: var(--t-md);
+		font-size: var(--t-read);
 		line-height: var(--lh-read);
 		color: var(--ink);
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-5);
 		min-width: 0;
-	}
-	@media (min-width: 1024px) {
-		.wb {
-			font-size: var(--t-md);
-		}
 	}
 	.wb > :global(*) {
 		max-width: 70ch;
@@ -440,8 +437,7 @@
 		margin: 0;
 	}
 	.h2 {
-		font-family: var(--serif);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
 		font-size: var(--t-xl);
 		letter-spacing: var(--track-head);
 		margin-top: var(--s-4);

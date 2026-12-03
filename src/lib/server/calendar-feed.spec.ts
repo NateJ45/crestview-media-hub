@@ -6,7 +6,7 @@ import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
-import { claimShoot, createShoot } from './shoots';
+import { claimShoot, createShoot, getShoot } from './shoots';
 import { assignPlace, saveEvent } from './events';
 import { signToken, verifyToken } from './go-links';
 import {
@@ -14,7 +14,9 @@ import {
 	ensureSalt,
 	feedLinks,
 	feedSalt,
+	oneEventCalendar,
 	resetSalt,
+	shootEvent,
 	signFeedToken,
 	verifyFeedToken
 } from './calendar-feed';
@@ -177,5 +179,35 @@ describe('the feed', () => {
 
 	it('is null for a name not on the Roster', async () => {
 		expect(await buildFeed(db, 'Nobody', TODAY)).toBeNull();
+	});
+});
+
+describe('one thing as a file ("Add just this one")', () => {
+	it('is a whole calendar for a spot the person holds, and nothing for anyone else', async () => {
+		const made = await createShoot(
+			db,
+			{
+				title: 'Advent concert',
+				date: '2026-12-06',
+				start: '16:30',
+				place: 'Sanctuary',
+				kind: 'photo',
+				needs: 2,
+				brief: ''
+			},
+			'Pat'
+		);
+		if (!made.ok) throw new Error(made.problem);
+		await claimShoot(db, made.shoot.id, 'Pat', null, TODAY);
+		await claimShoot(db, made.shoot.id, 'Morgan', null, TODAY);
+		const shoot = (await getShoot(db, made.shoot.id))!;
+		const ics = oneEventCalendar((stamp) => shootEvent(shoot, 'Pat', stamp), new Date(NOW))!;
+		expect(ics.startsWith('BEGIN:VCALENDAR')).toBe(true);
+		expect(ics).toContain('BEGIN:VTIMEZONE');
+		expect(ics.split('BEGIN:VEVENT').length - 1).toBe(1);
+		expect(ics).toContain('Advent concert');
+		expect(ics).not.toContain('Morgan');
+		// Someone with no spot gets no file (the route answers 404).
+		expect(oneEventCalendar((stamp) => shootEvent(shoot, 'Jordan', stamp))).toBeNull();
 	});
 });

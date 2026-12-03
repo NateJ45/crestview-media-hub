@@ -1,18 +1,25 @@
 <script lang="ts">
-	// Shoots: the Creative team's board. Upcoming, Mine and Past are view tabs (never columns, so
-	// nothing scrolls sideways on a phone). Each row is a date block, the shoot, a photo or video
-	// chip beside its word, and the spots left; "Details" opens a sheet with the shot list, who
-	// has a spot (first names), and Claim, "I can't now" or "I've uploaded". States are calm: a
-	// full shoot is "Full", never red. Nothing here emails anyone.
+	// Shoots: the Creative team's board. Upcoming, Mine and Past are views (chips below 1024px,
+	// tabs from there; never columns, so nothing scrolls sideways on a phone). Each row is a date
+	// tile, the shoot, a photo or video chip beside its word, and the spots left. A one-kind shoot
+	// with a free spot is taken in one tap from the row ("Take a spot": the same guarded claim, a
+	// toast, the row's words change in place); a both-kinds shoot opens the sheet at "Which would
+	// you shoot?". The sheet (from the right from 1024px) has the facts, the shot list, who has a
+	// spot (first names), the receipt, and "I can't now" or "I've uploaded" with the one primary
+	// in its footer. States are calm: a full shoot is "Full", pictures not up yet is neutral,
+	// never red. Nothing here emails anyone.
 	import { enhance } from '$app/forms';
 	import {
 		Badge,
 		Button,
 		EmptyState,
 		Field,
+		Hidden,
+		IconButton,
 		ListRow,
 		PageHeader,
 		Sheet,
+		StatusChip,
 		Tabs
 	} from '#lib/components/ui/index.js';
 	import {
@@ -28,7 +35,10 @@
 	} from '#lib/shoots.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
+	import DateTile from '#lib/components/team/DateTile.svelte';
 	import DayGroups from '#lib/components/team/DayGroups.svelte';
+	import Facts from '#lib/components/events/Facts.svelte';
+	import { toast } from '#lib/toast.svelte.js';
 	import { fmtDay } from '../../../(admin)/admin/format.js';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -73,13 +83,45 @@
 
 	const tone = (k: ShootKind) => (k === 'video' ? 'video' : 'photo');
 	const mine = (s: Row) => s.claims.find((c) => c.mine);
-	const run = () => {
-		busy = true;
-		return async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
+	type Done = {
+		result: { type: string; data?: Record<string, unknown> };
+		update: (o?: { reset?: boolean }) => Promise<void>;
+	};
+	const run =
+		(took = false) =>
+		() => {
+			busy = true;
+			return async ({ result, update }: Done) => {
+				await update({ reset: false });
+				busy = false;
+				if (took && result.type === 'success')
+					toast.show({ message: 'You have a place.', tone: 'ok' });
+			};
+		};
+	// One tap on the row. A spot that has just gone says so calmly, in a toast.
+	let rowBusy = $state<string | null>(null);
+	const takeFromRow = (s: Row) => () => {
+		rowBusy = s.id;
+		return async ({ result, update }: Done) => {
 			await update({ reset: false });
-			busy = false;
+			rowBusy = null;
+			if (result.type === 'success') toast.show({ message: 'You have a place.', tone: 'ok' });
+			else if (result.type === 'failure')
+				toast.show({ message: String(result.data?.message ?? 'That did not work.') });
 		};
 	};
+	const free = (s: Row) =>
+		data.canClaim && !mine(s) && !isClosed(s, data.today) && spotsLeft(s) > 0;
+	// The sheet's one primary: take a spot, or say the pictures are up.
+	const primary = $derived(
+		!selected
+			? null
+			: free(selected)
+				? { form: 'shoot-claim', label: "I'll take a spot", busyLabel: 'Taking' }
+				: mine(selected) && !mine(selected)?.uploadedAt
+					? { form: 'shoot-up', label: "I've uploaded", busyLabel: 'Saving' }
+					: null
+	);
 	const problem = $derived(
 		form && 'message' in form && form.id === selectedId ? form.message : null
 	);
@@ -91,49 +133,64 @@
 	<PageHeader
 		title="Shoots"
 		lede="Photo and video shoots for the Creative team. Take a spot, and say when your pictures are up."
-	>
-		{#snippet actions()}
-			{#if data.canManage}
-				<Button href="/admin/shoots" variant="secondary" icon="edit">Post a shoot</Button>
-			{/if}
-		{/snippet}
-	</PageHeader>
+		menu={data.canManage
+			? [{ label: 'Post a shoot', href: '/admin/shoots', icon: 'edit' }]
+			: undefined}
+	/>
 
-	<Tabs items={tabs} current={currentHref} label="Shoot views" />
+	<Tabs items={tabs} current={currentHref} label="Shoot views" phone="chips" />
 
 	{#if shown.length}
 		<DayGroups items={shown} today={data.today} label="Shoots, by day">
 			{#snippet row(s)}
 				{@const m = mine(s)}
-				<ListRow title={s.title} meta={`${timeWords(s)}${s.place ? `. ${s.place}` : ''}`}>
+				<ListRow title={s.title} facts={[timeWords(s), s.place]}>
+					{#snippet leading()}
+						<DateTile date={s.date} tone={s.kind === 'both' ? 'none' : tone(s.kind)} />
+					{/snippet}
 					{#snippet status()}
 						<Badge tone={tone(s.kind)}>
 							<Icon name={s.kind === 'video' ? 'video' : 'camera'} size={14} />{KIND_WORDS[s.kind]}
 						</Badge>
 						{#if m?.uploadedAt}
-							<Badge tone="ok">You uploaded</Badge>
+							<StatusChip state="state-done" label="You uploaded" />
+						{:else if m && isClosed(s, data.today)}
+							<StatusChip state="state-not-yet" label="Pictures not up yet" />
 						{:else if m}
-							<Badge tone="info">You have a spot</Badge>
+							<StatusChip state="state-confirmed" label="You have a spot" />
 						{:else if isClosed(s, data.today)}
-							<Badge>Closed</Badge>
+							<StatusChip label="Closed" />
 						{:else}
-							<Badge>{spotsWords(s)}</Badge>
+							<StatusChip label={spotsWords(s)} />
 						{/if}
 					{/snippet}
 					{#snippet trailing()}
-						<Button
-							type="button"
-							variant={!m && !isClosed(s, data.today) && spotsLeft(s) > 0 ? 'primary' : 'secondary'}
-							size="sm"
-							aria-label="Details for {s.title}"
-							onclick={() => show(s)}
-						>
-							{!m && !isClosed(s, data.today) && spotsLeft(s) > 0
-								? "I'll take it"
-								: m && !m.uploadedAt
-									? 'Open'
-									: 'Details'}
-						</Button>
+						{#if free(s) && s.kind !== 'both'}
+							<span class="cluster tight">
+								<form method="POST" action="?/claim&id={s.id}" use:enhance={takeFromRow(s)}>
+									<Hidden fields={{ job: jobsFor(s.kind)[0] }} />
+									<Button
+										type="submit"
+										size="sm"
+										busy={rowBusy === s.id}
+										aria-label="Take a spot on {s.title}"
+									>
+										Take a spot
+									</Button>
+								</form>
+								<IconButton icon="chevron" label="Details for {s.title}" onclick={() => show(s)} />
+							</span>
+						{:else}
+							<Button
+								type="button"
+								variant={free(s) ? 'primary' : 'secondary'}
+								size="sm"
+								aria-label="{free(s) ? 'Take a spot on' : 'Details for'} {s.title}"
+								onclick={() => show(s)}
+							>
+								{free(s) ? 'Take a spot' : 'Details'}
+							</Button>
+						{/if}
 					{/snippet}
 				</ListRow>
 			{/snippet}
@@ -154,22 +211,33 @@
 	{/if}
 </div>
 
-<Sheet bind:open title={selected?.title ?? 'Shoot'}>
+{#snippet foot()}
+	{#if primary}
+		<Button type="submit" form={primary.form} {busy} busyLabel={primary.busyLabel}>
+			{primary.label}
+		</Button>
+	{/if}
+{/snippet}
+
+<Sheet
+	bind:open
+	title={selected?.title ?? 'Shoot'}
+	side="right"
+	veil="light"
+	closeLabel="Close"
+	footer={primary ? foot : undefined}
+>
 	{#if selected}
 		{@const m = mine(selected)}
 		{@const closed = isClosed(selected, data.today)}
 		<div class="detail stack">
-			<p>
-				<strong>
-					{fmtDay(selected.date)}, {timeWords(selected)}{selected.place
-						? `. ${selected.place}`
-						: ''}
-				</strong>
-			</p>
-			<p class="chips">
-				<Badge tone={tone(selected.kind)}>{KIND_WORDS[selected.kind]}</Badge>
-				<Badge>{closed ? 'Closed' : spotsWords(selected)}</Badge>
-			</p>
+			<Facts
+				rows={[
+					{ label: 'When', value: `${fmtDay(selected.date)}, ${timeWords(selected)}` },
+					{ label: 'Where', value: selected.place },
+					{ label: 'Kind', value: KIND_WORDS[selected.kind] }
+				]}
+			/>
 
 			{#if problem}<Notice bad>{problem}</Notice>{/if}
 
@@ -180,7 +248,10 @@
 				</ul>
 			{/if}
 
-			<h3>Who has a spot</h3>
+			<h3 class="cluster">
+				Who has a spot
+				<StatusChip label={closed ? 'Closed' : spotsWords(selected)} />
+			</h3>
 			{#if selected.claims.length}
 				<ul class="who">
 					{#each selected.claims as c (c.who + c.job)}
@@ -202,7 +273,13 @@
 			{/if}
 
 			{#if data.canClaim && !m && !closed && spotsLeft(selected) > 0}
-				<form method="POST" action="?/claim&id={selected.id}" use:enhance={run} class="stack">
+				<form
+					id="shoot-claim"
+					method="POST"
+					action="?/claim&id={selected.id}"
+					use:enhance={run(true)}
+					class="stack"
+				>
 					{#if selected.kind === 'both'}
 						<Field
 							label="Which would you shoot?"
@@ -215,15 +292,38 @@
 							]}
 							bind:value={pickedJob}
 						/>
+					{:else}
+						<Hidden fields={{ job: jobsFor(selected.kind)[0] }} />
 					{/if}
-					<Button type="submit" disabled={busy}>I'll take a spot</Button>
 				</form>
 			{:else if !m && !closed}
 				<p class="quiet">All the spots are taken. Check back: people sometimes give one back.</p>
 			{/if}
 
+			{#if m && !closed}
+				<p class="cluster receipt">
+					<span>It is in your calendar feed, if you subscribed.</span>
+					<Button
+						href="/my/shoots/shoot.ics?id={encodeURIComponent(selected.id)}"
+						download
+						data-sveltekit-reload
+						variant="secondary"
+						size="sm"
+						icon="calendar"
+					>
+						Add just this one
+					</Button>
+				</p>
+			{/if}
+
 			{#if m && !m.uploadedAt}
-				<form method="POST" action="?/uploaded&id={selected.id}" use:enhance={run} class="stack">
+				<form
+					id="shoot-up"
+					method="POST"
+					action="?/uploaded&id={selected.id}"
+					use:enhance={run()}
+					class="stack"
+				>
 					<h3>Done shooting?</h3>
 					{#if !selected.albumUrl}
 						<Field
@@ -242,9 +342,8 @@
 						bind:value={note}
 						hint="Like: 40 edited photos, the choir ones are the best."
 					/>
-					<Button type="submit" disabled={busy}>I've uploaded</Button>
 				</form>
-				<form method="POST" action="?/unclaim&id={selected.id}" use:enhance={run}>
+				<form method="POST" action="?/unclaim&id={selected.id}" use:enhance={run()}>
 					<Button type="submit" variant="quiet" disabled={busy}>I can't now</Button>
 				</form>
 			{:else if m?.uploadedAt}
@@ -254,9 +353,6 @@
 			{/if}
 		</div>
 	{/if}
-	{#snippet footer()}
-		<Button type="button" variant="secondary" onclick={() => (open = false)}>Close</Button>
-	{/snippet}
 </Sheet>
 
 <style>
@@ -267,11 +363,6 @@
 	.detail p,
 	.detail ul {
 		margin: 0;
-	}
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
 	}
 	.shots,
 	.who {

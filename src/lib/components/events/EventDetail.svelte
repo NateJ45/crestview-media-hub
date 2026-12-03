@@ -1,10 +1,19 @@
+<script lang="ts" module>
+	/** The id of the one-role take form, for the sheet footer's submit button. */
+	export const TAKE_FORM = 'event-take';
+</script>
+
 <script lang="ts">
-	// The sheet body on /my/events: day and time in bold, team and places in words, the notes as
-	// plain lines, then "Crew": each role with who has it (first names) and "I'll do this" on the
-	// roles this person may take, then "I can't now, give it back". A role for someone trained
-	// says so in a calm line, never red. The person is the server's, never a field here.
+	// The sheet body on /my/events: label-over-value facts (When, Where, Team, Notes), then
+	// "Crew": each role with who has it (first names) and "I'll do this" on the roles this
+	// person may take, then for a holder the receipt ("Add just this one") and "I can't now,
+	// give it back". With exactly ONE role to take, its button is the sheet's footer instead
+	// (the page draws it with `form={TAKE_FORM}`). A role for someone trained says so in a calm
+	// line, never red. The person is the server's, never a field here.
 	import { enhance } from '$app/forms';
-	import { Badge, Button, Hidden, ListRow } from '#lib/components/ui/index.js';
+	import { Badge, Button, Hidden, ListRow, StatusChip } from '#lib/components/ui/index.js';
+	import Facts from './Facts.svelte';
+	import { toast } from '#lib/toast.svelte.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
 		JOB_WORDS,
@@ -30,7 +39,8 @@
 		today,
 		canTake,
 		trained,
-		problem = null
+		problem = null,
+		busy = $bindable(false)
 	}: {
 		event: {
 			id: string;
@@ -47,16 +57,27 @@
 		canTake: boolean;
 		trained: EventJobKey[];
 		problem?: string | null;
+		/** A take or give-back is running (the page's footer button reads it). */
+		busy?: boolean;
 	} = $props();
 
-	let busy = $state(false);
-	const run = () => {
-		busy = true;
-		return async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
-			await update({ reset: false });
-			busy = false;
+	const run =
+		(took = false) =>
+		() => {
+			busy = true;
+			return async ({
+				result,
+				update
+			}: {
+				result: { type: string };
+				update: (o?: { reset?: boolean }) => Promise<void>;
+			}) => {
+				await update({ reset: false });
+				busy = false;
+				if (took && result.type === 'success')
+					toast.show({ message: 'You have a place.', tone: 'ok' });
+			};
 		};
-	};
 	const closed = $derived(isClosed(event, today));
 	const mine = $derived(event.roles.filter((r) => r.places.some((p) => p.mine)));
 	const mayTake = (r: Role) =>
@@ -67,26 +88,28 @@
 		(!r.jobKey || trained.includes(r.jobKey));
 	const who = (r: Role) =>
 		r.places.map((p) => (p.mine ? `${p.who} (you)` : p.who)).join(', ') || 'Nobody yet';
+	const takeable = $derived(event.roles.filter(mayTake));
 	const onlyTrained = $derived(
 		!mine.length && !closed && canTake && placesOpen(event) > 0 && !event.roles.some(mayTake)
 	);
 </script>
 
 <div class="detail stack">
-	<p>
-		<strong>
-			{fmtDay(event.date)}, {eventTimeWords(event)}{event.place ? `. ${event.place}` : ''}
-		</strong>
-	</p>
-	<p class="chips">
-		<Badge>{TEAM_LABELS[event.team]}</Badge>
-		<Badge>{closed ? 'Over' : openWords(event)}</Badge>
-	</p>
+	<Facts
+		rows={[
+			{ label: 'When', value: `${fmtDay(event.date)}, ${eventTimeWords(event)}` },
+			{ label: 'Where', value: event.place },
+			{ label: 'Team', value: TEAM_LABELS[event.team] },
+			{ label: 'Notes', value: event.notes, pre: true }
+		]}
+	/>
 
 	{#if problem}<Notice bad>{problem}</Notice>{/if}
-	{#if event.notes}<p class="notes">{event.notes}</p>{/if}
 
-	<h3>Crew</h3>
+	<h3 class="crew">
+		Crew
+		<StatusChip label={closed ? 'Over' : openWords(event)} />
+	</h3>
 	{#if event.roles.length}
 		<ul class="ui-list">
 			{#each event.roles as r (r.id)}
@@ -98,8 +121,8 @@
 						{#if r.jobKey}<Badge>{JOB_WORDS[r.jobKey]} trained</Badge>{/if}
 					{/snippet}
 					{#snippet trailing()}
-						{#if mayTake(r)}
-							<form method="POST" action="?/take&id={event.id}" use:enhance={run}>
+						{#if mayTake(r) && takeable.length > 1}
+							<form method="POST" action="?/take&id={event.id}" use:enhance={run(true)}>
 								<Hidden fields={{ role: r.id }} />
 								<Button type="submit" size="sm" disabled={busy} aria-label="I'll do {r.name}">
 									I'll do this
@@ -114,8 +137,27 @@
 		<p class="quiet">The crew is still being worked out.</p>
 	{/if}
 
+	{#if takeable.length === 1}
+		<form id={TAKE_FORM} method="POST" action="?/take&id={event.id}" use:enhance={run(true)}>
+			<Hidden fields={{ role: takeable[0].id }} />
+		</form>
+	{/if}
+
 	{#if mine.length && !closed}
-		<form method="POST" action="?/giveBack&id={event.id}" use:enhance={run}>
+		<p class="receipt">
+			<span>It is in your calendar feed, if you subscribed.</span>
+			<Button
+				href="/my/events/event.ics?id={encodeURIComponent(event.id)}"
+				download
+				data-sveltekit-reload
+				variant="secondary"
+				size="sm"
+				icon="calendar"
+			>
+				Add just this one
+			</Button>
+		</p>
+		<form method="POST" action="?/giveBack&id={event.id}" use:enhance={run()}>
 			<Button type="submit" variant="quiet" disabled={busy}>I can't now, give it back</Button>
 		</form>
 	{:else if onlyTrained}
@@ -134,13 +176,16 @@
 	.detail p {
 		margin: 0;
 	}
-	.chips {
+	.crew,
+	.receipt {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-2);
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
 	}
-	.notes {
-		white-space: pre-line;
+	.receipt {
+		justify-content: space-between;
+		color: var(--ink2);
 	}
 	.quiet {
 		color: var(--ink2);

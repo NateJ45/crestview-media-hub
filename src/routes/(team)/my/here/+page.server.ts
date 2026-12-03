@@ -5,15 +5,34 @@
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { hereState, imHere, requireArrivalsOn, undoCheckIn } from '#lib/server/arrivals.js';
+import { todayIso } from '#lib/server/db.js';
 import { requireRole } from '#lib/server/guards.js';
+import { loadMySundays } from '#lib/server/team-sundays.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireArrivalsOn(env);
 	const { rota } = requireRole(locals, 'volunteer', url);
+	// The station card reads the same loader as the next-shift card: the person's own jobs today
+	// and their checklist count. Read only.
+	const [here, mine] = await Promise.all([
+		hereState(env.DB, rota),
+		loadMySundays(env.DB, rota, todayIso()).catch(() => null)
+	]);
+	const today = !!here && mine?.next?.date === here.date ? mine.next : null;
 	return {
-		here: await hereState(env.DB, rota),
-		viaQr: url.searchParams.get('from') === 'qr'
+		here,
+		viaQr: url.searchParams.get('from') === 'qr',
+		first: rota.trim().split(/\s+/)[0] ?? '',
+		jobs: (today?.jobs ?? []).map((j) => ({
+			slot: j.slot,
+			role: j.role,
+			service: j.service,
+			time: j.time,
+			arrive: j.arrive,
+			room: j.room
+		})),
+		ready: today ? (mine?.ready ?? null) : null
 	};
 };
 

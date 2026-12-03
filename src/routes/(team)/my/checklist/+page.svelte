@@ -13,19 +13,23 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import {
+		ActionBar,
 		Button,
 		Card,
+		Chip,
+		ChipRow,
+		ConfirmSheet,
 		EmptyState,
 		ListRow,
 		PageHeader,
-		SegMeter
+		StatusChip
 	} from '#lib/components/ui/index.js';
 	import { editLinkFor } from '#lib/content-registry.js';
 	import { brushUpFor } from '#lib/content/brush-up.js';
 	import { linksOf } from '#lib/training-links-page.js';
-	import { haptic, listFlip, rise, ripple } from '#lib/motion.js';
+	import { haptic, listFlip, prefersReducedMotion, rise, ripple } from '#lib/motion.js';
 	import { playSound } from '#lib/sound.js';
-	import StationReady from '#lib/components/console/StationReady.svelte';
+	import ChecklistStatus from '#lib/components/team/ChecklistStatus.svelte';
 	import { longDate, withAmPm } from '#lib/team.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import {
@@ -101,13 +105,31 @@
 		void flush();
 	}
 
+	// Under 480px the docked bar's help button says just "Help", so the count and the state
+	// keep their room beside it.
+	let tiny = $state(false);
+
 	onMount(() => {
 		queue = loadQueue(store());
 		void flush();
 		const online = () => void flush();
 		window.addEventListener('online', online);
-		return () => window.removeEventListener('online', online);
+		const mq = window.matchMedia('(max-width: 479.98px)');
+		const sync = () => (tiny = mq.matches);
+		sync();
+		mq.addEventListener('change', sync);
+		return () => {
+			window.removeEventListener('online', online);
+			mq.removeEventListener('change', sync);
+		};
 	});
+
+	// A step whose tick is still waiting in the phone's queue (same service and step key).
+	const unsynced = $derived(new Set(queue.map((q) => q.serviceId + '|' + q.step)));
+	// Only once it is really waiting (offline, or a send that failed): a tick on its way to the
+	// hub shows nothing, so a row never flickers on a good connection.
+	const isUnsynced = (serviceId: string, key: string) =>
+		status === 'queued' && unsynced.has(serviceId + '|' + key);
 
 	const lists = $derived(
 		c.lists.map((l) => ({
@@ -145,10 +167,30 @@
 	);
 	const job = $derived(c.card?.jobs[0]);
 
+	let confirmClear = $state(false);
+	let clearFrom = $state<HTMLElement | null>(null);
+	const ticked = $derived(lists.reduce((n, l) => n + l.steps.filter((s) => s.done).length, 0));
+
 	function clearAll() {
 		if (!c.card) return;
-		for (const l of lists) for (const s of l.steps) if (s.done) change(c.card.id, s.key, false);
+		const id = c.card.id;
+		const keys = lists.flatMap((l) => l.steps.filter((s) => s.done).map((s) => s.key));
+		for (const k of keys) change(id, k, false);
+		confirmClear = false;
+		toast.show({
+			message: 'Ticks cleared',
+			undo: () => {
+				for (const k of keys) change(id, k, true);
+			}
+		});
 	}
+
+	function jump(id: string) {
+		document
+			.getElementById(id)
+			?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+	}
+	const anchor = (i: number) => 'list-' + i;
 
 	const canEdit = $derived(can(page.data.myRoles, 'checklists.edit'));
 	const linksEdit = $derived(editLinkFor('links', page.data.myRoles));
@@ -160,13 +202,6 @@
 			month: 'short',
 			day: 'numeric'
 		}).format(new Date(iso));
-
-	const statusWords = {
-		idle: '',
-		saving: 'Saving...',
-		saved: 'Saved',
-		queued: "Saved on this phone. It will sync when you're back online."
-	};
 </script>
 
 <svelte:head><title>My checklist · Crestview Media Team</title></svelte:head>
@@ -206,97 +241,110 @@
 	{:else}
 		<div class="col-rail">
 			<div class="stack" bind:this={stackEl}>
-				<div class="pin">
-					<SegMeter
-						value={done}
-						max={total}
-						label="Steps done"
-						tone={lists.length === 1 ? lists[0].tone : undefined}
-					/>
-					<!-- One line of fixed height: the badge coming or going never moves the page. -->
-					<p class="save" aria-live="polite">
-						{#if status === 'saved'}<Icon name="check" size={20} stroke={2.6} />{/if}
-						{statusWords[status]}
-						{#if allDone}<StationReady settle={justDone} />{/if}
-					</p>
-				</div>
+				{#if lists.length > 1}
+					<ChipRow label="Jump to a list">
+						{#each lists as l, i (l.role + l.service)}
+							<Chip
+								label="{l.role}, {l.service}, {l.steps.filter((s) => s.done).length} of {l.steps
+									.length}"
+								onclick={() => jump(anchor(i))}
+							/>
+						{/each}
+					</ChipRow>
+				{/if}
+				<ChecklistStatus
+					part="pin"
+					{done}
+					{total}
+					{status}
+					{allDone}
+					{justDone}
+					tone={lists.length === 1 ? lists[0].tone : undefined}
+				/>
 
-				{#each lists as l (l.role + l.service)}
-					<Card
-						pad="flush"
-						job={l.tone}
-						title="{l.role}, {l.service}"
-						figure="{l.steps.filter((s) => s.done).length} of {l.steps.length}"
-						label="{l.role} checklist, {l.service}"
-					>
-						{#if l.minutes || data.guides?.[l.role + l.service] || l.intro?.length}
-							<div class="intro">
-								{#if l.minutes}<p class="meta">
-										Arrive {l.minutes} minutes before the service.
-									</p>{/if}
-								{#if data.guides?.[l.role + l.service]}
-									{@const g = data.guides[l.role + l.service]!}
-									<p class="meta">
-										Step by step guide: <a href="/wiki/{g.slug}">{g.title}</a>
-									</p>
-								{/if}
-								{#if l.intro?.length}
-									<BlockBody doc={docOf(l.intro)} interactive={false} />
-								{/if}
-							</div>
-						{/if}
-						<ul class="steps">
-							{#each l.steps as s, i (s.key)}
-								<li animate:listFlip>
-									<form
-										method="POST"
-										action="?/tick"
-										onsubmit={(e) => {
-											e.preventDefault();
-											change(c.card!.id, s.key, !s.done);
-										}}
-									>
-										<input type="hidden" name="serviceId" value={c.card.id} />
-										<input type="hidden" name="step" value={s.key} />
-										<input type="hidden" name="ticked" value={s.done ? '0' : '1'} />
-										<button class="step" type="submit" aria-pressed={s.done}>
-											<span class="box" class:on={s.done} aria-hidden="true">
-												{#if s.done}
-													<span class="pop"><Icon name="check" size={24} stroke={3} /></span>
-												{/if}
-											</span>
-											<span class="txt" class:struck={s.done}>
-												<span class="visually-hidden">Step {i + 1}: </span>{s.text}
-											</span>
-										</button>
-									</form>
-									{#if l.more?.[s.key]}
-										<div class="more">
-											<BlockBody doc={docOf(l.more[s.key])} interactive={false} />
-										</div>
+				{#each lists as l, li (l.role + l.service)}
+					<div id={anchor(li)} class="jump">
+						<Card
+							pad="flush"
+							job={l.tone}
+							title="{l.role}, {l.service}"
+							figure="{l.steps.filter((s) => s.done).length} of {l.steps.length}"
+							label="{l.role} checklist, {l.service}"
+						>
+							{#if l.minutes || data.guides?.[l.role + l.service] || l.intro?.length}
+								<div class="intro">
+									{#if l.minutes}<p class="meta">
+											Arrive {l.minutes} minutes before the service.
+										</p>{/if}
+									{#if data.guides?.[l.role + l.service]}
+										{@const g = data.guides[l.role + l.service]!}
+										<p class="meta">
+											Step by step guide: <a href="/wiki/{g.slug}">{g.title}</a>
+										</p>
 									{/if}
-								</li>
-							{/each}
-						</ul>
-						{#if l.after?.length}
-							<div class="intro after"><BlockBody doc={docOf(l.after)} interactive={false} /></div>
-						{/if}
-						{#if l.link || l.doc}
-							<div class="intro after">
-								{#if l.link && !l.doc}
-									<Button variant="quiet" href={l.link} iconEnd="arrow-right">
-										The full guide for {l.role}
-									</Button>
-								{/if}
-								{#if l.doc}
-									<p class="meta">
-										Last changed by {l.doc.by}, {editedWhen(l.doc.at)}.
-									</p>
-									{#if canEdit}<EditThis href="/admin/checklists/{l.doc.slug}" />{/if}
-								{/if}
-							</div>
-						{/if}
-					</Card>
+									{#if l.intro?.length}
+										<BlockBody doc={docOf(l.intro)} interactive={false} />
+									{/if}
+								</div>
+							{/if}
+							<ul class="steps">
+								{#each l.steps as s, i (s.key)}
+									<li animate:listFlip>
+										<form
+											method="POST"
+											action="?/tick"
+											onsubmit={(e) => {
+												e.preventDefault();
+												change(c.card!.id, s.key, !s.done);
+											}}
+										>
+											<input type="hidden" name="serviceId" value={c.card.id} />
+											<input type="hidden" name="step" value={s.key} />
+											<input type="hidden" name="ticked" value={s.done ? '0' : '1'} />
+											<button class="step" type="submit" aria-pressed={s.done}>
+												<span class="box" class:on={s.done} aria-hidden="true">
+													{#if s.done}
+														<span class="pop"><Icon name="check" size={24} stroke={3} /></span>
+													{/if}
+												</span>
+												<span class="txt" class:struck={s.done}>
+													<span class="visually-hidden">Step {i + 1}: </span>{s.text}
+												</span>
+												{#if isUnsynced(c.card.id, s.key)}
+													<span class="unsynced"><StatusChip state="state-not-synced" /></span>
+												{/if}
+											</button>
+										</form>
+										{#if l.more?.[s.key]}
+											<div class="more">
+												<BlockBody doc={docOf(l.more[s.key])} interactive={false} />
+											</div>
+										{/if}
+									</li>
+								{/each}
+							</ul>
+							{#if l.after?.length}
+								<div class="intro after">
+									<BlockBody doc={docOf(l.after)} interactive={false} />
+								</div>
+							{/if}
+							{#if l.link || l.doc}
+								<div class="intro after">
+									{#if l.link && !l.doc}
+										<Button variant="quiet" href={l.link} iconEnd="arrow-right">
+											The full guide for {l.role}
+										</Button>
+									{/if}
+									{#if l.doc}
+										<p class="meta">
+											Last changed by {l.doc.by}, {editedWhen(l.doc.at)}.
+										</p>
+										{#if canEdit}<EditThis href="/admin/checklists/{l.doc.slug}" />{/if}
+									{/if}
+								</div>
+							{/if}
+						</Card>
+					</div>
 				{:else}
 					<Card pad="lg" label="No checklist">
 						<EmptyState title="No checklist for this job yet" icon="list">
@@ -359,7 +407,14 @@
 				</Card>
 
 				<div>
-					<Button variant="quiet" onclick={clearAll} disabled={!done}>
+					<Button
+						variant="quiet"
+						onclick={(e) => {
+							clearFrom = e.currentTarget as HTMLElement;
+							confirmClear = true;
+						}}
+						disabled={!done}
+					>
 						Start again: clear all ticks
 					</Button>
 				</div>
@@ -368,24 +423,49 @@
 	{/if}
 </div>
 
+{#if c.card}
+	<ActionBar
+		desktop="hide"
+		tone="secondary"
+		beside
+		label="Checklist status"
+		primary={{
+			label: tiny ? 'Help' : "Something's wrong?",
+			href: '/my/help',
+			icon: 'alert'
+		}}
+	>
+		{#snippet lead()}
+			<ChecklistStatus
+				part="bar"
+				{done}
+				{total}
+				{status}
+				{allDone}
+				{justDone}
+				tone={lists.length === 1 ? lists[0].tone : undefined}
+			/>
+		{/snippet}
+	</ActionBar>
+
+	<ConfirmSheet
+		bind:open={confirmClear}
+		from={clearFrom}
+		title="Clear all {ticked} {ticked === 1 ? 'tick' : 'ticks'}?"
+		body="You can tick them again any time."
+		confirmLabel="Clear the ticks"
+		cancelLabel="Keep them"
+		onconfirm={clearAll}
+	/>
+{/if}
+
 <style>
-	.pin {
-		position: sticky;
-		top: var(--rail-top, 0px);
-		z-index: 2;
-		display: grid;
-		gap: var(--s-1);
-		padding: var(--s-3) 0;
-		background: var(--bg);
+	.jump {
+		scroll-margin-top: var(--s-4);
 	}
-	.save {
-		margin: 0;
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: 2rem;
-		color: var(--ink3);
-		font-size: var(--t-sm);
+	.unsynced {
+		flex-shrink: 0;
+		margin-left: auto;
 	}
 	.meta {
 		margin: 0;

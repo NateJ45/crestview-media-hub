@@ -24,6 +24,9 @@
 		back,
 		note,
 		lead,
+		status,
+		tone = 'primary',
+		beside = false,
 		desktop = 'foot',
 		size = 'lg',
 		hidden = false,
@@ -39,6 +42,15 @@
 		note?: string;
 		/** A small thing beside the note: a meter, a `StatusChip`. */
 		lead?: Snippet;
+		/** Drawn in place of the buttons: the done state in the same footprint ("You're checked
+		 *  in" with Undo). With it the bar shows even with no `primary`. */
+		status?: Snippet;
+		/** `secondary` draws the main button outlined: a way back out ("Not ready after all") or
+		 *  a bar whose job is its `lead` (a meter and a state), not the page's one filled job. */
+		tone?: 'primary' | 'secondary';
+		/** The `lead` sits left of the buttons on one row (a meter and a state beside a small
+		 *  button) instead of on a line above them. */
+		beside?: boolean;
 		/** From 1024px: a sticky foot, a static row, or nothing. */
 		desktop?: 'foot' | 'inline' | 'hide';
 		/** `xl`: the live and station buttons (56px, 64px in Large text). */
@@ -57,7 +69,7 @@
 	/** The buttons cannot share one line: primary at the bottom, the rest above. */
 	let stacked = $state(false);
 
-	const shown = $derived(!!primary && !hidden && !dup && !bulk.active);
+	const shown = $derived((!!primary || !!status) && !hidden && !dup && !bulk.active);
 	// The reason a disabled primary gives takes the note's place: touch has no tooltip.
 	const line = $derived(
 		primary?.disabled && primary.disabledReason ? primary.disabledReason : note
@@ -95,13 +107,13 @@
 	$effect(() => {
 		const node = el;
 		const r = row;
-		if (!node || !r || !shown) return;
+		if (!node || !shown) return;
 		const root = document.documentElement;
 		const fit = () => {
 			const fixed = getComputedStyle(node).position === 'fixed';
 			root.style.setProperty('--action-clear', fixed ? `${node.offsetHeight}px` : '0px');
-			const btns = Array.from(r.querySelectorAll(':scope > .btn'));
-			if (btns.length < 2 || !fixed) {
+			const btns = Array.from(r?.querySelectorAll(':scope > .btn') ?? []);
+			if (!r || btns.length < 2 || !fixed) {
 				stacked = false;
 				return;
 			}
@@ -124,13 +136,14 @@
 	<ActionButton action={a} {variant} size="lg" hold={busy && !a.busy} />
 {/snippet}
 
-{#if shown && primary}
+{#if shown}
 	<div
 		bind:this={el}
 		class="ab {desktop} {size}"
 		class:bare
 		class:stacked
 		class:solo={!secondary && !back}
+		class:beside={beside && !!lead}
 		role="region"
 		aria-label={label}
 	>
@@ -140,11 +153,15 @@
 				<p class="note" aria-live="polite">{line ?? ''}</p>
 			</div>
 		{/if}
-		<div class="row" bind:this={row}>
-			{#if back}{@render btn(back, 'quiet')}{/if}
-			{#if secondary}{@render btn(secondary, 'secondary')}{/if}
-			{@render btn(primary, 'primary')}
-		</div>
+		{#if status}
+			<div class="row status">{@render status()}</div>
+		{:else if primary}
+			<div class="row" bind:this={row}>
+				{#if back}{@render btn(back, 'quiet')}{/if}
+				{#if secondary}{@render btn(secondary, 'secondary')}{/if}
+				{@render btn(primary, tone)}
+			</div>
+		{/if}
 	</div>
 {/if}
 
@@ -210,9 +227,37 @@
 	.row > :global(.btn) {
 		flex: 0 0 auto;
 	}
-	.row > :global(.btn.primary) {
+	.row > :global(.btn:last-child) {
 		flex: 1 1 0;
 		min-width: 0;
+	}
+	.row.status {
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+	}
+	/* Lead beside the buttons: the lead takes the room, the button keeps its own width. */
+	.ab.beside {
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+	}
+	.ab.beside .top {
+		overflow: hidden;
+	}
+	.ab.beside .lead {
+		flex: 1 1 0;
+		min-width: 0;
+	}
+	.ab.beside .lead > :global(*) {
+		flex: 1 1 0;
+		min-width: 0;
+	}
+	.ab.beside .row > :global(.btn:last-child) {
+		flex: 0 0 auto;
+	}
+	.xl .row.status {
+		min-height: var(--btn-h-xl);
 	}
 	.xl .row > :global(.btn) {
 		min-height: var(--btn-h-xl);
@@ -228,7 +273,7 @@
 	.ab.stacked .row > :global(.btn.quiet) {
 		flex: 0 0 auto;
 	}
-	.ab.stacked .row > :global(.btn.primary) {
+	.ab.stacked .row > :global(.btn:last-child) {
 		flex: 1 0 100%;
 	}
 	:global(:root[data-text='large']) .ab:not(.solo) .row {
@@ -240,7 +285,7 @@
 	:global(:root[data-text='large']) .ab:not(.solo) .row > :global(.btn.quiet) {
 		flex: 0 0 auto;
 	}
-	:global(:root[data-text='large']) .ab:not(.solo) .row > :global(.btn.primary) {
+	:global(:root[data-text='large']) .ab:not(.solo) .row > :global(.btn:last-child) {
 		flex: 1 0 100%;
 	}
 	@media (min-width: 1024px) {
@@ -272,9 +317,9 @@
 			grid-column: 2;
 			justify-content: flex-end;
 		}
-		.row > :global(.btn.primary),
+		.row > :global(.btn:last-child),
 		:global(:root[data-text='large']) .ab:not(.solo) .row > :global(.btn),
-		:global(:root[data-text='large']) .ab:not(.solo) .row > :global(.btn.primary) {
+		:global(:root[data-text='large']) .ab:not(.solo) .row > :global(.btn:last-child) {
 			flex: 0 0 auto;
 		}
 		:global(:root[data-text='large']) .ab:not(.solo) .row {
