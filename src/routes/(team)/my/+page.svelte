@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dashBuild } from '#lib/dash-build.js';
 	import { can } from '#lib/capabilities.js';
 	// My Sundays: one lead, the next shift (NextShift: when, arrive by, job, the answer, how ready
 	// you are, who is beside you and the ways into the day), then "Your next Sundays", Pending and
@@ -37,6 +38,8 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	// Builds in on the first visit this session (DESIGN.md "Dashboards build in").
+	dashBuild();
 	const s = $derived(data.sundays);
 	let now = $state(new Date());
 	// The first Sunday on the rota for you, and its services (for the live/next lamp).
@@ -321,7 +324,7 @@
 	     shift and the Sundays on the left; "Get set up" on top, then what needs you, fixes and
 	     your path on the right. -->
 		<div class="my">
-			<div class="mainc">
+			<div class="mainc build">
 				<div class="b-lead">
 					{#if shadow}
 						<ShadowHero plan={shadow} daysTo={shadowDays} />
@@ -395,7 +398,7 @@
 						</Card>
 					</div>{/if}
 			</div>
-			<div class="sidec">
+			<div class="sidec build">
 				<!-- Last on a phone, on top of the right column from 1024px. -->
 				{#if showFirst && !welcome}<div class="b-first" data-tour="first-run">
 						<FirstRunCard state={data.firstRun} calendar={data.calendar} />

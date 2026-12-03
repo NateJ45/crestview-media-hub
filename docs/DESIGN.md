@@ -666,6 +666,38 @@ pages get it for free; no page invents its own durations.
 keeps opacity fades only: thumbs and rows do not travel. Page changes, sheets, menus, toasts,
 board card moves (`cardCrossfade`, `listFlip`) and `Collapse` already followed these rules.
 
+### Dashboards build in (2026-12-02)
+
+The four dashboards, `/admin` (Today), `/my`, Insights (`/admin/report`) and Rota health
+(`/admin/health`), build in on the **first visit of a session** and are simply there after that.
+
+- **Who decides.** `BUILD_PAGES` in `src/lib/motion.ts`. On a full page load the inline script in
+  `app.html` decides before first paint (same list, `BUILD_MS`, `hub-built:<path>` in
+  sessionStorage; `motion.spec.ts` keeps them equal); on a navigation inside the app the page calls
+  `dashBuild()` (`src/lib/dash-build.ts`) at the top of its script. Either way `<html>` gets
+  `data-build="in"` (first visit) or `"still"` (seen this session, a view-tab change, a
+  back/forward load, reduced motion), and `in` settles to `still` after `BUILD_MS` (1.8s). Leaving
+  for another page clears it, so other pages keep their own motion.
+- **What moves, `in` only.** Each child of a top-level `.dash` grid (or a `.build` column, as on
+  `/my`) rises 14px and fades over `--build-rise` (440ms), 60ms apart, capped at the eighth, and
+  hands its start to everything inside as `--bd`. Inside a card the data starts `--build-data`
+  (160ms) later and runs over `--build-draw` (680ms): `AreaChart` draws its line and fill from the
+  left (a clip-path, so the stroke keeps its width) and each point lands as the line reaches it;
+  `BarChart` bars grow from the baseline in turn; `DumbbellChart` bars stretch row by row, then the
+  dot lands; `Ring` and `Meter` sweep their arc; `SegMeter` lights segment by segment (its plain bar
+  grows from the left); `KpiStrip` cells rise one after another and the numbers count up
+  (`countUp` waits for its card, then counts from 0). Nested grids ride with their card, no second
+  stagger.
+- **`still`** turns every entrance off in those components (no sweep, no count, no fade): the
+  page is drawn at once. Value changes later still animate (`countUp`, the stroke transition).
+- **Never waits.** Fill mode is `backwards` only, so nothing keeps a transform after it lands and
+  a menu or sheet inside a card is never mispositioned; the whole build is done inside about 1.5s;
+  reduced motion is always `still`; without script the CSS animations still finish on their own.
+- **Adding a dashboard:** put its path in `BUILD_PAGES` and the `app.html` list, call
+  `dashBuild()`, and lay it out as a `.dash` (or mark its card columns `.build`, never nested).
+  A new chart reads `--bd` and `--build-data` under `:global(html[data-build='in'])` and switches
+  its entrance off under `still`.
+
 ## Components (`src/lib/components/ui/`)
 
 Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.js';`
@@ -809,7 +841,8 @@ entries. An icon and its hue always sit beside a word.
 ## Dashboard grid and card header
 
 `.dash` is a 12-column grid with `--gutter` gaps and rows that stretch, so cards side by side are
-the same height (push a footer down with `margin-top: auto`). Each child spans columns: `s-3`...`s-12`
+the same height (push a footer down with `margin-top: auto`). On the four dashboards its cards
+build in once a session ("Dashboards build in" under Motion). Each child spans columns: `s-3`...`s-12`
 from 1280px (`s-3` KPI tiles, `s-4`/`s-5` side cards, `s-7`/`s-8` charts), `m-6` or `m-12` from 640 to
 1279px, `p-6` on phones (two KPI tiles side by side; the rest full width). No class spans all 12.
 `.dash-col` stacks cards in one cell (the last grows to the row's height). `s-first` lifts a card
