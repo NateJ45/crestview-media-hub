@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The body of the youth OK-to-post list (`/my/social/ok-list`; README "Youth account",
-	// DESIGN.md "Social desk"). The live list on the left, Add someone and the ended entries on the
-	// right. A first name and the hub's reference only: no surname, contact details or birthday.
+	// DESIGN.md "Social desk"). The live list on the left, Add someone on the right, the ended entries
+	// under the live list. A first name and the hub's reference only: no surname, contact details or birthday.
 	// Ending needs a reason and never deletes. Youth approvers change it; everyone else who can
 	// open the page only reads it.
 	import { enhance, type SubmitFunction } from '$app/forms';
@@ -59,64 +59,82 @@
 {/if}
 
 <div class="grid">
-	<Card title="On the list" titleId="ok-live" sem="social-youth" level={2}>
-		{#if live.length === 0}
-			<EmptyState title="Nobody yet" icon="user" compact>
-				Add a young person here once their guardian's permission form is on file. Until then, keep
-				their face out of youth posts.
-			</EmptyState>
-		{:else}
-			<ul class="rows" aria-labelledby="ok-live">
-				{#each live as e (e.id)}
-					<li class="row">
-						<div class="who">
-							<strong>{e.firstName}</strong>
-							<span class="ref">{e.id}</span>
-							<span class="meta">Added by {e.by}, {when(e.at)}. {posts(e.posts)}.</span>
-						</div>
-						{#if canManage}
-							{#if ending === e.id}
-								<form method="POST" action="?/end" use:enhance={run} class="end">
-									<Hidden fields={{ id: e.id }} />
-									<Field
-										label="Why it ends"
-										id="ok-reason-{e.id}"
-										name="reason"
-										type="select"
-										bind:value={reason}
-										options={[
-											{ value: '', label: 'Pick why' },
-											...reasons.map((r) => ({ value: r.key, label: r.label }))
-										]}
-									/>
-									<div class="acts">
-										<Button {busy} variant="secondary" disabled={!reason}>End it</Button>
-										<Button
-											type="button"
-											variant="quiet"
-											onclick={() => ((ending = null), (reason = ''))}
-										>
-											Keep
-										</Button>
-									</div>
-								</form>
-							{:else}
-								<Button
-									type="button"
-									variant="quiet"
-									size="sm"
-									aria-label="End {e.firstName} ({e.id})"
-									onclick={() => ((ending = e.id), (reason = ''))}
-								>
-									End
-								</Button>
+	<div class="side">
+		<Card title="On the list" titleId="ok-live" sem="social-youth" level={2}>
+			{#if live.length === 0}
+				<EmptyState title="Nobody yet" icon="user" compact>
+					Add a young person here once their guardian's permission form is on file. Until then, keep
+					their face out of youth posts.
+				</EmptyState>
+			{:else}
+				<ul class="rows" aria-labelledby="ok-live">
+					{#each live as e (e.id)}
+						<li class="row">
+							<div class="who">
+								<strong>{e.firstName}</strong>
+								<span class="ref">{e.id}</span>
+								<span class="meta">Added by {e.by}, {when(e.at)}. {posts(e.posts)}.</span>
+							</div>
+							{#if canManage}
+								{#if ending === e.id}
+									<form method="POST" action="?/end" use:enhance={run} class="end">
+										<Hidden fields={{ id: e.id }} />
+										<Field
+											label="Why it ends"
+											id="ok-reason-{e.id}"
+											name="reason"
+											type="select"
+											bind:value={reason}
+											options={[
+												{ value: '', label: 'Pick why' },
+												...reasons.map((r) => ({ value: r.key, label: r.label }))
+											]}
+										/>
+										<div class="acts">
+											<Button {busy} variant="secondary" disabled={!reason}>End it</Button>
+											<Button
+												type="button"
+												variant="quiet"
+												onclick={() => ((ending = null), (reason = ''))}
+											>
+												Keep
+											</Button>
+										</div>
+									</form>
+								{:else}
+									<Button
+										type="button"
+										variant="secondary"
+										size="sm"
+										aria-label="End {e.firstName} ({e.id})"
+										onclick={() => ((ending = e.id), (reason = ''))}
+									>
+										End
+									</Button>
+								{/if}
 							{/if}
-						{/if}
-					</li>
-				{/each}
-			</ul>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</Card>
+
+		{#if ended.length}
+			<Card title="Ended" titleId="ok-ended" sem="social-youth" level={2}>
+				<ul class="rows" aria-labelledby="ok-ended">
+					{#each ended as e (e.id)}
+						<li class="row">
+							<div class="who">
+								<strong>{e.firstName}</strong>
+								<span class="ref">{e.id}</span>
+								<span class="meta">{endWords(e.reason) || 'Ended'}. {e.by}, {when(e.at)}.</span>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</Card>
 		{/if}
-	</Card>
+	</div>
 
 	<div class="side">
 		{#if canManage}
@@ -149,22 +167,6 @@
 		{:else}
 			<Card title="Who changes it" titleId="ok-who" sem="social-youth" level={2}>
 				<p class="quiet">Youth approvers add and end entries. You can see the list.</p>
-			</Card>
-		{/if}
-
-		{#if ended.length}
-			<Card title="Ended" titleId="ok-ended" sem="social-youth" level={2}>
-				<ul class="rows" aria-labelledby="ok-ended">
-					{#each ended as e (e.id)}
-						<li class="row">
-							<div class="who">
-								<strong>{e.firstName}</strong>
-								<span class="ref">{e.id}</span>
-								<span class="meta">{endWords(e.reason) || 'Ended'}. {e.by}, {when(e.at)}.</span>
-							</div>
-						</li>
-					{/each}
-				</ul>
 			</Card>
 		{/if}
 	</div>

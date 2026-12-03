@@ -61,9 +61,9 @@
 				Save who is in it
 			</Button>
 		</form>
-		<p class="quiet">
-			<a href="/my/social/ok-list">Open the OK to post list</a>
-		</p>
+		<Button href="/my/social/ok-list" variant="quiet" size="sm" icon="arrow-right">
+			Open the OK to post list
+		</Button>
 	{/if}
 </Card>
 

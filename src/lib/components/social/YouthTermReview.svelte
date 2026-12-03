@@ -99,6 +99,7 @@
 				id="term-well"
 				name="wentWell"
 				type="textarea"
+				rows={3}
 				bind:value={wentWell}
 				max={textMax}
 				optional
@@ -109,6 +110,7 @@
 				id="term-change"
 				name="change"
 				type="textarea"
+				rows={3}
 				bind:value={change}
 				max={textMax}
 				optional
@@ -157,7 +159,7 @@
 	}
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: var(--gutter);
 	}
 	.reasons {
