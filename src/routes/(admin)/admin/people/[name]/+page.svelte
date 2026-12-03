@@ -37,6 +37,9 @@
 	import PersonCourses from '#lib/components/courses/PersonCourses.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
 	import { longDate } from '#lib/team.js';
+	import { signedOffWords, signOffEffect } from '#lib/signoff-words.js';
+	import { postAction } from '#lib/forms/enhance.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import AdminHeader from '../../AdminHeader.svelte';
 	import { fmtAgo } from '../../format.js';
 	import type { PageProps } from './$types';
@@ -94,11 +97,13 @@
 	let signOpen = $state(false);
 	// The newest Sunday they could have served starts chosen (the list is newest first).
 	let signSunday = $state('');
+	let signNote = $state('');
 	const signing = $derived(path.steps.find((s) => s.id === signId) ?? null);
 	const signNumber = $derived(path.steps.findIndex((s) => s.id === signId) + 1);
 	function openSign(id: string) {
 		signId = id;
 		signSunday = data.sundays[0] ?? '';
+		signNote = '';
 		signOpen = true;
 	}
 	function openNext() {
@@ -107,8 +112,32 @@
 		openSign(nextStep.id);
 	}
 
+	// What the sheet says will happen, from the same rule the server applies (matrixAfterSignOff).
+	const signEffect = $derived(
+		signing
+			? signOffEffect({
+					person: data.person.rota,
+					job: path.label,
+					level: path.level,
+					kind: signing.kind
+				})
+			: ''
+	);
+
+	// After "Sign off": a toast with Undo, which calls the page's existing ?/undo action (the
+	// only way a sign-off is taken back). The Training tab is never lowered, so Undo only
+	// clears the step.
+	function toastSignOff(jobKey: string, stepId: string, number: number) {
+		toast.show({
+			message: signedOffWords(number, data.person.rota),
+			tone: 'ok',
+			duration: 10000,
+			undo: () => postAction(`${page.url.pathname}?/undo`, { job: jobKey, step: stepId })
+		});
+	}
+
 	let busy = $state<string | null>(null);
-	const done = (id: string) => {
+	const done = (id: string, onOk?: () => void) => {
 		busy = id;
 		return async ({
 			update,
@@ -118,6 +147,7 @@
 			result: { type: string };
 		}) => {
 			await update({ reset: false });
+			if (result.type === 'success') onOk?.();
 			if (result.type === 'success' && id === signId) signOpen = false;
 			busy = null;
 		};
@@ -471,14 +501,17 @@
 	</div>
 {/if}
 
-<Sheet bind:open={signOpen} title="Sign off a Sunday step">
+<Sheet bind:open={signOpen} title="Sign off a Sunday step" dirty={signNote.trim() !== ''}>
 	{#if signing}
 		<form
 			id="signoff-form"
 			class="stack"
 			method="POST"
 			action="?/signOff"
-			use:enhance={() => done(signing.id)}
+			use:enhance={() => {
+				const [jobKey, stepId, number] = [path.job, signing.id, signNumber];
+				return done(signing.id, () => toastSignOff(jobKey, stepId, number));
+			}}
 		>
 			<input type="hidden" name="job" value={path.job} />
 			<input type="hidden" name="step" value={signing.id} />
@@ -501,11 +534,15 @@
 				required
 				options={data.sundays.map((d) => ({ value: d, label: longDate(d) }))}
 			/>
-			<Field id="sign-note" label="Note" name="note" maxlength={200} optional />
-			<p class="adm-muted">
-				Only sign off what you saw happen. It moves their training up on the rota Sheet, never down,
-				and you can take it back here.
-			</p>
+			<Field
+				id="sign-note"
+				label="Note"
+				name="note"
+				maxlength={200}
+				optional
+				bind:value={signNote}
+			/>
+			<p class="adm-muted">{signEffect}</p>
 		</form>
 	{/if}
 	{#snippet footer()}

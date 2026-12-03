@@ -44,7 +44,7 @@
 	{/each}
 {/if}
 
-<Sheet bind:open title="Start calling?">
+<Sheet bind:open title="Start calling?" width="narrow">
 	{#if asking}
 		<p>
 			You will call the {name(asking)} service. Everyone's screens follow your Go until the last item

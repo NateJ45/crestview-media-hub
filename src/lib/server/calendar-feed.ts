@@ -286,8 +286,13 @@ const stampOf = (now: Date) =>
 		.replace(/[-:]/g, '')
 		.replace(/\.\d+Z$/, 'Z');
 
-/** One meeting as a download ("Add to my calendar"). */
-export function meetingCalendar(m: Meeting, now = new Date()): string {
+/** One VEVENT as a whole calendar file (a download). `build` gets the stamp; null stays null. */
+export function oneEventCalendar(
+	build: (stamp: string) => string | null,
+	now = new Date()
+): string | null {
+	const event = build(stampOf(now));
+	if (!event) return null;
 	return [
 		'BEGIN:VCALENDAR',
 		'VERSION:2.0',
@@ -295,12 +300,17 @@ export function meetingCalendar(m: Meeting, now = new Date()): string {
 		'CALSCALE:GREGORIAN',
 		'METHOD:PUBLISH',
 		...NEW_YORK,
-		...meetingEvent(m, stampOf(now)).split('\r\n'),
+		...event.split('\r\n'),
 		'END:VCALENDAR',
 		''
 	]
 		.map(fold)
 		.join('\r\n');
+}
+
+/** One meeting as a download ("Add to my calendar"). */
+export function meetingCalendar(m: Meeting, now = new Date()): string {
+	return oneEventCalendar((stamp) => meetingEvent(m, stamp), now) ?? '';
 }
 
 /** The meetings a person's feed carries: the ones meant for them, less any they declined,

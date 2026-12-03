@@ -9,19 +9,20 @@ import {
 	type SlotKey,
 	type Training
 } from '#lib/rota-types.js';
-import { SLOT_INFO, type TrainingJob } from '#lib/admin-info.js';
+import { SLOT_INFO } from '#lib/admin-info.js';
+import {
+	SLOT_TRAINING,
+	isAway,
+	isBusy,
+	mayCover,
+	monthDaysOf,
+	monthKey,
+	monthMax,
+	overMonthly
+} from '#lib/slot-warnings.js';
 
-/** Which Training column covers each Schedule slot. */
-export const SLOT_TRAINING: Record<SlotKey, TrainingJob> = {
-	tradStream: 'stream',
-	tradSound: 'sound',
-	tradPro: 'pro',
-	tradCamera: 'camera',
-	contSound: 'sound',
-	contPro: 'pro',
-	photo: 'photo',
-	video: 'video'
-};
+// The rules for who is left out live in slot-warnings.ts, shared with the Schedule's warnings.
+export { SLOT_TRAINING };
 
 export interface Candidate {
 	/** Rota name, as the Schedule uses it. */
@@ -102,27 +103,18 @@ export function fillCandidates(
 		training.find((t) => t.name === p.full) ?? training.find((t) => t.name === p.rota);
 	const load = new Map<string, number>();
 	// Sundays served per person per month ("rota:yyyy-MM"), for the Roster's "up to N a month".
-	const monthDays = new Map<string, Set<string>>();
+	const monthDays = monthDaysOf(services);
 	for (const s of services)
 		for (const k of SLOT_KEYS) {
 			const v = s.slots[k];
-			if (!v) continue;
-			load.set(v, (load.get(v) ?? 0) + 1);
-			const key = `${v}:${s.date.slice(0, 7)}`;
-			if (!monthDays.has(key)) monthDays.set(key, new Set());
-			monthDays.get(key)!.add(s.date);
+			if (v) load.set(v, (load.get(v) ?? 0) + 1);
 		}
 	/** Already serving their monthly maximum of Sundays (counting the rows given). */
-	const full = (p: Person, date: string) => {
-		const most = Number.parseInt(p.maxPerMonth, 10);
-		if (!Number.isFinite(most) || most <= 0) return false;
-		const days = monthDays.get(`${p.rota}:${date.slice(0, 7)}`);
-		return !!days && !days.has(date) && days.size >= most;
-	};
+	const full = (p: Person, date: string) =>
+		overMonthly(monthMax(p.maxPerMonth), monthDays.get(monthKey(p.rota, date)), date);
 
 	const out: FillSlot[] = [];
 	for (const s of services) {
-		const busy = new Set(SLOT_KEYS.map((k) => s.slots[k]).filter(Boolean));
 		// Only the six service jobs can be open: an empty Photo or Video is nobody doing it, not a gap,
 		// unless a cover search names it (`alsoOpen`).
 		for (const k of SLOT_KEYS) {
@@ -132,10 +124,10 @@ export function fillCandidates(
 			const job = info.job.toLowerCase();
 			const candidates: Candidate[] = [];
 			for (const p of onRota) {
-				if (busy.has(p.rota) || s.away.includes(p.rota)) continue;
+				if (isBusy(s, p.rota) || isAway(s, p.rota)) continue;
 				if (full(p, s.date)) continue;
 				const level = trainingFor(p)?.[SLOT_TRAINING[k]];
-				if (level !== 'Trained' && level !== 'Training') continue;
+				if (!mayCover(level)) continue;
 				if (p.prefs.never.toLowerCase().includes(job)) continue;
 				const fit = serviceFit(p.services, info.service);
 				if (fit === 'no') continue;
@@ -145,8 +137,8 @@ export function fillCandidates(
 					backup: fit === 'backup',
 					load: load.get(p.rota) ?? 0,
 					beside: level === 'Training',
-					monthAfter: (monthDays.get(`${p.rota}:${s.date.slice(0, 7)}`)?.size ?? 0) + 1,
-					monthMax: Math.max(0, Number.parseInt(p.maxPerMonth, 10) || 0),
+					monthAfter: (monthDays.get(monthKey(p.rota, s.date))?.size ?? 0) + 1,
+					monthMax: monthMax(p.maxPerMonth),
 					lastServed: history.lastServed.get(p.rota) ?? null,
 					offered: history.offers.get(p.rota) ?? 0
 				});

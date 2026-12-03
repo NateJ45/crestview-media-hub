@@ -53,6 +53,9 @@
 				? `${plural(helper.open, 'open job')}, ${helper.suggested} with a suggestion. Nothing is saved until you accept it.`
 				: 'Nothing is open in these weeks.'}
 		</p>
+		<p class="writes">
+			Planning a whole quarter? Make a draft below, look it over, then copy it in.
+		</p>
 		{#if canEdit && helper.suggested}
 			<p class="writes">
 				Accept puts the name straight into the rota Sheet. You can change it afterwards in the

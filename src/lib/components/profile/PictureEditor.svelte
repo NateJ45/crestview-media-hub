@@ -182,6 +182,7 @@
 					<Button type="submit" variant="quiet" busy={removing}>Remove my picture</Button>
 				</form>
 			{/if}
+			<p class="note">JPEG, PNG or WebP, up to 20 MB. It is cropped to a square.</p>
 			<p class="note">Only signed-in team members see it. It never goes on the public site.</p>
 		</div>
 	</div>

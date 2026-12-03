@@ -10,10 +10,9 @@
 		DataTable,
 		EmptyState,
 		Field,
+		FilterBar,
 		Hidden,
-		Segmented,
-		Sheet,
-		Toolbar
+		Sheet
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
@@ -44,6 +43,18 @@
 
 	let show = $state('all');
 	let q = $state('');
+	const showWords: Record<string, string> = { on: 'On rota', off: 'Not on rota' };
+	// What is in force, as removable chips under the toolbar (with Clear and the result count).
+	const applied = $derived([
+		...(show !== 'all'
+			? [{ key: 'show', label: showWords[show] ?? show, onremove: () => (show = 'all') }]
+			: []),
+		...(q.trim() ? [{ key: 'q', label: `Name: ${q.trim()}`, onremove: () => (q = '') }] : [])
+	]);
+	const clearAll = () => {
+		show = 'all';
+		q = '';
+	};
 	const onRota = $derived(data.people.filter((p) => p.status === 'On rota'));
 	const list = $derived(
 		data.people.filter((p) => {
@@ -166,17 +177,13 @@
 	}
 </script>
 
+<!-- The one filled primary: docks by the thumb on a phone, at the right of the title from 640px. -->
 <AdminHeader
 	status={data.people.length
-		? `${list.length} of ${plural(data.people.length, 'person', 'people')} shown. Phone numbers stay in the Sheet.`
+		? `${plural(data.people.length, 'person', 'people')} on the Roster. Phone numbers stay in the Sheet.`
 		: 'Phone numbers stay in the Sheet.'}
->
-	{#snippet actions()}
-		{#if data.canEdit}
-			<Button type="button" icon="plus" onclick={openAdd}>Add someone</Button>
-		{/if}
-	{/snippet}
-</AdminHeader>
+	primary={data.canEdit ? { label: 'Add someone', icon: 'plus', onclick: openAdd } : undefined}
+/>
 
 {#if flash?.ok && flash.message}
 	<Notice>{flash.message} The page catches up with the Sheet in a few seconds.</Notice>
@@ -195,30 +202,31 @@
 		caption="People on the Roster"
 	>
 		{#snippet toolbar()}
-			<Toolbar tour="list-tools" label="Find people">
-				{#snippet start()}
-					<Segmented
-						name="roster-show"
-						legend="Who to show"
-						bind:value={show}
-						options={[
-							{ value: 'all', label: `All (${data.people.length})` },
-							{ value: 'on', label: `On rota (${onRota.length})` },
-							{ value: 'off', label: `Not on rota (${data.people.length - onRota.length})` }
-						]}
-					/>
-				{/snippet}
-				{#snippet search()}
-					<Field
-						id="roster-q"
-						label="Find a name"
-						hideLabel
-						placeholder="Find a name"
-						type="search"
-						bind:value={q}
-					/>
-				{/snippet}
-			</Toolbar>
+			<FilterBar
+				tour="list-tools"
+				label="Find people"
+				searchLabel="Find a name"
+				placeholder="Find a name"
+				bind:q
+				filters={[
+					{
+						key: 'show',
+						label: 'Show',
+						any: `Everyone (${data.people.length})`,
+						value: show === 'all' ? '' : show,
+						onpick: (v) => (show = v || 'all'),
+						options: [
+							{ value: 'on', label: 'On rota', count: onRota.length },
+							{ value: 'off', label: 'Not on rota', count: data.people.length - onRota.length }
+						]
+					}
+				]}
+				{applied}
+				onclear={clearAll}
+				count={applied.length
+					? `${list.length} of ${plural(data.people.length, 'person', 'people')}`
+					: undefined}
+			/>
 		{/snippet}
 		{#snippet cell(p, col)}
 			{#if col.key === 'status'}

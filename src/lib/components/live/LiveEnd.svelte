@@ -35,7 +35,7 @@
 	<Button variant="quiet" size="sm" icon="close" onclick={() => (open = true)}>End service</Button>
 {/if}
 
-<Sheet bind:open title="End the service?">
+<Sheet bind:open title="End the service?" width="narrow">
 	<p>
 		This finishes the call for everyone. The timeline and the show report are kept, and you can take
 		it back for two minutes.
