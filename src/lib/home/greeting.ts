@@ -2,7 +2,7 @@
 // stand. Always drawn. Pure.
 import { plural } from '#lib/format.js';
 import { CHURCH_TZ } from '#lib/service-status.js';
-import { daysBetween, dayDate, timeWords } from '#lib/team.js';
+import { daysBetween, dayDate, longDate, timeWords } from '#lib/team.js';
 import { hasSundays } from './persona.js';
 import type { HomeInput, ModuleDef, Persona } from './types.js';
 
@@ -24,7 +24,13 @@ function jobsWords(roles: readonly string[]): string {
 	return r.length > 1 ? `${r.slice(0, -1).join(', ')} and ${r[r.length - 1]}` : (r[0] ?? '');
 }
 
-/** The one line under the hello. Calm: nothing here is a gap or a count of what is undone. */
+const nbsp = (t: string) => t.replace(/ /g, ' ');
+
+/**
+ * The one line under the hello: where things truly stand. A job this week says when; a job
+ * further off says "Next: ..." with the full date; "Nothing on" only when nothing is ahead.
+ * Calm: nothing here is a gap or a count of what is undone.
+ */
 export function greetingLine(i: HomeInput, persona: Persona): string {
 	const { data, person } = i;
 	if (data.live) return 'A service is on now.';
@@ -32,22 +38,24 @@ export function greetingLine(i: HomeInput, persona: Persona): string {
 	const n = data.next;
 	if (n) {
 		const days = daysBetween(data.today, n.date.slice(0, 10));
+		const when = days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `on ${dayDate(n.date)}`;
+		const at = n.time ? `, ${nbsp(timeWords(n.time))}` : '';
 		if (n.shadow) {
-			const when = days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `on ${dayDate(n.date)}`;
-			return `You're watching ${n.roles[0] ?? 'a Sunday'} ${when}.`;
+			const what = n.roles[0] ?? 'a Sunday';
+			return days <= 7
+				? `You're watching ${what} ${when}.`
+				: `Next: watching ${what}, ${longDate(n.date)}.`;
 		}
-		if (days <= 7) {
-			const when = days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `on ${dayDate(n.date)}`;
-			const at = n.time ? `, ${timeWords(n.time)}` : '';
-			return `You're on ${jobsWords(n.roles)} ${when}${at}.`;
-		}
+		return days <= 7
+			? `You're on ${jobsWords(n.roles)} ${when}${at}.`
+			: `Next: ${jobsWords(n.roles)}, ${longDate(n.date)}${at}.`;
 	}
 	if (!hasSundays(person) && persona !== 'coordinator' && persona !== 'other') {
 		// A social poster, or a youth creator: the desk is their week.
 		if (data.deskPosts > 0) return `${plural(data.deskPosts, 'post')} on the desk this week.`;
 		return 'The desk is quiet this week.';
 	}
-	return 'Nothing on for you this week.';
+	return 'Nothing on the rota for you right now.';
 }
 
 export const greeting: ModuleDef = {

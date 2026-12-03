@@ -1,18 +1,23 @@
 <script lang="ts">
-	// The home base (docs/TEAMS-PLAN.md "Home base", DESIGN.md "Home modules"): one headed Card
-	// per module on the 12-column `.dash` grid, in the order `modulesFor` gives. Desktop: the
-	// greeting and the next Sunday side by side, then the rest; phone: one column in that
-	// order. The cards that need page state (the next Sunday and what to do, the welcome
-	// panel, "Get set up") arrive as snippets, so this stays a drawing of plain module views.
-	// A later module (resume, note, invite, Sunday mode) adds a `{:else if}` block below.
+	// The home base (docs/TEAMS-PLAN.md "Home base", DESIGN.md "Home modules"). The greeting is
+	// the page header (a title and one true line, as Midday and Apple Fitness do), not a card.
+	// Under it, one headed Card per module on the 12-column grid, in the order `modulesFor`
+	// gives; `cellsFor` (src/lib/home/layout.ts) fills the rows, so DOM order is visual order and
+	// no row leaves a hole. The cards that need page state (the next Sunday and what to do, the
+	// welcome panel, "Get set up") arrive as snippets, so this stays a drawing of plain module
+	// views. A later module (resume, note, invite, Sunday mode) adds a `cellsFor` case and an
+	// `{:else if}` block below.
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
-	import { Card, ListRow, StatTile } from '#lib/components/ui/index.js';
-	import { helloFor, type HomeModule } from '#lib/home/index.js';
+	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
+	import { Card, ListRow } from '#lib/components/ui/index.js';
+	import { cellsFor, helloFor, type HomeModule } from '#lib/home/index.js';
 	import { shortDate } from '#lib/team.js';
 
 	let {
 		modules,
+		hasLater,
+		hasNeeds,
 		ticket,
 		needs,
 		later,
@@ -20,13 +25,17 @@
 		setUp
 	}: {
 		modules: HomeModule[];
+		/** The later Sundays, notes or path row have something to draw (else they ride in the ticket cell). */
+		hasLater: boolean;
+		/** Cover asks or open jobs have something to draw. */
+		hasNeeds: boolean;
 		/** Module 2, part one: the lead ticket (or the calm empty card). */
 		ticket: Snippet<[{ empty: boolean }]>;
-		/** Module 2, part two: cover asks and open jobs, under the greeting. */
+		/** Module 2, part two: cover asks and open jobs, a row of their own. */
 		needs: Snippet;
 		/** Module 2, part three: the later Sundays, notes and the path row. */
 		later: Snippet;
-		/** The newcomer welcome panel, under the greeting while someone is new. */
+		/** The newcomer welcome panel, under the header while someone is new. */
 		welcome: Snippet;
 		/** "Get set up" or the phone hint. */
 		setUp: Snippet<[card: 'card' | 'install']>;
@@ -38,14 +47,22 @@
 		hello = helloFor(new Date());
 	});
 
+	const find = <K extends HomeModule['view']['kind']>(kind: K) =>
+		modules
+			.map((m) => m.view)
+			.find((v): v is Extract<HomeModule['view'], { kind: K }> => v.kind === kind);
+	const greeting = $derived(find('greeting'));
+	const nextView = $derived(find('next'));
+	const newSince = $derived(find('new-since'));
+	const teamWeek = $derived(find('team-week'));
+	const together = $derived(find('together'));
+	const help = $derived(find('help'));
+	const setUpView = $derived(find('set-up'));
+	const cells = $derived(cellsFor(modules, { hasLater, hasNeeds }));
+
 	// "New since your last visit" moves forward when someone leaves home (a POST, once), never
 	// on a GET a prefetch could fire. Quiet = that visit had nothing new.
-	const quiet = $derived(
-		(() => {
-			const m = modules.find((x) => x.id === 'new-since');
-			return !m || (m.view.kind === 'new-since' && m.view.caughtUp);
-		})()
-	);
+	const quiet = $derived(!newSince || newSince.caughtUp);
 	onMount(() => {
 		let sent = false;
 		const leave = () => {
@@ -68,148 +85,193 @@
 		};
 	});
 
-	const hasNext = $derived(modules.some((x) => x.id === 'next'));
-	const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+	// A cleared picture that fails to load shows the drawn panel, never a blank tile.
+	let broken = $state<Set<string>>(new Set());
 	const spotsWords = (n: number) =>
 		n > 0 ? `${n} ${n === 1 ? 'spot' : 'spots'} open` : 'Spots filled';
 </script>
 
-<div class="dash home" data-tour="home">
-	{#each modules as m (m.id)}
-		{@const v = m.view}
-		{#if v.kind === 'greeting'}
-			<div class="dash-col greet m-12 {hasNext ? 's-5' : 's-12'}" data-tour="home-greeting">
-				<Card elevation="flat" pad="lg" label="Welcome">
-					<h1 class="hello">
-						{v.welcome ? 'Welcome' : (hello ?? v.hello)}{v.name ? `, ${v.name}` : ''}
-					</h1>
-					<p class="line">{v.line}</p>
-				</Card>
-				{#if v.welcome}{@render welcome()}{/if}
-				{#if hasNext}{@render needs()}{/if}
-			</div>
-		{:else if v.kind === 'next'}
-			<div class="dash-col m-12 s-7">{@render ticket({ empty: v.empty })}</div>
-			<div class="dash-col later m-12 s-7">{@render later()}</div>
-		{:else if v.kind === 'new-since'}
-			<Card
-				class="m-6 s-5"
-				sem="news"
-				title="New since your last visit"
-				pad={v.caughtUp ? 'line' : 'flush'}
-				tour="home-new-since"
-			>
-				{#if v.caughtUp}
-					<p class="quiet">All caught up.</p>
-				{:else}
-					<ul class="ui-list">
-						{#each v.items as it (it.kind + it.href + it.text)}
-							<ListRow sem={it.sem} title={it.text} href={it.href} />
-						{/each}
-					</ul>
-				{/if}
-			</Card>
-		{:else if v.kind === 'team-week'}
-			<Card class="m-12 s-8" sem="recap" title="Your team this week" pad="md" tour="home-team-week">
-				<div class="weeks">
-					{#each v.blocks as b (b.type)}
-						{#if b.type === 'recap'}
-							<section aria-label="Last Sunday">
-								<h3 class="sub">Last Sunday</h3>
-								<p class="body">
-									{b.served === 1 ? '1 person' : `${b.served} people`} served on {shortDate(
-										b.date
-									)}.
-									{#if b.own}<a href="/my/recap/{b.date}">See your part</a>{/if}
-								</p>
-							</section>
-						{:else if b.type === 'welcomed'}
-							<section aria-label="New to the team">
-								<h3 class="sub">New to the team</h3>
-								<p class="body">Welcome, {b.names.join(', ')}.</p>
-							</section>
-						{:else if b.type === 'posts'}
-							<section aria-label="Posts that went out">
-								<h3 class="sub">Went out this week</h3>
-								<ul class="tiles">
-									{#each b.posts as p (p.id)}
-										<li class="tile-post">
-											{#if p.picture}
-												<img src={p.picture.src} alt={p.picture.alt} loading="lazy" />
-											{/if}
-											<span>{p.title}</span>
-										</li>
-									{/each}
-								</ul>
-							</section>
-						{:else if b.type === 'photos'}
-							<section aria-label="Pictures cleared for public use">
-								<h3 class="sub">Cleared for public use</h3>
-								<ul class="tiles photos">
-									{#each b.photos as ph (ph.id)}
-										<li><img src={ph.src} alt={ph.alt} loading="lazy" /></li>
-									{/each}
-								</ul>
-							</section>
-						{:else if b.type === 'shoots'}
-							<section aria-label="Shoots coming up">
-								<h3 class="sub">Shoots coming up</h3>
-								<ul class="ui-list flat">
-									{#each b.shoots as s (s.id)}
-										<ListRow
-											sem="shoots"
-											title={s.title}
-											meta="{shortDate(s.date)}, {spotsWords(s.spots)}"
-											href="/my/shoots"
-										/>
-									{/each}
-								</ul>
-							</section>
+<div class="home-wrap" data-tour="home">
+	{#if greeting}
+		<header class="home-head" data-tour="home-greeting">
+			<h1 class="hello">
+				{greeting.welcome ? 'Welcome' : (hello ?? greeting.hello)}{greeting.name
+					? `, ${greeting.name}`
+					: ''}
+			</h1>
+			<p class="line">{greeting.line}</p>
+		</header>
+		{#if greeting.welcome}{@render welcome()}{/if}
+	{/if}
+
+	<div class="dash home">
+		{#each cells as c (c.key)}
+			<div class="dash-col cell" style="--d:{c.d}; --t:{c.t}">
+				{#if c.key === 'ticket'}
+					{@render ticket({ empty: nextView?.empty ?? false })}
+					{#if !hasLater}{@render later()}{/if}
+				{:else if c.key === 'later'}
+					{@render later()}
+				{:else if c.key === 'needs'}
+					<div class="needs">{@render needs()}</div>
+				{:else if c.key === 'new-since' && newSince}
+					<Card
+						sem="news"
+						title="New since your last visit"
+						pad={newSince.caughtUp ? 'line' : 'flush'}
+						tour="home-new-since"
+					>
+						{#if newSince.caughtUp}
+							<p class="quiet">All caught up.</p>
+						{:else}
+							<ul class="ui-list">
+								{#each newSince.items as it (it.kind + it.href + it.text)}
+									<ListRow sem={it.sem} title={it.text} href={it.href} />
+								{/each}
+							</ul>
 						{/if}
-					{/each}
-				</div>
-			</Card>
-		{:else if v.kind === 'together'}
-			<Card class="m-12 s-12" sem="year" title="This month, together" pad="md">
-				<div class="grid-stats">
-					{#each v.tiles as t (t.label)}
-						<StatTile label={cap(t.word)} value={t.value} />
-					{/each}
-				</div>
-			</Card>
-		{:else if v.kind === 'help'}
-			<Card class="m-6 s-4" sem="fixes" title="Something's wrong?" pad="flush">
-				<ul class="ui-list">
-					<ListRow
-						sem="act-report"
-						title="Get help now"
-						meta={v.cards > 0
-							? `${v.cards} quick ${v.cards === 1 ? 'card' : 'cards'}, the guides and the problem form`
-							: 'The guides and the problem form'}
-						href="/my/help"
-					/>
-				</ul>
-			</Card>
-		{:else if v.kind === 'set-up'}
-			<div class="m-12 s-6 setup" data-tour={v.card === 'card' ? 'first-run' : undefined}>
-				{@render setUp(v.card)}
+					</Card>
+				{:else if c.key === 'team-week' && teamWeek}
+					<Card sem="recap" title="Your team this week" pad="md" tour="home-team-week">
+						<div class="weeks">
+							{#each teamWeek.blocks as b (b.type)}
+								{#if b.type === 'recap'}
+									<section aria-label="Last Sunday">
+										<h3 class="sub">Last Sunday</h3>
+										<p class="body">
+											{b.served === 1 ? '1 person' : `${b.served} people`} served on {shortDate(
+												b.date
+											)}.
+											{#if b.own}<a href="/my/recap/{b.date}">See your part</a>{/if}
+										</p>
+									</section>
+								{:else if b.type === 'welcomed'}
+									<section aria-label="New to the team">
+										<h3 class="sub">New to the team</h3>
+										<p class="body">Welcome, {b.names.join(', ')}.</p>
+									</section>
+								{:else if b.type === 'posts'}
+									<section aria-label="Posts that went out">
+										<h3 class="sub">Went out this week</h3>
+										<ul class="tiles">
+											{#each b.posts as p (p.id)}
+												<li class="tile-post">
+													{#if p.picture}
+														<img src={p.picture.src} alt={p.picture.alt} loading="lazy" />
+													{/if}
+													<span>{p.title}</span>
+												</li>
+											{/each}
+										</ul>
+									</section>
+								{:else if b.type === 'photos'}
+									<section aria-label="Pictures cleared for public use">
+										<h3 class="sub">Cleared for public use</h3>
+										<ul class="tiles photos">
+											{#each b.photos as ph (ph.id)}
+												<li class="ph-tile">
+													<span class="ph-frame">
+														{#if broken.has(ph.id)}
+															<PhotoPlaceholder tone="photo" icon="camera" height="100%" />
+														{:else}
+															<img
+																src={ph.src}
+																alt={ph.alt}
+																loading="lazy"
+																onerror={() => (broken = new Set(broken).add(ph.id))}
+															/>
+														{/if}
+													</span>
+													<span class="ph-cap">{ph.alt}</span>
+												</li>
+											{/each}
+										</ul>
+									</section>
+								{:else if b.type === 'shoots'}
+									<section aria-label="Shoots coming up">
+										<h3 class="sub">Shoots coming up</h3>
+										<ul class="ui-list flat">
+											{#each b.shoots as s (s.id)}
+												<ListRow
+													sem="shoots"
+													title={s.title}
+													meta="{shortDate(s.date)}, {spotsWords(s.spots)}"
+													href="/my/shoots"
+												/>
+											{/each}
+										</ul>
+									</section>
+								{/if}
+							{/each}
+						</div>
+					</Card>
+				{:else if c.key === 'together' && together}
+					<Card sem="year" title="This month, together" pad="md">
+						<ul class="phrases">
+							{#each together.tiles as t (t.label)}
+								<li><strong>{t.value}</strong> <span>{t.word}</span></li>
+							{/each}
+						</ul>
+					</Card>
+				{:else if c.key === 'help' && help}
+					<Card sem="fixes" title="Something's wrong?" pad="flush">
+						<ul class="ui-list">
+							<ListRow
+								sem="act-report"
+								title="Get help now"
+								meta={help.cards > 0
+									? `${help.cards} quick ${help.cards === 1 ? 'card' : 'cards'}, the guides and the problem form`
+									: 'The guides and the problem form'}
+								href="/my/help"
+							/>
+						</ul>
+					</Card>
+				{:else if c.key === 'set-up' && setUpView}
+					<div class="setup" data-tour={setUpView.card === 'card' ? 'first-run' : undefined}>
+						{@render setUp(setUpView.card)}
+					</div>
+				{/if}
 			</div>
-		{/if}
-	{/each}
+		{/each}
+	</div>
 </div>
 
 <style>
-	.greet {
-		align-self: start;
+	.home-wrap {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gutter);
+		min-width: 0;
+		/* The phone tab bar is fixed: the last card clears it. */
+		padding-bottom: var(--s-4);
 	}
-	.greet > :last-child {
-		flex: none;
+	.home-head {
+		display: grid;
+		gap: var(--s-1);
+		min-width: 0;
 	}
-	.later:empty {
+	/* One grid, DOM order = visual order: each card says how wide it is from 640px. */
+	.home > .cell {
+		grid-column: span 12;
+	}
+	@media (min-width: 640px) and (max-width: 1279px) {
+		.home > .cell {
+			grid-column: span var(--t);
+		}
+	}
+	@media (min-width: 1280px) {
+		.home > .cell {
+			grid-column: span var(--d);
+		}
+	}
+	.needs {
+		display: grid;
+		gap: var(--gutter);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+		min-width: 0;
+	}
+	.needs > :global(div:not(:has(*))) {
 		display: none;
-	}
-	.home {
-		grid-auto-flow: dense;
 	}
 	.hello {
 		margin: 0;
@@ -220,7 +282,7 @@
 		text-wrap: balance;
 	}
 	.line {
-		margin: var(--s-2) 0 0;
+		margin: 0;
 		color: var(--ink2);
 		font-size: var(--t-lg);
 	}
@@ -234,7 +296,7 @@
 	}
 	@media (min-width: 640px) {
 		.weeks {
-			grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+			grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
 		}
 	}
 	.sub {
@@ -250,6 +312,23 @@
 	.body a {
 		color: var(--acc);
 		font-weight: 600;
+	}
+	.phrases {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-3) var(--s-6, 2rem);
+	}
+	.phrases strong {
+		font-size: var(--t-xl, 1.5rem);
+		font-variant-numeric: tabular-nums;
+		color: var(--ink);
+	}
+	.phrases span {
+		color: var(--ink2);
 	}
 	.tiles {
 		list-style: none;
@@ -276,14 +355,40 @@
 		overflow-wrap: anywhere;
 	}
 	.photos {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(7rem, 9rem));
 	}
-	.photos img {
-		width: 100%;
-		aspect-ratio: 1;
-		object-fit: cover;
-		border-radius: var(--r-md);
+	.ph-tile {
+		display: grid;
+		gap: var(--s-1);
+		min-width: 0;
+	}
+	.ph-frame {
 		display: block;
+		position: relative;
+		aspect-ratio: 4 / 3;
+		border-radius: var(--r-md);
+		overflow: hidden;
+		box-shadow: 0 0 0 1px var(--edge);
+	}
+	.ph-frame :global(img),
+	.ph-frame :global(.ph) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		min-height: 0;
+		object-fit: cover;
+		border-radius: 0;
+		display: block;
+	}
+	.ph-cap {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+		overflow: hidden;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
 	}
 	.setup {
 		min-width: 0;

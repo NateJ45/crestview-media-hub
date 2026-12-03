@@ -21,6 +21,8 @@
 	import { rise, vtName } from '#lib/motion.js';
 	import type { LampState } from '#lib/service-status.js';
 	import { longDate, withAmPm } from '#lib/team.js';
+	// A time stays whole ("11:00 am" never splits across lines).
+	const nbTime = (t: string) => withAmPm(t).replace(/ /g, ' ');
 	import type { WeekPhase } from '#lib/arrival.js';
 	import type { HereState } from '#lib/arrivals.js';
 	import type { MyJob, ReadyCard, SundayCard } from '#lib/server/team-sundays.js';
@@ -78,7 +80,7 @@
 			: null
 	);
 	const jobLine = (j: MyJob) =>
-		`${j.service}${j.time ? ` ${withAmPm(j.time)}` : ''}${j.also ? ` and ${withAmPm(j.also)}` : ''}, ${j.room}`;
+		`${j.service}${j.time ? ` ${nbTime(j.time)}` : ''}${j.also ? ` and ${nbTime(j.also)}` : ''}, ${j.room}`;
 
 	// The answer swaps one button for another, so focus would fall to the top of the page: it
 	// moves to the replacement, and the toast's live region says what happened. Only when focus
@@ -466,9 +468,13 @@
 		.job .sub {
 			min-width: 0;
 			flex: 1;
+			/* Two lines before any cut, so "Contemporary 9:00 am, Booth" is never "9:0...". */
 			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
+			display: -webkit-box;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow-wrap: anywhere;
 		}
 		.ready-bar,
 		.ready:has(> .ready-bar:only-child) {

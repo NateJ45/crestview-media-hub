@@ -1,6 +1,6 @@
 // Module 7, What we did together: a band of the team's month, counts only. Never who, never a
 // ranking, never a comparison with another month or team. A count of zero is not drawn (no
-// tile says "0 posts"); with no tile left the card is not drawn. Which counts show follows the
+// tile says "0 posts"); with fewer than two tiles left the card is not drawn. Which counts follow the
 // person's team (AV: Sundays and lessons; Creative: posts, shoots and lessons; a coordinator
 // sees them all). Pure.
 import { pluralWord } from '#lib/format.js';
@@ -17,7 +17,7 @@ const TILES = {
 	posts: (d: HomeData): Tile => ({
 		label: 'Posts',
 		value: d.together.posts,
-		word: `${pluralWord(d.together.posts, 'post')} out`
+		word: `${pluralWord(d.together.posts, 'post')} went out`
 	}),
 	shoots: (d: HomeData): Tile => ({
 		label: 'Shoots',
@@ -46,6 +46,7 @@ export const together: ModuleDef = {
 	build({ data }, persona) {
 		if (data.live) return null;
 		const tiles = WHICH[persona].map((k) => TILES[k](data)).filter((t) => t.value > 0);
-		return tiles.length ? { kind: 'together', tiles } : null;
+		// One lone count reads thin: the band needs two or more.
+		return tiles.length >= 2 ? { kind: 'together', tiles } : null;
 	}
 };

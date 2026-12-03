@@ -298,6 +298,8 @@
 	<div class="page-wrap page-col">
 		<HomeModules
 			modules={data.home.modules}
+			hasLater={!bare || !!data.path}
+			hasNeeds={data.requests.length > 0 || data.openJobs.length > 0}
 			ticket={ticketCard}
 			needs={needsCards}
 			later={laterCards}

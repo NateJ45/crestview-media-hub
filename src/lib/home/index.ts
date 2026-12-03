@@ -7,6 +7,7 @@ import type { HomeInput, HomeModule } from './types.js';
 
 export { personaOf, hasSundays } from './persona.js';
 export { helloFor } from './greeting.js';
+export { cellsFor, type PlacedCell, type LayoutFlags } from './layout.js';
 export type * from './types.js';
 
 export function modulesFor(input: HomeInput): HomeModule[] {

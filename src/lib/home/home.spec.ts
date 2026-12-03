@@ -233,12 +233,29 @@ describe('what each module says', () => {
 
 	it('names the job, the day and the time when there is one this week', () => {
 		const g = view(run(person([team('av', true)]), data({ next: SUNDAY })), 'greeting');
-		expect(g?.kind === 'greeting' && g.line).toBe("You're on Sound on Sun, Dec 6, 9:30 am.");
+		expect(g?.kind === 'greeting' && g.line).toBe("You're on Sound on Sun, Dec 6, 9:30\u00a0am.");
+	});
+
+	it('says "Next:" with the full date when the job is more than a week off', () => {
+		const far = { ...SUNDAY!, date: '2026-12-24', roles: ['Stream'] };
+		const g = view(run(person([team('av', true)]), data({ next: far })), 'greeting');
+		expect(g?.kind === 'greeting' && g.line).toBe(
+			'Next: Stream, Thursday, December 24, 9:30\u00a0am.'
+		);
+		const watch = { ...far, roles: ['Sound'], shadow: true, time: null };
+		const w = view(run(person([team('av', true)]), data({ next: watch })), 'greeting');
+		expect(w?.kind === 'greeting' && w.line).toBe('Next: watching Sound, Thursday, December 24.');
+	});
+
+	it('never says nothing is on when a job is ahead, however far', () => {
+		const far = { ...SUNDAY!, date: '2027-03-07' };
+		const g = view(run(person([team('av', true)]), data({ next: far })), 'greeting');
+		expect(g?.kind === 'greeting' && g.line).not.toMatch(/nothing/i);
 	});
 
 	it('has a calm line for a quiet week', () => {
 		const g = view(run(person([team('av', true)]), data()), 'greeting');
-		expect(g?.kind === 'greeting' && g.line).toBe('Nothing on for you this week.');
+		expect(g?.kind === 'greeting' && g.line).toBe('Nothing on the rota for you right now.');
 	});
 
 	it('shows an AV person with nothing coming a calm next Sunday card, not hiding it', () => {
@@ -309,16 +326,32 @@ describe('what each module says', () => {
 		expect(v?.kind === 'new-since' && v.items[0].text).toBe('Pat and Jordan joined the team');
 	});
 
-	it('leaves out a zero count rather than drawing it, and the whole band when all are zero', () => {
+	it('leaves out a zero count, and draws the band only with two or more counts', () => {
 		const p = person([team('av', true)]);
-		const some = view(
-			run(p, data({ together: { sundays: 5, posts: 0, lessons: 0, shoots: 0 } })),
+		const one = run(p, data({ together: { sundays: 5, posts: 0, lessons: 0, shoots: 0 } }));
+		expect(ids(one)).not.toContain('together');
+		const two = view(
+			run(p, data({ together: { sundays: 1, posts: 0, lessons: 1, shoots: 0 } })),
 			'together'
 		);
-		expect(some?.kind === 'together' && some.tiles).toEqual([
-			{ label: 'Sundays', value: 5, word: 'Sundays covered' }
+		expect(two?.kind === 'together' && two.tiles.map((t) => `${t.value} ${t.word}`)).toEqual([
+			'1 Sunday covered',
+			'1 lesson finished'
 		]);
 		expect(ids(run(p, data()))).not.toContain('together');
+	});
+
+	it('words each count as a whole phrase', () => {
+		const p = person([team('creative', true)]);
+		const v = view(
+			run(p, data({ together: { sundays: 0, posts: 1, lessons: 9, shoots: 2 } })),
+			'together'
+		);
+		expect(v?.kind === 'together' && v.tiles.map((t) => `${t.value} ${t.word}`)).toEqual([
+			'1 post went out',
+			'2 shoots done',
+			'9 lessons finished'
+		]);
 	});
 
 	it('draws no module with nothing to say', () => {

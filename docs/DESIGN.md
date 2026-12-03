@@ -2135,7 +2135,15 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 
 ## Home modules (2026-12-02, TEAMS-PLAN step 4a)
 
-With `teamFocus` on, `/my` is a `.dash` grid of headed `Card`s from `src/lib/home` (`HomeModules.svelte`). Desktop: the greeting (a flat card, with cover asks and open jobs under it, `align-self: start` so it never stretches into an empty box) beside the lifted next-Sunday ticket, which is the one lead; then the later Sundays, New since (`s-5`), Your team this week (`s-8`), help (`s-4`), the month band (`s-12`) and Get set up, with `grid-auto-flow: dense` so a short row is filled. Phone: one column in module order. A module with nothing to say is not drawn; "All caught up" is one quiet `pad="line"` card, said once. No zero tile (a zero count is left out), nothing red, no maker on posts, pictures only when cleared. Icons and hues come from `semantics.ts`. Steps 4b to 4d add resume, note, invite and Sunday mode as new blocks.
+With `teamFocus` on, `/my` is a page header and a `.dash` grid of headed `Card`s from `src/lib/home` (`HomeModules.svelte`). References opened and used: Midday and Shopify (the greeting as a title with one sentence, not a card), Apple Fitness (title plus a date-style subline, two-up cards on a phone), Ultrahuman (calm text states such as "All caught up" inside a card, one lead card above the rest) and Monzo (a slim strip for help, a clear list card for activity).
+
+- **Header, not a card.** The hello and ONE true line sit above the grid. The line is "You're on Sound on Sun, Dec 6, 9:30 am" within a week, "Next: Stream, Thursday, December 24, 11:00 pm" further off, and "Nothing on the rota for you right now" only when nothing is ahead. Times use non-breaking spaces.
+- **Rows are planned, not dense.** `cellsFor` (`src/lib/home/layout.ts`) fills rows of 12 columns in module order and stretches a short row, so DOM order is visual order (never `grid-auto-flow: dense`) and no row leaves a hole. At 1280: ticket 7 and later Sundays 5; cover asks and open jobs a row of their own when there are any; New since 5 and Your team this week 7; help as a slim full-width strip; the month band and Get set up 6 and 6, or a lone one at 12. From 640 to 1279px cards are 12 or 6 across (`--t`), phones one column.
+- **Month band.** Drawn only with two or more non-zero counts, each as a whole phrase ("1 lesson finished", "1 post went out", "4 Sundays covered"); never a lone count, never a zero.
+- **Pictures.** A cleared picture is a bounded 4:3 tile with its alt text as a caption; if it fails to load the drawn `PhotoPlaceholder` panel stands in, never a blank tile.
+- **Phone.** The page keeps bottom padding so the last card clears the fixed tab bar.
+
+A module with nothing to say is not drawn; "All caught up" is one quiet `pad="line"` card, said once. Nothing red, no maker on posts, pictures only when cleared. Icons and hues come from `semantics.ts`. Steps 4b to 4d add resume, note, invite and Sunday mode: a `cellsFor` case and a block in `HomeModules.svelte`.
 
 ## Tours and tips (`src/lib/tours/`, `components/tours/`)
 
