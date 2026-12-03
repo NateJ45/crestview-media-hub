@@ -389,8 +389,10 @@ away. The clock is in every workspace; the utilities and the card are team and w
 The signed-in areas' utility bar: **status and quick actions, never destinations**. The sidebar and
 the phone bar stay the one navigation, so the rail never links to Schedule, Academy or Team. From
 1024px a slim sticky bar (`--rail-h`, 56px, 64px in Large text) across the top of the page panel,
-to the right of the sidebar, with the panel's top corners; below 1024px it is the navy header and
-the bottom tab bar is unchanged. Focused editors (guides, public pages) have no shell, so no rail.
+to the right of the sidebar, with the panel's top corners; below 1024px it is the navy header,
+sticky too since 2026-12-02 (`--rail-top` is its height, the tap target plus padding, at least 56px, so
+sticky page parts sit under it), and the bottom tab bar is unchanged. As the page title scrolls under
+it, the title appears in its middle ("Title tucks into the rail"). Focused editors (guides, public pages) have no shell, so no rail.
 Everything comes from the layout load (`page.data.rail`, `src/lib/server/rail.ts`), so the rail is
 drawn whole with the page and nothing shifts. Words and per-role rules are pure functions in
 `src/lib/top-rail.ts` (`railPlan`, `sundayChip`, `switchOptions`), tested in `top-rail.spec.ts`.
@@ -601,9 +603,10 @@ ancestor of a `backdrop-filter`; write `-webkit-backdrop-filter` first.
 
 ### Shared elements, reveal and things appearing
 
-- **Shared elements:** where a card opens a detail page, give the card's key part and the detail
-  header the same `style:view-transition-name={vtName('sunday', card.id)}` (`#lib/motion.js`),
-  unique per page (key by id), not for long lists.
+- **Shared elements:** a card that opens a page grows into it by itself ("Card opens into its page"
+  below): mark the list, never name each card. `vtName` (`#lib/motion.js`) is only for an element
+  that stands for the same thing on both pages and appears once on each (the next-Sunday ticket):
+  `style:view-transition-name={vtName('sunday', card.id)}`, unique per page, never in a list.
 - **Reveal:** `use:reveal` (`{{ index: i }}` for a 50ms stagger, capped at 6) hides only elements
   that start below the fold; they rise 14px and fade over `--dur-3`. For section blocks and card
   grids on long pages, never the page header or anything to act on at once.
@@ -654,6 +657,60 @@ ancestor of a `backdrop-filter`; write `-webkit-backdrop-filter` first.
 
 Phones: the tab bar's pill glides; `Sheet` and `DetailPanel` slide up with a drag handle, a Close
 button and Esc; taps show press feedback, never the grey highlight box.
+
+### Card opens into its page (2026-12-02)
+
+In the signed-in areas a tapped card grows into the page it opens, and going back shrinks the page
+header into the same card. The root layout does it in `onNavigate`, like the public carry-over:
+
+- **Mark the list, not the cards.** `data-vt-cards` on a list (`ul`, `table`) makes each row
+  (`li`, `tr`, `article`) a card for any link inside it; `data-vt-card` marks a single card. Marked
+  today: `DataTable` (whenever rows link, so `/admin/people`), `ListPane` (person to person),
+  `SectionCards` (guides), `CourseShelf`, and the course and guide lists on `/my/learn/paths` and
+  `/my/learn/library`. The landing place is `[data-vt-detail]`, on `PageHeader`'s title grid and
+  `SlimHeader`'s left side, else the page's `h1` (a guide).
+- **One name, one navigation.** The card and then the header carry `hub-card` (`CARD_VT`) only
+  for that transition: named on the card before the old snapshot, dropped, set on the arriving
+  header, cleared when it ends. So a name is never on a page twice, however long the list.
+  `cardOpens` decides: a link to another signed-in page, never a public one, never the same page.
+- **Back** (the browser's, or the page's own back link) lands on the same card: the layout keeps
+  which link it was (`lastCard`).
+- **The look:** the box grows from card to header over `--dur-page` (`--ease-out`), clipped with
+  rounded corners; the pictures keep their size from the top left (`object-fit: none`), so words
+  never stretch: the card fades out in 100ms, the header fades in over 180ms from 60ms. The page
+  around it keeps the usual signed-in fade.
+- **Sheets too.** `Sheet` takes `from` (the row that opened it): it grows out of that row and
+  shrinks back into it on any close (Close, Esc, the backdrop, a drag), through `morphOpen`
+  (`#lib/motion.js`, `data-nav="morph"`: the page stays put, the backdrop fades, the moving box
+  carries the sheet's surface). `SundayList` uses it.
+- **Skips quietly.** No card on screen, a slow page already showing its `Skeleton` (the people
+  profile after 300ms), reduced motion or no View Transitions: the normal page change.
+
+Draws on the local UI catalogue's "Expanding Card" (01M47YS24V5J6CMS0QMAAQ9H4D), "A sheet rises
+over the list" (01M4QGF035DH5M054RD0WQMKW3) and the masonry lightbox that grows a card into full view
+(01M4WQ5XN2JQNP4SB5DYRJZZAQ): the box grows from where you tapped. Native API only: one transient
+name, no overlay or copy of the card.
+
+### Title tucks into the rail (2026-12-02)
+
+As a signed-in page scrolls, its title row (`[data-tuck]`, in `PageHeader` and `SlimHeader`)
+lifts 4px, shrinks a touch and fades while it slides under the sticky rail, and the same words fade
+up into the middle of `TopRail` (`.rail-title`). The iOS large-title idea, on the hub's rail; the
+catalogue's Shop landing (01M4HNJSYRHVKGC87RW8MC8HBH), whose search bar tucks into a sticky header on
+scroll, is the web version of it.
+
+- **Scroll-driven, no script for the motion.** The title row is the subject of a named view timeline
+  `--page-title` (inset by `--rail-top`, so it measures from the rail's bottom edge), and
+  `AppShell` hoists it with `timeline-scope` so the rail can follow it. It tracks the finger both
+  ways. Only opacity and transform move.
+- **The words** reach the rail through `tuck` (`#lib/page-title.svelte.ts`), the action on the
+  title row: the last header mounted owns them. The rail's copy is `aria-hidden` (the `h1` is the
+  title) and ignores the pointer; it hides when its gap is under 80px (a 320px phone with the chip).
+- **Phones:** the navy header is sticky now, so the tucked title stays in sight; `--rail-top` is its
+  height below 1024px too, so sticky page parts and jumps stop under it.
+- **Flat elsewhere:** without `animation-timeline` and `timeline-scope` (Firefox today), the title
+  just scrolls away and the rail stays as it was; reduced motion stops the animation, so the title
+  stays drawn and the rail's copy stays hidden.
 
 ### Feedback: every action confirms within 100ms
 

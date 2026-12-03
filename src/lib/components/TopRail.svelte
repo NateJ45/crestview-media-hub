@@ -5,7 +5,9 @@
 	// chip with "I'll be there", Search, the "For you" bell, one quick action ("I can't make
 	// it" for the team, "Needs you" for coordinators), the Live or Next lamp on Sundays, the
 	// rota sync state (coordinators) and the person's menu. All of it comes from the layout
-	// load (`page.data.rail`), so it is drawn whole with the page. docs/DESIGN.md "Top rail".
+	// load (`page.data.rail`), so it is drawn whole with the page. The header is sticky at every
+	// width; as the page title scrolls under it, the title fades into its middle. docs/DESIGN.md
+	// "Top rail" and "Title tucks into the rail".
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
 	import { changed } from '#lib/motion.js';
@@ -16,6 +18,7 @@
 	import ServiceClock from './ServiceClock.svelte';
 	import { openSearch } from './wiki/search-state.svelte.js';
 	import { hubHome } from '#lib/hub-home.js';
+	import { railTitle } from '#lib/page-title.svelte.js';
 	import {
 		CHIP_HREF,
 		badgeCount,
@@ -94,7 +97,11 @@
 		<span class="chip quiet wide-only"><span class="when">No Sundays coming up</span></span>
 	{/if}
 
-	<span class="gap"></span>
+	<!-- The page title, once the page header has scrolled under the rail (scroll-driven, app.css
+	     and below; DESIGN.md "Title tucks into the rail"). A copy for the eye: the h1 is the title. -->
+	<span class="gap">
+		{#if railTitle.text}<span class="rail-title" aria-hidden="true">{railTitle.text}</span>{/if}
+	</span>
 
 	<button
 		type="button"
@@ -155,10 +162,57 @@
 		color: var(--r-ink);
 		view-transition-name: site-header;
 		min-width: 0;
+		/* Sticky at every width (2026-12-02), so the tucked title stays in sight on a phone. */
+		position: sticky;
+		top: 0;
+		z-index: 12;
 	}
 	.gap {
 		flex: 1 1 0;
 		min-width: 0;
+		align-self: stretch;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		container: railgap / inline-size;
+		pointer-events: none;
+	}
+	/* The tucked title: hidden until the page title has gone under the rail. Driven by the title
+	   row's view timeline (`--page-title`, set on `[data-tuck]` in app.css), so it follows the
+	   scroll exactly, both ways. Without scroll-driven animations it stays hidden (flat). */
+	.rail-title {
+		min-width: 0;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: var(--t-sm);
+		font-weight: 700;
+		color: var(--r-ink);
+		opacity: 0;
+	}
+	@supports (animation-timeline: view()) and (timeline-scope: --page-title) {
+		.rail-title {
+			animation: rail-title-in linear both;
+			animation-timeline: --page-title;
+			animation-range: exit 35% exit 100%;
+		}
+	}
+	@keyframes rail-title-in {
+		from {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	/* Too narrow to read (a small phone with the chip and the sync state): leave it out. */
+	@container railgap (max-width: 79.98px) {
+		.rail-title {
+			display: none;
+		}
 	}
 	.logo {
 		flex: none;
@@ -333,9 +387,6 @@
 			--r-fill: var(--sf2);
 			--r-line: var(--ln2);
 			--r-focus: var(--acc);
-			position: sticky;
-			top: 0;
-			z-index: 12;
 			min-height: var(--rail-h);
 			padding: 0 var(--gutter);
 			gap: var(--s-2);
@@ -391,6 +442,9 @@
 		}
 		.there {
 			font-size: var(--t-sm);
+		}
+		.rail-title {
+			font-size: var(--t-base);
 		}
 		.there[data-tone='ok'] {
 			color: var(--ok);
