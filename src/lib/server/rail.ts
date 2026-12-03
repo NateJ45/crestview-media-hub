@@ -8,6 +8,7 @@ import { loadOrderAlerts } from './worship-watch.js';
 import { openFlagCount } from './library-flags.js';
 import { countClipsWaiting } from './social-clips.js';
 import { repeatedMisses } from './search/loop.js';
+import { repeatedGaps } from './search/ask-feedback.js';
 import type { RailData, RailLive, RailSunday } from '#lib/top-rail.js';
 import { currentRun } from './live.js';
 import { bellItems } from '#lib/notices.js';
@@ -155,6 +156,7 @@ async function countNeeds(
 		feedback,
 		faults,
 		misses,
+		gaps,
 		noGuardian,
 		swaps,
 		flags,
@@ -168,6 +170,7 @@ async function countNeeds(
 		can(roles, 'feedback.triage') ? countNewFeedback(db) : 0,
 		can(roles, 'faults.manage') ? stoppingFaults(db) : [],
 		can(roles, 'search.manage') ? repeatedMisses(db, today) : [],
+		can(roles, 'search.manage') ? repeatedGaps(db, today) : [],
 		can(roles, 'minors.read') ? withoutGuardian(db, today) : [],
 		can(roles, 'swaps.approve') ? swapsForAdmin(db, today) : [],
 		can(roles, 'library.manage') ? openFlagCount(db) : 0,
@@ -183,6 +186,7 @@ async function countNeeds(
 				feedback,
 				faults,
 				misses,
+				gaps,
 				noGuardian,
 				swaps,
 				flags,

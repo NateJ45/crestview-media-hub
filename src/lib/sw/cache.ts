@@ -17,7 +17,8 @@ export const PAGES = 'cv-team-pages-2';
 export const FONTS = 'cv-fonts';
 /** The cache of earlier builds, which kept more: removed. */
 export const OLD_CACHES = ['cv-team-pages'];
-const OWNER_KEY = '/__sw/owner';
+/** Whose saved pages these are (the opaque OWNER_HEADER mark). sw/answers.ts reads it too. */
+export const OWNER_KEY = '/__sw/owner';
 
 export const BRAND_FILES = ['/icons/icon-192.png', '/favicon.png', '/manifest.webmanifest'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
