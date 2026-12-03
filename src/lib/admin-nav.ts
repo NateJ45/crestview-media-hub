@@ -311,6 +311,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'What each job says on the public site: what it is, when, what you need and the button.'
 	},
 	{
+		href: '/admin/content/minor-words',
+		cap: 'minors.manage',
+		icon: 'list',
+		label: 'Under-18 consent words',
+		title: 'Under-18 consent words',
+		lede: 'The plain sentence under each consent switch on the under-18 card. What the hub does, not church policy.'
+	},
+	{
 		href: '/admin/content/note',
 		cap: 'news.edit',
 		icon: 'list',
@@ -567,6 +575,7 @@ const GROUPS: GroupDef[] = [
 			'/admin/content/order',
 			'/admin/content/jobs',
 			'/admin/content/note',
+			'/admin/content/minor-words',
 			'/admin/content/invites'
 		]
 	},

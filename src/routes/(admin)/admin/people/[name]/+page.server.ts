@@ -14,6 +14,7 @@ import { callAction } from '#lib/server/sheet.js';
 import { requestPull } from '#lib/server/sync.js';
 import { findPerson, profileData } from '#lib/server/people-profile.js';
 import { flagsFor } from '#lib/minors.js';
+import { getConsentSentences } from '#lib/server/minor-words.js';
 import {
 	getMinor,
 	markMinor,
@@ -69,7 +70,9 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		? {
 				record: await getMinor(env.DB, profile.person.rota, today),
 				flags: flagsFor(await supervisionFor(env.DB, today), profile.person.rota),
-				today
+				today,
+				// The sentence under each consent switch: the published document over the draft defaults.
+				sentences: await getConsentSentences(env.DB)
 			}
 		: null;
 	// Teams and "What they see", read only (docs/TEAMS-PLAN.md, the Roles screen): the same
