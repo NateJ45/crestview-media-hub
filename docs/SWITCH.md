@@ -193,8 +193,8 @@ Forms (Responses, stop accepting) rather than deleting it, and take its link out
 Web push is built and does nothing until both halves are on: the VAPID secrets on the Worker and
 the switch on `/admin/switches`. README "Install and push" says how it behaves.
 
-Before "On for everyone": **ask the coordinators about under-18 volunteers** (a message to a
-phone), and try it on your own iPhone and Android phone.
+Under-18 volunteers may get notifications like everyone else (Nathan, 2026-12-03). Before
+"On for everyone", try it on your own iPhone and Android phone.
 
 ### Step A: the database
 
