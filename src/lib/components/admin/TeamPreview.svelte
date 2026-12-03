@@ -5,9 +5,11 @@
 	// and places, in the sidebar's own colours) and a small phone with its bar (the places beside
 	// More, and what sits in More); beside them the plain list of what their roles let them do.
 	// Nothing here is a link or a button that changes anything: the places are text, so a
-	// coordinator cannot wander off into someone else's view. A group the frame gains later (the
-	// Other teams group of step 3) shows here with no change: it is just another section.
-	import { Badge } from '#lib/components/ui/index.js';
+	// coordinator cannot wander off into someone else's view. Two frames: "Today (Team focus
+	// off)" and "With Team focus on" (the person's own Show everything choice applies), as a
+	// switch; the one the hub is showing now is marked. Under them the home modules this kind
+	// of home has, in order, so the personas can be checked before focus is turned on.
+	import { Badge, Segmented } from '#lib/components/ui/index.js';
 	import { LEVEL_LABELS, TEAM_LABELS } from '#lib/teams.js';
 	import type { Preview } from '#lib/team-preview.js';
 
@@ -22,6 +24,22 @@
 		/** Their teams, as words ("Creative lead, from the schedule"), when the page has them. */
 		teams?: { team: keyof typeof TEAM_LABELS; level: keyof typeof LEVEL_LABELS; from: string[] }[];
 	} = $props();
+
+	const uid = $props.id();
+	let pick = $state<'off' | 'on' | null>(null);
+	const mode = $derived(pick ?? (preview.live ? 'on' : 'off'));
+	const shown = $derived(mode === 'on' ? preview.focus : preview.views);
+	// Focus changes nothing for some people (no team, or Show everything): say so, no switch.
+	const differs = $derived(JSON.stringify(preview.views) !== JSON.stringify(preview.focus));
+	const PERSONA_WORDS: Record<string, string> = {
+		coordinator: 'a coordinator home',
+		avCreative: 'an AV and Creative home',
+		av: 'an AV home',
+		creative: 'a Creative home with Sundays',
+		social: 'a Creative home for social posting',
+		youth: 'a Youth home',
+		other: 'the general home'
+	};
 </script>
 
 <div class="tv">
@@ -44,9 +62,33 @@
 		<p class="quiet">Nothing opens for these roles: no sidebar and no phone bar.</p>
 	{/if}
 
+	{#if differs}
+		<div class="modes">
+			<Segmented
+				name={`tv-mode-${uid}`}
+				legend="Which frame to show"
+				value={mode}
+				options={[
+					{ value: 'off', label: 'Today (Team focus off)' },
+					{ value: 'on', label: 'With Team focus on' }
+				]}
+				onchange={(v) => (pick = v === 'on' ? 'on' : 'off')}
+			/>
+			<p class="quiet">
+				{preview.live ? 'Team focus is on in the hub now.' : 'Team focus is off in the hub now.'}
+			</p>
+		</div>
+	{:else if preview.views.some((v) => v.id === 'team' || v.id === 'guest')}
+		<p class="quiet">
+			{preview.showsEverything
+				? 'Team focus changes nothing here: they show everything.'
+				: 'Team focus changes nothing here: they have no team yet.'}
+		</p>
+	{/if}
+
 	<div class="body">
 		<div class="views">
-			{#each preview.focus as v (v.id)}
+			{#each shown as v (v.id)}
 				<section class="view" aria-labelledby={`tv-${v.id}`}>
 					<h3 id={`tv-${v.id}`}>{v.title}</h3>
 					<div class="frames">
@@ -60,6 +102,14 @@
 									{/each}
 								</ul>
 							{/each}
+							{#if v.other.length}
+								<p class="area">Other teams</p>
+								<ul>
+									{#each v.other as i, k (k)}
+										<li class="item dim">{i.label}</li>
+									{/each}
+								</ul>
+							{/if}
 						</div>
 						<div class="phonebox">
 							<div class="phone" role="group" aria-label={`${v.title} phone bar`}>
@@ -75,21 +125,41 @@
 								<p class="area">In More</p>
 								<p class="inmore">{v.more.map((i) => i.label).join(', ')}</p>
 							{/if}
+							{#if v.other.length}
+								<p class="area">Other teams</p>
+								<p class="inmore">{v.other.map((i) => i.label).join(', ')}</p>
+							{/if}
 						</div>
 					</div>
 				</section>
 			{/each}
 		</div>
 
-		{#if preview.can.length}
-			<div class="can">
-				<h3>What their roles let them do</h3>
-				{#each preview.can as g (g.area)}
-					<h4>{g.area}</h4>
-					<ul class="plain">
-						{#each g.items as it (it.key)}<li>{it.words}</li>{/each}
-					</ul>
-				{/each}
+		{#if preview.home || preview.can.length}
+			<div class="side-col">
+				{#if preview.home}
+					<div class="can">
+						<h3>Their home, top to bottom</h3>
+						<p class="quiet small">
+							{name} gets {PERSONA_WORDS[preview.home.persona] ?? 'a home'}. A card with nothing to
+							say that day is left out.
+						</p>
+						<ol class="plain">
+							{#each preview.home.modules as m (m.id)}<li>{m.title}</li>{/each}
+						</ol>
+					</div>
+				{/if}
+				{#if preview.can.length}
+					<div class="can">
+						<h3>What their roles let them do</h3>
+						{#each preview.can as g (g.area)}
+							<h4>{g.area}</h4>
+							<ul class="plain">
+								{#each g.items as it (it.key)}<li>{it.words}</li>{/each}
+							</ul>
+						{/each}
+					</div>
+				{/if}
 			</div>
 		{/if}
 	</div>
@@ -120,6 +190,24 @@
 	.quiet {
 		margin: 0;
 		color: var(--ink2);
+	}
+	.small {
+		font-size: var(--t-sm);
+		margin-bottom: var(--s-2);
+	}
+	.modes {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-4);
+	}
+	.side-col {
+		display: grid;
+		gap: var(--s-4);
+		min-width: 0;
+	}
+	.item.dim {
+		opacity: 0.65;
 	}
 	.body {
 		display: grid;
@@ -274,5 +362,8 @@
 	.plain li {
 		display: list-item;
 		color: var(--ink);
+	}
+	ol.plain {
+		list-style: decimal;
 	}
 </style>

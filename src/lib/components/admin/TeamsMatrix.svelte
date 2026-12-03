@@ -2,9 +2,10 @@
 	// Who is on which team (Roles screen and a team lead's "Your team"): a matrix, one row per
 	// person and one column per team (AV, Creative, Youth social while the setting is on,
 	// Worship), each cell empty or a level chip. The DataTable gives the sticky head, the
-	// aligned columns, 44px rows and, under 720px, a phone row per person with chips; pressing
-	// a row opens a Sheet with every control for that person (level pickers, Remove, Preview),
-	// so the phone never carries tiny buttons in a list. A team the Sheet gives shows a small
+	// aligned columns, 44px rows and, under 720px, a phone row per person with chips; on a phone
+	// pressing a row opens a Sheet with every control for that person (level pickers, Remove,
+	// Preview), so the phone never carries tiny buttons in a list; from 720px the row's own
+	// controls do it all and the row press does nothing. A team the Sheet gives shows a small
 	// "Sheet" mark; the section header says once that the Sheet changes those. Filter by team
 	// above the table. The person column tags "You" (a lead's own row) and "Not on the Roster"
 	// (so Alex and an Alex off the Roster are never mistaken). `onpreview` adds a Preview
@@ -13,6 +14,7 @@
 	import type { Column } from '#lib/components/ui/index.js';
 	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 	import type { TeamChip, TeamPersonRow } from '#lib/server/teams-screen.js';
+	import { onMount } from 'svelte';
 	import TeamCell from './TeamCell.svelte';
 
 	let {
@@ -71,6 +73,17 @@
 	const active = $derived(rows.find((r) => r.key === activeKey));
 	$effect(() => {
 		if (open && !active) open = false;
+	});
+	// The Sheet is for phones only: from 720px every control is in the row (level pickers,
+	// Remove, Preview), so a press on the row itself does nothing and the person cell is plain
+	// text, not a second way in.
+	let phone = $state(false);
+	onMount(() => {
+		const q = matchMedia('(max-width: 719px)');
+		const set = () => (phone = q.matches);
+		set();
+		q.addEventListener('change', set);
+		return () => q.removeEventListener('change', set);
 	});
 	const openSheet = (r: TeamPersonRow) => {
 		activeKey = r.key;
@@ -132,7 +145,7 @@
 	{caption}
 	captionHidden={true}
 	{cell}
-	onrowclick={openSheet}
+	onrowclick={phone ? openSheet : undefined}
 	toolbar={teams.length > 1 ? filters : undefined}
 >
 	{#snippet actions(r)}

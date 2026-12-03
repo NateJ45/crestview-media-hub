@@ -5,8 +5,11 @@ import { adminGroupsFor } from './admin-nav';
 import { can, rolesOf, type AnyRole } from './capabilities';
 import { CAPABILITY_NAMES } from './capabilities';
 import { CAPABILITY_WORDS, canWords } from './capability-words';
-import { focusFrames, previewFor, whoWords } from './team-preview';
-import { framePlan } from './team';
+import { previewFor, whoWords } from './team-preview';
+import { worshipWorkspace } from './team';
+import { focusNav } from './team-focus';
+import { ORDERS } from './home/persona';
+import { defOf } from './home/registry';
 
 const on = { youthOn: true };
 const off = { youthOn: false };
@@ -97,8 +100,7 @@ describe('previewFor: the personas', () => {
 	it('shows Social only to the roles that can open it, and leaves the youth item out when off', () => {
 		const vol = previewFor(['volunteer'], off);
 		expect(labels(view(vol, 'team').more)).toContain('Social');
-		const items = framePlan(rolesOf('guest', ['youthCreator']), 'guest', off).items;
-		expect(items).toEqual([]);
+		expect(previewFor(rolesOf('guest', ['youthCreator'], ['youth:member']), off).views).toEqual([]);
 	});
 });
 
@@ -113,17 +115,31 @@ describe('previewFor: the same functions as the real frame', () => {
 		['guest', 'creativeLead', 'creative:lead']
 	];
 	for (const roles of personas) {
-		it(`${roles.join(', ')}: team, worship and guest frames come from framePlan, admin from adminGroupsFor`, () => {
+		it(`${roles.join(', ')}: team and guest frames come from focusNav, worship from its list, admin from adminGroupsFor`, () => {
 			const p = previewFor(roles, on);
-			for (const kind of ['team', 'worship', 'guest'] as const) {
-				const v = p.views.find((x) => x.id === kind);
-				if (!v) continue;
-				const plan = framePlan(roles, kind, on);
-				expect(v.sections.flatMap((s) => s.items.map((i) => i.href))).toEqual(
-					plan.areas.flatMap((a) => a.items.map((i) => i.href))
+			for (const focusOn of [false, true]) {
+				const frames = focusOn ? p.focus : p.views;
+				const f = focusNav({ roles, focusOn, youthOn: true });
+				const v = frames.find((x) => x.id === 'team' || x.id === 'guest');
+				if (v) {
+					expect(v.sections.flatMap((s) => s.items.map((i) => i.href))).toEqual(
+						f.sections.flatMap((s) => s.items.map((i) => i.href))
+					);
+					expect(v.other.map((i) => i.href)).toEqual(f.other.map((i) => i.href));
+					if (v.id === 'team') {
+						expect(v.bar.map((i) => i.href)).toEqual(f.bar.map((i) => i.href));
+						expect(v.more.map((i) => i.href)).toEqual(f.more.map((i) => i.href));
+					}
+				}
+			}
+			const w = p.views.find((x) => x.id === 'worship');
+			if (w) {
+				expect(w.bar.map((i) => i.href)).toEqual(
+					worshipWorkspace.filter((i) => i.bar).map((i) => i.href)
 				);
-				expect(v.bar.map((i) => i.href)).toEqual(plan.bar.map((i) => i.href));
-				expect(v.more.map((i) => i.href)).toEqual(plan.rest.map((i) => i.href));
+				expect(w.more.map((i) => i.href)).toEqual(
+					worshipWorkspace.filter((i) => !i.bar).map((i) => i.href)
+				);
 			}
 			const groups = adminGroupsFor(roles);
 			const admin = p.views.find((x) => x.id === 'admin');
@@ -152,17 +168,45 @@ describe('previewFor: the same functions as the real frame', () => {
 	});
 });
 
-describe('previewFor: the slots for the next steps', () => {
-	it('focus is the unfocused frame today, and home is null', () => {
-		for (const roles of [['volunteer'], ['coordinator'], ['admin']] as AnyRole[][]) {
-			for (const teamFocusOn of [false, true]) {
-				const p = previewFor(roles, { youthOn: true, teamFocusOn });
-				expect(p.focus).toEqual(p.views);
-				expect(p.home).toBeNull();
-			}
-		}
+describe('previewFor: Team focus and the home', () => {
+	it('views is today (focus off), focus is focusNav with focus on, and the own choice applies', () => {
+		const roles = rolesOf('guest', ['creativeLead'], ['creative:member', 'creative:lead']);
+		const p = previewFor(roles, { youthOn: true, teamFocusOn: false });
+		expect(p.live).toBe(false);
+		expect(p.focus.find((v) => v.id === 'guest')!.focused).toBe(true);
+		expect(p.views.find((v) => v.id === 'guest')!.focused).toBe(false);
+		// A focused guest reads one list under one heading; today's frame has the three areas.
+		expect(p.focus.find((v) => v.id === 'guest')!.sections).toHaveLength(1);
+		const everything = previewFor(roles, { youthOn: true, showEverything: true });
+		expect(everything.showsEverything).toBe(true);
+		// Show everything: no ordering and no Other teams group (a place only focus adds may appear).
+		const g = everything.focus.find((v) => v.id === 'guest')!;
+		expect(g.focused).toBe(false);
+		expect(g.other).toEqual([]);
+	});
+
+	it('the Other teams group holds what is not theirs, and the live flag follows the hub setting', () => {
+		const av = previewFor(['volunteer', 'av:member'], { youthOn: true, teamFocusOn: true });
+		expect(av.live).toBe(true);
+		const team = av.focus.find((v) => v.id === 'team')!;
+		expect(team.focused).toBe(true);
+		expect(team.other.length).toBeGreaterThan(0);
+		expect(av.views.find((v) => v.id === 'team')!.other).toEqual([]);
+	});
+
+	it('someone with no team is unchanged by focus', () => {
 		const p = previewFor(['volunteer'], on);
-		expect(focusFrames(p.views, ['volunteer'], on)).toBe(p.views);
+		expect(p.focus).toEqual(p.views);
+	});
+
+	it('home lists the persona order, only modules that exist, and nothing for a no-Sundays guest', () => {
+		const p = previewFor(['coordinator'], on);
+		expect(p.home?.persona).toBe('coordinator');
+		expect(p.home!.modules.map((m) => m.id)).toEqual(ORDERS.coordinator.filter((id) => defOf(id)));
+		expect(p.home!.modules[0].title).toBe('Welcome line');
+		const other = previewFor(['volunteer'], on);
+		expect(other.home?.persona).toBe('other');
+		expect(previewFor(rolesOf('guest', ['viewer']), on).home).toBeNull();
 	});
 
 	it('draws no contact detail: roles in, navigation words out', () => {

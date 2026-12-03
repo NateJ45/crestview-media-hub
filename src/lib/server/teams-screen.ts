@@ -9,15 +9,19 @@ import {
 	TEAM_IDS,
 	TEAM_LABELS,
 	derivedFrom,
+	teamsFor,
 	type DerivedSource,
 	type TeamId,
 	type TeamLevel
 } from '#lib/teams.js';
 import { previewFor, type Preview } from '#lib/team-preview.js';
+import { creativeHasSundays } from '#lib/team-focus.js';
 import { isEligible } from './access.js';
 import { accessByEmail } from './sign-in-access.js';
 import { teamFocusOnFor, youthAccountOn } from './hub-settings.js';
-import type { TeamMember } from './team-members.js';
+import { teamInputsFor, type TeamMember } from './team-members.js';
+import { getShowEverything } from './nav-prefs.js';
+import { todayIso } from './db.js';
 
 const norm = (s: string) => s.trim().toLowerCase();
 const first = (name: string) => name.trim().split(/\s+/)[0] ?? name;
@@ -277,9 +281,23 @@ export async function previewByEmail(
 	const access = await accessByEmail(db, email, adminEmails);
 	if (!access) return { ok: false, name, reason: 'cannot-sign-in' };
 	const [youthOn, teamFocusOn] = await Promise.all([youthAccountOn(db), teamFocusOnFor(db)]);
+	// Their own "Show everything" choice and teams, read only. Someone signed in by a grant alone
+	// (role guest) has no Roster name and a sign-in id key we cannot know here: the role default.
+	const rota = access.role === 'guest' ? '' : access.name;
+	const today = todayIso();
+	const inputs = await teamInputsFor(db, { rota, email }, today);
+	const teams = teamsFor({ rota, today, ...inputs });
+	const showEverything = rota ? await getShowEverything(db, rota) : null;
 	return {
 		ok: true,
 		name: access.name,
-		preview: previewFor(access.roles, { youthOn, teamFocusOn })
+		preview: previewFor(access.roles, {
+			youthOn,
+			teamFocusOn,
+			showEverything,
+			creativeSundays: creativeHasSundays({ rota, today, ...inputs }),
+			rota,
+			teams
+		})
 	};
 }

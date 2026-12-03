@@ -2,20 +2,26 @@
 // person's roles and the hub settings that returns the frame they would get: the sidebar's
 // sections and items, the phone bar's places and its More rows for every workspace they may
 // enter, and the plain list of what their roles let them do. It asks the SAME functions the
-// real frame asks (`framePlan` in team.ts for the team, worship and guest frames,
-// `adminGroupsFor` for the coordinator area, `can` for capabilities), so it cannot drift.
-// Read only, nothing is sent, and it carries no contact detail: roles in, words out.
+// real frame asks (`focusNav` in team-focus.ts for the team and guest frames, `worshipWorkspace`
+// for worship, `adminGroupsFor` for the coordinator area, `can` for capabilities), so it cannot
+// drift: a test holds the two together. Read only, nothing is sent, and it carries no contact
+// detail: roles in, words out.
 //
-// Two slots are here for later steps and are empty or unchanged today:
-// - `focus` (step 3): the frame as team focus orders it. Today it is the unfocused frame.
-// - `home` (step 4): the home modules this person would get. Today null.
+// Two frames per person: `views` is the frame with Team focus off (today), `focus` the frame
+// with it on, using the person's own "Show everything" choice. `home` lists the home modules in
+// the order this kind of home has them (persona order, from home/persona.ts).
 import { adminGroupsFor } from '#lib/admin-nav.js';
 import { can, isYouthGrantRole, roleLabel, type AnyRole } from '#lib/capabilities.js';
 import { canWords, type CanGroup } from '#lib/capability-words.js';
-import { framePlan } from '#lib/team.js';
+import { NAV_SECTIONS, worshipWorkspace, type NavItem } from '#lib/team.js';
+import { focusNav, showEverythingFor } from '#lib/team-focus.js';
+import { ORDERS, personaOf } from '#lib/home/persona.js';
+import { defOf } from '#lib/home/registry.js';
+import type { ModuleId, Persona } from '#lib/home/types.js';
 import {
 	LEVEL_LABELS,
 	TEAM_IDS,
+	type Membership,
 	TEAM_LABELS,
 	isTeamRole,
 	isYouthTeamRole,
@@ -26,8 +32,15 @@ import {
 export interface PreviewSettings {
 	/** The hub's Youth account setting: the youth places show only while it is on. */
 	youthOn: boolean;
-	/** The hub's Team focus setting (step 3 reads it; today it changes nothing). */
+	/** The hub's Team focus setting: shown as "live now" beside the two frames. */
 	teamFocusOn?: boolean;
+	/** This person's stored "Show everything" choice (null: the role's default). */
+	showEverything?: boolean | null;
+	/** Creative members: do they have Sundays (a Photo or Video job or Training mark)? */
+	creativeSundays?: boolean;
+	/** The Roster name and teams (from `teamsFor`), for the home's persona. Optional. */
+	rota?: string;
+	teams?: readonly Membership[];
 }
 
 export interface PreviewPlace {
@@ -47,6 +60,15 @@ export interface PreviewView {
 	bar: PreviewPlace[];
 	/** The rows inside More. */
 	more: PreviewPlace[];
+	/** Pages they may open that belong to none of their teams ("Other teams"), when focus is on. */
+	other: PreviewPlace[];
+	/** True when focus really changes this frame (on, a team, and not "Show everything"). */
+	focused: boolean;
+}
+
+export interface PreviewHomeModule {
+	id: ModuleId;
+	title: string;
 }
 
 export interface Preview {
@@ -54,10 +76,14 @@ export interface Preview {
 	who: string[];
 	/** The frame, whoever's teams: every workspace this person may enter. */
 	views: PreviewView[];
-	/** The frame as focus orders it (step 3). Today the same as `views`. */
+	/** The same frames with Team focus on, using this person's own "Show everything" choice. */
 	focus: PreviewView[];
-	/** The home modules (step 4). Today null. */
-	home: null;
+	/** True when this person has chosen "Show everything" (or their role defaults to it). */
+	showsEverything: boolean;
+	/** Is Team focus on in the hub now (so `focus` is what they get today)? */
+	live: boolean;
+	/** The home: the kind of home and its modules in order. Null when there is no team home. */
+	home: { persona: Persona; modules: PreviewHomeModule[] } | null;
 	/** What their roles let them do, in plain words, by area. */
 	can: CanGroup[];
 	/** True when there is nothing to open at all (a role with no workspace). */
@@ -113,50 +139,96 @@ export function whoWords(roles: readonly AnyRole[]): string[] {
 	return out;
 }
 
-/** The frame of every workspace these roles may enter, unfocused. */
-export function framesFor(roles: readonly AnyRole[], settings: PreviewSettings): PreviewView[] {
+const MODULE_TITLES: Record<ModuleId, string> = {
+	greeting: 'Welcome line',
+	next: 'Your next Sunday',
+	resume: 'Pick up where you left off',
+	note: 'A note for the team',
+	'new-since': 'New since your last visit',
+	'team-week': 'Your team this week',
+	together: 'This month, together',
+	invite: 'Invite someone',
+	help: "Something's wrong?",
+	'set-up': 'Get set up'
+};
+
+/** The home modules for this person's persona, in order, leaving out ones not built yet. */
+function homeFor(
+	roles: readonly AnyRole[],
+	settings: PreviewSettings
+): { persona: Persona; modules: PreviewHomeModule[] } | null {
+	if (!can(roles, 'team.enter')) return null;
+	const persona = personaOf({ rota: settings.rota ?? '', roles, teams: settings.teams ?? [] });
+	const modules = ORDERS[persona]
+		.filter((id) => defOf(id))
+		.map((id) => ({ id, title: MODULE_TITLES[id] }));
+	return { persona, modules };
+}
+
+/** The frame of every workspace these roles may enter, with Team focus on or off. */
+export function framesFor(
+	roles: readonly AnyRole[],
+	settings: PreviewSettings,
+	focusOn: boolean
+): PreviewView[] {
 	const views: PreviewView[] = [];
-	const opts = { youthOn: settings.youthOn };
 	const canTeam = can(roles, 'team.enter');
 	const canWorship = can(roles, 'worship.enter');
-	const section = (a: { label: string; items: readonly { href: string; label: string }[] }) => ({
-		label: a.label,
-		items: a.items.map((i) => place(i))
-	});
+	const canAdmin = can(roles, 'admin.enter');
+	const items = (list: readonly NavItem[], bar = false) => list.map((i) => place(i, bar));
 
-	if (canTeam) {
-		const p = framePlan(roles, 'team', opts);
-		views.push({
-			id: 'team',
-			title: 'My Sundays',
-			sections: p.areas.map(section),
-			bar: p.bar.map((i) => place(i, true)),
-			more: p.rest.map((i) => place(i))
+	if (canTeam || (!canWorship && roles.length)) {
+		const f = focusNav({
+			roles,
+			focusOn,
+			showEverything: settings.showEverything,
+			youthOn: settings.youthOn,
+			creativeSundays: settings.creativeSundays
 		});
-	}
-	if (canWorship) {
-		const p = framePlan(roles, 'worship', opts);
-		views.push({
-			id: 'worship',
-			title: 'Worship',
-			sections: p.areas.map(section),
-			bar: p.bar.map((i) => place(i, true)),
-			more: p.rest.map((i) => place(i))
-		});
-	}
-	if (!canTeam && !canWorship) {
-		const p = framePlan(roles, 'guest', opts);
-		if (p.items.length) {
+		const sections = f.sections.map((s) => ({ label: s.label, items: items(s.items) }));
+		if (canTeam) {
+			views.push({
+				id: 'team',
+				title: 'My Sundays',
+				sections,
+				bar: items(f.bar, true),
+				more: items(f.more),
+				other: items(f.other),
+				focused: f.focused
+			});
+		} else if (f.sections.length) {
+			// Church staff and editors off the rota: the guide places, as HubNav draws them. A
+			// focused guest keeps the bar to three places and Overview leads More.
+			const overview: PreviewPlace[] = canAdmin ? [{ href: '/admin', label: 'Overview' }] : [];
 			views.push({
 				id: 'guest',
 				title: 'Read',
-				sections: p.areas.map(section),
-				bar: p.bar.map((i) => place(i, true)),
-				more: []
+				sections,
+				bar: f.focused ? items(f.bar, true) : [...overview, ...items(f.bar, true)],
+				more: f.focused ? [...overview, ...items(f.more)] : items(f.more),
+				other: items(f.other),
+				focused: f.focused
 			});
 		}
 	}
-	if (can(roles, 'admin.enter')) {
+	if (canWorship) {
+		views.push({
+			id: 'worship',
+			title: 'Worship',
+			sections: NAV_SECTIONS.map((s) => ({
+				label: s.label,
+				items: items(worshipWorkspace.filter((i) => i.section === s.id))
+			})).filter((s) => s.items.length),
+			bar: items(
+				worshipWorkspace.filter((i) => i.bar),
+				true
+			),
+			more: items(worshipWorkspace.filter((i) => !i.bar)),
+			other: [],
+			focused: false
+		});
+	}
+	if (canAdmin) {
 		const groups = adminGroupsFor(roles);
 		if (groups.length) {
 			const g = (list: typeof groups): PreviewPlace[] =>
@@ -173,22 +245,12 @@ export function framesFor(roles: readonly AnyRole[], settings: PreviewSettings):
 					{ label: 'Manage', items: g(groups.filter((x) => x.section === 'manage')) }
 				].filter((s) => s.items.length),
 				bar: g(groups.slice(0, 3)),
-				more: g(groups.slice(3))
+				more: g(groups.slice(3)),
+				other: [],
+				focused: false
 			});
 		}
 	}
-	return views;
-}
-
-/**
- * Team focus (step 3) orders and hides navigation by the person's teams. Today there is no
- * focus, so this returns the unfocused frame untouched; step 3 changes this one function.
- */
-export function focusFrames(
-	views: PreviewView[],
-	_roles: readonly AnyRole[],
-	_settings: PreviewSettings
-): PreviewView[] {
 	return views;
 }
 
@@ -199,12 +261,14 @@ export function previewFor(allRoles: readonly AnyRole[], settings: PreviewSettin
 	const roles = settings.youthOn
 		? allRoles
 		: allRoles.filter((r) => !isYouthGrantRole(r) && !(isTeamRole(r) && isYouthTeamRole(r)));
-	const views = framesFor(roles, settings);
+	const views = framesFor(roles, settings, false);
 	return {
 		who: whoWords(roles),
 		views,
-		focus: focusFrames(views, roles, settings),
-		home: null,
+		focus: framesFor(roles, settings, true),
+		showsEverything: showEverythingFor(roles, settings.showEverything),
+		live: settings.teamFocusOn === true,
+		home: homeFor(roles, settings),
 		can: canWords(roles),
 		empty: views.length === 0
 	};

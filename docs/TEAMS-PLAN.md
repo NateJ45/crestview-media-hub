@@ -494,8 +494,8 @@ Each session works on its own files. S is under half a day, M about a day, L two
 2. **Roles screen and preview (M). Built 2026-12-02.** `/admin/people/roles` Teams section and "What this person
    sees" (reads functions from step 1 and the nav functions as they stand). Files:
    `src/routes/(admin)/admin/people/roles/*`, a `TeamPicker` component, `previewFor` in
-   `src/lib/team-preview.ts` (with `focus` and `home` slots for steps 3 and 4), `framePlan` in
-   `src/lib/team.ts` shared with the real frame, and the team lead's "Your team"
+   `src/lib/team-preview.ts` (built on `focusNav` from step 3: two frames, "Today (Team focus off)" and
+   "With Team focus on", and the persona's home modules in order from step 4a; read only), and the team lead's "Your team"
    (`/admin/people/team`, capability `teams.lead`, answer 2). Needs step 1 merged.
 3. **Focus in the frame (L). Built 2026-12-02.** `teams` on nav items in `src/lib/team.ts`, the phone bar
    priority, "Other teams" in More, the "Show everything" setting (`/my/settings`, one small
