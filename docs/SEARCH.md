@@ -1,7 +1,8 @@
 # Search
 
 Written 2026-11-29. How the hub's search works, how to add to it, and what the AI parts
-would send and cost. The AI parts are built and **switched off**.
+would send and cost. The AI parts are built; an admin switched all three on in Setup on
+2026-12-02, and each can be switched off there at once.
 
 ## The shape of it
 
@@ -135,6 +136,29 @@ on", "open faults". Names are first names. Without `rota.read`, who is on shows 
 Sunday only. Anything the parser does not know is searched as words. No SQL is built from
 what was typed.
 
+## Answer first
+
+Built 2026-12-02 so someone who is not sure what they are looking for, and has little time,
+still leaves with an answer. When "Ask the hub" is on:
+
+- A search that reads like a question or a problem (`isQuestion`, `src/lib/search/question.ts`:
+  ends in "?", a symptom phrase, five words or more, or three or more starting with how, what,
+  where, can, I, my...) is answered at the top without a press, above the results, on
+  `/search` and in the palette. A search that found nothing is answered the same way.
+- A help card stays first: for a symptom the answer sits below the results.
+- A direct answer ("my next Sunday") or a filtered search asks nothing. Other searches get a
+  "Get an answer from the guides" button below the results.
+- The palette asks only once the server has answered for exactly the typed words and typing
+  has paused (700 ms), so half-typed words are never sent or counted.
+- One answer per question per tab (`components/search/ask-cache.ts`, memory only): opening
+  "See all results" after a palette answer does not ask again.
+- Nothing found always offers somewhere to go (`TryNext`): "Something's wrong?" (with
+  `gear.read`), every guide, and telling the coordinators what is missing.
+
+The same guard rails apply (retrieval with the asker's own capabilities, a source on every
+sentence, 100 questions a day for the team). Asking on its own is the one thing that spends,
+so `isQuestion` leans towards short, plain rules; `question.spec.ts` holds the examples.
+
 ## Learning from misses
 
 `search_misses` (words, a count and a device count) and `search_stats` / `search_opens`
@@ -145,12 +169,12 @@ person reaches the server. `/admin/search` lists searches that found nothing or 
 opened in the last 14 days; from each, add a word, pin a guide, start a guide, or ignore.
 Three or more devices puts a row on "Needs you".
 
-## AI features (all off)
+## AI features (switches in Setup)
 
 Each needs an admin's switch (Setup, Search; `search.ai`) **and** its binding or key
 (`docs/SWITCH.md`). Without both, the screens say "Not switched on". The Workers AI binding
 has been in `wrangler.jsonc` since 2026-12-02 for the worship-order reader (README "Worship
-documents"), so "Search by meaning" is ready but still off: its switch has not been pressed. They sit behind the
+documents"); the Claude key is a Worker secret. They sit behind the
 interface in `ai/provider.ts`, so a model can be swapped in one file. `SEARCH_AI_FAKE=on`
 in local development uses a stand-in with no network.
 

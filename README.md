@@ -385,7 +385,8 @@ One search answers what someone in the booth is asking. Full account: `docs/SEAR
 - **Direct answers**: "my next Sunday", "who's on sound dec 6", "when is the next meeting", "what am I trained on", "open faults" (coordinators).
 - **Results page** `/search?q=`: every match with filters for kind, job, room and status.
 - **Misses** (`/admin/search`, in Insights): searches that found or opened nothing, words and counts only; add a word, pin a guide, start a guide, or ignore. Three devices puts it on "Needs you".
-- **AI** (read pictures, search by meaning, "Ask the hub"): built, off, and cost money if turned on (`docs/SWITCH.md`).
+- **AI** (read pictures, search by meaning, "Ask the hub"): switched on in Setup (2026-12-02); they cost a little money and switch off at once there (`docs/SWITCH.md`).
+- **Answer first**: a question, or a search that found nothing, gets "Ask the hub"'s answer at the top of `/search` and the palette, with a source on every sentence; nothing found always offers somewhere to go (`docs/SEARCH.md` "Answer first").
 - **Setup, Search**: "Reindex everything" and the AI switches.
 - Tests: the golden set and privacy tests in `src/lib/server/search`.
 

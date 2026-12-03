@@ -88,6 +88,8 @@ export interface QueryResponse {
 	/** No row had every word: these have some of them. */
 	partial: boolean;
 	symptom: boolean;
+	/** "Ask the hub" is on for this person (set by the routes, not the engine). */
+	ask?: boolean;
 	/** Server time in milliseconds. */
 	ms: number;
 }
