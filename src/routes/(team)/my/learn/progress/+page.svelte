@@ -19,6 +19,7 @@
 	import Milestones from '#lib/components/courses/Milestones.svelte';
 	import ThanksList from '#lib/components/thanks/ThanksList.svelte';
 	import Seo from '#lib/components/Seo.svelte';
+	import WhatsDone from '#lib/components/academy/WhatsDone.svelte';
 	import { BarChart, Button, Card, Sheet } from '#lib/components/ui/index.js';
 	import { BADGES } from '#lib/badges.js';
 	import { accentColor } from '#lib/rewards.js';
@@ -113,6 +114,19 @@
 				<QuestList quests={data.quests} compact />
 			</Card>
 		</div>
+
+		{#if data.done?.rows.length}
+			<div class="s-12" id="done">
+				<Card
+					tour="whats-done"
+					title="What you have done"
+					pad="md"
+					figure="{data.done.overall.percent}% of everything"
+				>
+					<WhatsDone rows={data.done.rows} next={data.done.next} />
+				</Card>
+			</div>
+		{/if}
 
 		<div class="s-12">
 			<Card tour="badges" title="Badges" pad="md" figure="{earnedCount} of {BADGES.length}">

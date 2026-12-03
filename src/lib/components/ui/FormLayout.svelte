@@ -54,10 +54,13 @@
 </div>
 
 <style>
+	/* Centred in whatever holds it: a form page is full width or centred, never a column stuck
+	   to the left of the panel. */
 	.fl {
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-5);
+		margin-inline: auto;
 	}
 	.head h2 {
 		font-size: var(--t-md);

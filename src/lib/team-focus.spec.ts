@@ -226,13 +226,17 @@ describe('focusNav with focus on', () => {
 		}
 	});
 
-	it('/my/this-sunday and /my/gear (with /my/help) never leave the sidebar for anyone on AV', () => {
+	it('/my/this-sunday, /my/gear and /my/help never leave the sidebar for anyone on AV', () => {
 		for (const r of [av, avCreative]) {
 			const n = on(r, { creativeSundays: true });
-			expect(sidebar(n)).toEqual(expect.arrayContaining(['/my/this-sunday', '/my/gear']));
+			expect(sidebar(n)).toEqual(
+				expect.arrayContaining(['/my/this-sunday', '/my/gear', '/my/help'])
+			);
 		}
-		const gear = teamWorkspace.find((i) => i.href === '/my/gear');
-		expect(gear?.also).toContain('/my/help');
+		// The help door is pinned to the foot for every team, never folded under "Other teams".
+		const help = teamWorkspace.find((i) => i.href === '/my/help');
+		expect(help).toMatchObject({ foot: true, cap: 'gear.read' });
+		expect(help?.teams).toBeUndefined();
 	});
 
 	it('a focused guest reads one list: the team first, then Academy, then For you', () => {

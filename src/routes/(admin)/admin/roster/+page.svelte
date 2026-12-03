@@ -124,11 +124,11 @@
 	function openEdit(p: Person) {
 		who = p.rota;
 		vals = {
-			status: p.status,
+			status: p.status ?? '',
 			until: p.until ?? '',
-			email: p.email,
-			services: p.services,
-			maxPerMonth: p.maxPerMonth
+			email: p.email ?? '',
+			services: p.services ?? '',
+			maxPerMonth: String(p.maxPerMonth ?? '')
 		};
 		was = { ...vals };
 		problem = null;

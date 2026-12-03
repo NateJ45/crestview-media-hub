@@ -14,6 +14,7 @@
 	import GuideTree from '#lib/components/wiki/GuideTree.svelte';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
 	import { contentsOf } from '#lib/page-aside.js';
+	import { spyAfterRender } from '#lib/heading-spy.js';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { wikiUi } from '#lib/components/wiki/wiki-ui.svelte.js';
 	import type { DocHeading } from '#lib/editor/types.js';
@@ -49,27 +50,6 @@
 		}
 	}
 
-	// Which heading is current: the last one that has scrolled past the top of the page.
-	function track() {
-		const els = headings
-			.map((h) => document.getElementById(h.id))
-			.filter((e): e is HTMLElement => !!e);
-		let active = '';
-		for (const el of els) {
-			if (el.getBoundingClientRect().top <= 120) active = el.id;
-			else break;
-		}
-		wikiUi.activeHeading = active || els[0]?.id || '';
-	}
-
-	let frame = 0;
-	function onScroll() {
-		if (frame) return;
-		frame = requestAnimationFrame(() => {
-			frame = 0;
-			track();
-		});
-	}
 	onMount(() => {
 		try {
 			const v = localStorage.getItem(TREE_KEY);
@@ -78,17 +58,14 @@
 		} catch {
 			/* no storage */
 		}
-		addEventListener('scroll', onScroll, { passive: true });
-		return () => {
-			removeEventListener('scroll', onScroll);
-			if (frame) cancelAnimationFrame(frame);
-		};
 	});
+	// Which heading is current, for the tree and "On this page" (heading-spy.ts).
 	$effect(() => {
-		void headings;
 		void page.url.pathname;
-		// After the new page has rendered.
-		queueMicrotask(track);
+		return spyAfterRender(
+			headings.map((h) => h.id),
+			(id) => (wikiUi.activeHeading = id)
+		);
 	});
 </script>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dashBuild } from '#lib/dash-build.js';
 	import LastSunday from '#lib/components/recap/LastSunday.svelte';
 	// Coordinator overview, "needs you first" (docs/DESIGN.md "Coordinator overview"): the
 	// queue (the lead; the soonest Sunday's gaps open in it), four lamps (the next Sunday's
@@ -41,6 +42,8 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	// Builds in on the first visit this session (DESIGN.md "Dashboards build in").
+	dashBuild();
 
 	let hello = $state('Hello');
 	onMount(() => {
