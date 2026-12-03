@@ -158,9 +158,19 @@ export const adminPages: AdminPage[] = [
 		href: '/admin/setup',
 		cap: 'rota.read',
 		icon: 'clock',
-		label: 'Setup',
-		title: 'Setup',
+		label: 'Rota setup',
+		title: 'Rota setup',
 		lede: 'Service times, the next swap date and special services, from the Setup tab.'
+	},
+	{
+		// The hub's own switches, split from Rota setup (2026-12-02). Same people as before:
+		// coordinators see where things stand and reindex; only admins change the switches.
+		href: '/admin/switches',
+		cap: 'search.manage',
+		icon: 'list',
+		label: 'Switches',
+		title: 'Switches',
+		lede: 'What is switched on in the hub, and the switches themselves: search, phone notices and the booth code.'
 	},
 	{
 		href: '/admin/draft',
@@ -218,6 +228,14 @@ export const adminPages: AdminPage[] = [
 		label: 'Training links',
 		title: 'Training links',
 		lede: 'The free videos and courses people are pointed to, in lists you can add to and put in order.'
+	},
+	{
+		href: '/admin/content/terms',
+		cap: 'glossary.edit',
+		icon: 'list',
+		label: 'Glossary terms',
+		title: 'Glossary terms',
+		lede: 'Words that get a dotted underline in guides and lessons. A tap shows what they mean.'
 	},
 	{
 		href: '/admin/content/social',
@@ -307,7 +325,7 @@ export const adminPages: AdminPage[] = [
 		title: 'Emails',
 		lede: 'The new, shorter emails: change their words and see them with real rota data. Nothing is sent from here.'
 	},
-	// Gear, faults and panic cards (README): all three live under Setup.
+	// Gear, faults and panic cards (README): all three live under Setup. Logs is under Insights.
 	{
 		href: '/admin/gear',
 		cap: 'gear.manage',
@@ -465,6 +483,7 @@ const GROUPS: GroupDef[] = [
 		also: [
 			'/admin/content/settings',
 			'/admin/content/links',
+			'/admin/content/terms',
 			'/admin/content/social',
 			'/admin/content/social/clips',
 			'/admin/content/order',
@@ -480,7 +499,9 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/report' },
 			{ href: '/admin/health' },
 			{ href: '/admin/feedback' },
-			{ href: '/admin/search' }
+			{ href: '/admin/search' },
+			// Logs moved here from Setup (2026-12-02): it is a record of what happened.
+			{ href: '/admin/logs' }
 		]
 	},
 	{
@@ -490,10 +511,10 @@ const GROUPS: GroupDef[] = [
 		section: 'manage',
 		tabs: [
 			{ href: '/admin/setup' },
+			{ href: '/admin/switches' },
 			{ href: '/admin/gear' },
 			{ href: '/admin/faults' },
-			{ href: '/admin/panic' },
-			{ href: '/admin/logs' }
+			{ href: '/admin/panic' }
 		]
 	}
 ];

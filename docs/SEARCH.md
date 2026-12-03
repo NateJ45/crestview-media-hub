@@ -44,7 +44,8 @@ table: `wrangler d1 export` refuses the database (`docs/OWNERSHIP.md`).
 One row is a **unit**: a guide heading section, a lesson section, a checklist step, a help
 card and each of its steps, a gear item, a fault, a person, a news item, a meeting, a
 shoot, a course, a path step, a Sunday, a screen, a video, a public page, a page of a
-library document.
+library document, a glossary term (`term`, `team.enter`, opening `/my/learn/terms#t-<id>`;
+added 2026-12-02 with `INDEX_VERSION` 4).
 
 | Column                                 | Meaning                                                                               |
 | -------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -75,7 +76,7 @@ date, a private gear note, who reported a fault, or a quiz answer.
   **loses its rows** until it works: stale rows could show something its audience lost.
 - This is deliberately not "each write function updates its own rows": that is some thirty
   call sites, and one forgotten one leaks or hides content.
-- Deploy day: apply migrations 0045 and 0046, deploy, then Setup, Search, "Reindex
+- Deploy day: apply migrations 0045 and 0046, deploy, then Switches, Search, "Reindex
   everything" (the first pull or search would build it anyway). Bump `INDEX_VERSION`
   (`refresh.ts`) when an indexer's rows change shape or visibility.
 - Backups: `search_units`, `search_vocab`, `search_changes`, `search_built` and
@@ -192,7 +193,7 @@ without the rows already suggested; an older saved copy with no `now` shows only
 ## Speak a search
 
 A mic button in the palette box and on `/search` (`components/search/VoiceButton.svelte`),
-off until an admin switches it on (Setup, Search; `search.ai`; the word `voice` = `on` in
+off until an admin switches it on (Switches, Search; `search.ai`; the word `voice` = `on` in
 `search_settings`, read by `src/lib/server/search/voice.ts`, audited as `search-voice`). It
 shows only where the browser has the Web Speech API (Chrome, Edge, Safari). The browser's own
 speech service turns speech into words: in Chrome the sound goes to Google, in Edge to
@@ -215,7 +216,7 @@ Three or more devices puts a row on "Needs you".
 
 ## AI features (switches in Setup)
 
-Each needs an admin's switch (Setup, Search; `search.ai`) **and** its binding or key
+Each needs an admin's switch (Switches, Search; `search.ai`) **and** its binding or key
 (`docs/SWITCH.md`). Without both, the screens say "Not switched on". The Workers AI binding
 has been in `wrangler.jsonc` since 2026-12-02 for the worship-order reader (README "Worship
 documents"); the Claude key is a Worker secret. They sit behind the

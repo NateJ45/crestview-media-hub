@@ -1,4 +1,4 @@
-// The "Speak a search" switch (Setup, Search). Off until an admin turns it on (search.ai);
+// The "Speak a search" switch (Switches, Search). Off until an admin turns it on (search.ai);
 // it stores one word in search_settings and nothing else. Nothing about speech ever reaches
 // the server: the browser fills the box and the search runs as if it were typed.
 import { audit } from '../db.js';

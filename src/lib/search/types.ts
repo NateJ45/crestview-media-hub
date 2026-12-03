@@ -92,6 +92,6 @@ export interface SearchIndex {
 	items: SearchItem[];
 	/** For the suggestions before typing; an older saved copy may lack it. */
 	now?: SearchNow;
-	/** "Speak a search" is switched on (Setup, Search). Off, or missing, shows no mic. */
+	/** "Speak a search" is switched on (Switches, Search). Off, or missing, shows no mic. */
 	voice?: boolean;
 }

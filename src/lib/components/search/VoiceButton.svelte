@@ -17,7 +17,7 @@
 		problem = $bindable(''),
 		label = 'Speak a search'
 	}: {
-		/** The admin switch (Setup, Search). */
+		/** The admin switch (Switches, Search). */
 		on: boolean;
 		/** What was heard so far; `done` once the browser has finished. */
 		onwords: (text: string, done: boolean) => void;
