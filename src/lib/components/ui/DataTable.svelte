@@ -128,7 +128,11 @@
 		if (!over) return;
 		const t = e.target as HTMLElement;
 		if (t.closest('a, button, input, select, textarea, label, summary')) return;
-		if (link) goto(link);
+		// Click the row's own link (not goto), so the page change knows which row opened it and
+		// the row can grow into the next page (DESIGN.md "Card opens into its page").
+		const a = (e.currentTarget as HTMLElement).querySelector<HTMLAnchorElement>('a.rowlink');
+		if (a) a.click();
+		else if (link) goto(link);
 		else onrowclick?.(row);
 	}
 
@@ -189,7 +193,12 @@
 			aria-label={over ? `${caption}, scrolls sideways` : undefined}
 			tabindex={over ? 0 : undefined}
 		>
-			<table class:roled class:flat={!sticky} class:avlead={avatarLead}>
+			<table
+				class:roled
+				class:flat={!sticky}
+				class:avlead={avatarLead}
+				data-vt-cards={href ? '' : undefined}
+			>
 				<caption class:visually-hidden={captionHidden}>{caption}</caption>
 				<thead hidden={sorted.length === 0 && !!empty}>
 					<tr>

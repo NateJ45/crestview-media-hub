@@ -51,8 +51,13 @@
 	$effect(() => {
 		if (!sheet) openId = null;
 	});
-	function open(c: SundayCard) {
+	// The row the sheet grew out of: it opens out of the row and shrinks back into it
+	// (Sheet `from`, DESIGN.md "Card opens into its page").
+	let fromRow = $state<HTMLElement | null>(null);
+	function open(c: SundayCard, e?: Event) {
+		fromRow = (e?.currentTarget as HTMLElement | undefined)?.closest('li') ?? null;
 		openId = c.id;
+		shown = c;
 		sheet = true;
 	}
 
@@ -77,7 +82,7 @@
 		<ul class="sl">
 			{#each g.rows as c (c.id)}
 				<li in:appear class="li">
-					<button type="button" class="row" aria-haspopup="dialog" onclick={() => open(c)}>
+					<button type="button" class="row" aria-haspopup="dialog" onclick={(e) => open(c, e)}>
 						<DateTile date={c.date} tone={c.away ? 'none' : (c.jobs[0]?.tone ?? 'none')} />
 						<span class="text">
 							<strong>{title(c)}</strong>
@@ -113,7 +118,7 @@
 							class="chev"
 							aria-label="Details for {longDate(c.date)}"
 							aria-haspopup="dialog"
-							onclick={() => open(c)}
+							onclick={(e) => open(c, e)}
 						>
 							<Icon name="chevron" size={20} />
 						</button>
@@ -124,7 +129,7 @@
 	</section>
 {/each}
 
-<Sheet bind:open={sheet} title={shown ? longDate(shown.date) : 'This Sunday'}>
+<Sheet bind:open={sheet} from={fromRow} title={shown ? longDate(shown.date) : 'This Sunday'}>
 	{#if shown}
 		{@const c = shown}
 		{@const id = encodeURIComponent(c.id)}

@@ -73,19 +73,21 @@
 <svelte:head><title>{p.title} · Social · Crestview Media Team</title></svelte:head>
 
 <div class="page-wrap">
-	<PageHeader
-		title={p.title}
-		back={{
-			href: `/my/social?week=${p.week}${youth ? '&account=youth' : ''}`,
-			label: `${youth ? 'Youth social' : 'Social'}, ${p.weekWords}`
-		}}
-		status="{stateWords(p.state as PostState)}{p.maker
-			? p.mine
-				? '. You are making it'
-				: `. ${p.maker} is making it`
-			: ''}"
-		sem="social"
-	/>
+	<div class="head-col by-aside" style:--head-m="46rem">
+		<PageHeader
+			title={p.title}
+			back={{
+				href: `/my/social?week=${p.week}${youth ? '&account=youth' : ''}`,
+				label: `${youth ? 'Youth social' : 'Social'}, ${p.weekWords}`
+			}}
+			status="{stateWords(p.state as PostState)}{p.maker
+				? p.mine
+					? '. You are making it'
+					: `. ${p.maker} is making it`
+				: ''}"
+			sem="social"
+		/>
+	</div>
 
 	<PageAside label="Where this post stands" first measure="46rem">
 		<form

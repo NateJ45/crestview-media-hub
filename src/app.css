@@ -146,6 +146,7 @@
 	--job-w: 10em;
 	--dur-swap: 160ms; /* a word, chip or panel changing in place */
 	--dur-move: 220ms; /* a thumb or indicator sliding to its new place */
+	--dur-stagger: 30ms; /* the step between rows arriving one after another (first six only) */
 
 	/* Layout */
 	--side-w: 240px;
@@ -1130,6 +1131,69 @@ a {
 	object-fit: cover;
 	animation-duration: 260ms;
 	animation-timing-function: var(--ease-out);
+}
+
+/* Card opens into its page (signed-in; DESIGN.md "Card opens into its page"). The tapped card's
+   box grows into the next page's header (or a Sheet, `data-nav="morph"`) and back. The pictures
+   keep their size and crop from the top left, so words never stretch: the card's own fades
+   first while the box grows, then the header's arrives inside it. */
+::view-transition-group(hub-card) {
+	z-index: 3;
+	animation-duration: var(--dur-page);
+	animation-timing-function: var(--ease-out);
+}
+::view-transition-image-pair(hub-card) {
+	overflow: hidden;
+	border-radius: var(--r-md);
+}
+::view-transition-old(hub-card),
+::view-transition-new(hub-card) {
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: none;
+	object-position: left top;
+	mix-blend-mode: normal;
+}
+::view-transition-old(hub-card) {
+	animation: vt-fade-out 100ms var(--ease-exit) both;
+}
+::view-transition-new(hub-card) {
+	animation: vt-fade-in 180ms var(--ease-out) 60ms both;
+}
+/* A Sheet opening out of a row: the page stays put (the backdrop fades in with the new page)
+   and the moving box carries the sheet's surface, so it reads as one card growing. */
+:root[data-nav='morph']::view-transition-old(root) {
+	animation: none;
+}
+:root[data-nav='morph']::view-transition-new(root) {
+	animation: vt-fade-in var(--dur-swap) var(--ease-out) both;
+}
+:root[data-nav='morph']::view-transition-image-pair(hub-card) {
+	background: var(--sf);
+	border-radius: var(--r-lg);
+	box-shadow: var(--e-3);
+}
+
+/* Title tucks into the rail (signed-in; DESIGN.md "Title tucks into the rail"). The page title
+   row (`[data-tuck]` in PageHeader and SlimHeader) is the subject of the `--page-title` view
+   timeline, measured below the sticky rail (`--rail-top`). As it slides under the rail it lifts
+   4px and fades, and TopRail's copy fades in (TopRail.svelte). Scroll-driven, so it follows the
+   finger both ways; flat where unsupported, and nothing moves under reduced motion. */
+@supports (animation-timeline: view()) and (timeline-scope: --page-title) {
+	[data-app-shell] [data-tuck] {
+		view-timeline: --page-title block;
+		view-timeline-inset: var(--rail-top, 0px) 0px;
+		transform-origin: left center;
+		animation: title-tuck linear both;
+		animation-timeline: --page-title;
+		animation-range: exit 0% exit 90%;
+	}
+}
+@keyframes title-tuck {
+	to {
+		opacity: 0;
+		transform: translateY(-4px) scale(0.98);
+	}
 }
 
 /* A view tab on the same page (?tab=): the panel cross-fades, nothing slides. */
@@ -2142,6 +2206,57 @@ textarea.input {
 		position: sticky;
 		top: calc(var(--rail-top, 0px) + var(--s-4));
 	}
+}
+
+/* The page header in line with centred content (2026-12-02). Wrap the PageHeader in
+   `<div class="head-col <kind>" style="--head-m: <measure>">`, where the kind is the layout
+   below it, so the header's left edge is the content column's at every width:
+   (none) centred content (FormLayout, the glossary); `by-aside` a PageAside with a measure (left
+   until 62rem, then the aside's three tracks); `by-profile` My details' profile (centred, three tracks
+   from 56rem); `by-form-aside` a `.split.form-aside` (full width until 52rem, then three tracks).
+   The tracks repeat the content's own, gap included, and measure the same width (the
+   page-wrap's content box). */
+.page-wrap:has(> .head-col) {
+	container: pagecol / inline-size;
+}
+.head-col {
+	width: 100%;
+	max-width: var(--head-m);
+	margin-inline: auto;
+	min-width: 0;
+}
+.head-col.by-aside {
+	margin-inline: 0;
+}
+.head-col.by-form-aside {
+	max-width: none;
+}
+@container pagecol (min-width: 52rem) {
+	.head-col.by-form-aside {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, var(--head-m)) minmax(16rem, 1fr);
+		column-gap: var(--s-6);
+	}
+}
+@container pagecol (min-width: 56rem) {
+	.head-col.by-profile {
+		display: grid;
+		max-width: none;
+		grid-template-columns: minmax(0, 1fr) minmax(0, var(--head-m)) minmax(20rem, 1fr);
+		column-gap: var(--gutter);
+	}
+}
+@container pagecol (min-width: 62rem) {
+	.head-col.by-aside {
+		display: grid;
+		max-width: none;
+		grid-template-columns: minmax(0, 1fr) minmax(0, var(--head-m)) minmax(20rem, 1fr);
+		column-gap: var(--gutter);
+	}
+}
+.head-col > * {
+	grid-column: 2;
+	min-width: 0;
 }
 
 /* A row of controls or an avatar beside its words, wrapping when there is no room. */
