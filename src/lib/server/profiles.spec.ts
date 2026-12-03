@@ -15,6 +15,7 @@ import { fakeJpeg, fakeWebp, memoryBucket } from './avatar.testutil';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { saveStaff, publishStaff } from './church-staff';
 import { listPeople, upsertSnapshot } from './db';
+import { addTeamMember } from './team-members';
 import {
 	checkAvatarFile,
 	dismissNudge,
@@ -58,7 +59,7 @@ describe('the team directory', () => {
 		expect(all.map((p) => p.rota)).not.toContain('Drew'); // Paused
 		expect(all.every((p) => p.email === '' && p.phone === '')).toBe(true);
 		expect(JSON.stringify(all)).not.toMatch(/@example\.com/);
-		expect(all[0]).toMatchObject({ rota: 'Pat', coordinator: true, tags: ['Coordinator'] });
+		expect(all[0]).toMatchObject({ rota: 'Pat', coordinator: true, tags: ['AV leader'] });
 		const firstOther = all.findIndex((p) => !p.coordinator);
 		expect(all.slice(firstOther).some((p) => p.coordinator)).toBe(false);
 		expect(all.find((p) => p.rota === 'Sam')!.you).toBe(true);
@@ -69,6 +70,24 @@ describe('the team directory', () => {
 		expect(all.every((p) => p.hidden === null && p.has === null)).toBe(true);
 		// Never away dates.
 		expect(JSON.stringify(all)).not.toMatch(/away|2026-/i);
+	});
+
+	it('groups people by team, and lists a team lead who is off the AV rota', async () => {
+		// Drew is Paused on the Roster: not listed until a team holds them.
+		expect((await directory()).map((p) => p.rota)).not.toContain('Drew');
+		await addTeamMember(
+			db,
+			{ subject: 'Drew', kind: 'rota', team: 'creative', level: 'lead' },
+			'Pat'
+		);
+		const all = await directory();
+		const drew = all.find((p) => p.rota === 'Drew')!;
+		expect(drew).toMatchObject({ teams: ['creative'], leads: ['creative'] });
+		expect(drew.tags).toContain('Creative lead');
+		// The AV leader is on the AV team and leads it; an On rota volunteer is on AV.
+		expect(all.find((p) => p.rota === 'Pat')).toMatchObject({ leads: ['av'] });
+		expect(all.find((p) => p.rota === 'Pat')!.teams).toContain('av');
+		expect(all.find((p) => p.rota === 'Sam')!.teams).toContain('av');
 	});
 
 	it('shows only the contact field a person switched on', async () => {

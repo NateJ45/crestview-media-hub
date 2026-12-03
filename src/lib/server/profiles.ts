@@ -37,7 +37,7 @@ import {
 import { minorsNow, sharingIsLocked, type MinorSummary } from './minors.js';
 import { listGrants } from './role-grants.js';
 import { listTeamMembers } from './team-members.js';
-import { teamRoleOf } from '#lib/teams.js';
+import { parseTeamRole, teamRoleOf, teamsFor, type StoredTeam, type TeamId } from '#lib/teams.js';
 import { trainingRow } from './training-paths.js';
 
 export interface Profile extends ProfileText {
@@ -459,10 +459,15 @@ export async function visiblePhoto(
 	return { mime: r.mime };
 }
 
+const TEAM_ORDER: readonly TeamId[] = ['av', 'creative', 'worship', 'youth'];
+
 const onRota = (p: Person) => p.status.trim().toLowerCase() === 'on rota';
 
 /**
- * The team directory: Roster people On rota, plus anyone Setup names as a coordinator.
+ * The team directory: Roster people On rota, anyone Setup names as a coordinator (an AV
+ * leader), and anyone on a team (a stored row, a team grant, or Photo or Video training), so a
+ * Creative or Worship lead who is not on the AV rota is still listed. Each person carries their
+ * teams, which the page groups by.
  * Contact details are included only where the person's own switch is on, for every viewer
  * (coordinators keep seeing the Roster on /admin/people), and never for an under-18 whose
  * sharing is locked. Nothing here says who is under 18. Never away dates.
@@ -484,31 +489,39 @@ export async function loadDirectory(
 	const coordinators = parseCoordinators(meta?.setup?.coordinators);
 	const byPerson = new Map(profiles.map((p) => [faceKey(p.person), p]));
 	const live = grants.filter((g) => !g.revokedAt);
+	const isThem = (p: Person, m: { kind: string; subject: string }) =>
+		m.kind === 'rota'
+			? faceKey(m.subject) === faceKey(p.rota)
+			: !!p.email && faceKey(m.subject) === faceKey(p.email);
 	return people
-		.filter((p) => onRota(p) || coordinators.includes(faceKey(p.rota)))
-		.map((p): DirectoryPerson => {
-			const prof = byPerson.get(faceKey(p.rota)) ?? blankProfile(p.rota);
+		.map((p) => {
 			const row = trainingRow(training, p);
 			const coordinator = coordinators.includes(faceKey(p.rota));
-			const mine = live.filter((g) =>
-				g.kind === 'rota'
-					? faceKey(g.subject) === faceKey(p.rota)
-					: !!p.email && faceKey(g.subject) === faceKey(p.email)
+			const mine = live.filter((g) => isThem(p, g));
+			// Stored team rows plus (until they are archived) the old team grants.
+			const stored: StoredTeam[] = [
+				...teamRows.filter((m) => isThem(p, m)).map((m) => ({ team: m.team, level: m.level })),
+				...mine.flatMap((g) => {
+					const r = teamRoleOf(g.role);
+					const parsed = r ? parseTeamRole(r) : null;
+					return parsed ? [parsed] : [];
+				})
+			];
+			const held = teamsFor({ rota: p.rota, stored, training: row ?? null, services: [], today });
+			const teams = new Set<TeamId>(held.map((m) => m.team));
+			// AV leaders, and anyone on the AV rota with no other team, are on the AV team.
+			if (coordinator || (onRota(p) && !teams.size)) teams.add('av');
+			const leads = new Set<string>(
+				held.filter((m) => m.level === 'lead').map((m) => `${m.team}:lead`)
 			);
-			// Leads, from stored team rows and (until they are archived) the old lead grants.
-			const leads = new Set<string>([
-				...teamRows
-					.filter((m) =>
-						m.kind === 'rota'
-							? faceKey(m.subject) === faceKey(p.rota)
-							: !!p.email && faceKey(m.subject) === faceKey(p.email)
-					)
-					.filter((m) => m.level === 'lead')
-					.map((m) => `${m.team}:lead`),
-				...mine.flatMap((g) => teamRoleOf(g.role) ?? [])
-			]);
+			if (coordinator) leads.add('av:lead');
+			return { p, row, coordinator, mine, teams, leads };
+		})
+		.filter(({ p, coordinator, teams }) => onRota(p) || coordinator || teams.size > 0)
+		.map(({ p, row, coordinator, mine, teams, leads }): DirectoryPerson => {
+			const prof = byPerson.get(faceKey(p.rota)) ?? blankProfile(p.rota);
 			const tags = [
-				...(coordinator ? ['Coordinator'] : []),
+				...(coordinator ? ['AV leader'] : []),
 				...(leads.has('worship:lead') ? ['Worship leader'] : []),
 				...(leads.has('creative:lead') ? ['Creative lead'] : []),
 				...(mine.some((g) => g.role === 'editor') ? ['Editor'] : [])
@@ -523,6 +536,8 @@ export async function loadDirectory(
 				you: faceKey(p.rota) === faceKey(viewer.person),
 				coordinator,
 				tags,
+				teams: TEAM_ORDER.filter((t) => teams.has(t)),
+				leads: TEAM_ORDER.filter((t) => leads.has(`${t}:lead`)),
 				jobs: TRAINING_JOBS.flatMap((job) => {
 					const level = (row?.[job] ?? '').trim().toLowerCase();
 					if (level !== 'trained' && level !== 'training') return [];
