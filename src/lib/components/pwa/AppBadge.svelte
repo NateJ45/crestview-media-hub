@@ -1,0 +1,12 @@
+<script lang="ts">
+	// The number on the installed app's icon, kept equal to the bell ("For you"). Draws nothing.
+	// Rules in src/lib/app-badge.ts; README "Install and push".
+	import { page } from '$app/state';
+	import { applyBadge, badgeFor } from '#lib/app-badge.js';
+
+	const want = $derived(badgeFor(page.data as Parameters<typeof badgeFor>[0]));
+	$effect(() => {
+		if (want === null || typeof navigator === 'undefined') return;
+		void applyBadge(navigator as Navigator & Parameters<typeof applyBadge>[0], want);
+	});
+</script>

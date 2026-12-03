@@ -206,3 +206,33 @@ describe('the notification', () => {
 			expect(safePath(bad)).toBe('/my/for-you');
 	});
 });
+
+describe('navigation preload', () => {
+	const early = (body: string) =>
+		Promise.resolve(new Response(body, { headers: { [OWNER_HEADER]: 'mark-Sam' } }));
+
+	it('answers a page from the preloaded response, and still saves it for offline', async () => {
+		const a = answer(deps(), req('/my'), early('preloaded /my'));
+		expect(await (await a.respond!).text()).toBe('preloaded /my');
+		online = false;
+		expect(await visit('/my')).toBe('preloaded /my');
+	});
+
+	it('falls back to the network when there is no preload or it failed', async () => {
+		const none = answer(deps(), req('/my'), Promise.resolve(undefined));
+		expect(await (await none.respond!).text()).toBe('/my for Sam');
+		const failed = answer(deps(), req('/my'), Promise.reject(new TypeError('offline')));
+		expect(await (await failed.respond!).text()).toBe('/my for Sam');
+	});
+
+	it('is offline as before when both fail', async () => {
+		online = false;
+		const a = answer(deps(), req('/my/team'), Promise.reject(new TypeError('offline')));
+		expect(await (await a.respond!).text()).toBe('offline page');
+	});
+
+	it('is never used for page data', async () => {
+		const a = answer(deps(), req('/my/__data.json', 'cors'), early('should not be used'));
+		expect(await (await a.respond!).text()).toBe('/my/__data.json for Sam');
+	});
+});

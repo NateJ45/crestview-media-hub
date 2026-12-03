@@ -628,7 +628,21 @@ until the two VAPID secrets exist **and** an admin switches it on (`docs/SWITCH.
 ### The installed app
 
 - `static/manifest.webmanifest`: standalone, starts at `/my`, brand navy (the dark bar colour is
-  in `src/app.html`), the icons in `static/icons`, shortcuts to My Sundays, This Sunday and the order.
+  in `src/app.html`), the icons in `static/icons`, shortcuts to My Sundays, This Sunday and the order,
+  each with its own icon (`static/icons/shortcut-*.png`: the sidebar's icon for that place, white on
+  navy; `node scripts/render-brand-assets.mjs shortcuts` draws them), and two `screenshots` for the
+  richer install dialog (`static/screenshots`, narrow 390 x 844 at 2x and wide 1440 x 900: My
+  Sundays for the fixture volunteer Sam, from a local build with `dev:session` and `dev:seed`;
+  placeholder names only, retake them the same way when the home changes a lot).
+- App icon badge (`components/pwa/AppBadge`, rules in `src/lib/app-badge.ts`): the number on the
+  installed icon is the bell's own count (`rail.forYou`), set on every signed-in page and cleared at
+  zero and on any page with nobody signed in (so sign-out and a lapsed session take it off).
+  Feature-detected, never throws; browsers without the Badging API show nothing. Not set from the
+  service worker: calling it there during a navigation crashed Chromium.
+- Pull to refresh (`ui/PullRefresh`, `src/lib/pull-refresh.ts`): in the installed app on a touch
+  screen, pulling down at the top of a `/my`, `/admin` or `/worship` page reloads its data
+  (`invalidateAll`). Never in a browser tab, on desktop, on public pages or during a live run.
+  DESIGN.md "Pull to refresh".
 - Install guidance (`components/pwa/InstallSteps`, `src/lib/install.ts`): Android and desktop Chrome
   or Edge get the browser's dialog behind "Add to home screen"; iPhone and iPad get drawn steps
   (Share, Add to Home Screen, Add; there is no dialog); other browsers get words. It is in Settings
@@ -650,6 +664,11 @@ signed-in response carries `x-cv-who` (an opaque mark, `hooks.server.ts`): a pag
 with one, and a different mark, none, or any sign in or out empties the saved pages first. With no
 signal, an unsaved page shows the offline page. It is registered on every page, public ones too:
 there it only serves built files and the offline page.
+
+Navigation preload is on (enabled in `activate`): a page's request leaves while the worker wakes
+up, and `answer()` uses `event.preloadResponse` for the navigations it answers, falling back to
+a normal fetch when there is none or it failed. Page data (`__data.json`) never uses it. The
+saving rules above are the same either way (`cache.spec.ts` "navigation preload").
 
 Updates never take over by themselves: the new worker waits and "New version ready, Reload"
 appears (`UpdateNotice`). It also looks for an update when the app comes back to the front.

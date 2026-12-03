@@ -56,6 +56,9 @@ self.addEventListener('activate', (event) => {
 					.filter((k) => (k.startsWith(APP_PREFIX) && k !== APP) || OLD_CACHES.includes(k))
 					.map((k) => caches.delete(k))
 			);
+			// Navigation preload: a page's request leaves while the worker is still waking up,
+			// and answer() uses it (event.preloadResponse). Where the browser has none, nothing.
+			await self.registration.navigationPreload?.enable().catch(() => {});
 			await self.clients.claim();
 		})()
 	);
@@ -68,7 +71,9 @@ self.addEventListener('message', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-	const { respond, wait } = answer(deps, event.request);
+	// preloadResponse is read only for navigations the worker answers (see answer()).
+	const preload = event.request.mode === 'navigate' ? event.preloadResponse : undefined;
+	const { respond, wait } = answer(deps, event.request, preload);
 	if (wait) event.waitUntil(wait);
 	if (respond) event.respondWith(respond);
 });

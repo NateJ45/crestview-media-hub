@@ -786,6 +786,26 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   300ms of `loading`, shows grey blocks of its shape: a slow pulse, still under reduced motion,
   never a shimmer. Only for slow loads (the people profile, the health year).
 
+### Pull to refresh (2026-12-03)
+
+`ui/PullRefresh` (in `AppShell`, rules in `src/lib/pull-refresh.ts`), the installed app's own pull:
+
+- **Where.** Only with the hub opened from the home screen (standalone), on a touch screen
+  (`pointer: coarse`), on `/my`, `/admin` and `/worship` pages. Nothing on desktop, in a
+  browser tab (it has its own pull and reload), on public pages, or while a live run is on
+  (`rail.live`): the booth never reloads under someone mid-service.
+- **The gesture.** Starts only with the page at the top, one finger, outside fields, editors,
+  `[draggable]`, `[data-no-pull]`, an open sheet or dialog, and anything that has scrolled on its
+  own. Sideways swipes are ignored. The travel is damped by half and stops at 96px; past 64px the
+  marker fills navy (`--btn`) and letting go reloads the page's data (`invalidateAll`), shown for
+  at least 400ms so a fast load does not flash. A polite status says "Refreshing", then "Up to date".
+- **Look and motion.** A 40px round `--card` marker with the `sync` icon and `--e-2`, just under
+  the top rail. It follows the finger exactly, turns as it travels, springs back with `--dur-move`
+  `--ease-spring`, and spins while loading. Reduced motion: it fades in where it sits, never moves
+  or spins. The page does not bounce while it is on (`html.pull-on`: `overscroll-behavior-y: none`).
+- **Not the only way.** Rota changes already arrive by themselves (`rota:data`), and every page
+  reloads its data on the next visit, so nothing depends on the pull (WCAG 2.5.7).
+
 ### State transitions (2026-11-29)
 
 Nothing that changes on screen should snap. The fix lives in the shared component or helper, so
