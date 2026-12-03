@@ -31,7 +31,7 @@ export const TEAM_LABELS: Record<TeamId, string> = {
 	worship: 'Worship'
 };
 
-export const LEVEL_LABELS: Record<TeamLevel, string> = { member: 'Member', lead: 'Lead' };
+export const LEVEL_LABELS: Record<TeamLevel, string> = { member: 'Member', lead: 'Leader' };
 
 /** The levels a team has: AV has members only. */
 export function levelsOf(team: TeamId): readonly TeamLevel[] {
@@ -60,7 +60,7 @@ export function parseTeamRole(role: unknown): { team: TeamId; level: TeamLevel }
 
 export function teamRoleLabel(role: TeamRole): string {
 	const p = parseTeamRole(role)!;
-	return p.level === 'lead' ? `${TEAM_LABELS[p.team]} lead` : `${TEAM_LABELS[p.team]} member`;
+	return p.level === 'lead' ? `${TEAM_LABELS[p.team]} leader` : `${TEAM_LABELS[p.team]} member`;
 }
 
 /** Each old grant and the team role it becomes (editor and viewer stay grants). */
@@ -126,6 +126,8 @@ export interface TeamsInput {
 	services: readonly Pick<Service, 'date' | 'slots'>[];
 	/** Today, yyyy-MM-dd, on the church clock. */
 	today: string;
+	/** Roster column S "Creative rota" (contract 1.10): a derived Creative member. Missing = false. */
+	creativeRota?: boolean;
 }
 
 export interface Membership {
@@ -140,8 +142,8 @@ const trainedIn = (v: string | null | undefined) => {
 	return s === 'training' || s === 'trained';
 };
 
-/** Where a derived membership comes from: the Training tab or the schedule. */
-export type DerivedSource = 'training' | 'schedule';
+/** Where a derived membership comes from: the Training tab, the schedule or Roster "Creative rota". */
+export type DerivedSource = 'training' | 'schedule' | 'roster';
 
 /**
  * The teams the Sheet makes this person a member of, and for each, where that comes from
@@ -167,6 +169,7 @@ export function derivedFrom(i: TeamsInput): Map<TeamId, DerivedSource[]> {
 			if (AV_SLOTS.some((k) => norm(s.slots[k]) === who)) add('av', 'schedule');
 			if (CREATIVE_SLOTS.some((k) => norm(s.slots[k]) === who)) add('creative', 'schedule');
 		}
+		if (i.creativeRota) add('creative', 'roster');
 	}
 	return new Map([...from].map(([team, sources]) => [team, [...sources]]));
 }

@@ -306,7 +306,7 @@ export type MoveProblem =
 
 export const MOVE_WORDS: Record<MoveProblem, string> = {
 	'not-allowed': 'A post moves one step at a time.',
-	'manage-only': 'Only the Creative lead or a leader marks a post as posted.',
+	'manage-only': 'Only a leader marks a post as posted.',
 	'not-safe': 'Something on this post is not cleared to post yet. The post card says what.',
 	'needs-ok': "This clip needs the preacher's OK before it can be ready.",
 	same: 'It is already there.',

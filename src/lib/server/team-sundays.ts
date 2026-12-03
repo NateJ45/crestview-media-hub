@@ -24,9 +24,14 @@ import {
 	stepIdAt,
 	stepKey,
 	sundaysFor,
-	ticksFor
+	ticksFrom
 } from './db.js';
-import { confirmationsFor, isConfirmed, type ConfirmationRow } from './confirmations.js';
+import {
+	confirmationsBetween,
+	confirmationsOfFrom,
+	isConfirmed,
+	type ConfirmationRow
+} from './confirmations.js';
 
 export interface MyJob {
 	slot: SlotKey;
@@ -195,18 +200,16 @@ export async function loadMySundays(
 	today: string,
 	now = new Date()
 ): Promise<MySundaysData> {
-	const [meta, lists, rows] = await Promise.all([
+	// The person's own confirmations and ticks from today on are read beside their Sundays,
+	// not after them (docs/PERFORMANCE.md).
+	const [meta, lists, rows, mine, ticks] = await Promise.all([
 		getMeta(db),
 		listChecklists(db),
-		sundaysFor(db, rota, today, 16)
+		sundaysFor(db, rota, today, 16),
+		confirmationsOfFrom(db, rota, today),
+		ticksFrom(db, rota, today)
 	]);
 	const setup = meta?.setup ?? null;
-	const mine = (
-		await confirmationsFor(
-			db,
-			rows.map((r) => r.service.id)
-		)
-	).filter((c) => c.person === rota);
 	// A row whose services (yours, on it) are over today is history, not "next" or "Today".
 	const done = rows.filter(
 		(r) => r.service.date === today && finishedToday(now, r.service, setup, rota)
@@ -235,7 +238,7 @@ export async function loadMySundays(
 			(n, j) => n + (checklistFor(lists, j.service, j.role)?.steps.length ?? 0),
 			0
 		);
-		const ticked = new Set(await ticksFor(db, rota, next.id));
+		const ticked = new Set(ticks.get(next.id) ?? []);
 		const done = next.jobs.reduce((n, j) => {
 			const c = checklistFor(lists, j.service, j.role);
 			return (
@@ -346,15 +349,19 @@ export async function loadThisSunday(
 	rota: string,
 	today: string
 ): Promise<ThisSundayData> {
-	const meta = await getMeta(db);
+	// Read together (docs/PERFORMANCE.md): the confirmations come for the whole window, then
+	// only the shown day's are used.
+	const to = addDays(today, 62);
+	const [meta, soon, around] = await Promise.all([
+		getMeta(db),
+		servicesInRange(db, today, to),
+		confirmationsBetween(db, today, to)
+	]);
 	const setup = meta?.setup ?? null;
-	const soon = await servicesInRange(db, today, addDays(today, 62));
 	const date = soon[0]?.date ?? null;
 	const day = soon.filter((s) => s.date === date);
-	const confirms = await confirmationsFor(
-		db,
-		day.map((s) => s.id)
-	);
+	const dayIds = new Set(day.map((s) => s.id));
+	const confirms = around.filter((c) => dayIds.has(c.serviceId));
 	const mine = (s: Service) => confirms.filter((c) => c.serviceId === s.id);
 	const rows: TeamRow[] = day.map((s) => {
 		const groups = s.special

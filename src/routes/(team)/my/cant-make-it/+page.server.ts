@@ -7,6 +7,7 @@ import { getMeta, getService, listChecklists, todayIso } from '#lib/server/db.js
 import { queuePush } from '#lib/server/push-run.js';
 import { cleanSuggestions, coverForPerson } from '#lib/server/requests.js';
 import { finishedToday } from '#lib/service-day.js';
+import { requireRole } from '#lib/server/guards.js';
 import { cantMakeIt } from '#lib/server/team-actions.js';
 import { teamDeps } from '#lib/server/team-env.js';
 import { loadMySundays, toCard } from '#lib/server/team-sundays.js';
@@ -37,7 +38,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ locals, request }) => {
+	default: async ({ locals, request, url }) => {
+		// Layouts do not guard form actions: only a signed-in rota person may do this.
+		requireRole(locals, 'volunteer', url);
 		const f = await request.formData();
 		const id = String(f.get('id') ?? '');
 		const note = String(f.get('note') ?? '');

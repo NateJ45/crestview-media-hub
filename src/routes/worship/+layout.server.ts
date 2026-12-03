@@ -18,17 +18,21 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	depends('rota:data');
 	depends('hub:notices');
 	depends('live:data'); // the rail's clock follows a live run
-	const meta = await getMeta(env.DB);
-	const rail = await loadRail(
-		locals,
-		env.DB,
-		{ rota: who.rota, key: personKey(locals), roles: locals.roles },
-		{ formsInApp: formsInApp(env) }
-	);
+	// Independent reads, read together (docs/PERFORMANCE.md).
+	const [meta, rail, tours] = await Promise.all([
+		getMeta(env.DB),
+		loadRail(
+			locals,
+			env.DB,
+			{ rota: who.rota, key: personKey(locals), roles: locals.roles },
+			{ formsInApp: formsInApp(env) }
+		),
+		loadTourState(env.DB, personKey(locals))
+	]);
 	return {
 		...who,
 		version: meta?.version ?? null,
 		rail,
-		tours: await loadTourState(env.DB, personKey(locals))
+		tours
 	};
 };
