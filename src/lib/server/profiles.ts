@@ -28,6 +28,8 @@ import { parseCoordinators } from './access.js';
 import { audit, getMeta, listPeople, listTraining, todayIso } from './db.js';
 import { minorsNow, sharingIsLocked, type MinorSummary } from './minors.js';
 import { listGrants } from './role-grants.js';
+import { listTeamMembers } from './team-members.js';
+import { teamRoleOf } from '#lib/teams.js';
 import { trainingRow } from './training-paths.js';
 
 export interface Profile extends ProfileText {
@@ -427,13 +429,14 @@ export async function loadDirectory(
 	viewer: { person: string; moderate: boolean },
 	today = todayIso()
 ): Promise<DirectoryPerson[]> {
-	const [people, training, meta, profiles, grants, minors] = await Promise.all([
+	const [people, training, meta, profiles, grants, minors, teamRows] = await Promise.all([
 		listPeople(db),
 		listTraining(db),
 		getMeta(db),
 		listProfiles(db),
 		listGrants(db),
-		minorsNow(db, today)
+		minorsNow(db, today),
+		listTeamMembers(db)
 	]);
 	const coordinators = parseCoordinators(meta?.setup?.coordinators);
 	const byPerson = new Map(profiles.map((p) => [faceKey(p.person), p]));
@@ -449,10 +452,22 @@ export async function loadDirectory(
 					? faceKey(g.subject) === faceKey(p.rota)
 					: !!p.email && faceKey(g.subject) === faceKey(p.email)
 			);
+			// Leads, from stored team rows and (until they are archived) the old lead grants.
+			const leads = new Set<string>([
+				...teamRows
+					.filter((m) =>
+						m.kind === 'rota'
+							? faceKey(m.subject) === faceKey(p.rota)
+							: !!p.email && faceKey(m.subject) === faceKey(p.email)
+					)
+					.filter((m) => m.level === 'lead')
+					.map((m) => `${m.team}:lead`),
+				...mine.flatMap((g) => teamRoleOf(g.role) ?? [])
+			]);
 			const tags = [
 				...(coordinator ? ['Coordinator'] : []),
-				...(mine.some((g) => g.role === 'worshipLead') ? ['Worship leader'] : []),
-				...(mine.some((g) => g.role === 'creativeLead') ? ['Creative lead'] : []),
+				...(leads.has('worship:lead') ? ['Worship leader'] : []),
+				...(leads.has('creative:lead') ? ['Creative lead'] : []),
 				...(mine.some((g) => g.role === 'editor') ? ['Editor'] : [])
 			];
 			const words = prof.textHidden ? EMPTY_TEXT : prof;

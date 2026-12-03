@@ -165,11 +165,12 @@ describe('focusNav with focus on', () => {
 	});
 
 	it('teen youth creator with the switch off has no youth team and no youth item', () => {
-		const offRoles = roles('guest', ['youthCreator'], []); // the youth role drops with the switch
+		// The youth role drops with the switch, and (step 6) so does the old raw youth grant: a
+		// bare guest holds nothing, so there is no youth item, no Academy and no bell.
+		const offRoles = roles('guest', ['youthCreator'], []);
 		const n = on(offRoles, { youthOn: false });
 		expect(n.focused).toBe(false);
-		// No youth item and no youth Academy while the switch is off; the bell still opens.
-		expect(everything(n)).toEqual(['/my/for-you']);
+		expect(everything(n)).toEqual([]);
 	});
 
 	it('worship-only and church staff are not focused (no frame team)', () => {

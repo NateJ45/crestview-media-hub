@@ -218,7 +218,7 @@ describe('who sees what', () => {
 	it('shows youth readers only youth courses', async () => {
 		await course('test');
 		await course('youth-social-start');
-		const youth: Who = { person: 'guest:y1', roles: ['guest', 'youthCreator'] };
+		const youth: Who = { person: 'guest:y1', roles: ['guest', 'youth:member'] };
 		expect(await markResume(db, youth, 'lesson:test/one', T0)).toBe(false);
 		expect(await markResume(db, youth, 'lesson:youth-social-start/one', T0)).toBe(true);
 	});
