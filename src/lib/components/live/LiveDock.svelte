@@ -3,8 +3,9 @@
 	// Go button (two taps unless "One-tap Go"; on the last item it says "End service" and always
 	// opens End's confirm first, one-tap or not), then Back
 	// and Something's wrong beneath it. End lives up in the Now panel (LiveEnd), never beside Back.
-	// Space or Enter presses the big button. A follower: Back to now (when browsing) and
-	// Something's wrong, once. Every control is 56px on a phone. docs/DESIGN.md "Live Sunday".
+	// Space or Enter presses the big button. A follower: Back to now (when browsing) on a row of
+	// its own, then Big cue (a phone, when they have a cue) beside Something's wrong, as two equal
+	// buttons. Every control is 56px on a phone. docs/DESIGN.md "Live Sunday".
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
@@ -12,6 +13,7 @@
 	import Button from '../ui/Button.svelte';
 	import LiveEnd from './LiveEnd.svelte';
 	import LiveHelp from './LiveHelp.svelte';
+	import { bigCue } from './big-cue.svelte.js';
 	import { endsService, primaryAction, primaryWords, runItems } from '#lib/live-run.js';
 	import type { LiveRunClient } from '#lib/live-run-client.svelte.js';
 
@@ -184,6 +186,19 @@
 				<Button size="lg" full icon="play" onclick={() => onnow?.()}>Back to now</Button>
 			</div>
 		{/if}
+		{#if bigCue.can}
+			<div class="bigc">
+				<Button
+					variant="secondary"
+					size="lg"
+					full
+					icon="megaphone"
+					onclick={() => (bigCue.ask = true)}
+				>
+					Big cue
+				</Button>
+			</div>
+		{/if}
 		<div class="help"><LiveHelp {lr} /></div>
 	{/if}
 </div>
@@ -339,6 +354,24 @@
 		}
 		.dock:not(.caller) > div {
 			flex-basis: 100%;
+		}
+	}
+	/* A follower on a phone: "Back to now" keeps a row of its own while browsing; under it Big
+	   cue and Something's wrong share the row as equals. From 720px Big cue is the chip in the
+	   Now panel's options, so the dock does not repeat it. */
+	.bigc {
+		display: none;
+	}
+	@media (max-width: 719.98px) {
+		.dock:not(.caller) > .now {
+			flex: 1 0 100%;
+		}
+		.dock:not(.caller) > .bigc,
+		.dock:not(.caller) > .help {
+			display: flex;
+			order: 0;
+			flex: 1 1 0;
+			min-width: 0;
 		}
 	}
 	p {

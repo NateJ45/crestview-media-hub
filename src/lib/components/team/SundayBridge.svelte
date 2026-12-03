@@ -23,6 +23,7 @@
 	import RunTimeline from '#lib/components/console/RunTimeline.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
+		ActionBar,
 		Avatar,
 		Badge,
 		Button,
@@ -40,6 +41,7 @@
 	import { vtName } from '#lib/motion.js';
 	import { longDate, withAmPm } from '#lib/team.js';
 	import { dayKind, noteHasTime } from '#lib/special-day.js';
+	import type { Action } from '#lib/components/ui/action.js';
 	import type { PageData } from '../../../routes/(team)/my/this-sunday/$types';
 
 	let { data }: { data: PageData } = $props();
@@ -78,6 +80,89 @@
 	const checklistHref = $derived(
 		data.mineId ? `/my/checklist?id=${encodeURIComponent(data.mineId)}` : '/my/checklist'
 	);
+
+	// The phone bar (DESIGN.md "Cue grid and station tiles", "This Sunday on a phone"): the one
+	// action of the moment for a person with a job that day, by the thumb. Pre-flight: the same
+	// station step as the button under your board. Else the arrival tap while its window is open.
+	// Else the checklist. Never while a run is live (the live strip is there) or once the day is done.
+	let clock = $state(Date.now());
+	onMount(() => {
+		const tick = setInterval(() => (clock = Date.now()), 15_000);
+		return () => clearInterval(tick);
+	});
+	let hereBusy = $state(false);
+	const myStation = $derived.by(() => {
+		for (const r of t.rows) {
+			for (const g of r.groups) {
+				const d = dayOf(r.id, g.kind);
+				const m = g.members.find((x) => x.you);
+				if (!m || d?.phase !== 'preflight') continue;
+				const c = d.stations[m.role];
+				const step = !c?.here ? 'here' : !c.ready ? 'ready' : 'not-ready';
+				return { step, service: serviceOfGroup(g.kind) } as const;
+			}
+		}
+		return null;
+	});
+	const hereToday = $derived(
+		data.here && data.here.date === t.date?.slice(0, 10) ? data.here : null
+	);
+	const hereOpen = $derived(
+		!!hereToday &&
+			!hereToday.checkedInAt &&
+			clock >= Date.parse(hereToday.opensAt) &&
+			clock <= Date.parse(hereToday.closesAt)
+	);
+	const ticks = $derived(
+		data.ready && data.ready.checklistSteps > 0
+			? `${data.ready.checklistDone} of ${data.ready.checklistSteps}`
+			: ''
+	);
+	const hasBar = $derived(!!t.date && mine.length > 0 && !run && !allDone);
+	const barChecklist = $derived<Action>({
+		label: ticks ? `Checklist ${ticks}` : 'Checklist',
+		href: checklistHref
+	});
+	const bar = $derived.by((): { primary: Action; secondary?: Action; quiet?: boolean } | null => {
+		if (!hasBar) return null;
+		if (myStation) {
+			const { step, service } = myStation;
+			const say = () => void lr.say(step, { service });
+			if (step === 'here')
+				return {
+					primary: { label: "I'm here", icon: 'hand', onclick: say, busy: lr.busy },
+					secondary: barChecklist
+				};
+			if (step === 'ready')
+				return {
+					primary: { label: 'Station ready', icon: 'check', onclick: say, busy: lr.busy },
+					secondary: barChecklist
+				};
+			return {
+				primary: { label: 'Not ready after all', icon: 'close', onclick: say, busy: lr.busy },
+				secondary: barChecklist,
+				quiet: true
+			};
+		}
+		if (hereOpen)
+			return {
+				primary: {
+					label: "I'm here",
+					icon: 'check',
+					type: 'submit',
+					form: 'here-form',
+					busy: hereBusy
+				},
+				secondary: barChecklist
+			};
+		return {
+			primary: {
+				label: ticks ? `Open my checklist, ${ticks}` : 'Open my checklist',
+				icon: 'check',
+				href: checklistHref
+			}
+		};
+	});
 	// A special service (a concert) on its own day: named by its day, its boards compact, and
 	// Sunday's order and documents labelled as Sunday's so nobody mixes the two up.
 	const kind = $derived(dayKind(t.date, t.rows));
@@ -200,7 +285,7 @@
 							<!-- Beside the page the checklist is in the inspector: not twice. The order has its own
 						button on the schedule card below, so it is not repeated up here. -->
 							{#if t.date && !run}
-								<span class="pa-folded-only pa-contents">
+								<span class="pa-folded-only pa-contents" class:barred={hasBar}>
 									<Button variant="secondary" size="sm" href={checklistHref} icon="check">
 										My checklist
 									</Button>
@@ -267,8 +352,14 @@
 						</section>
 					{/if}
 
-					{#if data.here && data.here.date === t.date?.slice(0, 10)}
-						<HereButton here={data.here} full={false} />
+					{#if hereToday}
+						<HereButton
+							here={hereToday}
+							full={false}
+							formId="here-form"
+							phone={hasBar ? 'done' : 'show'}
+							bind:busy={hereBusy}
+						/>
 					{/if}
 
 					<div
@@ -289,6 +380,7 @@
 									day={dayOf(row.id, g.kind)}
 									busy={lr.busy}
 									onstation={(step) => lr.say(step, { service: serviceOfGroup(g.kind) })}
+									docked={hasBar}
 								/>
 							{/each}
 						{/each}
@@ -443,7 +535,24 @@
 	</PageAside>
 </div>
 
+{#if bar}
+	<ActionBar
+		size="xl"
+		desktop="hide"
+		label="Your next step"
+		primary={bar.primary}
+		secondary={bar.secondary}
+		tone={bar.quiet ? 'secondary' : 'primary'}
+	/>
+{/if}
+
 <style>
+	/* The docked bar carries the checklist under 1024px: not twice. */
+	@media (max-width: 1023.98px) {
+		.barred {
+			display: none;
+		}
+	}
 	.ts {
 		padding-bottom: var(--gutter);
 	}
