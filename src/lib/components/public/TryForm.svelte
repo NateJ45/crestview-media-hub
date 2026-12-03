@@ -2,11 +2,15 @@
 	// The "Try a Sunday" sign-up form: name, email or phone, which job. It posts to the
 	// /try page's action from any public page and works without JavaScript. The hidden
 	// "website" field is a trap for bots; people never see or reach it. With scripts the post
-	// goes through busyEnhance: the button spins and a second tap is dropped.
+	// goes through busyEnhance: the button spins and a second tap is dropped. The Turnstile check
+	// (README "Bot check (Turnstile)") rides inside it; with scripts off the server refuses the
+	// post calmly while the check is on.
 	import Icon from '#lib/components/Icon.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Field from '#lib/components/ui/Field.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
+	import Turnstile from './Turnstile.svelte';
+	import { waitForCheck } from './turnstile-script.js';
 	import type { ActionResult } from '$app/forms';
 	import { jobIcon } from '#lib/content/jobs.js';
 	import type { JobKey } from '#lib/content/hub.js';
@@ -21,6 +25,7 @@
 		idPrefix = 'try',
 		layout = 'card',
 		sunday = null,
+		eagerCheck = false,
 		onresult
 	}: {
 		values?: { name?: string; contact?: string; job?: string };
@@ -34,6 +39,8 @@
 		layout?: 'card' | 'closing';
 		/** The Sunday picked on a shadow-a-Sunday tile (yyyy-mm-dd); null = any Sunday. */
 		sunday?: string | null;
+		/** The /try page: start the bot check on load, not on the first focus. */
+		eagerCheck?: boolean;
 		/** In a dialog: the caller draws the answer itself (no navigation) and hears every result. */
 		onresult?: (result: ActionResult) => void;
 	} = $props();
@@ -60,6 +67,13 @@
 	// svelte-ignore state_referenced_locally
 	let picked = $state<string>(values.job ?? job);
 	let sending = $state(false);
+	let checking = $state(false);
+	let check: Turnstile | undefined = $state();
+	// Made once, so its "already waited" mark survives the re-renders while it waits.
+	const beforeSend = waitForCheck(
+		() => check,
+		(b) => (checking = b)
+	);
 	// svelte-ignore state_referenced_locally
 	let chosen = $state<string | null>(sunday);
 	const chosenWords = $derived(
@@ -84,7 +98,12 @@
 		busy: (b) => (sending = b),
 		reset: false,
 		update: !onresult,
-		after: onresult
+		before: beforeSend,
+		after: (r) => {
+			// A token is used once: a form still on screen needs a fresh one for another go.
+			check?.reset();
+			onresult?.(r);
+		}
 	}}
 >
 	{#if chosen}
@@ -157,7 +176,10 @@
 		</div>
 
 		<div class="send">
-			<Button type="submit" size="lg" iconEnd="arrow-right" full busy={sending}>Send it</Button>
+			<Turnstile bind:this={check} action="signup" eager={eagerCheck} />
+			<Button type="submit" size="lg" iconEnd="arrow-right" full busy={sending || checking}>
+				Send it
+			</Button>
 			<p class="small">
 				We only use this to get in touch about the Media Team. Nothing to sign, and no pressure to
 				come back.
@@ -233,7 +255,10 @@
 		</div>
 
 		<div class="send">
-			<Button type="submit" size="lg" iconEnd="arrow-right" full busy={sending}>Send it</Button>
+			<Turnstile bind:this={check} action="signup" eager={eagerCheck} />
+			<Button type="submit" size="lg" iconEnd="arrow-right" full busy={sending || checking}>
+				Send it
+			</Button>
 			<p class="small">
 				We only use this to get in touch about the Media Team. Nothing to sign, and no pressure to
 				come back.

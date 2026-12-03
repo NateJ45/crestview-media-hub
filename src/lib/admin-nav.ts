@@ -165,7 +165,7 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/news',
-		cap: 'worship.news',
+		cap: 'news.write',
 		icon: 'mail',
 		label: 'Team news',
 		title: 'Team news',

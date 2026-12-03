@@ -2,14 +2,15 @@
 // The page sends them at once, or later from its offline queue; older changes lose.
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
-import { requireRole } from '#lib/server/guards.js';
+import { requireCan } from '#lib/server/guards.js';
 import { applyTicks, cleanOp, type TickOp } from '#lib/server/team-ticks.js';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
 
 export const POST: RequestHandler = async ({ locals, request, url }) => {
-	const { rota } = requireRole(locals, 'volunteer', url);
+	// AV only: the checklists are the booth's (checklists.use, docs/TEAM-AUDIENCES-PLAN.md slice 5).
+	const { rota } = requireCan(locals, 'checklists.use', url);
 	let body: unknown;
 	try {
 		body = await request.json();

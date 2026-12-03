@@ -6,6 +6,7 @@ import {
 	currentCopy,
 	diffSnapshot,
 	getMeta,
+	MIRROR_SHAPE,
 	getService,
 	listChecklists,
 	openSlots,
@@ -46,6 +47,16 @@ describe('upsertSnapshot', () => {
 		});
 		expect(meta?.setup?.coordinators).toBe('Nathan, Josh and Leslie');
 		expect(meta?.choices?.contact).toContain('Email');
+	});
+
+	it('keeps Roster "Creative rota" (contract 1.10) and reads a missing one as false', async () => {
+		const db = memoryD1();
+		const s = snap();
+		s.people[0].creativeRota = true;
+		await upsertSnapshot(db, s);
+		const copy = await currentCopy(db);
+		expect(copy.people[0].creativeRota).toBe(true);
+		expect(copy.people.slice(1).every((p) => !p.creativeRota)).toBe(true);
 	});
 
 	it('round-trips services exactly, including the second Christmas Eve row', async () => {
@@ -260,6 +271,15 @@ describe('hook and sync', () => {
 			notified: true
 		});
 		expect(e.notify).toHaveBeenCalledTimes(2);
+	});
+
+	it('rewrites an unchanged version once when the mirror shape has moved on', async () => {
+		const e = env();
+		expect((await syncFromSheet(e)).changed).toBe(true);
+		await e.DB.prepare(`UPDATE meta SET value = '1' WHERE key = 'mirrorShape'`).run();
+		expect((await syncFromSheet(e)).changed).toBe(true);
+		expect((await getMeta(e.DB))?.mirrorShape).toBe(MIRROR_SHAPE);
+		expect((await syncFromSheet(e)).changed).toBe(false);
 	});
 
 	it('keeps the last good copy when the Sheet speaks an unknown contract', async () => {

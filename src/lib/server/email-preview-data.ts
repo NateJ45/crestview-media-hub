@@ -23,6 +23,7 @@ import {
 	buildMonthly,
 	buildWednesday,
 	firstName,
+	type CreativeCover,
 	type EmailPreview,
 	type PreviewLinks,
 	type PreviewRow
@@ -30,7 +31,9 @@ import {
 import { linksFor, type GoEnv } from './go-links.js';
 import { publicOrigin } from './origin.js';
 import { listDailyStats, computeStats } from './stats.js';
+import { teamInputsFor } from './team-members.js';
 import { toCard } from './team-sundays.js';
+import { teamsFor } from '#lib/teams.js';
 import {
 	EMAIL_KINDS,
 	EMAIL_LABELS,
@@ -42,7 +45,7 @@ import {
 } from '#lib/email-templates.js';
 import { serviceTime, type ServiceName } from '#lib/team.js';
 import { INBOX_PATH, noticeLink } from '#lib/notices.js';
-import { SERVICE_SLOT_KEYS, type Service } from '#lib/rota-types.js';
+import { CREATIVE_SLOT_KEYS, SERVICE_SLOT_KEYS, type Service } from '#lib/rota-types.js';
 
 export { EMAIL_KINDS, EMAIL_LABELS, isEmailKind, type EmailKind };
 
@@ -89,6 +92,36 @@ export async function nextRow(db: D1Database, today: string): Promise<Service | 
 export function filledOn(row: Service): { filled: number; total: number } {
 	const slots = SERVICE_SLOT_KEYS.map((k) => (row.slots[k] ?? '').trim()).filter((v) => v !== '—');
 	return { filled: slots.filter(Boolean).length, total: slots.length };
+}
+
+/**
+ * Photo and Video cover over some rows (the monthly email's Creative line): Sundays, not
+ * special services, whose slot needs someone (not a long dash), and how many have someone.
+ * Rows from before the Creative columns (no `photo` key) are not counted.
+ */
+export function creativeCover(rows: readonly Pick<Service, 'special' | 'slots'>[]): CreativeCover {
+	const one = (k: (typeof CREATIVE_SLOT_KEYS)[number]) => {
+		const vals = rows
+			.filter((r) => !r.special && r.slots[k] !== undefined)
+			.map((r) => (r.slots[k] ?? '').trim())
+			.filter((v) => v !== '—');
+		return { filled: vals.filter(Boolean).length, total: vals.length };
+	};
+	return { photo: one('photo'), video: one('video') };
+}
+
+/**
+ * Whether a person's numbers are the Creative team's only: on Creative (Photo or Video marks
+ * or slots, or a stored row) and not on AV. Never throws; anything unclear is 'av'.
+ */
+export async function emailTeamOf(
+	db: D1Database,
+	person: string,
+	today: string
+): Promise<'av' | 'creative'> {
+	const inputs = await teamInputsFor(db, { rota: person, email: '' }, today);
+	const teams = new Set(teamsFor({ ...inputs, rota: person, today }).map((m) => m.team));
+	return teams.has('creative') && !teams.has('av') ? 'creative' : 'av';
 }
 
 export interface BuildInput {
@@ -181,8 +214,13 @@ export async function buildEmailFor(
 	const mine = (await sundaysFor(db, i.person, monthStart, 20)).filter(
 		(m) => m.service.date <= monthEnd && !m.away && m.jobs.length > 0
 	);
+	const team = await emailTeamOf(db, i.person, i.today);
 	const latest = (await listDailyStats(db, addDays(i.today, -14))).at(-1);
 	const s = latest ?? (await computeStats(db, i.today));
+	const creative =
+		team === 'creative'
+			? creativeCover(await servicesInRange(db, i.today, addDays(i.today, 55)))
+			: null;
 	return {
 		preview: buildMonthly({
 			logo,
@@ -194,6 +232,8 @@ export async function buildEmailFor(
 				onRota: s.people.onRota,
 				trained: s.people.trainedAny
 			},
+			team,
+			creative,
 			sundays: mine.map((m) => ({
 				date: m.service.date,
 				jobs: toCard(m.service, i.person, setup, lists, i.today).jobs

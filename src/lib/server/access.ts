@@ -67,7 +67,7 @@ export interface AccessInput {
 	/** The address signing in (or the session's user email). */
 	email: string;
 	/** Their Roster row, matched by email; null when they are not on the Roster at all. */
-	person: Pick<Person, 'rota' | 'email' | 'status'> | null;
+	person: (Pick<Person, 'rota' | 'email' | 'status'> & { creativeRota?: boolean }) | null;
 	/** Setup C10 text. */
 	coordinatorsText: string | null | undefined;
 	/** The ADMIN_EMAILS secret. */
@@ -109,15 +109,32 @@ function nameFromEmail(email: string): string {
  * are still live. It goes after the release that carries scripts/teams-migrate.mjs, once the
  * rows are copied into team_members and archived (docs/TEAMS-PLAN.md step 6).
  */
-function teamRolesOf(i: AccessInput, rota: string, grants: readonly GrantRole[]) {
+function teamRolesOf(
+	i: AccessInput,
+	rota: string,
+	grants: readonly GrantRole[],
+	creativeRota = false,
+	base: Role | null = null
+) {
 	const memberships = teamsFor({
 		rota,
 		stored: [...(i.teamRows ?? []), ...teamRolesFromGrants(grants)],
 		training: i.teamTraining ?? null,
 		services: i.today ? (i.teamServices ?? []) : [],
-		today: i.today ?? ''
+		today: i.today ?? '',
+		creativeRota,
+		avRota: !!rota && !!i.person && onAvRota(i.person)
 	});
-	return teamRolesFor(memberships, { youthOn: !!i.youthOn });
+	const roles = teamRolesFor(memberships, { youthOn: !!i.youthOn });
+	// The AV capabilities (gear, help cards, checklists, This Sunday, swaps) ride on av:member
+	// since slice 5 of docs/TEAM-AUDIENCES-PLAN.md. Someone off the rota (guest: church staff, an
+	// editor) never had them, so an old AV Training mark must not hand them back: stricter or equal.
+	return base === 'guest' ? roles.filter((r) => r !== 'av:member') : roles;
+}
+
+/** On the AV rota: Roster column C says On rota (the AV meaning of "On rota", whatever else counts). */
+export function onAvRota(person: Pick<Person, 'status'> | null | undefined): boolean {
+	return !!person && person.status.trim().toLowerCase() === 'on rota';
 }
 
 /**
@@ -144,19 +161,21 @@ export function accessFor(i: AccessInput): Access | null {
 	const p = i.person && i.person.email.trim().toLowerCase() === email ? i.person : null;
 	if (p) {
 		const onRota = isEligible(p);
+		// Roster S "Creative rota" (contract 1.10): a person on either rota is a volunteer.
+		const creative = !!p.creativeRota && p.email.trim().length > 0;
 		const coordinator = parseCoordinators(i.coordinatorsText).includes(p.rota.trim().toLowerCase());
 		const role: Role = admin
 			? 'admin'
 			: coordinator
 				? 'coordinator'
-				: onRota
+				: onRota || creative
 					? 'volunteer'
 					: 'guest';
 		if (role === 'guest' && grants.length === 0 && !i.teamRows?.length) return null;
 		return {
 			name: p.rota,
 			role,
-			roles: rolesOf(role, keep(grants), teamRolesOf(i, p.rota, grants)),
+			roles: rolesOf(role, keep(grants), teamRolesOf(i, p.rota, grants, creative, role)),
 			onRota
 		};
 	}
@@ -167,7 +186,7 @@ export function accessFor(i: AccessInput): Access | null {
 	return {
 		name,
 		role,
-		roles: rolesOf(role, keep(grants), teamRolesOf(i, '', grants)),
+		roles: rolesOf(role, keep(grants), teamRolesOf(i, '', grants, false, role)),
 		onRota: false
 	};
 }
@@ -201,9 +220,11 @@ export function cleanEmail(raw: unknown): string | null {
 
 /** Only same-site paths may be a "next" target after sign-in (no open redirects). */
 export function safeNext(raw: string | null | undefined, fallback = '/my'): string {
-	if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) {
+	if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) {
 		return fallback;
 	}
+	// Browsers drop tabs and newlines from a URL, so "/<tab>/host" would leave the site.
+	if (/[\u0000-\u001f\u007f]/.test(raw)) return fallback;
 	if (raw.startsWith('/api/') || raw.startsWith('/sign-in')) return fallback;
 	return raw;
 }

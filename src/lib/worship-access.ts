@@ -1,6 +1,7 @@
-// What the worship roles may write, as pure functions shared by the routes and the tests.
-// worshipLead (and anyone else holding only `worship.news` / `worship.guides`) may post news
-// for the worship audience and edit guides in the `worship` area ("Band and booth"), nothing
+// What the worship roles (and the Creative lead, for news) may write, as pure functions shared by
+// the routes and the tests. worshipLead (and anyone else holding only `worship.news` /
+// `worship.guides`) may post news for the worship audience (the Creative lead, through
+// `creative.news`, for the Creative audience only; `news.write` opens the editor) and edit guides in the `worship` area ("Band and booth"), nothing
 // else. Holders of the wider `news.edit` / `guides.edit` (coordinators, admins, editors) are
 // unlimited. Every load and action of the news and guide editors asks these again, on the item
 // itself, because a layout guard does not cover form actions.
@@ -26,15 +27,36 @@ export function canEditGuideIn(roles: Roles, area: string | null | undefined): b
 	return can(roles, 'worship.guides') && inWorshipArea(area);
 }
 
-/** Has `worship.news` but not the wider `news.edit`: limited to the worship audience. */
-export function newsLimitedToWorship(roles: Roles): boolean {
-	return can(roles, 'worship.news') && !can(roles, 'news.edit');
+/** The news audience for the Creative team (Photo and Video, social, shoots). */
+export const CREATIVE_AUDIENCE = 'creative';
+
+/**
+ * The audiences a team lead may write news for, or null when they are not limited (the wider
+ * `news.edit`: coordinators, admins, editors). `worship.news` opens the Worship audience,
+ * `creative.news` the Creative one; a lead never writes for everyone, a job or a service.
+ */
+export function newsAudiencesFor(roles: Roles): string[] | null {
+	if (can(roles, 'news.edit')) return null;
+	return [
+		...(can(roles, 'worship.news') ? [WORSHIP_AUDIENCE] : []),
+		...(can(roles, 'creative.news') ? [CREATIVE_AUDIENCE] : [])
+	];
+}
+
+/** Without the wider `news.edit`: limited to their own team's audience (worship or creative). */
+export function newsLimitedToTeams(roles: Roles): boolean {
+	return newsAudiencesFor(roles) !== null;
 }
 
 /** May this person write news for this audience? */
 export function canEditNewsFor(roles: Roles, audience: string | null | undefined): boolean {
-	if (can(roles, 'news.edit')) return true;
-	return can(roles, 'worship.news') && audience === WORSHIP_AUDIENCE;
+	const limit = newsAudiencesFor(roles);
+	return limit === null || (!!audience && limit.includes(audience));
+}
+
+/** The audience a new item starts with: everyone, or a limited writer's first own audience. */
+export function startAudienceFor(roles: Roles): string {
+	return newsAudiencesFor(roles)?.[0] ?? 'all';
 }
 
 /** A page and everything under it, from a flat list with parent ids. */
@@ -68,7 +90,7 @@ export function canTouchSubtree<T extends { id: string; parentId: string | null;
 }
 
 /** The capability a layout or route needs to open the news and guide editors at all. */
-export const NEWS_ENTRY: Capability = 'worship.news';
+export const NEWS_ENTRY: Capability = 'news.write';
 export const GUIDES_ENTRY: Capability = 'worship.guides';
 
 // ---------- worship band members on events (README "Events rota") ----------

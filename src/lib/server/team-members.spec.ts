@@ -115,6 +115,18 @@ describe('team_members', () => {
 		expect(teamsFor({ ...inp, rota: 'Sam', today: '2026-12-02' }).map((m) => m.team)).toEqual([
 			'av'
 		]);
+		// The Training tab is keyed by full name for most people: the same rule as the Academy
+		// (full name first, then rota name), so the row is found either way.
+		db.raw.exec(
+			`INSERT INTO people (rota, full, status, sort) VALUES ('Lee', 'Lee Example', 'On rota', 1);
+			 INSERT INTO training (name, camera, sound, pro, stream, note, photo, video, sort)
+			 VALUES ('lee example ','','','','','','Trained','',2), ('Lee','','Trained','','','','','',3)`
+		);
+		const lee = await teamInputsFor(db, { rota: 'Lee', email: '' }, '2026-12-02');
+		expect(lee.training).toMatchObject({ photo: 'Trained', sound: '' });
+		expect(teamsFor({ ...lee, rota: 'Lee', today: '2026-12-02' }).map((m) => m.team)).toEqual([
+			'creative'
+		]);
 		const broken = {
 			prepare: () => {
 				throw new Error('boom');
@@ -123,7 +135,25 @@ describe('team_members', () => {
 		expect(await teamInputsFor(broken, { rota: 'Sam', email: 'x' }, '2026-12-02')).toEqual({
 			stored: [],
 			training: null,
-			services: []
+			services: [],
+			creativeRota: false
 		});
+	});
+
+	it('reads Roster "Creative rota" into the inputs, and a Creative rota person off the AV rota is Creative', async () => {
+		db.raw.exec(
+			`INSERT INTO people (rota, full, status, email, creative_rota, sort) VALUES ('Pat','Pat Example','Not on rota','pat@example.com',1,1), ('Sam','Sam Example','On rota','sam@example.com',0,2)`
+		);
+		const pat = await teamInputsFor(db, { rota: 'Pat', email: 'pat@example.com' }, '2026-12-02');
+		expect(pat.creativeRota).toBe(true);
+		expect(teamsFor({ ...pat, rota: 'Pat', today: '2026-12-02' }).map((m) => m.team)).toEqual([
+			'creative'
+		]);
+		const sam = await teamInputsFor(db, { rota: 'Sam', email: 'sam@example.com' }, '2026-12-02');
+		expect(sam.creativeRota).toBe(false);
+		// The sign-in rule: Pat is Not on rota but on the Creative rota, so she may sign in.
+		const access = await accessByEmail(db, 'pat@example.com', '');
+		expect(access?.role).toBe('volunteer');
+		expect(access?.roles).toContain('creative:member');
 	});
 });

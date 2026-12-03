@@ -183,24 +183,36 @@ content is AV-only (Friday standby and learning). Each place uses one helper,
 
 ## Build order (small slices, each its own PR, each shippable alone)
 
-1. **Sign-in email for everyone the hub admits.** Script: `sendSignIn` accepts any
+1. **Sign-in email for everyone the hub admits.** **LIVE 2026-12-03** (script commit `ebfd126`, web app Version 13; hub logs `not_found` as a warning). The cap is 40 sign-in emails an hour across all addresses, not per address (the hub already limits each address). Not done: counting `not_found` in `usage_counts`. Script: `sendSignIn` accepts any
    well-formed address on a signed `app` request (the hub has already run `accessFor`), greets
    by first name if the address is on the Roster in any status, else "Hello", and adds a
    per-address daily cap in script properties. Hub: log `not_found` as a warning, count it in
    `usage_counts`. Needs a clasp push and a new web app version (Nathan deploys). Test with
    Nathan's own address only.
 2. **Hub fixes that need no Sheet change:** training nag (finding 2), directory slots and the
-   Training name match (finding 3), monthly tiles, new-Sunday wording.
-3. **Roster S "Creative rota".** Script: a one-off `setupCreativeRotaColumn` (Nathan runs it),
+   Training name match (finding 3), monthly tiles, new-Sunday wording. **Built 2026-12-03:**
+   `trainingAsked` counts Photo and Video; `loadDirectory` passes the schedule to `teamsFor`;
+   one Training-row rule (`src/lib/training-row.ts`, full name then rota name, trimmed, any
+   case) used by `teamInputsFor` and `training-paths.ts`; the monthly update gives a
+   Creative-only reader a Photo and Video line instead of the AV tiles (`emailTeamOf`,
+   `creativeCover`); the new special service notice has Creative words (`noticeDetailFor`).
+   The Wednesday email's "jobs filled" line is still AV numbers (a follow-up).
+3. **Roster S "Creative rota".** **LIVE 2026-12-03** (script commit `272ced1`, contract 1.10, web app Version 14; hub: mirror column 0131, `teamsFor`, volunteer base role, `/admin/roster` control). Column S was set up in the live Sheet through the connector after a backup, so no `setupAll` step. Photo/Video pick lists = On rota, Creative rota, or a Training mark for that job; the swap, availability and check-in forms list either rota. Script: a one-off `setupCreativeRotaColumn` (Nathan runs it),
    `readData_` reads it, contract bump to mirror it, `setRosterField` may write it. Hub: mirror
    column, `teamsFor` derives Creative from it, Photo/Video pick lists use it, `/admin/people`
    shows it.
-4. **Script audiences.** `onAnyRota_` / `onAvRota_` helpers; my dates, thank-you, check-in,
+4. **Script audiences.** **LIVE 2026-12-03** with slice 3 (Version 14). `onAnyRota_` / `onAvRota_` helpers; my dates, thank-you, check-in,
    special reminders and the away-clash check learn Photo/Video. Preview with
    `previewSlim*` and `sendPreviewToMe` only.
 5. **Capabilities by team.** Move AV-only caps behind the AV team, rows in `roles.spec.ts`,
    Creative news audience and lead posting, courses grouping, guides for Creative members.
-6. **Move the two Creative members** to S = Yes, C = Not on rota (Nathan, in the hub or the
+   **Built 2026-12-03** (README "Capabilities by team"): `gear.read`, `faults.report`,
+   `live.follow`, `swaps.use` and the new `checklists.use` name `av:member` (derived from
+   Roster C = On rota as well as AV marks and slots; never for a guest); `creative`, `Photo`
+   and `Video` news and meeting audiences, `creative.news` for the Creative lead (item checked in
+   every action), `news.write` opens the editor; Library "Other teams"; `creative:member` has
+   `guides.read`.
+6. **Move the two Creative members** (S = Yes done 2026-12-03) to C = Not on rota (Nathan, in the hub or the
    Sheet) once slices 1 to 4 are live, and watch the next Wednesday and Friday.
 
 ## Questions for Nathan (each with a default)

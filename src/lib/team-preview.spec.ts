@@ -19,7 +19,8 @@ const labels = (items: { label: string }[]) => items.map((i) => i.label);
 
 describe('previewFor: the personas', () => {
 	it('a volunteer: the team frame only, three places in the phone bar, no leaders area', () => {
-		const p = previewFor(['volunteer'], on);
+		// An AV volunteer: On rota in the AV column holds av:member (slice 5 of TEAM-AUDIENCES-PLAN).
+		const p = previewFor(['volunteer', 'av:member'], on);
 		expect(ids(p)).toEqual(['team']);
 		const team = view(p, 'team');
 		expect(team.title).toBe('My Sundays');
@@ -28,7 +29,7 @@ describe('previewFor: the personas', () => {
 		// Social and Shoots are the Creative team's (social.read, shoots.read, step 7): not in an AV-only volunteer's frame.
 		expect(labels(team.more)).not.toContain('Shoots');
 		expect(labels(team.more)).not.toContain('Social');
-		expect(p.who).toEqual(['Media Team']);
+		expect(p.who).toEqual(['Media Team', 'AV member']);
 		const words = p.can.flatMap((g) => g.items.map((i) => i.key));
 		expect(words).toContain('team.enter');
 		expect(words).not.toContain('rota.read');

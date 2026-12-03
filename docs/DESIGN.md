@@ -615,7 +615,9 @@ Stage 8 of `docs/PUBLIC-REDESIGN-PLAN.md` (sections 5.9, 5.10).
 
 ## Motion
 
-Full motion, kept fast and quiet (Nathan, 2026-11-21). The rules:
+Full motion, kept fast and quiet (Nathan, 2026-11-21). Inline scripts, inline event handlers and outside scripts, fonts, frames or connections fall under the page Content Security Policy (`src/lib/csp.ts`, report-only until it is switched on; README "Security headers"): GSAP and three.js are bundled, an inline `<script>` in `app.html` needs `nonce="%sveltekit.nonce%"`, and a new outside source needs a line in `csp.ts`.
+
+The rules:
 
 - **Fast.** UI motion stays under 250ms (page changes about 280ms in total). Only `transform` and
   `opacity` animate: no jank, no layout shift.
@@ -1178,8 +1180,9 @@ pages that keep a reading measure. It never links to a destination (the sidebar 
 the one navigation) and never moves an action that exists nowhere else on the page. Use it as
 `<PageAside label="...">` with the page as children and an `{#snippet aside()}`. From 62rem of
 page width (a container query, so a guide beside its tree folds sooner; `compact` is 54rem and
-17rem wide) it is a 20rem column under the rail (`--rail-top`), scrolling by itself when taller
-than the window; narrower it is a plain block after the page (`first` puts it before) and nothing
+17rem wide) it is a 20rem column under the rail (`--rail-top`) that goes down the page with the
+reader (the column stretches to the page's full height so its cards have room to stick; keep
+`align-self: stretch` on `.side`), scrolling by itself when taller than the window; narrower it is a plain block after the page (`first` puts it before) and nothing
 is hidden. `measure="46rem"` keeps the page text to a reading line and makes it a document page
 (2026-12-02, Nathan: "it should feel like using Confluence or Notion or Obsidian"): the text column
 is centred on the window (2026-12-03: the screen, not the panel, which sits right of the sidebar)
@@ -1404,6 +1407,7 @@ Nathan (2026-12-03): one list of about 120 rows was overwhelming. Browsing is no
 
 - **Toolbar.** The one-row `FilterBar`: kind chips (All, Courses, Guides, Practice, Churchfront; a kind with nothing in it is not shown) as its lead, the search box (filters as you type), and a "Job" dropdown for the team (a job keeps that job's items and the ones for everyone). The address holds the filter (`?kind=`, `?job=`), so every chip is a plain link and a filtered view can be shared.
 - **Shelves** (`libraryShelves`, `academy/LibraryShelf.svelte`). With nothing typed and All or Courses, one shelf per job plus "For everyone". An item with one or two jobs sits on those jobs' shelves; none, or three and more (overviews every job reads), go on "For everyone" (`shelfJobs`). The person's own jobs (learning, trained or a step ticked, `academyJobs`) come first with a "Your job" badge, then "For everyone", then the rest; an empty shelf is left out. A shelf is a header (the job's icon tile from `semantics.ts`, name, count, "Open the Sound shelf"), the courses as `CourseCard`s easiest first (Beginner, Intermediate, Advanced), then up to three headed cards side by side: Practice, Guides and Fix it (guides in the Troubleshooting section, `fix`). Lists show five rows and "All N" (the table of that kind for the job); a job picked shows its shelf and "For everyone" in full. "Pick up where you left off" sits on top while a course is on the go.
+- **Other teams** (2026-12-03, `docs/TEAM-AUDIENCES-PLAN.md` slice 5). For someone on the rota, shelves of teams they are not on (AV jobs, Photo and Video, the Worship team shelf) come after their own under one quiet "Other teams" heading (`libraryShelves(items, mine, myTeams)`, `other` on a shelf). Never hidden, never a second menu. Worship courses sit on their own "Worship team" shelf, not in "For everyone". A coordinator with no team of their own, or someone off the rota, sees no split.
 - **Table** (`libraryView`). Typing, or the Guides or Practice chip, turns the page into one sortable `DataTable` (Title, Kind, Job, Your progress; on phones the usual rows). Courses stay shelves: they are the catalogue. The Churchfront chip shows the join-and-use words (`ChurchfrontGuide`).
 - **Last card.** "Browse guides by section" (`academy/GuideSections.svelte`: the guide tree's top level in as many columns as fit, Documents for `library.read`, the Glossary), only under the full shelves.
 - **No second menu.** The jobs are the Job dropdown and the shelf links, never a rail or pill strip of jobs beside the shelves.
@@ -1595,6 +1599,19 @@ Components in `src/lib/components/live/`. Used on the order page, This Sunday an
 - **One day for the page**: while a run is live, This Sunday and the order describe that run's date (`liveTeamDay`), the header says "<service> is live", never "Done"; otherwise the day moves on once every service is packed down.
 - **Sync**: with no push socket open a live run is read once a second (`FAST_POLL_MS`, followers about a second behind; a window focus and the person's own actions still read at once); with the sidecar's socket open a push moves them at once and the poll is the 8 second safety net. A screen also reads on window focus.
 - **After the day**: This Sunday, the order and the checklist move to the next Sunday once every service today is packed down (`currentTeamDay`, `finishedToday`), with a one-line note and, for a coordinator, a link to today's recap.
+
+## Share cards
+
+What a pasted link shows in a chat, an email or a post (Open Graph and X tags). Built 2026-12-03 from a look at how Linear, Vercel, GitHub, Cal.com and Raycast do theirs: one big title with room around it, the logo top left, a small label naming the section, flat colour for the templated cards (photos only on the public ones), a content hash on every image address, and for private links only the place's name (Slack, Figma and Linear show a crawler a generic card, never the item).
+
+- **One card per place**, listed in `src/lib/share-cards.ts` (`SHARE_CARDS`): five public cards lead with an approved photo from `static/photos` (navy text column, photo bleeding off the right with a navy fade, JPEG); the signed-in places (My Sundays, This Sunday, rota, Academy, Guides, team, shoots, gear, live, worship, and the seven coordinator destinations) are flat navy with the section's stroke icon in a tile, a lamp pill (`Team hub`, `Coordinators`, `Worship team`) and the foot "Team members sign in to open this" (PNG). Every card has the sky bar along the bottom, title in Newsreader, words in Figtree, 72px margins, the text on one fixed top line across the set.
+- **Drawn ahead of time**, never at request time: `node scripts/render-share-cards.mjs` (Playwright, like `render-brand-assets.mjs`; set `PLAYWRIGHT_FROM`) writes `static/share/<key>.(png|jpg)` and `src/lib/share-cards.files.ts` (served path plus a content hash, so a redrawn card gets a new address and chat apps fetch it again). Titles that would run past two lines step down in size. Keep each file under 300 KB (WhatsApp); `share-cards.spec.ts` checks the files, the size and the path matching.
+- **Which card**: `shareCardFor(path)` by path prefix, coordinator pages by their nav group (`adminGroupOf`), anything unknown gets the home card. A new page needs nothing unless it is a new place: then add a card, a prefix and a spec line, and redraw.
+- **Signed-in links**: a crawler cannot sign in, so it is sent to `/sign-in?next=...`; `shareCardForUrl` reads that same-site `next` and shows the card of the place the link was for. `Seo.svelte` gives a `noindex` page the card's own title and line, never the page's title (it can name a person or a guide), and no `og:url`. `robots.txt` lets the link-preview bots (X, Facebook, LinkedIn, Slack, Discord, WhatsApp, Telegram) fetch those links, since some of them obey it; `/go/`, `/cal/` and `/api/` stay closed to them.
+- **Creative card** (2026-12-03): drawn from the Creative team's own library picture (`media: 'creative-hero-kickball'`). Library pictures never go in the repo, so the renderer fetches it from the live hub (`SHARE_MEDIA_FROM=<hub address>`), and because a release can be withdrawn the card is used only while the page's `libraryPhotos` still holds the picture as public-ready (`shareCardForPage`); otherwise `creative-plain` (the Christmas Eve photo) shows. Redraw after changing that picture in the library.
+- **Public pages** use their own title and description with the designed card. A share picture a person picks in the page editor (`seo.image`) still wins once the library says it is ready; the code defaults leave it empty.
+- **The address**: no card has the hub's address drawn in, and the tags join the path to `PUBLIC_ORIGIN`, so moving to the church subdomain needs no redraw. `static/og-image.png` stays only so links shared before 2026-12-03 keep their picture.
+- **Changing a card**: edit `SHARE_CARDS` or the script, redraw, look at every card (a contact sheet at half size is enough), commit the pictures and `share-cards.files.ts` together.
 
 ## Public pages and blocks
 
@@ -2621,7 +2638,7 @@ The focused editors have no shell: they draw `TourSlot part="help"` in their bar
 - **Progress**: "Close to earning" (`game/CloseToEarning`, `closeToEarning` in `badges.ts`): started, counted badges nearest first with "3 of 5 Sundays" and a bar, above the shelf. Own numbers, no ranking.
 - **Job path**: a trail (a line joins the steps; only the next step is lit in the job's solid colour), "n of m steps to sign-off", and `training/NextStepFab`, "Back to my next step", while the next step is off screen.
 - **Lessons and quizzes**: "Up next" (`courses/UpNext`) under a lesson; the quiz's lead button waits for an answer. Answers are marked on the server only, so a miss is shown on the calm results card, not per question.
-- **Speed**: `loadXpFacts` starts its reads together and also returns the job paths, so the Academy home takes its next step from them. The team layout shows a `Skeleton` for `/my/learn` and `/my/learn/progress` only after 300ms. Errors inside the team area use `(team)/+error.svelte` (inside the hub frame).
+- **Speed**: the team layout carries no XP: the rail menu's level and the moment come from `GET /my/learn/xp` after the page draws (`xpRailStore`, docs/PERFORMANCE.md "Round two"). `loadXpFacts` starts its reads together and also returns the job paths, so the Academy home takes its next step from them. The team layout shows a `Skeleton` for `/my/learn` and `/my/learn/progress` only after 300ms. Errors inside the team area use `(team)/+error.svelte` (inside the hub frame).
 
 ## Ask in turn (2026-12-03)
 

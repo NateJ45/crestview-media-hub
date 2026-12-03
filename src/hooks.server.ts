@@ -1,13 +1,19 @@
-// Every request: Better Auth's own routes under /api/auth, then who is signed in.
-// Public pages are prerendered and served as static files, so they never reach this;
-// they learn "signed in" from the readable cv_team hint cookie set here.
+// Every request: Better Auth's own routes under /api/auth, then who is signed in, then the
+// browser security headers (src/lib/security-headers.ts). Only files served by Workers assets
+// (static/ and the build's /_app files) never reach this.
 import { building } from '$app/env';
 import { env } from 'cloudflare:workers';
 import { awayHubOn } from '#lib/away-dates.js';
 import { hubAway } from '#lib/server/away-store.js';
 import { isAuthPath } from 'better-auth/svelte-kit';
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
-import { SLOW_MS, instrumentD1, serverTiming, withTiming } from '#lib/server/timing.js';
+import {
+	SLOW_MS,
+	instrumentD1,
+	serverTiming,
+	simulateD1Latency,
+	withTiming
+} from '#lib/server/timing.js';
 import { can } from '#lib/capabilities.js';
 import { isPreviewWrite, previewBack } from '#lib/home/preview.js';
 import { getAuth } from '#lib/server/auth-instance.js';
@@ -15,6 +21,7 @@ import { goHeaders, notSwitchedOn } from '#lib/server/go-links.js';
 import { ownerMark } from '#lib/server/owner-mark.js';
 import { OWNER_HEADER } from '#lib/sw/cache.js';
 import { resolveViewer } from '#lib/server/viewer.js';
+import { CSP_REPORT_PATH, securityHeaders } from '#lib/security-headers.js';
 import { clearShortCache } from '#lib/server/short-cache.js';
 
 import { HINT_COOKIE } from '#lib/team-hint.js';
@@ -28,13 +35,17 @@ type Resolve = Parameters<Handle>[0]['resolve'];
 // Server-Timing (D1 calls and time), and a slow one leaves a log line with counts only.
 export const handle: Handle = ({ event, resolve }) =>
 	withTiming(async (timing) => {
-		const res = await handleRequest(event, resolve);
+		let res = await handleRequest(event, resolve);
 		if (building) return res;
 		try {
 			res.headers.set('server-timing', serverTiming(timing));
 		} catch {
-			/* an immutable response: no header */
+			// An immutable response (a fetch passed straight through): copy it so it still gets the
+			// security headers below.
+			res = new Response(res.body, res);
 		}
+		// Only where a route has not set its own (file routes, the guide SVG sandbox, /go, /cal).
+		securityHeaders(res.headers, event.url);
 		const ms = Date.now() - timing.start;
 		if (ms > SLOW_MS)
 			console.log(
@@ -43,7 +54,7 @@ export const handle: Handle = ({ event, resolve }) =>
 					method: event.request.method,
 					ms,
 					queries: timing.queries,
-					dbMs: Math.round(timing.dbMs)
+					dbMs: Math.round(timing.dbWait)
 				})
 			);
 		return res;
@@ -74,10 +85,18 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	event.locals.text = null;
 	if (building) return resolve(event);
 	instrumentD1(env.DB);
+	// Measuring locally only: D1_SIM_MS in .dev.vars, and only for a localhost request.
+	const local = event.url.hostname === '127.0.0.1' || event.url.hostname === 'localhost';
+	simulateD1Latency(
+		local ? Number((env as unknown as Record<string, string | undefined>).D1_SIM_MS) || 0 : 0
+	);
 
 	// Away dates, hub first: readers of the rota copy join the hub's rows only while the Worker
 	// secret AWAY_HUB is exactly "on" (src/lib/server/away-store.ts).
 	hubAway.set(awayHubOn(env));
+
+	// CSP reports (src/routes/csp-report): no sign-in and no D1.
+	if (event.url.pathname === CSP_REPORT_PATH) return resolve(event);
 
 	// One-tap email links (go-links.ts): off without LINK_SECRET, and never cached or indexed.
 	const isGo = event.url.pathname.startsWith('/go/');

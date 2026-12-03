@@ -24,17 +24,25 @@ order of moves at the bottom.
 
 ## 1. Cloudflare
 
-| Item                                      | What it does                                                                                                                                                      | Where it lives today                                                             |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Account                                   | Holds everything below, plus the account-level `workers.dev` subdomain                                                                                            | The maintainer's personal account                                                |
-| Worker `crestview-media-hub`              | The hub: public pages, signed-in areas, `/api/hook`, `/api/pull`, sign-in                                                                                         | Same account; deployed on every push to `main` by `.github/workflows/deploy.yml` |
-| Worker `crestview-hub-realtime`           | Live "rota changed" pushes to open screens, and the 5-minute fallback pull                                                                                        | Same account; deployed by `deploy.yml` when `workers/realtime/` changed          |
-| D1 database `crestview-media-hub`         | Synced copy of the Sheet, sign-in accounts, checklist ticks, audit log, "Try a Sunday" enquiries, "I'll be there" confirmations, daily counts for the Report page | Same account; schema in `migrations/` (seven files)                              |
-| Durable Object class `RotaRoom` (sidecar) | Holds the open WebSockets; its alarm triggers the pull                                                                                                            | Created by the sidecar's migration tag `v1`; no data worth keeping               |
-| Cron trigger `*/5 * * * *` (sidecar)      | Pull the Sheet every 5 minutes in case a "changed" hook was missed                                                                                                | In `workers/realtime/wrangler.jsonc`, so it is recreated by a deploy             |
-| Service bindings                          | Hub reaches the sidecar as `REALTIME`; the sidecar reaches the hub as `APP`                                                                                       | In the two `wrangler.jsonc` files; both Workers must be in one account           |
-| `workers.dev` address                     | Today's public address and the sidecar's WebSocket address                                                                                                        | Named in `vars` in `wrangler.jsonc`                                              |
-| Custom domain                             | Planned address on a church domain                                                                                                                                | Not set up yet; plan in `docs/DOMAIN.md`                                         |
+| Item                                             | What it does                                                                                                                                                      | Where it lives today                                                                                             |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Account                                          | Holds everything below, plus the account-level `workers.dev` subdomain                                                                                            | The maintainer's personal account                                                                                |
+| Worker `crestview-media-hub`                     | The hub: public pages, signed-in areas, `/api/hook`, `/api/pull`, sign-in                                                                                         | Same account; deployed on every push to `main` by `.github/workflows/deploy.yml`                                 |
+| Worker `crestview-hub-realtime`                  | Live "rota changed" pushes to open screens, and the 5-minute fallback pull                                                                                        | Same account; deployed by `deploy.yml` when `workers/realtime/` changed                                          |
+| D1 database `crestview-media-hub`                | Synced copy of the Sheet, sign-in accounts, checklist ticks, audit log, "Try a Sunday" enquiries, "I'll be there" confirmations, daily counts for the Report page | Same account; schema in `migrations/` (seven files)                                                              |
+| Durable Object class `RotaRoom` (sidecar)        | Holds the open WebSockets; its alarm triggers the pull                                                                                                            | Created by the sidecar's migration tag `v1`; no data worth keeping                                               |
+| Cron trigger `*/5 * * * *` (sidecar)             | Pull the Sheet every 5 minutes in case a "changed" hook was missed                                                                                                | In `workers/realtime/wrangler.jsonc`, so it is recreated by a deploy                                             |
+| Service bindings                                 | Hub reaches the sidecar as `REALTIME`; the sidecar reaches the hub as `APP`                                                                                       | In the two `wrangler.jsonc` files; both Workers must be in one account                                           |
+| `workers.dev` address                            | Today's public address and the sidecar's WebSocket address                                                                                                        | Named in `vars` in `wrangler.jsonc`                                                                              |
+| Custom domain                                    | Planned address on a church domain                                                                                                                                | Not set up yet; plan in `docs/DOMAIN.md`                                                                         |
+| Monitor "Crestview Media hub: Worker 5xx errors" | Emails the maintainer when the hub Worker answers 5 or more 5xx in 5 minutes                                                                                      | Same account, Observability, Monitors (dashboard only); recipient is the maintainer's email: change it on a move |
+
+Turnstile widget "Crestview Media hub forms" (same account, Turnstile in the dashboard): the bot
+check on "Try a Sunday" and the sign-in email form, managed mode, drawn only when a visitor must
+press something. Hostnames: the `workers.dev` address, `media.<church-domain>` and `localhost`.
+Its two keys are the `TURNSTILE_*` secrets below and the password manager item "Crestview Media
+hub - Turnstile keys". A widget does not move between accounts: after a move, make a new one with
+the same hostnames and replace both secrets.
 
 Backups: the same R2 bucket as the media (`crestview-media-hub-media`), under `backups/<date>/`,
 written daily by the hub Worker (`docs/BACKUPS.md`). They hold real contact details and move with
@@ -62,6 +70,8 @@ manager item that two church people can open):
 | `VAPID_PUBLIC_KEY`   | Hub (not set today) | `VAPID_PRIVATE_KEY` (one pair). Web push, `docs/SWITCH.md`                                            |
 | `VAPID_PRIVATE_KEY`  | Hub (not set today) | The public key. No copy is kept; a new pair means phones are switched on again                        |
 | `VAPID_SUBJECT`      | Hub (optional)      | Nothing; a `mailto:` the push services can reach. The hub address when unset                          |
+| `TURNSTILE_SITE_KEY` | Hub                 | The Turnstile widget "Crestview Media hub forms" (its public key, sent to the browser)                |
+| `TURNSTILE_SECRET`   | Hub                 | That widget's secret. Either one unset switches the bot check off (README "Bot check (Turnstile)")    |
 
 Moving to a church Cloudflare account. A Worker does not transfer between accounts: it is
 re-deployed into the new one. Membership is the easy route and the better first step.

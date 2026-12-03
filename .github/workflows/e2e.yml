@@ -1,0 +1,141 @@
+name: E2E
+
+# The browser checks (README "Browser checks"): ui:space, ui:align and pwa-check against a
+# local build under `wrangler dev`, in fixture mode (no SHEET_URL), with a local D1 that has
+# the migrations, the fixture sync and the dev seed. Placeholder people only (Sam, Pat).
+#
+# `e2e` is NOT a required check: the ruleset requires only `build` and `test` (ci.yml).
+# Leave ci.yml alone from here.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # Playwright is not a dependency of the app (the scripts take the project's copy, else the
+  # global one), so CI installs this version without saving it. Raise it here on purpose.
+  PLAYWRIGHT_VERSION: 1.65.1
+  PORT: 4391
+  # The three scripts keep a Playwright trace per browser context here (uploaded on failure).
+  PW_TRACE_DIR: ${{ github.workspace }}/e2e-output/traces
+
+defaults:
+  run:
+    # Explicit bash runs with -eo pipefail, so `| tee` never hides a failing check.
+    shell: bash
+
+jobs:
+  e2e:
+    name: e2e (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Two shards, measured 2026-12-03: setup about 2.5 min, ui:space about 4 min, ui:align
+    # plus pwa-check about 2.5 min. One job took 8m53s; two take about the longer shard.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [space, align-pwa]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Playwright (not saved to package.json)
+        run: npm install --no-save --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION}
+
+      - name: Cache the browser
+        id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}-chromium
+      - name: Install Chromium
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Chromium's system libraries
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Build
+        run: npm run build
+
+      # Random local values, made fresh each run; nothing here reaches Cloudflare.
+      # ADMIN_EMAILS makes the placeholder Pat a leader so ui:align can open /admin.
+      - name: Local secrets
+        run: |
+          r() { node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"; }
+          {
+            echo "BETTER_AUTH_SECRET=$(r)"
+            echo "NOTIFY_SECRET=$(r)"
+            echo "SHEET_SECRET=$(r)"
+            echo "ADMIN_EMAILS=pat@example.com"
+          } > .dev.vars
+
+      - name: Local D1 (migrations)
+        run: npx wrangler d1 migrations apply crestview-media-hub --local
+
+      - name: Start the local preview
+        run: |
+          mkdir -p e2e-output/traces
+          nohup npx wrangler dev .svelte-kit/cloudflare/_worker.js --local --port "$PORT" --ip 127.0.0.1 \
+            > e2e-output/wrangler.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fs -o /dev/null "http://127.0.0.1:$PORT/"; then echo "up after ${i}s"; exit 0; fi
+            sleep 1
+          done
+          echo "wrangler dev did not answer"; cat e2e-output/wrangler.log; exit 1
+
+      # dev-session prints `Cookie: better-auth.session_token=<value>`; keep only the value.
+      - name: Fixture sync, seed and sessions
+        run: |
+          cookie() { npm run --silent dev:session -- "$1" --url "http://127.0.0.1:$PORT" \
+            | sed -n 's/^Or for curl \/ Playwright: Cookie: better-auth.session_token=//p'; }
+          sam=$(cookie sam@example.com)
+          pat=$(cookie pat@example.com)
+          npm run --silent dev:seed
+          # pwa-check signs its first person out, so it gets cookies of its own.
+          pwa1=$(cookie sam@example.com)
+          pwa2=$(cookie pat@example.com)
+          for v in sam pat pwa1 pwa2; do
+            test -n "${!v}" || { echo "no cookie for $v"; exit 1; }
+            echo "::add-mask::${!v}"
+            echo "COOKIE_${v^^}=${!v}" >> "$GITHUB_ENV"
+          done
+
+      - name: Public spacing (ui:space)
+        id: space
+        if: ${{ matrix.shard == 'space' && !cancelled() && env.COOKIE_SAM != '' }}
+        run: npm run ui:space -- --url "http://127.0.0.1:$PORT" | tee e2e-output/ui-space.txt
+
+      - name: Alignment (ui:align)
+        id: align
+        if: ${{ matrix.shard == 'align-pwa' && !cancelled() && env.COOKIE_SAM != '' }}
+        run: |
+          npm run ui:align -- --url "http://127.0.0.1:$PORT" \
+            --coord "$COOKIE_PAT" --volunteer "$COOKIE_SAM" | tee e2e-output/ui-align.txt
+
+      - name: Install and offline (pwa-check)
+        id: pwa
+        if: ${{ matrix.shard == 'align-pwa' && !cancelled() && env.COOKIE_SAM != '' }}
+        run: |
+          node scripts/pwa-check.mjs --url "http://127.0.0.1:$PORT" \
+            --first "$COOKIE_PWA1" --second "$COOKIE_PWA2" | tee e2e-output/pwa-check.txt
+
+      - name: Report and traces
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report-${{ matrix.shard }}
+          path: e2e-output/
+          retention-days: 14

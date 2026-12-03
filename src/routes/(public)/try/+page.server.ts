@@ -1,8 +1,8 @@
 // "Try a Sunday": the public sign-up form. It stores an enquiry in D1 for the
 // coordinators to read on /admin, then asks the Sheet's script, in the background, to email
 // the three coordinators. The visitor never waits on that and never sees it fail.
-// A filled trap field, the per-sender limit and the daily cap keep bots out: none of those
-// stores a row, so none of them can cause an email.
+// A filled trap field, the Turnstile check (turnstile.ts), the per-sender limit and the daily
+// cap keep bots out: none of those stores a row, so none of them can cause an email.
 import { fail, redirect } from '@sveltejs/kit';
 import { env, waitUntil } from 'cloudflare:workers';
 import {
@@ -19,6 +19,12 @@ import { notifyCoordinators } from '#lib/server/enquiry-notify.js';
 import { todayIso } from '#lib/server/db.js';
 import { loadPublicLive } from '#lib/server/public-live.js';
 import { loadPage } from '#lib/server/public-pages.js';
+import {
+	TOKEN_FIELD,
+	TRY_REFUSED,
+	TRY_UNREACHABLE,
+	verifyTurnstile
+} from '#lib/server/turnstile.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const prerender = false;
@@ -38,7 +44,7 @@ export const load: PageServerLoad = async ({ url }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ request, getClientAddress }) => {
+	default: async ({ request, url, getClientAddress }) => {
 		const form = await request.formData();
 		const text = (k: string) => String(form.get(k) ?? '').slice(0, 400);
 		// The trap: a person never fills it. Answer as if it worked and store nothing.
@@ -54,6 +60,20 @@ export const actions: Actions = {
 			ip = getClientAddress();
 		} catch {
 			// No address (a local preview): everyone shares one bucket.
+		}
+		// The bot check, before the limits and before anything is stored. Fails closed: when
+		// Siteverify cannot be reached nothing is stored and the visitor is asked to try again.
+		const check = await verifyTurnstile(env, {
+			token: form.get(TOKEN_FIELD),
+			ip,
+			action: 'signup',
+			url
+		});
+		if (check === 'refused' || check === 'unreachable') {
+			return fail(check === 'refused' ? 400 : 503, {
+				values,
+				problem: check === 'refused' ? TRY_REFUSED : TRY_UNREACHABLE
+			});
 		}
 		const sender = await hashSender(ip, env.BETTER_AUTH_SECRET ?? 'local');
 		const { result, saved } = await saveEnquiry(env.DB, checked.value, sender);
