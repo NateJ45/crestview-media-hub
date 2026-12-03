@@ -2280,6 +2280,15 @@ Every list of records is a `DataTable`; `docs/UI-AUDIT.md` pass 5.
 - **A row button never shrinks on press** (2026-12-03): the row's `button.rowlink` opts out of the global press scale, because a transform would shrink its row-wide overlay to the first cell mid-press and a click on any other column would miss. The row's own press handler also catches any press that ends on a cell, at every width.
 - **Don't:** print every column on a phone, stack a chip row and a labelled search over a table, or rely on the edge fade alone for a table that clips.
 
+### Full rota grid (2026-12-03)
+
+The Full rota's "By person" view (`/my/rota?view=person`) is one grid, `team/RotaGrid`, not a card of text per person: a row per person (the viewer first, tinted `--accbg` with an accent edge), a column per service day under month heads, and in each cell what that person does that day as chips.
+
+- **Chips**: the job's `--<job>solid` as a 3px left bar and a 16% tint, the job's word in ink (`PP` for ProPresenter, full name for screen readers), and a small `T` or `C` for the service (the legend says which; screen readers hear "Traditional" or "Contemporary"). Standby is a dashed outline, Learning a dotted one with the book icon: never a job hue. Two jobs on one day stack.
+- **Heads**: weekday small over the day number; every date column is the same width with the numbers on one line; the first says "Next" in the accent; a special day shows its note (two lines, full words in the title and for screen readers). A month's first column has a hairline.
+- **Scrolling**: the dates scroll sideways in their own focusable box with the name column sticky (9.5rem, 6.5rem under 640px), the right edge faded (`edgeFade`) and "More columns" from 720px, as in "Lists and tables". Rows are 48px at least. A legend line above names only the chips that appear.
+- **References**: Planning Center Services' matrix (people by plans), the shift grids in Deputy and When I Work (people down the side, coloured blocks per day), GitHub's contribution grid for reading a year at a glance. Patterns only.
+
 ## Coordinator pages, quieter (2026-11-30)
 
 Library audit 3, items 2, 7, 8, 9 (coordinator half), 15 and 16.
