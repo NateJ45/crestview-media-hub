@@ -77,7 +77,7 @@ export const JOB_FIELD_INFO: JobFieldInfo[] = [
 	{
 		key: 'cta',
 		label: 'Button words',
-		hint: 'The words on the button, like "Try Sound with someone beside you".',
+		hint: 'The words on the button, like "Try Sound".',
 		max: 80,
 		long: false,
 		group: 'card'
