@@ -430,7 +430,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'directory',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Team directory',
 		cap: 'team.directory',
