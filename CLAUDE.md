@@ -19,10 +19,12 @@ npm run ui:space -- --url http://127.0.0.1:5393   # public spacing, after public
 
 Sidecar: `npm run check:realtime` and `npm run types:check:realtime`.
 
-Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
-`npm run build` from the current `main`, then `npx wrangler deploy`, then open the live URL and
-check it yourself. `wrangler deploy` does not build: it ships whatever `.svelte-kit` holds, so a
-build made before merging `main` would roll back other people's work.
+Deploy: merging to `main` deploys (`.github/workflows/deploy.yml`: pending D1 migrations, the
+sidecar when `workers/realtime` changed, build, `wrangler deploy`, smoke check). Do not deploy by
+hand; watch the run (`gh run watch`) and open the live URL yourself. Fallback only when Actions
+is down (README "Deploy"): `npm run db:migrate`, `npm run deploy:realtime` if needed, then
+`npm run build` from the current `main` and `npx wrangler deploy` (it ships whatever
+`.svelte-kit` holds, so a stale build rolls back other people's work).
 
 ## Hard rules
 

@@ -116,9 +116,16 @@ What is left (the reads are now all distinct; the cost is breadth):
 `SELECT 1`, no data, never cached) and 503 when it cannot. `.github/workflows/health.yml`
 calls `/` and `/api/health` every 15 minutes on Sunday morning (12:00 to 18:59 UTC, which covers
 both services in summer and winter time) and every 3 hours otherwise, three tries each, and fails
-when either does not answer 200. GitHub emails the repo owner about a failed run. It reads the
+when either does not answer 200. A failed run opens an issue labelled `health` with the failing
+URL and status (or comments on the open one), and GitHub emails the repo owner; the next passing
+run closes the issue. Test the issue path with the "Pretend /api/health failed" box on a manual run. It reads the
 address from `PUBLIC_ORIGIN` in `wrangler.jsonc`, so the domain move needs no change here. Run
 it by hand from the Actions tab (`workflow_dispatch`). It is not a required check.
+
+Cloudflare also watches from the inside: an Observability monitor, "Crestview Media hub: Worker 5xx
+errors" (Workers Invocations, `scriptName` = `crestview-media-hub`, `httpResponseStatus` >= 500,
+5 or more averaged over 5 minutes, repeats at most hourly), emails the maintainer. Set up
+2026-12-03 in the dashboard (Observability, Monitors); it is not in the repo.
 
 ## Budgets
 
