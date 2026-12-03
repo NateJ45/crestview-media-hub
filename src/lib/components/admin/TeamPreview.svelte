@@ -21,7 +21,7 @@
 		/** Whose frame this is, for the headings. */
 		name: string;
 		preview: Preview;
-		/** Their teams, as words ("Creative lead, from the schedule"), when the page has them. */
+		/** Their teams, as words ("Creative leader, from the schedule"), when the page has them. */
 		teams?: { team: keyof typeof TEAM_LABELS; level: keyof typeof LEVEL_LABELS; from: string[] }[];
 	} = $props();
 

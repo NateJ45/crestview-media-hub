@@ -51,7 +51,7 @@ function accessWith(base: 'guest' | 'volunteer' | 'coordinator' | 'admin', grant
 	})!;
 }
 // Step 7 (docs/TEAMS-PLAN.md) narrowed these rows on purpose: a plain volunteer no longer holds
-// them (Creative members, the Creative lead, coordinators and admins do). The frozen copy stays
+// them (Creative members, the Creative leader, coordinators and admins do). The frozen copy stays
 // as it was; for these capabilities the "before" simply drops the bare volunteer base.
 const NARROWED_BY_STEP7: readonly string[] = ['social.read', 'shoots.read'];
 const frozenCan = (roles: readonly string[], cap: string) =>
@@ -131,7 +131,7 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 	});
 
 	it('roleLabel names a team role when it is all someone has', () => {
-		expect(roleLabel(['guest', 'creative:lead'])).toBe('Creative lead');
+		expect(roleLabel(['guest', 'creative:lead'])).toBe('Creative leader');
 		expect(roleLabel(['guest', 'youth:member'])).toBe('Youth social member');
 		expect(roleLabel(['volunteer', 'av:member'])).toBe('Media Team');
 	});

@@ -60,7 +60,7 @@ beforeEach(() => {
 	person('Away', 'away@example.com', 'Alumni');
 });
 
-describe('a Creative lead adds and removes members of their own team', () => {
+describe('a Creative leader adds and removes members of their own team', () => {
 	it('adds a Roster person as a member, audited, and takes them off again (archive)', async () => {
 		const r = await addMember(db, actor(creativeLead), {
 			person: 'Sam',
@@ -181,7 +181,7 @@ describe('what a lead may not do', () => {
 			false
 		);
 		await youthOn();
-		// On: a Creative lead and a worship lead still cannot; the youth lead and an admin can.
+		// On: a Creative leader and a worship lead still cannot; the youth lead and an admin can.
 		for (const a of [actor(creativeLead), actor(worshipLead)]) {
 			expect((await addMember(db, a, { person: 'Sam', team: 'youth', level: 'member' })).ok).toBe(
 				false
@@ -540,7 +540,7 @@ describe('the screen and the preview', () => {
 		// A stored Creative row shows in the frame: a member is on Creative, nothing opens beyond it.
 		await addMember(db, admin, { person: 'Sam', team: 'creative', level: 'lead' });
 		const lead2 = await previewByEmail(db, 'Sam', 'sam@example.com', undefined);
-		expect(lead2.ok && lead2.preview.who).toEqual(['Media Team', 'Creative lead']);
+		expect(lead2.ok && lead2.preview.who).toEqual(['Media Team', 'Creative leader']);
 		expect(lead2.ok && lead2.preview.views.map((v) => v.id)).toContain('admin');
 		// Both frames and the home come with it: Creative with no Sundays is the social home.
 		expect(lead2.ok && lead2.preview.home?.persona).toBe('social');

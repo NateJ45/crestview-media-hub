@@ -258,7 +258,7 @@ describe('who may do what', () => {
 		).toBe(403);
 	});
 
-	it('lets the Creative lead (a grant on a volunteer) mark Posted, carry and archive', async () => {
+	it('lets the Creative leader (a grant on a volunteer) mark Posted, carry and archive', async () => {
 		const lead = locals(['volunteer', 'creativeLead'], 'Pat');
 		const p = await idea();
 		await movePost(db, p.id, 'making', 'Sam', false);
@@ -292,7 +292,7 @@ describe('who may do what', () => {
 	});
 });
 
-describe('the Creative lead grant', () => {
+describe('the Creative leader grant', () => {
 	it('can be granted (the widened check) and only adds', async () => {
 		const { grantRole, grantsFor } = await import('./role-grants');
 		const r = await grantRole(db, { subject: 'Pat', kind: 'rota', role: 'creativeLead' }, 'Admin');

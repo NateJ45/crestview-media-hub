@@ -4,7 +4,7 @@
 // (`safetyOf`: isPublicReady plus the under-18 hold for the website and social consents).
 // The person is ALWAYS locals.rota. Every action checks its capability again. A post made from
 // a sermon clip shows the clip and its OK (clips.approve gives or takes it back); social.manage
-// can ask for a shoot (the one door: the Creative lead may not have shoots.manage).
+// can ask for a shoot (the one door: the Creative leader may not have shoots.manage).
 import { env } from 'cloudflare:workers';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';

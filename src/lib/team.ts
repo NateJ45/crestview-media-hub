@@ -215,7 +215,7 @@ export const guestWorkspace: readonly NavItem[] = [
 		bar: true,
 		cap: 'guides.read'
 	},
-	// A Creative lead off the rota (grant only) still gets the social desk.
+	// A Creative leader off the rota (grant only) still gets the social desk.
 	{
 		href: '/my/social',
 		label: 'Social',

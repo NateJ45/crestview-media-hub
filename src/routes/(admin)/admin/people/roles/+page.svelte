@@ -38,7 +38,7 @@
 		viewer: 'Church staff',
 		worship: 'Worship team',
 		worshipLead: 'Worship leader',
-		creativeLead: 'Creative lead',
+		creativeLead: 'Creative leader',
 		youthCreator: 'Youth creator',
 		youthApprover: 'Youth approver'
 	} as const;
@@ -484,7 +484,7 @@
 				{/if}
 				<RolePicker options={roleOptions} bind:value={role} />
 				<p class="adm-muted">
-					The Worship team, Worship leader, Creative lead and youth roles are given in the Teams
+					The Worship team, Worship leader, Creative leader and youth roles are given in the Teams
 					card below.
 				</p>
 				{#if form?.message && !form.teams && !form.view}

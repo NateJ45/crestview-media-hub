@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Clips waiting for the preacher's OK, for whoever may give it (church staff, coordinators,
-	// the Creative lead). Each row: the line that hooks, the time range, who marked it (first
+	// the Creative leader). Each row: the line that hooks, the time range, who marked it (first
 	// name), "Open at 12:34" on the sermon, and Give OK. Below, the clips that have the OK, each
 	// with Take back (a post made from it that is Ready to post goes back to Being made). Calm
 	// words: waiting is neutral, never red; nothing here emails anyone.
