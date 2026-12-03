@@ -5,6 +5,9 @@
 // signed-in areas, `/go`, `/preview` or sign-in. `spa: false` stops it counting the in-app moves
 // that follow (home, sign in, then `/my` would otherwise be reported). `defer`: never blocks paint.
 //
+// Off unless the Worker secret WEB_ANALYTICS is exactly "on" (docs/SWITCH.md "Web analytics"): the
+// published privacy page has to say so first.
+//
 // One site per host in the Cloudflare account. The token is public by design (it sits in every
 // page's HTML). A host not listed here (local dev, previews) gets no beacon. Moving the address:
 // docs/DOMAIN.md Step 2 says what to add.
@@ -27,8 +30,14 @@ export const ANALYTICS_PATHS: ReadonlySet<string> = new Set([
 /** The placeholder in src/app.html that the beacon replaces (or that is removed). */
 export const ANALYTICS_MARK = '%analytics%';
 
-/** The beacon tag for this request, or '' when this host or path gets none. */
-export function analyticsTag(url: URL): string {
+/** Whether the beacon is switched on: the Worker secret WEB_ANALYTICS is exactly "on". */
+export function analyticsOn(env: { WEB_ANALYTICS?: string }): boolean {
+	return env.WEB_ANALYTICS === 'on';
+}
+
+/** The beacon tag for this request, or '' when it is off or this host or path gets none. */
+export function analyticsTag(url: URL, on: boolean): string {
+	if (!on) return '';
 	const token = ANALYTICS_SITES[url.hostname];
 	const path = url.pathname.replace(/\/+$/, '') || '/';
 	if (!token || !ANALYTICS_PATHS.has(path)) return '';

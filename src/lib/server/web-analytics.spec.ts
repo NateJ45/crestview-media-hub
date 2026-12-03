@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
 	ANALYTICS_MARK,
 	ANALYTICS_SITES,
+	analyticsOn,
 	analyticsTag,
 	applyAnalyticsToHtml
 } from './web-analytics.js';
 
 const host = Object.keys(ANALYTICS_SITES)[0];
-const at = (path: string, h = host) => analyticsTag(new URL(`https://${h}${path}`));
+const at = (path: string, h = host, on = true) => analyticsTag(new URL(`https://${h}${path}`), on);
 
 describe('web analytics beacon', () => {
 	it('loads on the public pages, deferred, with in-app moves not counted', () => {
@@ -38,6 +39,13 @@ describe('web analytics beacon', () => {
 	it('never loads on an unlisted host (local dev, previews)', () => {
 		expect(at('/', 'localhost')).toBe('');
 		expect(at('/', '127.0.0.1')).toBe('');
+	});
+
+	it('is off unless the switch is exactly on', () => {
+		expect(at('/', host, false)).toBe('');
+		expect(analyticsOn({})).toBe(false);
+		expect(analyticsOn({ WEB_ANALYTICS: 'yes' })).toBe(false);
+		expect(analyticsOn({ WEB_ANALYTICS: 'on' })).toBe(true);
 	});
 
 	it('fills or clears the placeholder', () => {
