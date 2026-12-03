@@ -9,14 +9,22 @@
 	import {
 		Badge,
 		Button,
+		Card,
 		DataTable,
 		EmptyState,
 		Field,
 		FormLayout,
+		SectionHeader,
 		Segmented
 	} from '#lib/components/ui/index.js';
 	import RolePicker from '#lib/components/admin/RolePicker.svelte';
 	import RoleProblems from '#lib/components/admin/RoleProblems.svelte';
+	import TeamPicker from '#lib/components/admin/TeamPicker.svelte';
+	import TeamPreview from '#lib/components/admin/TeamPreview.svelte';
+	import TeamsMatrix from '#lib/components/admin/TeamsMatrix.svelte';
+	import type { PreviewResult } from '#lib/server/teams-screen.js';
+	import { tick } from 'svelte';
+	import { TEAM_IDS, TEAM_LABELS, type TeamId, type TeamLevel } from '#lib/teams.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import AdminHeader from '../../AdminHeader.svelte';
 	import { fmtAgo } from '../../format.js';
@@ -148,6 +156,62 @@
 		}
 	];
 
+	// Teams: the add form (a Roster person, or someone off the Roster by name and email), and
+	// "What this person sees". Youth social shows only while the Youth account setting is on.
+	const teamIds = $derived(TEAM_IDS.filter((t) => data.youthOn || t !== 'youth'));
+	let tTeam = $state<TeamId>('creative');
+	let tLevel = $state<TeamLevel>('member');
+	let tMode = $state('roster');
+	let tPerson = $state('');
+	let tName = $state('');
+	let tEmail = $state('');
+	let seeWho = $state('');
+	let seeForm = $state<HTMLFormElement>();
+	// The last preview stays on screen while other forms are used.
+	let seen = $state<PreviewResult | null>(null);
+	$effect(() => {
+		if (form?.view && form.preview) seen = form.preview;
+	});
+	const toResult = async () => {
+		await tick();
+		const h = document.getElementById('see-result');
+		h?.scrollIntoView({
+			block: 'start',
+			behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+		});
+		h?.focus({ preventScroll: true });
+	};
+	const seeDone =
+		() =>
+		async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
+			await update({ reset: false });
+			await toResult();
+		};
+	// A row's Preview button fills the picker and asks, so the table and the picker agree.
+	const showPerson = async (key: string) => {
+		seeWho = key;
+		await tick();
+		seeForm?.requestSubmit();
+	};
+	const teamsDone = () => {
+		busy = true;
+		return async ({
+			update,
+			result
+		}: {
+			update: (o?: { reset?: boolean }) => Promise<void>;
+			result: { type: string };
+		}) => {
+			await update({ reset: false });
+			if (result.type === 'success') {
+				tPerson = '';
+				tName = '';
+				tEmail = '';
+			}
+			busy = false;
+		};
+	};
+
 	let person = $state('');
 	let role = $state<RoleKey>('editor');
 	let mode = $state('roster');
@@ -232,77 +296,210 @@
 		rota whose last role is taken away is signed out straight away.
 	</p>
 
-	<form method="POST" action={mode === 'roster' ? '?/grant' : '?/add'} use:enhance={done}>
-		<FormLayout
-			tour="role-form"
-			wide
-			title="Give someone a role"
-			lede={mode === 'roster'
-				? undefined
-				: 'For the pastors, other church staff and the worship team. They sign in with this email address the same way as everyone else: a link and a code by email.'}
-		>
-			<Segmented
-				name="who-kind"
-				legend="Who the role is for"
-				bind:value={mode}
-				options={[
-					{ value: 'roster', label: 'On the Roster' },
-					{ value: 'off', label: 'Not on the rota' }
-				]}
-			/>
-			{#if mode === 'roster'}
-				<Field
-					type="select"
-					id="role-person"
-					label="Who"
-					name="person"
-					bind:value={person}
-					required
+	<section class="stack" aria-labelledby="teams-h">
+		<SectionHeader
+			id="teams-h"
+			fill
+			title="Teams"
+			count={data.teamRows.length}
+			lede="AV and Creative come from the Sheet: a Training mark, or a job on the schedule in the last 26 weeks. Those carry a Sheet mark and change in the Sheet. Add someone here to put them on a team before the Sheet does, or to make them a lead. AV has no Lead: the coordinators are AV's leads."
+		/>
+		<TeamsMatrix
+			rows={data.teamRows}
+			teams={teamIds}
+			levelPicker
+			onpreview={showPerson}
+			emptyWords="Nobody is on a team yet. Training marks and schedule jobs in the Sheet put people on AV and Creative."
+		/>
+		{#if form?.teams && form.message}
+			<p class={form.ok ? 'adm-saved' : 'adm-problem'} role={form.ok ? 'status' : 'alert'}>
+				{form.message}
+			</p>
+		{/if}
+
+		<div class="dash">
+			<Card class="s-6 m-12" title="Add someone to a team">
+				<form method="POST" action="?/teamAdd" use:enhance={teamsDone}>
+					<FormLayout wide>
+						<Segmented
+							name="team-who-kind"
+							legend="Who is joining"
+							bind:value={tMode}
+							options={[
+								{ value: 'roster', label: 'On the Roster' },
+								{ value: 'off', label: 'Not on the rota' }
+							]}
+						/>
+						{#if tMode === 'roster'}
+							<Field
+								type="select"
+								id="team-person"
+								label="Who"
+								name="person"
+								bind:value={tPerson}
+								required
+								options={[{ value: '', label: 'Choose someone on the Roster' }, ...data.teamPeople]}
+							/>
+						{:else}
+							<div class="form-row">
+								<Field
+									label="Their name"
+									id="team-name"
+									name="name"
+									autocomplete="off"
+									maxlength={80}
+									required
+									bind:value={tName}
+								/>
+								<Field
+									label="Their email address"
+									id="team-email"
+									name="email"
+									type="email"
+									inputmode="email"
+									autocomplete="off"
+									required
+									bind:value={tEmail}
+								/>
+							</div>
+						{/if}
+						<TeamPicker teams={teamIds} bind:team={tTeam} bind:level={tLevel} />
+						{#snippet actions()}
+							<Button
+								type="submit"
+								icon="check"
+								disabled={busy || (tMode === 'roster' ? !tPerson : !tName.trim() || !tEmail.trim())}
+							>
+								Add to {TEAM_LABELS[tTeam]}
+							</Button>
+						{/snippet}
+					</FormLayout>
+				</form>
+			</Card>
+
+			<Card class="s-6 m-12" title="What this person sees">
+				<form
+					method="POST"
+					action="?/preview"
+					bind:this={seeForm}
+					use:enhance={seeDone}
+					class="see"
+				>
+					<FormLayout
+						wide
+						lede="Press Preview on anyone in the table, or pick them here, to see the sidebar and phone bar they get and what their roles let them do. It only shows; nothing is sent or changed."
+					>
+						<Field
+							type="select"
+							id="see-who"
+							label="Who"
+							name="who"
+							bind:value={seeWho}
+							required
+							options={[{ value: '', label: 'Choose someone' }, ...data.previewPeople]}
+						/>
+						{#snippet actions()}
+							<Button type="submit" variant="secondary" disabled={!seeWho}>Show their view</Button>
+						{/snippet}
+					</FormLayout>
+				</form>
+				{#if form?.view && form.message}
+					<p class="adm-problem" role="alert">{form.message}</p>
+				{/if}
+			</Card>
+
+			{#if seen}
+				<Card
+					class="s-12 m-12"
+					title={seen.ok ? `${seen.name} sees` : `${seen.name} cannot sign in`}
+					titleId="see-result"
+				>
+					{#if seen.ok}
+						<TeamPreview name={seen.name} preview={seen.preview} />
+					{:else}
+						<p class="adm-muted" role="status">
+							{seen.name} cannot sign in right now{seen.reason === 'no-email'
+								? ': their Roster row has no email address.'
+								: ': they are not On rota, a coordinator or an admin, and have no role or team that lets them in.'}
+						</p>
+					{/if}
+				</Card>
+			{/if}
+		</div>
+	</section>
+
+	<Card title="Give someone a role">
+		<form method="POST" action={mode === 'roster' ? '?/grant' : '?/add'} use:enhance={done}>
+			<FormLayout
+				tour="role-form"
+				wide
+				lede={mode === 'roster'
+					? undefined
+					: 'For the pastors, other church staff and the worship team. They sign in with this email address the same way as everyone else: a link and a code by email.'}
+			>
+				<Segmented
+					name="who-kind"
+					legend="Who the role is for"
+					bind:value={mode}
 					options={[
-						{ value: '', label: 'Choose someone on the Roster' },
-						...data.people.map((p) => ({ value: p.rota, label: p.rota }))
+						{ value: 'roster', label: 'On the Roster' },
+						{ value: 'off', label: 'Not on the rota' }
 					]}
 				/>
-			{:else}
-				<div class="form-row">
+				{#if mode === 'roster'}
 					<Field
-						label="Their name"
-						id="add-name"
-						name="name"
-						autocomplete="off"
-						maxlength={80}
+						type="select"
+						id="role-person"
+						label="Who"
+						name="person"
+						bind:value={person}
 						required
-						bind:value={newName}
+						options={[
+							{ value: '', label: 'Choose someone on the Roster' },
+							...data.people.map((p) => ({ value: p.rota, label: p.rota }))
+						]}
 					/>
-					<Field
-						label="Their email address"
-						id="add-email"
-						name="email"
-						type="email"
-						inputmode="email"
-						autocomplete="off"
-						required
-						bind:value={newEmail}
-					/>
-				</div>
-			{/if}
-			<RolePicker options={roleOptions} bind:value={role} />
-			{#if form?.message}
-				<p class={form.ok ? 'adm-saved' : 'adm-problem'} role={form.ok ? 'status' : 'alert'}>
-					{form.message}
-				</p>
-			{/if}
-			{#snippet actions()}
-				<Button
-					type="submit"
-					icon="check"
-					disabled={busy || (mode === 'roster' ? !person : !newName.trim() || !newEmail.trim())}
-				>
-					{mode === 'roster' ? 'Give this role' : 'Add and give this role'}
-				</Button>
-			{/snippet}
-		</FormLayout>
-	</form>
+				{:else}
+					<div class="form-row">
+						<Field
+							label="Their name"
+							id="add-name"
+							name="name"
+							autocomplete="off"
+							maxlength={80}
+							required
+							bind:value={newName}
+						/>
+						<Field
+							label="Their email address"
+							id="add-email"
+							name="email"
+							type="email"
+							inputmode="email"
+							autocomplete="off"
+							required
+							bind:value={newEmail}
+						/>
+					</div>
+				{/if}
+				<RolePicker options={roleOptions} bind:value={role} />
+				{#if form?.message && !form.teams && !form.view}
+					<p class={form.ok ? 'adm-saved' : 'adm-problem'} role={form.ok ? 'status' : 'alert'}>
+						{form.message}
+					</p>
+				{/if}
+				{#snippet actions()}
+					<Button
+						type="submit"
+						icon="check"
+						disabled={busy || (mode === 'roster' ? !person : !newName.trim() || !newEmail.trim())}
+					>
+						{mode === 'roster' ? 'Give this role' : 'Add and give this role'}
+					</Button>
+				{/snippet}
+			</FormLayout>
+		</form>
+	</Card>
 
 	{#if ended.length}
 		<details class="taken">

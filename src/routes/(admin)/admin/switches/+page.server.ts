@@ -18,6 +18,7 @@ import { pushSetting, pushStatus, sendTest, setPushMode } from '#lib/server/push
 import { providersFor, type AiEnv } from '#lib/server/search/ai/providers.js';
 import { AI_FEATURES, aiStates, setAi, type AiFeature } from '#lib/server/search/ai/settings.js';
 import { indexStatus, reindexAll } from '#lib/server/search/refresh.js';
+import { setVoice, voiceOn } from '#lib/server/search/voice.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const providers = () => providersFor(env as unknown as AiEnv, { dev });
@@ -25,13 +26,14 @@ const providers = () => providersFor(env as unknown as AiEnv, { dev });
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'search.manage', url);
 	const person = personKey(locals);
-	const [index, ai, setting, status, mine, sends] = await Promise.all([
+	const [index, ai, setting, status, mine, sends, voice] = await Promise.all([
 		indexStatus(env.DB),
 		providers().then((p) => aiStates(env.DB, p)),
 		pushSetting(env.DB),
 		pushStatus(env.DB, env, person),
 		firstRunFor(env.DB, person),
-		listSends(env.DB, 1)
+		listSends(env.DB, 1),
+		voiceOn(env.DB)
 	]);
 	// "Switching it on" cards: only for the people who can switch these on (admins), and only
 	// the ones this person has not put away.
@@ -56,6 +58,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		search: {
 			...index,
 			ai,
+			voice,
 			canReindex: can(locals.roles, 'search.manage'),
 			canSwitch: can(locals.roles, 'search.ai')
 		},
@@ -88,6 +91,13 @@ export const actions: Actions = {
 		const on = f.get('on') === '1';
 		await setAi(env.DB, feature, on, rota);
 		return { message: on ? 'Switched on.' : 'Switched off.' };
+	},
+	// "Speak a search": the browser's own speech service fills the box; nothing reaches the hub.
+	voice: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'search.ai', url);
+		const on = (await request.formData()).get('on') === '1';
+		await setVoice(env.DB, on, rota);
+		return { message: on ? 'Speak a search switched on.' : 'Speak a search switched off.' };
 	},
 	// "Not now" on a Switching-it-on card: remembered per person, nothing is switched.
 	setupAway: async ({ request, locals, url }) => {

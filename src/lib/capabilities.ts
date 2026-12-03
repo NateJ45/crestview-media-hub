@@ -325,7 +325,22 @@ export const CAPABILITIES = {
 	],
 	/** How many people finished or skipped each tour (counts only, never who). */
 	'tours.counts': ['coordinator', 'admin'],
-	'roles.manage': ['admin']
+	'roles.manage': ['admin'],
+	/**
+	 * A team lead adds and removes MEMBERS of their own team (/admin/people/team; docs/TEAMS-PLAN.md
+	 * answer 2). Which team, and never a lead, is re-checked on the server with
+	 * `mayManageTeamMember` in every action: this row only opens the page. No AV lead exists:
+	 * coordinators lead AV, whose members come from the Sheet. Each old lead grant sits beside its team role, one for one, until step 6.
+	 */
+	'teams.lead': [
+		'creativeLead',
+		'creative:lead',
+		'youthApprover',
+		'youth:lead',
+		'worshipLead',
+		'worship:lead',
+		'admin'
+	]
 } as const satisfies Record<string, readonly AnyRole[]>;
 
 export type Capability = keyof typeof CAPABILITIES;

@@ -364,7 +364,15 @@ export const adminPages: AdminPage[] = [
 		icon: 'team',
 		label: 'Roles',
 		title: 'Roles',
-		lede: 'Who may write guides and pages, and who from the church may read the report.'
+		lede: 'Who may write guides and pages, who from the church may read the report, and who is on which team.'
+	},
+	{
+		href: '/admin/people/team',
+		cap: 'teams.lead',
+		icon: 'team',
+		label: 'Your team',
+		title: 'Your team',
+		lede: 'The people on your team. You can add a member or take one off.'
 	}
 ];
 
@@ -408,6 +416,12 @@ interface GroupDef {
 	 * destination holds five tabs at most): they are reached by a link from a page of the group.
 	 */
 	also?: string[];
+	/**
+	 * An `also` page that opens the destination for someone who may open none of its tabs (a team
+	 * lead has no People tab but has Your team). Without a door, a destination with no openable
+	 * tab is not drawn.
+	 */
+	door?: string;
 }
 
 const GROUPS: GroupDef[] = [
@@ -451,8 +465,10 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/enquiries' },
 			{ href: '/admin/people/roles' }
 		],
-		// Reached from New people and All content, not a sixth tab (Nathan, 2026-12-01).
-		also: ['/admin/first-sunday']
+		// Reached from New people and All content, not a sixth tab (Nathan, 2026-12-01). Your team
+		// is the team lead's way in: a lead has no People tab, so it is the destination's door.
+		also: ['/admin/first-sunday', '/admin/people/team'],
+		door: '/admin/people/team'
 	},
 	{
 		key: 'academy',
@@ -538,6 +554,8 @@ export interface AdminGroup {
 	tabs: AdminTab[];
 	/** Pages of this destination that are not tabs (see GroupDef.also). */
 	also: string[];
+	/** See GroupDef.door. */
+	door?: string;
 }
 
 const pageByHref = new Map(adminPages.map((p) => [p.href, p]));
@@ -559,20 +577,29 @@ export const adminGroupsAll: AdminGroup[] = GROUPS.map((g) => {
 		section: g.section,
 		href: tabs[0].href,
 		tabs,
-		also
+		also,
+		door: g.door
 	};
 });
 
 /** The destinations someone with these roles may open, each with only the tabs they may open. */
 export function adminGroupsFor(roles: Parameters<typeof can>[0]): AdminGroup[] {
-	return adminGroupsAll
-		.map((g) => {
-			const tabs = g.tabs.filter(
-				(t) => can(roles, t.cap) && !(t.hideFrom && can(roles, t.hideFrom))
-			);
-			return { ...g, tabs, href: tabs[0]?.href ?? g.href };
-		})
-		.filter((g) => g.tabs.length > 0);
+	return (
+		adminGroupsAll
+			.map((g) => {
+				const tabs = g.tabs.filter(
+					(t) => can(roles, t.cap) && !(t.hideFrom && can(roles, t.hideFrom))
+				);
+				// No tab to open: the group's door page, when this person may open it.
+				const door =
+					!tabs.length && g.door && can(roles, pageByHref.get(g.door)!.cap) ? g.door : null;
+				return { ...g, tabs, href: tabs[0]?.href ?? door ?? g.href, door: door ?? undefined };
+			})
+			.filter((g) => g.tabs.length > 0 || g.door)
+			// A destination that is only a door (a team lead's People) goes last, so the workspace
+			// still opens on the page the person's role is mostly for (a worship leader's guides).
+			.sort((a, b) => Number(!!a.door) - Number(!!b.door))
+	);
 }
 
 /** The destination a coordinator page belongs to. */

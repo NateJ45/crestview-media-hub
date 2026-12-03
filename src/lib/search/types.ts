@@ -54,6 +54,8 @@ export interface SearchItem {
 	date?: string;
 	/** Actions done in the browser instead of following `href` (appearance, text size). */
 	run?: PaletteRun;
+	/** Help cards only: the job the card is for (sound, pp, cam, stream, photo, video). */
+	job?: string;
 }
 
 /** What a `run` action does: set the look or the text size at once, no reload. */
@@ -67,8 +69,29 @@ export interface SearchResult extends SearchItem {
 	score: number;
 }
 
+/** Who the empty palette's suggestions are for (palette.ts `suggestionsFor`). */
+export type SearchAudience = 'team' | 'worship' | 'staff';
+
+/**
+ * What the empty palette needs to suggest the right things now, and never anyone else's
+ * jobs. `next` is the person's own next Sunday with a job, counted from the service day that
+ * matters now (once today's services are over, the next day), so a date equal to the
+ * church's today means they are serving today.
+ */
+export interface SearchNow {
+	audience: SearchAudience;
+	/** Sees the whole rota (coordinators): open jobs and the schedule join the suggestions. */
+	coordinator: boolean;
+	/** Their own jobs that day, as job keys (sound, pp, cam, stream, photo, video). */
+	next: { date: string; jobs: string[] } | null;
+}
+
 /** What /search.json sends: the items, plus the day the server thinks it is. */
 export interface SearchIndex {
 	today: string;
 	items: SearchItem[];
+	/** For the suggestions before typing; an older saved copy may lack it. */
+	now?: SearchNow;
+	/** "Speak a search" is switched on (Switches, Search). Off, or missing, shows no mic. */
+	voice?: boolean;
 }
