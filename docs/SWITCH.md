@@ -138,6 +138,12 @@ Follow `docs/DOMAIN.md`. Do it before any links go out, so the links people get 
 change address. Passkeys and sign-ins do not carry over to a new host name: everyone signs
 in once by email link.
 
+After the move, `docs/DOMAIN.md` "After the switch: edge protection" adds the free edge rules
+(one rate limiting rule on the sign-in and `/try` posts, the free managed ruleset, Bot Fight
+Mode and JavaScript Detections left off) and, after a settling period, turns off the old
+`workers.dev` address and preview URLs (`workers_dev` and `preview_urls` set to `false`) so nobody
+can skip the rules by using the old address.
+
 ## Step 2: try the short emails on yourself
 
 1. In the Apps Script editor, pick `previewSlimWednesday` in the function menu and run it.
