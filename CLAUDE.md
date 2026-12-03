@@ -178,7 +178,7 @@ build made before merging `main` would roll back other people's work.
 - A volunteer never sees another volunteer's schedule changes, contact details or away dates. Diff rows (`schedule-notices.ts`) are written only by the pull, never throw, and name only the reader's own jobs.
 - Meetings (`documents` kind `meeting`, `meetings.edit`) and answers stay in D1. "Also email me" is stored and read by nothing: sending anything needs SWITCH.md and Nathan's yes. Emails the script sends do not carry "View in the hub" yet.
 
-## Install and push (built 2026-11-29, push off)
+## Install and push (built 2026-11-29, push on for everyone since 2026-12-03)
 
 - README "Install and push"; `docs/SWITCH.md` "Notifications to phones". Push runs only with the VAPID secrets AND the admin switch (`push.manage`); never create, print or commit a key, and never send to a real person while testing.
 - The service worker keeps only `isSavedPath` (`src/lib/sw/cache.ts`), one person at a time (`x-cv-who`). A new signed-in page is NOT saved unless it is added there, with a test; never save contact details or anything under `/admin`. Updates wait for Reload: no `skipWaiting` on install (a page already on the new build switches it in quietly; public pages show no notice and take it on the next page change; `UpdateNotice`).
