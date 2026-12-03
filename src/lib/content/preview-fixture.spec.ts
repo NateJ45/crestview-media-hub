@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { HUB_SCREENS } from '#lib/blocks/types.js';
 import { PREVIEW_NAMES, previewFixture } from './preview-fixture.js';
 
 function strings(v: unknown, out: string[] = []): string[] {
@@ -31,10 +32,23 @@ describe('hub glimpse placeholder fixture', () => {
 	it('names only the placeholder people', () => {
 		const allowed = new Set<string>(PREVIEW_NAMES);
 		const named = all.flatMap((s) =>
-			[...s.matchAll(/\b(?:With|Shadow) ([A-Z][a-z]+)/g)].map((m) => m[1])
+			[...s.matchAll(/\b(?:With|Shadow|Following) ([A-Z][a-z]+)/g)].map((m) => m[1])
 		);
 		expect(named.length).toBeGreaterThan(0);
 		for (const n of named) expect(allowed.has(n)).toBe(true);
+	});
+
+	it('names only placeholders among who could cover', () => {
+		for (const p of previewFixture.cover.people)
+			expect((PREVIEW_NAMES as readonly string[]).includes(p.name)).toBe(true);
+	});
+
+	it('names, describes and gives an icon to every hub screen', () => {
+		for (const s of HUB_SCREENS) {
+			expect(previewFixture.names[s], s).toBeTruthy();
+			expect(previewFixture.describe[s], s).toBeTruthy();
+			expect(previewFixture.icons[s], s).toBeTruthy();
+		}
 	});
 
 	it('imports nothing, and nothing from the server', () => {

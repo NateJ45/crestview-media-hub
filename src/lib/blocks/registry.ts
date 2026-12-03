@@ -458,12 +458,38 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			sel('variant', 'Style', ['stage', 'cards'], true),
 			t('title', 'Heading'),
 			long('lede', 'Words under the heading'),
-			items('steps', 'Steps (up to 3)', fact, 3),
+			items(
+				'steps',
+				'Steps (up to 3)',
+				[
+					...fact,
+					later({
+						name: 'points',
+						label: 'What you get (cards style, up to 3 short lines)',
+						kind: 'lines',
+						max: 3
+					})
+				],
+				3
+			),
 			items(
 				'screens',
 				'Screens (up to 4)',
 				[sel('screen', 'Which screen', HUB_SCREENS), t('caption', 'Caption')],
 				4
+			),
+			later(t('tourTitle', 'Heading over "Inside the app" (cards style)')),
+			later(
+				items(
+					'tour',
+					'Inside the app (cards style, up to 6)',
+					[
+						sel('screen', 'Which screen', HUB_SCREENS),
+						t('title', 'Name'),
+						long('text', 'What it does')
+					],
+					6
+				)
 			),
 			t('note', 'Small note below'),
 			later(
