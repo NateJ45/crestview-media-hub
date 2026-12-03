@@ -162,7 +162,7 @@ describe('interestHandled on the person page', () => {
 			request: form({ id: String(theirs.id) })
 		});
 		expect(refused.status).toBe(404);
-		expect((await interestsOf(env.DB, 'Robin'))[0].handled).toBeFalsy();
+		expect((await interestsOf(env.DB, 'Robin'))[0].handledAt).toBeFalsy();
 		const ok = await call(person.actions.interestHandled, {
 			locals: coordinator,
 			params: { name: 'Morgan' },
