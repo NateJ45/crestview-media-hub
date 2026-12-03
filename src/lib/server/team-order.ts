@@ -66,6 +66,23 @@ export async function orderDay(db: D1Database, from: string, today = from): Prom
 	return soon.find((s) => s.date > first && s.date <= last && !s.special)?.date ?? from;
 }
 
+/**
+ * The usual service day after a special one (a Saturday concert) that comes first, for the
+ * "Go to Sunday's team" button. Null unless every service on the first day is special and a
+ * usual service follows within a week. Unlike `orderDay`, documents and today do not matter.
+ */
+export async function regularDayAfter(
+	db: D1Database,
+	from: string
+): Promise<{ special: string; regular: string } | null> {
+	const soon = await servicesInRange(db, from, addDays(from, 14));
+	const first = soon[0]?.date;
+	if (!first || !soon.filter((s) => s.date === first).every((s) => s.special)) return null;
+	const last = addDays(first, 7);
+	const regular = soon.find((s) => s.date > first && s.date <= last && !s.special)?.date;
+	return regular ? { special: first, regular } : null;
+}
+
 export async function loadOrder(
 	db: D1Database,
 	rota: string,
