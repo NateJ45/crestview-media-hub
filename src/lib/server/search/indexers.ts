@@ -100,7 +100,7 @@ async function wikiRows(db: D1Database): Promise<WikiRow[]> {
 	const { results } = await db
 		.prepare(
 			`SELECT slug, title, summary, area, jobs, symptoms, body, updated_at
-			 FROM wiki_pages WHERE archived_at IS NULL`
+			 FROM wiki_pages WHERE archived_at IS NULL AND unpublished = 0`
 		)
 		.all<WikiRow>();
 	return results;

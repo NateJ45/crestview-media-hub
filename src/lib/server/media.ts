@@ -8,6 +8,7 @@
 // requireCan(locals, 'media.upload', url) first and passes the person's rota name as `by`.
 import { imageSize } from '#lib/editor/image-size.js';
 import { isH264, looksLikeMp4, mp4Info } from './media-video';
+import { todayIso } from './db';
 import { mediaHolds, wordsNameMinor } from './minors';
 import { stripLocation } from './strip-location';
 
@@ -253,7 +254,8 @@ export type MediaProblem =
 	| 'bad-id'
 	| 'video-too-big'
 	| 'codec'
-	| 'poster';
+	| 'poster'
+	| 'outside-batch';
 
 export const MEDIA_PROBLEM_WORDS: Record<MediaProblem, string> = {
 	'no-alt': 'Describe the picture for people who cannot see it. This is required.',
@@ -270,7 +272,9 @@ export const MEDIA_PROBLEM_WORDS: Record<MediaProblem, string> = {
 	'bad-id': 'That picture name cannot be used.',
 	'video-too-big': 'That video is over 20 MB. Trim it or export it smaller, then try again.',
 	codec: 'Use an MP4 saved as H.264 (most phones and editors call it "H.264" or "AVC").',
-	poster: 'That still picture cannot be used. Pick a JPEG, or a picture from the library.'
+	poster: 'That still picture cannot be used. Pick a JPEG, or a picture from the library.',
+	'outside-batch':
+		'Some of those were not added in the batch you are working on, so nothing was changed. Show the batch again and pick from it.'
 };
 
 export type MediaResult<T = Media> = { ok: true; media: T } | { ok: false; problem: MediaProblem };
@@ -842,4 +846,131 @@ export async function mediaUsage(
 		}
 	}
 	return out;
+}
+
+/**
+ * The upload batch rule (wave 2.6, decision 4). The library keeps no batch id, so a batch is the
+ * pictures one person added on one church day: `created_by` is the person and the church-time
+ * day of `created_at` is the day. "Show what needs details", "Save and next" and "Set release and
+ * approver" all use this one rule (`?batch=today`), so a release is never set across other
+ * people's or older uploads by mistake.
+ */
+export function inUploadBatch(
+	m: Pick<Media, 'createdBy' | 'createdAt'>,
+	by: string,
+	today: string
+): boolean {
+	return m.createdBy === who(by) && todayIso(new Date(m.createdAt)) === today;
+}
+
+/** The batch only: the pictures `by` added on church day `today`. */
+export const inBatch = (items: Media[], by: string, today: string) =>
+	items.filter((m) => inUploadBatch(m, by, today));
+
+export type ArchiveManyResult = { archived: string[]; missing: number };
+
+/**
+ * Archive several at once through the single archive (`archiveMedia`), so each picture gets its
+ * own revision (who and when) and keeps its release and approver. Returns the ids that were
+ * active and are now archived, which is what Undo brings back.
+ */
+export async function archiveManyMedia(
+	db: D1Database,
+	ids: string[],
+	by: string,
+	now?: Date
+): Promise<ArchiveManyResult> {
+	const found = await getMediaMany(db, ids);
+	const archived: string[] = [];
+	for (const id of ids) {
+		const m = found.get(id);
+		if (!m || m.status !== 'active') continue;
+		const r = await archiveMedia(db, id, by, now);
+		if (r.ok) archived.push(id);
+	}
+	return { archived, missing: ids.length - archived.length };
+}
+
+/** Undo of `archiveManyMedia`: each one back through the single restore (`unarchiveMedia`). */
+export async function unarchiveManyMedia(
+	db: D1Database,
+	ids: string[],
+	by: string,
+	now?: Date
+): Promise<string[]> {
+	const found = await getMediaMany(db, ids);
+	const back: string[] = [];
+	for (const id of ids) {
+		if (found.get(id)?.status !== 'archived') continue;
+		const r = await unarchiveMedia(db, id, by, now);
+		if (r.ok) back.push(id);
+	}
+	return back;
+}
+
+export type ReleaseManyResult =
+	| {
+			ok: true;
+			set: number;
+			/** Held for a person under 18 (never changed, never says who). */
+			held: number;
+			/** No description yet: the single page needs one before it saves. */
+			needsAlt: number;
+			/** Already had a release on file: left as it was. */
+			already: number;
+			/** The words would name a person under 18, or the picture is gone or archived. */
+			other: number;
+	  }
+	| { ok: false; problem: MediaProblem };
+
+/**
+ * Set the photo release and who approved it for the pictures of ONE upload batch (see
+ * `inUploadBatch`), each through `saveMedia`, the function the single picture page saves with, so
+ * every picture records who ticked it and when and gets its own revision. A picture held for an
+ * under-18 is skipped whole: the hold is never changed, bypassed or cleared (`isPublicReady` is
+ * untouched). If any id is outside the batch nothing is written.
+ */
+export async function setReleaseMany(
+	db: D1Database,
+	ids: string[],
+	releaseBy: string,
+	by: string,
+	opts: { today?: string; now?: Date } = {}
+): Promise<ReleaseManyResult> {
+	const approver = releaseBy.trim();
+	if (!approver) return { ok: false, problem: 'release-who' };
+	if (approver.length > MEDIA_LIMITS.releaseBy) return { ok: false, problem: 'too-long' };
+	const today = opts.today ?? todayIso(opts.now ?? new Date());
+	const found = await getMediaMany(db, ids);
+	for (const id of ids) {
+		const m = found.get(id);
+		if (!m || !inUploadBatch(m, by, today)) return { ok: false, problem: 'outside-batch' };
+	}
+	const out = { ok: true as const, set: 0, held: 0, needsAlt: 0, already: 0, other: 0 };
+	for (const id of ids) {
+		const m = found.get(id)!;
+		if (m.status !== 'active') out.other++;
+		else if (m.held) out.held++;
+		else if (m.releaseOnFile && m.releaseBy.trim()) out.already++;
+		else if (!m.alt.trim()) out.needsAlt++;
+		else {
+			const r = await saveMedia(db, id, { releaseOnFile: true, releaseBy: approver }, by, {
+				now: opts.now
+			});
+			if (r.ok) out.set++;
+			else out.other++;
+		}
+	}
+	return out;
+}
+
+/** "2 set, 1 held back": one line for the result, never saying who is in a held picture. */
+export function releaseManyWords(r: Extract<ReleaseManyResult, { ok: true }>): string {
+	const parts = [`${r.set} set`];
+	if (r.held) parts.push(`${r.held} held back`);
+	if (r.needsAlt)
+		parts.push(`${r.needsAlt} need${r.needsAlt === 1 ? 's' : ''} a description first`);
+	if (r.already) parts.push(`${r.already} already had a release`);
+	if (r.other) parts.push(`${r.other} could not be changed`);
+	return parts.join(', ');
 }

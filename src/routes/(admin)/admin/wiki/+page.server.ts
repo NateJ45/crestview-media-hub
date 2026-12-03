@@ -16,7 +16,7 @@ const OUTSIDE = 'You can change the Band and booth guides only.';
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'worship.guides', url);
 	const [live, archived] = await Promise.all([
-		listPages(env.DB),
+		listPages(env.DB, { includeUnpublished: true }),
 		listPages(env.DB, { archived: true })
 	]);
 	const mine = (p: { area: string }) => canEditGuideIn(locals.roles, p.area);
@@ -40,7 +40,7 @@ export const actions: Actions = {
 		const id = text(form, 'id');
 		const parentId = text(form, 'parent') || null;
 		const place = text(form, 'place');
-		const pages = await listPages(env.DB);
+		const pages = await listPages(env.DB, { includeUnpublished: true });
 		const page = pages.find((p) => p.id === id);
 		if (!page) return fail(404, { message: 'That guide is not there any more. Reload the page.' });
 		// The guide, what is under it, and the page it goes under must all be in an area they may edit.
@@ -74,7 +74,7 @@ export const actions: Actions = {
 	archive: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'worship.guides', url);
 		const id = text(await request.formData(), 'id');
-		const pages = await listPages(env.DB);
+		const pages = await listPages(env.DB, { includeUnpublished: true });
 		const rows = flattenTree(buildTree(pages));
 		const row = rows.find((r) => r.page.id === id);
 		if (!row) return fail(404, { message: 'That guide is not there any more. Reload the page.' });

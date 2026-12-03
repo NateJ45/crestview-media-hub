@@ -151,4 +151,28 @@ describe('/admin/courses/review', () => {
 		r = await call(review.load, { locals: co });
 		expect(r.total).toBe(0);
 	});
+
+	it('sends a "Needs a change" note: leaders only, worship leaders on worship courses only, never audited with its words', async () => {
+		const co = locals(['volunteer', 'coordinator']);
+		const wl = locals(['guest', 'worshipLead']);
+		const send = (l: App.Locals, slug: string) =>
+			call(review.actions.change, {
+				locals: l,
+				request: form({ slug, id: 'c1', note: 'Secret wording here' })
+			});
+		expect(await refused(() => send(locals(['volunteer']), 'tech'))).toBe(403);
+		expect((await send(wl, 'tech')).status).toBe(404);
+		expect((await send(wl, 'band')).ok).toBe(true);
+		const out = await send(co, 'tech');
+		expect(out.ok).toBe(true);
+		const r = await call(review.load, { locals: co });
+		const tech = r.courses.find((c: { slug: string }) => c.slug === 'tech');
+		expect(tech.unchecked).toBe(2); // still waiting for a check
+		expect(tech.groups[0].questions[0].sent).toMatchObject({ note: 'Secret wording here' });
+		const rows = env.DB.raw.prepare('SELECT action, detail FROM audit').all() as unknown as {
+			action: string;
+		}[];
+		expect(rows.some((x: { action: string }) => x.action === 'course.change-requested')).toBe(true);
+		expect(JSON.stringify(rows)).not.toContain('Secret wording');
+	});
 });

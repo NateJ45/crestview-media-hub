@@ -29,6 +29,7 @@
 	import SaveSheet from '#lib/editor/SaveSheet.svelte';
 	import { barActions, docState } from '#lib/editor/doc-state.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import { shortDay } from '#lib/plan-words.js';
 	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
 	import { BLOCKS, BLOCK_TYPES } from '#lib/blocks/registry.js';
 	import type { BlockType, PageMeta } from '#lib/blocks/types.js';
@@ -292,10 +293,15 @@
 
 	// Secondary only: Save, Publish and Preview are the bar's buttons.
 	const menu = $derived([
-		...(data.canPublish ? [{ label: 'Publish later', href: '#publish-later' }] : []),
 		...(data.revisions.length ? [{ label: 'History', href: '#history' }] : []),
 		{ label: 'View the live page', href: data.info.path }
 	]);
+	// "On a day..." in the Publish menu: the one Publish later card, scrolled to and focused.
+	function planForADay() {
+		const card = document.getElementById('publish-later');
+		card?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'center' });
+		void tick().then(() => document.getElementById('pl-date')?.focus({ preventScroll: true }));
+	}
 	function showPreview() {
 		if (dirty) return ask('preview');
 		previewKey++;
@@ -328,6 +334,13 @@
 		onPublish: () => (dirty ? ask('publish') : publishForm?.requestSubmit()),
 		preview: { onclick: showPreview },
 		publishLabel: dirty ? 'Save and publish' : 'Publish',
+		// Only people who may publish get the split; the rest keep Save only (a dimmed Publish).
+		publishMenu: data.canPublish
+			? {
+					onSchedule: planForADay,
+					planned: data.schedule ? shortDay(data.schedule.publishAt) : ''
+				}
+			: undefined,
 		menu,
 		busy: submitting
 	}}

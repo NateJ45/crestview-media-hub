@@ -10,7 +10,11 @@ import {
 	lessonSlug,
 	markCheck,
 	markQuiz,
+	MAX_REVIEW_NOTE,
+	allQuestions,
+	questionSig,
 	withChecked,
+	withReview,
 	type AttemptMark,
 	type CourseMeta,
 	type CourseProgress,
@@ -456,6 +460,75 @@ export async function tickChecked(
 			? `${note}. Volunteers see the change now.`
 			: `${note}. It goes live with the course's next publish.`
 	};
+}
+
+/**
+ * "Needs a change": a reviewer's short note on one question, kept on the question in the course
+ * document (`review`), seen only in the course editor. The question stays unchecked. Saved like a
+ * tick (history, and live when nothing else waits) with a revision note that never holds the
+ * note's words. `by` is the reviewer's first name. An empty note clears it.
+ */
+export async function requestChange(
+	db: D1Database,
+	slug: string,
+	id: string,
+	noteText: string,
+	by: string,
+	expectedUpdatedAt?: string,
+	now = new Date()
+): Promise<CourseOutcome> {
+	const note = noteText.replace(/\s+/g, ' ').trim();
+	if (note.length > MAX_REVIEW_NOTE)
+		return {
+			ok: false,
+			status: 400,
+			message: `Keep the note under ${MAX_REVIEW_NOTE} letters.`
+		};
+	const doc = await courseDoc(db, slug);
+	if (!doc || doc.status === 'archived')
+		return { ok: false, status: 404, message: 'There is no course at that address.' };
+	const w = cleanCourseMeta(doc.meta);
+	if (!w.ok)
+		return {
+			ok: false,
+			status: 400,
+			message: 'This course has unsaved problems in its editor. Fix them there first.'
+		};
+	const q = allQuestions(w.meta).find((p) => p.question.id === id)?.question;
+	if (!q) return { ok: false, status: 400, message: 'That question is no longer in the course.' };
+	if (q.checked) return { ok: false, status: 400, message: 'That question is already checked.' };
+	if (!note) return { ok: false, status: 400, message: 'Write a short note for the author first.' };
+	const goLive = doc.status === 'published' && !doc.hasChanges;
+	const revision = 'A reviewer asked for a change to a question';
+	const saved = await saveDraft(
+		db,
+		doc.id,
+		{
+			title: doc.title,
+			body: doc.body,
+			meta: withReview(w.meta, id, {
+				note,
+				by: by.trim().split(/\s+/)[0] ?? '',
+				at: now.toISOString(),
+				sig: questionSig(q)
+			}) as unknown as Record<string, unknown>,
+			note: revision,
+			expectedUpdatedAt
+		},
+		by,
+		now
+	);
+	if (!saved.ok)
+		return {
+			ok: false,
+			status: saved.problem === 'conflict' ? 409 : 400,
+			message:
+				saved.problem === 'conflict'
+					? 'Someone changed this course a moment ago. Reload to see it, then try again.'
+					: 'That could not be saved.'
+		};
+	if (goLive) await publish(db, doc.id, by, revision, now);
+	return { ok: true, message: 'Sent to the course author as "Needs a change".' };
 }
 
 export { lessonSlug };

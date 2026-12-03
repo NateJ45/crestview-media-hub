@@ -20,6 +20,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const docs = await courseDocs(env.DB, true);
 	const items = docs.map((d) => {
 		const m = cleanCourseMeta(d.meta);
+		const rm = reviewMeta(d);
 		return {
 			slug: d.slug,
 			title: d.title,
@@ -33,6 +34,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 							: ('live' as const),
 			lessons: m.ok ? m.meta.lessons.length : 0,
 			questions: m.ok ? m.meta.quiz.questions.length : 0,
+			/** Questions (exam and lesson checks) no person has checked yet. */
+			waiting: rm ? uncheckedQuestions(rm).length : 0,
 			editedBy: d.updatedBy,
 			editedAt: d.updatedAt
 		};

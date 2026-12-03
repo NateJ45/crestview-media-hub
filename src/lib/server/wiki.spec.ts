@@ -19,7 +19,8 @@ import {
 	putAsset,
 	restorePage,
 	restoreRevision,
-	savePage,
+	publishPage,
+	saveDraft,
 	searchEntriesFor,
 	validatePageInput,
 	type PageResult
@@ -108,13 +109,20 @@ describe('createPage', () => {
 	});
 });
 
-describe('savePage', () => {
+describe('publishPage', () => {
 	it('saves, writes a revision of the new state and keeps the slug', async () => {
 		const p = await make('Desk');
 		const saved = ok(
-			await savePage(db, p.id, { title: 'Desk basics', body: 'New words.' }, 'Pat', p.updatedAt, {
-				now: T1
-			})
+			await publishPage(
+				db,
+				p.id,
+				{ title: 'Desk basics', body: 'New words.' },
+				'Pat',
+				p.updatedAt,
+				{
+					now: T1
+				}
+			)
 		);
 		expect(saved.title).toBe('Desk basics');
 		expect(saved.slug).toBe(p.slug);
@@ -129,8 +137,8 @@ describe('savePage', () => {
 
 	it('refuses a stale save and writes nothing', async () => {
 		const p = await make('Desk');
-		ok(await savePage(db, p.id, { title: 'First' }, 'Sam', p.updatedAt, { now: T1 }));
-		const stale = await savePage(db, p.id, { title: 'Second' }, 'Pat', p.updatedAt, { now: T2 });
+		ok(await publishPage(db, p.id, { title: 'First' }, 'Sam', p.updatedAt, { now: T1 }));
+		const stale = await publishPage(db, p.id, { title: 'Second' }, 'Pat', p.updatedAt, { now: T2 });
 		expect(stale).toEqual({ ok: false, reason: 'stale' });
 		expect((await getPageById(db, p.id))?.title).toBe('First');
 		expect(await listRevisions(db, p.id)).toHaveLength(2);
@@ -138,17 +146,17 @@ describe('savePage', () => {
 
 	it('moves the timestamp forward even if the clock has not', async () => {
 		const p = await make('Desk');
-		const a = ok(await savePage(db, p.id, { title: 'A' }, 'Sam', p.updatedAt, { now: T0 }));
+		const a = ok(await publishPage(db, p.id, { title: 'A' }, 'Sam', p.updatedAt, { now: T0 }));
 		expect(Date.parse(a.updatedAt)).toBeGreaterThan(Date.parse(p.updatedAt));
 	});
 
 	it('reports invalid input and a missing page', async () => {
 		const p = await make('Desk');
-		expect(await savePage(db, p.id, { title: '' }, 'Sam', p.updatedAt)).toMatchObject({
+		expect(await publishPage(db, p.id, { title: '' }, 'Sam', p.updatedAt)).toMatchObject({
 			ok: false,
 			reason: 'invalid'
 		});
-		expect(await savePage(db, 'nope', { title: 'x' }, 'Sam', p.updatedAt)).toEqual({
+		expect(await publishPage(db, 'nope', { title: 'x' }, 'Sam', p.updatedAt)).toEqual({
 			ok: false,
 			reason: 'not-found'
 		});
@@ -242,7 +250,7 @@ describe('revisions', () => {
 	it('restores an old revision as a new one', async () => {
 		const p = await make('Desk', { area: 'sound', symptoms: ['hum'] });
 		const v2 = ok(
-			await savePage(
+			await publishPage(
 				db,
 				p.id,
 				{ title: 'Desk v2', body: 'Second.', area: 'stream', symptoms: [] },
@@ -331,7 +339,7 @@ describe('assets', () => {
 describe('the rota sync', () => {
 	it('leaves wiki rows alone', async () => {
 		const p = await make('Desk');
-		await savePage(db, p.id, { title: 'Desk 2' }, 'Pat', p.updatedAt, { now: T1 });
+		await publishPage(db, p.id, { title: 'Desk 2' }, 'Pat', p.updatedAt, { now: T1 });
 		await putAsset(
 			db,
 			{ name: 'd.png', mime: 'image/png', bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1]) },
@@ -342,5 +350,125 @@ describe('the rota sync', () => {
 		await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
 		expect([count('wiki_pages'), count('wiki_revisions'), count('wiki_assets')]).toEqual(before);
 		expect((await getPageById(db, p.id))?.title).toBe('Desk 2');
+	});
+});
+
+// ---- Save draft and Publish ----
+
+const SEARCH_DB_ROW = `SELECT count(*) AS n FROM wiki_pages WHERE unpublished = 0`;
+
+describe('drafts', () => {
+	it('keeps every existing guide live after the migration, and seed-style inserts too', async () => {
+		db.raw
+			.prepare(
+				`INSERT INTO wiki_pages (id, slug, title, body, created_at, updated_at, updated_by) VALUES ('old', 'old', 'Old', 'Words.', 'x', 'x', 'Import')`
+			)
+			.run();
+		expect((await listPages(db)).map((p) => p.slug)).toEqual(['old']);
+		expect((await getPageBySlug(db, 'old'))?.neverPublished).toBe(false);
+		expect((db.raw.prepare(SEARCH_DB_ROW).get() as { n: number }).n).toBe(1);
+	});
+
+	it('a new guide made as a draft is hidden from every reader read until published', async () => {
+		const r = ok(
+			await createPage(db, { title: 'Soon', body: 'Secret.' }, 'Sam', T0, { draft: true })
+		);
+		expect(r.neverPublished).toBe(true);
+		expect(await listPages(db)).toEqual([]);
+		expect((await listPages(db, { includeUnpublished: true })).map((p) => p.slug)).toEqual([
+			'soon'
+		]);
+		expect(await getPageBySlug(db, 'soon')).toBeNull();
+		expect(await searchEntriesFor(db)).toEqual([]);
+		// Saving again before the first publish updates it in place, still hidden.
+		const again = ok(
+			await saveDraft(db, r.id, { title: 'Soon 2', body: 'More.' }, 'Pat', r.updatedAt, { now: T1 })
+		);
+		expect(again.title).toBe('Soon 2');
+		expect(await getPageBySlug(db, 'soon')).toBeNull();
+		const pub = ok(
+			await publishPage(db, r.id, { title: 'Soon 2', body: 'More.' }, 'Pat', again.updatedAt, {
+				note: 'First',
+				now: T2
+			})
+		);
+		expect(pub.neverPublished).toBe(false);
+		expect((await getPageBySlug(db, 'soon'))?.body).toBe('More.');
+		expect((await searchEntriesFor(db)).length).toBeGreaterThan(0);
+	});
+
+	it('a draft of a published guide never reaches readers; Publish replaces the live copy', async () => {
+		const p = await make('Desk');
+		const d = ok(
+			await saveDraft(db, p.id, { title: 'Desk draft', body: 'Draft words.' }, 'Pat', p.updatedAt, {
+				now: T1
+			})
+		);
+		expect(d.hasDraft).toBe(true);
+		expect(d.title).toBe('Desk draft');
+		expect(d.liveUpdatedAt).toBe(p.updatedAt);
+		// The editing view has the draft; every reader read still has the live words.
+		expect((await getPageById(db, p.id))?.body).toBe('Draft words.');
+		expect((await getPageById(db, p.id, { live: true }))?.body).toBe('About Desk.');
+		expect((await getPageBySlug(db, p.slug))?.title).toBe('Desk');
+		expect((await listPages(db))[0].title).toBe('Desk');
+		const entries = JSON.stringify(await searchEntriesFor(db));
+		expect(entries).not.toContain('Draft words');
+		// A draft is not a version.
+		expect(await listRevisions(db, p.id)).toHaveLength(1);
+		const live = ok(
+			await publishPage(
+				db,
+				p.id,
+				{ title: 'Desk draft', body: 'Draft words.' },
+				'Pat',
+				d.updatedAt,
+				{ note: 'Reworded', now: T2 }
+			)
+		);
+		expect(live.hasDraft).toBe(false);
+		expect((await getPageBySlug(db, p.slug))?.body).toBe('Draft words.');
+		const revs = await listRevisions(db, p.id);
+		expect(revs).toHaveLength(2);
+		expect(revs[0].note).toBe('Reworded');
+	});
+
+	it('refuses a stale draft or publish and writes nothing', async () => {
+		const p = await make('Desk');
+		const d = ok(await saveDraft(db, p.id, { title: 'A' }, 'Sam', p.updatedAt, { now: T1 }));
+		expect(await saveDraft(db, p.id, { title: 'B' }, 'Pat', p.updatedAt, { now: T2 })).toEqual({
+			ok: false,
+			reason: 'stale'
+		});
+		expect(await publishPage(db, p.id, { title: 'B' }, 'Pat', p.updatedAt, { note: 'x' })).toEqual({
+			ok: false,
+			reason: 'stale'
+		});
+		expect((await getPageById(db, p.id))?.title).toBe('A');
+		expect(Date.parse(d.updatedAt)).toBeGreaterThan(Date.parse(p.updatedAt));
+	});
+
+	it('restoring a version goes live and drops a pending draft', async () => {
+		const p = await make('Desk');
+		const v2 = ok(
+			await publishPage(db, p.id, { title: 'Desk v2', body: 'Two.' }, 'Pat', p.updatedAt, {
+				now: T1
+			})
+		);
+		ok(await saveDraft(db, p.id, { title: 'Pending' }, 'Pat', v2.updatedAt, { now: T2 }));
+		const first = (await listRevisions(db, p.id)).at(-1)!;
+		const r = ok(
+			await restoreRevision(db, p.id, first.id, 'Jordan', new Date('2026-11-21T13:00:00Z'))
+		);
+		expect(r.title).toBe('Desk');
+		expect(r.hasDraft).toBe(false);
+		expect((await getPageBySlug(db, p.slug))?.title).toBe('Desk');
+	});
+
+	it('leaves moving, archiving and the other readers on the live copy', async () => {
+		const p = await make('Desk');
+		ok(await saveDraft(db, p.id, { title: 'Draft only' }, 'Pat', p.updatedAt, { now: T1 }));
+		expect(await archivePage(db, p.id, 'Sam')).toBe(true);
+		expect((await listPages(db, { archived: true }))[0].title).toBe('Desk');
 	});
 });

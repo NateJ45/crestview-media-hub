@@ -53,4 +53,34 @@ describe('the editor bar', () => {
 		expect(body).toContain('Saved 5 minutes ago by Sam');
 		expect(body).toContain('More');
 	});
+
+	describe('publishMenu (public page editor only)', () => {
+		const menu = { onSchedule: () => {} };
+
+		it('draws no chevron menu unless the screen passes publishMenu', () => {
+			expect(bar('draft')).not.toContain('More ways to publish');
+		});
+
+		it('splits Publish: the main part keeps its word, a labelled chevron menu sits beside it', () => {
+			const body = bar('draft', false, { publishMenu: menu });
+			expect(body).toMatch(/>s*Publishs*</);
+			expect(body).toContain('More ways to publish');
+			expect(body).toContain('On a day...');
+		});
+
+		it('with a plan the main part names the day and the state chip says Scheduled', () => {
+			const body = bar('live-changes', false, {
+				publishMenu: { ...menu, planned: 'Fri, 8 Dec' }
+			});
+			expect(body).toContain('Publish now instead of Fri, 8 Dec');
+			expect(body).toContain('Scheduled');
+			expect(body).not.toContain('Live, with unpublished changes');
+		});
+
+		it('unsaved words and the archive keep their own state word despite a plan', () => {
+			const unsaved = bar('draft', true, { publishMenu: { ...menu, planned: 'Fri, 8 Dec' } });
+			expect(unsaved).toContain('Unsaved changes');
+			expect(unsaved).not.toContain('Publish now instead of');
+		});
+	});
 });

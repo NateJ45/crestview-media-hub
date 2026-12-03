@@ -28,20 +28,32 @@
 	type Row = (typeof data.items)[number];
 	const words = (c: Row) => stateWords[c.state as keyof typeof stateWords];
 	const columns: Column<Row>[] = [
-		{ key: 'title', label: 'Course' },
+		{ key: 'title', label: 'Course', role: 'primary' },
 		{
 			key: 'state',
 			label: 'State',
 			type: 'chip',
+			role: 'status',
 			value: (c) => words(c).label,
 			tone: (c) => words(c).tone
 		},
-		{ key: 'lessons', label: 'Lessons', type: 'number' },
-		{ key: 'questions', label: 'Questions', type: 'number' },
-		{ key: 'edited', label: 'Last edited', value: (c) => `${c.editedBy}, ${fmtAgo(c.editedAt)}` }
+		{ key: 'lessons', label: 'Lessons', type: 'number', role: 'meta' },
+		{ key: 'questions', label: 'Questions', type: 'number', role: 'meta' },
+		{
+			key: 'waiting',
+			label: 'Checks',
+			role: 'secondary',
+			value: (c) => (c.waiting ? `${c.waiting} waiting for a check` : '')
+		},
+		{
+			key: 'edited',
+			label: 'Last edited',
+			role: 'detail',
+			value: (c) => `${c.editedBy}, ${fmtAgo(c.editedAt)}`
+		}
 	];
 	const status = $derived(
-		`${data.items.length} ${data.items.length === 1 ? 'course' : 'courses'}${data.archived.length ? `, ${data.archived.length} archived` : ''}. Published courses show on Learn.`
+		`${data.items.length} ${data.items.length === 1 ? 'course' : 'courses'}${data.archived.length ? `, ${data.archived.length} archived` : ''}${data.waiting ? `, ${data.waiting} ${data.waiting === 1 ? 'question' : 'questions'} waiting for a check` : ''}. Published courses show on Learn.`
 	);
 </script>
 
@@ -65,12 +77,7 @@
 	{#snippet before()}
 		{#if form?.message && form.ok}<p class="adm-saved" role="status">{form.message}</p>{/if}
 		{#if data.waiting > 0}
-			<p class="adm-muted">
-				<a href="/admin/courses/review">
-					{data.waiting}
-					{data.waiting === 1 ? 'question' : 'questions'} waiting for a check
-				</a>
-			</p>
+			<p class="adm-muted"><a href="/admin/courses/review">Open the questions to check</a></p>
 		{/if}
 	{/snippet}
 	{#snippet empty()}

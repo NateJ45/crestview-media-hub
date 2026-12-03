@@ -1,6 +1,8 @@
 <script lang="ts">
 	// One email as a mail app would draw it: the subject and preview text, the HTML in a
 	// sandboxed frame (no scripts), then the plain-text version. Nothing here sends anything.
+	// On a phone the frame is as tall as the email (measured on load; `allow-same-origin` only
+	// lets this page read the height, scripts stay off), never a blank 720px box.
 	let {
 		subject,
 		preheader,
@@ -17,6 +19,17 @@
 		/** Faded while a new draw is on its way. */
 		dim?: boolean;
 	} = $props();
+
+	let fitted = $state<number | null>(null);
+	function fit(e: Event) {
+		const frame = e.currentTarget as HTMLIFrameElement;
+		if (!window.matchMedia('(max-width: 639px)').matches) {
+			fitted = null;
+			return;
+		}
+		const h = frame.contentDocument?.documentElement.scrollHeight;
+		fitted = h ? h : null;
+	}
 </script>
 
 <dl class="meta">
@@ -27,7 +40,16 @@
 		<dd>{preheader}</dd>
 	{/if}
 </dl>
-<iframe class="frame" class:dim title={frameTitle} sandbox="" srcdoc={html}></iframe>
+<iframe
+	class="frame"
+	class:dim
+	class:fitted={fitted !== null}
+	style:height={fitted !== null ? `${fitted}px` : undefined}
+	title={frameTitle}
+	sandbox="allow-same-origin"
+	srcdoc={html}
+	onload={fit}
+></iframe>
 {#if text}
 	<h3>Plain text version</h3>
 	<pre class="plain">{text}</pre>
@@ -58,6 +80,9 @@
 		border-radius: var(--r-sm);
 		background: var(--white);
 		transition: opacity var(--dur-2) var(--ease-out);
+	}
+	.fitted {
+		max-height: none;
 	}
 	.dim {
 		opacity: 0.5;

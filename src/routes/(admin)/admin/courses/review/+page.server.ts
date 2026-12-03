@@ -6,11 +6,13 @@
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
-import { allQuestions, type CourseMeta, type QuizQuestion } from '#lib/courses.js';
+import { allQuestions, liveReview, type CourseMeta, type QuizQuestion } from '#lib/courses.js';
+import { audit } from '#lib/server/db.js';
 import {
 	courseDoc,
 	courseDocs,
 	courseVisibleTo,
+	requestChange,
 	reviewMeta,
 	tickChecked
 } from '#lib/server/courses.js';
@@ -54,6 +56,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 					prompt: string;
 					lines: { text: string; right: boolean }[];
 					why: string;
+					/** A "Needs a change" note already sent to the author (first name and note). */
+					sent: { note: string; by: string } | null;
 				}[];
 			}
 		>();
@@ -71,7 +75,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				type: p.question.type,
 				prompt: p.question.prompt,
 				lines: answerLines(p.question),
-				why: p.question.why
+				why: p.question.why,
+				sent: (() => {
+					const r = liveReview(p.question);
+					return r ? { note: r.note, by: r.by } : null;
+				})()
 			});
 			groups.set(p.where, g);
 		}
@@ -107,6 +115,29 @@ export const actions: Actions = {
 				: f.getAll('id').map(String);
 		const r = await tickChecked(env.DB, slug, ids, rota, doc.updatedAt);
 		if (!r.ok) return fail(r.status, { message: r.message });
+		return { ok: true, message: r.message };
+	},
+	/** "Needs a change": a short note for the course's author; the question stays unchecked. */
+	change: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'courses.review', url);
+		const f = await request.formData();
+		const slug = String(f.get('slug') ?? '');
+		const id = String(f.get('id') ?? '');
+		const doc = await courseDoc(env.DB, slug);
+		const meta = doc && doc.status !== 'archived' ? reviewMeta(doc) : null;
+		if (!doc || !meta || !mayReview(locals.roles, meta))
+			return fail(404, { message: 'There is no course at that address.' });
+		const r = await requestChange(
+			env.DB,
+			slug,
+			id,
+			String(f.get('note') ?? ''),
+			rota,
+			doc.updatedAt
+		);
+		if (!r.ok) return fail(r.status, { message: r.message });
+		// The note's words are never audited.
+		await audit(env.DB, rota, 'course.change-requested', { course: slug, question: id });
 		return { ok: true, message: r.message };
 	}
 };

@@ -42,7 +42,9 @@ export async function recordAskFeedback(
 	let guide = guideSlugOf(input.guide);
 	if (guide) {
 		const known = await db
-			.prepare(`SELECT 1 AS ok FROM wiki_pages WHERE slug = ?1 AND archived_at IS NULL`)
+			.prepare(
+				`SELECT 1 AS ok FROM wiki_pages WHERE slug = ?1 AND archived_at IS NULL AND unpublished = 0`
+			)
 			.bind(guide)
 			.first<{ ok: number }>();
 		if (!known) guide = '';
@@ -122,7 +124,7 @@ export async function guideGaps(db: D1Database, today: string, limit = 30): Prom
 				await db
 					.prepare(
 						`SELECT id, slug, title FROM wiki_pages
-						 WHERE archived_at IS NULL AND slug IN (SELECT value FROM json_each(?1))`
+						 WHERE archived_at IS NULL AND unpublished = 0 AND slug IN (SELECT value FROM json_each(?1))`
 					)
 					.bind(JSON.stringify(slugs))
 					.all<{ id: string; slug: string; title: string }>()

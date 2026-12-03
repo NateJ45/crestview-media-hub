@@ -1,13 +1,20 @@
 <script lang="ts">
-	// All content: every editable thing in the hub, by where people see it. Each row says what
-	// it is, who changed it last and whether a published thing has changes waiting; the Edit
-	// button opens its own editor. A neutral badge, never red: unpublished is not a fault.
-	import { Badge, Button, Card, ListRow } from '#lib/components/ui/index.js';
+	// All content: every editable thing in the hub, by where people see it. Each row is one
+	// link to its own editor (no Edit button), with a state chip from the editors' own rules
+	// ("Live", "Draft", "Scheduled", "Changes not published", never red: unpublished is not a
+	// fault), its kind and who changed it last. One toolbar row above the first group (search
+	// and a Status menu) narrows rows in place across the groups; what is in force shows as
+	// removable chips with Clear and a count. DESIGN.md "Lists and tables".
+	import { Card, EmptyState, FilterBar, ListRow, StatusChip } from '#lib/components/ui/index.js';
+	import { CHIP, narrow, STATUS_OPTIONS, type RowState } from '#lib/content-list.js';
 	import AdminHeader from '../AdminHeader.svelte';
 	import { fmtAgo } from '../format.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	let q = $state('');
+	let status = $state<RowState | ''>('');
 
 	const sems: Record<string, string> = {
 		public: 'pages',
@@ -19,27 +26,62 @@
 	};
 	const last = (by: string | null, at: string | null) =>
 		by && at
-			? `Last edited by ${by}, ${fmtAgo(at).replace(/^(Just|An|Yesterday)/, (w) => w.toLowerCase())}`
+			? `Edited by ${by}, ${fmtAgo(at).replace(/^(Just|An|Yesterday)/, (w) => w.toLowerCase())}`
 			: '';
+
+	const shown = $derived(narrow(data.groups, q, status));
+	const count = $derived(shown.reduce((n, g) => n + g.rows.length, 0));
+	const statusLabel = $derived(STATUS_OPTIONS.find((o) => o.value === status)?.label ?? '');
+	const applied = $derived([
+		...(q.trim() ? [{ key: 'q', label: `Search: ${q.trim()}`, onremove: () => (q = '') }] : []),
+		...(status
+			? [{ key: 'status', label: `Status: ${statusLabel}`, onremove: () => (status = '') }]
+			: [])
+	]);
+	const clear = () => {
+		q = '';
+		status = '';
+	};
 </script>
 
 <AdminHeader status="{data.total} {data.total === 1 ? 'thing' : 'things'} you can change" />
 
 <div class="stack">
-	{#each data.groups as g (g.key)}
+	<FilterBar
+		label="Search and filter the content"
+		searchLabel="Search all content"
+		placeholder="Find a word or a page"
+		bind:q
+		filters={[
+			{
+				key: 'status',
+				label: 'Status',
+				any: 'Any status',
+				value: status,
+				options: STATUS_OPTIONS,
+				onpick: (v) => (status = v as RowState | '')
+			}
+		]}
+		{applied}
+		onclear={clear}
+		count={applied.length ? `${count} of ${data.total}` : undefined}
+	/>
+
+	{#each shown as g (g.key)}
 		<Card title={g.label} titleId="g-{g.key}" sem={sems[g.key]} pad="flush">
 			<ul class="ui-list" aria-labelledby="g-{g.key}">
 				{#each g.rows as r (r.id)}
-					<ListRow title={r.name} meta={[r.hint, last(r.by, r.at)].filter(Boolean).join(' ')}>
+					<ListRow title={r.name} href={r.href} facts={[r.hint, last(r.by, r.at)]}>
 						{#snippet trailing()}
-							{#if r.unpublished}<Badge tone="neutral">Unpublished changes</Badge>{/if}
-							<Button size="sm" variant="secondary" icon="edit" href={r.href}>
-								Edit<span class="visually-hidden"> {r.name}</span>
-							</Button>
+							{#if r.rowState}<StatusChip state={CHIP[r.rowState]} />{/if}
 						{/snippet}
 					</ListRow>
 				{/each}
 			</ul>
 		</Card>
+	{:else}
+		<EmptyState title="Nothing matches" icon="search">
+			Try other words, or clear the filters to see everything you can change.
+		</EmptyState>
 	{/each}
 </div>

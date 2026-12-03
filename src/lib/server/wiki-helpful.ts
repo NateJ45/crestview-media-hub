@@ -35,7 +35,9 @@ export async function recordHelpful(
 	const pageId = typeof b.page === 'string' ? b.page : '';
 	if (!/^[A-Za-z0-9_-]{1,64}$/.test(pageId) || !isHelpfulAnswer(b.answer)) return 'bad';
 	const live = await db
-		.prepare(`SELECT 1 AS ok FROM wiki_pages WHERE id = ? AND archived_at IS NULL`)
+		.prepare(
+			`SELECT 1 AS ok FROM wiki_pages WHERE id = ? AND archived_at IS NULL AND unpublished = 0`
+		)
 		.bind(pageId)
 		.first<{ ok: number }>();
 	if (!live) return 'bad';

@@ -18,9 +18,10 @@ import {
 	progressByCourse,
 	submitCheck,
 	submitQuiz,
+	requestChange,
 	tickChecked
 } from './courses';
-import { seeded } from '#lib/courses.js';
+import { beingChecked, seeded } from '#lib/courses.js';
 
 const META = {
 	summary: 'Placeholder course.',
@@ -425,6 +426,52 @@ describe('being checked', () => {
 		expect(await tickChecked(db, 'rev', ['q1'], 'Pat', 'stale')).toMatchObject({
 			ok: false,
 			status: 409
+		});
+	});
+});
+
+describe('needs a change', () => {
+	it('stores a first-name note on an unchecked question, keeps it unchecked, and clears it on a tick', async () => {
+		const doc = await course('chg', META);
+		const r = await requestChange(db, 'chg', 'q2', '  Reword   the first choice ', 'Pat Smith');
+		expect(r).toMatchObject({ ok: true });
+		const live = (await liveCourse(db, 'chg'))!;
+		const q2 = live.meta.quiz.questions[1];
+		expect(q2.checked).toBe(false);
+		expect(q2.review).toMatchObject({ note: 'Reword the first choice', by: 'Pat' });
+		// The history says a change was asked for, never what it said.
+		const revs = db.raw
+			.prepare('SELECT note FROM document_revisions WHERE document_id = ?')
+			.all(doc.id) as { note: string }[];
+		expect(revs.some((x) => x.note === 'A reviewer asked for a change to a question')).toBe(true);
+		expect(JSON.stringify(revs)).not.toContain('Reword');
+		// Still unchecked, so "being checked" still shows.
+		expect(beingChecked(live.meta)).toBe(true);
+		await tickChecked(db, 'chg', ['q2'], 'Pat');
+		expect((await liveCourse(db, 'chg'))!.meta.quiz.questions[1].review).toBeUndefined();
+	});
+	it('refuses empty, long, unknown and already-checked questions', async () => {
+		await course('chg2', META);
+		expect(await requestChange(db, 'chg2', 'q2', '  ', 'Pat')).toMatchObject({
+			ok: false,
+			status: 400
+		});
+		expect(await requestChange(db, 'chg2', 'q2', 'x'.repeat(301), 'Pat')).toMatchObject({
+			ok: false,
+			status: 400
+		});
+		expect(await requestChange(db, 'chg2', 'nope', 'Hi', 'Pat')).toMatchObject({
+			ok: false,
+			status: 400
+		});
+		await tickChecked(db, 'chg2', ['q1'], 'Pat');
+		expect(await requestChange(db, 'chg2', 'q1', 'Hi', 'Pat')).toMatchObject({
+			ok: false,
+			status: 400
+		});
+		expect(await requestChange(db, 'missing', 'q2', 'Hi', 'Pat')).toMatchObject({
+			ok: false,
+			status: 404
 		});
 	});
 });

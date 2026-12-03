@@ -35,7 +35,7 @@ export async function queueGuidePictures(db: D1Database, now = new Date()): Prom
 			 SELECT 'wiki:' || a.id, 'wiki', a.id, 'Picture in ' || p.title, '/wiki/' || p.slug,
 				'guides.read', ?1
 			 FROM wiki_assets a JOIN wiki_pages p
-				ON p.archived_at IS NULL AND p.area <> 'course' AND instr(p.body, a.id) > 0
+				ON p.archived_at IS NULL AND p.unpublished = 0 AND p.area <> 'course' AND instr(p.body, a.id) > 0
 			 GROUP BY a.id`
 		)
 		.bind(now.toISOString())

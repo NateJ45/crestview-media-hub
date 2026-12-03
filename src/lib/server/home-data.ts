@@ -190,7 +190,7 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 			const { results } = await db
 				.prepare(
 					`SELECT slug, title, updated_at FROM wiki_pages
-						 WHERE archived_at IS NULL AND area != 'course' AND updated_at > ?
+						 WHERE archived_at IS NULL AND unpublished = 0 AND area != 'course' AND updated_at > ?
 						 ORDER BY updated_at DESC LIMIT 3`
 				)
 				.bind(since)

@@ -2754,14 +2754,16 @@ screen under 640px), results grouped by kind ("Fix it now" first), always reacha
 Search button.
 
 **Focused writing** (`/admin/wiki/<id>`, `/new`): the admin layout drops the sidebar, header and tab
-bar for this route. A slim sticky bar (back, title, save state in words with a dot, Save, a quiet
-menu; back reads "Back to the guide" when opened from the guide's own Edit, `?from=guide`, else
+bar for this route. A slim sticky bar (back, title, save state in words with a dot, Preview, Save
+draft, Publish, a quiet menu; back reads "Back to the guide" when opened from the guide's own Edit, `?from=guide`, else
 "All guides"); a 46rem writing column with Title and One-line summary as borderless fields, a "Page
 details" button opening a right-hand drawer (`Sheet side="right"`, bottom sheet on phones), then
 the formatted editor (`RichBody`, ProseMirror) with "/" for the block menu and Markdown marks as
 shortcuts. Markdown stays the stored format: untouched blocks save byte for byte
 (`rich/roundtrip.ts`); "Show the Markdown" switches to the plain textarea. Toolbar buttons are an
-icon plus a word. Save (or Ctrl/Cmd+S) asks "What did you change?". History keeps "View" and
+icon plus a word. Save draft (or Ctrl/Cmd+S) keeps the change away from readers and asks nothing;
+Publish asks "What did you change?" and then offers "Copy link" beside "Back to the guide". The
+guide tree marks "Draft", "Changes not published" and "Unsaved draft on this device". History keeps "View" and
 "Restore this version" always visible; its diff marks lines with + and - as well as colour.
 
 **One-tap email link** (`/go/<kind>/<token>`, `GoPage`, `GoNotice`): a centred column (max 40rem)
@@ -3360,3 +3362,8 @@ person, give or take away a role. Nothing here gets a phone-only layout.
 - **Under-18 card:** it starts with "Still to add: ..." naming the missing fields (never a value), each a button that focuses its field, and shows nothing when complete (`minor-words.ts`). Under each consent switch sits one plain sentence on what the switch does in the hub; the sentences are a document (`/admin/content/minor-words`, `minors.manage`) with code defaults, and they describe the hub, not church policy.
 - **Draft rota:** "Copy into the Schedule" asks in a `ConfirmSheet` with up to three rows of numbers (fills about N, up to which Sunday, how many stay open and why) and a button that names the result; the helper says in one line when to plan a whole quarter with the draft instead. The news item offered after a copy is a draft only.
 - **Training board:** a move asks in a `ConfirmSheet` with the effect sentence and the Sunday as a row; the button names the result ("Yes, mark Trained").
+- **All content rows** are one link each to their editor, with a `StatusChip` (Live, Draft, Scheduled, Changes not published, from `kindState` in `content-status.ts`) and the kind and last edit in the meta line; no Edit button. One `FilterBar` (search plus Status) narrows rows across the groups and shows applied chips, Clear and "n of total" (`content-list.ts`). A row with only built-in words gets no chip: there is no stored state to show.
+- **Split Publish on a public page** (`EditorBar` `publishMenu`, the page editor only): the main part publishes now, the chevron's "On a day..." scrolls to the Publish later card and focuses its Day field. While a plan exists the main part reads "Publish now instead of Fri, 8 Dec" and the bar's chip says Scheduled (`plan-words.ts`). No write path changed, and without `pages.publish` there is no chevron.
+- **Email words:** the locked parts are listed as chips in plain words ("First name", "Sunday", "Month", `email-token-words.ts`), never braces; Insert menus sit beside the opening and the closing; on a phone the preview frame is as tall as the email (the frame is same-origin so its height can be read, with scripts still off). There is no "Send test to me".
+- **Pictures, selecting several** (`PictureGrid` `selectable`, `BulkBar`): a tick shows on hover and focus; on a phone "Select" starts selection and a tap ticks instead of opening; Space ticks, Shift takes a range; the selection clears when the list changes. "Archive N pictures" asks in a `ConfirmSheet` and leaves a 10 second Undo toast. "Set release and approver" works only on today's batch (the pictures the same person added on the same church day, `?batch=today`): a held picture is skipped untouched and the result is a count ("2 set, 1 held back"), never who is in a picture.
+- **Course questions:** each exam question has a "Lesson this comes from" select (field `lesson`) and a preview as a learner sees it (`QuestionPreview`). On the review screen "Needs a change" takes a short note for the author; the note shows in the course editor beside its question and goes when the question's words change or it is ticked. It never reaches a learner.

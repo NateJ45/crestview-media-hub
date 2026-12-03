@@ -626,13 +626,14 @@ describe('Band and booth guides', () => {
 		expect(
 			await status(call(guideHistory.load, { locals: lead(), params: { id: band1.id } }))
 		).toBe('ok');
+		// Versions are what was published, so the area change goes live through Publish.
 		// The worship guide was once in the sound area: that version stays out of reach.
-		await call(guideEditor.actions.save, {
+		await call(guideEditor.actions.publish, {
 			locals: coordinator(),
 			params: { id: band1.id },
 			request: await saveForm(band1.id, { area: 'sound', title: 'Old life' })
 		});
-		await call(guideEditor.actions.save, {
+		await call(guideEditor.actions.publish, {
 			locals: coordinator(),
 			params: { id: band1.id },
 			request: await saveForm(band1.id, { area: 'worship', title: 'Soundcheck' })
