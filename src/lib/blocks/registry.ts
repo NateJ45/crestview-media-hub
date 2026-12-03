@@ -538,7 +538,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			inline('lede', 'Words under the heading'),
 			t('wantedText', 'Beside a job with fewer than three people', 'For example "Help wanted".'),
 			t('roomText', 'Beside every other job', 'For example "Room for more".'),
-			link('button', 'Link under the list')
+			link('button', 'Link under the list', true)
 		]
 	},
 	shadowSundays: {

@@ -65,7 +65,7 @@ export function homePage(): PageMeta {
 				type: 'statement',
 				eyebrow: 'Why it matters',
 				lines: [
-					'Someone at home **hears every word** because of the sound desk.',
+					'Someone at the back **catches the sermon** because of the sound desk.',
 					'The room **sings together** because the words are on the screen.',
 					'A family who could not come **still shares the service.**'
 				],
@@ -77,7 +77,7 @@ export function homePage(): PageMeta {
 				type: 'jobCards',
 				variant: 'carousel',
 				title: 'Six jobs. Pick the one that sounds like you.',
-				lede: 'Every job starts the same way: beside someone who already does it.',
+				lede: 'What each job is, why it matters and how long it takes to learn.',
 				link: { label: 'Meet the Creative team', href: '/creative' },
 				timeNote: '',
 				// The story cards draw name, text, why, learn, time and picture only; the fan and tab
@@ -88,10 +88,11 @@ export function homePage(): PageMeta {
 				id: 'bench',
 				type: 'bench',
 				title: 'Who does each job',
-				lede: 'How many people can do each Sunday job, counted from our rota. Where it says **help wanted**, one more person makes a real difference. Everyone starts by shadowing.',
+				lede: 'How many people can do each Sunday job, counted from our rota. Where it says **help wanted**, one more person makes a real difference.',
 				wantedText: 'Help wanted',
 				roomText: 'Room for more',
-				button: { label: 'Not sure which? Try any Sunday', href: tryHref }
+				// No link: the hero and the closing form carry "Try a Sunday".
+				button: null
 			},
 			{
 				id: 'path',
@@ -106,7 +107,7 @@ export function homePage(): PageMeta {
 						points: [
 							'Lessons of a few minutes, one idea each',
 							'A quick question to check it stuck',
-							'Practice on a drawn copy of the desk'
+							'Go back to any lesson whenever you like'
 						]
 					},
 					{
@@ -120,9 +121,9 @@ export function homePage(): PageMeta {
 					},
 					{
 						title: 'Run it',
-						text: 'Your turn, with the checklist beside you.',
+						text: 'Your turn, with everything you need on your phone.',
 						points: [
-							'Your job, your time and who is beside you',
+							'Your job, your time and who is on with you',
 							'A checklist you tick as you go',
 							'Quick help on your phone if something goes wrong'
 						]
@@ -134,11 +135,10 @@ export function homePage(): PageMeta {
 						screen: 'lesson',
 						caption: 'Short lessons, one idea each, with a quick question at the end.'
 					},
-					{ screen: 'badges', caption: 'Badges for what you have learned. Nobody is ranked.' },
-					{
-						screen: 'thisSunday',
-						caption: 'On the day: your job, your time and your checklist.'
-					}
+					// The cards style takes lesson and path by name, then the third by position: keep
+					// live third so "Run it" shows the order of service.
+					{ screen: 'live', caption: 'On the day: the order of service on your phone.' },
+					{ screen: 'badges', caption: 'Badges for what you have learned. Nobody is ranked.' }
 				],
 				tourTitle: 'Inside the app',
 				tour: [
@@ -151,11 +151,6 @@ export function homePage(): PageMeta {
 						screen: 'cover',
 						title: "Can't make it?",
 						text: 'Say so in the app. It shows who could cover, and a coordinator asks them for you.'
-					},
-					{
-						screen: 'live',
-						title: 'Live Sunday',
-						text: 'During the service the order runs on every phone in the booth, so you always know what comes next.'
 					},
 					{
 						screen: 'help',
@@ -201,7 +196,6 @@ export function homePage(): PageMeta {
 							'You see their checklist on their phone as they work',
 							'Nobody hands you the desk on day one'
 						],
-						screen: 'thisSunday',
 						time: '{streamTimes}',
 						photo: mediaRef(photos.hero)
 					}),
@@ -213,7 +207,6 @@ export function homePage(): PageMeta {
 							'If you want more, your path starts with short lessons',
 							'Shadow again whenever it suits you'
 						],
-						screen: 'path',
 						photo: mediaRef(photos.christmasEve)
 					})
 				],
@@ -223,7 +216,7 @@ export function homePage(): PageMeta {
 				id: 'shadow',
 				type: 'shadowSundays',
 				title: 'Sundays you could shadow',
-				lede: 'Pick a date and sit beside someone for one service. You watch, ask anything and see if you like it.',
+				lede: 'The next open dates. Pick one in the form, or tell us another.',
 				count: 4,
 				emptyText:
 					'The next dates are not on the rota yet. Send the form and a coordinator will find a Sunday that suits you.',
@@ -281,7 +274,7 @@ export function homePage(): PageMeta {
 				items: [
 					step({
 						title: 'Do I need experience?',
-						text: 'No. Everyone on the team started by sitting beside someone. If you can follow a service, you can learn a job.'
+						text: 'No. If you can follow a service, you can learn a job. Nobody on the team knew it before they started.'
 					}),
 					step({
 						title: 'How much time is it?',
@@ -311,10 +304,10 @@ export function homePage(): PageMeta {
 				title: 'Where we need people',
 				figure: 'next 8 Sundays',
 				link: { label: 'How to start', href: '#join' },
-				coveredText:
-					'**There is room for you.** We would love more people on **{job}**. Every newcomer starts by shadowing: watch one Sunday, do a little the next, then take a turn.',
+				coveredText: '**There is room for you.** We would love more people on **{job}**.',
 				neededText:
-					'We need the most help on **{job}**. One Sunday a month makes a real difference, and you would never be on your own.',
+					'We need the most help on **{job}**. One Sunday a month makes a real difference.',
+				// The line style draws no button; the card style does.
 				button: { label: 'Try a Sunday', href: tryHref }
 			},
 			{
@@ -322,7 +315,7 @@ export function homePage(): PageMeta {
 				type: 'tryForm',
 				variant: 'closing',
 				title: 'Come and try a Sunday',
-				lede: 'Nothing to sign, and no pressure to come back. {coordinators} will sit you beside someone who knows the job, and you see if you like it.',
+				lede: 'Tell us which job sounds like you and how to reach you. A coordinator writes back within a few days.',
 				items: facts(),
 				photo: null,
 				formTitle: ''
