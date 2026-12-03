@@ -208,8 +208,9 @@
 	.signin {
 		box-shadow: inset 0 0 0 1.5px currentColor;
 	}
+	/* Dense enough that white words keep 4.5:1 over the lightest frame of the film behind it. */
 	.dark[data-corners='top'] .signin {
-		background: color-mix(in srgb, var(--chrome) 45%, transparent);
+		background: color-mix(in srgb, var(--chrome) 72%, transparent);
 	}
 	[data-corners='pills'] .signin,
 	[data-corners='hidden'] .signin {
