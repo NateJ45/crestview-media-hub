@@ -20,7 +20,9 @@ npm run ui:space -- --url http://127.0.0.1:5393   # public spacing, after public
 Sidecar: `npm run check:realtime` and `npm run types:check:realtime`.
 
 Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
-`npx wrangler deploy`, then open the live URL and check it yourself.
+`npm run build` from the current `main`, then `npx wrangler deploy`, then open the live URL and
+check it yourself. `wrangler deploy` does not build: it ships whatever `.svelte-kit` holds, so a
+build made before merging `main` would roll back other people's work.
 
 ## Hard rules
 
