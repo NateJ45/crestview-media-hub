@@ -143,6 +143,15 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		status: { from: 'documents', kind: 'glossary' }
 	},
 	{
+		id: 'verses',
+		name: 'Daily verse',
+		hint: 'The verses about serving shown beside the greeting on My Sundays, one a day.',
+		group: 'team',
+		href: '/admin/content/verses',
+		cap: 'verses.edit',
+		status: { from: 'documents', kind: 'verses' }
+	},
+	{
 		id: 'social',
 		name: 'Social lists',
 		hint: 'Checklists, hooks, caption formulas, posting rules, the format library and the playbook for the social desk.',

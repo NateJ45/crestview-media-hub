@@ -127,6 +127,8 @@ export const CAPABILITIES = {
 	'training.edit': ['coordinator', 'admin', 'editor'],
 	/** Write the glossary: the words with a dotted underline and their short meanings. */
 	'glossary.edit': ['coordinator', 'admin', 'editor'],
+	/** Choose the daily verses beside the greeting on My Sundays. */
+	'verses.edit': ['coordinator', 'admin', 'editor'],
 	/**
 	 * Check course questions and their answers (/admin/courses/review). Worship leaders may do it
 	 * for worship-team courses only; every load and action also checks the course itself.

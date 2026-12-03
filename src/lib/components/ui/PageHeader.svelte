@@ -32,6 +32,7 @@
 		meta,
 		actions,
 		tabs,
+		below,
 		serif,
 		sem
 	}: {
@@ -47,6 +48,8 @@
 		meta?: Snippet;
 		actions?: Snippet;
 		tabs?: Snippet;
+		/** A quiet line that belongs to the header, under it and above the tour strip (the daily verse). */
+		below?: Snippet;
 		/** Newsreader title. Default: on for public pages, off in the signed-in areas. */
 		serif?: boolean;
 		/** A key in #lib/semantics.ts for the tile beside the title. Default: this page's own,
@@ -101,6 +104,7 @@
 		{#if actions}<div class="actions" data-tour="page-actions">{@render actions()}</div>{/if}
 	</div>
 	{#if tabs}<div class="tabs">{@render tabs()}</div>{/if}
+	{#if below}<div class="below">{@render below()}</div>{/if}
 </header>
 <TourSlot part="strip" />
 
@@ -347,5 +351,18 @@
 	.tabs {
 		min-width: 0;
 		padding-top: var(--s-1);
+	}
+	.below {
+		min-width: 0;
+		padding-top: var(--s-3);
+	}
+	/* In line with the title, past the tile (IconTile md 2.25rem, lg 3rem), wherever the tile shows. */
+	@media (min-width: 480px) {
+		.has-tile .below {
+			padding-left: calc(3rem + var(--s-3));
+		}
+		.has-tile.compact .below {
+			padding-left: calc(2.25rem + var(--s-3));
+		}
 	}
 </style>

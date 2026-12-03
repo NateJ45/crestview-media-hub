@@ -17,6 +17,8 @@
 	import { cellsFor, helloFor, type HomeModule } from '#lib/home/index.js';
 	import { shortDate } from '#lib/team.js';
 	import SundayMode from '#lib/components/home/SundayMode.svelte';
+	import DailyVerse from '#lib/components/home/DailyVerse.svelte';
+	import type { Verse } from '#lib/daily-verse.js';
 	import type { HereState } from '#lib/arrivals.js';
 	import type { LiveState } from '#lib/live-run.js';
 	import type { SundayView } from '#lib/home/sunday/types.js';
@@ -32,6 +34,7 @@
 		setUp,
 		here = null,
 		live = null,
+		verse = null,
 		preview = false
 	}: {
 		modules: HomeModule[];
@@ -53,6 +56,8 @@
 		here?: HereState | null;
 		/** The live run's state while a service is being called (Sunday mode, during). */
 		live?: LiveState | null;
+		/** The daily verse, beside the greeting from 1024px and under it on a phone. */
+		verse?: Verse | null;
 		/** "Show this home as of": read only, and no "left home" mark is sent. */
 		preview?: boolean;
 	} = $props();
@@ -154,13 +159,16 @@
 
 {#snippet head()}
 	{#if greeting}
-		<header class="home-head" data-tour="home-greeting">
-			<h1 class="hello">
-				{greeting.welcome ? 'Welcome' : (hello ?? greeting.hello)}{greeting.name
-					? `, ${greeting.name}`
-					: ''}
-			</h1>
-			<p class="line">{greeting.line}</p>
+		<header class="home-head" class:has-verse={!!verse} data-tour="home-greeting">
+			<div class="greet">
+				<h1 class="hello">
+					{greeting.welcome ? 'Welcome' : (hello ?? greeting.hello)}{greeting.name
+						? `, ${greeting.name}`
+						: ''}
+				</h1>
+				<p class="line">{greeting.line}</p>
+			</div>
+			{#if verse}<DailyVerse {verse} />{/if}
 		</header>
 		{#if greeting.welcome}{@render welcome()}{/if}
 	{/if}
@@ -450,8 +458,21 @@
 	}
 	.home-head {
 		display: grid;
+		gap: var(--s-4);
+		min-width: 0;
+	}
+	.greet {
+		display: grid;
 		gap: var(--s-1);
 		min-width: 0;
+	}
+	/* From 1024px the verse sits beside the hello, top-aligned, so the header stays one band. */
+	@media (min-width: 1024px) {
+		.home-head.has-verse {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 32rem);
+			column-gap: var(--s-8);
+			align-items: start;
+		}
 	}
 	/* One grid, DOM order = visual order: each card says how wide it is from 640px. */
 	.home {
