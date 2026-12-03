@@ -62,10 +62,10 @@ describe('previewFor: the personas', () => {
 		expect(labels(view(p, 'worship').bar)).toEqual(['Overview', 'Order', 'Academy']);
 		expect(labels(view(p, 'worship').more)).toEqual(['News']);
 		expect(view(p, 'admin').title).toBe('Editing');
-		expect(p.who).toEqual(['Worship lead']);
+		expect(p.who).toEqual(['Worship leader']);
 	});
 
-	it('a Creative lead off the rota: Guides and Social, and Your team under People', () => {
+	it('a Creative leader off the rota: Guides and Social, and Your team under People', () => {
 		const p = previewFor(rolesOf('guest', ['creativeLead'], ['creative:lead']), on);
 		expect(ids(p)).toEqual(['guest', 'admin']);
 		expect(labels(view(p, 'guest').bar)).toEqual(['Overview', 'Guides', 'Social']);
@@ -75,7 +75,7 @@ describe('previewFor: the personas', () => {
 			.find((i) => i.label === 'People')!;
 		expect(people.href).toBe('/admin/people/team');
 		expect(p.can.flatMap((g) => g.items.map((i) => i.key))).toContain('teams.lead');
-		expect(p.who).toEqual(['Creative lead']);
+		expect(p.who).toEqual(['Creative leader']);
 	});
 
 	it('a youth creator off the rota: the Youth board with the switch on, nothing with it off', () => {
@@ -223,7 +223,7 @@ describe('whoWords', () => {
 	it('names the strongest base role, grants and one line per team at its highest level', () => {
 		expect(whoWords(['volunteer', 'creative:member', 'creative:lead'])).toEqual([
 			'Media Team',
-			'Creative lead'
+			'Creative leader'
 		]);
 		expect(whoWords(['coordinator', 'editor'])).toEqual(['AV leader', 'Editor']);
 		expect(whoWords(['volunteer', 'av:member'])).toEqual(['Media Team', 'AV member']);

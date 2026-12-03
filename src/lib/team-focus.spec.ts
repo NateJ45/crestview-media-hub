@@ -63,7 +63,7 @@ const personas: { name: string; roles: AnyRole[]; youthOn?: boolean; sundays?: b
 	{ name: 'AV-only volunteer', roles: av },
 	{ name: 'Creative photo', roles: photo, sundays: true },
 	{ name: 'social poster on rota', roles: poster, sundays: false },
-	{ name: 'social poster off rota (Creative lead)', roles: creativeLeadOff },
+	{ name: 'social poster off rota (Creative leader)', roles: creativeLeadOff },
 	{ name: 'AV plus Creative', roles: avCreative, sundays: true },
 	{ name: 'teen youth creator', roles: teen, youthOn: true },
 	{ name: 'worship band member', roles: worship },
@@ -137,7 +137,7 @@ describe('focusNav with focus on', () => {
 		expect(sidebar(n)).toContain('/my');
 	});
 
-	it('Creative lead off the rota: Social, Shoots, Academy, For you; nothing dropped', () => {
+	it('Creative leader off the rota: Social, Shoots, Academy, For you; nothing dropped', () => {
 		const n = on(creativeLeadOff);
 		expect(hrefs(n.bar)).toEqual(['/my/social', '/my/shoots', '/my/learn']);
 		expect(sidebar(n)).toContain('/my/for-you');
