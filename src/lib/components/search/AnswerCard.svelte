@@ -16,12 +16,15 @@
 		auto = false,
 		delay = 0,
 		compact = false,
+		results = false,
 		onfollow
 	}: {
 		q: string;
 		auto?: boolean;
 		delay?: number;
 		compact?: boolean;
+		/** Results are on screen: a missing answer is a quiet line, not a card at the top. */
+		results?: boolean;
 		/** A source link was followed (the palette closes and counts the find). */
 		onfollow?: () => void;
 	} = $props();
@@ -60,19 +63,24 @@
 		return () => clearTimeout(t);
 	});
 
+	// Nothing to say: no card chrome and no heading, so the results lead.
+	const quiet = $derived(results && (failed || (!!answer && !answer.found)));
+
 	function follow() {
 		landing.expect();
 		onfollow?.();
 	}
 </script>
 
-<section class="answer" class:compact aria-labelledby={uid}>
-	<h2 id={uid} class="head">
+<section class="answer" class:compact class:quiet aria-labelledby={uid}>
+	<h2 id={uid} class="head" class:visually-hidden={quiet}>
 		<Icon name="search" size={18} />
 		<span>Answer</span>
 	</h2>
 	<div aria-live="polite">
-		{#if failed}
+		{#if quiet}
+			<p class="wait">No short answer for this one. The closest pages are below.</p>
+		{:else if failed}
 			<p>The answer service did not reply. The search results still work.</p>
 		{:else if busy}
 			<p class="wait">Reading the guides for "{asked}"...</p>
@@ -129,6 +137,11 @@
 	.answer.compact {
 		margin: var(--s-2) var(--s-3);
 		padding: var(--s-3);
+	}
+	.answer.quiet {
+		padding-block: 0;
+		border: 0;
+		background: none;
 	}
 	.head {
 		display: flex;

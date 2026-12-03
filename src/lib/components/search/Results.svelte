@@ -2,7 +2,9 @@
 	// Search results in groups, for the palette and /search: the direct answer, the answer
 	// card, then each kind with its count. Rows are links (class `row`); one per group is in
 	// the Tab order, so Tab moves between groups and the arrow keys move through the rows
-	// (the parent handles arrows with `moveRow`).
+	// (the parent handles arrows with `moveRow`). `lead` goes after the cards, before the
+	// groups: the written answer for a symptom, so it sits under the help card, not far below.
+	import type { Snippet } from 'svelte';
 	import type { AnswerCard, StructuredAnswer } from '#lib/search/kinds.js';
 	import type { ViewGroup, ViewHit } from '#lib/search/view.js';
 	import { sem } from '#lib/semantics.js';
@@ -17,7 +19,8 @@
 		structured = null,
 		columns = false,
 		onchoose,
-		onmore
+		onmore,
+		lead
 	}: {
 		groups: ViewGroup[];
 		answer?: AnswerCard | null;
@@ -27,6 +30,7 @@
 		onchoose?: (e: MouseEvent, hit: ViewHit | null, href: string) => void;
 		/** A "See all" for a group that has more than it shows. */
 		onmore?: (kind: string) => string;
+		lead?: Snippet;
 	} = $props();
 
 	const external = (href: string) => /^https?:/.test(href);
@@ -112,6 +116,8 @@
 		</div>
 	</section>
 {/if}
+
+{@render lead?.()}
 
 <div class="groups" class:columns>
 	{#each shown as g (g.kind)}
