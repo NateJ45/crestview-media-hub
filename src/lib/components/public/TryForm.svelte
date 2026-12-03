@@ -629,6 +629,15 @@
 	.closing .step :global(.hint) {
 		color: var(--pub-quiet-on-stage);
 	}
+	/* The "0 of 80" counter: quiet on the band; near or over the limit it brightens (its words
+	   and weight carry the state, so no status hue on the navy). */
+	.closing .step :global(.count) {
+		color: var(--pub-quiet-on-stage);
+	}
+	.closing .step :global(.count.near),
+	.closing .step :global(.count.over) {
+		color: var(--pub-on-stage);
+	}
 	.closing .step :global(.input) {
 		background: var(--sf);
 		border-color: transparent;
