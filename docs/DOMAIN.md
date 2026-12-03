@@ -102,7 +102,13 @@ What does work without Enterprise:
    new address update.
 6. Leave `EXTRA_ORIGINS` for a few weeks. Remove it, redeploy, and the old address stops
    signing people in.
-7. Emails load the Media Team logo from `<address>/email/media-team-logo.png`. Emails sent
+7. Turnstile (README "Bot check (Turnstile)"): the widget "Crestview Media hub forms" already
+   lists `media.<church-domain>` beside the `workers.dev` address, so the sign-up and sign-in
+   forms work on the new address from the first minute. Keep both hostnames on the widget while
+   `EXTRA_ORIGINS` names the old one; the server accepts a token only from a hostname in
+   `PUBLIC_ORIGIN` or `EXTRA_ORIGINS`. If the church domain turns out different, add it to the
+   widget (Cloudflare dashboard, Turnstile, the widget, Hostname Management) BEFORE step 3.
+8. Emails load the Media Team logo from `<address>/email/media-team-logo.png`. Emails sent
    before the move keep asking the old address for it, so check the old address still serves
    that file before retiring it, and point the Sheet's script at the new address.
 
